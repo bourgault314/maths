@@ -132,7 +132,7 @@ const boite = (page, sel) => page.evaluate(q => { const e = document.querySelect
 
   for (const [largeur, hauteur] of FORMATS) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} : On te montre, Avec le dessin et J'écris des 8 niveaux (D5, D6, D7)`, async () => {
+    await cas(`${f} : On te montre, Avec le schéma et J'écris des 8 niveaux (D5, D6, D7)`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       for (const [id, n] of NIVEAUX) {
         const cle = `${id}-${n}`;
@@ -167,7 +167,7 @@ const boite = (page, sel) => page.evaluate(q => { const e = document.querySelect
 
         assert.equal(await appel(s.page, "nouveaute", id, n, "", "image"), true);
         await pause(s.page, 500);
-        assert.match(await texte(s.page, "#seance-fil"), /Avec le dessin$/, cle);
+        assert.match(await texte(s.page, "#seance-fil"), /Avec le schéma$/, cle);
         // (Lot 6 « programmes 2 » : 2,3 + 4, un entier et un décimal, se
         // dessine dans le tableau de numération, qui écrit les deux nombres ;
         // les carrés, eux, n'écrivent rien.)

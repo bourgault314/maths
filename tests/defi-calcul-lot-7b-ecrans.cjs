@@ -157,7 +157,7 @@ async function attendreQue(page, lire, essais = 40) {
 
   for (const [largeur, hauteur] of FORMATS) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} : On te montre, Avec le dessin, J'écris et À retenir des 8 niveaux (D8, D9, M13)`, async () => {
+    await cas(`${f} : On te montre, Avec le schéma, J'écris et À retenir des 8 niveaux (D8, D9, M13)`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       for (const [id, n] of NIVEAUX) {
         const cle = `${id}-${n}`;
@@ -202,7 +202,7 @@ async function attendreQue(page, lire, essais = 40) {
 
         assert.equal(await appel(s.page, "nouveaute", id, n, "", "image"), true);
         await pause(s.page, 500);
-        assert.match(await texte(s.page, "#seance-fil"), /Avec le dessin$/, cle);
+        assert.match(await texte(s.page, "#seance-fil"), /Avec le schéma$/, cle);
         const calcul = await appel(s.page, "calcul");
         assert.ok(!(await textesDessin(s.page)).some(t => t === CORE.formaterNombre(calcul.reponse).replace(/[\u202f\u00a0]/g, " ") || t.endsWith(`= ${CORE.formaterNombre(calcul.reponse).replace(/[\u202f\u00a0]/g, " ")}`)), `${cle} : ${calcul.texte} — la réponse n'est pas sur le dessin`);
         await photo(s.page, `${f}-${cle}-dessin`);

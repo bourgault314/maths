@@ -101,7 +101,7 @@ const etat = p => p.evaluate(() => {
   const svg = aide && !aide.hidden ? aide.querySelector(":scope > svg, svg") : null;
   return {
     calcul: window.__MATHSGO_DEFI_CALCUL_TEST__.calcul().texte,
-    role: (document.body.innerText.match(/Avec le dessin|Pareil, sans aide|Essaie seul/) || [""])[0],
+    role: (document.body.innerText.match(/Avec le schéma|Pareil, sans aide|Essaie seul/) || [""])[0],
     skip: document.getElementById("skip").textContent, valider: document.getElementById("validate").textContent,
     // (Lot « calcul en ligne » : le tableau de 41 + 9 est devenu la ligne
     // « 41, c'est 40 + 1 » : 41 + 9 = 40 + 1 + 9 = 40 + 10 = 50.)
@@ -134,7 +134,7 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
       assert.equal(e.skip, "Montre-moi");
       await p.click("#skip"); await pause(p, 600);
       e = await etat(p);
-      assert.equal(e.role, "Avec le dessin");
+      assert.equal(e.role, "Avec le schéma");
       assert.ok(e.ligne, "le calcul en ligne");
       assert.equal(e.skip, "Aide suivante", "une autre aide existe");
       // La place : à gauche de Valider, sur la même ligne, loin de ⌫.
@@ -150,7 +150,7 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
       assert.equal(e.valider, "Suivant", "la correction");
       await p.click("#validate"); await pause(p, 1500);
       e = await etat(p);
-      assert.equal(e.role, "Avec le dessin");
+      assert.equal(e.role, "Avec le schéma");
       assert.notEqual(e.calcul, avant, `un autre calcul : ${JSON.stringify([avant, e.calcul, e.role, e.skip, e.valider])}`);
       assert.match(e.calcul, /^[2-8]1 \+ 9|^1[01] \+ 9/, "du même cas");
       assert.ok(e.droite && !e.ligne, "l'autre aide : la droite");

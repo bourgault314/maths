@@ -140,7 +140,7 @@ const dessin = p => p.evaluate(() => {
   console.log("Recette du lot E « les pourcentages en une barre »");
   for (const [format, largeur, hauteur] of FORMATS) {
     for (const [cle, nom, calcul] of CALCULS) {
-      await cas(`${format} « Avec le dessin » de ${cle} (${nom}, ${calcul}) : une question à la fois, la réponse se range dans la barre`, async () => {
+      await cas(`${format} « Avec le schéma » de ${cle} (${nom}, ${calcul}) : une question à la fois, la réponse se range dans la barre`, async () => {
         const [m, n] = cle.split("-");
         const s = await ouvrir(nav, base, largeur, hauteur);
         assert.ok(await appel(s.p, "poser", m, +n, calcul, "image"), calcul);
@@ -184,7 +184,7 @@ const dessin = p => p.evaluate(() => {
     }
     // Planche 27 : le coefficient, partager selon un ratio, ratios : l'écart.
     for (const [cle, nom, calcul] of PLANCHE_27) {
-      await cas(`${format} « Avec le dessin » de ${cle} (${nom}, ${calcul}) : une question à la fois, jamais deux « ? » de valeurs différentes`, async () => {
+      await cas(`${format} « Avec le schéma » de ${cle} (${nom}, ${calcul}) : une question à la fois, jamais deux « ? » de valeurs différentes`, async () => {
         const [m, n] = cle.split("-");
         const s = await ouvrir(nav, base, largeur, hauteur);
         assert.ok(await appel(s.p, "poser", m, +n, calcul, "image"), calcul);
@@ -235,7 +235,7 @@ const dessin = p => p.evaluate(() => {
         await s.ctx.close();
       });
     }
-    await cas(`${format} « Avec le dessin » de « Retrouver le taux d'évolution » : un seul « ? », le taux`, async () => {
+    await cas(`${format} « Avec le schéma » de « Retrouver le taux d'évolution » : un seul « ? », le taux`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur);
       assert.ok(await appel(s.p, "poser", "P4", 4, "De 140 à 168, c’est une hausse de □ %.", "image"));
       await pause(s.p, 700);

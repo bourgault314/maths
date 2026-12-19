@@ -135,13 +135,13 @@ test("Fractions égales, CM1 : ?/8 = 7/2 (Éduscol), la case de chaque côté, 1
   assert.equal(espaces(lecon("F6-4").bilan), "2/3 = 14/21 (× 7 en haut et en bas).");
 });
 
-test("ordinateur : « Avec le dessin » prend sa place dans la ligne, après « Calcul 3 »", () => {
+test("ordinateur : « Avec le schéma » prend sa place dans la ligne, après « Calcul 3 »", () => {
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /#play \.status \.seance-fil \{ position: static; min-height: 0; margin: 0; \}/);
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261219-3/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261219-3/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261219-3/);
+  assert.match(page, /defi_calcul\.css\?v=20261219-4/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261219-4/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261219-4/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });

@@ -4134,7 +4134,7 @@ function verifierApprendsLot7a(fiche, niveau, cle) {
   // (Les motifs ont un nom à eux dans chaque dessin : on les retire pour comparer.)
   const svgs = a.ecris.dessins.map(AIDES.dessinerImage).map(svg => svg.replace(/dc-op-[hb]-\d+/g, "motif"));
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} : le dessin de J'écris se remplit`);
-  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le dessin`);
+  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le schéma`);
 }
 
 test("lot 7a : les niveaux de la carte v3, inchangés (nombre, paliers, types)", () => {
@@ -4173,7 +4173,7 @@ function verifierApprendsLot7b(fiche, niveau, cle) {
   assert.equal(CORE.sorteDansNiveau(cle, montre), CORE.sorteDansNiveau(cle, a.calculs.ecris), `${cle} : la leçon garde une seule sorte (On te montre, J'écris)`);
   // (Lot C4d : D8-2 à D8-5 comptés en dixièmes, en centièmes — le tableau.)
   assert.equal(a.represente.outil, fiche.id === "D8" && cle !== "D8-1" ? "tableau-rang" : OUTILS_7B[fiche.id], cle);
-  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le dessin`);
+  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le schéma`);
   if (fiche.id === "D9") assert.equal(a.manipule.outil, "glisse", cle);
   else assert.equal(a.manipule, null, `${cle} : pas de manipulation`);
   // D8 : « Je représente » à étapes, comme M1 ; le double et la moitié suivent le même chemin.
@@ -4284,7 +4284,7 @@ function verifierApprendsLot7c(fiche, niveau, cle) {
   assert.equal(a.manipule ? a.manipule.outil : null, {"F4-1": "billes", "F9-1": "bandes", "F9-2": "bandes", "F11-1": "bandes"}[cle] || null, cle);
   const r = ecrite(a.represente.reponse);
   // (« Fraction et quotient » : la réponse est déjà dans le calcul, 7 × 3/7 = 3.)
-  if (cle !== "F11-2") sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le dessin`, {aria: fiche.id === "F4"});
+  if (cle !== "F11-2") sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le schéma`, {aria: fiche.id === "F4"});
   // J'écris commence par le calcul cherché, son dessin se remplit.
   // (Lot 6 : la fraction à deux cases s'écrit « ? » dans la consigne.)
   const cherche = avecEspaces(a.calculs.ecris.texte).replace("□/□", "?").replace(/, c’est □.*$/, "").replace(/ = .*$/, "");
@@ -4326,7 +4326,7 @@ function verifierApprendsLot7d(fiche, niveau, cle) {
   assert.equal(a.manipule, null, cle);
   assert.equal(a.represente.outil, OUTILS_7D[fiche.id], cle);
   assert.equal(a.image.outil, OUTILS_7D[fiche.id], cle);
-  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le dessin`, {aria: false});
+  sansLaReponse(AIDES.dessinerImage(a.represente.image), a.represente.reponse, `${cle} : Avec le schéma`, {aria: false});
   // (Lot « décomposition » : « 23 = ? × 4 + ? », deux cases.)
   const cherche = avecEspaces(a.calculs.ecris.texte).replace(/ = □$/, "").replace(/□/g, "?");
   assert.ok(avecEspaces(a.ecris.consigne).startsWith(cherche), `${cle} : ${a.ecris.consigne}`);
