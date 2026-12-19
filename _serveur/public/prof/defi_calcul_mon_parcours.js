@@ -3876,7 +3876,7 @@
   // Lot P1 : la vitesse ne refuse plus rien — `lents` compte seulement les
   // réponses justes mais lentes d'un niveau « par cœur » (une information).
   // Ratée : `plusFacile`, l'étoile à proposer juste en dessous (ou null).
-  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null, maintenant = Date.now()} = {}) {
+  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null, hasard = Math.random} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -3899,8 +3899,8 @@
       else faux += 1;
     });
     // (Lot « la vitesse du par cœur » : chaque réponse juste d'une étoile
-    // par cœur donne son temps, à son instant à elle.)
-    if (etoile.type === "F") noterVitessesDeSerie(copie, id, etoile.niveau - 1, reponses, maintenant);
+    // par cœur donne son temps.)
+    if (etoile.type === "F") reponses.forEach(r => { if (r.juste) noterVitesse(copie, id, etoile.niveau - 1, r.ms, hasard); });
     // (Lot V1 : tous les calculs joués — 8 justes sur 10 pour 10 calculs.)
     const reussi = justes >= compte.justes && faux <= compte.fauxPermis;
     const n = etoile.niveau;
@@ -4060,7 +4060,7 @@
     return rangDeW(w) === RANG.regle || rangDeW(w) === RANG.regagnee;
   }
 
-  function appliquerRetour(parcours, retour, {aujourdhui = jourLocal(), carte = null, source = 0, maintenant = Date.now()} = {}) {
+  function appliquerRetour(parcours, retour, {aujourdhui = jourLocal(), carte = null, source = 0, hasard = Math.random} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const id = retour && retour.module;
     const evenements = [];
@@ -4187,7 +4187,7 @@
       // d'une étoile par cœur donne son temps — pas au premier retour (ses
       // trois calculs n'ont qu'un temps, leur moyenne), jamais le 2e calcul,
       // joué après avoir vu la correction.)
-      if (type === "F" && !premier) noterVitesse(copie, id, index, retour.ms, maintenant);
+      if (type === "F" && !premier) noterVitesse(copie, id, index, retour.ms, hasard);
       if (lent) {
         ligne.e[index] = ajouterJours(aujourdhui, 1);
         mouvement.lent = true;
@@ -6084,27 +6084,27 @@
   // dernières (relecture de Codex : une moyenne glissante gardait trop
   // longtemps les vieilles lenteurs). Une réponse de plus de 20 s compte
   // pour 20 s (l'élève est parti un moment). Les temps se gardent en
-  // CENTIÈMES de seconde ; la page du professeur arrondit au dixième.
+  // CENTIÈMES de seconde ; la page du professeur montre des dixièmes.
   //
-  // `vitesses` : une liste d'entiers, trois par réponse, rangée par étoile
-  // puis par instant : [l'étoile (rang du module dans CODES × 100 + son
-  // niveau, comme RATES), la seconde où la réponse est validée (depuis le
-  // 01/01/2026 à 00:00 UTC, 1 à VITESSES.quandMax : jusqu'en 2057), son
-  // temps en centièmes (1 à 2 000)].
-  // 10 réponses au plus par étoile, les plus récentes. Une rangée abîmée
-  // (un nombre hors bornes, une étoile qui n'existe pas, une rangée coupée
-  // en bout de liste) est écartée seule ; deux rangées identiques n'en font
-  // qu'une. Deux appareils : la réunion des réponses des deux (une réponse
-  // est la même si elle a la même étoile, la même seconde et le même temps
-  // au centième), puis les 10 plus récentes de chaque étoile — rien de
-  // perdu, rien de compté deux fois, le même résultat dans les deux sens.
-  // (Deux réponses différentes de la même étoile, validées dans la même
-  // seconde au même centième, n'en font qu'une : presque impossible, et
-  // sans effet sur la moyenne.)
-  const VITESSES = Object.freeze({taille: 3, etoile: 0, quand: 1, centiemes: 2, centiemesMax: 2000,
-    // 01/01/2026 à 00:00 UTC, en millisecondes ; 999 999 999 secondes :
-    // jusqu'en 2057.
-    origine: Date.UTC(2026, 0, 1), quandMax: 999999999});
+  // Le modèle commun de la fusion (AGENTS.md, « Fusion des données ») :
+  // chaque réponse a un IDENTIFIANT tiré au hasard (1 à VITESSES.idMax,
+  // différent de ceux que l'étoile garde déjà) et un ORDRE (le plus grand
+  // ordre connu de l'étoile, plus un ; jamais l'heure : l'horloge d'un
+  // appareil peut mentir). `vitesses` : une liste d'entiers, quatre par
+  // réponse, rangée par étoile puis dans l'ordre du temps : [l'étoile (rang
+  // du module dans CODES × 100 + son niveau, comme RATES), l'ordre (1 à
+  // VITESSES.ordreMax), l'identifiant, le temps en centièmes (1 à 2 000)].
+  // 10 réponses au plus par étoile : les 10 dernières dans l'ordre du temps
+  // (l'ordre, puis l'identifiant). Une rangée abîmée (un nombre hors bornes,
+  // une étoile qui n'existe pas, une rangée coupée en bout de liste) est
+  // écartée seule. Deux appareils : l'union des réponses par identifiant
+  // (une réponse est la même si elle a la même étoile, le même identifiant
+  // et le même temps) ; deux vues de la même réponse : le plus petit ordre.
+  // Rien de perdu, rien de compté deux fois, le même résultat dans les deux
+  // sens. Un ordre arrivé à la borne fait d'abord resserrer ceux de
+  // l'étoile : 1, 2, 3… (10 réponses au plus : toujours possible).
+  const VITESSES = Object.freeze({taille: 4, etoile: 0, ordre: 1, id: 2, centiemes: 3, centiemesMax: 2000,
+    ordreMax: 9999, idMax: 999999});
 
   function etoileDeVitesse(numero) {
     if (!Number.isInteger(numero) || numero < 1) return null;
@@ -6113,26 +6113,31 @@
     if (!id || niveau < 1 || niveau > NIVEAUX[id]) return null;
     return {id, niveau};
   }
-  // Lue : étoile → Map(« instant:temps » → [instant, temps]).
+  // Lue : étoile → Map(« identifiant:temps » → [ordre, identifiant, temps]).
   function lireVitesses(liste, dans = new Map()) {
     if (!Array.isArray(liste)) return dans;
     const T = VITESSES.taille;
     const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
     for (let k = 0; k + T <= liste.length; k += T) {
-      const [numero, quand, centiemes] = liste.slice(k, k + T);
-      if (!etoileDeVitesse(numero) || !ok(quand, 1, VITESSES.quandMax) || !ok(centiemes, 1, VITESSES.centiemesMax)) continue;
+      const [numero, ordre, ident, centiemes] = liste.slice(k, k + T);
+      if (!etoileDeVitesse(numero) || !ok(ordre, 1, VITESSES.ordreMax) || !ok(ident, 1, VITESSES.idMax) || !ok(centiemes, 1, VITESSES.centiemesMax)) continue;
       if (!dans.has(numero)) dans.set(numero, new Map());
-      dans.get(numero).set(`${quand}:${centiemes}`, [quand, centiemes]);
+      const ici = dans.get(numero);
+      const cle = `${ident}:${centiemes}`;
+      const avant = ici.get(cle);
+      if (!avant || ordre < avant[0]) ici.set(cle, [ordre, ident, centiemes]);
     }
     return dans;
   }
-  // Écrite : par étoile, les `sur` (10) plus récentes, de la plus ancienne à
-  // la plus récente (à instant égal, la plus rapide d'abord).
+  // Les réponses d'une étoile, dans l'ordre du temps (l'ordre, puis
+  // l'identifiant, puis le temps : un choix fixe), les `sur` (10) dernières.
+  function reponsesDeVitesse(reponses) {
+    return [...reponses.values()].sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]).slice(-SEUILS.vitesse.sur);
+  }
   function ecrireVitesses(dans) {
     const liste = [];
     [...dans.keys()].sort((x, y) => x - y).forEach(numero => {
-      const reponses = [...dans.get(numero).values()].sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-      reponses.slice(-SEUILS.vitesse.sur).forEach(([quand, centiemes]) => liste.push(numero, quand, centiemes));
+      reponsesDeVitesse(dans.get(numero)).forEach(([ordre, ident, centiemes]) => liste.push(numero, ordre, ident, centiemes));
     });
     return liste;
   }
@@ -6142,59 +6147,50 @@
   function fusionnerVitesses(a, b) {
     return ecrireVitesses(lireVitesses(b, lireVitesses(a)));
   }
-  // La seconde d'une réponse, depuis le 01/01/2026 (bornée).
-  function instantDeVitesse(ms) {
-    const s = Math.floor((Number(ms) - VITESSES.origine) / 1000);
-    return Number.isFinite(s) ? Math.max(1, Math.min(VITESSES.quandMax, s)) : 1;
-  }
   // Une réponse juste de plus, sur l'étoile `index` (0 = le niveau 1) du
-  // module `id`, en `ms` millisecondes, finie à l'instant `fin` (en
-  // millisecondes, Date.now() par défaut). Un temps absent, nul ou faux :
-  // rien n'est noté (les reprises d'une série rechargée ont 0).
-  function noterVitesse(copie, id, index, ms, fin = Date.now()) {
+  // module `id`, en `ms` millisecondes. Un temps absent, nul ou faux : rien
+  // n'est noté (les reprises d'une série rechargée ont 0). `tirer` : le
+  // hasard de l'identifiant (Math.random ; les tests le fixent).
+  function noterVitesse(copie, id, index, ms, tirer = Math.random) {
     const rang = CODES.indexOf(id);
     const temps = Number(ms);
     if (rang < 0 || !Number.isInteger(index) || index < 0 || index >= NIVEAUX[id] || !Number.isFinite(temps) || temps <= 0) return;
     const centiemes = Math.max(1, Math.min(VITESSES.centiemesMax, Math.round(Math.min(temps, SEUILS.vitesse.plafondMs) / 10)));
-    const liste = Array.isArray(copie.vitesses) ? copie.vitesses.slice() : [];
-    liste.push(rang * 100 + index + 1, instantDeVitesse(fin), centiemes);
-    copie.vitesses = normaliserVitesses(liste);
-  }
-  // Les réponses justes d'une série (« Je tente ») : la dernière finit à
-  // `fin`, chacune commence où finit la précédente — chaque réponse a son
-  // instant à elle.
-  function noterVitessesDeSerie(copie, id, index, reponses, fin = Date.now()) {
-    let instant = Number(fin);
-    const fins = [];
-    for (let i = reponses.length - 1; i >= 0; i -= 1) {
-      fins[i] = instant;
-      const ms = Number(reponses[i] && reponses[i].ms);
-      if (Number.isFinite(ms) && ms > 0) instant -= ms;
+    const numero = rang * 100 + index + 1;
+    const dans = lireVitesses(copie.vitesses);
+    let gardees = dans.has(numero) ? reponsesDeVitesse(dans.get(numero)) : [];
+    let ordre = gardees.reduce((m, r) => Math.max(m, r[0]), 0) + 1;
+    if (ordre > VITESSES.ordreMax) {
+      gardees = gardees.map((r, i) => [i + 1, r[1], r[2]]);
+      ordre = gardees.length + 1;
     }
-    reponses.forEach((r, i) => { if (r && r.juste) noterVitesse(copie, id, index, r.ms, fins[i]); });
+    const pris = new Set(gardees.map(r => r[1]));
+    let ident = 0;
+    for (let essai = 0; essai < 50 && (!ident || pris.has(ident)); essai += 1) {
+      ident = 1 + Math.floor(Math.min(0.999999999, Math.max(0, Number(tirer()) || 0)) * VITESSES.idMax);
+    }
+    for (ident = ident || 1; pris.has(ident); ident = ident % VITESSES.idMax + 1);
+    const ici = new Map(gardees.map(r => [`${r[1]}:${r[2]}`, r]));
+    ici.set(`${ident}:${centiemes}`, [ordre, ident, centiemes]);
+    dans.set(numero, ici);
+    copie.vitesses = ecrireVitesses(dans);
   }
-  // À lire : [{module, niveau, reponses (1 à 10), centiemes (la moyenne de
-  // ces réponses)}], de la plus lente à la plus rapide (à temps égal, dans
-  // l'ordre des étoiles). Avec la carte : seulement les étoiles par cœur.
+  // À lire : [{module, niveau, reponses (1 à 10), centiemes et dixiemes
+  // (la moyenne de ces réponses, arrondie une seule fois)}], de la plus
+  // lente à la plus rapide (à temps égal, dans l'ordre des étoiles). Avec
+  // la carte : seulement les étoiles par cœur.
   function vitessesDe(liste, carte = null) {
     const lus = [];
-    ecrireVitesses(lireVitesses(liste)).forEach((v, k, tout) => {
-      if (k % VITESSES.taille) return;
-      const numero = v;
-      const derniere = lus[lus.length - 1];
-      if (!derniere || derniere.numero !== numero) {
-        const {id, niveau} = etoileDeVitesse(numero);
-        if (carte && typeDe(carte, id, niveau) !== "F") { lus.push({numero, ecartee: true}); return; }
-        lus.push({module: id, niveau, numero, somme: 0, reponses: 0});
-      }
-      const ici = lus[lus.length - 1];
-      if (ici.ecartee) return;
-      ici.somme += tout[k + 2];
-      ici.reponses += 1;
+    lireVitesses(liste).forEach((reponses, numero) => {
+      const {id, niveau} = etoileDeVitesse(numero);
+      if (carte && typeDe(carte, id, niveau) !== "F") return;
+      const dernieres = reponsesDeVitesse(reponses);
+      if (!dernieres.length) return;
+      const somme = dernieres.reduce((s, r) => s + r[2], 0);
+      lus.push({module: id, niveau, reponses: dernieres.length, centiemes: Math.max(1, Math.round(somme / dernieres.length)),
+        dixiemes: Math.max(1, Math.round(somme / dernieres.length / 10)), numero});
     });
-    return lus.filter(v => !v.ecartee).map(v => ({module: v.module, niveau: v.niveau, reponses: v.reponses,
-      centiemes: Math.max(1, Math.round(v.somme / v.reponses)), numero: v.numero}))
-      .sort((x, y) => y.centiemes - x.centiemes || x.numero - y.numero).map(({numero, ...v}) => v);
+    return lus.sort((x, y) => y.centiemes - x.centiemes || x.numero - y.numero).map(({numero, ...v}) => v);
   }
 
   // ------------------------------------------------- le carnet de l'année
@@ -6803,7 +6799,6 @@
     normaliserVitesses,
     fusionnerVitesses,
     noterVitesse,
-    noterVitessesDeSerie,
     carnetDe,
     normaliserCarnet,
     fusionnerCarnets,

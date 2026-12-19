@@ -653,17 +653,17 @@ const CATALOGUE_APPLIS = [
             // bornes, place par place, sont dans « emplacements » ; une valeur
             // fausse devient −2 ici, et sa rangée entière des zéros, plus bas).
             'carnet' => ['entier', -2, 9999],
-            // Lot « la vitesse du par cœur » : trois nombres par étoile (leurs
+            // Lot « la vitesse du par cœur » : quatre nombres par réponse (leurs
             // bornes, place par place, sont dans « emplacements » ; une valeur
             // fausse devient −1 ici, et sa rangée entière des zéros, plus bas).
-            'vitesses' => ['entier', -1, 999999999],
+            'vitesses' => ['entier', -1, 999999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
         // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
         // le journal des étoiles (2 000).
-        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'vitesses' => 1200],
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'vitesses' => 1600],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -761,13 +761,14 @@ const CATALOGUE_APPLIS = [
             // (un jour 0 n'existe pas : le moteur l'écarte seule).
             'carnet' => ['places', [[1, 7811], [-1, 999], [0, 9999], [0, 9999]], 'cycle', 1200, 'entiere'],
             // Lot « la vitesse du par cœur » (19/12/2026, version 32) : une
-            // étoile par cœur par rangée de trois nombres — l'étoile (100 ×
-            // le rang du module + le niveau), le compte de ses réponses justes
-            // (9 999 au plus), leur temps moyen en centièmes de seconde (1 à
-            // 2 000) ; 990 nombres au plus (330 étoiles : toute la carte en a
-            // 321). Seul le professeur le lit. Une rangée abîmée devient des
-            // zéros (l'étoile 0 n'existe pas : le moteur l'écarte seule).
-            'vitesses' => ['places', [[1, 99999], [1, 999999999], [1, 2000]], 'cycle', 1200, 'entiere'],
+            // réponse juste d'une étoile par cœur par rangée de quatre nombres
+            // — l'étoile (100 × le rang du module + le niveau), son ordre (1 à
+            // 9 999), son identifiant (1 à 999 999), son temps en centièmes de
+            // seconde (1 à 2 000) ; 10 réponses par étoile, 1 600 nombres au
+            // plus (40 étoiles : la carte en a 38 par cœur). Seul le professeur
+            // le lit. Une rangée abîmée devient des zéros (l'étoile 0 n'existe
+            // pas : le moteur l'écarte seule).
+            'vitesses' => ['places', [[1, 99999], [1, 9999], [1, 999999], [1, 2000]], 'cycle', 1600, 'entiere'],
         ],
     ],
     'automatismes' => [

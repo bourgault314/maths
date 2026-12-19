@@ -10401,11 +10401,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // seulement les étoiles par cœur, le plus lent d'abord) ; l'élève ne le
   // voit pas. Rien de noté : pas de bloc.
   const VITESSE_CALCUL = {rapide: 300, lent: 500, echelle: 800}; // en centièmes de seconde
-  function secondesCalcul(centiemes) {
-    return `${(centiemes / 100).toFixed(1).replace(".", ",")}\u00a0s`;
+  // (Relecture de Codex : un seul arrondi, celui du moteur — `dixiemes`,
+  // la moyenne arrondie au dixième ; le mot suit ce temps affiché.)
+  function secondesCalcul(dixiemes) {
+    return `${Math.floor(dixiemes / 10)},${dixiemes % 10}\u00a0s`;
   }
+  const dixiemesDe = v => (Number.isInteger(v.dixiemes) && v.dixiemes > 0 ? v.dixiemes : Math.max(1, Math.round(v.centiemes / 10)));
   function vitesseCalcul(lu) {
-    const liste = Array.isArray(lu.vitesses) ? lu.vitesses.filter(v => v && v.reponses > 0 && v.centiemes > 0) : [];
+    const liste = Array.isArray(lu.vitesses) ? lu.vitesses.filter(v => v && v.reponses > 0 && v.centiemes > 0 && Number.isInteger(v.niveau)) : [];
     if (!liste.length) return null;
     const plan = new Map(etoilesDuPlan().map(x => [`${x.module}-${x.niveau}`, x]));
     const bloc = el("div", "dc-bloc dcf-vitesse");
@@ -10415,15 +10418,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const premier = liste[0];
     const bref = el("p", "dcf-regle");
     bref.append(document.createTextNode("Le plus lent : "),
-      el("b", "", `${nomCompetenceCalcul(premier.module, premier.niveau)}, ${secondesCalcul(premier.centiemes)}`),
+      el("b", "", `${nomCompetenceCalcul(premier.module, premier.niveau)}, ${secondesCalcul(dixiemesDe(premier))}`),
       document.createTextNode(". Le trait "), el("span", "dcf-vite-cinq"),
       document.createTextNode(" marque 5\u00a0s : pour les tables, les sommes et les doubles du CP, une réponse plus lente ne fait pas monter l’étoile à son retour (elle revient le lendemain)."));
     bloc.append(bref);
     const ul = el("ul", "dcf-vite");
     liste.forEach(v => {
-      // (Relecture de Codex : le mot suit le temps affiché, au dixième —
-      // « 5,0 s » est « moyen », jamais « lent ».)
-      const c = 10 * Math.round(v.centiemes / 10);
+      // (Le mot suit le temps affiché, au dixième : « 5,0 s » est « moyen ».)
+      const c = 10 * dixiemesDe(v);
       const sorte = c > VITESSE_CALCUL.lent ? "lent" : c > VITESSE_CALCUL.rapide ? "moyen" : "vite";
       const li = el("li", sorte);
       const nom = el("span", "dcf-vite-nom");
@@ -10435,12 +10437,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const plein = el("i", ""); plein.style.width = `${Math.min(100, 100 * c / VITESSE_CALCUL.echelle)}%`;
       const trait = el("u", ""); trait.style.left = `${100 * VITESSE_CALCUL.lent / VITESSE_CALCUL.echelle}%`;
       barre.append(plein, trait);
-      li.append(nom, barre, el("span", "dcf-vite-s", secondesCalcul(c)),
+      li.append(nom, barre, el("span", "dcf-vite-s", secondesCalcul(c / 10)),
         el("span", "dcf-vite-mot", sorte === "lent" ? "lent" : sorte === "moyen" ? "moyen" : "rapide"));
       ul.append(li);
     });
     bloc.append(ul);
-    const note = el("p", "dcf-regle", "Seulement les étoiles « par cœur », dès sa première réponse juste à « Je tente ». Rapide : 3\u00a0s ou moins · moyen : de 3 à 5\u00a0s · lent : plus de 5\u00a0s.");
+    const note = el("p", "dcf-regle", "Seulement les étoiles « par cœur ». Comptent ses réponses justes à « Je tente » et à ses calculs du jour (pas le premier retour d’une étoile, ni le 2e calcul après une erreur). Rapide : 3\u00a0s ou moins · moyen : de 3 à 5\u00a0s · lent : plus de 5\u00a0s.");
     note.style.marginTop = "8px";
     bloc.append(note);
     return bloc;

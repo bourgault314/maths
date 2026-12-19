@@ -127,20 +127,20 @@ export function carnetComplet({pire = false} = {}) {
 // toutes les étoiles par cœur de la carte, 9 999 réponses, 20,00 s.
 export function vitessesCompletes({pire = false} = {}) {
   const numero = (id, n) => 100 * PARCOURS.CODES.indexOf(id) + n;
+  const V = PARCOURS.VITESSES;
   if (pire) {
-    // Chaque étoile par cœur : ses 10 réponses, chacune à la dernière
-    // minute possible et à 20 s.
+    // Chaque étoile par cœur : ses 10 réponses, chacune au plus grand ordre,
+    // au plus grand identifiant possible, à 20 s.
     const brut = [];
     CORE.carte().modules.forEach(m => m.types.forEach((t, i) => {
       if (t !== "F") return;
-      for (let k = 0; k < PARCOURS.SEUILS.vitesse.sur; k += 1) brut.push(numero(m.id, i + 1), PARCOURS.VITESSES.quandMax - k, PARCOURS.VITESSES.centiemesMax);
+      for (let k = 0; k < PARCOURS.SEUILS.vitesse.sur; k += 1) brut.push(numero(m.id, i + 1), V.ordreMax - k, V.idMax - k, V.centiemesMax);
     }));
     return PARCOURS.normaliserVitesses(brut);
   }
-  // Trois étoiles : quelques réponses, en novembre 2026 (secondes depuis le 01/01/2026).
-  const m = 27900000;
-  return PARCOURS.normaliserVitesses([numero("A1", 1), m, 184, numero("A1", 1), m + 2, 172, numero("A1", 1), m + 4, 190,
-    numero("M4", 7), m + 3600, 562, numero("M4", 7), m + 3606, 498, numero("X1", 1), m + 90000, 309]);
+  // Trois étoiles : quelques réponses [étoile, ordre, identifiant, centièmes].
+  return PARCOURS.normaliserVitesses([numero("A1", 1), 1, 417203, 184, numero("A1", 1), 2, 90311, 172, numero("A1", 1), 3, 655018, 190,
+    numero("M4", 7), 1, 208877, 562, numero("M4", 7), 2, 731540, 498, numero("X1", 1), 1, 51266, 309]);
 }
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
@@ -317,9 +317,9 @@ export function majorantParChamp() {
   // grande largeur — le jour à quatre chiffres, des minutes à trois.)
   const S2 = PARCOURS.SEUILS.carnet;
   p.carnet = [].concat(...Array.from({length: S2.garder}, (_, i) => [7811 - i, S2.minutes, S2.calculs, S2.calculs]));
-  // (Lot « la vitesse du par cœur » : 330 rangées — la longueur que le
-  // serveur accepte —, chaque nombre à sa plus grande largeur.)
-  p.vitesses = [].concat(...Array.from({length: 400}, () => [99999, 999999999, 2000]));
+  // (Lot « la vitesse du par cœur » : 400 réponses de quatre nombres — les 1 600
+  // nombres que le serveur accepte —, chaque nombre à sa plus grande largeur.)
+  p.vitesses = [].concat(...Array.from({length: 400}, () => [99999, 9999, 999999, 2000]));
   return p;
 }
 

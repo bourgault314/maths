@@ -30,7 +30,7 @@ const N = jour => Math.round((Date.parse(jour) - Date.parse("2026-01-01")) / 864
 const quoi = p => P.gestesDe(p.gestes).map(g => `${g.jour} ${g.module}-${g.niveau} ${g.quoi}`);
 
 const tente = (p, reponses, jour = J, module = "A1", niveau = 1) =>
-  P.appliquerTentative(p, {module, niveau, reponses}, {aujourdhui: jour, carte: CARTE}).parcours;
+  P.appliquerTentative(p, {module, niveau, reponses}, {aujourdhui: jour, carte: CARTE, hasard: () => 0.5}).parcours; // (lot 14 : identifiants des vitesses fixés)
 const vuTout = (p, jour = J, module = "A1", niveau = 1) => {
   p = P.noterLeconCommencee(p, {module, niveau}, {aujourdhui: jour});
   const reponses = [{juste: true, outil: "image"}, {juste: true, outil: "image"},
@@ -177,7 +177,7 @@ test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'
   const progression = lire("../_serveur/public/lib/progression.php");
   assert.match(applis, /'octets_max' => 100000,/);
   assert.match(applis, /'quarts', 'rates', 'gestes'(?:, 'carnet')?(?:, 'vitesses')?\]/); // (lot « le carnet de l’année » : `carnet` après)
-  assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?(?:, 'vitesses' => 990)?\],/);
+  assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?(?:, 'vitesses' => 1600)?\],/);
   assert.match(applis, /'seances' => \['liste', \['date'\]\],/, "les séances : la longueur d'avant");
   assert.match(applis, /'gestes' => \['liste', \['entier', 0, 999999, 907811\], 2000\],/, "relecture de Codex, point 7 : un jour illisible passe tel quel ; 2e relecture, point 6 : au-dessus, un jour illisible");
   assert.match(applis, /'seance\.p' => \['places', \[\[0, 1\], \[0, 15\], \[0, 1\], \[0, 30\], \[0, 99\]\]\],/, "2e relecture, point 7 : le reste du paquet, 30 points au plus");
