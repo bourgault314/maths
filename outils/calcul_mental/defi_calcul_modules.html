@@ -5751,8 +5751,8 @@
       // Relecture 2b : au téléphone, la bande de la table sur deux lignes.
       function pourEcran(image) {
         // (V9 : le dessin d'après, `miroirsVu`, de la même façon.)
-        return image && image.outil === "bande" && window.innerWidth <= ECHELLE.telephone
-          ? Object.assign({}, image, {deuxLignes: true}, image.miroirsVu ? {miroirsVu: pourEcran(image.miroirsVu)} : {}) : image;
+        if (image && image.miroirsVu && !image.miroirsVuEcran) return pourEcran(Object.assign({}, image, {miroirsVu: pourEcran(image.miroirsVu), miroirsVuEcran: true}));
+        return image && image.outil === "bande" && window.innerWidth <= ECHELLE.telephone ? Object.assign({}, image, {deuxLignes: true}) : image;
       }
       // Relecture 2b (11/11/2026, remarque 50) : au téléphone, quand J'écris
       // est fini (le pavé s'en va), le dessin garde la taille qu'il avait

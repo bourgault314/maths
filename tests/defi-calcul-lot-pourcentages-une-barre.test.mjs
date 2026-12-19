@@ -207,7 +207,11 @@ test("Retrouver le taux d'évolution : un seul « ? », le taux ; la quatrième 
   tous("P4-4").forEach(c => assert.equal(qs(AIDES.dessinerImage(CORE.aideDe(c))), 1, espaces(c.texte)));
   const q = CORE.niveauDe("P3-3").niveau.imposes[0];
   assert.equal(q.b2.image.outil, "fractions-fleches");
-  assert.equal(CORE.dessinAEtapesDe(q), null);
+  // (V9 des aides de la recherche, 19/12, choix de Gwenaël : la quatrième
+  // proportionnelle pose ses deux calculs l'un après l'autre, dans le même
+  // dessin — testé au lot V9.)
+  const d = CORE.dessinAEtapesDe(q);
+  assert.ok(d === null || (d.dessins[0].outil === "fractions-fleches" && d.dessins[0].unSeul && d.etapes.length === 2), espaces(q.texte));
 });
 
 test("la page : une question à la fois, le calcul de départ en petit, la case seule recopiée dans le dessin", () => {
