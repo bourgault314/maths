@@ -88,5 +88,5 @@ test("la livraison : cache, copie prof, VERSION", () => {
   ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-9`)));
   assert.match(page, /defi_calcul\.css\?v=20261219-9/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:series-et-evaluations|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:je-fais-le-point|series-et-evaluations|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes)$/m);
 });
