@@ -140,7 +140,7 @@ body.at #backlv, body.at #backhome{display:none !important;}
 .atbtn.primaire{background:var(--at-or); color:#3a2a05; border-color:var(--at-or);}
 .atbtn.danger{border-color:#ff6b57; color:#ffb3a8;}
 .atbtn[disabled]{opacity:.45; cursor:not-allowed;}
-.atbtn.mini{min-height:36px; padding:0 10px; font-size:13px;}
+.atbtn.mini{min-height:44px; padding:0 10px; font-size:13px;}
 
 /* Réglage de la grille */
 .atnb{display:flex; align-items:center; gap:6px;}
@@ -162,7 +162,7 @@ body.at #backlv, body.at #backhome{display:none !important;}
 .atpal button{display:flex; flex-direction:column; align-items:center; gap:3px;
   width:78px; min-height:74px; padding:5px 2px; border-radius:12px;
   border:2px solid var(--at-bord); background:#2a2159; color:var(--at-encre);
-  font:700 11px/1.15 inherit; cursor:pointer; text-align:center;}
+  font:700 12px/1.15 inherit; cursor:pointer; text-align:center;}   /* 11 px avant (Codex, D2) */
 .atpal button svg{width:38px; height:38px; display:block;}
 .atpal button[aria-pressed="true"]{border-color:var(--at-or); background:#3a2f6b;}
 #atboite .chip{cursor:pointer;}
@@ -179,6 +179,17 @@ body.at #backlv, body.at #backhome{display:none !important;}
 .atchamp textarea{min-height:74px; resize:vertical;}
 .aterr{color:#ffb3a8; font-size:13px;}
 .atok{color:#8ef0c0; font-size:13px;}
+#atboite .chip span{font-size:12px; white-space:nowrap; line-height:1.1;}   /* « Miroir » à 9,5 px dans la boîte (revue Codex) */
+/* À 12 px, « Prisme ÷2 » passait sur deux lignes et débordait sur la pièce
+   voisine : toucher ÷2 ouvrait ÷3 (contre-avis Codex, G1). La case s'élargit
+   pour son nom au lieu de le laisser déborder. */
+#atboite .chip{width:auto; min-width:var(--chip,58px); height:auto;
+  min-height:calc(var(--chip,58px) * 1.12); padding:2px 6px; box-sizing:border-box;}
+/* Listes : chaque ligne se touche au doigt (44 px), un nom très long passe à la
+   ligne au lieu de pousser « Supprimer » hors de l'écran (Codex, D1, G6). */
+.atliste .nom{min-height:44px; min-width:0; overflow-wrap:anywhere;}
+.atliste .nom small{font-size:12px;}
+#atfichecorps details > summary{min-height:44px; padding:12px 0 !important; box-sizing:border-box;}
 .aterrchamp{margin:-4px 0 8px; padding:6px 9px; border-radius:8px; border:1px solid #c4544a; background:#4a1f22; color:#ffd7d1; font-size:13px;}
 .atchamp input[aria-invalid="true"]{border-color:#c4544a;}
 
@@ -321,7 +332,7 @@ body.at.at-jouer #atwin{display:block; text-align:left; width:100%; max-width:42
      (6 × 62 + 5 × 6 = 402 dans les ~442 px utiles). « Loupe ×3 » ne reste plus
      orpheline sur une deuxième ligne. */
   .atcol-outils #atajout{gap:6px;}
-  .atcol-outils #atajout button{width:62px; min-height:62px; font-size:10px; padding:4px 2px;}
+  .atcol-outils #atajout button{width:66px; min-height:62px; font-size:12px; padding:4px 2px;}   /* 10 px avant (Codex, D2) */
   .atcol-outils #atajout button svg{width:30px; height:30px;}
   /* Un peu moins de gras vertical dans la colonne : on gagne une hauteur de
      bloc sans rien rendre illisible (les explications restent en toutes lettres). */
@@ -329,7 +340,7 @@ body.at.at-jouer #atwin{display:block; text-align:left; width:100%; max-width:42
   .atcol-outils .atbloc{padding:10px 12px 12px;}
   #atsurplus{margin-top:6px;}
 
-  #attexte{min-height:150px; font-size:11.5px;}
+  #attexte{min-height:150px; font-size:12px;}
 }
 
 /* ===================================================================
@@ -618,6 +629,7 @@ body.at.at-jouer #atwin{display:block; text-align:left; width:100%; max-width:42
 <script src="soley/js/engine.js"></script>
 <script src="soley/js/render.js"></script>
 <script src="soley/js/ui.js"></script>
+<script src="soley/js/garde-focus.js"></script>
 <script src="soley/js/atelier.js"></script>
 </body>
 </html>

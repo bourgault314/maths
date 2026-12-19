@@ -663,6 +663,78 @@ def principal():
         section("A16d « 1/0 » est refusé à voix haute, la maison garde sa fraction",
                 frac14["need"] == "1/2" and frac14["err"], str(frac14))
 
+        # contre-avis Codex (recheck 18/12) : P7 résiduel, recharger juste après
+        # une fraction invalide ne retrouve pas la valeur de passage
+        lire_brouillon = """() => { const d = JSON.parse(window.__lireBrut('soley-atelier-v1'));
+          const e = d.liste.find(x => x.id === d.courant);
+          return { need: e.niveau.targets[0].need.join('/'), sol: e.niveau.sol.length }; }"""
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        page.wait_for_timeout(400)
+        orig7 = page.evaluate("() => ({ need: ATELIER.niveau().targets[0].need.join('/'), sol: ATELIER.niveau().sol.length })")
+        page.evaluate("() => { const t = ATELIER.niveau().targets[0]; ATELIER.ficheObjet(ATELIER.objetEn(t.x, t.y)); }")
+        page.fill("#attneed", "7")
+        page.wait_for_timeout(400)
+        page.fill("#attneed", "7/")
+        page.wait_for_timeout(400)
+        pendant7 = page.evaluate(lire_brouillon)
+        page.keyboard.press("Escape")
+        aussitot7 = page.evaluate(lire_brouillon)
+        section("A16h fraction invalide : le brouillon garde la valeur d'avant, pendant la frappe et dès la fermeture",
+                orig7["sol"] > 0 and pendant7 == orig7 and aussitot7 == orig7,
+                f"avant {orig7}, pendant {pendant7}, fermé {aussitot7}")
+
+        # contre-avis Codex (2e passe) : Déplacer puis Échap sur une fraction invalide,
+        # et champ vidé après une valeur de passage ; « recharger » = pagehide
+        quitter = "() => window.dispatchEvent(new Event('pagehide'))"
+        ouvrir_a = "() => { const t = ATELIER.niveau().targets[0]; ATELIER.ficheObjet(ATELIER.objetEn(t.x, t.y)); }"
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        page.wait_for_timeout(400)
+        page.evaluate(ouvrir_a)
+        page.fill("#attneed", "7")
+        page.fill("#attneed", "7/0")
+        page.click("#atfichedeplacer")
+        page.keyboard.press("Escape")
+        page.evaluate(quitter)
+        deplace = page.evaluate(lire_brouillon)
+        page.evaluate("() => ATELIER.chargerDuJeu(0)")
+        page.wait_for_timeout(400)
+        page.evaluate(ouvrir_a)
+        page.fill("#attneed", "7")
+        page.wait_for_timeout(300)
+        page.fill("#attneed", "")
+        page.keyboard.press("Escape")
+        page.evaluate(quitter)
+        vide = page.evaluate(lire_brouillon)
+        section("A16j Déplacer puis Échap, ou champ vidé, sur une fraction de passage : rien ne se perd au rechargement",
+                deplace == orig7 and vide == orig7, f"déplacer {deplace}, vidé {vide}")
+
+        # P4/G5 résiduel : un export retouché à la main puis un niveau changé
+        page.evaluate("() => { ATELIER.chargerDuJeu(0); ATELIER.exporter(); }")
+        page.click("#attexte")
+        page.keyboard.press("Control+End")
+        page.keyboard.type("// ajout")
+        resume_apres_retouche = page.evaluate("() => document.getElementById('atalerte').innerText")
+        page.fill("#atnom", "Renommé")
+        retouche = page.evaluate("""() => ({ zone: ATELIER.bloc(),
+          dit: document.getElementById('atalerte').innerText + document.getElementById('atmsg').innerText })""")
+        # un bloc COLLÉ pour l'importer, lui, n'est jamais effacé
+        page.evaluate("() => { ATELIER.chargerDuJeu(0); ATELIER.exporter(); }")
+        page.evaluate("""() => { const z = document.getElementById('attexte');
+          z.select(); z.dispatchEvent(new Event('paste')); z.value = "{w:'lagon'}"; z.dispatchEvent(new Event('input')); }""")
+        page.fill("#atnom", "Autre nom")
+        colle = page.evaluate("() => ATELIER.bloc()")
+        # un MORCEAU collé dans l'export est une retouche : l'export s'efface quand même
+        page.evaluate("() => { ATELIER.chargerDuJeu(0); ATELIER.exporter(); }")
+        page.evaluate("""() => { const z = document.getElementById('attexte'); z.focus();
+          z.setSelectionRange(z.value.length, z.value.length);
+          z.dispatchEvent(new Event('paste')); z.value += '\\n'; z.dispatchEvent(new Event('input')); }""")
+        page.fill("#atnom", "Troisième nom")
+        morceau = page.evaluate("() => ATELIER.bloc()")
+        section("A16i un export retouché à la main s'efface au changement du niveau, un bloc collé reste",
+                retouche["zone"] == "" and "Bloc prêt" not in retouche["dit"]
+                and "Bloc prêt" not in resume_apres_retouche and colle == "{w:'lagon'}" and morceau == "",
+                f"zone={retouche['zone'][:30]!r}, collé={colle!r}")
+
         page.evaluate("n => { ATELIER.charger(n); ATELIER.ajouterPiece('b'); ATELIER.fichePiece(0); }", base14)
         page.click("#atfichesceller")
         page.click('#atplateau .atcase[data-x="3"][data-y="3"]')
