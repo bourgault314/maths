@@ -54,8 +54,8 @@ const PLANCHE_27 = [
   ["P4-1", "hausse", "Hausse de 15 % : × □"],
   ["P4-1", "lire-baisse", "× 0,92 : baisse de □ %"],
   ["P4-1", "lire-hausse", "× 1,3 : hausse de □ %"],
-  ["P5-1", "deux-parts", "18 partagé en 1 : 5 → □ et □"],
-  ["P5-1", "trois-parts", "60 partagé en 2 : 1 : 3 → □, □ et □"],
+  ["P5-1", "deux-parts", "20 partagé en 3 : 2 → □ et □"],
+  ["P5-1", "trois-parts", "60 partagé en 2 : 3 : 5 → □, □ et □"],
   ["P5-1", "une-part", "En 7 : 9, la 1re part vaut 14. La 2e vaut □."],
   ["P8-1", "ecart", "En 4 : 7, la 2e part a 9 de plus. La 1re vaut □."]
 ];

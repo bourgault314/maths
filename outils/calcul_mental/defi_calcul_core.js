@@ -21201,10 +21201,28 @@
       if (fqEgal(etape, r) || etape[1] > 12 || etape[0] > 12 || etape[0] === 0) return false;
       return true;
     };
+    // (Lot « calculs lourds », 19/12, rapport Codex du 14/12 : le + ou le −
+    // du calcul ne demande pas un dénominateur commun au-delà de 12 —
+    // « 1/6 + 1/5 ÷ 2/7 », 1/6 + 7/10, n'est plus tiré — et, avant une
+    // division, la parenthèse se calcule sans chercher de dénominateur :
+    // même dénominateur, avec 1, ou l'un multiple de l'autre (« (2/3 −
+    // 1/3) ÷ 8/9 », « 7/4 ÷ (1/6 + 1/3) » ; plus « (1/6 + 1/4) ÷ 7/8 »).)
+    const sommeDe = n => (Array.isArray(n) ? null : n.op === "+" || n.op === "−" ? n : sommeDe(n.g) || sommeDe(n.d));
+    const leger = (forme, arbre) => {
+      const s = sommeDe(arbre);
+      const [a, b] = [foV(s.g), foV(s.d)];
+      // (Relecture Codex du 19/12 : avant une division, la somme écrite sur
+      // le dénominateur commun, avant simplification, a un numérateur de 9
+      // au plus — plus de « (1/6 + 3/2) ÷ 7/2 », 1/6 + 9/6 = 10/6.)
+      const d = ppcm(a[1], b[1]);
+      if (forme === "fo-par-quot" && Math.abs(a[0] * d / a[1] + (s.op === "−" ? -1 : 1) * b[0] * d / b[1]) > 9) return false;
+      if (a[1] === b[1] || a[1] === 1 || b[1] === 1 || a[1] % b[1] === 0 || b[1] % a[1] === 0) return true;
+      return forme !== "fo-par-quot" && d <= 12;
+    };
     const garder = (forme, arbre, etape, feuilles, fautif) => {
       const r = foV(arbre);
       const p = foV(etape);
-      if (!bon(r, feuilles, p)) return;
+      if (!bon(r, feuilles, p) || !leger(forme, arbre)) return;
       if (!fautif || fqEgal(fautif, r)) return;
       // (Un résultat négatif seulement dans « le produit d'abord ».)
       if (r[0] < 0 && forme !== "fo-prod") return;
@@ -25378,9 +25396,9 @@
   // du 07/12 : le 1 et le 0 aussi ; le signe dans la case) : deux sommes ;
   // un moins (l'une ou l'autre parenthèse) ; deux moins ou 𝑥 retranché
   // ((4 − 𝑥)(𝑥 + 3) → −1, 1, 12) ; un coefficient dans chaque parenthèse
-  // (un ou deux moins). Nombres de 1 à 9, coefficient de 𝑥² jusqu'à 12, le
+  // (un ou deux moins ; là, nombres seuls de 1 à 5). Nombres de 1 à 9, coefficient de 𝑥² jusqu'à 12, le
   // nombre seul jusqu'à 72 ; jamais un milieu nul (c'est « Identités ») ;
-  // jamais un nombre de la réponse (après le coefficient de 𝑥²) écrit dans
+  // jamais un nombre de la réponse (sauf 1) écrit dans
   // l'énoncé.
   function dvCalcul(forme, P, Q, modele) {
     const R = t3bDevelopper(P, Q);
@@ -25410,8 +25428,13 @@
       if (a < b) pousse(dvCalcul("dv-deux", [[1, X], [-a, ""]], [[1, X], [-b, ""]], "deux −"));
       pousse(dvCalcul("dv-deux", [[a, ""], [-1, X]], [[1, X], [b, ""]], `${X} retranché`));
     }));
-    entre(2, 4).forEach(p => entre(2, 4).forEach(q => entre(1, 9).forEach(a => entre(1, 9).forEach(b => {
-      if (p * q > 12 || (p + q + a + b) % 2) return;
+    // (Lot « calculs lourds », 19/12, rapport Codex du 14/12 : avec un
+    // nombre devant 𝑥 dans chaque parenthèse, les nombres seuls de 1 à 5
+    // — « (4𝑥 − 9)(3𝑥 − 8) », −32 − 27, n'est plus tiré — et au moins un
+    // des deux produits croisés sous 10 : « (2𝑥 − 5)(2𝑥 + 3) ». Les deux
+    // cas de signes restent, c'est le travail de l'étoile.)
+    entre(2, 4).forEach(p => entre(2, 4).forEach(q => entre(1, 5).forEach(a => entre(1, 5).forEach(b => {
+      if (p * q > 12 || Math.min(p * b, q * a) >= 10) return;
       pousse(dvCalcul("dv-coef", [[p, X], [-a, ""]], [[q, X], [b, ""]], "un −"));
       pousse(dvCalcul("dv-coef", [[p, X], [-a, ""]], [[q, X], [-b, ""]], "deux −"));
     }))));
@@ -25836,7 +25859,10 @@
   // □) ; trois parts (60 partagé en 1 : 2 : 3 → □, □ et □) ; une part donnée
   // (« En 2 : 3, la 1re part vaut 12. La 2e vaut □. », ou le total). Parts
   // de 1 à 9, sans diviseur commun, jamais 1 : 1, deux parts jamais égales ;
-  // total jusqu'à 200, multiple de la somme des parts. L'aide : les barres
+  // total jusqu'à 200, multiple de la somme des parts. Plus de 10 parts en
+  // tout : une part vaut 10 au plus (lot « calculs lourds », 19/12, rapport
+  // Codex : « 196 en 3 : 6 : 5 », 196 ÷ 14, n'est plus tiré ; « 96 en
+  // 4 : 3 : 5 », 96 ÷ 12 = 8, oui). L'aide : les barres
   // de Singapour (fiche 3e-32) — une rangée par part, des cases égales, « 30
   // en tout », « 5 parts égales : une part = 30 ÷ 5 » ; et la vigilance «
   // pour 2 : 3, la 1re part, c'est 2 parts sur 5, pas 2 sur 3 ». (Les
@@ -25893,7 +25919,7 @@
     entre(1, 9).forEach(p => entre(1, 9).forEach(q => {
       if (p === q || pgcd(p, q) !== 1) return;
       entre(2, 30).forEach(u => {
-        if ((p + q + u) % 3) return;
+        if ((p + q + u) % 3 || (p + q > 10 && u > 10)) return;
         pousse(raCalcul("ra-deux", [p, q], u, {modele: p < q ? "le petit d’abord" : "le grand d’abord"}));
         pousse(raCalcul("ra-part", [p, q], u, {donne: 0, cherche: 1, modele: "l’autre part"}));
         pousse(raCalcul("ra-part", [p, q], u, {donne: 1, cherche: 0, modele: "l’autre part"}));
@@ -25902,7 +25928,7 @@
     }));
     entre(1, 6).forEach(p => entre(1, 6).forEach(q => entre(1, 6).forEach(r => {
       if (new Set([p, q, r]).size < 3 || pgcd(pgcd(p, q), r) !== 1) return;
-      entre(2, 20).forEach(u => { if ((p + q + r + u) % 4 === 0) pousse(raCalcul("ra-trois", [p, q, r], u, {modele: "trois parts"})); });
+      entre(2, 20).forEach(u => { if ((p + q + r + u) % 4 === 0 && !(p + q + r > 10 && u > 10)) pousse(raCalcul("ra-trois", [p, q, r], u, {modele: "trois parts"})); });
     })));
     const gardes = ["30partagéen2:3→□et□", "60partagéen1:2:3→□,□et□", "En2:3,la1repartvaut12.La2evaut□."];
     Object.keys(v).forEach((k, i) => { v[k] = t3bReduire(v[k], 150, 121 + i, gardes); });
