@@ -83,7 +83,7 @@ test("aucune ligne d'un tableau des rangs ne se lit faux dans le RÉSULTAT (plus
   assert.ok(vus > 50, `des tableaux regardés (${vus})`);
 });
 
-test("les autres calculs ne changent pas : 74 + 3 garde le tableau, 47 + 9 la droite, 60 − 3 casse une dizaine", () => {
+test("les autres calculs ne changent pas : 74 + 3 garde le tableau, 47 + 9 la droite, 60 − 3 en ligne aussi (N12)", () => {
   const a10 = tirages("A10-1").find(c => c.donnees.n % 10 + c.donnees.d < 10 && c.donnees.d > 0);
   assert.ok(a10);
   assert.equal(CORE.aideDe(a10).outil, "tableau-rang", a10.texte);
@@ -91,7 +91,8 @@ test("les autres calculs ne changent pas : 74 + 3 garde le tableau, 47 + 9 la dr
   assert.equal(CORE.aideDe(a5).outil, "droite-sauts", a5.texte);
   const a11 = tirages("A11-2").find(c => c.donnees.n % 10 === 0 && c.donnees.d < 0);
   assert.ok(a11);
-  assert.equal(CORE.aideDe(a11).outil, "tableau-rang", a11.texte);
+  // (Planche N12, 19/12/2026 : la soustraction depuis une dizaine entière passe en ligne aussi.)
+  assert.equal(CORE.aideDe(a11).outil, "decimaux-en-ligne", a11.texte);
 });
 
 test("la copie de la page prof est identique", () => {
