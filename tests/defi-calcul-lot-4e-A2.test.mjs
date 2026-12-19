@@ -90,8 +90,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261219-6/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-10`)));
+  assert.match(page, /defi_calcul\.css\?v=20261219-10/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });
@@ -233,7 +233,10 @@ test("la fraction négative tapée : « −20/49 » juste, « 20/49 » faux (le 
   const juste = e => CORE.estJuste(c, CORE.lireReponse(e), e);
   assert.equal(juste(`−${num}/${den}`), true);
   assert.equal(juste(`${num}/${den}`), false);
-  assert.equal(juste(`−${num * 2}/${den * 2}`), true);
+  // (Lot « la fraction simplifiée dès la 4e », 19/12 : une fraction égale
+  // mais simplifiable n'est plus juste ; elle est refusée sans compter.)
+  assert.equal(juste(`−${num * 2}/${den * 2}`), false);
+  assert.equal(CORE.lireReponseDe(c, `−${num * 2}/${den * 2}`), null);
   assert.equal(CORE.diagnostiquer(c, CORE.lireReponse(`${num}/${den}`), `${num}/${den}`).nom, "le signe oublié");
   assert.equal(CORE.fractionEgaleAutrement(c, c.ecrite), false);
   assert.equal(CORE.fractionEgaleAutrement(c, `−${num * 2}/${den * 2}`), true);
@@ -258,11 +261,14 @@ test("« Encore simplifiable » : dans les deux étoiles « Simplifier », une f
   assert.equal(CORE.estJuste(c, CORE.lireReponse("4/6"), "4/6"), false);
   const a = imposé("F12-2", "5/6 × 3/10 = □/□");
   assert.match(espaces(CORE.refusDesCases(a, "15/60")), /^Encore simplifiable : 15 et 60 sont tous les deux dans la table de 15\.$/);
-  // (Ailleurs, une fraction égale est juste, et la bulle le dit.)
+  // (Lot « la fraction simplifiée dès la 4e », 19/12 : « Fraction ×
+  // fraction » aussi refuse sans compter, avec « C'est juste, mais
+  // simplifie » ; `irreductible` n'est pas posé sur ses calculs, c'est la
+  // règle du noyau qui s'applique.)
   const x = imposé("F12-1", "1/3 × 2/5 = □/□");
-  assert.equal(CORE.refusDesCases(x, "4/30"), "");
-  assert.equal(CORE.estJuste(x, CORE.lireReponse("4/30"), "4/30"), true);
-  assert.equal(CORE.fractionEgaleAutrement(x, "4/30"), true);
+  assert.equal(espaces(CORE.refusDesCases(x, "4/30")), "C’est juste, mais simplifie : 4 et 30 sont tous les deux dans la table de 2.");
+  assert.equal(CORE.lireReponseDe(x, "4/30"), null);
+  assert.equal(CORE.estJuste(x, CORE.lireReponse("2/15"), "2/15"), true);
   // (La page : le refus passe par refusDesCases, dans les calculs et dans J'écris.)
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(CORE\.refusDesCases && CORE\.refusDesCases\(calculDesCases\(\), state\.answer\)\) \{ showAnswerError\(\); return; \}/);
@@ -329,10 +335,10 @@ test("la fraction négative ne se devine pas dans l'aide de « Deux opérations 
 test("les erreurs connues : simplifié d'un côté, retournée, additionné, multiplié en haut et en bas, recopiée, le premier nombre retourné, le mauvais ordre, une étape, le signe", () => {
   const d = (c, e) => (CORE.diagnostiquer(c, CORE.lireReponse(e), e) || {}).nom;
   const s = imposé("F7-1", "28/63 = □/□");
-  assert.equal(d(s, "28/9"), "simplifié en haut ou en bas seulement");
+  assert.equal(d(s, "28/9"), "simplifié au numérateur ou au dénominateur seulement");
   assert.equal(d(s, "9/4"), "la fraction retournée");
   assert.equal(d(imposé("F12-1", "1/3 × 2/5 = □/□"), "3/8"), "additionné au lieu de multiplier");
-  assert.equal(d(imposé("F12-1", "3 × 5/4 = □/□"), "15/12"), "multiplié en haut et en bas");
+  assert.equal(d(imposé("F12-1", "3 × 5/4 = □/□"), "15/12"), "multiplié au numérateur et au dénominateur");
   assert.equal(d(imposé("F13-1", "l’inverse de 5/3 = □/□"), "5/3"), "la fraction recopiée");
   assert.equal(d(imposé("F13-2", "3/4 ÷ 1/8 = □"), "3/32"), "multiplié au lieu de diviser");
   // (Un entier : « 3 ÷ 1/4 → 3/4 », la cause des parts, avec son retour.)
@@ -359,11 +365,13 @@ test("J'apprends : « On te montre » à une case (règle 34), J'écris pas à p
   const montres = {"F7-1": "15/35 = □/7", "F12-1": "2/3 × 4/5 = □/15", "F12-2": "2/3 × 9/10 = □/5", "F13-1": "l’inverse de 1/5 = □", "F13-2": "3 ÷ 1/4 = □", "F13-3": "4 ÷ 2/3 = □", "F15-1": "1 − 2/3 × 3/4 = □/2"};
   const ecris = {
     "F7-1": [["24 = □ × 6", 4], ["54 = □ × 6", 9], ["24/54 = □/□", 4 / 9]],
-    "F12-1": [["3 × 2 = □", 6], ["5 × 7 = □", 35], ["3/5 × 2/7 = □/□", 6 / 35]],
-    "F12-2": [["En haut, il reste : □", 1], ["En bas, il reste : □", 6], ["3/4 de 2/9 = □/□", 1 / 6]],
+    // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du 19/12 :
+    // l'exemple de J'écris barre avant de multiplier.)
+    "F12-1": [["Au numérateur, il reste : □", 2], ["Au dénominateur, il reste : □", 5], ["2/3 × 3/5 = □/□", 2 / 5]],
+    "F12-2": [["Au numérateur, il reste : □", 1], ["Au dénominateur, il reste : □", 6], ["3/4 de 2/9 = □/□", 1 / 6]],
     "F13-1": [["0,4 = □/5", 2], ["l’inverse de 0,4 = □/□", 2.5]],
     "F13-2": [["3/5 = □/10", 6], ["3/5 ÷ 1/10 = □", 6]],
-    "F13-3": [["En haut, il reste : □", 3], ["En bas, il reste : □", 4], ["5/6 ÷ 10/9 = □/□", .75]],
+    "F13-3": [["Au numérateur, il reste : □", 3], ["Au dénominateur, il reste : □", 4], ["5/6 ÷ 10/9 = □/□", .75]],
     "F15-1": [["1/2 + 1/4 = □/□", .75], ["(1/2 + 1/4) × 2/5 = □/□", .3]]
   };
   ETOILES.forEach(cle => {

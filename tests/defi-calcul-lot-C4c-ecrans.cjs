@@ -98,7 +98,7 @@ const DESSINS = [
   ["F5", 2, "4 + 1/4 = □/4", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2, 3, 4, 5. Les premières unités sont des blocs pleins", ["4"], ["17"], null],
   ["F8", 3, "8/5 + 6/5 = □/5", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2, 3. La première unité est un bloc plein : 5 cinquièmes.", [], ["14"], null],
   ["F8", 3, "7/9 + 7/9 = □/9", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2. Des parts sont en bleu.", [], ["14"], null],
-  ["F9", 2, "7/8 − 3/16 = □/16", "", "7 huitièmes égale combien de seizièmes : fois 2 en haut et en bas.", [], ["14"], null],
+  ["F9", 2, "7/8 − 3/16 = □/16", "", "7 huitièmes égale combien de seizièmes : fois 2 au numérateur et au dénominateur.", [], ["14"], null],
   ["M10", 1, "22 × 5 = □ × 10", "dc-escalier", "22 × 5 = un nombre à trouver × 2 × 5 : 22, c’est ce nombre × 2.", ["?", "22", "2 × 5 = 10"], ["11", "110"], null],
   ["M10", 1, "2 × 199 × 5 = 199 × □", "dc-escalier", "2 × 199 × 5 : 2 × 5 = un nombre à trouver", ["2 × 5 = ?"], ["10", "1 990"], null],
   ["A8", 2, "4 000 − 3 992 = □", "dc-rang", "Tableau, en unités. 3 992 : 3 milliers, 9 centaines, 9 dizaines, 2 unités. + ? : les unités à trouver.", [], ["8"], "Nouveau : j’arrive pile sur le nombre rond : je complète les unités à 10."],

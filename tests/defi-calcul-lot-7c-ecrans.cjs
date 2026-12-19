@@ -273,7 +273,7 @@ async function jouerBandes(s, m, cle) {
       // (Lot C4d : au CM2, la leçon est aux flèches ; l'annonce reste au CM1.)
       assert.equal(await appel(s.page, "nouveaute", "F9", 2, "trop de parts", "image"), true);
       await pause(s.page, 500);
-      assert.match(await texte(s.page, "#annonce"), /Nouveau : trop de parts pour les dessiner : je multiplie en haut et en bas\./);
+      assert.match(await texte(s.page, "#annonce"), /Nouveau : trop de parts pour les dessiner : je multiplie au numérateur et au dénominateur\./);
       assert.ok((await textesDessin(s.page)).some(x => /^× \d+$/.test(x)), "les deux flèches");
       await photo(s.page, `${f}-F9-3-fleches`);
       await tient(s.page, largeur, hauteur);

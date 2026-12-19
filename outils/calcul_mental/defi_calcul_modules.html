@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-10">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-6"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-6"></script>
+  <script src="./defi_calcul_core.js?v=20261219-10"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261219-10"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261219-10"></script>
+  <script src="./defi_calcul_aides.js?v=20261219-10"></script>
+  <script src="./defi_calcul_retenir.js?v=20261219-10"></script>
   <script>
     (() => {
       "use strict";
@@ -4399,7 +4399,7 @@
         // (Planche N12, 19/12/2026 : A11-2 apprend avec les perles, puis en ligne, 50 − 2 = 40 + 10 − 2.)
         "perles-ligne": "avec les perles et le calcul en ligne",
         "perles-deux-barres": "avec les perles et les deux barres", "perles-barres": "avec les perles et le schéma en barres", glisse: "avec le glisse-nombres et le tableau", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
-        toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches en haut et en bas",
+        toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches au numérateur et au dénominateur",
         billes: "avec les billes"});
       // L'outil de J'apprends d'un niveau : ce qu'on manipule, sinon l'image
       // (M1, M5, M6, F5-3, F6-2, F6-3, F6-4, F8-3 : le schéma en barres ; M4 : la
@@ -4487,6 +4487,7 @@
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
         $("annonce").hidden = true;
+        state.consigneEnCours = "";
         $("nom-etoile").hidden = true;
         $("nom-etoile").replaceChildren();
       }
@@ -4717,6 +4718,10 @@
       // case qu'on veut.
       function choisirPartie(partie) {
         if (!state.running || state.waitingForContinue || !saisieFraction()) return;
+        // (Relecture Codex du 19/12 : une case écrite par le dessin ne se
+        // choisit pas — on reste dans la case où l'on tape.)
+        const donnees = casesDonneesActives();
+        if (donnees && donnees[rangPartie(partie)]) return;
         state.partie = partie;
         state.effacerAuProchain = false;
         renderInlineAnswer();
@@ -5224,20 +5229,54 @@
         if (!state.waitingForContinue) {
           $("answer-feedback").textContent = "";
           $("answer-feedback").className = "dc-bulle";
+          montrerConsigne();
         }
       }
 
-      // Lot G : la consigne de la forme (CORE.consigneDe) dans la bulle
-      // « #annonce » ; une annonce déjà là garde sa place, la consigne vient
-      // en dessous.
+      // Lot G : la consigne de la forme (CORE.consigneDe).
+      // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du
+      // 19/12 : elle s'écrit à la place du « Bravo », sous les cases — une
+      // place qui existe déjà, le dessin ne bouge pas ; « Bravo », l'orange
+      // ou la correction la remplacent.)
       function direLaConsigne(calcul) {
         const consigne = CORE.consigneDe ? CORE.consigneDe(calcul) : "";
         if (!consigne) return;
-        const annonce = $("annonce");
-        const deja = annonce.hidden ? "" : annonce.textContent;
-        if (deja.includes(consigne)) return;
-        annonce.textContent = deja ? `${deja}\n${consigne}` : consigne;
-        annonce.hidden = false;
+        state.consigneEnCours = consigne;
+        montrerConsigne();
+      }
+      function montrerConsigne() {
+        const bulle = $("answer-feedback");
+        if (!state.consigneEnCours || state.waitingForContinue || bulle.textContent) return;
+        bulle.textContent = state.consigneEnCours;
+        bulle.className = "dc-bulle is-consigne";
+        // (Un grand dessin qui serre la place du « Bravo » : la bulle
+        // déborderait sur le clavier — elle reprend sa place au-dessus du
+        // calcul, comme avant.)
+        const consigne = state.consigneEnCours;
+        requestAnimationFrame(() => {
+          if (state.consigneEnCours !== consigne || !bulle.classList.contains("is-consigne")) return;
+          const zone = bulle.parentElement.getBoundingClientRect();
+          const b = bulle.getBoundingClientRect();
+          if (b.height > 0 && b.bottom <= zone.bottom + 2) return;
+          bulle.textContent = "";
+          bulle.className = "dc-bulle";
+          state.consigneEnCours = "";
+          const annonce = $("annonce");
+          const deja = annonce.hidden ? "" : annonce.textContent;
+          if (!deja.includes(consigne)) annonce.textContent = deja ? `${deja}\n${consigne}` : consigne;
+          annonce.hidden = false;
+          ajusterEchelle();
+        });
+      }
+
+      // Lot « la fraction simplifiée dès la 4e » (relecture Codex du 19/12) :
+      // une étape d'un dessin à étapes refusée sans compter — la bulle et les
+      // cases en orange, comme le lot G ; la prochaine touche efface.
+      function direVraiMais(texte) {
+        $("answer-feedback").textContent = soude(texte);
+        $("answer-feedback").className = "dc-bulle is-vrai-mais";
+        casesDeLaReponse().forEach(laCase => { laCase.classList.remove("is-invalid"); laCase.classList.add("is-vrai-mais"); });
+        state.effacerAuProchain = true;
       }
 
       function showAnswerError() {
@@ -5796,7 +5835,12 @@
         const etape = state.seance && state.seance.etape;
         if (origine === "seance" && !(etape && etape.type === "apprends" && etape.module === id && etape.niveau === n)) marquerEtape("apprends", id, n);
         arreterActivite();
-        const apprends = trouve.niveau.apprends;
+        // (Lot « la fraction simplifiée dès la 4e », relecture Codex du 19/12 :
+        // la dernière ligne du J'écris de la leçon demande la fraction
+        // simplifiée, partout où la leçon sert.)
+        const brute = trouve.niveau.apprends;
+        const apprends = brute && brute.ecris && CORE.ecrisSimplifie
+          ? Object.assign({}, brute, {ecris: CORE.ecrisSimplifie(cleDe(id, n), brute.ecris)}) : brute;
         if (depart && !revoir && !toute) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart});
@@ -5922,6 +5966,10 @@
           carte.classList.add("ecrit");
           renderEtapes();
           montrerImage(dessinEcris(0), consigneEcris(0));
+          // (Lot « la fraction simplifiée dès la 4e », relecture Codex : la
+          // dernière ligne demande la fraction simplifiée — dit avant.)
+          const etapesEcris = serie.apprends && serie.apprends.ecris && serie.apprends.ecris.etapes;
+          if (Array.isArray(etapesEcris) && etapesEcris.length) direLaConsigne(etapesEcris[etapesEcris.length - 1]);
         }
         carte.scrollTop = 0;
         $("expression").focus?.({preventScroll: true});
@@ -6205,7 +6253,10 @@
         arreterActivite();
         const tire = graine === null ? null : CORE.ecrisTire(`${pratique.module}-${pratique.niveau}`, {graine,
           exclure: (pratique.questions || []).map(question => question.calcul.texte)});
-        const base = tire ? Object.assign({}, pratique.lecon, {ecris: tire.ecris}) : pratique.lecon;
+        // (Lot « la fraction simplifiée dès la 4e » : le J'écris de la leçon
+        // demande aussi la fraction simplifiée à sa dernière ligne.)
+        const ecrisLecon = CORE.ecrisSimplifie ? CORE.ecrisSimplifie(`${pratique.module}-${pratique.niveau}`, pratique.lecon.ecris) : pratique.lecon.ecris;
+        const base = tire ? Object.assign({}, pratique.lecon, {ecris: tire.ecris}) : Object.assign({}, pratique.lecon, {ecris: ecrisLecon});
         state.serie = {genre: "apprends", module: pratique.module, niveau: pratique.niveau, apprends: base, base,
           temps: tempsDe(pratique.module, pratique.niveau).slice(-1), index: 0, revoir: false, pratique};
         // (Correctif « programmes 2 » : le calcul du J'écris tiré, pour savoir
@@ -7590,6 +7641,11 @@
         // erreur de l'étape.)
         const geste = etapes[question.etape].geste;
         if (geste && !state.answer) { rappelerGeste(); return true; }
+        // (Lot « la fraction simplifiée dès la 4e », relecture Codex : « −1/−10 »
+        // ou la réponse entière non simplifiée tapée à une étape du milieu —
+        // refusées sans compter.)
+        const refus = CORE.refusEtape ? CORE.refusEtape(etapes[question.etape], question.calcul, state.answer) : "";
+        if (refus) { direVraiMais(refus); return true; }
         const valeur = CORE.lireReponse(state.answer);
         if (valeur === null) { showAnswerError(); return true; }
         const juste = geste ? false : CORE.estJuste(etapes[question.etape], valeur, state.answer);
@@ -8640,9 +8696,22 @@
         else repondreSerie(passe);
       }
 
+      // Les cases écrites par le dessin (`casesDonnees`, « 7/12 − 3/8 = □/24 »)
+      // quand la saisie se fait dans le dessin ; null sinon.
+      const casesDonneesActives = () => (saisieFraction() && $("expression").classList.contains("dc-tape") && Array.isArray(state.casesDonnees) ? state.casesDonnees : null);
       function enterDigit(digit) {
         if (!state.running || state.waitingForContinue) return;
-        if (state.effacerAuProchain) { state.answer = ""; state.partie = "num"; state.effacerAuProchain = false; }
+        if (state.effacerAuProchain) {
+          // (Relecture Codex du 19/12 : une case écrite par le dessin reste ;
+          // on retape dans la première case libre.)
+          const donnees = casesDonneesActives();
+          if (donnees) {
+            const n = casesFraction().length;
+            state.answer = CORE.morceauxCases(state.answer, n).slice(0, n).map((m, i) => (donnees[i] ? m : "")).join("/");
+            state.partie = PARTIES[Math.max(0, donnees.indexOf(false))];
+          } else { state.answer = ""; state.partie = "num"; }
+          state.effacerAuProchain = false;
+        }
         // Lot 6 : la fraction à deux cases — le chiffre va dans la case
         // touchée ; pas de virgule. (Lot « décomposition » : de même pour
         // chaque case d'un calcul à plusieurs cases.)
@@ -8650,6 +8719,10 @@
           // (Lot « la seconde » : la case du sens d'une inéquation ne prend
           // qu'une des quatre touches < ⩽ > ⩾ — gardée comme un code, 1 à 4 ;
           // les autres cases ne les prennent pas.)
+          // (Relecture Codex du 19/12 : une case écrite par le dessin ne se
+          // retape pas — « 18 » ne devient pas « 180 ».)
+          const donneesIci = casesDonneesActives();
+          if (donneesIci && donneesIci[rangPartie(state.partie)]) return;
           const calculCases = calculDesCases();
           const sensIci = Boolean(calculCases) && CORE.caseDeSens(calculCases.texte, rangPartie(state.partie));
           const code = CORE.SENS_DE_CASE.indexOf(digit);

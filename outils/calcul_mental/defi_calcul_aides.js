@@ -5319,7 +5319,7 @@
         : `<text x="${xv}" y="${yb + 10}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${o.apres.trouve ? vert : encre}">${o.apres.texte}</text>`;
     }
     const lire = ([n, d], cote) => nomFraction(`${cote}n` === o.cache && !o.montre ? "?" : n, `${cote}d` === o.cache && !o.montre ? "?" : d);
-    return `<svg class="dc-fois" viewBox="0 0 ${W} 228" role="img" aria-label="${o.avant ? `${o.avant} ` : ""}${lire(o.gauche, "g")} égale ${lire(o.droite, "d")}${o.apres ? ` égale ${o.apres.cache && !o.montre ? "?" : o.apres.texte}` : ""} : ${o.op === "×" ? "fois" : "divisé par"} ${o.haut || o.bas ? o.k : "le même nombre"} en haut et en bas.">${s}</svg>`;
+    return `<svg class="dc-fois" viewBox="0 0 ${W} 228" role="img" aria-label="${o.avant ? `${o.avant} ` : ""}${lire(o.gauche, "g")} égale ${lire(o.droite, "d")}${o.apres ? ` égale ${o.apres.cache && !o.montre ? "?" : o.apres.texte}` : ""} : ${o.op === "×" ? "fois" : "divisé par"} ${o.haut || o.bas ? o.k : "le même nombre"} au numérateur et au dénominateur.">${s}</svg>`;
   }
 
   // Lot « cinq aides » (audit A du 28/11, rang 2 ; choix de Gwenaël du
@@ -5513,11 +5513,11 @@
     // (La largeur ne dépend pas de ce qui est caché : le dessin garde sa
     // taille d'une étape à l'autre.)
     // (Taper dans la fraction : une case à remplir garde la place de sa case.)
-    const largeurs = jetons.map(j => Math.max(chaineLargeur(String(j.v), taille), chaineLargeur("?", taille), o.tape && j.cache !== undefined ? taille * 1.25 : 0));
+    const largeurs = jetons.map(j => Math.max(chaineLargeur(String(j.v), taille), chaineLargeur("?", taille), (o.tape || o.cases) && j.cache !== undefined ? taille * 1.25 : 0));
     const total = largeurs.reduce((a, b) => a + b, 0) + espace * Math.max(0, jetons.length - 1);
     return {textes, largeurs, total, espace};
   }
-  function chaineJetonsSvg(o, jetons, cx, y, taille) {
+  function chaineJetonsSvg(o, jetons, cx, y, taille, partie) {
     const m = chaineJetons(o, jetons, taille);
     let x = cx - m.total / 2;
     let s = "";
@@ -5529,6 +5529,26 @@
       if (j.boite !== undefined) { s += caseFracSvg(x + w / 2, y, w + 6, taille, j.boite); x += w + m.espace; return; }
       // (Lot « les fractions, une case à la fois » : on tape dans la
       // fraction — la case qu'on cherche, bord bleu ; les suivantes, vides.)
+      // (Lot « fraction simplifiée », demande de Gwenaël du 19/12 : plus de
+      // « ? » dans le dessin de J'écris — `cases` : la case cherchée, bord
+      // bleu, recopie ce qui est tapé en bas (`dc-miroir`, une seule case) ;
+      // les suivantes, vides.)
+      if (o.cases && !o.tape && etat === "cherche") {
+        const bw = Math.max(w, taille * 1.15);
+        const bx = x + (w - bw) / 2;
+        const by = y - taille * .93;
+        const bh = Math.round(taille * 1.2);
+        // (Une ligne à deux cases, « □/□ » : le numérateur et le
+        // dénominateur du dessin, chacun sa case, `dc-case-frac`.)
+        // (La dernière ligne trouve tout ce qui reste ; un facteur d'un
+        // nombre pas encore trouvé, `facteur`, reste une case vide.)
+        const ici = !j.facteur && (j.cache === o.trouves || (o.dernier && j.cache > o.trouves));
+        if (ici && o.cases > 1 && partie !== undefined) { s += caseFracSvg(x + w / 2, y, bw, taille, partie); x += w + m.espace; return; }
+        s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="7" fill="${ici ? "#eef5ff" : "#fff"}" stroke="${ici ? "#0f6cf9" : "#9fb6c6"}" stroke-width="${ici ? 3 : 2}"/>`;
+        if (ici && o.cases === 1) s += `<text class="dc-miroir" data-case="seul" data-vide="" x="${(x + w / 2).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${FQ.bleu}"></text>`;
+        x += w + m.espace;
+        return;
+      }
       if (o.tape && etat === "cherche") {
         const bw = Math.max(w, taille * 1.15);
         const bx = x + (w - bw) / 2;
@@ -5599,9 +5619,9 @@
       if (m.fin && o.tape && !o.fini) { bords.push([x, x + w]); x += w; return; }
       if (m.fin && o.tape) s += '<g class="dc-fin-neuve">';
       if (m.f) {
-        s += chaineJetonsSvg(o, m.f[0], cx, yb - 8, taille)
+        s += chaineJetonsSvg(o, m.f[0], cx, yb - 8, taille, 0)
           + `<line x1="${(x + 4).toFixed(1)}" y1="${yb}" x2="${(x + w - 4).toFixed(1)}" y2="${yb}" stroke="${FQ.encre}" stroke-width="2.6" stroke-linecap="round"/>`
-          + chaineJetonsSvg(o, m.f[1], cx, yb + taille + 2, taille);
+          + chaineJetonsSvg(o, m.f[1], cx, yb + taille + 2, taille, 1);
       } else s += chaineMembreSimple(o, m, x, w, yb, taille);
       if (m.note) s += `<text x="${cx.toFixed(1)}" y="${yb - taille - 16}" text-anchor="middle" font-size="16" font-weight="800" fill="${FQ.orange}">${m.note}</text>`;
       if (m.fin && o.tape) s += "</g>";
@@ -5793,6 +5813,16 @@
         const ya = haut - 2;
         const mx = (x1 + x2) / 2;
         s += `<path d="M${x1 + 3} ${ya} Q${x1 + 3} ${ya + 9} ${x1 + 13} ${ya + 9} L${mx - 8} ${ya + 9} Q${mx} ${ya + 9} ${mx} ${ya + 16} Q${mx} ${ya + 9} ${mx + 8} ${ya + 9} L${x2 - 13} ${ya + 9} Q${x2 - 3} ${ya + 9} ${x2 - 3} ${ya}" fill="none" stroke="${FQ.orange}" stroke-width="2.6"/>`;
+        // (Lot « la fraction simplifiée dès la 4e », 19/12 : sous l'accolade,
+        // le produit en une seule fraction, les facteurs communs barrés.)
+        const barre = Array.isArray(o.barres) ? o.barres[i] : null;
+        if (barre) {
+          const ts = Math.round(taille * .72);
+          const b = chaineLigne(o2, barre, 0, ts + 14, ts);
+          const bx = Math.max(-x0 + 4, Math.min(W - x0 - b.largeur - 4, mx - b.largeur / 2));
+          s += `<g transform="translate(${bx.toFixed(1)} ${ya + 18})">${b.s}</g>`;
+          y += 2 * ts + 30;
+        }
       }
       s += "</g>";
       y += haut + (avecAccolade ? 26 : 4);
@@ -5870,6 +5900,9 @@
       s += "</g>";
       y += haut + (acc ? 70 : 4);
     });
+    // (`cases`, J'écris : un nombre encore à trouver hors des cases — sous
+    // une accolade, « ? fois 1/10 » — s'écrit « □ », pas « ? ».)
+    if (o.cases) s = s.replace(/>\?(?=[\s<])/g, ">□");
     return `<svg class="dc-chaine" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(y + 4)}" role="img" aria-label="${decrireFractionsChaine(o)}">${s}</svg>`;
   }
   // Une ligne serrée (lot 4e-B1) : le texte, puis ses accolades juste
@@ -5908,7 +5941,7 @@
   }
   function decrireFractionsChaine(o) {
     const lu = (v, cache) => chaineLu(o, v, cache);
-    const jetons = js => js.map(j => `${lu(j.v, j.cache)}${j.barre ? " (barré)" : ""}`).join(" ");
+    const jetons = js => js.map(j => `${lu(j.v, j.cache)}${j.barre ? " (simplifié)" : ""}`).join(" ");
     // (Lot 4e-B1 : l'exposant se lit, « 2 exposant 5 ».)
     const exposant = m => (m.exp === undefined ? "" : ` exposant ${lu(m.expVu !== undefined ? m.expVu : m.exp, m.expCache)}`);
     const membre = m => (m.f ? `${jetons(m.f[0])} sur ${jetons(m.f[1])}` : `${lu(m.vu !== undefined ? m.vu : m.t, m.cache)}${exposant(m)}`);
@@ -7293,10 +7326,10 @@
       const xf = 40;
       s += fois.replace("<svg ", `<svg x="${xf}" y="${yf}" width="${wf}" height="${hf}" `);
       const xt = xf + wf + 24;
-      ["même nombre", "en haut", "et en bas"].forEach((t, i) => {
-        s += `<text x="${xt}" y="${yf + hf / 2 - 18 + i * 24}" font-size="19" font-weight="700" fill="#5a6b7a">${t}</text>`;
+      ["même nombre", "au numérateur", "et au dénominateur"].forEach((t, i) => {
+        s += `<text x="${xt}" y="${yf + hf / 2 - 16 + i * 22}" font-size="17" font-weight="700" fill="#5a6b7a">${t}</text>`;
       });
-      const aria = `Le mur des fractions : les ${NOMS_RANGS[o.haut.d] || ""}, les ${NOMS_RANGS[o.D] || ""}, les ${NOMS_RANGS[o.bas.d] || ""}. ${nomFraction(o.haut.n, o.haut.d)} égale ${nomFraction(o.haut.N, o.D)} : fois ${k} en haut et en bas. Combien de ${NOMS_RANGS[o.D] || ""} dans ${nomFraction(o.bas.n, o.bas.d)} ?`;
+      const aria = `Le mur des fractions : les ${NOMS_RANGS[o.haut.d] || ""}, les ${NOMS_RANGS[o.D] || ""}, les ${NOMS_RANGS[o.bas.d] || ""}. ${nomFraction(o.haut.n, o.haut.d)} égale ${nomFraction(o.haut.N, o.D)} : fois ${k} au numérateur et au dénominateur. Combien de ${NOMS_RANGS[o.D] || ""} dans ${nomFraction(o.bas.n, o.bas.d)} ?`;
       return `<svg class="dc-mur" viewBox="0 0 ${W} ${yf + hf + 4}" role="img" aria-label="${aria}">${s}</svg>`;
     }
     // L'égalité sous le mur : la fraction, « = », puis la case (qui recopie
@@ -9692,7 +9725,7 @@
     });
     const sous = lignesSous(Object.assign({}, o, {masque: o.masque && !fini ? true : o.masque}), yb + 92, W);
     s += sous.s;
-    const aria = `Des fractions égales : ${o.fractions.map(([a, b]) => `${ecrit(a)[0]} sur ${ecrit(b)[0]}`).join(", ")}. Les flèches : ${(o.fleches || []).join(", puis ")}, en haut et en bas.`.replace(/\?/g, "un nombre à trouver");
+    const aria = `Des fractions égales : ${o.fractions.map(([a, b]) => `${ecrit(a)[0]} sur ${ecrit(b)[0]}`).join(", ")}. Les flèches : ${(o.fleches || []).join(", puis ")}, au numérateur et au dénominateur.`.replace(/\?/g, "un nombre à trouver");
     return `<svg class="dc-fractions-fleches" viewBox="0 0 ${W} ${Math.ceil(sous.y + 6)}" role="img" aria-label="${aria}">${s}</svg>`;
   }
 
