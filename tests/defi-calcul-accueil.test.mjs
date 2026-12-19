@@ -108,7 +108,10 @@ test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes �
 test("la question « Effacer » s'ouvre dans la même case que les liens ; la ligne, pour le visiteur sans code seulement", () => {
   assert.match(PAGE, /<div id="acc-pied" class="acc-pied ck-pied" hidden>\s*<div class="acc-pied-normal">/);
   assert.match(CSS, /\.acc-pied > \* \{ grid-area: 1 \/ 1; min-width: 0; \}/);
-  assert.match(CSS, /\.acc-pied\.avec-effacer > \.acc-confirm\[hidden\] \{ display: block !important; visibility: hidden; \}/);
+  // (Lot « petits défauts d'écran », 19/12/2026, planche A1 : plus de place
+  // gardée pour la question — elle s'ouvre par-dessus le bas de l'accueil.)
+  assert.doesNotMatch(CSS, /\.acc-confirm\[hidden\] \{ display: block !important/);
+  assert.match(CSS, /\.acc-pied > \.acc-confirm \{ position: absolute; left: 50%; bottom: 0; z-index: 20;/);
   assert.match(CSS, /\.ck-pied\[hidden\] \{ display: none; \}/);
   assert.match(corps(PAGE, "renderCarte"), /\$\("acc-pied"\)\.hidden = !peutEffacer\(\);/);
 });

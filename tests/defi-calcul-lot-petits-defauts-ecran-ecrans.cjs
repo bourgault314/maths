@@ -11,7 +11,8 @@
 // frappe ; une racine est d'un seul tenant (pas de « √ » de police dans le
 // calcul ni dans le dessin ; X9-2 sans dessin : sa 1re étape n'a pas de racine) ; « 4√𝑥 » : le 𝑥 sur la ligne du 4 ; « (√a)² »
 // ne se coupe pas en fin de ligne ; tablette debout, le glisse-nombres de
-// « On te montre » se pose sous le calcul.
+// « On te montre » se pose sous le calcul ; l'accueil sans code n'est plus
+// réduit par la place gardée sous « Effacer mon historique » (planche A1).
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -38,12 +39,12 @@ function servir() {
   return new Promise(ok => serveur.listen(0, "127.0.0.1", () => ok(serveur)));
 }
 const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeout(30); };
-async function ouvrir(nav, base, largeur, hauteur) {
+async function ouvrir(nav, base, largeur, hauteur, {sansCode = null} = {}) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
   if (process.env.LENT && process.env.NAVIGATEUR !== "webkit") { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", {rate: +process.env.LENT}); }
   await p.clock.install({time: new Date("2026-12-15T09:00:00+04:00")});
-  await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} window.open = () => null; });
+  await p.addInitScript(sansCode => { try { if (sansCode) { if (!localStorage.getItem("mathsgo-defi-calcul-parcours")) localStorage.setItem("mathsgo-defi-calcul-parcours", sansCode); } else { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } } catch (e) {} window.open = () => null; }, sansCode);
   await p.route("https://suivi.mathsgo.re/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}");
     const ok = d => r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(d)});
@@ -196,6 +197,33 @@ const racinesDePolice = p => p.evaluate(() => {
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });
+
+  // Planche A1 (choix de Gwenaël du 19/12) : plus de place gardée sous
+  // « Effacer mon historique » ; la question s'ouvre par-dessus le bas.
+  const avecHistorique = JSON.stringify(P.appliquerTentative(P.creerParcours(), {module: "A1", niveau: 1, reponses: Array.from({length: 12}, () => ({juste: true, ms: 1500}))}, {carte: CORE.carte(), seance: false, source: 7}).parcours);
+  for (const [largeur, hauteur, appareil, minimum] of [[1366, 768, "ordinateur", .8], [768, 1024, "tablette", 1], [390, 664, "tel", 1]]) {
+    await cas(`${appareil} : l'accueil sans code n'est pas réduit par la question « Effacer » ; elle s'ouvre et se referme`, async () => {
+      const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur, {sansCode: avecHistorique});
+      assert.ok(await p.isVisible("#acc-effacer"), "« Effacer mon historique » est proposé");
+      const echelle = await p.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--echelle")) || 1);
+      assert.ok(echelle >= minimum, `échelle de l'accueil : ${echelle}`);
+      const pied = await p.evaluate(() => Math.round(document.getElementById("acc-pied").getBoundingClientRect().height));
+      assert.ok(pied <= 60, `hauteur du bas de l'accueil : ${pied} px`);
+      await photo(p, `${appareil}-accueil`);
+      await p.click("#acc-effacer");
+      await pause(p, 200);
+      assert.ok(await p.isVisible("#acc-confirm-oui"), "la question est ouverte");
+      const dessus = await p.evaluate(() => { const r = document.getElementById("acc-confirm-non").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return Boolean(e && e.closest("#acc-confirm")); });
+      assert.ok(dessus, "« Garder » se touche (rien par-dessus)");
+      await photo(p, `${appareil}-accueil-question`);
+      await p.click("#acc-confirm-non");
+      await pause(p, 200);
+      assert.equal(await p.isVisible("#acc-confirm-oui"), false, "« Garder » referme la question");
+      assert.ok(await p.isVisible("#acc-effacer"), "le lien revient");
+      assert.deepEqual(erreurs, []);
+      await ctx.close();
+    });
+  }
 
   await nav.close();
   serveur.close();
