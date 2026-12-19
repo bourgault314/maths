@@ -1535,6 +1535,9 @@ body.mode-eleve .fullscreen-toggle { order: 3; flex: 0 0 auto; }
 /* « Nouveau : la case est devant » : une écriture nouvelle à l'entraînement. */
 .dc-annonce-forme { width: fit-content; margin: 0 auto 6px; padding: 4px 12px; border: 2px solid #e2a200; border-radius: 999px; background: #fff7dc; color: #7a4f00; font-size: .9rem; font-weight: 900; }
 .dc-annonce-forme[hidden] { display: none; }
+/* Planche N14 : le rappel écrit, au-dessus du calcul. */
+.dc-rappel { margin: 10px auto 4px; padding: 0 10px; max-width: 32em; text-align: center; color: #147447; font-size: clamp(18px, 5vw, 26px); font-weight: 800; line-height: 1.25; }
+.question.aide-rappel .dc-aide { order: -1; }
 .dc-revoir-lecon { padding: 0 2px; border: 0; background: none; color: #0755b8; font: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une annonce et la
    consigne de la forme, l'une sous l'autre. */

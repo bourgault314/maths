@@ -36940,6 +36940,21 @@
       return [];
     }
   };
+  // Planche N14 (choix de Gwenaël du 19/12/2026) : le rappel écrit, la
+  // première aide du tour dans les cas de J'apprends — la phrase qui dit
+  // la méthode, avec les nombres du calcul quand c'est calculable. Une
+  // fonction par étoile : (calcul) => phrase, ou null. Jamais au CP (choix
+  // du 19/12 : au CP, pas de phrase ; le tour commence au schéma).
+  const RAPPELS_METHODE = {};
+  function rappelDe(calcul) {
+    if (!calcul || !calcul.module) return null;
+    const cle = `${calcul.module}-${calcul.niveau}`;
+    const trouve = niveauDe(cle);
+    if (!trouve || !LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
+    const f = RAPPELS_METHODE[cle];
+    const phrase = typeof f === "function" ? f(calcul) : f;
+    return typeof phrase === "string" && phrase.trim() ? phrase.trim() : null;
+  }
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2",
@@ -39535,6 +39550,7 @@
     exposantDabord: sciExposantDabord,
     // Lot « une autre façon » : les autres dessins d'un calcul, et l'outil d'un dessin.
     autresFaconsDe,
+    rappelDe,
     imageDeFacon,
     outilDe,
     dessinAEtapesDe: calcul => (calcul ? avanceEtapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),

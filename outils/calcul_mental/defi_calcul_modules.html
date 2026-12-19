@@ -4300,7 +4300,7 @@
         aide.hidden = true;
         $("touches").hidden = true;
         $("touches-sens").hidden = true;
-        $("question-card").classList.remove("aide-perles", "aide-glisse", "aide-image", "est-finie", "sans-retour", "ecrit", "ecrit-fini", "manip-entraine");
+        $("question-card").classList.remove("aide-perles", "aide-glisse", "aide-image", "est-finie", "sans-retour", "ecrit", "ecrit-fini", "manip-entraine", "aide-rappel");
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
         $("annonce").hidden = true;
@@ -6151,6 +6151,8 @@
         (CORE.autresFaconsDe(calcul) || []).forEach(f => schemas.push({type: "facon", facon: f, outil: CORE.outilDe(f)}));
         const k = question.eviterOutil ? schemas.findIndex(e => e.outil !== question.eviterOutil) : 0;
         const tour = k > 0 && schemas[0].outil === question.eviterOutil ? [...schemas.slice(k), ...schemas.slice(0, k)] : schemas;
+        const phrase = CORE.rappelDe ? CORE.rappelDe(calcul) : null;
+        if (phrase) tour.unshift({type: "rappel", phrase});
         if (CORE.manipulationDe(calcul)) tour.push({type: "manip"});
         question.tour = tour;
         question.tourIndex = 0;
@@ -7029,6 +7031,19 @@
         // le même calcul : le schéma, l'autre schéma, l'outil, puis retour.)
         const etape = question.role === "dessin" ? etapeDuTour(serie, question) : null;
         if (etape && etape.type === "manip") outil = "manip";
+        if (etape && etape.type === "rappel") {
+          // (Le rappel écrit : la phrase de la méthode au-dessus du calcul.)
+          question.outil = "rappel";
+          const aide = $("aide");
+          const phrase = document.createElement("p");
+          phrase.className = "dc-rappel";
+          ecrireAvecFractions(phrase, etape.phrase);
+          aide.replaceChildren(phrase);
+          aide.hidden = false;
+          carte.classList.add("aide-rappel");
+          majBoutonTour(question);
+          return;
+        }
         const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
         if (outil === "manip" && !manipulation) outil = "image";
         // Lot F4 : la reprise sans aide commence par un calcul avec son
@@ -7583,7 +7598,8 @@
         if (question.role && serie.cas) {
           // Lot « parcours d'une étoile » : « Cas 2 sur 5 », le moment du cas.
           // (Planche N14 : l'outil du tour a son nom — « Avec les perles ».)
-          const nomCas = question.role === "dessin" && question.outil === "manip"
+          const nomCas = question.role === "dessin" && question.outil === "rappel" ? "Un rappel"
+            : question.role === "dessin" && question.outil === "manip"
             ? NOMS_OUTIL[(CORE.manipulationDe(question.calcul) || {}).outil] || NOMS_OUTIL.perles
             : ROLES_CAS[question.role] || ROLES_CAS.essai;
           const vus = casVus(serie).size;
