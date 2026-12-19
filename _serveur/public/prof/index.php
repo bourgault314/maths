@@ -930,6 +930,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .cartes-haut:has(> #dc-reprendre:not([hidden])) > #dc-reprendre { grid-area: reprendre; }
   }
   .dc-paliers { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  /* Solèy, étapes 4 et 5 (19/12/2026) : sous « Niveaux réussis », le monde
+     où l'élève en est ; dans « Bloque sur », depuis quand et combien de
+     jours, puis « Voir ce niveau ↗ » (le niveau dans le jeu, en mode
+     classe, dans un nouvel onglet — du modèle de « Projeter ↗ » de Défi
+     conversions). Au téléphone, la colonne se cache : « bloque : … » passe
+     sous le prénom (indice-tel), le lien est dans la fiche. */
+  .soley-monde, .soley-depuis { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+  .soley-monde { white-space: nowrap; }
+  td.soley-bloque { color: var(--rouge); font-weight: 700; }
+  td.soley-bloque .soley-depuis { font-weight: 400; }
+  a.soley-voir { font-weight: 700; white-space: nowrap; }
+  td.soley-bloque a.soley-voir { display: inline-block; margin-top: 2px; font-size: .86rem; }
+  .soley-fe-bloque { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--rouge-bord); border-radius: 10px; background: #fff8f7; }
+  .soley-fe-bloque p { margin: 0 0 6px; }
+  .soley-fe-bloque .bouton { margin-top: 4px; white-space: normal; }
   /* Lot 4 « les ceintures » : le dessin et le nom en un mot. */
   .dc-ceinture { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
   .dc-ceinture-dessin { display: flex; }
@@ -1032,6 +1047,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .acquises-liste { display: none; }
     /* Défi calcul : le détail par palier et la ligne du haut se lisent dans la fenêtre. */
     .dc-paliers { display: none; }
+    /* Solèy (étape 4) : le monde en cours se lit dans la fiche ; « bloque :
+       Les champs de canne 5 » passe à la ligne plutôt que d'être coupé. */
+    .soley-monde { display: none; }
+    #tableau .indice-tel.soley-indice { white-space: normal; }
     /* « Parfait : … » explique les niveaux de Coffres : cachés ici, ils sont
        (avec la même phrase) dans la fenêtre. */
     p.sous.note-coffres { display: none; }
@@ -2412,7 +2431,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="prenom">Élève</button></th>
             <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
             <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
-            <th class="large">Bloque sur</th>
+            <th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>
             <th><button type="button" data-tri="date">Dernier jour</button></th>
             <th></th>
             <th class="fin"></th>
@@ -3022,7 +3041,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "splat": ["prenom", "etapes", "date"],
     "cours": ["prenom"],
     // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
-    "soley": ["prenom", "soley-reussis", "soley-soleils", "date"]
+    // Étape 4 (19/12/2026) : « Bloque sur » — les élèves bloqués en premier.
+    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
@@ -3980,6 +4000,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // jour de jeu lu dans le parcours.
       if (tri.colonne === "soley-reussis") return eleve.lu.commence ? (eleve.lu.reussis || 0) * 1000 + (eleve.lu.soleils || 0) : -1;
       if (tri.colonne === "soley-soleils") return eleve.lu.commence ? eleve.lu.soleils || 0 : -1;
+      // Étape 4 (19/12/2026) : « Bloque sur » — au premier toucher (sens
+      // décroissant, comme « À surveiller » de Défi calcul), ceux qui
+      // bloquent d'abord, le passage le plus récent en tête ; puis ceux qui
+      // jouent sans bloquer ; puis ceux qui n'ont rien envoyé.
+      if (tri.colonne === "soley-bloque") {
+        const b = eleve.lu.bloqueSur;
+        if (b) return `2 ${typeof b.dernierPassage === "string" ? b.dernierPassage : ""}`;
+        return eleve.lu.commence ? "1" : "0";
+      }
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
@@ -7435,6 +7464,48 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return morceaux.length ? morceaux.join(" · ") : (typeof niveau.id === "string" ? niveau.id : "");
   }
 
+  // Solèy, étape 4 (19/12/2026) : depuis quand l'élève bloque, en mots, lu
+  // dans « Bloque sur » du moteur — les jours où il a essayé ce niveau sans
+  // le réussir (le moteur s'arrête à 10 : « 10 jours ou plus »), le Coup de
+  // pouce, le jour de la première ouverture. « 3 jours d'essai · coup de
+  // pouce ouvert · depuis le lun. 14/12 » (sans le jour, `sansDepuis`, pour
+  // la ligne courte d'« À aider »). Rien d'autre n'est lu.
+  function joursBloqueSoley(b, sansDepuis) {
+    if (!b || typeof b !== "object") return "";
+    const morceaux = [];
+    const jours = Number.isInteger(b.jours) && b.jours > 0 ? b.jours : 0;
+    if (jours) morceaux.push(jours >= 10 ? "10 jours d’essai ou plus" : `${jours} jour${jours > 1 ? "s" : ""} d’essai`);
+    if (b.coupDePouce === true) morceaux.push("coup de pouce ouvert");
+    const debut = sansDepuis ? "" : jourSoley(b.depuis);
+    if (debut) morceaux.push(`depuis le ${debut}`);
+    return morceaux.join(" · ");
+  }
+
+  // Solèy, étape 5 (19/12/2026) : « Voir ce niveau ↗ » — le niveau où
+  // l'élève bloque, dans le jeu, en MODE CLASSE (tout ouvert, sans code
+  // d'élève), dans un nouvel onglet : le professeur le joue ou le projette.
+  // L'adresse est construite par le moteur (lienDuNiveau, relue par
+  // niveauDuLien() du jeu) ; rien ici ne l'écrit à la main. Du modèle de
+  // « Projeter ↗ » (Défi conversions). Sans adresse (niveau inconnu de ce
+  // moteur) : pas de lien. `enBouton` : un bouton (la fiche), sinon un lien
+  // dans le texte (le tableau, « À voir »).
+  function lienVoirNiveauSoley(niveau, enBouton) {
+    const adresse = SOLEY && typeof SOLEY.lienDuNiveau === "function" && niveau && typeof niveau.id === "string" ? SOLEY.lienDuNiveau(niveau.id) : null;
+    if (typeof adresse !== "string" || !/^https:\/\/mathsgo\.re\//.test(adresse)) return null;
+    const lien = document.createElement("a");
+    lien.className = enBouton ? "bouton secondaire soley-voir" : "soley-voir";
+    lien.href = adresse;
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.textContent = "Voir ce niveau ↗";
+    const nom = nomNiveauSoley(niveau);
+    lien.title = `« ${nom} » dans Solèy, en mode classe (tout ouvert, rien d’enregistré pour l’élève), dans un nouvel onglet`;
+    lien.setAttribute("aria-label", `Voir le niveau « ${nom} » dans Solèy (nouvel onglet)`);
+    // Le lien est dans une ligne qui ouvre la fiche : il n'ouvre que le jeu.
+    lien.addEventListener("click", evenement => { if (evenement && typeof evenement.stopPropagation === "function") evenement.stopPropagation(); });
+    return lien;
+  }
+
   function dessinerTableauSoley(corps, ecriture, lignes = eleves) {
     $("fragiles").hidden = true;
     $("objectif").hidden = true;
@@ -7448,14 +7519,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       compte.className = `pastille ${lu.reussis ? "p-vert" : "p-gris"}`;
       compte.textContent = lu.lisible && lu.commence ? `${lu.reussis} / ${lu.total}` : "—";
       cReussis.append(compte);
+      // Étape 4 (19/12/2026) : le monde où il en est — celui de son dernier
+      // niveau réussi (à l'ordinateur ; au téléphone, dans la fiche).
+      const mondeEnCours = lu.lisible && lu.dernierReussi && typeof lu.dernierReussi.nomMonde === "string" ? lu.dernierReussi.nomMonde : "";
+      if (mondeEnCours) cReussis.append(el("span", "soley-monde", mondeEnCours));
 
+      // (Étape 4 : les soleils sur ceux du jeu, « ☀ 11 / 219 ».)
       const cSoleils = document.createElement("td");
-      cSoleils.textContent = lu.lisible && lu.commence ? `☀ ${lu.soleils}` : "—";
+      cSoleils.textContent = lu.lisible && lu.commence ? `☀ ${lu.soleils} / ${lu.soleilsMax}` : "—";
+      if (lu.lisible && lu.commence) cSoleils.title = `${lu.soleils} petits soleils sur ${lu.soleilsMax} (3 par niveau)`;
 
+      // Étape 4 (19/12/2026) : « Bloque sur » — le niveau (le moteur le dit :
+      // joué au moins deux jours sans le réussir, ou avec le Coup de pouce),
+      // depuis quand, et (étape 5) « Voir ce niveau ↗ ».
       const cBloque = document.createElement("td");
-      const bloque = nomNiveauSoley(lu.bloqueSur);
-      cBloque.textContent = bloque || "—";
-      if (!bloque) cBloque.className = "sans";
+      const bloque = lu.lisible ? nomNiveauSoley(lu.bloqueSur) : "";
+      if (!bloque) { cBloque.textContent = "—"; cBloque.className = "sans"; }
+      else {
+        cBloque.className = "soley-bloque";
+        cBloque.append(document.createTextNode(bloque));
+        const quand = joursBloqueSoley(lu.bloqueSur);
+        if (quand) cBloque.append(el("span", "soley-depuis", quand));
+        const voir = lienVoirNiveauSoley(lu.bloqueSur);
+        if (voir) cBloque.append(voir);
+      }
 
       const cDate = document.createElement("td");
       const quand = jourSoley(lu.derniereActivite);
@@ -7466,6 +7553,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       large(cBloque);
       ligne.append(cNom, cReussis, cSoleils, cBloque, cDate);
       finirLigne(ligne, eleve, cNom);
+      // Étape 4 : au téléphone, « Bloque sur » est caché — sa ligne courte
+      // passe sous le prénom, en rouge (comme « 2 à surveiller » de Défi
+      // calcul) : le monde et la place (« bloque : Le lagon 6 »), sur deux
+      // lignes s'il le faut ; le nom du niveau, le détail et « Voir ce
+      // niveau » sont dans la fiche.
+      if (bloque) {
+        const b = lu.bloqueSur;
+        const court = typeof b.nomMonde === "string" && b.nomMonde && Number.isInteger(b.place) ? `${b.nomMonde} ${b.place}` : bloque;
+        indiceTelephone(cNom, `bloque : ${court}`, "fort soley-indice");
+      }
       corps.appendChild(ligne);
     });
     $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
@@ -7478,17 +7575,38 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // La fiche d'un élève, onglet Solèy : ses chiffres, puis chaque monde et
   // ses niveaux (réussi, soleils, coup de pouce), puis les points de cours vus.
+  // Étapes 4 et 5 (19/12/2026) : en haut, « Bloque sur : <niveau> (<monde>) »,
+  // depuis quand, et « Voir ce niveau ↗ » ; pour chaque niveau réussi, les
+  // fruits cueillis et les pièces posées (les meilleurs scores, déjà gardés).
   function contenuSoley(eleve) {
     const cellule = document.createElement("div");
     const lu = eleve.lu || {};
     if (!SOLEY) { cellule.append(paragrapheVide("Le moteur de Solèy n’a pas pu être chargé.")); return cellule; }
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    const mondeEnCours = lu.dernierReussi && typeof lu.dernierReussi.nomMonde === "string" ? lu.dernierReussi.nomMonde : "";
     cellule.append(ficheChiffres([
       ["Niveaux réussis", `${lu.reussis} / ${lu.total}`],
       ["Soleils", `☀ ${lu.soleils} / ${lu.soleilsMax}`],
       ["Dernier jour", jourSoley(lu.derniereActivite) || "rien reçu"]
-    ]));
-    if (lu.bloqueSur) cellule.append(el("p", "aide", `Bloque sur : ${nomNiveauSoley(lu.bloqueSur)}`));
+    ].concat(mondeEnCours ? [["Monde en cours", mondeEnCours]] : [])));
+    const b = lu.bloqueSur;
+    if (b && typeof b === "object") {
+      const bloc = el("div", "soley-fe-bloque");
+      const ou = [typeof b.nomMonde === "string" ? b.nomMonde : "", Number.isInteger(b.place) ? `niveau ${b.place}` : ""].filter(Boolean).join(", ");
+      const titre = el("p", "");
+      titre.append(el("b", "", "Bloque sur : "), document.createTextNode(`${typeof b.nom === "string" && b.nom ? b.nom : (b.id || "")}${ou ? ` (${ou})` : ""}`));
+      bloc.append(titre);
+      const quand = joursBloqueSoley(b);
+      const dernier = jourSoley(b.dernierPassage);
+      const details = [quand, dernier ? `dernier essai ${dernier}` : ""].filter(Boolean).join(" · ");
+      if (details) bloc.append(el("p", "sous", details));
+      const voir = lienVoirNiveauSoley(b, true);
+      if (voir) {
+        bloc.append(voir);
+        bloc.append(el("p", "sous", "Le niveau s’ouvre dans Solèy en mode classe : tout est ouvert, rien n’est enregistré pour l’élève. À jouer ensemble ou à projeter."));
+      }
+      cellule.append(bloc);
+    }
     (lu.mondes || []).forEach(monde => {
       const joues = (monde.niveaux || []).filter(n => n.reussi || n.jours > 0 || n.dernierPassage);
       if (!joues.length) return;
@@ -7498,6 +7616,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       joues.forEach(n => {
         const morceaux = [Number.isInteger(n.place) ? `${n.place}. ${n.nom || n.id}` : (n.nom || n.id)];
         morceaux.push(n.reussi ? `réussi${n.soleils ? ` · ${"☀".repeat(Math.max(0, Math.min(3, n.soleils)))}` : ""}` : "pas encore réussi");
+        // (Étape 4 : les fruits sur ceux du niveau, les pièces sur la solution.)
+        if (n.reussi && Number.isInteger(n.fruitsMax) && n.fruitsMax > 0 && Number.isInteger(n.fruits)) morceaux.push(`${n.fruits}\u00a0/\u00a0${n.fruitsMax}\u00a0fruit${n.fruitsMax > 1 ? "s" : ""}`);
+        if (n.reussi && Number.isInteger(n.pieces)) morceaux.push(`${n.pieces}\u00a0pièce${n.pieces > 1 ? "s" : ""}${Number.isInteger(n.par) ? ` (solution\u00a0: ${n.par})` : ""}`);
+        if (!n.reussi && Number.isInteger(n.jours) && n.jours > 0) morceaux.push(n.jours >= 10 ? "10 jours d’essai ou plus" : `${n.jours} jour${n.jours > 1 ? "s" : ""} d’essai`);
         if (n.coupDePouce) morceaux.push("coup de pouce");
         if (n.dernierPassage) morceaux.push(`dernier passage ${jourSoley(n.dernierPassage)}`);
         liste.append(el("li", "", morceaux.join(" · ")));
@@ -12265,6 +12387,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     let dernier = null;
     let recu = false;
     let coupure = null;
+    // Solèy, étape 4 (19/12/2026) : le niveau où l'élève bloque (« Bloque
+    // sur » du moteur, déjà lu pour l'onglet), pour « À aider ».
+    let soleyBloque = null;
     applisDuBilan().forEach(cle => {
       const eleve = eleveDe(cle, id);
       if (!eleve) return;
@@ -12284,6 +12409,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         });
       }
       if (victoire && (!dernier || victoire > dernier)) dernier = victoire;
+      if (cle === "soley" && eleve.lu && eleve.lu.lisible && eleve.lu.bloqueSur && typeof eleve.lu.bloqueSur === "object") soleyBloque = eleve.lu.bloqueSur;
       const suivi = suiviApp(cle, eleve, aujourdhui);
       if (!suivi) return;
       parApp[cle] = {eleve, suivi};
@@ -12307,7 +12433,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!recu) absent = {jamais: true};
     else if (!dernier) absent = {aucun: true};
     else if (joursEntre(dernier, aujourdhui) >= JOURS_ABSENT) absent = {jours: joursEntre(dernier, aujourdhui)};
-    const bilan = {id, aujourdhui, lundi, debut, parApp, jours, dernier, semaines, absent, recu, coupure};
+    const bilan = {id, aujourdhui, lundi, debut, parApp, jours, dernier, semaines, absent, recu, coupure, soleyBloque};
     bilan.aider = aiderDe(bilan);
     bilan.feliciter = feliciterDe(bilan);
     return bilan;
@@ -12369,6 +12495,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         }
       }
     });
+    // Solèy, étape 4 (19/12/2026) : pas de resumeSuivi (pas dans parApp) ;
+    // comme Défi conversions, la page lit le blocage dans ce que l'onglet a
+    // déjà lu — « Bloque sur » du moteur (un niveau joué au moins deux jours
+    // sans le réussir, ou avec le Coup de pouce), la même règle que la
+    // colonne. Un « blocage », avec « Voir ce niveau ↗ » dans la fiche.
+    if (bilan.soleyBloque) {
+      const b = bilan.soleyBloque;
+      const quand = joursBloqueSoley(b, true);
+      ajouter("bloque", "soley", `${nomNiveauSoley(b)}${quand ? ` : ${quand}` : ""}`,
+        "Le reprendre ensemble, au tableau : « Voir ce niveau », dans sa fiche, l’ouvre en mode classe.", {soley: b});
+    }
     return liste.sort((p, q) => p.rang - q.rang);
   }
 
@@ -12960,7 +13097,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (raison.appli) texte.append(puceAppli(raison.appli), el("b", "", nomDeLAppli(raison.appli)), document.createTextNode(` · ${raison.texte}`));
       else texte.append(document.createTextNode(raison.texte));
       const faire = el("small", "lc-faire", raison.faire);
-      if (raison.lien) faire.append(document.createTextNode(" "), lienOuvrirEnClasse(raison.lien.module, raison.lien.niveau));
+      // (Solèy, étape 5 : « Voir ce niveau ↗ », le niveau où l'élève bloque.)
+      const voirSoley = raison.lien && raison.lien.soley ? lienVoirNiveauSoley(raison.lien.soley) : null;
+      if (voirSoley) faire.append(document.createTextNode(" "), voirSoley);
+      else if (raison.lien && !raison.lien.soley) faire.append(document.createTextNode(" "), lienOuvrirEnClasse(raison.lien.module, raison.lien.niveau));
       li.append(el("span", `pastille ${couleur}`, mot), texte, faire);
       aVoir.append(li);
     });

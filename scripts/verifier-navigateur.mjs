@@ -441,6 +441,11 @@ export const ECARTEES = [
   { fichier: "tests/splat-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/soley-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/suivi-regler-banc.mjs", raison: "banc d'essai importé par les tests du suivi." },
+  { fichier: "tests/soley-ma-classe-ecrans.cjs",
+    raison: "Solèy, étapes 4 et 5 (19/12/2026) : les écrans de Ma classe sur une copie du VRAI serveur PHP " +
+      "(SQLite jetable), que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
+      "(node tests/soley-ma-classe-ecrans.cjs) ; le moteur est couvert par soley-ma-classe-bloque.test.mjs, " +
+      "le serveur par _serveur/tests/lancer.php (jobs « serveur »)." },
   // Lot K1 de Défi calcul « la carte » (25/11/2026) : ces trois recettes jouent des écrans
   // partis avec l'ancien moteur. Ce qui reste vrai est rejoué par defi-calcul-lot-K1-ecrans.cjs.
   { fichier: "tests/defi-calcul-accueil-ecrans.cjs",
