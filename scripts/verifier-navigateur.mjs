@@ -310,6 +310,8 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-aides-validees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « aides de la recherche » de Défi calcul (18/12/2026, planches V1 à V8) : une question à la fois, la ligne du calcul qui se complète, la droite « même écart », les perles dans la barre, la consigne en dizaines.
   { fichier: "tests/defi-calcul-aides-recherche-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // V9 des aides de la recherche (19/12/2026) : ce que l'élève tape s'écrit aussi dans le dessin, Avec le dessin et J'écris.
+  { fichier: "tests/defi-calcul-aides-recherche-v9-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
