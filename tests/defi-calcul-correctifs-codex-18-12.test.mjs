@@ -38,7 +38,7 @@ test("1. V1-2 : un nombre négatif en haut, le contrôle dit que le nombre en ha
   negatifs.forEach(c => {
     assert.ok(c.reponse > 0, c.texte);
     const lignes = lignesAide(c).join(" | ");
-    assert.match(espaces(lignes), /− × − donne \+, le nombre en haut est positif/, c.texte);
+    assert.match(espaces(lignes), /− × − donne \+, le numérateur est positif/, c.texte);
     assert.doesNotMatch(lignes, /dérivée est/, c.texte);
     assert.doesNotMatch(lignes, /négative/, c.texte);
     assert.doesNotMatch(espaces(lignes + c.px.phrase + JSON.stringify(c.px.etapes)), /× −\d/, c.texte);
@@ -48,7 +48,7 @@ test("1. V1-2 : un nombre négatif en haut, le contrôle dit que le nombre en ha
   });
   positifs.forEach(c => {
     assert.ok(c.reponse < 0, c.texte);
-    assert.match(espaces(lignesAide(c).join(" | ")), /− × \+ donne −, le nombre en haut est négatif/, c.texte);
+    assert.match(espaces(lignesAide(c).join(" | ")), /− × \+ donne −, le numérateur est négatif/, c.texte);
   });
 });
 

@@ -24791,7 +24791,7 @@
     imposes: ["3⁸ ÷ 3³ = 3^□", "3⁴ × 3⁻⁶ = 3^□"],
     montre: "2³ ÷ 2⁷ = 2^□", ecris: "5⁻² × 5⁻¹ = 5^□",
     consigne: "2³ ÷ 2⁷ en fraction : 3 facteurs 2 au numérateur, 7 au dénominateur.",
-    bilan: "En fraction, je simplifie les facteurs communs : 3⁸ ÷ 3³ = 3⁵. S’il en reste au dénominateur, l’exposant est négatif : 2³ ÷ 2⁷ = 1/2⁴ = 2⁻⁴. Un exposant négatif s’écrit d’abord en fraction : 3⁴ × 3⁻⁶ = 3⁴ ÷ 3⁶ = 3⁻². Même exposant : 15⁴ ÷ 5⁴ = 3⁴."
+    bilan: "En fraction, je simplifie les facteurs communs : 3⁸ ÷ 3³ = 3⁵. S’il en reste au dénominateur, l’exposant est négatif : 2³ ÷ 2⁷, il en reste 4 au dénominateur, 1/2⁴ = 2⁻⁴. Un exposant négatif s’écrit d’abord en fraction : 3⁴ × 3⁻⁶ = 3⁴ ÷ 3⁶ = 3⁻². Même exposant : 15⁴ ÷ 5⁴ = 3⁴."
   }));
   delete PX_FICHES.X7.enReserve;
   T3_FICHES.X6.niveaux = [t3Niveau({
