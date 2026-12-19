@@ -919,10 +919,13 @@
       const fond = e === "trouve" ? "#e5f7eb" : e === "garde" ? "#eef2f5" : "#fff";
       const bord = e === "cherche" ? "#0755b8" : e === "trouve" ? "#147447" : e === "garde" ? "#8a9caa" : "#143451";
       const encre = e === "trouve" ? "#147447" : e === "cherche" ? "#0755b8" : e === "garde" ? "#5b7286" : "#143451";
+      // (Lot « des cases, plus de ? », 19/12 : la cellule cherchée est une
+      // case vide ; en J'écris, ce que l'élève tape s'y écrit — o.remplir.)
       const texte = String(t);
-      const taille = texte === "?" ? 24 : texte.length > 4 ? 25 : 29;
-      return `<rect x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" ? 3 : 1.8}"/>`
-        + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + (texte === "?" ? 8 : 10)}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
+      const taille = texte.length > 4 ? 25 : 29;
+      const rect = `<rect${texte === "?" ? ' data-cherche=""' : ""} x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" || texte === "?" ? 3 : 1.8}"/>`;
+      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : "");
+      return rect + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
     };
     const ligne = (l, y, couleur) => {
       if (l.label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${l.label}</text>`;
@@ -1542,6 +1545,10 @@
         const saut = x.sauts.findIndex(sa => sa.masque && !sa.vide && !sa.cache && meme(Math.abs(sa.val)));
         const remplir = point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
         return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "tableau-rang" && x.res) {
+        const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
+        return Object.assign({}, x, {remplir: cherchees === 1});
       }
       let change = false;
       const copie = {};
