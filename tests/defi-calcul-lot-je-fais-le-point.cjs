@@ -8,10 +8,11 @@
 // Captures : SORTIE=<dossier> ; Safari : NAVIGATEUR=webkit.
 //
 // Ce que la recette regarde (aucune erreur de page, rien ne sort sur le côté) :
-//   Inès    (code, 60 étoiles, téléphone) l'encadré d'une ligne « Je fais le
-//           point · Je me teste › » ; il ouvre : sur quoi, combien, « ← La carte » qui
-//           revient ; 10 calculs (7 justes) ; « 7 / 10 », « Point terminé »,
-//           ses erreurs ; le point arrive au serveur (six nombres, rien d'autre
+//   Inès    (code, 60 étoiles, téléphone) le bouton « 📝 Je fais le point »
+//           à côté de « Commencer », de la même taille (choix F, 19/12) ; il
+//           ouvre : sur quoi, combien, « ← La carte » qui referme ; 10 calculs
+//           (7 justes) ; « 7 / 10 », « Point terminé », ses erreurs ; le point
+//           arrive au serveur (six nombres, rien d'autre
 //           ne change dans ses étoiles) ; rechargée : son point est relu (7 / 10,
 //           aujourd'hui » ; un second point : ses derniers scores ;
 //   Inès    (ordinateur) le même encadré, à sa place ;
@@ -163,7 +164,20 @@ async function ouvrirEleve(nav, site, s, {code = null, appareil = null, vp, nom}
   const visible = () => p.evaluate(() => document.body.innerText.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim());
   const sansDebord = async quoi => assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), vp.width, `${nom}, ${quoi} : rien ne sort sur le côté`);
   const photo = async n => { if (SORTIE) await p.screenshot({path: path.join(SORTIE, `point-${n}.png`)}); };
-  return {p, ctx, erreurs, pause, charger, encadre, attendre, cliquer, jouer, visible, sansDebord, photo};
+  // Le bouton « 📝 Je fais le point », à côté de « Commencer » (choix F de
+  // Gwenaël du 19/12) : visible, et de la même taille que « Commencer ».
+  const bouton = () => p.evaluate(() => {
+    const b = document.getElementById("carte-point");
+    const c = document.getElementById("carte-continuer");
+    const r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
+    return {vu: !b.hidden && r.width > 0, texte: b.innerText.trim(), memeTaille: c.hidden || (Math.abs(r.width - q.width) < 1 && Math.abs(r.height - q.height) < 1 && Math.abs(r.top - q.top) < 1)};
+  });
+  const attendreBouton = async () => {
+    for (let i = 0; i < 40; i += 1) { const b = await bouton(); if (b.vu) { assert.equal(b.texte, "📝 Je fais le point", `${nom} : le texte du bouton`); assert.ok(b.memeTaille, `${nom} : le bouton du point a la taille de « Commencer », à côté de lui`); return b; } await pause(500); }
+    assert.fail(`${nom} : le bouton « Je fais le point »`);
+  };
+  const ouvrirPoint = async () => { await attendreBouton(); await p.evaluate(() => document.getElementById("carte-point").click()); await pause(600); };
+  return {p, ctx, erreurs, pause, charger, encadre, attendre, cliquer, jouer, visible, sansDebord, photo, bouton, attendreBouton, ouvrirPoint};
 }
 
 const principal = async () => {
@@ -178,12 +192,13 @@ const principal = async () => {
 
     // ----- Inès, au téléphone -----
     const ines = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: telephone, nom: "Inès"});
-    const e1 = await ines.attendre(/Je fais le point/, "l'encadré du point");
-    assert.equal(e1.texte, "📝 Je fais le point Je me teste ›");
-    await ines.sansDebord("l'encadré");
-    await ines.photo("1-encadre-telephone");
-    // « Je me teste › » : sur quoi, combien ; « ← La carte » revient.
-    await ines.cliquer("Je me teste");
+    await ines.attendreBouton();
+    assert.equal((await ines.encadre()).cache, true, "pas d'encadré en haut : le point est un bouton en bas");
+    assert.equal(await ines.p.evaluate(() => getComputedStyle(document.querySelector("#carte-continuer small")).display), "none", "au téléphone, à côté du point, « Commencer » sans sa petite ligne");
+    await ines.sansDebord("les deux boutons");
+    await ines.photo("1-deux-boutons-telephone");
+    // Le bouton : sur quoi, combien ; « ← La carte » revient.
+    await ines.ouvrirPoint();
     const choix = await ines.encadre();
     assert.match(choix.texte, /^📝 Je fais le point Sur quoi \? ◉ Toutes mes étoiles 60 étoiles gagnées choisi ○ Mes étoiles du CP 21 étoiles · ta ceinture gagnée ○ Mes étoiles du CE1 26 étoiles · ta ceinture gagnée ○ Mes étoiles du CE2 13 étoiles gagnées sur 23 /);
     assert.match(choix.texte, /Combien de calculs \? 10 20 30 Sans aide\. À la fin : ton score et tes erreurs\. Tes étoiles restent à toi\. Je commence · 20 calculs ← La carte$/);
@@ -191,8 +206,8 @@ const principal = async () => {
     await ines.sansDebord("sur quoi, combien");
     await ines.photo("2-je-choisis");
     await ines.cliquer("← La carte");
-    assert.match((await ines.encadre()).texte, /^📝 Je fais le point Je me teste ›$/, "« ← La carte » : l'encadré revient");
-    await ines.cliquer("Je me teste");
+    assert.equal((await ines.encadre()).cache, true, "« ← La carte » : l'encadré se referme");
+    await ines.ouvrirPoint();
     await ines.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await ines.pause(300);
     assert.match((await ines.encadre()).texte, /Je commence · 10 calculs/);
@@ -219,11 +234,11 @@ const principal = async () => {
     assert.deepEqual(apres.ceintures, avant.ceintures, "ses ceintures non plus");
     // Rechargée : son point revient.
     await ines.charger();
-    await ines.attendre(/Je me teste/, "l'encadré");
+    await ines.attendreBouton();
     assert.deepEqual((await ines.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).slice(3), [0, 7, 10], "rechargée : son point est relu");
     await ines.photo("5-derniere-fois");
     // Un second point (tout juste) : ses deux derniers scores, son meilleur.
-    await ines.cliquer("Je me teste");
+    await ines.ouvrirPoint();
     await ines.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await ines.pause(300);
     await ines.cliquer("Je commence");
@@ -238,25 +253,26 @@ const principal = async () => {
 
     // ----- Inès, à l'ordinateur -----
     const inesO = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: ordinateur, nom: "Inès (ordinateur)"});
-    assert.equal((await inesO.attendre(/Je fais le point/, "l'encadré")).texte, "📝 Je fais le point Je me teste ›");
+    await inesO.attendreBouton();
+    assert.notEqual(await inesO.p.evaluate(() => getComputedStyle(document.querySelector("#carte-continuer small")).display), "none", "à l'ordinateur, « Commencer » garde sa petite ligne");
     for (let i = 0; i < 20 && (await inesO.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points.length)) < 12; i += 1) await inesO.pause(500);
     assert.deepEqual((await inesO.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).filter((_, k) => k % 6 >= 4), [7, 10, 10, 10], "les deux points faits au téléphone reviennent du serveur");
-    await inesO.sansDebord("l'encadré");
-    await inesO.photo("7-encadre-ordinateur");
+    await inesO.sansDebord("les deux boutons");
+    await inesO.photo("7-deux-boutons-ordinateur");
     assert.deepEqual(inesO.erreurs, []);
     await inesO.ctx.close();
 
     // ----- Tom, 3 étoiles : rien -----
     const tom = await ouvrirEleve(nav, origine, s, {code: s.eleves["Tom"].code, vp: telephone, nom: "Tom"});
     await tom.pause(3000);
-    assert.doesNotMatch(await tom.visible(), /Je fais le point/, "Tom (3 étoiles) : pas d'encadré");
+    assert.doesNotMatch(await tom.visible(), /Je fais le point/, "Tom (3 étoiles) : pas de bouton du point");
+    assert.equal((await tom.bouton()).vu, false);
     assert.deepEqual(tom.erreurs, []);
     await tom.ctx.close();
 
     // ----- Un visiteur sans code, 30 étoiles sur l'appareil -----
     const vis = await ouvrirEleve(nav, origine, null, {appareil: VISITEUR, vp: telephone, nom: "visiteur"});
-    assert.equal((await vis.attendre(/Je fais le point/, "l'encadré")).texte, "📝 Je fais le point Je me teste ›");
-    await vis.cliquer("Je me teste");
+    await vis.ouvrirPoint();
     await vis.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await vis.pause(300);
     await vis.cliquer("Je commence");
@@ -265,7 +281,7 @@ const principal = async () => {
     const range = await vis.p.evaluate(cle => JSON.parse(localStorage.getItem(cle)), P.CLE_STOCKAGE);
     assert.deepEqual(range.points.slice(3), [0, 9, 10], "le point du visiteur est rangé dans l'appareil");
     await vis.charger();
-    await vis.attendre(/Je me teste/, "l'encadré");
+    await vis.attendreBouton();
     assert.deepEqual((await vis.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).slice(3), [0, 9, 10], "rechargée : son point est relu");
     await vis.photo("8-visiteur");
     assert.deepEqual(vis.erreurs, []);

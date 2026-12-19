@@ -6228,8 +6228,15 @@
     const lus = lirePoints(parcours && parcours.points);
     const tirage = typeof alea === "number" && alea >= 0 && alea < 1 ? alea : Math.random();
     let id = 1 + Math.floor(tirage * POINTS.max);
-    while (lus.has(id)) id = id % POINTS.max + 1;
     const ordre = Math.min(POINTS.max, 1 + [...lus.values()].reduce((haut, r) => Math.max(haut, r[POINTS.ordre]), 0));
+    // (À la borne, l'identifiant départage : le nouveau prend un identifiant
+    // plus grand que ceux qui sont déjà à la borne, pour passer après eux —
+    // 2e relecture Codex du 19/12.)
+    if (ordre === POINTS.max) {
+      const haut = [...lus.values()].reduce((h, r) => (r[POINTS.ordre] === POINTS.max ? Math.max(h, r[POINTS.id]) : h), 0);
+      if (haut < POINTS.max) id = haut + 1 + Math.floor(tirage * (POINTS.max - haut));
+    }
+    while (lus.has(id)) id = id % POINTS.max + 1;
     return {id, ordre, jour: numero};
   }
 

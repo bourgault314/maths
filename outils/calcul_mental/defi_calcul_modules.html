@@ -173,7 +173,13 @@
           <p id="carte-reviennent" class="ck-reviennent" hidden></p>
           <button id="carte-jour" class="ck-jour" type="button" hidden><span>Mes calculs du jour</span><em id="carte-jour-encore"></em></button>
           <p id="carte-tout" class="ck-tout-ligne" hidden></p>
-          <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
+          <!-- Lot « Je fais le point » (choix F de Gwenaël, 19/12) : deux
+               boutons côte à côte, de la même taille — « je m'entraîne » ou
+               « je fais le point ». -->
+          <div id="carte-deux" class="ck-deux">
+            <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
+            <button id="carte-point" class="ck-point" type="button" hidden>📝 Je fais le point</button>
+          </div>
         </div>
         <!-- Le petit menu de l'ancien accueil, pour le visiteur SANS code
              seulement (lot « l'accueil, c'est la carte ») : « Effacer mon
@@ -2950,6 +2956,7 @@
         // le temps, « Continuer » reste — il mène à « Séance terminée ».)
         const fin = suite.type === "rien" && !(s.ouverte && suite.tempsFini);
         bouton.hidden = fin;
+        majDeuxBoutons();
         // (Lot « l'étoile qui a tenu », 15/12/2026 : un élève voyait UNE
         // flèche et jouait 30 calculs — la ligne dit maintenant combien de
         // calculs, sur combien d'étoiles, et chacune de ces étoiles a sa
@@ -3250,17 +3257,18 @@
         // (« Quelques élèves » : un élève sans liste ne voit rien, même l'évaluation lancée.)
         const montree = Boolean(corrige || (e && (e.liste || (officielle && !e.choix))));
         $("ecran-carte").classList.toggle("ev-officielle", officielleEnCours());
-        // (Lot « Je fais le point », planche P-2 : le professeur ne demande
-        // rien — l'encadré est celui du point ; il demande quelque chose —
-        // son encadré passe devant, le point devient un petit lien dessous.)
-        // (« Je choisis » ouvert depuis le petit lien passe devant les deux.)
+        // (Lot « Je fais le point », choix F de Gwenaël du 19/12 : le point
+        // est le bouton « 📝 Je fais le point », à côté de « Commencer », de
+        // la même taille ; l'encadré du haut ne sert qu'à « Sur quoi ?
+        // Combien ? », qui passe devant celui du professeur.)
         if (!pointPossible()) choixPoint = null;
-        const point = pointPossible() && (!montree || Boolean(choixPoint));
+        const point = pointPossible() && Boolean(choixPoint);
+        $("carte-point").hidden = !pointPossible() || Boolean(choixPoint);
+        majDeuxBoutons();
         $("ecran-carte").classList.toggle("pt-choix", Boolean(point && choixPoint));
         zone.hidden = !montree && !point;
         zone.classList.toggle("lancee", officielle || Boolean(point && choixPoint));
         if (point) { renderEncadrePoint(zone); return; }
-        zone.classList.remove("pt-ligne");
         if (!montree) { zone.replaceChildren(); return; }
         if (corrige) {
           // L'évaluation est fermée : son score, et ses erreurs à retravailler.
@@ -3275,7 +3283,6 @@
             boutons.append(boutonEvaluation(n > 1 ? `Mes ${n} erreurs` : "Mon erreur", "primary", () => ouvrirErreursEvaluation()));
             morceaux.push(boutons);
           } else if (corrige.total > 0 && corrige.justes >= corrige.total) morceaux.push(elementEvaluation("p", "ev-texte", "Aucune erreur : bravo !"));
-          if (pointPossible()) morceaux.push(lienDuPoint());
           zone.replaceChildren(...morceaux);
           return;
         }
@@ -3330,7 +3337,6 @@
             boutonEvaluation(reprise ? "Je reprends" : "Je m’entraîne", "primary", () => lancerEvaluation("entrainement", reprise),
               reprise ? `calcul ${e.enCours.reponses.length + 1} sur ${combien}` : ""));
           corps.push(boutons);
-          if (pointPossible()) corps.push(lienDuPoint());
         } else {
           const passage = e.passages.find(p => p.sorte === "officielle");
           const enCours = e.enCours && e.enCours.sorte === "officielle" ? e.enCours : null;
@@ -3466,28 +3472,28 @@
       }
       const pointsFaitsPoint = () => PARCOURS.pointsFaits(parcours.points);
 
-      // L'encadré du point, en haut de la carte (planche P-2, écrans 1 et 2).
+      // L'encadré du point, en haut de la carte : « Sur quoi ? Combien ? »
+      // (planche P-2, écran 2), ouvert par le bouton « 📝 Je fais le point ».
       function renderEncadrePoint(zone) {
         const tete = elementEvaluation("div", "ev-tete");
         const titre = elementEvaluation("h2", "", "📝 Je fais le point");
         titre.id = "evaluation-carte-titre";
         tete.append(titre);
-        zone.classList.toggle("pt-ligne", !choixPoint);
-        if (choixPoint) { zone.replaceChildren(tete, ...choixDuPoint()); return; }
-        // (Choix de Gwenaël du 19/12, planche A / C : une seule ligne, le
-        // titre et un bouton, qui ouvre « Sur quoi ? Combien ? ».)
-        const bouton = boutonEvaluation("Je me teste ›", "primary pt-teste", () => { choixPoint = {sur: 0, calculs: POINT.defaut}; renderParcours(); window.scrollTo(0, 0); });
-        zone.replaceChildren(tete, bouton);
+        zone.replaceChildren(tete, ...choixDuPoint());
       }
-      // « Je fais le point sur mes étoiles » : sous l'encadré du professeur.
-      function lienDuPoint() {
-        const p = elementEvaluation("p", "pt-petit");
-        const lien = elementEvaluation("button", "pt-lien", "Je fais le point sur mes étoiles");
-        lien.type = "button";
-        lien.addEventListener("click", () => { choixPoint = {sur: 0, calculs: POINT.defaut}; renderParcours(); window.scrollTo(0, 0); });
-        p.append(lien);
-        return p;
+      // La paire du bas : « Commencer » seul garde sa largeur d'avant.
+      function majDeuxBoutons() {
+        const deux = $("carte-deux");
+        deux.classList.toggle("avec-point", !$("carte-point").hidden);
+        deux.hidden = $("carte-point").hidden && $("carte-continuer").hidden;
       }
+      function ouvrirChoixDuPoint() {
+        if (!pointPossible()) return;
+        choixPoint = {sur: 0, calculs: POINT.defaut};
+        renderParcours();
+        window.scrollTo(0, 0);
+      }
+
       // « Je choisis » : sur quoi, combien (planche P-2, écran 2).
       function choixDuPoint() {
         const c = choixPoint;
@@ -3581,14 +3587,22 @@
         serie.note = false;
         if (serie.fini && !pageAncienne) {
           parcours = PARCOURS.noterPoint(parcours, {sur: serie.sur, justes, calculs: serie.total, debut: serie.tirePoint});
-          serie.note = true;
+          // (Noté seulement s'il est bien dans la liste gardée, et si la
+          // sauvegarde n'a pas découvert une page ancienne — 2e relecture
+          // Codex du 19/12.)
+          const liste = Array.isArray(parcours.points) ? parcours.points : [];
+          serie.note = liste.some((v, k) => k % PARCOURS.POINTS.taille === PARCOURS.POINTS.id && v === serie.tirePoint.id);
           sauverParcours();
+          if (pageAncienne) serie.note = false;
         }
         seanceApresEvaluation(serie);
         state.bilanEvaluation = serie;
         renderBilanPoint(serie);
         show("result");
       }
+
+      // Le jour d'un point, tel que pointsFaits le rend (AAAA-MM-JJ).
+      const dateDuPointFini = serie => PARCOURS.ajouterJours("2026-01-01", serie.tirePoint.jour - 1);
 
       // Son score, ses derniers scores, ses erreurs (planche P-2, écran 3).
       function renderBilanPoint(serie) {
@@ -3617,7 +3631,13 @@
             barres.append(d);
           });
           bloc.append(barres);
-          const avant = memes.slice(0, -1);
+          // (Les autres points : tous sauf celui-ci, où qu'il soit rangé —
+          // une fusion pendant le jeu a pu en mettre un après lui.)
+          const avant = [...memes];
+          for (let k = avant.length - 1; k >= 0; k -= 1) {
+            const x = avant[k];
+            if (x.jour === dateDuPointFini(serie) && x.justes === justes && x.calculs === serie.total) { avant.splice(k, 1); break; }
+          }
           const part = x => x.justes / x.calculs;
           if (serie.fini && avant.length && avant.every(x => part(x) < justes / serie.total)) {
             bloc.append(elementEvaluation("p", "ev-texte", `Ton meilleur score sur tes étoiles${serie.sur ? ` ${deEtagePoint(serie.sur)}` : ""}. Bravo !`));
@@ -9578,6 +9598,7 @@
       // ------------------------------------------------- les gestes
 
       // Lot K1 : l'accueil et la carte.
+      $("carte-point").addEventListener("click", ouvrirChoixDuPoint);
       $("carte-continuer").addEventListener("click", () => {
         if (PARCOURS.seanceOuverte(parcours, jourCourant())) { assurerSeance(); continuerSeance(); } else lancerSeance();
       });

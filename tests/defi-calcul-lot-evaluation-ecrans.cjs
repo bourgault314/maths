@@ -146,7 +146,7 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
   // (Lot « Je fais le point », 19/12/2026 : quand le professeur ne demande rien, l'élève de 10 étoiles
   // ou plus voit à la place l'encadré de son point, une ligne et « Je me teste › » ; pour cette
   // recette, c'est « pas d'encadré du professeur ». Il est joué par tests/defi-calcul-lot-je-fais-le-point.cjs.)
-  const encadre = () => p.evaluate(() => { const e = document.getElementById("carte-evaluation"); return {cache: e.hidden || Boolean(e.querySelector(".pt-teste")), texte: (e.innerText || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()}; });
+  const encadre = () => p.evaluate(() => { const e = document.getElementById("carte-evaluation"); return {cache: e.hidden, texte: (e.innerText || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()}; });
   // L'encadré attendu : la page relit le serveur toutes les 20 secondes.
   const attendre = async (motif, quoi) => {
     for (let i = 0; i < 60; i += 1) { const e = await encadre(); if (motif === null ? e.cache : !e.cache && motif.test(e.texte)) return e; await pause(1000); }

@@ -96,6 +96,18 @@ test("relecture Codex 1 : une vieille copie ne fait jamais revenir un point chas
   assert.ok(!P.fusionnerPoints(encore.points, vieille).includes(100));
 });
 
+test("2e relecture Codex : à la borne, 20 points à 999 999 — le nouveau est gardé, quel que soit le tirage", () => {
+  const j = numero(AUJ);
+  const pleins = [];
+  for (let k = 0; k < 20; k++) pleins.push(500000 + k, 999999, j, 0, 5, 10);
+  for (const alea of [0, 0.3, 0.999]) {
+    const p = P.noterPoint({...P.creerParcours(), points: pleins}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea});
+    const lus = P.pointsFaits(p.points);
+    assert.equal(lus.length, 20);
+    assert.equal(lus[19].justes, 9, `alea ${alea} : le nouveau est le dernier`);
+  }
+});
+
 test("relecture Codex 2 : identifiant, ordre et jour tirés au lancement", () => {
   const j = numero(AUJ);
   const p0 = {...P.creerParcours(), points: [5, 1, j, 0, 3, 10]};

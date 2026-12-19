@@ -2068,7 +2068,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .ck-haut.deux-rangs .ck-porteur { grid-row: 2; grid-column: 1; }
   .ck-lignes { grid-template-columns: 1fr 1fr; gap: 12px 30px; padding: 12px 0; }
   .ck-bas { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; border-top: 1px solid var(--line); }
-  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-continuer { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }
+  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-deux { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }
+  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-deux.avec-point { width: min(100%, 640px); }
   .ck-bas .ck-but-jour, .ck-bas .ck-reviennent { grid-column: 1 / -1; }
 }
 .seance-suite > .boutons.ck-paire, .dc-ceinture-gagnee .boutons.ck-paire { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 520px); align-items: stretch; }
@@ -2388,10 +2389,19 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .pt-hist div:last-child i { background: var(--teal); }
 .pt-hist b { color: var(--ink); font-size: .85rem; }
 .pt-petit { margin: 8px 0 0; text-align: center; }
-/* L'encadré du point, sur une seule ligne (choix de Gwenaël du 19/12, planche A / C). */
-.ev-carte.pt-ligne, .ev-carte.pt-ligne:not(.lancee) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 14px; }
-.ev-carte.pt-ligne .ev-tete { margin: 0; }
-.ev-carte.pt-ligne .pt-teste { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: .95rem; white-space: nowrap; }
+/* « Commencer » et « 📝 Je fais le point » côte à côte, de la même taille
+   (choix F de Gwenaël du 19/12) : aucune place de plus à l'ordinateur. */
+.ck-deux { display: flex; justify-content: center; gap: 8px; align-items: stretch; min-width: 0; }
+.ck-deux[hidden] { display: none; }
+.ck-deux > * { flex: 1 1 0; max-width: calc(50% - 4px); min-width: 0; width: auto; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
+.ck-point { display: grid; place-items: center; min-height: 58px; padding: 6px 10px; border: 2px solid var(--blue); border-radius: 13px; background: #fff; color: var(--blue); font: inherit; font-weight: 950; line-height: 1.2; cursor: pointer; box-shadow: 0 5px 0 #c5d9e6; }
+.ck-point[hidden] { display: none; }
+/* « Commencer » seul : toute la ligne, comme avant. */
+.ck-deux:not(.avec-point) > .ck-continuer { max-width: none; }
+/* Hors ordinateur, à côté du point, « Commencer » perd sa petite ligne
+   (« Avant : tes calculs du jour… », dite juste au-dessus) : la barre du
+   bas garde sa hauteur d'avant — aucune place ajoutée. */
+@media (max-width: 1023px) { .ck-deux.avec-point .ck-continuer small { display: none; } }
 /* Le titre du score reçoit le focus (lecteurs d'écran) : pas de cadre dessiné. */
 .ev-bilan h2.pt-titre:focus { outline: none; }
 .pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
