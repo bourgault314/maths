@@ -10,7 +10,7 @@
 //
 // À chaque taille : le cas « 31 + 9 » (finit par 1) ; « Montre-moi » → le
 // dessin (le calcul en ligne, 41 + 9 = 40 + 1 + 9…) ; le bouton dit « Aide suivante », à gauche de
-// Valider, loin de ⌫ ; touché → la correction, puis un AUTRE calcul du cas
+// Valider, loin de ⌫ ; touché → l’autre aide sur le MÊME calcul (planche N14)
 // avec la droite, et le bouton redit « Je ne sais pas ».
 "use strict";
 const assert = require("node:assert/strict");
@@ -119,7 +119,7 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
   const TAILLES = [[320, 568, "tout-petit"], [360, 740, "petit-tel"], [390, 664, "tel"], [768, 1024, "tablette"], [1366, 657, "ordi-bas"], [1440, 900, "ordi"]].filter(t => !process.env.TAILLES || process.env.TAILLES.split(",").includes(String(t[0])));
   for (const [largeur, hauteur, appareil] of TAILLES) {
     console.log(`${appareil} (${largeur} × ${hauteur})`);
-    await cas("« Aide suivante » à gauche de Valider, puis l'autre aide sur un autre calcul du cas", async () => {
+    await cas("« Aide suivante » à gauche de Valider : l'autre aide sur le même calcul, puis retour", async () => {
       let ouvert = null;
       for (let essai = 0; essai < 25 && !ouvert; essai += 1) {
         const o = await ouvrir(nav, base, largeur, hauteur);
@@ -145,17 +145,21 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
       await tient(p, "le dessin");
       await photo(p, `${appareil}-1-aide-suivante`);
       const avant = e.calcul;
+      // (Planche N14, 19/12/2026 : « Aide suivante » passe à l'aide d'après
+      // sur le MÊME calcul — sans correction, rien n'est compté.)
       await p.click("#skip"); await pause(p, 1500);
       e = await etat(p);
-      assert.equal(e.valider, "Suivant", "la correction");
-      await p.click("#validate"); await pause(p, 1500);
-      e = await etat(p);
       assert.equal(e.role, "Avec le schéma");
-      assert.notEqual(e.calcul, avant, `un autre calcul : ${JSON.stringify([avant, e.calcul, e.role, e.skip, e.valider])}`);
-      assert.match(e.calcul, /^[2-8]1 \+ 9|^1[01] \+ 9/, "du même cas");
+      assert.equal(e.calcul, avant, "le même calcul");
+      assert.equal(e.valider, "Valider", "pas de correction");
       assert.ok(e.droite && !e.ligne, "l'autre aide : la droite");
-      assert.equal(e.skip, "Je ne sais pas", "plus d'autre aide après");
+      assert.equal(e.skip, "Aide suivante", "le tour continue");
       await photo(p, `${appareil}-2-la-droite`);
+      // Encore « Aide suivante » : retour à la première aide (31 + 9 : pas de perles).
+      await p.click("#skip"); await pause(p, 1500);
+      e = await etat(p);
+      assert.equal(e.calcul, avant);
+      assert.ok(e.ligne && !e.droite, "retour au calcul en ligne");
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });
