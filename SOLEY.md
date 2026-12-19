@@ -1296,8 +1296,8 @@ rejoue les plus visibles dans la vraie page. Ce qui a changé :
 - **Parcours de référence** : `node scripts/generer-parcours-reference-soley.mjs` écrit
   `_serveur/tests/parcours-reference-soley.json` (construit par le moteur, doit ressortir
   identique du filtre), `parcours-pire-soley.json` (le plus gros que `depasse()` accepte :
-  175 niveaux pleins, 39 801 octets depuis la clé `v` de la relecture n°4) et
-  `parcours-trop-gros-soley.json` (un niveau de plus, 176 niveaux, 40 020 octets, refusé par
+  175 niveaux pleins, 39 896 octets depuis la clé `v` de la relecture n°4 et les cours c18 à c22) et
+  `parcours-trop-gros-soley.json` (un niveau de plus, 176 niveaux, 40 115 octets, refusé par
   le jeu ET par le serveur : 413). `tests/soley-parcours-reference.test.mjs`
   vérifie qu'ils sont à jour.
 - **Quand Solèy s'ouvre** (idée de Gwenaël) : un réglage de classe, `reglages.soley.
@@ -1507,7 +1507,7 @@ Le visiteur sans code ne change pas. Ce qui a changé :
   question définitive ; rien n'est perdu ni répondu à tort.
 - **Le serveur n'est plus vide** (R12) : une relecture qui trouve un parcours retire la question,
   et « Oui » revérifie la condition au moment d'accepter.
-- Les chiffres du pire parcours (R13) : 175 niveaux, 39 801 octets ; refusé à 176 (40 020).
+- Les chiffres du pire parcours (R13) : 175 niveaux, 39 801 octets ; refusé à 176 (40 020). Depuis les cours c18 à c22 (lot 2b) : 39 896 et 40 115.
 - Non retenu, dit tel quel : la comparaison `numero !== modif` (T1) n'a pas de scénario
   observable (les gestes ne font qu'ajouter, `couvertPar` suffit) ; la garde du lien direct dans
   `ui.js` est une défense en profondeur que la carte rend inatteignable.

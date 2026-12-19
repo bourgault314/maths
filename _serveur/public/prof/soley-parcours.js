@@ -183,7 +183,12 @@
     ["c14", "moities"],
     ["c15", "loupe"],
     ["c16", "decimales"],
-    ["c17", "cent-pour-cent"]
+    ["c17", "cent-pour-cent"],
+    ["c18", "depasse-un"],
+    ["c19", "quantite"],
+    ["c20", "quotient"],
+    ["c21", "pourcentages"],
+    ["c22", "petit-soleil"]
     // </cours>
   ]);
 
@@ -319,7 +324,12 @@
     c14: "Recoller deux moitiés",
     c15: "Multiplier une part",
     c16: "La même part, avec une virgule",
-    c17: "Cent pour cent, c'est le tout"
+    c17: "Cent pour cent, c'est le tout",
+    c18: "Plus grand qu'un rayon entier",
+    c19: "La moitié d'une quantité",
+    c20: "Une fraction, c'est une division",
+    c21: "Les pourcentages",
+    c22: "Un soleil plus petit que 1"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
