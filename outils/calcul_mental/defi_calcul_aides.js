@@ -2595,8 +2595,9 @@
   // sous leur place —, un « = » en colonne devant chaque ligne après la
   // première, comme au cahier, et une dernière ligne « = □ » sous la
   // dernière accolade. Plus de « ? » sous les accolades : la case de la
-  // ligne d'après EST la réponse de l'accolade. Caché, une seule case dit
-  // « ? » (celle qu'on cherche maintenant) ; les suivantes sont vides ;
+  // ligne d'après EST la réponse de l'accolade. Caché, la case qu'on cherche
+  // maintenant a le bord bleu (vide, elle recopie ce qui est tapé : plus de
+  // « ? » depuis le 19/12) ; les suivantes sont vides ;
   // les trouvées s'écrivent en vert. (Avant : la valeur dans une étiquette
   // sous l'accolade ET une case « ? » plus bas, des « ? » de valeurs
   // différentes.)
@@ -2759,13 +2760,21 @@
           const [li, ki] = l.origines[venu];
           const etat = etatDe(`${li}-${ki}`);
           const [fond, bord, ink] = COULEURS[etat];
-          texte = etat === "cherche" ? "?" : etat === "vide" ? "" : t;
+          texte = etat === "cherche" || etat === "vide" ? "" : t;
           encre = ink;
           if (tape && etat === "cherche") {
             s += caseATaper(x + 3, y0, ws[k] - 6, 42, police);
             return;
           }
-          s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : 2.5}"/>`;
+          s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : etat === "cherche" ? 3 : 2.5}"/>`;
+          // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël :
+          // la case cherchée est vide, bord bleu, et recopie ce que l'élève
+          // tape en bas, chiffre après chiffre — `dc-miroir`, comme le
+          // rectangle et la barre du lot A.)
+          if (etat === "cherche") {
+            s += `<text class="dc-miroir" data-case="seul" data-vide="" x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}" font-weight="700" fill="#0755b8"></text>`;
+            return;
+          }
         }
         if (texte) s += `<text x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}"${/^[()×÷+−]$/.test(t) ? ' font-weight="400"' : ' font-weight="700"'} fill="${encre}">${texte}</text>`;
       });
