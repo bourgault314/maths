@@ -220,7 +220,7 @@ test("digne() refuse le niveau gagné plateau vide, celui sans fraction, et la s
 
 // ------------------------------------------------------------ Solveur
 const etalon = contexteEtalon();
-const NIVEAUX_ETALON = ["Premier rayon", "Les quatre quarts", "Zigzag dans le corail", "La chambre close"];
+const NIVEAUX_ETALON = ["Premier rayon", "Les quatre quarts", "Zigzag dans le corail", "Trois quarts"];
 
 test("le solveur du navigateur rend les chiffres exacts de l'étalon, et un classement cohérent", () => {
   const crans = [];
@@ -252,6 +252,8 @@ test("le solveur classe le niveau d'élève, et ses crans suivent l'échelle de 
   assert.equal(c(10000).mot, "Redoutable");
   assert.equal(c(null).mot, "Redoutable", "aucune victoire trouvée dans le budget : au moins redoutable");
   assert.equal(c(500, true).plancher, true);
+  /* le cran suit Rth, la grandeur du verrou, pas le rang tiré au sort (Codex 19/12) */
+  assert.equal(plat(P(`SOLVEUR_ELEVE.classer({ R: 97, Rth: 101 })`)).mot, "Moyen");
 });
 
 test("budget et délai bornent la recherche", () => {

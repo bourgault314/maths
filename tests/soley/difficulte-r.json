@@ -7,7 +7,7 @@
    "empreinte": "11590fca1cc5"
   },
   "lagon:Zigzag dans le corail": {
-   "R": 158,
+   "R": 165,
    "incomplet": false,
    "empreinte": "d0285687b54a"
   },
@@ -17,12 +17,12 @@
    "empreinte": "c0202fd9e484"
   },
   "lagon:Le tour du lagon": {
-   "R": 352,
+   "R": 341,
    "incomplet": false,
    "empreinte": "5520586c7770"
   },
   "lagon:La part perdue": {
-   "R": 758,
+   "R": 755,
    "incomplet": false,
    "empreinte": "8f6026c7cd71"
   },
@@ -37,7 +37,7 @@
    "empreinte": "85a3be556015"
   },
   "lagon:La moitié de la moitié": {
-   "R": 1439,
+   "R": 1434,
    "incomplet": true,
    "empreinte": "c86c4c9fb65e"
   },
@@ -47,17 +47,17 @@
    "empreinte": "96916c13fc9e"
   },
   "lagon:Le tiers de la moitié": {
-   "R": 5368,
+   "R": 2118,
    "incomplet": false,
    "empreinte": "78c8cf8b2cca"
   },
   "lagon:La moitié du quart": {
-   "R": 984,
+   "R": 930,
    "incomplet": false,
    "empreinte": "16c0c6eb7f7d"
   },
   "canne:Premier coup de sabre": {
-   "R": 165,
+   "R": 151,
    "incomplet": false,
    "empreinte": "95b3fc7813a1"
   },
@@ -67,7 +67,7 @@
    "empreinte": "37c804e98662"
   },
   "canne:La part perdue devient le trésor": {
-   "R": 528,
+   "R": 453,
    "incomplet": false,
    "empreinte": "772bd84bb2a2"
   },
@@ -77,27 +77,27 @@
    "empreinte": "06cd07128858"
   },
   "canne:La croisée des rayons": {
-   "R": 3263,
+   "R": 3169,
    "incomplet": false,
    "empreinte": "f7a78093596d"
   },
   "canne:Le tour du champ": {
-   "R": 564,
+   "R": 488,
    "incomplet": false,
    "empreinte": "9b2e549968a9"
   },
   "canne:Le grand tri": {
-   "R": 9350,
+   "R": 9096,
    "incomplet": false,
    "empreinte": "63f8be350693"
   },
   "canne:La chambre close": {
-   "R": 1443,
+   "R": 804,
    "incomplet": false,
    "empreinte": "e8ec2aa4bcc6"
   },
   "canne:Les deux chemins du sixième": {
-   "R": 11429,
+   "R": 10526,
    "incomplet": true,
    "empreinte": "7f099118beb4"
   },
@@ -117,17 +117,17 @@
    "empreinte": "a152baa0bdef"
   },
   "pitons:Le sentier des écritures": {
-   "R": 268,
+   "R": 169,
    "incomplet": false,
    "empreinte": "7959340877d5"
   },
   "pitons:Le col des comparaisons": {
-   "R": 344,
+   "R": 324,
    "incomplet": false,
    "empreinte": "1edfe03aa991"
   },
   "pitons:La crête des passes": {
-   "R": 414,
+   "R": 328,
    "incomplet": false,
    "empreinte": "f7b70e84ee28"
   },
@@ -137,7 +137,7 @@
    "empreinte": "4dc9f31709a8"
   },
   "foret:Recoller les morceaux": {
-   "R": 89,
+   "R": 88,
    "incomplet": false,
    "empreinte": "51337c241449"
   },
@@ -152,12 +152,12 @@
    "empreinte": "0e04e3a48570"
   },
   "foret:Trois quarts": {
-   "R": 2403,
+   "R": 2391,
    "incomplet": false,
    "empreinte": "e884e2724a3e"
   },
   "foret:Les huitièmes": {
-   "R": 1739,
+   "R": 1713,
    "incomplet": false,
    "empreinte": "23df31889ebe"
   },
@@ -172,7 +172,7 @@
    "empreinte": "12d89c2c77b9"
   },
   "foret:Le champ de fougères": {
-   "R": 600,
+   "R": 599,
    "incomplet": false,
    "empreinte": "10e2307e95fd"
   },
@@ -217,7 +217,7 @@
    "empreinte": "ebe852dbb91b"
   },
   "volcan:Défi du volcan": {
-   "R": 2410,
+   "R": 2041,
    "incomplet": true,
    "empreinte": "def1d3d8930e"
   },
@@ -237,7 +237,7 @@
    "empreinte": "d0bc5f2a0c73"
   },
   "soleils:Un et demi": {
-   "R": 5867,
+   "R": 5841,
    "incomplet": false,
    "empreinte": "50ef6c5ce626"
   },
@@ -272,12 +272,12 @@
    "empreinte": "ea7e653b1ad8"
   },
   "marche:L'étiquette 0,75": {
-   "R": 2318,
+   "R": 2306,
    "incomplet": false,
    "empreinte": "a6c6dc2866a9"
   },
   "marche:Remise de 25 %": {
-   "R": 6077,
+   "R": 6050,
    "incomplet": false,
    "empreinte": "8de78b838272"
   },
@@ -322,12 +322,12 @@
    "empreinte": "4b8b383fde60"
   },
   "tunnels:L'impasse aux letchis": {
-   "R": 1097,
+   "R": 1095,
    "incomplet": false,
    "empreinte": "105749e3f566"
   },
   "tunnels:Le grand réseau": {
-   "R": 16945,
+   "R": 16003,
    "incomplet": false,
    "empreinte": "b9333f230b26"
   },
@@ -342,7 +342,7 @@
    "empreinte": "96077c89bd5a"
   },
   "mafate:La passe de la Rivière": {
-   "R": 40471,
+   "R": 40276,
    "incomplet": false,
    "empreinte": "8b8ac4dce1cf"
   },

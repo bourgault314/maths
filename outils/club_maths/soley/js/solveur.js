@@ -26,8 +26,8 @@ var SOLVEUR_ELEVE = (function(){
   var CRANS = [
     { mot: 'Facile',     max: 100,      comme: 'Les quatre quarts' },
     { mot: 'Moyen',      max: 1000,     comme: 'Zigzag dans le corail' },
-    { mot: 'Dur',        max: 10000,    comme: 'La chambre close' },
-    { mot: 'Redoutable', max: Infinity, comme: 'Le grand tri' }
+    { mot: 'Dur',        max: 10000,    comme: 'Trois quarts' },
+    { mot: 'Redoutable', max: Infinity, comme: 'Le grand réseau' }
   ];
 
   function rng(g){ var s=g>>>0; return function(){ s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296; }; }
@@ -86,8 +86,12 @@ var SOLVEUR_ELEVE = (function(){
       if(Math.round(s.x1)!==px||Math.round(s.y1)!==py) continue;
       if(s.targetIndex>=0) return true;
       if(Math.abs(s.x2-s.x1)+Math.abs(s.y2-s.y1)>=0.4) return true;
-      var fin=Math.round(s.x2)+","+Math.round(s.y2);
-      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))) return true;
+      /* (3, Codex 2e passe) la pièce au bout du rayon doit l'ACCEPTER dans ce sens :
+         une pièce mal tournée n'enchaîne rien */
+      var fin=Math.round(s.x2)+","+Math.round(s.y2), fl=sim.flows&&sim.flows[fin];
+      var dxs=Math.sign(s.x2-s.x1), dys=Math.sign(s.y2-s.y1), dirS=dys<0?0:(dxs>0?1:(dys>0?2:3));
+      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))
+         &&fl&&fl.ins.some(function(e){return e.dir===dirS;})) return true;
     }
     return false;
   }
@@ -135,7 +139,7 @@ var SOLVEUR_ELEVE = (function(){
         if(progres) progres(drapeaux.length, budget);
       }
       var sim=simulate();
-      if(ckN&&!vivant(sim,ckN,defN,placees,fixes)) return;
+      if(ckN&&/* une pose GAGNANTE n'est jamais écartée (Codex B1 : un rayon en trop dans une roche peut gagner) */ !sim.win&&!vivant(sim,ckN,defN,placees,fixes)) return;
       var d=0;
       if(sim.win){
         var tout = sim.fruits.size>=L.fruits.length;
@@ -188,7 +192,9 @@ var SOLVEUR_ELEVE = (function(){
   function classer(m){
     if(!m) return null;
     if(m.R===null) return { cran:3, mot:CRANS[3].mot, comme:CRANS[3].comme, plancher:true };
-    for(var c=0;c<CRANS.length;c++) if(m.R<CRANS[c].max)
+    /* Rth (rang espéré exact) : la même grandeur que le verrou du jeu (contre-avis Codex 19/12) */
+    var r=(m.Rth!=null)?m.Rth:m.R;
+    for(var c=0;c<CRANS.length;c++) if(r<CRANS[c].max)
       return { cran:c, mot:CRANS[c].mot, comme:CRANS[c].comme, plancher:!!m.debord };
     return { cran:3, mot:CRANS[3].mot, comme:CRANS[3].comme, plancher:!!m.debord };
   }

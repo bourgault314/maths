@@ -132,8 +132,12 @@ var SOLVEUR = (function(){
       if(Math.round(s.x1)!==px||Math.round(s.y1)!==py) continue;
       if(s.targetIndex>=0) return true;
       if(Math.abs(s.x2-s.x1)+Math.abs(s.y2-s.y1)>=0.4) return true;
-      var fin=Math.round(s.x2)+","+Math.round(s.y2);
-      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))) return true;
+      /* (3, Codex 2e passe) la pièce au bout du rayon doit l'ACCEPTER dans ce sens :
+         une pièce mal tournée n'enchaîne rien */
+      var fin=Math.round(s.x2)+","+Math.round(s.y2), fl=sim.flows&&sim.flows[fin];
+      var dxs=Math.sign(s.x2-s.x1), dys=Math.sign(s.y2-s.y1), dirS=dys<0?0:(dxs>0?1:(dys>0?2:3));
+      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))
+         &&fl&&fl.ins.some(function(e){return e.dir===dirS;})) return true;
     }
     return false;
   }
@@ -173,7 +177,7 @@ var SOLVEUR = (function(){
     function rec(depth, ckN, defN){
       if(drapeaux.length>=budget){ debord=true; return; }
       var sim=simulate();
-      if(sense&&ckN&&!vivant(sim,ckN,defN,placees,fixes)) return;
+      if(sense&&ckN&&/* une pose GAGNANTE n'est jamais écartée (Codex B1 : un rayon en trop dans une roche peut gagner) */ !sim.win&&!vivant(sim,ckN,defN,placees,fixes)) return;
       var d=0;
       if(sim.win){
         var tout = sim.fruits.size>=L.fruits.length;

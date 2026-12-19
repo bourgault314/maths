@@ -656,7 +656,7 @@ function dessinerPartager(){
   } else {
     const d = mesure.difficulte;
     z.innerHTML = '<p class="elverdict">Le solveur le trouve <b class="elcran c' + d.cran + '">' + d.mot + '</b>' +
-      (d.plancher && d.cran < 3 ? ' <small>(peut-être plus)</small>' : '') + '</p>' +
+      (d.plancher && d.cran < 3 ? ' <small>(estimation incomplète)</small>' : '') + '</p>' +
       '<p class="elaide">Comme « ' + echapper(d.comme) + ' » dans le jeu.</p>' +
       (mesure.conseils.length ? '<ul class="elliste">' + mesure.conseils.map(function(c){ return '<li>' + c + '</li>'; }).join('') + '</ul>' : '');
   }
