@@ -1554,6 +1554,15 @@
         const remplir = morceau >= 0 ? `m${morceau}` : !x.fini && meme(moitie ? x.n / 2 : x.n * 2) ? "total" : "";
         return Object.assign({}, x, {remplir});
       }
+      if (x.outil === "deux-barres" && x.masque && Array.isArray(x.cherche)) {
+        const [ligne, i] = x.cherche;
+        const valeur = (x[ligne] || [])[i];
+        const [ha, hb] = x.haut;
+        const [bc, bd] = x.bas;
+        const ecart = x.sorte === "somme" ? Math.abs(ha - bc) : Math.abs(bd - hb);
+        const remplir = meme(valeur) && !x.fini ? "case" : x.sorte === "somme" && meme(ecart) ? "ecart" : "";
+        return Object.assign({}, x, {remplir});
+      }
       if (x.outil === "tableau-rang" && x.res) {
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
         return Object.assign({}, x, {remplir: cherchees === 1});
@@ -2945,7 +2954,12 @@
     const etapeVue = !cache || (ecrit && (Number(o.trouves) >= 1 || Boolean(o.fini)));
     const [ligneCherche, caseCherche] = o.cherche;
     const estCherche = (ligne, i) => ligne === ligneCherche && i === caseCherche;
-    const texteDe = (ligne, i, v) => (estCherche(ligne, i) && !finiVu ? "?" : nombre(v));
+    // (Lot « des cases, plus de ? », 19/12 : la case cherchée reste vide ;
+    // `remplir` — « case » : elle écrit ce que l'élève tape, « ecart » :
+    // la case sous l'accolade du bout qui manque ; sans J'écris, la case.)
+    const texteDe = (ligne, i, v) => (estCherche(ligne, i) && !finiVu ? "" : nombre(v));
+    const remplir = o.remplir !== undefined ? o.remplir : ecrit ? "" : "case";
+    const MIROIR = ' class="dc-miroir" data-case="seul" data-vide=""';
     const etatDe = (ligne, i) => (estCherche(ligne, i) ? (!cache ? "" : finiVu ? "trouve" : "cherche") : "");
     const y1 = 46;
     const y2 = y1 + R;
@@ -2955,15 +2969,17 @@
     const caseSvg = (x, y, w, texte, etat, retire = false) => {
       const fond = retire ? "url(#dc-retire)" : etat === "cherche" ? "#f3f6fa" : etat === "trouve" ? "#e5f7eb" : "#fff";
       const encre = etat === "trouve" ? "#147447" : etat === "cherche" ? "#0755b8" : retire ? "#4d575d" : "#143451";
-      let t = `<rect x="${x}" y="${y}" width="${w}" height="${R}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
+      const vide = etat === "cherche" && !texte;
+      let t = `<rect${vide ? ' data-cherche=""' : ""} x="${x}" y="${y}" width="${w}" height="${R}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
       if (texte) t += `<text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="${texte.length > 4 ? 19 : 22}" font-weight="700" fill="${encre}">${texte}</text>`;
+      else if (vide && remplir === "case") t += `<text${MIROIR} x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="22" font-weight="700" fill="#0755b8"></text>`;
       return t;
     };
     // Le contour de la case cherchée, par-dessus (sinon les cases voisines
     // couvrent son bord bleu).
     const contour = (x, y, w, etat) => (etat ? `<rect x="${x}" y="${y}" width="${w}" height="${R}" fill="none" stroke="${etat === "trouve" ? "#147447" : "#0755b8"}" stroke-width="3.5"/>` : "");
     let dessus = "";
-    if (o.sorte === "tout" && o.perles) return s + barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) + "</svg>";
+    if (o.sorte === "tout" && o.perles) return s + barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu, miroir: remplir === "case" ? MIROIR : ""}) + "</svg>";
     if (o.sorte === "tout") {
       s += caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
       dessus += contour(gauche, y1, L, etatDe("haut", 0));
@@ -2992,7 +3008,7 @@
       s += dessus;
       s += `<line x1="${gauche + wa}" y1="${y2}" x2="${gauche + wa}" y2="${y2 + R}" stroke="#143451" stroke-width="2" stroke-dasharray="5 4"/>`;
       const [x1, x2] = [Math.min(gauche + wa, gauche + wc), Math.max(gauche + wa, gauche + wc)];
-      s += accolade(x1 + 1, x2 - 1, y2 + R + 4, etapeVue ? nombre(ecart) : "?", cache && !etapeVue, ecrit && etapeVue);
+      s += accolade(x1 + 1, x2 - 1, y2 + R + 4, etapeVue ? nombre(ecart) : {attendu: nombre(ecart), miroir: remplir === "ecart"}, cache && !etapeVue, ecrit && etapeVue);
       s += `<text x="${gauche + L / 2}" y="${y1 - 14}" text-anchor="middle" font-size="18" fill="#5b7286">deux barres de la même longueur</text>`;
       return s + "</svg>";
     }
@@ -3024,7 +3040,7 @@
   // depuis la gauche) ; ce qu'on cherche, des ronds vides en pointillés
   // bleus (des perles quand c'est trouvé) ; les nombres SOUS la barre. Les
   // cases ont la largeur de leurs perles. La barre du haut ne change pas.
-  function barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) {
+  function barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu, miroir = ""}) {
     let s = caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
     let dessus = contour(gauche, y1, L, etatDe("haut", 0));
     const total = o.bas.reduce((a, b) => a + b, 0) || 1;
@@ -3048,8 +3064,11 @@
         rang += 1;
       }
       const texte = texteDe("bas", i, v);
-      const encre = etat === "trouve" ? "#147447" : texte === "?" ? "#0755b8" : "#143451";
-      s += `<text x="${x + w / 2}" y="${y2 + R + 26}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${texte}</text>`;
+      // (Lot « des cases, plus de ? » : le nombre cherché, une case vide sous ses perles.)
+      const caseVide = vide && !texte;
+      const encre = etat === "trouve" ? "#147447" : caseVide ? "#0755b8" : "#143451";
+      if (caseVide) s += `<rect data-cherche="" x="${x + w / 2 - 23}" y="${y2 + R + 5}" width="46" height="30" rx="8" fill="#fff" stroke="#0755b8" stroke-width="3"/>`;
+      s += `<text${caseVide ? miroir : ""} x="${x + w / 2}" y="${y2 + R + 26}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${texte}</text>`;
       x += w;
     });
     return s + dessus;
