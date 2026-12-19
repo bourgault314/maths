@@ -164,7 +164,9 @@ test("les sommes et les petites différences en deux barres ; les trous qui pass
     assert.deepEqual(aide.cherche, ["haut", 0], `${c.texte} : le haut cherché`);
     assert.deepEqual([...aide.bas], n === 0 ? [d] : d === 0 ? [n] : [n, d], `${c.texte} : 0 n'a pas de barre`);
     assert.ok(aide.masque);
-    assert.deepEqual(AIDES.dessinerImage(aide).match(/>([^<]+)<\/text>/g).map(t => t.slice(1, -7))[0], "?");
+    // (Lot « des cases, plus de ? », 19/12 : la case du haut, cherchée, est vide.)
+    assert.match(AIDES.dessinerImage(aide), /<rect data-cherche=""[^>]*height="52"/);
+    assert.ok(!/>\?</.test(AIDES.dessinerImage(aide)));
   });
   TIRAGES["A1-3"].forEach(c => {
     const aide = CORE.aideDe(c);

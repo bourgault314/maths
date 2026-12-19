@@ -2977,10 +2977,10 @@
     const H = y2 + R + 62;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDeuxBarres(o)}">`;
     s += `<defs><pattern id="dc-retire" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(135)"><rect width="16" height="16" fill="#e5e7eb"/><rect width="8" height="16" fill="#b7bcc4"/></pattern></defs>`;
-    const caseSvg = (x, y, w, texte, etat, retire = false) => {
+    const caseSvg = (x, y, w, texte, etat, retire = false, perles = false) => {
       const fond = retire ? "url(#dc-retire)" : etat === "cherche" ? "#f3f6fa" : etat === "trouve" ? "#e5f7eb" : "#fff";
       const encre = etat === "trouve" ? "#147447" : etat === "cherche" ? "#0755b8" : retire ? "#4d575d" : "#143451";
-      const vide = etat === "cherche" && !texte;
+      const vide = etat === "cherche" && !texte && !perles;
       let t = `<rect${vide ? ' data-cherche=""' : ""} x="${x}" y="${y}" width="${w}" height="${R}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
       if (texte) t += `<text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="${texte.length > 4 ? 19 : 22}" font-weight="700" fill="${encre}">${texte}</text>`;
       else if (vide && remplir === "case") t += `<text${MIROIR} x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="22" font-weight="700" fill="#0755b8"></text>`;
@@ -3062,7 +3062,7 @@
     o.bas.forEach((v, i) => {
       const w = pas * v;
       const etat = etatDe("bas", i);
-      s += caseSvg(x, y2, w, "", etat);
+      s += caseSvg(x, y2, w, "", etat, false, true);
       dessus += contour(x, y2, w, etat);
       const vide = etat === "cherche" || (o.cherche[0] === "bas" && o.cherche[1] === i && !finiVu);
       for (let k = 0; k < v; k += 1) {

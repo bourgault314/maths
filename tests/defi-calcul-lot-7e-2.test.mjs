@@ -206,7 +206,9 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   const [d, u] = [n - n % 10, n % 10];
   const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => espaces(m[1]));
   const annonce = textes(AIDES.dessinerImage(CORE.aideDe(calcul, {nouveau: true})));
-  [String(n), String(d), String(u), String(d / 2), String(u / 2), "?"].forEach(x => assert.ok(annonce.includes(x), `${calcul.texte} : ${x} sur le dessin de l'annonce (${annonce})`));
+  // (Lot « des cases, plus de ? », 19/12 : sous l'accolade, une case vide, plus de « ? ».)
+  assert.ok(AIDES.dessinerImage(CORE.aideDe(calcul, {nouveau: true})).includes("data-cherche") && !annonce.includes("?"), calcul.texte);
+  [String(n), String(d), String(u), String(d / 2), String(u / 2)].forEach(x => assert.ok(annonce.includes(x), `${calcul.texte} : ${x} sur le dessin de l'annonce (${annonce})`));
   assert.ok(!annonce.includes(String(n / 2)), `${calcul.texte} : la réponse n'est pas sur le dessin`);
   // Sans annonce : le dessin habituel, les moitiés à trouver.
   assert.ok(!textes(AIDES.dessinerImage(CORE.aideDe(calcul))).includes(String(d / 2)));
