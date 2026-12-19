@@ -277,8 +277,10 @@ test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui fini
         assert.equal(aide.outil, "droite-sauts", `${c.texte} : la centaine change, + 10 puis − 1`);
         return;
       }
-      assert.equal(aide.outil, "tableau-rang", `${c.texte} : l'aide est le tableau`);
-      assert.equal(image.outil, "tableau-rang", `${c.texte} : la correction aussi`);
+      // (Lot « calcul en ligne », 18/12/2026, planche N10 : plus le tableau
+      // « 7 | 10 », qu'un élève lit 710 — 71 + 9 = 70 + 1 + 9 = 70 + 10 = 80.)
+      assert.equal(aide.outil, "decimaux-en-ligne", `${c.texte} : l'aide est le calcul en ligne`);
+      assert.equal(image.outil, "decimaux-en-ligne", `${c.texte} : la correction aussi`);
       assert.equal(CORE.manipulationDe(c), null, `${c.texte} : pas de perles`);
       assert.equal(CORE.sortesDe(cle)[CORE.sorteDe(c)].nom, "finit par 0 ou 1");
       assert.match(espaces(CORE.nouveauteDe(c, cle).texte), /^Nouveau : le nombre finit par 0 ou par 1, c’est plus simple\.$/);

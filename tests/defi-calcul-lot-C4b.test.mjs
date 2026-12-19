@@ -70,6 +70,20 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
       assert.equal(aide.sauts.length, 2, `${c.texte} : la droite à 2 sauts`);
       return;
     }
+    // Lot « calcul en ligne » (18/12/2026, planche N10) : pile sur la
+    // dizaine (38 + 2), plus de « 3 | 10 » dans le tableau — le calcul en
+    // ligne, 38 + 2 = 30 + 8 + 2 = 30 + □ = □.
+    if (s === "unites" && d > 0 && n % 10 + d === 10) {
+      vus.pile += 1;
+      const u = n % 10;
+      assert.equal(aide.outil, "decimaux-en-ligne", c.texte);
+      assert.ok(aide.masque, c.texte);
+      const etapes = CORE.dessinAEtapesDe(c).etapes;
+      assert.deepEqual(etapes.map(e => espaces(e.texte)), [`${u} + ${d} = □`, espaces(c.texte)], c.texte);
+      assert.deepEqual(etapes.map(e => e.reponse), [10, m], c.texte);
+      assert.equal(CORE.imageDe(c).outil, "decimaux-en-ligne", c.texte);
+      return;
+    }
     assert.equal(aide.outil, "tableau-rang", c.texte);
     assert.ok(aide.masque, c.texte);
     assert.deepEqual(cherchees(aide).map(cel => cel.t), ["?"], `${c.texte} : une seule case cherchée`);
@@ -83,8 +97,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
     assert.equal(correction.outil, "tableau-rang", c.texte);
     if (s === "unites") {
       const u = n % 10;
-      const pile = u + d === 10;
-      vus[pile ? "pile" : "unites"] += 1;
+      vus.unites += 1;
       assert.equal(espaces(etapes[0].texte), `${u} ${d > 0 ? "+" : "−"} ${k} = □`, c.texte);
       assert.equal(etapes[0].reponse, u + d);
       assert.equal(aide.cols[aide.cols.length - 1].nom, "unités");
@@ -93,8 +106,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
       // Les autres rangs ne bougent pas : gris, recopiés.
       aide.res.cells.slice(0, -1).forEach((cel, i) => assert.equal(cel.e, "garde", `${c.texte} : colonne ${i} grise`));
       const resultat = correction.res.cells[correction.res.cells.length - 1].t;
-      // Pile sur la dizaine : la case des unités dit 10 (3 dizaines et 10 unités).
-      assert.equal(resultat, String(u + d), `${c.texte} : ${pile ? "10 aux unités" : "le chiffre des unités"}`);
+      assert.equal(resultat, String(u + d), `${c.texte} : le chiffre des unités`);
     } else {
       vus.casser += 1;
       const c0 = n / 10;
@@ -266,8 +278,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261218-6/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261218-6/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261218-7/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261218-7/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 
