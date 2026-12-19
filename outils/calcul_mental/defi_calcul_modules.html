@@ -7762,12 +7762,12 @@
           } else if (nouveau) {
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
-          } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
-            // Lot F4 : la reprise d'un J'apprends arrêté la veille.
-            // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
-            annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
-            annonce.hidden = false;
           }
+          // (Lot F4 puis « parcours d'une étoile » : une bulle « On reprend là
+          // où tu en étais. » / « Tu as fait la leçon. Essaie chaque cas. » au
+          // 1er calcul d'une reprise. Retirée le 19/12/2026 à la demande de
+          // Gwenaël : elle prenait de la place au milieu de l'exercice. Le
+          // panneau de l'étoile, sur la carte, le dit déjà.)
           montrerOutil(question, {nouveau});
           if (serie.genre === "apprends") majMomentApprends(question);
         }

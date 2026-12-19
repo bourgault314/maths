@@ -153,7 +153,8 @@ const ETOILE = /^× 4 : le double du double/;
     const e = await appel(s.page, "entrainement");
     assert.ok(e, "pas de « On te montre » : un calcul de la leçon");
     assert.equal(e.outil, "image", "avec le dessin");
-    assert.equal(await texte(s.page, "#annonce"), "On reprend là où tu en étais.");
+    // (19/12/2026 : plus de bulle de reprise, demande de Gwenaël.)
+    assert.ok(await s.page.isHidden("#annonce"), "pas de bulle de reprise");
     assert.match(await texte(s.page, "#question-count"), /^Calcul 1$/);
     for (let k = 0; k < 20 && !/^Cas/.test(await texte(s.page, "#question-count") || ""); k += 1) {
       const ecris = await appel(s.page, "ecrisEnCours");

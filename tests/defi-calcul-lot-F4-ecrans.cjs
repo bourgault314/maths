@@ -287,7 +287,8 @@ async function apprendreJusquaLArret(page, f, nom, compteur) {
       await photo(s.page, `${f}-reprise`);
       await verifier(async () => {
         assert.equal(await appel(s.page, "genre"), "apprends");
-        assert.match(await texte(s.page, "#annonce"), /^On reprend là où tu en étais\.$/);
+        // (19/12/2026 : plus de bulle de reprise, demande de Gwenaël.)
+        assert.ok(await s.page.isHidden("#annonce"), "pas de bulle de reprise");
         assert.ok(await appel(s.page, "dessin"), "le premier calcul : le dessin pour se rappeler");
         assert.equal((await appel(s.page, "entrainement")).outil, "aucun", "sans aide (le dessin n'est qu'un rappel)");
         await tient(s.page, largeur, hauteur);
