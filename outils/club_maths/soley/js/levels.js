@@ -1358,8 +1358,8 @@ const COURS={
    {t:"Le nombre du haut est plus grand que le nombre du bas : la fraction dépasse 1. Sur la droite graduée, 3/2 tombe entre 1 et 2.",eq:"1 < 3/2 < 2"}
   ],
   predire:{question:"Et 4/3, entre quels entiers tombe-t-il ?",
-   reponse:"Entre 1 et 2, lui aussi : 4/3 = 3/3 + 1/3 = 1 + 1/3."},
-  carte:{t:"Quand le nombre du haut est plus grand que le nombre du bas, la fraction est plus grande que 1 : on l'écrit entier + fraction.",eq:"3/2 = 2/2 + 1/2 = 1 + 1/2"}
+   reponse:"Entre 1 et 2, lui aussi.",eq:"4/3 = 3/3 + 1/3 = 1 + 1/3"},
+  carte:{t:"Quand le nombre du haut est plus grand que le nombre du bas, la fraction est plus grande que 1 : on peut compter les entiers et la part qui reste.",eq:"3/2 = 2/2 + 1/2 = 1 + 1/2"}
  },
  quantite:{
   titre:"La moitié d'une quantité",
@@ -1371,7 +1371,7 @@ const COURS={
    {t:"Chaque part est la moitié de 2 : elle vaut 1, un rayon entier.",eq:"2 ÷ 2 = 1"},
    {t:"Vérifie : les deux moitiés refont le soleil.",eq:"1 + 1 = 2"}
   ],
-  carte:{t:"Prendre la moitié d'une quantité, c'est la partager en 2 parts égales.",eq:"2 ÷ 2 = 1"}
+  carte:{t:"Prendre la moitié d'une quantité, c'est la partager en 2 parts égales et en prendre une.",eq:"2 ÷ 2 = 1"}
  },
  quotient:{
   titre:"Une fraction, c'est une division",
@@ -1379,28 +1379,28 @@ const COURS={
    graduation:{pas:[1,3],etiquettes:{"0":"0","1":"1","2":"2"}},egales:[[1,2]]},
    alt:"En haut, le soleil qui vaut 2 ; au milieu, ses trois parts égales, une seule peinte ; en bas, chaque rayon entier coupé en tiers, deux tiers peints : la part peinte a la même longueur, deux tiers sur la droite graduée"},
   etapes:[
-   {t:"Ce soleil vaut 2, et le prisme l'a partagé en 3 parts égales. Chaque part vaut 2/3.",eq:"2 ÷ 3 = 2/3"},
-   {t:"Pourquoi 2/3 ? Coupe chaque rayon entier en tiers : une part mesure exactement deux tiers de rayon.",eq:"2/3 = 1/3 + 1/3"},
-   {t:"Vérifie : les trois parts refont le soleil.",eq:"2/3 + 2/3 + 2/3 = 6/3 = 2"},
+   {t:"Ce soleil vaut 2, et le prisme l'a partagé en 3 grandes parts égales. Chaque grande part vaut 2/3.",eq:"2 ÷ 3 = 2/3"},
+   {t:"Pourquoi 2/3 ? Coupe maintenant chaque rayon entier en 3 petits tiers : une grande part mesure exactement deux petits tiers.",eq:"2/3 = 1/3 + 1/3"},
+   {t:"Vérifie : les trois grandes parts refont le soleil.",eq:"2/3 + 2/3 + 2/3 = 6/3 = 2"},
    {t:"2/3 est le quotient de 2 par 3 : le résultat exact de la division."}
   ],
-  predire:{question:"Et si un soleil valait 3, partagé en 4 ?",
-   reponse:"Chaque part vaudrait 3/4 : 3 ÷ 4 = 3/4."},
+  predire:{question:"Et si un soleil valait 3, partagé en 4 parts égales ?",
+   reponse:"Chaque part vaudrait 3/4.",eq:"3 ÷ 4 = 3/4"},
   carte:{t:"La fraction 2/3 est le quotient de 2 par 3 : partager 2 en 3 parts égales donne 2/3 à chaque part.",eq:"2 ÷ 3 = 2/3"}
  },
  pourcentages:{
-  titre:"Une part sur cent",
-  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
-   graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
-   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
+  titre:"Les pourcentages",
+  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
+   graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
+   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
   etapes:[
-   {t:"Un pourcentage est une part d'un tout coupé en 100 parts égales. Ici, le tout, c'est le rayon entier."},
-   {t:"50 %, ce sont 50 parts sur 100 : la moitié du tout.",eq:"50 % = 50/100 = 1/2"},
-   {t:"25 %, ce sont 25 parts sur 100 : le quart du tout.",eq:"25 % = 25/100 = 1/4"}
+   {t:"Un pourcentage compte en centièmes : 1 % vaut un centième. Ici, 100 %, c'est le rayon entier.",eq:"100 % = 100/100 = 1"},
+   {t:"50 %, ce sont 50 centièmes du rayon : la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
+   {t:"25 %, ce sont 25 centièmes du rayon : le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
   ],
-  predire:{question:"Et 75 % ?",
-   reponse:"Les trois quarts du tout : 75 % = 75/100 = 3/4."},
-  carte:{t:"Un pourcentage est toujours une part d'un tout : 25 %, ce sont 25 parts sur 100 de ce tout.",eq:"25 % = 25/100 = 1/4"}
+  predire:{question:"Et 75 % ?",
+   reponse:"Les trois quarts du rayon.",eq:"75 % = 75/100 = 3/4"},
+  carte:{t:"Un pourcentage exprime une quantité en centièmes : 25 % du rayon, ce sont 25 centièmes de ce rayon.",eq:"25 % = 25/100 = 1/4"}
  },
  'petit-soleil':{
   titre:"Un soleil plus petit que 1",
@@ -1408,11 +1408,11 @@ const COURS={
    graduation:{pas:[1,2],etiquettes:{"0":"0","1/2":"1/2","1":"1"}},egales:[[0,1],[2,3]]},
    alt:"Deux petits soleils d'un demi chacun ; mis bout à bout, ils refont exactement un rayon entier, de 0 à 1 sur la droite graduée"},
   etapes:[
-   {t:"Ces deux soleils ne valent pas 1 : chacun n'envoie qu'un demi de rayon, dès le départ."},
-   {t:"Aucun des deux ne suffit pour la case. La lentille a additionné leurs deux rayons.",eq:"1/2 + 1/2 = 2/2 = 1"},
-   {t:"Un soleil peut valoir 2, 1 ou moins que 1 : regarde toujours son étiquette avant de couper."}
+   {t:"Chacun de ces deux soleils vaut 1/2 : il n'envoie qu'un demi de rayon, dès le départ."},
+   {t:"Seul, aucun des deux ne suffit pour la case. La lentille a additionné leurs deux rayons.",eq:"1/2 + 1/2 = 2/2 = 1"},
+   {t:"Un soleil peut valoir 2, 1 ou moins que 1 : regarde toujours ce qui est écrit sur lui. Un soleil sans étiquette vaut 1."}
   ],
-  carte:{t:"Un soleil envoie la quantité écrite sur lui. Deux demis additionnés refont un rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"}
+  carte:{t:"Un soleil sans étiquette vaut 1. Deux soleils qui valent chacun un demi donnent ensemble un rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"}
  },
  loupe:{
   titre:"Multiplier une part",

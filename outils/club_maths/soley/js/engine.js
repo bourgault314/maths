@@ -377,7 +377,11 @@ function sceneEchelle(sc,tE){
     cs.forEach((c,i)=>{
       const w=px(c.f), pale=i>=cs.length-pales;
       e+=`<rect class="bande" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${hB}" fill="${fcol(c.f)}"${pale?' opacity=".2"':''}/>`;
-      if(i>0)e+=`<line x1="${x.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y+hB}" stroke="#10182e" stroke-width="1.6" stroke-dasharray="4 5" opacity=".55"/>`;
+      /* séparation : sombre entre parts peintes ; CLAIRE dès qu'elle touche une part pâle
+         (contre-avis Codex 19/12 : un trait sombre sur le pâle ne se voyait pas) */
+      if(i>0)e+=pale
+        ?`<line x1="${x.toFixed(1)}" y1="${y+3}" x2="${x.toFixed(1)}" y2="${y+hB-3}" stroke="#e9e4ff" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/>`
+        :`<line x1="${x.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y+hB}" stroke="#10182e" stroke-width="1.6" stroke-dasharray="4 5" opacity=".55"/>`;
       if(!pale){
         if(c.txt)e+=`<text x="${(x+w/2).toFixed(1)}" y="${y+28}" text-anchor="middle" font-size="${w<40?11:14}" font-weight="900" fill="#101a33">${c.txt}</text>`;
         else e+=bandeLbl(x+w/2,y,red(c.f),w<30?11:(w<45?13:15));
@@ -386,7 +390,7 @@ function sceneEchelle(sc,tE){
       x+=w;
     });
     e+=`<rect x="${X0}" y="${y}" width="${(peint-X0).toFixed(1)}" height="${hB}" fill="none" stroke="#101a33" stroke-width="3"/>`;
-    if(x>peint+0.5)e+=`<rect x="${X0}" y="${y}" width="${(x-X0).toFixed(1)}" height="${hB}" fill="none" stroke="#101a33" stroke-width="1.4" opacity=".45"/>`;
+    if(x>peint+0.5)e+=`<rect x="${peint.toFixed(1)}" y="${y+1}" width="${(x-peint).toFixed(1)}" height="${hB-2}" fill="none" stroke="#e9e4ff" stroke-width="1.6" opacity=".5"/>`;
     svg+=cFade(tE(Math.min(k,3)),e);
     y+=hB;
   });
@@ -395,18 +399,29 @@ function sceneEchelle(sc,tE){
     y+=10;
     let g=`<line x1="${X0}" y1="${y}" x2="${X0+W+8}" y2="${y}" stroke="#e9e4ff" stroke-width="2.4"/>`+
       `<path d="M${X0+W+8} ${y-5} L${X0+W+16} ${y} L${X0+W+8} ${y+5} Z" fill="#e9e4ff"/>`;
-    const n=Math.round(U*G.pas[1]/G.pas[0]);
+    /* bornée : une graduation de plus de 48 traits n'a rien à faire dans un cours */
+    const n=Math.min(48,Math.round(U*G.pas[1]/G.pas[0]));
     for(let i=0;i<=n;i++){
       const v=[i*G.pas[0],G.pas[1]], xx=X0+px(v), entier=(i*G.pas[0])%G.pas[1]===0;
       g+=`<line class="grad" data-v="${i*G.pas[0]}/${G.pas[1]}" x1="${xx.toFixed(1)}" y1="${y-(entier?9:5)}" x2="${xx.toFixed(1)}" y2="${y+(entier?9:5)}" stroke="#e9e4ff" stroke-width="${entier?2.4:1.6}"/>`;
     }
     Object.entries(G.etiquettes||{}).forEach(([k,t])=>{
       const q=k.split('/'), xx=X0+px([+q[0],+(q[1]||1)]);
-      const fin=xx+t.length*5>336;
-      g+=`<text x="${(fin?336:xx).toFixed(1)}" y="${y+28}" text-anchor="${fin?'end':'middle'}" font-size="16" font-weight="800" fill="#e9e4ff">${t}</text>`;
+      /* règle R5 : une fraction s'écrit empilée, même sous la graduation */
+      const fr=/^(\d+)\/(\d+)$/.exec(t);
+      if(fr){
+        g+=`<g class="gradfrac"><text x="${xx.toFixed(1)}" y="${y+24}" text-anchor="middle" font-size="14" font-weight="800" fill="#e9e4ff">${fr[1]}</text>`+
+          `<line x1="${(xx-7).toFixed(1)}" y1="${y+28}" x2="${(xx+7).toFixed(1)}" y2="${y+28}" stroke="#e9e4ff" stroke-width="2"/>`+
+          `<text x="${xx.toFixed(1)}" y="${y+42}" text-anchor="middle" font-size="14" font-weight="800" fill="#e9e4ff">${fr[2]}</text></g>`;
+        return;
+      }
+      /* marges aux DEUX bouts : le texte, centré sur son trait, ne sort jamais du cadre
+         (largeur estimée à 9,5 unités par caractère, police 16 grasse) */
+      const demi=t.length*4.75, cx=Math.min(Math.max(xx,4+demi),340-demi);
+      g+=`<text x="${cx.toFixed(1)}" y="${y+28}" text-anchor="middle" font-size="16" font-weight="800" fill="#e9e4ff">${t}</text>`;
     });
     svg+=cFade(tE(3),g);
-    y+=34;
+    y+=Object.values(G.etiquettes||{}).some(t=>/^\d+\/\d+$/.test(t))?48:34;
   }
   return {svg:svg,h:y+4};
 }
@@ -640,7 +655,9 @@ function brancherPredire(id){
   bt.addEventListener('click',()=>{
     const p=document.createElement('p');
     p.className='creponse';
-    p.innerHTML=texteMath(COURS[id].predire.reponse);
+    const pr=COURS[id].predire;
+    /* règle R5 : l'égalité de la réponse passe par eqHTML (jetons insécables), jamais dans la phrase */
+    p.innerHTML=texteMath(pr.reponse)+(pr.eq?`<span class="heq ceq">${eqHTML(pr.eq)}</span>`:'');
     /* la réponse prend le focus du bouton qui disparaît : un lecteur d'écran la lit */
     p.tabIndex=-1;
     bt.replaceWith(p);
