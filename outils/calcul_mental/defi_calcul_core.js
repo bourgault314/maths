@@ -26827,8 +26827,12 @@
   // dernières lignes), puis la correction. (Un exposant caché, `expCache`,
   // compte comme un « ? ».)
   function t3bDessins(calcul, n) {
-    const json = JSON.stringify(pxImage(calcul, {masque: true, trouves: 0}));
-    const caches = new Set((json.match(/"(?:cache|expCache)":\d+/g) || []).map(t => t.replace(/^.*:/, ""))).size;
+    const image0 = pxImage(calcul, {masque: true, trouves: 0});
+    const json = JSON.stringify(image0);
+    // (Lot « des cases, plus de ? » : l'escalier des priorités compte ses
+    // accolades — R8-1, la case du produit restait « ? » à la 2e ligne.)
+    const caches = image0 && image0.outil === "parentheses" ? image0.lignes.reduce((a, l) => a + l.sous.length, 0)
+      : new Set((json.match(/"(?:cache|expCache)":\d+/g) || []).map(t => t.replace(/^.*:/, ""))).size;
     const avant = Math.max(0, n - caches);
     // (`ecrisCaches` : le « ? » que cherche chaque ligne de J'écris, quand ce
     // n'est pas le suivant — les inéquations, où J'écris ne demande pas le

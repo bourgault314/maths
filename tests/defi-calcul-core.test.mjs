@@ -2768,8 +2768,12 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   // lignes d'après restent vides, jamais plusieurs « ? » de valeurs
   // différentes.)
   const c = lot4("C1-3")[0];
+  // (Lot « des cases, plus de ? », 19/12 : plus aucun « ? » ; la case
+  // cherchée est vide, bord bleu, et recopie ce qui est tapé.)
+  const dessinC1 = AIDES.dessinerImage(CORE.aideDe(c));
   const vide = sans(Object.assign(CORE.aideDe(c)));
-  assert.equal(vide.filter(t => t === "?").length, 1, "un seul « ? » dans l'escalier");
+  assert.equal(vide.filter(t => t === "?").length, 0, "plus de « ? » dans l'escalier");
+  assert.equal((dessinC1.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, "une seule case recopie ce qui est tapé");
   // C3 : deux barres collées (la barre du bas commence où finit celle du haut).
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));
