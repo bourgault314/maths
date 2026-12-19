@@ -6172,11 +6172,11 @@
   // calculs]. L'ordre du temps : l'ordre, puis l'identifiant — jamais le
   // jour. Réunir : union par identifiant (deux vues du même point : le plus
   // de calculs, puis le plus de justes, puis le plus petit ordre) ; puis les
-  // 20 derniers dans l'ordre du temps. À la borne des entiers, l'ordre
-  // reste à la borne (l'identifiant départage) : on NE resserre PAS les
-  // ordres, sinon une vieille copie ferait revenir, et passer devant, un
-  // point déjà chassé (relecture Codex du 19/12). Un million de points ne
-  // se fait pas : la borne ne protège que d'une donnée abîmée.
+  // 20 derniers dans l'ordre du temps. On NE resserre PAS les ordres à la
+  // borne des entiers, sinon une vieille copie ferait revenir, et passer
+  // devant, un point déjà chassé (relecture Codex du 19/12) : arrivé à la
+  // borne, on ne note plus de point (debutPoint). Un million de points ne
+  // se fait pas : seule une donnée abîmée y mène.
   const POINTS = Object.freeze({taille: 6, id: 0, ordre: 1, jour: 2, sur: 3, justes: 4, calculs: 5, max: 999999, etages: 11});
 
   // Une liste reçue → une Map identifiant → rangée. Une rangée abîmée est
@@ -6227,15 +6227,12 @@
     if (!Number.isInteger(numero) || numero < 1 || numero > JOURS_MAX + 1) return null;
     const lus = lirePoints(parcours && parcours.points);
     const tirage = typeof alea === "number" && alea >= 0 && alea < 1 ? alea : Math.random();
+    // (À la borne des entiers, plus de point : un nouveau ne pourrait pas
+    // passer après les autres — 3e relecture Codex du 19/12. Un million de
+    // points ne se fait pas : seule une donnée abîmée y mène.)
+    const ordre = 1 + [...lus.values()].reduce((haut, r) => Math.max(haut, r[POINTS.ordre]), 0);
+    if (ordre > POINTS.max) return null;
     let id = 1 + Math.floor(tirage * POINTS.max);
-    const ordre = Math.min(POINTS.max, 1 + [...lus.values()].reduce((haut, r) => Math.max(haut, r[POINTS.ordre]), 0));
-    // (À la borne, l'identifiant départage : le nouveau prend un identifiant
-    // plus grand que ceux qui sont déjà à la borne, pour passer après eux —
-    // 2e relecture Codex du 19/12.)
-    if (ordre === POINTS.max) {
-      const haut = [...lus.values()].reduce((h, r) => (r[POINTS.ordre] === POINTS.max ? Math.max(h, r[POINTS.id]) : h), 0);
-      if (haut < POINTS.max) id = haut + 1 + Math.floor(tirage * (POINTS.max - haut));
-    }
     while (lus.has(id)) id = id % POINTS.max + 1;
     return {id, ordre, jour: numero};
   }

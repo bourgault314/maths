@@ -68,7 +68,7 @@ test("noterPoint : six nombres, l'ordre monte, rien d'autre ne bouge", () => {
   }
 });
 
-test("les 20 derniers seulement, dans l'ordre du temps ; à la borne, l'ordre reste à la borne", () => {
+test("les 20 derniers seulement, dans l'ordre du temps ; à la borne, pas de resserrement", () => {
   let p = P.creerParcours();
   for (let k = 0; k < 25; k++) p = P.noterPoint(p, {sur: 0, justes: k % 11, calculs: 10}, {aujourdhui: AUJ, alea: k / 25});
   assert.equal(p.points.length, 20 * 6);
@@ -76,8 +76,7 @@ test("les 20 derniers seulement, dans l'ordre du temps ; à la borne, l'ordre re
   const j = numero(AUJ);
   const haut = [7, 999999, j, 0, 3, 10, 8, 999998, j, 0, 4, 10];
   assert.deepEqual(P.normaliserPoints(haut), [8, 999998, j, 0, 4, 10, 7, 999999, j, 0, 3, 10], "pas de resserrement");
-  const apres = P.noterPoint({...P.creerParcours(), points: haut}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0.5});
-  assert.equal(apres.points[6 * 2 + 1], 999999, "le nouveau reste à la borne, après les autres (son identifiant départage)");
+  assert.equal(P.debutPoint({...P.creerParcours(), points: haut}, {aujourdhui: AUJ}), null, "à la borne : plus de point");
 });
 
 test("relecture Codex 1 : une vieille copie ne fait jamais revenir un point chassé", () => {
@@ -96,16 +95,20 @@ test("relecture Codex 1 : une vieille copie ne fait jamais revenir un point chas
   assert.ok(!P.fusionnerPoints(encore.points, vieille).includes(100));
 });
 
-test("2e relecture Codex : à la borne, 20 points à 999 999 — le nouveau est gardé, quel que soit le tirage", () => {
+test("3e relecture Codex : à la borne des entiers, plus de point noté (rien d'évincé à tort)", () => {
   const j = numero(AUJ);
   const pleins = [];
-  for (let k = 0; k < 20; k++) pleins.push(500000 + k, 999999, j, 0, 5, 10);
-  for (const alea of [0, 0.3, 0.999]) {
-    const p = P.noterPoint({...P.creerParcours(), points: pleins}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea});
-    const lus = P.pointsFaits(p.points);
-    assert.equal(lus.length, 20);
-    assert.equal(lus[19].justes, 9, `alea ${alea} : le nouveau est le dernier`);
-  }
+  for (let k = 0; k < 20; k++) pleins.push(999980 + k, 999999, j, 0, 5, 10);
+  const p0 = {...P.creerParcours(), points: pleins};
+  assert.equal(P.debutPoint(p0, {aujourdhui: AUJ, alea: 0.5}), null);
+  assert.equal(P.noterPoint(p0, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0.5}), p0);
+  // Juste sous la borne : deux appareils notent chacun un point à 999 999, tous deux gardés.
+  const sous = {...P.creerParcours(), points: [5, 999998, j, 0, 3, 10]};
+  const a = P.noterPoint(sous, {sur: 0, justes: 7, calculs: 10}, {aujourdhui: AUJ, alea: 0.1});
+  const b = P.noterPoint(sous, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0.9});
+  const ab = P.fusionnerPoints(a.points, b.points);
+  assert.deepEqual(ab, P.fusionnerPoints(b.points, a.points));
+  assert.deepEqual(P.pointsFaits(ab).map(x => x.justes), [3, 7, 9]);
 });
 
 test("relecture Codex 2 : identifiant, ordre et jour tirés au lancement", () => {
@@ -161,7 +164,7 @@ test("la page : un encadré, trois écrans, rien en mode professeur ni pendant l
   const possible = page.slice(i, page.indexOf(";\n", i));
   for (const garde of ["!MODE_PROF", "!essaiActif", "!pageAncienne", "\"officielle\""]) assert.ok(possible.includes(garde), garde);
   assert.match(possible, /etoilesMin/);
-  for (const texte of ["Je me teste ›", "Je fais le point", "Je fais le point sur mes étoiles", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi.", "← La carte", "Point terminé"]) {
+  for (const texte of ["📝 Je fais le point", "carte-point", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi.", "← La carte", "Point terminé"]) {
     assert.ok(page.includes(texte), texte);
   }
   assert.match(page, /PARCOURS\.noterPoint\(/);
