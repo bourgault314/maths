@@ -329,7 +329,7 @@ test("Sommes jusqu'à 20 : 10 + 10 en deux barres ; Regrouper 4 et 25 : le nombr
 // ---------------------------------------------------------------- les données
 test("les données ne changent pas : version 11 (12 au lot K1 « la carte »), clés des calculs, copie serveur, cache", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
-  assert.match(parcours, /VERSION\s*=\s*31\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
+  assert.match(parcours, /VERSION\s*=\s*32\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
   // Les clés des calculs imposés (relevées sur le main f97a3a9a) : les mêmes.
   const CLES = {
     "D7-3": ["D7-3-648d2-46d1", "D7-3-5-235d2", "D7-3-502d2-3d1"],

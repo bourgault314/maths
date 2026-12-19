@@ -77,8 +77,8 @@ test("« La seconde » : sept lignes, vingt-trois étoiles, palier 10 ; la versi
     assert.equal(fiche(id).enReserve || 0, 0, id);
     assert.ok(P.CODES.includes(id), id);
   });
-  assert.equal(P.VERSION, 31);
-  assert.equal(CORE.VERSION_CARTE, 31);
+  assert.equal(P.VERSION, 32);
+  assert.equal(CORE.VERSION_CARTE, 32);
 });
 
 test("cachée sans réglage ; réglée à 10, « La seconde » a vingt-trois étoiles", () => {

@@ -74,8 +74,8 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   Object.entries(RESERVES).forEach(([id, places]) => {
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
   });
-  assert.equal(P.VERSION, 31);
-  assert.equal(CORE.VERSION_CARTE, 31);
+  assert.equal(P.VERSION, 32);
+  assert.equal(CORE.VERSION_CARTE, 32);
   // (Fable P21 : « Dériver avec l'exponentielle » attend « Produit et quotient ».)
   assert.equal(CORE.carte().dabord["V2-2"], "V1-5");
 });
