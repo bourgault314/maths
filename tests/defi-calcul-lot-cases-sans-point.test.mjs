@@ -136,3 +136,44 @@ test("cases, plus de ? : la droite à sauts, J'écris et l'aide", () => {
   }
 });
 
+// ---- 4e famille : le tableau des rangs (« compter en dizaines »), 22 étoiles.
+// La cellule cherchée est une case vide ; en J'écris, elle attend la réponse
+// de la ligne (la ligne suivante l'écrit) et ce que l'élève tape s'y écrit.
+const RANGS = ["A10-1", "A10-4", "A11-1", "A2-1", "A2-2", "A2-6", "A3-1", "A3-2", "A3-3", "A3-4", "A3-5", "M1-11", "M12-1", "D8-2", "D8-3", "D8-4", "D8-5", "D11-1", "D11-2", "D14-1", "D14-3"];
+const rangDe = x => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === "tableau-rang") return x;
+  for (const v of Object.values(x)) { const t = rangDe(v); if (t) return t; }
+  return null;
+};
+const cherchees = t => [...t.lignes, t.res].flatMap((l, li) => l.cells.map((c, ci) => (c && c.t === "?" ? [li, ci] : null))).filter(Boolean);
+const celluleA = (t, [li, ci]) => (li < t.lignes.length ? t.lignes[li] : t.res).cells[ci];
+test("cases, plus de ? : le tableau des rangs, J'écris et l'aide", () => {
+  for (const cle of RANGS) {
+    let vus = 0;
+    for (let g = 1; g <= 20; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      if (!tire) continue;
+      const {etapes, dessins} = tire.ecris;
+      etapes.forEach((etape, k) => {
+        const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
+        const t = rangDe(image);
+        if (!t) return;
+        const svg = AIDES.dessinerImage(image);
+        assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
+        const q = cherchees(t);
+        if (!q.length) return;
+        vus += 1;
+        assert.equal(q.length, 1, `${cle} : une seule case cherchée`);
+        const suivant = rangDe(dessins[k + 1] || tire.ecris.solution.image);
+        assert.equal(String(celluleA(suivant, q[0]).t).replace(/\s/g, ""), String(etape.reponse).replace(/\s/g, ""), `${cle} : la case attend la réponse de la ligne`);
+        assert.equal((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, `${cle} : la case se remplit`);
+      });
+    }
+    assert.ok(vus > 0, `${cle} : un tableau des rangs en J'écris`);
+    const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
+    const aide = AIDES.dessinerImage(CORE.aideDe(calcul));
+    if (aide.includes('class="dc-rang"')) assert.ok(!/>\?</.test(aide.slice(aide.indexOf('class="dc-rang"'))), `${cle} : l'aide sans « ? »`);
+  }
+});
+

@@ -1458,7 +1458,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // dixièmes, en centièmes — 272 dixièmes pour 27,2.)
         const enRang = c.module === "D8" ? 10 ** (avecEspaces(CORE.imageDe(c).cols[0].nom) === "dixièmes" ? 1 : 2) : 1;
         assert.ok(CORE.memeNombre(nombreDuTableau(CORE.imageDe(c)) / enRang, c.reponse), `${cle} : ${c.texte} — le tableau corrigé se lit`);
-        assert.ok(textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée`);
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée, vide (lot « des cases, plus de ? »)`);
       } else if (aide.outil === "decimaux-en-ligne" && aide.ligneDizaine) {
         // Lot « calcul en ligne » (18/12/2026) : pile sur la dizaine, 71 + 9
         // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.

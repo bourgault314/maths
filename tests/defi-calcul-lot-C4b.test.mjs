@@ -102,7 +102,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
     assert.ok(aide.masque, c.texte);
     assert.deepEqual(cherchees(aide).map(cel => cel.t), ["?"], `${c.texte} : une seule case cherchée`);
     assert.ok(!cellules(aide).some(cel => Number(String(cel.t).replace(/\s/g, "")) === m), `${c.texte} : la réponse dans le tableau`);
-    assert.ok(AIDES.dessinerImage(aide).includes(">?<"), `${c.texte} : la case dessinée`);
+    assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !AIDES.dessinerImage(aide).includes(">?<"), `${c.texte} : la case dessinée, vide (lot « des cases, plus de ? »)`);
     const etapes = CORE.dessinAEtapesDe(c).etapes;
     assert.equal(etapes.length, 2, c.texte);
     assert.equal(espaces(etapes[1].texte), espaces(c.texte), `${c.texte} : puis le calcul`);
