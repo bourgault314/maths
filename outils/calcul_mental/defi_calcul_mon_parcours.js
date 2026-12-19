@@ -977,7 +977,7 @@
     // de 10, les plus anciennes d'abord (choix de Gwenaël du 21/11, 21 h 10).
     // Le premier paquet est le seul passage obligé ; « Continuer » propose
     // le paquet suivant dès qu'une étoile a 3 jours de retard. Pour un
-    // niveau « par cœur », un calcul juste au-delà de 5 s ne fait pas
+    // niveau « par cœur » de `lentes` (16 étoiles, 19/12), un calcul juste au-delà de 5 s ne fait pas
     // monter (et ne fait jamais perdre l'étoile).
     // Lot « les retours » (07/12/2026, la règle des retours du 06/12,
     // `vision-finale\REGLE-DES-RETOURS.md`, choix de Gwenaël) : le paquet se
@@ -996,7 +996,15 @@
     // 15/12) : `partSeance` — le paquet de la séance s'arrête quand cette
     // part des minutes prévues est passée (5 min sur 10), entre deux étoiles ;
     // le reste revient le lendemain. Les 30 points ne changent pas.
-    jour: Object.freeze({paquet: 30, dur: 2, etageDur: 7, retard: 3, lentMs: 5000, depuis: "2026-12-07", autresParEtoile: 3, partSeance: 0.5}),
+    // Règle « juste, mais lent » (choix de Gwenaël du 19/12, 13 h 53) : les
+    // 5 s (`lentMs`, mesurées jusqu'à Valider) ne valent plus que pour les
+    // 16 étoiles à savoir sans réfléchir (`lentes` : sommes du CP, doubles et
+    // moitiés jusqu'à 20, les tables, carrés de 0 à 12, racines des carrés
+    // parfaits). Les 22 autres étoiles « par cœur » n'ont plus de règle de
+    // lenteur : un calcul juste fait monter, même lent.
+    jour: Object.freeze({paquet: 30, dur: 2, etageDur: 7, retard: 3, lentMs: 5000,
+      lentes: Object.freeze(["A1-1", "A1-2", "A1-4", "A1-5", "A1-6", "M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8", "M1-1", "M1-2", "X1-1", "X1-2", "X3-1"]),
+      depuis: "2026-12-07", autresParEtoile: 3, partSeance: 0.5}),
     // « Tente toute la ceinture » : 12 calculs (le dernier niveau de chaque
     // module dans l'étage, les derniers de l'ordre de la carte). Un faux
     // permis : tout l'étage est gagné ; sinon les modules dont le calcul est
@@ -4002,7 +4010,7 @@
   // être tenue et due.
   //  Le premier calcul :
   //  - juste : la boîte monte (7 au plus), nouvelle échéance ; pour un niveau
-  //    « par cœur », juste mais lent (plus de 5 s) : elle ne monte pas et
+  //    « par cœur » de `SEUILS.jour.lentes` (19/12), juste mais lent (plus de 5 s) : elle ne monte pas et
   //    revient demain — une réponse lente ne fait jamais perdre l'étoile
   //    (décision du lot K0) ;
   //  - faux (ou « Je ne sais pas ») : RIEN ne bouge encore, un 2e calcul est
@@ -4154,7 +4162,8 @@
     } else if (juste) {
       // (2e relecture de Codex, point 6 : pas de lenteur au premier retour —
       // il se décide au nombre de faux.)
-      const lent = !premier && type === "F" && Number(retour.ms) > SEUILS.jour.lentMs;
+      // (Règle du 19/12 : seulement les étoiles de `SEUILS.jour.lentes`.)
+      const lent = !premier && type === "F" && SEUILS.jour.lentes.includes(`${id}-${index + 1}`) && Number(retour.ms) > SEUILS.jour.lentMs;
       if (lent) {
         ligne.e[index] = ajouterJours(aujourdhui, 1);
         mouvement.lent = true;
