@@ -1116,7 +1116,10 @@ function startCelebration(sim){
        et le bouton « Revoir » de la carte le retrouve ensuite. */
     const idCours=L.dec||L.cours
       ||((L.coursFruits&&L.fruits.length&&sim.fruits.size>=L.fruits.length)?L.coursFruits:null);
-    const coursANouveau=!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
+    /* Relecture Codex n°5 (point 2) : Solèy fermé (403) ou code détaché PENDANT l'animation —
+       la carte bloque le jeu : le cours de victoire n'est ni montré ni noté vu derrière elle. */
+    const bloque=typeof jeuBloque==='function'&&jeuBloque();
+    const coursANouveau=!bloque&&!!(idCours&&COURS[idCours]&&!save.cours[idCours]);
     if(coursANouveau)voirCours(idCours);
     const isLastOfWorld=niveauSuivant(cur)===null;
     const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];

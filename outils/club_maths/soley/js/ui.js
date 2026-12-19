@@ -1409,8 +1409,12 @@ function cadrerCarte(glisse,wid){
 /* Relecture Codex n°3 (A15, 18/12/2026) : rien ne s'ouvre tant qu'une carte BLOQUE le jeu (#suivi-ferme :
    entrée refusée, code détaché, Solèy fermé, suivi manquant) ou que la page attend l'élève
    (« Chargement… », html.suivi-attente). Le visiteur n'a jamais ni l'une ni l'autre. */
+/* Relecture Codex n°5 (point 1) : et pendant « C'est toujours toi ? » (#suivi-garde visible) — Échap
+   dans le champ du code passait au cours suivant, noté vu sans avoir été lu. */
 function jeuBloque(){
-  return Boolean(document.getElementById('suivi-ferme'))||document.documentElement.classList.contains('suivi-attente');
+  const garde=document.getElementById('suivi-garde');
+  return Boolean(document.getElementById('suivi-ferme'))||document.documentElement.classList.contains('suivi-attente')
+    ||Boolean(garde&&!garde.hidden);
 }
 function openWorld(wid){
   if(jeuBloque())return;

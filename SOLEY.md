@@ -1510,6 +1510,38 @@ Le visiteur sans code ne change pas. Ce qui a changé :
   `VERSION`. Aucune migration. Côté site : `soley/js/parcours.js`, `soley/js/suivi.js`,
   `soley/js/engine.js`, `soley/js/ui.js`.
 
+**Étapes 2 et 3, relecture Codex n°5, la finale (19/12/2026).** Un bloquant, cinq points
+secondaires, tous corrigés ; un test par point dans `tests/soley-suivi-codex5.test.mjs`, qui
+rougit quand on retire sa correction (vérifié point par point avant le dépôt).
+- **Une vieille case ne remplace jamais le parcours du serveur** (B1, bloquant) : stockage
+  plein, la page reçoit vingt victoires (révision 29) mais ne peut ranger que la petite fiche
+  d'envoi ; rechargée pendant une coupure, elle envoyait sa vieille case (une victoire) avec la
+  révision 29, et le serveur, qui avait justement la 29, l'acceptait sans conflit. Désormais
+  (`revisionDEnvoi`) la révision rangée sur l'appareil ne vaut que si CETTE page a vu le serveur
+  confirmer un parcours ; sinon elle présente 0 : le serveur qui a déjà un parcours répond 409
+  avec le sien, on fusionne, on renvoie. Coût : au plus un 409 de plus après un démarrage hors
+  ligne.
+- **La garde bloque le jeu** (point 1) : `jeuBloque()` vaut aussi pendant « C'est toujours
+  toi ? » (`#suivi-garde` visible) ; Échap dans le champ du code n'enchaîne plus de cours.
+- **Pas de cours de victoire derrière la carte** (point 2) : Solèy fermé (403) ou code détaché
+  pendant l'animation de victoire : le cours n'est ni montré ni noté vu ; la victoire reste.
+- **Le jeu relit avant le repère** (point 3) : après une lecture, la sauvegarde du jeu est
+  rafraîchie AVANT le repère, qui peut retirer la question de l'import et ouvrir le lien direct
+  (le cours `porte` revenait par cette voie-là).
+- **Retour sur l'onglet après dix minutes** (point 4) : les deux lectures sont retenues AVANT la
+  garde et partent quand l'élève a redonné son code.
+- **Un 409 dit aussi « le serveur n'est pas vide »** (point 5) : la question de l'import encore
+  ouverte est retirée.
+- Contre-épreuve ajoutée : la purge garde un JSON lisible mais qui n'est pas un parcours (`[]`,
+  `null`, une chaîne). Celles de R6 (deux codes sur le même canal) et R11 (accusé du serveur
+  seul) ont été vérifiées par Codex sur la version actuelle.
+- LIMITES dites telles quelles : un « Oui » cliqué PENDANT une relecture qui va trouver un
+  parcours importe la sauvegarde de l'appareil (c'est un accord explicite de l'élève, et la
+  fusion ne perd rien) ; un accusé d'écriture réussi peut avancer les paliers de relance d'une
+  identité en panne (une relecture plus tôt, jamais moins).
+- FTP (sous `_serveur/public/`) : `prof/soley-parcours.js`, `VERSION`. Côté site :
+  `soley/js/parcours.js`, `soley/js/engine.js`, `soley/js/ui.js`.
+
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
 - [ ] Écran de démarrage / splash (image d'accueil du jeu).

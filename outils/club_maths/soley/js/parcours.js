@@ -1805,6 +1805,20 @@
       return JSON.stringify(paquet);
     }
 
+    // La révision présentée au serveur (relecture Codex n°5, B1, 19/12/2026).
+    // Celle de l'état d'envoi rangé sur l'appareil ne vaut QUE si cette page a
+    // vu le serveur confirmer un parcours (`confirme`) : la fiche d'envoi,
+    // petite, peut avoir été rangée alors que la case, pleine, ne l'a pas été
+    // (stockage saturé) — l'appareil associerait alors une VIEILLE case à une
+    // révision récente, et le serveur, qui a justement cette révision, la
+    // prendrait sans conflit (vingt victoires remplacées par une). Sans
+    // confirmation dans cette page : 0. Le serveur qui a déjà un parcours
+    // répond 409 avec le sien, on fusionne, on renvoie ; celui qui n'a rien
+    // accepte (révision 0 = « je n'ai rien vu »).
+    function revisionDEnvoi() {
+      return confirme === null ? 0 : sync.revision;
+    }
+
     function envoiPossible() {
       // Lot « code en cases » (exigence de l'audit GPT, F01) : pendant que
       // « C'est toujours toi ? » est posée — ou dès que l'absence a assez duré
@@ -1889,7 +1903,7 @@
       envoiEnVol = true;
       renvoiDemande = false;
       const code = codeSuivi;
-      const base = sync.revision;
+      const base = revisionDEnvoi();
       const numero = modif;
       appelSuivi("/api/parcours.php", {
         method: "POST",
@@ -2019,6 +2033,13 @@
         sauverCase();
         ecrireSync();
         if (!enJeu()) rendre.parcours();
+        // Relecture Codex n°5 (point 5) : le serveur a montré un parcours —
+        // « le serveur n'a rien » ne vaut plus ; une question d'import encore
+        // ouverte est retirée (repère), comme après une relecture (R12).
+        if (!estVide(distant) && serveurVide) {
+          serveurVide = false;
+          rendre.repere();
+        }
         fusionsSuccessives += 1;
         if (fusionsSuccessives <= 2) envoyerMaintenant();
         else planifierRelance(10000);
@@ -2079,7 +2100,7 @@
       if (attenteServeur()) return;
       if (tropGros()) return;
       annulerEnvoiGroupe();
-      const paquet = paquetParcours(codeSuivi, parcours, sync.revision);
+      const paquet = paquetParcours(codeSuivi, parcours, revisionDEnvoi());
       let parti = false;
       try {
         if (nav && typeof nav.sendBeacon === "function") {
@@ -2679,15 +2700,21 @@
             // panne du parcours ou de l'écriture seule, une fermeture) — et
             // aussi quand Solèy est fermé (il a pu rouvrir). Garde et
             // Retry-After respectés (relire).
-            if (doc.visibilityState === "visible" && !verifierGarde()) {
+            // Relecture Codex n°5 (point 4) : les deux lectures sont RETENUES
+            // avant la garde ; si le retour la fait apparaître (dix minutes
+            // d'absence), elles partent quand l'élève a redonné son code
+            // (repondreGarde → relire), au lieu d'attendre le prochain échange.
+            if (doc.visibilityState === "visible") {
               if (suiviHorsLigne || identiteARelire || lectureARefaire || fermeture) {
                 identiteARelire = true;
                 lectureARefaire = true;
                 echecsIdentite = 0;
                 echecsParcours = 0;
               }
-              relire();
-              reprendreLesEnvois();
+              if (!verifierGarde()) {
+                relire();
+                reprendreLesEnvois();
+              }
             }
           });
           // Lot « code en cases » : le clic et le clic du milieu aussi (un lien
@@ -2844,8 +2871,12 @@
         // (90 jours, déjà envoyées) peuvent quitter l'appareil (point 11).
         purger(stockage(), {maintenant: maintenant(), garder: codeSuivi});
       }
-      rendre.repere();
+      // Relecture Codex n°5 (point 3) : la sauvegarde du jeu d'abord, le
+      // repère ensuite — le repère peut retirer la question de l'import et
+      // ouvrir le lien direct (?niveau=canne-4) : le jeu doit déjà savoir
+      // les cours vus que le serveur vient d'apporter (« porte » revenait).
       if (!enJeu()) rendre.parcours();
+      rendre.repere();
       signalerLu(ok);
       apresUnAppel();
     }

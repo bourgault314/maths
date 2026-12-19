@@ -684,7 +684,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      pas dans la seconde, un niveau à `cours` ne peut fermer aucun monde. */
   /* lot cueillette (18/08) : le déclencheur `coursFruits` s'ajoute à la chaîne */
   assert.match(js.engine, /const idCours=L\.dec\|\|L\.cours\n/);
-  assert.match(js.engine, /const coursANouveau=!!\(idCours&&COURS\[idCours\]&&!save\.cours\[idCours\]\);/);
+  // (Relecture Codex n°5, point 2 : et jamais derrière une carte qui bloque le jeu.)
+  assert.match(js.engine, /const coursANouveau=!bloque&&!!\(idCours&&COURS\[idCours\]&&!save\.cours\[idCours\]\);/);
   assert.match(js.engine, /const decouvertesMonde=wid=>idxMonde\(wid\)\.filter\(i=>LV\[i\]\.dec\);/);
   assert.match(js.engine, /decouvertesReussies\(wid\)>=decouvertesMonde\(wid\)\.length/);
   assert.match(js.ui, /dont ses \$\{nb\} découvertes/);
