@@ -26,7 +26,7 @@ var SOLVEUR_ELEVE = (function(){
   var CRANS = [
     { mot: 'Facile',     max: 100,      comme: 'Les quatre quarts' },
     { mot: 'Moyen',      max: 1000,     comme: 'Zigzag dans le corail' },
-    { mot: 'Dur',        max: 10000,    comme: 'La part perdue' },
+    { mot: 'Dur',        max: 10000,    comme: 'La chambre close' },
     { mot: 'Redoutable', max: Infinity, comme: 'Le grand tri' }
   ];
 
@@ -74,7 +74,11 @@ var SOLVEUR_ELEVE = (function(){
     return m;
   }
 
-  function vivant(sim, ck, def, placees){
+  /* Contre-avis Codex (19/12) : (1) la fin d'un segment qui retombe, par arrondi, sur
+     la pièce ELLE-MÊME ne prouve rien (un miroir se « retrouvait » et passait pour
+     vivant) ; (2) enchaîner sur une pièce SCELLÉE est un vrai coup (elle était
+     ignorée, et des victoires réelles étaient écartées). */
+  function vivant(sim, ck, def, placees, fixes){
     if(def.t==='m') return true;
     var p=ck.split(","), px=+p[0], py=+p[1];
     for(var i=0;i<sim.segs.length;i++){
@@ -82,7 +86,8 @@ var SOLVEUR_ELEVE = (function(){
       if(Math.round(s.x1)!==px||Math.round(s.y1)!==py) continue;
       if(s.targetIndex>=0) return true;
       if(Math.abs(s.x2-s.x1)+Math.abs(s.y2-s.y1)>=0.4) return true;
-      if(placees.has(Math.round(s.x2)+","+Math.round(s.y2))) return true;
+      var fin=Math.round(s.x2)+","+Math.round(s.y2);
+      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))) return true;
     }
     return false;
   }
@@ -115,6 +120,7 @@ var SOLVEUR_ELEVE = (function(){
     cur=i;
     var L=LV[i];
     var libre=casesLibres(L), libreSet=new Set(libre);
+    var fixes=new Set((L.fixed||[]).map(function(f){return f[1]+","+f[2];}));
     var iCase={}; libre.forEach(function(c,n){ iCase[c]=n; });
     var B=boite(L), restant=B.cnt.slice(), K=L.tools.length;
     var vus=new Set(), drapeaux=[], codes=[], placees=new Set();
@@ -129,7 +135,7 @@ var SOLVEUR_ELEVE = (function(){
         if(progres) progres(drapeaux.length, budget);
       }
       var sim=simulate();
-      if(ckN&&!vivant(sim,ckN,defN,placees)) return;
+      if(ckN&&!vivant(sim,ckN,defN,placees,fixes)) return;
       var d=0;
       if(sim.win){
         var tout = sim.fruits.size>=L.fruits.length;

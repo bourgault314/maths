@@ -220,7 +220,7 @@ test("digne() refuse le niveau gagné plateau vide, celui sans fraction, et la s
 
 // ------------------------------------------------------------ Solveur
 const etalon = contexteEtalon();
-const NIVEAUX_ETALON = ["Premier rayon", "Les quatre quarts", "Zigzag dans le corail", "La part perdue"];
+const NIVEAUX_ETALON = ["Premier rayon", "Les quatre quarts", "Zigzag dans le corail", "La chambre close"];
 
 test("le solveur du navigateur rend les chiffres exacts de l'étalon, et un classement cohérent", () => {
   const crans = [];

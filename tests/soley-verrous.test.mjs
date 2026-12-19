@@ -3,7 +3,7 @@
  * reconstruit après le contre-avis Codex du même jour).
  *
  * Le jeu promet que PERSONNE N'EST BLOQUÉ : chaque monde doit pouvoir s'ouvrir en ne
- * réussissant QUE des niveaux « admissibles » — mesure complète et R ≤ 2 383
+ * réussissant QUE des niveaux « admissibles » — mesure complète et R ≤ 2 403
  * (« Trois quarts », le plus dur imposé à l'école). Le test rejoue la vraie règle du
  * moteur (portesDeMonde, idxSeuil, seuilDe, decouvertesMonde), sans rien recalculer
  * à côté : un monde s'ouvre quand une de ses portes est ouverte et que sa montée se
@@ -21,7 +21,7 @@ import vm from "node:vm";
 import { createGameContext } from "./soley/solveur-etalon.mjs";
 import { FICHIER_R, empreinte, cle } from "./soley/figer-difficulte.mjs";
 
-const PLAFOND = 2383;
+const PLAFOND = 2403; /* = R de « Trois quarts », remesuré le 19/12 (mesure réparée, R exact) */
 /* Niveaux admis SANS certificat, en attente d'une retouche nommée. Une ligne ici
    doit disparaître avec sa retouche : le dernier test rougit si elle ne sert plus.
    « Défi du volcan » : sans lui, le volcan n'a que 4 niveaux admissibles pour un

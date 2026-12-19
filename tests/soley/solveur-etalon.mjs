@@ -120,7 +120,11 @@ var SOLVEUR = (function(){
 
   /* une pièce fraîchement posée « vit » si au moins une de ses sorties sert une
      case, franchit une case entière, ou enchaîne sur une pièce déjà posée */
-  function vivant(sim, ck, def, placees){
+  /* Contre-avis Codex (19/12) : (1) la fin d'un segment qui retombe, par arrondi, sur
+     la pièce ELLE-MÊME ne prouve rien (un miroir se « retrouvait » et passait pour
+     vivant) ; (2) enchaîner sur une pièce SCELLÉE est un vrai coup (elle était
+     ignorée, et des victoires réelles étaient écartées). */
+  function vivant(sim, ck, def, placees, fixes){
     if(def.t==='m') return true;                     /* la lentille attend son 2e rayon */
     var p=ck.split(","), px=+p[0], py=+p[1];
     for(var i=0;i<sim.segs.length;i++){
@@ -128,7 +132,8 @@ var SOLVEUR = (function(){
       if(Math.round(s.x1)!==px||Math.round(s.y1)!==py) continue;
       if(s.targetIndex>=0) return true;
       if(Math.abs(s.x2-s.x1)+Math.abs(s.y2-s.y1)>=0.4) return true;
-      if(placees.has(Math.round(s.x2)+","+Math.round(s.y2))) return true;
+      var fin=Math.round(s.x2)+","+Math.round(s.y2);
+      if(fin!==ck&&(placees.has(fin)||(fixes&&fixes.has(fin)))) return true;
     }
     return false;
   }
@@ -156,6 +161,7 @@ var SOLVEUR = (function(){
     cur=i;
     var L=LV[i];
     var libre=casesLibres(L), libreSet=new Set(libre);
+    var fixes=new Set((L.fixed||[]).map(function(f){return f[1]+","+f[2];}));
     var iCase={}; libre.forEach(function(c,n){ iCase[c]=n; });
     var B=boite(L), restant=B.cnt.slice(), K=Math.min(L.tools.length, kmax||99);
     var vus=new Set(), drapeaux=[], pile=[], codes=[], placees=new Set();
@@ -167,7 +173,7 @@ var SOLVEUR = (function(){
     function rec(depth, ckN, defN){
       if(drapeaux.length>=budget){ debord=true; return; }
       var sim=simulate();
-      if(sense&&ckN&&!vivant(sim,ckN,defN,placees)) return;
+      if(sense&&ckN&&!vivant(sim,ckN,defN,placees,fixes)) return;
       var d=0;
       if(sim.win){
         var tout = sim.fruits.size>=L.fruits.length;
