@@ -1546,17 +1546,22 @@
   // `inconnue` : vrai (toutes les cases sont cherchées), ou un état par
   // case : « cherche » (vide, grisée), « trouve » (ce que l'élève vient
   // d'écrire juste, en vert), sinon connue.
+  // (Lot « aides de la recherche » V4, V5 : l'état « encours » — la case
+  // de la question qui se joue, vide, au bord bleu épais, dessiné par-dessus
+  // ses voisines.)
   function casesSvg(x, y, largeurs, textes, inconnue = false) {
     let s = "";
+    let bords = "";
     let xx = x;
     largeurs.forEach((w, i) => {
       const etat = Array.isArray(inconnue) ? inconnue[i] : inconnue ? "cherche" : "";
-      const fond = etat === "cherche" ? "#f3f6fa" : etat === "trouve" ? "#e5f7eb" : "#fff";
+      const fond = etat === "cherche" || etat === "encours" ? "#f3f6fa" : etat === "trouve" ? "#e5f7eb" : "#fff";
       s += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
+      if (etat === "encours") bords += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="none" stroke="#0755b8" stroke-width="3.5"/>`;
       if (textes[i]) s += `<text x="${xx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="${textes[i].length > 4 ? 16 : 19}"${etat === "trouve" ? ' font-weight="700"' : ""} fill="${etat === "trouve" ? "#147447" : "#143451"}">${textes[i]}</text>`;
       xx += w;
     });
-    return s;
+    return s + bords;
   }
 
   // Une accolade horizontale sous [x1, x2], et son étiquette.
@@ -1607,7 +1612,8 @@
       const v = moitie ? m / 2 : m * 2;
       return {valeur: v, texte: vu(i) ? nombre(v) : ""};
     });
-    const etats = morceaux.map((_, i) => etat(vu(i)));
+    // (V5 : `enCours`, le morceau de la question qui se joue.)
+    const etats = morceaux.map((_, i) => (ecrit && o.enCours === i && !vu(i) ? "encours" : etat(vu(i))));
     // (Lot 7b, D8 : un nombre à virgule — « 0,05 » — a besoin d'une case
     // plus large que « 3 » ; les entiers de M1 gardent leurs largeurs.)
     const tousLesTextes = [...connu.map(c => c.texte), ...morceaux.map(m => nombre(moitie ? m / 2 : m * 2)), nombre(reponse)];
@@ -1709,7 +1715,8 @@
       const nombreCases = o.fois / 2 ** r;
       const valeur = o.n * 2 ** r;
       const vue = r === 0 || ligneVue(r);
-      const etat = r === 0 ? "" : !cache ? "" : vue ? "trouve" : "cherche";
+      // (V4 : `enCours`, la rangée de la question qui se joue.)
+      const etat = r === 0 ? "" : !cache ? "" : vue ? "trouve" : ecrit && o.enCours === r ? "encours" : "cherche";
       s += casesSvg(gauche, y1 + r * BARRES.rang, Array(nombreCases).fill(L / nombreCases), Array(nombreCases).fill(vue ? nombre(valeur) : ""), Array(nombreCases).fill(ecrit ? etat : cache && r > 0 ? "cherche" : ""));
     }
     const produit = o.n * o.fois;
@@ -1743,7 +1750,8 @@
     for (let r = 0; r <= etages; r += 1) {
       const cases = 2 ** r;
       const vue = ligneVue(r);
-      const etat = r === 0 || !cache ? "" : vue ? (ecrit ? "trouve" : "") : "cherche";
+      // (V7 : `enCours`, la rangée de la question qui se joue.)
+      const etat = r === 0 || !cache ? "" : vue ? (ecrit ? "trouve" : "") : ecrit && o.enCours === r ? "encours" : "cherche";
       s += casesSvg(gauche, y1 + r * R, Array(cases).fill(L / cases), Array(cases).fill(vue ? nombre(o.n / cases) : ""), Array(cases).fill(etat));
     }
     // Le milieu, en trait épais : les deux moitiés.
@@ -2823,6 +2831,7 @@
     // couvrent son bord bleu).
     const contour = (x, y, w, etat) => (etat ? `<rect x="${x}" y="${y}" width="${w}" height="${R}" fill="none" stroke="${etat === "trouve" ? "#147447" : "#0755b8"}" stroke-width="3.5"/>` : "");
     let dessus = "";
+    if (o.sorte === "tout" && o.perles) return s + barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) + "</svg>";
     if (o.sorte === "tout") {
       s += caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
       dessus += contour(gauche, y1, L, etatDe("haut", 0));
@@ -2876,6 +2885,42 @@
     s += accoladeHaut(gauche + 2, xFinHaut - 2, y1 - 3, texteDe("haut", 0, a));
     s += accolade(gauche + 2, xFinBas - 2, y2 + R + 4, texteDe("bas", 0, c), etatDe("bas", 0) === "cherche", etatDe("bas", 0) === "trouve");
     return s + "</svg>";
+  }
+  // Lot « aides de la recherche » V2 (planche du 18/12/2026, validée par
+  // Gwenaël) : jusqu'à 10, la barre du bas a une perle par unité, aux
+  // couleurs du boulier (les 5 premières rouges, puis blanches, comptées
+  // depuis la gauche) ; ce qu'on cherche, des ronds vides en pointillés
+  // bleus (des perles quand c'est trouvé) ; les nombres SOUS la barre. Les
+  // cases ont la largeur de leurs perles. La barre du haut ne change pas.
+  function barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) {
+    let s = caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
+    let dessus = contour(gauche, y1, L, etatDe("haut", 0));
+    const total = o.bas.reduce((a, b) => a + b, 0) || 1;
+    const pas = L / total;
+    const rayon = Math.min(12, pas * 0.36);
+    let x = gauche;
+    let rang = 0;
+    o.bas.forEach((v, i) => {
+      const w = pas * v;
+      const etat = etatDe("bas", i);
+      s += caseSvg(x, y2, w, "", etat);
+      dessus += contour(x, y2, w, etat);
+      const vide = etat === "cherche" || (o.cherche[0] === "bas" && o.cherche[1] === i && !finiVu);
+      for (let k = 0; k < v; k += 1) {
+        const cx = x + pas * (k + 0.5);
+        const cy = y2 + R / 2;
+        const rouge = rang < 5;
+        s += vide
+          ? `<circle cx="${cx}" cy="${cy}" r="${rayon}" fill="#fff" stroke="#0755b8" stroke-width="2" stroke-dasharray="4 3"/>`
+          : `<circle cx="${cx}" cy="${cy}" r="${rayon}" fill="${rouge ? "#d64545" : "#f4f1ea"}" stroke="${rouge ? "#a32c2c" : "#8a8f96"}" stroke-width="2"/>`;
+        rang += 1;
+      }
+      const texte = texteDe("bas", i, v);
+      const encre = etat === "trouve" ? "#147447" : texte === "?" ? "#0755b8" : "#143451";
+      s += `<text x="${x + w / 2}" y="${y2 + R + 26}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${texte}</text>`;
+      x += w;
+    });
+    return s + dessus;
   }
   function decrireDeuxBarres(o) {
     const vu = !o.masque || Boolean(o.fini);
@@ -4814,12 +4859,15 @@
     const couleurTout = tc ? (o.trouve ? (o.trouve.vert ? FRACTIONS.trouve : encre) : cherche) : encre;
     let s = `<rect x="${G}" y="${y1}" width="${L}" height="${R}" fill="${tc ? PARTS.clair : "#fff"}"/>`
       + `<text x="${G + L / 2}" y="${y1 + R / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="${couleurTout}">${texteTout}</text>`;
+    // V7 (18/12, « une part d'abord ») : la part cherchée (`part.cherche`)
+    // porte un « ? » bleu ; l'accolade attend (`attendTout`), sans « ? ».
+    const couleurPart = o.part && o.part.vert ? FRACTIONS.trouve : o.part && o.part.cherche ? cherche : encre;
     for (let k = o.d; k < parts; k += 1) {
-      s += caseCherchee(G + k * w, y2, w, R, o.part ? o.part.texte : "", o.part && o.part.vert ? FRACTIONS.trouve : encre);
+      s += caseCherchee(G + k * w, y2, w, R, o.part ? o.part.texte : "", couleurPart);
       s += `<rect x="${(G + k * w).toFixed(2)}" y="${y2}" width="${w.toFixed(2)}" height="${R}" fill="none" stroke="${encre}" stroke-width="2.6" stroke-dasharray="6 4"/>`;
     }
     for (let k = 0; k < o.d; k += 1) {
-      if (pris && k < pris) s += caseCherchee(G + k * w, y2, w, R, o.part ? o.part.texte : "", o.part && o.part.vert ? FRACTIONS.trouve : encre);
+      if (pris && k < pris) s += caseCherchee(G + k * w, y2, w, R, o.part ? o.part.texte : "", couleurPart);
       else if (!pris && k === 0 && tc) s += caseCherchee(G, y2, w, R, o.part ? o.part.texte : "", encre, g);
       else if (!pris && k === 0) s += caseCherchee(G, y2, w, R, o.trouve ? o.trouve.texte : "?", o.trouve ? (o.trouve.vert ? FRACTIONS.trouve : encre) : cherche, g);
       else s += `<rect x="${(G + k * w).toFixed(2)}" y="${y2}" width="${w.toFixed(2)}" height="${R}" fill="#fff"/>`;
@@ -4831,8 +4879,8 @@
     else s += `<rect x="${G + 1.6}" y="${y2 + 1.6}" width="${(w * (pris || 1) - 3.2).toFixed(2)}" height="${R - 3.2}" fill="none" stroke="${vert ? FRACTIONS.trouve : cherche}" stroke-width="3.5"/>`;
     let bas = y2 + R + 4;
     if (pris) {
-      const valeur = o.trouve ? o.trouve.texte : "?";
-      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade ? `${o.accolade} = ${valeur}` : valeur, !o.trouve, Boolean(o.trouve && o.trouve.vert), [2, FRACTIONS.largeur - 2]);
+      const valeur = o.trouve ? o.trouve.texte : o.attendTout ? "" : "?";
+      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade ? `${o.accolade}${valeur ? ` = ${valeur}` : ""}` : valeur, !o.trouve && !o.attendTout, Boolean(o.trouve && o.trouve.vert), [2, FRACTIONS.largeur - 2]);
       bas = y2 + R + 4 + 54;
     }
     return `<svg class="dc-fractions dc-tout-parts" viewBox="0 0 ${FRACTIONS.largeur} ${bas}" role="img" aria-label="${decrireToutParts(o)}">${s}</svg>`;
@@ -6113,10 +6161,15 @@
         + `<text x="${cx}" y="${cy + 25}" text-anchor="middle" font-size="20" font-weight="700" fill="${style[2]}">${valeur}</text>`;
     };
     const cy = haut + hauteur / 2;
+    // V7 (18/12, « une question à la fois ») : avec `unSeul`, seul le
+    // nombre de l'étape en cours porte un « ? » ; ceux d'après attendent,
+    // vides.
+    const attend = rang => cache && o.unSeul && etape < rang;
     s += etiquette((gauche + x1) / 2, cy, `${nombre(o.a)} × ${nombre(o.rond)}`, grandVu || !cache ? nombre(o.a * o.rond) : "?", !cache ? "" : grandVu ? "trouve" : "cherche");
-    s += etiquette(x1 + bande / 2, cy, `${nombre(o.a)} × ${o.enleve}`, petitVu ? `− ${nombre(o.a * o.enleve)}` : "?", !cache || o.enleve === 1 ? "" : petitVu ? "trouve" : "cherche");
+    s += etiquette(x1 + bande / 2, cy, `${nombre(o.a)} × ${o.enleve}`, petitVu ? `− ${nombre(o.a * o.enleve)}` : attend(1) ? "" : "?", !cache || o.enleve === 1 ? "" : petitVu ? "trouve" : attend(1) ? "" : "cherche");
     // Sous ce qui reste : le produit cherché.
-    s += accolade(gauche + 2, x1 - 2, haut + hauteur + 4, `${nombre(o.a)} × ${nombre(o.b)} = ${finiVu || !cache ? nombre(o.a * o.b) : "?"}`, cache && !finiVu, cache && finiVu);
+    const finAttend = attend(etapes - 1);
+    s += accolade(gauche + 2, x1 - 2, haut + hauteur + 4, `${nombre(o.a)} × ${nombre(o.b)}${finAttend ? "" : ` = ${finiVu || !cache ? nombre(o.a * o.b) : "?"}`}`, cache && !finiVu && !finAttend, cache && finiVu);
     s += `<text x="${x1 + bande / 2}" y="${haut + hauteur + 30}" text-anchor="middle" font-size="17" font-weight="700" fill="#5b7286">on retire</text>`;
     return s + "</svg>";
   }
@@ -6703,18 +6756,23 @@
     const mx = (gauche + droite) / 2;
     if (decompose) {
       // Les deux morceaux, chacun son produit ; dessous, le carré entier.
-      const boite = (cx, cy, calcul, valeur, vu) => {
+      // V7 (18/12, « une question à la fois ») : avec `unSeul`, seule la
+      // pastille de l'étape en cours porte un « ? » ; les suivantes attendent.
+      const attend = rang => cache && o.unSeul && fait < rang;
+      const valeurDe = (vu, valeur, rang) => (vu ? valeur : attend(rang) ? " " : "?");
+      const etatDe = (vu, rang) => (attend(rang) && !vu ? "" : etat(vu));
+      const boite = (cx, cy, calcul, valeur, vu, rang) => {
         const lw = Math.max(calcul.length * 11 + 14, 56);
         return `<rect x="${cx - lw / 2}" y="${cy - 34}" width="${lw}" height="30" rx="8" fill="#fff" stroke="${trait}" stroke-width="1.5"/>`
           + `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="18" fill="${bord}">${calcul}</text>`
-          + pastille(cx, cy + 18, vu ? valeur : "?", etat(vu), 19);
+          + pastille(cx, cy + 18, valeurDe(vu, valeur, rang), etatDe(vu, rang), 19);
       };
-      s += boite(gauche + 5 * c, haut + cote / 2, `${nombre(n)} × 10`, nombre(10 * n), !cache || fait >= 1);
+      s += boite(gauche + 5 * c, haut + cote / 2, `${nombre(n)} × 10`, nombre(10 * n), !cache || fait >= 1, 0);
       const xd = droite + 66;
       s += `<line x1="${gauche + (10 + r / 2) * c}" y1="${haut + cote / 2}" x2="${xd - 36}" y2="${haut + cote / 2}" stroke="${trait}" stroke-width="2" stroke-dasharray="4 3"/>`;
-      s += boite(xd, haut + cote / 2, `${nombre(n)} × ${nombre(r)}`, nombre(n * r), !cache || fait >= 2);
+      s += boite(xd, haut + cote / 2, `${nombre(n)} × ${nombre(r)}`, nombre(n * r), !cache || fait >= 2, 1);
       s += `<text x="${mx - 4}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${bord}">${nombre(n)}² =</text>`
-        + pastille(mx + 36, y, finiVu ? nombre(n * n) : "?", etat(finiVu), 20);
+        + pastille(mx + 36, y, valeurDe(finiVu, nombre(n * n), 2), etatDe(finiVu, 2), 20);
     } else if (o.mode === "cote") {
       s += `<text x="${mx}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${bord}">${nombre(n * n)} carreaux</text>`;
     } else {
@@ -9587,8 +9645,75 @@
       + `<text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="${LITTERAL.texteTuile}">${lab}</text>`;
   }
 
+  // Lot « aides de la recherche » V6 (planche du 18/12/2026, validée par
+  // Gwenaël) : « 179 − 47 = □ − 44 » sur la droite (pas à l'échelle) — deux
+  // arcs de même longueur, « écart 179 − 47 » et « même écart » : les deux
+  // nombres reculent (ou avancent) ensemble. Sous la droite, les deux
+  // petites flèches du décalage (« − 3 »).
+  //   o : {a, b, d, r (le nombre cherché), etape (0 : le décalage cherché,
+  //        1 : le nombre cherché, 2 : fini), masque}
+  let compteurEcarts = 0;
+  function memeEcart(o) {
+    const encre = "#143451";
+    const bleu = "#0755b8";
+    const vert = "#147447";
+    const or = "#9a4a00";
+    const pale = "#c9d3dc";
+    const id = `dc-me-${(compteurEcarts += 1)}`;
+    const etape = o.masque ? (o.etape || 0) : 2;
+    const k = Math.abs(o.d - o.b);
+    const signe = o.d < o.b ? "−" : "+";
+    const [xg, xg2, xd, xd2] = [40, 100, 336, 396];
+    // (À gauche, les deux petits nombres ; à droite, les deux grands ; dans
+    // l'ordre de la droite.)
+    const xb = o.b < o.d ? xg : xg2;
+    const xdd = o.b < o.d ? xg2 : xg;
+    const xa = o.a < o.r ? xd : xd2;
+    const xr = o.a < o.r ? xd2 : xd;
+    let s = `<svg class="dc-meme-ecart" viewBox="0 0 436 214" role="img" aria-label="${decrireMemeEcart(o, etape)}">`
+      + `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
+    s += `<line x1="8" y1="109" x2="428" y2="109" stroke="${encre}" stroke-width="3" stroke-linecap="round"/>`;
+    const arc = (x1, x2, h, couleur, texte) => {
+      const mx = (x1 + x2) / 2;
+      const lw = texte.length * 9.6 + 22;
+      return `<path d="M${x1} 96 Q ${mx} ${96 - h} ${x2} 96" fill="none" stroke="${couleur}" stroke-width="3"/>`
+        + `<rect x="${mx - lw / 2}" y="${96 - h / 2 - 13}" width="${lw}" height="26" rx="13" fill="#fff" stroke="${couleur}" stroke-width="2"/>`
+        + `<text x="${mx}" y="${96 - h / 2 + 5}" text-anchor="middle" font-size="16" font-weight="700" fill="${couleur}">${texte}</text>`;
+    };
+    s += arc(xb, xa, 150, encre, `écart ${nombre(o.a)} − ${nombre(o.b)}`);
+    s += arc(xdd, xr, 64, "#5a6b7b", "même écart");
+    [xg, xg2, xd, xd2].forEach(x => { s += `<line x1="${x}" y1="100" x2="${x}" y2="118" stroke="${encre}" stroke-width="3" stroke-linecap="round"/>`; });
+    const boite = (x, texte, couleur, fond = "#fff", epais = 2) => {
+      const w = Math.max(54, texte.length * 12 + 18);
+      return `<rect x="${x - w / 2}" y="124" width="${w}" height="32" rx="8" fill="${fond}" stroke="${couleur}" stroke-width="${epais}"/>`
+        + `<text x="${x}" y="146.5" text-anchor="middle" font-size="19" font-weight="700" fill="${couleur === "#9fb6c6" ? encre : couleur}">${texte}</text>`;
+    };
+    s += boite(xb, nombre(o.b), "#9fb6c6") + boite(xdd, nombre(o.d), "#9fb6c6") + boite(xa, nombre(o.a), "#9fb6c6");
+    s += etape >= 2 ? boite(xr, nombre(o.r), o.masque ? vert : encre, o.masque ? "#e5f7eb" : "#fff") : boite(xr, "?", bleu, "#fff", etape === 1 ? 3.5 : 2);
+    const petite = (x1, x2, texte, couleur, active) => {
+      const mx = (x1 + x2) / 2;
+      const bout = x2 + (x2 < x1 ? 8 : -8);
+      return `<line x1="${x1}" y1="168" x2="${bout}" y2="168" stroke="${couleur}" stroke-width="${active ? 3.5 : 2.5}" marker-end="url(#${id})"/>`
+        + `<rect x="${mx - 28}" y="180" width="56" height="24" rx="12" fill="${active ? "#fff4ea" : "#fff"}" stroke="${couleur}" stroke-width="${active ? 3 : 2}"/>`
+        + `<text x="${mx}" y="197" text-anchor="middle" font-size="15" font-weight="700" fill="${couleur}">${texte}</text>`;
+    };
+    const decalage = vu => `${signe} ${vu ? nombre(k) : "?"}`;
+    if (!o.masque) {
+      s += petite(xb, xdd, decalage(true), encre, false) + petite(xa, xr, decalage(true), encre, false);
+    } else {
+      s += petite(xb, xdd, decalage(etape >= 1), etape >= 1 ? vert : or, etape === 0);
+      s += petite(xa, xr, decalage(etape >= 1), etape >= 2 ? vert : etape === 1 ? or : pale, etape === 1);
+    }
+    return s + "</svg>";
+  }
+  function decrireMemeEcart(o, etape) {
+    const sens = o.d < o.b ? "reculent" : "avancent";
+    return `Droite : ${nombre(o.b)} et ${nombre(o.a)}, puis ${nombre(o.d)} et ${etape >= 2 ? nombre(o.r) : "un nombre à trouver"}. Les deux nombres ${sens} ensemble de ${etape >= 1 ? nombre(Math.abs(o.d - o.b)) : "?"} : l’écart ne change pas.`;
+  }
+
   function dessinerImage(image) {
     if (!image) return "";
+    if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);
     if (image.outil === "decimaux-en-ligne") return decimauxEnLigne(image);
     // (Lot 5e-C1 : les multiples, la barre de 100 cases, les trois droites.)

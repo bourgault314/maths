@@ -1408,7 +1408,10 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // A8 : un écart, comme un trou (68 → 70 → 73, les sauts « + ? ») ;
         // A6 : le détour d'A5 à l'envers (− 10, + 1) ; A3, A4, A7 : une
         // arrivée « ? » par saut, comme A10.
-        const trou = ["complement", "complement-egal", "complement-gauche", "ecart", "ecart-trou"].includes(c.forme);
+        // (Lot « aides de la recherche » V1, V3 : 13 − 9, 93 − 79 — on
+        // avance de 9 à 13, comme un trou.)
+        const avance = c.donnees && c.donnees.d < 0 && aide.depart === -c.donnees.d;
+        const trou = ["complement", "complement-egal", "complement-gauche", "ecart", "ecart-trou"].includes(c.forme) || avance;
         if (fiche.id === "A2" || trou) assert.ok(etiquettes.filter(e => e.startsWith("+")).every(e => e === "+ ?") && !etiquettes.includes(`+ ${reponse}`), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
         else assert.ok(!etiquettes.includes(reponse) && etiquettes.filter(e => e === "?").length === (["A5", "A6"].includes(fiche.id) ? 2 : aide.sauts.length), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
       } else if (aide.outil === "barres") {

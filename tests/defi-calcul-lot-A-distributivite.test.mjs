@@ -93,8 +93,10 @@ test("le dessin : la même écriture, le morceau en cours en bleu, une seule cas
   assert.ok(vus >= 80, String(vus));
 });
 
-test("ce qui ne change pas : le trou de M8-3, Quotient à deux chiffres de 6e (M12-3), J'écris de la leçon", () => {
-  for (const c of calculs("M12-3")) assert.ok(!(CORE.dessinAEtapesDe(c) || {}).enBas, `${c.texte}`);
+test("ce qui ne change pas : le trou de M8-3, J'écris de la leçon", () => {
+  // (Lot « aides de la recherche » V7, 18/12 : Quotient à deux chiffres de
+  // 6e, M12-3, a lui aussi ses questions en bas.)
+  for (const c of calculs("M12-3")) if (c.morceaux.length === 2 && ["division", "trou-facteur"].includes(c.forme)) assert.ok((CORE.dessinAEtapesDe(c) || {}).enBas, `${c.texte}`);
   const trous = calculs("M8-3").filter(c => c.forme === "trou");
   assert.ok(trous.length > 0);
   trous.forEach(c => assert.ok(!(CORE.dessinAEtapesDe(c) || {}).enBas));
@@ -104,7 +106,7 @@ test("ce qui ne change pas : le trou de M8-3, Quotient à deux chiffres de 6e (M
   assert.ok(!ecris.enBas);
 });
 
-test("la page : une seule question en bas, la case seule recopiée dans le dessin, cache 20261218-8, copie prof, VERSION", () => {
+test("la page : une seule question en bas, la case seule recopiée dans le dessin, cache 20261219-1, copie prof, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function renderEnBasQuestion\(/);
   assert.match(page, /if \(question\.dessinEtapes\.enBas\) \{ renderEnBasQuestion\(question, \{revelees\}\); return; \}/);
@@ -112,9 +114,9 @@ test("la page : une seule question en bas, la case seule recopiée dans le dessi
   // (La case seule du dessin passe par majMiroirSeul, `data-case="seul"`,
   // venue du lot des fractions.)
   assert.match(page, /majMiroirSeul\(status\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261218-8`)));
-  assert.match(page, /defi_calcul\.css\?v=20261218-8/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-1`)));
+  assert.match(page, /defi_calcul\.css\?v=20261219-1/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-wrong, \.dc-miroir\.is-invalid \{ fill: var\(--red\); \}/);
 });

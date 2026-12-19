@@ -31,9 +31,9 @@ test("chaque sorte annoncée a sa phrase, et la sorte de la leçon n'est jamais 
     // sont dans sa moitié du CE1, A3-5.)
     "A3-1": ["on retire des dizaines"],
     "A3-5": ["on ajoute des centaines", "on retire des dizaines", "on retire des centaines"],
-    "A3-2": ["on retire des dizaines : je compte en dizaines", "on part d’une centaine ronde : je casse une centaine"],
-    // (Lot 6 « programmes 2 », choix de Gwenaël : trois sortes.)
-    "A3-3": ["on retire et on passe sous le millier", "on part d’un nombre rond : je casse un millier"],
+    // (Lot « aides de la recherche » V8, 18/12 : A3-2 et A3-3 ne « cassent »
+    // plus ; leurs soustractions ont une consigne à chaque calcul — testée
+    // dans defi-calcul-aides-recherche.test.mjs —, plus d'annonce « Nouveau ».)
     "A3-4": ["on passe la dizaine de mille : je compte en milliers"],
     "D3-1": ["le résultat est plus petit que 1"],
     "M2-1": ["× 100, chaque chiffre glisse de 2 colonnes"], "M2-2": ["× 1 000, chaque chiffre glisse de 3 colonnes"],
