@@ -165,7 +165,8 @@ test("une archive, une copie de sécurité ou un fichier d'éditeur oublié n'es
     "site.zip", "suivi.tar.gz", "sauvegarde.tgz", "copie.7z", "copie.rar",
     "index.php.bak", "prof/index.php.old", "api/prof.php.orig", "lib/bd.php.save",
     ".index.php.swp", "index.php.swo", "index.php~", "eleves.csv", "base.sql.gz",
-    "base.dump", "base.sqlite", "notes.tmp",
+    "base.dump", "base.sqlite", "notes.tmp", "copie.sav", "notes.temp", "site.tar", "site.tar.bz2",
+    "site.tar.xz", "base.db", "base.sqlite3",
   ];
   for (const nom of refuses) {
     assert.ok(motif.test(nom.split("/").pop()), `${nom} doit être refusé par le bloc des fichiers oubliés.`);
