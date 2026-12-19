@@ -1713,6 +1713,11 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       // (Lot C4b : aussi « Ajouter / Retrancher un chiffre sans passage ».)
       assert.ok(["A2", "A3", "A10", "A11"].includes(fiche.id), cle);
       assert.ok([...a.represente.image.lignes, a.represente.image.res].some(l => l.cells.some(cel => cel && cel.e === "cherche" && cel.t === "?")), `${cle} : la case à trouver`);
+    } else if (a.represente.outil === "decimaux-en-ligne") {
+      // (Planche N12, 19/12/2026 : A11-2 — 50 − 2 = 40 + 10 − 2 = 40 + □ —,
+      // le calcul en ligne au lieu du tableau « 4 | 10 ».)
+      assert.equal(cle, "A11-2");
+      assert.ok(a.represente.image.ligneDizaine && a.represente.image.lignes.some(l => l.droite.some(m => m.ici)), `${cle} : la case à trouver`);
     } else {
       assert.equal(a.represente.outil, "droite-sauts");
       // La droite arrive bien où l'exemple le dit.
