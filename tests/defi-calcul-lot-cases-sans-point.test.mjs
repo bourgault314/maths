@@ -235,3 +235,35 @@ test("cases, plus de ? : les deux barres, J'écris et l'aide", () => {
   }
 });
 
+// ---- 7e famille : la barre sur la droite graduée (fractions F2 → F11).
+// La graduation cachée et le nombre sous la barre (« □/12 ») : des cases
+// vides ; en J'écris, elles écrivent ce que l'élève tape quand la ligne les
+// demande (« … = □/12 », « □/□ » : numérateur et dénominateur).
+const BARRE_DROITE = ["F2-1", "F2-2", "F5-1", "F5-2", "F6-1", "F8-1", "F8-2", "F8-3", "F9-1", "F9-2", "F11-1", "F10-1"];
+const barreDroiteDe = x => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === "barre-droite") return x;
+  for (const v of Object.values(x)) { const t = barreDroiteDe(v); if (t) return t; }
+  return null;
+};
+test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", () => {
+  for (const cle of BARRE_DROITE) {
+    let remplies = 0;
+    for (let g = 1; g <= 20; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      if (!tire) continue;
+      const {etapes, dessins} = tire.ecris;
+      etapes.forEach((etape, k) => {
+        const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse, etape.texte);
+        const b = barreDroiteDe(image);
+        if (!b) return;
+        const svg = AIDES.dessinerImage(image);
+        assert.ok(!/>\?</.test(svg.slice(svg.indexOf('class="dc-fractions"'))), `${cle} : plus de « ? » dans la barre`);
+        if (b.remplir !== "") remplies += 1;
+        if (b.remplir === "bas") assert.ok(String(etape.texte).includes(`□/${b.d}`), `${cle} : la ligne demande des ${b.d}e`);
+        if (Number.isInteger(b.remplir)) assert.ok(CORE.memeNombre(etape.reponse, b.remplir), `${cle} : la graduation attend la réponse`);
+      });
+    }
+    assert.ok(remplies > 0, `${cle} : une case se remplit`);
+  }
+});

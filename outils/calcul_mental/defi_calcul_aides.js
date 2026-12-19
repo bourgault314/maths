@@ -1524,9 +1524,9 @@
   // cases qui recopient ce qui est tapé — celles qui attendent exactement la
   // réponse de la ligne (le nombre du bas, celui du haut, ou celui de la
   // pilule). Les autres cases restent vides. Le dessin n'est pas changé.
-  function avecCasesARemplir(dessin, reponse) {
+  function avecCasesARemplir(dessin, reponse, texte) {
     const r = Number(reponse);
-    if (!dessin || typeof dessin !== "object" || !Number.isFinite(r)) return dessin;
+    if (!dessin || typeof dessin !== "object" || (!Number.isFinite(r) && !/□\/□/.test(String(texte || "")))) return dessin;
     const meme = v => Number.isFinite(Number(v)) && Math.abs(Number(v) - r) < 1e-9;
     const voir = x => {
       if (Array.isArray(x)) { const y = x.map(voir); return y.some((v, i) => v !== x[i]) ? y : x; }
@@ -1561,6 +1561,17 @@
         const [bc, bd] = x.bas;
         const ecart = x.sorte === "somme" ? Math.abs(ha - bc) : Math.abs(bd - hb);
         const remplir = meme(valeur) && !x.fini ? "case" : x.sorte === "somme" && meme(ecart) ? "ecart" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "barre-droite") {
+        // La graduation cachée qui vaut la réponse ; ou le numérateur cherché
+        // sous la barre (« ?/12 », 12 parts par unité), quand la ligne
+        // demande des douzièmes (« … = □/12 »).
+        const caches = [].concat(x.cache === null || x.cache === undefined ? [] : x.cache);
+        const m = x.bas && !x.bas.trouve && !x.bas.masque ? /^\?\/(\d+)$/.exec(String(x.bas.texte)) : null;
+        const bas = m && Number(m[1]) === x.d && meme(x.bas.a - x.bas.de) && (texte === undefined || String(texte).includes(`□/${m[1]}`));
+        const deux = x.bas && !x.bas.trouve && !x.bas.masque && String(x.bas.texte) === "?/?" && String(texte || "").includes("□/□");
+        const remplir = caches.find(k => meme(k)) !== undefined ? caches.find(k => meme(k)) : bas ? "bas" : deux ? "bas2" : "";
         return Object.assign({}, x, {remplir});
       }
       if (x.outil === "tableau-rang" && x.res) {
@@ -4503,16 +4514,24 @@
   // texte (centrée sur y).
   // (Lot « le dessin se construit » : le « ? » du dessin qui recopie ce que
   // l'élève tape dans la case `numero` du calcul — la page le remplit.)
-  const miroirSvg = (svg, numero) => (numero === undefined ? svg : svg.replace("<text ", `<text class="dc-miroir" data-case="${numero}" `));
-  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre} = {}) {
+  // (Lot « des cases, plus de ? », 19/12 : un texte vide — la case du dessin
+  // sans « ? » — reste vide tant que l'élève n'a rien tapé, `data-vide`.)
+  const miroirSvg = (svg, numero) => (numero === undefined ? svg : svg.replace(/<text ([^>]*)>(\?|)<\/text>|<text /, (tout, attributs, contenu) => (attributs === undefined
+    ? `<text class="dc-miroir" data-case="${numero}" `
+    : `<text class="dc-miroir" data-case="${numero}"${contenu ? "" : ' data-vide=""'} ${attributs}>${contenu}</text>`)));
+  // (Lot « des cases, plus de ? » : `cases` — un « ? » devient une petite
+  // case vide, à la place du nombre.)
+  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false} = {}) {
     const t = String(texte);
     const m = /^(\?|\d+)\/(\?|\d+)$/.exec(t);
     const couleur = valeur => (valeur === "?" ? FRACTIONS.cherche : encre);
-    if (!m) return `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${t}</text>`;
-    const w = Math.max(m[1].length, m[2].length) * taille * .62 + 6;
-    return `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${m[1]}</text>`
+    const montre = valeur => (cases && valeur === "?" ? "" : valeur);
+    const petiteCase = (cy, valeur) => (cases && valeur === "?" ? `<rect data-cherche="" x="${x - taille * .7}" y="${(cy - taille * .88).toFixed(2)}" width="${(taille * 1.4).toFixed(2)}" height="${(taille * 1.08).toFixed(2)}" rx="4" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2"/>` : "");
+    if (!m) return petiteCase(y + taille * .36, t) + `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${montre(t)}</text>`;
+    const w = Math.max(m[1].length, m[2].length, cases ? 2 : 0) * taille * .62 + 6;
+    return petiteCase(y - 3, m[1]) + `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${montre(m[1])}</text>`
       + `<line x1="${x - w / 2}" y1="${y + 1}" x2="${x + w / 2}" y2="${y + 1}" stroke="${encre}" stroke-width="2"/>`
-      + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${m[2]}</text>`;
+      + petiteCase(y + taille + 1, m[2]) + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${montre(m[2])}</text>`;
   }
   // « 3/4 » se lit « 3 quarts » (lot 7e : le livret de CE1 déconseille
   // « 3 sur 4 », qui fait voir deux entiers séparés).
@@ -4543,7 +4562,9 @@
   // 1/d) ; ils remplacent les entiers. Les graduations franchies portent
   // leur décimal, celle qu'on cherche « ? » (décision du 04/11, 20 h 15).
   const estCachee = (k, cache) => (Array.isArray(cache) ? cache.includes(k) : k === cache);
-  function droiteSvg(y, a, d, {cache = null, ecrits = {}, hautEtiquettes = 24, entiers = 0, nombres = null} = {}) {
+  // (Lot « des cases, plus de ? », 19/12 : la graduation cachée, une case
+  // vide ; `remplir` — l'entier dont la case écrit ce que l'élève tape.)
+  function droiteSvg(y, a, d, {cache = null, ecrits = {}, hautEtiquettes = 24, entiers = 0, nombres = null, remplir = null} = {}) {
     const {gauche: G, longueur: L, encre} = FRACTIONS;
     const u = L / a;
     let s = `<line x1="${G}" y1="${y}" x2="${G + L + 12}" y2="${y}" stroke="${encre}" stroke-width="2.4"/>`
@@ -4556,7 +4577,7 @@
       nombres.forEach(n => {
         const x = G + n.k * u / d;
         if (n.cherche) {
-          s += `<rect x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "?", {taille: 17});
+          s += `<rect data-cherche="" x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "", {taille: 17});
         } else {
           s += etiquetteSvg(x, y + 24, n.texte, {taille: String(n.texte).length > 3 ? 14 : 16, encre: n.trouve ? FRACTIONS.trouve : encre});
         }
@@ -4569,7 +4590,8 @@
       const ecrit = ecrits[k];
       // (Lot V2b : « □ < 43/8 < □ » — deux entiers cachés.)
       if (estCachee(k, cache)) {
-        s += `<rect x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "?", {taille: 17});
+        const vide = etiquetteSvg(x, y + 25, "", {taille: 17, encre: FRACTIONS.cherche});
+        s += `<rect data-cherche="" x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + (remplir === k ? miroirSvg(vide, "seul") : vide);
       } else if (ecrit) {
         s += etiquetteSvg(x, y + 30, ecrit.texte, {taille: 16, encre: ecrit.trouve ? FRACTIONS.trouve : encre});
       } else {
@@ -4647,7 +4669,7 @@
         // (Lot « le dessin se construit » : l'entier trouvé, « 3/3 = 1 ».)
         + (h.egal !== undefined ? `<text x="${((x1 + x2) / 2 + 16).toFixed(2)}" y="${String(h.texte).includes("/") ? yb - 22 : yb - 14}" text-anchor="start" font-size="17" font-weight="800" fill="${couleur}">= ${nombre(h.egal)}</text>` : "");
     });
-    const droite = droiteSvg(yb + R + 14, a, d, {cache: o.cache, ecrits: o.ecrits || {}, hautEtiquettes: o.hautEtiquettes || 24, entiers, nombres: o.nombres || null});
+    const droite = droiteSvg(yb + R + 14, a, d, {cache: o.cache, ecrits: o.ecrits || {}, hautEtiquettes: o.hautEtiquettes || 24, entiers, nombres: o.nombres || null, remplir: Number.isInteger(o.remplir) ? o.remplir : null});
     s += droite.svg;
     let H = droite.bas + 4;
     if (o.bas) {
@@ -4662,7 +4684,12 @@
       // (Lot « le dessin se construit » : la boîte cachée garde sa place.)
       if (!o.bas.masque) s += `<path d="M${x1.toFixed(2)} ${ya} Q${x1.toFixed(2)} ${ya + 7} ${(x1 + 7).toFixed(2)} ${ya + 7} L${(mx - 6).toFixed(2)} ${ya + 7} Q${mx.toFixed(2)} ${ya + 7} ${mx.toFixed(2)} ${ya + 13} Q${mx.toFixed(2)} ${ya + 7} ${(mx + 6).toFixed(2)} ${ya + 7} L${(x2 - 7).toFixed(2)} ${ya + 7} Q${x2.toFixed(2)} ${ya + 7} ${x2.toFixed(2)} ${ya}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
         + `<rect x="${(mx - lw / 2).toFixed(2)}" y="${ya + 15}" width="${lw}" height="${lh}" rx="8" fill="#fff" stroke="${bord}" stroke-width="${o.bas.cherche || o.bas.trouve ? 2.8 : 2}"/>`
-        + miroirSvg(etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre}), o.bas.miroir);
+        + miroirSvg(etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre, cases: true}), o.bas.miroir !== undefined ? o.bas.miroir : o.remplir === "bas" ? "seul" : undefined)
+          // (« ?/? » : numérateur et dénominateur tapés, les cases 0 et 1.)
+          .replace(o.remplir === "bas2" && o.bas.miroir === undefined ? /<text ([^>]*)><\/text>/g : /$^/, (() => {
+            let n = 0;
+            return (tout, attributs) => `<text class="dc-miroir" data-case="${n++}" data-vide="" ${attributs}></text>`;
+          })());
       H = ya + 15 + lh + 4;
     }
     return `<svg class="dc-fractions" viewBox="0 0 ${FRACTIONS.largeur} ${Math.ceil(H)}" role="img" aria-label="${decrireBarreDroite(o)}">${s}</svg>`;
