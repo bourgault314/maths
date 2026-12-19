@@ -144,9 +144,9 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
   await p.goto(site + "/outils/calcul_mental/defi_calcul_modules.html?test");
   for (let i = 0; i < 30; i += 1) await pause(100);
   // (Lot « Je fais le point », 19/12/2026 : quand le professeur ne demande rien, l'élève de 10 étoiles
-  // ou plus voit à la place l'encadré de son point — « Je choisis », « Je fais le point » ; pour cette
+  // ou plus voit à la place l'encadré de son point, une ligne et « Je me teste › » ; pour cette
   // recette, c'est « pas d'encadré du professeur ». Il est joué par tests/defi-calcul-lot-je-fais-le-point.cjs.)
-  const encadre = () => p.evaluate(() => { const e = document.getElementById("carte-evaluation"); return {cache: e.hidden || Boolean(e.querySelector(".pt-choisis")), texte: (e.innerText || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()}; });
+  const encadre = () => p.evaluate(() => { const e = document.getElementById("carte-evaluation"); return {cache: e.hidden || Boolean(e.querySelector(".pt-teste")), texte: (e.innerText || "").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim()}; });
   // L'encadré attendu : la page relit le serveur toutes les 20 secondes.
   const attendre = async (motif, quoi) => {
     for (let i = 0; i < 60; i += 1) { const e = await encadre(); if (motif === null ? e.cache : !e.cache && motif.test(e.texte)) return e; await pause(1000); }
@@ -537,7 +537,7 @@ const principal = async () => {
     s.lire("UPDATE evaluations_calcul SET fermee_le = fermee_le - 130");
     // Fermée : le corrigé arrive. Son score, « Mes 5 erreurs », et chaque étoile ratée s'ouvre.
     const e2c = await noah.attendre(/Terminée/, "l'encadré du corrigé, après la fermeture");
-    assert.match(e2c.texte, new RegExp(`Terminée ${scoreNoah} sur 30 Mes 5 erreurs$`));
+    assert.match(e2c.texte, new RegExp(`Terminée ${scoreNoah} sur 30 Mes 5 erreurs( Je fais le point sur mes étoiles)?$`)); // (lot « Je fais le point » : le petit lien dessous)
     assert.equal(await noah.p.evaluate(() => document.getElementById("ecran-carte").classList.contains("ev-officielle")), false, "sa carte est ouverte");
     await noah.photo("12-eleve-apres");
     await noah.p.evaluate(() => document.querySelector("#carte-evaluation .primary").click());

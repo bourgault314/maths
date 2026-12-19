@@ -3253,6 +3253,7 @@
         zone.hidden = !montree && !point;
         zone.classList.toggle("lancee", officielle || Boolean(point && choixPoint));
         if (point) { renderEncadrePoint(zone); return; }
+        zone.classList.remove("pt-ligne");
         if (!montree) { zone.replaceChildren(); return; }
         if (corrige) {
           // L'évaluation est fermée : son score, et ses erreurs à retravailler.
@@ -3464,23 +3465,12 @@
         const titre = elementEvaluation("h2", "", "📝 Je fais le point");
         titre.id = "evaluation-carte-titre";
         tete.append(titre);
+        zone.classList.toggle("pt-ligne", !choixPoint);
         if (choixPoint) { zone.replaceChildren(tete, ...choixDuPoint()); return; }
-        tete.append(elementEvaluation("span", "ev-badge", "Quand tu veux"));
-        const n = etoilesGagneesPoint().length;
-        const texte = elementEvaluation("p", "ev-texte");
-        texte.append(elementEvaluation("span", "ev-long", `Une petite évaluation pour toi : ${pluriel(POINT.defaut, "calcul")} sans aide, tirés dans tes ${n} étoiles.`));
-        const corps = [tete, texte];
-        const faits = pointsFaitsPoint();
-        if (faits.length) {
-          const dernier = faits[faits.length - 1];
-          corps.push(elementEvaluation("p", "ev-score", `Dernière fois : ${dernier.justes} / ${dernier.calculs}, ${dernier.jour === jourCourant() ? "aujourd’hui" : `le ${dateDuPoint(dernier.jour)}`}`));
-        }
-        const boutons = elementEvaluation("div", "ev-boutons");
-        boutons.append(
-          boutonEvaluation("Je choisis", "secondary pt-choisis", () => { choixPoint = {sur: 0, calculs: POINT.defaut}; renderParcours(); window.scrollTo(0, 0); }, "sur quoi, combien"),
-          boutonEvaluation("Je fais le point", "primary", () => lancerPoint(0, POINT.defaut)));
-        corps.push(boutons);
-        zone.replaceChildren(...corps);
+        // (Choix de Gwenaël du 19/12, planche A / C : une seule ligne, le
+        // titre et un bouton, qui ouvre « Sur quoi ? Combien ? ».)
+        const bouton = boutonEvaluation("Je me teste ›", "primary pt-teste", () => { choixPoint = {sur: 0, calculs: POINT.defaut}; renderParcours(); window.scrollTo(0, 0); });
+        zone.replaceChildren(tete, bouton);
       }
       // « Je fais le point sur mes étoiles » : sous l'encadré du professeur.
       function lienDuPoint() {

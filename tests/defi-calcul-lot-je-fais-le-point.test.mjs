@@ -113,7 +113,7 @@ test("la page : un encadré, trois écrans, rien en mode professeur ni pendant l
   const possible = page.slice(i, page.indexOf(";\n", i));
   for (const garde of ["!MODE_PROF", "!essaiActif", "!pageAncienne", "\"officielle\""]) assert.ok(possible.includes(garde), garde);
   assert.match(possible, /etoilesMin/);
-  for (const texte of ["Quand tu veux", "Je fais le point", "Je fais le point sur mes étoiles", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi.", "← La carte", "Point terminé"]) {
+  for (const texte of ["Je me teste ›", "Je fais le point", "Je fais le point sur mes étoiles", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi.", "← La carte", "Point terminé"]) {
     assert.ok(page.includes(texte), texte);
   }
   assert.match(page, /PARCOURS\.noterPoint\(/);

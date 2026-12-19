@@ -2388,8 +2388,10 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .pt-hist div:last-child i { background: var(--teal); }
 .pt-hist b { color: var(--ink); font-size: .85rem; }
 .pt-petit { margin: 8px 0 0; text-align: center; }
-/* « Je choisis » : « sur quoi, combien » sous le mot, comme sur la planche P-2. */
-.ev-boutons button.pt-choisis { flex-direction: column; justify-content: center; gap: 0; line-height: 1.15; }
+/* L'encadré du point, sur une seule ligne (choix de Gwenaël du 19/12, planche A / C). */
+.ev-carte.pt-ligne, .ev-carte.pt-ligne:not(.lancee) { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 14px; }
+.ev-carte.pt-ligne .ev-tete { margin: 0; }
+.ev-carte.pt-ligne .pt-teste { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 16px; font-size: .95rem; white-space: nowrap; }
 /* Le titre du score reçoit le focus (lecteurs d'écran) : pas de cadre dessiné. */
 .ev-bilan h2.pt-titre:focus { outline: none; }
 .pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

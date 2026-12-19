@@ -8,11 +8,11 @@
 // Captures : SORTIE=<dossier> ; Safari : NAVIGATEUR=webkit.
 //
 // Ce que la recette regarde (aucune erreur de page, rien ne sort sur le côté) :
-//   Inès    (code, 60 étoiles, téléphone) l'encadré « Je fais le point · Quand
-//           tu veux » ; « Je choisis » : sur quoi, combien, « ← La carte » qui
+//   Inès    (code, 60 étoiles, téléphone) l'encadré d'une ligne « Je fais le
+//           point · Je me teste › » ; il ouvre : sur quoi, combien, « ← La carte » qui
 //           revient ; 10 calculs (7 justes) ; « 7 / 10 », « Point terminé »,
 //           ses erreurs ; le point arrive au serveur (six nombres, rien d'autre
-//           ne change dans ses étoiles) ; rechargée : « Dernière fois : 7 / 10,
+//           ne change dans ses étoiles) ; rechargée : son point est relu (7 / 10,
 //           aujourd'hui » ; un second point : ses derniers scores ;
 //   Inès    (ordinateur) le même encadré, à sa place ;
 //   Tom     (code, 3 étoiles) pas d'encadré (10 étoiles au moins) ;
@@ -179,20 +179,20 @@ const principal = async () => {
     // ----- Inès, au téléphone -----
     const ines = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: telephone, nom: "Inès"});
     const e1 = await ines.attendre(/Je fais le point/, "l'encadré du point");
-    assert.equal(e1.texte, "📝 Je fais le point Quand tu veux Une petite évaluation pour toi : 20 calculs sans aide, tirés dans tes 60 étoiles. Je choisis sur quoi, combien Je fais le point");
+    assert.equal(e1.texte, "📝 Je fais le point Je me teste ›");
     await ines.sansDebord("l'encadré");
     await ines.photo("1-encadre-telephone");
-    // « Je choisis » : sur quoi, combien ; « ← La carte » revient.
-    await ines.cliquer("Je choisis");
+    // « Je me teste › » : sur quoi, combien ; « ← La carte » revient.
+    await ines.cliquer("Je me teste");
     const choix = await ines.encadre();
     assert.match(choix.texte, /^📝 Je fais le point Sur quoi \? ◉ Toutes mes étoiles 60 étoiles gagnées choisi ○ Mes étoiles du CP 21 étoiles · ta ceinture gagnée ○ Mes étoiles du CE1 26 étoiles · ta ceinture gagnée ○ Mes étoiles du CE2 13 étoiles gagnées sur 23 /);
     assert.match(choix.texte, /Combien de calculs \? 10 20 30 Sans aide\. À la fin : ton score et tes erreurs\. Tes étoiles restent à toi\. Je commence · 20 calculs ← La carte$/);
-    assert.equal(await ines.p.evaluate(() => getComputedStyle(document.querySelector("#ecran-carte .ck-lignes") || document.body).display === "none" || !document.querySelector("#ecran-carte .ck-lignes")), true, "pendant « Je choisis », la carte s'efface");
-    await ines.sansDebord("Je choisis");
+    assert.equal(await ines.p.evaluate(() => getComputedStyle(document.querySelector("#ecran-carte .ck-lignes") || document.body).display === "none" || !document.querySelector("#ecran-carte .ck-lignes")), true, "pendant « Sur quoi ? Combien ? », la carte s’efface");
+    await ines.sansDebord("sur quoi, combien");
     await ines.photo("2-je-choisis");
     await ines.cliquer("← La carte");
-    assert.match((await ines.encadre()).texte, /Quand tu veux/, "« ← La carte » : l'encadré revient");
-    await ines.cliquer("Je choisis");
+    assert.match((await ines.encadre()).texte, /^📝 Je fais le point Je me teste ›$/, "« ← La carte » : l'encadré revient");
+    await ines.cliquer("Je me teste");
     await ines.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await ines.pause(300);
     assert.match((await ines.encadre()).texte, /Je commence · 10 calculs/);
@@ -217,12 +217,13 @@ const principal = async () => {
     assert.deepEqual(apres.points.slice(2), [P.ecartJours("2026-01-01", AUJ) + 1, 0, 7, 10], "le point au serveur : son jour, toutes ses étoiles, 7 sur 10");
     assert.deepEqual(apres.modules, avant.modules, "ses étoiles n'ont pas bougé");
     assert.deepEqual(apres.ceintures, avant.ceintures, "ses ceintures non plus");
-    // Rechargée : « Dernière fois ».
+    // Rechargée : son point revient.
     await ines.charger();
-    assert.match((await ines.attendre(/Dernière fois/, "« Dernière fois »")).texte, /Dernière fois : 7 \/ 10, aujourd’hui/);
+    await ines.attendre(/Je me teste/, "l'encadré");
+    assert.deepEqual((await ines.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).slice(3), [0, 7, 10], "rechargée : son point est relu");
     await ines.photo("5-derniere-fois");
     // Un second point (tout juste) : ses deux derniers scores, son meilleur.
-    await ines.cliquer("Je choisis");
+    await ines.cliquer("Je me teste");
     await ines.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await ines.pause(300);
     await ines.cliquer("Je commence");
@@ -237,10 +238,9 @@ const principal = async () => {
 
     // ----- Inès, à l'ordinateur -----
     const inesO = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: ordinateur, nom: "Inès (ordinateur)"});
-    // (Écran d'ordinateur bas, 1366 × 657 : l'encadré tient sur une rangée, comme celui du
-    // professeur — la phrase et « Dernière fois » sont là, cachées pour que la carte tienne.)
-    assert.equal((await inesO.attendre(/Je fais le point/, "l'encadré")).texte, "📝 Je fais le point Quand tu veux Je choisis sur quoi, combien Je fais le point");
-    assert.match(net(await inesO.p.evaluate(() => document.getElementById("carte-evaluation").textContent)), /Dernière fois : 10 \/ 10, aujourd’hui/, "le point fait au téléphone revient du serveur");
+    assert.equal((await inesO.attendre(/Je fais le point/, "l'encadré")).texte, "📝 Je fais le point Je me teste ›");
+    for (let i = 0; i < 20 && (await inesO.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points.length)) < 12; i += 1) await inesO.pause(500);
+    assert.deepEqual((await inesO.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).filter((_, k) => k % 6 >= 4), [7, 10, 10, 10], "les deux points faits au téléphone reviennent du serveur");
     await inesO.sansDebord("l'encadré");
     await inesO.photo("7-encadre-ordinateur");
     assert.deepEqual(inesO.erreurs, []);
@@ -255,8 +255,8 @@ const principal = async () => {
 
     // ----- Un visiteur sans code, 30 étoiles sur l'appareil -----
     const vis = await ouvrirEleve(nav, origine, null, {appareil: VISITEUR, vp: telephone, nom: "visiteur"});
-    assert.match((await vis.attendre(/Je fais le point/, "l'encadré")).texte, /tirés dans tes 30 étoiles/);
-    await vis.cliquer("Je choisis");
+    assert.equal((await vis.attendre(/Je fais le point/, "l'encadré")).texte, "📝 Je fais le point Je me teste ›");
+    await vis.cliquer("Je me teste");
     await vis.p.evaluate(() => [...document.querySelectorAll(".pt-nb button")].find(b => b.textContent === "10").click());
     await vis.pause(300);
     await vis.cliquer("Je commence");
@@ -265,7 +265,8 @@ const principal = async () => {
     const range = await vis.p.evaluate(cle => JSON.parse(localStorage.getItem(cle)), P.CLE_STOCKAGE);
     assert.deepEqual(range.points.slice(3), [0, 9, 10], "le point du visiteur est rangé dans l'appareil");
     await vis.charger();
-    assert.match((await vis.attendre(/Dernière fois/, "« Dernière fois »")).texte, /Dernière fois : 9 \/ 10, aujourd’hui/);
+    await vis.attendre(/Je me teste/, "l'encadré");
+    assert.deepEqual((await vis.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.parcours().points)).slice(3), [0, 9, 10], "rechargée : son point est relu");
     await vis.photo("8-visiteur");
     assert.deepEqual(vis.erreurs, []);
     await vis.ctx.close();
