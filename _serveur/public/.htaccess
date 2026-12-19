@@ -118,6 +118,18 @@
   AddType application/manifest+json .webmanifest
 </IfModule>
 
+# Lot « fichiers oubliés » (19/12/2026). Le dépôt se fait à la main par FTP :
+# une archive du site (.zip), une copie de sécurité (.bak, .old, .orig), un
+# fichier de travail d'éditeur (.swp, nom~) laissé dans /www/suivi/ serait
+# servi tel quel, en texte, sans passer par PHP. Une archive peut contenir
+# config.php, donc le mot de passe MySQL : la règle « ^config » plus haut ne
+# regarde que le NOM du fichier, pas ce qu'il y a dedans. Aucune page ni
+# aucune appli ne sert ces extensions : on les refuse toutes, dans tous les
+# sous-dossiers (un .htaccess s'applique aussi à ce qui est en dessous).
+<FilesMatch "(\.(bak|old|orig|save|sav|swp|swo|tmp|temp|zip|tar|gz|tgz|bz2|xz|7z|rar|dump|db|sqlite|sqlite3|csv)|~)$">
+  Require all denied
+</FilesMatch>
+
 # Lot « fermer les adresses devinées » (15/12/2026). Des élèves ont tapé
 # suivi.mathsgo.re/suivi et ont reçu la feuille de style suivi.css. Ce n'était
 # PAS une liste de dossier (Indexes est déjà coupé : /api/, /lib/, /vendor/

@@ -149,3 +149,34 @@ test("aucun dossier n'affiche sa liste, et une adresse sans extension ne sert au
     );
   }
 });
+
+test("une archive, une copie de sécurité ou un fichier d'éditeur oublié n'est jamais servi", () => {
+  // Lot « fichiers oubliés » (19/12/2026). Le dépôt se fait à la main par FTP.
+  // Une archive du site (.zip) peut contenir config.php — le mot de passe
+  // MySQL — sans que son nom commence par « config » ; une copie .bak ou un
+  // fichier d'éditeur (.swp, nom~) d'une page PHP sortirait en texte ; une
+  // liste d'élèves (.csv) posée là pour la relire sortirait telle quelle.
+  const bloc = htaccess.match(/<FilesMatch\s+"(\([^"]*\)\$)"\s*>([\s\S]*?)<\/FilesMatch\s*>/i);
+  assert.ok(bloc, `${CHEMIN} : il manque le bloc <FilesMatch> des fichiers oubliés (.bak, .zip, ~…).`);
+  assert.match(bloc[2], /\bRequire\s+all\s+denied\b/i,
+    `${CHEMIN} : le bloc des fichiers oubliés doit contenir « Require all denied ».`);
+  const motif = new RegExp(bloc[1]);
+  const refuses = [
+    "site.zip", "suivi.tar.gz", "sauvegarde.tgz", "copie.7z", "copie.rar",
+    "index.php.bak", "prof/index.php.old", "api/prof.php.orig", "lib/bd.php.save",
+    ".index.php.swp", "index.php.swo", "index.php~", "eleves.csv", "base.sql.gz",
+    "base.dump", "base.sqlite", "notes.tmp",
+  ];
+  for (const nom of refuses) {
+    assert.ok(motif.test(nom.split("/").pop()), `${nom} doit être refusé par le bloc des fichiers oubliés.`);
+  }
+  // Et rien de ce que le site sert vraiment ne doit tomber dedans.
+  const servis = [
+    "index.php", "suivi.css", "code-en-cases.js", "app.webmanifest", "favicon.ico", "favicon.svg",
+    "mathsgo-logo.png", "katex.min.js", "KaTeX_Main-Regular.woff2", "SplatLettres-LICENCE-OFL.txt",
+    "defi_calcul_core.js", "verifier.php", "infos.php", "direct.php",
+  ];
+  for (const nom of servis) {
+    assert.ok(!motif.test(nom), `${nom} est servi par le site : le bloc des fichiers oubliés ne doit pas le refuser.`);
+  }
+});
