@@ -94,7 +94,7 @@ export function serveurSoley({identite = {prenom: "Léa", classe: "405", reglage
 }
 
 // Un onglet : le client seul (comme soley-suivi-codex.test.mjs).
-export function onglet({entree = {}, local, session, serveur, codeOnglet = "", geste = true, temps, beacon = () => true} = {}) {
+export function onglet({entree = {}, local, session, serveur, codeOnglet = "", geste = true, temps, beacon = () => true, canal = null} = {}) {
   temps = temps || fauxTemps();
   local = local || fauxStockage();
   session = session || fauxStockage();
@@ -105,8 +105,9 @@ export function onglet({entree = {}, local, session, serveur, codeOnglet = "", g
   }
   serveur = serveur || serveurSoley();
   const appels = [];
+  // (Relecture Codex n°4, T6 : l'instant de chaque appel, pour relever les relances.)
   const fetch = (url, options = {}) => {
-    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null});
+    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null, instant: temps.maintenant});
     return serveur.fetch(url, options);
   };
   const balises = [];
@@ -122,6 +123,7 @@ export function onglet({entree = {}, local, session, serveur, codeOnglet = "", g
     setInterval: () => 1,
     addEventListener(type, fn) { (ecouteurs[type] = ecouteurs[type] || []).push(fn); }
   };
+  if (canal) fenetre.BroadcastChannel = canal;
   const client = P.creerClient({
     fenetre, document, fetch, horloge: {now: () => temps.maintenant},
     navigator: {sendBeacon(url, blob) { balises.push({url, blob}); return beacon(); }},
@@ -137,7 +139,7 @@ export function onglet({entree = {}, local, session, serveur, codeOnglet = "", g
 
 // Le moteur et l'habillage dans une fausse fenêtre, comme dans la page ; la
 // ligne de suivi #suivi-repere est dans le document.
-export function page({local, session, codeOnglet = "", geste = true, entree = {billet: ""}, serveur, temps, beacon = () => true} = {}) {
+export function page({local, session, codeOnglet = "", geste = true, entree = {billet: ""}, serveur, temps, beacon = () => true, canal = null} = {}) {
   temps = temps || fauxTemps();
   local = local || fauxStockage();
   session = session || fauxStockage();
@@ -169,10 +171,11 @@ export function page({local, session, codeOnglet = "", geste = true, entree = {b
       return e;
     }
   };
+  if (canal) fenetre.BroadcastChannel = canal;
   new Function("window", "globalThis", SOURCE_MOTEUR)(fenetre, fenetre);
   new Function("window", "globalThis", "document", SOURCE_SUIVI)(fenetre, fenetre, document);
   const fetch = (url, options = {}) => {
-    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null});
+    appels.push({url, options, corps: options.body ? JSON.parse(String(options.body)) : null, instant: temps.maintenant});
     return serveur.fetch(url, options);
   };
   const s = fenetre.MathsGoSoleySuivi.creer({fenetre, document, fetch, horloge: {now: () => temps.maintenant},
@@ -180,7 +183,9 @@ export function page({local, session, codeOnglet = "", geste = true, entree = {b
     nettoyer: save => save});
   return {s, fenetre, document, local, session, serveur, temps, appels, balises, ligne,
     attente: () => document.documentElement.classList.contains("suivi-attente"),
-    envois: () => appels.filter(a => a.corps && a.corps.parcours)};
+    envois: () => appels.filter(a => a.corps && a.corps.parcours),
+    lectures: () => appels.filter(a => a.corps && a.corps.lire),
+    identites: () => appels.filter(a => a.url.endsWith("/api/eleve.php") && a.corps && !("billet" in a.corps))};
 }
 
 // entree.js dans une fausse fenêtre.
@@ -216,3 +221,26 @@ export function stockagePlein({cases = false, sync = false}) {
   return s;
 }
 
+
+// Relecture Codex n°4 (R6) : un faux BroadcastChannel, partagé par les onglets
+// qui reçoivent la MÊME classe (un « navigateur ») ; les messages arrivent
+// plus tard (microtâche), comme dans le vrai.
+export function canalCommun() {
+  const abonnes = new Set();
+  return class FauxCanal {
+    constructor(nom) { this.nom = String(nom); this.onmessage = null; this.ecouteurs = []; abonnes.add(this); }
+    postMessage(donnees) {
+      const copie = JSON.parse(JSON.stringify(donnees));
+      for (const a of abonnes) {
+        if (a === this || a.nom !== this.nom) continue;
+        queueMicrotask(() => {
+          if (!abonnes.has(a)) return;
+          if (typeof a.onmessage === "function") a.onmessage({data: copie});
+          a.ecouteurs.forEach(fn => fn({data: copie}));
+        });
+      }
+    }
+    addEventListener(type, fn) { if (type === "message") this.ecouteurs.push(fn); }
+    close() { abonnes.delete(this); }
+  };
+}

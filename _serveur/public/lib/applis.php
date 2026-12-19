@@ -945,7 +945,10 @@ const CATALOGUE_APPLIS = [
     //     jours: [60 dates], journal: {victoires: [...], nouveaux: [...]} —
     //          les jours joués, et pour chacun les victoires et les niveaux
     //          réussis pour la première fois ;
-    //     dernier: 403, ordre: 57 } — le dernier niveau ouvert, en nombre.
+    //     dernier: 403, ordre: 57, — le dernier niveau ouvert, en nombre ;
+    //     v: jour } — le jour de la DERNIÈRE victoire, tous niveaux
+    //          (relecture Codex n°4, R3, 19/12/2026 : `r` est la première
+    //          réussite d'un niveau et le journal ne garde que 60 jours).
     // Ni la position des pièces, ni les essais un par un, ni l'heure, ni le
     // temps passé, aucun texte. Un niveau ajouté au jeu n'exige aucun dépôt :
     // les motifs sont génériques. Un test compare « cles » et « motifs » à
@@ -975,7 +978,7 @@ const CATALOGUE_APPLIS = [
         'ancre' => null,
         'disponible' => true,
         'cles' => ['version', 'epoque', 'n', 'r', 'f', 'p', 'o', 'd', 'j', 'i', 'c',
-            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre'],
+            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v'],
         'mots' => [],
         'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
         // « Revenir à… » nomme une version par ce compte : les niveaux joués
@@ -1011,6 +1014,13 @@ const CATALOGUE_APPLIS = [
         // triée), et ses deux colonnes coupées au même rang que les jours ;
         // `j` garde ses 10 PREMIERS jours d'essai, comme le moteur
         // (ESSAIS_JOURS) — la règle générique (listes_par_la_fin).
+        // Relecture Codex n°4 (R4, 19/12/2026), CONDITION écrite : le filtre
+        // garde les 60 dernières POSITIONS reçues ; le moteur, lui, trie et
+        // dédoublonne les jours avant de garder les 60 plus récents. Les deux
+        // coïncident pour tout parcours écrit par le moteur (pourServeur :
+        // jours triés, distincts) ; ils ne divergent que sur des données
+        // désordonnées ou en double, qu'aucun client du jeu n'envoie — et le
+        // moteur relit et écarte (normaliser) partout où il lit le parcours.
         'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']],
     ],
 ];

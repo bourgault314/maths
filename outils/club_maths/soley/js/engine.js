@@ -493,7 +493,11 @@ let coursId=null, coursApresVictoire=false, coursRetour=null;
    rattrapage des cours manqués), ou relus d'une carte. {id, relu} : un cours d'arrivée
    déjà vu entre-temps est sauté, et n'est noté vu qu'à l'affichage de son panneau. */
 let coursSuite=[];
+/* Relecture Codex n°4 (R5, 19/12/2026) : rien ne s'enchaîne derrière une carte qui BLOQUE le jeu
+   (Solèy fermé, code détaché…) ni pendant « Chargement… » : le cours suivant n'est ni montré ni
+   noté vu (jeuBloque, ui.js). La file reste : l'élève la retrouvera en rouvrant le niveau. */
 function coursSuivant(){
+  if(typeof jeuBloque==='function'&&jeuBloque())return false;
   while(coursSuite.length){
     const {id,relu}=coursSuite.shift();
     if(!COURS[id]||(!relu&&save.cours[id]))continue;

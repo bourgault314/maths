@@ -1843,7 +1843,11 @@ document.getElementById('hintclose').addEventListener('click',()=>{
 document.getElementById('hintov').addEventListener('click',ev=>{
   if(ev.target.id==='hintov')document.getElementById('hintclose').click();
 });
+/* Relecture Codex n°4 (R5, 19/12/2026) : AUCUN raccourci global du jeu n'agit derrière une carte qui
+   bloque (#suivi-ferme) ni pendant « Chargement… » — Échap fermait le cours affiché et enchaînait le
+   suivant, noté vu, derrière la carte « Solèy est fermé ». Le même garde dans chaque écouteur. */
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;
   if(ev.key==='Escape'&&document.getElementById('hintov').classList.contains('show'))document.getElementById('hintclose').click();
 });
 /* Point de cours : « J'ai compris ! » ferme (et enchaîne sur la fenêtre des soleils
@@ -1852,6 +1856,7 @@ document.addEventListener('keydown',ev=>{
    niveau — le bouton « Revoir » du panneau a disparu avec l'animation (14/08). */
 document.getElementById('coursok').addEventListener('click',fermerCours);
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
   /* `repeat` : une touche Échap maintenue ne fait pas défiler toute la file de cours */
   if(ev.key==='Escape'&&!ev.repeat&&document.getElementById('coursov').classList.contains('show'))fermerCours();
 });
@@ -1944,6 +1949,7 @@ document.addEventListener('keydown',ev=>{
   ['fullscreenerror','webkitfullscreenerror'].forEach(name=>document.addEventListener(name,showHelp));
   document.getElementById('fsclose').addEventListener('click',()=>closeHelp());
   document.addEventListener('keydown',ev=>{
+    if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
     if(ev.key==='Escape'&&document.getElementById('fstoast').classList.contains('show'))closeHelp();
   });
   if(portrait.addEventListener)portrait.addEventListener('change',syncAvailability);
@@ -2024,6 +2030,7 @@ document.getElementById('aproposov').addEventListener('click',ev=>{
   if(ev.target.id==='aproposov')document.getElementById('aproposok').click();
 });
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
   if(ev.key==='Escape'&&document.getElementById('aproposov').classList.contains('show'))document.getElementById('aproposok').click();
 });
 

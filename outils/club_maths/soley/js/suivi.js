@@ -346,6 +346,13 @@
     };
     const PERTE = "Attention\u00a0: ton dernier travail n’a pas pu être enregistré sur cet appareil. Garde la page ouverte un instant, il va être réessayé.";
     const PAS_RANGEE = "Ta réponse n’a pas pu être enregistrée sur cet appareil. Garde la page ouverte, puis réessaie.";
+    // Relecture Codex n°4 (R6, 19/12/2026) : l'élève n'est JAMAIS bloqué par
+    // un appareil qui refuse d'écrire. Au deuxième essai raté, ou 30 s après
+    // le premier, « Jouer sans importer » ferme la question sans rien ranger
+    // ni importer : elle reviendra à une prochaine ouverture (sauf si un
+    // « Non » qui attendait finit par être rangé).
+    const PASSER = "Jouer sans importer";
+    const PASSER_APRES_MS = 30000;
 
     // Ce qui bloque le jeu, ou null : "ferme", "expire", "injoignable", "detache".
     function bloque() {
@@ -603,6 +610,7 @@
     }
 
     let question = null;
+    let traitement = false;
     function poserQuestion(nombre, save) {
       if (!doc || !doc.body || question) return null;
       const racineQ = creerEl("div");
@@ -634,38 +642,81 @@
       doc.body.appendChild(racineQ);
       // Fermée, la question rend la main : le lien direct attendu s'ouvre
       // APRÈS elle, sur la sauvegarde relue (relecture Codex n°2, C4).
+      let echecs = 0;
+      let minuteriePasser = null;
+      // Le bouton n'existe qu'au moment où il sert (la question ordinaire
+      // garde ses deux réponses).
+      const montrerPasser = () => {
+        if (!question || question.racine !== racineQ || question.passer) return;
+        const passer = creerEl("button", "non", PASSER);
+        passer.type = "button";
+        passer.id = "suivi-import-passer";
+        passer.addEventListener("click", () => fermer());
+        boutons.append(passer);
+        question.passer = passer;
+      };
       const pasRangee = () => {
         erreur.hidden = false;
         erreur.textContent = PAS_RANGEE;
+        echecs += 1;
+        if (echecs >= 2) montrerPasser();
+        else if (minuteriePasser === null) {
+          try { minuteriePasser = fenetre.setTimeout(montrerPasser, PASSER_APRES_MS); } catch (_) {}
+        }
       };
       const fermer = () => {
         racineQ.remove();
+        if (minuteriePasser !== null) { try { fenetre.clearTimeout(minuteriePasser); } catch (_) {} minuteriePasser = null; }
         if (question && question.racine === racineQ) question = null;
         essayerApresEntree();
       };
-      oui.addEventListener("click", () => {
+      // Relecture Codex n°4 (R7, 19/12/2026) : pendant le traitement de SA
+      // réponse, la question ne se ferme pas d'elle-même (le repère redessiné
+      // par l'écriture de la réponse ou par l'import libérait le lien direct
+      // AVANT que le jeu ait relu sa sauvegarde : le cours `porte` revenait).
+      // Le jeu relit d'abord (surParcours), puis fermer() ouvre le lien.
+      const traiter = fn => {
+        traitement = true;
+        try { fn(); } finally { traitement = false; }
+      };
+      oui.addEventListener("click", () => traiter(() => {
         // Relecture Codex n°2 (C3) puis n°3 (A17) : une réponse déjà RANGÉE
         // (« Non » dans un autre onglet du même élève) fait foi — rien
         // n'est importé.
         if (client.questionRangee()) { fermer(); return; }
         if (!client.suiviActif()) { fermer(); return; }
+        // Relecture Codex n°4 (R12) : la condition revérifiée au moment
+        // d'accepter — une relecture a trouvé un parcours sur le serveur.
+        if (!client.serveurVide) { fermer(); return; }
+        // Relecture Codex n°4 (R6) : un « Non » qui attend d'être rangé (le
+        // sien ou celui d'un autre onglet) l'emporte : on essaie de le
+        // ranger, on n'importe rien.
+        if (client.refusEnAttente) {
+          if (client.refuserImport()) fermer();
+          else pasRangee();
+          return;
+        }
         // La réponse d'abord : tant qu'elle ne peut pas être rangée, rien
         // n'est importé, ici ni ailleurs (l'autre onglet doit ranger la
         // sienne avant d'importer).
         if (!client.noterQuestionRepondue()) { client.oublierQuestionRepondue(); pasRangee(); return; }
-        // L'import ensuite ; s'il n'a pas pris (point 15), la réponse est
-        // retirée : la question reviendra.
-        if (client.importerSauvegarde(save)) {
+        // L'import ensuite. Relecture Codex n°4 (R11) : il n'est acquis que
+        // RANGÉ sur l'appareil ; sinon notre réponse est retirée (la question
+        // reviendra), et un import qui attend la case la remettra lui-même.
+        const range = client.importerSauvegarde(save);
+        if (!range) client.retirerReponse();
+        if (range || client.importEnAttente) {
           try { surParcours(); } catch (_) {}
-        } else client.oublierQuestionRepondue();
+        }
         fermer();
-      });
-      non.addEventListener("click", () => {
-        if (client.questionRangee() || client.noterQuestionRepondue()) { fermer(); return; }
-        // Pas rangée : la page la garde et la retente (avec l'état d'envoi) ;
-        // la question se fermera quand elle sera rangée (fermerQuestionSiRepondue).
+      }));
+      non.addEventListener("click", () => traiter(() => {
+        if (client.questionRangee() || client.refuserImport()) { fermer(); return; }
+        // Pas rangée : la page la garde et la retente (avec l'état d'envoi),
+        // les autres onglets le savent (R6) ; la question se fermera quand
+        // elle sera rangée (fermerQuestionSiRepondue).
         pasRangee();
-      });
+      }));
       question = {racine: racineQ, oui, non, erreur};
       try { oui.focus({preventScroll: true}); } catch (_) {}
       return question;
@@ -687,7 +738,8 @@
     // lecture. Rappelée à chaque changement (garde, repère, identité).
     function decisionImportEnAttente() {
       if (importDecide || !etatLu) return false;
-      if (!etatLu.actif || !etatLu.serveurVide || !client.suiviActif()) return false;
+      // (Relecture Codex n°4, R12 : et toujours vide à la DERNIÈRE lecture.)
+      if (!etatLu.actif || !etatLu.serveurVide || !client.serveurVide || !client.suiviActif()) return false;
       if (client.questionDejaRepondue() || bloque()) return false;
       return true;
     }
@@ -705,8 +757,12 @@
     // sans rien importer.
     function fermerQuestionSiRepondue() {
       // (Relecture Codex n°3, A17 : RANGÉE sur l'appareil, pas seulement
-      // donnée dans cette page.)
-      if (question && client.questionRangee()) {
+      // donnée dans cette page.) Relecture Codex n°4 : jamais pendant le
+      // traitement de sa propre réponse (R7) ; retirée aussi quand une
+      // relecture trouve un parcours sur le serveur (R12 : la condition
+      // « le serveur n'a rien » n'est plus vraie).
+      if (traitement) return;
+      if (question && (client.questionRangee() || !client.serveurVide)) {
         question.racine.remove();
         question = null;
         essayerApresEntree();

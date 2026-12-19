@@ -13681,6 +13681,85 @@ verifier("soley-codex2 C6 — la copie du moteur donne au professeur les intitul
     vrai(str_contains($prof, 'typeof c.intitule === "string" && c.intitule ? c.intitule'), 'la fiche l’affiche');
 });
 
+// ---------------------------------------------------------------- soley-codex4
+// Relecture Codex n°4 de Solèy (19/12/2026) : R3 (le jour de la dernière
+// victoire, « v ») et T7 (« par_la_fin » ne change RIEN aux données des autres
+// applis : comparé sur des données filtrées, pas seulement sur les déclarations).
+
+verifier("soley-codex4 R3 — « v », le jour de la dernière victoire : déclaré, gardé par le filtre, une date abîmée retirée", function () {
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    vrai(in_array('v', CATALOGUE_APPLIS['soley']['cles'], true), '« v » est une clé de Solèy');
+    $reference = json_decode(soley_reference(), false);
+    vrai(isset($reference->v) && date_reelle((string)$reference->v), 'le parcours de référence du moteur porte « v »');
+    $p = json_decode('{"version":1,"epoque":0,"n":{"lg01":{"r":"2027-01-01"}},"c":{},"jours":[],"journal":{"victoires":[],"nouveaux":[]},"v":"2027-01-02"}', false);
+    egal('2027-01-02', filtrer_progression('soley', $p)->v ?? null, 'gardé tel quel');
+    $p->v = '2027-02-30';
+    egal(false, property_exists(filtrer_progression('soley', $p), 'v'), 'une date qui n’existe pas : retirée');
+    $p->v = 'Léa';
+    egal(false, property_exists(filtrer_progression('soley', $p), 'v'), 'un texte : retiré');
+});
+
+// Le filtre tel qu'il était AVANT « par_la_fin » (relecture Codex n°3, A12) :
+// la même suite d'étapes que filtrer_progression, sans la dernière. Si
+// filtrer_progression change, cette copie doit suivre (ce test le dira).
+function filtrer_sans_par_la_fin(string $appli, object $donnees): stdClass
+{
+    $regles = regles_progression($appli);
+    $compte = 0;
+    $garder = true;
+    $propre = valeur_progression_acceptee($donnees, $regles, 0, $compte, $garder);
+    $propre = $propre instanceof stdClass ? $propre : new stdClass();
+    $emplacements = CATALOGUE_APPLIS[$appli]['emplacements'] ?? null;
+    if (is_array($emplacements)) {
+        $aSaPlace = valeur_a_sa_place($propre, $emplacements, $regles['motifs'], '', $garder);
+        $propre = $aSaPlace instanceof stdClass ? $aSaPlace : new stdClass();
+    }
+    $rangees = CATALOGUE_APPLIS[$appli]['rangees'] ?? null;
+    if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees, $donnees);
+    return $propre;
+}
+
+verifier("soley-codex4 T7 — « par_la_fin » : les données FILTRÉES des autres applis sont identiques avant et après (références, pires cas, listes trop longues)", function () {
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    // Toutes les progressions de référence des tests (celles de Solèy à part), appliquées à CHAQUE autre appli.
+    $entrees = [];
+    foreach (glob(__DIR__ . '/parcours-*.json') ?: [] as $fichier) {
+        if (str_contains(basename($fichier), 'soley')) continue;
+        $entrees[basename($fichier)] = (string)file_get_contents($fichier);
+    }
+    vrai(count($entrees) >= 6, 'les progressions de référence des autres applis se lisent (' . count($entrees) . ')');
+    // Et, pour chaque appli, des listes TROP LONGUES sous chacune de ses clés (jours, journal…), au premier
+    // niveau et dans un objet : là où « par_la_fin » couperait par la fin s'il s'appliquait.
+    $dates = [];
+    for ($k = 0; $k < 150; $k += 1) $dates[] = (new DateTimeImmutable('2026-01-01'))->modify("+$k day")->format('Y-m-d');
+    $comparees = 0;
+    foreach (CATALOGUE_APPLIS as $appli => $fiche) {
+        if ($appli === 'soley') continue;
+        vrai(!isset($fiche['par_la_fin']), "$appli ne déclare pas « par_la_fin »");
+        $longues = [];
+        $rang = 0;
+        foreach (($fiche['cles'] ?? []) as $cle) $longues[$cle] = ($rang++ % 2) ? $dates : range(1, 150);
+        $longues['journal'] = ['victoires' => range(1, 150), 'nouveaux' => range(1, 150)];
+        $longues['jours'] = $dates;
+        $jeux = $entrees + ['listes longues' => json_encode($longues)];
+        foreach ($jeux as $nom => $texte) {
+            $donnees = json_decode($texte, false);
+            if (!is_object($donnees)) continue;
+            $avant = json_encode(filtrer_sans_par_la_fin($appli, json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
+            $apres = json_encode(filtrer_progression($appli, $donnees), JSON_UNESCAPED_UNICODE);
+            if ($avant !== $apres) { egal($avant, $apres, "$appli, $nom : rien ne change"); return; }
+            $comparees += 1;
+        }
+    }
+    vrai($comparees >= 60, "comparées : $comparees");
+    // Et pour Solèy, la même chose tant que les listes tiennent dans leur longueur (tout parcours du moteur).
+    foreach (['parcours-reference-soley.json', 'parcours-pire-soley.json'] as $nom) {
+        $texte = soley_reference($nom);
+        egal(json_encode(filtrer_sans_par_la_fin('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE),
+            json_encode(filtrer_progression('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), "Solèy, $nom : identique");
+    }
+});
+
 // ---------------------------------------------------------------------- résultat
 
 echo "\n";

@@ -75,6 +75,8 @@ function plein(nombre) {
   M.COURS.forEach(c => { q.c[c[0]] = "2026-11-09"; });
   q.dernier = 903;
   q.ordre = 999999;
+  // (Relecture Codex n°4, R3, 19/12/2026 : le jour de la dernière victoire.)
+  q.v = "2026-11-30";
   return M.pourServeur(q);
 }
 

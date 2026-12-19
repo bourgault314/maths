@@ -31,6 +31,9 @@
       déjà servi (carte qui BLOQUE « Ce lien a expiré »), Solèy fermé (au
       billet et sous un code), un autre appareil qui écrit pendant le jeu
       (409 → fusion → renvoi, rien de perdu).
+   7. (relecture Codex n°4, 19/12/2026) openWorld derrière la carte qui bloque ;
+      un cours affiché quand Solèy se ferme : Échap n'enchaîne aucun cours
+      derrière la carte, openWorld/openLevel n'ouvrent rien.
    Port : prendre un port libre (ex. --port 4211), jamais celui d'un autre. */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -401,15 +404,19 @@ const MESURER_JEU = () => {
       const avant = actif();
       window.SOLEY.openLevel(0);
       const apresNiveau = actif();
-      return { inertes: autres.every((e) => e.inert && e.getAttribute("aria-hidden") === "true"), avant, apresNiveau };
+      // (Relecture Codex n°4, T4 : openWorld aussi, la fonction d'ui.js elle-même.)
+      openWorld("lagon");
+      const apresMonde = actif();
+      return { inertes: autres.every((e) => e.inert && e.getAttribute("aria-hidden") === "true"), avant, apresNiveau, apresMonde };
     });
     assert.ok(derriere.inertes, "billet déjà servi : tout le reste de la page est inerte et caché aux lecteurs d'écran");
     assert.equal(derriere.apresNiveau, derriere.avant, "billet déjà servi : SOLEY.openLevel n'ouvre rien sous la carte");
+    assert.equal(derriere.apresMonde, derriere.avant, "billet déjà servi : openWorld n'ouvre rien sous la carte");
     assert.deepEqual(await journalSave(o.page), [], "billet refusé : soley-save-v5 ni lue ni écrite");
     assert.equal(await o.page.evaluate(() => window.SOLEY.etoiles(0)), 0, "billet refusé : pas la progression de l'appareil");
     assert.deepEqual(o.erreurs, [], "billet refusé : erreurs JavaScript");
     await o.ctx.close();
-    controles += 13;
+    controles += 14;
   }
 
   // 6c. Solèy FERMÉ : au billet (403 « ferme »), puis sous un code (tuile fermée, écriture refusée).
@@ -462,6 +469,42 @@ const MESURER_JEU = () => {
     controles += 7;
   }
 
+  // 6e. (Relecture Codex n°4, R5 et T4, 19/12/2026) Un cours de rattrapage est affiché (?niveau=pitons-6 :
+  // le neuvième, puis le douzième), et le serveur FERME Solèy pendant ce temps (retour du réseau) : la
+  // carte « fermé » couvre le jeu, le focus est sur « ← Mon espace ». Échap n'enchaîne PAS le cours
+  // suivant derrière la carte (ni montré, ni noté vu) ; openWorld et openLevel n'ouvrent rien.
+  {
+    const etat = { parcours: null };
+    const o = await ouvrir(nav, { code: CODE, etat, suite: "?niveau=pitons-6", largeur: 1200, hauteur: 800 });
+    await o.page.waitForSelector("#coursov.show", { timeout: 8000 });
+    assert.equal(await o.page.evaluate(() => coursId), "neuvieme", "fermé en cours : le neuvième est affiché");
+    etat.ferme = "Solèy est fermé pour l’instant.";
+    await o.page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await o.page.waitForSelector("#suivi-ferme", { timeout: 8000 });
+    assert.equal(await o.page.evaluate(() => document.activeElement && document.activeElement.id), "suivi-ferme-espace", "fermé en cours : le focus est sur le lien");
+    await o.page.keyboard.press("Escape");
+    await o.page.keyboard.press("Escape");
+    await o.page.waitForTimeout(300);
+    const apres = await o.page.evaluate(() => ({ c08: Boolean(SUIVI.client.parcours.c.c08), cours: coursId,
+      ecran: document.querySelector(".screen.active").id }));
+    assert.equal(apres.c08, false, "fermé en cours : Échap ne note pas le douzième");
+    assert.notEqual(apres.cours, "douzieme", "fermé en cours : le douzième n'est pas montré derrière la carte");
+    const ouvre = await o.page.evaluate(() => {
+      const actif = () => document.querySelector(".screen.active").id;
+      const avant = actif();
+      openWorld("lagon");
+      const apresMonde = actif();
+      openLevel(0);
+      return { avant, apresMonde, apresNiveau: actif(), lg01: Boolean(SUIVI.client.parcours.n.lg01) };
+    });
+    assert.equal(ouvre.apresMonde, ouvre.avant, "fermé en cours : openWorld n'ouvre rien");
+    assert.equal(ouvre.apresNiveau, ouvre.avant, "fermé en cours : openLevel n'ouvre rien");
+    assert.equal(ouvre.lg01, false, "fermé en cours : aucune ouverture notée");
+    assert.deepEqual(o.erreurs, [], "fermé en cours : erreurs JavaScript");
+    await o.ctx.close();
+    controles += 8;
+  }
+
   await nav.close();
-  console.log(`Solèy sous un code : ${controles} contrôles, visiteur inchangé, import, jeu suivi, barre du jeu, billet, fermé, 409.`);
+  console.log(`Solèy sous un code : ${controles} contrôles, visiteur inchangé, import, jeu suivi, barre du jeu, billet, fermé, 409, Échap derrière la carte.`);
 })().catch((e) => { console.error(e); process.exit(1); });
