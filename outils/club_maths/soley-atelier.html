@@ -32,11 +32,19 @@
          jetable, exactement ce que la spec demande.
      Toutes les autres clés passent normalement : l'atelier a besoin de la sienne
      (soley-atelier-v1).
+     Étape 2 du suivi de classe (18/12/2026) : le rideau ferme aussi en ÉCRITURE
+     (setItem lève, removeItem ne fait rien) les clés du suivi de Solèy
+     (mathsgo-soley-*) et les clés communes de l'élève (mathsgo-suivi-code,
+     -identite, -dernier-geste) : un élève connecté qui ouvrirait l'atelier
+     dans le même onglet n'écrirait rien dans son suivi. L'atelier ne charge
+     jamais le suivi de classe (ni son moteur, ni son habillage).
      ========================================================================== -->
 <script>
 (function(){
   "use strict";
   var CLE = "soley-save-v5";
+  var SUIVI = /^mathsgo-soley-|^mathsgo-suivi-(code|identite|dernier-geste)$/;
+  var ferme = function(cle){ cle = String(cle); return cle === CLE || SUIVI.test(cle); };
   if (typeof Storage === "undefined" || !Storage.prototype) return;
   var lire = Storage.prototype.getItem;
   var ecrire = Storage.prototype.setItem;
@@ -46,11 +54,11 @@
     return lire.call(this, cle);
   };
   Storage.prototype.setItem = function(cle, valeur){
-    if (String(cle) === CLE) throw new Error("L'atelier n'écrit pas la sauvegarde du jeu.");
+    if (ferme(cle)) throw new Error("L'atelier n'écrit ni la sauvegarde du jeu ni le suivi de l'élève.");
     return ecrire.call(this, cle, valeur);
   };
   Storage.prototype.removeItem = function(cle){
-    if (String(cle) === CLE) return;
+    if (ferme(cle)) return;
     return effacer.call(this, cle);
   };
   window.ATELIER_RIDEAU = CLE;

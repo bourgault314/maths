@@ -62,6 +62,7 @@ _serveur/
     prof/index.php     page « Ma classe » : classes, codes, tableau, impression, Mon compte
     prof/defi_tables_mon_parcours.js  COPIE du moteur de l'appli (voir « Le moteur »)
     prof/splat-parcours.js  COPIE du moteur de SPLAT! (voir « Le moteur »)
+    prof/soley-parcours.js  COPIE du moteur de Solèy (étape 3, 18/12/2026 ; voir « Le moteur »)
     api/parcours.php   API élève : lire/écrire la progression par code
     api/eleve.php      API élève : prénom, classe et applis à partir du code
     api/prof.php       API prof : connexion, classes, élèves, tableau, séance en direct
@@ -362,6 +363,35 @@ ouverture de l'onglet SPLAT! d'une classe (lot « splat-suivi-4 »). **Tout lot 
 dossier à déposer.** Le moteur porte la carte des mondes réduite (numéro et
 monde de chaque étape, sans les titres) : retoucher un titre dans
 `assets/js/splat-etapes.js` ne demande aucun dépôt ici.
+
+Même règle, depuis l'étape 3 de Solèy (18/12/2026), pour le moteur du jeu de
+fractions : `_serveur/public/prof/soley-parcours.js` est la copie octet pour
+octet de `outils/club_maths/soley/js/parcours.js` (même test). La tuile Solèy
+de l'espace élève le charge (`resumeTuile`) ; « Ma classe » à la première
+ouverture de l'onglet Solèy (`resumeProf`). **Tout lot qui touche
+`outils/club_maths/soley/js/parcours.js` recopie le fichier
+(`cp outils/club_maths/soley/js/parcours.js _serveur/public/prof/soley-parcours.js`)
+et l'ajoute à la liste FTP.**
+
+**Quand Solèy s'ouvre** (réglage de classe `soley.ouverture`, dans
+`classes.reglages`, sans migration) : « Toujours ouvert » (0, le défaut, rien
+d'écrit), « Après une séance de Défi calcul » (1 : le jour, à La Réunion, où
+l'élève a fini une séance — la liste `seances` de sa progression Défi calcul,
+lue seulement), « Je l'ouvre et je le ferme moi-même » (2 fermé, 3 ouvert). Le
+professeur le choisit dans Ma classe › onglet Solèy › « Régler Solèy ». La
+règle est dans `lib/applis.php` (`soley_fermeture`) et seulement là : fermé,
+`api/eleve.php` dessine la tuile avec sa phrase (`ferme`), ne tire pas de
+billet pour Solèy et refuse d'en échanger un (403, `motif` « ferme ») ;
+`api/parcours.php` refuse l'écriture (403 « ferme ») mais laisse lire. Voir
+`SOLEY.md` §7 « Étape 3 ».
+
+Relecture Codex n°2 (18/12/2026) : `ouverture` est un réglage de la CLASSE
+seulement (`'reglages_de_classe' => ['ouverture']` dans le catalogue :
+`choix_individuels` le refuse pour un élève et l'ignore en base) ; Solèy n'est
+jamais une étape de la liste « Aujourd'hui » (`'dans_le_jour' => false`,
+`appli_du_jour` : refusé à l'écriture, sauté à la lecture), c'est une
+récompense ; les longueurs des listes du moteur sont déclarées (`longueurs`).
+Pour toute autre appli, ces deux clés absentes ne changent rien.
 
 ### Chacun ses classes
 

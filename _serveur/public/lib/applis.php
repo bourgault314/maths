@@ -926,18 +926,188 @@ const CATALOGUE_APPLIS = [
         'compteur' => null,
         'reglages' => ['chapitres' => 'cours', 'sans' => 'cours', 'avec' => 'cours'],
     ],
+    // Solèy (étape 3 du branchement au serveur de suivi, 18/12/2026 ; plan :
+    // SOLEY.md §7). Le jeu de fractions s'ouvre aux classes, comme Coffres :
+    // une ligne par élève, écrite par le moteur
+    // outils/club_maths/soley/js/parcours.js (copie octet pour octet dans
+    // prof/soley-parcours.js) — rien que des nombres, des booléens et des
+    // dates :
+    //   { version: 1, epoque,
+    //     n: { "lg01": {r, f, p, o, d, j, i}, … } — par niveau (identifiant
+    //          figé : deux lettres de monde et un numéro d'arrivée, le
+    //          premier motif) : le jour de la première réussite, le meilleur
+    //          nombre de fruits (0 à 20), le plus petit nombre de pièces (1 à
+    //          99), le jour de la première ouverture, celui du dernier
+    //          passage, les jours joués avant la réussite (les 10 premiers),
+    //          le Coup de pouce ouvert ;
+    //     c: { "c01": jour, … } — les points de cours vus (le second motif),
+    //          le jour de la première fois ;
+    //     jours: [60 dates], journal: {victoires: [...], nouveaux: [...]} —
+    //          les jours joués, et pour chacun les victoires et les niveaux
+    //          réussis pour la première fois ;
+    //     dernier: 403, ordre: 57, — le dernier niveau ouvert, en nombre ;
+    //     v: jour } — le jour de la DERNIÈRE victoire, tous niveaux
+    //          (relecture Codex n°4, R3, 19/12/2026 : `r` est la première
+    //          réussite d'un niveau et le journal ne garde que 60 jours).
+    // Ni la position des pièces, ni les essais un par un, ni l'heure, ni le
+    // temps passé, aucun texte. Un niveau ajouté au jeu n'exige aucun dépôt :
+    // les motifs sont génériques. Un test compare « cles » et « motifs » à
+    // CLES_SERVEUR et motifsPhp() du moteur ; tests/parcours-reference-soley.json
+    // ressort identique du filtre, et le pire parcours que le moteur accepte
+    // d'envoyer (depasse() nul, _serveur/tests/parcours-pire-soley.json) tient
+    // sous les plafonds par défaut (2 000 clés, 40 000 octets) : les mêmes
+    // que PLAFONDS du moteur. Le premier parcours refusé par le moteur l'est
+    // aussi ici (413).
+    // Les listes sont typées (« listes ») : une date abîmée dans `jours` ou
+    // `j` devient null à sa place, un compte abîmé du journal 0 — rien ne
+    // glisse d'une case (le moteur relit et écarte).
+    // L'OUVERTURE (« ouverture », idée de Gwenaël, 18/12/2026) : un choix du
+    // professeur pour sa classe, rangé dans classes.reglages comme la durée
+    // d'une séance de Défi calcul (aucune migration) — 0 « toujours ouvert »
+    // (le défaut, rien d'écrit : comme toute appli ajoutée à une classe), 1
+    // « après une séance de Défi calcul » (ce jour-là, seulement quand
+    // l'élève a fini au moins une séance de Défi calcul AUJOURD'HUI, jour de
+    // La Réunion), 2 « ouverture manuelle, fermé », 3 « ouverture manuelle,
+    // ouvert ». La règle est appliquée par le SERVEUR (soley_fermeture) :
+    // tuile fermée dans Mon espace avec une phrase, pas de billet, pas
+    // d'écriture tant que c'est fermé.
     'soley' => [
         'nom' => 'Solèy',
         'description' => 'Les fractions avec des rayons de soleil.',
-        'url' => null,
+        'url' => 'https://mathsgo.re/outils/club_maths/soley.html',
         'ancre' => null,
-        'disponible' => false,
-        'cles' => [],
+        'disponible' => true,
+        'cles' => ['version', 'epoque', 'n', 'r', 'f', 'p', 'o', 'd', 'j', 'i', 'c',
+            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v'],
         'mots' => [],
-        'motifs' => [],
-        'compteur' => null,
+        'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
+        // « Revenir à… » nomme une version par ce compte : les niveaux joués
+        // (ouverts au moins une fois).
+        'compteur' => 'n',
+        'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3]]],
+        // Relecture Codex n°2 (B4, 18/12/2026) : « ouverture » est un réglage
+        // de la CLASSE seulement — jamais donné à un élève (reglages_eleve_recus
+        // le refuse) ; s'il en traîne un en base, il est ignoré
+        // (reglages_eleve_lus). La fenêtre « Régler Solèy » ne montre que
+        // celui de la classe.
+        'reglages_de_classe' => ['ouverture'],
+        // Relecture Codex n°2 (B2, décision du chef de chantier) : Solèy est une
+        // RÉCOMPENSE, pas une tâche du jour — jamais une étape de la liste
+        // « Aujourd'hui » (portes_du_jour, jour_canonique, jour_recu,
+        // portes_de_l_eleve : appli_du_jour) ; une liste déjà rangée qui le
+        // nomme le saute à la lecture.
+        'dans_le_jour' => false,
+        'version_min' => 1,
+        'listes' => [
+            'jours' => ['date'], 'j' => ['date'],
+            'victoires' => ['entier', 0, 9999], 'nouveaux' => ['entier', 0, 9999],
+        ],
+        // Relecture Codex n°2 (B5) : les longueurs que le moteur ne dépasse
+        // jamais (JOURNAL_JOURS, ESSAIS_JOURS de parcours.js) — au-delà, la
+        // liste est coupée. Les bornes des nombres (fruits 0 à 20, pièces 1 à
+        // 99) ne se déclarent pas ici : le filtre générique ne borne un
+        // nombre seul que par « emplacements », qui ne sait pas dire le
+        // booléen `i` (Coup de pouce) ; le moteur relit et écarte (normaliser).
+        'longueurs' => ['jours' => 60, 'victoires' => 60, 'nouveaux' => 60, 'j' => 10],
+        // Relecture Codex n°3 (A12) : le journal garde ses 60 jours les plus
+        // RÉCENTS, comme le moteur (JOURNAL_JOURS : les derniers d'une liste
+        // triée), et ses deux colonnes coupées au même rang que les jours ;
+        // `j` garde ses 10 PREMIERS jours d'essai, comme le moteur
+        // (ESSAIS_JOURS) — la règle générique (listes_par_la_fin).
+        // Relecture Codex n°4 (R4, 19/12/2026), CONDITION écrite : le filtre
+        // garde les 60 dernières POSITIONS reçues ; le moteur, lui, trie et
+        // dédoublonne les jours avant de garder les 60 plus récents. Les deux
+        // coïncident pour tout parcours écrit par le moteur (pourServeur :
+        // jours triés, distincts) ; ils ne divergent que sur des données
+        // désordonnées ou en double, qu'aucun client du jeu n'envoie — et le
+        // moteur relit et écarte (normaliser) partout où il lit le parcours.
+        'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']],
     ],
 ];
+
+// ------------------------------------------- l'ouverture de Solèy (étape 3)
+//
+// Le réglage « ouverture » de Solèy (voir son entrée au catalogue), lu dans
+// ce que voit l'élève (acces_de_l_eleve : les réglages « choix » de sa
+// classe, ou les siens). La règle est ici, et seulement ici : api/eleve.php
+// (la tuile fermée, pas de billet), api/parcours.php (pas d'écriture).
+const SOLEY_TOUJOURS = 0;
+const SOLEY_APRES_CALCUL = 1;
+const SOLEY_MANUEL_FERME = 2;
+const SOLEY_MANUEL_OUVERT = 3;
+// Les phrases que lit l'élève (sa tuile, la carte du jeu) : courtes, sans
+// reproche, et elles disent ce qui ouvre.
+const SOLEY_PHRASE_CALCUL = "Solèy s’ouvre après ta séance de Défi calcul.";
+const SOLEY_PHRASE_FERME = "Solèy est fermé pour l’instant.";
+
+// Le choix qui vaut pour cet élève (0 quand rien n'est écrit).
+function soley_ouverture(array $acces): int
+{
+    $valeur = $acces['reglages']['soley']['ouverture'] ?? SOLEY_TOUJOURS;
+    return in_array($valeur, [SOLEY_TOUJOURS, SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT], true) ? $valeur : SOLEY_TOUJOURS;
+}
+
+// La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
+// $seancesCalcul : la liste `seances` de sa progression Défi calcul (les
+// jours des séances FINIES, defi_calcul_mon_parcours.js — la même lecture
+// que aujourdhuiFinie), null s'il n'en a pas ; $jour : aujourd'hui à La
+// Réunion (jour_local). Une séance d'hier n'ouvre rien aujourd'hui.
+function soley_fermeture_pour(int $ouverture, mixed $seancesCalcul, string $jour): ?string
+{
+    if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
+    if ($ouverture !== SOLEY_APRES_CALCUL) return null;
+    return is_array($seancesCalcul) && in_array($jour, $seancesCalcul, true) ? null : SOLEY_PHRASE_CALCUL;
+}
+
+// Les séances finies de Défi calcul d'un élève, LUES SEULEMENT (Défi calcul
+// n'en sait rien) : la liste `seances` de sa progression, ou null.
+function seances_calcul_de(PDO $pdo, int $eleveId): mixed
+{
+    $requete = $pdo->prepare("SELECT donnees FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
+    $requete->execute([$eleveId]);
+    $donnees = $requete->fetchColumn();
+    $requete->closeCursor();
+    if (!is_string($donnees)) return null;
+    $objet = json_decode($donnees, false);
+    return is_object($objet) && is_array($objet->seances ?? null) ? $objet->seances : null;
+}
+
+// Solèy est-il fermé à cet élève, maintenant ? null = ouvert ; sinon la
+// phrase. La base n'est lue que pour « après une séance de Défi calcul ».
+// Un élève qui n'a pas Solèy dans son espace n'a pas de réglage d'ouverture
+// (acces_de_l_eleve ne transmet que ceux des applis de sa classe) : rien ne
+// le ferme, comme toute appli retirée — le modèle commun garde le travail et
+// laisse l'appli enregistrer (choix prudent de l'étape 3 : la fermeture ne
+// vient QUE du réglage du professeur).
+function soley_fermeture(PDO $pdo, int $eleveId, array $acces, string $jour): ?string
+{
+    if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
+    $ouverture = soley_ouverture($acces);
+    if ($ouverture !== SOLEY_APRES_CALCUL) return soley_fermeture_pour($ouverture, null, $jour);
+    return soley_fermeture_pour($ouverture, seances_calcul_de($pdo, $eleveId), $jour);
+}
+
+// Même question, l'élève lu depuis la base par son identifiant (étape 3,
+// 18/12/2026) : c'est ce qu'api/parcours.php appelle avant d'écrire la
+// progression « soley ». La lecture de la classe, des ajouts et des réglages
+// propres à l'élève reste ici, pour qu'api/parcours.php ne connaisse ni les
+// uns ni les autres (règle Q1 de « qui voit quoi »). Un élève introuvable n'a
+// pas Solèy : null, rien ne le ferme (le reste du contrôle le refusera).
+function soley_fermeture_de_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
+{
+    $requete = $pdo->prepare(
+        'SELECT c.applis' . (reglages_disponibles($pdo) ? ', c.reglages' : '') . (ajouts_disponibles($pdo) ? ', e.ajouts' : '')
+        . (reglages_eleve_disponibles($pdo) ? ', e.reglages_eleve' : '') . '
+         FROM eleves e JOIN classes c ON c.id = e.classe_id WHERE e.id = ?'
+    );
+    $requete->execute([$eleveId]);
+    $eleve = $requete->fetch();
+    $requete->closeCursor();
+    if ($eleve === false) return null;
+    $acces = acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null,
+        isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
+    return soley_fermeture($pdo, $eleveId, $acces, $jour);
+}
 
 function appli_connue(string $cle): bool
 {
@@ -1184,6 +1354,16 @@ function choix_declares(string $cle): array
         if (est_reglage_choix($defaut)) $sortie[$nom] = $defaut['choix'];
     }
     return $sortie;
+}
+
+// Ceux qui peuvent se donner à UN élève (eleves.reglages_eleve) : tous les
+// « choix », sauf ceux que l'appli garde à la classe (« reglages_de_classe »,
+// relecture Codex n°2 de Solèy, B4, 18/12/2026 : l'ouverture de Solèy).
+// Pour toute autre appli, exactement choix_declares.
+function choix_individuels(string $cle): array
+{
+    $classe = CATALOGUE_APPLIS[$cle]['reglages_de_classe'] ?? [];
+    return array_diff_key(choix_declares($cle), array_flip(is_array($classe) ? $classe : []));
 }
 
 // Ce qu'on renvoie en JSON : toujours un objet (« {} » et non « [] » quand rien
@@ -1474,7 +1654,7 @@ function portes_du_jour(array $applis, array $reglages, array $enPlus): array
     $applis = array_map('trim', $applis);
     $portes = [];
     foreach (array_keys(CATALOGUE_APPLIS) as $cle) {
-        if (!appli_ouverte($cle)) continue;
+        if (!appli_du_jour($cle)) continue;
         $parClasse = in_array($cle, $applis, true) && ($cle !== 'cours' || cours_affichable($reglages['cours'] ?? []));
         if ($parClasse || in_array($cle, $enPlus, true)) $portes[] = $cle;
     }
@@ -1532,7 +1712,7 @@ function ajouts_de_la_classe(PDO $pdo, int $classeId): array
 function portes_de_l_eleve(array $acces): array
 {
     return array_values(array_filter($acces['applis'] ?? [],
-        fn($cle) => $cle !== 'cours' || cours_affichable($acces['reglages']['cours'] ?? [])));
+        fn($cle) => appli_du_jour($cle) && ($cle !== 'cours' || cours_affichable($acces['reglages']['cours'] ?? []))));
 }
 
 // Correctif B3 (Codex, points 1, 4 et 6) : ce que la carte « Aujourd'hui » du
@@ -1589,7 +1769,7 @@ function jour_canonique(?string $json): array
     $liste = [];
     foreach ($jour as $cle) {
         if (count($liste) >= JOUR_MAX) break;
-        if (!is_string($cle) || !appli_ouverte($cle) || in_array($cle, $liste, true)) continue;
+        if (!is_string($cle) || !appli_du_jour($cle) || in_array($cle, $liste, true)) continue;
         $liste[] = $cle;
     }
     $place = array_search('cours', $liste, true);
@@ -1658,7 +1838,7 @@ function jour_recu(mixed $recu, ?array $portes): array
     foreach ($recu as $cle) {
         if (!is_string($cle)) throw new InvalidArgumentException("Liste du jour illisible.");
         if ($cle === JOUR_AUCUN) throw new InvalidArgumentException("« Aucun » ne se mêle pas à une liste.");
-        if (!appli_ouverte($cle) || ($portes !== null && !in_array($cle, $portes, true))) throw new InvalidArgumentException("Activité pas ouverte à la classe.");
+        if (!appli_du_jour($cle) || ($portes !== null && !in_array($cle, $portes, true))) throw new InvalidArgumentException("Activité pas ouverte à la classe.");
         if (in_array($cle, $liste, true)) throw new InvalidArgumentException("Activité en double.");
         $liste[] = $cle;
     }
@@ -1767,6 +1947,14 @@ function listes_declarees(string $cle): array
 function appli_ouverte(string $cle): bool
 {
     return appli_connue($cle) && (CATALOGUE_APPLIS[$cle]['disponible'] ?? false) && (bool)CATALOGUE_APPLIS[$cle]['url'];
+}
+
+// Une appli ouverte qui peut être une ÉTAPE de la liste du jour : toutes,
+// sauf celles que le catalogue en tient à l'écart (« dans_le_jour » : false —
+// Solèy, une récompense, relecture Codex n°2, B2, 18/12/2026).
+function appli_du_jour(string $cle): bool
+{
+    return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['dans_le_jour'] ?? true) !== false;
 }
 
 // Ce qui sort de la base : lecture INDULGENTE, mais jamais dans le sens de
@@ -2059,7 +2247,7 @@ function reglages_eleve_lus(?string $json): array
         // (Lot K1b : l'ancien « palier » de Défi calcul, relu sous « etage ».)
         $brut[$cle] = reglages_anciens_repris($cle, $brut[$cle]);
         $reglage = [];
-        foreach (choix_declares($cle) as $nom => $choix) {
+        foreach (choix_individuels($cle) as $nom => $choix) {
             $valeur = $brut[$cle][$nom] ?? null;
             if (is_int($valeur) && in_array($valeur, $choix, true)) $reglage[$nom] = $valeur;
         }
@@ -2078,7 +2266,7 @@ function reglages_eleve_recus(mixed $recus): array
         throw new InvalidArgumentException("Réglages de l'élève illisibles.");
     }
     foreach ($recus as $cle => $reglage) {
-        $choix = is_string($cle) && appli_connue($cle) ? choix_declares($cle) : [];
+        $choix = is_string($cle) && appli_connue($cle) ? choix_individuels($cle) : [];
         if ($choix === [] || !is_array($reglage) || ($reglage !== [] && array_is_list($reglage))) {
             throw new InvalidArgumentException("Réglage inconnu.");
         }

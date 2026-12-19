@@ -376,7 +376,8 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
   // puis Anzan (lot « Qui voit quoi », lot 4b, 24/10/2026), comme au catalogue.
   // Défi calcul (lot 2b, 31/10/2026) après Anzan, comme au catalogue.
   // L'appli Cours (lot « cours-appli », 08/11/2026) après SPLAT!, comme au catalogue.
-  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "cours"]);
+  // Solèy (étape 3, 18/12/2026) en dernier, comme au catalogue.
+  assert.deepEqual(APPLIS.map(a => a.cle), ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "cours", "soley"]);
   APPLIS.forEach(appli => {
     const entree = catalogue.slice(catalogue.indexOf(`'${appli.cle}' => [`));
     const bloc = entree.slice(0, entree.indexOf("\n    ],"));
@@ -385,7 +386,8 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
     // L'appli Cours ne suit rien : pas de compteur, rien à « Revenir à… ».
     if (appli.sansSuivi) { assert.match(bloc, /'compteur' => null,/, `${appli.cle} : rien à compter`); return; }
     const compteur = bloc.match(/'compteur' => '(\w+)'/)[1];
-    assert.equal({calculs: "calculs", etapes: "étapes", niveaux: "niveaux commencés", seances: "séances"}[compteur], appli.unite[1], "« Revenir à… » compte ce que compte le serveur");
+    // (Solèy, étape 3 : « n », les niveaux joués.)
+    assert.equal({calculs: "calculs", etapes: "étapes", niveaux: "niveaux commencés", seances: "séances", n: "niveaux joués"}[compteur], appli.unite[1], "« Revenir à… » compte ce que compte le serveur");
   });
   assert.deepEqual(APPLIS.map(a => a.cle), ordre.filter(c => APPLIS.some(a => a.cle === c)));
   // Le HTML suit la même liste : les onglets. Serveur pro, lot 5b : plus de

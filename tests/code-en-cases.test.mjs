@@ -220,6 +220,7 @@ const PAGES = [
   ["outils/equasplat.html", "../assets/js/splat-suivi.js"],
   ["outils/calcul_mental/coffres_magiques_solo.html", "../../assets/js/coffres-suivi.js"],
   ["outils/club_maths/carres_gloutons.html", "../../assets/js/coffres-suivi.js"],
+  ["outils/club_maths/soley.html", "soley/js/suivi.js"],
   ["outils/calcul_mental/flash_anzan.html", "./flash_anzan_suivi.js"]
 ];
 

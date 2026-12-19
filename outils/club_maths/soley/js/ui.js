@@ -1288,6 +1288,7 @@ function renderHome(){
   if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');}
   document.getElementById('hometot').innerHTML=
     `<span>✔ ${nd}/${LV.length} niveaux</span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} petits soleils</span><span>${fruitMini('letchi')} ${gotF}/${totF} fruits péi</span>`;
+  if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
   const enCours=mondeEnCours();
@@ -1405,7 +1406,18 @@ function cadrerCarte(glisse,wid){
     requestAnimationFrame(()=>window.scrollTo({top:cible,behavior:'smooth'}));
   }else window.scrollTo(0,cible);
 }
+/* Relecture Codex n°3 (A15, 18/12/2026) : rien ne s'ouvre tant qu'une carte BLOQUE le jeu (#suivi-ferme :
+   entrée refusée, code détaché, Solèy fermé, suivi manquant) ou que la page attend l'élève
+   (« Chargement… », html.suivi-attente). Le visiteur n'a jamais ni l'une ni l'autre. */
+/* Relecture Codex n°5 (point 1) : et pendant « C'est toujours toi ? » (#suivi-garde visible) — Échap
+   dans le champ du code passait au cours suivant, noté vu sans avoir été lu. */
+function jeuBloque(){
+  const garde=document.getElementById('suivi-garde');
+  return Boolean(document.getElementById('suivi-ferme'))||document.documentElement.classList.contains('suivi-attente')
+    ||Boolean(garde&&!garde.hidden);
+}
 function openWorld(wid){
+  if(jeuBloque())return;
   if(!mondeDeverrouille(wid)){renderHome();show('home');return;}
   curWorld=wid;
   const w=WORLDS.find(x=>x.id===wid);
@@ -1470,16 +1482,19 @@ function openWorld(wid){
   document.querySelectorAll('.lvcard').forEach(bt=>bt.addEventListener('click',()=>openLevel(+bt.dataset.i)));
   document.querySelectorAll('.lvcours').forEach(bt=>bt.addEventListener('click',
     ()=>{const [c,...suite]=bt.dataset.cours.split(' ');
-      /* lu par « Revoir » = vu : il ne se remontrera pas tout seul à la victoire suivante */
-      if(COURS[c]&&!save.cours[c]){save.cours[c]=true;persist();}
+      /* lu par « Revoir » = vu : il ne se remontrera pas tout seul à la victoire suivante ; sous
+         un code, il est noté au suivi (voirCours, relecture Codex n°1, point 12) */
+      voirCours(c);
       montrerCours(c,false,LV.some(l=>l.intro===c));
       coursSuite=suite.map(id=>({id,relu:true}));}));
   show('lvscreen');
 }
 function openLevel(i){
+  if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
+  suiviNoter('ouverture',lvId(i));
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -1812,6 +1827,7 @@ document.getElementById('resetbtn').addEventListener('click',()=>{
   document.getElementById('winov').classList.remove('show');redraw();});
 document.getElementById('hintbtn').addEventListener('click',()=>{
   const L=LV[cur];
+  suiviNoter('pouce',lvId(cur));
   let html=L.hint?`<div id="hinttext">${texteMath(L.hint)}</div>`:'';
   const lines=CALC[L.name]||[];
   if(lines.length){
@@ -1831,7 +1847,11 @@ document.getElementById('hintclose').addEventListener('click',()=>{
 document.getElementById('hintov').addEventListener('click',ev=>{
   if(ev.target.id==='hintov')document.getElementById('hintclose').click();
 });
+/* Relecture Codex n°4 (R5, 19/12/2026) : AUCUN raccourci global du jeu n'agit derrière une carte qui
+   bloque (#suivi-ferme) ni pendant « Chargement… » — Échap fermait le cours affiché et enchaînait le
+   suivant, noté vu, derrière la carte « Solèy est fermé ». Le même garde dans chaque écouteur. */
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;
   if(ev.key==='Escape'&&document.getElementById('hintov').classList.contains('show'))document.getElementById('hintclose').click();
 });
 /* Point de cours : « J'ai compris ! » ferme (et enchaîne sur la fenêtre des soleils
@@ -1840,6 +1860,7 @@ document.addEventListener('keydown',ev=>{
    niveau — le bouton « Revoir » du panneau a disparu avec l'animation (14/08). */
 document.getElementById('coursok').addEventListener('click',fermerCours);
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
   /* `repeat` : une touche Échap maintenue ne fait pas défiler toute la file de cours */
   if(ev.key==='Escape'&&!ev.repeat&&document.getElementById('coursov').classList.contains('show'))fermerCours();
 });
@@ -1932,6 +1953,7 @@ document.addEventListener('keydown',ev=>{
   ['fullscreenerror','webkitfullscreenerror'].forEach(name=>document.addEventListener(name,showHelp));
   document.getElementById('fsclose').addEventListener('click',()=>closeHelp());
   document.addEventListener('keydown',ev=>{
+    if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
     if(ev.key==='Escape'&&document.getElementById('fstoast').classList.contains('show'))closeHelp();
   });
   if(portrait.addEventListener)portrait.addEventListener('change',syncAvailability);
@@ -2012,6 +2034,7 @@ document.getElementById('aproposov').addEventListener('click',ev=>{
   if(ev.target.id==='aproposov')document.getElementById('aproposok').click();
 });
 document.addEventListener('keydown',ev=>{
+  if(jeuBloque())return;   /* (R5, relecture Codex n°4) */
   if(ev.key==='Escape'&&document.getElementById('aproposov').classList.contains('show'))document.getElementById('aproposok').click();
 });
 
@@ -2076,10 +2099,52 @@ function niveauDuLien(){
   }
   return null;
 }
+/* Sous une entrée d'élève (relecture Codex n°1, point 6), le lien n'ouvre rien avant que l'élève
+   soit CONNU : billet échangé, « C'est toujours toi ? » passée, serveur lu (SUIVI.apresEntree) —
+   l'ouverture et le cours sont alors notés à son nom. Entrée refusée, code détaché, Solèy fermé ou
+   suivi manquant : rien ne s'ouvre. Le visiteur : tout de suite, comme avant. */
 (function(){
   if(!document.getElementById('lvgrid'))return;
   const cible=niveauDuLien();
   if(!cible)return;
-  if(cible.i!==undefined){curWorld=LV[cible.i].w;openLevel(cible.i);}
-  else montrerCours(cible.cours,false);
+  const ouvrir=()=>{
+    if(jeuBloque())return;
+    if(cible.i!==undefined){curWorld=LV[cible.i].w;openLevel(cible.i);}
+    else montrerCours(cible.cours,false);
+  };
+  if(SUIVI&&SUIVI.eleve())SUIVI.apresEntree(ouvrir);
+  else if(!suiviManquant)ouvrir();
 })();
+
+/* Le suivi manque sous une entrée d'élève (relecture Codex n°1, point 1) : la carte de Solèy fermé
+   (#suivi-ferme, soley.css), sa phrase à elle, et un seul geste : revenir à Mon espace (adresse nue :
+   aucun code actif ici). Elle ne se ferme pas ; rien n'est lu ni écrit sur l'appareil. */
+function montrerSuiviManquant(){
+  if(document.getElementById('suivi-ferme'))return;
+  document.documentElement.classList.remove('suivi-attente');
+  document.documentElement.classList.add('suivi-eleve');
+  const voile=document.createElement('div');
+  voile.id='suivi-ferme';
+  voile.setAttribute('role','alertdialog');
+  voile.setAttribute('aria-modal','true');
+  voile.setAttribute('aria-labelledby','suivi-ferme-titre');
+  voile.setAttribute('aria-describedby','suivi-ferme-texte');
+  const carte=document.createElement('div');carte.className='carte';
+  const soleil=document.createElement('p');soleil.className='soleil';soleil.setAttribute('aria-hidden','true');soleil.textContent='\u2600';
+  const titre=document.createElement('p');titre.className='titre';titre.id='suivi-ferme-titre';
+  titre.textContent='Solèy ne s’est pas bien chargé.';
+  const texte=document.createElement('p');texte.className='question';texte.id='suivi-ferme-texte';
+  texte.textContent='Ton travail ne peut pas être enregistré. Reviens à ton espace, puis rouvre Solèy.';
+  const retour=document.createElement('a');retour.className='oui';retour.id='suivi-ferme-espace';
+  retour.href='https://suivi.mathsgo.re/';retour.textContent='\u2190 Mon espace';
+  carte.append(soleil,titre,texte,retour);voile.append(carte);document.body.appendChild(voile);
+  /* (Relecture Codex n°3, A15 : le jeu derrière la carte est inerte, au doigt comme au clavier.) */
+  Array.prototype.forEach.call(document.body.children,n=>{if(n!==voile){n.setAttribute('inert','');n.setAttribute('aria-hidden','true');}});
+  try{retour.focus({preventScroll:true});}catch(e){}
+}
+
+/* ===== Le suivi de classe (étape 2, 18/12/2026) =====
+   L'élève venu de son espace : le client du suivi part une fois la carte dessinée (échange du
+   billet, lecture du serveur, garde « C'est toujours toi ? »). Sans code, rien ne part. */
+if(SUIVI)SUIVI.lancer();
+else if(suiviManquant)montrerSuiviManquant();

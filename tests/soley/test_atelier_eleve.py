@@ -40,9 +40,20 @@ def sauvegarde(noms):
                       ensure_ascii=False, separators=(",", ":"))
 
 
+# Étape 2 du suivi (18/12/2026) : un élève connecté dans le même onglet — ses clés doivent
+# survivre intactes aux victoires dans l'atelier des élèves, qui ne charge jamais le suivi.
+SUIVI_TEMOIN = {"mathsgo-soley-parcours:0123456789abcdef": '{"version":1,"epoque":0,"n":{}}',
+                "mathsgo-soley-sync:0123456789abcdef": '{"revision":3,"dirty":false}'}
+ONGLET_TEMOIN = {"mathsgo-suivi-code": "ABC234",
+                 "mathsgo-suivi-identite": '{"code":"ABC234","prenom":"Léa","classe":"405"}'}
+
+
 def init(save):
     return ("window.__lireBrut = Storage.prototype.getItem.bind(localStorage);"
-            "if (!localStorage.getItem('seme-test')) {"
+            "window.__lireOnglet = Storage.prototype.getItem.bind(sessionStorage);"
+            + "".join("try{localStorage.setItem(%s, %s);}catch(e){}" % (json.dumps(k), json.dumps(v)) for k, v in SUIVI_TEMOIN.items())
+            + "".join("try{sessionStorage.setItem(%s, %s);}catch(e){}" % (json.dumps(k), json.dumps(v)) for k, v in ONGLET_TEMOIN.items())
+            + "if (!localStorage.getItem('seme-test')) {"
             "  localStorage.setItem('mathsgo:consentement:v1', JSON.stringify({value:'denied',version:1,updatedAt:Date.now()}));"
             "  localStorage.removeItem('soley-mes-niveaux');"
             + ("  localStorage.setItem('soley-save-v5', " + json.dumps(save) + ");" if save is not None
@@ -205,6 +216,19 @@ def principal():
 
         brut = ami.evaluate("() => window.__lireBrut('soley-save-v5')")
         section("E11 « soley-save-v5 » identique à l'octet après deux victoires", brut == save)
+        suivi = ami.evaluate("""([locales, onglet]) => {
+          const fermee = (st, k) => { try { st.setItem(k, 'x'); return false; } catch (e) { return true; } };
+          return {
+            locales: Object.fromEntries(locales.map(k => [k, window.__lireBrut(k)])),
+            onglet: Object.fromEntries(onglet.map(k => [k, window.__lireOnglet(k)])),
+            fermees: [fermee(localStorage, 'mathsgo-soley-parcours:0123456789abcdef'), fermee(sessionStorage, 'mathsgo-suivi-code'),
+                      fermee(sessionStorage, 'mathsgo-suivi-identite')],
+            charge: typeof window.MathsGoSoleySuivi !== 'undefined' || typeof window.MathsGoSoleyParcours !== 'undefined'
+          };
+        }""", [list(SUIVI_TEMOIN), list(ONGLET_TEMOIN)])
+        section("E11 étape 2 : les clés du suivi de l'élève identiques, fermées en écriture ; le suivi n'est pas chargé",
+                suivi["locales"] == SUIVI_TEMOIN and suivi["onglet"] == ONGLET_TEMOIN and all(suivi["fermees"]) and not suivi["charge"],
+                str(suivi))
 
         # Liens abîmés et trafiqués
         code = lien.split("#n=")[1]

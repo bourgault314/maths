@@ -65,6 +65,17 @@ function acces_affichable(array $eleve): array
     ];
 }
 
+// Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant ? null =
+// ouvert ; sinon la phrase de sa tuile (lib/applis.php, soley_fermeture — la
+// seule règle). Seulement quand Solèy est l'une de ses applis.
+function soley_ferme_pour_l_eleve(PDO $pdo, array $eleve): ?string
+{
+    $acces = acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null,
+        isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
+    if (!in_array('soley', $acces['applis'], true)) return null;
+    return soley_fermeture($pdo, (int)$eleve['id'], $acces, jour_local());
+}
+
 try {
     // Le code n'arrive QUE dans le corps d'un POST : une adresse s'inscrit en
     // clair dans les journaux de l'hébergeur, un corps non.
@@ -132,6 +143,14 @@ try {
             ]);
         }
 
+        // Solèy fermé à cet élève (étape 3) : le billet ne l'ouvre pas. Il
+        // est consommé (un billet ne sert qu'une fois) ; l'appli dit la
+        // phrase et renvoie vers Mon espace, qui en tirera un autre.
+        if ($appli === 'soley') {
+            $phrase = soley_ferme_pour_l_eleve($pdo, $eleve);
+            if ($phrase !== null) repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => $phrase], 403);
+        }
+
         repondre([
             'ok' => true,
             'type' => 'entree',
@@ -188,6 +207,17 @@ try {
     // ont, et lui n'a pas à apprendre ce que les autres ont. « Aucun »
     // (["@aucun"] : pas de bloc pour la classe) passe tel quel.
     $reponse['jour'] = jour_de_l_eleve($eleve, $acces);
+    // Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant (le réglage
+    // « ouverture » de sa classe), sa tuile le dit — « ferme », la phrase
+    // que l'élève lit (« Solèy s'ouvre après ta séance de Défi calcul. ») —
+    // et Mon espace la dessine sans lien. Pas de billet pour lui (plus bas),
+    // pas d'écriture (api/parcours.php).
+    $soleyFerme = in_array('soley', $acces['applis'], true) ? soley_fermeture($pdo, (int)$eleve['id'], $acces, jour_local()) : null;
+    if ($soleyFerme !== null) {
+        foreach ($reponse['applis'] as $i => $appli) {
+            if (($appli['cle'] ?? '') === 'soley') $reponse['applis'][$i]['ferme'] = $soleyFerme;
+        }
+    }
     // Lot « cours-appli » (08/11/2026) : l'appli Cours — les chapitres et les
     // fiches ouverts par le professeur, avec leurs adresses (lib/cours.php).
     // Ce que l'élève y ouvre est noté par api/cours.php (le jour seulement,
@@ -198,7 +228,10 @@ try {
     // Le billet n'est tiré que si on le demande : l'appli relit l'identité à
     // chaque ouverture sans en avoir besoin, et un billet que personne
     // n'attend est une clé de plus qui traîne, même deux minutes.
-    if (($corps['billet'] ?? false) === true) {
+    // (Solèy fermé : pas de billet quand la page le demande POUR Solèy,
+    // « appli » : « soley » — étape 3.)
+    $pourSoleyFerme = ($corps['appli'] ?? null) === 'soley' && $soleyFerme !== null;
+    if (($corps['billet'] ?? false) === true && !$pourSoleyFerme) {
         $billet = emettre_billet_sous_le_code($pdo, (int)$eleve['id'], $code);
         if ($billet === null) {
             // Le code a été régénéré (ou l'élève supprimé) entre la lecture

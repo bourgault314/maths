@@ -553,6 +553,20 @@ if ($autorise) {
         }
         return "en place (" . implode(', ', $morceaux) . ")";
     });
+    // Solèy (étape 3, 18/12/2026) : le moteur du jeu, servi d'ici pour la
+    // même raison. S'il manque, la tuile Solèy de l'espace élève reste sans
+    // sa ligne (rien ne casse : l'ouverture est décidée par le serveur), et
+    // « Ma classe » ne saura pas lire les niveaux.
+    verif($lignes, "Moteur Solèy servi localement", function () {
+        $chemin = __DIR__ . '/prof/soley-parcours.js';
+        if (!is_file($chemin) || filesize($chemin) === 0) {
+            throw new RuntimeException("prof/soley-parcours.js absent : à déposer (copie de outils/club_maths/soley/js/parcours.js du dépôt).");
+        }
+        if (!str_contains((string)file_get_contents($chemin), 'MathsGoSoleyParcours')) {
+            throw new RuntimeException("prof/soley-parcours.js n'est pas le moteur attendu.");
+        }
+        return "en place (" . number_format((float)filesize($chemin), 0, ',', ' ') . " octets, empreinte " . substr(md5_file($chemin), 0, 10) . ")";
+    });
     // Lot 7 (03/09/2026) : le logo et les icônes sont servis d'ici, la
     // politique de contenu n'accepte plus d'image d'un autre domaine. S'ils
     // manquent, les deux pages s'affichent sans logo et sans favicon.

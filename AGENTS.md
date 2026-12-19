@@ -162,7 +162,9 @@ visiteur ni pour l'élève connecté par code.
   pour le visiteur leur pied entier : crédits et « mathsgo.re · CC BY-NC-SA 4.0
   — libre d'être imprimé, partagé et adapté ». Solèy garde sa ligne de crédits
   et son bouton « D'où vient Solèy ? », sans les liens du site. L'élève à code
-  n'a rien en bas, crédits compris.
+  n'a rien en bas, crédits compris. Aucun bouton « Je suis élève » dans le
+  pied du visiteur : l'élève entre toujours par son espace sur le serveur,
+  jamais par le site (décision de Gwenaël, 18/12/2026).
 - Les fiches du Moulin de Pythagore (`moulin_pythagore_fiches.html`) sont une
   page du site (une liste de PDF), pas une appli : elles gardent leur pied.
 - Flash Anzan : rien du tout, pas même le logo.
@@ -222,6 +224,38 @@ Défi tables est la référence.
   dans Coffres magiques). Pas de logo en haut. La vue du professeur dans Défi
   tables (« Ma classe : le parcours de Léa », lecture seule) garde sa barre
   fine au-dessus du cadre.
+- EXCEPTION ÉCRITE : SOLÈY (« version B », choisie par Gwenaël le 18/12/2026).
+  Solèy n'a pas de cadre blanc : son accueil est un ciel sombre. La ligne
+  « ● Suivi · Léa · 405 · Se déconnecter » y est la SECONDE ligne de la
+  pastille des compteurs (`#hometot`), sous un trait fin `#ffffff22` : puce
+  `#5fe3a1`, prénom blanc gras, le reste `#d9cff5`, « Se déconnecter »
+  souligné (zone de toucher de 44 px), .86rem (.8rem au téléphone). La
+  flèche ronde de 44 px est à GAUCHE de la pastille (fond `#1a1438`, bordure
+  `#ffc94d55`, flèche `#ffe3c2`), vers `https://suivi.mathsgo.re/?retour=1`.
+  C'est le MÊME élément `#suivi-repere` (mêmes morceaux, même bouton, même
+  garde) ; seuls la place et les couleurs changent. Pas de titre ni de plein
+  écran à ajouter : la pastille en tient lieu. Dans l'écran de jeu, la
+  pastille « ● Léa » se range dans `#topbar` sans faire passer la barre sur
+  une ligne de plus ni réduire le plateau. Gardé par les tests « Solèy » de
+  `tests/en-tete-commun.test.mjs` (ses valeurs à lui, pas celles des cinq
+  applis à cadre blanc) et par `tests/soley-suivi-ecrans.cjs`. Détails du
+  branchement : SOLEY.md §7. Seul de son espèce (étape 3, 18/12/2026) :
+  Solèy peut être FERMÉ par le réglage d'ouverture de la classe (toujours /
+  après une séance de Défi calcul / à la main), appliqué par le serveur
+  (`soley_fermeture`, `lib/applis.php`). Fermé, la tuile de Mon espace est
+  grisée, sans lien, avec sa phrase ; dans le jeu, une carte « Solèy est fermé
+  pour l'instant. » et un seul lien, « ← Mon espace ». Aucune autre appli n'a
+  ce réglage : ne pas le recopier sans décision. Depuis la relecture Codex
+  de l'étape 2 (18/12/2026), « Se déconnecter » de Solèy passe par le
+  circuit commun `https://mathsgo.re/?sortie=1`, et un code sans instant de
+  dernier geste valide y pose la garde avant tout appel (SOLEY.md §7).
+  Depuis la relecture Codex n°2 (18/12/2026) : sous un code ou un billet, la
+  carte des mondes et les liens directs attendent que l'élève soit connu
+  (« Chargement… ») ; une entrée refusée (lien expiré, code détaché, serveur
+  muet) pose une carte qui BLOQUE, comme « fermé » ; Solèy est une
+  récompense, jamais une étape de « Aujourd'hui » (`dans_le_jour` du
+  catalogue), et son ouverture est un réglage de CLASSE seulement
+  (`reglages_de_classe`). Ne pas recopier ces deux clés ailleurs sans décision.
 - Écrans de jeu où la place manque (la séance d'Anzan, les étapes de SPLAT!, le
   mémo et le jeu de Coffres magiques) : la pastille « ● prénom » (avec le plein
   écran) suffit. On ne déplace pas une mise en page de jeu pour y loger la

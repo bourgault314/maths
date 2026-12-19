@@ -690,14 +690,16 @@ verifier("le manifeste connaît la page Infos", function () {
     // professeur », 17/12/2026) : la règle, prof/defi_calcul_evaluation.js.
     // 83 depuis son lot 2 « le serveur » (18/12/2026) : lib/evaluation_calcul.php
     // et api/evaluation-calcul.php.
-    vrai((bool)preg_match('/^fichiers 83$/m', $manifeste),
-        "le serveur compte 83 fichiers depuis l'évaluation personnalisée (lot 2)");
+    // 84 depuis l'étape 3 de Solèy (18/12/2026) : la copie de son moteur,
+    // prof/soley-parcours.js.
+    vrai((bool)preg_match('/^fichiers 84$/m', $manifeste),
+        "le serveur compte 84 fichiers depuis l'étape 3 de Solèy");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
               'lib/evaluation.php', 'prof/defi_tables_core.js', 'prof/coffres-parcours.js', 'prof/flash_anzan_parcours.js',
-              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_evaluation.js', 'lib/evaluation_calcul.php', 'api/evaluation-calcul.php', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
+              'prof/defi_calcul_core.js', 'prof/defi_calcul_mon_parcours.js', 'prof/defi_calcul_evaluation.js', 'prof/soley-parcours.js', 'lib/evaluation_calcul.php', 'api/evaluation-calcul.php', 'lib/cours.php', 'lib/cours.json', 'api/cours.php',
               'vendor/katex-0.18.2/katex.min.js', 'vendor/katex-0.18.2/katex.min.css',
               'vendor/katex-0.18.2/fonts/KaTeX_Main-Regular.woff2'] as $fichier) {
         vrai((bool)preg_match('/^[0-9a-f]{64}  ' . preg_quote($fichier, '/') . '$/m', $manifeste),
@@ -4730,7 +4732,7 @@ verifier("splat-suivi-5 — une valeur fausse est refusée avec un message, et r
     }
     foreach ([
         [['defi-tables' => ['mondes' => [1]]], 'Réglage inconnu.', 'une activité sans réglage'],
-        [['soley' => ['mondes' => [1]]], 'Réglage inconnu.', 'une activité fermée'],
+        [['automatismes' => ['mondes' => [1]]], 'Réglage inconnu.', 'une activité fermée'],
         [['inconnue' => ['mondes' => [1]]], 'Réglage inconnu.', 'une activité inconnue'],
         [['splat' => ['tables' => [1]]], 'Réglage inconnu.', 'un réglage non déclaré'],
         [['splat' => 'mondes'], 'Réglage inconnu.', 'un réglage illisible'],
@@ -5183,7 +5185,7 @@ verifier("qui-voit-quoi — la règle « classe + ajouts » : les cinq lignes de
     // Lecture indulgente de la colonne : ce qui est faux est ignoré, jamais
     // transformé en « tout ».
     foreach ([
-        ['pas du json', []], ['[1,2]', []], ['{"inconnue":{}}', []], ['{"soley":{}}', []], ['{"automatismes":{}}', []],
+        ['pas du json', []], ['[1,2]', []], ['{"inconnue":{}}', []], ['{"automatismes":{}}', []],
         ['{"splat":{"mondes":[9]}}', []], ['{"splat":{"mondes":[]}}', []], ['{"splat":{"mondes":"3"}}', []], ['{"splat":[3]}', []],
         ['{"splat":{"tables":[1]}}', []], ['{"defi-tables":{"records":false}}', []],
         ['{"splat":[]}', ['splat' => []]], ['{"splat":{}}', ['splat' => []]],
@@ -5301,7 +5303,6 @@ verifier("qui-voit-quoi — une valeur fausse est refusée avec un message, et r
         [[1, 2], 'Ajouts illisibles.', 'une liste'],
         [null, 'Ajouts illisibles.', 'rien'],
         [['inconnue' => new stdClass()], 'Application inconnue.', 'une appli inconnue'],
-        [['soley' => new stdClass()], 'Application inconnue.', 'une appli fermée'],
         [['automatismes' => new stdClass()], 'Application inconnue.', 'une appli annoncée mais fermée'],
         [['splat' => 'mondes'], 'Ajout illisible.', 'un ajout illisible'],
         [['splat' => [3]], 'Ajout illisible.', 'une liste à la place de l’objet'],
@@ -8647,7 +8648,8 @@ verifier("defi-calcul F1 et G1 — une page d'avant G1 (version 4, 3…) ne ré�
     // tables, SPLAT! et Coffres en ont une depuis le lot S1 « les journaux » :
     // voir le test du lot S1 plus bas).
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
-        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan', 'defi-conversions'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
+        // (Solèy a la sienne depuis son étape 3, 18/12/2026 : la version 1.)
+        if (!in_array($cle, ['defi-calcul', 'defi-tables', 'splat', 'coffres', 'flash-anzan', 'defi-conversions', 'soley'], true)) vrai(!array_key_exists('version_min', $fiche), "$cle : pas de version minimale");
     }
     // Anzan a la sienne depuis les marches du Flash (28/11/2026) : la version 2.
     $w = ecrire($code, ['version' => 1, 'seances' => new stdClass()], 0, 'flash-anzan');
@@ -9442,7 +9444,7 @@ verifier("ma-liste-B2 — jour_recu refuse chaque mauvaise forme (400, message c
         [[['splat']], "Liste du jour illisible.", 'une liste dans la liste'],
         [['defi-tables', 'splat', 'coffres', 'cours'], "Trois étapes au plus.", 'quatre étapes'],
         [['inconnue'], "Activité pas ouverte à la classe.", 'une clé inconnue'],
-        [['soley'], "Activité pas ouverte à la classe.", 'une appli fermée au catalogue'],
+        [['soley'], "Activité pas ouverte à la classe.", 'une appli que la classe n’a pas (Solèy)'],
         [['automatismes'], "Activité pas ouverte à la classe.", 'une appli pas encore ouverte'],
         [['flash-anzan'], "Activité pas ouverte à la classe.", 'une appli que la classe n’a pas'],
         [['splat', 'splat'], "Activité en double.", 'un doublon'],
@@ -9779,11 +9781,11 @@ verifier("aujourdhui-B3 — les portes de quelques élèves : acceptées dans la
     // Les règles, sans passer par l'API.
     egal(['defi-tables', 'cours'], portes_de_l_eleve(['applis' => ['defi-tables', 'cours'], 'reglages' => ['cours' => ['chapitres' => ['4e-TRI']]]]));
     egal(['defi-tables'], portes_de_l_eleve(['applis' => ['defi-tables', 'cours'], 'reglages' => ['cours' => ['sans' => ['x']]]]), 'Cours sans chapitre : pas une porte');
-    egal(['flash-anzan', 'cours'], portes_des_ajouts(['{"flash-anzan":{}}', null, '', 'abîmé', '{"cours":{"chapitres":["4e-TRI"]}}', '{"soley":{}}', '{"cours":{"chapitres":[]}}', '{"cours":{}}'], ['applis' => 'defi-tables']),
+    egal(['flash-anzan', 'cours'], portes_des_ajouts(['{"flash-anzan":{}}', null, '', 'abîmé', '{"cours":{"chapitres":["4e-TRI"]}}', '{"automatismes":{}}', '{"cours":{"chapitres":[]}}', '{"cours":{}}'], ['applis' => 'defi-tables']),
         'une appli fermée, un ajout abîmé, des chapitres vides ne font pas une porte');
-    egal(['defi-tables', 'splat'], portes_du_jour(['splat', ' defi-tables', 'cours', 'soley', 'inconnue'], [], []), 'ordre du catalogue ; Cours sans chapitre, appli fermée ou inconnue : non');
+    egal(['defi-tables', 'splat'], portes_du_jour(['splat', ' defi-tables', 'cours', 'automatismes', 'inconnue'], [], []), 'ordre du catalogue ; Cours sans chapitre, appli fermée ou inconnue : non');
     egal(['defi-tables', 'cours'], portes_du_jour(['defi-tables', 'cours'], ['cours' => ['chapitres' => ['4e-TRI']]], []));
-    egal(['defi-tables', 'coffres', 'cours'], portes_du_jour(['defi-tables'], [], ['cours', 'coffres', 'soley']), 'les portes en plus s’ajoutent (jamais une appli fermée)');
+    egal(['defi-tables', 'coffres', 'cours'], portes_du_jour(['defi-tables'], [], ['cours', 'coffres', 'automatismes']), 'les portes en plus s’ajoutent (jamais une appli fermée)');
     // Remise en état pour la suite.
     egal(200, modifier_classe($id, ['applis' => ['defi-tables', 'splat'], 'reglages' => ['cours' => ['chapitres' => []]]], $jetonS1)['code']);
     egal(200, ecrire_jour($id, ['jour' => []], $jetonS1)['code']);
@@ -10064,7 +10066,8 @@ verifier("aujourdhui-B3, correctif (Codex 8) — une liste abîmée : la liste d
         ['{"jour":["cours","flash-anzan"]}', ['flash-anzan'], ['flash-anzan'], []],
         ['{"jour":["flash-anzan","cours"]}', ['flash-anzan', 'cours'], ['flash-anzan'], ['cours']],
         ['{"jour":["splat","coffres","defi-tables","flash-anzan"]}', ['splat', 'defi-tables'], ['splat', 'defi-tables'], ['splat', 'defi-tables']],
-        ['{"jour":["flash-anzan","flash-anzan","soley","splat","defi-tables","coffres"]}', ['flash-anzan', 'splat', 'defi-tables'], ['flash-anzan', 'splat', 'defi-tables'], ['splat', 'defi-tables']],
+        // (Étape 3 de Solèy : « automatismes » est l'appli fermée au catalogue ; Solèy est ouvert.)
+        ['{"jour":["flash-anzan","flash-anzan","automatismes","splat","defi-tables","coffres"]}', ['flash-anzan', 'splat', 'defi-tables'], ['flash-anzan', 'splat', 'defi-tables'], ['splat', 'defi-tables']],
     ] as [$brut, $classe, $noa, $autre]) {
         $ecrire->execute([$brut, $id]);
         egal($classe, tableau_b3($id, $jetonS1)['classe']['jour'], "$brut : le professeur");
@@ -13227,6 +13230,533 @@ verifier("audit du 18/12 — verifier.php nomme les classes que le ménage suppr
     } finally {
         $pdo->exec("DELETE FROM classes WHERE id IN ($vieille, $neuve)");
         if ($remise) @unlink($travail . '/verifier.php');
+    }
+});
+
+// ------------------------------------------- Solèy, étape 3 (18/12/2026)
+//
+// Solèy s'ouvre sur le serveur, comme Coffres : la clé « soley » au
+// catalogue (ses clés, ses motifs génériques, ses listes typées), la copie du
+// moteur dans prof/, la tuile de Mon espace, l'onglet de Ma classe. Et un
+// réglage de classe, « ouverture » : toujours (0, le défaut), après une
+// séance de Défi calcul finie AUJOURD'HUI (1), à la main fermé (2) ou ouvert
+// (3). Fermé : tuile avec sa phrase, pas de billet, pas d'écriture.
+
+function soley_reference(string $nom = 'parcours-reference-soley.json'): string
+{
+    $chemin = __DIR__ . '/' . $nom;
+    vrai(is_file($chemin), "tests/$nom manque : node scripts/generer-parcours-reference-soley.mjs");
+    return (string)file_get_contents($chemin);
+}
+
+// Le jour de La Réunion, décalé (jour_reunion() plus haut : aujourd'hui).
+function jour_reunion_plus(int $decalage): string
+{
+    return (new DateTimeImmutable('now', new DateTimeZone('Indian/Reunion')))->modify(($decalage >= 0 ? '+' : '') . $decalage . ' day')->format('Y-m-d');
+}
+
+verifier("soley-3 — le catalogue déclare les clés et les motifs du moteur, et le parcours de référence ressort identique du filtre", function () use ($racine) {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $moteur = (string)file_get_contents($racine . '/public/prof/soley-parcours.js');
+    vrai((bool)preg_match('#const CLES_SERVEUR = Object\.freeze\(\[(.*?)\]\);#s', $moteur, $m), 'CLES_SERVEUR du moteur');
+    preg_match_all('#"([a-z]+)"#', $m[1], $cles);
+    egal($cles[1], CATALOGUE_APPLIS['soley']['cles'], 'les clés du catalogue sont CLES_SERVEUR du moteur');
+    egal(true, CATALOGUE_APPLIS['soley']['disponible'], 'Solèy est ouvert');
+    egal('https://mathsgo.re/outils/club_maths/soley.html', CATALOGUE_APPLIS['soley']['url']);
+    egal(1, CATALOGUE_APPLIS['soley']['version_min']);
+    $texte = soley_reference();
+    $attendu = json_encode(json_decode($texte, false), JSON_UNESCAPED_UNICODE);
+    $obtenu = json_encode(filtrer_progression('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
+    egal($attendu, $obtenu, "le filtre jette un champ que le moteur Solèy produit : compléter « soley » dans lib/applis.php");
+    egal(count(get_object_vars(json_decode($texte, false)->n)), compter_elements_declares('soley', $attendu), '« Revenir à… » compte les niveaux joués');
+    // Les identifiants : génériques (un niveau ajouté au jeu n'exige aucun dépôt), mais pas n'importe quoi.
+    foreach (['lg01' => true, 'mf99' => true, 'cn10' => true, 'c07' => true, 'lg00' => false, 'lg100' => false, 'zz01' => false, "lg01\n" => false, 'c00' => false, 'LG01' => false] as $id => $permis) {
+        $passe = false;
+        foreach (CATALOGUE_APPLIS['soley']['motifs'] as $motif) if (preg_match($motif, $id) === 1) $passe = true;
+        egal($permis, $passe, "identifiant « " . trim($id) . " »");
+    }
+});
+
+verifier("soley-3 — un texte, une clé étrangère ou une date abîmée sont retirés ; les listes typées gardent leur longueur", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $propre = json_decode(soley_reference(), false);
+    $sale = json_decode(json_encode($propre), false);
+    $sale->prenom = 'Léa';
+    $sale->nom = 'Dupont';
+    $sale->n->lg01->note = 'super';
+    $sale->n->lg01->pieces = [[1, 2], [3, 4]];
+    $sale->n->zz01 = (object)['r' => '2026-11-02'];
+    $sale->n->lg02->r = 'mardi';
+    $sale->heure = '14:32';
+    $sale->jours[1] = 'hier';
+    $sale->journal->victoires[2] = 'beaucoup';
+    $sale->journal->nouveaux[0] = -3;
+    $obtenu = filtrer_progression('soley', $sale);
+    vrai(!isset($obtenu->prenom) && !isset($obtenu->nom) && !isset($obtenu->heure), 'ni prénom, ni nom de famille, ni heure');
+    vrai(!isset($obtenu->n->lg01->note) && !isset($obtenu->n->lg01->pieces), 'rien d’inconnu dans un niveau (ni texte, ni place des pièces)');
+    vrai(!isset($obtenu->n->zz01), 'un identifiant hors motif saute');
+    vrai(!isset($obtenu->n->lg02->r), 'un texte à la place d’une date saute');
+    egal(count($propre->jours), count($obtenu->jours), 'la liste des jours garde sa longueur');
+    egal(null, $obtenu->jours[1], 'une date abîmée devient null à sa place');
+    egal($propre->jours[2], $obtenu->jours[2], 'la suivante ne glisse pas');
+    egal(count($propre->journal->victoires), count($obtenu->journal->victoires), 'le journal garde sa longueur');
+    egal(0, $obtenu->journal->victoires[2], 'un compte abîmé devient 0 à sa place');
+    egal(0, $obtenu->journal->nouveaux[0], 'un compte négatif aussi');
+    $texte = json_encode($obtenu, JSON_UNESCAPED_UNICODE);
+    foreach (['Léa', 'Dupont', 'super', 'mardi', '14:32', 'hier', 'beaucoup'] as $mot) vrai(!str_contains($texte, $mot), "« $mot » ne ressort pas");
+    // Un parcours Solèy envoyé sous une autre appli ne laisse passer aucun niveau.
+    $croise = filtrer_progression('coffres', $propre);
+    vrai(!isset($croise->n) && !isset($croise->c), 'les niveaux de Solèy ne sont pas des clés de Coffres');
+});
+
+verifier("soley-3 — plafonds : le pire parcours que le jeu accepte passe, un niveau de plus est refusé comme par le jeu (413)", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $pire = json_decode(soley_reference('parcours-pire-soley.json'), false);
+    $trop = json_decode(soley_reference('parcours-trop-gros-soley.json'), false);
+    $proprePire = filtrer_progression('soley', $pire);
+    $jsonPire = json_encode($proprePire, JSON_UNESCAPED_UNICODE);
+    egal(json_encode($pire, JSON_UNESCAPED_UNICODE), $jsonPire, 'le pire cas ressort identique du filtre (rien n’est coupé)');
+    egal(null, limites_depassees('soley', $proprePire, $jsonPire), 'le pire cas accepté par depasse() tient sous les plafonds du serveur');
+    $propreTrop = filtrer_progression('soley', $trop);
+    vrai(limites_depassees('soley', $propreTrop, json_encode($propreTrop, JSON_UNESCAPED_UNICODE)) !== null, 'un niveau de plus : refusé, comme par le jeu');
+    egal(['cles' => 2000, 'octets' => 40000], limites_progression('soley'), 'les plafonds par défaut, ceux de PLAFONDS du moteur');
+});
+
+$classeSoley = null;
+verifier("soley-3 — Solèy s'enregistre et se relit par l'API ; la tuile, le billet, le tableau du professeur", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-soley', 'applis' => ['soley', 'defi-calcul']], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'classe créée avec Solèy : ' . $r['texte']);
+    $classe = $r['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 3], ['jeton' => $jetonS1])['json']['eleves'];
+    $classeSoley = ['id' => $classe, 'eleves' => $eleves];
+    $code = $eleves[0]['code'];
+    $reference = json_decode(soley_reference(), true);
+    egal(false, lire($code, 'soley')['json']['existe'], 'rien avant le premier envoi');
+    $w = ecrire($code, $reference, 0, 'soley');
+    egal(200, $w['code'], 'premier envoi accepté : ' . $w['texte']);
+    $r = lire($code, 'soley');
+    egal($reference, $r['json']['parcours'], 'relu exactement tel que le moteur l’a envoyé');
+    $trop = json_decode(soley_reference('parcours-trop-gros-soley.json'), true);
+    egal(413, ecrire($code, $trop, 1, 'soley')['code'], 'le parcours refusé par le jeu l’est aussi par l’API');
+    $pire = json_decode(soley_reference('parcours-pire-soley.json'), true);
+    $w = ecrire($code, $pire, 1, 'soley');
+    egal(200, $w['code'], 'le pire parcours accepté par le jeu passe l’API : ' . $w['texte']);
+    egal($pire, lire($code, 'soley')['json']['parcours'], 'et se relit entier');
+    egal(200, ecrire($code, $reference, 2, 'soley')['code'], 'retour à la référence');
+    $e = identite($code);
+    $tuiles = array_column($e['json']['applis'], null, 'cle');
+    egal(['cle' => 'soley', 'nom' => 'Solèy', 'description' => 'Les fractions avec des rayons de soleil.',
+        'url' => 'https://mathsgo.re/outils/club_maths/soley.html', 'ancre' => null, 'disponible' => true], $tuiles['soley'] ?? null,
+        'la tuile : ouverte par défaut, sans « ferme », sans « cles » ni « motifs »');
+    $b = appel('/api/eleve.php', ['code' => $code, 'billet' => true, 'appli' => 'soley']);
+    vrai(is_string($b['json']['billet'] ?? null), 'un billet pour Solèy');
+    $x = echanger($b['json']['billet'], ['appli' => 'soley']);
+    egal([200, 'entree', $code], [$x['code'], $x['json']['type'] ?? null, $x['json']['code'] ?? null], 'le billet ouvre Solèy');
+    $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classe, 'appli' => 'soley'], ['jeton' => $jetonS1]);
+    egal(200, $t['code'], 'le tableau de la classe se demande pour Solèy');
+    $lu = null;
+    foreach ($t['json']['eleves'] as $el) if ((int)$el['id'] === (int)$eleves[0]['id']) $lu = $el;
+    egal($reference, $lu['parcours'] ?? null, 'le tableau rend son parcours');
+});
+
+// Une séance de Défi calcul finie tel jour, écrite directement en base (la
+// liste `seances` est tout ce que Solèy en lit).
+function seance_calcul(int $eleveId, array $jours): void
+{
+    $pdo = bd_test();
+    $pdo->prepare("DELETE FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([$eleveId]);
+    $pdo->prepare("INSERT INTO progressions (eleve_id, appli, donnees, maj_le, revision) VALUES (?, 'defi-calcul', ?, ?, 1)")
+        ->execute([$eleveId, json_encode(['version' => 31, 'epoque' => 0, 'seances' => $jours]), gmdate('Y-m-d H:i:s')]);
+}
+
+function tuile_soley(string $code): ?array
+{
+    foreach (identite($code)['json']['applis'] ?? [] as $tuile) if (($tuile['cle'] ?? '') === 'soley') return $tuile;
+    return null;
+}
+
+verifier("soley-3 — la règle d'ouverture, sans base : trois choix, une séance d'hier n'ouvre rien aujourd'hui", function () {
+    require_once dirname(__DIR__) . '/public/lib/applis.php';
+    egal(null, soley_fermeture_pour(SOLEY_TOUJOURS, null, '2026-12-18'), 'toujours ouvert');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, null, '2026-12-18'), 'pas de Défi calcul : fermé');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, [], '2026-12-18'), 'aucune séance : fermé');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, ['2026-12-16', '2026-12-17'], '2026-12-18'), 'la séance d’hier n’ouvre rien aujourd’hui');
+    egal(null, soley_fermeture_pour(SOLEY_APRES_CALCUL, ['2026-12-17', '2026-12-18'], '2026-12-18'), 'une séance finie aujourd’hui : ouvert');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, '2026-12-18', '2026-12-18'), 'une liste abîmée n’ouvre rien');
+    egal(SOLEY_PHRASE_FERME, soley_fermeture_pour(SOLEY_MANUEL_FERME, ['2026-12-18'], '2026-12-18'), 'fermé à la main, même après une séance');
+    egal(null, soley_fermeture_pour(SOLEY_MANUEL_OUVERT, null, '2026-12-18'), 'ouvert à la main');
+    egal(SOLEY_TOUJOURS, soley_ouverture(['reglages' => []]), 'rien d’écrit : toujours ouvert');
+    egal(SOLEY_TOUJOURS, soley_ouverture(['reglages' => ['soley' => ['ouverture' => 7]]]), 'une valeur inconnue : le défaut');
+    egal(SOLEY_TOUJOURS, soley_ouverture(['reglages' => ['soley' => ['ouverture' => '2']]]), 'un texte : le défaut');
+    egal(SOLEY_MANUEL_FERME, soley_ouverture(['reglages' => ['soley' => ['ouverture' => 2]]]));
+});
+
+verifier("soley-3 — « après une séance de Défi calcul » : fermé sans séance du jour, ouvert après ; fermé = pas de billet, pas d'écriture, la lecture reste", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    [$sansSeance, $seanceHier, $seanceDuJour] = $classeSoley['eleves'];
+    $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $classeSoley['id'], 'reglages' => ['soley' => ['ouverture' => 1]]], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'le professeur choisit « après une séance de Défi calcul » : ' . $r['texte']);
+    egal(['soley' => ['ouverture' => 1]], $r['json']['reglages'], 'rangé dans classes.reglages');
+    egal('{"soley":{"ouverture":1}}', classe_en_base($classeSoley['id'])['reglages'], 'en base');
+    seance_calcul((int)$seanceHier['id'], [jour_reunion_plus(-3), jour_reunion_plus(-1)]);
+    seance_calcul((int)$seanceDuJour['id'], [jour_reunion_plus(-1), jour_reunion()]);
+    egal(SOLEY_PHRASE_CALCUL, tuile_soley($sansSeance['code'])['ferme'] ?? null, 'sans séance : la tuile dit ce qui l’ouvre');
+    egal(SOLEY_PHRASE_CALCUL, tuile_soley($seanceHier['code'])['ferme'] ?? null, 'une séance d’hier : toujours fermé aujourd’hui');
+    egal(false, array_key_exists('ferme', tuile_soley($seanceDuJour['code']) ?? ['ferme' => 1]), 'une séance finie aujourd’hui (jour de La Réunion) : ouvert');
+    // Fermé : pas de billet pour Solèy ; les autres applis en ont toujours un.
+    $b = appel('/api/eleve.php', ['code' => $sansSeance['code'], 'billet' => true, 'appli' => 'soley']);
+    egal(200, $b['code']);
+    vrai(!array_key_exists('billet', $b['json']), 'pas de billet pour Solèy fermé');
+    $b = appel('/api/eleve.php', ['code' => $sansSeance['code'], 'billet' => true]);
+    vrai(is_string($b['json']['billet'] ?? null), 'un billet pour le reste de l’espace');
+    // Un billet tiré autrement (une page ancienne, un autre onglet) n'ouvre pas Solèy fermé.
+    $x = echanger($b['json']['billet'], ['appli' => 'soley']);
+    egal([403, 'ferme', SOLEY_PHRASE_CALCUL], [$x['code'], $x['json']['motif'] ?? null, $x['json']['erreur'] ?? null], 'l’échange est refusé, avec la phrase');
+    egal(404, echanger($b['json']['billet'], ['appli' => 'soley'])['code'], 'le billet est consommé');
+    // Pas d'écriture : rien ne bouge en base.
+    $avant = lire($sansSeance['code'], 'soley')['json'];
+    $w = ecrire($sansSeance['code'], json_decode(soley_reference(), true), (int)$avant['revision'], 'soley');
+    egal([403, 'ferme', SOLEY_PHRASE_CALCUL], [$w['code'], $w['json']['motif'] ?? null, $w['json']['erreur'] ?? null], 'l’écriture est refusée');
+    $apres = lire($sansSeance['code'], 'soley');
+    egal(200, $apres['code'], 'la lecture reste permise');
+    egal($avant, $apres['json'], 'rien n’a été écrit');
+    // Ouvert pour celui qui a fini sa séance aujourd'hui : il écrit.
+    $w = ecrire($seanceDuJour['code'], json_decode(soley_reference(), true), 0, 'soley');
+    egal(200, $w['code'], 'après sa séance du jour, il enregistre');
+    $b = appel('/api/eleve.php', ['code' => $seanceDuJour['code'], 'billet' => true, 'appli' => 'soley']);
+    $x = echanger($b['json']['billet'], ['appli' => 'soley']);
+    egal([200, 'entree'], [$x['code'], $x['json']['type'] ?? null], 'et son billet ouvre Solèy');
+});
+
+verifier("soley-3 — à la main : fermé même après une séance, puis ouvert pour tous ; « toujours » n'écrit rien", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    [$sansSeance, , $seanceDuJour] = $classeSoley['eleves'];
+    $id = $classeSoley['id'];
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 2]]], ['jeton' => $jetonS1])['code']);
+    egal(SOLEY_PHRASE_FERME, tuile_soley($seanceDuJour['code'])['ferme'] ?? null, 'fermé à la main : même après une séance');
+    egal(403, ecrire($seanceDuJour['code'], json_decode(soley_reference(), true), 1, 'soley')['code'], 'pas d’écriture');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 3]]], ['jeton' => $jetonS1])['code']);
+    egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code']) ?? ['ferme' => 1]), 'ouvert à la main : même sans séance');
+    $w = ecrire($sansSeance['code'], json_decode(soley_reference(), true), (int)lire($sansSeance['code'], 'soley')['json']['revision'], 'soley');
+    egal(200, $w['code'], 'il enregistre');
+    $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 0]]], ['jeton' => $jetonS1]);
+    vrai(str_contains($r['texte'], '"reglages":{}'), 'toujours ouvert : le défaut, rien d’écrit');
+    egal(null, classe_en_base($id)['reglages'], 'en base : NULL');
+    egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code']) ?? ['ferme' => 1]), 'ouvert');
+    // Une classe qui n'a pas Solèy : son réglage reste rangé, l'élève qui
+    // l'a en plus n'en reçoit rien (il n'est jamais fermé par lui).
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 2]]], ['jeton' => $jetonS1])['code']);
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['code']);
+    egal(null, tuile_soley($sansSeance['code']), 'Solèy décoché : plus de tuile');
+    egal(200, ecrire($sansSeance['code'], json_decode(soley_reference(), true), (int)lire($sansSeance['code'], 'soley')['json']['revision'], 'soley')['code'],
+        'son travail s’enregistre comme pour toute appli retirée');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'applis' => ['defi-calcul', 'soley']], ['jeton' => $jetonS1])['code']);
+    egal(SOLEY_PHRASE_FERME, tuile_soley($sansSeance['code'])['ferme'] ?? null, 'recoché : le réglage gardé revient');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 0]]], ['jeton' => $jetonS1])['code']);
+});
+
+verifier("soley-3 — un réglage d'ouverture malformé est refusé, rien n'est écrit", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    $id = $classeSoley['id'];
+    foreach ([
+        [['soley' => ['ouverture' => 4]], 'Valeur hors des choix.', 'un choix qui n’existe pas'],
+        [['soley' => ['ouverture' => -1]], 'Valeur hors des choix.', 'un nombre négatif'],
+        [['soley' => ['ouverture' => '1']], 'Valeur hors des choix.', '« 1 » en texte'],
+        [['soley' => ['ouverture' => 1.5]], 'Valeur hors des choix.', 'un nombre à virgule'],
+        [['soley' => ['ouverture' => true]], 'Valeur hors des choix.', 'un booléen'],
+        [['soley' => ['ouverture' => null]], 'Valeur hors des choix.', 'rien'],
+        [['soley' => ['ouvert' => 1]], 'Réglage inconnu.', 'un nom inconnu'],
+        [['soley' => [1]], 'Réglage inconnu.', 'une liste'],
+        [['soley' => 'ouverture'], 'Réglage inconnu.', 'un texte'],
+    ] as [$reglages, $message, $quoi]) {
+        $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => $reglages], ['jeton' => $jetonS1]);
+        egal(400, $r['code'], "$quoi : refusé");
+        egal($message, $r['json']['erreur'] ?? null, "$quoi : le message");
+    }
+    egal(null, classe_en_base($id)['reglages'], 'rien n’est écrit');
+    // La colonne trafiquée à la main : lue avec indulgence, jamais fermée par erreur.
+    bd_test()->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute(['{"soley":{"ouverture":"2"}}', $id]);
+    egal(false, array_key_exists('ferme', tuile_soley($classeSoley['eleves'][0]['code']) ?? ['ferme' => 1]), 'une valeur abîmée en base : le défaut, ouvert');
+    bd_test()->prepare('UPDATE classes SET reglages = NULL WHERE id = ?')->execute([$id]);
+});
+
+verifier("soley-3 — la copie du moteur est servie, Mon espace et Ma classe la chargent, verifier.php la contrôle", function () use ($travail) {
+    vider_compteurs();
+    // verifier.php, remise le temps du test si un test d'avant l'a retirée.
+    $remise = !is_file($travail . '/verifier.php') && copy(dirname(__DIR__) . '/public/verifier.php', $travail . '/verifier.php');
+    $r = appel('/prof/soley-parcours.js');
+    egal(200, $r['code'], 'prof/soley-parcours.js est servi');
+    vrai(str_contains($r['texte'], 'MathsGoSoleyParcours'), 'c’est le moteur de Solèy');
+    vrai(str_contains(page('/')['texte'], 'prof/soley-parcours.js?v='), 'Mon espace le charge (avec sa version)');
+    $v = formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
+    $ligne = ($p = strpos($v['texte'], 'Moteur Solèy')) === false ? substr(strip_tags($v['texte']), 0, 400) : substr($v['texte'], max(0, $p - 120), 400);
+    vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Solèy servi localement#u', $v['texte']), 'verifier.php : la ligne est verte — ' . $ligne);
+    $infos = page('/infos.php')['texte'];
+    vrai(str_contains($infos, 'Ce que Solèy garde'), 'Infos : la page dit ce que Solèy garde');
+    vrai(str_contains($infos, 'Pas de nom de famille non plus'), 'Infos : pas de nom de famille');
+    if ($remise) @unlink($travail . '/verifier.php');
+});
+
+// ------------------------------------------- Solèy, relecture Codex n°2 (18/12/2026)
+// B2 (récompense, pas une étape du jour), B4 (ouverture : réglage de classe
+// seulement), B5 (longueurs du moteur), B6 (minuit, deux fuseaux ; séances
+// écrites par le vrai chemin de Défi calcul), B8 (couverture).
+
+// Une progression Défi calcul écrite par le VRAI chemin (api/parcours.php),
+// la référence du moteur dont les deux dernières séances finies sont celles
+// qu'on donne (B8 : plus d'insertion en base).
+function seance_calcul_par_l_api(string $code, array $deuxJours): array
+{
+    $p = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), true);
+    $p['seances'][count($p['seances']) - 2] = $deuxJours[0];
+    $p['seances'][count($p['seances']) - 1] = $deuxJours[1];
+    $avant = lire($code, 'defi-calcul')['json'];
+    return ecrire($code, $p, (int)($avant['revision'] ?? 0), 'defi-calcul');
+}
+
+verifier("soley-codex2 B2 — Solèy n'est jamais une étape du jour : refusé dans la liste, sauté s'il y est déjà, absent des portes", function () use (&$jetonS1) {
+    vider_compteurs();
+    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-jour', 'applis' => ['defi-tables', 'soley']], ['jeton' => $jetonS1]);
+    $id = $r['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    egal(false, appli_du_jour('soley'), 'le catalogue tient Solèy à l’écart de la liste du jour');
+    foreach (['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'defi-conversions', 'splat', 'cours'] as $cle) {
+        egal(appli_ouverte($cle), appli_du_jour($cle), "$cle : comme avant (une étape possible si elle est ouverte)");
+    }
+    $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-tables'], ['jeton' => $jetonS1]);
+    egal(['defi-tables'], $t['json']['classe']['portes'] ?? $t['json']['portes'] ?? null, 'la page du professeur ne reçoit pas Solèy dans les portes du jour');
+    // Relecture Codex n°3 (C7) : des requêtes VALIDES (avec leur « avant », comme la page),
+    // refusées pour la bonne raison ; le témoin Défi tables, lui, passe.
+    $r = ecrire_jour($id, ['jour' => ['soley']], $jetonS1);
+    egal([400, 'Activité pas ouverte à la classe.'], [$r['code'], $r['json']['erreur'] ?? null], 'Solèy dans la liste : refusé (le motif)');
+    $r = ecrire_jour($id, ['jour' => ['defi-tables', 'soley']], $jetonS1);
+    egal([400, 'Activité pas ouverte à la classe.'], [$r['code'], $r['json']['erreur'] ?? null], 'Solèy en deuxième étape : refusé aussi (le motif)');
+    egal(null, jour_en_base($id), 'rien d’écrit');
+    $r = ecrire_jour($id, ['jour' => ['defi-tables']], $jetonS1);
+    egal(200, $r['code'], 'le témoin : la même requête avec Défi tables seul est acceptée — ' . $r['texte']);
+    egal(['defi-tables'], jour_en_base($id), 'et rangée');
+    // Une liste rangée AVANT (la base) : Solèy y est sauté, pour la classe et pour l'élève.
+    bd_test()->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute(['{"jour":["soley","defi-tables"]}', $id]);
+    egal(['defi-tables'], identite($eleve['code'])['json']['jour'] ?? null, 'l’élève : Solèy sauté');
+    egal(['defi-tables'], jour_de_classe(classe_en_base($id) + ['applis' => 'defi-tables,soley'], []), 'la classe : Solèy sauté');
+    egal([], jour_lu('{"jour":["soley"]}', ['soley', 'defi-tables']), 'même si une porte « soley » arrivait, jamais une étape');
+    egal(['defi-tables'], portes_de_l_eleve(['applis' => ['defi-tables', 'soley'], 'reglages' => []]), 'les portes de l’élève (acces_json) : sans Solèy');
+    bd_test()->prepare('UPDATE classes SET reglages = NULL WHERE id = ?')->execute([$id]);
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+});
+
+verifier("soley-codex2 B4 — « ouverture » est un réglage de CLASSE : refusé pour un élève, ignoré en base ; Défi calcul par élève inchangé", function () use (&$jetonS1) {
+    vider_compteurs();
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-b4', 'applis' => ['defi-calcul', 'soley']], ['jeton' => $jetonS1])['json']['id'];
+    [$lea, $noe] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
+    egal(['minutes' => [10, 15], 'etage' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], choix_individuels('defi-calcul'), 'Défi calcul : tous ses choix se donnent à un élève, comme avant');
+    egal([], choix_individuels('soley'), 'Solèy : aucun');
+    $r = appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $lea['id'], 'avant' => new stdClass(),
+        'reglages' => ['soley' => ['ouverture' => 3]]], ['jeton' => $jetonS1]);
+    egal([400, 'Réglage inconnu.'], [$r['code'], $r['json']['erreur'] ?? null], 'l’ouverture donnée à un élève : refusée');
+    // La classe : « à la main, fermé ». Un réglage individuel « ouvert » traînant en base est ignoré.
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 2]]], ['jeton' => $jetonS1])['code']);
+    bd_test()->prepare('UPDATE eleves SET reglages_eleve = ? WHERE id = ?')->execute(['{"soley":{"ouverture":3},"defi-calcul":{"minutes":15}}', $lea['id']]);
+    egal(SOLEY_PHRASE_FERME, tuile_soley($lea['code'])['ferme'] ?? null, 'le réglage de la classe vaut, même avec un « ouvert » individuel en base');
+    egal(SOLEY_PHRASE_FERME, soley_fermeture_de_l_eleve(bd_test(), (int)$lea['id'], jour_reunion()), 'et pour l’écriture (api/parcours.php)');
+    egal(403, ecrire($lea['code'], json_decode(soley_reference(), true), 0, 'soley')['code'], 'pas d’écriture');
+    $i = identite($lea['code'])['json'];
+    egal(['ouverture' => 2], $i['reglages']['soley'] ?? null, 'l’élève reçoit le réglage de sa classe');
+    egal(15, $i['reglages']['defi-calcul']['minutes'] ?? null, 'Défi calcul par élève : toujours appliqué (minutes 15)');
+    // L'inverse : la classe ouverte, un « fermé » individuel en base ne ferme rien.
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 3]]], ['jeton' => $jetonS1])['code']);
+    bd_test()->prepare('UPDATE eleves SET reglages_eleve = ? WHERE id = ?')->execute(['{"soley":{"ouverture":2}}', $noe['id']]);
+    egal(false, array_key_exists('ferme', tuile_soley($noe['code']) ?? ['ferme' => 1]), 'un « fermé » individuel en base : ignoré, ouvert');
+    // Et les réglages individuels de Défi calcul passent toujours par l'API.
+    $r = appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $noe['id'], 'avant' => new stdClass(),
+        'reglages' => ['defi-calcul' => ['minutes' => 15, 'etage' => 4]]], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'Défi calcul pour un élève : accepté (la colonne avait un « soley » illisible pour lui : ignoré) — ' . $r['texte']);
+    egal(['defi-calcul' => ['minutes' => 15, 'etage' => 4]], $r['json']['reglages'] ?? null, 'rangé comme avant');
+    egal(['minutes' => 15, 'etage' => 4], array_intersect_key(identite($noe['code'])['json']['reglages']['defi-calcul'] ?? [], ['minutes' => 1, 'etage' => 1]), 'et appliqué');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+});
+
+verifier("soley-codex2 B5 — les longueurs du moteur : 10 jours d'essai, 60 jours de journal ; le reste se relit au moteur", function () {
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    $jours = [];
+    for ($k = 1; $k <= 70; $k += 1) $jours[] = (new DateTimeImmutable('2026-01-01'))->modify("+$k day")->format('Y-m-d');
+    $p = json_decode(json_encode(['version' => 1, 'epoque' => 0,
+        'n' => ['lg01' => ['o' => '2026-01-02', 'd' => '2026-03-12', 'j' => array_slice($jours, 0, 12)]],
+        'c' => new stdClass(), 'jours' => $jours, 'journal' => ['victoires' => array_fill(0, 70, 1), 'nouveaux' => array_fill(0, 70, 0)]]), false);
+    $propre = filtrer_progression('soley', $p);
+    egal(10, count($propre->n->lg01->j), '`j` : les 10 premiers jours, comme ESSAIS_JOURS');
+    egal(array_slice($jours, 0, 10), $propre->n->lg01->j, 'dans l’ordre');
+    egal(60, count($propre->jours), '`jours` : 60, comme JOURNAL_JOURS');
+    egal([60, 60], [count($propre->journal->victoires), count($propre->journal->nouveaux)], 'les colonnes du journal restent alignées');
+    // Relecture Codex n°3 (A12, C8) : QUELLES dates restent — les 60 plus RÉCENTES, comme le
+    // moteur (JOURNAL_JOURS : la fin d'une liste triée), et chaque compte reste face à SON jour.
+    $q = json_decode(json_encode(['version' => 1, 'epoque' => 0, 'n' => new stdClass(), 'c' => new stdClass(), 'jours' => $jours,
+        'journal' => ['victoires' => range(1, 70), 'nouveaux' => array_map(fn($k) => $k % 3, range(1, 70))]]), false);
+    $propre = filtrer_progression('soley', $q);
+    egal(array_slice($jours, 10), $propre->jours, 'les 60 jours les plus récents (du 12/01 au 12/03), pas les 60 premiers');
+    egal(range(11, 70), $propre->journal->victoires, 'les victoires de CES jours-là (11 à 70)');
+    egal(array_map(fn($k) => $k % 3, range(11, 70)), $propre->journal->nouveaux, 'et les nouveaux de ces jours-là');
+    // Une colonne plus courte que les jours : coupée au même rang (rien ne glisse d'une case).
+    $q->journal->victoires = range(1, 65);
+    $propre = filtrer_progression('soley', $q);
+    egal(range(11, 65), $propre->journal->victoires, 'colonne courte : du 11e au 65e, face aux jours 11 à 65');
+    // Sous la longueur, rien ne change (le cas de tout parcours écrit par le moteur).
+    $court = json_decode(json_encode(['jours' => array_slice($jours, 0, 5), 'journal' => ['victoires' => [1, 2, 3, 4, 5], 'nouveaux' => [0, 0, 1, 0, 0]]]), false);
+    egal(json_encode($court), json_encode(filtrer_progression('soley', $court)), 'sous 60 jours : identique');
+    // Les autres applis : aucune ne déclare « par_la_fin », leurs listes gardent leurs PREMIERS éléments.
+    egal(['soley'], array_keys(array_filter(CATALOGUE_APPLIS, fn($d) => isset($d['par_la_fin']))), 'seul Solèy garde la fin');
+    // Le parcours de référence et le pire cas ressortent toujours identiques (rien du moteur n'est coupé).
+    $texte = soley_reference();
+    egal(json_encode(json_decode($texte, false), JSON_UNESCAPED_UNICODE), json_encode(filtrer_progression('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'la référence, identique');
+    $pire = soley_reference('parcours-pire-soley.json');
+    egal(json_encode(json_decode($pire, false), JSON_UNESCAPED_UNICODE), json_encode(filtrer_progression('soley', json_decode($pire, false)), JSON_UNESCAPED_UNICODE), 'le pire cas, identique');
+    // Une autre appli qui a des clés « jours » ou « j » n'est pas touchée (les longueurs sont celles de Solèy).
+    egal(100, regles_progression('defi-tables')['longueurs']['jours'] ?? 100, 'Défi tables : la longueur par défaut');
+});
+
+verifier("soley-codex2 B6 — minuit à La Réunion, deux fuseaux : la règle au jour de La Réunion, et la limite d'une tablette à l'heure de Paris", function () use (&$jetonS1) {
+    // 17/12/2026 23:59:59 à La Réunion = 19:59:59 UTC ; minuit = 20:00:00 UTC.
+    $avantMinuit = (new DateTimeImmutable('2026-12-17T19:59:59Z'))->getTimestamp();
+    $apresMinuit = $avantMinuit + 1;
+    egal('2026-12-17', jour_local($avantMinuit), '23:59:59 à La Réunion : encore le 17');
+    egal('2026-12-18', jour_local($apresMinuit), 'minuit : le 18');
+    // Tablette à l'heure de La Réunion : la séance finie à 23:58 est datée du 17.
+    egal(null, soley_fermeture_pour(SOLEY_APRES_CALCUL, ['2026-12-17'], jour_local($avantMinuit)), 'à 23:59:59, la séance du soir ouvre Solèy');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, ['2026-12-17'], jour_local($apresMinuit)), 'à minuit, c’est une séance d’hier : fermé (on ne rouvre pas une séance d’hier)');
+    // Tablette à l'heure de Paris (UTC+1), séance finie à 00:30 à La Réunion le 18 = 21:30 à Paris le 17 :
+    // l'appareil la date du 17 — LIMITE DOCUMENTÉE (SOLEY.md §7) : Solèy reste fermé jusqu'à ce que
+    // l'appareil date une séance du 18 (à partir de 03:00 à La Réunion).
+    $instantSeance = (new DateTimeImmutable('2026-12-17T20:30:00Z'))->getTimestamp();
+    $jourParis = (new DateTimeImmutable('@' . $instantSeance))->setTimezone(new DateTimeZone('Europe/Paris'))->format('Y-m-d');
+    egal('2026-12-17', $jourParis, 'la tablette de Paris date la séance du 17');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, [$jourParis], jour_local($instantSeance)), 'la limite : fermé (le serveur ne rouvre pas une séance d’hier)');
+    $jourReunion = (new DateTimeImmutable('@' . $instantSeance))->setTimezone(new DateTimeZone('Indian/Reunion'))->format('Y-m-d');
+    egal(null, soley_fermeture_pour(SOLEY_APRES_CALCUL, [$jourReunion], jour_local($instantSeance)), 'la même séance sur une tablette à l’heure de La Réunion : ouvert');
+    // Le vrai chemin : la progression Défi calcul ÉCRITE par api/parcours.php (pas insérée en base).
+    vider_compteurs();
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-b6', 'applis' => ['defi-calcul', 'soley']], ['jeton' => $jetonS1])['json']['id'];
+    [$hier, $aujourdhui] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
+    egal(200, appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['soley' => ['ouverture' => 1]]], ['jeton' => $jetonS1])['code']);
+    $w = seance_calcul_par_l_api($hier['code'], [jour_reunion_plus(-2), jour_reunion_plus(-1)]);
+    egal(200, $w['code'], 'Défi calcul écrit par son API : ' . $w['texte']);
+    $w = seance_calcul_par_l_api($aujourdhui['code'], [jour_reunion_plus(-1), jour_reunion()]);
+    egal(200, $w['code'], 'Défi calcul écrit par son API (séance du jour) : ' . $w['texte']);
+    egal(SOLEY_PHRASE_CALCUL, tuile_soley($hier['code'])['ferme'] ?? null, 'séance d’hier, écrite par l’API : fermé');
+    egal(false, array_key_exists('ferme', tuile_soley($aujourdhui['code']) ?? ['ferme' => 1]), 'séance du jour, écrite par l’API : ouvert');
+    $b = appel('/api/eleve.php', ['code' => $aujourdhui['code'], 'billet' => true, 'appli' => 'soley']);
+    $e = echanger($b['json']['billet'], ['appli' => 'soley']);
+    egal([200, 'entree', $aujourdhui['code']], [$e['code'], $e['json']['type'] ?? null, $e['json']['code'] ?? null], 'et son billet ouvre Solèy (le type et le code LUS dans la réponse)');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+});
+
+verifier("soley-codex2 C6 — la copie du moteur donne au professeur les intitulés des points de cours", function () use ($racine) {
+    $copie = (string)file_get_contents($racine . '/public/prof/soley-parcours.js');
+    // Relecture Codex n°3 (C8) : la copie est le moteur, octet pour octet, et la correspondance
+    // COMPLÈTE des intitulés (tous les points de cours de la carte, chacun le sien) est comparée.
+    $moteur = (string)file_get_contents(dirname($racine) . '/outils/club_maths/soley/js/parcours.js');
+    egal(hash('sha256', $moteur), hash('sha256', $copie), 'prof/soley-parcours.js = outils/club_maths/soley/js/parcours.js');
+    $intitules = function (string $source): array {
+        if (preg_match('/const INTITULES_COURS = Object\.freeze\(\{(.*?)\}\);/s', $source, $m) !== 1) return [];
+        preg_match_all('/(c\d{2}): "([^"]*)"/u', $m[1], $paires, PREG_SET_ORDER);
+        $carte = [];
+        foreach ($paires as $p) $carte[$p[1]] = $p[2];
+        return $carte;
+    };
+    $cours = function (string $source): array {
+        if (preg_match('/const COURS = Object\.freeze\(\[(.*?)\]\.map/s', $source, $m) !== 1) return [];
+        preg_match_all('/\["(c\d{2})",/', $m[1], $ids);
+        return $ids[1];
+    };
+    $attendus = $intitules($moteur);
+    vrai(count($cours($moteur)) >= 17, 'la carte des points de cours du moteur se lit (' . count($cours($moteur)) . ')');
+    egal($cours($moteur), array_keys($attendus), 'un intitulé pour CHAQUE point de cours du moteur, dans l’ordre');
+    egal($attendus, $intitules($copie), 'la copie du professeur : la même correspondance complète');
+    egal('Le sixième', $attendus['c04'] ?? null, 'c04 : « Le sixième »');
+    vrai(str_contains($copie, 'intitule: intituleDuCours(c[0])'), 'resumeProf le rend');
+    $prof = (string)file_get_contents($racine . '/public/prof/index.php');
+    vrai(str_contains($prof, 'typeof c.intitule === "string" && c.intitule ? c.intitule'), 'la fiche l’affiche');
+});
+
+// ---------------------------------------------------------------- soley-codex4
+// Relecture Codex n°4 de Solèy (19/12/2026) : R3 (le jour de la dernière
+// victoire, « v ») et T7 (« par_la_fin » ne change RIEN aux données des autres
+// applis : comparé sur des données filtrées, pas seulement sur les déclarations).
+
+verifier("soley-codex4 R3 — « v », le jour de la dernière victoire : déclaré, gardé par le filtre, une date abîmée retirée", function () {
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    vrai(in_array('v', CATALOGUE_APPLIS['soley']['cles'], true), '« v » est une clé de Solèy');
+    $reference = json_decode(soley_reference(), false);
+    vrai(isset($reference->v) && date_reelle((string)$reference->v), 'le parcours de référence du moteur porte « v »');
+    $p = json_decode('{"version":1,"epoque":0,"n":{"lg01":{"r":"2027-01-01"}},"c":{},"jours":[],"journal":{"victoires":[],"nouveaux":[]},"v":"2027-01-02"}', false);
+    egal('2027-01-02', filtrer_progression('soley', $p)->v ?? null, 'gardé tel quel');
+    $p->v = '2027-02-30';
+    egal(false, property_exists(filtrer_progression('soley', $p), 'v'), 'une date qui n’existe pas : retirée');
+    $p->v = 'Léa';
+    egal(false, property_exists(filtrer_progression('soley', $p), 'v'), 'un texte : retiré');
+});
+
+// Le filtre tel qu'il était AVANT « par_la_fin » (relecture Codex n°3, A12) :
+// la même suite d'étapes que filtrer_progression, sans la dernière. Si
+// filtrer_progression change, cette copie doit suivre (ce test le dira).
+function filtrer_sans_par_la_fin(string $appli, object $donnees): stdClass
+{
+    $regles = regles_progression($appli);
+    $compte = 0;
+    $garder = true;
+    $propre = valeur_progression_acceptee($donnees, $regles, 0, $compte, $garder);
+    $propre = $propre instanceof stdClass ? $propre : new stdClass();
+    $emplacements = CATALOGUE_APPLIS[$appli]['emplacements'] ?? null;
+    if (is_array($emplacements)) {
+        $aSaPlace = valeur_a_sa_place($propre, $emplacements, $regles['motifs'], '', $garder);
+        $propre = $aSaPlace instanceof stdClass ? $aSaPlace : new stdClass();
+    }
+    $rangees = CATALOGUE_APPLIS[$appli]['rangees'] ?? null;
+    if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees, $donnees);
+    return $propre;
+}
+
+verifier("soley-codex4 T7 — « par_la_fin » : les données FILTRÉES des autres applis sont identiques avant et après (références, pires cas, listes trop longues)", function () {
+    require_once dirname(__DIR__) . '/public/lib/progression.php';
+    // Toutes les progressions de référence des tests (celles de Solèy à part), appliquées à CHAQUE autre appli.
+    $entrees = [];
+    foreach (glob(__DIR__ . '/parcours-*.json') ?: [] as $fichier) {
+        if (str_contains(basename($fichier), 'soley')) continue;
+        $entrees[basename($fichier)] = (string)file_get_contents($fichier);
+    }
+    vrai(count($entrees) >= 6, 'les progressions de référence des autres applis se lisent (' . count($entrees) . ')');
+    // Et, pour chaque appli, des listes TROP LONGUES sous chacune de ses clés (jours, journal…), au premier
+    // niveau et dans un objet : là où « par_la_fin » couperait par la fin s'il s'appliquait.
+    $dates = [];
+    for ($k = 0; $k < 150; $k += 1) $dates[] = (new DateTimeImmutable('2026-01-01'))->modify("+$k day")->format('Y-m-d');
+    $comparees = 0;
+    foreach (CATALOGUE_APPLIS as $appli => $fiche) {
+        if ($appli === 'soley') continue;
+        vrai(!isset($fiche['par_la_fin']), "$appli ne déclare pas « par_la_fin »");
+        $longues = [];
+        $rang = 0;
+        foreach (($fiche['cles'] ?? []) as $cle) $longues[$cle] = ($rang++ % 2) ? $dates : range(1, 150);
+        $longues['journal'] = ['victoires' => range(1, 150), 'nouveaux' => range(1, 150)];
+        $longues['jours'] = $dates;
+        $jeux = $entrees + ['listes longues' => json_encode($longues)];
+        foreach ($jeux as $nom => $texte) {
+            $donnees = json_decode($texte, false);
+            if (!is_object($donnees)) continue;
+            $avant = json_encode(filtrer_sans_par_la_fin($appli, json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
+            $apres = json_encode(filtrer_progression($appli, $donnees), JSON_UNESCAPED_UNICODE);
+            if ($avant !== $apres) { egal($avant, $apres, "$appli, $nom : rien ne change"); return; }
+            $comparees += 1;
+        }
+    }
+    vrai($comparees >= 60, "comparées : $comparees");
+    // Et pour Solèy, la même chose tant que les listes tiennent dans leur longueur (tout parcours du moteur).
+    foreach (['parcours-reference-soley.json', 'parcours-pire-soley.json'] as $nom) {
+        $texte = soley_reference($nom);
+        egal(json_encode(filtrer_sans_par_la_fin('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE),
+            json_encode(filtrer_progression('soley', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), "Solèy, $nom : identique");
     }
 });
 

@@ -343,7 +343,73 @@ function filtrer_progression(string $appli, object $donnees): stdClass
     // Puis, pour une appli qui les déclare, ses rangées à places numérotées.
     $rangees = CATALOGUE_APPLIS[$appli]['rangees'] ?? null;
     if (is_array($rangees)) $propre = rangees_conformes($propre, $rangees, $donnees);
+    // Puis, pour une appli qui les déclare, ses listes gardées PAR LA FIN.
+    $parLaFin = CATALOGUE_APPLIS[$appli]['par_la_fin'] ?? null;
+    if (is_array($parLaFin)) $propre = listes_par_la_fin($propre, $parLaFin, $regles, $donnees);
     return $propre;
+}
+
+// Relecture Codex n°3 de Solèy (18/12/2026, A12) : une liste déclarée
+// (« listes », « longueurs ») trop longue se coupe à sa longueur en gardant
+// ses PREMIERS éléments — le journal de Solèy, lui, garde ses jours les plus
+// RÉCENTS (le moteur les écrit triés, et ne garde que les 60 derniers). Avec
+// « par_la_fin », une appli déclare une liste de référence et les listes
+// ALIGNÉES sur elle (même rang = même jour) :
+//   'par_la_fin' => ['jours' => ['journal.victoires', 'journal.nouveaux']]
+// La référence trop longue garde ses DERNIERS éléments, et chaque liste
+// alignée est coupée au MÊME rang de départ (dates et compteurs restent
+// face à face). La forme et la longueur sont celles de « listes » et
+// « longueurs » ; la liste est relue dans ce qui a été REÇU ($brut). Une
+// référence qui tient dans sa longueur ne change rien : sans cette clé, ou
+// sous la longueur, le filtre se comporte exactement comme avant.
+function listes_par_la_fin(stdClass $propre, array $parLaFin, array $regles, object $brut): stdClass
+{
+    foreach ($parLaFin as $reference => $alignees) {
+        $recue = valeur_au_chemin($brut, (string)$reference);
+        if (!is_array($recue) || !is_array(valeur_au_chemin($propre, (string)$reference))) continue;
+        $longueur = $regles['longueurs'][derniere_cle((string)$reference)] ?? PROGRESSION_LISTE_MAX;
+        $debut = max(0, count($recue) - $longueur);
+        if ($debut === 0) continue;
+        foreach (array_merge([(string)$reference], is_array($alignees) ? $alignees : []) as $chemin) {
+            $chemin = (string)$chemin;
+            $cle = derniere_cle($chemin);
+            $forme = $regles['listes'][$cle] ?? null;
+            $liste = valeur_au_chemin($brut, $chemin);
+            if (!is_array($forme) || !is_array($liste) || !is_array(valeur_au_chemin($propre, $chemin))) continue;
+            $taille = $regles['longueurs'][$cle] ?? PROGRESSION_LISTE_MAX;
+            poser_au_chemin($propre, $chemin, array_map(fn($v) => valeur_de_liste($v, $forme), array_slice(array_values($liste), $debut, $taille)));
+        }
+    }
+    return $propre;
+}
+
+function derniere_cle(string $chemin): string
+{
+    $morceaux = explode('.', $chemin);
+    return (string)end($morceaux);
+}
+
+// La valeur au chemin « a.b » d'objets décodés (stdClass), ou null.
+function valeur_au_chemin(object $objet, string $chemin): mixed
+{
+    $ici = $objet;
+    foreach (explode('.', $chemin) as $cle) {
+        if (!is_object($ici) || !property_exists($ici, $cle)) return null;
+        $ici = $ici->{$cle};
+    }
+    return $ici;
+}
+
+function poser_au_chemin(stdClass $objet, string $chemin, mixed $valeur): void
+{
+    $morceaux = explode('.', $chemin);
+    $derniere = array_pop($morceaux);
+    $ici = $objet;
+    foreach ($morceaux as $cle) {
+        if (!is_object($ici) || !property_exists($ici, $cle)) return;
+        $ici = $ici->{$cle};
+    }
+    if (is_object($ici)) $ici->{$derniere} = $valeur;
 }
 
 // Lot F de Défi conversions, correctif après Codex (13/12/2026, bloquant 3) :

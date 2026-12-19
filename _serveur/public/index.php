@@ -27,6 +27,8 @@ $versionCalcul = version_moteur('defi_calcul_mon_parcours.js');
 // moteur de la progression.
 $versionConversionsCarte = version_moteur('conversions_carte.js');
 $versionConversions = version_moteur('defi_conversions_parcours.js');
+// Solèy (étape 3, 18/12/2026) : la copie du moteur du jeu (resumeTuile).
+$versionSoley = version_moteur('soley-parcours.js');
 // Correctif K1 de Défi calcul (26/11/2026, relecture de Codex) : le FORMAT
 // que sait lire un moteur servi d'ici (sa ligne « const VERSION = 12; »). La
 // page l'annonce en lisant le parcours (api/parcours.php : le serveur ne sert
@@ -498,6 +500,13 @@ try {
   .porte-ligne .coffres-niveau svg { width: 22px; height: 22px; }
   .porte-ligne.avec-dessin { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; -webkit-line-clamp: unset; }
   .porte-ligne .cle { font-weight: 800; color: #7a5a00; white-space: nowrap; }
+  /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, grisée,
+     sans lien ; la phrase dit ce qui l'ouvre. */
+  .porte.fermee { cursor: default; border-bottom-style: dashed; }
+  .porte.fermee .icone { opacity: .55; }
+  .porte.fermee .porte-nom { color: #4d5d72; }
+  .porte-ligne.ferme { color: #4d5d72; font-weight: 800; -webkit-line-clamp: 3; }
+  @media (hover: hover) { .porte.fermee:hover { border-color: rgba(16, 41, 74, .08); border-bottom-color: var(--porte-bord, var(--teal)); } }
   /* L'insigne : ce que l'élève a gagné, en haut à droite. Les quatre ont la
      même forme et la même taille ; pas d'insigne tant que rien n'est gagné. */
   .insigne { position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 5px;
@@ -779,6 +788,12 @@ try {
   // Rien n'y entre que ce que la page a déjà affiché ; tout en ressort par
   // textContent, et une tuile ne mène qu'à une adresse de mathsgo.re.
   const CLE_COPIE = "mathsgo-suivi-espace";
+  // Relecture Codex n°2 de Solèy (B1, 18/12/2026) : une porte que le serveur
+  // dit FERMÉE (« ferme » : sa phrase, Solèy) le reste dans la copie — avant,
+  // au retour d'une appli (ou hors ligne), la tuile fermée redevenait un lien.
+  // Une chaîne courte seulement (120 signes), relue à chaque passage :
+  // lireCopie, garderCopie et ouvrir le font chacune sur place (une ligne),
+  // pour rester des fonctions qui se suffisent.
   function oublierCopie() {
     try { stockage()?.removeItem(CLE_COPIE); } catch (_) {}
   }
@@ -788,6 +803,11 @@ try {
     if (!copie || typeof copie !== "object" || copie.code !== code || !Array.isArray(copie.applis)) return null;
     copie.applis = copie.applis.filter(appli => appli && typeof appli === "object" && typeof appli.cle === "string"
       && typeof appli.url === "string" && /^https:\/\/mathsgo\.re\//.test(appli.url));
+    // (B1 : « ferme » relu comme ce qui vient du serveur, sinon retiré.)
+    copie.applis.forEach(appli => {
+      const ferme = typeof appli.ferme === "string" ? appli.ferme.trim().slice(0, 120) : "";
+      if (ferme) appli.ferme = ferme; else delete appli.ferme;
+    });
     if (!copie.jauges || typeof copie.jauges !== "object" || Array.isArray(copie.jauges)) copie.jauges = {};
     if (!copie.haut || typeof copie.haut !== "object") copie.haut = null;
     // Lot B2 : la liste du jour de la classe, gardée avec le reste — sinon,
@@ -826,9 +846,10 @@ try {
       code,
       prenom: typeof donnees.prenom === "string" ? donnees.prenom : "",
       classe: typeof donnees.classe === "string" ? donnees.classe : "",
-      applis: (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => ({
+      applis: (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => Object.assign({
         cle: appli.cle, nom: appli.nom, description: appli.description, url: appli.url,
-        ancre: appli.ancre || null, disponible: true})),
+        ancre: appli.ancre || null, disponible: true},
+        typeof appli.ferme === "string" && appli.ferme.trim() ? {ferme: appli.ferme.trim().slice(0, 120)} : {})),
       jauges: jauges || {},
       haut: hautCourant || (ancienne ? ancienne.haut : null),
       // Lot B2 : la liste du jour (relue par lireCopie).
@@ -1224,10 +1245,17 @@ try {
       const reponse = await fetch("api/eleve.php", {
         method: "POST",
         headers: {"Content-Type": "text/plain;charset=UTF-8"},
-        body: JSON.stringify({code, billet: true}),
+        // (Étape 3 de Solèy, 18/12/2026 : la page dit pour QUELLE appli —
+        // le serveur ne tire pas de billet pour une appli fermée ; sans
+        // appli, « undefined » ne part pas.)
+        body: JSON.stringify({code, billet: true, appli: (appli && appli.cle) || undefined}),
         cache: "no-store"
       });
       const donnees = await reponse.json().catch(() => null);
+      // Fermée depuis le dessin (Solèy, « ferme ») : on ne part pas, l'espace
+      // est relu et la tuile se redessine fermée.
+      if (reponse.ok && donnees && donnees.ok && Array.isArray(donnees.applis) && appli
+        && donnees.applis.some(a => a && a.cle === appli.cle && typeof a.ferme === "string" && a.ferme.trim())) return false;
       if (reponse.ok && donnees && donnees.ok && typeof donnees.billet === "string") {
         if (appli && Array.isArray(donnees.applis)
           && !donnees.applis.some(a => a && a.cle === appli.cle && a.disponible && a.url === appli.url)) return false;
@@ -1461,6 +1489,23 @@ try {
           // Rien d'encore gagné ni tenu : pas d'insigne (la ligne des six
           // ceintures suffit).
           ceintureConv: ici && (fait || c.portee) ? {nom: ici.nom, couleur: couleurDe(ici.n), rempli: ici.gagnee ? 1 : (ici.total ? ici.tenues / ici.total : 0)} : null};
+      }
+    },
+    // Solèy (étape 3, 18/12/2026) : « 4 niveaux réussis sur 81 » et, en
+    // insigne, les petits soleils gagnés (« ☀ 9 »). Rien tant qu'aucun
+    // niveau n'est réussi (la règle commune). Les mots du compte sont ceux du
+    // moteur (resumeTuile), le même fichier que l'appli.
+    "soley": {
+      url: "prof/soley-parcours.js?v=<?= htmlspecialchars($versionSoley, ENT_QUOTES) ?>",
+      global: "MathsGoSoleyParcours",
+      lecteur: (P, brut) => {
+        const resume = P.resumeTuile(brut);
+        if (!resume || resume.vide || !Number.isInteger(resume.reussis) || resume.reussis < 1) return null;
+        return {
+          fait: resume.reussis, total: resume.total,
+          compte: typeof resume.lignes[0] === "string" ? resume.lignes[0] : "",
+          soleils: Number.isInteger(resume.soleils) && resume.soleils > 0 ? resume.soleils : 0
+        };
       }
     }
   };
@@ -1982,6 +2027,13 @@ try {
       insigne.append(dessinCoffre(), document.createTextNode(`Niveau ${jauge.niveauGagne}`));
       return insigne;
     }
+    // Solèy (étape 3) : les petits soleils gagnés.
+    if (cle === "soley" && Number.isInteger(jauge.soleils) && jauge.soleils > 0) {
+      insigne.classList.add("soleils");
+      insigne.textContent = `☀ ${jauge.soleils}`;
+      insigne.setAttribute("aria-label", `${jauge.soleils} petit${jauge.soleils > 1 ? "s" : ""} soleil${jauge.soleils > 1 ? "s" : ""}`);
+      return insigne;
+    }
     return null;
   }
 
@@ -2029,17 +2081,29 @@ try {
     return ligne;
   }
 
+  // Solèy (étape 3, 18/12/2026) : une porte que le serveur dit FERMÉE
+  // (« ferme » : la phrase, api/eleve.php) — le réglage d'ouverture de la
+  // classe. Seulement une chaîne courte ; tout le reste vaut « ouverte ».
+  function phraseFermee(appli) {
+    return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
+  }
+
   function porteDe(appli, jauge, donnees, code, nCours) {
     const li = document.createElement("li");
     if (PORTES_LONGUES.includes(appli.cle)) li.className = "long";
-    const porte = document.createElement("a");
-    porte.className = "porte";
+    const fermee = phraseFermee(appli);
+    // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
+    // serveur ne donnerait pas de billet), elle dit seulement ce qui l'ouvre.
+    const porte = document.createElement(fermee ? "div" : "a");
+    porte.className = fermee ? "porte fermee" : "porte";
     // La clé vient du catalogue du serveur, pas de l'élève.
     porte.dataset.cle = appli.cle;
     const teinte = Object.prototype.hasOwnProperty.call(TEINTES, appli.cle) ? TEINTES[appli.cle] : TEINTE_DEFAUT;
     porte.style.setProperty("--porte-fond", teinte.fond);
     porte.style.setProperty("--porte-bord", teinte.bord);
-    if (appli.cle === "cours") { porte.id = "cours-lien"; porte.href = "#cours"; }
+    if (fermee) {
+      porte.setAttribute("aria-disabled", "true");
+    } else if (appli.cle === "cours") { porte.id = "cours-lien"; porte.href = "#cours"; }
     else {
       // Le billet de l'entrée sert de secours (clic du milieu, « ouvrir dans
       // un nouvel onglet ») ; un clic ordinaire en demande un frais.
@@ -2052,7 +2116,14 @@ try {
     const nom = document.createElement("strong");
     nom.className = "porte-nom";
     nom.textContent = appli.nom;
-    textes.append(nom, ligneDe(appli.cle, jauge, nCours));
+    if (fermee) {
+      // La phrase à la place de la ligne : « Solèy s'ouvre après ta séance
+      // de Défi calcul. » Ce qui est déjà gagné reste en insigne.
+      const ligne = document.createElement("span");
+      ligne.className = "porte-ligne ferme";
+      ligne.textContent = fermee;
+      textes.append(nom, ligne);
+    } else textes.append(nom, ligneDe(appli.cle, jauge, nCours));
     porte.append(textes);
     if (appli.cle === "splat" && jauge && Array.isArray(jauge.mondes)) {
       const mondes = document.createElement("span");
@@ -2108,8 +2179,14 @@ try {
   function sansBloc(jour) {
     return Array.isArray(jour) && jour.length === 1 && jour[0] === JOUR_AUCUN;
   }
-  function etapesDuJour(visibles, jour) {
+  // Relecture Codex n°2 de Solèy (B2, décision du chef de chantier, 18/12/2026) :
+  // Solèy est une RÉCOMPENSE, pas une tâche du jour — jamais une étape, ni de
+  // la liste du professeur (le serveur ne l'y met plus ; une liste ancienne
+  // qui le nommerait est ignorée ici aussi), ni du mode automatique.
+  const HORS_DU_JOUR = ["soley"];
+  function etapesDuJour(visiblesTous, jour) {
     if (sansBloc(jour)) return [];
+    const visibles = visiblesTous.filter(appli => !HORS_DU_JOUR.includes(appli.cle));
     if (Array.isArray(jour) && jour.length) {
       const choisies = [];
       jour.forEach(cle => {
@@ -2169,7 +2246,8 @@ try {
     const ensuite = $("jour-ensuite");
     const chemin = $("jour-chemin");
     const faitsDuJour = $("jour-faits");
-    const liste = etapesDuJour(visibles, donnees.jour);
+    // (Solèy fermé, étape 3 : une porte fermée n'est jamais l'étape du jour.)
+    const liste = etapesDuJour(visibles.filter(appli => !(typeof appli.ferme === "string" && appli.ferme.trim())), donnees.jour);
     if (!liste.length) { carte.hidden = true; return; }
     const faits = espace ? espace.faits : [];
     const estFaite = appli => appli.cle !== "cours"
@@ -2762,6 +2840,11 @@ try {
     // Une réouverture (retour dans l'onglet, précédent, fin de la question)
     // ne demande rien au serveur si l'absence a duré : la question d'abord.
     if (silencieux && verifierGarde()) return;
+    // Les portes fermées d'une liste de tuiles, en un texte comparable (la
+    // copie et la réponse du serveur disent-elles la même chose ? B1).
+    const fermes = applis => JSON.stringify((Array.isArray(applis) ? applis : [])
+      .filter(appli => appli && typeof appli.ferme === "string" && appli.ferme.trim())
+      .map(appli => [appli.cle, appli.ferme.trim().slice(0, 120)]));
     const moi = ++ouverture;
     afficherErreur("");
     // Lot 8 : au retour dans l'onglet, la dernière copie de l'espace est
@@ -2829,6 +2912,12 @@ try {
       // jauge lente n'était pas lue. Les jauges fraîches complètent ensuite.
       // Une réponse qui ne change pas la liste : un seul redessin, comme avant.
       if (copie && JSON.stringify(jourPourLaCopie(donnees)) !== JSON.stringify(copie.jour || [])) {
+        afficherEspace(donnees, code, copie.jauges);
+        garderCopie(code, donnees, copie.jauges);
+      } else if (copie && fermes(donnees.applis) !== fermes(copie.applis)) {
+        // Relecture Codex n°2 de Solèy (B1) : de même quand une porte s'ouvre
+        // ou se ferme — la tuile fermée de la copie ne reste pas un lien, ni
+        // l'inverse.
         afficherEspace(donnees, code, copie.jauges);
         garderCopie(code, donnees, copie.jauges);
       }

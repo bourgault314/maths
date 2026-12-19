@@ -21,6 +21,11 @@ $versionSplat = is_file($moteurSplat) ? substr(md5_file($moteurSplat), 0, 10) : 
 // l'onglet Coffres magiques d'une classe.
 $moteurCoffres = __DIR__ . '/coffres-parcours.js';
 $versionCoffres = is_file($moteurCoffres) ? substr(md5_file($moteurCoffres), 0, 10) : '0';
+// Solèy (étape 3, 18/12/2026) : le moteur du jeu (copie de
+// outils/club_maths/soley/js/parcours.js), chargé seulement quand on ouvre
+// l'onglet Solèy d'une classe.
+$moteurSoley = __DIR__ . '/soley-parcours.js';
+$versionSoley = is_file($moteurSoley) ? substr(md5_file($moteurSoley), 0, 10) : '0';
 // Lot « Qui voit quoi », lot 4b (24/10/2026) : le moteur d'Anzan (copie de
 // outils/calcul_mental/flash_anzan_parcours.js, déposée au lot 4a), chargé
 // seulement quand on ouvre l'onglet Anzan d'une classe.
@@ -472,6 +477,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Défi calcul (lot 1 « la séance ») : la durée et le palier, des choix ronds. */
   .regler .choix-nombre .case-a-cocher { min-width: 52px; }
   .regler .choix-nombre + .aide { margin-top: 2px; }
+  /* Solèy (étape 3, 18/12/2026) : « Ouvert en ce moment », sous le choix
+     « à la main », et l'avertissement d'une classe sans Défi calcul. */
+  .regler .soley-maintenant { margin: 0 0 8px 28px; }
+  .regler .aide.attention { color: #8a4b00; font-weight: 700; }
   /* Lot K2 : les six ceintures, l'une sous l'autre (planche K2-6). */
   .regler .choix-colonne { flex-direction: column; align-items: flex-start; }
   /* Lot K2 : l'explication sous la question d'une boîte (« Recommencer à
@@ -1929,6 +1938,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
         <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
         <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
+        <button type="button" data-appli="soley" aria-pressed="false">Solèy</button>
       </div>
       <div class="onglets onglets-classe" role="group" aria-label="La classe">
       <button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" aria-label="Élèves" title="Élèves : prénoms, codes, papiers" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="mot">Élèves</span></button>
@@ -2281,6 +2291,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th class="large">Mondes</th>
             <th><button type="button" data-tri="etapes">Étapes réussies</button></th>
             <th><button type="button" data-tri="date">Dernière activité</button></th>
+            <th></th>
+            <th class="fin"></th>
+          </tr>
+          <!-- L'onglet Solèy (étape 3, 18/12/2026) : les niveaux réussis, les
+               petits soleils, le niveau où il bloque, le dernier jour de jeu. -->
+          <tr id="entete-soley" hidden>
+            <th><button type="button" data-tri="prenom">Élève</button></th>
+            <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
+            <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
+            <th class="large">Bloque sur</th>
+            <th><button type="button" data-tri="date">Dernier jour</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2828,7 +2849,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // autres, mais SANS SUIVI — aucune progression, rien dans « La classe »,
     // le bilan ou la fiche d'un élève (sansSuivi). Son onglet montre ce que
     // voient les élèves ; « Régler les cours » ouvre chapitres et fiches.
-    {cle: "cours", nom: "Cours", unite: ["fiche", "fiches"], sansSuivi: true}
+    {cle: "cours", nom: "Cours", unite: ["fiche", "fiches"], sansSuivi: true},
+    // Solèy (étape 3, 18/12/2026) : en dernier, comme au catalogue. Le
+    // serveur compte les niveaux joués (son compteur « n »). `sansSemaine` :
+    // son moteur n’a pas de resumeSuivi, il n’entre pas encore dans les
+    // colonnes de « La classe » ; son onglet et la fiche de l’élève, si.
+    // (Apostrophes courbes ici : les tests lisent ce tableau en sautant les
+    // textes entre apostrophes droites.)
+    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"], sansSemaine: true}
   ];
   // Le dernier choix, retenu le temps de l'onglet.
   const CLE_APPLI = "mathsgo-suivi-prof-appli";
@@ -2839,6 +2867,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le moteur de Coffres magiques, de même (lot « Coffres magiques sur le
   // suivi », 21/10/2026) : chargé à la première ouverture de son onglet.
   const MOTEUR_COFFRES = "coffres-parcours.js?v=<?= htmlspecialchars($versionCoffres, ENT_QUOTES) ?>";
+  // Le moteur de Solèy, de même (étape 3) : chargé à la première ouverture
+  // de son onglet.
+  const MOTEUR_SOLEY = "soley-parcours.js?v=<?= htmlspecialchars($versionSoley, ENT_QUOTES) ?>";
   // Le moteur d'Anzan, de même (lot 4b) : chargé à la première ouverture de
   // son onglet.
   const MOTEUR_ANZAN = "flash_anzan_parcours.js?v=<?= htmlspecialchars($versionAnzan, ENT_QUOTES) ?>";
@@ -2871,12 +2902,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // ce qui revient aujourd’hui, le dernier jour.
     "defi-conversions": ["prenom", "c-ceinture", "c-etoiles", "c-revoir", "date"],
     "splat": ["prenom", "etapes", "date"],
-    "cours": ["prenom"]
+    "cours": ["prenom"],
+    // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
+    "soley": ["prenom", "soley-reussis", "soley-soleils", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
   let COFFRES = window.MathsGoCoffresParcours || null;
   let chargementCoffres = null;
+  let SOLEY = window.MathsGoSoleyParcours || null;
+  let chargementSoley = null;
   let ANZAN = window.MathsGoFlashAnzanParcours || null;
   let chargementAnzan = null;
   // Défi calcul (lot 2b) : le noyau et le moteur de progression, et la carte
@@ -3468,6 +3503,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } catch (_) { return vide; }
   }
 
+  // Solèy (étape 3, 18/12/2026) : la ligne d'un élève, lue par le moteur
+  // (prof/soley-parcours.js, resumeProf) et par lui seul. Le moteur relit et
+  // borne tout ; un élève sans parcours n'a rien de commencé.
+  function lireSoley(brut) {
+    const vide = {reussis: 0, total: 0, soleils: 0, soleilsMax: 0, dernierReussi: null, bloqueSur: null,
+      derniereActivite: null, mondes: [], cours: [], commence: false, lisible: false};
+    if (!SOLEY) return vide;
+    try {
+      const r = SOLEY.resumeProf(brut || null);
+      return Object.assign({}, r, {commence: r.reussis > 0 || Boolean(r.derniereActivite), lisible: true});
+    } catch (_) { return vide; }
+  }
+
   // Lot « Qui voit quoi », lot 4b (24/10/2026) : la ligne Anzan d'un élève,
   // lue par le moteur (prof/flash_anzan_parcours.js) et par lui seul — la page
   // ne touche jamais aux séances du parcours. resumeProf rend le compte (les
@@ -3700,7 +3748,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // quoi » : classe + ajouts, eleve.acces), les autres lecteurs l'ignorent.
   function elevesLus(cle, liste) {
     const lire = cle === "splat" ? lireSplat : cle === "coffres" ? lireCoffres : cle === "flash-anzan" ? lireAnzan
-      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : lireProgression;
+      : cle === "defi-calcul" ? lireCalcul : cle === "defi-conversions" ? lireConversions : cle === "soley" ? lireSoley : lireProgression;
     return (liste || []).map(eleve => Object.assign({}, eleve, {lu: lire(eleve.parcours, eleve)}));
   }
 
@@ -3806,6 +3854,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "c-etoiles") return eleve.lu.commence ? eleve.lu.tenues : -1;
       if (tri.colonne === "c-revoir") return eleve.lu.commence ? eleve.lu.dues : -1;
       if (tri.colonne === "date" && appliAffichee === "defi-conversions") return eleve.lu.dernier || "";
+      // Solèy (étape 3) : les niveaux réussis, puis les soleils ; le dernier
+      // jour de jeu lu dans le parcours.
+      if (tri.colonne === "soley-reussis") return eleve.lu.commence ? (eleve.lu.reussis || 0) * 1000 + (eleve.lu.soleils || 0) : -1;
+      if (tri.colonne === "soley-soleils") return eleve.lu.commence ? eleve.lu.soleils || 0 : -1;
+      if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
       if (tri.colonne === "semaine") return eleve.lu.ordreSemaines;
@@ -4177,9 +4230,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Un nombre et son nom ne se séparent pas en fin de ligne (espaces insécables).
     return `${part.avec} élève${part.avec > 1 ? "s" : ""} sur ${part.total}`;
   }
+  // (Relecture Codex n°2 de Solèy, B2, 18/12/2026 : Solèy est une
+  // récompense, jamais une étape — le serveur ne le propose plus, et la page
+  // ne le montre pas même si une réponse ancienne le nommait.)
+  const HORS_DU_JOUR = ["soley"];
   function portesDuJour() {
     const portes = classe ? clesLues(classe.portes) : [];
-    return APPLIS.filter(appli => portes.includes(appli.cle)).map(appli => appli.cle);
+    return APPLIS.filter(appli => portes.includes(appli.cle) && !HORS_DU_JOUR.includes(appli.cle)).map(appli => appli.cle);
   }
   // Les portes d'une réponse du serveur (tableau, classes.modifier, le
   // « classe_portes » de eleves.acces), posées sur la classe de la page.
@@ -5053,8 +5110,63 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       calcul: cle === "defi-calcul" ? calculDeLaClasse() : null,
       cours: cle === "cours" ? coursDeLaClasse() : null,
       coursPlus: cle === "cours" ? coursPlusDesEleves() : null,
+      // Solèy (étape 3, 18/12/2026) : quand il s'ouvre (0 à 3, voir
+      // OUVERTURES_SOLEY).
+      soley: cle === "soley" ? ouvertureDeLaClasse() : null,
       listes, entiers, parNumero
     };
+  }
+
+  // Solèy (étape 3, 18/12/2026, idée de Gwenaël) : QUAND le jeu s'ouvre aux
+  // élèves de la classe — une seule question, trois choix. Rangé dans
+  // classes.reglages.soley.ouverture (lib/applis.php, soley_fermeture : c'est
+  // le SERVEUR qui applique la règle — tuile fermée, pas de billet, pas
+  // d'écriture). 0 « toujours ouvert » (le défaut : rien d'écrit) ; 1 « après
+  // une séance de Défi calcul » (le jour où l'élève en a fini une, heure de
+  // La Réunion) ; « à la main » : 2 fermé, 3 ouvert, jusqu'à ce que le
+  // professeur change.
+  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3;
+  function ouvertureDeLaClasse() {
+    const r = (classe && classe.reglages && classe.reglages.soley) || {};
+    return [SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
+  }
+  // La ligne de l'onglet : en mots courts.
+  function texteOuvertureSoley(valeur) {
+    if (valeur === SOLEY_APRES_CALCUL) return "s’ouvre après une séance de Défi calcul";
+    if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment";
+    if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment";
+    return "toujours ouvert";
+  }
+  function choixOuvertureSoley() {
+    const b = reglage.brouillon;
+    const manuel = b.soley === SOLEY_MANUEL_FERME || b.soley === SOLEY_MANUEL_OUVERT;
+    const aide = b.soley === SOLEY_APRES_CALCUL
+      ? "Le jour où l’élève a fini une séance de Défi calcul, Solèy s’ouvre jusqu’à minuit. Avant, sa tuile dit : « Solèy s’ouvre après ta séance de Défi calcul. »"
+      : manuel
+        ? "Solèy reste comme tu le laisses, jusqu’à ce que tu changes. Fermé, sa tuile dit : « Solèy est fermé pour l’instant. »"
+        : "Solèy est dans l’espace des élèves à tout moment.";
+    const morceaux = choixRonds("regler-soley-ouverture", "Quand Solèy s’ouvre",
+      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_CALCUL, "Après une séance de Défi calcul"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
+      manuel ? SOLEY_MANUEL_FERME : b.soley,
+      n => {
+        // Choisir « à la main » le laisse FERMÉ (le plus prudent), sauf s'il
+        // était déjà ouvert à la main.
+        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME) : n;
+        dessinerReglerEnGardant("regler-soley-ouverture");
+      }, aide);
+    enColonne(morceaux);
+    if (manuel) {
+      const interrupteur = caseACocher("Ouvert en ce moment", b.soley === SOLEY_MANUEL_OUVERT, coche => {
+        b.soley = coche ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME;
+      }, "Décoché : la tuile reste grisée dans l’espace des élèves.");
+      interrupteur.classList.add("soley-maintenant");
+      morceaux.splice(2, 0, interrupteur);
+    }
+    // Une classe sans Défi calcul : personne ne finira de séance.
+    if (b.soley === SOLEY_APRES_CALCUL && !parLaClasse("defi-calcul")) {
+      morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas Défi calcul : Solèy restera fermé à ceux qui ne l’ont pas.`));
+    }
+    return morceaux;
   }
 
   function copierEtat(etat) {
@@ -5063,7 +5175,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const parNumero = {};
     Object.keys(etat.parNumero).forEach(cle => { parNumero[cle] = new Set(etat.parNumero[cle]); });
     return {cle: etat.cle, classeOuverte: etat.classeOuverte, records: etat.records, calcul: etat.calcul ? copierCalcul(etat.calcul) : null,
-            cours: etat.cours ? copierCours(etat.cours) : null,
+            cours: etat.cours ? copierCours(etat.cours) : null, soley: etat.soley,
             coursPlus: etat.coursPlus ? new Map([...etat.coursPlus].map(([id, qui]) => [id, new Set(qui)])) : null,
             listes, entiers: new Set(etat.entiers), parNumero};
   }
@@ -5093,7 +5205,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (parLaClasse(cle)) {
       fermee.hidden = true;
       ligne.hidden = false;
-      const fort = el("strong", "", `Ouvert à toute la ${classe.libelle}`);
+      // Solèy (relecture Codex n°3, B8) : « Visible par toute la 405 · fermé
+      // en ce moment » — la tuile est dans l'espace de chacun, et l'ouverture
+      // du jeu se dit après (« Ouvert à toute la 405 · fermé » se contredisait).
+      const fort = el("strong", "", cle === "soley" ? `Visible par toute la ${classe.libelle}` : `Ouvert à toute la ${classe.libelle}`);
       etat.append(point, fort);
       const details = detailsDeLaClasse(cle);
       if (details.length) etat.append(" ", el("span", "", `· ${details.join(" · ")}`));
@@ -5140,6 +5255,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const details = [];
     if (cle === "defi-tables") details.push(recordsOuvertsPourLaClasse() ? "les records sont ouverts" : "sans les records");
     if (cle === "defi-calcul") details.push(...texteCalcul(calculDeLaClasse()));
+    if (cle === "soley") details.push(texteOuvertureSoley(ouvertureDeLaClasse()));
     // Cours (lot « cours-appli-3 ») : rien pour la classe mais des élèves
     // en plus — la tuile apparaît pour eux, la ligne ne dit plus le contraire.
     const coursEnPlus = cle === "cours" ? elevesCoursEnPlus().length : 0;
@@ -5292,7 +5408,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     messager("regler-message", "", "");
     // La classe l'a : ses réglages pour la classe, puis ce qui est fermé à la
     // classe, à ouvrir en plus à quelques élèves.
-    if (cle === "defi-tables" || cle === "defi-calcul" || listes.length) corps.append(el("h3", "", "Pour la classe"));
+    if (cle === "defi-tables" || cle === "defi-calcul" || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
+    // Solèy (étape 3) : une seule question, quand il s'ouvre.
+    if (cle === "soley") { corps.append(...choixOuvertureSoley()); return; }
     if (cle === "defi-tables") {
       corps.append(caseACocher("🏆 Les records", b.records, coche => { b.records = coche; },
         `Le concours de temps des Légendes des tables. Décoché : la ${classe.libelle} ne le voit pas et n’y apparaît pas.`));
@@ -5766,6 +5884,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (b.cle === "defi-tables" && b.records !== depart.records) pourLAppli.records = b.records;
       if (b.cle === "defi-calcul" && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
       if (b.cle === "defi-calcul" && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
+      if (b.cle === "soley" && b.soley !== depart.soley) pourLAppli.ouverture = b.soley;
       // L'appli Cours : les trois listes partent ensemble dès que l'une change.
       if (b.cle === "cours" && !memesCours(b.cours, depart.cours)) Object.assign(pourLAppli, coursEnvoye(b.cours));
       (LISTES_PAR_ELEVE[b.cle] || []).forEach(liste => {
@@ -5864,9 +5983,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if ("records" in voulu && neuf.records !== b.records) return false;
     if ("minutes" in voulu && neuf.calcul.minutes !== b.calcul.minutes) return false;
     if ("etage" in voulu && neuf.calcul.palier !== b.calcul.palier) return false;
+    if ("ouverture" in voulu && neuf.soley !== b.soley) return false;
     if (("chapitres" in voulu || "sans" in voulu || "avec" in voulu) && !memesCours(neuf.cours, b.cours)) return false;
     return Object.keys(voulu).every(nom => {
-      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
+      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "ouverture" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
       const a = [...b.listes[nom]].sort((x, y) => x - y).join(",");
       const c = [...(neuf.listes[nom] || [])].sort((x, y) => x - y).join(",");
       return a === c;
@@ -6267,6 +6387,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "defi-calcul") { dessinerTableauCalcul(corps, ecriture, lignes); fin(); return; }
     // Défi conversions (lot 5) : son onglet simple.
     if (appliAffichee === "defi-conversions") { if (vue === "appli") dessinerTableauConversions(corps, ecriture, lignes); fin(); return; }
+    // Solèy (étape 3) : son onglet simple.
+    if (appliAffichee === "soley") { dessinerTableauSoley(corps, ecriture, lignes); fin(); return; }
 
     lignes.forEach(eleve => {
       const ligne = document.createElement("tr");
@@ -6672,6 +6794,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else if (appli === "coffres") zone.append(contenuCoffres(eleve));
       else if (appli === "defi-calcul") zone.append(contenuCalcul(eleve));
       else if (appli === "defi-conversions") zone.append(contenuConversions(eleve));
+      else if (appli === "soley") zone.append(contenuSoley(eleve));
       else if (appli === "flash-anzan") zone.append(paragrapheVide("Le moteur d’Anzan n’a pas pu être chargé."));
       else montrerParcours(eleve, zone);
     }
@@ -7159,6 +7282,103 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "erreur");
     }
     dessinerPapier();
+  }
+
+  // Solèy (étape 3, 18/12/2026) : une ligne par élève — ses niveaux réussis
+  // sur ceux du jeu, ses petits soleils, le niveau où il bloque (le moteur
+  // le dit : plusieurs jours sans le réussir), son dernier jour de jeu.
+  // Rien de plus : pas d'heure, pas de temps passé.
+  function jourSoley(jour) {
+    if (typeof jour !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) return "";
+    return dateLisible(`${jour}T12:00:00+04:00`);
+  }
+  function nomNiveauSoley(niveau) {
+    if (!niveau || typeof niveau !== "object") return "";
+    // « Le lagon 2 · Zigzag dans le corail » : le monde et la place, puis le nom.
+    const monde = typeof niveau.nomMonde === "string" && niveau.nomMonde
+      ? `${niveau.nomMonde}${Number.isInteger(niveau.place) ? ` ${niveau.place}` : ""}` : "";
+    const morceaux = [monde, niveau.nom].filter(x => typeof x === "string" && x);
+    return morceaux.length ? morceaux.join(" · ") : (typeof niveau.id === "string" ? niveau.id : "");
+  }
+
+  function dessinerTableauSoley(corps, ecriture, lignes = eleves) {
+    $("fragiles").hidden = true;
+    $("objectif").hidden = true;
+    lignes.forEach(eleve => {
+      const ligne = document.createElement("tr");
+      const cNom = celluleNomTexte(eleve);
+      const lu = eleve.lu || {};
+
+      const cReussis = document.createElement("td");
+      const compte = document.createElement("span");
+      compte.className = `pastille ${lu.reussis ? "p-vert" : "p-gris"}`;
+      compte.textContent = lu.lisible && lu.commence ? `${lu.reussis} / ${lu.total}` : "—";
+      cReussis.append(compte);
+
+      const cSoleils = document.createElement("td");
+      cSoleils.textContent = lu.lisible && lu.commence ? `☀ ${lu.soleils}` : "—";
+
+      const cBloque = document.createElement("td");
+      const bloque = nomNiveauSoley(lu.bloqueSur);
+      cBloque.textContent = bloque || "—";
+      if (!bloque) cBloque.className = "sans";
+
+      const cDate = document.createElement("td");
+      const quand = jourSoley(lu.derniereActivite);
+      cDate.textContent = quand || "rien reçu";
+      if (!quand) cDate.className = "sans";
+
+      large(cSoleils);
+      large(cBloque);
+      ligne.append(cNom, cReussis, cSoleils, cBloque, cDate);
+      finirLigne(ligne, eleve, cNom);
+      corps.appendChild(ligne);
+    });
+    $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
+    if (!SOLEY) {
+      messager("message-appli",
+        "La progression Solèy ne peut pas être détaillée : le moteur (prof/soley-parcours.js) n’a pas pu être chargé — vérifie qu’il est bien déposé sur le serveur.",
+        "erreur");
+    }
+  }
+
+  // La fiche d'un élève, onglet Solèy : ses chiffres, puis chaque monde et
+  // ses niveaux (réussi, soleils, coup de pouce), puis les points de cours vus.
+  function contenuSoley(eleve) {
+    const cellule = document.createElement("div");
+    const lu = eleve.lu || {};
+    if (!SOLEY) { cellule.append(paragrapheVide("Le moteur de Solèy n’a pas pu être chargé.")); return cellule; }
+    if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    cellule.append(ficheChiffres([
+      ["Niveaux réussis", `${lu.reussis} / ${lu.total}`],
+      ["Soleils", `☀ ${lu.soleils} / ${lu.soleilsMax}`],
+      ["Dernier jour", jourSoley(lu.derniereActivite) || "rien reçu"]
+    ]));
+    if (lu.bloqueSur) cellule.append(el("p", "aide", `Bloque sur : ${nomNiveauSoley(lu.bloqueSur)}`));
+    (lu.mondes || []).forEach(monde => {
+      const joues = (monde.niveaux || []).filter(n => n.reussi || n.jours > 0 || n.dernierPassage);
+      if (!joues.length) return;
+      const titre = el("h3", "", `${monde.nom} · ${monde.reussis} / ${monde.niveaux.length}`);
+      cellule.append(titre);
+      const liste = el("ul", "liste-soley", "");
+      joues.forEach(n => {
+        const morceaux = [Number.isInteger(n.place) ? `${n.place}. ${n.nom || n.id}` : (n.nom || n.id)];
+        morceaux.push(n.reussi ? `réussi${n.soleils ? ` · ${"☀".repeat(Math.max(0, Math.min(3, n.soleils)))}` : ""}` : "pas encore réussi");
+        if (n.coupDePouce) morceaux.push("coup de pouce");
+        if (n.dernierPassage) morceaux.push(`dernier passage ${jourSoley(n.dernierPassage)}`);
+        liste.append(el("li", "", morceaux.join(" · ")));
+      });
+      cellule.append(liste);
+    });
+    if (Array.isArray(lu.cours) && lu.cours.length) {
+      cellule.append(el("h3", "", "Points de cours vus"));
+      const liste = el("ul", "liste-soley", "");
+      // (Relecture Codex n°2, C6 : l'intitulé que l'élève a lu dans le jeu,
+      // fourni par le moteur — « Le sixième », plus « sixieme ».)
+      lu.cours.forEach(c => liste.append(el("li", "", `${typeof c.intitule === "string" && c.intitule ? c.intitule : (typeof c.cours === "string" ? c.cours : c.id)} · ${jourSoley(c.vu)}`)));
+      cellule.append(liste);
+    }
+    return cellule;
   }
 
   // « Notre classe, ensemble », version SPLAT! : les étapes réussies de tout
@@ -11118,6 +11338,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return chargementCoffres;
   }
 
+  // Le moteur de Solèy, de même (étape 3) : chargé une fois, à la première
+  // ouverture de son onglet. Introuvable : null, et l'onglet le dit.
+  function chargerMoteurSoley() {
+    if (!SOLEY && window.MathsGoSoleyParcours) SOLEY = window.MathsGoSoleyParcours;
+    if (SOLEY) return Promise.resolve(SOLEY);
+    if (!chargementSoley) {
+      chargementSoley = new Promise(resolve => {
+        const script = document.createElement("script");
+        script.src = MOTEUR_SOLEY;
+        script.addEventListener("load", () => { SOLEY = window.MathsGoSoleyParcours || null; resolve(SOLEY); });
+        script.addEventListener("error", () => { chargementSoley = null; resolve(null); });
+        document.head.appendChild(script);
+      });
+    }
+    return chargementSoley;
+  }
+
   // Le moteur d'Anzan, de même (lot 4b) : chargé une fois, à la première
   // ouverture de son onglet. Introuvable : null, et l'onglet le dit.
   function chargerMoteurAnzan() {
@@ -11191,6 +11428,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "flash-anzan") return chargerMoteurAnzan();
     if (cle === "defi-calcul") return chargerMoteurCalcul();
     if (cle === "defi-conversions") return chargerMoteurConversions();
+    if (cle === "soley") return chargerMoteurSoley();
     return Promise.resolve(null);
   }
 
@@ -11207,8 +11445,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const anzan = appliAffichee === "flash-anzan";
     const calcul = appliAffichee === "defi-calcul";
     const conv = appliAffichee === "defi-conversions";
-    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv;
+    const soley = appliAffichee === "soley";
+    $("entete-defi-tables").hidden = splat || coffres || anzan || calcul || conv || soley;
     $("entete-splat").hidden = !splat;
+    $("entete-soley").hidden = !soley;
     $("entete-coffres").hidden = !coffres || periodeCoffres === "semaine";
     $("entete-coffres-semaine").hidden = !coffres || periodeCoffres !== "semaine";
     $("periode-coffres").hidden = !coffres;
@@ -11216,9 +11456,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("entete-defi-calcul").hidden = !calcul;
     $("entete-defi-conversions").hidden = !conv;
     $("note-coffres").hidden = !coffres;
-    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv;
-    if (splat || coffres || anzan || calcul || conv) $("fragiles").hidden = true;
-    if (coffres || anzan || conv) $("objectif").hidden = true;
+    $("bloc-imprimer").hidden = splat || coffres || anzan || calcul || conv || soley;
+    if (splat || coffres || anzan || calcul || conv || soley) $("fragiles").hidden = true;
+    if (coffres || anzan || conv || soley) $("objectif").hidden = true;
     if (!splat) $("splat-mondes").hidden = true;
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
@@ -11517,7 +11757,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // « Où il en est ») : celles de l'univers maths&go — le filet teal, le bleu,
   // l'orange et le jaune du dégradé de la marque, et le violet des mondes
   // SPLAT! (déjà dans cette page) pour Anzan.
-  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00"};
+  const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00",
+    // (Solèy, étape 3 : le violet de son ciel.)
+    "soley": "#241b4d"};
   // Les dessins des applis, ceux des tuiles de Mon espace (index.php du
   // serveur, ICONES), recopiés tels quels : des constantes de la page, jamais
   // une donnée reçue.
@@ -11666,7 +11908,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // déjà du travail.
   function applisDeLaVue() {
     const ouvertes = applisAMontrer(elevesDeLaVue());
-    return applisDuBilan().filter(cle => ouvertes.includes(cle) || (tableaux[cle] || []).some(aDuTravail));
+    // (Solèy, étape 3 : pas de resumeSuivi, pas de colonne : sansSemaine.)
+    return applisDuBilan().filter(cle => !APPLIS.some(appli => appli.cle === cle && appli.sansSemaine))
+      .filter(cle => ouvertes.includes(cle) || (tableaux[cle] || []).some(aDuTravail));
   }
 
   // Les élèves de la classe : la même liste dans chaque lecture « tableau ».
@@ -11675,9 +11919,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lue || eleves || [];
   }
 
+  // Solèy (étape 3, 18/12/2026) : son moteur ne raconte pas encore sa
+  // semaine (pas de resumeSuivi) ; sa liste est complète dès que ce moteur
+  // est chargé. (Écrit ici, sans fonction à part : les tests rejouent
+  // cette fonction seule.)
   function listesManquantes() {
     return applisDuBilan().filter(cle => !tableaux[cle]
-      || (moteurSuivi(cle) === null && cle !== "defi-tables")
+      || (moteurSuivi(cle) === null && cle !== "defi-tables" && !(cle === "soley" && typeof SOLEY !== "undefined" && SOLEY))
       || tableaux[cle].some(eleve => eleve.parcours && eleve.lu && eleve.lu.lisible === false));
   }
 
@@ -11843,6 +12091,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const eleve = eleveDe(cle, id);
       if (!eleve) return;
       if (eleve.maj_le) recu = true;
+      // Solèy (relecture Codex n°2, B3, 18/12/2026) : pas de semaine ni de
+      // colonne, mais une victoire est un jour de travail — le dernier jour
+      // où l'élève a gagné un niveau compte pour « le dernier jour » du
+      // bilan (pas d'« absent » à tort). Relecture Codex n°3 (A10) : parmi
+      // TOUS ses jours de victoire (resumeProf : joursVictoire, le journal
+      // ET les dates de réussite des niveaux), le plus récent qui n'est pas
+      // après le jour du bilan — une date future abîmée n'en cache pas une
+      // vraie.
+      let victoire = null;
+      if (cle === "soley" && eleve.lu && Array.isArray(eleve.lu.joursVictoire)) {
+        eleve.lu.joursVictoire.forEach(jour => {
+          if (typeof jour === "string" && /^\d{4}-\d{2}-\d{2}$/.test(jour) && jour <= aujourdhui && (!victoire || jour > victoire)) victoire = jour;
+        });
+      }
+      if (victoire && (!dernier || victoire > dernier)) dernier = victoire;
       const suivi = suiviApp(cle, eleve, aujourdhui);
       if (!suivi) return;
       parApp[cle] = {eleve, suivi};

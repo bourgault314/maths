@@ -36,7 +36,10 @@ const MAX_ELEVES_PAR_LOT = 60;
 // son onglet n'a que les prénoms) ; depuis le lot « cours-appli-3 »
 // (14/11/2026), des chapitres se donnent EN PLUS à quelques élèves
 // (eleves.acces, lib/applis.php).
-const APPLIS_PROPOSABLES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours'];
+// « soley » (étape 3, 18/12/2026) : Solèy, le jeu de fractions, en dernier
+// comme au catalogue ; son réglage d'ouverture (toujours, après une séance
+// de Défi calcul, à la main) se range dans classes.reglages.
+const APPLIS_PROPOSABLES = ['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'automatismes', 'defi-conversions', 'splat', 'cours', 'soley'];
 const DROITS_PARTAGE = ['lecture', 'ecriture'];
 
 // ------------------------------------------------------------------- quotas

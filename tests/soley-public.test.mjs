@@ -46,9 +46,12 @@ function createGameContext() {
 }
 
 test("la coquille charge les modules découpés, dans l'ordre, sans script incorporé", () => {
-  assert.match(html, /<link rel="stylesheet" href="soley\/css\/soley\.css">/);
-  const ordre = [...html.matchAll(/<script src="soley\/js\/(\w+)\.js"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(ordre, ["levels", "engine", "render", "ui"]);
+  // Depuis l'étape 2 du suivi (18/12/2026) : l'entrée de l'élève (premier script du <head>),
+  // puis le moteur du parcours et l'habillage du suivi AVANT les quatre modules ; un ?v= sur
+  // les fichiers modifiés.
+  assert.match(html, /<link rel="stylesheet" href="soley\/css\/soley\.css(\?v=[\w-]+)?">/);
+  const ordre = [...html.matchAll(/<script src="soley\/js\/(\w+)\.js(?:\?v=[\w-]+)?"><\/script>/g)].map(m => m[1]);
+  assert.deepEqual(ordre, ["entree", "parcours", "suivi", "levels", "engine", "render", "ui"]);
   assert.doesNotMatch(html, /<script>/);
   assert.doesNotMatch(html, /<style>/);
   for (const [nom, texte] of Object.entries(js)) {
@@ -689,7 +692,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      pas dans la seconde, un niveau à `cours` ne peut fermer aucun monde. */
   /* lot cueillette (18/08) : le déclencheur `coursFruits` s'ajoute à la chaîne */
   assert.match(js.engine, /const idCours=L\.dec\|\|L\.cours\n/);
-  assert.match(js.engine, /const coursANouveau=!!\(idCours&&COURS\[idCours\]&&!save\.cours\[idCours\]\);/);
+  // (Relecture Codex n°5, point 2 : et jamais derrière une carte qui bloque le jeu.)
+  assert.match(js.engine, /const coursANouveau=!bloque&&!!\(idCours&&COURS\[idCours\]&&!save\.cours\[idCours\]\);/);
   assert.match(js.engine, /const decouvertesMonde=wid=>idxMonde\(wid\)\.filter\(i=>LV\[i\]\.dec\);/);
   assert.match(js.engine, /decouvertesReussies\(wid\)>=decouvertesMonde\(wid\)\.length/);
   assert.match(js.ui, /dont ses \$\{nb\} découvertes/);
@@ -1266,7 +1270,7 @@ test("saisie : une pièce ne se pose qu'une fois, un geste interrompu ne la perd
 
 test("pas de victoire pendant qu'une pièce est soulevée ; un glisser ne survit ni à Recommencer ni au changement de niveau (contre-avis Codex)", () => {
   assert.match(js.render, /const enTirage=typeof tirage!=='undefined'&&tirage&&tirage\.actif;\n  if\(sim\.win&&!celebrating&&!enTirage&&/);
-  assert.match(js.ui, /function openLevel\(i\)\{\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
+  assert.match(js.ui, /function openLevel\(i\)\{\n  if\(jeuBloque\(\)\)return;\n  clearCeleb\(\);\n  if\(tirage\)finTirage\(\);/);
   assert.match(js.ui, /getElementById\('resetbtn'\)\.addEventListener\('click',\(\)=>\{\n  if\(tirage\)finTirage\(\);/);
 });
 

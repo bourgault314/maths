@@ -50,9 +50,22 @@ SAVE_TEMOIN = json.dumps(
 # native de lecture, sinon le rideau nous répondrait « null » à nous aussi.
 INIT_SAVE = (
     "window.__lireBrut = Storage.prototype.getItem.bind(localStorage);"
+    "window.__lireOnglet = Storage.prototype.getItem.bind(sessionStorage);"
     "try{localStorage.setItem('soley-save-v5', " + json.dumps(SAVE_TEMOIN) + ");}catch(e){}"
     "try{localStorage.removeItem('soley-atelier-v1');}catch(e){}"
+    # Étape 2 du suivi (18/12/2026) : un élève connecté dans le même onglet. Son code et
+    # son identité (onglet), sa case et son état d'envoi (appareil) doivent survivre
+    # intacts à une victoire dans l'atelier, qui ne charge jamais le suivi.
+    + "".join("try{%s.setItem(%s, %s);}catch(e){}" % (ou, json.dumps(k), json.dumps(v)) for ou, k, v in [
+        ("localStorage", "mathsgo-soley-parcours:0123456789abcdef", '{"version":1,"epoque":0,"n":{}}'),
+        ("localStorage", "mathsgo-soley-sync:0123456789abcdef", '{"revision":3,"dirty":false}'),
+        ("sessionStorage", "mathsgo-suivi-code", "ABC234"),
+        ("sessionStorage", "mathsgo-suivi-identite", '{"code":"ABC234","prenom":"Léa","classe":"405"}')])
 )
+SUIVI_TEMOIN = {"mathsgo-soley-parcours:0123456789abcdef": '{"version":1,"epoque":0,"n":{}}',
+                "mathsgo-soley-sync:0123456789abcdef": '{"revision":3,"dirty":false}'}
+ONGLET_TEMOIN = {"mathsgo-suivi-code": "ABC234",
+                 "mathsgo-suivi-identite": '{"code":"ABC234","prenom":"Léa","classe":"405"}'}
 
 # Le niveau d'essai : un prisme coupe en deux, deux chemins remontent, une
 # LENTILLE les additionne. Il contient donc les deux familles de pièces dont
@@ -415,6 +428,25 @@ def principal():
         lecture = page.evaluate("() => localStorage.getItem('soley-save-v5')")
         section("A8 l'atelier ne LIT pas non plus la sauvegarde du jeu",
                 lecture is None, "getItem renvoie null malgré une clé bien présente")
+        # Étape 2 du suivi : les clés de l'élève connecté, intactes ; le rideau les ferme en
+        # écriture ; le suivi n'est pas chargé.
+        suivi = page.evaluate("""([locales, onglet]) => {
+          const fermee = (st, k) => { try { st.setItem(k, 'x'); return false; } catch (e) { return true; } };
+          return {
+            locales: Object.fromEntries(locales.map(k => [k, window.__lireBrut(k)])),
+            onglet: Object.fromEntries(onglet.map(k => [k, window.__lireOnglet(k)])),
+            fermees: [fermee(localStorage, 'mathsgo-soley-parcours:0123456789abcdef'), fermee(localStorage, 'mathsgo-soley-sel'),
+                      fermee(sessionStorage, 'mathsgo-suivi-code'), fermee(sessionStorage, 'mathsgo-suivi-identite')],
+            efface: (localStorage.removeItem('mathsgo-soley-sync:0123456789abcdef'), window.__lireBrut('mathsgo-soley-sync:0123456789abcdef')),
+            charge: typeof window.MathsGoSoleySuivi !== 'undefined' || typeof window.MathsGoSoleyParcours !== 'undefined'
+              || !!document.querySelector('script[src*="parcours.js"],script[src*="suivi.js"],script[src*="entree.js"]')
+          };
+        }""", [list(SUIVI_TEMOIN), list(ONGLET_TEMOIN)])
+        section("A8 étape 2 : les clés du suivi de l'élève (appareil et onglet) identiques à l'octet après la victoire",
+                suivi["locales"] == SUIVI_TEMOIN and suivi["onglet"] == ONGLET_TEMOIN, str(suivi["locales"]) + " " + str(suivi["onglet"]))
+        section("A8 étape 2 : le rideau ferme en écriture mathsgo-soley-* et les clés communes de l'élève ; removeItem sans effet",
+                all(suivi["fermees"]) and suivi["efface"] == SUIVI_TEMOIN["mathsgo-soley-sync:0123456789abcdef"], str(suivi["fermees"]))
+        section("A8 étape 2 : l'atelier ne charge jamais le suivi", not suivi["charge"])
 
         # ------------------------------------------------------------------ A9
         brouillon = page.evaluate("""() => {
