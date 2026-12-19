@@ -142,6 +142,31 @@ const etat = p => p.evaluate(() => {
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });
+    await cas("CE1 : d'abord le rappel écrit, au-dessus du calcul, puis le schéma", async () => {
+      const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
+      assert.equal(await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.reprendre("A2", 6, 1)), true);
+      await pause(p, 600);
+      await p.click("#skip"); await pause(p, 800);
+      let e = await etat(p);
+      const calcul = e.calcul;
+      assert.equal(e.role, "Un rappel");
+      const r = await p.evaluate(() => {
+        const ph = document.querySelector("#aide .dc-rappel"); const ex = document.getElementById("expression");
+        return ph && ex ? {texte: ph.textContent, bas: ph.getBoundingClientRect().bottom, haut: ex.getBoundingClientRect().top} : null;
+      });
+      assert.ok(r, "la phrase");
+      assert.match(r.texte, /c’est \d+ dizaines et \d unités/);
+      assert.ok(r.bas <= r.haut + 1, "au-dessus du calcul");
+      assert.ok(e.rVal.b <= hauteur + 1, `Valider à l'écran (${Math.round(e.rVal.b)} / ${hauteur})`);
+      await tient(p, "le rappel");
+      await photo(p, `${appareil}-0-rappel`);
+      await p.click("#skip"); await pause(p, 1200);
+      e = await etat(p);
+      assert.equal(e.calcul, calcul);
+      assert.equal(e.role, "Avec le schéma");
+      assert.deepEqual(erreurs, []);
+      await ctx.close();
+    });
     await cas("« Revoir la leçon » quand il reprend aux cas", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       assert.equal(await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.reprendre("A11", 2, 1)), true);
