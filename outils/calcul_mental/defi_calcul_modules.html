@@ -217,6 +217,9 @@
         <div class="status">
           <div class="status-left">
             <button id="game-menu" class="game-menu" type="button" aria-label="Arrêter et revenir à la carte"><span class="back-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="game-menu-label">La carte</span></button>
+            <!-- Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon », en
+                 haut à droite, en face de la flèche ; il refait toute la leçon. -->
+            <button id="bouton-lecon" class="game-menu bouton-lecon" type="button" aria-label="Revoir toute la leçon" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="game-menu-label">Leçon</span></button>
             <span id="question-count"></span>
           </div>
           <div id="seance-fil" class="seance-fil" hidden></div>
@@ -6249,11 +6252,14 @@
 
       // `revoir` : « Revoir l'exemple » (depuis À retenir) — on te montre,
       // puis À retenir de nouveau ; rien ne compte.
+      // `lecon` (bouton « Leçon », planche N15 du 19/12/2026) : toute la
+      // leçon depuis le début, comme la première fois (on te montre, l'outil,
+      // le schéma, J'écris, puis les cas), même s'il était aux cas.
       // `toute` (crochet de test seulement) : les trois temps de la leçon,
       // comme avant le lot 2, pour mesurer leurs écrans.
       // Lot F4 (choix de Gwenaël) : `depart`, un J'apprends arrêté la veille —
       // il reprend au dessin (1) ou sans aide (2), sans « On te montre ».
-      function lancerApprends(id, n, origine, {revoir = false, toute = false, depart = 0} = {}) {
+      function lancerApprends(id, n, origine, {revoir = false, toute = false, depart = 0, lecon = false} = {}) {
         state.etoileVoulue = null;
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve || !trouve.niveau.apprends) return;
@@ -6267,14 +6273,14 @@
         const brute = trouve.niveau.apprends;
         const apprends = brute && brute.ecris && CORE.ecrisSimplifie
           ? Object.assign({}, brute, {ecris: CORE.ecrisSimplifie(cleDe(id, n), brute.ecris)}) : brute;
-        if (depart && !revoir && !toute) {
+        if (depart && !revoir && !toute && !lecon) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart});
           return;
         }
         // Lot « la leçon reprend où elle s'était arrêtée » : la leçon arrêtée
         // par le temps sur cet appareil reprend à son étape.
-        const etapeLecon = !revoir && !toute && !MODE_PROF ? leconGardee(cleDe(id, n)) : null;
+        const etapeLecon = !revoir && !toute && !lecon && !MODE_PROF ? leconGardee(cleDe(id, n)) : null;
         if (etapeLecon !== null && etatEtoile(id, n).enCours) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart: etapeLecon, dansLaLecon: true});
@@ -6283,7 +6289,7 @@
         // Correctif P1 (relecture de Codex du 27/11) : la leçon ouverte compte
         // (« du premier coup » ne vaut plus pour cette étoile), même quittée
         // aussitôt — le moteur la note, l'appareil la garde.
-        if (!MODE_PROF && !revoir && !toute) {
+        if (!MODE_PROF && !revoir && !toute && !lecon) {
           const avant = parcours;
           parcours = PARCOURS.noterLeconCommencee(parcours, {module: id, niveau: n}, {aujourdhui: jourCourant()});
           const ligneAvant = avant.modules && avant.modules[id];
@@ -6337,6 +6343,7 @@
       }
 
       function renderTemps() {
+        majBoutonLecon(null);
         const serie = state.serie;
         const nom = serie.temps[serie.index];
         // « Je représente » à étapes : il se joue avec le moteur de J'écris
@@ -8328,11 +8335,29 @@
         fil.setAttribute("aria-label", `J’apprends : ${nom}`);
       }
 
+      // Planche N15 (19/12/2026) : le bouton « Leçon » se montre aux cas de
+      // J'apprends et dans « Je m'entraîne » — pas pendant la leçon elle-même,
+      // ni dans « Je tente », ni dans les calculs du jour.
+      function majBoutonLecon(question) {
+        const serie = state.serie;
+        const trouve = serie && serie.module ? CORE.niveauDe(`${serie.module}-${serie.niveau}`) : null;
+        const voir = Boolean(trouve && trouve.niveau.apprends && question && !question.exemple
+          && ((serie.genre === "apprends" && question.role) || serie.genre === "entraine"));
+        $("bouton-lecon").hidden = !voir;
+        $("play").classList.toggle("avec-lecon", voir);
+      }
+      function revoirToutLaLecon() {
+        const serie = state.serie;
+        if (!serie || !serie.module) return;
+        lancerApprends(serie.module, serie.niveau, state.origine, {lecon: true});
+      }
+
       function renderQuestion() {
         const serie = state.serie;
         // Lot C3 : une écriture jamais montrée — d'abord son exemple résolu.
         poserExemple(serie);
         const question = serie.questions[serie.index];
+        majBoutonLecon(question);
         // L'image d'une correction s'en va : le cadre reprend sa taille.
         const avecAide = !$("aide").hidden;
         retirerAide();
@@ -10158,6 +10183,7 @@
       $("annee-back").addEventListener("click", versAccueil);
       $("evaluation-back").addEventListener("click", versAccueil);
       $("game-menu").addEventListener("click", quitterSerie);
+      $("bouton-lecon").addEventListener("click", revoirToutLaLecon);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la
       // TOUCHE, plus quand il se relève. Avant, un 2e pouce posé avant que le
