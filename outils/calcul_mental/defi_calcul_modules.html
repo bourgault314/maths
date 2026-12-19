@@ -6812,6 +6812,53 @@
       // (Choix de Gwenaël du 18/12 : quand ce calcul « Avec le dessin » a
       // une aide suivante, le bouton dit « Aide suivante » au lieu de « Je
       // ne sais pas » — même effet : un faux, puis l'autre aide.)
+      // Planche N14 (19/12/2026, « Oui, comme la planche ») : les aides d'un
+      // calcul « Avec le schéma », dans l'ordre — le schéma, les autres
+      // schémas (lot « Aide suivante »), puis l'outil à manipuler s'il y en
+      // a un (le boulier, les jetons…). Calculé une fois par calcul. Le
+      // schéma qui n'a pas aidé la dernière fois dans ce cas passe après.
+      function tourDe(serie, question) {
+        if (question.tour) return question.tour;
+        const calcul = question.calcul;
+        const schemas = [];
+        if (CORE.aideDe(calcul)) schemas.push({type: "image", outil: outilRendu(calcul)});
+        (CORE.autresFaconsDe(calcul) || []).forEach(f => schemas.push({type: "facon", facon: f, outil: CORE.outilDe(f)}));
+        const k = question.eviterOutil ? schemas.findIndex(e => e.outil !== question.eviterOutil) : 0;
+        const tour = k > 0 && schemas[0].outil === question.eviterOutil ? [...schemas.slice(k), ...schemas.slice(0, k)] : schemas;
+        if (CORE.manipulationDe(calcul)) tour.push({type: "manip"});
+        question.tour = tour;
+        question.tourIndex = 0;
+        return tour;
+      }
+      function etapeDuTour(serie, question) {
+        if (!serie || serie.genre !== "apprends" || !Array.isArray(serie.casListe)) return null;
+        const tour = tourDe(serie, question);
+        return tour.length ? tour[(question.tourIndex || 0) % tour.length] : null;
+      }
+      // Le bouton : « Aide suivante » quand le tour a une autre aide, sinon
+      // « Je ne sais pas ».
+      function majBoutonTour(question) {
+        const tour = question.tour || [];
+        question.aideSuivante = tour.length > 1;
+        $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
+        $("skip").classList.toggle("aide-suivante", question.aideSuivante);
+      }
+      // « Aide suivante » : l'aide d'après, sur le même calcul (rien ne
+      // compte, rien n'est noté) ; après la dernière, retour à la première.
+      function aideSuivanteDuTour(serie, question) {
+        const tour = question.tour || [];
+        if (tour.length < 2) return false;
+        question.tourIndex = ((question.tourIndex || 0) + 1) % tour.length;
+        question.outilMontre = null;
+        if (state.manip && typeof state.manip.detruire === "function") state.manip.detruire();
+        state.manip = null;
+        const carte = $("question-card");
+        carte.classList.remove("aide-glisse", "aide-perles", "manip-entraine", "est-finie", "ecrit");
+        ["dessinEtapes", "tapes", "etape", "essaisEtape", "donnees", "exposantDabord"].forEach(c => { delete question[c]; });
+        renderQuestion();
+        ajusterEchelle();
+        return true;
+      }
       function aideSuivanteDe(serie, question) {
         if (!serie || !Array.isArray(serie.casListe) || question.role !== "dessin" || question.autrement || !question.outilMontre) return null;
         const c = serie.casListe[question.cas];
@@ -7670,6 +7717,11 @@
         // Lot « parcours d'une étoile » : un calcul d'un cas — essayé seul,
         // avec le dessin, ou pareil sans aide (jamais de rappel imposé).
         if (question.role) { outil = question.role === "dessin" ? "image" : "aucun"; nouveau = false; }
+        // (Planche N14, choix de Gwenaël du 19/12 : dans les cas, l'élève
+        // choisit son aide — « Aide suivante » passe d'une aide à l'autre, sur
+        // le même calcul : le schéma, l'autre schéma, l'outil, puis retour.)
+        const etape = question.role === "dessin" ? etapeDuTour(serie, question) : null;
+        if (etape && etape.type === "manip") outil = "manip";
         const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
         if (outil === "manip" && !manipulation) outil = "image";
         // Lot F4 : la reprise sans aide commence par un calcul avec son
@@ -7709,12 +7761,14 @@
             }
           });
           state.manip = creerManip($("aide"), options);
+          if (etape) majBoutonTour(question);
         } else if (outil === "image") {
           // (Lot « une autre façon » : après un dessin qui n'a pas aidé,
           // le dessin suivant du même cas montre l'autre façon, s'il y en a
           // une pour ce calcul.)
-          const autre = question.eviterOutil && outilRendu(question.calcul) === question.eviterOutil
-            ? CORE.autresFaconsDe(question.calcul).find(f => CORE.outilDe(f) !== question.eviterOutil) : null;
+          const autre = etape ? (etape.type === "facon" ? etape.facon : null)
+            : question.eviterOutil && outilRendu(question.calcul) === question.eviterOutil
+              ? CORE.autresFaconsDe(question.calcul).find(f => CORE.outilDe(f) !== question.eviterOutil) : null;
           montrerDessin(question, aide, autre || null);
         }
       }
@@ -7755,10 +7809,7 @@
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
         question.faconMontree = facon || null;
         if (Number.isInteger(question.cas) && state.serie) (state.serie.outilDuCas = state.serie.outilDuCas || {})[question.cas] = question.outilMontre;
-        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") {
-          question.aideSuivante = aideSuivanteDe(state.serie, question) !== null;
-          $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
-        }
+        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") majBoutonTour(question);
       }
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
@@ -8229,7 +8280,10 @@
         const suivi = PARCOURS.suivreEntrainement(serie.reponses, reglesEntrainement(serie));
         if (question.role && serie.cas) {
           // Lot « parcours d'une étoile » : « Cas 2 sur 5 », le moment du cas.
-          const nomCas = ROLES_CAS[question.role] || ROLES_CAS.essai;
+          // (Planche N14 : l'outil du tour a son nom — « Avec les perles ».)
+          const nomCas = question.role === "dessin" && question.outil === "manip"
+            ? NOMS_OUTIL[(CORE.manipulationDe(question.calcul) || {}).outil] || NOMS_OUTIL.perles
+            : ROLES_CAS[question.role] || ROLES_CAS.essai;
           const vus = casVus(serie).size;
           majBarre({compte: `Cas ${question.cas + 1} sur ${serie.cas}`, pastille: "", avance: BARRE_APPRENDS.sansAide + (100 - BARRE_APPRENDS.sansAide) * vus / serie.cas});
           const filCas = $("seance-fil");
@@ -8323,6 +8377,7 @@
         // Lot « parcours d'une étoile » : pendant l'essai d'un cas,
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
+        $("skip").classList.remove("aide-suivante");
         // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
         // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
         if (serie.genre === "rattrape") {
@@ -8398,6 +8453,16 @@
             // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
+            // (Planche N14, 19/12/2026 : quand il revient, il peut revoir
+            // toute la leçon — l'outil, le schéma, J'écris.)
+            if (question.role && !MODE_PROF) {
+              const revoir = document.createElement("button");
+              revoir.type = "button";
+              revoir.className = "dc-revoir-lecon";
+              revoir.textContent = "Revoir la leçon";
+              revoir.addEventListener("click", () => lancerApprends(serie.module, serie.niveau, state.origine, {revoir: true}));
+              annonce.append(" ", revoir);
+            }
           }
           // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
           // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
@@ -9135,6 +9200,7 @@
         // Lot « parcours d'une étoile » : « Montre-moi » pendant les cas.
         const enCas = state.serie.casListe && state.serie.questions && state.serie.questions[state.serie.index];
         if (passe && !state.waitingForContinue && enCas && enCas.role !== "dessin" && !estTemps(state.serie)) { montreMoi(state.serie); return; }
+        if (passe && !state.waitingForContinue && enCas && enCas.role === "dessin" && enCas.aideSuivante && aideSuivanteDuTour(state.serie, enCas)) return;
         if (estTemps(state.serie)) { if (!passe) repondreTemps(); }
         else repondreSerie(passe);
       }

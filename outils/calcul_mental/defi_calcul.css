@@ -586,6 +586,10 @@ body.challenge-playing .question { touch-action: manipulation; }
    lien gris souligné dans la troisième colonne, centré. */
 .actions .lien-ne-sais-pas { order: -1; justify-self: center; height: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: #5b7286; font-size: .86rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .actions .lien-ne-sais-pas:hover { color: var(--ink); }
+/* Planche N14 (19/12/2026) : « Aide suivante », un vrai bouton (orange,
+   la couleur des aides), à gauche de Valider, loin de ⌫. */
+.actions .lien-ne-sais-pas.aide-suivante { justify-self: stretch; height: var(--touche-h); border: 2px solid #c86a12; border-radius: 12px; background: #fff4e6; color: #8a4a0c; text-decoration: none; font-size: .9rem; line-height: 1.1; }
+.actions .lien-ne-sais-pas.aide-suivante:hover { background: #ffe8cc; color: #6b3908; }
 
 /* Les corrections viennent APRÈS les boutons : les erreurs seules, en
    lignes courtes (le calcul avec sa bonne réponse, la réponse donnée barrée
@@ -1012,6 +1016,12 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .question.aide-glisse .actions { visibility: hidden; }
 .question.aide-perles.est-finie .actions,
 .question.aide-glisse.est-finie .actions { visibility: visible; }
+/* Planche N14 : dans le tour des aides, « Aide suivante » reste là
+   avant le geste (l'élève peut passer à une autre aide sans manipuler). */
+.question.aide-perles .actions:has(.aide-suivante),
+.question.aide-glisse .actions:has(.aide-suivante) { visibility: visible; }
+.question.aide-perles:not(.est-finie) .actions:has(.aide-suivante) #validate,
+.question.aide-glisse:not(.est-finie) .actions:has(.aide-suivante) #validate { visibility: hidden; }
 .question.aide-perles .dc-aide { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; margin: 0; }
 .perles-zone { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
 .perles-scene { flex: 1 1 auto; min-height: 132px; width: 100%; display: grid; place-items: center; }
@@ -1572,6 +1582,7 @@ body.mode-eleve .fullscreen-toggle { order: 3; flex: 0 0 auto; }
 .dc-annonce-forme[hidden] { display: none; }
 /* Lot « la fraction simplifiée dès la 4e » (19/12) : la consigne de la forme, à la place du « Bravo ». */
 .dc-bulle.is-consigne { border: 2px solid #e2a200; background: #fff7dc; color: #7a4f00; font-weight: 900; }
+.dc-revoir-lecon { padding: 0 2px; border: 0; background: none; color: #0755b8; font: inherit; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une annonce et la
    consigne de la forme, l'une sous l'autre. */
 .dc-annonce-forme { white-space: pre-line; text-align: center; }
