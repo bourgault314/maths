@@ -1,9 +1,9 @@
 // Lot T1 de Défi calcul (19/12/2026, deux choix de Gwenaël sur la planche
 // « CP : les deux choix », valables pour toutes les ceintures) :
 //  1. dans les 38 étoiles par cœur (FAITS_TENTATIVE), un « Essaie seul » faux
-//     de J'apprends ne montre plus la bonne réponse : « Avec le dessin » tout
+//     de J'apprends ne montre plus la bonne réponse : « Avec le schéma » tout
 //     de suite, sur le même calcul, avec « Pas encore. Cherche avec le
-//     dessin. » ; le « Pareil, sans aide » vient plus tard, comme avant ;
+//     schéma. » ; le « Pareil, sans aide » vient plus tard, comme avant ;
 //  2. la droite à sauts à étapes : un seul « ? » à la fois, celui de la
 //     question en cours ; l'arrivée suivante est un trait vide (`vides`).
 // Les écrans : tests/defi-calcul-lot-T1-ecrans.cjs.
@@ -32,7 +32,7 @@ test("Lot T1, choix 1 : les 38 étoiles par cœur ont chacune un fait par calcul
 });
 
 test("Lot T1, choix 1 : la page — pas de correction, le dessin sur le même calcul, l'annonce", () => {
-  assert.match(PAGE, /const PAS_ENCORE_DESSIN = "Pas encore\. Cherche avec le dessin\.";/);
+  assert.match(PAGE, /const PAS_ENCORE_DESSIN = "Pas encore\. Cherche avec le schéma\.";/);
   assert.match(PAGE, /question\.role === "essai"\s*&& !juste && !passe && CORE\.faitDeTentative\(cleDe\(serie\.module, serie\.niveau\), question\.calcul\)/);
   // Le faux par cœur passe avant montrerRetour (rien de la réponse n'est écrit).
   const i = PAGE.indexOf("if (dessinSansReponse(serie, question, juste, passe)) {");

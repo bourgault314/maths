@@ -8,8 +8,8 @@
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
 //   par cœur   J'apprends d'une étoile par cœur (A1-8, CP) : un « Essaie
 //              seul » faux ne montre pas la bonne réponse ; « Avec le
-//              dessin » tout de suite, sur le même calcul, avec « Pas encore.
-//              Cherche avec le dessin. » ; juste au dessin, le « Pareil » ne
+//              schéma » tout de suite, sur le même calcul, avec « Pas encore.
+//              Cherche avec le schéma. » ; juste au dessin, le « Pareil » ne
 //              revient pas aussitôt (un autre cas d'abord) ;
 //   montre-moi « Montre-moi » : le dessin sur le même calcul, sans annonce ;
 //   autre      une étoile qui n'est pas par cœur (M2-2) : la correction,
@@ -119,24 +119,24 @@ const etat = p => p.evaluate(() => {
       const calcul = e.expr;
       await repondre(p, false);
       e = await etat(p);
-      assert.equal(e.fil, "Avec le dessin", "un faux : le dessin tout de suite");
+      assert.equal(e.fil, "Avec le schéma", "un faux : le dessin tout de suite");
       assert.ok(e.expr.replace(/\s/g, "").endsWith(calcul.replace(/\s/g, "")), `le même calcul (${e.expr} / ${calcul})`);
       assert.equal(e.aide, true);
-      assert.match(e.annonce, /^Pas encore\. Cherche avec le dessin\./);
+      assert.match(e.annonce, /^Pas encore\. Cherche avec le schéma\./);
       assert.doesNotMatch(e.retour, /Bonne réponse/);
       assert.equal(e.bouton, "Valider");
       assert.ok(e.questions <= 1, `un seul « ? » sur le dessin (${e.questions})`);
       await photo(p, `${format}-2-dessin-sans-reponse`);
       await tient(p, largeur, hauteur, "dessin");
       // Le dessin juste (étape par étape s'il en a).
-      for (let n = 0; n < 4 && (await etat(p)).fil === "Avec le dessin" && (await etat(p)).bouton === "Valider"; n += 1) {
+      for (let n = 0; n < 4 && (await etat(p)).fil === "Avec le schéma" && (await etat(p)).bouton === "Valider"; n += 1) {
         const avant = (await etat(p)).compte;
         await repondre(p, true);
         await pause(p, 3000);
         if ((await etat(p)).compte !== avant) break;
       }
       e = await etat(p);
-      assert.notEqual(e.fil, "Avec le dessin");
+      assert.notEqual(e.fil, "Avec le schéma");
       assert.ok(!(e.fil === "Pareil, sans aide" && e.expr.replace(/\s/g, "") === calcul.replace(/\s/g, "")), "le « Pareil » du même calcul ne revient pas aussitôt");
       assert.equal(e.annonce.includes("Pas encore"), false);
       await photo(p, `${format}-3-cas-suivant`);
@@ -152,7 +152,7 @@ const etat = p => p.evaluate(() => {
       await p.click("#skip");
       await pause(p, 400);
       const e = await etat(p);
-      assert.equal(e.fil, "Avec le dessin");
+      assert.equal(e.fil, "Avec le schéma");
       assert.ok(e.expr.replace(/\s/g, "").endsWith(avant.replace(/\s/g, "")), `le même calcul (${e.expr} / ${avant})`);
       assert.equal(e.annonce.includes("Pas encore"), false);
       assert.deepEqual(erreurs, []);
