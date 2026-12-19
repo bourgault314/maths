@@ -149,6 +149,7 @@ jobs:
           motif="$motif"'|^outils/calcul_mental/defi_tables_core\.js$'
           motif="$motif"'|^assets/js/splat-parcours\.js$'
           motif="$motif"'|^assets/js/coffres-parcours\.js$'
+          motif="$motif"'|^outils/club_maths/soley/js/parcours\.js$'
           motif="$motif"'|^assets/img/mathsgo-logo-390\.png$'
           motif="$motif"'|^assets/img/mathsgo-logo-print\.png$'
           motif="$motif"'|^assets/img/apple-touch-icon\.png$'
