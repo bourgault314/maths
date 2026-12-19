@@ -1291,8 +1291,9 @@ rejoue les plus visibles dans la vraie page. Ce qui a changé :
 - **Parcours de référence** : `node scripts/generer-parcours-reference-soley.mjs` écrit
   `_serveur/tests/parcours-reference-soley.json` (construit par le moteur, doit ressortir
   identique du filtre), `parcours-pire-soley.json` (le plus gros que `depasse()` accepte :
-  176 niveaux pleins, 39 946 octets) et `parcours-trop-gros-soley.json` (un niveau de plus,
-  refusé par le jeu ET par le serveur : 413). `tests/soley-parcours-reference.test.mjs`
+  175 niveaux pleins, 39 801 octets depuis la clé `v` de la relecture n°4) et
+  `parcours-trop-gros-soley.json` (un niveau de plus, 176 niveaux, 40 020 octets, refusé par
+  le jeu ET par le serveur : 413). `tests/soley-parcours-reference.test.mjs`
   vérifie qu'ils sont à jour.
 - **Quand Solèy s'ouvre** (idée de Gwenaël) : un réglage de classe, `reglages.soley.
   ouverture`, rangé dans `classes.reglages` (aucune migration). Ma classe › onglet Solèy ›
@@ -1446,6 +1447,68 @@ recette `tests/soley-suivi-ecrans.cjs`. Ce qui a changé :
 - FTP (sous `_serveur/public/`) : `lib/applis.php`, `lib/progression.php`, `prof/index.php`,
   `prof/soley-parcours.js`, `VERSION`. Aucune migration. Côté site : `soley/js/parcours.js`,
   `soley/js/suivi.js`, `soley/js/ui.js`, `soley/css/soley.css`.
+
+**Étapes 2 et 3, relecture Codex n°4 (19/12/2026).** Un test qui rougit sur e6a634a et qui
+rougit de nouveau quand on retire la correction, par point : `tests/soley-suivi-codex4.test.mjs`
+(client, jeu exécuté, et deux scènes dans un vrai navigateur), section « soley-codex4 » de
+`_serveur/tests/lancer.php`, recette `tests/soley-suivi-ecrans.cjs` (section 6e). Le journal
+des gestes n'est PAS revenu : le parcours reste un état, l'époque la plus haute gagne en bloc.
+Le visiteur sans code ne change pas. Ce qui a changé :
+- **Une case illisible n'est jamais purgée** (R1) : `lireCase` distingue case absente, case lue
+  et case ILLISIBLE (lecture qui lève, contenu qui n'est pas un objet JSON) ; `purger` ne
+  supprime qu'une case lue, vide ou exactement égale au confirmé.
+- **Le Retry-After vaut aussi pour les lectures** (R2) : pendant l'attente, ni l'identité ni le
+  parcours ne partent, même sur `online` ou au retour sur l'onglet ; une lecture est programmée à
+  l'expiration, SANS consommer les paliers de panne (2 s, 10 s, 60 s restent pour une vraie
+  panne ensuite).
+- **Deux lectures, deux compteurs** (R8) : identité et parcours ont chacun leurs paliers et leur
+  relance ; la réussite de l'une ne remet pas l'autre à zéro. Au retour sur l'onglet après une
+  panne (lecture, écriture ou fermeture), les DEUX sont relues, comme sur `online`, garde et
+  délais respectés.
+- **La date de la dernière victoire** (R3) : nouvelle clé `v` au premier niveau du parcours (le
+  jour de la DERNIÈRE victoire, tous niveaux), fusionnée par la plus récente ; `resumeProf`
+  l'ajoute aux jours de victoire. `r` reste la première réussite d'un niveau, et le journal ne
+  garde que 60 jours : sans `v`, une deuxième victoire sortie du journal disparaissait du bilan.
+  Déclarée dans `lib/applis.php` (`cles`), dite dans `infos.php`. Un serveur pas encore déposé
+  retire `v` : le jeu le tolère (au plus un envoi de plus par chargement).
+- **`par_la_fin`, la condition écrite** (R4) : le filtre garde les 60 dernières POSITIONS ; le
+  moteur trie et dédoublonne avant de garder les 60 plus récents. Ils coïncident pour tout
+  parcours écrit par le moteur (jours triés, distincts) ; documenté dans `lib/applis.php`
+  plutôt que normalisé (on ne touche pas au filtre commun). Test PHP (T7) : pour chaque autre
+  appli, les données filtrées sont IDENTIQUES avec et sans l'étape `par_la_fin` (parcours de
+  référence et longues listes), et aucune ne la déclare.
+- **Échap derrière la carte** (R5) : les quatre raccourcis globaux de `ui.js` (indice, cours,
+  plein écran, à propos) et l'enchaînement des cours (`coursSuivant`, `engine.js`) ne font rien
+  tant que `jeuBloque()` ; un cours ouvert quand Solèy se ferme n'enchaîne plus le suivant ni ne
+  l'enregistre. Dans la recette clavier.
+- **« Non » contre « Oui », la garantie réelle** (R6) : un « Non » qui n'a pas pu être rangé est
+  annoncé aux autres onglets ouverts du même élève par `BroadcastChannel`
+  (`mathsgo-soley-import`) ; tant qu'il attend, « Oui » n'importe rien ici ni là-bas, il retente
+  de ranger le « Non ». LIMITE : un navigateur sans `BroadcastChannel`, ou un onglet ouvert APRÈS
+  le « Non », ne l'apprend qu'une fois rangé. **L'élève n'est jamais bloqué** : au deuxième essai
+  raté, ou 30 s après le premier, un bouton « Jouer sans importer » ferme la question sans rien
+  ranger ni importer ; elle reviendra à une prochaine ouverture (sauf si le « Non » finit par
+  être rangé).
+- **Le cours `porte` ne revient pas** (R7, régression de la n°3) : pendant le traitement de sa
+  propre réponse, la question ne se ferme pas d'elle-même ; le jeu relit sa sauvegarde
+  (`surParcours`) AVANT que le lien direct s'ouvre. Vérifié dans un vrai navigateur
+  (`?niveau=canne-4`, `#coursov` absent).
+- **Le jeu voit l'autre onglet** (R9) : `avecLaCase` dit si la fusion a changé le parcours et
+  redessine le jeu (y compris quand l'accusé arrive avant l'événement `storage`).
+- **Un billet valide lève l'ancien détachement** (R10) : le même code, reconnu par un billet
+  échangé, efface `detache` et refait les deux lectures avant le jeu ; le travail local reste.
+- **L'import n'est acquis que rangé** (R11) : si la case ne peut pas être écrite, l'import attend
+  (`importEnAttente`), la réponse est retirée, et la case rangée (ou l'accusé du serveur) rend la
+  question définitive ; rien n'est perdu ni répondu à tort.
+- **Le serveur n'est plus vide** (R12) : une relecture qui trouve un parcours retire la question,
+  et « Oui » revérifie la condition au moment d'accepter.
+- Les chiffres du pire parcours (R13) : 175 niveaux, 39 801 octets ; refusé à 176 (40 020).
+- Non retenu, dit tel quel : la comparaison `numero !== modif` (T1) n'a pas de scénario
+  observable (les gestes ne font qu'ajouter, `couvertPar` suffit) ; la garde du lien direct dans
+  `ui.js` est une défense en profondeur que la carte rend inatteignable.
+- FTP (sous `_serveur/public/`) : `lib/applis.php`, `infos.php`, `prof/soley-parcours.js`,
+  `VERSION`. Aucune migration. Côté site : `soley/js/parcours.js`, `soley/js/suivi.js`,
+  `soley/js/engine.js`, `soley/js/ui.js`.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
