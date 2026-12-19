@@ -9,7 +9,7 @@
 //   Tailles : 320 × 568, 360 × 740, 390 × 664 (téléphones), 768 × 1024 (tablette), 1366 × 657, 1440 × 900.
 //
 // À chaque taille : le cas « 31 + 9 » (finit par 1) ; « Montre-moi » → le
-// dessin (le tableau) ; le bouton dit « Aide suivante », à gauche de
+// dessin (le calcul en ligne, 41 + 9 = 40 + 1 + 9…) ; le bouton dit « Aide suivante », à gauche de
 // Valider, loin de ⌫ ; touché → la correction, puis un AUTRE calcul du cas
 // avec la droite, et le bouton redit « Je ne sais pas ».
 "use strict";
@@ -103,7 +103,9 @@ const etat = p => p.evaluate(() => {
     calcul: window.__MATHSGO_DEFI_CALCUL_TEST__.calcul().texte,
     role: (document.body.innerText.match(/Avec le dessin|Pareil, sans aide|Essaie seul/) || [""])[0],
     skip: document.getElementById("skip").textContent, valider: document.getElementById("validate").textContent,
-    tableau: Boolean(svg && [...svg.querySelectorAll("text")].some(t => /unités/.test(t.textContent))),
+    // (Lot « calcul en ligne » : le tableau de 41 + 9 est devenu la ligne
+    // « 41, c'est 40 + 1 » : 41 + 9 = 40 + 1 + 9 = 40 + 10 = 50.)
+    ligne: Boolean(aide && !aide.hidden && /c[’']est \d+ \+ 1\b/.test(aide.textContent.replace(/[\u00a0\u202f]/g, " "))),
     droite: Boolean(svg && [...svg.querySelectorAll("text")].some(t => /^\+ ?10$/.test(t.textContent.trim()))),
     rSkip: q("#skip"), rVal: q("#validate"), rBs: q('#play [data-key="backspace"]')
   };
@@ -133,7 +135,7 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
       await p.click("#skip"); await pause(p, 600);
       e = await etat(p);
       assert.equal(e.role, "Avec le dessin");
-      assert.ok(e.tableau, "le tableau");
+      assert.ok(e.ligne, "le calcul en ligne");
       assert.equal(e.skip, "Aide suivante", "une autre aide existe");
       // La place : à gauche de Valider, sur la même ligne, loin de ⌫.
       assert.ok(e.rSkip.r <= e.rVal.l, `à gauche de Valider (${Math.round(e.rSkip.r)} / ${Math.round(e.rVal.l)})`);
@@ -151,7 +153,7 @@ const reprendre = p => p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.repr
       assert.equal(e.role, "Avec le dessin");
       assert.notEqual(e.calcul, avant, `un autre calcul : ${JSON.stringify([avant, e.calcul, e.role, e.skip, e.valider])}`);
       assert.match(e.calcul, /^[2-8]1 \+ 9|^1[01] \+ 9/, "du même cas");
-      assert.ok(e.droite && !e.tableau, "l'autre aide : la droite");
+      assert.ok(e.droite && !e.ligne, "l'autre aide : la droite");
       assert.equal(e.skip, "Je ne sais pas", "plus d'autre aide après");
       await photo(p, `${appareil}-2-la-droite`);
       assert.deepEqual(erreurs, []);

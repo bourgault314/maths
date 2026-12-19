@@ -1450,6 +1450,11 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const enRang = c.module === "D8" ? 10 ** (avecEspaces(CORE.imageDe(c).cols[0].nom) === "dixièmes" ? 1 : 2) : 1;
         assert.ok(CORE.memeNombre(nombreDuTableau(CORE.imageDe(c)) / enRang, c.reponse), `${cle} : ${c.texte} — le tableau corrigé se lit`);
         assert.ok(textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée`);
+      } else if (aide.outil === "decimaux-en-ligne" && aide.ligneDizaine) {
+        // Lot « calcul en ligne » (18/12/2026) : pile sur la dizaine, 71 + 9
+        // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.
+        const dessin = textesSvg(AIDES.dessinerImage(aide));
+        assert.ok(!dessin.includes(reponse), `${cle} : ${c.texte} — ${dessin}`);
       } else {
         assert.equal(aide.outil, "tableau-fleches");
         const texte = AIDES.decrireTableau(aide);
@@ -1467,6 +1472,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       } else if (image.outil === "tableau-rang") {
         // (Lot C4a : la case du rang trouvée, en vert.)
         assert.ok(!textesSvg(AIDES.dessinerImage(image)).includes("?") && [...image.lignes, image.res].some(l => l.cells.some(cel => cel && cel.e === "trouve")), `${cle} : ${c.texte} — la correction écrit la case`);
+      } else if (image.outil === "decimaux-en-ligne" && image.ligneDizaine) {
+        assert.ok(textesSvg(AIDES.dessinerImage(image)).includes(reponse) && !image.masque, `${cle} : ${c.texte} — la correction écrit la réponse`);
       } else assert.ok(!image.inconnue && !image.masque, `${cle} : la correction montre l'arrivée`);
       // L'outil à manipuler : les perles jusqu'à 100, le glisse-nombres toujours.
       const m = CORE.manipulationDe(c);
@@ -1498,7 +1505,9 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // Lot K1b (choix de Gwenaël du 26/11) : « + 9 » sur un nombre qui finit
         // par 0 ou par 1 — le tableau, pas le détour : pas de perles à pousser.
         assert.equal(m, null, `${cle} : ${c.texte} — pas de détour sur les perles`);
-        assert.equal(aide.outil, "tableau-rang", `${cle} : ${c.texte} — le tableau`);
+        // (Lot « calcul en ligne », 18/12/2026 : 71 + 9 — le calcul en ligne,
+        // plus de « 7 | 10 » ; 70 + 9 garde le tableau.)
+        assert.equal(aide.outil, c.donnees.n % 10 === 1 ? "decimaux-en-ligne" : "tableau-rang", `${cle} : ${c.texte} — le tableau`);
       } else if (fiche.id === "A1" && c.donnees.d === 0) {
         // Correctif « l'impasse des perles » (06/12, accord de Gwenaël) :
         // « n + 0 » n'a plus de perles — « Retire 0 perle » bloquait l'élève.

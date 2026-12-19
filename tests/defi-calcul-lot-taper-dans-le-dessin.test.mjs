@@ -90,6 +90,12 @@ test("la droite à sauts, le tableau des rangs : rien ne change (choix du 11/12)
     for (const c of calculsDe(cle, 3)) {
       const r = CORE.dessinAEtapesDe(c);
       if (!r) continue;
+      // (Lot « calcul en ligne », 18/12/2026 : 97 + 3 = 90 + 7 + 3 = 90 + □
+      // — plus le tableau, la ligne se tape comme les décimaux en ligne.)
+      if (r.dessins[0].ligneDizaine) {
+        assert.ok(r.tape, `${cle} ${c.texte}`);
+        continue;
+      }
       assert.ok(!r.tape, `${cle} ${c.texte}`);
       r.dessins.forEach(d => assert.equal(cases(AIDES.dessinerImage(d)), 0, `${cle} ${c.texte}`));
     }
@@ -119,12 +125,12 @@ test("J'apprends : le cas de la leçon se fait aussi, les décimaux à la fin", 
   assert.match(src, /const LECON_A_REFAIRE = new Set\(\["R5-1", "R5-2", "C2-2",/);
 });
 
-test("la page : le calcul du bas en petit, la case du dessin recopie la frappe (cache 20261218-6)", () => {
+test("la page : le calcul du bas en petit, la case du dessin recopie la frappe (cache 20261218-7)", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(question\.dessinEtapes\.tape\) \{ renderTapeQuestion\(question, \{revelees\}\); return; \}/);
   assert.match(page, /function majCaseTape\(status\)/);
   assert.match(page, /majCaseTape\(status\);\s*ajusterCalcul\(\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261218-6`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261218-7`)));
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-case-tape\.a-texte \.dc-case-curseur \{ display: none; \}/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

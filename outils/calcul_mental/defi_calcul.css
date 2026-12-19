@@ -1684,6 +1684,10 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
      et poussait le pavé de 7 px vers le bas. Si la ligne est plus basse que
      la bulle, la bulle déborde un peu, au milieu, dans les marges.) */
   .challenge-playing .question > .answer-feedback { flex: 0 8 56px; min-height: 0; }
+  /* (19/12/2026, vu sur les captures d'« Aide suivante » : la bulle qui
+     déborde passait SOUS le pavé — « Bonne réponse : 50 » à moitié caché
+     sur un téléphone. Elle passe dessus ; les doigts traversent.) */
+  .challenge-playing .question > .answer-feedback { position: relative; z-index: 3; pointer-events: none; }
   .challenge-playing .question:not(.aide-perles) > .expression { flex: 0 1 clamp(68px, 12dvh, 92px); min-height: auto; }
   .challenge-playing .question > .keypad { flex: 0 2 calc(4 * (var(--touche-h) + 2 * var(--touche-ecart)) + 4px); min-height: 180px; grid-template-rows: repeat(4, minmax(0, 1fr)); }
   .challenge-playing .question > .keypad button { height: auto; }
