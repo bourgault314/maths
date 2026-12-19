@@ -94,7 +94,7 @@ test("les J'écris tirés : la bande à trous, des lignes justes, un dessin par 
   });
 });
 
-test("Avec le dessin, les cas aidés : depuis le repère d'avant, la case jamais écrite avant la fin", () => {
+test("Avec le schéma, les cas aidés : depuis le repère d'avant, la case jamais écrite avant la fin", () => {
   let vus = 0;
   BASES.forEach(cle => {
     calculsDe(cle).forEach(c => {

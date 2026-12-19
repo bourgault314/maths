@@ -299,7 +299,7 @@ test("les aides des décimaux (planche PE-2) : la règle et le contrôle sont su
 test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les cas », le premier retour à 3 calculs", () => {
   assert.match(PAGE, /"Montre-moi"/);
   assert.match(PAGE, /Cas \$\{question\.cas \+ 1\} sur \$\{serie\.cas\}/);
-  assert.match(PAGE, /essai: "Essaie seul", dessin: "Avec le dessin", pareil: "Pareil, sans aide"/);
+  assert.match(PAGE, /essai: "Essaie seul", dessin: "Avec le schéma", pareil: "Pareil, sans aide"/);
   assert.match(PAGE, /✓ Tu as vu tous les cas\./);
   assert.match(PAGE, /À toi de jouer !/);
   assert.match(PAGE, /CORE\.premierRetour\(/);

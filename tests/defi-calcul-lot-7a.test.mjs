@@ -79,7 +79,7 @@ test("lot 7a : une échelle par module, aucun calcul commun avec un voisin (D1, 
   }));
 });
 
-test("lot 7a : la leçon (On te montre, Avec le dessin, J'écris) garde une seule sorte, aucun 69 mis en avant", () => {
+test("lot 7a : la leçon (On te montre, Avec le schéma, J'écris) garde une seule sorte, aucun 69 mis en avant", () => {
   NIVEAUX.forEach(cle => {
     const a = CORE.niveauDe(cle).niveau.apprends;
     const sorte = CORE.sorteDansNiveau(cle, a.calculs.montre);

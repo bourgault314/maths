@@ -40,7 +40,7 @@ const points = svg => textes(svg).filter(t => t === "?").length;
 const miroirs = svg => (svg.match(/class="dc-miroir" data-case="0"/g) || []).length;
 const nombre = v => espaces(CORE.formaterNombre(v));
 
-test("« Avec le dessin » : une question à la fois ; d'abord « 10 % de N = N ÷ 10 = □ » ; la fin, le calcul ou « N ± la part »", () => {
+test("« Avec le schéma » : une question à la fois ; d'abord « 10 % de N = N ÷ 10 = □ » ; la fin, le calcul ou « N ± la part »", () => {
   ETOILES.forEach(cle => tous(cle).forEach(c => {
     const r = CORE.dessinAEtapesDe(c);
     const t = espaces(c.texte);

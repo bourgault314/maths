@@ -205,7 +205,7 @@ async function cliquer(p, re) {
       await photo(p, `${format}-5-correction`);
       await suivant(p);
       e = await etat(p);
-      assert.equal(e.fil, "Avec le dessin");
+      assert.equal(e.fil, "Avec le schéma");
       assert.equal(e.aide, true);
       assert.equal(e.compte, `Calcul 1 sur ${total}`);
       await photo(p, `${format}-6-dessin`);
@@ -224,7 +224,7 @@ async function cliquer(p, re) {
       const t = await texte(p, "#result");
       assert.match(t, /Entraînement fini\./);
       assert.match(t, new RegExp(`${total - 1} justes du premier coup sur ${total}`));
-      assert.match(t, /Ton étoile ne change pas\. Le calcul raté, tu l’as refait avec le dessin, puis seul\./);
+      assert.match(t, /Ton étoile ne change pas\. Le calcul raté, tu l’as refait avec le schéma, puis seul\./);
       await photo(p, `${format}-7-fin`);
       assert.equal((await appel(p, "parcours")).modules.A1.b[5], boite, "la boîte n'a pas bougé");
       assert.deepEqual(erreurs, []);
@@ -239,7 +239,7 @@ async function cliquer(p, re) {
       let e = await etat(p);
       assert.match(e.compte, /^Cas 1 sur [2-9]$/);
       const tourRate = async () => {
-        assert.equal((await etat(p)).fil, "Avec le dessin");
+        assert.equal((await etat(p)).fil, "Avec le schéma");
         await repondre(p, true); await pause(p, 3000);
         assert.equal((await etat(p)).fil, "Pareil, sans aide");
         await repondre(p, false); await suivant(p);
@@ -258,7 +258,7 @@ async function cliquer(p, re) {
       }
       e = await etat(p);
       assert.match(e.compte, /^Cas 1 sur/);
-      assert.equal(e.fil, "Avec le dessin");
+      assert.equal(e.fil, "Avec le schéma");
       await tourRate();
       await repondre(p, true); await pause(p, 3000);
       assert.equal((await etat(p)).fil, "Pareil, sans aide");

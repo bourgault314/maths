@@ -451,7 +451,7 @@ async function jouerApprendsEnUneEtape(page, cle, ecran) {
   await ecran("apprends-perles", {jeu: true});
   assert.equal(await moment(page), "Avec les perles");
   for (let i = 0; i < 4; i += 1) {
-    if (i === 2) assert.equal(await moment(page), "Avec le dessin");
+    if (i === 2) assert.equal(await moment(page), "Avec le schéma");
     // Au téléphone, le geste fait, le pavé arrive sous les perles (le bug
     // vu sur iPhone le 31/10 : le boulier restait grand, sur le pavé).
     const apresGeste = i === 1 && ecran.telephone ? () => ecran("apprends-perles-apres-geste", {jeu: true, pave: true}) : null;

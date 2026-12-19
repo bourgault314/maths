@@ -203,7 +203,7 @@ async function jeTente(nav, base, largeur, hauteur, cle) {
     for (const cle of ETOILES) await cas(`${f} ${cle} « Je tente » : la consigne avant, « c’est vrai, mais » sans compter, puis une faute qui compte`, () => jeTente(nav, base, largeur, hauteur, cle));
     // J'apprends « Avec le dessin » : rien n'est enlevé.
     for (const [cle, choisir] of [["M11-1", c => c.forme === "reste" && c.attendus[0] >= 2], ["X9-2", c => c.forme === "sc-grand" && c.attendus[0] % 2 === 0]]) {
-      await cas(`${f} ${cle} « Avec le dessin » : le dessin reste, la consigne est dite, le refus pareil`, async () => {
+      await cas(`${f} ${cle} « Avec le schéma » : le dessin reste, la consigne est dite, le refus pareil`, async () => {
         const [id, n] = [cle.split("-")[0], Number(cle.split("-")[1])];
         let c = null;
         for (let g = 1; g < 200 && !c; g += 1) { const s = CORE.genererSerie(cle, {graine: g, genre: "entraine", total: 25}); c = [...s, ...(s.reserve || [])].find(choisir) || null; }

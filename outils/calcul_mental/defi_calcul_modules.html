@@ -5638,7 +5638,7 @@
       const NOM_MONTRE = "On te montre";
       const NOMS_OUTIL = Object.freeze({perles: "Avec les perles", glisse: "Avec le glisse-nombres", toucher: "Je touche le calcul", carre: "Avec le carré de 100", "carre-op": "Avec les carrés de 100",
         jetons: "Avec le tableau à jetons", bandes: "Avec les bandes", billes: "Avec les billes"});
-      const NOM_DESSIN = "Avec le dessin";
+      const NOM_DESSIN = "Avec le schéma";
       const NOM_SANS_AIDE = "Sans aide";
       // La barre de J'apprends : une seule pour toute l'étape (en %).
       const BARRE_APPRENDS = Object.freeze({montre: 8, outil: 15, dessin: 35, ecris: 58, sansAide: 65});
@@ -6122,7 +6122,7 @@
       // dessin revient. Après un « Je tente » raté, les cas ratés d'abord.
       // Tous vus : « Tu as vu tous les cas », puis « Je tente » ou « Je
       // m'entraîne encore ». Le moteur refait le compte (suivreEntrainement).
-      const ROLES_CAS = Object.freeze({essai: "Essaie seul", dessin: "Avec le dessin", pareil: "Pareil, sans aide"});
+      const ROLES_CAS = Object.freeze({essai: "Essaie seul", dessin: "Avec le schéma", pareil: "Pareil, sans aide"});
       function serieDeCas(serie) {
         const cle = cleDe(serie.module, serie.niveau);
         const trouve = CORE.niveauDe(cle);
@@ -6296,7 +6296,7 @@
       // essai faux ajoute, juste après lui, un calcul pareil avec le dessin
       // puis un pareil sans aide (jamais la même réponse : CORE.genererUn) ;
       // ensuite, la série reprend. Un seul tour : ce n'est pas une leçon.
-      const ROLES_ENCORE = Object.freeze({essai: "Sans aide", dessin: "Avec le dessin", pareil: "Pareil, sans aide"});
+      const ROLES_ENCORE = Object.freeze({essai: "Sans aide", dessin: "Avec le schéma", pareil: "Pareil, sans aide"});
       function avancerEncore(serie) {
         const question = serie.questions[serie.index];
         const derniere = serie.reponses[serie.reponses.length - 1];
@@ -8215,7 +8215,7 @@
           else {
             // Lot 1 (planche 6) : « Je ne sais pas » — l'image revient.
             const phrase = soude(passe
-              ? `${image ? "Regarde le dessin. " : ""}Bonne réponse : ${attendueLue}.`
+              ? `${image ? "Regarde le schéma. " : ""}Bonne réponse : ${attendueLue}.`
               : `Ta réponse : ${tapee}. Bonne réponse : ${attendueLue}.`);
             // (Lot 6 : des fractions, écrites comme sur le cahier.)
             if (saisieFraction()) AIDES.ecrireTexte(feedback, phrase);
@@ -9016,7 +9016,7 @@
             score: soude(`${justes} juste${justes > 1 ? "s" : ""} du premier coup sur ${essais.length}`)});
           const phrase = document.createElement("p");
           phrase.className = "ck-pret";
-          phrase.append(gras("Ton étoile ne change pas."), justes < essais.length ? " " + soude(`${essais.length - justes > 1 ? "Les calculs ratés" : "Le calcul raté"}, tu ${essais.length - justes > 1 ? "les as refaits" : "l’as refait"} avec le dessin, puis seul.`) : "");
+          phrase.append(gras("Ton étoile ne change pas."), justes < essais.length ? " " + soude(`${essais.length - justes > 1 ? "Les calculs ratés" : "Le calcul raté"}, tu ${essais.length - justes > 1 ? "les as refaits" : "l’as refait"} avec le schéma, puis seul.`) : "");
           $("result-suite").replaceChildren(phrase, ...renvoiTables(serie), ...basDeBilan(fin, ...(enSeance() && PARCOURS.seanceOuverte(parcours, jourCourant()) ? [] : [["La carte", "primary", versAccueil]])));
           return;
         }

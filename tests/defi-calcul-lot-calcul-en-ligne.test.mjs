@@ -95,6 +95,31 @@ test("les autres calculs ne changent pas : 74 + 3 garde le tableau, 47 + 9 la dr
   assert.equal(CORE.aideDe(a11).outil, "decimaux-en-ligne", a11.texte);
 });
 
+// Planche N13 (19/12/2026, choix de Gwenaël « Oui, comme B ») : une accolade
+// orange sous « 1 + 9 » (« 10 − 3 ») ; la case de la ligne du dessous, sous
+// sa pointe.
+test("l'accolade sous « 1 + 9 » et « 10 − 3 », la case sous sa pointe", () => {
+  const cas = [tirages("A5-1").find(c => pile(c) && CORE.aideDe(c).ligneDizaine), tirages("A11-2").find(c => c.donnees.n % 10 === 0 && c.donnees.d < 0)];
+  for (const c of cas) {
+    assert.ok(c);
+    const aide = CORE.aideDe(c);
+    for (const o of [aide, Object.assign({}, aide, {tape: true})]) {
+      const svg = AIDES.dessinerImage(o);
+      const m = /<path class="dc-accolade" d="M[\d.]+,[\d.]+ q0,5 5,5 L([\d.]+),/.exec(svg);
+      assert.ok(m, `${c.texte} : une accolade`);
+      assert.equal((svg.match(/dc-accolade/g) || []).length, 1, c.texte);
+      assert.equal([...svg.matchAll(/fill="#c86a12"[^>]*>[^<]+</g)].length, 2, `${c.texte} : deux nombres orange`);
+      const pointe = +m[1] + 5;
+      const q = o.tape ? /class="dc-case-curseur" x1="([\d.]+)"/.exec(svg) : /<text x="([\d.]+)"[^>]*>\?<\/text>/.exec(svg);
+      assert.ok(q, `${c.texte} : la case`);
+      assert.ok(Math.abs(+q[1] - pointe) < 6, `${c.texte} : la case sous la pointe (${q[1]} / ${pointe})`);
+    }
+  }
+  // Les autres calculs en ligne (les décimaux) n'ont pas d'accolade.
+  const autre = CORE.aideDe(tirages("A10-1").find(c => c.donnees.n % 10 + c.donnees.d < 10 && c.donnees.d > 0));
+  assert.ok(!/dc-accolade/.test(AIDES.dessinerImage(autre)));
+});
+
 test("la copie de la page prof est identique", () => {
   const fs = require("node:fs");
   const a = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));

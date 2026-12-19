@@ -148,7 +148,7 @@ test("Les écrans : les mots des planches, l'étoile en pointillés, plus de « 
   assert.match(PAGE, /const BOUTON_ENCORE = "Sans risque pour ton étoile\.";/);
   assert.match(PAGE, /\["Je refais les cas", "secondary"/);
   assert.doesNotMatch(PAGE.replace(/\/\/.*$/gm, ""), /Je m’entraîne encore/);
-  assert.match(PAGE, /ROLES_ENCORE = Object\.freeze\(\{essai: "Sans aide", dessin: "Avec le dessin", pareil: "Pareil, sans aide"\}\)/);
+  assert.match(PAGE, /ROLES_ENCORE = Object\.freeze\(\{essai: "Sans aide", dessin: "Avec le schéma", pareil: "Pareil, sans aide"\}\)/);
   assert.match(PAGE, /titre: "Entraînement fini\.",/);
   assert.match(PAGE, /gras\("Ton étoile ne change pas\."\)/);
   // RA-1 : la même étoile partie que Défi conversion.
