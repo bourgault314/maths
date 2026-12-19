@@ -3560,14 +3560,15 @@
           return calcul ? {calcul, retour: false, cle: pose.cle} : null;
         }).filter(Boolean);
         if (!questions.length) return;
+        // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
+        // relecture Codex du 19/12 : un point commencé avant minuit reste de
+        // son jour. À la borne des entiers, rien ne se lance, et « Sur quoi ?
+        // Combien ? » reste tel quel — 4e relecture.)
+        const debut = PARCOURS.debutPoint(parcours, {aujourdhui: jourCourant()});
+        if (!debut) return;
         choixPoint = null;
         $("ecran-carte").classList.remove("pt-choix");
         fermerPanneau(false);
-        // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
-        // relecture Codex du 19/12 : un point commencé avant minuit reste de
-        // son jour.)
-        const debut = PARCOURS.debutPoint(parcours, {aujourdhui: jourCourant()});
-        if (!debut) return;
         demarrerSerie({genre: "evaluation", sorte: "point", sur, tirePoint: debut, passage: null, evaluation: null, code: codeSuivi, module: null, niveau: null,
           total: questions.length, questions, file: [], envoi: false, essais: 0, fermee: false, close: false, limite: null}, "evaluation");
         const vive = state.serie;
