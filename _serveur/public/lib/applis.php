@@ -656,14 +656,14 @@ const CATALOGUE_APPLIS = [
             // Lot « la vitesse du par cœur » : trois nombres par étoile (leurs
             // bornes, place par place, sont dans « emplacements » ; une valeur
             // fausse devient −1 ici, et sa rangée entière des zéros, plus bas).
-            'vitesses' => ['entier', -1, 99999],
+            'vitesses' => ['entier', -1, 999999999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
         // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
         // le journal des étoiles (2 000).
-        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'vitesses' => 990],
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'vitesses' => 1200],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -767,7 +767,7 @@ const CATALOGUE_APPLIS = [
             // 2 000) ; 990 nombres au plus (330 étoiles : toute la carte en a
             // 321). Seul le professeur le lit. Une rangée abîmée devient des
             // zéros (l'étoile 0 n'existe pas : le moteur l'écarte seule).
-            'vitesses' => ['places', [[1, 99999], [1, 9999], [1, 2000]], 'cycle', 990, 'entiere'],
+            'vitesses' => ['places', [[1, 99999], [1, 999999999], [1, 2000]], 'cycle', 1200, 'entiere'],
         ],
     ],
     'automatismes' => [

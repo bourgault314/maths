@@ -10397,8 +10397,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Lot 14 « la vitesse du par cœur » (19/12/2026, demande O5 de Gwenaël,
   // planche V-1 validée) : « Son par cœur », le temps moyen d'une réponse
   // juste (ses 10 dernières) de chaque étoile par cœur, de l'affichage à
-  // « Valider ». Le moteur le note (`vitesses`) et le rend (resumeProf),
-  // le plus lent d'abord ; l'élève ne le voit pas. Rien de noté : pas de bloc.
+  // « Valider ». Le moteur le note (`vitesses`) et le rend (resumeProf :
+  // seulement les étoiles par cœur, le plus lent d'abord) ; l'élève ne le
+  // voit pas. Rien de noté : pas de bloc.
   const VITESSE_CALCUL = {rapide: 300, lent: 500, echelle: 800}; // en centièmes de seconde
   function secondesCalcul(centiemes) {
     return `${(centiemes / 100).toFixed(1).replace(".", ",")}\u00a0s`;
@@ -10420,7 +10421,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.append(bref);
     const ul = el("ul", "dcf-vite");
     liste.forEach(v => {
-      const c = v.centiemes;
+      // (Relecture de Codex : le mot suit le temps affiché, au dixième —
+      // « 5,0 s » est « moyen », jamais « lent ».)
+      const c = 10 * Math.round(v.centiemes / 10);
       const sorte = c > VITESSE_CALCUL.lent ? "lent" : c > VITESSE_CALCUL.rapide ? "moyen" : "vite";
       const li = el("li", sorte);
       const nom = el("span", "dcf-vite-nom");

@@ -135,7 +135,7 @@ function phpPresent() {
         assert.equal(l.mot, ms > 5000 ? "lent" : ms > 3000 ? "moyen" : "rapide", `${format}, ${cle} : le mot`);
         assert.equal(l.sorte, ms > 5000 ? "lent" : ms > 3000 ? "moyen" : "vite");
         assert.ok(l.href.includes(`module=${module}`) && l.href.includes(`niveau=${n}`) && l.href.includes("prof=1"), `${format}, ${cle} : le nom ouvre l'étoile en mode prof (${l.href})`);
-        assert.match(l.petit, new RegExp(` · ${CORE.tailleTentative(cle)} réponses$`), `${format}, ${cle} : le nombre de réponses`);
+        assert.match(l.petit, new RegExp(` · ${Math.min(CORE.tailleTentative(cle), 10)} réponses$`), `${format}, ${cle} : le nombre de réponses`);
       });
       assert.match(lu.bref, new RegExp(`^Le plus lent : ${lu.lignes[0].nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, 6,8 s\\.`));
       await sansDebord("Inès");

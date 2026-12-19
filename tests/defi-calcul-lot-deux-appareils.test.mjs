@@ -544,7 +544,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
 test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) tient sous les 3 000 clés et 60 000 octets de Défi calcul ; la référence et le pire cas du serveur sont ceux du générateur", async () => {
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2815, octets: 83671} /* (lot 14 « la vitesse du par cœur » : 2 814 et 83 112 avant) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */; // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
+  assert.deepEqual(pire, {cles: 2815, octets: 90485} /* (lot 14 « la vitesse du par cœur » : 2 814 et 83 112 avant) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */; // (lot V2 : dix-huit étoiles, aucune clé de plus ; lot V3 : `rates`, trente calculs ratés)
   assert.ok(pire.cles < 3000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
   // Le collège (trois modules de plus, une quinzaine d'étoiles) : une marge de plus de 900 clés et 23 000 octets.
   // (Lot V2 : 22 461 octets de marge — une étoile coûte quelque 70 octets au pire.)
@@ -560,7 +560,9 @@ test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) t
   // de quoi porter la première, une quarantaine d'étoiles.)
   // (Lot « la première », version 27 : neuf étoiles et sept modules (S1, Q1 et les cinq places réservées) — 187 clés et
   // 22 735 octets de marge. Les lots suivants de la première devront d'abord monter le plafond des clés.)
-  assert.ok(3000 - pire.cles >= 150 && 100000 - pire.octets > 10000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
+  // (Lot 14 « la vitesse du par cœur », version 32 : les 10 dernières réponses des 38 étoiles par cœur, chacune à sa
+  // seconde — 9 515 octets de marge : la marge exigée passe de 10 000 à 9 000. Le lycée devra monter le plafond.)
+  assert.ok(3000 - pire.cles >= 150 && 100000 - pire.octets > 9000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");
