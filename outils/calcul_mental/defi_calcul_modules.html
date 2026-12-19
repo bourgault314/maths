@@ -7964,13 +7964,7 @@
           // Lot C3 : « À toi », après l'exemple résolu — son annonce est déjà
           // écrite, et son dessin revient (le rappel : juste, il ne compte pas).
           const sorteNouvelle = question.aToi ? "" : nouveauteNouvelle(serie, question);
-          // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
-          // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
-          // dizaines. » est une vraie aide — elle s'écrit en vert dans le
-          // schéma, plus dans une bulle.)
-          const consigneSchema = sorteNouvelle && (CORE.nouveauteDe(question.calcul, `${serie.module}-${serie.niveau}`) || {}).consigne ? sorteNouvelle : "";
           if (question.aToi) nouveau = true;
-          else if (consigneSchema) nouveau = true;
           else if (sorteNouvelle) {
             annonce.textContent = sorteNouvelle;
             annonce.hidden = false;
@@ -7986,6 +7980,12 @@
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
           }
+          // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
+          // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
+          // dizaines. » est une vraie aide — elle s'écrit en vert dans le
+          // schéma, plus dans une bulle.)
+          const consigneSchema = sorteNouvelle && (CORE.nouveauteDe(question.calcul, `${serie.module}-${serie.niveau}`) || {}).consigne ? sorteNouvelle : "";
+          if (consigneSchema) { annonce.textContent = ""; annonce.hidden = true; annoncePetite = ""; }
           montrerOutil(question, {nouveau});
           if (consigneSchema) consigneDansLeSchema(consigneSchema);
           if (serie.genre === "apprends") majMomentApprends(question);
