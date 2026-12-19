@@ -8025,9 +8025,25 @@
       // (Lot « les fractions, une case à la fois » : le mur des fractions et
       // la bande — la case du dessin, `data-case="seul"`, recopie la réponse
       // tapée en bas, une seule case.)
+      // V9 (19/12, « le schéma se remplit partout », choix de Gwenaël) : un
+      // dessin qui n'a qu'UN « ? » — la question en cours, une seule case —
+      // recopie ce que l'élève tape, comme les cases miroirs (« □ + 4 = 6 »
+      // au boulier de A1-4 : le 2 s'écrit dans la barre). Plusieurs « ? »,
+      // ou des miroirs déjà prévus : rien ne change.
+      function marquerPointUnique(aide) {
+        if (!aide.querySelector("svg[data-un-point]") || aide.querySelector(".dc-miroir, .dc-tf-a-remplir, [data-point-unique]")) return;
+        const points = [...aide.querySelectorAll("svg text, svg tspan")].filter(t => !t.children.length && t.textContent.trim() === "?");
+        if (points.length !== 1) return;
+        const point = points[0];
+        point.setAttribute("data-point-unique", "1");
+        point.setAttribute("class", `${point.getAttribute("class") || ""} dc-miroir`.trim());
+        point.setAttribute("data-case", "seul");
+        point.setAttribute("data-vide", "?");
+      }
       function majMiroirSeul(status) {
         const aide = $("aide");
         if (!aide) return;
+        marquerPointUnique(aide);
         aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
           const valeur = state.answer || "";
           const vide = texte.getAttribute("data-vide");

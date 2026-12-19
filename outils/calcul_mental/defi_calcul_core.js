@@ -37191,7 +37191,33 @@
       const aide = fiche.aideNouveau(calcul);
       if (aide) return aide;
     }
-    return fiche && typeof fiche.aide === "function" ? fiche.aide(calcul) : null;
+    return avecMiroirs(calcul, fiche && typeof fiche.aide === "function" ? fiche.aide(calcul) : null);
+  }
+  // V9 (19/12, choix de Gwenaël : « ce qu'on tape s'écrit aussi dans le
+  // schéma », les cases restent au choix, dans leur ordre) : une aide « en
+  // lignes » d'un calcul à plusieurs cases dit le « ? » de chaque case
+  // (`miroirs`, depuis px.casesCache) — seulement quand ce « ? » vaut
+  // bien la case (sinon, rien).
+  function avecMiroirs(calcul, aide) {
+    if (!aide || aide.outil !== "t3-pile" || !aide.masque || aide.miroirs || !aPlusieursCases(calcul) || !calcul.px || !Array.isArray(calcul.px.casesCache)) return aide;
+    const cc = calcul.px.casesCache;
+    const attendus = calcul.attendus || [];
+    if (cc.length !== attendus.length) return aide;
+    const vus = new Map();
+    JSON.stringify(aide, (k, v) => {
+      if (v && typeof v === "object" && Number.isInteger(v.cache) && v.vu !== undefined) (vus.get(v.cache) || vus.set(v.cache, new Set()).get(v.cache)).add(String(v.vu));
+      return v;
+    });
+    const memeValeur = (vu, a) => {
+      const t = String(vu).replace(/^\((.*)\)$/, "$1").replace(/^\+\s*/, "").replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", ".");
+      return t !== "" && !Number.isNaN(Number(t)) && Math.abs(Number(t) - Number(a)) < 1e-9;
+    };
+    const miroirs = cc.map((k, i) => {
+      const valeurs = vus.get(k);
+      return valeurs && valeurs.size === 1 && memeValeur([...valeurs][0], attendus[i]) && cc.indexOf(k) === i ? k : null;
+    });
+    if (!miroirs.some(k => k !== null)) return aide;
+    return Object.freeze(Object.assign({}, aide, {miroirs: Object.freeze(miroirs)}));
   }
 
   // L'outil à manipuler pour un calcul (les perles, le glisse-nombres), après
