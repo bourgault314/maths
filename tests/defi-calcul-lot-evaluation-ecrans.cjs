@@ -179,7 +179,7 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
   return {p, ctx, erreurs, refus, reseau, pause, encadre, attendre, repondre, commencer, jouer, passer, recharger, chrono, visible, photo};
 }
 
-(async () => {
+const principal = async () => {
   if (!phpPresent()) { console.log("Lot « évaluation personnalisée, les écrans » : PHP absent sur ce poste — la recette (le vrai serveur) n'est pas jouée ici."); return; }
   const site = await servirLeSite();
   const origine = `http://127.0.0.1:${site.address().port}`;
@@ -634,4 +634,7 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     s.arreter();
     site.close();
   }
-})().catch(erreur => { console.error(erreur); process.exitCode = 1; });
+};
+// (Lot « un seul outil » : la recette tests/defi-calcul-lot-outil-unique.cjs reprend ces outils.)
+if (require.main === module) principal().catch(erreur => { console.error(erreur); process.exitCode = 1; });
+else module.exports = {CLASSE, CORE, EVAL, ETOILES, SORTIE, WEBKIT, net, servirLeSite, demarrer, phpPresent, ouvrirEleve};

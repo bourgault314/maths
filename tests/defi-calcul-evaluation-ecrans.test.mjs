@@ -185,7 +185,7 @@ test("Codex lot 3, 2, 5 et 8 — le professeur : chaque geste nomme l'évaluatio
   assert.match(PROF, /if \(sansListe && e\.etat !== "fermee"\) \{/, "avec ou sans liste commune");
   // Le serveur : l'état vu, et le vrai total d'un passage.
   assert.match(lire("_serveur/public/api/prof.php"), /if \(array_key_exists\('etat_vu', \$corps\) && \$corps\['etat_vu'\] !== \$evaluation\['etat'\]\) \{\s*erreur\(/);
-  assert.match(lire("_serveur/public/lib/evaluation_calcul.php"), /\$total = min\(\(int\)\(\$evaluation\['reglage'\]\['calculs'\] \?\? 0\), 2 \* count\(\$liste\)\);/);
+  assert.match(lire("_serveur/public/lib/evaluation_calcul.php"), /return evaluation_calcul_au_choix\(\$evaluation\) \? \$calculs : min\(\$calculs, 2 \* \$etoiles\);/);
   // (Le « 2 » du serveur est le FOIS_MAX de la règle.)
   assert.equal(EVAL.calculsPossibles(3, 30), 6);
   assert.equal(EVAL.calculsPossibles(40, 30), 30);

@@ -107,8 +107,34 @@ function reglage_evaluation_calcul(mixed $brut): ?array
     if (!in_array($liste, LISTES_EVALUATION_CALCUL, true)) return null;
     $minutes = $brut['minutes'] ?? 20;
     if (!in_array($minutes, MINUTES_EVALUATION_CALCUL, true)) return null;
-    return ['sorte' => $sorte, 'de' => $de, 'a' => $a, 'taille' => $taille, 'calculs' => $calculs,
+    // Lot « un seul outil » (19/12/2026, planche U-v1 validée par Gwenaël) :
+    // « choix » — le professeur a coché lui-même les étoiles (« Je choisis
+    // les étoiles »). Le passage pose alors TOUS les calculs demandés, chaque
+    // étoile autant de fois qu'il faut (2 étoiles, 10 calculs : 5 chacune).
+    // Absent des réglages d'avant ce lot : faux.
+    $choix = array_key_exists('choix', $brut) ? $brut['choix'] : false;
+    if (!is_bool($choix)) return null;
+    $propre = ['sorte' => $sorte, 'de' => $de, 'a' => $a, 'taille' => $taille, 'calculs' => $calculs,
         'liste' => $liste, 'minutes' => $minutes];
+    if ($choix) $propre['choix'] = true;
+    return $propre;
+}
+
+// Le professeur a-t-il choisi lui-même les étoiles de cette évaluation ?
+function evaluation_calcul_au_choix(array $evaluation): bool
+{
+    return ($evaluation['reglage']['choix'] ?? false) === true;
+}
+
+// Ce qu'un passage pose vraiment : une étoile tombe deux fois au plus
+// (FOIS_MAX de la règle, defi_calcul_evaluation.js), donc une liste de 3
+// étoiles donne 6 calculs, pas 30 ; avec les étoiles choisies par le
+// professeur, tous les calculs demandés (même règle : calculsPossibles).
+function total_passage_evaluation_calcul(array $evaluation, int $etoiles): int
+{
+    $calculs = (int)($evaluation['reglage']['calculs'] ?? 0);
+    if ($etoiles < 1) return 0;
+    return evaluation_calcul_au_choix($evaluation) ? $calculs : min($calculs, 2 * $etoiles);
 }
 
 function nom_evaluation_calcul(mixed $brut): string
@@ -670,7 +696,7 @@ function commencer_evaluation_calcul(PDO $pdo, array $evaluation, int $eleveId, 
             // une étoile tombe deux fois au plus (FOIS_MAX de la règle,
             // defi_calcul_evaluation.js), donc une liste de 3 étoiles donne
             // 6 calculs, pas 30 — et le score se lit « 6 sur 6 ».
-            $total = min((int)($evaluation['reglage']['calculs'] ?? 0), 2 * count($liste));
+            $total = total_passage_evaluation_calcul($evaluation, count($liste));
             // L'élève sous verrou : supprimé entre-temps, rien n'est écrit
             // (même règle que lib/cours.php).
             $requete = $pdo->prepare('SELECT id FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
@@ -927,6 +953,22 @@ function resume_passage_evaluation_calcul(array $evaluation, array $passage): ar
 
 // ------------------------------------------------------ ce que chacun reçoit
 
+// (Lot « un seul outil », relecture Codex.) L'évaluation que CET élève peut
+// voir, ou null. Une évaluation « Je choisis les étoiles » est cachée :
+//  - à une page d'élève qui ne dit pas connaître ce lot ($saitChoix faux :
+//    un onglet resté sur l'ancienne page poserait 2 calculs par étoile au
+//    plus et clorait une évaluation de 10 calculs au bout de 4) ;
+//  - à un élève qui n'est pas concerné (« Quelques élèves » : pas de liste
+//    pour lui) — ni le nom de l'évaluation ni son état ne lui sont donnés.
+// Les autres évaluations ne changent pas.
+function evaluation_calcul_pour_cet_eleve(PDO $pdo, ?array $evaluation, int $eleveId, bool $saitChoix): ?array
+{
+    if ($evaluation === null || !evaluation_calcul_au_choix($evaluation)) return $evaluation;
+    if (!$saitChoix) return null;
+    $liste = liste_de_l_eleve_evaluation_calcul($pdo, $evaluation, $eleveId);
+    return $liste === null || $liste === [] ? null : $evaluation;
+}
+
 // Ce que l'ÉLÈVE reçoit : l'état, SA liste, SES passages (scores), le détail
 // de son passage en cours (pour reprendre) et ses erreurs récentes. Jamais
 // le score d'un autre, jamais la graine de l'officielle avant qu'elle soit lancée.
@@ -959,12 +1001,27 @@ function etat_evaluation_calcul_pour_l_eleve(PDO $pdo, array $evaluation, int $e
             }
         }
     }
+    // (Lot « un seul outil » : son dernier entraînement fini, étoile par
+    // étoile — « Soustraire : 4 justes sur 5 la dernière fois ».)
+    $parEtoile = [];
+    foreach (array_reverse($recents) as $p) {
+        if ($p['rang'] === 0 || $p['fin'] === null || $p['repondues'] < $p['total']) continue;
+        foreach ($reponses[$p['id']] ?? [] as $x) {
+            $cle = (string)$x['cle'];
+            $parEtoile[$cle] ??= ['cle' => $cle, 'justes' => 0, 'posees' => 0];
+            $parEtoile[$cle]['posees'] += 1;
+            if ($x['juste']) $parEtoile[$cle]['justes'] += 1;
+        }
+        break;
+    }
     $r = $evaluation['reglage'];
     return [
         'id' => $evaluation['id'],
         'etat' => $evaluation['etat'],
         'revision' => $evaluation['revision'],
         'nom' => $evaluation['nom'],
+        'choix' => evaluation_calcul_au_choix($evaluation),
+        'dernier' => array_values($parEtoile),
         'calculs' => (int)($r['calculs'] ?? 0),
         'minutes' => (int)($r['minutes'] ?? 0),
         'commune' => ($r['liste'] ?? '') === 'commune',
@@ -1104,7 +1161,10 @@ function etat_evaluation_calcul_pour_la_classe(PDO $pdo, array $evaluation): arr
         'ouvert_le' => $evaluation['ouvert_le'],
         'officielle_le' => $evaluation['officielle_le'],
         'fermee_le' => $evaluation['fermee_le'],
-        'inscrits' => count($eleves),
+        // (Lot « un seul outil » : des étoiles choisies pour QUELQUES élèves —
+        // seuls ceux qui ont une liste sont concernés.)
+        'inscrits' => evaluation_calcul_au_choix($evaluation) && $evaluation['commune'] === null
+            ? count(array_intersect_key($propres, $eleves)) : count($eleves),
         'entraines' => $compte['entraines'],
         'commences' => $compte['commences'],
         'finis' => $compte['finis'],
@@ -1144,6 +1204,9 @@ function contenu_evaluation_calcul(PDO $pdo, array $evaluation): array
             $passages[] = resume_passage_evaluation_calcul($evaluation, $p) + ['reponses' => $reponses[$p['id']] ?? []];
         }
         $lignes[] = [
+            // (Lot « un seul outil » : son numéro, pour « Faire travailler ce
+            // groupe » — le professeur l'a déjà par « evalcalcul.etat ».)
+            'id' => $id,
             'prenom' => (string)$eleve['prenom'],
             'initiale' => (string)$eleve['initiale'],
             'liste' => $propres[$id] ?? $evaluation['commune'],

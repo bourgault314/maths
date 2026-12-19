@@ -12902,6 +12902,85 @@ verifier("relecture Codex du lot 3 — le total d'un passage suit la liste (3 é
     egal(0, ec_compte('evaluations_calcul', 'classe_id = ' . (int)$l3['classe']), 'et ses évaluations avec elle');
 });
 
+verifier("lot « un seul outil » — « Je choisis les étoiles » : tous les calculs demandés (2 étoiles, 10 calculs), pour quelques élèves seulement ; le dernier entraînement étoile par étoile ; un réglage d'avant ce lot garde « deux fois au plus »", function () use (&$ec) {
+    vider_compteurs();
+    $u = ['jeton' => $ec['jeton']];
+    $u['classe'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'EC-choix', 'applis' => ['defi-calcul']], ['jeton' => $ec['jeton']])['json']['id'];
+    $eleves = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $u['classe'], 'nombre' => 3], ['jeton' => $ec['jeton']])['json']['eleves'];
+    [$noah, $tom, $lea] = $eleves;
+    // La page de ce lot dit « outil: 2 » ; une page d'avant ne le dit pas.
+    $e2 = fn(string $code, array $corps = []) => ec_eleve($code, $corps + ['outil' => 2]);
+    // « choix » se dit par vrai ou faux, rien d'autre.
+    foreach ([1, 'oui', null, []] as $mauvais) {
+        egal(400, ec_prof('evalcalcul.ouvrir', $u, ['reglage' => ['choix' => $mauvais, 'liste' => 'chacun'] + REGLAGE_EC,
+            'listes' => [$noah['id'] => ['A1-1']]])['code'], 'choix illisible : refusé');
+    }
+    // Noah reçoit deux étoiles, Tom une seule, Léa rien (elle n'est pas du groupe).
+    $reglage = ['choix' => true, 'liste' => 'chacun'] + REGLAGE_EC;
+    $r = ec_prof('evalcalcul.ouvrir', $u, ['nom' => 'Ton professeur te demande', 'reglage' => $reglage,
+        'listes' => [$noah['id'] => ['A1-1', 'A1-2'], $tom['id'] => ['A1-2']]]);
+    egal(200, $r['code'], $r['texte']);
+    egal(true, $r['json']['evaluation']['reglage']['choix'], 'le réglage garde « choix »');
+    egal(2, $r['json']['evaluation']['inscrits'], 'deux élèves concernés, pas trois');
+    $ligne = array_values(array_filter($r['json']['evaluation']['eleves'], fn($e) => $e['id'] === $lea['id']))[0];
+    egal(null, $ligne['liste'], 'Léa : pas de liste');
+    // Léa ne voit rien à faire.
+    // (Relecture Codex : pas même le nom de l'évaluation du groupe.)
+    $r = $e2($lea['code']);
+    egal([200, null], [$r['code'], $r['json']['evaluation']], 'Léa : aucune évaluation pour elle');
+    egal(409, $e2($lea['code'], ['commencer' => 'entrainement'])['code'], 'et rien ne commence');
+    // (Relecture Codex : un onglet resté sur la page d'avant poserait 4 calculs
+    // et clorait le passage. Cette évaluation lui est cachée, et rien ne commence.)
+    $r = ec_eleve($noah['code']);
+    egal([200, null], [$r['code'], $r['json']['evaluation']], 'page d’avant : l’évaluation au choix est cachée');
+    egal(409, ec_eleve($noah['code'], ['commencer' => 'entrainement'])['code'], 'page d’avant : rien ne commence');
+    egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM evaluations_calcul_passages p JOIN evaluations_calcul e ON e.id = p.evaluation_id WHERE e.classe_id = ' . (int)$u['classe'])->fetchColumn(), 'aucun passage créé');
+    // Noah : 10 calculs sur 2 étoiles, 5 chacune.
+    $r = $e2($noah['code'], ['commencer' => 'entrainement']);
+    egal(200, $r['code'], $r['texte']);
+    egal(true, $r['json']['evaluation']['choix'], 'l’élève sait que les étoiles sont choisies');
+    egal([], $r['json']['evaluation']['dernier'], 'pas encore d’entraînement fini');
+    $passage = $r['json']['evaluation']['en_cours']['id'];
+    egal(10, $r['json']['evaluation']['passages'][0]['total'], 'deux étoiles : dix calculs quand même');
+    for ($n = 1; $n <= 10; $n++) {
+        $r = $e2($noah['code'], ec_reponse($passage, $n, $n % 2 ? 'A1-1' : 'A1-2', $n !== 4));
+        egal(200, $r['code'], "réponse $n : " . $r['texte']);
+    }
+    egal(['fini', 9, 10], [$r['json']['evaluation']['passages'][0]['etat'], $r['json']['evaluation']['passages'][0]['justes'], $r['json']['evaluation']['passages'][0]['total']], 'neuf sur dix, fini');
+    $dernier = $r['json']['evaluation']['dernier'];
+    usort($dernier, fn($a, $b) => strcmp($a['cle'], $b['cle']));
+    egal([['cle' => 'A1-1', 'justes' => 5, 'posees' => 5], ['cle' => 'A1-2', 'justes' => 4, 'posees' => 5]], $dernier, 'son dernier entraînement, étoile par étoile');
+    // Une étoile hors de SA liste reste refusée.
+    $r = $e2($tom['code'], ['commencer' => 'entrainement']);
+    egal(10, $r['json']['evaluation']['passages'][0]['total'], 'Tom, une étoile : dix calculs');
+    egal(409, $e2($tom['code'], ec_reponse($r['json']['evaluation']['en_cours']['id'], 1, 'A1-1', true))['code'], 'l’étoile de Noah n’est pas dans la liste de Tom');
+    egal([], $e2($tom['code'])['json']['evaluation']['dernier'], 'Tom ne voit rien de Noah');
+    // Une page d'avant ne peut ni répondre ni clore le passage commencé par la page neuve.
+    $passageTom = $r['json']['evaluation']['en_cours']['id'];
+    egal(409, ec_eleve($tom['code'], ['passage' => $passageTom, 'finir' => true])['code'], 'page d’avant : ne clôt pas le passage');
+    egal(409, ec_eleve($tom['code'], ec_reponse($passageTom, 1, 'A1-2', true))['code'], 'page d’avant : ne répond pas');
+    // L'évaluation du groupe lancée : Léa ne la voit toujours pas.
+    egal(200, ec_prof('evalcalcul.lancer', $u, ['etat_vu' => 'entrainement'])['code']);
+    egal(null, $e2($lea['code'])['json']['evaluation'], 'Léa : l’évaluation lancée pour le groupe ne lui est pas montrée');
+    egal(409, $e2($lea['code'], ['commencer' => 'officielle'])['code'], 'et elle ne la commence pas');
+    egal('officielle', $e2($tom['code'])['json']['evaluation']['etat'], 'Tom la voit');
+    egal(200, ec_prof('evalcalcul.fermer', $u, ['etat_vu' => 'officielle'])['code']);
+    // Pour toute la classe : la liste commune choisie, tous concernés.
+    $r = ec_prof('evalcalcul.ouvrir', $u, ['reglage' => ['choix' => true] + REGLAGE_EC, 'commune' => ['A1-1', 'A1-2', 'A1-3']]);
+    egal(200, $r['code'], $r['texte']);
+    egal(3, $r['json']['evaluation']['inscrits'], 'liste commune : toute la classe');
+    egal(10, $e2($lea['code'], ['commencer' => 'entrainement'])['json']['evaluation']['passages'][0]['total'], 'trois étoiles choisies : dix calculs');
+    egal(null, ec_eleve($lea['code'])['json']['evaluation'], 'page d’avant : la liste commune au choix est cachée aussi');
+    egal(200, ec_prof('evalcalcul.fermer', $u, ['etat_vu' => 'entrainement'])['code']);
+    // Sans « choix » : la règle d'avant, deux fois au plus.
+    $r = ec_prof('evalcalcul.ouvrir', $u, ['reglage' => REGLAGE_EC, 'commune' => ['A1-1', 'A1-2', 'A1-3']]);
+    egal(200, $r['code'], $r['texte']);
+    vrai(!array_key_exists('choix', $r['json']['evaluation']['reglage']), 'un réglage sans choix ne le porte pas');
+    $r = ec_eleve($lea['code'], ['commencer' => 'entrainement']);
+    egal([6, false], [$r['json']['evaluation']['passages'][0]['total'], $r['json']['evaluation']['choix']], 'trois étoiles tirées : six calculs');
+    egal(200, appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $u['classe']], ['jeton' => $ec['jeton']])['code']);
+});
+
 verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la page ; sauvegardée ; sans les tables : 503, verifier.php les réclame, migrer.php les crée", function () use (&$ec, $travail) {
     vider_compteurs();
     // Les deux pages d'installation, remises le temps du test si un test d'avant les a retirées.

@@ -150,8 +150,14 @@
   }
 
   // Combien de calculs un passage peut poser avec cette liste.
-  function calculsPossibles(longueurDeListe, calculs = DEFAUT.calculs) {
-    return Math.max(0, Math.min(entier(calculs, DEFAUT.calculs), FOIS_MAX * Math.max(0, entier(longueurDeListe, 0))));
+  // (Lot « un seul outil », 19/12/2026 : `autant` — le professeur a choisi
+  // lui-même les étoiles (« 2 étoiles, 10 calculs »). Le passage pose alors
+  // tous les calculs demandés, chaque étoile autant de fois qu'il faut.)
+  function calculsPossibles(longueurDeListe, calculs = DEFAUT.calculs, autant = false) {
+    const longueur = Math.max(0, entier(longueurDeListe, 0));
+    const voulus = Math.max(0, entier(calculs, DEFAUT.calculs));
+    if (autant === true) return longueur ? voulus : 0;
+    return Math.min(voulus, FOIS_MAX * longueur);
   }
 
   // Un passage : les étoiles posées, dans l'ordre, pour une graine de
@@ -160,10 +166,12 @@
   // troisième. Rend [{cle, module, niveau, etage, graine}] : `graine` sert à
   // tirer le calcul (`CORE.genererUn(cle, graine)`), différente à chaque
   // place.
-  function passageDe(liste, graine, calculs = DEFAUT.calculs) {
-    const combien = calculsPossibles((liste || []).length, calculs);
+  // (`autant` : les étoiles choisies par le professeur — autant de tours
+  // qu'il faut pour poser tous les calculs, chaque tour dans un autre ordre.)
+  function passageDe(liste, graine, calculs = DEFAUT.calculs, autant = false) {
+    const combien = calculsPossibles((liste || []).length, calculs, autant);
     const poses = [];
-    for (let tour = 0; tour < FOIS_MAX && poses.length < combien; tour += 1) {
+    for (let tour = 0; (autant === true || tour < FOIS_MAX) && poses.length < combien; tour += 1) {
       const ordre = (liste || []).slice().sort(parRang(hacher(`tour|${graine}|${tour}`)));
       for (const x of ordre) {
         if (poses.length >= combien) break;

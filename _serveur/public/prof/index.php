@@ -1334,6 +1334,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-anciennes ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .dcv-anciennes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
   .dcv-ouvrir { margin: 16px 0 0; padding: 4px 14px 12px; border: 2px solid var(--blue); border-radius: 12px; }
+  .dcx-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: .93rem; }
+  .dcx-ligne > b { flex: 0 0 100%; color: var(--ink); }
+  .dcx-ligne button { min-height: 36px; padding: 0 12px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line);
+    border-radius: 10px; font-weight: 600; text-align: left; }
+  .dcx-ligne button[aria-pressed="true"] { color: #14532d; background: #dcfce7; border-color: #16a34a; }
+  .dcx-ligne button[aria-pressed="true"]::before { content: "✓ "; }
+  .dcx-choisies { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; font-size: .92rem; }
+  .dcx-eleves { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 10px; padding: 0; list-style: none; font-size: .93rem; }
+  .dcx-eleves label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+  .dcx-eleves small { color: var(--muted); }
   .dcv-ouvrir input[type="text"] { width: 14em; max-width: 100%; min-height: 36px; padding: 0 8px; }
   @media (max-width: 640px) {
     .dce-parts { grid-template-columns: 1fr; }
@@ -13491,7 +13501,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // chacun ; `graine` — celle de la liste montrée, qui sera ouverte.)
       evalApercu = {classeId: id, sorte: CALCUL_EVAL.DEFAUT.sorte, de: 1, a: palier,
         taille: CALCUL_EVAL.DEFAUT.taille, calculs: CALCUL_EVAL.DEFAUT.calculs, autrement: new Map(), ouverts: new Set(),
-        liste: "commune", graine: graineEvalApercu(), minutes: 20, nom: ""};
+        liste: "commune", graine: graineEvalApercu(), minutes: 20, nom: "",
+        // (Lot « un seul outil » : « Je choisis les étoiles » — les étoiles cochées, la ceinture montrée,
+        // pour qui, et, venu des groupes de besoin, ce que chacun a raté.)
+        choisies: new Set(), etageChoix: palier, pour: "classe", qui: new Set(), rates: null, selonRates: true, calculsChoix: 10};
     }
     return evalApercu;
   }
@@ -13577,7 +13590,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const listes = el("div", "dc-paliers-choix");
     listes.setAttribute("role", "group");
     listes.setAttribute("aria-label", "La liste");
-    [["commune", "Même liste pour toute la classe"], ["chacun", "Liste de chacun"]].forEach(([valeur, mot]) => {
+    [["commune", "Même liste pour toute la classe"], ["chacun", "Liste de chacun"], ["choix", "Je choisis les étoiles"]].forEach(([valeur, mot]) => {
       const bouton = el("button", "", mot);
       bouton.type = "button";
       bouton.dataset.liste = valeur;
@@ -13585,6 +13598,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bouton.addEventListener("click", () => { etat.liste = valeur; redessiner(); });
       listes.append(bouton);
     });
+    if (etat.liste === "choix") {
+      corps.append(listes, el("p", "dce-dit", "Tu coches toi-même une, deux ou dix étoiles, et le nombre de calculs. Pour toute la classe ou pour quelques élèves. Les élèves s’entraînent autant de fois qu’ils veulent, et tu peux aussi lancer une évaluation dessus."));
+      dessinerChoixEval(corps, etat, tous, etoiles, etages, nomEtage, redessiner);
+      return;
+    }
     const commune = etat.liste === "commune";
     corps.append(listes, el("p", "dce-dit", commune
       ? "Les étoiles sont tirées dans le niveau, les mêmes pour tous : chacun sait ce qui peut tomber, personne n’a une liste plus facile. Le jour de l’évaluation : les mêmes étoiles pour tous, dans un ordre différent pour chacun, avec d’autres nombres."
@@ -13594,6 +13612,164 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (commune) etat.sorte = "niveau";
     try { dessinerSuiteEvalApercu(corps, etat, tous, etoiles, etages, nomEtage, redessiner, commune); }
     finally { etat.sorte = sorteChoisie; }
+  }
+
+  // Lot « un seul outil » (19/12/2026, planche U-v1 validée par Gwenaël) :
+  // « Je choisis les étoiles ». Ce que le professeur a coché, mis au propre :
+  // les étoiles dans l'ordre de la carte, et la liste de chaque élève concerné.
+  // `rates` (venu des groupes de besoin) : identifiant d'élève → les étoiles
+  // qu'il a ratées ; avec « selonRates », chacun ne reçoit que les siennes.
+  function listesChoixEval(etat, tous, etoiles) {
+    const cles = etoiles.filter(x => etat.choisies.has(x.cle)).map(x => x.cle);
+    if (etat.pour !== "quelques") return {cles, commune: cles.length ? cles : null, listes: {}, concernes: cles.length ? tous.length : 0};
+    const listes = {};
+    let concernes = 0;
+    tous.forEach(eleve => {
+      if (!etat.qui.has(eleve.id) || !cles.length) return;
+      // (Relecture Codex : « seulement les étoiles qu'il a ratées » veut dire
+      // cela — un élève qui n'en a raté aucune parmi les cochées ne reçoit rien.)
+      const selon = Boolean(etat.selonRates && etat.rates);
+      const siennes = selon ? cles.filter(cle => etat.rates.has(eleve.id) && etat.rates.get(eleve.id).has(cle)) : cles;
+      if (!siennes.length) return;
+      listes[eleve.id] = siennes;
+      concernes += 1;
+    });
+    return {cles, commune: null, listes, concernes};
+  }
+
+  function dessinerChoixEval(corps, etat, tous, etoiles, etages, nomEtage, redessiner) {
+    const connues = new Map(etoiles.map(x => [x.cle, x]));
+    [...etat.choisies].forEach(cle => { if (!connues.has(cle)) etat.choisies.delete(cle); });
+    const presents = new Set(tous.map(eleve => eleve.id));
+    [...etat.qui].forEach(id => { if (!presents.has(id)) etat.qui.delete(id); });
+    if (!etages.includes(etat.etageChoix)) etat.etageChoix = etages[0];
+    const nomDe = cle => { const x = connues.get(cle); return majusculeEval(nomCompetenceCalcul(x.module, x.niveau)); };
+
+    corps.append(el("h3", "dce-titre", "Les étoiles"));
+    const ligneEtage = el("div", "dce-ligne");
+    const choixEtage = choixEval(etages, etat.etageChoix, nomEtage, v => { etat.etageChoix = v; redessiner(); }, "La ceinture montrée");
+    choixEtage.id = "dcx-etage";
+    ligneEtage.append(document.createTextNode("Ceinture :"), choixEtage, el("span", "sous", "· les étoiles cochées dans une autre ceinture restent cochées"));
+    corps.append(ligneEtage);
+    ((CALCUL_CORE.carte().lignes || []).filter(l => l.etage === etat.etageChoix)).forEach(l => {
+      const cles = (l.cles || []).filter(cle => connues.has(cle));
+      if (!cles.length) return;
+      const ligne = el("div", "dcx-ligne");
+      ligne.setAttribute("role", "group");
+      ligne.setAttribute("aria-label", l.nom);
+      ligne.append(el("b", "", l.nom));
+      cles.forEach(cle => {
+        const bouton = el("button", "", nomDe(cle));
+        bouton.type = "button";
+        bouton.dataset.cle = cle;
+        bouton.setAttribute("aria-pressed", String(etat.choisies.has(cle)));
+        bouton.addEventListener("click", () => {
+          if (etat.choisies.has(cle)) etat.choisies.delete(cle);
+          else if (etat.choisies.size < 60) etat.choisies.add(cle);
+          redessiner();
+        });
+        ligne.append(bouton);
+      });
+      corps.append(ligne);
+    });
+
+    const prevu = listesChoixEval(etat, tous, etoiles);
+    const n = prevu.cles.length;
+    const choisies = el("p", "dcx-choisies");
+    choisies.id = "dcx-choisies";
+    if (!n) choisies.textContent = "Aucune étoile cochée pour l’instant.";
+    else {
+      choisies.append(el("b", "", `${pluriel(n, "étoile cochée", "étoiles cochées")} : `));
+      prevu.cles.forEach((cle, i) => {
+        if (i) choisies.append(document.createTextNode(" · "));
+        choisies.append(document.createTextNode(`${nomDe(cle)} (${nomEtage(connues.get(cle).etage)})`));
+      });
+      choisies.append(document.createTextNode(" "));
+      const vider = el("button", "secondaire", "Tout décocher");
+      vider.type = "button";
+      vider.id = "dcx-vider";
+      vider.addEventListener("click", () => { etat.choisies.clear(); redessiner(); });
+      choisies.append(vider);
+    }
+    corps.append(choisies);
+
+    const ligneNombres = el("div", "dce-ligne");
+    const choixCalculs = choixEval(CALCUL_EVAL.CALCULS, etat.calculsChoix, String, v => { etat.calculsChoix = v; redessiner(); }, "Nombre de calculs");
+    choixCalculs.id = "dce-calculs";
+    const parEtoile = n ? etat.calculsChoix / n : 0;
+    const dit = !n ? "" : n > etat.calculsChoix ? `· ${n} étoiles pour ${etat.calculsChoix} calculs : ${etat.calculsChoix} étoiles tirées au hasard à chaque passage`
+      : Number.isInteger(parEtoile) ? `· ${pluriel(n, "étoile cochée", "étoiles cochées")}, donc ${pluriel(parEtoile, "calcul")} par étoile`
+        : `· ${pluriel(n, "étoile cochée", "étoiles cochées")}, donc ${Math.floor(parEtoile)} ou ${Math.ceil(parEtoile)} calculs par étoile`;
+    ligneNombres.append(choixCalculs, document.createTextNode("calculs par passage"), el("span", "sous", dit));
+    corps.append(ligneNombres);
+
+    corps.append(el("h3", "dce-titre", "Pour qui"));
+    const pour = el("div", "dc-paliers-choix");
+    pour.setAttribute("role", "group");
+    pour.setAttribute("aria-label", "Pour qui");
+    [["classe", "Toute la classe"], ["quelques", "Quelques élèves"]].forEach(([valeur, mot]) => {
+      const bouton = el("button", "", mot);
+      bouton.type = "button";
+      bouton.dataset.pour = valeur;
+      bouton.setAttribute("aria-pressed", String(etat.pour === valeur));
+      bouton.addEventListener("click", () => { etat.pour = valeur; redessiner(); });
+      pour.append(bouton);
+    });
+    corps.append(pour);
+    if (etat.pour === "quelques") {
+      const ul = el("ul", "dcx-eleves");
+      tous.forEach(eleve => {
+        const li = el("li", "");
+        const label = document.createElement("label");
+        const case_ = document.createElement("input");
+        case_.type = "checkbox";
+        case_.checked = etat.qui.has(eleve.id);
+        case_.dataset.eleve = String(eleve.id);
+        case_.addEventListener("change", () => { if (case_.checked) etat.qui.add(eleve.id); else etat.qui.delete(eleve.id); redessiner(); });
+        label.append(case_, document.createTextNode(nomAffiche(eleve) || "sans prénom"));
+        const sienne = prevu.listes[eleve.id];
+        if (sienne && sienne.length < n) label.append(el("small", "", `(${pluriel(sienne.length, "étoile")})`));
+        else if (!sienne && n && etat.qui.has(eleve.id)) label.append(el("small", "", "(n’a raté aucune de ces étoiles : ne reçoit rien)"));
+        li.append(label);
+        ul.append(li);
+      });
+      corps.append(ul);
+      if (etat.rates) {
+        const label = document.createElement("label");
+        label.className = "dce-ligne";
+        const case_ = document.createElement("input");
+        case_.type = "checkbox";
+        case_.id = "dcx-selon";
+        case_.checked = etat.selonRates;
+        case_.addEventListener("change", () => { etat.selonRates = case_.checked; redessiner(); });
+        label.append(case_, document.createTextNode("Chacun reçoit seulement les étoiles qu’il a ratées à l’évaluation (parmi celles cochées)"));
+        corps.append(label);
+      }
+      corps.append(el("p", "dce-dit", prevu.concernes
+        ? `${pluriel(prevu.concernes, "élève coché", "élèves cochés")}. Les autres ne voient rien de plus dans Défi calcul.`
+        : "Coche les élèves concernés."));
+    }
+    const ouvrir = blocOuvrirEvalCalcul(etat, [], prevu.commune !== null, [], prevu);
+    if (ouvrir) corps.append(ouvrir);
+  }
+
+  // « Faire travailler ce groupe » (groupes de besoin des résultats) : le
+  // formulaire « Je choisis les étoiles » déjà rempli — l'étoile ratée, les
+  // élèves qui l'ont ratée, et pour chacun ce qu'il a raté dans l'évaluation.
+  function faireTravaillerGroupeEval(res, groupe) {
+    const etat = etatEvalApercu();
+    const rates = new Map();
+    res.etoiles.forEach(g => (g.ratesIds || []).forEach(id => { if (!rates.has(id)) rates.set(id, new Set()); rates.get(id).add(g.cle); }));
+    etat.liste = "choix";
+    etat.pour = "quelques";
+    etat.rates = rates;
+    etat.selonRates = true;
+    etat.choisies = new Set([groupe.cle]);
+    etat.qui = new Set(groupe.ratesIds || []);
+    if (etoilesEval) { const x = etoilesEval.find(y => y.cle === groupe.cle); if (x) etat.etageChoix = x.etage; }
+    dessinerEvalApercu();
+    const cible = $("dcx-choisies");
+    if (cible && cible.scrollIntoView) cible.scrollIntoView({block: "center"});
   }
 
   function dessinerSuiteEvalApercu(corps, etat, tous, etoiles, etages, nomEtage, redessiner, commune) {
@@ -13788,6 +13964,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Plus un prénom ni un score à l'écran : autre classe, déconnexion.)
     $("dc-eval-cours").textContent = "";
     oublierLot4Eval();
+    // (Relecture Codex du lot « un seul outil » : le formulaire rempli par
+    // « Faire travailler ce groupe » vient des résultats — qui a raté quoi.
+    // Il s'en va avec eux.)
+    if (evalApercu && evalApercu.rates) { evalApercu.rates = null; evalApercu.selonRates = true; evalApercu.qui = new Set(); evalApercu.choisies = new Set(); evalApercu.pour = "classe";
+      // (Deuxième relecture : et ce qui en est dessiné — les prénoms cochés, l'étoile ratée.)
+      const corps = $("dc-eval-corps");
+      if (corps) corps.textContent = "";
+    }
     messager("message-dc-eval", "", "");
   }
 
@@ -13959,8 +14143,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const tete = el("div", "dcv-tete");
     const pastille = e.etat === "entrainement" ? ["p-vert", "● Entraînement ouvert"] : e.etat === "officielle" ? ["p-vert", "● Évaluation lancée"] : ["p-gris", "■ Fermée"];
     tete.append(el("span", "pastille " + pastille[0], pastille[1]), el("b", "dcv-nom", e.nom || "Évaluation"),
-      el("span", "sous", `${r.calculs} calculs · ${r.liste === "commune" ? `la même liste de ${e.commune ? e.commune.length : r.taille} étoiles pour toute la classe` : "une liste par élève"} · ${motMinutesEval(r.minutes)} le jour de l’évaluation`));
+      el("span", "sous", `${r.calculs} calculs · ${r.choix === true
+        ? (e.commune ? `${pluriel(e.commune.length, "étoile choisie", "étoiles choisies")} pour toute la classe` : `des étoiles choisies pour ${pluriel(e.inscrits, "élève")}`)
+        : r.liste === "commune" ? `la même liste de ${e.commune ? e.commune.length : r.taille} étoiles pour toute la classe` : "une liste par élève"} · ${motMinutesEval(r.minutes)} le jour de l’évaluation`));
     cours.append(tete);
+    // (Lot « un seul outil » : les étoiles choisies pour la classe, chacune ouvre l'étoile.)
+    if (r.choix === true && e.commune) {
+      const dites = el("p", "dcv-quand");
+      dites.id = "dcv-choisies";
+      e.commune.forEach((cle, i) => { if (i) dites.append(document.createTextNode(" · ")); dites.append(lienEtoileEval(cle)); });
+      cours.append(dites);
+    }
     const quand = [];
     if (e.ouvert_le) quand.push(`ouverte ${quandEval(e.ouvert_le)}`);
     if (e.officielle_le) quand.push(`évaluation lancée ${quandEval(e.officielle_le)}`);
@@ -14003,7 +14196,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const tetes = el("li", "dcv-rang dcv-tetes");
     tetes.append(el("span", "", "Élève"), el("span", "", "Entraînements"), el("span", "", "Dernier · meilleur"), el("span", "", officielle ? "Évaluation" : "Sa liste"), el("span", "", ""));
     liste.append(tetes);
-    (e.eleves || []).forEach(eleve => {
+    // (Des étoiles choisies pour quelques élèves : seuls ceux-là sont montrés.)
+    const groupeSeul = r.choix === true && !e.commune;
+    (e.eleves || []).filter(eleve => !groupeSeul || eleve.liste).forEach(eleve => {
       const li = el("li", "dcv-rang dcv-eleve");
       li.dataset.eleve = String(eleve.id);
       const nom = nomEvalEleve(eleve);
@@ -14133,7 +14328,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       tranches.push({de, a, n: scores.filter(v => v >= de && v <= a).length});
     }
     return {
-      inscrits: e.inscrits || 0, commences: passes.length, finis: finis.length, repondues, justes, total, pourcentages: bareme.pourcentages,
+      inscrits: e.inscrits || 0, commences: passes.length, repondants: passes.filter(o => o.repondues > 0).length, finis: finis.length, repondues, justes, total, pourcentages: bareme.pourcentages,
       pourcent: repondues ? Math.round(100 * justes / repondues) : null,
       moyenne: scores.length ? scores.reduce((n, v) => n + v, 0) / scores.length : null,
       mediane: scores.length ? (scores.length % 2 ? scores[milieu] : (scores[milieu - 1] + scores[milieu]) / 2) : null,
@@ -14179,9 +14374,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       });
       const ligne = {nom: nomEvalEleve(eleve), passage, parCle, erreurs};
       parCle.forEach((c, cle) => {
-        const g = parEtoile.get(cle) || {cle, eleves: 0, rates: [], fausses: new Map()};
+        const g = parEtoile.get(cle) || {cle, eleves: 0, rates: [], ratesIds: [], fausses: new Map()};
         g.eleves += 1;
-        if (c.justes < c.posees) g.rates.push(ligne.nom);
+        if (c.justes < c.posees) { g.rates.push(ligne.nom); g.ratesIds.push(eleve.id); }
         parEtoile.set(cle, g);
       });
       erreurs.forEach(x => { const g = parEtoile.get(x.cle); if (x.reponse !== "") g.fausses.set(x.reponse, (g.fausses.get(x.reponse) || 0) + 1); });
@@ -14192,7 +14387,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const etoiles = [...parEtoile.values()].map(g => {
       let frequente = null;
       g.fausses.forEach((fois, reponse) => { if (!frequente || fois > frequente.fois) frequente = {reponse, fois}; });
-      return {cle: g.cle, eleves: g.eleves, rates: g.rates, reussite: g.eleves ? Math.round(100 * (g.eleves - g.rates.length) / g.eleves) : null,
+      return {cle: g.cle, eleves: g.eleves, rates: g.rates, ratesIds: g.ratesIds, reussite: g.eleves ? Math.round(100 * (g.eleves - g.rates.length) / g.eleves) : null,
         frequente: frequente && frequente.fois >= 2 ? frequente : null};
     }).sort((a, b) => b.rates.length - a.rates.length || parPlace(a.cle, b.cle));
     return {eleves, colonnes, etoiles, commune: Array.isArray(contenu.commune)};
@@ -14414,7 +14609,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           try { if (navigator.clipboard) { await navigator.clipboard.writeText(g.rates.join(", ")); fait = true; } } catch (_) { fait = false; }
           copier.textContent = fait ? "Copié" : "Copie impossible ici";
         });
-        gestes.append(copier, lienEtoileEval(g.cle, "Ouvrir l’étoile ↗"));
+        // (Lot « un seul outil » : le groupe reçoit l'étoile à travailler — une
+        // seule évaluation à la fois par classe, donc une fois celle-ci fermée.)
+        const travailler = el("button", "", "Faire travailler ce groupe");
+        travailler.type = "button";
+        travailler.dataset.geste = "travailler";
+        travailler.disabled = Boolean(evalCalculEnCours());
+        if (travailler.disabled) travailler.title = "Ferme d’abord l’évaluation en cours.";
+        travailler.addEventListener("click", () => faireTravaillerGroupeEval(res, g));
+        gestes.append(travailler, copier, lienEtoileEval(g.cle, "Ouvrir l’étoile ↗"));
         li.append(gestes);
         ul.append(li);
       });
@@ -14464,12 +14667,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const chiffres = el("div", "dcv-tab-chiffres");
     const chiffre = (valeur, mots) => { const b = el("div", "dcv-tab-chiffre"); b.append(el("b", "", valeur), el("span", "", mots)); chiffres.append(b); };
     chiffre(`${c.finis} sur ${c.inscrits}`, c.finis > 1 ? "ont fini" : "a fini");
-    if (c.pourcent !== null) chiffre(`${c.pourcent} %`, "de réponses justes dans la classe");
+    // (Relecture Codex du lot « un seul outil » : avec un seul élève qui a
+    // commencé, tout chiffre est SON résultat — rien n'est projeté.)
+    // (Deuxième relecture : « commencé » ne suffit pas — un passage ouvert sans réponse ne cache personne.)
+    const plusieurs = c.repondants >= 2;
+    if (c.pourcent !== null && plusieurs) chiffre(`${c.pourcent} %`, "de réponses justes dans la classe");
     // (Relecture Codex : la moyenne d'un seul élève, c'est son score — pas affichée.)
     if (fermee && c.moyenne !== null && c.finis >= 2) chiffre(`${virguleEval(c.moyenne)}${unite}`, c.pourcentages ? "la moyenne de la classe" : `sur ${c.total} : la moyenne de la classe`);
     d.append(chiffres);
 
-    if (c.finis) {
+    if (c.finis >= 2) {
       d.append(el("p", "dcv-tab-titre", c.pourcentages ? "Les scores, en pourcentage" : `Les scores sur ${c.total}`));
       const barres = el("div", "dcv-tab-barres");
       const haut = Math.max(1, ...c.tranches.map(t => t.n));
@@ -14484,7 +14691,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
 
     const ratees = (e.etoiles || []).filter(x => x.ratees > 0).slice(0, 5);
-    if (fermee && ratees.length) {
+    if (fermee && ratees.length && plusieurs) {
       d.append(el("p", "dcv-tab-titre", "Les étoiles les plus ratées (touche un nom pour l’ouvrir)"));
       const ul = el("ul", "dcv-tab-ratees");
       ratees.forEach(x => { const li = el("li", ""); li.append(lienEtoileEval(x.cle), document.createTextNode(` · ratée ${x.ratees} fois sur ${x.posees}`)); ul.append(li); });
@@ -14630,17 +14837,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // « Ouvrir l'évaluation », au bas de l'aperçu : la liste qu'on voit dans
   // le tableau est celle qui est ouverte (même graine). Rend le bloc, ou null.
-  function blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune) {
+  // (`choix` : lot « un seul outil » — les étoiles cochées par le professeur,
+  // {commune, listes, concernes} de listesChoixEval.)
+  const NOM_CHOIX_EVAL = "Ton professeur te demande";
+  function blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune, choix = null) {
     if (!evalCalculPermis() || !evalCalculDeLaClasse() || evalCalculEnCours()) return null;
     const bloc = el("div", "dcv-ouvrir");
     bloc.append(el("h3", "dce-titre", "Ouvrir"));
-    const avecListe = commune ? (listeCommune.length ? lignes.length : 0) : lignes.filter(l => l.a.liste.length).length;
+    const avecListe = choix ? choix.concernes : commune ? (listeCommune.length ? lignes.length : 0) : lignes.filter(l => l.a.liste.length).length;
     const ligne = el("div", "dce-ligne");
     const nom = document.createElement("input");
     nom.type = "text";
     nom.id = "dcv-nom";
     nom.maxLength = 40;
-    nom.placeholder = "Évaluation";
+    nom.placeholder = choix ? NOM_CHOIX_EVAL : "Évaluation";
     nom.value = etat.nom || "";
     nom.setAttribute("aria-label", "Nom de l’évaluation");
     nom.addEventListener("input", () => { etat.nom = nom.value; });
@@ -14649,6 +14859,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     ligne.append(document.createTextNode("Son nom :"), nom, document.createTextNode("· le jour de l’évaluation :"), minutes);
     bloc.append(ligne);
     const corpsDe = entrainement => {
+      if (choix) {
+        const reglage = {sorte: "niveau", de: 1, a: 1, taille: CALCUL_EVAL.TAILLES[0], calculs: etat.calculsChoix,
+          liste: choix.commune ? "commune" : "chacun", minutes: etat.minutes, choix: true};
+        const corps = {reglage, entrainement, nom: etat.nom || NOM_CHOIX_EVAL};
+        if (choix.commune) corps.commune = choix.commune; else corps.listes = choix.listes;
+        return corps;
+      }
       const reglage = {sorte: commune ? "niveau" : etat.sorte, de: etat.de, a: etat.a, taille: etat.taille, calculs: etat.calculs, liste: commune ? "commune" : "chacun", minutes: etat.minutes};
       const corps = {reglage, entrainement, nom: etat.nom || ""};
       if (commune) corps.commune = listeCommune.map(x => x.cle);
@@ -14660,14 +14877,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
     const ouvrir = async entrainement => {
       if (!avecListe) return;
-      const sans = lignes.length - avecListe;
-      if (!await demander(entrainement ? `Ouvrir l’entraînement pour la ${classe.libelle} ?` : `Lancer l’évaluation pour la ${classe.libelle} tout de suite, sans entraînement ?`, null, {
+      const sans = choix ? 0 : lignes.length - avecListe;
+      const groupe = Boolean(choix && !choix.commune);
+      // (Relecture Codex : ce qui part est préparé AVANT la question, et ne
+      // part que si la classe affichée est toujours celle de la question.)
+      const classeId = classe ? classe.id : null;
+      const generation = generationEvalCalcul;
+      const aEnvoyer = corpsDe(entrainement);
+      if (!await demander(groupe ? (entrainement ? `Ouvrir l’entraînement pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} ?` : `Lancer l’évaluation pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} tout de suite ?`)
+        : entrainement ? `Ouvrir l’entraînement pour la ${classe.libelle} ?` : `Lancer l’évaluation pour la ${classe.libelle} tout de suite, sans entraînement ?`, null, {
         oui: entrainement ? "Ouvrir l’entraînement" : "Lancer l’évaluation",
         detail: (entrainement
           ? "Les élèves voient tout de suite l’encadré « Évaluation » dans Défi calcul : ce qui peut tomber, et un entraînement autant de fois qu’ils veulent. Tu lances l’évaluation quand tu veux, d’ici. "
           : `Chaque élève a un seul passage${etat.minutes ? ` de ${etat.minutes} minutes` : ", sans limite de temps"}, sans aide. Un élève ne voit que son évaluation pendant son passage. `)
-          + "Les listes sont figées maintenant." + (sans ? ` ${pluriel(sans, "élève")} sans étoile ${sans > 1 ? "n’auront" : "n’aura"} pas de liste.` : "")})) return;
-      const fait = await gesteEvalCalcul("evalcalcul.ouvrir", corpsDe(entrainement), entrainement ? "Entraînement ouvert." : "Évaluation lancée.");
+          + (groupe ? "Seuls les élèves cochés le voient. " : "") + "Les listes sont figées maintenant." + (sans ? ` ${pluriel(sans, "élève")} sans étoile ${sans > 1 ? "n’auront" : "n’aura"} pas de liste.` : "")})) return;
+      if (!classe || classe.id !== classeId || generation !== generationEvalCalcul || !evalCalculPermis() || evalCalculEnCours()) return;
+      const fait = await gesteEvalCalcul("evalcalcul.ouvrir", aEnvoyer, entrainement ? "Entraînement ouvert." : "Évaluation lancée.");
       // (Ouverte : la prochaine évaluation tirera une autre liste.)
       if (fait) { etat.graine = graineEvalApercu(); etat.nom = ""; }
     };
@@ -14683,7 +14908,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     b2.disabled = !avecListe;
     b2.addEventListener("click", () => ouvrir(false));
     gestes.append(b1, b2);
-    bloc.append(gestes, el("p", "dce-pied", avecListe
+    bloc.append(gestes, el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : avecListe
       ? "Aucune date à donner : l’entraînement reste ouvert jusqu’à ce que tu lances l’évaluation, d’ici, le jour que tu veux. Les listes sont figées à l’ouverture."
       : "Rien à ouvrir : avec ces choix, aucun élève n’a d’étoile dans sa liste."));
     return bloc;

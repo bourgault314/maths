@@ -2283,6 +2283,14 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ev-badge { padding: 3px 9px 1px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-size: .78rem; font-weight: 900; white-space: nowrap; }
 .ev-texte { margin: 0; color: var(--muted); font-size: .9rem; font-weight: 750; line-height: 1.35; }
 .ev-score { margin: 0; color: var(--ink); font-size: .9rem; font-weight: 850; line-height: 1.35; }
+/* Lot « un seul outil » : les étoiles choisies dans l'encadré, « Tes scores ». */
+.ev-dans-carte { border-top: 0; }
+.ev-dans-carte .ev-etoile { min-height: 44px; padding: 5px 2px; }
+.ev-dans-carte .ev-etoile:last-child { border-bottom: 0; }
+.ev-scores { display: grid; gap: 4px; }
+.ev-barres { display: flex; align-items: flex-end; gap: 5px; min-height: 38px; }
+.ev-barre { flex: 1 1 0; max-width: 64px; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; border-radius: 6px 6px 0 0; background: var(--blue); color: #fff; font-size: .78rem; font-weight: 900; line-height: 1; }
+.ev-dernier { font-size: .84rem; }
 .ev-message { margin: 0; padding: 7px 10px; border-radius: 10px; background: var(--red-soft); color: var(--red); font-size: .88rem; font-weight: 850; line-height: 1.35; }
 .ev-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
 .ev-boutons.seul { grid-template-columns: minmax(0, 1fr); }

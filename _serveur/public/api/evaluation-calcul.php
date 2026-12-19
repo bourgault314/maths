@@ -16,6 +16,8 @@
 //                                      calcul posé, ce qu'il a tapé, ce qui
 //                                      était attendu, juste ou non ;
 //  - {code, passage, finir: true}    → « J'arrête » : le passage est clos.
+// Avec chaque demande, `outil: 2` : la page connaît « Je choisis les étoiles »
+// (lot « un seul outil ») ; sans, une telle évaluation lui reste cachée.
 // Chaque réponse rend le même état.
 //
 // L'élève ne reçoit JAMAIS le score d'un autre, ni la graine de l'officielle
@@ -101,7 +103,10 @@ try {
     }
     $eleveId = (int)$eleve['id'];
 
-    $evaluation = evaluation_calcul_en_cours($pdo, (int)$eleve['classe_id']);
+    // (Lot « un seul outil » : la page dit `outil: 2` quand elle connaît « Je
+    // choisis les étoiles ». Sans cela, ou pour un élève pas concerné, une
+    // telle évaluation n'existe pas pour lui : rien à lire, aucun geste.)
+    $evaluation = evaluation_calcul_pour_cet_eleve($pdo, evaluation_calcul_en_cours($pdo, (int)$eleve['classe_id']), $eleveId, ($corps['outil'] ?? null) === 2);
     if ($evaluation === null) {
         if ($geste !== null) refus_evaluation_calcul("Il n'y a pas d'évaluation en ce moment.", 'ferme');
         // (Pas d'évaluation en cours : le corrigé de la dernière, fermée, s'il l'a passée.)

@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-2"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-2"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-2"></script>
+  <script src="./defi_calcul_core.js?v=20261219-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261219-3"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261219-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261219-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261219-3"></script>
   <script>
     (() => {
       "use strict";
@@ -3070,7 +3070,8 @@
         return appelSuivi("/api/evaluation-calcul.php", {
           method: "POST",
           headers: {"Content-Type": "text/plain;charset=UTF-8"},
-          body: JSON.stringify(Object.assign({code: codeSuivi}, corps || {}))
+          // (`outil: 2` : cette page connaît « Je choisis les étoiles » — sans ce mot, le serveur lui cache une telle évaluation.)
+          body: JSON.stringify(Object.assign({code: codeSuivi, outil: 2}, corps || {}))
         });
       }
 
@@ -3087,6 +3088,11 @@
           nom: typeof brut.nom === "string" && brut.nom.trim() ? brut.nom.trim() : "Évaluation",
           calculs: EVAL.CALCULS.includes(brut.calculs) ? brut.calculs : EVAL.DEFAUT.calculs,
           minutes: nombre(brut.minutes), commune: brut.commune === true,
+          // (Lot « un seul outil », 19/12/2026 : `choix` — le professeur a choisi lui-même les étoiles ;
+          // `dernier` — son dernier entraînement fini, étoile par étoile.)
+          choix: brut.choix === true,
+          dernier: (Array.isArray(brut.dernier) ? brut.dernier : []).filter(x => x && ETOILE_EVAL.has(x.cle) && liste.includes(x.cle))
+            .map(x => ({cle: x.cle, justes: nombre(x.justes), posees: nombre(x.posees)})).filter(x => x.posees > 0 && x.justes <= x.posees),
           liste: liste.length ? liste : null, cles: liste.length ? new Set(liste) : null,
           graineOfficielle: Number.isInteger(brut.graine_officielle) ? brut.graine_officielle : null,
           passages: (Array.isArray(brut.passages) ? brut.passages : []).filter(p => p && Number.isInteger(p.id)).map(p => ({
@@ -3234,7 +3240,8 @@
         const e = evaluationPossible() ? evaluation : null;
         const officielle = Boolean(e && e.etat === "officielle");
         const corrige = !e && evaluationPossible() ? corrigeEvaluation : null;
-        const montree = Boolean(corrige || (e && (officielle || e.liste)));
+        // (« Quelques élèves » : un élève sans liste ne voit rien, même l'évaluation lancée.)
+        const montree = Boolean(corrige || (e && (e.liste || (officielle && !e.choix))));
         $("ecran-carte").classList.toggle("ev-officielle", officielleEnCours());
         zone.hidden = !montree;
         zone.classList.toggle("lancee", officielle);
@@ -3267,17 +3274,32 @@
           const n = e.liste.length;
           const aLui = gagneesEvaluation().size;
           const reste = n - aLui;
-          const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs));
+          const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs, e.choix));
           // (Au téléphone, quand l'écran est bas, la première phrase laisse sa
           // place : la carte doit rester visible sous l'encadré.)
           const texte = elementEvaluation("p", "ev-texte");
-          texte.append(elementEvaluation("span", "ev-long", `${pluriel(combien, "calcul")} tirés dans une liste de ${pluriel(n, "étoile")}${e.commune ? ", la même pour toute la classe" : ""}.`));
+          // (Lot « un seul outil », planche U-v1 : des étoiles choisies par le
+          // professeur — ce qu'il demande, en une ligne, et chaque étoile s'ouvre.)
+          if (e.choix) texte.append(elementEvaluation("span", "ev-detail", `${pluriel(n, "étoile")} · ${pluriel(combien, "calcul")} · autant de fois que tu veux.`));
+          else texte.append(elementEvaluation("span", "ev-long", `${pluriel(combien, "calcul")} tirés dans une liste de ${pluriel(n, "étoile")}${e.commune ? ", la même pour toute la classe" : ""}.`));
           const detail = !reste ? "Elles sont toutes à toi." : !aLui ? `${reste > 1 ? "Elles sont" : "Elle est"} encore à gagner.`
             : `${aLui > 1 ? `${aLui} sont` : "1 est"} à toi, ${reste > 1 ? `${reste} sont` : "1 est"} encore à gagner.`;
-          texte.append(elementEvaluation("span", "ev-detail", detail));
+          if (!e.choix) texte.append(elementEvaluation("span", "ev-detail", detail));
           corps.push(texte);
+          const peu = e.choix && n <= ETOILES_DANS_LA_CARTE_EVAL;
+          if (peu) {
+            const gagnees = gagneesEvaluation();
+            const liste = elementEvaluation("div", "ev-liste ev-dans-carte");
+            // (Sous chaque étoile, ce qu'il a fait la dernière fois : « 4 sur 5 la dernière fois ».)
+            ETOILES_EVAL.filter(x => e.cles.has(x.cle)).forEach(x => {
+              const d = e.dernier.find(y => y.cle === x.cle);
+              liste.append(ligneEtoileEvaluation(x, gagnees.has(x.cle), false, d ? `${d.justes} sur ${d.posees} la dernière fois` : ""));
+            });
+            corps.push(liste);
+          }
           const finis = entrainementsFinis();
-          if (finis.length) {
+          if (e.choix && finis.length) corps.push(scoresEvaluation(e, finis, !peu));
+          else if (finis.length) {
             const dernier = finis[finis.length - 1];
             const meilleur = finis.reduce((haut, p) => (p.justes > haut.justes ? p : haut), finis[0]);
             corps.push(elementEvaluation("p", "ev-score", `Dernier entraînement : ${scoreSur(dernier.justes, dernier.total)}${finis.length > 1 ? ` · ton meilleur score : ${scoreSur(meilleur.justes, meilleur.total)}` : ""}`));
@@ -3285,7 +3307,9 @@
           if (message) corps.push(message);
           const boutons = elementEvaluation("div", "ev-boutons");
           const reprise = e.enCours && e.enCours.sorte === "entrainement" && e.enCours.reponses.length > 0;
-          boutons.append(boutonEvaluation("Ce qui peut tomber", "secondary", ouvrirListeEvaluation),
+          if (peu) boutons.classList.add("seul");
+          else boutons.append(boutonEvaluation(e.choix ? "Les étoiles" : "Ce qui peut tomber", "secondary", ouvrirListeEvaluation));
+          boutons.append(
             boutonEvaluation(reprise ? "Je reprends" : "Je m’entraîne", "primary", () => lancerEvaluation("entrainement", reprise),
               reprise ? `calcul ${e.enCours.reponses.length + 1} sur ${combien}` : ""));
           corps.push(boutons);
@@ -3310,7 +3334,7 @@
             } else corps.push(elementEvaluation("p", "ev-texte", "Ton professeur a ton résultat."));
             corps.push(elementEvaluation("p", "ev-note", "Tu verras tes erreurs quand ton professeur aura fermé l’évaluation."));
           } else {
-            const combien = Math.min(e.calculs, EVAL.calculsPossibles(e.liste.length, e.calculs));
+            const combien = Math.min(e.calculs, EVAL.calculsPossibles(e.liste.length, e.calculs, e.choix));
             corps.push(elementEvaluation("p", "ev-texte", enCours ? "Ton évaluation est commencée." : "Ton professeur vient de la lancer."),
               elementEvaluation("p", "ev-texte", `${pluriel(combien, "calcul")}${e.minutes ? ` · ${pluriel(e.minutes, "minute")}` : ""} · un seul passage · sans aide.`));
             if (e.commune) corps.push(elementEvaluation("p", "ev-texte", "Les mêmes étoiles pour toute la classe, avec d’autres nombres pour chacun."));
@@ -3333,16 +3357,17 @@
         const gagnees = gagneesEvaluation();
         const n = e.liste.length;
         const reste = n - gagnees.size;
-        const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs));
+        const combien = Math.min(e.calculs, EVAL.calculsPossibles(n, e.calculs, e.choix));
         const morceaux = [];
-        morceaux.push(elementEvaluation("p", "ev-chapeau", `${n > 1 ? `Les ${n} étoiles` : "L’étoile"} de l’évaluation${e.commune ? ", les mêmes pour toute la classe" : ""}. Le jour de l’évaluation : ${pluriel(combien, "calcul")}${combien <= n ? ", un par étoile" : ""}.`));
+        if (e.choix) morceaux.push(elementEvaluation("p", "ev-chapeau", `${n > 1 ? `Les ${n} étoiles` : "L’étoile"} que ton professeur a ${n > 1 ? "choisies" : "choisie"}${e.commune ? " pour toute la classe" : " pour toi"}. À chaque entraînement : ${pluriel(combien, "calcul")}.`));
+        else morceaux.push(elementEvaluation("p", "ev-chapeau", `${n > 1 ? `Les ${n} étoiles` : "L’étoile"} de l’évaluation${e.commune ? ", les mêmes pour toute la classe" : ""}. Le jour de l’évaluation : ${pluriel(combien, "calcul")}${combien <= n ? ", un par étoile" : ""}.`));
         const comptes = elementEvaluation("div", "ev-comptes");
         const aToi = elementEvaluation("p", "ev-compte a-toi");
         aToi.append(dessinEtoile("gagnee", 18), document.createTextNode(soude(`${pluriel(gagnees.size, "étoile")} à toi`)));
         comptes.append(aToi);
         if (reste) {
           const aGagner = elementEvaluation("p", "ev-compte a-gagner");
-          aGagner.append(dessinEtoile("aGagner", 18), document.createTextNode(soude(`${reste} à gagner avant l’évaluation`)));
+          aGagner.append(dessinEtoile("aGagner", 18), document.createTextNode(soude(e.choix ? `${reste} à gagner` : `${reste} à gagner avant l’évaluation`)));
           comptes.append(aGagner);
         }
         morceaux.push(comptes);
@@ -3356,32 +3381,70 @@
             groupe = elementEvaluation("div", "ev-liste");
             morceaux.push(groupe);
           }
-          const tenue = gagnees.has(x.cle);
-          const ligne = elementEvaluation("button", `ev-etoile${tenue ? " tenue" : ""}`);
-          ligne.type = "button";
-          ligne.dataset.cle = x.cle;
-          const texte = elementEvaluation("span", "ev-nom");
-          const nom = document.createElement("b");
-          ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
-          texte.append(nom);
-          const exemple = exempleDe(x.module, x.niveau);
-          if (exemple) {
-            const petit = elementEvaluation("span", "ev-exemple");
-            AIDES.ecrireTexte(petit, exemple);
-            texte.append(petit);
-          }
-          ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
-          ligne.setAttribute("aria-label", `${nomDeCle(x.cle)} : ${tenue ? "gagnée, je m’entraîne" : "à gagner"}`);
-          ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
-          groupe.append(ligne);
+          groupe.append(ligneEtoileEvaluation(x, gagnees.has(x.cle), true));
         });
         zone.replaceChildren(...morceaux);
+      }
+
+      // Une étoile de la liste, qui s'ouvre (dans « Ce qui peut tomber », et,
+      // lot « un seul outil », dans l'encadré quand le professeur en a choisi peu).
+      const ETOILES_DANS_LA_CARTE_EVAL = 3;
+      function ligneEtoileEvaluation(x, tenue, avecExemple, dessous = "") {
+        const ligne = elementEvaluation("button", `ev-etoile${tenue ? " tenue" : ""}`);
+        ligne.type = "button";
+        ligne.dataset.cle = x.cle;
+        const texte = elementEvaluation("span", "ev-nom");
+        const nom = document.createElement("b");
+        ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+        texte.append(nom);
+        const exemple = avecExemple ? exempleDe(x.module, x.niveau) : "";
+        if (exemple) {
+          const petit = elementEvaluation("span", "ev-exemple");
+          AIDES.ecrireTexte(petit, exemple);
+          texte.append(petit);
+        }
+        if (dessous) texte.append(elementEvaluation("span", "ev-exemple", dessous));
+        ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
+        ligne.setAttribute("aria-label", `${nomDeCle(x.cle)} : ${tenue ? "gagnée, je m’entraîne" : "à gagner"}${dessous ? `, ${dessous}` : ""}`);
+        ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
+        return ligne;
+      }
+
+      // « Tes scores » (lot « un seul outil », planche U-v1) : ses derniers
+      // entraînements finis, en barres, et le dernier étoile par étoile.
+      function scoresEvaluation(e, finis, parEtoile) {
+        const bloc = elementEvaluation("div", "ev-scores");
+        const recents = finis.slice(-8);
+        const sur = recents[recents.length - 1].total;
+        bloc.append(elementEvaluation("p", "ev-score", `Tes scores sur ${sur}`));
+        const barres = elementEvaluation("div", "ev-barres");
+        barres.setAttribute("role", "img");
+        barres.setAttribute("aria-label", `Tes ${recents.length > 1 ? `${recents.length} derniers scores` : "scores"} : ${recents.map(p => scoreSur(p.justes, p.total)).join(", ")}`);
+        recents.forEach(p => {
+          const barre = elementEvaluation("span", "ev-barre", String(p.justes));
+          barre.style.height = `${16 + Math.round(22 * (p.total ? p.justes / p.total : 0))}px`;
+          barres.append(barre);
+        });
+        bloc.append(barres);
+        if (parEtoile && e.dernier.length > 1 && e.dernier.length <= 6) {
+          const dit = elementEvaluation("p", "ev-texte ev-dernier");
+          ETOILES_EVAL.filter(x => e.dernier.some(d => d.cle === x.cle)).forEach((x, i) => {
+            const d = e.dernier.find(y => y.cle === x.cle);
+            if (i) dit.append(document.createTextNode(" · "));
+            const nom = document.createElement("span");
+            ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+            dit.append(nom, document.createTextNode(soude(` : ${d.justes} sur ${d.posees}`)));
+          });
+          dit.append(document.createTextNode(" la dernière fois."));
+          bloc.append(dit);
+        }
+        return bloc;
       }
 
       function ouvrirListeEvaluation() {
         if (!evaluation || !clesEvaluation()) { ouvrirCarte(); return; }
         arreterActivite();
-        $("evaluation-title").textContent = "Ce qui peut tomber";
+        $("evaluation-title").textContent = evaluation.choix ? "Les étoiles à travailler" : "Ce qui peut tomber";
         $("evaluation").dataset.vue = "liste";
         renderListeEvaluation();
         show("evaluation");
@@ -3448,7 +3511,7 @@
       function calculsEvaluation(e, passage) {
         const dansLaListe = ETOILES_EVAL.filter(x => e.cles.has(x.cle));
         const graineEtoiles = passage.sorte === "officielle" && e.graineOfficielle !== null ? e.graineOfficielle : passage.graine;
-        let poses = EVAL.passageDe(dansLaListe, graineEtoiles, e.calculs);
+        let poses = EVAL.passageDe(dansLaListe, graineEtoiles, e.calculs, e.choix);
         // (Décision de Gwenaël du 18/12 : avec la liste commune, le jour de
         // l'évaluation, les MÊMES étoiles pour tous mais dans un ORDRE propre
         // à chaque élève — deux voisins ne sont pas sur la même étoile au
