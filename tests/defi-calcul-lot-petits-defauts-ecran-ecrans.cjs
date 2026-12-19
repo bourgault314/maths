@@ -140,17 +140,19 @@ const racinesDePolice = p => p.evaluate(() => {
       await ctx.close();
     });
   }
-  await cas("P3-2 : la case de l'étape garde sa largeur pendant la frappe", async () => {
+  await cas("P3-2 « 300 = □ % de 2 000 » : la case de l'étape (200) garde sa largeur pendant la frappe", async () => {
+    // (Relecture Codex du 19/12 : un calcul dont l'étape attend trois
+    // chiffres, et la vraie classe de la case active, « est-active ».)
     const {ctx, p, erreurs} = await ouvrir(nav, base, 390, 664);
-    const textes = [...CORE.genererSerie("P3-2", {graine: 1, genre: "entraine", total: 6})].map(c => c.texte);
-    const pose = await p.evaluate(ts => { const T = window.__MATHSGO_DEFI_CALCUL_TEST__; for (const t of ts) if (T.poser("P3", 2, t, "image")) return t; return null; }, textes);
-    assert.ok(pose, "un calcul de P3-2 posé");
+    assert.equal(await poser(p, "P3-2", "300 = □ % de 2 000", "image"), true, "posé");
     await pause(p, 400);
-    const largeur = () => p.evaluate(() => { const c = document.querySelector("#aide .inline-answer.active, #aide .dc-case-active, #aide [data-tape-ici]") || document.querySelector(".inline-answer.active"); return c ? Math.round(c.getBoundingClientRect().width * 10) / 10 : null; });
-    const avant = await largeur();
-    const vues = [avant];
-    for (const k of "150") { await p.click(`#play [data-key="${k}"]`); await pause(p, 120); vues.push(await largeur()); }
-    assert.ok(vues.every(v => v === avant), `largeurs : ${vues.join(" → ")}`);
+    const e = await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.etapesDessin());
+    assert.equal(String(e && e.reponses && e.reponses[0]), "200", "l'étape attend 200");
+    const largeur = () => p.evaluate(() => { const c = document.querySelector("#play .inline-answer.est-active"); return c ? Math.round(c.getBoundingClientRect().width * 10) / 10 : 0; });
+    const vues = [await largeur()];
+    for (const k of "200") { await p.click(`#play [data-key="${k}"]`); await pause(p, 120); vues.push(await largeur()); }
+    assert.ok(vues[0] > 0, "la case active est trouvée");
+    assert.ok(vues.every(v => v === vues[0]), `largeurs : ${vues.join(" → ")}`);
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });

@@ -1610,6 +1610,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .cv-fe-jours { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
   .cv-fe-jours li { width: 20px; height: 22px; border-radius: 5px; background: var(--gris-pale); color: var(--muted); font: 700 10px/22px var(--sans); text-align: center; }
   .cv-fe-jours li.oui { background: var(--vert); color: #fff; }
+  .cv-fe-jours li.hors { background: none; border: 1px dashed var(--gris-pale); color: transparent; }
   .cv-fe-total { color: var(--muted); font-size: .88rem; }
   .cv-jours { margin-bottom: 8px; }
   .cv-fe-avant { margin: 6px 0 0; border: 1px solid var(--filet-doux); border-radius: 10px; padding: 0 12px; }
@@ -10294,7 +10295,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const cases = el("ol", "cv-fe-jours");
       for (let k = 0; k < 7; k += 1) {
         const jour = jourPlus(s.lundi, k);
-        cases.append(el("li", s.jours.some(j => j.jour === jour) ? "oui" : "", "LMMJVSD".charAt(k)));
+        // (Relecture Codex du 19/12 : un jour d'avant « Depuis le… » n'est
+        // pas un jour sans travail — il est barré, hors de la période.)
+        const hors = s.depuis && jour < s.depuis;
+        const li = el("li", hors ? "hors" : s.jours.some(j => j.jour === jour) ? "oui" : "", "LMMJVSD".charAt(k));
+        if (hors) li.title = "hors de la période";
+        cases.append(li);
       }
       const quoi = el("span", "dcf-sem-quoi");
       const gagnees = s.gagnees.length + s.autresGagnees, parties = s.parties.length + s.partiesSansNom;

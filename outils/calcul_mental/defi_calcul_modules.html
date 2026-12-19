@@ -1822,6 +1822,12 @@
         svg.querySelectorAll("path.dc-rac-trait").forEach(p => p.remove());
         const NS = "http://www.w3.org/2000/svg";
         svg.querySelectorAll("text").forEach(texte => {
+          // (Relecture Codex du 19/12 : un texte réécrit après coup, « √25 »
+          // devenu « √49 », est relu ; `racinesTexte` garde ce qu'on a lu.)
+          if (texte.dataset.racines && texte.dataset.racinesTexte !== texte.textContent) {
+            texte.querySelectorAll("tspan.dc-rac-sig-t").forEach(t => { t.removeAttribute("fill-opacity"); t.removeAttribute("class"); });
+            delete texte.dataset.racines;
+          }
           if (!texte.dataset.racines) {
             texte.dataset.racines = "0";
             const noeuds = [];
@@ -1873,6 +1879,7 @@
               n.replaceWith(...morceaux);
               texte.dataset.racines = "1";
             });
+            texte.dataset.racinesTexte = texte.textContent;
           }
           if (texte.dataset.racines !== "1" || !texte.getClientRects().length) return;
           const m = texte.getScreenCTM && texte.getScreenCTM();
@@ -1944,8 +1951,9 @@
         window.requestAnimationFrame(() => { plancherPrevu = false; plancherTextes(); });
       }
       // (Lot « racines d'un seul tenant » : les traits des racines, posés par
-      // le plancher lui-même, ne relancent pas la mesure — sinon, sans fin.)
-      const parLesRacines = r => [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 1 && /^dc-rac-/.test(n.getAttribute("class") || "")) || (r.target.dataset && r.target.dataset.racines !== undefined && r.target.tagName.toLowerCase() === "text");
+      // le plancher lui-même, ne relancent pas la mesure — sinon, sans fin.
+      // Un texte réécrit par quelqu'un d'autre, lui, la relance.)
+      const parLesRacines = r => [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 1 && /^dc-rac-/.test(n.getAttribute("class") || "")) || (() => { const t = r.target.nodeType === 1 && r.target.closest ? r.target.closest("text") : null; return Boolean(t && t.dataset.racinesTexte === t.textContent); })();
       if (window.MutationObserver) new MutationObserver(liste => { if (!liste.every(parLesRacines)) prevoirPlancher(); }).observe(document.body, {childList: true, subtree: true});
       const ECHELLE = Object.freeze({largeurMin: 1024, min: 0.8, max: 1.6, maxPerles: 1.2, maxGlisse: 1.6, largeurColonne: 850, largeurBase: 1280, basCadre: 12, telephone: 620, minTelephone: 0.85, imageTelephone: 56, secours: 0.7});
       // Téléphone : l'image (la droite, les barres, le tableau) rapetisse pour

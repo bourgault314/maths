@@ -3422,6 +3422,15 @@
       const avant = morceaux[i - 1], apres = morceaux[i + 1];
       const debut = avant && avant.nodeType === 3 ? (avant.textContent.match(/[^ \u00a0\u202f]*$/) || [""])[0] : "";
       const fin = apres && apres.nodeType === 3 ? (apres.textContent.match(/^[^ \u00a0\u202f]*/) || [""])[0] : "";
+      // (Relecture Codex du 19/12 : « 2√3(√3 − 5) » — la 2e racine rejoint
+      // le morceau soudé juste avant quand rien ne les sépare.)
+      if (avant && avant.nodeType === 1 && /(^| )dc-soude( |$)/.test(avant.className || "") && avant.lastChild && avant.lastChild.nodeType === 3 && /[^ \u00a0\u202f]$/.test(avant.lastChild.textContent)) {
+        avant.append(r);
+        if (fin) { avant.append(document.createTextNode(fin)); if (fin === apres.textContent) morceaux.splice(i + 1, 1); else apres.textContent = apres.textContent.slice(fin.length); }
+        morceaux.splice(i, 1);
+        i -= 1;
+        continue;
+      }
       if (!debut && !fin) continue;
       const soude = document.createElement("span");
       soude.className = "dc-soude";
@@ -7828,6 +7837,9 @@
   // « 3/𝑥 », « 2(𝑥 + 1)/(𝑥 + 1) », « 𝑥/(𝑥(𝑥 + 2)) » ; les parenthèses
   // du dehors ne s'écrivent pas.)
   const T3P_FRAC_X = /(−?(?:\d*(?:𝑥|\((?:[^()]|\([^()]*\))*\))|\d+)\/(?:\d*𝑥|\d+|\((?:[^()]|\([^()]*\))*\)))/;
+  // (Lot « racines d'un seul tenant », relecture Codex du 19/12 :
+  // « √2/2 » (T1-2) — la racine reste dans le numérateur, où la page dessine
+  // son signe et sa barre ; avant, le « √ » restait seul devant la fraction.)
   function t3pLigneFrac(o, morceaux, ton, sorte = true) {
     const tf = ton.taille * .82;
     const bouts = [];
@@ -7835,11 +7847,11 @@
       const etat = chaineEtat(o, m.cache);
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
       const encre = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : ton.encre;
-      String(texte).split(sorte === "x" ? T3P_FRAC_X : /(−?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
+      String(texte).split(sorte === "x" ? T3P_FRAC_X : /(−?√?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
         const f = sorte === "x" ? (() => {
           const m = /^(−?)(\d*(?:𝑥|\((?:[^()]|\([^()]*\))*\))|\d+)\/(\d*𝑥|\d+|\((?:[^()]|\([^()]*\))*\))$/.exec(t);
           return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
-        })() : /^(−?)(\d+)\/(\d+)$/.exec(t);
+        })() : /^(−?)(√?\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
           : chaineLargeur(t, ton.taille);
         bouts.push({t, f, encre, largeur});
@@ -8549,6 +8561,21 @@
   // dessins de la pile (380 au moins) passe à la ligne entre deux mots,
   // jamais au milieu d'un « ? » ni d'un exposant.)
   const T3P_LARGEUR_PHRASE = 380;
+  // « a √(16 × 10) b » → ["a ", "√(16 × 10) ", "b"] : coupé après chaque
+  // espace, sauf dans les parenthèses d'une racine.
+  function t3pMotsHorsRacine(t) {
+    const bouts = [];
+    let courant = "", prof = 0, dansRacine = 0;
+    for (let i = 0; i < t.length; i += 1) {
+      const c = t[i];
+      courant += c;
+      if (c === "(") { prof += 1; if (t[i - 1] === "√" && !dansRacine) dansRacine = prof; }
+      else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
+      else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
+    }
+    if (courant) bouts.push(courant);
+    return bouts;
+  }
   function t3pCouper(o, l, largeurMax) {
     if (!l.ligne || l.frac || l.apparait !== undefined || l.cache !== undefined) return null;
     const ton = t3pTon(l.ton);
@@ -8561,7 +8588,9 @@
     const mots = [];
     morceaux.forEach((m, source) => {
       const simple = m.cache === undefined && !m.exp && m.vu === undefined;
-      const bouts = simple ? String(m.t).split(/(?<= )/) : [String(m.t)];
+      // (Relecture Codex du 19/12 : « √(16 × 10) » ne se coupe pas à ses
+      // espaces — la page dessine le signe et la barre sur toute la racine.)
+      const bouts = simple ? t3pMotsHorsRacine(String(m.t)) : [String(m.t)];
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
