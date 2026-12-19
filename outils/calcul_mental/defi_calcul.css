@@ -2371,3 +2371,15 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .ev-carte:not(.lancee) > .ev-boutons { grid-column: 3; grid-row: 1 / span 2; }
   .ev-carte:not(.lancee) .ev-boutons button { min-height: 40px; padding-top: 6px; padding-bottom: 4px; font-size: .9rem; }
 }
+
+/* Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon » en haut à
+   droite, en face de la flèche ; un rond au téléphone, comme elle. */
+.bouton-lecon[hidden] { display: none; }
+.bouton-lecon { gap: 5px; }
+.status-left .bouton-lecon:not([hidden]) { margin-left: auto; }
+body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: absolute; top: 0; right: 0; }
+@media (max-width: 620px) {
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon .game-menu-label { display: none; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.avec-lecon #fil-seance { padding: 0 52px; }
+}

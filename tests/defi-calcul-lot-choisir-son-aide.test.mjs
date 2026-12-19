@@ -71,6 +71,10 @@ test("la page : le tour sur le même calcul, le bouton, pas de « Revoir la leç
   // Gwenaël, 19/12 : plus de bulle de reprise, ni de lien dedans.
   assert.doesNotMatch(page, /dc-revoir-lecon/);
   assert.doesNotMatch(page, /"Tu as fait la leçon\. Essaie chaque cas\."/);
+  // Planche N15 (choix A) : « Leçon » en haut à droite, toute la leçon.
+  assert.match(page, /<button id="bouton-lecon" class="game-menu bouton-lecon"[^>]*hidden>/);
+  assert.match(page, /lancerApprends\(serie\.module, serie\.niveau, state\.origine, \{lecon: true\}\)/);
+  assert.match(page, /\(serie\.genre === "apprends" && question\.role\) \|\| serie\.genre === "entraine"/);
   const css = lire("outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.actions \.lien-ne-sais-pas\.aide-suivante \{/);
   assert.match(css, /\.question\.aide-rappel \.dc-aide \{ order: -1; \}/);

@@ -1,7 +1,7 @@
 // Recette du lot « l'élève choisit son aide » (planche N14, choix de
 // Gwenaël du 19/12/2026) : dans les cas de J'apprends, « Aide suivante »
 // (un vrai bouton) passe d'une aide à l'autre sur le MÊME calcul — le
-// schéma, l'outil (le boulier), puis retour ; plus de bulle quand il
+// schéma, l'outil (le boulier), puis retour ; « Leçon » en haut à droite (planche N15) ; plus de bulle quand il
 // reprend aux cas. La vraie page, un élève connecté par code (serveur
 // simulé), J'apprends de « Retrancher depuis une dizaine entière » (A11-2).
 //
@@ -173,6 +173,26 @@ const etat = p => p.evaluate(() => {
       await pause(p, 600);
       assert.equal(await p.locator(".dc-revoir-lecon").count(), 0, "pas de lien");
       assert.ok(await p.isHidden("#annonce"), "pas de bulle");
+      assert.deepEqual(erreurs, []);
+      await ctx.close();
+    });
+    await cas("« Leçon » en haut à droite : aux cas, toute la leçon ; pas pendant la leçon ni Je tente", async () => {
+      const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
+      assert.equal(await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.reprendre("A11", 2, 1)), true);
+      await pause(p, 600);
+      assert.ok(await p.isVisible("#bouton-lecon"), "le bouton aux cas");
+      const r = await p.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect(); const l = b("bouton-lecon"), m = b("game-menu"), c = b("question-card"); return {haut: Math.abs(l.top - m.top), droite: c.right - l.right, sousLeCalcul: l.bottom <= c.top}; });
+      assert.ok(r.haut <= 1, "à la hauteur de la flèche");
+      assert.ok(Math.abs(r.droite) <= 2, `à droite (${r.droite})`);
+      assert.ok(r.sousLeCalcul, "au-dessus de l'exercice");
+      await tient(p, "le bouton Leçon");
+      await photo(p, `${appareil}-3-lecon`);
+      await p.click("#bouton-lecon"); await pause(p, 1200);
+      assert.match(await p.evaluate(() => document.body.innerText), /On te montre/);
+      assert.ok(await p.isHidden("#bouton-lecon"), "pas pendant la leçon");
+      assert.equal(await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.tenter("A11", 2)), true);
+      await pause(p, 800);
+      assert.ok(await p.isHidden("#bouton-lecon"), "pas dans Je tente");
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });
