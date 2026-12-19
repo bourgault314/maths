@@ -416,8 +416,103 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     await sansDebord("évaluation lancée");
     await photo("10-prof-evaluation-lancee");
 
+    // Lot 4 : le tableau à projeter — les chiffres de la classe, AUCUN prénom
+    // sans un clic ; le classement se demande et se cache.
+    const tableau = async () => net(await page.evaluate(() => document.getElementById("dcv-tableau").innerText));
+    const photoTableau = async nom => { if (SORTIE) await page.screenshot({path: path.join(SORTIE, `evaluation-ecrans-${nom}.png`)}); };
+    await page.click("#dcv-projeter");
+    await page.waitForFunction(() => document.getElementById("dcv-tableau").open, null, {timeout: 10000});
+    let vu = await tableau();
+    assert.match(vu, /en cours/);
+    assert.match(vu, /2 sur 4 ont fini/);
+    assert.match(vu, /\d+ % de réponses justes dans la classe/);
+    assert.match(vu, /Les scores sur 30/);
+    assert.doesNotMatch(vu, /Noah|Inès|Tom|Zoé/, "tableau projeté : aucun prénom sans un clic");
+    assert.doesNotMatch(vu, /moyenne/, "pas de moyenne tant que l'évaluation n'est pas fermée");
+    await photoTableau("20-tableau-pendant");
+    await page.click("#dcv-tab-8");
+    vu = await tableau();
+    const scoreInes = officielles.find(o => Number(o.eleve_id) === s.eleves["Inès"].id).justes;
+    if (scoreInes === scoreNoah) assert.match(vu, /Pas encore assez d’élèves ont fini/, "deux ex æquo sur deux : personne n'est montré");
+    else {
+      // Deux élèves ont fini : un seul est montré (jamais plus de la moitié, personne ne se lit « dernier »).
+      assert.match(vu, new RegExp(`1er ${scoreInes > scoreNoah ? "Inès" : "Noah"} ${Math.max(scoreInes, scoreNoah)} sur 30`));
+      assert.doesNotMatch(vu, new RegExp(scoreInes > scoreNoah ? "Noah" : "Inès"), "le moins bon des deux n'est pas affiché");
+    }
+    await photoTableau("21-tableau-classement");
+    await page.click("#dcv-tab-cacher");
+    assert.doesNotMatch(await tableau(), /Noah|Inès/, "« Cacher le classement » : plus un prénom");
+    await page.click("#dcv-tab-quitter");
+    assert.equal(await page.evaluate(() => document.getElementById("dcv-tableau").open), false);
+    assert.equal(await page.evaluate(() => document.getElementById("dcv-tableau").childElementCount), 0, "tableau quitté : il est vidé");
+
     // fermer, le fichier, effacer.
     await geste("#dcv-fermer", /^Fermer l’évaluation maintenant \?/);
+    await page.waitForFunction(() => Boolean(document.getElementById("dcv-fichier")), null, {timeout: 20000});
+
+    // Lot 4 : les résultats du professeur — la grille élèves × étoiles, les
+    // erreurs d'un élève, les groupes de besoin ; chaque étoile s'ouvre.
+    await page.click("#dcv-resultats-voir");
+    await page.waitForFunction(() => Boolean(document.querySelector("#dc-eval-resultats .dcv-grille")), null, {timeout: 20000});
+    const grille = await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats .dcv-grille tr")].map(tr => ({
+      nom: tr.querySelector(".g-nom") ? tr.querySelector(".g-nom").innerText.trim() : "", justes: tr.querySelectorAll(".g-juste").length, faux: tr.querySelectorAll(".g-faux").length,
+      texte: tr.innerText.replace(/\s+/g, " ").trim()})));
+    const ligneNoah = grille.find(l => l.nom === "Noah");
+    assert.equal(ligneNoah.justes + ligneNoah.faux, 30, "Noah : une case par étoile posée");
+    assert.equal(ligneNoah.justes, scoreNoah, "ses ✓ sont son score");
+    assert.match(ligneNoah.texte, new RegExp(`Noah ${scoreNoah} sur 30 · ${Math.round(100 * scoreNoah / 30)} %`));
+    assert.match(grille.find(l => l.nom === "Zoé").texte, /pas faite/);
+    assert.match(grille.find(l => l.nom === "Réussite").texte, /\d+ %/);
+    const resultats = async () => net(await page.evaluate(() => document.getElementById("dc-eval-resultats").innerText));
+    assert.match(await resultats(), /2 élèves sur 4 · moyenne [\d,]+ sur 30 · médiane [\d,]+ · de \d+ à \d+ · \d+ % de réponses justes parmi les réponses données/);
+    assert.match(await resultats(), /Groupes de besoin/);
+    const liens = await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats .dcv-grille th a")].map(a => ({href: a.getAttribute("href"), cible: a.target, titre: a.title})));
+    assert.equal(liens.length, 30, "30 colonnes, une par étoile posée");
+    assert.ok(liens.every(l => /\?prof=1&module=[^&]+&niveau=\d+$/.test(l.href) && l.cible === "_blank" && l.titre.length > 10), "chaque numéro de colonne ouvre son étoile en mode professeur");
+    await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats .g-prenom")].find(b => b.innerText.trim() === "Noah").click());
+    const erreursNoah = await page.evaluate(() => ({titre: document.querySelector("#dcv-erreurs b").innerText, lignes: document.querySelectorAll("#dcv-erreurs li").length, liens: document.querySelectorAll("#dcv-erreurs li a").length}));
+    assert.equal(erreursNoah.lignes, 30 - scoreNoah, "un prénom ouvre ses erreurs, toutes");
+    assert.equal(erreursNoah.liens, 30 - scoreNoah, "chacune avec le lien de son étoile");
+    const groupes = await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats .dcv-groupes li")].map(li => ({n: Number((li.innerText.match(/ratée par (\d+)\sélève/) || [])[1]), qui: li.querySelector(".g-qui").innerText, ouvrir: Boolean([...li.querySelectorAll("a")].find(a => /Ouvrir l’étoile/.test(a.innerText)))})));
+    assert.ok(groupes.length > 0 && groupes.every(g => g.ouvrir && g.n === g.qui.split(", ").length), `groupes de besoin : les prénoms, et « Ouvrir l’étoile » (${JSON.stringify(groupes.slice(0, 4))})`);
+    assert.deepEqual(groupes.map(g => g.n), groupes.map(g => g.n).slice().sort((a, b) => b - a), "les étoiles les plus ratées d'abord");
+    await sansDebord("résultats");
+    await photo("22-prof-resultats");
+    // Le tableau, après la fermeture : la moyenne et les étoiles les plus ratées, toujours sans prénom.
+    await page.click("#dcv-projeter");
+    vu = await tableau();
+    assert.match(vu, /terminée/);
+    assert.match(vu, /[\d,]+ sur 30 : la moyenne de la classe/);
+    assert.match(vu, /Les étoiles les plus ratées/);
+    assert.doesNotMatch(vu, /Noah|Inès|Tom|Zoé/);
+    await photoTableau("23-tableau-apres");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.getElementById("dcv-tableau").open && !document.getElementById("dcv-tableau").childElementCount, null, {timeout: 5000});
+    await page.evaluate(() => [...document.querySelectorAll("#dc-eval-resultats button")].find(b => /Cacher les résultats/.test(b.innerText)).click());
+    assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0);
+    // (Relecture Codex du lot 4 : un autre onglet de la classe — plus un résultat ni un classement dans la page.)
+    await page.click("#dcv-resultats-voir");
+    await page.waitForFunction(() => Boolean(document.querySelector("#dc-eval-resultats .dcv-grille")), null, {timeout: 20000});
+    await page.click("#dcv-projeter");
+    await page.click("#dcv-tab-8");
+    await page.evaluate(() => document.querySelector('[data-appli="defi-tables"]').click());
+    await page.waitForFunction(() => document.getElementById("dc-eval").hidden, null, {timeout: 60000});
+    assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0, "résultats partis avec l'onglet");
+    assert.equal(await page.evaluate(() => document.getElementById("dcv-tableau").open || document.getElementById("dcv-tableau").childElementCount > 0), false, "tableau fermé et vidé");
+    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.waitForFunction(() => !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
+    await page.evaluate(() => { const c = document.getElementById("dc-eval"); c.open = true; c.dispatchEvent(new Event("toggle")); });
+    await page.waitForFunction(() => Boolean(document.getElementById("dcv-fichier")), null, {timeout: 20000});
+    assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0, "revenu : les résultats se redemandent");
+    // (Deuxième relecture Codex : la vue « Élèves » aussi — l'onglet de l'appli ne change pas, la vue oui.)
+    await page.click("#dcv-resultats-voir");
+    await page.waitForFunction(() => Boolean(document.querySelector("#dc-eval-resultats .dcv-grille")), null, {timeout: 20000});
+    await page.evaluate(() => document.getElementById("onglet-eleves").click());
+    await page.waitForFunction(() => !document.getElementById("vue-eleves").hidden, null, {timeout: 20000});
+    assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0, "résultats partis avec la vue Élèves");
+    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
+    await page.evaluate(() => { const c = document.getElementById("dc-eval"); c.open = true; c.dispatchEvent(new Event("toggle")); });
     await page.waitForFunction(() => Boolean(document.getElementById("dcv-fichier")), null, {timeout: 20000});
     const [fichier] = await Promise.all([page.waitForEvent("download", {timeout: 20000}), page.click("#dcv-fichier")]);
     const chemin = path.join(os.tmpdir(), `evaluation-ecrans-${process.pid}.csv`);

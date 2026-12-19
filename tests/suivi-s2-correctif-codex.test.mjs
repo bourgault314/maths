@@ -94,6 +94,8 @@ function pageLectures(api) {
     let tableaux = {}, eleves = [], appliAffichee = "defi-tables";
     let classe = {id: 1, applis: ["defi-tables"]}, jeton = "j", generation = 0, lectureClasse = null;
     const moteur = {resumeSuivi() { return {jours: []}; }};
+    // (Évaluation personnalisée, lot 4 : viderZonesCalcul oublie aussi les résultats et le tableau projeté.)
+    function oublierEvalCalcul() { journal.push("oublierEvalCalcul"); }
     let PARCOURS = moteur, CALCUL = moteur, SPLAT = moteur, COFFRES = moteur, ANZAN = moteur, CONV = moteur, SOLEY = {}; // (Solèy, étape 3 : son moteur n’a pas de resumeSuivi.)
     ${CONSTANTES}
     function chargerMoteurDe() { return Promise.resolve(null); }

@@ -488,10 +488,11 @@ test("point 12 — « Se déconnecter » vide aussi le nom de la classe, les rec
 test("et un pirate ? les mêmes appels au serveur qu'avant le correctif, rien n'est écrit comme du HTML", () => {
   // Lot 5b : « Régler … » passe par appelBorne (le même api(), borné dans le temps).
   // Audit de décembre (constat 7) : « presence », envoyé sur un geste.
-  const appels = [...new Set([...script.matchAll(/(?:api|appelBorne)\("([a-z_.]+)"/g)].map(m => m[1]))].sort();
+  const appels = [...new Set([...script.matchAll(/(?:api|apiEval|appelBorne)\("([a-z_.]+)"/g)].map(m => m[1]))].sort();
   assert.deepEqual(appels, ["classes.creer", "classes.liste", "classes.modifier", "classes.supprimer", "classes.supprimer_echues",
     "eleves.acces", "eleves.ajouter", "eleves.fiche", "eleves.nommer", "eleves.recommencer", "eleves.regenerer", "eleves.reglages", "eleves.restaurer", "eleves.supprimer",
     // (Lot « évaluation personnalisée, les écrans » : lire l'état et le contenu ; les gestes passent par gesteEvalCalcul.)
+    // (Lot 4 : par apiEval — le même api(), qui oublie tout si le serveur refuse.)
     "evalcalcul.contenu", "evalcalcul.etat",
     "evaluation.enregistrer_modele", "evaluation.etat", "evaluation.fermer", "evaluation.fichier", "evaluation.modeles", "evaluation.ouvrir",
     "evaluation.repasser", "evaluation.supprimer_modele", "evaluation.terminer", "moi", "partages.ajouter", "partages.liste",
