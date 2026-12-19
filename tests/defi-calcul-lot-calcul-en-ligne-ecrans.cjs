@@ -13,6 +13,8 @@
 // dans la ligne ; 10 tapé → « = 70 + 10 » en vert, la case du résultat ;
 // 80 → « Bravo ». Jamais de tableau, jamais « 7 | 10 ». Puis deux fautes
 // sur l'étape : « = 70 + 10 » écrit pour lui (sans vert).
+//   Planche N12 (19/12/2026) : 40 − 3 (A11-2), 300 − 8 (A11-3), 340 − 8
+//   (A11-4) — « 40, c’est 30 + 10. », 40 − 3 = 30 + 10 − 3, 7 puis 37.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -106,7 +108,11 @@ const dessin = p => p.evaluate(() => {
   };
 });
 
-const CAS = [["A5-1", "71 + 9 = □", 70, 1, 9, 80], ["A10-1", "38 + 2 = □", 30, 8, 2, 40], ["A10-4", "383 + 7 = □", 380, 3, 7, 390], ["A10-3", "992 + 8 = □", 990, 2, 8, 1000]];
+// [étoile, calcul, base, ce qui reste à la base, le chiffre, réponse, signe]
+// (Planche N12, 19/12/2026 : la soustraction depuis une dizaine entière,
+// 40 − 3 = 30 + 10 − 3 = 30 + 7 = 37 — A11-2, et le cas rond de A11-3, A11-4.)
+const CAS = [["A5-1", "71 + 9 = □", 70, 1, 9, 80, "+"], ["A10-1", "38 + 2 = □", 30, 8, 2, 40, "+"], ["A10-4", "383 + 7 = □", 380, 3, 7, 390, "+"], ["A10-3", "992 + 8 = □", 990, 2, 8, 1000, "+"],
+  ["A11-2", "40 − 3 = □", 30, 10, 3, 37, "−"], ["A11-3", "300 − 8 = □", 290, 10, 8, 292, "−"], ["A11-4", "340 − 8 = □", 330, 10, 8, 332, "−"]];
 
 (async () => {
   const serveur = await servir();
@@ -115,24 +121,26 @@ const CAS = [["A5-1", "71 + 9 = □", 70, 1, 9, 80], ["A10-1", "38 + 2 = □", 3
   const TAILLES = [[320, 568, "tout-petit"], [360, 740, "petit-tel"], [390, 664, "tel"], [1366, 657, "ordi-bas"], [1440, 900, "ordi"]].filter(t => !process.env.TAILLES || process.env.TAILLES.split(",").includes(String(t[0])));
   for (const [largeur, hauteur, appareil] of TAILLES) {
     console.log(`${appareil} (${largeur} × ${hauteur})`);
-    for (const [cle, texte, base10, u, d, r] of CAS) {
+    for (const [cle, texte, base10, u, d, r, signe] of CAS) {
       const n = base10 + u;
+      const moins = signe === "−";
+      const premier = moins ? 10 - d : 10;
       const nb = x => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-      await cas(`${cle} ${n} + ${d} : la ligne ${nb(base10)} + ${u} + ${d}, la case, puis ${nb(base10)} + 10, puis « Bravo »`, async () => {
+      await cas(`${cle} ${n} ${signe} ${d} : la ligne ${nb(base10)} + ${u} ${signe} ${d}, la case, puis ${nb(base10)} + ${premier}, puis « Bravo »`, async () => {
         const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
         assert.equal(await poser(p, cle, texte), true, "posé");
         await pause(p, 300);
         let v = await dessin(p);
         assert.equal(v.tableau, false, "plus de tableau");
         assert.ok(v.textes.some(t => espaces(t) === `${nb(n)}, c’est ${nb(base10)} + ${u}.`), `la consigne : ${v.textes.join(" | ")}`);
-        assert.ok((base10 === 10 || !v.textes.includes("10")) && !v.textes.map(espaces).includes(nb(r)), `ni 10 ni la réponse avant : ${v.textes.join(" | ")}`);
+        assert.ok((moins || base10 === 10 || !v.textes.includes(String(premier))) && !(moins && v.textes.includes(String(premier))) && !v.textes.map(espaces).includes(nb(r)), `ni ${premier} ni la réponse avant : ${v.textes.join(" | ")}`);
         const e = await etapes(p);
-        assert.deepEqual({etape: e.etape, reponses: e.reponses.map(espaces)}, {etape: 0, reponses: ["10", nb(r)]}, "deux étapes : 10, puis la réponse");
+        assert.deepEqual({etape: e.etape, reponses: e.reponses.map(espaces)}, {etape: 0, reponses: [String(premier), nb(r)]}, `deux étapes : ${premier}, puis la réponse`);
         await tient(p, "la ligne");
         await photo(p, `${appareil}-${cle}-1`);
-        await toucher(p, "10"); await valider(p); await pause(p, 300);
+        await toucher(p, String(premier)); await valider(p); await pause(p, 300);
         v = await dessin(p);
-        assert.ok(v.verts.includes("10"), `« 10 » écrit en vert : ${v.verts.join(" ")}`);
+        assert.ok(v.verts.includes(String(premier)), `« ${premier} » écrit en vert : ${v.verts.join(" ")}`);
         assert.ok(!v.textes.map(espaces).includes(nb(r)), "pas encore la réponse");
         await photo(p, `${appareil}-${cle}-2`);
         await p.locator("#validate").scrollIntoViewIfNeeded();

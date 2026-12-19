@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261218-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261218-7"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261218-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261218-7"></script>
-  <script src="./defi_calcul_retenir.js?v=20261218-7"></script>
+  <script src="./defi_calcul_core.js?v=20261219-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261219-1"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261219-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261219-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261219-1"></script>
   <script>
     (() => {
       "use strict";
@@ -4063,6 +4063,8 @@
       // 10 » est en deux barres depuis le 08/11, « Doubles jusqu'à 40 » en
       // barres.)
       const DETAIL_APPRENDS = Object.freeze({perles: "avec les perles et la droite", "perles-tableau": "avec les perles et le tableau de numération",
+        // (Planche N12, 19/12/2026 : A11-2 apprend avec les perles, puis en ligne, 50 − 2 = 40 + 10 − 2.)
+        "perles-ligne": "avec les perles et le calcul en ligne",
         "perles-deux-barres": "avec les perles et les deux barres", "perles-barres": "avec les perles et le schéma en barres", glisse: "avec le glisse-nombres et le tableau", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
         toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches en haut et en bas",
         billes: "avec les billes"});
@@ -4074,6 +4076,7 @@
         "tableau-rang": "numeration", "fois-fraction": "fleches", "fois-fractions": "fleches"});
       function outilApprends(apprends) {
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "tableau-rang") return "perles-tableau";
+        if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "decimaux-en-ligne") return "perles-ligne";
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "deux-barres") return "perles-deux-barres";
         if (apprends.manipule && apprends.manipule.outil === "perles" && apprends.represente.outil === "barres") return "perles-barres";
         if (apprends.manipule) return apprends.manipule.outil;
@@ -8771,7 +8774,7 @@
       // Après un J'apprends arrêté : ce que l'élève retrouvera demain.
       // (Lot correctif du 29/11 : « perles-deux-barres » et « perles-barres »
       // manquaient — la ligne disait « ✓ fait » sans nom d'étape.)
-      const REPRISE = Object.freeze({perles: "avec les perles", "perles-tableau": "avec les perles", "perles-deux-barres": "avec les perles", "perles-barres": "avec les perles", glisse: "avec le glisse-nombres", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
+      const REPRISE = Object.freeze({perles: "avec les perles", "perles-tableau": "avec les perles", "perles-ligne": "avec les perles", "perles-deux-barres": "avec les perles", "perles-barres": "avec les perles", glisse: "avec le glisse-nombres", aucun: "avec la droite", barres: "avec le schéma en barres", bande: "avec la bande de la table", rectangle: "avec le rectangle",
         toucher: "en touchant le calcul à faire", carre: "avec le carré de 100", "carre-op": "avec les carrés de 100", numeration: "avec le tableau de numération", jetons: "avec le tableau à jetons", bandes: "avec les bandes de fractions", "deux-barres": "avec les deux barres", facteurs: "en regroupant les facteurs", partage: "en décomposant le nombre", fleches: "avec les flèches",
         billes: "avec les billes"});
 

@@ -797,21 +797,28 @@
   // « = 70 + 10 » écrit, la case du résultat ; 2 : « = 80 »), `donne`
   // l'étape écrite après deux fautes (sans vert), `revele` tout écrit, sans
   // vert. L'outil « decimaux-en-ligne » (le « = » des lignes en colonne).
+  // (Lot « soustraction en ligne », 19/12/2026, planche N12 validée : depuis
+  // une dizaine entière, `moins` — 40 − 3 = 30 + 10 − 3 = 30 + 7 = 37 —, au
+  // lieu du tableau « 3 | 10 », qu'un élève lit 310.)
   function ligneDizaineImage(L, k, donne = -1, revele = false) {
-    const {n, u, d} = L;
-    const base = n - u;
+    const {n, u, d, moins} = L;
+    const base = moins ? n - 10 : n - u;
+    const milieu = moins ? 10 + d : 10;
     const t = (x, c = "") => Object.freeze({t: String(x), c});
     const ton = i => (revele || donne === i ? "" : "vert");
     const lignes = [
-      {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), t(u, "orange"), t(" + "), t(d, "orange")]},
-      {droite: [t(formaterNombre(base)), t(" + "), revele || k >= 1 ? t(10, ton(0)) : Object.freeze({ici: true})]}
+      moins
+        ? {gauche: `${formaterNombre(n)} − ${-d}`, droite: [t(formaterNombre(base)), t(" + "), t(10, "orange"), t(" − "), t(-d, "orange")]}
+        : {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), t(u, "orange"), t(" + "), t(d, "orange")]},
+      {droite: [t(formaterNombre(base)), t(" + "), revele || k >= 1 ? t(milieu, ton(0)) : Object.freeze({ici: true})]}
     ];
     if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? t(formaterNombre(n + d), ton(1)) : Object.freeze({ici: true})]});
     return {
       outil: "decimaux-en-ligne",
-      consigne: k === 0 && !revele ? [`${formaterNombre(n)}, c’est ${formaterNombre(base)} + ${u}.`] : [],
+      consigne: k === 0 && !revele ? [`${formaterNombre(n)}, c’est ${formaterNombre(base)} + ${moins ? 10 : u}.`] : [],
       lignes: Object.freeze(lignes.map(l => Object.freeze(Object.assign({}, l, {droite: Object.freeze(l.droite)})))),
-      ligneDizaine: L, valeur: 10
+      // (3 lignes, ou la consigne et 2 lignes : la même hauteur à chaque étape.)
+      ligneDizaine: L, valeur: milieu, hauteurMin: 130
     };
   }
   function tableauEtat(spec, etat) {
@@ -981,6 +988,8 @@
   function tableauCasserDizaine(n, d) {
     const c = n / 10;
     const k = Math.abs(d);
+    // (Planche N12 : le calcul en ligne, 40 − 3 = 30 + 10 − 3 = 30 + 7 = 37.)
+    if (k > 0 && k < 10) return {enLigne: Object.freeze({n, u: 0, d, moins: true}), valeur: 10 - k, etape: {texte: `10 − ${k} = ${CASE}`, reponse: 10 - k}};
     return {
       cols: colonnesCompter(10),
       lignes: [{label: formaterNombre(n), cells: [celT(formaterNombre(c)), celT(0)]},
@@ -1042,7 +1051,7 @@
   function unSautPhrase(calcul) {
     const {n, d, m} = calcul.donnees;
     const fin = `${formaterNombre(n)} ${signeT(d)} ${Math.abs(d)} = ${formaterNombre(m)}`;
-    if (d < 0 && n % 10 === 0) return `Je casse une dizaine\u00a0: ${formaterNombre(n)} = ${formaterNombre(n - 10)} + 10. 10 − ${-d} = ${10 + d}, donc ${fin}.`;
+    if (d < 0 && n % 10 === 0) return `${formaterNombre(n)}, c’est ${formaterNombre(n - 10)} + 10\u00a0: ${formaterNombre(n)} − ${-d} = ${formaterNombre(n - 10)} + 10 − ${-d} = ${formaterNombre(n - 10)} + ${10 + d} = ${formaterNombre(m)}.`;
     const u = n % 10;
     if (u + d === 10) return `${formaterNombre(n)}, c’est ${formaterNombre(n - u)} + ${u}\u00a0: ${formaterNombre(n)} + ${d} = ${formaterNombre(n - u)} + ${u} + ${d} = ${formaterNombre(n - u)} + 10 = ${formaterNombre(m)}.`;
     return `Dans ${formaterNombre(n)}, le chiffre des unités est ${u}. ${u} ${signeT(d)} ${Math.abs(d)} = ${u + d}\u00a0: ${fin}.`;
@@ -4127,7 +4136,8 @@
           etapes: etapesDe(["10 − 4 = ?", 6], ["80 − 4 = ?", 76]),
           // (Une égalité, sans mot — la règle de J'écris, décision du 05/11.)
           consigneEcris: "80 − 4 = 70 + 10 − 4",
-          consigne: "Je casse une dizaine\u00a0: 50, c’est 4 dizaines et 10 unités.",
+          // (Planche N12 : le dessin écrit la même chose, en ligne.)
+          consigne: "Je casse une dizaine\u00a0: 50, c’est 40 + 10.",
           bilan: "Depuis une dizaine entière, je casse une dizaine en 10 unités : 40 − 3 = 30 + 10 − 3 = 37."
         })
       },

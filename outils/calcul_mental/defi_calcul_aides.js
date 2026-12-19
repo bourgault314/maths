@@ -5357,7 +5357,10 @@
       }
       if (i === o.lignes.length - 1) y += 2;
     });
-    const H = Math.ceil(y + 4);
+    // (`hauteurMin` : les dessins d'un même calcul, étape après étape, gardent
+    // la même hauteur — le calcul en ligne de 40 − 3 a la consigne puis
+    // 2 lignes, ensuite 3 lignes.)
+    const H = Math.ceil(Math.max(y + 4, o.hauteurMin || 0));
     const dit = o.lignes.map(l => `${l.gauche ? `${l.gauche} ` : ""}= ${l.droite.map(m => (m.ici ? "une case à remplir" : m.t)).join("")}`).join(", ");
     return `<svg class="dc-decimaux-en-ligne" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
   }

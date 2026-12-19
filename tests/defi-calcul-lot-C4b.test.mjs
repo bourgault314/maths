@@ -84,6 +84,20 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
       assert.equal(CORE.imageDe(c).outil, "decimaux-en-ligne", c.texte);
       return;
     }
+    // Lot « soustraction en ligne » (19/12/2026, planche N12) : depuis une
+    // dizaine entière, plus de « 59 | 10 » dans le tableau — le calcul en
+    // ligne, 600 − 4 = 590 + 10 − 4 = 590 + □ = □.
+    if (s === "casser") {
+      vus.casser += 1;
+      assert.equal(aide.outil, "decimaux-en-ligne", c.texte);
+      assert.ok(aide.masque, c.texte);
+      const etapes = CORE.dessinAEtapesDe(c).etapes;
+      assert.deepEqual(etapes.map(e => espaces(e.texte)), [`10 − ${k} = □`, espaces(c.texte)], c.texte);
+      assert.deepEqual(etapes.map(e => e.reponse), [10 - k, m], c.texte);
+      const lu = espaces(AIDES.dessinerImage(CORE.imageDe(c)).match(/aria-label="([^"]*)"/)[1]);
+      assert.equal(lu, espaces(`${nb(n)} − ${k} = ${nb(n - 10)} + 10 − ${k}, = ${nb(n - 10)} + ${10 - k}, = ${nb(m)}`), c.texte);
+      return;
+    }
     assert.equal(aide.outil, "tableau-rang", c.texte);
     assert.ok(aide.masque, c.texte);
     assert.deepEqual(cherchees(aide).map(cel => cel.t), ["?"], `${c.texte} : une seule case cherchée`);
@@ -107,18 +121,6 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
       aide.res.cells.slice(0, -1).forEach((cel, i) => assert.equal(cel.e, "garde", `${c.texte} : colonne ${i} grise`));
       const resultat = correction.res.cells[correction.res.cells.length - 1].t;
       assert.equal(resultat, String(u + d), `${c.texte} : le chiffre des unités`);
-    } else {
-      vus.casser += 1;
-      const c0 = n / 10;
-      assert.equal(espaces(etapes[0].texte), `10 − ${k} = □`, c.texte);
-      assert.equal(etapes[0].reponse, 10 - k);
-      // En dizaines : 600, c'est 60 dizaines → 59 dizaines et 10 unités.
-      assert.deepEqual(aide.cols.map(col => col.nom), ["dizaines", "unités"], c.texte);
-      assert.deepEqual(aide.lignes[0].cells.map(cel => espaces(cel.t)), [nb(c0), "0"], c.texte);
-      assert.equal(aide.lignes.length, 3, `${c.texte} : la ligne de la dizaine cassée`);
-      assert.deepEqual(aide.lignes[1].cells.map(cel => espaces(cel.t)), [nb(c0 - 1), "10"], c.texte);
-      assert.deepEqual(correction.res.cells.map(cel => espaces(cel.t)), [nb(c0 - 1), String(10 - k)], c.texte);
-      assert.equal((c0 - 1) * 10 + 10 - k, m, `${c.texte} : le tableau se lit`);
     }
   }));
   Object.entries(vus).forEach(([s, v]) => assert.ok(v > 0, `la sorte « ${s} » est tirée`));
@@ -278,8 +280,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261218-7/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261218-7/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261219-1/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261219-1/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 
@@ -293,13 +295,16 @@ test("Mon module : « J'apprends » dit avec quoi on apprend (les perles, puis l
   const objet = nom => Function(`return ${page.match(new RegExp(`const ${nom} = Object\\.freeze\\((\\{[\\s\\S]*?\\})\\);`))[1]};`)();
   const detail = objet("DETAIL_APPRENDS");
   const image = objet("OUTILS_IMAGE");
-  const outil = a => (a.manipule && a.manipule.outil === "perles" && a.represente.outil === "tableau-rang" ? "perles-tableau" : a.manipule ? a.manipule.outil : image[a.represente.outil] || "aucun");
+  const outil = a => (a.manipule && a.manipule.outil === "perles" && a.represente.outil === "tableau-rang" ? "perles-tableau"
+    : a.manipule && a.manipule.outil === "perles" && a.represente.outil === "decimaux-en-ligne" ? "perles-ligne"
+      : a.manipule ? a.manipule.outil : image[a.represente.outil] || "aucun");
   const dit = cle => detail[outil(CORE.niveauDe(cle).niveau.apprends)];
   ["A10-1", "A11-1", "A2-1"].forEach(cle => assert.equal(dit(cle), "avec les perles et le tableau de numération", cle));
   // (Les leçons à deux sauts gardent la droite ; A11-3 n'a pas de perles.)
-  // (Lot K1b : A11-2, au CP, casse une dizaine sur le tableau ; sa moitié du CE1, A11-4, garde la droite.)
+  // (Lot K1b : A11-2, au CP, casse une dizaine ; sa moitié du CE1, A11-4, garde la droite.)
+  // (Planche N12, 19/12/2026 : A11-2 casse la dizaine en ligne, 50 − 2 = 40 + 10 − 2.)
   ["A11-4", "A1-3"].forEach(cle => assert.equal(dit(cle), "avec les perles et la droite", cle));
-  assert.equal(dit("A11-2"), "avec les perles et le tableau de numération");
+  assert.equal(dit("A11-2"), "avec les perles et le calcul en ligne");
   assert.equal(dit("A11-3"), "avec la droite");
   assert.equal(dit("F8-1"), "avec les bandes de fractions");
 });

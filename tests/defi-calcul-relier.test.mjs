@@ -56,7 +56,9 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     // tous ses morceaux en vert : chaque morceau compte.)
     const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : S1, Q1 ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
     const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
-    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle, 0, `${cle} : rien n'est trouvé avant la première étape`);
+    // (Lot « soustraction en ligne », planche N12 : « 80, c’est 70 + 10. », la consigne du calcul en ligne, en vert.)
+    const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
+    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
     const solution = AIDES.dessinerImage(ecris.solution.image);
     // (Lot « petits textes » : une phrase d'en-tête trop longue se coupe en
@@ -149,9 +151,10 @@ test("J'écris : les morceaux attendus, module par module", () => {
   assert.deepEqual(lus("A10-4"), [`${t254}les unités à trouver.`, `${t254}7 unités.`, `${t254}7 unités.`]);
   const t64 = "Tableau, en unités. 64 : 6 dizaines, 4 unités. + 3 : 3 unités. 6 dizaines, ";
   assert.deepEqual(lus("A10-1"), [`${t64}les unités à trouver.`, `${t64}7 unités.`, `${t64}7 unités.`]);
-  // A11-2, au CP (lot K1b) : 80 − 4, une dizaine cassée — 7 dizaines et 10 unités, puis 6 unités.
-  const t80 = "Tableau, en dizaines. 80 : 8 dizaines, 0 unité. 7 dizaines, 10 unités. − 4 : 4 unités. 7 dizaines, ";
-  assert.deepEqual(lus("A11-2"), [`${t80}les unités à trouver.`, `${t80}6 unités.`, `${t80}6 unités.`]);
+  // A11-2, au CP (lot K1b) : 80 − 4, une dizaine cassée — en ligne depuis la
+  // planche N12 (19/12/2026) : 80 − 4 = 70 + 10 − 4 = 70 + 6 = 76.
+  assert.deepEqual(lus("A11-2"), ["80, c’est 70 + 10. 80 − 4 = 70 + 10 − 4, = 70 + une case à remplir",
+    "80 − 4 = 70 + 10 − 4, = 70 + 6, = une case à remplir", "80 − 4 = 70 + 10 − 4, = 70 + 6, = 76"]);
   // A2-3, un trou : les points sont là, chaque étape écrit son saut, puis le
   // complément entier (+ 76) dessous.
   const a2 = ecris("A2-3").dessins;
