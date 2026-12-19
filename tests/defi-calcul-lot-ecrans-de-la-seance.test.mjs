@@ -96,7 +96,7 @@ test("6. « Séance terminée » : ce qui a été fait, puis « En route »", ()
   // La page compte les calculs, les étoiles travaillées et les « Je tente ».
   assert.ok(corps("marquerEtape").includes('if (type === "tente") state.seance.essais[cle] = (state.seance.essais[cle] || 0) + 1;'));
   assert.ok(/serie\.reponses\.push\([\s\S]{0,400}?\)\);\n\s+compterCalculDeSeance\(\);/.test(PAGE), "chaque premier essai compte");
-  assert.ok(corps("compterCalculDeSeance").includes("if (!enSeance() || MODE_PROF) return;"));
+  assert.ok(corps("compterCalculDeSeance").includes("if (!seanceCompte() || MODE_PROF) return;"));
   assert.ok(corps("nouvelleSeance").includes("faitGarde()"), "repris dans l'onglet après un rechargement");
   // Les textes, joués.
   const texteEnRoute = new Function("soude", `${corps("texteEnRoute")}; return texteEnRoute;`)(soude);

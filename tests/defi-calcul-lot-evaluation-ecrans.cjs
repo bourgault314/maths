@@ -121,11 +121,12 @@ function phpPresent() {
 }
 
 // Une page d'élève : son horloge à elle (avancée à la main), et le serveur de suivi ramené sur le serveur de test.
+// (Le dernier geste rangé « dans le futur » : la page repart de SON horloge, même rechargée après une longue avance.)
 async function ouvrirEleve(nav, site, s, prenom, vp) {
   const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2, hasTouch: vp.width <= 620, isMobile: !WEBKIT && vp.width <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
   await p.clock.install({time: new Date(`${AUJ}T10:00:00+04:00`)});
-  await p.addInitScript(code => { try { sessionStorage.setItem("mathsgo-suivi-code", code); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); } catch (e) {} window.open = () => null; }, s.eleves[prenom].code);
+  await p.addInitScript(code => { try { sessionStorage.setItem("mathsgo-suivi-code", code); sessionStorage.setItem("mathsgo-suivi-dernier-geste", "9999999999999"); } catch (e) {} window.open = () => null; }, s.eleves[prenom].code);
   const refus = [];
   const reseau = {coupe: false};
   await p.route("https://suivi.mathsgo.re/**", async r => {
@@ -307,6 +308,11 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     assert.deepEqual(noah.refus, [], "aucun envoi refusé");
     const apres = s.lire(`SELECT revision, donnees FROM progressions WHERE eleve_id = ${s.eleves["Noah"].id}`)[0];
     assert.deepEqual(JSON.parse(apres.donnees).modules, JSON.parse(avant.donnees).modules, "l'entraînement ne touche pas à ses étoiles");
+    // (Lot « l'évaluation dans la séance » : l'entraînement s'est joué dans la séance du jour — ouverte, son temps compté, pas finie.)
+    const seanceNoah = JSON.parse(apres.donnees).seance;
+    assert.equal(seanceNoah.p[0], 1, "l'entraînement a ouvert la séance du jour");
+    assert.ok(seanceNoah.j[4] >= 20 && seanceNoah.j[4] < 300, `le temps de l'entraînement compte dans la séance (${seanceNoah.j[4]} s)`);
+    assert.doesNotMatch(bilan, /Séance terminée/);
     await noah.photo("6-eleve-fin-entrainement");
     await attendreCours(new RegExp(`Noah 1 entraînement ${p1.justes} sur 30 · ${p1.justes} sur 30 40 étoiles`), "l'entraînement de Noah arrive chez le professeur, avec son score");
     assert.match(await cours(), /1 élève sur 4 s’est entraîné/);
@@ -332,7 +338,16 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     const t1 = await noah.chrono();
     assert.ok(t0 <= 1200 && t0 > 1100, `le chrono part de 20 minutes (${t0} s)`);
     assert.ok(t0 - t1 >= 5 && t0 - t1 <= 8, `six secondes sans répondre : le chrono a descendu de ${t0 - t1} s`);
-    assert.equal(await noah.jouer(n => n % 6 !== 5), 30);
+    // (Lot « l'évaluation dans la séance » : il prend son temps — 25 secondes par calcul, les 10 minutes de la séance passent PENDANT son passage, et il finit ses 30 calculs.)
+    let posesNoah = 0;
+    for (; posesNoah < 27; posesNoah += 1) { if (!await noah.repondre(posesNoah % 6 !== 5)) break; await noah.pause(25000); }
+    // (Relecture Codex du lot « séance » : la page rechargée au 28e calcul, ses 10 minutes déjà passées — la séance est toujours ouverte, « Je reprends » la continue, le temps repart.)
+    await noah.recharger();
+    await noah.attendre(/Je reprends/, "« Je reprends » après le rechargement pendant l'évaluation");
+    await noah.commencer();
+    for (; posesNoah < 40; posesNoah += 1) { if (!await noah.repondre(posesNoah % 6 !== 5)) break; await noah.pause(25000); }
+    for (let i = 0; i < 5; i += 1) await noah.pause(1000);
+    assert.equal(posesNoah, 30, "la séance finie ne coupe pas le passage : 30 calculs posés");
     const finNoah = await noah.visible();
     assert.match(finNoah, /Évaluation terminée/);
     assert.match(finNoah, /Ton professeur a ton résultat\./, "tout est arrivé : il peut le lire");
@@ -342,6 +357,21 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     assert.equal(await noah.p.evaluate(() => document.getElementById("corrections").childElementCount), 0, "aucune correction à l'écran");
     await noah.photo("8b-eleve-fin-evaluation");
     await noah.p.evaluate(() => { const b = [...document.querySelectorAll("#result button")].find(b => b.getClientRects().length && /Continuer/.test(b.innerText)); b.click(); });
+    // (Lot « l'évaluation dans la séance » : ses 10 minutes sont passées — la séance est finie et comptée, « Continuer » le dit.)
+    await noah.pause(400);
+    const finSeance = await noah.visible();
+    assert.match(finSeance, /Séance terminée/, "après le passage, la séance du jour est finie");
+    const dit = /Aujourd’hui : (\d+) calculs en (\d+) minutes/.exec(finSeance);
+    assert.ok(dit && Number(dit[1]) >= 60 && Number(dit[2]) >= 10 && Number(dit[2]) <= 16, `« Séance terminée » compte les calculs et le temps des deux passages (« ${dit ? dit[0] : finSeance.slice(0, 200)} »)`);
+    await noah.photo("8c-eleve-seance-terminee");
+    // (Codex B4 : la page relit le serveur — « Séance terminée » reste à l'écran.)
+    for (let i = 0; i < 25; i += 1) await noah.pause(1000);
+    assert.match(await noah.visible(), /Séance terminée/, "le bilan de l'évaluation ne revient pas par-dessus");
+    const gardeNoah = JSON.parse(s.lire(`SELECT donnees FROM progressions WHERE eleve_id = ${s.eleves["Noah"].id}`)[0].donnees);
+    assert.equal(gardeNoah.seance.p[0], 0, "la séance est fermée sur le serveur");
+    assert.equal(gardeNoah.seances.filter(j => j === AUJ).length, 1, "une séance comptée aujourd'hui");
+    assert.deepEqual(gardeNoah.modules, JSON.parse(avant.donnees).modules, "l'évaluation ne touche toujours pas à ses étoiles");
+    await noah.p.evaluate(() => { const b = [...document.querySelectorAll("#result button")].find(b => b.getClientRects().length && /À demain/.test(b.innerText)); b.click(); });
     const e2b = await noah.attendre(/Ton évaluation est terminée/, "l'encadré après son passage");
     assert.match(e2b.texte, /\d+ sur 30 Ton professeur a ton résultat\. Tu verras tes erreurs quand ton professeur aura fermé l’évaluation\.$/);
     assert.equal(await noah.p.evaluate(() => document.getElementById("ecran-carte").classList.contains("ev-officielle")), false, "son passage fini : sa carte est rouverte");
@@ -357,7 +387,9 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     ines.reseau.coupe = true;
     assert.equal(await ines.jouer(() => true, 3), 3);
     assert.equal(recuesInes(), 5, "réseau coupé : les trois suivantes ne sont pas arrivées");
-    assert.equal(JSON.parse(await ines.p.evaluate(() => sessionStorage.getItem("mathsgo-defi-calcul-evaluation-file"))).file.length, 3, "elles attendent dans l'onglet");
+    const gardees = await ines.p.evaluate(() => Object.keys(sessionStorage).filter(c => c.startsWith("mathsgo-defi-calcul-evaluation-file")).map(c => sessionStorage.getItem(c)));
+    assert.equal(gardees.length, 1, "une file, celle de ce passage");
+    assert.equal(JSON.parse(gardees[0]).file.length, 3, "elles attendent dans l'onglet");
     await ines.recharger();
     ines.reseau.coupe = false;
     await ines.attendre(/Je reprends/, "« Je reprends » après la coupure et le rechargement");
@@ -367,7 +399,7 @@ async function ouvrirEleve(nav, site, s, prenom, vp) {
     assert.equal(recuesInes(), 8, "les trois réponses gardées sont arrivées");
     assert.equal(await ines.jouer(() => true), 22);
     assert.match(await ines.visible(), /Ton professeur a ton résultat\./);
-    assert.equal(await ines.p.evaluate(() => sessionStorage.getItem("mathsgo-defi-calcul-evaluation-file")), null, "plus rien en attente dans l'onglet");
+    assert.deepEqual(await ines.p.evaluate(() => Object.keys(sessionStorage).filter(c => c.startsWith("mathsgo-defi-calcul-evaluation-file")).map(c => sessionStorage.getItem(c))), [], "plus rien en attente dans l'onglet");
     const officielles = s.lire("SELECT id, eleve_id, justes, repondues FROM evaluations_calcul_passages WHERE rang = 0 ORDER BY eleve_id");
     assert.deepEqual(officielles.map(o => Number(o.eleve_id)), [s.eleves["Inès"].id, s.eleves["Noah"].id].sort((a, b) => a - b), "un passage chacun");
     officielles.forEach(o => assert.equal(Number(o.repondues), 30));
