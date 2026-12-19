@@ -1282,6 +1282,54 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-rang small { display: block; color: var(--muted); font-size: .8rem; }
   .dcv-rang .c-geste button { width: 100%; padding-left: 4px; padding-right: 4px; }
   .dcv-ratees { margin: 10px 0 0; font-size: .9rem; }
+  .dcv-ratees a { color: inherit; }
+  /* Évaluation personnalisée, lot 4 : les résultats du professeur (grille,
+     groupes de besoin) et le tableau à projeter (aucun prénom sans un clic). */
+  .dcv-resultats { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .dcv-resultats h3 { margin: 14px 0 6px; font-size: 1rem; }
+  .dcv-resultats h3:first-child { margin-top: 0; }
+  .dcv-res-chiffres { margin: 0; font-size: .95rem; }
+  .dcv-res-note { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+  .dcv-grille-boite { overflow-x: auto; margin: 8px 0 0; }
+  .dcv-grille { border-collapse: collapse; font-size: .85rem; }
+  .dcv-grille th, .dcv-grille td { border: 1px solid var(--line); padding: 3px 5px; text-align: center; white-space: nowrap; }
+  .dcv-grille th.g-nom, .dcv-grille td.g-nom { text-align: left; position: sticky; left: 0; background: var(--paper); }
+  .dcv-grille .g-etage { background: var(--page); color: var(--muted); font-size: .78rem; }
+  .dcv-grille .g-juste { background: #dcfce7; color: #14532d; font-weight: 700; }
+  .dcv-grille .g-faux { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .dcv-grille .g-vide { color: var(--muted); }
+  .dcv-grille .g-pied td, .dcv-grille .g-pied th { font-weight: 700; background: var(--page); }
+  .dcv-grille button.g-prenom { border: 0; background: none; color: var(--blue); font: inherit; font-weight: 700; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline; }
+  .dcv-erreurs { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid var(--blue); background: var(--page); border-radius: 0 10px 10px 0; font-size: .9rem; }
+  .dcv-erreurs ul { margin: 6px 0 0; padding-left: 18px; }
+  .dcv-erreurs li { margin: 3px 0; }
+  .dcv-groupes { list-style: none; margin: 6px 0 0; padding: 0; }
+  .dcv-groupes li { padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+  .dcv-groupes li:first-child { border-top: 0; }
+  .dcv-groupes .g-qui { display: block; margin: 3px 0; }
+  .dcv-groupes .g-frequente { display: block; color: var(--muted); font-size: .86rem; }
+  .dcv-groupes .g-gestes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 5px 0 0; }
+  dialog.dcv-tableau { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 3vh 4vw; background: #fff; color: var(--ink); overflow: auto; }
+  dialog.dcv-tableau::backdrop { background: #fff; }
+  .dcv-tab-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .dcv-tab-tete h2 { margin: 0; font-size: clamp(1.4rem, 3.2vw, 2.6rem); }
+  .dcv-tab-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2vw; margin: 3vh 0 0; }
+  .dcv-tab-chiffre { padding: 2vh 1.5vw; border: 2px solid var(--line); border-radius: 18px; text-align: center; }
+  .dcv-tab-chiffre b { display: block; font-size: clamp(2rem, 6vw, 5rem); line-height: 1.1; }
+  .dcv-tab-chiffre span { font-size: clamp(1rem, 1.8vw, 1.6rem); color: var(--muted); }
+  .dcv-tab-barres { display: flex; align-items: flex-end; gap: 1.5vw; height: 26vh; margin: 4vh 0 0; }
+  .dcv-tab-barre { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .dcv-tab-barre i { display: block; width: 100%; min-height: 4px; background: var(--blue); border-radius: 8px 8px 0 0; }
+  .dcv-tab-barre b { font-size: clamp(1rem, 2vw, 1.8rem); }
+  .dcv-tab-barre span { font-size: clamp(.85rem, 1.4vw, 1.2rem); color: var(--muted); white-space: nowrap; }
+  .dcv-tab-titre { margin: 4vh 0 0; font-size: clamp(1.1rem, 2vw, 1.7rem); }
+  .dcv-tab-ratees { margin: 1vh 0 0; padding-left: 1.2em; font-size: clamp(1rem, 1.9vw, 1.6rem); }
+  .dcv-tab-ratees li { margin: .6vh 0; }
+  .dcv-tab-gestes { display: flex; flex-wrap: wrap; gap: 10px; margin: 4vh 0 0; }
+  .dcv-tab-classement { margin: 2vh 0 0; padding: 0; list-style: none; font-size: clamp(1.2rem, 2.6vw, 2.2rem); }
+  .dcv-tab-classement li { display: flex; gap: 1em; padding: .8vh 0; border-top: 1px solid var(--line); }
+  .dcv-tab-classement .r { width: 2.4em; color: var(--muted); }
+  .dcv-tab-classement .n { flex: 1; font-weight: 700; }
   .dcv-anciennes { margin: 8px 0 0; font-size: .9rem; }
   .dcv-anciennes ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .dcv-anciennes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
@@ -2166,6 +2214,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
            ouvrir une. -->
       <p class="message" id="message-dc-eval" hidden></p>
       <div id="dc-eval-cours"></div>
+      <!-- Lot 4 (19/12/2026) : les résultats du professeur, à sa demande. -->
+      <div id="dc-eval-resultats"></div>
       <div id="dc-eval-corps"></div>
     </details>
 
@@ -2614,6 +2664,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      collègue). Avant, il restait écrit en clair dans la page jusqu'à la
      navigation suivante — sur un vidéoprojecteur ou un poste partagé, pour une
      durée indéterminée. -->
+<!-- Évaluation personnalisée, lot 4 (19/12/2026) : le tableau à projeter.
+     Les chiffres de la classe seulement ; un prénom n'y vient que si le
+     professeur clique « Afficher le classement ». -->
+<dialog id="dcv-tableau" class="dcv-tableau" aria-label="Tableau de l’évaluation, à projeter"></dialog>
+
 <dialog id="secret">
   <p id="secret-texte" style="margin:0 0 10px;font-weight:600"></p>
   <p style="margin:0 0 6px"><code id="secret-valeur" style="display:block;padding:10px 12px;
@@ -11613,6 +11668,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("onglet-eleves").setAttribute("aria-pressed", String(vue === "eleves"));
     $("onglet-reglages").setAttribute("aria-pressed", String(vue === "reglages"));
     garderPopEleves();
+    // (Lot 4, deuxième relecture Codex : La classe, Élèves, Réglages — hors
+    // de l'onglet de Défi calcul, ni résultats ni tableau projeté ne restent.)
+    // (Sixième relecture : l'état mémorisé s'en va aussi — une évaluation
+    // effacée pendant l'absence ne se projette pas au retour ; revenu, la page relit.)
+    if (vue !== "appli" || appliAffichee !== "defi-calcul") oublierEvalCalcul();
+    else relireEvalSiOublie();
   }
 
   function ouvrirEleves() {
@@ -11824,6 +11885,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     ["dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
     // (Évaluation personnalisée, lot 1 : son aperçu aussi.)
     if ($("dc-eval")) $("dc-eval").hidden = true;
+    // (Lot 4, relectures Codex : une autre classe, un autre onglet — rien de
+    // l'évaluation ne reste, ni à l'écran ni en mémoire ; au retour, la page redemande.)
+    oublierEvalCalcul();
   }
 
   // ----- les jours (des dates « 2026-11-12 », à l'heure de La Réunion)
@@ -13487,6 +13551,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = false;
     // Fermée : rien n'est calculé ni écrit (aucun prénom dans la page).
     if (!bloc.open) return;
+    relireEvalSiOublie();
     // Lot 3 : l'évaluation en cours (ou la dernière fermée) d'abord ; tant
     // qu'une évaluation est en cours, l'aperçu laisse sa place.
     dessinerEvalCalcul();
@@ -13694,6 +13759,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   let evalCalculMinuteur = 0;
   let evalCalculEmpreinte = "";
   let evalCalculOccupe = false;
+  let generationEvalCalcul = 0;   // change à chaque oubli : une réponse partie avant ne vaut plus
+  // (Septième relecture Codex : un geste parti reste « en vol » jusqu'à sa
+  // réponse, même si la page est partie et revenue entre-temps — le verrou,
+  // lui, est rendu au départ. Tant qu'il vole, aucune lecture de l'état.)
+  let gestesEvalEnVol = 0;
+  const gesteEvalEnVol = () => Boolean(evalCalculOccupe) || gestesEvalEnVol > 0;
+  let numeroEtatEval = 0;         // chaque demande qui rend l'état (lecture, geste) a son numéro…
+  let etatEvalRecu = 0;           // … et la page ne pose jamais un état plus vieux que celui qu'elle a
 
   const evalCalculPermis = () => Boolean(classe) && droitClasse !== "lecture" && appliAffichee === "defi-calcul" && vue === "appli";
   const evalCalculDeLaClasse = () => (evalCalcul && classe && evalCalcul.classeId === classe.id ? evalCalcul : null);
@@ -13714,19 +13787,70 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     evalCalculOccupe = false;
     // (Plus un prénom ni un score à l'écran : autre classe, déconnexion.)
     $("dc-eval-cours").textContent = "";
+    oublierLot4Eval();
     messager("message-dc-eval", "", "");
+  }
+
+  // (Troisième relecture Codex du lot 4.) TOUS les appels « evalcalcul.* »
+  // passent ici : un refus du serveur (droit retiré, classe plus partagée,
+  // session finie) pour la classe affichée oublie tout ce que la page garde
+  // de l'évaluation — état, résultats, tableau. Le refus d'une demande
+  // périmée (une autre classe depuis, un oubli depuis) ne touche à rien.
+  // (Quatrième relecture.) Une réponse — réussie OU refusée — qui arrive
+  // après un oubli, ou une fois la classe quittée (même si on y est revenu
+  // depuis : chaque départ change la génération), est PÉRIMÉE : apiEval la
+  // remplace par cette erreur, que chaque appelant laisse tomber sans rien
+  // poser, rien dire, rien déconnecter.
+  async function apiEval(action, corps) {
+    const classeId = classe ? classe.id : null;
+    const generation = generationEvalCalcul;
+    const perimee = () => generation !== generationEvalCalcul || !classe || classe.id !== classeId;
+    const erreurPerimee = () => Object.assign(new Error("Réponse périmée."), {perimee: true, statut: 0});
+    let donnees;
+    try { donnees = await api(action, corps); } catch (erreur) {
+      if (perimee()) throw erreurPerimee();
+      refusLot4Eval(erreur);
+      throw erreur;
+    }
+    if (perimee()) throw erreurPerimee();
+    return donnees;
   }
 
   // La carte ouverte : l'état est lu, puis relu tant qu'une évaluation est en cours.
   async function poserEvalCalcul() {
     arreterVeilleEvalCalcul();
     if (!$("dc-eval").open || $("dc-eval").hidden || !evalCalculPermis()) return;
-    try { await lireEvalCalcul(); } catch (erreur) { surErreur(erreur, "message-dc-eval"); }
+    const generation = generationEvalCalcul;
+    if (lectureEvalEnVol === generation) return;
+    lectureEvalEnVol = generation;
+    try { await lireEvalCalcul(); } catch (erreur) { if (!erreur.perimee) surErreur(erreur, "message-dc-eval"); }
+    if (lectureEvalEnVol === generation) lectureEvalEnVol = null;
+  }
+  // (Sixième relecture Codex.) Revenu dans l'onglet après un départ qui a
+  // tout fait oublier : la carte ouverte redemande l'état (et sa veille repart).
+  let lectureEvalEnVol = null;
+  function relireEvalSiOublie() {
+    if (evalCalculDeLaClasse() || !classe || !evalCalculPermis() || !$("dc-eval").open || $("dc-eval").hidden) return;
+    poserEvalCalcul();
   }
   async function lireEvalCalcul() {
+    // (Sixième relecture Codex : pas de lecture PENDANT un geste — le serveur
+    // pourrait la servir avant lui, et elle arriverait avec l'état d'avant.
+    // Le geste rend l'état d'après ; raté, il fait relire.)
+    if (gesteEvalEnVol()) return;
     const classeId = classe.id;
-    const donnees = await api("evalcalcul.etat", {classe_id: classeId});
-    if (!classe || classe.id !== classeId || !evalCalculPermis()) return;
+    // (Troisième relecture Codex du lot 4 : une lecture partie AVANT un refus
+    // ou un oubli ne repose plus rien dans la page en arrivant après.)
+    const generation = generationEvalCalcul;
+    numeroEtatEval += 1;
+    const numero = numeroEtatEval;
+    const donnees = await apiEval("evalcalcul.etat", {classe_id: classeId});
+    if (generation !== generationEvalCalcul || !classe || classe.id !== classeId || !evalCalculPermis()) return;
+    // (Cinquième relecture Codex : un état demandé AVANT celui que la page a
+    // déjà reçu — une lecture partie avant « Effacer », arrivée après — est
+    // plus vieux que lui : il n'est pas posé.)
+    if (numero < etatEvalRecu) return;
+    etatEvalRecu = numero;
     recevoirEvalCalcul(donnees);
   }
   function recevoirEvalCalcul(donnees) {
@@ -13740,12 +13864,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // L'aperçu laisse sa place à l'évaluation en cours, et revient après.
       if (Boolean(avant) !== Boolean(evalCalculEnCours()) || !$("dc-eval-cours").childElementCount) dessinerEvalApercu();
       else dessinerEvalCalcul();
+      // (Lot 4 : le tableau projeté suit ; des résultats d'une autre évaluation s'en vont.)
+      suivreLot4Eval();
     }
     arreterVeilleEvalCalcul();
     if (evalCalculEnCours() && $("dc-eval").open) {
       evalCalculMinuteur = window.setTimeout(() => {
-        if (document.visibilityState === "hidden") { recevoirEvalCalculPlusTard(); return; }
-        lireEvalCalcul().catch(() => recevoirEvalCalculPlusTard());
+        if (document.visibilityState === "hidden" || gesteEvalEnVol()) { recevoirEvalCalculPlusTard(); return; }
+        lireEvalCalcul().catch(erreur => { if (!erreur || !erreur.perimee) recevoirEvalCalculPlusTard(); });
       }, donnees.rythme || 4000);
     }
   }
@@ -13753,8 +13879,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     arreterVeilleEvalCalcul();
     if (!evalCalculEnCours() || !$("dc-eval").open) return;
     evalCalculMinuteur = window.setTimeout(() => {
-      if (document.visibilityState === "hidden") { recevoirEvalCalculPlusTard(); return; }
-      lireEvalCalcul().catch(() => recevoirEvalCalculPlusTard());
+      if (document.visibilityState === "hidden" || gesteEvalEnVol()) { recevoirEvalCalculPlusTard(); return; }
+      lireEvalCalcul().catch(erreur => { if (!erreur || !erreur.perimee) recevoirEvalCalculPlusTard(); });
     }, 8000);
   }
 
@@ -13772,19 +13898,41 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // jamais rangée sous la classe affichée ensuite.)
     const classeId = classe.id;
     const ailleurs = () => !classe || classe.id !== classeId || !evalCalculPermis();
+    gestesEvalEnVol += 1;
+    let atterri = false;
+    const atterrir = () => { if (!atterri) { atterri = true; gestesEvalEnVol -= 1; } };
     try {
-      const donnees = await api(action, Object.assign({classe_id: classeId}, corps || {}));
+      numeroEtatEval += 1;
+      const numero = numeroEtatEval;
+      let donnees;
+      try { donnees = await apiEval(action, Object.assign({classe_id: classeId}, corps || {})); } finally { atterrir(); }
       liberer();
       if (ailleurs()) return false;
-      recevoirEvalCalcul(donnees);
+      // (L'état que rend un geste suit la même règle : le plus récemment demandé gagne.)
+      if (numero >= etatEvalRecu) { etatEvalRecu = numero; recevoirEvalCalcul(donnees); }
+      // (Septième relecture Codex : des résultats affichés datent d'avant le
+      // geste — « Faire repasser » vient d'effacer des réponses. Ils s'en vont,
+      // les demandes en route aussi, et se redemandent si l'évaluation est gardée.)
+      // (Huitième relecture : une demande encore en route — « Voir les résultats »
+      // cliqué juste avant — est périmée de la même façon, et se redemande.)
+      if (evalResultats || resultatsEvalDemandes !== null) {
+        const id = evalResultats ? evalResultats.id : resultatsEvalDemandes;
+        oublierResultatsEval();
+        if (evaluationGardeeEval(id)) voirResultatsEval(id);
+      }
       if (dit) messager("message-dc-eval", dit, "ok");
       return true;
     } catch (erreur) {
       liberer();
+      // (Périmé : la page est partie pendant le geste. Revenue, elle n'a rien
+      // lu tant qu'il volait ; maintenant qu'il a atterri, elle lit l'état d'après.)
+      if (erreur.perimee) { relireEvalSiOublie(); return false; }
       if (ailleurs()) return false;
       surErreur(erreur, "message-dc-eval");
       // (Refusé parce que l'état a changé ailleurs : la page se remet dessus.)
-      if (erreur && erreur.statut === 409) lireEvalCalcul().catch(() => {});
+      // (Raté — l'état a changé ailleurs, refusé, le réseau : la page relit où
+      // on en est ; refusée, elle a tout oublié — apiEval — et la carte revient si le droit est là.)
+      lireEvalCalcul().catch(() => {});
       return false;
     }
   }
@@ -13835,8 +13983,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     } else if (e.etat === "officielle") {
       cours.append(el("p", "dcv-dit", `${e.commences} sur ${e.inscrits} ${e.commences > 1 ? "ont commencé" : "a commencé"} · ${e.finis} ${e.finis > 1 ? "ont fini" : "a fini"}. Un élève ne voit que son évaluation pendant son passage ; avant et après, il garde sa carte.`));
       bouton("Fermer maintenant", "", fermerEvalCalcul, "dcv-fermer");
+      bouton("Projeter", "secondaire", ouvrirTableauEval, "dcv-projeter");
+      bouton("Voir les résultats", "secondaire", () => voirResultatsEval(e.id), "dcv-resultats-voir");
     } else {
       cours.append(el("p", "dcv-dit", "Les scores et les erreurs restent ici tant que tu n’effaces pas l’évaluation."));
+      if (e.officielle_le) {
+        bouton("Voir les résultats", "", () => voirResultatsEval(e.id), "dcv-resultats-voir");
+        bouton("Projeter", "secondaire", ouvrirTableauEval, "dcv-projeter");
+      }
       bouton("Télécharger les résultats", "secondaire", () => telechargerEvalCalcul(e.id), "dcv-fichier");
       bouton("Rouvrir", "secondaire", () => rouvrirEvalCalcul(e), "dcv-rouvrir");
       if (droitClasse === "proprietaire") bouton("Effacer", "secondaire danger", () => effacerEvalCalcul(e), "dcv-effacer");
@@ -13899,7 +14053,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       ratees.forEach((x, i) => {
         const [module, niveau] = String(x.cle).split("-");
         if (i) bloc.append(document.createTextNode(" · "));
-        bloc.append(el("span", "", `${majusculeEval(nomCompetenceCalcul(module, Number(niveau)))} (${x.ratees} sur ${x.posees})`));
+        // (Lot 4, demande de Gwenaël du 19/12 : le nom ouvre l'étoile, pour la revoir avec les élèves.)
+        bloc.append(lienEtoileEval(x.cle), document.createTextNode(` (${x.ratees} sur ${x.posees})`));
       });
       cours.append(bloc);
     }
@@ -13929,6 +14084,445 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bloc.append(ul);
       zone.append(bloc);
     }
+  }
+
+  // ------------------------------------------------------------------
+  // Évaluation personnalisée, lot 4 (19/12/2026, planche T-v4 validée par
+  // Gwenaël) : le tableau à projeter et les résultats du professeur.
+  // Rien de neuf sur le serveur : le tableau se dessine avec ce que
+  // « evalcalcul.etat » rend déjà ; les résultats, avec « evalcalcul.contenu »
+  // (journalisée), demandée seulement quand le professeur clique.
+  // Décision du 19/12 (« Un bouton, quand je veux ») : le tableau projeté ne
+  // montre QUE les chiffres de la classe ; un prénom n'y vient que par le
+  // bouton « Afficher le classement », et jamais ceux des derniers.
+
+  const virguleEval = (n, chiffres = 1) => String(Math.round(n * 10 ** chiffres) / 10 ** chiffres).replace(".", ",");
+  const etoileDeCleEval = cle => { const [module, niveau] = String(cle).split("-"); return {module, niveau: Number(niveau)}; };
+  function lienEtoileEval(cle, texte) {
+    const x = etoileDeCleEval(cle);
+    const lien = lienEtoileCalcul(x);
+    lien.textContent = texte || majusculeEval(nomCompetenceCalcul(x.module, x.niveau)) || String(cle);
+    return lien;
+  }
+
+  // Les chiffres de la classe, sans un prénom : qui a commencé, fini, le
+  // pourcentage de réponses justes, les scores rangés en six tranches.
+  // (Relecture Codex du lot 4 : avec « Liste de chacun », un élève peut avoir
+  // 6 calculs et un autre 30. Dès que les passages finis n'ont pas tous le
+  // même nombre de calculs, tout se compare en POURCENTAGE de son passage.)
+  function baremeEvalCalcul(finis, secours) {
+    const totaux = [...new Set(finis.map(o => o.total))];
+    const pourcentages = totaux.length > 1;
+    return {pourcentages, total: pourcentages ? 100 : (totaux.length ? totaux[0] : secours),
+      valeur: o => (pourcentages ? (o.total ? Math.round(100 * o.justes / o.total) : 0) : o.justes)};
+  }
+  function chiffresEvalCalcul(e) {
+    const passes = (e.eleves || []).map(x => x.officielle).filter(Boolean);
+    const finis = passes.filter(o => o.etat !== "en-cours");
+    const repondues = passes.reduce((n, o) => n + o.repondues, 0);
+    const justes = passes.reduce((n, o) => n + o.justes, 0);
+    const bareme = baremeEvalCalcul(finis, passes.reduce((n, o) => Math.max(n, o.total), 0) || ((e.reglage && e.reglage.calculs) || 0));
+    const total = bareme.total;
+    const scores = finis.map(bareme.valeur).sort((a, b) => a - b);
+    const milieu = scores.length >> 1;
+    const pas = Math.max(1, Math.ceil(total / 6));
+    const tranches = [];
+    for (let de = 0; de < total && tranches.length < 6; de += pas) {
+      const derniere = tranches.length === 5 || de + pas >= total;
+      const a = derniere ? total : de + pas - 1;
+      tranches.push({de, a, n: scores.filter(v => v >= de && v <= a).length});
+    }
+    return {
+      inscrits: e.inscrits || 0, commences: passes.length, finis: finis.length, repondues, justes, total, pourcentages: bareme.pourcentages,
+      pourcent: repondues ? Math.round(100 * justes / repondues) : null,
+      moyenne: scores.length ? scores.reduce((n, v) => n + v, 0) / scores.length : null,
+      mediane: scores.length ? (scores.length % 2 ? scores[milieu] : (scores[milieu - 1] + scores[milieu]) / 2) : null,
+      meilleur: scores.length ? scores[scores.length - 1] : null,
+      plusBas: scores.length ? scores[0] : null,
+      tranches
+    };
+  }
+
+  // Le classement demandé : les `n` premiers parmi ceux qui ont fini, jamais
+  // plus de la moitié d'entre eux (personne ne se lit « dernier ») ; des ex
+  // æquo sont tous montrés ou tous cachés. Des nombres de calculs différents :
+  // le rang se fait sur le pourcentage.
+  function classementEvalCalcul(e, n) {
+    const faits = (e.eleves || []).filter(x => x.officielle && x.officielle.etat !== "en-cours");
+    const bareme = baremeEvalCalcul(faits.map(x => x.officielle), 0);
+    const finis = faits.map(x => ({nom: nomEvalEleve(x), justes: x.officielle.justes, total: x.officielle.total, valeur: bareme.valeur(x.officielle)}))
+      .sort((a, b) => b.valeur - a.valeur || a.nom.localeCompare(b.nom, "fr"));
+    const limite = Math.min(n, Math.floor(finis.length / 2));
+    let garde = finis.slice(0, limite);
+    if (garde.length && finis[limite] && finis[limite].valeur === garde[garde.length - 1].valeur) garde = garde.filter(x => x.valeur !== finis[limite].valeur);
+    let rang = 0;
+    return garde.map((x, i) => { if (!i || x.valeur !== garde[i - 1].valeur) rang = i + 1; return Object.assign({rang, pourcentages: bareme.pourcentages}, x); });
+  }
+
+  // Ce que les réponses gardées disent du jour de l'évaluation : par élève
+  // ses étoiles (justes, ratées, ses erreurs), par étoile qui l'a ratée et
+  // la réponse fausse la plus donnée. `ordre` : les clés dans l'ordre de la carte.
+  function resultatsEvalCalcul(contenu, ordre) {
+    const place = new Map((ordre || []).map((x, i) => [x.cle, i]));
+    const etageDe = new Map((ordre || []).map(x => [x.cle, x.etage]));
+    const parEtoile = new Map();
+    const eleves = (contenu.eleves || []).map(eleve => {
+      const passage = (eleve.passages || []).find(p => p.sorte === "officielle") || null;
+      const parCle = new Map();
+      const erreurs = [];
+      ((passage && passage.reponses) || []).forEach(x => {
+        const c = parCle.get(x.cle) || {posees: 0, justes: 0};
+        c.posees += 1;
+        if (x.juste) c.justes += 1;
+        else erreurs.push({cle: x.cle, texte: x.texte, reponse: x.reponse, attendu: x.attendu});
+        parCle.set(x.cle, c);
+      });
+      const ligne = {nom: nomEvalEleve(eleve), passage, parCle, erreurs};
+      parCle.forEach((c, cle) => {
+        const g = parEtoile.get(cle) || {cle, eleves: 0, rates: [], fausses: new Map()};
+        g.eleves += 1;
+        if (c.justes < c.posees) g.rates.push(ligne.nom);
+        parEtoile.set(cle, g);
+      });
+      erreurs.forEach(x => { const g = parEtoile.get(x.cle); if (x.reponse !== "") g.fausses.set(x.reponse, (g.fausses.get(x.reponse) || 0) + 1); });
+      return ligne;
+    });
+    const parPlace = (a, b) => (place.has(a) ? place.get(a) : 1e9) - (place.has(b) ? place.get(b) : 1e9) || String(a).localeCompare(String(b));
+    const colonnes = [...parEtoile.keys()].sort(parPlace).map(cle => ({cle, etage: etageDe.get(cle) || 0}));
+    const etoiles = [...parEtoile.values()].map(g => {
+      let frequente = null;
+      g.fausses.forEach((fois, reponse) => { if (!frequente || fois > frequente.fois) frequente = {reponse, fois}; });
+      return {cle: g.cle, eleves: g.eleves, rates: g.rates, reussite: g.eleves ? Math.round(100 * (g.eleves - g.rates.length) / g.eleves) : null,
+        frequente: frequente && frequente.fois >= 2 ? frequente : null};
+    }).sort((a, b) => b.rates.length - a.rates.length || parPlace(a.cle, b.cle));
+    return {eleves, colonnes, etoiles, commune: Array.isArray(contenu.commune)};
+  }
+
+  // --- Les résultats du professeur (avec les prénoms : pas à projeter).
+  let evalResultats = null;        // {classeId, id, contenu, ouvert} — demandé par un clic, oublié en changeant de classe
+  // (Relecture Codex du lot 4 : le numéro de la demande en route. « Cacher »,
+  // une autre classe, l'évaluation effacée : il change, et une réponse qui
+  // arrive après n'est plus posée dans la page.)
+  let demandeResultatsEval = 0;
+  let resultatsEvalDemandes = null;   // l'évaluation dont les résultats sont demandés et pas encore arrivés
+  function oublierResultatsEval() {
+    demandeResultatsEval += 1;
+    resultatsEvalDemandes = null;
+    evalResultats = null;
+    const zone = $("dc-eval-resultats");
+    if (zone) zone.textContent = "";
+  }
+  async function voirResultatsEval(id) {
+    if (!classe || !evalCalculPermis()) return;
+    messager("message-dc-eval", "", "");
+    const classeId = classe.id;
+    demandeResultatsEval += 1;
+    const numero = demandeResultatsEval;
+    resultatsEvalDemandes = id;
+    const ailleurs = () => numero !== demandeResultatsEval || !classe || classe.id !== classeId || !evalCalculPermis() || !evaluationGardeeEval(id);
+    const arrivee = () => { if (numero === demandeResultatsEval) resultatsEvalDemandes = null; };
+    try {
+      let donnees;
+      try { donnees = await apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id}); } finally { arrivee(); }
+      if (ailleurs()) return;
+      evalResultats = {classeId, id, contenu: donnees.contenu, ouvert: null};
+      dessinerResultatsEval();
+      const zone = $("dc-eval-resultats");
+      if (zone.scrollIntoView) zone.scrollIntoView({block: "nearest"});
+    } catch (erreur) {
+      // (Une demande périmée — une autre classe depuis — ne touche à rien.
+      // Refusée ici : le droit retiré, la session finie — plus un résultat à l'écran.)
+      if (erreur.perimee) return;
+      // (Refusée pour cette classe : apiEval a déjà tout oublié — le professeur lit pourquoi.)
+      const refusee = [401, 403, 404].includes(erreur.statut);
+      if (!refusee && ailleurs()) return;
+      surErreur(erreur, "message-dc-eval");
+    }
+  }
+  // L'évaluation est-elle encore gardée pour cette classe (en cours, fermée, ou plus ancienne) ?
+  function evaluationGardeeEval(id) {
+    const etat = evalCalculDeLaClasse();
+    return Boolean(etat) && (etat.evaluations || []).concat(etat.evaluation ? [etat.evaluation] : []).some(x => x.id === id);
+  }
+  // Tout ce que le lot 4 a posé dans la page s'en va : résultats et tableau.
+  function oublierLot4Eval() {
+    // (Quatrième relecture Codex : chaque départ — autre classe, autre vue,
+    // refus, déconnexion — périme les demandes « evalcalcul.* » en route.)
+    generationEvalCalcul += 1;
+    oublierResultatsEval();
+    fermerTableauEval();
+  }
+  // Le serveur refuse (droit retiré, classe plus partagée, session finie) :
+  // tout ce que la page gardait de l'évaluation s'en va — l'état mémorisé
+  // aussi, sinon « Projeter » le redessinerait sans rien redemander.
+  function refusLot4Eval(erreur) {
+    if (erreur && (erreur.statut === 401 || erreur.statut === 403 || erreur.statut === 404)) oublierEvalCalcul();
+  }
+  function dessinerResultatsEval() {
+    const zone = $("dc-eval-resultats");
+    zone.textContent = "";
+    const r = evalResultats;
+    if (!r || !classe || r.classeId !== classe.id || !evalCalculPermis() || !$("dc-eval").open) return;
+    if (!etoilesEval && CALCUL_EVAL && CALCUL_CORE) etoilesEval = CALCUL_EVAL.etoilesDeLaCarte(CALCUL_CORE.carte());
+    const res = resultatsEvalCalcul(r.contenu, etoilesEval || []);
+    const boite = el("div", "dcv-resultats");
+    const tete = el("div", "dcv-gestes");
+    const actualiser = el("button", "secondaire", "Actualiser");
+    actualiser.type = "button";
+    actualiser.addEventListener("click", () => voirResultatsEval(r.id));
+    const cacher = el("button", "secondaire", "Cacher les résultats");
+    cacher.type = "button";
+    cacher.addEventListener("click", oublierResultatsEval);
+    tete.append(actualiser, cacher);
+
+    const passes = res.eleves.filter(x => x.passage);
+    boite.append(el("h3", "", `Résultats · ${r.contenu.nom || "Évaluation"}`));
+    if (!passes.length) {
+      boite.append(el("p", "dcv-res-chiffres", "Aucun élève n’a encore commencé l’évaluation."), tete);
+      zone.append(boite);
+      return;
+    }
+    const faits = passes.filter(x => x.passage.etat !== "en-cours").map(x => x.passage);
+    const bareme = baremeEvalCalcul(faits, 0);
+    const scores = faits.map(bareme.valeur).sort((a, b) => a - b);
+    const unite = bareme.pourcentages ? " %" : "";
+    const repondues = passes.reduce((n, x) => n + x.passage.repondues, 0);
+    const justes = passes.reduce((n, x) => n + x.passage.justes, 0);
+    const milieu = scores.length >> 1;
+    const dits = [`${pluriel(passes.length, "élève")} sur ${res.eleves.length}`];
+    if (scores.length) {
+      dits.push(`moyenne ${virguleEval(scores.reduce((n, v) => n + v, 0) / scores.length)}${bareme.pourcentages ? " %" : ` sur ${bareme.total}`}`,
+        `médiane ${virguleEval(scores.length % 2 ? scores[milieu] : (scores[milieu - 1] + scores[milieu]) / 2)}${unite}`,
+        `de ${scores[0]}${unite} à ${scores[scores.length - 1]}${unite}`);
+    }
+    if (repondues) dits.push(`${Math.round(100 * justes / repondues)} % de réponses justes parmi les réponses données`);
+    boite.append(el("p", "dcv-res-chiffres", dits.join(" · ")));
+    if (bareme.pourcentages) boite.append(el("p", "dcv-res-note", "Les élèves n’ont pas tous le même nombre de calculs : la moyenne et la médiane sont en pourcentage du passage de chacun."));
+    boite.append(el("p", "dcv-res-note", "Avec les prénoms : à ne pas projeter. Pour la classe, le bouton « Projeter » ne montre que les chiffres."));
+
+    // La grille élèves × étoiles (la même liste pour toute la classe) ;
+    // sinon, la liste des élèves — un prénom ouvre ses erreurs.
+    // (Un passage arrêté : ce qui n'a pas été répondu compte comme raté — « 2 sur 30 », c'est 7 %.)
+    const pourcentDe = x => { const sur = x.passage.etat === "en-cours" ? x.passage.repondues : x.passage.total; return sur ? `${Math.round(100 * x.passage.justes / sur)} %` : ""; };
+    const etatDe = x => (x.passage.etat === "en-cours" ? " (en cours)" : x.passage.etat === "close" ? " (arrêtée)" : "");
+    const prenom = (x, i) => {
+      const b = el("button", "g-prenom", x.nom);
+      b.type = "button";
+      b.setAttribute("aria-expanded", r.ouvert === i ? "true" : "false");
+      b.title = "Voir ses erreurs";
+      b.addEventListener("click", () => { r.ouvert = r.ouvert === i ? null : i; dessinerResultatsEval(); });
+      return b;
+    };
+    boite.append(el("h3", "", res.commune ? "Élève par élève, étoile par étoile" : "Élève par élève"));
+    const cadre = el("div", "dcv-grille-boite");
+    const table = el("table", "dcv-grille");
+    const colonnes = res.commune ? res.colonnes : [];
+    if (colonnes.length) {
+      // (Les colonnes rangées par ceinture, comme sur la carte.)
+      const etages = el("tr", "");
+      etages.append(el("th", "g-nom", ""), el("th", "", ""));
+      for (let i = 0; i < colonnes.length;) {
+        let j = i;
+        while (j < colonnes.length && colonnes[j].etage === colonnes[i].etage) j += 1;
+        const th = el("th", "g-etage", CLASSES_ETAGES[colonnes[i].etage] || "");
+        th.colSpan = j - i;
+        etages.append(th);
+        i = j;
+      }
+      table.append(etages);
+    }
+    const tetes = el("tr", "");
+    tetes.append(el("th", "g-nom", "Élève"), el("th", "", "Score"));
+    colonnes.forEach((c, i) => {
+      const th = el("th", "", "");
+      const lien = lienEtoileEval(c.cle, String(i + 1));
+      lien.title = `${majusculeEval(nomCompetenceCalcul(etoileDeCleEval(c.cle).module, etoileDeCleEval(c.cle).niveau))} — ouvrir cette étoile (nouvel onglet)`;
+      th.append(lien);
+      tetes.append(th);
+    });
+    table.append(tetes);
+    res.eleves.forEach((x, i) => {
+      const tr = el("tr", "");
+      const nom = el("td", "g-nom", "");
+      if (x.passage) nom.append(prenom(x, i)); else nom.textContent = x.nom;
+      tr.append(nom, el("td", "", x.passage ? `${scoreEval(x.passage)} · ${pourcentDe(x)}${etatDe(x)}` : "pas faite"));
+      colonnes.forEach(c => {
+        const v = x.parCle.get(c.cle);
+        const td = !v ? el("td", "g-vide", "") : v.justes === v.posees ? el("td", "g-juste", "✓") : el("td", "g-faux", "✗");
+        if (v) td.setAttribute("aria-label", v.justes === v.posees ? "juste" : "raté");
+        tr.append(td);
+      });
+      table.append(tr);
+    });
+    if (colonnes.length) {
+      const pied = el("tr", "g-pied");
+      pied.append(el("th", "g-nom", "Réussite"), el("td", "", ""));
+      const parCle = new Map(res.etoiles.map(g => [g.cle, g]));
+      colonnes.forEach(c => pied.append(el("td", "", parCle.get(c.cle).reussite === null ? "" : `${parCle.get(c.cle).reussite} %`)));
+      table.append(pied);
+    }
+    cadre.append(table);
+    boite.append(cadre);
+    if (colonnes.length) boite.append(el("p", "dcv-res-note", "Un numéro de colonne ouvre l’étoile ; passe la souris dessus pour lire son nom. Un prénom ouvre ses erreurs."));
+
+    if (r.ouvert !== null && res.eleves[r.ouvert] && res.eleves[r.ouvert].passage) {
+      const x = res.eleves[r.ouvert];
+      const bloc = el("div", "dcv-erreurs");
+      bloc.id = "dcv-erreurs";
+      bloc.append(el("b", "", x.erreurs.length ? `${x.nom} : ${pluriel(x.erreurs.length, "erreur")}` : `${x.nom} : aucune erreur`));
+      if (x.erreurs.length) {
+        const ul = el("ul", "");
+        x.erreurs.forEach(k => {
+          const li = el("li", "");
+          // (Les fractions s'écrivent à la française, jamais avec une barre penchée.)
+          ecrireCalculProf(li, k.texte);
+          li.append(document.createTextNode(" — sa réponse : "));
+          if (k.reponse === "") li.append(document.createTextNode("pas de réponse")); else ecrireCalculProf(li, k.reponse);
+          li.append(document.createTextNode(" · attendu : "));
+          ecrireCalculProf(li, k.attendu);
+          li.append(document.createTextNode(" · "), lienEtoileEval(k.cle));
+          ul.append(li);
+        });
+        bloc.append(ul);
+      }
+      boite.append(bloc);
+    }
+
+    // Les groupes de besoin : les étoiles les plus ratées d'abord, et qui.
+    const groupes = res.etoiles.filter(g => g.rates.length);
+    boite.append(el("h3", "", "Groupes de besoin"));
+    if (!groupes.length) boite.append(el("p", "dcv-res-chiffres", "Aucune étoile ratée."));
+    else {
+      const ul = el("ul", "dcv-groupes");
+      groupes.forEach(g => {
+        const li = el("li", "");
+        li.dataset.cle = g.cle;
+        li.append(lienEtoileEval(g.cle), document.createTextNode(` · ratée par ${pluriel(g.rates.length, "élève")} sur ${g.eleves}`));
+        li.append(el("span", "g-qui", g.rates.join(", ")));
+        if (g.frequente) {
+          const dit = el("span", "g-frequente", "Erreur la plus fréquente : ");
+          ecrireCalculProf(dit, g.frequente.reponse);
+          dit.append(document.createTextNode(` (${g.frequente.fois} fois)`));
+          li.append(dit);
+        }
+        const gestes = el("span", "g-gestes");
+        const copier = el("button", "secondaire", "Copier les prénoms");
+        copier.type = "button";
+        copier.addEventListener("click", async () => {
+          // (Relecture Codex : « Copié » seulement si la copie a eu lieu.)
+          let fait = false;
+          try { if (navigator.clipboard) { await navigator.clipboard.writeText(g.rates.join(", ")); fait = true; } } catch (_) { fait = false; }
+          copier.textContent = fait ? "Copié" : "Copie impossible ici";
+        });
+        gestes.append(copier, lienEtoileEval(g.cle, "Ouvrir l’étoile ↗"));
+        li.append(gestes);
+        ul.append(li);
+      });
+      boite.append(ul);
+    }
+    boite.append(tete);
+    zone.append(boite);
+  }
+
+  // --- Le tableau à projeter.
+  let tableauEvalClassement = 0;   // 0 : aucun prénom ; 3 ou 8 : le classement demandé
+  let tableauEvalId = null;        // l'évaluation projetée : une autre la remplace, le classement se cache
+  function ouvrirTableauEval() {
+    const d = $("dcv-tableau");
+    tableauEvalClassement = 0;
+    // (Fermé par Échap : plus un prénom ne reste dans la page.)
+    if (!d.dataset.pret) { d.dataset.pret = "1"; d.addEventListener("close", () => { tableauEvalClassement = 0; d.textContent = ""; }); }
+    dessinerTableauEval();
+    if (!d.open && typeof d.showModal === "function" && d.childElementCount) d.showModal();
+  }
+  function fermerTableauEval() {
+    const d = $("dcv-tableau");
+    tableauEvalClassement = 0;
+    if (!d) return;
+    d.textContent = "";
+    if (d.open) d.close();
+  }
+  function dessinerTableauEval() {
+    const d = $("dcv-tableau");
+    const etat = evalCalculDeLaClasse();
+    const e = etat && etat.evaluation;
+    d.textContent = "";
+    if (!e || !e.officielle_le || !evalCalculPermis()) { tableauEvalClassement = 0; if (d.open) d.close(); return; }
+    if (tableauEvalId !== e.id) { tableauEvalId = e.id; tableauEvalClassement = 0; }
+    const c = chiffresEvalCalcul(e);
+    const unite = c.pourcentages ? " %" : "";
+    const fermee = e.etat === "fermee";
+    const tete = el("div", "dcv-tab-tete");
+    tete.append(el("h2", "", `${e.nom || "Évaluation"} · ${fermee ? "terminée" : "en cours"}`));
+    const quitter = el("button", "secondaire", "Quitter le tableau");
+    quitter.type = "button";
+    quitter.id = "dcv-tab-quitter";
+    quitter.addEventListener("click", fermerTableauEval);
+    tete.append(quitter);
+    d.append(tete);
+
+    const chiffres = el("div", "dcv-tab-chiffres");
+    const chiffre = (valeur, mots) => { const b = el("div", "dcv-tab-chiffre"); b.append(el("b", "", valeur), el("span", "", mots)); chiffres.append(b); };
+    chiffre(`${c.finis} sur ${c.inscrits}`, c.finis > 1 ? "ont fini" : "a fini");
+    if (c.pourcent !== null) chiffre(`${c.pourcent} %`, "de réponses justes dans la classe");
+    // (Relecture Codex : la moyenne d'un seul élève, c'est son score — pas affichée.)
+    if (fermee && c.moyenne !== null && c.finis >= 2) chiffre(`${virguleEval(c.moyenne)}${unite}`, c.pourcentages ? "la moyenne de la classe" : `sur ${c.total} : la moyenne de la classe`);
+    d.append(chiffres);
+
+    if (c.finis) {
+      d.append(el("p", "dcv-tab-titre", c.pourcentages ? "Les scores, en pourcentage" : `Les scores sur ${c.total}`));
+      const barres = el("div", "dcv-tab-barres");
+      const haut = Math.max(1, ...c.tranches.map(t => t.n));
+      c.tranches.forEach(t => {
+        const b = el("div", "dcv-tab-barre");
+        const i = document.createElement("i");
+        i.style.height = `${Math.round(100 * t.n / haut)}%`;
+        b.append(el("b", "", String(t.n)), i, el("span", "", `${t.de} à ${t.a}${unite}`));
+        barres.append(b);
+      });
+      d.append(barres);
+    }
+
+    const ratees = (e.etoiles || []).filter(x => x.ratees > 0).slice(0, 5);
+    if (fermee && ratees.length) {
+      d.append(el("p", "dcv-tab-titre", "Les étoiles les plus ratées (touche un nom pour l’ouvrir)"));
+      const ul = el("ul", "dcv-tab-ratees");
+      ratees.forEach(x => { const li = el("li", ""); li.append(lienEtoileEval(x.cle), document.createTextNode(` · ratée ${x.ratees} fois sur ${x.posees}`)); ul.append(li); });
+      d.append(ul);
+    }
+
+    // Le classement : seulement à la demande, et il se cache.
+    const gestes = el("div", "dcv-tab-gestes");
+    const geste = (texte, n, id) => {
+      const b = el("button", "secondaire", texte);
+      b.type = "button";
+      b.id = id;
+      b.addEventListener("click", () => { tableauEvalClassement = n; dessinerTableauEval(); });
+      gestes.append(b);
+    };
+    if (tableauEvalClassement) {
+      const rangs = classementEvalCalcul(e, tableauEvalClassement);
+      d.append(el("p", "dcv-tab-titre", rangs.length ? `Les ${rangs.length > 1 ? `${rangs.length} premiers` : "premiers"}` : "Pas encore assez d’élèves ont fini pour afficher un classement."));
+      if (rangs.length) {
+        const ol = el("ol", "dcv-tab-classement");
+        rangs.forEach(x => { const li = el("li", ""); li.append(el("span", "r", `${x.rang}${x.rang === 1 ? "er" : "e"}`), el("span", "n", x.nom), el("span", "", x.pourcentages ? `${x.valeur} %` : `${x.justes} sur ${x.total}`)); ol.append(li); });
+        d.append(ol);
+      }
+      geste("Cacher le classement", 0, "dcv-tab-cacher");
+    } else if (c.finis >= 2) {
+      geste("Afficher le classement · 3 premiers", 3, "dcv-tab-3");
+      geste("Afficher le classement · 8 premiers", 8, "dcv-tab-8");
+    }
+    if (gestes.childElementCount) d.append(gestes);
+  }
+  // Après chaque état du serveur qui change : le tableau ouvert se redessine ;
+  // des résultats d'une évaluation qui n'est plus gardée s'en vont.
+  function suivreLot4Eval() {
+    const d = $("dcv-tableau");
+    if (d && d.open) dessinerTableauEval();
+    const etat = evalCalculDeLaClasse();
+    if (!evalCalculPermis() || !etat) { oublierLot4Eval(); return; }
+    if (evalResultats && !evaluationGardeeEval(evalResultats.id)) oublierResultatsEval();
   }
 
   async function donnerListeEvalCalcul(e, eleve, nom) {
@@ -14025,13 +14619,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const classeId = classe.id;
     const ailleurs = () => !classe || classe.id !== classeId || !evalCalculPermis();
     try {
-      const donnees = await api("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id});
+      const donnees = await apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id});
       if (ailleurs()) return;
       const propre = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
       const nom = `evaluation-calcul-${propre(donnees.classe && donnees.classe.libelle) || "classe"}${/^\d{4}-\d{2}-\d{2}$/.test(donnees.jour || "") ? "-" + donnees.jour : ""}${propre(donnees.contenu.nom) ? "-" + propre(donnees.contenu.nom).slice(0, 40) : ""}.csv`;
       telechargerTexte(nom, fabriquerFichierEvalCalcul(donnees.contenu));
       messager("message-dc-eval", "Fichier téléchargé : les scores, et le détail calcul par calcul tant qu’il est gardé (l’évaluation, et les dix derniers entraînements de chacun).", "ok");
-    } catch (erreur) { if (!ailleurs()) surErreur(erreur, "message-dc-eval"); }
+    } catch (erreur) { if (!erreur.perimee && !ailleurs()) surErreur(erreur, "message-dc-eval"); }
   }
 
   // « Ouvrir l'évaluation », au bas de l'aperçu : la liste qu'on voit dans
@@ -14784,6 +15378,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function appliquerDroits() {
     const proprietaire = droitClasse === "proprietaire";
     const ecriture = droitClasse !== "lecture";
+    // (Lot 4, relecture Codex : le droit d'écriture perdu, les résultats et le tableau s'en vont.)
+    if (!ecriture) oublierEvalCalcul();
     // Mener une séance en direct, c'est recevoir les réponses avec les
     // prénoms : pas en lecture seule (même règle que le serveur). Lot 5e :
     // et seulement si le serveur l'ouvre à ce compte (l'administrateur pour

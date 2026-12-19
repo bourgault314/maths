@@ -225,9 +225,9 @@ test("deuxième relecture Codex — faire repasser nomme le passage ; le verrou 
   assert.match(PROF, /eleve\.officielle \? \{passage_id: eleve\.officielle\.id\} : \{\}/);
   const geste = PROF.slice(PROF.indexOf("  async function gesteEvalCalcul("), PROF.indexOf("  const nomEvalEleve"));
   assert.match(geste, /const jeton = \{\};\s*evalCalculOccupe = jeton;\s*const liberer = \(\) => \{ if \(evalCalculOccupe === jeton\) evalCalculOccupe = false; \};/);
-  assert.equal((geste.match(/liberer\(\);\s*if \(ailleurs\(\)\) return false;/g) || []).length, 2, "le verrou est rendu AVANT de regarder si la classe a changé");
+  assert.equal((geste.match(/liberer\(\);\s*(?:\/\/[^\n]*\s+)*(?:if \(erreur\.perimee\) \{ relireEvalSiOublie\(\); return false; \}\s+)?if \(ailleurs\(\)\) return false;/g) || []).length, 2, "le verrou est rendu AVANT de regarder si la classe a changé");
   const fichier = PROF.slice(PROF.indexOf("  async function telechargerEvalCalcul("), PROF.indexOf("  // « Ouvrir l'évaluation », au bas de l'aperçu"));
-  assert.match(fichier, /const donnees = await api\("evalcalcul\.contenu", \{classe_id: classeId, evaluation_id: id\}\);\s*if \(ailleurs\(\)\) return;/);
+  assert.match(fichier, /const donnees = await apiEval\("evalcalcul\.contenu", \{classe_id: classeId, evaluation_id: id\}\);\s*if \(ailleurs\(\)\) return;/);
   // La bonne réponse comme elle s'écrit : jouée sur toutes les étoiles de la carte.
   const corps = PAGE.slice(PAGE.indexOf("function attenduEvaluation(calcul) {"), PAGE.indexOf("function noterReponseEvaluation"));
   const ecrit = PAGE.slice(PAGE.indexOf("function ecritEvaluation(calcul, ecrit) {"), PAGE.indexOf("// La bonne réponse, comme elle s'écrit"));
