@@ -2833,6 +2833,15 @@
     "V1-1": ["G1-4"], "V1-6": ["G1-4"], "V2-1": ["X8-2"],
     "W1-1": ["G1-2"], "W1-3": ["G1-3"], "P9-1": ["P6-1"]
   });
+  // Lot « petits défauts d'écran » (19/12/2026, vérification de nuit du
+  // 17/12) : l'étoile de DESSOUS fermée, la règle prend l'étoile juste avant
+  // elle dans sa ligne (« Carrés : de 7 à 12 » → « Carrés : de 0 à 6 »).
+  // Pour celles-ci, l'étoile d'avant dans la ligne est un AUTRE savoir :
+  // « Taux de variation » proposait « Distance dans un repère », « × 10,
+  // × 100 » « Tables de 6 à 9 », « 𝑥² = a : la réponse en racine »
+  // « Produit nul ». Pas de repli dans la ligne : ce qui prépare l'étoile
+  // de DESSOUS (un cran de plus), sinon rien (« J'apprends » suffit).
+  const SANS_REPLI = Object.freeze(["E1-5", "G1-3", "G1-4", "L2-4", "L2-10", "M4-8"]);
   // La ligne de chaque étoile : {etage, ligne (son rang dans l'étage, de 0),
   // nom}.
   const LIGNE_DE = (() => {
@@ -34164,6 +34173,8 @@
       dabord: Object.assign({}, DABORD),
       // Lot « Plus facile et tablette » : l'étoile qui prépare, en dessous.
       dessous: Object.fromEntries(Object.entries(DESSOUS).map(([cle, liste]) => [cle, liste.slice()])),
+      // (Lot « petits défauts d'écran » : les étoiles de DESSOUS sans repli dans leur ligne.)
+      sansRepli: SANS_REPLI.slice(),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
       neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC]
     };
@@ -39457,6 +39468,7 @@
     LIGNES,
     DABORD,
     DESSOUS,
+    SANS_REPLI,
     NEUVES_V2,
     NEUVES_CP20,
     NEUVES_MC,
