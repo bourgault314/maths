@@ -5568,7 +5568,7 @@
   const chaineEtat = (o, cache) => (cache === undefined || cache === null || !o.masque || (o.connus || []).includes(cache) ? ""
     : o.fini || (Number.isInteger(o.trouves) && o.trouves > cache) ? (cache === o.donne ? "donne" : "trouve") : "cherche");
   const chaineCouleur = etat => (etat === "trouve" ? FQ.vert : etat === "cherche" ? FQ.bleu : FQ.encre);
-  const chaineLu = (o, v, cache) => (chaineEtat(o, cache) === "cherche" ? "?" : String(v));
+  const chaineLu = (o, v, cache) => (chaineEtat(o, cache) === "cherche" ? (o.unSeul && !o.fini && Number.isInteger(o.trouves) && cache > o.trouves ? "" : "?") : String(v));
   // Lot « aides validées » (A-1, 15/12/2026, planche A-1) : les décimaux
   // qui se multiplient, en ligne, étape par étape — « 0,3 × 7 = 3 dixièmes
   // × 7 », « = □ dixièmes », puis « = □ ». Le « = » des lignes d'après sous
@@ -6038,7 +6038,15 @@
     // nombre de facteurs dessous — touchent presque les nombres (« trop
     // éloignée », Gwenaël, 05/12).)
     const avecFraction = i => (o.lignes[i] || []).some(m => m.f);
+    // (V9, `unSeul` : une ligne qui attend un « ? » d'après n'apparaît qu'à
+    // son tour ; sa place est gardée.)
+    const attend = i => o.unSeul && o.masque && !o.fini && Number.isInteger(o.trouves)
+      && JSON.stringify(o.lignes[i] || []).match(/"cache":\d+/g)?.some(t => Number(t.slice(8)) > o.trouves);
     lignes.forEach((l, i) => {
+      if (attend(i)) {
+        y += 2 * taille + 26 + (l.note ? 20 : 0) + 4;
+        return;
+      }
       if (o.serre && !avecFraction(i)) {
         y = chaineLigneSerree(o, l, i, x0, y, taille, egal(i), EGAL, (t) => { s += t; }, W);
         return;
@@ -7568,7 +7576,10 @@
     }
     let H = y2 + 56;
     // Puis les a cases prises : l'accolade, « 3 % de 210 = ? ».
-    if (o.a > 1) {
+    // (V9, `unSeul` : « 2 % de 120 = ? » n'apparaît qu'une fois le 1 %
+    // trouvé ; sa place est gardée.)
+    if (o.a > 1 && o.unSeul && avecUn && !uneVue) H = y2 + 120;
+    else if (o.a > 1) {
       const yA = avecUn ? y2 + 56 : y2 + 4;
       const x2 = gauche + pris * w;
       const mx = (gauche + x2) / 2;
@@ -7723,7 +7734,9 @@
   // celle que J'écris demande, ne s'écrit pas encore — un seul « ? ».)
   // (Une case `vide` — un nombre de la ligne du bas, trouvé plus haut — ne
   // s'écrit pas non plus tant qu'elle est cherchée : jamais un 2e « ? ».)
-  const t3Ensuite = (o, m) => Boolean(m.ensuite && Number.isInteger(o.trouves) && m.cache > o.trouves);
+  // (V9, 19/12 : `unSeul`, une question à la fois — tout « ? » d'après
+  // attend, sans rien écrire.)
+  const t3Ensuite = (o, m) => Boolean((m.ensuite || (o.unSeul && o.masque && !o.fini)) && Number.isInteger(o.trouves) && m.cache > o.trouves);
   function t3Morceaux(o, morceaux, cx, y, {taille = 24, encre = T3D.encre} = {}) {
     const haut = Math.round(taille * .42);
     const petit = Math.round(taille * .62);
@@ -8742,7 +8755,18 @@
       return parts.map(b => { const s = b.draw(x + b.w / 2, y); x += b.w + ecart; return s; }).join("");
     }};
   }
+  // (V9 : avec `unSeul`, une ligne — ou un dessin — qui attend un « ? »
+  // d'après n'apparaît qu'à son tour ; sa place est gardée.)
+  const t3pAttend = (o, bloc) => {
+    if (!o.unSeul || !o.masque || o.fini || !Number.isInteger(o.trouves)) return false;
+    if (bloc.image) return Number.isInteger(bloc.cache) && bloc.cache > o.trouves;
+    return Boolean(bloc.ligne) && bloc.ligne.some(m => Number.isInteger(m.cache) && m.cache > o.trouves);
+  };
   function t3pBloc(o, bloc) {
+    if (t3pAttend(o, bloc)) {
+      const place = t3pBloc(Object.assign({}, o, {unSeul: false}), bloc);
+      return {w: place.w, h: place.h, draw: () => ""};
+    }
     if (bloc.apparait !== undefined && chaineEtat(o, bloc.apparait) === "cherche") {
       const place = t3pBloc(o, Object.assign({}, bloc, {apparait: undefined}));
       return {w: place.w, h: place.h, draw: () => ""};
@@ -8788,6 +8812,10 @@
     return bouts;
   }
   function t3pCouper(o, l, largeurMax) {
+    if (t3pAttend(o, l)) {
+      const place = t3pCouper(Object.assign({}, o, {unSeul: false}), l, largeurMax);
+      return place && {w: place.w, h: place.h, draw: () => ""};
+    }
     if (!l.ligne || l.frac || l.apparait !== undefined || l.cache !== undefined) return null;
     const ton = t3pTon(l.ton);
     const morceaux = t3pAvecLoupe(l);
@@ -9393,6 +9421,8 @@
     const vert = o.donne ? encre : GABARIT.vert;
     let s = "";
     (o.lignes || []).forEach((l, i) => {
+      // (V9, `unSeul` : la ligne d'après attend son tour, à sa place.)
+      if (o.unSeul && o.masque && !o.fini && !o.donne && i > (Number(o.etape) || 0)) { y += 32; return; }
       const vu = !o.masque || o.fini || o.donne || l.trouve || (Number(o.etape) || 0) > i;
       const valeur = l.valeur === undefined ? "" : vu ? l.valeur : "?";
       const couleur = l.gris ? gris : l.valeur === undefined ? encre : vu ? vert : bleu;
@@ -9866,7 +9896,7 @@
     const ecrit = m => {
       if (typeof m !== "object") return [nombre(m), encre];
       const vu = !o.masque || fini || (m.etape !== undefined && etape > m.etape);
-      return vu ? [nombre(m.v), o.masque ? vert : encre] : ["?", bleu];
+      return vu ? [nombre(m.v), o.masque ? vert : encre] : [o.unSeul && m.etape > etape ? "" : "?", bleu];
     };
     o.fractions.forEach(([num, den], i) => {
       const cx = pas * (i + 0.5);
