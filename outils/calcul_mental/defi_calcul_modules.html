@@ -5219,6 +5219,7 @@
         state.waitingForContinue = false;
         $("answer-feedback").textContent = "";
         $("answer-feedback").className = "dc-bulle";
+        retirerCorrectionSurPave();
         $("validate").style.visibility = "";
         setAnswerControlsEnabled(true);
         renderInlineAnswer();
@@ -5226,11 +5227,70 @@
 
       function clearAnswerError() {
         casesDeLaReponse().forEach(laCase => laCase.classList.remove("is-invalid", "is-vrai-mais"));
-        if (!state.waitingForContinue) {
+        // (Lot « correction sur le clavier », planche B5b du 19/12 : à
+        // l'ordinateur, l'annonce écrite en petit dans la place du « Bravo »
+        // reste pendant que l'élève tape ; la correction la remplace.)
+        if (!state.waitingForContinue && !$("answer-feedback").classList.contains("dc-annonce-petite")) {
           $("answer-feedback").textContent = "";
           $("answer-feedback").className = "dc-bulle";
           montrerConsigne();
         }
+      }
+
+      // Lot « correction sur le clavier » (planche B5b, choix de Gwenaël du
+      // 19/12/2026) : à l'ordinateur (et à la tablette), les annonces
+      // « Nouveau : … », « À toi : … », « Un autre pareil, pour vérifier. »
+      // et « Nouveau : je choisis la bonne réponse. » ne sont plus une bulle
+      // orange au-dessus du calcul (chaque ligne rapetissait tout l'écran de
+      // 5 %) : elles s'écrivent en petit, en gris, dans la place déjà gardée
+      // pour le « Bravo ! » ; la correction prend leur place. La consigne de
+      // la forme reste dans sa bulle. Au téléphone, rien ne change (la place
+      // du Bravo y est trop basse : la phrase mordait sur le clavier, B5).
+      function annonceEnPetit(texte) {
+        if (!texte || window.innerWidth <= ECHELLE.telephone) return;
+        const carte = $("question-card");
+        if (carte.classList.contains("sans-retour") || carte.classList.contains("aide-perles") || carte.classList.contains("aide-glisse")) return;
+        const annonce = $("annonce");
+        if (annonce.hidden || !annonce.textContent.startsWith(texte)) return;
+        const reste = annonce.textContent.slice(texte.length).replace(/^\n/, "");
+        annonce.textContent = reste;
+        annonce.hidden = !reste;
+        const bulle = $("answer-feedback");
+        bulle.className = "dc-bulle dc-annonce-petite";
+        bulle.textContent = texte;
+      }
+
+      // Lot « correction sur le clavier » (planche B6, choix de Gwenaël du
+      // 19/12/2026) : au téléphone, après un faux, la correction (« Ta
+      // réponse : … Bonne réponse : … ») débordait sur le clavier (jusqu'à
+      // 24 px à 320 × 568, et elle cachait le bas du calcul) — « travail
+      // bâclé ». Quand elle mordrait, le clavier, qui ne sert plus, pâlit et
+      // la correction se pose dessus, dans un cadre. Quand elle tient dans
+      // sa place, rien ne change. Rien ne bouge : la bulle passe par-dessus,
+      // chaque chose garde sa place.
+      function retirerCorrectionSurPave() {
+        $("question-card").classList.remove("correction-sur-pave");
+        $("answer-feedback").style.removeProperty("--correction-y");
+        $("answer-feedback").style.removeProperty("--correction-l");
+      }
+      function poserCorrectionSurPave() {
+        retirerCorrectionSurPave();
+        if (window.innerWidth > ECHELLE.telephone || !state.waitingForContinue) return;
+        const carte = $("question-card");
+        const bulle = $("answer-feedback");
+        const pave = carte.querySelector(":scope > .keypad");
+        const visible = e => Boolean(e) && !e.hidden && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().height > 0;
+        if (!bulle.textContent || !bulle.classList.contains("is-wrong") || !visible(bulle) || !visible(pave)) return;
+        const haut = Math.min(...[pave, $("touches"), $("touches-sens")].filter(visible).map(e => e.getBoundingClientRect().top));
+        const avant = bulle.getBoundingClientRect();
+        const calcul = $("expression").getBoundingClientRect();
+        if (avant.bottom <= haut + 0.5 && avant.top >= calcul.bottom - 0.5) return;
+        const p = pave.getBoundingClientRect();
+        carte.classList.add("correction-sur-pave");
+        bulle.style.setProperty("--correction-l", `${Math.max(0, Math.round(p.width - 24))}px`);
+        const pose = bulle.getBoundingClientRect();
+        const y = Math.max(p.top + 8, Math.min(p.top + p.height * 0.3, p.bottom - pose.height - 8)) - pose.top;
+        bulle.style.setProperty("--correction-y", `${Math.round(y)}px`);
       }
 
       // Lot G : la consigne de la forme (CORE.consigneDe).
@@ -7915,9 +7975,11 @@
         // annoncé dans le bandeau des écritures nouvelles.
         // (Lot « les retours », planche R-2 : « Un autre pareil, pour
         // vérifier. » ; le nom de l'étoile au-dessus du calcul.)
+        let annoncePetite = "";
         if (question.deuxieme) {
           $("annonce").textContent = "Un autre pareil, pour vérifier.";
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
         if (serie.genre === "jour" && question.calcul) {
           const nom = document.createElement("span");
@@ -7929,6 +7991,7 @@
         if (question.aToi) {
           $("annonce").textContent = question.annonceAToi;
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
         if (serie.genre === "rattrape") {
           // (« Je m'entraîne » à l'envers : rien n'est annoncé, comme à
@@ -7960,9 +8023,11 @@
             annonce.textContent = sorteNouvelle;
             annonce.hidden = false;
             nouveau = true;
+            annoncePetite = annonce.textContent;
           } else if (nouveau) {
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
+            annoncePetite = annonce.textContent;
           } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
             // Lot F4 : la reprise d'un J'apprends arrêté la veille.
             // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
@@ -7987,7 +8052,11 @@
         if (Array.isArray(question.calcul.choix) && $("annonce").hidden && !serie.questions.slice(0, serie.index).some(q => q.calcul && Array.isArray(q.calcul.choix))) {
           $("annonce").textContent = "Nouveau : je choisis la bonne réponse.";
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
+        // (Lot « correction sur le clavier », planche B5b : à l'ordinateur,
+        // l'annonce en petit dans la place du « Bravo ».)
+        annonceEnPetit(annoncePetite);
         // Lot C3 (correctif) : « À toi » sans dessin, après un exemple qui en
         // avait un, garde les tailles d'un écran avec dessin (le pavé, le
         // calcul) ; la place du dessin reste vide, le pavé ne monte pas.
@@ -8682,6 +8751,8 @@
           scheduleAutoAdvance(avancerSerie);
         } else {
           ajusterEchelle();
+          // (Lot « correction sur le clavier », planche B6.)
+          poserCorrectionSurPave();
         }
       }
 
@@ -10011,7 +10082,7 @@
               const serie = state.serie;
               const q = serie && serie.questions ? serie.questions[serie.index] : null;
               return q ? {exemple: Boolean(q.exemple), aToi: Boolean(q.aToi), texte: q.calcul.texte, reponses: (serie.reponses || []).length,
-                annonce: $("annonce").hidden ? "" : $("annonce").textContent, compte: $("question-count").textContent, bouton: $("validate").textContent} : null;
+                annonce: $("annonce").hidden ? ($("answer-feedback").classList.contains("dc-annonce-petite") ? $("answer-feedback").textContent : "") : $("annonce").textContent, compte: $("question-count").textContent, bouton: $("validate").textContent} : null;
             },
             // (2e relecture de Codex, point 4 : les cas de la série, par leur clé.)
             casDeLaSerie: () => (state.serie && state.serie.casListe ? state.serie.casListe.map(c => c.cle) : null),
