@@ -11,7 +11,9 @@
 // elle tient dans sa place (390 × 844), rien ne change ; à l'ordinateur,
 // « Nouveau : … » s'écrit en petit dans la place du « Bravo » (plus de
 // bulle orange), reste pendant la frappe, et la correction le remplace ;
-// au téléphone, l'annonce reste dans sa bulle.
+// au téléphone, plus de bulle du tout ; A3-2 et A3-3 : la consigne
+// « 607, c'est 60 dizaines et 7 unités. J'enlève 4 dizaines. » en vert dans
+// le schéma.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -187,7 +189,7 @@ const etat = p => p.evaluate(() => {
       await pause(p, 200);
       const f = await etat(p);
       await photo(p, `ordi-${largeur}x${hauteur}-F9-2-correction`);
-      assert.match(espaces(f.texte), /Bonne réponse/, "la correction remplace l'annonce");
+      assert.match(f.classe, /is-wrong/, `la correction remplace l’annonce : ${f.texte}`);
       assert.doesNotMatch(f.texte, /Nouveau/);
       assert.equal(f.sur, false, "à l'ordinateur, le clavier ne pâlit pas");
       assert.deepEqual(erreurs, []);
@@ -195,17 +197,40 @@ const etat = p => p.evaluate(() => {
     });
   }
 
-  await cas("téléphone 390 × 664 : « Nouveau : … » reste dans sa bulle", async () => {
+  // Choix de Gwenaël du 19/12 (après la planche B9) : au téléphone, plus
+  // de bulle « Nouveau : … » ; A3-2 et A3-3 : la consigne en vert dans le
+  // schéma, sur tous les écrans.
+  await cas("téléphone 390 × 664 : plus de bulle « Nouveau : … »", async () => {
     const {ctx, p, erreurs} = await ouvrir(nav, base, 390, 664);
     assert.ok(await nouveaute(p, "F9-2", "trop de parts"), "l'écriture nouvelle est posée");
     await pause(p, 600);
     const m = await etat(p);
     await photo(p, "tel-390x664-F9-2-annonce");
-    assert.match(espaces(m.annonce), /^Nouveau : trop de parts/, "la bulle au-dessus du calcul");
-    assert.equal(m.texte, "", "la place du Bravo est vide");
+    assert.equal(m.annonce, "", "pas de bulle au-dessus du calcul");
+    assert.equal(m.texte, "", "rien dans la place du Bravo");
     assert.deepEqual(erreurs, []);
     await ctx.close();
   });
+  for (const [largeur, hauteur] of [[390, 664], [320, 568], [1366, 657]]) {
+    for (const cle of ["A3-2", "A3-3"]) {
+      await cas(`${largeur} × ${hauteur}, ${cle} : « …, c'est … J'enlève … » en vert dans le schéma`, async () => {
+        const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
+        assert.ok(await nouveaute(p, cle, "enlève"), "le calcul est posé");
+        await pause(p, 600);
+        const m = await etat(p);
+        const c = await p.evaluate(() => { const e = document.querySelector("#aide > p.consigne:first-child"); const s = document.querySelector("#aide > svg"); return e ? {texte: e.textContent, couleur: getComputedStyle(e).color, dessus: e.getBoundingClientRect().bottom <= s.getBoundingClientRect().top + 1} : null; });
+        await photo(p, `${largeur}x${hauteur}-${cle}-consigne`);
+        assert.ok(c, "la consigne est en haut du schéma");
+        assert.match(espaces(c.texte), /^[\d ]+, c’est .* J’enlève \d+ (dizaines?|centaines?)\.$/, c.texte);
+        assert.ok(c.dessus, "au-dessus du dessin");
+        assert.equal(m.annonce, "", "plus de bulle");
+        assert.equal(m.texte, "", "rien dans la place du Bravo");
+        await tient(p, cle);
+        assert.deepEqual(erreurs, []);
+        await ctx.close();
+      });
+    }
+  }
 
   await nav.close();
   serveur.close();
