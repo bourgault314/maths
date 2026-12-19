@@ -213,7 +213,12 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
 
 **Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` rejoue la règle du
 moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux à mesure
-COMPLÈTE et R ≤ 2 383 (R figés dans `tests/soley/difficulte-r.json`). Une mesure
+COMPLÈTE et R ≤ 2 391 (R figés dans `tests/soley/difficulte-r.json`). Depuis le 19/12,
+R = rang espéré exact (E+1)/(G+1), et la mesure est réparée (contre-avis Codex) : une pose
+gagnante n'est jamais écartée, une pièce ne « s'enchaîne » plus sur elle-même, une pièce
+scellée compte, et la pièce au bout du rayon doit l'accepter. Le plafond est le R de
+« Trois quarts » : il se remesure avec lui (`--tout` si la mesure change). L'atelier élève
+classe avec la même grandeur (Rth). Une mesure
 incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
 sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
 `node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).

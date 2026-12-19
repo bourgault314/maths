@@ -11,7 +11,9 @@
  *                                                    ou retouchés, et écrit le fichier
  *   node tests/soley/figer-difficulte.mjs --tout     remesure tout (≈ 5 min)
  *
- * R : rang moyen de la première victoire en essais aveugles, espace éclairé, budget
+ * R : rang ESPÉRÉ de la première victoire en essais aveugles, (E+1)/(G+1) — exact,
+ * sans tirage au sort (contre-avis Codex du 19/12 : le rang moyen sur 200 tirages
+ * bougeait d'une mesure à l'autre) ; espace éclairé, budget
  * 400 000 (les réglages par défaut de solveur-etalon.mjs). `incomplet: true` : le
  * budget est atteint, la mesure est INCOMPLÈTE et R n'est pas certifié — ni plancher
  * ni plafond : doubler le budget peut le faire baisser (« Défi du volcan » : 2 579 à
@@ -48,8 +50,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const k = cle(L), e = empreinte(L), vu = ancien.niveaux[k];
     if (!tout && vu && vu.empreinte === e) { niveaux[k] = vu; return; }
     const m = vm.runInContext(`SOLVEUR.mesurer(${i}, {budget:400000})`, ctx).eclaire;
-    niveaux[k] = { R: m.R === null ? null : Math.round(m.R), incomplet: !!m.debord, empreinte: e };
-    console.log(`${k} : R ${m.R === null ? "introuvable" : Math.round(m.R)}${m.debord ? " (mesure incomplète)" : ""}`);
+    niveaux[k] = { R: m.R === null ? null : Math.round(m.Rth), incomplet: !!m.debord, empreinte: e };
+    console.log(`${k} : R ${m.R === null ? "introuvable" : Math.round(m.Rth)}${m.debord ? " (mesure incomplète)" : ""}`);
   });
   fs.writeFileSync(FICHIER_R, JSON.stringify({
     note: "Écrit par tests/soley/figer-difficulte.mjs — ne pas retoucher à la main.",
