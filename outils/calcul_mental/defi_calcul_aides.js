@@ -1419,6 +1419,13 @@
     let s = `<svg class="dc-tableau" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${decrireTableau(o, plan)}">`
       + `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0755b8"/></marker></defs>`;
     let ordreBas = 0;
+    let ordreHaut = 0;
+    // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
+    // de « ? » ; des cases vides. `remplir` dit quelles cases recopient ce
+    // qui est tapé : « bas » (l'aide, et J'écris quand la ligne demande le
+    // nombre du bas), « haut » (J'écris de M3 : le résultat de la table),
+    // « etiquette » (le nombre de « × □ »). Les autres restent vides.)
+    const remplir = o.remplir !== undefined ? o.remplir : Array.isArray(o.trouves) ? "" : o.masque && !o.etiquetteTrouvee && !o.inconnue ? "etiquette" : "bas";
     plan.colonnes.forEach(rang => {
       const nom = RANGS[rang];
       const coupure = nom.indexOf(" de ");
@@ -1430,10 +1437,11 @@
       // M3 (modules lot 3) : dans J'écris, le nombre du haut est le
       // résultat de la table, que l'élève écrit d'abord — « ? » tant qu'il
       // ne l'a pas trouvé (`haut: "cherche"`), en vert ensuite (« trouve »).
-      const chiffreHaut = plan.haut.has(rang) ? (o.haut === "cherche" ? "?" : plan.haut.get(rang)) : "";
+      const chiffreHaut = plan.haut.has(rang) ? (o.haut === "cherche" ? "" : plan.haut.get(rang)) : "";
       const hautVert = o.haut === "trouve" && plan.haut.has(rang);
       const hautBleu = o.haut === "cherche" && plan.haut.has(rang);
       s += `<rect x="${x(rang) + 1}" y="${yHaut}" width="${C - 2}" height="${R}" rx="9" fill="${hautVert ? "#e5f7eb" : hautBleu ? "#fff" : "#e9eef2"}" stroke="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}" stroke-width="${hautVert ? 2.5 : 2}"/>`
+        + (hautBleu && remplir === "haut" ? `<text class="dc-tf-a-remplir" data-ordre="${ordreHaut++}" x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>` : "")
         + (chiffreHaut ? `<text x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="${hautBleu ? 22 : 27}"${hautVert ? ' font-weight="700"' : ""} fill="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}">${chiffreHaut}</text>` : "");
       const zero = plan.zeros.includes(rang);
       const fleche = plan.fleches.find(f => f.vers === rang);
@@ -1444,7 +1452,7 @@
       // a remplies en écrivant une égalité juste — elles s'écrivent, en vert.
       const trouve = Boolean(o.inconnue && Array.isArray(o.trouves) && o.trouves.includes(rang) && (fleche || zero));
       const cherche = o.inconnue && (fleche || zero) && !trouve;
-      const chiffreBas = cherche ? "?" : fleche ? fleche.chiffre : zero ? "0" : "";
+      const chiffreBas = cherche ? "" : fleche ? fleche.chiffre : zero ? "0" : "";
       s += zero
         ? `<rect x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
         : `<rect x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
@@ -1452,8 +1460,8 @@
       // dans l'aide (pas dans J'écris, où l'on tape autre chose), chaque « ? »
       // du bas porte son rang, de gauche à droite — la page y écrit les
       // chiffres tapés, au fur et à mesure (la virgule ne prend pas de case).
-      const aRemplir = cherche && !Array.isArray(o.trouves) ? ` class="dc-tf-a-remplir" data-ordre="${ordreBas++}"` : "";
-      if (chiffreBas) s += `<text${aRemplir} x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
+      if (cherche && remplir === "bas") s += `<text class="dc-tf-a-remplir" data-ordre="${ordreBas++}" x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>`;
+      if (chiffreBas) s += `<text x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
     });
     // La virgule, fixe, au même endroit dans les deux rangées.
     if (plan.colonnes.includes(-1)) {
@@ -1467,9 +1475,51 @@
     });
     const lx = gaucheEtiquette ? B + lw / 2 : W - B - lw / 2;
     const verte = Boolean(o.masque && o.etiquetteTrouvee);
-    s += `<rect x="${lx - lw / 2}" y="${yHaut + R + G / 2 - 13}" width="${lw}" height="26" rx="13" fill="${verte ? "#e5f7eb" : "#eaf2ff"}" stroke="${verte ? "#147447" : "#0755b8"}" stroke-width="${verte ? 2.5 : 2}"/>`
-      + `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
+    s += `<rect x="${lx - lw / 2}" y="${yHaut + R + G / 2 - 13}" width="${lw}" height="26" rx="13" fill="${verte ? "#e5f7eb" : "#eaf2ff"}" stroke="${verte ? "#147447" : "#0755b8"}" stroke-width="${verte ? 2.5 : 2}"/>`;
+    // (Lot « des cases » : « × □ », « × 10^□ » — une petite case vide dans
+    // la pilule, à la place du « ? » ; elle recopie ce qui est tapé quand la
+    // ligne demande ce nombre.)
+    if (o.masque && !o.etiquetteTrouvee) {
+      const yc = yHaut + R + G / 2;
+      const avant = cachee ? `${o.operation} 10` : o.operation;
+      const aw = Array.from(avant).length * 9.5 + 4;
+      const gx = lx - lw / 2 + 8;
+      const [bx, by, bw, bh, taille] = cachee ? [gx + aw + 1, yc - 12, 18, 15, 12] : [gx + aw + 2, yc - 9, Math.max(22, lw - aw - 18), 18, 14];
+      // (Le nombre tapé ne s'y écrit que s'il tient dans la case : la pilule
+      // garde sa largeur, le dessin ne bouge pas.)
+      const tient = Array.from(nombre(o.p).replace(/\s/g, "")).length * taille * 0.6 <= bw - 4;
+      const miroir = remplir === "etiquette" && tient ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
+      return s + `<text x="${gx}" y="${yc + 6}" font-size="16" fill="#0755b8">${avant}</text>`
+        + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#0755b8" stroke-width="2"/>`
+        + `<text${miroir} x="${bx + bw / 2}" y="${by + bh - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="#0755b8"></text></svg>`;
+    }
+    s += `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
     return s + "</svg>";
+  }
+
+  // (Lot « des cases, plus de ? ») J'écris : le dessin d'une ligne, avec les
+  // cases qui recopient ce qui est tapé — celles qui attendent exactement la
+  // réponse de la ligne (le nombre du bas, celui du haut, ou celui de la
+  // pilule). Les autres cases restent vides. Le dessin n'est pas changé.
+  function avecCasesARemplir(dessin, reponse) {
+    const r = Number(reponse);
+    if (!dessin || typeof dessin !== "object" || !Number.isFinite(r)) return dessin;
+    const meme = v => Number.isFinite(Number(v)) && Math.abs(Number(v) - r) < 1e-9;
+    const voir = x => {
+      if (Array.isArray(x)) { const y = x.map(voir); return y.some((v, i) => v !== x[i]) ? y : x; }
+      if (!x || typeof x !== "object") return x;
+      if (x.outil === "tableau-fleches") {
+        const remplir = x.inconnue && meme(x.arrivee) && x.haut !== "cherche" ? "bas"
+          : x.haut === "cherche" && meme(x.depart) ? "haut"
+            : x.masque && !x.etiquetteTrouvee && meme(x.p) ? "etiquette" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      let change = false;
+      const copie = {};
+      Object.keys(x).forEach(k => { copie[k] = voir(x[k]); if (copie[k] !== x[k]) change = true; });
+      return change ? copie : x;
+    };
+    return voir(dessin);
   }
 
   // Le même tableau, en mots, pour un lecteur d'écran (sans la réponse
@@ -9965,6 +10015,7 @@
     facteursRegroupes,
     barrePartagee,
     parenthesesEscalier,
+    avecCasesARemplir,
     tableProduits,
     foisPart,
     sautsComptes,
