@@ -37191,33 +37191,108 @@
       const aide = fiche.aideNouveau(calcul);
       if (aide) return aide;
     }
-    return avecMiroirs(calcul, fiche && typeof fiche.aide === "function" ? fiche.aide(calcul) : null);
+    return fiche && typeof fiche.aide === "function" ? fiche.aide(calcul) : null;
   }
   // V9 (19/12, choix de Gwenaël : « ce qu'on tape s'écrit aussi dans le
-  // schéma », les cases restent au choix, dans leur ordre) : une aide « en
-  // lignes » d'un calcul à plusieurs cases dit le « ? » de chaque case
-  // (`miroirs`, depuis px.casesCache) — seulement quand ce « ? » vaut
-  // bien la case (sinon, rien).
+  // schéma, partout » ; les cases restent au choix, dans leur ordre) : pour
+  // un dessin montré sans étapes, le « ? » du dessin qui vaut chaque case de
+  // la réponse (`miroirsDe` : [{cache, case, valeur}]). La page s'en sert
+  // pour écrire ce que l'élève tape à la place de ce « ? » (le dessin trouve
+  // les « ? » en se dessinant une 2e fois avec ce « ? » connu). Rien quand
+  // aucun « ? » ne vaut sûrement la case.
+  function v9Nombre(t) {
+    // (« 𝑥² » : le coefficient 1, qu'on n'écrit pas.)
+    const x = /^([+−-]?)\s*𝑥/.exec(String(t).trim());
+    if (x) return x[1] && x[1] !== "+" ? -1 : 1;
+    const m = /^\(?([+−-]?)\s*(\d[\d\s\u00a0\u202f]*(?:,\d+)?)/.exec(String(t).trim());
+    if (!m) return null;
+    const n = Number(m[2].replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    return Number.isFinite(n) ? (m[1] && m[1] !== "+" ? -n : n) : null;
+  }
   function avecMiroirs(calcul, aide) {
-    if (!aide || aide.outil !== "t3-pile" || !aide.masque || aide.miroirs || !aPlusieursCases(calcul) || !calcul.px || !Array.isArray(calcul.px.casesCache)) return aide;
-    const cc = calcul.px.casesCache;
-    const attendus = calcul.attendus || [];
-    if (cc.length !== attendus.length) return aide;
-    const vus = new Map();
-    JSON.stringify(aide, (k, v) => {
-      if (v && typeof v === "object" && Number.isInteger(v.cache) && v.vu !== undefined) (vus.get(v.cache) || vus.set(v.cache, new Set()).get(v.cache)).add(String(v.vu));
+    if (!aide || aide.miroirsDe || aide.miroirsLit || aide.unSeul || !calcul || !String(calcul.texte).includes(CASE)) return aide;
+    // (La barre et sa droite, « ?/? » sous l'accolade : le dessin montré
+    // écrit la fraction de la réponse.)
+    // (Les dessins sans `masque` : le même dessin, la réponse écrite — la
+    // barre et sa droite, « ?/? » sous l'accolade ou les entiers à trouver ;
+    // « 2/5 = ?/10 = ? ».)
+    const vu = aide.masque ? null
+      : aide.outil === "barre-droite" && aide.bas && aide.bas.cherche && aide.bas.texte === "?/?" && calcul.ecrite
+        ? Object.assign({}, aide, {bas: Object.freeze(Object.assign({}, aide.bas, {texte: String(calcul.ecrite).replace("-", "−"), cherche: false}))})
+        : aide.outil === "barre-droite" && Array.isArray(aide.cache) && aide.cache.length ? Object.assign({}, aide, {cache: []})
+          : aide.outil === "fois-fraction" && aide.apres && aide.apres.cache && !aide.apres.trouve && Number.isFinite(calcul.reponse)
+            ? Object.assign({}, aide, {apres: Object.freeze(Object.assign({}, aide.apres, {texte: formaterNombre(calcul.reponse), cache: false}))})
+            : aide.outil === "numeration" && aide.inconnue ? Object.assign({}, aide, {inconnue: false}) : null;
+    if (!aide.masque && !vu) return aide;
+    // (Le calcul littéral : les « ? » ont un nom, « c0 », « h1 » — la
+    // ligne du calcul dit lequel vaut chaque case.)
+    if (aide.outil === "litteral") {
+      if (!aPlusieursCases(calcul) || !Array.isArray(aide.ligne) || (calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul)))) return aide;
+      const pris = new Set();
+      const lit = {};
+      (calcul.attendus || []).forEach((v, i) => {
+        const m = aide.ligne.find(x => x && typeof x === "object" && !pris.has(x.id) && (aide.cherche || []).includes(x.id)
+          && v9Nombre(String(x.v).replace(/^\+\s*/, "")) !== null && Math.abs(Math.abs(v9Nombre(String(x.v).replace(/^\+\s*/, ""))) - Math.abs(Number(v))) < 1e-9);
+        if (!m) return;
+        pris.add(m.id);
+        lit[m.id] = i;
+      });
+      return Object.keys(lit).length ? Object.freeze(Object.assign({}, aide, {miroirsLit: Object.freeze(lit)})) : aide;
+    }
+    // Les parts de la réponse : chaque case ; « □/□ » : le haut et le bas.
+    let parts = null;
+    // (Des cases au choix, « 𝑥 = □ ou 𝑥 = □ », « □ × □ » : on ne sait pas
+    // à l'avance où va ce qui est tapé — rien.)
+    if (aPlusieursCases(calcul) && calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul))) return aide;
+    if (aPlusieursCases(calcul)) parts = (calcul.attendus || []).map((v, i) => ({case: i, valeur: Number(v)}));
+    else if (/□\/□/.test(calcul.texte) && calcul.ecrite && /^−?\d+\/\d+$/.test(String(calcul.ecrite))) {
+      const [n, d] = String(calcul.ecrite).replace("−", "").split("/").map(Number);
+      parts = [{case: 0, valeur: n}, {case: 1, valeur: d}];
+    } else if (Number.isFinite(calcul.reponse) && (calcul.texte.match(/□/g) || []).length === 1) parts = [{case: "seul", valeur: calcul.reponse}];
+    if (!parts || !parts.length || parts.some(p => !Number.isFinite(p.valeur))) return aide;
+    // Les « ? » du dessin et ce qu'ils valent.
+    const valeurs = new Map();
+    const noter = (k, v) => {
+      const n = v9Nombre(v);
+      if (!Number.isInteger(k) || n === null) return;
+      (valeurs.get(k) || valeurs.set(k, new Set()).get(k)).add(n);
+    };
+    JSON.stringify(aide, (key, v) => {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        if (Number.isInteger(v.cache)) noter(v.cache, v.vu !== undefined ? v.vu : v.v !== undefined ? v.v : v.q ? v.q[0] / v.q[1] : undefined);
+        if (Number.isInteger(v.expCache)) noter(v.expCache, v.expVu);
+      }
       return v;
     });
-    const memeValeur = (vu, a) => {
-      const t = String(vu).replace(/^\((.*)\)$/, "$1").replace(/^\+\s*/, "").replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", ".");
-      return t !== "" && !Number.isNaN(Number(t)) && Math.abs(Number(t) - Number(a)) < 1e-9;
-    };
-    const miroirs = cc.map((k, i) => {
-      const valeurs = vus.get(k);
-      return valeurs && valeurs.size === 1 && memeValeur([...valeurs][0], attendus[i]) && cc.indexOf(k) === i ? k : null;
+    // (Un dessin sans « ? » numérotés — le carré, les barres, le
+    // rectangle — : le dessin tout montré dira où est chaque case.)
+    if (!valeurs.size) return Object.freeze(Object.assign({}, aide, {miroirsDe: Object.freeze(parts.map(p => Object.freeze({cache: null, case: p.case, valeur: p.valeur}))), miroirsVu: vu ? Object.freeze(vu) : undefined}));
+    const egal = (a, b) => Math.abs(a - b) < 1e-9;
+    const pris = new Set();
+    const miroirs = [];
+    parts.forEach(p => {
+      // (Le « ? » qui vaut la case ; s'il y en a plusieurs, le dernier —
+      // la fin du calcul.)
+      const k = [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(Math.abs(v), Math.abs(p.valeur))))
+        .sort((a, b) => b - a)[0];
+      if (k === undefined) return;
+      pris.add(k);
+      miroirs.push(Object.freeze({cache: k, case: p.case, valeur: p.valeur}));
     });
-    if (!miroirs.some(k => k !== null)) return aide;
-    return Object.freeze(Object.assign({}, aide, {miroirs: Object.freeze(miroirs)}));
+    if (!miroirs.length) return aide;
+    return Object.freeze(Object.assign({}, aide, {miroirsDe: Object.freeze(miroirs)}));
+  }
+
+  // (V9 : une étape de J'écris — son dessin, celui d'après, l'étape — : le
+  // dessin d'après dit où la réponse de l'étape s'écrit.)
+  function miroirsDEtape(dessin, apres, etape) {
+    if (!dessin || !apres || !etape || dessin.miroirsDe) return dessin;
+    const ecrite = String(etape.ecrite || "");
+    const parts = /^−?\d+\/\d+$/.test(ecrite)
+      ? ecrite.replace("−", "").split("/").map((v, i) => ({case: i, valeur: Number(v)}))
+      : Number.isFinite(etape.reponse) ? [{case: "seul", valeur: etape.reponse}] : null;
+    if (!parts) return dessin;
+    return Object.freeze(Object.assign({}, dessin, {miroirsDe: Object.freeze(parts.map(p => Object.freeze(Object.assign({cache: null}, p)))), miroirsVu: apres}));
   }
 
   // L'outil à manipuler pour un calcul (les perles, le glisse-nombres), après
@@ -39908,6 +39983,8 @@
     autresFaconsDe,
     rappelDe,
     imageDeFacon,
+    avecMiroirs,
+    miroirsDEtape,
     outilDe,
     dessinAEtapesDe,
     manipulationDe,

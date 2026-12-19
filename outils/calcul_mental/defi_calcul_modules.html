@@ -5750,7 +5750,9 @@
       // L'image d'une aide (la droite à sauts), avec ou sans consigne.
       // Relecture 2b : au téléphone, la bande de la table sur deux lignes.
       function pourEcran(image) {
-        return image && image.outil === "bande" && window.innerWidth <= ECHELLE.telephone ? Object.assign({}, image, {deuxLignes: true}) : image;
+        // (V9 : le dessin d'après, `miroirsVu`, de la même façon.)
+        return image && image.outil === "bande" && window.innerWidth <= ECHELLE.telephone
+          ? Object.assign({}, image, {deuxLignes: true}, image.miroirsVu ? {miroirsVu: pourEcran(image.miroirsVu)} : {}) : image;
       }
       // Relecture 2b (11/11/2026, remarque 50) : au téléphone, quand J'écris
       // est fini (le pavé s'en va), le dessin garde la taille qu'il avait
@@ -5792,9 +5794,19 @@
       function dessinEcris(faites) {
         const ecris = state.serie.apprends.ecris;
         const dessins = ecris.dessins;
-        const dessin = dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
-        const etape = ecris.etapes[faites];
-        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte) : dessin;
+        const k = Math.max(0, Math.min(dessins.length - 1, faites));
+        const dessin = dessins[k];
+        const etape = (ecris.etapes || [])[faites];
+        if (!etape) return dessin;
+        // (Lot « des cases, plus de ? » : les cases du dessin qui attendent la
+        // réponse de la ligne recopient ce qui est tapé.)
+        const cases = AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte);
+        if (cases !== dessin) return cases;
+        // (V9, 19/12, A1-4 « □ + 4 = 6 » vu par Gwenaël : sinon, ce que
+        // l'élève tape s'écrit là où la réponse apparaîtra — le dessin d'après
+        // dit où.)
+        if (faites !== k || !dessins[k + 1] || !dessin) return dessin;
+        return CORE.miroirsDEtape(dessin, dessins[k + 1], etape);
       }
       // Correctif du lot 6 « programmes 2 » : une consigne peut changer à
       // chaque ligne faite (`ecris.consignes[k]`) — « 3/5 = (3 × ?)/(5 × ?) »,
@@ -6387,7 +6399,8 @@
           serie.essais = 0;
           renderExpression(apprends.represente.texte);
           renderTouches(serie.module, apprends.represente.texte, serie.niveau);
-          montrerImage(apprends.represente.image, apprends.represente.consigne);
+          // (V9 : ce que l'élève tape s'écrit aussi dans le dessin.)
+          montrerImage(CORE.avecMiroirs({texte: apprends.represente.texte, reponse: apprends.represente.reponse}, apprends.represente.image), apprends.represente.consigne);
           carte.classList.add("sans-retour");
         } else {
           // « J'écris », sur un troisième calcul : les étapes, puis la
@@ -7826,7 +7839,9 @@
           montrerImage(exposant.dessins[0]);
           state.partie = PARTIES[1];
           renderInlineAnswer();
-        } else montrerImage(facon || aide);
+        // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
+        // dessin, à la place du « ? » qui vaut sa case.)
+        } else montrerImage(facon || CORE.avecMiroirs(question.calcul, aide));
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
         // suivant du même cas montre l'autre façon.)
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
@@ -7996,7 +8011,7 @@
           const valeur = morceaux[Number(texte.dataset.case)] || "";
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
-          texte.textContent = valeur || (texte.dataset.vide !== undefined ? texte.dataset.vide : "?");
+          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -8047,7 +8062,8 @@
         aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
           const valeur = state.answer || "";
           const vide = texte.getAttribute("data-vide");
-          texte.textContent = valeur || (vide === null ? "?" : vide);
+          // (V9 : `data-suite`, ce qui suit le nombre dans le dessin, « 𝑥² ».)
+          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
