@@ -111,7 +111,12 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot « la flèche en cours », planche N3 du 18/12 : au début, l'aide
         // telle qu'avant, dont seule la première flèche se trace ; puis les
         // flèches qui restent ; à la fin, le saut direct.)
-        assert.deepEqual(d.dessins[0], Object.assign({}, aide, {enCours: [1]}), "au début, l'aide telle qu'avant, la première flèche en cours");
+        // (Lot T1, choix de Gwenaël du 19/12 : un seul « ? » à la fois — les
+        // arrivées d'après restent un trait vide, `vides`.)
+        const enTrou = aide.sauts.some(s => s.masque);
+        const inconnues = Array.isArray(aide.inconnues) ? aide.inconnues : aide.sauts.map((_, i) => i + 1);
+        assert.deepEqual(d.dessins[0], Object.assign({}, aide, {enCours: [1]}, enTrou ? {} : {inconnues: inconnues.filter(i => i === 1), vides: inconnues.filter(i => i !== 1)}),
+          "au début, l'aide telle qu'avant, la première flèche en cours, un seul « ? »");
         assert.deepEqual(d.dessins[1].enCours, aide.sauts.map((_, i) => i + 1).slice(1), "puis les flèches qui restent");
         assert.equal(Boolean(d.dessins[2].directEnCours), Boolean(aide.direct), "à la fin, le saut direct se trace");
         d.dessins.forEach(dessin => {
@@ -127,7 +132,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         } else if (trou) {
           assert.ok(d.dessins[0].sauts[0].masque, "le premier saut est « + ? » au début");
           assert.ok(!d.dessins[1].sauts[0].masque, "il s'écrit après la première case");
-          assert.ok(d.dessins[1].sauts.slice(1).every(s => s.masque), "les autres restent « + ? »");
+          // (Lot T1 : seul le dernier garde « + ? » ; ceux du milieu, une étiquette vide.)
+          assert.ok(d.dessins[1].sauts[aide.sauts.length - 1].masque, "le dernier reste « + ? »");
+          assert.ok(d.dessins[1].sauts.slice(1, -1).every(s => s.vide && !s.masque), "ceux du milieu : une étiquette vide");
           assert.ok(d.dessins[2].sauts.every(s => !s.masque));
         } else {
           assert.ok(d.dessins[0].inconnues.includes(1), "l'arrivée du premier saut est « ? » au début");

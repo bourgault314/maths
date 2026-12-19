@@ -665,7 +665,9 @@
     return entiere.replace(/\B(?=(\d{3})+(?!\d))/g, ESPACE_FINE) + (reste ? `,${reste}` : "");
   }
 
-  const etiquetteSaut = saut => `${saut.val < 0 ? "−" : "+"} ${saut.masque ? "?" : nombre(saut.val)}`;
+  // (Lot T1 : `vide`, un saut d'un trou jamais demandé — l'étiquette sans
+  // nombre ni « ? ».)
+  const etiquetteSaut = saut => (saut.vide ? "" : `${saut.val < 0 ? "−" : "+"} ${saut.masque ? "?" : nombre(saut.val)}`);
 
   // Où tombe chaque point : positions proportionnelles aux nombres, mais un
   // petit saut garde au moins `sautMin` pixels (sinon « + 3 » ou « − 1 » ne
@@ -716,6 +718,8 @@
   //   inconnue : le rang du point montré « ? » (0 = départ) ; inconnues :
   //              plusieurs rangs
   //   acquis   : les rangs des points montrés en vert (trouvés)
+  //   vides    : (lot T1, 19/12) les rangs des arrivées à trouver plus
+  //              tard : un trait sans case, jusqu'à leur question
   //   caches   : les rangs des points pas encore dessinés (la droite du
   //              boulier : le point vient avec son geste)
   //   gras     : le rang (à partir de 1) du saut en gras
@@ -772,7 +776,7 @@
         s += `<path ${arc} stroke="${couleur}" stroke-width="${gras ? 5.5 : 3.5}"${retour && !suivi ? ' stroke-dasharray="7 5"' : ""} marker-end="url(#${id}-${retour ? "o" : "b"})"/>`;
       }
       const texte = etiquetteSaut(saut);
-      const lw = texte.length * T.car + T.pilule;
+      const lw = Math.max(texte.length, saut.vide ? 3 : 0) * T.car + T.pilule;
       // Le petit retour a son étiquette à côté, à droite : sur l'arc, elle
       // cacherait la pointe du grand saut.
       // Quand on ne fait que reculer (523 − 3 − 4), l'étiquette reste sur l'arc.
@@ -793,9 +797,14 @@
     });
     const inconnues = Array.isArray(o.inconnues) ? o.inconnues : [];
     const caches = Array.isArray(o.caches) ? o.caches : [];
+    const vides = Array.isArray(o.vides) ? o.vides : [];
     plan.valeurs.forEach((valeur, index) => {
       if (caches.includes(index)) return;
       const x = plan.x[index];
+      if (vides.includes(index)) {
+        s += `<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
+        return;
+      }
       const inconnue = o.inconnue === index || inconnues.includes(index);
       const acquis = Array.isArray(o.acquis) && o.acquis.includes(index);
       const texte = inconnue ? "?" : nombre(valeur);
@@ -836,11 +845,15 @@
     const plan = planDroite(o);
     const inconnues = Array.isArray(o.inconnues) ? o.inconnues : [];
     const caches = Array.isArray(o.caches) ? o.caches : [];
+    const vides = Array.isArray(o.vides) ? o.vides : [];
     // Un saut pas encore dessiné n'est pas lu (son arrivée non plus).
-    const morceaux = o.sauts.filter(saut => !saut.cache).map(saut => {
+    // (Relecture Codex du lot T1 : ni un saut d'après la flèche en cours.)
+    const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
+    const dernier = Array.isArray(o.enCours) ? Math.max(0, ...o.enCours) : 0;
+    const morceaux = o.sauts.filter((saut, index) => !saut.cache && !(suivi && !o.directEnCours && index + 1 > dernier)).map(saut => {
       const index = o.sauts.indexOf(saut);
-      const arrivee = o.inconnue === index + 1 || inconnues.includes(index + 1) || caches.includes(index + 1) ? "un nombre à trouver" : nombre(plan.valeurs[index + 1]);
-      return `${saut.val < 0 ? "moins" : "plus"} ${saut.masque ? "un nombre à trouver" : nombre(saut.val)} : ${arrivee}`;
+      const arrivee = o.inconnue === index + 1 || inconnues.includes(index + 1) || caches.includes(index + 1) || vides.includes(index + 1) ? "un nombre à trouver" : nombre(plan.valeurs[index + 1]);
+      return `${saut.val < 0 ? "moins" : "plus"} ${saut.masque || saut.vide ? "un nombre à trouver" : nombre(saut.val)} : ${arrivee}`;
     });
     const repere = Number.isFinite(o.repere) ? ` On passe ${nombre(o.repere)}.` : "";
     return `Droite : on part de ${nombre(o.depart)}.${morceaux.length ? ` ${morceaux.join(". Puis ")}.` : ""}${repere}`;

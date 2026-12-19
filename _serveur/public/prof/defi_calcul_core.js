@@ -1784,12 +1784,19 @@
     // (sans saut direct, la fin montre tous les sauts, comme avant).
     const suite = points.slice(1);
     const fin = image.direct ? {directEnCours: true} : {};
+    // Lot T1 (choix de Gwenaël du 19/12) : un seul « ? » à la fois, celui de
+    // la question en cours ; les autres arrivées à trouver restent un trait
+    // vide (`vides`) jusqu'à leur question.
+    const seul = (rang, trouves = []) => ({inconnues: inconnues.filter(i => i === rang), vides: inconnues.filter(i => i !== rang && !trouves.includes(i))});
     const dessins = trou
       ? [avec({enCours: [1]}),
-        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut)), enCours: suite}),
+        // (Relecture Codex du lot T1 : un trou à trois sauts, « 3 159 + □ =
+        // 4 000 » — seul le dernier saut garde son « + ? » ; ceux du milieu,
+        // jamais demandés, ont une étiquette vide.)
+        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut.masque && i < n - 1 ? {val: saut.val, vide: true} : saut)), enCours: suite}),
         avec(Object.assign({sauts: image.sauts.map(saut => ({val: saut.val}))}, fin))]
-      : [avec({enCours: [1]}),
-        avec({inconnues: inconnues.filter(i => i !== 1), acquis: [1], enCours: suite}),
+      : [avec(Object.assign(seul(1), {enCours: [1]})),
+        avec(Object.assign(seul(n, [1]), {acquis: [1], enCours: suite})),
         avec(Object.assign({inconnues: [], acquis: [1, n]}, fin))];
     const premierDonne = trou ? dessins[1] : avec({inconnues: inconnues.filter(i => i !== 1), acquis: []});
     const revele = trou ? dessins[2] : avec({inconnues: [], acquis: [n]});
