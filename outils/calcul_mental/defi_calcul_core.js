@@ -4149,7 +4149,7 @@
           // (Une égalité, sans mot — la règle de J'écris, décision du 05/11.)
           consigneEcris: "80 − 4 = 70 + 10 − 4",
           // (Planche N12 : le dessin écrit la même chose, en ligne.)
-          consigne: "Je casse une dizaine\u00a0: 50, c’est 40 + 10.",
+          consigne: "Je casse une dizaine.",
           bilan: "Depuis une dizaine entière, je casse une dizaine en 10 unités : 40 − 3 = 30 + 10 − 3 = 37."
         })
       },
