@@ -36945,14 +36945,34 @@
   // la méthode, avec les nombres du calcul quand c'est calculable. Une
   // fonction par étoile : (calcul) => phrase, ou null. Jamais au CP (choix
   // du 19/12 : au CP, pas de phrase ; le tour commence au schéma).
-  const RAPPELS_METHODE = {};
+  // Les phrases (231 étoiles, CE1 → 1re) sont dans defi_calcul_rappels.js,
+  // fabriqué par le fil « tableau unique des aides » : chargé à côté du
+  // moteur dans la page élève ; absent (page du professeur), pas de rappel.
+  let rappelsCharges = null;
+  const rappelsMethode = () => {
+    if (rappelsCharges) return rappelsCharges;
+    let api = null;
+    try { api = typeof module === "object" && module.exports && typeof require === "function" ? require("./defi_calcul_rappels.js") : null; } catch (_) { api = null; }
+    if (!api && typeof globalThis !== "undefined") api = globalThis.MATHSGO_DEFI_CALCUL_RAPPELS || null;
+    rappelsCharges = api && api.RAPPELS_METHODE ? api.RAPPELS_METHODE : null;
+    return rappelsCharges || {};
+  };
+  // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
+  // nommé ici pour que rappelDe s'en serve aussi.)
+  function dessinAEtapesDe(calcul) {
+    return (calcul ? avanceEtapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+  }
   function rappelDe(calcul) {
     if (!calcul || !calcul.module) return null;
     const cle = `${calcul.module}-${calcul.niveau}`;
-    const trouve = niveauDe(cle);
-    if (!trouve || !LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
-    const f = RAPPELS_METHODE[cle];
-    const phrase = typeof f === "function" ? f(calcul) : f;
+    if (!LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
+    const f = rappelsMethode()[cle];
+    if (typeof f !== "function") return null;
+    // (L'outil du schéma de ce calcul : les phrases sont rangées par sorte d'aide.)
+    const etapes = dessinAEtapesDe(calcul);
+    const image = etapes ? etapes.dessins[0] : aideDe(calcul);
+    let phrase = null;
+    try { phrase = f(calcul, image && image.outil); } catch (_) { phrase = null; }
     return typeof phrase === "string" && phrase.trim() ? phrase.trim() : null;
   }
   const CLES_FACONS = Object.freeze({
@@ -39553,7 +39573,7 @@
     rappelDe,
     imageDeFacon,
     outilDe,
-    dessinAEtapesDe: calcul => (calcul ? avanceEtapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe,
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.
