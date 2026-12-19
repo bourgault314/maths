@@ -158,7 +158,7 @@ test("Codex lot 3, 3 — les réponses pas encore parties restent dans l'onglet 
   assert.ok(!/serie\.essais > ESSAIS_EVALUATION\) \{ serie\.file\.length = 0/.test(pompe));
   // Déconnecté, ou un autre code : plus rien ne part.
   assert.match(pompe, /if \(!codeSuivi \|\| serie\.code !== codeSuivi\) \{ serie\.file\.length = 0; return; \}/);
-  assert.match(PAGE, /function oublierEvaluation\(\) \{\s*oublierFileEvaluation\(\);/);
+  assert.match(PAGE, /function oublierEvaluation\(garder = null\) \{\s*oublierFileEvaluation\(garder\);/);
   const bilan = PAGE.slice(PAGE.indexOf("function renderBilanEvaluation(serie)"), PAGE.indexOf("function renderBilanEvaluation(serie)") + 3200);
   assert.match(bilan, /if \(officielle && !manque && !serie\.attend && !enRoute && p\) bloc\.append\(elementEvaluation\("p", "ev-texte", "Ton professeur a ton résultat\."\)\);/);
   assert.match(bilan, /Toutes tes réponses ne sont pas arrivées/);
@@ -271,4 +271,119 @@ test("troisième relecture Codex — plusieurs cases se lisent dans leur modèle
   assert.match(serveur, /AND officielle_le IS NOT NULL AND fermee_le IS NOT NULL ORDER BY fermee_le DESC, id DESC LIMIT 1/);
   assert.match(serveur, /if \(\$evaluation\['fermee_le'\] > \(\$maintenant \?\? time\(\)\) - DELAI_CORRIGE_EVALUATION_CALCUL\) return null;/);
   assert.match(serveur, /UPDATE evaluations_calcul_passages SET fin = \? WHERE evaluation_id = \? AND rang = 0 AND fin IS NULL/);
+});
+
+test("lot « l'évaluation dans la séance » (choix de Gwenaël du 18/12) — un passage se joue dans la séance du jour : son temps compte, la séance ne le coupe pas, et elle se ferme après lui si ses minutes sont passées", () => {
+  // Le temps actif compte pendant un passage (jamais en mode professeur).
+  assert.match(PAGE, /const seanceCompte = \(\) => enSeance\(\) \|\| \(state\.origine === "evaluation" && Boolean\(state\.seance\) && !MODE_PROF\);/);
+  const compter = PAGE.slice(PAGE.indexOf("function compterTempsActif()"), PAGE.indexOf('["pointerdown", "keydown"].forEach'));
+  assert.equal((compter.match(/seanceCompte\(\)/g) || []).length, 3, "compter et verser suivent la même règle");
+  assert.doesNotMatch(compter, /enSeance\(\)/);
+  // Le passage ouvre la séance du jour s'il n'y en a pas ; la mesure repart à chaque passage, jamais onglet caché (Codex B1).
+  const demarrer = PAGE.slice(PAGE.indexOf("function demarrerEvaluation("), PAGE.indexOf("function tempsRestantEvaluation("));
+  assert.match(demarrer, /if \(!MODE_PROF\) \{\s+assurerSeance\(\);[\s\S]*?actif\.dernier = document\.visibilityState !== "hidden" \? performance\.now\(\) : null;/);
+  // Rien dans la série d'une évaluation ne regarde le temps de la séance : elle va au bout.
+  assert.doesNotMatch(demarrer, /tempsDeSeanceFini|tempsEcoule|peutCommencer/);
+  // Codex B3 : tout était déjà répondu à la reprise — la séance échue se ferme aussi.
+  assert.match(demarrer, /clorePassageEvaluation\(serie\); if \(fermerSeanceEchueApresPassage\(\)\) renderParcours\(\); return;/);
+  // À la fin : le temps est versé, puis la séance se ferme si ses minutes sont passées.
+  const apres = PAGE.slice(PAGE.indexOf("function seanceApresEvaluation("), PAGE.indexOf("function renderBilanEvaluation("));
+  assert.ok(apres.indexOf("verserTempsActif()") < apres.indexOf("serie.seanceFaite = fermerSeanceEchueApresPassage();"), "le temps d'abord");
+  assert.match(apres, /if \(MODE_PROF \|\| suiviAttendu \|\| pageAncienne\) return false;\s+if \(!PARCOURS\.seanceOuverte\(parcours, jourCourant\(\)\) \|\| !etatDuJour\(\)\.tempsEcoule\) return false;/);
+  assert.match(apres, /PARCOURS\.fermerSeance\(parcours, CARTE, Object\.assign\(optionsSeance\(\), \{force: true\}\)\)/);
+  // La règle reste simple (deuxième relecture Codex, N2 et N3) : rien n'est noté dans l'onglet pour retenir une séance.
+  assert.doesNotMatch(PAGE, /evaluation-passage|passageGardeLaSeance|suivreSeanceDuPassage/);
+  // Un entraînement quitté est clos : même règle ; le passage du jour de l'évaluation se reprend.
+  assert.match(PAGE, /if \(quittee && quittee\.sorte === "entrainement"\) fermerSeanceEchueApresPassage\(\);/);
+  // Codex B4 : « Séance terminée » n'est plus redessinée par le bilan de l'évaluation.
+  assert.match(apres, /if \(serie\.seanceFaite && state\.seance\) \{ serie\.seanceFaite = false; state\.bilanEvaluation = null; renderFinDeSeance\(\); return; \}/);
+  // Codex B5 : pas de lecture d'identité pendant « C'est toujours toi ? ».
+  assert.match(PAGE, /if \(suiviIdentite === null && !envoisRetenus\(\)\) rafraichirReglages\(\);/);
+  // Codex N1 : la file rangée dans l'onglet porte le code de l'élève ; le même élève qui revient par Mon espace la garde, un autre non.
+  assert.match(PAGE, /JSON\.stringify\(\{code: serie\.code, passage: serie\.passage, file: serie\.file\}\)/);
+  assert.match(PAGE, /return garde && garde\.code === codeSuivi && garde\.passage === passage && Array\.isArray\(garde\.file\) \? garde : null;/);
+  assert.match(PAGE, /codeSuivi = code;\s+oublierEvaluation\(code\);/);
+  assert.match(PAGE, /if \(garder && lu && lu\.code === garder\) return;/);
+  // Codex N4 : une clôture restée dans l'onglet est rejouée après les réponses qui attendaient ; d'ici là le passage ne se relance pas.
+  assert.match(PAGE, /file: attente\.concat\(\[\{passage: p\.id, finir: true\}\]\)/);
+  // Codex B7 (3e relecture) : une seule clôture à la fois pour un passage ; « Je m'entraîne » n'en lance pas une deuxième.
+  assert.doesNotMatch(PAGE, /clotureRejouee/);
+  assert.match(PAGE, /if \(clotureEnRoute\(evaluation\.enCours\.id\)\) \{ messageEvaluation = MESSAGE_CLOTURE_EVALUATION; renderParcours\(\); return; \}/);
+  assert.match(PAGE, /if \(!p \|\| state\.running \|\| clotureEnRoute\(p\.id\) \|\| envoisRetenus\(\) \|\| !clotureEnAttenteEvaluation\(p\.id\)\) return;/);
+  // Codex N5 : une clôture arrêtée après trop d'essais est remplacée, et la série remplacée n'envoie ni ne range plus rien.
+  assert.match(PAGE, /&& !serieDeCloture\.remplacee && !serieDeCloture\.attend && serieDeCloture\.file\.length\);/);
+  assert.match(PAGE, /if \(serie\.envoi \|\| serie\.remplacee \|\| !serie\.file\.length\) return;/);
+  assert.match(PAGE, /if \(serie\.remplacee\) return;\s+const raison/);
+  // Quatrième relecture Codex : une série qui renvoie n'est plus « arrêtée » (pas de double envoi) ; une clôture arrivée ne laisse ni file ni « Un instant ».
+  assert.match(PAGE, /serie\.envoi = true;\s+(?:\/\/[^\n]*\s+)*serie\.attend = false;/);
+  assert.match(PAGE, /if \(ok\) \{ rangerCloturesArrivees\(\); rejouerClotureEvaluation\(\); \}/);
+  assert.match(PAGE, /lu\.passage !== enCours && Array\.isArray\(lu\.file\) && lu\.file\.every\(x => x && x\.finir === true\)\) s\.removeItem\(cle\);/);
+  // Codex B8 : la mesure du temps repart quand une activité commence depuis la carte, jamais onglet caché.
+  assert.match(PAGE, /if \(actif\.dernier === null && document\.visibilityState !== "hidden"\) actif\.dernier = performance\.now\(\);\s+\}\s+function lancerDepuisCarte/);
+  // Le moteur : une séance où seul le temps a compté se ferme et se compte, avec ses minutes.
+  let p = P.ouvrirSeance(P.creerParcours(), CARTE, options({minutes: 10}));
+  p = P.noterTemps(p, 12 * 60, {source: 1});
+  assert.equal(P.etatSeance(p, CARTE, options({minutes: 10})).tempsEcoule, true);
+  const fermee = P.fermerSeance(p, CARTE, options({force: true}));
+  assert.equal(fermee.fermee, true);
+  assert.deepEqual(fermee.parcours.seances, [JOUR]);
+  assert.equal(fermee.parcours.journal.minutes[0], 12);
+});
+
+// Troisième relecture Codex, B7 : les fonctions de la page, jouées pour de
+// vrai sur un faux « sessionStorage » — une file par passage.
+test("la file d'un passage clos n'efface pas celle du passage suivant", () => {
+  const debut = PAGE.indexOf("const CLE_FILE_EVALUATION =");
+  const fin = PAGE.indexOf("// Une clôture demandée", debut);
+  assert.ok(debut > 0 && fin > debut);
+  const boite = new Map();
+  const stockage = {
+    get length() { return boite.size; },
+    key: k => [...boite.keys()][k] ?? null,
+    getItem: cle => (boite.has(cle) ? boite.get(cle) : null),
+    setItem: (cle, valeur) => { boite.set(cle, String(valeur)); },
+    removeItem: cle => { boite.delete(cle); }
+  };
+  const f = new Function("stockageSession", "codeDe", `let codeSuivi = "AAAA"; ${PAGE.slice(debut, fin)}
+    return {rangerFileEvaluation, oublierFileEvaluation, fileRangeeEvaluation, changer: code => { codeSuivi = code; }};`)(() => stockage);
+  const ancien = {code: "AAAA", passage: 5, file: [{passage: 5, finir: true}]};
+  const neuf = {code: "AAAA", passage: 7, file: [{passage: 7, numero: 1, cle: "x"}, {passage: 7, numero: 2, cle: "y"}]};
+  f.rangerFileEvaluation(ancien);
+  f.rangerFileEvaluation(neuf);
+  assert.equal(f.fileRangeeEvaluation(5).file.length, 1);
+  assert.equal(f.fileRangeeEvaluation(7).file.length, 2);
+  // La réponse tardive de l'ancien passage vide SA file : celle du suivant reste.
+  ancien.file.length = 0;
+  f.rangerFileEvaluation(ancien);
+  assert.equal(f.fileRangeeEvaluation(5), null);
+  assert.equal(f.fileRangeeEvaluation(7).file.length, 2);
+  // Une série remplacée ne range plus rien.
+  f.rangerFileEvaluation({code: "AAAA", passage: 7, file: [], remplacee: true});
+  assert.equal(f.fileRangeeEvaluation(7).file.length, 2);
+  // Le même élève qui revient garde tout ; un autre efface tout ; un autre code ne lit rien.
+  f.oublierFileEvaluation("AAAA");
+  assert.equal(boite.size, 1);
+  f.changer("BBBB");
+  assert.equal(f.fileRangeeEvaluation(7), null);
+  f.oublierFileEvaluation("BBBB");
+  assert.equal(boite.size, 0);
+  // Quatrième relecture Codex : une file rangée par la page d'avant (une seule clé, sans le code) est reprise sous la clé de son passage.
+  f.changer("AAAA");
+  boite.set("mathsgo-defi-calcul-evaluation-file", JSON.stringify({passage: 9, file: [{passage: 9, numero: 2, cle: "x"}, {passage: 9, numero: 3, cle: "y"}]}));
+  assert.equal(f.fileRangeeEvaluation(8), null, "pas pour un autre passage");
+  assert.equal(boite.size, 1);
+  assert.equal(f.fileRangeeEvaluation(9).file.length, 2, "les deux réponses gardées avant la mise à jour sont retrouvées");
+  assert.deepEqual([...boite.keys()], ["mathsgo-defi-calcul-evaluation-file:9"]);
+  assert.equal(JSON.parse(boite.get("mathsgo-defi-calcul-evaluation-file:9")).code, "AAAA");
+  f.oublierFileEvaluation();
+  // Cinquième relecture Codex : le même élève revient par Mon espace (billet) AVANT la reprise — l'ancienne file reste, et se retrouve.
+  boite.set("mathsgo-defi-calcul-evaluation-file", JSON.stringify({passage: 9, file: [{passage: 9, numero: 2, cle: "x"}, {passage: 9, numero: 3, cle: "y"}]}));
+  f.oublierFileEvaluation("AAAA");
+  assert.equal(f.fileRangeeEvaluation(9).file.length, 2, "billet de Mon espace puis reprise : les deux réponses sont là");
+  f.oublierFileEvaluation();
+  assert.equal(boite.size, 0);
+  // Une ancienne file (rangée sans numéro de passage dans son nom) part aussi.
+  boite.set("mathsgo-defi-calcul-evaluation-file", "{}");
+  f.oublierFileEvaluation();
+  assert.equal(boite.size, 0);
 });

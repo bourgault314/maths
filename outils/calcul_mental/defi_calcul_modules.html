@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261218-8">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261218-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261218-7"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261218-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261218-7"></script>
-  <script src="./defi_calcul_retenir.js?v=20261218-7"></script>
+  <script src="./defi_calcul_core.js?v=20261218-8"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261218-8"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261218-8"></script>
+  <script src="./defi_calcul_aides.js?v=20261218-8"></script>
+  <script src="./defi_calcul_retenir.js?v=20261218-8"></script>
   <script>
     (() => {
       "use strict";
@@ -995,7 +995,9 @@
           renderRepere();
           // Le prénom et la classe n'avaient pas pu être lus (réseau absent au
           // démarrage) : maintenant que le serveur répond, on les demande.
-          if (suiviIdentite === null) rafraichirReglages();
+          // (Relecture Codex du lot « l'évaluation dans la séance », B5 :
+          // jamais pendant « C'est toujours toi ? » — l'envoi suivant la redemande.)
+          if (suiviIdentite === null && !envoisRetenus()) rafraichirReglages();
           if (renvoiDemande) envoyerMaintenant();
           return;
         }
@@ -1282,7 +1284,7 @@
       // son état d'envoi, et rien de l'état d'avant.
       function adopterCode(code) {
         codeSuivi = code;
-        oublierEvaluation();
+        oublierEvaluation(code);
         noterDernierGeste(Date.now());
         entreeRefusee = null;
         suiviIdentite = null;
@@ -3125,6 +3127,7 @@
         evaluation = ok ? lireEtatEvaluation(reponse.donnees.evaluation) : null;
         corrigeEvaluation = ok && !evaluation ? lireCorrigeEvaluation(reponse.donnees.corrige) : null;
         if (empreinteEvaluation() !== avant) evaluationChangee();
+        if (ok) { rangerCloturesArrivees(); rejouerClotureEvaluation(); }
         return ok;
       }
 
@@ -3150,8 +3153,10 @@
         }, rythmeEvaluation);
       }
 
-      function oublierEvaluation() {
-        oublierFileEvaluation();
+      // `garder` : le code qui entre (un billet de Mon espace) — ce qui attend
+      // pour CET élève dans l'onglet reste (relecture Codex, N1).
+      function oublierEvaluation(garder = null) {
+        oublierFileEvaluation(garder);
         evaluation = null;
         corrigeEvaluation = null;
         messageEvaluation = "";
@@ -3466,6 +3471,13 @@
       // ouvrir un neuf. La page relit l'état et reprend le passage en cours.)
       function lancerEvaluation(sorte, reprendre = false) {
         if (evaluationOccupee || !evaluationPossible() || envoisRetenus()) return;
+        // (Codex N4 : ce passage a une clôture qui attend — elle part d'abord.)
+        if (evaluation && evaluation.enCours && clotureEnAttenteEvaluation(evaluation.enCours.id)) {
+          // (Codex B7 : pas de deuxième clôture à côté de celle qui part.)
+          if (clotureEnRoute(evaluation.enCours.id)) { messageEvaluation = MESSAGE_CLOTURE_EVALUATION; renderParcours(); return; }
+          rejouerClotureEvaluation();
+          return;
+        }
         evaluationOccupee = true;
         messageEvaluation = "";
         renderParcours();
@@ -3495,36 +3507,120 @@
       // rechargement ne les perd plus — « Je reprends » les renvoie d'abord.
       // Rangées avec le numéro du passage (propre à cet élève et à cette
       // évaluation) ; effacées à la déconnexion et dès que tout est parti.
+      // (Troisième relecture Codex, B7 : UNE file rangée PAR passage — la
+      // réponse tardive d'un passage clos ne peut plus effacer ce qui attend
+      // pour le suivant ; une série remplacée ne range plus rien.)
       const CLE_FILE_EVALUATION = "mathsgo-defi-calcul-evaluation-file";
+      const cleFileEvaluation = passage => `${CLE_FILE_EVALUATION}:${passage}`;
       function rangerFileEvaluation(serie) {
         const s = stockageSession();
-        if (!s) return;
+        if (!s || serie.remplacee) return;
         try {
-          if (serie.file.length) s.setItem(CLE_FILE_EVALUATION, JSON.stringify({passage: serie.passage, file: serie.file}));
-          else s.removeItem(CLE_FILE_EVALUATION);
+          if (serie.file.length) s.setItem(cleFileEvaluation(serie.passage), JSON.stringify({code: serie.code, passage: serie.passage, file: serie.file}));
+          else s.removeItem(cleFileEvaluation(serie.passage));
         } catch (_) {}
       }
-      function oublierFileEvaluation() {
+      function oublierFileEvaluation(garder = null) {
         const s = stockageSession();
-        try { if (s) s.removeItem(CLE_FILE_EVALUATION); } catch (_) {}
+        try {
+          if (!s) return;
+          const cles = [];
+          for (let k = 0; k < s.length; k += 1) { const cle = s.key(k); if (cle && cle.startsWith(CLE_FILE_EVALUATION)) cles.push(cle); }
+          cles.forEach(cle => {
+            let lu = null;
+            try { lu = JSON.parse(s.getItem(cle) || "null"); } catch (_) { lu = null; }
+            if (garder && lu && lu.code === garder) return;
+            // (Cinquième relecture Codex : une file de la page d'avant, sans
+            // code, reste aussi quand un billet de Mon espace entre — si elle
+            // est à cet élève, « Je reprends » la retrouve ; sinon son numéro
+            // de passage ne sera jamais le sien, et elle part à la déconnexion.)
+            if (garder && lu && lu.code === undefined && cle === CLE_FILE_EVALUATION) return;
+            s.removeItem(cle);
+          });
+        } catch (_) {}
+      }
+      // La file rangée dans l'onglet, si elle est bien à cet élève et à ce passage.
+      function fileRangeeEvaluation(passage) {
+        const s = stockageSession();
+        let garde = null;
+        try { garde = s ? JSON.parse(s.getItem(cleFileEvaluation(passage)) || "null") : null; } catch (_) { garde = null; }
+        // (Quatrième relecture Codex : une file rangée par la page d'AVANT —
+        // une seule clé, sans le code : elle était effacée à chaque changement
+        // d'élève, elle est donc à celui-ci — est reprise sous la clé de son
+        // passage ; une mise à jour de la page ne perd pas de réponse.)
+        if (!garde && s && codeSuivi) {
+          try {
+            const ancienne = JSON.parse(s.getItem(CLE_FILE_EVALUATION) || "null");
+            if (ancienne && ancienne.passage === passage && Array.isArray(ancienne.file) && (ancienne.code === undefined || ancienne.code === codeSuivi)) {
+              garde = {code: codeSuivi, passage, file: ancienne.file};
+              s.setItem(cleFileEvaluation(passage), JSON.stringify(garde));
+              s.removeItem(CLE_FILE_EVALUATION);
+            }
+          } catch (_) { garde = null; }
+        }
+        return garde && garde.code === codeSuivi && garde.passage === passage && Array.isArray(garde.file) ? garde : null;
+      }
+      // Une clôture demandée (« ← » pendant un entraînement) n'est pas partie
+      // avant un rechargement (relecture Codex, N4) : elle est rejouée, après
+      // les réponses qui attendaient, dès que le serveur dit que ce passage
+      // est encore en cours ; d'ici là, il ne se relance pas.
+      const clotureEnAttenteEvaluation = passage => { const g = fileRangeeEvaluation(passage); return Boolean(g && g.file.some(x => x && x.finir === true)); };
+      // (Troisième relecture Codex, B7 et N5 : UNE seule série porte la
+      // clôture d'un passage. Tant qu'elle envoie, rien n'est rejoué à côté ;
+      // arrêtée après trop d'essais sans réponse, elle est remplacée — elle
+      // ne range ni n'envoie plus rien — et la clôture repart.)
+      let serieDeCloture = null;
+      const MESSAGE_CLOTURE_EVALUATION = "Un instant : ton passage d’avant finit de s’enregistrer.";
+      // (Quatrième relecture Codex : la clôture est arrivée — une file qui ne
+      // garde qu'elle, pour un passage qui n'est plus en cours, s'en va, et
+      // « Un instant » aussi. Des RÉPONSES restées dans l'onglet, elles,
+      // restent : l'encadré les compte.)
+      function rangerCloturesArrivees() {
+        const enCours = evaluation && evaluation.enCours ? evaluation.enCours.id : null;
+        const s = stockageSession();
+        try {
+          const cles = [];
+          for (let k = 0; s && k < s.length; k += 1) { const cle = s.key(k); if (cle && cle.startsWith(CLE_FILE_EVALUATION)) cles.push(cle); }
+          cles.forEach(cle => {
+            let lu = null;
+            try { lu = JSON.parse(s.getItem(cle) || "null"); } catch (_) { lu = null; }
+            // (La clé commune de la page d'avant, sans code, est rangée de la même façon.)
+            if (lu && (lu.code === codeSuivi || (lu.code === undefined && cle === CLE_FILE_EVALUATION)) && lu.passage !== enCours && Array.isArray(lu.file) && lu.file.every(x => x && x.finir === true)) s.removeItem(cle);
+          });
+        } catch (_) {}
+        if (messageEvaluation === MESSAGE_CLOTURE_EVALUATION && !(enCours !== null && clotureEnRoute(enCours))) {
+          messageEvaluation = "";
+          if (!state.running && !$("ecran-carte").hidden) renderParcours();
+        }
+      }
+      const clotureEnRoute = passage => Boolean(serieDeCloture && serieDeCloture.passage === passage && serieDeCloture.code === codeSuivi
+        && !serieDeCloture.remplacee && !serieDeCloture.attend && serieDeCloture.file.length);
+      function rejouerClotureEvaluation() {
+        const e = evaluation;
+        const p = e && e.enCours ? e.enCours : null;
+        if (!p || state.running || clotureEnRoute(p.id) || envoisRetenus() || !clotureEnAttenteEvaluation(p.id)) return;
+        if (serieDeCloture && serieDeCloture.passage === p.id) serieDeCloture.remplacee = true;
+        const questions = calculsEvaluation(e, p);
+        const attente = fileEvaluationGardee(p.id, Math.min(p.reponses.length, questions.length), questions);
+        const serie = {genre: "evaluation", sorte: p.sorte, passage: p.id, evaluation: e.id, code: codeSuivi, total: questions.length, questions, reponses: [],
+          file: attente.concat([{passage: p.id, finir: true}]), envoi: false, essais: 0, fermee: false, close: true};
+        serieDeCloture = serie;
+        rangerFileEvaluation(serie);
+        pomperEvaluation(serie);
       }
       // Combien de réponses de ce passage sont restées dans l'onglet (deuxième
       // relecture Codex : le temps a fini avant qu'elles partent — l'encadré
       // ne dit pas « Ton professeur a ton résultat »).
       function reponsesResteesEvaluation(passage) {
-        const s = stockageSession();
-        let garde = null;
-        try { garde = s ? JSON.parse(s.getItem(CLE_FILE_EVALUATION) || "null") : null; } catch (_) { garde = null; }
-        if (!garde || garde.passage !== passage || !Array.isArray(garde.file)) return 0;
+        const garde = fileRangeeEvaluation(passage);
+        if (!garde) return 0;
         return garde.file.filter(x => x && Number.isInteger(x.numero) && x.numero > 0).length;
       }
       // Ce qui attend pour CE passage : les réponses qui suivent celles que
       // le serveur a déjà (`recues`), sans trou, et qui sont bien ses calculs.
       function fileEvaluationGardee(passage, recues, questions) {
-        const s = stockageSession();
-        let garde = null;
-        try { garde = s ? JSON.parse(s.getItem(CLE_FILE_EVALUATION) || "null") : null; } catch (_) { garde = null; }
-        if (!garde || garde.passage !== passage || !Array.isArray(garde.file)) return [];
+        const garde = fileRangeeEvaluation(passage);
+        if (!garde) return [];
         const suite = [];
         garde.file.filter(x => x && Number.isInteger(x.numero) && x.numero > recues).sort((a, b) => a.numero - b.numero).forEach(x => {
           const question = questions[x.numero - 1];
@@ -3549,12 +3645,21 @@
         if (!questions.length) { messageEvaluation = "Cette évaluation n’a pas de calcul à poser."; renderParcours(); return; }
         // Tout est déjà répondu (une liste courte, une reprise au dernier
         // calcul) : ce qui attendait part, et le passage se clôt.
-        if (faites >= questions.length) { pomperEvaluation(serie); clorePassageEvaluation(serie); return; }
+        // (Relecture Codex, B3 : sa séance, si ses minutes sont passées, se ferme aussi.)
+        if (faites >= questions.length) { pomperEvaluation(serie); clorePassageEvaluation(serie); if (fermerSeanceEchueApresPassage()) renderParcours(); return; }
         fermerPanneau(false);
         demarrerSerie(serie, "evaluation");
         // (demarrerSerie range une COPIE dans state.serie : c'est elle qui vit.)
         const vive = state.serie;
         if (!state.running || !vive || vive.genre !== "evaluation" || vive.passage !== serie.passage) return;
+        // (Lot « l'évaluation dans la séance » : le passage se joue dans la
+        // séance du jour — elle s'ouvre s'il n'y en a pas ; son temps compte.)
+        if (!MODE_PROF) {
+          assurerSeance();
+          // (Relecture Codex, B1 : la mesure repart à CHAQUE passage — sans
+          // perdre ce qui est déjà compté, et jamais onglet caché.)
+          actif.dernier = document.visibilityState !== "hidden" ? performance.now() : null;
+        }
         pomperEvaluation(vive);
         if (vive.limite !== null) {
           const battre = () => {
@@ -3604,17 +3709,22 @@
       // repart un peu plus tard ; refusé pour de bon, il est laissé.
       const ESSAIS_EVALUATION = 30;
       function pomperEvaluation(serie) {
-        if (serie.envoi || !serie.file.length) return;
+        if (serie.envoi || serie.remplacee || !serie.file.length) return;
         // (Déconnecté, ou un autre élève dans l'onglet : plus rien ne part.)
         if (!codeSuivi || serie.code !== codeSuivi) { serie.file.length = 0; return; }
         if (envoisRetenus()) { window.setTimeout(() => pomperEvaluation(serie), 2000); return; }
         serie.envoi = true;
+        // (Quatrième relecture Codex : une série qui renvoie n'est plus
+        // « arrêtée » — rien n'est rejoué à côté d'elle, pas de double envoi.)
+        serie.attend = false;
         const code = codeSuivi;
         numeroEvaluation += 1;
         const numero = numeroEvaluation;
         appelEvaluation(serie.file[0]).then(reponse => {
           serie.envoi = false;
           if (code !== codeSuivi) { serie.file.length = 0; return; }
+          // (Remplacée pendant l'envoi : la série qui la remplace a tout repris.)
+          if (serie.remplacee) return;
           const raison = reponse.donnees && reponse.donnees.raison;
           if (reponse.statut === 200) {
             serie.file.shift();
@@ -3658,6 +3768,8 @@
       function clorePassageEvaluation(serie) {
         if (serie.close || serie.fermee) return;
         serie.close = true;
+        // (Cette série, vivante, porte sa clôture : elle n'est pas rejouée à côté.)
+        serieDeCloture = serie;
         serie.file.push({passage: serie.passage, finir: true});
         rangerFileEvaluation(serie);
         pomperEvaluation(serie);
@@ -3678,10 +3790,48 @@
         const attendus = p && p.total ? p.total : (evaluation ? evaluation.calculs : serie.total);
         serie.attendus = Math.max(attendus, serie.total);
         if (!serie.fermee && !serie.tempsFini && serie.reponses.length < attendus) clorePassageEvaluation(serie);
+        seanceApresEvaluation(serie);
         state.bilanEvaluation = serie;
         renderBilanEvaluation(serie);
         show("result");
         if (!serie.file.length) lireEvaluation();
+      }
+
+      // Lot « l'évaluation dans la séance » : le temps du passage est versé
+      // à la séance. Si ses minutes sont passées, elle est finie et comptée
+      // tout de suite (l'élève a pu finir ses calculs : un passage commencé
+      // n'est jamais coupé par la séance) ; la sortie du bilan mène alors à
+      // « Séance terminée ». Sinon la séance continue comme d'habitude.
+      function seanceApresEvaluation(serie) {
+        if (MODE_PROF) return;
+        if (state.seance && verserTempsActif()) sauverParcours();
+        // (Le passage est fini : le bilan ne compte plus, comme la carte.)
+        state.origine = "intro";
+        serie.seanceFaite = fermerSeanceEchueApresPassage();
+      }
+      // La règle, simple (relectures Codex du 18/12) : le temps d'un passage
+      // va à la séance OUVERTE à ce moment-là ; quand un passage finit (au
+      // bout, quitté, fermé, temps écoulé, ou repris avec tout déjà répondu)
+      // et que les minutes de cette séance sont passées, elle se ferme et
+      // compte. Un passage repris après la fermeture de sa séance (une page
+      // rechargée, « Continuer » touché entre-temps) continue dans la séance
+      // suivante, comme tout travail fait après « Séance terminée » : le
+      // temps total est juste, rien n'est noté dans l'onglet.
+      // Rend vrai quand la séance vient d'être fermée (et comptée).
+      function fermerSeanceEchueApresPassage() {
+        if (MODE_PROF || suiviAttendu || pageAncienne) return false;
+        if (!PARCOURS.seanceOuverte(parcours, jourCourant()) || !etatDuJour().tempsEcoule) return false;
+        const fermeture = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true}));
+        if (!fermeture.fermee) return false;
+        parcours = fermeture.parcours;
+        sauverParcours();
+        return true;
+      }
+      // La sortie d'un bilan d'évaluation : « Séance terminée » si la séance
+      // vient de finir avec ce passage, la carte sinon.
+      function sortirDuBilanEvaluation(serie) {
+        if (serie.seanceFaite && state.seance) { serie.seanceFaite = false; state.bilanEvaluation = null; renderFinDeSeance(); return; }
+        ouvrirCarte();
       }
 
       function renderBilanEvaluation(serie) {
@@ -3719,7 +3869,7 @@
         if (officielle) {
           // (Le score tout de suite ; le corrigé après la fermeture par le professeur.)
           bloc.append(elementEvaluation("p", "ev-note", "Tu verras tes erreurs quand ton professeur aura fermé l’évaluation."));
-          morceaux.push(boutonsDeSuite(["Continuer", "primary", () => ouvrirCarte()]));
+          morceaux.push(boutonsDeSuite(["Continuer", "primary", () => sortirDuBilanEvaluation(serie)]));
           $("corrections").replaceChildren();
         } else {
           const finis = entrainementsFinis();
@@ -3768,8 +3918,8 @@
           }
           const encore = clesEvaluation() && evaluation
             ? paire(boutonsDeSuite(["Ce qui peut tomber", "secondary", ouvrirListeEvaluation], ["Encore un", "primary", () => { ouvrirCarte(); lancerEvaluation("entrainement"); }]))
-            : boutonsDeSuite(["Continuer", "primary", () => ouvrirCarte()]);
-          morceaux.push(encore, lienDiscret("← La carte", () => ouvrirCarte()));
+            : boutonsDeSuite(["Continuer", "primary", () => sortirDuBilanEvaluation(serie)]);
+          morceaux.push(encore, lienDiscret("← La carte", () => sortirDuBilanEvaluation(serie)));
           // Les calculs faux, corrigés, comme à la fin d'un « Je tente ».
           renderCorrections({reponses: serie.reponses.filter(r => !r.reprise)});
         }
@@ -4186,6 +4336,9 @@
         }
         // Une étape arrêtée au milieu : son temps compte quand même.
         if (verserTempsActif()) sauverParcours();
+        // (Un entraînement quitté est clos : sa séance se ferme si ses minutes
+        // sont passées. Le passage du jour de l'évaluation, lui, se reprend.)
+        if (quittee && quittee.sorte === "entrainement") fermerSeanceEchueApresPassage();
         arreterActivite();
         state.seance = null;
         state.origine = "intro";
@@ -5021,18 +5174,23 @@
       // (`quitterSerie`), « Arrêter la séance » et « Accueil »
       // (`quitterSeance`), l'onglet caché et la page qui se ferme ou se
       // recharge (`fermerLaPage`).
+      // Lot « l'évaluation dans la séance » (18/12/2026, choix de Gwenaël :
+      // « la séance, elle dure comme d'habitude ») : un passage de
+      // l'évaluation personnalisée (entraînement ou jour de l'évaluation) se
+      // joue DANS la séance ; son temps compte comme celui d'une étape.
+      const seanceCompte = () => enSeance() || (state.origine === "evaluation" && Boolean(state.seance) && !MODE_PROF);
       const TROU_ACTIF_MS = 60000;
       const actif = {ms: 0, dernier: null};
       // Le temps depuis le dernier geste (une minute au plus) s'ajoute ; le
       // compte repart de maintenant, ou de rien si l'onglet est caché.
       function compterTempsActif() {
         const maintenant = performance.now();
-        if (enSeance() && actif.dernier !== null) actif.ms += Math.min(TROU_ACTIF_MS, Math.max(0, maintenant - actif.dernier));
-        actif.dernier = enSeance() && document.visibilityState !== "hidden" ? maintenant : null;
+        if (seanceCompte() && actif.dernier !== null) actif.ms += Math.min(TROU_ACTIF_MS, Math.max(0, maintenant - actif.dernier));
+        actif.dernier = seanceCompte() && document.visibilityState !== "hidden" ? maintenant : null;
       }
       // Rend vrai quand la progression a changé (à sauvegarder).
       function verserTempsActif() {
-        if (!enSeance()) { actif.ms = 0; actif.dernier = null; return false; }
+        if (!seanceCompte()) { actif.ms = 0; actif.dernier = null; return false; }
         compterTempsActif();
         const secondes = Math.floor(actif.ms / 1000);
         actif.ms -= secondes * 1000;
@@ -5219,7 +5377,7 @@
       }
       // Un calcul répondu pendant la séance (le premier essai seulement).
       function compterCalculDeSeance() {
-        if (!enSeance() || MODE_PROF) return;
+        if (!seanceCompte() || MODE_PROF) return;
         state.seance.calculs = (state.seance.calculs || 0) + 1;
         garderFait();
       }
@@ -5274,6 +5432,10 @@
           actif.dernier = performance.now();
         }
         if (!state.seance.but) state.seance.but = etatDuJour().but;
+        // (Troisième relecture Codex, B8 : un geste sur la carte après un
+        // bilan d'évaluation avait arrêté la mesure ; elle repart avec
+        // l'activité, sans rien perdre de ce qui est compté, jamais onglet caché.)
+        if (actif.dernier === null && document.visibilityState !== "hidden") actif.dernier = performance.now();
       }
       function lancerDepuisCarte(lancer) {
         if (bloqueParEvaluation()) return;
