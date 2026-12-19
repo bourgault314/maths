@@ -192,7 +192,7 @@ function cEtiq(x,y,f,fs){
    douzièmes — douze cases de 25 px, où « 12 » écrit en 15 px touche ses voisines.
    Sans argument, la taille ne bouge pas : les cours existants sont inchangés. */
 function bandeLbl(cx,y,f,fs){
-  if(f[1]===1)return `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="21" font-weight="900" fill="#101a33">1</text>`;
+  if(f[1]===1)return `<text x="${cx}" y="${y+29}" text-anchor="middle" font-size="21" font-weight="900" fill="#101a33">${f[0]}</text>`;
   const k=fs||15, b=Math.round(k*.55);
   /* une petite fraction (fs < 15, dixièmes, douzièmes) se centre en HAUTEUR dans sa
      case de 44 px (Gwenael, 18/12 : « centre-les mieux dans leur case ») ; à 15 px
@@ -362,6 +362,69 @@ function palissadeSVG(porte){
    `sc.parts` = une liste de lignes {f, n} : la bande est coupée en f[1] parts, les
    n premières sont peintes, les autres restent en pâle. L'étiquette de droite dit
    la part obtenue — c'est la seule écriture de la scène, le reste se lit à l'œil. */
+/* Scène « echelle » (lot 2b, spec-pedagogie-lot2 §A0) : des bandes posées bout à bout
+   sur une échelle COMMUNE — la largeur utile W vaut `unites` rayons entiers — et,
+   dessous, une vraie droite graduée de même origine et de même unité. C'est la seule
+   scène qui sait dessiner une longueur plus grande que 1 (3/2, un soleil de 2) ou une
+   graduation (0 %, 25 %…). `lignes` = [{cases:[[n,d] | {f:[n,d],txt}], pales}] ;
+   les `pales` DERNIÈRES cases d'une ligne restent en pâle. */
+function sceneEchelle(sc,tE){
+  const E=sc.echelle, X0=20, W=300, hB=44, U=E.unites||1, px=f=>W*f[0]/f[1]/U;
+  let y=6, svg='';
+  E.lignes.forEach((L,k)=>{
+    const cs=L.cases.map(c=>Array.isArray(c)?{f:c}:c), pales=L.pales||0;
+    let x=X0, e='', peint=X0;
+    cs.forEach((c,i)=>{
+      const w=px(c.f), pale=i>=cs.length-pales;
+      e+=`<rect class="bande" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${hB}" fill="${fcol(c.f)}"${pale?' opacity=".2"':''}/>`;
+      /* séparation : sombre entre parts peintes ; CLAIRE dès qu'elle touche une part pâle
+         (contre-avis Codex 19/12 : un trait sombre sur le pâle ne se voyait pas) */
+      if(i>0)e+=pale
+        ?`<line x1="${x.toFixed(1)}" y1="${y+3}" x2="${x.toFixed(1)}" y2="${y+hB-3}" stroke="#e9e4ff" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/>`
+        :`<line x1="${x.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y+hB}" stroke="#10182e" stroke-width="1.6" stroke-dasharray="4 5" opacity=".55"/>`;
+      if(!pale){
+        if(c.txt)e+=`<text x="${(x+w/2).toFixed(1)}" y="${y+28}" text-anchor="middle" font-size="${w<40?11:14}" font-weight="900" fill="#101a33">${c.txt}</text>`;
+        else e+=bandeLbl(x+w/2,y,red(c.f),w<30?11:(w<45?13:15));
+        peint=x+w;
+      }
+      x+=w;
+    });
+    e+=`<rect x="${X0}" y="${y}" width="${(peint-X0).toFixed(1)}" height="${hB}" fill="none" stroke="#101a33" stroke-width="3"/>`;
+    if(x>peint+0.5)e+=`<rect x="${peint.toFixed(1)}" y="${y+1}" width="${(x-peint).toFixed(1)}" height="${hB-2}" fill="none" stroke="#e9e4ff" stroke-width="1.6" opacity=".5"/>`;
+    svg+=cFade(tE(Math.min(k,3)),e);
+    y+=hB;
+  });
+  const G=E.graduation;
+  if(G){
+    y+=10;
+    let g=`<line x1="${X0}" y1="${y}" x2="${X0+W+8}" y2="${y}" stroke="#e9e4ff" stroke-width="2.4"/>`+
+      `<path d="M${X0+W+8} ${y-5} L${X0+W+16} ${y} L${X0+W+8} ${y+5} Z" fill="#e9e4ff"/>`;
+    /* bornée : une graduation de plus de 48 traits n'a rien à faire dans un cours */
+    const n=Math.min(48,Math.round(U*G.pas[1]/G.pas[0]));
+    for(let i=0;i<=n;i++){
+      const v=[i*G.pas[0],G.pas[1]], xx=X0+px(v), entier=(i*G.pas[0])%G.pas[1]===0;
+      g+=`<line class="grad" data-v="${i*G.pas[0]}/${G.pas[1]}" x1="${xx.toFixed(1)}" y1="${y-(entier?9:5)}" x2="${xx.toFixed(1)}" y2="${y+(entier?9:5)}" stroke="#e9e4ff" stroke-width="${entier?2.4:1.6}"/>`;
+    }
+    Object.entries(G.etiquettes||{}).forEach(([k,t])=>{
+      const q=k.split('/'), xx=X0+px([+q[0],+(q[1]||1)]);
+      /* règle R5 : une fraction s'écrit empilée, même sous la graduation */
+      const fr=/^(\d+)\/(\d+)$/.exec(t);
+      if(fr){
+        g+=`<g class="gradfrac"><text x="${xx.toFixed(1)}" y="${y+24}" text-anchor="middle" font-size="14" font-weight="800" fill="#e9e4ff">${fr[1]}</text>`+
+          `<line x1="${(xx-7).toFixed(1)}" y1="${y+28}" x2="${(xx+7).toFixed(1)}" y2="${y+28}" stroke="#e9e4ff" stroke-width="2"/>`+
+          `<text x="${xx.toFixed(1)}" y="${y+42}" text-anchor="middle" font-size="14" font-weight="800" fill="#e9e4ff">${fr[2]}</text></g>`;
+        return;
+      }
+      /* marges aux DEUX bouts : le texte, centré sur son trait, ne sort jamais du cadre
+         (largeur estimée à 9,5 unités par caractère, police 16 grasse) */
+      const demi=t.length*4.75, cx=Math.min(Math.max(xx,4+demi),340-demi);
+      g+=`<text x="${cx.toFixed(1)}" y="${y+28}" text-anchor="middle" font-size="16" font-weight="800" fill="#e9e4ff">${t}</text>`;
+    });
+    svg+=cFade(tE(3),g);
+    y+=Object.values(G.etiquettes||{}).some(t=>/^\d+\/\d+$/.test(t))?48:34;
+  }
+  return {svg:svg,h:y+4};
+}
 function sceneParts(sc,tE){
   const X0=20, W=248, hB=44, ECART=10, LBL=X0+W+18;
   let y=6, svg='';
@@ -512,7 +575,7 @@ function construireCours(id){
   /* deux familles de scènes : les partages descendent (cascade de prismes), les
      additions montent (deux rayons dans la lentille) — l'aiguillage se fait sur
      le champ présent dans `scene`, jamais sur le nom du cours */
-  const somme=!!c.scene.somme, murs=!!c.scene.murs, plateau=!!c.scene.plateau, parts=!!c.scene.parts;
+  const somme=!!c.scene.somme, murs=!!c.scene.murs, plateau=!!c.scene.plateau, parts=!!c.scene.parts, echelle=!!c.scene.echelle;
   /* déroulé d'une étape : l'explication courte, puis l'écriture étagée (règle R5) */
   const etapeHTML=(e)=>(e.t?`<p class="cligne">${texteMath(e.t)}</p>`:'')+
     (e.eq?`<div class="heq ceq cligne">${eqHTML(e.eq)}</div>`:'')+
@@ -529,6 +592,9 @@ function construireCours(id){
       for(let n=0;n<m.etapes&&i<c.etapes.length;n++,i++)h+=etapeHTML(c.etapes[i]);
     });
     while(i<c.etapes.length)h+=etapeHTML(c.etapes[i++]);
+  }else if(echelle){
+    h+=svgHTML(sceneEchelle(c.scene,tE),c.scene.alt||'Des bandes posées bout à bout sur une droite graduée');
+    c.etapes.forEach((e)=>{h+=etapeHTML(e);});
   }else if(parts){
     /* même alternance qu'ailleurs : une image, SES phrases, l'image suivante si le
        cours en a plusieurs — ici une seule suffit, les trois bandes se comparent */
@@ -589,7 +655,9 @@ function brancherPredire(id){
   bt.addEventListener('click',()=>{
     const p=document.createElement('p');
     p.className='creponse';
-    p.innerHTML=texteMath(COURS[id].predire.reponse);
+    const pr=COURS[id].predire;
+    /* règle R5 : l'égalité de la réponse passe par eqHTML (jetons insécables), jamais dans la phrase */
+    p.innerHTML=texteMath(pr.reponse)+(pr.eq?`<span class="heq ceq">${eqHTML(pr.eq)}</span>`:'');
     /* la réponse prend le focus du bouton qui disparaît : un lecteur d'écran la lit */
     p.tabIndex=-1;
     bt.replaceWith(p);
