@@ -319,7 +319,7 @@ export function majorantParChamp() {
   p.carnet = [].concat(...Array.from({length: S2.garder}, (_, i) => [7811 - i, S2.minutes, S2.calculs, S2.calculs]));
   // (Lot « la vitesse du par cœur » : 400 réponses de quatre nombres — les 1 600
   // nombres que le serveur accepte —, chaque nombre à sa plus grande largeur.)
-  p.vitesses = [].concat(...Array.from({length: 400}, () => [99999, 9999, 999999, 2000]));
+  p.vitesses = [].concat(...Array.from({length: 400}, () => [99999, 99999, 999999, 2000]));
   return p;
 }
 

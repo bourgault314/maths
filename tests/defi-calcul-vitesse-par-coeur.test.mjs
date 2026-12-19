@@ -58,7 +58,7 @@ test("version 32 : la clé `vitesses`, vide au départ, la clé de stockage -32"
   assert.equal(P.CLE_STOCKAGE_31, "mathsgo-defi-calcul-progression-31");
   assert.deepEqual(P.creerParcours().vitesses, []);
   assert.deepEqual({...P.SEUILS.vitesse}, {sur: 10, plafondMs: 20000});
-  assert.deepEqual([P.VITESSES.taille, P.VITESSES.ordreMax, P.VITESSES.idMax], [4, 9999, 999999]);
+  assert.deepEqual([P.VITESSES.taille, P.VITESSES.ordreMax, P.VITESSES.idMax], [4, 99999, 999999]);
 });
 
 test("Je tente, étoile par cœur : chaque réponse juste, son ordre, son identifiant, son temps ; la moyenne exacte", () => {
@@ -109,13 +109,28 @@ test("un temps est plafonné à 20 s ; la moyenne est celle des 10 dernières, e
   assert.equal(p.vitesses.length, 40, "10 réponses gardées, pas plus");
 });
 
-test("un ordre arrivé à la borne : ceux de l'étoile se resserrent, 1, 2, 3…", () => {
+test("l'ordre ne se resserre jamais (3e relecture de Codex) : à la borne, plus rien n'est noté ; une vieille copie ne fait rien perdre", () => {
   const n = P.CODES.indexOf("A1") * 100 + 1;
-  const p = Object.assign(P.creerParcours(), {vitesses: [n, 9998, 11, 300, n, 9999, 12, 310]});
-  P.noterVitesse(p, "A1", 0, 2000, graine(4));
-  assert.deepEqual([p.vitesses[1], p.vitesses[5], p.vitesses[9]], [1, 2, 3]);
-  assert.deepEqual([p.vitesses[2], p.vitesses[6]], [11, 12]);
-  assert.equal(vitesse(p, "A1-1").reponses, 3);
+  assert.equal(P.VITESSES.ordreMax, 99999);
+  // Une étoile à l'ordre 9 990…9 999 (l'ancienne borne) : les réponses suivantes prennent 10 000, 10 001…
+  const vieille = Array.from({length: 10}, (_, i) => [n, 9990 + i, 100 + i, 600]).flat();
+  const p = Object.assign(P.creerParcours(), {vitesses: vieille.slice()});
+  for (let i = 0; i < 10; i += 1) P.noterVitesse(p, "A1", 0, 1000, graine(60 + i));
+  assert.deepEqual(P.vitessesDe(p.vitesses).map(v => [v.reponses, v.dixiemes]), [[10, 10]]);
+  // Réunie avec la vieille copie, dans les deux sens : les neuves restent.
+  for (const f of [P.fusionnerVitesses(p.vitesses, vieille), P.fusionnerVitesses(vieille, p.vitesses)]) {
+    assert.deepEqual(P.vitessesDe(f).map(v => [v.reponses, v.dixiemes]), [[10, 10]]);
+  }
+  // À la borne : plus rien n'est noté, rien de ce qui est gardé ne bouge.
+  const plein = Object.assign(P.creerParcours(), {vitesses: [n, 99999, 7, 300]});
+  P.noterVitesse(plein, "A1", 0, 1000, graine(1));
+  assert.deepEqual(plein.vitesses, [n, 99999, 7, 300]);
+});
+
+test("le tri suit le temps affiché : 3,05 s (3,1 s) avant 3,048 s (3,0 s)", () => {
+  const a = numero("A1-1"), b = numero("A1-2");
+  const v = P.vitessesDe([a, 1, 1, 304, a, 2, 2, 304, a, 3, 3, 304, a, 4, 4, 304, a, 5, 5, 308, b, 1, 1, 305]);
+  assert.deepEqual(v.map(x => [`${x.module}-${x.niveau}`, x.centiemes, x.dixiemes]), [["A1-2", 305, 31], ["A1-1", 305, 30]]);
 });
 
 test("une procédure (type P) n'est jamais notée ; lue dans une liste trafiquée, le professeur ne la voit pas", () => {
@@ -152,7 +167,7 @@ test("relue : une progression de version 31 n'a pas de vitesses ; une liste traf
   const vieille = JSON.parse(JSON.stringify(p)); vieille.version = 31;
   assert.deepEqual(P.normaliserParcours(vieille, {aujourdhui: J}).vitesses, [], "version 31 : rien");
   assert.deepEqual(P.normaliserVitesses([numero("A1-1"), 5, 77, 250, 999999, 1, 1, 1, numero("A1-4"), 0, 3, 10, numero("A1-5"), 2, 4, 5000,
-    numero("A1-1"), 5, 77, 250, numero("A1-6"), 10000, 1, 100, numero("A1-7"), 1, 1000000, 100, "x"]),
+    numero("A1-1"), 5, 77, 250, numero("A1-6"), 100000, 1, 100, numero("A1-7"), 1, 1000000, 100, "x"]),
     [numero("A1-1"), 5, 77, 250], "une étoile inconnue, un ordre nul ou trop grand, un identifiant trop grand, un temps hors bornes, un doublon : écartés");
 });
 

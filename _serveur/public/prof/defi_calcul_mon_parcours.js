@@ -6101,10 +6101,12 @@
   // (une réponse est la même si elle a la même étoile, le même identifiant
   // et le même temps) ; deux vues de la même réponse : le plus petit ordre.
   // Rien de perdu, rien de compté deux fois, le même résultat dans les deux
-  // sens. Un ordre arrivé à la borne fait d'abord resserrer ceux de
-  // l'étoile : 1, 2, 3… (10 réponses au plus : toujours possible).
+  // sens. L'ordre va jusqu'à 99 999 (une réponse juste par jour sur la même
+  // étoile pendant 270 ans) : arrivée là, l'étoile ne note plus rien (3e
+  // relecture de Codex : resserrer ses ordres 1, 2, 3… les rendait plus
+  // petits que ceux d'une vieille copie, et la fusion jetait les neuves).
   const VITESSES = Object.freeze({taille: 4, etoile: 0, ordre: 1, id: 2, centiemes: 3, centiemesMax: 2000,
-    ordreMax: 9999, idMax: 999999});
+    ordreMax: 99999, idMax: 999999});
 
   function etoileDeVitesse(numero) {
     if (!Number.isInteger(numero) || numero < 1) return null;
@@ -6158,12 +6160,9 @@
     const centiemes = Math.max(1, Math.min(VITESSES.centiemesMax, Math.round(Math.min(temps, SEUILS.vitesse.plafondMs) / 10)));
     const numero = rang * 100 + index + 1;
     const dans = lireVitesses(copie.vitesses);
-    let gardees = dans.has(numero) ? reponsesDeVitesse(dans.get(numero)) : [];
-    let ordre = gardees.reduce((m, r) => Math.max(m, r[0]), 0) + 1;
-    if (ordre > VITESSES.ordreMax) {
-      gardees = gardees.map((r, i) => [i + 1, r[1], r[2]]);
-      ordre = gardees.length + 1;
-    }
+    const gardees = dans.has(numero) ? reponsesDeVitesse(dans.get(numero)) : [];
+    const ordre = gardees.reduce((m, r) => Math.max(m, r[0]), 0) + 1;
+    if (ordre > VITESSES.ordreMax) return;
     const pris = new Set(gardees.map(r => r[1]));
     let ident = 0;
     for (let essai = 0; essai < 50 && (!ident || pris.has(ident)); essai += 1) {
@@ -6190,7 +6189,7 @@
       lus.push({module: id, niveau, reponses: dernieres.length, centiemes: Math.max(1, Math.round(somme / dernieres.length)),
         dixiemes: Math.max(1, Math.round(somme / dernieres.length / 10)), numero});
     });
-    return lus.sort((x, y) => y.centiemes - x.centiemes || x.numero - y.numero).map(({numero, ...v}) => v);
+    return lus.sort((x, y) => y.dixiemes - x.dixiemes || y.centiemes - x.centiemes || x.numero - y.numero).map(({numero, ...v}) => v);
   }
 
   // ------------------------------------------------- le carnet de l'année

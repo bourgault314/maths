@@ -763,12 +763,12 @@ const CATALOGUE_APPLIS = [
             // Lot « la vitesse du par cœur » (19/12/2026, version 32) : une
             // réponse juste d'une étoile par cœur par rangée de quatre nombres
             // — l'étoile (100 × le rang du module + le niveau), son ordre (1 à
-            // 9 999), son identifiant (1 à 999 999), son temps en centièmes de
+            // 99 999), son identifiant (1 à 999 999), son temps en centièmes de
             // seconde (1 à 2 000) ; 10 réponses par étoile, 1 600 nombres au
             // plus (40 étoiles : la carte en a 38 par cœur). Seul le professeur
             // le lit. Une rangée abîmée devient des zéros (l'étoile 0 n'existe
             // pas : le moteur l'écarte seule).
-            'vitesses' => ['places', [[1, 99999], [1, 9999], [1, 999999], [1, 2000]], 'cycle', 1600, 'entiere'],
+            'vitesses' => ['places', [[1, 99999], [1, 99999], [1, 999999], [1, 2000]], 'cycle', 1600, 'entiere'],
         ],
     ],
     'automatismes' => [
