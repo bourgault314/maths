@@ -3174,6 +3174,13 @@
       // s'est clos) : l'écran visible se redessine. Un passage en cours dont
       // l'évaluation n'est plus dans le bon état s'arrête là.
       function evaluationChangee() {
+        // L'évaluation officielle arrive pendant un point (réponse du serveur
+        // en retard) : le point s'arrête, pas noté, et la carte montre
+        // l'évaluation (relecture Codex du 19/12).
+        if (state.running && state.serie && state.serie.sorte === "point" && evaluationPossible() && evaluation && evaluation.etat === "officielle") {
+          quitterSerie();
+          return;
+        }
         const serie = state.running && state.serie && state.serie.genre === "evaluation" && state.serie.sorte !== "point" ? state.serie : null;
         if (serie) {
           if (!evaluation || evaluation.id !== serie.evaluation || evaluation.etat !== serie.sorte) fermerSerieEvaluation(serie);
@@ -3550,7 +3557,12 @@
         choixPoint = null;
         $("ecran-carte").classList.remove("pt-choix");
         fermerPanneau(false);
-        demarrerSerie({genre: "evaluation", sorte: "point", sur, passage: null, evaluation: null, code: codeSuivi, module: null, niveau: null,
+        // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
+        // relecture Codex du 19/12 : un point commencé avant minuit reste de
+        // son jour.)
+        const debut = PARCOURS.debutPoint(parcours, {aujourdhui: jourCourant()});
+        if (!debut) return;
+        demarrerSerie({genre: "evaluation", sorte: "point", sur, tirePoint: debut, passage: null, evaluation: null, code: codeSuivi, module: null, niveau: null,
           total: questions.length, questions, file: [], envoi: false, essais: 0, fermee: false, close: false, limite: null}, "evaluation");
         const vive = state.serie;
         if (!state.running || !vive || vive.sorte !== "point") return;
@@ -3566,8 +3578,10 @@
       function finirPoint(serie) {
         const justes = serie.reponses.filter(r => r.juste).length;
         serie.fini = serie.reponses.length >= serie.total;
+        serie.note = false;
         if (serie.fini && !pageAncienne) {
-          parcours = PARCOURS.noterPoint(parcours, {sur: serie.sur, justes, calculs: serie.total}, {aujourdhui: jourCourant()});
+          parcours = PARCOURS.noterPoint(parcours, {sur: serie.sur, justes, calculs: serie.total, debut: serie.tirePoint});
+          serie.note = true;
           sauverParcours();
         }
         seanceApresEvaluation(serie);
@@ -3588,7 +3602,9 @@
         titre.tabIndex = -1;
         bloc.append(elementEvaluation("p", "ev-grand", `${justes} / ${serie.total}`), titre);
         // Ses derniers scores sur la même chose (le dernier : celui-ci).
-        const memes = pointsFaitsPoint().filter(x => x.sur === serie.sur);
+        // (Un point PAS noté — la page devenue ancienne — ne montre pas de
+        // derniers scores : il n'y serait pas.)
+        const memes = serie.note ? pointsFaitsPoint().filter(x => x.sur === serie.sur) : [];
         const derniers = memes.slice(-3);
         if (derniers.length > 1) {
           const barres = elementEvaluation("div", "pt-hist");

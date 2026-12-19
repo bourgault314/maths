@@ -6172,8 +6172,11 @@
   // calculs]. L'ordre du temps : l'ordre, puis l'identifiant — jamais le
   // jour. Réunir : union par identifiant (deux vues du même point : le plus
   // de calculs, puis le plus de justes, puis le plus petit ordre) ; puis les
-  // 20 derniers dans l'ordre du temps. Un ordre arrivé à la borne fait
-  // d'abord resserrer les ordres 1, 2, 3…
+  // 20 derniers dans l'ordre du temps. À la borne des entiers, l'ordre
+  // reste à la borne (l'identifiant départage) : on NE resserre PAS les
+  // ordres, sinon une vieille copie ferait revenir, et passer devant, un
+  // point déjà chassé (relecture Codex du 19/12). Un million de points ne
+  // se fait pas : la borne ne protège que d'une donnée abîmée.
   const POINTS = Object.freeze({taille: 6, id: 0, ordre: 1, jour: 2, sur: 3, justes: 4, calculs: 5, max: 999999, etages: 11});
 
   // Une liste reçue → une Map identifiant → rangée. Une rangée abîmée est
@@ -6182,11 +6185,10 @@
     if (!Array.isArray(liste)) return dans;
     const P = POINTS;
     const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-    const plusLong = Math.max(...SEUILS.points.calculs);
     for (let k = 0; k + P.taille <= liste.length; k += P.taille) {
       const r = liste.slice(k, k + P.taille);
       if (!ok(r[P.id], 1, P.max) || !ok(r[P.ordre], 1, P.max) || !ok(r[P.jour], 1, JOURS_MAX + 1) || !ok(r[P.sur], 0, P.etages)
-        || !ok(r[P.calculs], 1, plusLong) || !ok(r[P.justes], 0, r[P.calculs])) continue;
+        || !SEUILS.points.calculs.includes(r[P.calculs]) || !ok(r[P.justes], 0, r[P.calculs])) continue;
       const avant = dans.get(r[P.id]);
       if (!avant || meilleurPoint(r, avant) === r) dans.set(r[P.id], r);
     }
@@ -6204,8 +6206,7 @@
   const avantPoint = (x, y) => x[POINTS.ordre] - y[POINTS.ordre] || x[POINTS.id] - y[POINTS.id];
   // La Map → la liste rangée : dans l'ordre du temps, les 20 derniers.
   function ecrirePoints(points) {
-    let rangees = [...points.values()].sort(avantPoint).slice(-SEUILS.points.garder);
-    if (rangees.some(r => r[POINTS.ordre] >= POINTS.max)) rangees = rangees.map((r, k) => Object.assign([...r], {[POINTS.ordre]: k + 1}));
+    const rangees = [...points.values()].sort(avantPoint).slice(-SEUILS.points.garder);
     return [].concat(...rangees.map(r => [...r]));
   }
   function normaliserPoints(liste) {
@@ -6215,21 +6216,36 @@
     return ecrirePoints(lirePoints(b, lirePoints(a)));
   }
 
-  // Un point fini, noté dans une copie du parcours. `sur` : 0 (toutes ses
-  // étoiles) ou l'étage ; `alea` (entre 0 et 1) tire l'identifiant. Un point
-  // illisible ne change rien.
-  function noterPoint(parcours, {sur = 0, justes = 0, calculs = 0} = {}, {aujourdhui = jourLocal(), alea = null} = {}) {
+  // Un point qui COMMENCE : son identifiant, son ordre et son jour, tirés au
+  // lancement (modèle commun : un point commencé avant minuit reste de son
+  // jour ; une fusion pendant le jeu ne le fait pas passer devant un point
+  // venu d'ailleurs). `alea` (entre 0 et 1) tire l'identifiant. Null si le
+  // jour est illisible.
+  function debutPoint(parcours, {aujourdhui = jourLocal(), alea = null} = {}) {
     const jour = dateOuNull(aujourdhui);
     const numero = jour ? ecartJours(JOUR_ZERO, jour) + 1 : 0;
-    const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-    if (!ok(numero, 1, JOURS_MAX + 1) || !ok(sur, 0, POINTS.etages) || !ok(calculs, 1, Math.max(...SEUILS.points.calculs)) || !ok(justes, 0, calculs)) return parcours;
-    const copie = cloner(parcours);
-    const lus = lirePoints(copie.points);
+    if (!Number.isInteger(numero) || numero < 1 || numero > JOURS_MAX + 1) return null;
+    const lus = lirePoints(parcours && parcours.points);
     const tirage = typeof alea === "number" && alea >= 0 && alea < 1 ? alea : Math.random();
     let id = 1 + Math.floor(tirage * POINTS.max);
     while (lus.has(id)) id = id % POINTS.max + 1;
     const ordre = Math.min(POINTS.max, 1 + [...lus.values()].reduce((haut, r) => Math.max(haut, r[POINTS.ordre]), 0));
-    lus.set(id, [id, ordre, numero, sur, justes, calculs]);
+    return {id, ordre, jour: numero};
+  }
+
+  // Un point fini, noté dans une copie du parcours, avec ce que `debutPoint`
+  // a tiré au lancement (`debut` ; sans lui, tiré maintenant). `sur` : 0
+  // (toutes ses étoiles) ou l'étage. Un point illisible ne change rien.
+  function noterPoint(parcours, {sur = 0, justes = 0, calculs = 0, debut = null} = {}, {aujourdhui = jourLocal(), alea = null} = {}) {
+    const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+    const d = debut || debutPoint(parcours, {aujourdhui, alea});
+    if (!d || !ok(d.id, 1, POINTS.max) || !ok(d.ordre, 1, POINTS.max) || !ok(d.jour, 1, JOURS_MAX + 1)
+      || !ok(sur, 0, POINTS.etages) || !SEUILS.points.calculs.includes(calculs) || !ok(justes, 0, calculs)) return parcours;
+    const copie = cloner(parcours);
+    const lus = lirePoints(copie.points);
+    const rangee = [d.id, d.ordre, d.jour, sur, justes, calculs];
+    const avant = lus.get(d.id);
+    lus.set(d.id, avant ? meilleurPoint(rangee, avant) : rangee);
     copie.points = ecrirePoints(lus);
     return copie;
   }
@@ -6747,6 +6763,7 @@
     pointsFaits,
     normaliserPoints,
     fusionnerPoints,
+    debutPoint,
     noterPoint,
     CLE_SEL,
     ITERATIONS_EMPREINTE,

@@ -68,16 +68,52 @@ test("noterPoint : six nombres, l'ordre monte, rien d'autre ne bouge", () => {
   }
 });
 
-test("les 20 derniers seulement, dans l'ordre du temps ; la borne de l'ordre resserre", () => {
+test("les 20 derniers seulement, dans l'ordre du temps ; à la borne, l'ordre reste à la borne", () => {
   let p = P.creerParcours();
   for (let k = 0; k < 25; k++) p = P.noterPoint(p, {sur: 0, justes: k % 11, calculs: 10}, {aujourdhui: AUJ, alea: k / 25});
   assert.equal(p.points.length, 20 * 6);
   assert.deepEqual(P.pointsFaits(p.points).map(x => x.justes), [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2]);
-  const haut = [7, 999999, numero(AUJ), 0, 3, 10, 8, 999998, numero(AUJ), 0, 4, 10];
-  const resserre = P.normaliserPoints(haut);
-  assert.deepEqual(resserre, [8, 1, numero(AUJ), 0, 4, 10, 7, 2, numero(AUJ), 0, 3, 10]);
-  const apres = P.noterPoint({...P.creerParcours(), points: resserre}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0});
-  assert.equal(apres.points[13], 3);
+  const j = numero(AUJ);
+  const haut = [7, 999999, j, 0, 3, 10, 8, 999998, j, 0, 4, 10];
+  assert.deepEqual(P.normaliserPoints(haut), [8, 999998, j, 0, 4, 10, 7, 999999, j, 0, 3, 10], "pas de resserrement");
+  const apres = P.noterPoint({...P.creerParcours(), points: haut}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0.5});
+  assert.equal(apres.points[6 * 2 + 1], 999999, "le nouveau reste à la borne, après les autres (son identifiant départage)");
+});
+
+test("relecture Codex 1 : une vieille copie ne fait jamais revenir un point chassé", () => {
+  const j = numero(AUJ);
+  // 21 points, ordres près de la borne : le plus ancien (ordre 999979) est chassé.
+  const tous = [];
+  for (let k = 0; k < 21; k++) tous.push(100 + k, 999979 + k, j, 0, k % 10, 10);
+  const garde = P.normaliserPoints(tous);
+  assert.equal(garde.length, 120);
+  assert.ok(!garde.includes(100));
+  const vieille = tous.slice(0, 6 * 5);
+  for (const fus of [P.fusionnerPoints(garde, vieille), P.fusionnerPoints(vieille, garde)]) assert.deepEqual(fus, garde);
+  // Et un point noté ensuite à la borne : rien de chassé ne revient non plus.
+  const encore = P.noterPoint({...P.creerParcours(), points: garde}, {sur: 0, justes: 1, calculs: 10}, {aujourdhui: AUJ, alea: 0.999});
+  assert.deepEqual(P.fusionnerPoints(encore.points, vieille), P.fusionnerPoints(vieille, encore.points));
+  assert.ok(!P.fusionnerPoints(encore.points, vieille).includes(100));
+});
+
+test("relecture Codex 2 : identifiant, ordre et jour tirés au lancement", () => {
+  const j = numero(AUJ);
+  const p0 = {...P.creerParcours(), points: [5, 1, j, 0, 3, 10]};
+  const debut = P.debutPoint(p0, {aujourdhui: AUJ, alea: 0.5});
+  assert.deepEqual(debut, {id: 500000, ordre: 2, jour: j});
+  // Pendant le jeu : minuit passe, et un point d'un autre appareil arrive (ordre 2).
+  const pendant = {...p0, points: P.fusionnerPoints(p0.points, [9, 2, j + 1, 0, 8, 10])};
+  const fin = P.noterPoint(pendant, {sur: 0, justes: 7, calculs: 20, debut}, {aujourdhui: P.ajouterJours(AUJ, 1)});
+  const lus = P.pointsFaits(fin.points);
+  assert.deepEqual(lus.map(x => [x.justes, x.calculs, x.jour]), [[3, 10, AUJ], [8, 10, P.ajouterJours(AUJ, 1)], [7, 20, AUJ]]);
+  assert.equal(P.debutPoint(p0, {aujourdhui: "n'importe quoi"}), null);
+});
+
+test("relecture Codex 3 : seulement 10, 20 ou 30 calculs", () => {
+  const j = numero(AUJ);
+  assert.deepEqual(P.normaliserPoints([1, 1, j, 0, 5, 11, 2, 2, j, 0, 5, 20]), [2, 2, j, 0, 5, 20]);
+  const p = P.creerParcours();
+  assert.equal(P.noterPoint(p, {sur: 0, justes: 5, calculs: 11}, {aujourdhui: AUJ}), p);
 });
 
 test("une rangée abîmée est écartée seule ; la fusion est la même dans les deux sens", () => {

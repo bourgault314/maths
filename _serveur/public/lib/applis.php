@@ -650,8 +650,11 @@ const CATALOGUE_APPLIS = [
             'carnet' => ['entier', -2, 9999],
             // Lot « Je fais le point » (19/12/2026, version 32) : six nombres
             // par point (leurs bornes, place par place, sont dans
-            // « emplacements »).
-            'points' => ['entier', 0, 999999],
+            // « emplacements »). Une valeur fausse devient −1 ici (au-dessus
+            // de 999 999 aussi), et sa rangée entière des zéros, plus bas —
+            // pas 0, qui voudrait dire « toutes ses étoiles » (relecture
+            // Codex du 19/12).
+            'points' => ['entier', -1, 999999, -1],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23

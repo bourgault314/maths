@@ -13798,6 +13798,13 @@ function filtrer_sans_par_la_fin(string $appli, object $donnees): stdClass
     return $propre;
 }
 
+verifier("lot « Je fais le point », relecture Codex 3 — une valeur fausse fait de toute sa rangée des zéros, jamais « toutes ses étoiles »", function () {
+    $lire = fn(array $l) => filtrer_progression('defi-calcul', json_decode(json_encode(['version' => 32, 'points' => $l]), false))->points ?? null;
+    egal([0, 0, 0, 0, 0, 0, 6, 2, 380, 0, 8, 10], $lire([5, 1, 380, -1, 7, 10, 6, 2, 380, 0, 8, 10]), 'un « sur » négatif : sa rangée devient des zéros (avant : 0, « toutes ses étoiles »)');
+    egal([0, 0, 0, 0, 0, 0], $lire([5, 1, 380, 'deux', 7, 10]), 'un texte : de même');
+    egal([5, 1, 380, 2, 7, 10, 0, 0, 0, 0, 0, 0], $lire([5, 1, 380, 2, 7, 10, 6, 2, 380, 0, 8, 1000000]), 'au-dessus de 999 999 : de même, la rangée voisine reste');
+});
+
 verifier("soley-codex4 T7 — « par_la_fin » : les données FILTRÉES des autres applis sont identiques avant et après (références, pires cas, listes trop longues)", function () {
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     // Toutes les progressions de référence des tests (celles de Solèy à part), appliquées à CHAQUE autre appli.
