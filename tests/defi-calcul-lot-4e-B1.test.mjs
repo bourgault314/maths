@@ -136,7 +136,11 @@ test("la case en exposant et la racine : la page les dessine, la case en exposan
   }
   const css = lire("outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-xp \.dc-exp \{[^}]*font-size: \.72em;[^}]*top: -\.62em;/, "la case moyenne");
-  assert.match(css, /\.dc-rac-sous \{[^}]*border-top:/, "la barre de la racine");
+  // (Lot « racines d'un seul tenant », 19/12/2026 : la barre n'est plus un
+  // bord de .dc-rac-sous, c'est le trait du signe qui file à droite, coupé
+  // au bout de la racine.)
+  assert.match(css, /\.dc-rac \{[^}]*overflow-x: clip;/, "la barre de la racine, coupée au bout");
+  assert.match(lire("outils/calcul_mental/defi_calcul_aides.js"), /L57 5 L100000 5/, "le signe et sa barre, un seul trait");
   // (Dans les textes : les exposants donnés en chiffres en exposant, jamais « ^ » suivi d'un chiffre.)
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);
