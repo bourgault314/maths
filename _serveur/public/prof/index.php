@@ -1610,6 +1610,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .cv-fe-jours { display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
   .cv-fe-jours li { width: 20px; height: 22px; border-radius: 5px; background: var(--gris-pale); color: var(--muted); font: 700 10px/22px var(--sans); text-align: center; }
   .cv-fe-jours li.oui { background: var(--vert); color: #fff; }
+  .cv-fe-jours li.hors { background: none; border: 1px dashed var(--gris-pale); color: transparent; }
   .cv-fe-total { color: var(--muted); font-size: .88rem; }
   .cv-jours { margin-bottom: 8px; }
   .cv-fe-avant { margin: 6px 0 0; border: 1px solid var(--filet-doux); border-radius: 10px; padding: 0 12px; }
@@ -10062,14 +10063,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const premierLundi = jours.length ? lundiDuJour(jours[jours.length - 1].jour) : lundi;
     for (let debut = lundi; debut >= premierLundi && semaines.length < FICHE_CALCUL.semainesMax; debut = jourPlus(debut, -7)) {
       const fin = jourPlus(debut, 6);
-      const dedans = jours.filter(j => j.jour >= debut && j.jour <= fin);
-      const fins = new Map();
-      dedans.slice().reverse().forEach(j => { j.lignes.forEach(l => fins.set(l.etoile.cle, l)); j.premieres.forEach(x => fins.set(x.cle, {etoile: x, sorte: "gain"})); });
-      const de = sorte => [...fins.values()].filter(l => l.sorte === sorte).map(l => l.etoile);
-      semaines.unshift({lundi: debut, fin, cette: debut === lundi, jours: dedans, minutes: dedans.some(j => j.minutes !== null) ? dedans.reduce((t, j) => t + (j.minutes || 0), 0) : null,
-        calculs: dedans.reduce((t, j) => t + j.calculs, 0), justes: dedans.reduce((t, j) => t + j.justes, 0),
-        gagnees: de("gain"), parties: de("perte"), ratees: de("rate"),
-        autresGagnees: dedans.reduce((t, j) => t + j.autresGagnees, 0), partiesSansNom: dedans.reduce((t, j) => t + j.parties, 0)});
+      semaines.unshift(semaineCalcul(jours.filter(j => j.jour >= debut && j.jour <= fin), debut, fin, debut === lundi));
     }
     // Où l'élève en est sur la carte : la classe de sa première étoile pas
     // encore gagnée.
@@ -10253,6 +10247,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return bloc;
   }
 
+  // Une semaine de la fiche, d'après ses journées (`dedans`, la plus
+  // récente d'abord). Une étoile y est rangée d'après ce qui lui est arrivé
+  // en DERNIER dans la semaine : gagnée, partie, ou pas réussie.
+  function semaineCalcul(dedans, lundi, fin, cette) {
+    const fins = new Map();
+    dedans.slice().reverse().forEach(j => { j.lignes.forEach(l => fins.set(l.etoile.cle, l)); j.premieres.forEach(x => fins.set(x.cle, {etoile: x, sorte: "gain"})); });
+    const de = sorte => [...fins.values()].filter(l => l.sorte === sorte).map(l => l.etoile);
+    return {lundi, fin, cette, jours: dedans, minutes: dedans.some(j => j.minutes !== null) ? dedans.reduce((t, j) => t + (j.minutes || 0), 0) : null,
+      calculs: dedans.reduce((t, j) => t + j.calculs, 0), justes: dedans.reduce((t, j) => t + j.justes, 0),
+      gagnees: de("gain"), parties: de("perte"), ratees: de("rate"),
+      autresGagnees: dedans.reduce((t, j) => t + j.autresGagnees, 0), partiesSansNom: dedans.reduce((t, j) => t + j.parties, 0)};
+  }
+
   // « ★ 2 gagnées : Table de 2 · Table de 5 » — une ligne d'une semaine.
   function ligneSemaineCalcul(classe, signe, titre, etoiles, enPlus) {
     const s = el("span", `dcf-ev ${classe}`);
@@ -10272,7 +10279,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const h3 = el("h3", "", "Ses semaines ");
     h3.append(el("small", "", "· toucher une semaine : ses journées et ses erreurs"));
     bloc.append(h3);
-    const semaines = f.semaines.filter(s => s.fin >= periode.debut).reverse();
+    // (Lot « petits défauts d'écran », 19/12/2026, relecture Codex du
+    // 17/12 : « Depuis le jeudi 10 » — la semaine du lundi 7 ne garde que
+    // ses journées depuis le 10, et ses comptes avec elles.)
+    const semaines = f.semaines.filter(s => s.fin >= periode.debut)
+      .map(s => (periode.debut && s.lundi < periode.debut ? Object.assign(semaineCalcul(s.jours.filter(j => j.jour >= periode.debut), s.lundi, s.fin, s.cette), {depuis: periode.debut}) : s)).reverse();
     if (!semaines.some(s => s.jours.length)) { bloc.append(paragrapheVide("Aucun jour de travail sur cette période.")); return bloc; }
     const tete = el("div", "dcf-sem-tete");
     ["Semaine", "Jours", "Temps", "Ses étoiles"].forEach(t => tete.append(el("span", "", t)));
@@ -10284,7 +10295,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const cases = el("ol", "cv-fe-jours");
       for (let k = 0; k < 7; k += 1) {
         const jour = jourPlus(s.lundi, k);
-        cases.append(el("li", s.jours.some(j => j.jour === jour) ? "oui" : "", "LMMJVSD".charAt(k)));
+        // (Relecture Codex du 19/12 : un jour d'avant « Depuis le… » n'est
+        // pas un jour sans travail — il est barré, hors de la période.)
+        const hors = s.depuis && jour < s.depuis;
+        const li = el("li", hors ? "hors" : s.jours.some(j => j.jour === jour) ? "oui" : "", "LMMJVSD".charAt(k));
+        if (hors) li.title = "hors de la période";
+        cases.append(li);
       }
       const quoi = el("span", "dcf-sem-quoi");
       const gagnees = s.gagnees.length + s.autresGagnees, parties = s.parties.length + s.partiesSansNom;
@@ -10293,7 +10309,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (s.ratees.length) quoi.append(ligneSemaineCalcul("rate", "✗", s.ratees.length > 1 ? "pas réussies" : "pas réussie", s.ratees, 0));
       if (!s.jours.length) quoi.append(el("span", "dcf-qui", "pas de travail"));
       else if (!quoi.childNodes.length) quoi.append(el("span", "dcf-qui", s.calculs ? `calculs du jour : ${s.justes} juste${s.justes > 1 ? "s" : ""} sur ${s.calculs}` : "aucune étoile gagnée ni partie"));
-      const nom = el("span", "dcf-sem-nom", `du ${jourCourtChiffres(s.lundi)} au ${jourCourtChiffres(s.fin)}`);
+      const nom = el("span", "dcf-sem-nom", `du ${jourCourtChiffres(s.depuis || s.lundi)} au ${jourCourtChiffres(s.fin)}`);
       if (s.cette) nom.append(el("small", "", "cette semaine"));
       resume.append(nom, cases, el("span", "dcf-sem-temps", s.minutes !== null && s.jours.length ? dureeFicheCalcul(s.minutes) : "—"), quoi);
       details.append(resume);

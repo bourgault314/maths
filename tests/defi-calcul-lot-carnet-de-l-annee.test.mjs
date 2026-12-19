@@ -254,6 +254,7 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", `
   ${fonction("planCalcul")}
   ${fonction("grilleDe")}
   ${fonction("bloqueCalcul")}
+  ${fonction("semaineCalcul")}
   ${fonction("lireFicheCalcul")}
   ${fonction("bilanPeriodeCalcul")}
   return {lireFicheCalcul, bilanPeriodeCalcul};

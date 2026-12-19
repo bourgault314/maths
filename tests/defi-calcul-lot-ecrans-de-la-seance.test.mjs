@@ -53,7 +53,9 @@ test("2. le but du jour : une phrase sans case ; coché seulement quand une éto
   assert.ok(corps("renderCarte").includes('ecrireBut($("acc-but-texte"), s.but);'));
   const fait = corps("butFait");
   assert.ok(fait.includes('if (etatEtoile(but.module, but.niveau).etat === "gagnee") return true;'));
-  assert.ok(fait.includes("return e && e.ligne === but.ligne;"), "une étoile de la même ligne suffit");
+  // (Lot « petits défauts d'écran », 19/12/2026 : la ligne de la même ceinture.)
+  assert.ok(fait.includes("return e && e.ligne === but.ligne && memeEtage(e);"), "une étoile de la même ligne (et de la même ceinture) suffit");
+  assert.ok(fait.includes("const memeEtage = e => !Number.isInteger(but.etage) || e.etage === but.etage;"));
   const fin = corps("renderFinDeSeance");
   assert.ok(fin.includes("if (butFait(but)) {"), "la ligne du but seulement quand c'est fait");
   assert.ok(!fin.includes('coche.className = `ck-coche${fait'), "plus de case vide");

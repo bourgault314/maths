@@ -30,7 +30,9 @@ test("le plancher des textes de dessin", () => {
   assert.match(page, /svg\.querySelectorAll\("\[data-plancher\]"\)/);
   // Après l'échelle, et à chaque dessin qui apparaît.
   assert.match(page, /alignerPaveAToi\(\);\s*plancherTextes\(\);/);
-  assert.match(page, /new MutationObserver\(prevoirPlancher\)\.observe\(document\.body, \{childList: true, subtree: true\}\)/);
+  // (Lot « racines d'un seul tenant », 19/12/2026 : les traits des racines
+  // que le plancher pose ne relancent pas la mesure.)
+  assert.match(page, /new MutationObserver\(liste => \{ if \(!liste\.every\(parLesRacines\)\) prevoirPlancher\(\); \}\)\.observe\(document\.body, \{childList: true, subtree: true\}\)/);
 });
 
 const pile = cle => {

@@ -2298,14 +2298,15 @@
   // Lot V2 : `neuves`, les étoiles neuves du lot V2 (elles ne ferment rien :
   // planDeCarte).
   function normaliserCarte(carte) {
-    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}, dessous: {}, neuves: []};
+    if (Array.isArray(carte)) return {modules: carte, ordre: carte.flatMap(f => Array.from({length: f.niveaux || 0}, (_, i) => `${f.id}-${i + 1}`)), lignes: [], dabord: {}, dessous: {}, sansRepli: [], neuves: []};
     if (carte && typeof carte === "object") {
       return {modules: Array.isArray(carte.modules) ? carte.modules : [], ordre: Array.isArray(carte.ordre) ? carte.ordre : [],
         lignes: Array.isArray(carte.lignes) ? carte.lignes : [], dabord: carte.dabord && typeof carte.dabord === "object" ? carte.dabord : {},
         dessous: carte.dessous && typeof carte.dessous === "object" ? carte.dessous : {},
+        sansRepli: Array.isArray(carte.sansRepli) ? carte.sansRepli.map(String) : [],
         neuves: Array.isArray(carte.neuves) ? carte.neuves.map(String) : []};
     }
-    return {modules: [], ordre: [], lignes: [], dabord: {}, dessous: {}, neuves: []};
+    return {modules: [], ordre: [], lignes: [], dabord: {}, dessous: {}, sansRepli: [], neuves: []};
   }
 
   function ficheCarte(carte, id) {
@@ -2444,7 +2445,10 @@
       const liste = liens.map(String).filter(lien => etoiles.has(lien) && etoiles.get(lien).etage < etoile.etage);
       if (liste.length) dessous.set(cle, liste);
     });
-    const plan = {etoiles, ordre, lignes, etages, dessous};
+    // (Lot « petits défauts d'écran », 19/12/2026 : les étoiles de DESSOUS
+    // dont l'étoile d'avant dans la ligne est un autre savoir.)
+    const sansRepli = new Set(c.sansRepli);
+    const plan = {etoiles, ordre, lignes, etages, dessous, sansRepli};
     if (cleCache) PLANS.set(cleCache, plan);
     return plan;
   }
@@ -3952,7 +3956,7 @@
       if (tenue(ligneDe(parcours, cible.module), cible.index)) return null;
       if (jouable(cible)) return cible;
       const sienne = plan.lignes[cible.ligne];
-      const juste = sienne && cible.place > 0 ? sienne.etoiles[cible.place - 1] : null;
+      const juste = sienne && cible.place > 0 && !(plan.sansRepli && plan.sansRepli.has(cible.cle)) ? sienne.etoiles[cible.place - 1] : null;
       if (juste && juste.module === cible.module && jouable(juste)) return juste;
       if (crans > 0) {
         for (const sous of cibles(cible)) {

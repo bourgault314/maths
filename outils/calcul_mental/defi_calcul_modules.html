@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-4"></script>
+  <script src="./defi_calcul_core.js?v=20261219-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261219-5"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261219-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261219-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261219-5"></script>
   <script>
     (() => {
       "use strict";
@@ -1806,6 +1806,115 @@
           }
         });
         infos.forEach(i => { if (i.f > 1) i.t.style.fontSize = `${(i.fs * i.f).toFixed(2)}px`; });
+        barresRacines(svg);
+      }
+      // Lot « racines d'un seul tenant » (19/12/2026, remarque de Gwenaël :
+      // « tes racines carrées, je les ai toujours trouvées moches, la barre
+      // ne passe pas sur le nombre »). Dans un dessin, « √12 », « √(12 × 3) »,
+      // « √𝑥 » s'écrivaient avec le « √ » de la police, sans barre. Le signe
+      // devient un trait dessiné d'un seul tenant, sa barre au-dessus de ce
+      // qu'il couvre (les parenthèses de « √(12 × 3) » partent : la barre
+      // les remplace, comme au cahier). Le « √ » de la police reste à sa
+      // place, transparent (il garde la place du signe) ; le trait se refait
+      // à chaque mesure (après le plancher des petits textes).
+      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|[abΔ?](?![A-Za-zà-ÿ]))/gu;
+      function barresRacines(svg) {
+        svg.querySelectorAll("path.dc-rac-trait").forEach(p => p.remove());
+        const NS = "http://www.w3.org/2000/svg";
+        svg.querySelectorAll("text").forEach(texte => {
+          // (Relecture Codex du 19/12 : un texte réécrit après coup, « √25 »
+          // devenu « √49 », est relu ; `racinesTexte` garde ce qu'on a lu.)
+          if (texte.dataset.racines && texte.dataset.racinesTexte !== texte.textContent) {
+            texte.querySelectorAll("tspan.dc-rac-sig-t").forEach(t => { t.removeAttribute("fill-opacity"); t.removeAttribute("class"); });
+            delete texte.dataset.racines;
+          }
+          if (!texte.dataset.racines) {
+            texte.dataset.racines = "0";
+            const noeuds = [];
+            const w = document.createTreeWalker(texte, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent.includes("√")) noeuds.push(n);
+            noeuds.forEach(n => {
+              const t = n.textContent;
+              const morceaux = [];
+              let k = 0;
+              for (const m of t.matchAll(RADICANDE)) {
+                if (m.index > k) morceaux.push(document.createTextNode(t.slice(k, m.index)));
+                const sig = document.createElementNS(NS, "tspan");
+                sig.setAttribute("class", "dc-rac-sig-t");
+                sig.setAttribute("fill-opacity", "0");
+                sig.textContent = "√";
+                const sous = document.createElementNS(NS, "tspan");
+                sous.setAttribute("class", "dc-rac-sous-t");
+                sous.textContent = m[1].startsWith("(") ? m[1].slice(1, -1) : m[1];
+                morceaux.push(sig, sous);
+                k = m.index + m[0].length;
+              }
+              // (« = √? », le « ? » en bleu dans son propre morceau : le
+              // « √ » finit le texte, la barre couvre le morceau qui suit.)
+              let reste = t.slice(k);
+              const suivant = n.nextSibling || (n.parentNode !== texte && !n.parentNode.nextSibling ? null : n.parentNode !== texte ? n.parentNode.nextSibling : null);
+              if (reste.endsWith("√") && suivant && suivant.nodeType === 1 && suivant.textContent.trim() && suivant.tagName.toLowerCase() === "tspan") {
+                reste = reste.slice(0, -1);
+                const sig = document.createElementNS(NS, "tspan");
+                sig.setAttribute("class", "dc-rac-sig-t");
+                sig.setAttribute("fill-opacity", "0");
+                sig.textContent = "√";
+                if (reste) morceaux.push(document.createTextNode(reste));
+                morceaux.push(sig);
+                reste = "";
+              } else if (reste.endsWith("√") && !suivant && (n.parentNode === texte ? !n.nextSibling : true)) {
+                // (« √24 = ?√ » : le nombre sous la racine viendra à l'étape
+                // suivante ; le signe, avec une courte barre vide.)
+                reste = reste.slice(0, -1);
+                const sig = document.createElementNS(NS, "tspan");
+                sig.setAttribute("class", "dc-rac-sig-t dc-rac-vide");
+                sig.setAttribute("fill-opacity", "0");
+                sig.textContent = "√";
+                if (reste) morceaux.push(document.createTextNode(reste));
+                morceaux.push(sig);
+                reste = "";
+              }
+              if (!morceaux.length) return;
+              if (reste) morceaux.push(document.createTextNode(reste));
+              n.replaceWith(...morceaux);
+              texte.dataset.racines = "1";
+            });
+            texte.dataset.racinesTexte = texte.textContent;
+          }
+          if (texte.dataset.racines !== "1" || !texte.getClientRects().length) return;
+          const m = texte.getScreenCTM && texte.getScreenCTM();
+          if (!m) return;
+          const inv = m.inverse();
+          const pt = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(inv); return [p.x, p.y]; };
+          let base = null;
+          try { base = texte.getNumberOfChars() ? texte.getStartPositionOfChar(0).y : null; } catch (_) { base = null; }
+          texte.querySelectorAll("tspan.dc-rac-sig-t").forEach(sig => {
+            const vide = sig.classList.contains("dc-rac-vide");
+            const sous = vide ? sig : sig.nextElementSibling || (!sig.nextSibling && sig.parentNode !== texte ? sig.parentNode.nextElementSibling : null);
+            if (!sous || sous.tagName.toLowerCase() !== "tspan") return;
+            const a = sig.getBoundingClientRect(), b = sous.getBoundingClientRect();
+            if (!a.width || !b.width) return;
+            const fs = (parseFloat(window.getComputedStyle(sous).fontSize) || 16);
+            const [x0] = pt(a.left, a.top), [x1] = pt(a.right, a.top);
+            const x2 = vide ? x1 + .5 * fs : pt(b.right, b.top)[0];
+            const [, yb] = pt(b.left, b.bottom);
+            const ligne = base !== null && Number.isFinite(base) ? base : yb - .24 * fs;
+            const haut = ligne - .86 * fs, bas = ligne + .06 * fs;
+            const X = v => (x0 + (v / 62) * (x1 - x0)).toFixed(2);
+            const Y = v => (haut + ((v - 5) / 90) * (bas - haut)).toFixed(2);
+            const p = document.createElementNS(NS, "path");
+            p.setAttribute("class", "dc-rac-trait");
+            p.setAttribute("d", `M${X(3)} ${Y(60)} L${X(15)} ${Y(52)} L${X(31)} ${Y(95)} L${X(57)} ${Y(5)} L${(x2 + .06 * fs).toFixed(2)} ${Y(5)}`);
+            p.setAttribute("fill", "none");
+            p.setAttribute("stroke", window.getComputedStyle(texte).fill || "currentColor");
+            p.setAttribute("stroke-width", (.09 * fs).toFixed(2));
+            p.setAttribute("stroke-linejoin", "miter");
+            p.setAttribute("stroke-miterlimit", "3");
+            p.setAttribute("aria-hidden", "true");
+            if (texte.getAttribute("transform")) p.setAttribute("transform", texte.getAttribute("transform"));
+            texte.after(p);
+          });
+        });
       }
       // (La case garde son centre de gravité visuel : chaque côté recule de
       // ce qu'il faut, en unités du dessin.)
@@ -1841,7 +1950,11 @@
         plancherPrevu = true;
         window.requestAnimationFrame(() => { plancherPrevu = false; plancherTextes(); });
       }
-      if (window.MutationObserver) new MutationObserver(prevoirPlancher).observe(document.body, {childList: true, subtree: true});
+      // (Lot « racines d'un seul tenant » : les traits des racines, posés par
+      // le plancher lui-même, ne relancent pas la mesure — sinon, sans fin.
+      // Un texte réécrit par quelqu'un d'autre, lui, la relance.)
+      const parLesRacines = r => [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 1 && /^dc-rac-/.test(n.getAttribute("class") || "")) || (() => { const t = r.target.nodeType === 1 && r.target.closest ? r.target.closest("text") : null; return Boolean(t && t.dataset.racinesTexte === t.textContent); })();
+      if (window.MutationObserver) new MutationObserver(liste => { if (!liste.every(parLesRacines)) prevoirPlancher(); }).observe(document.body, {childList: true, subtree: true});
       const ECHELLE = Object.freeze({largeurMin: 1024, min: 0.8, max: 1.6, maxPerles: 1.2, maxGlisse: 1.6, largeurColonne: 850, largeurBase: 1280, basCadre: 12, telephone: 620, minTelephone: 0.85, imageTelephone: 56, secours: 0.7});
       // Téléphone : l'image (la droite, les barres, le tableau) rapetisse pour
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
@@ -2422,8 +2535,10 @@
         racine.classList.toggle("retenir-ouvert", ouvert);
         if (!ouvert) return;
         ajusterCalculRetenir();
-        if (window.innerWidth > ECHELLE.telephone) return;
-        grossirCarteParCoeur();
+        // (Lot « petits défauts d'écran », 19/12/2026, vérification de nuit
+        // du 17/12 : sur tablette debout aussi, la carte défilait pour une
+        // trentaine d'étoiles — le dessin rapetisse de même, partout.)
+        if (window.innerWidth <= ECHELLE.telephone) grossirCarteParCoeur();
         // Un calcul soudé resté dans la phrase (M10-2 : « 4 × 37 × 25 =
         // 37 × 100 = 3 700. ») peut être plus large que la phrase avec une
         // police plus large (Windows) : la phrase rapetisse alors aussi.
@@ -2747,7 +2862,12 @@
         if (!but || but.type !== "etoile") return false;
         if (etatEtoile(but.module, but.niveau).etat === "gagnee") return true;
         const gagnees = state.seance && Array.isArray(state.seance.gagnees) ? state.seance.gagnees : [];
-        return gagnees.some(cle => { const {module, niveau} = partsDe(cle); const e = etatEtoile(module, niveau); return e && e.ligne === but.ligne; });
+        // (Lot « petits défauts d'écran », 19/12/2026, relecture Codex du
+        // 17/12 : la ligne de la MÊME ceinture — « Doubles et moitiés »
+        // existe au CE1 et au CE2 ; une étoile gagnée dans l'autre ne fait
+        // pas le but. Un but d'avant, sans étage, compare le nom seul.)
+        const memeEtage = e => !Number.isInteger(but.etage) || e.etage === but.etage;
+        return gagnees.some(cle => { const {module, niveau} = partsDe(cle); const e = etatEtoile(module, niveau); return e && e.ligne === but.ligne && memeEtage(e); });
       }
 
       // Une séance ouverte qui n'a plus rien à jouer se ferme et compte, à
@@ -4473,7 +4593,14 @@
         }
         const question = serie.questions && serie.questions[serie.index];
         const calcul = question && question.calcul;
-        return calcul ? CORE.modelesReponse(`${calcul.module}-${calcul.niveau}`) : [];
+        // (Lot « petits défauts d'écran », 19/12/2026, vérification de nuit
+        // du 17/12 : un dessin à étapes — « 10 % de 1 500 = 1 500 ÷ 10 = □ »
+        // dans « 1 050 = □ % de 1 500 » (P3-2) — a des réponses plus longues
+        // que celles du niveau ; mesurée sur « 00 », la case s'élargissait au
+        // 3e chiffre et le calcul rapetissait pendant la frappe.)
+        const etapes = question && question.dessinEtapes && Array.isArray(question.dessinEtapes.etapes) ? question.dessinEtapes.etapes : [];
+        const enPlus = etapes.filter(e => e && typeof e.reponse === "number" && typeof e.ecrite !== "string").map(e => e.reponse);
+        return calcul ? CORE.modelesReponse(`${calcul.module}-${calcul.niveau}`, enPlus) : [];
       }
       function fixerLargeurCases() {
         const expression = $("expression");
@@ -4911,8 +5038,16 @@
           // (Même lot : « Le plus petit multiple commun » puis « de 14 et 6 : □ »
           // — sur une ligne, il sortait du cadre à 360 px.)
           [new RegExp(`(?<=commun)${B}+(?=de${B})`), 0, false],
+          // (Lot « petits défauts d'écran », 19/12/2026, vérification de nuit
+          // du 17/12 : à 360 px, « taux de variation entre −3 et −1 = □ »
+          // ne tenait pas sous « f(𝑥) = 𝑥² » et laissait « = □ » seul sur sa
+          // ligne ; il se coupe avant « entre » : « taux de variation » puis
+          // « entre −3 et −1 = □ ».)
+          [new RegExp(`(?<=variation)${B}+(?=entre${B})`), 0, false],
           [new RegExp(`;${B}+`, "g"), 1, true, true],
-          [new RegExp(`${B}:${B}+(?=[a-zA-Zà-ÿ]|\uD835)`, "g"), 2, true, true],
+          // (Même lot : « 𝑥² + 4𝑥 + 2 : Δ = □ » se coupe après « : », pas
+          // avant « = □ » — Δ compte comme une lettre.)
+          [new RegExp(`${B}:${B}+(?=[a-zA-Zà-ÿΔ]|\uD835)`, "g"), 2, true, true],
           [new RegExp(`${B}+(?==)`, "g"), 0, true]
         ];
         // (Le texte du calcul avant un nœud, pour savoir si une coupure tombe

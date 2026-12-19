@@ -21,7 +21,8 @@ const css = lire("outils/calcul_mental/defi_calcul.css");
 
 test("les coupures : après « ; » hors parenthèses, après « : » devant la question", () => {
   assert.match(page, /\[new RegExp\(`;\$\{B\}\+`, "g"\), 1, true, true\]/);
-  assert.match(page, /\[new RegExp\(`\$\{B\}:\$\{B\}\+\(\?=\[a-zA-Zà-ÿ\]\|\\uD835\)`, "g"\), 2, true, true\]/);
+  // (Lot « petits défauts d'écran », 19/12/2026 : « Δ » compte comme une lettre, « 𝑥² + 4𝑥 + 2 : Δ = □ ».)
+  assert.match(page, /\[new RegExp\(`\$\{B\}:\$\{B\}\+\(\?=\[a-zA-Zà-ÿΔ\]\|\\uD835\)`, "g"\), 2, true, true\]/);
   assert.match(page, /for \(const \[motif, garde, fin, horsParentheses\] of FACONS\)/);
   assert.match(page, /const dedans = texte =>/);
   // « ; » et « : » passent avant la coupure devant le dernier « = ».
@@ -45,8 +46,8 @@ test("la barre de fraction prend la largeur de la plus large des parties", () =>
 });
 
 test("le cache", () => {
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261219-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-5`)));
+  assert.match(page, /defi_calcul\.css\?v=20261219-5/);
 });
 
 test("« Le plus petit multiple commun » puis « de 14 et 6 : □ »", () => {
