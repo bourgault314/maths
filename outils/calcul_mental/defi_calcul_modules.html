@@ -5329,7 +5329,7 @@
         const dessins = ecris.dessins;
         const dessin = dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
         const etape = ecris.etapes[faites];
-        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse) : dessin;
+        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte) : dessin;
       }
       // Correctif du lot 6 « programmes 2 » : une consigne peut changer à
       // chaque ligne faite (`ecris.consignes[k]`) — « 3/5 = (3 × ?)/(5 × ?) »,
