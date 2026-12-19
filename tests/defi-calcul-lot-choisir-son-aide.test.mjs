@@ -68,8 +68,9 @@ test("la page : le tour sur le même calcul, le bouton, pas de « Revoir la leç
   // « Aide suivante » : l'aide d'après, sur le même calcul, rien n'est compté.
   assert.match(page, /enCas\.aideSuivante && aideSuivanteDuTour\(state\.serie, enCas\)\) return;/);
   assert.match(page, /question\.tourIndex = \(\(question\.tourIndex \|\| 0\) \+ 1\) % tour\.length;/);
-  // Gwenaël, 19/12 : rien ajouté dans la bulle « Tu as fait la leçon ».
+  // Gwenaël, 19/12 : plus de bulle de reprise, ni de lien dedans.
   assert.doesNotMatch(page, /dc-revoir-lecon/);
+  assert.doesNotMatch(page, /"Tu as fait la leçon\. Essaie chaque cas\."/);
   const css = lire("outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.actions \.lien-ne-sais-pas\.aide-suivante \{/);
   assert.match(css, /\.question\.aide-rappel \.dc-aide \{ order: -1; \}/);

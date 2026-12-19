@@ -8465,12 +8465,12 @@
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
             annoncePetite = annonce.textContent;
-          } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
-            // Lot F4 : la reprise d'un J'apprends arrêté la veille.
-            // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
-            annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
-            annonce.hidden = false;
           }
+          // (Lot F4 puis « parcours d'une étoile » : une bulle « On reprend là
+          // où tu en étais. » / « Tu as fait la leçon. Essaie chaque cas. » au
+          // 1er calcul d'une reprise. Retirée le 19/12/2026 à la demande de
+          // Gwenaël : elle prenait de la place au milieu de l'exercice. Le
+          // panneau de l'étoile, sur la carte, le dit déjà.)
           // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
           // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
           // dizaines. » est une vraie aide — elle s'écrit en vert dans le
