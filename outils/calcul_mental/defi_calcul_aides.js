@@ -7485,11 +7485,13 @@
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
       const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
-      // (V9, 19/12 : une réponse à plusieurs cases — « □𝑥 □ », « 𝑥 = □ ou
-      // □ » — : chaque case tapée s'écrit à sa place dans le dessin
-      // (`miroirs`, le « ? » de chaque case), comme les cases miroirs.)
-      const caseMiroir = etat === "cherche" && texte === "?" && Array.isArray(o.miroirs) ? o.miroirs.indexOf(m.cache) : -1;
-      if (caseMiroir >= 0) { span("?", couleur, Boolean(m.exp), ` class="dc-miroir" data-case="${caseMiroir}" data-vide="?"`); return; }
+      // (V9 : une case vide qui vaut une case de la réponse — « un
+      // positif », « un négatif » — recopie ce que l'élève tape.)
+      const miroir = etat === "cherche" && texte === "" && Array.isArray(o.miroirsDe) ? o.miroirsDe.find(x => x.cache === m.cache) : null;
+      if (miroir) {
+        spans += `<tspan class="dc-miroir" data-case="${miroir.case}" data-vide=""${m.exp ? ` font-size="${petit}"` : ""} fill="${couleur}"></tspan>`;
+        return;
+      }
       if (m.exp) { span(texte, couleur, true); return; }
       // (« 10⁻⁵ » écrit dans un morceau : les chiffres en exposant montent.)
       String(texte).split(/(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).forEach(bout => {
@@ -8107,6 +8109,11 @@
         const remplissage = etat === "trouve" ? "#e5f7eb" : etat === "cherche" ? "#fff" : fond;
         let r = `<rect x="${(x - w / 2).toFixed(1)}" y="${yb}" width="${w}" height="44" rx="9" fill="${remplissage}" stroke="${bord}" stroke-width="${vide ? 2 : 2.6}"/>`;
         if (!vide) r += t3Morceaux(o, [lus[i]], x, yb + 31, {taille}).s;
+        else {
+          // (V9 : la case vide recopie ce que l'élève tape.)
+          const miroir = Array.isArray(o.miroirsDe) ? o.miroirsDe.find(z => z.cache === lus[i].cache) : null;
+          if (miroir) r += `<text class="dc-miroir" data-case="${miroir.case}" data-vide="" x="${x.toFixed(1)}" y="${yb + 31}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${T3D.bleu}"></text>`;
+        }
         return r;
       };
       const xg = cx - 118;
@@ -8855,7 +8862,11 @@
   const LITTERAL = Object.freeze({largeur: 380, tuileV: "#6cc070", tuileVB: "#2e7d32", tuileR: "#e8483e", tuileRB: "#a61b13", texteTuile: "#10261a"});
   const litTrouve = (o, id) => !o.masque || Boolean(o.donne) || (o.trouves || []).includes(id);
   // Une ligne : du texte et des {id, v} — « ? » tant que pas trouvé.
-  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : "?")).join("");
+  // (V9 : `miroirsLit`, le « ? » de chaque case — il recopie ce que
+  // l'élève tape.)
+  const litMiroir = (o, id, suite = "") => (o.miroirsLit && o.miroirsLit[id] !== undefined
+    ? ` class="dc-miroir" data-case="${o.miroirsLit[id]}" data-vide="?"${suite ? ` data-suite="${suite}"` : ""}` : "");
+  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : litMiroir(o, m.id) ? `<tspan${litMiroir(o, m.id)}>?</tspan>` : "?")).join("");
   const litLigneFinie = (o, ligne) => ligne.every(m => typeof m === "string" || litTrouve(o, m.id));
   const litCouleurLigne = (o, ligne, attente = EQUATION.bleu) => (!litLigneFinie(o, ligne) ? attente : o.donne ? EQUATION.encre : EQUATION.vert);
   // (La largeur d'un texte, à peu près : pour placer les cadres des familles.)
@@ -8917,7 +8928,7 @@
       const vert = o.donne ? encre : EQUATION.vert;
       const [ecrit, couleur, fond] = !cherche ? [texte, encre, "#fff"] : trouve ? [texte, vert, o.donne ? "#fff" : vertClair] : ["?", bleu, clair];
       let r = `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fond}" stroke="${encre}" stroke-width="2"/>`
-        + `<text x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
+        + `<text${cherche && !trouve ? litMiroir(o, id, (nombreDe(texte) || {suite: ""}).suite) : ""} x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
       if (cherche) r += `<rect x="${x + 1.7}" y="${y + 1.7}" width="${cw - 3.4}" height="${ch - 3.4}" fill="none" stroke="${trouve ? vert : bleu}" stroke-width="3.5"/>`;
       return r;
     };
@@ -9042,7 +9053,7 @@
     return litFamilles(o);
   }
   function decrireLitteral(o) {
-    const ligne = l => litLigne(o, l).replace(/\?/g, "un nombre à trouver");
+    const ligne = l => litLigne(o, l).replace(/<[^>]+>/g, "").replace(/\?/g, "un nombre à trouver");
     if (o.sorte === "familles") {
       const xs = o.termes.filter(t => t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
       const ns = o.termes.filter(t => !t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
@@ -9670,7 +9681,7 @@
       + `<line x1="${x0 - 3}" y1="${y0 - u1 - 10}" x2="${x0 - 3}" y2="${y0 + H + 4}" stroke="${encre}" stroke-width="2"/>`;
     const yl = y0 + H + 40;
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
-    const aria = `Le rectangle de tuiles : en haut, ${o.b} tuiles ${LETTRE_X} ; à gauche, ${o.a} tuiles ${o.gaucheX ? LETTRE_X : "1"} ; dedans, ${rempli ? `${o.a * o.b} tuiles ${o.gaucheX ? `${LETTRE_X}²` : LETTRE_X}` : "les cases à remplir"}. ${litLigne(o, o.ligne).replace(/\?/g, "un nombre à trouver")}.`;
+    const aria = `Le rectangle de tuiles : en haut, ${o.b} tuiles ${LETTRE_X} ; à gauche, ${o.a} tuiles ${o.gaucheX ? LETTRE_X : "1"} ; dedans, ${rempli ? `${o.a * o.b} tuiles ${o.gaucheX ? `${LETTRE_X}²` : LETTRE_X}` : "les cases à remplir"}. ${litLigne(o, o.ligne).replace(/<[^>]+>/g, "").replace(/\?/g, "un nombre à trouver")}.`;
     return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${aria}">${s}</svg>`;
   }
   // La tuile 𝑥² (bleu clair : ni le vert « trouvé », ni le vert des tuiles 𝑥).
@@ -9756,9 +9767,121 @@
     "escalier-puissances", "equation", "parts", "cube", "ligne-scientifique", "litteral", "arbre-facteurs"]);
   function dessinerImage(image) {
     if (!image) return "";
-    const svg = dessinerImageSeul(image);
-    return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b/, "<svg data-un-point=\"1\"") : svg;
+    const svg = image.miroirsDe && (image.masque || image.miroirsVu) ? marquerMiroirs(image) : dessinerImageSeul(image);
+    return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
+  // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
+  // `miroirsDe` (le cœur : le « ? » qui vaut chaque case) — le dessin se
+  // dessine une 2e fois avec ce « ? » connu ; les textes qui passent de
+  // « ? » à la valeur de la case deviennent la case miroir (`dc-miroir`,
+  // la page y écrit ce que l'élève tape ; `data-suite`, ce qui suit le
+  // nombre, « 𝑥² »). Les deux dessins doivent avoir les mêmes textes, sinon
+  // rien n'est marqué.
+  const FEUILLE = /<(text|tspan)((?:\s[^>]*)?)>([^<]*)<\/\1>/g;
+  const nombreDe = t => {
+    const x = /^([+−-]?)\s*(𝑥.*)$/.exec(String(t).trim());
+    if (x) return {n: x[1] && x[1] !== "+" ? -1 : 1, suite: x[2]};
+    const m = /^\(?([+−-]?)\s*(\d[\d\s\u00a0\u202f]*(?:,\d+)?)(.*)$/.exec(String(t).trim());
+    if (!m) return null;
+    const n = Number(m[2].replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    return Number.isFinite(n) ? {n: m[1] && m[1] !== "+" ? -n : n, suite: m[3].replace(/\)$/, "").trim()} : null;
+  };
+  // Les « ? » de `a` et ce qu'ils deviennent dans `b` : les textes communs
+  // s'alignent (la plus longue suite commune) ; entre deux textes communs,
+  // un « ? » prend le texte d'en face (s'il est seul, avec les exposants
+  // qui le suivent : « 4𝑥 », « 2 » → « 4𝑥² »).
+  function pointsDevenus(a, b) {
+    const n = a.length;
+    const m = b.length;
+    // (Autant de textes des deux côtés : face à face.)
+    if (n === m) return a.map((t, i) => [i, b[i]]).filter(([i, t]) => a[i].trim() === "?" && t !== a[i]);
+    if (n * m > 250000) return [];
+    const L = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i -= 1) for (let j = m - 1; j >= 0; j -= 1) L[i][j] = a[i] === b[j] && a[i].trim() !== "?" ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const paires = [];
+    let i = 0;
+    let j = 0;
+    let ai = 0;
+    let bj = 0;
+    const EXP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+    const bloc = (i1, j1) => {
+      const as = [];
+      for (let k = ai; k < i1; k += 1) as.push(k);
+      const bs = b.slice(bj, j1);
+      const points = as.filter(k => a[k].trim() === "?");
+      if (!points.length || !bs.length) return;
+      if (as.length === bs.length) as.forEach((k, x) => { if (a[k].trim() === "?") paires.push([k, bs[x]]); });
+      else if (as.length === 1) paires.push([as[0], bs[0] + bs.slice(1).map(t => (/^−?\d+$/.test(t) ? t.replace("−", "⁻").replace(/\d/g, c => EXP[c]) : t)).join("")]);
+      else if (bs.length > as.length) {
+        // (Des exposants en plus en face : chacun suit le texte d'avant.)
+        let reste = bs.length - as.length;
+        let q = 0;
+        for (const k of as) {
+          let vu = bs[q++];
+          while (reste > 0 && q < bs.length && /^−?\d+$/.test(bs[q]) && !/^−?\d+$/.test(vu)) { vu += bs[q++].replace("−", "⁻").replace(/\d/g, c => EXP[c]); reste -= 1; }
+          if (a[k].trim() === "?") paires.push([k, vu]);
+        }
+      }
+    };
+    while (i < n && j < m) {
+      if (a[i] === b[j] && a[i].trim() !== "?") { bloc(i, j); i += 1; j += 1; ai = i; bj = j; }
+      else if (L[i + 1][j] >= L[i][j + 1]) i += 1;
+      else j += 1;
+    }
+    bloc(n, m);
+    return paires;
+  }
+  function marquerMiroirs(image) {
+    const sans = Object.assign({}, image, {miroirsDe: undefined, miroirsVu: undefined});
+    // (Un dessin qui a déjà ses cases miroirs les garde.)
+    const deja = dessinerImageSeul(sans);
+    if (/class="(dc-miroir|dc-tf-a-remplir)/.test(deja)) return deja;
+    const svg = dessinerImageSeul(image);
+    const feuilles = [...svg.matchAll(FEUILLE)];
+    const textes = feuilles.map(f => f[3]);
+    const marques = new Map();
+    image.miroirsDe.forEach(m => {
+      // (Un « ? » connu par son numéro, `cache` ; sinon, le dessin tout
+      // montré, `masque: false`.)
+      const montre = Number.isInteger(m.cache) ? Object.assign({}, sans, {connus: [...(image.connus || []), m.cache]}) : image.miroirsVu || Object.assign({}, sans, {masque: false});
+      const autre = [...dessinerImageSeul(montre).matchAll(FEUILLE)].map(f => f[3]);
+      const vus = [];
+      const paires = pointsDevenus(textes, autre);
+      // (Le tableau de numération : un « ? » par chiffre — les chiffres
+      // tapés s'y écrivent un à un, comme au tableau à flèches.)
+      const chiffres = paires.filter(([i, vu]) => /^\d$/.test(String(vu).trim()) && !marques.has(i));
+      if (m.case === "seul" && chiffres.length >= 2 && chiffres.length === paires.length
+        && chiffres.map(([, vu]) => String(vu).trim()).join("") === String(m.valeur).replace(/[^\d]/g, "")) {
+        chiffres.forEach(([i], k) => marques.set(i, {chiffre: k}));
+        return;
+      }
+      paires.forEach(([i, vu]) => {
+        const lu = nombreDe(String(vu).replace(/\u00a0/g, " "));
+        if (!marques.has(i) && lu && Math.abs(Math.abs(lu.n) - Math.abs(m.valeur)) < 1e-9 && !/^[\d,]/.test(lu.suite) && lu.suite.length <= 3) vus.push({i, exact: Math.abs(lu.n - m.valeur) < 1e-9, suite: lu.suite});
+      });
+      // (« 1 ÷ 10³ = 10^? » : le « ? » qui vaut −3, pas celui qui vaut 3.)
+      const justes = vus.some(v => v.exact) ? vus.filter(v => v.exact) : vus;
+      justes.forEach(v => marques.set(v.i, {case: m.case, suite: v.suite}));
+    });
+    if (!marques.size) return svg;
+    let fin = "";
+    let depuis = 0;
+    feuilles.forEach((f, i) => {
+      const mq = marques.get(i);
+      if (!mq) return;
+      if (mq.chiffre !== undefined) {
+        fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-tf-a-remplir" data-ordre="${mq.chiffre}"${f[2].replace(/\sclass="[^"]*"/, "")}>?</${f[1]}>`;
+        depuis = f.index + f[0].length;
+        return;
+      }
+      const attrs = f[2].replace(/\sclass="[^"]*"/, "");
+      const suite = mq.suite ? ` data-suite="${mq.suite.replace(/"/g, "&quot;")}"` : "";
+      fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="?"${suite}${attrs}>?</${f[1]}>`;
+      depuis = f.index + f[0].length;
+    });
+    return fin + svg.slice(depuis);
+  }
+
   function dessinerImageSeul(image) {
     if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);

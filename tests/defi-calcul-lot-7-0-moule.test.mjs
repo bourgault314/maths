@@ -97,6 +97,9 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot « aides de la recherche », V4 à V7, 18/12 : une question à la
         // fois, la ligne du calcul se complète seule — testé à son lot.)
         if (d && d.finSeule) return;
+        // (V9, 19/12 : une question par « ? », la suivante à son tour
+        // — `unSeul` ; testé à son lot.)
+        if (d && d.dessins && d.dessins[0] && d.dessins[0].unSeul) return;
         if (!multiSauts(aide)) { assert.equal(d, null, `${cle} ${calcul.texte} : pas de droite à sauts, pas d'étapes`); return; }
         vus += 1;
         niveaux.add(cle);
