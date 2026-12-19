@@ -315,7 +315,7 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
     assert.equal(aide.outil, OUTILS[cle], c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(/[>\s ]\?[<\s ]/.test(svg), `${c.texte} : ce qui est cherché`);
+    assert.ok(/[>\s ]\?[<\s ]/.test(svg) || svg.includes("data-cherche"), `${c.texte} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
     const textes = (svg.match(/>[^<>]+</g) || []).join(" ");
     assert.ok(!/\d\s*\/\s*\d/.test(textes), `${c.texte} : une barre oblique dans le dessin`);
     const fin = AIDES.dessinerImage(f.image(c));
@@ -349,7 +349,8 @@ test("règle 40 : l'aide ne donne pas la réponse — ni écrite, ni sous une ac
   assert.match(t1.etiquette, /^× 10[⁰¹²³⁴⁵⁶⁷⁸⁹]$/);
   const t2 = fiche("X4").aide(imposé("X4-1", "70 000 = 7 × 10^□"));
   assert.equal(t2.masque, true);
-  assert.match(AIDES.dessinerImage(t2), /× 10<tspan dy="-6" font-size="12" font-weight="800">\?<\/tspan>/);
+  // (Lot « des cases, plus de ? », 19/12 : « × 10 » puis une petite case vide, en exposant.)
+  assert.match(AIDES.dessinerImage(t2), />× 10<\/text><rect data-cherche="" [^>]*height="15"/);
 });
 
 test("la chaîne serrée : l'accolade colle aux facteurs (« trop éloignée », Gwenaël, 05/12)", () => {

@@ -99,3 +99,40 @@ test("cases, plus de ? : le tableau à flèches, J'écris et l'aide", () => {
     if (aide.includes("dc-tableau")) assert.ok(!textes(aide.slice(aide.indexOf('class="dc-tableau"'))).includes("?"), `${cle} aide ${calcul.texte}`);
   }
 });
+
+//  3) la droite à sauts (CP, CE1) : plus de « ? » ; une case vide à la
+//     largeur de son nombre, « + □ » sur un saut ; dans J'écris, la case qui
+//     recopie est celle que la ligne demande.
+const DROITES = ["A1-3", "A1-8", "A1-9", "A10-2", "A10-3", "A10-5", "A11-3", "A11-4", "A2-3", "A2-4", "A2-5", "A4-1", "A4-2", "A4-3", "A4-4", "A5-1", "A5-2", "A5-3", "A5-4", "A5-5", "A6-1", "A6-2", "A6-3", "A6-4", "A7-1", "A7-2", "A7-3", "A8-1", "A8-2"];
+const droiteDe = x => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === "droite-sauts") return x;
+  for (const v of Object.values(x)) { const t = droiteDe(v); if (t) return t; }
+  return null;
+};
+test("cases, plus de ? : la droite à sauts, J'écris et l'aide", () => {
+  for (const cle of DROITES) {
+    for (let g = 1; g <= 15; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      assert.ok(tire, cle);
+      tire.ecris.etapes.forEach((etape, k) => {
+        const brut = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+        if (!droiteDe(brut)) return;
+        const image = AIDES.avecCasesARemplir(brut, etape.reponse);
+        const d = droiteDe(image);
+        const svg = AIDES.dessinerImage(image);
+        assert.ok(!textes(svg).some(t => /\?/.test(t)), `${cle} ${tire.calcul.texte} ligne ${k + 1}`);
+        const valeurs = [d.depart];
+        d.sauts.forEach(s => valeurs.push(valeurs[valeurs.length - 1] + s.val));
+        if (/^p\d+$/.test(d.remplir)) assert.ok(Math.abs(valeurs[Number(d.remplir.slice(1))] - Number(etape.reponse)) < 1e-9, `${cle} ligne ${k + 1}`);
+        if (/^s\d+$/.test(d.remplir)) assert.equal(Math.abs(d.sauts[Number(d.remplir.slice(1))].val), Number(etape.reponse));
+        assert.equal((svg.match(/dc-miroir/g) || []).length, d.remplir ? 1 : 0, `${cle} ligne ${k + 1}`);
+      });
+    }
+    for (const calcul of CORE.genererSerie(cle, {graine: 5, genre: "entraine", total: 6})) {
+      const aide = CORE.aideDe(calcul);
+      if (droiteDe(aide)) assert.ok(!textes(AIDES.dessinerImage(aide)).some(t => /\?/.test(t)), `${cle} aide ${calcul.texte}`);
+    }
+  }
+});
+

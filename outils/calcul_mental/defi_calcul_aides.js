@@ -745,6 +745,16 @@
       + `<line x1="14" y1="${y}" x2="${W - 14}" y2="${y}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const enCours = Array.isArray(o.enCours) ? o.enCours : [];
+    // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
+    // de « ? » sur la droite ; une case vide, déjà à la largeur de son
+    // nombre (rien ne bouge quand il est trouvé). `remplir` dit la case qui
+    // recopie ce qui est tapé : « p2 » (le point de rang 2), « s0 » (le
+    // saut 0), « » aucune. Sans `remplir`, la seule case cherchée, s'il n'y
+    // en a qu'une.)
+    const lesInconnues = [...(Array.isArray(o.inconnues) ? o.inconnues : []), ...(Number.isInteger(o.inconnue) ? [o.inconnue] : [])];
+    const lesMasques = o.sauts.map((saut, i) => (saut.masque && !saut.vide && !saut.cache ? i : -1)).filter(i => i >= 0);
+    const remplir = o.remplir !== undefined ? o.remplir
+      : lesInconnues.length + lesMasques.length === 1 ? (lesInconnues.length ? `p${lesInconnues[0]}` : `s${lesMasques[0]}`) : "";
     const premierEnCours = enCours.length ? Math.min(...enCours) : Infinity;
     o.sauts.forEach((saut, index) => {
       if (saut.cache) return;
@@ -776,7 +786,8 @@
         s += `<path ${arc} stroke="${couleur}" stroke-width="${gras ? 5.5 : 3.5}"${retour && !suivi ? ' stroke-dasharray="7 5"' : ""} marker-end="url(#${id}-${retour ? "o" : "b"})"/>`;
       }
       const texte = etiquetteSaut(saut);
-      const lw = Math.max(texte.length, saut.vide ? 3 : 0) * T.car + T.pilule;
+      const masque = saut.masque && !saut.vide;
+      const lw = Math.max(masque ? etiquetteSaut({val: saut.val}).length : texte.length, saut.vide ? 3 : 0) * T.car + T.pilule;
       // Le petit retour a son étiquette à côté, à droite : sur l'arc, elle
       // cacherait la pointe du grand saut.
       // Quand on ne fait que reculer (523 − 3 − 4), l'étiquette reste sur l'arc.
@@ -791,8 +802,17 @@
       const audessus = detour && o.boulier;
       const lx = dessus || audessus ? Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, mx)) : mx;
       const ly = dessus ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
-      s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`
-        + `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
+      s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`;
+      if (masque) {
+        // « + □ » : le signe, puis une case vide à la place du nombre.
+        const gx = lx - lw / 2 + T.pilule / 2;
+        const bx = gx + 1.6 * T.car;
+        const bw = lx + lw / 2 - T.pilule / 2 + 4 - bx;
+        const miroir = remplir === `s${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
+        s += `<text x="${gx}" y="${ly + (g.serree ? 3 : 4)}" font-size="${T.saut}" fill="${couleur}">${saut.val < 0 ? "−" : "+"}</text>`
+          + `<rect data-cherche="" x="${bx}" y="${ly - T.haut / 2 + 1}" width="${bw}" height="${T.haut - 6}" rx="4" fill="#fff" stroke="${couleur}" stroke-width="2"/>`
+          + `<text${miroir} x="${bx + bw / 2}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut - 1}" font-weight="700" fill="${couleur}"></text>`;
+      } else s += `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
       if (etat) s += "</g>";
     });
     const inconnues = Array.isArray(o.inconnues) ? o.inconnues : [];
@@ -807,13 +827,13 @@
       }
       const inconnue = o.inconnue === index || inconnues.includes(index);
       const acquis = Array.isArray(o.acquis) && o.acquis.includes(index);
-      const texte = inconnue ? "?" : nombre(valeur);
-      const w = Math.max(T.mini, texte.length * T.carPoint + 18);
+      const texte = inconnue ? "" : nombre(valeur);
+      const w = Math.max(T.mini, nombre(valeur).length * T.carPoint + 18);
       const style = acquis ? ["#e5f7eb", "#147447", "#147447", 2.5] : inconnue ? ["#fff", "#0755b8", "#0755b8", 3.5] : ["#fff", "#9fb6c6", "#143451", 2];
       const hp = T.point + 13;
       s += `<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`
-        + `<rect x="${x - w / 2}" y="${y + 15}" width="${w}" height="${hp}" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
-        + `<text x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>`;
+        + `<rect${inconnue ? ' data-cherche=""' : ""} x="${x - w / 2}" y="${y + 15}" width="${w}" height="${hp}" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
+        + `<text${inconnue && remplir === `p${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>`;
     });
     // Lot C4a (planches 9 à 13, validées le 22/11) : deux sauts, et la
     // dizaine passée par le petit saut marquée d'un trait plus long et de
@@ -1440,7 +1460,7 @@
       const chiffreHaut = plan.haut.has(rang) ? (o.haut === "cherche" ? "" : plan.haut.get(rang)) : "";
       const hautVert = o.haut === "trouve" && plan.haut.has(rang);
       const hautBleu = o.haut === "cherche" && plan.haut.has(rang);
-      s += `<rect x="${x(rang) + 1}" y="${yHaut}" width="${C - 2}" height="${R}" rx="9" fill="${hautVert ? "#e5f7eb" : hautBleu ? "#fff" : "#e9eef2"}" stroke="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}" stroke-width="${hautVert ? 2.5 : 2}"/>`
+      s += `<rect${hautBleu ? ' data-cherche=""' : ""} x="${x(rang) + 1}" y="${yHaut}" width="${C - 2}" height="${R}" rx="9" fill="${hautVert ? "#e5f7eb" : hautBleu ? "#fff" : "#e9eef2"}" stroke="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}" stroke-width="${hautVert ? 2.5 : 2}"/>`
         + (hautBleu && remplir === "haut" ? `<text class="dc-tf-a-remplir" data-ordre="${ordreHaut++}" x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>` : "")
         + (chiffreHaut ? `<text x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="${hautBleu ? 22 : 27}"${hautVert ? ' font-weight="700"' : ""} fill="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}">${chiffreHaut}</text>` : "");
       const zero = plan.zeros.includes(rang);
@@ -1454,8 +1474,8 @@
       const cherche = o.inconnue && (fleche || zero) && !trouve;
       const chiffreBas = cherche ? "" : fleche ? fleche.chiffre : zero ? "0" : "";
       s += zero
-        ? `<rect x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
-        : `<rect x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
+        ? `<rect${cherche ? ' data-cherche=""' : ""} x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
+        : `<rect${cherche ? ' data-cherche=""' : ""} x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
       // Lot « aides validées » (A-2, 15/12/2026, idée de Gwenaël du 07/12) :
       // dans l'aide (pas dans J'écris, où l'on tape autre chose), chaque « ? »
       // du bas porte son rang, de gauche à droite — la page y écrit les
@@ -1490,7 +1510,7 @@
       const tient = Array.from(nombre(o.p).replace(/\s/g, "")).length * taille * 0.6 <= bw - 4;
       const miroir = remplir === "etiquette" && tient ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
       return s + `<text x="${gx}" y="${yc + 6}" font-size="16" fill="#0755b8">${avant}</text>`
-        + `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#0755b8" stroke-width="2"/>`
+        + `<rect data-cherche="" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#0755b8" stroke-width="2"/>`
         + `<text${miroir} x="${bx + bw / 2}" y="${by + bh - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="#0755b8"></text></svg>`;
     }
     s += `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
@@ -1512,6 +1532,15 @@
         const remplir = x.inconnue && meme(x.arrivee) && x.haut !== "cherche" ? "bas"
           : x.haut === "cherche" && meme(x.depart) ? "haut"
             : x.masque && !x.etiquetteTrouvee && meme(x.p) ? "etiquette" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "droite-sauts" && Array.isArray(x.sauts)) {
+        const valeurs = [x.depart];
+        x.sauts.forEach(saut => valeurs.push(valeurs[valeurs.length - 1] + saut.val));
+        const inconnues = [...(Array.isArray(x.inconnues) ? x.inconnues : []), ...(Number.isInteger(x.inconnue) ? [x.inconnue] : [])];
+        const point = inconnues.filter(i => meme(valeurs[i])).sort((a, b) => a - b)[0];
+        const saut = x.sauts.findIndex(sa => sa.masque && !sa.vide && !sa.cache && meme(Math.abs(sa.val)));
+        const remplir = point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
         return Object.assign({}, x, {remplir});
       }
       let change = false;
@@ -2816,7 +2845,7 @@
             s += caseATaper(x + 3, y0, ws[k] - 6, 42, police);
             return;
           }
-          s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : etat === "cherche" ? 3 : 2.5}"/>`;
+          s += `<rect${etat === "cherche" ? ' data-cherche=""' : ""} x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : etat === "cherche" ? 3 : 2.5}"/>`;
           // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël :
           // la case cherchée est vide, bord bleu, et recopie ce que l'élève
           // tape en bas, chiffre après chiffre — `dc-miroir`, comme le
