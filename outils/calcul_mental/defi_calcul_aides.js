@@ -7142,7 +7142,7 @@
     s += `<text x="${W / 2}" y="${148}" text-anchor="middle" font-size="19" font-weight="800" fill="${!cache ? "#143451" : vu ? vert : "#0755b8"}">${texte}</text>`;
     let H = 164;
     if (o.suite) {
-      const dedans = dessinerImage(o.suite);
+      const dedans = dessinerImageSeul(o.suite);
       const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(dedans);
       if (m) {
         const [w, h] = [Number(m[1]), Number(m[2])];
@@ -7473,18 +7473,23 @@
     let enHaut = false;
     let largeur = 0;
     let spans = "";
-    const span = (texte, couleur, exposant) => {
+    const span = (texte, couleur, exposant, miroir = "") => {
       if (!texte) return;
       const dy = exposant && !enHaut ? -haut : !exposant && enHaut ? haut : 0;
       enHaut = exposant;
       largeur += chaineLargeur(texte, exposant ? petit : taille);
-      spans += `<tspan${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${String(texte).replace(/ /g, " ")}</tspan>`;
+      spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${String(texte).replace(/ /g, " ")}</tspan>`;
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
       const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
+      // (V9, 19/12 : une réponse à plusieurs cases — « □𝑥 □ », « 𝑥 = □ ou
+      // □ » — : chaque case tapée s'écrit à sa place dans le dessin
+      // (`miroirs`, le « ? » de chaque case), comme les cases miroirs.)
+      const caseMiroir = etat === "cherche" && texte === "?" && Array.isArray(o.miroirs) ? o.miroirs.indexOf(m.cache) : -1;
+      if (caseMiroir >= 0) { span("?", couleur, Boolean(m.exp), ` class="dc-miroir" data-case="${caseMiroir}" data-vide="?"`); return; }
       if (m.exp) { span(texte, couleur, true); return; }
       // (« 10⁻⁵ » écrit dans un morceau : les chiffres en exposant montent.)
       String(texte).split(/(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/).forEach(bout => {
@@ -8462,7 +8467,7 @@
     ? {masque: chaineEtat(o, bloc.cache) === "cherche"}
     : {masque: o.masque, trouves: o.trouves, fini: o.fini, connus: o.connus});
   function t3pImage(o, bloc) {
-    const dedans = dessinerImage(Object.assign({}, bloc.image, t3pEtatDe(o, bloc)));
+    const dedans = dessinerImageSeul(Object.assign({}, bloc.image, t3pEtatDe(o, bloc)));
     const m = /^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(dedans);
     if (!m) return {w: 0, h: 0, draw: () => ""};
     const vb = /viewBox="([^"]+)"/.exec(m[1]);
@@ -8591,7 +8596,7 @@
     const ligne = morceaux => morceaux.map(lu).join("");
     const bloc = b => {
       if (b.ligne) return ligne(b.ligne);
-      if (b.image) return ((/aria-label="([^"]*)"/.exec(dessinerImage(Object.assign({}, b.image, t3pEtatDe(o, b)))) || [])[1] || "");
+      if (b.image) return ((/aria-label="([^"]*)"/.exec(dessinerImageSeul(Object.assign({}, b.image, t3pEtatDe(o, b)))) || [])[1] || "");
       if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";
       if (b.cote) return b.cote.map(bloc).filter(Boolean).join(" ; ");
       if (b.cotes) return `${ligne(b.cotes.gauche)} = ${ligne(b.cotes.droite)} : ${b.cotes.op} de chaque côté`;
@@ -9069,7 +9074,7 @@
   });
   const alEchapper = texte => String(texte).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   function avecLignes(o) {
-    const dedans = o.image ? dessinerImage(o.image) : "";
+    const dedans = o.image ? dessinerImageSeul(o.image) : "";
     const m = /^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(dedans);
     let W = 0, H = 0, corps = "", label = "";
     if (m) {
@@ -9741,8 +9746,20 @@
     return `Droite : ${nombre(o.b)} et ${nombre(o.a)}, puis ${nombre(o.d)} et ${etape >= 2 ? nombre(o.r) : "un nombre à trouver"}. Les deux nombres ${sens} ensemble de ${etape >= 1 ? nombre(Math.abs(o.d - o.b)) : "?"} : l’écart ne change pas.`;
   }
 
+  // V9 (19/12, « le schéma se remplit partout ») : les dessins dont le seul
+  // « ? » est toujours la réponse de la question en cours (mesuré sur toutes
+  // les étoiles, outils/v9-point-unique) — la page y recopie ce que l'élève
+  // tape (`data-un-point`). Les autres (droites, numération, flèches…) :
+  // leur « ? » peut être autre chose, rien ne change.
+  const UN_POINT_SUR = new Set(["tableau-rang", "barre-droite", "tout-parts", "deux-barres", "fractions-chaine", "bande", "barres",
+    "facteurs", "termes", "barres-fois", "carre-quadrille", "bandes-droite", "facteurs-relatifs", "fractions-fleches",
+    "escalier-puissances", "equation", "parts", "cube", "ligne-scientifique", "litteral", "arbre-facteurs"]);
   function dessinerImage(image) {
     if (!image) return "";
+    const svg = dessinerImageSeul(image);
+    return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b/, "<svg data-un-point=\"1\"") : svg;
+  }
+  function dessinerImageSeul(image) {
     if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);
     if (image.outil === "decimaux-en-ligne") return decimauxEnLigne(image);
