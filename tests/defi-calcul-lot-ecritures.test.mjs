@@ -21,7 +21,8 @@ const css = lire("outils/calcul_mental/defi_calcul.css");
 
 test("les coupures : après « ; » hors parenthèses, après « : » devant la question", () => {
   assert.match(page, /\[new RegExp\(`;\$\{B\}\+`, "g"\), 1, true, true\]/);
-  assert.match(page, /\[new RegExp\(`\$\{B\}:\$\{B\}\+\(\?=\[a-zA-Zà-ÿ\]\|\\uD835\)`, "g"\), 2, true, true\]/);
+  // (Lot « petits défauts d'écran », 19/12/2026 : « Δ » compte comme une lettre, « 𝑥² + 4𝑥 + 2 : Δ = □ ».)
+  assert.match(page, /\[new RegExp\(`\$\{B\}:\$\{B\}\+\(\?=\[a-zA-Zà-ÿΔ\]\|\\uD835\)`, "g"\), 2, true, true\]/);
   assert.match(page, /for \(const \[motif, garde, fin, horsParentheses\] of FACONS\)/);
   assert.match(page, /const dedans = texte =>/);
   // « ; » et « : » passent avant la coupure devant le dernier « = ».

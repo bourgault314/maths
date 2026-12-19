@@ -75,6 +75,7 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", `
   ${fonction("bloqueCalcul")}
   ${fonction("pourquoiBloqueCalcul")}
   ${fonction("retenirCalcul")}
+  ${fonction("semaineCalcul")}
   ${fonction("lireFicheCalcul")}
   ${fonction("periodeDeCalcul")}
   ${fonction("bilanPeriodeCalcul")}

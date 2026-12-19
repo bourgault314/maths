@@ -3418,7 +3418,7 @@
     // avant et après passent avec elle dans un .dc-soude.)
     for (let i = 0; i < morceaux.length; i += 1) {
       const r = morceaux[i];
-      if (!(r.nodeType === 1 && r.classList.contains("dc-rac"))) continue;
+      if (!(r.nodeType === 1 && /(^| )dc-rac( |$)/.test(r.className || ""))) continue;
       const avant = morceaux[i - 1], apres = morceaux[i + 1];
       const debut = avant && avant.nodeType === 3 ? (avant.textContent.match(/[^ \u00a0\u202f]*$/) || [""])[0] : "";
       const fin = apres && apres.nodeType === 3 ? (apres.textContent.match(/^[^ \u00a0\u202f]*/) || [""])[0] : "";
