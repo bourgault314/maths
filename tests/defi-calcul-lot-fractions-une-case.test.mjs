@@ -21,7 +21,8 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
-const points = svg => (svg.match(/>\?</g) || []).length;
+// (Lot « des cases, plus de ? », 19/12 : un « ? » ou une case cherchée vide.)
+const points = svg => (svg.match(/>\?</g) || []).length + (svg.match(/data-cherche=""/g) || []).length;
 const cases = svg => (svg.match(/class="dc-case-tape"/g) || []).length;
 const calculs = (cle, n = 12) => {
   const vus = new Map();

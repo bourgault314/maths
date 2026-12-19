@@ -1422,7 +1422,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // Le schéma en barres : l'accolade dit « ? », la réponse n'est nulle part.
         const svg = AIDES.barres(aide);
         const etiquettes = [...svg.matchAll(/>([^<]+)<\/text>/g)].map(m => m[1]);
-        assert.ok(etiquettes.includes("?") && !etiquettes.includes(reponse), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : sous l'accolade, une case vide.)
+        assert.ok(!etiquettes.includes("?") && svg.includes("data-cherche") && !etiquettes.includes(reponse), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
         assert.ok(!AIDES.decrireBarres(aide).includes(reponse), `${cle} : le lecteur d'écran ne dit pas la réponse`);
       } else if (aide.outil === "deux-barres") {
         // Relecture 2 : les compléments d'A1-1 (10 en haut ; 4 et « ? » dessous).
@@ -1437,7 +1438,9 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const {n, d, m} = c.donnees;
         const attendu = c.forme === "somme" ? ["?", ...(n === 0 ? [d] : d === 0 ? [n] : [n, d]).map(String)]
           : c.forme === "difference" ? [String(n), String(-d), "?"] : [String(m), String(n), "?"];
-        assert.deepEqual(etiquettes, attendu, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : le nombre cherché, une case vide.)
+        assert.deepEqual(etiquettes, attendu.map(t => (t === "?" ? "" : t)), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche"), `${cle} : ${c.texte} — la case`);
         assert.deepEqual([...aide.haut], [c.forme === "difference" ? n : m]);
       } else if (aide.outil === "presque-double") {
         // Lot 3b : les presque-doubles de « Sommes jusqu'à 20 » (7 + 7 + 1 = ?).
@@ -2787,7 +2790,8 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));
   assert.deepEqual([...new Set(ys)].sort((a, b) => a - b), [46, 98], "collées : 46 + 52 = 98");
-  assert.ok(sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?"));
+  // (Lot « des cases, plus de ? » : la case cherchée, vide, plus de « ? ».)
+  assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?") && barres.includes("data-cherche"));
   assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("2"), "le décalage « ? » avant d'être écrit");
   // Le retrait, comme SPLAT! : hachuré, le nombre posé dessus, sans « − ».
   const ecart = AIDES.dessinerImage({outil: "deux-barres", sorte: "ecart", haut: [142, 14], bas: [145, 17], cherche: ["bas", 0], masque: true});

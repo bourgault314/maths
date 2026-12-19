@@ -211,7 +211,7 @@ test("lot 7b : les erreurs connues, chacune la sienne", () => {
 
 test("lot 7b : les aides écrivent un décimal avec sa virgule ; À retenir coupe ses égalités « double de », « moitié de »", async () => {
   const svg = AIDES.dessinerImage({outil: "barres", sorte: "moitie", n: 13.6, morceaux: [13, 0.6], masque: true});
-  assert.deepEqual(textesSvg(svg).filter(t => t !== "?"), ["13,6", "13", "0,6"]);
+  assert.deepEqual(textesSvg(svg).filter(t => t !== "?" && t !== ""), ["13,6", "13", "0,6"]); // (lot « des cases, plus de ? » : la case sous l'accolade, vide)
   assert.match(AIDES.dessinerImage({outil: "barres", sorte: "moitie", n: 13.6, morceaux: [13, 0.6]}).replace(/ masque/, ""), /aria-label="Schéma : la barre de 13,6 : 13 et 0,6/);
   assert.deepEqual(AIDES.bilanEnDeux("double de 13,6 = 26 + 1,2 = 27,2."), {phrase: "", calcul: "double de 13,6 = 26 + 1,2 = 27,2"});
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
