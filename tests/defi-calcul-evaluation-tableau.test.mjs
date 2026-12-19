@@ -132,7 +132,7 @@ test("la page : aucun prénom au tableau sans un clic, les étoiles s'ouvrent, r
   assert.match(PROF, /try \{ donnees = await api\(action, corps\); \} catch \(erreur\) \{\s+if \(perimee\(\)\) throw erreurPerimee\(\);\s+refusLot4Eval\(erreur\);\s+throw erreur;\s+\}\s+if \(perimee\(\)\) throw erreurPerimee\(\);\s+return donnees;/);
   // (Quatrième relecture : réussie ou refusée, une réponse arrivée après un départ est périmée — rien posé, rien dit, pas de déconnexion ; chaque départ change la génération.)
   assert.match(PROF, /const perimee = \(\) => generation !== generationEvalCalcul \|\| !classe \|\| classe\.id !== classeId;/);
-  assert.match(PROF, /function oublierLot4Eval\(\) \{\s+(?:\/\/[^\n]*\s+)*generationEvalCalcul \+= 1;\s+oublierResultatsEval\(\);\s+fermerTableauEval\(\);\s+\}/);
+  assert.match(PROF, /function oublierLot4Eval\(\) \{\s+(?:\/\/[^\n]*\s+)*generationEvalCalcul \+= 1;\s+oublierResultatsEval\(\);\s+fermerTableauEval\(\);\s+fermerProjectionEval\(\);\s+\}/);
   assert.match(PROF, /catch \(erreur\) \{ if \(!erreur\.perimee\) surErreur\(erreur, "message-dc-eval"\); \}/);
   // (Septième relecture : un geste « en vol » empêche toute lecture, même après un départ et un retour ; périmé, il fait relire ; réussi, les résultats affichés se redemandent.)
   assert.match(PROF, /if \(erreur\.perimee\) \{ relireEvalSiOublie\(\); return false; \}/);

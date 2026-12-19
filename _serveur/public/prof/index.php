@@ -1330,6 +1330,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-tab-classement li { display: flex; gap: 1em; padding: .8vh 0; border-top: 1px solid var(--line); }
   .dcv-tab-classement .r { width: 2.4em; color: var(--muted); }
   .dcv-tab-classement .n { flex: 1; font-weight: 700; }
+  /* Lot « outil de classe », mode « au tableau, réponse sur le cahier » : la
+     série de calculs projetée. Aucun prénom, rien d'enregistré. */
+  dialog.dcp-tableau { display: none; flex-direction: column; }
+  dialog.dcp-tableau[open] { display: flex; }
+  dialog.dcp-tableau:focus { outline: none; }
+  .dcp-haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: clamp(1rem, 2vw, 1.7rem); color: var(--muted); font-weight: 700; }
+  .dcp-haut b { color: var(--ink); font-size: clamp(1.2rem, 2.6vw, 2.2rem); }
+  .dcp-calcul { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; font-weight: 800; font-size: clamp(2.2rem, 8.5vw, 8rem); line-height: 1.25; overflow-wrap: anywhere; }
+  .dcp-calcul.long { font-size: clamp(1.6rem, 5.2vw, 5rem); }
+  .dcp-case { display: inline-block; width: 1.5em; height: 1.25em; border: .06em solid var(--blue); border-radius: .16em; vertical-align: middle; margin: 0 .08em; }
+  .dcp-rep { color: #1f7a50; }
+  .dcp-rep-ligne { font-size: .7em; color: #1f7a50; }
+  .dcp-choix { font-size: .45em; font-weight: 700; color: var(--muted); }
+  .dcp-calcul .dc-frac, .dcp-corrige .dc-frac { font-size: .8em; margin: 0 .12em; }
+  .dcp-calcul .dc-frac > span + span, .dcp-corrige .dc-frac > span + span { border-top-width: .07em; }
+  .dcp-calcul sup, .dcp-corrige sup { font-size: .6em; }
+  .dcp-temps { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .dcp-temps i { display: block; height: 100%; width: 100%; background: #f0b429; }
+  .dcp-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2vh; font-size: clamp(.95rem, 1.6vw, 1.4rem); color: var(--muted); }
+  .dcp-bas .dcp-dit { font-weight: 700; min-width: 9em; }
+  .dcp-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .dcp-numeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1.5vh; }
+  .dcp-numeros button { min-width: 40px; min-height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--blue-dark); font-weight: 700; }
+  .dcp-numeros button[aria-current="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .dcp-corrige { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 1.2vh 4vw; align-content: center; margin: 2vh 0 0; padding: 0; list-style: none; font-weight: 700; font-size: clamp(1.1rem, 2.6vw, 2.4rem); }
+  .dcp-corrige.long { font-size: clamp(1rem, 1.9vw, 1.7rem); }
+  .dcp-corrige li { display: flex; align-items: baseline; gap: .3em; }
+  .dcp-corrige li > span:first-child { flex: none; min-width: 2.2em; color: var(--muted); font-weight: 600; font-size: .7em; }
+  @media (max-width: 700px) { .dcp-corrige { grid-template-columns: 1fr; grid-auto-flow: row; } }
   .dcv-anciennes { margin: 8px 0 0; font-size: .9rem; }
   .dcv-anciennes ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .dcv-anciennes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
@@ -2678,6 +2707,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      Les chiffres de la classe seulement ; un prénom n'y vient que si le
      professeur clique « Afficher le classement ». -->
 <dialog id="dcv-tableau" class="dcv-tableau" aria-label="Tableau de l’évaluation, à projeter"></dialog>
+<dialog id="dcp-tableau" class="dcv-tableau dcp-tableau" aria-label="Série de calculs, à projeter"></dialog>
 
 <dialog id="secret">
   <p id="secret-texte" style="margin:0 0 10px;font-weight:600"></p>
@@ -13365,7 +13395,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // fraction à la française.
   function ecrireCalculProf(parent, texte) {
     const propre = String(texte || "").replace(/□/g, "?");
-    const motif = /(\d+|\?)\/(\d+|\?)/g;
+    // (Relecture Codex du lot « outil de classe » : « 1/1 000 » — les milliers groupés font partie du nombre.)
+    const motif = /(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)\/(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)/g;
     let debut = 0;
     let m;
     while ((m = motif.exec(propre))) {
@@ -13504,7 +13535,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         liste: "commune", graine: graineEvalApercu(), minutes: 20, nom: "",
         // (Lot « un seul outil » : « Je choisis les étoiles » — les étoiles cochées, la ceinture montrée,
         // pour qui, et, venu des groupes de besoin, ce que chacun a raté.)
-        choisies: new Set(), etageChoix: palier, pour: "classe", qui: new Set(), rates: null, selonRates: true, calculsChoix: 10};
+        choisies: new Set(), etageChoix: palier, pour: "classe", qui: new Set(), rates: null, selonRates: true, calculsChoix: 10,
+        // (Lot « outil de classe » : au tableau — le temps par calcul, 0 sans minuteur ; la réponse après chaque calcul ou toutes à la fin.)
+        secondes: 20, quand: "chaque"};
     }
     return evalApercu;
   }
@@ -14446,6 +14479,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     generationEvalCalcul += 1;
     oublierResultatsEval();
     fermerTableauEval();
+    fermerProjectionEval();
   }
   // Le serveur refuse (droit retiré, classe plus partagée, session finie) :
   // tout ce que la page gardait de l'évaluation s'en va — l'état mémorisé
@@ -14840,6 +14874,303 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // (`choix` : lot « un seul outil » — les étoiles cochées par le professeur,
   // {commune, listes, concernes} de listesChoixEval.)
   const NOM_CHOIX_EVAL = "Ton professeur te demande";
+  // --- Lot « outil de classe », mode « au tableau, réponse sur le cahier »
+  // (planche C-v1, choix de Gwenaël du 19/12/2026). Les étoiles cochées dans
+  // « Je choisis les étoiles » deviennent une série de calculs projetée en
+  // plein écran : un calcul à la fois, un minuteur si on veut, la réponse
+  // après chaque calcul ou toutes à la fin. RIEN ne part au serveur et rien
+  // n'est gardé : aucun élève, aucun prénom, aucun score. Les calculs sont
+  // tirés par le moteur, comme pour un entraînement (`passageDe`, `genererUn`).
+  const SECONDES_PROJECTION = [0, 10, 15, 20, 30, 45];
+  const motSecondesProjection = s => (s ? `${s} secondes` : "sans minuteur");
+  let projectionEval = null;   // {cles, secondes, quand, calculs, index, montree, fin, reste, pause, echeance}
+  let projectionHorloge = null;
+
+  function ligneProjectionEval(etat) {
+    const ligne = el("div", "dce-ligne");
+    const secondes = choixEval(SECONDES_PROJECTION, etat.secondes, motSecondesProjection, v => { etat.secondes = v; }, "Au tableau : le temps par calcul");
+    secondes.id = "dcp-secondes";
+    const quand = document.createElement("select");
+    quand.id = "dcp-quand";
+    quand.setAttribute("aria-label", "Au tableau : quand la réponse s’affiche");
+    [["chaque", "après chaque calcul"], ["fin", "toutes à la fin"]].forEach(([valeur, mot]) => {
+      const option = document.createElement("option");
+      option.value = valeur;
+      option.textContent = mot;
+      option.selected = etat.quand === valeur;
+      quand.append(option);
+    });
+    quand.addEventListener("change", () => { etat.quand = quand.value === "fin" ? "fin" : "chaque"; });
+    ligne.append(document.createTextNode("Au tableau :"), secondes, document.createTextNode("par calcul · la réponse s’affiche"), quand);
+    return ligne;
+  }
+
+  // La bonne réponse comme elle s'écrit (la même règle que la page de l'élève
+  // pour le corrigé d'une évaluation : « 1/24 », « < », « 7 × 4 + 3 »).
+  function reponseProjetee(calcul) {
+    const C = CALCUL_CORE;
+    if (typeof calcul.ecrite === "string" && calcul.ecrite && !calcul.cases && !Array.isArray(calcul.choix)) return calcul.ecrite.replace(/-/g, "−");
+    const ecrit = C.ecrireReponse ? C.ecrireReponse(calcul, calcul.reponse) : C.formaterNombre(calcul.reponse);
+    if (Array.isArray(calcul.choix)) {
+      if (C.caseDeComparaison && C.caseDeComparaison(calcul.texte, 0)) return (C.SENS_DE_CASE && C.SENS_DE_CASE[Number(ecrit)]) || String(ecrit);
+      if (C.caseTrigo && C.caseTrigo(calcul.texte, 0)) return (C.trigoLu && C.trigoLu(ecrit)) || String(ecrit);
+    }
+    if (calcul.cases && C.reponseLisible) return C.reponseLisible(calcul, ecrit) || String(ecrit);
+    return String(ecrit);
+  }
+  // Les calculs d'une série : une étoile cochée par calcul, autant de tours
+  // qu'il faut ; chaque calcul garde son étoile (pour ouvrir son aide).
+  function calculsProjection(cles, combien, graine) {
+    const voulues = new Set(cles);
+    const liste = (etoilesEval || []).filter(x => voulues.has(x.cle));
+    return CALCUL_EVAL.passageDe(liste, graine, combien, true).map(pose => {
+      const calcul = CALCUL_CORE.genererUn(pose.cle, CALCUL_EVAL.hacher(`nombres|${graine}|${pose.graine}`));
+      if (!calcul || typeof calcul.texte !== "string") return null;
+      let reponse = "";
+      try { reponse = reponseProjetee(calcul); } catch (_) { reponse = ""; }
+      // (Une seule case : la réponse s'écrira DANS la case — un nombre, un signe < = >, un cosinus choisi.)
+      const dansLaCase = !calcul.cases && (calcul.texte.match(/□/g) || []).length === 1 && !/□\/|\/□/.test(calcul.texte);
+      // (Relecture Codex : une case qui attend un nombre AVEC son signe — « (2𝑥 □)² » — reçoit « + 5 », pas « 5 ».)
+      const signee = dansLaCase && CALCUL_CORE.caseSignee && CALCUL_CORE.lectureDeCase && CALCUL_CORE.caseSignee(calcul.texte, 0);
+      const dansCase = signee ? CALCUL_CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+      // (Une réponse à choisir parmi trois nombres : « 0,24 × 5,5 est proche de □ » — les trois sont montrés.)
+      const aChoisir = Array.isArray(calcul.choix) && !(CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)) && !(CALCUL_CORE.caseTrigo && CALCUL_CORE.caseTrigo(calcul.texte, 0));
+      const propositions = aChoisir ? calcul.choix.map(v => CALCUL_CORE.formaterNombre(v)) : null;
+      return {cle: pose.cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
+    }).filter(Boolean);
+  }
+  // Le calcul en grand, écrit comme sur le cahier (relecture Codex du lot) :
+  // les cases dessinées ; les fractions avec leur barre — « 1/1 000 », « √3/2 »,
+  // « 5π/4 », « 40/(𝑥 − 3) », « □/□ » —, jamais de barre oblique ; « 10^□ » et
+  // « 10^4 » en exposant. `remplir` : ce qui s'écrit dans la case (la réponse,
+  // en vert), ou null pour la laisser vide.
+  const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
+  const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
+  const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦π√${EXPOSANTS_PROJETES}])+`;
+  const FRACTION_PROJETEE = `(${TERME_PROJETE})\\/(${TERME_PROJETE})`;
+  const sansParenthesesProjete = t => (/^\((?:[^()]|\([^()]*\))*\)$/u.test(t) ? t.slice(1, -1) : t);
+  function ecrireMathsProjete(parent, texte, remplir = null) {
+    const caseVide = () => { const c = el("span", "dcp-case"); c.setAttribute("role", "img"); c.setAttribute("aria-label", "une case"); return c; };
+    const uneCase = () => (remplir === null ? caseVide() : ecrireMathsProjete(el("span", "dcp-rep"), remplir));
+    // Un morceau sans fraction : les cases, et les exposants « ^□ », « ^−6 », « ^(−2𝑥) ».
+    const feuille = (dans, morceau) => {
+      const motif = /\^\(([^()]*)\)|\^(□)|\^(−?\d+)|□/gu;
+      let debut = 0;
+      let m;
+      while ((m = motif.exec(morceau))) {
+        if (m.index > debut) dans.append(document.createTextNode(morceau.slice(debut, m.index)));
+        if (m[0] === "□") dans.append(uneCase());
+        else {
+          const haut = document.createElement("sup");
+          if (m[2]) haut.append(uneCase()); else if (m[1] !== undefined) feuille(haut, m[1]); else haut.textContent = m[3];
+          dans.append(haut);
+        }
+        debut = m.index + m[0].length;
+      }
+      if (debut < morceau.length) dans.append(document.createTextNode(morceau.slice(debut)));
+      return dans;
+    };
+    const propre = String(texte || "");
+    // (Un motif par appel : la réponse écrite dans une case repasse par ici, au milieu de la lecture du calcul.)
+    const fractions = new RegExp(FRACTION_PROJETEE, "gu");
+    let debut = 0;
+    let m;
+    while ((m = fractions.exec(propre))) {
+      if (m.index > debut) feuille(parent, propre.slice(debut, m.index));
+      const frac = el("span", "dc-frac");
+      const [haut, bas] = [sansParenthesesProjete(m[1]), sansParenthesesProjete(m[2])];
+      frac.setAttribute("role", "group");
+      frac.setAttribute("aria-label", `${haut.replace(/□/g, "case")} sur ${bas.replace(/□/g, "case")}`);
+      frac.append(feuille(el("span", ""), haut), feuille(el("span", ""), bas));
+      parent.append(frac);
+      debut = m.index + m[0].length;
+    }
+    if (debut < propre.length) feuille(parent, propre.slice(debut));
+    return parent;
+  }
+  function ecrireCalculProjete(parent, k, avecReponse) {
+    parent.append(ecrireMathsProjete(el("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
+    // (Une réponse à choisir : les propositions de la page de l'élève, sinon la consigne ne se comprend pas.)
+    if (k.propositions && !avecReponse) parent.append(ecrireMathsProjete(el("div", "dcp-choix"), `Au choix : ${k.propositions.join(" ; ")}`));
+    if (avecReponse && !k.dansLaCase && k.reponse) parent.append(ecrireMathsProjete(el("div", "dcp-rep-ligne"), k.reponse));
+    return parent;
+  }
+
+  function arreterHorlogeProjection() {
+    if (projectionHorloge !== null) { clearInterval(projectionHorloge); projectionHorloge = null; }
+  }
+  function fermerProjectionEval() {
+    arreterHorlogeProjection();
+    projectionEval = null;
+    const d = $("dcp-tableau");
+    if (!d) return;
+    d.textContent = "";
+    if (d.open) d.close();
+  }
+  function ouvrirProjectionEval(cles, etat) {
+    const d = $("dcp-tableau");
+    if (!d || !CALCUL_CORE || !CALCUL_EVAL || !cles.length) return;
+    const calculs = calculsProjection(cles, etat.calculsChoix, graineEvalApercu());
+    if (!calculs.length) { messager("message-dc-eval", "Ces étoiles n’ont pas de calcul à projeter.", "erreur"); return; }
+    if (!d.dataset.pret) {
+      d.dataset.pret = "1";
+      // (Fermé par Échap : le minuteur s'arrête, plus rien ne reste.)
+      d.addEventListener("close", () => { arreterHorlogeProjection(); projectionEval = null; d.textContent = ""; });
+      d.addEventListener("keydown", toucheProjectionEval);
+      d.tabIndex = -1;
+    }
+    projectionEval = {cles: cles.slice(), combien: etat.calculsChoix, secondes: SECONDES_PROJECTION.includes(etat.secondes) ? etat.secondes : 0,
+      quand: etat.quand === "fin" ? "fin" : "chaque", calculs, index: 0, montree: false, fin: false, reste: 0, pause: false, echeance: 0};
+    allerAuCalculProjete(0);
+    if (!d.open && typeof d.showModal === "function") d.showModal();
+    d.focus();
+  }
+  function allerAuCalculProjete(index) {
+    const p = projectionEval;
+    if (!p) return;
+    arreterHorlogeProjection();
+    if (index >= p.calculs.length) { p.fin = true; p.index = p.calculs.length - 1; dessinerProjectionEval(); return; }
+    p.fin = false;
+    p.index = Math.max(0, index);
+    p.montree = false;
+    p.pause = false;
+    p.reste = p.secondes * 1000;
+    p.echeance = Date.now() + p.reste;
+    dessinerProjectionEval();
+    if (p.secondes) projectionHorloge = setInterval(battreProjectionEval, 200);
+  }
+  // Le temps du calcul est fini : la réponse s'écrit, ou (réponses à la fin)
+  // le calcul suivant arrive.
+  function tempsFiniProjection() {
+    const p = projectionEval;
+    if (!p) return;
+    arreterHorlogeProjection();
+    p.reste = 0;
+    if (p.quand === "fin") { allerAuCalculProjete(p.index + 1); return; }
+    p.montree = true;
+    dessinerProjectionEval();
+  }
+  function battreProjectionEval() {
+    const p = projectionEval;
+    if (!p || p.pause || p.montree || p.fin) return;
+    p.reste = Math.max(0, p.echeance - Date.now());
+    if (p.reste <= 0) { tempsFiniProjection(); return; }
+    const barre = $("dcp-barre");
+    const dit = $("dcp-dit");
+    if (barre) barre.style.width = `${Math.round(100 * p.reste / (p.secondes * 1000))}%`;
+    if (dit) dit.textContent = pluriel(Math.ceil(p.reste / 1000), "seconde");
+  }
+  function pauseProjectionEval() {
+    const p = projectionEval;
+    if (!p || !p.secondes || p.montree || p.fin || p.reste <= 0) return;
+    if (p.pause) { p.pause = false; p.echeance = Date.now() + p.reste; }
+    else {
+      p.reste = Math.max(0, p.echeance - Date.now());
+      // (Relecture Codex : le temps vient de finir, entre deux battements — c'est fini, pas « en pause · 0 seconde ».)
+      if (p.reste <= 0) { tempsFiniProjection(); return; }
+      p.pause = true;
+    }
+    dessinerProjectionEval();
+  }
+  // Barre d'espace, flèche droite, bouton « Réponse », comme un diaporama :
+  // d'abord la réponse (si elle s'affiche après chaque calcul), puis le calcul
+  // d'après. (Le bouton « Suivant › » passe toujours au calcul d'après, sans
+  // montrer la réponse : c'est voulu, pour sauter une correction.)
+  function suivantProjectionEval() {
+    const p = projectionEval;
+    if (!p || p.fin) return;
+    if (p.quand === "chaque" && !p.montree) { arreterHorlogeProjection(); p.montree = true; dessinerProjectionEval(); return; }
+    allerAuCalculProjete(p.index + 1);
+  }
+  function toucheProjectionEval(evenement) {
+    const p = projectionEval;
+    // (Une touche tenue ne fait qu'un pas : sinon la réponse puis le calcul d'après défilent.)
+    if (!p || evenement.altKey || evenement.ctrlKey || evenement.metaKey || evenement.repeat) return;
+    const cible = evenement.target;
+    const surBouton = cible && cible.closest && cible.closest("button, a, select");
+    if (evenement.key === "ArrowRight" || ((evenement.key === " " || evenement.key === "Spacebar") && !surBouton)) { evenement.preventDefault(); suivantProjectionEval(); }
+    else if (evenement.key === "ArrowLeft") { evenement.preventDefault(); if (p.fin) allerAuCalculProjete(p.calculs.length - 1); else if (p.index > 0) allerAuCalculProjete(p.index - 1); }
+    else if ((evenement.key === "p" || evenement.key === "P") && !surBouton) { evenement.preventDefault(); pauseProjectionEval(); }
+  }
+  function dessinerProjectionEval() {
+    const d = $("dcp-tableau");
+    const p = projectionEval;
+    if (!d || !p) return;
+    d.textContent = "";
+    const bouton = (mot, id, geste, classe = "secondaire") => { const b = el("button", classe, mot); b.type = "button"; b.id = id; b.addEventListener("click", geste); return b; };
+    const quitter = () => bouton("Quitter le tableau", "dcp-quitter", fermerProjectionEval);
+    const haut = el("div", "dcp-haut");
+    if (p.fin) {
+      haut.append(el("b", "", "Le corrigé"), quitter());
+      d.append(haut);
+      const ol = el("ol", `dcp-corrige${p.calculs.length > 20 || p.calculs.some(k => k.texte.length > 26) ? " long" : ""}`);
+      ol.id = "dcp-corrige";
+      ol.style.gridTemplateRows = `repeat(${Math.ceil(p.calculs.length / 2)}, auto)`;
+      p.calculs.forEach((k, i) => {
+        const li = el("li", "");
+        // (Plusieurs cases : la réponse entière, sous le calcul.)
+        li.append(el("span", "", `${i + 1}.`), ecrireCalculProjete(el("div", ""), k, true));
+        ol.append(li);
+      });
+      d.append(ol);
+      const bas = el("div", "dcp-bas");
+      const gestes = el("div", "dcp-gestes");
+      gestes.append(bouton("‹ Revoir les calculs", "dcp-revoir", () => allerAuCalculProjete(0)),
+        bouton("Une autre série, mêmes étoiles", "dcp-autre", () => {
+          const calculs = calculsProjection(p.cles, p.combien, graineEvalApercu());
+          if (calculs.length) { p.calculs = calculs; allerAuCalculProjete(0); }
+        }, ""));
+      bas.append(el("span", "", "Rien n’est enregistré : c’est pour corriger sur le cahier."), gestes);
+      d.append(bas);
+      if (d.open) d.focus();
+      return;
+    }
+    const k = p.calculs[p.index];
+    const x = etoileDeCleEval(k.cle);
+    haut.append(el("span", "", x ? majusculeEval(nomCompetenceCalcul(x.module, x.niveau)) : ""), el("b", "", `Calcul ${p.index + 1} sur ${p.calculs.length}`), quitter());
+    d.append(haut);
+    const calcul = el("div", `dcp-calcul${k.texte.length > 22 ? " long" : ""}`);
+    calcul.id = "dcp-calcul";
+    ecrireCalculProjete(calcul, k, p.montree);
+    d.append(calcul);
+    if (p.secondes) {
+      const temps = el("div", "dcp-temps");
+      const barre = document.createElement("i");
+      barre.id = "dcp-barre";
+      barre.style.width = `${p.montree ? 0 : Math.round(100 * p.reste / (p.secondes * 1000))}%`;
+      temps.append(barre);
+      d.append(temps);
+    }
+    const bas = el("div", "dcp-bas");
+    const dit = el("span", "dcp-dit", p.montree ? (p.secondes && p.reste <= 0 ? "Le temps est fini" : "La réponse")
+      : !p.secondes ? "Sans minuteur" : p.pause ? `En pause · ${pluriel(Math.ceil(p.reste / 1000), "seconde")}` : pluriel(Math.ceil(p.reste / 1000), "seconde"));
+    dit.id = "dcp-dit";
+    const gestes = el("div", "dcp-gestes");
+    if (p.index > 0) gestes.append(bouton("‹ Précédent", "dcp-precedent", () => allerAuCalculProjete(p.index - 1)));
+    if (p.secondes && !p.montree) gestes.append(bouton(p.pause ? "Reprendre" : "Pause", "dcp-pause", pauseProjectionEval));
+    if (p.quand === "chaque" && !p.montree) gestes.append(bouton("Réponse", "dcp-reponse", suivantProjectionEval));
+    if (p.montree && x) { const aide = lienEtoileEval(k.cle, "Voir l’aide de l’étoile ↗"); aide.id = "dcp-aide"; gestes.append(aide); }
+    const dernier = p.index === p.calculs.length - 1;
+    gestes.append(bouton(dernier ? "Le corrigé ›" : "Suivant ›", "dcp-suivant", () => allerAuCalculProjete(p.index + 1), ""));
+    bas.append(dit, gestes);
+    d.append(bas);
+    const numeros = el("div", "dcp-numeros");
+    numeros.setAttribute("role", "group");
+    numeros.setAttribute("aria-label", "Aller à un calcul");
+    p.calculs.forEach((_, i) => {
+      const b = el("button", "", String(i + 1));
+      b.type = "button";
+      b.setAttribute("aria-label", `Calcul ${i + 1}`);
+      if (i === p.index) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => allerAuCalculProjete(i));
+      numeros.append(b);
+    });
+    d.append(numeros);
+    // (Redessiné : le bouton touché n'existe plus. Le tableau reprend le clavier,
+    // sinon la barre d'espace et les flèches ne répondraient plus.)
+    if (d.open) d.focus();
+  }
+
   function blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune, choix = null) {
     if (!evalCalculPermis() || !evalCalculDeLaClasse() || evalCalculEnCours()) return null;
     const bloc = el("div", "dcv-ouvrir");
@@ -14858,6 +15189,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     minutes.id = "dcv-minutes";
     ligne.append(document.createTextNode("Son nom :"), nom, document.createTextNode("· le jour de l’évaluation :"), minutes);
     bloc.append(ligne);
+    if (choix) bloc.append(ligneProjectionEval(etat));
     const corpsDe = entrainement => {
       if (choix) {
         const reglage = {sorte: "niveau", de: 1, a: 1, taille: CALCUL_EVAL.TAILLES[0], calculs: etat.calculsChoix,
@@ -14907,6 +15239,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     b2.id = "dcv-ouvrir-officielle";
     b2.disabled = !avecListe;
     b2.addEventListener("click", () => ouvrir(false));
+    if (choix) {
+      const b0 = el("button", "", "Projeter au tableau");
+      b0.type = "button";
+      b0.id = "dcp-projeter";
+      b0.disabled = !choix.cles.length;
+      b0.title = "Les calculs au tableau, en plein écran : les élèves répondent sur leur cahier. Rien n’est enregistré.";
+      b0.addEventListener("click", () => ouvrirProjectionEval(choix.cles, etat));
+      b1.className = "secondaire";
+      gestes.append(b0);
+    }
     gestes.append(b1, b2);
     bloc.append(gestes, el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : avecListe
       ? "Aucune date à donner : l’entraînement reste ouvert jusqu’à ce que tu lances l’évaluation, d’ici, le jour que tu veux. Les listes sont figées à l’ouverture."
