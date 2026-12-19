@@ -188,7 +188,11 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   // de plus — l'écart jusqu'à 89, × 19 et × 98 jusqu'à 35, ÷ 8 jusqu'à 980 ;
   // un retour d'avant retombe sur un autre calcul de la même étoile.)
   const CHANGEES_VARIETE = new Set(["A8-1", "M9-1", "M9-2", "M13-3"]);
-  premiers.filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
+  // (Lot « aides de la recherche », V8, 19/12 : A3-2 n'a plus la sorte
+  // « je casse une centaine » — un retour d'avant retombe sur un autre
+  // calcul de la même étoile.)
+  const CHANGEES_RECHERCHE = new Set(["A3-2"]);
+  premiers.filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
   });
