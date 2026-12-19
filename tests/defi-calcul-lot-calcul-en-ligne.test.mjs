@@ -5,6 +5,7 @@
 // 30 + 10 = 40 ») : 71 + 9 = 70 + 1 + 9 = 70 + □ = □, tapé dans la ligne.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
@@ -98,4 +99,9 @@ test("la copie de la page prof est identique", () => {
   const a = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const b = fs.readFileSync(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(a.equals(b));
+});
+
+test("téléphone : la bulle de la correction passe sur le pavé, les doigts traversent", () => {
+  const css = readFileSync(new URL("../outils/calcul_mental/defi_calcul.css", import.meta.url), "utf8");
+  assert.match(css, /\.challenge-playing \.question > \.answer-feedback \{ position: relative; z-index: 3; pointer-events: none; \}/);
 });
