@@ -97,7 +97,7 @@ const lignesTexte = page => page.evaluate(() => [...document.querySelectorAll("#
 
 const DESSINS = [
   // [module, niveau, calcul, classe du dessin, début de la description, ce qui doit être écrit, ce qui ne doit pas l'être]
-  ["F9", 3, "8/21 + 3/7 = □/21", "", "3 septièmes égale combien de vingt et unièmes : fois 3 en haut et en bas.", ["× 3"], ["9", "17"]],
+  ["F9", 3, "8/21 + 3/7 = □/21", "", "3 septièmes égale combien de vingt et unièmes : fois 3 au numérateur et au dénominateur.", ["× 3"], ["9", "17"]],
   ["F9", 3, "(3 + 1/2) + (2 + 1/4) = 5 + □/4", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2, 3, 4, 5, 6. Les premières unités sont des blocs pleins : 4 quarts chacune.", ["4"], []],
   ["F11", 1, "2 × 6/5 = □/5", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2, 3. La première unité est un bloc plein : 5 cinquièmes.", ["5"], ["12"]],
   ["F11", 1, "4 × 5/8 = □/8", "dc-fractions", "Schéma en barres posé sur la droite graduée. Graduations : 0, 1, 2, 3. Des parts sont en bleu.", [], ["20"]],
@@ -148,7 +148,7 @@ const DESSINS = [
     });
 
     await cas(`${f} : les leçons changées — fractions égales, moitiés, entre eux, en décimal, retenue, au-delà de 20`, async () => {
-      for (const [id, n, attendu] of [["F6", 3, /18 vingt-quatrièmes égale combien de quarts : divisé par 6 en haut et en bas/], ["D8", 3, /Tableau, en dixièmes\. 13,6 : 136 dixièmes/]]) {
+      for (const [id, n, attendu] of [["F6", 3, /18 vingt-quatrièmes égale combien de quarts : divisé par 6 au numérateur et au dénominateur/], ["D8", 3, /Tableau, en dixièmes\. 13,6 : 136 dixièmes/]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur});
         assert.ok(await appel(s.page, "montrer", id, n));
         await pause(s.page, 600);
@@ -167,7 +167,7 @@ const DESSINS = [
         assert.ok(espacesT(etapes[0].texte).replace(/\s/g, "").startsWith(ligne.replace(/\s/g, "")), `${id}-${n} : la première ligne « ${etapes[0].texte} »`);
         assert.equal(etapes.length, nombre, `${id}-${n} : ${nombre} lignes`);
         if (id === "M3") assert.ok((await dessinVu(s.page)).textes.map(espacesT).includes("× ?"), "M3-3 : la flèche dit « × ? »");
-        if (id === "F9") assert.match((await dessinVu(s.page)).aria, /fois 4 en haut et en bas/);
+        if (id === "F9") assert.match((await dessinVu(s.page)).aria, /fois 4 au numérateur et au dénominateur/);
         await photo(s.page, `${f}-ecris-${id}-${n}`);
       }
       assert.deepEqual(s.erreurs, []);

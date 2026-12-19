@@ -232,7 +232,7 @@ test("Mon module et la fin de séance : chaque niveau construit dit avec quoi il
   assert.equal(detail[outil(CORE.niveauDe("D4-1").niveau.apprends)], "avec le tableau à jetons");
   // (Lot C4d : au-delà de 12 parts, la leçon de « Fractions égales : diviser » a les flèches.)
   assert.equal(reprise[outil(CORE.niveauDe("F6-3").niveau.apprends)], "avec les flèches");
-  assert.equal(detail[outil(CORE.niveauDe("F6-3").niveau.apprends)], "avec les flèches en haut et en bas");
+  assert.equal(detail[outil(CORE.niveauDe("F6-3").niveau.apprends)], "avec les flèches au numérateur et au dénominateur");
   assert.equal(reprise[outil(CORE.niveauDe("F6-2").niveau.apprends)], "avec le schéma en barres");
   assert.equal(detail[outil(CORE.niveauDe("F2-1").niveau.apprends)], "avec les bandes de fractions");
   // Modules lot 6b : F1 les bandes, F3 les billes, puis le schéma (F3-3).
@@ -258,5 +258,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261219-6/);
+  assert.match(page, /defi_calcul\.css\?v=20261219-10/);
 });

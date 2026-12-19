@@ -114,7 +114,10 @@ function fausse(c) {
   return v.map(nombre);
 }
 const bulle = p => p.evaluate(() => { const b = document.getElementById("answer-feedback"); return {texte: b.textContent, classe: b.className, couleur: getComputedStyle(b).color, fond: getComputedStyle(b).backgroundColor}; });
-const annonce = p => p.evaluate(() => { const a = document.getElementById("annonce"); const r = a.getBoundingClientRect(); return {vu: !a.hidden && r.height > 0, texte: a.textContent, haut: r.bottom}; });
+// (Lot « la fraction simplifiée dès la 4e », 19/12 : la consigne de la forme
+// s'écrit à la place du « Bravo » (bulle « is-consigne ») ; les autres
+// annonces restent au-dessus du calcul.)
+const annonce = p => p.evaluate(() => { const a = document.getElementById("annonce"); const b = document.getElementById("answer-feedback"); const r = a.getBoundingClientRect(); const rb = b.getBoundingClientRect(); const consigne = b.classList.contains("is-consigne") ? b.textContent : ""; const haut = a.hidden ? "" : a.textContent; return {vu: (!a.hidden && r.height > 0) || (Boolean(consigne) && rb.height > 0), texte: [haut, consigne].filter(Boolean).join("\n"), haut: r.bottom}; });
 const lesCases = p => p.evaluate(() => [...document.querySelectorAll("#inline-answer, [id^='inline-answer-']")].map(e => ({classe: e.className, texte: e.textContent.trim(), bord: getComputedStyle(e).borderTopColor})));
 async function photo(p, nom) { if (!SORTIE) return; fs.mkdirSync(SORTIE, {recursive: true}); await p.screenshot({path: path.join(SORTIE, `${nom}.png`)}); }
 async function tient(p, largeur, hauteur, quoi) {
@@ -174,7 +177,8 @@ async function jeTente(nav, base, largeur, hauteur, cle) {
     assert.ok(k.every(x => x.bord === "rgb(217, 130, 43)"), `${cle} : toutes les cases au cadre orange ${JSON.stringify(k.map(x => x.bord))}`);
     assert.equal((await appel(s.p, "tentative")).reponses.length, avant, `${cle} : rien ne compte`);
     assert.equal((await appel(s.p, "calcul")).texte, c.texte, `${cle} : le même calcul attend`);
-    assert.ok((await annonce(s.p)).vu, `${cle} : la consigne reste`);
+    // (La bulle orange a pris la place de la consigne ; elle revient à la
+    // prochaine touche.)
     await photo(s.p, `${f}-${cle}-2-vrai-mais`);
     await tient(s.p, largeur, hauteur, `${cle} c'est vrai, mais`);
     // Puis une vraie faute : elle compte. (La première touche efface ce qui

@@ -27,6 +27,11 @@ const lire = chemin => readFile(new URL(chemin, import.meta.url), "utf8");
 const espaces = t => String(t || "").replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 const LOT = ["M11-1", "M11-2", "M11-3", "F5-1", "F5-2", "X3-2", "X9-2", "X7-3", "M14-1", "X6-1", "X6-2"];
 const DEJA = ["M4-9", "F7-1", "F12-2", "F7-2"];
+// (Lot « la fraction simplifiée dès la 4e », 19/12 : douze étoiles de la 4e
+// à la 1re demandent la fraction simplifiée, et E2-5, T1-1 passent au refus
+// sans compter — leur consigne est dite aussi ; tests à part dans
+// defi-calcul-lot-fraction-simplifiee.test.mjs.)
+const SIMPLIFIEES = ["F12-1", "F13-1", "F13-3", "F15-1", "F15-2", "F15-3", "P8-1", "X8-2", "E2-1", "L3-2", "V1-1", "V1-4", "E2-5", "T1-1"];
 const GRAINES = 40;
 const tentatives = cle => Array.from({length: GRAINES}, (_, g) => CORE.genererTentative(cle, {graine: g + 1})).flat();
 const nombre = v => CORE.formaterNombre(Math.round(v * 1e9) / 1e9);
@@ -76,12 +81,12 @@ function vraies(c) {
   return out;
 }
 
-test("la consigne est dite avant : les 11 étoiles du lot et les 4 qui refusaient déjà, et elles seules", () => {
+test("la consigne est dite avant : les 11 étoiles du lot, les 4 qui refusaient déjà et celles du lot « fraction simplifiée », et elles seules", () => {
   const avec = new Set();
   CORE.ORDRE.filter(cle => CORE.niveauDe(cle)).forEach(cle => {
     for (let g = 1; g <= 12; g += 1) (CORE.genererTentative(cle, {graine: g}) || []).forEach(c => { if (CORE.consigneDe(c)) avec.add(cle); });
   });
-  assert.deepEqual([...avec].sort(), [...LOT, ...DEJA].sort());
+  assert.deepEqual([...avec].sort(), [...LOT, ...DEJA, ...SIMPLIFIEES].sort());
   // Chaque calcul du lot où une égalité vraie peut sortir de la forme a sa consigne.
   LOT.forEach(cle => tentatives(cle).forEach(c => {
     if (vraies(c).length > 1) assert.ok(CORE.consigneDe(c), `${cle} ${c.texte} : une consigne`);
@@ -164,7 +169,7 @@ test("les messages, mot pour mot (planche 23)", () => {
 });
 
 test("les autres étoiles : rien ne change (pas de consigne, pas de refus sur la bonne réponse ni sur une faute)", () => {
-  const autres = CORE.ORDRE.filter(cle => CORE.niveauDe(cle) && !LOT.includes(cle) && !DEJA.includes(cle));
+  const autres = CORE.ORDRE.filter(cle => CORE.niveauDe(cle) && !LOT.includes(cle) && !DEJA.includes(cle) && !SIMPLIFIEES.includes(cle));
   autres.forEach(cle => {
     for (let g = 1; g <= 6; g += 1) (CORE.genererTentative(cle, {graine: g}) || []).forEach(c => {
       assert.equal(CORE.consigneDe(c), "", `${cle} ${c.texte}`);
@@ -178,6 +183,9 @@ test("la page : la consigne dans « #annonce », la bulle et les cases en orange
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   const css = await lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(page, /function direLaConsigne\(calcul\) \{\n\s+const consigne = CORE\.consigneDe \? CORE\.consigneDe\(calcul\) : "";/);
+  // (Lot « la fraction simplifiée dès la 4e » : la consigne à la place du « Bravo ».)
+  assert.match(page, /bulle\.className = "dc-bulle is-consigne";/);
+  assert.match(css, /\.dc-bulle\.is-consigne \{/);
   assert.match(page, /direLaConsigne\(question\.calcul\);/);
   assert.match(page, /\$\("answer-feedback"\)\.className = "dc-bulle is-vrai-mais";/);
   assert.match(page, /laCase\.classList\.add\("is-vrai-mais"\)/);
@@ -185,9 +193,9 @@ test("la page : la consigne dans « #annonce », la bulle et les cases en orange
   assert.match(css, /\.dc-bulle\.is-vrai-mais \{ color: #7a4100; background: #fff1d6; \}/);
   assert.match(css, /\.inline-answer\.is-vrai-mais\.est-active \{/);
   assert.match(css, /\.dc-annonce-forme \{ white-space: pre-line;/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-6`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-10`)));
   // (La copie du noyau pour la page du professeur est la même ; le
   // manifeste du serveur porte le lot.)
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), await lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
 });

@@ -113,7 +113,7 @@ test("Fractions égales, CM1 : ?/8 = 7/2 (Éduscol), la case de chaque côté, 1
   const n = CORE.niveauDe("F6-2").niveau;
   assert.deepEqual(n.imposes.map(c => espaces(c.texte)), ["7/4 = □/8", "6/8 = □/4", "□/8 = 7/2"]);
   assert.equal(espaces(n.titre), "dénominateurs jusqu’à 20");
-  assert.equal(espaces(n.apprends.bilan), "4/3 = 8/6 (× 2 en haut et en bas). Pour revenir de 8/6 à 4/3, je divise 8 et 6 par 2.");
+  assert.equal(espaces(n.apprends.bilan), "4/3 = 8/6 (× 2 au numérateur et au dénominateur). Pour revenir de 8/6 à 4/3, je divise 8 et 6 par 2.");
   // ?/8 = 7/2 : le schéma garde la grande fraction à gauche, la flèche va
   // de 7/2 vers ?/8.
   const sept = n.imposes[2];
@@ -131,8 +131,8 @@ test("Fractions égales, CM1 : ?/8 = 7/2 (Éduscol), la case de chaque côté, 1
   }));
   assert.deepEqual(CORE.niveauDe("F6-3").niveau.imposes.map(c => espaces(c.texte)), ["16/24 = □/3", "20/25 = 4/□"]);
   assert.deepEqual(CORE.niveauDe("F6-4").niveau.imposes.map(c => espaces(c.texte)), ["2/3 = 16/□", "3/□ = 9/24"]);
-  assert.equal(espaces(lecon("F6-3").bilan), "18/24 = 3/4 (÷ 6 en haut et en bas).");
-  assert.equal(espaces(lecon("F6-4").bilan), "2/3 = 14/21 (× 7 en haut et en bas).");
+  assert.equal(espaces(lecon("F6-3").bilan), "18/24 = 3/4 (÷ 6 au numérateur et au dénominateur).");
+  assert.equal(espaces(lecon("F6-4").bilan), "2/3 = 14/21 (× 7 au numérateur et au dénominateur).");
 });
 
 test("ordinateur : « Avec le schéma » prend sa place dans la ligne, après « Calcul 3 »", () => {
@@ -140,8 +140,8 @@ test("ordinateur : « Avec le schéma » prend sa place dans la ligne, après «
   assert.match(css, /#play \.status \.seance-fil \{ position: static; min-height: 0; margin: 0; \}/);
   assert.doesNotMatch(css, /#play \.status \.seance-fil \{ position: absolute; top: 0; left: 150px;/);
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261219-6/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261219-6/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261219-6/);
+  assert.match(page, /defi_calcul\.css\?v=20261219-10/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261219-10/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261219-10/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
 });

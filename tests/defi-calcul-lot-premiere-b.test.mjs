@@ -92,8 +92,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a dix-sept éto
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-6`)));
-  assert.match(page, /defi_calcul\.css\?v=20261219-6/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261219-10`)));
+  assert.match(page, /defi_calcul\.css\?v=20261219-10/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");
@@ -307,7 +307,7 @@ const PHRASES_MONTRE = {
   "V1-2": "L’exposant 5 descend devant, puis il perd 1.",
   "V1-3": "Un morceau à la fois : −𝑥² donne −2𝑥, 6𝑥 donne 6, −5 donne 0.",
   "V1-4": "1. Je dérive : 2𝑥 − 3. 2. Je remplace 𝑥 par 4.",
-  "V1-5": "3 ÷ v, avec v = 2𝑥 + 1 et v′ = 2 : en haut, −3 × 2.",
+  "V1-5": "3 ÷ v, avec v = 2𝑥 + 1 et v′ = 2 : au numérateur, −3 × 2.",
   "V1-6": "Le point f(3) = 9, la pente f ′(3) = 6.",
   "V2-1": "× : j’ajoute les exposants, avec leurs signes.",
   "V2-2": "Le 2 de l’exposant descend : 5 × 2."

@@ -404,7 +404,7 @@ test("J'écris : rien de ce qu'une étape cherche n'est écrit avant elle ; l'ai
       const vus = new Set(nombres(textes(AIDES.dessinerImage(d))));
       const faites = new Set(reps.slice(0, k));
       reps.slice(k).filter(r => !faites.has(r) && !dans.has(r) && vus.has(r))
-        .forEach(r => assert.ok((cle === "P7-2" && r === 1) || (cle === "N1-3" && new RegExp(`×\\s*${r}\\s+en\\s+haut`).test(textes(AIDES.dessinerImage(d)))), `${cle} ${c.texte} : ${r} est écrit dans le dessin ${k}, avant son étape`));
+        .forEach(r => assert.ok((cle === "P7-2" && r === 1) || (cle === "N1-3" && new RegExp(`×\\s*${r}\\s+(en\\s+haut|au\\s+numérateur)`).test(textes(AIDES.dessinerImage(d)))), `${cle} ${c.texte} : ${r} est écrit dans le dessin ${k}, avant son étape`));
     });
     const aide = textes(AIDES.dessinerImage(CORE.niveauDe(cle).module.aide(c))).replace(/(dans\s+\S+|le\s+plus\s+près)\s*\?/g, "");
     const q = (aide.match(/\?/g) || []).length;
