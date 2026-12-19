@@ -236,7 +236,7 @@ test("les aides : un dessin pour chaque calcul, ce qui est cherché en « ? », 
     const svg = AIDES.dessinerImage(f.aide(c));
     assert.ok(svg.startsWith("<svg"), `${cle} : ${c.texte}`);
     const textes = textesDe(svg);
-    assert.ok(textes.some(t => /\?/.test(t)), `${cle} : ${c.texte} : ce qui est cherché`);
+    assert.ok(textes.some(t => /\?/.test(t)) || svg.includes("data-cherche"), `${cle} : ${c.texte} : ce qui est cherché`); // (ou une case vide, lot « des cases, plus de ? »)
     assert.ok(!/\d\s*\/\s*\d/.test(textes.join(" ")), `${cle} : ${c.texte} : une barre oblique dans le dessin`);
     // (Les équations : la flèche de SPLAT, un arc, à gauche et à droite.)
     if (["E1-2", "E1-3", "E1-4", "E3-1"].includes(cle)) assert.ok((svg.match(/<path d="M[^"]*Q/g) || []).length >= 2, `${cle} : ${c.texte} : les flèches`);

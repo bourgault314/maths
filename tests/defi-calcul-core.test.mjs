@@ -1412,8 +1412,12 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // avance de 9 à 13, comme un trou.)
         const avance = c.donnees && c.donnees.d < 0 && aide.depart === -c.donnees.d;
         const trou = ["complement", "complement-egal", "complement-gauche", "ecart", "ecart-trou"].includes(c.forme) || avance;
-        if (fiche.id === "A2" || trou) assert.ok(etiquettes.filter(e => e.startsWith("+")).every(e => e === "+ ?") && !etiquettes.includes(`+ ${reponse}`), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
-        else assert.ok(!etiquettes.includes(reponse) && etiquettes.filter(e => e === "?").length === (["A5", "A6"].includes(fiche.id) ? 2 : aide.sauts.length), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : les « ? » sont devenus des
+        // cases vides — « + □ » pour un saut, une case vide pour un point.)
+        const vides = (svg.match(/<text[^>]*><\/text>/g) || []).length;
+        assert.ok(!etiquettes.includes("?") && !etiquettes.includes("+ ?"), `${cle} : plus de « ? »`);
+        if (fiche.id === "A2" || trou) assert.ok(!etiquettes.some(e => /^\+ \d/.test(e)) && !etiquettes.includes(`+ ${reponse}`) && vides > 0, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        else assert.ok(!etiquettes.includes(reponse) && vides === (["A5", "A6"].includes(fiche.id) ? 2 : aide.sauts.length), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
       } else if (aide.outil === "barres") {
         // Le schéma en barres : l'accolade dit « ? », la réponse n'est nulle part.
         const svg = AIDES.barres(aide);
@@ -1813,7 +1817,8 @@ test("la droite à sauts : un petit saut garde une largeur lisible, le saut dire
   assert.equal(plan.x[1] - plan.x[2], AIDES.DROITE.sautMin, "le retour de 1 garde la largeur minimale");
   const svg = AIDES.droiteSauts(detour);
   assert.match(svg, /^<svg viewBox="0 0 560 196"/);
-  ["+ 20", "− 1", "+ 19", ">47<", ">67<", ">\\?<"].forEach(motif => assert.match(svg, new RegExp(motif.replace(/[+]/g, "\\+"))));
+  assert.match(svg, /class="dc-miroir" data-case="seul" data-vide=""/, "la case à trouver, vide, recopie ce qui est tapé (lot « des cases », 19/12)");
+  ["+ 20", "− 1", "+ 19", ">47<", ">67<"].forEach(motif => assert.match(svg, new RegExp(motif.replace(/[+]/g, "\\+"))));
   assert.doesNotMatch(svg, />66</, "le nombre à trouver n'est pas écrit");
   // Deux sauts en avant : 37 → 40 → 100.
   const deux = AIDES.planDroite({depart: 37, sauts: [{val: 3}, {val: 60}]});
@@ -1823,7 +1828,8 @@ test("la droite à sauts : un petit saut garde une largeur lisible, le saut dire
   assert.match(AIDES.droiteSauts({depart: 37, sauts: [{val: 3}, {val: 60}]}), /^<svg viewBox="0 0 560 158"/);
   // Le saut en gras, l'étiquette masquée, les milliers.
   assert.equal((AIDES.droiteSauts(Object.assign({}, detour, {gras: 2})).match(/stroke-width="5.5"/g) || []).length, 1);
-  assert.match(AIDES.droiteSauts({depart: 67, sauts: [{val: 3, masque: true}]}), /\+ \?/);
+  // (Lot « des cases, plus de ? », 19/12 : « + □ ».)
+  assert.match(AIDES.droiteSauts({depart: 67, sauts: [{val: 3, masque: true}]}), />\+<\/text><rect/);
   assert.match(AIDES.droiteSauts({depart: 650, sauts: [{val: 50}, {val: 300}]}), />1 000</);
   // Deux droites dans la même page n'ont pas les mêmes identifiants de flèche.
   const ids = texte => texte.match(/id="[^"]+"/g);

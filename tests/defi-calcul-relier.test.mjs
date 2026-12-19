@@ -192,7 +192,9 @@ test("J'écris : les morceaux attendus, module par module", () => {
   // tous les chiffres glissent ensemble, le tableau se remplit d'un coup.
   const d2 = ecris("D2-1").dessins;
   assert.deepEqual(d2.map(d => d.trouves.filter(r => r >= -1 && r <= 2)), [[], [2, 1, 0, -1]]);
-  assert.equal((AIDES.dessinerImage(d2[0]).match(/>\?</g) || []).length, 4);
+  // (Lot « des cases, plus de ? », 19/12 : quatre cases vides, plus de « ? ».)
+  assert.equal((AIDES.dessinerImage(d2[0]).match(/>\?</g) || []).length, 0);
+  assert.equal((AIDES.dessinerImage(d2[0]).match(/stroke="#0755b8" stroke-width="(2|3)"[^>]*\/>(?!<text)/g) || []).length >= 4, true);
   assert.equal((AIDES.dessinerImage(d2[1]).match(/>\?</g) || []).length, 0);
   // D2-3 (lot 3b : × 100, comme la leçon) : 4,5 × 100 = 450, le zéro avec le reste.
   assert.deepEqual(ecris("D2-3").dessins[1].trouves.filter(r => r >= 0 && r <= 2), [2, 1, 0]);
@@ -211,7 +213,9 @@ test("J'écris : les morceaux attendus, module par module", () => {
   // chiffres glissent vers la gauche, « ? » puis le résultat.
   const m2 = ecris("M2-2").dessins.map(AIDES.dessinerImage);
   assert.match(m2[0], /× 1\u00a0?000|× 1 000/);
-  assert.match(m2[0], />\?</);
+  // (Lot « des cases, plus de ? », 19/12 : des cases vides, plus de « ? ».)
+  assert.doesNotMatch(m2[0], />\?</);
+  assert.doesNotMatch(m2[0], /y="155"[^>]*>4</, "le 4 du bas n'est pas écrit");
   assert.doesNotMatch(m2[1], />\?</);
 });
 

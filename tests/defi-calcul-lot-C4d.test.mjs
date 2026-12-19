@@ -150,8 +150,9 @@ test("Dizaines, centaines, milliers entre eux : 30 × 80 = 3 × 10 × 8 × 10, p
   assert.equal(espaces(a.represente.consigne), "400 × 30 = 4 × 100 × 3 × 10");
   assert.equal(espaces(a.bilan), "Je fais la table, puis × 10 × 10 : 90 × 20 = 18 × 100 = 1 800.");
   // « × 100 » est la réponse de 10 × 10 : la flèche dit « × ? » jusque-là.
-  const etiquettes = a.ecris.dessins.map(d => textes(AIDES.dessinerImage(d)).find(t => /^× /.test(t)));
-  assert.deepEqual(etiquettes, ["× ?", "× ?", "× 100", "× 100"]);
+  const etiquettes = a.ecris.dessins.map(d => textes(AIDES.dessinerImage(d)).find(t => /^×( |$)/.test(t)));
+  // (Lot « des cases, plus de ? », 19/12 : « × □ », la pilule à case vide.)
+  assert.deepEqual(etiquettes, ["×", "×", "× 100", "× 100"]);
   // Le lecteur d'écran non plus ne dit ni 100 ni les colonnes avant la ligne 10 × 10.
   a.ecris.dessins.slice(0, 2).forEach((d, k) => assert.doesNotMatch(espaces(AIDES.decrireTableau(d)), /100|colonnes|2 400/, `dessin ${k}`));
   let n = 0;

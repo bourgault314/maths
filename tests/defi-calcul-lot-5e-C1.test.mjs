@@ -269,7 +269,7 @@ test("les dessins : les multiples et les flèches, les trois droites, les 100 ca
         assert.ok(!/undefined|NaN|null/.test(svg), `${c.texte} : ${svg.slice(0, 200)}`);
       });
       const textesAide = [...espaces(svgAide).matchAll(/>([^<]+)</g)].map(m => m[1].trim());
-      assert.ok(textesAide.some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
+      assert.ok(textesAide.some(t => t.includes("?")) || svgAide.includes("data-cherche"), `${c.texte} : l'aide a son « ? » (ou sa case vide)`);
       if (cle === "F10-2") {
         // Le dénominateur commun n'est pas entouré, la somme pas écrite.
         // (Lot « plages de tête » : le dénominateur donné, « □/20 », est
