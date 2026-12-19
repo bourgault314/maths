@@ -125,7 +125,9 @@ test("B2 — Ma classe : Solèy n'est jamais proposé dans « Ma liste » ; les 
 // ------------------------------------------------------------ B3 : le bilan de Ma classe
 
 const SOURCES_BILAN = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe",
-  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"]
+  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  // (Étape 4, 19/12/2026 : « À aider » nomme le niveau où l'élève bloque dans Solèy.)
+  "dateLisible", "jourSoley", "nomNiveauSoley", "joursBloqueSoley"]
   .map(n => fonctionDe(scriptProf, n)).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(n => constante(scriptProf, n)).join("\n");
 function bilanRejoue(tableaux) {

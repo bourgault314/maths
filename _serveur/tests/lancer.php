@@ -13760,6 +13760,41 @@ verifier("soley-codex4 T7 — « par_la_fin » : les données FILTRÉES des autr
     }
 });
 
+// ------------------------------------------- Solèy, étapes 4 et 5 (19/12/2026)
+// Ma classe voit qui bloque (« Bloque sur » du moteur, rien de nouveau n'est
+// récolté) et ouvre le niveau en mode classe (« Voir ce niveau », lien du
+// moteur). Le reste est exécuté par tests/soley-ma-classe-bloque.test.mjs et
+// la recette tests/soley-ma-classe-ecrans.cjs.
+
+verifier("soley-4-5 — ce que « Bloque sur » lit (o, d, j, i d'un niveau pas réussi) traverse le filtre et revient au tableau du professeur", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    $reference = json_decode(soley_reference(), true);
+    $bloques = array_filter($reference['n'], fn($n) => !isset($n['r']) && (count($n['j'] ?? []) >= 2 || ($n['i'] ?? false) === true));
+    vrai($bloques !== [], 'le parcours de référence a un niveau où l’élève bloque');
+    $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $classeSoley['id'], 'appli' => 'soley'], ['jeton' => $jetonS1]);
+    egal(200, $t['code'], 'le tableau de la classe');
+    $lu = null;
+    foreach ($t['json']['eleves'] as $el) if ((int)$el['id'] === (int)$classeSoley['eleves'][0]['id']) $lu = $el;
+    foreach ($bloques as $id => $n) {
+        egal($n, $lu['parcours']['n'][$id] ?? null, "le niveau $id revient entier (jour d'ouverture, jours d'essai, coup de pouce)");
+    }
+});
+
+verifier("soley-4-5 — Ma classe : « Bloque sur » trie, « Voir ce niveau » vient du moteur ; l'adresse du moteur est celle du catalogue", function () use ($racine) {
+    vider_compteurs();
+    $copie = appel('/prof/soley-parcours.js');
+    egal(200, $copie['code'], 'la copie du moteur est servie');
+    vrai(str_contains($copie['texte'], 'function lienDuNiveau(id)'), 'la copie servie a lienDuNiveau');
+    egal((string)file_get_contents($racine . '/public/prof/soley-parcours.js'), $copie['texte'], 'servie telle quelle');
+    $catalogue = (string)file_get_contents($racine . '/public/lib/applis.php');
+    vrai(preg_match("/'soley' => \[.*?'url' => '([^']+)'/s", $catalogue, $m) === 1, 'l’adresse de Solèy au catalogue se lit');
+    vrai(str_contains($copie['texte'], 'const ADRESSE_JEU = "' . $m[1] . '";'), 'le moteur ouvre la page du catalogue : ' . $m[1]);
+    $prof = page('/prof/index.php')['texte'];
+    vrai(str_contains($prof, '<th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>'), 'la colonne « Bloque sur » trie');
+    vrai(str_contains($prof, 'SOLEY.lienDuNiveau(niveau.id)'), 'le lien est demandé au moteur');
+    vrai(!str_contains($prof, 'soley.html?niveau='), 'jamais une adresse écrite à la main dans la page');
+});
+
 // ---------------------------------------------------------------------- résultat
 
 echo "\n";

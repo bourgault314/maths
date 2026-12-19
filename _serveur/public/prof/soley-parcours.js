@@ -146,6 +146,9 @@
   // l'accueil du site vide TOUT l'onglet côté mathsgo.re (sessionStorage,
   // assets/js/eleve-retour-espace.js) puis rejoint Mon espace avec ?oublier=1.
   const ADRESSE_SORTIE = "https://mathsgo.re/?sortie=1";
+  // La page du jeu, pour « Voir ce niveau » de Ma classe (étape 5, 19/12/2026 :
+  // lienDuNiveau). La même adresse que le catalogue du serveur (lib/applis.php).
+  const ADRESSE_JEU = "https://mathsgo.re/outils/club_maths/soley.html";
 
   // ---------------------------------------------------------------- Les mondes
   // L'ordre est celui de WORLDS (levels.js) ; le code de deux lettres préfixe
@@ -804,10 +807,25 @@
     return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place, defi: Boolean(ligne[6]), lien: ligne[1] + "-" + place};
   }
 
+  // « Voir ce niveau » de Ma classe (étape 5, 19/12/2026) : l'adresse qui
+  // ouvre CE niveau dans le jeu, en MODE CLASSE (« ?niveau=foret-6&classe ») —
+  // le lien direct que relit niveauDuLien() d'ui.js, et le mode classe
+  // d'engine.js (tout ouvert ; ignoré sous un code d'élève). Aucun code
+  // d'élève, aucun billet : le professeur joue ou projette le niveau, rien
+  // n'est envoyé au serveur de suivi. null pour un niveau inconnu ou retiré.
+  function lienDuNiveau(id) {
+    const n = nomDuNiveau(id);
+    return n ? ADRESSE_JEU + "?niveau=" + encodeURIComponent(n.lien) + "&classe" : null;
+  }
+
   // « Bloque sur » : parmi les niveaux actifs pas réussis joués au moins deux
   // jours, ou dont le Coup de pouce a été ouvert, celui du passage le plus
   // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
   // compte moins). À jour égal, le plus loin dans l'ordre du jeu.
+  // Rendu : le niveau (nomDuNiveau), `jours` (jours d'essai, « 10 » se lit
+  // « 10 ou plus »), `coupDePouce`, `dernierPassage` et, depuis l'étape 4
+  // (19/12/2026, Ma classe), `depuis` : le jour où l'élève l'a ouvert pour la
+  // première fois (champ `o` du parcours, déjà gardé).
   function bloqueSur(parcours, options) {
     return bloqueSurDe(normaliser(parcours), options);
   }
@@ -820,9 +838,9 @@
       const jours = (n.j || []).length;
       if (jours < 2 && !n.i) return;
       const plusLoin = meilleur && (n.d || "") === (meilleur.d || "") && RANG_DU_JEU.get(l[0]) > RANG_DU_JEU.get(meilleur.id);
-      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
+      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, o: n.o || null, jours, i: Boolean(n.i)};
     });
-    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
+    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d, depuis: meilleur.o}) : null;
   }
 
   // Ce que la page du professeur affiche pour un élève. options.mondes : les
@@ -846,7 +864,12 @@
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const n = p.n[l[0]] || {};
-        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
+        // Étape 4 (19/12/2026, la fiche de Ma classe) : les fruits cueillis sur
+        // ceux du niveau, les pièces posées au mieux sur le « par » (la
+        // solution de référence) — les meilleurs scores, déjà gardés (`f`,
+        // `p`) ; null tant que le niveau n'est pas réussi.
+        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null,
+          fruits: n.f === undefined ? null : n.f, fruitsMax: l[3], pieces: n.p === undefined ? null : n.p, par: l[4]});
       }).sort((x, y) => x.place - y.place);
       return {id: m.id, nom: m.nom, niveaux, reussis: niveaux.filter(n => n.reussi).length};
     });
@@ -2997,6 +3020,7 @@
     CLE_DERNIER_GESTE,
     CLE_ENTREE,
     ADRESSE_SORTIE,
+    ADRESSE_JEU,
     TEXTES,
     INTITULES_COURS,
     GARDE_INACTIVITE_MS,
@@ -3034,6 +3058,7 @@
     depuisSauvegarde,
     soleils,
     nomDuNiveau,
+    lienDuNiveau,
     bloqueSur,
     resumeProf,
     resumeTuile,

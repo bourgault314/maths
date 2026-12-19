@@ -622,6 +622,77 @@ test("la place et le lien d'un niveau sont ceux du jeu : niveauDuLien() d'ui.js 
   }
 });
 
+// ------------------------------------------------------------ Étapes 4 et 5 (19/12/2026) : Ma classe
+test("« Voir ce niveau » (étape 5) : lienDuNiveau ouvre CE niveau en mode classe — relu par niveauDuLien() d'ui.js et modeClasse d'engine.js", () => {
+  const ctx = contexteJeu({});
+  const source = lire("outils/club_maths/soley/js/ui.js");
+  const debut = source.indexOf("function niveauDuLien(){");
+  const fin = source.indexOf("\n}\n", debut) + 3;
+  vm.runInContext(source.slice(debut, fin) + "\nthis.__lien = function(q){ location = {search: q}; return niveauDuLien(); };", ctx);
+  for (const l of M.CARTE_NIVEAUX.filter((x) => !x[7])) {
+    const lien = M.lienDuNiveau(l[0]);
+    const adresse = new URL(lien);
+    assert.equal(adresse.origin + adresse.pathname, M.ADRESSE_JEU, l[0]);
+    assert.equal(M.ADRESSE_JEU, "https://mathsgo.re/outils/club_maths/soley.html");
+    assert.ok(adresse.searchParams.has("classe"), `${l[0]} : le mode classe`);
+    assert.equal(adresse.hash, "", "aucun billet, aucun code");
+    assert.deepEqual([...adresse.searchParams.keys()].sort(), ["classe", "niveau"], "rien d'autre dans l'adresse");
+    const i = ctx.__lien(adresse.search).i;
+    assert.equal(lvId(LV[i]), M.cleJeuDe(l[0]), `${l[0]} → ${lien}`);
+  }
+  assert.equal(M.lienDuNiveau("lg99"), null, "un niveau inconnu : pas de lien");
+  assert.equal(M.lienDuNiveau("zz01"), null);
+  assert.equal(M.lienDuNiveau("<b>"), null);
+  // Le mode classe du jeu (engine.js) reconnaît l'adresse : tout est ouvert. Sans code
+  // d'élève dans l'onglet, le jeu écrit — comme avant ce lot — dans la sauvegarde DE
+  // L'APPAREIL (soley-save-v5), jamais dans une clé du suivi (question ouverte connue,
+  // SOLEY.md §7 : une victoire jouée en classe reste sur l'appareil du professeur).
+  const ecrites = [];
+  const jeu = vm.createContext({
+    localStorage: { getItem: () => null, setItem: (k) => ecrites.push(k), removeItem: (k) => ecrites.push(k) },
+    sessionStorage: { getItem: () => null, setItem: (k) => ecrites.push(k), removeItem: (k) => ecrites.push(k) },
+    location: { search: new URL(M.lienDuNiveau(nieme("foret", 2))).search, hash: "" },
+    URLSearchParams
+  });
+  for (const f of ["levels.js", "engine.js"]) vm.runInContext(lire("outils/club_maths/soley/js/" + f), jeu);
+  assert.equal(vm.runInContext("modeClasse", jeu), true);
+  assert.equal(vm.runInContext("sousCode()", jeu), false, "pas sous un code d'élève");
+  assert.equal(vm.runInContext("mondeDeverrouille('mafate')", jeu), true, "tout est ouvert");
+  vm.runInContext("save.done[lvId(0)]=true; persist();", jeu);
+  assert.deepEqual(ecrites, ["soley-save-v5"]);
+});
+
+test("« Bloque sur » dit depuis quand (étape 4) : le jour de la première ouverture", () => {
+  const a = nieme("lagon", 5);
+  let p = M.noterOuverture(M.creer(), a, "2026-12-10");
+  p = M.noterOuverture(p, a, "2026-12-14");
+  p = M.noterOuverture(p, a, "2026-12-18");
+  const b = M.bloqueSur(p);
+  assert.deepEqual([b.id, b.jours, b.depuis, b.dernierPassage, b.coupDePouce], [a, 3, "2026-12-10", "2026-12-18", false]);
+  assert.equal(M.resumeProf(p).bloqueSur.depuis, "2026-12-10");
+  // Le moteur s'arrête à 10 jours d'essai (« 10 ou plus »).
+  let q = M.creer();
+  for (let k = 1; k <= 14; k++) q = M.noterOuverture(q, a, `2026-11-${String(k).padStart(2, "0")}`);
+  assert.equal(M.bloqueSur(q).jours, 10);
+  assert.equal(M.bloqueSur(q).depuis, "2026-11-01");
+  // Un parcours abîmé : o illisible → repris sur le premier jour d'essai (normaliser).
+  const brut = { n: { [a]: { o: "hier", d: "2026-12-18", j: ["2026-12-12", "2026-12-15"] } } };
+  assert.equal(M.bloqueSur(brut).depuis, "2026-12-12");
+});
+
+test("la fiche du professeur (étape 4) : fruits et pièces des niveaux réussis, sur ceux du niveau et la solution", () => {
+  const ligne = M.CARTE_NIVEAUX.find((l) => !l[7] && l[3] >= 2);
+  const id = ligne[0];
+  let p = M.noterVictoire(M.noterOuverture(M.creer(), id, "2026-12-18"), id, { fruits: 1, pieces: ligne[4] + 2 }, "2026-12-18");
+  const autre = nieme(ligne[1], 1) === id ? nieme(ligne[1], 2) : nieme(ligne[1], 1);
+  p = M.noterOuverture(p, autre, "2026-12-18");
+  const niveaux = M.resumeProf(p).mondes.find((m) => m.id === ligne[1]).niveaux;
+  const n = niveaux.find((x) => x.id === id);
+  assert.deepEqual([n.reussi, n.fruits, n.fruitsMax, n.pieces, n.par, n.soleils], [true, 1, ligne[3], ligne[4] + 2, ligne[4], 1]);
+  const o = niveaux.find((x) => x.id === autre);
+  assert.deepEqual([o.reussi, o.fruits, o.pieces], [false, null, null], "pas réussi : pas de score");
+});
+
 // ------------------------------------------------------------ Le motif du serveur
 test("les motifs PHP acceptent tous les identifiants et refusent le reste (preg_match du vrai PHP si présent)", (t) => {
   const motifs = M.motifsPhp();
