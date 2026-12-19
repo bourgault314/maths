@@ -1856,6 +1856,17 @@
                 if (reste) morceaux.push(document.createTextNode(reste));
                 morceaux.push(sig);
                 reste = "";
+              } else if (reste.endsWith("√") && !suivant && (n.parentNode === texte ? !n.nextSibling : true)) {
+                // (« √24 = ?√ » : le nombre sous la racine viendra à l'étape
+                // suivante ; le signe, avec une courte barre vide.)
+                reste = reste.slice(0, -1);
+                const sig = document.createElementNS(NS, "tspan");
+                sig.setAttribute("class", "dc-rac-sig-t dc-rac-vide");
+                sig.setAttribute("fill-opacity", "0");
+                sig.textContent = "√";
+                if (reste) morceaux.push(document.createTextNode(reste));
+                morceaux.push(sig);
+                reste = "";
               }
               if (!morceaux.length) return;
               if (reste) morceaux.push(document.createTextNode(reste));
@@ -1871,12 +1882,14 @@
           let base = null;
           try { base = texte.getNumberOfChars() ? texte.getStartPositionOfChar(0).y : null; } catch (_) { base = null; }
           texte.querySelectorAll("tspan.dc-rac-sig-t").forEach(sig => {
-            const sous = sig.nextElementSibling || (!sig.nextSibling && sig.parentNode !== texte ? sig.parentNode.nextElementSibling : null);
+            const vide = sig.classList.contains("dc-rac-vide");
+            const sous = vide ? sig : sig.nextElementSibling || (!sig.nextSibling && sig.parentNode !== texte ? sig.parentNode.nextElementSibling : null);
             if (!sous || sous.tagName.toLowerCase() !== "tspan") return;
             const a = sig.getBoundingClientRect(), b = sous.getBoundingClientRect();
             if (!a.width || !b.width) return;
             const fs = (parseFloat(window.getComputedStyle(sous).fontSize) || 16);
-            const [x0] = pt(a.left, a.top), [x1] = pt(a.right, a.top), [x2] = pt(b.right, b.top);
+            const [x0] = pt(a.left, a.top), [x1] = pt(a.right, a.top);
+            const x2 = vide ? x1 + .5 * fs : pt(b.right, b.top)[0];
             const [, yb] = pt(b.left, b.bottom);
             const ligne = base !== null && Number.isFinite(base) ? base : yb - .24 * fs;
             const haut = ligne - .86 * fs, bas = ligne + .06 * fs;

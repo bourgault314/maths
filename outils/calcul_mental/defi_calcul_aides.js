@@ -3412,6 +3412,28 @@
       dernier = m.index + m[0].length;
     }
     ajouterTexte(chaine.slice(dernier));
+    // (Lot « racines d'un seul tenant », 19/12/2026 : la racine ne se
+    // sépare pas de ce qui la touche — « (√a)² », « 4√𝑥 », « 2√3. » — : la
+    // ligne ne se coupe plus entre « ( » et la racine. Les lettres collées
+    // avant et après passent avec elle dans un .dc-soude.)
+    for (let i = 0; i < morceaux.length; i += 1) {
+      const r = morceaux[i];
+      if (!(r.nodeType === 1 && r.classList.contains("dc-rac"))) continue;
+      const avant = morceaux[i - 1], apres = morceaux[i + 1];
+      const debut = avant && avant.nodeType === 3 ? (avant.textContent.match(/[^ \u00a0\u202f]*$/) || [""])[0] : "";
+      const fin = apres && apres.nodeType === 3 ? (apres.textContent.match(/^[^ \u00a0\u202f]*/) || [""])[0] : "";
+      if (!debut && !fin) continue;
+      const soude = document.createElement("span");
+      soude.className = "dc-soude";
+      if (debut) soude.append(document.createTextNode(debut));
+      soude.append(r);
+      if (fin) soude.append(document.createTextNode(fin));
+      let k = i;
+      if (fin) { if (fin === apres.textContent) morceaux.splice(i + 1, 1); else apres.textContent = apres.textContent.slice(fin.length); }
+      if (debut) { if (debut === avant.textContent) { morceaux.splice(i - 1, 1); k = i - 1; } else avant.textContent = avant.textContent.slice(0, -debut.length); }
+      morceaux[k] = soude;
+      i = k;
+    }
     return morceaux;
   }
   // Un texte écrit dans un élément, ses fractions dessinées.
