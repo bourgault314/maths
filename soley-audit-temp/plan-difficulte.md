@@ -51,7 +51,7 @@ Ce qui manque, dans l’ordre de gravité :
 
 ## Nos propres difficultés à inventer
 
-Douze types de recherche, rangés en trois familles. Chacun utilise des pièces qui existent déjà ; aucun ne demande de nouvelle mécanique au moteur, sauf mention.
+Quinze types de recherche, rangés en quatre familles (les trois derniers viennent de toi). Chacun utilise des pièces qui existent déjà ; aucun ne demande de nouvelle mécanique au moteur, sauf mention.
 
 ### Recherche mathématique : il faut calculer avant de poser
 
@@ -73,6 +73,16 @@ Douze types de recherche, rangés en trois familles. Chacun utilise des pièces 
 10. **Le fruit hors du chemin.** Gagner ne le ramasse jamais. Il faut un autre plan, plus long ou plus malin.
 11. **Le fruit à valeur partout.** Un letchi 1/6 ne se cueille qu’avec un rayon de 1/6 : la collection devient un exercice de fabrication de fractions. Aujourd’hui, seule la canne l’utilise.
 12. **Le fruit au mauvais endroit.** Le fruit est sur un rayon que la solution normale n’a aucune raison de créer, par exemple derrière la part qu’on jette.
+
+### Tes idées du 19/12 : la combinaison unique
+
+Ton constat : les passes (les briques « ≤ ») et les additions n’ont jamais fait chercher une combinaison. Il y avait toujours un seul choix. Trois types nouveaux en découlent, et ce sont eux que je mettrais en tête :
+
+13. **Les passes qui font comparer.** Plusieurs rayons de valeurs proches arrivent (1/2, 2/3, 3/4, 1/3…) devant des passes « ≤ 1/2 » ou « ≤ 2/3 ». Une seule répartition fait passer chaque rayon au bon endroit. Il faut comparer 2/3 et 3/4 pour de vrai, pas seulement voir que 1 est trop gros.
+14. **Plusieurs combinaisons, une seule juste.** La boîte permet de fabriquer plusieurs sommes : 2/3 + 1/2, 1/3 + 1/2, 2/3 + 1/4… Une seule donne la case, par exemple 7/6, ou une écriture décimale comme 1,25 = 1 + 1/4 ou 0,75 = 1/2 + 1/4. L’élève doit calculer chaque somme avant de choisir.
+15. **L’économie de briques.** Pour faire 2/3 avec un soleil de 2 : couper en 2, puis chaque moitié en 3, et recoller (3 pièces) ? Ou couper le 2 en 3 directement (1 pièce) ? La boîte est juste assez fournie pour que seule la version économe laisse une pièce pour l’autre case. On fait chercher le calcul le plus malin.
+
+Ces trois types se combinent avec les écritures du marché (une case affichée 0,75 ou 125 %), avec la loupe (×2, ×3) et avec les soleils qui ne valent pas 1.
 
 ### Les mondes mélangés
 
