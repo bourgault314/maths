@@ -9793,8 +9793,9 @@
   function pointsDevenus(a, b) {
     const n = a.length;
     const m = b.length;
-    // (Autant de textes des deux côtés : face à face.)
-    if (n === m) return a.map((t, i) => [i, b[i]]).filter(([i, t]) => a[i].trim() === "?" && t !== a[i]);
+    // (Autant de textes des deux côtés, et les mêmes hors des « ? » : face
+    // à face.)
+    if (n === m && a.every((t, i) => t.trim() === "?" || t === b[i])) return a.map((t, i) => [i, b[i]]).filter(([i, t]) => a[i].trim() === "?" && t !== a[i]);
     if (n * m > 250000) return [];
     const L = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
     for (let i = n - 1; i >= 0; i -= 1) for (let j = m - 1; j >= 0; j -= 1) L[i][j] = a[i] === b[j] && a[i].trim() !== "?" ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
