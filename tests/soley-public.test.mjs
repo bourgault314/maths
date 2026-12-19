@@ -963,8 +963,10 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
      hors du lagon et de la canne. */
   /* 19 depuis le lot pitons-1 : les deux niveaux neufs entrent avec leur solMin, et
      les retouches fruits de « Égal ou pas ? » et du « Col des comparaisons » prouvent
-     désormais leur couche ☀☀☀ — premiers solMin des pitons. */
-  assert.equal(r.couverts, 19, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 4 des pitons (lot pitons-1)");
+     désormais leur couche ☀☀☀ — premiers solMin des pitons.
+     20 depuis le 19/12 : « Le grand marché » reçoit un ÷3 piège (trois cases ne veulent
+     pas dire trois parts égales) et son solMin, qui gagne en laissant un fruit. */
+  assert.equal(r.couverts, 20, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 4 des pitons (lot pitons-1) + « Le grand marché » (19/12)");
   assert.deepEqual([...r.portes], [true, false, true]);
   assert.equal(r.valWin, true);
   assert.equal(r.valFruits, 0, "le rayon entier ne cueille pas le fruit marqué 1/2");
