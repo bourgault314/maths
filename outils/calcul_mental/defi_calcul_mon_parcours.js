@@ -499,7 +499,17 @@
   // copie de version 31 existe, elle ne la lit ni ne la remplace (« Page
   // ancienne » ; le serveur, déposé avant la page, garde « version_min »
   // 29), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_30).
-  const VERSION = 31;
+  // Lot 14 « la vitesse du par cœur » (19/12/2026 ; demande O5, planche
+  // V-1 validée par Gwenaël le 19/12) : version 32. Une liste de plus,
+  // `vitesses` (voir « la vitesse du par cœur ») : pour chaque étoile par
+  // cœur, le temps moyen de ses dernières réponses justes, que seul le
+  // professeur voit. Une progression de version 31 (ou plus ancienne) se
+  // relit SANS RIEN PERDRE (`vitesses` vide). Une page de version 31 restée
+  // ouverte jetterait les vitesses : dès qu'une copie de version 32 existe,
+  // elle ne la lit ni ne la remplace (« Page ancienne » ; le serveur, déposé
+  // avant la page, garde « version_min » 29), et sa case de l'appareil
+  // garde sa clé (CLE_STOCKAGE_31).
+  const VERSION = 32;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -523,11 +533,13 @@
   const VERSION_31 = 31;
   // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
   const VERSION_CARNET = 30;
+  // La version où `vitesses` apparaît, FIGÉE (comme VERSION_CARNET).
+  const VERSION_VITESSES = 32;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -563,7 +575,10 @@
   // la version 29 garde sa clé, CLE_STOCKAGE_29.)
   // (Lot « Décimaux : un peu de tout » : la version 31 change de clé ;
   // celle de la version 30 garde sa clé, CLE_STOCKAGE_30.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-31";
+  // (Lot « la vitesse du par cœur » : la version 32 change de clé ; celle
+  // de la version 31 garde sa clé, CLE_STOCKAGE_31.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-32";
+  const CLE_STOCKAGE_31 = "mathsgo-defi-calcul-progression-31";
   const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
   const CLE_STOCKAGE_29 = "mathsgo-defi-calcul-progression-29";
   const CLE_STOCKAGE_28 = "mathsgo-defi-calcul-progression-28";
@@ -578,7 +593,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1052,6 +1067,12 @@
     // venant tous les jours). Ses minutes (999 au plus) et ses calculs du
     // jour (9 999 au plus) : la somme de ses séances.
     carnet: Object.freeze({garder: 300, minutes: 999, calculs: 9999}),
+    // Lot 14 « la vitesse du par cœur » (19/12/2026) : le temps moyen des
+    // réponses justes d'une étoile par cœur, sur les `sur` (10) dernières
+    // à peu près (moyenne glissante) ; une réponse de plus de `plafondMs`
+    // (20 s) compte pour 20 s (l'élève est parti un moment) ; `total` : le
+    // compte des réponses, borné.
+    vitesse: Object.freeze({sur: 10, plafondMs: 20000, total: 9999}),
     compteur: 9999,
     causes: 12,
     // Correctif après la relecture Codex du 18/12/2026 : D14 a 19 erreurs
@@ -1635,7 +1656,9 @@
       // Lot « journal des étoiles » (version 25).
       gestes: [],
       // Lot « le carnet de l'année » (version 30).
-      carnet: []
+      carnet: [],
+      // Lot « la vitesse du par cœur » (version 32).
+      vitesses: []
     };
   }
 
@@ -2216,6 +2239,8 @@
     // par les séances et les jours que la copie garde (une copie d'avant
     // n'a que ceux-là : son carnet en sort tout rempli).
     parcours.carnet = completerCarnet(parcours, lue >= VERSION_CARNET ? brut.carnet : []);
+    // Lot « la vitesse du par cœur » (version 32).
+    parcours.vitesses = lue >= VERSION_VITESSES ? normaliserVitesses(brut.vitesses) : [];
     return parcours;
   }
 
@@ -2239,7 +2264,8 @@
   function estVide(parcours) {
     return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length
       && !(Array.isArray(parcours.rates) && parcours.rates.length) && !(Array.isArray(parcours.gestes) && parcours.gestes.length)
-      && !(Array.isArray(parcours.carnet) && parcours.carnet.length);
+      && !(Array.isArray(parcours.carnet) && parcours.carnet.length)
+      && !(Array.isArray(parcours.vitesses) && parcours.vitesses.length);
   }
 
   // La ligne d'un module, pour la LIRE (ligneAChanger pour l'écrire). Un
@@ -3870,6 +3896,9 @@
     reponses.forEach(reponse => {
       const juste = Boolean(reponse.juste);
       if (juste && etoile.type === "F" && Number(reponse.ms) > SEUILS.tente.lentMs) lents += 1;
+      // (Lot « la vitesse du par cœur » : chaque réponse juste d'une étoile
+      // par cœur donne son temps.)
+      if (juste && etoile.type === "F") noterVitesse(copie, id, etoile.niveau - 1, reponse.ms);
       if (juste) justes += 1;
       else faux += 1;
     });
@@ -4155,6 +4184,11 @@
       // (2e relecture de Codex, point 6 : pas de lenteur au premier retour —
       // il se décide au nombre de faux.)
       const lent = !premier && type === "F" && Number(retour.ms) > SEUILS.jour.lentMs;
+      // (Lot « la vitesse du par cœur » : le premier calcul juste d'un retour
+      // d'une étoile par cœur donne son temps — au premier retour, seulement
+      // sans faux, le temps moyen de ses calculs ; jamais le 2e calcul, joué
+      // après avoir vu la correction.)
+      if (type === "F" && (!premier || premier.faux === 0)) noterVitesse(copie, id, index, retour.ms);
       if (lent) {
         ligne.e[index] = ajouterJours(aujourdhui, 1);
         mouvement.lent = true;
@@ -4710,6 +4744,8 @@
         if (versionDe(lu) >= VERSION) propre.gestes = fusionnerGestes(propre.gestes, lu.gestes);
         // (Lot « le carnet de l'année » : le carnet aussi.)
         if (versionDe(lu) >= VERSION_CARNET) propre.carnet = fusionnerCarnets(propre.carnet, lu.carnet);
+        // (Lot « la vitesse du par cœur » : les vitesses aussi.)
+        if (versionDe(lu) >= VERSION_VITESSES) propre.vitesses = fusionnerVitesses(propre.vitesses, lu.vitesses);
       }
       stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
       return true;
@@ -5413,6 +5449,9 @@
     // Lot « le carnet de l'année » : jour par jour, le plus grand de chaque
     // nombre (la relecture le complète par les séances réunies).
     fusion.carnet = fusionnerCarnets(a.carnet, b.carnet);
+    // Lot « la vitesse du par cœur » : étoile par étoile, celle qui a le plus
+    // de réponses.
+    fusion.vitesses = fusionnerVitesses(a.vitesses, b.vitesses);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
     return normaliserParcours(fusion, {aujourdhui});
   }
@@ -6030,6 +6069,103 @@
     return lus;
   }
 
+  // ------------------------------------------- la vitesse du par cœur
+  //
+  // Lot 14 « la vitesse du par cœur » (19/12/2026 ; demande O5 de Gwenaël,
+  // planche V-1 validée le 19/12), version 32. Pour chaque étoile par cœur
+  // (type F), le temps moyen de ses réponses JUSTES, de l'affichage du
+  // calcul à « Valider » (le temps que la page donne déjà au moteur) :
+  // chaque réponse juste de « Je tente », et le premier calcul juste d'un
+  // retour de Mes calculs du jour (au premier retour, seulement sans faux :
+  // le temps moyen de ses calculs). Jamais J'apprends, jamais le 2e calcul
+  // d'un retour (joué après la correction), jamais une réponse fausse.
+  // L'élève ne le voit pas : seule la fiche du professeur le montre
+  // (resumeProf, `vitesses`).
+  //
+  // La moyenne est GLISSANTE : chaque réponse pèse pour 1 / min(compte,
+  // SEUILS.vitesse.sur) — la moyenne exacte de ses 10 premières, puis une
+  // réponse neuve pèse un dixième : les vieilles s'effacent, la moyenne suit
+  // les progrès. Une réponse de plus de 20 s compte pour 20 s. Elle se garde
+  // en CENTIÈMES de seconde (en dixièmes, un pas de moins de 0,5 s ne la
+  // faisait plus bouger), la page du professeur arrondit au dixième.
+  //
+  // `vitesses` : une liste d'entiers, trois par étoile, rangée par étoile :
+  // [l'étoile (rang du module dans CODES × 100 + son niveau, comme RATES),
+  // le compte de ses réponses (1 à SEUILS.vitesse.total), le temps moyen en
+  // centièmes (1 à 2 000)]. Une rangée abîmée (un nombre hors bornes, une
+  // étoile qui n'existe pas, une rangée coupée en bout de liste) est écartée
+  // seule. Deux appareils : étoile par étoile, celle qui a le plus de
+  // réponses ; à compte égal, la plus lente (un choix fixe : le même
+  // résultat dans les deux sens).
+  const VITESSES = Object.freeze({taille: 3, etoile: 0, compte: 1, centiemes: 2, centiemesMax: 2000});
+
+  function etoileDeVitesse(numero) {
+    if (!Number.isInteger(numero) || numero < 1) return null;
+    const id = CODES[Math.floor(numero / 100)];
+    const niveau = numero % 100;
+    if (!id || niveau < 1 || niveau > NIVEAUX[id]) return null;
+    return {id, niveau};
+  }
+  // Une rangée, gardée si elle l'emporte sur celle d'avant (la règle des
+  // deux appareils).
+  function garderVitesse(dans, numero, compte, centiemes) {
+    const avant = dans.get(numero);
+    if (!avant || compte > avant[0] || (compte === avant[0] && centiemes > avant[1])) dans.set(numero, [compte, centiemes]);
+  }
+  function lireVitesses(liste, dans = new Map()) {
+    if (!Array.isArray(liste)) return dans;
+    const T = VITESSES.taille;
+    for (let k = 0; k + T <= liste.length; k += T) {
+      const [numero, compte, centiemes] = liste.slice(k, k + T);
+      const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+      if (!etoileDeVitesse(numero) || !ok(compte, 1, SEUILS.vitesse.total) || !ok(centiemes, 1, VITESSES.centiemesMax)) continue;
+      garderVitesse(dans, numero, compte, centiemes);
+    }
+    return dans;
+  }
+  function ecrireVitesses(dans) {
+    const liste = [];
+    [...dans.keys()].sort((x, y) => x - y).forEach(numero => liste.push(numero, ...dans.get(numero)));
+    return liste;
+  }
+  function normaliserVitesses(liste) {
+    return ecrireVitesses(lireVitesses(liste));
+  }
+  function fusionnerVitesses(a, b) {
+    return ecrireVitesses(lireVitesses(b, lireVitesses(a)));
+  }
+  // Une réponse juste de plus, sur l'étoile `index` (0 = le niveau 1) du
+  // module `id`, en `ms` millisecondes (un temps absent, nul ou faux : rien
+  // n'est noté — les reprises d'une série rechargée ont 0).
+  function noterVitesse(copie, id, index, ms) {
+    const rang = CODES.indexOf(id);
+    const temps = Number(ms);
+    if (rang < 0 || !Number.isInteger(index) || index < 0 || index >= NIVEAUX[id] || !Number.isFinite(temps) || temps <= 0) return;
+    const S = SEUILS.vitesse;
+    const centiemes = Math.max(1, Math.min(VITESSES.centiemesMax, Math.round(Math.min(temps, S.plafondMs) / 10)));
+    const dans = lireVitesses(copie.vitesses);
+    const numero = rang * 100 + index + 1;
+    const avant = dans.get(numero);
+    if (!avant) dans.set(numero, [1, centiemes]);
+    else {
+      const compte = Math.min(S.total, avant[0] + 1);
+      const poids = Math.min(avant[0] + 1, S.sur);
+      const moyenne = Math.max(1, Math.min(VITESSES.centiemesMax, Math.round(avant[1] + (centiemes - avant[1]) / poids)));
+      dans.set(numero, [compte, moyenne]);
+    }
+    copie.vitesses = ecrireVitesses(dans);
+  }
+  // À lire : [{module, niveau, reponses, centiemes}], de la plus lente à la
+  // plus rapide (à temps égal, dans l'ordre des étoiles).
+  function vitessesDe(liste) {
+    const lus = [];
+    lireVitesses(liste).forEach(([compte, centiemes], numero) => {
+      const {id, niveau} = etoileDeVitesse(numero);
+      lus.push({module: id, niveau, reponses: compte, centiemes, numero});
+    });
+    return lus.sort((x, y) => y.centiemes - x.centiemes || x.numero - y.numero).map(({numero, ...v}) => v);
+  }
+
   // ------------------------------------------------- le carnet de l'année
   //
   // Lot « le carnet de l'année » (17/12/2026 ; lot 2 du suivi sur l'année,
@@ -6327,7 +6463,12 @@
       // Lot « le carnet de l'année » : ses jours de travail, du plus ancien
       // au plus récent (300 au plus) — {jour, minutes (null : pas connues),
       // calculs, justes}.
-      carnet: carnetDe(parcours.carnet)
+      carnet: carnetDe(parcours.carnet),
+      // Lot « la vitesse du par cœur » : pour chaque étoile par cœur qui a
+      // des réponses — {module, niveau, reponses (le compte, borné),
+      // dixiemes (le temps moyen, en dixièmes de seconde)}, de la plus lente
+      // à la plus rapide.
+      vitesses: vitessesDe(parcours.vitesses)
     };
   }
 
@@ -6503,6 +6644,7 @@
     CLE_STOCKAGE_29,
     VERSION_31,
     ETAGES_30,
+    CLE_STOCKAGE_31,
     CLE_STOCKAGE_30,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
@@ -6623,6 +6765,13 @@
     // Lot « le carnet de l'année ».
     CARNET,
     VERSION_CARNET,
+    // Lot « la vitesse du par cœur ».
+    VITESSES,
+    VERSION_VITESSES,
+    vitessesDe,
+    normaliserVitesses,
+    fusionnerVitesses,
+    noterVitesse,
     carnetDe,
     normaliserCarnet,
     fusionnerCarnets,

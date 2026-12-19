@@ -363,7 +363,7 @@ const CATALOGUE_APPLIS = [
         'octets_max' => 100000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
-            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet'],
+            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'vitesses'],
         'mots' => [],
         'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
@@ -586,6 +586,11 @@ const CATALOGUE_APPLIS = [
         // la même règle (D14-3 dans sa place réservée ; une page de version
         // 29 ou 30 encore ouverte écrit sa ligne, le moteur de la version 31
         // la relit telle quelle).
+        // Lot « la vitesse du par cœur » (19/12/2026, version 32) : 29, la
+        // même règle (une liste de plus, `vitesses` ; une page de version 29
+        // à 31 encore ouverte écrit sa ligne, le moteur de la version 32 la
+        // relit avec des vitesses vides ; dès qu'une ligne de version 32
+        // existe, elle ne la remplace pas).
         'version_min' => 29,
         // Correctif du lot « le prof et le serveur » (29/11/2026, relecture
         // Codex, bloquant) : « Revenir à… » ne remet pas une version plus
@@ -648,13 +653,17 @@ const CATALOGUE_APPLIS = [
             // bornes, place par place, sont dans « emplacements » ; une valeur
             // fausse devient −2 ici, et sa rangée entière des zéros, plus bas).
             'carnet' => ['entier', -2, 9999],
+            // Lot « la vitesse du par cœur » : trois nombres par étoile (leurs
+            // bornes, place par place, sont dans « emplacements » ; une valeur
+            // fausse devient −1 ici, et sa rangée entière des zéros, plus bas).
+            'vitesses' => ['entier', -1, 99999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
         // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
         // le journal des étoiles (2 000).
-        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200],
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'vitesses' => 990],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -751,6 +760,14 @@ const CATALOGUE_APPLIS = [
             // 300 jours, 1 200 nombres. Une rangée abîmée devient des zéros
             // (un jour 0 n'existe pas : le moteur l'écarte seule).
             'carnet' => ['places', [[1, 7811], [-1, 999], [0, 9999], [0, 9999]], 'cycle', 1200, 'entiere'],
+            // Lot « la vitesse du par cœur » (19/12/2026, version 32) : une
+            // étoile par cœur par rangée de trois nombres — l'étoile (100 ×
+            // le rang du module + le niveau), le compte de ses réponses justes
+            // (9 999 au plus), leur temps moyen en centièmes de seconde (1 à
+            // 2 000) ; 990 nombres au plus (330 étoiles : toute la carte en a
+            // 321). Seul le professeur le lit. Une rangée abîmée devient des
+            // zéros (l'étoile 0 n'existe pas : le moteur l'écarte seule).
+            'vitesses' => ['places', [[1, 99999], [1, 9999], [1, 2000]], 'cycle', 990, 'entiere'],
         ],
     ],
     'automatismes' => [

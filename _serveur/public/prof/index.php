@@ -940,6 +940,25 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dc-bloc { margin: 0 0 14px; }
   .dc-bloc h3 { margin: 0 0 6px; font-size: .95rem; color: var(--blue-dark); }
   .dc-bloc h3 small { font-weight: 400; color: var(--muted); font-size: .84rem; }
+  /* Lot 14 « la vitesse du par cœur » (19/12/2026) : le bloc « Son par cœur ». */
+  .dcf-vite { margin: 0; padding: 0; list-style: none; }
+  .dcf-vite li { display: grid; grid-template-columns: minmax(0, 17em) minmax(80px, 200px) 4.2em 6.2em; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--filet-doux); }
+  .dcf-vite .dcf-vite-nom small { color: var(--muted); }
+  .dcf-vite .dcf-vite-barre { position: relative; height: 10px; background: var(--gris-pale); border-radius: 5px; }
+  .dcf-vite .dcf-vite-barre i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--teal); }
+  .dcf-vite .dcf-vite-barre u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; }
+  .dcf-vite li.moyen .dcf-vite-barre i { background: #9cbde3; }
+  .dcf-vite li.lent .dcf-vite-barre i { background: var(--orange); }
+  .dcf-vite .dcf-vite-s { font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+  .dcf-vite .dcf-vite-mot { font-size: .86rem; color: var(--muted); }
+  .dcf-vite li.vite .dcf-vite-mot { color: var(--teal-texte); font-weight: 700; }
+  .dcf-vite li.lent .dcf-vite-mot { color: var(--orange-texte); font-weight: 700; }
+  .dcf-vite-cinq { display: inline-block; width: 2px; height: 12px; background: var(--ink); opacity: .55; vertical-align: -1px; margin: 0 4px; }
+  @media (max-width: 600px) {
+    .dcf-vite li { grid-template-columns: minmax(0, 1fr) 4.4em; row-gap: 4px; }
+    .dcf-vite .dcf-vite-nom { grid-column: 1; grid-row: 1; } .dcf-vite .dcf-vite-s { grid-column: 2; grid-row: 1; }
+    .dcf-vite .dcf-vite-barre { grid-column: 1; grid-row: 2; } .dcf-vite .dcf-vite-mot { grid-column: 2; grid-row: 2; text-align: right; }
+  }
   .dc-alerte { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .dc-alerte li { padding: 8px 12px; border: 1px solid var(--rouge-bord); border-radius: 10px; background: var(--rouge-pale); }
   .dc-alerte li b { color: var(--ink); }
@@ -10375,6 +10394,55 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return bloc;
   }
 
+  // Lot 14 « la vitesse du par cœur » (19/12/2026, demande O5 de Gwenaël,
+  // planche V-1 validée) : « Son par cœur », le temps moyen d'une réponse
+  // juste (ses 10 dernières) de chaque étoile par cœur, de l'affichage à
+  // « Valider ». Le moteur le note (`vitesses`) et le rend (resumeProf),
+  // le plus lent d'abord ; l'élève ne le voit pas. Rien de noté : pas de bloc.
+  const VITESSE_CALCUL = {rapide: 300, lent: 500, echelle: 800}; // en centièmes de seconde
+  function secondesCalcul(centiemes) {
+    return `${(centiemes / 100).toFixed(1).replace(".", ",")}\u00a0s`;
+  }
+  function vitesseCalcul(lu) {
+    const liste = Array.isArray(lu.vitesses) ? lu.vitesses.filter(v => v && v.reponses > 0 && v.centiemes > 0) : [];
+    if (!liste.length) return null;
+    const plan = new Map(etoilesDuPlan().map(x => [`${x.module}-${x.niveau}`, x]));
+    const bloc = el("div", "dc-bloc dcf-vitesse");
+    const h3 = el("h3", "", "Son par cœur ");
+    h3.append(el("small", "", "· le temps moyen d’une réponse juste (ses 10 dernières), de l’affichage à « Valider » ; l’élève ne le voit pas"));
+    bloc.append(h3);
+    const premier = liste[0];
+    const bref = el("p", "dcf-regle");
+    bref.append(document.createTextNode("Le plus lent : "),
+      el("b", "", `${nomCompetenceCalcul(premier.module, premier.niveau)}, ${secondesCalcul(premier.centiemes)}`),
+      document.createTextNode(". Le trait "), el("span", "dcf-vite-cinq"),
+      document.createTextNode(" marque 5\u00a0s : pour les tables, les sommes et les doubles du CP, une réponse plus lente ne fait pas monter l’étoile à son retour (elle revient le lendemain)."));
+    bloc.append(bref);
+    const ul = el("ul", "dcf-vite");
+    liste.forEach(v => {
+      const c = v.centiemes;
+      const sorte = c > VITESSE_CALCUL.lent ? "lent" : c > VITESSE_CALCUL.rapide ? "moyen" : "vite";
+      const li = el("li", sorte);
+      const nom = el("span", "dcf-vite-nom");
+      const ici = plan.get(`${v.module}-${v.niveau}`);
+      const ligne = ici ? [CLASSES_ETAGES[ici.etage] || "", ici.ligne || ""].filter(Boolean).join(" · ") : "";
+      nom.append(lienEtoileCalcul(v), document.createElement("br"),
+        el("small", "", [ligne, pluriel(v.reponses, "réponse")].filter(Boolean).join(" · ")));
+      const barre = el("span", "dcf-vite-barre");
+      const plein = el("i", ""); plein.style.width = `${Math.min(100, 100 * c / VITESSE_CALCUL.echelle)}%`;
+      const trait = el("u", ""); trait.style.left = `${100 * VITESSE_CALCUL.lent / VITESSE_CALCUL.echelle}%`;
+      barre.append(plein, trait);
+      li.append(nom, barre, el("span", "dcf-vite-s", secondesCalcul(c)),
+        el("span", "dcf-vite-mot", sorte === "lent" ? "lent" : sorte === "moyen" ? "moyen" : "rapide"));
+      ul.append(li);
+    });
+    bloc.append(ul);
+    const note = el("p", "dcf-regle", "Seulement les étoiles « par cœur », dès sa première réponse juste à « Je tente ». Rapide : 3\u00a0s ou moins · moyen : de 3 à 5\u00a0s · lent : plus de 5\u00a0s.");
+    note.style.marginTop = "8px";
+    bloc.append(note);
+    return bloc;
+  }
+
   // La fenêtre de l'élève, Défi calcul (voir l'en-tête du lot, plus haut).
   function contenuCalcul(eleve) {
     const cellule = el("div", "dcf-fiche");
@@ -10401,6 +10469,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Ce qui ne tient pas à une étoile (rien gagné depuis 5 séances, calculs
     // du jour) : une ligne sous les chiffres.
     raisonsAider(lu, etageOuvertCalcul(eleve)).filter(r => !r.etoile).forEach(r => cellule.append(el("p", "dc-alerte-ligne", texteRaison(r))));
+    // Son par cœur (lot 14) : sous les chiffres.
+    const vite = vitesseCalcul(lu);
+    if (vite) cellule.append(vite);
 
     // 1. Où ça bloque.
     if (f.bloque.length || f.regagner.length) {

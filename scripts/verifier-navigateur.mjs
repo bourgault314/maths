@@ -232,6 +232,10 @@ export const RECETTES = [
   // « Ses semaines » et « Ses étoiles » par nom — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-lot-fiche-eleve-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
+  // Lot 14 « la vitesse du par cœur » de Défi calcul (19/12/2026) : le bloc « Son par cœur » de la fiche d'un élève,
+  // la plus lente d'abord, pas de bloc sans étoile par cœur — sur le vrai serveur (PHP absent : rien n'est joué).
+  { fichier: "tests/defi-calcul-vitesse-par-coeur-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/progression.php", "_serveur/public/lib/applis.php"] },
   // Lot « le carnet de l'année » de Défi calcul (17/12/2026) : un élève de 80 jours (plus que les 60 séances gardées) ;
   // la fiche et la classe remontent jusqu'à sa première semaine — sur le vrai serveur (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-lot-carnet-de-l-annee-ecrans.cjs", appli: "suivi", besoin: ["playwright"],

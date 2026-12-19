@@ -20,6 +20,7 @@ import {fileURLToPath} from "node:url";
 
 const require = createRequire(import.meta.url);
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 
 // Les clés que le serveur déclare pour « defi-calcul » (lib/applis.php), en
 // plus des 74 codes de module et des numéros de cause. Version 12 : par
@@ -55,7 +56,7 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // de travail par rangée de quatre nombres, 300 jours).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "vitesses"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
@@ -119,6 +120,19 @@ export function carnetComplet({pire = false} = {}) {
     return PARCOURS.normaliserCarnet(brut);
   }
   return PARCOURS.normaliserCarnet([274, 12, 24, 19, 276, -1, 0, 0]);
+}
+
+// Lot « la vitesse du par cœur » (19/12/2026), version 32 : `vitesses`.
+// La référence : trois étoiles par cœur (A1-1, M4-7, X1-1). Le pire cas :
+// toutes les étoiles par cœur de la carte, 9 999 réponses, 20,00 s.
+export function vitessesCompletes({pire = false} = {}) {
+  const numero = (id, n) => 100 * PARCOURS.CODES.indexOf(id) + n;
+  if (pire) {
+    const brut = [];
+    CORE.carte().modules.forEach(m => m.types.forEach((t, i) => { if (t === "F") brut.push(numero(m.id, i + 1), PARCOURS.SEUILS.vitesse.total, PARCOURS.VITESSES.centiemesMax); }));
+    return PARCOURS.normaliserVitesses(brut);
+  }
+  return PARCOURS.normaliserVitesses([numero("A1", 1), 12, 184, numero("M4", 7), 10, 562, numero("X1", 1), 3, 309]);
 }
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
@@ -251,6 +265,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   p.gestes = gestesComplets({pire});
   // Lot « le carnet de l'année » : le carnet.
   p.carnet = carnetComplet({pire});
+  // Lot « la vitesse du par cœur » : les vitesses.
+  p.vitesses = vitessesCompletes({pire});
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 
@@ -293,6 +309,9 @@ export function majorantParChamp() {
   // grande largeur — le jour à quatre chiffres, des minutes à trois.)
   const S2 = PARCOURS.SEUILS.carnet;
   p.carnet = [].concat(...Array.from({length: S2.garder}, (_, i) => [7811 - i, S2.minutes, S2.calculs, S2.calculs]));
+  // (Lot « la vitesse du par cœur » : 330 rangées — la longueur que le
+  // serveur accepte —, chaque nombre à sa plus grande largeur.)
+  p.vitesses = [].concat(...Array.from({length: 330}, () => [99999, 9999, 2000]));
   return p;
 }
 
