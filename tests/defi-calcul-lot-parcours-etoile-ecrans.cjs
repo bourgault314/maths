@@ -128,7 +128,7 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
       await photo(p, `${format}-2-faux`);
       await suivant(p);
       e = await etat(p);
-      assert.equal(e.fil, "Avec le dessin");
+      assert.equal(e.fil, "Avec le schéma");
       assert.equal(e.aide, true);
       assert.equal(e.skip, "Je ne sais pas");
       await photo(p, `${format}-3-dessin`);
@@ -148,7 +148,7 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
       await p.click("#skip");
       await pause(p, 400);
       e = await etat(p);
-      assert.equal(e.fil, "Avec le dessin");
+      assert.equal(e.fil, "Avec le schéma");
       assert.equal(e.aide, true);
       assert.equal(e.expr.replace(/\s/g, ""), avant.replace(/\s/g, ""), "le même calcul");
       await photo(p, `${format}-4-montre-moi`);
@@ -223,7 +223,7 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
       const premier = await etat(p);
       await p.click("#skip");
       await pause(p, 400);
-      assert.equal((await etat(p)).fil, "Avec le dessin");
+      assert.equal((await etat(p)).fil, "Avec le schéma");
       await repondre(p, true);
       await pause(p, 3000);
       await passerExemple(p);

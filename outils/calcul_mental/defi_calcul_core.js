@@ -806,11 +806,14 @@
     const milieu = moins ? 10 + d : 10;
     const t = (x, c = "") => Object.freeze({t: String(x), c});
     const ton = i => (revele || donne === i ? "" : "vert");
+    // (Planche N13 validée le 19/12/2026 : une accolade orange sous
+    // « 10 − 3 » (« 1 + 9 ») pointe vers la case de la ligne du dessous.)
+    const acc = (m, ou) => Object.freeze(Object.assign({}, m, {accolade: ou}));
     const lignes = [
       moins
-        ? {gauche: `${formaterNombre(n)} − ${-d}`, droite: [t(formaterNombre(base)), t(" + "), t(10, "orange"), t(" − "), t(-d, "orange")]}
-        : {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), t(u, "orange"), t(" + "), t(d, "orange")]},
-      {droite: [t(formaterNombre(base)), t(" + "), revele || k >= 1 ? t(milieu, ton(0)) : Object.freeze({ici: true})]}
+        ? {gauche: `${formaterNombre(n)} − ${-d}`, droite: [t(formaterNombre(base)), t(" + "), acc(t(10, "orange"), "de"), t(" − "), acc(t(-d, "orange"), "a")]}
+        : {gauche: `${formaterNombre(n)} + ${d}`, droite: [t(formaterNombre(base)), t(" + "), acc(t(u, "orange"), "de"), t(" + "), acc(t(d, "orange"), "a")]},
+      {droite: [t(formaterNombre(base)), t(" + "), acc(revele || k >= 1 ? t(milieu, ton(0)) : Object.freeze({ici: true}), "pointe")]}
     ];
     if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? t(formaterNombre(n + d), ton(1)) : Object.freeze({ici: true})]});
     return {

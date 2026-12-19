@@ -140,11 +140,11 @@ async function attendreQue(page, lire, essais = 40) {
 
   for (const [largeur, hauteur] of FORMATS) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} : « Avec le dessin » à étapes — l'arrivée du premier saut, puis le résultat (A10-2)`, async () => {
+    await cas(`${f} : « Avec le schéma » à étapes — l'arrivée du premier saut, puis le résultat (A10-2)`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       const q = await appel(s.page, "dessinEtapes", "A10", 2, 0);
       await pause(s.page, 500);
-      assert.match(await texte(s.page, "#seance-fil"), /Avec le dessin$/);
+      assert.match(await texte(s.page, "#seance-fil"), /Avec le schéma$/);
       let l = await lignes(s.page);
       assert.deepEqual(l.map(x => x.classe), ["ici", "apres"]);
       const place = await boiteDessin(s.page);

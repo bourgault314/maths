@@ -116,7 +116,7 @@ const DESSINS = [
 
   for (const [largeur, hauteur] of FORMATS) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} : « Avec le dessin » dans les niveaux du lot (${DESSINS.length} calculs)`, async () => {
+    await cas(`${f} : « Avec le schéma » dans les niveaux du lot (${DESSINS.length} calculs)`, async () => {
       for (const [id, n, calcul, classe, aria, ecrits, interdits, annonce] of DESSINS) {
         const s = await ouvrir(nav, base, {largeur, hauteur});
         assert.ok(await appel(s.page, "poser", id, n, calcul, "image"), `${id}-${n} ${calcul} posé`);

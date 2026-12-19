@@ -105,7 +105,7 @@ test("les lignes sous leur accolade : la case d'un calcul est centrée sous son 
   cases.forEach(x => assert.ok(pointes.some(p => Math.abs(p - x) < 0.6), `case en ${x}, pointes ${pointes}`));
 });
 
-test("« Avec le dessin » à étapes : chaque accolade, puis le résultat ; un seul « ? » par dessin", () => {
+test("« Avec le schéma » à étapes : chaque accolade, puis le résultat ; un seul « ? » par dessin", () => {
   CAS.forEach(cle => {
     calculsDe(cle, 12).forEach(calcul => {
       const a = CORE.dessinAEtapesDe(calcul);

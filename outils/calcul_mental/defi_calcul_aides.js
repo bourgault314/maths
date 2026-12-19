@@ -5378,6 +5378,9 @@
       s += `<text x="${(W / 2).toFixed(1)}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="${DEC_LIGNE.vert}">${alEchapper(t)}</text>`;
     });
     if (consigne.length) y += 8;
+    // (Planche N13 : l'accolade orange sous « 10 − 3 » ; la case qu'elle
+    // désigne, à la ligne du dessous, se met sous sa pointe.)
+    let accolade = null;
     o.lignes.forEach((l, i) => {
       const haut = y;
       const base = haut + 30;
@@ -5387,9 +5390,16 @@
       let souligne = null;
       l.droite.forEach(m => {
         const w = larg(m);
+        if (m.accolade === "de") accolade = {de: x, a: x + w, base};
+        if (m.accolade === "a" && accolade) accolade.a = x + w;
+        // (La case désignée : centrée sous la pointe, sans dépasser la ligne.)
+        const xm = m.accolade === "pointe" && accolade && accolade.base < base
+          ? Math.min(Math.max(x, (accolade.de + accolade.a) / 2 - w / 2), W - marge - w) : x;
         if (m.ici) {
-          s += o.tape ? caseATaper(x + 2, haut + 4, caseL, 36, taille)
-            : `<text x="${(x + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">?</text>`;
+          s += o.tape ? caseATaper(xm + 2, haut + 4, caseL, 36, taille)
+            : `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE.bleu}">?</text>`;
+        } else if (m.accolade === "pointe") {
+          s += `<text x="${(xm + w / 2).toFixed(1)}" y="${base}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[m.c] || DEC_LIGNE.encre}">${alEchapper(m.t)}</text>`;
         } else {
           s += `<text x="${x.toFixed(1)}" y="${base}" font-size="${taille}" font-weight="700" fill="${DEC_LIGNE[m.c] || DEC_LIGNE.encre}" xml:space="preserve">${alEchapper(m.t)}</text>`;
         }
@@ -5398,6 +5408,10 @@
         x += w;
       });
       y = haut + 40;
+      if (accolade && accolade.base === base) {
+        const x1 = accolade.de + 2, x2 = accolade.a - 2, xc = (x1 + x2) / 2, h = 5, yb = base + 5;
+        s += `<path class="dc-accolade" d="M${x1.toFixed(1)},${yb} q0,${h} ${h},${h} L${(xc - h).toFixed(1)},${yb + h} q${h},0 ${h},${h} q0,-${h} ${h},-${h} L${(x2 - h).toFixed(1)},${yb + h} q${h},0 ${h},-${h}" fill="none" stroke="${DEC_LIGNE.orange}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
       if (souligne) {
         s += `<line x1="${souligne.de.toFixed(1)}" y1="${base + 6}" x2="${souligne.a.toFixed(1)}" y2="${base + 6}" stroke="${DEC_LIGNE.gris}" stroke-width="1.5"/>`
           + `<text x="${souligne.de.toFixed(1)}" y="${base + 24}" font-size="14" font-weight="600" fill="${DEC_LIGNE.gris}">${alEchapper(souligne.texte)}</text>`;

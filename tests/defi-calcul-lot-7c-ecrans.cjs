@@ -213,7 +213,7 @@ async function jouerBandes(s, m, cle) {
 
   for (const [largeur, hauteur] of FORMATS) {
     const f = `${largeur}x${hauteur}`;
-    await cas(`${f} : On te montre, Avec le dessin, J'écris et À retenir des 6 niveaux (F4, F9, F11)`, async () => {
+    await cas(`${f} : On te montre, Avec le schéma, J'écris et À retenir des 6 niveaux (F4, F9, F11)`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       for (const [id, n] of NIVEAUX) {
         const cle = `${id}-${n}`;
@@ -253,7 +253,7 @@ async function jouerBandes(s, m, cle) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : Avec le dessin — trois fractions, nombres mixtes, « 15/3 = □ », au-delà de 30 parts`, async () => {
+    await cas(`${f} : Avec le schéma — trois fractions, nombres mixtes, « 15/3 = □ », au-delà de 30 parts`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       const poses = [["F9", 3, "2/8 + 3/2 + 1/4 = □/8", "trois"], ["F9", 3, "(1 + 1/2) + (1 + 1/8) = 2 + □/8", "mixtes"], ["F11", 2, "15/3 = □", "quotient"], ["F11", 1, "2 × 9/4 = □/4", "grande"]];
       for (const [id, n, t, nom] of poses) {

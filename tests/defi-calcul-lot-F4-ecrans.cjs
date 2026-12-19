@@ -255,7 +255,7 @@ async function apprendreJusquaLArret(page, f, nom, compteur) {
       await verifier(async () => {
         assert.equal(joues, 25, "25 calculs (sans compter J'écris)");
         assert.match(await texte(s.page, "#result-title"), /^On continue demain$/);
-        assert.match(await texte(s.page, "#result-suite"), /Aujourd’hui, tu as avancé :.*✓ ?Avec le dessin ?fait.*→ ?Sans aide ?demain/);
+        assert.match(await texte(s.page, "#result-suite"), /Aujourd’hui, tu as avancé :.*✓ ?Avec le schéma ?fait.*→ ?Sans aide ?demain/);
         assert.doesNotMatch(await texte(s.page, "#result-suite"), /professeur/);
         // Le petit signe (choix de Gwenaël) : les jours de la semaine, lundi coché.
         assert.deepEqual(await s.page.evaluate(() => [...document.querySelectorAll(".jours-semaine i")].map(i => `${i.className}:${i.textContent}`)),

@@ -348,7 +348,7 @@ test("J'écris : à chaque dessin, un seul « ? » — les cases d'après attend
   });
 });
 
-test("Avec le dessin : les étapes écrites, seul le « ? » de la réponse", () => {
+test("Avec le schéma : les étapes écrites, seul le « ? » de la réponse", () => {
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => {
     const aide = fiche(c.module).aide(c);
     const valeurs = new Set();

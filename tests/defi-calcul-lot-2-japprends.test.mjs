@@ -124,7 +124,7 @@ test("la page : on te montre (le 1er temps de la leçon), puis la série « appr
   assert.match(PAGE, /temps: tempsDe\(id, n\)\.slice\(0, 1\), index: 0, revoir, montre: true/);
   assert.match(PAGE, /const NOM_MONTRE = "On te montre";/);
   assert.match(PAGE, /perles: "Avec les perles", glisse: "Avec le glisse-nombres"/);
-  assert.match(PAGE, /const NOM_DESSIN = "Avec le dessin";/);
+  assert.match(PAGE, /const NOM_DESSIN = "Avec le schéma";/);
   assert.match(PAGE, /const NOM_SANS_AIDE = "Sans aide";/);
   assert.match(PAGE, /if \(serie\.genre === "apprends" && !serie\.ecrisFait && suivi\.outil === "aucun"\) \{ lancerEcris\(serie\); return; \}/);
   assert.match(PAGE, /temps: tempsDe\(pratique\.module, pratique\.niveau\)\.slice\(-1\), index: 0, revoir: false, pratique\};/);
