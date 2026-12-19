@@ -34131,8 +34131,10 @@
     const texte = lignes[i][1];
     const ecrit = typeof texte === "function" ? texte(calcul) : texte;
     // (V8 : une consigne, « 607, c’est 60 dizaines et 7 unités. J’enlève 4
-    // dizaines. », se dit à chaque calcul : sa clé est celle du calcul.)
-    if (lignes[i][2] === CONSIGNE) return Object.freeze({cle: `${cle}:${i}:${calcul.cle}`, texte: `${ecrit}.`});
+    // dizaines. », se dit à chaque calcul : sa clé est celle du calcul.
+    // Lot « correction sur le clavier », choix de Gwenaël du 19/12/2026 :
+    // `consigne` — la page l'écrit en vert dans le schéma, pas dans une bulle.)
+    if (lignes[i][2] === CONSIGNE) return Object.freeze({cle: `${cle}:${i}:${calcul.cle}`, texte: `${ecrit}.`, consigne: true});
     return Object.freeze({cle: `${cle}:${i}`, texte: `Nouveau : ${ecrit}.`});
   }
 

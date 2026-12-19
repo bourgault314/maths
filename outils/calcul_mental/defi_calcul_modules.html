@@ -5238,20 +5238,41 @@
       // orange au-dessus du calcul (chaque ligne rapetissait tout l'écran de
       // 5 %) : elles s'écrivent en petit, en gris, dans la place déjà gardée
       // pour le « Bravo ! » ; la correction prend leur place. La consigne de
-      // la forme reste dans sa bulle. Au téléphone, rien ne change (la place
-      // du Bravo y est trop basse : la phrase mordait sur le clavier, B5).
+      // la forme reste dans sa bulle. Au téléphone (choix de Gwenaël du
+      // 19/12, après la planche B9), ces annonces ne s'écrivent plus du tout :
+      // la place du Bravo y est trop basse (la phrase mordait sur le clavier,
+      // planche B5), et le schéma qui revient montre déjà que le calcul
+      // change ; s'il bloque, l'élève a « Je ne sais pas ».
       function annonceEnPetit(texte) {
-        if (!texte || window.innerWidth <= ECHELLE.telephone) return;
+        if (!texte) return;
+        const telephone = window.innerWidth <= ECHELLE.telephone;
         const carte = $("question-card");
-        if (carte.classList.contains("sans-retour") || carte.classList.contains("aide-perles") || carte.classList.contains("aide-glisse")) return;
+        const sansBravo = carte.classList.contains("sans-retour") || carte.classList.contains("aide-perles") || carte.classList.contains("aide-glisse");
+        if (sansBravo && !telephone) return;
         const annonce = $("annonce");
         if (annonce.hidden || !annonce.textContent.startsWith(texte)) return;
         const reste = annonce.textContent.slice(texte.length).replace(/^\n/, "");
         annonce.textContent = reste;
         annonce.hidden = !reste;
+        if (telephone) return;
         const bulle = $("answer-feedback");
         bulle.className = "dc-bulle dc-annonce-petite";
         bulle.textContent = texte;
+      }
+
+      // La consigne d'A3-2 et A3-3, en vert en haut du schéma (comme
+      // « 51, c'est 50 + 1. ») ; sans schéma, dans la bulle, comme avant.
+      function consigneDansLeSchema(texte) {
+        const aide = $("aide");
+        if (aide.hidden || !aide.querySelector(":scope > svg")) {
+          $("annonce").textContent = texte;
+          $("annonce").hidden = false;
+          return;
+        }
+        const p = document.createElement("p");
+        p.className = "consigne dc-consigne-schema";
+        AIDES.ecrireTexte(p, texte);
+        aide.prepend(p);
       }
 
       // Lot « correction sur le clavier » (planche B6, choix de Gwenaël du
@@ -7943,7 +7964,13 @@
           // Lot C3 : « À toi », après l'exemple résolu — son annonce est déjà
           // écrite, et son dessin revient (le rappel : juste, il ne compte pas).
           const sorteNouvelle = question.aToi ? "" : nouveauteNouvelle(serie, question);
+          // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
+          // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
+          // dizaines. » est une vraie aide — elle s'écrit en vert dans le
+          // schéma, plus dans une bulle.)
+          const consigneSchema = sorteNouvelle && (CORE.nouveauteDe(question.calcul, `${serie.module}-${serie.niveau}`) || {}).consigne ? sorteNouvelle : "";
           if (question.aToi) nouveau = true;
+          else if (consigneSchema) nouveau = true;
           else if (sorteNouvelle) {
             annonce.textContent = sorteNouvelle;
             annonce.hidden = false;
@@ -7960,6 +7987,7 @@
             annonce.hidden = false;
           }
           montrerOutil(question, {nouveau});
+          if (consigneSchema) consigneDansLeSchema(consigneSchema);
           if (serie.genre === "apprends") majMomentApprends(question);
         }
         // Lot G « C'est vrai, mais… » (planche 23 du 14/12) : la consigne
