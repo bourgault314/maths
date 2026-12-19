@@ -7767,16 +7767,6 @@
             // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
-            // (Planche N14, 19/12/2026 : quand il revient, il peut revoir
-            // toute la leçon — l'outil, le schéma, J'écris.)
-            if (question.role && !MODE_PROF) {
-              const revoir = document.createElement("button");
-              revoir.type = "button";
-              revoir.className = "dc-revoir-lecon";
-              revoir.textContent = "Revoir la leçon";
-              revoir.addEventListener("click", () => lancerApprends(serie.module, serie.niveau, state.origine, {revoir: true}));
-              annonce.append(" ", revoir);
-            }
           }
           montrerOutil(question, {nouveau});
           if (serie.genre === "apprends") majMomentApprends(question);

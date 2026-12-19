@@ -1,7 +1,7 @@
 // Recette du lot « l'élève choisit son aide » (planche N14, choix de
 // Gwenaël du 19/12/2026) : dans les cas de J'apprends, « Aide suivante »
 // (un vrai bouton) passe d'une aide à l'autre sur le MÊME calcul — le
-// schéma, l'outil (le boulier), puis retour ; « Revoir la leçon » quand il
+// schéma, l'outil (le boulier), puis retour ; la bulle de reprise inchangée quand il
 // reprend aux cas. La vraie page, un élève connecté par code (serveur
 // simulé), J'apprends de « Retrancher depuis une dizaine entière » (A11-2).
 //
@@ -167,14 +167,11 @@ const etat = p => p.evaluate(() => {
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });
-    await cas("« Revoir la leçon » quand il reprend aux cas", async () => {
+    await cas("la bulle de reprise reste comme avant (pas de lien ajouté)", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       assert.equal(await p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.reprendre("A11", 2, 1)), true);
       await pause(p, 600);
-      assert.ok(await p.isVisible(".dc-revoir-lecon"), "le lien");
-      await photo(p, `${appareil}-3-revoir`);
-      await p.click(".dc-revoir-lecon"); await pause(p, 1200);
-      assert.match(await p.evaluate(() => document.body.innerText), /On te montre/);
+      assert.equal(await p.locator(".dc-revoir-lecon").count(), 0, "pas de lien");
       assert.deepEqual(erreurs, []);
       await ctx.close();
     });

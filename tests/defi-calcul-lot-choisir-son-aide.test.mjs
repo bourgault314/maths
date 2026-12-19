@@ -61,14 +61,15 @@ test("la copie pour la page n'évalue jamais de texte (pas de Function, ni eval)
   assert.match(page, /<script src="\.\/defi_calcul_rappels\.js\?v=[\d-]+"><\/script>/);
 });
 
-test("la page : le tour sur le même calcul, le bouton, « Revoir la leçon »", () => {
+test("la page : le tour sur le même calcul, le bouton, pas de « Revoir la leçon » dans la bulle", () => {
   assert.match(page, /function tourDe\(serie, question\)/);
   assert.match(page, /tour\.unshift\(\{type: "rappel", phrase\}\)/);
   assert.match(page, /if \(CORE\.manipulationDe\(calcul\)\) tour\.push\(\{type: "manip"\}\)/);
   // « Aide suivante » : l'aide d'après, sur le même calcul, rien n'est compté.
   assert.match(page, /enCas\.aideSuivante && aideSuivanteDuTour\(state\.serie, enCas\)\) return;/);
   assert.match(page, /question\.tourIndex = \(\(question\.tourIndex \|\| 0\) \+ 1\) % tour\.length;/);
-  assert.match(page, /revoir\.textContent = "Revoir la leçon";/);
+  // Gwenaël, 19/12 : rien ajouté dans la bulle « Tu as fait la leçon ».
+  assert.doesNotMatch(page, /dc-revoir-lecon/);
   const css = lire("outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.actions \.lien-ne-sais-pas\.aide-suivante \{/);
   assert.match(css, /\.question\.aide-rappel \.dc-aide \{ order: -1; \}/);
