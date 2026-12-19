@@ -207,3 +207,31 @@ test("cases, plus de ? : les barres, J'écris et l'aide", () => {
   }
 });
 
+// ---- 6e famille : les deux barres (A1, C3). La case cherchée reste vide
+// (ou la case sous l'accolade du bout qui manque) ; en J'écris, elle écrit
+// ce que l'élève tape quand la ligne la demande.
+const DEUX_BARRES = ["A1-1", "A1-2", "A1-4", "A1-5", "A1-6", "C3-1", "C3-2", "C3-3"];
+test("cases, plus de ? : les deux barres, J'écris et l'aide", () => {
+  for (const cle of DEUX_BARRES) {
+    for (let g = 1; g <= 20; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      if (!tire) continue;
+      const {etapes, dessins} = tire.ecris;
+      etapes.forEach((etape, k) => {
+        const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
+        if (image.outil !== "deux-barres") return;
+        const svg = AIDES.dessinerImage(image);
+        assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
+        if (!image.fini) assert.equal((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, `${cle} : ligne ${k}, la case se remplit`);
+      });
+    }
+    const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
+    const aide = CORE.aideDe(calcul);
+    if (aide && aide.outil === "deux-barres") {
+      const svg = AIDES.dessinerImage(aide);
+      assert.ok(!/>\?</.test(svg), `${cle} : l'aide sans « ? »`);
+      assert.ok(svg.includes("data-cherche"), `${cle} : l'aide a sa case`);
+    }
+  }
+});
+
