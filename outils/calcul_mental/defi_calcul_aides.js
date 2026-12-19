@@ -1546,6 +1546,14 @@
         const remplir = point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
         return Object.assign({}, x, {remplir});
       }
+      if (x.outil === "barres" && x.masque) {
+        const morceaux = x.morceaux && x.morceaux.length ? x.morceaux : [x.n];
+        const moitie = x.sorte === "moitie";
+        const trouves = Array.isArray(x.trouves) ? x.trouves : [];
+        const morceau = morceaux.findIndex((m, i) => !trouves.includes(i) && meme(moitie ? m / 2 : m * 2));
+        const remplir = morceau >= 0 ? `m${morceau}` : !x.fini && meme(moitie ? x.n / 2 : x.n * 2) ? "total" : "";
+        return Object.assign({}, x, {remplir});
+      }
       if (x.outil === "tableau-rang" && x.res) {
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
         return Object.assign({}, x, {remplir: cherchees === 1});
@@ -1648,7 +1656,9 @@
   // (Lot « aides de la recherche » V4, V5 : l'état « encours » — la case
   // de la question qui se joue, vide, au bord bleu épais, dessiné par-dessus
   // ses voisines.)
-  function casesSvg(x, y, largeurs, textes, inconnue = false) {
+  // (Lot « des cases, plus de ? », 19/12 : `miroir[i]` — la case i, vide,
+  // écrit ce que l'élève tape.)
+  function casesSvg(x, y, largeurs, textes, inconnue = false, miroir = false) {
     let s = "";
     let bords = "";
     let xx = x;
@@ -1658,6 +1668,7 @@
       s += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
       if (etat === "encours") bords += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="none" stroke="#0755b8" stroke-width="3.5"/>`;
       if (textes[i]) s += `<text x="${xx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="${textes[i].length > 4 ? 16 : 19}"${etat === "trouve" ? ' font-weight="700"' : ""} fill="${etat === "trouve" ? "#147447" : "#143451"}">${textes[i]}</text>`;
+      else if (miroir && miroir[i]) s += `<text class="dc-miroir" data-case="seul" data-vide="" x="${xx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="19" font-weight="700" fill="#0755b8"></text>`;
       xx += w;
     });
     return s + bords;
@@ -1668,14 +1679,19 @@
   // une seule part sortait du dessin à gauche. `bornes` : la case de
   // l'étiquette reste entre ces deux abscisses ; la pointe de l'accolade,
   // elle, ne bouge pas.)
+  // (Lot « des cases, plus de ? », 19/12 : texte = {attendu, miroir} — une
+  // case vide de la largeur de la réponse, qui ne bouge pas quand elle
+  // s'écrit ; `miroir` : ce que l'élève tape s'y écrit.)
   function accolade(x1, x2, y, texte, inconnue, trouve = false, bornes = null) {
+    const vide = texte && typeof texte === "object" ? texte : null;
+    if (vide) texte = "";
     const mx = (x1 + x2) / 2;
-    const lw = Math.max(46, texte.length * 11 + 18);
+    const lw = Math.max(46, (vide ? String(vide.attendu).length : texte.length) * 11 + 18);
     const cx = bornes ? Math.min(Math.max(mx, bornes[0] + lw / 2), bornes[1] - lw / 2) : mx;
     const bord = inconnue ? "#0755b8" : trouve ? "#147447" : "#143451";
     return `<path d="M${x1} ${y} Q${x1} ${y + 9} ${x1 + 10} ${y + 9} L${mx - 8} ${y + 9} Q${mx} ${y + 9} ${mx} ${y + 17} Q${mx} ${y + 9} ${mx + 8} ${y + 9} L${x2 - 10} ${y + 9} Q${x2} ${y + 9} ${x2} ${y}" fill="none" stroke="#143451" stroke-width="2.5"/>`
-      + `<rect x="${cx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
-      + `<text x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${trouve ? "#147447" : "#143451"}">${texte}</text>`;
+      + `<rect${vide ? ' data-cherche=""' : ""} x="${cx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
+      + `<text${vide && vide.miroir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${vide ? "#0755b8" : trouve ? "#147447" : "#143451"}">${texte}</text>`;
   }
 
   // Une accolade au-dessus de [x1, x2] : le nombre de départ.
@@ -1713,6 +1729,13 @@
     });
     // (V5 : `enCours`, le morceau de la question qui se joue.)
     const etats = morceaux.map((_, i) => (ecrit && o.enCours === i && !vu(i) ? "encours" : etat(vu(i))));
+    // (Lot « des cases, plus de ? », 19/12 : plus de « ? » sous l'accolade,
+    // une case vide ; `remplir` — « total » : l'accolade écrit ce que
+    // l'élève tape, « m1 » : les cases du morceau 1 ; sans J'écris,
+    // l'accolade, c'est la réponse.)
+    const remplir = o.remplir !== undefined ? o.remplir : ecrit ? "" : "total";
+    const sousAccolade = () => (finiVu ? nombre(reponse) : {attendu: nombre(reponse), miroir: remplir === "total"});
+    const enMiroir = morceaux.map((_, i) => remplir === `m${i}`);
     // (Lot 7b, D8 : un nombre à virgule — « 0,05 » — a besoin d'une case
     // plus large que « 3 » ; les entiers de M1 gardent leurs largeurs.)
     const tousLesTextes = [...connu.map(c => c.texte), ...morceaux.map(m => nombre(moitie ? m / 2 : m * 2)), nombre(reponse)];
@@ -1735,7 +1758,7 @@
       s += titre(gauche, L) + casesSvg(gauche, y1, largeurs, connu.map(c => c.texte));
       let y = y1 + BARRES.rang;
       if (rangees === 3) {
-        s += casesSvg(gauche, y, demis, textesDemis, ecrit ? etats.flatMap(e => [e, e]) : cache);
+        s += casesSvg(gauche, y, demis, textesDemis, ecrit ? etats.flatMap(e => [e, e]) : cache, enMiroir.flatMap(m => [m, m]));
         y += BARRES.rang;
       }
       const uneMoitie = largeurs.map(w => w / 2);
@@ -1745,9 +1768,10 @@
       const barreVue = i => (rangees === 3 ? finiVu : vu(i) || finiVu);
       const textesMoitie = morceaux.map((m, i) => (barreVue(i) ? nombre(m / 2) : ""));
       const etatsMoitie = ecrit ? morceaux.map((_, i) => etat(barreVue(i))) : cache;
-      s += casesSvg(gauche, y, uneMoitie, textesMoitie, etatsMoitie) + casesSvg(gauche + L / 2, y, uneMoitie, textesMoitie, etatsMoitie);
+      const miroirMoitie = rangees === 3 ? false : enMiroir;
+      s += casesSvg(gauche, y, uneMoitie, textesMoitie, etatsMoitie, miroirMoitie) + casesSvg(gauche + L / 2, y, uneMoitie, textesMoitie, etatsMoitie, miroirMoitie);
       s += `<line x1="${gauche + L / 2}" y1="${y}" x2="${gauche + L / 2}" y2="${y + BARRES.rang + 4}" stroke="#143451" stroke-width="5"/>`;
-      s += accolade(gauche + 2, gauche + L / 2 - 2, y + BARRES.rang + 4, finiVu ? nombre(reponse) : "?", !finiVu, ecrit && finiVu);
+      s += accolade(gauche + 2, gauche + L / 2 - 2, y + BARRES.rang + 4, sousAccolade(), !finiVu, ecrit && finiVu);
     } else {
       // Le double (choix de Gwenaël, 31/10) : trois rangées collées. Le
       // nombre deux fois (10 | 7 | 10 | 7), puis les mêmes morceaux rangés
@@ -1767,8 +1791,8 @@
         y += BARRES.rang;
       }
       const largeursDoubles = morceaux.map((_, i) => largeursPaires[2 * i] + largeursPaires[2 * i + 1]);
-      s += casesSvg(gauche, y, largeursDoubles, cherche.map(c => c.texte), ecrit ? etats : cache);
-      s += accolade(gauche + 2, droite - 2, y + BARRES.rang + 4, finiVu ? nombre(reponse) : "?", !finiVu, ecrit && finiVu);
+      s += casesSvg(gauche, y, largeursDoubles, cherche.map(c => c.texte), ecrit ? etats : cache, enMiroir);
+      s += accolade(gauche + 2, droite - 2, y + BARRES.rang + 4, sousAccolade(), !finiVu, ecrit && finiVu);
     }
     return s + "</svg>";
   }

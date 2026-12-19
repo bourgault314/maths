@@ -177,3 +177,33 @@ test("cases, plus de ? : le tableau des rangs, J'écris et l'aide", () => {
   }
 });
 
+// ---- 5e famille : les barres du double et de la moitié (M1, D8-1).
+// Sous l'accolade, une case vide de la largeur de la réponse ; en J'écris,
+// les cases du morceau que la ligne demande, puis l'accolade, écrivent ce
+// que l'élève tape.
+const BARRES = ["M1-1", "M1-2", "M1-3", "M1-4", "M1-5", "M1-6", "M1-7", "M1-8", "M1-9", "M1-10", "M1-12", "M1-13", "D8-1"];
+test("cases, plus de ? : les barres, J'écris et l'aide", () => {
+  for (const cle of BARRES) {
+    for (let g = 1; g <= 20; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      if (!tire) continue;
+      const {etapes, dessins} = tire.ecris;
+      etapes.forEach((etape, k) => {
+        const image = AIDES.avecCasesARemplir(dessins[Math.min(k, dessins.length - 1)], etape.reponse);
+        if (image.outil !== "barres") return;
+        const svg = AIDES.dessinerImage(image);
+        assert.ok(!/>\?</.test(svg), `${cle} : plus de « ? »`);
+        assert.match(image.remplir, k === etapes.length - 1 ? /^total$/ : /^m\d$/, `${cle} : ligne ${k}`);
+        assert.ok((svg.match(/class="dc-miroir" data-case="seul"/g) || []).length >= 1, `${cle} : la case se remplit`);
+      });
+    }
+    const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
+    const aide = CORE.aideDe(calcul);
+    if (aide && aide.outil === "barres") {
+      const svg = AIDES.dessinerImage(aide);
+      assert.ok(!/>\?</.test(svg), `${cle} : l'aide sans « ? »`);
+      assert.ok(svg.includes("data-cherche"), `${cle} : l'aide a sa case`);
+    }
+  }
+});
+
