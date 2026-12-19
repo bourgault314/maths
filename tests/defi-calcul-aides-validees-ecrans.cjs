@@ -139,14 +139,14 @@ const aideTexte = p => p.evaluate(() => (document.querySelector("#aide svg") || 
         await ctx.close();
       });
     }
-    await cas("A-2 X4-2 : les « ? » du tableau se remplissent", async () => {
+    await cas("A-2 X4-2 : les cases du tableau se remplissent", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       assert.equal(await poser(p, "X4-2", "3,2 × 10⁴ = □"), true);
       await pause(p, 300);
       const bas = () => p.evaluate(() => [...document.querySelectorAll("#aide .dc-tf-a-remplir")].map(t => t.textContent).join(""));
-      assert.equal(await bas(), "?????");
+      assert.equal(await bas(), "", "des cases vides, plus de « ? » (lot « des cases », 19/12)");
       await toucher(p, "32");
-      assert.equal(await bas(), "32???");
+      assert.equal(await bas(), "32");
       await photo(p, `X4-2-${appareil}-pendant`);
       await toucher(p, "000");
       assert.equal(await bas(), "32000");

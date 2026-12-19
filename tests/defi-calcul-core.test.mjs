@@ -1608,8 +1608,11 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       const plan = AIDES.planTableau(image);
       assert.equal(a.represente.reponse, image.masque ? image.p : image.arrivee, `${cle} : la réponse est dans le tableau`);
       const svg = AIDES.tableauFleches(image);
-      if (image.masque) assert.match(svg, />× \?</, `${cle} : « × ? »`);
-      else assert.equal((svg.match(/>\?</g) || []).length, plan.zeros.length + plan.fleches.length, `${cle} : un « ? » par case d'arrivée, chiffres et zéros`);
+      // (Lot « des cases, plus de ? », 19/12 : la pilule « × □ », une case
+      // vide qui recopie ; en bas, une case vide par case d'arrivée.)
+      if (image.masque) assert.match(svg, />[×÷]<\/text><rect/, `${cle} : « × □ »`);
+      else assert.equal((svg.match(/class="dc-tf-a-remplir"/g) || []).length, plan.zeros.length + plan.fleches.length, `${cle} : une case par case d'arrivée, chiffres et zéros`);
+      assert.doesNotMatch(svg, />\?</, `${cle} : plus de « ? »`);
       const reponseEcrite = CORE.formaterNombre(a.represente.reponse);
       assert.ok(!AIDES.decrireTableau(image).includes(image.masque ? `par ${reponseEcrite}` : `, ${reponseEcrite}.`), `${cle} : le lecteur d'écran ne dit pas la réponse`);
       assert.ok(AIDES.decrireTableau({...image, inconnue: false, masque: false}).includes(reponseEcrite), `${cle} : la réponse montrée, il la dit`);
@@ -1893,7 +1896,8 @@ test("le tableau à flèches : une flèche par chiffre, un « ? » par zéro à 
   // L'aide : la rangée du bas est à trouver, chiffres et zéro (relecture
   // Codex, 31/10 : le tableau écrivait 36 puis « ? », donc la réponse).
   const cherche = AIDES.tableauFleches({depart: 3.6, arrivee: 360, p: 100, operation: "×", virgule: true, inconnue: true});
-  assert.equal((cherche.match(/>\?</g) || []).length, 3, "un « ? » par case d'arrivée");
+  assert.equal((cherche.match(/class="dc-tf-a-remplir"/g) || []).length, 3, "une case vide par case d'arrivée (lot « des cases », 19/12)");
+  assert.doesNotMatch(cherche, />\?</, "plus de « ? »");
   assert.equal((cherche.match(/font-size="27"[^>]*>[0-9]</g) || []).length, 2, "les chiffres écrits en grand : ceux du départ seulement (3 et 6)");
   assert.match(cherche, />× 100</);
   assert.equal((cherche.match(/marker-end/g) || []).length, 2, "deux flèches");
@@ -1915,7 +1919,8 @@ test("le tableau à flèches : une flèche par chiffre, un « ? » par zéro à 
   assert.deepEqual(AIDES.planTableau({depart: 0.25, arrivee: 250, p: 1000, operation: "×", virgule: true}).fleches.map(f => f.chiffre), ["2", "5"]);
   // La puissance cherchée : « × ? ».
   const masque = AIDES.tableauFleches({depart: 1.2, arrivee: 1200, p: 1000, operation: "×", virgule: true, masque: true});
-  assert.match(masque, />× \?</);
+  assert.match(masque, />×<\/text><rect/, "« × □ »");
+  assert.doesNotMatch(masque, />\?</);
   assert.doesNotMatch(masque, /1 000/);
   // Une seule fonction dessine toutes les images.
   assert.match(AIDES.dessinerImage({outil: "tableau-fleches", depart: 27, arrivee: 2700, p: 100, operation: "×"}), /class="dc-tableau"/);

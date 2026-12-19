@@ -5325,8 +5325,11 @@
       // Seul le dessin change : la consigne (M1) reste, la place aussi (tous
       // les dessins d'un calcul ont la même taille).
       function dessinEcris(faites) {
-        const dessins = state.serie.apprends.ecris.dessins;
-        return dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
+        const ecris = state.serie.apprends.ecris;
+        const dessins = ecris.dessins;
+        const dessin = dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
+        const etape = ecris.etapes[faites];
+        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse) : dessin;
       }
       // Correctif du lot 6 « programmes 2 » : une consigne peut changer à
       // chaque ligne faite (`ecris.consignes[k]`) — « 3/5 = (3 × ?)/(5 × ?) »,
@@ -7498,7 +7501,7 @@
         const chiffres = (state.answer || "").replace(/[^0-9]/g, "");
         cases.forEach(texte => {
           const chiffre = chiffres[Number(texte.dataset.ordre)] || "";
-          texte.textContent = chiffre || "?";
+          texte.textContent = chiffre;
           texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }

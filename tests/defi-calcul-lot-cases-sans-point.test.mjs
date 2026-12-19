@@ -58,3 +58,44 @@ test("cases, plus de ? : l'escalier montré entier (Je ne sais pas) a sa case de
     assert.ok(!textes(svg).includes("?"), `${cle} ${calcul.texte}`);
   }
 });
+
+//  2) le tableau à flèches (M2, M3, D2, D3, D10, X4) : plus de « ? » (ni en
+//     bas, ni en haut, ni dans la pilule « × □ ») ; dans J'écris, les cases
+//     qui recopient sont celles qui attendent la réponse de la ligne.
+const TABLEAUX = ["M2-1", "M2-2", "M3-1", "M3-2", "M3-3", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3", "D10-1", "D10-2", "X4-1", "X4-2"];
+const tableauDe = x => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === "tableau-fleches") return x;
+  for (const v of Object.values(x)) { const t = tableauDe(v); if (t) return t; }
+  return null;
+};
+test("cases, plus de ? : le tableau à flèches, J'écris et l'aide", () => {
+  for (const cle of TABLEAUX) {
+    let vus = 0;
+    for (let g = 1; g <= 20; g += 1) {
+      const tire = CORE.ecrisTire(cle, {graine: g});
+      assert.ok(tire, cle);
+      tire.ecris.etapes.forEach((etape, k) => {
+        const brut = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+        if (!tableauDe(brut)) return;
+        vus += 1;
+        const image = AIDES.avecCasesARemplir(brut, etape.reponse);
+        const t = tableauDe(image);
+        const svg = AIDES.dessinerImage(image);
+        const dansLeTableau = svg.slice(svg.indexOf('class="dc-tableau"'));
+        assert.ok(!textes(dansLeTableau).includes("?"), `${cle} ${tire.calcul.texte} ligne ${k + 1}`);
+        assert.ok(!/× \?|÷ \?/.test(dansLeTableau), `${cle} : la pilule sans « ? »`);
+        // La case qui recopie attend la réponse de la ligne.
+        if (t.remplir === "bas") assert.ok(Math.abs(Number(t.arrivee) - Number(etape.reponse)) < 1e-9);
+        if (t.remplir === "haut") assert.equal(Number(t.depart), Number(etape.reponse));
+        if (t.remplir === "etiquette") assert.equal(Number(t.p), Number(etape.reponse));
+        const remplies = (svg.match(/dc-tf-a-remplir/g) || []).length + (svg.match(/dc-miroir/g) || []).length;
+        if (!t.remplir) assert.equal(remplies, 0, `${cle} ligne ${k + 1} : aucune case ne recopie`);
+      });
+    }
+    assert.ok(vus > 0, cle);
+    const calcul = CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 6})[0];
+    const aide = AIDES.dessinerImage(CORE.aideDe(calcul));
+    if (aide.includes("dc-tableau")) assert.ok(!textes(aide.slice(aide.indexOf('class="dc-tableau"'))).includes("?"), `${cle} aide ${calcul.texte}`);
+  }
+});
