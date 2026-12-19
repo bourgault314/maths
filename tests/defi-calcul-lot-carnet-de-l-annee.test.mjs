@@ -51,28 +51,28 @@ const relu = b => P.normaliserParcours(b, {aujourdhui: AUJ});
 const jourDe = (k, depart = "2026-09-01") => P.ajouterJours(depart, k);
 
 test("la version 30 : `carnet`, sa clé de l'appareil, le noyau, le serveur", () => {
-  assert.equal(P.VERSION, 31); // (lot « Décimaux : un peu de tout » : 31 ; 30 au carnet)
+  assert.equal(P.VERSION, 32); // (lot « Décimaux : un peu de tout » : 31 ; 30 au carnet)
   assert.equal(P.VERSION_CARNET, 30);
-  assert.equal(CORE.VERSION_CARTE, 31);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-31");
+  assert.equal(CORE.VERSION_CARTE, 32);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-32");
   assert.equal(P.CLE_STOCKAGE_30, "mathsgo-defi-calcul-progression-30");
   assert.equal(P.CLE_STOCKAGE_29, "mathsgo-defi-calcul-progression-29");
   assert.deepEqual(P.SEUILS.carnet, {garder: 300, minutes: 999, calculs: 9999});
   assert.deepEqual(P.creerParcours().carnet, []);
-  assert.equal(Object.keys(P.creerParcours()).pop(), "carnet");
+  assert.equal(Object.keys(P.creerParcours()).slice(-2)[0], "carnet"); // (lot « Je fais le point » : `points` après)
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, /'version_min' => 29,/);
-  assert.match(applis, /'quarts', 'rates', 'gestes', 'carnet'\],/);
+  assert.match(applis, /'quarts', 'rates', 'gestes', 'carnet'(?:, 'points')?\],/); // (lot « Je fais le point » : `points` après)
   assert.match(applis, /'carnet' => \['places', \[\[1, 7811\], \[-1, 999\], \[0, 9999\], \[0, 9999\]\], 'cycle', 1200, 'entiere'\],/);
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du serveur, octet pour octet");
-  assert.equal(PROF.VERSION, 31);
-  assert.equal(PROF_CORE.VERSION_CARTE, 31);
+  assert.equal(PROF.VERSION, 32);
+  assert.equal(PROF_CORE.VERSION_CARTE, 32);
 });
 
 test("une copie de version 29 se relit sans rien perdre : son carnet sort tout rempli de ses séances et de ses jours", () => {
   const p = relu(brut({version: 29, seances: [["2026-11-02", 9, 12, 10], ["2026-11-02", 6, 5, 5], ["2026-11-03", -1, 7, 6]],
     jours: ["2026-11-02", "2026-11-03", "2026-11-05"]}));
-  assert.equal(p.version, 31);
+  assert.equal(p.version, 32);
   assert.deepEqual(p.carnet, [numero("2026-11-02"), 15, 17, 15, numero("2026-11-03"), -1, 7, 6, numero("2026-11-05"), -1, 0, 0]);
   assert.deepEqual(P.carnetDe(p.carnet), [
     {jour: "2026-11-02", minutes: 15, calculs: 17, justes: 15},
@@ -210,7 +210,7 @@ test("la taille : le plus gros parcours tient sous le plafond du serveur (100 00
   assert.equal(JSON.parse(majorant).carnet.length, 1200);
   const pire = JSON.parse(lire("_serveur/tests/parcours-pire-defi-calcul.json"));
   assert.equal(pire.carnet.length, 1200);
-  assert.equal(pire.version, 31);
+  assert.equal(pire.version, 32);
 });
 
 // ----- La fiche du professeur lit le carnet (lireFicheCalcul).

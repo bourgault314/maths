@@ -286,8 +286,8 @@ test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans c
 // ============================================================ 5. les données ne changent pas
 
 test("aucune donnée d'élève ne change : progression 18, carte 18, la copie prof octet pour octet, l'adresse de cache montée, VERSION", () => {
-  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.equal(CORE.VERSION_CARTE, 31);
+  assert.equal(P.VERSION, 32) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 32);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
   assert.match(PAGE, /defi_calcul_core\.js\?v=20261219-9/);

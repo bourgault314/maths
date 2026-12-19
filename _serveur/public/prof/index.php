@@ -10433,7 +10433,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     p.append(el("b", "", "Je fais le point"));
     const points = Array.isArray(lu.points) ? lu.points.slice(-3).reverse() : [];
     if (!points.length) { p.append(el("span", "", " · pas encore lancé")); return p; }
-    p.append(el("span", "", " · ce qu’il se lance lui-même, sans aide, rien ne se gagne ni ne se perd"), document.createElement("br"));
+    p.append(el("span", "", " · ce que l’élève se lance, sans aide, rien ne se gagne ni ne se perd"), document.createElement("br"));
     points.forEach((x, i) => {
       const classe = x.sur ? CLASSES_ETAGES[x.sur] || "" : "";
       if (i) p.append(document.createTextNode("  ·  "));

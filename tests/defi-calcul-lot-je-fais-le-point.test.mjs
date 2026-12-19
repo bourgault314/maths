@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname, join} from "node:path";
+import {createRequire} from "node:module";
+
+// Défi calcul, lot « Je fais le point » (19/12/2026 ; planche P-2 validée par
+// Gwenaël le 19/12), version 32.
+//
+// L'élève (avec ou sans code) se lance lui-même un point : 10, 20 ou 30
+// calculs sans aide, tirés dans toutes ses étoiles gagnées ou dans ses
+// étoiles d'une ceinture. Rien ne se gagne ni ne se perd. Le point est rangé
+// avec la progression (`points`, six nombres par point, les 20 derniers) :
+// l'élève y relit ses derniers scores, le professeur une ligne sur la fiche
+// de chaque élève (ses trois derniers points). Les écrans sont joués au
+// navigateur par tests/defi-calcul-lot-je-fais-le-point.cjs.
+
+const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
+const lire = chemin => readFileSync(join(racine, chemin), "utf8");
+const exiger = createRequire(import.meta.url);
+const P = exiger(join(racine, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
+const CORE = exiger(join(racine, "outils/calcul_mental/defi_calcul_core.js"));
+
+const AUJ = "2027-01-08";
+const numero = jour => P.ecartJours("2026-01-01", jour) + 1;
+
+test("version 32 : `points` arrive, la clé de stockage change, l'ancienne est relue", () => {
+  assert.equal(P.VERSION, 32);
+  assert.equal(P.VERSION_POINTS, 32);
+  assert.equal(CORE.VERSION_CARTE, 32);
+  assert.match(P.CLE_STOCKAGE, /-32$/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const CLES_ANCIENNES = Object\.freeze\(\[CLE_STOCKAGE_31, CLE_STOCKAGE_30,/);
+  assert.equal(P.CLE_STOCKAGE_31, "mathsgo-defi-calcul-progression-31");
+  assert.deepEqual(P.creerParcours().points, []);
+  // Une progression de version 31 n'a pas de points : elle arrive vide.
+  const v31 = P.creerParcours();
+  v31.version = 31;
+  v31.points = [1, 1, numero(AUJ), 0, 5, 10];
+  assert.deepEqual(P.normaliserParcours(v31).points, []);
+  // Les deux copies du professeur sont celles de l'élève, octet pour octet.
+  assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
+  assert.equal(lire("_serveur/public/prof/defi_calcul_core.js"), lire("outils/calcul_mental/defi_calcul_core.js"));
+});
+
+test("noterPoint : six nombres, l'ordre monte, rien d'autre ne bouge", () => {
+  const p0 = P.creerParcours();
+  const p1 = P.noterPoint(p0, {sur: 0, justes: 17, calculs: 20}, {aujourdhui: AUJ, alea: 0.5});
+  assert.deepEqual(p0.points, [], "le parcours reçu n'est pas touché");
+  assert.equal(p1.points.length, 6);
+  const [id, ordre, jour, sur, justes, calculs] = p1.points;
+  assert.ok(id >= 1 && id <= 999999);
+  assert.deepEqual([ordre, jour, sur, justes, calculs], [1, numero(AUJ), 0, 17, 20]);
+  const p2 = P.noterPoint(p1, {sur: 6, justes: 8, calculs: 10}, {aujourdhui: AUJ, alea: 0.5});
+  assert.equal(p2.points.length, 12);
+  assert.equal(p2.points[7], 2, "le second point prend l'ordre suivant");
+  assert.notEqual(p2.points[6], id, "le même tirage donne un autre identifiant");
+  assert.deepEqual(P.pointsFaits(p2.points), [
+    {jour: AUJ, sur: 0, justes: 17, calculs: 20},
+    {jour: AUJ, sur: 6, justes: 8, calculs: 10},
+  ]);
+  const {points, ...reste1} = p1;
+  const {points: _p, ...reste0} = p0;
+  assert.deepEqual(reste1, reste0, "aucune étoile, aucun compteur ne change");
+  // Un point illisible ne note rien.
+  for (const faux of [{sur: 12, justes: 1, calculs: 10}, {sur: 0, justes: 11, calculs: 10}, {sur: 0, justes: 0, calculs: 0}, {sur: 0, justes: 1, calculs: 31}, {sur: -1, justes: 1, calculs: 10}]) {
+    assert.equal(P.noterPoint(p1, faux, {aujourdhui: AUJ, alea: 0.1}), p1, JSON.stringify(faux));
+  }
+});
+
+test("les 20 derniers seulement, dans l'ordre du temps ; la borne de l'ordre resserre", () => {
+  let p = P.creerParcours();
+  for (let k = 0; k < 25; k++) p = P.noterPoint(p, {sur: 0, justes: k % 11, calculs: 10}, {aujourdhui: AUJ, alea: k / 25});
+  assert.equal(p.points.length, 20 * 6);
+  assert.deepEqual(P.pointsFaits(p.points).map(x => x.justes), [5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2]);
+  const haut = [7, 999999, numero(AUJ), 0, 3, 10, 8, 999998, numero(AUJ), 0, 4, 10];
+  const resserre = P.normaliserPoints(haut);
+  assert.deepEqual(resserre, [8, 1, numero(AUJ), 0, 4, 10, 7, 2, numero(AUJ), 0, 3, 10]);
+  const apres = P.noterPoint({...P.creerParcours(), points: resserre}, {sur: 0, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0});
+  assert.equal(apres.points[13], 3);
+});
+
+test("une rangée abîmée est écartée seule ; la fusion est la même dans les deux sens", () => {
+  const j = numero(AUJ);
+  const abime = [1, 1, j, 0, 5, 10, 2, 2, j, 12, 5, 10, 3, 3, j, 0, 11, 10, 4, 4, 0, 0, 1, 10, 5, 5, j, 0, "1", 10, 6, 6, j, 6, 30, 30, 7];
+  assert.deepEqual(P.normaliserPoints(abime), [1, 1, j, 0, 5, 10, 6, 6, j, 6, 30, 30]);
+  assert.deepEqual(P.normaliserPoints({}), []);
+  // Deux appareils : le même point vu à des moments différents, et un point de chaque côté.
+  const a = [10, 1, j, 0, 3, 10, 11, 2, j, 0, 7, 20];
+  const b = [10, 1, j, 0, 4, 10, 12, 2, j, 5, 9, 10];
+  const ab = P.fusionnerPoints(a, b);
+  assert.deepEqual(ab, P.fusionnerPoints(b, a));
+  assert.deepEqual(ab, [10, 1, j, 0, 4, 10, 11, 2, j, 0, 7, 20, 12, 2, j, 5, 9, 10]);
+  const pa = {...P.creerParcours(), points: a};
+  const pb = {...P.creerParcours(), points: b};
+  assert.deepEqual(P.fusionner(pa, pb).points, ab);
+  assert.deepEqual(P.fusionner(pb, pa).points, ab);
+});
+
+test("le professeur lit les points ; le serveur les déclare à leur place", () => {
+  const p = P.noterPoint(P.creerParcours(), {sur: 3, justes: 9, calculs: 10}, {aujourdhui: AUJ, alea: 0.2});
+  assert.deepEqual(P.resumeProf(p).points, [{jour: AUJ, sur: 3, justes: 9, calculs: 10}]);
+  assert.deepEqual(P.resumeProf(P.creerParcours()).points, []);
+  const applis = lire("_serveur/public/lib/applis.php");
+  assert.match(applis, /'points' => \['places', \[\[1,\s*999999\],\s*\[1,\s*999999\],\s*\[1,\s*7811\],\s*\[0,\s*11\],\s*\[0,\s*30\],\s*\[1,\s*30\]\], 'cycle', 120, 'entiere'\]/);
+  assert.match(applis, /'version_min' => 29/, "le serveur accepte toujours les pages de version 29 à 31");
+});
+
+test("la page : un encadré, trois écrans, rien en mode professeur ni pendant l'évaluation officielle", () => {
+  const page = lire("outils/calcul_mental/defi_calcul_modules.html");
+  const i = page.indexOf("const pointPossible = () =>");
+  assert.ok(i > 0);
+  const possible = page.slice(i, page.indexOf(";\n", i));
+  for (const garde of ["!MODE_PROF", "!essaiActif", "!pageAncienne", "\"officielle\""]) assert.ok(possible.includes(garde), garde);
+  assert.match(possible, /etoilesMin/);
+  for (const texte of ["Quand tu veux", "Je fais le point", "Je fais le point sur mes étoiles", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi.", "← La carte", "Point terminé"]) {
+    assert.ok(page.includes(texte), texte);
+  }
+  assert.match(page, /PARCOURS\.noterPoint\(/);
+});
+
+test("la fiche du professeur : une ligne, ses trois derniers points", () => {
+  const prof = lire("_serveur/public/prof/index.php");
+  assert.match(prof, /function lignePointsCalcul\(lu\)/);
+  const f = prof.slice(prof.indexOf("function lignePointsCalcul(lu)"), prof.indexOf("\n  }\n", prof.indexOf("function lignePointsCalcul(lu)")));
+  assert.match(f, /slice\(-3\)/);
+  assert.ok(f.includes("pas encore lancé"));
+  assert.match(prof, /lignePointsCalcul\(lu\)/);
+});

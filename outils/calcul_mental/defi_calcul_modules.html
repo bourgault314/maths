@@ -3451,6 +3451,8 @@
         && etoilesGagneesPoint().length >= POINT.etoilesMin;
       const etoilesDuPoint = sur => etoilesGagneesPoint().filter(x => !sur || x.etage === sur);
       const nomEtagePoint = etage => CORE.PALIERS[etage - 1].classes;
+      // « du CP », « du CE1 », « du CM2 », « de 6e », « de 2de ».
+      const deEtagePoint = etage => `${/^C/.test(nomEtagePoint(etage)) ? "du" : "de"} ${nomEtagePoint(etage)}`;
       function dateDuPoint(jour) {
         return jour === jourCourant() ? "aujourd’hui" : new Date(`${jour}T12:00:00`).toLocaleDateString("fr-FR", {day: "numeric", month: "long"});
       }
@@ -3511,13 +3513,13 @@
           b.addEventListener("click", () => { c.sur = sur; redessiner(); });
           return b;
         };
-        liste.append(ligne(0, "Toutes mes étoiles", `${pluriel(toutes.length, "étoile gagnée", "étoiles gagnées")}`));
+        liste.append(ligne(0, "Toutes mes étoiles", `${toutes.length} ${toutes.length > 1 ? "étoiles gagnées" : "étoile gagnée"}`));
         CORE.PALIERS.forEach(palier => {
           const dans = toutes.filter(x => x.etage === palier.n).length;
           if (dans < POINT_CEINTURE_MIN) return;
           const total = ETOILES_EVAL.filter(x => x.etage === palier.n).length;
           const ceinture = Array.isArray(parcours.ceintures) && parcours.ceintures[palier.n - 1];
-          liste.append(ligne(palier.n, `Mes étoiles de ${palier.classes}`, ceinture ? `${pluriel(dans, "étoile")} · ta ceinture gagnée` : `${dans} ${dans > 1 ? "étoiles gagnées" : "étoile gagnée"} sur ${total}`));
+          liste.append(ligne(palier.n, `Mes étoiles ${deEtagePoint(palier.n)}`, ceinture ? `${pluriel(dans, "étoile")} · ta ceinture gagnée` : `${dans} ${dans > 1 ? "étoiles gagnées" : "étoile gagnée"} sur ${total}`));
         });
         morceaux.push(liste, elementEvaluation("p", "pt-sous", "Combien de calculs ?"));
         const nombres = elementEvaluation("div", "pt-nb");
@@ -3534,7 +3536,12 @@
         morceaux.push(nombres, elementEvaluation("p", "ev-note", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi."));
         const boutons = elementEvaluation("div", "ev-boutons seul");
         boutons.append(boutonEvaluation(`Je commence · ${pluriel(c.calculs, "calcul")}`, "primary", () => lancerPoint(c.sur, c.calculs)));
-        morceaux.push(boutons, lienDiscret("← La carte", () => { choixPoint = null; ouvrirCarte(); }));
+        const retour = elementEvaluation("p", "pt-petit");
+        const lien = elementEvaluation("button", "pt-lien", "← La carte");
+        lien.type = "button";
+        lien.addEventListener("click", () => { choixPoint = null; ouvrirCarte(); });
+        retour.append(lien);
+        morceaux.push(boutons, retour);
         return morceaux;
       }
 
@@ -3586,7 +3593,7 @@
         $("result").classList.add("is-neutre");
         $("result-fil").hidden = true;
         const bloc = elementEvaluation("div", "ev-bilan");
-        const titre = elementEvaluation("h2", "", "Point terminé");
+        const titre = elementEvaluation("h2", "pt-titre", "Point terminé");
         titre.id = "evaluation-bilan-titre";
         titre.tabIndex = -1;
         bloc.append(elementEvaluation("p", "ev-grand", `${justes} / ${serie.total}`), titre);
@@ -3607,7 +3614,7 @@
           const avant = memes.slice(0, -1);
           const part = x => x.justes / x.calculs;
           if (serie.fini && avant.length && avant.every(x => part(x) < justes / serie.total)) {
-            bloc.append(elementEvaluation("p", "ev-texte", `Ton meilleur score sur tes étoiles${serie.sur ? ` de ${nomEtagePoint(serie.sur)}` : ""}. Bravo !`));
+            bloc.append(elementEvaluation("p", "ev-texte", `Ton meilleur score sur tes étoiles${serie.sur ? ` ${deEtagePoint(serie.sur)}` : ""}. Bravo !`));
           }
         }
         const morceaux = [bloc];

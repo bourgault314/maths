@@ -2388,6 +2388,10 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .pt-hist div:last-child i { background: var(--teal); }
 .pt-hist b { color: var(--ink); font-size: .85rem; }
 .pt-petit { margin: 8px 0 0; text-align: center; }
+/* « Je choisis » : « sur quoi, combien » sous le mot, comme sur la planche P-2. */
+.ev-boutons button.pt-choisis { flex-direction: column; justify-content: center; gap: 0; line-height: 1.15; }
+/* Le titre du score reçoit le focus (lecteurs d'écran) : pas de cadre dessiné. */
+.ev-bilan h2.pt-titre:focus { outline: none; }
 .pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (min-width: 621px) {
   .ev-carte:not(.lancee) > .pt-petit { margin: 0; text-align: left; }
