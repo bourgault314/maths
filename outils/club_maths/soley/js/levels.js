@@ -613,7 +613,7 @@ const LV=[
   rocks:[[6,4],[1,4],[6,0]],fruits:[[3,4]],
   tools:[s3(1,0,1,2),x2(1,1)],sol:[[0,3,2],[1,5,2]]},
 
- {w:'volcan',name:"Trois demis",
+ {w:'volcan',name:"Trois demis",cours:'depasse-un',
   sub:"Une case demande 3/2. Plus grand qu'un rayon entier ?! La loupe ×3 est là…",
   hint:"Que donne 1/2 × 3 ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
@@ -680,21 +680,21 @@ const LV=[
   sol:[[0,2,4],[1,2,5],[2,5,2],[3,5,6],[4,2,2],[5,3,3],[6,3,5],[7,5,3],[8,2,6]]},
 
  /* ---------- Les soleils (sources spéciales) ---------- */
- {w:'soleils',name:"Un soleil qui vaut 2",
+ {w:'soleils',name:"Un soleil qui vaut 2",cours:'quantite',
   sub:"Ce soleil-là vaut 2. Un seul prisme ÷2 et deux maisons à éclairer : que vaut chaque moitié du rayon ?",
   cols:8,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:3,y:0,need:[1,1]},{x:3,y:5,need:[1,1]}],
   rocks:[[5,1],[5,4]],fruits:[[3,4]],
   tools:[s2(1,0,2)],sol:[[0,3,2]]},
 
- {w:'soleils',name:"Deux tiers d'un coup",
+ {w:'soleils',name:"Deux tiers d'un coup",cours:'quotient',
   sub:"Ce soleil-là vaut 2. Le prisme ÷3 le partage en trois parts égales : que vaut chaque part ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1,val:[2,1]}],
   targets:[{x:4,y:0,need:[2,3]},{x:8,y:2,need:[2,3]},{x:4,y:5,need:[2,3]}],
   rocks:[[2,4],[6,1]],fruits:[[6,2]],
   tools:[s3(1,0,1,2)],sol:[[0,4,2]]},
 
- {w:'soleils',name:"Deux soleils",
+ {w:'soleils',name:"Deux soleils",cours:'petit-soleil',
   /* Lot H : « Nouveau : DEUX soleils » mentait depuis que la canne s'est intercalée —
      « La croisée des rayons » en montre deux au 16ᵉ niveau. La vraie première fois,
      ici, c'est un soleil qui vaut MOINS que 1 : « Un soleil qui vaut 2 » (43) en a
@@ -763,7 +763,7 @@ const LV=[
   rocks:[[6,3],[2,5]],fruits:[[4,2]],
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
- {w:'marche',name:"Les pourcentages",
+ {w:'marche',name:"Les pourcentages",cours:'pourcentages',
   sub:"Un étal affiche 50 %, deux autres 25 %. Ici, le tout (100 %), c'est le rayon entier. Quelle part vaut 50 % ? Et 25 % ?",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:8,y:2,need:[1,2],disp:"50 %"},{x:8,y:4,need:[1,4],disp:"25 %"},{x:0,y:4,need:[1,4],disp:"25 %"}],
@@ -1347,6 +1347,73 @@ const COURS={
     Pas de prédire : le niveau suivant (« Trois demis ») pose lui-même la question
     du ×3. La flèche « seulement en haut » répond, en miroir, à celle de
     `equivalence` (×2 en haut ET en bas) : l'élève voit la différence. */
+ 'depasse-un':{
+  titre:"Plus grand qu'un rayon entier",
+  scene:{echelle:{unites:2,lignes:[{cases:[[1,2],[1,2],[1,2]]},{cases:[[1,1],[1,2]]}],
+   graduation:{pas:[1,2],etiquettes:{"0":"0","1":"1","2":"2"}},egales:[[0,1]]},
+   alt:"En haut, trois demis de rayon bout à bout ; dessous, un rayon entier puis un demi : les deux lignes ont la même longueur, qui tombe entre 1 et 2 sur la droite graduée"},
+  etapes:[
+   {t:"La case voulait 3/2 : trois demis de rayon. Tu as pris un demi, et la loupe ×3 l'a rendu trois fois plus épais.",eq:"1/2 × 3 = 1/2 + 1/2 + 1/2 = 3/2"},
+   {t:"Deux demis refont un rayon entier : trois demis, c'est un rayon entier et encore un demi.",eq:"3/2 = 2/2 + 1/2 = 1 + 1/2"},
+   {t:"Le nombre du haut est plus grand que le nombre du bas : la fraction dépasse 1. Sur la droite graduée, 3/2 tombe entre 1 et 2.",eq:"1 < 3/2 < 2"}
+  ],
+  predire:{question:"Et 4/3, entre quels entiers tombe-t-il ?",
+   reponse:"Entre 1 et 2, lui aussi : 4/3 = 3/3 + 1/3 = 1 + 1/3."},
+  carte:{t:"Quand le nombre du haut est plus grand que le nombre du bas, la fraction est plus grande que 1 : on l'écrit entier + fraction.",eq:"3/2 = 2/2 + 1/2 = 1 + 1/2"}
+ },
+ quantite:{
+  titre:"La moitié d'une quantité",
+  scene:{echelle:{unites:2,lignes:[{cases:[[2,1]]},{cases:[[1,1],[1,1]]}],
+   graduation:{pas:[1,1],etiquettes:{"0":"0","1":"1","2":"2"}},egales:[[0,1]]},
+   alt:"En haut, le soleil qui vaut 2 ; dessous, ses deux moitiés, deux rayons entiers bout à bout : même longueur, de 0 à 2 sur la droite graduée"},
+  etapes:[
+   {t:"Ce soleil-là vaut 2. Le prisme l'a partagé en 2 parts égales."},
+   {t:"Chaque part est la moitié de 2 : elle vaut 1, un rayon entier.",eq:"2 ÷ 2 = 1"},
+   {t:"Vérifie : les deux moitiés refont le soleil.",eq:"1 + 1 = 2"}
+  ],
+  carte:{t:"Prendre la moitié d'une quantité, c'est la partager en 2 parts égales.",eq:"2 ÷ 2 = 1"}
+ },
+ quotient:{
+  titre:"Une fraction, c'est une division",
+  scene:{echelle:{unites:2,lignes:[{cases:[[2,1]]},{cases:[[2,3],[2,3],[2,3]],pales:2},{cases:[[1,3],[1,3],[1,3],[1,3],[1,3],[1,3]],pales:4}],
+   graduation:{pas:[1,3],etiquettes:{"0":"0","1":"1","2":"2"}},egales:[[1,2]]},
+   alt:"En haut, le soleil qui vaut 2 ; au milieu, ses trois parts égales, une seule peinte ; en bas, chaque rayon entier coupé en tiers, deux tiers peints : la part peinte a la même longueur, deux tiers sur la droite graduée"},
+  etapes:[
+   {t:"Ce soleil vaut 2, et le prisme l'a partagé en 3 parts égales. Chaque part vaut 2/3.",eq:"2 ÷ 3 = 2/3"},
+   {t:"Pourquoi 2/3 ? Coupe chaque rayon entier en tiers : une part mesure exactement deux tiers de rayon.",eq:"2/3 = 1/3 + 1/3"},
+   {t:"Vérifie : les trois parts refont le soleil.",eq:"2/3 + 2/3 + 2/3 = 6/3 = 2"},
+   {t:"2/3 est le quotient de 2 par 3 : le résultat exact de la division."}
+  ],
+  predire:{question:"Et si un soleil valait 3, partagé en 4 ?",
+   reponse:"Chaque part vaudrait 3/4 : 3 ÷ 4 = 3/4."},
+  carte:{t:"La fraction 2/3 est le quotient de 2 par 3 : partager 2 en 3 parts égales donne 2/3 à chaque part.",eq:"2 ÷ 3 = 2/3"}
+ },
+ pourcentages:{
+  titre:"Une part sur cent",
+  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
+   graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
+   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
+  etapes:[
+   {t:"Un pourcentage est une part d'un tout coupé en 100 parts égales. Ici, le tout, c'est le rayon entier."},
+   {t:"50 %, ce sont 50 parts sur 100 : la moitié du tout.",eq:"50 % = 50/100 = 1/2"},
+   {t:"25 %, ce sont 25 parts sur 100 : le quart du tout.",eq:"25 % = 25/100 = 1/4"}
+  ],
+  predire:{question:"Et 75 % ?",
+   reponse:"Les trois quarts du tout : 75 % = 75/100 = 3/4."},
+  carte:{t:"Un pourcentage est toujours une part d'un tout : 25 %, ce sont 25 parts sur 100 de ce tout.",eq:"25 % = 25/100 = 1/4"}
+ },
+ 'petit-soleil':{
+  titre:"Un soleil plus petit que 1",
+  scene:{echelle:{unites:1,lignes:[{cases:[[1,2],[1,2]],pales:1},{cases:[[1,2],[1,2]],pales:1},{cases:[[1,2],[1,2]]},{cases:[[1,1]]}],
+   graduation:{pas:[1,2],etiquettes:{"0":"0","1/2":"1/2","1":"1"}},egales:[[0,1],[2,3]]},
+   alt:"Deux petits soleils d'un demi chacun ; mis bout à bout, ils refont exactement un rayon entier, de 0 à 1 sur la droite graduée"},
+  etapes:[
+   {t:"Ces deux soleils ne valent pas 1 : chacun n'envoie qu'un demi de rayon, dès le départ."},
+   {t:"Aucun des deux ne suffit pour la case. La lentille a additionné leurs deux rayons.",eq:"1/2 + 1/2 = 2/2 = 1"},
+   {t:"Un soleil peut valoir 2, 1 ou moins que 1 : regarde toujours son étiquette avant de couper."}
+  ],
+  carte:{t:"Un soleil envoie la quantité écrite sur lui. Deux demis additionnés refont un rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"}
+ },
  loupe:{
   titre:"Multiplier une part",
   scene:{parts:[{f:[1,3],n:1},{f:[1,3],n:2}],

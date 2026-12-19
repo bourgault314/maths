@@ -125,7 +125,12 @@
     ["c14", "moities"],
     ["c15", "loupe"],
     ["c16", "decimales"],
-    ["c17", "cent-pour-cent"]
+    ["c17", "cent-pour-cent"],
+    ["c18", "depasse-un"],
+    ["c19", "quantite"],
+    ["c20", "quotient"],
+    ["c21", "pourcentages"],
+    ["c22", "petit-soleil"]
     // </cours>
   ]);
 

@@ -593,6 +593,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     ["demi", "tiers", "quart", "sixieme", "recouper", "porte", "neuvieme", "douzieme",
       "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities",
       /* LOT 2a (18/12/2026) : les cours des mondes 5 à 9 sans scène nouvelle */
+      /* LOT 2b (19/12/2026) : la scène `echelle` et les cours qui manquaient (plus grand
+         que 1, la moitié d'une quantité, le quotient, les pourcentages, le petit soleil) */
+      "depasse-un", "quantite", "quotient", "pourcentages", "petit-soleil",
       "loupe", "decimales", "cent-pour-cent"]);
   /* LOT E : les pitons enseignent enfin ce que leur nom annonce. Les deux cours
      partagent la scène `parts` et disent l'inverse l'un de l'autre : à longueur
@@ -601,7 +604,9 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     "Recouper une part", "Les cases à palissade", "Le neuvième", "Le douzième",
     "La même part, écrite autrement", "Qui se cache sous l'écriture ?",
     "Comparer deux parts", "Recoller deux parts", "Le même dénominateur",
-    "Recoller deux moitiés", "Multiplier une part", "La même part, avec une virgule",
+    "Recoller deux moitiés", "Plus grand qu'un rayon entier", "La moitié d'une quantité",
+    "Une fraction, c'est une division", "Une part sur cent", "Un soleil plus petit que 1",
+    "Multiplier une part", "La même part, avec une virgule",
     "Cent pour cent, c'est le tout"]);
   /* Le QUATRIÈME déclencheur (lot cueillette) : `coursFruits` pointe vers un cours
      existant, sur un niveau à fruits qui n'a ni dec ni cours — et le moteur ne le
@@ -821,6 +826,55 @@ test("le logo maths&go s’intègre au soleil sans plaque blanche", () => {
    Ce test-ci APPELLE `construireCours` et relève les rectangles réellement émis. Il
    tourne à chaque PR, et il vaut pour TOUT cours à scène `parts`, présents et à venir :
    on ne réécrit rien quand un cours s'ajoute. */
+test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et graduation (lot 2b)", () => {
+  /* Frère du test des bandes ci-dessous, pour la scène des longueurs plus grandes que 1
+     (spec-pedagogie-lot2 §A0) : (1) autant de rectangles que de cases annoncées par
+     ligne ; (2) chaque ligne mesure W × somme / unites ; (3) les paires `egales` ont la
+     même longueur PEINTE ; (4) le trait de graduation de valeur v tombe à X0 + W·v/unites. */
+  const context = createGameContext();
+  const mesures = vm.runInContext(`(() => {
+    const out = {};
+    Object.keys(COURS).filter(id => COURS[id].scene && COURS[id].scene.echelle).forEach(id => {
+      const E = COURS[id].scene.echelle, svg = sceneEchelle(COURS[id].scene, () => 0).svg;
+      const rects = [...svg.matchAll(/<rect class="bande" x="([\\d.]+)" y="(\\d+)" width="([\\d.]+)"[^>]*?>/g)]
+        .map(m => ({ y: +m[2], w: +m[3], pale: /opacity="\\.2"/.test(m[0]) }));
+      const parY = new Map();
+      rects.forEach(r => { if (!parY.has(r.y)) parY.set(r.y, []); parY.get(r.y).push(r); });
+      const lignes = [...parY.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      const grad = [...svg.matchAll(/class="grad" data-v="(\\d+)\\/(\\d+)" x1="([\\d.]+)"/g)].map(m => ({ v: +m[1] / +m[2], x: +m[3] }));
+      out[id] = {
+        unites: E.unites, parts: lignes.map(v => v.length),
+        annonces: E.lignes.map(L => L.cases.length),
+        totales: lignes.map(v => v.reduce((s, r) => s + r.w, 0)),
+        sommes: E.lignes.map(L => L.cases.reduce((s, c) => { const f = Array.isArray(c) ? c : c.f; return s + f[0] / f[1]; }, 0)),
+        peintes: lignes.map(v => v.filter(r => !r.pale).reduce((s, r) => s + r.w, 0)),
+        egales: E.egales || [], grad
+      };
+    });
+    return out;
+  })()`, context);
+  assert.deepEqual(Object.keys(mesures), ["depasse-un", "quantite", "quotient", "pourcentages", "petit-soleil"],
+    "les cours à scène `echelle` connus ; en ajouter un ici est volontaire");
+  for (const [id, m] of Object.entries(mesures)) {
+    assert.deepEqual([...m.parts], [...m.annonces], `${id} : autant de rectangles que de cases annoncées`);
+    m.totales.forEach((t, k) => assert.ok(Math.abs(t - 300 * m.sommes[k] / m.unites) < 0.5,
+      `${id} ligne ${k} : ${t} au lieu de ${300 * m.sommes[k] / m.unites}`));
+    m.egales.forEach(([a, b]) => assert.ok(Math.abs(m.peintes[a] - m.peintes[b]) < 0.5,
+      `${id} : les lignes ${a} et ${b} doivent avoir la même longueur peinte — ${m.peintes}`));
+    assert.ok(m.grad.length > 0, `${id} : la graduation est dessinée`);
+    m.grad.forEach(g => assert.ok(Math.abs(g.x - (20 + 300 * g.v / m.unites)) < 0.5,
+      `${id} : le trait ${g.v} doit tomber à ${20 + 300 * g.v / m.unites}, il est à ${g.x}`));
+  }
+  /* le test mord : une bande faussée le fait échouer */
+  const faux = vm.runInContext(`(() => { const sc = JSON.parse(JSON.stringify(COURS['depasse-un'].scene));
+    sc.echelle.lignes[1].cases[1] = [1, 3];
+    const svg = sceneEchelle(sc, () => 0).svg;
+    const w = [...svg.matchAll(/<rect class="bande" x="[\\d.]+" y="(\\d+)" width="([\\d.]+)"/g)];
+    const parY = {}; w.forEach(m => { parY[m[1]] = (parY[m[1]] || 0) + +m[2]; });
+    return Object.values(parY); })()`, context);
+  assert.ok(Math.abs(faux[0] - faux[1]) > 0.5, "une case faussée doit casser l'égalité des longueurs");
+});
+
 test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   const context = createGameContext();
   const mesures = vm.runInContext(`(() => {
