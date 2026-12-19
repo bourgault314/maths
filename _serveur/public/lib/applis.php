@@ -363,7 +363,7 @@ const CATALOGUE_APPLIS = [
         'octets_max' => 100000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
-            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet'],
+            'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'points'],
         'mots' => [],
         'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
@@ -648,13 +648,17 @@ const CATALOGUE_APPLIS = [
             // bornes, place par place, sont dans « emplacements » ; une valeur
             // fausse devient −2 ici, et sa rangée entière des zéros, plus bas).
             'carnet' => ['entier', -2, 9999],
+            // Lot « Je fais le point » (19/12/2026, version 32) : six nombres
+            // par point (leurs bornes, place par place, sont dans
+            // « emplacements »).
+            'points' => ['entier', 0, 999999],
         ],
         // Lot V3 : la longueur d'une liste, quand elle dépasse les 100 de
         // toutes les autres (lib/progression.php) — 30 calculs ratés de 23
         // nombres.
         // Lot « journal des étoiles » : 100 calculs ratés (2 300 nombres) et
         // le journal des étoiles (2 000).
-        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200],
+        'longueurs' => ['rates' => 2300, 'gestes' => 2000, 'carnet' => 1200, 'points' => 120],
         // Correctif K1 (26/11/2026, relecture de Codex) : la forme PAR
         // EMPLACEMENT. Les règles ci-dessus vont par NOM de clé, à toute
         // profondeur : `i` valait 10 000, un plan commençait par 5, un
@@ -751,6 +755,14 @@ const CATALOGUE_APPLIS = [
             // 300 jours, 1 200 nombres. Une rangée abîmée devient des zéros
             // (un jour 0 n'existe pas : le moteur l'écarte seule).
             'carnet' => ['places', [[1, 7811], [-1, 999], [0, 9999], [0, 9999]], 'cycle', 1200, 'entiere'],
+            // Lot « Je fais le point » (19/12/2026, version 32) : un point par
+            // rangée de six nombres — son identifiant et son ordre (1 à
+            // 999 999), le numéro de son jour + 1 (1 à 7 811), sur quoi (0 :
+            // toutes ses étoiles ; 1 à 11 : un étage), ses justes et ses
+            // calculs (30 au plus) ; 20 points, 120 nombres. Une rangée abîmée
+            // devient des zéros (un identifiant 0 n'existe pas : le moteur
+            // l'écarte seule).
+            'points' => ['places', [[1, 999999], [1, 999999], [1, 7811], [0, 11], [0, 30], [1, 30]], 'cycle', 120, 'entiere'],
         ],
     ],
     'automatismes' => [
