@@ -18,7 +18,9 @@ test("la page : « Je ne sais pas » au milieu des étapes donne l'étape seule"
   assert.match(PAGE, /avancerEtapeQuestion\(question, juste\);\s*return true;/);
   assert.match(PAGE, /function avancerEtapeQuestion\(question, juste\) \{/);
   // Dans repondreSerie : avant la correction du calcul entier.
-  const i = PAGE.indexOf("if (passe && question.dessinEtapes && donnerEtapeQuestion(question)) return;");
+  // (Lot « une autre aide », 18/12/2026 : « Aide suivante » passe l'étape
+  // seule — l'autre aide tout de suite.)
+  const i = PAGE.indexOf("if (passe && question.dessinEtapes && !question.aideSuivante && donnerEtapeQuestion(question)) return;");
   const j = PAGE.indexOf("const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);");
   assert.ok(i > 0 && j > i, "l'étape donnée passe avant la correction");
   // « Montre-moi » des cas (pas « Avec le dessin ») ne change pas.
