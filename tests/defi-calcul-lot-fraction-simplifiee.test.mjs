@@ -205,7 +205,7 @@ test("la page : case écrite par le dessin protégée, étape refusée en orange
 
 test("la page et le serveur : cache, copie du noyau, VERSION", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261219-9/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261219-10/);
   assert.equal(await lire("../_serveur/public/prof/defi_calcul_core.js"), await lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.match(await lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-[a-z0-9-]+$/m);
 });

@@ -307,7 +307,7 @@ const PHRASES_MONTRE = {
   "V1-2": "L’exposant 5 descend devant, puis il perd 1.",
   "V1-3": "Un morceau à la fois : −𝑥² donne −2𝑥, 6𝑥 donne 6, −5 donne 0.",
   "V1-4": "1. Je dérive : 2𝑥 − 3. 2. Je remplace 𝑥 par 4.",
-  "V1-5": "3 ÷ v, avec v = 2𝑥 + 1 et v′ = 2 : en haut, −3 × 2.",
+  "V1-5": "3 ÷ v, avec v = 2𝑥 + 1 et v′ = 2 : au numérateur, −3 × 2.",
   "V1-6": "Le point f(3) = 9, la pente f ′(3) = 6.",
   "V2-1": "× : j’ajoute les exposants, avec leurs signes.",
   "V2-2": "Le 2 de l’exposant descend : 5 × 2."
