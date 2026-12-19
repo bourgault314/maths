@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-5"></script>
+  <script src="./defi_calcul_core.js?v=20261219-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261219-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261219-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261219-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261219-6"></script>
   <script>
     (() => {
       "use strict";
@@ -6364,6 +6364,18 @@
         }
         return null;
       }
+      // Lot T1 (choix de Gwenaël du 19/12, planche « CP : les deux choix ») :
+      // dans les étoiles par cœur (un cas = un fait, CORE.faitDeTentative),
+      // un « Essaie seul » faux ne montre plus la bonne réponse — sinon le
+      // même calcul revenait au dessin, puis en « Pareil », réponse connue.
+      // Il mène tout de suite à « Avec le dessin » sur le même calcul, avec
+      // « Pas encore. Cherche avec le dessin. » ; le « Pareil, sans aide »
+      // vient plus tard, comme avant. « Montre-moi » ne change pas.
+      const PAS_ENCORE_DESSIN = "Pas encore. Cherche avec le dessin.";
+      function dessinSansReponse(serie, question, juste, passe) {
+        return Boolean(serie && serie.genre === "apprends" && Array.isArray(serie.casListe) && question && question.role === "essai"
+          && !juste && !passe && CORE.faitDeTentative(cleDe(serie.module, serie.niveau), question.calcul));
+      }
       function casVus(serie) {
         return new Set(serie.reponses.filter(r => Number.isInteger(r.cas) && r.juste && r.outil === "aucun" && (r.role === "essai" || r.role === "pareil")).map(r => r.cas));
       }
@@ -6377,8 +6389,11 @@
         ratesDuJour.forEach((n, k) => { if (!vus.has(k) && serie.casListe[k]) tours[serie.casListe[k].cle] = n; });
         garderCas(cleDe(serie.module, serie.niveau), [...(serie.casDejaVus || []), ...[...vus].map(k => serie.casListe[k].cle)],
           {tours, bloque: Boolean(suivi.bloque)});
-        if (suivi.fini) { finish(); return; }
         const question = serie.questions[serie.index];
+        // (Relecture Codex du lot T1 : au dernier calcul permis, un fait par
+        // cœur raté reçoit quand même son dessin — sinon la séance finissait
+        // sans dessin ni réponse ; le dessin fait, le moteur arrête.)
+        if (suivi.fini && !question.sansReponse) { finish(); return; }
         let suivante;
         // (Relecture de Codex, 5b : un cas d'un seul calcul — un fait par
         // cœur — ne repose pas son « pareil » juste après le dessin, l'élève
@@ -6421,6 +6436,10 @@
           // Deux tours ratés : le cas suivant (s'il est lui aussi passé à la
           // fin, c'est son tour) ; celui-ci reviendra après.
           suivante = vers(prochain());
+        } else if (question.sansReponse) {
+          // (Lot T1 : l'essai faux d'un fait par cœur — le dessin, sur le
+          // même calcul, sans que la réponse ait été montrée.)
+          suivante = {calcul: question.calcul, retour: false, cas: question.cas, role: "dessin", pasEncore: true};
         } else suivante = dessinAutrement(serie, question) || questionDeCas(serie, question.cas, question.role === "dessin" ? "pareil" : "dessin");
         serie.questions.splice(serie.index + 1, serie.questions.length, suivante);
         serie.total = serie.questions.length;
@@ -7894,6 +7913,11 @@
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
           }
+          // (Lot T1 : le dessin qui suit un fait par cœur raté le dit.)
+          if (question.pasEncore) {
+            annonce.textContent = PAS_ENCORE_DESSIN;
+            annonce.hidden = false;
+          }
           montrerOutil(question, {nouveau});
           if (serie.genre === "apprends") majMomentApprends(question);
         }
@@ -8306,6 +8330,14 @@
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
+        // (Relecture Codex du lot T1 : « Pas encore. Cherche avec le dessin. »
+        // s'en va quand l'élève a répondu ; une consigne qui suit reste.)
+        if (question.pasEncore) {
+          const annonce = $("annonce");
+          const reste = annonce.textContent.split("\n").filter(ligne => ligne !== PAS_ENCORE_DESSIN).join("\n");
+          annonce.textContent = reste;
+          annonce.hidden = !reste;
+        }
         // (Lot 5e-B2 : « 56 = □ × □ » — la bonne décomposition la plus proche
         // de celle de l'élève.)
         const attendue = CORE.reponseEcritePour ? CORE.reponseEcritePour(question.calcul, state.answer) : CORE.reponseEcrite(question.calcul);
@@ -8576,6 +8608,13 @@
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
           }
           if (serie.genre === "tente") renderPoints();
+        }
+        // Lot T1 : un fait par cœur raté à l'essai — pas de correction, le
+        // dessin tout de suite.
+        if (dessinSansReponse(serie, question, juste, passe)) {
+          question.sansReponse = true;
+          avancerSerie();
+          return;
         }
         montrerRetour(question, juste, valeur, passe, cause, texteJuste);
         // Au test, rien à lire après un faux : on avance tout seul aussi.

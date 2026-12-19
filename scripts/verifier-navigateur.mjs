@@ -201,6 +201,8 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-4e-B2-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « parcours d'une étoile » de Défi calcul (05/12/2026) : J'apprends par cas, l'écran « Tu as vu tous les cas », le premier retour, les aides des décimaux.
   { fichier: "tests/defi-calcul-lot-parcours-etoile-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot T1 de Défi calcul (19/12/2026) : par cœur, pas de réponse avant le dessin ; la droite à sauts, un seul « ? » à la fois.
+  { fichier: "tests/defi-calcul-lot-T1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « réparations de l'audit élève » de Défi calcul (06/12/2026) : le bilan des étoiles du jour, l'étoile perdue en
   // pointillés, « Je m'entraîne » sans aide d'abord, deux tours par cas puis « On continue demain ».
   { fichier: "tests/defi-calcul-lot-reparations-audit-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
