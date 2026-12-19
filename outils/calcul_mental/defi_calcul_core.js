@@ -860,15 +860,18 @@
   const signeT = d => (d < 0 ? "−" : "+");
   // + ou − des dizaines (centaines, milliers) entières, compté dans le rang :
   // 746 + 80 → 74 dizaines + 8 dizaines.
-  function tableauCompter(n, d, u) {
+  // (`enMots`, V8, choix de Gwenaël du 19/12, « Oui, en mots » : la ligne
+  // dit l'unité — « 75 dizaines − 8 dizaines = □ dizaines ».)
+  function tableauCompter(n, d, u, {enMots = false} = {}) {
     const c = Math.floor(n / u);
     const k = Math.abs(d) / u;
     const r = c + Math.sign(d) * k;
+    const mot = x => (enMots && NOMS_UNITE[u] ? ` ${NOMS_UNITE[u][x >= 2 ? 1 : 0]}` : "");
     return {
       cols: colonnesCompter(u),
       lignes: [{label: formaterNombre(n), cells: [celT(formaterNombre(c)), ...chiffresSous(n, u)]}, {label: `${signeT(d)} ${formaterNombre(Math.abs(d))}`, cells: [celT(k)]}],
       res: {cells: [CIBLE_T, ...chiffresSous(n, u, "garde")]},
-      valeur: r, etape: {texte: `${formaterNombre(c)} ${signeT(d)} ${k} = ${CASE}`, reponse: r}
+      valeur: r, etape: {texte: `${formaterNombre(c)}${mot(c)} ${signeT(d)} ${k}${mot(k)} = ${CASE}${mot(2)}`, reponse: r}
     };
   }
   // Le chiffre qui change : toutes les colonnes, celle du rang en bleu
@@ -4245,7 +4248,7 @@
     const {n, d} = calcul.donnees;
     const u = rangDe(d);
     const sorte = a3Sorte(n, d);
-    return sorte === "chiffre" ? tableauChiffre(n, d, u) : tableauCompter(n, d, u);
+    return sorte === "chiffre" ? tableauChiffre(n, d, u) : tableauCompter(n, d, u, {enMots: d < 0 && calcul.module === "A3" && (calcul.niveau === 2 || calcul.niveau === 3)});
   }
   const a3Image = calcul => tableauEtat(a3Tableau(calcul), "trouve");
   const a3Aide = calcul => tableauEtat(a3Tableau(calcul), "aide");

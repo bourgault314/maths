@@ -72,7 +72,11 @@ test("A3 : la sorte de chaque calcul tiré, son tableau, sa première ligne, sa 
       assert.equal(aide.cols.length, String(Math.max(n, m)).length, `${c.texte} : toutes les colonnes`);
     } else {
       const c0 = Math.floor(n / u);
-      assert.equal(espaces(etapes.etapes[0].texte), `${espaces(CORE.formaterNombre(c0))} ${d > 0 ? "+" : "−"} ${k} = □`, c.texte);
+      // (V8, « Oui, en mots », 19/12 : en A3-2, A3-3, une soustraction dit
+      // l'unité — « 60 dizaines − 4 dizaines = □ dizaines ».)
+      const [un, plusieurs] = {10: ["dizaine", "dizaines"], 100: ["centaine", "centaines"], 1000: ["millier", "milliers"]}[u];
+      const mot = x => (d < 0 && (cle === "A3-2" || cle === "A3-3") ? ` ${x >= 2 ? plusieurs : un}` : "");
+      assert.equal(espaces(etapes.etapes[0].texte), `${espaces(CORE.formaterNombre(c0))}${mot(c0)} ${d > 0 ? "+" : "−"} ${k}${mot(k)} = □${mot(2)}`, c.texte);
       assert.equal(etapes.etapes[0].reponse, c0 + Math.sign(d) * k);
       assert.equal(aide.cols.length, 1 + String(u).length - 1, `${c.texte} : le rang, puis les rangs du dessous`);
     }

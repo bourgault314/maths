@@ -150,9 +150,9 @@ test("V7 : une question à la fois — ÷ 4, ÷ 8 par moitiés, × 9, × 99, 3/4
 test("V8 : A3-2, A3-3 tout en dizaines, la consigne dite à chaque calcul", () => {
   const a32 = tirage("A3-2");
   const c = a32.find(x => espaces(x.texte) === "607 − 40 = □") || calculDe("A3-2", "607 − 40 = □");
-  assert.deepEqual(lignes(CORE.dessinAEtapesDe(c)), [["60 − 4 = □", 56], ["607 − 40 = □", 567]]);
+  assert.deepEqual(lignes(CORE.dessinAEtapesDe(c)), [["60 dizaines − 4 dizaines = □ dizaines", 56], ["607 − 40 = □", 567]]);
   assert.equal(espaces(CORE.nouveauteDe(c, "A3-2").texte), "607, c’est 60 dizaines et 7 unités. J’enlève 4 dizaines.");
-  assert.deepEqual(lignes(CORE.dessinAEtapesDe(calculDe("A3-2", "400 − 90 = □"))), [["40 − 9 = □", 31], ["400 − 90 = □", 310]]);
+  assert.deepEqual(lignes(CORE.dessinAEtapesDe(calculDe("A3-2", "400 − 90 = □"))), [["40 dizaines − 9 dizaines = □ dizaines", 31], ["400 − 90 = □", 310]]);
   // Plus aucune centaine cassée : aucune ligne « 10 » dans le tableau.
   a32.filter(x => x.forme === "difference").forEach(x => {
     const aide = CORE.aideDe(x);
