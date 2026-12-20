@@ -143,7 +143,8 @@ test("4 ter. la pause : entre deux étoiles, le paquet de la séance seulement, 
   assert.ok(corps("continuerSeance").includes("lancerCalculsDuJour({plafond: true})"), "le paquet de la séance");
   assert.ok(corps("boutonEncoreDuJour").includes("lancerDepuisCarte(lancerCalculsDuJour)"), "« Encore » : pas de pause");
   const bilan = corps("renderBilanDuJour");
-  assert.ok(bilan.includes('titre: pause ? "La moitié de ta séance est passée." : "Tes calculs du jour sont faits."'));
+  // (Lot « après les calculs du jour », 20/12/2026 : « Calculs du jour : faits ! » quand il reste du temps pour une étoile.)
+  assert.ok(bilan.includes('titre: pause ? "La moitié de ta séance est passée." : resteMin ? "Calculs du jour : faits !" : "Tes calculs du jour sont faits."'));
   const finir = corps("boutonFinirDuJour");
   assert.ok(finir.includes('soude("Finir mes calculs du jour")'));
   assert.ok(finir.includes("questions: restantes.slice()"), "les calculs qui restaient, tels quels");
