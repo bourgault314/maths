@@ -263,6 +263,17 @@ const principal = async () => {
     for (let i = 0; i < 8; i += 1) await ferme.pause(500);
     assert.equal(await ferme.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.calcul()), null, "refermé pendant le choix : « Je commence » ne lance rien");
     assert.equal((await ferme.bouton()).vu, false, "et le bouton est parti");
+    // Le serveur muet au moment de lancer (relecture Codex 2) : sans réponse
+    // fraîche, rien ne se lance, même si le dernier « ouvert » est connu.
+    assert.equal((await s.regler(1)).ok, true, "rouvert");
+    await retourOnglet();
+    await ferme.ouvrirPoint();
+    const muet = r => r.abort();
+    await ferme.p.route("**/api/eleve.php", muet);
+    await ferme.p.evaluate(() => [...document.querySelectorAll("#carte-evaluation button")].find(b => b.innerText.startsWith("Je commence")).click());
+    for (let i = 0; i < 8; i += 1) await ferme.pause(500);
+    assert.equal(await ferme.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.calcul()), null, "serveur muet : « Je commence » ne lance rien");
+    await ferme.p.unroute("**/api/eleve.php", muet);
     assert.deepEqual(ferme.erreurs, []);
     await ferme.ctx.close();
     assert.equal((await s.regler(1)).ok, true, "ouvert pour la suite");
