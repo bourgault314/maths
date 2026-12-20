@@ -1547,6 +1547,8 @@ body.mode-eleve .fullscreen-toggle { order: 3; flex: 0 0 auto; }
 /* « Nouveau : la case est devant » : une écriture nouvelle à l'entraînement. */
 .dc-annonce-forme { width: fit-content; margin: 0 auto 6px; padding: 4px 12px; border: 2px solid #e2a200; border-radius: 999px; background: #fff7dc; color: #7a4f00; font-size: .9rem; font-weight: 900; }
 .dc-annonce-forme[hidden] { display: none; }
+/* Lot « la fraction simplifiée dès la 4e » (19/12) : la consigne de la forme, à la place du « Bravo ». */
+.dc-bulle.is-consigne { border: 2px solid #e2a200; background: #fff7dc; color: #7a4f00; font-weight: 900; }
 /* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une annonce et la
    consigne de la forme, l'une sous l'autre. */
 .dc-annonce-forme { white-space: pre-line; text-align: center; }

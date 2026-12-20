@@ -280,7 +280,8 @@ function phraseVraie(texte, calcul) {
   }
   // (Lot 4e-A2 : « En haut, il reste : 1 » — ce qui reste du numérateur,
   // du dénominateur, une fois les facteurs communs barrés.)
-  if ((m = /^En (haut|bas), il reste : (\d+)$/.exec(t)) && calcul.fq) return Number(m[2]) === calcul.fq[m[1]];
+  // (Lot « la fraction simplifiée dès la 4e », 19/12 : « Au numérateur, il reste : 1 ».)
+  if ((m = /^Au (numérateur|dénominateur), il reste : (\d+)$/.exec(t)) && calcul.fq) return Number(m[2]) === calcul.fq[m[1] === "numérateur" ? "haut" : "bas"];
   // (« L’inverse de 0,4 = 5/2 » : le produit des deux vaut 1.)
   if ((m = /^l’inverse de (.+) = (.+)$/.exec(t))) {
     const [a, b] = [evaluer(m[1]), evaluer(m[2])];

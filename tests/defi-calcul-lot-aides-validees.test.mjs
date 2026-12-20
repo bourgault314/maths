@@ -86,7 +86,7 @@ test("A-3 : sous le mur, « 1/2 = 3/6 » avec son « × 3 » à la 2e question",
   const svg = AIDES.dessinerImage(d.dessins[3]);
   assert.match(svg, /class="dc-fois"/);
   assert.match(svg, /×\s3/);
-  assert.match(texteSvg(svg), /même nombre en haut et en bas/);
+  assert.match(texteSvg(svg), /même nombre au numérateur et au dénominateur/);
   assert.ok(!/dc-fois/.test(AIDES.dessinerImage(d.dessins[0])));
   assert.ok(!/dc-fois/.test(AIDES.dessinerImage(d.dessins[1])));
 });
