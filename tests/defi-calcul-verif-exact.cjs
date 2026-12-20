@@ -708,7 +708,9 @@ function verifier(c) {
   const sec = seconde(s, c) || manques(s, c);
   if (sec) return sec;
   s = s.replace(/\|([^|]+)\|/g, "@($1)");
-  s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/le carr[ée] de (□|-?[\d.]+)/g, "($1)^2");
+  s = s.replace(/l'oppos[ée] de (-?[\d.]+)/g, "(-($1))").replace(/[lL]e carr[ée] de (□|-?[\d.]+)/g, "($1)^2")
+    // (Lot « contenu », 20/12 : « 7 au carré = □ », « □ au carré = 49 ».)
+    .replace(/(□|-?[\d.]+) au carr[ée]/g, "($1)^2");
   // (Lot CE1-6e : « moitié de 52 », « double de 141 », « 3/4 de 7 m, c'est □ m. ».)
   s = s.replace(/moiti[ée] de (□|[\d.]+)/g, "(($1)/2)").replace(/double de (□|[\d.]+)/g, "(2*($1))");
   if ((m = s.match(/^(\d+)\/(\d+) de ([\d.]+) [^,]*, c'est (□|[\d.]+) [^=]*$/))) s = `${m[1]}/${m[2]}*${m[3]} = ${m[4]}`;

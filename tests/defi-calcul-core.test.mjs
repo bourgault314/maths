@@ -173,8 +173,10 @@ function resoudre(texte) {
   if ((r = /^l’opposé de (−?\d+) = □$/.exec(m))) return -Number(r[1].replace("−", "-"));
   // (Lot 5e-B1 : les carrés et les cubes — « le carré de 6 = □ », « □² = 36 »,
   // « 125 = □³ » ; un carré ou un cube dans un calcul, « 3 × 5² = □ ».)
-  if ((r = /^le carré de (\d+) = □$/.exec(m))) return Number(r[1]) ** 2;
-  if ((r = /^le carré de □ = (\d+)$/.exec(m)) || (r = /^□² = (\d+)$/.exec(m))) return Math.round(Math.sqrt(Number(r[1])));
+  // (Lot « contenu », 20/12 : « Le carré de 6 = □ » avec la majuscule, et
+  // « 6 au carré = □ », « □ au carré = 36 ».)
+  if ((r = /^Le carré de (\d+) = □$/.exec(m)) || (r = /^(\d+) au carré = □$/.exec(m))) return Number(r[1]) ** 2;
+  if ((r = /^Le carré de □ = (\d+)$/.exec(m)) || (r = /^□ au carré = (\d+)$/.exec(m)) || (r = /^□² = (\d+)$/.exec(m))) return Math.round(Math.sqrt(Number(r[1])));
   if ((r = /^(\d+) = □³$/.exec(m))) return Math.round(Math.cbrt(Number(r[1])));
   if (/\d[²³]/.test(m)) return resoudre(m.replace(/(\d+)²/g, "($1 × $1)").replace(/(\d+)³/g, "($1 × $1 × $1)"));
   throw new Error(`forme inconnue : ${texte}`);
