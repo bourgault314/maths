@@ -499,7 +499,16 @@
   // copie de version 31 existe, elle ne la lit ni ne la remplace (« Page
   // ancienne » ; le serveur, déposé avant la page, garde « version_min »
   // 29), et sa case de l'appareil garde sa clé (CLE_STOCKAGE_30).
-  const VERSION = 31;
+  // Lot « Je fais le point » (19/12/2026 ; planche P-2, validée par Gwenaël
+  // le 19/12) : version 32. Une liste de plus, `points` (voir « Je fais le
+  // point ») : les points que l'élève se lance lui-même, leur jour, sur quoi,
+  // leur score — les 20 derniers. Une progression de version 31 (ou plus
+  // ancienne) se relit SANS RIEN PERDRE : elle n'a pas de point. Une page de
+  // version 31 restée ouverte jetterait les points : dès qu'une copie de
+  // version 32 existe, elle ne la lit ni ne la remplace (« Page ancienne » ;
+  // le serveur, déposé avant la page, garde « version_min » 29), et sa case
+  // de l'appareil garde sa clé (CLE_STOCKAGE_31).
+  const VERSION = 32;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -521,13 +530,15 @@
   const VERSION_28 = 28;
   const VERSION_29 = 29;
   const VERSION_31 = 31;
+  // La version où `points` apparaît, FIGÉE (comme VERSION_CARNET).
+  const VERSION_POINTS = 32;
   // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
   const VERSION_CARNET = 30;
   // (Relecture de Codex du 14/12 : la version où `gestes` apparaît, FIGÉE —
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -563,7 +574,10 @@
   // la version 29 garde sa clé, CLE_STOCKAGE_29.)
   // (Lot « Décimaux : un peu de tout » : la version 31 change de clé ;
   // celle de la version 30 garde sa clé, CLE_STOCKAGE_30.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-31";
+  // (Lot « Je fais le point » : la version 32 change de clé ; celle de la
+  // version 31 garde sa clé, CLE_STOCKAGE_31.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-32";
+  const CLE_STOCKAGE_31 = "mathsgo-defi-calcul-progression-31";
   const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
   const CLE_STOCKAGE_29 = "mathsgo-defi-calcul-progression-29";
   const CLE_STOCKAGE_28 = "mathsgo-defi-calcul-progression-28";
@@ -578,7 +592,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1052,6 +1066,9 @@
     // venant tous les jours). Ses minutes (999 au plus) et ses calculs du
     // jour (9 999 au plus) : la somme de ses séances.
     carnet: Object.freeze({garder: 300, minutes: 999, calculs: 9999}),
+    // Lot « Je fais le point » (19/12/2026) : les 20 derniers points, de 10,
+    // 20 ou 30 calculs ; à partir de 10 étoiles gagnées.
+    points: Object.freeze({garder: 20, calculs: Object.freeze([10, 20, 30]), defaut: 20, etoilesMin: 10}),
     compteur: 9999,
     causes: 12,
     // Correctif après la relecture Codex du 18/12/2026 : D14 a 19 erreurs
@@ -1635,7 +1652,9 @@
       // Lot « journal des étoiles » (version 25).
       gestes: [],
       // Lot « le carnet de l'année » (version 30).
-      carnet: []
+      carnet: [],
+      // Lot « Je fais le point » (version 32).
+      points: []
     };
   }
 
@@ -2216,6 +2235,8 @@
     // par les séances et les jours que la copie garde (une copie d'avant
     // n'a que ceux-là : son carnet en sort tout rempli).
     parcours.carnet = completerCarnet(parcours, lue >= VERSION_CARNET ? brut.carnet : []);
+    // Lot « Je fais le point » (version 32) : une copie d'avant n'en a pas.
+    parcours.points = lue >= VERSION_POINTS ? normaliserPoints(brut.points) : [];
     return parcours;
   }
 
@@ -2239,7 +2260,7 @@
   function estVide(parcours) {
     return !parcours.prenom && !Object.keys(parcours.modules).length && !parcours.seances.length && !parcours.jours.length
       && !(Array.isArray(parcours.rates) && parcours.rates.length) && !(Array.isArray(parcours.gestes) && parcours.gestes.length)
-      && !(Array.isArray(parcours.carnet) && parcours.carnet.length);
+      && !(Array.isArray(parcours.carnet) && parcours.carnet.length) && !(Array.isArray(parcours.points) && parcours.points.length);
   }
 
   // La ligne d'un module, pour la LIRE (ligneAChanger pour l'écrire). Un
@@ -4714,6 +4735,8 @@
         if (versionDe(lu) >= VERSION) propre.gestes = fusionnerGestes(propre.gestes, lu.gestes);
         // (Lot « le carnet de l'année » : le carnet aussi.)
         if (versionDe(lu) >= VERSION_CARNET) propre.carnet = fusionnerCarnets(propre.carnet, lu.carnet);
+        // (Lot « Je fais le point » : les points aussi.)
+        if (versionDe(lu) >= VERSION_POINTS) propre.points = fusionnerPoints(propre.points, lu.points);
       }
       stockage.setItem(cle, JSON.stringify(sansPrenomSousCode(propre, code)));
       return true;
@@ -5417,6 +5440,8 @@
     // Lot « le carnet de l'année » : jour par jour, le plus grand de chaque
     // nombre (la relecture le complète par les séances réunies).
     fusion.carnet = fusionnerCarnets(a.carnet, b.carnet);
+    // Lot « Je fais le point » : les points des deux côtés, chacun une fois.
+    fusion.points = fusionnerPoints(a.points, b.points);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
     return normaliserParcours(fusion, {aujourdhui});
   }
@@ -6136,6 +6161,111 @@
     return lus.sort((x, y) => (x.jour < y.jour ? -1 : x.jour > y.jour ? 1 : 0)).slice(-SEUILS.carnet.garder);
   }
 
+  // ------------------------------------------------------ Je fais le point
+  //
+  // Lot « Je fais le point » (19/12/2026 ; planches O-1 et P-2, validées par
+  // Gwenaël le 19/12), version 32. L'élève se lance lui-même un point : 10,
+  // 20 ou 30 calculs sans aide, tirés dans toutes ses étoiles gagnées ou
+  // dans ses étoiles d'une ceinture. Rien ne se gagne ni ne se perd ; on
+  // garde seulement le point lui-même, pour ses derniers scores et pour la
+  // fiche du professeur. Six nombres par point, à plat, suivant le modèle
+  // commun de fusion (AGENTS.md, « Fusion des données ») : [son identifiant
+  // (tiré au début, 1 à 999 999), son ordre (le plus grand connu + 1), le
+  // numéro de son jour + 1 (1 le 01/01/2026, comme le carnet), sur quoi (0 :
+  // toutes ses étoiles ; 1 à 11 : ses étoiles de cet étage), ses justes, ses
+  // calculs]. L'ordre du temps : l'ordre, puis l'identifiant — jamais le
+  // jour. Réunir : union par identifiant (deux vues du même point : le plus
+  // de calculs, puis le plus de justes, puis le plus petit ordre) ; puis les
+  // 20 derniers dans l'ordre du temps. On NE resserre PAS les ordres à la
+  // borne des entiers, sinon une vieille copie ferait revenir, et passer
+  // devant, un point déjà chassé (relecture Codex du 19/12) : arrivé à la
+  // borne, on ne note plus de point (debutPoint). Un million de points ne
+  // se fait pas : seule une donnée abîmée y mène.
+  const POINTS = Object.freeze({taille: 6, id: 0, ordre: 1, jour: 2, sur: 3, justes: 4, calculs: 5, max: 999999, etages: 11});
+
+  // Une liste reçue → une Map identifiant → rangée. Une rangée abîmée est
+  // écartée seule.
+  function lirePoints(liste, dans = new Map()) {
+    if (!Array.isArray(liste)) return dans;
+    const P = POINTS;
+    const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+    for (let k = 0; k + P.taille <= liste.length; k += P.taille) {
+      const r = liste.slice(k, k + P.taille);
+      if (!ok(r[P.id], 1, P.max) || !ok(r[P.ordre], 1, P.max) || !ok(r[P.jour], 1, JOURS_MAX + 1) || !ok(r[P.sur], 0, P.etages)
+        || !SEUILS.points.calculs.includes(r[P.calculs]) || !ok(r[P.justes], 0, r[P.calculs])) continue;
+      const avant = dans.get(r[P.id]);
+      if (!avant || meilleurPoint(r, avant) === r) dans.set(r[P.id], r);
+    }
+    return dans;
+  }
+  // Deux vues du même point : la plus avancée, puis un choix fixe (le même
+  // dans les deux sens).
+  function meilleurPoint(x, y) {
+    const P = POINTS;
+    if (x[P.calculs] !== y[P.calculs]) return x[P.calculs] > y[P.calculs] ? x : y;
+    if (x[P.justes] !== y[P.justes]) return x[P.justes] > y[P.justes] ? x : y;
+    if (x[P.ordre] !== y[P.ordre]) return x[P.ordre] < y[P.ordre] ? x : y;
+    return x.join(",") <= y.join(",") ? x : y;
+  }
+  const avantPoint = (x, y) => x[POINTS.ordre] - y[POINTS.ordre] || x[POINTS.id] - y[POINTS.id];
+  // La Map → la liste rangée : dans l'ordre du temps, les 20 derniers.
+  function ecrirePoints(points) {
+    const rangees = [...points.values()].sort(avantPoint).slice(-SEUILS.points.garder);
+    return [].concat(...rangees.map(r => [...r]));
+  }
+  function normaliserPoints(liste) {
+    return ecrirePoints(lirePoints(liste));
+  }
+  function fusionnerPoints(a, b) {
+    return ecrirePoints(lirePoints(b, lirePoints(a)));
+  }
+
+  // Un point qui COMMENCE : son identifiant, son ordre et son jour, tirés au
+  // lancement (modèle commun : un point commencé avant minuit reste de son
+  // jour ; une fusion pendant le jeu ne le fait pas passer devant un point
+  // venu d'ailleurs). `alea` (entre 0 et 1) tire l'identifiant. Null si le
+  // jour est illisible.
+  function debutPoint(parcours, {aujourdhui = jourLocal(), alea = null} = {}) {
+    const jour = dateOuNull(aujourdhui);
+    const numero = jour ? ecartJours(JOUR_ZERO, jour) + 1 : 0;
+    if (!Number.isInteger(numero) || numero < 1 || numero > JOURS_MAX + 1) return null;
+    const lus = lirePoints(parcours && parcours.points);
+    const tirage = typeof alea === "number" && alea >= 0 && alea < 1 ? alea : Math.random();
+    // (À la borne des entiers, plus de point : un nouveau ne pourrait pas
+    // passer après les autres — 3e relecture Codex du 19/12. Un million de
+    // points ne se fait pas : seule une donnée abîmée y mène.)
+    const ordre = 1 + [...lus.values()].reduce((haut, r) => Math.max(haut, r[POINTS.ordre]), 0);
+    if (ordre > POINTS.max) return null;
+    let id = 1 + Math.floor(tirage * POINTS.max);
+    while (lus.has(id)) id = id % POINTS.max + 1;
+    return {id, ordre, jour: numero};
+  }
+
+  // Un point fini, noté dans une copie du parcours, avec ce que `debutPoint`
+  // a tiré au lancement (`debut` ; sans lui, tiré maintenant). `sur` : 0
+  // (toutes ses étoiles) ou l'étage. Un point illisible ne change rien.
+  function noterPoint(parcours, {sur = 0, justes = 0, calculs = 0, debut = null} = {}, {aujourdhui = jourLocal(), alea = null} = {}) {
+    const ok = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+    const d = debut || debutPoint(parcours, {aujourdhui, alea});
+    if (!d || !ok(d.id, 1, POINTS.max) || !ok(d.ordre, 1, POINTS.max) || !ok(d.jour, 1, JOURS_MAX + 1)
+      || !ok(sur, 0, POINTS.etages) || !SEUILS.points.calculs.includes(calculs) || !ok(justes, 0, calculs)) return parcours;
+    const copie = cloner(parcours);
+    const lus = lirePoints(copie.points);
+    const rangee = [d.id, d.ordre, d.jour, sur, justes, calculs];
+    const avant = lus.get(d.id);
+    lus.set(d.id, avant ? meilleurPoint(rangee, avant) : rangee);
+    copie.points = ecrirePoints(lus);
+    return copie;
+  }
+
+  // Les points, à lire : {jour, sur (0 : toutes ses étoiles ; sinon
+  // l'étage), justes, calculs}, du plus ancien au plus récent.
+  function pointsFaits(liste) {
+    const P = POINTS;
+    return [...lirePoints(liste).values()].sort(avantPoint).slice(-SEUILS.points.garder)
+      .map(r => ({jour: ajouterJours(JOUR_ZERO, r[P.jour] - 1), sur: r[P.sur], justes: r[P.justes], calculs: r[P.calculs]}));
+  }
+
   // ---------------------------------------------- ce que lit le professeur
   //
   // Lot 2b (31/10/2026) : la page « Ma classe » de suivi.mathsgo.re et la
@@ -6331,7 +6461,10 @@
       // Lot « le carnet de l'année » : ses jours de travail, du plus ancien
       // au plus récent (300 au plus) — {jour, minutes (null : pas connues),
       // calculs, justes}.
-      carnet: carnetDe(parcours.carnet)
+      carnet: carnetDe(parcours.carnet),
+      // Lot « Je fais le point » : ses points, du plus ancien au plus récent
+      // (20 au plus) — {jour, sur, justes, calculs}.
+      points: pointsFaits(parcours.points)
     };
   }
 
@@ -6508,6 +6641,7 @@
     VERSION_31,
     ETAGES_30,
     CLE_STOCKAGE_30,
+    CLE_STOCKAGE_31,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6631,6 +6765,14 @@
     normaliserCarnet,
     fusionnerCarnets,
     completerCarnet,
+    // Lot « Je fais le point ».
+    POINTS,
+    VERSION_POINTS,
+    pointsFaits,
+    normaliserPoints,
+    fusionnerPoints,
+    debutPoint,
+    noterPoint,
     CLE_SEL,
     ITERATIONS_EMPREINTE,
     LONGUEUR_EMPREINTE,

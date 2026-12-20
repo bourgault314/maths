@@ -53,9 +53,11 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // journal des étoiles) ; 100 calculs ratés.
 // Lot « le carnet de l'année » (17/12/2026), version 30 : `carnet` (un jour
 // de travail par rangée de quatre nombres, 300 jours).
+// Lot « Je fais le point » (19/12/2026), version 32 : `points` (un point par
+// rangée de six nombres, 20 points).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais
@@ -119,6 +121,20 @@ export function carnetComplet({pire = false} = {}) {
     return PARCOURS.normaliserCarnet(brut);
   }
   return PARCOURS.normaliserCarnet([274, 12, 24, 19, 276, -1, 0, 0]);
+}
+
+// Lot « Je fais le point » : la liste `points`. La référence : deux points
+// (toutes ses étoiles, puis ses étoiles du CP). Le pire cas : 20 points, les
+// plus grands nombres.
+export function pointsComplets({pire = false} = {}) {
+  const S = PARCOURS.SEUILS.points;
+  const haut = Math.max(...S.calculs);
+  if (pire) {
+    const brut = [];
+    for (let k = 0; k < S.garder; k += 1) brut.push(999999 - k, 999980 + k, 7811 - S.garder + 1 + k, 11, haut, haut);
+    return PARCOURS.normaliserPoints(brut);
+  }
+  return PARCOURS.normaliserPoints([412345, 1, 320, 0, 17, 20, 98765, 2, 324, 1, 9, 10]);
 }
 
 // Le jour de la relecture : fixe, pour que la référence ne dépende pas de
@@ -251,6 +267,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
   p.gestes = gestesComplets({pire});
   // Lot « le carnet de l'année » : le carnet.
   p.carnet = carnetComplet({pire});
+  // Lot « Je fais le point » : les points.
+  p.points = pointsComplets({pire});
   return PARCOURS.normaliserParcours(p, {aujourdhui: JOUR});
 }
 
@@ -293,6 +311,10 @@ export function majorantParChamp() {
   // grande largeur — le jour à quatre chiffres, des minutes à trois.)
   const S2 = PARCOURS.SEUILS.carnet;
   p.carnet = [].concat(...Array.from({length: S2.garder}, (_, i) => [7811 - i, S2.minutes, S2.calculs, S2.calculs]));
+  // (Lot « Je fais le point » : 20 points, chaque nombre à sa plus grande
+  // largeur.)
+  const S3 = PARCOURS.SEUILS.points;
+  p.points = [].concat(...Array.from({length: S3.garder}, (_, i) => [999999 - i, 999999 - i, 7811 - i, 11, 30, 30]));
   return p;
 }
 

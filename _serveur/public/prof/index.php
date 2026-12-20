@@ -10440,6 +10440,25 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return bloc;
   }
 
+  // Lot « Je fais le point » (19/12/2026, planche P-2 validée par Gwenaël,
+  // écrans 5 et 6) : une ligne sous les quatre chiffres — les points que
+  // l'élève se lance lui-même, ses 3 derniers (score, jour, sur quoi), du
+  // plus récent au plus ancien. Le moteur les lit (resumeProf, `points`).
+  function lignePointsCalcul(lu) {
+    const p = el("p", "dcf-pas dcf-points");
+    p.append(el("b", "", "Je fais le point"));
+    const points = Array.isArray(lu.points) ? lu.points.slice(-3).reverse() : [];
+    if (!points.length) { p.append(el("span", "", " · pas encore lancé")); return p; }
+    p.append(el("span", "", " · ce que l’élève se lance, sans aide, rien ne se gagne ni ne se perd"), document.createElement("br"));
+    points.forEach((x, i) => {
+      const classe = x.sur ? CLASSES_ETAGES[x.sur] || "" : "";
+      if (i) p.append(document.createTextNode("  ·  "));
+      p.append(el("b", "", `${x.justes} / ${x.calculs}`),
+        document.createTextNode(` ${jourCourtCalcul(x.jour)} · ${x.sur ? `ses étoiles ${/^C/.test(classe) ? "du" : "de"} ${classe}` : "toutes ses étoiles"}`));
+    });
+    return p;
+  }
+
   // La fenêtre de l'élève, Défi calcul (voir l'en-tête du lot, plus haut).
   function contenuCalcul(eleve) {
     const cellule = el("div", "dcf-fiche");
@@ -10466,6 +10485,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Ce qui ne tient pas à une étoile (rien gagné depuis 5 séances, calculs
     // du jour) : une ligne sous les chiffres.
     raisonsAider(lu, etageOuvertCalcul(eleve)).filter(r => !r.etoile).forEach(r => cellule.append(el("p", "dc-alerte-ligne", texteRaison(r))));
+    cellule.append(lignePointsCalcul(lu));
 
     // 1. Où ça bloque.
     if (f.bloque.length || f.regagner.length) {

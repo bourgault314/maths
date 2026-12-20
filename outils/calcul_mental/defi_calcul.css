@@ -2115,7 +2115,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .ck-haut.deux-rangs .ck-porteur { grid-row: 2; grid-column: 1; }
   .ck-lignes { grid-template-columns: 1fr 1fr; gap: 12px 30px; padding: 12px 0; }
   .ck-bas { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; border-top: 1px solid var(--line); }
-  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-continuer { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }
+  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-deux { grid-column: 1 / -1; justify-self: center; width: min(100%, 420px); }
+  .ck-bas .ck-jour[hidden] + .ck-tout-ligne[hidden] + .ck-deux.avec-point { width: min(100%, 640px); }
   .ck-bas .ck-but-jour, .ck-bas .ck-reviennent { grid-column: 1 / -1; }
 }
 .seance-suite > .boutons.ck-paire, .dc-ceinture-gagnee .boutons.ck-paire { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 520px); align-items: stretch; }
@@ -2423,4 +2424,45 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .ev-carte:not(.lancee) > .ev-message { grid-column: 1 / span 2; grid-row: 2; }
   .ev-carte:not(.lancee) > .ev-boutons { grid-column: 3; grid-row: 1 / span 2; }
   .ev-carte:not(.lancee) .ev-boutons button { min-height: 40px; padding-top: 6px; padding-bottom: 4px; font-size: .9rem; }
+}
+
+/* Lot « Je fais le point » (19/12/2026, planche P-2 validée par Gwenaël) :
+   l'encadré du point en haut de la carte, « Je choisis » (sur quoi,
+   combien), la fin (ses derniers scores) ; le petit lien sous l'encadré du
+   professeur. */
+.ck-ecran.pt-choix > .ck-haut,
+.ck-ecran.pt-choix > .ck-lignes,
+.ck-ecran.pt-choix > .ck-bas,
+.ck-ecran.pt-choix > .ck-pied { display: none; }
+.pt-sous { margin: 10px 0 4px; color: var(--ink); font-size: .95rem; font-weight: 900; }
+.pt-liste { width: 100%; padding: 4px 12px; border: 1px solid var(--line); border-radius: 14px; box-sizing: border-box; background: #fff; text-align: left; }
+.pt-liste .ev-etoile:last-child { border-bottom: 0; }
+.pt-rond { color: var(--ink); font-size: 20px; line-height: 1; text-align: center; }
+.pt-nb { display: flex; gap: 8px; }
+.pt-nb button { flex: 1 1 0; min-height: 44px; margin: 0; padding: 9px 0; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; box-shadow: none; color: var(--blue); font: inherit; font-weight: 900; text-align: center; cursor: pointer; }
+.pt-nb button.on { border-color: var(--blue); background: var(--blue); color: #fff; }
+.pt-hist { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 4px 0; }
+.pt-hist div { display: grid; justify-items: center; gap: 3px; color: var(--muted); font-size: .78rem; font-weight: 800; }
+.pt-hist i { display: block; width: 30px; border-radius: 6px 6px 0 0; background: #9cc3e6; }
+.pt-hist div:last-child i { background: var(--teal); }
+.pt-hist b { color: var(--ink); font-size: .85rem; }
+.pt-petit { margin: 8px 0 0; text-align: center; }
+/* « Commencer » et « 📝 Je fais le point » côte à côte, de la même taille
+   (choix F de Gwenaël du 19/12) : aucune place de plus à l'ordinateur. */
+.ck-deux { display: flex; justify-content: center; gap: 8px; align-items: stretch; min-width: 0; }
+.ck-deux[hidden] { display: none; }
+.ck-deux > * { flex: 1 1 0; max-width: calc(50% - 4px); min-width: 0; width: auto; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
+.ck-point { display: grid; place-items: center; min-height: 58px; padding: 6px 10px; border: 2px solid var(--blue); border-radius: 13px; background: #fff; color: var(--blue); font: inherit; font-weight: 950; line-height: 1.2; cursor: pointer; box-shadow: 0 5px 0 #c5d9e6; }
+.ck-point[hidden] { display: none; }
+/* « Commencer » seul : toute la ligne, comme avant. */
+.ck-deux:not(.avec-point) > .ck-continuer { max-width: none; }
+/* Hors ordinateur, à côté du point, « Commencer » perd sa petite ligne
+   (« Avant : tes calculs du jour… », dite juste au-dessus) : la barre du
+   bas garde sa hauteur d'avant — aucune place ajoutée. */
+@media (max-width: 1023px) { .ck-deux.avec-point .ck-continuer small { display: none; } }
+/* Le titre du score reçoit le focus (lecteurs d'écran) : pas de cadre dessiné. */
+.ev-bilan h2.pt-titre:focus { outline: none; }
+.pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (min-width: 621px) {
+  .ev-carte:not(.lancee) > .pt-petit { margin: 0; text-align: left; }
 }

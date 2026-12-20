@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-1">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -173,7 +173,13 @@
           <p id="carte-reviennent" class="ck-reviennent" hidden></p>
           <button id="carte-jour" class="ck-jour" type="button" hidden><span>Mes calculs du jour</span><em id="carte-jour-encore"></em></button>
           <p id="carte-tout" class="ck-tout-ligne" hidden></p>
-          <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
+          <!-- Lot « Je fais le point » (choix F de Gwenaël, 19/12) : deux
+               boutons côte à côte, de la même taille — « je m'entraîne » ou
+               « je fais le point ». -->
+          <div id="carte-deux" class="ck-deux">
+            <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
+            <button id="carte-point" class="ck-point" type="button" hidden>📝 Je fais le point</button>
+          </div>
         </div>
         <!-- Le petit menu de l'ancien accueil, pour le visiteur SANS code
              seulement (lot « l'accueil, c'est la carte ») : « Effacer mon
@@ -343,11 +349,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-1"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-1"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-1"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-1"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-1"></script>
+  <script src="./defi_calcul_core.js?v=20261220-2"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-2"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-2"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-2"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-2"></script>
   <script>
     (() => {
       "use strict";
@@ -3070,6 +3076,7 @@
         // le temps, « Continuer » reste — il mène à « Séance terminée ».)
         const fin = suite.type === "rien" && !(s.ouverte && suite.tempsFini);
         bouton.hidden = fin;
+        majDeuxBoutons();
         // (Lot « l'étoile qui a tenu », 15/12/2026 : un élève voyait UNE
         // flèche et jouait 30 calculs — la ligne dit maintenant combien de
         // calculs, sur combien d'étoiles, et chacune de ces étoiles a sa
@@ -3294,12 +3301,19 @@
       // s'est clos) : l'écran visible se redessine. Un passage en cours dont
       // l'évaluation n'est plus dans le bon état s'arrête là.
       function evaluationChangee() {
-        const serie = state.running && state.serie && state.serie.genre === "evaluation" ? state.serie : null;
+        // L'évaluation officielle arrive pendant un point (réponse du serveur
+        // en retard) : le point s'arrête, pas noté, et la carte montre
+        // l'évaluation (relecture Codex du 19/12).
+        if (state.running && state.serie && state.serie.sorte === "point" && evaluationPossible() && evaluation && evaluation.etat === "officielle") {
+          quitterSerie();
+          return;
+        }
+        const serie = state.running && state.serie && state.serie.genre === "evaluation" && state.serie.sorte !== "point" ? state.serie : null;
         if (serie) {
           if (!evaluation || evaluation.id !== serie.evaluation || evaluation.etat !== serie.sorte) fermerSerieEvaluation(serie);
           return;
         }
-        if (state.bilanEvaluation && !$("result").hidden) { renderBilanEvaluation(state.bilanEvaluation); return; }
+        if (state.bilanEvaluation && !$("result").hidden) { if (state.bilanEvaluation.sorte !== "point") renderBilanEvaluation(state.bilanEvaluation); return; }
         if (state.running) return;
         if (!$("evaluation").hidden) {
           // (La liste suit l'évaluation en cours ; « Mes erreurs » reste tant que le corrigé est là.)
@@ -3363,8 +3377,18 @@
         // (« Quelques élèves » : un élève sans liste ne voit rien, même l'évaluation lancée.)
         const montree = Boolean(corrige || (e && (e.liste || (officielle && !e.choix))));
         $("ecran-carte").classList.toggle("ev-officielle", officielleEnCours());
-        zone.hidden = !montree;
-        zone.classList.toggle("lancee", officielle);
+        // (Lot « Je fais le point », choix F de Gwenaël du 19/12 : le point
+        // est le bouton « 📝 Je fais le point », à côté de « Commencer », de
+        // la même taille ; l'encadré du haut ne sert qu'à « Sur quoi ?
+        // Combien ? », qui passe devant celui du professeur.)
+        if (!pointPossible()) choixPoint = null;
+        const point = pointPossible() && Boolean(choixPoint);
+        $("carte-point").hidden = !pointPossible() || Boolean(choixPoint);
+        majDeuxBoutons();
+        $("ecran-carte").classList.toggle("pt-choix", Boolean(point && choixPoint));
+        zone.hidden = !montree && !point;
+        zone.classList.toggle("lancee", officielle || Boolean(point && choixPoint));
+        if (point) { renderEncadrePoint(zone); return; }
         if (!montree) { zone.replaceChildren(); return; }
         if (corrige) {
           // L'évaluation est fermée : son score, et ses erreurs à retravailler.
@@ -3528,6 +3552,258 @@
         ligne.setAttribute("aria-label", `${nomDeCle(x.cle)} : ${tenue ? "gagnée, je m’entraîne" : "à gagner"}${dessous ? `, ${dessous}` : ""}`);
         ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
         return ligne;
+      }
+
+      // ------------------------------------------------ Je fais le point
+      //
+      // Lot « Je fais le point » (19/12/2026 ; planches O-1 et P-2, validées
+      // par Gwenaël le 19/12). L'élève se lance lui-même une petite
+      // évaluation : 10, 20 ou 30 calculs sans aide, tirés dans toutes ses
+      // étoiles gagnées (par défaut) ou dans ses étoiles d'une ceinture. Les
+      // mêmes écrans que l'entraînement de l'évaluation (une série
+      // « evaluation » de sorte « point ») ; rien ne part au serveur pendant
+      // le point, rien ne se gagne ni ne se perd. À la fin : son score, ses
+      // derniers scores, ses erreurs avec « Je m'entraîne ». Le point fini est
+      // noté dans sa progression (PARCOURS.noterPoint), donc sur le serveur
+      // avec elle pour l'élève à code, et lu par la fiche du professeur.
+      // Pour tous : avec ou sans code. À partir de 10 étoiles gagnées ; caché
+      // le jour de l'évaluation lancée ; son temps compte dans la séance.
+      const POINT = PARCOURS.SEUILS.points;
+      // (Une ceinture se propose dans « Sur quoi ? » à partir de 3 étoiles gagnées.)
+      const POINT_CEINTURE_MIN = 3;
+      let choixPoint = null; // {sur, calculs} pendant « Je choisis »
+      let gagneesPointGardees = {parcours: null, etoiles: []};
+      // Ses étoiles gagnées, dans l'ordre de la carte.
+      function etoilesGagneesPoint() {
+        if (gagneesPointGardees.parcours === parcours) return gagneesPointGardees.etoiles;
+        const etoiles = ETOILES_EVAL.filter(x => { const etat = etatEtoile(x.module, x.niveau); return Boolean(etat) && etat.etat === "gagnee"; });
+        gagneesPointGardees = {parcours, etoiles};
+        return etoiles;
+      }
+      // (Caché tout le jour de l'évaluation lancée : rien ne doit distraire.)
+      const pointPossible = () => !MODE_PROF && !essaiActif && !pageAncienne && !(evaluationPossible() && evaluation && evaluation.etat === "officielle")
+        && etoilesGagneesPoint().length >= POINT.etoilesMin;
+      const etoilesDuPoint = sur => etoilesGagneesPoint().filter(x => !sur || x.etage === sur);
+      const nomEtagePoint = etage => CORE.PALIERS[etage - 1].classes;
+      // « du CP », « du CE1 », « du CM2 », « de 6e », « de 2de ».
+      const deEtagePoint = etage => `${/^C/.test(nomEtagePoint(etage)) ? "du" : "de"} ${nomEtagePoint(etage)}`;
+      function dateDuPoint(jour) {
+        return jour === jourCourant() ? "aujourd’hui" : new Date(`${jour}T12:00:00`).toLocaleDateString("fr-FR", {day: "numeric", month: "long"});
+      }
+      const pointsFaitsPoint = () => PARCOURS.pointsFaits(parcours.points);
+
+      // L'encadré du point, en haut de la carte : « Sur quoi ? Combien ? »
+      // (planche P-2, écran 2), ouvert par le bouton « 📝 Je fais le point ».
+      function renderEncadrePoint(zone) {
+        const tete = elementEvaluation("div", "ev-tete");
+        const titre = elementEvaluation("h2", "", "📝 Je fais le point");
+        titre.id = "evaluation-carte-titre";
+        tete.append(titre);
+        zone.replaceChildren(tete, ...choixDuPoint());
+      }
+      // La paire du bas : « Commencer » seul garde sa largeur d'avant.
+      function majDeuxBoutons() {
+        const deux = $("carte-deux");
+        deux.classList.toggle("avec-point", !$("carte-point").hidden);
+        deux.hidden = $("carte-point").hidden && $("carte-continuer").hidden;
+      }
+      function ouvrirChoixDuPoint() {
+        if (!pointPossible()) return;
+        choixPoint = {sur: 0, calculs: POINT.defaut};
+        renderParcours();
+        window.scrollTo(0, 0);
+      }
+
+      // « Je choisis » : sur quoi, combien (planche P-2, écran 2).
+      function choixDuPoint() {
+        const c = choixPoint;
+        const redessiner = () => { if ($("carte-evaluation").querySelector(".pt-liste")) { const z = $("carte-evaluation"); const tete = z.firstElementChild; z.replaceChildren(tete, ...choixDuPoint()); } };
+        const morceaux = [elementEvaluation("p", "pt-sous", "Sur quoi ?")];
+        const liste = elementEvaluation("div", "pt-liste");
+        liste.setAttribute("role", "radiogroup");
+        liste.setAttribute("aria-label", "Sur quoi ?");
+        const toutes = etoilesGagneesPoint();
+        const ligne = (sur, nom, dessous) => {
+          const choisi = c.sur === sur;
+          const b = elementEvaluation("button", `ev-etoile pt-sur${choisi ? " tenue" : ""}`);
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(choisi));
+          b.dataset.sur = String(sur);
+          const texte = elementEvaluation("span", "ev-nom");
+          texte.append(elementEvaluation("b", "", nom), elementEvaluation("span", "ev-exemple", dessous));
+          b.append(elementEvaluation("span", "pt-rond", choisi ? "◉" : "○"), texte, elementEvaluation("span", "ev-lien", choisi ? "choisi" : ""));
+          b.addEventListener("click", () => { c.sur = sur; redessiner(); });
+          return b;
+        };
+        liste.append(ligne(0, "Toutes mes étoiles", `${toutes.length} ${toutes.length > 1 ? "étoiles gagnées" : "étoile gagnée"}`));
+        CORE.PALIERS.forEach(palier => {
+          const dans = toutes.filter(x => x.etage === palier.n).length;
+          if (dans < POINT_CEINTURE_MIN) return;
+          const total = ETOILES_EVAL.filter(x => x.etage === palier.n).length;
+          const ceinture = Array.isArray(parcours.ceintures) && parcours.ceintures[palier.n - 1];
+          liste.append(ligne(palier.n, `Mes étoiles ${deEtagePoint(palier.n)}`, ceinture ? `${pluriel(dans, "étoile")} · ta ceinture gagnée` : `${dans} ${dans > 1 ? "étoiles gagnées" : "étoile gagnée"} sur ${total}`));
+        });
+        morceaux.push(liste, elementEvaluation("p", "pt-sous", "Combien de calculs ?"));
+        const nombres = elementEvaluation("div", "pt-nb");
+        nombres.setAttribute("role", "radiogroup");
+        nombres.setAttribute("aria-label", "Combien de calculs ?");
+        POINT.calculs.forEach(n => {
+          const b = elementEvaluation("button", c.calculs === n ? "on" : "", String(n));
+          b.type = "button";
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(c.calculs === n));
+          b.addEventListener("click", () => { c.calculs = n; redessiner(); });
+          nombres.append(b);
+        });
+        morceaux.push(nombres, elementEvaluation("p", "ev-note", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi."));
+        const boutons = elementEvaluation("div", "ev-boutons seul");
+        boutons.append(boutonEvaluation(`Je commence · ${pluriel(c.calculs, "calcul")}`, "primary", () => lancerPoint(c.sur, c.calculs)));
+        const retour = elementEvaluation("p", "pt-petit");
+        const lien = elementEvaluation("button", "pt-lien", "← La carte");
+        lien.type = "button";
+        lien.addEventListener("click", () => { choixPoint = null; ouvrirCarte(); });
+        retour.append(lien);
+        morceaux.push(boutons, retour);
+        return morceaux;
+      }
+
+      // Le point commence : ses calculs, tirés dans ses étoiles (chacune
+      // autant de fois qu'il faut, chaque tour dans un autre ordre).
+      function lancerPoint(sur, calculs) {
+        if (state.running || !pointPossible() || !POINT.calculs.includes(calculs)) return;
+        const etoiles = etoilesDuPoint(sur);
+        if (!etoiles.length) return;
+        const graine = nouvelleGraine();
+        const questions = EVAL.passageDe(etoiles, graine, calculs, true).map(pose => {
+          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
+          return calcul ? {calcul, retour: false, cle: pose.cle} : null;
+        }).filter(Boolean);
+        if (!questions.length) return;
+        // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
+        // relecture Codex du 19/12 : un point commencé avant minuit reste de
+        // son jour. À la borne des entiers, rien ne se lance, et « Sur quoi ?
+        // Combien ? » reste tel quel — 4e relecture.)
+        const debut = PARCOURS.debutPoint(parcours, {aujourdhui: jourCourant()});
+        if (!debut) return;
+        choixPoint = null;
+        $("ecran-carte").classList.remove("pt-choix");
+        fermerPanneau(false);
+        demarrerSerie({genre: "evaluation", sorte: "point", sur, tirePoint: debut, passage: null, evaluation: null, code: codeSuivi, module: null, niveau: null,
+          total: questions.length, questions, file: [], envoi: false, essais: 0, fermee: false, close: false, limite: null}, "evaluation");
+        const vive = state.serie;
+        if (!state.running || !vive || vive.sorte !== "point") return;
+        // (Comme un passage de l'évaluation : le point se joue dans la séance
+        // du jour — elle s'ouvre s'il n'y en a pas ; son temps compte.)
+        if (!MODE_PROF) {
+          assurerSeance();
+          actif.dernier = document.visibilityState !== "hidden" ? performance.now() : null;
+        }
+      }
+
+      // La fin du point : il est noté (s'il est allé au bout), puis son score.
+      function finirPoint(serie) {
+        const justes = serie.reponses.filter(r => r.juste).length;
+        serie.fini = serie.reponses.length >= serie.total;
+        serie.note = false;
+        if (serie.fini && !pageAncienne) {
+          parcours = PARCOURS.noterPoint(parcours, {sur: serie.sur, justes, calculs: serie.total, debut: serie.tirePoint});
+          // (Noté seulement s'il est bien dans la liste gardée, et si la
+          // sauvegarde n'a pas découvert une page ancienne — 2e relecture
+          // Codex du 19/12.)
+          const liste = Array.isArray(parcours.points) ? parcours.points : [];
+          serie.note = liste.some((v, k) => k % PARCOURS.POINTS.taille === PARCOURS.POINTS.id && v === serie.tirePoint.id);
+          sauverParcours();
+          if (pageAncienne) serie.note = false;
+        }
+        seanceApresEvaluation(serie);
+        state.bilanEvaluation = serie;
+        renderBilanPoint(serie);
+        show("result");
+      }
+
+      // Le jour d'un point, tel que pointsFaits le rend (AAAA-MM-JJ).
+      const dateDuPointFini = serie => PARCOURS.ajouterJours("2026-01-01", serie.tirePoint.jour - 1);
+
+      // Son score, ses derniers scores, ses erreurs (planche P-2, écran 3).
+      function renderBilanPoint(serie) {
+        const justes = serie.reponses.filter(r => r.juste).length;
+        poserVerdict({titre: ""});
+        $("result").classList.add("is-neutre");
+        $("result-fil").hidden = true;
+        const bloc = elementEvaluation("div", "ev-bilan");
+        const titre = elementEvaluation("h2", "pt-titre", "Point terminé");
+        titre.id = "evaluation-bilan-titre";
+        titre.tabIndex = -1;
+        bloc.append(elementEvaluation("p", "ev-grand", `${justes} / ${serie.total}`), titre);
+        // Ses derniers scores sur la même chose (le dernier : celui-ci).
+        // (Un point PAS noté — la page devenue ancienne — ne montre pas de
+        // derniers scores : il n'y serait pas.)
+        const memes = serie.note ? pointsFaitsPoint().filter(x => x.sur === serie.sur) : [];
+        const derniers = memes.slice(-3);
+        if (derniers.length > 1) {
+          const barres = elementEvaluation("div", "pt-hist");
+          barres.setAttribute("aria-label", `Tes derniers scores : ${derniers.map(x => `${x.justes} sur ${x.calculs}`).join(", ")}`);
+          derniers.forEach(x => {
+            const d = elementEvaluation("div", "");
+            const barre = document.createElement("i");
+            barre.style.height = `${Math.max(4, Math.round(44 * x.justes / x.calculs))}px`;
+            d.append(barre, elementEvaluation("b", "", String(x.justes)), document.createTextNode(soude(dateDuPoint(x.jour))));
+            barres.append(d);
+          });
+          bloc.append(barres);
+          // (Les autres points : tous sauf celui-ci, où qu'il soit rangé —
+          // une fusion pendant le jeu a pu en mettre un après lui.)
+          const avant = [...memes];
+          for (let k = avant.length - 1; k >= 0; k -= 1) {
+            const x = avant[k];
+            if (x.jour === dateDuPointFini(serie) && x.justes === justes && x.calculs === serie.total) { avant.splice(k, 1); break; }
+          }
+          const part = x => x.justes / x.calculs;
+          if (serie.fini && avant.length && avant.every(x => part(x) < justes / serie.total)) {
+            bloc.append(elementEvaluation("p", "ev-texte", `Ton meilleur score sur tes étoiles${serie.sur ? ` ${deEtagePoint(serie.sur)}` : ""}. Bravo !`));
+          }
+        }
+        const morceaux = [bloc];
+        const ratees = [];
+        serie.reponses.forEach((r, k) => {
+          const cle = serie.questions[k] ? serie.questions[k].cle : "";
+          if (!r.juste && cle && !ratees.some(x => x.cle === cle)) ratees.push({cle, calcul: r.calcul});
+        });
+        if (ratees.length) {
+          const boite = elementEvaluation("div", "ev-ratees");
+          boite.append(elementEvaluation("h3", "", `Tes erreurs : ${pluriel(ratees.length, "étoile")} à revoir`));
+          const lignes = ratees.map(({cle, calcul}) => {
+            const x = ETOILE_EVAL.get(cle);
+            const ligne = elementEvaluation("button", "ev-etoile tenue");
+            ligne.type = "button";
+            const texte = elementEvaluation("span", "ev-nom");
+            const nom = document.createElement("b");
+            ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
+            const petit = elementEvaluation("span", "ev-exemple");
+            AIDES.ecrireTexte(petit, calcul.texte);
+            texte.append(nom, petit);
+            ligne.append(dessinEtoile("gagnee", 22), texte, elementEvaluation("span", "ev-lien", "Je m’entraîne"));
+            ligne.addEventListener("click", () => { state.bilanEvaluation = null; ouvrirEtoileDeLaListe(x); });
+            return ligne;
+          });
+          const VUES = 4;
+          lignes.slice(VUES).forEach(ligne => { ligne.hidden = true; });
+          boite.append(...lignes);
+          if (lignes.length > VUES) {
+            const plus = lienDiscret(lignes.length - VUES === 1 ? "Voir l’autre" : `Voir les ${lignes.length - VUES} autres`, () => {
+              lignes.forEach(ligne => { ligne.hidden = false; });
+              plus.remove();
+              ajusterEchelle();
+            });
+            boite.append(plus);
+          }
+          morceaux.push(boite);
+        }
+        morceaux.push(boutonsDeSuite(["Continuer", "primary", () => sortirDuBilanEvaluation(serie)]));
+        $("corrections").replaceChildren();
+        $("result-suite").replaceChildren(...morceaux);
+        state.titreResultat = "evaluation-bilan-titre";
       }
 
       // « Tes scores » (lot « un seul outil », planche U-v1) : ses derniers
@@ -3879,6 +4155,8 @@
         return ecritEvaluation(calcul, CORE.ecrireReponse(calcul, calcul.reponse));
       }
       function noterReponseEvaluation(serie, question, juste, passe, ms) {
+        // (Lot « Je fais le point » : un point ne part pas au serveur.)
+        if (serie.sorte === "point") return;
         const calcul = question.calcul;
         serie.file.push({passage: serie.passage, numero: serie.reponses.length, cle: question.cle, texte: String(calcul.texte),
           reponse: passe ? "" : ecritEvaluation(calcul, state.answer), attendu: attenduEvaluation(calcul),
@@ -4524,8 +4802,9 @@
         // Une étape arrêtée au milieu : son temps compte quand même.
         if (verserTempsActif()) sauverParcours();
         // (Un entraînement quitté est clos : sa séance se ferme si ses minutes
-        // sont passées. Le passage du jour de l'évaluation, lui, se reprend.)
-        if (quittee && quittee.sorte === "entrainement") fermerSeanceEchueApresPassage();
+        // sont passées. Le passage du jour de l'évaluation, lui, se reprend.
+        // Un point quitté n'est pas noté ; sa séance se ferme de même.)
+        if (quittee && quittee.sorte !== "officielle") fermerSeanceEchueApresPassage();
         arreterActivite();
         state.seance = null;
         state.origine = "intro";
@@ -7948,7 +8227,7 @@
         if (serie.genre === "evaluation") {
           // L'évaluation personnalisée : sans aide ; le temps qui reste le
           // jour de l'évaluation.
-          majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: serie.limite !== null ? tempsRestantEvaluation(serie) : serie.sorte === "officielle" ? "Évaluation" : "Entraînement", avance: serie.index / serie.total * 100});
+          majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: serie.limite !== null ? tempsRestantEvaluation(serie) : serie.sorte === "officielle" ? "Évaluation" : serie.sorte === "point" ? "Je fais le point" : "Entraînement", avance: serie.index / serie.total * 100});
         } else if (serie.genre === "tente") {
           // Lot K1 : « Je tente » — sans aide.
           renderPoints();
@@ -8939,7 +9218,7 @@
         if (serie && serie.perimee) { quitterSerie(); return; }
         arreterActivite();
         // L'évaluation personnalisée : rien ne bouge dans les étoiles.
-        if (serie.genre === "evaluation") { finirEvaluation(serie); return; }
+        if (serie.genre === "evaluation") { if (serie.sorte === "point") finirPoint(serie); else finirEvaluation(serie); return; }
         // Correctif V2 (relecture de Codex du 30/11) : la page se sait
         // ancienne (le serveur a refusé sa version, un onglet plus récent a
         // écrit la case, ou ses scripts sont mélangés) — rien ne s'enregistre
@@ -9669,6 +9948,7 @@
       // ------------------------------------------------- les gestes
 
       // Lot K1 : l'accueil et la carte.
+      $("carte-point").addEventListener("click", ouvrirChoixDuPoint);
       $("carte-continuer").addEventListener("click", () => {
         if (PARCOURS.seanceOuverte(parcours, jourCourant())) { assurerSeance(); continuerSeance(); } else lancerSeance();
       });
