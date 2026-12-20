@@ -51,7 +51,9 @@ function tous(cle, n = 40) {
 }
 const fiche = id => CORE.MODULES.find(m => m.id === id);
 const nom = cle => espaces(CORE.niveauDe(cle).niveau.nom);
-const casDe = (cle, c) => CORE.axesTentative(cle, c).filter(a => a.startsWith("cas "));
+// (Lot « le hasard des tirages » : les cas comptés par « Je tente » — un
+// quotient décimal de R5-2 compte aussi pour son cas de signes.)
+const casDe = (cle, c) => CORE.axesDuJeTente(cle, c).filter(a => a.startsWith("cas "));
 
 // ------------------------------------------------------------- les places
 
