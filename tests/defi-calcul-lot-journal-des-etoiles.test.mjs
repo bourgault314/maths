@@ -46,16 +46,16 @@ const retour = (p, jour, plus) => P.appliquerRetour(p, {module: "A1", niveau: 1,
   {aujourdhui: jour, carte: CARTE});
 
 test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serveur accepte encore la version 24 (il est déposé avant la page)", () => {
-  assert.equal(P.VERSION, 31) /* (lot « la seconde complète » : 26) */;
+  assert.equal(P.VERSION, 32) /* (lot « la seconde complète » : 26) */;
   assert.equal(P.VERSION_24, 24);
-  assert.equal(CORE.VERSION_CARTE, 31);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-31");
-  assert.equal(P.creerParcours().version, 31);
+  assert.equal(CORE.VERSION_CARTE, 32);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-32");
+  assert.equal(P.creerParcours().version, 32);
   assert.deepEqual(P.creerParcours().gestes, []);
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
   assert.match(applis, /'version_min' => 29,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261220-1/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261220-2/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du professeur");
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du professeur");
 });
@@ -141,7 +141,7 @@ test("la version 24 se relit sans rien perdre : `gestes` vide, les 30 calculs ra
   for (let i = 0; i < 30; i += 1) p = P.noterRate(p, {module: "A1", niveau: 1, texte: `${i} + 1 = □`, ecrit: "0", attendue: String(i + 1), activite: 1}, {aujourdhui: "2026-12-01", minute: i});
   const v24 = JSON.parse(JSON.stringify({...p, version: 24, gestes: [900000, 13]}));
   const relu = P.normaliserParcours(v24, {aujourdhui: J});
-  assert.equal(relu.version, 31);
+  assert.equal(relu.version, 32);
   assert.deepEqual(relu.gestes, [], "pas de journal dans une version 24");
   assert.equal(relu.rates.length, 30 * P.RATES.taille);
   assert.deepEqual(relu.modules.A1.b, p.modules.A1.b);
@@ -176,8 +176,8 @@ test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'
   const applis = lire("../_serveur/public/lib/applis.php");
   const progression = lire("../_serveur/public/lib/progression.php");
   assert.match(applis, /'octets_max' => 100000,/);
-  assert.match(applis, /'quarts', 'rates', 'gestes'(?:, 'carnet')?\]/); // (lot « le carnet de l’année » : `carnet` après)
-  assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?\],/);
+  assert.match(applis, /'quarts', 'rates', 'gestes'(?:, 'carnet')?(?:, 'points')?\]/); // (lot « le carnet de l’année » : `carnet` après ; lot « Je fais le point » : `points`)
+  assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?(?:, 'points' => 120)?\],/);
   assert.match(applis, /'seances' => \['liste', \['date'\]\],/, "les séances : la longueur d'avant");
   assert.match(applis, /'gestes' => \['liste', \['entier', 0, 999999, 907811\], 2000\],/, "relecture de Codex, point 7 : un jour illisible passe tel quel ; 2e relecture, point 6 : au-dessus, un jour illisible");
   assert.match(applis, /'seance\.p' => \['places', \[\[0, 1\], \[0, 15\], \[0, 1\], \[0, 30\], \[0, 99\]\]\],/, "2e relecture, point 7 : le reste du paquet, 30 points au plus");
@@ -221,7 +221,7 @@ test("Codex 3 — deux onglets : chacun gagne une étoile et range sa case ; les
   assert.deepEqual([Object.keys(b.modules), b.gestes], [[], []], "l'époque la plus haute gagne en bloc");
   // Une case écrite par une page plus récente : rien n'est écrit.
   const recente = caseVide();
-  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 32, epoque: 0, modules: {}}) /* (lot « la première ») */);
+  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 33, epoque: 0, modules: {}}) /* (lot « la première ») */);
   assert.equal(P.sauverReuni(recente, a, null, options), null);
   // La page range sa case par sauverReuni, et garde le parcours réuni.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");

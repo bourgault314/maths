@@ -294,7 +294,8 @@ test("lot « l'évaluation dans la séance » (choix de Gwenaël du 18/12) — u
   // La règle reste simple (deuxième relecture Codex, N2 et N3) : rien n'est noté dans l'onglet pour retenir une séance.
   assert.doesNotMatch(PAGE, /evaluation-passage|passageGardeLaSeance|suivreSeanceDuPassage/);
   // Un entraînement quitté est clos : même règle ; le passage du jour de l'évaluation se reprend.
-  assert.match(PAGE, /if \(quittee && quittee\.sorte === "entrainement"\) fermerSeanceEchueApresPassage\(\);/);
+  // (Lot « Je fais le point », 19/12/2026 : un point quitté aussi — tout sauf le passage officiel.)
+  assert.match(PAGE, /if \(quittee && quittee\.sorte !== "officielle"\) fermerSeanceEchueApresPassage\(\);/);
   // Codex B4 : « Séance terminée » n'est plus redessinée par le bilan de l'évaluation.
   assert.match(apres, /if \(serie\.seanceFaite && state\.seance\) \{ serie\.seanceFaite = false; state\.bilanEvaluation = null; renderFinDeSeance\(\); return; \}/);
   // Codex B5 : pas de lecture d'identité pendant « C'est toujours toi ? ».
