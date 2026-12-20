@@ -10130,9 +10130,9 @@
     const svg = dessinerImageSeul(image);
     const feuilles = [...svg.matchAll(FEUILLE)];
     // (Lot « des cases, plus de ? » (#1569) : une case vide, juste après son
-    // cadre `data-cherche`, tient la place d'un « ? ». Elle reste vide tant
+    // cadre, tient la place d'un « ? ». Elle reste vide tant
     // que rien n'est tapé.)
-    const caseVide = feuilles.map((f, i) => f[3] === "" && /<rect data-cherche=""[^>]*\/>\s*$/.test(svg.slice(i ? feuilles[i - 1].index + feuilles[i - 1][0].length : 0, f.index)));
+    const caseVide = feuilles.map((f, i) => f[3] === "" && /<rect\b[^>]*\/>\s*$/.test(svg.slice(i ? feuilles[i - 1].index + feuilles[i - 1][0].length : 0, f.index)));
     const textes = feuilles.map((f, i) => (caseVide[i] ? "?" : f[3]));
     const marques = new Map();
     image.miroirsDe.forEach(m => {
