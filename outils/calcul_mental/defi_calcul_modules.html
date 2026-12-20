@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-10">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-10"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-10"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-10"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-10"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-10"></script>
+  <script src="./defi_calcul_core.js?v=20261220-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-1"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-1"></script>
   <script>
     (() => {
       "use strict";
@@ -5262,6 +5262,9 @@
         annonce.hidden = !reste;
         if (telephone) return;
         const bulle = $("answer-feedback");
+        // (La consigne de la forme, dans cette place depuis le lot « la
+        // fraction simplifiée » : elle passe avant ; l'annonce ne s'écrit pas.)
+        if (bulle.textContent) return;
         bulle.className = "dc-bulle dc-annonce-petite";
         bulle.textContent = texte;
       }
