@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261219-10">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -343,11 +343,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261219-10"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261219-10"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261219-10"></script>
-  <script src="./defi_calcul_aides.js?v=20261219-10"></script>
-  <script src="./defi_calcul_retenir.js?v=20261219-10"></script>
+  <script src="./defi_calcul_core.js?v=20261220-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-1"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-1"></script>
   <script>
     (() => {
       "use strict";
@@ -5219,6 +5219,7 @@
         state.waitingForContinue = false;
         $("answer-feedback").textContent = "";
         $("answer-feedback").className = "dc-bulle";
+        retirerCorrectionSurPave();
         $("validate").style.visibility = "";
         setAnswerControlsEnabled(true);
         renderInlineAnswer();
@@ -5226,11 +5227,94 @@
 
       function clearAnswerError() {
         casesDeLaReponse().forEach(laCase => laCase.classList.remove("is-invalid", "is-vrai-mais"));
-        if (!state.waitingForContinue) {
+        // (Lot « correction sur le clavier », planche B5b du 19/12 : à
+        // l'ordinateur, l'annonce écrite en petit dans la place du « Bravo »
+        // reste pendant que l'élève tape ; la correction la remplace.)
+        if (!state.waitingForContinue && !$("answer-feedback").classList.contains("dc-annonce-petite")) {
           $("answer-feedback").textContent = "";
           $("answer-feedback").className = "dc-bulle";
           montrerConsigne();
         }
+      }
+
+      // Lot « correction sur le clavier » (planche B5b, choix de Gwenaël du
+      // 19/12/2026) : à l'ordinateur (et à la tablette), les annonces
+      // « Nouveau : … », « À toi : … », « Un autre pareil, pour vérifier. »
+      // et « Nouveau : je choisis la bonne réponse. » ne sont plus une bulle
+      // orange au-dessus du calcul (chaque ligne rapetissait tout l'écran de
+      // 5 %) : elles s'écrivent en petit, en gris, dans la place déjà gardée
+      // pour le « Bravo ! » ; la correction prend leur place. La consigne de
+      // la forme reste dans sa bulle. Au téléphone (choix de Gwenaël du
+      // 19/12, après la planche B9), ces annonces ne s'écrivent plus du tout :
+      // la place du Bravo y est trop basse (la phrase mordait sur le clavier,
+      // planche B5), et le schéma qui revient montre déjà que le calcul
+      // change ; s'il bloque, l'élève a « Je ne sais pas ».
+      function annonceEnPetit(texte) {
+        if (!texte) return;
+        const telephone = window.innerWidth <= ECHELLE.telephone;
+        const carte = $("question-card");
+        const sansBravo = carte.classList.contains("sans-retour") || carte.classList.contains("aide-perles") || carte.classList.contains("aide-glisse");
+        if (sansBravo && !telephone) return;
+        const annonce = $("annonce");
+        if (annonce.hidden || !annonce.textContent.startsWith(texte)) return;
+        const reste = annonce.textContent.slice(texte.length).replace(/^\n/, "");
+        annonce.textContent = reste;
+        annonce.hidden = !reste;
+        if (telephone) return;
+        const bulle = $("answer-feedback");
+        // (La consigne de la forme, dans cette place depuis le lot « la
+        // fraction simplifiée » : elle passe avant ; l'annonce ne s'écrit pas.)
+        if (bulle.textContent) return;
+        bulle.className = "dc-bulle dc-annonce-petite";
+        bulle.textContent = texte;
+      }
+
+      // La consigne d'A3-2 et A3-3, en vert en haut du schéma (comme
+      // « 51, c'est 50 + 1. ») ; sans schéma, dans la bulle, comme avant.
+      function consigneDansLeSchema(texte) {
+        const aide = $("aide");
+        if (aide.hidden || !aide.querySelector(":scope > svg")) {
+          $("annonce").textContent = texte;
+          $("annonce").hidden = false;
+          return;
+        }
+        const p = document.createElement("p");
+        p.className = "consigne dc-consigne-schema";
+        AIDES.ecrireTexte(p, texte);
+        aide.prepend(p);
+      }
+
+      // Lot « correction sur le clavier » (planche B6, choix de Gwenaël du
+      // 19/12/2026) : au téléphone, après un faux, la correction (« Ta
+      // réponse : … Bonne réponse : … ») débordait sur le clavier (jusqu'à
+      // 24 px à 320 × 568, et elle cachait le bas du calcul) — « travail
+      // bâclé ». Quand elle mordrait, le clavier, qui ne sert plus, pâlit et
+      // la correction se pose dessus, dans un cadre. Quand elle tient dans
+      // sa place, rien ne change. Rien ne bouge : la bulle passe par-dessus,
+      // chaque chose garde sa place.
+      function retirerCorrectionSurPave() {
+        $("question-card").classList.remove("correction-sur-pave");
+        $("answer-feedback").style.removeProperty("--correction-y");
+        $("answer-feedback").style.removeProperty("--correction-l");
+      }
+      function poserCorrectionSurPave() {
+        retirerCorrectionSurPave();
+        if (window.innerWidth > ECHELLE.telephone || !state.waitingForContinue) return;
+        const carte = $("question-card");
+        const bulle = $("answer-feedback");
+        const pave = carte.querySelector(":scope > .keypad");
+        const visible = e => Boolean(e) && !e.hidden && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().height > 0;
+        if (!bulle.textContent || !bulle.classList.contains("is-wrong") || !visible(bulle) || !visible(pave)) return;
+        const haut = Math.min(...[pave, $("touches"), $("touches-sens")].filter(visible).map(e => e.getBoundingClientRect().top));
+        const avant = bulle.getBoundingClientRect();
+        const calcul = $("expression").getBoundingClientRect();
+        if (avant.bottom <= haut + 0.5 && avant.top >= calcul.bottom - 0.5) return;
+        const p = pave.getBoundingClientRect();
+        carte.classList.add("correction-sur-pave");
+        bulle.style.setProperty("--correction-l", `${Math.max(0, Math.round(p.width - 24))}px`);
+        const pose = bulle.getBoundingClientRect();
+        const y = Math.max(p.top + 8, Math.min(p.top + p.height * 0.3, p.bottom - pose.height - 8)) - pose.top;
+        bulle.style.setProperty("--correction-y", `${Math.round(y)}px`);
       }
 
       // Lot G : la consigne de la forme (CORE.consigneDe).
@@ -7915,9 +7999,11 @@
         // annoncé dans le bandeau des écritures nouvelles.
         // (Lot « les retours », planche R-2 : « Un autre pareil, pour
         // vérifier. » ; le nom de l'étoile au-dessus du calcul.)
+        let annoncePetite = "";
         if (question.deuxieme) {
           $("annonce").textContent = "Un autre pareil, pour vérifier.";
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
         if (serie.genre === "jour" && question.calcul) {
           const nom = document.createElement("span");
@@ -7929,6 +8015,7 @@
         if (question.aToi) {
           $("annonce").textContent = question.annonceAToi;
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
         if (serie.genre === "rattrape") {
           // (« Je m'entraîne » à l'envers : rien n'est annoncé, comme à
@@ -7960,21 +8047,30 @@
             annonce.textContent = sorteNouvelle;
             annonce.hidden = false;
             nouveau = true;
+            annoncePetite = annonce.textContent;
           } else if (nouveau) {
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
+            annoncePetite = annonce.textContent;
           } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
             // Lot F4 : la reprise d'un J'apprends arrêté la veille.
             // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
             annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
             annonce.hidden = false;
           }
+          // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
+          // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
+          // dizaines. » est une vraie aide — elle s'écrit en vert dans le
+          // schéma, plus dans une bulle.)
+          const consigneSchema = sorteNouvelle && (CORE.nouveauteDe(question.calcul, `${serie.module}-${serie.niveau}`) || {}).consigne ? sorteNouvelle : "";
+          if (consigneSchema && annonce.textContent === consigneSchema) { annonce.textContent = ""; annonce.hidden = true; annoncePetite = ""; }
           // (Lot T1 : le dessin qui suit un fait par cœur raté le dit.)
           if (question.pasEncore) {
             annonce.textContent = PAS_ENCORE_DESSIN;
             annonce.hidden = false;
           }
           montrerOutil(question, {nouveau});
+          if (consigneSchema) consigneDansLeSchema(consigneSchema);
           if (serie.genre === "apprends") majMomentApprends(question);
         }
         // Lot G « C'est vrai, mais… » (planche 23 du 14/12) : la consigne
@@ -7987,7 +8083,11 @@
         if (Array.isArray(question.calcul.choix) && $("annonce").hidden && !serie.questions.slice(0, serie.index).some(q => q.calcul && Array.isArray(q.calcul.choix))) {
           $("annonce").textContent = "Nouveau : je choisis la bonne réponse.";
           $("annonce").hidden = false;
+          annoncePetite = $("annonce").textContent;
         }
+        // (Lot « correction sur le clavier », planche B5b : à l'ordinateur,
+        // l'annonce en petit dans la place du « Bravo ».)
+        annonceEnPetit(annoncePetite);
         // Lot C3 (correctif) : « À toi » sans dessin, après un exemple qui en
         // avait un, garde les tailles d'un écran avec dessin (le pavé, le
         // calcul) ; la place du dessin reste vide, le pavé ne monte pas.
@@ -8682,6 +8782,8 @@
           scheduleAutoAdvance(avancerSerie);
         } else {
           ajusterEchelle();
+          // (Lot « correction sur le clavier », planche B6.)
+          poserCorrectionSurPave();
         }
       }
 
@@ -10011,7 +10113,7 @@
               const serie = state.serie;
               const q = serie && serie.questions ? serie.questions[serie.index] : null;
               return q ? {exemple: Boolean(q.exemple), aToi: Boolean(q.aToi), texte: q.calcul.texte, reponses: (serie.reponses || []).length,
-                annonce: $("annonce").hidden ? "" : $("annonce").textContent, compte: $("question-count").textContent, bouton: $("validate").textContent} : null;
+                annonce: $("annonce").hidden ? ($("answer-feedback").classList.contains("dc-annonce-petite") ? $("answer-feedback").textContent : "") : $("annonce").textContent, compte: $("question-count").textContent, bouton: $("validate").textContent} : null;
             },
             // (2e relecture de Codex, point 4 : les cas de la série, par leur clé.)
             casDeLaSerie: () => (state.serie && state.serie.casListe ? state.serie.casListe.map(c => c.cle) : null),
