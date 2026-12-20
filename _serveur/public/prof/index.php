@@ -1275,6 +1275,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-dit { margin: 8px 0 0; font-size: .92rem; }
   .dcv-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
   .dcv-gestes button { max-width: 100%; white-space: normal; text-align: center; }
+  /* Lot « la carte en trois questions » (19/12/2026, planche O-2). */
+  .dce-question { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .dce-question .sous { font-weight: 400; }
+  .dce-numero { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .9rem; font-weight: 700; }
+  .dcv-gestes.dcv-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .dcv-comment { display: grid; gap: 6px; }
+  .dcv-comment button { width: 100%; }
+  .dcv-comment .sous { margin: 0; }
+  @media (max-width: 700px) { .dcv-gestes.dcv-trois { grid-template-columns: 1fr; } }
   .dcv-eleves { list-style: none; margin: 12px 0 0; padding: 0; background: var(--paper); border-radius: 10px; }
   .dcv-rang { display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(80px, .7fr) minmax(130px, 1.2fr) minmax(130px, 1.2fr) 150px; gap: 4px 12px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); font-size: .92rem; }
   .dcv-rang:first-child { border-top: 0; }
@@ -2248,7 +2257,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          dans la page. La règle est dans prof/defi_calcul_evaluation.js.
          Fermée au départ, calculée à l'ouverture. AVEC les prénoms. -->
     <details class="carte dc-eval" id="dc-eval" hidden>
-      <summary class="dc-tete"><strong>📝 Évaluation personnalisée</strong><span class="sous">choisir, ouvrir l’entraînement, lancer l’évaluation quand tu veux · avec les prénoms : à ne pas projeter</span></summary>
+      <summary class="dc-tete"><strong>📝 Séries et évaluations</strong><span class="sous">projeter au tableau, donner à travailler, évaluer · avec les prénoms : à ne pas projeter</span></summary>
       <!-- Lot 3 « les écrans » (18/12/2026) : l'évaluation en cours ou la
            dernière fermée (état, boutons, scores), puis l'aperçu pour en
            ouvrir une. -->
@@ -13635,7 +13644,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     // Lot 3 (choix de Gwenaël du 18/12) : la même liste pour toute la
     // classe (conseillée), ou la liste de chacun.
-    corps.append(el("h3", "dce-titre", "La liste"));
+    corps.append(titreQuestionEval(1, "Quoi ?", "les étoiles de la série"));
     const listes = el("div", "dc-paliers-choix");
     listes.setAttribute("role", "group");
     listes.setAttribute("aria-label", "La liste");
@@ -13752,7 +13761,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     ligneNombres.append(choixCalculs, document.createTextNode("calculs par passage"), el("span", "sous", dit));
     corps.append(ligneNombres);
 
-    corps.append(el("h3", "dce-titre", "Pour qui"));
+    corps.append(titreQuestionEval(2, "Pour qui ?"));
     const pour = el("div", "dc-paliers-choix");
     pour.setAttribute("role", "group");
     pour.setAttribute("aria-label", "Pour qui");
@@ -14190,7 +14199,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const cours = el("div", "dcv-cours");
     cours.dataset.etat = e.etat;
     const tete = el("div", "dcv-tete");
-    const pastille = e.etat === "entrainement" ? ["p-vert", "● Entraînement ouvert"] : e.etat === "officielle" ? ["p-vert", "● Évaluation lancée"] : ["p-gris", "■ Fermée"];
+    const pastille = e.etat === "entrainement" ? ["p-vert", r.choix === true ? "● Donné à travailler" : "● Entraînement ouvert"] : e.etat === "officielle" ? ["p-vert", "● Évaluation lancée"] : ["p-gris", "■ Fermée"];
     tete.append(el("span", "pastille " + pastille[0], pastille[1]), el("b", "dcv-nom", e.nom || "Évaluation"),
       el("span", "sous", `${r.calculs} calculs · ${r.choix === true
         ? (e.commune ? `${pluriel(e.commune.length, "étoile choisie", "étoiles choisies")} pour toute la classe` : `des étoiles choisies pour ${pluriel(e.inscrits, "élève")}`)
@@ -15187,10 +15196,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (d.open) d.focus();
   }
 
+  // Lot « la carte en trois questions » (19/12/2026, planche O-2 validée par
+  // Gwenaël) : la carte s'appelle « Séries et évaluations » et se lit en trois
+  // questions numérotées, Quoi ? Pour qui ? Comment ? Rien de nouveau dessous :
+  // les mêmes gestes, sous des mots qui disent à quoi ils servent.
+  function titreQuestionEval(numero, question, precision) {
+    const titre = el("h3", "dce-titre dce-question");
+    titre.append(el("span", "dce-numero", String(numero)), document.createTextNode(question));
+    if (precision) titre.append(el("span", "sous", precision));
+    return titre;
+  }
+  // Un geste de « Comment ? » : le bouton, et dessous la phrase qui dit ce qu'il fait.
+  function gesteCommentEval(bouton, phrase) {
+    const boite = el("div", "dcv-comment");
+    boite.append(bouton, el("p", "sous", phrase));
+    return boite;
+  }
+
   function blocOuvrirEvalCalcul(etat, lignes, commune, listeCommune, choix = null) {
     if (!evalCalculPermis() || !evalCalculDeLaClasse() || evalCalculEnCours()) return null;
     const bloc = el("div", "dcv-ouvrir");
-    bloc.append(el("h3", "dce-titre", "Ouvrir"));
+    bloc.append(titreQuestionEval(choix ? 3 : 2, "Comment ?"));
     const avecListe = choix ? choix.concernes : commune ? (listeCommune.length ? lignes.length : 0) : lignes.filter(l => l.a.liste.length).length;
     const ligne = el("div", "dce-ligne");
     const nom = document.createElement("input");
@@ -15232,15 +15258,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const classeId = classe ? classe.id : null;
       const generation = generationEvalCalcul;
       const aEnvoyer = corpsDe(entrainement);
-      if (!await demander(groupe ? (entrainement ? `Ouvrir l’entraînement pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} ?` : `Lancer l’évaluation pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} tout de suite ?`)
+      // (Une série d'étoiles choisies se « donne à travailler » ; la liste tirée
+      // dans le niveau garde « Ouvrir l'entraînement », celui de l'évaluation.)
+      const donner = Boolean(choix && entrainement);
+      if (!await demander(donner ? `Donner à travailler à ${groupe ? `${pluriel(avecListe, "élève")} de la ${classe.libelle}` : `la ${classe.libelle}`} ?`
+        : groupe ? `Lancer l’évaluation pour ${pluriel(avecListe, "élève")} de la ${classe.libelle} tout de suite ?`
         : entrainement ? `Ouvrir l’entraînement pour la ${classe.libelle} ?` : `Lancer l’évaluation pour la ${classe.libelle} tout de suite, sans entraînement ?`, null, {
-        oui: entrainement ? "Ouvrir l’entraînement" : "Lancer l’évaluation",
-        detail: (entrainement
+        oui: donner ? "Donner à travailler" : entrainement ? "Ouvrir l’entraînement" : "Lancer l’évaluation",
+        detail: (donner
+          ? "Les élèves voient tout de suite l’encadré « Ton professeur te demande » dans Défi calcul : les étoiles, et un entraînement autant de fois qu’ils veulent, en classe ou à la maison. Tu vois leurs scores ici, et tu peux lancer une évaluation dessus quand tu veux. "
+          : entrainement
           ? "Les élèves voient tout de suite l’encadré « Évaluation » dans Défi calcul : ce qui peut tomber, et un entraînement autant de fois qu’ils veulent. Tu lances l’évaluation quand tu veux, d’ici. "
           : `Chaque élève a un seul passage${etat.minutes ? ` de ${etat.minutes} minutes` : ", sans limite de temps"}, sans aide. Un élève ne voit que son évaluation pendant son passage. `)
           + (groupe ? "Seuls les élèves cochés le voient. " : "") + "Les listes sont figées maintenant." + (sans ? ` ${pluriel(sans, "élève")} sans étoile ${sans > 1 ? "n’auront" : "n’aura"} pas de liste.` : "")})) return;
       if (!classe || classe.id !== classeId || generation !== generationEvalCalcul || !evalCalculPermis() || evalCalculEnCours()) return;
-      const fait = await gesteEvalCalcul("evalcalcul.ouvrir", aEnvoyer, entrainement ? "Entraînement ouvert." : "Évaluation lancée.");
+      const fait = await gesteEvalCalcul("evalcalcul.ouvrir", aEnvoyer, donner ? "Donné à travailler." : entrainement ? "Entraînement ouvert." : "Évaluation lancée.");
       // (Ouverte : la prochaine évaluation tirera une autre liste.)
       if (fait) { etat.graine = graineEvalApercu(); etat.nom = ""; }
     };
@@ -15263,10 +15295,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       b0.title = "Les calculs au tableau, en plein écran : les élèves répondent sur leur cahier. Rien n’est enregistré.";
       b0.addEventListener("click", () => ouvrirProjectionEval(choix.cles, etat));
       b1.className = "secondaire";
-      gestes.append(b0);
-    }
-    gestes.append(b1, b2);
-    bloc.append(gestes, el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : avecListe
+      // (Planche O-2 : trois gestes de même taille, une phrase sous chacun.)
+      b1.textContent = "Donner à travailler";
+      b2.textContent = "Évaluer";
+      gestes.classList.add("dcv-trois");
+      gestes.append(gesteCommentEval(b0, "Tous ensemble, réponse sur le cahier. Rien n’est enregistré."),
+        gesteCommentEval(b1, "Chacun sur son écran, en classe ou le soir, autant de fois qu’il veut. Tu vois les scores et les erreurs."),
+        gesteCommentEval(b2, "Un seul passage, sans aide, tout de suite. Grille, groupes de besoin, tableau à projeter."));
+    } else gestes.append(b1, b2);
+    bloc.append(gestes, el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : choix
+      ? "Aucune date à donner : le travail reste ouvert jusqu’à ce que tu le fermes ou que tu lances une évaluation dessus. Les étoiles sont figées à l’ouverture."
+      : avecListe
       ? "Aucune date à donner : l’entraînement reste ouvert jusqu’à ce que tu lances l’évaluation, d’ici, le jour que tu veux. Les listes sont figées à l’ouverture."
       : "Rien à ouvrir : avec ces choix, aucun élève n’a d’étoile dans sa liste."));
     return bloc;

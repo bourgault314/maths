@@ -91,8 +91,8 @@ const {CLASSE, CORE, SORTIE, WEBKIT, net, servirLeSite, demarrer, phpPresent, ou
     for (const prenom of ["Noah", "Tom"]) await page.check(`.dcx-eleves input[data-eleve="${s.eleves[prenom].id}"]`);
     assert.match(await carte(), /2 élèves cochés\. Les autres ne voient rien de plus dans Défi calcul\./);
     await photo("2-prof-quelques-eleves");
-    await geste("#dcv-ouvrir-entrainement", /^Ouvrir l’entraînement pour 2 élèves de la 405 \?.*Seuls les élèves cochés le voient\./);
-    await attendreCours(/Entraînement ouvert Ton professeur te demande 10 calculs · des étoiles choisies pour 2 élèves/, "l'entraînement du groupe est ouvert");
+    await geste("#dcv-ouvrir-entrainement", /^Donner à travailler à 2 élèves de la 405 \?.*Seuls les élèves cochés le voient\./);
+    await attendreCours(/Donné à travailler Ton professeur te demande 10 calculs · des étoiles choisies pour 2 élèves/, "l'entraînement du groupe est ouvert");
     const texteCours = await cours();
     assert.match(texteCours, /0 élève sur 2/, "deux élèves concernés");
     assert.match(texteCours, /Noah aucun entraînement 2 étoiles/);
@@ -152,8 +152,8 @@ const {CLASSE, CORE, SORTIE, WEBKIT, net, servirLeSite, demarrer, phpPresent, ou
     // Le professeur coche aussi l'autre étoile : Noah ne reçoit que ce qu'il a raté.
     for (const cle of [E1, E2]) if (cle !== ratees[0]) await page.click(`.dcx-ligne button[data-cle="${cle}"]`);
     await photo("7-prof-faire-travailler");
-    await geste("#dcv-ouvrir-entrainement", /^Ouvrir l’entraînement pour 1 élève de la 405 \?/);
-    await attendreCours(/Entraînement ouvert.*des étoiles choisies pour 1 élève/, "le groupe de besoin travaille");
+    await geste("#dcv-ouvrir-entrainement", /^Donner à travailler à 1 élève de la 405 \?/);
+    await attendreCours(/Donné à travailler.*des étoiles choisies pour 1 élève/, "le groupe de besoin travaille");
     const recue = JSON.parse(s.lire(`SELECT l.liste FROM evaluations_calcul_eleves l JOIN evaluations_calcul e ON e.id = l.evaluation_id WHERE e.etat = 'entrainement' AND l.eleve_id = ${idNoah}`)[0].liste).sort();
     assert.deepEqual(recue, ratees, "Noah reçoit les étoiles qu'il a ratées, pas les autres");
     await noah.recharger();
