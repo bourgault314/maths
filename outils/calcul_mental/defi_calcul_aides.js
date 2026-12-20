@@ -10129,7 +10129,11 @@
     if (/class="(dc-miroir|dc-tf-a-remplir)/.test(deja)) return deja;
     const svg = dessinerImageSeul(image);
     const feuilles = [...svg.matchAll(FEUILLE)];
-    const textes = feuilles.map(f => f[3]);
+    // (Lot « des cases, plus de ? » (#1569) : une case vide, juste après son
+    // cadre `data-cherche`, tient la place d'un « ? ». Elle reste vide tant
+    // que rien n'est tapé.)
+    const caseVide = feuilles.map((f, i) => f[3] === "" && /<rect data-cherche=""[^>]*\/>\s*$/.test(svg.slice(i ? feuilles[i - 1].index + feuilles[i - 1][0].length : 0, f.index)));
+    const textes = feuilles.map((f, i) => (caseVide[i] ? "?" : f[3]));
     const marques = new Map();
     image.miroirsDe.forEach(m => {
       // (Un « ? » connu par son numéro, `cache` ; sinon, le dessin tout
@@ -10167,7 +10171,8 @@
       }
       const attrs = f[2].replace(/\sclass="[^"]*"/, "");
       const suite = mq.suite ? ` data-suite="${mq.suite.replace(/"/g, "&quot;")}"` : "";
-      fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="?"${suite}${attrs}>?</${f[1]}>`;
+      const vide = caseVide[i] ? "" : "?";
+      fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="${vide}"${suite}${attrs}>${vide}</${f[1]}>`;
       depuis = f.index + f[0].length;
     });
     return fin + svg.slice(depuis);
