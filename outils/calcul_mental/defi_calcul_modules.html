@@ -634,6 +634,36 @@
         if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
         reglagesDeLEleve = PARCOURS.reglagesDeSeance(reglages);
         PARCOURS.sauverReglagesOnglet(stockageSession(), code, reglages);
+        noterPointDeLaClasse(code, reglages);
+      }
+      // Lot « Je fais le point, sur réglage » (20/12/2026, demande de
+      // Gwenaël : ses élèves restent sur leur carte tant qu'il ne l'a pas
+      // ouvert) : pour un élève à code, « Je fais le point » n'est là que si
+      // le professeur l'a OUVERT pour sa classe (reglages["defi-calcul"]
+      // .point === 1 ; fermé par défaut, rien d'écrit). Relu depuis l'onglet
+      // (même code seulement) en attendant le serveur ; rien de lu : fermé.
+      // Le visiteur sans code n'a pas de professeur : il l'a toujours.
+      const CLE_POINT_ONGLET = "mathsgo-defi-calcul-point-ouvert";
+      function pointLuDansLOnglet(code) {
+        try {
+          const lu = JSON.parse(stockageSession().getItem(CLE_POINT_ONGLET) || "null");
+          return Boolean(code && lu && lu.code === String(code) && lu.ouvert === true);
+        } catch (_) {
+          return false;
+        }
+      }
+      let pointOuvertParLeProf = pointLuDansLOnglet(codeSuivi);
+      function noterPointDeLaClasse(code, reglages) {
+        const r = reglages["defi-calcul"];
+        const ouvert = Boolean(r && typeof r === "object" && r.point === 1);
+        try {
+          if (ouvert) stockageSession().setItem(CLE_POINT_ONGLET, JSON.stringify({code: String(code), ouvert: true}));
+          else stockageSession().removeItem(CLE_POINT_ONGLET);
+        } catch (_) {}
+        if (ouvert === pointOuvertParLeProf) return;
+        pointOuvertParLeProf = ouvert;
+        // (La carte à l'écran se redessine : le bouton arrive ou s'en va.)
+        if (!state.running && !$("ecran-carte").hidden) renderParcours();
       }
       // Avant d'ouvrir une séance NEUVE, le réglage est relu sur le serveur
       // (le professeur a pu le changer depuis l'ouverture de la page, ou la
@@ -1295,6 +1325,7 @@
         entreeRefusee = null;
         suiviIdentite = null;
         reglagesDeLEleve = PARCOURS.chargerReglagesOnglet(stockageSession(), code);
+        pointOuvertParLeProf = pointLuDansLOnglet(code);
         suiviHorsLigne = false;
         erreurDefinitive = false;
         echecsSuccessifs = 0;
@@ -3582,7 +3613,7 @@
       }
       // (Caché tout le jour de l'évaluation lancée : rien ne doit distraire.)
       const pointPossible = () => !MODE_PROF && !essaiActif && !pageAncienne && !(evaluationPossible() && evaluation && evaluation.etat === "officielle")
-        && etoilesGagneesPoint().length >= POINT.etoilesMin;
+        && (!codeSuivi || pointOuvertParLeProf) && etoilesGagneesPoint().length >= POINT.etoilesMin;
       const etoilesDuPoint = sur => etoilesGagneesPoint().filter(x => !sur || x.etage === sur);
       const nomEtagePoint = etage => CORE.PALIERS[etage - 1].classes;
       // « du CP », « du CE1 », « du CM2 », « de 6e », « de 2de ».

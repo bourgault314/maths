@@ -432,7 +432,12 @@ const CATALOGUE_APPLIS = [
         // « un seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la
         // seconde s'ouvre, 10 en tête — le défaut ; 9, « jusqu'à la 3e »,
         // s'écrit.
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]]],
+        // Lot « Je fais le point, sur réglage » (20/12/2026, demande de
+        // Gwenaël : ses élèves restent sur leur carte tant qu'il ne l'a pas
+        // ouvert) : « point », 0 fermé (le défaut, rien d'écrit) ou 1 ouvert —
+        // un réglage de la CLASSE seulement (reglages_de_classe).
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], 'point' => ['choix' => [0, 1]]],
+        'reglages_de_classe' => ['point'],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
         // pour 7 comme pour 6, son « tout » ; lot 4e-A1 : pour 8 aussi. Lot

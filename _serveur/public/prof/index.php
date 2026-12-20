@@ -5657,11 +5657,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (MINUTES_CALCUL.includes(propre.minutes) && propre.minutes !== minutes) eleveMinutes.set(eleve.id, propre.minutes);
       if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT && propre.etage !== palier) elevePalier.set(eleve.id, propre.etage);
     });
-    return {minutes, palier, eleveMinutes, elevePalier};
+    // Lot « Je fais le point, sur réglage » (20/12/2026) : 1 ouvert, sinon
+    // fermé (le défaut, rien d'écrit) — pour toute la classe seulement.
+    const point = r.point === 1 ? 1 : 0;
+    return {minutes, palier, point, eleveMinutes, elevePalier};
   }
 
   function copierCalcul(c) {
-    return {minutes: c.minutes, palier: c.palier, eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier)};
+    return {minutes: c.minutes, palier: c.palier, point: c.point, eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier)};
   }
 
   // Les élèves réglés autrement que la classe (dans un état de la fenêtre).
@@ -5675,6 +5678,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // La ligne de l'onglet : « 10 minutes · jusqu'à la 6e · autrement pour 2 élèves ».
   function texteCalcul(c) {
     const morceaux = [`${c.minutes} minutes`, PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")];
+    if (c.point === 1) morceaux.push("« Je fais le point » ouvert");
     const autrement = autrementQueLaClasse(c).size;
     if (autrement) morceaux.push(`autrement pour ${autrement} élève${autrement > 1 ? "s" : ""}`);
     return morceaux;
@@ -5717,7 +5721,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "15 minutes : plus de temps pour apprendre, pour une classe qui en a besoin."),
       ...enColonne(choixRonds("regler-defi-calcul-palier", "Jusqu’à quelle ceinture", PALIERS_CALCUL.map(([n, libelle]) => [n, libelle]), c.palier,
         n => { c.palier = n; dessinerReglerEnGardant("regler-defi-calcul-palier"); },
-        "Tout est ouvert jusqu’à cette ceinture. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour."))
+        "Tout est ouvert jusqu’à cette ceinture. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour.")),
+      ...choixRonds("regler-defi-calcul-point", "« Je fais le point »", [[0, "Fermé"], [1, "Ouvert"]], c.point,
+        n => { c.point = n; dessinerReglerEnGardant("regler-defi-calcul-point"); },
+        c.point === 1
+          ? "À côté de « Commencer », l’élève (10 étoiles gagnées au moins) peut se lancer 10, 20 ou 30 calculs sans aide. Rien ne se gagne ni ne se perd. Tu vois ses points sur sa fiche."
+          : "L’élève reste sur sa carte : pas de bouton « Je fais le point ».")
     ];
   }
 
@@ -5989,6 +5998,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (b.cle === "defi-tables" && b.records !== depart.records) pourLAppli.records = b.records;
       if (b.cle === "defi-calcul" && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
       if (b.cle === "defi-calcul" && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
+      if (b.cle === "defi-calcul" && b.calcul.point !== depart.calcul.point) pourLAppli.point = b.calcul.point;
       if (b.cle === "soley" && b.soley !== depart.soley) pourLAppli.ouverture = b.soley;
       // L'appli Cours : les trois listes partent ensemble dès que l'une change.
       if (b.cle === "cours" && !memesCours(b.cours, depart.cours)) Object.assign(pourLAppli, coursEnvoye(b.cours));
@@ -6088,10 +6098,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if ("records" in voulu && neuf.records !== b.records) return false;
     if ("minutes" in voulu && neuf.calcul.minutes !== b.calcul.minutes) return false;
     if ("etage" in voulu && neuf.calcul.palier !== b.calcul.palier) return false;
+    if ("point" in voulu && neuf.calcul.point !== b.calcul.point) return false;
     if ("ouverture" in voulu && neuf.soley !== b.soley) return false;
     if (("chapitres" in voulu || "sans" in voulu || "avec" in voulu) && !memesCours(neuf.cours, b.cours)) return false;
     return Object.keys(voulu).every(nom => {
-      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "ouverture" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
+      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "point" || nom === "ouverture" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
       const a = [...b.listes[nom]].sort((x, y) => x - y).join(",");
       const c = [...(neuf.listes[nom] || [])].sort((x, y) => x - y).join(",");
       return a === c;

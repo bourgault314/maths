@@ -8,6 +8,9 @@
 // Captures : SORTIE=<dossier> ; Safari : NAVIGATEUR=webkit.
 //
 // Ce que la recette regarde (aucune erreur de page, rien ne sort sur le côté) :
+//   réglage (20/12, demande de Gwenaël) « Je fais le point » de la classe,
+//           FERMÉ au départ : Inès ne voit que « Commencer » ; le professeur
+//           l'ouvre dans Régler de Défi calcul (Fermé / Ouvert), il est rangé ;
 //   Inès    (code, 60 étoiles, téléphone) le bouton « 📝 Je fais le point »
 //           à côté de « Commencer », de la même taille (choix F, 19/12) ; il
 //           ouvre : sur quoi, combien, « ← La carte » qui referme ; 10 calculs
@@ -190,7 +193,59 @@ const principal = async () => {
     const telephone = {width: 390, height: 844};
     const ordinateur = {width: 1366, height: 657};
 
-    // ----- Inès, au téléphone -----
+    // ----- Le réglage de la classe (20/12, demande de Gwenaël) : fermé au départ -----
+    // Ses élèves à code restent sur leur carte tant que le professeur n'a pas
+    // ouvert « Je fais le point » pour la classe, dans Régler de Défi calcul.
+    const ferme = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: telephone, nom: "Inès (fermé)"});
+    for (let i = 0; i < 6; i += 1) await ferme.pause(500);
+    assert.equal((await ferme.bouton()).vu, false, "réglage fermé (le défaut) : Inès n'a pas de bouton « Je fais le point »");
+    assert.equal(await ferme.p.evaluate(() => document.getElementById("carte-continuer").hidden), false, "réglage fermé : « Commencer » est là, seul");
+    assert.equal(await ferme.p.evaluate(() => getComputedStyle(document.querySelector("#carte-continuer small")).display) !== "none", true, "réglage fermé : « Commencer » garde sa petite ligne");
+    await ferme.photo("0-ferme-telephone");
+    assert.deepEqual(ferme.erreurs, []);
+    await ferme.ctx.close();
+    const ouvrirProf = async () => {
+      const ctx = await nav.newContext({viewport: ordinateur, deviceScaleFactor: 2});
+      await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
+      const page = await ctx.newPage();
+      await page.clock.setFixedTime(new Date(`${AUJ}T08:00:00Z`));
+      const erreurs = [];
+      page.on("pageerror", e => erreurs.push(String(e)));
+      await page.goto(s.url + "/prof/index.php");
+      await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
+      await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+      await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 2, null, {timeout: 60000});
+      await page.waitForTimeout(800);
+      return {ctx, page, erreurs};
+    };
+    {
+      const {ctx, page, erreurs} = await ouvrirProf();
+      await page.evaluate(() => document.getElementById("regler-appli").click());
+      await page.waitForFunction(() => document.getElementById("regler").open && document.getElementById("regler-defi-calcul-point"), null, {timeout: 20000});
+      await page.waitForTimeout(300);
+      const coche = () => page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-point"]')].find(x => x.checked); return i ? i.value : null; });
+      const bloc = () => page.evaluate(() => { const t = document.getElementById("regler-defi-calcul-point"); return [t, t.nextElementSibling, t.nextElementSibling.nextElementSibling].map(x => x.innerText).join(" ").replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim(); });
+      assert.equal(await coche(), "0", "Régler : « Je fais le point » est fermé au départ");
+      assert.equal(await bloc(), "« Je fais le point » Fermé Ouvert L’élève reste sur sa carte : pas de bouton « Je fais le point ».");
+      await page.evaluate(() => document.getElementById("regler-defi-calcul-point").scrollIntoView({block: "center"}));
+      await page.waitForTimeout(200);
+      if (SORTIE) await page.screenshot({path: path.join(SORTIE, "point-0-regler-ferme.png")});
+      await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-point"]')].find(x => x.value === "1").click());
+      await page.waitForTimeout(300);
+      assert.equal(await coche(), "1", "Régler : « Ouvert » se coche");
+      assert.equal(await bloc(), "« Je fais le point » Fermé Ouvert À côté de « Commencer », l’élève (10 étoiles gagnées au moins) peut se lancer 10, 20 ou 30 calculs sans aide. Rien ne se gagne ni ne se perd. Tu vois ses points sur sa fiche.");
+      await page.evaluate(() => document.getElementById("regler-defi-calcul-point").scrollIntoView({block: "center"}));
+      await page.waitForTimeout(200);
+      if (SORTIE) await page.screenshot({path: path.join(SORTIE, "point-0-regler-ouvert.png")});
+      await page.evaluate(() => document.getElementById("regler-enregistrer").click());
+      await page.waitForFunction(() => !document.getElementById("regler").open, null, {timeout: 20000});
+      const rangee = JSON.parse(s.lire("SELECT reglages FROM classes")[0].reglages || "{}");
+      assert.equal(rangee["defi-calcul"] && rangee["defi-calcul"].point, 1, "le réglage est rangé pour la classe");
+      assert.deepEqual(erreurs, [], "professeur (Régler) : aucune erreur de page");
+      await ctx.close();
+    }
+
+    // ----- Inès, au téléphone (réglage ouvert) -----
     const ines = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: telephone, nom: "Inès"});
     await ines.attendreBouton();
     assert.equal((await ines.encadre()).cache, true, "pas d'encadré en haut : le point est un bouton en bas");
@@ -288,17 +343,7 @@ const principal = async () => {
     await vis.ctx.close();
 
     // ----- Le professeur : la fiche -----
-    const ctx = await nav.newContext({viewport: ordinateur, deviceScaleFactor: 2});
-    await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
-    const page = await ctx.newPage();
-    await page.clock.setFixedTime(new Date(`${AUJ}T08:00:00Z`));
-    const erreurs = [];
-    page.on("pageerror", e => erreurs.push(String(e)));
-    await page.goto(s.url + "/prof/index.php");
-    await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
-    await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 2, null, {timeout: 60000});
-    await page.waitForTimeout(800);
+    const {ctx, page, erreurs} = await ouvrirProf();
     const ligne = async prenom => {
       await page.evaluate(p => [...document.querySelectorAll("#tableau button.lien-eleve")].find(x => x.textContent === p).click(), prenom);
       await page.waitForTimeout(800);
