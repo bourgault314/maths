@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-5">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -352,12 +352,12 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261220-4"></script>
+  <script src="./defi_calcul_core.js?v=20261220-5"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-5"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-5"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-5"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-5"></script>
+  <script src="./defi_calcul_rappels.js?v=20261220-5"></script>
   <script>
     (() => {
       "use strict";
@@ -7695,8 +7695,21 @@
       function tempsDeSeanceFini() {
         if (!enSeance() || parcours.seance.p[PARCOURS.PLAN.ouverte] !== 1) return false;
         const minutes = PARCOURS.minutesDeSeance(parcours.seance.p[PARCOURS.PLAN.minutes]);
-        const passe = parcours.seance.j[4] + actif.ms / 1000 + (actif.dernier !== null ? Math.min(TROU_ACTIF_MS, performance.now() - actif.dernier) / 1000 : 0);
-        return passe >= minutes * 60 + PARCOURS.SEUILS.seance.tolerance;
+        return secondesPasseesDeSeance() >= minutes * 60 + PARCOURS.SEUILS.seance.tolerance;
+      }
+      // Le temps actif de la séance ouverte, en secondes : ce que le moteur a
+      // déjà rangé, plus ce que la page compte encore.
+      function secondesPasseesDeSeance() {
+        return parcours.seance.j[4] + actif.ms / 1000 + (actif.dernier !== null ? Math.min(TROU_ACTIF_MS, performance.now() - actif.dernier) / 1000 : 0);
+      }
+      // Lot « après les calculs du jour » (20/12/2026, une élève s'était
+      // arrêtée après 3 minutes en croyant avoir fini) : les minutes qui
+      // restent dans la séance, arrondies, 1 au moins ; 0 hors séance.
+      function minutesRestantesDeSeance() {
+        if (!enSeance() || parcours.seance.p[PARCOURS.PLAN.ouverte] !== 1) return 0;
+        const minutes = PARCOURS.minutesDeSeance(parcours.seance.p[PARCOURS.PLAN.minutes]);
+        const reste = minutes * 60 - secondesPasseesDeSeance();
+        return reste > 30 ? Math.max(1, Math.round(reste / 60)) : 0;
       }
 
       // « Je tente » (planche K0-3) : un rond par calcul, ✓ ou ✗ quand il est
@@ -9660,9 +9673,26 @@
         // (Lot « l'étoile qui a tenu », planche T-2 : la pause de la moitié
         // de la séance — l'élève choisit de finir ou de continuer.)
         const pause = serie.pause > 0;
+        // Lot « après les calculs du jour » (20/12/2026, choix de Gwenaël :
+        // une élève lisait « Tes calculs du jour sont faits. », voyait la
+        // fête et partait, à 3 minutes sur 10) : quand une étoile se joue
+        // encore dans la séance, le titre dit « Calculs du jour : faits ! »
+        // (une ligne au téléphone), le score est suivi de « Il te reste
+        // 7 minutes : gagne une étoile ! », et « Gagner une étoile » (le
+        // « Continuer » d'avant) monte juste sous le cadre, avant la liste.
+        // Rien n'est ajouté : le cadre garde sa hauteur, le bouton change
+        // de place.
+        const versEtoile = !pause && !fin && !MODE_PROF ? etoileApresLeJour() : false;
+        const resteMin = versEtoile ? minutesRestantesDeSeance() : 0;
         poserVerdict({classe: serie.perdues.length ? "is-neutre" : "is-fete", icone: "",
-          titre: pause ? "La moitié de ta séance est passée." : "Tes calculs du jour sont faits.",
+          titre: pause ? "La moitié de ta séance est passée." : resteMin ? "Calculs du jour : faits !" : "Tes calculs du jour sont faits.",
           score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
+        if (resteMin) {
+          const invite = document.createElement("b");
+          invite.className = "ck-reste-temps";
+          invite.textContent = soude(`Il te reste ${resteMin} minute${resteMin > 1 ? "s" : ""} : gagne une étoile !`);
+          $("result-score").append(invite);
+        }
         const choix = pause ? [phraseDeLaPause(serie.pause)] : [];
         const lignes = serie.perdues.map(({module: id, niveau: n}) => {
           const ligne = document.createElement("div");
@@ -9684,7 +9714,32 @@
         });
         const encore = pause && !MODE_PROF ? [boutonFinirDuJour(serie)] : reste && !MODE_PROF ? [boutonEncoreDuJour()] : [];
         const bas = pause && !MODE_PROF && !fin ? basDeLaPause() : basDeBilan(fin);
-        $("result-suite").replaceChildren(...choix, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...bas);
+        // (Lot « après les calculs du jour » : « Gagner une étoile » d'abord,
+        // sous le cadre ; « Encore des calculs du jour » et « ← Revenir à la
+        // carte » restent en bas.)
+        const haut = [];
+        if (resteMin) {
+          const gagner = bas.find(b => b.classList && b.classList.contains("ck-continuer"));
+          if (gagner) {
+            gagner.firstChild.textContent = soude("Gagner une étoile");
+            const petit = gagner.querySelector("small");
+            if (petit) ecrireAvecFractions(petit, petit.textContent.replace(/^(Ensuite|D’abord)\s*:\s*/, ""));
+            gagner.classList.add("ck-gagner-etoile");
+            haut.push(gagner);
+            bas.splice(bas.indexOf(gagner), 1);
+          }
+        }
+        $("result-suite").replaceChildren(...choix, ...haut, ...lignes, ...blocEtoilesDuJour(serie), ...encore, ...bas);
+      }
+      // Après le paquet, « Continuer » mène-t-il à une étoile (l'étoile
+      // choisie avant les calculs, ou celle du moteur, qui tient encore dans
+      // le temps) ? Sinon (plus rien ne tient), il mène à « Séance
+      // terminée » : pas de « gagne une étoile ».
+      function etoileApresLeJour() {
+        if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return false;
+        if (etoileVoulueAJouer()) return true;
+        const suite = etatDuJour().continuer;
+        return Boolean(suite && suite.type === "etoile" && PARCOURS.peutCommencer(parcours, suite.action, {aujourdhui: jourCourant()}));
       }
       function phraseDeLaPause(n) {
         const p = document.createElement("p");

@@ -277,6 +277,9 @@ p { line-height: 1.5; }
 .result-verdict .hero-icon { margin: 0; color: var(--teal); font-size: 2.9rem; line-height: 1; }
 .result-verdict h1 { margin: 8px 0 0; color: var(--teal); font-size: clamp(1.55rem, 5.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.01em; }
 .result-score { margin: 8px 0 0; color: var(--ink) !important; font-size: 1rem; font-weight: 850; line-height: 1.35; }
+/* Lot « après les calculs du jour » (20/12/2026) : « Il te reste 7 minutes : gagne une étoile ! » sous le score, et « Gagner une étoile » sous le cadre. */
+.result-score .ck-reste-temps { display: block; margin-top: 2px; color: var(--blue, #0b4fb3); font-size: 1.05em; }
+#result-suite > .ck-gagner-etoile:first-child { margin-bottom: 12px; }
 .result.is-fete .result-verdict { animation: fete-pop .5s ease-out; }
 .result.is-fete .hero-icon { font-size: 3.4rem; }
 .result.is-rate .result-verdict { border-color: #f1c2c2; background: linear-gradient(135deg, #fff1f1, #fff8f0); }
