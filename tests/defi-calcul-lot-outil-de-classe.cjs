@@ -120,6 +120,9 @@ const {CLASSE, CORE, SORTIE, WEBKIT, net, servirLeSite, demarrer, phpPresent} = 
     assert.notEqual(await page.evaluate(() => document.getElementById("dcp-corrige").textContent), avant, "d'autres calculs");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.getElementById("dcp-tableau").open, null, {timeout: 5000});
+    // (L'événement « close » arrive APRÈS que la boîte s'est fermée : on
+    // l'attend, sinon la recette rougit au hasard quand la machine est chargée.)
+    await page.waitForFunction(() => document.getElementById("dcp-tableau").childElementCount === 0, null, {timeout: 5000}).catch(() => {});
     assert.equal(await page.evaluate(() => document.getElementById("dcp-tableau").childElementCount), 0, "fermé : plus rien dans le tableau");
 
     // ----- minuteur : 10 secondes, la réponse après chaque calcul -----
