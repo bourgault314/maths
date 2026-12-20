@@ -46,7 +46,7 @@ test("lot V1 : dans chaque « Je tente », tout tombe (169 étoiles depuis le lo
       const serie = CORE.genererTentative(cle, {graine: graine(g), essai: g % 2});
       assert.equal(serie.length, nombre, cle);
       assert.equal(new Set(serie.map(c => c.texte)).size, serie.length, `${cle} : deux fois le même calcul`);
-      const vus = new Set(serie.flatMap(c => CORE.axesTentative(cle, c)));
+      const vus = new Set(serie.flatMap(c => CORE.axesDuJeTente(cle, c)));
       const manque = cible.axes.filter(a => !vus.has(a));
       if (manque.length) rates.push(`${cle} graine ${g} : ${manque.join(", ")}`);
     }
@@ -179,8 +179,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261220-4"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261220-4"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261220-5"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261220-5"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

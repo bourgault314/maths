@@ -143,7 +143,9 @@ test("règle 32 toujours tenue : chaque sorte deux fois, les rares une fois ; to
         if (s.rare) assert.equal(n, 1, `${cle} #${g} : « ${s.nom} »`);
         else assert.ok(n >= 2, `${cle} #${g} : « ${s.nom} » ${n} fois`);
       });
-      const vus = new Set(t.flatMap(c => CORE.axesTentative(cle, c)));
+      // (Lot « le hasard des tirages » : les cas comptés par « Je tente » — un
+      // quotient décimal de R5-2 compte aussi pour son cas de signes.)
+      const vus = new Set(t.flatMap(c => CORE.axesDuJeTente(cle, c)));
       if (g <= 50) cible.axes.forEach(a => assert.ok(vus.has(a), `${cle} #${g} : ${a}`));
     }
   });

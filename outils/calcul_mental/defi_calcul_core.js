@@ -35067,6 +35067,22 @@
   const D10_REGLE = Object.freeze(["0,1 × 10", "0,01 × 100", "0,001 × 1000"]);
   // (La règle d'une étoile par cœur jouée en un seul calcul, et le nombre
   // qui tourne d'un « Je tente » à l'autre.)
+  // Lot « le hasard des tirages » (20/12/2026, demande de Gwenaël : « il
+  // faut le corriger ») : dans « Diviser, le facteur manquant », le quotient
+  // décimal tombait toujours sur −÷− (−1,8 ÷ (−6)), jamais sur « −4,8 ÷ 4 »
+  // ni « 0,6 ÷ (−0,2) » — il cochait deux cas d'un coup. Son cas de signes
+  // tourne d'un « Je tente » à l'autre (comme une règle tournante) ; pour
+  // « Je tente » seulement, un quotient décimal −÷+ ou +÷− compte aussi pour
+  // son cas de signes (J'apprends garde ses cas en entiers).
+  const r52SigneDecimal = c => (c.donnees && c.donnees.dec && c.donnees.quotient
+    ? (c.forme === "m-quot-pos" ? "deux négatifs" : c.donnees.dividende < 0 ? "dividende négatif" : "diviseur négatif") : null);
+  // (Même lot : dans « Avec l'angle », l'angle du cas « cos = 1/2 ou −1/2 »
+  // tourne aussi — π/3 un « Je tente » sur deux, 2π/3 l'autre ; avant,
+  // toujours 2π/3.)
+  const w12Angle = c => (c.forme === "sa-angle" && c.donnees && c.donnees.modele === "cos = 1/2 ou −1/2" ? (/2π\/3/.test(c.texte) ? "2π/3" : "π/3") : null);
+  const CAS_TOURNANTS = Object.freeze({"R5-2": Object.freeze({valeurs: Object.freeze(["dividende négatif", "diviseur négatif", "deux négatifs"]), de: r52SigneDecimal,
+    axes: c => { const v = r52SigneDecimal(c); return v && v !== "deux négatifs" ? [`cas ${v}`] : []; }}),
+    "W1-2": Object.freeze({valeurs: Object.freeze(["π/3", "2π/3"]), de: w12Angle, axes: () => []})});
   const REGLES_TOURNANTES = Object.freeze({"D10-2": Object.freeze({fait: "n × 1/n = 1", valeurs: Object.freeze([10, 100, 1000]), de: c => d10Regle(c)})});
   const d10Regle = c => {
     const fait = FAITS_TENTATIVE["D10-2"](c);
@@ -35274,7 +35290,15 @@
     "L2-2": Object.freeze({"d-un-moins": "d-un-plus", "d-un-droite": "d-un-plus"})});
   // (Lot V2b, point 5 : « × 11, × 12, × 21, × 31 » — la case sur l'un ou
   // l'autre produit compte pour une seule place, à tour de rôle.)
-  const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"})});
+  // (Lot « le hasard des tirages », 20/12/2026 : la place de la case se lit
+  // au premier « = » ; « ‖u⃗‖ = ‖v⃗‖ = 4, … : u⃗ · v⃗ = □ » et « Pour… » en ont
+  // plusieurs avant la question, la case y semblait ailleurs — un faux cas
+  // rare, alors posé dans chaque « Je tente » : « Avec l'angle » avait
+  // toujours 2π/3 aux normes égales, jamais π/3 ; « Les règles ensemble »
+  // toujours « (1/5)⁻² = □ », jamais « (2/3)⁻² = □/□ ».)
+  const CASES_TENTATIVE = Object.freeze({"M8-3": Object.freeze({trou: "un produit"}),
+    "W1-2": Object.freeze({"sa-angle": "entre d"}),
+    "X8-2": Object.freeze({"rg-fraction": "fraction d"})});
   // Lot « décomposition » : un calcul à deux cases dont la PREMIÈRE se
   // recopie — l'entier qui est le dénominateur (« 51/7 = 7 + 2/7 »), le
   // quotient qui est le diviseur (« 19 = 4 × 4 + 3 »). Recopier ne donne que
@@ -35337,6 +35361,11 @@
     "X5-1": Object.freeze([[c => c.reponse === 1 || c.reponse === -1, 1], [c => c.reponse === -1, 0]]),
     // (« Enchaîner avec des décimaux » : 1 et −1, un seul des deux.)
     "R8-1": Object.freeze([[c => c.reponse === 1 || c.reponse === -1, 1]]),
+    // (Lot « le hasard des tirages », 20/12/2026 : dans « Diviser, le
+    // facteur manquant », un seul quotient décimal et un seul facteur
+    // manquant décimal — les entiers d'abord ; avant, 64 % des −÷− étaient
+    // décimaux.)
+    "R5-2": Object.freeze([[c => Boolean(c.donnees && c.donnees.dec && c.donnees.quotient), 1], [c => Boolean(c.donnees && c.donnees.dec && !c.donnees.quotient), 1]]),
     // (Lot seconde, « Les règles ensemble » : l'exposant 1 ou −1, un seul —
     // deux dans 351 « Je tente » sur 2 000 avant.)
     "X8-2": Object.freeze([[c => c.reponse === 1 || c.reponse === -1, 1]])});
@@ -35536,6 +35565,12 @@
     // au plus.)
     const plafond = total > juste && communes ? R32.fois + Math.ceil((total - juste) / communes) : R32.fois;
     return {total, plafond};
+  }
+  // (Lot « le hasard des tirages » : les cas que compte « Je tente » — ceux
+  // de axesTentative, plus le cas de signes d'un quotient décimal de R5-2.)
+  function axesDuJeTente(cleNiveau, calcul) {
+    const tournant = CAS_TOURNANTS[cleNiveau];
+    return tournant ? [...axesTentative(cleNiveau, calcul), ...tournant.axes(calcul)] : axesTentative(cleNiveau, calcul);
   }
   function axesTentative(cleNiveau, calcul) {
     const extra = AXES_TENTATIVE[cleNiveau];
@@ -35923,6 +35958,10 @@
     // tour de rôle — « n × 1/n = 1 » avec 10, puis 100, puis 1 000.)
     const regle = REGLES_TOURNANTES[cleNiveau] || null;
     const voulue = regle ? regle.valeurs[(((Number.isInteger(base) ? base : graine) + essai) % regle.valeurs.length + regle.valeurs.length) % regle.valeurs.length] : null;
+    // (Lot « le hasard des tirages » : le cas de signes du calcul décimal
+    // de R5-2, l'angle de W1-2, à tour de rôle.)
+    const tournant = CAS_TOURNANTS[cleNiveau] || null;
+    const signeVoulu = tournant ? tournant.valeurs[(((Number.isInteger(base) ? base : graine) + essai) % tournant.valeurs.length + tournant.valeurs.length) % tournant.valeurs.length] : null;
     // (Lot V2c : un cas qu'apporte un exemple mis à part ne fait plus
     // chercher d'autres tirages — l'exemple est repris plus bas.)
     const aPart = new Set();
@@ -35932,7 +35971,8 @@
     const r32Liste = REGLE_32[cleNiveau] ? sortesTentative(cleNiveau) : null;
     const r32Court = () => Boolean(r32Liste) && r32Liste.some(g => vivier.filter(c => g.sortes.includes(sorteBrute(cleNiveau, c.calcul))).length < (g.rare ? 1 : (REGLE_32[cleNiveau].max || [])[g.n] || Math.max((REGLE_32[cleNiveau].fois || [])[g.n] || 0, compteRegle32(cleNiveau).plafond)));
     const manque = () => cible.axes.some(a => !presents.has(a) && !aPart.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
-      || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue)) || r32Court();
+      || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue))
+      || (tournant && !vivier.some(c => tournant.de(c.calcul) === signeVoulu)) || r32Court();
     // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
     // tirage — 0,05 × 10, deux par tirage.)
     const presences = new Map();
@@ -35941,7 +35981,7 @@
     const exemple = exempleDeLecon(cleNiveau);
     const misAPart = [];
     const ajouter = calcul => {
-      const axes = axesTentative(cleNiveau, calcul);
+      const axes = axesDuJeTente(cleNiveau, calcul);
       axes.forEach(a => { presents.add(a); presences.set(a, (presences.get(a) || 0) + 1); });
       const fait = lireFait ? lireFait(calcul) : null;
       if (fait) faitsVus.add(fait[0]);
@@ -36024,6 +36064,7 @@
     // Un choix, calcul après calcul : d'abord ce qui apporte des cas qui
     // manquent (les plus rares d'abord), puis la variété.
     const avecVoulue = Boolean(regle) && vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue);
+    const avecSigneVoulu = Boolean(tournant) && vivier.some(c => tournant.de(c.calcul) === signeVoulu);
     // (Lot 5e-B1 : 10³, toujours 1 000, ne vient qu'une fois sur trois
     // environ — sinon il serait dans chaque « Je tente », la même réponse.)
     const avecCubeDix = vivier.some(c => cubeDix(c.calcul)) ? rng() < 0.35 : true;
@@ -36046,6 +36087,7 @@
       const note = c => {
         if (c.fait && faitsPris.has(c.fait[0])) return -Infinity;
         if (regle && c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) !== voulue && avecVoulue) return -Infinity;
+        if (tournant && avecSigneVoulu && tournant.de(c.calcul) !== null && tournant.de(c.calcul) !== signeVoulu) return -Infinity;
         if (pris.includes(c)) return -Infinity;
         // (Lot « décomposition », choix de Gwenaël du 02/12, question 3 :
         // au plus UN calcul dont la première case se recopie dans le calcul
@@ -39937,6 +39979,7 @@
     sortesTentative,
     sorteDeTentative,
     axesTentative,
+    axesDuJeTente,
     cibleTentative,
     faitDeTentative,
     casAVoir,
