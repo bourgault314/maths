@@ -1548,6 +1548,10 @@
           // remis à après la question relit le serveur et envoie lui-même).
           if (demarrageEnAttente) demarrerSuivi();
           else if (sync.dirty) envoyerParcours();
+          // « Je fais le point » : le retour dans l'onglet n'a rien relu
+          // pendant la question ; relu maintenant (relecture Codex 3, 20/12 ;
+          // après un démarrage remis, c'est la même lecture, une seule part).
+          rafraichirReglages();
           return true;
         }
         gardeEssais += 1;

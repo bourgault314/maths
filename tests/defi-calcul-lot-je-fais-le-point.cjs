@@ -274,6 +274,20 @@ const principal = async () => {
     for (let i = 0; i < 8; i += 1) await ferme.pause(500);
     assert.equal(await ferme.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.calcul()), null, "serveur muet : « Je commence » ne lance rien");
     await ferme.p.unroute("**/api/eleve.php", muet);
+    // « C'est toujours toi ? » (relecture Codex 3) : pendant la question rien
+    // n'est relu ; le bon code la lève, et le réglage est relu à ce moment-là.
+    await ferme.cliquer("← La carte");
+    await ferme.attendreBouton();
+    assert.equal((await s.regler(0)).ok, true, "refermé pendant l'absence");
+    await ferme.p.clock.runFor(11 * 60000);
+    await ferme.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    for (let i = 0; i < 4; i += 1) await ferme.pause(500);
+    assert.equal(await ferme.p.evaluate(() => document.getElementById("suivi-garde").hidden), false, "dix minutes : « C'est toujours toi ? »");
+    await ferme.p.fill("#suivi-garde-code", s.eleves["Inès"].code);
+    await ferme.p.evaluate(() => document.getElementById("suivi-garde-oui").click());
+    for (let i = 0; i < 6; i += 1) await ferme.pause(500);
+    assert.equal(await ferme.p.evaluate(() => document.getElementById("suivi-garde").hidden), true, "le bon code lève la question");
+    assert.equal((await ferme.bouton()).vu, false, "le réglage est relu après la question : fermé, le bouton s'en va");
     assert.deepEqual(ferme.erreurs, []);
     await ferme.ctx.close();
     assert.equal((await s.regler(1)).ok, true, "ouvert pour la suite");
