@@ -90,8 +90,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261220-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261220-6/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });
@@ -137,7 +137,7 @@ test("tout tombe, pas deux fois le même calcul, jamais deux réponses égales �
     const premiers = new Map();
     for (let g = 1; g <= 300; g += 1) {
       const t = tenter(cle, g);
-      const axes = new Set(t.flatMap(c => CORE.axesTentative(cle, c)));
+      const axes = new Set(t.flatMap(c => CORE.axesDuJeTente(cle, c)));
       cible.forEach(a => assert.ok(axes.has(a), `${cle} #${g} : ${a}`));
       t.forEach((c, i) => { if (i) assert.ok(!CORE.memeNombre(c.reponse, t[i - 1].reponse), `${cle} #${g} : ${c.texte} après ${t[i - 1].texte}`); });
       premiers.set(t[0].texte, (premiers.get(t[0].texte) || 0) + 1);

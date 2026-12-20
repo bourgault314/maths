@@ -150,7 +150,7 @@ test("les « Je tente » : 6 calculs, 1 faux ; tout tombe ; au plus un de chaque
     const cible = CORE.cibleTentative(cle);
     tentatives(cle).forEach(t => {
       assert.equal(t.length, 6);
-      const axes = new Set(t.flatMap(c => CORE.axesTentative(cle, c)));
+      const axes = new Set(t.flatMap(c => CORE.axesDuJeTente(cle, c)));
       cible.axes.forEach(a => assert.ok(axes.has(a), `${cle} : ${a}`));
       CORE.RARES_TENTATIVE.forEach(rare => assert.ok(t.filter(rare).length <= 1, `${cle} : ${t.map(c => c.texte).join(" · ")}`));
       t.forEach((c, i) => { if (i) assert.notDeepEqual(CORE.casesAttendues(c), CORE.casesAttendues(t[i - 1]), `${cle} : ${t.map(x => x.texte).join(" · ")}`); });
@@ -332,8 +332,8 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-5`)));
-  assert.match(page, /defi_calcul\.css\?v=20261220-5/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-6`)));
+  assert.match(page, /defi_calcul\.css\?v=20261220-6/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);
