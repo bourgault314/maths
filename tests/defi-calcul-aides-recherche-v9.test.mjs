@@ -70,9 +70,13 @@ test("les cases au choix restent au choix : rien n'est recopié", () => {
   assert.equal(miroirs(AIDES.dessinerImage(image)).length, 0);
 });
 
-test("un « ? » qui ne vaut pas la case (la fraction pas encore simplifiée) n'est pas recopié", () => {
+test("F12-1 : depuis #1565 (simplifier avant de multiplier), les « ? » valent la réponse simplifiée et sont recopiés", () => {
+  // (Avant #1565, le dessin finissait sur 2/12 : des « ? » qui ne valaient
+  // pas les cases, rien n'était recopié. Les miroirs ne prennent toujours
+  // qu'un « ? » qui vaut sa case.)
   const {image} = dessin("F12-1", "1/4 × 2/3 = □/□");
-  assert.equal(miroirs(AIDES.dessinerImage(image)).length, 0);
+  assert.deepEqual(image.miroirsDe.map(m => m.valeur), [1, 6]);
+  assert.deepEqual(miroirs(AIDES.dessinerImage(image)).map(x => x[0]).sort(), ["0", "1"]);
 });
 
 test("J'écris : la réponse d'une étape s'écrit là où le dessin d'après la montre (A1-4, « 2 + □ = 6 »)", () => {
