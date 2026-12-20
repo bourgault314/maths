@@ -640,29 +640,23 @@
       // Gwenaël : ses élèves restent sur leur carte tant qu'il ne l'a pas
       // ouvert) : pour un élève à code, « Je fais le point » n'est là que si
       // le professeur l'a OUVERT pour sa classe (reglages["defi-calcul"]
-      // .point === 1 ; fermé par défaut, rien d'écrit). Relu depuis l'onglet
-      // (même code seulement) en attendant le serveur ; rien de lu : fermé.
+      // .point === 1 ; fermé par défaut, rien d'écrit). SEULE la réponse du
+      // serveur l'ouvre, dans cette page : rien n'est gardé dans l'onglet
+      // (relecture Codex du 20/12, points 2 et 3) ; un code refusé, détaché,
+      // un autre code ou la sortie le referment. Il est relu au retour dans
+      // l'onglet, à l'ouverture du choix et avant de lancer (point 1).
       // Le visiteur sans code n'a pas de professeur : il l'a toujours.
-      const CLE_POINT_ONGLET = "mathsgo-defi-calcul-point-ouvert";
-      function pointLuDansLOnglet(code) {
-        try {
-          const lu = JSON.parse(stockageSession().getItem(CLE_POINT_ONGLET) || "null");
-          return Boolean(code && lu && lu.code === String(code) && lu.ouvert === true);
-        } catch (_) {
-          return false;
-        }
-      }
-      let pointOuvertParLeProf = pointLuDansLOnglet(codeSuivi);
+      let pointOuvertParLeProf = false;
       function noterPointDeLaClasse(code, reglages) {
         const r = reglages["defi-calcul"];
-        const ouvert = Boolean(r && typeof r === "object" && r.point === 1);
-        try {
-          if (ouvert) stockageSession().setItem(CLE_POINT_ONGLET, JSON.stringify({code: String(code), ouvert: true}));
-          else stockageSession().removeItem(CLE_POINT_ONGLET);
-        } catch (_) {}
+        changerPointDeLaClasse(Boolean(r && typeof r === "object" && r.point === 1));
+      }
+      function changerPointDeLaClasse(ouvert) {
         if (ouvert === pointOuvertParLeProf) return;
         pointOuvertParLeProf = ouvert;
-        // (La carte à l'écran se redessine : le bouton arrive ou s'en va.)
+        // (La carte à l'écran se redessine : le bouton arrive ou s'en va ;
+        // fermé, le choix « sur quoi, combien » ouvert se referme aussi.)
+        if (!ouvert) choixPoint = null;
         if (!state.running && !$("ecran-carte").hidden) renderParcours();
       }
       // Avant d'ouvrir une séance NEUVE, le réglage est relu sur le serveur
@@ -1205,6 +1199,7 @@
           noterReglages(code, reponse.donnees.reglages);
         } else if (reponse.statut === 404) {
           suiviIdentite = null;
+          changerPointDeLaClasse(false);
         }
         // Serveur muet ou en panne : on garde ce que l'onglet savait déjà.
         renderRepere();
@@ -1325,7 +1320,7 @@
         entreeRefusee = null;
         suiviIdentite = null;
         reglagesDeLEleve = PARCOURS.chargerReglagesOnglet(stockageSession(), code);
-        pointOuvertParLeProf = pointLuDansLOnglet(code);
+        pointOuvertParLeProf = false;
         suiviHorsLigne = false;
         erreurDefinitive = false;
         echecsSuccessifs = 0;
@@ -1380,6 +1375,7 @@
         if (relance !== null) { window.clearTimeout(relance); relance = null; }
         codeSuivi = "";
         oublierEvaluation();
+        pointOuvertParLeProf = false;
         entreeRefusee = null;
         suiviIdentite = null;
         suiviHorsLigne = false;
@@ -3613,7 +3609,7 @@
       }
       // (Caché tout le jour de l'évaluation lancée : rien ne doit distraire.)
       const pointPossible = () => !MODE_PROF && !essaiActif && !pageAncienne && !(evaluationPossible() && evaluation && evaluation.etat === "officielle")
-        && (!codeSuivi || pointOuvertParLeProf) && etoilesGagneesPoint().length >= POINT.etoilesMin;
+        && (!codeSuivi || (pointOuvertParLeProf && !sync.detache)) && etoilesGagneesPoint().length >= POINT.etoilesMin;
       const etoilesDuPoint = sur => etoilesGagneesPoint().filter(x => !sur || x.etage === sur);
       const nomEtagePoint = etage => CORE.PALIERS[etage - 1].classes;
       // « du CP », « du CE1 », « du CM2 », « de 6e », « de 2de ».
@@ -3643,6 +3639,8 @@
         choixPoint = {sur: 0, calculs: POINT.defaut};
         renderParcours();
         window.scrollTo(0, 0);
+        // Le professeur a pu le fermer depuis : relu (la carte revient alors).
+        if (codeSuivi) rafraichirReglages();
       }
 
       // « Je choisis » : sur quoi, combien (planche P-2, écran 2).
@@ -3689,7 +3687,7 @@
         });
         morceaux.push(nombres, elementEvaluation("p", "ev-note", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi."));
         const boutons = elementEvaluation("div", "ev-boutons seul");
-        boutons.append(boutonEvaluation(`Je commence · ${pluriel(c.calculs, "calcul")}`, "primary", () => lancerPoint(c.sur, c.calculs)));
+        boutons.append(boutonEvaluation(`Je commence · ${pluriel(c.calculs, "calcul")}`, "primary", () => lancerPointRelu(c.sur, c.calculs)));
         const retour = elementEvaluation("p", "pt-petit");
         const lien = elementEvaluation("button", "pt-lien", "← La carte");
         lien.type = "button";
@@ -3701,6 +3699,19 @@
 
       // Le point commence : ses calculs, tirés dans ses étoiles (chacune
       // autant de fois qu'il faut, chaque tour dans un autre ordre).
+      // Pour un élève à code, le réglage de la classe est relu juste avant
+      // (2 secondes au plus) : fermé entre-temps, rien ne se lance.
+      let pointEnLancement = false;
+      async function lancerPointRelu(sur, calculs) {
+        if (pointEnLancement) return;
+        pointEnLancement = true;
+        try {
+          if (codeSuivi) await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
+          lancerPoint(sur, calculs);
+        } finally {
+          pointEnLancement = false;
+        }
+      }
       function lancerPoint(sur, calculs) {
         if (state.running || !pointPossible() || !POINT.calculs.includes(calculs)) return;
         const etoiles = etoilesDuPoint(sur);
@@ -10155,6 +10166,8 @@
           // L'onglet resté ouvert depuis la veille : au retour, l'accueil se
           // redessine sur le jour d'aujourd'hui.
           if (!$("ecran-carte").hidden && $("carte-panneau").hidden) renderCarte();
+          // « Je fais le point » : le professeur a pu l'ouvrir ou le fermer.
+          if (codeSuivi && !state.running) rafraichirReglages();
         }
       });
       // Pour les contrôles au navigateur (?test) : le calcul à l'écran et la

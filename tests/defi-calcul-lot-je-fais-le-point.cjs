@@ -107,7 +107,7 @@ async function demarrer(etats, origine) {
   cp.execFileSync("php", ["-r", `$p=new PDO("sqlite:${base}"); $p->exec(file_get_contents($argv[1]));`, path.join(dossier, "seed.sql")]);
   const lire = requete => JSON.parse(cp.execFileSync("php", ["-r", `$p=new PDO("sqlite:${base}"); echo json_encode($p->query($argv[1])->fetchAll(PDO::FETCH_ASSOC));`, requete]).toString());
   const eleves = Object.fromEntries(lire("SELECT id, code, prenom FROM eleves").map(e => [e.prenom, {id: Number(e.id), code: e.code}]));
-  return {url, connexion, lire, eleves, arreter: () => php.kill()};
+  return {url, connexion, lire, eleves, regler: async point => (await api({action: "classes.modifier", classe_id: classe, reglages: {"defi-calcul": {point}}}, await connexion())), arreter: () => php.kill()};
 }
 
 function phpPresent() {
@@ -202,8 +202,6 @@ const principal = async () => {
     assert.equal(await ferme.p.evaluate(() => document.getElementById("carte-continuer").hidden), false, "réglage fermé : « Commencer » est là, seul");
     assert.equal(await ferme.p.evaluate(() => getComputedStyle(document.querySelector("#carte-continuer small")).display) !== "none", true, "réglage fermé : « Commencer » garde sa petite ligne");
     await ferme.photo("0-ferme-telephone");
-    assert.deepEqual(ferme.erreurs, []);
-    await ferme.ctx.close();
     const ouvrirProf = async () => {
       const ctx = await nav.newContext({viewport: ordinateur, deviceScaleFactor: 2});
       await ctx.addInitScript(j => { sessionStorage.setItem("mathsgo-suivi-jeton", j); window.print = () => {}; }, await s.connexion());
@@ -244,6 +242,30 @@ const principal = async () => {
       assert.deepEqual(erreurs, [], "professeur (Régler) : aucune erreur de page");
       await ctx.close();
     }
+    // L'onglet d'Inès resté ouvert (relecture Codex du 20/12, point 1) : au
+    // retour dans l'onglet, le réglage est relu et le bouton arrive ; fermé
+    // ensuite par le professeur, ouvrir le choix le relit et tout se referme ;
+    // fermé pendant le choix, « Je commence » ne lance rien.
+    const retourOnglet = async () => { await ferme.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); for (let i = 0; i < 6; i += 1) await ferme.pause(500); };
+    await retourOnglet();
+    await ferme.attendreBouton();
+    assert.equal((await s.regler(0)).ok, true, "le professeur le referme");
+    await ferme.p.evaluate(() => document.getElementById("carte-point").click());
+    for (let i = 0; i < 6; i += 1) await ferme.pause(500);
+    assert.equal((await ferme.bouton()).vu, false, "refermé : ouvrir le choix relit le réglage, le bouton s'en va");
+    assert.equal((await ferme.encadre()).cache, true, "refermé : le choix « sur quoi, combien » se referme");
+    assert.equal((await s.regler(1)).ok, true, "le professeur le rouvre");
+    await retourOnglet();
+    await ferme.ouvrirPoint();
+    assert.match((await ferme.encadre()).texte, /Je commence/);
+    assert.equal((await s.regler(0)).ok, true, "le professeur le referme pendant le choix");
+    await ferme.p.evaluate(() => [...document.querySelectorAll("#carte-evaluation button")].find(b => b.innerText.startsWith("Je commence")).click());
+    for (let i = 0; i < 8; i += 1) await ferme.pause(500);
+    assert.equal(await ferme.p.evaluate(() => window.__MATHSGO_DEFI_CALCUL_TEST__.calcul()), null, "refermé pendant le choix : « Je commence » ne lance rien");
+    assert.equal((await ferme.bouton()).vu, false, "et le bouton est parti");
+    assert.deepEqual(ferme.erreurs, []);
+    await ferme.ctx.close();
+    assert.equal((await s.regler(1)).ok, true, "ouvert pour la suite");
 
     // ----- Inès, au téléphone (réglage ouvert) -----
     const ines = await ouvrirEleve(nav, origine, s, {code: s.eleves["Inès"].code, vp: telephone, nom: "Inès"});
