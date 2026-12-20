@@ -8504,9 +8504,9 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $eleve['id'], 'avant' => new stdClass(),
         'ajouts' => ['defi-calcul' => ['minutes' => 15]]], ['jeton' => $jetonS1]);
     egal(400, $r['code'], 'un choix ne se donne pas « en plus »');
-    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
+    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], 'point' => ['choix' => [0, 1]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
     egal([], listes_declarees('defi-calcul'), 'aucune liste par élève');
-    egal(['minutes' => [10, 15], 'etage' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], choix_declares('defi-calcul'), 'deux choix');
+    egal(['minutes' => [10, 15], 'etage' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], 'point' => [0, 1]], choix_declares('defi-calcul'), 'trois choix (« point », 20/12, pour la classe seulement)');
     egal(true, est_reglage_choix(['choix' => [10, 15]]));
     foreach ([['choix' => [10]], ['choix' => [10, 10]], ['choix' => ['10', 15]], ['choix' => [10, 15], 'x' => 1], [10, 15], true, ['de' => 1, 'a' => 3]] as $faux) {
         egal(false, est_reglage_choix($faux), json_encode($faux));
@@ -10619,7 +10619,7 @@ verifier("defi-calcul lot P1 — une progression de version 13 restée en base e
     vrai(!in_array('o', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'aucune clé de plus : la sorte ratée est rangée dans `x`');
     egal(['liste', ['entier', 0, 243]], CATALOGUE_APPLIS['defi-calcul']['emplacements']['modules.*.x'], '`x` va de 0 à 243');
     vrai(!in_array('classe', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'pas de classe de l’élève dans la progression');
-    egal(['minutes', 'etage'], array_keys(CATALOGUE_APPLIS['defi-calcul']['reglages']), 'aucun réglage neuf');
+    egal(['minutes', 'etage', 'point'], array_keys(CATALOGUE_APPLIS['defi-calcul']['reglages']), 'aucun réglage neuf (« point » du 20/12 : réglage de classe, pas du parcours)');
     $v13Texte = (string)file_get_contents(__DIR__ . '/parcours-version-13-defi-calcul.json');
     $v13 = json_decode($v13Texte, true);
     egal(13, $v13['version'] ?? null, 'le témoin est en version 13');
@@ -13625,6 +13625,33 @@ verifier("soley-codex2 B2 — Solèy n'est jamais une étape du jour : refusé d
     egal([], jour_lu('{"jour":["soley"]}', ['soley', 'defi-tables']), 'même si une porte « soley » arrivait, jamais une étape');
     egal(['defi-tables'], portes_de_l_eleve(['applis' => ['defi-tables', 'soley'], 'reglages' => []]), 'les portes de l’élève (acces_json) : sans Solèy');
     bd_test()->prepare('UPDATE classes SET reglages = NULL WHERE id = ?')->execute([$id]);
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+});
+
+verifier("defi-calcul « Je fais le point » sur réglage (20/12) — « point » : réglage de CLASSE, absent par défaut, 0 ou 1, refusé pour un élève", function () use (&$jetonS1) {
+    vider_compteurs();
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'point-reglage', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
+    [$lea, $noe] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
+    egal(false, array_key_exists('point', identite($lea['code'])['json']['reglages']['defi-calcul'] ?? []), 'par défaut : rien d’écrit, l’élève ne reçoit pas « point » (fermé)');
+    egal(false, array_key_exists('point', choix_individuels('defi-calcul')), '« point » ne se donne pas à un élève');
+    foreach ([[2, 'un choix qui n’existe pas'], ['1', '« 1 » en texte'], [true, 'un booléen'], [null, 'rien']] as [$v, $quoi]) {
+        $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['defi-calcul' => ['point' => $v]]], ['jeton' => $jetonS1]);
+        egal([400, 'Valeur hors des choix.'], [$r['code'], $r['json']['erreur'] ?? null], "$quoi : refusé");
+    }
+    $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['defi-calcul' => ['point' => 1]]], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'ouvert : accepté — ' . $r['texte']);
+    egal(['defi-calcul' => ['point' => 1]], $r['json']['reglages'], 'rangé dans classes.reglages');
+    egal(1, identite($lea['code'])['json']['reglages']['defi-calcul']['point'] ?? null, 'l’élève reçoit « point » ouvert');
+    $r = appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $noe['id'], 'avant' => new stdClass(),
+        'reglages' => ['defi-calcul' => ['point' => 0]]], ['jeton' => $jetonS1]);
+    egal([400, 'Réglage inconnu.'], [$r['code'], $r['json']['erreur'] ?? null], '« point » donné à un élève : refusé');
+    // Un « fermé » individuel traînant en base est ignoré : la classe vaut.
+    bd_test()->prepare('UPDATE eleves SET reglages_eleve = ? WHERE id = ?')->execute(['{"defi-calcul":{"point":0,"minutes":15}}', $noe['id']]);
+    $n = identite($noe['code'])['json']['reglages']['defi-calcul'] ?? [];
+    egal([1, 15], [$n['point'] ?? null, $n['minutes'] ?? null], 'la classe vaut pour « point », l’élève garde ses minutes');
+    $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'reglages' => ['defi-calcul' => ['point' => 0]]], ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'refermé : accepté');
+    egal(0, identite($lea['code'])['json']['reglages']['defi-calcul']['point'] ?? 0, 'refermé : l’élève ne l’a plus ouvert');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
 });
 
