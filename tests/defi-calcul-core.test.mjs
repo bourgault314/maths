@@ -90,6 +90,14 @@ function resoudre(texte) {
   const encadre = /^□ < (\d+)\/(\d+) < □$/.exec(texte);
   if (encadre) { const n = Math.floor(Number(encadre[1]) / Number(encadre[2])); return n / (n + 1); }
   const m = texte.replace(/[\u202f\u00a0]/g, "");
+  // (Lot « les mots du programme », 20/12 : « Le quart de 12 = □ », « Le tiers
+  // de 12 billes, c’est □ billes. » = « 1/4 de … », « 1/3 de … » ; « Le cube de
+  // 4 = □ », « 4 au cube = □ » ; « La racine carrée de 49 = □ ».)
+  let r0;
+  if ((r0 = /^Le quart de (\d+) = □$/.exec(m))) return Number(r0[1]) / 4;
+  if (/^Le (quart|tiers) de /.test(m)) return resoudre(m.replace(/^Le quart de /, "1/4 de ").replace(/^Le tiers de /, "1/3 de "));
+  if ((r0 = /^Le cube de (\d+) = □$/.exec(m)) || (r0 = /^(\d+) au cube = □$/.exec(m))) return Number(r0[1]) ** 3;
+  if ((r0 = /^La racine carrée de (\d+) = □$/.exec(m))) return Math.round(Math.sqrt(Number(r0[1])));
   const nb = "([\\d,]+)";
   const motif = forme => new RegExp(`^${forme.replace(/[+]/g, "\\+").replace(/N/g, nb)}$`);
   let r;
@@ -627,7 +635,7 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
     // (Lot V2 « les étoiles coupées » : les étoiles par cœur coupées n'ont
     // que leurs faits — PETITES.)
     // (Lot V2b : les dixièmes et les centièmes n'ont plus que le décimal à trouver.)
-    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 20, "P6-2": 12, "T1-2": null}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs)
+    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 30, "P6-2": 12, "T1-2": null}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs ; lot « les mots du programme » : + 10 « La racine carrée de … », 30)
     assert.ok(textes.size > 30 || (cle in peu && (peu[cle] === null || textes.size === peu[cle])), `${cle} : des tirages variés (${textes.size})`);
   });
   assert.notDeepEqual(CORE.genererSerie("A5-2", {graine: 1}), CORE.genererSerie("A5-2", {graine: 2}));

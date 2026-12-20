@@ -38,7 +38,8 @@ const tenter = (cle, g) => {
 // vérifie qu'elle n'y monte pas plus.
 const EXCEPTIONS = {
   "M1-9": [138, "« Moitiés en découpant : avec 50, 70, 90 » : trois calculs, par définition"],
-  "X1-3": [105, "les cubes s'arrêtent à 6³ (règle 27) : cinq « □³ » seulement"],
+  "X1-3": [120, "les cubes s'arrêtent à 6³ (règle 27) : cinq « □³ » seulement (lot « les mots du programme » : 105 avant, les cubes en mots prennent des places aux autres sortes)"],
+  "F3-2": [40, "lot « les mots du programme » : les tiers en mots prennent des places, les huitièmes en chiffres reviennent un peu plus (34 sur 200 au plus mesuré)"],
   "F6-1": [103, "jusqu'à 12 parts (le CE2) : quinze égalités, et les petites fractions sont presque pareilles entre elles"],
   "M4-9": [88, "seulement six nombres se décomposent de plusieurs façons dans les tables"],
   "A2-2": [87, "cinq paires de dizaines seulement (avant : « 60 + □ = 100 » dans chaque « Je tente »)"],
@@ -156,7 +157,8 @@ test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () =>
     // (Lot « carrés en mots », 20/12 : « 7 au carré = □ » et « Le carré de… » avec majuscule dans X1-1 et X1-2.)
     // (Lot 4e-B1 : « Racines des carrés parfaits », une étoile par cœur neuve.
     // Lot « réparations de l'audit élève » : A1-1 sans « + 0 », reprise.)
-    "X3-1":"e19c9b6917abaff1",
+    // (Lot « les mots du programme », 20/12 : « La racine carrée de 49 = □ » dans X3-1, reprise.)
+    "X3-1":"e6026da106718ac5",
     // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 », neuve ; « Doubles et presque-doubles » sans 7 + 4 ni 7 + 5.)
     "A1-9":"f94d43c33a7c9a1c"};
   const coeur = etoiles("F");

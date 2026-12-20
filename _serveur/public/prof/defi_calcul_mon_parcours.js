@@ -508,7 +508,18 @@
   // version 32 existe, elle ne la lit ni ne la remplace (« Page ancienne » ;
   // le serveur, déposé avant la page, garde « version_min » 29), et sa case
   // de l'appareil garde sa clé (CLE_STOCKAGE_31).
-  const VERSION = 32;
+  // Lot « les mots du programme » (20/12/2026 ; choix de Gwenaël du 20/12) :
+  // version 33. Aucune étoile ni place de plus : des calculs de sept étoiles
+  // viennent aussi en mots (« Le cube de 5 », « Le quart de 20 billes »,
+  // « Le tiers de 12 € », « Le quart de 340 », « La racine carrée de 81 »,
+  // « image de −2 », « antécédent de −13 »). Une progression de version 32
+  // se relit telle quelle. Le journal des calculs ratés a six mots neufs
+  // (MORCEAUX_2) : une page de version 32 restée ouverte ne saurait pas les
+  // relire ; dès qu'une copie de version 33 existe, elle ne la lit ni ne la
+  // remplace (« Page ancienne » ; le serveur, déposé avant la page, garde
+  // « version_min » 29), et sa case de l'appareil garde sa clé
+  // (CLE_STOCKAGE_32).
+  const VERSION = 33;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -538,7 +549,7 @@
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -576,7 +587,10 @@
   // celle de la version 30 garde sa clé, CLE_STOCKAGE_30.)
   // (Lot « Je fais le point » : la version 32 change de clé ; celle de la
   // version 31 garde sa clé, CLE_STOCKAGE_31.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-32";
+  // (Lot « les mots du programme » : la version 33 change de clé ; celle de
+  // la version 32 garde sa clé, CLE_STOCKAGE_32.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-33";
+  const CLE_STOCKAGE_32 = "mathsgo-defi-calcul-progression-32";
   const CLE_STOCKAGE_31 = "mathsgo-defi-calcul-progression-31";
   const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
   const CLE_STOCKAGE_29 = "mathsgo-defi-calcul-progression-29";
@@ -592,7 +606,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -5594,7 +5608,14 @@
     // entre 1 et 3 = □ », « … ; coefficient directeur de (AB) : m = □ »,
     // « +20 % puis −20 % ; taux global : □ % », « deux racines de somme 7 et
     // de produit 12 : □ et □ », « parabole 𝑦 = (𝑥 − 4)² + 7 : sommet (□ ; □) »).
-    "taux", "variation", "coefficient", "directeur", "global", "deux", "parabole"]);
+    "taux", "variation", "coefficient", "directeur", "global", "deux", "parabole",
+    // Lot « les mots du programme » (20/12/2026, version 33, choix de
+    // Gwenaël) : « Le cube de 5 = □ », « 5 au cube = □ », « Le quart de 20
+    // billes, c’est □ billes. », « Le tiers de 12 €… », « Le quart de 340 =
+    // □ », « La racine carrée de 81 = □ », « f(𝑥) = 𝑥² − 𝑥 ; image de −2 :
+    // □ », « f(𝑥) = −3𝑥 + 5 ; antécédent de −13 : □ ». Six mots : il reste
+    // une place (98) dans cette table, et cinq (94-98) dans la première.
+    "cube", "quart", "tiers", "carrée", "image", "antécédent"]);
   const INDEX_MORCEAU_2 = new Map(MORCEAUX_2.map((m, i) => [m, i]));
   const MOTS_LONGS = Object.freeze(["uₙ₊₁", "uₙ"]);
   const RATES = Object.freeze({garder: 100, taille: 23, calcul: 13, reponse: 3, base: 100, parNombre: 3,
@@ -6651,6 +6672,7 @@
     ETAGES_30,
     CLE_STOCKAGE_30,
     CLE_STOCKAGE_31,
+    CLE_STOCKAGE_32,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
