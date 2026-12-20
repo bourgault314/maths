@@ -290,7 +290,7 @@ test("les dessins : l'escalier avec ses « = » (collège seulement), le carré 
       const ecrit = espaces(CORE.formaterNombre(c.reponse));
       const textesAide = [...espaces(svgAide).matchAll(/>([^<]+)</g)].map(m => m[1].trim());
       if (!(c.module === "X1" && c.donnees.n <= 1)) assert.ok(!textesAide.includes(ecrit), `${c.texte} : l'aide écrit la réponse ${ecrit} (${textesAide.join(" | ")})`);
-      assert.ok(textesAide.some(t => t.includes("?")), `${c.texte} : l'aide a son « ? »`);
+      assert.ok(textesAide.some(t => t.includes("?")) || svgAide.includes("data-cherche"), `${c.texte} : l'aide a son « ? » (ou sa case vide)`);
       assert.ok(espaces(svgImage).includes(ecrit), `${c.texte} : la correction montre la réponse`);
     });
   });

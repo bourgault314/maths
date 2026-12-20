@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-2">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-3">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -349,11 +349,11 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-2"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-2"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-2"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-2"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-2"></script>
+  <script src="./defi_calcul_core.js?v=20261220-3"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-3"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-3"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-3"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-3"></script>
   <script>
     (() => {
       "use strict";
@@ -5786,8 +5786,11 @@
       // Seul le dessin change : la consigne (M1) reste, la place aussi (tous
       // les dessins d'un calcul ont la même taille).
       function dessinEcris(faites) {
-        const dessins = state.serie.apprends.ecris.dessins;
-        return dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
+        const ecris = state.serie.apprends.ecris;
+        const dessins = ecris.dessins;
+        const dessin = dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
+        const etape = ecris.etapes[faites];
+        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte) : dessin;
       }
       // Correctif du lot 6 « programmes 2 » : une consigne peut changer à
       // chaque ligne faite (`ecris.consignes[k]`) — « 3/5 = (3 × ?)/(5 × ?) »,
@@ -7971,7 +7974,7 @@
         const chiffres = (state.answer || "").replace(/[^0-9]/g, "");
         cases.forEach(texte => {
           const chiffre = chiffres[Number(texte.dataset.ordre)] || "";
-          texte.textContent = chiffre || "?";
+          texte.textContent = chiffre;
           texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }

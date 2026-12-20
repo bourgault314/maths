@@ -75,7 +75,7 @@ test("0,1 et 1/10 : le nombre cherché part du nombre écrit, arrive à 1, « ×
     assert.ok(Math.abs(aide.p - c.reponse) < 1e-9, c.texte);
     assert.equal(aide.operation, "×");
     const svgAide = AIDES.dessinerImage(aide);
-    assert.ok(textes(svgAide).includes("× ?"), `${c.texte} : la flèche est cachée`);
+    assert.ok(/>×<\/text><rect data-cherche=""/.test(svgAide) && !textes(svgAide).includes("× ?"), `${c.texte} : la flèche est cachée (une case vide, lot « des cases, plus de ? »)`);
     assert.ok(!textes(svgAide).includes("× 0"), c.texte);
     assert.ok(!aria(svgAide).includes(String(c.reponse).replace(".", ",")) || ecrit === 1, `${c.texte} : le lecteur d'écran ne dit pas la réponse`);
     const svgImage = AIDES.dessinerImage(CORE.imageDe(c));
@@ -237,6 +237,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261220-2/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261220-2/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261220-3/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261220-3/);
 });

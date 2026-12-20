@@ -79,8 +79,8 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-2`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261220-3`)));
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {
@@ -236,7 +236,7 @@ test("les aides : un dessin pour chaque calcul, ce qui est cherché en « ? », 
     const svg = AIDES.dessinerImage(f.aide(c));
     assert.ok(svg.startsWith("<svg"), `${cle} : ${c.texte}`);
     const textes = textesDe(svg);
-    assert.ok(textes.some(t => /\?/.test(t)), `${cle} : ${c.texte} : ce qui est cherché`);
+    assert.ok(textes.some(t => /\?/.test(t)) || svg.includes("data-cherche"), `${cle} : ${c.texte} : ce qui est cherché`); // (ou une case vide, lot « des cases, plus de ? »)
     assert.ok(!/\d\s*\/\s*\d/.test(textes.join(" ")), `${cle} : ${c.texte} : une barre oblique dans le dessin`);
     // (Les équations : la flèche de SPLAT, un arc, à gauche et à droite.)
     if (["E1-2", "E1-3", "E1-4", "E3-1"].includes(cle)) assert.ok((svg.match(/<path d="M[^"]*Q/g) || []).length >= 2, `${cle} : ${c.texte} : les flèches`);

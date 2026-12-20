@@ -745,6 +745,16 @@
       + `<line x1="14" y1="${y}" x2="${W - 14}" y2="${y}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
     const suivi = Array.isArray(o.enCours) || Boolean(o.directEnCours);
     const enCours = Array.isArray(o.enCours) ? o.enCours : [];
+    // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
+    // de « ? » sur la droite ; une case vide, déjà à la largeur de son
+    // nombre (rien ne bouge quand il est trouvé). `remplir` dit la case qui
+    // recopie ce qui est tapé : « p2 » (le point de rang 2), « s0 » (le
+    // saut 0), « » aucune. Sans `remplir`, la seule case cherchée, s'il n'y
+    // en a qu'une.)
+    const lesInconnues = [...(Array.isArray(o.inconnues) ? o.inconnues : []), ...(Number.isInteger(o.inconnue) ? [o.inconnue] : [])];
+    const lesMasques = o.sauts.map((saut, i) => (saut.masque && !saut.vide && !saut.cache ? i : -1)).filter(i => i >= 0);
+    const remplir = o.remplir !== undefined ? o.remplir
+      : lesInconnues.length + lesMasques.length === 1 ? (lesInconnues.length ? `p${lesInconnues[0]}` : `s${lesMasques[0]}`) : "";
     const premierEnCours = enCours.length ? Math.min(...enCours) : Infinity;
     o.sauts.forEach((saut, index) => {
       if (saut.cache) return;
@@ -776,7 +786,8 @@
         s += `<path ${arc} stroke="${couleur}" stroke-width="${gras ? 5.5 : 3.5}"${retour && !suivi ? ' stroke-dasharray="7 5"' : ""} marker-end="url(#${id}-${retour ? "o" : "b"})"/>`;
       }
       const texte = etiquetteSaut(saut);
-      const lw = Math.max(texte.length, saut.vide ? 3 : 0) * T.car + T.pilule;
+      const masque = saut.masque && !saut.vide;
+      const lw = Math.max(masque ? etiquetteSaut({val: saut.val}).length : texte.length, saut.vide ? 3 : 0) * T.car + T.pilule;
       // Le petit retour a son étiquette à côté, à droite : sur l'arc, elle
       // cacherait la pointe du grand saut.
       // Quand on ne fait que reculer (523 − 3 − 4), l'étiquette reste sur l'arc.
@@ -791,8 +802,17 @@
       const audessus = detour && o.boulier;
       const lx = dessus || audessus ? Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, mx)) : mx;
       const ly = dessus ? y - 8 - h - T.haut / 2 - 4 : audessus ? y - 8 - h - T.haut - 4 : y - 8 - h;
-      s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`
-        + `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
+      s += `<rect x="${lx - lw / 2}" y="${ly - T.haut / 2 - 2}" width="${lw}" height="${T.haut}" rx="${T.haut / 2}" fill="${retour ? "#fff3e0" : "#eaf2ff"}" stroke="${couleur}" stroke-width="${gras ? 3 : 2}"/>`;
+      if (masque) {
+        // « + □ » : le signe, puis une case vide à la place du nombre.
+        const gx = lx - lw / 2 + T.pilule / 2;
+        const bx = gx + 1.6 * T.car;
+        const bw = lx + lw / 2 - T.pilule / 2 + 4 - bx;
+        const miroir = remplir === `s${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
+        s += `<text x="${gx}" y="${ly + (g.serree ? 3 : 4)}" font-size="${T.saut}" fill="${couleur}">${saut.val < 0 ? "−" : "+"}</text>`
+          + `<rect data-cherche="" x="${bx}" y="${ly - T.haut / 2 + 1}" width="${bw}" height="${T.haut - 6}" rx="4" fill="#fff" stroke="${couleur}" stroke-width="2"/>`
+          + `<text${miroir} x="${bx + bw / 2}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut - 1}" font-weight="700" fill="${couleur}"></text>`;
+      } else s += `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
       if (etat) s += "</g>";
     });
     const inconnues = Array.isArray(o.inconnues) ? o.inconnues : [];
@@ -807,13 +827,13 @@
       }
       const inconnue = o.inconnue === index || inconnues.includes(index);
       const acquis = Array.isArray(o.acquis) && o.acquis.includes(index);
-      const texte = inconnue ? "?" : nombre(valeur);
-      const w = Math.max(T.mini, texte.length * T.carPoint + 18);
+      const texte = inconnue ? "" : nombre(valeur);
+      const w = Math.max(T.mini, nombre(valeur).length * T.carPoint + 18);
       const style = acquis ? ["#e5f7eb", "#147447", "#147447", 2.5] : inconnue ? ["#fff", "#0755b8", "#0755b8", 3.5] : ["#fff", "#9fb6c6", "#143451", 2];
       const hp = T.point + 13;
       s += `<line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`
-        + `<rect x="${x - w / 2}" y="${y + 15}" width="${w}" height="${hp}" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
-        + `<text x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>`;
+        + `<rect${inconnue ? ' data-cherche=""' : ""} x="${x - w / 2}" y="${y + 15}" width="${w}" height="${hp}" rx="8" fill="${style[0]}" stroke="${style[1]}" stroke-width="${style[3]}"/>`
+        + `<text${inconnue && remplir === `p${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${x}" y="${y + 5.5 + hp}" text-anchor="middle" font-size="${T.point}" fill="${style[2]}">${texte}</text>`;
     });
     // Lot C4a (planches 9 à 13, validées le 22/11) : deux sauts, et la
     // dizaine passée par le petit saut marquée d'un trait plus long et de
@@ -899,10 +919,13 @@
       const fond = e === "trouve" ? "#e5f7eb" : e === "garde" ? "#eef2f5" : "#fff";
       const bord = e === "cherche" ? "#0755b8" : e === "trouve" ? "#147447" : e === "garde" ? "#8a9caa" : "#143451";
       const encre = e === "trouve" ? "#147447" : e === "cherche" ? "#0755b8" : e === "garde" ? "#5b7286" : "#143451";
+      // (Lot « des cases, plus de ? », 19/12 : la cellule cherchée est une
+      // case vide ; en J'écris, ce que l'élève tape s'y écrit — o.remplir.)
       const texte = String(t);
-      const taille = texte === "?" ? 24 : texte.length > 4 ? 25 : 29;
-      return `<rect x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" ? 3 : 1.8}"/>`
-        + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + (texte === "?" ? 8 : 10)}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
+      const taille = texte.length > 4 ? 25 : 29;
+      const rect = `<rect${texte === "?" ? ' data-cherche=""' : ""} x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" || texte === "?" ? 3 : 1.8}"/>`;
+      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : "");
+      return rect + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
     };
     const ligne = (l, y, couleur) => {
       if (l.label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${l.label}</text>`;
@@ -1419,6 +1442,13 @@
     let s = `<svg class="dc-tableau" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${decrireTableau(o, plan)}">`
       + `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0755b8"/></marker></defs>`;
     let ordreBas = 0;
+    let ordreHaut = 0;
+    // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël : plus
+    // de « ? » ; des cases vides. `remplir` dit quelles cases recopient ce
+    // qui est tapé : « bas » (l'aide, et J'écris quand la ligne demande le
+    // nombre du bas), « haut » (J'écris de M3 : le résultat de la table),
+    // « etiquette » (le nombre de « × □ »). Les autres restent vides.)
+    const remplir = o.remplir !== undefined ? o.remplir : Array.isArray(o.trouves) ? "" : o.masque && !o.etiquetteTrouvee && !o.inconnue ? "etiquette" : "bas";
     plan.colonnes.forEach(rang => {
       const nom = RANGS[rang];
       const coupure = nom.indexOf(" de ");
@@ -1430,10 +1460,11 @@
       // M3 (modules lot 3) : dans J'écris, le nombre du haut est le
       // résultat de la table, que l'élève écrit d'abord — « ? » tant qu'il
       // ne l'a pas trouvé (`haut: "cherche"`), en vert ensuite (« trouve »).
-      const chiffreHaut = plan.haut.has(rang) ? (o.haut === "cherche" ? "?" : plan.haut.get(rang)) : "";
+      const chiffreHaut = plan.haut.has(rang) ? (o.haut === "cherche" ? "" : plan.haut.get(rang)) : "";
       const hautVert = o.haut === "trouve" && plan.haut.has(rang);
       const hautBleu = o.haut === "cherche" && plan.haut.has(rang);
-      s += `<rect x="${x(rang) + 1}" y="${yHaut}" width="${C - 2}" height="${R}" rx="9" fill="${hautVert ? "#e5f7eb" : hautBleu ? "#fff" : "#e9eef2"}" stroke="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}" stroke-width="${hautVert ? 2.5 : 2}"/>`
+      s += `<rect${hautBleu ? ' data-cherche=""' : ""} x="${x(rang) + 1}" y="${yHaut}" width="${C - 2}" height="${R}" rx="9" fill="${hautVert ? "#e5f7eb" : hautBleu ? "#fff" : "#e9eef2"}" stroke="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}" stroke-width="${hautVert ? 2.5 : 2}"/>`
+        + (hautBleu && remplir === "haut" ? `<text class="dc-tf-a-remplir" data-ordre="${ordreHaut++}" x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>` : "")
         + (chiffreHaut ? `<text x="${cx}" y="${yHaut + 33}" text-anchor="middle" font-size="${hautBleu ? 22 : 27}"${hautVert ? ' font-weight="700"' : ""} fill="${hautVert ? "#147447" : hautBleu ? "#0755b8" : "#143451"}">${chiffreHaut}</text>` : "");
       const zero = plan.zeros.includes(rang);
       const fleche = plan.fleches.find(f => f.vers === rang);
@@ -1444,16 +1475,16 @@
       // a remplies en écrivant une égalité juste — elles s'écrivent, en vert.
       const trouve = Boolean(o.inconnue && Array.isArray(o.trouves) && o.trouves.includes(rang) && (fleche || zero));
       const cherche = o.inconnue && (fleche || zero) && !trouve;
-      const chiffreBas = cherche ? "?" : fleche ? fleche.chiffre : zero ? "0" : "";
+      const chiffreBas = cherche ? "" : fleche ? fleche.chiffre : zero ? "0" : "";
       s += zero
-        ? `<rect x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
-        : `<rect x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
+        ? `<rect${cherche ? ' data-cherche=""' : ""} x="${x(rang) + 1.5}" y="${yBas + .5}" width="${C - 3}" height="${R - 1}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${trouve ? "#147447" : "#0755b8"}" stroke-width="3" stroke-dasharray="6 4"/>`
+        : `<rect${cherche ? ' data-cherche=""' : ""} x="${x(rang) + 1}" y="${yBas}" width="${C - 2}" height="${R}" rx="9" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${cherche ? "#0755b8" : trouve ? "#147447" : "#143451"}" stroke-width="${trouve ? 2.5 : 2}"/>`;
       // Lot « aides validées » (A-2, 15/12/2026, idée de Gwenaël du 07/12) :
       // dans l'aide (pas dans J'écris, où l'on tape autre chose), chaque « ? »
       // du bas porte son rang, de gauche à droite — la page y écrit les
       // chiffres tapés, au fur et à mesure (la virgule ne prend pas de case).
-      const aRemplir = cherche && !Array.isArray(o.trouves) ? ` class="dc-tf-a-remplir" data-ordre="${ordreBas++}"` : "";
-      if (chiffreBas) s += `<text${aRemplir} x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
+      if (cherche && remplir === "bas") s += `<text class="dc-tf-a-remplir" data-ordre="${ordreBas++}" x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>`;
+      if (chiffreBas) s += `<text x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
     });
     // La virgule, fixe, au même endroit dans les deux rangées.
     if (plan.colonnes.includes(-1)) {
@@ -1467,9 +1498,92 @@
     });
     const lx = gaucheEtiquette ? B + lw / 2 : W - B - lw / 2;
     const verte = Boolean(o.masque && o.etiquetteTrouvee);
-    s += `<rect x="${lx - lw / 2}" y="${yHaut + R + G / 2 - 13}" width="${lw}" height="26" rx="13" fill="${verte ? "#e5f7eb" : "#eaf2ff"}" stroke="${verte ? "#147447" : "#0755b8"}" stroke-width="${verte ? 2.5 : 2}"/>`
-      + `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
+    s += `<rect x="${lx - lw / 2}" y="${yHaut + R + G / 2 - 13}" width="${lw}" height="26" rx="13" fill="${verte ? "#e5f7eb" : "#eaf2ff"}" stroke="${verte ? "#147447" : "#0755b8"}" stroke-width="${verte ? 2.5 : 2}"/>`;
+    // (Lot « des cases » : « × □ », « × 10^□ » — une petite case vide dans
+    // la pilule, à la place du « ? » ; elle recopie ce qui est tapé quand la
+    // ligne demande ce nombre.)
+    if (o.masque && !o.etiquetteTrouvee) {
+      const yc = yHaut + R + G / 2;
+      const avant = cachee ? `${o.operation} 10` : o.operation;
+      const aw = Array.from(avant).length * 9.5 + 4;
+      const gx = lx - lw / 2 + 8;
+      const [bx, by, bw, bh, taille] = cachee ? [gx + aw + 1, yc - 12, 18, 15, 12] : [gx + aw + 2, yc - 9, Math.max(22, lw - aw - 18), 18, 14];
+      // (Le nombre tapé ne s'y écrit que s'il tient dans la case : la pilule
+      // garde sa largeur, le dessin ne bouge pas.)
+      const tient = Array.from(nombre(o.p).replace(/\s/g, "")).length * taille * 0.6 <= bw - 4;
+      const miroir = remplir === "etiquette" && tient ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
+      return s + `<text x="${gx}" y="${yc + 6}" font-size="16" fill="#0755b8">${avant}</text>`
+        + `<rect data-cherche="" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#0755b8" stroke-width="2"/>`
+        + `<text${miroir} x="${bx + bw / 2}" y="${by + bh - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="#0755b8"></text></svg>`;
+    }
+    s += `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
     return s + "</svg>";
+  }
+
+  // (Lot « des cases, plus de ? ») J'écris : le dessin d'une ligne, avec les
+  // cases qui recopient ce qui est tapé — celles qui attendent exactement la
+  // réponse de la ligne (le nombre du bas, celui du haut, ou celui de la
+  // pilule). Les autres cases restent vides. Le dessin n'est pas changé.
+  function avecCasesARemplir(dessin, reponse, texte) {
+    const r = Number(reponse);
+    if (!dessin || typeof dessin !== "object" || (!Number.isFinite(r) && !/□\/□/.test(String(texte || "")))) return dessin;
+    const meme = v => Number.isFinite(Number(v)) && Math.abs(Number(v) - r) < 1e-9;
+    const voir = x => {
+      if (Array.isArray(x)) { const y = x.map(voir); return y.some((v, i) => v !== x[i]) ? y : x; }
+      if (!x || typeof x !== "object") return x;
+      if (x.outil === "tableau-fleches") {
+        const remplir = x.inconnue && meme(x.arrivee) && x.haut !== "cherche" ? "bas"
+          : x.haut === "cherche" && meme(x.depart) ? "haut"
+            : x.masque && !x.etiquetteTrouvee && meme(x.p) ? "etiquette" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "droite-sauts" && Array.isArray(x.sauts)) {
+        const valeurs = [x.depart];
+        x.sauts.forEach(saut => valeurs.push(valeurs[valeurs.length - 1] + saut.val));
+        const inconnues = [...(Array.isArray(x.inconnues) ? x.inconnues : []), ...(Number.isInteger(x.inconnue) ? [x.inconnue] : [])];
+        const point = inconnues.filter(i => meme(valeurs[i])).sort((a, b) => a - b)[0];
+        const saut = x.sauts.findIndex(sa => sa.masque && !sa.vide && !sa.cache && meme(Math.abs(sa.val)));
+        const remplir = point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "barres" && x.masque) {
+        const morceaux = x.morceaux && x.morceaux.length ? x.morceaux : [x.n];
+        const moitie = x.sorte === "moitie";
+        const trouves = Array.isArray(x.trouves) ? x.trouves : [];
+        const morceau = morceaux.findIndex((m, i) => !trouves.includes(i) && meme(moitie ? m / 2 : m * 2));
+        const remplir = morceau >= 0 ? `m${morceau}` : !x.fini && meme(moitie ? x.n / 2 : x.n * 2) ? "total" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "deux-barres" && x.masque && Array.isArray(x.cherche)) {
+        const [ligne, i] = x.cherche;
+        const valeur = (x[ligne] || [])[i];
+        const [ha, hb] = x.haut;
+        const [bc, bd] = x.bas;
+        const ecart = x.sorte === "somme" ? Math.abs(ha - bc) : Math.abs(bd - hb);
+        const remplir = meme(valeur) && !x.fini ? "case" : x.sorte === "somme" && meme(ecart) ? "ecart" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "barre-droite") {
+        // La graduation cachée qui vaut la réponse ; ou le numérateur cherché
+        // sous la barre (« ?/12 », 12 parts par unité), quand la ligne
+        // demande des douzièmes (« … = □/12 »).
+        const caches = [].concat(x.cache === null || x.cache === undefined ? [] : x.cache);
+        const m = x.bas && !x.bas.trouve && !x.bas.masque ? /^\?\/(\d+)$/.exec(String(x.bas.texte)) : null;
+        const bas = m && Number(m[1]) === x.d && meme(x.bas.a - x.bas.de) && (texte === undefined || String(texte).includes(`□/${m[1]}`));
+        const deux = x.bas && !x.bas.trouve && !x.bas.masque && String(x.bas.texte) === "?/?" && String(texte || "").includes("□/□");
+        const remplir = caches.find(k => meme(k)) !== undefined ? caches.find(k => meme(k)) : bas ? "bas" : deux ? "bas2" : "";
+        return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "tableau-rang" && x.res) {
+        const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
+        return Object.assign({}, x, {remplir: cherchees === 1});
+      }
+      let change = false;
+      const copie = {};
+      Object.keys(x).forEach(k => { copie[k] = voir(x[k]); if (copie[k] !== x[k]) change = true; });
+      return change ? copie : x;
+    };
+    return voir(dessin);
   }
 
   // Le même tableau, en mots, pour un lecteur d'écran (sans la réponse
@@ -1562,7 +1676,9 @@
   // (Lot « aides de la recherche » V4, V5 : l'état « encours » — la case
   // de la question qui se joue, vide, au bord bleu épais, dessiné par-dessus
   // ses voisines.)
-  function casesSvg(x, y, largeurs, textes, inconnue = false) {
+  // (Lot « des cases, plus de ? », 19/12 : `miroir[i]` — la case i, vide,
+  // écrit ce que l'élève tape.)
+  function casesSvg(x, y, largeurs, textes, inconnue = false, miroir = false) {
     let s = "";
     let bords = "";
     let xx = x;
@@ -1572,6 +1688,7 @@
       s += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
       if (etat === "encours") bords += `<rect x="${xx}" y="${y}" width="${w}" height="${BARRES.rang}" fill="none" stroke="#0755b8" stroke-width="3.5"/>`;
       if (textes[i]) s += `<text x="${xx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="${textes[i].length > 4 ? 16 : 19}"${etat === "trouve" ? ' font-weight="700"' : ""} fill="${etat === "trouve" ? "#147447" : "#143451"}">${textes[i]}</text>`;
+      else if (miroir && miroir[i]) s += `<text class="dc-miroir" data-case="seul" data-vide="" x="${xx + w / 2}" y="${y + 30}" text-anchor="middle" font-size="19" font-weight="700" fill="#0755b8"></text>`;
       xx += w;
     });
     return s + bords;
@@ -1582,14 +1699,19 @@
   // une seule part sortait du dessin à gauche. `bornes` : la case de
   // l'étiquette reste entre ces deux abscisses ; la pointe de l'accolade,
   // elle, ne bouge pas.)
+  // (Lot « des cases, plus de ? », 19/12 : texte = {attendu, miroir} — une
+  // case vide de la largeur de la réponse, qui ne bouge pas quand elle
+  // s'écrit ; `miroir` : ce que l'élève tape s'y écrit.)
   function accolade(x1, x2, y, texte, inconnue, trouve = false, bornes = null) {
+    const vide = texte && typeof texte === "object" ? texte : null;
+    if (vide) texte = "";
     const mx = (x1 + x2) / 2;
-    const lw = Math.max(46, texte.length * 11 + 18);
+    const lw = Math.max(46, (vide ? String(vide.attendu).length : texte.length) * 11 + 18);
     const cx = bornes ? Math.min(Math.max(mx, bornes[0] + lw / 2), bornes[1] - lw / 2) : mx;
     const bord = inconnue ? "#0755b8" : trouve ? "#147447" : "#143451";
     return `<path d="M${x1} ${y} Q${x1} ${y + 9} ${x1 + 10} ${y + 9} L${mx - 8} ${y + 9} Q${mx} ${y + 9} ${mx} ${y + 17} Q${mx} ${y + 9} ${mx + 8} ${y + 9} L${x2 - 10} ${y + 9} Q${x2} ${y + 9} ${x2} ${y}" fill="none" stroke="#143451" stroke-width="2.5"/>`
-      + `<rect x="${cx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
-      + `<text x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${trouve ? "#147447" : "#143451"}">${texte}</text>`;
+      + `<rect${vide ? ' data-cherche=""' : ""} x="${cx - lw / 2}" y="${y + 20}" width="${lw}" height="30" rx="8" fill="${trouve ? "#e5f7eb" : "#fff"}" stroke="${bord}" stroke-width="${inconnue || trouve ? 3 : 2}"/>`
+      + `<text${vide && vide.miroir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${vide ? "#0755b8" : trouve ? "#147447" : "#143451"}">${texte}</text>`;
   }
 
   // Une accolade au-dessus de [x1, x2] : le nombre de départ.
@@ -1627,6 +1749,13 @@
     });
     // (V5 : `enCours`, le morceau de la question qui se joue.)
     const etats = morceaux.map((_, i) => (ecrit && o.enCours === i && !vu(i) ? "encours" : etat(vu(i))));
+    // (Lot « des cases, plus de ? », 19/12 : plus de « ? » sous l'accolade,
+    // une case vide ; `remplir` — « total » : l'accolade écrit ce que
+    // l'élève tape, « m1 » : les cases du morceau 1 ; sans J'écris,
+    // l'accolade, c'est la réponse.)
+    const remplir = o.remplir !== undefined ? o.remplir : ecrit ? "" : "total";
+    const sousAccolade = () => (finiVu ? nombre(reponse) : {attendu: nombre(reponse), miroir: remplir === "total"});
+    const enMiroir = morceaux.map((_, i) => remplir === `m${i}`);
     // (Lot 7b, D8 : un nombre à virgule — « 0,05 » — a besoin d'une case
     // plus large que « 3 » ; les entiers de M1 gardent leurs largeurs.)
     const tousLesTextes = [...connu.map(c => c.texte), ...morceaux.map(m => nombre(moitie ? m / 2 : m * 2)), nombre(reponse)];
@@ -1649,7 +1778,7 @@
       s += titre(gauche, L) + casesSvg(gauche, y1, largeurs, connu.map(c => c.texte));
       let y = y1 + BARRES.rang;
       if (rangees === 3) {
-        s += casesSvg(gauche, y, demis, textesDemis, ecrit ? etats.flatMap(e => [e, e]) : cache);
+        s += casesSvg(gauche, y, demis, textesDemis, ecrit ? etats.flatMap(e => [e, e]) : cache, enMiroir.flatMap(m => [m, m]));
         y += BARRES.rang;
       }
       const uneMoitie = largeurs.map(w => w / 2);
@@ -1659,9 +1788,10 @@
       const barreVue = i => (rangees === 3 ? finiVu : vu(i) || finiVu);
       const textesMoitie = morceaux.map((m, i) => (barreVue(i) ? nombre(m / 2) : ""));
       const etatsMoitie = ecrit ? morceaux.map((_, i) => etat(barreVue(i))) : cache;
-      s += casesSvg(gauche, y, uneMoitie, textesMoitie, etatsMoitie) + casesSvg(gauche + L / 2, y, uneMoitie, textesMoitie, etatsMoitie);
+      const miroirMoitie = rangees === 3 ? false : enMiroir;
+      s += casesSvg(gauche, y, uneMoitie, textesMoitie, etatsMoitie, miroirMoitie) + casesSvg(gauche + L / 2, y, uneMoitie, textesMoitie, etatsMoitie, miroirMoitie);
       s += `<line x1="${gauche + L / 2}" y1="${y}" x2="${gauche + L / 2}" y2="${y + BARRES.rang + 4}" stroke="#143451" stroke-width="5"/>`;
-      s += accolade(gauche + 2, gauche + L / 2 - 2, y + BARRES.rang + 4, finiVu ? nombre(reponse) : "?", !finiVu, ecrit && finiVu);
+      s += accolade(gauche + 2, gauche + L / 2 - 2, y + BARRES.rang + 4, sousAccolade(), !finiVu, ecrit && finiVu);
     } else {
       // Le double (choix de Gwenaël, 31/10) : trois rangées collées. Le
       // nombre deux fois (10 | 7 | 10 | 7), puis les mêmes morceaux rangés
@@ -1681,8 +1811,8 @@
         y += BARRES.rang;
       }
       const largeursDoubles = morceaux.map((_, i) => largeursPaires[2 * i] + largeursPaires[2 * i + 1]);
-      s += casesSvg(gauche, y, largeursDoubles, cherche.map(c => c.texte), ecrit ? etats : cache);
-      s += accolade(gauche + 2, droite - 2, y + BARRES.rang + 4, finiVu ? nombre(reponse) : "?", !finiVu, ecrit && finiVu);
+      s += casesSvg(gauche, y, largeursDoubles, cherche.map(c => c.texte), ecrit ? etats : cache, enMiroir);
+      s += accolade(gauche + 2, droite - 2, y + BARRES.rang + 4, sousAccolade(), !finiVu, ecrit && finiVu);
     }
     return s + "</svg>";
   }
@@ -2595,8 +2725,9 @@
   // sous leur place —, un « = » en colonne devant chaque ligne après la
   // première, comme au cahier, et une dernière ligne « = □ » sous la
   // dernière accolade. Plus de « ? » sous les accolades : la case de la
-  // ligne d'après EST la réponse de l'accolade. Caché, une seule case dit
-  // « ? » (celle qu'on cherche maintenant) ; les suivantes sont vides ;
+  // ligne d'après EST la réponse de l'accolade. Caché, la case qu'on cherche
+  // maintenant a le bord bleu (vide, elle recopie ce qui est tapé : plus de
+  // « ? » depuis le 19/12) ; les suivantes sont vides ;
   // les trouvées s'écrivent en vert. (Avant : la valeur dans une étiquette
   // sous l'accolade ET une case « ? » plus bas, des « ? » de valeurs
   // différentes.)
@@ -2759,13 +2890,21 @@
           const [li, ki] = l.origines[venu];
           const etat = etatDe(`${li}-${ki}`);
           const [fond, bord, ink] = COULEURS[etat];
-          texte = etat === "cherche" ? "?" : etat === "vide" ? "" : t;
+          texte = etat === "cherche" || etat === "vide" ? "" : t;
           encre = ink;
           if (tape && etat === "cherche") {
             s += caseATaper(x + 3, y0, ws[k] - 6, 42, police);
             return;
           }
-          s += `<rect x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : 2.5}"/>`;
+          s += `<rect${etat === "cherche" ? ' data-cherche=""' : ""} x="${x + 3}" y="${y0}" width="${ws[k] - 6}" height="42" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${etat === "vide" ? 2 : etat === "cherche" ? 3 : 2.5}"/>`;
+          // (Lot « des cases, plus de ? », 19/12/2026, demande de Gwenaël :
+          // la case cherchée est vide, bord bleu, et recopie ce que l'élève
+          // tape en bas, chiffre après chiffre — `dc-miroir`, comme le
+          // rectangle et la barre du lot A.)
+          if (etat === "cherche") {
+            s += `<text class="dc-miroir" data-case="seul" data-vide="" x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}" font-weight="700" fill="#0755b8"></text>`;
+            return;
+          }
         }
         if (texte) s += `<text x="${x + ws[k] / 2}" y="${y0 + 31}" text-anchor="middle" font-size="${police}"${/^[()×÷+−]$/.test(t) ? ' font-weight="400"' : ' font-weight="700"'} fill="${encre}">${texte}</text>`;
       });
@@ -2826,25 +2965,32 @@
     const etapeVue = !cache || (ecrit && (Number(o.trouves) >= 1 || Boolean(o.fini)));
     const [ligneCherche, caseCherche] = o.cherche;
     const estCherche = (ligne, i) => ligne === ligneCherche && i === caseCherche;
-    const texteDe = (ligne, i, v) => (estCherche(ligne, i) && !finiVu ? "?" : nombre(v));
+    // (Lot « des cases, plus de ? », 19/12 : la case cherchée reste vide ;
+    // `remplir` — « case » : elle écrit ce que l'élève tape, « ecart » :
+    // la case sous l'accolade du bout qui manque ; sans J'écris, la case.)
+    const texteDe = (ligne, i, v) => (estCherche(ligne, i) && !finiVu ? "" : nombre(v));
+    const remplir = o.remplir !== undefined ? o.remplir : ecrit ? "" : "case";
+    const MIROIR = ' class="dc-miroir" data-case="seul" data-vide=""';
     const etatDe = (ligne, i) => (estCherche(ligne, i) ? (!cache ? "" : finiVu ? "trouve" : "cherche") : "");
     const y1 = 46;
     const y2 = y1 + R;
     const H = y2 + R + 62;
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireDeuxBarres(o)}">`;
     s += `<defs><pattern id="dc-retire" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(135)"><rect width="16" height="16" fill="#e5e7eb"/><rect width="8" height="16" fill="#b7bcc4"/></pattern></defs>`;
-    const caseSvg = (x, y, w, texte, etat, retire = false) => {
+    const caseSvg = (x, y, w, texte, etat, retire = false, perles = false) => {
       const fond = retire ? "url(#dc-retire)" : etat === "cherche" ? "#f3f6fa" : etat === "trouve" ? "#e5f7eb" : "#fff";
       const encre = etat === "trouve" ? "#147447" : etat === "cherche" ? "#0755b8" : retire ? "#4d575d" : "#143451";
-      let t = `<rect x="${x}" y="${y}" width="${w}" height="${R}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
+      const vide = etat === "cherche" && !texte && !perles;
+      let t = `<rect${vide ? ' data-cherche=""' : ""} x="${x}" y="${y}" width="${w}" height="${R}" fill="${fond}" stroke="#143451" stroke-width="2.5"/>`;
       if (texte) t += `<text x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="${texte.length > 4 ? 19 : 22}" font-weight="700" fill="${encre}">${texte}</text>`;
+      else if (vide && remplir === "case") t += `<text${MIROIR} x="${x + w / 2}" y="${y + 34}" text-anchor="middle" font-size="22" font-weight="700" fill="#0755b8"></text>`;
       return t;
     };
     // Le contour de la case cherchée, par-dessus (sinon les cases voisines
     // couvrent son bord bleu).
     const contour = (x, y, w, etat) => (etat ? `<rect x="${x}" y="${y}" width="${w}" height="${R}" fill="none" stroke="${etat === "trouve" ? "#147447" : "#0755b8"}" stroke-width="3.5"/>` : "");
     let dessus = "";
-    if (o.sorte === "tout" && o.perles) return s + barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) + "</svg>";
+    if (o.sorte === "tout" && o.perles) return s + barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu, miroir: remplir === "case" ? MIROIR : ""}) + "</svg>";
     if (o.sorte === "tout") {
       s += caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
       dessus += contour(gauche, y1, L, etatDe("haut", 0));
@@ -2873,7 +3019,7 @@
       s += dessus;
       s += `<line x1="${gauche + wa}" y1="${y2}" x2="${gauche + wa}" y2="${y2 + R}" stroke="#143451" stroke-width="2" stroke-dasharray="5 4"/>`;
       const [x1, x2] = [Math.min(gauche + wa, gauche + wc), Math.max(gauche + wa, gauche + wc)];
-      s += accolade(x1 + 1, x2 - 1, y2 + R + 4, etapeVue ? nombre(ecart) : "?", cache && !etapeVue, ecrit && etapeVue);
+      s += accolade(x1 + 1, x2 - 1, y2 + R + 4, etapeVue ? nombre(ecart) : {attendu: nombre(ecart), miroir: remplir === "ecart"}, cache && !etapeVue, ecrit && etapeVue);
       s += `<text x="${gauche + L / 2}" y="${y1 - 14}" text-anchor="middle" font-size="18" fill="#5b7286">deux barres de la même longueur</text>`;
       return s + "</svg>";
     }
@@ -2905,7 +3051,7 @@
   // depuis la gauche) ; ce qu'on cherche, des ronds vides en pointillés
   // bleus (des perles quand c'est trouvé) ; les nombres SOUS la barre. Les
   // cases ont la largeur de leurs perles. La barre du haut ne change pas.
-  function barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu}) {
+  function barresEnPerles(o, {caseSvg, contour, texteDe, etatDe, y1, y2, R, L, gauche, finiVu, miroir = ""}) {
     let s = caseSvg(gauche, y1, L, texteDe("haut", 0, o.haut[0]), etatDe("haut", 0));
     let dessus = contour(gauche, y1, L, etatDe("haut", 0));
     const total = o.bas.reduce((a, b) => a + b, 0) || 1;
@@ -2916,7 +3062,7 @@
     o.bas.forEach((v, i) => {
       const w = pas * v;
       const etat = etatDe("bas", i);
-      s += caseSvg(x, y2, w, "", etat);
+      s += caseSvg(x, y2, w, "", etat, false, true);
       dessus += contour(x, y2, w, etat);
       const vide = etat === "cherche" || (o.cherche[0] === "bas" && o.cherche[1] === i && !finiVu);
       for (let k = 0; k < v; k += 1) {
@@ -2929,8 +3075,11 @@
         rang += 1;
       }
       const texte = texteDe("bas", i, v);
-      const encre = etat === "trouve" ? "#147447" : texte === "?" ? "#0755b8" : "#143451";
-      s += `<text x="${x + w / 2}" y="${y2 + R + 26}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${texte}</text>`;
+      // (Lot « des cases, plus de ? » : le nombre cherché, une case vide sous ses perles.)
+      const caseVide = vide && !texte;
+      const encre = etat === "trouve" ? "#147447" : caseVide ? "#0755b8" : "#143451";
+      if (caseVide) s += `<rect data-cherche="" x="${x + w / 2 - 23}" y="${y2 + R + 5}" width="46" height="30" rx="8" fill="#fff" stroke="#0755b8" stroke-width="3"/>`;
+      s += `<text${caseVide ? miroir : ""} x="${x + w / 2}" y="${y2 + R + 26}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${texte}</text>`;
       x += w;
     });
     return s + dessus;
@@ -4365,16 +4514,24 @@
   // texte (centrée sur y).
   // (Lot « le dessin se construit » : le « ? » du dessin qui recopie ce que
   // l'élève tape dans la case `numero` du calcul — la page le remplit.)
-  const miroirSvg = (svg, numero) => (numero === undefined ? svg : svg.replace("<text ", `<text class="dc-miroir" data-case="${numero}" `));
-  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre} = {}) {
+  // (Lot « des cases, plus de ? », 19/12 : un texte vide — la case du dessin
+  // sans « ? » — reste vide tant que l'élève n'a rien tapé, `data-vide`.)
+  const miroirSvg = (svg, numero) => (numero === undefined ? svg : svg.replace(/<text ([^>]*)>(\?|)<\/text>|<text /, (tout, attributs, contenu) => (attributs === undefined
+    ? `<text class="dc-miroir" data-case="${numero}" `
+    : `<text class="dc-miroir" data-case="${numero}"${contenu ? "" : ' data-vide=""'} ${attributs}>${contenu}</text>`)));
+  // (Lot « des cases, plus de ? » : `cases` — un « ? » devient une petite
+  // case vide, à la place du nombre.)
+  function etiquetteSvg(x, y, texte, {taille = 18, encre = FRACTIONS.encre, cases = false} = {}) {
     const t = String(texte);
     const m = /^(\?|\d+)\/(\?|\d+)$/.exec(t);
     const couleur = valeur => (valeur === "?" ? FRACTIONS.cherche : encre);
-    if (!m) return `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${t}</text>`;
-    const w = Math.max(m[1].length, m[2].length) * taille * .62 + 6;
-    return `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${m[1]}</text>`
+    const montre = valeur => (cases && valeur === "?" ? "" : valeur);
+    const petiteCase = (cy, valeur) => (cases && valeur === "?" ? `<rect data-cherche="" x="${x - taille * .7}" y="${(cy - taille * .88).toFixed(2)}" width="${(taille * 1.4).toFixed(2)}" height="${(taille * 1.08).toFixed(2)}" rx="4" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2"/>` : "");
+    if (!m) return petiteCase(y + taille * .36, t) + `<text x="${x}" y="${y + taille * .36}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(t)}">${montre(t)}</text>`;
+    const w = Math.max(m[1].length, m[2].length, cases ? 2 : 0) * taille * .62 + 6;
+    return petiteCase(y - 3, m[1]) + `<text x="${x}" y="${y - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[1])}">${montre(m[1])}</text>`
       + `<line x1="${x - w / 2}" y1="${y + 1}" x2="${x + w / 2}" y2="${y + 1}" stroke="${encre}" stroke-width="2"/>`
-      + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${m[2]}</text>`;
+      + petiteCase(y + taille + 1, m[2]) + `<text x="${x}" y="${y + taille + 1}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur(m[2])}">${montre(m[2])}</text>`;
   }
   // « 3/4 » se lit « 3 quarts » (lot 7e : le livret de CE1 déconseille
   // « 3 sur 4 », qui fait voir deux entiers séparés).
@@ -4405,7 +4562,9 @@
   // 1/d) ; ils remplacent les entiers. Les graduations franchies portent
   // leur décimal, celle qu'on cherche « ? » (décision du 04/11, 20 h 15).
   const estCachee = (k, cache) => (Array.isArray(cache) ? cache.includes(k) : k === cache);
-  function droiteSvg(y, a, d, {cache = null, ecrits = {}, hautEtiquettes = 24, entiers = 0, nombres = null} = {}) {
+  // (Lot « des cases, plus de ? », 19/12 : la graduation cachée, une case
+  // vide ; `remplir` — l'entier dont la case écrit ce que l'élève tape.)
+  function droiteSvg(y, a, d, {cache = null, ecrits = {}, hautEtiquettes = 24, entiers = 0, nombres = null, remplir = null} = {}) {
     const {gauche: G, longueur: L, encre} = FRACTIONS;
     const u = L / a;
     let s = `<line x1="${G}" y1="${y}" x2="${G + L + 12}" y2="${y}" stroke="${encre}" stroke-width="2.4"/>`
@@ -4418,7 +4577,7 @@
       nombres.forEach(n => {
         const x = G + n.k * u / d;
         if (n.cherche) {
-          s += `<rect x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "?", {taille: 17});
+          s += `<rect data-cherche="" x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "", {taille: 17});
         } else {
           s += etiquetteSvg(x, y + 24, n.texte, {taille: String(n.texte).length > 3 ? 14 : 16, encre: n.trouve ? FRACTIONS.trouve : encre});
         }
@@ -4431,7 +4590,8 @@
       const ecrit = ecrits[k];
       // (Lot V2b : « □ < 43/8 < □ » — deux entiers cachés.)
       if (estCachee(k, cache)) {
-        s += `<rect x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + etiquetteSvg(x, y + 25, "?", {taille: 17});
+        const vide = etiquetteSvg(x, y + 25, "", {taille: 17, encre: FRACTIONS.cherche});
+        s += `<rect data-cherche="" x="${(x - 14).toFixed(2)}" y="${y + 13}" width="28" height="24" rx="6" fill="#fff" stroke="${FRACTIONS.cherche}" stroke-width="2.6"/>` + (remplir === k ? miroirSvg(vide, "seul") : vide);
       } else if (ecrit) {
         s += etiquetteSvg(x, y + 30, ecrit.texte, {taille: 16, encre: ecrit.trouve ? FRACTIONS.trouve : encre});
       } else {
@@ -4509,7 +4669,7 @@
         // (Lot « le dessin se construit » : l'entier trouvé, « 3/3 = 1 ».)
         + (h.egal !== undefined ? `<text x="${((x1 + x2) / 2 + 16).toFixed(2)}" y="${String(h.texte).includes("/") ? yb - 22 : yb - 14}" text-anchor="start" font-size="17" font-weight="800" fill="${couleur}">= ${nombre(h.egal)}</text>` : "");
     });
-    const droite = droiteSvg(yb + R + 14, a, d, {cache: o.cache, ecrits: o.ecrits || {}, hautEtiquettes: o.hautEtiquettes || 24, entiers, nombres: o.nombres || null});
+    const droite = droiteSvg(yb + R + 14, a, d, {cache: o.cache, ecrits: o.ecrits || {}, hautEtiquettes: o.hautEtiquettes || 24, entiers, nombres: o.nombres || null, remplir: Number.isInteger(o.remplir) ? o.remplir : null});
     s += droite.svg;
     let H = droite.bas + 4;
     if (o.bas) {
@@ -4524,7 +4684,12 @@
       // (Lot « le dessin se construit » : la boîte cachée garde sa place.)
       if (!o.bas.masque) s += `<path d="M${x1.toFixed(2)} ${ya} Q${x1.toFixed(2)} ${ya + 7} ${(x1 + 7).toFixed(2)} ${ya + 7} L${(mx - 6).toFixed(2)} ${ya + 7} Q${mx.toFixed(2)} ${ya + 7} ${mx.toFixed(2)} ${ya + 13} Q${mx.toFixed(2)} ${ya + 7} ${(mx + 6).toFixed(2)} ${ya + 7} L${(x2 - 7).toFixed(2)} ${ya + 7} Q${x2.toFixed(2)} ${ya + 7} ${x2.toFixed(2)} ${ya}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
         + `<rect x="${(mx - lw / 2).toFixed(2)}" y="${ya + 15}" width="${lw}" height="${lh}" rx="8" fill="#fff" stroke="${bord}" stroke-width="${o.bas.cherche || o.bas.trouve ? 2.8 : 2}"/>`
-        + miroirSvg(etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre}), o.bas.miroir);
+        + miroirSvg(etiquetteSvg(mx, ya + 15 + (fraction ? 20 : 14), o.bas.texte, {taille: 17, encre: o.bas.trouve ? FRACTIONS.trouve : encre, cases: true}), o.bas.miroir !== undefined ? o.bas.miroir : o.remplir === "bas" ? "seul" : undefined)
+          // (« ?/? » : numérateur et dénominateur tapés, les cases 0 et 1.)
+          .replace(o.remplir === "bas2" && o.bas.miroir === undefined ? /<text ([^>]*)><\/text>/g : /$^/, (() => {
+            let n = 0;
+            return (tout, attributs) => `<text class="dc-miroir" data-case="${n++}" data-vide="" ${attributs}></text>`;
+          })());
       H = ya + 15 + lh + 4;
     }
     return `<svg class="dc-fractions" viewBox="0 0 ${FRACTIONS.largeur} ${Math.ceil(H)}" role="img" aria-label="${decrireBarreDroite(o)}">${s}</svg>`;
@@ -9956,6 +10121,7 @@
     facteursRegroupes,
     barrePartagee,
     parenthesesEscalier,
+    avecCasesARemplir,
     tableProduits,
     foisPart,
     sautsComptes,

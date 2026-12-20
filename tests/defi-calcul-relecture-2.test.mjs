@@ -46,11 +46,13 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
   const a = apprends("A1-6");
   assert.deepEqual(a.textes.map(espaces), ["3 + □ = 10", "4 + □ = 10", "10 = 8 + □"], "trois compléments, plus de somme");
   assert.equal(a.represente.outil, "deux-barres");
-  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)), ["10", "4", "?"]);
+  // (Lot « des cases, plus de ? », 19/12 : la case cherchée vide.)
+  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)).filter(Boolean), ["10", "4"]);
+  assert.ok(AIDES.dessinerImage(a.represente.image).includes("data-cherche"));
   assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.solution.image)), ["10", "4", "6"]);
   // J'écris : un dessin par étape ; la case se remplit dès la 1re égalité.
   assert.equal(a.ecris.dessins.length, a.ecris.etapes.length + 1);
-  assert.ok(textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).includes("?"));
+  assert.ok(AIDES.dessinerImage(a.ecris.dessins[0]).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).includes("?"));
   assert.ok(textesSvg(AIDES.dessinerImage(a.ecris.dessins[1])).includes("2"));
   // L'entraînement : les compléments en barres ; les sommes aussi depuis le
   // lot C4b (le tout « ? » en haut, les deux nombres dessous).
@@ -261,10 +263,10 @@ test("la bande « Mode professeur » : au téléphone, « Mode professeur · Qui
 });
 
 test("les adresses des fichiers changés (cache) ; la copie du moteur pour la page prof", async () => {
-  assert.match(PAGE, /defi_calcul\.css\?v=20261220-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261220-3/);
   // (Lot 3c « J'écris sur des calculs qui changent » : le cœur et les aides, 20261113-5.)
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261220-2/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261220-2/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261220-3/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261220-3/);
   const copie = await lire("../_serveur/public/prof/defi_calcul_core.js");
   assert.equal(copie, await lire("../outils/calcul_mental/defi_calcul_core.js"), "copie octet pour octet");
 });

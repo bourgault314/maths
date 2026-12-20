@@ -173,8 +173,10 @@ function resoudre(texte) {
   if ((r = /^l’opposé de (−?\d+) = □$/.exec(m))) return -Number(r[1].replace("−", "-"));
   // (Lot 5e-B1 : les carrés et les cubes — « le carré de 6 = □ », « □² = 36 »,
   // « 125 = □³ » ; un carré ou un cube dans un calcul, « 3 × 5² = □ ».)
-  if ((r = /^le carré de (\d+) = □$/.exec(m))) return Number(r[1]) ** 2;
-  if ((r = /^le carré de □ = (\d+)$/.exec(m)) || (r = /^□² = (\d+)$/.exec(m))) return Math.round(Math.sqrt(Number(r[1])));
+  // (Lot « contenu », 20/12 : « Le carré de 6 = □ » avec la majuscule, et
+  // « 6 au carré = □ », « □ au carré = 36 ».)
+  if ((r = /^Le carré de (\d+) = □$/.exec(m)) || (r = /^(\d+) au carré = □$/.exec(m))) return Number(r[1]) ** 2;
+  if ((r = /^Le carré de □ = (\d+)$/.exec(m)) || (r = /^□ au carré = (\d+)$/.exec(m)) || (r = /^□² = (\d+)$/.exec(m))) return Math.round(Math.sqrt(Number(r[1])));
   if ((r = /^(\d+) = □³$/.exec(m))) return Math.round(Math.cbrt(Number(r[1])));
   if (/\d[²³]/.test(m)) return resoudre(m.replace(/(\d+)²/g, "($1 × $1)").replace(/(\d+)³/g, "($1 × $1 × $1)"));
   throw new Error(`forme inconnue : ${texte}`);
@@ -1412,13 +1414,18 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // avance de 9 à 13, comme un trou.)
         const avance = c.donnees && c.donnees.d < 0 && aide.depart === -c.donnees.d;
         const trou = ["complement", "complement-egal", "complement-gauche", "ecart", "ecart-trou"].includes(c.forme) || avance;
-        if (fiche.id === "A2" || trou) assert.ok(etiquettes.filter(e => e.startsWith("+")).every(e => e === "+ ?") && !etiquettes.includes(`+ ${reponse}`), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
-        else assert.ok(!etiquettes.includes(reponse) && etiquettes.filter(e => e === "?").length === (["A5", "A6"].includes(fiche.id) ? 2 : aide.sauts.length), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : les « ? » sont devenus des
+        // cases vides — « + □ » pour un saut, une case vide pour un point.)
+        const vides = (svg.match(/<text[^>]*><\/text>/g) || []).length;
+        assert.ok(!etiquettes.includes("?") && !etiquettes.includes("+ ?"), `${cle} : plus de « ? »`);
+        if (fiche.id === "A2" || trou) assert.ok(!etiquettes.some(e => /^\+ \d/.test(e)) && !etiquettes.includes(`+ ${reponse}`) && vides > 0, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        else assert.ok(!etiquettes.includes(reponse) && vides === (["A5", "A6"].includes(fiche.id) ? 2 : aide.sauts.length), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
       } else if (aide.outil === "barres") {
         // Le schéma en barres : l'accolade dit « ? », la réponse n'est nulle part.
         const svg = AIDES.barres(aide);
         const etiquettes = [...svg.matchAll(/>([^<]+)<\/text>/g)].map(m => m[1]);
-        assert.ok(etiquettes.includes("?") && !etiquettes.includes(reponse), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : sous l'accolade, une case vide.)
+        assert.ok(!etiquettes.includes("?") && svg.includes("data-cherche") && !etiquettes.includes(reponse), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
         assert.ok(!AIDES.decrireBarres(aide).includes(reponse), `${cle} : le lecteur d'écran ne dit pas la réponse`);
       } else if (aide.outil === "deux-barres") {
         // Relecture 2 : les compléments d'A1-1 (10 en haut ; 4 et « ? » dessous).
@@ -1433,7 +1440,9 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const {n, d, m} = c.donnees;
         const attendu = c.forme === "somme" ? ["?", ...(n === 0 ? [d] : d === 0 ? [n] : [n, d]).map(String)]
           : c.forme === "difference" ? [String(n), String(-d), "?"] : [String(m), String(n), "?"];
-        assert.deepEqual(etiquettes, attendu, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Lot « des cases, plus de ? », 19/12 : le nombre cherché, une case vide.)
+        assert.deepEqual(etiquettes, attendu.map(t => (t === "?" ? "" : t)), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche"), `${cle} : ${c.texte} — la case`);
         assert.deepEqual([...aide.haut], [c.forme === "difference" ? n : m]);
       } else if (aide.outil === "presque-double") {
         // Lot 3b : les presque-doubles de « Sommes jusqu'à 20 » (7 + 7 + 1 = ?).
@@ -1452,7 +1461,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // dixièmes, en centièmes — 272 dixièmes pour 27,2.)
         const enRang = c.module === "D8" ? 10 ** (avecEspaces(CORE.imageDe(c).cols[0].nom) === "dixièmes" ? 1 : 2) : 1;
         assert.ok(CORE.memeNombre(nombreDuTableau(CORE.imageDe(c)) / enRang, c.reponse), `${cle} : ${c.texte} — le tableau corrigé se lit`);
-        assert.ok(textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée`);
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée, vide (lot « des cases, plus de ? »)`);
       } else if (aide.outil === "decimaux-en-ligne" && aide.ligneDizaine) {
         // Lot « calcul en ligne » (18/12/2026) : pile sur la dizaine, 71 + 9
         // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.
@@ -1608,8 +1617,11 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       const plan = AIDES.planTableau(image);
       assert.equal(a.represente.reponse, image.masque ? image.p : image.arrivee, `${cle} : la réponse est dans le tableau`);
       const svg = AIDES.tableauFleches(image);
-      if (image.masque) assert.match(svg, />× \?</, `${cle} : « × ? »`);
-      else assert.equal((svg.match(/>\?</g) || []).length, plan.zeros.length + plan.fleches.length, `${cle} : un « ? » par case d'arrivée, chiffres et zéros`);
+      // (Lot « des cases, plus de ? », 19/12 : la pilule « × □ », une case
+      // vide qui recopie ; en bas, une case vide par case d'arrivée.)
+      if (image.masque) assert.match(svg, />[×÷]<\/text><rect/, `${cle} : « × □ »`);
+      else assert.equal((svg.match(/class="dc-tf-a-remplir"/g) || []).length, plan.zeros.length + plan.fleches.length, `${cle} : une case par case d'arrivée, chiffres et zéros`);
+      assert.doesNotMatch(svg, />\?</, `${cle} : plus de « ? »`);
       const reponseEcrite = CORE.formaterNombre(a.represente.reponse);
       assert.ok(!AIDES.decrireTableau(image).includes(image.masque ? `par ${reponseEcrite}` : `, ${reponseEcrite}.`), `${cle} : le lecteur d'écran ne dit pas la réponse`);
       assert.ok(AIDES.decrireTableau({...image, inconnue: false, masque: false}).includes(reponseEcrite), `${cle} : la réponse montrée, il la dit`);
@@ -1810,7 +1822,8 @@ test("la droite à sauts : un petit saut garde une largeur lisible, le saut dire
   assert.equal(plan.x[1] - plan.x[2], AIDES.DROITE.sautMin, "le retour de 1 garde la largeur minimale");
   const svg = AIDES.droiteSauts(detour);
   assert.match(svg, /^<svg viewBox="0 0 560 196"/);
-  ["+ 20", "− 1", "+ 19", ">47<", ">67<", ">\\?<"].forEach(motif => assert.match(svg, new RegExp(motif.replace(/[+]/g, "\\+"))));
+  assert.match(svg, /class="dc-miroir" data-case="seul" data-vide=""/, "la case à trouver, vide, recopie ce qui est tapé (lot « des cases », 19/12)");
+  ["+ 20", "− 1", "+ 19", ">47<", ">67<"].forEach(motif => assert.match(svg, new RegExp(motif.replace(/[+]/g, "\\+"))));
   assert.doesNotMatch(svg, />66</, "le nombre à trouver n'est pas écrit");
   // Deux sauts en avant : 37 → 40 → 100.
   const deux = AIDES.planDroite({depart: 37, sauts: [{val: 3}, {val: 60}]});
@@ -1820,7 +1833,8 @@ test("la droite à sauts : un petit saut garde une largeur lisible, le saut dire
   assert.match(AIDES.droiteSauts({depart: 37, sauts: [{val: 3}, {val: 60}]}), /^<svg viewBox="0 0 560 158"/);
   // Le saut en gras, l'étiquette masquée, les milliers.
   assert.equal((AIDES.droiteSauts(Object.assign({}, detour, {gras: 2})).match(/stroke-width="5.5"/g) || []).length, 1);
-  assert.match(AIDES.droiteSauts({depart: 67, sauts: [{val: 3, masque: true}]}), /\+ \?/);
+  // (Lot « des cases, plus de ? », 19/12 : « + □ ».)
+  assert.match(AIDES.droiteSauts({depart: 67, sauts: [{val: 3, masque: true}]}), />\+<\/text><rect/);
   assert.match(AIDES.droiteSauts({depart: 650, sauts: [{val: 50}, {val: 300}]}), />1 000</);
   // Deux droites dans la même page n'ont pas les mêmes identifiants de flèche.
   const ids = texte => texte.match(/id="[^"]+"/g);
@@ -1893,7 +1907,8 @@ test("le tableau à flèches : une flèche par chiffre, un « ? » par zéro à 
   // L'aide : la rangée du bas est à trouver, chiffres et zéro (relecture
   // Codex, 31/10 : le tableau écrivait 36 puis « ? », donc la réponse).
   const cherche = AIDES.tableauFleches({depart: 3.6, arrivee: 360, p: 100, operation: "×", virgule: true, inconnue: true});
-  assert.equal((cherche.match(/>\?</g) || []).length, 3, "un « ? » par case d'arrivée");
+  assert.equal((cherche.match(/class="dc-tf-a-remplir"/g) || []).length, 3, "une case vide par case d'arrivée (lot « des cases », 19/12)");
+  assert.doesNotMatch(cherche, />\?</, "plus de « ? »");
   assert.equal((cherche.match(/font-size="27"[^>]*>[0-9]</g) || []).length, 2, "les chiffres écrits en grand : ceux du départ seulement (3 et 6)");
   assert.match(cherche, />× 100</);
   assert.equal((cherche.match(/marker-end/g) || []).length, 2, "deux flèches");
@@ -1915,7 +1930,8 @@ test("le tableau à flèches : une flèche par chiffre, un « ? » par zéro à 
   assert.deepEqual(AIDES.planTableau({depart: 0.25, arrivee: 250, p: 1000, operation: "×", virgule: true}).fleches.map(f => f.chiffre), ["2", "5"]);
   // La puissance cherchée : « × ? ».
   const masque = AIDES.tableauFleches({depart: 1.2, arrivee: 1200, p: 1000, operation: "×", virgule: true, masque: true});
-  assert.match(masque, />× \?</);
+  assert.match(masque, />×<\/text><rect/, "« × □ »");
+  assert.doesNotMatch(masque, />\?</);
   assert.doesNotMatch(masque, /1 000/);
   // Une seule fonction dessine toutes les images.
   assert.match(AIDES.dessinerImage({outil: "tableau-fleches", depart: 27, arrivee: 2700, p: 100, operation: "×"}), /class="dc-tableau"/);
@@ -2766,13 +2782,18 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   // lignes d'après restent vides, jamais plusieurs « ? » de valeurs
   // différentes.)
   const c = lot4("C1-3")[0];
+  // (Lot « des cases, plus de ? », 19/12 : plus aucun « ? » ; la case
+  // cherchée est vide, bord bleu, et recopie ce qui est tapé.)
+  const dessinC1 = AIDES.dessinerImage(CORE.aideDe(c));
   const vide = sans(Object.assign(CORE.aideDe(c)));
-  assert.equal(vide.filter(t => t === "?").length, 1, "un seul « ? » dans l'escalier");
+  assert.equal(vide.filter(t => t === "?").length, 0, "plus de « ? » dans l'escalier");
+  assert.equal((dessinC1.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, "une seule case recopie ce qui est tapé");
   // C3 : deux barres collées (la barre du bas commence où finit celle du haut).
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));
   assert.deepEqual([...new Set(ys)].sort((a, b) => a - b), [46, 98], "collées : 46 + 52 = 98");
-  assert.ok(sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?"));
+  // (Lot « des cases, plus de ? » : la case cherchée, vide, plus de « ? ».)
+  assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?") && barres.includes("data-cherche"));
   assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("2"), "le décalage « ? » avant d'être écrit");
   // Le retrait, comme SPLAT! : hachuré, le nombre posé dessus, sans « − ».
   const ecart = AIDES.dessinerImage({outil: "deux-barres", sorte: "ecart", haut: [142, 14], bas: [145, 17], cherche: ["bas", 0], masque: true});

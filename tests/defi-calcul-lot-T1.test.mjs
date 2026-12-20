@@ -92,7 +92,8 @@ test("Lot T1 (relecture Codex) : un trou à trois sauts — un seul « + ? » à
   assert.equal(calcul.texte.replace(/\s/g, ""), "3159+□=4000");
   const e = CORE.dessinAEtapesDe(calcul);
   const svg = AIDES.droiteSauts(e.dessins[1]);
-  assert.equal((svg.match(/>[−+] \?</g) || []).length, 1);
+  // (Lot « des cases, plus de ? », 19/12 : « + □ », une case vide.)
+  assert.equal((svg.match(/>[−+]<\/text><rect/g) || []).length, 1);
   assert.match(svg, />\+ 1</);
 });
 

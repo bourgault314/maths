@@ -17340,22 +17340,27 @@
     return Object.freeze(Object.fromEntries(Object.entries(v).map(([k, l]) => [k, prioUniques(l.filter(garde))])));
   }
   // X1-1, X1-2 : les carrés par cœur — le carré (« 6² = □ »), le nombre au
-  // carré (« □² = 36 »), en français (« le carré de 6 = □ », « le carré de
-  // □ = 36 »). 0 et 1 : seulement le carré (« □² = 1 » se recopie).
-  function carreFait(niveau, forme, n) {
+  // carré (« □² = 36 »), en français (« Le carré de 6 = □ », « Le carré de
+  // □ = 36 », et depuis le lot « contenu » du 20/12, choix de Gwenaël :
+  // « 6 au carré = □ », « □ au carré = 36 », comme on le dit en classe).
+  // 0 et 1 : seulement le carré (« □² = 1 » se recopie). (La majuscule ne
+  // change pas la clé : « lc… » comme avant.)
+  function carreFait(niveau, forme, n, mots = "de") {
     const c = n * n;
+    const auCarre = mots === "au";
     const texte = forme === "carre" ? `${f(n)}² = ${CASE}` : forme === "racine" ? `${CASE}² = ${f(c)}`
-      : forme === "fr-carre" ? `le carré de ${f(n)} = ${CASE}` : `le carré de ${CASE} = ${f(c)}`;
+      : forme === "fr-carre" ? (auCarre ? `${f(n)} au carré = ${CASE}` : `Le carré de ${f(n)} = ${CASE}`)
+        : (auCarre ? `${CASE} au carré = ${f(c)}` : `Le carré de ${CASE} = ${f(c)}`);
     const direct = forme === "carre" || forme === "fr-carre";
-    return Object.freeze({texte, reponse: direct ? c : n, forme, module: "X1", niveau, cle: prioCle("X1", niveau, texte.replace("le carré de", "lc")),
+    return Object.freeze({texte, reponse: direct ? c : n, forme, module: "X1", niveau, cle: prioCle("X1", niveau, texte.replace("Le carré de", "lc").replace(" au carré", "ac")),
       donnees: Object.freeze({n, c, r: direct ? c : n, foisDeux: direct && n > 2 ? 2 * n : -1, moitie: !direct && c % 2 === 0 && c / 2 !== n ? c / 2 : -1})});
   }
   function carresVivier(niveau, bases) {
     const v = {carre: [], racine: [], "fr-carre": [], "fr-racine": []};
     bases.forEach(n => {
       v.carre.push(carreFait(niveau, "carre", n));
-      v["fr-carre"].push(carreFait(niveau, "fr-carre", n));
-      if (n >= 2) { v.racine.push(carreFait(niveau, "racine", n)); v["fr-racine"].push(carreFait(niveau, "fr-racine", n)); }
+      v["fr-carre"].push(carreFait(niveau, "fr-carre", n), carreFait(niveau, "fr-carre", n, "au"));
+      if (n >= 2) { v.racine.push(carreFait(niveau, "racine", n)); v["fr-racine"].push(carreFait(niveau, "fr-racine", n), carreFait(niveau, "fr-racine", n, "au")); }
     });
     return prioFige(v);
   }
@@ -26822,8 +26827,12 @@
   // dernières lignes), puis la correction. (Un exposant caché, `expCache`,
   // compte comme un « ? ».)
   function t3bDessins(calcul, n) {
-    const json = JSON.stringify(pxImage(calcul, {masque: true, trouves: 0}));
-    const caches = new Set((json.match(/"(?:cache|expCache)":\d+/g) || []).map(t => t.replace(/^.*:/, ""))).size;
+    const image0 = pxImage(calcul, {masque: true, trouves: 0});
+    const json = JSON.stringify(image0);
+    // (Lot « des cases, plus de ? » : l'escalier des priorités compte ses
+    // accolades — R8-1, la case du produit restait « ? » à la 2e ligne.)
+    const caches = image0 && image0.outil === "parentheses" ? image0.lignes.reduce((a, l) => a + l.sous.length, 0)
+      : new Set((json.match(/"(?:cache|expCache)":\d+/g) || []).map(t => t.replace(/^.*:/, ""))).size;
     const avant = Math.max(0, n - caches);
     // (`ecrisCaches` : le « ? » que cherche chaque ligne de J'écris, quand ce
     // n'est pas le suivant — les inéquations, où J'écris ne demande pas le

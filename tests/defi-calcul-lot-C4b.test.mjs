@@ -102,7 +102,7 @@ test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la répo
     assert.ok(aide.masque, c.texte);
     assert.deepEqual(cherchees(aide).map(cel => cel.t), ["?"], `${c.texte} : une seule case cherchée`);
     assert.ok(!cellules(aide).some(cel => Number(String(cel.t).replace(/\s/g, "")) === m), `${c.texte} : la réponse dans le tableau`);
-    assert.ok(AIDES.dessinerImage(aide).includes(">?<"), `${c.texte} : la case dessinée`);
+    assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !AIDES.dessinerImage(aide).includes(">?<"), `${c.texte} : la case dessinée, vide (lot « des cases, plus de ? »)`);
     const etapes = CORE.dessinAEtapesDe(c).etapes;
     assert.equal(etapes.length, 2, c.texte);
     assert.equal(espaces(etapes[1].texte), espaces(c.texte), `${c.texte} : puis le calcul`);
@@ -164,7 +164,9 @@ test("les sommes et les petites différences en deux barres ; les trous qui pass
     assert.deepEqual(aide.cherche, ["haut", 0], `${c.texte} : le haut cherché`);
     assert.deepEqual([...aide.bas], n === 0 ? [d] : d === 0 ? [n] : [n, d], `${c.texte} : 0 n'a pas de barre`);
     assert.ok(aide.masque);
-    assert.deepEqual(AIDES.dessinerImage(aide).match(/>([^<]+)<\/text>/g).map(t => t.slice(1, -7))[0], "?");
+    // (Lot « des cases, plus de ? », 19/12 : la case du haut, cherchée, est vide.)
+    assert.match(AIDES.dessinerImage(aide), /<rect data-cherche=""[^>]*height="52"/);
+    assert.ok(!/>\?</.test(AIDES.dessinerImage(aide)));
   });
   TIRAGES["A1-3"].forEach(c => {
     const aide = CORE.aideDe(c);
@@ -280,8 +282,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261220-2/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261220-2/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261220-3/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261220-3/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 
