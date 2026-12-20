@@ -10552,7 +10552,10 @@
   // finit par 0, au quotient entier qui ne finit pas par 0 → M13 ; tout le
   // reste → M12 (96 ÷ 8, 84 ÷ 4, 536 ÷ 8, 120 ÷ 4 = 30). M13-3 : un
   // quotient décimal (260 ÷ 8 = 32,5).
-  function m13Calcul(niveau, forme, n, d) {
+  // Lot « les mots du programme » (20/12/2026, choix de Gwenaël) : `quart`,
+  // « Le quart de 340 = □ » (M13-1 seulement), une division par 4 dite en
+  // mots — même forme, mêmes aides.
+  function m13Calcul(niveau, forme, n, d, quart = false) {
     const q = exact(n / d);
     const moities = [];
     for (let x = n, k = 1; k < d; k *= 2) { x = exact(x / 2); moities.push(x); }
@@ -10560,7 +10563,8 @@
       arrondi: Number.isInteger(q) ? -1 : Math.floor(q)};
     return forme === "trou-facteur"
       ? fabriquer("M13", niveau, forme, [d, "×", TROU, "=", n], q, donnees)
-      : fabriquer("M13", niveau, "division", [n, "÷", d, "=", TROU], q, donnees);
+      : quart ? fabriquer("M13", niveau, "division", ["Le quart de", n, "=", TROU], q, donnees)
+        : fabriquer("M13", niveau, "division", [n, "÷", d, "=", TROU], q, donnees);
   }
   const m13Image = calcul => ({outil: "barres-fois", moitie: true, n: calcul.donnees.n, fois: calcul.donnees.d});
   const m13Aide = calcul => Object.assign(m13Image(calcul), {masque: true});
@@ -10622,7 +10626,9 @@
     // et 1 999 pour ÷ 8.)
     const nombres = entre(d, niveau === 1 ? 999 : 1999, d).filter(n => m13Prend(n, d) && m12Garde(n));
     return Object.freeze({
-      division: Object.freeze(nombres.map(n => m13Calcul(niveau, "division", n, d))),
+      // (Les mots du programme : un nombre sur deux de M13-1 vient aussi en
+      // mots, « Le quart de 340 = □ ».)
+      division: Object.freeze(nombres.flatMap((n, i) => [m13Calcul(niveau, "division", n, d), ...(d === 4 && i % 2 === 0 ? [m13Calcul(niveau, "division", n, d, true)] : [])])),
       "trou-facteur": Object.freeze(nombres.map(n => m13Calcul(niveau, "trou-facteur", n, d)))
     });
   }
@@ -13633,16 +13639,22 @@
   const F3_UNITES = Object.freeze(["billes", "élèves", "g", "kg", "m", "€", "L", "cm"]);
   const F3_OBJETS = Object.freeze(["billes", "élèves"]);
   const F3_MESURES = Object.freeze(["g", "kg", "m", "€", "L", "cm"]);
-  function f3Calcul(niveau, d, N, unite) {
+  // Lot « les mots du programme » (20/12/2026, choix de Gwenaël, CM1 et
+  // automatisme de 6e « moitié, tiers, quart ») : `mots`, « Le quart de
+  // 20 billes, c’est □ billes. », « Le tiers de 12 €, c’est □ €. » —
+  // chaque quantité de F3-1 (quarts) et de F3-2 (tiers) vient aussi en mots,
+  // même forme, mêmes aides (le dessin dit 1/4, 1/3).
+  const F3_MOTS = Object.freeze({3: "Le tiers", 4: "Le quart"});
+  function f3Calcul(niveau, d, N, unite, mots = false) {
     const objet = F3_OBJETS.includes(unite);
     // (Lot 7e-2 : un nombre et son unité ne se séparent jamais.)
     const tout = `${f(N)}\u00a0${unite}`;
-    const texte = `1/${d} de ${tout}, c’est ${CASE}\u00a0${unite}.`;
+    const texte = `${mots ? F3_MOTS[d] : `1/${d}`} de ${tout}, c’est ${CASE}\u00a0${unite}.`;
     const r = exact(N / d);
     const q = Math.floor(N / d);
     const reste = N - q * d;
     const pas = (calcul, valeur) => (valeur > 0 && !memeNombre(valeur, calcul.reponse) ? exact(valeur) : -1);
-    const c = {texte, reponse: r, forme: `part-${d}`, module: "F3", niveau, cle: `F3-${niveau}-${F3_UNITES.indexOf(unite) + 1}-${d}-${cleNombre(N)}-x`,
+    const c = {texte, reponse: r, forme: `part-${d}`, module: "F3", niveau, cle: `F3-${niveau}-${F3_UNITES.indexOf(unite) + 1}-${d}-${cleNombre(N)}-x${mots ? "-0" : ""}`,
       f3: Object.freeze({d, N, unite, tout, objet})};
     return finirCalcul(c, {
       fois: pas(c, N * d),
@@ -13667,6 +13679,12 @@
   // même part : chaque unité a au moins deux quantités. Les billes, jusqu'à
   // 30, ne changent pas.)
   function f3Liste(niveau, d, nombres) {
+    const liste = f3ListeChiffres(niveau, d, nombres);
+    // (Les mots du programme : F3-1 les quarts, F3-2 les tiers, aussi en mots.)
+    const enMots = (niveau === 1 && d === 4) || (niveau === 2 && d === 3);
+    return enMots ? liste.flatMap(c => [c, f3Calcul(niveau, d, c.f3.N, c.f3.unite, true)]) : liste;
+  }
+  function f3ListeChiffres(niveau, d, nombres) {
     const gardes = nombres.filter(F3_SANS_69);
     const unites = gardes.map((N, rang) => f3Unite(niveau, d, N, rang));
     // (Les unités des grandes quantités, chacune une fois : la deuxième
@@ -17366,18 +17384,21 @@
   }
   // X1-3 : le cube, le nombre au cube, le carré dans un produit, dans une
   // somme (ou une différence), deux carrés, le cube de 10 (un calcul au
-  // plus).
-  function cubeCalcul(forme, n) {
+  // plus). Lot « les mots du programme » (20/12/2026, choix de Gwenaël :
+  // le cube en mots, comme le carré) : « Le cube de 5 = □ », « 5 au cube =
+  // □ », mêlés à « 5³ = □ » (même forme, mêmes aides).
+  function cubeCalcul(forme, n, mots = "") {
     const c = n ** 3;
-    const texte = forme === "racine-cube" ? `${f(c)} = ${CASE}³` : `${f(n)}³ = ${CASE}`;
+    const texte = forme === "racine-cube" ? `${f(c)} = ${CASE}³`
+      : mots === "de" ? `Le cube de ${f(n)} = ${CASE}` : mots === "au" ? `${f(n)} au cube = ${CASE}` : `${f(n)}³ = ${CASE}`;
     const r = forme === "racine-cube" ? n : c;
-    return Object.freeze({texte, reponse: r, forme, module: "X1", niveau: 3, cle: prioCle("X1", 3, texte),
+    return Object.freeze({texte, reponse: r, forme, module: "X1", niveau: 3, cle: prioCle("X1", 3, texte.replace("Le cube de", "lcu").replace(" au cube", "acu")),
       donnees: Object.freeze({n, c, r, bases: Object.freeze([n]), foisExp: forme === "racine-cube" ? -1 : 3 * n, rare: n === 10})});
   }
   function x13Vivier() {
     const v = {"cube": [], "racine-cube": [], "carre-produit": [], "carre-somme": [], "deux-carres": []};
     // (Jusqu’à 6³ = 216 : sinon le nombre au cube ne prend que trois valeurs, règle 17.)
-    entre(2, 6).forEach(n => { v.cube.push(cubeCalcul("cube", n)); v["racine-cube"].push(cubeCalcul("racine-cube", n)); });
+    entre(2, 6).forEach(n => { v.cube.push(cubeCalcul("cube", n), cubeCalcul("cube", n, "de"), cubeCalcul("cube", n, "au")); v["racine-cube"].push(cubeCalcul("racine-cube", n)); });
     // (Le cube de 10, toujours 1 000 : un cube parmi les autres, rare.)
     v.cube.push(cubeCalcul("cube", 10));
     const avec = (forme, arbre, bases, foisExp, gauche) => {
@@ -22204,10 +22225,13 @@
   // de la 5e), dans le désordre, deux sens (règle 10) : la racine (√81 = □)
   // et le carré sous la racine (√□ = 7). Le dessin : le carré quadrillé de
   // la 5e, à l'envers (l'aire donnée, le côté cherché).
-  function racineFait(forme, n) {
+  // Lot « les mots du programme » (20/12/2026, choix de Gwenaël, 4e :
+  // définition de la racine carrée) : « La racine carrée de 81 = □ », mêlé
+  // à « √81 = □ » (même forme, mêmes aides).
+  function racineFait(forme, n, mots = false) {
     const c = n * n;
     const direct = forme === "rac";
-    const texte = direct ? `√${f(c)} = ${CASE}` : `√${CASE} = ${n}`;
+    const texte = direct ? (mots ? `La racine carrée de ${f(c)} = ${CASE}` : `√${f(c)} = ${CASE}`) : `√${CASE} = ${n}`;
     const image = Object.freeze({outil: "carre-quadrille", n, mode: direct ? "cote" : n >= 11 ? "decomposition" : "aire"});
     const phrase = direct
       ? fr(`Regarde : je cherche le nombre positif qui, multiplié par lui-même, donne ${f(c)}. ${n} × ${n} = ${f(c)} : √${f(c)} = ${n}.`)
@@ -22217,7 +22241,7 @@
   }
   function px31Vivier() {
     const v = {rac: [], "rac-inv": []};
-    entre(3, 12).forEach(n => { v.rac.push(racineFait("rac", n)); v["rac-inv"].push(racineFait("rac-inv", n)); });
+    entre(3, 12).forEach(n => { v.rac.push(racineFait("rac", n), racineFait("rac", n, true)); v["rac-inv"].push(racineFait("rac-inv", n)); });
     return pxVivier(v);
   }
 
@@ -24960,13 +24984,17 @@
   // construit sur les vrais signes du calcul (relecture GPT du 07/12 : « 12
   // ÷ (−3) : un positif divisé par un négatif »).
   const t3bSigneDe = v => (v < 0 ? "un négatif" : "un positif");
-  function erCalcul(forme, a, b, c, {modele = forme} = {}) {
+  // Lot « les mots du programme » (20/12/2026, choix de Gwenaël, 3e :
+  // l'antécédent d'un nombre par une fonction) : `antecedent`, « f(𝑥) =
+  // −3𝑥 + 5 ; antécédent de −13 : □ » — la même équation, dite avec f ;
+  // même forme, mêmes aides (les flèches de l'équation).
+  function erCalcul(forme, a, b, c, {modele = forme, antecedent = false} = {}) {
     // a𝑥 + b = c ; « b − a𝑥 » s'écrit avec a négatif, le nombre devant.
     const s = exact((c - b) / a);
     const avant = forme === "er-reste";
     const membre = b === 0 ? t3bTerme(a, X) : avant ? `${f(b)} ${a < 0 ? "−" : "+"} ${t3bTerme(Math.abs(a), X)}` : `${t3bTerme(a, X)} ${b < 0 ? "−" : "+"} ${f(Math.abs(b))}`;
     const eq = `${membre} = ${f(c)}`;
-    const texte = `${eq}\u00a0; ${X} = ${CASE}`;
+    const texte = antecedent ? `f(${X}) = ${membre}\u00a0; antécédent de ${f(c)} : ${CASE}` : `${eq}\u00a0; ${X} = ${CASE}`;
     const reste = c - b;
     const div = `÷ ${t3bP(a)}`;
     const base = b !== 0 ? 1 : 0;
@@ -25042,6 +25070,9 @@
         const c1 = a * s + b;
         if (c1 < 0 || b < 0) pousse(erCalcul("er-signes", a, b, c1, {modele: "le coefficient positif"}));
         pousse(erCalcul("er-signes", -a, b, -a * s + b, {modele: "le coefficient négatif"}));
+        // (Les mots du programme : une équation sur trois de cette sorte
+        // vient aussi avec l'antécédent.)
+        if ((a + s + 30) % 3 === 0) pousse(erCalcul("er-signes", -a, b, -a * s + b, {modele: "le coefficient négatif", antecedent: true}));
       });
     }));
     // Le rare : −2𝑥 = c, c impair ; −4𝑥 = c, c = 2 × impair.
@@ -25210,7 +25241,11 @@
     {jetons: Object.freeze(jetons), sous: Object.freeze(sous.map(p => Object.freeze(p))), valeurs: Object.freeze(valeurs)},
     donnes ? {donnes: Object.freeze(donnes)} : {},
     nouveaux ? {nouveaux: Object.freeze(nouveaux), origines: Object.freeze((origines || nouveaux.map(() => [i - 1, 0])).map(o => Object.freeze(o)))} : {}))));
-  function lpCalcul(modele, x, c) {
+  // Lot « les mots du programme » (20/12/2026, choix de Gwenaël, 3e :
+  // l'image d'un nombre par une fonction) : `image`, « f(𝑥) = 𝑥² − 𝑥 ;
+  // image de −2 : □ » — le même calcul, dit avec f ; même forme, mêmes
+  // aides (je remplace 𝑥 par −2).
+  function lpCalcul(modele, x, c, image = false) {
     const s = t3bP;
     const op = c < 0 ? "−" : "+";
     const ac = Math.abs(c);
@@ -25262,24 +25297,30 @@
     const pas = v => (v !== r ? v : -999);
     const donnees = {a: 1, b: ac, x, r, modele, colle: -1, ordre: -1, double: -1, tout: -1, moinsMoins: -999,
       sansSigne: pas(fausses.sansSigne), carreNeg: pas(fausses.carreNeg), signeCarre: forme === "lp-signe" ? pas(fausses.carreNeg) : -999};
-    return Object.freeze({texte: `Pour ${X} = ${f(x)} : ${expression} = ${CASE}`, reponse: r, forme, module: "L1", niveau: 4,
-      cle: `L1-4-${L14_CODES[forme]}-${t3bCle("L1", 4, expression).replace(/^L1-4-/, "")}-${Math.abs(x)}${x < 0 ? "m" : "p"}`, lignes, donnees: Object.freeze(donnees),
+    return Object.freeze({texte: image ? `f(${X}) = ${expression}\u00a0; image de ${f(x)} : ${CASE}` : `Pour ${X} = ${f(x)} : ${expression} = ${CASE}`, reponse: r, forme, module: "L1", niveau: 4,
+      cle: `L1-4-${L14_CODES[forme]}-${t3bCle("L1", 4, expression).replace(/^L1-4-/, "")}-${Math.abs(x)}${x < 0 ? "m" : "p"}${image ? "i" : ""}`, lignes, donnees: Object.freeze(donnees),
       l1: Object.freeze({expression, remplace, x}), t3l: true});
   }
   function lpVivier() {
     const v = {"lp-carre": [], "lp-signe": [], "lp-cube": []};
-    const pousse = c => {
+    // (Les mots du programme : un calcul gardé sur trois vient aussi avec
+    // l'image, « f(𝑥) = … ; image de −2 : □ ».)
+    let gardes = 0;
+    const pousse = (modele, x, k) => {
+      const c = lpCalcul(modele, x, k);
       const r = c.reponse;
       const ecrits = [Math.abs(c.donnees.x), c.donnees.b];
       if (!r || Math.abs(r) < 2 || Math.abs(r) > 60 || ecrits.includes(Math.abs(r)) || /69/.test(c.texte)) return;
       v[c.forme].push(c);
+      gardes += 1;
+      if (gardes % 3 === 0) v[c.forme].push(lpCalcul(modele, x, k, true));
     };
-    entre(-6, -2).forEach(x => { pousse(lpCalcul("𝑥² + 𝑥", x, 0)); pousse(lpCalcul("𝑥² − 𝑥", x, 0)); pousse(lpCalcul("−𝑥²", x, 0)); });
-    entre(-6, -2).forEach(x => [-30, -20, -12, -10, -5, -3, 2, 7, 9, 20, 30, 40].forEach(c => pousse(lpCalcul("−𝑥² ± c", x, c))));
-    entre(1, 6).forEach(x => [-30, -20, -10, -7, -5, -4, -1, 2, 3, 5, 6, 8, 9, 11].forEach(c => pousse(lpCalcul("(−𝑥)² ± c", x, c))));
+    entre(-6, -2).forEach(x => { pousse("𝑥² + 𝑥", x, 0); pousse("𝑥² − 𝑥", x, 0); pousse("−𝑥²", x, 0); });
+    entre(-6, -2).forEach(x => [-30, -20, -12, -10, -5, -3, 2, 7, 9, 20, 30, 40].forEach(c => pousse("−𝑥² ± c", x, c)));
+    entre(1, 6).forEach(x => [-30, -20, -10, -7, -5, -4, -1, 2, 3, 5, 6, 8, 9, 11].forEach(c => pousse("(−𝑥)² ± c", x, c)));
     entre(-3, -1).forEach(x => [-9, -6, -5, -4, -2, 2, 3, 4, 5, 6, 7, 9, 12, 20].forEach(c => {
-      pousse(lpCalcul("𝑥³ ± c", x, c));
-      if (c > 0) pousse(lpCalcul("c − 𝑥³", x, c));
+      pousse("𝑥³ ± c", x, c);
+      if (c > 0) pousse("c − 𝑥³", x, c);
     }));
     // (Les modèles de la sorte « le signe devant le carré » : −𝑥², avec ou
     // sans nombre ajouté, et (−𝑥)² ± c ; les deux sortent, MODELES.)
@@ -39923,7 +39964,7 @@
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
     // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
-    VERSION_CARTE: 32, // (lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
+    VERSION_CARTE: 33, // (lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
     // (avant : 30, lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)

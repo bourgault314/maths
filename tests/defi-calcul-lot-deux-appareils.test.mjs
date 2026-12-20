@@ -428,7 +428,7 @@ test("sur 400 histoires longues (jusqu'à cinq onglets, plus de quatre essais pa
 // ------------------------------------------------------- le format (version 16)
 
 test("le format : version 16, une liste de plus par module (`w`, une case par étoile) ; plus d'identifiants d'essai `es` (lot simplifié) ; le serveur déclare `w`, avec ses bornes", () => {
-  assert.equal(P.VERSION, 32) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
+  assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17, le format de la version 16 ne change pas)
   assert.equal(P.VERSION_16, 16);
   assert.equal(P.VERSION_15, 15);
   const ligne = P.normaliserParcours(tenter(VIDE, "2026-11-20", TELEPHONE, false), {aujourdhui: "2026-11-20"}).modules[M];
@@ -514,7 +514,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   assert.equal(v15.version, 15);
   const jour = "2026-12-01";
   const lu = P.normaliserParcours(copie(v15), {aujourdhui: jour});
-  assert.equal(lu.version, 32); // (lot V2)
+  assert.equal(lu.version, 33); // (lot V2)
   assert.deepEqual(Object.keys(lu.modules), Object.keys(v15.modules));
   // (Lot V2 : les étoiles neuves au bout de leur ligne, vides ; la sorte gardée des étoiles changées effacée.)
   const CHANGEES = {A1: [0, 1], M1: [0, 1, 4, 5], M4: [0, 1], M5: [0], F1: [0], P1: [0]};
@@ -527,7 +527,7 @@ test("la version 15 se relit sans rien perdre (le témoin joué par le moteur de
   });
   ["epoque", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts"].forEach(champ => assert.deepEqual(lu[champ], neufPlaces(champ, v15[champ]), champ));
   const r = P.recevoir(P.creerParcours(), copie(v15), {aujourdhui: jour, carte: CARTE});
-  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 32], "récrite une fois");
+  assert.deepEqual([r.lectureSeule, r.apporte, r.parcours.version], [false, true, 33], "récrite une fois");
   assert.equal(P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), {aujourdhui: jour, carte: CARTE}).apporte, false, "une seule fois");
   // Ce qu'on sait d'avant se départage comme en version 15 : une copie de version 15 (le même
   // état) ne défait rien de ce qu'un appareil a joué depuis en version 16.

@@ -395,7 +395,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
     // Un appareil neuf (rien dans l'appareil).
     const neuf = P.recevoir(P.creerParcours(), ligne12, options);
     assert.deepEqual([neuf.lectureSeule, neuf.apporte], [false, true], `ligne ${n} : appareil neuf — la reprise part au serveur`);
-    assert.equal(neuf.parcours.version, 32); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+    assert.equal(neuf.parcours.version, 33); // (lot P1 : relue en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
     // Un appareil qui a déjà la même progression (reprise).
     const meme = P.recevoir(P.normaliserParcours(ligne12, {aujourdhui: J24}), ligne12, options);
     assert.deepEqual([meme.lectureSeule, meme.apporte], [false, true], `ligne ${n} : la même progression dans l'appareil`);
@@ -409,7 +409,7 @@ test("GÊNANT — une progression LUE en version 12 est récrite une fois en ver
   // (elle repart de zéro, personne n'y avait joué) ne déclenche pas d'envoi à elle seule.
   // (Lot P1 : le moteur est en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — la plus récente est la 17.)
   // (Lot V2 : le moteur est en version 17 — la plus récente est la 18.)
-  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 33, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 32, modules: {}}, options).apporte] /* (lot « la première » : 28 la plus récente, 27 la sienne) */ /* (lot « la seconde complète » : 27 la plus récente, 26 la sienne) */ /* (lot « journal des étoiles » : 26 la plus récente, 25 la sienne) */ /* (lot « les manques du collège » : 25 la plus récente, 24 la sienne) */, [true, false]);
+  assert.deepEqual([P.recevoir(P.creerParcours(), {version: 34, modules: {}}, options).lectureSeule, P.recevoir(P.creerParcours(), {version: 33, modules: {}}, options).apporte] /* (lot « la première » : 28 la plus récente, 27 la sienne) */ /* (lot « la seconde complète » : 27 la plus récente, 26 la sienne) */ /* (lot « journal des étoiles » : 26 la plus récente, 25 la sienne) */ /* (lot « les manques du collège » : 25 la plus récente, 24 la sienne) */, [true, false]);
   assert.equal(P.recevoir(P.creerParcours(), {version: 11, epoque: 0, modules: {}}, options).apporte, false);
   assert.equal(P.recevoir(P.creerParcours(), {version: "12", modules: {}}, options).apporte, false, "une version en texte n'est pas une version 12");
 });
@@ -441,12 +441,12 @@ test("DÉTAIL — l'ancien `palier` écrit `2.0` dans le texte JSON vaut 2 pour 
 
 test("DÉTAIL — les tailles, mesurées : la référence versionnée (1 657 clés, 30 818 octets sans le prénom) ; toutes les étoiles tenues et 12 causes (1 954, 33 733) ; le pire cas (1 954, 35 972) — sous les bornes du serveur", async () => {
   // (Lot P1 : la sorte d'un calcul raté rangée dans `x` — aucune clé de plus, quelques octets.)
-  // (Lot « la 6e complète » : D16, un module de plus, et dix étoiles — 1 680 clés et 32 139 octets
+  // (Lot « la 6e complète » : D16, un module de plus, et dix étoiles — 1 680 clés et 33 139 octets
   // dans la référence ; toutes tenues 1 980 et 34 064 ; le pire cas 1 980 et 36 323.)
-  // (Lot « deux appareils », version 16 : `w` dans chaque module — 1 755 clés et 33 705 octets ;
+  // (Lot « deux appareils », version 16 : `w` dans chaque module — 1 755 clés et 34 705 octets ;
   // toutes tenues 2 055 et 35 659 ; le pire cas 2 055 et 36 315, sous les 3 000 et 60 000 de Défi calcul.
   // Correctif du 30/11 : plus d'identifiants d'essai `es`.)
-  // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles, aucune clé de plus — 34 864 octets
+  // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles, aucune clé de plus — 35 864 octets
   // dans la référence ; toutes tenues 36 818 ; le pire cas 37 539.)
   const reference = JSON.parse(await readFile(new URL("../_serveur/tests/parcours-reference-defi-calcul.json", import.meta.url), "utf8"));
   // Avec la clé `prenom` (vide), comme le moteur la garde : une clé et 12 octets de plus.

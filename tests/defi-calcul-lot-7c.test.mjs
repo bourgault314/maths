@@ -83,7 +83,7 @@ test("lot 7c : les sortes de chaque niveau, toutes tirées, 2 à 4", () => {
 
 test("lot 7c : les règles communes avec les voisins, sur tous les calculs", () => {
   // F3 / F4 : F3 a les fractions unitaires (1/4 de 12 billes), F4 un numérateur plus grand que 1.
-  ["F3-1", "F3-2", "F3-3"].forEach(cle => tous(cle).forEach(c => assert.match(espaces(c.texte), /^1\/\d+ de /, `${cle} : ${c.texte}`)));
+  ["F3-1", "F3-2", "F3-3"].forEach(cle => tous(cle).forEach(c => assert.match(espaces(c.texte), /^(?:1\/\d+|Le quart|Le tiers) de /, `${cle} : ${c.texte}`))); // (lot « les mots du programme » : « Le quart de », « Le tiers de »)
   ["F4-1", "F4-2"].forEach(cle => tous(cle).forEach(c => assert.ok(c.f4.a >= 2 && c.f4.a < c.f4.d && pgcd(c.f4.a, c.f4.d) === 1, `${cle} : ${espaces(c.texte)}`)));
   // F4-1 / F4-2 : un résultat entier ; un résultat décimal, des mesures seulement (jamais 7,5 œufs).
   tous("F4-1").forEach(c => assert.ok(Number.isInteger(c.reponse), espaces(c.texte)));

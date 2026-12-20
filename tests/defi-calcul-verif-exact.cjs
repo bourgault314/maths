@@ -700,8 +700,17 @@ function verifier(c) {
     const pr = premiere(c.texte, c);
     return pr || {ok: false, detail: "écriture de la première non lue"};
   }
-  let s = ascii(c.texte);
+  // (Lot « les mots du programme », 20/12 : « Le quart de 32 L, c’est □ L. »,
+  // « Le tiers de 12 = □ » = « 1/4 de … », « 1/3 de … » ; « Le cube de 4 = □ »,
+  // « 4 au cube = □ » = « 4³ » ; « La racine carrée de 49 = □ » = « √49 » ;
+  // « f(𝑥) = 3𝑥 + 5 ; image de −2 : □ » = « Pour 𝑥 = −2 : 3𝑥 + 5 = □ » ;
+  // « f(𝑥) = 2𝑥 − 3 ; antécédent de 7 : □ » = « 2𝑥 − 3 = 7 ; 𝑥 = □ ».)
+  let s = ascii(String(c.texte).replace(/^Le quart de /, "1/4 de ").replace(/^Le tiers de /, "1/3 de ")
+    .replace(/^Le cube de (\d+)/, "$1³").replace(/^(\d+) au cube/, "$1³").replace(/^La racine carrée de (\d+)/, "√$1"));
   let m;
+  if ((m = s.match(/^f\(x\) = (.*) ; image de (-?[\d.]+) : □$/))) s = `Pour x = ${m[2]} : ${m[1]} = □`;
+  if ((m = s.match(/^f\(x\) = (.*) ; antécédent de (-?[\d.]+) : □$/))) s = `${m[1]} = ${m[2]} ; x = □`;
+  if ((m = s.match(/^(\d+)\/(\d+) de ([\d.]+) = (□)$/))) s = `${m[1]}/${m[2]}*${m[3]} = □`;
   if ((m = s.match(/^Pour x = (-?[\d.]+) ?: (.*)$/))) s = m[2].replace(/x/g, `(${m[1]})`);
   const sc = secondeComplete(s, c);
   if (sc) return sc;

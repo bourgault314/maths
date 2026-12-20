@@ -125,6 +125,9 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // dénominateur » s'écrit « □/□ » — les « Je tente » se choisissent sur le
 // texte et la réponse (n/d) : empreinte reprise ; mêmes calculs possibles,
 // même longueur, la variété vérifiée par le test du lot « variété ».)
+// (Lot « les mots du programme », 20/12 : F3-1, F3-2 et M13-1 ont des
+// jumeaux en mots, « Le quart de … », « Le tiers de … » : empreintes
+// reprises, mêmes longueurs.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {

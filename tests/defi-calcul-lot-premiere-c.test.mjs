@@ -74,8 +74,8 @@ test("« La première » : sept lignes, vingt-quatre étoiles ; les sept derniè
   // (Les places du lot A : rien ne bouge dans la progression.)
   assert.deepEqual([P.NIVEAUX.T1, P.NIVEAUX.W1, P.NIVEAUX.P9], [3, 3, 1]);
   assert.ok(CORE.MODULES.every(m => !m.reserve || !["T1", "W1", "P9"].includes(m.id)));
-  assert.equal(P.VERSION, 32);
-  assert.equal(CORE.VERSION_CARTE, 32);
+  assert.equal(P.VERSION, 33);
+  assert.equal(CORE.VERSION_CARTE, 33);
   // (Fable P21 : « Avec l'angle » attend « Cosinus et sinus remarquables ».)
   assert.equal(CORE.carte().dabord["W1-2"], "T1-2");
 });

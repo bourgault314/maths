@@ -71,8 +71,8 @@ test("« La première » : deux lignes, neuf étoiles, palier 11 ; cinq modules 
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
     // (Lot C : T1, W1, P9 construits à leur tour — plus aucune place vide ; voir le test du lot C.)
   });
-  assert.equal(P.VERSION, 32); // (lot « la proportionnalité au CM1 et au CM2 » : 28)
-  assert.equal(CORE.VERSION_CARTE, 32);
+  assert.equal(P.VERSION, 33); // (lot « la proportionnalité au CM1 et au CM2 » : 28)
+  assert.equal(CORE.VERSION_CARTE, 33);
 });
 
 test("cachée sans réglage ; réglée à 11, « La première » a neuf étoiles", () => {

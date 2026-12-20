@@ -46,7 +46,7 @@ test("1. F3 : en mots, sans signe =, l'unité après la case ; J'écris « Je pa
   ["F3-1", "F3-2", "F3-3"].forEach(cle => {
     tirages(cle).forEach(c => {
       const t = espaces(c.texte);
-      assert.match(t, /^1\/\d+ de [\d ,]+ \S+, c’est □ \S+\.$/, `${cle} : ${t}`);
+      assert.match(t, /^(?:1\/\d+|Le quart|Le tiers) de [\d ,]+ \S+, c’est □ \S+\.$/, `${cle} : ${t}`); // (lot « les mots du programme » : « Le quart de … », « Le tiers de … »)
       assert.ok(!t.includes("="), `${cle} : pas de signe = (${t})`);
       assert.ok(t.endsWith(` □ ${c.f3.unite}.`), `${cle} : l'unité après la case (${t})`);
       // Un nombre et son unité ne se séparent jamais (espace insécable).

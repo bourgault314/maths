@@ -79,7 +79,7 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   // ratio » est le module P5, son code déjà gardé à la version 20.)
   ["F15", "C2", "E1", "L1", "L2", "C5", "P4", "P5"].forEach(id => assert.equal(fiche(id).enReserve || 0, 0, id));
   assert.ok(P.CODES.includes("P5"));
-  assert.equal(P.VERSION, 32) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
+  assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
 });
 
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
@@ -276,7 +276,9 @@ test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente 
       vu("E1-6", `${m[1]}${m[2]}`);
     });
     // Remplacer la lettre : 𝑥 négatif, −𝑥² et (−𝑥)², un cube négatif.
-    const l14 = tenter("L1-4", g).map(c => espaces(c.texte));
+    // (Lot « les mots du programme » : « f(𝑥) = … ; image de −2 : □ » se lit
+    // « Pour 𝑥 = −2 : … = □ », le même calcul dit avec f.)
+    const l14 = tenter("L1-4", g).map(c => espaces(c.texte).replace(/^f\(𝑥\) = (.*) ; image de (\S+) : □$/u, "Pour 𝑥 = $2 : $1 = □"));
     assert.ok(l14.some(t => /𝑥 = −/u.test(t)), `L1-4 #${g} : 𝑥 négatif`);
     assert.ok(l14.some(t => /: −𝑥²/u.test(t)) && l14.some(t => /\(−𝑥\)²/u.test(t)), `L1-4 #${g} : −𝑥² et (−𝑥)²`);
     assert.ok(l14.some(t => /𝑥 = −\d : .*𝑥³/u.test(t)), `L1-4 #${g} : un cube négatif`);
