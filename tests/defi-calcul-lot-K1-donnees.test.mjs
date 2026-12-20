@@ -73,7 +73,7 @@ test("le format : version 18 (lot V2 « les étoiles coupées » ; 16 au lot « 
   // six places) et les listes par étoile de six modules allongées. La reprise d'une progression
   // de version 12 : tests/defi-calcul-lot-K1b-donnees.test.mjs.
   assert.deepEqual(P.creerParcours(), {
-    version: 32, epoque: 0, prenom: "", modules: {}, gestes: [], carnet: [], points: [], // (lot « journal des étoiles » : `gestes` ; lot « le carnet de l’année » : `carnet` ; lot « Je fais le point » : `points`)
+    version: 33, epoque: 0, prenom: "", modules: {}, gestes: [], carnet: [], points: [], // (lot « journal des étoiles » : `gestes` ; lot « le carnet de l’année » : `carnet` ; lot « Je fais le point » : `points`)
     // (Correctif K1 : `parts`, ce que chaque onglet a fait dans la séance ouverte ; `j` en est la somme.)
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],

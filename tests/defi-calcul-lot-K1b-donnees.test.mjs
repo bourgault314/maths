@@ -50,7 +50,7 @@ const tenter = (p, cle, jour) => {
 test("le format : version 13, six étages, les neuf étoiles de plus à la fin de leur module", () => {
   assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot V2 : 17 ; lot V3 : 18) (lot P1 : version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 — le format de la version 13 ne change pas, F11 et D16 mis à part)
   assert.deepEqual(P.creerParcours(), {
-    version: 32, epoque: 0, prenom: "", modules: {}, gestes: [], carnet: [], points: [], // (lot « journal des étoiles » : `gestes` ; lot « le carnet de l’année » : `carnet` ; lot « Je fais le point » : `points`)
+    version: 33, epoque: 0, prenom: "", modules: {}, gestes: [], carnet: [], points: [], // (lot « journal des étoiles » : `gestes` ; lot « le carnet de l’année » : `carnet` ; lot « Je fais le point » : `points`)
     seance: {jour: null, etape: 0, n: 0, i: 0, g: 0, p: [0, 0, 0, 0, 0], j: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], parts: []},
     seances: [],
     journal: {calculs: [], justes: [], nouveautes: [], prouvees: [], rouges: [], minutes: [], numero: [], seuls: [], seulsJustes: [], tests: [], testsRates: []},

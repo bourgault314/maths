@@ -17398,7 +17398,9 @@
   function x13Vivier() {
     const v = {"cube": [], "racine-cube": [], "carre-produit": [], "carre-somme": [], "deux-carres": []};
     // (Jusqu’à 6³ = 216 : sinon le nombre au cube ne prend que trois valeurs, règle 17.)
-    entre(2, 6).forEach(n => { v.cube.push(cubeCalcul("cube", n), cubeCalcul("cube", n, "de"), cubeCalcul("cube", n, "au")); v["racine-cube"].push(cubeCalcul("racine-cube", n)); });
+    // (Une écriture en mots par nombre — « Le cube de 4 », « 5 au cube » —
+    // sinon « Je tente » pouvait poser le même cube deux fois, en deux mots.)
+    entre(2, 6).forEach(n => { v.cube.push(cubeCalcul("cube", n), cubeCalcul("cube", n, n % 2 ? "au" : "de")); v["racine-cube"].push(cubeCalcul("racine-cube", n)); });
     // (Le cube de 10, toujours 1 000 : un cube parmi les autres, rare.)
     v.cube.push(cubeCalcul("cube", 10));
     const avec = (forme, arbre, bases, foisExp, gauche) => {
@@ -35026,7 +35028,9 @@
   const squeletteV1 = texte => String(texte).replace(NOMBRE_V1, "n").replace(/[\s  ]/g, "");
   // La place de la case (« 7 + □ = 16 » : après le nombre, à gauche).
   function placeDeCase(texte) {
-    const t = String(texte).replace(/[  ]/g, " ");
+    // (Lot « les mots du programme » : « f(𝑥) = 2𝑥 − 3 ; antécédent de 7 : □ »
+    // a la case de son jumeau « 2𝑥 − 3 = 7 ; 𝑥 = □ » — pas un cas de plus.)
+    const t = String(texte).replace(/[  ]/g, " ").replace(/^f\(𝑥\) = (.*) ; antécédent de (\S+) : □$/u, "$1 = $2 ; 𝑥 = □");
     if (!t.includes(CASE)) return "sans case";
     const [gauche, droite = ""] = t.split("=");
     const cote = gauche.includes(CASE) ? "g" : "d";
