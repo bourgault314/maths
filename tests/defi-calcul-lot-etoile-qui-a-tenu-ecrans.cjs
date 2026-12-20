@@ -163,7 +163,12 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       await cliquerTexte(p, /^Commencer/); await pause(p, 1200);
       for (let n = 0; n < 60 && await enJeu(p); n += 1) await repondre(p, 1500);
       const bilan = await texte(p, "#result");
-      assert.match(bilan, /^Tes calculs du jour sont faits\./);
+      // (Lot « après les calculs du jour », 20/12/2026 : il reste du temps —
+      // « Calculs du jour : faits ! », les minutes, « Gagner une étoile »
+      // juste sous le cadre, avant la liste.)
+      assert.match(bilan, /^Calculs du jour : faits ! \d+ justes sur \d+ Il te reste \d+ minutes? : gagne une étoile ! Gagner une étoile \S/);
+      const premier = await p.evaluate(() => { const b = document.querySelector("#result-suite > :first-child"); return b ? {t: b.innerText.replace(/\s+/g, " ").trim(), primaire: b.classList.contains("primary")} : null; });
+      assert.ok(premier && /^Gagner une étoile /.test(premier.t) && premier.primaire, `« Gagner une étoile » en premier (${premier && premier.t})`);
       // (Les 3 étoiles qui ont tenu le 8 reviennent aussi, par leurs autres
       // sortes : elles « tiennent », sans « a tenu » — leur retour n'était pas dû.)
       assert.match(bilan, /Tes étoiles du jour · (\d+) gardées sur \1 8 ont tenu une semaine ou plus !/);
@@ -201,7 +206,7 @@ const enJeu = p => p.evaluate(() => { const e = document.getElementById("play");
       for (; encore < 60 && await enJeu(p); encore += 1) await repondre(p, 1500);
       assert.equal(encore, reste, "les calculs qui restaient, tous");
       const bilan = await texte(p, "#result");
-      assert.match(bilan, /^Tes calculs du jour sont faits\./, "pas de 2e pause");
+      assert.match(bilan, /^(Tes calculs du jour sont faits\.|Calculs du jour : faits !)/, "pas de 2e pause");
       // (Répondus en une minute, les faits par cœur sont « justes, mais
       // lents » : ils reviennent demain, sans « a tenu ».)
       const apres = Number(bilan.match(/(\d+) gardées? sur/)[1]);

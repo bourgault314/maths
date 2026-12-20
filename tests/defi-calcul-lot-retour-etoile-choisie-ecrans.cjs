@@ -166,17 +166,19 @@ async function verifierPanneauRouvert(p, choisie, quoi) {
       await p.click("#carte-panneau button.primary"); await pause(p, 1200);
       assert.equal(await enJeu(p), true, "les calculs du jour d'abord");
       for (let n = 0; n < 60 && await enJeu(p); n += 1) await repondre(p, 1500);
-      assert.match(await texte(p, "#result"), /^Tes calculs du jour sont faits\./);
+      // (Lot « après les calculs du jour », 20/12/2026 : il reste du temps —
+      // le « Continuer » d'avant s'appelle « Gagner une étoile ».)
+      assert.match(await texte(p, "#result"), /^Calculs du jour : faits ! .* Il te reste \d+ minutes? : gagne une étoile !/);
       const boutons = await boutonsDuBilan(p);
-      const continuer = boutons.find(b => /^Continuer\b/.test(b.t));
-      assert.ok(continuer, `un « Continuer » (${boutons.map(b => b.t).join(" | ")})`);
-      assert.equal(continuer.t, `Continuer Tu voulais : ${choisie.nom}`);
+      const continuer = boutons.find(b => /^Gagner une étoile\b/.test(b.t));
+      assert.ok(continuer, `un « Gagner une étoile » (${boutons.map(b => b.t).join(" | ")})`);
+      assert.equal(continuer.t, `Gagner une étoile Tu voulais : ${choisie.nom}`);
       assert.equal(continuer.primaire, true, "le bouton principal");
       assert.ok(boutons.some(b => b.t === "← Revenir à la carte"), "« ← Revenir à la carte » reste");
       await tient(p, largeur, hauteur, "le bilan");
       await photo(p, `bilan-${appareil}`);
-      await cliquerTexte(p, /^Continuer Tu voulais/); await pause(p, 800);
-      await verifierPanneauRouvert(p, choisie, "Continuer");
+      await cliquerTexte(p, /^Gagner une étoile Tu voulais/); await pause(p, 800);
+      await verifierPanneauRouvert(p, choisie, "Gagner une étoile");
       await photo(p, `panneau-rouvert-${appareil}`);
       // Fermé puis rouvert à la main : un panneau ordinaire, sans la phrase.
       await p.click("#panneau-fermer"); await pause(p, 400);
@@ -226,14 +228,14 @@ async function verifierPanneauRouvert(p, choisie, quoi) {
       await cliquerTexte(p, /^Finir mes calculs du jour/); await pause(p, 1200);
       for (let n = 0; n < 60 && await enJeu(p); n += 1) await repondre(p, 1500);
       const bilan = await texte(p, "#result");
-      assert.match(bilan, /^Tes calculs du jour sont faits\./);
+      assert.match(bilan, /^(Tes calculs du jour sont faits\.|Calculs du jour : faits !)/);
       const boutons = await boutonsDuBilan(p);
       const voulue = boutons.find(b => / Tu voulais : /.test(b.t));
       // (La séance peut être finie : alors « Continuer » mène à « Séance
       // terminée », comme avant, et l'étoile attend demain.)
       if (voulue) {
-        assert.equal(voulue.t, `Continuer Tu voulais : ${choisie.nom}`);
-        await cliquerTexte(p, /^Continuer Tu voulais/); await pause(p, 800);
+        assert.equal(voulue.t, `Gagner une étoile Tu voulais : ${choisie.nom}`);
+        await cliquerTexte(p, /^Gagner une étoile Tu voulais/); await pause(p, 800);
         await verifierPanneauRouvert(p, choisie, "après Finir");
       } else assert.ok(boutons.some(b => b.t === "Continuer"), `la séance finie : « Continuer » (${boutons.map(b => b.t).join(" | ")})`);
       assert.deepEqual(erreurs, []);
