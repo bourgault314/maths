@@ -586,6 +586,10 @@ body.challenge-playing .question { touch-action: manipulation; }
    lien gris souligné dans la troisième colonne, centré. */
 .actions .lien-ne-sais-pas { order: -1; justify-self: center; height: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; box-shadow: none; color: #5b7286; font-size: .86rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .actions .lien-ne-sais-pas:hover { color: var(--ink); }
+/* Planche N14 (19/12/2026) : « Aide suivante », un vrai bouton (orange,
+   la couleur des aides), à gauche de Valider, loin de ⌫. */
+.actions .lien-ne-sais-pas.aide-suivante { justify-self: stretch; height: var(--touche-h); border: 2px solid #c86a12; border-radius: 12px; background: #fff4e6; color: #8a4a0c; text-decoration: none; font-size: .9rem; line-height: 1.1; }
+.actions .lien-ne-sais-pas.aide-suivante:hover { background: #ffe8cc; color: #6b3908; }
 
 /* Les corrections viennent APRÈS les boutons : les erreurs seules, en
    lignes courtes (le calcul avec sa bonne réponse, la réponse donnée barrée
@@ -1012,6 +1016,12 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .question.aide-glisse .actions { visibility: hidden; }
 .question.aide-perles.est-finie .actions,
 .question.aide-glisse.est-finie .actions { visibility: visible; }
+/* Planche N14 : dans le tour des aides, « Aide suivante » reste là
+   avant le geste (l'élève peut passer à une autre aide sans manipuler). */
+.question.aide-perles .actions:has(.aide-suivante),
+.question.aide-glisse .actions:has(.aide-suivante) { visibility: visible; }
+.question.aide-perles:not(.est-finie) .actions:has(.aide-suivante) #validate,
+.question.aide-glisse:not(.est-finie) .actions:has(.aide-suivante) #validate { visibility: hidden; }
 .question.aide-perles .dc-aide { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; margin: 0; }
 .perles-zone { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
 .perles-scene { flex: 1 1 auto; min-height: 132px; width: 100%; display: grid; place-items: center; }
@@ -1572,6 +1582,9 @@ body.mode-eleve .fullscreen-toggle { order: 3; flex: 0 0 auto; }
 .dc-annonce-forme[hidden] { display: none; }
 /* Lot « la fraction simplifiée dès la 4e » (19/12) : la consigne de la forme, à la place du « Bravo ». */
 .dc-bulle.is-consigne { border: 2px solid #e2a200; background: #fff7dc; color: #7a4f00; font-weight: 900; }
+/* Planche N14 : le rappel écrit, au-dessus du calcul. */
+.dc-rappel { margin: 10px auto 4px; padding: 0 10px; max-width: 32em; text-align: center; color: #147447; font-size: clamp(18px, 5vw, 26px); font-weight: 800; line-height: 1.25; }
+.question.aide-rappel .dc-aide { order: -1; }
 /* Lot G « C'est vrai, mais… » (planche 23, 14/12/2026) : une annonce et la
    consigne de la forme, l'une sous l'autre. */
 .dc-annonce-forme { white-space: pre-line; text-align: center; }
@@ -2465,4 +2478,16 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 @media (min-width: 621px) {
   .ev-carte:not(.lancee) > .pt-petit { margin: 0; text-align: left; }
+}
+
+/* Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon » en haut à
+   droite, en face de la flèche ; un rond au téléphone, comme elle. */
+.bouton-lecon[hidden] { display: none; }
+.bouton-lecon { gap: 5px; }
+.status-left .bouton-lecon:not([hidden]) { margin-left: auto; }
+body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: absolute; top: 0; right: 0; }
+@media (max-width: 620px) {
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon .game-menu-label { display: none; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.avec-lecon #fil-seance { padding: 0 52px; }
 }

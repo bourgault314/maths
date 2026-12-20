@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-3">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-4">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -217,6 +217,9 @@
         <div class="status">
           <div class="status-left">
             <button id="game-menu" class="game-menu" type="button" aria-label="Arrêter et revenir à la carte"><span class="back-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="game-menu-label">La carte</span></button>
+            <!-- Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon », en
+                 haut à droite, en face de la flèche ; il refait toute la leçon. -->
+            <button id="bouton-lecon" class="game-menu bouton-lecon" type="button" aria-label="Revoir toute la leçon" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="game-menu-label">Leçon</span></button>
             <span id="question-count"></span>
           </div>
           <div id="seance-fil" class="seance-fil" hidden></div>
@@ -349,11 +352,12 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-3"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-3"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-3"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-3"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-3"></script>
+  <script src="./defi_calcul_core.js?v=20261220-4"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261220-4"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261220-4"></script>
+  <script src="./defi_calcul_aides.js?v=20261220-4"></script>
+  <script src="./defi_calcul_retenir.js?v=20261220-4"></script>
+  <script src="./defi_calcul_rappels.js?v=20261220-4"></script>
   <script>
     (() => {
       "use strict";
@@ -4820,7 +4824,7 @@
         aide.hidden = true;
         $("touches").hidden = true;
         $("touches-sens").hidden = true;
-        $("question-card").classList.remove("aide-perles", "aide-glisse", "aide-image", "est-finie", "sans-retour", "ecrit", "ecrit-fini", "manip-entraine");
+        $("question-card").classList.remove("aide-perles", "aide-glisse", "aide-image", "est-finie", "sans-retour", "ecrit", "ecrit-fini", "manip-entraine", "aide-rappel");
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
         $("annonce").hidden = true;
@@ -5746,6 +5750,8 @@
       // L'image d'une aide (la droite à sauts), avec ou sans consigne.
       // Relecture 2b : au téléphone, la bande de la table sur deux lignes.
       function pourEcran(image) {
+        // (V9 : le dessin d'après, `miroirsVu`, de la même façon.)
+        if (image && image.miroirsVu && !image.miroirsVuEcran) return pourEcran(Object.assign({}, image, {miroirsVu: pourEcran(image.miroirsVu), miroirsVuEcran: true}));
         return image && image.outil === "bande" && window.innerWidth <= ECHELLE.telephone ? Object.assign({}, image, {deuxLignes: true}) : image;
       }
       // Relecture 2b (11/11/2026, remarque 50) : au téléphone, quand J'écris
@@ -5788,9 +5794,19 @@
       function dessinEcris(faites) {
         const ecris = state.serie.apprends.ecris;
         const dessins = ecris.dessins;
-        const dessin = dessins[Math.max(0, Math.min(dessins.length - 1, faites))];
-        const etape = ecris.etapes[faites];
-        return etape ? AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte) : dessin;
+        const k = Math.max(0, Math.min(dessins.length - 1, faites));
+        const dessin = dessins[k];
+        const etape = (ecris.etapes || [])[faites];
+        if (!etape) return dessin;
+        // (Lot « des cases, plus de ? » : les cases du dessin qui attendent la
+        // réponse de la ligne recopient ce qui est tapé.)
+        const cases = AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte);
+        if (cases !== dessin) return cases;
+        // (V9, 19/12, A1-4 « □ + 4 = 6 » vu par Gwenaël : sinon, ce que
+        // l'élève tape s'écrit là où la réponse apparaîtra — le dessin d'après
+        // dit où.)
+        if (faites !== k || !dessins[k + 1] || !dessin) return dessin;
+        return CORE.miroirsDEtape(dessin, dessins[k + 1], etape);
       }
       // Correctif du lot 6 « programmes 2 » : une consigne peut changer à
       // chaque ligne faite (`ecris.consignes[k]`) — « 3/5 = (3 × ?)/(5 × ?) »,
@@ -6248,11 +6264,14 @@
 
       // `revoir` : « Revoir l'exemple » (depuis À retenir) — on te montre,
       // puis À retenir de nouveau ; rien ne compte.
+      // `lecon` (bouton « Leçon », planche N15 du 19/12/2026) : toute la
+      // leçon depuis le début, comme la première fois (on te montre, l'outil,
+      // le schéma, J'écris, puis les cas), même s'il était aux cas.
       // `toute` (crochet de test seulement) : les trois temps de la leçon,
       // comme avant le lot 2, pour mesurer leurs écrans.
       // Lot F4 (choix de Gwenaël) : `depart`, un J'apprends arrêté la veille —
       // il reprend au dessin (1) ou sans aide (2), sans « On te montre ».
-      function lancerApprends(id, n, origine, {revoir = false, toute = false, depart = 0} = {}) {
+      function lancerApprends(id, n, origine, {revoir = false, toute = false, depart = 0, lecon = false} = {}) {
         state.etoileVoulue = null;
         const trouve = CORE.niveauDe(`${id}-${n}`);
         if (!trouve || !trouve.niveau.apprends) return;
@@ -6266,14 +6285,14 @@
         const brute = trouve.niveau.apprends;
         const apprends = brute && brute.ecris && CORE.ecrisSimplifie
           ? Object.assign({}, brute, {ecris: CORE.ecrisSimplifie(cleDe(id, n), brute.ecris)}) : brute;
-        if (depart && !revoir && !toute) {
+        if (depart && !revoir && !toute && !lecon) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart});
           return;
         }
         // Lot « la leçon reprend où elle s'était arrêtée » : la leçon arrêtée
         // par le temps sur cet appareil reprend à son étape.
-        const etapeLecon = !revoir && !toute && !MODE_PROF ? leconGardee(cleDe(id, n)) : null;
+        const etapeLecon = !revoir && !toute && !lecon && !MODE_PROF ? leconGardee(cleDe(id, n)) : null;
         if (etapeLecon !== null && etatEtoile(id, n).enCours) {
           state.origine = origine;
           commencerPratique({module: id, niveau: n, base: apprends}, {depart: etapeLecon, dansLaLecon: true});
@@ -6282,7 +6301,7 @@
         // Correctif P1 (relecture de Codex du 27/11) : la leçon ouverte compte
         // (« du premier coup » ne vaut plus pour cette étoile), même quittée
         // aussitôt — le moteur la note, l'appareil la garde.
-        if (!MODE_PROF && !revoir && !toute) {
+        if (!MODE_PROF && !revoir && !toute && !lecon) {
           const avant = parcours;
           parcours = PARCOURS.noterLeconCommencee(parcours, {module: id, niveau: n}, {aujourdhui: jourCourant()});
           const ligneAvant = avant.modules && avant.modules[id];
@@ -6336,6 +6355,7 @@
       }
 
       function renderTemps() {
+        majBoutonLecon(null);
         const serie = state.serie;
         const nom = serie.temps[serie.index];
         // « Je représente » à étapes : il se joue avec le moteur de J'écris
@@ -6379,7 +6399,8 @@
           serie.essais = 0;
           renderExpression(apprends.represente.texte);
           renderTouches(serie.module, apprends.represente.texte, serie.niveau);
-          montrerImage(apprends.represente.image, apprends.represente.consigne);
+          // (V9 : ce que l'élève tape s'écrit aussi dans le dessin.)
+          montrerImage(CORE.avecMiroirs({texte: apprends.represente.texte, reponse: apprends.represente.reponse}, apprends.represente.image), apprends.represente.consigne);
           carte.classList.add("sans-retour");
         } else {
           // « J'écris », sur un troisième calcul : les étapes, puis la
@@ -6812,6 +6833,55 @@
       // (Choix de Gwenaël du 18/12 : quand ce calcul « Avec le dessin » a
       // une aide suivante, le bouton dit « Aide suivante » au lieu de « Je
       // ne sais pas » — même effet : un faux, puis l'autre aide.)
+      // Planche N14 (19/12/2026, « Oui, comme la planche ») : les aides d'un
+      // calcul « Avec le schéma », dans l'ordre — le schéma, les autres
+      // schémas (lot « Aide suivante »), puis l'outil à manipuler s'il y en
+      // a un (le boulier, les jetons…). Calculé une fois par calcul. Le
+      // schéma qui n'a pas aidé la dernière fois dans ce cas passe après.
+      function tourDe(serie, question) {
+        if (question.tour) return question.tour;
+        const calcul = question.calcul;
+        const schemas = [];
+        if (CORE.aideDe(calcul)) schemas.push({type: "image", outil: outilRendu(calcul)});
+        (CORE.autresFaconsDe(calcul) || []).forEach(f => schemas.push({type: "facon", facon: f, outil: CORE.outilDe(f)}));
+        const k = question.eviterOutil ? schemas.findIndex(e => e.outil !== question.eviterOutil) : 0;
+        const tour = k > 0 && schemas[0].outil === question.eviterOutil ? [...schemas.slice(k), ...schemas.slice(0, k)] : schemas;
+        const phrase = CORE.rappelDe ? CORE.rappelDe(calcul) : null;
+        if (phrase) tour.unshift({type: "rappel", phrase});
+        if (CORE.manipulationDe(calcul)) tour.push({type: "manip"});
+        question.tour = tour;
+        question.tourIndex = 0;
+        return tour;
+      }
+      function etapeDuTour(serie, question) {
+        if (!serie || serie.genre !== "apprends" || !Array.isArray(serie.casListe)) return null;
+        const tour = tourDe(serie, question);
+        return tour.length ? tour[(question.tourIndex || 0) % tour.length] : null;
+      }
+      // Le bouton : « Aide suivante » quand le tour a une autre aide, sinon
+      // « Je ne sais pas ».
+      function majBoutonTour(question) {
+        const tour = question.tour || [];
+        question.aideSuivante = tour.length > 1;
+        $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
+        $("skip").classList.toggle("aide-suivante", question.aideSuivante);
+      }
+      // « Aide suivante » : l'aide d'après, sur le même calcul (rien ne
+      // compte, rien n'est noté) ; après la dernière, retour à la première.
+      function aideSuivanteDuTour(serie, question) {
+        const tour = question.tour || [];
+        if (tour.length < 2) return false;
+        question.tourIndex = ((question.tourIndex || 0) + 1) % tour.length;
+        question.outilMontre = null;
+        if (state.manip && typeof state.manip.detruire === "function") state.manip.detruire();
+        state.manip = null;
+        const carte = $("question-card");
+        carte.classList.remove("aide-glisse", "aide-perles", "manip-entraine", "est-finie", "ecrit");
+        ["dessinEtapes", "tapes", "etape", "essaisEtape", "donnees", "exposantDabord"].forEach(c => { delete question[c]; });
+        renderQuestion();
+        ajusterEchelle();
+        return true;
+      }
       function aideSuivanteDe(serie, question) {
         if (!serie || !Array.isArray(serie.casListe) || question.role !== "dessin" || question.autrement || !question.outilMontre) return null;
         const c = serie.casListe[question.cas];
@@ -7670,6 +7740,24 @@
         // Lot « parcours d'une étoile » : un calcul d'un cas — essayé seul,
         // avec le dessin, ou pareil sans aide (jamais de rappel imposé).
         if (question.role) { outil = question.role === "dessin" ? "image" : "aucun"; nouveau = false; }
+        // (Planche N14, choix de Gwenaël du 19/12 : dans les cas, l'élève
+        // choisit son aide — « Aide suivante » passe d'une aide à l'autre, sur
+        // le même calcul : le schéma, l'autre schéma, l'outil, puis retour.)
+        const etape = question.role === "dessin" ? etapeDuTour(serie, question) : null;
+        if (etape && etape.type === "manip") outil = "manip";
+        if (etape && etape.type === "rappel") {
+          // (Le rappel écrit : la phrase de la méthode au-dessus du calcul.)
+          question.outil = "rappel";
+          const aide = $("aide");
+          const phrase = document.createElement("p");
+          phrase.className = "dc-rappel";
+          ecrireAvecFractions(phrase, etape.phrase);
+          aide.replaceChildren(phrase);
+          aide.hidden = false;
+          carte.classList.add("aide-rappel");
+          majBoutonTour(question);
+          return;
+        }
         const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
         if (outil === "manip" && !manipulation) outil = "image";
         // Lot F4 : la reprise sans aide commence par un calcul avec son
@@ -7709,12 +7797,14 @@
             }
           });
           state.manip = creerManip($("aide"), options);
+          if (etape) majBoutonTour(question);
         } else if (outil === "image") {
           // (Lot « une autre façon » : après un dessin qui n'a pas aidé,
           // le dessin suivant du même cas montre l'autre façon, s'il y en a
           // une pour ce calcul.)
-          const autre = question.eviterOutil && outilRendu(question.calcul) === question.eviterOutil
-            ? CORE.autresFaconsDe(question.calcul).find(f => CORE.outilDe(f) !== question.eviterOutil) : null;
+          const autre = etape ? (etape.type === "facon" ? etape.facon : null)
+            : question.eviterOutil && outilRendu(question.calcul) === question.eviterOutil
+              ? CORE.autresFaconsDe(question.calcul).find(f => CORE.outilDe(f) !== question.eviterOutil) : null;
           montrerDessin(question, aide, autre || null);
         }
       }
@@ -7749,16 +7839,15 @@
           montrerImage(exposant.dessins[0]);
           state.partie = PARTIES[1];
           renderInlineAnswer();
-        } else montrerImage(facon || aide);
+        // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
+        // dessin, à la place du « ? » qui vaut sa case.)
+        } else montrerImage(facon || CORE.avecMiroirs(question.calcul, aide));
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
         // suivant du même cas montre l'autre façon.)
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
         question.faconMontree = facon || null;
         if (Number.isInteger(question.cas) && state.serie) (state.serie.outilDuCas = state.serie.outilDuCas || {})[question.cas] = question.outilMontre;
-        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") {
-          question.aideSuivante = aideSuivanteDe(state.serie, question) !== null;
-          $("skip").textContent = question.aideSuivante ? "Aide suivante" : "Je ne sais pas";
-        }
+        if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") majBoutonTour(question);
       }
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
@@ -7922,7 +8011,7 @@
           const valeur = morceaux[Number(texte.dataset.case)] || "";
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
-          texte.textContent = valeur || (texte.dataset.vide !== undefined ? texte.dataset.vide : "?");
+          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -7951,13 +8040,30 @@
       // (Lot « les fractions, une case à la fois » : le mur des fractions et
       // la bande — la case du dessin, `data-case="seul"`, recopie la réponse
       // tapée en bas, une seule case.)
+      // V9 (19/12, « le schéma se remplit partout », choix de Gwenaël) : un
+      // dessin qui n'a qu'UN « ? » — la question en cours, une seule case —
+      // recopie ce que l'élève tape, comme les cases miroirs (« □ + 4 = 6 »
+      // au boulier de A1-4 : le 2 s'écrit dans la barre). Plusieurs « ? »,
+      // ou des miroirs déjà prévus : rien ne change.
+      function marquerPointUnique(aide) {
+        if (!aide.querySelector("svg[data-un-point]") || aide.querySelector(".dc-miroir, .dc-tf-a-remplir, [data-point-unique]")) return;
+        const points = [...aide.querySelectorAll("svg text, svg tspan")].filter(t => !t.children.length && t.textContent.trim() === "?");
+        if (points.length !== 1) return;
+        const point = points[0];
+        point.setAttribute("data-point-unique", "1");
+        point.setAttribute("class", `${point.getAttribute("class") || ""} dc-miroir`.trim());
+        point.setAttribute("data-case", "seul");
+        point.setAttribute("data-vide", "?");
+      }
       function majMiroirSeul(status) {
         const aide = $("aide");
         if (!aide) return;
+        marquerPointUnique(aide);
         aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
           const valeur = state.answer || "";
           const vide = texte.getAttribute("data-vide");
-          texte.textContent = valeur || (vide === null ? "?" : vide);
+          // (V9 : `data-suite`, ce qui suit le nombre dans le dessin, « 𝑥² ».)
+          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -8229,7 +8335,11 @@
         const suivi = PARCOURS.suivreEntrainement(serie.reponses, reglesEntrainement(serie));
         if (question.role && serie.cas) {
           // Lot « parcours d'une étoile » : « Cas 2 sur 5 », le moment du cas.
-          const nomCas = ROLES_CAS[question.role] || ROLES_CAS.essai;
+          // (Planche N14 : l'outil du tour a son nom — « Avec les perles ».)
+          const nomCas = question.role === "dessin" && question.outil === "rappel" ? "Un rappel"
+            : question.role === "dessin" && question.outil === "manip"
+            ? NOMS_OUTIL[(CORE.manipulationDe(question.calcul) || {}).outil] || NOMS_OUTIL.perles
+            : ROLES_CAS[question.role] || ROLES_CAS.essai;
           const vus = casVus(serie).size;
           majBarre({compte: `Cas ${question.cas + 1} sur ${serie.cas}`, pastille: "", avance: BARRE_APPRENDS.sansAide + (100 - BARRE_APPRENDS.sansAide) * vus / serie.cas});
           const filCas = $("seance-fil");
@@ -8257,11 +8367,29 @@
         fil.setAttribute("aria-label", `J’apprends : ${nom}`);
       }
 
+      // Planche N15 (19/12/2026) : le bouton « Leçon » se montre aux cas de
+      // J'apprends et dans « Je m'entraîne » — pas pendant la leçon elle-même,
+      // ni dans « Je tente », ni dans les calculs du jour.
+      function majBoutonLecon(question) {
+        const serie = state.serie;
+        const trouve = serie && serie.module ? CORE.niveauDe(`${serie.module}-${serie.niveau}`) : null;
+        const voir = Boolean(trouve && trouve.niveau.apprends && question && !question.exemple
+          && ((serie.genre === "apprends" && question.role) || serie.genre === "entraine"));
+        $("bouton-lecon").hidden = !voir;
+        $("play").classList.toggle("avec-lecon", voir);
+      }
+      function revoirToutLaLecon() {
+        const serie = state.serie;
+        if (!serie || !serie.module) return;
+        lancerApprends(serie.module, serie.niveau, state.origine, {lecon: true});
+      }
+
       function renderQuestion() {
         const serie = state.serie;
         // Lot C3 : une écriture jamais montrée — d'abord son exemple résolu.
         poserExemple(serie);
         const question = serie.questions[serie.index];
+        majBoutonLecon(question);
         // L'image d'une correction s'en va : le cadre reprend sa taille.
         const avecAide = !$("aide").hidden;
         retirerAide();
@@ -8323,6 +8451,7 @@
         // Lot « parcours d'une étoile » : pendant l'essai d'un cas,
         // « Montre-moi » à la place de « Je ne sais pas ».
         $("skip").textContent = question.role && question.role !== "dessin" ? "Montre-moi" : "Je ne sais pas";
+        $("skip").classList.remove("aide-suivante");
         // (« Je m'entraîne » à l'envers : sans aide comme « Je tente », ni
         // « Montre-moi » ; « Je ne sais pas » avec le dessin seulement.)
         if (serie.genre === "rattrape") {
@@ -8393,12 +8522,12 @@
             annonce.textContent = CORE.annonceDe(question.calcul);
             annonce.hidden = false;
             annoncePetite = annonce.textContent;
-          } else if ((serie.depart || serie.dansLaLecon) && serie.index === 0) {
-            // Lot F4 : la reprise d'un J'apprends arrêté la veille.
-            // (Lot « parcours d'une étoile » : la leçon faite, on reprend aux cas.)
-            annonce.textContent = question.role ? "Tu as fait la leçon. Essaie chaque cas." : "On reprend là où tu en étais.";
-            annonce.hidden = false;
           }
+          // (Lot F4 puis « parcours d'une étoile » : une bulle « On reprend là
+          // où tu en étais. » / « Tu as fait la leçon. Essaie chaque cas. » au
+          // 1er calcul d'une reprise. Retirée le 19/12/2026 à la demande de
+          // Gwenaël : elle prenait de la place au milieu de l'exercice. Le
+          // panneau de l'étoile, sur la carte, le dit déjà.)
           // (Lot « correction sur le clavier », choix de Gwenaël du 19/12 :
           // A3-2 et A3-3, « 607, c'est 60 dizaines et 7 unités. J'enlève 4
           // dizaines. » est une vraie aide — elle s'écrit en vert dans le
@@ -9135,6 +9264,7 @@
         // Lot « parcours d'une étoile » : « Montre-moi » pendant les cas.
         const enCas = state.serie.casListe && state.serie.questions && state.serie.questions[state.serie.index];
         if (passe && !state.waitingForContinue && enCas && enCas.role !== "dessin" && !estTemps(state.serie)) { montreMoi(state.serie); return; }
+        if (passe && !state.waitingForContinue && enCas && enCas.role === "dessin" && enCas.aideSuivante && aideSuivanteDuTour(state.serie, enCas)) return;
         if (estTemps(state.serie)) { if (!passe) repondreTemps(); }
         else repondreSerie(passe);
       }
@@ -10085,6 +10215,7 @@
       $("annee-back").addEventListener("click", versAccueil);
       $("evaluation-back").addEventListener("click", versAccueil);
       $("game-menu").addEventListener("click", quitterSerie);
+      $("bouton-lecon").addEventListener("click", revoirToutLaLecon);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la
       // TOUCHE, plus quand il se relève. Avant, un 2e pouce posé avant que le

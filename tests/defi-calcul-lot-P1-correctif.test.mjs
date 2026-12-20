@@ -173,7 +173,7 @@ test("la page : premierLe transmis avec le 2e calcul ; la leçon ouverte notée 
   assert.ok(PAGE.includes("{calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),"), "le 2e calcul posé après un faux");
   assert.ok(PAGE.includes("tire.second ? {deuxieme: true, premierLe: tire.premierLe || aujourdhui, sorteAttendue: tire.sorte || 0}"), "le 2e calcul repris après un rechargement");
   const lecon = corps("lancerApprends");
-  assert.ok(/if \(!MODE_PROF && !revoir && !toute\) \{\n\s+const avant = parcours;\n\s+parcours = PARCOURS\.noterLeconCommencee\(parcours, \{module: id, niveau: n\}, \{aujourdhui: jourCourant\(\)\}\);/.test(lecon));
+  assert.ok(/if \(!MODE_PROF && !revoir && !toute && !lecon\) \{\n\s+const avant = parcours;\n\s+parcours = PARCOURS\.noterLeconCommencee\(parcours, \{module: id, niveau: n\}, \{aujourdhui: jourCourant\(\)\}\);/.test(lecon));
   assert.ok(lecon.indexOf("noterLeconCommencee") < lecon.indexOf("state.serie = toute"), "avant « On te montre »");
   assert.ok(lecon.includes("sauverParcours();"));
   assert.ok(PAGE.includes('const CLE_RETROUVES = "mathsgo-defi-calcul-retrouves";'));

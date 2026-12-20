@@ -27671,7 +27671,7 @@
   // rare, √((−7)²) = 7 (la réponse est le nombre écrit sans son signe :
   // c'est le travail de l'étoile — exception déclarée à la règle 26, comme
   // le produit nul de la 3e ; le programme : √(a²) = |a|). L'aide : √a × √b
-  // = √(a × b), puis le carré quadrillé de la 4e et son côté.
+  // = √(a × b), puis √16 (V9, 19/12 : sans le carré quadrillé).
   const S2_SANS_CARRE = Object.freeze([2, 3, 5, 6, 7, 10, 11, 13, 14, 15]);
   function s2RmCalcul(forme, a, b, {modele = forme} = {}) {
     let texte;
@@ -27685,13 +27685,15 @@
       reponse = Math.round(Math.sqrt(sous));
       texte = `√${f(a)} ${prod ? "×" : "÷"} √${f(b)} = ${CASE}`;
       const sousM = mC(f(sous), 0);
-      blocs = [bL([mT(`√${f(a)} ${prod ? "×" : "÷"} √${f(b)} = √(${f(a)} ${prod ? "×" : "÷"} ${f(b)}) = √`), sousM]),
-        reponse <= 12 ? Object.freeze({image: Object.freeze({outil: "carre-quadrille", n: reponse, mode: "cote"}), cache: 1}) : null,
-        // (Le nombre fois lui-même : « ? × ? » dans l'aide, écrit dans la
-        // correction.)
-        bL([mC(f(reponse), 1), mT(" × "), mC(f(reponse), 1), mT(" = "), sousM], "gris"),
+      const op = prod ? "×" : "÷";
+      // (V9, 19/12, choix de Gwenaël : plus de carré de carreaux ici — il
+      // reste dans la leçon des carrés parfaits —, la règle, puis une
+      // question à la fois : 2 × 8 = □, puis √16 = □.)
+      blocs = [bL([prod ? "√𝑎 × √𝑏 = √(𝑎 × 𝑏)" : "√𝑎 ÷ √𝑏 = √(𝑎 ÷ 𝑏)"], "vert"),
+        bL([mT(`√${f(a)} ${op} √${f(b)} = √(${f(a)} ${op} ${f(b)}) = √`), sousM], "bleu"),
+        bL([mT("√"), sousM, mT(" = "), mC(f(reponse), 1)], "bleu"),
         bL([`Je ${prod ? "multiplie" : "divise"} sous une seule racine.`], "controle")];
-      phrase = fr(`Regarde : √${f(a)} ${prod ? "×" : "÷"} √${f(b)} = √(${f(a)} ${prod ? "×" : "÷"} ${f(b)}) = √${f(sous)}. ${reponse} × ${reponse} = ${f(sous)} : ${reponse}.`);
+      phrase = fr(`Regarde : √${f(a)} ${op} √${f(b)} = √(${f(a)} ${op} ${f(b)}) = √${f(sous)}, et √${f(sous)} = ${reponse}.`);
       etapes = [[`${f(a)} ${prod ? "×" : "÷"} ${f(b)} = ?`, sous]];
       return s2Calcul("X9", 1, forme, texte, reponse, {a, b, sous, image: t3bPile(blocs), phrase, etapes, consigne: `√${f(a)} ${prod ? "×" : "÷"} √${f(b)} = √(${f(a)} ${prod ? "×" : "÷"} ${f(b)})`},
         {modele, sansRacine: sous, rare: 0});
@@ -37093,6 +37095,41 @@
       return [];
     }
   };
+  // Planche N14 (choix de Gwenaël du 19/12/2026) : le rappel écrit, la
+  // première aide du tour dans les cas de J'apprends — la phrase qui dit
+  // la méthode, avec les nombres du calcul quand c'est calculable. Une
+  // fonction par étoile : (calcul) => phrase, ou null. Jamais au CP (choix
+  // du 19/12 : au CP, pas de phrase ; le tour commence au schéma).
+  // Les phrases (231 étoiles, CE1 → 1re) sont dans defi_calcul_rappels.js,
+  // fabriqué par le fil « tableau unique des aides » : chargé à côté du
+  // moteur dans la page élève ; absent (page du professeur), pas de rappel.
+  let rappelsCharges = null;
+  const rappelsMethode = () => {
+    if (rappelsCharges) return rappelsCharges;
+    let api = null;
+    try { api = typeof module === "object" && module.exports && typeof require === "function" ? require("./defi_calcul_rappels.js") : null; } catch (_) { api = null; }
+    if (!api && typeof globalThis !== "undefined") api = globalThis.MATHSGO_DEFI_CALCUL_RAPPELS || null;
+    rappelsCharges = api && api.RAPPELS_METHODE ? api.RAPPELS_METHODE : null;
+    return rappelsCharges || {};
+  };
+  // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
+  // nommé ici pour que rappelDe s'en serve aussi.)
+  function dessinAEtapesDe(calcul) {
+    return (calcul ? avanceEtapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+  }
+  function rappelDe(calcul) {
+    if (!calcul || !calcul.module) return null;
+    const cle = `${calcul.module}-${calcul.niveau}`;
+    if (!LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
+    const f = rappelsMethode()[cle];
+    if (typeof f !== "function") return null;
+    // (L'outil du schéma de ce calcul : les phrases sont rangées par sorte d'aide.)
+    const etapes = dessinAEtapesDe(calcul);
+    const image = etapes ? etapes.dessins[0] : aideDe(calcul);
+    let phrase = null;
+    try { phrase = f(calcul, image && image.outil); } catch (_) { phrase = null; }
+    return typeof phrase === "string" && phrase.trim() ? phrase.trim() : null;
+  }
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2",
@@ -37155,6 +37192,107 @@
       if (aide) return aide;
     }
     return fiche && typeof fiche.aide === "function" ? fiche.aide(calcul) : null;
+  }
+  // V9 (19/12, choix de Gwenaël : « ce qu'on tape s'écrit aussi dans le
+  // schéma, partout » ; les cases restent au choix, dans leur ordre) : pour
+  // un dessin montré sans étapes, le « ? » du dessin qui vaut chaque case de
+  // la réponse (`miroirsDe` : [{cache, case, valeur}]). La page s'en sert
+  // pour écrire ce que l'élève tape à la place de ce « ? » (le dessin trouve
+  // les « ? » en se dessinant une 2e fois avec ce « ? » connu). Rien quand
+  // aucun « ? » ne vaut sûrement la case.
+  function v9Nombre(t) {
+    // (« 𝑥² » : le coefficient 1, qu'on n'écrit pas.)
+    const x = /^([+−-]?)\s*𝑥/.exec(String(t).trim());
+    if (x) return x[1] && x[1] !== "+" ? -1 : 1;
+    const m = /^\(?([+−-]?)\s*(\d[\d\s\u00a0\u202f]*(?:,\d+)?)/.exec(String(t).trim());
+    if (!m) return null;
+    const n = Number(m[2].replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    return Number.isFinite(n) ? (m[1] && m[1] !== "+" ? -n : n) : null;
+  }
+  function avecMiroirs(calcul, aide) {
+    if (!aide || aide.miroirsDe || aide.miroirsLit || aide.unSeul || !calcul || !String(calcul.texte).includes(CASE)) return aide;
+    // (La barre et sa droite, « ?/? » sous l'accolade : le dessin montré
+    // écrit la fraction de la réponse.)
+    // (Les dessins sans `masque` : le même dessin, la réponse écrite — la
+    // barre et sa droite, « ?/? » sous l'accolade ou les entiers à trouver ;
+    // « 2/5 = ?/10 = ? ».)
+    const vu = aide.masque ? null
+      : aide.outil === "barre-droite" && aide.bas && aide.bas.cherche && aide.bas.texte === "?/?" && calcul.ecrite
+        ? Object.assign({}, aide, {bas: Object.freeze(Object.assign({}, aide.bas, {texte: String(calcul.ecrite).replace("-", "−"), cherche: false}))})
+        : aide.outil === "barre-droite" && Array.isArray(aide.cache) && aide.cache.length ? Object.assign({}, aide, {cache: []})
+          : aide.outil === "fois-fraction" && aide.apres && aide.apres.cache && !aide.apres.trouve && Number.isFinite(calcul.reponse)
+            ? Object.assign({}, aide, {apres: Object.freeze(Object.assign({}, aide.apres, {texte: formaterNombre(calcul.reponse), cache: false}))})
+            : aide.outil === "numeration" && aide.inconnue ? Object.assign({}, aide, {inconnue: false}) : null;
+    if (!aide.masque && !vu) return aide;
+    // (Le calcul littéral : les « ? » ont un nom, « c0 », « h1 » — la
+    // ligne du calcul dit lequel vaut chaque case.)
+    if (aide.outil === "litteral") {
+      if (!aPlusieursCases(calcul) || !Array.isArray(aide.ligne) || (calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul)))) return aide;
+      const pris = new Set();
+      const lit = {};
+      (calcul.attendus || []).forEach((v, i) => {
+        const m = aide.ligne.find(x => x && typeof x === "object" && !pris.has(x.id) && (aide.cherche || []).includes(x.id)
+          && v9Nombre(String(x.v).replace(/^\+\s*/, "")) !== null && Math.abs(Math.abs(v9Nombre(String(x.v).replace(/^\+\s*/, ""))) - Math.abs(Number(v))) < 1e-9);
+        if (!m) return;
+        pris.add(m.id);
+        lit[m.id] = i;
+      });
+      return Object.keys(lit).length ? Object.freeze(Object.assign({}, aide, {miroirsLit: Object.freeze(lit)})) : aide;
+    }
+    // Les parts de la réponse : chaque case ; « □/□ » : le haut et le bas.
+    let parts = null;
+    // (Des cases au choix, « 𝑥 = □ ou 𝑥 = □ », « □ × □ » : on ne sait pas
+    // à l'avance où va ce qui est tapé — rien.)
+    if (aPlusieursCases(calcul) && calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul))) return aide;
+    if (aPlusieursCases(calcul)) parts = (calcul.attendus || []).map((v, i) => ({case: i, valeur: Number(v)}));
+    else if (/□\/□/.test(calcul.texte) && calcul.ecrite && /^−?\d+\/\d+$/.test(String(calcul.ecrite))) {
+      const [n, d] = String(calcul.ecrite).replace("−", "").split("/").map(Number);
+      parts = [{case: 0, valeur: n}, {case: 1, valeur: d}];
+    } else if (Number.isFinite(calcul.reponse) && (calcul.texte.match(/□/g) || []).length === 1) parts = [{case: "seul", valeur: calcul.reponse}];
+    if (!parts || !parts.length || parts.some(p => !Number.isFinite(p.valeur))) return aide;
+    // Les « ? » du dessin et ce qu'ils valent.
+    const valeurs = new Map();
+    const noter = (k, v) => {
+      const n = v9Nombre(v);
+      if (!Number.isInteger(k) || n === null) return;
+      (valeurs.get(k) || valeurs.set(k, new Set()).get(k)).add(n);
+    };
+    JSON.stringify(aide, (key, v) => {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        if (Number.isInteger(v.cache)) noter(v.cache, v.vu !== undefined ? v.vu : v.v !== undefined ? v.v : v.q ? v.q[0] / v.q[1] : undefined);
+        if (Number.isInteger(v.expCache)) noter(v.expCache, v.expVu);
+      }
+      return v;
+    });
+    // (Un dessin sans « ? » numérotés — le carré, les barres, le
+    // rectangle — : le dessin tout montré dira où est chaque case.)
+    if (!valeurs.size) return Object.freeze(Object.assign({}, aide, {miroirsDe: Object.freeze(parts.map(p => Object.freeze({cache: null, case: p.case, valeur: p.valeur}))), miroirsVu: vu ? Object.freeze(vu) : undefined}));
+    const egal = (a, b) => Math.abs(a - b) < 1e-9;
+    const pris = new Set();
+    const miroirs = [];
+    parts.forEach(p => {
+      // (Le « ? » qui vaut la case ; s'il y en a plusieurs, le dernier —
+      // la fin du calcul.)
+      const k = [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(Math.abs(v), Math.abs(p.valeur))))
+        .sort((a, b) => b - a)[0];
+      if (k === undefined) return;
+      pris.add(k);
+      miroirs.push(Object.freeze({cache: k, case: p.case, valeur: p.valeur}));
+    });
+    if (!miroirs.length) return aide;
+    return Object.freeze(Object.assign({}, aide, {miroirsDe: Object.freeze(miroirs)}));
+  }
+
+  // (V9 : une étape de J'écris — son dessin, celui d'après, l'étape — : le
+  // dessin d'après dit où la réponse de l'étape s'écrit.)
+  function miroirsDEtape(dessin, apres, etape) {
+    if (!dessin || !apres || !etape || dessin.miroirsDe) return dessin;
+    const ecrite = String(etape.ecrite || "");
+    const parts = /^−?\d+\/\d+$/.test(ecrite)
+      ? ecrite.replace("−", "").split("/").map((v, i) => ({case: i, valeur: Number(v)}))
+      : Number.isFinite(etape.reponse) ? [{case: "seul", valeur: etape.reponse}] : null;
+    if (!parts) return dessin;
+    return Object.freeze(Object.assign({}, dessin, {miroirsDe: Object.freeze(parts.map(p => Object.freeze(Object.assign({cache: null}, p)))), miroirsVu: apres}));
   }
 
   // L'outil à manipuler pour un calcul (les perles, le glisse-nombres), après
@@ -38869,6 +39007,128 @@
     const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}));
     return enUneLigneDeFin(etapes, [0, 1, 2].map(dessin), image);
   }
+  // V9 (19/12, planche « 4e, 3e, lycée : une question à la fois ») : les
+  // aides « en lignes » (t3-pile) qui montraient tous leurs « ? » d'un coup
+  // (« Une part = 45 ÷ 3 = ? », « Le départ = 2 × ? = ? ») se jouent une
+  // question à la fois, en bas ; la réponse s'écrit dans le dessin, la
+  // ligne suivante n'apparaît qu'ensuite (`unSeul`). Chaque « ? » du dessin
+  // (son `cache`, 0, 1, 2…) devient une question : le calcul de J'écris qui
+  // le trouve (px.etapes), sinon le calcul écrit sur sa ligne (« 2 × 15 =
+  // □ »). Le dernier « ? » est la réponse : sa question, puis la ligne du
+  // calcul se complète seule — ou, sans question à lui, le calcul lui-même.
+  // null quand un « ? » ne se dit pas ainsi (l'aide reste comme avant).
+  const V9_NOMBRE = /^[−\-]?[\d\s\u00a0\u202f]+(,\d+)?$/;
+  const v9Valeur = vu => {
+    const t = String(vu).replace(/^\((.*)\)$/, "$1").replace(/^\+/, "");
+    return V9_NOMBRE.test(t) ? Number(t.replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", ".")) : null;
+  };
+  function v9Caches(aide) {
+    const vus = new Map();
+    let ok = !aide.connus;
+    JSON.stringify(aide, (k, v) => {
+      if (v && typeof v === "object" && Number.isInteger(v.cache) && v.vu !== undefined) {
+        // (Un même « ? » qui vaut deux nombres — « ? 𝑥 » et « ? » — ne se
+        // dit pas en une question.)
+        const avant = vus.get(v.cache);
+        if (avant !== undefined && String(avant) !== String(v.vu) && (v9Valeur(avant) === null || v9Valeur(avant) !== v9Valeur(v.vu))) ok = false;
+        if (avant === undefined) vus.set(v.cache, v.vu);
+      }
+      return v;
+    });
+    return ok ? vus : null;
+  }
+  // La question écrite sur la ligne du « ? » k : ce qui est juste avant
+  // « = ? », quand c'est un calcul de nombres (« Le départ = 2 × 15 = ? »
+  // → « 2 × 15 = □ »).
+  function v9Ligne(aide, k) {
+    for (const bloc of aide.blocs) {
+      if (!bloc.ligne) continue;
+      const i = bloc.ligne.findIndex(m => m.cache === k);
+      if (i < 1 || bloc.ligne.slice(0, i).some(m => Number.isInteger(m.cache) && m.cache >= k)) continue;
+      const avant = bloc.ligne.slice(0, i).map(m => (m.vu !== undefined ? m.vu : m.t)).join("");
+      const m = /(?:^|[=:] )([^=:]+?) = $/.exec(avant);
+      if (m && /[×÷+−]/.test(m[1]) && /^[\d\s\u00a0\u202f,×÷+−()]+$/.test(m[1])) return `${m[1].trim()} = ${CASE}`;
+    }
+    // (La racine du « ? » d'avant, « √(2 × 8) = √? », puis « √16 = □ ».)
+    for (const bloc of aide.blocs) {
+      if (!bloc.ligne || k < 1) continue;
+      const i = bloc.ligne.findIndex(m => m.cache === k - 1);
+      if (i > 0 && /√$/.test(String(bloc.ligne[i - 1].t)) && v9Valeur(bloc.ligne[i].vu) !== null) return `√${bloc.ligne[i].vu} = ${CASE}`;
+    }
+    return null;
+  }
+  function v9Etapes(calcul) {
+    if (!calcul || !calcul.px || aPlusieursCases(calcul) || !Number.isFinite(calcul.reponse) || !calcul.texte.includes(CASE)) return null;
+    const aide = aideDe(calcul);
+    if (!aide || aide.outil !== "t3-pile" || !aide.masque) return null;
+    const vus = v9Caches(aide);
+    if (!vus) return null;
+    const n = vus.size;
+    if (n < 2 || [...vus.keys()].some(k => k >= n)) return null;
+    const ecrites = (calcul.px.etapes || []).map(([texte, reponse]) => [String(texte), reponse]);
+    const etapes = [];
+    for (let k = 0; k < n; k += 1) {
+      const v = v9Valeur(vus.get(k));
+      if (v === null) return null;
+      const ecrite = ecrites.find(([texte, r]) => Number(r) === v && /\?\s*$/.test(texte) && !texte.includes("𝑥"));
+      const texte = ecrite ? ecrite[0].replace(/\?\s*$/, CASE) : v9Ligne(aide, k);
+      if (k === n - 1) {
+        if (Math.abs(v) !== Math.abs(calcul.reponse)) return null;
+        etapes.push(texte && v === calcul.reponse
+          ? Object.freeze({texte, reponse: v, fil: true})
+          : Object.freeze(Object.assign({texte: calcul.texte, reponse: calcul.reponse}, calcul.ecrite ? {ecrite: calcul.ecrite} : {})));
+      } else {
+        if (!texte) return null;
+        etapes.push(Object.freeze({texte, reponse: v, fil: true}));
+      }
+    }
+    if (new Set(etapes.map(e => e.texte)).size < n) return null;
+    const dessin = k => Object.freeze(Object.assign({}, aide, {masque: true, unSeul: true, trouves: k, fini: k >= n}));
+    const dessins = Array.from({length: n + 1}, (_, k) => dessin(k));
+    const revele = Object.freeze(Object.assign({}, aide, {masque: false}));
+    // (La dernière question est un calcul à part — « 2 × 15 = □ » — : la
+    // ligne du calcul se complète seule dessous.)
+    if (etapes[n - 1].texte !== calcul.texte) return enUneLigneDeFin(etapes, dessins, revele);
+    return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(dessins), revele, corrige: dessins[n]});
+  }
+  // V9, petites retouches (même règle, 19/12) : « 2 % de 120 » (P2-2),
+  // « 1 % de 120 = □ » puis « 2 % de 120 = □ » ; « 15/20 = 6/□ » (P3-3),
+  // « 20 ÷ 5 = □ » puis « 4 × 2 = □ » ; « l’inverse de 1,75 » (F13-1),
+  // « 175/100 = □/4 » puis le calcul. Une question à la fois, la suivante
+  // n'apparaît dans le dessin qu'à son tour (`unSeul`).
+  function v9Retouches(calcul) {
+    if (!calcul) return null;
+    if (estP22(calcul)) {
+      const {a, N, p} = calcul.p2;
+      if (!(a > 1 && a < 10)) return null;
+      const etapes = [Object.freeze({texte: `${pourcent(1)} de ${f(N)} = ${CASE}`, reponse: p, fil: true}),
+        Object.freeze({texte: calcul.texte, reponse: calcul.reponse})];
+      const dessins = [p22Dessin(calcul, {masque: true, unSeul: true}), p22Dessin(calcul, {masque: true, unSeul: true, etape: 1}), p22Dessin(calcul, {masque: true, fini: true})];
+      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(dessins), revele: p22Image(calcul), corrige: dessins[2]});
+    }
+    const aide = aideDe(calcul);
+    if (!aide || !aide.masque) return null;
+    if (calcul.module === "P3" && aide.outil === "fractions-fleches" && (aide.lignes || []).length === 2 && !aPlusieursCases(calcul)) {
+      const textes = aide.lignes.map(l => String(l.texteVu || l.texte));
+      const valeurs = aide.lignes.map(l => v9Valeur(l.valeur));
+      if (valeurs.some(v => v === null) || valeurs[1] !== calcul.reponse || textes.some(t => !/^[\d\s,]+ [×÷] [\d\s,]+ = $/.test(t))) return null;
+      const etapes = textes.map((t, i) => Object.freeze({texte: `${t}${CASE}`, reponse: valeurs[i], fil: true}));
+      const dessins = [0, 1, 2].map(k => Object.freeze(Object.assign({}, aide, {unSeul: true, etape: k, fini: k >= 2})));
+      return enUneLigneDeFin(etapes, dessins, Object.freeze(Object.assign({}, aide, {masque: false})));
+    }
+    if (calcul.module === "F13" && calcul.forme === "fi-decimal" && aide.outil === "fractions-chaine") {
+      const caches = new Set((JSON.stringify(aide).match(/"cache":\d+/g) || []).map(t => Number(t.slice(8))));
+      const premiere = (aide.lignes || [])[0] || [];
+      const [avant, apres] = premiere.filter(m => m.f).slice(-2);
+      if (caches.size !== 2 || !caches.has(1) || !avant || !apres || apres.f[0][0].cache !== 0 || apres.f[1][0].cache !== undefined) return null;
+      const texte = `${avant.f[0][0].v}/${avant.f[1][0].v} = ${CASE}/${apres.f[1][0].v}`;
+      const etapes = [Object.freeze({texte, reponse: Number(apres.f[0][0].v), fil: true}), calcul];
+      const dessins = [0, 1, 2].map(k => Object.freeze(Object.assign({}, aide, {unSeul: true, trouves: k, fini: k >= 2})));
+      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze(dessins), premier: Object.freeze(dessins),
+        revele: Object.freeze(Object.assign({}, aide, {masque: false})), corrige: dessins[2]});
+    }
+    return null;
+  }
   // V4, V5 : les étapes, leurs dessins, et la ligne du calcul en pâle sous
   // les questions, qui se complète seule (`finSeule`) ; la correction garde
   // le dessin, rempli.
@@ -39721,9 +39981,12 @@
     exposantDabord: sciExposantDabord,
     // Lot « une autre façon » : les autres dessins d'un calcul, et l'outil d'un dessin.
     autresFaconsDe,
+    rappelDe,
     imageDeFacon,
+    avecMiroirs,
+    miroirsDEtape,
     outilDe,
-    dessinAEtapesDe: calcul => (calcul ? avanceEtapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null),
+    dessinAEtapesDe,
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

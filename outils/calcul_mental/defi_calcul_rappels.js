@@ -1,0 +1,2493 @@
+/* Défi calcul — les phrases qui disent la méthode (CE1 → 1re), avec les nombres du calcul en cours.
+ * Fabriqué le 19/12 par le fil « Faire le tableau unique des aides » (phrases validées par Gwenaël le 19/12).
+ * Pas de CP (exclu d'office).
+ *
+ * RAPPELS_METHODE[clé de l'étoile] = function (calcul, outil) → phrase (texte) ou null.
+ *   calcul : l'objet calcul du core (on lit calcul.texte).
+ *   outil  : l'outil du dessin « Avec le dessin » de ce calcul =
+ *            (CORE.dessinAEtapesDe(calcul) ? CORE.dessinAEtapesDe(calcul).dessins[0] : CORE.aideDe(calcul)).outil
+ *            (c'est ainsi que les phrases ont été rangées). Sans outil : la première sorte dont la forme colle.
+ * Règle : une étoile a une phrase par sorte d'aide (outil). Le modèle est rempli avec les nombres du calcul
+ *   seulement si le calcul a la même forme que l'exemple (mêmes signes, nombres à la même place) et que tout
+ *   se calcule en nombres « propres » ; sinon la phrase sans nombres (si elle vaut pour toute l'étoile), sinon null.
+ */
+(function (racine) {
+"use strict";
+// Remplit un modèle de phrase avec les nombres du calcul en cours.
+// Nombres du calcul : n1, n2… = les nombres du texte du calcul, dans l'ordre de lecture
+// (□ ignorés ; « 3 111 » = un nombre ; « −4 » collé = négatif ; exposant ²/³/⁻³ = un nombre à part ; indices ₁ ignorés).
+// Dans un modèle, {expression} est calculé avec n1…n9, nl (dernier nombre), nb (combien de nombres) et les aides ci-dessous.
+
+const SUP="⁰¹²³⁴⁵⁶⁷⁸⁹",NBSP="\u00a0";
+function lireNombres(texte){
+  const t=String(texte).replace(/[₀-₉]+/g,"").replace(/\d+e\b/g," ").replace(/\b1re\b/g," ");
+  const re=/(−?)(\d{1,3}(?:\u00a0\d{3})+|\d+)(?:,(\d+))?|(⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g;const out=[];let m;
+  while((m=re.exec(t))){
+    if(m[4]){let s=m[4],neg=s[0]==="⁻";if(neg)s=s.slice(1);let v=0;for(const ch of s)v=v*10+SUP.indexOf(ch);out.push(neg?-v:v);continue;}
+    const prev=t[m.index-1];let v=parseFloat(m[2].replace(/\u00a0/g,"")+(m[3]?"."+m[3]:""));
+    if(m[1]&&(prev===undefined||prev==="("||prev===" "&&!/[\d□)𝑥]\s$/.test(t.slice(0,m.index))))v=-v;
+    else if(m[1]){/* − opérateur collé : rare */}
+    out.push(v);}
+  return out;}
+const arr=x=>Math.round(x*1e9)/1e9;
+function fmt(x){x=arr(x);const neg=x<0;x=Math.abs(x);let [e,d]=String(x).split(".");e=e.replace(/\B(?=(\d{3})+(?!\d))/g,NBSP);
+  return (neg?"−":"")+e+(d?","+d:"");}
+const MOTS={2:["demi","demis"],3:["tiers","tiers"],4:["quart","quarts"],10:["dixième","dixièmes"],100:["centième","centièmes"],1000:["millième","millièmes"]};
+const ORD={5:"cinqu",6:"six",7:"sept",8:"huit",9:"neuv",11:"onz",12:"douz",13:"treiz",14:"quatorz",15:"quinz",16:"seiz",18:"dix-huit",20:"vingt",24:"vingt-quatr",30:"trent"};
+const fs=d=>MOTS[d]?MOTS[d][0]:ORD[d]?ORD[d]+"ième":d+"e";
+const fp=d=>MOTS[d]?MOTS[d][1]:ORD[d]?ORD[d]+"ièmes":d+"es";
+const nbDec=x=>{const s=String(arr(Math.abs(x)));return s.includes(".")?s.split(".")[1].length:0;};
+const H={
+  fmt, floor:Math.floor, abs:Math.abs, sqrt:Math.sqrt,
+  sup:(x,p)=>Math.floor(x/p)*p+p, inf:(x,p)=>x%p===0?x-p:Math.floor(x/p)*p,
+  diz:x=>x-x%10, u:x=>x%10, nd:x=>Math.floor(x/10), nc:x=>Math.floor(x/100), cent:x=>Math.floor(x/100)*100,
+  pl:(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?p:s),
+  qt:(k,d)=>fmt(k)+" "+(Math.abs(k)>=2?fp(d):fs(d)), fs, fp,
+  si:(c,a,b)=>c?a:b, grand:(a,b)=>Math.max(a,b), petit:(a,b)=>Math.min(a,b),
+  autre:(t,a,b)=>a===t?b:a, entier:(a,b)=>Number.isInteger(a)?a:b, decim:(a,b)=>Number.isInteger(a)?b:a,
+  court:(a,b)=>nbDec(a)<=nbDec(b)?a:b,
+  dec:x=>{const k=Math.max(1,nbDec(x));const d=10**k;return H.qt(arr(x*d),d);},
+  f2:x=>{const s=arr(x).toFixed(2);return fmt(+s.split(".")[0])+","+s.split(".")[1];},
+  cts:x=>Math.round(x*100)%100, dx:x=>Math.round(x*10)%10,
+  arrondi:x=>Math.floor(x+0.5), p10:d=>{let p=10;while(p%d)p*=10;return p;},
+  exp:k=>String(k).replace("-","⁻").replace(/\d/g,c=>SUP[c]), rep:(x,k)=>Array(k).fill(fmt(x)).join(" × "),
+  bloc:(n,d)=>Math.floor(n/(10*d))*10*d, pgcd:(a,b)=>b?H.pgcd(b,a%b):a,
+  simp:(a,b)=>{const g=H.pgcd(a,b);return fmt(a/g)+"/"+fmt(b/g);},
+  carreMax:n=>{let c=1;for(let k=2;k*k<=n;k++)if(n%(k*k)===0)c=k*k;return c;},
+  rangNom:x=>({1:'unités',10:'dizaines',100:'centaines',0.1:'dixièmes',0.01:'centièmes',0.001:'millièmes'})[arr(x)],
+  pcNom:p=>({50:"la moitié",25:"le quart",10:"le dixième",20:"le cinquième",75:"les trois quarts"})[p]||(fmt(p)+" sur 100"),
+};
+// (Copie pour la page : chaque petite expression des modèles est écrite
+// ici en fonction, à l'avance — la page n'évalue jamais de texte : pas de
+// Function(), compatible avec une Content-Security-Policy sans 'unsafe-eval'.)
+const EXPR = {
+  "si(plus,'J’ajoute','J’enlève')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(plus,'J’ajoute','J’enlève')); },
+  "n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n2); },
+  "n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1); },
+  "sup(n1,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n1,10)); },
+  "si(plus,'+','−')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(plus,'+','−')); },
+  "diz(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (diz(n2)); },
+  "u(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (u(n2)); },
+  "inf(n1,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (inf(n1,10)); },
+  "n1-10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-10); },
+  "nd(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nd(n1)); },
+  "pl(u(n1),'unité','unités')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(u(n1),'unité','unités')); },
+  "si(n2%100,pl(nd(n2),'dizaine','dizaines'),pl(nc(n2),'centaine','centaines'))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2%100,pl(nd(n2),'dizaine','dizaines'),pl(nc(n2),'centaine','centaines'))); },
+  "si(n2%100,'dizaines','centaines')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2%100,'dizaines','centaines')); },
+  "pl(nd(n1),'dizaine','dizaines')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(nd(n1),'dizaine','dizaines')); },
+  "pl(nd(n2),'dizaine','dizaines')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(nd(n2),'dizaine','dizaines')); },
+  "si(n2%100, pl(nd(n2),'dizaine','dizaines'), pl(nc(n2),'centaine','centaines'))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2%100, pl(nd(n2),'dizaine','dizaines'), pl(nc(n2),'centaine','centaines'))); },
+  "sup(n2,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n2,10)); },
+  "sup(n2,10)-n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n2,10)-n2); },
+  "diz(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (diz(n1)); },
+  "u(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (u(n1)); },
+  "autre(5,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(5,n1,n2)); },
+  "autre(3,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(3,n1,n2)); },
+  "autre(4,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(4,n1,n2)); },
+  "petit(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (petit(n1,n2)); },
+  "grand(n1,n2)-5": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (grand(n1,n2)-5); },
+  "autre(10,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(10,n1,n2)); },
+  "grand(n1,n2)-10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (grand(n1,n2)-10); },
+  "si(plus,'ajoute','enlève')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(plus,'ajoute','enlève')); },
+  "fp(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (fp(n2)); },
+  "qt(n3,n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n3,n3)); },
+  "autre(2,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(2,n1,n2)); },
+  "diz(autre(2,n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (diz(autre(2,n1,n2))); },
+  "u(autre(2,n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (u(autre(2,n1,n2))); },
+  "pl(nc(n1),'centaine','centaines')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(nc(n1),'centaine','centaines')); },
+  "cent(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (cent(n1)); },
+  "n1-cent(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-cent(n1)); },
+  "nc(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nc(n1)); },
+  "n1-100": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-100); },
+  "grand(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (grand(n1,n2)); },
+  "nd(grand(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nd(grand(n1,n2))); },
+  "diz(grand(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (diz(grand(n1,n2))); },
+  "u(grand(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (u(grand(n1,n2))); },
+  "fs(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (fs(n2)); },
+  "n3/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3/n2); },
+  "fp(n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (fp(n3)); },
+  "n3": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3); },
+  "n4": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n4); },
+  "qt(n3*n5/n4,n5)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n3*n5/n4,n5)); },
+  "sup(n2,100)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n2,100)); },
+  "sup(n1,100)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n1,100)); },
+  "nc(grand(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nc(grand(n1,n2))); },
+  "n2/10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n2/10); },
+  "qt(n2,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n2,10)); },
+  "qt(n1,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1,10)); },
+  "pl(n1,'petit carré','petits carrés')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(n1,'petit carré','petits carrés')); },
+  "pl(n1,'bande','bandes')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(n1,'bande','bandes')); },
+  "pl(n3,'petit carré','petits carrés')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pl(n3,'petit carré','petits carrés')); },
+  "qt(n2,100)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n2,100)); },
+  "qt(floor(n2/10),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(floor(n2/10),10)); },
+  "qt(n2%10,100)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n2%10,100)); },
+  "rangNom(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (rangNom(n2)); },
+  "n3/n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3/n1); },
+  "qt(n1*n3,n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n3,n3)); },
+  "qt(n1*n4/n2,n4)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n4/n2,n4)); },
+  "n4/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n4/n2); },
+  "par": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (par); },
+  "n1/10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1/10); },
+  "autre(50,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(50,n1,n2)); },
+  "bloc(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (bloc(n1,n2)); },
+  "n1-bloc(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-bloc(n1,n2)); },
+  "qt(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1,n2)); },
+  "qt(n3,n4)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n3,n4)); },
+  "si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')); },
+  "qt(dx(n1),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n1),10)); },
+  "qt(dx(n2),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n2),10)); },
+  "qt(dx(n1)+dx(n2),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n1)+dx(n2),10)); },
+  "qt(dx(n1)+dx(n2)-10,10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n1)+dx(n2)-10,10)); },
+  "n1-1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-1); },
+  "dec(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (dec(n1)); },
+  "decim(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (decim(n1,n2)); },
+  "dec(decim(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (dec(decim(n1,n2))); },
+  "n2/n3": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n2/n3); },
+  "nl": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nl); },
+  "qt(n2,n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n2,n3)); },
+  "si(n3>n2,'augmentent','diminuent')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n3>n2,'augmentent','diminuent')); },
+  "abs(n3-n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (abs(n3-n2)); },
+  "court(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (court(n1,n2)); },
+  "f2(court(n1,n2))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (f2(court(n1,n2))); },
+  "qt(cts(court(n1,n2)),100)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(cts(court(n1,n2)),100)); },
+  "entier(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (entier(n1,n2)); },
+  "arrondi(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (arrondi(n1)); },
+  "arrondi(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (arrondi(n2)); },
+  "autre(9,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(9,n1,n2)); },
+  "autre(25,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(25,n1,n2)); },
+  "autre(25,n1,n2)/4": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(25,n1,n2)/4); },
+  "autre(99,n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (autre(99,n1,n2)); },
+  "n1*p10(n2)/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1*p10(n2)/n2); },
+  "p10(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (p10(n2)); },
+  "fs(n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (fs(n3)); },
+  "n1*nl/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1*nl/n2); },
+  "n3*nl/n4": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3*nl/n4); },
+  "fp(nl)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (fp(nl)); },
+  "nl/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nl/n2); },
+  "nl/n4": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (nl/n4); },
+  "pcNom(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (pcNom(n1)); },
+  "abs(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (abs(n2)); },
+  "exp(n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (exp(n2)); },
+  "rep(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (rep(n1,n2)); },
+  "si(plus,'J’enlève','J’ajoute')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(plus,'J’enlève','J’ajoute')); },
+  "exp(n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (exp(n3)); },
+  "10**n3": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (10**n3); },
+  "si(n3==1,'d’un rang','de '+n3+' rangs')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n3==1,'d’un rang','de '+n3+' rangs')); },
+  "floor(sqrt(n1))*floor(sqrt(n1))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (floor(sqrt(n1))*floor(sqrt(n1))); },
+  "(floor(sqrt(n1))+1)*(floor(sqrt(n1))+1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return ((floor(sqrt(n1))+1)*(floor(sqrt(n1))+1)); },
+  "si(n1>=60, fmt(n1)+' %, c’est 100 % − '+fmt(100-n1)+' %.', si(n1%10==0, fmt(n1)+' %, c’est '+fmt(n1/10)+' fois 10 %.', 'Je pars de 10 % ou de 1 %.'))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n1>=60, fmt(n1)+' %, c’est 100 % − '+fmt(100-n1)+' %.', si(n1%10==0, fmt(n1)+' %, c’est '+fmt(n1/10)+' fois 10 %.', 'Je pars de 10 % ou de 1 %.'))); },
+  "simp(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (simp(n1,n2)); },
+  "exp(-n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (exp(-n2)); },
+  "10**(-n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (10**(-n3)); },
+  "abs(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (abs(n1)); },
+  "sup(n1,10)-n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sup(n1,10)-n1); },
+  "n2-n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n2-n1); },
+  "carreMax(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (carreMax(n1)); },
+  "n1/carreMax(n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1/carreMax(n1)); },
+  "sqrt(carreMax(n1))": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (sqrt(carreMax(n1))); },
+  "100-n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (100-n2); },
+};
+function remplir(modele,texte,extra={}){
+  const n=lireNombres(texte);const v={nb:n.length,nl:n[n.length-1],plus:/ \+ /.test(texte),...extra};n.forEach((x,i)=>v["n"+(i+1)]=x);
+  const par=(String(texte).match(/\(([^()]*)\)/)||[])[1];if(par)v.par=par;
+  const tousEntiers=n.every(Number.isInteger);
+  return modele.replace(/\{([^{}]+)\}/g,(_,e)=>{if(!EXPR[e])throw new Error("modèle inconnu : "+e);const r=EXPR[e](v);
+    if(typeof r==="number"&&tousEntiers&&!Number.isInteger(arr(r)))throw new Error("pas entier : "+e);
+    if(r===undefined||(typeof r==="number"&&!isFinite(r)))throw new Error("modèle : "+e);return typeof r==="number"?fmt(r):r;});
+}
+const forme=t=>String(t).replace(/\u202f/g,"\u00a0").replace(/−?(\d{1,3}(\u00a0\d{3})+|\d+)(,\d+)?|⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,"#");
+// La phrase pour un calcul : le modèle si le calcul a la même forme que l'exemple et que tout se calcule, sinon la phrase sans nombres.
+function phraseDe(entree,texte){
+  if(!/\{/.test(entree.modele))return entree.modele;
+  if(forme(texte)===forme(entree.exemple)){try{return remplir(entree.modele,texte);}catch(e){}}
+  return entree.sansNombres;}
+
+const DONNEES = {
+ "A10-4": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "447 + 1 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} {n2} au chiffre des unités.",
+   "sansNombres": "Seul le chiffre des unités change.",
+   "large": true
+  }
+ ],
+ "A10-5": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "919 + 4 = □",
+   "modele": "De {n1}, j’avance jusqu’à {sup(n1,10)}, puis le reste.",
+   "sansNombres": "J’avance jusqu’à la dizaine, puis le reste.",
+   "large": true
+  }
+ ],
+ "A4-3": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "56 + 51 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} d’abord les dizaines : {n1} {si(plus,'+','−')} {diz(n2)}, puis {u(n2)}.",
+   "sansNombres": "J’ajoute d’abord les dizaines, puis les unités.",
+   "large": true
+  }
+ ],
+ "A11-1": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "22 − 1 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} {n2} au chiffre des unités.",
+   "sansNombres": "Seul le chiffre des unités change.",
+   "large": true
+  }
+ ],
+ "A11-4": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "63 − 4 = □",
+   "modele": "De {n1}, je recule jusqu’à {inf(n1,10)}, puis le reste.",
+   "sansNombres": "Je recule jusqu’à la dizaine, puis le reste.",
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "340 − 8 = □",
+   "modele": "{n1}, c’est {n1-10} + 10.",
+   "sansNombres": "Je mets une dizaine à part : … + 10.",
+   "large": true
+  }
+ ],
+ "A7-1": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "69 − 51 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} d’abord les dizaines : {n1} {si(plus,'+','−')} {diz(n2)}, puis {u(n2)}.",
+   "sansNombres": "J’enlève d’abord les dizaines, puis les unités.",
+   "large": true
+  }
+ ],
+ "A2-6": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "139 + □ = 140",
+   "modele": "{n1}, c’est {nd(n1)} dizaines et {pl(u(n1),'unité','unités')} : je complète jusqu’à la dizaine.",
+   "sansNombres": "Je regarde les unités : je complète jusqu’à la dizaine.",
+   "large": true
+  }
+ ],
+ "A3-5": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "338 + 10 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} {si(n2%100,pl(nd(n2),'dizaine','dizaines'),pl(nc(n2),'centaine','centaines'))} : seul le chiffre des {si(n2%100,'dizaines','centaines')} change.",
+   "sansNombres": "Seul le chiffre des dizaines ou des centaines change.",
+   "large": true
+  }
+ ],
+ "A2-2": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "80 + □ = 100",
+   "modele": "{n1}, c’est {pl(nd(n1),'dizaine','dizaines')} ; {n2}, c’est {pl(nd(n2),'dizaine','dizaines')}.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "A2-3": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "28 + □ = 100",
+   "modele": "De {n1}, j’avance jusqu’à {sup(n1,10)}, puis jusqu’à {n2}.",
+   "sansNombres": "J’avance jusqu’à la dizaine, puis jusqu’au bout.",
+   "large": true
+  }
+ ],
+ "A3-2": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "26 + 80 = □",
+   "modele": "{n1}, c’est {pl(nd(n1),'dizaine','dizaines')} et {pl(u(n1),'unité','unités')}. {si(plus,'J’ajoute','J’enlève')} {si(n2%100, pl(nd(n2),'dizaine','dizaines'), pl(nc(n2),'centaine','centaines'))}.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "A5-5": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "423 + 9 = □",
+   "modele": "+ {n2}, c’est + {sup(n2,10)}, puis − {sup(n2,10)-n2}.",
+   "sansNombres": "J’arrondis à la dizaine, puis j’enlève ce que j’ai ajouté en trop.",
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "411 + 9 = □",
+   "modele": "{n1}, c’est {diz(n1)} + {u(n1)}.",
+   "sansNombres": "Je sépare les unités.",
+   "large": true
+  }
+ ],
+ "A6-1": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "58 − 9 = □",
+   "modele": "− {n2}, c’est − {sup(n2,10)}, puis + {sup(n2,10)-n2}.",
+   "sansNombres": "J’enlève la dizaine ronde, puis je rajoute ce que j’ai enlevé en trop.",
+   "large": true
+  }
+ ],
+ "M1-3": [
+  {
+   "outil": "barres",
+   "exemple": "double de 33 = □",
+   "modele": "{n1}, c’est {diz(n1)} + {u(n1)} : je double chaque morceau.",
+   "sansNombres": "Je coupe en dizaines et unités : je double chaque morceau.",
+   "large": true
+  }
+ ],
+ "M1-9": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 50 = □",
+   "modele": "{n1}, c’est {n1-10} + 10 : la moitié de chaque morceau.",
+   "sansNombres": "Je coupe en deux morceaux faciles : la moitié de chaque morceau.",
+   "large": true
+  }
+ ],
+ "M4-3": [
+  {
+   "outil": "bande",
+   "exemple": "0 × 9 = □",
+   "modele": "{n1} fois {n2}, c’est 0.",
+   "sansNombres": "Avec un 0, ça fait 0.",
+   "large": true
+  },
+  {
+   "outil": "points",
+   "exemple": "1 × 2 = □",
+   "modele": "× 1 : le nombre ne change pas.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M4-4": [
+  {
+   "outil": "points",
+   "exemple": "5 × 1 = □",
+   "modele": "× 1 : le nombre ne change pas.",
+   "sansNombres": null,
+   "large": true
+  },
+  {
+   "outil": "bande",
+   "exemple": "5 × 3 = □",
+   "modele": "Je compte de 5 en 5, {autre(5,n1,n2)} fois.",
+   "sansNombres": "Je compte de 5 en 5.",
+   "large": true
+  }
+ ],
+ "M4-5": [
+  {
+   "outil": "bande",
+   "exemple": "3 × 3 = □",
+   "modele": "Je compte de 3 en 3, {autre(3,n1,n2)} fois.",
+   "sansNombres": "Je compte de 3 en 3.",
+   "large": true
+  },
+  {
+   "outil": "points",
+   "exemple": "1 × 3 = □",
+   "modele": "× 1 : le nombre ne change pas.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M4-6": [
+  {
+   "outil": "bande",
+   "exemple": "4 × 4 = □",
+   "modele": "Je compte de 4 en 4, {autre(4,n1,n2)} fois.",
+   "sansNombres": "Je compte de 4 en 4.",
+   "large": true
+  },
+  {
+   "outil": "points",
+   "exemple": "1 × 4 = □",
+   "modele": "× 1 : le nombre ne change pas.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M4-1": [
+  {
+   "outil": "points",
+   "exemple": "3 × □ = 6",
+   "modele": "Je compte de {n1} en {n1} jusqu’à {n2}.",
+   "sansNombres": "Je compte dans la table jusqu’au nombre.",
+   "large": true
+  }
+ ],
+ "M4-7": [
+  {
+   "outil": "bande",
+   "exemple": "6 × 6 = □",
+   "modele": "{n1} × {n2}, c’est 5 × {petit(n1,n2)} + {grand(n1,n2)-5} × {petit(n1,n2)}.",
+   "sansNombres": "Je pars de 5 fois, puis j’ajoute ce qui manque.",
+   "large": true
+  }
+ ],
+ "M4-8": [
+  {
+   "outil": "bande",
+   "exemple": "6 × 10 = □",
+   "modele": "{n1} × {n2}, c’est {autre(10,n1,n2)} dizaines.",
+   "sansNombres": "× 10 : je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "M4-2": [
+  {
+   "outil": "points",
+   "exemple": "6 × □ = 36",
+   "modele": "Je compte de {n1} en {n1} jusqu’à {n2}.",
+   "sansNombres": "Je compte dans la table jusqu’au nombre.",
+   "large": true
+  }
+ ],
+ "M8-1": [
+  {
+   "outil": "rectangle",
+   "exemple": "11 × 7 = □",
+   "modele": "{n1} × {n2}, c’est 10 × {petit(n1,n2)} + {grand(n1,n2)-10} × {petit(n1,n2)}.",
+   "sansNombres": "Je coupe en 10 et le reste.",
+   "large": true
+  }
+ ],
+ "F8-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "1/5 + 3/5 = □/□",
+   "modele": "Même dénominateur : j’{si(plus,'ajoute','enlève')} les {fp(n2)}.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F8-2": [
+  {
+   "outil": "barre-droite",
+   "exemple": "1 − 1/2 = □/2",
+   "modele": "1, c’est {qt(n3,n3)}.",
+   "sansNombres": "1, c’est toutes les parts.",
+   "large": true
+  }
+ ],
+ "A10-3": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "92 + 8 = □",
+   "modele": "{n1}, c’est {diz(n1)} + {u(n1)}.",
+   "sansNombres": "Je sépare les unités.",
+   "large": true
+  },
+  {
+   "outil": "droite-sauts",
+   "exemple": "93 + 8 = □",
+   "modele": "De {n1}, j’avance jusqu’à {sup(n1,10)}, puis le reste.",
+   "sansNombres": "J’avance jusqu’à la dizaine, puis le reste.",
+   "large": true
+  }
+ ],
+ "A11-3": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "100 − 1 = □",
+   "modele": "{n1}, c’est {n1-10} + 10.",
+   "sansNombres": "Je mets une dizaine à part : … + 10.",
+   "large": true
+  },
+  {
+   "outil": "droite-sauts",
+   "exemple": "804 − 6 = □",
+   "modele": "De {n1}, je recule jusqu’à {inf(n1,10)}, puis le reste.",
+   "sansNombres": "Je recule jusqu’à la dizaine, puis le reste.",
+   "large": true
+  }
+ ],
+ "A7-2": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "90 − 66 = □",
+   "modele": "De {n2}, j’avance jusqu’à {n1}.",
+   "sansNombres": "J’avance du petit nombre jusqu’au grand.",
+   "large": true
+  }
+ ],
+ "A8-1": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "51 − 49 = □",
+   "modele": "Les deux nombres sont proches : de {n2}, j’avance jusqu’à {n1}.",
+   "sansNombres": "Les deux nombres sont proches : j’avance du petit jusqu’au grand.",
+   "large": true
+  }
+ ],
+ "A5-2": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "13 + 19 = □",
+   "modele": "+ {n2}, c’est + {sup(n2,10)}, puis − {sup(n2,10)-n2}.",
+   "sansNombres": "J’arrondis à la dizaine, puis j’enlève ce que j’ai ajouté en trop.",
+   "large": true
+  }
+ ],
+ "A6-2": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "71 − 19 = □",
+   "modele": "− {n2}, c’est − {sup(n2,10)}, puis + {sup(n2,10)-n2}.",
+   "sansNombres": "J’enlève la dizaine ronde, puis je rajoute ce que j’ai enlevé en trop.",
+   "large": true
+  }
+ ],
+ "A5-3": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "13 + 8 = □",
+   "modele": "+ {n2}, c’est + {sup(n2,10)}, puis − {sup(n2,10)-n2}.",
+   "sansNombres": "J’arrondis à la dizaine, puis j’enlève ce que j’ai ajouté en trop.",
+   "large": true
+  }
+ ],
+ "M1-7": [
+  {
+   "outil": "barres",
+   "exemple": "double de 12 = □",
+   "modele": "{n1}, c’est {diz(n1)} + {u(n1)}.",
+   "sansNombres": "Je coupe en dizaines et unités.",
+   "large": true
+  }
+ ],
+ "M1-8": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 30 = □",
+   "modele": "{n1}, c’est {n1-10} + 10.",
+   "sansNombres": "Je coupe en deux morceaux faciles.",
+   "large": true
+  }
+ ],
+ "M1-5": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "double de 80 = □",
+   "modele": "{n1}, c’est {nd(n1)} dizaines : le double de {nd(n1)} dizaines.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  },
+  {
+   "outil": "barres",
+   "exemple": "2 × 75 = □",
+   "modele": "{autre(2,n1,n2)}, c’est {diz(autre(2,n1,n2))} + {u(autre(2,n1,n2))} : je double chaque morceau.",
+   "sansNombres": "Je coupe en dizaines et unités : je double chaque morceau.",
+   "large": true
+  }
+ ],
+ "M1-11": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "double de 100 = □",
+   "modele": "{n1}, c’est {pl(nc(n1),'centaine','centaines')} : le double de {pl(nc(n1),'centaine','centaines')}.",
+   "sansNombres": "Je compte en centaines.",
+   "large": true
+  }
+ ],
+ "M1-12": [
+  {
+   "outil": "barres",
+   "exemple": "double de 750 = □",
+   "modele": "{n1}, c’est {cent(n1)} + {n1-cent(n1)} : je double chaque morceau.",
+   "sansNombres": "Je coupe en centaines et le reste : je double chaque morceau.",
+   "large": true
+  }
+ ],
+ "M1-6": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 200 = □",
+   "modele": "{n1}, c’est {nc(n1)} centaines : la moitié de {nc(n1)} centaines.",
+   "sansNombres": "Je compte en centaines.",
+   "large": true
+  }
+ ],
+ "M1-13": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 700 = □",
+   "modele": "{n1}, c’est {n1-100} + 100 : la moitié de chaque morceau.",
+   "sansNombres": "Je coupe en deux morceaux faciles : la moitié de chaque morceau.",
+   "large": true
+  }
+ ],
+ "M2-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "5 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M3-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "2 × 30 = □",
+   "modele": "{grand(n1,n2)}, c’est {nd(grand(n1,n2))} dizaines : {petit(n1,n2)} × {nd(grand(n1,n2))} dizaines.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "M5-1": [
+  {
+   "outil": "parts",
+   "exemple": "60 = 10 × □",
+   "modele": "{n1}, c’est {nd(n1)} dizaines.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "M5-2": [
+  {
+   "outil": "parts",
+   "exemple": "2 × 25 = □",
+   "modele": "{n1} × {n2}, c’est {autre(2,n1,n2)} + {autre(2,n1,n2)}.",
+   "sansNombres": "× 2, c’est le double.",
+   "large": true
+  }
+ ],
+ "M6-1": [
+  {
+   "outil": "barres-fois",
+   "exemple": "32 × 4 = □",
+   "modele": "× 4, c’est le double du double.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M6-2": [
+  {
+   "outil": "barres-fois",
+   "exemple": "11 × 8 = □",
+   "modele": "× 8 : je double trois fois.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M8-2": [
+  {
+   "outil": "rectangle",
+   "exemple": "36 × 3 = □",
+   "modele": "{n1} × {n2}, c’est {diz(grand(n1,n2))} × {petit(n1,n2)} + {u(grand(n1,n2))} × {petit(n1,n2)}.",
+   "sansNombres": "Je multiplie les dizaines, puis les unités.",
+   "large": true
+  }
+ ],
+ "F6-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "1/2 = □/6",
+   "modele": "Je coupe chaque {fs(n2)} en {n3/n2} : des {fp(n3)}.",
+   "sansNombres": "Je coupe chaque part en parts plus petites.",
+   "large": true
+  }
+ ],
+ "F9-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "1/6 + 1/2 = □/6",
+   "modele": "{n3}/{n4}, c’est {qt(n3*n5/n4,n5)}.",
+   "sansNombres": "J’écris tout avec le même dénominateur.",
+   "large": true
+  }
+ ],
+ "A6-3": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "60 − 8 = □",
+   "modele": "− {n2}, c’est − {sup(n2,10)}, puis + {sup(n2,10)-n2}.",
+   "sansNombres": "J’enlève la dizaine ronde, puis je rajoute ce que j’ai enlevé en trop.",
+   "large": true
+  }
+ ],
+ "A3-3": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "3 111 + 40 = □",
+   "modele": "{n1}, c’est {pl(nd(n1),'dizaine','dizaines')} et {pl(u(n1),'unité','unités')}. {si(plus,'J’ajoute','J’enlève')} {si(n2%100, pl(nd(n2),'dizaine','dizaines'), pl(nc(n2),'centaine','centaines'))}.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "A7-3": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "266 − 71 = □",
+   "modele": "J’enlève {diz(n2)}, puis {u(n2)}.",
+   "sansNombres": "J’enlève les dizaines, puis les unités.",
+   "large": true
+  }
+ ],
+ "A4-4": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "605 + 61 = □",
+   "modele": "J’ajoute {diz(n2)}, puis {u(n2)}.",
+   "sansNombres": "J’ajoute les dizaines, puis les unités.",
+   "large": true
+  }
+ ],
+ "A8-2": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "802 − 799 = □",
+   "modele": "De {n2}, j’avance jusqu’à {sup(n2,100)}, puis jusqu’à {n1}.",
+   "sansNombres": "J’avance du petit nombre jusqu’à la centaine, puis jusqu’au grand.",
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "3 000 − 2 993 = □",
+   "modele": "De {n2}, j’avance jusqu’à {n1}.",
+   "sansNombres": "J’avance du petit nombre jusqu’au grand.",
+   "large": true
+  }
+ ],
+ "A2-4": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "860 + □ = 900",
+   "modele": "{n1}, c’est {pl(nd(n1),'dizaine','dizaines')} ; {n2}, c’est {pl(nd(n2),'dizaine','dizaines')}.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  },
+  {
+   "outil": "droite-sauts",
+   "exemple": "□ + 350 = 1 000",
+   "modele": "De {n1}, j’avance jusqu’à {sup(n1,100)}, puis jusqu’à {n2}.",
+   "sansNombres": "J’avance jusqu’à la centaine, puis jusqu’au bout.",
+   "large": true
+  }
+ ],
+ "A2-5": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "706 + □ = 800",
+   "modele": "De {n1}, j’avance jusqu’à {sup(n1,10)}, puis jusqu’à {n2}.",
+   "sansNombres": "J’avance jusqu’à la dizaine, puis jusqu’au bout.",
+   "large": true
+  }
+ ],
+ "M2-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "760 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M7-1": [
+  {
+   "outil": "dix-fois",
+   "exemple": "16 × 5 = □",
+   "modele": "{autre(5,n1,n2)} × 5, c’est la moitié de {autre(5,n1,n2)} × 10.",
+   "sansNombres": "× 5, c’est la moitié de × 10.",
+   "large": true
+  }
+ ],
+ "M3-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "2 × 500 = □",
+   "modele": "{grand(n1,n2)}, c’est {nc(grand(n1,n2))} centaines : {petit(n1,n2)} × {nc(grand(n1,n2))} centaines.",
+   "sansNombres": "Je compte en centaines.",
+   "large": true
+  }
+ ],
+ "M7-2": [
+  {
+   "outil": "dix-fois",
+   "exemple": "126 × 5 = □",
+   "modele": "{autre(5,n1,n2)} × 5, c’est la moitié de {autre(5,n1,n2)} × 10.",
+   "sansNombres": "× 5, c’est la moitié de × 10.",
+   "large": true
+  }
+ ],
+ "M8-3": [
+  {
+   "outil": "rectangle",
+   "exemple": "12 × 15 = □",
+   "modele": "{n1} × {n2}, c’est {diz(n1)} × {n2} + {u(n1)} × {n2}.",
+   "sansNombres": "Je coupe en 10 et le reste.",
+   "large": true
+  }
+ ],
+ "M10-1": [
+  {
+   "outil": "facteurs",
+   "exemple": "2 × 24 × 5 = □",
+   "modele": "Je regroupe 2 × 5 = 10.",
+   "sansNombres": null,
+   "large": true
+  },
+  {
+   "outil": "parentheses",
+   "exemple": "26 × 20 = □",
+   "modele": "{n1} × {n2}, c’est {n1} × {n2/10}, puis × 10.",
+   "sansNombres": "Je multiplie sans le 0, puis × 10.",
+   "large": true
+  }
+ ],
+ "M11-1": [
+  {
+   "outil": "paquets",
+   "exemple": "11 = □ × 3 + □",
+   "modele": "Le plus de paquets de {n2} possible ; le reste est plus petit que {n2}.",
+   "sansNombres": "Le plus de paquets possible ; le reste est plus petit qu’un paquet.",
+   "large": true
+  }
+ ],
+ "M12-1": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "90 ÷ 3 = □",
+   "modele": "{n1}, c’est {nd(n1)} dizaines : {nd(n1)} dizaines ÷ {n2}.",
+   "sansNombres": "Je compte en dizaines.",
+   "large": true
+  }
+ ],
+ "M11-2": [
+  {
+   "outil": "paquets",
+   "exemple": "20 = □ × 6 + □",
+   "modele": "Le plus de paquets de {n2} possible ; le reste est plus petit que {n2}.",
+   "sansNombres": "Le plus de paquets possible ; le reste est plus petit qu’un paquet.",
+   "large": true
+  }
+ ],
+ "D1-1": [
+  {
+   "outil": "carre",
+   "exemple": "3 + 8/10 = □",
+   "modele": "{n2}/10, ce sont {n2} bandes du carré.",
+   "sansNombres": "Les dixièmes, ce sont les bandes du carré.",
+   "large": true
+  },
+  {
+   "outil": "numeration",
+   "exemple": "6 + 8/10 = □",
+   "modele": "{n2}/10, ce sont {qt(n2,10)} : le {n2} va au rang des dixièmes.",
+   "sansNombres": "Les dixièmes vont au rang des dixièmes.",
+   "large": true
+  }
+ ],
+ "D2-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "9,6 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D3-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "77 ÷ 10 = □",
+   "modele": "÷ 10 : chaque chiffre descend d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F1-1": [
+  {
+   "outil": "bandes-droite",
+   "exemple": "1/10 = □",
+   "modele": "{n1}/10, c’est {qt(n1,10)}.",
+   "sansNombres": "Je lis la fraction en dixièmes.",
+   "large": true
+  }
+ ],
+ "F1-4": [
+  {
+   "outil": "carre",
+   "exemple": "1/100 = □",
+   "modele": "{n1}/100, c’est {pl(n1,'petit carré','petits carrés')}.",
+   "sansNombres": "Les centièmes, ce sont les petits carrés.",
+   "large": true
+  }
+ ],
+ "D1-2": [
+  {
+   "outil": "carre",
+   "exemple": "5/10 + 5/100 = □",
+   "modele": "{pl(n1,'bande','bandes')} et {pl(n3,'petit carré','petits carrés')}.",
+   "sansNombres": "Des bandes et des petits carrés.",
+   "large": true
+  },
+  {
+   "outil": "numeration",
+   "exemple": "9 + 51/100 = □",
+   "modele": "{n2}/100, ce sont {qt(n2,100)} : {qt(floor(n2/10),10)} et {qt(n2%10,100)}.",
+   "sansNombres": "Je range les dixièmes et les centièmes.",
+   "large": true
+  }
+ ],
+ "D4-1": [
+  {
+   "outil": "numeration",
+   "exemple": "5,03 + 1 = □",
+   "modele": "+ {n2} : seul le chiffre des {rangNom(n2)} change.",
+   "sansNombres": "Un seul chiffre change.",
+   "large": true
+  }
+ ],
+ "F2-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "2/4 + 1/2 = □",
+   "modele": "2 quarts, c’est 1 demi.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F5-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "3/2 = □ + □/2",
+   "modele": "{n2} {fp(n2)} font une unité.",
+   "sansNombres": "Les parts qui font une unité.",
+   "large": true
+  }
+ ],
+ "F6-2": [
+  {
+   "outil": "fois-fraction",
+   "exemple": "5/2 = □/6",
+   "modele": "De {n2} à {n3}, c’est × {n3/n2} : en haut aussi.",
+   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "large": true
+  },
+  {
+   "outil": "barre-droite",
+   "exemple": "1/4 = 2/□",
+   "modele": "{n3/n1} fois plus de parts, {n3/n1} fois plus petites.",
+   "sansNombres": "Plus de parts, plus petites.",
+   "large": true
+  }
+ ],
+ "F5-2": [
+  {
+   "outil": "barre-droite",
+   "exemple": "1 + 1/6 = □/6",
+   "modele": "{n1}, c’est {qt(n1*n3,n3)}.",
+   "sansNombres": "1, c’est toutes les parts.",
+   "large": true
+  }
+ ],
+ "F3-1": [
+  {
+   "outil": "tout-parts",
+   "exemple": "1/4 de 16 billes, c’est □ billes.",
+   "modele": "{n1}/{n2} de {n3} : je partage {n3} en {n2}.",
+   "sansNombres": "Je partage en parts égales.",
+   "large": true
+  }
+ ],
+ "F3-2": [
+  {
+   "outil": "tout-parts",
+   "exemple": "1/3 de 9 billes, c’est □ billes.",
+   "modele": "{n1}/{n2} de {n3} : je partage {n3} en {n2}.",
+   "sansNombres": "Je partage en parts égales.",
+   "large": true
+  }
+ ],
+ "F8-3": [
+  {
+   "outil": "barre-droite",
+   "exemple": "3 − 1/4 = □/4",
+   "modele": "{n1}, c’est {qt(n1*n3,n3)}.",
+   "sansNombres": "J’écris l’entier avec les mêmes parts.",
+   "large": false
+  }
+ ],
+ "F9-2": [
+  {
+   "outil": "barre-droite",
+   "exemple": "2/3 + 5/9 = □/9",
+   "modele": "{n1}/{n2}, c’est {qt(n1*n4/n2,n4)}.",
+   "sansNombres": "J’écris tout avec le même dénominateur.",
+   "large": true
+  },
+  {
+   "outil": "fois-fraction",
+   "exemple": "8/3 + 5/9 = □/9",
+   "modele": "De {n2} à {n4}, c’est × {n4/n2} : en haut aussi.",
+   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "large": true
+  }
+ ],
+ "C1-1": [
+  {
+   "outil": "parentheses",
+   "exemple": "7 × (11 − 9) = □",
+   "modele": "Je calcule d’abord la parenthèse : {par}.",
+   "sansNombres": "Je calcule d’abord la parenthèse.",
+   "large": true
+  }
+ ],
+ "C3-1": [
+  {
+   "outil": "deux-barres",
+   "exemple": "916 = 700 + □",
+   "modele": "Le tout, c’est {n1} ; une part, c’est {n2}.",
+   "sansNombres": "Je cherche la part qui manque.",
+   "large": true
+  }
+ ],
+ "C3-2": [
+  {
+   "outil": "deux-barres",
+   "exemple": "179 − 47 = □ − 44",
+   "modele": "Même écart sur la droite.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "A5-4": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "13 + 59 = □",
+   "modele": "+ {n2}, c’est + {sup(n2,10)}, puis − {sup(n2,10)-n2}.",
+   "sansNombres": "J’arrondis à la dizaine, puis j’enlève ce que j’ai ajouté en trop.",
+   "large": true
+  }
+ ],
+ "A6-4": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "93 − 48 = □",
+   "modele": "− {n2}, c’est − {sup(n2,10)}, puis + {sup(n2,10)-n2}.",
+   "sansNombres": "J’enlève la dizaine ronde, puis je rajoute ce que j’ai enlevé en trop.",
+   "large": true
+  }
+ ],
+ "A3-4": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "22 504 + 40 = □",
+   "modele": "{si(plus,'J’ajoute','J’enlève')} {pl(nd(n2),'dizaine','dizaines')} : seul le chiffre des dizaines change.",
+   "sansNombres": "Seul le chiffre des dizaines change.",
+   "large": true
+  }
+ ],
+ "A9-1": [
+  {
+   "outil": "termes",
+   "exemple": "12 + 17 + 88 = □",
+   "modele": "Je regroupe ceux qui font une dizaine ronde.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M3-3": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "30 × 60 = □",
+   "modele": "{n1} × {n2}, c’est {n1/10} × {n2/10}, puis × 10, puis × 10.",
+   "sansNombres": "Je multiplie sans les 0, puis je remets les 0.",
+   "large": true
+  }
+ ],
+ "M7-3": [
+  {
+   "outil": "dix-fois",
+   "exemple": "24 × 50 = □",
+   "modele": "{autre(50,n1,n2)} × 50, c’est la moitié de {autre(50,n1,n2)} × 100.",
+   "sansNombres": "× 50, c’est la moitié de × 100.",
+   "large": true
+  }
+ ],
+ "M10-2": [
+  {
+   "outil": "facteurs",
+   "exemple": "25 × 22 × 4 = □",
+   "modele": "Je regroupe 4 × 25 = 100.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D9-1": [
+  {
+   "outil": "dix-fois",
+   "exemple": "48,4 × 5 = □",
+   "modele": "× 5, c’est la moitié de × 10.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D9-2": [
+  {
+   "outil": "dix-fois",
+   "exemple": "19,2 × 50 = □",
+   "modele": "× 50, c’est la moitié de × 100.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M13-1": [
+  {
+   "outil": "barres-fois",
+   "exemple": "64 ÷ 4 = □",
+   "modele": "÷ 4, c’est la moitié de la moitié.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M13-2": [
+  {
+   "outil": "barres-fois",
+   "exemple": "128 ÷ 8 = □",
+   "modele": "÷ 8 : je coupe trois fois en deux.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M12-2": [
+  {
+   "outil": "partage",
+   "exemple": "39 ÷ 3 = □",
+   "modele": "{n1}, c’est {bloc(n1,n2)} + {n1-bloc(n1,n2)} : je partage chaque morceau.",
+   "sansNombres": "Je coupe en morceaux faciles : je partage chaque morceau.",
+   "large": true
+  }
+ ],
+ "M13-3": [
+  {
+   "outil": "barres-fois",
+   "exemple": "150 ÷ 4 = □",
+   "modele": "÷ 4, c’est la moitié de la moitié.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D2-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "2,726 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D3-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "493,46 ÷ 10 = □",
+   "modele": "÷ 10 : chaque chiffre descend d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D1-3": [
+  {
+   "outil": "numeration",
+   "exemple": "4/10 + 8/1 000 = □",
+   "modele": "Chaque chiffre va à son rang : {qt(n1,n2)}, {qt(n3,n4)}.",
+   "sansNombres": "Chaque chiffre va à son rang.",
+   "large": true
+  }
+ ],
+ "D2-3": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "9,6 × 100 = □",
+   "modele": "× 100 : chaque chiffre monte de deux rangs.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D3-3": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "0,46 ÷ 10 = □",
+   "modele": "÷ 10 : chaque chiffre descend d’un rang ; le 0 des unités s’écrit.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F1-2": [
+  {
+   "outil": "bandes-droite",
+   "exemple": "3/4 = □",
+   "modele": "{n1}/{n2}, c’est {qt(n1,n2)}.",
+   "sansNombres": "Je lis la fraction sur la droite des fractions.",
+   "large": true
+  },
+  {
+   "outil": "numeration",
+   "exemple": "1/1 000 = □",
+   "modele": "{n1}/{n2}, c’est {qt(n1,n2)}.",
+   "sansNombres": "Je lis la fraction en millièmes.",
+   "large": true
+  },
+  {
+   "outil": "barre-droite",
+   "exemple": "0,25 = □/4",
+   "modele": "Je lis {n1} sur la droite des décimaux, puis sur celle des fractions.",
+   "sansNombres": "Je passe d’une droite à l’autre.",
+   "large": true
+  },
+  {
+   "outil": "carre",
+   "exemple": "1/4 = □/100",
+   "modele": "{si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')}",
+   "sansNombres": "Je compte les petits carrés.",
+   "large": true
+  }
+ ],
+ "D6-1": [
+  {
+   "outil": "carre-op",
+   "exemple": "1,3 + 2,3 = □",
+   "modele": "J’ajoute les unités, puis les dixièmes.",
+   "large": true
+  },
+  {
+   "outil": "numeration",
+   "exemple": "8 + 7,8 = □",
+   "modele": "J’ajoute les unités ; les dixièmes ne bougent pas.",
+   "large": true
+  }
+ ],
+ "D4-2": [
+  {
+   "outil": "numeration",
+   "exemple": "4,606 + 1 = □",
+   "modele": "+ {n2} : seul le chiffre des {rangNom(n2)} change.",
+   "sansNombres": "Un seul chiffre change.",
+   "large": true
+  }
+ ],
+ "D5-1": [
+  {
+   "outil": "carre-op",
+   "exemple": "0,3 + □ = 1",
+   "modele": "1, c’est 10 dixièmes.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D6-2": [
+  {
+   "outil": "carre-op",
+   "exemple": "1,4 + 3,8 = □",
+   "modele": "10 dixièmes font 1 unité.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D4-3": [
+  {
+   "outil": "numeration",
+   "exemple": "4,3 + 0,8 = □",
+   "modele": "{qt(dx(n1),10)} + {qt(dx(n2),10)} = {qt(dx(n1)+dx(n2),10)} : 1 unité et {qt(dx(n1)+dx(n2)-10,10)}.",
+   "sansNombres": "10 dixièmes font 1 unité.",
+   "large": true
+  }
+ ],
+ "D7-1": [
+  {
+   "outil": "carre-op",
+   "exemple": "2,7 − 2,5 = □",
+   "modele": "J’enlève les unités, puis les dixièmes.",
+   "large": true
+  }
+ ],
+ "D8-1": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 3 = □",
+   "modele": "{n1}, c’est {n1-1} + 1 ; la moitié de 1, c’est 0,5.",
+   "sansNombres": "Je coupe : un nombre pair + 1 ; la moitié de 1, c’est 0,5.",
+   "large": true
+  }
+ ],
+ "D8-2": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "double de 0,4 = □",
+   "modele": "{n1}, c’est {dec(n1)} : le double de {dec(n1)}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "D8-3": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "moitié de 4,4 = □",
+   "modele": "{n1}, c’est {dec(n1)} : la moitié de {dec(n1)}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "D8-4": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "2 × 1,11 = □",
+   "modele": "{decim(n1,n2)}, c’est {dec(decim(n1,n2))} : le double de {dec(decim(n1,n2))}.",
+   "sansNombres": "Je compte en centièmes.",
+   "large": true
+  }
+ ],
+ "D8-5": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "4,02 ÷ 2 = □",
+   "modele": "{n1}, c’est {dec(n1)} : la moitié de {dec(n1)}.",
+   "sansNombres": "Je compte en centièmes.",
+   "large": true
+  }
+ ],
+ "F2-2": [
+  {
+   "outil": "barre-droite",
+   "exemple": "3/4 + 1/4 = □",
+   "modele": "{n2} {fp(n2)} font une unité.",
+   "sansNombres": "Toutes les parts font une unité.",
+   "large": false
+  }
+ ],
+ "F6-3": [
+  {
+   "outil": "fois-fraction",
+   "exemple": "18/21 = □/7",
+   "modele": "De {n2} à {n3}, c’est ÷ {n2/n3} : en haut aussi.",
+   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "large": true
+  }
+ ],
+ "F6-4": [
+  {
+   "outil": "fois-fraction",
+   "exemple": "5/7 = 15/□",
+   "modele": "De {n1} à {n3}, c’est × {n3/n1} : en bas aussi.",
+   "sansNombres": "Ce que je fais en haut, je le fais en bas.",
+   "large": true
+  }
+ ],
+ "F9-3": [
+  {
+   "outil": "fois-fraction",
+   "exemple": "7/3 − 11/21 = □/21",
+   "modele": "De {n2} à {n4}, c’est × {n4/n2} : en haut aussi.",
+   "sansNombres": "Ce que je fais en bas, je le fais en haut.",
+   "large": true
+  },
+  {
+   "outil": "barre-droite",
+   "exemple": "1/4 + 3/8 + 1/2 = □/8",
+   "modele": "J’écris tout en huitièmes.",
+   "large": true
+  },
+  {
+   "outil": "fois-fractions",
+   "exemple": "1/24 + 1/3 + 1/6 = □/24",
+   "modele": "J’écris tout en {nl}es.",
+   "sansNombres": "J’écris tout avec le même dénominateur.",
+   "large": true
+  }
+ ],
+ "F3-3": [
+  {
+   "outil": "tout-parts",
+   "exemple": "1/4 de 7 m, c’est □ m.",
+   "modele": "{n1}/{n2} de {n3} m : je partage {n3} m en {n2}.",
+   "sansNombres": "Je partage en parts égales.",
+   "large": true
+  }
+ ],
+ "F4-1": [
+  {
+   "outil": "tout-parts",
+   "exemple": "3/4 de 8 billes, c’est □ billes.",
+   "modele": "Je cherche 1/{n2} de {n3}, puis j’en prends {n1}.",
+   "sansNombres": "Je cherche une part, puis j’en prends plusieurs.",
+   "large": true
+  }
+ ],
+ "F11-1": [
+  {
+   "outil": "barre-droite",
+   "exemple": "4 × 3/5 = □/5",
+   "modele": "{n1} fois {qt(n2,n3)} : je multiplie les {fp(n3)}.",
+   "sansNombres": "Je multiplie le nombre de parts.",
+   "large": true
+  }
+ ],
+ "F4-2": [
+  {
+   "outil": "tout-parts",
+   "exemple": "3/5 de 8 €, c’est □ €.",
+   "modele": "Je cherche 1/{n2} de {n3} €, puis j’en prends {n1}.",
+   "sansNombres": "Je cherche une part, puis j’en prends plusieurs.",
+   "large": true
+  }
+ ],
+ "C1-2": [
+  {
+   "outil": "parentheses",
+   "exemple": "(10 − 8) × (12 − 9) = □",
+   "modele": "Je calcule d’abord les deux parenthèses.",
+   "large": true
+  }
+ ],
+ "C3-3": [
+  {
+   "outil": "deux-barres",
+   "exemple": "234 − 88 = □ − 90",
+   "modele": "Les deux nombres {si(n3>n2,'augmentent','diminuent')} de {abs(n3-n2)} : l’écart ne change pas.",
+   "sansNombres": "Les deux nombres bougent pareil : l’écart ne change pas.",
+   "large": true
+  }
+ ],
+ "C1-3": [
+  {
+   "outil": "parentheses",
+   "exemple": "30 − (4 × (12 − 7)) = □",
+   "modele": "Je commence par la parenthèse du milieu : {par}.",
+   "sansNombres": "Je commence par la parenthèse du milieu.",
+   "large": true
+  }
+ ],
+ "C4-1": [
+  {
+   "outil": "chaine",
+   "exemple": "(2 × □) − 8 = 4",
+   "modele": "Je remonte le calcul : je fais l’inverse de chaque opération.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "C4-2": [
+  {
+   "outil": "chaine",
+   "exemple": "2 + (4 × □) = 8",
+   "modele": "Je remonte le calcul : je fais l’inverse de chaque opération.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D5-2": [
+  {
+   "outil": "carre-op",
+   "exemple": "0,55 + □ = 1",
+   "modele": "1, c’est 100 centièmes.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D6-3": [
+  {
+   "outil": "carre-op",
+   "exemple": "5,3 + 1,33 = □",
+   "modele": "{court(n1,n2)}, c’est {f2(court(n1,n2))} : {qt(cts(court(n1,n2)),100)}.",
+   "sansNombres": "J’écris les deux nombres avec deux chiffres après la virgule.",
+   "large": true
+  }
+ ],
+ "A9-2": [
+  {
+   "outil": "termes",
+   "exemple": "2,5 + 0,6 + 0,5 = □",
+   "modele": "Je regroupe ceux qui font une unité.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D7-2": [
+  {
+   "outil": "carre-op",
+   "exemple": "4,1 − 0,7 = □",
+   "modele": "J’échange 1 unité contre 10 dixièmes.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D7-3": [
+  {
+   "outil": "carre-op",
+   "exemple": "5,98 − 1,7 = □",
+   "modele": "{court(n1,n2)}, c’est {f2(court(n1,n2))} : {qt(cts(court(n1,n2)),100)}.",
+   "sansNombres": "J’écris les deux nombres avec deux chiffres après la virgule.",
+   "large": true
+  }
+ ],
+ "D2-4": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "2,49 × □ = 24,9",
+   "modele": "Chaque chiffre est monté d’un rang : c’est × 10.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "D10-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "88 × 0,1 = □",
+   "modele": "× 0,1, c’est ÷ 10.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D10-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "0,01 × 0,1 = □",
+   "modele": "× 0,1, c’est ÷ 10.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "D11-1": [
+  {
+   "outil": "decimaux-en-ligne",
+   "exemple": "0,3 × 7 = □",
+   "modele": "{decim(n1,n2)}, c’est {dec(decim(n1,n2))} : {entier(n1,n2)} × {dec(decim(n1,n2))}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "D14-1": [
+  {
+   "outil": "tableau-rang",
+   "exemple": "2,6 ÷ 2 = □",
+   "modele": "{n1}, c’est {dec(n1)} : {dec(n1)} ÷ {n2}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "D16-1": [
+  {
+   "outil": "arrondis",
+   "exemple": "6,9 × 1,7 est proche de □",
+   "modele": "J’arrondis : {n1} ≈ {arrondi(n1)} et {n2} ≈ {arrondi(n2)}.",
+   "sansNombres": "J’arrondis chaque nombre à l’unité.",
+   "large": false
+  }
+ ],
+ "D14-3": [
+  {
+   "outil": "carre-op",
+   "exemple": "2,3 + 3,27 = □",
+   "modele": "{court(n1,n2)}, c’est {f2(court(n1,n2))}.",
+   "sansNombres": "J’écris les deux nombres avec deux chiffres après la virgule.",
+   "large": true
+  },
+  {
+   "outil": "tableau-fleches",
+   "exemple": "3,62 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "8 × 3,7 = □",
+   "modele": "{decim(n1,n2)}, c’est {dec(decim(n1,n2))} : {entier(n1,n2)} × {dec(decim(n1,n2))}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "M9-1": [
+  {
+   "outil": "rectangle",
+   "exemple": "109 × 9 = □",
+   "modele": "{autre(9,n1,n2)} × 9, c’est {autre(9,n1,n2)} × 10 − {autre(9,n1,n2)}.",
+   "sansNombres": "× 9, c’est × 10 moins une fois.",
+   "large": true
+  }
+ ],
+ "M10-3": [
+  {
+   "outil": "facteurs",
+   "exemple": "12 × 25 = □",
+   "modele": "4 × 25 = 100 ; {autre(25,n1,n2)}, c’est {autre(25,n1,n2)/4} × 4.",
+   "sansNombres": "4 × 25 = 100 : je cherche des paquets de 4.",
+   "large": true
+  }
+ ],
+ "M12-3": [
+  {
+   "outil": "partage",
+   "exemple": "295 ÷ 5 = □",
+   "modele": "{n1}, c’est {bloc(n1,n2)} + {n1-bloc(n1,n2)} : je partage chaque morceau.",
+   "sansNombres": "Je coupe en morceaux faciles : je partage chaque morceau.",
+   "large": true
+  }
+ ],
+ "M9-2": [
+  {
+   "outil": "rectangle",
+   "exemple": "16 × 99 = □",
+   "modele": "{autre(99,n1,n2)} × 99, c’est {autre(99,n1,n2)} × 100 − {autre(99,n1,n2)}.",
+   "sansNombres": "× 99, c’est × 100 moins une fois.",
+   "large": true
+  }
+ ],
+ "M11-3": [
+  {
+   "outil": "paquets",
+   "exemple": "51 = □ × 24 + □",
+   "modele": "Le plus de paquets de {n2} possible ; le reste est plus petit que {n2}.",
+   "sansNombres": "Le plus de paquets possible ; le reste est plus petit qu’un paquet.",
+   "large": true
+  }
+ ],
+ "F1-3": [
+  {
+   "outil": "fois-fraction",
+   "exemple": "2/5 = □",
+   "modele": "{n1}/{n2}, c’est {n1*p10(n2)/n2}/{p10(n2)}.",
+   "sansNombres": "J’écris la fraction en dixièmes ou en centièmes.",
+   "large": true
+  }
+ ],
+ "F11-2": [
+  {
+   "outil": "tout-parts",
+   "exemple": "4 × 27/4 = □",
+   "modele": "{n1} fois un {fs(n3)} de {n2}, c’est {n2} entier.",
+   "sansNombres": "Autant de fois que de parts : on retrouve le tout.",
+   "large": true
+  }
+ ],
+ "F11-3": [
+  {
+   "outil": "tout-parts",
+   "exemple": "2/3 × 21 = □",
+   "modele": "Je cherche 1/{n2} de {n3}, puis × {n1}.",
+   "sansNombres": "Je cherche une part, puis j’en prends plusieurs.",
+   "large": true
+  }
+ ],
+ "F11-4": [
+  {
+   "outil": "t3-pile",
+   "exemple": "7/9 de □ = 14",
+   "modele": "Je cherche d’abord 1 part : {n3} ÷ {n1}.",
+   "sansNombres": "Je cherche d’abord 1 part.",
+   "large": true
+  }
+ ],
+ "F10-1": [
+  {
+   "outil": "mur-fractions",
+   "exemple": "1/2 + 1/3 = □/6",
+   "modele": "Dans le mur : {n1}/{n2} = {n1*nl/n2}/{nl} et {n3}/{n4} = {n3*nl/n4}/{nl}.",
+   "sansNombres": "Dans le mur, je cherche les mêmes parts.",
+   "large": true
+  },
+  {
+   "outil": "fois-fractions",
+   "exemple": "1/3 + 3/5 = □/15",
+   "modele": "Tout en {fp(nl)} : × {nl/n2} pour {n1}/{n2}, × {nl/n4} pour {n3}/{n4}.",
+   "sansNombres": "J’écris tout avec le même dénominateur.",
+   "large": true
+  }
+ ],
+ "P1-1": [
+  {
+   "outil": "carre",
+   "exemple": "10 % = □",
+   "modele": "{n1} %, c’est {n1} sur 100.",
+   "sansNombres": "Un pourcentage, c’est sur 100.",
+   "large": true
+  }
+ ],
+ "P1-4": [
+  {
+   "outil": "carre",
+   "exemple": "50 % = 1/□",
+   "modele": "{n1} %, c’est {pcNom(n1)} du carré.",
+   "sansNombres": "Je regarde quelle part du carré.",
+   "large": true
+  }
+ ],
+ "P2-1": [
+  {
+   "outil": "tout-parts",
+   "exemple": "50 % de 12 = □",
+   "modele": "{n1} %, c’est {pcNom(n1)}.",
+   "sansNombres": "Je cherche quelle part c’est.",
+   "large": true
+  }
+ ],
+ "R1-1": [
+  {
+   "outil": "droite-relatifs",
+   "exemple": "7 − 8 = □",
+   "modele": "De {n1}, je recule de {n2} : je passe sous zéro.",
+   "sansNombres": "Je recule : je passe sous zéro.",
+   "large": false
+  }
+ ],
+ "R2-1": [
+  {
+   "outil": "jetons-relatifs",
+   "exemple": "−12 + 7 = □",
+   "modele": "Un + et un − font 0 : je les enlève par paires.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "R3-1": [
+  {
+   "outil": "jetons-relatifs",
+   "exemple": "1 − (−4) = □",
+   "modele": "− ({n2}), c’est + {abs(n2)}.",
+   "sansNombres": "Enlever un négatif, c’est ajouter.",
+   "large": false
+  }
+ ],
+ "R2-2": [
+  {
+   "outil": "droite-relatifs",
+   "exemple": "3,5 + (−1,5) = □",
+   "modele": "+ ({n2}), c’est reculer de {abs(n2)}.",
+   "sansNombres": "Ajouter un négatif, c’est reculer.",
+   "large": false
+  }
+ ],
+ "R4-1": [
+  {
+   "outil": "relatifs-ranges",
+   "exemple": "3 − 9 + 8 = □",
+   "modele": "Je range les + ensemble, et les − ensemble.",
+   "large": true
+  }
+ ],
+ "R4-2": [
+  {
+   "outil": "droite-relatifs",
+   "exemple": "−2 + □ = 4",
+   "modele": "De {n1}, j’avance jusqu’à 0, puis jusqu’à {n2}.",
+   "sansNombres": "J’avance jusqu’à 0, puis jusqu’au bout.",
+   "large": false
+  }
+ ],
+ "C2-1": [
+  {
+   "outil": "parentheses",
+   "exemple": "16 − 5 + 2 = □",
+   "modele": "Que des + et des − : je calcule de gauche à droite.",
+   "large": true
+  }
+ ],
+ "C2-2": [
+  {
+   "outil": "parentheses",
+   "exemple": "2 + 3 × 5 = □",
+   "modele": "Le × passe avant le + : d’abord le produit.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "C2-3": [
+  {
+   "outil": "parentheses",
+   "exemple": "3 + 32 ÷ 8 = □",
+   "modele": "Le ÷ passe avant le + : d’abord la division.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "C2-4": [
+  {
+   "outil": "parentheses",
+   "exemple": "3 × (9 + 2) = □",
+   "modele": "D’abord la parenthèse, puis le ×.",
+   "large": true
+  }
+ ],
+ "C5-1": [
+  {
+   "outil": "facteur-commun",
+   "exemple": "8 × 3 + 2 × 3 = □",
+   "modele": "Le même nombre est dans les deux produits : je le mets en facteur.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "X1-1": [
+  {
+   "outil": "carre-quadrille",
+   "exemple": "6² = □",
+   "modele": "{n1}², c’est {n1} × {n1}.",
+   "sansNombres": "Le carré, c’est le nombre fois lui-même.",
+   "large": true
+  }
+ ],
+ "X1-2": [
+  {
+   "outil": "carre-quadrille",
+   "exemple": "12² = □",
+   "modele": "{n1}², c’est {n1} × {n1}.",
+   "sansNombres": "Le carré, c’est le nombre fois lui-même.",
+   "large": true
+  }
+ ],
+ "X1-3": [
+  {
+   "outil": "cube",
+   "exemple": "4³ = □",
+   "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
+   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "large": true
+  },
+  {
+   "outil": "parentheses",
+   "exemple": "6 × 2² = □",
+   "modele": "La puissance d’abord, puis le ×.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "M4-9": [
+  {
+   "outil": "table-produits",
+   "exemple": "15 = □ × □",
+   "modele": "Je cherche {n1} dans les tables.",
+   "sansNombres": "Je cherche le nombre dans les tables.",
+   "large": true
+  }
+ ],
+ "D11-2": [
+  {
+   "outil": "decimaux-en-ligne",
+   "exemple": "200 × 0,3 = □",
+   "modele": "{decim(n1,n2)}, c’est {dec(decim(n1,n2))} : {entier(n1,n2)} × {dec(decim(n1,n2))}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "D13-1": [
+  {
+   "outil": "fois-part",
+   "exemple": "17 × 0,5 = □",
+   "modele": "× 0,5, c’est la moitié.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "D15-2": [
+  {
+   "outil": "sauts-comptes",
+   "exemple": "1,4 ÷ 0,7 = □",
+   "modele": "Je compte les sauts de {n2} jusqu’à {n1}.",
+   "sansNombres": "Je compte les sauts.",
+   "large": true
+  }
+ ],
+ "D14-2": [
+  {
+   "outil": "carre-op",
+   "exemple": "2,42 + 2,5 = □",
+   "modele": "{court(n1,n2)}, c’est {f2(court(n1,n2))}.",
+   "sansNombres": "J’écris les deux nombres avec deux chiffres après la virgule.",
+   "large": true
+  },
+  {
+   "outil": "sauts-comptes",
+   "exemple": "2,2 ÷ 0,2 = □",
+   "modele": "Je compte les sauts de {n2} jusqu’à {n1}.",
+   "sansNombres": "Je compte les sauts.",
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "6,4 ÷ 4 = □",
+   "modele": "{n1}, c’est {dec(n1)} : {dec(n1)} ÷ {n2}.",
+   "sansNombres": "Je compte en dixièmes.",
+   "large": true
+  }
+ ],
+ "F10-2": [
+  {
+   "outil": "fois-fractions",
+   "exemple": "1/3 + 6/7 = □/21",
+   "modele": "Tout en {nl}es : × {nl/n2} pour {n1}/{n2}, × {nl/n4} pour {n3}/{n4}.",
+   "sansNombres": "J’écris tout avec le même dénominateur.",
+   "large": true
+  }
+ ],
+ "P1-2": [
+  {
+   "outil": "trois-droites",
+   "exemple": "0,75 = □/4",
+   "modele": "Je compte combien de 1/{n2} il y a dans {n1}.",
+   "sansNombres": "Je compte les parts.",
+   "large": false
+  }
+ ],
+ "P2-2": [
+  {
+   "outil": "barre-cent",
+   "exemple": "1 % de 200 = □",
+   "modele": "{n1} % de {n2} : 1 %, c’est {n2} partagé en 100.",
+   "sansNombres": "1 %, c’est partager en 100.",
+   "large": true
+  }
+ ],
+ "L1-1": [
+  {
+   "outil": "parentheses",
+   "exemple": "Pour 𝑥 = 4 : 3𝑥 + 1 = □",
+   "modele": "Je remplace 𝑥 par {n1}.",
+   "sansNombres": "Je remplace 𝑥 par sa valeur.",
+   "large": true
+  }
+ ],
+ "L1-2": [
+  {
+   "outil": "parentheses",
+   "exemple": "Pour 𝑥 = 2 : 𝑥² + 5 = □",
+   "modele": "Je remplace 𝑥 par {n1}.",
+   "sansNombres": "Je remplace 𝑥 par sa valeur.",
+   "large": true
+  }
+ ],
+ "E1-1": [
+  {
+   "outil": "equation",
+   "exemple": "𝑥 + 4 = 17 ; 𝑥 = □",
+   "modele": "{si(plus,'J’enlève','J’ajoute')} {n1} des deux côtés.",
+   "sansNombres": "Je fais la même chose des deux côtés.",
+   "large": true
+  }
+ ],
+ "L2-1": [
+  {
+   "outil": "litteral",
+   "exemple": "8𝑥 + 4 − 6𝑥 + 8 = □𝑥 + □",
+   "modele": "Je regroupe les 𝑥 ensemble, et les nombres ensemble.",
+   "large": true
+  }
+ ],
+ "L2-2": [
+  {
+   "outil": "litteral",
+   "exemple": "2(2𝑥 − 5) = □𝑥 − □",
+   "modele": "{n1} multiplie chaque terme de la parenthèse.",
+   "sansNombres": "Le nombre devant multiplie chaque terme.",
+   "large": true
+  }
+ ],
+ "L2-3": [
+  {
+   "outil": "litteral",
+   "exemple": "16𝑥 + 40 = 8(□𝑥 + □)",
+   "modele": "Ce que {n1}𝑥 et {n2} ont en commun : {n3}.",
+   "sansNombres": "Je cherche ce que les deux termes ont en commun.",
+   "large": true
+  }
+ ],
+ "R5-1": [
+  {
+   "outil": "facteurs-relatifs",
+   "exemple": "3 × (−2) = □",
+   "modele": "Je compte les − : un seul, le produit est négatif.",
+   "large": true
+  }
+ ],
+ "R6-1": [
+  {
+   "outil": "jetons-relatifs",
+   "exemple": "9 − 11 = □",
+   "modele": "Un + et un − font 0 : je les enlève par paires.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "R6-2": [
+  {
+   "outil": "parentheses",
+   "exemple": "−3 × (−5) − 17 = □",
+   "modele": "Le × d’abord, puis le reste.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "R8-1": [
+  {
+   "outil": "parentheses",
+   "exemple": "1,5 − 5,5 + 2 × 4 = □",
+   "modele": "Le × d’abord, puis de gauche à droite.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F7-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "12/18 = □/□",
+   "modele": "Je divise le haut et le bas par le même nombre.",
+   "large": true
+  }
+ ],
+ "F12-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "1/4 × 2/3 = □/□",
+   "modele": "Haut × haut, bas × bas.",
+   "large": true
+  }
+ ],
+ "F12-2": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "3/8 × 8/9 = □/□",
+   "modele": "Je simplifie avant : un nombre du haut avec un nombre du bas.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "F13-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "l’inverse de 1/7 = □",
+   "modele": "L’inverse de {n1}/{n2} : le nombre qui, × {n1}/{n2}, fait 1.",
+   "sansNombres": "L’inverse : le nombre qui, multiplié, fait 1.",
+   "large": true
+  }
+ ],
+ "F13-2": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "4 ÷ 1/2 = □",
+   "modele": "Combien de {fp(n3)} dans {n1} ? Il y en a {n3} dans chaque unité.",
+   "sansNombres": "Je compte les parts dans chaque unité.",
+   "large": false
+  }
+ ],
+ "F13-3": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "6 ÷ 3/2 = □",
+   "modele": "Diviser par {n2}/{n3}, c’est multiplier par {n3}/{n2}.",
+   "sansNombres": "Diviser par une fraction, c’est multiplier par son inverse.",
+   "large": true
+  }
+ ],
+ "F15-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "3/5 − 1/4 × 2/5 = □/□",
+   "modele": "Le × passe avant le − : d’abord le produit.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "F15-2": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "7/8 × 4/7 = □/□",
+   "modele": "Haut × haut, bas × bas, et je simplifie.",
+   "large": true
+  }
+ ],
+ "X2-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "2⁵ = □",
+   "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
+   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "large": false
+  }
+ ],
+ "X7-1": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "4⁴ × 4² = 4^□",
+   "modele": "Même nombre : j’ajoute les exposants.",
+   "large": true
+  }
+ ],
+ "X7-2": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "3⁴ × 2⁴ = □⁴",
+   "modele": "Même exposant : je multiplie les nombres et je garde l’exposant.",
+   "large": true
+  }
+ ],
+ "X4-1": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "10² = □",
+   "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
+   "sansNombres": "La puissance, c’est le nombre multiplié par lui-même.",
+   "large": false
+  }
+ ],
+ "X4-2": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "3,5 × 10¹ = □",
+   "modele": "× 10{exp(n3)}, c’est × {10**n3} : chaque chiffre monte {si(n3==1,'d’un rang','de '+n3+' rangs')}.",
+   "sansNombres": "Chaque chiffre monte d’autant de rangs que l’exposant.",
+   "large": false
+  }
+ ],
+ "X3-1": [
+  {
+   "outil": "carre-quadrille",
+   "exemple": "√81 = □",
+   "modele": "√{n1}, c’est le nombre qui, × lui-même, fait {n1}.",
+   "sansNombres": "La racine : le nombre qui, × lui-même, fait le nombre.",
+   "large": false
+  }
+ ],
+ "X3-2": [
+  {
+   "outil": "droite-carres",
+   "exemple": "□ < √21 < □",
+   "modele": "Les deux carrés autour de {n1} : {floor(sqrt(n1))*floor(sqrt(n1))} et {(floor(sqrt(n1))+1)*(floor(sqrt(n1))+1)}.",
+   "sansNombres": "Je cherche les deux carrés autour du nombre.",
+   "large": true
+  }
+ ],
+ "P3-1": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "90 % de 30 = □",
+   "modele": "{si(n1>=60, fmt(n1)+' %, c’est 100 % − '+fmt(100-n1)+' %.', si(n1%10==0, fmt(n1)+' %, c’est '+fmt(n1/10)+' fois 10 %.', 'Je pars de 10 % ou de 1 %.'))}",
+   "sansNombres": "Je pars de 100 % et j’enlève ce qui manque.",
+   "large": true
+  }
+ ],
+ "P3-2": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "6 = □ % de 40",
+   "modele": "10 % de {n2}, c’est {n2/10}.",
+   "sansNombres": "Je pars de 10 %.",
+   "large": true
+  }
+ ],
+ "P4-1": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "Baisse de 60 % : × □",
+   "modele": "Il reste 100 % − {n1} %.",
+   "sansNombres": "Je cherche ce qui reste.",
+   "large": false
+  }
+ ],
+ "P4-2": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "20 augmenté de 75 % = □",
+   "modele": "J’ajoute {n2} % de {n1} à {n1}.",
+   "sansNombres": "J’ajoute le pourcentage au nombre.",
+   "large": true
+  }
+ ],
+ "P4-3": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "40 diminué de 75 % = □",
+   "modele": "J’enlève {n2} % de {n1} à {n1}.",
+   "sansNombres": "J’enlève le pourcentage au nombre.",
+   "large": true
+  }
+ ],
+ "P3-3": [
+  {
+   "outil": "fractions-fleches",
+   "exemple": "15/20 = 6/□",
+   "modele": "{n1}/{n2}, c’est {simp(n1,n2)} : je simplifie d’abord.",
+   "sansNombres": "Je simplifie d’abord.",
+   "large": true
+  }
+ ],
+ "L1-3": [
+  {
+   "outil": "parentheses",
+   "exemple": "Pour 𝑥 = −2 : 10 − 2𝑥 = □",
+   "modele": "Je remplace 𝑥 par ({n1}), avec ses parenthèses.",
+   "sansNombres": "Je remplace 𝑥 par sa valeur, avec des parenthèses si elle est négative.",
+   "large": true
+  }
+ ],
+ "E1-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "4𝑥 + 15 = 7 ; 𝑥 = □",
+   "modele": "{si(plus,'J’enlève','J’ajoute')} {n2} des deux côtés, puis je divise par {n1}.",
+   "sansNombres": "Je fais la même chose des deux côtés, puis je divise.",
+   "large": true
+  }
+ ],
+ "L2-6": [
+  {
+   "outil": "litteral",
+   "exemple": "4𝑥 + 4 − 𝑥 − 6 = □𝑥 □",
+   "modele": "Je regroupe les 𝑥, puis les nombres, avec leurs signes.",
+   "large": true
+  }
+ ],
+ "L2-4": [
+  {
+   "outil": "litteral",
+   "exemple": "3𝑥 × 3𝑥 = □𝑥²",
+   "modele": "{n1} × {n2} pour les nombres, et 𝑥 × 𝑥 = 𝑥².",
+   "sansNombres": "Les nombres ensemble, les 𝑥 ensemble.",
+   "large": true
+  }
+ ],
+ "L2-5": [
+  {
+   "outil": "litteral",
+   "exemple": "−4(𝑥 − 3) = □𝑥 □",
+   "modele": "{n1} multiplie chaque terme, avec son signe.",
+   "sansNombres": "Le nombre devant multiplie chaque terme, avec son signe.",
+   "large": true
+  }
+ ],
+ "M14-1": [
+  {
+   "outil": "arbre-facteurs",
+   "exemple": "189 = 3^□ × 7^□",
+   "modele": "Je divise par {n2} tant que je peux, puis par {n3}.",
+   "sansNombres": "Je divise tant que je peux.",
+   "large": true
+  }
+ ],
+ "X5-1": [
+  {
+   "outil": "escalier-puissances",
+   "exemple": "2⁻³ = 1/□",
+   "modele": "{n1}{exp(n2)}, c’est 1 divisé par {n1}{exp(-n2)}.",
+   "sansNombres": "Un exposant négatif, c’est 1 divisé par la puissance.",
+   "large": false
+  },
+  {
+   "outil": "t3-pile",
+   "exemple": "9 × 10⁻³ = □",
+   "modele": "10{exp(n3)}, c’est ÷ {10**(-n3)}.",
+   "sansNombres": "10 puissance négative, c’est une division.",
+   "large": false
+  }
+ ],
+ "X7-3": [
+  {
+   "outil": "fractions-chaine",
+   "exemple": "14³ ÷ 7³ = □³",
+   "modele": "Même exposant : je divise les nombres et je garde l’exposant.",
+   "large": true
+  }
+ ],
+ "C2-5": [
+  {
+   "outil": "avec-lignes",
+   "exemple": "−3² + 5 × 3 = □",
+   "modele": "−{abs(n1)}² : le carré touche seulement le {abs(n1)}.",
+   "sansNombres": "Sans parenthèses, le carré ne touche pas le −.",
+   "large": false
+  },
+  {
+   "outil": "parentheses",
+   "exemple": "(−2)³ × 2 − 1 = □",
+   "modele": "La puissance d’abord, puis le ×, puis le −.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "L1-4": [
+  {
+   "outil": "parentheses",
+   "exemple": "Pour 𝑥 = 3 : (−𝑥)² − 7 = □",
+   "modele": "Je remplace 𝑥 par {n1}, puis je calcule le carré.",
+   "sansNombres": "Je remplace 𝑥 par sa valeur.",
+   "large": true
+  }
+ ],
+ "L2-7": [
+  {
+   "outil": "t3-pile",
+   "exemple": "(𝑥 + 3)(𝑥 + 4) = □𝑥² □𝑥 □",
+   "modele": "Chaque terme de la 1re parenthèse multiplie chaque terme de la 2e.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "L4-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "7 + 2(𝑥 − 1) = □𝑥 □",
+   "modele": "Je développe la parenthèse, puis je réduis.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "C5-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "18² = □",
+   "modele": "{n1} = {sup(n1,10)} − {sup(n1,10)-n1} : (a − b)² = a² − 2ab + b².",
+   "sansNombres": "J’écris le nombre près d’une dizaine, puis l’identité remarquable.",
+   "large": true
+  }
+ ],
+ "L2-8": [
+  {
+   "outil": "t3-pile",
+   "exemple": "(2𝑥 + 3)² = □𝑥² □𝑥 □",
+   "modele": "(a + b)² = a² + 2ab + b².",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "L2-10": [
+  {
+   "outil": "t3-pile",
+   "exemple": "10𝑥² ÷ (5𝑥) = □𝑥",
+   "modele": "Je divise les nombres, puis les 𝑥 : {n1} ÷ {n3} et 𝑥² ÷ 𝑥.",
+   "sansNombres": "Je divise les nombres, puis les 𝑥.",
+   "large": false
+  }
+ ],
+ "P8-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "En 4 : 7, la 2e part a 9 de plus. La 1re vaut □.",
+   "modele": "La 2e part a {n2-n1} parts de plus que la 1re : {n2-n1} parts = {n3}.",
+   "sansNombres": "Je trouve combien vaut une part.",
+   "large": true
+  }
+ ],
+ "X9-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "√50 = □√□",
+   "modele": "{n1} = {carreMax(n1)} × {n1/carreMax(n1)}, et √{carreMax(n1)} = {sqrt(carreMax(n1))}.",
+   "sansNombres": "Je cherche le plus grand carré dans le nombre.",
+   "large": true
+  }
+ ],
+ "X9-3": [
+  {
+   "outil": "t3-pile",
+   "exemple": "4√2(√2 − 4) = □ □√2",
+   "modele": "Je développe : le nombre devant multiplie chaque terme de la parenthèse.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "G1-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "u⃗(−3 ; 2), v⃗(1 ; −2) ; u⃗ − v⃗ : (□ ; □)",
+   "modele": "Je soustrais coordonnée par coordonnée.",
+   "large": true
+  }
+ ],
+ "S1-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "u₁ = −20 ; r = 2 ; u₁₅ = □",
+   "modele": "De u₁ au terme cherché, j’ajoute la raison autant de fois qu’il y a de pas.",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "Q1-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "2𝑥² + 1 : Δ = □",
+   "modele": "Δ = b² − 4ac : je lis a, b et c dans l’expression.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "Q1-5": [
+  {
+   "outil": "t3-pile",
+   "exemple": "parabole 𝑦 = 𝑥² − 2𝑥 − 8 : sommet (□ ; □)",
+   "modele": "L’abscisse du sommet est −b / (2a).",
+   "sansNombres": null,
+   "large": false
+  }
+ ],
+ "V1-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "(𝑥⁵)′ = □𝑥^□",
+   "modele": "(𝑥ⁿ)′ = n𝑥ⁿ⁻¹.",
+   "large": true
+  }
+ ],
+ "V2-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "e³ × e⁻¹ = e^□",
+   "modele": "eᵃ × eᵇ = eᵃ⁺ᵇ : j’ajoute les exposants.",
+   "large": true
+  }
+ ],
+ "T1-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "120° = □π/□",
+   "modele": "180°, c’est π : {n1}°, c’est {n1}/180 de π.",
+   "sansNombres": "180°, c’est π.",
+   "large": true
+  }
+ ],
+ "W1-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "‖u⃗‖ = 6, ‖v⃗‖ = 3, (u⃗, v⃗) = π/3 : u⃗ · v⃗ = □",
+   "modele": "u⃗ · v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos(angle).",
+   "large": true
+  }
+ ],
+ "P9-1": [
+  {
+   "outil": "gabarit-pourcent",
+   "exemple": "110 diminué de 40 % = □",
+   "modele": "Il reste 100 % − {n2} % = {100-n2} % de {n1}.",
+   "sansNombres": "Je cherche ce qui reste, en %.",
+   "large": false
+  }
+ ]
+};
+function choisir(entrees, calcul, outil) {
+  const texte = calcul && (calcul.texte != null ? calcul.texte : calcul);
+  let liste = outil ? entrees.filter(e => e.outil === outil) : entrees;
+  if (!liste.length) return null;
+  const memeForme = liste.filter(e => forme(texte) === forme(e.exemple));
+  for (const e of memeForme) { const p = phraseDe(e, texte); if (p) return p; }
+  if (!outil && !memeForme.length) liste = liste.slice(0, 1);
+  for (const e of liste) {
+    if (!e.large) continue;
+    if (!/\{/.test(e.modele)) return e.modele;
+    if (e.sansNombres) return e.sansNombres;
+  }
+  return null;
+}
+const RAPPELS_METHODE = {};
+for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => choisir(DONNEES[cle], calcul, outil);
+const API = { RAPPELS_METHODE, remplirModele: remplir, formeDe: forme, DONNEES };
+if (typeof module === "object" && module.exports) module.exports = API; else racine.MATHSGO_DEFI_CALCUL_RAPPELS = API;
+})(typeof globalThis !== "undefined" ? globalThis : this);
