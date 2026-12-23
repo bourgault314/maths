@@ -6097,7 +6097,7 @@
     }
     // (Lot « les étoiles qui manquent » : « 𝑥 + 𝑥 = □ » — le code, 6 et
     // plus, se lit 𝑥, 2𝑥, 3𝑥, 4𝑥, 𝑥², 𝑥³, comme CORE.trigoLu.)
-    if (/^(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^\d+$/.test(reponse)) {
+    if (/^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^\d+$/.test(reponse)) {
       const n = Number(reponse) - 6;
       const l = ["𝑥", "𝑎", "𝑦", "𝑛"][Math.floor(n / 6)];
       return n >= 0 && l ? [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`][n % 6] : reponse;

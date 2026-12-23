@@ -79,8 +79,8 @@ test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", 
   ["R6-1", "F15-2", "L2-6"].forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 8, cle));
   const carte = CORE.carte();
   const etages = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8}).etages;
-  assert.equal(etages.find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : N1-2, N1-3, P7-2)
-  assert.equal(etages.find(e => e.etage === 8).total, 35); // (lot « les manques du collège » : N1-4) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.equal(etages.find(e => e.etage === 7).total, 34); // (lot « les manques du collège » : N1-2, N1-3, P7-2)
+  assert.equal(etages.find(e => e.etage === 8).total, 38); // (lot « les manques du collège » : N1-4) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   // (L'ordre de « Continuer » : la nouvelle étoile à sa place dans la ligne.)
   const o = CORE.ORDRE;
   assert.ok(o.indexOf("D14-2") === o.indexOf("D15-2") + 1);

@@ -699,7 +699,7 @@
     ...LETTRES_DE_CASE.lettres.flatMap(l => [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`])]);
   // (Une somme, une différence ou un produit d'une seule lettre, ou « Le
   // double de 𝑥 » ; aucun autre calcul de l'appli ne s'écrit comme ça.)
-  const CASE_EN_LETTRES = /^(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = [□?]$/u;
+  const CASE_EN_LETTRES = /^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = [□?]$/u;
   const caseTrigo = (texte, i) => i === 0 && (/^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte)) || CASE_EN_LETTRES.test(String(texte)));
   const trigoLu = code => {
     const n = Number(String(code == null ? "" : code).replace(/^[−-]/, "-"));
@@ -3147,7 +3147,7 @@
           consigne: "Chaque chiffre vaut 1\u00a0000 fois plus.", consigneTableau: "Chaque chiffre vaut 100 fois plus.",
           refus: "Chaque chiffre doit valoir 1\u00a0000 fois plus\u00a0: 3 colonnes.",
           trace: ["250 × 1 000 = …", "250 × 1 000 = 250 000"],
-          bilan: "Quand je multiplie par 1\u00a0000, chaque chiffre prend une valeur 1\u00a0000 fois plus grande : 250 × 1\u00a0000 = 250\u00a0000."
+          bilan: "Quand je multiplie par 1\u00a0000, chaque chiffre prend une valeur 1\u00a0000 fois plus grande\u00a0: 250 × 1\u00a0000 = 250\u00a0000."
         })
       },
       {
@@ -6208,11 +6208,11 @@
         imposes: [m1Calcul(14, "double", 25), m1Calcul(14, "moitie", 300)],
         apprends: m1Apprends({
           represente: m1Calcul(0, "double", 15),
-          ecris: m1Calcul(0, "moitie", 30),
+          ecris: m1Calcul(0, "moitie", 26),
           consigne: "double de 15 = 15 + 15",
           etapesRepresente: [["10 + 10 = ?", 20], ["5 + 5 = ?", 10], ["double de 15 = ?", 30]],
-          consigneEcris: "moitié de 30 = 20 ÷ 2 + 10 ÷ 2",
-          etapes: [["20 ÷ 2 = ?", 10], ["10 ÷ 2 = ?", 5], ["moitié de 30 = ?", 15]],
+          consigneEcris: "moitié de 26 = 20 ÷ 2 + 6 ÷ 2",
+          etapes: [["20 ÷ 2 = ?", 10], ["6 ÷ 2 = ?", 3], ["moitié de 26 = ?", 13]],
           bilan: "Ces doubles et ces moitiés, je les sais par cœur\u00a0: double de 15 = 30, moitié de 30 = 15.",
           autre: {phrase: "Avec 25\u00a0:", calcul: "2 × 25 = 50\u00a0; 3 × 25 = 75\u00a0; 4 × 25 = 100"}
         })
@@ -38975,7 +38975,7 @@
   // (« Sommes jusqu'à 10 » : l'addition est plus simple que la leçon, un
   // complément à 10.)
   // (Lot V2 : les amis de 10 sont « Les amis de 10 », A1-6.)
-  const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme"]));
+  const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme", "M1-14|fois-25"]));
   const exC3 = nombre => f(Math.round(Number(nombre) * 1e6) / 1e6);
   // Le calcul écrit avec sa réponse (« 7/12 − 5/12 = 2/12 »).
   // (Lot « décomposition » : une paire remplit ses deux cases, dans l'ordre.)
@@ -39113,6 +39113,13 @@
 
   const METHODES = Object.freeze({
     // --- Les bases.
+    // (Lot « les étoiles qui manquent » : « 15 − □ = 6 », sur la droite, de 6 à 15.)
+    "A1-3|retire": calcul => {
+      const {m} = calcul.donnees;
+      const reste = m - calcul.reponse;
+      if (reste < 10 && m > 10) return `De ${exC3(reste)} à 10, j’avance de ${exC3(10 - reste)} ; de 10 à ${exC3(m)}, de ${exC3(m - 10)}. ${exC3(10 - reste)} + ${exC3(m - 10)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+      return `De ${exC3(reste)} à ${exC3(m)}, j’avance de ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+    },
     "A1-3|complement": calcul => {
       const {m} = calcul.donnees;
       const connu = m - calcul.reponse;
@@ -41347,13 +41354,16 @@
     });
     return change ? copie : valeur;
   }
-  function avecLettre(fonction, tire) {
+  // (Les étiquettes d'un calcul, pas des textes à lire : toujours en 𝑥, comme
+  // les types de J'apprends et les cas de « Je tente » les nomment.)
+  const EN_X = new Set(["axesDuJeTente", "axesTentative"]);
+  function avecLettre(fonction, tire, enX) {
     const enveloppe = function (...args) {
       const trouvee = {lettre: ""};
       const entree = args.map(a => (typeof a === "string" || estSimple(a) ? remettreEnX(a, trouvee) : a));
       const sortie = fonction.apply(this, entree);
       if (tire) return poserLettres(sortie);
-      return trouvee.lettre && (typeof sortie === "string" || estSimple(sortie)) ? changerLettre(sortie, "𝑥", trouvee.lettre) : sortie;
+      return trouvee.lettre && !enX && (typeof sortie === "string" || estSimple(sortie)) ? changerLettre(sortie, "𝑥", trouvee.lettre) : sortie;
     };
     return Object.assign(enveloppe, fonction);
   }
@@ -41535,6 +41545,6 @@
     ecrisDuCalcul,
     ecrisTire
   };
-  Object.keys(EXPORTS).forEach(nom => { if (typeof EXPORTS[nom] === "function" && !SANS_LETTRE.has(nom)) EXPORTS[nom] = avecLettre(EXPORTS[nom], GENERATEURS.has(nom)); });
+  Object.keys(EXPORTS).forEach(nom => { if (typeof EXPORTS[nom] === "function" && !SANS_LETTRE.has(nom)) EXPORTS[nom] = avecLettre(EXPORTS[nom], GENERATEURS.has(nom), EN_X.has(nom)); });
   return Object.freeze(EXPORTS);
 });

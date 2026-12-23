@@ -20,7 +20,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -55,7 +55,7 @@ test("E1-1 construite dans la première place réservée de E1, rien ne change d
   assert.equal(espaces(niveau.nom), "Équations : 𝑥 + b = c et a𝑥 = c");
   assert.equal(CORE.VERSION_CARTE, 34, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 34;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.deepEqual(P.CODES.slice(0, 103).slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   // (Le calcul littéral : au lot 5e-C2b, construit.)
   assert.ok(CORE.moduleDe("L2").construit);
 });
@@ -67,7 +67,7 @@ test("au bout de « La lettre et les équations » ; la 5e a vingt-cinq étoiles
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 34); // (lot « les manques du collège » : trois de plus) // (lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -262,8 +262,8 @@ test("les dessins : la barre (𝑥 + b, a𝑥, les côtés échangés), les deux
 
 test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (« ; » au bout)", () => {
   for (let g = 1; g <= 80; g += 1) tenter(g).forEach(c => assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`));
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 38] /* (lot 4e-B2 : six mots de plus au bout) */, ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
-  assert.deepEqual(P.MORCEAUX.slice(-40, -38), ["Pour", "𝑥"], "rien ne se décale"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.equal(P.MORCEAUX[94 - 38] /* (lot 4e-B2 : six mots de plus au bout) */, ";", "un morceau neuf, au bout (lot 4e-A2 : « l’inverse » après)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(0, 94).slice(-40, -38), ["Pour", "𝑥"], "rien ne se décale"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.ok(P.enMorceaux("−5"), "une réponse négative s'écrit");
 });
 

@@ -40,7 +40,7 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
     const dansBilan = nombres(a.bilan);
     // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul. Lot « les manques
     // du collège » : la case de comparaison aussi, 1, 5 ou 3 pour < = >.)
-    const sansNombre = CORE.avecCaseDeSens(montre.texte) || CORE.caseDeComparaison(montre.texte, 0);
+    const sansNombre = CORE.avecCaseDeSens(montre.texte) || CORE.caseDeComparaison(montre.texte, 0) || cle === "L5-1"; // (lot « les étoiles qui manquent » : 𝑥, 2𝑥, 𝑥²… se choisissent, un code aussi)
     const attendus = [...nombres(montre.texte.replace("□", "")), ...(sansNombre ? [] : nombres(CORE.formaterNombre(montre.reponse)))];
     attendus.forEach(x => assert.ok(dansBilan.includes(x), `${cle} : À retenir (« ${espaces(a.bilan)} ») cite ${x} de « ${espaces(montre.texte)} »`));
   });
@@ -215,6 +215,16 @@ const AUTRE_SORTE = Object.freeze({
   "P7-1": "décidé : On te montre 4 → 300 ; 6 → □ (la moitié en plus), J'écris 8 → 20 ; 2 → □ (÷ 4) (lot « les manques du collège »)",
   "P7-2": "décidé : On te montre 5 → 35 ; 3 → □, J'écris 5 → 7,5 ; 3 → □ (1 → 1,5, un décimal) (lot « les manques du collège »)",
   "F11-4": "décidé : On te montre 2/5 de □ = 12, J'écris 3/2 de □ = 18 (plus grand que le tout) (lot « les manques du collège »)",
+  "N1-5": "décidé : On te montre deux fractions de même dénominateur, J'écris deux parts seules (lot « les étoiles qui manquent »)",
+  "N2-3": "décidé : On te montre une somme à la centaine, J'écris un produit à la dizaine (lot « les étoiles qui manquent »)",
+  "N2-4": "décidé : On te montre un décimal à intercaler, J'écris un encadrement au dixième (lot « les étoiles qui manquent »)",
+  "N1-8": "décidé : On te montre une comparaison à 1, J'écris une comparaison à 1/2 (lot « les étoiles qui manquent »)",
+  "E4-1": "décidé : On te montre 𝑥 divisé par un nombre, J'écris une équation avec des décimaux (lot « les étoiles qui manquent »)",
+  "E4-2": "décidé : On te montre 3𝑥 vers 6𝑥, J'écris les deux à la suite, 6𝑥 − 1 (lot « les étoiles qui manquent »)",
+  "L5-1": "décidé : On te montre 𝑥 + 𝑥, J'écris 𝑥 × 𝑥 (lot « les étoiles qui manquent »)",
+  "L5-2": "décidé : On te montre que des 𝑥², J'écris des 𝑥² et des 𝑥 (lot « les étoiles qui manquent »)",
+  "E4-3": "décidé : On te montre le sens qui change, J'écris le sens qui ne change pas (lot « les étoiles qui manquent »)",
+  "M1-14": "décidé : On te montre un double, J'écris une moitié — l'étoile a les deux (lot « les étoiles qui manquent »)",
   "M15-1": "décidé : On te montre 6 et 8 (un diviseur commun), J'écris 4 et 10 (avec 10) (lot « les manques du collège »)",
   "P7-3": "décidé : On te montre le double (3 kg → 7 € ; 6 kg → □ €), J'écris × 3 (4 m → 7 € ; 12 m → □ €) — la même méthode, « je fais pareil en bas », un autre nombre de fois (lot « la proportionnalité au CM1 et au CM2 »)",
   // (Lot « la première » : la leçon montre le terme, J'écris la raison ou une autre forme — deux sortes vues avant

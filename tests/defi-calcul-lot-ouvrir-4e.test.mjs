@@ -29,7 +29,7 @@ test("le défaut est la 4e : huit ceintures sans réglage ; « jusqu'à la 5e »
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.equal(sans.etages[7].total, 35); // (lot « les manques du collège » : N1-4) (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.equal(sans.etages[7].total, 38); // (lot « les manques du collège » : N1-4) (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   const sept = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 7});
   assert.deepEqual(sept.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
 });

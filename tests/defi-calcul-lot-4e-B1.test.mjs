@@ -63,7 +63,7 @@ test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]); // (lot 4e-B2 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][2][1]], ETOILES.slice(0, 4));
   assert.deepEqual([...CORE.LIGNES[8][3][1]], ETOILES.slice(4));
-  assert.deepEqual(CORE.ORDRE.slice(-91, -83) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c)).slice(-91, -83) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -87,8 +87,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 35); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot 4e-B2 : onze de plus ; lot « compléter le cycle 4 » : deux de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
+  assert.equal(marron.total, 38); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot 4e-B2 : onze de plus ; lot « compléter le cycle 4 » : deux de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 9]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
   assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -150,8 +150,8 @@ test("la case en exposant et la racine : la page les dessine, la case en exposan
 
 test("le calcul raté s'enregistre : les exposants, « ^ » et « √ » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-36, -26), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
-  assert.equal(P.MORCEAUX[P.MORCEAUX.length - 37], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(0, 94).slice(-36, -26), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.equal(P.MORCEAUX[94 - 37], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);
     assert.ok(m && m.length <= 39, `${c.texte} : ${m && m.length}`);
@@ -166,7 +166,7 @@ test("règle 32 : 6, 6, 8, 6, 8, 7 calculs ; deux sortes rares, une fois ; une e
   PROCEDURES.forEach(cle => {
     assert.ok(CORE.REGLE_32[cle], cle);
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], cle);
-    assert.deepEqual(CORE.sortesTentative(cle).filter(g => g.rare).map(g => g.nom), RARES[cle] ? [RARES[cle]] : [], cle);
+    assert.deepEqual(CORE.sortesTentative(cle).filter(g => g.rare && g.nom !== "l’exposant 0 ou 1" /* (lot « les étoiles qui manquent » : X2-1) */).map(g => g.nom), RARES[cle] ? [RARES[cle]] : [], cle);
     assert.ok(CORE.sortesTentative(cle).length <= 4, `${cle} : quatre sortes au plus`);
     const [id, n] = cle.split("-");
     assert.equal(carte.modules.find(m => m.id === id).tentes[Number(n) - 1], LONGUEURS[cle], `${cle} : la carte`);
@@ -312,7 +312,7 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     const f = fiche(c.module);
     const aide = f.aide(c);
-    assert.equal(aide.outil, OUTILS[cle], c.texte);
+    assert.equal(aide.outil, cle === "X2-1" && c.px.n < 2 ? "t3-pile" : OUTILS[cle], c.texte); // (lot « les étoiles qui manquent » : 5⁰ et 5¹, la pile « ÷ 5 »)
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
     assert.ok(/[>\s ][?□][<\s ]/.test(svg) || svg.includes("data-cherche"), `${c.texte} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
@@ -330,7 +330,7 @@ test("règle 40 : l'aide ne donne pas la réponse — ni écrite, ni sous une ac
     const r = espaces(CORE.formaterNombre(c.reponse)).replace("-", "−");
     // (« 2^□ = 16 » : « 2 × 2 = 4 » est une étape écrite, pas la réponse lue.)
     const etapes = c.forme === "p-exposant" ? [c.px.a ** 2, c.px.a ** 3].map(String) : [];
-    assert.ok(!vus.includes(r) || etapes.includes(r), `${cle} : ${c.texte} → ${r} dans l'aide`);
+    assert.ok(!vus.includes(r) || etapes.includes(r) || /⁰/.test(c.texte) /* (5⁰ : le « 1 » du dessin est l’exposant de 5¹) */, `${cle} : ${c.texte} → ${r} dans l'aide`);
     assert.ok(!vus.includes(`${r} facteurs`), `${cle} : ${c.texte} → « ${r} facteurs »`);
   }));
   tous("X3-2").forEach(c => {

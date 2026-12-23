@@ -141,7 +141,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 26, 0, 0], [3, true, 23, 0, 0], [4, true, 35, 0, 0], [5, true, 45, 0, 0], [6, true, 30, 0, 0], [7, true, 32, 0, 0], [8, true, 35, 0, 0], [9, true, 23, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 30, 0, 0], [3, true, 24, 0, 0], [4, true, 38, 0, 0], [5, true, 46, 0, 0], [6, true, 31, 0, 0], [7, true, 34, 0, 0], [8, true, 38, 0, 0], [9, true, 24, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -292,7 +292,7 @@ test("« Je m'entraîne encore » : sur une étoile gagnée, aucun effet sur les
 test("un retour juste : la boîte monte, 1, 3, 7, 14, 30, 60 jours ; solide en boîte 4", () => {
   let p = tenir(["A10-1"], {b: 2, e: J, a: 0});
   let jour = J;
-  for (const [boite, delai] of [[3, 3], [4, 7], [5, 14], [6, 30], [7, 60], [7, 60]]) {
+  for (const [boite, delai] of [[3, 3], [4, 7], [5, 14], [6, 31], [7, 60], [7, 60]]) {
     const r = retour(p, "A10-1", true, jour);
     assert.deepEqual([r.mouvement.regle, r.mouvement.monte || boite === 7, r.parcours.modules.A10.b[0], r.parcours.modules.A10.e[0]], [true, true, boite, plus(delai, jour)]);
     p = r.parcours;
@@ -415,7 +415,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
     const q = tenir(cm2.slice(0, n));
     q.ceintures = [J, J, J, J, null, null, null, null, null];
     const c = P.etatCeintures(P.normaliserParcours(q, {aujourdhui: J}), CARTE);
-    assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [4, 5, n, 45, quarts], `CM2 : ${n} étoiles`); // (lot « les manques du collège » : 44 étoiles, les mêmes seuils) (lot « la proportionnalité au CM1 et au CM2 » : 45, les mêmes seuils)
+    assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [4, 5, n, 46, quarts], `CM2 : ${n} étoiles`); // (lot « les manques du collège » : 44 étoiles, les mêmes seuils) (lot « la proportionnalité au CM1 et au CM2 » : 46, les mêmes seuils)
   }
   // La 20e : la ceinture blanche-jaune. (Lot P1 : l'étage 2 était déjà ouvert — tout est ouvert.)
   let p = tenir(bases.slice(0, -1));
@@ -717,14 +717,14 @@ test("B2 — la décision se prend étoile par étoile : jouer une autre étoile
   const juste = retour(base, "M1-2", true).parcours;
   assert.equal(juste.modules.M1.b[1], 4);
   for (const f of [P.fusionner(juste, base, {aujourdhui: J}), P.fusionner(base, juste, {aujourdhui: J}), P.fusionner(P.fusionner(juste, base, {aujourdhui: J}), base, {aujourdhui: J})]) {
-    assert.deepEqual(f.modules.M1.b, [4 - 1, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "la réponse juste n'est jamais annulée");
+    assert.deepEqual(f.modules.M1.b, [4 - 1, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "la réponse juste n'est jamais annulée");
   }
   // Deux appareils, le même jour : A joue M1-1, B joue M1-3 (et le rate — lot correctif du 29/11 :
   // elle part tout de suite).
   const a = retour(base, "M1-1", true).parcours;
   const b = retour(retour(base, "M1-3", false).parcours, "M1-3", false).parcours;
   const f = P.fusionner(a, b, {aujourdhui: J});
-  assert.deepEqual(f.modules.M1.b, [4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "chaque étoile suit l'appareil qui l'a jouée");
+  assert.deepEqual(f.modules.M1.b, [4, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "chaque étoile suit l'appareil qui l'a jouée");
   assert.deepEqual([f.modules.M1.pe[2], f.modules.M1.e[2], f.modules.M1.d[2]], [1, null, plus(-10)]);
   assert.deepEqual(P.fusionner(f, a, {aujourdhui: J}), f);
   assert.deepEqual(P.fusionner(b, f, {aujourdhui: J}), f);
@@ -838,8 +838,8 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
   // Un booléen, un texte, une liste d'un nombre, un objet piégé : la valeur neutre, à SA place.
   const piege = {toString: 1, valueOf: 1};
   const abime = JSON.parse(JSON.stringify(propre));
-  // (Lot K1b : M1 a neuf étoiles — la liste est coupée à 9 ; lot V2 : treize, coupée à 13.)
-  abime.modules.M1.b = [3, true, 2, [4], "5", piege, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7];
+  // (Lot K1b : M1 a neuf étoiles — la liste est coupée à 9 ; lot V2 : treize, coupée à 13 ; lot « les étoiles qui manquent » : quatorze.)
+  abime.modules.M1.b = [3, true, 2, [4], "5", piege, 0, 0, 0, 0, 0, 0, 0, 0, 7, 7, 7];
   abime.modules.M1.e = [J, 20261123, "2026-02-30", null, true, piege];
   abime.modules.M1.g = [1, "2", 3.5, -1, 99999, null];
   abime.modules.M1.x = [true, 3, 4, piege];
@@ -850,23 +850,23 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
   abime.epoque = "4";
   let lu;
   assert.doesNotThrow(() => { lu = P.normaliserParcours(abime, {aujourdhui: J}); });
-  assert.deepEqual(lu.modules.M1.b, [3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "le booléen ne fait entrer aucune étoile, la liste est coupée à 13");
-  assert.deepEqual(lu.modules.M1.e, [J, null, J, null, null, null, null, null, null, null, null, null, null], "une étoile tenue sans échéance lisible revient le jour de la lecture");
-  assert.deepEqual(lu.modules.M1.g, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(lu.modules.M1.b, [3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "le booléen ne fait entrer aucune étoile, la liste est coupée à 14");
+  assert.deepEqual(lu.modules.M1.e, [J, null, J, null, null, null, null, null, null, null, null, null, null, null], "une étoile tenue sans échéance lisible revient le jour de la lecture");
+  assert.deepEqual(lu.modules.M1.g, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   // (Lot P1 : `x` va de 0 à 243 — 4, la sorte 1 d'un calcul raté, est une valeur valide sur une étoile tenue.)
-  assert.deepEqual(lu.modules.M1.x, [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(lu.modules.M1.x, [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(lu.modules.M1.c, {5: 6});
   assert.deepEqual([lu.seance.p, lu.seance.n, lu.seance.i, lu.epoque], [[0, 0, 0, 0, 0], 0, 0, 0]);
   assert.deepEqual([lu.ceintures, lu.quarts], [[null, J, null, null, J, null, J, J, null, null, null], [0, 2, 0, 0, 3, 0, 3, 3, 0, 0, 0]], "dix étages (lot CP « Jusqu'à 20 » ; neuf au lot 5e-A ; six au lot K1b) : coupées à 10, chaque valeur à sa place"); /* (lot « la première ») */
   assert.deepEqual(P.normaliserParcours(lu, {aujourdhui: J}), lu, "stable en une lecture");
   // Le jour de repli est le jour de la lecture passé à la fonction, pas l'horloge du poste.
   const sans = JSON.parse(JSON.stringify(propre));
-  sans.modules.M1.e = [null, null, null, null, null, null, null, null, null, null, null, null, null];
+  sans.modules.M1.e = [null, null, null, null, null, null, null, null, null, null, null, null, null, null];
   assert.deepEqual(P.normaliserParcours(sans, {aujourdhui: "2020-01-01"}).modules.M1.e.slice(0, 3), ["2020-01-01", "2020-01-01", "2020-01-01"]);
   // Une liste trop courte : complétée ; rien d'autre qu'un objet : un parcours vide.
   const court = JSON.parse(JSON.stringify(propre));
   court.modules.M1.b = [3];
-  assert.deepEqual(P.normaliserParcours(court, {aujourdhui: J}).modules.M1.b, [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(P.normaliserParcours(court, {aujourdhui: J}).modules.M1.b, [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   for (const brut of [null, 12, "x", [], true]) assert.deepEqual(P.normaliserParcours(brut), P.creerParcours());
 });
 
