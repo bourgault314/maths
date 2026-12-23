@@ -159,7 +159,7 @@
   }
 
   // Le rekenrek dans `zone`. options : {depart, gestes, consigne, traces,
-  // surFini, droite, sansReponse}. Rend {detruire, mesurer, deborde, fini}.
+  // surFini, droite, sansReponse, reponse}. Rend {detruire, mesurer, deborde, fini}.
   //
   // `sansReponse` (relecture 1, 05/11/2026 : l'entraînement, tous les
   // outils) : sous l'outil, seulement ce qu'il reste à faire (« 68 + … =
@@ -177,7 +177,7 @@
   // avec ses voisines. Un cadre bleu montre la rangée et la perle, seulement
   // quand on joue au clavier.
   function perles100(zone, options) {
-    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false} = options;
+    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false, reponse = null} = options;
     // `rangees` (lot 3a, 13/11/2026 : le double, choix de Gwenaël) : les
     // perles poussées rangée par rangée — double de 17 : 10, 7, 10, 7. Sans
     // geste à faire, le boulier est fini dès le départ : on le lit.
@@ -379,13 +379,18 @@
     function dessinerDroite() {
       if (!droite) return;
       const faits = boulier.etape;
+      // (À l'élève de répondre : le nombre cherché est « ? », puis ce qu'il
+      // tape. C'est le bout de la droite (42 + 35 = □) ; ou l'écart, et le
+      // bout est alors un nombre du calcul, écrit (54 + □ = 100). Un seul
+      // saut dirait l'écart : le « ? » est dans son étiquette.)
+      const aTrouver = sansReponse && faits === gestes.length;
+      const boutCherche = aTrouver && reponse === depart + gestes.reduce((somme, val) => somme + val, 0);
+      const sautCherche = aTrouver && gestes.length === 1 && reponse === Math.abs(gestes[0]) && !boutCherche;
       droite.innerHTML = pointsDansLeDessin(droiteSauts({
         depart, boulier: true,
-        sauts: gestes.map((val, i) => (i < faits ? {val} : {val, cache: true})),
+        sauts: gestes.map((val, i) => (i >= faits ? {val, cache: true} : sautCherche ? {val, masque: true} : {val})),
         caches: gestes.map((_, i) => i + 1).filter(i => i > faits),
-        // (À l'élève de répondre : le dernier nombre est « ? », puis ce qu'il
-        // tape.)
-        ...(sansReponse && faits === gestes.length ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
+        ...(boutCherche ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
       }));
     }
 

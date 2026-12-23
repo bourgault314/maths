@@ -3325,7 +3325,8 @@
     // ne doit pas dire combien de perles manquent.
     const coup = n => (Math.abs(n) > 1 ? " d’un coup" : "");
     let consigne;
-    if (trou) consigne = palier === null ? "Finis la rangée d’un coup." : "Finis la rangée d’un coup, puis pousse les perles qui manquent.";
+    // (« 3 + □ = 5 » : la rangée ne se finit que si le total est une dizaine.)
+    if (trou) consigne = palier === null ? (m % 10 === 0 ? "Finis la rangée d’un coup." : `Pousse d’un coup pour avoir ${m} perles.`) : "Finis la rangée d’un coup, puis pousse les perles qui manquent.";
     else if (d > 0) consigne = palier === null ? `Pousse ${d} perle${d > 1 ? "s" : ""}${coup(d)}.` : `Finis la rangée${coup(sauts[0])}, puis pousse le reste.`;
     else consigne = palier === null ? `Retire ${-d} perle${d < -1 ? "s" : ""}${coup(d)}.` : `Vide la rangée${coup(sauts[0])}, puis retire le reste.`;
     return Object.freeze({
@@ -39758,7 +39759,10 @@
   function recetteGarderGrand(calcul) {
     const {a, b, d} = calcul.donnees;
     if (!(d > b)) return null;
-    return ecrisSansManip(C3, calcul, avecQuestion(calcul), [[`${f(d)} − ${f(b)} = ?`, d - b], [`${f(a)} − ${f(d - b)} = ?`, calcul.reponse, [[2, null, 0]]]], c3Dessins);
+    // (Relecture Codex, 23/12 : on ajoute 2 au nombre retiré, on ajoute 2 à
+    // l'autre — 265 − 91 = 267 − 93 ; dans une somme, on retire.)
+    const signe = calcul.forme === "egalite-difference-grande" ? "+" : "−";
+    return ecrisSansManip(C3, calcul, avecQuestion(calcul), [[`${f(d)} − ${f(b)} = ?`, d - b], [`${f(a)} ${signe} ${f(d - b)} = ?`, calcul.reponse, [[2, null, 0]]]], c3Dessins);
   }
   // Le tableau à flèches (M2, D2, D3) : une seule égalité, le calcul.
   function recetteGlisse(calcul, texte = calcul.texte) {

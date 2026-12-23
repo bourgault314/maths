@@ -9759,6 +9759,7 @@
           // pas la réponse ; sous lui, seulement ce qu'il reste à faire.
           const options = Object.assign({}, manipulation, {
             sansReponse: true,
+            reponse: question.calcul.reponse,
             droite: Boolean(serie.points) && avecDroite(manipulation),
             surFini() {
               carte.classList.add("est-finie");
