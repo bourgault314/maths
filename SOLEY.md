@@ -2595,4 +2595,12 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
 - **23/12/2026 — plus de brume sur les mondes fermés** (Gwenael : « même le ciel est gris »). Le
   voile gris du haut de la carte est retiré ; médaillon gris, cadenas et condition disent seuls qu'un
   monde est fermé. Le parapente passe plus bas, au-dessus du volcan (zone `volcan`).
+- **23/12/2026 — détails de la carte** (retours de Gwenael). Proportions : tortue ×0,46 et plus
+  loin de la barque, camion de cannes ×1,6, rangée de cannes de devant moins haute. Un pêcheur
+  dans chaque barque. Les baleines rentrent leur queue plus longtemps et ressortent à quatre
+  endroits (`ailleurs`, `mt-ailleurs` : le saut se fait sous l'eau). Tunnels : un groupe de
+  touristes casqués passe en haut, puis dans deux galeries (80 s). Marché : clients, promeneurs,
+  deux musiciens (roulèr et kayamb). Un groupe de marcheurs = `marcheurs` : un trajet et deux
+  dessins de jambes. Village de Cilaos : cases créoles (toit à quatre pans, lambrequins,
+  volets).
 - (à compléter à chaque session)

@@ -527,12 +527,12 @@ function decorMontee(){
     plusDefs+=`<clipPath id="mt-surface"><rect x="${X0}" y="560" width="${W}" height="66"/></clipPath><clipPath id="mt-aile"><rect x="-20" y="-30" width="40" height="20.4"/></clipPath>`;
     /* (Gwenael, 23/12 : « pas toujours au même endroit ») `ailleurs` : quatre places, une par plongeon ;
        le saut se fait quand la queue est sous l'eau (même durée, même retard que `mt-queue`) */
-    const queue=(x,y,dur,ret,P)=>ailleurs(P,dur,ret,x)+`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret)}>`+
+    const queue=(x,y,dur,ret,P)=>ailleurs(P,dur,ret,x)+`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret,'',aile(x-20,x+20))}>`+
       `<path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#2c3846" stroke="#1d2631" stroke-width=".5" stroke-linejoin="round"/>`+
       `<g clip-path="url(#mt-aile)"><path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#e9eef2" transform="translate(0 -13.6) scale(.8) translate(0 13.6)"/></g>`+
       `<g fill="#2c3846"><circle cx="-6" cy="-13.6" r=".8"/><circle cx="-9.6" cy="-15.2" r=".5"/><circle cx="5.2" cy="-13.4" r=".6"/><circle cx="9.8" cy="-14.8" r=".9"/><ellipse cx="2.4" cy="-12" rx="1.2" ry=".5"/></g>`+
-      `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+0)}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+1.4)}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-egoutte',3,ret+0.7)}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-egoutte',3,ret+2.2)}/><circle cx="3" cy="-14.4" r=".75"${an('mt-egoutte',3,ret+1.9)}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-egoutte',3,ret+0.3)}/></g>`+
-      `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g></g>`;
+      `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+0,'',aile(x-20,x+20))}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+1.4,'',aile(x-20,x+20))}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-egoutte',3,ret+0.7,'',aile(x-20,x+20))}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-egoutte',3,ret+2.2,'',aile(x-20,x+20))}/><circle cx="3" cy="-14.4" r=".75"${an('mt-egoutte',3,ret+1.9,'',aile(x-20,x+20))}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-egoutte',3,ret+0.3,'',aile(x-20,x+20))}/></g>`+
+      `</g><g${an('mt-gerbe',dur,ret,'',aile(x-20,x+20))}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g></g>`;
     s+=queue(364,626,20,0,[-342,9,14,11,-311,1])+queue(-520,622,20,9,[190,-4,-120,2,300,-7])+queue(700,624,20,14,[160,-6,-170,0,330,-3]);
     let ecume=`M${X0} 644`;for(let x=X0;x<X1;x+=16)ecume+=`q8 -4 16 0`;
     s+=`<path d="${ecume}V652H${X0}Z" fill="#f4fbff" opacity=".9"/><path d="M${X0} 648H${X1}V656H${X0}Z" fill="#35302f"/>`;
@@ -1080,13 +1080,20 @@ function decorMontee(){
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`+
       `<path d="M334 1520l22-2l5 7l-24 3Z" fill="#7fb85f"/><path d="M337 1521.6l22-2M338.6 1523.6l22-2M340 1525.6l22-2" stroke="#4f8f4a" stroke-width=".8"/><path d="M214 1524l18-3l4 6l-19 4Z" fill="#8dbf63"/><path d="M216 1525.6l18-3M217.6 1527.6l18-3" stroke="#4f8f4a" stroke-width=".8"/>`;
-    const caze=(x,y,c)=>`<rect x="${x}" y="${y}" width="13" height="8" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.1"/><path d="M${x-1.8} ${y+.5}L${x+6.5} ${y-6}L${x+14.8} ${y+.5}Z" fill="${c}" stroke="#3a1d12" stroke-width="1.1" stroke-linejoin="round"/>`;
+/* Gwenael (23/12/2026) : à Cilaos, des cases plus créoles (celles de Mafate restent en tôle,
+       toutes simples). Façade de couleur, toit à quatre pans et ses lambrequins blancs, porte au
+       milieu entre deux fenêtres à volets, soubassement de pierre ; la rose rappelle la Villa Soledad.
+       (x, y = coin du mur, comme avant ; c = toit, m = mur, v = volets) */
+    const caze=(x,y,c,m='#f0e3cd',v='#2f7fd0')=>`<g transform="translate(${x+6.5} ${y+8})"><rect x="-8.6" y="-9" width="17.2" height="9" fill="${m}" stroke="#3a1d12" stroke-width=".8"/><path d="M-8.6-.6H8.6" stroke="#8a7b6b" stroke-width="1.2"/>`+
+      `<rect x="-1.4" y="-6" width="2.8" height="6" fill="${v}" stroke="#3a1d12" stroke-width=".4"/><path d="M-5.9-5.6h2v3h-2ZM3.9-5.6h2v3h-2Z" fill="#33424f"/><path d="M-6.6-5.8v3.4M-3.2-5.8v3.4M3.2-5.8v3.4M6.6-5.8v3.4" stroke="${v}" stroke-width="1.2"/>`+
+      `<path d="M-10.4-8.4L-6.2-14.4H6.2L10.4-8.4Z" fill="${c}" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M6.2-14.4L10.4-8.4H4.6L3-14.4Z" fill="#000" opacity=".16"/><path d="M-6.4-14.4H6.4" stroke="#fff" stroke-width=".5" opacity=".6"/>`+
+      `<path d="M-10-8.2H10${'q-1 2-2 0'.repeat(10)}Z" fill="#fff" stroke="#3a1d12" stroke-width=".3"/></g>`;
     const boule=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2f6a38"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${n(r*.5)}" fill="#45884a"/>`;
-    s+=boule(250,1513,6)+boule(330,1510,5.4)+boule(372,1518,6)+caze(258,1509,'#d8434f')+caze(342,1508,'#2f7fd0')+caze(236,1516,'#d8434f');
+    s+=boule(250,1513,6)+boule(330,1510,5.4)+boule(372,1518,6)+caze(257,1508,'#c9423e','#ffd98a','#39855a')+caze(344,1509,'#5f7f9c','#ffffff')+caze(232,1518,'#c9423e','#bfe3ee');
     /* Gwenael (18/12) : pas d'édifice religieux sur la carte : le village
        n'a que ses petites cases. Deux cases prennent la place de l'église. */
-    s+=caze(282,1505,'#e0a23a')+caze(300,1510,'#d8434f');
-    s+=caze(318,1517,'#39a85a')+boule(276,1521,5)+boule(304,1524,4.6);
+    s+=caze(282,1504,'#8b4a3a','#f5a6b4','#7d8791')+caze(307,1508,'#c9423e','#fff3d6','#c9423e');
+    s+=caze(320,1521,'#4d8a5a','#e4efc4','#2f6a4a')+boule(272,1523,4.6)+boule(299,1525,4.6);
     /* clin d'œil (18/12/2026, relevé) : la route de Cilaos, celle « aux 400 virages », qui monte
        au village en lacets serrés, et le car qui la grimpe. Le Car Jaune ne dessert pas Cilaos ; idée de Gwenael (18/12/2026) :
        un « car courant d'air », l'ancien car réunionnais d'après
