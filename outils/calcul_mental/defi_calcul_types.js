@@ -10,7 +10,9 @@
  * Règles de Gwenaël (23/12/2026) : 2 places sous chaque aide, puis « Sans
  * aide » (une place pour CHAQUE cas, et deux au moins). UN SEUL point, à la
  * place du calcul en cours : juste, il avance d'une place, et passe à
- * l'onglet d'après ; faux, il recule d'une place, sans quitter l'onglet.
+ * l'onglet d'après ; faux, il recule d'une place. À la
+ * première place d'une aide, un faux le laisse là ; deux de suite le ramènent
+ * à l'aide d'avant.
  * Toucher un onglet garde le calcul.
  */
 (function (racine) {
@@ -33,7 +35,7 @@
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».
   // `ici` : l'onglet ouvert ; `places` : où en est le point dans chacun.
   function commencer({aides, cas, seul = false}) {
-    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, ici: seul ? aides : 0};
+    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, deSuite: 0, ici: seul ? aides : 0};
   }
   const estSeul = (etat, onglet = etat.ici) => onglet === etat.aides;
   const nombreDePlaces = (etat, onglet) => (estSeul(etat, onglet) ? Math.max(POINTS, etat.cas.length) : POINTS);
@@ -52,6 +54,15 @@
     etat.places[etat.ici] = 0;
     return true;
   }
+  // (Avec une aide) Deux faux de suite à la première place : l'aide d'avant.
+  function reculerAvecAide(etat) {
+    if (etat.places[etat.ici] > 0) { reculer(etat); return; }
+    etat.deSuite += 1;
+    if (etat.deSuite < 2 || etat.ici === 0) return;
+    etat.deSuite = 0;
+    etat.ici -= 1;
+    etat.places[etat.ici] = POINTS - 1;
+  }
   const reculer = etat => { etat.places[etat.ici] = Math.max(0, etat.places[etat.ici] - 1); };
   // Une réponse. `aideVue` : il a regardé une aide pendant ce calcul ;
   // `reprise` : le calcul raté sans aide, refait avec l'aide.
@@ -66,8 +77,9 @@
     }
     // Le calcul refait ne fait pas bouger le point : retour à « Sans aide ».
     if (reprise) { etat.ici = etat.aides; return "suivant"; }
-    if (!juste) reculer(etat);
-    else if (avancer(etat)) etat.ici += 1;
+    if (!juste) { reculerAvecAide(etat); return "suivant"; }
+    etat.deSuite = 0;
+    if (avancer(etat)) etat.ici += 1;
     return "suivant";
   }
 

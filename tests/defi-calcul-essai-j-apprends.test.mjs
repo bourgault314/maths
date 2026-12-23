@@ -37,12 +37,20 @@ test("le point avance d'une place à chaque juste, et passe d'un onglet à l'aut
   assert.deepEqual([0, 1, 2].map(i => T.placeDuPoint(f, i)), [0, -1, -1], "un seul point");
 });
 
-test("faux avec une aide : le point recule d'une place, sans quitter l'onglet", () => {
+test("faux avec une aide : une place de moins ; deux de suite à la première, l'aide d'avant", () => {
   const e = T.commencer({aides: 2, cas: ["a"]});
   [true, true, true].forEach(juste => T.repondre(e, {juste}));
   assert.deepEqual(place(e), [1, 1]);
   T.repondre(e, {juste: false}); assert.deepEqual(place(e), [1, 0]);
-  T.repondre(e, {juste: false}); assert.deepEqual(place(e), [1, 0]);
+  T.repondre(e, {juste: false}); assert.deepEqual(place(e), [1, 0], "un faux : il reste");
+  T.repondre(e, {juste: false}); assert.deepEqual(place(e), [0, 1], "deux de suite : l'aide d'avant");
+  T.repondre(e, {juste: false}); T.repondre(e, {juste: false}); T.repondre(e, {juste: false});
+  assert.deepEqual(place(e), [0, 0], "jamais avant la première aide");
+  const f = T.commencer({aides: 2, cas: ["a"]});
+  f.ici = 1;
+  T.repondre(f, {juste: false}); T.repondre(f, {juste: true}); T.repondre(f, {juste: false});
+  assert.deepEqual(place(f), [1, 0]);
+  T.repondre(f, {juste: false}); assert.deepEqual(place(f), [1, 0], "un juste entre les deux : on recompte");
 });
 
 test("deux cas ou plus : une place pour chacun, sans aide", () => {

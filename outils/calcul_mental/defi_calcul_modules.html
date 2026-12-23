@@ -7644,6 +7644,7 @@
         if (onglet === etat.ici) return;
         const aide = aEuUneAide(serie, q) || onglet < etat.aides;
         etat.ici = onglet;
+        etat.deSuite = 0;
         serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {aideVue: aide, reprise: q.reprise && onglet < etat.aides});
         renderQuestion();
         ajusterEchelle();
@@ -7672,7 +7673,7 @@
           serie.questions.push(onglet < 0 ? nouveauCalcul(serie, q.calcul.forme)
             : questionDOnglet(serie, q.calcul, {reprise: true, pasEncore: "Pas encore. Cherche avec l’aide."}));
         } else {
-          if (serie.ongletVoulu !== undefined) { etat.ici = serie.ongletVoulu; delete serie.ongletVoulu; }
+          if (serie.ongletVoulu !== undefined) { etat.ici = serie.ongletVoulu; etat.deSuite = 0; delete serie.ongletVoulu; }
           serie.questions.push(nouveauCalcul(serie, q.calcul.forme));
         }
         serie.index = serie.questions.length - 1;
