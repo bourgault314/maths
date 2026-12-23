@@ -2974,6 +2974,11 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-boulier .dc-trace b.ici { padding: 0 5px; }
   .jap-boulier.trois-lignes .perles-scene { height: calc((100dvh - 200px) * var(--part, 1)); }
   .jap-boulier.trois-lignes .dc-trace { min-height: 56px; }
+  /* La droite du boulier passe sous le calcul : le boulier garde sa hauteur. */
+  .jap-exemple:has(.perles-droite) { position: relative; }
+  .jap-exemple:has(.perles-droite) > .jap-calcul { grid-row: 1; align-self: end; }
+  .jap-exemple:has(.perles-droite) > .jap-phrase { align-self: end; }
+  .jap-boulier .perles-droite { position: absolute; left: 0; top: calc(50% + 4px); width: calc(50% - 12px); margin: 0; }
   /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
   .jap.jap-cours { max-width: 800px; gap: 6px; }
   .jap > .jap-cours { max-width: none; width: 100%; }
@@ -3006,3 +3011,7 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
 @media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }
 /* (Quatre aides et « Sans aide » au téléphone.) */
 @media (max-width: 480px) { .jap-onglets.serre:has(> :nth-child(5)) button { padding: 0 2px; font-size: .68rem; letter-spacing: -.02em; } }
+/* Le geste fait, à l'ordinateur : la consigne s'en va et la droite se serre, le
+   boulier reste lisible au-dessus du pavé. */
+body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none; }
+@media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.manip-entraine.est-finie .perles-droite svg { max-height: 78px; } }

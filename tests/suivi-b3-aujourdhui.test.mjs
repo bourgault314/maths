@@ -184,58 +184,23 @@ test("la clé réservée : la même partout, et ce n'est pas une appli", () => {
 
 // ------------------------------------------------------------ Mon espace sans le bloc (variante C)
 
+// (Menu du 23/12/2026 : « Ma semaine » est la même carte blanche avec ou sans le bloc.)
 const SEULE = "#ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine";
-const regle = suite => {
-  const debut = style.indexOf(`  ${SEULE}${suite} {`);
-  assert.ok(debut > 0, `la règle « … + .semaine${suite} »`);
-  return style.slice(debut, style.indexOf("}", debut) + 1).replace(/\s+/g, " ");
-};
 
 test("sans carte à montrer, la zone du bloc ne prend aucune place ; « Ma semaine » devient la tête de la page (variante C)", () => {
   assert.match(style, /\n {2}\.jour-zone:not\(:has\(> \.jour-carte:not\(\[hidden\]\)\)\) \{ display: none; \}\n/, "la zone : ni hauteur ni marge");
   assert.match(page, /<\/section>\n {4}<\/div>\n {4}<section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>/, "« Ma semaine » suit la zone : la règle « + » en dépend");
-  const tete = regle("");
-  for (const mot of ["display: grid;", "border-radius: 22px;", "background: var(--blue-dark);", "box-shadow: 0 10px 26px rgba(5, 47, 103, .18);"]) assert.ok(tete.includes(mot), mot);
-  const titre = regle(" h2");
-  for (const mot of ["position: static;", "clip: auto;", "color: #f9bf3b;", "font: 900 16px/20px var(--sans);", "white-space: nowrap;"]) assert.ok(titre.includes(mot), mot);
-  assert.ok(regle(" .semaine-compte").includes("text-align: right;"), "le compte à droite");
-  assert.ok(regle(" .semaine-jours").includes("justify-content: center;"), "les jours centrés");
-  // Correctif Codex (point 14) : un jour (--jour) et un rond (--rond) de taille fixe, qui ne rétrécissent
-  // pas ; le trait vaut exactement leur différence (mesuré au navigateur de 320 à 1366 px : 0 px d'écart).
-  assert.ok(regle(" .semaine-jours").includes("--jour: 46px; --rond: 38px; --ecart: calc(var(--jour) - var(--rond));"), "ronds de 38 px dans des jours de 46 px au téléphone");
-  assert.ok(regle(" .semaine-jours .case-jour").includes("width: var(--rond); height: var(--rond);"));
-  assert.ok(regle(" .semaine-jours li").includes("flex: none; width: var(--jour);"), "les jours ne rétrécissent pas dans la rangée");
-  assert.ok(regle(" .semaine-jours .aujourdhui .case-jour").includes("0 0 0 4px var(--orange)"), "le jour entouré d'orange");
-  // Une « Ma semaine » cachée (l'élève n'a rien fait) le reste : suivi.css l'impose à tout élément hidden.
+  assert.match(style, /#ecran-espace > \.semaine \{[^}]*background: #fff;[^}]*border-radius: 28px;[^}]*\}/);
+  // Une « Ma semaine » cachée (l'élève n'a rien fait) le reste.
+  assert.match(style, /#ecran-espace > \.semaine\[hidden\] \{ display: none; \}/);
   assert.match(lire("_serveur/public/suivi.css"), /\n\[hidden\] \{ display: none !important; \}\n/);
 });
 
-test("« Ma semaine » seule : petit téléphone, ordinateur (toute la largeur, ronds de 50 px), jours resserrés de 900 à 1099 px", () => {
-  const debut = style.indexOf(`  ${SEULE} {`);
-  const b3 = style.slice(debut, style.indexOf("/* --- Les portes"));
-  const media = cond => {
-    const d = b3.indexOf(`  @media ${cond} {`);
-    assert.ok(d > 0, cond);
-    return blocDepuis(b3, d).replace(/\s+/g, " ");
-  };
-  // Correctif Codex (point 14) : au petit téléphone, sept jours de 36 px (252 px) tiennent à 320 px.
-  const petit = media("(max-width: 359px)");
-  assert.ok(petit.includes(`${SEULE} .semaine-jours { --jour: 36px; --rond: 30px; }`), "ronds de 30 px dans des jours de 36 px");
-  const grand = media("(min-width: 900px)");
-  assert.ok(grand.includes(`${SEULE} { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;`), "sur toute la largeur, le titre, les jours, le compte");
-  assert.ok(grand.includes(`${SEULE} .semaine-jours { grid-column: 2; grid-row: 1; --jour: 76px; --rond: 50px; }`), "les jours au milieu, ronds de 50 px");
-  assert.ok(grand.includes(`${SEULE} .semaine-jours li { gap: 10px; }`));
-  const moyen = media("(min-width: 900px) and (max-width: 1099px)");
-  assert.ok(moyen.includes(`${SEULE} .semaine-jours { --jour: 64px; }`), "le titre garde sa place");
-  // Toutes les règles du lot partent du même sélecteur : dès qu'une carte se voit dans la zone
-  // (la séance en direct, l'évaluation, le bloc), « Ma semaine » reprend sa petite taille.
-  // Correctif Codex (point 15) : TOUTES les règles du bloc sont lues, pas seulement celles qui
-  // commencent par #ecran-espace — une règle devenue globale ferait rougir ce test.
-  const sansCommentaires = b3.replace(/\/\*[\s\S]*?\*\//g, "");
-  const selecteurs = [...sansCommentaires.matchAll(/([^{};]+)\{/g)].map(m => m[1].trim()).filter(x => !x.startsWith("@media"));
-  assert.ok(selecteurs.length >= 20, `les règles du lot sont lues (${selecteurs.length})`);
-  assert.deepEqual(selecteurs.filter(x => !x.startsWith(SEULE)), [], "aucune règle du lot ne touche « Ma semaine » quand le bloc est là");
-  assert.match(style, /\.jour-carte \{ min-height: 182px; \}\n\s*@media \(max-width: 359px\) \{ \.jour-carte \{ min-height: 204px; \} \}/, "le bloc, lui, ne change pas");
+test("« Ma semaine » seule, sur ordinateur : toute la largeur, coupelles de 54 px ; jamais sans le bloc caché", () => {
+  const grand = blocDepuis(style, style.indexOf("  @media (min-width: 900px) {\n    body:not(.sur-code) .entete"));
+  assert.ok(grand.includes(`${SEULE}:not([hidden]) { grid-column: 1 / -1; }`), "toute la largeur");
+  assert.ok(grand.includes(`${SEULE} .semaine-jours { --rond: 54px; --entre: 18px; }`), "en plus grand");
+  assert.equal(style.split("--rond: 54px").length, 2, "nulle part ailleurs");
   assert.doesNotMatch(page, /matchMedia/, "rien ne saute au redimensionnement");
 });
 

@@ -131,7 +131,7 @@ test("les lignes à compléter : 90 étoiles, jamais la réponse avant la derni�
 
 // Le boulier d'« On te montre » : le même que celui de l'élève.
 test("« On te montre » joue le vrai boulier", () => {
-  assert.match(page, /AIDES\.perles100\(lieu, Object\.assign\(\{\}, perles, \{demo: true\}\)\)/);
+  assert.match(page, /AIDES\.perles100\(lieu, Object\.assign\(\{\}, perles, \{demo: true, droite: avecDroite\(perles\)\}\)\)/);
 });
 
 test("l'onglet du boulier est là à chaque tirage", () => {

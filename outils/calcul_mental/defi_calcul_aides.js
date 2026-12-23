@@ -159,7 +159,7 @@
   }
 
   // Le rekenrek dans `zone`. options : {depart, gestes, consigne, traces,
-  // surFini, droite, sansReponse}. Rend {detruire, mesurer, deborde, fini}.
+  // surFini, droite, sansReponse, reponse}. Rend {detruire, mesurer, deborde, fini}.
   //
   // `sansReponse` (relecture 1, 05/11/2026 : l'entraînement, tous les
   // outils) : sous l'outil, seulement ce qu'il reste à faire (« 68 + … =
@@ -177,7 +177,7 @@
   // avec ses voisines. Un cadre bleu montre la rangée et la perle, seulement
   // quand on joue au clavier.
   function perles100(zone, options) {
-    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false} = options;
+    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false, reponse = null} = options;
     // `rangees` (lot 3a, 13/11/2026 : le double, choix de Gwenaël) : les
     // perles poussées rangée par rangée — double de 17 : 10, 7, 10, 7. Sans
     // geste à faire, le boulier est fini dès le départ : on le lit.
@@ -379,12 +379,19 @@
     function dessinerDroite() {
       if (!droite) return;
       const faits = boulier.etape;
-      droite.innerHTML = droiteSauts({
+      // (À l'élève de répondre : le nombre cherché est « ? », puis ce qu'il
+      // tape. C'est le bout de la droite (42 + 35 = □) ; ou l'écart, et le
+      // bout est alors un nombre du calcul, écrit (54 + □ = 100). Un seul
+      // saut dirait l'écart : le « ? » est dans son étiquette.)
+      const aTrouver = sansReponse && faits === gestes.length;
+      const boutCherche = aTrouver && reponse === depart + gestes.reduce((somme, val) => somme + val, 0);
+      const sautCherche = aTrouver && gestes.length === 1 && reponse === Math.abs(gestes[0]) && !boutCherche;
+      droite.innerHTML = pointsDansLeDessin(droiteSauts({
         depart, boulier: true,
-        sauts: gestes.map((val, i) => (i < faits ? {val} : {val, cache: true})),
+        sauts: gestes.map((val, i) => (i >= faits ? {val, cache: true} : sautCherche ? {val, masque: true} : {val})),
         caches: gestes.map((_, i) => i + 1).filter(i => i > faits),
-        acquis: faits ? [faits] : []
-      });
+        ...(boutCherche ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
+      }));
     }
 
     function ecrireTraces() {
@@ -7348,11 +7355,17 @@
     const yh = 30;
     const yb = 72;
     const H = o.geste === "paires" ? 196 : 178;
+    // (« On te montre » qui bouge : `film`, ce qui est déjà là à cette étape,
+    // à sa place du dessin fini. "depart", les jetons du début ; "demande",
+    // ceux à retirer, en tirets quand il en manque ; "ajoute" ; "paires" ;
+    // "retire" ; sans `film`, le dessin fini.)
+    const film = o.film || "";
+    if (film === "depart" || film === "demande" || film === "ajoute") legende = "";
     let s = `<svg class="dc-relatifs dc-jetons-relatifs${o.geste ? " dc-geste" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
     // Les paires, entourées de pointillés.
     let debut = -1;
     colonnes.forEach((c, i) => {
-      const paire = !c.seul && (c.paire || (c.haut && c.bas));
+      const paire = !c.seul && (c.paire || (c.haut && c.bas)) && !["depart", "demande", "ajoute"].includes(film);
       if (paire && debut < 0) debut = i;
       if ((!paire || i === colonnes.length - 1) && debut >= 0) {
         const fin = paire ? i : i - 1;
@@ -7362,15 +7375,27 @@
     });
     // (Lot « gestes et questions » : un jeton à toucher porte `data-geste`,
     // avec un halo bleu en tirets ; une zone de toucher plus large que lui.)
-    const jeton = (x, y, j, plus) => {
+    // (Pour « On te montre » : le jeton nommé, la croix à part.)
+    const jetonDuFilm = (x, y, j, plus, c, nom) => {
+      const venu = o.soustraire ? !c.paire : c.seul ? nom[0] === "h" : plus === (o.a > 0);
+      if (!venu && film === "depart") return "";
+      const demande = film === "demande" && j.barre;
+      if (!venu && film === "demande") return demande ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${plus ? REL.vert : REL.rouge}" stroke-width="2.4" stroke-dasharray="4 4"/>` : "";
+      const croix = j.barre && !["depart", "demande", "paires"].includes(film);
+      const [rond, trait] = [jetonRelatif(x, y, plus, {barre: croix, r}), croix ? jetonRelatif(x, y, plus, {barre: true, r}).match(/<path[^>]*>/)[0] : ""];
+      return `<g data-piece="${nom}">${rond.replace(trait, "")}</g>${trait}`
+        + (demande ? `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="#165bc1" stroke-width="2.5"/>` : "");
+    };
+    const jeton = (x, y, j, plus, c, nom) => {
+      if (o.film !== undefined) return jetonDuFilm(x, y, j, plus, c, nom);
       if (!j.cible) return jetonRelatif(x, y, plus, {barre: j.barre, r});
       return `<g class="dc-geste-cible" data-geste="${j.id}"><circle cx="${x}" cy="${y}" r="${r + 9}" fill="#fff" fill-opacity="0"/>`
         + `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#165bc1" stroke-width="2.5" stroke-dasharray="4 3"/>${jetonRelatif(x, y, plus, {r})}</g>`;
     };
     colonnes.forEach((c, i) => {
       const x = x0 + i * dx;
-      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true);
-      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false);
+      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true, c, `h${i}`);
+      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false, c, `b${i}`);
     });
     if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
     // Le geste « paires » : le bouton « Ajouter une paire + − », pas de
@@ -7384,7 +7409,7 @@
         + `<text x="${W / 2 - 26}" y="${by + 31}" text-anchor="middle" font-size="19" font-weight="800" fill="#0755b8">Ajouter une paire</text>`
         + jetonRelatif(W / 2 + 88, by + 24, true, {r: 11}) + jetonRelatif(W / 2 + 114, by + 24, false, {r: 11}) + "</g></svg>";
     }
-    if (o.geste === "retirer" || o.sansReste) return s + "</svg>";
+    if (o.geste === "retirer" || o.sansReste || film) return s + "</svg>";
     // Ce qui reste.
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
@@ -7534,22 +7559,24 @@
     const moins = o.cherche < 0;
     const connu = o.facteurs.find(v => v !== null);
     const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu, apres: true}]
-      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
-    const large = m => (m.signe ? 30 : m.trou ? 76 : largeRelatif(m.v, m.apres));
+      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true, apres: i > 0} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
+    const large = m => (m.signe ? 30 : m.trou ? (m.apres ? 92 : 76) : largeRelatif(m.v, m.apres));
     let x = (W - morceaux.reduce((t, m) => t + large(m), 0)) / 2;
     const y = 16;
     const h = 46;
     let s = "";
-    const miroir = avant => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?" data-avant="${avant}">${avant}?</tspan>`;
+    const miroir = (avant, suite = "") => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?${suite}" data-avant="${avant}"${suite ? ` data-suite="${suite}"` : ""}>${avant}?${suite}</tspan>`;
     morceaux.forEach((m, i) => {
       const w = large(m);
       if (m.signe) {
         s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
       } else if (m.trou) {
         const c = vert ? REL.trouve : fini ? REL.encre : REL.bleu;
-        const avant = moins && guide === 2 ? "−" : "";
+        // (Un facteur négatif après « × » a ses parenthèses, dès le « ? ».)
+        const signe = moins && guide === 2;
+        const entoure = signe && m.apres;
         s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${vert ? "#e5f7eb" : "#fff"}" stroke="${c}" stroke-width="3"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatif(o.cherche) : guide === 2 ? miroir(avant) : "?"}</text>`;
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatifApres(o.cherche, m.apres) : guide === 2 ? miroir(`${entoure ? "(" : ""}${signe ? "−" : ""}`, entoure ? ")" : "") : "?"}</text>`;
       } else {
         const rouge = m.v < 0 && (guide !== 0 || touches.includes(`f${i}`));
         const cible = guide === 0 ? ` class="dc-geste-cible" ${m.v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
@@ -8286,7 +8313,7 @@
     TROIS_DROITES.forEach(([sorte, nom], i) => {
       const y = y0 + i * ecart;
       const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
-      s += `<text x="${nomADroite ? droite + 22 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+      s += `<text x="${nomADroite ? droite + 22 : o.v < 1.35 ? 4 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
       const n = Math.round(max / pas);

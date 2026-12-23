@@ -134,12 +134,20 @@ test("lot V1 : les numéros de sortes gardés dans les progressions ne bougent p
   // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » est neuve, sans numéros d'avant.)
   // (Lot « Décimaux : un peu de tout » : D14-3 est neuve aussi, sans numéros d'avant.)
   const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2", "M5-1", "F1-1", "P1-1"];
+  const SANS_CALCUL = {"M1-9": ["3|division"]};
   assert.equal(CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4|P5|E3|L4|P8|R8|X8|X9|R7|E2|L3|P6)-|^(M4-9|D11-2|D14-2|D14-3|F10-2|P1-2|P2-2|F11-4)$|^(N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : S1, Q1 neuves ; B : V1, V2) */).length, 151); /* (lot « la seconde complète » : G1 neuve ; X9-3, E2-5, L3-3 déjà dans leurs modules neufs) */ /* (lot « les manques du collège » : ses dix neuves, sans numéros d’avant) */ // (lot « la seconde » : les seize neuves, sans numéros d’avant) // (lot 5e-B2 : les cinq neuves, sans numéros d'avant) // (lot 5e-A2 : les relatifs sont neufs, sans numéros d'avant) // (lot 3e-A : X5, X6, M14 et X7-3, neuves, sans numéros d'avant) // (lot 5e-A : M11-3 est neuve, sans numéros d'avant)
   CARTE.ordre.filter(cle => !CORE.NEUVES_V2.includes(cle) && !CHANGEES.includes(cle) && cle !== "M11-3" && cle !== "A1-9" && !/^(R[1-6]|C2|C5|X1|D13|D15|L1|E1|L2|F7|F12|F13|F15|X2|X3|X4|X5|X6|X7|M14|P3|P4|P5|E3|L4|P8|R8|X8|X9|R7|E2|L3|P6)-|^(M4-9|D11-2|D14-2|D14-3|F10-2|P1-2|P2-2|F11-4)$|^(N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première ») */).forEach(cle => {
-    const avant = AVANT[cle];
-    assert.ok(avant, cle);
+    // (Lot « faisable de tête » : une sorte n'a plus de calcul. Son numéro n'est pas repris par
+    // une autre, et un retour d'avant qui le porte retombe sur un calcul de la même étoile.)
+    assert.ok(AVANT[cle], cle);
+    const avant = AVANT[cle].filter(x => !(SANS_CALCUL[cle] || []).includes(x));
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
     assert.deepEqual(apres.slice(0, avant.length), avant, cle);
+  });
+  Object.entries(SANS_CALCUL).forEach(([cle, [x]]) => {
+    const sorte = Number(x.split("|")[0]);
+    assert.ok(!CORE.sortesNumerotees(cle).some(p => p.sorte === sorte), `${cle} : le numéro ${sorte} n'est pas repris`);
+    for (let g = 1; g <= 30; g += 1) assert.ok(CORE.genererUn(cle, g, {tour: g, sorte}), `${cle} : un retour d'avant`);
   });
   // A10-3 : la sorte neuve prend le numéro 3, après les deux d'avant.
   assert.deepEqual(CORE.sortesNumerotees("A10-3").map(p => `${p.sorte}|${p.forme}`), ["1|somme", "2|somme", "0|somme"]);
@@ -181,8 +189,8 @@ test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusq
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
   assert.match(PAGE, /CORE\.genererTentative\(cle, \{graine: nouvelleGraine\(\), essai: memoire\.essai, base: memoire\.base\}\)/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-13"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-13"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-21"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-21"><\/script>/);
 });
 
 test("lot V1 : les retours — le cas, le fait, le nombre tournent d'un jour à l'autre", () => {

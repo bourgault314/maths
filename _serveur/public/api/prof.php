@@ -25,6 +25,7 @@ require_once __DIR__ . '/../lib/direct.php';
 require_once __DIR__ . '/../lib/evaluation.php';
 require_once __DIR__ . '/../lib/evaluation_calcul.php';
 require_once __DIR__ . '/../lib/series_calcul.php';
+require_once __DIR__ . '/../lib/soley_niveaux.php';
 
 const MAX_ELEVES_PAR_LOT = 60;
 // L'ordre de cette liste est celui des activités dans la liste d'une classe
@@ -148,7 +149,10 @@ const DROIT_PAR_ACTION = [
     'evalcalcul.effacer' => 'proprietaire',
     // Les SÉRIES GARDÉES de Défi calcul (23/12/2026) n'ont pas de classe : elles
     // appartiennent au compte, comme les modèles (seriecalcul.liste,
-    // seriecalcul.garder, seriecalcul.enlever).
+    // seriecalcul.garder, seriecalcul.enlever). Les NIVEAUX DE SOLÈY (étape 6)
+    // non plus : la boîte réunit toutes les classes du compte, et
+    // lib/soley_niveaux.php vérifie à chaque geste que l'élève est à lui
+    // (soley.niveaux, soley.accepter, soley.refuser).
 ];
 
 // Les actions réservées au compte administrateur (gestion des comptes prof).
@@ -1522,7 +1526,7 @@ try {
             if (isset($resultat['rien'])) erreur("Aucune version précédente à restaurer.", 409);
             if (isset($resultat['conflit'])) erreur("La progression a changé pendant la restauration : regarde le tableau, puis réessaie.", 409);
             journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id']);
-            repondre(['ok' => true, 'parcours' => json_decode($resultat['donnees'], false), 'revision' => $resultat['revision']]);
+            repondre(['ok' => true, 'parcours' => soley_sans_mesures($appli, json_decode($resultat['donnees'], false)), 'revision' => $resultat['revision']]);
 
         case 'eleves.recommencer':
             // Lot K2 de Défi calcul : « Recommencer Défi calcul à zéro ».
@@ -1566,6 +1570,8 @@ try {
                 // « cours-ouvertures ») — APRÈS l'élève : une ouverture en
                 // cours d'écriture ne peut plus en recréer une (lib/cours.php).
                 oublier_cours_de_l_eleve($pdo, (int)$eleve['id']);
+                // Ses niveaux de Solèy aussi (étape 6, 23/12/2026).
+                oublier_niveaux_soley_de_l_eleve($pdo, (int)$eleve['id']);
                 oublier_compteurs_du_code($pdo, (string)$eleve['code']);
                 oublier_billets_de_l_eleve($pdo, (int)$eleve['id']);
                 // Ses réponses à la séance en direct du moment, s'il y en a une.
@@ -1826,7 +1832,7 @@ try {
                     'code' => $avecCodes ? $ligne['code'] : null,
                     'prenom' => $ligne['prenom'],
                     'initiale' => $ligne['initiale'],
-                    'parcours' => $ligne['donnees'] === null ? null : json_decode($ligne['donnees'], false),
+                    'parcours' => $ligne['donnees'] === null ? null : soley_sans_mesures($appli, json_decode($ligne['donnees'], false)),
                     'maj_le' => $ligne['maj_le'],
                     // Une version précédente existe : « Revenir à… » a un sens.
                     'restaurable' => (int)$ligne['restaurable'] === 1,
@@ -2202,6 +2208,32 @@ try {
                 if (!enlever_serie_calcul($pdo, $profId, $id)) erreur("Cette série n'est plus gardée.", 404);
             }
             repondre(['ok' => true, 'series' => series_calcul_du_prof($pdo, $profId)] + $enPlus);
+
+        // Étape 6 de Solèy (23/12/2026) — lib/soley_niveaux.php : la boîte des
+        // niveaux inventés par ses élèves ; pour l'administrateur, celle
+        // d'internet aussi. Les trois rendent la boîte à jour.
+
+        // Les niveaux, vus par tous ses élèves ensemble : aucun prénom ne part.
+        case 'soley.mesures':
+            repondre(['ok' => true] + soley_mesures_du_prof($pdo, $profId, jour_local()));
+
+        case 'soley.niveaux':
+        case 'soley.accepter':
+        case 'soley.refuser':
+            if (!soley_niveaux_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            if ($action !== 'soley.niveaux') {
+                $id = is_int($corps['id'] ?? null) ? $corps['id'] : 0;
+                // L'état que le professeur avait sous les yeux : un autre a pu décider entre-temps.
+                $vu = is_string($corps['etat'] ?? null) ? $corps['etat'] : '';
+                $rendu = soley_decider_niveau($pdo, $profId, $prof['admin'], $id, $action === 'soley.accepter', $vu);
+                if ($rendu === 'change') erreur("Ce niveau a changé entre-temps : regarde à nouveau ta boîte.", 409);
+                if ($rendu === false) erreur("Ce niveau n'est plus dans ta boîte.", 404);
+                if ($rendu === 'plein') erreur("Il y a déjà " . SOLEY_NIVEAUX_SITE . " niveaux acceptés : retires-en un d'abord.", 409);
+                journaliser($pdo, $profId, $action, 'niveau', $id);
+            }
+            repondre(['ok' => true, 'admin' => $prof['admin'], 'maximum' => SOLEY_ATTENTE_INTERNET] + soley_niveaux_du_prof($pdo, $profId, $prof['admin']));
 
         // ------------------------------------- évaluation personnalisée de Défi calcul
         //

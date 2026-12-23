@@ -480,6 +480,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Solèy (étape 3, 18/12/2026) : « Ouvert en ce moment », sous le choix
      « à la main », et l'avertissement d'une classe sans Défi calcul. */
   .regler .soley-maintenant { margin: 0 0 8px 28px; }
+  .regler .soley-travail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px 28px; font-weight: 700; }
+  .regler .soley-travail select { min-height: 44px; max-width: 100%; }
   .regler .aide.attention { color: #8a4b00; font-weight: 700; }
   /* Lot K2 : les six ceintures, l'une sous l'autre (planche K2-6). */
   .regler .choix-colonne { flex-direction: column; align-items: flex-start; }
@@ -930,6 +932,45 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .cartes-haut:has(> #dc-reprendre:not([hidden])) > #dc-reprendre { grid-area: reprendre; }
   }
   .dc-paliers { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  /* Solèy, étapes 4 et 5 (19/12/2026) : sous « Niveaux réussis », le monde
+     où l'élève en est ; dans « Bloque sur », depuis quand et combien de
+     jours, puis « Voir ce niveau ↗ » (le niveau dans le jeu, en mode
+     classe, dans un nouvel onglet — du modèle de « Projeter ↗ » de Défi
+     conversions). Au téléphone, la colonne se cache : « bloque : … » passe
+     sous le prénom (indice-tel), le lien est dans la fiche. */
+  .soley-monde, .soley-depuis { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+  .soley-monde { white-space: nowrap; }
+  td.soley-bloque { color: var(--rouge); font-weight: 700; }
+  td.soley-bloque .soley-depuis { font-weight: 400; }
+  a.soley-voir { font-weight: 700; white-space: nowrap; }
+  td.soley-bloque a.soley-voir { display: inline-block; margin-top: 2px; font-size: .86rem; }
+  .soley-fe-bloque { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--rouge-bord); border-radius: 10px; background: #fff8f7; }
+  .soley-fe-bloque p { margin: 0 0 6px; }
+  .soley-fe-bloque .bouton { margin-top: 4px; white-space: normal; }
+  /* Étape 6 (23/12/2026) : la boîte « Niveaux à regarder » et le tableau des
+     niveaux, vus par tous les élèves (planches montrées à Gwenael le 23/12). */
+  details.soley-carte > summary { cursor: pointer; }
+  details.soley-carte { margin-bottom: 16px; }
+  #soley-boite { margin-top: 0; }
+  .soley-carte h3 { margin: 18px 0 2px; font-size: 1rem; }
+  .soley-carte h3 + .sous { margin: 0 0 6px; }
+  .soley-niveau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .soley-niveau .qui { flex: 1 1 200px; min-width: 0; }
+  .soley-niveau .qui strong, .soley-niveau .qui span { display: block; }
+  .soley-niveau .qui span { color: var(--muted); font-size: .88rem; }
+  .soley-niveau .avis { flex: 0 0 90px; }
+  .soley-niveau .gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .soley-mesures-cadre { overflow-x: auto; }
+  table.soley-mesures { width: 100%; border-collapse: collapse; }
+  table.soley-mesures th, table.soley-mesures td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; cursor: default; }
+  table.soley-mesures th:first-child, table.soley-mesures td:first-child { text-align: left; white-space: normal; min-width: 150px; }
+  table.soley-mesures td small { color: var(--muted); font-weight: 400; }
+  .soley-barre { display: inline-block; width: 80px; height: 7px; margin-right: 8px; border-radius: 4px; background: var(--line); vertical-align: middle; overflow: hidden; }
+  .soley-barre i { display: block; height: 100%; background: var(--blue); }
+  .soley-avis { color: var(--rouge); font-weight: 700; }
+  @media (max-width: 700px) { .soley-barre { display: none; } }
+  .soley-arevoir { margin: 0; padding: 0; list-style: none; }
+  .soley-arevoir li { padding: 8px 0; border-top: 1px solid var(--line); }
   /* Lot 4 « les ceintures » : le dessin et le nom en un mot. */
   .dc-ceinture { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
   .dc-ceinture-dessin { display: flex; }
@@ -1032,6 +1073,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .acquises-liste { display: none; }
     /* Défi calcul : le détail par palier et la ligne du haut se lisent dans la fenêtre. */
     .dc-paliers { display: none; }
+    /* Solèy (étape 4) : le monde en cours se lit dans la fiche ; « bloque :
+       Les champs de canne 5 » passe à la ligne plutôt que d'être coupé. */
+    .soley-monde { display: none; }
+    #tableau .indice-tel.soley-indice { white-space: normal; }
     /* « Parfait : … » explique les niveaux de Coffres : cachés ici, ils sont
        (avec la même phrase) dans la fenêtre. */
     p.sous.note-coffres { display: none; }
@@ -2281,6 +2326,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div id="dc-eval-corps"></div>
     </details>
 
+    <!-- Solèy, étape 6 (23/12/2026) : les niveaux inventés par ses élèves (et,
+         pour l'administrateur, ceux venus d'internet), à jouer puis accepter ou
+         refuser. Cachée quand il n'y a rien. -->
+    <details class="carte soley-carte" id="soley-boite" hidden>
+      <summary class="dc-tete"><strong>Niveaux à regarder<span id="soley-boite-compte"></span></strong><span class="sous">rien n’est visible tant que tu n’as pas accepté</span></summary>
+      <p class="message" id="message-soley-boite" hidden></p>
+      <div id="soley-boite-corps"></div>
+    </details>
+
     <!-- Lot « Ma classe : élèves » (18/10/2026) : les boutons des élèves sont
          partis dans l'onglet Élèves ; ici, la progression seulement.
          Serveur pro, lot 5c : chercher un prénom au-dessus du tableau ; plus de
@@ -2412,7 +2466,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="prenom">Élève</button></th>
             <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
             <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
-            <th class="large">Bloque sur</th>
+            <th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>
             <th><button type="button" data-tri="date">Dernier jour</button></th>
             <th></th>
             <th class="fin"></th>
@@ -2425,6 +2479,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <p class="sous note-tableau" id="note-tableau">Ce tableau est un <strong>indicateur pédagogique, pas une preuve
     d’évaluation</strong> : la progression vient de l’appareil de l’élève, et quiconque connaît son code
     peut la modifier.</p>
+
+    <!-- Solèy (23/12/2026, « des mouchards internes ») : les niveaux, vus par
+         tous ses élèves ensemble. Sans prénom. Lu à l'ouverture. -->
+    <details class="carte soley-carte" id="soley-mesures" hidden>
+      <summary class="dc-tete"><strong>Les niveaux de Solèy, vus par tes élèves</strong><span class="sous">trop durs ? bien placés ? · toutes tes classes, sans prénom</span></summary>
+      <p class="message" id="message-soley-mesures" hidden></p>
+      <div id="soley-mesures-corps"></div>
+    </details>
 
     <!-- Lot « Les records » (09/10/2026, planche R5) : la ligue du professeur
          — toutes ses classes. Depuis le lot « qui est Mystère » (25/10/2026),
@@ -3022,7 +3084,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "splat": ["prenom", "etapes", "date"],
     "cours": ["prenom"],
     // Solèy (étape 3) : les niveaux réussis, les soleils, le dernier jour.
-    "soley": ["prenom", "soley-reussis", "soley-soleils", "date"]
+    // Étape 4 (19/12/2026) : « Bloque sur » — les élèves bloqués en premier.
+    "soley": ["prenom", "soley-reussis", "soley-soleils", "soley-bloque", "date"]
   };
   let SPLAT = window.MathsGoSplatParcours || null;
   let chargementSplat = null;
@@ -3251,6 +3314,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ZONES_TEXTE = [
     // Lot V3 « les calculs ratés » : la carte de la classe (des prénoms).
     "dc-rates-corps",
+    // Solèy, étape 6 : la boîte des niveaux (des prénoms) et leurs mesures.
+    "soley-boite-corps", "soley-boite-compte", "soley-mesures-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
     "jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte",
@@ -3289,11 +3354,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ZONES_MESSAGE = ["erreur-connexion", "message-classes", "message-premiere-classe", "message-classe", "message-appli",
     "message-profs", "message-partage", "message-compte", "bandeau-droit", "bandeau-annee",
     "message-records", "message-evaluations", "em-message", "message-nom", "message-supprimer",
-    "regler-message", "fe-message", "lc-message", "message-jour", "message-dc-eval"];
+    "regler-message", "fe-message", "lc-message", "message-soley-boite", "message-soley-mesures",
+    "message-jour", "message-dc-eval"];
   // Correctif des lots 5 (point 12) : le nom de la classe, dans ses Réglages.
   const CHAMPS_A_VIDER = ["identifiant", "motdepasse",
     "mdp-ancien", "mdp-nouveau", "mdp-confirme", "em-nom", "chercher-eleve", "nom-classe"];
-  const BLOCS_A_CACHER = ["fiche", "bandelettes", "objectif", "fragiles", "bloc-profs",
+  const BLOCS_A_CACHER = ["soley-boite", "soley-mesures", "fiche", "bandelettes", "objectif", "fragiles", "bloc-profs",
     "bandeau-echues", "bloc-records", "bloc-evaluations", "vue-reglages", "onglet-reglages",
     "vue-eleves", "onglet-eleves", "menu-classes",
     // Lot S2 : la vue « La classe », les deux cartes de Défi calcul.
@@ -3312,6 +3378,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderZones() {
     // Correctif B3 (Codex, point 13) : la carte « Aujourd'hui » aussi.
     viderCarteJour();
+    if (typeof viderCartesSoley === "function") viderCartesSoley();
     ZONES_TEXTE.forEach(id => { const noeud = $(id); if (noeud) noeud.textContent = ""; });
     ZONES_MESSAGE.forEach(id => { const noeud = $(id); if (noeud) { noeud.textContent = ""; noeud.hidden = true; } });
     CHAMPS_A_VIDER.forEach(id => { const noeud = $(id); if (noeud) noeud.value = ""; });
@@ -3980,6 +4047,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // jour de jeu lu dans le parcours.
       if (tri.colonne === "soley-reussis") return eleve.lu.commence ? (eleve.lu.reussis || 0) * 1000 + (eleve.lu.soleils || 0) : -1;
       if (tri.colonne === "soley-soleils") return eleve.lu.commence ? eleve.lu.soleils || 0 : -1;
+      // Étape 4 (19/12/2026) : « Bloque sur » — au premier toucher (sens
+      // décroissant, comme « À surveiller » de Défi calcul), ceux qui
+      // bloquent d'abord, le passage le plus récent en tête ; puis ceux qui
+      // jouent sans bloquer ; puis ceux qui n'ont rien envoyé.
+      if (tri.colonne === "soley-bloque") {
+        const b = eleve.lu.bloqueSur;
+        if (b) return `2 ${typeof b.dernierPassage === "string" ? b.dernierPassage : ""}`;
+        return eleve.lu.commence ? "1" : "0";
+      }
       if (tri.colonne === "date" && appliAffichee === "soley") return eleve.lu.derniereActivite || "";
       if (tri.colonne === "acquises") return eleve.lu.acquises.length;
       if (tri.colonne === "encours") return eleve.lu.enCours.ordre;
@@ -5246,15 +5322,28 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // d'écriture). 0 « toujours ouvert » (le défaut : rien d'écrit) ; 1 « après
   // une séance de Défi calcul » (le jour où l'élève en a fini une, heure de
   // La Réunion) ; « à la main » : 2 fermé, 3 ouvert, jusqu'à ce que le
-  // professeur change.
-  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3;
+  // professeur change. Depuis le 23/12/2026, « après le travail » se précise
+  // dans une seule petite liste : Défi calcul (1, les classes déjà réglées
+  // n'ont pas bougé), Défi tables (4), l'un ou l'autre (5, proposé au départ),
+  // les deux (6).
+  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3, SOLEY_APRES_TABLES = 4, SOLEY_APRES_UNE = 5, SOLEY_APRES_DEUX = 6;
+  const SOLEY_TRAVAUX = [
+    {valeur: SOLEY_APRES_UNE, nom: "Défi calcul ou Défi tables", ligne: "s’ouvre après une séance de Défi calcul ou de Défi tables", applis: ["defi-calcul", "defi-tables"],
+      aide: "Une séance finie dans l’un des deux suffit."},
+    {valeur: SOLEY_APRES_CALCUL, nom: "Défi calcul", ligne: "s’ouvre après une séance de Défi calcul", applis: ["defi-calcul"], aide: "Il faut une séance finie de Défi calcul."},
+    {valeur: SOLEY_APRES_TABLES, nom: "Défi tables", ligne: "s’ouvre après une séance de Défi tables", applis: ["defi-tables"], aide: "Il faut une séance finie de Défi tables."},
+    {valeur: SOLEY_APRES_DEUX, nom: "Défi calcul et Défi tables", ligne: "s’ouvre après une séance de Défi calcul et une de Défi tables", applis: ["defi-calcul", "defi-tables"],
+      aide: "Il faut une séance finie dans chacun des deux."}
+  ];
+  const travailSoley = valeur => SOLEY_TRAVAUX.find(travail => travail.valeur === valeur) || null;
   function ouvertureDeLaClasse() {
     const r = (classe && classe.reglages && classe.reglages.soley) || {};
-    return [SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
+    return travailSoley(r.ouverture) || [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
   }
   // La ligne de l'onglet : en mots courts.
   function texteOuvertureSoley(valeur) {
-    if (valeur === SOLEY_APRES_CALCUL) return "s’ouvre après une séance de Défi calcul";
+    const travail = travailSoley(valeur);
+    if (travail) return travail.ligne;
     if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment";
     if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment";
     return "toujours ouvert";
@@ -5262,18 +5351,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function choixOuvertureSoley() {
     const b = reglage.brouillon;
     const manuel = b.soley === SOLEY_MANUEL_FERME || b.soley === SOLEY_MANUEL_OUVERT;
-    const aide = b.soley === SOLEY_APRES_CALCUL
-      ? "Le jour où l’élève a fini une séance de Défi calcul, Solèy s’ouvre jusqu’à minuit. Avant, sa tuile dit : « Solèy s’ouvre après ta séance de Défi calcul. »"
+    const travail = travailSoley(b.soley);
+    const aide = travail
+      ? `${travail.aide} Solèy s’ouvre alors jusqu’à minuit ; avant, la tuile de l’élève lui dit quoi faire.`
       : manuel
         ? "Solèy reste comme tu le laisses, jusqu’à ce que tu changes. Fermé, sa tuile dit : « Solèy est fermé pour l’instant. »"
         : "Solèy est dans l’espace des élèves à tout moment.";
     const morceaux = choixRonds("regler-soley-ouverture", "Quand Solèy s’ouvre",
-      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_CALCUL, "Après une séance de Défi calcul"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
-      manuel ? SOLEY_MANUEL_FERME : b.soley,
+      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_UNE, "Après le travail"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
+      manuel ? SOLEY_MANUEL_FERME : travail ? SOLEY_APRES_UNE : b.soley,
       n => {
         // Choisir « à la main » le laisse FERMÉ (le plus prudent), sauf s'il
-        // était déjà ouvert à la main.
-        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME) : n;
+        // était déjà ouvert à la main ; « après le travail » reprend le
+        // travail déjà réglé, sinon l'un ou l'autre.
+        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME)
+          : n === SOLEY_APRES_UNE && travailSoley(reglage.depart.soley) ? reglage.depart.soley : n;
         dessinerReglerEnGardant("regler-soley-ouverture");
       }, aide);
     enColonne(morceaux);
@@ -5284,9 +5376,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       interrupteur.classList.add("soley-maintenant");
       morceaux.splice(2, 0, interrupteur);
     }
-    // Une classe sans Défi calcul : personne ne finira de séance.
-    if (b.soley === SOLEY_APRES_CALCUL && !parLaClasse("defi-calcul")) {
-      morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas Défi calcul : Solèy restera fermé à ceux qui ne l’ont pas.`));
+    if (travail) {
+      const ligne = el("label", "soley-travail", "Quel travail ? ");
+      const liste = document.createElement("select");
+      liste.id = "regler-soley-travail";
+      SOLEY_TRAVAUX.forEach(({valeur, nom}) => liste.append(new Option(nom, String(valeur), false, valeur === b.soley)));
+      liste.addEventListener("change", () => {
+        b.soley = Number(liste.value);
+        dessinerReglerEnGardant("regler-soley-ouverture");
+        const neuve = $("regler-soley-travail");
+        if (neuve) neuve.focus();
+      });
+      ligne.append(liste);
+      // Juste sous « Après le travail », le choix qu'elle précise.
+      morceaux[1].children[1].after(ligne);
+      // Une appli demandée que la classe n'a pas : personne n'y finira de séance.
+      const manque = travail.applis.filter(cle => !parLaClasse(cle));
+      const bloque = b.soley === SOLEY_APRES_UNE ? manque.length === travail.applis.length : manque.length > 0;
+      if (bloque) {
+        const noms = manque.map(cle => cle === "defi-calcul" ? "Défi calcul" : "Défi tables").join(" ni ");
+        morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas ${noms} : Solèy restera fermé à ceux qui ne l’ont pas.`));
+      }
     }
     return morceaux;
   }
@@ -7435,6 +7545,222 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return morceaux.length ? morceaux.join(" · ") : (typeof niveau.id === "string" ? niveau.id : "");
   }
 
+  // Solèy, étape 4 (19/12/2026) : depuis quand l'élève bloque, en mots, lu
+  // dans « Bloque sur » du moteur — les jours où il a essayé ce niveau sans
+  // le réussir (le moteur s'arrête à 10 : « 10 jours ou plus »), le Coup de
+  // pouce, le jour de la première ouverture. « 3 jours d'essai · coup de
+  // pouce ouvert · depuis le lun. 14/12 » (sans le jour, `sansDepuis`, pour
+  // la ligne courte d'« À aider »). Rien d'autre n'est lu.
+  function joursBloqueSoley(b, sansDepuis) {
+    if (!b || typeof b !== "object") return "";
+    const morceaux = [];
+    const jours = Number.isInteger(b.jours) && b.jours > 0 ? b.jours : 0;
+    if (jours) morceaux.push(jours >= 10 ? "10 jours d’essai ou plus" : `${jours} jour${jours > 1 ? "s" : ""} d’essai`);
+    if (b.coupDePouce === true) morceaux.push("coup de pouce ouvert");
+    const debut = sansDepuis ? "" : jourSoley(b.depuis);
+    if (debut) morceaux.push(`depuis le ${debut}`);
+    return morceaux.join(" · ");
+  }
+
+  // Solèy, étape 5 (19/12/2026) : « Voir ce niveau ↗ » — le niveau où
+  // l'élève bloque, dans le jeu, en MODE CLASSE (tout ouvert, sans code
+  // d'élève), dans un nouvel onglet : le professeur le joue ou le projette.
+  // L'adresse est construite par le moteur (lienDuNiveau, relue par
+  // niveauDuLien() du jeu) ; rien ici ne l'écrit à la main. Du modèle de
+  // « Projeter ↗ » (Défi conversions). Sans adresse (niveau inconnu de ce
+  // moteur) : pas de lien. `enBouton` : un bouton (la fiche), sinon un lien
+  // dans le texte (le tableau, « À voir »).
+  function lienVoirNiveauSoley(niveau, enBouton) {
+    const adresse = SOLEY && typeof SOLEY.lienDuNiveau === "function" && niveau && typeof niveau.id === "string" ? SOLEY.lienDuNiveau(niveau.id) : null;
+    if (typeof adresse !== "string" || !/^https:\/\/mathsgo\.re\//.test(adresse)) return null;
+    const lien = document.createElement("a");
+    lien.className = enBouton ? "bouton secondaire soley-voir" : "soley-voir";
+    lien.href = adresse;
+    lien.target = "_blank";
+    lien.rel = "noopener";
+    lien.textContent = "Voir ce niveau ↗";
+    const nom = nomNiveauSoley(niveau);
+    lien.title = `« ${nom} » dans Solèy, en mode classe (tout ouvert, rien d’enregistré pour l’élève), dans un nouvel onglet`;
+    lien.setAttribute("aria-label", `Voir le niveau « ${nom} » dans Solèy (nouvel onglet)`);
+    // Le lien est dans une ligne qui ouvre la fiche : il n'ouvre que le jeu.
+    lien.addEventListener("click", evenement => { if (evenement && typeof evenement.stopPropagation === "function") evenement.stopPropagation(); });
+    return lien;
+  }
+
+  // ------------- Solèy, étape 6 (23/12/2026) : la boîte et le tableau des niveaux
+  //
+  // Les deux cartes parlent de TOUTES ses classes, pas de celle affichée. La
+  // boîte est lue à chaque arrivée dans l'onglet ; le tableau, à son ouverture.
+  const ATELIER_SOLEY = "https://mathsgo.re/outils/club_maths/soley-atelier-eleve.html#n=";
+  const DIFFICULTES_SOLEY = ["Facile", "Moyen", "Dur", "Redoutable"];
+  let demandeSoley = 0, demandeMesuresSoley = 0, ongletSoleyOuvert = false;
+  function viderCartesSoley() {
+    demandeSoley++;
+    demandeMesuresSoley++;
+    ongletSoleyOuvert = false;
+    ["soley-boite", "soley-mesures"].forEach(id => { $(id).hidden = true; $(id).open = false; $(id + "-corps").textContent = ""; messager("message-" + id, ""); });
+  }
+  function poserCartesSoley() {
+    const visible = Boolean(jeton) && Boolean(classe) && appliAffichee === "soley" && vue === "appli";
+    if (!visible) { if (ongletSoleyOuvert) viderCartesSoley(); return; }
+    if (ongletSoleyOuvert) return;
+    ongletSoleyOuvert = true;
+    $("soley-mesures").hidden = false;
+    lireBoiteSoley();
+  }
+  async function lireBoiteSoley() {
+    const demande = ++demandeSoley;
+    let boite = null;
+    // (Serveur pas encore mis à niveau, ou panne : pas de carte, sans bruit.)
+    try { boite = await api("soley.niveaux"); } catch (erreur) { if (demande === demandeSoley && erreur.statut === 401) surErreur(erreur); }
+    if (demande !== demandeSoley || !boite) return;
+    dessinerBoiteSoley(boite);
+    if (boite.classes.length || boite.internet.length) $("soley-boite").open = true;
+  }
+  let estAdminSoley = false;
+  function dessinerBoiteSoley(boite) {
+    estAdminSoley = boite.admin === true;
+    const corps = $("soley-boite-corps");
+    corps.textContent = "";
+    const attente = boite.classes.length + boite.internet.length;
+    $("soley-boite-compte").textContent = attente ? ` · ${attente}` : "";
+    $("soley-boite").hidden = !attente && !boite.acceptes.length;
+    const groupe = (titre, aide, niveaux) => {
+      if (!niveaux.length) return;
+      corps.append(el("h3", "", titre));
+      if (aide) corps.append(el("p", "sous", aide));
+      niveaux.forEach(n => corps.append(ligneNiveauSoley(n)));
+    };
+    groupe(`De tes classes · ${boite.classes.length}`, estAdminSoley ? "Accepté, un niveau est visible par tout le site, avec son titre et son pseudo." : "Accepté, un niveau est visible par tes classes, avec son titre et son pseudo.", boite.classes);
+    groupe(`D’internet · ${boite.internet.length} sur ${boite.maximum}`, `À ${boite.maximum}, plus personne ne peut envoyer : tu en regardes un, une place se libère.`, boite.internet);
+    groupe(`Acceptés · ${boite.acceptes.length}`, "Les élèves les voient dans le monde sous-marin.", boite.acceptes);
+  }
+  function ligneNiveauSoley(n) {
+    const ligne = el("div", "soley-niveau");
+    const qui = el("div", "qui");
+    const pieces = `${n.pieces} pièce${n.pieces > 1 ? "s" : ""}`;
+    const ou = n.etat === "site" ? " · pour tout le site" : "";
+    qui.append(el("strong", "", n.titre), el("span", "pseudo", n.auteur ? `Pseudo : ${n.auteur}` : "anonyme"),
+      el("span", "", `${n.eleve || n.classe ? `Envoyé par ${n.eleve || "un élève"}${n.classe ? `, ${n.classe}` : ""} · ` : ""}${pieces}${ou}`));
+    const gestes = el("div", "gestes");
+    const jouer = el("a", "bouton secondaire", "Jouer");
+    // Le code a été relu par le serveur ; ici, seulement ses lettres permises.
+    jouer.href = ATELIER_SOLEY + String(n.code).replace(/[^A-Za-z0-9_-]/g, "");
+    jouer.target = "_blank";
+    jouer.rel = "noopener";
+    jouer.setAttribute("aria-label", `Jouer « ${n.titre} » (nouvel onglet)`);
+    gestes.append(jouer);
+    const geste = (texte, action, classeBouton, confirmer) => {
+      const bouton = el("button", classeBouton, texte);
+      bouton.type = "button";
+      bouton.setAttribute("aria-label", `${texte} « ${n.titre} »`);
+      let sur = !confirmer;
+      bouton.addEventListener("click", async () => {
+        // Refuser ou retirer ne se rattrape pas : on touche deux fois.
+        if (!sur) { sur = true; bouton.textContent = "Sûr ?"; bouton.removeAttribute("aria-label"); return; }
+        // Une décision à la fois : toute la boîte attend la réponse.
+        const boutons = [...$("soley-boite-corps").querySelectorAll("button")];
+        boutons.forEach(b => { b.disabled = true; });
+        const demande = ++demandeSoley;
+        messager("message-soley-boite", "");
+        try {
+          const boite = await api(action, {id: n.id, etat: n.etat});
+          if (demande === demandeSoley) dessinerBoiteSoley(boite);
+        } catch (erreur) {
+          if (demande !== demandeSoley) return;
+          messager("message-soley-boite", erreur.message, "erreur");
+          if (erreur.statut === 401) { surErreur(erreur); return; }
+          boutons.forEach(b => { b.disabled = false; });
+          // Un autre a décidé, ou l'élève l'a repris : la boîte se relit.
+          if (erreur.statut === 404 || erreur.statut === 409) lireBoiteSoley();
+        }
+      });
+      gestes.append(bouton);
+    };
+    if (n.etat === "attente") { geste("Accepter", "soley.accepter", "", false); geste("Refuser", "soley.refuser", "secondaire", true); }
+    else if (n.etat === "classe" || estAdminSoley) geste("Retirer", "soley.refuser", "secondaire", true);
+    ligne.append(qui, el("span", "avis", DIFFICULTES_SOLEY[n.difficulte] || ""), gestes);
+    return ligne;
+  }
+
+  const partSoley = x => x === null ? "—" : `${Math.round(x * 100)} %`;
+  const dureeSoley = s => s === null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
+  function phraseAvisSoley(n) {
+    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent, et « ${n.suivantNom} », plus loin, passe à ${partSoley(n.suivant)}.`;
+    if (n.avis === "facile") return `C’est un défi, mais ${partSoley(n.taux)} le réussissent, en ${dureeSoley(n.secondes)}.`;
+    return `${n.laisses} élèves sur ${n.eleves} l’ont laissé et ne sont pas revenus.`;
+  }
+  const AVIS_SOLEY = {dur: "Trop dur ici", facile: "Défi trop facile", laisse: "Souvent laissé"};
+  async function ouvrirMesuresSoley() {
+    const corps = $("soley-mesures-corps");
+    if (!$("soley-mesures").open || corps.childElementCount) return;
+    messager("message-soley-mesures", "Lecture…");
+    // Une réponse partie sous un autre compte, ou avant de quitter l'onglet, est perdue.
+    const demande = ++demandeMesuresSoley;
+    const encore = () => demande === demandeMesuresSoley && ongletSoleyOuvert && $("soley-mesures").open;
+    try {
+      const [donnees] = await Promise.all([api("soley.mesures"), chargerMoteurSoley()]);
+      if (!encore()) { if (demande === demandeMesuresSoley) messager("message-soley-mesures", ""); return; }
+      if (!SOLEY || typeof SOLEY.mesuresDesNiveaux !== "function") throw new Error("Le moteur de Solèy (prof/soley-parcours.js) n’est pas à jour sur le serveur.");
+      messager("message-soley-mesures", "");
+      dessinerMesuresSoley(corps, SOLEY.mesuresDesNiveaux(donnees));
+    } catch (erreur) {
+      if (!encore()) return;
+      messager("message-soley-mesures", erreur.message, "erreur");
+      if (erreur.statut === 401) surErreur(erreur);
+    }
+  }
+  function dessinerMesuresSoley(corps, m) {
+    corps.textContent = "";
+    if (!m.eleves) { corps.append(el("p", "sous", "Aucun élève n’a encore joué.")); return; }
+    corps.append(el("p", "sous", `${m.eleves} élève${m.eleves > 1 ? "s ont" : " a"} joué, toutes tes classes ensemble. Un avis n’apparaît qu’à partir de ${SOLEY.MESURES.elevesMin} élèves sur un niveau.`));
+    const joues = m.mondes.map(monde => Object.assign({}, monde, {niveaux: monde.niveaux.filter(n => n.eleves)})).filter(monde => monde.niveaux.length);
+    const avis = joues.flatMap(monde => monde.niveaux.filter(n => n.avis));
+    if (avis.length) {
+      corps.append(el("h3", "", `À revoir · ${avis.length}`));
+      const liste = el("ul", "soley-arevoir");
+      avis.forEach(n => { const li = el("li"); li.append(el("strong", "", n.nom), document.createTextNode(" — " + phraseAvisSoley(n))); liste.append(li); });
+      corps.append(liste);
+    }
+    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Mesurés", "Aide", "Fruits", "Minimum", ""];
+    joues.forEach(monde => {
+      corps.append(el("h3", "", monde.nom));
+      const cadre = el("div", "soley-mesures-cadre");
+      const table = el("table", "soley-mesures");
+      const tete = el("tr"), thead = el("thead"), tbody = el("tbody");
+      colonnes.forEach(c => tete.append(el("th", "", c)));
+      thead.append(tete);
+      monde.niveaux.forEach(n => {
+        const tr = el("tr"), nom = el("td"), reussi = el("td"), barre = el("span", "soley-barre"), plein = el("i");
+        nom.append(el("strong", "", n.nom));
+        if (n.defi) nom.append(document.createTextNode(" "), el("small", "", "défi"));
+        plein.style.width = `${Math.round(n.taux * 100)}%`;
+        barre.append(plein);
+        reussi.append(barre, document.createTextNode(partSoley(n.taux)));
+        tr.append(nom, el("td", "", String(n.eleves)), reussi, el("td", "", n.poses === null ? "—" : String(Math.round(n.poses))), el("td", "", dureeSoley(n.secondes)), el("td", "", String(n.mesures)),
+          el("td", "", partSoley(n.aide)), el("td", "", partSoley(n.fruits)), el("td", "", partSoley(n.minimum)), el("td", "soley-avis", AVIS_SOLEY[n.avis] || ""));
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      cadre.append(table);
+      corps.append(cadre);
+    });
+    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves. Mesurés : sur combien d’élèves. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
+    const copier = el("button", "secondaire", "Copier les chiffres");
+    copier.type = "button";
+    copier.addEventListener("click", async () => {
+      const lignes = [["Monde", ...colonnes.slice(0, 9), "Laissé", "Avis"].join("\t")];
+      joues.forEach(monde => monde.niveaux.forEach(n => lignes.push([monde.nom, n.nom, n.eleves, partSoley(n.taux), n.poses === null ? "" : Math.round(n.poses),
+        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, n.mesures, partSoley(n.aide), partSoley(n.fruits), partSoley(n.minimum), n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
+      let fait = false;
+      try { await navigator.clipboard.writeText(lignes.join("\n")); fait = true; } catch (_) {}
+      copier.textContent = fait ? "✓ Copié" : "La copie est refusée par ce navigateur";
+      setTimeout(() => { copier.textContent = "Copier les chiffres"; }, 2500);
+    });
+    corps.append(copier);
+  }
+  $("soley-mesures").addEventListener("toggle", ouvrirMesuresSoley);
+
   function dessinerTableauSoley(corps, ecriture, lignes = eleves) {
     $("fragiles").hidden = true;
     $("objectif").hidden = true;
@@ -7448,14 +7774,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       compte.className = `pastille ${lu.reussis ? "p-vert" : "p-gris"}`;
       compte.textContent = lu.lisible && lu.commence ? `${lu.reussis} / ${lu.total}` : "—";
       cReussis.append(compte);
+      // Étape 4 (19/12/2026) : le monde où il en est — celui de son dernier
+      // niveau réussi (à l'ordinateur ; au téléphone, dans la fiche).
+      const mondeEnCours = lu.lisible && lu.dernierReussi && typeof lu.dernierReussi.nomMonde === "string" ? lu.dernierReussi.nomMonde : "";
+      if (mondeEnCours) cReussis.append(el("span", "soley-monde", mondeEnCours));
 
+      // (Étape 4 : les soleils sur ceux du jeu, « ☀ 11 / 219 ».)
       const cSoleils = document.createElement("td");
-      cSoleils.textContent = lu.lisible && lu.commence ? `☀ ${lu.soleils}` : "—";
+      cSoleils.textContent = lu.lisible && lu.commence ? `☀ ${lu.soleils} / ${lu.soleilsMax}` : "—";
+      if (lu.lisible && lu.commence) cSoleils.title = `${lu.soleils} petits soleils sur ${lu.soleilsMax} (3 par niveau)`;
 
+      // Étape 4 (19/12/2026) : « Bloque sur » — le niveau (le moteur le dit :
+      // joué au moins deux jours sans le réussir, ou avec le Coup de pouce),
+      // depuis quand, et (étape 5) « Voir ce niveau ↗ ».
       const cBloque = document.createElement("td");
-      const bloque = nomNiveauSoley(lu.bloqueSur);
-      cBloque.textContent = bloque || "—";
-      if (!bloque) cBloque.className = "sans";
+      const bloque = lu.lisible ? nomNiveauSoley(lu.bloqueSur) : "";
+      if (!bloque) { cBloque.textContent = "—"; cBloque.className = "sans"; }
+      else {
+        cBloque.className = "soley-bloque";
+        cBloque.append(document.createTextNode(bloque));
+        const quand = joursBloqueSoley(lu.bloqueSur);
+        if (quand) cBloque.append(el("span", "soley-depuis", quand));
+        const voir = lienVoirNiveauSoley(lu.bloqueSur);
+        if (voir) cBloque.append(voir);
+      }
 
       const cDate = document.createElement("td");
       const quand = jourSoley(lu.derniereActivite);
@@ -7466,6 +7808,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       large(cBloque);
       ligne.append(cNom, cReussis, cSoleils, cBloque, cDate);
       finirLigne(ligne, eleve, cNom);
+      // Étape 4 : au téléphone, « Bloque sur » est caché — sa ligne courte
+      // passe sous le prénom, en rouge (comme « 2 à surveiller » de Défi
+      // calcul) : le monde et la place (« bloque : Le lagon 6 »), sur deux
+      // lignes s'il le faut ; le nom du niveau, le détail et « Voir ce
+      // niveau » sont dans la fiche.
+      if (bloque) {
+        const b = lu.bloqueSur;
+        const court = typeof b.nomMonde === "string" && b.nomMonde && Number.isInteger(b.place) ? `${b.nomMonde} ${b.place}` : bloque;
+        indiceTelephone(cNom, `bloque : ${court}`, "fort soley-indice");
+      }
       corps.appendChild(ligne);
     });
     $("resume-classe").textContent = resumeDeLaClasse(lignes, aDuTravail, "rien reçu");
@@ -7478,17 +7830,38 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // La fiche d'un élève, onglet Solèy : ses chiffres, puis chaque monde et
   // ses niveaux (réussi, soleils, coup de pouce), puis les points de cours vus.
+  // Étapes 4 et 5 (19/12/2026) : en haut, « Bloque sur : <niveau> (<monde>) »,
+  // depuis quand, et « Voir ce niveau ↗ » ; pour chaque niveau réussi, les
+  // fruits cueillis et les pièces posées (les meilleurs scores, déjà gardés).
   function contenuSoley(eleve) {
     const cellule = document.createElement("div");
     const lu = eleve.lu || {};
     if (!SOLEY) { cellule.append(paragrapheVide("Le moteur de Solèy n’a pas pu être chargé.")); return cellule; }
     if (!lu.lisible || !lu.commence) { cellule.append(paragrapheVide("Rien reçu pour l’instant.")); return cellule; }
+    const mondeEnCours = lu.dernierReussi && typeof lu.dernierReussi.nomMonde === "string" ? lu.dernierReussi.nomMonde : "";
     cellule.append(ficheChiffres([
       ["Niveaux réussis", `${lu.reussis} / ${lu.total}`],
       ["Soleils", `☀ ${lu.soleils} / ${lu.soleilsMax}`],
       ["Dernier jour", jourSoley(lu.derniereActivite) || "rien reçu"]
-    ]));
-    if (lu.bloqueSur) cellule.append(el("p", "aide", `Bloque sur : ${nomNiveauSoley(lu.bloqueSur)}`));
+    ].concat(mondeEnCours ? [["Monde en cours", mondeEnCours]] : [])));
+    const b = lu.bloqueSur;
+    if (b && typeof b === "object") {
+      const bloc = el("div", "soley-fe-bloque");
+      const ou = [typeof b.nomMonde === "string" ? b.nomMonde : "", Number.isInteger(b.place) ? `niveau ${b.place}` : ""].filter(Boolean).join(", ");
+      const titre = el("p", "");
+      titre.append(el("b", "", "Bloque sur : "), document.createTextNode(`${typeof b.nom === "string" && b.nom ? b.nom : (b.id || "")}${ou ? ` (${ou})` : ""}`));
+      bloc.append(titre);
+      const quand = joursBloqueSoley(b);
+      const dernier = jourSoley(b.dernierPassage);
+      const details = [quand, dernier ? `dernier essai ${dernier}` : ""].filter(Boolean).join(" · ");
+      if (details) bloc.append(el("p", "sous", details));
+      const voir = lienVoirNiveauSoley(b, true);
+      if (voir) {
+        bloc.append(voir);
+        bloc.append(el("p", "sous", "Le niveau s’ouvre dans Solèy en mode classe : tout est ouvert, rien n’est enregistré pour l’élève. À jouer ensemble ou à projeter."));
+      }
+      cellule.append(bloc);
+    }
     (lu.mondes || []).forEach(monde => {
       const joues = (monde.niveaux || []).filter(n => n.reussi || n.jours > 0 || n.dernierPassage);
       if (!joues.length) return;
@@ -7498,6 +7871,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       joues.forEach(n => {
         const morceaux = [Number.isInteger(n.place) ? `${n.place}. ${n.nom || n.id}` : (n.nom || n.id)];
         morceaux.push(n.reussi ? `réussi${n.soleils ? ` · ${"☀".repeat(Math.max(0, Math.min(3, n.soleils)))}` : ""}` : "pas encore réussi");
+        // (Étape 4 : les fruits sur ceux du niveau, les pièces sur la solution.)
+        if (n.reussi && Number.isInteger(n.fruitsMax) && n.fruitsMax > 0 && Number.isInteger(n.fruits)) morceaux.push(`${n.fruits}\u00a0/\u00a0${n.fruitsMax}\u00a0fruit${n.fruitsMax > 1 ? "s" : ""}`);
+        if (n.reussi && Number.isInteger(n.pieces)) morceaux.push(`${n.pieces}\u00a0pièce${n.pieces > 1 ? "s" : ""}${Number.isInteger(n.par) ? ` (solution\u00a0: ${n.par})` : ""}`);
+        if (!n.reussi && Number.isInteger(n.jours) && n.jours > 0) morceaux.push(n.jours >= 10 ? "10 jours d’essai ou plus" : `${n.jours} jour${n.jours > 1 ? "s" : ""} d’essai`);
         if (n.coupDePouce) morceaux.push("coup de pouce");
         if (n.dernierPassage) morceaux.push(`dernier passage ${jourSoley(n.dernierPassage)}`);
         liste.append(el("li", "", morceaux.join(" · ")));
@@ -11650,6 +12027,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     poserQuiVoit();
     // Lot « cours-appli » : l'onglet Cours (sa vue et son panneau).
     poserCours();
+    if (typeof poserCartesSoley === "function") poserCartesSoley();
     // Lot « Les records » : la carte, Défi tables seulement (relue à chaque
     // ouverture de la classe). Pas dans les Réglages : elle n'y est pas.
     chargerRecords();
@@ -12265,6 +12643,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     let dernier = null;
     let recu = false;
     let coupure = null;
+    // Solèy, étape 4 (19/12/2026) : le niveau où l'élève bloque (« Bloque
+    // sur » du moteur, déjà lu pour l'onglet), pour « À aider ».
+    let soleyBloque = null;
     applisDuBilan().forEach(cle => {
       const eleve = eleveDe(cle, id);
       if (!eleve) return;
@@ -12284,6 +12665,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         });
       }
       if (victoire && (!dernier || victoire > dernier)) dernier = victoire;
+      if (cle === "soley" && eleve.lu && eleve.lu.lisible && eleve.lu.bloqueSur && typeof eleve.lu.bloqueSur === "object") soleyBloque = eleve.lu.bloqueSur;
       const suivi = suiviApp(cle, eleve, aujourdhui);
       if (!suivi) return;
       parApp[cle] = {eleve, suivi};
@@ -12307,7 +12689,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!recu) absent = {jamais: true};
     else if (!dernier) absent = {aucun: true};
     else if (joursEntre(dernier, aujourdhui) >= JOURS_ABSENT) absent = {jours: joursEntre(dernier, aujourdhui)};
-    const bilan = {id, aujourdhui, lundi, debut, parApp, jours, dernier, semaines, absent, recu, coupure};
+    const bilan = {id, aujourdhui, lundi, debut, parApp, jours, dernier, semaines, absent, recu, coupure, soleyBloque};
     bilan.aider = aiderDe(bilan);
     bilan.feliciter = feliciterDe(bilan);
     return bilan;
@@ -12369,6 +12751,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         }
       }
     });
+    // Solèy, étape 4 (19/12/2026) : pas de resumeSuivi (pas dans parApp) ;
+    // comme Défi conversions, la page lit le blocage dans ce que l'onglet a
+    // déjà lu — « Bloque sur » du moteur (un niveau joué au moins deux jours
+    // sans le réussir, ou avec le Coup de pouce), la même règle que la
+    // colonne. Un « blocage », avec « Voir ce niveau ↗ » dans la fiche.
+    if (bilan.soleyBloque) {
+      const b = bilan.soleyBloque;
+      const quand = joursBloqueSoley(b, true);
+      ajouter("bloque", "soley", `${nomNiveauSoley(b)}${quand ? ` : ${quand}` : ""}`,
+        "Le reprendre ensemble, au tableau : « Voir ce niveau », dans sa fiche, l’ouvre en mode classe.", {soley: b});
+    }
     return liste.sort((p, q) => p.rang - q.rang);
   }
 
@@ -12960,7 +13353,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (raison.appli) texte.append(puceAppli(raison.appli), el("b", "", nomDeLAppli(raison.appli)), document.createTextNode(` · ${raison.texte}`));
       else texte.append(document.createTextNode(raison.texte));
       const faire = el("small", "lc-faire", raison.faire);
-      if (raison.lien) faire.append(document.createTextNode(" "), lienOuvrirEnClasse(raison.lien.module, raison.lien.niveau));
+      // (Solèy, étape 5 : « Voir ce niveau ↗ », le niveau où l'élève bloque.)
+      const voirSoley = raison.lien && raison.lien.soley ? lienVoirNiveauSoley(raison.lien.soley) : null;
+      if (voirSoley) faire.append(document.createTextNode(" "), voirSoley);
+      else if (raison.lien && !raison.lien.soley) faire.append(document.createTextNode(" "), lienOuvrirEnClasse(raison.lien.module, raison.lien.niveau));
       li.append(el("span", `pastille ${couleur}`, mot), texte, faire);
       aVoir.append(li);
     });
