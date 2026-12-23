@@ -717,6 +717,18 @@ function coursIco(taille=22){
     <path d="M18.4 8.2c-2.3-.6-4.4-.3-6.4 1v7.4c2-1.3 4.1-1.6 6.4-1z" fill="#ffb347"/>
   </svg>`;
 }
+/* Le PIMENT des niveaux durs (23/12/2026, Gwenael : « ça va pas avec l'ambiance du jeu,
+   le petit truc défi… un petit piment rouge »). Un piment péi : rouge luisant, queue
+   verte, liseré sombre pour se détacher de la carte comme du décor. */
+function pimentIco(taille=24){
+  return `<svg class="pimentico" width="${taille}" height="${taille}" viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M9.6 9.2C6.4 11 5.6 15.2 7.6 19.4c2.6 5.6 9.4 9.2 19.4 8.8 1.3-.1 1.5-1.4.4-1.9-5.4-2.4-7.6-5.4-8.6-9.8-.9-4.2-2.2-6.6-4.6-7.6-1.6-.6-3.2-.5-4.6.3z" fill="#e3263a" stroke="#4a0d1c" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M9.9 13.2c-.9 3.6 1.3 7.4 5 9.9" fill="none" stroke="#ff9a8f" stroke-width="2" stroke-linecap="round"/>
+    <path d="M8 11.2c.2-2.6 2-4 4.2-4s4 1.2 4.4 3.2c-1.5-.5-2.5-.3-3.5.6-1.2-.8-3.2-.8-5.1.2z" fill="#5fae3c" stroke="#1f4a1c" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M12 7.2c-.3-2 .5-3.6 2.3-4.6" fill="none" stroke="#1f4a1c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M12 7.2c-.3-2 .5-3.6 2.3-4.6" fill="none" stroke="#5fae3c" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
 /* Espacement revu le 14/08 (œil de Gwenael) : la barre touchait le dénominateur —
    numérateur remonté, barre remontée et affinée, dénominateur descendu, sans
    toucher à la taille des chiffres (déjà petits sur téléphone).

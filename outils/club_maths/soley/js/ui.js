@@ -1472,9 +1472,12 @@ function openWorld(wid){
   const w=WORLDS.find(x=>x.id===wid);
   document.getElementById('lvwname').textContent=`${w.label} · ${w.pal}`;
   document.getElementById('lvwblurb').textContent=w.blurb;
-  document.getElementById('stlegende').innerHTML=
-    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`;
   const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
+  /* le piment n'est expliqué que dans les mondes qui en ont */
+  const pimente=i=>LV[i].defi||MARQUES_DEFI.has(lvId(i));
+  document.getElementById('stlegende').innerHTML=
+    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`
+    +(idxs.some(pimente)?`<span class="legpiment">${pimentIco(15)} difficile</span>`:'');
   const ftype=FRW[wid];
   /* Dès qu'un « Revoir le cours » existe dans le monde, l'espace du bouton est
      réservé sous TOUTES les cartes : toutes les cases gardent la même taille
@@ -1515,7 +1518,7 @@ function openWorld(wid){
     return `<div class="lvcell">
       <button class="lvcard ${done?'done':''}" data-i="${gi}">
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
-        ${LV[gi].defi||MARQUES_DEFI.has(lvId(gi))?'<span class="lvdefi">Défi</span>':''}
+        ${pimente(gi)?`<span class="lvpiment" role="img" aria-label="Niveau difficile" title="Niveau difficile">${pimentIco(26)}</span>`:''}
         <div class="num">${numeroDansMonde(gi)}</div>
         <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
@@ -1538,8 +1541,8 @@ function openWorld(wid){
       coursSuite=suite.map(id=>({id,relu:true}));}));
   show('lvscreen');
 }
-/* L'ÉTIQUETTE « DÉFI » DU LAGON ET DE LA CANNE (23/12/2026, Gwenael : « mets les défis
-   partout »). Ces deux mondes sont gelés : l'étiquette prévient que le niveau est dur, et
+/* LE PIMENT DU LAGON ET DE LA CANNE (23/12/2026, Gwenael : « mets les défis
+   partout »). Ces deux mondes sont gelés : le piment prévient que le niveau est dur, et
    ne change RIEN d'autre — ni l'ordre, ni l'indice, ni le seuil (ce serait `defi:true`). */
 const MARQUES_DEFI=new Set(["lagon:Le tiers de la moitié","canne:La croisée des rayons",
   "canne:Le tour du champ","canne:La chambre close","canne:Les deux chemins du sixième"]);

@@ -2575,4 +2575,9 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   partout »). Cinq niveaux la portent (`MARQUES_DEFI`, ui.js) : « Le tiers de la moitié », « La
   croisée des rayons », « Le tour du champ », « La chambre close », « Les deux chemins du
   sixième ». Rien d'autre ne change : ordre, indices et seuils d'ouverture sont les mêmes.
+- **23/12/2026 — un piment à la place de l'étiquette « Défi »** (Gwenael : « ça va pas avec
+  l'ambiance du jeu »). Petit piment rouge en haut à gauche de chaque niveau dur (`defi:true` ou
+  `MARQUES_DEFI`), « difficile » dans la légende des mondes qui en ont, « Niveau difficile » pour
+  le lecteur d'écran ; le mot « Défis » ne s'écrit plus qu'une fois, en titre. `pimentIco`
+  (render.js). Ordre, indices et seuils inchangés.
 - (à compléter à chaque session)

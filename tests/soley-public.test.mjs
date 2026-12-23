@@ -1450,7 +1450,7 @@ test("aucune solution du jeu ne traverse une passe par ses roches", () => {
   assert.deepEqual([...fautes], []);
 });
 
-test("l'étiquette « Défi » du lagon et de la canne n'est qu'une étiquette (23/12/2026)", () => {
+test("le piment du lagon et de la canne n'est qu'une étiquette (23/12/2026)", () => {
   const ui = fs.readFileSync(new URL("../outils/club_maths/soley/js/ui.js", import.meta.url), "utf8");
   const marques = JSON.parse("[" + /MARQUES_DEFI=new Set\(\[([\s\S]*?)\]\)/.exec(ui)[1] + "]");
   const context = createGameContext();
@@ -1461,4 +1461,11 @@ test("l'étiquette « Défi » du lagon et de la canne n'est qu'une étiquette (
     assert.ok(n, m + " existe");
     assert.equal(n.defi, false, m + " compte toujours dans le seuil de son monde");
   }
+});
+
+test("les niveaux durs portent un piment, annoncé au lecteur d'écran, et plus le mot « Défi » (23/12/2026)", () => {
+  const ui = fs.readFileSync(new URL("../outils/club_maths/soley/js/ui.js", import.meta.url), "utf8");
+  assert.match(ui, /class="lvpiment" role="img" aria-label="Niveau difficile"/);
+  assert.match(ui, /idxs\.some\(pimente\)/, "la légende explique le piment là où il y en a");
+  assert.doesNotMatch(ui, />Défi</);
 });
