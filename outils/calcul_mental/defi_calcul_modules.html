@@ -10784,6 +10784,13 @@
             // (Lot 6 : des fractions, écrites comme sur le cahier.)
             if (saisieFraction()) AIDES.ecrireTexte(feedback, phrase);
             else feedback.textContent = phrase;
+            // (Nouveau « J'apprends » : il se trompe avec l'aide, sans erreur
+            // reconnue — la phrase de méthode, à sa place déjà gardée.)
+            const methode = $("methode");
+            if (!methode.hidden && phraseDAide(question.calcul)) {
+              AIDES.ecrireTexte(methode, phraseDAide(question.calcul));
+              methode.classList.remove("en-attente");
+            }
           }
           if (image) {
             if (state.manip) { state.manip.detruire(); state.manip = null; }
