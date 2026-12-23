@@ -27,7 +27,7 @@ var SOLVEUR_ELEVE = (function(){
     { mot: 'Facile',     max: 100,      comme: 'Les quatre quarts' },
     { mot: 'Moyen',      max: 1000,     comme: 'Zigzag dans le corail' },
     { mot: 'Dur',        max: 10000,    comme: 'Trois quarts' },
-    { mot: 'Redoutable', max: Infinity, comme: 'Le grand réseau' }
+    { mot: 'Redoutable', max: Infinity, comme: 'Les douzièmes' }
   ];
 
   function rng(g){ var s=g>>>0; return function(){ s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296; }; }

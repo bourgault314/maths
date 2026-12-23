@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 88 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 91 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -2652,4 +2652,12 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   Neufs : « La balance » (passes à 0,3 : 0,25 passe, 1/3 non), « Le marché rusé » (plateau validé par Gwenael) et les
   défis « Le marché de nuit » (0,625 et 37,5 %) et « Le compte juste » (1,5 = 1,25 + 0,25). Une passe peut porter
   `disp`, comme une case : `gates:[{x,y,max:[3,10],disp:"0,3"}]`.
+- **23/12/2026, refonte des TUNNELS (8 → 10 niveaux) et de MAFATE (7 → 8 défis)** : plateaux du fil « concepteur »,
+  relus par le fil d'audit. Les tunnels révisent un monde par niveau (lagon, canne, pitons, forêt, volcan, soleils,
+  marché, puis un mélange) : faciles à finir, et le fruit demande un AUTRE calcul. Deux défis : « Le prisme pris dans
+  la lave » (pièce scellée) et « Il manque un prisme » (3/4 ÷ 3 = 1/4). Mafate : « Le rempart carré » (9 rangées, un
+  carré dans un carré), « Les seizièmes », et pour finir « Le tour du cirque » (7/12 et 5/12, deux ananas). Les quinze
+  anciens niveaux sont retirés ; leurs identifiants tu01-tu08 et mf01-mf07 restent dans la carte, jamais redonnés.
+  Une passe verticale affiche aussi son `disp`. RÈGLE : une passe doit mener quelque part. Contrôle : la changer en
+  roche doit supprimer des victoires, l'ouvrir en grand doit en ajouter.
 - (à compléter à chaque session)
