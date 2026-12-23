@@ -200,6 +200,9 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       if (/^N1-/.test(cle)) return;
       // (Lot « les étoiles qui manquent » : « 6𝑥² + 𝑥 = 𝑥(6𝑥 + □) », le 1 caché — au plus un ou deux par « Je tente », l’autre calcul de la sorte demande le nombre devant 𝑥.)
       if (cle === "L5-3" && k.startsWith("fx-seul|")) return;
+      // (Lot « les mots et le choix de l'opération » : la réponse est l'opération, que la situation fixe ; « Je tente » ne
+      // redonne jamais la même situation.)
+      if (/^O2-|^O1-3$/.test(cle)) return;
       // (Lot « la seconde complète » : deux vecteurs colinéaires ont toujours un déterminant nul — le cas rare de la conception,
       // au plus un par « Je tente » ; une pente ±0,5 vaut toujours 0,5 au signe près — rare aussi ; « AB sur un triplet » rend
       // 5, 10, 13, 15 ou 17 selon les écarts, que le squelette ne voit pas — 5 une fois sur deux.)

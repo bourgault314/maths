@@ -242,7 +242,7 @@
       {n: 2, nom: "Avec des parenthèses", axes: ["sorte 1", "sorte 2"]}
     ],
     "O2-1": [
-      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0"], exemple: "Il y avait 24 œufs. 4 sont cassés. Combien d’œufs entiers reste-t-il ? □", graine: 1},
+      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0"], exemple: "Il y avait 24 œufs. 4 sont cassés. Combien d’œufs entiers reste-t-il ? □", graine: 2},
       {n: 2, nom: "Comparer", axes: ["sorte 1"], exemple: "Léo a 30 billes. Il en a 5 de plus que Zoé. Combien de billes a Zoé ? □", graine: 1},
       {n: 3, nom: "Des paquets égaux", axes: ["sorte 2", "sorte 3"]}
     ],

@@ -2427,16 +2427,21 @@
       }
       // (Au téléphone, un outil à toucher prend la place du pavé : le calcul
       // reste où il est « Sans aide », si l'outil tient dessous.)
+      // (Une ligne au-dessus du calcul, « La fraction doit être plus petite
+      // que 1. » : c'est elle qui se place, le calcul reste contre elle.)
       function poserCalculDuType() {
-        const type = cadreDuType(), calcul = $("expression"), carte = $("question-card");
+        const type = cadreDuType(), calcul = $("expression"), carte = $("question-card"), annonce = $("annonce");
+        const premier = annonce.hidden ? calcul : annonce;
+        const placer = marge => premier.style.setProperty("margin-top", marge, "important");
+        annonce.style.marginTop = "";
         calcul.style.marginTop = "";
         if (!type || !type.calcul || window.innerWidth > ECHELLE.telephone || telephoneCouche() || !state.manip || premierDuPave().offsetHeight) return;
-        calcul.style.setProperty("margin-top", "0", "important");
+        placer("0");
         const marge = type.calcul - calcul.offsetTop;
         const reste = carte.clientHeight - carte.scrollHeight;
-        if (marge <= 0 || reste < 0) { calcul.style.marginTop = ""; return; }
-        calcul.style.setProperty("margin-top", `${marge}px`, "important");
-        if (carte.scrollHeight > carte.clientHeight || state.manip.deborde) calcul.style.marginTop = "";
+        if (marge <= 0 || reste < 0) { premier.style.marginTop = ""; return; }
+        placer(`${marge}px`);
+        if (carte.scrollHeight > carte.clientHeight || state.manip.deborde) premier.style.marginTop = "";
       }
       function mesurerType(serie) {
         const etat = serie.points, garde = serie.questions[serie.index], ici = etat.ici;
@@ -6028,8 +6033,13 @@
       // « − » ne bouge pas d'une étoile des relatifs à l'autre). Sans « − »,
       // la virgule seule, sur toute la largeur, comme avant.
       function renderTouches(id, texte = "", niveau = null) {
-        const virgule = CORE.virguleDuTexte(id, texte, niveau);
-        const signe = CORE.signeDuTexte(id, texte, niveau);
+        // (« Choisir l'opération », 23/12 : la réponse se touche parmi quatre
+        // boutons ; la ligne de la virgule, vide derrière eux, prenait la
+        // place du schéma.)
+        const enCours = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix);
+        const virgule = !parChoix && CORE.virguleDuTexte(id, texte, niveau);
+        const signe = !parChoix && CORE.signeDuTexte(id, texte, niveau);
         const touches = $("touches");
         touches.hidden = !virgule && !signe;
         touches.style.visibility = "";
@@ -10513,7 +10523,7 @@
         retirerAide();
         $("question-card").classList.remove("dc-exemple", "sans-pave");
         $("expression").style.minHeight = "";
-        $("expression").style.marginTop = "";
+        $("expression").style.marginTop = $("annonce").style.marginTop = "";
         const zoneBulle = $("answer-feedback").parentElement;
         zoneBulle.style.minHeight = "";
         $("question-card").style.minHeight = "";
