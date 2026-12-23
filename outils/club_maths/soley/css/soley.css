@@ -178,6 +178,21 @@
   @keyframes mt-tangue{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(1.4px)}}
   .mt-plonge{animation-name:mt-plonge;}
   @keyframes mt-plonge{0%,34%{transform:translateY(24px)}46%,66%{transform:translateY(0)}80%,100%{transform:translateY(24px)}}
+  /* les gens qui marchent : les deux dessins de jambes s'échangent (huit pas en 3,2 s) ; le trajet des
+     touristes des tunnels (80 s, trois passages l'un après l'autre) suit la coulée et la galerie */
+  .anim.mt-jambes{animation-name:mt-jambes;animation-timing-function:step-end;}
+  @keyframes mt-jambes{0%,25%,50%,75%{opacity:1}12.5%,37.5%,62.5%,87.5%{opacity:0}}
+  .mt-visite1,.mt-visite2,.mt-visite3{opacity:0;}
+  .anim.mt-visite1,.anim.mt-visite2,.anim.mt-visite3,.anim.mt-promene,.anim.mt-promene2{animation-timing-function:linear;}
+  .anim.mt-visite1{animation-name:mt-visite1;} .anim.mt-visite2{animation-name:mt-visite2;} .anim.mt-visite3{animation-name:mt-visite3;}
+  @keyframes mt-visite1{0%,1.25%{opacity:0;transform:translate(-60px,319.4px)}2.25%{opacity:1}4.19%{transform:translate(-30px,327.0px)}7.06%{transform:translate(0px,330.1px)}9.92%{transform:translate(30px,327.6px)}12.79%{transform:translate(60px,324.2px)}15.64%{transform:translate(90px,324.9px)}18.52%{transform:translate(120px,329.3px)}21.39%{transform:translate(150px,332.0px)}24.25%{transform:translate(180px,328.7px)}27.2%{transform:translate(210px,321.1px)}30.1%{transform:translate(240px,315.2px)}31.91%{transform:translate(258px,321.4px)}32.5%{opacity:1}33.75%,100%{opacity:0;transform:translate(274px,332.3px)}}
+  @keyframes mt-visite2{0%,41.25%{opacity:0;transform:translate(318px,0.0px)}42.25%{opacity:1}52.5%{opacity:1}53.75%,100%{opacity:0;transform:translate(404px,0.0px)}}
+  @keyframes mt-visite3{0%,60%{opacity:0;transform:translate(66px,503.0px)}61%{opacity:1}61.64%{transform:translate(52px,502.5px)}65.42%{transform:translate(20px,505.5px)}68.98%{transform:translate(-10px,510.0px)}73.68%{transform:translate(-50px,507.0px)}78.39%{transform:translate(-90px,504.0px)}83.14%{transform:translate(-130px,510.0px)}89.11%{transform:translate(-180px,519.5px)}93.75%{opacity:1}95%,100%{opacity:0;transform:translate(-230px,515.0px)}}
+  .anim.mt-promene{animation-name:mt-promene;} .anim.mt-promene2{animation-name:mt-promene2;}
+  @keyframes mt-promene{0%{opacity:0;transform:translateX(0)}3%{opacity:1}97%{opacity:1}100%{opacity:0;transform:translateX(560px)}}
+  @keyframes mt-promene2{0%{opacity:0;transform:translateX(0)}3%{opacity:1}97%{opacity:1}100%{opacity:0;transform:translateX(-560px)}}
+  .anim.mt-kayamb{animation-name:mt-kayamb;animation-timing-function:ease-in-out;}
+  @keyframes mt-kayamb{0%,12.5%,25%,37.5%,50%,75%,100%{transform:translateX(-1.6px) rotate(-5deg)}6%,18.5%,31%,43.5%,62.5%,87.5%{transform:translateX(1.6px) rotate(5deg)}}
   /* l'écume au pied de la queue n'existe que quand elle est sortie ; `mt-ailleurs` déplace la baleine
      entre deux plongeons (au début du cycle, quand tout est sous l'eau) */
   .anim.mt-ecume{animation-name:mt-ecume;}

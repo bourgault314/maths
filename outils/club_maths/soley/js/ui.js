@@ -160,6 +160,22 @@ function decorMontee(){
   /* une animation dans les ailes du décor (hors de la colonne du téléphone, x de -80 à 480) :
      sur un téléphone en portrait on ne la voit pas, elle reste au repos (`.aile`, voir le CSS) */
   const aile=(x0,x1=x0)=>(x1<-80||x0>480)?' aile':'';
+  /* des gens qui marchent (Gwenael, 23/12/2026 : du monde au marché, des touristes aux tunnels). Un
+     groupe = une seule animation de trajet (`nom`) ; ses jambes sont deux dessins qui s'échangent
+     (`mt-jambes`), les mêmes pour tout le groupe. L = [x, taille, habit, peau, genre] ; genre :
+     r robe, c casque et lampe, b ballon, s sac en vacoa. m = -1 : ils vont vers la gauche. */
+  const marcheurs=(L,x,y,nom,dur,ret,m=1,cl='')=>{
+    let a='',b='',corps='';
+    for(const [dx,e,c,p,g=''] of L){
+      const t=d=>d.replace(/M(\S+) (\S+)L(\S+) (\S+)/g,(_,u,v,w,z)=>`M${n(dx+u*e)} ${n(v*e)}L${n(dx+w*e)} ${n(z*e)}`);
+      a+=t('M-1 -5L-3.2 0M1 -5L3 -.4');b+=t('M-.6 -5L.6 0M.6 -5L-.9 -.8');
+      corps+=`<g transform="translate(${dx} 0) scale(${e})">`+
+        (g==='c'?`<path d="M3-15.4L24-21V-6Z" fill="#fff1c9" opacity=".28"/>`:g==='b'?`<path d="M3-9Q5-16 4.4-20" fill="none" stroke="#fff" stroke-width=".6"/><ellipse cx="4.4" cy="-23.4" rx="3" ry="3.6" fill="#ff4d5e"/>`:'')+
+        (g==='r'?`<path d="M-1.6-12.6H1.6L3.8-4H-3.8Z" fill="${c}" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/>`:`<rect x="-2.6" y="-12.6" width="5.2" height="8.2" rx="1.8" fill="${c}" stroke="#3a1d12" stroke-width=".5"/>`)+
+        `<circle cy="-15" r="2.4" fill="${p}"/>`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:g==='s'?`<path d="M2.4-8.6h3.6l-.5 4h-2.6Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/>`:'')+'</g>';}
+    const j=(d,r)=>`<path d="${d}" stroke="${L[0][4]==='c'?'#8593c9':'#2f2a3a'}" stroke-width="1.6" stroke-linecap="round"${an('mt-jambes',3.2,r,'',cl)}/>`;
+    return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${j(a,0)}${j(b,.4)}${corps}</g></g></g>`;
+  };
   /* un groupe qui change de place à chaque cycle de `dur` secondes : P = [dx,dy, dx,dy, dx,dy] */
   const ailleurs=(P,dur,ret,x)=>`<g${an('mt-ailleurs',dur*4,ret,P.map((v,i)=>`;--${'abc'[i>>1]}${'xy'[i%2]}:${v}px`).join(''),aile(x-20,x+20))}>`;
   const zone=(id,contenu)=>`<g class="zone" data-z="${id}">${contenu}</g>`;
@@ -432,7 +448,7 @@ function decorMontee(){
     const eboulis=(x,y,e)=>`<path d="M${x-12*e} ${y}l${3*e}${-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${6*e} ${1*e}l${3*e} ${5*e}l${5*e} ${1*e}l${2*e} ${4*e}Z" fill="#4a3c4a"/><path d="M${x-9*e} ${y-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${-4*e} ${3*e}Z" fill="#7a687a"/>`;
     /* un puits de lumière : le toit de la galerie s'est effondré (une brèche irrégulière, pas
        une cheminée) ; le jour tombe sur l'éboulis, les racines et les fougères descendent */
-    let A='';                                  /* les animations, dessinées après tout le reste */
+    let A='',visite='';                        /* les animations, dessinées après tout le reste */
     const puits=(g,x,l)=>{const y0=ys(x);let k=0;g.haut.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(g.haut[k][0]-x))k=i;});
       const yt=g.haut[k][1]+3, yb=g.bas[k][1], h=yt-y0;
       return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="3" stroke-linejoin="round"/>`+
@@ -471,14 +487,22 @@ function decorMontee(){
     const g=galerie(L,3);
     s+=g.dessin+`<path d="${g.tour}" fill="url(#mt-jour)"/>`;
     /* l'éboulis du puits, des blocs tombés, des gouttes, et deux petites chauves-souris */
-    s+=speleo(217,n(ys(217)-12),1,1)+speleo(236,n(ys(236)-9))+
+    s+='@@VISITE@@'+speleo(217,n(ys(217)-12),1,1)+speleo(236,n(ys(236)-9))+
       eboulis(204,506,.7)+eboulis(150,552,.8)+
       `<ellipse cx="273" cy="${n(ys(273))}" rx="17" ry="4.6" fill="#150e14" stroke="#5c4a5a" stroke-width="2.4"/>`+eboulis(252,332,.7)+eboulis(296,333,.6)+
       `<path d="M256 330q-4-6-9-4M256 330q0-8-3-10M292 331q4-6 9-4M292 331q1-8 4-9" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;
     for(const [i,dur,ret] of [[10,3.4,0],[22,4,1.7]]){const p=g.haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
     const cs=(x,y,dur,ret)=>`<path d="M${x-5} ${y-1}q2.5-3 5 .4q2.5-3.4 5-.4q-2.6-.4-3.4 1.6l-1.6-.8l-1.6.8q-.8-2-3.4-1.6Z" fill="#0c080c"${an('mt-volette',dur,ret)}/>`;
     A+=cs(178,484,9,0)+cs(214,458,11,4);
-    return s+A;
+    /* des touristes en visite, casque et lampe (Gwenael, 23/12 : « de temps en temps ») : en 80 s ils
+       passent en haut sur la coulée et descendent par le puits (`mt-visite1`), traversent le fond d'une
+       galerie vue par le bout (`mt-visite2`), puis marchent dans la galerie du bas (`mt-visite3`) */
+    const VISITE=[[0,.86,'#ff8a3c','#e9b58c','c'],[-11,.8,'#37c7c0','#8a5a3a','c'],[-21,.84,'#ec5f9e','#f2c9a0','c'],[-30,.62,'#ffd23a','#c98d5e','c']];
+    visite=marcheurs(VISITE,0,0,'mt-visite1',80,0);
+    plusDefs+=`<clipPath id="mt-bout"><path d="M329 494Q327 472 347 469Q373 467 375 493Q360 506 342 503Z"/></clipPath>`;
+    A+=`<g clip-path="url(#mt-bout)">${marcheurs(VISITE.slice(0,3),0,501,'mt-visite2',80,0)}</g>`+
+      marcheurs(VISITE,0,0,'mt-visite3',80,0,-1);
+    return s.replace('@@VISITE@@',()=>visite)+A;
   };
   /* ===== LE MARCHÉ : le marché forain du front de mer, façon Saint-Pierre ===== */
   /* Gwenael (18/12/2026) : « le marché forain, tu pourrais essayer de ressembler à celui de
@@ -581,7 +605,22 @@ function decorMontee(){
       /* deux ou trois passants devant chaque étal, hors du sentier et du médaillon */
       for(let m=0,nb=2+Math.floor(q()*2);m<nb;m++){const px=x+q()*120;if(px>40&&px<300)continue;gens+=passant(px,744+q()*10,.9+q()*.25);}
     }
-    s+=fond+devant+gens;
+    /* (Gwenael, 23/12 : « un peu plus de monde au marché, un peu d'animation ») des clients devant le
+       rang du fond, d'autres devant ; trois groupes se promènent ; deux musiciens de maloya, l'un
+       secoue son kayamb, l'autre joue du roulèr, assis dessus */
+    let clients='';
+    for(let x=-770;x<1160;x+=34+q()*46)if(x<104||x>216)clients+=passant(x,693+q()*4,.7+q()*.1);
+    for(const x of [66,98,122,204,226])gens+=passant(x,741+q()*7,.92+q()*.2);
+    const maloya=(x,y,cl='')=>`<g transform="translate(${x} ${y})"><path d="M-7-.6Q-8.6-4-7-7.4H5Q6.6-4 5-.6Z" fill="#a8632e" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M-6.6-6.6Q-8-4-6.6-1.4" fill="none" stroke="#f0e3cd" stroke-width="1.6"/>`+
+      `<path d="M-2.6-7.4V-14.6Q0-16 2.6-14.6V-7.4Z" fill="#ffffff" stroke="#3a1d12" stroke-width=".5"/><path d="M-1.6-7.2L-3.6-.4M1.8-7.2L3.4-.4" stroke="#c9423e" stroke-width="2" stroke-linecap="round"/><path d="M-2-13L-5.4-8M2-13L-3-7.6" stroke="#5e3a24" stroke-width="1.3" stroke-linecap="round"/><circle cy="-17.4" r="2.4" fill="#5e3a24"/><path d="M-3.8-18.2h7.6l-1.6-.8q-2.2-2.8-4.4 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/>`+
+      `<g transform="translate(17 0)"><path d="M-1.6 0V-5M1.6 0V-5" stroke="#f0e3cd" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.8-13H1.8L3.8-3.6H-3.8Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/><path d="M-3.6-4.6H3.6" stroke="#ffd23a" stroke-width="1"/><circle cy="-15.4" r="2.4" fill="#8a5a3a"/><path d="M-2.4-15.6a2.4 2.4 0 0 1 4.8 0Z" fill="#2a1a16"/>`+
+      `<g${an('mt-kayamb',3.2,0,'',cl)}><rect x="-5.6" y="-11.4" width="11.2" height="4.4" rx=".6" fill="#e2c078" stroke="#6a4a22" stroke-width=".7"/><path d="M-3.6-11V-7.4M-1.2-11V-7.4M1.2-11V-7.4M3.6-11V-7.4" stroke="#a8803e" stroke-width=".7"/><path d="M-5.4-9.4h.1M5.4-9.4h.1" stroke="#8a5a3a" stroke-width="2" stroke-linecap="round"/></g></g></g>`;
+    gens+=maloya(158,750)+maloya(-300,750,' aile')+maloya(610,750,' aile');
+    const promeneurs=marcheurs([[0,1,'#2f7fd0','#8a5a3a','s'],[-11,.98,'#ffd23a','#c98d5e','r'],[-20,.62,'#ffffff','#8a5a3a','b']],-70,749,'mt-promene',44,8)+
+      marcheurs([[0,1.04,'#ec5f9e','#5e3a24','r'],[-12,1.06,'#39a85a','#e0aa7a']],470,747,'mt-promene2',52,30,-1)+
+      marcheurs([[0,1,'#ff8a2a','#f2c9a0','s'],[-11,1,'#7a4ab8','#c98d5e','r']],-560,748,'mt-promene',47,20,1,' aile')+
+      marcheurs([[0,1,'#e0324b','#c98d5e','r'],[-11,.62,'#2f7fd0','#c98d5e','b']],1010,748,'mt-promene2',49,5,-1,' aile');
+    s+=fond+clients+devant+gens+promeneurs;
     return s;
   };
   /* ===== LES SOLEILS : la mer de nuages au lever du jour, le grand soleil ===== */
