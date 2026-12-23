@@ -747,6 +747,18 @@ def principal():
         section("A16e « Jouer » refusé avec une seule pièce scellée ; import 15×3 refusé",
                 joue is False and importe is False, f"jouer={joue}, import={importe}")
 
+        # ----------------------------------------------------------------- A17
+        # Défi et points de cours se règlent dans la fiche du niveau (23/12/2026).
+        page.evaluate("n => ATELIER.charger(n)", base14)
+        page.evaluate("() => { document.querySelector('#atjeu').open = true; ATELIER.niveau().sol = [[0, 1, 1]]; }")
+        page.check("#atdefi")
+        page.select_option("#atcours", index=1)
+        bloc17 = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        page.click("#atimporter")
+        relu = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        section("A17 défi et cours réglés dans la fiche : à l'export, et relus à l'identique",
+                "defi:true" in bloc17 and "cours:'demi'" in bloc17 and relu == bloc17, bloc17[:120])
+
         navig.close()
 
     if httpd:

@@ -444,6 +444,22 @@ function dessinerFiche(){
   if ($('atsub').value !== D.sub) $('atsub').value = D.sub;
   if ($('athint').value !== (D.hint || '')) $('athint').value = D.hint || '';
 
+  /* Réglages pédagogiques : dans `garde` (voir normaliser), rendus par l'export. */
+  const g = D.garde || {};
+  $('atdefi').checked = !!g.defi;
+  ['intro', 'cours', 'coursFruits'].forEach(function(k){
+    const l = $('at' + k);
+    if (!l.options.length) l.innerHTML = '<option value="">aucun</option>' + Object.keys(COURS).map(function(id){
+      return '<option value="' + id + '">' + echapper(COURS[id].titre) + '</option>';
+    }).join('');
+    l.value = g[k] || '';
+  });
+  /* `dec` (découverte) l'emporte sur `cours` dans le moteur : le dire. */
+  const dec = $('atdecdit');
+  dec.hidden = !D.dec;
+  dec.textContent = D.dec ? 'Niveau-découverte : son cours « ' + (COURS[D.dec] ? COURS[D.dec].titre : D.dec) +
+    ' » s\u2019affiche à la victoire et passe avant les deux cours ci-dessus.' : '';
+
   const err = $('atnomerr');
   if (!D.name.trim()) err.textContent = '';
   else if (origineNom && D.name === origineNom)
@@ -1502,6 +1518,19 @@ $('atmonde').addEventListener('change', function(){ D.w = $('atmonde').value; to
 $('atnom').addEventListener('input', function(){ D.name = $('atnom').value; dessinerFiche(); enregistrerBrouillon(); });
 $('atsub').addEventListener('input', function(){ D.sub = $('atsub').value; enregistrerBrouillon(); });
 $('athint').addEventListener('input', function(){ D.hint = $('athint').value; enregistrerBrouillon(); });
+
+/* Les réglages pour le jeu ne changent ni le plateau ni la boîte : les
+   solutions gardées restent bonnes. */
+function reglerGarde(cle, valeur){
+  const g = D.garde || {};
+  if (valeur) g[cle] = valeur; else delete g[cle];
+  if (Object.keys(g).length) D.garde = g; else delete D.garde;
+  enregistrerBrouillon();
+}
+$('atdefi').addEventListener('change', function(){ reglerGarde('defi', $('atdefi').checked); });
+['intro', 'cours', 'coursFruits'].forEach(function(k){
+  $('at' + k).addEventListener('change', function(){ reglerGarde(k, $('at' + k).value); });
+});
 
 $('atbrouillons').addEventListener('click', listeBrouillons);
 $('atcharger').addEventListener('click', listeNiveauxDuJeu);

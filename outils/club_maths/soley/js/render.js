@@ -955,7 +955,9 @@ function sunSVG(sun){
      `<text y="-4" text-anchor="middle" font-size="19" font-weight="900" fill="#7a4a12">${v[0]}</text>`+
      `<line x1="-10" y1="1.5" x2="10" y2="1.5" stroke="#7a4a12" stroke-width="2.8" stroke-linecap="round"/>`+
      `<text y="18.5" text-anchor="middle" font-size="19" font-weight="900" fill="#7a4a12">${v[1]}</text></g>`):'';
-  return `<g transform="translate(${px},${py})">${rays}<circle r="${r}" fill="url(#sungrad)"/>
+  /* un disque jaune uni SOUS le dégradé : si le navigateur ne trouve pas #sungrad (identifiant
+     en double, écran caché), le soleil reste jaune au lieu d'être vide (Gwenael, 23/12/2026) */
+  return `<g transform="translate(${px},${py})">${rays}<circle r="${r}" fill="#ffc94d"/><circle r="${r}" fill="url(#sungrad)"/>
     <circle cx="${-r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/><circle cx="${r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/>
     <path d="M ${-r*0.33} ${r*0.3} Q 0 ${r*0.6} ${r*0.33} ${r*0.3}" fill="none" stroke="#7a4a12" stroke-width="3.5" stroke-linecap="round"/>
     ${badge}</g>`;

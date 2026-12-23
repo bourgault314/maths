@@ -86,6 +86,37 @@ test("un niveau encodé se décode à l'identique (format v1, base64url sans rem
   assert.equal(P(`PartageNiveau.lireFragment("#autre")`), null);
 });
 
+test("fruits marqués d'une fraction : aller-retour par le lien, cueillis par leur seule valeur (23/12/2026)", () => {
+  const o = objetValide();
+  const fruit = o.f && o.f[0] ? [o.f[0][0], o.f[0][1]] : [1, 0];
+  const r = plat(decoderObjet({ ...o, f: [[...fruit, 1, 4]] }));
+  assert.equal(r.ok, true, r.raison);
+  assert.deepEqual(r.niveau.fruits, [[...fruit, [1, 4]]]);
+  const relu = plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).f`));
+  assert.deepEqual(relu, [[...fruit, 1, 4]]);
+  for (const mauvais of [[1], [0, 1], [1, 0], [1, 13], [7, 2], ["1", 2], [1, 2, 3]])
+    assert.equal(decoderObjet({ ...o, f: [[...fruit, ...mauvais]] }).ok, false, JSON.stringify(mauvais));
+  /* le vrai moteur, avec un soleil de 1/2 : le fruit 1/2 est cueilli, pas le fruit 1/4 */
+  const pris = plat(P(`Array.from(simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1,val:[1,2]}],targets:[],rocks:[],
+    fruits:[[1,0,[1,2]],[2,0,[1,4]],[3,0]],gates:[],fixed:[],tools:[]}, []).fruits)`));
+  assert.deepEqual(pris, ["1,0", "3,0"]);
+});
+
+test("palissade d'une maison : aller-retour par le lien, côté borné, le rayon n'entre que par l'ouverture", () => {
+  const o = objetValide(), m = o.m[0].slice(0, 4);
+  for (const porte of [0, 1, 2, 3]) {
+    const r = plat(decoderObjet({ ...o, m: [[...m, porte], ...o.m.slice(1)] }));
+    assert.equal(r.ok, true, r.raison);
+    assert.equal(r.niveau.targets[0].porte, porte);
+    assert.deepEqual(plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).m[0]`)), [...m, porte]);
+  }
+  for (const mauvais of [4, -1, 1.5, "1", null])
+    assert.equal(decoderObjet({ ...o, m: [[...m, mauvais]] }).ok, false, String(mauvais));
+  const gagne = (porte) => P(`simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1}],targets:[{x:3,y:0,need:[1,1],porte:${porte}}],
+    rocks:[],fruits:[],gates:[],fixed:[],tools:[]}, []).win`);
+  assert.deepEqual([0, 1, 2, 3].map(gagne), [false, false, false, true]);
+});
+
 test("toutes les formes de pièces font l'aller-retour, les pièces absurdes sont refusées", () => {
   for (const d of [{ t: "b", in: 0, out: 3 }, { t: "s2", in: 2, outs: [1, 2] }, { t: "s3", in: 1, outs: [0, 1, 2] },
     { t: "m", ins: [0, 2], out: 1 }, { t: "x2", in: 1, out: 1 }, { t: "x3", in: 0, out: 1 }]) {

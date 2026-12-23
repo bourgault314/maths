@@ -134,6 +134,32 @@ def principal():
         page.goto(url + "?classe", wait_until="networkidle")
         e1b = page.evaluate("() => ({ ecran: document.querySelector('.screen.active').id, p: ATELIER_ELEVE.PIECES.join(',') })")
         section("E2 ?classe ouvre l'atelier et toute la palette", e1b["ecran"] == "elconstruire" and e1b["p"] == "b,s2,s3,m,x2,x3", str(e1b))
+        # E17 (23/12/2026) : on peut revenir au jeu ; le soleil reste jaune même sans son dégradé
+        retour = page.evaluate("""() => { const a = document.querySelector('#eletapes .elretour'), r = a.getBoundingClientRect();
+          return [a.getAttribute('href'), r.width >= 44 && r.height >= 44,
+                  document.querySelector('#elpalette [data-outil="sun"] circle').getAttribute('fill')]; }""")
+        section("E17 flèche de retour vers le jeu (44 px, ?classe gardé), soleil jaune sous le dégradé",
+                retour == ["soley.html?classe", True, "#ffc94d"], str(retour))
+        # E16 (23/12/2026) : fruits marqués d'une fraction et soleil de 1/2, au toucher
+        page.click("#elpalette [data-outil='sun']"); page.click("#elreglage [data-soleil='1/2']")
+        page.click("#elplateau .elcase[data-x='0'][data-y='2']")
+        page.click("#elpalette [data-outil='fruit']")
+        page.click("#elplateau .elcase[data-x='2'][data-y='2']")      # simple
+        page.click("#elreglage [data-fruit='1/4']")
+        page.click("#elplateau .elcase[data-x='3'][data-y='2']")
+        page.click("#elplateau .elcase[data-x='4'][data-y='2']")
+        page.click("#elplateau .elcase[data-x='4'][data-y='2']")      # même valeur : enlevé
+        page.click("#elreglage [data-fruit='1/2']")
+        page.click("#elplateau .elcase[data-x='2'][data-y='2']")      # autre valeur : changé
+        page.click("#elpalette [data-outil='target']")                # palissade ouverte à gauche
+        page.click("#elreglage [data-porte='3']")
+        page.click("#elplateau .elcase[data-x='6'][data-y='0']")
+        attendu = {"s": [1, 2], "f": [[2, 2, [1, 2]], [3, 2, [1, 4]]], "p": 3}
+        lire = "() => { const n = ATELIER_ELEVE.niveau(); return { s: n.suns[0].val, f: n.fruits, p: n.targets[0].porte }; }"
+        avant = page.evaluate(lire)
+        page.reload(wait_until="networkidle")
+        section("E16 soleil 1/2, fruits marqués, palissade : posés, changés, enlevés au toucher, gardés au rechargement",
+                avant == attendu and page.evaluate(lire) == attendu, str(avant))
         ctx.close()
 
         # ------------------------------------------------- E3… parcours complet
@@ -179,6 +205,8 @@ def principal():
         toucher_plateau(page, 4, 3)
         page.wait_for_selector("#winov.show", timeout=15000)
         sol = page.evaluate("() => ATELIER_ELEVE.niveau().sol")
+        coches = page.evaluate("() => ['construire', 'jouer', 'partager'].map(n => document.getElementById('eltab' + n).textContent)")
+        section("E18 une étape faite porte une coche", coches == ["✓ Construire", "✓ Gagner", "3 · Partager"], str(coches))
         section("E6 l'élève gagne son niveau dans le vrai moteur : la pose devient la solution", sol == [[0, 4, 3]], str(sol))
 
         page.click("#elwinpartager")

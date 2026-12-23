@@ -840,7 +840,7 @@ difficulté, et les autres y jouent ; accessible seulement à partir d'un certai
 Décisions prises pour ce lot (à valider par Gwenael) :
 - **Ouverture = lagon réussi** (`monteeFaite('lagon')`, le seuil qui ouvre le monde
   suivant, découvertes comprises). La palette suit les mondes RÉUSSIS : lagon →
-  miroir, ÷2, ÷3, demis à huitièmes ; canne → 1/9, 1/12 ; pitons → passe étroite ;
+  miroir, ÷2, ÷3, demis à huitièmes ; canne → 1/9, 1/12, fruits marqués et palissades (ces deux-là aussi par la forêt) ; pitons → passe étroite ;
   forêt → lentille et sommes (3/8, 5/12…) ; volcan → loupes et fractions > 1 ;
   soleils → soleils qui valent 2, 1/2, 1/3. `?classe` ouvre tout.
 - **Publiable seulement si l'élève l'a GAGNÉ** : sa pose gagnante devient la `sol`
@@ -1062,6 +1062,20 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 - Limite assumée : à 12 colonnes en portrait, une case du prof fait 28-31 px (la largeur
   de l'écran borne le plateau) ; l'atelier conseille de tourner le téléphone dès 10 colonnes.
   Sur iPhone, Safari ne passe par Tab que sur les champs de saisie (réglage du système).
+
+### Ateliers complétés (23/12/2026, demandes de Gwenael)
+- Professeur : les valeurs (soleil, case, fruit, passe) se tapent dans la fiche de l'objet posé.
+  Des boutons 1/2, 1/3… ont été essayés puis RETIRÉS (« je préférais ça ») : ne pas les refaire.
+  Ajouté : « Défi et points de cours » (`defi`, `intro`, `cours`, `coursFruits`) dans la fiche du
+  niveau ; `dec`, `coursSiAbsent` et `solB` restent seulement conservés.
+- Élève : fruits marqués et palissades, ouverts par la canne OU la forêt (l'élève peut sauter la
+  canne) ; `?classe` ouvre tout. Lien, toujours format v1 : fruit `[x,y]` ou `[x,y,n,d]`,
+  maison `[x,y,n,d]` ou `[x,y,n,d,porte]`.
+- Élève : flèche ronde « ← » vers le jeu (étapes et niveau reçu) ; une étape faite porte « ✓ »
+  (le rond vert de l'étape suivante n'était pas compris).
+- `sunSVG` pose un disque jaune uni sous le dégradé : un soleil sans `#sungrad` n'est plus vide.
+- Absents de l'atelier élève : pièces scellées, écritures « 0,5 / 50 % », 3e soleil, 10 à 12
+  colonnes.
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
