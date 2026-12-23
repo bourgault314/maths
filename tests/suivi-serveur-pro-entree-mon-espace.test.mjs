@@ -41,7 +41,8 @@ test("Mon espace : le <style> ne recopie plus ce que la charte fait", () => {
 });
 
 test("Mon espace : les classes de la charte (en-tête, pastille, message, pied, colonne étroite)", () => {
-  assert.match(page, /<header class="entete">\s*<img src="mathsgo-logo\.png" alt="maths&go">\s*<div class="droite" id="entete-droite" hidden>\s*<span class="pastille teal" id="classe"><\/span>\s*<button type="button" class="secondaire" id="changer">Se déconnecter<\/button>/);
+  assert.match(page, /<header class="entete">\s*<img src="mathsgo-logo\.png" alt="maths&go">\s*<div class="droite" id="entete-droite" hidden>\s*<button type="button" class="secondaire" id="changer">Se déconnecter<\/button>/);
+  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<p class="classe" id="classe" hidden><\/p>/, "la classe, sous « Bonjour » (menu du 23/12/2026)");
   assert.match(page, /<main class="etroit">/);
   assert.match(page, /<p class="message erreur" id="erreur" hidden><\/p>/);
   assert.match(page, /<footer class="pied">\s*<a href="infos\.php">Infos et confidentialité<\/a>\s*<\/footer>/);

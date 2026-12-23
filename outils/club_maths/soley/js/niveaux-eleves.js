@@ -77,16 +77,20 @@ var NiveauxEleves = (function(){
     try { if (!onglet().getItem(CLE_CODE)) return null; } catch (e) { return null; }
     var e = lire(CLE_ELEVE);
     return e && typeof e === 'object' && typeof e.case === 'string' && /^[0-9a-f]{8,64}$/.test(e.case) && Array.isArray(e.mondes)
-      ? { case: e.case, ouvert: e.ouvert === true, mondes: e.mondes.filter(function(m){ return typeof m === 'string'; }) } : null;
+      ? { case: e.case, ouvert: e.ouvert === true, grand: e.grand === true, mondes: e.mondes.filter(function(m){ return typeof m === 'string'; }) } : null;
   }
   /* Le serveur sait-il recevoir un niveau ? (Le site est publié avant le serveur : tant
      qu'il n'est pas à jour, l'atelier ne propose rien.) L'élève : le jeu l'a déjà demandé. */
   function peutProposer(){
     var e = eleve();
-    if (e) return Promise.resolve(e.ouvert);
+    if (e){ grand = e.grand; return Promise.resolve(e.ouvert); }
     try { if (onglet().getItem(CLE_CODE)) return Promise.resolve(false); } catch (x) {}
-    return demander({ action: 'ouvert' }).then(function(r){ return r.code === 200 && r.json.ok === true; });
+    return demander({ action: 'ouvert' }).then(function(r){ grand = r.json.format >= 2; return r.code === 200 && r.json.ok === true; });
   }
+  /* Le serveur accepte-t-il les grands niveaux du 23/12/2026 (partage-niveau.js, ancienFormat) ?
+     Il le dit lui-même (`format`) ; muet, c'est l'ancien. À lire après peutProposer(). */
+  var grand = false;
+  function accepteGrand(){ return grand; }
   /* Le niveau part avec l'élève vers le jeu, qui l'enverra. */
   function confier(objet, attendu, titre, pseudo){
     var e = eleve();
@@ -108,16 +112,47 @@ var NiveauxEleves = (function(){
     return n && typeof n === 'object' && n.code === code && typeof n.titre === 'string' && typeof n.auteur === 'string' ? n : null;
   }
 
+  /* Le même garde-fou que le jeu (parcours.js) : dix minutes sans geste, ou un instant
+     illisible, et il faut redire qui on est. L'instant vit dans l'onglet : recharger la page
+     ne le remet pas à zéro. */
+  var CLE_GESTE = 'mathsgo-suivi-dernier-geste', ABSENCE_MS = 10 * 60 * 1000;
+  function absent(){
+    var lu = null;
+    try { lu = onglet().getItem(CLE_GESTE); } catch (e) {}
+    return !/^\d+$/.test(lu || '') || Number(lu) > Date.now() || Date.now() - Number(lu) >= ABSENCE_MS;
+  }
+  function noterGeste(){ try { onglet().setItem(CLE_GESTE, String(Date.now())); } catch (e) {} }
+
+  /* Les réussites que le serveur n'a pas encore confirmées (réseau coupé) : gardées sur
+     l'appareil dans la case de l'élève, redites à sa prochaine entrée dans le jeu. */
+  function aDire(caseEleve, change){
+    var cle = 'soley-reussites-a-dire:' + caseEleve, ids = [];
+    try {
+      ids = JSON.parse(localStorage.getItem(cle) || '[]');
+      ids = (Array.isArray(ids) ? ids : []).filter(Number.isInteger).slice(-50);
+      if (change){ ids = change(ids); if (ids.length) localStorage.setItem(cle, JSON.stringify(ids)); else localStorage.removeItem(cle); }
+    } catch (e) {}
+    return ids;
+  }
+  function direReussite(id, caseEleve, codeEleve){
+    return demander({ action: 'joue', id: id, reussi: true, code: codeEleve }, true).then(function(r){
+      if (r.code === 200 || r.code === 404) aDire(caseEleve, function(l){ return l.filter(function(x){ return x !== id; }); });
+    });
+  }
+
   /* L'élève à code ouvre ce niveau, ou le gagne : son auteur saura combien l'ont essayé et
      réussi, jamais qui. Seulement si `attendu` est toujours l'élève de l'onglet. */
   function noterJoue(noms, reussi, attendu){
     var e = eleve();
     if (!noms || !Number.isInteger(noms.id) || !e || e.case !== attendu) return;
-    demander({ action: 'joue', id: noms.id, reussi: reussi, code: onglet().getItem(CLE_CODE) }, true);
+    var codeEleve = onglet().getItem(CLE_CODE);
+    if (!reussi){ demander({ action: 'joue', id: noms.id, reussi: false, code: codeEleve }, true); return; }
+    aDire(e.case, function(l){ return l.indexOf(noms.id) < 0 ? l.concat(noms.id) : l; });
+    direReussite(noms.id, e.case, codeEleve);
   }
 
   /* ---------- Côté jeu : la page sous l'eau ---------- */
-  var charger = function(){}, lecture = 0;
+  var charger = function(){}, lecture = 0, lectureMiens = 0;
   var coin = null, code = '', niveaux = [], miens = null, places = null, page = 0, message = null, enCours = false;
 
   function el(balise, classe, texte){
@@ -295,6 +330,7 @@ var NiveauxEleves = (function(){
   }
   function agir(corps, siOk){
     enCours = true;
+    lectureMiens++;   /* une lecture partie avant ce geste ne le recouvre pas */
     var pour = code;
     return demander(corps).then(function(r){
       enCours = false;
@@ -309,8 +345,8 @@ var NiveauxEleves = (function(){
   }
 
   function lireMiens(){
-    var pour = code;
-    demander({ action: 'miens', code: code }).then(function(r){ if (code && pour === code && rangerMiens(r)) dessiner(); });
+    var pour = code, tour = ++lectureMiens;
+    demander({ action: 'miens', code: code }).then(function(r){ if (code && pour === code && tour === lectureMiens && rangerMiens(r)) dessiner(); });
   }
   /* Le niveau confié par l'atelier : envoyé une fois l'élève connu, et seulement
      si c'est bien le sien (un autre a pu prendre la tablette entre-temps). */
@@ -321,7 +357,7 @@ var NiveauxEleves = (function(){
     if (!code || !moi || envoi.case !== moi.case){ ecrire(CLE_ENVOI, null); return; }
     message = { ok: true, texte: 'Ton niveau part…' };
     dessiner();
-    SousMarin.ouvrir('miens');
+    SousMarin.ouvrir('miens',null,true);
     agir({ action: 'envoyer', niveau: envoi.niveau, titre: envoi.titre, pseudo: envoi.pseudo, code: code }, 'Ton niveau est envoyé ! Ton prof va y jouer.').then(function(r){
       if (r.code && r.code < 500 && r.code !== 429) ecrire(CLE_ENVOI, null);
       else { message.encore = true; dessiner(); }
@@ -333,7 +369,9 @@ var NiveauxEleves = (function(){
   function replonger(){
     var oui = lire(CLE_RETOUR);
     ecrire(CLE_RETOUR, null);
-    if (oui && /soley-atelier-eleve/.test(document.referrer)) SousMarin.ouvrir('liste');
+    /* par la flèche de l'atelier, ou par le bouton « Précédent » du navigateur */
+    var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (oui && (/soley-atelier-eleve/.test(document.referrer) || (nav && nav.type === 'back_forward'))) SousMarin.ouvrir('liste',null,true);
   }
 
   /* `options` : { suivi : l'habillage du suivi (ou null), mondes() : les mondes réussis } */
@@ -351,7 +389,7 @@ var NiveauxEleves = (function(){
     dessiner();
     if (large && large.addEventListener) large.addEventListener('change', function(){ page = 0; dessiner(); });
     window.addEventListener('resize', replacer);
-    if (typeof modeClasse !== 'undefined' && modeClasse) return;
+    if (typeof modeClasse !== 'undefined' && modeClasse){ replonger(); return; }
     var suivi = options.suivi;
     charger = function(){
       var pour = code, tour = ++lecture;
@@ -359,7 +397,7 @@ var NiveauxEleves = (function(){
         if (pour !== code || tour !== lecture || r.code !== 200) return;
         niveaux = propres(r.json.niveaux);
         var e = code ? lire(CLE_ELEVE) : null;
-        if (e){ e.ouvert = true; ecrire(CLE_ELEVE, e); }
+        if (e){ e.ouvert = true; e.grand = r.json.format >= 2; ecrire(CLE_ELEVE, e); }
         dessiner();
       });
     };
@@ -368,6 +406,8 @@ var NiveauxEleves = (function(){
       code = suivi.client.codeSuivi;
       var P = suivi.moteur;
       ecrire(CLE_ELEVE, { case: P.empreinteCode(code, P.selAppareil(window.localStorage)), mondes: options.mondes() });
+      var moi = lire(CLE_ELEVE), dites = moi ? aDire(moi.case).map(function(id){ return direReussite(id, moi.case, code); }) : [];
+      if (dites.length) Promise.all(dites).then(function(){ charger(); });   /* sa coche */
       charger();
       if (lire(CLE_ENVOI)) proposer();
       else { lireMiens(); replonger(); }
@@ -386,5 +426,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { absent: absent, noterGeste: noterGeste, marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, accepteGrand: accepteGrand, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();

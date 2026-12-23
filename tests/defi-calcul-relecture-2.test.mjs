@@ -99,7 +99,7 @@ test("M1 : « Je représente » par étapes dans les trois niveaux (le double co
     "M1-4": ["moitié de 46 = moitié de 40 + moitié de 6", ["moitié de 40", "moitié de 6", "moitié de 46"], 23],
     "M1-7": ["double de 12 = 12 + 12", ["10 + 10", "2 + 2", "double de 12"], 24],
     "M1-8": ["moitié de 26 = moitié de 20 + moitié de 6", ["moitié de 20", "moitié de 6", "moitié de 26"], 13],
-    "M1-9": ["moitié de 76 = 70 ÷ 2 + 6 ÷ 2", ["70 ÷ 2", "6 ÷ 2", "moitié de 76"], 38],
+    "M1-9": ["moitié de 76 = moitié de 70 + moitié de 6", ["moitié de 70", "moitié de 6", "moitié de 76"], 38],
     // (Lot 3a, décision 5 : la leçon sur le double, double de 75.)
     "M1-5": ["double de 75 = 2 × 75", ["2 × 70", "2 × 5", "double de 75"], 150],
     // (Lot V2 : M1-6 montre les centaines paires ; 150 est la leçon de M1-13 ; les dizaines, M1-10 ;

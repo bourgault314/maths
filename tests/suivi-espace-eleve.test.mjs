@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -40,7 +40,7 @@ test("la liste des activités est une grille qui s'adapte au nombre d'applis", (
 // du serveur ne doit entrer dans la page autrement que par textContent : c'est
 // la règle qui protège la page depuis le lot B, et une icône ne l'entame pas.
 test("les dessins sont écrits dans la page, jamais construits avec une valeur du serveur", () => {
-  assert.match(page, /return numeroter\(Object\.prototype\.hasOwnProperty\.call\(ICONES, cle\) \? ICONES\[cle\] : ICONE_DEFAUT\);/,
+  assert.match(page, /if \(IMAGES\.includes\(cle\)\) return image\(cle, "icone"\);\s*return Object\.prototype\.hasOwnProperty\.call\(ICONES, cle\) \? ICONES\[cle\] : ICONE_DEFAUT;/,
     "la clé de l'appli ne sert qu'à choisir dans une liste fermée");
   const innerHTML = page.match(/\.innerHTML = [^\n]*\n?[^\n]*/g) || [];
   for (const ligne of innerHTML) {
@@ -57,12 +57,14 @@ test("chaque appli du catalogue a son propre dessin", () => {
   // porte aussi des clés d'appli, et ne dessine pas d'icône.
   const debut = page.indexOf("  const ICONES = {");
   const icones = page.slice(debut, page.indexOf("\n  };", debut));
-  assert.ok(debut > 0 && icones.length > 1000, "la page doit ranger ses dessins dans ICONES");
+  assert.ok(debut > 0, "la page doit ranger ses dessins dans ICONES");
+  const images = JSON.parse(/const IMAGES = (\[[^\]]*\]);/.exec(page)[1]);
+  for (const cle of images) assert.ok(existsSync(new URL(`../_serveur/public/images/menu/${cle}.webp`, import.meta.url)), `l'image de « ${cle} »`);
   assert.doesNotMatch(icones, /"splat-equations":/, "l'ancienne clé est renommée « splat » (07/10/2026)");
   // (Anzan : son boulier est dessiné par boulier(), qui affiche les jours.)
   for (const cle of cles.filter(c => c !== "flash-anzan")) {
-    assert.ok(icones.includes(`"${cle}":`),
-      `l'appli « ${cle} » n'a pas de dessin dans ICONES : une activité au dessin générique a l'air inachevée. `
+    assert.ok(icones.includes(`"${cle}":`) || images.includes(cle),
+      `l'appli « ${cle} » n'a ni image (IMAGES) ni dessin dans ICONES : une activité au dessin générique a l'air inachevée. `
       + `Ajoute-le dans _serveur/public/index.php.`);
   }
 });
@@ -742,7 +744,7 @@ test("SPLAT! : la page lit le parcours par le moteur, jamais elle-même", () => 
   assert.doesNotMatch(lecteur, /\.etapes\b|\.fait\b|\.vues\b|\.idx\b/, "la page ne fouille pas le parcours elle-même");
 });
 
-test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, en blanc sur la porte", async () => {
+test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, en bleu sur la porte blanche", async () => {
   const jeu = jouerHabillage({reponse: serveurDesParcours({splat: LEA()}), applis: ["defi-tables", "splat"]});
   await jeu.habiller;
   const tuile = jeu.tuiles.splat;
@@ -767,11 +769,11 @@ test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le mon
   const moitie = n => n.enfants.some(e => e.nom === "path");
   assert.deepEqual(mondes.enfants.map(moitie), [false, false, true, false, false, false], "seul le monde en cours a sa moitié colorée");
   const rond = n => n.enfants.find(e => e.nom === "circle").attributs.fill;
-  assert.equal(rond(mondes.enfants[0]), "#fff", "fini : un rond plein");
+  assert.equal(rond(mondes.enfants[0]), "#0b67b2", "fini : un rond plein");
   assert.equal(rond(mondes.enfants[3]), "none", "vide : un anneau");
-  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#fff");
+  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#0b67b2");
   const chiffreDe = n => n.enfants.find(e => e.nom === "text").attributs.fill;
-  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#a5134f", "#fff", "#fff"], "framboise sur le rond plein, blanc ailleurs");
+  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#fff", "#0b67b2", "#0b67b2"], "blanc sur le rond plein, bleu ailleurs");
 });
 
 test("le moteur SPLAT! n'est chargé que si l'élève a un parcours SPLAT!", async () => {
@@ -905,9 +907,7 @@ test("qui-voit-quoi — Léa, 405 (mondes 1 et 2) avec le monde 3 en plus : la t
 test("qui-voit-quoi — une appli donnée à un seul élève (Coffres) a sa tuile comme les autres : elle arrive dans « applis », rien d'autre", () => {
   // Le serveur rend « coffres » dans la liste de Léa, avec nom, description et
   // adresse, à sa place du catalogue : la page la dessine avec son icône.
-  const debut = page.indexOf("  const ICONES = {");
-  const icones = page.slice(debut, page.indexOf("\n  };", debut));
-  assert.ok(icones.includes('"coffres":'), "Coffres a son dessin");
+  assert.match(page, /const IMAGES = \[[^\]]*"coffres"/, "Coffres a son dessin");
   assert.match(page, /porte\.dataset\.cle = appli\.cle;/, "la porte porte la clé que le serveur rend");
   assert.doesNotMatch(page, /applis\.filter\([^)]*classe/, "la page ne filtre jamais sur la classe : la liste reçue est la liste");
 });
