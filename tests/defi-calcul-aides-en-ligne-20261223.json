@@ -1,0 +1,1084 @@
+{
+"origine": "main 9f269175, version en ligne le 23/12/2026 : tous les dessins de « J'apprends » (leçon, J'écris, aides, étapes, autres façons, outils à toucher), étoile par étoile",
+"etoiles": {
+"A1-1": [
+"deux-barres:tout",
+"manip:perles"
+],
+"A1-4": [
+"deux-barres:tout",
+"manip:perles"
+],
+"A1-5": [
+"deux-barres:tout",
+"manip:perles"
+],
+"A1-6": [
+"deux-barres:tout",
+"manip:perles"
+],
+"A1-2": [
+"deux-barres:tout",
+"manip:perles"
+],
+"M1-1": [
+"barres:double",
+"barres:moitie",
+"manip:perles"
+],
+"A1-7": [
+"deux-barres:tout",
+"manip:perles",
+"presque-double"
+],
+"A1-8": [
+"droite-sauts",
+"manip:perles"
+],
+"A1-9": [
+"droite-sauts",
+"manip:perles"
+],
+"A1-3": [
+"deux-barres:tout",
+"droite-sauts",
+"manip:perles"
+],
+"A10-1": [
+"decimaux-en-ligne",
+"manip:perles",
+"tableau-rang"
+],
+"A2-1": [
+"manip:perles",
+"tableau-rang"
+],
+"A10-2": [
+"droite-sauts",
+"manip:perles"
+],
+"A11-2": [
+"decimaux-en-ligne",
+"manip:perles"
+],
+"M1-2": [
+"barres:double",
+"barres:moitie"
+],
+"M1-10": [
+"barres:double",
+"barres:moitie",
+"manip:perles"
+],
+"A3-1": [
+"manip:perles",
+"tableau-rang"
+],
+"A4-1": [
+"droite-sauts",
+"manip:perles"
+],
+"A4-2": [
+"droite-sauts",
+"manip:perles"
+],
+"A5-1": [
+"decimaux-en-ligne",
+"droite-sauts",
+"manip:perles"
+],
+"M1-4": [
+"barres:double",
+"barres:moitie"
+],
+"A10-4": [
+"decimaux-en-ligne",
+"tableau-rang"
+],
+"A11-1": [
+"manip:perles",
+"tableau-rang"
+],
+"A2-6": [
+"tableau-rang"
+],
+"A10-5": [
+"droite-sauts"
+],
+"A11-4": [
+"decimaux-en-ligne",
+"droite-sauts",
+"manip:perles"
+],
+"A3-5": [
+"tableau-rang"
+],
+"M4-3": [
+"bande",
+"points"
+],
+"M4-4": [
+"bande",
+"points"
+],
+"M4-5": [
+"bande",
+"points"
+],
+"M4-6": [
+"bande",
+"points"
+],
+"M4-1": [
+"points"
+],
+"A2-2": [
+"manip:perles",
+"tableau-rang"
+],
+"A5-5": [
+"decimaux-en-ligne",
+"droite-sauts"
+],
+"A6-1": [
+"droite-sauts",
+"manip:perles",
+"tableau-rang"
+],
+"M1-3": [
+"barres:double"
+],
+"A2-3": [
+"droite-sauts",
+"manip:perles"
+],
+"M4-7": [
+"bande"
+],
+"M4-8": [
+"bande",
+"tableau-fleches"
+],
+"M4-2": [
+"points"
+],
+"A3-2": [
+"tableau-rang"
+],
+"F8-1": [
+"barre-droite",
+"manip:bandes"
+],
+"A7-1": [
+"droite-sauts",
+"manip:perles"
+],
+"M1-9": [
+"barres:moitie"
+],
+"A4-3": [
+"droite-sauts"
+],
+"F8-2": [
+"barre-droite",
+"manip:bandes"
+],
+"M8-1": [
+"rectangle"
+],
+"A10-3": [
+"decimaux-en-ligne",
+"droite-sauts"
+],
+"A11-3": [
+"decimaux-en-ligne",
+"droite-sauts"
+],
+"M1-7": [
+"barres:double",
+"barres:moitie",
+"manip:perles"
+],
+"M2-1": [
+"manip:glisse",
+"tableau-fleches"
+],
+"A5-2": [
+"decimaux-en-ligne",
+"droite-sauts",
+"manip:perles"
+],
+"A6-2": [
+"droite-sauts",
+"manip:perles"
+],
+"M1-8": [
+"barres:double",
+"barres:moitie"
+],
+"M3-1": [
+"manip:glisse",
+"tableau-fleches"
+],
+"A7-2": [
+"droite-sauts",
+"manip:perles"
+],
+"M1-5": [
+"barres:double",
+"tableau-rang"
+],
+"M1-11": [
+"tableau-rang"
+],
+"M1-12": [
+"barres:double"
+],
+"M5-1": [
+"parts"
+],
+"M5-2": [
+"parts"
+],
+"M6-1": [
+"barres-fois"
+],
+"A8-1": [
+"droite-sauts",
+"manip:perles"
+],
+"M1-6": [
+"barres:moitie"
+],
+"M1-13": [
+"barres:moitie"
+],
+"F6-1": [
+"barre-droite",
+"manip:bandes"
+],
+"A5-3": [
+"decimaux-en-ligne",
+"droite-sauts",
+"manip:perles",
+"tableau-rang"
+],
+"F9-1": [
+"barre-droite",
+"manip:bandes"
+],
+"M6-2": [
+"barres-fois"
+],
+"M8-2": [
+"rectangle"
+],
+"A2-4": [
+"droite-sauts",
+"tableau-rang"
+],
+"A6-3": [
+"droite-sauts",
+"manip:perles",
+"tableau-rang"
+],
+"D1-1": [
+"carre",
+"manip:carre",
+"numeration"
+],
+"M2-2": [
+"manip:glisse",
+"tableau-fleches"
+],
+"F2-1": [
+"barre-droite",
+"manip:bandes"
+],
+"A3-3": [
+"tableau-rang"
+],
+"D2-1": [
+"manip:glisse",
+"tableau-fleches"
+],
+"D3-1": [
+"manip:glisse",
+"tableau-fleches"
+],
+"M7-1": [
+"dix-fois",
+"manip:glisse"
+],
+"A7-3": [
+"droite-sauts"
+],
+"F1-1": [
+"bandes-droite",
+"manip:bandes",
+"numeration"
+],
+"F1-4": [
+"carre",
+"manip:carre",
+"numeration"
+],
+"A2-5": [
+"droite-sauts"
+],
+"M3-2": [
+"manip:glisse",
+"tableau-fleches"
+],
+"D1-2": [
+"carre",
+"manip:carre",
+"numeration"
+],
+"F3-1": [
+"manip:billes",
+"tout-parts"
+],
+"A4-4": [
+"droite-sauts"
+],
+"M7-2": [
+"dix-fois",
+"manip:glisse"
+],
+"D4-1": [
+"manip:jetons",
+"numeration"
+],
+"F3-2": [
+"manip:billes",
+"tout-parts"
+],
+"C1-1": [
+"manip:toucher",
+"parentheses"
+],
+"A8-2": [
+"droite-sauts",
+"tableau-rang"
+],
+"F5-1": [
+"barre-droite",
+"manip:bandes"
+],
+"M8-3": [
+"rectangle"
+],
+"C3-1": [
+"deux-barres:tout"
+],
+"M10-1": [
+"facteurs",
+"parentheses"
+],
+"P7-3": [
+"pile:double"
+],
+"C3-2": [
+"deux-barres:ecart",
+"deux-barres:somme",
+"meme-ecart"
+],
+"F6-2": [
+"barre-droite",
+"fois-fraction"
+],
+"M11-1": [
+"paquets"
+],
+"F5-2": [
+"barre-droite",
+"manip:bandes"
+],
+"F8-3": [
+"barre-droite"
+],
+"M12-1": [
+"tableau-rang"
+],
+"M11-2": [
+"paquets"
+],
+"F9-2": [
+"barre-droite",
+"fois-fraction",
+"manip:bandes"
+],
+"A5-4": [
+"decimaux-en-ligne",
+"droite-sauts"
+],
+"A6-4": [
+"droite-sauts"
+],
+"D2-2": [
+"manip:glisse",
+"tableau-fleches"
+],
+"D3-2": [
+"manip:glisse",
+"tableau-fleches"
+],
+"M3-3": [
+"manip:glisse",
+"tableau-fleches"
+],
+"F2-2": [
+"barre-droite",
+"manip:bandes"
+],
+"D8-1": [
+"barres:moitie"
+],
+"F3-3": [
+"tout-parts"
+],
+"M13-1": [
+"barres-fois"
+],
+"D1-3": [
+"numeration"
+],
+"D2-3": [
+"manip:glisse",
+"tableau-fleches"
+],
+"D3-3": [
+"manip:glisse",
+"tableau-fleches"
+],
+"F1-2": [
+"bandes-droite",
+"barre-droite",
+"carre",
+"manip:bandes",
+"numeration"
+],
+"D6-1": [
+"carre-op",
+"manip:carre-op",
+"numeration"
+],
+"M7-3": [
+"dix-fois",
+"manip:glisse"
+],
+"D4-2": [
+"manip:jetons",
+"numeration"
+],
+"D5-1": [
+"carre-op",
+"manip:carre-op"
+],
+"F4-1": [
+"manip:billes",
+"tout-parts"
+],
+"D6-2": [
+"carre-op",
+"manip:carre-op"
+],
+"M13-2": [
+"barres-fois"
+],
+"D8-2": [
+"tableau-rang"
+],
+"D8-3": [
+"tableau-rang"
+],
+"F6-3": [
+"fois-fraction"
+],
+"A3-4": [
+"tableau-rang"
+],
+"D4-3": [
+"manip:jetons",
+"numeration"
+],
+"C1-2": [
+"manip:toucher",
+"parentheses"
+],
+"D7-1": [
+"carre-op",
+"manip:carre-op"
+],
+"N2-1": [
+"pile:droite"
+],
+"M10-2": [
+"facteurs"
+],
+"F6-4": [
+"fois-fraction"
+],
+"D8-4": [
+"tableau-rang"
+],
+"D8-5": [
+"tableau-rang"
+],
+"D9-1": [
+"dix-fois",
+"manip:glisse"
+],
+"C3-3": [
+"deux-barres:ecart",
+"deux-barres:somme"
+],
+"M12-2": [
+"partage"
+],
+"D9-2": [
+"dix-fois",
+"manip:glisse"
+],
+"M13-3": [
+"barres-fois"
+],
+"A9-1": [
+"termes"
+],
+"C1-3": [
+"manip:toucher",
+"parentheses"
+],
+"F11-1": [
+"barre-droite",
+"manip:bandes"
+],
+"C4-1": [
+"chaine"
+],
+"F9-3": [
+"barre-droite",
+"fois-fraction",
+"fois-fractions"
+],
+"C4-2": [
+"chaine"
+],
+"F4-2": [
+"tout-parts"
+],
+"P7-4": [
+"pile:double",
+"pile:tableau"
+],
+"D2-4": [
+"manip:glisse",
+"tableau-fleches"
+],
+"N1-1": [
+"pile:grille"
+],
+"N2-2": [
+"pile:droite"
+],
+"D5-2": [
+"carre-op",
+"manip:carre-op"
+],
+"M9-1": [
+"rectangle"
+],
+"F1-3": [
+"fois-fraction",
+"manip:bandes"
+],
+"D10-1": [
+"manip:glisse",
+"tableau-fleches"
+],
+"D6-3": [
+"carre-op",
+"manip:carre-op"
+],
+"M10-3": [
+"facteurs",
+"sachets"
+],
+"D11-1": [
+"decimaux-en-ligne",
+"tableau-rang"
+],
+"A9-2": [
+"termes"
+],
+"D10-2": [
+"tableau-fleches"
+],
+"D7-2": [
+"carre-op",
+"manip:carre-op"
+],
+"M12-3": [
+"partage"
+],
+"D14-1": [
+"tableau-rang"
+],
+"F11-2": [
+"tout-parts"
+],
+"P7-1": [
+"pile:tableau"
+],
+"P1-1": [
+"carre"
+],
+"P1-4": [
+"carre"
+],
+"M9-2": [
+"rectangle"
+],
+"D7-3": [
+"carre-op",
+"manip:carre-op"
+],
+"D12-1": [
+"carre-produit",
+"decimaux-en-ligne"
+],
+"F11-3": [
+"tout-parts"
+],
+"F11-4": [
+"pile:uneBarre"
+],
+"M15-1": [
+"multiples-communs"
+],
+"D16-1": [
+"arrondis"
+],
+"P2-1": [
+"tout-parts"
+],
+"F10-1": [
+"barre-droite",
+"fois-fractions",
+"manip:bandes",
+"mur-fractions"
+],
+"M11-3": [
+"paquets"
+],
+"D14-3": [
+"carre-op",
+"manip:carre-op",
+"manip:glisse",
+"tableau-fleches",
+"tableau-rang"
+],
+"R1-1": [
+"droite-relatifs",
+"jetons-relatifs"
+],
+"R2-1": [
+"droite-relatifs",
+"jetons-relatifs"
+],
+"N1-2": [
+"pile:droite"
+],
+"R3-1": [
+"droite-relatifs",
+"jetons-relatifs"
+],
+"R2-2": [
+"droite-relatifs"
+],
+"R4-1": [
+"relatifs-ranges"
+],
+"R4-2": [
+"droite-relatifs"
+],
+"C2-1": [
+"manip:toucher",
+"parentheses"
+],
+"X1-1": [
+"carre-quadrille"
+],
+"C2-2": [
+"manip:toucher",
+"parentheses"
+],
+"X1-2": [
+"carre-quadrille"
+],
+"C2-3": [
+"manip:toucher",
+"parentheses"
+],
+"X1-3": [
+"cube",
+"manip:toucher",
+"parentheses"
+],
+"C2-4": [
+"manip:toucher",
+"parentheses"
+],
+"C5-1": [
+"facteur-commun"
+],
+"M4-9": [
+"table-produits"
+],
+"D11-2": [
+"decimaux-en-ligne",
+"tableau-fleches",
+"tableau-rang"
+],
+"D13-1": [
+"fois-part"
+],
+"D15-1": [
+"sauts-comptes"
+],
+"D15-2": [
+"sauts-comptes"
+],
+"D14-2": [
+"carre-op",
+"carre-produit",
+"decimaux-en-ligne",
+"manip:carre-op",
+"sauts-comptes",
+"tableau-rang"
+],
+"N1-3": [
+"pile:barres"
+],
+"F10-2": [
+"fois-fractions",
+"multiples-communs"
+],
+"P1-2": [
+"carre",
+"trois-droites"
+],
+"P2-2": [
+"barre-cent"
+],
+"P7-2": [
+"pile:tableau"
+],
+"L1-1": [
+"parentheses"
+],
+"L1-2": [
+"parentheses"
+],
+"E1-1": [
+"equation:barre",
+"equation:cotes",
+"equation:splat"
+],
+"L2-1": [
+"litteral:familles",
+"litteral:tuiles"
+],
+"L2-2": [
+"litteral:rectangle",
+"litteral:tableau"
+],
+"L2-3": [
+"litteral:rectangle",
+"litteral:tableau"
+],
+"R5-1": [
+"facteurs-relatifs"
+],
+"R5-2": [
+"facteurs-relatifs"
+],
+"R5-3": [
+"facteurs-relatifs"
+],
+"R6-1": [
+"droite-relatifs",
+"facteurs-relatifs",
+"jetons-relatifs"
+],
+"R6-2": [
+"manip:toucher",
+"parentheses"
+],
+"F7-1": [
+"fractions-chaine:"
+],
+"F12-1": [
+"fractions-chaine:",
+"fractions-chaine:carre",
+"fractions-chaine:paquets"
+],
+"F12-2": [
+"fractions-chaine:"
+],
+"F13-1": [
+"fractions-chaine:",
+"fractions-chaine:unite"
+],
+"F13-2": [
+"fractions-chaine:barre"
+],
+"F13-3": [
+"fractions-chaine:"
+],
+"F15-1": [
+"fractions-chaine:"
+],
+"F15-2": [
+"fois-fractions",
+"fractions-chaine:",
+"fractions-chaine:carre",
+"multiples-communs"
+],
+"N1-4": [],
+"X2-1": [
+"fractions-chaine:"
+],
+"X2-2": [
+"fractions-chaine:"
+],
+"X7-1": [
+"fractions-chaine:"
+],
+"X7-2": [
+"fractions-chaine:"
+],
+"X4-1": [
+"tableau-fleches"
+],
+"X4-2": [
+"tableau-fleches"
+],
+"X3-1": [
+"carre-quadrille"
+],
+"X3-2": [
+"droite-carres"
+],
+"P3-1": [
+"gabarit-pourcent"
+],
+"P3-2": [
+"gabarit-pourcent"
+],
+"P4-1": [
+"gabarit-pourcent"
+],
+"P4-2": [
+"gabarit-pourcent"
+],
+"P4-3": [
+"gabarit-pourcent"
+],
+"P3-3": [
+"fractions-fleches"
+],
+"L1-3": [
+"parentheses"
+],
+"E1-2": [
+"equation:splat",
+"pile:fleches"
+],
+"E1-3": [
+"equation:splat",
+"pile:fleches"
+],
+"L2-6": [
+"litteral:familles",
+"litteral:tuiles"
+],
+"L2-4": [
+"litteral:aire",
+"litteral:familles"
+],
+"L2-5": [
+"litteral:rectangle",
+"litteral:tableau"
+],
+"R8-1": [
+"parentheses"
+],
+"M14-1": [
+"arbre-facteurs"
+],
+"F7-2": [
+"fractions-chaine:"
+],
+"X5-1": [
+"escalier-puissances"
+],
+"X7-3": [
+"fractions-chaine:"
+],
+"X5-2": [
+"fractions-chaine:"
+],
+"X6-1": [
+"ligne-scientifique"
+],
+"X6-2": [
+"fractions-chaine:"
+],
+"F15-3": [
+"fractions-chaine:"
+],
+"C2-5": [
+"manip:toucher",
+"parentheses"
+],
+"E1-4": [
+"pile:fleches"
+],
+"E3-1": [
+"pile:fleches"
+],
+"E1-6": [
+"pile:boites",
+"pile:colonnes"
+],
+"E1-5": [
+"pile:fleches",
+"pile:memeCarre"
+],
+"L1-4": [
+"parentheses"
+],
+"L2-9": [
+"pile:grille"
+],
+"L2-7": [
+"pile:grille"
+],
+"L4-1": [
+"pile:cote",
+"pile:grille"
+],
+"C5-2": [
+"pile:grille"
+],
+"L2-8": [
+"pile:grille"
+],
+"L2-10": [
+"fractions-chaine:"
+],
+"P4-4": [
+"pile:barres"
+],
+"P5-1": [
+"pile:barres"
+],
+"P8-1": [
+"pile:barres",
+"pile:fleches"
+],
+"X8-1": [],
+"X8-2": [],
+"X9-1": [],
+"X9-2": [
+"pile:grille"
+],
+"R7-1": [
+"pile:droite"
+],
+"R7-2": [
+"pile:droite"
+],
+"E2-1": [
+"pile:fleches"
+],
+"E2-2": [
+"pile:boites",
+"pile:fleches"
+],
+"E2-3": [
+"pile:droite",
+"pile:fleches"
+],
+"E2-4": [
+"pile:fleches"
+],
+"L3-1": [
+"pile:grille"
+],
+"L3-2": [
+"pile:barres"
+],
+"P6-1": [],
+"P6-2": [
+"pile:barres"
+],
+"P6-3": [
+"pile:barres"
+],
+"P6-4": [
+"pile:cent"
+],
+"X9-3": [
+"pile:grille"
+],
+"E2-5": [],
+"L3-3": [],
+"G1-1": [
+"pile:repere"
+],
+"G1-2": [
+"pile:grille"
+],
+"G1-3": [
+"pile:repere"
+],
+"G1-4": [
+"pile:repere"
+],
+"S1-1": [],
+"S1-2": [],
+"S1-3": [],
+"S1-4": [],
+"Q1-1": [],
+"Q1-2": [],
+"Q1-3": [],
+"Q1-4": [],
+"Q1-5": [],
+"V1-1": [],
+"V1-2": [],
+"V1-3": [],
+"V1-4": [],
+"V1-5": [],
+"V1-6": [],
+"V2-1": [],
+"V2-2": [],
+"T1-1": [],
+"T1-2": [
+"pile:cercle"
+],
+"T1-3": [
+"pile:cercle"
+],
+"W1-1": [],
+"W1-2": [],
+"W1-3": [],
+"P9-1": [
+"gabarit-pourcent",
+"pile:barres"
+]
+}
+}
