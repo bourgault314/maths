@@ -2588,4 +2588,8 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   partout »). Cinq niveaux la portent (`MARQUES_DEFI`, ui.js) : « Le tiers de la moitié », « La
   croisée des rayons », « Le tour du champ », « La chambre close », « Les deux chemins du
   sixième ». Rien d'autre ne change : ordre, indices et seuils d'ouverture sont les mêmes.
+- **23/12/2026 — la pastille du haut suit de nouveau sur téléphone** (Gwenael, après l'avoir
+  essayée posée : « elle était bien là-haut »). Collante partout, posée sous le titre en haut de
+  page ; à 620 px et moins elle tient sur une ligne : les dessins remplacent « petits soleils » et
+  « fruits péi » (et « niveaux » sous 380 px), mots gardés pour les lecteurs d'écran.
 - (à compléter à chaque session)
