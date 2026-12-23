@@ -292,7 +292,19 @@ async function pageProf(nav, s, largeur, hauteur) {
         await tient(s.p, largeur, hauteur, `${c.texte}, l'aide`);
         await photo(s.p, `${format}-6-aide-${cle}-${nom}`);
         // Le signe oublié (une réponse fausse), puis la bonne.
-        await taper(s.p, CORE.formaterNombre(-c.reponse));
+        // (Lot « aides guidées », 23/12 : le produit se joue en étapes — toucher
+        // les négatifs, les compter, puis le nombre après le signe déjà écrit.
+        // Le signe ne peut plus s'oublier : on tape un mauvais compte.)
+        if (CORE.dessinAEtapesDe(c) && c.donnees.facteurs) {
+          const negatifs = c.donnees.facteurs.filter(x => x < 0).length;
+          for (let k = 0; k < negatifs; k += 1) {
+            await s.p.evaluate(() => { const g = [...document.querySelectorAll("#aide [data-geste]")].find(x => !x.querySelector("rect[stroke='#c62828']")); g.dispatchEvent(new MouseEvent("click", {bubbles: true})); });
+            await pause(s.p, 150);
+          }
+          await pause(s.p, 1000);
+          assert.match(espaces(await s.p.evaluate(() => document.getElementById("aide").innerText)), /Combien de facteurs négatifs/);
+          await taper(s.p, String(negatifs + 1));
+        } else await taper(s.p, CORE.formaterNombre(-c.reponse));
         await valider(s.p);
         await pause(s.p, 400);
         await photo(s.p, `${format}-7-signe-${cle}-${nom}`);
