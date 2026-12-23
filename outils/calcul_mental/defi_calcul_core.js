@@ -37424,7 +37424,20 @@
   // trouver. `montre` : la réponse écrite. Seulement les nombres dont les
   // tuiles restent lisibles au téléphone.
   const TUILES_PAR_RANGEE = 14;
+  // (24/12, demande de Gwenaël) Développer deux parenthèses, L2-7 : 𝑥 et des
+  // 1 sur les deux bords. Seulement 𝑥 devant, dans les deux parenthèses, et un
+  // rectangle qui tient au téléphone (𝑥 vaut 3,2 tuiles 1 de long).
+  const PRODUIT_MAX = Object.freeze({haut: 11.5, gauche: 7.5});
+  const fTuilesProduit = (calcul, montre) => {
+    const bords = calcul.px && calcul.px.P && calcul.px.Q ? [calcul.px.Q, calcul.px.P] : null;
+    if (!bords || bords.some(b => b.length !== 2 || b[0][1] !== X || b[0][0] < 1 || b[1][1] !== "")) return null;
+    const [haut, gauche] = bords.map(b => Object.freeze([b[0][0], b[1][0]]));
+    const long = ([a, b]) => a * 3.2 + Math.abs(b);
+    if (long(haut) > PRODUIT_MAX.haut || long(gauche) > PRODUIT_MAX.gauche) return null;
+    return Object.freeze({outil: "litteral", sorte: "produit", haut, gauche, masque: !montre, donne: montre, plein: true});
+  };
   const fTuiles = (calcul, montre = false) => {
+    if (calcul.module === "L2" && calcul.niveau === 7) return fTuilesProduit(calcul, montre);
     const reduire = calcul.module === "L2" && (calcul.niveau === 1 || calcul.niveau === 6);
     const l = calcul.l2 || calcul.b2;
     if (!l) return null;
@@ -37637,7 +37650,7 @@
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
-    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
+    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "L2-7": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
   });
   const FACONS_MAX = 3;
