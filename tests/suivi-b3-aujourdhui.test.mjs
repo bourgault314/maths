@@ -75,8 +75,8 @@ const APPLI = cle => ({cle, nom: NOMS[cle] || cle, url: `https://mathsgo.re/${cl
 function leBloc({applis, jour, faits = [], nCours = 2}) {
   const el = {};
   const $ = id => { if (!el[id]) el[id] = new Noeud(id); return el[id]; };
-  const {poserJour, etapesDuJour} = new Function("document", "$", "icone", "adresseAppli", "ouvrirAppli",
-    `${SECTION_JOUR}\nreturn {poserJour, etapesDuJour};`)(documentFaux, $, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
+  const {poserJour, etapesDuJour} = new Function("document", "$", "poserTeinte", "dessinDePorte", "adresseAppli", "ouvrirAppli",
+    `${SECTION_JOUR}\nreturn {poserJour, etapesDuJour};`)(documentFaux, $, () => {}, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
   $("jour").hidden = true;   // comme dans la page : la carte est cachée tant qu'elle n'est pas posée
   poserJour(applis.map(APPLI), {}, {faits}, {billet: "b", jour}, "ABC234", nCours);
   const chemin = $("jour-chemin");

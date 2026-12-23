@@ -22,19 +22,15 @@ test("l'API élève accepte « flash-anzan », et le professeur peut le proposer
 });
 
 test("la tuile de Mon espace : le soroban comme dessin, et une ligne « N calculs · M jours d'entraînement » lue par le moteur", () => {
-  const debut = espace.indexOf("  const ICONES = {");
-  const icones = espace.slice(debut, espace.indexOf("\n  };", debut));
-  assert.ok(icones.includes('"flash-anzan":'), "Anzan a son dessin (sinon : les quatre points par défaut)");
-  const dessin = icones.slice(icones.indexOf('"flash-anzan":'), icones.indexOf('"automatismes":'));
-  assert.match(dessin, /fill="#087a71"/, "les perles qui comptent, vert d'eau (la vignette du site)");
-  assert.match(dessin, /fill="#10294a"/, "le cadre et la barre, bleu nuit");
-  assert.equal((dessin.match(/<rect x="\d+" y="[\d.]+" width="6" height="3"/g) || []).length, 15, "trois tiges de cinq perles");
+  // (23/12/2026 : le boulier est vivant, il affiche les jours d'entraînement ;
+  // ses billes sont jouées dans suivi-menu-eleves.test.mjs.)
+  assert.match(espace, /if \(cle === "flash-anzan"\) return boulier\(0\);/, "Anzan a son dessin (sinon : les quatre points par défaut)");
   const jauges = espace.slice(espace.indexOf("  const JAUGES = {"), espace.indexOf("  const moteursEnCours = {};"));
   assert.match(jauges, /"flash-anzan": \{\s*url: "prof\/flash_anzan_parcours\.js\?v=<\?= htmlspecialchars\(\$versionAnzan, ENT_QUOTES\) \?>",\s*global: "MathsGoFlashAnzanParcours",/);
   assert.match(jauges, /const resume = P\.resumeTuile\(brut\);\s*if \(resume\.vide\) return null;/,
     "rien tant qu'aucun calcul n'est fait");
   // Lot B1 : les mots sont ceux du moteur (le résumé, et les grades nommés par nomGrade).
-  assert.match(jauges, /return \{lignes: \[\{texte: resume\.texte, bonus: ""\}\], texte: resume\.texte,\s*grade: nom\(prof\.grade\), colonne: nom\(prof\.gradeColonne\)\};/);
+  assert.match(jauges, /return \{lignes: \[\{texte: resume\.texte, bonus: ""\}\], texte: resume\.texte,\s*grade: nom\(prof\.grade\), colonne: nom\(prof\.gradeColonne\),[\s\S]*?jours: Number\.isInteger\(prof\.jours\) \? prof\.jours : 0\};/);
   assert.doesNotMatch(jauges.slice(jauges.indexOf('"flash-anzan"')), /innerHTML/, "rien du serveur ne devient du HTML");
 });
 

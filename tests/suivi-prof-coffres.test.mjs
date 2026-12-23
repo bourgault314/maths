@@ -431,26 +431,12 @@ test("la tuile Coffres : une ligne par niveau commencé et ses trois coffres, «
   assert.deepEqual(porte(lecteur(COFFRES, LUCAS)), {insigne: 1, niveau: 1, coffres: 1, cles: ""});
 });
 
-test("la porte Coffres est posée par createElement et textContent : l'insigne « Niveau 2 », les coffres du niveau et la clé", () => {
-  // Lot B1 (Mon espace redessiné, 21/11/2026) : la porte remplace la tuile.
-  const source = [constante("SVG", scriptEspace), constante("COULEURS_COFFRES", scriptEspace), constante("CLES_RANG", scriptEspace),
-    constante("texteCourt", scriptEspace), fonction("elementSvg", scriptEspace), fonction("coffresDuNiveau", scriptEspace),
-    fonction("dessinCoffre", scriptEspace), fonction("insigneDe", scriptEspace), fonction("ligneDe", scriptEspace)].join("\n");
-  const {insigneDe, ligneDe} = new Function("document", "window", `${source}\nreturn {insigneDe, ligneDe};`)(document, {});
-  const jauge = {lignes: [], niveauGagne: 2, niveau: 2, coffres: 1, cles: "🔑 6 / 10"};
-  const insigne = insigneDe("coffres", jauge);
-  assert.equal(insigne.className, "insigne");
-  assert.equal(insigne.textContent, "Niveau 2");
-  assert.equal(insigne.children[0].tag, "svg", "le coffre d'or, dessiné");
-  assert.equal(insigneDe("coffres", Object.assign({}, jauge, {niveauGagne: 0})), null, "pas d'insigne tant qu'aucun coffre n'est gagné");
-  const ligne = ligneDe("coffres", jauge, 0);
-  assert.deepEqual(ligne.children.map(n => [n.className, n.className === "coffres-niveau" ? n.attributs["aria-label"] : n.textContent]),
-    [["coffres-niveau", "1 coffre sur 3"], ["cle", "🔑 6 / 10"]]);
-  const coffres = ligne.children[0].children;
-  assert.equal(coffres.length, 3, "trois coffres par niveau");
-  assert.ok(coffres.every(c => c.tag === "svg"));
-  assert.equal(coffres[0].children.length, 5, "le bronze gagné : couvercle, coffre, ferrure, serrure, trait");
-  assert.equal(coffres[1].children.length, 2, "l'argent à gagner : deux formes en pointillés");
-  assert.equal(coffres[1].children[0].attributs["stroke-dasharray"], "3 2.4");
-  assert.match(espace, /"coffres":\s*'<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'/, "le coffre, dans ICONES");
+test("la porte Coffres est posée par createElement et textContent : « Niveau 3 », le plus haut niveau atteint", () => {
+  // Menu des élèves du 23/12/2026 : une seule information par porte.
+  const source = [constante("SVG", scriptEspace), constante("texteCourt", scriptEspace), fonction("elementSvg", scriptEspace), fonction("ligneDe", scriptEspace)].join("\n");
+  const ligneDe = new Function("document", "window", `${source}\nreturn ligneDe;`)(document, {});
+  const mots = jauge => ligneDe("coffres", jauge, 0).children.map(n => n.textContent);
+  assert.deepEqual(mots({lignes: [], niveauGagne: 2, niveau: 3, coffres: 0, cles: "🔑 6 / 10"}), ["Niveau 3"]);
+  assert.deepEqual(mots({lignes: [], niveauGagne: 2, niveau: 1, coffres: 1, cles: ""}), ["Niveau 2"]);
+  assert.deepEqual(mots({lignes: [], niveauGagne: 0, niveau: 0}), []);
 });
