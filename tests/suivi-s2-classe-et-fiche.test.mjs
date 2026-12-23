@@ -358,3 +358,9 @@ test("un nom de fonction n'est défini qu'une fois (le second masquerait le prem
   const doubles = noms.filter((n, i) => noms.indexOf(n) !== i);
   assert.deepEqual(doubles, []);
 });
+
+test("Solèy dans la fiche (23/12/2026) : ses niveaux réussis sur ceux du jeu, jamais « pas commencé » pour qui a joué", () => {
+  const ouEnEst = new Function(`${fonction("ouEnEst")}\nreturn ouEnEst;`)();
+  assert.deepEqual(ouEnEst("soley", {lu: {lisible: true, commence: true, reussis: 39, total: 91}}), {fait: 39, total: 91, unite: "niveaux"});
+  assert.equal(ouEnEst("soley", {lu: {lisible: true, commence: false, reussis: 0, total: 91}}), null);
+});
