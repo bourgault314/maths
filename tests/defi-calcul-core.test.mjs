@@ -1295,7 +1295,8 @@ test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile
       }
       // Les calculs aidés (2 avec l'outil, 2 avec le dessin ; sans outil à
       // manipuler, les 2 du dessin) : l'écriture de la leçon.
-      const aides = vivier.some(c => CORE.manipulationDe(c)) ? 4 : 2;
+      // (M1-2 : ses billes, ajoutées après, ne changent pas l'ordre.)
+      const aides = cle !== "M1-2" && vivier.some(c => CORE.manipulationDe(c)) ? 4 : 2;
       if (vivier.filter(c => c.forme === lecon && !tardif(c)).length >= aides) assert.ok(tete.slice(0, aides).every(c => c.forme === lecon), `${cle} graine ${graine} : les ${aides} aidés dans l'écriture de la leçon`);
       // L'élève rapide voit chaque écriture (formes.length ≤ 6 partout).
       const formes = [...new Set(serie.map(c => c.forme))];

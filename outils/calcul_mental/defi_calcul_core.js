@@ -35087,7 +35087,7 @@
     // (Un niveau sans outil à manipuler commence au dessin : 2 calculs
     // aidés, pas 4 — comme la page.)
     const aides = Number.isInteger(aidesVoulus) ? Math.max(0, Math.min(ORDRE_SERIE.aides, aidesVoulus))
-      : calculs.some(calcul => manipulationDeLEtoile(calcul)) ? ORDRE_SERIE.aides : ORDRE_SERIE.aides - ORDRE_SERIE.outil;
+      : calculs.some(calcul => outilPourRanger(calcul)) ? ORDRE_SERIE.aides : ORDRE_SERIE.aides - ORDRE_SERIE.outil;
     const avecOutil = Math.max(0, aides - (ORDRE_SERIE.aides - ORDRE_SERIE.outil));
     // L'écriture de la leçon garde au moins 2 places en tête (à la reprise
     // sans aide, le rappel au dessin, puis un calcul pareil, sans dessin) :
@@ -35116,7 +35116,7 @@
       // n'en a pas), et pour les 2 premiers son outil à manipuler (les billes
       // ne vont pas au-delà de 100).
       if (place < aides && candidats.some(calcul => aideDe(calcul))) candidats = candidats.filter(calcul => aideDe(calcul));
-      if (place < avecOutil && candidats.some(calcul => manipulationDeLEtoile(calcul))) candidats = candidats.filter(calcul => manipulationDeLEtoile(calcul));
+      if (place < avecOutil && candidats.some(calcul => outilPourRanger(calcul))) candidats = candidats.filter(calcul => outilPourRanger(calcul));
       // Les sortes pas encore vues sans aide, et le calcul le plus dur de
       // chacune : on ne monte jamais au-dessus du plus bas de ces « plus
       // durs », sinon cette sorte ne pourrait plus venir sans redescendre.
@@ -38518,15 +38518,15 @@
   // L'outil à manipuler pour un calcul (les perles, le glisse-nombres), après
   // deux erreurs de suite à l'entraînement ; null quand il n'y en a pas
   // (compléments à 1 000 : au-delà des 100 perles).
-  // (L'outil prévu avec l'étoile : lui seul compte pour ranger les calculs de
-  // l'entraînement. Un outil ajouté après, les billes de M1-2, ne change pas
-  // leur ordre.)
-  function manipulationDeLEtoile(calcul) {
+  function manipulationDe(calcul) {
     const fiche = calcul ? moduleDe(calcul.module) : null;
     const manipulation = fiche && typeof fiche.manipulation === "function" ? fiche.manipulation(calcul) : null;
-    return manipulation;
+    return manipulation || acManipulation(calcul);
   }
-  const manipulationDe = calcul => manipulationDeLEtoile(calcul) || acManipulation(calcul);
+  // (Pour ranger les calculs de l'entraînement : les billes de M1-2, ajoutées
+  // après, ne comptent pas. Il n'a que 10 moitiés : quatre moitiés en tête
+  // donneraient trop souvent la même suite.)
+  const outilPourRanger = calcul => (`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}` === "M1-2" ? null : manipulationDe(calcul));
 
   // Un deuxième outil à manipuler pour le même calcul (Gwenaël, 23/12/2026 :
   // « pour 1,3, tu peux utiliser 1 € et 30 centimes ») : les pièces, à côté
