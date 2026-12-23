@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-9">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-9">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-11">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-11">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -389,13 +389,13 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-9"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-9"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-9"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-9"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-9"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-9"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-9"></script>
+  <script src="./defi_calcul_core.js?v=20261223-11"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-11"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-11"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-11"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-11"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-11"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-11"></script>
   <script>
     (() => {
       "use strict";
@@ -2112,6 +2112,7 @@
         // toutes les échelles) ; à la nouvelle échelle, elle les remesure, et
         // le cadre se recalcule une fois si la hauteur a changé.
         if (remesurerCarte()) ajusterEchelleSeule();
+        if (remesurerEtapes()) ajusterEchelleSeule();
       }
       function ajusterEchelleSeule() {
         const racine = document.documentElement;
@@ -5823,6 +5824,13 @@
         }
         // Une étape arrêtée au milieu : son temps compte quand même.
         if (verserTempsActif()) sauverParcours();
+        // Un « Je tente » quitté (le retour du navigateur) alors que l'étoile
+        // était déjà manquée compte comme avant : raté.
+        const tentative = state.running && state.serie && state.serie.genre === "tente" ? state.serie : null;
+        if (tentative && !tentative.perimee && tentativeManquee(tentative) && !pagePlusAncienne()) {
+          const suivi = compterTentative(tentative);
+          if (!suivi.refuse) { parcours = suivi.parcours; sauverParcours(); }
+        }
         // (Un entraînement quitté est clos : sa séance se ferme si ses minutes
         // sont passées. Le passage du jour de l'évaluation, lui, se reprend.
         // Un point quitté n'est pas noté ; sa séance se ferme de même.)
@@ -5831,6 +5839,25 @@
         state.seance = null;
         state.origine = "intro";
         ouvrirCarte();
+      }
+
+      // Lot « Je tente jusqu'au bout » (choix de Gwenaël du 23/12/2026) :
+      // trop de faux pour gagner l'étoile, même en finissant.
+      function tentativeManquee(serie) {
+        return serie.reponses.filter(reponse => !reponse.juste).length > PARCOURS.compteDeTentative(serie.total).fauxPermis;
+      }
+      const optionsDeBilan = () => ({aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()});
+      function compterTentative(serie) {
+        return PARCOURS.appliquerTentative(parcours, {module: serie.module, niveau: serie.niveau,
+          reponses: serie.reponses.map(r => ({juste: r.juste, ms: r.ms})), causes: serie.causes}, optionsDeBilan());
+      }
+      // « J'arrête » : la correction de ce qu'il a fait. Le calcul en cours,
+      // sans réponse, ne compte pas. Aucune réponse encore : la carte.
+      function arreterTentative() {
+        const serie = state.running ? state.serie : null;
+        if (!serie || serie.genre !== "tente" || !serie.reponses.length) { quitterSerie(); return; }
+        serie.arretee = serie.reponses.length < serie.questions.length;
+        finish();
       }
 
       const DELAI_SUIVANT = 800;
@@ -5861,8 +5888,16 @@
         touches.classList.toggle("avec-signe", signe);
         touches.querySelector(".dc-touche-signe").hidden = !signe;
         touches.querySelector(".dc-touche-virgule").style.visibility = virgule ? "" : "hidden";
-        $("touches-sens").hidden = !CORE.avecCaseDeSens(texte);
+        // (23/12, « rien ne bouge » : quand une autre étape du même calcul a
+        // les touches < ⩽ > ⩾, leur place est gardée, invisible — le clavier
+        // ne descend pas quand elles arrivent.)
+        const sens = CORE.avecCaseDeSens(texte);
+        const question = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        const etapes = question && question.dessinEtapes ? question.dessinEtapes.etapes : [];
+        $("touches-sens").hidden = !sens && !etapes.some(e => CORE.avecCaseDeSens(e.texte));
+        $("touches-sens").style.visibility = sens ? "" : "hidden";
       }
+      const touchesSensVisibles = () => !$("touches-sens").hidden && $("touches-sens").style.visibility !== "hidden";
       // La virgule (ou le signe) se tape seulement quand sa touche se voit.
       const toucheVisible = classe => {
         const touches = $("touches");
@@ -5913,6 +5948,10 @@
         expression.querySelectorAll(".inline-answer:not([data-partie])").forEach(laCase => {
           if (!modeles.length) { laCase.style.minWidth = ""; delete laCase.dataset.modele; return; }
           if (laCase.dataset.modele === cle) return;
+          // (23/12, « rien ne bouge » : mesurée à la taille du calcul d'avant,
+          // rapetissé, la même case prenait une largeur un peu différente
+          // d'une fois à l'autre ; ajusterCalcul, juste après, remet la taille.)
+          expression.style.fontSize = "";
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
           // (23/12 : la réponse plus petite à côté d'une fraction — la case
@@ -7238,8 +7277,11 @@
       // Le bouton de retour d'une étape : « ← Accueil » (lot K1 : l'écran
       // « Mon module » n'existe plus).
       function majBoutonRetour() {
-        $("game-menu").querySelector(".game-menu-label").textContent = state.origine === "serie" ? "Séries" : "La carte";
-        $("game-menu").setAttribute("aria-label", state.origine === "serie" ? "Arrêter et revenir aux séries" : "Arrêter et revenir à la carte");
+        // Lot « Je tente jusqu'au bout » : à « Je tente », le même bouton dit
+        // « J'arrête » (arreterTentative).
+        const tente = Boolean(state.serie && state.serie.genre === "tente");
+        $("game-menu").querySelector(".game-menu-label").textContent = tente ? "J’arrête" : state.origine === "serie" ? "Séries" : "La carte";
+        $("game-menu").setAttribute("aria-label", tente ? "J’arrête et je vois mes réponses" : state.origine === "serie" ? "Arrêter et revenir aux séries" : "Arrêter et revenir à la carte");
       }
 
       // ------------------------------------------------- J'apprends, en une étape
@@ -8545,8 +8587,8 @@
       // bonne réponse ; arrêt au 2e faux (ou dès 5 justes : le 6e ne
       // changerait rien). Le moteur refait le compte.
       // Lot V1 (choix de Gwenaël du 29/11) : jusqu'au bout — tous les cas
-      // tombent ; arrêt dès que l'étoile ne peut plus
-      // être gagnée. Par cœur, un calcul par fait ; au « Je tente » suivant
+      // tombent. (Lot « Je tente jusqu'au bout », 23/12/2026 : même quand
+      // l'étoile ne peut plus être gagnée ; « J'arrête » en sort.) Par cœur, un calcul par fait ; au « Je tente » suivant
       // de la même étoile, chaque fait change de sens (`essai`).
       // Lot V2b (règle 22) : le sens des faits par cœur part d'une base tirée
       // à chaque visite (en mémoire, rien sur l'appareil) — plus le même pour
@@ -8887,8 +8929,10 @@
           if (!etapes.enBas) carte.classList.add("ecrit");
           renderEtapesQuestion(question);
           montrerImage(pourQuestion(question, etapes.dessins[0]));
+          memeGabarit(question, $("aide").querySelector(":scope > svg"));
           majGesteQuestion(question);
           if (etapes.garderTapes) renderInlineAnswer();
+          garderPlaceDesEtapes(question);
         } else if (exposant) {
           question.exposantDabord = exposant;
           question.etape = 0;
@@ -8898,7 +8942,10 @@
           renderInlineAnswer();
         // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
         // dessin, à la place du « ? » qui vaut sa case.)
-        } else montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+        } else {
+          montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+          if ($("aide").querySelector("svg[data-point-en-cours]")) renderInlineAnswer();
+        }
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
         // suivant du même cas montre l'autre façon.)
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
@@ -9132,7 +9179,10 @@
           const valeur = morceaux[Number(texte.dataset.case)] || "";
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
-          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
+          // (23/12, L2-2, L2-3, L2-5 : un seul « ? » à la fois dans le tableau,
+          // celui de la case où l'on tape.)
+          const attend = texte.closest("svg[data-point-en-cours]") && saisieFraction() && Number(texte.dataset.case) !== rangPartie(state.partie);
+          texte.textContent = valeur ? `${texte.dataset.avant || ""}${valeur}${texte.dataset.suite || ""}` : attend ? "" : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
           accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
@@ -9239,6 +9289,7 @@
           }
           consigne.classList.remove("dc-rappel");
           AIDES.ecrireTexte(consigne, phrase);
+          garderPlacePhrase(question);
         } else if (consigne && question.dessinEtapes.gestes) consigne.remove();
         question.touches = [];
         const attend = Boolean(etape && etape.geste);
@@ -9291,8 +9342,118 @@
         const dessin = document.createElement("div");
         const question = state.serie && state.serie.questions[state.serie.index];
         dessin.innerHTML = AIDES.dessinerImage(pourEcran(pourQuestion(question, image)));
+        memeGabarit(question, dessin.firstChild);
         ancien.replaceWith(dessin.firstChild);
       }
+      // « Rien ne bouge » (règle de Gwenaël, 23/12/2026) : les dessins d'un
+      // calcul, étape après étape, ont tous la place du plus grand. Une
+      // ligne de plus dans le dessin ne pousse plus le clavier, et le dessin
+      // ne change plus de taille. Le haut du dessin ne bouge pas.
+      function gabaritDessins(question) {
+        const dessinEtapes = question && question.dessinEtapes;
+        if (!dessinEtapes) return null;
+        if (question.gabarit && question.gabarit.de === dessinEtapes) return question.gabarit;
+        const sortes = new Set();
+        const cotes = [...dessinEtapes.dessins, ...dessinEtapes.etapes.map(e => e.geste && e.geste.image)].filter(Boolean).map(image => {
+          const dessin = AIDES.dessinerImage(pourEcran(pourQuestion(question, image)));
+          const boite = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(dessin);
+          sortes.add((/class="([\w-]+)/.exec(dessin) || [])[1]);
+          return boite ? [Number(boite[1]), Number(boite[2])] : null;
+        });
+        // (Deux sortes de dessins — les tables, puis les flèches — : chacune a
+        // sa largeur dans la feuille de style ; `dc-gabarit`, la même pour toutes.)
+        question.gabarit = {de: dessinEtapes, l: 0, h: 0, sortes: sortes.size};
+        if (cotes.length && cotes.every(Boolean)) Object.assign(question.gabarit, {l: Math.max(...cotes.map(c => c[0])), h: Math.max(...cotes.map(c => c[1]))});
+        return question.gabarit;
+      }
+      function memeGabarit(question, svg) {
+        const gabarit = gabaritDessins(question);
+        const boite = svg && /^0 0 ([\d.]+) ([\d.]+)$/.exec(svg.getAttribute("viewBox") || "");
+        if (!gabarit || !gabarit.l || !boite) return;
+        if (gabarit.sortes > 1) svg.classList.add("dc-gabarit");
+        const l = Math.max(gabarit.l, Number(boite[1]));
+        const h = Math.max(gabarit.h, Number(boite[2]));
+        if (l === Number(boite[1]) && h === Number(boite[2])) return;
+        svg.setAttribute("viewBox", `${(Number(boite[1]) - l) / 2} 0 ${l} ${h}`);
+        if (svg.hasAttribute("width")) svg.setAttribute("width", l);
+        if (svg.hasAttribute("height")) svg.setAttribute("height", h);
+      }
+      // Le calcul du bas et la phrase du haut, de même : la hauteur de leur
+      // étape la plus haute, dès la première. Chaque étape est écrite et
+      // mesurée avant que l'écran soit peint, comme une leçon (mesurerLecon).
+      function garderPlaceDesEtapes(question) {
+        const expression = $("expression");
+        expression.style.minHeight = "";
+        if (!question.dessinEtapes || question.dessinEtapes.etapes.length < 2 || telephoneCouche()) return;
+        const {answer, partie, casesDonnees} = state;
+        const consigne = () => $("aide").querySelector(":scope > p.consigne");
+        const hauteurs = [];
+        const phrases = [];
+        expression.style.flex = "0 0 auto";
+        question.dessinEtapes.etapes.forEach((etape, i) => {
+          question.etape = i;
+          renderEtapesQuestion(question);
+          if (question.dessinEtapes.garderTapes) renderInlineAnswer();
+          ajusterCalculCommeAuCadre();
+          hauteurs.push(expression.offsetHeight);
+          const p = consigne();
+          if (p && etape.question) { p.style.minHeight = ""; AIDES.ecrireTexte(p, etape.question); phrases.push(p.offsetHeight); }
+        });
+        question.etape = 0;
+        renderEtapesQuestion(question);
+        Object.assign(state, {answer, partie, casesDonnees});
+        majGesteQuestion(question);
+        if (question.dessinEtapes.garderTapes) renderInlineAnswer();
+        ajusterCalculCommeAuCadre();
+        expression.style.flex = "";
+        const haut = Math.max(...hauteurs);
+        // (Au téléphone, une étape peut encore passer d'une ligne à deux
+        // quand le cadre prend sa taille : la place est toujours gardée, et
+        // la plus grande mesurée reste.)
+        if (haut - Math.min(...hauteurs) > .5 || window.innerWidth <= ECHELLE.telephone) expression.style.minHeight = `${haut}px`;
+        question.phrase = Math.max(question.phrase || 0, ...phrases);
+        question.largeurDesEtapes = expression.clientWidth;
+        garderPlacePhrase(question);
+      }
+      // (Au téléphone, le calcul se coupe en deux lignes à la taille 1, avant que
+      // le cadre prenne la sienne — ajusterEchelleSeule — : ici de même.)
+      function ajusterCalculCommeAuCadre() {
+        if (window.innerWidth <= ECHELLE.telephone) {
+          const racine = document.documentElement;
+          const echelle = racine.style.getPropertyValue("--echelle");
+          racine.style.setProperty("--echelle", "1");
+          ajusterCalcul();
+          racine.style.setProperty("--echelle", echelle || "1");
+        }
+        ajusterCalcul();
+      }
+      // (Le cadre peut changer un peu de largeur en prenant sa taille : une
+      // phrase passe alors sur deux lignes. Mesuré de nouveau, tant que
+      // l'élève n'a rien fait.)
+      function remesurerEtapes() {
+        const question = state.running && state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        if (!question || !question.dessinEtapes || $("play").hidden || $("aide").hidden || state.waitingForContinue || state.answer) return false;
+        if (question.etape !== 0 || question.essaisEtape || (question.touches || []).length || !question.largeurDesEtapes) return false;
+        if (question.largeurDesEtapes === $("expression").clientWidth) return false;
+        garderPlaceDesEtapes(question);
+        return true;
+      }
+      function garderPlacePhrase(question) {
+        const p = $("aide").querySelector(":scope > p.consigne");
+        if (p && question.phrase) p.style.minHeight = `${question.phrase}px`;
+      }
+      // (Une autre largeur d'écran — la tablette tournée : la place mesurée ne
+      // vaut plus rien.)
+      let largeurMesuree = window.innerWidth;
+      window.addEventListener("resize", () => {
+        if (window.innerWidth === largeurMesuree) return;
+        largeurMesuree = window.innerWidth;
+        $("expression").style.minHeight = "";
+        const question = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        if (question) question.phrase = 0;
+        const p = $("aide").querySelector(":scope > p.consigne");
+        if (p) p.style.minHeight = "";
+      });
       // Une case d'avant le résultat : juste, la case suivante ; faux une
       // fois, la case rougit ; faux deux fois, la bonne valeur s'écrit (sans
       // vert) et on passe au résultat. Rend vrai quand la réponse est prise.
@@ -9529,6 +9690,7 @@
         const avecAide = !$("aide").hidden;
         retirerAide();
         $("question-card").classList.remove("dc-exemple", "sans-pave");
+        $("expression").style.minHeight = "";
         const zoneBulle = $("answer-feedback").parentElement;
         zoneBulle.style.minHeight = "";
         $("question-card").style.minHeight = "";
@@ -9884,11 +10046,12 @@
         }
         // Lot K1 : « Je tente » s'arrête au 2e faux, ou dès 5 justes. Lot V1 :
         // jusqu'au bout ; arrêt dès que l'étoile ne peut plus être gagnée
-        // (au 2e faux ; au 3e à partir de 10 calculs).
+        // (au 2e faux ; au 3e à partir de 10 calculs). Lot « Je tente
+        // jusqu'au bout » (choix de Gwenaël du 23/12/2026) : tous les
+        // calculs, même quand l'étoile est manquée — l'élève voit tout ce
+        // qu'il sait et ce qu'il rate ; « J'arrête » quand il veut.
         if (serie.genre === "tente") {
-          const faux = serie.reponses.filter(reponse => !reponse.juste).length;
-          const fini = faux > PARCOURS.compteDeTentative(serie.total).fauxPermis;
-          if (fini || serie.index + 1 >= serie.questions.length) { finish(); return; }
+          if (serie.index + 1 >= serie.questions.length) { finish(); return; }
           serie.index += 1;
           renderQuestion();
           return;
@@ -10443,7 +10606,7 @@
           const sensIci = Boolean(calculCases) && CORE.caseDeSens(calculCases.texte, rangPartie(state.partie));
           const code = CORE.SENS_DE_CASE.indexOf(digit);
           if (code > 0 || sensIci) {
-            if (code <= 0 || !sensIci || $("touches-sens").hidden) return;
+            if (code <= 0 || !sensIci || !touchesSensVisibles()) return;
             const n = casesFraction().length;
             const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
             morceaux[rangPartie(state.partie)] = String(code);
@@ -10485,7 +10648,7 @@
         const caseSeule = calculDesCases();
         if (caseSeule && CORE.caseDeSens(caseSeule.texte, 0)) {
           const code = CORE.SENS_DE_CASE.indexOf(digit);
-          if (code > 0 && !$("touches-sens").hidden) {
+          if (code > 0 && touchesSensVisibles()) {
             state.answer = String(code);
             renderInlineAnswer();
             clearAnswerError();
@@ -10565,7 +10728,15 @@
           renderBilanPageAncienne(serie);
           return;
         }
-        const options = {aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()};
+        // « Je tente » arrêté par l'élève avant d'avoir manqué l'étoile : ni
+        // gagné, ni raté (comme avant, quand il revenait à la carte) ; ses
+        // calculs faux sont déjà gardés. Déjà manquée, elle compte ratée.
+        if (serie.genre === "tente" && serie.arretee && !tentativeManquee(serie)) {
+          if (verserTempsActif()) sauverParcours();
+          suiteDuBilan(serie, {reussi: false, evenements: []}, "", null);
+          return;
+        }
+        const options = optionsDeBilan();
         // Le temps actif d'abord : c'est sur lui que la séance décide si elle
         // continue (lot G1).
         verserTempsActif();
@@ -10575,8 +10746,7 @@
         if (serie.genre === "jour") {
           suivi = PARCOURS.terminerCalculsDuJour(parcours, options);
         } else if (serie.genre === "tente") {
-          suivi = PARCOURS.appliquerTentative(parcours, {module: serie.module, niveau: serie.niveau,
-            reponses: serie.reponses.map(r => ({juste: r.juste, ms: r.ms})), causes: serie.causes}, options);
+          suivi = compterTentative(serie);
         } else {
           // Correctif F4 (point 3) : les règles de l'écran (outil à
           // manipuler, formes vues, temps passé) partent avec la série : le
@@ -10773,10 +10943,16 @@
           // « Continuer » ici : pendant une séance, il est sur la carte. (La
           // séance finie avec ce « Je tente » : « Continuer » mène à
           // « Séance terminée », comme sur tous les bilans.)
+          // Lot « Je tente jusqu'au bout » : la note en titre, puis « Pas
+          // encore validée » ou où il s'est arrêté.
           $("result").classList.add("is-neutre");
+          const faits = serie.reponses.length, justes = serie.reponses.filter(r => r.juste).length;
+          const carte = carteResultat({etat: "aGagner", titre: `${justes} juste${justes > 1 ? "s" : ""} sur ${faits}`,
+            texte: `${serie.arretee ? `Arrêt après ${pluriel(faits, "calcul")} sur ${serie.total}` : "Pas encore validée"}. ${nom}`, vide: true});
+          carte.classList.add("ck-note");
           const retenter = () => lancerTentative(serie.module, serie.niveau);
           const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;
-          const morceaux = [carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true}),
+          const morceaux = [carte,
             ...erreurs,
             paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))];
           if (facile) {
@@ -11518,7 +11694,7 @@
       $("notice-back").addEventListener("click", versAccueil);
       $("annee-back").addEventListener("click", versAccueil);
       $("evaluation-back").addEventListener("click", versAccueil);
-      $("game-menu").addEventListener("click", quitterSerie);
+      $("game-menu").addEventListener("click", arreterTentative);
       $("bouton-lecon").addEventListener("click", revoirToutLaLecon);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la
@@ -11591,7 +11767,7 @@
         }
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
         // (Lot « la seconde » : « < » et « > » au clavier, dans les inéquations.)
-        else if ((event.key === "<" || event.key === ">") && !manip && !$("touches-sens").hidden) enterDigit(event.key);
+        else if ((event.key === "<" || event.key === ">") && !manip && touchesSensVisibles()) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
         // (Lot 5e-A2 : « - » au clavier, dans les étoiles des relatifs.)
         else if ((event.key === "-" || event.key === "−") && !manip && toucheVisible(".dc-touche-signe")) enterDigit("−");

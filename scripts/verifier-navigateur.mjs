@@ -86,6 +86,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-correction-sur-le-clavier-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-choisir-son-aide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-revoir-ses-erreurs-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-je-tente-jusqu-au-bout-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-f1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-g1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-relecture-1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
@@ -332,6 +333,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-aides-guidees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « le calcul écrit une seule fois » de Défi calcul (23/12/2026) : l'élève tape dans l'encadré du bas, le dessin ne réécrit pas le calcul et garde son « ? » (26 étoiles).
   { fichier: "tests/defi-calcul-lot-calcul-une-fois-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-derniers-defauts-ecran-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot E « les pourcentages en une barre » de Défi calcul (14/12/2026, planches 9, 21 et 27) : « Avec le
   // dessin » joué question par question au téléphone et à l'ordinateur (composer, cherché, augmenter, diminuer,
   // le coefficient, partager selon un ratio, l'écart) ; un seul « ? » dans le dessin, la réponse s'y range.
