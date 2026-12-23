@@ -1554,7 +1554,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
           etats[attendu.rangees[0]] += attendu.ecart;
           assert.ok(etats[attendu.rangees[0]] >= 0 && etats[attendu.rangees[0]] <= 10, `${cle} : ${c.texte} — la rangée garde de 0 à 10 perles`);
         });
-        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : avance ? c.donnees.n : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
+        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : avance || c.forme === "retire" /* (13 − □ = 7 : 13 perles, j'en retire jusqu'à 7) */ ? c.donnees.n : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
       } else {
         assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
