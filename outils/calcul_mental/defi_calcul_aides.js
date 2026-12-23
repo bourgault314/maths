@@ -1765,7 +1765,12 @@
         reste.splice(rang, 1);
         trouves = cache + 1;
       }
-      return trouves > dessin.trouves ? Object.assign({}, dessin, {trouves}) : dessin;
+      // (Les lignes d'après attendent leur tour : jamais deux « ? » de
+      // nombres différents.)
+      const ici = cherches.filter(m => m.cache === trouves);
+      // (Rien ici : la question en cours est dans un dessin de la pile.)
+      const unSeul = !dessin.unSeul && ici.every(m => vaut(m.vu, reponse)) && cherches.some(m => m.cache > trouves && !vaut(m.vu, reponse));
+      return trouves > dessin.trouves || unSeul ? Object.assign({}, dessin, {trouves}, unSeul ? {unSeul} : {}) : dessin;
     }
     if (!dessin || dessin.outil !== "fractions-chaine" || !dessin.masque || dessin.fini || dessin.trouves) return dessin;
     const caches = (dessin.lignes || []).flat().filter(m => m && m.exp === "?" && m.expCache === 0 && m.expVu !== undefined);
@@ -2866,7 +2871,8 @@
         ? rangee([tuileGroupe, nombre(o.reste)], y2, [etatGroupe, ""], avantLargeur / 2)
         : rangee([nombre(o.reste), tuileGroupe], y2, ["", etatGroupe], avantLargeur / 2);
     s += bas.s;
-    if (!trou) s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 54, finiVu ? nombre(o.reste * o.groupe) : "?", !finiVu, ecrit && finiVu, null, o.calculEnBas ? nombre(o.reste * o.groupe) : "");
+    // (Tant que le groupe se cherche, le résultat attend : ni case, ni « ? ».)
+    if (!trou && !(o.seulPoint && cache && !groupeVu)) s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 54, finiVu ? nombre(o.reste * o.groupe) : "?", !finiVu, ecrit && finiVu, null, o.calculEnBas ? nombre(o.reste * o.groupe) : "");
     return s + "</svg>";
   }
   function decrireFacteurs(o) {
@@ -5976,7 +5982,7 @@
       // une case pas encore atteinte, vide, sans « ? ».)
       if (place === o.cache && !o.montre && o.tapeIci) return caseATaper(x - 24, y - 30, 48, 40, taille);
       // (Le « ? » est plus loin, après le « = » : sa place l'attend, vide.)
-      if (place === o.cache && !o.montre && (o.tapeVide || (kConnu && o.remplir === "apres"))) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
+      if (place === o.cache && !o.montre && (o.tapeVide || (kConnu && o.apres && o.apres.cache))) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
       // (Gwenaël, 23/12 : le « ? », sans case ; ce qu'il tape le remplace.)
       if (place === o.cache && !o.montre && kConnu) return `<text${o.remplir === "case" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : ""} x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>`;
       if (place === o.cache && !o.montre) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
@@ -6385,8 +6391,10 @@
     };
     s += ligne(y0 + 22, `${q.a} bande${q.a > 1 ? "s" : ""} sur ${q.b}`);
     s += ligne(y0 + 48, `${q.c} rangée${q.c > 1 ? "s" : ""} sur ${q.d}`);
-    s += ligne(y0 + 84, `le carré : ${q.b} × ${q.d} = ${vu(q.b * q.d, 1)} cases`);
-    s += ligne(y0 + 110, `les deux : ${q.a} × ${q.c} = ${vu(q.a * q.c, 0)} cases`);
+    // (Une ligne à la fois : celle d'après attend, sans second « ? ».)
+    const attend = cache => o.masque && !o.fini && (o.unSeul || o.seulPoint) && Number.isInteger(o.trouves) && cache > o.trouves;
+    if (!attend(1)) s += ligne(y0 + 84, `le carré : ${q.b} × ${q.d} = ${vu(q.b * q.d, 1)} cases`);
+    if (!attend(0)) s += ligne(y0 + 110, `les deux : ${q.a} × ${q.c} = ${vu(q.a * q.c, 0)} cases`);
     return {s, largeur: tx + 250, hauteur: cote + 40};
   }
   // Des paquets de parts : n rangées de c parts de 1/d (« 3 × 5/4 » : 3
@@ -6860,7 +6868,8 @@
     const bas = rangee([...o.groupes.map((g, k) => (groupeVu(k) ? nombre(g) : "?")), ...o.seuls.map(i => nombre(o.termes[i]))], y2,
       [...o.groupes.map((_, k) => (cache && !groupeVu(k) ? "cherche" : "groupe")), ...o.seuls.map(() => "")]);
     s += bas.s;
-    s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 52, finiVu ? nombre(o.termes.reduce((a, b) => a + b, 0)) : "?", !finiVu, ecrit && finiVu);
+    // (Tant qu'un groupe se cherche, le résultat attend : ni case, ni « ? ».)
+    if (!(o.seulPoint && cache && o.groupes.some((_, k) => !groupeVu(k)))) s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 52, finiVu ? nombre(o.termes.reduce((a, b) => a + b, 0)) : "?", !finiVu, ecrit && finiVu);
     return s + "</svg>";
   }
   function decrireTermes(o) {
@@ -10734,7 +10743,7 @@
     // nombres (la demi-case du bout reste lisible).
     if (evolution) {
       const xl = hausse ? G + 10 * w : bornes(xGarde)[1];
-      s += `<line x1="${xl.toFixed(1)}" y1="${yBarre - 30}" x2="${xl.toFixed(1)}" y2="${y + h + 4}" stroke="${encre}" stroke-width="5" stroke-linecap="round"/>`;
+      s += `<line x1="${xl.toFixed(1)}" y1="${baisse ? yBarre : yBarre - 30}" x2="${xl.toFixed(1)}" y2="${y + h + 4}" stroke="${encre}" stroke-width="5" stroke-linecap="round"/>`;
     }
     // La demi-case est étroite : son nombre s'y écrit s'il tient (« 3 »,
     // « 12 ») ; sinon (« 1,5 », « 120 »), il s'écrit sous une petite

@@ -33190,7 +33190,8 @@
     const N = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
     N.forEach(a => N.forEach(b => N.forEach(c => [-5, -3, -2, 1, 2, 4, 6].forEach(d => {
       if ((a + 2 * b + 3 * c + d + 60) % 7 === 0) pousse(wPsCalcul("ps-produit", {a, b, c, d, modele: (a < 0) + (b < 0) + (c < 0) + (d < 0) >= 2 ? "plusieurs négatifs" : "un négatif au plus"}));
-      if (Math.abs(c) >= 2 && (a + b + c + d + 60) % 3 === 0) pousse(wPsCalcul("ps-ortho", {a, c, d, modele: d < 0 ? "en bas, un négatif" : "en bas, un positif"}));
+      // (« k × 1 » : rien à diviser, l'étape dirait déjà k.)
+      if (Math.abs(c) >= 2 && Math.abs(d) >= 2 && (a + b + c + d + 60) % 3 === 0) pousse(wPsCalcul("ps-ortho", {a, c, d, modele: d < 0 ? "en bas, un négatif" : "en bas, un positif"}));
     }))));
     entre(-9, 9).forEach(a => entre(-9, 9).forEach(b => { if (a && b) pousse(wPsCalcul("ps-norme", {a, b, modele: a < 0 || b < 0 ? "un négatif" : "deux positifs"})); }));
     return mcVivier(v, 150, 711, [`${U_}(2;−3)·${V_}(4;1)=□`, `${U_}(3;−4):‖${U_}‖²=□`, `${U_}(3;k)·${V_}(2;−6)=0:k=□`, `${U_}(−1;5)·${V_}(3;2)=□`]);
