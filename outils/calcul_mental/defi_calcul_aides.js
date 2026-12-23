@@ -4655,7 +4655,9 @@
     zone.replaceChildren(bloc);
 
     const dit = r => (r === 3 ? "1\u202f000" : VALEURS[r]);
-    const texteNormal = () => (etat.phase === "echange"
+    // (Fini par un échange : ce qui vient de se passer, « 10 jetons de 1 = 1
+    // jeton de 10 », pas la consigne d'avant.)
+    const texteNormal = () => (etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
       ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
       : etat.phase === "casse"
         ? monnaie
@@ -4782,6 +4784,61 @@
       annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : nomme(chiffre, rang));
       if (etat.fini && typeof surFini === "function") surFini();
     }
+    // L'échange sous les yeux de l'élève (Gwenaël, 23/12/2026 : dix jetons
+    // qu'on touche et qui deviennent une dizaine) : les dix se rassemblent,
+    // deviennent le jeton de 10, qui va dans sa colonne ; à l'envers, le
+    // jeton part et s'ouvre en dix. Le tableau est déjà à jour dessous :
+    // rien n'attend la fin du mouvement.
+    const placeDe = el => {
+      const r = el.getBoundingClientRect();
+      const t = tableau.getBoundingClientRect();
+      // (La zone peut être réduite, `zoom` ; le bord du tableau ne compte pas.)
+      const z = t.width / tableau.offsetWidth || 1;
+      return {x: (r.left - t.left) / z, y: (r.top - t.top) / z};
+    };
+    const bouge = typeof window !== "undefined" && typeof Element !== "undefined" && typeof Element.prototype.animate === "function"
+      && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function volant(modele, images, duree, options) {
+      const v = modele.cloneNode(true);
+      v.classList.remove("est-venu", "a-casser", "dc-montre");
+      v.classList.add("dc-pion-volant");
+      v.setAttribute("aria-hidden", "true");
+      tableau.append(v);
+      const fin = () => v.remove();
+      const a = v.animate(images.map(([p, plus]) => Object.assign({transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${(plus && plus.taille) || 1})`}, plus && plus.opacity !== undefined ? {opacity: plus.opacity} : {}, plus && plus.offset !== undefined ? {offset: plus.offset} : {})), Object.assign({duration: duree, easing: "ease-in-out", fill: "both"}, options));
+      a.onfinish = fin;
+      a.oncancel = fin;
+    }
+    const apparaitre = (el, attente) => el.animate([{opacity: 0, offset: 0}, {opacity: 0, offset: .98}, {opacity: 1, offset: 1}], {duration: attente, fill: "backwards"});
+    const pionsDuRang = rang => [...tableau.querySelectorAll(`.dc-jetons-col[data-rang="${rang}"] .dc-pion:not(.est-parti)`)];
+    function avecRassemblement(rang, redessiner) {
+      const dix = bouge ? [...tableau.querySelectorAll(".dc-paquet .dc-pion")] : [];
+      const places = dix.map(placeDe);
+      redessiner();
+      const arrive = pionsDuRang(rang + 1).pop();
+      if (dix.length !== 10 || !arrive) return 0;
+      arrive.classList.remove("est-venu");
+      const milieu = {x: places.reduce((s, p) => s + p.x, 0) / 10, y: places.reduce((s, p) => s + p.y, 0) / 10};
+      dix.forEach((pion, i) => volant(pion, [[places[i], {opacity: 1, offset: 0}], [milieu, {opacity: 1, offset: .9}], [milieu, {opacity: 0, offset: 1}]], 650));
+      volant(arrive, [[milieu, {taille: .6, opacity: 0, offset: 0}], [milieu, {taille: 1.35, opacity: 1, offset: .3}], [milieu, {taille: 1.35, opacity: 1, offset: .5}], [placeDe(arrive), {opacity: 1, offset: 1}]], 900, {delay: 580});
+      apparaitre(arrive, 1480);
+      return 1700;
+    }
+    function avecOuverture(rang, redessiner) {
+      const parti = bouge ? pionsDuRang(rang).pop() : null;
+      const depuis = parti ? placeDe(parti) : null;
+      redessiner();
+      const dix = pionsDuRang(rang - 1).slice(-10);
+      if (!parti || dix.length !== 10) return;
+      const places = dix.map(placeDe);
+      const milieu = {x: places.reduce((s, p) => s + p.x, 0) / 10, y: places.reduce((s, p) => s + p.y, 0) / 10};
+      volant(parti, [[depuis, {opacity: 1, offset: 0}], [milieu, {taille: 1.35, opacity: 1, offset: .6}], [milieu, {taille: 1.35, opacity: 1, offset: .85}], [milieu, {taille: .8, opacity: 0, offset: 1}]], 900);
+      dix.forEach((pion, i) => {
+        pion.classList.remove("est-venu");
+        volant(pion, [[milieu, {opacity: 0, offset: 0}], [milieu, {opacity: 1, offset: .1}], [places[i], {opacity: 1, offset: 1}]], 600, {delay: 800});
+        apparaitre(pion, 1400);
+      });
+    }
     function echanger(rang) {
       if (etat.fini) return;
       const apres = jetonsGeste(jeu, {echange: rang}, regle);
@@ -4794,9 +4851,14 @@
       etat.venus.set(rang + 1, 1);
       etat.echanges.push(`${nomme(10, rang)} = ${nomme(1, rang + 1)}`);
       if (etat.fini) bloc.classList.add("est-finie");
-      dessiner();
+      const attente = avecRassemblement(rang, dessiner);
       annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : etat.echanges[etat.echanges.length - 1]);
-      if (etat.fini && typeof surFini === "function") surFini();
+      // (La réponse se demande quand le jeton de 10 est arrivé : avant, le
+      // tableau rapetisserait pendant le mouvement.)
+      if (etat.fini && typeof surFini === "function") {
+        if (attente) etat.suite = setTimeout(surFini, attente);
+        else surFini();
+      }
     }
     function casser(rang) {
       if (etat.fini) return;
@@ -4809,7 +4871,7 @@
       etat.venus.clear();
       etat.venus.set(rang - 1, 10);
       etat.echanges.push(`${nomme(1, rang)} = ${nomme(10, rang - 1)}`);
-      dessiner();
+      avecOuverture(rang, dessiner);
       annonce.annoncer(etat.echanges[etat.echanges.length - 1]);
     }
     // Un toucher dans le tableau : l'échange (sur la bonne colonne), sinon
@@ -4838,6 +4900,7 @@
       get montre() { return suivi.montre; },
       detruire() {
         clearTimeout(etat.refus);
+        clearTimeout(etat.suite);
         annonce.arreter();
       },
       mesurer() {},

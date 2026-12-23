@@ -1293,7 +1293,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    en pointillés. */
 .dc-jetons { width: 100%; --pion: 30px; }
 .dc-jetons.colonnes-4 { --pion: 26px; }
-.dc-jetons-tableau { display: grid; grid-template-columns: repeat(var(--colonnes, 3), minmax(0, 1fr)); gap: 8px; width: min(100%, 430px); margin: 8px auto 0; }
+.dc-jetons-tableau { position: relative; display: grid; grid-template-columns: repeat(var(--colonnes, 3), minmax(0, 1fr)); gap: 8px; width: min(100%, 430px); margin: 8px auto 0; }
 .dc-jetons-col { position: relative; display: flex; flex-direction: column; min-height: calc(var(--pion) * 3 + 50px); border: 2px solid #143451; border-radius: 12px; background: #fff; }
 .dc-jetons-col.apres-virgule::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: -7px; width: 3.5px; border-radius: 2px; background: #c62828; }
 .dc-jetons-col .tete { padding: 5px 2px 4px; border-radius: 10px 10px 0 0; background: #e3ecf2; color: #2c4a63; font-size: .74rem; font-weight: 850; line-height: 1.1; text-align: center; }
@@ -1301,6 +1301,8 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-jetons-col.a-echanger { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); cursor: pointer; }
 .dc-jetons-col.a-echanger:focus-visible { outline: 3px solid #0f6cf9; outline-offset: 3px; }
 .dc-pion.a-casser { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue); color: var(--blue); }
+/* Les jetons qui se rassemblent, ou qui s'ouvrent, par-dessus le tableau. */
+.dc-pion-volant { position: absolute; top: 0; left: 0; z-index: 3; margin: 0; pointer-events: none; }
 .dc-paquet { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, var(--pion)); gap: 3px; justify-content: center; padding: 3px; border: 3px dashed var(--blue); border-radius: 12px; }
 .dc-pion { box-sizing: border-box; display: grid; place-items: center; width: var(--pion); height: var(--pion); border: 2px solid #143451; border-radius: 50%; background: #fff; color: #143451; font-size: calc(var(--pion) * .36); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
 .dc-pion.l1 { font-size: calc(var(--pion) * .5); }
@@ -1312,6 +1314,11 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    les disques de Singapour). Celui qui arrive : vert, écrit en vert. */
 .dc-pion.est-venu { border: 3px solid var(--green); background: #fff; color: var(--green); animation: dc-referme .3s ease-out; }
 .dc-pion.est-parti { border: 2px dashed #8a9caa; background: repeating-linear-gradient(45deg, #fff 0 3px, #e6ecf1 3px 6px); color: #8a9caa; }
+/* Fini : la réserve ne sert plus, le tableau garde sa place pour être lu. */
+.dc-jetons.est-finie .dc-reserve { display: none; }
+.dc-jetons.est-finie .dc-jetons-col { min-height: calc(var(--pion) * 2 + 34px); }
+/* Les dix à échanger : colorés, comme le jeton qu'ils deviennent. */
+.dc-paquet .dc-pion, .dc-pion.dc-pion-volant { border: 2px solid #0755b8; background: #0755b8; color: #fff; animation: none; }
 .dc-reserve { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; margin: 10px auto 0; padding: 6px 12px; border: 2px dashed #9fb6c6; border-radius: 14px; }
 .dc-reserve-titre { color: #5b7286; font-size: .82rem; font-weight: 850; }
 .dc-reserve .dc-pion { --pion: 46px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
@@ -1329,7 +1336,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-monnaie .dc-jetons-col[data-rang="1"] .pile { grid-template-columns: repeat(2, auto); }
 .dc-monnaie .dc-pion.dc-piece { font-size: calc(var(--pion) * .36); }
 /* Deux colonnes : cinq pièces par ligne, un paquet de 10 fait deux lignes. */
-.dc-monnaie.colonnes-2 .dc-jetons-col .pile, .dc-monnaie.colonnes-2 .dc-paquet { grid-template-columns: repeat(5, var(--pion)); }
+.dc-jetons.colonnes-2 .dc-jetons-col .pile, .dc-jetons.colonnes-2 .dc-paquet { grid-template-columns: repeat(5, var(--pion)); }
 @media (prefers-reduced-motion: reduce) { .dc-pion.est-venu { animation: none; } }
 @media (max-width: 620px) {
   .dc-jetons { --pion: 27px; }

@@ -38490,8 +38490,26 @@
       colonnes: Object.freeze(colonnes), pas: Object.freeze(pas), consigne: pas[0].consigne, texte: calc, refus: null,
       traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${formaterNombre(r)}`})])});
   }
+  // Les jetons de 10 et de 1 après le boulier (Gwenaël, 23/12/2026 :
+  // « 32 plus 9, ça peut se faire avec des dizaines aussi ») : dix jetons de
+  // 1 s'échangent contre un jeton de 10, et l'inverse pour retirer.
+  const ETOILES_JETONS_ET_BOULIER = /^(A10-[12]|A4-[12]|A5-1|A6-1|A11-[24])$/;
+  function jetonsEnPlus(calcul) {
+    if (!calcul || !calcul.donnees || estTrou(calcul) || !ETOILES_JETONS_ET_BOULIER.test(`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`)) return null;
+    // (+ 9 et − 9 rangent leurs nombres autrement : `a`, ce qu'on ajoute ou retire.)
+    const {n, d = calcul.forme === "difference" ? -calcul.donnees.a : calcul.donnees.a, m = calcul.reponse} = calcul.donnees;
+    const a = Math.abs(d);
+    if (![n, d, m].every(Number.isInteger) || a < 1 || a > 99 || Math.min(n, m) < 1 || Math.max(n, m) < 10 || Math.max(n, m) > 100) return null;
+    const mot = d > 0 ? "Ajoute" : "Retire";
+    const pas = [[1, Math.floor(a / 10)], [0, a % 10]].filter(([, k]) => k > 0)
+      .map(([rang, chiffre]) => Object.freeze({rang, chiffre, consigne: fr(`${mot} ${f(chiffre * 10 ** rang)} : touche le bon jeton.`)}));
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({outil: "jetons", depart: n, rang: pas[0].rang, chiffre: pas[0].chiffre, signe: Math.sign(d), colonnes: Object.freeze(Math.max(n, m) > 99 ? [2, 1, 0] : [1, 0]), texte: calc,
+      pas: Object.freeze(pas), consigne: pas[0].consigne, refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+  }
   // Les outils à manipuler d'un calcul, un onglet chacun.
-  const manipulationsDe = calcul => [piecesDe(calcul), manipulationDe(calcul)].filter(Boolean);
+  const manipulationsDe = calcul => [piecesDe(calcul), manipulationDe(calcul), jetonsEnPlus(calcul)].filter(Boolean);
 
   // Quand l'écriture change dans l'entraînement (« ? + 56 = 100 » après des
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on

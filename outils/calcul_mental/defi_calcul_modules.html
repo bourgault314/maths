@@ -2587,6 +2587,9 @@
         aide.style.zoom = "";
         aide.classList.remove("sans-tableau");
         if ((window.innerWidth > 620 && !telephoneCouche()) || !carte.classList.contains("aide-glisse") || !carte.classList.contains("est-finie")) return;
+        // (La place gardée au-dessus du calcul pendant le geste ne compte
+        // plus : avec elle, le tableau fini rapetissait de moitié pour rien.)
+        $("expression").style.marginTop = $("annonce").style.marginTop = "";
         const reduire = () => {
           const trop = carte.scrollHeight - carte.clientHeight;
           const hauteur = aide.offsetHeight;
