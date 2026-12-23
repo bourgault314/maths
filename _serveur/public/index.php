@@ -445,6 +445,7 @@ try {
                  font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
   .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
+  .porte-ligne .ceinture-3d { flex: none; width: 46px; height: auto; margin-top: 3px; }
   .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
   .porte-ligne .medaille.bronze { background: #c98446; }
   .porte-ligne .medaille.argent { background: #c4ccd6; }
@@ -467,6 +468,8 @@ try {
     li.long:not(.en-paire) .porte .icone { width: 122px; }
     li.long:not(.en-paire) .porte-textes { min-width: 150px; }
     li.long:not(.en-paire) .monde-p { width: 22px; height: 22px; }
+    /* Le livre est posé bas dans son image : remonté face aux mots. */
+    .porte[data-cle="cours"] .icone { transform: translateY(-7%); }
   }
   /* Petit téléphone (moins de 360 px) : une porte par ligne, en longueur. */
   @media (max-width: 359px) {
@@ -585,12 +588,12 @@ try {
     <div class="jour-zone" id="jour-zone">
       <a class="jour-carte jour-direct" id="direct-lien" href="direct.php" hidden>
         <span class="jour-haut"><span class="jour-tete">En direct</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#fdf0e3"/><rect x="9" y="11" width="28" height="19" rx="3" fill="#fff" stroke="#063f86" stroke-width="2.4"/><path d="M19 36h8M23 30v6" stroke="#063f86" stroke-width="2.4" stroke-linecap="round"/><g fill="#f58220"><rect x="14" y="21" width="4" height="5" rx="1"/><rect x="21" y="16" width="4" height="10" rx="1"/><rect x="28" y="19" width="4" height="7" rx="1"/></g></svg></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/direct.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
         <span class="jour-bouton">Rejoindre la classe</span>
       </a>
       <a class="jour-carte" id="evaluation-lien" href="#" hidden>
         <span class="jour-haut"><span class="jour-tete">Aujourd’hui</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#fdf0e3"/><rect x="11" y="8" width="21" height="29" rx="3" fill="#fff" stroke="#063f86" stroke-width="2.4"/><path d="M16 16h11M16 22h11M16 28h6" stroke="#063f86" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 35.5l1.2-5.2 9.4-9.4 4 4-9.4 9.4z" fill="#f58220" stroke="#9a4b00" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
         <span class="jour-bouton">Commencer</span>
       </a>
       <section class="jour-carte" id="jour" aria-labelledby="jour-tete" hidden>
@@ -1701,6 +1704,21 @@ try {
     return svg;
   }
   const TAILLE_CEINTURE = 44;
+  // Les ceintures des portes, en 3D comme le reste (images/menu). Un nom sans
+  // image (« noire, 1er dan » prend la noire) garde le dessin de l'appli.
+  const CEINTURES_3D = ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"];
+  function imageCeinture(nom) {
+    const base = String(nom || "").toLowerCase().split(",")[0].trim();
+    if (!CEINTURES_3D.includes(base)) return null;
+    const img = document.createElement("img");
+    img.className = "ceinture-3d";
+    img.src = `images/menu/ceinture-${base}.webp?v=${VERSION_IMAGES}`;
+    img.width = 46;
+    img.height = 24;
+    img.alt = "";
+    img.decoding = "async";
+    return img;
+  }
   const majuscule = mot => mot.charAt(0).toUpperCase() + mot.slice(1);
 
   // Le monde de Solèy d'une jauge (elle peut venir de la copie de l'onglet :
@@ -1762,7 +1780,7 @@ try {
       const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
       const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
-      ligne.append(CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
+      ligne.append(imageCeinture(ceinture.court) || CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
       return ecrire(majuscule(ceinture.court), "Ceinture ");
     }
     if (cle === "defi-conversions") {
@@ -1772,7 +1790,7 @@ try {
       const gagnees = jauge.ceinturesConv.filter(x => x && x.gagnee);
       const portee = gagnees[gagnees.length - 1];
       const nom = portee ? texteCourt(portee.nom) : "blanche";
-      ligne.append(dessinCeintureConv(portee ? portee.couleur : "#ffffff", TAILLE_CEINTURE));
+      ligne.append(imageCeinture(nom) || dessinCeintureConv(portee ? portee.couleur : "#ffffff", TAILLE_CEINTURE));
       return ecrire(majuscule(nom), "Ceinture ");
     }
     if (cle === "splat") {
