@@ -30886,9 +30886,9 @@
     const proches = [[a, A], ...(forme === "es-quot" ? [] : [[b, B]])];
     const blocs = [...proches.map(([x, X]) => bL([`${f(x)} est proche de ${f(X)}.`], "orange")), bL([mT(`${f(A)} ${signe} ${f(B)} = `), mcK(f(r), proches.length)], "bleu")];
     // (J'écris : chaque nombre rond, puis le calcul ; dans le dessin, seul
-    // le résultat est caché. « 900 − 300 = » ne vient qu'une fois les nombres
+    // le résultat est caché. Une ligne vient à son tour ; « 900 − 300 = » ne vient qu'une fois les nombres
     // ronds trouvés : avant, la ligne les disait.)
-    const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")), Object.freeze(Object.assign({}, blocs[blocs.length - 1], {apparait: proches.length - 1}))];
+    const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")).map((l, i) => (i ? Object.freeze(Object.assign({}, l, {apparait: i - 1})) : l)), Object.freeze(Object.assign({}, blocs[blocs.length - 1], {apparait: proches.length - 1}))];
     const phrase = fr(`Regarde : ${proches.map(([x, X]) => `${f(x)} est proche de ${f(X)}`).join(", ")}. ${f(A)} ${signe} ${f(B)} = ${f(r)}.`);
     return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile(lignes), phrase,
       etapes: proches.map(([x, X]) => [`${f(x)} ≈ ?`, X]), consigne: "J’arrondis d’abord, puis je calcule."}, {modele, rare: 0});
