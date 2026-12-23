@@ -15,7 +15,7 @@ const morceau = (de, a) => page.slice(page.indexOf(de), page.indexOf(a, page.ind
 test("la jauge : le monde le plus loin où l'élève a joué", () => {
   const entree = page.slice(page.indexOf('global: "MathsGoSoleyParcours",'));
   const lecteur = new Function(`return ({${entree.slice(entree.indexOf("lecteur:"), entree.indexOf("\n      }\n") + 8)}}).lecteur;`)();
-  assert.equal(lecteur(P, P.creer()), null, "rien de réussi : pas de jauge");
+  assert.deepEqual(lecteur(P, P.creer()), {neuve: true, monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}, "rien de réussi : le premier monde, sans compteur à zéro (Gwenaël, 23/12/2026)");
   let p = P.noterVictoire(P.creer(), "lg01", {fruits: 0, pieces: 9}, "2026-12-01");
   assert.deepEqual(lecteur(P, p).monde, {id: "lagon", nom: "Le lagon"});
   p = P.noterOuverture(p, "pi01", "2026-12-02");

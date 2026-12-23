@@ -67,7 +67,7 @@ test("Nunito est servie par le suivi : copie exacte du site, préchargée, et ri
 test("la question « C'est toujours toi ? » ne change pas de police ; l'écran du code est en Nunito depuis le lot E", () => {
   const regles = style.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]*\{[^{}]*Nunito[^{}]*\}/g).map(r => r.trim());
   const selecteurs = regles.filter(r => !r.startsWith("@font-face")).map(r => r.slice(0, r.indexOf("{")));
-  assert.deepEqual(selecteurs.map(s => s.trim()), ["body:not(.sur-code) .entete, #ecran-espace, #ecran-cours", "#ecran-code"]);
+  assert.deepEqual(selecteurs.map(s => s.trim()), ["#ecran-espace, #ecran-cours", "#ecran-code"]);
   assert.doesNotMatch(style, /\.garde[^{]*\{[^}]*Nunito/);
   // L'écran du code garde son HTML (logo, titre, phrase, six cases).
   const code = page.slice(page.indexOf('<section id="ecran-code">'), page.indexOf('<section id="ecran-espace"'));
@@ -250,12 +250,12 @@ test("un progrès cette semaine : une petite flèche, son sens dit et écrit au 
   assert.equal(laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: ""}).progres, null);
 });
 
-test("SPLAT! et Mes cours : portes longues ; SPLAT! garde ses six mondes", () => {
+test("SPLAT! et Mes cours : des portes comme les autres ; SPLAT! garde ses six mondes", () => {
   const splat = laPorte("splat", {fait: 13, total: 40, bonus: "✨ 1 bonus", mondes: [1, 2, 3, 4, 5, 6].map(n => ({numero: n, etat: n < 3 ? "fini" : "vide"}))});
-  assert.equal(splat.li.className, "long");
+  assert.ok(!splat.li.className, "un rond comme les autres (23/12/2026)");
   assert.equal(splat.porte.tous().filter(n => /monde-p/.test(n.attributs.class || "")).length, 6);
   const cours = laPorte("cours", null);
-  assert.deepEqual([cours.li.className, cours.porte.id, cours.porte.href, cours.vu], ["long", "cours-lien", "#cours", "3 chapitres"]);
+  assert.deepEqual([cours.porte.id, cours.porte.href, cours.vu], ["cours-lien", "#cours", "3 chapitres"]);
 });
 
 test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent sur le blanc", () => {
@@ -275,18 +275,15 @@ test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent s
   }
 });
 
-test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte courte seule devient longue", () => {
+test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; au téléphone, la dernière d'un nombre impair est au milieu", () => {
   const espace = fonction("afficherEspace");
   assert.match(espace, /const rang = a => \(a\.cle === "cours" \? 0 : a\.cle === "splat" \? 2 : 1\);/);
-  // (07/12/2026 : avec SPLAT!, un nombre impair de cases met SPLAT! en case à côté de la dernière.)
-  assert.match(espace, /const splatEnPaire = courtes\.length % 2 === 1 && portes\.some\(a => a\.cle === "splat"\);/);
-  assert.match(espace, /if \(appli\.cle === "splat" && splatEnPaire\) li\.classList\.add\("en-paire"\);/);
-  assert.match(espace, /else if \(!splatEnPaire && courtes\.length % 2 && appli === courtes\[courtes\.length - 1\]\) li\.classList\.add\("long"\);/);
-  assert.match(style, /#applis > li\.long\.en-paire \{ grid-column: auto; \}/);
+  assert.match(espace, /if \(portes\.length % 2 && appli === portes\[portes\.length - 1\]\) li\.classList\.add\("long"\);/);
+  assert.match(style, /#applis > li\.long \{ grid-column: 1 \/ -1; justify-self: center; width: calc\(50% - 7px\); \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
-  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 20px; \}/);
-  assert.match(style, /@media \(max-width: 359px\) \{\n\s*#applis \{ grid-template-columns: minmax\(0, 1fr\); gap: 10px; \}/, "petit téléphone : une porte par ligne");
+  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 34px 22px; margin-top: 38px; \}/);
+  assert.match(style, /\n {2}#applis \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, "au téléphone, deux par rangée");
 });
 
 test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et seulement pour des applis connues", () => {
@@ -312,5 +309,9 @@ test("Ma semaine : sept coupelles qui tiennent à 320 px ; aujourd'hui, un petit
     assert.ok(7 * r + 6 * entre <= l - marges + .01, `${l} px : ça déborde`);
     assert.ok(r >= 30, `${l} px : des coupelles de ${r} px`);
   }
-  for (const nom of ["jour-fait", "jour-vide", "jour-avenir"]) assert.ok(page.includes(`"${nom}"`), nom);
+  // Retour de Gwenaël (23/12/2026) : un jour passé sans travail et un jour à
+  // venir avaient deux creux différents. Une seule coupelle vide désormais.
+  assert.ok(page.includes('boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));'));
+  assert.doesNotMatch(page, /jour-avenir/);
+  assert.doesNotMatch(style, /\.avenir/, "rien ne distingue un jour à venir");
 });
