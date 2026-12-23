@@ -600,6 +600,7 @@
       const REQUETE = new URLSearchParams(window.location.search);
       // L'étoile d'essai du nouveau « J'apprends » (23/12/2026) : rien ne
       // change sans cette adresse.
+      const ETOILE_ESSAI = (/^([A-Z]\d+)-(\d+)$/.exec(REQUETE.get("etoile") || "") || ["", "R3", "1"]).slice(1).map((v, i) => (i ? Number(v) : v));
       const ESSAI_TYPES = Boolean(TYPES) && (REQUETE.get("essai-types") === "1" || window.MATHSGO_ESSAI_TYPES === true);
       const CLE_PROF = "mathsgo-defi-calcul-prof";
       function cleProfDansOnglet() {
@@ -2613,7 +2614,7 @@
 
       function show(name) {
         // (L'étoile d'essai : pas de carte, on revient à la liste des types.)
-        if (ESSAI_TYPES && name === ACCUEIL) { ouvrirTypes("R3", 1); return; }
+        if (ESSAI_TYPES && name === ACCUEIL) { ouvrirTypes(...ETOILE_ESSAI); return; }
         ECRANS.forEach(id => { $(id).hidden = id !== name; });
         if (name !== ACCUEIL) fermerPanneau(false);
         document.body.classList.toggle("challenge-playing", name === "play");
@@ -7392,7 +7393,7 @@
       // defi_calcul_types.js. À l'essai : les marques restent sur l'appareil,
       // rien ne part au serveur.
       const CLE_TYPES = "mathsgo-defi-calcul-essai-types";
-      const aDesTypes = cle => ESSAI_TYPES && Boolean(TYPES.typesDe(cle));
+      const aDesTypes = () => ESSAI_TYPES;
       let japEcran = null; // {nom: "liste" | "montre" | "cours", module, niveau}
       let memoireTypes = null; // {marques: {clé: {numéro: compteur}}, montres: {clé: [numéros]}}
       function typesGardes() {
@@ -7413,7 +7414,7 @@
       function noterTypesDeTentative(serie) {
         const cle = cleDe(serie.module, serie.niveau);
         if (!aDesTypes(cle)) return;
-        typesGardes().marques[cle] = TYPES.marquerTentative(cle, marquesDe(cle), serie.reponses.map(r => ({forme: r.calcul.forme, juste: r.juste})));
+        typesGardes().marques[cle] = TYPES.marquerTentative(cle, marquesDe(cle), serie.reponses.map(r => ({axes: CORE.axesDuJeTente(cle, r.calcul), juste: r.juste})));
         garderTypes();
       }
 
@@ -7459,6 +7460,13 @@
         $("jap-tete").querySelector("b").focus?.({preventScroll: true});
       }
 
+      // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
+      function couperApres(element) {
+        const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ");
+        element.style.whiteSpace = "normal";
+      }
+
       // La liste des types. `fait` : le type qu'il vient de finir.
       function ouvrirTypes(id, n, {fait = null, rate = null} = {}) {
         const cle = cleDe(id, n);
@@ -7473,13 +7481,17 @@
           const coche = document.createElement("i");
           coche.textContent = marque === "ok" ? "✓" : "";
           const nom = document.createElement("span");
-          AIDES.ecrireTexte(nom, type.exemple, {insecable});
+          const dit = types.length > 1 ? type.nom : nomCompetence(id, n);
+          const exemple = exempleEcrit(calculDExemple(cle, type));
+          if (dit) { const b = document.createElement("b"); ecrireAvecFractions(b, soude(dit)); nom.append(b); }
+          if (exemple) { const e = document.createElement("small"); AIDES.ecrireTexte(e, exemple, {insecable}); nom.append(e); }
+          nom.className = dit ? "nomme" : "";
           const suite = document.createElement("em");
           suite.textContent = marque === "revoir" ? "à revoir" : "";
           const fleche = document.createElement("i");
           fleche.className = "fleche";
           fleche.textContent = "›";
-          b.setAttribute("aria-label", `${type.exemple}${marque === "ok" ? ", réussi" : marque === "revoir" ? ", à revoir" : ""}`);
+          b.setAttribute("aria-label", `${dit || exemple}${marque === "ok" ? ", réussi" : marque === "revoir" ? ", à revoir" : ""}`);
           b.append(coche, nom, suite, fleche);
           liste.append(b);
         });
@@ -7493,37 +7505,83 @@
         // (À l'essai seulement : recommencer comme la première fois.)
         if (!debut) liste.append(japBouton("Essai : tout effacer", "jap-effacer", () => { memoireTypes = {marques: {}, montres: {}}; garderTypes(); ouvrirTypes(id, n); }));
         montrerJap({nom: "liste", module: id, niveau: n}, "J’apprends", liste, boutons);
+        // (Un exemple long rapetisse, puis passe à la ligne.)
+        liste.querySelectorAll("small").forEach(e => {
+          const large = () => e.scrollWidth > e.clientWidth + 1;
+          for (let taille = parseFloat(getComputedStyle(e).fontSize); taille > 13 && large(); taille -= 1) e.style.fontSize = `${taille - 1}px`;
+          if (large()) { e.style.fontSize = ""; couperApres(e); }
+        });
         $("game-menu").setAttribute("aria-label", "Revenir à la carte");
       }
 
       // « On te montre » : l'exemple de la liste, fait, son dessin et sa phrase.
+      const EXEMPLES_DES_TYPES = new Map();
       function calculDExemple(cle, type) {
-        const net = t => String(t).replace(/\s/g, "");
-        for (let graine = 1; graine <= 200; graine += 1) {
-          for (const c of CORE.casDApprendre(cle, {graine})) {
-            const trouve = c.calculs.find(x => net(x.texte) === net(`${type.exemple} = □`));
-            if (trouve) return trouve;
-          }
-        }
-        return null;
+        const place = `${cle} ${type.n}`;
+        if (!EXEMPLES_DES_TYPES.has(place)) EXEMPLES_DES_TYPES.set(place, trouverExemple(cle, type));
+        return EXEMPLES_DES_TYPES.get(place);
       }
+      function trouverExemple(cle, type) {
+        const net = t => String(t).replace(/\s/g, "");
+        const apprends = CORE.niveauDe(cle).niveau.apprends;
+        const lecon = apprends && apprends.calculs ? apprends.calculs.montre : null;
+        if (!type.exemple && lecon) return Object.assign({}, lecon, {module: lecon.module, niveau: Number(cle.split("-")[1])});
+        // (Le calcul écrit dans la table ; s'il ne se tire plus, un autre du type.)
+        let sinon = null;
+        for (let graine = type.graine || 1; graine <= (type.graine || 1) + 40; graine += 1) {
+          for (const c of CORE.casDApprendre(cle, {graine})) {
+            if (!TYPES.estDuType(type, c.axes)) continue;
+            const trouve = c.calculs.find(x => net(x.texte) === net(type.exemple || ""));
+            if (trouve) return trouve;
+            sinon = sinon || c.calculs[0];
+          }
+          if (sinon && !type.exemple) break;
+        }
+        return sinon;
+      }
+      const exempleEcrit = calcul => (calcul ? calcul.texte.replace(/(\s*;\s*𝑥)?\s*=\s*□$/, "") : "");
       function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
         const cle = cleDe(id, n);
         const calcul = calculDExemple(cle, type);
         if (!calcul) { action(); return; }
         const zone = document.createElement("div");
         zone.className = "jap-exemple";
-        const ligne = document.createElement("p");
+        // (Le calcul corrigé, le dessin rempli et la phrase : les mêmes que
+        // dans « Mes erreurs ». Sans phrase de méthode, celle de la leçon.)
+        const corrige = {calcul, juste: false, passe: true, valeur: null};
+        const ligne = document.createElement("div");
         ligne.className = "jap-calcul";
-        AIDES.ecrireTexte(ligne, calcul.texte.replace("□", CORE.formaterNombre(calcul.reponse)), {insecable});
-        const image = document.createElement("div");
-        image.className = "dc-aide";
-        image.innerHTML = AIDES.dessinerImage(pourEcran(CORE.imageDe(calcul)));
-        const phrase = document.createElement("p");
-        phrase.className = "jap-phrase";
-        AIDES.ecrireTexte(phrase, soude(type.phrase), {insecable});
-        zone.append(ligne, image, phrase);
+        ligne.append(listeDesErreurs([corrige])[1].querySelector(".correction-expression"));
+        zone.append(ligne);
+        const {image: rempli, texte} = correctionDe(corrige, {module: id, niveau: n});
+        const image = rempli || CORE.imageDe(calcul);
+        if (image) {
+          const dessin = document.createElement("div");
+          dessin.className = "dc-aide";
+          dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
+          zone.append(dessin);
+        }
+        const auCP = CORE.carte().lignes.some(l => l.etage === 1 && l.cles.includes(cle));
+        const lecon = CORE.niveauDe(cle).niveau.apprends;
+        // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
+        // besoin de la phrase de la leçon en plus.)
+        const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution ? lecon.represente.solution.phrase || "" : "";
+        const dit = auCP ? "" : type.phrase || texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1");
+        if (dit) {
+          const phrase = document.createElement("p");
+          phrase.className = "jap-phrase";
+          AIDES.ecrireTexte(phrase, dit);
+          zone.append(phrase);
+        }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
+        // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
+        // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
+        const ecrit = ligne.firstChild;
+        const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
+        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+        if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        const dessin = zone.querySelector(".dc-aide");
+        if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la
@@ -7545,21 +7603,39 @@
         zone.className = "jap-cours";
         zone.append(carteDeLaFiche(cleDe(id, n)));
         montrerJap({nom: "cours", module: id, niveau: n}, "À retenir", zone, boutons, false);
+        // (Une carte un peu trop haute ou trop large se serre, jusqu'aux
+        // quatre cinquièmes ; au-delà, elle défile.)
+        const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
+        for (let z = 0.96; z > 0.78 && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
       }
 
       // Les onglets d'un type : ses aides (celles qui dessinent ses calculs),
       // de la plus concrète à la plus abstraite, puis « Sans aide ».
-      const NOMS_ONGLETS = Object.freeze({"jetons-relatifs": "Jetons", "droite-relatifs": "Droite"});
-      function aidesDuCalcul(calcul) {
-        const nom = (outil, sinon) => NOMS_ONGLETS[outil] || sinon;
+      function aidesDuCalcul(cle, calcul) {
         const aides = [];
+        const poser = (outil, etape, manip = false) => {
+          const nom = TYPES.nomDeLAide(cle, outil, {manip});
+          if (!aides.some(a => a.nom === nom && a.manip === manip)) aides.push({etape, manip, nom, outil});
+        };
         const manip = CORE.manipulationDe(calcul);
-        if (manip) aides.push({etape: {type: "manip"}, cle: `manip:${manip.outil}`, nom: nom(manip.outil, "Je manipule")});
-        if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); aides.push({etape: {type: "image", outil}, cle: `image:${outil}`, nom: nom(outil, "Schéma")}); }
-        CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); aides.push({etape: {type: "facon", facon, outil}, cle: `facon:${outil}`, nom: nom(outil, "Autre schéma")}); });
+        if (manip) poser(manip.outil, {type: "manip"}, true);
+        if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); poser(outil, {type: "image", outil}); }
+        CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); poser(outil, {type: "facon", facon, outil}); });
         return aides;
       }
-      const aideDansOnglet = (serie, calcul, onglet) => aidesDuCalcul(calcul).find(a => a.cle === serie.aides[onglet].cle) || null;
+      // Les onglets d'un type. Un seul dessin par calcul : un seul onglet,
+      // même si l'outil change d'un calcul à l'autre (« Schéma » alors) ;
+      // deux dessins pour un même calcul : un onglet par dessin.
+      function ongletsDuType(cle, calculs) {
+        const listes = calculs.map(c => aidesDuCalcul(cle, c));
+        const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip}));
+        const noms = [...new Set(listes.flat().filter(a => !a.manip).map(a => a.nom))];
+        const plusieurs = listes.some(l => l.filter(a => !a.manip).length > 1);
+        const dessins = plusieurs ? noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b)).map(nom => ({manip: false, nom, de: a => !a.manip && a.nom === nom}))
+          : noms.length ? [{manip: false, nom: noms.length > 1 ? "Schéma" : noms[0], de: a => !a.manip}] : [];
+        return [...manips.slice(0, 1), ...dessins];
+      }
+      const aideDansOnglet = (serie, calcul, onglet) => aidesDuCalcul(cleDe(serie.module, serie.niveau), calcul).find(serie.aides[onglet].de) || null;
       // L'aide la plus proche de « Sans aide » qui sait dessiner ce calcul.
       function aideProche(serie, calcul) {
         for (let i = serie.aides.length - 1; i >= 0; i -= 1) if (aideDansOnglet(serie, calcul, i)) return i;
@@ -7575,20 +7651,29 @@
           montrerExemple(id, n, type, "À moi", () => commencerType(id, n, type));
           return;
         }
+        // Les cas du type (ceux de J'apprends, les ratés de « Je tente »
+        // d'abord), puis des calculs en plus pour chacun.
         const net = t => String(t).replace(/\s/g, "");
-        const reserve = {};
-        for (let tour = 0; tour < 4; tour += 1) {
-          CORE.casDApprendre(cle, {graine: nouvelleGraine()}).forEach(c => c.calculs.forEach(calcul => {
-            if (!type.cas.includes(calcul.forme) || net(calcul.texte) === net(`${type.exemple} = □`)) return;
-            const tas = reserve[calcul.forme] || (reserve[calcul.forme] = new Map());
-            if (!tas.has(calcul.texte)) tas.set(calcul.texte, calcul);
-          }));
+        const exemple = calculDExemple(cle, type);
+        const parCoeur = CORE.niveauDe(cle).niveau.type === "F" || Boolean(exemple && CORE.faitDeTentative(cle, exemple));
+        const reserve = new Map();
+        for (let tour = 0; tour < 4 || !reserve.size; tour += 1) {
+          if (tour > 40) return;
+          CORE.casDApprendre(cle, {graine: nouvelleGraine()}).forEach(c => {
+            if (!TYPES.estDuType(type, c.axes)) return;
+            if (!reserve.has(c.cle)) { if (tour > 0 && reserve.size) return; reserve.set(c.cle, new Map()); }
+            const tas = reserve.get(c.cle);
+            c.calculs.forEach(calcul => { if (!tas.has(calcul.texte)) tas.set(calcul.texte, calcul); });
+          });
         }
-        const aides = [];
-        Object.values(reserve).forEach(tas => [...tas.values()].slice(0, 12).forEach(calcul => aidesDuCalcul(calcul).forEach(a => { if (!aides.some(b => b.cle === a.cle)) aides.push(a); })));
+        // (L'exemple qu'il vient de voir ne se redemande pas, sauf s'il est
+        // seul dans son cas : un fait par cœur.)
+        reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(t) === net(exemple.texte)).forEach(t => tas.delete(t)); });
+        const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
+        const cas = [...reserve.keys()];
         const serie = {genre: "apprends", module: id, niveau: n, lecon: CORE.niveauDe(cle).niveau.apprends, outil: "aucun", index: 0, reponses: [], questions: [],
-          type, aides, reserve: Object.fromEntries(Object.entries(reserve).map(([forme, tas]) => [forme, [...tas.values()]])), dejaPoses: new Set(),
-          points: TYPES.commencer({aides: aides.length, cas: type.cas, seul})};
+          type, aides, reserve: Object.fromEntries([...reserve].map(([c, tas]) => [c, [...tas.values()]])), dejaPoses: new Set(),
+          points: TYPES.commencer({aides: aides.length, cas, seul, parCoeur})};
         serie.casListe = [];
         serie.questions.push(nouveauCalcul(serie));
         demarrerSerie(serie, state.origine === "intro" ? "seance" : state.origine);
@@ -7597,9 +7682,12 @@
       // qu'il en reste, et que l'aide sait dessiner.
       function nouveauCalcul(serie, dernier = null) {
         const etat = serie.points;
-        const cas = TYPES.prochainCas(etat, dernier);
         const seul = TYPES.estSeul(etat);
-        const bons = serie.reserve[cas].filter(c => seul || aideDansOnglet(serie, c, etat.ici));
+        const bonsDe = c => serie.reserve[c].filter(x => seul || aideDansOnglet(serie, x, etat.ici));
+        let cas = TYPES.prochainCas(etat, dernier);
+        // (Un cas que cette aide ne dessine pas : le suivant qu'elle dessine.)
+        if (!bonsDe(cas).length) cas = [...etat.cas.slice(etat.cas.indexOf(cas)), ...etat.cas].find(c => bonsDe(c).length);
+        const bons = bonsDe(cas);
         let restent = bons.filter(c => !serie.dejaPoses.has(c.texte));
         if (!restent.length) { bons.forEach(c => serie.dejaPoses.delete(c.texte)); restent = bons; }
         // (La première de plusieurs aides se fait à la main, un geste par
@@ -7612,7 +7700,7 @@
         const avant = serie.questions.length ? serie.questions[serie.questions.length - 1].calcul : null;
         const calcul = restent.find(c => !avant || (c.texte !== avant.texte && String(c.reponse) !== String(avant.reponse))) || restent[0];
         serie.dejaPoses.add(calcul.texte);
-        return questionDOnglet(serie, calcul, {});
+        return questionDOnglet(serie, calcul, {casCle: cas});
       }
       function questionDOnglet(serie, calcul, plus) {
         const seul = TYPES.estSeul(serie.points);
@@ -7621,13 +7709,19 @@
       }
       function reposerQuestion(serie) {
         const q = serie.questions[serie.index];
-        serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {aideVue: aEuUneAide(serie, q), reprise: q.reprise, pasEncore: q.pasEncore});
+        serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {casCle: q.casCle, aideVue: aEuUneAide(serie, q), reprise: q.reprise, pasEncore: q.pasEncore});
         renderQuestion();
         ajusterEchelle();
       }
       // Il a regardé une aide pendant ce calcul : il l'a demandée, ou il a
       // commencé à s'en servir (l'aide arrivée toute seule ne compte pas).
       const aEuUneAide = (serie, q) => Boolean(q.aideVue || q.reprise || (q.role === "dessin" && (q.etape > 0 || (q.tapes && q.tapes.length))));
+      // La phrase de méthode (les 261 du 19/12) arrive quand il en a besoin :
+      // avec l'aide, après une erreur ou s'il la demande. Pas au CP.
+      function phraseDAide(calcul, erreur = false) {
+        const phrase = CORE.rappelDe(calcul) || "";
+        return erreur ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
+      }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
         const serie = state.serie;
@@ -7645,7 +7739,8 @@
         const aide = aEuUneAide(serie, q) || onglet < etat.aides;
         etat.ici = onglet;
         etat.deSuite = 0;
-        serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {aideVue: aide, reprise: q.reprise && onglet < etat.aides});
+        serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {casCle: q.casCle, aideVue: aide, reprise: q.reprise && onglet < etat.aides,
+          pasEncore: onglet < etat.aides ? (q.reprise ? q.pasEncore : phraseDAide(q.calcul)) : ""});
         renderQuestion();
         ajusterEchelle();
       }
@@ -7653,7 +7748,7 @@
         const etat = serie.points, q = serie.questions[serie.index];
         const juste = serie.reponses[serie.reponses.length - 1].juste;
         state.waitingForContinue = false;
-        const suite = TYPES.repondre(etat, {juste, aideVue: Boolean(q.aideVue), reprise: Boolean(q.reprise)});
+        const suite = TYPES.repondre(etat, {juste, cas: q.casCle, aideVue: Boolean(q.aideVue), reprise: Boolean(q.reprise)});
         const cle = cleDe(serie.module, serie.niveau);
         if (suite === "fini") {
           marquerType(cle, serie.type.n, "ok");
@@ -7670,11 +7765,11 @@
         if (suite === "aide") {
           const onglet = aideProche(serie, q.calcul);
           etat.ici = onglet < 0 ? etat.aides : onglet;
-          serie.questions.push(onglet < 0 ? nouveauCalcul(serie, q.calcul.forme)
-            : questionDOnglet(serie, q.calcul, {reprise: true, pasEncore: "Pas encore. Cherche avec l’aide."}));
+          serie.questions.push(onglet < 0 ? nouveauCalcul(serie, q.casCle)
+            : questionDOnglet(serie, q.calcul, {casCle: q.casCle, reprise: true, pasEncore: phraseDAide(q.calcul, true)}));
         } else {
           if (serie.ongletVoulu !== undefined) { etat.ici = serie.ongletVoulu; etat.deSuite = 0; delete serie.ongletVoulu; }
-          serie.questions.push(nouveauCalcul(serie, q.calcul.forme));
+          serie.questions.push(nouveauCalcul(serie, q.casCle));
         }
         serie.index = serie.questions.length - 1;
         serie.total = serie.questions.length;
@@ -7698,7 +7793,9 @@
           const texte = document.createElement("span");
           texte.textContent = nom;
           const points = document.createElement("i");
-          points.append(...Array.from({length: places}, (_, k) => {
+          // (Plus de 5 places : le numéro, à la place des points.)
+          if (places > 5) points.textContent = point < 0 ? "" : `${point + 1} sur ${places}`;
+          else points.append(...Array.from({length: places}, (_, k) => {
             const u = document.createElement("u");
             u.className = k === point ? "la" : "";
             return u;
@@ -10141,7 +10238,7 @@
           majMomentEncore(question);
         } else if (serie.points) {
           // (Le nouveau « J'apprends » : les onglets disent où il en est.)
-          if (question.pasEncore) { $("annonce").textContent = question.pasEncore; $("annonce").hidden = false; }
+          if (question.pasEncore) { AIDES.ecrireTexte($("annonce"), question.pasEncore); $("annonce").hidden = false; }
           montrerOutil(question);
           majOnglets();
         } else if (estEntrainement(serie)) {
@@ -11810,6 +11907,8 @@
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
             b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            // (« 9 × □ = −36 » : « 9 × (−4) », jamais deux signes de suite.)
+            if (!partie && /^−/.test(b.textContent) && /[×÷+−]\s*□/.test(reponse.calcul.texte)) b.textContent = `(${b.textContent})`;
             return b;
           };
           expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));
@@ -12512,7 +12611,7 @@
           ouvrirPanneau(id, n, document.querySelector(`#carte-lignes [data-cle="${cleDe(id, n)}"]`));
         }
       }
-      if (ESSAI_TYPES) ouvrirTypes("R3", 1);
+      if (ESSAI_TYPES) ouvrirTypes(...ETOILE_ESSAI);
     })();
   </script>
 </body>

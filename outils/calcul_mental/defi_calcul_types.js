@@ -1,11 +1,13 @@
-/* Défi calcul — « J'apprends » par types de calculs (étoile d'essai, 23/12/2026).
+/* Défi calcul — « J'apprends » par types de calculs (23/12/2026).
  *
  * Rien ne touche à l'écran ici : les types d'une étoile, et le compte des
  * points d'un type. La page (defi_calcul_modules.html) dessine et joue.
  *
- *   un type  une ligne de la liste (« 3 − (−4) »), avec un numéro FIXE ;
- *   un cas   ce que J'apprends fait déjà passer (CORE.casDApprendre), reconnu
- *            à l'écriture du calcul ; un type en a un ou plusieurs.
+ *   un type  une ligne de la liste (« 3 − (−4) »), avec un numéro FIXE
+ *            (gardé avec les marques : ne jamais le réutiliser) ;
+ *   un cas   ce que J'apprends fait déjà passer (CORE.casDApprendre) ; un
+ *            type en a un ou plusieurs, reconnus à leurs axes ;
+ *   une étoile absente de TYPES n'a qu'une règle : une seule ligne.
  *
  * Règles de Gwenaël (23/12/2026) : 2 places sous chaque aide, puis « Sans
  * aide » (une place pour CHAQUE cas, et deux au moins). UN SEUL point, à la
@@ -20,22 +22,408 @@
   const POINTS = 2;
   const FAUX_PERMIS = 4;
 
-  const TYPES = Object.freeze({
-    "R3-1": Object.freeze([
-      {n: 1, exemple: "3 − (−4)", cas: ["r-moins-neg"], phrase: "− (−4), c’est + 4."},
-      {n: 2, exemple: "9 − (+3)", cas: ["r-pos-moins-pos"], phrase: "− (+3), c’est − 3."},
-      {n: 3, exemple: "−4 − (−7)", cas: ["r-neg-moins-neg", "r-res-neg"], phrase: "− (−7), c’est + 7."},
-      {n: 4, exemple: "−5 − (+3)", cas: ["r-neg-moins-pos"], phrase: "− (+3), c’est − 3."}
-    ].map(type => Object.freeze(Object.assign(type, {cas: Object.freeze(type.cas)}))))
+  // `axes` : un calcul est du type s'il porte l'un d'eux (CORE.axesDuJeTente).
+  // L'exemple d'« On te montre » : celui de la leçon, sauf si le type en
+  // écrit un, tiré avec cette graine.
+  const TABLE = {
+    "R3-1": [
+      {n: 1, nom: "", axes: ["écriture r-moins-neg"], exemple: "3 − (−4) = □", graine: 1, phrase: "− (−4), c’est + 4."},
+      {n: 2, nom: "", axes: ["écriture r-pos-moins-pos"], exemple: "9 − (+3) = □", graine: 1, phrase: "− (+3), c’est − 3."},
+      {n: 3, nom: "", axes: ["écriture r-neg-moins-neg", "écriture r-res-neg"], exemple: "−4 − (−7) = □", graine: 1, phrase: "− (−7), c’est + 7."},
+      {n: 4, nom: "", axes: ["écriture r-neg-moins-pos"], exemple: "−5 − (+3) = □", graine: 1, phrase: "− (+3), c’est − 3."}
+    ],
+    "A1-3": [
+      {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
+      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3}
+    ],
+    "M1-4": [
+      {n: 1, nom: "Moitié", axes: ["sorte 0"]},
+      {n: 2, nom: "Retrouver le nombre de départ", axes: ["sorte 1"], exemple: "moitié de □ = 41", graine: 1}
+    ],
+    "M2-2": [
+      {n: 1, nom: "Multiplier par 10, 100, 1 000", axes: ["sorte 0","sorte 3","sorte 2"]},
+      {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "8 270 ÷ 10 = □", graine: 3}
+    ],
+    "C3-1": [
+      {n: 1, nom: "Une seule opération", axes: ["sorte 0","sorte 2","sorte 1"]},
+      {n: 2, nom: "Calculer d’abord un côté", axes: ["sorte 3"], exemple: "42 − 36 = □ ÷ 4", graine: 3}
+    ],
+    "C3-2": [
+      {n: 1, nom: "Avec +", axes: ["sorte 0"]},
+      {n: 2, nom: "Avec −", axes: ["sorte 1"], exemple: "266 − 13 = □ − 16", graine: 2}
+    ],
+    "F5-2": [
+      {n: 1, nom: "Recomposer", axes: ["sorte 0"]},
+      {n: 2, nom: "Encadrer", axes: ["sorte 2"], exemple: "□ < 16/9 < □", graine: 2},
+      {n: 3, nom: "Décomposer", axes: ["sorte 1"], exemple: "56/9 = □ + □/9", graine: 1}
+    ],
+    "F8-3": [
+      {n: 1, nom: "Couper un entier", axes: ["sorte 2","sorte 3"]},
+      {n: 2, nom: "Même dénominateur", axes: ["sorte 0","sorte 1"], exemple: "7/8 + 2/8 = □/8", graine: 1}
+    ],
+    "C3-3": [
+      {n: 1, nom: "Avec +", axes: ["sorte 0"]},
+      {n: 2, nom: "Avec −", axes: ["sorte 1"], exemple: "358 − 85 = □ − 82", graine: 1}
+    ],
+    "F9-3": [
+      {n: 1, nom: "Même dénominateur", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Avec des entiers", axes: ["sorte 3"], exemple: "(1 + 1/6) + (2 + 1/3) = 3 + □/6", graine: 1}
+    ],
+    "P7-4": [
+      {n: 1, nom: "Diviser", axes: ["sorte 0","sorte 1"], exemple: "5 m → 35 € ; 1 m → □ €", graine: 1},
+      {n: 2, nom: "Ajouter", axes: ["sorte 2"], exemple: "6 kg → 18 € ; 3 kg → 9 € ; 9 kg → □ €", graine: 1},
+      {n: 3, nom: "Passer par 1", axes: ["sorte 3"]}
+    ],
+    "F11-2": [
+      {n: 1, nom: "La fraction est un quotient", axes: ["écriture quotient","écriture division","écriture quotient-numerateur"], exemple: "18/9 = □", graine: 1},
+      {n: 2, nom: "Fois le dénominateur", axes: ["écriture produit","écriture fraction","écriture fraction-gauche"]}
+    ],
+    "P7-1": [
+      {n: 1, nom: "Multiplier ou diviser", axes: ["sorte 0","sorte 1"], exemple: "9 → 18 ; 27 → □", graine: 1},
+      {n: 2, nom: "Passer par une autre valeur", axes: ["sorte 2"]},
+      {n: 3, nom: "Ajouter", axes: ["sorte 3"], exemple: "2 → 8 ; 5 → 20 ; 7 → □", graine: 1}
+    ],
+    "P1-1": [
+      {n: 1, nom: "Pourcentage et décimal", axes: ["sorte 0"]},
+      {n: 2, nom: "17 sur 25", axes: ["sorte 1"], exemple: "9 sur 10, c’est □ %.", graine: 1}
+    ],
+    "F11-4": [
+      {n: 1, nom: "Une seule part", axes: ["sorte 0","sorte 3"], exemple: "1/8 de □ = 4", graine: 1},
+      {n: 2, nom: "Plusieurs parts", axes: ["sorte 1","sorte 2"]}
+    ],
+    "D16-1": [
+      {n: 1, nom: "Estimer", axes: ["sorte 0"]},
+      {n: 2, nom: "Avec un produit connu", axes: ["sorte 1"], exemple: "34 × 43 = 1 462, donc 3,4 × 4,3 = □", graine: 1}
+    ],
+    "P2-1": [
+      {n: 1, nom: "Une seule part", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "75 %", axes: ["sorte 2"], exemple: "75 % de 24 = □", graine: 1}
+    ],
+    "D14-3": [
+      {n: 1, nom: "Ajouter", axes: ["sorte 0"]},
+      {n: 2, nom: "Soustraire", axes: ["sorte 1"], exemple: "6,8 − 6,26 = □", graine: 7},
+      {n: 3, nom: "Multiplier", axes: ["sorte 2"], exemple: "3,96 × 10 = □", graine: 2}
+    ],
+    "R1-1": [
+      {n: 1, nom: "L’opposé", axes: ["sorte 3"], exemple: "l’opposé de −4 = □", graine: 1},
+      {n: 2, nom: "Avancer ou reculer", axes: ["sorte 1","sorte 0","sorte 2"]}
+    ],
+    "R2-1": [
+      {n: 1, nom: "Signes contraires", axes: ["sorte 3","sorte 2","sorte 1"]},
+      {n: 2, nom: "Même signe", axes: ["sorte 0"], exemple: "−7 + (−3) = □", graine: 2}
+    ],
+    "R2-2": [
+      {n: 1, nom: "Ajouter", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Soustraire", axes: ["sorte 2"], exemple: "−1,25 − (−0,5) = □", graine: 1}
+    ],
+    "R4-2": [
+      {n: 1, nom: "Trou dans une addition", axes: ["sorte 2","sorte 0","sorte 3"]},
+      {n: 2, nom: "Trou dans une soustraction", axes: ["sorte 1"], exemple: "1 − □ = 4", graine: 2}
+    ],
+    "X1-3": [
+      {n: 1, nom: "Les cubes", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Un carré dans un calcul", axes: ["sorte 2","sorte 3"], exemple: "3² + 3 = □", graine: 1}
+    ],
+    "D13-1": [
+      {n: 1, nom: "× 0,5", axes: ["sorte 0","sorte 2"]},
+      {n: 2, nom: "× 0,25", axes: ["sorte 1","sorte 3"], exemple: "12 × 0,25 = □", graine: 1}
+    ],
+    "D15-1": [
+      {n: 1, nom: "÷ 0,1", axes: ["sorte 1"], exemple: "2,7 ÷ 0,1 = □", graine: 1},
+      {n: 2, nom: "÷ 0,5", axes: ["sorte 0"]},
+      {n: 3, nom: "÷ 0,25", axes: ["sorte 2"], exemple: "1,5 ÷ 0,25 = □", graine: 1}
+    ],
+    "D14-2": [
+      {n: 1, nom: "Diviser", axes: ["sorte 3"], exemple: "8 ÷ 0,25 = □", graine: 2},
+      {n: 2, nom: "Ajouter", axes: ["sorte 0"]},
+      {n: 3, nom: "Soustraire", axes: ["sorte 1"], exemple: "7,61 − 5,4 = □", graine: 6},
+      {n: 4, nom: "Multiplier", axes: ["sorte 2"], exemple: "1,1 × 0,4 = □", graine: 2}
+    ],
+    "N1-3": [
+      {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], exemple: "5/11 □ 8/11", graine: 1},
+      {n: 2, nom: "Dénominateurs différents", axes: ["sorte 1","sorte 2"]},
+      {n: 3, nom: "Même numérateur", axes: ["sorte 3"], exemple: "3/10 □ 3/7", graine: 1}
+    ],
+    "P1-2": [
+      {n: 1, nom: "Pourcentage et décimal", axes: ["sorte 0"], exemple: "1,15 = □ %", graine: 1},
+      {n: 2, nom: "Pourcentage et fraction", axes: ["sorte 2","sorte 3","sorte 1"]}
+    ],
+    "E1-1": [
+      {n: 1, nom: "𝑥 + b = c", axes: ["sorte 0","sorte 3"]},
+      {n: 2, nom: "a𝑥 = c", axes: ["sorte 1","sorte 2"], exemple: "4𝑥 = 44 ; 𝑥 = □", graine: 2}
+    ],
+    "L2-1": [
+      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 2","sorte 4"], exemple: "3,2𝑥 + 1,5𝑥 = □𝑥", graine: 5},
+      {n: 2, nom: "Des 𝑥 et des nombres", axes: ["sorte 3"]}
+    ],
+    "R5-2": [
+      {n: 1, nom: "Diviser", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Le facteur manquant", axes: ["sorte 2","sorte 3"], exemple: "9 × □ = −36", graine: 4}
+    ],
+    "R6-1": [
+      {n: 1, nom: "Ajouter", axes: ["sorte 0"], exemple: "6 + (−10) = □", graine: 2},
+      {n: 2, nom: "Multiplier", axes: ["sorte 1"], exemple: "−7 × (−2) = □", graine: 3},
+      {n: 3, nom: "Soustraire", axes: ["sorte 2"]},
+      {n: 4, nom: "Diviser", axes: ["sorte 3"], exemple: "−15 ÷ (−5) = □", graine: 1}
+    ],
+    "F15-2": [
+      {n: 1, nom: "Ajouter, soustraire", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Diviser", axes: ["sorte 3"], exemple: "3/7 ÷ (−3/5) = □/□", graine: 2},
+      {n: 3, nom: "Multiplier", axes: ["sorte 2"], exemple: "7/8 × (−5/7) = □/□", graine: 2}
+    ],
+    "N1-4": [
+      {n: 1, nom: "Fractions positives", axes: ["cas cq-entier des positifs","écriture cq-quelc"], exemple: "31/7 □ 4", graine: 3},
+      {n: 2, nom: "Nombres négatifs", axes: ["cas cq-entier des négatifs","écriture cq-neg"]},
+      {n: 3, nom: "Puissances de 10", axes: ["écriture cq-puiss"], exemple: "6 × 10³ □ 3 × 10⁴", graine: 1}
+    ],
+    "X2-2": [
+      {n: 1, nom: "Avec parenthèses", axes: ["sorte 0","sorte 2"]},
+      {n: 2, nom: "Sans parenthèses", axes: ["sorte 1"], exemple: "−4² = □", graine: 1}
+    ],
+    "L2-6": [
+      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 1"], exemple: "−𝑥 + 5𝑥 = □𝑥", graine: 1},
+      {n: 2, nom: "Des 𝑥 et des nombres", axes: ["sorte 2"]}
+    ],
+    "L2-4": [
+      {n: 1, nom: "Multiplier", axes: ["sorte 3","sorte 1","sorte 0"]},
+      {n: 2, nom: "Ajouter", axes: ["sorte 2"], exemple: "4𝑥 + 6𝑥 = □𝑥", graine: 1}
+    ],
+    "X5-1": [
+      {n: 1, nom: "Puissances de 10", axes: ["sorte 0","sorte 1"], exemple: "2 × 10⁻³ = □", graine: 1},
+      {n: 2, nom: "Exposant 0", axes: ["sorte 3"], exemple: "6⁰ = □", graine: 1},
+      {n: 3, nom: "Autres nombres", axes: ["sorte 2"]}
+    ],
+    "X7-3": [
+      {n: 1, nom: "Diviser", axes: ["sorte 4","sorte 0","sorte 1"]},
+      {n: 2, nom: "Multiplier", axes: ["sorte 2"], exemple: "3⁹ × 3⁻⁵ = 3^□", graine: 5},
+      {n: 3, nom: "Même exposant", axes: ["sorte 3"], exemple: "10³ ÷ 5³ = □³", graine: 1}
+    ],
+    "X5-2": [
+      {n: 1, nom: "Multiplier", axes: ["sorte 0","sorte 1","sorte 3"]},
+      {n: 2, nom: "Diviser", axes: ["sorte 2"], exemple: "10³ ÷ 10⁻⁴ = 10^□", graine: 1}
+    ],
+    "X6-1": [
+      {n: 1, nom: "Écrire en notation scientifique", axes: ["sorte 0","sorte 2","sorte 1"]},
+      {n: 2, nom: "La lire", axes: ["sorte 3"], exemple: "2,5 × 10⁻⁵ = □", graine: 1}
+    ],
+    "F15-3": [
+      {n: 1, nom: "Ajouter, soustraire", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Multiplier", axes: ["sorte 2"], exemple: "(−2/5) × (−15/4) = □/□", graine: 2},
+      {n: 3, nom: "Diviser", axes: ["sorte 3"], exemple: "−6/5 ÷ (−4/3) = □/□", graine: 1}
+    ],
+    "E1-4": [
+      {n: 1, nom: "a𝑥 = c", axes: ["sorte 0","sorte 3"]},
+      {n: 2, nom: "a𝑥 + b = c", axes: ["sorte 1","sorte 2"], exemple: "20 − 9𝑥 = −70 ; 𝑥 = □", graine: 2},
+      {n: 3, nom: "𝑥 des deux côtés", axes: ["sorte 4"], exemple: "𝑥 + 8 = 5𝑥 − 8 ; 𝑥 = □", graine: 1}
+    ],
+    "E3-1": [
+      {n: 1, nom: "Un nombre devant la parenthèse", axes: ["sorte 0"]},
+      {n: 2, nom: "Un signe − devant", axes: ["sorte 2"], exemple: "−(𝑥 + 2) = −8 ; 𝑥 = □", graine: 5},
+      {n: 3, nom: "𝑥 des deux côtés", axes: ["sorte 1"], exemple: "3(𝑥 + 2) = 𝑥 + 18 ; 𝑥 = □", graine: 2}
+    ],
+    "L2-9": [
+      {n: 1, nom: "Facteur commun", axes: ["sorte 0"]},
+      {n: 2, nom: "L’opposé", axes: ["sorte 2"], exemple: "−(6𝑥 + 2) = □𝑥 □", graine: 1},
+      {n: 3, nom: "Une parenthèse en commun", axes: ["sorte 1"], exemple: "(𝑥 + 4)(𝑥 + 4) + (𝑥 + 4)(𝑥 + 3) = (𝑥 + 4)(□𝑥 □)", graine: 2}
+    ],
+    "C5-2": [
+      {n: 1, nom: "Produit", axes: ["sorte 1"]},
+      {n: 2, nom: "Carré", axes: ["sorte 2"], exemple: "49² = □", graine: 1},
+      {n: 3, nom: "Différence de carrés", axes: ["sorte 0"], exemple: "27² − 23² = □", graine: 2}
+    ],
+    "L2-8": [
+      {n: 1, nom: "(a + b)² et (a − b)²", axes: ["sorte 0"]},
+      {n: 2, nom: "(a + b)(a − b)", axes: ["sorte 1"], exemple: "(4𝑥 + 3)(4𝑥 − 3) = □𝑥² □𝑥 □", graine: 1},
+      {n: 3, nom: "Factoriser une différence", axes: ["sorte 2"], exemple: "16𝑥² − 9 = (4𝑥 − □)(4𝑥 + □)", graine: 1},
+      {n: 4, nom: "Factoriser un carré", axes: ["sorte 3"], exemple: "𝑥² + 10𝑥 + 25 = (𝑥 □)²", graine: 7}
+    ],
+    "P5-1": [
+      {n: 1, nom: "Partager le total", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "On connaît une part", axes: ["sorte 2"], exemple: "En 1 : 6, la 2e part vaut 102. La 1re vaut □.", graine: 3}
+    ],
+    "P8-1": [
+      {n: 1, nom: "Simplifier", axes: ["sorte 0"]},
+      {n: 2, nom: "La part du total", axes: ["sorte 2"], exemple: "En 5 : 1, la 2e part = □/□ du total.", graine: 2},
+      {n: 3, nom: "L’écart", axes: ["sorte 1"], exemple: "En 3 : 7, la 2e part a 8 de plus. Le total vaut □.", graine: 3}
+    ],
+    "X8-2": [
+      {n: 1, nom: "Même nombre", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Une fraction à une puissance", axes: ["sorte 2"], exemple: "(5/2)⁻³ = □/□", graine: 1}
+    ],
+    "X9-1": [
+      {n: 1, nom: "Multiplier", axes: ["sorte 0"]},
+      {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "√54 ÷ √6 = □", graine: 1},
+      {n: 3, nom: "Le carré d’une racine", axes: ["sorte 2","sorte 3"], exemple: "(4√2)² = □", graine: 1}
+    ],
+    "X9-2": [
+      {n: 1, nom: "Sortir de la racine", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Rentrer dans la racine", axes: ["sorte 2"], exemple: "2√7 = √□", graine: 1},
+      {n: 3, nom: "Ajouter", axes: ["sorte 3"], exemple: "√18 + √32 = □√□", graine: 1}
+    ],
+    "R7-1": [
+      {n: 1, nom: "Calculer la distance", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Trouver 𝑥", axes: ["sorte 2"], exemple: "|𝑥 + 1| = 4 ; 𝑥 = □ ou 𝑥 = □", graine: 1}
+    ],
+    "R7-2": [
+      {n: 1, nom: "Vers l’intervalle", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Depuis l’intervalle", axes: ["sorte 2"], exemple: "𝑥 ∈ [−6 ; 8] ⟺ |𝑥 − □| ⩽ □", graine: 1}
+    ],
+    "E2-2": [
+      {n: 1, nom: "𝑥 en bas", axes: ["sorte 0","sorte 1"], exemple: "32/𝑥 = 8 ; 𝑥 = □", graine: 1},
+      {n: 2, nom: "𝑥 ± b en bas", axes: ["sorte 2"]}
+    ],
+    "E2-3": [
+      {n: 1, nom: "Le sens reste", axes: ["écriture iq-pos","cas iq-deux le sens reste"], exemple: "6𝑥 − 7 ⩽ −37 ⟺ 𝑥 □ □", graine: 1},
+      {n: 2, nom: "Le sens change", axes: ["écriture iq-neg","cas iq-deux le sens change"]}
+    ],
+    "L3-1": [
+      {n: 1, nom: "Développer", axes: ["sorte 0","sorte 3"]},
+      {n: 2, nom: "Factoriser un carré", axes: ["sorte 1"], exemple: "25𝑥² + 30𝑥 + 9 = (□𝑥 □)²", graine: 1},
+      {n: 3, nom: "Factoriser une différence", axes: ["sorte 2"], exemple: "25𝑥² − 9 = (□𝑥 □)(□𝑥 □)", graine: 1}
+    ],
+    "P6-4": [
+      {n: 1, nom: "Un pourcentage d’un pourcentage", axes: ["sorte 1"]},
+      {n: 2, nom: "Le pourcentage cherché", axes: ["sorte 2"], exemple: "□ % de 60 % = 12 %", graine: 1}
+    ],
+    "X9-3": [
+      {n: 1, nom: "(a + b)(a − b)", axes: ["sorte 1"], exemple: "(3√2 − 5)(3√2 + 5) = □", graine: 2},
+      {n: 2, nom: "Carré", axes: ["sorte 0"]},
+      {n: 3, nom: "Distribuer", axes: ["sorte 2"], exemple: "3√3(√3 − 4) = □ □√3", graine: 1}
+    ],
+    "L3-3": [
+      {n: 1, nom: "Un entier et une fraction", axes: ["sorte 0"]},
+      {n: 2, nom: "Un dénominateur multiple", axes: ["sorte 1"], exemple: "4/𝑥 − 3/(3𝑥) = □/(3𝑥)", graine: 1},
+      {n: 3, nom: "Deux dénominateurs", axes: ["sorte 2"], exemple: "2/𝑥 + 4/(𝑥 + 4) = (□𝑥 □)/(𝑥(𝑥 + 4))", graine: 1}
+    ],
+    "G1-1": [
+      {n: 1, nom: "Milieu", axes: ["sorte 0"]},
+      {n: 2, nom: "Vecteur", axes: ["sorte 1"], exemple: "A(8 ; −5), B(5 ; −2) ; AB⃗ : (□ ; □)", graine: 3},
+      {n: 3, nom: "Retrouver un point", axes: ["sorte 2"], exemple: "A(9 ; 7), milieu de [AB] : M(2 ; 3) ; B(□ ; □)", graine: 1}
+    ],
+    "G1-2": [
+      {n: 1, nom: "Somme", axes: ["sorte 0"]},
+      {n: 2, nom: "Déterminant", axes: ["sorte 1","sorte 3"], exemple: "u⃗(−3 ; 4), v⃗(−1 ; 4) ; det(u⃗, v⃗) = □", graine: 3},
+      {n: 3, nom: "Colinéaires", axes: ["sorte 2"], exemple: "u⃗(3 ; 1), v⃗(6 ; k) colinéaires : k = □", graine: 1}
+    ],
+    "G1-3": [
+      {n: 1, nom: "Distance", axes: ["sorte 0","sorte 1","sorte 3"]},
+      {n: 2, nom: "Norme", axes: ["sorte 2"], exemple: "u⃗(6 ; 8) ; ‖u⃗‖ = □", graine: 2}
+    ],
+    "G1-4": [
+      {n: 1, nom: "Coefficient directeur", axes: ["sorte 0","sorte 3"]},
+      {n: 2, nom: "Ordonnée à l’origine", axes: ["sorte 1"], exemple: "𝑦 = 5𝑥 + p passe par A(1 ; 1) ; p = □", graine: 4},
+      {n: 3, nom: "Équation de la droite", axes: ["sorte 2"], exemple: "A(1 ; 7), B(3 ; 3) ; (AB) : 𝑦 = □𝑥 □", graine: 1}
+    ],
+    "S1-1": [
+      {n: 1, nom: "Un terme", axes: ["sorte 0","sorte 2","sorte 3"]},
+      {n: 2, nom: "La raison", axes: ["sorte 1"], exemple: "u₀ = −10 ; u₆ = −28 ; r = □", graine: 2}
+    ],
+    "S1-2": [
+      {n: 1, nom: "Un terme", axes: ["sorte 0","sorte 2"]},
+      {n: 2, nom: "La raison", axes: ["sorte 1"], exemple: "u₁ = 11 ; u₂ = 22 ; q = □", graine: 1}
+    ],
+    "S1-4": [
+      {n: 1, nom: "1 + 2 + … + n", axes: ["sorte 0"]},
+      {n: 2, nom: "Suite arithmétique", axes: ["sorte 1"], exemple: "6 + 10 + 14 + 18 = □", graine: 2},
+      {n: 3, nom: "Suite géométrique", axes: ["sorte 2"], exemple: "1 + 3 + 9 + 27 = □", graine: 1}
+    ],
+    "Q1-3": [
+      {n: 1, nom: "L’autre racine", axes: ["sorte 0"]},
+      {n: 2, nom: "Trouver les racines", axes: ["sorte 1"], exemple: "deux racines de somme 10 et de produit 21 : □ et □", graine: 1},
+      {n: 3, nom: "Écrire le trinôme", axes: ["sorte 2"], exemple: "racines −3 et 7 : 𝑥² □𝑥 □", graine: 1}
+    ],
+    "Q1-5": [
+      {n: 1, nom: "Forme canonique", axes: ["sorte 0"]},
+      {n: 2, nom: "Lire le sommet", axes: ["sorte 1"], exemple: "parabole 𝑦 = 3(𝑥 − 3)² − 2 : sommet (□ ; □)", graine: 1},
+      {n: 3, nom: "Trouver le sommet", axes: ["sorte 2"], exemple: "parabole 𝑦 = 𝑥² − 2𝑥 + 10 : sommet (□ ; □)", graine: 1}
+    ],
+    "V1-2": [
+      {n: 1, nom: "Puissances", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "1/𝑥 et 1/𝑥²", axes: ["sorte 2"], exemple: "(4/𝑥)′ = □/𝑥²", graine: 1},
+      {n: 3, nom: "Racine", axes: ["sorte 3"], exemple: "(6√𝑥)′ = □/√𝑥", graine: 1}
+    ],
+    "V1-5": [
+      {n: 1, nom: "Inverse", axes: ["sorte 0"]},
+      {n: 2, nom: "Quotient", axes: ["sorte 1"], exemple: "((𝑥 + 2)/(𝑥 − 1))′ = □/(𝑥 − 1)²", graine: 2},
+      {n: 3, nom: "Produit", axes: ["sorte 2"], exemple: "((𝑥 − 5)(𝑥 − 1))′ = □𝑥 □", graine: 2},
+      {n: 4, nom: "Puissance", axes: ["sorte 3"], exemple: "((2𝑥 − 1)²)′ = □(2𝑥 − 1)", graine: 1}
+    ],
+    "V2-1": [
+      {n: 1, nom: "Les règles", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Équations", axes: ["sorte 3"], exemple: "e^(4𝑥 − 2) = e^(2𝑥 + 4) ; 𝑥 = □", graine: 1}
+    ],
+    "V2-2": [
+      {n: 1, nom: "e^(a𝑥 + b)", axes: ["sorte 0","sorte 1","sorte 3"]},
+      {n: 2, nom: "Un produit", axes: ["sorte 2"], exemple: "((−2𝑥 + 5)e^(𝑥))′ = (−2𝑥 □)e^(𝑥)", graine: 1}
+    ],
+    "T1-1": [
+      {n: 1, nom: "Vers les radians", axes: ["sorte 0","sorte 1","sorte 3"]},
+      {n: 2, nom: "Vers les degrés", axes: ["sorte 2"], exemple: "2π/5 = □°", graine: 1}
+    ],
+    "W1-1": [
+      {n: 1, nom: "Produit scalaire", axes: ["sorte 0"]},
+      {n: 2, nom: "Norme", axes: ["sorte 1"], exemple: "u⃗(4 ; −1) : ‖u⃗‖² = □", graine: 2},
+      {n: 3, nom: "Orthogonaux", axes: ["sorte 2"], exemple: "u⃗(−2 ; k) · v⃗(−6 ; 4) = 0 : k = □", graine: 4}
+    ],
+    "W1-2": [
+      {n: 1, nom: "Avec l’angle", axes: ["sorte 0"]},
+      {n: 2, nom: "∥u ± v∥²", axes: ["sorte 1"], exemple: "‖u⃗‖ = 4, ‖v⃗‖ = 3, u⃗ · v⃗ = 1 : ‖u⃗ + v⃗‖² = □", graine: 1},
+      {n: 3, nom: "(u + v) · (u − v)", axes: ["sorte 2"], exemple: "‖u⃗‖ = 7, ‖v⃗‖ = 6 : (u⃗ + v⃗) · (u⃗ − v⃗) = □", graine: 1}
+    ],
+    "W1-3": [
+      {n: 1, nom: "Lire l’équation", axes: ["sorte 0"]},
+      {n: 2, nom: "Trouver le rayon", axes: ["sorte 1"], exemple: "centre (0 ; −5), passe par A(−3 ; −6) : r² = □", graine: 1},
+      {n: 3, nom: "Développée", axes: ["sorte 2"], exemple: "𝑥² + 𝑦² − 4𝑥 + 10𝑦 = 4 : centre (□ ; □)", graine: 2}
+    ],
+    "P9-1": [
+      {n: 1, nom: "Augmenter, diminuer", axes: ["sorte 0"]},
+      {n: 2, nom: "Retrouver le départ", axes: ["sorte 1"], exemple: "□ augmenté de 50 % = 24", graine: 1},
+      {n: 3, nom: "Le taux", axes: ["sorte 2"], exemple: "De 72 à 108, c’est une hausse de □ %.", graine: 5},
+      {n: 4, nom: "Deux évolutions", axes: ["sorte 3"], exemple: "+80 % puis +10 % ; taux global : □ %", graine: 1}
+    ]
+  };
+  Object.values(TABLE).forEach(types => { types.forEach(t => { Object.freeze(t.axes); Object.freeze(t); }); Object.freeze(types); });
+  const TYPES = Object.freeze(TABLE);
+  const UNE_REGLE = Object.freeze([Object.freeze({n: 1, nom: "", axes: null})]);
+  const typesDe = cle => TYPES[cle] || UNE_REGLE;
+  const estDuType = (type, axes) => !type.axes || type.axes.some(axe => axes.includes(axe));
+  const typeDuCalcul = (cle, axes) => typesDe(cle).find(type => estDuType(type, axes)) || null;
+
+  // ---------------------------------------------------- les noms des onglets
+  // Un mot, celui du dessin. « t3-pile » range des dessins très différents :
+  // son nom se lit étoile par étoile.
+  const NOMS = Object.freeze({
+    "perles": "Perles", "glisse": "Glisser", "toucher": "Toucher", "bandes": "Bandes", "billes": "Billes", "jetons": "Jetons",
+    "manip:carre": "Colorier", "manip:carre-op": "Colorier",
+    "jetons-relatifs": "Jetons", "points": "Points", "presque-double": "Perles", "carre": "Tableau", "carre-op": "Carrés",
+    "deux-barres": "Barres", "barres": "Barres", "barres-fois": "Barres", "bande": "Bande", "barre-droite": "Barre", "bandes-droite": "Barre",
+    "tout-parts": "Barre", "parts": "Barre", "dix-fois": "Barre", "paquets": "Barre", "partage": "Barre", "fois-part": "Barre", "barre-cent": "Barre",
+    "gabarit-pourcent": "Barre", "equation": "Barre", "rectangle": "Rectangle", "facteur-commun": "Rectangle", "carre-quadrille": "Carré",
+    "carre-produit": "Carré", "cube": "Cube", "droite-sauts": "Droite", "droite-relatifs": "Droite", "sauts-comptes": "Droite", "droite-carres": "Droite",
+    "trois-droites": "Droites", "tableau-rang": "Tableau", "tableau-fleches": "Tableau", "numeration": "Tableau", "table-produits": "Table",
+    "multiples-communs": "Multiples", "arbre-facteurs": "Arbre", "chaine": "Flèches", "fois-fraction": "Flèches", "fois-fractions": "Flèches",
+    "fractions-fleches": "Flèches", "decimaux-en-ligne": "En ligne", "avec-lignes": "En ligne", "facteurs": "En ligne", "termes": "En ligne",
+    "fractions-chaine": "En ligne", "facteurs-relatifs": "Les signes", "relatifs-ranges": "Les signes", "parentheses": "Étapes",
+    "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
-  const typesDe = cle => TYPES[cle] || null;
-  const typeDuCalcul = (cle, forme) => (typesDe(cle) || []).find(type => type.cas.includes(forme)) || null;
+  const PILES = Object.freeze({
+    "Droites": ["P7-3", "P7-4"], "Droite": ["N2-1", "N2-2", "N1-2", "R7-1", "R7-2"], "Tableau": ["N1-1", "P7-1", "P7-2", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "X9-3"],
+    "Barre": ["F11-4", "E1-2"], "Barres": ["P4-4", "P5-1", "P6-2", "P6-3", "L3-2", "P9-1"], "Balance": ["E1-3"], "Flèches": ["E1-4", "E3-1", "E2-1", "E2-3", "E2-4"],
+    "Repère": ["G1-1", "G1-3", "G1-4"], "Cercle": ["T1-2", "T1-3"], "Carré": ["P6-4"], "Schéma": ["E1-5", "P8-1", "X9-2", "G1-2", "L3-1"]
+  });
+  const nomDeLAide = (cle, outil, {manip = false} = {}) => (outil === "t3-pile"
+    ? (Object.entries(PILES).find(([, etoiles]) => etoiles.includes(cle)) || ["Étapes"])[0]
+    : (manip && NOMS[`manip:${outil}`]) || (cle === "L2-1" || cle === "L2-6" || cle === "L2-4" ? NOMS[outil] === "Tableau" && "En ligne" : "") || NOMS[outil] || "Schéma");
+  // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
+  // mesure, puis ce qui s'écrit.
+  const RANGS = ["Perles", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Balance", "Droites", "Droite", "Tableau"];
+  const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».
   // `ici` : l'onglet ouvert ; `places` : où en est le point dans chacun.
-  function commencer({aides, cas, seul = false}) {
-    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, deSuite: 0, ici: seul ? aides : 0};
+  function commencer({aides, cas, seul = false, parCoeur = false}) {
+    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, parCoeur, fauxDuCas: {}, deSuite: 0, ici: seul ? aides : 0};
   }
   const estSeul = (etat, onglet = etat.ici) => onglet === etat.aides;
   const nombreDePlaces = (etat, onglet) => (estSeul(etat, onglet) ? Math.max(POINTS, etat.cas.length) : POINTS);
@@ -68,12 +456,14 @@
   // `reprise` : le calcul raté sans aide, refait avec l'aide.
   // Rend ce qui suit : "suivant" (un nouveau calcul), "aide" (le même calcul,
   // avec l'aide), "fini" (le type est réussi) ou "arret" (trop de faux).
-  function repondre(etat, {juste, aideVue = false, reprise = false}) {
+  function repondre(etat, {juste, cas = null, aideVue = false, reprise = false}) {
     if (estSeul(etat)) {
       if (juste) return !aideVue && !reprise && avancer(etat) ? "fini" : "suivant";
       reculer(etat);
+      // (Par cœur : les faux se comptent fait par fait.)
       etat.faux += 1;
-      return etat.faux >= FAUX_PERMIS ? "arret" : "aide";
+      etat.fauxDuCas[cas] = (etat.fauxDuCas[cas] || 0) + 1;
+      return (etat.parCoeur ? etat.fauxDuCas[cas] : etat.faux) >= FAUX_PERMIS ? "arret" : "aide";
     }
     // Le calcul refait ne fait pas bouger le point : retour à « Sans aide ».
     if (reprise) { etat.ici = etat.aides; return "suivant"; }
@@ -103,14 +493,14 @@
   // type que le tirage n'a pas posé garde sa marque.
   function marquerTentative(cle, compteurs, reponses) {
     const apres = Object.assign({}, compteurs);
-    (typesDe(cle) || []).forEach(type => {
-      const siens = reponses.filter(r => type.cas.includes(r.forme));
+    typesDe(cle).forEach(type => {
+      const siens = reponses.filter(r => typeDuCalcul(cle, r.axes) === type);
       if (siens.length) apres[type.n] = marquer(apres[type.n], siens.every(r => r.juste) ? "ok" : "revoir");
     });
     return apres;
   }
 
-  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, typeDuCalcul, commencer, estSeul, nombreDePlaces, placeDuPoint, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
+  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, estDuType, typeDuCalcul, nomDeLAide, rangDeLAide, commencer, estSeul, nombreDePlaces, placeDuPoint, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_TYPES = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

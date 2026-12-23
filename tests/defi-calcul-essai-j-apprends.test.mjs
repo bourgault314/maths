@@ -15,11 +15,13 @@ test("chaque cas de J'apprends et chaque calcul de « Je tente » a un type, et 
     for (let graine = 1; graine <= 8; graine += 1) {
       const calculs = [...CORE.casDApprendre(cle, {graine}).flatMap(c => c.calculs), ...CORE.genererTentative(cle, {graine})];
       calculs.forEach(c => {
-        assert.equal(types.filter(t => t.cas.includes(c.forme)).length, 1, `${cle} : ${c.texte} (${c.forme})`);
-        vus.add(c.forme);
+        const siens = types.filter(t => T.estDuType(t, CORE.axesDuJeTente(cle, c)));
+        assert.equal(siens.length, 1, `${cle} : ${c.texte} (${siens.map(t => t.n)})`);
+        vus.add(siens[0].n);
       });
     }
-    types.flatMap(t => t.cas).forEach(cas => assert.ok(vus.has(cas), `${cle} : ${cas} n'est jamais tiré`));
+    types.forEach(t => assert.ok(vus.has(t.n), `${cle} : le type ${t.n} n'est jamais tiré`));
+    assert.ok(types.filter(t => !t.exemple).length <= 1, `${cle} : un seul type prend l'exemple de la leçon`);
     assert.equal(new Set(types.map(t => t.n)).size, types.length, "un numéro par type");
   });
 });
@@ -81,6 +83,9 @@ test("4 faux sans aide : on s'arrête, le type est à revoir, un autre est propo
   const e = T.commencer({aides: 2, cas: ["a"], seul: true});
   const suites = [1, 2, 3, 4].map(() => { e.ici = 2; return T.repondre(e, {juste: false}); });
   assert.deepEqual(suites, ["aide", "aide", "aide", "arret"]);
+  const f = T.commencer({aides: 1, cas: ["a", "b"], seul: true, parCoeur: true});
+  const faits = ["a", "a", "a", "b", "b", "b", "a"].map(cas => { f.ici = 1; return T.repondre(f, {cas, juste: false}); });
+  assert.deepEqual(faits, [...Array(6).fill("aide"), "arret"], "par cœur : 4 faux sur le même fait");
   const types = T.typesDe("R3-1");
   assert.equal(T.aProposer(types, {1: 2}, 1).n, 2);
   assert.equal(T.aProposer(types, {1: 1, 2: 2, 3: 0}).n, 2, "à revoir d'abord");
@@ -95,7 +100,7 @@ test("les marques ne font que monter", () => {
   c = T.marquer(c, "revoir"); assert.equal(c, 2);
   c = T.marquer(c, "ok"); assert.equal(c, 3);
   assert.equal(T.marquer(0, "revoir"), 2);
-  const apres = T.marquerTentative("R3-1", {4: 1}, [{forme: "r-moins-neg", juste: true}, {forme: "r-res-neg", juste: true}, {forme: "r-neg-moins-neg", juste: false}]);
+  const apres = T.marquerTentative("R3-1", {4: 1}, [{axes: ["écriture r-moins-neg"], juste: true}, {axes: ["écriture r-res-neg"], juste: true}, {axes: ["écriture r-neg-moins-neg"], juste: false}]);
   assert.deepEqual(apres, {1: 1, 3: 2, 4: 1});
 });
 
