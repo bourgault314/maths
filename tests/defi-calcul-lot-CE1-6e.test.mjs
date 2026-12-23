@@ -48,7 +48,7 @@ const LONGUEURS = {
 };
 const RARES = {
   "F8-1": ["deux fois la même"], "M11-1": ["le reste nul"], "M11-2": ["le reste nul"], "F5-1": ["1 + □/b"],
-  "D7-3": ["d'un entier"], /* (lot « faisable de tête », 23/12 : deux échanges, une fois) */
+  "D7-3": ["d’un entier"], /* (lot « faisable de tête », 23/12 : deux échanges, une fois) */
   "D5-1": ["à 1"], "D5-2": ["à 1"], "M11-3": ["la division tombe juste"], "F11-2": ["b × a/b"]
 };
 const GROUPES = {
