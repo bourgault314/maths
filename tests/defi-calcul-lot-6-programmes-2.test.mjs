@@ -120,20 +120,24 @@ test("× 9, × 19, × 98, × 99 : tout le programme dans « Distributivité : d�
   const m82 = textes("M8-2");
   [98, 99].forEach(x => [3, 6, 7, 9].forEach(y => [`${x} × ${y} = □`, `${y} × ${x} = □`].forEach(t => assert.ok(m82.has(t), t))));
   const m83 = textes("M8-3");
-  [11, 12, 21, 31].forEach(b => [19, 98, 99].forEach(a => {
+  // Lot « faisable de tête », 23/12 : × 98 et × 99 seulement avec 11 ; plus de 31 × 99.)
+  [11, 12, 21, 31].forEach(b => (b === 11 ? [19, 98, 99] : [19]).forEach(a => {
     // (Lot V2b, point 5 : l'égalité à trou porte la case sur un produit.)
     [`${a} × ${b} = □`, `${b} × ${a} = □`, `${b} × ${a} = □ + ${(b % 10) * a}`].forEach(t => assert.ok(m83.has(t), t));
   }));
   const produit = t => { const m = /^(\d+) × (\d+) = □$/.exec(t); return m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y).join("×") : null; };
   const m8 = new Set(["M8-1", "M8-2", "M8-3"].flatMap(cle => [...textes(cle)].map(produit)).filter(Boolean));
-  ["M9-1", "M9-2"].forEach(cle => tous(cle).forEach(c => assert.ok(!m8.has(produit(espaces(c.texte))), `${espaces(c.texte)} : aussi dans M8`)));
-  assert.equal(CORE.moduleDe("M9").exemple, "124 × 9");
+  // (Lot « faisable de tête », 23/12 : × 9 de 21 à 89 se fait des deux façons — au CE2 en décomposant, en 6e en retirant.)
+  ["M9-1", "M9-2"].forEach(cle => tous(cle).filter(c => c.donnees.m !== 9).forEach(c => assert.ok(!m8.has(produit(espaces(c.texte))), `${espaces(c.texte)} : aussi dans M8`)));
+  assert.equal(CORE.moduleDe("M9").exemple, "34 × 9");
   assert.equal(espaces(CORE.niveauDe("M9-2").niveau.apprends.calculs.montre.texte), "15 × 99 = □");
 });
 
-test("÷ 4, ÷ 8 : jusqu'à 999 et 1 999 ; les quotients ronds hors des tables ; ÷ 8 compte trois moitiés", () => {
+test("÷ 4, ÷ 8 : jusqu'à 999 ; les quotients ronds hors des tables ; ÷ 8 compte trois moitiés", () => {
   const m13 = new Set([...textes("M13-1", 200), ...textes("M13-2", 200)]);
-  ["992 ÷ 4 = □", "996 ÷ 4 = □", "4 × □ = 992", "4 × □ = 996", "440 ÷ 4 = □", "880 ÷ 8 = □", "1 992 ÷ 8 = □"].forEach(t => assert.ok(m13.has(t), t));
+  ["992 ÷ 4 = □", "996 ÷ 4 = □", "4 × □ = 992", "4 × □ = 996", "440 ÷ 4 = □", "880 ÷ 8 = □", "992 ÷ 8 = □"].forEach(t => assert.ok(m13.has(t), t));
+  // (Lot « faisable de tête », 23/12 : ÷ 8 reste sous 1 000.)
+  tous("M13-2").forEach(c => assert.ok(c.donnees.n < 1000, espaces(c.texte)));
   const m12 = new Set(["M12-1", "M12-2", "M12-3"].flatMap(cle => [...textes(cle)]));
   assert.ok(m12.has("120 ÷ 4 = □") || CORE.niveauDe("M12-1").niveau.imposes.length, "M12-1 garde 120 ÷ 4");
   ["440 ÷ 4 = □", "880 ÷ 8 = □"].forEach(t => assert.ok(!m12.has(t), t));
@@ -244,8 +248,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-12/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-12/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-13/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-13/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

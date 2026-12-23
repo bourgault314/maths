@@ -186,7 +186,7 @@ test("2. la page : deux titres de partie, le petit calcul au-dessus de son bloc,
 // l'écriture « ÷ 2 » qui arrive nouvelle, avec le même dessin d'annonce.)
 test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son dessin (chaque morceau déjà coupé), À retenir", () => {
   // Lot K1b : « Moitiés en découpant » est en deux — M1-4 au CP (les deux chiffres pairs, de
-  // 42 à 88, en mots), M1-9 au CE1 (une dizaine impaire, 50, 70, 90, et l'écriture « ÷ 2 »).
+  // 42 à 88, en mots), M1-9 au CE1 (une dizaine impaire, 50, 70, 90, sans « ÷ 2 » depuis le 23/12).
   // Le dessin de l'annonce de « ÷ 2 » et la leçon d'avant (moitié de 76) sont au CE1.
   const cp = tirages("M1-4");
   assert.ok(cp.length > 10);
@@ -200,8 +200,10 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   assert.ok(moities.length > 10);
   moities.forEach(c => assert.equal(CORE.nouveauteDe(c), null, c.texte));
   tirages("M1-3").forEach(c => assert.equal(CORE.nouveauteDe(c), null, c.texte));
+  // (Lot « faisable de tête », 23/12 : au CE1, seulement « moitié de » ; « ÷ 2 » vient au CE2, M1-8.)
+  assert.ok(moities.every(c => c.forme === "moitie"), "M1-9 : pas de « ÷ 2 » au CE1");
   // Le dessin de l'annonce de « ÷ 2 » : 46 = 40 + 6, puis 20 et 3 écrits, l'accolade « ? ».
-  const calcul = moities.find(c => c.forme === "division" && String(c.donnees.n).length === 2 && c.donnees.n % 10);
+  const calcul = tirages("M1-8").find(c => c.forme === "division" && String(c.donnees.n).length === 2 && c.donnees.n % 10);
   const n = calcul.donnees.n;
   const [d, u] = [n - n % 10, n % 10];
   const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => espaces(m[1]));
@@ -223,8 +225,8 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   const b = CORE.niveauDe("M1-4").niveau.apprends;
   assert.deepEqual(b.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 40 = □", 20], ["moitié de 6 = □", 3], ["moitié de 46 = □", 23]]);
   assert.equal(espaces(b.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 46 = 20 + 3 = 23.");
-  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["70 ÷ 2 = □", 35], ["6 ÷ 2 = □", 3], ["moitié de 76 = □", 38]]);
-  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 70 ÷ 2 + 6 ÷ 2 = 35 + 3 = 38.");
+  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 70 = □", 35], ["moitié de 6 = □", 3], ["moitié de 76 = □", 38]]);
+  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 35 + 3 = 38.");
 });
 
 test("3. la page : le dessin d'une annonce passe par CORE.aideDe(calcul, {nouveau})", async () => {
@@ -348,9 +350,9 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-12/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-12/);
-  assert.match(page, /defi_calcul\.css\?v=20261223-12/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-13/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-13/);
+  assert.match(page, /defi_calcul\.css\?v=20261223-13/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
   // (lot « cours-pct-calculatrice », 15/11/2026) le manifeste change de nom à chaque lot du serveur : son nom exact est

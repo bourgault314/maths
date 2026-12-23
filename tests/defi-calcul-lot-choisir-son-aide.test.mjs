@@ -46,9 +46,9 @@ test("les phrases avec des nombres reprennent les nombres du calcul (exemples)",
     }
     return null;
   };
-  const c = un("M11-3", "51 = □ × 24 + □");
+  const c = un("M11-3", "57 = □ × 11 + □");
   assert.ok(c);
-  assert.equal(CORE.rappelDe(c), "Le plus de paquets de 24 possible ; le reste est plus petit que 24.");
+  assert.equal(CORE.rappelDe(c), "Le plus de paquets de 11 possible ; le reste est plus petit que 11.");
   const a = tirages("A5-2").find(x => /\+ 19 = □$/.test(x.texte));
   assert.ok(a);
   assert.equal(CORE.rappelDe(a), "+ 19, c’est + 20, puis − 1.");

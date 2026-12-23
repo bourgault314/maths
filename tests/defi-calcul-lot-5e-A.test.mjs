@@ -387,14 +387,15 @@ test("les ceintures du collège : violette, marron, noire, le nom écrit à côt
 
 // ------------------------------------------------------------ l'étoile de 6e
 
-test("M11-3 « Quotient et reste : diviseur à deux chiffres » : deux cases, le diviseur de 11 à 49, jamais rond, un quotient de 2 à 9", () => {
+test("M11-3 « Quotient et reste : diviseur à deux chiffres » : deux cases, un diviseur facile de 11 à 50, un quotient de 2 à 9", () => {
   const trouve = CORE.niveauDe("M11-3");
   assert.equal(trouve.niveau.nom, "Quotient et reste : diviseur à deux chiffres");
   assert.equal(trouve.niveau.palier, 6);
   const tous = trouve.niveau.composer(CORE.mulberry32(7), 4000, []);
   tous.forEach(c => {
     const {n, q, d, r} = c.donnees;
-    assert.ok(d >= 11 && d <= 49 && d % 10 !== 0, `diviseur ${d}`);
+    // Lot « faisable de tête », 23/12 : les multiples se disent de tête — plus de 17, 23 ou 47.
+    assert.ok([11, 12, 15, 20, 25, 30, 40, 50].includes(d), `diviseur ${d}`);
     assert.ok(q >= 2 && q <= 9 && r >= 0 && r < d && n === q * d + r && n < 200, c.texte);
     assert.deepEqual(c.attendus, [q, r]);
     assert.match(c.texte, /^\d+ = □ × \d+ \+ □$/);
@@ -444,7 +445,7 @@ test("M11-3, l'aide : la barre du tout au-dessus des parts, les multiples dans l
   assert.match(fiche.phrase(c), /^Regarde[\s\u00a0\u202f]*:[\s\u00a0\u202f]*\d+, \d+/, "les multiples, dans la phrase");
   const lecon = CORE.niveauDe("M11-3").niveau.apprends;
   assert.ok(!/\b69\b/.test(JSON.stringify(lecon)), "aucun 69 dans un exemple mis en avant");
-  assert.match(lecon.bilan, /17, 34, 51, 68, 85/);
+  assert.match(lecon.bilan, /15, 30, 45, 60, 75/);
   // Correctif 5e-A (relecture de Codex, choix de Gwenaël du 02/12) : quand ça tombe juste, « juste avant 84 » n'a pas de
   // sens — J'apprends et J'écris sautent le multiple ; le dessin fini n'a plus de case du 0, et la barre du tout
   // s'arrête à la dernière part. Tant que le reste est à trouver, la case « ? » reste (rien ne bouge, rien n'est donné).
