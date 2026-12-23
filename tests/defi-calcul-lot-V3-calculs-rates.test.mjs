@@ -251,7 +251,7 @@ test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus gr
 });
 
 test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté, avec son activité — jamais en mode professeur ; l'adresse du moteur change", () => {
-  assert.match(PAGE, /if \(!juste && !MODE_PROF && serie\.genre !== "evaluation"\) noterCalculRate\(serie, question, passe\);/);
+  assert.match(PAGE, /if \(!juste && !MODE_PROF && serie\.genre !== "evaluation" && serie\.genre !== "choix"\) noterCalculRate\(serie, question, passe\);/);
   const repondre = PAGE.slice(PAGE.indexOf("function repondreSerie(passe)"), PAGE.indexOf("function next(passe)"));
   assert.ok(repondre.indexOf("noterCalculRate") > repondre.indexOf("if (!question.retour)"), "seulement la première réponse à un calcul");
   assert.match(PAGE, /ecrit: passe \? "" : state\.answer/);
