@@ -3,6 +3,8 @@
 function show(id){
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  /* la barre du navigateur prend la couleur de l'eau, puis retrouve la sienne */
+  const barre=document.querySelector('meta[name="theme-color"]');if(barre)barre.content=id==='eaux'?'#0b132c':'#241b4d';
   document.body.classList.toggle('horsjeu',id!=='play');
   if(id!=='play')rangerTravail(true);   /* il quitte le niveau : le travail fait est noté */
   window.scrollTo(0,0);

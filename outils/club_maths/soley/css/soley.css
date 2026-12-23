@@ -13,6 +13,10 @@
     min-height:100vh;
     touch-action:manipulation;
   }
+  /* iPhone (photo de Gwenael, 23/12/2026) : quand la barre de Safari se replie ou qu'on tire la page, on voit ce qu'il y a
+     SOUS la page ; l'orange du coucher de soleil faisait une bande sous l'océan. Sous la carte et sous l'eau : la mer. */
+  html:has(#home.active),body:has(#home.active){background:#0a3558;}
+  html:has(#eaux.active),body:has(#eaux.active){background:#0b132c;}
   .screen{display:none;}
   .screen.active{display:block;}
   .screen:not(.active){display:none !important;}
