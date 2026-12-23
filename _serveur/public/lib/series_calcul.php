@@ -75,14 +75,22 @@ function series_calcul_du_prof(PDO $pdo, int $profId): array
 // série de trop.
 function garder_serie_calcul(PDO $pdo, int $profId, ?int $id, string $nom, array $contenu): int|string
 {
-    return avec_reprise($pdo, function () use ($pdo, $profId, $id, $nom, $contenu): int|string {
+    return sous_verrou_du_prof($pdo, $profId,
+        fn(): int|string => garder_serie_calcul_sous_verrou($pdo, $profId, $id, $nom, $contenu)) ?? 'inconnue';
+}
+
+// Un geste sous le verrou de la ligne du professeur ; null si son compte vient
+// d'être supprimé (sinon une série resterait sans propriétaire).
+function sous_verrou_du_prof(PDO $pdo, int $profId, callable $geste): mixed
+{
+    return avec_reprise($pdo, function () use ($pdo, $profId, $geste): mixed {
         transaction_ouvrir($pdo);
         try {
             $requete = $pdo->prepare('SELECT id FROM profs WHERE id = ?' . pour_mise_a_jour($pdo));
             $requete->execute([$profId]);
-            $requete->fetchColumn();
+            $existe = $requete->fetchColumn() !== false;
             $requete->closeCursor();
-            $rendu = garder_serie_calcul_sous_verrou($pdo, $profId, $id, $nom, $contenu);
+            $rendu = $existe ? $geste() : null;
             transaction_valider($pdo);
             return $rendu;
         } catch (Throwable $e) {
@@ -94,7 +102,7 @@ function garder_serie_calcul(PDO $pdo, int $profId, ?int $id, string $nom, array
 
 function garder_serie_calcul_sous_verrou(PDO $pdo, int $profId, ?int $id, string $nom, array $contenu): int|string
 {
-    $requete = $pdo->prepare('SELECT id, nom FROM series_calcul WHERE prof_id = ?');
+    $requete = $pdo->prepare('SELECT id, nom, modifie_le FROM series_calcul WHERE prof_id = ?');
     $requete->execute([$profId]);
     $siennes = $requete->fetchAll();
     $requete->closeCursor();
@@ -103,22 +111,26 @@ function garder_serie_calcul_sous_verrou(PDO $pdo, int $profId, ?int $id, string
         if ((int)$ligne['id'] !== $id && mb_strtolower((string)$ligne['nom']) === mb_strtolower($nom)) return 'nom';
     }
     $json = json_encode($contenu, JSON_THROW_ON_ERROR);
+    // (La dernière gardée est en tête, même deux dans la même seconde.)
+    $quand = max([time(), ...array_map(fn(array $l): int => (int)$l['modifie_le'] + 1, $siennes)]);
     if ($id !== null) {
         $pdo->prepare('UPDATE series_calcul SET nom = ?, contenu = ?, modifie_le = ? WHERE id = ? AND prof_id = ?')
-            ->execute([$nom, $json, time(), $id, $profId]);
+            ->execute([$nom, $json, $quand, $id, $profId]);
         return $id;
     }
     if (count($siennes) >= MAX_SERIES_CALCUL_PAR_PROF) return 'trop';
     $pdo->prepare('INSERT INTO series_calcul (prof_id, nom, contenu, cree_le, modifie_le) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$profId, $nom, $json, time(), time()]);
+        ->execute([$profId, $nom, $json, time(), $quand]);
     return (int)$pdo->lastInsertId();
 }
 
 function enlever_serie_calcul(PDO $pdo, int $profId, int $id): bool
 {
-    $requete = $pdo->prepare('DELETE FROM series_calcul WHERE id = ? AND prof_id = ?');
-    $requete->execute([$id, $profId]);
-    return $requete->rowCount() === 1;
+    return (bool)sous_verrou_du_prof($pdo, $profId, function () use ($pdo, $profId, $id): bool {
+        $requete = $pdo->prepare('DELETE FROM series_calcul WHERE id = ? AND prof_id = ?');
+        $requete->execute([$id, $profId]);
+        return $requete->rowCount() === 1;
+    });
 }
 
 // Le compte supprimé emporte ses séries.

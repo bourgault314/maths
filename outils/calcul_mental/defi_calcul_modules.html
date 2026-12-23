@@ -3890,9 +3890,14 @@
               if (quoi) quoi.scrollIntoView({block: "start"});
             }),
             lien("Enlever", () => {
+              // (Par son nom, unique : un autre onglet a pu changer les rangs.)
               const reste = seriesGardees();
-              reste.splice(rang, 1);
-              if (rangerGardees(reste)) gardeeEnlevee = {serie: g, rang};
+              const ou = reste.findIndex(x => x.nom === g.nom);
+              if (ou < 0) gardeeEnlevee = null;
+              else {
+                const [enlevee] = reste.splice(ou, 1);
+                if (rangerGardees(reste)) gardeeEnlevee = {serie: enlevee, rang: ou};
+              }
               renderProjeterChoix();
             }));
           ligne.append(nom, gestes);
@@ -3904,8 +3909,10 @@
           ligne.setAttribute("role", "status");
           ligne.append(noeud("span", "ev-exemple", `« ${g.nom} » est enlevée.`), lien("Remettre", () => {
             const l = seriesGardees();
-            l.splice(rang, 0, g);
-            rangerGardees(l);
+            if (l.length < GARDEES_MAX && !l.some(x => x.nom === g.nom)) {
+              l.splice(rang, 0, g);
+              rangerGardees(l);
+            }
             gardeeEnlevee = null;
             renderProjeterChoix();
           }));
@@ -4151,7 +4158,22 @@
           morceaux.push(boite);
         }
         const sortir = () => { state.origine = "intro"; projeterChoix = null; ouvrirCarte(); };
-        morceaux.push(boutonsDeSuite(["Une autre série", "primary", () => lancerEntrainementChoisi(serie.cles, serie.total)], ["Terminer", "secondary", sortir]));
+        // (Le réglage de la classe se relit ici aussi : l'onglet fermé entre
+        // deux séries, ou le serveur muet, ramène à la carte.)
+        const relancer = async () => {
+          if (entrainementEnLancement) return;
+          entrainementEnLancement = true;
+          try {
+            if (codeSuivi) {
+              const avant = reponsesDuPoint;
+              await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
+              if (!bloc.isConnected || state.running) return;
+              if (reponsesDuPoint === avant || !ongletsAllumes()) { sortir(); return; }
+            }
+            lancerEntrainementChoisi(serie.cles, serie.total);
+          } finally { entrainementEnLancement = false; }
+        };
+        morceaux.push(boutonsDeSuite(["Une autre série", "primary", () => relancer()], ["Terminer", "secondary", sortir]));
         $("corrections").replaceChildren();
         $("result-suite").replaceChildren(...morceaux);
         state.titreResultat = "evaluation-bilan-titre";
@@ -4177,11 +4199,14 @@
       // que l'étoile en a d'autres (60 essais, puis tant pis : une étoile peut
       // avoir moins de calculs que la série n'en demande).
       function tirerLaSerie(etoiles, graine, combien) {
+        // (Une étoile à petit répertoire : quatre cents essais, puis elle se répète.)
         const pris = new Set();
+        const epuisees = new Set();
         return EVAL.passageDe(etoiles, graine, combien, true).map(pose => {
           const tirer = essai => CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}${essai ? `|${essai}` : ""}`));
           let calcul = tirer(0);
-          for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 60; essai += 1) calcul = tirer(essai) || calcul;
+          for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 400 && !epuisees.has(pose.cle); essai += 1) calcul = tirer(essai) || calcul;
+          if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
           if (!calcul || typeof calcul.texte !== "string") return null;
           pris.add(calcul.texte);
           return {cle: pose.cle, calcul};

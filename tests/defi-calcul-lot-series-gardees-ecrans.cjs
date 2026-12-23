@@ -78,12 +78,13 @@ async function jouerLaSerie(p, pause, vp, nom) {
 }
 
 // Ma classe, « Je choisis les étoiles », sur un ordinateur neuf (rien dans le navigateur que la session).
-async function ouvrirMaClasse(nav, s, vp) {
+async function ouvrirMaClasse(nav, s, vp, panne = false) {
   const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2, hasTouch: vp.width <= 620, isMobile: !WEBKIT && vp.width <= 620, locale: "fr-FR"});
   await ctx.addInitScript(j => sessionStorage.setItem("mathsgo-suivi-jeton", j), await s.connexion());
   const p = await ctx.newPage();
   const erreurs = [];
   p.on("pageerror", e => erreurs.push(String(e)));
+  if (panne) await p.route("**/api/prof.php", async r => { if (/seriecalcul\.liste/.test(r.request().postData() || "")) await r.abort(); else await r.continue(); });
   await p.goto(s.url + "/prof/index.php");
   await p.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
   await p.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
@@ -92,7 +93,7 @@ async function ouvrirMaClasse(nav, s, vp) {
   await p.evaluate(() => { document.getElementById("dc-eval").open = true; });
   await p.waitForSelector("#dcv-ouvrir-entrainement", {timeout: 20000});
   await p.click('#dc-eval button[data-liste="choix"]');
-  await p.waitForSelector("#dcs-garder");
+  await p.waitForSelector(panne ? "#dcs-panne" : "#dcs-garder");
   return {ctx, p, erreurs};
 }
 async function maClasse(nav, s, vp) {
@@ -141,6 +142,17 @@ async function maClasse(nav, s, vp) {
   for (let i = 0; i < 30; i += 1) { calculs.push(await m.p.evaluate(() => document.getElementById("dcp-calcul").innerHTML)); await m.p.click("#dcp-suivant"); }
   assert.equal(new Set(calculs).size, 30, "au tableau : trente calculs différents");
   await m.p.click("#dcp-quitter");
+  // Une autre série reprise pendant l'envoi garde sa place : le nom proposé ensuite est le sien.
+  await m.p.click("#dcs-garder");
+  await m.p.route("**/api/prof.php", async r => { if (/seriecalcul\.garder/.test(r.request().postData() || "")) await new Promise(f => setTimeout(f, 700)); await r.continue(); });
+  await m.p.keyboard.press("Enter");
+  await reprendre("Fractions");
+  await m.p.waitForTimeout(1300);
+  await m.p.unroute("**/api/prof.php");
+  await m.p.click("#dcs-garder");
+  assert.equal(await m.p.inputValue("#dcs-nom"), "Fractions", "reprise pendant un envoi : c'est elle qui reste à l'écran");
+  await m.p.getByRole("button", {name: "Annuler"}).click();
+  await reprendre(nom);
   // Un nom pris par une autre : refusé ; le même nom : remplacée.
   await m.p.selectOption("#dce-calculs", "10");
   await m.p.click("#dcs-garder");
@@ -158,6 +170,15 @@ async function maClasse(nav, s, vp) {
   assert.equal(enBase().length, 1);
   await m.p.getByRole("button", {name: "Remettre"}).click();
   await jusqua("#dcs-gardees", /^Fractions · 3 étoiles · 30 calculs/);
+  // Gardée puis enlevée : plus de « Gardée ».
+  await m.p.selectOption("#dcp-secondes", "15");
+  await m.p.click("#dcs-garder");
+  await m.p.fill("#dcs-nom", "Pour rien");
+  await m.p.keyboard.press("Enter");
+  await jusqua("#dcs-gardee-dit", /Pour rien/);
+  await enlever("Pour rien");
+  await jusqua("#dcs-gardees", /« Pour rien » est enlevée/);
+  assert.equal(await m.p.locator("#dcs-gardee-dit").count(), 0, "enlevée : « Gardée » s'en va");
   // Enlevée d'ailleurs pendant ce temps : dit, et la liste se relit.
   const jeton = await s.connexion();
   for (const x of (await s.api({action: "seriecalcul.liste"}, jeton)).series) await s.api({action: "seriecalcul.enlever", id: x.id}, jeton);
@@ -165,6 +186,15 @@ async function maClasse(nav, s, vp) {
   await m.p.waitForFunction(() => !document.getElementById("dcs-gardees"), null, {timeout: 10000});
   await jusqua("#message-dc-eval", /n'est plus gardée/);
   assert.deepEqual(m.erreurs, [], "Ma classe : aucune erreur de page");
+  await m.ctx.close();
+
+  // La liste n'a pas pu être lue : c'est dit à sa place, et « Réessayer » la relit.
+  m = await ouvrirMaClasse(nav, s, vp, true);
+  assert.match(await texte(m.p, "#dcs-panne"), /^Tes séries gardées n’ont pas pu être lues\. Le serveur ne répond pas\. Réessayer$/);
+  await m.p.unroute("**/api/prof.php");
+  await m.p.getByRole("button", {name: "Réessayer"}).click();
+  await m.p.waitForSelector("#dcs-garder");
+  assert.equal(await m.p.locator("#dcs-panne").count(), 0);
   await m.ctx.close();
 }
 
@@ -272,7 +302,8 @@ const principal = async () => {
       const el = await ouvrirEleve(nav, origine, s, "Noah", vp);
       const pause = async ms => { await el.p.clock.runFor(ms); await el.p.waitForTimeout(40); };
       for (let i = 0; i < 40 && !await vu(el.p, "#dc-onglets"); i += 1) await pause(500);
-      const etoiles = () => el.p.evaluate(() => { const p = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => /parcours/.test(k))))); return JSON.stringify(p); });
+      const etoiles = () => el.p.evaluate(cle => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith(cle)).sort()), P.CLE_STOCKAGE);
+      assert.notEqual(await etoiles(), "[]", "Noah : sa progression est bien lue");
       const avant = await etoiles();
       const auServeur = () => JSON.stringify(s.lire(`SELECT revision, donnees FROM progressions WHERE eleve_id = ${s.eleves["Noah"].id}`));
       const serveurAvant = auServeur();
@@ -293,9 +324,17 @@ const principal = async () => {
       await el.p.click("#pj-lancer");
       for (let i = 0; i < 20 && !await vu(el.p, "#play"); i += 1) await pause(200);
       await jouerLaSerie(el.p, pause, vp, "noah");
-      await bouton(el.p, "#result-suite", "Terminer").click();
-      await pause(600);
-      assert.equal(await vu(el.p, "#carte-series"), true, "Noah : « Terminer » ramène à « Séries »");
+      if (vp === telephone) {
+        await bouton(el.p, "#result-suite", "Terminer").click();
+        await pause(600);
+        assert.equal(await vu(el.p, "#carte-series"), true, "Noah : « Terminer » ramène à « Séries »");
+      } else {
+        // Le professeur ferme l'onglet pendant la série : « Une autre série » ne repart pas.
+        await s.api({action: "classes.modifier", classe_id: s.classe, reglages: {"defi-calcul": {point: 0}}}, await s.connexion());
+        await bouton(el.p, "#result-suite", "Une autre série").click();
+        for (let i = 0; i < 20 && await vu(el.p, "#result"); i += 1) await pause(300);
+        assert.deepEqual([await vu(el.p, "#play"), await vu(el.p, "#dc-onglets"), await vu(el.p, "#ecran-carte")], [false, false, true], "Noah : l'onglet fermé, retour à la carte");
+      }
       assert.equal(await etoiles(), avant, "Noah : sa progression n'a pas bougé");
       assert.equal(auServeur(), serveurAvant, "Noah : au serveur non plus");
       assert.deepEqual(el.erreurs, [], "Noah : aucune erreur de page");

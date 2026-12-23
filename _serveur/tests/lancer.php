@@ -7471,6 +7471,7 @@ verifier("séries gardées — sans session : rien ; une série mal faite : refu
         [['etoiles' => ['<b>']] + SERIE_CALCUL, 'x', 'une étoile mal écrite'],
         [['etoiles' => ["A1-3\n"]] + SERIE_CALCUL, 'x', 'une étoile suivie d’un retour à la ligne'],
         [['etoiles' => ['a' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet à la place de la liste'],
+        [['etoiles' => (object)['0' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet dont la clé est un nombre'],
         [['etoiles' => array_map(fn($i) => 'A1-' . $i, range(1, 61))] + SERIE_CALCUL, 'x', 'soixante et une étoiles'],
         [['calculs' => 25] + SERIE_CALCUL, 'x', 'vingt-cinq calculs'],
         [['calculs' => '20'] + SERIE_CALCUL, 'x', 'un texte à la place du nombre'],
@@ -7508,6 +7509,14 @@ verifier("séries gardées — garder, retrouver, remplacer, enlever ; à soi se
     vrai((int)bd_test()->query('SELECT MAX(LENGTH(contenu)) FROM series_calcul')->fetchColumn() < 1000, 'moins de mille caractères');
     egal(1, count(sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['json']['series']), 'enlevée');
     egal(404, sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['code'], 'deux fois : inconnue');
+    // La dernière gardée en tête, même dans la même seconde ; un compte disparu ne laisse pas de série.
+    $r = sg_prof('garder', ['id' => null, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    $ancienne = $r['json']['id'];
+    sg_prof('garder', ['id' => null, 'nom' => 'quota B', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    egal('quota A', sg_prof('garder', ['id' => $ancienne, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton'])['json']['series'][0]['nom'], 'la dernière modifiée remonte');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom IN ('quota A', 'quota B')");
+    require_once dirname(__DIR__) . '/public/lib/series_calcul.php';
+    egal('inconnue', garder_serie_calcul(bd_test(), 999999, null, 'orpheline', SERIE_CALCUL), 'un compte qui n’existe plus : rien n’est rangé');
     for ($i = 0; $i < 29; $i++) egal(200, sg_prof('garder', ['id' => null, 'nom' => "quota $i", 'contenu' => SERIE_CALCUL], $sg['jeton'])['code']);
     egal(409, sg_prof('garder', ['id' => null, 'nom' => 'la 31e', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'trente séries : la suivante est refusée');
     egal(200, sg_prof('garder', ['id' => $sg['id'], 'nom' => 'Lundi, 6e B', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'remplacer reste possible');

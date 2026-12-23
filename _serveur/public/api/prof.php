@@ -2186,7 +2186,8 @@ try {
             $enPlus = [];
             if ($action === 'seriecalcul.garder') {
                 $contenu = contenu_serie_calcul($corps['contenu'] ?? null);
-                if ($contenu === null) erreur("Série invalide.", 400);
+                // (Un objet {"0": …} n'est pas une liste, même si PHP le lit comme elle.)
+                if ($contenu === null || !champ_est_liste_json('contenu', 'etoiles')) erreur("Série invalide.", 400);
                 $nom = nom_serie_calcul($corps['nom'] ?? '');
                 if ($nom === '') erreur("Donne un nom à la série.", 400);
                 $id = $corps['id'] ?? null;
