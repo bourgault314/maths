@@ -292,7 +292,7 @@ async function repondreJuste(page, attendu) {
       }
       await pause(s.page, 800);
       assert.equal(await s.page.evaluate(() => document.getElementById("result").hidden), false, "le bilan");
-      assert.match(sp(await texte(s.page, "#corrections")), /Mes 2 erreurs/);
+      assert.match(sp(await texte(s.page, ".erreurs-tentative")), /Mes 2 erreurs/);
       await tient(s.page, largeur, hauteur, "le bilan");
       await photo(s.page, `${f}-bilan`);
       assert.deepEqual(s.erreurs, []);
