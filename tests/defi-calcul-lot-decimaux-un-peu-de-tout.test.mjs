@@ -24,8 +24,8 @@ test("D14-3 : en 6e, au bout de « Décimaux : × et ÷ », dans la place réser
   assert.deepEqual([...ligne], ["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"]);
   assert.equal(CORE.ORDRE.indexOf("D14-3"), CORE.ORDRE.indexOf("M11-3") + 1, "au bout de la 6e");
   assert.equal(CORE.moduleDe("D14").enReserve || 0, 0, "plus de place réservée");
-  assert.equal(CORE.VERSION_CARTE, 33);
-  assert.equal(P.VERSION, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
+  assert.equal(P.VERSION, 34);
 });
 
 test("Je tente : deux +, deux −, deux ×, jamais de ÷ ; chaque calcul vient de son étoile", () => {
