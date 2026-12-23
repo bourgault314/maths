@@ -9223,15 +9223,46 @@
     const c = Math.min(8, (x2 - x1) / 5);
     return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} q0 ${7 * s} ${c.toFixed(1)} ${7 * s} L${(m - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${7 * s} q0 ${-7 * s} ${c.toFixed(1)} ${-7 * s} L${(x2 - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${-7 * s}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
   };
+  // (Lot « les petits problèmes », 23/12/2026 : une accolade debout, une
+  // flèche, un pont fléché au-dessus d'une droite, une fraction écrite à la
+  // française.)
+  const t3sPointe = (x, y, angle, encre) => `<path d="M0 0 L-9 -5 L-9 5 Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})" fill="${encre}"/>`;
+  function t3sAccoladeDebout(x, y1, y2) {
+    const m = (y1 + y2) / 2;
+    const c = Math.min(8, (y2 - y1) / 5);
+    return `<path d="M${x.toFixed(1)} ${y1.toFixed(1)} q7 0 7 ${c.toFixed(1)} L${(x + 7).toFixed(1)} ${(m - c).toFixed(1)} q0 ${c.toFixed(1)} 7 ${c.toFixed(1)} q-7 0 -7 ${c.toFixed(1)} L${(x + 7).toFixed(1)} ${(y2 - c).toFixed(1)} q0 ${c.toFixed(1)} -7 ${c.toFixed(1)}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
+  }
+  const t3sFleche = (x1, y1, x2, y2) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2 - 6).toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${T3D.encre}" stroke-width="2.4"/>${t3sPointe(x2, y2, 0, T3D.encre)}`;
+  function t3sPont(x1, x2, y, haut) {
+    // (Un arc : deux montants courbes, plat en haut ; la pointe à l'arrivée.)
+    const s = x2 > x1 ? 1 : -1;
+    const c = Math.min(26, Math.abs(x2 - x1) / 2);
+    return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} C${x1.toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * 4).toFixed(1)} ${haut.toFixed(1)} ${(x1 + s * c).toFixed(1)} ${haut.toFixed(1)} L${(x2 - s * c).toFixed(1)} ${haut.toFixed(1)} C${(x2 - s * 4).toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${haut.toFixed(1)} ${x2.toFixed(1)} ${(y - 6).toFixed(1)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>${t3sPointe(x2, y, 90, T3D.orange)}`;
+  }
+  function t3sFraction(o, m, x, y, taille) {
+    const etat = chaineEtat(o, m.cache);
+    const lu = /^(−?)(\d+)\/(\d+)$/.exec(etat === "cherche" ? "" : String(m.cache !== undefined && m.vu !== undefined ? m.vu : m.t));
+    if (!lu) return "";
+    const petit = Math.min(17, taille * .85);
+    const encre = etat ? chaineCouleur(etat) : T3D.encre;
+    const w = Math.max(chaineLargeur(lu[2], petit), chaineLargeur(lu[3], petit)) + 6;
+    return `${lu[1] ? t3Texte(x - w / 2 - 8, y - 2, "−", {taille: petit, encre}) : ""}${t3Texte(x, y - 10, lu[2], {taille: petit, encre})}<line x1="${(x - w / 2).toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${(x + w / 2).toFixed(1)}" y2="${(y - 6).toFixed(1)}" stroke="${encre}" stroke-width="2"/>${t3Texte(x, y + 9, lu[3], {taille: petit, encre})}`;
+  }
   const t3sFige = o => Object.assign({}, o, {remplir: undefined, miroirsDe: undefined});
   function t3pSchema(o, sch) {
     const q = sch.choix ? t3sFige(o) : o;
     return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
       const x0 = cx - sch.w / 2;
       return sch.formes.map(z => {
-        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
-        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="#9fb6c6" stroke-width="1.2"/>`;
+        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.rond ? ` rx="${Math.min(9, z.r[3] / 3).toFixed(1)}"` : ""}${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
+        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
+        if (z.v) return t3sAccoladeDebout(x0 + z.v[0], y0 + z.v[1], y0 + z.v[2]);
+        if (z.f) return t3sFleche(x0 + z.f[0], y0 + z.f[1], x0 + z.f[2], y0 + z.f[3]);
+        if (z.e) return `<rect x="${(x0 + z.e[0]).toFixed(1)}" y="${(y0 + z.e[1]).toFixed(1)}" width="${z.e[2].toFixed(1)}" height="${z.e[3].toFixed(1)}" fill="#fff"/>`;
+        if (z.p) return t3sPont(x0 + z.p[0], x0 + z.p[1], y0 + z.p[2], y0 + z.p[3]);
+        const fraction = z.t && z.m.length === 1 ? t3sFraction(q, z.m[0], x0 + z.t[0], y0 + z.t[1], z.taille || 20) : "";
+        if (fraction) return fraction;
         if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
         const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
         const w = Math.max(56, t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 19}).largeur + 26);

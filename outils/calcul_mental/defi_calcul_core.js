@@ -42,6 +42,18 @@
     });
     return Object.freeze(table);
   }
+  // Lot « les petits problèmes » (23/12/2026) : les étoiles « Problèmes »
+  // sont décrites par des données (defi_calcul_enonces.js), lues par
+  // defi_calcul_problemes.js, chargé AVANT ce fichier. Sans lui — une page
+  // d'avant, un test —, la carte est celle d'avant, sans ces étoiles.
+  const PB = (() => {
+    let api = null;
+    try { api = typeof module === "object" && module.exports && typeof require === "function" ? require("./defi_calcul_problemes.js") : null; } catch (_) { api = null; }
+    return api || (typeof globalThis !== "undefined" && globalThis.MATHSGO_DEFI_CALCUL_PROBLEMES) || {cles: Object.freeze([]), ETAGES: {}, DESSOUS: {}, estCle: () => false, deTexte: () => null, deCourt: () => null};
+  })();
+  const pbCles = etage => PB.cles.filter(cle => PB.ETAGES[cle.split("-")[0]] === etage);
+  // (Une ligne de plus sur un étage qui n'en avait pas, si l'étoile existe.)
+  const pbLigne = etage => (pbCles(etage).length ? [Object.freeze(["Mots et problèmes", Object.freeze(pbCles(etage))])] : []);
   // Une table donnée telle quelle, ou par une fonction qui la donne (les
   // composeurs reçoivent `() => TABLE[cle]` : la table n'est lue qu'au
   // premier tirage).
@@ -700,9 +712,14 @@
   // quotient), et un petit problème reçoit son calcul (« 24 − 6 »), choisis
   // parmi quatre, gardés comme un code : 1 à 4, pour + − × ÷.
   const OPERATION_DE_CASE = Object.freeze({noms: Object.freeze(["", "une somme", "une différence", "un produit", "un quotient"])});
-  const caseOperation = (texte, i) => i === 0 && (/^[\d(][^=]* est [□?]$/u.test(String(texte)) || Boolean(moLire(texte)));
+  const caseOperation = (texte, i) => i === 0 && (/^[\d(][^=]* est [□?]$/u.test(String(texte)) || Boolean(moLire(texte)) || ouiOuNon(texte));
+  // (Lot « les petits problèmes » : « … Est-ce qu'il y en a assez ? » — 1
+  // pour oui, 2 pour non.)
+  const problemeLu = texte => PB.deTexte(texte);
+  const ouiOuNon = texte => { const lu = problemeLu(texte); return Boolean(lu) && lu.oui !== null; };
   const operationLue = (texte, code) => {
     const n = Number(code);
+    if (ouiOuNon(texte)) return n === 1 ? "oui" : n === 2 ? "non" : "";
     if (![1, 2, 3, 4].includes(n) || String(code).trim() === "") return "";
     const lu = moLire(texte);
     // (D'un seul tenant : ni « 24 − / 6 », ni « un / produit ».)
@@ -2515,6 +2532,9 @@
     "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
     "O1-1", "O2-1",
+    // (Lot « les petits problèmes » : les étoiles « Problèmes » de chaque
+    // classe, au bout de la sienne.)
+    ...pbCles(3),
     // palier 4, le CM1 : 34 compétences (lot V2 : « Centièmes en décimal »,
     // après « Dixièmes en décimal » ; lot 6 « programmes 2 » : F6-2, les
     // fractions égales du CM1) (lot 7e-2 : F8-3 arrive du CM2 ; lot 7d :
@@ -2525,7 +2545,7 @@
     "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3",
     "M12-1", "M11-2", "F9-2",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
-    "O1-2", "O2-2",
+    "O1-2", "O2-2", ...pbCles(4),
     // palier 5, le CM2 : 43 compétences (lot C2 : D8 en cinq niveaux, doubles puis
     // moitiés ; F3-3 arrive du CM1, juste après la moitié des impairs — la
     // moitié d'un impair est un objectif du CM2, choix de Gwenaël du 21/11)
@@ -2535,7 +2555,7 @@
     // (Lot 6 « programmes 2 » : D9-1 après la moitié aux centièmes, D8-5
     // depuis le lot C2 — 1,47 × 5 = 14,7 ÷ 2.)
     "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1",
-    "F9-3", "C4-2", "F4-2", "P7-4",
+    "F9-3", "C4-2", "F4-2", "P7-4", ...pbCles(5),
     // palier 6, la 6e : 23 compétences (lot V2 : « Pourcentages usuels en
     // fraction », après « Pourcentage, décimal, proportion » ; lot 7c : F4-2 passe au CM2 ; lot
     // « la 6e complète », 27/11/2026 : dix étoiles neuves, rangées dans leur
@@ -2557,7 +2577,7 @@
     // (Lot « Décimaux : un peu de tout », 17/12/2026, planche H1 validée par
     // Gwenaël : + − × mélangés, au bout de la 6e, dans la place D14-3
     // réservée par le lot « compléter le cycle 4 ».)
-    "D14-3",
+    "D14-3", ...pbCles(6),
     // palier 7, la 5e (lot 5e-A2, 02/12/2026, carte v3 du collège) : la
     // ligne des relatifs, dans l'ordre de la carte.
     "R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2",
@@ -2577,7 +2597,7 @@
     // la lettre.)
     "L2-1", "L2-2", "L2-3",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
-    "O1-3", "O2-3",
+    "O1-3", "O2-3", ...pbCles(7),
     // palier 8, la 4e (lot 4e-A1, 04/12/2026, carte v3 du collège) : la
     // ligne des relatifs × et ÷, dans l'ordre de la carte. « La 4e » se
     // construit cachée (le défaut reste la 5e).
@@ -2600,7 +2620,7 @@
     // (Lot « ajouts de la 3e », 09/12/2026 : « Enchaîner avec des décimaux »,
     // au bout de « Relatifs : × et ÷ » — au bout de la 4e, comme F15-2 au
     // lot « compléter le cycle 4 » : les étages se suivent sans se mêler.)
-    "R8-1",
+    "R8-1", ...pbCles(8),
     // palier 9, la 3e (lot 3e-A, 08/12/2026) : « Fractions et diviseurs »,
     // « Puissances », « Notation scientifique », dans l'ordre de la carte.
     // « La 3e » se construit cachée (le défaut reste la 4e).
@@ -2614,6 +2634,7 @@
     // « Ratios : simplifier, l'écart » au bout de sa ligne. Les modules
     // neufs sont au bout de MODULES, les rangs ne bougent pas.)
     "F15-3", "C2-5", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1",
+    ...pbCles(9),
     // palier 10, la seconde (lot « la seconde », 09-10/12/2026) : six
     // lignes, seize étoiles, dans l'ordre de la carte (conception § 4).
     // Cachée (le défaut reste la 3e).
@@ -2672,7 +2693,7 @@
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
       Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1"])]),
       // (Lot « les mots et le choix de l'opération ».)
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-1", "O2-1"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-1", "O2-1", ...pbCles(3)])])
     ]),
     4: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A6-3", "A3-3", "A7-3", "A4-4", "A8-2"])]),
@@ -2683,7 +2704,7 @@
       Object.freeze(["Fractions", Object.freeze(["F2-1", "F5-1", "F6-2", "F5-2"])]),
       Object.freeze(["Je calcule avec des fractions", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
       Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])]),
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2", ...pbCles(4)])])
     ]),
     5: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1"])]),
@@ -2694,7 +2715,8 @@
       Object.freeze(["Décimaux\u00a0: doubles et moitiés", Object.freeze(["D8-1", "D8-2", "D8-3", "D8-4", "D8-5"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-2", "F6-3", "F6-4", "F9-3"])]),
       Object.freeze(["Fraction d’une quantité", Object.freeze(["F3-3", "F4-1", "F11-1", "F4-2"])]),
-      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])])
+      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])]),
+      ...pbLigne(5)
     ]),
     // Lot « la 6e complète » (27/11/2026, planche 1 validée par Gwenaël le
     // 26/11) : six lignes, 22 étoiles ; les 12 d'avant gardent leur nom et
@@ -2709,7 +2731,8 @@
       Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"])]),
       Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1"])]),
-      Object.freeze(["Proportionnalité et pourcentages", Object.freeze(["P7-1", "P1-1", "P1-4", "P2-1"])])
+      Object.freeze(["Proportionnalité et pourcentages", Object.freeze(["P7-1", "P1-1", "P1-4", "P2-1"])]),
+      ...pbLigne(6)
     ]),
     // Lot 5e-A2 (02/12/2026, carte v3 du collège) : « La 5e », sa première
     // ligne. Les autres lignes viennent aux lots 5e-B et 5e-C.
@@ -2726,7 +2749,7 @@
       // (Lot 5e-C2a : les équations ; le calcul littéral viendra au lot
       // 5e-C2b.)
       Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"])]),
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-3", "O2-3"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-3", "O2-3", ...pbCles(7)])])
     ]),
     // Lot 4e-A1 (04/12/2026, carte v3 du collège) : « La 4e », sa première
     // ligne, cachée tant que le professeur ne choisit pas « jusqu'à la 4e ».
@@ -2740,7 +2763,7 @@
       // (Lot 4e-B2 : la fin de la 4e.)
       Object.freeze(["Pourcentages", Object.freeze(["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"])]),
       Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"])]),
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-4"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-4", ...pbCles(8)])])
     ]),
     // Lot 3e-A (08/12/2026, conception de la 3e du 06-07/12) : « La 3e »,
     // ses trois premières lignes, cachée tant que le professeur ne choisit
@@ -2754,7 +2777,8 @@
       // s'en sert ; « Équations avec des parenthèses » après les relatifs.)
       Object.freeze(["Racines et équations", Object.freeze(["E1-4", "E3-1", "E1-6", "E1-5"])]),
       Object.freeze(["Calcul littéral", Object.freeze(["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"])]),
-      Object.freeze(["Pourcentages et ratios", Object.freeze(["P4-4", "P5-1", "P8-1"])])
+      Object.freeze(["Pourcentages et ratios", Object.freeze(["P4-4", "P5-1", "P8-1"])]),
+      ...pbLigne(9)
     ]),
     // Lot « la seconde » (09-10/12/2026, conception du 07/12, § 4) : « La
     // seconde », six lignes, seize étoiles, cachée tant que le professeur
@@ -2817,6 +2841,9 @@
   // Lot « les mots et le choix de l'opération » (23/12/2026) : les sept
   // étoiles neuves ne ferment rien non plus.
   const NEUVES_MO = Object.freeze(["O1-1", "O2-1", "O1-2", "O2-2", "O1-3", "O2-3", "O1-4"]);
+  // Lot « les petits problèmes » (23/12/2026) : les étoiles « Problèmes »
+  // non plus.
+  const NEUVES_PB = PB.cles;
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2872,6 +2899,8 @@
     "M6-1": ["M1-3"], "M6-2": ["M1-3"], "M8-2": ["M8-1"],
     "F6-1": ["F8-1"], "F9-1": ["F8-1"],
     "O1-1": ["A7-1", "M8-1"], "O2-1": ["A7-1"],
+    // (Lot « les petits problèmes » : la table est avec les étoiles.)
+    ...Object.fromEntries(PB.cles.map(cle => [cle, (PB.DESSOUS[cle] || []).filter(d => !PB.ETAGES[d.split("-")[0]] || PB.estCle(d))])),
     // CM1
     "O1-2": ["O1-1"], "O2-2": ["O2-1"],
     "A6-3": ["A6-2"], "A3-3": ["A3-2"], "A7-3": ["A7-2", "A11-3"], "A4-4": ["A4-3"], "A8-2": ["A8-1"],
@@ -30991,6 +31020,7 @@
     const t = String(texte == null ? "" : texte);
     // (Tous les énoncés de O2 finissent par une question : rien d'autre n'est cherché.)
     if (!/ ?\?( [□?])?$/u.test(t.replace(/\u00a0/g, " ")) || t.length < 30) return null;
+    if (problemeLu(t)) return null;
     if (MO_LUS.has(t)) return MO_LUS.get(t);
     const net = t.replace(/(\d)[\u00a0\u202f](?=\d{3})/g, "$1\u202f").replace(/[ \u00a0]+/g, " ");
     let lu = null;
@@ -31007,8 +31037,12 @@
     return lu;
   }
   // Le carnet d'erreurs garde le numéro et les nombres, « P12;24;6 ».
-  const problemeCourt = texte => { const lu = moLire(texte); return lu ? `P${lu.n};${formaterNombre(lu.a)};${formaterNombre(lu.b)}` : null; };
+  // (Lot « les petits problèmes » : « P101;1;3 », l'histoire, la version, le
+  // jeu de nombres. Les histoires commencent à 101, les situations à 1.)
+  const problemeCourt = texte => { const pb = problemeLu(texte); if (pb) return pb.court; const lu = moLire(texte); return lu ? `P${lu.n};${formaterNombre(lu.a)};${formaterNombre(lu.b)}` : null; };
   function problemeEntier(court) {
+    const pb = PB.deCourt(court);
+    if (pb) return mcNbsp(pb.texte);
     const m = /^P(\d+);([^;]+);([^;]+)$/.exec(String(court));
     const s = m && moSituation(Number(m[1]));
     return s ? mcNbsp(`${moEnonce(s, moNombre(m[2]), moNombre(m[3]))} ${CASE}`) : null;
@@ -31107,6 +31141,151 @@
     consigne: "Avec des nombres à virgule, l’opération est la même.",
     bilan: "L’opération ne dépend pas de la virgule. 1 kg coûte 4 € : 0,5 kg coûte 4 × 0,5. Multiplier par 0,5, c’est prendre la moitié."
   })];
+
+
+  // ============================================ lot « les petits problèmes » (23/12/2026)
+  //
+  // Demandes de Gwenaël du 23/12 : une étoile « Problèmes » par classe ou
+  // presque, du CE2 à la 3e ; des histoires toutes différentes, à calculer de
+  // tête, un schéma à chacune ; les types travaillés un par un dans
+  // « J'apprends », mêlés dans « Je tente » ; et jamais une réussite de
+  // mémoire. Les énoncés, leurs réponses, leurs schémas et le paquet de
+  // cartes : defi_calcul_problemes.js. Ici, ils deviennent des calculs comme
+  // les autres : un vivier par étoile (chaque histoire, ses deux versions,
+  // leurs nombres), une forme par type.
+  const PB_FORMES = Object.freeze(["pb-type1", "pb-type2", "pb-type3", "pb-type4"]);
+  const PB_TENTATIVE = 8;
+  const PB_CALCULS = new Map();
+  function pbCalcul(e) {
+    if (!e) return null;
+    if (PB_CALCULS.has(e.court)) return PB_CALCULS.get(e.court);
+    const [module, niveau] = e.cle.split("-");
+    const cases = e.cases ? avecCases(e.cases, {noms: e.nomsDesCases, modele: e.aRemplir}) : {};
+    const px = {
+      // (Le dessin se fait quand on le regarde.)
+      get image() { return t3bPile([e.equation ? bL([e.equation.ligne]) : null, ...e.schemas.map(schema => Object.freeze({schema}))]); },
+      etapes: [], consigne: mcNbsp(e.rappel), phrase: moColle(mcNbsp(e.correction)), rappel: mcNbsp(e.rappel), probleme: e
+    };
+    const calcul = Object.freeze(Object.assign({
+      texte: mcNbsp(e.texte), reponse: e.cases ? e.cases : e.reponse, forme: PB_FORMES[e.type], module, niveau: Number(niveau),
+      cle: `${e.cle}-P${e.n}v${e.v}t${e.j}`, donnees: Object.freeze({modele: PB_FORMES[e.type]}), px: Object.freeze(px), t3b: true, mc: true
+    }, cases, e.cases ? {ecrite: e.cases.map(v => formaterNombre(v)).join("/")} : e.ecrite ? {ecrite: e.ecrite} : {}, e.oui !== null ? {choix: PB_OUI_NON} : {}));
+    PB_CALCULS.set(e.court, calcul);
+    return calcul;
+  }
+  const PB_OUI_NON = Object.freeze([1, 2]);
+  const PB_VIVIERS = paresseux(Object.fromEntries(PB.cles.map(cle => [cle, () => Object.freeze(Object.fromEntries(PB.etoile(cle).types.map((type, i) => [PB_FORMES[i],
+    Object.freeze(type.histoires.flatMap(h => h.versions.flatMap((version, v) => version.tirages.map((_, j) => pbCalcul(PB.enonce(h.n, v, j))))))])))])));
+  // Un énoncé, phrase par phrase ; la dernière : la case et son unité.
+  const phrasesDe = texte => { const e = problemeLu(texte); return e ? [...e.phrases.map(mcNbsp), mcNbsp(e.aRemplir)] : null; };
+  // Avec le dessin : une seule case, le nombre cherché. Une case trouvée en
+  // chemin attend, vide ; la correction l'écrit.
+  const pbAide = calcul => pxImage(calcul, {masque: true, trouves: 0});
+  const PB_FICHES = Object.freeze([...new Set(PB.cles.map(cle => cle.split("-")[0]))].map(id => {
+    const fiche = {
+      id, nom: "Problèmes", exemple: "Combien en tout ?", famille: "O", construit: true, aide_entraine: "t3-pile", erreurs: undefined,
+      image: pxImage, aide: pbAide, phrase: pxPhrase, manipulation: () => null,
+      difficulte: calcul => PB_FORMES.indexOf(calcul.forme) * 1000 + Math.min(999, Math.abs(Number(calcul.px.probleme.resultat)) || 0)
+    };
+    fiche.niveaux = PB.cles.filter(cle => cle.startsWith(`${id}-`)).map(cle => {
+      const e = PB.etoile(cle);
+      const tous = () => Object.values(PB_VIVIERS[cle]).flat();
+      const simple = c => !c.cases && !c.choix && !c.ecrite;
+      const nom = `Problèmes\u00a0: ${e.nom.charAt(0).toLowerCase()}${e.nom.slice(1)}`;
+      return Object.assign({
+        n: Number(cle.split("-")[1]), titre: mcNbsp(e.nom.charAt(0).toLowerCase() + e.nom.slice(1)), nom: mcNbsp(nom), palier: PB.ETAGES[id], type: "P",
+        composer: vivierNiveau(() => PB_VIVIERS[cle], e.types.map(() => 1)), imposes: [],
+        apprends: () => {
+          const [montre, ecris] = [tous().find(simple), tous().filter(simple).find((c, i, liste) => c.forme !== liste[0].forme)].map(c => pourApprendre(c));
+          return apprendsRecette({fiche, recette: recetteMc, represente: montre, ecris, consigne: montre.px.consigne, bilan: mcNbsp(PB.retenir(cle).phrase)});
+        }
+      }, PB.virgule(cle) ? {virgule: true} : {}, PB.signe(cle) ? {signe: true} : {});
+    });
+    return fiche;
+  }));
+
+  // ------------------------------------------------- le paquet de l'élève
+  // La page pose un lecteur : (clé) → {compteurs [un par type], eleve (un
+  // nombre propre à l'élève)}. Sans lui (le professeur, une évaluation, un
+  // test), la place dans le paquet vient de la graine : la même graine rend
+  // toujours les mêmes problèmes.
+  let lecteurDePaquets = null;
+  const poserPaquets = lecteur => { lecteurDePaquets = typeof lecteur === "function" ? lecteur : null; };
+  function pbPaquet(cle, graine) {
+    const lu = lecteurDePaquets ? lecteurDePaquets(cle) : null;
+    return lu ? {de: type => (lu.compteurs || [])[type] || 0, eleve: lu.eleve >>> 0}
+      : {de: type => PB.brouiller(graine, cle, type) % (10 * PB.combien(cle, type)), eleve: graine >>> 0};
+  }
+  // Les `k` prochaines cartes d'un type, sans les histoires déjà posées.
+  function pbCartes(cle, type, k, {de, eleve}, pris = new Set()) {
+    const liste = [];
+    for (let i = 0; i < PB.combien(cle, type) && liste.length < k; i += 1) {
+      const e = PB.carte(cle, type, de(type) + i, eleve);
+      if (!pris.has(e.n)) liste.push(pbCalcul(e));
+    }
+    return liste;
+  }
+  const pbHistoires = sauf => new Set([].concat(sauf || []).map(c => problemeLu(c && typeof c === "object" ? c.texte : c)).filter(Boolean).map(e => e.n));
+  // Ce qu'un problème passé change : {type, compteur} — le compteur saute
+  // juste après sa carte.
+  function problemesAvance(texte) {
+    const e = problemeLu(texte);
+    if (!e) return null;
+    const {de, eleve} = pbPaquet(e.cle, 1);
+    return {cle: e.cle, type: e.type, compteur: PB.apres(e.cle, e.n, de(e.type), eleve)};
+  }
+  // « Je tente » : huit problèmes, chaque type deux fois (trois types : trois,
+  // trois et deux, à tour de rôle). Jamais deux du même type, ni deux mêmes
+  // réponses, à la suite.
+  function pbTentative(cle, graine) {
+    const paquet = pbPaquet(cle, graine);
+    const T = PB.typesDe(cle).length;
+    const rng = mulberry32((graine ^ 0x7a3c19b5) >>> 0);
+    const depart = Math.floor(rng() * T);
+    const choisis = entre(0, T - 1).flatMap(type => pbCartes(cle, type, Math.floor(PB_TENTATIVE / T) + ((type + depart) % T < PB_TENTATIVE % T ? 1 : 0), paquet));
+    let suite = choisis;
+    let gene = Infinity;
+    for (let essai = 0; essai < 60 && gene > 0; essai += 1) {
+      const ordre = melanger(rng, choisis.slice());
+      const note = ordre.reduce((n, c, i) => n + (i && c.forme === ordre[i - 1].forme ? 10 : 0) + (i && memeReponseV2b(c.reponse, ordre[i - 1].reponse) ? 1 : 0), 0);
+      if (note < gene) { gene = note; suite = ordre; }
+    }
+    return suite;
+  }
+  // « J'apprends » : un cas par type, ses prochaines cartes dans l'ordre.
+  function pbCas(cle, graine, exclure, rates) {
+    const paquet = pbPaquet(cle, graine);
+    const pris = pbHistoires(exclure);
+    const rateTypes = new Set([].concat(rates || []).map(c => problemeLu(c && typeof c === "object" ? c.texte : c)).filter(Boolean).map(e => e.type));
+    return PB.typesDe(cle).map((_, type) => Object.freeze({
+      cle: `sorte ${type}`, axes: Object.freeze([`sorte ${type}`]), rate: rateTypes.has(type),
+      calculs: Object.freeze(pbCartes(cle, type, PB.combien(cle, type), paquet, pris))
+    })).sort((a, b) => Number(b.rate) - Number(a.rate));
+  }
+  function pbRetours(cle, graine, nombre, sauf) {
+    const paquet = pbPaquet(cle, graine);
+    const pris = pbHistoires(sauf);
+    const types = melanger(mulberry32((graine ^ 0x3b9ac9ff) >>> 0), entre(0, PB.typesDe(cle).length - 1));
+    return entre(0, nombre - 1).map(i => {
+      const [calcul] = pbCartes(cle, types[i % types.length], 1, paquet, pris);
+      if (calcul) pris.add(calcul.px.probleme.n);
+      return calcul;
+    }).filter(Boolean);
+  }
+  // Un problème : le « pareil » d'un problème raté (`autreQue`, le même type,
+  // une autre histoire), d'un autre type (sans `memeSorte`), ou celui d'un
+  // retour (`tour`, les types à tour de rôle ; `sorte`, le type raté d'abord).
+  function pbUn(cle, graine, {tour, autreQue, memeSorte, sorte = 0, paquet: tourDeRole, sauf}) {
+    const T = PB.typesDe(cle).length;
+    const autres = [].concat(autreQue || []).filter(Boolean);
+    const pris = pbHistoires([...autres, ...[].concat(sauf || [])]);
+    const premier = autres.length ? problemeLu(autres[0].texte) : null;
+    const type = premier ? (memeSorte ? premier.type : (premier.type + 1) % T)
+      : Number.isInteger(sorte) && sorte > 0 && sorte <= T ? sorte - 1
+        : typeof tourDeRole === "function" ? tourDeRole("paire", T, tour || 0) : (((tour || 0) % T) + T) % T;
+    const paquet = pbPaquet(cle, graine);
+    return pbCartes(cle, type, 1, paquet, pris)[0] || pbCartes(cle, type, 1, paquet, pbHistoires(autres))[0] || pbCartes(cle, type, 1, paquet)[0] || null;
+  }
 
 
   // ============================================ lot « la seconde complète » (15/12/2026)
@@ -34161,7 +34340,10 @@
     W1,
     P9,
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
-    O1, O2
+    O1, O2,
+    // (Lot « les petits problèmes » : O3 à O9, une par classe, si leurs
+    // énoncés sont là.)
+    ...PB_FICHES
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -34561,6 +34743,8 @@
     "O1-2": parFormes(["le quotient", "mo-quotient"], ["la somme", "mo-somme"], ["la différence", "mo-diff"], ["le produit", "mo-produit"]),
     "O1-3": parFormes(["une somme", "nm-somme"], ["une différence", "nm-diff"], ["un produit", "nm-produit"], ["un quotient", "nm-quotient"]),
     "O1-4": parFormes(["sans parenthèses", "ph-sans"], ["un produit et des parenthèses", "ph-fois"], ["un quotient et des parenthèses", "ph-div"]),
+    // Lot « les petits problèmes » : une sorte par type d'énoncé.
+    ...Object.fromEntries(PB.cles.map(cle => [cle, parFormes(...PB.typesDe(cle).map((nom, i) => [nom, PB_FORMES[i]]))])),
     "O2-1": parFormes(["réunir ou enlever", "pb-reunir"], ["comparer", "pb-comparer"], ["des paquets égaux", "pb-paquets"], ["partager", "pb-partage"]),
     "O2-2": parFormes(["fois plus", "pb-foisplus"], ["fois moins", "pb-foismoins"], ["de plus", "pb-deplus"], ["de moins", "pb-demoins"]),
     "O2-3": parFormes(["réunir", "pb-ajouter"], ["enlever", "pb-enlever"], ["un prix et une quantité", "pb-prix"], ["partager", "pb-division"]),
@@ -35068,7 +35252,7 @@
       // (Lot « petits défauts d'écran » : les étoiles de DESSOUS sans repli dans leur ligne.)
       sansRepli: SANS_REPLI.slice(),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
-      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO]
+      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO, ...NEUVES_PB]
     };
   }
 
@@ -36397,6 +36581,9 @@
     // (Lot 5e-D, règle 32 : chaque sorte deux fois, une sorte rare une fois.)
     // (Lot « compléter le cycle 4 » : un piège de plus — « Les quatre
     // opérations », 8 + 1.)
+    // (Lot « les petits problèmes » : huit problèmes, sept justes — un élève
+    // qui devine ou qui se souvient ne passe pas.)
+    if (PB.estCle(cleNiveau)) return PB_TENTATIVE;
     if (REGLE_32[cleNiveau] && niveauDe(cleNiveau)) return compteRegle32(cleNiveau).total + (PIEGES_TENTATIVE[cleNiveau] ? 1 : 0);
     const cible = FAITS_TENTATIVE[cleNiveau] ? cibleTentative(cleNiveau) : null;
     // (Lot V2 : « Table de 10 » a 5 faits — 5 calculs, une erreur permise.)
@@ -36699,6 +36886,7 @@
     return false;
   }
   function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null} = {}) {
+    if (PB.estCle(cleNiveau)) return pbTentative(cleNiveau, graine);
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
     const cible = cibleTentative(cleNiveau);
@@ -37046,7 +37234,7 @@
   // de 4e — la sorte de la leçon se fait aussi seule, une fois ; puis la 3e.)
   // (Lot « les mots et le choix de l'opération » : la sorte de la leçon se
   // refait aussi, un type de « J'apprends » entier en dépend.)
-  const LECON_A_REFAIRE = new Set(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
+  const LECON_A_REFAIRE = new Set([...PB.cles, "O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
     "R5-1", "R5-2", "C2-2",
     "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3",
     "R5-3", "R6-1", "R6-2", "X2-1", "X2-2", "X3-1", "X3-2", "X4-1", "X4-2", "X7-1", "X7-2",
@@ -37101,6 +37289,7 @@
     "F13-3": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fd-frac" && !/−/.test(c.texte))})
   });
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
+    if (PB.estCle(cleNiveau)) return pbCas(cleNiveau, graine, exclure, rates);
     const trouve = niveauDe(cleNiveau);
     if (!trouve || typeof trouve.niveau.composer !== "function") return [];
     const rng = mulberry32((graine ^ 0x2545f491) >>> 0);
@@ -37257,7 +37446,8 @@
   // RETOUR d'une étoile (le lendemain du gain) a 3 calculs de sortes
   // différentes, à la suite ; par cœur, 3 faits différents. Pris dans un
   // « Je tente » tiré (tout y tombe, rien de devinable), les sortes d'abord.
-  function premierRetour(cleNiveau, graine, {nombre = 3} = {}) {
+  function premierRetour(cleNiveau, graine, {nombre = 3, sauf = []} = {}) {
+    if (PB.estCle(cleNiveau)) return pbRetours(cleNiveau, graine, nombre, sauf);
     const tirage = genererTentative(cleNiveau, {graine});
     if (!tirage.length) return [];
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
@@ -37275,7 +37465,8 @@
     return pris;
   }
 
-  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null} = {}) {
+  function genererUn(cleNiveau, graine, {tour = null, autreQue = null, memeSorte = false, autreFait = false, sorte = 0, paquet = null, pasCeuxLa = null, sauf = []} = {}) {
+    if (PB.estCle(cleNiveau) && (autreQue || Number.isInteger(tour))) return pbUn(cleNiveau, graine, {tour, autreQue, memeSorte, sorte, paquet, sauf});
     const serie = genererSerie(cleNiveau, {graine, genre: "entraine", total: TOTAUX.P, ordonne: false});
     if (!serie.length) return null;
     if (autreQue && autreFait && parFaits(cleNiveau)) {
@@ -37488,9 +37679,10 @@
     PAIRES_RETOUR.set(cleNiveau, paires);
     return paires;
   }
-  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0} = {}) {
+  function calculDeRetour(cleNiveau, {jour, empreinte = 0, compteur = 0, sorte = 0, sauf = []} = {}) {
     const graine = graineDe(`${jour}:${empreinte >>> 0}:${cleNiveau}`);
     const cran = Number.isInteger(compteur) && compteur > 0 ? compteur : 0;
+    if (PB.estCle(cleNiveau)) return pbUn(cleNiveau, graine, {tour: cran, sorte, paquet: paquetDeRetours(empreinte, cleNiveau), sauf});
     // (Relecture Codex du lot « les retours », point 3 : pour une étoile par
     // cœur, la sorte gardée d'un retour raté est le FAIT — numeroDeRetour.)
     const fait = Number.isInteger(sorte) && sorte > 0 && parFaits(cleNiveau) ? calculDuFait(cleNiveau, graine, sorte) : null;
@@ -37609,6 +37801,8 @@
     // (Partie C : sept étoiles.)
     "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
     "O1-1": 3, "O1-2": 4, "O1-3": 6, "O1-4": 6, "O2-1": 6, "O2-2": 8, "O2-3": 8,
+    // (Lot « les petits problèmes » : une carte par type.)
+    ...Object.fromEntries(PB.cles.map(cle => [cle, PB.typesDe(cle).length])),
     // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
     // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
     "D14-3": 4
@@ -39236,6 +39430,7 @@
       ["T1", ["dr-petit", "dr-grand", "dr-rad", "dr-un", "cs-cos", "cs-sin", "cs-deg", "tc-quart", "tc-neg", "tc-bas"]],
       ["W1", ["ps-produit", "ps-norme", "ps-ortho", "sa-angle", "sa-bili", "sa-dev", "ce-lire", "ce-rayon", "ce-dev"]],
       ["O1", MO_FORMES.filter(x => !x.startsWith("pb-"))], ["O2", MO_FORMES.filter(x => x.startsWith("pb-"))],
+      ...PB_FICHES.map(fiche => [fiche.id, PB_FORMES]),
       ["P9", ["ev-finale", "ev-depart", "ev-taux", "ev-deux"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
@@ -40624,7 +40819,7 @@
     // le J'écris de l'étoile d'origine.)
     "T1-1": recetteMc, "T1-2": recetteMc, "T1-3": recetteMc, "P9-1": recetteP9,
     // Lot « les mots et le choix de l'opération ».
-    ...Object.fromEntries(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"].map(k => [k, recetteMc])),
+    ...Object.fromEntries(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3", ...PB.cles].map(k => [k, recetteMc])),
     // Lot « les manques du collège » : celui de la 3e ; à comparer, la
     // dernière ligne se choisit parmi les trois cases.
     ...Object.fromEntries(["N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "P7-3", "P7-4", "F11-4", "M15-1"].map(k => [k, recetteMc])),
@@ -40821,6 +41016,9 @@
     TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode, caseOperation, operationLue, choixLu, moLire,
     // (Pour le journal des calculs ratés : {texte, code} → « 24 − 6 ».)
     operationDe: ({texte, code}) => (caseOperation(texte, 0) ? operationLue(texte, code) : null),
+    // Lot « les petits problèmes » : l'énoncé d'après son texte, ses phrases,
+    // les étoiles, et le paquet de l'élève (posé par la page).
+    problemeLu, phrasesDe, estProblemes: cle => PB.estCle(cle), calculDuProbleme: court => pbCalcul(PB.deCourt(court)), PROBLEMES: PB, poserPaquets, problemesAvance,
     MO_SITUATIONS, problemeCourt, problemeEntier, motConfondu,
     reponseEcrite,
     cachesEcris,
@@ -40858,6 +41056,7 @@
     NEUVES_MC,
     NEUVES_SC,
     NEUVES_MO,
+    NEUVES_PB,
     // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
     // carte de ce noyau, celle de la progression qui va avec (17 : 169
     // étoiles). Le moteur de la progression la compare à la sienne : un
