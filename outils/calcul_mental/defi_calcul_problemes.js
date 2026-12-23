@@ -44,7 +44,7 @@
   function ecrire(n) {
     const v = Math.round(Math.abs(n) * 1e6) / 1e6;
     const [entier, reste] = String(v).split(".");
-    return `${moins(n)}${entier.length > 3 ? entier.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") : entier}${reste ? `,${reste}` : ""}`;
+    return `${moins(n)}${entier.length > 3 ? entier.replace(/\B(?=(\d{3})+(?!\d))/g, NB) : entier}${reste ? `,${reste}` : ""}`;
   }
   const deux = n => String(n).padStart(2, "0");
   // 463 → « 7 h 43 » ; 45 → « 45 min » (une durée), « 0 h 45 » (une heure).

@@ -55,9 +55,9 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // de travail par rangée de quatre nombres, 300 jours).
 // Lot « Je fais le point » (19/12/2026), version 32 : `points` (un point par
 // rangée de six nombres, 20 points).
-export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "m", "c",
+export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "m", "v", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points", "v"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais

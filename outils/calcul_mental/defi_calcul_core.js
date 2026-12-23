@@ -38037,7 +38037,9 @@
         // (Lot 6 : une réponse en fraction à deux cases a ses cases à
         // elle, voir `chiffresFraction` : elle ne compte pas ici.)
         const prendre = calcul => { if (aDeuxCases(calcul.texte)) fractions.push(calcul.ecrite); else reponses.push(calcul.reponse); };
-        for (let graine = 1; graine <= 5; graine += 1) trouve.niveau.composer(mulberry32(graine * 7919), 60, []).forEach(prendre);
+        // (Un problème : toutes ses réponses, la case ne doit jamais être trop courte.)
+        if (PB.estCle(cleNiveau)) Object.values(PB_VIVIERS[cleNiveau]).forEach(v => v.forEach(prendre));
+        else for (let graine = 1; graine <= 5; graine += 1) trouve.niveau.composer(mulberry32(graine * 7919), 60, []).forEach(prendre);
         (trouve.niveau.imposes || []).forEach(prendre);
       }
       REPONSES_DU_NIVEAU.set(cleNiveau, reponses);
