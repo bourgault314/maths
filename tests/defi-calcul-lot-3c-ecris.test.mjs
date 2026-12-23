@@ -570,7 +570,8 @@ test("lot 3c : la même graine rend le même calcul ; une autre en rend souvent 
     // qui prend un exemple moyen.)
     // (Lot « la 6e complète » : D10-2, par cœur, n'a que trois écritures en fraction.)
     // (Lot V2 : P1-4, les pourcentages usuels — en « 1/□ », seuls 25 % et 50 %.)
-    assert.ok(autres.size >= (["F2-1", "F2-2", "F1-2", "F6-1", "D10-2", "P1-4"].includes(cle) ? 1 : 2), `${cle} : ${autres.size} calcul(s) en 40 tirages`);
+    // (Lot « heures et durées » : les deux étoiles par cœur, 9 et 12 cartes, un fait par écriture.)
+    assert.ok(autres.size >= (["F2-1", "F2-2", "F1-2", "F6-1", "D10-2", "P1-4", "H1-1", "H1-8"].includes(cle) ? 1 : 2), `${cle} : ${autres.size} calcul(s) en 40 tirages`);
   });
 });
 
