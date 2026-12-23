@@ -83,3 +83,15 @@ test("la table de 10 commence par le tableau des dizaines", () => {
 test("les décimaux × un nombre : pas de tableau des rangs", () => {
   for (const cle of ["D11-1", "D11-2"]) for (const calcul of calculsDe(cle)) assert.deepEqual(CORE.autresFaconsDe(calcul), [], `${cle} ${calcul.texte}`);
 });
+
+// Gwenaël, 23/12/2026 : « il faut les parenthèses autour du −6 ».
+test("un négatif après ×, ÷ ou + a toujours ses parenthèses", () => {
+  const faux = /[×÷][\s\u00a0\u202f]*−[\d𝑥]|\+[\s\u00a0\u202f]−[\d𝑥]|−−/u;
+  for (const cle of ["R5-1", "R5-2", "R5-3", "R6-1", "V1-5", "V2-2", "W1-1", "W1-2"]) for (const calcul of calculsDe(cle)) {
+    for (const image of [CORE.imageDe(calcul), CORE.aideDe(calcul)]) {
+      const svg = image ? String(AIDES.dessinerImage(image)).replace(/<\/text>/g, " | ").replace(/<[^>]*>/g, "") : "";
+      assert.ok(!faux.test(svg), `${cle} ${calcul.texte} : ${svg}`);
+      assert.ok(!svg.includes("\u20d7"), `${cle} ${calcul.texte} : la flèche du vecteur est dessinée`);
+    }
+  }
+});
