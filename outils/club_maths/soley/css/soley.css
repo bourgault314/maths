@@ -644,6 +644,7 @@
     body.immersive:not(.horsjeu){overflow:hidden;}
     /* …mais la liste des niveaux reste défilable en plein écran (contre-avis Codex,
        18/12 : sinon les derniers niveaux d'un monde sont hors d'atteinte) */
+    body.immersive #eaux.active{max-height:100vh;max-height:100dvh;overflow-y:auto;}
     body.immersive #lvscreen.active{max-height:100vh;max-height:100dvh;overflow-y:auto;box-sizing:border-box;}
     body.immersive #play{height:100vh;height:100dvh;min-height:0;gap:5px;
       padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));}
@@ -968,6 +969,112 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
   html.suivi-eleve #topbar .name,html.suivi-eleve body.immersive #topbar .name{flex-basis:0;}
   html.suivi-eleve #topbar::after{content:"";order:-1;flex:0 0 100%;height:5px;}
 }
+/* LE MONDE SOUS-MARIN DES ÉLÈVES (23/12/2026, sous-marin.js) : le médaillon en bas de la carte,
+   le petit sous-marin de la bulle du haut, puis la page sous l'eau */
+#abysse{position:relative;height:134px;background:#0a3558;}
+#abysse .chapelet{position:absolute;left:calc(50% + min(100%,460px)*.125 - 200px);top:10px;}
+#abysse + footer.site-footer{border-top:0;}
+/* au bout du chemin (x = 250 sur les 400 de la carte), son nom dessous (Gwenael, 23/12/2026) */
+#plonger{position:absolute;left:calc(50% + min(100%,460px)*.125);top:-22px;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;}
+#plonger .medaille{flex-basis:80px;}
+#plonger .plaque{align-items:center;gap:1px;padding:4px 12px 6px;}
+#plonger .mdisque .wico{width:62px;height:62px;}
+#plonger:active .medaille{transform:scale(.94);}
+#plonger:focus-visible{outline:none;}
+#plonger:focus-visible .medaille,#plonger:focus-visible .plaque{outline:3px solid #fff;outline-offset:3px;}
+#plonger .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
+#plongermot{font-size:12.5px;font-weight:700;color:#ffe3a6;}
+#hometotsub{position:relative;display:flex;align-items:center;margin:-5px -8px -5px 0;padding:3px 4px 3px 10px;border:0;border-left:1.5px solid #ffc94d55;background:none;cursor:pointer;}
+#hometotsub::after{content:"";position:absolute;inset:-9px -8px;}
+#hometotsub:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px;}
+#hometotsub svg{display:block;}
+.voile-monde.eau{background:radial-gradient(circle,#d9f6ff 0,#2cb5c4 45%,#0f5289 100%);}
+#eaux{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#091a3d;color:#fff;}
+#eaux .fond{position:absolute;left:0;top:0;display:block;}
+#eaux .topnav{position:absolute;z-index:1;left:0;right:0;top:0;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 0;}
+#remonter{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 13px;border:2px solid #fff;border-radius:99px;background:#0c2f61;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 4px 12px #0b274755;cursor:pointer;}
+#remonter:focus-visible{outline:3px solid #ffc94d;outline-offset:2px;}
+#remonter svg{animation:none;}
+#homecoin{position:relative;display:flex;flex-direction:column;align-items:center;min-height:100vh;min-height:100dvh;box-sizing:border-box;max-width:840px;margin:0 auto;padding:calc(var(--mer,166px) + 50px) 9px 26px;text-align:center;}
+#homecoin [hidden]{display:none !important;}
+#homecoin .titre-seul{display:inline-block;margin:0 0 16px;padding:9px 18px;border-radius:99px;background:#062042d9;font-size:17px;font-weight:800;}
+#homecoin .onglets{display:inline-flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:99px;background:#062042d9;}
+#homecoin .onglets button{min-height:44px;padding:0 14px;border:0;border-radius:99px;background:none;color:#dcefff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;}
+#homecoin .onglets [aria-pressed="true"]{background:#ffc94d;color:#3a2a05;}
+#homecoin a:focus-visible,#homecoin button:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+/* les écrans de niveaux : le bout des voisins dépasse, pour donner envie de balayer */
+#homecoin .pages{display:flex;gap:8px;width:calc(100% + 18px);margin:0 -9px;padding:6px 10% 0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 10%;overscroll-behavior-x:contain;scrollbar-width:none;}
+#homecoin .pages::-webkit-scrollbar{display:none;}
+#homecoin .pages .rangee{flex:0 0 100%;align-content:flex-start;scroll-snap-align:center;scroll-snap-stop:always;margin:0;}
+#homecoin .pages.seule{padding:6px 9px 0;}
+#homecoin .barre{display:flex;align-items:center;justify-content:center;gap:6px;margin:-8px auto 2px;}
+#homecoin .points{display:flex;align-items:center;gap:9px;min-height:26px;padding:0 13px;border-radius:99px;background:#062042b3;font-size:14px;}
+#homecoin .points i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.42;} #homecoin .points .ici{opacity:1;background:#ffc94d;transform:scale(1.2);}
+#homecoin .fleche{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;}
+#homecoin .fleche:disabled{opacity:.28;cursor:default;}
+#homecoin .lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#homecoin .compte{width:max-content;margin:-8px auto 7px;color:#8ff0bd;}
+#homecoin .coche{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f9d5f;border:2px solid #fff;color:#fff;font-size:16px;font-style:normal;font-weight:900;line-height:1;text-shadow:none;}
+#homecoin .fait .dessin{border-color:#8ff0bd;}
+#homecoin .plus{position:absolute;right:calc(50% + 26px);top:-6px;min-width:28px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#ff5a4d;border:2px solid #fff;font-size:13px;font-weight:900;line-height:22px;}
+#homecoin .onglets button{position:relative;} #homecoin .neuf[aria-pressed="false"]::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:#ff5a4d;border:2px solid #fff;}
+#homecoin .rangee{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 6px;margin:0 auto;}
+#homecoin .miens .rangee{max-width:680px;}
+#homecoin .niveau,#homecoin .place,#homecoin .libre{width:calc((100% - 12px)/3);max-width:130px;box-sizing:border-box;}
+#homecoin .niveau{display:flex;flex-direction:column;align-items:center;color:#fff;text-decoration:none;font-size:14.5px;line-height:1.2;text-shadow:0 1px 3px #04122c,0 0 6px #04122c;border-radius:14px;}
+#homecoin .place{position:relative;} #homecoin .place .niveau{width:100%;}
+#homecoin .dessin,#homecoin .libre::before{position:relative;display:grid;place-items:center;width:86px;height:86px;margin:0 auto 6px;border-radius:50%;box-sizing:border-box;}
+#homecoin .dessin{border:2px solid #d9f5ff;box-shadow:0 4px 12px #020b2466,inset 0 -8px 16px #7fd3f555;
+  background:radial-gradient(circle at 50% 55%,#bfeaff38 40%,#c9f1ff66 66%,#eafbffb0 69%,#7cc6ea66 72%);}
+#homecoin .dessin::after{content:"";position:absolute;left:14px;top:10px;width:20px;height:11px;border-radius:50%;background:#fff;opacity:.85;transform:rotate(-34deg);}
+#homecoin .libre::before{content:"";border:2px dashed #cdeeff99;background:#04122c33;}
+#homecoin .niveau:hover .dessin{border-color:#ffc94d;}
+#homecoin .dessin svg{display:block;width:56px;height:56px;}
+#homecoin b{font-weight:800;}
+#homecoin small{font-size:13px;color:#dcefff;}
+#homecoin small.attend,#homecoin small.oui,#homecoin small.non{font-weight:700;}
+#homecoin small.attend{color:#ffd66b;} #homecoin small.oui,#homecoin .message.oui{color:#8ff0bd;} #homecoin small.non,#homecoin .message.non{color:#ffc2b8;}
+#homecoin .retirer{position:absolute;left:calc(50% + 16px);top:-13px;width:44px;height:44px;border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}
+#homecoin .retirer::before{content:"";position:absolute;z-index:-1;inset:8px;border-radius:50%;background:#0c2f61;border:2px solid #d9f5ff;}
+#homecoin .retirer{z-index:1;}
+#homecoin p{margin:0 0 14px;font-size:15px;font-weight:700;text-shadow:0 1px 3px #04122c;}
+#homecoin .message,#homecoin .vide,#creerplustard{width:max-content;max-width:100%;margin-left:auto;margin-right:auto;padding:8px 16px;box-sizing:border-box;border-radius:14px;background:#062042d9;}
+#homecoin .message{font-size:16px;}
+#homecoin .tous{min-height:44px;margin:14px 0 0;padding:0 18px;border:2px solid #d9f5ff;border-radius:99px;background:#062042d9;color:#fff;font:inherit;font-weight:800;cursor:pointer;}
+/* le bouton est posé au fond de l'océan ; entre les bulles et lui, la place du sous-marin */
+#homecoin .liste,#homecoin .miens{width:100%;margin-bottom:112px;}
+#homecoin #homecreer,#homecoin #creerplustard{margin-top:auto;margin-bottom:0;}
+/* « Crée ton niveau » : un petit plateau et son crayon (Gwenael, 23/12/2026 : « tu peux le faire mieux ») */
+#homecoin #homecreer{gap:12px;min-height:66px;padding:4px 26px 4px 5px;border:3px solid #fff3c4;border-radius:99px;background:linear-gradient(#ffdf8a,#ffc23a);box-shadow:0 5px 0 #b8762a,0 12px 24px #020b2499;text-align:left;transition:transform .12s ease;}
+#homecoin #homecreer:hover{transform:translateY(-2px);} #homecoin #homecreer:active{transform:translateY(3px);box-shadow:0 2px 0 #b8762a;}
+#homecreer svg{flex:none;} #homecreer b,#homecreer small{display:block;line-height:1.15;} #homecoin #homecreer b{font-size:20px;font-weight:900;} #homecoin #homecreer small{font-size:14.5px;font-weight:700;color:#6b4a08;}
+@media (max-width:360px){ #homecoin #homecreer b{font-size:18px;} }
+@media (min-width:700px){
+  #homecoin{padding-top:calc(var(--mer,224px) + 44px);}
+  #homecoin .niveau,#homecoin .place,#homecoin .libre{width:130px;}
+  #homecoin .liste,#homecoin .miens{margin-bottom:88px;}
+  #homecoin .liste{position:relative;}
+  #homecoin .pages,#homecoin .pages.seule{width:100%;margin:0;padding:6px 0 0;gap:60px;scroll-padding:0;}
+}
+@media (min-width:1000px){
+  #eaux .topnav{max-width:none;padding-left:22px;}
+  #homecoin .barre{margin:0 auto 6px;}
+  #homecoin .fleche{position:absolute;top:120px;width:54px;height:54px;border:2px solid #d9f5ff;background:#062042d9;} #homecoin .avant{left:-72px;} #homecoin .apres{right:-72px;} #homecoin .fleche:hover:enabled{border-color:#ffc94d;color:#ffc94d;}
+}
+/* sans animation, le décor est complet et fixe ; `.anim` porte déjà tous les arrêts */
+.sm-nage{animation-name:sm-nage;} .sm-flotte{animation-name:sm-flotte;} .sm-nuage{animation-name:sm-nuage;} .sm-fumee{animation-name:sm-fumee;}
+.sm-leurre,.sm-braises{animation-name:sm-luit;} .sm-bulles{animation-name:sm-bulles;} .sm-vague{animation-name:sm-vague;animation-timing-function:linear !important;}
+.sm-voiture{animation-name:sm-voiture;} .sm-oiseau{animation-name:sm-oiseau;animation-timing-function:linear !important;}
+.sm-nage,.sm-flotte,.sm-nuage,.sm-fumee,.sm-leurre,.sm-braises,.sm-bulles,.sm-vague,.sm-voiture,.sm-oiseau{animation-iteration-count:infinite;animation-timing-function:ease-in-out;}
+@keyframes sm-nage{0%,18%,100%{transform:none}42%{transform:translate(13px,-5px) rotate(-3deg)}62%{transform:translate(17px,1px) rotate(1deg)}}
+@keyframes sm-flotte{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+@keyframes sm-nuage{0%,100%{transform:translateX(-14px)}50%{transform:translateX(16px)}}
+@keyframes sm-fumee{0%,100%{transform:none;opacity:1}50%{transform:translate(3px,-4px);opacity:.72}}
+@keyframes sm-luit{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes sm-bulles{0%,30%{transform:translateY(8px);opacity:0}45%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+@keyframes sm-vague{to{transform:translateX(var(--pas))}}
+@keyframes sm-voiture{0%,12%{transform:none}48%,62%{transform:translateX(var(--route))}98%,100%{transform:none}}
+@keyframes sm-oiseau{0%,45%{transform:none}100%{transform:translateX(var(--large))}}
 /* Bouton « Crée ton niveau » de l'accueil : ouvre l'atelier des élèves */
 #homecreer{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);
   margin:0 auto 14px;min-height:44px;padding:8px 18px;border-radius:999px;background:#ffc94d;color:#3a2a05;

@@ -96,3 +96,28 @@ test("Un calcul raté avant ce lot (sans unités) revient quand même en premier
 test("Comparer des décimaux : jamais plus de trois décimales, donc jamais de colonne sans nom", () => {
   for (const calcul of poses("N1-1")) assert.doesNotMatch(calcul.texte.replace(/[\u00a0\u202f ]/g, ""), /,\d{4}/, calcul.texte);
 });
+
+// ------------------------------------------- relecture de Codex (23/12/2026)
+test("Les unités ne changent pas le tirage : le premier retour garde ses calculs et leur ordre", () => {
+  const nus = cle => (graine => CORE.premierRetour(cle, graine).map(c => plat((c.calcul || c).texte).replace(/ (kg|€|m|h|L)(?= |$)/g, "")));
+  assert.deepEqual(nus("P7-1")(1080442001), ["8 → 400 ; 4 → □", "4 → 6 ; 5 → 7,5 ; 9 → □", "2 → 8 ; 4 → □"]);
+});
+
+test("Table de 10 : le message d'erreur parle des dizaines du tableau, plus de la bande", () => {
+  poses("M4-8").filter(c => c.forme === "produit").forEach(calcul => [-10, 10, -1, 1].forEach(e => {
+    const d = CORE.diagnostiquer(calcul, calcul.reponse + e);
+    if (d) assert.doesNotMatch(d.texte, /bande/, `${calcul.texte} → ${calcul.reponse + e} : ${d.texte}`);
+  }));
+});
+
+test("La phrase n'écrit pas la réponse : 49 − 29, « J'enlève les dizaines, puis les unités. »", () => {
+  for (const cle of ["A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "A7-2"]) for (const calcul of poses(cle)) {
+    const phrase = CORE.rappelDe(calcul);
+    if (phrase) assert.ok(!(plat(phrase).replace(/(\d) (?=\d{3})/g, "$1").match(/\d+/g) || []).map(Number).includes(calcul.reponse), `${calcul.texte} : « ${phrase} »`);
+  }
+});
+
+test("71 + 19 aux perles : 9 perles finissent la rangée, puis une rangée de 10, comme le calcul en ligne", () => {
+  const calcul = [...poses("A5-2")].find(c => c.donnees.n % 10 === 1 && c.donnees.a === 19 && c.donnees.n < 80);
+  assert.deepEqual([...CORE.manipulationDe(calcul).gestes], [9, 10], calcul.texte);
+});

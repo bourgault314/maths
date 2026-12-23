@@ -63,7 +63,7 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
   assert.ok(CORE.ORDRE.indexOf("E1-6") < CORE.ORDRE.indexOf("E1-5"));
   const neuf = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 23);
+  assert.equal(noire.total, 24);
   assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]);
   const sans = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
@@ -73,7 +73,7 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_21, 21);
   assert.equal(CORE.VERSION_CARTE, 35);
-  assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
+  assert.deepEqual(P.MORCEAUX.slice(0, 94).slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
   assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*29/) /* (lot « la première » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>

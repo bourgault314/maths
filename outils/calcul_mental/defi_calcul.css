@@ -2893,6 +2893,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback .dc-bulle.is-consigne { padding: 2px 10px; font-size: clamp(.68rem, 3.3vw, .84rem); line-height: 1.2; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .answer-feedback { flex-basis: 26px; min-height: 0; }
 }
+/* (Ordinateur : des touches un peu moins hautes, la place va au dessin.) */
+@media (min-width: 900px) and (max-height: 900px) { body.jap-jeu #question-card { --touche-h: 42px; } }
 /* Les étoiles par cœur, sans aide : le calcul est la carte du dessus d'une
    pile qui diminue. */
 body.jap-jeu:is([data-pile="1"], [data-pile="2"], [data-pile="3"], [data-pile="4"]) #expression { box-sizing: border-box; width: min(94%, 420px); min-height: 118px; margin-left: auto; margin-right: auto; align-content: center; border: 2px solid #9fb9cd; border-radius: 18px; background: #fff; }
@@ -2935,7 +2937,14 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-bas { flex-direction: row; }
   .jap-bas button { min-height: 44px; }
   .jap-type { min-height: 44px; }
-  .jap-exemple { gap: 6px; padding-top: 4px; }
+  /* (« On te montre » : le calcul et la phrase à gauche, le dessin à droite.) */
+  .jap.jap-montre { max-width: 800px; gap: 6px; }
+  .jap-exemple { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 10px 24px; padding-top: 0; }
+  .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
+  .jap-exemple > .jap-phrase { grid-area: 2 / 1; align-self: start; }
+  .jap-exemple:not(:has(> .jap-phrase)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
+  .jap-exemple > .dc-aide { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-exemple > .dc-aide svg { max-height: 62dvh; }
   /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
   .jap.jap-cours { max-width: 800px; gap: 6px; }
   .jap > .jap-cours { max-width: none; width: 100%; }
@@ -2958,3 +2967,9 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) { order: 1; margin-top: auto; }
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) ~ .expression { margin-top: 0; }
 }
+/* Téléphone couché : trois choix dans un pavé étroit, « 100 000 » reste dans sa case. */
+@media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
+/* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
+@media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
+/* Petit téléphone : une trace vide ne prend pas la place du boulier. */
+@media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }

@@ -123,6 +123,9 @@ test("chaque calcul est d'un seul type, chaque dessin se dessine avec et sans la
     const types = TYPES.typesDe(cle);
     assert.ok(types.length >= 2 && types.length <= 3, cle);
     CORE.casDApprendre(cle, {graine: 3}).forEach(c => assert.equal(types.filter(t => TYPES.estDuType(t, c.axes)).length, 1, `${cle} : ${c.axes.join(", ")}`));
+    // L'exemple écrit dans la liste se tire vraiment (sinon la page en montre un autre).
+    types.filter(t => t.exemple).forEach(t => assert.ok(CORE.casDApprendre(cle, {graine: t.graine || 1})
+      .some(c => TYPES.estDuType(t, c.axes) && c.calculs.some(x => net(x.texte) === net(t.exemple))), `${cle} : ${t.exemple}`));
     TIRES[cle].forEach(q => {
       const svg = AIDES.dessinerImage(q.px.image);
       assert.match(svg, /^<svg/);

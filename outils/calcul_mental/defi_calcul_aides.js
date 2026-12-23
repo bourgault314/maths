@@ -33,7 +33,7 @@
   const PERLES = Object.freeze({
     rangees: 10, parRangee: 10,
     montant: .45, hauteurRangee: 1.49, largeurCadre: 20.9, hauteurCadre: 14.9,
-    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 6,
+    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 5,
     ecart: 10, ecartSerre: 5, perleAuDoigt: 22
   });
 
@@ -307,7 +307,7 @@
 
     // La géométrie est RECALCULÉE pour chaque écran, pas zoomée : perle =
     // min(largeur / 20,9 ; hauteur / 14,9 ; 55 px), jamais moins de 14 (au
-    // téléphone 12, et 6 une fois le geste fait : il ne se manipule plus). Sous
+    // téléphone 12, et 5 une fois le geste fait : il ne se manipule plus). Sous
     // 22 px (téléphone), le vide se resserre à 5 perles si la perle y gagne.
     function mesurer(parLObservateur = false) {
       const largeur = scene.clientWidth || zone.clientWidth || 320;
@@ -369,6 +369,9 @@
       if (!pave || !pave.getClientRects().length) return 0;
       const dessous = pave.getBoundingClientRect();
       const lui = cadre.getBoundingClientRect();
+      // (Téléphone couché : le pavé est à côté, il ne le recouvre pas ; le
+      // boulier tient alors dans la place du dessin.)
+      if (lui.right <= dessous.left || lui.left >= dessous.right) return Math.max(0, lui.bottom + (trace.textContent ? trace.offsetHeight + 8 : 0) - zone.getBoundingClientRect().bottom);
       if (lui.bottom <= dessous.top || lui.top >= dessous.bottom) return 0;
       return lui.bottom - dessous.top;
     }
@@ -615,7 +618,7 @@
       get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1 || chevauchement() > 1; },
       // Lot correctif du 29/11 : le geste fait, si le boulier passe encore sur
       // le pavé (à l'échelle que la page a trouvée), il rapetisse jusqu'à le
-      // dégager (6 px la perle au moins : il ne se manipule plus) ; toutes
+      // dégager (5 px la perle au moins : il ne se manipule plus) ; toutes
       // les touches restent visibles. `liberer` : à la rotation, la page lui
       // rend sa taille avant de remesurer.
       degager() {
@@ -3426,7 +3429,25 @@
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
   // fractions (avant : un « = » très grand à côté de « 3/4 »).
-  function noeudsCalcul(texte, {caseReponse = null, insecable = t => t, signes = false} = {}) {
+  // (Lot « les étoiles qui manquent », 23/12/2026 : LA LETTRE QUI CHANGE.
+  // « 4𝑎 = 7 », « 𝑛/4 » — un texte qui n'a qu'une lettre, 𝑎, 𝑦 ou 𝑛, se
+  // dessine comme avec 𝑥 (ses fractions, ses racines, ses cases), puis la
+  // lettre reprend sa place.)
+  const lettreSeule = texte => {
+    const vues = String(texte).match(/[𝑥𝑎𝑏𝑦𝑛]/gu);
+    return vues && vues[0] !== "𝑥" && vues[0] !== "𝑏" && vues.every(l => l === vues[0]) ? vues[0] : "";
+  };
+  const versLettre = (noeud, lettre) => {
+    if (noeud.nodeType === 3) { if (noeud.textContent.includes("𝑥")) noeud.textContent = noeud.textContent.split("𝑥").join(lettre); }
+    else [...noeud.childNodes].forEach(n => versLettre(n, lettre));
+    return noeud;
+  };
+  function noeudsCalcul(texte, options = {}) {
+    const lettre = lettreSeule(texte == null ? "" : texte);
+    if (!lettre) return noeudsEnX(texte, options);
+    return noeudsEnX(String(texte).split(lettre).join("𝑥"), options).map(n => versLettre(n, lettre));
+  }
+  function noeudsEnX(texte, {caseReponse = null, insecable = t => t, signes = false} = {}) {
     const chaine = String(texte == null ? "" : texte);
     const morceaux = [];
     const petits = signes && new RegExp(MOTIF_FRACTION.source).test(chaine);
@@ -3456,6 +3477,8 @@
       || /□ (?:h|min|j) □(?: (?:min|s|h))?$/.test(propre)
       // (Lot 4e-B1 : « □ < √17 < □ » — l'entier d'avant, puis celui d'après.)
       || /^□ < √\d+ < □$/.test(propre)
+      // (Lot « les étoiles qui manquent » : « Au dixième : □ < 4,37 < □ ».)
+      || /^Au dixième : □ < [\d,]+ < □$/.test(propre)
       // (Lot « la seconde » : « √72 = □√□ » — le nombre devant, puis celui
       // sous la racine ; « √50 + √72 = □√□ », pareil.)
       || /^√\d+(?: \+ √\d+)? = □√□$/.test(propre)
@@ -7695,6 +7718,8 @@
     const ecrits = new Set([0, o.fin]);
     if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) ecrits.add(v);
     ecrits.forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="22" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+    const parUnite = Math.round(1 / o.pas * 1000) / 1000;
+    const enTout = Number.isInteger(parUnite) && parUnite > 1 ? parUnite : 5;
     for (let k = 0; k < n; k += 1) {
       const x1 = gauche + k * pas;
       const x2 = x1 + pas;
@@ -7702,7 +7727,9 @@
       s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
       // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
       // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
-      if (fini && k + 1 !== o.cacheNumero) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      // (Trop de sauts : les numéros se touchaient. Un seul par unité, « 4, 8,
+      // 12… », ou de 5 en 5.)
+      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
     s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
@@ -8460,7 +8487,9 @@
           return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
         })() : /^(−?)(√?\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
-          : chaineLargeur(t, ton.taille);
+          // (« = 7 ÷ 9 = 0,777… » est plus large que compté : il s'écrivait
+          // sur la fraction.)
+          : chaineLargeur(t, ton.taille) * 1.06 + (t.match(/…/g) || []).length * ton.taille * .5;
         bouts.push({t, f, encre, largeur});
       });
     });
@@ -8855,7 +8884,7 @@
     const hr = b.titresAGauche ? 56 : 80;
     const acc = b.accolade ? 54 : 0;
     const wbarres = nmax * cw;
-    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : chaineLargeur(r.titre, 17)))) + 20;
+    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : 2 * chaineLargeur(r.titre, 17) - wbarres - droite))) + 20; // (le titre part du bord de la barre, elle-même au milieu)
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
@@ -9214,6 +9243,12 @@
     const cherche = k => k !== undefined && chaineEtat(o, k) === "cherche";
     return `Une barre : le tout, ${u.d} parts${cherche(u.kTout) ? "" : `, ${u.tout}`} ; ${u.dessous}. ${u.lignes.filter(l => l.apres === undefined || !cherche(l.apres)).map(l => `${l.t}${cherche(l.cache) ? "un nombre à trouver" : l.vu}`).join(" ; ")}`;
   }
+  // (Lot « les étoiles qui manquent » : « 𝑥 × 𝑥 », un carré de côté 𝑥, son
+  // aire au milieu — `nom` la lettre, `morceaux` l'aire.)
+  function t3pCarreX(o, c) {
+    return {w: 220, h: 150, draw: (cx, y) => `<rect x="${(cx - 52).toFixed(1)}" y="${y + 34}" width="104" height="104" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="2.6"/>`
+      + t3Texte(cx, y + 26, c.nom, {taille: 24}) + t3Texte(cx - 70, y + 94, c.nom, {taille: 24}) + t3Morceaux(o, c.morceaux, cx, y + 96, {taille: 28}).s};
+  }
   // Lot « les mots et le choix de l'opération » (23/12/2026, planches de
   // Gwenaël) : LE SCHÉMA, des rectangles, des accolades et des étiquettes
   // posés par le moteur (defi_calcul_core.js, moSchema) dans un cadre.
@@ -9342,6 +9377,7 @@
     if (bloc.image) return t3pImage(o, bloc);
     if (bloc.ligne) return t3pLigne(o, bloc);
     if (bloc.cotes) return t3pCotes(o, bloc.cotes);
+    if (bloc.carreX) return t3pCarreX(o, bloc.carreX);
     if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
     if (bloc.colonnes) return t3pColonnes(o, bloc);
@@ -9377,12 +9413,24 @@
     for (let i = 0; i < t.length; i += 1) {
       const c = t[i];
       courant += c;
-      if (c === "(") { prof += 1; if (t[i - 1] === "√" && !dansRacine) dansRacine = prof; }
+      if (c === "(") {
+        prof += 1;
+        // (Une courte parenthèse de calcul, « (27 + 23) », « (𝑥 + 3) », reste
+        // entière, comme celle d'une racine.)
+        if (!dansRacine && (t[i - 1] === "√" || /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
+      }
       else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
       else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
     }
     if (courant) bouts.push(courant);
-    return bouts;
+    // (« f ′(3) » ne se coupe pas ; un signe passe à la ligne avec la
+    // parenthèse qui le suit.)
+    return bouts.reduce((liste, bout) => {
+      const avant = liste[liste.length - 1];
+      if (avant !== undefined && (bout[0] === "′" || (bout[0] === "(" && /^[×÷+−] $/.test(avant)))) liste[liste.length - 1] += bout;
+      else liste.push(bout);
+      return liste;
+    }, []);
   }
   function t3pCouper(o, l, largeurMax) {
     if (l.vide) {
@@ -9410,7 +9458,7 @@
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
-        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        const ponctuation = /^[?!:;»\]]+ *$/.test(b);
         if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
         else mots.push([mot]);
       });
@@ -10752,9 +10800,21 @@
   // (`data-cherche`), et ses cases miroirs (les tests des cases).
   function dessinerCases(image) {
     if (!image) return "";
+    if (image.lettre) return dessinerCases(enX(image, image.lettre)).split("𝑥").join(image.lettre);
     return image.miroirsDe && (image.masque || image.miroirsVu) ? marquerMiroirs(image) : dessinerImageSeul(image);
   }
+  // (Lot « les étoiles qui manquent » : `lettre` — le dessin d'un calcul
+  // écrit avec 𝑎, 𝑦 ou 𝑛 se dessine en 𝑥, puis sa lettre prend la place de 𝑥.)
+  const enX = (valeur, lettre) => {
+    if (typeof valeur === "string") return valeur.split(lettre).join("𝑥");
+    if (Array.isArray(valeur)) return valeur.map(v => enX(v, lettre));
+    if (!valeur || typeof valeur !== "object") return valeur;
+    return Object.fromEntries(Object.entries(valeur).filter(([champ]) => champ !== "lettre").map(([champ, v]) => [champ, enX(v, lettre)]));
+  };
   function dessinerImage(image) {
+    return image && image.lettre ? dessinerEnX(enX(image, image.lettre)).split("𝑥").join(image.lettre) : dessinerEnX(image);
+  }
+  function dessinerEnX(image) {
     if (!image) return "";
     if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
     const svg = pointsDansLeDessin(dessinerCases(image));

@@ -65,7 +65,7 @@ const auJournal = t => [t, serre(t), serre(t).replace(/[   ]/g, "")].find(x =
 test("« La première » : sept lignes, vingt-quatre étoiles ; les sept dernières dans leurs places ; plus aucune place réservée ; la version 28 (celle de la proportionnalité)", () => {
   assert.deepEqual(CORE.LIGNES[11].map(([nom]) => espaces(nom)), ["Suites", "Second degré", "Dérivation", "Exponentielle", "Trigonométrie", "Produit scalaire et cercles", "Évolutions"]);
   assert.deepEqual(CORE.LIGNES[11].slice(4).map(([, cles]) => [...cles]), [["T1-1", "T1-2", "T1-3"], ["W1-1", "W1-2", "W1-3"], ["P9-1"]]);
-  assert.deepEqual(CORE.ORDRE.slice(-7), ETOILES);
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)).slice(-7), ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -102,11 +102,12 @@ test("la page : l'adresse de cache montée ; les copies du professeur identiques
 // ------------------------------------------------------------- la rangée
 
 test("la rangée : cinq cases dans le premier quart, neuf sur tout le cercle ; seul un code de la rangée est juste ; il se lit « √3/2 »", () => {
-  assert.deepEqual([...CORE.TRIGO_DE_CASE], ["", "0", "1/2", "√2/2", "√3/2", "1"]);
+  assert.deepEqual([...CORE.TRIGO_DE_CASE].slice(0, 6), ["", "0", "1/2", "√2/2", "√3/2", "1"]);
   assert.equal(CORE.trigoLu(4), "√3/2");
   assert.equal(CORE.trigoLu(-2), "−1/2");
   assert.equal(CORE.trigoLu("−3"), "−√2/2");
-  assert.equal(CORE.trigoLu(7), "");
+  assert.equal(CORE.trigoLu(7), "2𝑥"); // (lot « les étoiles qui manquent » : à partir de 6, 𝑥, 2𝑥, 𝑥²… de « 𝑥 + 𝑥 ou 𝑥 × 𝑥 »)
+  assert.equal(CORE.trigoLu(99), "");
   assert.equal(CORE.caseTrigo("cos(π/3) = □", 0), true);
   assert.equal(CORE.caseTrigo("cos(π/3) = ?", 0), true);
   assert.equal(CORE.caseTrigo("‖u⃗‖ = 4, ‖v⃗‖ = 5, (u⃗, v⃗) = π/3 : u⃗ · v⃗ = □", 0), false);

@@ -15,7 +15,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !CORE.NEUVES_MO.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -45,14 +45,14 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
   assert.equal(CORE.VERSION_CARTE, 35, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
   assert.match(source, /const VERSION = 35;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
-  assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.deepEqual(P.CODES.slice(0, 103).slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   assert.equal(CORE.niveauDe("X1-1").niveau.type, "F");
   assert.equal(CORE.niveauDe("X1-2").niveau.type, "F");
 });
 
 test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l'ordre de la carte v3", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-120, -112) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */ /* (lot 3e-B : treize de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */, ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après ; lot 4e-A2 : sept)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
@@ -65,7 +65,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 36); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");
@@ -78,7 +78,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
 test("bancs de tirage : tout tombe (sortes et écritures), un 10³ au plus, pas de recopie, pas deux réponses égales à la suite", () => {
   ETOILES.forEach(cle => {
     const sortes = CORE.sortesDe(cle).map(s => s.n);
-    assert.ok(sortes.length >= 2 && sortes.length <= 4, `${cle} : ${sortes.length} sortes`);
+    assert.ok(sortes.length >= 2 && sortes.length <= (cle === "X1-3" ? 5 : 4) /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 », la sorte rare) */, `${cle} : ${sortes.length} sortes`);
     const formes = new Set(Object.values(CORE.niveauDe(cle).niveau.apprends ? {} : {}));
     const premiers = new Map();
     for (let g = 1; g <= TIRAGES; g += 1) {
@@ -104,7 +104,7 @@ test("bancs de tirage : tout tombe (sortes et écritures), un 10³ au plus, pas 
   // parenthèse ; le carré, le nombre au carré, en français) dans chaque
   // « Je tente ».
   // (10³ est un cube parmi les autres : il ne vient qu'un « Je tente » sur trois.)
-  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 6, "C5-1": 4, "X1-3": 5};
+  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 6, "C5-1": 4, "X1-3": 6} /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 ») */;
   Object.entries(ecritures).forEach(([cle, n]) => {
     for (let g = 1; g <= 100; g += 1) {
       const t = tenter(cle, g);
@@ -144,7 +144,7 @@ test("« Carrés et cubes dans un calcul » : un nombre au plus deux fois, deux 
   for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter("X1-3", g);
     const bases = t.flatMap(c => [...c.donnees.bases]);
-    assert.ok(bases.length - new Set(bases).size <= 2, `graine ${g} : ${bases.join(" ")}`);
+    assert.ok(bases.length - new Set(bases).size <= 3 /* (onze nombres pour neuf valeurs, depuis la sorte rare « 3 × 5² − 7 ») */, `graine ${g} : ${bases.join(" ")}`);
     assert.ok(bases.every(b => bases.filter(x => x === b).length <= 2), `graine ${g} : ${bases.join(" ")}`);
     const cubes = t.filter(c => c.forme === "cube").map(c => c.donnees.bases[0]);
     assert.ok(!t.some(c => c.forme === "racine-cube" && cubes.includes(c.donnees.bases[0])), `graine ${g} : un cube et sa racine`);
@@ -312,6 +312,6 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé ; 
       assert.ok(P.enMorceaux(c.texte), `${c.texte} : s'écrit`);
     });
   });
-  assert.deepEqual(P.MORCEAUX.slice(-45, -40) /* (lot 4e-B2 : six mots de plus au bout) */, ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(0, 94).slice(-45, -40) /* (lot 4e-B2 : six mots de plus au bout) */, ["l’opposé", "²", "³", "le", "carré"], "les mots neufs, au bout (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.ok(P.MORCEAUX.length <= 100);
 });

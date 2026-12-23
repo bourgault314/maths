@@ -1928,7 +1928,7 @@
       // les remplace, comme au cahier). Le « √ » de la police reste à sa
       // place, transparent (il garde la place du signe) ; le trait se refait
       // à chaque mesure (après le plancher des petits textes).
-      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|[abΔ?](?![A-Za-zà-ÿ]))/gu;
+      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|𝑎|𝑦|𝑛|[abΔ?](?![A-Za-zà-ÿ]))/gu;
       function barresRacines(svg) {
         svg.querySelectorAll("path.dc-rac-trait").forEach(p => p.remove());
         const NS = "http://www.w3.org/2000/svg";
@@ -2294,21 +2294,27 @@
         const serie = state.serie;
         // (Au téléphone et sur tablette, rien : le zoom du glisse-nombres
         // y appartient à ajusterGlisseTelephone.)
-        if (window.innerWidth < ECHELLE.largeurMin) return;
+        // (« J'apprends » par types : sur tablette aussi.)
+        const parTypes = Boolean(serie && serie.points) && carte.classList.contains("pave-du-type");
+        if (window.innerWidth < ECHELLE.largeurMin && !(parTypes && !state.manip && window.innerWidth > ECHELLE.telephone && !telephoneCouche())) return;
         const image = aide.hidden ? null : aide.querySelector(":scope > svg");
         if (!image || !serie || !state.running
-          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; return; }
+          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; aide.style.maxWidth = ""; return; }
         const fenetre = cleFenetre();
         const garde = DESSIN_GRANDI.get(serie);
         // (Lot C3, correctif : « À toi » ne dépasse pas le cadre de son
         // exemple tant qu'on n'a pas répondu.)
         const cible = carte.classList.contains("a-toi-garde") && !state.waitingForContinue ? parseFloat(carte.style.minHeight) || 0 : 0;
         const deborde = () => carte.scrollHeight > carte.clientHeight || (cible > 0 && parseFloat(getComputedStyle(carte).height) > cible + 1);
-        if (garde && garde.index === serie.index && garde.fenetre === fenetre) {
+        // (Par types : la taille gardée ne vaut que pour le même onglet, au même zoom.)
+        const repere = parTypes ? `${serie.points.ici} ${echelleCourante()} ${serie.questions[serie.index].calcul.texte}` : "";
+        if (garde && garde.index === serie.index && garde.fenetre === fenetre && garde.repere === repere) {
           aide.style.zoom = garde.f !== 1 ? String(garde.f) : "";
+          aide.style.maxWidth = garde.largeur;
           if (!deborde()) return;
         }
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         if (deborde()) {
           // Lot C3 (correctif) : à la plus petite échelle, un cadre qui
           // déborde encore (petit écran d'ordinateur, 1366 × 657 : une
@@ -2323,17 +2329,21 @@
             aide.style.zoom = String(f);
           }
           if (f === 1) aide.style.zoom = "";
-          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
           return;
         }
         // La largeur : celle de la carte, moins ses marges.
         const style = window.getComputedStyle(carte);
         const place = carte.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const largeur = aide.offsetWidth || 1;
+        const largeur = (parTypes ? image.getBoundingClientRect().width / echelleCourante() : aide.offsetWidth) || 1;
         const reserve = carte.classList.contains("sans-retour") ? 48 : 0;
         // La place libre sous le dernier élément visible de la carte, en
         // pixels du cadre (le cadre peut être zoomé).
+        // (« J'apprends » par types : le pavé est posé en bas de la carte ; la
+        // place libre est entre le dessin et lui.)
+        const pave = parTypes ? premierDuPave() : null;
         const libre = () => {
+          if (pave && pave.offsetHeight) return (pave.getBoundingClientRect().top - aide.getBoundingClientRect().bottom) / echelleCourante() - 8;
           const boite = carte.getBoundingClientRect();
           const zoom = boite.height / (carte.offsetHeight || 1) || 1;
           const enfants = [...carte.children].filter(e => e.getClientRects().length && window.getComputedStyle(e).visibility !== "hidden");
@@ -2342,6 +2352,8 @@
         };
         const tient = f => {
           aide.style.zoom = String(f);
+          // (Le cadre du dessin ne dépasse jamais celui de la carte.)
+          if (parTypes) aide.style.maxWidth = `${Math.floor(place / f)}px`;
           return !deborde() && libre() >= reserve + 2;
         };
         let bas = 1;
@@ -2354,7 +2366,8 @@
         } else bas = haut;
         const f = bas > 1.02 ? Math.floor(bas * 100) / 100 : 1;
         aide.style.zoom = f > 1 ? String(f) : "";
-        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+        aide.style.maxWidth = parTypes && f > 1 ? `${Math.floor(place / f)}px` : "";
+        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
       }
       window.addEventListener("resize", ajusterEchelle);
       // Lot correctif du 29/11 (audit Safari) : à la rotation de l'écran,
@@ -4510,7 +4523,7 @@
       }
       const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
       const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
-      const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦π√${EXPOSANTS_PROJETES}])+`;
+      const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦𝑎𝑛π√${EXPOSANTS_PROJETES}])+`;
       const FRACTION_PROJETEE = `(${TERME_PROJETE})\\/(${TERME_PROJETE})`;
       const sansParenthesesProjete = t => (/^\((?:[^()]|\([^()]*\))*\)$/u.test(t) ? t.slice(1, -1) : t);
       function ecrireMathsProjete(parent, texte, remplir = null) {
@@ -5908,6 +5921,7 @@
         const aide = $("aide");
         aide.replaceChildren();
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         aide.style.removeProperty("--dessin-h");
         aide.classList.remove("sans-tableau");
         aide.hidden = true;
@@ -6550,6 +6564,8 @@
           [new RegExp(`(?<=heure)${B}+(?=\\+${B}(?:une?|trois)${B})`), 0, false],
           [new RegExp(`\\.${B}+(?=\\S)`), 1, false],
           [new RegExp(`,${B}+(?=c’est)`), 1, false],
+          // (Lot « les étoiles qui manquent » : « 3𝑥 = 7, » puis « donc 6𝑥 = □ ».)
+          [new RegExp(`,${B}+(?=donc${B})`), 1, false],
           // (Lot « la seconde » : « Hausse de 60 %, pour revenir : baisse de □ % ».)
           [new RegExp(`,${B}+(?=pour${B}revenir)`), 1, false],
           [new RegExp(`${B}+(?=→)`), 0, false],
@@ -6672,7 +6688,7 @@
       // Le texte du calcul garde son « ; » (les données, les calculs ratés) :
       // seul l'affichage change. null : pas une équation.
       function equationEnDeuxLignes(texte) {
-        const m = /^(.+?) = (.+?)\u00a0; (𝑥) = (.+)$/u.exec(String(texte || ""));
+        const m = /^(.+?) = (.+?)\u00a0; ([𝑥𝑎𝑦𝑛]) = (.+)$/u.exec(String(texte || ""));
         return m ? [[m[1], m[2]], [m[3], m[4]]] : null;
       }
       // Lot « la proportionnalité au CM1 et au CM2 » (15/12/2026, choix de
@@ -7678,9 +7694,12 @@
       }
 
       // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
+      // Dans une phrase, « : » ne commence pas une ligne et « 5 > 4 » ne se
+      // coupe pas.
+      const lier = texte => String(texte).replace(/ ([:;?!»])/g, "\u00a0$1").replace(/ ([<>]) /g, "\u00a0$1\u00a0");
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=\s*$/, " =\u00a0").replace(/\u00a0=/g, " =");
         element.style.whiteSpace = "normal";
       }
 
@@ -7748,16 +7767,16 @@
         for (let graine = type.graine || 1; graine <= (type.graine || 1) + 40; graine += 1) {
           for (const c of CORE.casDApprendre(cle, {graine})) {
             if (!TYPES.estDuType(type, c.axes)) continue;
-            const trouve = c.calculs.find(x => net(x.texte) === net(type.exemple || ""));
+            const trouve = c.calculs.map(CORE.avecLeX).find(x => net(x.texte) === net(type.exemple || ""));
             if (trouve) return trouve;
-            sinon = sinon || c.calculs[0];
+            sinon = sinon || CORE.avecLeX(c.calculs[0]);
           }
           if (sinon && !type.exemple) break;
         }
         return sinon;
       }
       const exempleEcrit = calcul => (!calcul ? "" : CORE.moLire(calcul.texte) ? phrasesDeLEnonce(calcul.texte).slice(0, -1).join(" ") || phrasesDeLEnonce(calcul.texte)[0]
-        : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*𝑥)?\s*=\s*□$/, ""));
+        : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
       function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
         const cle = cleDe(id, n);
         const calcul = calculDExemple(cle, type);
@@ -7784,7 +7803,7 @@
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
-        const dit = auCP ? "" : type.phrase || texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1");
+        const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
         // (Le dessin écrit déjà la méthode : elle ne se dit pas deux fois.)
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
@@ -7793,7 +7812,7 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          AIDES.ecrireTexte(phrase, dit);
+          AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
@@ -7973,7 +7992,7 @@
         }
         // (L'exemple qu'il vient de voir ne se redemande pas, sauf s'il est
         // seul dans son cas : un fait par cœur.)
-        reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(t) === net(exemple.texte)).forEach(t => tas.delete(t)); });
+        reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas].filter(([, c]) => net(CORE.avecLeX(c).texte) === net(exemple.texte)).forEach(([t]) => tas.delete(t)); });
         const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
         // (Les étoiles par cœur : « Sans aide » est une pile de cartes.)
         const cartes = TYPES.aDesCartes(cle, parCoeur);
@@ -8042,7 +8061,7 @@
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         // (« 18, c'est le produit. La somme est le résultat… » : le mot confondu.)
         const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponse(state.answer) : NaN) : "";
-        return erreur === "sans aide" ? `Pas encore. ${confondu ? `${confondu} ` : ""}${phrase || "Cherche avec l’aide."}` : phrase;
+        return lier(erreur === "sans aide" ? `Pas encore. ${confondu ? `${confondu} ` : ""}${phrase || "Cherche avec l’aide."}` : phrase);
       }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
@@ -9129,6 +9148,10 @@
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
           if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          else if (enLignes.dessinSeul && !coeur) {
+            const image = serie.apprends.image;
+            zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
+          }
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
@@ -12374,14 +12397,26 @@
         const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
         if (Array.isArray(calcul.choix)) {
           const phrase = cause ? cause.texte : methodeSeule(calcul);
-          // (Sauf le choix d'une opération : son schéma, rempli, à chaque fois.)
-          return {image: CORE.caseOperation(calcul.texte, 0) ? CORE.imageDe(calcul) : null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
+          // (Sauf le choix d'une opération : son schéma, rempli, à chaque fois ;
+          // et « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
+          return {image: CORE.caseOperation(calcul.texte, 0) ? CORE.imageDe(calcul) : null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(CORE.moLire(calcul.texte) ? / ([+−×÷=]) /g : /$^/, "\u00a0$1\u00a0")};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
-        const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        let image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        // (Le dessin est rempli : « Le signe du quotient ? » n'est plus une
+        // question ; le 2e carré ne sert que si le premier déborde.)
+        if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
+        // (√72 : le tableau des carrés, sur deux lignes quand il est long.)
+        if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.flatMap(b => {
+          const g = b.grille;
+          if (!g || g.coin !== "carré" || g.gauche.length !== 1) return [b];
+          const n = g.haut.length, coupe = n > 6 ? Math.ceil(n / 2) : n;
+          return [[0, coupe], [coupe, n]].filter(([de, a]) => a > de).map(([de, a]) => ({grille: {...g, serre: true, haut: g.haut.slice(de, a), cases: g.cases.slice(de, a), orange: (g.orange || []).filter(i => i >= de && i < a).map(i => i - de)}}));
+        })};
+        if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
-        return {image, texte: auCP ? "" : cause ? cause.texte : CORE.rappelDe(calcul) || ""};
+        return {image, texte: auCP ? "" : cause ? cause.texte : image && CORE.rappelDe(calcul, image.outil) || CORE.rappelDe(calcul) || ""};
       }
       function montrerErreur(serie, suivi, fin, rang, retour) {
         const erreurs = serie.reponses.filter(reponse => !reponse.juste);

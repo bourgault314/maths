@@ -98,7 +98,8 @@ test("taille : un élève qui a tout rempli tient sous les bornes du serveur", a
   const pire = P.mesurer(parcoursComplet({causes: P.SEUILS.causes, entier: true}));
   // (Lot « le prof et le serveur » : Défi calcul a 3 000 clés et 60 000
   // octets ; le lot « deux appareils » passe au-dessus des 2 000 d'avant.)
-  // (Lot « heures et durées » : 3 002 clés ; le plafond est à 4 000 depuis le lot « journal des étoiles ».)
+  // (4 000 clés depuis le lot « la première », partie B ; 3 030 avec les
+  // étoiles neuves de la version 35.)
   assert.ok(pire.cles < 4000, `${pire.cles} clés`);
   // (Lot « journal des étoiles » : 100 000 octets.)
   assert.ok(pire.octets < 100000, `${pire.octets} octets`);

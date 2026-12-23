@@ -7840,8 +7840,8 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     $obtenu = json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE);
     egal($attendu, $obtenu, "le filtre du serveur jette un champ que le moteur Défi calcul produit : compléter 'cles'/'motifs' de « defi-calcul » dans lib/applis.php");
     $reference = json_decode($texte, false);
-    egal(35, $reference->version, 'version 36 (lot « mots et opérations » : sept étoiles, deux mots neufs au journal ; 35 : lot « les types de J’apprends » : `m`, les marques des types ; 33 au lot « les mots du programme » : six mots neufs au journal ; 32 au lot « Je fais le point » : `points`, les 20 derniers points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout » : D14-3 dans sa place réservée ; 30 au lot « le carnet de l’année » : `carnet`, 300 jours de travail ; 29 au lot « les mots des programmes » : sept mots neufs au journal ; 28 au lot « la proportionnalité au CM1 et au CM2 » : P7 deux places de plus ; 27 au lot « la première » : S1, Q1 et cinq modules réservés V1, V2, T1, W1, P9, des mots neufs au journal ; 26 au lot « la seconde complète » : X9, E2 et L3 une place de plus, G1 « Dans un repère », des mots neufs au journal ; 25 au lot « journal des étoiles » : `gestes`, 100 calculs ratés ; 24 au lot « les manques du collège » ; lot « la seconde » : aucune clé de plus, une deuxième table de mots au journal ; 23 au lot « ajouts de la 3e » : aucune clé de plus, trois mots neufs au journal ; 21 au lot « correctifs de la relecture 3e-B » : aucune clé de plus, une page de version 20 restée ouverte se recharge au lieu de perdre des calculs ratés ; 20 au lot CP « Jusqu’à 20 » : A1 une place de plus, les places réservées de la 3e et de la seconde, dix ceintures ; 19 au lot 5e-A « l’étage de la 5e » : la table des modules du collège, neuf ceintures ; 18 au lot V3 « les calculs ratés » : `rates`, les 30 derniers calculs faux en nombres ; 17 au lot V2 « les étoiles coupées » : dix-huit étoiles au bout de leurs lignes ; 16 au lot « deux appareils » : `w`, le dernier geste réglé de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
-    egal(106, count(get_object_vars($reference->modules)), 'les 106 modules de la carte (lot « heures et durées » : H1 ; lot « mots et opérations » : O1 et O2 ; lot « la première » : S1, Q1, V1, V2, T1, W1, P9 ; lot « la seconde complète » : G1 ; lot « les manques du collège » : N1, N2, P7, M15 ; lot « corrections de la 3e » : L4, E3, P8, R8 ; lot CP « Jusqu’à 20 » : P5, X8, X9, R7, E2, L3, P6 ; lot 5e-A : E1, L1, L2, F15, M14 ; lot « la 6e complète » : D16)');
+    egal(35, $reference->version, 'version 35 (lots « mots et opérations » et « les étoiles qui manquent » : sept étoiles, deux mots neufs au journal ; 34 : lot « les types de J’apprends » : `m`, les marques des types ; 33 au lot « les mots du programme » : six mots neufs au journal ; 32 au lot « Je fais le point » : `points`, les 20 derniers points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout » : D14-3 dans sa place réservée ; 30 au lot « le carnet de l’année » : `carnet`, 300 jours de travail ; 29 au lot « les mots des programmes » : sept mots neufs au journal ; 28 au lot « la proportionnalité au CM1 et au CM2 » : P7 deux places de plus ; 27 au lot « la première » : S1, Q1 et cinq modules réservés V1, V2, T1, W1, P9, des mots neufs au journal ; 26 au lot « la seconde complète » : X9, E2 et L3 une place de plus, G1 « Dans un repère », des mots neufs au journal ; 25 au lot « journal des étoiles » : `gestes`, 100 calculs ratés ; 24 au lot « les manques du collège » ; lot « la seconde » : aucune clé de plus, une deuxième table de mots au journal ; 23 au lot « ajouts de la 3e » : aucune clé de plus, trois mots neufs au journal ; 21 au lot « correctifs de la relecture 3e-B » : aucune clé de plus, une page de version 20 restée ouverte se recharge au lieu de perdre des calculs ratés ; 20 au lot CP « Jusqu’à 20 » : A1 une place de plus, les places réservées de la 3e et de la seconde, dix ceintures ; 19 au lot 5e-A « l’étage de la 5e » : la table des modules du collège, neuf ceintures ; 18 au lot V3 « les calculs ratés » : `rates`, les 30 derniers calculs faux en nombres ; 17 au lot V2 « les étoiles coupées » : dix-huit étoiles au bout de leurs lignes ; 16 au lot « deux appareils » : `w`, le dernier geste réglé de chaque étoile ; 15 au lot « la 6e complète » : F11 a trois niveaux, D16 arrive ; 14 au lot P1 « tout ouvert » : la sorte d’un calcul raté à un retour, dans `x` ; 13 au lot K1b « les bases en trois classes » : six étages, neuf étoiles de plus ; 12 au lot K1 « la carte chez l’élève » : des étoiles, leur compteur `g`, `r`, `q`, `pe` ; plus de `ok`, `f`, `t`, `l`)');
+    egal(107, count(get_object_vars($reference->modules)), 'les 107 modules de la carte (lot « les étoiles qui manquent » : E4, L5 ; lot « mots et opérations » : O1 et O2 ; lot « la première » : S1, Q1, V1, V2, T1, W1, P9 ; lot « la seconde complète » : G1 ; lot « les manques du collège » : N1, N2, P7, M15 ; lot « corrections de la 3e » : L4, E3, P8, R8 ; lot CP « Jusqu’à 20 » : P5, X8, X9, R7, E2, L3, P6 ; lot 5e-A : E1, L1, L2, F15, M14 ; lot « la 6e complète » : D16)');
     egal(4, count($reference->modules->F11->b), 'F11 a quatre niveaux (lot « la 6e complète », puis « Retrouver le tout » du lot « les manques du collège »)');
     egal(1, count($reference->modules->D16->b), 'D16, « Où va la virgule ? », un niveau');
     egal(6, count($reference->modules->A2->x), 'x par niveau (le retour en cours, 0 à 3) — A2 a 6 niveaux depuis le lot K1b (5 depuis le lot « couverture »)');
@@ -7854,7 +7854,7 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     vrai(max(array_merge(...array_map(fn ($m) => $m->x, array_values(get_object_vars($reference->modules))))) > 3, 'des sortes ratées dans `x`');
     // Lot K1b : les six modules coupés ont leurs étoiles neuves à la fin.
     // (Lot V2 « les étoiles coupées » : A1 8, M1 13, M4 8, M5 2, F1 4, P1 4. Lot 5e-A : M4 9, M11 3.)
-    foreach (['A10' => 5, 'A11' => 4, 'A2' => 6, 'A3' => 5, 'A5' => 5, 'M1' => 13, 'A1' => 9, 'M4' => 9, 'M11' => 3, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($reference->modules->{$module}->b), "$module : $etoiles étoiles");
+    foreach (['A10' => 5, 'A11' => 4, 'A2' => 6, 'A3' => 5, 'A5' => 6, 'M1' => 14, 'A1' => 9, 'M4' => 9, 'M11' => 3, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($reference->modules->{$module}->b), "$module : $etoiles étoiles");
     egal([11, 11], [count($reference->ceintures), count($reference->paliers)], 'onze étages (lot « la première » ; dix au lot CP « Jusqu’à 20 », la place de la seconde ; neuf au lot 5e-A ; six au lot K1b) : onze ceintures, onze tests');
     foreach (['ok', 'f', 't', 'l'] as $champ) vrai(!isset($reference->modules->A2->{$champ}), "`$champ` a disparu (lot K1)");
     egal(9999, max($reference->modules->A2->g), 'g : le compteur d’une étoile, gardé jusqu’à 9 999');
@@ -7909,14 +7909,14 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // 2 400 clés, 44 888 octets ; le pire cas 2 812 clés, 77 389 octets ; le majorant 2 812 clés, 82 676 octets.
     // Lot « le carnet de l'année » (version 30) : `carnet` (une clé de plus, 300 jours de quatre nombres) :
     // 2 401 clés, 46 124 octets ; le pire cas 2 813 clés, 83 100 octets ; le majorant 2 813 clés, 88 387 octets.
-    egal(49572, strlen($attendu), 'la référence versionnée, sans le prénom : 48 050 octets (46 175 avant la version 35 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
+    egal(51056, strlen($attendu), 'la référence versionnée, sans le prénom : 50 346 octets (48 050 avant la version 35 ; 46 175 avant la version 34 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
         elseif (is_array($valeur)) { foreach ($valeur as $element) $compter($element); }
     };
     $compter(json_decode($attendu, false));
-    egal(2577, $cles, 'la référence versionnée, sans le prénom : 2 505 clés (2 402 avant la version 35 ; 2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 239 avant la version 27 ; 2 216 avant la version 26)');
+    egal(2625, $cles, 'la référence versionnée, sans le prénom : 2 601 clés (2 505 avant la version 35 ; 2 402 avant la version 34 ; 2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 239 avant la version 27 ; 2 216 avant la version 26)');
     vrai(strlen($attendu) > 15000, 'la référence est bien un parcours complet');
 });
 
@@ -7997,7 +7997,7 @@ verifier("defi-calcul — s'enregistre et se relit par l'API élève, à sa plac
     egal(200, $t['code'], 'le tableau de la classe se demande pour Défi calcul');
     $lu = null;
     foreach ($t['json']['eleves'] as $e) if ((int)$e['id'] === (int)$eleves[0]['id']) $lu = $e;
-    vrai($lu !== null && is_array($lu['parcours'] ?? null) && count($lu['parcours']['modules'] ?? []) === 106, 'le tableau rend le parcours Défi calcul de l’élève, ses modules compris (103 depuis le lot « la première », 96 depuis le lot « la seconde complète », 95 depuis le lot « les manques du collège », 91 depuis le lot « corrections de la 3e », 87 depuis le lot CP « Jusqu’à 20 », 80 depuis le lot 5e-A)');
+    vrai($lu !== null && is_array($lu['parcours'] ?? null) && count($lu['parcours']['modules'] ?? []) === 107, 'le tableau rend le parcours Défi calcul de l’élève, ses modules compris (107 depuis les lots « mots et opérations » et « les étoiles qui manquent », 103 depuis le lot « la première », 96 depuis le lot « la seconde complète », 95 depuis le lot « les manques du collège », 91 depuis le lot « corrections de la 3e », 87 depuis le lot CP « Jusqu’à 20 », 80 depuis le lot 5e-A)');
     vrai(!isset($lu['parcours']['prenom']), 'et sans prénom');
     $classes = appel('/api/prof.php', ['action' => 'classes.liste'], ['jeton' => $jetonS1])['json']['classes'];
     $trouvee = null;
@@ -11071,7 +11071,7 @@ verifier("defi-calcul lot V2 — une progression de version 16 restée en base e
     $avant->closeCursor();
     egal($v16, json_decode($donneesAvant, true), '« Revenir à… » garde la version 16 d’avant, entière');
     $lu = $lireEn(35)['json']['parcours'];
-    foreach (['A1' => 9, 'M1' => 13, 'M4' => 9, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($lu['modules'][$module]['b']), "$module : $etoiles étoiles, à leur place");
+    foreach (['A1' => 9, 'M1' => 14, 'M4' => 9, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($lu['modules'][$module]['b']), "$module : $etoiles étoiles, à leur place");
     egal($v17['modules']['M4'], $lu['modules']['M4'], 'M4 et ses huit étoiles reviennent tels quels');
     egal(400, $lireEn(16)['code'], 'la page de version 16 ne lit plus la suite');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
@@ -11504,9 +11504,9 @@ function calcul_a_cles(int $cles): stdClass
 // La même, amenée à EXACTEMENT $octets octets (JSON enregistré), sans une
 // clé de plus : des dates au bout des listes `e` (13 octets : ",\"AAAA-MM-JJ\""),
 // des 0 au bout des listes `g` (2 octets), puis un 0 changé en 10 (1 octet).
-function calcul_a_octets(int $octets, int $cles = 2577): stdClass
+function calcul_a_octets(int $octets, int $cles = 2625): stdClass
 {
-    $p = $cles === 2577 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
+    $p = $cles === 2625 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
     $taille = fn() => strlen(json_encode($p, JSON_UNESCAPED_UNICODE));
     foreach (get_object_vars($p->modules) as $module) {
         while (count($module->e) < PROGRESSION_LISTE_MAX && $taille() + 13 <= $octets - 2) $module->e[] = '2026-11-29';
@@ -11568,9 +11568,9 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 100 000
     }
     // Avant ce lot, au-delà de 2 000 clés, le filtre coupait : la 2 001e et
     // les suivantes disparaissaient. Elles restent toutes.
-    $p = calcul_a_cles(2600);
+    $p = calcul_a_cles(2700);
     $sortie = filtrer_progression('defi-calcul', json_decode(json_encode($p), false));
-    egal(2600, compter_cles($sortie), 'rien n’est coupé au-delà de 2 000');
+    egal(2700, compter_cles($sortie), 'rien n’est coupé au-delà de 2 000');
     egal(json_encode($p), json_encode($sortie), 'ressort identique');
     // Défi tables : la limite de 2 000 tient, de chaque côté.
     foreach ([[1999, null], [2000, null], [2001, 'cles']] as [$cles, $attendu]) {
@@ -11579,7 +11579,7 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 100 000
         egal($attendu, limites_depassees('defi-tables', $t, json_encode($t)), "Défi tables à $cles clés");
     }
     // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 2 123 (2 031 avant la version 21, 1 870 avant la version 20, 1 755 avant la version 19, 1 754 avant la version 18, 1 679 avant la version 16).
-    egal(2577, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 402 clés, comme le moteur les compte (2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 216 avant la version 26 ; 2 215 avant la version 25)');
+    egal(2625, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 402 clés, comme le moteur les compte (2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 216 avant la version 26 ; 2 215 avant la version 25)');
 });
 
 verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, « trop_gros »), la progression, sa copie d'avant et la version du jour intactes ; un 2e appareil relit l'état d'avant ; juste sous la limite : enregistré et relu à l'identique", function () use (&$jetonS1) {
@@ -11645,7 +11645,7 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
 
     // Un corps trop gros (plus de 104 000 octets depuis le lot « journal des étoiles » ; 64 000 avant) : refusé de même,
     // avant même d'être lu.
-    $gros = json_decode(json_encode(calcul_a_cles(2577)), true);
+    $gros = json_decode(json_encode(calcul_a_cles(2625)), true);
     $gros['bourre'] = str_repeat('x', 104001);
     $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 104 000 octets');
     // Entre les deux : une clé inconnue de 24 000 octets ne coûte rien (retirée), la progression passe. (La
@@ -11657,9 +11657,8 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     // (Lot « la première » : la référence pèse 44 759 octets en version 29 ; la clé inconnue en fait 57 000.)
     // (Lot « le carnet de l'année » : 46 124 octets en version 30 ; la clé inconnue en fait 55 500.)
     // (Lot « les types de J'apprends » : 48 050 octets en version 34 ; la clé inconnue en fait 53 500.)
-    // (Lot « heures et durées » : 49 572 octets en version 35 ; la clé inconnue en fait 52 500.)
     $leger = $moins;
-    $leger['bourre'] = str_repeat('x', 52500);
+    $leger['bourre'] = str_repeat('x', 51500);
     vrai(strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) > 100000 && strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) < 103000, 'ensemble, au-dessus des 100 000 octets, sous les 104 000 du corps');
     $w = ecrire($code, $leger, $revision, 'defi-calcul');
     egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);
@@ -11687,12 +11686,12 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
-    egal(3001, compter_cles($pire), '2 973 clés (2 814 avant la version 34 ; comme le moteur les compte ; 2 813 avant la version 32, les 20 points ; 2 812 avant la version 30 ; autant au lot « la proportionnalité au CM1 et au CM2 » ; 2 623 avant la version 27 ; 2 596 avant la version 26 ; 2 595 avant la version 25 ; 2 487 avant la version 24 ; 2 379 avant la version 21 ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
-    egal(88739, strlen($texte), '87 833 octets (83 671 avant la version 34 ; 83 100 avant la version 32, les 20 points de « Je fais le point » ; 77 389 avant la version 30, le carnet de 300 jours ; 77 253 avant la version 28 ; 73 997 avant la version 27 ; 73 305 avant la version 26 ; lot « journal des étoiles » : 100 calculs ratés, 2 000 nombres au journal des étoiles ; 49 794 avant la version 25 ; 48 249 avant la version 24 ; 47 113 avant la version 21 ; 44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
+    egal(3057, compter_cles($pire), '3 029 clés (2 917 avant la version 35 ; 2 814 avant la version 34 ; comme le moteur les compte ; 2 813 avant la version 32, les 20 points ; 2 812 avant la version 30 ; autant au lot « la proportionnalité au CM1 et au CM2 » ; 2 623 avant la version 27 ; 2 596 avant la version 26 ; 2 595 avant la version 25 ; 2 487 avant la version 24 ; 2 379 avant la version 21 ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
+    egal(90399, strlen($texte), '89 493 octets (86 857 avant la version 35 ; 83 671 avant la version 34 ; 83 100 avant la version 32, les 20 points de « Je fais le point » ; 77 389 avant la version 30, le carnet de 300 jours ; 77 253 avant la version 28 ; 73 997 avant la version 27 ; 73 305 avant la version 26 ; lot « journal des étoiles » : 100 calculs ratés, 2 000 nombres au journal des étoiles ; 49 794 avant la version 25 ; 48 249 avant la version 24 ; 47 113 avant la version 21 ; 44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
     $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
-    egal([3001, 94213], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 917 clés, 92 144 octets (2 814 et 88 958 avant la version 35 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
+    egal([3057, 96051], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 3 029 clés, 95 046 octets (2 917 et 92 144 avant la version 35 ; 2 814 et 88 958 avant la version 34 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
     egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];
@@ -11944,8 +11943,8 @@ verifier("defi-calcul lot « correctifs de la relecture 3e-B » — une progress
     // Lot « les manques du collège » (version 24) : quatre modules neufs de plus (N1, N2, P7, M15), F11 une place de plus.
     // Lot « la seconde complète » (version 26) : G1 (« Dans un repère »), un module neuf ; X9, E2 et L3 une place de plus.
     // Lot « la première » (version 27) : S1 et Q1, et cinq modules réservés (V1, V2, T1, W1, P9).
-    $manques = ['N1', 'N2', 'P7', 'M15', 'G1', 'S1', 'Q1', 'V1', 'V2', 'T1', 'W1', 'P9', 'O1', 'O2', 'H1'];
-    $enPlus = ['F11' => 1, 'X9' => 1, 'E2' => 1, 'L3' => 1];
+    $manques = ['N1', 'N2', 'P7', 'M15', 'G1', 'S1', 'Q1', 'V1', 'V2', 'T1', 'W1', 'P9', 'O1', 'O2', 'E4', 'L5'];
+    $enPlus = ['F11' => 1, 'X9' => 1, 'E2' => 1, 'L3' => 1, 'A5' => 1, 'M1' => 1, 'M2' => 1];
     egal(array_keys($v20['modules']), array_values(array_diff(array_keys($v21['modules']), $neufs, $manques)), 'les autres modules, dans le même ordre');
     foreach ($v20['modules'] as $id => $ligne) egal(count($ligne['b']) + ($enPlus[$id] ?? 0), count($v21['modules'][$id]['b']), "$id : autant de places (F11, X9, E2, L3 : une de plus)");
     // (Lot « journal des étoiles », version 25 : `gestes`, la seule clé de plus.)

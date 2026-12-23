@@ -180,6 +180,7 @@
         if (!id) return false;
         if (type === "ouverture") client.noterUneOuverture(id);
         else if (type === "victoire") client.noterUneVictoire(id, extra || {});
+        else if (type === "travail") client.noterUnTravail(id, extra || {});
         else if (type === "pouce") client.noterUnCoupDePouce(id);
         else return false;
         return true;
@@ -425,7 +426,7 @@
         try { morceauxCarte.retour.focus({preventScroll: true}); } catch (_) {}
       }
       // Rien ne s'ouvre derrière une carte qui bloque (un lien direct attendu).
-      apresEntreeAttente = null;
+      apresEntreeAttente = [];
       if (question) { question.racine.remove(); question = null; }
       finAttente();
     }
@@ -836,20 +837,19 @@
       if (client.verifierGarde() || client.gardeVisible) return false;
       return !question && !decisionImportEnAttente();
     }
-    let apresEntreeAttente = null;
+    let apresEntreeAttente = [];
     function apresEntree(fn) {
       if (typeof fn !== "function") return;
       if (!eleve()) { fn(); return; }
-      apresEntreeAttente = fn;
+      apresEntreeAttente.push(fn);
       essayerApresEntree();
     }
     function essayerApresEntree() {
       if (!eleveConnu()) return;
       finAttente();
-      if (!apresEntreeAttente) return;
-      const fn = apresEntreeAttente;
-      apresEntreeAttente = null;
-      try { fn(); } catch (_) {}
+      const attendus = apresEntreeAttente;
+      apresEntreeAttente = [];
+      attendus.forEach(fn => { try { fn(); } catch (_) {} });
     }
 
     let lance = false;
