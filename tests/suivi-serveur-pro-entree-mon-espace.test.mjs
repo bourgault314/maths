@@ -44,7 +44,7 @@ test("Mon espace : les classes de la charte (prénom, classe et déconnexion, me
   // Menu épuré (Gwenaël, 23/12/2026) : plus d'en-tête ; la classe et « Se
   // déconnecter » sous le prénom, le M de maths&go au pied.
   assert.doesNotMatch(page, /<header|class="entete"/);
-  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<div class="identite">\s*<span class="classe" id="classe" hidden><\/span>\s*<button type="button" class="secondaire" id="changer"><svg .*<\/svg><span>Se déconnecter<\/span><\/button>\s*<\/div>/);
+  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<div class="identite">\s*<span class="classe" id="classe" hidden><\/span>\s*<button type="button" class="secondaire" id="changer"><span>Se déconnecter<\/span><svg .*<\/svg><\/button>\s*<\/div>/);
   assert.match(page, /<main class="etroit">/);
   assert.match(page, /<p class="message erreur" id="erreur" hidden><\/p>/);
   assert.match(page, /<footer class="pied">\s*<img src="favicon\.svg\?v=.*" width="26" height="26" alt="maths&amp;go">\s*<a href="infos\.php">Infos et confidentialité<\/a>\s*<\/footer>/);

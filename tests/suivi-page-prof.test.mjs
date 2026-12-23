@@ -524,7 +524,7 @@ test("la page ne charge plus aucune image de mathsgo.re", () => {
 
 test("dans l'espace élève, le bouton s'appelle « Se déconnecter » et ne laisse rien", () => {
   const espace = readFileSync(join(racine, "_serveur/public/index.php"), "utf8");
-  assert.match(espace, /<button type="button" class="secondaire" id="changer"><svg [^>]*aria-hidden="true"[^>]*><path [^>]*\/><\/svg><span>Se déconnecter<\/span><\/button>/,
+  assert.match(espace, /<button type="button" class="secondaire" id="changer"><span>Se déconnecter<\/span><svg [^>]*aria-hidden="true"[^>]*><path [^>]*\/><\/svg><\/button>/,
     "le même mot que dans l’appli (« Ce n’est pas moi » disait autre chose au même endroit)");
   assert.ok(!espace.includes("id=\"changer\">Ce n’est pas moi"), "l'ancien libellé a disparu");
   const debut = espace.indexOf('$("changer").addEventListener("click"');
