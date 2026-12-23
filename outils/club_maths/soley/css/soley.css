@@ -157,6 +157,7 @@
   .mt-pied{transform-origin:50% 100%;}
   .mt-tourne{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:50% 50%;}
   @keyframes mt-tourne{to{transform:rotate(360deg)}}
+  .anim.mt-voute{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:0 0;}      /* le ciel, autour du pôle Sud (0,0 de son groupe) */
   .mt-fumee{animation-name:mt-fumee;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-fumee{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:.75}100%{transform:translate(22px,-70px) scale(1.7);opacity:0}}
   .mt-halo{animation-name:mt-halo;}

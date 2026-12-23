@@ -237,7 +237,6 @@ function decorMontee(){
   };
   const defs=`<defs>
     <linearGradient id="mt-ciel" gradientUnits="userSpaceOnUse" x1="0" y1="${-CIEL}" x2="0" y2="760"><stop offset="0" stop-color="#241b4d"/><stop offset=".09" stop-color="#1b1440"/><stop offset="${n(CIEL/(760+CIEL))}" stop-color="#1b1440"/><stop offset="${n((CIEL+418)/(760+CIEL))}" stop-color="#3b2865"/><stop offset="1" stop-color="#7a4672"/></linearGradient>
-    <linearGradient id="mt-voie" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a79cf0" stop-opacity="0"/><stop offset=".5" stop-color="#a79cf0" stop-opacity=".17"/><stop offset="1" stop-color="#a79cf0" stop-opacity="0"/></linearGradient>
     <linearGradient id="mt-nuages" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9dc"/><stop offset=".5" stop-color="#f4c3b6"/><stop offset="1" stop-color="#b98aa5"/></linearGradient>
     <radialGradient id="mt-astre" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d0"/><stop offset=".55" stop-color="#ffd36a"/><stop offset="1" stop-color="#ff9d3c"/></radialGradient>
     <radialGradient id="mt-aura" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
@@ -252,22 +251,24 @@ function decorMontee(){
   /* Gwenael (17/12/2026) : « tu peux essayer de faire des constellations qui existent,
      comme le Scorpion ». Chaque figure est calculée à partir des coordonnées des étoiles
      (ascension droite en heures, déclinaison en degrés, magnitude) par une projection
-     stéréographique autour de son centre : l'est est à gauche, comme quand on lève la
-     tête. La taille du point suit l'éclat de l'étoile ; Antarès et Bételgeuse sont
+     stéréographique autour du pôle Sud : l'est est à gauche, comme quand on regarde vers
+     le sud. La taille du point suit l'éclat de l'étoile ; Antarès et Bételgeuse sont
      orangées, comme dans le ciel. La bande claire est la Voie lactée, qui traverse
      vraiment le Scorpion et passe tout près du Triangle austral. */
   /* les étoiles qui scintillent sont rangées en trois groupes (trois rythmes) dessinés
      d'un coup après les figures : trois calques animés au lieu d'une trentaine */
   const TW=['','',''];let FIL='';
   const scintille=()=>TW.map((t,i)=>t?`<g${an('mt-scintille',[3.6,4.6,5.6][i],[0,1.7,3.4][i])}>${t}</g>`:'').join('');
-  const figure=(cx,cy,ech,rot,et,liens,nom,lx,ly)=>{
-    const ra=et.map(e=>e[0]*15*D), de=et.map(e=>e[1]*D);
-    const ra0=(Math.min(...ra)+Math.max(...ra))/2, de0=(Math.min(...de)+Math.max(...de))/2, cr=Math.cos(rot*D), sr=Math.sin(rot*D);
-    const p=et.map((e,i)=>{
-      const dr=ra[i]-ra0, c=Math.sin(de0)*Math.sin(de[i])+Math.cos(de0)*Math.cos(de[i])*Math.cos(dr), k=2/(1+c)/D*ech;
-      const x=-k*Math.cos(de[i])*Math.sin(dr), y=-k*(Math.cos(de0)*Math.sin(de[i])-Math.sin(de0)*Math.cos(de[i])*Math.cos(dr));
-      return [cx+x*cr-y*sr, cy+x*sr+y*cr, Math.min(3.5,Math.max(1.15,3.3-.62*e[2])), e[3]||'#fff6dc'];
-    });
+  /* La voûte (Gwenael, 23/12/2026 : « une vraie voie lactée qui se déroule, de vraies étoiles ») :
+     tout le ciel est placé autour du pôle Sud céleste (AP), comme on le voit de La Réunion en
+     regardant vers le sud, et il tourne d'un bloc dans le vrai sens (les astres montent à gauche
+     et se couchent à droite). `voute` : ascension droite (h) et déclinaison (°) → point du dessin,
+     à l'heure sidérale HS (le Scorpion est alors haut dans le ciel). */
+  const AP=[200,96],HS=15.4,BORD=1020;
+  const voute=(ra,de)=>{const h=(HS-ra)*15*D,r=Math.min(BORD,355*Math.tan((90+de)*D/2));return [r*Math.sin(h),-r*Math.cos(h)];};
+  const NOMS=[];
+  const figure=(et,liens,nom,lx,ly)=>{
+    const p=et.map(e=>[...voute(e[0],e[1]),Math.min(3,Math.max(1,2.9-.55*e[2])),e[3]||'#fff6dc']);
     let d='';
     for(const [a,b] of liens){                       /* un trait ne touche pas ses étoiles */
       const dx=p[b][0]-p[a][0], dy=p[b][1]-p[a][1], l=Math.hypot(dx,dy), ua=(p[a][2]+2.4)/l, ub=(p[b][2]+2.4)/l;
@@ -280,7 +281,7 @@ function decorMontee(){
       if(m<1.2)t+=`<path d="M${n(x-r*3.4)} ${n(y)}H${n(x+r*3.4)}M${n(x)} ${n(y-r*3.4)}V${n(y+r*3.4)}" stroke="${c}" stroke-width=".7" stroke-linecap="round" opacity=".75"/>`;
       t+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${c}"/>`;
     });
-    if(nom)t+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="8.5" font-weight="800" letter-spacing="1.6" fill="#c9ceff" opacity=".82">${nom}</text>`;
+    if(nom){const m=[0,1].map(k=>p.reduce((q,e)=>q+e[k],0)/p.length);NOMS.push([m[0]+lx,m[1]+ly,nom]);}
     return t;
   };
   const ORANGE='#ffb48a',BLEU='#dfe9ff';
@@ -296,35 +297,36 @@ function decorMontee(){
     [5.6793,-1.943,1.8],[5.5856,9.934,3.3],[6.7525,-16.716,-1.5,BLEU],[6.3783,-17.956,2],[7.1399,-26.393,1.8],[6.9771,-28.972,1.5],[7.4016,-29.303,2.5]];
   const SAGITTAIRE=[[18.4029,-34.385,1.9],[18.3499,-29.828,2.7],[18.4662,-25.422,2.8],[18.9211,-26.297,2.1],[19.0435,-29.88,2.6],
     [18.7609,-26.991,3.2],[19.1157,-27.67,3.3],[18.0968,-30.424,3]];
+  const CENTAURE=[[14.66,-60.834,-.1,'#ffeec2'],[14.0637,-60.373,.6,BLEU],[13.6648,-53.466,2.3],[13.9257,-47.288,2.55],[14.5918,-42.158,2.35],
+    [14.1114,-36.37,2.06,ORANGE],[13.825,-41.688,3.4],[13.3433,-36.712,2.75],[12.6919,-48.96,2.2],[12.1393,-50.722,2.6]];
+  const CARENE=[[6.3992,-52.696,-.7],[8.3752,-59.51,1.9,ORANGE],[9.2848,-59.275,2.2],[10.7159,-64.394,2.7],[10.2289,-70.038,3.3],[9.22,-69.717,1.7]];
+  const GRUE=[[21.8988,-37.365,3],[22.4878,-43.495,4],[22.7111,-46.885,2.1,ORANGE],[22.8092,-51.317,3.5],[23.0147,-52.754,4.1],[22.1372,-46.961,1.7,BLEU]];
   const dessinCiel=()=>{
     const rnd=tirage(431);
-    let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`;
-    /* la Voie lactée : une bande pâle en travers du ciel, et sa poussière d'étoiles */
-    const yVoie=x=>-64-(x-200)*.1;
-    s+=`<rect x="-1000" y="-124" width="2400" height="120" transform="rotate(-5.7 200 -64)" fill="url(#mt-voie)"/>`;
-    let pous='';
-    for(let k=0;k<150;k++){
-      const x=X0+rnd()*W, y=yVoie(x)+(rnd()+rnd()+rnd()-1.5)*46;
-      if(y<-CIEL+3||y>40)continue;
-      pous+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(.45+rnd()*.5).toFixed(1)}"/>`;
-    }
-    s+=`<g fill="#e9e4ff" opacity=".55">${pous}</g>`;
-    /* le semis d'étoiles du haut du ciel (celles du bas sont tirées avec les remparts) */
-    for(let k=0;k<96;k++){
-      const x=X0+rnd()*W,y=-CIEL+4+rnd()*(CIEL+2),r=(.6+rnd()*1.1).toFixed(1);
-      const o=(.3+rnd()*.5).toFixed(2), e=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff6dc"`;
-      if(k%8===0)TW[k%3]+=e+'/>';else s+=e+` opacity="${o}"/>`;
-    }
-    s+=figure(292,-50,6.3,0,SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',338,36);
-    s+=figure(110,-86,8.6,0,TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',112,-30);
-    /* clin d'œil (18/12/2026) : les deux Nuages de Magellan, deux galaxies voisines, bien hautes
-       dans le ciel austral (on ne les voit guère au nord de l'équateur) : deux petites taches
-       pâles, placées loin du Triangle austral comme dans le vrai ciel (contre-avis Codex) */
-    plusDefs+=`<radialGradient id="mt-galaxie"><stop offset="0" stop-color="#eee9ff" stop-opacity=".42"/><stop offset=".5" stop-color="#d9d2ff" stop-opacity=".16"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></radialGradient>`;
-    s+=`<ellipse cx="-112" cy="-116" rx="17" ry="8" transform="rotate(-18 -112 -116)" fill="url(#mt-galaxie)"/><ellipse cx="-178" cy="-138" rx="10" ry="5.6" transform="rotate(10 -178 -138)" fill="url(#mt-galaxie)"/>`;
-    s+=figure(-420,-54,4.3,180,ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',-498,40);
-    s+=`<text x="-394" y="-64" text-anchor="middle" font-size="8.5" font-weight="800" letter-spacing="1.6" fill="#c9ceff" opacity=".82">SIRIUS</text>`;
-    s+=figure(760,-66,6.3,0,SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',760,-22);
+    let c='';
+    /* la vraie Voie lactée et 2 000 vraies étoiles (catalogues : voir ciel-austral.js), chaque
+       niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
+    const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:[],etoiles:[]}:CIEL_AUSTRAL;
+    Z.voie.forEach((d,k)=>{c+=`<path d="${d}" fill="${['#8f86e0','#a79cf0','#b9adf5','#d9c8f4','#f6e2ee'][k]}" fill-rule="evenodd" opacity="${[.15,.16,.17,.2,.26][k]}"/>`;});
+    Z.etoiles.forEach((d,k)=>{c+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[.9,1.3,1.9,2.7,3.6][k]}" stroke-linecap="round" opacity="${[.5,.62,.75,.88,.95][k]}"/>`;});
+    for(let k=0;k<54;k++){const r=30+Math.sqrt(rnd())*440,a=rnd()*6.283;TW[k%3]+=`<circle cx="${n(r*Math.cos(a))}" cy="${n(r*Math.sin(a))}" r="${n(.9+rnd()*.8)}" fill="#fff6dc"/>`;}
+    /* les deux Nuages de Magellan, deux galaxies voisines qu'on ne voit guère qu'au sud de l'équateur */
+    plusDefs+=`<radialGradient id="mt-galaxie"><stop offset="0" stop-color="#eee9ff" stop-opacity=".6"/><stop offset=".5" stop-color="#d9d2ff" stop-opacity=".24"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></radialGradient>`;
+    for(const [ra,de,a,b,t] of [[5.39,-69.756,19,11,20],[.877,-72.8,11,7,-30]]){const [x,y]=voute(ra,de);c+=`<ellipse rx="${a}" ry="${b}" transform="translate(${n(x)} ${n(y)}) rotate(${t})" fill="url(#mt-galaxie)"/>`;}
+    c+=figure(SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',-34,18);
+    c+=figure(TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',2,24);
+    /* à la place des quatre étoiles voisines du Centaure, rien (Gwenael, 18/12 : pas de croix, même au ciel) */
+    c+=figure(CENTAURE,[[0,2],[1,2],[2,3],[3,6],[6,4],[6,5],[6,7],[2,8],[8,9]],'LE CENTAURE',52,-34);
+    c+=figure(CARENE,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],'LA CARÈNE',0,0);
+    c+=figure(GRUE,[[0,1],[1,2],[2,3],[3,4],[1,5]],'LA GRUE',0,-34);
+    c+=figure(ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',20,-60);
+    c+=figure(SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',0,36);
+    c+=figure([[1.6286,-57.237,.5,BLEU]],[],'ACHERNAR',0,14)+figure([[20.4275,-56.735,1.9,BLEU],[22.9608,-29.622,1.2]],[],'',0,0);
+    /* un tour en 5 minutes (le vrai ciel met 24 h) ; les noms tournent à l'envers pour rester droits */
+    const T=300;
+    c+=scintille()+NOMS.map(([x,y,t])=>`<g transform="translate(${n(x)} ${n(y)})"><g${an('mt-tourne',T,0,';animation-direction:reverse;animation-timing-function:linear')}><text text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text></g></g>`).join('');
+    let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`+
+      `<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden"><g transform="translate(${AP})"><g${an('mt-voute',T,0)}>${c}</g></g></svg>`;
     /* une étoile filante passe de temps en temps */
     FIL=`<g${an('mt-filante',13,4)}><path d="M236 -128l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="-128" r="1.7" fill="#fff"/></g>`;
     FIL+=`<g${an('mt-filante',19,11,'',aile(-500,-440))}><path d="M-500 -96l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="-500" cy="-96" r="1.7" fill="#fff"/></g>`;
@@ -334,13 +336,7 @@ function decorMontee(){
   /* ===== MAFATE (en haut) : ciel de l'aube, remparts du cirque, îlets ===== */
   const dessinMafate=()=>{
     const rnd=tirage(7);
-    /* [les étoiles du bas du ciel, le reste] : les étoiles qui scintillent rejoignent les
-       groupes du ciel, dessinés entre les deux */
-    let e='';
-    for(let k=0;k<70;k++){
-      const x=X0+rnd()*W,y=8+rnd()*120,r=(.8+rnd()*1.4).toFixed(1), o=(.35+rnd()*.5).toFixed(2), c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff6dc"`;
-      if(k%12===0&&x>0&&x<400)TW[k%3]+=c+'/>';else e+=c+` opacity="${o}"/>`;
-    }
+    for(let k=0;k<280;k++)rnd();        /* (les anciennes étoiles du bas du ciel : le tirage des pentes en dépend) */
     /* Les remparts (refaits le 18/12/2026, relevé de la carte : les pointes en triangle
        faisaient « les Alpes »). D'après les photos prises du Maïdo : de hautes MURAILLES presque
        verticales, à la crête longue et presque plate, CONTINUE (Gwenael : « on ne voit pas derrière les
@@ -362,12 +358,32 @@ function decorMontee(){
     s+=bande(rnd,232,14,70,false,420,'#2c5646');
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
     s+=bande(rnd,290,18,80,false,440,'#357a52');
-    /* îlets : petites cases créoles accrochées aux pentes */
-    for(const [x,y] of [[30,262],[170,276],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
-      s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`+
-        /* une porte à chacune (Gwenael, 23/12/2026) ; celle de gauche s'ouvre pour les grimpeurs, plus bas */
-        `<rect x="${x+5}" y="${y+1.6}" width="5.4" height="8.2" fill="${['#2f7fd0','#39855a','#c9423e'][Math.abs(x)/150%3|0]}" stroke="#3a1d12" stroke-width=".8"/>`;
-    }
+    /* Les îlets (Gwenael, 23/12/2026 : « les maisons de Mafate, elles sont moches ») : des cases en
+       TÔLE, vues de face, petit toit à deux pentes en tôle ondulée, volets de bois peints, cuisine en
+       appentis, sur un replat défriché, avec le jardin créole (bananiers, chouchous, linge qui sèche).
+       La porte de la première case reste au même endroit : les grimpeurs l'ouvrent (plus bas). */
+    const N='#3a1d12';
+    const caseTole=(x,y,mur,toit,vol,porte,e=1,m=1)=>{
+      let on='',ot='';for(let k=1.6;k<18;k+=1.5)on+=`M${n(k)} .6V10`;for(let k=0;k<=9;k++)ot+=`M${n(2.4+k*1.5)}-6.4L${n(-.6+k*2.15)} .3`;
+      return `<g transform="translate(${x} ${y}) scale(${e*m} ${e})">`+
+        `<path d="M18 3.4H26V10H18Z" fill="${mur}" stroke="${N}" stroke-width=".8"/><path d="M20 3.6V10M22 3.8V10M24 4V10" stroke="${N}" stroke-width=".35" opacity=".35"/><path d="M17.6 1.6L27.4 3.6V4.6L17.6 3.4Z" fill="#a9a6ad" stroke="${N}" stroke-width=".7" stroke-linejoin="round"/>`+
+        `<path d="M0 0H18.4V10H0Z" fill="${mur}" stroke="${N}" stroke-width=".9"/><path d="${on}" stroke="${N}" stroke-width=".35" opacity=".28"/><path d="M0 .4H18.4V2H0Z" fill="${N}" opacity=".22"/>`+
+        `<path d="M-1.8 .7L1.7-6.9H16.7L20.2 .7Z" fill="${toit}" stroke="${N}" stroke-width=".9" stroke-linejoin="round"/><path d="${ot}" stroke="${N}" stroke-width=".4" opacity=".4"/><path d="M1.9-6.7H16.5" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".45"/>`+
+        `<rect x="5" y="1.6" width="5.4" height="8.2" fill="${porte}" stroke="${N}" stroke-width=".8"/>`+
+        `<rect x="13" y="3" width="2.6" height="3.4" fill="#33424f"/><path d="M11.6 2.8h1.5v3.8h-1.5ZM15.5 2.8h1.5v3.8h-1.5Z" fill="${vol}" stroke="${N}" stroke-width=".35"/><rect x="1.4" y="3" width="2.4" height="3.6" fill="${vol}" stroke="${N}" stroke-width=".4"/><path d="M3.6 10.6h8" stroke="#b9a48a" stroke-width="1.2" stroke-linecap="round"/></g>`;};
+    /* un bananier : faux tronc, longues feuilles arquées et déchirées, un régime */
+    const bananier=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-.9 0Q-.4-5-.3-9H.7Q.6-5 1 0Z" fill="#7d8a45"/>`+
+      [[-62,9],[-28,10],[8,10.5],[38,10],[70,8.6]].map(([a,l],i)=>`<path transform="translate(.2 -8.6) rotate(${a})" d="M0 0Q-3.2 ${-l*.5} 0 ${-l}Q2.6 ${-l*.5} 0 0Z" fill="${i%2?'#5fae4a':'#7cc25a'}" stroke="#2c5a30" stroke-width=".35"/>`).join('')+`<path d="M.8-7.6q1.6 .6 1.4 3" fill="none" stroke="#5a6b30" stroke-width=".5"/><ellipse cx="2.2" cy="-4" rx="1" ry="1.5" fill="#d9c13a"/></g>`;
+    const linge=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0V-7M15 0V-7M0-6.6Q7.5-5.2 15-6.6" fill="none" stroke="#5a4230" stroke-width=".6"/><path d="M2-6.2h2.6v3.6H2Z" fill="#ff8a5c"/><path d="M5.6-5.9h3.2v2.6H5.6Z" fill="#fff"/><path d="M9.8-6h2.8v4H9.8Z" fill="#5ab4e0"/></g>`;
+    const potager=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0L2-4.4H15L18 0Z" fill="#8a6242"/><path d="M1.6-.8h14.6M2.6-2.4h13M3-3.8h11.4" stroke="#8fd35e" stroke-width="1.1" stroke-dasharray="1.2 1.1" stroke-linecap="round"/></g>`;
+    const COUL=[['#a8d5d8','#d8434f','#f2c14e','#2f7fd0'],['#f2d59a','#b5573a','#39855a','#39855a'],['#e9b7a4','#5a8fae','#fff1d8','#c9423e'],['#cfe0a8','#c9423e','#2f7fd0','#7a4ab8'],['#e4e0d6','#a65a3c','#c9423e','#2f7fd0']];
+    [[30,262,1],[170,276,-1],[352,272,-1],[-140,268,1],[560,276,1],[700,262,-1],[-330,282,1],[860,286,-1]].forEach(([x,y,c],i)=>{
+      const m=c<0?x+16:x,K=COUL[i%5],L=COUL[(i+2)%5],q=u=>n(m+c*u);
+      s+=`<ellipse cx="${q(24)}" cy="${y+10.5}" rx="42" ry="5.4" fill="#86b35a"/><ellipse cx="${q(18)}" cy="${y+11.4}" rx="24" ry="2.6" fill="#c9a877" opacity=".75"/>`+
+        bananier(q(-6),y+10,.95)+bananier(q(33),y+7,.8)+
+        caseTole(q(37),y-1.4,L[0],L[1],L[2],L[3],.8,c)+
+        (i===0?caseTole(x,y,...K):caseTole(m,y,...K,1,c))+(i%2?linge(c<0?m-37:m+27,y+13):potager(c<0?m-46:m+28,y+14));
+    });
     /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
        de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
     s+=evt('helico',90,`<g transform="translate(${X0-60} 234)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:0s">
@@ -396,7 +412,7 @@ function decorMontee(){
     s+=evt('grimpeurs',64.9,`<rect x="35" y="263.6" width="5.4" height="8.2" fill="#24161a"/><rect class="anim mt-cordee mt-porte" style="animation-name:mt-porte1,mt-porte2" x="35" y="263.6" width="5.4" height="8.2" fill="#2f7fd0"/><path d="M35 271.8V263.6H40.4V271.8" fill="none" stroke="#3a1d12" stroke-width=".8"/>`)+
       evt('grimpeurs',64.9,`<path class="anim mt-corde" transform="translate(28 182) skewX(16) scale(.6 -21)" d="M0 0Q2 .5 0 1" fill="none" stroke="#ffd36a" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`+
       `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${grimpeur(1,28,182,'#ff8a3c','#cfd6ee','#fff','#e9b58c','grimpe')}${grimpeur(2,22,161,'#37c7c0','#f0e3cd','#ff5a4d','#a8703f','assure')}</g>`,' cache');
-    return [e,s];
+    return s;
   };
   /* ===== LES TUNNELS DE LAVE : sous la terre, des galeries NATURELLES creusées par la lave ===== */
   /* Gwenael (17/12/2026) : « on comprend pas trop… un tunnel de lave, c'est un truc naturel,
@@ -1410,7 +1426,7 @@ function decorMontee(){
     s+=paille(1880,46,6)+paille(1790,61,34);
     return s;
   };
-  const corps=zone('mafate',(m=>dessinCiel()+m[0]+scintille()+FIL+m[1])(dessinMafate()))+zone('tunnels',dessinTunnels())+zone('marche',dessinMarche())+
+  const corps=zone('mafate',dessinCiel()+FIL+dessinMafate())+zone('tunnels',dessinTunnels())+zone('marche',dessinMarche())+
     zone('soleils',dessinSoleils())+zone('volcan',dessinVolcan())+zone('foret',dessinForet())+
     zone('pitons',dessinPitons())+zone('canne',dessinCanne())+zone('lagon',dessinLagon());
   decorMonteeCache=defs.replace('@@DEFS@@',plusDefs)+`<g transform="translate(0 ${CIEL})">${corps}</g>`;
