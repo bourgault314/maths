@@ -951,7 +951,7 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-touche-tuiles > .keypad, .dc-touche-tuiles > .dc-touches, .dc-touche-tuiles > .dc-aide > svg, .dc-touche-tuiles #validate { visibility: hidden !important; }
 .dc-tuiles { position: absolute; z-index: 2; }
 .dc-tuiles svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.dc-tuiles text { pointer-events: none; font-family: SplatLettres, Inter, "Segoe UI", sans-serif; }
+.dc-tuiles text { pointer-events: none; font-family: SignesNets, SplatLettres, Inter, "Segoe UI", sans-serif; }
 .dc-tuiles .tuile { transition: transform .5s cubic-bezier(.4, 0, .2, 1), opacity .3s; outline: none; -webkit-tap-highlight-color: transparent; }
 .dc-tuiles .a-toucher { cursor: pointer; }
 .dc-tuiles .halo { opacity: 0; }
