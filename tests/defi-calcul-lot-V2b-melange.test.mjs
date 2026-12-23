@@ -483,11 +483,13 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
   CARTE.ordre.forEach(cle => {
     // (Lot 5e-A : une étoile neuve — M11-3 — n'a pas de numéros d'avant.)
     if (!AVANT[cle]) return;
+    // (Lot « faisable de tête » : le « ÷ 2 » de M1-9 et les trois fractions de F9-3 gardent leur numéro, vide.)
+    const avant = AVANT[cle].filter(x => !(cle === "M1-9" && x === "3|division") && !(cle === "F9-3" && x === "2|trois"));
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
-    assert.deepEqual(apres.slice(0, AVANT[cle].length), AVANT[cle], cle);
+    assert.deepEqual(apres.slice(0, avant.length), avant, cle);
   });
   // Une sorte vide retombe sur un calcul de l'étoile.
-  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1]].forEach(([cle, sorte]) => {
+  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1], ["M1-9", 3], ["F9-3", 2]].forEach(([cle, sorte]) => {
     const c = CORE.genererUn(cle, 31337, {tour: 3, sorte});
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
