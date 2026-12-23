@@ -79,6 +79,17 @@
       if (entree.billet || codeOnglet) window.document.documentElement.className += " suivi-attente";
     }
   } catch (e) {}
+  // Le serveur du suivi va répondre avant la carte : on ouvre la connexion tout de
+  // suite, pendant que les scripts arrivent (23/12/2026). Jamais pour le visiteur.
+  try {
+    if (entree.billet || codeOnglet) {
+      var lien = window.document.createElement("link");
+      lien.rel = "preconnect";
+      lien.href = "https://suivi.mathsgo.re";
+      lien.crossOrigin = "anonymous";
+      window.document.head.appendChild(lien);
+    }
+  } catch (e) {}
   if (aEffacer || entree.present) {
     try {
       window.history.replaceState(null, "", window.location.pathname
