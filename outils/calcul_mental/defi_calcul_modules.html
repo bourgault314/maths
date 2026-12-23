@@ -6844,7 +6844,7 @@
       // sa place, rien ne change. Rien ne bouge : la bulle passe par-dessus,
       // chaque chose garde sa place.
       function retirerCorrectionSurPave() {
-        $("question-card").classList.remove("correction-sur-pave");
+        $("question-card").classList.remove("correction-sur-pave", "correction-serree");
         $("answer-feedback").style.removeProperty("--correction-y");
         $("answer-feedback").style.removeProperty("--correction-l");
       }
@@ -6860,9 +6860,16 @@
         // (Téléphone couché : toujours sur les touches, placée par la feuille de style.)
         if (couche) { carte.classList.add("correction-sur-pave"); return; }
         const haut = Math.min(...[pave, $("touches"), $("touches-sens")].filter(visible).map(e => e.getBoundingClientRect().top));
-        const avant = bulle.getBoundingClientRect();
         const calcul = $("expression").getBoundingClientRect();
-        if (avant.bottom <= haut + 0.5 && avant.top >= calcul.bottom - 0.5) return;
+        const tient = () => { const b = bulle.getBoundingClientRect(); return b.bottom <= haut + 0.5 && b.top >= calcul.bottom - 0.5; };
+        if (tient()) return;
+        // (Une réponse choisie parmi des boutons, 23/12 : la bonne et la sienne
+        // restent à voir. La phrase sur deux lignes se serre d'abord.)
+        if (pave.classList.contains("est-choix")) {
+          carte.classList.add("correction-serree");
+          if (tient()) return;
+          carte.classList.remove("correction-serree");
+        }
         const p = pave.getBoundingClientRect();
         carte.classList.add("correction-sur-pave");
         bulle.style.setProperty("--correction-l", `${Math.max(0, Math.round(p.width - 24))}px`);
