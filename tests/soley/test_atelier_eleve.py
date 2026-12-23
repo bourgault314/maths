@@ -89,6 +89,60 @@ def b64(o):
     return base64.urlsafe_b64encode(json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode()).decode().rstrip("=")
 
 
+# Reconstruit chaque niveau du jeu avec les boutons de l'atelier ; rend ce qui n'a pas pu l'être.
+REFAIRE = r"""() => {
+  const A = ATELIER_ELEVE, PN = PartageNiveau, rates = [], q = s => document.querySelector(s);
+  const tape = s => { const e = q(s); if (!e || e.disabled) throw new Error('bouton absent : ' + s); e.click(); };
+  const clic = (x, y) => q(`#elplateau .elcase[data-x="${x}"][data-y="${y}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  const valeur = (cle, f) => {
+    const b = q(`#elreglage [data-${cle}="${f.join('/')}"]`);
+    if (b) return b.click();
+    tape('#elreglage [data-autre]');
+    [['#elden', f[1]], ['#elnum', f[0]]].forEach(([s, v]) => { const e = q(s); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  };
+  const ecrit = d => { if (!d) return; const e = d.includes('/') ? d : d.includes('%') ? 2 : 1;
+    const b = q(`#elreglage [data-ecrit="${e}"]`); if (b) b.click(); else if (d.includes('/')) valeur('frac', d.split('/').map(Number)); else throw new Error('écriture absente : ' + d); };
+  const norme = d => JSON.stringify([d.t, d.in, d.ins && [...d.ins].sort(), d.outs && [...d.outs].sort(), d.out]);
+  const former = (d, lire, tourne, forme) => {
+    for (let f = 0; f < 3; f++){ for (let r = 0; r < 4; r++){ if (norme(lire()) === norme(d)) return; tape(tourne); } if (q(forme)) tape(forme); }
+    throw new Error('forme absente : ' + norme(d));
+  };
+  const objet = n => { const o = PN.versObjet(n, { titre: 'Le lagon secret', auteur: '', difficulte: 0, estimation: 0 });
+    o.b = n.tools.map(norme); if (o.x) o.x = n.fixed.map(f => [norme(f[0]), f[1], f[2]]); delete o.p;
+    ['s', 'm', 'k', 'f', 'g', 'u'].forEach(c => { if (o[c]) o[c] = o[c].map(String).sort(); });
+    return JSON.stringify(o, Object.keys(o).sort()); };
+  window.confirm = () => true;
+  const jeu = LV.slice(0, A.SLOT);
+  jeu.forEach(l => { try {
+    const but = JSON.parse(JSON.stringify(Object.assign({ gates: [], fixed: [] }, l)));
+    /* « 2/4 » est, dans un lien, la fraction telle qu'on l'écrit */
+    but.targets.concat(but.gates).forEach(t => { if (t.disp && t.disp.includes('/')){ const f = t.disp.split('/').map(Number); if (t.need) t.need = f; else t.max = f; delete t.disp; } });
+    tape('#elnouveau'); tape(`[data-monde="${l.w}"]`);
+    [['cols', 'col'], ['rows', 'row']].forEach(([k, b]) => { for (let i = 0; i < 9 && A.niveau()[k] !== l[k]; i++) tape(`#el${b}${A.niveau()[k] < l[k] ? 'plus' : 'moins'}`); });
+    l.suns.forEach(s => { tape('[data-outil=sun]'); if (s.val || q('#elreglage [data-soleil]')) valeur('soleil', s.val || [1, 1]); clic(s.x, s.y); clic(s.x, s.y); tape(`#elreglage [data-dir="${s.dir}"]`); tape('[data-fiche=fermer]'); });
+    l.targets.forEach(t => { tape('[data-outil=target]'); valeur('frac', t.need); tape(`#elreglage [data-ecrit="${red(t.need).join('/')}"], #elreglage [data-porte]`); ecrit(t.disp);
+      tape(`#elreglage [data-porte="${t.porte === undefined ? '' : t.porte}"]`); clic(t.x, t.y); });
+    l.rocks.forEach(r => { tape('[data-outil=rock]'); clic(r[0], r[1]); });
+    l.fruits.forEach(f => { tape('[data-outil=fruit]'); if (f[2]) valeur('fruit', f[2]); else tape('#elreglage [data-fruit=""]'); clic(f[0], f[1]); });
+    (l.gates || []).forEach(g => { tape('[data-outil=gate]'); valeur('frac', g.max); const b = q(`#elreglage [data-ecrit="${red(g.max).join('/')}"]`); if (b) b.click(); ecrit(g.disp); tape(`#elreglage [data-sens="${g.sens || 'h'}"]`); clic(g.x, g.y); });
+    (l.fixed || []).forEach(f => { tape(`[data-piece="${f[0].t}"]`); former(f[0], () => A.niveau().tools[0], '[data-tourner="0"]', '[data-forme="0"]'); tape('[data-sceller="0"]'); clic(f[1], f[2]); });
+    l.tools.forEach((d, i) => { tape(`#elajout [data-piece="${d.t}"]`); former(d, () => A.niveau().tools[i], `[data-tourner="${i}"]`, `[data-forme="${i}"]`); });
+    const n = A.niveau();
+    if (objet(n) !== objet(but)) throw new Error('différent ' + objet(n) + ' ≠ ' + objet(but));
+    /* l'aller-retour par le lien garde tout, et la solution du jeu y gagne */
+    const code = PN.encoder(Object.assign({}, n, { sol: l.sol }), { titre: 'Le lagon secret', auteur: '', difficulte: 0, estimation: 0 });
+    const v = PN.decoder(code);
+    if (!v.ok || objet(v.niveau) !== objet(n)) throw new Error('le lien change le niveau');
+    const memoire = [cur, state.placed];
+    LV[A.SLOT] = v.niveau; cur = A.SLOT; state.placed = {};
+    l.sol.forEach(p => { state.placed[p[1] + ',' + p[2]] = { def: v.niveau.tools[p[0]], ti: p[0] }; });
+    const gagne = simulate().win; cur = memoire[0]; state.placed = memoire[1]; LV[A.SLOT] = n;
+    if (!gagne) throw new Error('la solution ne gagne pas');
+  } catch (e) { rates.push(l.w + ' « ' + l.name + ' » : ' + e.message); } });
+  return { total: jeu.length, rates };
+}"""
+
+
 def principal():
     ap = argparse.ArgumentParser(description="Batterie de l'atelier Solèy des élèves")
     ap.add_argument("--root")
@@ -281,6 +335,57 @@ def principal():
         section("E26 clavier : les flèches déplacent l'objet choisi, Ctrl+Z annule, Ctrl+Maj+Z refait",
                 bouge == [6, 2] and rendu == [5, 2] and page.evaluate(lire20)["k"][0] == bouge, f"{bouge} {rendu}")
         ctx.close()
+
+        # ------------------- E27 : l'atelier sait refaire les niveaux du jeu (23/12/2026)
+        # Chaque niveau est reconstruit bouton par bouton, puis comparé à l'original et gagné.
+        ctx = navig.new_context(viewport={"width": 390, "height": 844})
+        ctx.add_init_script(init(None))
+        page = nouvelle_page(ctx)
+        page.goto(url + "?classe", wait_until="networkidle")
+        refaits = page.evaluate(REFAIRE)
+        # « Le grand marché » écrit 50 % d'un soleil qui vaut 2 : il lui faut sa phrase, l'atelier n'écrit pas en % là.
+        rates = [r for r in refaits["rates"] if "Le grand marché" not in r]
+        section(f"E27 les {refaits['total']} niveaux du jeu sauf un se refont dans l'atelier, au bouton près, et se gagnent",
+                refaits["total"] > 80 and not rates and len(refaits["rates"]) == 1, " | ".join(rates)[:600])
+        # E28 : fraction rare, écriture, sceller puis reprendre, décaler
+        page.evaluate("n => ATELIER_ELEVE.charger(n)", niv20)
+        page.click("#elvoletdecor"); page.click("#elplateau .elcase[data-x='3'][data-y='0']")
+        page.click("#elreglage [data-autre]")
+        page.select_option("#elden", "4"); page.select_option("#elnum", "5")
+        page.click("#elreglage [data-ecrit='1']")
+        virgule = page.evaluate("() => { const t = ATELIER_ELEVE.niveau().targets[0]; return [t.need, t.disp]; }")
+        page.click("#elfiche [data-fiche='fermer']")
+        page.click("#elvoletboite"); page.click("#elboite [data-sceller='0']")
+        page.click("#elplateau .elcase[data-x='3'][data-y='3']")
+        scelle = page.evaluate("() => { const n = ATELIER_ELEVE.niveau(); return [n.fixed.length, n.tools.length]; }")
+        page.reload(wait_until="networkidle")
+        garde = page.evaluate("() => { const n = ATELIER_ELEVE.niveau(); return [n.fixed.length, n.tools.length, n.targets[0].disp]; }")
+        page.click("#elvoletplateau"); page.click("#eldecaler [data-vers='1']")
+        decale = page.evaluate("() => { const n = ATELIER_ELEVE.niveau(); return [n.suns[0].x, n.rocks[0][0], n.fixed[0][1]]; }")
+        page.click("#eldecaler [data-vers='0']")
+        bloque = page.evaluate("() => document.getElementById('elalerte').textContent")
+        section("E28 5/4 écrit 1,25 ; pièce scellée depuis la boîte ; gardés au rechargement ; décor décalé, jamais dehors",
+                virgule == [[5, 4], "1,25"] and scelle == [1, 0] and garde == [1, 0, "1,25"] and decale == [1, 6, 4] and "Impossible" in bloque,
+                f"{virgule} {scelle} {garde} {decale}")
+        ctx.close()
+
+        # E29 : un serveur pas encore mis à jour ne reçoit pas un grand niveau, l'élève le sait
+        for fmt, attendu in ((None, [True, True]), (2, [False, False])):
+            ctx = navig.new_context(viewport={"width": 390, "height": 844})
+            ctx.add_init_script(init(sauvegarde(LAGON)).replace("mathsgo-suivi-code", "sans-code").replace("ABC234", "x"))
+            ctx.route("https://suivi.mathsgo.re/**", lambda r: r.fulfill(status=200, content_type="application/json",
+                      headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"},
+                      body=json.dumps({"ok": True, **({"format": fmt} if fmt else {})})))
+            page = nouvelle_page(ctx)
+            page.goto(url, wait_until="networkidle")
+            page.evaluate("n => ATELIER_ELEVE.charger(n)", {**niv20, "cols": 10})
+            page.evaluate("() => { ATELIER_ELEVE.jouer(); state.placed = {}; poserPiece(3, 3, 0); redraw(); ATELIER_ELEVE.partager(); }")
+            page.wait_for_function("() => !!ATELIER_ELEVE.mesure() && !document.getElementById('elproposer').hidden", timeout=20000)
+            page.click("#elestim button[data-estim='1']")
+            page.select_option("#elnom", "0"); page.select_option("#eladj", "0")
+            e29 = page.evaluate("() => [document.getElementById('elproposer').disabled, /pas encore/.test(document.getElementById('elproposeraide').textContent)]")
+            section(f"E29 serveur {'à jour' if fmt else 'ancien'} : grand niveau {'proposé' if fmt else 'retenu, et expliqué'}", e29 == attendu, str(e29))
+            ctx.close()
 
         # ------------------------------------------------- E3… parcours complet
         save = sauvegarde(LAGON)

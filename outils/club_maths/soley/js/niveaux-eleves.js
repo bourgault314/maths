@@ -77,16 +77,20 @@ var NiveauxEleves = (function(){
     try { if (!onglet().getItem(CLE_CODE)) return null; } catch (e) { return null; }
     var e = lire(CLE_ELEVE);
     return e && typeof e === 'object' && typeof e.case === 'string' && /^[0-9a-f]{8,64}$/.test(e.case) && Array.isArray(e.mondes)
-      ? { case: e.case, ouvert: e.ouvert === true, mondes: e.mondes.filter(function(m){ return typeof m === 'string'; }) } : null;
+      ? { case: e.case, ouvert: e.ouvert === true, grand: e.grand === true, mondes: e.mondes.filter(function(m){ return typeof m === 'string'; }) } : null;
   }
   /* Le serveur sait-il recevoir un niveau ? (Le site est publié avant le serveur : tant
      qu'il n'est pas à jour, l'atelier ne propose rien.) L'élève : le jeu l'a déjà demandé. */
   function peutProposer(){
     var e = eleve();
-    if (e) return Promise.resolve(e.ouvert);
+    if (e){ grand = e.grand; return Promise.resolve(e.ouvert); }
     try { if (onglet().getItem(CLE_CODE)) return Promise.resolve(false); } catch (x) {}
-    return demander({ action: 'ouvert' }).then(function(r){ return r.code === 200 && r.json.ok === true; });
+    return demander({ action: 'ouvert' }).then(function(r){ grand = r.json.format >= 2; return r.code === 200 && r.json.ok === true; });
   }
+  /* Le serveur accepte-t-il les grands niveaux du 23/12/2026 (partage-niveau.js, ancienFormat) ?
+     Il le dit lui-même (`format`) ; muet, c'est l'ancien. À lire après peutProposer(). */
+  var grand = false;
+  function accepteGrand(){ return grand; }
   /* Le niveau part avec l'élève vers le jeu, qui l'enverra. */
   function confier(objet, attendu, titre, pseudo){
     var e = eleve();
@@ -393,7 +397,7 @@ var NiveauxEleves = (function(){
         if (pour !== code || tour !== lecture || r.code !== 200) return;
         niveaux = propres(r.json.niveaux);
         var e = code ? lire(CLE_ELEVE) : null;
-        if (e){ e.ouvert = true; ecrire(CLE_ELEVE, e); }
+        if (e){ e.ouvert = true; e.grand = r.json.format >= 2; ecrire(CLE_ELEVE, e); }
         dessiner();
       });
     };
@@ -422,5 +426,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { absent: absent, noterGeste: noterGeste, marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { absent: absent, noterGeste: noterGeste, marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, accepteGrand: accepteGrand, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();
