@@ -918,7 +918,7 @@
         + `<text x="${xs[i] + larg[i] / 2}" y="24" text-anchor="middle" font-size="${taille}" fill="${c.large ? "#0755b8" : "#2c4a63"}">${c.nom}</text>`;
     });
     const cellule = (i, y, cel) => {
-      const {t, e = ""} = cel;
+      const {t, e = "", mot = ""} = cel;
       const fond = e === "trouve" ? "#e5f7eb" : e === "garde" ? "#eef2f5" : "#fff";
       const bord = e === "cherche" ? "#0755b8" : e === "trouve" ? "#147447" : e === "garde" ? "#8a9caa" : "#143451";
       const encre = e === "trouve" ? "#147447" : e === "cherche" ? "#0755b8" : e === "garde" ? "#5b7286" : "#143451";
@@ -927,8 +927,11 @@
       const texte = String(t);
       const taille = texte.length > 4 ? 25 : 29;
       const rect = `<rect${texte === "?" ? ' data-cherche=""' : ""} x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" || texte === "?" ? 3 : 1.8}"/>`;
-      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : "");
-      return rect + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
+      // (`mot` : « 10 unités » dans la case, pour ne pas lire 710 dans « 7 | 10 ».)
+      const cx = xs[i] + larg[i] * (mot ? .28 : .5);
+      const unite = mot ? `<text x="${xs[i] + larg[i] * .43}" y="${y + R / 2 + 8}" font-size="${larg[i] < 100 ? 14 : larg[i] < 160 ? 20 : 23}" fill="${encre}">${mot}</text>` : "";
+      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : mot ? `<text x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="29" font-weight="700" fill="#0755b8">?</text>` : "") + unite;
+      return rect + (texte !== "" ? `<text x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "") + unite;
     };
     const ligne = (l, y, couleur) => {
       if (l.label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${l.label}</text>`;

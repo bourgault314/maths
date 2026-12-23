@@ -826,6 +826,31 @@
       ligneDizaine: L, valeur: milieu, hauteurMin: 130
     };
   }
+  // Le même calcul au tableau des rangs, à côté du calcul en ligne (remis le
+  // 23/12/2026, demande de Gwenaël : aucune aide supprimée). La case dit
+  // « 10 unités » (`mot`) : « 7 | 10 » se lisait 710, c'est pour ça que le
+  // calcul en ligne l'avait remplacé (planches N10 et N12).
+  function tableauDizaine(L) {
+    const {n, u, d, moins} = L;
+    if (Math.abs(d) >= 10) return null;
+    const rs = moins ? [] : rangsJusqua(n);
+    const unites = x => Object.assign(celT(x), {mot: "unités"});
+    const cible = Object.freeze(Object.assign({}, celT("?", "cherche"), moins ? {} : {mot: "unités"}));
+    const reste = moins ? celT(formaterNombre(n / 10 - 1), "garde") : null;
+    const image = moins
+      ? {cols: [{nom: NOMS_RANGS_TABLEAU[10], large: true}, {nom: NOMS_RANGS_TABLEAU[1], large: true}],
+        lignes: [{label: formaterNombre(n), cells: [celT(formaterNombre(n / 10)), celT(0)]},
+          {label: "", cells: [reste, unites(10)]},
+          {label: `− ${-d}`, cells: [null, celT(-d)]}],
+        res: {label: "", cells: [reste, cible]}}
+      : {cols: colonnesTout(rs, 1), lab: labTout(rs),
+        lignes: [{label: formaterNombre(n), cells: rs.map(x => celT(chiffreTexte(n, x)))},
+          {label: `+ ${d}`, cells: rs.map(x => (x === 1 ? celT(d) : null))}],
+        res: {label: "", cells: rs.map(x => (x === 1 ? cible : celT(chiffreTexte(n, x), "garde")))}};
+    const valeur = moins ? 10 + d : u + d;
+    return Object.freeze(Object.assign({outil: "tableau-rang", valeur, masque: true, total: formaterNombre(n + d),
+      etape: Object.freeze({texte: moins ? `10 − ${-d} = ${CASE}` : `${u} + ${d} = ${CASE}`, reponse: valeur})}, image));
+  }
   function tableauEtat(spec, etat) {
     if (spec.enLigne) {
       if (etat === "aide") return Object.freeze(Object.assign(ligneDizaineImage(spec.enLigne, 0), {masque: true, etape: Object.freeze(Object.assign({}, spec.etape))}));
@@ -847,7 +872,7 @@
   // Le même tableau, sa case cherchée remplie (`etat` : « trouve », « donne »).
   function tableauRempli(image, etat) {
     if (image.ligneDizaine) return Object.freeze(etat === "trouve" ? ligneDizaineImage(image.ligneDizaine, 2) : ligneDizaineImage(image.ligneDizaine, 2, -1, true));
-    const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : "")) : cel);
+    const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(Object.assign(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : ""), cel.mot ? {mot: cel.mot} : {})) : cel);
     const copie = Object.assign({}, image, {
       lignes: image.lignes.map(l => Object.freeze({label: l.label, cells: Object.freeze(l.cells.map(remplir))})),
       res: Object.freeze({label: image.res.label, cells: Object.freeze(image.res.cells.map(remplir))})
@@ -1774,7 +1799,10 @@
       if (!image.etape || typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse)) return null;
       const {dessins, revele} = rangDessins(image);
       const etapes = [image.etape, {texte, reponse}].map(e => Object.freeze(Object.assign({}, e)));
-      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([image, dessins[1], dessins[2]]), premier: revele, revele});
+      // (`total` : à la fin, le nombre s'écrit devant sa ligne — 80, c'est
+      // 7 dizaines et 10 unités.)
+      const fini = dessin => (image.total ? Object.freeze(Object.assign({}, dessin, {res: Object.freeze(Object.assign({}, dessin.res, {label: image.total}))})) : dessin);
+      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([image, dessins[1], fini(dessins[2])]), premier: revele, revele: fini(revele)});
     }
     // Lot « retouches » (v24, 10/12/2026 ; planche 3 de l'audit « visuel
     // des aides », validée le 09/12) : l'escalier des priorités et des
@@ -37355,6 +37383,7 @@
   // tableau d'un seul saut (92 + 8 : la droite ne montrerait que la
   // question). Les perles et les bandes à toucher gardent leur bouton.
   const fMasque = image => (image ? Object.freeze(Object.assign({}, image, {masque: true})) : null);
+  const fDizaine = c => { const ligne = aideDe(c); return ligne && ligne.ligneDizaine ? tableauDizaine(ligne.ligneDizaine) : null; };
   const fTableau = spec => (spec ? tableauEtat(spec, "aide") : null);
   const fRel = image => Object.freeze(Object.assign({}, image, {masque: true, etape: 1, aide: true}));
   const fEntier = x => Math.abs(x - Math.round(x)) < 1e-9;
@@ -37413,10 +37442,12 @@
     // (51 + 9 : + 10, puis − 1). (Pas pour le tableau d'un seul saut — 92 + 8,
     // 340 − 8, 860 + □ = 900 : la droite d'un seul saut ne montrait que la
     // question, c'est pour ça que ces calculs ont leur tableau, lots C4b-C4c.)
-    "A5": c => (c.donnees.a === 9 && a5Tableau(c) ? [(() => {
+    "A5": c => [c.donnees.a === 9 && a5Tableau(c) ? (() => {
       const {n, a} = c.donnees; const r = a5Arrondi(a);
       return Object.freeze({outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, inconnues: [1, 2]});
-    })()] : []),
+    })() : null, fDizaine(c)],
+    // La dizaine pile (398 + 2, 40 − 3) : le calcul en ligne ⇄ le tableau.
+    "DIZAINE": c => [fDizaine(c)],
     // Les doubles ronds : le tableau ⇄ les barres.
     "M1-5": c => (m1Rond(c) ? [{outil: "barres", sorte: "double", n: c.donnees.n, morceaux: morceauxDe(c.donnees.n), masque: true}] : []),
     // Les tables : la bande ⇄ le rectangle de points (a rangées de b).
@@ -37500,7 +37531,8 @@
     return phraseAuCP ? phraseAuCP(cle, calcul.texte, outil) : null;
   }
   const CLES_FACONS = Object.freeze({
-    "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
+    "A1-3": "A1-3", "A5-1": "A5", "A5-3": "A5", "A5-5": "A5",
+    "A10-1": "DIZAINE", "A10-3": "DIZAINE", "A10-4": "DIZAINE", "A11-2": "DIZAINE", "A11-3": "DIZAINE", "A11-4": "DIZAINE",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
     "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"

@@ -42,8 +42,13 @@ test("les 20 étoiles ont des calculs avec une autre façon, jamais le même des
 });
 
 test("pas d'autre façon ailleurs, ni pour le tableau d'un seul saut (la droite ne montrerait que la question)", () => {
-  for (const cle of ["A2-4", "A8-2", "A10-3", "A11-3", "A11-4", "A6-3", "D15-1"]) {
+  // (Depuis le 23/12, la dizaine pile et la dizaine cassée ont le tableau à
+  // côté du calcul en ligne : A10-3, A11-3, A11-4 — jamais la droite.)
+  for (const cle of ["A2-4", "A8-2", "A6-3", "D15-1"]) {
     assert.equal(calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length).length, 0, cle);
+  }
+  for (const cle of ["A10-3", "A11-3", "A11-4"]) {
+    assert.ok(calculsDe(cle).flatMap(c => CORE.autresFaconsDe(c)).every(f => f.outil === "tableau-rang"), cle);
   }
 });
 
