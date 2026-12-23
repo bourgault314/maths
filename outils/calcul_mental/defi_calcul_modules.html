@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-10">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-10">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-11">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-11">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -389,13 +389,13 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-10"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-10"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-10"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-10"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-10"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-10"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-10"></script>
+  <script src="./defi_calcul_core.js?v=20261223-11"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-11"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-11"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-11"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-11"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-11"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-11"></script>
   <script>
     (() => {
       "use strict";
@@ -5824,6 +5824,13 @@
         }
         // Une étape arrêtée au milieu : son temps compte quand même.
         if (verserTempsActif()) sauverParcours();
+        // Un « Je tente » quitté (le retour du navigateur) alors que l'étoile
+        // était déjà manquée compte comme avant : raté.
+        const tentative = state.running && state.serie && state.serie.genre === "tente" ? state.serie : null;
+        if (tentative && !tentative.perimee && tentativeManquee(tentative) && !pagePlusAncienne()) {
+          const suivi = compterTentative(tentative);
+          if (!suivi.refuse) { parcours = suivi.parcours; sauverParcours(); }
+        }
         // (Un entraînement quitté est clos : sa séance se ferme si ses minutes
         // sont passées. Le passage du jour de l'évaluation, lui, se reprend.
         // Un point quitté n'est pas noté ; sa séance se ferme de même.)
@@ -5832,6 +5839,25 @@
         state.seance = null;
         state.origine = "intro";
         ouvrirCarte();
+      }
+
+      // Lot « Je tente jusqu'au bout » (choix de Gwenaël du 23/12/2026) :
+      // trop de faux pour gagner l'étoile, même en finissant.
+      function tentativeManquee(serie) {
+        return serie.reponses.filter(reponse => !reponse.juste).length > PARCOURS.compteDeTentative(serie.total).fauxPermis;
+      }
+      const optionsDeBilan = () => ({aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()});
+      function compterTentative(serie) {
+        return PARCOURS.appliquerTentative(parcours, {module: serie.module, niveau: serie.niveau,
+          reponses: serie.reponses.map(r => ({juste: r.juste, ms: r.ms})), causes: serie.causes}, optionsDeBilan());
+      }
+      // « J'arrête » : la correction de ce qu'il a fait. Le calcul en cours,
+      // sans réponse, ne compte pas. Aucune réponse encore : la carte.
+      function arreterTentative() {
+        const serie = state.running ? state.serie : null;
+        if (!serie || serie.genre !== "tente" || !serie.reponses.length) { quitterSerie(); return; }
+        serie.arretee = serie.reponses.length < serie.questions.length;
+        finish();
       }
 
       const DELAI_SUIVANT = 800;
@@ -7251,8 +7277,11 @@
       // Le bouton de retour d'une étape : « ← Accueil » (lot K1 : l'écran
       // « Mon module » n'existe plus).
       function majBoutonRetour() {
-        $("game-menu").querySelector(".game-menu-label").textContent = state.origine === "serie" ? "Séries" : "La carte";
-        $("game-menu").setAttribute("aria-label", state.origine === "serie" ? "Arrêter et revenir aux séries" : "Arrêter et revenir à la carte");
+        // Lot « Je tente jusqu'au bout » : à « Je tente », le même bouton dit
+        // « J'arrête » (arreterTentative).
+        const tente = Boolean(state.serie && state.serie.genre === "tente");
+        $("game-menu").querySelector(".game-menu-label").textContent = tente ? "J’arrête" : state.origine === "serie" ? "Séries" : "La carte";
+        $("game-menu").setAttribute("aria-label", tente ? "J’arrête et je vois mes réponses" : state.origine === "serie" ? "Arrêter et revenir aux séries" : "Arrêter et revenir à la carte");
       }
 
       // ------------------------------------------------- J'apprends, en une étape
@@ -8558,8 +8587,8 @@
       // bonne réponse ; arrêt au 2e faux (ou dès 5 justes : le 6e ne
       // changerait rien). Le moteur refait le compte.
       // Lot V1 (choix de Gwenaël du 29/11) : jusqu'au bout — tous les cas
-      // tombent ; arrêt dès que l'étoile ne peut plus
-      // être gagnée. Par cœur, un calcul par fait ; au « Je tente » suivant
+      // tombent. (Lot « Je tente jusqu'au bout », 23/12/2026 : même quand
+      // l'étoile ne peut plus être gagnée ; « J'arrête » en sort.) Par cœur, un calcul par fait ; au « Je tente » suivant
       // de la même étoile, chaque fait change de sens (`essai`).
       // Lot V2b (règle 22) : le sens des faits par cœur part d'une base tirée
       // à chaque visite (en mémoire, rien sur l'appareil) — plus le même pour
@@ -10017,11 +10046,12 @@
         }
         // Lot K1 : « Je tente » s'arrête au 2e faux, ou dès 5 justes. Lot V1 :
         // jusqu'au bout ; arrêt dès que l'étoile ne peut plus être gagnée
-        // (au 2e faux ; au 3e à partir de 10 calculs).
+        // (au 2e faux ; au 3e à partir de 10 calculs). Lot « Je tente
+        // jusqu'au bout » (choix de Gwenaël du 23/12/2026) : tous les
+        // calculs, même quand l'étoile est manquée — l'élève voit tout ce
+        // qu'il sait et ce qu'il rate ; « J'arrête » quand il veut.
         if (serie.genre === "tente") {
-          const faux = serie.reponses.filter(reponse => !reponse.juste).length;
-          const fini = faux > PARCOURS.compteDeTentative(serie.total).fauxPermis;
-          if (fini || serie.index + 1 >= serie.questions.length) { finish(); return; }
+          if (serie.index + 1 >= serie.questions.length) { finish(); return; }
           serie.index += 1;
           renderQuestion();
           return;
@@ -10698,7 +10728,15 @@
           renderBilanPageAncienne(serie);
           return;
         }
-        const options = {aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()};
+        // « Je tente » arrêté par l'élève avant d'avoir manqué l'étoile : ni
+        // gagné, ni raté (comme avant, quand il revenait à la carte) ; ses
+        // calculs faux sont déjà gardés. Déjà manquée, elle compte ratée.
+        if (serie.genre === "tente" && serie.arretee && !tentativeManquee(serie)) {
+          if (verserTempsActif()) sauverParcours();
+          suiteDuBilan(serie, {reussi: false, evenements: []}, "", null);
+          return;
+        }
+        const options = optionsDeBilan();
         // Le temps actif d'abord : c'est sur lui que la séance décide si elle
         // continue (lot G1).
         verserTempsActif();
@@ -10708,8 +10746,7 @@
         if (serie.genre === "jour") {
           suivi = PARCOURS.terminerCalculsDuJour(parcours, options);
         } else if (serie.genre === "tente") {
-          suivi = PARCOURS.appliquerTentative(parcours, {module: serie.module, niveau: serie.niveau,
-            reponses: serie.reponses.map(r => ({juste: r.juste, ms: r.ms})), causes: serie.causes}, options);
+          suivi = compterTentative(serie);
         } else {
           // Correctif F4 (point 3) : les règles de l'écran (outil à
           // manipuler, formes vues, temps passé) partent avec la série : le
@@ -10906,10 +10943,16 @@
           // « Continuer » ici : pendant une séance, il est sur la carte. (La
           // séance finie avec ce « Je tente » : « Continuer » mène à
           // « Séance terminée », comme sur tous les bilans.)
+          // Lot « Je tente jusqu'au bout » : la note en titre, puis « Pas
+          // encore validée » ou où il s'est arrêté.
           $("result").classList.add("is-neutre");
+          const faits = serie.reponses.length, justes = serie.reponses.filter(r => r.juste).length;
+          const carte = carteResultat({etat: "aGagner", titre: `${justes} juste${justes > 1 ? "s" : ""} sur ${faits}`,
+            texte: `${serie.arretee ? `Arrêt après ${pluriel(faits, "calcul")} sur ${serie.total}` : "Pas encore validée"}. ${nom}`, vide: true});
+          carte.classList.add("ck-note");
           const retenter = () => lancerTentative(serie.module, serie.niveau);
           const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;
-          const morceaux = [carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true}),
+          const morceaux = [carte,
             ...erreurs,
             paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))];
           if (facile) {
@@ -11651,7 +11694,7 @@
       $("notice-back").addEventListener("click", versAccueil);
       $("annee-back").addEventListener("click", versAccueil);
       $("evaluation-back").addEventListener("click", versAccueil);
-      $("game-menu").addEventListener("click", quitterSerie);
+      $("game-menu").addEventListener("click", arreterTentative);
       $("bouton-lecon").addEventListener("click", revoirToutLaLecon);
       // Lot « pavé au toucher » (14/11/2026, retour des élèves sur les
       // records) : au téléphone, une touche du pavé agit dès que le doigt la

@@ -776,7 +776,7 @@ function ficheObjet(o){
   } else if (o.type === 'gate'){
     const g = D.gates[o.i];
     ouvrirFiche('Passe étroite',
-      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max, sens: g.sens })) + '</div>' +
+      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max, disp: g.disp, sens: g.sens })) + '</div>' +
       champ('Fraction maximale qui passe', 'atgmax', fracTxt(g.max),
         'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.') +
       '<p class="atok">Le rayon la traverse\u00a0:</p><div class="atdirs">' +
@@ -1062,6 +1062,7 @@ function normaliser(n){
   });
   v.gates = liste(n.gates).filter(function(g){ return g && typeof g === 'object'; }).map(function(g){
     const o = { x: entierOu(g.x, 0), y: entierOu(g.y, 0), max: fracOu(g.max, [1, 1]) };
+    if (g.disp) o.disp = texteOu(g.disp, '');
     if (g.sens === 'v') o.sens = 'v';
     return o;
   });
@@ -1285,7 +1286,7 @@ function blocExport(){
     return '[' + f[0] + ',' + f[1] + (f[2] ? ',' + txtFrac(f[2]) : '') + ']';
   }).join(',') + '],');
   if (D.gates.length) L.push('  gates:[' + D.gates.map(function(g){
-    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + (g.sens === 'v' ? ",sens:'v'" : '') + '}';
+    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + (g.disp ? ',disp:' + txtStr(g.disp) : '') + (g.sens === 'v' ? ",sens:'v'" : '') + '}';
   }).join(',') + '],');
   L.push('  tools:[' + D.tools.map(ctorPiece).join(',') + '],');
   /* sol, puis solMin, puis solB (deuxième architecture) — même disposition que
@@ -1803,6 +1804,8 @@ $('atfiche').addEventListener('input', function(ev){
     signalerChamp(ev.target, !f && !attente, fracTxt(D.gates[fichePosee.i].max));
     if (!f) return;
     D.gates[fichePosee.i].max = f;
+    /* une écriture (« 0,3 ») ne vaut que pour la fraction qu'elle écrivait */
+    delete D.gates[fichePosee.i].disp;
   } else return;
   oublierSolutions();
   dessinerPlateau(); enregistrerBrouillon();

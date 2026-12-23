@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 77 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 88 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -2610,8 +2610,7 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   moments de calme, et que les gens du marché restent toujours là. Les ambiances (mer, lave, étals, pêcheur,
   tortue) restent permanentes ; les autres animations sont des SCÈNES tirées au sort (`evt` dans `decorMontee`,
   moteur `HASARD`, ui.js ; classes `.evt/.joue/.cache/.large`, soley.css) : une seule à la fois sur tout
-  l'écran, puis 15 à 50 s de calme, repos plus long pour les grimpeurs. Scènes nouvelles : paille-en-queue
-  devant le soleil, bouffée de lave, envol d'oiseaux en forêt, fenêtres de Cilaos, endormi qui change de
+  l'écran, puis 15 à 50 s de calme, repos plus long pour les grimpeurs. Scènes nouvelles : bouffée de lave, envol d'oiseaux en forêt, fenêtres de Cilaos, endormi qui change de
   couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
   calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
   dessin invisible (opacité 0) hors animation, retards d'animation à 0.
@@ -2626,4 +2625,28 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   randonneurs vers le Formica Leo, Pas de Bellecombe animé. SOLEILS : ULM au lieu du paille-en-queue.
   Les mouvements longs sont FABRIQUÉS par generer-films.py (bloc « films » de soley.css). Les deux scripts
   sont dans les fichiers du projet, soley-audit/retouches/decors-vivants/.
+- **23/12/2026 — refonte de la forêt** (tri de Gwenael). Inchangés : « Recoller les morceaux »,
+  « Deux tiers », « Trois quarts », « Le tamis » ; « La clairière », facile, remonte au 3ᵉ rang. Refaits
+  sous le même nom : « La passe étroite » (trois passes, dont une à 1/4 qui tente ; recoller deux fois
+  pour le goyavier), « Les huitièmes » (3/8 = 1/4 + 1/8, rien ne se perd), « Le champ de fougères » (deux
+  tiers faciles, mais le goyavier veut un rayon de 2/3). Trois défis : « La forêt de Bélouve » (les demis ne
+  passent pas à 2/5 : 1/3 + 1/6, deux fois), « Cinq sixièmes » et « Les douzièmes » (le quart ne passe pas à
+  1/5, la lentille est enfin obligatoire). Aucun niveau ordinaire ne demande une somme de dénominateurs
+  non multiples. 78 niveaux, 139 fruits. MESURE NEUVE : `court` dans `minimum-pieces.json`, le nombre
+  de montages à essayer pour une victoire la plus courte, sans les fruits. Elle suit les verdicts de Gwenael
+  mieux que R (« La croisée des rayons » 29 064, « La clairière » 1 761, « Trois quarts » 973).
+- **23/12/2026, refonte du VOLCAN (7 → 10 niveaux)** : 1 à 4 inchangés. « Le grand labyrinthe » refait autour de
+  l'idée du monde, multiplier avant ou après avoir coupé (cours `avant-apres`). « L'éruption » : même plateau, fruits
+  déplacés. « Défi du volcan » devient « La Plaine des Sables » (même plateau, `vo07`). Trois défis : « Le Piton de la
+  Fournaise » (×3 avant tout), « Le labyrinthe de lave » (faire grandir une seule part puis additionner), « Le cœur du
+  volcan » (additionner avant de multiplier).
+- **23/12/2026, refonte des SOLEILS (8 → 11 niveaux, monde de 5e)** : 1 à 5 inchangés. « Le demi et le tiers » (neuf)
+  porte le cours `demi-et-tiers` : première somme dont aucun dénominateur n'est multiple de l'autre. « Quatre tiers »,
+  « Les soleils jumeaux » et « La passe des soleils » gardent leur calcul sur des plateaux neufs. Défis : « L'éclipse »
+  (7/6 = 1/2 + 2/3) et « Le rayon vert » (3/4 ne passe pas à 2/3 ; 3/4 ÷ 3 = 1/4 ; 11/12).
+- **23/12/2026, refonte du MARCHÉ (6 → 10 niveaux)** : un même nombre s'écrit avec une fraction, une virgule ou un
+  pourcentage, et les trois se mélangent. Les six noms d'origine restent (« Écritures décimales » garde son plateau).
+  Neufs : « La balance » (passes à 0,3 : 0,25 passe, 1/3 non), « Le marché rusé » (plateau validé par Gwenael) et les
+  défis « Le marché de nuit » (0,625 et 37,5 %) et « Le compte juste » (1,5 = 1,25 + 0,25). Une passe peut porter
+  `disp`, comme une case : `gates:[{x,y,max:[3,10],disp:"0,3"}]`.
 - (à compléter à chaque session)
