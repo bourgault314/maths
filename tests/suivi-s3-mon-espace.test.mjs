@@ -267,9 +267,9 @@ test("Ma semaine et les gains : construits par textContent, jamais en HTML ; auc
   for (const nom of ["poserSemaine", "ligneDe", "espaceLu"]) {
     assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML/, `${nom} ne fabrique pas de HTML`);
   }
-  // Lot B1 (choix de Gwenaël, 21/11/2026) : la semaine d'un gain, la ligne de
-  // la porte devient le gain, en vert.
-  assert.match(fonction("ligneDe"), /ligne\.classList\.add\("gain"\);\s*ligne\.textContent = jauge\.gain;/);
+  // Menu du 23/12/2026 : le gain est une petite flèche sur la porte.
+  assert.match(fonction("progresDe"), /badge\.setAttribute\("aria-label", gain\);/);
+  assert.doesNotMatch(fonction("progresDe"), /innerHTML/);
   assert.match(fonction("poserSemaine"), /`\$\{compte\} jour\$\{compte > 1 \? "s" : ""\}`/);
   const s3 = page.slice(page.indexOf("// ------------------------------------------- lot S3"), page.indexOf("  async function lireJauges"));
   assert.doesNotMatch(s3 + fonction("poserSemaine"), /minute|soir|\bmin\b/i, "ni minutes ni soirs");
@@ -388,7 +388,7 @@ test("un clic d'activité quand le serveur ne connaît plus le code : pas de dé
 
 test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; « Se déconnecter » efface la semaine", () => {
   const espace = fonction("afficherEspace");
-  assert.match(fonction("ligneDe"), /if \(!jauge \|\| typeof jauge !== "object"\) return ligne;/);
+  assert.match(fonction("ligneDe"), /if \(!jauge \|\| typeof jauge !== "object"\) return cle === "soley" \? ecrire\("Partage les rayons du soleil"\) : ligne;/);
   assert.doesNotMatch(fonction("porteDe") + fonction("ligneDe"), /description/, "la phrase de présentation n'est plus sur la porte");
   assert.match(espace, /const espace = espaceLu\(jauges\);/);
   assert.match(fonction("revenirAuCode"), /poserSemaine\(null\);/);

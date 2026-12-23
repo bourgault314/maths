@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 88 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 91 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -205,22 +205,24 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
 
 19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
-   « Égal ou pas ? » (neuvième, douzième), « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
+   « Égal ou pas ? » (neuvième, douzième), « Huitièmes ou douzièmes ? », « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
    de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
    l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
    ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
    carte rejoue tous les cours rattrapés déjà vus, même sans réussite du niveau.
 
 **Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` rejoue la règle du
-moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux à mesure
-COMPLÈTE et R ≤ 2 391 (R figés dans `tests/soley/difficulte-r.json`). Depuis le 19/12,
+moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux FACILES À GAGNER. Depuis
+le 23/12, un niveau l'est de deux façons : soit une victoire courte se trouve en 1 800 essais
+au plus (`court.essais`, figé dans `tests/soley/minimum-pieces.json`), soit sa mesure est
+COMPLÈTE avec R ≤ 2 391 (R figés dans `tests/soley/difficulte-r.json`). Depuis le 19/12,
 R = rang espéré exact (E+1)/(G+1), et la mesure est réparée (contre-avis Codex) : une pose
 gagnante n'est jamais écartée, une pièce ne « s'enchaîne » plus sur elle-même, une pièce
 scellée compte, et la pièce au bout du rayon doit l'accepter. Le plafond est le R de
 « Trois quarts » : il se remesure avec lui (`--tout` si la mesure change). L'atelier élève
 classe avec la même grandeur (Rth). Une mesure
 incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
-sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
+sans certificat : « La Plaine des Sables » (l'ancien « Défi du volcan »). Plateau retouché ou nouveau : relancer
 `node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).
 
 **Le 3e soleil demande le vrai minimum (node, depuis le 23/12/2026)** : `sol` est la solution
@@ -2606,6 +2608,28 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   (ui.js) est son axe, `mt-lacets` (soley.css) est CALCULÉ sur le même axe, le car rapetisse en
   montant. Champs de lentilles (`lentilles`), aucune case dedans. La lumière des spéléos et des
   touristes part de leur lampe (`faisceau`).
+- 23/12/2026 (carte, décors vivants) : Gwenael veut que tout ne bouge pas en même temps, avec de vrais
+  moments de calme, et que les gens du marché restent toujours là. Les ambiances (mer, lave, étals, pêcheur,
+  tortue) restent permanentes ; les autres animations sont des SCÈNES tirées au sort (`evt` dans `decorMontee`,
+  moteur `HASARD`, ui.js ; classes `.evt/.joue/.cache/.large`, soley.css) : une seule à la fois sur tout
+  l'écran, puis 15 à 50 s de calme, repos plus long pour les grimpeurs. Scènes nouvelles : bouffée de lave, envol d'oiseaux en forêt, fenêtres de Cilaos, endormi qui change de
+  couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
+  calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
+  dessin invisible (opacité 0) hors animation, retards d'animation à 0.
+- 23/12/2026 (carte, les petits films) : idées de Gwenael. CIEL : vraie Voie lactée et 1 300 vraies étoiles
+  autour du pôle Sud (`ciel-austral.js`, FABRIQUÉ par generer-ciel.py depuis d3-celestial, licence BSD-3 ;
+  `voute` dans ui.js), un tour en 10 minutes, bords arrondis pour rester un dessin ; pas de Croix du Sud
+  (son choix). MAFATE : cases en tôle (`caseTole`), jardins. CANNE : film de la coupe (scènes `coupe-a/b`,
+  100 s : on coupe, on charge le cachalot, il part, ça repousse) ; la frange du carreau filmé est `inverse`
+  (cachée pendant la scène). LAGON : file de barques (80 s, le pêcheur remonte un poisson), plage habitée,
+  filaos à la lisière. MARCHÉ : boucle de 120 s (glacier, maloya, kitesurf, crêpes), vendeurs. FORÊT :
+  tamarins des Hauts, fanjans, papangue mâle, tec-tec, oiseau la vierge, oiseaux blancs. VOLCAN :
+  randonneurs vers le Formica Leo, Pas de Bellecombe animé. SOLEILS : ULM au lieu du paille-en-queue.
+  Les mouvements longs sont FABRIQUÉS par generer-films.py (bloc « films » de soley.css). Les deux scripts
+  sont dans les fichiers du projet, soley-audit/retouches/decors-vivants/.
+  Retouche avant mise en ligne (Gwenael, 23/12) : la bande de la Voie lactée d'après les contours relevés a été retirée
+  (« une espèce de tache grise, c'est pas joli ») et redessinée : lueurs violettes et roses sur le vrai équateur
+  galactique, poussière d'étoiles décorative (version A, choisie en image ; generer-voie-lactee.js). Au Pas de Bellecombe, une barrière en bois DEVANT les visiteurs.
 - **23/12/2026 — refonte de la forêt** (tri de Gwenael). Inchangés : « Recoller les morceaux »,
   « Deux tiers », « Trois quarts », « Le tamis » ; « La clairière », facile, remonte au 3ᵉ rang. Refaits
   sous le même nom : « La passe étroite » (trois passes, dont une à 1/4 qui tente ; recoller deux fois
@@ -2630,4 +2654,18 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   Neufs : « La balance » (passes à 0,3 : 0,25 passe, 1/3 non), « Le marché rusé » (plateau validé par Gwenael) et les
   défis « Le marché de nuit » (0,625 et 37,5 %) et « Le compte juste » (1,5 = 1,25 + 0,25). Une passe peut porter
   `disp`, comme une case : `gates:[{x,y,max:[3,10],disp:"0,3"}]`.
+- **23/12/2026, refonte des TUNNELS (8 → 10 niveaux) et de MAFATE (7 → 8 défis)** : plateaux du fil « concepteur »,
+  relus par le fil d'audit. Les tunnels révisent un monde par niveau (lagon, canne, pitons, forêt, volcan, soleils,
+  marché, puis un mélange) : faciles à finir, et le fruit demande un AUTRE calcul. Deux défis : « Le prisme pris dans
+  la lave » (pièce scellée) et « Il manque un prisme » (3/4 ÷ 3 = 1/4). Mafate : « Le rempart carré » (9 rangées, un
+  carré dans un carré), « Les seizièmes », et pour finir « Le tour du cirque » (7/12 et 5/12, deux ananas). Les quinze
+  anciens niveaux sont retirés ; leurs identifiants tu01-tu08 et mf01-mf07 restent dans la carte, jamais redonnés.
+  Une passe verticale affiche aussi son `disp`. RÈGLE : une passe doit mener quelque part. Contrôle : la changer en
+  roche doit supprimer des victoires, l'ouvrir en grand doit en ajouter.
+- **23/12/2026, corrections du bilan et de la relecture GPT (accord de Gwenael)** : « Les soleils jumeaux » et « La passe
+  des soleils » deviennent des défis (7 ordinaires et 4 défis : 5 victoires ouvrent le marché). « Comparer deux parts »
+  gagne une deuxième image, 2/5 < 2/4 : pour comparer, écrire le MÊME NOMBRE EN HAUT (vaut aussi pour 3/5 et 2/9).
+  Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
+  NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
+  le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
 - (à compléter à chaque session)

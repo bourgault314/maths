@@ -492,7 +492,7 @@ async function cas(nom, f) {
   });
 
   if (!phpPresent()) console.log("  – 15. Mon espace avec le vrai serveur : PHP absent sur ce poste, trajet non joué ici");
-  else await cas("15. Mon espace, avec le VRAI serveur PHP : la ceinture blanche-jaune remplie d'un quart, « ↑ +4 étoiles cette semaine », puis « 4 étoiles sur 14 »", async () => {
+  else await cas("15. Mon espace, avec le VRAI serveur PHP : la ceinture portée, dessinée et nommée", async () => {
     const suivi = await monterSuivi();
     try {
       const ecrit = await suivi.api("/api/parcours.php", {code: suivi.code, appli: "defi-calcul", parcours: leaCP(), base_revision: 0});
@@ -501,8 +501,8 @@ async function cas(nom, f) {
       assert.equal(relu.json.parcours.version, P.VERSION);
       assert.equal((await suivi.api("/api/parcours.php", {code: suivi.code, appli: "defi-calcul", lire: true})).statut, 400, "sans dire sa version, le serveur refuse (c'est ce que Mon espace envoyait)");
       // La semaine où les étoiles ont été gagnées (mercredi), au téléphone et à l'ordinateur ; puis la semaine suivante.
-      for (const [largeur, hauteur, jour, attendu] of [[390, 844, JOUR, /^Défi calcul ↑ \+4 étoiles cette semaine blanche-jaune$/], [1366, 768, JOUR, /^Défi calcul ↑ \+4 étoiles cette semaine blanche-jaune$/],
-        [390, 844, P.ajouterJours(JOUR, 7), /^Défi calcul 4 étoiles sur 14 blanche-jaune$/]]) {
+      for (const [largeur, hauteur, jour, attendu] of [[390, 844, JOUR, /^Défi calcul Ceinture Blanche$/], [1366, 768, JOUR, /^Défi calcul Ceinture Blanche$/],
+        [390, 844, P.ajouterJours(JOUR, 7), /^Défi calcul Ceinture Blanche$/]]) {
         const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, timezoneId: "Indian/Reunion", locale: "fr-FR"});
         const page = await ctx.newPage();
         await page.clock.install({time: new Date(`${jour}T17:00:00+04:00`)});
@@ -514,7 +514,7 @@ async function cas(nom, f) {
         await page.goto(suivi.url + "/");
         await page.fill("#code", suivi.code);
         await page.press("#code", "Enter");
-        const lireTuile = () => page.evaluate(() => { const porte = document.querySelector('[data-cle="defi-calcul"]'); return porte ? {texte: porte.innerText, ceinture: porte.querySelectorAll(".insigne svg").length, nom: (porte.querySelector(".insigne") || {getAttribute: () => ""}).getAttribute("aria-label")} : null; });
+        const lireTuile = () => page.evaluate(() => { const porte = document.querySelector('.porte[data-cle="defi-calcul"]'); return porte ? {texte: porte.innerText, ceinture: porte.querySelectorAll(".porte-ligne svg.ceinture").length} : null; });
         let tuile = null;
         for (let i = 0; i < 80; i += 1) {
           await page.clock.runFor(100);
@@ -527,10 +527,8 @@ async function cas(nom, f) {
         assert.deepEqual(calcul.map(([statut, corps]) => [statut, corps.version]), [[200, P.VERSION]], `${quoi} : Mon espace lit Défi calcul en annonçant la version ${P.VERSION}, et le serveur répond`);
         assert.ok(tuile, `${quoi} : la tuile Défi calcul`);
         assert.match(espaces(tuile.texte), attendu, `${quoi} : la ligne de la tuile`);
-        assert.deepEqual([tuile.ceinture, tuile.nom], [1, "Ceinture blanche-jaune"], `${quoi} : la ceinture de l'étage en cours est dessinée`);
-        // Remplie d'un quart : 4 étoiles sur 14 (la couleur coupée au quart de la largeur).
-        const coupe = await page.evaluate(() => { const r = document.querySelector('[data-cle="defi-calcul"] .insigne svg clipPath rect'); return r ? Number(r.getAttribute("width")) : null; });
-        assert.equal(coupe, 16, `${quoi} : remplie d'un quart (17 sur 44)`);
+        // (Menu du 23/12/2026 : la ceinture portée, une seule information.)
+        assert.equal(tuile.ceinture, 1, `${quoi} : la ceinture portée est dessinée`);
         if (SORTIE) { fs.mkdirSync(SORTIE, {recursive: true}); await page.waitForTimeout(500); await page.screenshot({path: path.join(SORTIE, `${largeur}x${hauteur}-mon-espace-${jour}.png`)}); }
         assert.deepEqual(erreurs, []);
         await ctx.close();

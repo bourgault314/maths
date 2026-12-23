@@ -2562,7 +2562,36 @@ const relatif = (t, p, outil) => {
   if (outil === "droite-relatifs") return signe === "+" ? `+ ${m[2] ? `(+${x})` : x} : j’avance de ${x}.` : `${m[2] ? `+ (−${x})` : `− ${x}`} : je recule de ${x}.`;
   return m[1] === "−" ? `J’enlève ${x}.` : jetons(t) || p;
 };
+// Le nom d'une part, en toutes lettres : « cinquième », « trente-cinquièmes »,
+// « cinquantièmes » (F9-3 : le grand dénominateur va jusqu'à 100).
+const UNITES_MOTS = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+const DIZAINES_MOTS = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante", 7: "soixante", 8: "quatre-vingt", 9: "quatre-vingt"};
+const enLettres = n => {
+  if (n < 20) return UNITES_MOTS[n];
+  const d = Math.floor(n / 10), u = d === 7 || d === 9 ? n - (d - 1) * 10 : n % 10;
+  return DIZAINES_MOTS[d] + (u ? ((u === 1 || u === 11) && d < 8 ? "-et-" : "-") + UNITES_MOTS[u] : "");
+};
+const nomDePart = (d, k = 1) => {
+  const s = k >= 2 ? "s" : "";
+  if (MOTS[d]) return MOTS[d][k >= 2 ? 1 : 0];
+  if (d > 99) return `${d}e${s}`;
+  return `${enLettres(d).replace(/neuf$/, "neuv").replace(/cinq$/, "cinqu").replace(/e$/, "")}ième${s}`;
+};
+// + 19, − 28… (A5, A6) : le détour seulement quand les unités passent la
+// dizaine ; sinon la phrase dit ce que montre le dessin (neufVoie du moteur).
+const neuf = moins => (t, p) => {
+  const [n, a] = lireNombres(t), u = n % 10, v = a % 10, verbe = moins ? "J’enlève" : "J’ajoute";
+  if (!moins && u + v === 10 && n > 10 && a !== 9) return `${fmt(n)}, c’est ${fmt(n - u)} + ${u}.`;
+  if ((moins ? u < v : u + v > 9) || a > 90) return p || (moins ? `− ${a}, c’est − ${a - v + 10}, puis + ${10 - v}.` : `+ ${a}, c’est + ${a - v + 10}, puis − ${10 - v}.`);
+  if (a === 9 && !moins) return p;
+  return a < 10 ? "Seul le chiffre des unités change." : `${verbe} ${a - v}, puis ${v}.`;
+};
 const AJUSTER = {
+  "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false),
+  "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
+  // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
+  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
+  "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
@@ -2600,7 +2629,15 @@ const AJUSTER = {
     return dits.length ? `J’arrondis : ${dits.join(" et ")}.` : null;
   },
   "F2-1": (t, p) => !/\/4|^1 = 4/.test(t) ? (/^1\/2 = /.test(t) ? p : "2 demis, c’est 1.") : /^1 |^4\/4|^1\/4 \+ 1\/4 \+ 1\/4 \+ 1\/4/.test(t) ? "4 quarts, c’est 1." : p,
-  "F9-3": (t, p) => { const m = t.match(/\/(\d+)$/); return /^J’écris tout en/.test(p) && m ? `J’écris tout en ${fp(Number(m[1]))}.` : p; },
+  // (Deux fractions : ce que vaut UNE part, comme le dessin — lot « aides du programme » du 23/12.)
+  "F9-3": (t, p) => {
+    const deux = t.match(/^\d+\/(\d+) [+−] \d+\/(\d+) = /);
+    if (deux && deux[1] !== deux[2]) {
+      const [d, D] = [Number(deux[1]), Number(deux[2])].sort((x, y) => x - y);
+      return `1 ${nomDePart(d)}, c’est ${D / d} ${nomDePart(D, D / d)}.`;
+    }
+    const m = t.match(/\/(\d+)$/); return /^J’écris tout en/.test(p) && m ? `J’écris tout en ${fp(Number(m[1]))}.` : p;
+  },
   "F11-4": (t, p) => { const m = t.match(/^1\/\d+ de □ = (.+)$/); return m ? `1 part, c’est ${m[1]}.` : p; },
   "F15-2": (t, p) => t.includes("÷") ? "Diviser par une fraction, c’est multiplier par son inverse." : p,
   "G1-2": (t, p) => /;\s\d*u⃗\s−\sv⃗/.test(t) ? p : /;\s\d*u⃗\s\+\sv⃗/.test(t) ? "J’ajoute coordonnée par coordonnée." : null,
@@ -2653,9 +2690,12 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
+const SELON_LE_CALCUL = new Set(["A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
 const RAPPELS_METHODE = {};
 for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
-  const phrase = choisir(DONNEES[cle], calcul, outil);
+  // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
+  // La phrase de son étoile est alors reprise d'après le calcul.)
+  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null);
   return phrase && AJUSTER[cle] ? AJUSTER[cle](String(calcul && calcul.texte != null ? calcul.texte : calcul), phrase, outil) : phrase;
 };
 // Au CP (accord de Gwenaël du 23/12/2026) : des phrases très courtes, avec

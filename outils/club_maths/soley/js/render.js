@@ -524,7 +524,7 @@ function gateSVG(g){
   if(g.sens==='v'){
     const cx=(h/2).toFixed(1),[n,d]=g.max,t=(y,s,txt)=>`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">${txt}</text>`;
     const s=h>=24?23:17,l=Math.min(h/2-3,11);
-    const val=d===1?t(66,s+3,n):t(56,s,n)+`<line x1="${(h/2-l).toFixed(1)}" y1="61" x2="${(h/2+l).toFixed(1)}" y2="61" stroke="#e8dbb8" stroke-width="3"/>`+t(81,s,d);
+    const val=g.disp?t(66,22,String(g.disp).replace(/[<&]/g,'')):d===1?t(66,s+3,n):t(56,s,n)+`<line x1="${(h/2-l).toFixed(1)}" y1="61" x2="${(h/2+l).toFixed(1)}" y2="61" stroke="#e8dbb8" stroke-width="3"/>`+t(81,s,d);
     return `<g transform="translate(${px},${py})">
     <rect x="0" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
     <rect x="${100-h}" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>

@@ -75,9 +75,9 @@ const SECTION_JOUR = page.slice(debutJour, finJour);
 
 function jouerJour(elements) {
   const $ = id => { if (!elements[id]) elements[id] = new Noeud(id); return elements[id]; };
-  return new Function("document", "$", "icone", "adresseAppli", "ouvrirAppli",
+  return new Function("document", "$", "poserTeinte", "dessinDePorte", "adresseAppli", "ouvrirAppli",
     `${SECTION_JOUR}\nreturn {poserJour, etapesDuJour};`)(
-    documentFaux, $, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
+    documentFaux, $, () => {}, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {});
 }
 
 const NOMS = {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes cours", "coffres": "Coffres magiques",
@@ -203,7 +203,7 @@ test("le chemin et la ligne : écrits tous les deux, la feuille de style choisit
   assert.match(grand, /\.jour-chemin > span \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/, "un nom trop long : une ellipse, pas une deuxième ligne");
   assert.match(grand, /\.jour-tete \{ flex: none; \}/, "« Aujourd'hui » jamais coupé");
   assert.doesNotMatch(page, /matchMedia/, "rien ne saute au redimensionnement");
-  assert.deepEqual(SECTION_JOUR.match(/innerHTML[^;]*;/g), ["innerHTML = CHECK_BLANC;", "innerHTML = icone(appli.cle);"], "seulement les dessins de la page");
+  assert.deepEqual(SECTION_JOUR.match(/innerHTML[^;]*;/g), ["innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"], "seulement les dessins de la page");
   assert.doesNotMatch(fonctionDe(page, "poserJour"), /\.style\.|scroll/);
   assert.match(style, /\.jour-carte \{ min-height: 182px; \}\n\s*@media \(max-width: 359px\) \{ \.jour-carte \{ min-height: 204px; \} \}/);
   assert.match(style, /\.jour-carte, \.jour-carte\.fini \{ min-height: 164px;/);

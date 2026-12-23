@@ -281,6 +281,9 @@ export const RECETTES = [
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
   // Lot « fiches à imprimer » (23/12/2026) : chaque étoile en fiche, feuille et demi-feuille, et sa correction.
   { fichier: "tests/defi-calcul-lot-fiches-a-imprimer-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « Imprimer dans Ma classe » (23/12/2026) : le geste, l'onglet de la fiche, la série gardée.
+  { fichier: "tests/defi-calcul-lot-imprimer-ma-classe-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/series_calcul.php"] },
   // Lot « Ce qui résiste » de Défi calcul (15/12/2026) : la carte de la classe (une étoile difficile à gagner,
   // un vrai calcul raté, les prénoms derrière le nombre) et le tableau à télécharger, sans aucun prénom.
   { fichier: "tests/defi-calcul-lot-ce-qui-resiste-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
@@ -329,6 +332,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-aides-recherche-v9-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot 9 « les quatre aides » de Défi calcul (23/12/2026) : les taches de SPLAT! et les flèches (E1-3), les sachets de 25 à entourer (M10-3), une seule barre (F11-4), deux droites face à face (F1-2).
   { fichier: "tests/defi-calcul-lot-quatre-aides-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-aides-du-programme-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « quatre aides guidées » de Défi calcul (23/12/2026) : mettre en facteur (C5-1), 75 % (P2-1), les produits de relatifs (R5-1, R5-3, R6-1), le produit de deux décimaux (D14-2), une étape après l'autre.
   { fichier: "tests/defi-calcul-lot-aides-guidees-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « le calcul écrit une seule fois » de Défi calcul (23/12/2026) : l'élève tape dans l'encadré du bas, le dessin ne réécrit pas le calcul et garde son « ? » (26 étoiles).

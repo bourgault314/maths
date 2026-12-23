@@ -76,12 +76,12 @@ test("Solèy est publié une seule fois, dans Jeux et Fractions", () => {
   assert.equal(classification.primaryGroup, "jeux");
   assert.equal("primaryNotion" in classification, false);
   assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=4");
-  assert.match(resource.description, /88 niveaux/);
+  assert.match(resource.description, /91 niveaux/);
   assert.match(resource.description, /neuf mondes/);
-  assert.match(classification.cardDescription, /88 casse-têtes/);
+  assert.match(classification.cardDescription, /91 casse-têtes/);
 });
 
-test("les 88 solutions de référence gagnent et ramassent les 135 fruits", () => {
+test("les 91 solutions de référence gagnent et ramassent les 107 fruits", () => {
   const context = createGameContext();
   const worldCounts = vm.runInContext(
     "Object.fromEntries(WORLDS.map(({id})=>[id,LV.filter(level=>level.w===id).length]))",
@@ -93,7 +93,7 @@ test("les 88 solutions de référence gagnent et ramassent les 135 fruits", () =
        « La crête des passes » entrent, mesurés au solveur, avant le déménagement. */
     /* lot pitons-2 (17/08) : le monde déménage en position 3 et rend ses deux
        niveaux à lentille à la forêt (« La passe étroite », « Le tamis »). */
-    { lagon: 11, canne: 9, pitons: 11, foret: 11, volcan: 10, soleils: 11, marche: 10, tunnels: 8, mafate: 7 }
+    { lagon: 11, canne: 9, pitons: 11, foret: 11, volcan: 10, soleils: 11, marche: 10, tunnels: 10, mafate: 8 }
   );
 
   const structure = vm.runInContext(`(() => ({
@@ -107,19 +107,19 @@ test("les 88 solutions de référence gagnent et ramassent les 135 fruits", () =
     ["lagon", "canne", "pitons", "foret", "volcan", "soleils", "marche", "tunnels", "mafate"]
   );
   assert.deepEqual([...structure.runs], [...structure.worlds]);
-  assert.equal(structure.saveKeys, 88);
+  assert.equal(structure.saveKeys, 91);
   assert.deepEqual([...structure.tunnels], [
-    "Le serpent", "La fourche", "Le tourbillon", "Le prisme scellé",
-    "La galerie scellée", "Les demi-tunnels", "L'impasse aux letchis", "Le grand réseau"
+    "Le tiers et le sixième", "Le tiers oublié", "Trop gros pour passer", "Deux façons de faire 2/3", "La loupe au bon moment",
+    "À chacun son soleil", "La virgule sous la roche", "La galerie des sixièmes", "Le prisme pris dans la lave", "Il manque un prisme"
   ]);
 
   const summary = vm.runInContext(`(() => {
     let fruits = 0, declaredFruits = 0;
     const failures = [];
     const additions = new Set([
-      "Le serpent", "L'impasse aux letchis", "La fourche", "Le tourbillon",
-      "Le prisme scellé", "La galerie scellée", "Les demi-tunnels",
-      "Le grand réseau", "Les verrous du cirque"
+      "Le tiers et le sixième", "Le tiers oublié", "Trop gros pour passer", "Deux façons de faire 2/3", "La loupe au bon moment", "À chacun son soleil",
+      "La virgule sous la roche", "La galerie des sixièmes", "Le prisme pris dans la lave", "Il manque un prisme", "Le rempart carré", "Aurère",
+      "La Nouvelle", "Îlet à Bourse", "Les seizièmes", "Roche Plate", "Les deux versants", "Le tour du cirque"
     ]);
     LV.forEach((level, index) => {
       cur = index;
@@ -153,21 +153,23 @@ test("les 88 solutions de référence gagnent et ramassent les 135 fruits", () =
       declaredFruits += level.fruits.length;
 
       if (additions.has(level.name)) {
-        level.sol.forEach((_, omitted) => {
+        /* chaque pièce de solMin sert à gagner, chaque pièce de sol sert à gagner ou à cueillir */
+        [["solMin", 0], ["sol", level.fruits.length]].forEach(([plan, voulus]) => level[plan].forEach((_, omitted) => {
           state.placed = {};
-          level.sol.forEach(([toolIndex,x,y], placement) => {
+          level[plan].forEach(([toolIndex,x,y], placement) => {
             if (placement !== omitted) state.placed[x + "," + y] = { def: level.tools[toolIndex], ti: toolIndex };
           });
-          if (simulate().win) failures.push(level.name + ": placement déclaré non indispensable");
-        });
+          const sans = simulate();
+          if (sans.win && sans.fruits.size >= voulus) failures.push(level.name + ": placement déclaré non indispensable (" + plan + ")");
+        }));
       }
     });
     return { levels: LV.length, fruits, declaredFruits, failures };
   })()`, context);
 
-  assert.equal(summary.levels, 88);
-  assert.equal(summary.fruits, 135);
-  assert.equal(summary.declaredFruits, 135);
+  assert.equal(summary.levels, 91);
+  assert.equal(summary.fruits, 107);
+  assert.equal(summary.declaredFruits, 107);
   assert.deepEqual([...summary.failures], []);
 });
 
@@ -203,9 +205,7 @@ test("les pièces scellées sont valides, bloquées et intégrées à la céléb
   assert.deepEqual(
     Object.fromEntries(Object.entries(fixed.byLevel).map(([name,values]) => [name,[...values]])),
     {
-      "Le prisme scellé": ["s2@4,3"],
-      "La galerie scellée": ["b@7,1", "s2@7,4"],
-      "Les verrous du cirque": ["s2@3,2", "m@8,4"]
+      "Le prisme pris dans la lave": ["s2@2,1"]
     }
   );
   assert.deepEqual([...fixed.failures], []);
@@ -254,37 +254,27 @@ test("le miroir réfléchit net, à angle droit, avec sa barre à 45°", () => {
   assert.equal(geom.peintureOrdonnee, true, "ordre : dos sombre, puis rayon, puis face claire");
 });
 
-test("les demi-tunnels ne se contournent plus avec un rayon entier", () => {
+test("« Trop gros pour passer » : le rayon entier bute sur la passe, le sixième la traverse", () => {
   const context = createGameContext();
-  const shortcut = vm.runInContext(`(() => {
-    cur = LV.findIndex(level => level.name === 'Les demi-tunnels');
-    const level = LV[cur];
-    state.placed = {
-      '2,4': { def: level.tools[2], ti: 2 },
-      '2,6': { def: level.tools[3], ti: 3 },
-      '8,6': { def: level.tools[4], ti: 4 },
-      '8,4': { def: level.tools[1], ti: 1 }
-    };
-    const bypass = simulate();
+  const r = vm.runInContext(`(() => {
+    cur = LV.findIndex(level => level.name === 'Trop gros pour passer');
+    const level = LV[cur], porte = level.gates[0];
+    const ti = level.tools.findIndex(t => t.t === 'b' && t.in === 2 && t.out === 1);
+    state.placed = { '3,3': { def: level.tools[ti], ti } };
+    const direct = simulate();
     state.placed = {};
     level.sol.forEach(([toolIndex,x,y]) => {
       state.placed[x + ',' + y] = { def: level.tools[toolIndex], ti: toolIndex };
     });
-    const intended = simulate();
-    return {
-      bypassWins: bypass.win,
-      intendedWins: intended.win,
-      intendedFruits: intended.fruits.size,
-      hasSplit: intended.segs.some(segment => segment.viaType === 's2'),
-      hasMerge: intended.segs.some(segment => segment.viaType === 'm' && segment.parents.length === 2 && segment.targetIndex >= 0)
-    };
+    const voulu = simulate();
+    const passe = sim => sim.segs.filter(g => g.y1 === porte.y && g.y2 === porte.y && g.x1 < porte.x && g.x2 > porte.x).map(g => g.val.join('/'));
+    return { direct: direct.win, arrete: passe(direct), voulu: voulu.win, fruits: voulu.fruits.size, passent: passe(voulu) };
   })()`, context);
-
-  assert.equal(shortcut.bypassWins, false);
-  assert.equal(shortcut.intendedWins, true);
-  assert.equal(shortcut.intendedFruits, 3);
-  assert.equal(shortcut.hasSplit, true);
-  assert.equal(shortcut.hasMerge, true);
+  assert.equal(r.direct, false);
+  assert.deepEqual([...r.arrete], []);
+  assert.equal(r.voulu, true);
+  assert.equal(r.fruits, 1);
+  assert.deepEqual([...r.passent], ["1/6"]);
 });
 
 test("la progression verrouillée et les étoiles se calculent juste", () => {
@@ -341,7 +331,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
   /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
      tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 6, 5, 5]);
+  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 5, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
@@ -431,7 +421,7 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.doesNotMatch(html, /<script[^>]*mention-confidentialite\.js|Sans cookie ni traceur|data-mathsgo-confidentialite/);
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
-  assert.match(html, /meta name="description" content="Un jeu de réflexion en 88 niveaux/);
+  assert.match(html, /meta name="description" content="Un jeu de réflexion en 91 niveaux/);
   /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
      (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
   assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
@@ -453,26 +443,17 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
     { ...course, missingLevels: [...course.missingLevels] },
     /* 63 cartes et 106 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 70, lines: 122, missingLevels: [], rendered: true }
+    { cards: 76, lines: 146, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
-    fourche: CALC["La fourche"],
-    impasse: CALC["L'impasse aux letchis"],
-    demi: CALC["Les demi-tunnels"],
-    reseau: CALC["Le grand réseau"],
-    prisme: CALC["Le prisme scellé"],
-    galerie: CALC["La galerie scellée"],
-    verrous: CALC["Les verrous du cirque"],
+    prisme: CALC["Il manque un prisme"],
+    seizieme: CALC["Les seizièmes"],
+    cirque: CALC["Le tour du cirque"],
     quatre: CALC["Les quatre quarts"]
   })`, context);
-  assert.deepEqual([...additions.fourche], ["1 ÷ 2 = 1/2"]);
-  assert.deepEqual([...additions.impasse], ["1/2 ÷ 2 = 1/4", "1/2 + 1/4 = 2/4 + 1/4 = 3/4"]);
-  /* règle R1 (lot 1 « Comprendre ») : les totaux n/n s'écrivent partout */
-  assert.deepEqual([...additions.demi], ["1 ÷ 2 = 1/2", "1/2 + 1/2 = 2/2 = 1"]);
-  assert.deepEqual([...additions.reseau], ["1 ÷ 3 = 1/3", "1/3 ÷ 2 = 1/6"]);
-  assert.deepEqual([...additions.prisme], ["1 ÷ 2 = 1/2"]);
-  assert.deepEqual([...additions.galerie], ["1 ÷ 2 = 1/2"]);
-  assert.deepEqual([...additions.verrous], ["1 ÷ 2 = 1/2", "1/2 + 1/2 = 2/2 = 1"]);
+  assert.deepEqual([...additions.prisme], ["1/2 + 1/4 = 2/4 + 1/4 = 3/4", "3/4 ÷ 3 = 1/4"]);
+  assert.deepEqual([...additions.seizieme], ["1/8 ÷ 2 = 1/16", "1/8 + 1/16 = 2/16 + 1/16 = 3/16"]);
+  assert.deepEqual([...additions.cirque], ["1/2 + 1/12 = 6/12 + 1/12 = 7/12", "1/12 + 1/12 = 2/12 = 1/6", "1/4 + 1/6 = 3/12 + 2/12 = 5/12"]);
   assert.deepEqual([...additions.quatre], ["1 ÷ 2 = 1/2", "1/2 ÷ 2 = 1/4"]);
   assert.match(html, /id="hintov" role="dialog" aria-modal="true"/);
   assert.match(js.engine, /class="frac"/);
@@ -983,8 +964,13 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   const context = createGameContext();
   const mesures = vm.runInContext(`(() => {
     const out = {};
-    Object.keys(COURS).filter(id => COURS[id].scene && COURS[id].scene.parts).forEach(id => {
-      const html = construireCours(id);
+    /* une scène « parts » seule, ou plusieurs images dont des bandes (« Comparer deux
+       parts », 23/12/2026) : chaque image est mesurée à part, « id#2 » pour la deuxième */
+    Object.keys(COURS).filter(id => COURS[id].scene).flatMap(id => {
+      const sc = COURS[id].scene;
+      return (sc.images || [sc]).map((im, k) => [k ? id + "#" + (k + 1) : id, im]).filter(([, im]) => im.parts);
+    }).forEach(([id, im]) => {
+      const html = sceneParts(im, () => 0).svg;
       /* les parts pâles (opacity=".2") ne sont pas peintes ; on somme les autres */
       const rects = [...html.matchAll(/<rect class="bande" x="([\\d.]+)" y="(\\d+)" width="([\\d.]+)"[^>]*?>/g)]
         .map(m => ({ y: +m[2], w: +m[3], pale: /opacity="\\.2"/.test(m[0]) }));
@@ -996,14 +982,14 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
         parts: lignes.map(v => v.length),
         totales: lignes.map(v => v.reduce((s, r) => s + r.w, 0)),
         peintes: lignes.map(v => v.filter(r => !r.pale).reduce((s, r) => s + r.w, 0)),
-        annonces: COURS[id].scene.parts.map(p => p.f[1])
+        annonces: im.parts.map(p => p.f[1])
       };
     });
     return out;
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "comparaison#2", "loupe"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -1050,6 +1036,10 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);
   assert.ok(cp.parts.every((n, i) => i === 0 || n > cp.parts[i - 1]),
     `comparaison : le dénominateur doit monter — ${cp.parts}`);
+  /* la deuxième image compare 2/4 et 2/5 : le même nombre en haut, des parts plus courtes */
+  const cd = mesures["comparaison#2"];
+  assert.deepEqual([...cd.parts], [4, 5], "comparaison : des quarts puis des cinquièmes");
+  assert.ok(cd.peintes[1] < cd.peintes[0] - 0.5, `comparaison : 2/5 est plus court que 2/4 — ${cd.peintes}`);
 });
 
 test("la miniature Solèy respecte le format du catalogue", () => {
@@ -1121,7 +1111,8 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
   /* 23 depuis la refonte des pitons (23/12/2026) : 4 niveaux neufs, dont 2 défis, chacun avec sa solution sans le fruit */
   /* 29 depuis la refonte de la forêt (23/12) : 6 plateaux neufs, dont 3 défis */
   /* 34 depuis la refonte du volcan (23/12) : 5 plateaux, dont 3 défis */
-  assert.equal(r.couverts, 49, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons + les 6 de la forêt + les 5 du volcan");
+  /* 67 depuis la refonte des tunnels et de Mafate (23/12) : 18 plateaux, dont 10 défis */
+  assert.equal(r.couverts, 67, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons + les 6 de la forêt + les 5 du volcan + ceux des soleils et du marché + les 18 des tunnels et de Mafate");
   assert.deepEqual([...r.portes], [true, false, true]);
   assert.equal(r.valWin, true);
   assert.equal(r.valFruits, 0, "le rayon entier ne cueille pas le fruit marqué 1/2");

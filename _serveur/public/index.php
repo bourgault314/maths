@@ -204,22 +204,9 @@ try {
   /* Lot « retours de classe » (06/10/2026, décision de Gwenaël) : plus de
      tuiles « Bientôt » — une appli n'apparaît que lorsqu'elle existe (le
      serveur ne les envoie plus, lib/applis.php). */
-  /* SPLAT! (lot « splat-suivi-3 », 07/10/2026, choix B de Gwenaël) : une
-     pastille par monde dans la couleur du monde sur la carte — vide, à moitié
-     (en cours), pleine (fini) —, le compte des étapes réussies dessous, et les
-     Bonus à part, dans une pastille dorée. */
-  .mondes { display: flex; flex-wrap: wrap; gap: 8px; }
-  /* (Retouches du 08/12/2026 : les six ceintures de Défi conversions.) */
-  /* Toujours sur UNE ligne : au petit téléphone (360 px), les ceintures
-     rétrécissent un peu au lieu de passer à la ligne. */
-  .ceintures-conv { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 6px; max-width: 100%; }
-  .ceintures-conv svg { display: block; flex: 0 1 22px; min-width: 0; width: 22px; height: auto; }
-  .insigne svg.ceinture-conv { display: block; flex: none; }
-  .a-lire-seul { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* SPLAT! : une pastille par monde — vide, à moitié (en cours), pleine (fini). */
   .monde-p { display: block; flex: 0 0 auto; overflow: visible; }
-  /* Les trois coffres d'un niveau (lot « le chemin des coffres », 09/11/2026). */
-  .coffres-niveau { display: inline-flex; gap: 2px; }
-  .coffres-niveau svg { display: block; flex: 0 0 auto; }
+  .a-lire-seul { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   li.aide { margin-top: 20px; grid-column: 1 / -1; }
   /* Lot S3 « Mon espace côté élève » (chantier « Suivre ses élèves », choix
      de Gwenaël du 07/11/2026, planches 4 et 5) : « Ma semaine », sept cases
@@ -361,6 +348,7 @@ try {
   .jour-quoi { display: flex; align-items: center; gap: 13px; min-height: 54px; }
   .jour-icone { flex: 0 0 54px; width: 54px; height: 54px; display: grid; place-items: center;
                 border-radius: 16px; background: #fff; }
+  .jour-icone.teinte { background: linear-gradient(165deg, var(--haut), var(--bas)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .33); }
   .jour-icone .icone { width: 42px; height: 42px; }
   .jour-icone .icone > rect:first-child[width="46"] { fill: #fff; }
   .jour-textes { min-width: 0; }
@@ -482,84 +470,59 @@ try {
 
   /* --- Les portes ------------------------------------------------------ */
   .portes-titre { margin: 2px 0 9px; font: 900 18px/1.2 var(--sans); color: var(--blue-dark); }
-  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 0; }
   #applis > li.long { grid-column: 1 / -1; }
-  .porte { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 112px;
-           padding: 11px 12px 10px; border-radius: 18px; text-decoration: none; color: var(--ink);
-           background: var(--porte-fond, #fff); border: 1px solid rgba(16, 41, 74, .08);
-           border-bottom: 5px solid var(--porte-bord, var(--teal)); }
-  @media (hover: hover) { .porte:hover { border-color: var(--porte-bord, var(--blue)); } }
-  .porte .icone { width: 40px; height: 40px; flex: none; }
-  /* Sur la porte, le dessin sans son carré de fond (sauf Solèy : son ciel violet fait le dessin). */
-  .porte:not([data-cle="soley"]) .icone > rect:first-child[width="46"] { fill: transparent; }
-  .porte-nom { display: block; margin-top: 6px; font-size: 16.5px; line-height: 1.2; font-weight: 900; color: var(--blue-dark); }
-  .porte-ligne { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.3; font-weight: 700; color: #3c5068;
-                 overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  /* La semaine d'un gain (lot S3) : le gain, en vert, à la place de la ligne. */
-  .porte-ligne.gain { color: #147447; font-weight: 800; }
-  .porte-ligne .coffres-niveau svg { width: 22px; height: 22px; }
-  .porte-ligne.avec-dessin { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; -webkit-line-clamp: unset; }
-  .porte-ligne .cle { font-weight: 800; color: #7a5a00; white-space: nowrap; }
-  /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, grisée,
+  /* Le menu des élèves (23/12/2026, images validées par Gwenaël) : chaque
+     porte a la couleur de son appli (--haut, --bas : TEINTES), un grand dessin
+     en relief, son nom et UNE information. Rien d'autre. */
+  .porte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+           height: 100%; min-height: 158px; padding: 14px 12px 13px; border-radius: 24px; text-decoration: none; color: #fff;
+           background: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .17), transparent 60%),
+                       linear-gradient(165deg, var(--haut, #12a99b), var(--milieu, var(--bas, #056760)) var(--arret, 78%), var(--bas, #056760));
+           box-shadow: 0 6px 16px rgba(16, 41, 74, .2), inset 0 1.5px 0 rgba(255, 255, 255, .33); }
+  @media (hover: hover) { .porte:hover { filter: brightness(1.07); } }
+  .porte .icone { width: 74px; height: 74px; flex: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .27)); }
+  .porte-textes { display: block; max-width: 100%; text-align: center; }
+  .porte-nom { display: block; margin-top: 6px; font-size: clamp(15px, 4.35vw, 17px); line-height: 1.2; font-weight: 900; color: #fff; }
+  .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 27px;
+                 font-size: 14px; line-height: 1.25; font-weight: 700; color: #fff; }
+  .porte-ligne svg { display: block; flex: none; }
+  /* La ceinture : un liseré blanc, pour se détacher de toutes les couleurs. */
+  .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px;
+    filter: drop-shadow(1.2px 0 #fff) drop-shadow(-1.2px 0 #fff) drop-shadow(0 1.2px #fff) drop-shadow(0 -1.2px #fff); }
+  .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; background: #d9a300; }
+  .porte-ligne .medaille.bronze { background: #c98446; }
+  .porte-ligne .medaille.argent { background: #c4ccd6; }
+  .porte-ligne .medaille.platine { background: #a9dbe8; }
+  .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 3px; }
+  .porte-ligne .monde-p { width: 20px; height: 20px; }
+  /* Un progrès cette semaine (lot S3) : une petite flèche, en haut à droite. */
+  .progres { position: absolute; top: 11px; right: 11px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+             background: #fff; color: #147447; box-shadow: 0 2px 5px rgba(0, 0, 0, .25); }
+  .progres svg { display: block; }
+  /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
-  .porte.fermee { cursor: default; border-bottom-style: dashed; }
-  .porte.fermee .icone { opacity: .55; }
-  .porte.fermee .porte-nom { color: #4d5d72; }
-  .porte-ligne.ferme { color: #4d5d72; font-weight: 800; -webkit-line-clamp: 3; }
-  @media (hover: hover) { .porte.fermee:hover { border-color: rgba(16, 41, 74, .08); border-bottom-color: var(--porte-bord, var(--teal)); } }
-  /* L'insigne : ce que l'élève a gagné, en haut à droite. Les quatre ont la
-     même forme et la même taille ; pas d'insigne tant que rien n'est gagné. */
-  .insigne { position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 5px;
-             height: 26px; padding: 0 9px 0 7px; border-radius: 999px; background: #fff;
-             border: 1px solid rgba(16, 41, 74, .14); color: var(--ink); font-size: 13px; font-weight: 900;
-             line-height: 1; white-space: nowrap; }
-  .insigne svg { display: block; flex: none; }
-  /* Correctif du 06/12/2026 (retour de Gwenaël) : sur une porte étroite (deux
-     par rangée au téléphone), l'insigne « blanche-jaune » passait sur le
-     dessin de Défi calcul et cachait le « − ». Un nom de ceinture en deux
-     mots s'efface alors : la ceinture dessinée reste, à ses couleurs (le nom
-     est toujours lu, aria-label). La largeur est celle de la PORTE. */
-  .porte { container: porte / inline-size; }
-  @container porte (max-width: 224px) { .insigne .insigne-nom.long { display: none; } .insigne:has(.insigne-nom.long) { padding: 0 7px; } }
-  .insigne.legende, .insigne.etoiles, .insigne.or { background: linear-gradient(135deg, #fff1c2, #ffe08a); color: #6b4a00; border-color: #e6c25a; }
-  .insigne.bronze { background: #f7e9dc; color: #7a4416; border-color: #e6c9ad; }
-  .insigne.argent { background: #eef1f4; color: #465563; border-color: #d3dbe3; }
-  .insigne.platine { background: #e8f4f8; color: #2c5d70; border-color: #bfdde8; }
-  .insigne i { width: 12px; height: 12px; border-radius: 50%; display: inline-block;
-               box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .7); }
-  .insigne.bronze i { background: linear-gradient(135deg, #e0a06a, #b8722f); }
-  .insigne.argent i { background: linear-gradient(135deg, #e6ebf0, #98a5b3); }
-  .insigne.or i { background: linear-gradient(135deg, #ffe17a, #d9a300); }
-  .insigne.platine i { background: linear-gradient(135deg, #e6f6fa, #7db7c9); }
-  /* Les portes longues : SPLAT! (ses six mondes à droite) et Mes cours. */
-  li.long .porte { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center;
-                   column-gap: 12px; min-height: 0; padding: 10px 13px 9px; }
-  li.long .porte-nom { margin-top: 0; }
-  li.long .mondes { gap: 4px; flex-wrap: nowrap; }
-  li.long .monde-p { width: 22px; height: 22px; }
-  li.long .mondes { gap: 3px; }
-  /* SPLAT! en case, à côté d'une autre (téléphone, nombre impair de cases) :
-     la porte d'une case, les six mondes sous le compte des étapes. */
+  .porte.fermee { cursor: default; --haut: #45415c !important; --milieu: #56506c !important; --bas: #6a6078 !important; }
+  .porte.fermee .icone { opacity: .6; }
+  @media (hover: hover) { .porte.fermee:hover { filter: none; } }
+  /* Les portes longues, au téléphone : le dessin à gauche des mots. SPLAT! à
+     côté d'une autre porte (« en-paire ») est un carré comme elle. */
   #applis > li.long.en-paire { grid-column: auto; }
-  /* Au téléphone seulement : à l'ordinateur, ces règles plus précises
-     passeraient devant celles des portes (plus bas) et la case SPLAT!
-     changerait de marges. */
   @media (max-width: 899px) {
-    li.long.en-paire .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 112px;
-                              padding: 11px 12px 10px; }
-    li.long.en-paire .porte-nom { margin-top: 6px; }
-    li.long.en-paire .mondes { margin-top: 7px; flex-wrap: wrap; gap: 2px; }
-    li.long.en-paire .monde-p { width: 20px; height: 20px; }
+    li.long:not(.en-paire) .porte { flex-direction: row; justify-content: center; gap: 16px; min-height: 0; padding: 10px 14px; }
+    li.long:not(.en-paire) .porte .icone { width: 60px; height: 60px; }
+    li.long:not(.en-paire) .porte-nom { margin-top: 0; }
+    li.long:not(.en-paire) .porte-ligne { min-height: 0; }
+    li.long:not(.en-paire) .monde-p { width: 22px; height: 22px; }
   }
-  /* Petit téléphone (moins de 360 px) : une porte par ligne, l'insigne ne
-     passe jamais sur le dessin. */
+  /* Petit téléphone (moins de 360 px) : une porte par ligne, en longueur. */
   @media (max-width: 359px) {
     #applis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .porte { min-height: 0; }
-  }
-  @media (max-width: 380px) {
-    li.long .porte { grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; }
-    li.long .mondes { grid-column: 1 / -1; }
+    #applis .porte { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 0; padding: 10px 14px; }
+    #applis .porte .icone { width: 56px; height: 56px; }
+    #applis .porte-textes { text-align: left; }
+    #applis .porte-nom { margin-top: 0; font-size: 17px; }
+    #applis .porte-ligne { justify-content: flex-start; }
   }
   /* --- Grand écran (900 px et plus) : une mise en page à lui. En haut, le
      bloc « Aujourd'hui » et « Ma semaine » côte à côte, même hauteur, les
@@ -589,17 +552,14 @@ try {
        grand vide — retour de Gwenaël sur la capture de Code, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
-    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 14px; }
+    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 16px; }
     #applis > li.long { grid-column: auto; }
-    .porte, li.long .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 0;
-                             padding: 14px 15px 12px; border-radius: 18px; }
-    .porte .icone { width: 46px; height: 46px; }
-    .porte-nom, li.long .porte-nom { margin-top: 8px; font-size: 18px; }
-    .porte-ligne { font-size: 14.5px; }
-    li.long .mondes { margin-top: 10px; gap: 4px; }
-    li.long .monde-p { width: 24px; height: 24px; }
+    .porte { min-height: 172px; padding: 17px 14px 15px; }
+    .porte .icone { width: 88px; height: 88px; }
+    .porte-nom { margin-top: 8px; font-size: 19px; }
+    .porte-ligne { font-size: 15.5px; }
+    .porte-ligne .monde-p { width: 22px; height: 22px; }
     @media (max-width: 1023px) { #applis[data-portes="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .insigne { top: 14px; right: 14px; height: 28px; font-size: 14px; }
     .jour-carte, .jour-carte.fini { min-height: 164px; padding: 18px 22px 20px; gap: 12px; }
     .jour-icone { flex-basis: 64px; width: 64px; height: 64px; }
     .jour-icone .icone { width: 50px; height: 50px; }
@@ -1073,65 +1033,87 @@ try {
   // rien de ce qui vient du serveur ne doit entrer dans la page autrement que
   // par textContent. La clé de l'appli (« defi-tables ») ne sert donc qu'à
   // choisir dans ce tableau ; une appli inconnue prend le dessin par défaut.
+  // Le 23/12/2026 (menu des élèves refait, images validées par Gwenaël) : des
+  // dessins en relief, lumière en haut, tranche sombre dessous. « @ » dans un
+  // identifiant de dégradé est remplacé par un numéro (icone) : le même dessin
+  // peut être deux fois dans la page (le bloc « Aujourd'hui » et sa porte).
   const ICONES = {
-    // Défi tables : des cases rangées en tableau, et le signe × dans la case
-    // d'angle — comme l'en-tête d'un carré de Pythagore. Quatre cases et non
-    // neuf : à 40 px, la taille où l'élève le voit vraiment, un × logé dans
-    // une case de 8 px disparaît. Essayé, comparé au navigateur, écarté.
+    // Défi tables : un carré de Pythagore, le signe × dans la case d'angle.
     "defi-tables":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/><g transform="translate(9,9)">'
-      + '<rect x="0" y="0" width="13" height="13" rx="3" fill="#063f86"/>'
-      + '<rect x="15" y="0" width="13" height="13" rx="3" fill="#063f86"/>'
-      + '<rect x="0" y="15" width="13" height="13" rx="3" fill="#063f86"/>'
-      + '<rect x="15" y="15" width="13" height="13" rx="3" fill="#08aaa5"/>'
-      + '<g stroke="#fff" stroke-width="2.6" stroke-linecap="round">'
-      + '<path d="M4 4l5 5M9 4l-5 5"/></g>'
-      + '</g></svg>',
-    // Défi calcul : les quatre opérations, aux couleurs de la vignette du site
-    // (bleu #0755b8 et orange #d95f02) — l'appli ne fait pas que des additions.
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="t1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe48a"/><stop offset="1" stop-color="#f7ae1c"/></linearGradient>'
+      + '<linearGradient id="t2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3f8"/></linearGradient>'
+      + '<linearGradient id="t3@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0e0"/><stop offset="1" stop-color="#17b3a6"/></linearGradient>'
+      + '</defs><rect x="10" y="12" width="23" height="23" rx="6" fill="#b56a05"/><rect x="10" y="8" width="23" height="23" rx="6" fill="url(#t1@)"/>'
+      + '<rect x="13" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="36.5" y="12" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="36.5" y="8" width="23" height="23" rx="6" fill="url(#t2@)"/>'
+      + '<rect x="39.5" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="63" y="12" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="63" y="8" width="23" height="23" rx="6" fill="url(#t2@)"/>'
+      + '<rect x="66" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="10" y="38.5" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="10" y="34.5" width="23" height="23" rx="6" fill="url(#t2@)"/>'
+      + '<rect x="13" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="36.5" y="38.5" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="36.5" y="34.5" width="23" height="23" rx="6" fill="url(#t3@)"/>'
+      + '<rect x="39.5" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="63" y="38.5" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="63" y="34.5" width="23" height="23" rx="6" fill="url(#t3@)"/>'
+      + '<rect x="66" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="10" y="65" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="10" y="61" width="23" height="23" rx="6" fill="url(#t2@)"/>'
+      + '<rect x="13" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="36.5" y="65" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="36.5" y="61" width="23" height="23" rx="6" fill="url(#t3@)"/>'
+      + '<rect x="39.5" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<rect x="63" y="65" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="63" y="61" width="23" height="23" rx="6" fill="url(#t3@)"/>'
+      + '<rect x="66" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
+      + '<path d="M16.5 14.5L26.5 24.5M26.5 14.5L16.5 24.5" stroke="#7a3d00" stroke-width="4.6" stroke-linecap="round"/></svg>',
+    // Défi calcul : les quatre opérations.
     "defi-calcul":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/>'
-      + '<g stroke="#0755b8" stroke-width="3.6" stroke-linecap="round">'
-      + '<path d="M15 9.5v9M10.5 14h9"/><path d="M26.5 14h9"/></g>'
-      + '<g stroke="#d95f02" stroke-width="3.6" stroke-linecap="round">'
-      + '<path d="M11 27.5l8 8M19 27.5l-8 8"/><path d="M26.5 31.5h9"/></g>'
-      + '<g fill="#d95f02"><circle cx="31" cy="26.5" r="2.2"/><circle cx="31" cy="36.5" r="2.2"/></g>'
-      + '</svg>',
-    // Défi conversions (lot 5, 06/12/2026) : une règle graduée et une
-    // flèche de conversion, aux couleurs de l'appli.
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false">'
+      + '<path d="M25 9V39M10 24H40" transform="translate(0 4.5)" stroke="#8fc7c2" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M25 9V39M10 24H40" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M25 9V39M10 24H40" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
+      + '<path d="M57 24H87" transform="translate(0 4.5)" stroke="#b57a00" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 24H87" stroke="#ffd34d" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 24H87" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
+      + '<path d="M14 58L36 80M36 58L14 80" transform="translate(0 4.5)" stroke="#b57a00" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M14 58L36 80M36 58L14 80" stroke="#ffd34d" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M14 58L36 80M36 58L14 80" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
+      + '<path d="M57 69H87" transform="translate(0 4.5)" stroke="#8fc7c2" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 69H87" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 69H87" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
+      + '<circle cx="72" cy="58" r="5.6" fill="#8fc7c2"/><circle cx="72" cy="54" r="5.6" fill="#ffffff"/>'
+      + '<circle cx="70.4" cy="52" r="1.6" fill="#fff" opacity=".7"/><circle cx="72" cy="88" r="5.6" fill="#8fc7c2"/>'
+      + '<circle cx="72" cy="84" r="5.6" fill="#ffffff"/><circle cx="70.4" cy="82" r="1.6" fill="#fff" opacity=".7"/></svg>',
+    // Défi conversions : une règle et une flèche. La règle est juste : dix
+    // intervalles, un trait plus long tous les cinq (Gwenaël, 23/12/2026).
     "defi-conversions":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/>'
-      + '<rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/>'
-      + '<g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round">'
-      + '<path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g>'
-      + '<g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none">'
-      + '<path d="M11 31h22M28 26l5 5-5 5"/></g>'
-      + '</svg>',
-    // Coffres magiques (21/10/2026) : le coffre — couvercle bombé, ferrure
-    // dorée et serrure — aux couleurs de la vignette du site (bois, or).
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="r1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a6"/><stop offset="1" stop-color="#f7c21e"/></linearGradient>'
+      + '<linearGradient id="r2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0f5"/></linearGradient>'
+      + '</defs><g transform="rotate(-9 48 30)"><rect x="5" y="19" width="86" height="28" rx="5" fill="#a86f00"/>'
+      + '<rect x="5" y="14" width="86" height="28" rx="5" fill="url(#r1@)"/>'
+      + '<path d="M10 17.6H86" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>'
+      + '<path d="M12 16V31M19.2 16V23M26.4 16V23M33.6 16V23M40.8 16V23M48 16V31M55.2 16V23M62.4 16V23M69.6 16V23M76.8 16V23M84 16V31" stroke="#6b4300" stroke-width="2.6" stroke-linecap="round"/>'
+      + '</g><path d="M12 69H58V57L86 74L58 91V79H12Z" transform="translate(0 2.5)" fill="#7b93b4" stroke="#7b93b4" stroke-width="5" stroke-linejoin="round"/>'
+      + '<path d="M12 67H58V55L86 72L58 89V77H12Z" transform="translate(0 0)" fill="url(#r2@)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
+    // Coffres magiques : le coffre ouvert sur ses pièces.
     "coffres":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/>'
-      + '<path d="M9 20a14 9 0 0 1 28 0Z" fill="#a77b50" stroke="#62412d" stroke-width="1.8" stroke-linejoin="round"/>'
-      + '<rect x="9" y="20" width="28" height="16" rx="2.5" fill="#a77b50" stroke="#62412d" stroke-width="1.8"/>'
-      + '<rect x="9" y="18.5" width="28" height="4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/>'
-      + '<rect x="19.5" y="20.5" width="7" height="9" rx="1.6" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/>'
-      + '<path d="M23 23.4v3.2" stroke="#62412d" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    // Anzan (lot « Qui voit quoi », lot 4a, 23/10/2026, idée de Gwenaël) : le
-    // soroban de la vignette du site — le cadre et la barre bleu nuit, les
-    // perles vert d'eau quand elles comptent (3 tiges, 1 + 3 perles : à 40 px,
-    // les 4 perles du bas se touchent). Il affiche 2, 7, 4.
-    "flash-anzan":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#eaf1fa"/>'
-      + '<rect x="7.5" y="9.5" width="31" height="27" rx="3.5" fill="#fff" stroke="#10294a" stroke-width="2.4"/>'
-      + '<g stroke="#9fb4c4" stroke-width="1.4"><path d="M15 11v24M23 11v24M31 11v24"/></g>'
-      + '<rect x="12" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="28" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/>'
-      + '<rect x="12" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="12" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="14.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="27.2" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="30.6" width="6" height="3" rx="1.5" fill="#087a71"/>'
-      + '<rect x="7.5" y="18" width="31" height="2" fill="#10294a"/></svg>',
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="b1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d99a5c"/><stop offset="1" stop-color="#8c5228"/></linearGradient>'
+      + '<linearGradient id="b2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c07f45"/><stop offset="1" stop-color="#74401c"/></linearGradient>'
+      + '<linearGradient id="b3@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98f"/><stop offset="1" stop-color="#eda512"/></linearGradient>'
+      + '<radialGradient id="b4@"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffcf3a" stop-opacity="0"/></radialGradient></defs>'
+      + '<ellipse cx="48" cy="40" rx="46" ry="26" fill="url(#b4@)" opacity=".75"/>'
+      + '<path d="M12 33C12 14 26 8 48 8S84 14 84 33L80 38H16Z" fill="url(#b1@)" stroke="#4a2610" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M20 26C22 16 32 13.5 48 13.5" stroke="#ffe0b8" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".7"/>'
+      + '<path d="M25 12.5V37M71 12.5V37" stroke="#4a2610" stroke-width="10"/><path d="M25 12.5V37M71 12.5V37" stroke="url(#b3@)" stroke-width="6"/>'
+      + '<path d="M22 12.2V37H28V10.4ZM68 10.4V37H74V12.2Z" fill="url(#b3@)"/><path d="M17 37H79L76 47H20Z" fill="#3a1c0a"/>'
+      + '<g fill="url(#b3@)" stroke="#a86a06" stroke-width="1.4"><circle cx="29" cy="43" r="6"/><circle cx="41" cy="41" r="6.5"/>'
+      + '<circle cx="54" cy="41.5" r="6.5"/><circle cx="66" cy="43" r="6"/></g>'
+      + '<path d="M12 46H84V80Q84 86 78 86H18Q12 86 12 80Z" fill="url(#b2@)" stroke="#4a2610" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M14 63H82" stroke="#4a2610" stroke-width="2" opacity=".5"/>'
+      + '<path d="M22 47.4H28V84.6H22ZM68 47.4H74V84.6H68Z" fill="url(#b3@)" stroke="#4a2610" stroke-width="1.6"/>'
+      + '<rect x="11" y="44" width="74" height="7" rx="2" fill="url(#b3@)" stroke="#4a2610" stroke-width="2"/>'
+      + '<rect x="39" y="45" width="18" height="22" rx="4" fill="url(#b3@)" stroke="#4a2610" stroke-width="2.4"/>'
+      + '<circle cx="48" cy="54" r="3.4" fill="#4a2610"/><path d="M48 55V61.5" stroke="#4a2610" stroke-width="3" stroke-linecap="round"/></svg>',
+    // (Anzan : le boulier de l'élève, voir boulier plus bas.)
     // Automatismes : LE MÉTRONOME de la bibliothèque d'icônes du site
     // (assets/js/mathsgo-icon-library.js, clé « automatismes »), repris tel
     // quel — c'est le dessin déjà utilisé partout ailleurs sur mathsgo.re.
@@ -1144,37 +1126,46 @@ try {
       + 'fill="#f58220" stroke="#a8440b" stroke-width="1.2"/></g><rect data-mathsgo-metronome-pivot="" x="28.5" y="12'
       + '" width="7" height="5.5" rx="1.4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.2"/><path d="M15 53h34v6H1'
       + '5Z" fill="#0b67b2" stroke="#063f86" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    // SPLAT! : LE SPLAT de la même bibliothèque (clé « splat »), repris tel
-    // quel SAUF la couleur, passée du violet au bleu maths&go. Sur le site la
-    // lettre change chaque jour (daily-splat-letter.js) ; ici elle reste « x »,
-    // l'inconnue. (Clé « splat-equations » jusqu'au 07/10/2026.)
+    // SPLAT! : la tache et la lettre x, l'inconnue.
     "splat":
-      '<svg class="icone" width="40" height="40" viewBox="-2 -2 28 28" aria-hidden="true"><path d="M21.45 12c.529.4'
-      + '93 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.9'
-      + '16-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.6'
-      + '4 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.9'
-      + '32-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.'
-      + '741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.2'
-      + '67.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.4'
-      + '45-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.1'
-      + '85.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.8'
-      + '05.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1'
-      + '.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.0'
-      + '88-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke'
-      + '-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times,'
-      + ' serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
-    // Solèy : le soleil doré sur ciel violet, les couleurs de sa vignette. La
-    // bibliothèque n'a qu'une icône « fractions » (des bandes) : elle irait à
-    // n'importe quel outil de fractions et ne dit pas Solèy.
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + '<radialGradient id="s1@" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#6fc0ff"/><stop offset=".5" stop-color="#1b7ddb"/>'
+      + '<stop offset="1" stop-color="#0a4796"/></radialGradient></defs>'
+      + '<path d="M48 6C58 6 57 18 66 20S82 14 86 24S76 38 80 46S93 58 86 67S70 66 65 73S60 91 48 90S38 76 30 73S12 78 8 67S19 51 17 43S5 29 13 21S29 24 35 20S38 6 48 6Z" transform="translate(0 4)" fill="#062b60"/>'
+      + '<path d="M48 6C58 6 57 18 66 20S82 14 86 24S76 38 80 46S93 58 86 67S70 66 65 73S60 91 48 90S38 76 30 73S12 78 8 67S19 51 17 43S5 29 13 21S29 24 35 20S38 6 48 6Z" fill="url(#s1@)"/>'
+      + '<path d="M20 28Q24 23.5 31 26M40 16Q43 10.5 49 11.5" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round" opacity=".75"/>'
+      + '<circle cx="88" cy="86" r="4.6" fill="#1b7ddb"/><circle cx="8" cy="88" r="3.4" fill="#1b7ddb"/>'
+      + '<path d="M33 37C43 32 46.5 41 48 48C49.5 55 53 64 63 59M62 36C54 33 50.5 42 48 48C45.5 54 42 63 34 60" transform="translate(0 3)" stroke="#062b60" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M33 37C43 32 46.5 41 48 48C49.5 55 53 64 63 59M62 36C54 33 50.5 42 48 48C45.5 54 42 63 34 60" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '</svg>',
+    // Solèy : le soleil qui sourit, celui de sa vignette (la porte porte le
+    // ciel). Dès que l'élève a joué, le médaillon de son monde le remplace
+    // (MONDES_SOLEY, medaillonSoley).
     "soley":
       '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#241b4d"/>'
-      + '<circle cx="23" cy="23" r="7.5" fill="#ffc94d"/>'
-      + '<g stroke="#ffc94d" stroke-width="2.8" stroke-linecap="round">'
-      + '<path d="M23 8.5v3.5M23 34v3.5M8.5 23h3.5M34 23h3.5M12.8 12.8l2.5 2.5M30.7 30.7l2.5 2.5'
-      + 'M33.2 12.8l-2.5 2.5M15.3 30.7l-2.5 2.5"/></g></svg>',
-    // L'appli Cours (lot « cours-appli », 08/11/2026) : un livre ouvert.
-    "cours": '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#e6f6f5"/><path d="M23 14c-4-3-9-3.5-13-2.5v21c4-1 9-.5 13 2.5z" fill="#fff" stroke="#063f86" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 14c4-3 9-3.5 13-2.5v21c-4-1-9-.5-13 2.5z" fill="#fff" stroke="#063f86" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 18c2.5-.5 4.5-.2 6 .6M14 23c2.5-.5 4.5-.2 6 .6" stroke="#08aaa5" stroke-width="2.2" stroke-linecap="round"/><path d="M26 18.6c1.5-.8 3.5-1.1 6-.6M26 23.6c1.5-.8 3.5-1.1 6-.6" stroke="#f58220" stroke-width="2.2" stroke-linecap="round"/></svg>'
+      + '<g stroke="#ffc94d" stroke-width="3" stroke-linecap="round">'
+      + '<path d="M23 2.5v4.5M23 39v4.5M2.5 23h4.5M39 23h4.5M8.5 8.5l3.2 3.2M34.3 34.3l3.2 3.2M37.5 8.5l-3.2 3.2M11.7 34.3l-3.2 3.2"/></g>'
+      + '<circle cx="23" cy="23" r="12.5" fill="#ffb53f"/><circle cx="21.5" cy="21" r="10" fill="#ffc94d"/>'
+      + '<circle cx="18.6" cy="21" r="1.7" fill="#6b3d10"/><circle cx="27.4" cy="21" r="1.7" fill="#6b3d10"/>'
+      + '<path d="M18 26.2q5 4.6 10 0" fill="none" stroke="#6b3d10" stroke-width="2" stroke-linecap="round"/></svg>',
+    // L'appli Cours : un livre ouvert, son marque-page.
+    "cours":
+      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + '<linearGradient id="l1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f5a"/><stop offset="1" stop-color="#d9381e"/></linearGradient>'
+      + '<linearGradient id="l2@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe8f3"/></linearGradient>'
+      + '<linearGradient id="l3@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d3deec"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
+      + '<linearGradient id="l4@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34d"/><stop offset="1" stop-color="#f0a010"/></linearGradient>'
+      + '</defs><path d="M4 30Q4 25 9 25H87Q92 25 92 30V80Q92 85 87 85H56Q48 91 40 85H9Q4 85 4 80Z" fill="#8f1f0e"/>'
+      + '<path d="M4 26Q4 21 9 21H87Q92 21 92 26V76Q92 81 87 81H56Q48 87 40 81H9Q4 81 4 76Z" fill="url(#l1@)"/>'
+      + '<path d="M9 73C22 68 38 69 48 79C58 69 74 68 87 73V77C74 72 58 73 48 83C38 73 22 72 9 77Z" fill="#b9c8da"/>'
+      + '<path d="M9 70.5C22 65.5 38 66.5 48 76.5C58 66.5 74 65.5 87 70.5V74C74 69 58 70 48 80C38 70 22 69 9 74Z" fill="#eef3f9"/>'
+      + '<path d="M48 23C38 12 22 11 9 16V71C22 66 38 67 48 77Z" fill="url(#l2@)"/><path d="M48 23C58 12 74 11 87 16V71C74 66 58 67 48 77Z" fill="url(#l3@)"/>'
+      + '<path d="M48 23V77" stroke="#9db0c6" stroke-width="2"/><path d="M42 21.5Q46 25 46.5 30V72Q44 69.5 41 68Z" fill="#8fa5bf" opacity=".28"/>'
+      + '<path d="M17 45L27 25.5L38 47Z" fill="#8be3d8" stroke="#0c8d84" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M17 55.5Q27 53 39 58" stroke="#a9bbcf" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 28.5Q67 23.5 79 25.5" stroke="#2f78c9" stroke-width="4.6" fill="none" stroke-linecap="round"/>'
+      + '<path d="M57 39.5Q67 35 79 36.5M57 49.5Q67 45 79 46.5M57 59.5Q64 56 71 56" stroke="#a9bbcf" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+      + '<path d="M64 66.6V90L69 85.5L74 90V66.2Q69 65.8 64 66.6Z" fill="url(#l4@)" stroke="#b56a05" stroke-width="1.4" stroke-linejoin="round"/></svg>'
   };
   const ICONE_DEFAUT =
     '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
@@ -1182,8 +1173,60 @@ try {
     + '<circle cx="17" cy="17" r="4"/><circle cx="29" cy="17" r="4"/>'
     + '<circle cx="17" cy="29" r="4"/><circle cx="29" cy="29" r="4"/></g></svg>';
 
+  let numeroDessin = 0;
+  function numeroter(dessin) {
+    numeroDessin = (numeroDessin + 1) % 1000000;
+    return dessin.replace(/@/g, String(numeroDessin));
+  }
   function icone(cle) {
-    return Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT;
+    if (cle === "flash-anzan") return boulier(0);
+    return numeroter(Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT);
+  }
+
+  // Anzan : un soroban (une bille en haut, quatre en bas) qui AFFICHE les
+  // jours d'entraînement de l'élève, de 0 à 999 (idée de Gwenaël,
+  // 23/12/2026). Une bille compte quand elle touche la barre. Une seule est
+  // rouge : la première des unités, le repère de la colonne.
+  function boulier(jours) {
+    const n = Math.max(0, Math.min(999, Math.floor(Number(jours)) || 0));
+    const forme = (x, y, d, k) => `M${x - 10.5} ${(y + k).toFixed(1)}L${x - 5} ${(y - d + k).toFixed(1)}H${x + 5}L${x + 10.5} ${(y + k).toFixed(1)}L${x + 5} ${(y + d + k).toFixed(1)}H${x - 5}Z`;
+    const bille = (x, y, rouge) => `<path d="${forme(x, y, 3.5, 1.1)}" fill="${rouge ? "#8f1212" : "#7f93a3"}" stroke="${rouge ? "#8f1212" : "#7f93a3"}" stroke-width="1.5" stroke-linejoin="round"/>`
+      + `<path d="${forme(x, y, 3.5, -.4)}" fill="url(#${rouge ? "v3@" : "v2@"})"/>`;
+    const degrade = (id, haut, bas) => `<linearGradient id="${id}@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut}"/><stop offset="1" stop-color="${bas}"/></linearGradient>`;
+    const tiges = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10].map((chiffre, i) => {
+      const x = 24 + 24 * i;
+      const levees = chiffre % 5;
+      return bille(x, chiffre >= 5 ? 28 : 19.6, false)
+        + [0, 1, 2, 3].map(j => bille(x, 41.7 + (j < levees ? j : j + 1) * 8.5, i === 2 && j === 0)).join("");
+    }).join("");
+    return numeroter('<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
+      + degrade("v1", "#c07a45", "#7a431d") + degrade("v2", "#ffffff", "#f1f6fa") + degrade("v3", "#ff6a58", "#dc2020") + degrade("v4", "#123548", "#0b2433")
+      + '</defs><rect x="4" y="11" width="88" height="80" rx="9" fill="#43210c"/><rect x="4" y="6" width="88" height="80" rx="9" fill="url(#v1@)"/>'
+      + '<path d="M12 9.6H84" stroke="#f0bf92" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><rect x="11" y="14" width="74" height="66" rx="3" fill="url(#v4@)"/>'
+      + '<path d="M24 14V80M48 14V80M72 14V80" stroke="#b9804f" stroke-width="2.4"/><rect x="11" y="32.6" width="74" height="4.4" fill="#d79a63"/>' + tiges + "</svg>");
+  }
+
+  // Les neuf mondes de Solèy, dans l'ordre du voyage : les dessins et les
+  // teintes de la carte du jeu (soley/js/ui.js, ICONES_MONDES et TEINTES),
+  // recopiés tels quels — un test compare les deux.
+  const MONDES_SOLEY = {
+    lagon: {teinte: "#bff3ef", dessin: '<g transform="rotate(38 23 23)"><g fill="#6fbf73" stroke="#1d4a3a" stroke-width="1.8" stroke-linejoin="round"><path d="M14.5 15.5C9 10.5 3.5 11 .8 16.4C.2 18 1.4 18.8 2.8 18.2C7 16.6 10 18.4 12.6 21.6Z"/><path d="M31.5 15.5C37 10.5 42.5 11 45.2 16.4C45.8 18 44.6 18.8 43.2 18.2C39 16.6 36 18.4 33.4 21.6Z"/><path d="M15 32.6C11.4 34 9.4 37 9.8 40.4C10.2 41.8 11.6 41.8 12.6 40.8C14.4 38.8 16.4 37.4 19 36.6Z"/><path d="M31 32.6C34.6 34 36.6 37 36.2 40.4C35.8 41.8 34.4 41.8 33.4 40.8C31.6 38.8 29.6 37.4 27 36.6Z"/><path d="M23 1.6C26.6 1.6 28.4 4.4 27.8 7.6L26.4 13H19.6L18.2 7.6C17.6 4.4 19.4 1.6 23 1.6Z"/><path d="M21.4 38.4L23 42.6L24.6 38.4Z"/></g><circle cx="20.6" cy="5.8" r="1.1" fill="#12302a"/><circle cx="25.4" cy="5.8" r="1.1" fill="#12302a"/><path d="M23 10.6C31 10.6 34.6 17 34.4 24.4C34.2 32 29.4 38.6 23 38.6C16.6 38.6 11.8 32 11.6 24.4C11.4 17 15 10.6 23 10.6Z" fill="#c98a3c" stroke="#4a2a14" stroke-width="2"/><path d="M23 15.4L28.4 19V26.4L23 30.4L17.6 26.4V19Z" fill="#eebb62" stroke="#7a4a1e" stroke-width="1.4" stroke-linejoin="round"/><path d="M23 15.4V11.4M28.4 19L32.6 16.4M28.4 26.4L33 29.4M23 30.4V37.6M17.6 26.4L13 29.4M17.6 19L13.4 16.4" fill="none" stroke="#7a4a1e" stroke-width="1.4" stroke-linecap="round"/></g>'},
+    canne: {teinte: "#e3f1bf", dessin: '<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/><line x1="24" y1="43" x2="24" y2="6" stroke="#7fb648" stroke-width="5" stroke-linecap="round"/><line x1="35" y1="43" x2="32" y2="9" stroke="#8fbf4d" stroke-width="5" stroke-linecap="round"/><path d="M16 9 Q8 4 3 8 M16 9 Q22 2 28 4 M24 6 Q30 0 37 2 M32 9 Q39 3 44 7" fill="none" stroke="#4e8a34" stroke-width="3" stroke-linecap="round"/><path d="M14 33 h5 M24 29 h5 M33 31 h5 M15 21 h4 M24 17 h5 M33 19 h4" stroke="#5d4326" stroke-width="2.4"/>'},
+    pitons: {teinte: "#dfe3f7", dessin: '<path d="M2 42L9 24L14 20L19 10L27 8L31 13L35 12L40 26L44 42Z" fill="#59618a" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/><path d="M19 10L27 8L24 21L22 42H2L9 24L14 20Z" fill="#7c85b3"/><path d="M24 21l3 8M31 13l-1 12M14 20l2 9" fill="none" stroke="#2a2440" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><path d="M5 31q-3-1-1.6-3.6q1-2.6 4-1.8q1.6-3.4 5.2-2.2q3.6-.6 3.8 2.8q3 .8 1.4 4.8Z" fill="#fff" stroke="#8a86b8" stroke-width="1.3" stroke-linejoin="round"/><path d="M22 43Q27 27 32 23Q35 21 37.5 25Q42 33 45 43Z" fill="#3f8a55" stroke="#1e4a2c" stroke-width="1.8" stroke-linejoin="round"/><path d="M23.4 42Q28 28 32.4 24.2Q33.6 23.4 34.6 23.6Q31.6 31 31 42Z" fill="#6fb46a"/>'},
+    foret: {teinte: "#cdebc6", dessin: '<path d="M20 43 L21.4 24 L24.6 24 L26 43 Z" fill="#5a4327"/><g stroke="#1e4a25" stroke-width="5.5" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g><g stroke="#4faf4f" stroke-width="2.8" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g>'},
+    volcan: {teinte: "#ffd9c2", dessin: '<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/><polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/><polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/><path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/><path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>'},
+    soleils: {teinte: "#fff1c9", dessin: '<g stroke="#ff9d3c" stroke-width="2.8" stroke-linecap="round"><line x1="8.5" y1="24.0" x2="3.5" y2="24.0"/><line x1="9.6" y1="18.5" x2="6.6" y2="17.2"/><line x1="12.7" y1="13.7" x2="9.2" y2="10.2"/><line x1="17.5" y1="10.6" x2="16.2" y2="7.6"/><line x1="23.0" y1="9.5" x2="23.0" y2="4.5"/><line x1="28.5" y1="10.6" x2="29.8" y2="7.6"/><line x1="33.3" y1="13.7" x2="36.8" y2="10.2"/><line x1="36.4" y1="18.5" x2="39.4" y2="17.2"/><line x1="37.5" y1="24.0" x2="42.5" y2="24.0"/></g><circle cx="23" cy="24" r="11.5" fill="#ffc94d" stroke="#e8902c" stroke-width="1.8"/><circle cx="19.5" cy="20" r="4.2" fill="#ffe7a0"/><path d="M8 41A5 5 0 0 1 7.5 31A6.5 6.5 0 0 1 17 27.5A8 8 0 0 1 31 28A6 6 0 0 1 38.5 32A4.6 4.6 0 0 1 38 41Z" fill="#f6d6de" stroke="#a8708a" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 37.5Q13 33.5 17.5 34M24 33Q27.5 30.5 31 33" fill="none" stroke="#fff3f6" stroke-width="1.6" stroke-linecap="round"/>'},
+    marche: {teinte: "#ffe3d6", dessin: '<rect x="7" y="20" width="32" height="20" rx="2" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.8"/><path d="M4 20 L9 8 H37 L42 20Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 8 L11.5 20 M23 8 V20 M32.5 8 L34.5 20" stroke="#fff3c4" stroke-width="3.6"/><path d="M4 20 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0" fill="#e0324b" stroke="#3a1d12" stroke-width="1.4"/><circle cx="15" cy="33" r="3.6" fill="#ffb02e"/><circle cx="23" cy="33" r="3.6" fill="#d8434f"/><circle cx="31" cy="33" r="3.6" fill="#8fbf4d"/>'},
+    tunnels: {teinte: "#e4dcef", dessin: '<path d="M3 43C2 28 6 15 14 9.5C20 5 31 5.6 36.5 11C42 16.4 44 30 43 43Z" fill="#6f6170" stroke="#2b2230" stroke-width="2" stroke-linejoin="round"/><path d="M14 9.5C20 5 31 5.6 36.5 11C30 8.6 22 9.6 16 14C10.4 18.6 8 28 7.4 36C4.4 27 7 14.4 14 9.5Z" fill="#9a8c9b"/><path d="M10.5 43C9.6 31 13.6 20.6 22 18.4C31 16.4 36.6 26.6 35.4 43Z" fill="#1a1220"/><path d="M14.6 43q2.4-6.4 8-6q6.4-.6 8.6 6Z" fill="#4a3f4c"/><path d="M21.4 33.6L33 29.4V38Z" fill="#fff1c9" opacity=".4"/><circle cx="20.6" cy="33.8" r="1.9" fill="#ffd23c"/><path d="M14.6 25.6l1.7 6.6l1.7-7.4ZM20.6 19.6l1.9 9l1.9-9.4ZM27.6 20.6l1.6 6.4l1.6-5Z" fill="#6f6170"/><path d="M40 43q-.6-5-4-6M40 43q1-6 4-7M40 43q-2.6-2.6-5.4-2" fill="none" stroke="#4faf4f" stroke-width="2" stroke-linecap="round"/>'},
+    mafate: {teinte: "#d6efdc", dessin: '<path d="M1 41V10L6 4.6L10 12L13 10L18.6 27L22 41Z" fill="#4b5a86" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M45 41V12L40 6L36 13.6L33 12L27.6 27L24.6 41Z" fill="#3b466e" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 41V10L6 4.6L8 22L6 41Z" fill="#6b7aa8"/><path d="M1 45.4C6 35 16 32 23 34C30 32 40 35 45 45.4Z" fill="#4f9a5a" stroke="#245a34" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 45.4C9 42.4 14 41.4 19.6 40.4" fill="none" stroke="#f6e7b4" stroke-width="2" stroke-dasharray="2.2 2.2" stroke-linecap="round"/><rect x="14.6" y="27.6" width="17" height="11.4" fill="#fbf1dc" stroke="#3a1d12" stroke-width="1.4"/><path d="M11.6 28.2L23.1 18.6L34.6 28.2Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.6 29.2l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.6-1.8" fill="none" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><rect x="21.2" y="32.4" width="3.8" height="6.6" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".9"/><rect x="16.4" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/><rect x="26.8" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/>'}
+  };
+  // Le médaillon d'un monde ; un monde inconnu garde le soleil.
+  function medaillonSoley(monde) {
+    if (typeof monde !== "string" || !Object.prototype.hasOwnProperty.call(MONDES_SOLEY, monde)) return icone("soley");
+    const m = MONDES_SOLEY[monde];
+    return '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+      + `<circle cx="32" cy="32" r="30" fill="${m.teinte}" stroke="#ffc94d" stroke-width="3.5"/>`
+      + `<svg x="11" y="10" width="42" height="42" viewBox="0 0 46 46">${m.dessin}</svg></svg>`;
   }
 
   const FLECHE = '<svg class="fleche" width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -1382,9 +1425,8 @@ try {
           coffres: Math.max(0, Math.min(3, ligne.coffres || 0)),
           bonus: ligne.cles !== null ? `\u{1F511} ${ligne.cles} / ${ligne.total}` : ""
         }));
-        // Lot B1 : l'insigne, le plus haut niveau où un coffre est gagné ; la
-        // ligne, le niveau de la partie en cours (sinon ce même niveau), ses
-        // trois coffres et la clé.
+        // Lot B1 : le plus haut niveau où un coffre est gagné, et le niveau de
+        // la partie en cours (sinon ce même niveau), ses trois coffres et la clé.
         const gagnes = resume.lignes.filter(ligne => ligne.coffres > 0);
         const enCours = resume.lignes.find(ligne => ligne.cles !== null) || gagnes[gagnes.length - 1] || resume.lignes[0];
         return {
@@ -1413,7 +1455,9 @@ try {
         const prof = typeof P.resumeProf === "function" ? P.resumeProf(brut) : {};
         const nom = n => (n && typeof P.nomGrade === "function" ? P.nomGrade(n) : "");
         return {lignes: [{texte: resume.texte, bonus: ""}], texte: resume.texte,
-          grade: nom(prof.grade), colonne: nom(prof.gradeColonne)};
+          grade: nom(prof.grade), colonne: nom(prof.gradeColonne),
+          // (23/12/2026 : le boulier de la porte affiche ce nombre.)
+          jours: Number.isInteger(prof.jours) ? prof.jours : 0};
       }
     },
     // Défi calcul (lot 2b, 31/10/2026, planche validée par Gwenaël) : une
@@ -1447,11 +1491,14 @@ try {
         if (!etage) return null;
         const ceinture = CORE.CEINTURES && CORE.CEINTURES[etage.etage];
         const n = etage.etoiles;
-        // (Un étage qui vient de s'ouvrir : l'insigne montre la ceinture
+        // (Un étage qui vient de s'ouvrir : on garde la ceinture
         // gagnée juste avant, pleine, plutôt qu'une ceinture vide.)
         const avant = !n && carte.etages.find(e => e.etage === etage.etage - 1 && e.ceinture);
         return {
           fait: n, total: etage.total,
+          // (23/12/2026 : la porte montre la ceinture PORTÉE, la plus haute
+          // gagnée ; 0, la blanche du départ, comme au judo.)
+          portee: carte.etages.reduce((haut, e) => (e.ceinture && e.etage > haut ? e.etage : haut), 0),
           compte: `${ceinture ? `${ceinture.nom} · ` : ""}${n} étoile${n > 1 ? "s" : ""} sur ${etage.total}`,
           ceinture: ceinture && typeof CORE.elementCeinture === "function" ? (avant ? {n: avant.etage, rempli: 1} : {n: etage.etage, rempli: etage.ceinture ? 1 : etage.quarts / 4}) : null,
           bonus: ""
@@ -1467,32 +1514,24 @@ try {
       url: "prof/defi_conversions_parcours.js?v=<?= htmlspecialchars($versionConversions, ENT_QUOTES) ?>",
       global: "MATHSGO_DEFI_CONVERSIONS_PARCOURS",
       version: Number("<?= $formatConversions === null ? '' : (int)$formatConversions ?>") || null,
-      // (Retouches du 08/12/2026, demandes de Gwenaël du 07/12 : la case
-      // « faisait vide » et sa ceinture était un disque. Elle dit « n étoiles
-      // sur 63 » et montre les six petites ceintures, pleines si gagnées,
-      // même pour un élève qui n'a encore rien fait — `brut` nul ; l'insigne
-      // est la ceinture en cours, dessinée, remplie selon ses étoiles.)
+      // (08/12/2026, demande de Gwenaël : la case « faisait vide » pour un
+      // élève qui n'a encore rien fait — `brut` nul : elle a sa jauge aussi.
+      // 23/12/2026 : elle montre la plus haute ceinture gagnée.)
       lecteur: (P, brut) => {
         const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
         if (!CARTE || typeof P.carteEleve !== "function") return null;
         const c = P.carteEleve(brut, CARTE);
         const paliers = CARTE.PALIERS || [];
         const couleurDe = n => { const x = paliers.find(y => y.n === n); return x ? x.couleur : ""; };
-        const liste = (c.ceintures || []).map(x => ({n: x.n, nom: x.nom, couleur: couleurDe(x.n), gagnee: Boolean(x.gagnee),
-          // (La ceinture en cours, remplie selon ses étoiles.)
-          rempli: x.gagnee ? 1 : (x.n === c.courant && x.total ? x.tenues / x.total : 0)}));
+        const liste = (c.ceintures || []).map(x => ({n: x.n, nom: x.nom, couleur: couleurDe(x.n), gagnee: Boolean(x.gagnee)}));
         if (!liste.length) return null;
         const total = (c.ceintures || []).reduce((t, x) => t + x.total, 0);
-        const ici = (c.ceintures || []).find(x => x.n === c.courant);
         const fait = c.tenues || 0;
-        return {fait, total, compte: `${fait} étoile${fait > 1 ? "s" : ""} sur ${total}`, ceinturesConv: liste,
-          // Rien d'encore gagné ni tenu : pas d'insigne (la ligne des six
-          // ceintures suffit).
-          ceintureConv: ici && (fait || c.portee) ? {nom: ici.nom, couleur: couleurDe(ici.n), rempli: ici.gagnee ? 1 : (ici.total ? ici.tenues / ici.total : 0)} : null};
+        return {fait, total, compte: `${fait} étoile${fait > 1 ? "s" : ""} sur ${total}`, ceinturesConv: liste};
       }
     },
-    // Solèy (étape 3, 18/12/2026) : « 4 niveaux réussis sur 81 » et, en
-    // insigne, les petits soleils gagnés (« ☀ 9 »). Rien tant qu'aucun
+    // Solèy (étape 3, 18/12/2026) : son monde et les
+    // petits soleils gagnés (« ☀ 9 »). Rien tant qu'aucun
     // niveau n'est réussi (la règle commune). Les mots du compte sont ceux du
     // moteur (resumeTuile), le même fichier que l'appli.
     "soley": {
@@ -1501,7 +1540,13 @@ try {
       lecteur: (P, brut) => {
         const resume = P.resumeTuile(brut);
         if (!resume || resume.vide || !Number.isInteger(resume.reussis) || resume.reussis < 1) return null;
+        // (23/12/2026 : le monde où il en est, le plus loin où il a joué.)
+        const mondes = P.resumeProf(brut).mondes;
+        let rang = -1;
+        mondes.forEach((m, i) => { if (m.niveaux.some(n => n.reussi || n.dernierPassage)) rang = i; });
+        const ici = mondes[rang];
         return {
+          monde: ici ? {id: ici.id, nom: ici.nom} : null,
           fait: resume.reussis, total: resume.total,
           compte: typeof resume.lignes[0] === "string" ? resume.lignes[0] : "",
           soleils: Number.isInteger(resume.soleils) && resume.soleils > 0 ? resume.soleils : 0
@@ -1624,14 +1669,7 @@ try {
     } catch (_) { return null; }
   }
 
-  // Les couleurs des six mondes SPLAT!, celles de la carte des mondes
-  // (outils/splat_univers.html, « --c ») : orange, bleu, framboise, cannelle,
-  // sarcelle, violet.
-  const COULEURS_MONDES = {1: "#d9690c", 2: "#0b67b2", 3: "#be185d", 4: "#92400e", 5: "#08857f", 6: "#7b42b4"};
   const ETATS_MONDE = {vide: "pas commencé", cours: "en cours", fini: "fini", ferme: "fermé pour ta classe"};
-  // Un monde que ton professeur n'a pas encore ouvert (lot « splat-suivi-5 ») :
-  // anneau gris en pointillés, chiffre gris.
-  const GRIS_FERME = "#949eaa";
   const SVG = "http://www.w3.org/2000/svg";
 
   function elementSvg(nom, attributs) {
@@ -1640,65 +1678,22 @@ try {
     return element;
   }
 
-  // Une pastille de monde : un rond de 24 px dans la couleur du monde — vide,
-  // à moitié (en cours) ou plein (fini) — et le numéro du monde au centre.
+  // Une pastille de monde : un rond — vide, à moitié (en cours) ou plein
+  // (fini) — et le numéro du monde au centre.
   // Dessinée en SVG pour que le chiffre soit centré quelle que soit la police :
   // son pied est posé 0,35 em sous le centre, la moitié de la hauteur d'un
-  // chiffre. Sur la pastille à moitié, le chiffre est blanc cerné de la
-  // couleur du monde : il se lit d'un seul tenant des deux côtés (essayé :
-  // un chiffre de couleur cerné de blanc se lisait en deux morceaux).
-  // Coffres magiques (lot « le chemin des coffres », 09/11/2026) : les trois
-  // coffres d'un niveau, le dessin de l'appli (couvercle bombé, ferrure,
-  // serrure) ; à gagner, en pointillés gris. Lu « 2 coffres sur 3 ».
-  const COULEURS_COFFRES = [["#c98446", "#7a4520", "#e7a96b"], ["#c4ccd6", "#5d6b7a", "#eef2f6"], ["#f6c13d", "#9a5b06", "#ffe08a"]];
-  function coffresDuNiveau(gagnes) {
-    const groupe = document.createElement("span");
-    groupe.className = "coffres-niveau";
-    groupe.setAttribute("role", "img");
-    groupe.setAttribute("aria-label", `${gagnes} coffre${gagnes > 1 ? "s" : ""} sur 3`);
-    COULEURS_COFFRES.forEach(([fond, bord, clair], index) => {
-      const dessin = elementSvg("svg", {width: "30", height: "30", viewBox: "0 0 46 46", "aria-hidden": "true", focusable: "false"});
-      if (index >= gagnes) {
-        const trait = {fill: "#f4f7fb", stroke: "#b7c3d1", "stroke-width": "1.8", "stroke-dasharray": "3 2.4", "stroke-linejoin": "round"};
-        dessin.append(elementSvg("path", Object.assign({d: "M9 20a14 9 0 0 1 28 0Z"}, trait)));
-        dessin.append(elementSvg("rect", Object.assign({x: "9", y: "20", width: "28", height: "16", rx: "2.5"}, trait)));
-      } else {
-        dessin.append(elementSvg("path", {d: "M9 20a14 9 0 0 1 28 0Z", fill: fond, stroke: bord, "stroke-width": "1.8", "stroke-linejoin": "round"}));
-        dessin.append(elementSvg("rect", {x: "9", y: "20", width: "28", height: "16", rx: "2.5", fill: fond, stroke: bord, "stroke-width": "1.8"}));
-        dessin.append(elementSvg("rect", {x: "9", y: "18.5", width: "28", height: "4", fill: clair, stroke: bord, "stroke-width": "1.4"}));
-        dessin.append(elementSvg("rect", {x: "19.5", y: "20.5", width: "7", height: "9", rx: "1.6", fill: clair, stroke: bord, "stroke-width": "1.4"}));
-        dessin.append(elementSvg("path", {d: "M23 23.4v3.2", stroke: bord, "stroke-width": "1.8", "stroke-linecap": "round"}));
-      }
-      groupe.append(dessin);
-    });
-    return groupe;
-  }
-
+  // chiffre.
+  // (23/12/2026 : en blanc sur la porte framboise ; un monde fermé, en
+  // pointillés. Ma classe garde les couleurs des mondes.)
   function pastilleMonde(monde) {
     const etat = Object.prototype.hasOwnProperty.call(ETATS_MONDE, monde.etat) ? monde.etat : "vide";
-    const couleur = COULEURS_MONDES[monde.numero] || "#063f86";
     const dessin = elementSvg("svg", {class: `monde-p ${etat}`, width: "24", height: "24", viewBox: "0 0 24 24",
       "aria-hidden": "true", focusable: "false"});
-    if (etat === "ferme") {
-      dessin.append(elementSvg("circle", {cx: "12", cy: "12", r: "11", fill: "#fff", stroke: GRIS_FERME,
-        "stroke-width": "2", "stroke-dasharray": "3.2 2.4"}));
-      const chiffreFerme = elementSvg("text", {x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
-        "font-weight": "800", fill: GRIS_FERME});
-      chiffreFerme.textContent = String(monde.numero);
-      dessin.append(chiffreFerme);
-      return dessin;
-    }
-    dessin.append(elementSvg("circle", {cx: "12", cy: "12", r: "11", fill: etat === "fini" ? couleur : "#fff",
-      stroke: couleur, "stroke-width": "2"}));
-    if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1A11 11 0 0 0 12 23Z", fill: couleur}));
+    dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "11", fill: etat === "fini" ? "#fff" : "none",
+      stroke: "#fff", "stroke-width": "2"}, etat === "ferme" ? {"stroke-dasharray": "3.2 2.4", opacity: ".6"} : {})));
+    if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1A11 11 0 0 0 12 23Z", fill: "#fff", opacity: ".42"}));
     const chiffre = elementSvg("text", {x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
-      "font-weight": "800", fill: etat === "vide" ? couleur : "#fff"});
-    if (etat === "cours") {
-      chiffre.setAttribute("stroke", couleur);
-      chiffre.setAttribute("stroke-width", "3");
-      chiffre.setAttribute("stroke-linejoin", "round");
-      chiffre.setAttribute("paint-order", "stroke");
-    }
+      "font-weight": "900", fill: etat === "fini" ? "#a5134f" : "#fff"});
     chiffre.textContent = String(monde.numero);
     dessin.append(chiffre);
     return dessin;
@@ -1881,204 +1876,167 @@ try {
   // écran) ; SPLAT! (ses six mondes) et Mes cours en portes longues. L'ORDRE
   // NE CHANGE JAMAIS — Mes cours, les activités de la classe, SPLAT! : l'élève
   // retrouve ses portes à la même place, et rien ne remonte quand une jauge
-  // arrive après coup. Chaque porte : son dessin, en haut à droite un INSIGNE
-  // (ce qui est gagné — rien tant que rien ne l'est), son nom, et une ligne qui
-  // dit où l'élève en est ; la semaine d'un gain, la ligne devient le gain, en
-  // vert. Tout est écrit par textContent ou createElement : rien du serveur ni
-  // de la copie de l'onglet ne devient du HTML.
-  // Les teintes : celles des dessins des applis et de la charte (choix A).
+  // arrive après coup. Tout est écrit par textContent ou createElement : rien
+  // du serveur ni de la copie de l'onglet ne devient du HTML.
+  // Le 23/12/2026 (menu refait avec Gwenaël, images validées) : une couleur
+  // par appli, un grand dessin en relief, le nom et UNE seule information
+  // avec sa petite image — le rang, le niveau, la ceinture portée, le monde.
+  // `haut` et `bas` : le dégradé ; `arret` : où `bas` commence. Le bas porte
+  // le texte blanc (un test mesure le contraste).
   const TEINTES = {
-    "cours":        {fond: "#ffffff", bord: "#063f86"},
-    "defi-tables":  {fond: "#eaf1fa", bord: "#0b67b2"},
-    "coffres":      {fond: "#fdf0e3", bord: "#a77b50"},
-    "flash-anzan":  {fond: "#fdfbf6", bord: "#10294a"},
-    "defi-calcul":  {fond: "#e6f6f5", bord: "#08aaa5"},
-    "defi-conversions": {fond: "#eaf1fa", bord: "#f9bf3b"},
-    "splat":        {fond: "#ffffff", bord: "#be185d"},
-    "automatismes": {fond: "#eff6ff", bord: "#f58220"},
-    "soley":        {fond: "#ffffff", bord: "#241b4d"}
+    "cours":        {haut: "#2b74d6", bas: "#0b438f"},
+    "defi-tables":  {haut: "#1aa0e6", bas: "#0a5fa8"},
+    "coffres":      {haut: "#8d5a35", bas: "#4e2b14"},
+    "flash-anzan":  {haut: "#3c8296", bas: "#164355"},
+    "defi-calcul":  {haut: "#12a99b", bas: "#056760"},
+    "defi-conversions": {haut: "#ff9524", bas: "#c04a00"},
+    "splat":        {haut: "#ec4b8b", bas: "#a5134f"},
+    "automatismes": {haut: "#7a5bd0", bas: "#43278f"},
+    "soley":        {haut: "#2a1f5c", milieu: "#4a2560", bas: "#a34a66", arret: "50%"}
   };
-  const TEINTE_DEFAUT = {fond: "#ffffff", bord: "#08aaa5"};
+  const TEINTE_DEFAUT = {haut: "#12a99b", bas: "#056760"};
   const PORTES_LONGUES = ["cours", "splat"];
+  function poserTeinte(element, cle) {
+    const teinte = Object.prototype.hasOwnProperty.call(TEINTES, cle) ? TEINTES[cle] : TEINTE_DEFAUT;
+    element.style.setProperty("--haut", teinte.haut);
+    element.style.setProperty("--milieu", teinte.milieu || teinte.bas);
+    element.style.setProperty("--bas", teinte.bas);
+    element.style.setProperty("--arret", teinte.arret || "78%");
+  }
   // La couronne de Défi tables (le dessin de l'appli, defi_tables.html).
   const COURONNE = "M2 6.5 7.2 11 12 3l4.8 8L22 6.5 19.6 17H4.4Z M4.4 18.5h15.2v1.5H4.4Z";
 
   function dessinCouronne() {
-    const svg = elementSvg("svg", {width: "16", height: "14", viewBox: "0 0 24 20", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: COURONNE, fill: "currentColor"}));
-    return svg;
-  }
-  // Une perle du soroban (le dessin d'Anzan).
-  function dessinPerle() {
-    const svg = elementSvg("svg", {width: "16", height: "12", viewBox: "0 0 16 12", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: "M8 1v10", stroke: "#9fb4c4", "stroke-width": "1.4"}));
-    svg.append(elementSvg("rect", {x: "1", y: "3", width: "14", height: "6", rx: "3", fill: "#087a71"}));
-    return svg;
-  }
-  // Le coffre d'or (le dessin de Coffres magiques).
-  function dessinCoffre() {
-    const svg = elementSvg("svg", {width: "18", height: "18", viewBox: "8 12 30 26", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: "M9 20a14 9 0 0 1 28 0Z", fill: "#f6c13d", stroke: "#9a5b06", "stroke-width": "2", "stroke-linejoin": "round"}));
-    svg.append(elementSvg("rect", {x: "9", y: "20", width: "28", height: "16", rx: "2.5", fill: "#f6c13d", stroke: "#9a5b06", "stroke-width": "2"}));
-    svg.append(elementSvg("rect", {x: "19.5", y: "20.5", width: "7", height: "9", rx: "1.6", fill: "#ffe08a", stroke: "#9a5b06", "stroke-width": "1.6"}));
+    const svg = elementSvg("svg", {width: "20", height: "17", viewBox: "0 0 24 20", "aria-hidden": "true", focusable: "false"});
+    svg.append(elementSvg("path", {d: COURONNE, fill: "#ffd34d"}));
     return svg;
   }
   const texteCourt = valeur => (typeof valeur === "string" ? valeur.slice(0, 60) : "");
 
-  // L'insigne d'une porte : Défi tables, le rang (les étoiles, la couronne) ;
-  // Défi calcul, la ceinture ; Anzan, le grade Flash (choix 1 : le grade
-  // Colonne est sur la ligne du bas) ; Coffres, le plus haut niveau où un
-  // coffre est gagné. Rien quand rien n'est gagné (pas de « débutant »).
   const CLES_RANG = ["bronze", "argent", "or", "platine", "diamant", "legende", "etoiles"];
   // Une ceinture de Défi conversions, la forme de l'appli (AIDES.ceinture) :
-  // le tour de taille, le nœud, les deux pans. `rempli` : la part peinte, de
-  // gauche à droite (0 : blanche, en pointillés gris, pas encore). Couleur
-  // vérifiée (#rrggbb), sinon gris.
-  let numeroCeintureConv = 0;
-  function dessinCeintureConv(couleur, {rempli = 1, taille = 22} = {}) {
-    const NS = "http://www.w3.org/2000/svg";
-    const teinte = /^#[0-9a-f]{6}$/i.test(couleur || "") ? couleur : "#9aa7b1";
-    const part = Math.max(0, Math.min(1, Number.isFinite(Number(rempli)) ? Number(rempli) : 0));
-    const creer = (nom, attributs) => {
-      const n = document.createElementNS(NS, nom);
-      Object.keys(attributs).forEach(k => n.setAttribute(k, attributs[k]));
-      return n;
-    };
-    const svg = creer("svg", {"class": "ceinture-conv", viewBox: "-3 1 70 41", width: String(taille), height: String(Math.round(taille * 41 / 70)), "aria-hidden": "true", focusable: "false"});
-    const formes = () => [creer("path", {d: "M27 17L33 18.5L23.5 37.5L16.5 35.5Z"}), creer("path", {d: "M31 18.5L37 17L47.5 35.5L40.5 37.5Z"}),
-      creer("rect", {x: "2", y: "9", width: "60", height: "9", rx: "2.2"}), creer("rect", {x: "24.5", y: "5.5", width: "15", height: "15.5", rx: "3"})];
-    const groupe = attributs => { const g = creer("g", attributs); formes().forEach(f => g.append(f)); svg.append(g); };
-    groupe({fill: "#ffffff"});
-    if (part > 0) {
-      const id = `mgcc${(numeroCeintureConv = (numeroCeintureConv + 1) % 1000000)}`;
-      const clip = creer("clipPath", {id});
-      // (Relecture Codex de #1404 : la part se prend sur la largeur PEINTE,
-      // de x = 2 à x = 62 ; pleine, tout le dessin.)
-      clip.append(creer("rect", part >= 1 ? {x: "-3", y: "0", width: "70", height: "42"} : {x: "2", y: "0", width: (60 * part).toFixed(2), height: "42"}));
-      const defs = creer("defs", {});
-      defs.append(clip);
-      svg.append(defs);
-      groupe({fill: teinte, "clip-path": `url(#${id})`});
-    }
-    groupe(part > 0 ? {fill: "none", stroke: "#143451", "stroke-width": "1.7", "stroke-linejoin": "round"}
-      : {fill: "none", stroke: "#7f95a6", "stroke-width": "1.7", "stroke-linejoin": "round", "stroke-dasharray": "3 2.4"});
+  // le tour de taille, le nœud, les deux pans. Couleur vérifiée (#rrggbb),
+  // sinon blanche, la ceinture du départ.
+  function dessinCeintureConv(couleur, taille) {
+    const svg = elementSvg("svg", {"class": "ceinture-conv", viewBox: "0 4 64 35", width: String(taille), height: String(Math.round(taille * 35 / 64)), "aria-hidden": "true", focusable: "false"});
+    const g = elementSvg("g", {fill: /^#[0-9a-f]{6}$/i.test(couleur || "") ? couleur : "#ffffff", stroke: "#143451", "stroke-width": "1.7", "stroke-linejoin": "round"});
+    g.append(elementSvg("path", {d: "M27 17L33 18.5L23.5 37.5L16.5 35.5Z"}), elementSvg("path", {d: "M31 18.5L37 17L47.5 35.5L40.5 37.5Z"}),
+      elementSvg("rect", {x: "2", y: "9", width: "60", height: "9", rx: "2.2"}), elementSvg("rect", {x: "24.5", y: "5.5", width: "15", height: "15.5", rx: "3"}));
+    svg.append(g);
     return svg;
   }
+  const TAILLE_CEINTURE = 44;
+  const majuscule = mot => mot.charAt(0).toUpperCase() + mot.slice(1);
 
-  function insigneDe(cle, jauge) {
-    if (!jauge || typeof jauge !== "object") return null;
-    const insigne = document.createElement("span");
-    insigne.className = "insigne";
-    if (cle === "defi-tables" && jauge.rang && jauge.rang.niveau && CLES_RANG.includes(jauge.rang.cle)) {
-      const r = jauge.rang;
-      insigne.classList.add(r.cle);
-      if (r.cle === "legende") insigne.append(dessinCouronne(), document.createTextNode("Légende"));
-      else if (r.cle === "etoiles") insigne.append(document.createTextNode(texteCourt(r.nom)));
-      else {
-        const point = document.createElement("i");
-        point.setAttribute("aria-hidden", "true");
-        insigne.append(point, document.createTextNode(texteCourt(r.nom)));
-      }
-      insigne.setAttribute("aria-label", `Mon rang : ${texteCourt(r.lu || r.nom)}`);
-      return insigne;
-    }
-    const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
-    if (cle === "defi-calcul" && jauge.ceinture && CORE && typeof CORE.elementCeinture === "function") {
-      // Lot K1 : la ceinture de l'étage en cours, remplie quart par quart.
-      // (Lot K1b : six étages — la borne est celle du noyau, plus un 4 écrit ici.)
-      const n = Math.max(1, Math.min((CORE.CEINTURES || []).length - 1, Math.floor(Number(jauge.ceinture.n) || 1)));
-      const rempli = Math.max(0, Math.min(1, Number(jauge.ceinture.rempli) || 0));
-      const ceinture = CORE.CEINTURES && CORE.CEINTURES[n];
-      if (!ceinture) return null;
-      // (Correctif du 06/12/2026 : le nom dans son élément — un nom en deux
-      // mots, « blanche-jaune », « jaune-orange », s'efface sur une porte
-      // étroite, où il passait sur le dessin. Voir .insigne-nom.long.)
-      const nom = document.createElement("span");
-      nom.className = ceinture.court.includes("-") ? "insigne-nom long" : "insigne-nom";
-      nom.textContent = ceinture.court;
-      insigne.append(CORE.elementCeinture(document, n, {rempli, taille: 22}), nom);
-      insigne.setAttribute("aria-label", ceinture.nom);
-      return insigne;
-    }
-    if (cle === "defi-conversions" && jauge.ceintureConv && typeof jauge.ceintureConv.nom === "string") {
-      // Lot 5 : la ceinture en cours de Défi conversions et son nom (la
-      // couleur vient de la carte, pas du serveur). Retouches du 08/12/2026
-      // (Gwenaël, 07/12 : « c'est pas une petite ceinture, c'est la couleur
-      // qui est mise ») : une petite ceinture DESSINÉE, comme Défi calcul,
-      // remplie selon ses étoiles.
-      const c = jauge.ceintureConv;
-      const nom = document.createElement("span");
-      nom.className = "insigne-nom";
-      nom.textContent = texteCourt(c.nom);
-      // (Relecture Codex de #1404 : « Ceinture » dans le texte lu, caché à
-      // l'écran — un aria-label sur un span ne se lit pas partout.)
-      const lu = document.createElement("span");
-      lu.className = "a-lire-seul";
-      lu.textContent = "Ceinture ";
-      insigne.append(dessinCeintureConv(c.couleur, {rempli: c.rempli, taille: 22}), lu, nom);
-      return insigne;
-    }
-    if (cle === "flash-anzan" && jauge.grade) {
-      insigne.append(dessinPerle(), document.createTextNode(texteCourt(jauge.grade)));
-      insigne.setAttribute("aria-label", `Flash : ${texteCourt(jauge.grade)} réussi`);
-      return insigne;
-    }
-    if (cle === "coffres" && Number.isInteger(jauge.niveauGagne) && jauge.niveauGagne > 0) {
-      insigne.append(dessinCoffre(), document.createTextNode(`Niveau ${jauge.niveauGagne}`));
-      return insigne;
-    }
-    // Solèy (étape 3) : les petits soleils gagnés.
-    if (cle === "soley" && Number.isInteger(jauge.soleils) && jauge.soleils > 0) {
-      insigne.classList.add("soleils");
-      insigne.textContent = `☀ ${jauge.soleils}`;
-      insigne.setAttribute("aria-label", `${jauge.soleils} petit${jauge.soleils > 1 ? "s" : ""} soleil${jauge.soleils > 1 ? "s" : ""}`);
-      return insigne;
-    }
-    return null;
+  // Le monde de Solèy d'une jauge (elle peut venir de la copie de l'onglet :
+  // tout est revérifié), ou null.
+  function mondeSoley(jauge) {
+    const m = jauge && typeof jauge === "object" ? jauge.monde : null;
+    if (!m || typeof m !== "object" || typeof m.nom !== "string" || !m.nom) return null;
+    return {id: m.id, nom: texteCourt(m.nom)};
   }
 
-  // La ligne du bas : où l'élève en est, jamais une répétition de l'insigne.
-  // Une porte jamais ouverte n'a pas de ligne (choix de Gwenaël, 21/11).
+  // Le dessin d'une porte pour CET élève : son boulier, son monde de Solèy.
+  function dessinDePorte(cle, jauge) {
+    if (cle === "flash-anzan") return boulier(jauge && jauge.jours);
+    const monde = cle === "soley" ? mondeSoley(jauge) : null;
+    return monde ? medaillonSoley(monde.id) : icone(cle);
+  }
+
+  // La ligne sous le nom : UNE information, avec sa petite image. Rien pour
+  // une appli jamais ouverte (choix de Gwenaël, 21/11), sauf Solèy, un jeu en
+  // récompense, qui dit ce qu'on y fait.
   function ligneDe(cle, jauge, nCours) {
     const ligne = document.createElement("span");
     ligne.className = "porte-ligne";
-    if (cle === "cours") { ligne.textContent = nCours > 1 ? `${nCours} chapitres` : "1 chapitre"; return ligne; }
-    if (!jauge || typeof jauge !== "object") return ligne;
-    // La semaine d'un gain (lot S3) : le gain, en vert, à la place de la ligne.
-    if (typeof jauge.gain === "string" && jauge.gain) {
-      ligne.classList.add("gain");
-      ligne.textContent = jauge.gain;
+    // `avant` et `apres` : dits au lecteur d'écran seulement (« Ceinture »
+    // devant « Jaune »), le dessin les dit à l'œil.
+    const ecrire = (texte, avant = "", apres = "") => {
+      [[avant, true], [texte, false], [apres, true]].filter(([mots]) => mots).forEach(([mots, cache]) => {
+        const mot = document.createElement("span");
+        if (cache) mot.className = "a-lire-seul";
+        mot.textContent = mots;
+        ligne.append(mot);
+      });
       return ligne;
-    }
-    if (cle === "coffres" && Number.isInteger(jauge.niveau)) {
-      ligne.classList.add("avec-dessin");
-      ligne.append(coffresDuNiveau(Math.max(0, Math.min(3, jauge.coffres || 0))));
-      if (jauge.cles) {
-        const cles = document.createElement("span");
-        cles.className = "cle";
-        cles.textContent = texteCourt(jauge.cles);
-        ligne.append(cles);
+    };
+    if (cle === "cours") return ecrire(nCours > 1 ? `${nCours} chapitres` : "1 chapitre");
+    if (!jauge || typeof jauge !== "object") return cle === "soley" ? ecrire("Partage les rayons du soleil") : ligne;
+    if (cle === "defi-tables") {
+      const r = jauge.rang;
+      if (!r || !r.niveau || !CLES_RANG.includes(r.cle)) return ligne;
+      if (r.cle === "legende") { ligne.append(dessinCouronne()); return ecrire("Légende", "Mon rang : "); }
+      if (r.cle !== "etoiles") {
+        const medaille = document.createElement("span");
+        medaille.className = `medaille ${r.cle}`;
+        medaille.setAttribute("aria-hidden", "true");
+        ligne.append(medaille);
       }
+      return ecrire(texteCourt(r.nom), r.cle === "etoiles" ? `Mon rang : ${texteCourt(r.lu)} ` : "Mon rang : ");
+    }
+    if (cle === "coffres") {
+      // Le plus haut niveau atteint : un coffre gagné, ou la partie en cours.
+      const niveau = Math.max(...[jauge.niveauGagne, jauge.niveau].map(n => (Number.isInteger(n) ? n : 0)));
+      return niveau > 0 ? ecrire(`Niveau ${niveau}`) : ligne;
+    }
+    if (cle === "flash-anzan") {
+      const jours = Number.isInteger(jauge.jours) && jauge.jours > 0 ? `${jauge.jours} jour${jauge.jours > 1 ? "s" : ""}` : "";
+      const grade = texteCourt(jauge.grade) || texteCourt(jauge.colonne);
+      return ecrire([grade, jours].filter(Boolean).join(" · "), "", jours ? " d’entraînement" : "");
+    }
+    if (cle === "defi-calcul") {
+      const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
+      const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
+      const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
+      if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
+      ligne.append(CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
+      return ecrire(majuscule(ceinture.court), "Ceinture ");
+    }
+    if (cle === "defi-conversions") {
+      // La plus haute ceinture gagnée ; aucune : la blanche du départ, même
+      // pour un élève qui n'a encore rien fait.
+      if (!Array.isArray(jauge.ceinturesConv)) return ligne;
+      const gagnees = jauge.ceinturesConv.filter(x => x && x.gagnee);
+      const portee = gagnees[gagnees.length - 1];
+      const nom = portee ? texteCourt(portee.nom) : "blanche";
+      ligne.append(dessinCeintureConv(portee ? portee.couleur : "#ffffff", TAILLE_CEINTURE));
+      return ecrire(majuscule(nom), "Ceinture ");
+    }
+    if (cle === "splat") {
+      if (!Array.isArray(jauge.mondes)) return ligne;
+      // Les six mondes, à faire dans l'ordre qu'on veut : on les montre tous.
+      const mondes = document.createElement("span");
+      mondes.className = "mondes";
+      mondes.setAttribute("role", "img");
+      mondes.setAttribute("aria-label", jauge.mondes
+        .map(monde => `Monde ${monde.numero} : ${ETATS_MONDE[monde.etat] || ETATS_MONDE.vide}`).join(", "));
+      jauge.mondes.forEach(monde => mondes.append(pastilleMonde(monde)));
+      ligne.append(mondes);
       return ligne;
     }
-    if (cle === "flash-anzan") { ligne.textContent = jauge.colonne ? `Colonne : ${texteCourt(jauge.colonne)}` : texteCourt(jauge.texte); return ligne; }
-    if (cle === "defi-calcul" && jauge.fait) {
-      // (Lot K1 : les étoiles de l'étage en cours, comme sur l'accueil de l'appli.)
-      ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
-      return ligne;
+    if (cle === "soley") {
+      const monde = mondeSoley(jauge);
+      const n = Number.isInteger(jauge.soleils) && jauge.soleils > 0 ? jauge.soleils : 0;
+      return ecrire([monde ? monde.nom : "", n ? `☀\u00a0${n}` : ""].filter(Boolean).join(" · "), "", n ? ` soleil${n > 1 ? "s" : ""}` : "");
     }
-    if (cle === "defi-conversions" && Number.isInteger(jauge.total) && jauge.total > 0) {
-      // (Retouches du 08/12/2026 : toutes les étoiles de la carte, « 0 étoile
-      // sur 63 » aussi.)
-      ligne.textContent = `${jauge.fait} étoile${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}`;
-      return ligne;
-    }
-    if (cle === "splat" && jauge.fait) {
-      ligne.textContent = `${jauge.fait} étape${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}` + (jauge.bonus ? ` · ${texteCourt(jauge.bonus)}` : "");
-      return ligne;
-    }
-    if (typeof jauge.compte === "string") ligne.textContent = jauge.compte;
-    return ligne;
+    return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
+  }
+
+  // Un progrès cette semaine (lot S3 : une table passée, un monde fini, un
+  // grade, des étoiles) : une petite flèche en haut à droite ; le lecteur
+  // d'écran et la souris disent lequel.
+  function progresDe(jauge) {
+    const gain = jauge && typeof jauge === "object" && typeof jauge.gain === "string" ? texteCourt(jauge.gain.replace(/^↑\s*/, "")) : "";
+    if (!gain) return null;
+    const badge = document.createElement("span");
+    badge.className = "progres";
+    badge.setAttribute("role", "img");
+    badge.setAttribute("aria-label", gain);
+    badge.setAttribute("title", gain);
+    const svg = elementSvg("svg", {width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true", focusable: "false"});
+    svg.append(elementSvg("path", {d: "M7 12V2.6M2.8 6.6L7 2.4L11.2 6.6", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round"}));
+    badge.append(svg);
+    return badge;
   }
 
   // Solèy (étape 3, 18/12/2026) : une porte que le serveur dit FERMÉE
@@ -2098,9 +2056,7 @@ try {
     porte.className = fermee ? "porte fermee" : "porte";
     // La clé vient du catalogue du serveur, pas de l'élève.
     porte.dataset.cle = appli.cle;
-    const teinte = Object.prototype.hasOwnProperty.call(TEINTES, appli.cle) ? TEINTES[appli.cle] : TEINTE_DEFAUT;
-    porte.style.setProperty("--porte-fond", teinte.fond);
-    porte.style.setProperty("--porte-bord", teinte.bord);
+    poserTeinte(porte, appli.cle);
     if (fermee) {
       porte.setAttribute("aria-disabled", "true");
     } else if (appli.cle === "cours") { porte.id = "cours-lien"; porte.href = "#cours"; }
@@ -2110,42 +2066,24 @@ try {
       porte.href = adresseAppli(appli, donnees.billet || "");
       porte.addEventListener("click", event => ouvrirAppli(event, porte, appli, code, donnees.billet || ""));
     }
-    porte.innerHTML = icone(appli.cle);
+    porte.innerHTML = dessinDePorte(appli.cle, jauge);
     const textes = document.createElement("span");
     textes.className = "porte-textes";
     const nom = document.createElement("strong");
     nom.className = "porte-nom";
     nom.textContent = appli.nom;
+    let ligne;
     if (fermee) {
       // La phrase à la place de la ligne : « Solèy s'ouvre après ta séance
-      // de Défi calcul. » Ce qui est déjà gagné reste en insigne.
-      const ligne = document.createElement("span");
+      // de Défi calcul. »
+      ligne = document.createElement("span");
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
-      textes.append(nom, ligne);
-    } else textes.append(nom, ligneDe(appli.cle, jauge, nCours));
+    } else ligne = ligneDe(appli.cle, jauge, nCours);
+    textes.append(nom, ligne);
     porte.append(textes);
-    if (appli.cle === "splat" && jauge && Array.isArray(jauge.mondes)) {
-      const mondes = document.createElement("span");
-      mondes.className = "mondes";
-      mondes.setAttribute("role", "img");
-      mondes.setAttribute("aria-label", jauge.mondes
-        .map(monde => `Monde ${monde.numero} : ${ETATS_MONDE[monde.etat] || ETATS_MONDE.vide}`).join(", "));
-      jauge.mondes.forEach(monde => mondes.append(pastilleMonde(monde)));
-      porte.append(mondes);
-    }
-    if (appli.cle === "defi-conversions" && jauge && Array.isArray(jauge.ceinturesConv)) {
-      // (Retouches du 08/12/2026 : les six ceintures, pleines si gagnées.)
-      const rang = document.createElement("span");
-      rang.className = "ceintures-conv";
-      rang.setAttribute("role", "img");
-      rang.setAttribute("aria-label", jauge.ceinturesConv
-        .map(x => `ceinture ${texteCourt(x.nom)} ${x.gagnee ? "gagnée" : "pas encore gagnée"}`).join(", "));
-      jauge.ceinturesConv.forEach(x => rang.append(dessinCeintureConv(x.couleur, {rempli: x.rempli, taille: 22})));
-      porte.append(rang);
-    }
-    const insigne = insigneDe(appli.cle, jauge);
-    if (insigne) porte.append(insigne);
+    const progres = fermee ? null : progresDe(jauge);
+    if (progres) porte.append(progres);
     li.append(porte);
     return li;
   }
@@ -2263,6 +2201,7 @@ try {
       carte.classList.remove("avec-chemin");
       chemin.hidden = true;
       $("jour-icone").innerHTML = CHECK_BLANC;
+      $("jour-icone").classList.remove("teinte");
       $("jour-nom").textContent = "C’est fait !";
       $("jour-sous").textContent = "Pour aujourd’hui, à toi de choisir.";
       bouton.hidden = true;
@@ -2282,7 +2221,9 @@ try {
     faitsDuJour.hidden = true;
     bouton.hidden = false;
     const appli = reste[0];
-    $("jour-icone").innerHTML = icone(appli.cle);
+    $("jour-icone").innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);
+    $("jour-icone").classList.add("teinte");
+    poserTeinte($("jour-icone"), appli.cle);
     $("jour-nom").textContent = appli.nom;
     $("jour-sous").textContent = sousTitre(appli, jauges[appli.cle] || null, nCours);
     if (appli.cle === "cours") {

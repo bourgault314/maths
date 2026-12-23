@@ -60,7 +60,7 @@ JS_COHERENCE = """
   const dirOk = d => Number.isInteger(d) && d >= 0 && d <= 3;
   const frOk = f => Array.isArray(f) && f.length === 2 &&
     Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[1] >= 1;
-  if (LV.length !== 88) fails.push(`LV.length=${LV.length} au lieu de 88`);
+  if (LV.length !== 91) fails.push(`LV.length=${LV.length} au lieu de 91`);
   const cles = new Set();
   LV.forEach((L, i) => {
     const nom = `${i}:${L.name}`;
@@ -139,34 +139,30 @@ JS_SOLUTIONS = """
 """
 
 # ---------------------------------------------------------------------------
-# T4 — une passe étroite bloque un rayon trop épais (« Les demi-tunnels »)
+# T4 — une passe étroite bloque un rayon trop épais (« Trop gros pour passer »)
 # ---------------------------------------------------------------------------
 JS_PASSE = """
 () => {
   const S = window.SOLEY;
-  const i = S.LV.findIndex(l => l.name === 'Les demi-tunnels');
-  if (i < 0) return { erreur: 'niveau « Les demi-tunnels » introuvable' };
+  const i = S.LV.findIndex(l => l.name === 'Trop gros pour passer');
+  if (i < 0) return { erreur: 'niveau « Trop gros pour passer » introuvable' };
   const L = S.LV[i];
   S.openLevel(i);
-  // Contournement : le rayon ENTIER envoyé dans la galerie malgré les passes.
-  S.state.placed = {
-    '2,4': { def: L.tools[2], ti: 2 },
-    '2,6': { def: L.tools[3], ti: 3 },
-    '8,6': { def: L.tools[4], ti: 4 },
-    '8,4': { def: L.tools[1], ti: 1 },
-  };
+  // Le rayon ENTIER envoyé droit sur la passe.
+  const ti = L.tools.findIndex(t => t.t === 'b' && t.in === 2 && t.out === 1);
+  S.state.placed = { '3,3': { def: L.tools[ti], ti } };
   const contour = S.simulate();
   const gates = L.gates.map(g => [g.x, g.y]);
   // Le rayon 1/1 doit être tronqué une demi-case avant une passe.
   const tronque = contour.segs.some(sg =>
     sg.val[0] === 1 && sg.val[1] === 1 &&
     gates.some(([gx, gy]) => Math.abs(sg.x2 - gx) + Math.abs(sg.y2 - gy) === 0.5));
-  // Solution de référence : les demi-rayons passent, la maison reçoit 1.
+  // Solution de référence : le sixième passe, les deux cases sont servies.
   S.state.placed = {};
   L.sol.forEach(([ti, x, y]) => { S.state.placed[x + ',' + y] = { def: L.tools[ti], ti }; });
   const voulu = S.simulate();
   const demiPasse = voulu.segs.some(sg =>
-    sg.val[0] === 1 && sg.val[1] === 2 &&
+    sg.val[0] === 1 && sg.val[1] === 6 &&
     gates.some(([gx, gy]) => sg.y1 === gy && sg.y2 === gy &&
       Math.min(sg.x1, sg.x2) < gx && Math.max(sg.x1, sg.x2) > gx));
   S.openLevel(0);
@@ -265,7 +261,7 @@ def principal():
         # T2 + T3 — les 70 solutions gagnent, tous les fruits sont ramassés
         res = page.evaluate(JS_SOLUTIONS)
         perdants = [r["nom"] for r in res if not r["gagne"]]
-        section("T2 solve(i) gagne pour les 88 niveaux", not perdants,
+        section("T2 solve(i) gagne pour les 91 niveaux", not perdants,
                 f"{len(res)} solutions jouées" if not perdants else "perdants : " + ", ".join(perdants))
         sans_fruit = [r["nom"] for r in res if r["fruitsPris"] != r["fruitsTotal"]]
         total_fruits = sum(r["fruitsTotal"] for r in res)
@@ -373,8 +369,8 @@ def principal():
         # T8a — seuils de déblocage : ⌈5/8 des niveaux du monde précédent⌉
         # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 11 dont 2 défis → forêt à 6 ;
         #  forêt 11 dont 3 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
-        seuils = page.evaluate("() => window.SOLEY.LV.length === 88 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
-        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 6, 5, 5],
+        seuils = page.evaluate("() => window.SOLEY.LV.length === 91 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
+        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 5, 5],
                 f"{seuils}")
 
         # T8b — sauvegarde vierge : seul Le lagon est ouvert
@@ -478,7 +474,7 @@ def principal():
           return { sansCours: !('cours' in brut), niveaux: window.SOLEY.LV.length };
         }""")
         section("T9 vieille sauvegarde (sans champ cours) chargée sans erreur ni migration",
-                vieux["sansCours"] and vieux["niveaux"] == 88, "")
+                vieux["sansCours"] and vieux["niveaux"] == 91, "")
         ctx4.close()
 
         # T8e — mode classe : tout est ouvert, badge visible
