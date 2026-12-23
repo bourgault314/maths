@@ -542,6 +542,12 @@
   // de version 35 existe, elle ne la lit ni ne la remplace (« Page
   // ancienne » ; le serveur, déposé avant la page, garde « version_min » 29),
   // et sa case de l'appareil garde sa clé (CLE_STOCKAGE_34).
+  // Lot « heures et durées » (23/12/2026 ; choix de Gwenaël du 23/12), dans la
+  // MÊME version 35 : le module H1, neuf étoiles (deux au CE1, au CE2, au CM1
+  // et en 6e, une au CM2). Tout ce qui précède vaut aussi pour lui
+  // (viderNeuves34, NIVEAUX_34, garderQuartsAvant35) ; le CE1, le CM2 et la 6e
+  // s'ajoutent à ETAGES_34. Au journal des calculs ratés, un calcul s'y garde
+  // par son écriture et ses nombres, « H6;532;697 ».
   const VERSION = 35;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
@@ -695,7 +701,9 @@
     // les places réservées de la première.
     S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1,
     // Lot « les mots et le choix de l'opération » (version 35).
-    O1: 4, O2: 3
+    O1: 4, O2: 3,
+    // Lot « heures et durées » (même version 35).
+    H1: 9
   });
   // La table de la version 34, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
   // à relire une copie d'avant le lot « les mots et le choix de
@@ -2131,12 +2139,20 @@
   // Le même lot — G9 : le CE2 gagne deux étoiles, le CM1 deux, la 5e deux, la
   // 4e une ; un élève qui remplissait l'une de ces ceintures garde le
   // remplissage qu'il voyait sur les étoiles de la version 34 (FIGÉES).
+  // (Lot « heures et durées » : le CE1, le CM2 et la 6e aussi.)
   const ETAGES_34 = Object.freeze({
+    2: Object.freeze(["A10-4", "A10-5", "A4-3", "A11-1", "A11-4", "A7-1", "A2-6", "A3-5", "A2-2", "A2-3", "A3-2", "A5-5", "A6-1", "M1-3", "M1-9", "M4-3", "M4-4",
+      "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M4-2", "M8-1", "F8-1", "F8-2"]),
     3: Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1", "A5-2", "A6-2", "A5-3", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13", "M2-1", "M3-1", "M5-1",
       "M5-2", "M6-1", "M6-2", "M8-2", "F6-1", "F9-1"]),
     4: Object.freeze(["A6-3", "A3-3", "A7-3", "A4-4", "A8-2", "A2-4", "A2-5", "M2-2", "M7-1", "M3-2", "M7-2", "M8-3", "M10-1", "P7-3", "M11-1", "M12-1", "M11-2",
       "D1-1", "D2-1", "D3-1", "F1-1", "F1-4", "D1-2", "D4-1", "F2-1", "F5-1", "F6-2", "F5-2", "F3-1", "F3-2", "F8-3", "F9-2", "C1-1", "C3-1",
       "C3-2"]),
+    5: Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1", "M3-3", "M7-3", "M10-2", "D9-1", "D9-2", "M13-1", "M13-2", "M12-2", "M13-3", "P7-4", "D2-2", "D3-2", "D1-3",
+      "D2-3", "D3-3", "F1-2", "D6-1", "D4-2", "D5-1", "D6-2", "D4-3", "D7-1", "N2-1", "D8-1", "D8-2", "D8-3", "D8-4", "D8-5", "F2-2", "F6-3",
+      "F6-4", "F9-3", "F3-3", "F4-1", "F11-1", "F4-2", "C1-2", "C3-3", "C1-3", "C4-1", "C4-2"]),
+    6: Object.freeze(["N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "D14-3", "M9-1", "M10-3",
+      "M12-3", "M9-2", "M11-3", "F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1", "P7-1", "P1-1", "P1-4", "P2-1"]),
     7: Object.freeze(["R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "C2-2", "C2-3", "C2-4", "C5-1", "X1-1", "X1-2", "X1-3", "M4-9", "D11-2",
       "D13-1", "D15-1", "D15-2", "D14-2", "N1-3", "F10-2", "P1-2", "P2-2", "P7-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"]),
     8: Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "R8-1", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4", "X2-1", "X2-2",
@@ -5925,6 +5941,9 @@
     if (rangModule < 0 || !Number.isInteger(n) || n < 1 || n > NIVEAUX[module]) return null;
     if (!Object.values(ACTIVITES).includes(activite)) return null;
     if (module === "O2") texte = duNoyau("problemeCourt", texte) || "";
+    // (Lot « heures et durées » : « De 8 h 52 à 11 h 37 : □ h □ min » ne tient
+    // pas dans une rangée ; le journal garde « H6;532;697 ».)
+    if (module === "H1") texte = duNoyau("dureeCourte", texte) || "";
     const jour = dateOuNull(aujourdhui);
     if (!jour) return null;
     if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
@@ -6094,6 +6113,8 @@
       const rang = i;
       const m = String(morceaux[i++] || "").replace(/^-/, "−");
       if (!m) return "?";
+      // (Lot « heures et durées » : « 9 h 05 », les minutes à deux chiffres.)
+      if (rang === 1 && modele.replace(/\u00a0/g, " ") === "□ h □") return m.padStart(2, "0");
       if (sens) return rang === 0 ? (["", "<", "⩽", ">", "⩾"][Number(m)] || "?") : m;
       if (!/[\d𝑥²³□)]\s+$/u.test(modele.slice(0, place))) return m;
       return m.startsWith("−") ? `− ${m.slice(1)}` : `+ ${m}`;
@@ -6102,7 +6123,7 @@
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
       const garde = ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee)));
-      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : garde;
+      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : /^H\d+;/.test(garde) ? duNoyau("dureeEntiere", garde) || "" : garde;
       return {
         module: CODES[Math.floor(r[RATES.etoile] / 100)],
         niveau: r[RATES.etoile] % 100,

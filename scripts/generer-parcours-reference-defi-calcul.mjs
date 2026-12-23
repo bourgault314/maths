@@ -69,9 +69,9 @@ export function ratesComplets({pire = false} = {}) {
   let p = PARCOURS.creerParcours();
   if (pire) {
     const neufs = "9".repeat(PARCOURS.RATES.calcul * PARCOURS.RATES.parNombre);
-    // (Lot « mots et opérations » : les étoiles O gardent leur calcul en
-    // quelques nombres, jamais à la plus grande largeur.)
-    const dernier = PARCOURS.CODES.filter(code => !/^O\d/.test(code)).pop();
+    // (Lots « mots et opérations », « heures et durées » : les étoiles O et H
+    // gardent leur calcul en quelques nombres, jamais à la plus grande largeur.)
+    const dernier = PARCOURS.CODES.filter(code => !/^[OH]\d/.test(code)).pop();
     for (let i = 0; i < PARCOURS.RATES.garder; i += 1) {
       p = PARCOURS.noterRate(p, {module: dernier, niveau: PARCOURS.NIVEAUX[dernier], texte: neufs, ecrit: "9".repeat(9), attendue: "9".repeat(8) + String(i % 10),
         activite: PARCOURS.ACTIVITES.retour}, {aujourdhui: "2047-05-20", minute: 1439});

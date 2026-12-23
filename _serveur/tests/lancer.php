@@ -7909,14 +7909,14 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // 2 400 clés, 44 888 octets ; le pire cas 2 812 clés, 77 389 octets ; le majorant 2 812 clés, 82 676 octets.
     // Lot « le carnet de l'année » (version 30) : `carnet` (une clé de plus, 300 jours de quatre nombres) :
     // 2 401 clés, 46 124 octets ; le pire cas 2 813 clés, 83 100 octets ; le majorant 2 813 clés, 88 387 octets.
-    egal(48881, strlen($attendu), 'la référence versionnée, sans le prénom : 48 050 octets (46 175 avant la version 35 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
+    egal(49572, strlen($attendu), 'la référence versionnée, sans le prénom : 48 050 octets (46 175 avant la version 35 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
         elseif (is_array($valeur)) { foreach ($valeur as $element) $compter($element); }
     };
     $compter(json_decode($attendu, false));
-    egal(2553, $cles, 'la référence versionnée, sans le prénom : 2 505 clés (2 402 avant la version 35 ; 2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 239 avant la version 27 ; 2 216 avant la version 26)');
+    egal(2577, $cles, 'la référence versionnée, sans le prénom : 2 505 clés (2 402 avant la version 35 ; 2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 239 avant la version 27 ; 2 216 avant la version 26)');
     vrai(strlen($attendu) > 15000, 'la référence est bien un parcours complet');
 });
 
@@ -11504,9 +11504,9 @@ function calcul_a_cles(int $cles): stdClass
 // La même, amenée à EXACTEMENT $octets octets (JSON enregistré), sans une
 // clé de plus : des dates au bout des listes `e` (13 octets : ",\"AAAA-MM-JJ\""),
 // des 0 au bout des listes `g` (2 octets), puis un 0 changé en 10 (1 octet).
-function calcul_a_octets(int $octets, int $cles = 2553): stdClass
+function calcul_a_octets(int $octets, int $cles = 2577): stdClass
 {
-    $p = $cles === 2553 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
+    $p = $cles === 2577 ? filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false)) : calcul_a_cles($cles);
     $taille = fn() => strlen(json_encode($p, JSON_UNESCAPED_UNICODE));
     foreach (get_object_vars($p->modules) as $module) {
         while (count($module->e) < PROGRESSION_LISTE_MAX && $taille() + 13 <= $octets - 2) $module->e[] = '2026-11-29';
@@ -11579,7 +11579,7 @@ verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 100 000
         egal($attendu, limites_depassees('defi-tables', $t, json_encode($t)), "Défi tables à $cles clés");
     }
     // Le compte est celui du moteur (mesurer) : la référence, sans le prénom, 2 123 (2 031 avant la version 21, 1 870 avant la version 20, 1 755 avant la version 19, 1 754 avant la version 18, 1 679 avant la version 16).
-    egal(2553, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 402 clés, comme le moteur les compte (2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 216 avant la version 26 ; 2 215 avant la version 25)');
+    egal(2577, compter_cles(filtrer_progression('defi-calcul', json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-calcul.json'), false))), 'la référence : 2 402 clés, comme le moteur les compte (2 401 avant la version 32 ; 2 400 avant la version 30 ; 2 216 avant la version 26 ; 2 215 avant la version 25)');
 });
 
 verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, « trop_gros »), la progression, sa copie d'avant et la version du jour intactes ; un 2e appareil relit l'état d'avant ; juste sous la limite : enregistré et relu à l'identique", function () use (&$jetonS1) {
@@ -11645,7 +11645,7 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
 
     // Un corps trop gros (plus de 104 000 octets depuis le lot « journal des étoiles » ; 64 000 avant) : refusé de même,
     // avant même d'être lu.
-    $gros = json_decode(json_encode(calcul_a_cles(2553)), true);
+    $gros = json_decode(json_encode(calcul_a_cles(2577)), true);
     $gros['bourre'] = str_repeat('x', 104001);
     $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 104 000 octets');
     // Entre les deux : une clé inconnue de 24 000 octets ne coûte rien (retirée), la progression passe. (La
@@ -11686,12 +11686,12 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     require_once dirname(__DIR__) . '/public/lib/progression.php';
     $texte = trim((string)file_get_contents(__DIR__ . '/parcours-pire-defi-calcul.json'));
     $pire = json_decode($texte, false);
-    egal(2973, compter_cles($pire), '2 973 clés (2 814 avant la version 34 ; comme le moteur les compte ; 2 813 avant la version 32, les 20 points ; 2 812 avant la version 30 ; autant au lot « la proportionnalité au CM1 et au CM2 » ; 2 623 avant la version 27 ; 2 596 avant la version 26 ; 2 595 avant la version 25 ; 2 487 avant la version 24 ; 2 379 avant la version 21 ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
-    egal(87833, strlen($texte), '87 833 octets (83 671 avant la version 34 ; 83 100 avant la version 32, les 20 points de « Je fais le point » ; 77 389 avant la version 30, le carnet de 300 jours ; 77 253 avant la version 28 ; 73 997 avant la version 27 ; 73 305 avant la version 26 ; lot « journal des étoiles » : 100 calculs ratés, 2 000 nombres au journal des étoiles ; 49 794 avant la version 25 ; 48 249 avant la version 24 ; 47 113 avant la version 21 ; 44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
+    egal(3001, compter_cles($pire), '2 973 clés (2 814 avant la version 34 ; comme le moteur les compte ; 2 813 avant la version 32, les 20 points ; 2 812 avant la version 30 ; autant au lot « la proportionnalité au CM1 et au CM2 » ; 2 623 avant la version 27 ; 2 596 avant la version 26 ; 2 595 avant la version 25 ; 2 487 avant la version 24 ; 2 379 avant la version 21 ; 2 190 avant la version 20 ; 2 055 avant la version 19 ; 2 054 avant la version 18 ; 1 979 avant la version 16)');
+    egal(88739, strlen($texte), '87 833 octets (83 671 avant la version 34 ; 83 100 avant la version 32, les 20 points de « Je fais le point » ; 77 389 avant la version 30, le carnet de 300 jours ; 77 253 avant la version 28 ; 73 997 avant la version 27 ; 73 305 avant la version 26 ; lot « journal des étoiles » : 100 calculs ratés, 2 000 nombres au journal des étoiles ; 49 794 avant la version 25 ; 48 249 avant la version 24 ; 47 113 avant la version 21 ; 44 093 avant la version 20 ; 43 495 avant le lot « le jour validé », 60 jours de travail ; 42 037 avant la version 19 ; 41 887 avant la minute du correctif V3 ; 37 527 avant la version 18 ; 36 303 avant la version 17 ; 34 479 avant la version 16)');
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
     $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
-    egal([2973, 93208], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 917 clés, 92 144 octets (2 814 et 88 958 avant la version 35 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
+    egal([3001, 94213], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 2 917 clés, 92 144 octets (2 814 et 88 958 avant la version 35 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
     egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];

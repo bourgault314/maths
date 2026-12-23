@@ -152,6 +152,42 @@
       {n: 1, nom: "Le quotient", axes: ["sorte 0"]},
       {n: 2, nom: "Somme, différence, produit", axes: ["sorte 1", "sorte 2", "sorte 3"], exemple: "Le produit de 12 par 4 = □", graine: 1}
     ],
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-2": [
+      {n: 1, nom: "J’ajoute des quarts d’heure", axes: ["sorte 0"], exemple: "un quart d’heure + une demi-heure = □ min", graine: 1},
+      {n: 2, nom: "Dans la même heure", axes: ["sorte 1"]},
+      {n: 3, nom: "Je passe par l’heure pile", axes: ["sorte 2"], exemple: "De 15 h 45 à 16 h 15 : □ min", graine: 1},
+      {n: 4, nom: "Des heures entières", axes: ["sorte 3"], exemple: "De midi à 20 h : □ h", graine: 1}
+    ],
+    "H1-3": [
+      {n: 1, nom: "Des heures aux minutes", axes: ["sorte 0"]},
+      {n: 2, nom: "Des minutes aux heures", axes: ["sorte 1"], exemple: "130 min = □ h □ min", graine: 1}
+    ],
+    "H1-4": [
+      {n: 1, nom: "Dans la même heure", axes: ["sorte 0"], exemple: "De 8 h 30 à 8 h 50 : □ min", graine: 1},
+      {n: 2, nom: "Jusqu’à l’heure pile", axes: ["sorte 1"], exemple: "De 8 h 35 à 9 h : □ min", graine: 1},
+      {n: 3, nom: "Je passe par l’heure pile", axes: ["sorte 2"]}
+    ],
+    "H1-5": [
+      {n: 1, nom: "Moins d’une heure", axes: ["sorte 0"]},
+      {n: 2, nom: "Plus d’une heure", axes: ["sorte 1"], exemple: "De 8 h 52 à 11 h 37 : □ h □ min", graine: 1}
+    ],
+    "H1-6": [
+      {n: 1, nom: "J’ajoute des minutes", axes: ["sorte 0"], exemple: "7 h 43 + 52 min = □ h □", graine: 1},
+      {n: 2, nom: "J’ajoute des heures et des minutes", axes: ["sorte 1"], exemple: "7 h 43 + 1 h 34 min = □ h □", graine: 1},
+      {n: 3, nom: "Je recule", axes: ["sorte 2"], exemple: "10 h 10 − 15 min = □ h □", graine: 1}
+    ],
+    "H1-7": [
+      {n: 1, nom: "Des minutes aux secondes", axes: ["sorte 0", "sorte 3"]},
+      {n: 2, nom: "Des secondes aux minutes", axes: ["sorte 1"], exemple: "200 s = □ min □ s", graine: 1},
+      {n: 3, nom: "J’ajoute deux durées", axes: ["sorte 2"], exemple: "2 min 45 s + 1 min 30 s = □ min □ s", graine: 1}
+    ],
+    "H1-9": [
+      {n: 1, nom: "Une durée en minutes", axes: ["sorte 0"], exemple: "17 h 40 + 110 min = □ h □", graine: 1},
+      {n: 2, nom: "Plusieurs fois une durée", axes: ["sorte 1"], exemple: "4 × 1 h 20 min = □ h □ min", graine: 1},
+      {n: 3, nom: "Des heures à virgule", axes: ["sorte 2"], exemple: "2,25 h = □ h □ min", graine: 1},
+      {n: 4, nom: "Des heures aux jours", axes: ["sorte 3"], exemple: "50 h = □ j □ h", graine: 1}
+    ],
     "O1-3": [
       {n: 1, nom: "Sans parenthèses", axes: ["cas nm-somme sans", "cas nm-diff sans"]},
       {n: 2, nom: "Avec des parenthèses", axes: ["cas nm-somme avec", "cas nm-diff avec", "cas nm-produit avec", "cas nm-quotient avec"], exemple: "(7 + 4) × 5 est □", graine: 1}
@@ -443,7 +479,7 @@
     "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
-  const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
+  const PILES = Object.freeze([["horloge", "Horloge"], ["temps", "Axe"], ["paquets", "Barre"], ["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
     ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"], ["accolade", "Accolade"], ["schema", "Barres"]]);
   // (Un schéma dit son nom : « Rectangle » pour un produit.)
   const nomDuSchema = image => (((image && image.blocs) || []).find(b => b && b.schema && b.schema.nom) || {schema: {}}).schema.nom || "";
@@ -459,7 +495,7 @@
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
+  const RANGS = ["Horloge", "Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Axe", "Tableau"];
   const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance
