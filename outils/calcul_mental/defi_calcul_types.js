@@ -134,10 +134,10 @@
       {n: 3, nom: "÷ 0,25", axes: ["sorte 2"], exemple: "1,5 ÷ 0,25 = □", graine: 1}
     ],
     "D14-2": [
-      {n: 1, nom: "Diviser", axes: ["sorte 3"], exemple: "8 ÷ 0,25 = □", graine: 2},
-      {n: 2, nom: "Ajouter", axes: ["sorte 0"]},
-      {n: 3, nom: "Soustraire", axes: ["sorte 1"], exemple: "7,61 − 5,4 = □", graine: 6},
-      {n: 4, nom: "Multiplier", axes: ["sorte 2"], exemple: "1,1 × 0,4 = □", graine: 2}
+      {n: 1, nom: "Ajouter", axes: ["sorte 0"]},
+      {n: 2, nom: "Soustraire", axes: ["sorte 1"], exemple: "7,61 − 5,4 = □", graine: 6},
+      {n: 3, nom: "Multiplier", axes: ["sorte 2"], exemple: "1,1 × 0,4 = □", graine: 2},
+      {n: 4, nom: "Diviser", axes: ["sorte 3"], exemple: "8 ÷ 0,25 = □", graine: 2}
     ],
     "N1-3": [
       {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], exemple: "5/11 □ 8/11", graine: 1},
@@ -146,7 +146,7 @@
     ],
     "P1-2": [
       {n: 1, nom: "Pourcentage et décimal", axes: ["sorte 0"], exemple: "1,15 = □ %", graine: 1},
-      {n: 2, nom: "Pourcentage et fraction", axes: ["sorte 2","sorte 3","sorte 1"]}
+      {n: 2, nom: "Avec une fraction", axes: ["sorte 2","sorte 3","sorte 1"]}
     ],
     "E1-1": [
       {n: 1, nom: "𝑥 + b = c", axes: ["sorte 0","sorte 3"]},
@@ -162,14 +162,14 @@
     ],
     "R6-1": [
       {n: 1, nom: "Ajouter", axes: ["sorte 0"], exemple: "6 + (−10) = □", graine: 2},
-      {n: 2, nom: "Multiplier", axes: ["sorte 1"], exemple: "−7 × (−2) = □", graine: 3},
-      {n: 3, nom: "Soustraire", axes: ["sorte 2"]},
+      {n: 2, nom: "Soustraire", axes: ["sorte 2"]},
+      {n: 3, nom: "Multiplier", axes: ["sorte 1"], exemple: "−7 × (−2) = □", graine: 3},
       {n: 4, nom: "Diviser", axes: ["sorte 3"], exemple: "−15 ÷ (−5) = □", graine: 1}
     ],
     "F15-2": [
       {n: 1, nom: "Ajouter, soustraire", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Diviser", axes: ["sorte 3"], exemple: "3/7 ÷ (−3/5) = □/□", graine: 2},
-      {n: 3, nom: "Multiplier", axes: ["sorte 2"], exemple: "7/8 × (−5/7) = □/□", graine: 2}
+      {n: 2, nom: "Multiplier", axes: ["sorte 2"], exemple: "7/8 × (−5/7) = □/□", graine: 2},
+      {n: 3, nom: "Diviser", axes: ["sorte 3"], exemple: "3/7 ÷ (−3/5) = □/□", graine: 2}
     ],
     "N1-4": [
       {n: 1, nom: "Fractions positives", axes: ["cas cq-entier des positifs","écriture cq-quelc"], exemple: "31/7 □ 4", graine: 3},
@@ -194,8 +194,8 @@
       {n: 3, nom: "Autres nombres", axes: ["sorte 2"]}
     ],
     "X7-3": [
-      {n: 1, nom: "Diviser", axes: ["sorte 4","sorte 0","sorte 1"]},
-      {n: 2, nom: "Multiplier", axes: ["sorte 2"], exemple: "3⁹ × 3⁻⁵ = 3^□", graine: 5},
+      {n: 1, nom: "Multiplier", axes: ["sorte 2"], exemple: "3⁹ × 3⁻⁵ = 3^□", graine: 5},
+      {n: 2, nom: "Diviser", axes: ["sorte 4","sorte 0","sorte 1"]},
       {n: 3, nom: "Même exposant", axes: ["sorte 3"], exemple: "10³ ÷ 5³ = □³", graine: 1}
     ],
     "X5-2": [
