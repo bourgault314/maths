@@ -20905,7 +20905,7 @@
   //  - F13-1 L'inverse                       de 3/4 ; de 4 ; de 1/7 ; de 0,25 ; 3/5 × □/□ = 1
   //  - F13-2 Combien de … dans … ?           3 ÷ 1/4 ; 3/5 ÷ 1/10
   //  - F13-3 Diviser par une fraction        2/3 ÷ 4/5 ; 6/7 ÷ 3 ; 4 ÷ 2/3
-  //  - F15-1 Deux opérations sur les fractions  1 − 2/3 × 3/4 ; (1/2 + 1/4) × 2/5 ; 3/4 ÷ 3/8 − 1/3 ; 4/5 ÷ (1 − 2/5)
+  //  - F15-1 Deux opérations sur les fractions  1 − 2/3 × 1/4 ; (1/2 + 1/4) × 2/5 ; 3/4 ÷ 3/8 − 1/3 ; 4/5 ÷ (1 − 2/5)
   // Choix de Gwenaël du 05/12 (questions à choix) : les sept aides de la
   // planche (« oui, comme la planche ») ; une fraction négative, UN calcul
   // par « Je tente », dans « Fraction × fraction », « Diviser par une
@@ -20981,7 +20981,7 @@
     "1/3 × 2/5 = □/□", "3 × 5/4 = □/□", "2/3 × 4/5 = □/□", "3/5 × 2/7 = □/□", "2/3 × 3/5 = □/□",
     "5/6 × 3/10 = □/□", "2/3 de 9/10 = □/□", "2/3 × 9/10 = □/□", "3/4 de 2/9 = □/□",
     "6/7 ÷ 3 = □/□", "2/3 ÷ 4/5 = □/□", "4 ÷ 2/3 = □", "5/6 ÷ 10/9 = □/□",
-    "3/4 ÷ 3/8 − 1/3 = □/□", "4/5 ÷ (1 − 2/5) = □/□", "1 − 2/3 × 3/4 = □/□", "(1/2 + 1/4) × 2/5 = □/□"]);
+    "3/4 ÷ 3/8 − 1/3 = □/□", "4/5 ÷ (1 − 2/5) = □/□", "1 − 2/3 × 1/4 = □/□", "(1/2 + 1/4) × 2/5 = □/□"]);
   function fqReduire(liste, garder, graine) {
     if (liste.length <= garder) return liste;
     const gardes = liste.filter(c => FQ_GARDES.has(c.texte));
@@ -21392,7 +21392,7 @@
   }
 
   // ------------------------------------------------- F15-1 : deux opérations sur les fractions
-  // Quatre sortes (la carte) : le produit d'abord (1 − 2/3 × 3/4) ; la
+  // Quatre sortes (la carte) : le produit d'abord (1 − 2/3 × 1/4) ; la
   // parenthèse puis le produit ((1/2 + 1/4) × 2/5) ; le quotient d'abord
   // (3/4 ÷ 3/8 − 1/3) ; la parenthèse puis le quotient (4/5 ÷ (1 − 2/5)).
   // Le mauvais ordre donne toujours un autre résultat (règle 27) ; deux
@@ -21595,7 +21595,6 @@
     })));
     // (Les exemples de la carte, toujours là ; puis un tirage réduit.)
     const carte = [
-      ["fo-prod", foNoeud("−", [1, 1], foNoeud("×", [2, 3], [3, 4])), n => n.d],
       // (La leçon : le produit, 1/6, et le résultat, 5/6, sont différents.)
       ["fo-prod", foNoeud("−", [1, 1], foNoeud("×", [2, 3], [1, 4])), n => n.d],
       ["fo-par-fois", foNoeud("×", foNoeud("+", [1, 2], [1, 4], true), [2, 5]), n => n.g],
