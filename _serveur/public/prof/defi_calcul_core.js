@@ -32476,10 +32476,10 @@
   // Une réponse à une case, ou à deux (« 2 h 45 min », « 9 h 17 »).
   // `cent` : ce que donnerait « 1 h = 100 min » ; `brut` : les minutes
   // laissées telles quelles (« 3 min 75 s »).
-  function hdCalcul(niveau, forme, texte, reponse, {blocs, phrase, rappel, etapes = [], modele = forme, cent = null, brut = null, code, noms = null}) {
+  function hdCalcul(niveau, forme, texte, reponse, {blocs, phrase, rappel, etapes = [], modele = forme, cent = null, brut = null, trop = null, code, noms = null}) {
     const image = mcFrDessin(t3bPile(blocs));
     const px = {image, etapes: etapes.map(([t, v]) => [mcNbsp(t), v]), consigne: mcNbsp(rappel), phrase: mcNbsp(`Regarde : ${phrase}`), rappel: mcNbsp(rappel), code: Object.freeze(code), ...(noms ? {casesCache: Object.freeze([0, 1])} : {})};
-    const c = t3bCalcul("H1", niveau, forme, mcNbsp(texte), reponse, px, {modele, rare: 0, cent, brut}, noms ? {noms, ordre: "fixe", modele: mcNbsp(texte).slice(mcNbsp(texte).indexOf(CASE))} : null);
+    const c = t3bCalcul("H1", niveau, forme, mcNbsp(texte), reponse, px, {modele, rare: 0, cent, brut, ...(trop ? {trop} : {})}, noms ? {noms, ordre: "fixe", modele: mcNbsp(texte).slice(mcNbsp(texte).indexOf(CASE))} : null);
     return Object.freeze(Object.assign({}, c, {cle: mcCle("H1", niveau, c.texte.replace(/[àéè]/g, "a")), mc: true}));
   }
   const HD_HMIN = Object.freeze(["les heures", "les minutes"]);
@@ -32600,7 +32600,8 @@
       blocs: [hdPaquets(`1\u00a0${u}`, "60", r[0], hdReste(r[1]), `${f(t)}\u00a0${v}`), bL([`${f(t)}\u00a0${v} = `, mcK(f(r[0]), 0), `\u00a0${u} `, mcK(f(r[1]), 1), `\u00a0${v}`], "bleu")],
       rappel: `Je cherche combien de fois 60 ${v}.`, phrase: `${r[0]} × 60 = ${60 * r[0]}, et il reste ${r[1]}.`,
       etapes: [[`${f(t)} ${v} : ? fois 60 ${v}`, r[0]], [`${f(t)} − ${60 * r[0]} = ?`, r[1]]], noms: seconde ? HD_MINS : HD_HMIN,
-      cent: [Math.floor(t / 100), t % 100], code: [seconde ? 12 : 8, t], modele: r[0] === 1 ? "une fois 60" : "plusieurs fois 60"
+      // (`trop`, « 130 min = 1 h 70 min » : l'exemple de cette erreur dans la vue prof.)
+      cent: [Math.floor(t / 100), t % 100], trop: r[0] > 1 ? [r[0] - 1, r[1] + 60] : null, code: [seconde ? 12 : 8, t], modele: r[0] === 1 ? "une fois 60" : "plusieurs fois 60"
     });
   };
   // Une heure et une durée : j'avance, ou je recule, par l'heure pile.
