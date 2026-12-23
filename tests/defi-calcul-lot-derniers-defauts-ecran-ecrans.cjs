@@ -35,12 +35,13 @@ function servir() {
   });
   return new Promise(ok => serveur.listen(0, "127.0.0.1", () => ok(serveur)));
 }
-const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeout(30); };
+// (L'heure de la page est la vraie : avec une horloge arrêtée, WebKit plante
+// sur W1-2 à 320 px, avant ce lot aussi ; avec la vraie heure, jamais.)
+const pause = (p, ms) => p.waitForTimeout(Math.min(ms, 150));
 async function ouvrir(nav, base, largeur, hauteur) {
   const ctx = await nav.newContext({viewport: {width: largeur, height: hauteur}, deviceScaleFactor: 1, hasTouch: largeur <= 620, isMobile: largeur <= 620, timezoneId: "Indian/Reunion", locale: "fr-FR", reducedMotion: "reduce"});
   const p = await ctx.newPage();
   if (process.env.LENT && process.env.NAVIGATEUR !== "webkit") { const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", {rate: +process.env.LENT}); }
-  await p.clock.install({time: new Date("2026-12-15T09:00:00+04:00")});
   await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} window.open = () => null; });
   await p.route("https://suivi.mathsgo.re/**", async r => {
     const c = JSON.parse(r.request().postData() || "{}");
@@ -59,10 +60,6 @@ async function ouvrir(nav, base, largeur, hauteur) {
   const prete = () => p.evaluate(() => /minutes|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""));
   for (let i = 0; i < 600 && !(await prete()); i += 1) await pause(p, 100);
   assert.ok(await prete(), "la page s'est ouverte");
-  // L'horloge de la page s'arrête : seules les pauses de la recette la font
-  // avancer. (Sinon, sur une machine lente, le temps réel passe pendant les
-  // clics : après « Bravo », le calcul suivant arrive avant qu'on lise la bulle.)
-  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 1000));
   await pause(p, 100);
   return {ctx, p, erreurs};
 }
