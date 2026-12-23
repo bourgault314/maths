@@ -1135,6 +1135,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-carte > p.sous { margin: 2px 24px 8px; }
   .lc-carte > .lc-liste { margin-bottom: 14px; }
   .lc-carte > .lc-plus { margin: -6px 20px 14px 24px; }
+  .lc-cours { margin: 0 0 16px; padding: 12px 20px 6px; }
+  .lc-cours h2 { margin: 0 0 4px; font-family: inherit; font-size: 1rem; font-weight: 700; }
+  .lc-cours h2 small { margin-left: 6px; color: var(--muted); font-size: .88rem; font-weight: 400; }
+  .lc-cours ul { list-style: none; margin: 0; padding: 0; }
+  .lc-cours li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 156px; align-items: center; gap: 2px 14px; min-height: 58px; padding: 6px 0; }
+  .lc-cours li + li { border-top: 1px solid var(--filet-doux); }
+  .lc-cours-quoi b { display: block; color: var(--ink); }
+  .lc-cours-quoi small { display: block; color: var(--muted); font-size: .88rem; }
+  .lc-cours-quoi .dc-rate-calcul, .lc-cours-quoi .dc-rate-bon { color: var(--ink); font-weight: 700; }
+  .lc-cours-quoi .dc-rate-faux { color: var(--rouge); font-weight: 700; }
+  .lc-cours-quoi .dc-rate-groupe { white-space: nowrap; }
+  .lc-cours li > a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: var(--cible); font-weight: 700; white-space: nowrap; }
+  @media (max-width: 699px) {
+    .lc-cours { padding: 12px 14px 6px; }
+    .lc-cours h2 small { display: block; margin: 0; }
+    .lc-cours li { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0 10px; }
+    .lc-cours li > .lc-cours-quoi { grid-column: 2 / 4; }
+    .lc-cours li > .bouton-nombre { grid-column: 2; justify-self: start; }
+    .lc-cours li > a { grid-column: 3; }
+  }
   .lc-liste, .fe-avoir { list-style: none; margin: 0; padding: 0; }
   .lc-liste li + li { border-top: 1px solid var(--filet-doux); }
   .lc-liste li.lc-vide { padding: 8px 0; color: var(--muted); }
@@ -2215,8 +2235,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     <!-- Lot S2 : la vue « La classe » (planches 1 et 3, choix de Gwenaël du
          07/11/2026). En haut « À aider » et « À féliciter » (6 lignes au
-         plus, les absents d'abord), repliées sur une ligne depuis le
-         23/12/2026 ; puis une ligne par élève : la dernière fois qu'il est
+         plus, ceux qui bloquent d'abord), repliées sur une ligne depuis le
+         23/12/2026 ; « Pour le prochain cours » (24/12/2026) : ce qui
+         bloque plusieurs élèves ; puis une ligne par élève : la dernière fois qu'il est
          venu, ses 7 jours de la semaine (✓ un jour de travail), et où il en
          est dans les applis que le professeur choisit en touchant le titre
          des colonnes (quatre sur ordinateur, deux ailleurs). Toucher une
@@ -2228,7 +2249,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div class="grille-cartes lc-cartes">
         <details class="carte lc-carte" id="lc-aider">
           <summary><b class="lc-n" id="lc-aider-compte">…</b><strong>À aider</strong><span class="lc-noms" id="lc-aider-noms"></span><span class="lc-voir" aria-hidden="true"></span></summary>
-          <p class="sous">Qui ne vient plus, qui tourne en rond — et quoi faire.</p>
+          <p class="sous">Qui bloque, qui ne vient plus, et quoi faire.</p>
           <ul class="lc-liste" id="lc-aider-liste"></ul>
           <p class="lc-plus" id="lc-aider-plus" hidden></p>
         </details>
@@ -2239,6 +2260,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
         </details>
       </div>
+      <section class="carte lc-cours" id="lc-cours" aria-labelledby="lc-cours-titre" hidden>
+        <h2 id="lc-cours-titre">Pour le prochain cours <small>ce qui bloque plusieurs élèves en ce moment</small></h2>
+        <ul id="lc-cours-liste"></ul>
+      </section>
       <div class="tableau-enveloppe">
         <table id="lc-tableau">
           <thead><tr id="lc-entete"></tr></thead>
@@ -3461,7 +3486,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste",
     "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
@@ -12504,14 +12529,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms"];
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste"];
   const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
   function viderZonesClasse() {
     viderZonesIds(ZONES_LA_CLASSE);
-    ["lc-aider-plus", "lc-feliciter-plus"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    ["lc-aider-plus", "lc-feliciter-plus", "lc-cours"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
   // Défi conversions, lot A : hors de son onglet, ses cartes sont vidées
   // (aucun prénom ne reste caché dans la page) et cachées.
@@ -13022,6 +13047,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!enLecture) liste.forEach(eleve => bilans.set(eleve.id, bilanEleve(eleve.id, aujourdhui)));
     const applis = applisDeLaVue();
     dessinerCartesClasse(liste, bilans, enLecture);
+    dessinerPourLeCours(bilans);
     dessinerTableauClasse(liste, bilans, applis, aujourdhui, enLecture, semaineDeLaVue(liste, bilans, aujourdhui, enLecture));
     $("resume-classe").textContent = phraseDeLaClasse(liste, bilans, aujourdhui, enLecture);
   }
@@ -13052,6 +13078,94 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     puce.style.background = COULEURS_APPLIS[cle] || "#5c6c82";
     puce.setAttribute("aria-hidden", "true");
     return puce;
+  }
+
+  // « Pour le prochain cours » (24/12/2026, demande de Gwenaël) : ce qui
+  // bloque PLUSIEURS élèves en ce moment, toutes applis ensemble, pour savoir
+  // quoi reprendre au tableau. Les règles sont celles des onglets
+  // (etoilesBloquees, blocagesConv, bloqueSur, SEUIL_FRAGILES) : rien de plus
+  // n'est enregistré ni compté autrement. Aucun prénom écrit dans la carte :
+  // « 4 élèves » les ouvre par-dessus la page.
+  const POUR_LE_COURS = Object.freeze({eleves: 2, montres: 3});
+
+  // Les points communs, le plus partagé d'abord : [{appli, nom, eleves, …}].
+  // `rate` : un vrai calcul raté sur cette étoile, le plus récent.
+  function pointsDuCours(bilans) {
+    const points = new Map();
+    const noter = (appli, cle, eleve, quoi) => {
+      const id = `${appli}:${cle}`;
+      if (!points.has(id)) points.set(id, {appli, eleves: [], ...quoi});
+      points.get(id).eleves.push(eleve);
+    };
+    const tables = [];
+    [...bilans.values()].forEach(bilan => {
+      const lu = cle => (bilan.parApp[cle] || {}).eleve;
+      const calcul = lu("defi-calcul");
+      if (calcul && CALCUL_CORE) etoilesBloquees(calcul.lu).forEach(x => noter("defi-calcul", x.cle, calcul, {etoile: x}));
+      const conv = lu("defi-conversions");
+      if (conv && CONV && CONV_CARTE) blocagesConv(conv.lu).forEach(({etoile}) => noter("defi-conversions", etoile.cle, conv, {etoile}));
+      const soley = lu("soley");
+      const niveau = soley && soley.lu && soley.lu.lisible ? soley.lu.bloqueSur : null;
+      if (niveau && niveau.id) noter("soley", niveau.id, soley, {niveau});
+      const table = lu("defi-tables");
+      if (table && table.parcours && PARCOURS && PARCOURS.fragilesDeLaClasse) {
+        tables.push({eleve: table, faits: PARCOURS.fragilesDeLaClasse([table.parcours], {max: Infinity})});
+      }
+    });
+    const liste = [...points.values()].filter(p => p.eleves.length >= POUR_LE_COURS.eleves);
+    // Défi tables : une seule ligne, ses trois calculs les plus ratés.
+    const faits = new Map();
+    tables.forEach(({eleve, faits: siens}) => siens.forEach(f => {
+      if (!faits.has(f.cle)) faits.set(f.cle, {libelle: f.libelle, eleves: []});
+      faits.get(f.cle).eleves.push(eleve);
+    }));
+    const pires = [...faits.values()].filter(f => f.eleves.length >= SEUIL_FRAGILES)
+      .sort((p, q) => q.eleves.length - p.eleves.length).slice(0, 3);
+    if (pires.length) liste.push({appli: "defi-tables", faits: pires, eleves: [...new Set(pires.flatMap(f => f.eleves))]});
+    liste.forEach(p => {
+      if (!p.etoile) return;
+      const sienne = r => (p.appli === "defi-calcul" ? `${r.module}-${r.niveau}` : r.etoile) === p.etoile.cle;
+      p.rate = p.eleves.flatMap(eleve => (eleve.lu.rates || []).filter(r => r && sienne(r)))
+        .sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0))[0] || null;
+    });
+    // Une ligne de tables réunit trois calculs : elle se range d'après le plus
+    // raté, pour ne pas passer devant une étoile qui bloque plus d'élèves.
+    const poids = p => (p.faits ? p.faits[0].eleves.length : p.eleves.length);
+    return liste.sort((p, q) => poids(q) - poids(p));
+  }
+
+  function dessinerPourLeCours(bilans) {
+    const carte = $("lc-cours");
+    const ul = $("lc-cours-liste");
+    ul.textContent = "";
+    garderPopEleves();
+    const points = pointsDuCours(bilans).slice(0, POUR_LE_COURS.montres);
+    carte.hidden = !points.length;
+    points.forEach(p => {
+      const nom = p.faits ? p.faits.map(f => f.libelle).join(" · ")
+        : p.niveau ? nomNiveauSoley(p.niveau)
+          : p.appli === "defi-calcul" ? majuscule(nomCompetenceCalcul(p.etoile.module, p.etoile.niveau)) : nomEtoileConv(p.etoile);
+      const quoi = el("div", "lc-cours-quoi");
+      const sous = el("small", "", nomDeLAppli(p.appli));
+      if (p.rate) {
+        sous.append(document.createTextNode(" · "));
+        if (p.appli === "defi-calcul") {
+          const ligne = ligneRate(p.rate, {etoile: false});
+          ligne.querySelector("small").remove();
+          sous.append(...ligne.childNodes);
+        } else sous.append(contenuRateConv(p.rate));
+      }
+      quoi.append(el("b", "", nom), sous);
+      const lien = p.niveau ? lienVoirNiveauSoley(p.niveau)
+        : p.appli === "defi-calcul" ? lienOuvrirEnClasse(p.etoile.module, p.etoile.niveau)
+          : p.etoile ? lienProjeterConv(p.etoile) : null;
+      if (lien) { lien.className = ""; lien.textContent = "Ouvrir en classe ↗"; }
+      const groupes = p.faits ? p.faits.map(f => [f.libelle, f.eleves]) : [["", p.eleves]];
+      const li = el("li", "");
+      li.append(imageAppli(p.appli, 34), quoi, boutonNombre(pluriel(p.eleves.length, "élève"), popPrenoms(nom, groupes)));
+      if (lien) li.append(lien);
+      ul.append(li);
+    });
   }
 
   // « À aider » et « À féliciter » : une ligne par élève (la raison la plus
