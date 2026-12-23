@@ -182,8 +182,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Le sélecteur d'appli, quand les onglets ne tiennent plus : il a l'air de
      l'onglet choisi (trait bleu), avec la flèche du menu. */
   .barre-onglets.mode-selecteur > #choix-appli { display: none; }
-  .barre-onglets.serre > .onglets { gap: 0; }
-  .barre-onglets.serre > .onglets > button { padding: 0 9px; }
   .choix-appli-menu { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
   .appli-selecteur { min-width: 0; max-width: 100%; margin-bottom: -2px; padding: 0 12px; gap: 6px; justify-content: flex-start;
                      color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent;
@@ -12183,13 +12181,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const barre = $("onglets");
     const rangee = $("choix-appli");
     barre.classList.remove("mode-selecteur");
-    barre.classList.remove("serre");
-    const trop = () => rangee.scrollWidth > rangee.clientWidth + 1;
-    // Avec Solèy, les sept applis débordaient de peu sur un ordinateur, et la
-    // ligne se vidait (23/12/2026) : on resserre d'abord les onglets.
-    if (trop()) barre.classList.add("serre");
-    const deborde = trop();
-    if (deborde) barre.classList.remove("serre");
+    const deborde = rangee.scrollWidth > rangee.clientWidth + 1;
     barre.classList.toggle("mode-selecteur", deborde);
     $("choix-appli-menu").hidden = !deborde;
     if (deborde) {

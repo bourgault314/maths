@@ -64,19 +64,3 @@ test("les prénoms des deux cartes repliées partent avec la classe et à la dé
   for (const id of ["lc-aider-noms", "lc-feliciter-noms"]) assert.ok(page.split(`"${id}"`).length >= 3, id);
   assert.match(page, /<details class="carte lc-carte" id="lc-aider">\s*<summary>/);
 });
-
-test("la ligne des applis se resserre avant de devenir un menu déroulant (23/12/2026)", () => {
-  // largeurs : [normale, resserrée], pour une place de 800
-  const mode = (normale, serree) => {
-    const c = new Set();
-    const barre = {classList: {add: x => c.add(x), remove: x => c.delete(x), toggle: (x, oui) => (oui ? c.add(x) : c.delete(x))}};
-    const rangee = {clientWidth: 800, get scrollWidth() { return c.has("serre") ? serree : normale; }};
-    const autre = {classList: barre.classList && {toggle() {}}};
-    new Function("$", "APPLIS", "appliAffichee", "vue", "fermerMenuApplis", `${fonction("poserModeApplis")}\nreturn poserModeApplis();`)(
-      id => (id === "onglets" ? barre : id === "choix-appli" ? rangee : autre), [{cle: "a", nom: "A"}], "a", "appli", () => {});
-    return [...c].join();
-  };
-  assert.equal(mode(700, 600), "");
-  assert.equal(mode(900, 790), "serre");
-  assert.equal(mode(1200, 1000), "mode-selecteur");
-});
