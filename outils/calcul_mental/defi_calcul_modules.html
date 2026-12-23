@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -352,12 +352,12 @@
   </main>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-7"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-7"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-7"></script>
-  <script src="./defi_calcul_rappels.js?v=20261220-7"></script>
+  <script src="./defi_calcul_core.js?v=20261223-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-1"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-1"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-1"></script>
   <script>
     (() => {
       "use strict";
@@ -2064,7 +2064,7 @@
         const racine = document.documentElement;
         const corps = document.body;
         const pleinEcran = corps.classList.contains("fullscreen-active");
-        const telephone = window.innerWidth <= ECHELLE.telephone && corps.classList.contains("challenge-playing");
+        const telephone = window.innerWidth <= ECHELLE.telephone && corps.classList.contains("challenge-playing") && !telephoneCouche();
         // (Lot « Plus facile et tablette », 17/12/2026 : une tablette tenue
         // debout, en jeu, a la hauteur de l'écran comme un ordinateur ; un
         // dessin haut (a𝑥 × b𝑥, les carrés) y poussait Valider sous le bas.
@@ -2082,6 +2082,7 @@
         if (bornes.max === bornes.min) {
           racine.style.setProperty("--echelle", "1");
           ajusterGlisseTelephone();
+          ajusterAideCouchee();
           return;
         }
         if (!$("notice").hidden || !$("annee").hidden) {
@@ -2370,12 +2371,27 @@
       // quand la place manque (hauteur visible d'un iPhone, bandeau de
       // suivi), il se dessine plus petit — il ne se manipule plus. Le
       // rekenrek, lui, se redessine seul à sa place (defi_calcul_aides.js).
+      // Le téléphone couché : la même condition que la feuille de style (le
+      // calcul à gauche, les touches à droite).
+      function telephoneCouche() {
+        return window.matchMedia("(orientation: landscape) and (max-height: 500px) and (pointer: coarse)").matches;
+      }
+
+      // Téléphone couché : une aide plus haute que la place sous le calcul
+      // rapetisse (jusqu'à la moitié), plutôt que de cacher sa dernière ligne.
+      function ajusterAideCouchee() {
+        const aide = $("aide");
+        if (!telephoneCouche() || aide.hidden || $("question-card").matches(".aide-perles, .aide-glisse")) return;
+        aide.style.zoom = "";
+        for (let z = .95; z >= .5 && aide.scrollHeight > aide.clientHeight + 1; z -= .05) aide.style.zoom = z.toFixed(2);
+      }
+
       function ajusterGlisseTelephone() {
         const aide = $("aide");
         const carte = $("question-card");
         aide.style.zoom = "";
         aide.classList.remove("sans-tableau");
-        if (window.innerWidth > 620 || !carte.classList.contains("aide-glisse") || !carte.classList.contains("est-finie")) return;
+        if ((window.innerWidth > 620 && !telephoneCouche()) || !carte.classList.contains("aide-glisse") || !carte.classList.contains("est-finie")) return;
         const reduire = () => {
           const trop = carte.scrollHeight - carte.clientHeight;
           const hauteur = aide.offsetHeight;
@@ -5641,12 +5657,15 @@
       }
       function poserCorrectionSurPave() {
         retirerCorrectionSurPave();
-        if (window.innerWidth > ECHELLE.telephone || !state.waitingForContinue) return;
+        const couche = telephoneCouche();
+        if ((window.innerWidth > ECHELLE.telephone && !couche) || !state.waitingForContinue) return;
         const carte = $("question-card");
         const bulle = $("answer-feedback");
         const pave = carte.querySelector(":scope > .keypad");
         const visible = e => Boolean(e) && !e.hidden && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().height > 0;
         if (!bulle.textContent || !bulle.classList.contains("is-wrong") || !visible(bulle) || !visible(pave)) return;
+        // (Téléphone couché : toujours sur les touches, placée par la feuille de style.)
+        if (couche) { carte.classList.add("correction-sur-pave"); return; }
         const haut = Math.min(...[pave, $("touches"), $("touches-sens")].filter(visible).map(e => e.getBoundingClientRect().top));
         const avant = bulle.getBoundingClientRect();
         const calcul = $("expression").getBoundingClientRect();
