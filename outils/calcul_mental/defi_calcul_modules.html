@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -384,12 +384,12 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-5"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-5"></script>
+  <script src="./defi_calcul_core.js?v=20261223-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-6"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-6"></script>
   <script>
     (() => {
       "use strict";
@@ -4196,7 +4196,9 @@
           try { reponse = reponseProjetee(calcul); } catch (_) { reponse = ""; }
           const dansLaCase = !calcul.cases && (calcul.texte.match(/□/g) || []).length === 1 && !/□\/|\/□/.test(calcul.texte);
           const signee = dansLaCase && CORE.caseSignee && CORE.lectureDeCase && CORE.caseSignee(calcul.texte, 0);
-          const dansCase = signee ? CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+          const lue = signee ? CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+          // (« −2 − □ = 8 » : deux signes ne se suivent pas, −2 − (−10) = 8.)
+          const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
           const aChoisir = Array.isArray(calcul.choix) && !(CORE.caseDeComparaison && CORE.caseDeComparaison(calcul.texte, 0)) && !(CORE.caseTrigo && CORE.caseTrigo(calcul.texte, 0));
           const propositions = aChoisir ? calcul.choix.map(v => CORE.formaterNombre(v)) : null;
           return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
@@ -4525,10 +4527,7 @@
         const etoiles = etoilesDuPoint(sur);
         if (!etoiles.length) return;
         const graine = nouvelleGraine();
-        const questions = EVAL.passageDe(etoiles, graine, calculs, true).map(pose => {
-          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
-          return calcul ? {calcul, retour: false, cle: pose.cle} : null;
-        }).filter(Boolean);
+        const questions = tirerLaSerie(etoiles, graine, calculs).map(({cle, calcul}) => ({calcul, retour: false, cle}));
         if (!questions.length) return;
         // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
         // relecture Codex du 19/12 : un point commencé avant minuit reste de

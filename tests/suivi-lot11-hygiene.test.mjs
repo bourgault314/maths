@@ -61,7 +61,9 @@ const SANS_CLASSE = ["connexion", "deconnexion", "moi", "profs.motdepasse",
   "records.ligue",
   // Lot E1 « les évaluations en classe » (15/10/2026) : les modèles sont au
   // compte du professeur connecté, aucune classe en particulier.
-  "evaluation.modeles", "evaluation.enregistrer_modele", "evaluation.supprimer_modele"];
+  "evaluation.modeles", "evaluation.enregistrer_modele", "evaluation.supprimer_modele",
+  // Les séries gardées de Défi calcul (23/12/2026) : à chaque compte, sans classe.
+  "seriecalcul.liste", "seriecalcul.garder", "seriecalcul.enlever"];
 
 test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
   assert.deepEqual(matriceDuCode(), {

@@ -11,6 +11,10 @@
 //              « Une autre série » ; la progression rangée n'a pas bougé ;
 //   gardées    « Garder cette série », son nom ; rechargée, elle est là ;
 //              Projeter, Modifier (le même nom remplace), Enlever, Remettre ;
+//   Ma classe  « Garder cette série » dans le compte du professeur ; retrouvée
+//              sur un autre ordinateur ; Reprendre (étoiles, calculs, tableau),
+//              le même nom remplace, un nom pris est refusé, Enlever, Remettre ;
+//              aucun calcul en double au tableau ; rien sur les élèves en base.
 //   Noah       (code, onglet allumé) seulement ses étoiles gagnées, jamais de
 //              série gardée ; sa progression au serveur n'a pas bougé.
 "use strict";
@@ -71,6 +75,97 @@ async function jouerLaSerie(p, pause, vp, nom) {
   assert.match(await texte(p, "#result-suite"), /^9 \/ 10 Série terminée Ton erreur .*La bonne réponse : .*Une autre série Terminer$/, `${nom} : le bilan`);
   await sansDebord(p, vp, `${nom}, le bilan`);
   await photo(p, `${nom}-bilan-${vp.width}`);
+}
+
+// Ma classe, « Je choisis les étoiles », sur un ordinateur neuf (rien dans le navigateur que la session).
+async function ouvrirMaClasse(nav, s, vp) {
+  const ctx = await nav.newContext({viewport: vp, deviceScaleFactor: 2, hasTouch: vp.width <= 620, isMobile: !WEBKIT && vp.width <= 620, locale: "fr-FR"});
+  await ctx.addInitScript(j => sessionStorage.setItem("mathsgo-suivi-jeton", j), await s.connexion());
+  const p = await ctx.newPage();
+  const erreurs = [];
+  p.on("pageerror", e => erreurs.push(String(e)));
+  await p.goto(s.url + "/prof/index.php");
+  await p.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
+  await p.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+  await p.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
+  await p.waitForTimeout(600);
+  await p.evaluate(() => { document.getElementById("dc-eval").open = true; });
+  await p.waitForSelector("#dcv-ouvrir-entrainement", {timeout: 20000});
+  await p.click('#dc-eval button[data-liste="choix"]');
+  await p.waitForSelector("#dcs-garder");
+  return {ctx, p, erreurs};
+}
+async function maClasse(nav, s, vp) {
+  const enBase = () => s.lire("SELECT nom, contenu FROM series_calcul ORDER BY id");
+  const nom = `Lundi, 6e B ${vp.width}`;
+  let m = await ouvrirMaClasse(nav, s, vp);
+  const jusqua = async (selecteur, motif) => { for (let i = 0; i < 50; i += 1) { if (motif.test(await texte(m.p, selecteur).catch(() => ""))) return; await m.p.waitForTimeout(100); } assert.fail(`Ma classe : ${selecteur} « ${await texte(m.p, selecteur).catch(() => "absent")} » attendu ${motif}`); };
+  assert.equal(await m.p.locator("#dcs-gardees").count(), 0, "Ma classe : aucune série, pas de cadre vide");
+  assert.equal(await m.p.isDisabled("#dcs-garder"), true, "Ma classe : rien de coché, rien à garder");
+  await m.p.selectOption("#dcx-etage", "6");
+  for (const i of [0, 1, 2]) await m.p.locator(".dcx-ligne button[data-cle]").nth(i).click();
+  await m.p.selectOption("#dce-calculs", "30");
+  await m.p.selectOption("#dcp-secondes", "45");
+  await m.p.selectOption("#dcp-quand", "fin");
+  const cochees = () => m.p.evaluate(() => document.getElementById("dcx-choisies").innerText.replace(/\s+/g, " ").trim());
+  const avant = await cochees();
+  await m.p.click("#dcs-garder");
+  await m.p.fill("#dcs-nom", nom);
+  await m.p.keyboard.press("Enter");
+  await jusqua("#dcs-gardee-dit", /^Gardée : « Lundi/);
+  await jusqua("#dcs-gardees", /^Lundi, 6e B \d+ · 3 étoiles · 30 calculs Reprendre Enlever$/);
+  // Un réglage du tableau change : ce n'est plus la série gardée.
+  await m.p.selectOption("#dcp-secondes", "10");
+  assert.equal(await m.p.locator("#dcs-garder").count(), 1, "Ma classe : la série a changé, « Garder » revient");
+  await m.p.click("#dcs-garder");
+  await m.p.fill("#dcs-nom", "Fractions");
+  await m.p.keyboard.press("Enter");
+  await jusqua("#dcs-gardees", /Fractions · 3 étoiles/);
+  assert.equal(enBase().length, 2);
+  assert.deepEqual(Object.keys(JSON.parse(enBase()[0].contenu)).sort(), ["calculs", "etoiles", "quand", "secondes"], "en base : la série, rien d'autre");
+  assert.deepEqual(m.erreurs, [], "Ma classe : aucune erreur de page");
+  await m.ctx.close();
+
+  // Un autre ordinateur.
+  m = await ouvrirMaClasse(nav, s, vp);
+  await jusqua("#dcs-gardees", /Lundi/);
+  await sansDebord(m.p, vp, "Ma classe, séries gardées");
+  const reprendre = quoi => m.p.locator(".dcs-gardee", {hasText: quoi}).getByRole("button", {name: "Reprendre"}).click();
+  await reprendre(nom);
+  assert.equal(await cochees(), avant, "Ma classe : les mêmes étoiles recochées");
+  assert.deepEqual([await m.p.inputValue("#dce-calculs"), await m.p.inputValue("#dcp-secondes"), await m.p.inputValue("#dcp-quand"), await m.p.inputValue("#dcx-etage")], ["30", "45", "fin", "6"], "Ma classe : les réglages aussi");
+  if (SORTIE) await m.p.locator("#dc-eval").screenshot({path: path.join(SORTIE, `ma-classe-${vp.width}.png`)});
+  // Au tableau : jamais deux fois le même calcul.
+  await m.p.click("#dcp-projeter");
+  const calculs = [];
+  for (let i = 0; i < 30; i += 1) { calculs.push(await m.p.evaluate(() => document.getElementById("dcp-calcul").innerHTML)); await m.p.click("#dcp-suivant"); }
+  assert.equal(new Set(calculs).size, 30, "au tableau : trente calculs différents");
+  await m.p.click("#dcp-quitter");
+  // Un nom pris par une autre : refusé ; le même nom : remplacée.
+  await m.p.selectOption("#dce-calculs", "10");
+  await m.p.click("#dcs-garder");
+  assert.equal(await m.p.inputValue("#dcs-nom"), nom, "reprise : son nom est proposé");
+  await m.p.fill("#dcs-nom", "fractions");
+  await m.p.keyboard.press("Enter");
+  await jusqua(".dcs-garder .message", /Une série porte déjà ce nom/);
+  await m.p.fill("#dcs-nom", nom);
+  await m.p.keyboard.press("Enter");
+  await jusqua("#dcs-gardees", /Lundi, 6e B \d+ · 3 étoiles · 10 calculs/);
+  assert.equal(enBase().length, 2, "remplacée, pas ajoutée");
+  const enlever = quoi => m.p.locator(".dcs-gardee", {hasText: quoi}).getByRole("button", {name: "Enlever"}).click();
+  await enlever("Fractions");
+  await jusqua("#dcs-gardees", /« Fractions » est enlevée\. Remettre$/);
+  assert.equal(enBase().length, 1);
+  await m.p.getByRole("button", {name: "Remettre"}).click();
+  await jusqua("#dcs-gardees", /^Fractions · 3 étoiles · 30 calculs/);
+  // Enlevée d'ailleurs pendant ce temps : dit, et la liste se relit.
+  const jeton = await s.connexion();
+  for (const x of (await s.api({action: "seriecalcul.liste"}, jeton)).series) await s.api({action: "seriecalcul.enlever", id: x.id}, jeton);
+  await enlever("Fractions");
+  await m.p.waitForFunction(() => !document.getElementById("dcs-gardees"), null, {timeout: 10000});
+  await jusqua("#message-dc-eval", /n'est plus gardée/);
+  assert.deepEqual(m.erreurs, [], "Ma classe : aucune erreur de page");
+  await m.ctx.close();
 }
 
 const principal = async () => {
@@ -172,6 +267,7 @@ const principal = async () => {
     // ----- L'élève à code -----
     s = await demarrer(Object.fromEntries(Object.entries(CLASSE).map(([n, e]) => [n, e.parcours])), origine);
     await s.api({action: "classes.modifier", classe_id: s.classe, reglages: {"defi-calcul": {point: 1}}}, await s.connexion());
+    for (const vp of [ordinateur, telephone]) await maClasse(nav, s, vp);
     for (const vp of [telephone, ordinateur]) {
       const el = await ouvrirEleve(nav, origine, s, "Noah", vp);
       const pause = async ms => { await el.p.clock.runFor(ms); await el.p.waitForTimeout(40); };

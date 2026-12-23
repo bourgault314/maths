@@ -12,6 +12,8 @@ require_once __DIR__ . '/versions.php';
 require_once __DIR__ . '/direct.php';
 // Pour oublier_modeles_du_prof() : les modèles d'évaluation partent avec le compte.
 require_once __DIR__ . '/evaluation.php';
+// Pour oublier_series_calcul_du_prof() : les séries gardées aussi.
+require_once __DIR__ . '/series_calcul.php';
 // Pour effacer_classe_dans_la_transaction() : les classes d'un compte supprimé
 // partent par LE chemin de suppression d'une classe (lot « correctifs de
 // l'audit Codex », 29/10/2026).
@@ -291,6 +293,7 @@ function supprimer_prof(PDO $pdo, int $profId): void
             $pdo->prepare('DELETE FROM partages WHERE prof_id = ?')->execute([$profId]);
             $pdo->prepare('DELETE FROM sessions_prof WHERE prof_id = ?')->execute([$profId]);
             oublier_modeles_du_prof($pdo, $profId);
+            oublier_series_calcul_du_prof($pdo, $profId);
             $pdo->prepare('DELETE FROM profs WHERE id = ?')->execute([$profId]);
             transaction_valider($pdo);
         } catch (Throwable $e) {
