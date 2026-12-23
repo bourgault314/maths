@@ -177,7 +177,7 @@
   // avec ses voisines. Un cadre bleu montre la rangée et la perle, seulement
   // quand on joue au clavier.
   function perles100(zone, options) {
-    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false, reponse = null} = options;
+    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, reponse = null, sansReponse = false} = options;
     // `rangees` (lot 3a, 13/11/2026 : le double, choix de Gwenaël) : les
     // perles poussées rangée par rangée — double de 17 : 10, 7, 10, 7. Sans
     // geste à faire, le boulier est fini dès le départ : on le lit.
