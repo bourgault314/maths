@@ -147,6 +147,8 @@ const principal = async () => {
         await p.click("#pj-lancer");
         await p.waitForTimeout(500);
         assert.equal(await p.evaluate(() => document.getElementById("dcp-tableau").open), true, "le tableau s'ouvre");
+        // Le vrai plein écran (relecture Codex du 23/12 : la norme refuse le <dialog>, d'où le bloc #dcp-plein).
+        if (!WEBKIT) assert.equal(await p.evaluate(() => document.fullscreenElement && document.fullscreenElement.id), "dcp-plein", "le tableau passe en plein écran");
         assert.match(await texte(p, ".dcp-haut"), /Calcul 1 sur 10 Quitter le tableau$/);
         assert.equal(await p.evaluate(() => document.querySelectorAll(".dcp-numeros button").length), 10);
         assert.equal(await vu(p, "#dcp-reponse"), true, "« Réponse » (après chaque calcul)");
@@ -162,6 +164,7 @@ const principal = async () => {
         await p.click("#dcp-quitter");
         await p.waitForTimeout(300);
         assert.equal(await p.evaluate(() => document.getElementById("dcp-tableau").open), false, "« Quitter le tableau »");
+        if (!WEBKIT) assert.equal(await p.evaluate(() => Boolean(document.fullscreenElement)), false, "et sort du plein écran");
         // Rechargée : la dernière série est retrouvée sur cet ordinateur.
         await v.charger();
         await p.click("#onglet-series");

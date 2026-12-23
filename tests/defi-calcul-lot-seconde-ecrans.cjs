@@ -201,7 +201,9 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       const o = await onglets(s.p);
       assert.equal(o.length, 10, "dix onglets");
       const rangees = [...new Set(o.map(x => x.y))];
-      if (largeur < 1024) assert.equal(rangees.length, 2, `deux rangées de cinq (${JSON.stringify(o)})`);
+      // (Lot « onglet Séries », planche M-2 D : un seul rang qui glisse sous 700 px.)
+      if (largeur < 700) assert.equal(rangees.length, 1, `un rang qui glisse (${JSON.stringify(o)})`);
+      else if (largeur < 1024) assert.equal(rangees.length, 2, `deux rangées de cinq (${JSON.stringify(o)})`);
       else assert.equal(rangees.length, 1, "une rangée à l'ordinateur");
       await large(s.p);
       assert.deepEqual(s.erreurs, []);

@@ -373,7 +373,7 @@
   </main>
   <!-- « Projeter une série » sans compte (lot « onglet Séries », planche
        S-2) : le tableau de « Projeter au tableau » de Ma classe, en grand. -->
-  <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"></dialog>
+  <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
   <script src="./defi_calcul_core.js?v=20261223-1"></script>
@@ -1075,6 +1075,7 @@
           if (recu.lectureSeule) {
             pageAncienne = true;
             renderRepere();
+            if (!state.running) renderParcours();
             return;
           }
           marquerSeriePerimee(recu.parcours);
@@ -1112,6 +1113,7 @@
           erreurDefinitive = true;
           pageAncienne = true;
           renderRepere();
+          if (!state.running) renderParcours();
           return;
         }
         if (reponse.statut === 400 || reponse.statut === 413) {
@@ -1183,7 +1185,7 @@
           marquerSeriePerimee(reuni);
           parcours = reuni;
         }
-        else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); }
+        else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); if (!state.running) renderParcours(); }
       }
 
       function sauverParcours() {
@@ -3679,8 +3681,13 @@
       // La pastille du travail du professeur (Gwenaël hésite encore : « je
       // te laisse faire, j'adapterai ») : un nombre, ou rien (PASTILLE = "").
       const PASTILLE = "nombre";
-      const ongletsAllumes = () => !MODE_PROF && !essaiActif && !pageAncienne && !officielleEnCours()
-        && (!codeSuivi || (pointOuvertParLeProf && !sync.detache));
+      // (Relecture Codex du 23/12 : éteints aussi tant que l'évaluation
+      // officielle est OUVERTE, avant et après le passage de l'élève — elle
+      // prend la carte ; et pendant l'échange d'un billet, où l'on ne sait
+      // pas encore qui entre.)
+      const officielleOuverte = () => Boolean(evaluationPossible() && evaluation && evaluation.etat === "officielle");
+      const ongletsAllumes = () => !MODE_PROF && !essaiActif && !pageAncienne && !officielleEnCours() && !officielleOuverte()
+        && !suiviAttendu && (!codeSuivi || (pointOuvertParLeProf && !sync.detache));
       function renderOnglets(allumes, travail) {
         $("dc-onglets").hidden = !allumes;
         document.body.classList.toggle("avec-onglets", allumes);
@@ -3697,6 +3704,9 @@
       function changerVue(series) {
         if (series === vueSeries) return;
         vueSeries = series;
+        // (Relecture Codex du 23/12 : retour sur « Mon parcours » pendant la
+        // relecture du réglage = le point ne part pas.)
+        if (!series) choixPoint = null;
         if (series && !choixPoint) choixPoint = {sur: 0, calculs: POINT.defaut};
         renderParcours();
         window.scrollTo(0, 0);
@@ -3978,13 +3988,16 @@
       function sortirPleinEcranProjection() {
         if (!pleinEcranProjection) return;
         pleinEcranProjection = false;
-        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (_) {}
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_) {}
       }
       function fermerProjection() {
         arreterHorlogeProjection();
         projection = null;
         const d = $("dcp-tableau");
-        d.textContent = "";
+        $("dcp-plein").textContent = "";
         if (d.open) d.close();
         sortirPleinEcranProjection();
       }
@@ -3995,7 +4008,7 @@
         if (!calculs.length) return;
         if (!d.dataset.pret) {
           d.dataset.pret = "1";
-          d.addEventListener("close", () => { arreterHorlogeProjection(); projection = null; d.textContent = ""; sortirPleinEcranProjection(); });
+          d.addEventListener("close", () => { arreterHorlogeProjection(); projection = null; $("dcp-plein").textContent = ""; sortirPleinEcranProjection(); });
           d.addEventListener("keydown", toucheProjection);
           d.tabIndex = -1;
         }
@@ -4005,9 +4018,16 @@
         if (!d.open) d.showModal();
         d.focus();
         try {
-          // (Le tableau lui-même, pas la page : la page en plein écran passait
-          // par-dessus le tableau dans Safari.)
-          if (!document.fullscreenElement && d.requestFullscreen) { pleinEcranProjection = true; d.requestFullscreen().catch(() => { pleinEcranProjection = false; }); }
+          // (Le bloc du tableau, pas la page : la page en plein écran passait
+          // par-dessus le tableau dans Safari ; pas le <dialog> non plus, que
+          // la norme du plein écran refuse — relecture Codex du 23/12.)
+          const plein = $("dcp-plein");
+          const demande = plein.requestFullscreen || plein.webkitRequestFullscreen;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement && demande) {
+            pleinEcranProjection = true;
+            const r = demande.call(plein);
+            if (r && r.catch) r.catch(() => { pleinEcranProjection = false; });
+          }
         } catch (_) { pleinEcranProjection = false; }
       }
       function allerAuCalculProjete(index) {
@@ -4070,7 +4090,7 @@
         else if ((evenement.key === "p" || evenement.key === "P") && !surBouton) { evenement.preventDefault(); pauseProjection(); }
       }
       function dessinerProjection() {
-        const d = $("dcp-tableau");
+        const d = $("dcp-plein");
         const p = projection;
         if (!p) return;
         d.textContent = "";
@@ -4221,7 +4241,7 @@
             const avant = reponsesDuPoint;
             const choix = choixPoint;
             await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
-            if (reponsesDuPoint === avant || choixPoint !== choix || !choixPoint) return;
+            if (reponsesDuPoint === avant || choixPoint !== choix || !choixPoint || !vueSeries) return;
           }
           lancerPoint(sur, calculs);
         } finally {
