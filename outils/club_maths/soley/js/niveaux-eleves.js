@@ -353,7 +353,7 @@ var NiveauxEleves = (function(){
     if (!code || !moi || envoi.case !== moi.case){ ecrire(CLE_ENVOI, null); return; }
     message = { ok: true, texte: 'Ton niveau part…' };
     dessiner();
-    SousMarin.ouvrir('miens');
+    SousMarin.ouvrir('miens',null,true);
     agir({ action: 'envoyer', niveau: envoi.niveau, titre: envoi.titre, pseudo: envoi.pseudo, code: code }, 'Ton niveau est envoyé ! Ton prof va y jouer.').then(function(r){
       if (r.code && r.code < 500 && r.code !== 429) ecrire(CLE_ENVOI, null);
       else { message.encore = true; dessiner(); }
@@ -365,7 +365,9 @@ var NiveauxEleves = (function(){
   function replonger(){
     var oui = lire(CLE_RETOUR);
     ecrire(CLE_RETOUR, null);
-    if (oui && /soley-atelier-eleve/.test(document.referrer)) SousMarin.ouvrir('liste');
+    /* par la flèche de l'atelier, ou par le bouton « Précédent » du navigateur */
+    var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (oui && (/soley-atelier-eleve/.test(document.referrer) || (nav && nav.type === 'back_forward'))) SousMarin.ouvrir('liste',null,true);
   }
 
   /* `options` : { suivi : l'habillage du suivi (ou null), mondes() : les mondes réussis } */
@@ -383,7 +385,7 @@ var NiveauxEleves = (function(){
     dessiner();
     if (large && large.addEventListener) large.addEventListener('change', function(){ page = 0; dessiner(); });
     window.addEventListener('resize', replacer);
-    if (typeof modeClasse !== 'undefined' && modeClasse) return;
+    if (typeof modeClasse !== 'undefined' && modeClasse){ replonger(); return; }
     var suivi = options.suivi;
     charger = function(){
       var pour = code, tour = ++lecture;
