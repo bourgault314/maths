@@ -371,7 +371,9 @@ test("le double sur le rekenrek (M1-1, et M1-7 depuis le lot K1b) : les deux nom
       assert.deepEqual(outil.rangees.slice(0, outil.rangees.length / 2), outil.rangees.slice(outil.rangees.length / 2), `${c.texte} : deux fois le même nombre`);
     } else assert.equal(outil, null, c.texte);
   });
-  tirages("M1-2").forEach(c => assert.equal(CORE.manipulationDe(c), null, c.texte));
+  // (Lot « aides concrètes », Gwenaël, 23/12 : des billes pour les petites
+  // moitiés, jusqu'à 20 ; au-dessus, toujours rien.)
+  tirages("M1-2").forEach(c => { if (c.donnees.n > 20) assert.equal(CORE.manipulationDe(c), null, c.texte); });
 });
 
 test("le rekenrek accepte des rangées données, sans geste : fini dès le départ", () => {

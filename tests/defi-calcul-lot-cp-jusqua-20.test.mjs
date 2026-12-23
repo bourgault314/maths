@@ -75,8 +75,10 @@ test("Passer 10 avec 7 et 6 : les huit faits, dans les deux ordres, jamais aille
       const aide = CORE.aideDe(c, "A1-9");
       const {n, d} = c.donnees;
       assert.equal(aide.outil, "droite-sauts", c.texte);
-      assert.equal(aide.depart, n, c.texte);
-      assert.deepEqual(aide.sauts.map(x => x.val), [10 - n, d - (10 - n)], `${c.texte} : jusqu'à 10, puis le reste`);
+      // (Lot « aides concrètes » : on part du plus grand, 5 + 6 : 6 + 4 + 1.)
+      const [grand, petit] = [Math.max(n, d), Math.min(n, d)];
+      assert.equal(aide.depart, grand, c.texte);
+      assert.deepEqual(aide.sauts.map(x => x.val), [10 - grand, petit - (10 - grand)], `${c.texte} : jusqu'à 10, puis le reste`);
     });
   }
 });

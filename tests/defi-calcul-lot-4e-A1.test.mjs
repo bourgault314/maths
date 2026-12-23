@@ -124,8 +124,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-33`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-33/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-34`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-34/);
 });
 
 // ------------------------------------------------------------- la règle 32
@@ -346,7 +346,7 @@ test("les aides : les facteurs comptés (ou les paquets de jetons), la case du f
   const iq = fiche("R5").aide(q);
   assert.deepEqual(iq.facteurs, [-7, null]);
   assert.equal(iq.produit, 28);
-  assert.match(espaces(AIDES.dessinerImage(iq)), /1 nombre négatif : impair, le quotient est négatif/);
+  assert.match(espaces(AIDES.dessinerImage(iq)), /1 négatif : le quotient est négatif/);
 });
 
 test("les erreurs connues : le signe oublié, la somme prise pour un produit (et l'inverse), un facteur oublié, le mauvais ordre, une étape", () => {

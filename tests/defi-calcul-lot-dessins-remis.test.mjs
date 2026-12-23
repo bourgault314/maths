@@ -84,7 +84,12 @@ test("la table de 10 commence par le tableau des dizaines", () => {
 
 // Le tableau de 0,4 × 3 a été enlevé exprès ; celui de 300 × 0,7 est le même.
 test("les décimaux × un nombre : pas de tableau des rangs", () => {
-  for (const cle of ["D11-1", "D11-2"]) for (const calcul of calculsDe(cle)) assert.deepEqual(CORE.autresFaconsDe(calcul), [], `${cle} ${calcul.texte}`);
+  for (const cle of ["D11-1", "D11-2"]) for (const calcul of calculsDe(cle)) {
+    // (Les pièces et les barres en dixièmes, ajoutées le 23/12 avec l'accord
+    // de Gwenaël, ne sont pas un tableau.)
+    const autres = CORE.autresFaconsDe(calcul).filter(f => f.sorte !== "concret" && !JSON.stringify(f).includes('"pieces"'));
+    assert.deepEqual(autres, [], `${cle} ${calcul.texte}`);
+  }
 });
 
 // Gwenaël, 23/12/2026 : « il faut les parenthèses autour du −6 ».

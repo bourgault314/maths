@@ -565,7 +565,7 @@
     ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["carreX", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"], ["accolade", "Accolade"], ["schema", "Barres"]]);
   // (Un schéma dit son nom : « Rectangle » pour un produit.)
   const nomDuSchema = image => (((image && image.blocs) || []).find(b => b && b.schema && b.schema.nom) || {schema: {}}).schema.nom || "";
-  const nomDeLaPile = image => nomDuSchema(image) || (((image && image.blocs) || []).some(b => b && b.image && b.image.sorte === "tableau") ? "Tableau" : "") || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
+  const nomDeLaPile = image => (image && image.nom) || nomDuSchema(image) || (((image && image.blocs) || []).some(b => b && b.image && b.image.sorte === "tableau") ? "Tableau" : "") || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";
@@ -578,7 +578,7 @@
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Horloge", "Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Mur", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Axe", "Tableau"];
+  const RANGS = ["Horloge", "Perles", "Double", "Billes", "Points", "Jetons", "Pièces", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Mur", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Repère", "Quadrillage", "Parabole", "Courbe", "Colonnes", "Cercle", "Axe", "Tableau"];
   // (La table de 10 : sa phrase parle de dizaines, le tableau passe avant.)
   const TABLEAU_D_ABORD = ["M4-8"];
   const rangDeLAide = (nom, cle) => (nom === "Tableau" && TABLEAU_D_ABORD.includes(cle) ? -1 : RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);

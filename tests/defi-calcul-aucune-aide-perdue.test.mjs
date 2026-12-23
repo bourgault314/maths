@@ -54,7 +54,7 @@ function dessinsDesOnglets(cle, graines) {
     const onglets = ongletsDuType(cle, calculs);
     calculs.forEach(calcul => aidesDuCalcul(cle, calcul).forEach(aide => {
       if (!onglets.some(onglet => onglet.de(aide))) return;
-      if (aide.manip) { noms.add(`manip:${CORE.manipulationDe(calcul).outil}`); return; }
+      if (aide.manip) { noms.add(`manip:${aide.outil}`); return; } // (pièces, jetons : un calcul peut avoir deux outils)
       if (aide.etape.type === "facon") { nommer(aide.etape.facon, noms); return; }
       // (La page montre le dessin à étapes à la place de l'aide : l'aide ne
       // compte que quand elle se voit — contrôle indépendant du 23/12.)
@@ -104,7 +104,7 @@ test("les tuiles, les taches, la bande et les barres suivent les réponses", () 
       assert.notDeepEqual(etapes.dessins[0], etapes.dessins[1], `${cle} ${calcul.texte} : le dessin change`);
       const fin = etapes.etapes[etapes.etapes.length - 1];
       assert.equal(fin.texte, calcul.texte);
-      if (calcul.attendus && calcul.attendus.length === 2) assert.equal(etapes.etapes[0].reponse, calcul.attendus[0], `${cle} ${calcul.texte} : la case déjà écrite`);
+      if (calcul.attendus && calcul.attendus.length === 2) assert.equal(etapes.etapes.find(e => !e.geste).reponse, calcul.attendus[0], `${cle} ${calcul.texte} : la case déjà écrite`);
     }
     assert.ok(vus > 5, `${cle} : ${vus}`);
   }

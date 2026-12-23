@@ -181,7 +181,7 @@ test("les phrases reprises, mot pour mot", () => {
     ["D13-1", "38 × 0,25 = □", "× 0,25, c’est le quart."],
     ["M13-3", "220 ÷ 8 = □", "÷ 8 : je coupe trois fois en deux."],
     ["D16-1", "21 × 4,7 est proche de □", "J’arrondis : 21 ≈ 20 et 4,7 ≈ 5."],
-    ["F2-1", "1 = 2/□", "2 demis, c’est 1."],
+    ["F2-1", "1 = 2/□", "Je compte les parts : combien pour faire 1 ?"] /* (« 2 demis, c’est 1 » donnait la réponse : enlevé, oui de Gwenaël du 24/12) */,
     ["F11-4", "1/10 de □ = 2", "1 part, c’est 2."],
     ["F15-2", "8/3 ÷ 5/2 = □/□", "Diviser par une fraction, c’est multiplier par son inverse."],
     ["P8-1", "En 7 : 8, la 2e part a 5 de plus. La 1re vaut □.", "La 2e part a 1 part de plus que la 1re : 1 part = 5."],
