@@ -415,7 +415,7 @@
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
   const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
     ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"]]);
-  const nomDeLaPile = image => (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
+  const nomDeLaPile = image => (image && image.nom) || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";

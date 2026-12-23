@@ -2551,7 +2551,7 @@
     for (let i = 0; i < o.rangees; i += 1) s += `<rect x="${x0 + i * pas + 1}" y="${y0 - 2}" width="${pas - 2}" height="${hauteur + 4}" rx="9" fill="#eef4fb" stroke="#9fb6c6" stroke-width="1.3"/>`;
     if (o.colonnes) for (let j = 0; j < o.parRangee; j += 1) s += `<rect x="${x0 - 2}" y="${y0 + j * pas + 1}" width="${largeur + 4}" height="${pas - 2}" rx="9" fill="none" stroke="#b07d00" stroke-width="2" stroke-dasharray="4 3"/>`;
     for (let i = 0; i < o.rangees; i += 1) for (let j = 0; j < o.parRangee; j += 1)
-      s += `<circle cx="${x0 + i * pas + pas / 2}" cy="${y0 + j * pas + pas / 2}" r="${rayon}" fill="#143451"/>`;
+      s += `<circle cx="${x0 + i * pas + pas / 2}" cy="${y0 + j * pas + pas / 2}" r="${rayon}" ${o.perles ? (j < 5 ? 'fill="#d64545" stroke="#a32c2c" stroke-width="1.6"' : 'fill="#f4f1ea" stroke="#8a8f96" stroke-width="1.6"') : 'fill="#143451"'}/>`;
     s += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${largeur + 12}" height="${hauteur + 12}" rx="12" fill="none" stroke="#143451" stroke-width="2.5"/>`;
     // En haut : combien de paquets (« ? fois »).
     // (Lot « ⇄ Autre façon » : un produit, 5 × 3 — les paquets sont
@@ -4437,7 +4437,7 @@
   // autant de fois qu'il faut (3,96 + 0,05).
   //   options : {depart, rang, chiffre, signe, colonnes, consigne, traces,
   //   surFini}
-  const VALEURS_JETONS = Object.freeze({0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
+  const VALEURS_JETONS = Object.freeze({2: "100", 1: "10", 0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
   // La règle du tableau à jetons, sans page (testée par node --test).
   // L'état : {comptes {rang: nombre de jetons}, phase (« reserve »,
   // « echange », « fini »), echange (le rang du paquet à échanger)}. Un
@@ -7074,7 +7074,29 @@
       + (barre ? `<path d="M${x - 12} ${y + 12}L${x + 12} ${y - 12}" stroke="${REL.encre}" stroke-width="2.6"/>` : "");
   }
   const pairesVuesDe = o => (o.geste === "paires" ? Math.min(o.paires, (o.touches || []).length) : o.paires);
+  // (Lot « aides concrètes », 23/12/2026, demande de Gwenaël pour « −3 + 7 −
+  // 5 » : les jetons de chaque nombre, dans l'ordre du calcul ; ils se
+  // regroupent ensuite, les + en haut, les − en bas.)
+  function jetonsEnOrdre(o) {
+    const W = REL.largeur;
+    const parRangee = 4;
+    const paquets = o.regroupe.map(v => ({v, n: Math.abs(v), col: Math.min(parRangee, Math.abs(v))}));
+    const total = paquets.reduce((a, p) => a + p.col, 0);
+    const pas = Math.min(32, (W - 20 - 2 * 26) / total);
+    const large = total * pas + 2 * 26;
+    let x = (W - large) / 2;
+    let s = `<svg class="dc-relatifs dc-jetons-relatifs" viewBox="0 0 ${W} 178" role="img" aria-label="Jetons, dans l’ordre du calcul : ${o.regroupe.map(relatif).join(", puis ")}. Les positifs ensemble, les négatifs ensemble : combien ? À trouver.">`;
+    paquets.forEach(p => {
+      const w = p.col * pas;
+      s += `<rect x="${(x - 3).toFixed(1)}" y="8" width="${(w + 6).toFixed(1)}" height="${3 * 34 + 8}" rx="12" fill="none" stroke="#9fb6c6" stroke-width="1.8"/>`;
+      for (let i = 0; i < p.n; i += 1) s += jetonRelatif(x + pas / 2 + (i % parRangee) * pas, 29 + Math.floor(i / parRangee) * 34, p.v > 0, {r: Math.min(14, pas * .43)});
+      s += `<text x="${(x + w / 2).toFixed(1)}" y="144" text-anchor="middle" font-size="21" font-weight="900" fill="${p.v > 0 ? REL.vert : REL.rouge}">${p.v > 0 ? "+" : "−"} ${p.n}</text>`;
+      x += w + 26;
+    });
+    return s + "</svg>";
+  }
   function jetonsRelatifs(o) {
+    if (o.regroupe && o.masque && !o.fini) return jetonsEnOrdre(o);
     const W = REL.largeur;
     const cache = Boolean(o.masque);
     const fini = !cache || Boolean(o.fini);
@@ -9243,6 +9265,8 @@
     if (!m) return {w: 0, h: 0, draw: () => ""};
     const vb = /viewBox="([^"]+)"/.exec(m[1]);
     const [, , w, h] = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 0, 0];
+    // (Lot « aides concrètes » : `titre`, le nombre écrit au-dessus du dessin.)
+    if (bloc.titre) return {w: w + 10, h: h + 38, draw: (cx, y) => t3Texte(cx, y + 26, bloc.titre, {taille: 26}) + `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 34).toFixed(1)})">${m[2]}</g>`};
     return {w: w + 10, h: h + 8, draw: (cx, y) => `<g transform="translate(${(cx - w / 2).toFixed(1)} ${(y + 4).toFixed(1)})">${m[2]}</g>`};
   }
   // (Lot « ajouts de la 3e » : `cote`, des blocs côte à côte — deux
@@ -9328,6 +9352,38 @@
     const cherche = k => k !== undefined && chaineEtat(o, k) === "cherche";
     return `Une barre : le tout, ${u.d} parts${cherche(u.kTout) ? "" : `, ${u.tout}`} ; ${u.dessous}. ${u.lignes.filter(l => l.apres === undefined || !cherche(l.apres)).map(l => `${l.t}${cherche(l.cache) ? "un nombre à trouver" : l.vu}`).join(" ; ")}`;
   }
+  // Lot « les mots et le choix de l'opération » (23/12/2026, planches de
+  // Gwenaël) : LE SCHÉMA, des rectangles, des accolades et des étiquettes
+  // posés par le moteur (defi_calcul_core.js, moSchema) dans un cadre.
+  // Le nombre cherché ne recopie pas la frappe quand la réponse est un choix
+  // (le code 1 à 4 du bouton n'est pas le nombre du schéma).
+  const T3S_FONDS = Object.freeze({bleu: "#dce7f7", orange: "#fdecd9", blanc: "#fff", tirets: "#fff"});
+  const t3sAccolade = (x1, x2, y, haut) => {
+    const m = (x1 + x2) / 2;
+    const s = haut ? -1 : 1;
+    const c = Math.min(8, (x2 - x1) / 5);
+    return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} q0 ${7 * s} ${c.toFixed(1)} ${7 * s} L${(m - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${7 * s} q0 ${-7 * s} ${c.toFixed(1)} ${-7 * s} L${(x2 - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${-7 * s}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
+  };
+  const t3sFige = o => Object.assign({}, o, {remplir: undefined, miroirsDe: undefined});
+  function t3pSchema(o, sch) {
+    const q = sch.choix ? t3sFige(o) : o;
+    return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
+      const x0 = cx - sch.w / 2;
+      return sch.formes.map(z => {
+        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
+        // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
+        if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="#9fb6c6" stroke-width="1.2"/>`;
+        if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
+        if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
+        const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
+        const w = Math.max(56, t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 19}).largeur + 26);
+        const x = Math.max(x0 + 2, Math.min(x0 + sch.w - w - 2, x0 + z.b[0] - w / 2));
+        return `<rect x="${x.toFixed(1)}" y="${(y0 + z.b[1] - 18).toFixed(1)}" width="${w.toFixed(1)}" height="33" rx="9" fill="${cherche ? "#fff" : o.donnee ? "#eaf2ff" : "#e5f7eb"}" stroke="${cherche || o.donnee ? T3D.bleu : T3D.vert}" stroke-width="2.6"/>`
+          + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 5.5, {taille: 19, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
+      }).join("");
+    }};
+  }
   function t3pBloc(o, bloc) {
     if (bloc.vide) {
       const place = t3pBloc(o, Object.assign({}, bloc, {vide: undefined}));
@@ -9341,6 +9397,7 @@
       const place = t3pBloc(o, Object.assign({}, bloc, {apparait: undefined}));
       return {w: place.w, h: place.h, draw: () => ""};
     }
+    if (bloc.schema) return t3pSchema(o, bloc.schema);
     if (bloc.cote) return t3pCote(o, bloc.cote);
     if (bloc.image) return t3pImage(o, bloc);
     if (bloc.ligne) return t3pLigne(o, bloc);
@@ -9516,6 +9573,7 @@
       if (b.memeCarre) return `${b.memeCarre.noms[0]}, ${ligne(b.memeCarre.cases[0])}, et ${b.memeCarre.noms[1]}, ${ligne(b.memeCarre.cases[1])} : ${b.memeCarre.fleche}, chacun donne ${ligne(b.memeCarre.carre)}`;
       if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
       if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}${(b.droite.reperes || []).some(r => r.ton === "rouge") ? `, entre ${b.droite.reperes.filter(r => r.ton === "rouge").map(r => ligne(r.nom)).join(" et ")}` : ""}`;
+      if (b.schema) return b.schema.lu.replace(/\.$/, "");
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
       if (b.uneBarre) return lireUneBarre(o, b.uneBarre);
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
