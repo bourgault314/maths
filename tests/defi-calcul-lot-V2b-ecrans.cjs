@@ -162,7 +162,7 @@ const controle = f => { if (!AVANT) f(); };
           }
           for (let i = 0; i < 10; i += 1) await pause(s.p, 200);
           await photo(s.p, `${f}-encadrement-bilan`);
-          const correction = await texte(s.p, "#corrections");
+          const correction = await texte(s.p, ".erreurs-tentative");
           controle(() => {
             // (La bonne réponse dans le calcul, « 2 < 14/5 < 3 » ; l'erreur barrée, « 3 et 4 ».)
             const [x, y] = [Number(bas) + 1, Number(haut) + 1];
