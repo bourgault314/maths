@@ -42,7 +42,8 @@ const H={
   sup:(x,p)=>Math.floor(x/p)*p+p, inf:(x,p)=>x%p===0?x-p:Math.floor(x/p)*p,
   diz:x=>x-x%10, u:x=>x%10, nd:x=>Math.floor(x/10), nc:x=>Math.floor(x/100), cent:x=>Math.floor(x/100)*100,
   pl:(n,s,p)=>fmt(n)+" "+(Math.abs(n)>=2?p:s),
-  qt:(k,d)=>fmt(k)+" "+(Math.abs(k)>=2?fp(d):fs(d)), fs, fp,
+  // (23/12 : un nombre de parts est toujours entier — jamais « 1,8 demi » ; sinon, la phrase sans nombres.)
+  qt:(k,d)=>{if(!Number.isInteger(arr(k)))throw new Error("parts pas entières : "+k);return fmt(k)+" "+(Math.abs(k)>=2?fp(d):fs(d));}, fs, fp,
   si:(c,a,b)=>c?a:b, grand:(a,b)=>Math.max(a,b), petit:(a,b)=>Math.min(a,b),
   autre:(t,a,b)=>a===t?b:a, entier:(a,b)=>Number.isInteger(a)?a:b, decim:(a,b)=>Number.isInteger(a)?b:a,
   court:(a,b)=>nbDec(a)<=nbDec(b)?a:b,
@@ -125,6 +126,9 @@ const EXPR = {
   "n3/n1": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n3/n1); },
   "qt(n1*n3,n3)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n3,n3)); },
   "qt(n1*n4/n2,n4)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1*n4/n2,n4)); },
+  "si(n2==n5,n3,n1)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2==n5,n3,n1)); },
+  "si(n2==n5,n4,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n2==n5,n4,n2)); },
+  "qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)); },
   "n4/n2": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n4/n2); },
   "par": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (par); },
   "n1/10": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1/10); },
@@ -702,7 +706,7 @@ const DONNEES = {
   {
    "outil": "barre-droite",
    "exemple": "1/6 + 1/2 = □/6",
-   "modele": "{n3}/{n4}, c’est {qt(n3*n5/n4,n5)}.",
+   "modele": "{si(n2==n5,n3,n1)}/{si(n2==n5,n4,n2)}, c’est {qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)}.",
    "sansNombres": "J’écris tout avec le même dénominateur.",
    "large": true
   }
@@ -1023,7 +1027,7 @@ const DONNEES = {
   {
    "outil": "barre-droite",
    "exemple": "2/3 + 5/9 = □/9",
-   "modele": "{n1}/{n2}, c’est {qt(n1*n4/n2,n4)}.",
+   "modele": "{si(n2==n5,n3,n1)}/{si(n2==n5,n4,n2)}, c’est {qt(si(n2==n5,n3*n5/n4,n1*n5/n2),n5)}.",
    "sansNombres": "J’écris tout avec le même dénominateur.",
    "large": true
   },
