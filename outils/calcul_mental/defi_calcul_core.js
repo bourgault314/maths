@@ -30276,7 +30276,7 @@
         const [x2] = der;
         blocs.push(mcTableau([mcCol([f(x1)], [f(y1)]), mcCol(["1"], [mcK(f(u), 0)]), mcCol([f(x2)], [rep])],
           [{de: 0, a: 1, op: `÷ ${f(x1)}`, haut: true}, {de: 0, a: 1, op: `÷ ${f(x1)}`, haut: false}, {de: 1, a: 2, op: `× ${f(x2)}`, haut: true}, {de: 1, a: 2, op: `× ${f(x2)}`, haut: false}]));
-        blocs.push(bL([unites ? `Je passe par 1 : pour 1 ${unites[0]}, combien de ${unites[1]} ?` : "Je passe par 1 : ce que vaut une unité."], "gris"));
+        blocs.push(bL([unites ? `Je passe par 1 : le prix de 1 ${unites[0]}.` : "Je passe par 1 : ce que vaut une unité."], "gris"));
         etapes = [[`${f(y1)} ÷ ${f(x1)} = ?`, u]];
         consigne = `${f(y1)} ÷ ${f(x1)}`;
         phrase = fr(`Regarde : une unité vaut ${f(y1)} ÷ ${f(x1)} = ${f(u)}. Puis ${f(u)} × ${f(x2)} = ${f(reponse)}.`);
