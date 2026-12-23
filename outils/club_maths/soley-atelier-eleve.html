@@ -120,6 +120,32 @@ body.el-partage #elbandeau{display:flex;}
 #elplateau{display:block; width:100%; height:auto; border-radius:12px; background:#16223f; touch-action:manipulation;}
 #elplateau .elcase{fill:transparent; cursor:pointer;}
 #elplateau .elcase:hover, #elplateau .elcase:focus{fill:#ffc94d22; outline:none;}
+#elplateau .elcase.prise{cursor:grab; touch-action:none;}
+body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
+#elplateau .elchoisi{fill:#ffc94d22; stroke:#ffc94d; stroke-width:5;}
+#elplateau .elcible{fill:#39d98a26; stroke:#39d98a; stroke-width:5;}
+#elplateau .elcible.non{fill:#ff6b5726; stroke:#ff6b57;}
+/* l'objet tiré se tient au-dessus du doigt, pour rester visible */
+.elfantome{margin-top:-96px; opacity:.9;}
+.elfantome[hidden]{display:none;}
+
+/* Annuler, refaire, essayer ; puis les trois volets d'outils */
+#elbarre{display:flex; gap:6px; padding:2px 0 8px; background:var(--el-fond); z-index:20;}
+#elbarre .elbtn{flex:1 1 0; padding:0 4px; font-size:15px; min-height:46px;}
+#elvolets{display:flex; gap:4px; padding:4px; margin:0 0 10px; background:#171136; border-radius:12px;}
+#elvolets button{flex:1 1 0; min-height:44px; border:0; border-radius:9px; background:none; color:var(--el-doux);
+  font:800 15px/1 var(--el-police); cursor:pointer;}
+#elvolets button[aria-pressed="true"]{background:#3d3270; color:#fff;}
+#elconstruire [hidden]{display:none;}
+#elfiche{display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--el-encre); font:700 17px/1.2 var(--el-police);}
+#elfiche svg{width:44px; height:44px; flex:none;}
+#elfiche b{flex:1 1 auto;}
+#elfiche .elbtn{min-width:44px;}
+@media (max-width:430px), (orientation:landscape) and (max-height:480px){ #elfiche{flex-wrap:nowrap;} #elfiche svg{display:none;} }
+@media (max-width:350px){ #elfiche{gap:4px;} #elfiche .elbtn{padding:0 6px; font-size:13px;} #elpalette button{font-size:10.5px;} }
+.elcopie{margin:0 0 8px; padding:8px 10px; border-radius:10px; background:#193f34; color:#b8f5da; font:700 14px/1.4 var(--el-police);}
+#elreglage .elaide b{color:var(--el-encre);}
+#elreglage .elchoix + .elaide{margin-top:10px;}
 #eletat{min-height:20px; margin:0 0 8px; text-align:center; font:600 13.5px/1.4 var(--el-police);}
 #eletat .bad{color:#ffb3a8;} #eletat .doux{color:var(--el-doux);}
 
@@ -129,6 +155,8 @@ body.el-partage #elbandeau{display:flex;}
   border-radius:12px; border:2px solid var(--el-bord); background:#2a2159; color:var(--el-encre);
   font:700 12px/1.1 var(--el-police); cursor:pointer;}
 .elpal button svg{width:40px; height:40px;}
+#elpalette{grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;}
+#elpalette button{touch-action:none; padding:4px 0;}
 .elpal button[aria-pressed="true"]{border-color:var(--el-or); background:#4a3c12; box-shadow:0 0 0 2px var(--el-or) inset;}
 .elpal button[disabled]{opacity:.4;}
 #elreglage{margin-top:8px;}
@@ -136,7 +164,12 @@ body.el-partage #elbandeau{display:flex;}
 .elchoix button{min-width:48px; min-height:52px; border-radius:12px; border:2px solid var(--el-bord);
   background:#171136; color:var(--el-encre); font:800 16px/1 var(--el-police); cursor:pointer;}
 .elchoix button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
-.elchoix.cotes button{padding:0 10px; font-size:14px; min-height:44px;}
+.elchoix.cotes button{min-width:44px; padding:0 10px; font-size:14px; min-height:44px;}
+.elchoix .elautre{font-size:14px; padding:0 10px;}
+.elautrefrac{display:inline-flex; flex-direction:column; align-items:center; gap:5px; margin-top:8px;}
+.elautrefrac i{width:76px; height:3px; border-radius:2px; background:var(--el-encre);}
+.elautrefrac select{width:76px; min-height:46px; border-radius:10px; border:2px solid var(--el-bord); background:#171136;
+  color:var(--el-encre); font:800 18px/1 var(--el-police); text-align:center; text-align-last:center;}
 .elfr{display:inline-flex; flex-direction:column; align-items:center; line-height:1;}
 .elfr b{border-bottom:2px solid currentColor; padding:0 3px 2px;} .elfr i{font-style:normal; padding-top:2px;}
 
@@ -226,11 +259,18 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
 @media (orientation:landscape){
   body.el #play{height:calc(100vh - 60px); height:calc(100dvh - 60px);}
 }
+/* Debout : le plateau et la barre restent en vue quand on descend dans les outils (`colle`,
+   posé par atelier-eleve.js quand il reste assez de place dessous). */
+@media (orientation:portrait), (max-width:699px){
+  #elconstruire.colle .elcolplateau{position:sticky; top:60px; z-index:21; background:var(--el-fond);}
+  #elconstruire.colle #elbarre{position:sticky; top:var(--el-sous);}
+}
 /* Téléphone couché : le plateau de construction à gauche, les outils à droite. */
 @media (orientation:landscape) and (min-width:700px){
   #elconstruire.active{display:grid !important; grid-template-columns:minmax(0,1fr) minmax(300px,42%); gap:12px;
     max-width:1200px; align-items:start;}
   #elconstruire .elcolplateau{position:sticky; top:64px;}
+  #elbarre{position:sticky; top:60px; padding-top:4px;}
   #elplateaubox{max-width:none; max-height:calc(100dvh - 120px);}
   #elplateau{max-height:calc(100dvh - 120px); width:auto; max-width:100%; margin:0 auto;}
 }
@@ -296,24 +336,38 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
     <div id="eletat" aria-live="polite"></div>
   </div>
   <div class="elcoloutils">
-    <div class="elbloc">
-      <p class="eltitre">Le décor <small style="text-transform:none;letter-spacing:0;font-weight:600">· le joueur n’y touche pas</small></p>
-      <div class="elpal" id="elpalette"></div>
-      <div id="elreglage"></div>
+    <div id="elbarre">
+      <button type="button" class="elbtn" id="elannuler" title="Annuler (Ctrl+Z)">↶ Annuler</button>
+      <button type="button" class="elbtn" id="elrefaire" title="Refaire (Ctrl+Y)">↷ Refaire</button>
+      <button type="button" class="elbtn primaire" id="eljouer">Essayer ▶</button>
     </div>
     <div class="elbloc">
-      <p class="eltitre">La boîte <small style="text-transform:none;letter-spacing:0;font-weight:600">· les pièces que le joueur pose</small></p>
-      <div class="elpal" id="elajout"></div>
-      <div id="elboite"></div>
-      <p id="elprochain"></p>
-    </div>
-    <button type="button" class="elbtn primaire elgrand" id="eljouer">Gagner mon niveau ▶</button>
-    <div class="elbloc" style="margin-top:10px">
-      <p class="eltitre">Le plateau</p>
-      <div class="elnb"><button type="button" id="elcolmoins" aria-label="Une colonne de moins">−</button><output id="elcolval"></output><button type="button" id="elcolplus" aria-label="Une colonne de plus">+</button></div>
-      <div class="elnb"><button type="button" id="elrowmoins" aria-label="Une rangée de moins">−</button><output id="elrowval"></output><button type="button" id="elrowplus" aria-label="Une rangée de plus">+</button></div>
-      <div id="elmondesbloc"><p class="elaide" style="margin-top:6px">Le paysage :</p><div id="elmondes"></div></div>
-      <button type="button" class="elbtn danger" id="elnouveau" style="margin-top:10px">Tout effacer</button>
+      <div id="elvolets" role="group" aria-label="Les outils">
+        <button type="button" id="elvoletdecor" data-volet="decor" aria-pressed="true">Décor</button>
+        <button type="button" id="elvoletboite" data-volet="boite" aria-pressed="false">Boîte (0)</button>
+        <button type="button" id="elvoletplateau" data-volet="plateau" aria-pressed="false">Plateau</button>
+      </div>
+      <div id="elpandecor">
+        <div class="elpal" id="elpalette"></div>
+        <div id="elfiche" hidden></div>
+        <div id="elreglage"></div>
+      </div>
+      <div id="elpanboite" hidden>
+        <p class="elaide" id="elboiteaide">Ajoute les pièces que le joueur pourra poser :</p>
+        <div class="elpal" id="elajout"></div>
+        <div id="elboite"></div>
+        <p id="elprochain"></p>
+      </div>
+      <div id="elpanplateau" hidden>
+        <div class="elnb"><button type="button" id="elcolmoins" aria-label="Une colonne de moins">−</button><output id="elcolval"></output><button type="button" id="elcolplus" aria-label="Une colonne de plus">+</button></div>
+        <div class="elnb"><button type="button" id="elrowmoins" aria-label="Une rangée de moins">−</button><output id="elrowval"></output><button type="button" id="elrowplus" aria-label="Une rangée de plus">+</button></div>
+        <div class="elnb" id="eldecaler" role="group" aria-label="Décaler tout le décor">
+          <span class="elaide" style="margin:0">Décaler tout&nbsp;:</span>
+          <button type="button" data-vers="3" aria-label="vers la gauche">←</button><button type="button" data-vers="0" aria-label="vers le haut">↑</button><button type="button" data-vers="2" aria-label="vers le bas">↓</button><button type="button" data-vers="1" aria-label="vers la droite">→</button>
+        </div>
+        <div id="elmondesbloc"><p class="elaide" style="margin-top:6px">Le paysage :</p><div id="elmondes"></div></div>
+        <button type="button" class="elbtn danger" id="elnouveau" style="margin-top:10px">Tout effacer</button>
+      </div>
     </div>
   </div>
 </div>

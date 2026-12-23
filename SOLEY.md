@@ -1098,8 +1098,28 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 - Élève : flèche ronde « ← » vers le jeu (étapes et niveau reçu) ; une étape faite porte « ✓ »
   (le rond vert de l'étape suivante n'était pas compris).
 - `sunSVG` pose un disque jaune uni sous le dégradé : un soleil sans `#sungrad` n'est plus vide.
-- Absents de l'atelier élève : pièces scellées, écritures « 0,5 / 50 % », 3e soleil, 10 à 12
-  colonnes.
+- **Les gestes de l'atelier élève (23/12/2026 soir, demande de Gwenael : « déplacer facilement »)** :
+  même règle que dans le jeu, le MOUVEMENT tranche. Glisser un objet posé (10 px) le déplace, les
+  rayons suivent ; case prise, dehors ou Échap : il rentre chez lui. On tire aussi depuis la palette.
+  Toucher un objet ouvre sa FICHE (réglages, Copier, Supprimer) ; toucher ailleurs la ferme sans
+  rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
+- Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
+  couperait le geste sur téléphone.
+- Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
+  vit le temps de la page et s'arrête à « Modifier » un autre niveau.
+- Outils en trois volets (Décor, Boîte, Plateau) ; debout, le plateau et la barre restent collés en
+  haut quand il reste 150 px dessous (`coller`). Batterie : E20 à E26, à la souris ET au doigt.
+- **L'atelier élève sait refaire les niveaux du jeu (23/12/2026 soir)** : 10 × 9, 14 pièces,
+  3 soleils, 4 pièces scellées (🔒 dans la boîte), toute fraction jusqu'aux 24es (« Autre… »), écritures
+  2/4, 0,5, 50 %, prisme ÷3 qui renvoie un rayon en arrière, « Décaler tout ». E27 reconstruit les niveaux du jeu
+  bouton par bouton : tout ajout au jeu qui manque à l'atelier la fait échouer. Seul « Le grand
+  marché » n'y est pas (50 % d'un soleil qui vaut 2 : il lui faut sa phrase) ; un % n'est offert
+  que si tous les soleils valent 1. Ouverture : 2/4 après les pitons, « Autre… » après la forêt,
+  virgule, % et pièces scellées après le marché.
+- Lien : clés facultatives `x` (scellées) et `u` (écritures, jamais du texte libre : l'écriture se
+  calcule). 2/4 voyage comme fraction. Le serveur doit suivre (`lib/soley_niveaux.php`) et annoncer
+  `format: 2` ; tant qu'il ne le dit pas, l'atelier retient les niveaux hors `ancienFormat()` et
+  l'explique (E29).
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
@@ -2752,6 +2772,11 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
+  grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
+  pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
+  astronaute. JAMBES : plus aucun dessin qui s'allume et s'éteint ; `jambes()` balance deux jambes depuis la hanche
+  (`mt-pas`), et elles se posent quand le trajet s'arrête (bloc CSS « haltes », réécrit par haltes.py à partir des trajets).
 - **23/12/2026, 21 h, les tunnels de lave refaits d'après les vrais** (Gwenael : « des chemins réalistes, je suis pas sûr
   que ça descende comme ça à pic », « pas autant de personnes en même temps »). Coulée de 2004 : plus de 2 km pour ~300 m
   de dénivelé, donc des galeries longues, en pente douce vers la mer, sur deux niveaux, reliées par de courts ressauts ;
