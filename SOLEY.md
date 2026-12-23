@@ -2552,4 +2552,13 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
   ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
   (`redresserPasses`) si sa solution en a besoin.
+- **23/12/2026 — la case sombre, la case claire** (Gwenael : « on voit pas très bien quand
+  c'est rouge et quand c'est vert », dans tous les mondes, sans trop accentuer). L'anneau vert
+  passait derrière la maison, le cadre rouge se confondait avec le toit du marché. Ses choix,
+  après deux essais : la case est un peu SOMBRE tant qu'elle n'a pas son rayon et S'ÉCLAIRCIT
+  quand elle l'a, « et c'est tout ». Mauvais rayon : cercle ROUGE derrière, qui reste, et la
+  maison fait non une fois. Bon rayon : cercle VERT qui s'efface en 2,2 s. **Refusés** : halo de
+  lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
+  tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
+  rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
 - (à compléter à chaque session)
