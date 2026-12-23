@@ -34,7 +34,8 @@ test("réduire et développer : les tuiles dessinées comptent la réponse, sans
       const attendu = facon.xNeg ? [uns, xs] : [xs, uns];
       // (Quand le signe est écrit dans le calcul, « □𝑥 − □ », la case reçoit le nombre.)
       reponses(calcul).forEach((r, i) => assert.ok(attendu[i] === r || (["L2-1", "L2-2"].includes(cle) && Math.abs(attendu[i]) === r), `${calcul.texte} : ${attendu}`));
-      assert.ok(textes(facon).some(t => t.includes("?")), calcul.texte);
+      // (Le calcul est écrit au-dessus : sous les tuiles, il ne se répète pas.)
+      assert.ok(textes(facon).every(t => /^−?[𝑥1]$|^= 0$/u.test(t)), calcul.texte);
       assert.ok(!textes(CORE.imageDeFacon(calcul, facon)).some(t => t.includes("?")), calcul.texte);
       vus += 1;
     }

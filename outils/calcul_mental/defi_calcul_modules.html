@@ -402,6 +402,7 @@
   <script src="./defi_calcul_rappels.js?v=20261223-14"></script>
   <script src="./defi_calcul_fiche.js?v=20261223-14"></script>
   <script src="./defi_calcul_types.js?v=20261223-14"></script>
+  <script src="./defi_calcul_animations.js?v=20261223-14"></script>
   <script>
     (() => {
       "use strict";
@@ -414,6 +415,7 @@
       const RETENIR = window.MATHSGO_DEFI_CALCUL_RETENIR;
       const FICHE = window.MATHSGO_DEFI_CALCUL_FICHE;
       const TYPES = window.MATHSGO_DEFI_CALCUL_TYPES;
+      const ANIMATIONS = window.MATHSGO_DEFI_CALCUL_ANIMATIONS;
       if (!AIDES) throw new Error("Les aides de Défi calcul sont indisponibles.");
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
       // de la progression lit sans connaître les textes.
@@ -6276,7 +6278,11 @@
           return null;
         }
         const question = serie.questions && serie.questions[serie.index];
-        return question && !question.exemple ? avec(question.calcul) : null;
+        if (!question || question.exemple) return null;
+        // (Les lignes à compléter avant un choix, « 1/6 = □/12 », puis
+        // « 2/12 □ 1/6 » : le pavé d'abord, les signes à la dernière.)
+        const etapes = question.dessinEtapes && question.dessinEtapes.etapes;
+        return avec((etapes && etapes[question.etape]) || question.calcul);
       }
       function majChoix(status = "") {
         const boite = $("choix");
@@ -7818,10 +7824,16 @@
         // (`montre` : le premier onglet, au lieu de l'aide de tous les jours.)
         const facon = type.montre ? CORE.autresFaconsDe(calcul).find(x => TYPES.nomDeLAide(cle, CORE.outilDe(x), {image: x}) === type.montre) : null;
         const image = (facon && CORE.imageDeFacon(calcul, facon)) || rempli || CORE.imageDe(calcul);
-        // (Les perles : le vrai boulier de l'élève, qui fait les gestes seul.)
-        const perles = type.montre === "Perles" ? CORE.manipulationDe(calcul) : null;
+        // (Gwenaël, 23/12/2026 : les perles se montrent sur le vrai boulier
+        // de l'élève, qui fait les gestes tout seul.)
+        const manip = CORE.manipulationDe(calcul);
+        const perles = manip && manip.outil === "perles" ? manip : null;
+        // (Un dessin qui se construit, étape par étape.)
+        const bouge = ANIMATIONS && !perles && CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).find(f => ANIMATIONS.etapesDe(f));
+        const etapes = bouge ? ANIMATIONS.etapesDe(bouge) : null;
+        if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
-        lieu.className = "jap-boulier";
+        lieu.className = `jap-boulier${perles && (perles.traces || []).length > 2 ? " trois-lignes" : ""}`;
         if (perles) zone.append(lieu);
         else if (image) {
           const dessin = document.createElement("div");
@@ -7846,11 +7858,11 @@
           AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
-        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", () => jouerBoulier())] : []), japBouton(bouton, "primary", action)]);
         const jouerBoulier = () => {
           if (boulierMontre) boulierMontre.detruire();
           boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true}));
         };
+        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", jouerBoulier)] : []), japBouton(bouton, "primary", action)]);
         if (perles) jouerBoulier();
         // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
         // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
@@ -7858,12 +7870,52 @@
         const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
         for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
         if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        // (Le boulier se serre aussi ; la place de ses trois lignes, écrites
+        // une à une, est gardée dès le début.)
+        if (perles) for (let part = 0.95; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
+        if (perles) jouerBoulier();
         const dessin = zone.querySelector(".dc-aide");
         // (Le dessin n'écrit pas plus gros que le calcul, au-dessus.)
         const textes = dessin ? [...dessin.querySelectorAll("svg text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1)) : [];
         const trop = Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize);
         if (trop > 1.02) { const svg = dessin.querySelector("svg"); const large0 = svg.getBoundingClientRect().height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height; svg.style.width = `${Math.floor(Math.min(dessin.clientWidth, large0) / trop)}px`; }
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
+      }
+
+      // « On te montre » qui bouge : l'élève touche « Suivant », le dessin
+      // fait un geste, et le calcul se remplit quand le dessin le dit.
+      function montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}) {
+        const dessin = document.createElement("div");
+        dessin.className = "dc-aide";
+        const phrases = document.createElement("div");
+        phrases.className = "jap-phrases";
+        phrases.setAttribute("aria-live", "polite");
+        zone.classList.add("en-etapes");
+        zone.append(dessin, phrases);
+        let film = null;
+        let minuterie = 0;
+        const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
+        const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
+        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [gauche, droite]);
+        const reponses = [...ligne.querySelectorAll(".expected-answer")];
+        film = ANIMATIONS.monter({
+          lieu: dessin, phrases, etapes,
+          dessiner: image => AIDES.dessinerImage(pourEcran(image)),
+          ecrire: (element, texte) => AIDES.ecrireTexte(element, lier(texte)),
+          surEtape: ({rang, fini, vus, attente}) => {
+            clearTimeout(minuterie);
+            const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus));
+            if (attente) minuterie = setTimeout(ecrire, attente); else ecrire();
+            gauche.style.visibility = rang ? "" : "hidden";
+            gauche.textContent = fini ? "Revoir" : "Revenir";
+            droite.textContent = fini ? soude(bouton) : "Suivant";
+          }
+        });
+        const ecrit = ligne.firstChild;
+        const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
+        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+        if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la
@@ -7924,9 +7976,10 @@
         noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b));
         const ensemble = (x, y) => listes.some(l => l.some(a => a.nom === x) && l.some(a => a.nom === y));
         const groupes = plusieurs ? noms.map(nom => [nom]) : noms.length ? [noms] : [];
-        // (Quatre dessins, c'est trop d'onglets : deux dessins qui ne servent
-        // jamais au même calcul partagent le leur.)
-        while (manips.length + groupes.length > 3) {
+        // (Quatre aides et « Sans aide » tiennent au téléphone — demande de
+        // Gwenaël du 23/12/2026. Au-delà, deux dessins qui ne servent jamais
+        // au même calcul partagent leur onglet.)
+        while (manips.length + groupes.length > 4) {
           const dernier = groupes.pop();
           const place = groupes.find(g => g.every(x => dernier.every(y => !ensemble(x, y))));
           if (!place) { groupes.push(dernier); break; }
@@ -8033,7 +8086,14 @@
         // (L'exemple qu'il vient de voir ne se redemande pas, sauf s'il est
         // seul dans son cas : un fait par cœur.)
         reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas].filter(([, c]) => net(CORE.avecLeX(c).texte) === net(exemple.texte)).forEach(([t]) => tas.delete(t)); });
-        const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
+        // (Des calculs pris partout dans la réserve, et tous ceux qui se
+        // jouent avec l'outil : sinon l'onglet du boulier manquait selon le
+        // tirage dans les étoiles où peu de calculs restent sous 100.)
+        const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => {
+          const tous = [...tas.values()];
+          const pas = Math.max(1, Math.floor(tous.length / 60));
+          return tous.filter((calcul, i) => i % pas === 0 || CORE.manipulationDe(calcul));
+        }));
         // (Les étoiles par cœur : « Sans aide » est une pile de cartes.)
         const cartes = TYPES.aDesCartes(cle, parCoeur);
         const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].sort((a, b) => casRates.has(b[0]) - casRates.has(a[0])).map(([c, t]) => [c, [...t.values()]])));
@@ -9752,7 +9812,8 @@
         const carte = $("question-card");
         // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
         // à étapes — où j'arrive après le premier saut, puis le résultat.
-        const etapes = question.bandeEntiere ? CORE.bandeDepuisZero(question.calcul) : facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
+        const etapes = question.bandeEntiere ? CORE.bandeDepuisZero(question.calcul) : facon ? CORE.etapesDeFacon(question.calcul, facon)
+          : CORE.dessinAEtapesDe(question.calcul) || (state.serie && state.serie.genre === "apprends" ? CORE.pasAPasDe(question.calcul) : null);
         // (Lot « les dernières aides », F, planche 22 : la notation
         // scientifique — l'exposant d'abord, dans la case du calcul.)
         const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);
