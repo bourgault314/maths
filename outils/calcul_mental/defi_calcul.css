@@ -2929,7 +2929,7 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   body.jap-jeu.en-tete-cadre .shell { padding-top: 4px; }
   body.jap-jeu.en-tete-cadre .topbar { margin-bottom: 2px; }
   body.jap-jeu.en-tete-cadre #play .status { margin: 5px 0 6px; }
-  body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
+  body.jap-jeu.en-tete-cadre .suivi-repere { grid-column: 1 / -1; font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
 }
 /* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
 @media (max-width: 350px) {
