@@ -351,13 +351,21 @@ function decorMontee(){
        grimpe, la corde se tend, l'autre le rejoint, puis passe devant) ; en haut, ils sautent de joie.
        Tout le trajet est dans soley.css (`mt-cordee`, `mt-corde`). Animations coupées, ils restent
        encordés au milieu de la paroi (les `transform` posés ici). Un personnage = un corps, des
-       membres de grimpeur et des membres de marcheur ; à chaque pas il se retourne (scaleX). */
-    const grimpeur=(k,x,y,haut,bas,casque,peau)=>`<g class="anim mt-cordee" style="animation-name:mt-vient${k},mt-monte${k}" transform="translate(${x} ${y})"><g class="anim mt-cordee pas" style="animation-name:mt-pas${k},mt-geste${k}">`+
-      `<g class="anim mt-prise" style="animation-name:mt-debout${k}" opacity="0"><path d="M-.9 0L-1.2 4.4M.9 0L1.9 2L1.3 3.6" stroke="${bas}" stroke-width="1.6"/><path d="M-1.5-3.6L-2.8-.6M1.5-3.6L2.9-1.5" stroke="${peau}" stroke-width="1.1"/></g>`+
-      `<g class="anim mt-prise" style="animation-name:mt-grimpe${k}"><path d="M-.9 0L-1.6 4.6M.9 0L3 .8L2.3 3" stroke="${bas}" stroke-width="1.6"/><path d="M-1.5-3.6L-3-5.4L-2.6-8.4M1.5-3.6L3.4-3.6L3.8-5.8" stroke="${peau}" stroke-width="1.1"/></g>`+
-      `<path d="M-1.8-4.2Q0-5 1.8-4.2L1.5.3H-1.5Z" fill="${haut}" stroke="none"/><path d="M-1.6-.2H1.6" stroke="#1d1a2c" stroke-width=".7"/><circle cy="-5.7" r="1.5" fill="${peau}" stroke="none"/><path d="M-1.8-5.9a1.8 1.8 0 0 1 3.6 0Z" fill="${casque}" stroke="none"/></g></g>`;
-    s+=`<path class="anim mt-corde" transform="translate(28 182) skewX(16) scale(.6 -21)" d="M0 0Q2 .5 0 1" fill="none" stroke="#ffd36a" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`+
-      `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${grimpeur(1,28,182,'#ff8a3c','#cfd6ee','#fff','#e9b58c')}${grimpeur(2,22,161,'#37c7c0','#f0e3cd','#ff5a4d','#a8703f')}</g>`;
+       membres par pose (debout, assure, grimpe, joie) ; à chaque pas il se retourne (scaleX). */
+    const grimpeur=(k,x,y,haut,bas,casque,peau,pose)=>{
+      const p=(nom,jambes,bras)=>`<g class="anim mt-prise" style="animation-name:mt-${nom}${k}"${nom===pose?'':' opacity="0"'}><path d="${jambes}" stroke="${bas}" stroke-width="1.6"/><path d="${bras}" stroke="${peau}" stroke-width="1.1"/></g>`;
+      const P=[p('debout','M-.9 0L-1.2 4.4M.9 0L1.9 2L1.3 3.6','M-1.6-3.6L-2.8-.4M1.6-3.6L2.8-.6'),
+        p('assure','M-.9 0L-3 1.4L-2.4 4.2M.9 0L3 1.4L2.4 4.2','M-1.6-3.6L-3.1-1.8L-.5-.7M1.6-3.6L3.2-1.6L1.2.7'),
+        p('grimpe','M-.9 0L-1.6 4.6M.9 0L3 .8L2.3 3','M-1.5-3.6L-3-5.4L-2.6-8.4M1.5-3.6L3.4-3.6L3.8-5.8'),
+        p('joie','M-.9 0L-2.2 4.4M.9 0L2.2 4.4','M-1.5-3.7L-3.6-8.4M1.5-3.7L3.6-8.4')];
+      return `<g class="anim mt-cordee" style="animation-name:mt-vient${k},mt-monte${k}" transform="translate(${x} ${y})"><path class="anim mt-prise" style="animation-name:mt-longe${k}"${pose==='assure'?'':' opacity="0"'} d="M0-.2L2.6-9.4M2.1-9.6h1" stroke="#e6e9f5" stroke-width=".7"/><g class="anim mt-cordee pas" style="animation-name:mt-pas${k},mt-geste${k}">`+
+        `<path d="M-1.8-4.2Q0-5 1.8-4.2L1.5.3H-1.5Z" fill="${haut}" stroke="none"/><path d="M-1.6-.2H1.6" stroke="#1d1a2c" stroke-width=".7"/>${P.join('')}`+
+        `<circle cy="-5.7" r="1.5" fill="${peau}" stroke="none"/><path d="M-1.8-5.9a1.8 1.8 0 0 1 3.6 0Z" fill="${casque}" stroke="none"/></g></g>`;};
+    /* la porte de leur case (Gwenael, 23/12 : « on a l'impression qu'ils traversent la maison ») : une
+       embrasure sombre et un battant qui s'ouvre ; ils sont plus petits sur le seuil, à sa hauteur */
+    s+=`<rect x="35" y="263.6" width="5.4" height="8.2" fill="#24161a"/><rect class="anim mt-cordee mt-porte" style="animation-name:mt-porte1,mt-porte2" x="35" y="263.6" width="5.4" height="8.2" fill="#2f7fd0"/><path d="M35 271.8V263.6H40.4V271.8" fill="none" stroke="#3a1d12" stroke-width=".8"/>`+
+      `<path class="anim mt-corde" transform="translate(28 182) skewX(16) scale(.6 -21)" d="M0 0Q2 .5 0 1" fill="none" stroke="#ffd36a" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`+
+      `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${grimpeur(1,28,182,'#ff8a3c','#cfd6ee','#fff','#e9b58c','grimpe')}${grimpeur(2,22,161,'#37c7c0','#f0e3cd','#ff5a4d','#a8703f','assure')}</g>`;
     return [e,s];
   };
   /* ===== LES TUNNELS DE LAVE : sous la terre, des galeries NATURELLES creusées par la lave ===== */
