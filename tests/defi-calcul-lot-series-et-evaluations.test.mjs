@@ -14,7 +14,7 @@ const prof = readFileSync(new URL("../_serveur/public/prof/index.php", import.me
 const morceau = (debut, fin) => { const i = prof.indexOf(debut); const j = prof.indexOf(fin, i); assert.ok(i > 0 && j > i, `${debut} … ${fin}`); return prof.slice(i, j); };
 
 test("la carte s'appelle « Séries et évaluations »", () => {
-  assert.match(prof, /<details class="carte dc-eval" id="dc-eval" hidden>\s*<summary class="dc-tete"><strong>📝 Séries et évaluations<\/strong><span class="sous">projeter au tableau, donner à travailler, évaluer · avec les prénoms : à ne pas projeter<\/span><\/summary>/);
+  assert.match(prof, /<details class="carte dc-eval" id="dc-eval" hidden>\s*<summary class="dc-tete"><strong>📝 Séries et évaluations<\/strong><span class="sous">projeter au tableau, imprimer, donner à travailler, évaluer · avec les prénoms : à ne pas projeter<\/span><\/summary>/);
   assert.doesNotMatch(prof, /📝 Évaluation personnalisée/, "l'ancien nom a disparu de la carte");
 });
 
@@ -34,19 +34,19 @@ test("trois questions numérotées : Quoi ? Pour qui ? Comment ?", () => {
   assert.deepEqual(titre.enfants.map(x => x.texte), ["1", "Quoi ?", "les étoiles de la série"]);
 });
 
-test("« Je choisis les étoiles » : trois gestes, une phrase sous chacun, les mêmes identifiants", () => {
+test("« Je choisis les étoiles » : quatre gestes (« Imprimer » le 23/12), une phrase sous chacun, les mêmes identifiants", () => {
   const bloc = morceau("  function blocOuvrirEvalCalcul(", "\n  }\n");
   assert.match(bloc, /b1\.textContent = "Donner à travailler";/);
   assert.match(bloc, /b2\.textContent = "Évaluer";/);
-  assert.match(bloc, /gestes\.classList\.add\("dcv-trois"\)/);
+  assert.match(bloc, /gestes\.classList\.add\("dcv-quatre"\)/);
   assert.match(bloc, /gesteCommentEval\(b0, "Tous ensemble, réponse sur le cahier\. Rien n’est enregistré\."\)/);
   assert.match(bloc, /gesteCommentEval\(b1, "Chacun sur son écran, en classe ou le soir, autant de fois qu’il veut\. Tu vois les scores et les erreurs\."\)/);
   assert.match(bloc, /gesteCommentEval\(b2, "Un seul passage, sans aide, tout de suite\. Grille, groupes de besoin, tableau à projeter\."\)/);
   // Avec une liste tirée, les deux boutons d'avant, sans phrase.
   assert.match(bloc, /\} else gestes\.append\(b1, b2\);/);
   for (const id of ["dcp-projeter", "dcv-ouvrir-entrainement", "dcv-ouvrir-officielle"]) assert.ok(prof.includes(`"${id}"`), `${id} garde son identifiant`);
-  assert.match(prof, /\.dcv-gestes\.dcv-trois \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
-  assert.match(prof, /@media \(max-width: 700px\) \{ \.dcv-gestes\.dcv-trois \{ grid-template-columns: 1fr; \} \}/, "au téléphone, les trois gestes l'un sous l'autre");
+  assert.match(prof, /\.dcv-gestes\.dcv-quatre \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  assert.match(prof, /@media \(max-width: 560px\) \{ \.dcv-gestes\.dcv-quatre \{ grid-template-columns: 1fr; \} \}/, "au téléphone, les gestes l'un sous l'autre");
 });
 
 test("« Donner à travailler » : la question, le bouton, le message, la pastille", () => {

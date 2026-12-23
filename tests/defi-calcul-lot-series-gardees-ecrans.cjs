@@ -114,7 +114,7 @@ async function maClasse(nav, s, vp) {
   await m.p.fill("#dcs-nom", nom);
   await m.p.keyboard.press("Enter");
   await jusqua("#dcs-gardee-dit", /^Gardée : « Lundi/);
-  await jusqua("#dcs-gardees", /^Lundi, 6e B \d+ · 3 étoiles · 30 calculs Reprendre Enlever$/);
+  await jusqua("#dcs-gardees", /^Lundi, 6e B \d+ · 3 étoiles · 30 calculs Reprendre Imprimer Enlever$/);
   // Un réglage du tableau change : ce n'est plus la série gardée.
   await m.p.selectOption("#dcp-secondes", "10");
   assert.equal(await m.p.locator("#dcs-garder").count(), 1, "Ma classe : la série a changé, « Garder » revient");
