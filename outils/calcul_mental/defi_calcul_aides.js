@@ -7487,8 +7487,11 @@
       s += hachuresSvg(xb, haut, wb, hauteur, "#5b7286");
       s += `<rect x="${gauche}" y="${haut}" width="${L}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3"/>`;
       s += `<rect x="${xb}" y="${haut}" width="${wb}" height="${hauteur}" fill="none" stroke="#143451" stroke-width="3" stroke-dasharray="9 5"/>`;
-      s += accoladeHaut(gauche + 3, droite - 3, haut - 3, nombre(o.a));
-      s += etiquette((gauche + xb) / 2, o.textes[0]) + etiquette(xb + wb / 2, o.textes[1]);
+      // (23/12 : « 4 × 28 » est le rectangle entier, bande retirée comprise ;
+      // écrit dans la partie qui reste, il trompait. Il est sur l'accolade du
+      // haut, comme « 4 × ? » sur celle du bas ; la partie qui reste est vide.)
+      s += accoladeHaut(gauche + 3, droite - 3, haut - 3, o.textes[0]);
+      s += etiquette(xb + wb / 2, o.textes[1]);
       s += `<text x="${xb + wb / 2}" y="${haut + hauteur + 30}" text-anchor="middle" font-size="17" font-weight="700" fill="#5b7286">on retire</text>`;
     } else {
       s += `<rect x="${gauche}" y="${haut}" width="${L}" height="${hauteur}" fill="${fondGarde}"/>`;
@@ -9698,6 +9701,8 @@
   // les cases ; dessous, la ligne du calcul.
   // (La ligne du calcul, ses cases « □ » : pour la comparer à l'encadré.)
   const litLigneNue = ligne => ligne.map(m => (typeof m === "object" ? "□" : m)).join("");
+  // (`data-point-en-cours` : deux cases cherchées côte à côte, un seul « ? »,
+  // celui de la case où l'élève tape — la page le déplace avec lui.)
   function litTableau(o) {
     const {encre, bleu, clair, vertClair} = EQUATION;
     const W = LITTERAL.largeur;
@@ -9709,9 +9714,13 @@
       const cherche = (o.cherche || []).includes(id);
       const trouve = cherche && litTrouve(o, id);
       const vert = o.donne ? encre : EQUATION.vert;
+      // (« 2(2𝑥 − 5) = □𝑥 − □ » : le « − » est déjà écrit devant la case,
+      // l'élève tape 10 ; dans le tableau, 2 × (−5) s'écrit −10.)
+      const dansLigne = o.ligne.find(m => m && typeof m === "object" && m.id === id);
+      const avant = o.miroirsLit && o.remplir !== id && /^−/.test(String(texte)) && dansLigne && /^\d/.test(String(dansLigne.v)) ? ' data-avant="−"' : "";
       const [ecrit, couleur, fond] = !cherche ? [texte, encre, "#fff"] : trouve ? [texte, vert, o.donne ? "#fff" : vertClair] : ["", bleu, clair];
       let r = `<rect${cherche && !trouve ? ' data-cherche=""' : ""} x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fond}" stroke="${encre}" stroke-width="2"/>`
-        + `<text${cherche && !trouve ? litMiroir(o, id, (nombreDe(texte) || {suite: ""}).suite, "") : ""} x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
+        + `<text${cherche && !trouve ? litMiroir(o, id, (nombreDe(texte) || {suite: ""}).suite, "") + avant : ""} x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
       if (cherche) r += `<rect x="${x + 1.7}" y="${y + 1.7}" width="${cw - 3.4}" height="${ch - 3.4}" fill="none" stroke="${trouve ? vert : bleu}" stroke-width="3.5"/>`;
       return r;
     };
@@ -9720,10 +9729,10 @@
     o.haut.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0, t, `h${i}`, true); });
     s += cellule(x0, y0 + ch, o.k, "k", true);
     o.cases.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0 + ch, t, `c${i}`, false); });
-    if (repete(o, litLigneNue(o.ligne))) return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${y0 + 2 * ch + 6}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    if (repete(o, litLigneNue(o.ligne))) return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${y0 + 2 * ch + 6}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
     const yl = y0 + 2 * ch + 38;
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
   }
   // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
   // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1

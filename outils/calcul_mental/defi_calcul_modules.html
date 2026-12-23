@@ -8913,7 +8913,10 @@
           renderInlineAnswer();
         // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
         // dessin, à la place du « ? » qui vaut sa case.)
-        } else montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+        } else {
+          montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+          if ($("aide").querySelector("svg[data-point-en-cours]")) renderInlineAnswer();
+        }
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
         // suivant du même cas montre l'autre façon.)
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
@@ -9147,7 +9150,10 @@
           const valeur = morceaux[Number(texte.dataset.case)] || "";
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
-          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
+          // (23/12, L2-2, L2-3, L2-5 : un seul « ? » à la fois dans le tableau,
+          // celui de la case où l'on tape.)
+          const attend = texte.closest("svg[data-point-en-cours]") && saisieFraction() && Number(texte.dataset.case) !== rangPartie(state.partie);
+          texte.textContent = valeur ? `${texte.dataset.avant || ""}${valeur}${texte.dataset.suite || ""}` : attend ? "" : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
           accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
