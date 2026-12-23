@@ -62,12 +62,10 @@ test("Mon espace : un nom de classe long passe à la ligne, « Se déconnecter �
   assert.match(style, /#changer \{ flex: none; \}/);
 });
 
-test("la porte Défi tables : l'insigne « Légende » (la couronne de l'appli), le nom entier pour le lecteur d'écran", () => {
-  // Lot B1 : le badge de la tuile est devenu l'insigne de la porte.
-  const debut = script.indexOf("  function insigneDe(");
-  const insigne = script.slice(debut, script.indexOf("\n  }\n", debut));
-  assert.match(insigne, /if \(r\.cle === "legende"\) insigne\.append\(dessinCouronne\(\), document\.createTextNode\("Légende"\)\);/);
-  assert.match(insigne, /insigne\.setAttribute\("aria-label", `Mon rang : \$\{texteCourt\(r\.lu \|\| r\.nom\)\}`\);/);
+test("la porte Défi tables : « Légende » et la couronne de l'appli, « Mon rang : » dit au lecteur d'écran", () => {
+  const debut = script.indexOf("  function ligneDe(");
+  const ligne = script.slice(debut, script.indexOf("\n  }\n", debut));
+  assert.match(ligne, /if \(r\.cle === "legende"\) \{ ligne\.append\(dessinCouronne\(\)\); return ecrire\("Légende", "Mon rang : "\); \}/);
 });
 
 test("la connexion du professeur : grand logo, carte centrée, bouton large, sans en-tête", () => {

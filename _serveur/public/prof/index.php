@@ -7633,7 +7633,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     };
     groupe(`De tes classes · ${boite.classes.length}`, estAdminSoley ? "Accepté, un niveau est visible par tout le site, avec son titre et son pseudo." : "Accepté, un niveau est visible par tes classes, avec son titre et son pseudo.", boite.classes);
     groupe(`D’internet · ${boite.internet.length} sur ${boite.maximum}`, `À ${boite.maximum}, plus personne ne peut envoyer : tu en regardes un, une place se libère.`, boite.internet);
-    groupe(`Acceptés · ${boite.acceptes.length}`, "Les élèves les voient sous le lagon.", boite.acceptes);
+    groupe(`Acceptés · ${boite.acceptes.length}`, "Les élèves les voient dans le monde sous-marin.", boite.acceptes);
   }
   function ligneNiveauSoley(n) {
     const ligne = el("div", "soley-niveau");

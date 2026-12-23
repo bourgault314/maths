@@ -325,7 +325,8 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   assert.equal(avecInner.length, 1);
   assert.match(blocS2, /icone\.innerHTML = ICONES_APPLIS\[cle\] \|\| "";/);
   assert.doesNotMatch(blocS2, /insertAdjacentHTML|outerHTML|document\.write/);
-  // Les dessins : ceux de Mon espace, recopiés tels quels.
+  // Les dessins : petits, sur fond clair. (Mon espace a les siens depuis le
+  // 23/12/2026, en relief sur des portes de couleur ; les mêmes applis.)
   const espace = lire("_serveur/public/index.php");
   // Le bloc ICONES seul, jusqu'à son « }; » : les apostrophes des commentaires
   // (« l'inconnue ») tromperaient constante() sur la suite de la page.
@@ -334,7 +335,10 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   const ICONES = new Function(`${blocIcones}\nreturn ICONES;`)();
   const ICONES_APPLIS = new Function(`${constante("ICONES_APPLIS")}\nreturn ICONES_APPLIS;`)();
   const corps = svg => svg.replace(/^<svg[^>]*>/, "");
-  for (const cle of Object.keys(ICONES_APPLIS)) assert.equal(corps(ICONES_APPLIS[cle]), corps(ICONES[cle]), cle);
+  for (const cle of Object.keys(ICONES_APPLIS)) {
+    assert.match(corps(ICONES_APPLIS[cle]), /^<(rect|path|g)/, cle);
+    assert.ok(cle in ICONES || cle === "flash-anzan", `${cle} : dessinée aussi dans Mon espace`);
+  }
   // Aucun code d'élève hors de l'onglet Élèves.
   assert.doesNotMatch(blocS2, /\.code\b|celluleCode/);
   // Les prénoms partent avec la classe et à la déconnexion.

@@ -223,7 +223,7 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
   // (Lot K1b : le premier étage est le CP, 14 étoiles, la ceinture blanche-jaune ; le suivant, le CE1, la jaune.)
   p = gagner(p, carte.ordre.slice(0, 1));
   // (Lot V2 : le CP a 20 étoiles ; lot CP « Jusqu'à 20 » : 21 — six étoiles font le premier quart.)
-  assert.deepEqual(jauge.lecteur(CALCUL, p), {fait: 1, total: 21, compte: "Ceinture blanche-jaune · 1 étoile sur 21", ceinture: {n: 1, rempli: 0}, bonus: ""});
+  assert.deepEqual(jauge.lecteur(CALCUL, p), {fait: 1, total: 21, portee: 0, compte: "Ceinture blanche-jaune · 1 étoile sur 21", ceinture: {n: 1, rempli: 0}, bonus: ""});
   p = gagner(p, carte.ordre.slice(1, 6));
   assert.deepEqual(jauge.lecteur(CALCUL, p).ceinture, {n: 1, rempli: .25}, "6 étoiles sur 21 : un quart");
   assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 6 étoiles sur 21", "jusqu’à l’étage réglé : le CP");
@@ -234,6 +234,7 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
   const plein = jauge.lecteur(CALCUL, p);
   assert.equal(plein.compte, "Ceinture jaune · 0 étoile sur 26");
   assert.deepEqual(plein.ceinture, {n: 1, rempli: 1});
+  assert.equal(plein.portee, 1, "la ceinture portée : la blanche-jaune, gagnée");
   // Réglé jusqu'au CP : il n'y a pas d'étage suivant — le compte reste celui du CP, plein.
   assert.equal(jauge.lecteur(CALCUL, p, {"defi-calcul": {etage: 1}}).compte, "Ceinture blanche-jaune · 21 étoiles sur 21");
   assert.match(fonction("chargerMoteur", espace), /jauge\.avant \? chargerScript\(jauge\.avant\.url, jauge\.avant\.global\)/, "le script d'avant, puis le moteur");

@@ -798,7 +798,7 @@ function proposer(){
   NiveauxEleves.envoyerSansCode(objet).then(function(r){
     envoiEnCours = false; bouton.textContent = 'Proposer à maths&go';
     dessinerPartager();
-    alerte([r.ok ? 'Merci ! Ton niveau est envoyé. S’il est accepté, il apparaîtra sous le lagon.' : echapper(r.texte)], r.ok ? 'ok' : 'elerr');
+    alerte([r.ok ? 'Merci ! Ton niveau est envoyé. S’il est accepté, il apparaîtra chez les élèves, sous l’eau.' : echapper(r.texte)], r.ok ? 'ok' : 'elerr');
   });
 }
 

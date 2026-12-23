@@ -128,15 +128,14 @@ test("le badge : les métaux sans étoile, puis les étoiles gagnées, puis la L
   assert.equal(MOTEUR.rang(MOTEUR.rangDeLEtat(neuf(4, 0))).cle, "diamant", "l'appli dit encore « Diamant » à 4 étoiles (écart accepté par Gwenaël)");
   assert.equal(lire(P, neuf(5, 0), {}).rang.cle, "legende");
   assert.equal(lire(P, neuf(5, 0), {}).rang.nom, "Légende des tables");
-  // Lot B1 : le badge est l'INSIGNE de la porte. Ni point de métal pour les
-  // étoiles et la couronne, ni « Mon rang : ★★ » lu tel quel ; la couronne est
-  // le dessin de l'appli, plus l'emoji.
-  const debut = page.indexOf("  function insigneDe(");
+  // Menu du 23/12/2026 : le rang est la ligne de la porte. Pas de médaille
+  // pour les étoiles ni la couronne, « Mon rang : » dit au lecteur d'écran ; la
+  // couronne est le dessin de l'appli, plus l'emoji.
+  const debut = page.indexOf("  function ligneDe(");
   const bloc = page.slice(debut, page.indexOf("\n  }\n", debut));
-  assert.match(bloc, /if \(r\.cle === "legende"\) insigne\.append\(dessinCouronne\(\), document\.createTextNode\("Légende"\)\);/);
-  assert.match(bloc, /else if \(r\.cle === "etoiles"\) insigne\.append\(document\.createTextNode\(texteCourt\(r\.nom\)\)\);/);
-  assert.match(bloc, /insigne\.setAttribute\("aria-label", `Mon rang : \$\{texteCourt\(r\.lu \|\| r\.nom\)\}`\);/);
-  assert.match(page, /\.insigne\.legende, \.insigne\.etoiles, \.insigne\.or \{ background: linear-gradient\(135deg, #fff1c2, #ffe08a\); color: #6b4a00; border-color: #e6c25a; \}/, "l'or du badge Légende");
+  assert.match(bloc, /if \(r\.cle === "legende"\) \{ ligne\.append\(dessinCouronne\(\)\); return ecrire\("Légende", "Mon rang : "\); \}/);
+  assert.match(bloc, /if \(r\.cle !== "etoiles"\) \{\s*const medaille/);
+  assert.match(bloc, /return ecrire\(texteCourt\(r\.nom\), r\.cle === "etoiles" \? `Mon rang : \$\{texteCourt\(r\.lu\)\} ` : "Mon rang : "\);/);
 });
 
 test("la pastille dit l'étape suivante QUI CHANGE : jamais « la table de 5, puis la table de 5 »", () => {
@@ -169,7 +168,7 @@ test("le bloc « Aujourd'hui » : la séance du jour en sous-titre, par textCont
   assert.match(sous, /jauge\.aujourdhui && typeof jauge\.aujourdhui\.quoi === "string" && jauge\.aujourdhui\.quoi\) return jauge\.aujourdhui\.quoi;/);
   const jour = page.slice(page.indexOf("  function poserJour("), page.indexOf("\n  }\n", page.indexOf("  function poserJour(")));
   assert.match(jour, /\$\("jour-sous"\)\.textContent = sousTitre\(/, "le sous-titre en texte");
-  assert.deepEqual(jour.match(/innerHTML[^;]*;/g), ['innerHTML = CHECK_BLANC;', 'innerHTML = icone(appli.cle);'],
+  assert.deepEqual(jour.match(/innerHTML[^;]*;/g), ['innerHTML = CHECK_BLANC;', 'innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);'],
     "en HTML, seulement les dessins écrits dans la page");
   assert.match(jour, /faits\.includes\(appli\.cle\)/, "faite = le jour vert d'aujourd'hui");
 });
