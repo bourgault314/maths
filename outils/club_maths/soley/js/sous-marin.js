@@ -143,9 +143,8 @@ var SousMarin=(function(){
     s+=vie('sm-fumee',11,4,`<path d="M${n(cx+.88*il-14)} ${mer-3}q3-9 10-6q6-9 13-1q9-2 8 7z" fill="#fff" opacity=".9"/>`);   /* la vapeur */
     s+=`<path d="M-5 ${fond+4}Q${n(W*.2)} ${fond-10} ${n(W*.42)} ${fond+2}T${n(W*.8)} ${fond}T${W+5} ${fond-4}V${H}H-5Z" fill="#101a3a"/><path d="M-5 ${fond+26}Q${n(W*.25)} ${fond+8} ${n(W*.5)} ${fond+24}T${W+5} ${fond+18}V${H}H-5Z" fill="#0b132c"/>`;
     for(let i=0;i<(tel?26:70);i++)s+=`<circle cx="${n(R()*W)}" cy="${n(mer+(fond-mer)*(.45+R()*.5))}" r="${n(.6+R())}" fill="#bfe9ff" opacity="${n(.2+R()*.4)}"/>`;
-    if(place)s+=`<g font-size="13" font-weight="700" fill="#cfe6f7" text-anchor="end">${[1000,2000,3000,4000].map(m=>`<path d="M${W-12} ${n(y(m))}h12" stroke="#cfe6f7" stroke-width="1.500"/><text x="${W-17}" y="${n(y(m)+4.500)}">−${m/1000} 000 m</text>`).join('')}</g>`;
-    else if(tel)s+=`<g font-size="11.500" font-weight="800"><text x="${n(cx-.07*il)}" y="${n(mer-h-6)}" text-anchor="middle" fill="#0b2747">3 071 m</text><text x="${W-10}" y="${n(fond-52)}" text-anchor="end" fill="#cfe6f7">−4 000 m</text></g>`;
-    if(place)s+=`<text x="${n(cx-.13*il)}" y="${n(mer-h-8)}" text-anchor="middle" font-size="13" font-weight="800" fill="#0b2747">3 071 m</text>`;
+    /* pas de chiffres (3 071 m, −4 000 m) : l'île et la mer n'ont pas la même échelle à l'écran, il faut de la place pour
+       les bulles des niveaux (Gwenael, 23/12/2026 : « ton dessin n'est pas du tout à l'échelle ») */
     /* les animaux, à leur profondeur : le requin-marteau descend vers 1 000 m, pas plus bas */
     const nage=(d,duree,retard,x,yy,e,m)=>pose(vie('sm-nage',duree,retard,d),x,yy,e,m);
     const bouge=(d,duree,retard)=>vie('sm-flotte',duree,retard,d);

@@ -1782,7 +1782,31 @@ function mondeEnCours(){
    pause : un téléphone ne repeint que ce qu'il montre). « Animations : non » coupe tout.
    Le paysage est lourd (des milliers de traits) : le navigateur ne l'analyse qu'UNE fois,
    puis on repose le même nœud à chaque retour sur la carte. */
-let decorNoeud=null, veilleurZones=null;
+let decorNoeud=null, veilleurZones=null, carteDue=false;
+/* le paysage se prépare pendant que le serveur répond */
+function preparerDecor(){
+  if(decorNoeud||!carteDue)return;
+  const d=document.createElement('div');d.innerHTML=`<svg><g class="decor">${decorMontee()}</g></svg>`;
+  decorNoeud=d.querySelector('.decor');
+}
+/* l'élève est connu (ou une carte bloque) : la carte des mondes, tout de suite au bon endroit */
+function carteLibre(){
+  if(carteDue){renderHome();cadrerCarte(false);}
+  leverOuverture();
+}
+/* L'OUVERTURE (Gwenael, 23/12/2026 : « ça commence par sous l'eau, ça remonte, ça fait un écran bizarre pendant que ça
+   charge ; tu mets le soleil ? ») : #ouverture couvre la page dès le premier affichage ; il ne se lève qu'une fois la
+   carte dessinée ET placée. Filet sans JavaScript : soley.css le retire seul au bout de 25 s. */
+function leverOuverture(){
+  const v=document.getElementById('ouverture');
+  if(!v||v.dataset.part||document.documentElement.classList.contains('suivi-attente'))return;
+  v.dataset.part='1';
+  let fait=false;
+  const lever=()=>{if(fait)return;fait=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{v.classList.add('fini');setTimeout(()=>v.remove(),320);}));};
+  if(document.readyState==='complete')lever();
+  else{window.addEventListener('load',lever,{once:true});setTimeout(lever,1200);}
+}
 /* ===== LE HASARD DES DÉCORS (Gwenael, 23/12/2026 : « pas tout en même temps, des fois ça se
    déclenche ») : dans chaque monde visible, un tirage au sort lance UNE scène (`.evt`, voir `evt`
    dans decorMontee) à la fois, puis laisse un vrai moment de calme, de durée irrégulière (6 à 24 s, raccourci
@@ -1873,6 +1897,10 @@ function renderHome(){
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
     (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`:'');
   if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
+  /* sous un code, tant que le serveur n'a pas dit où en est l'élève, la carte serait dessinée pour rien :
+     jusqu'à trois fois, 0,4 s chaque fois sur un petit téléphone (23/12/2026). `carteLibre` la dessine. */
+  if(document.documentElement.classList.contains('suivi-attente')){carteDue=true;return;}
+  carteDue=false;
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
   const enCours=mondeEnCours();
@@ -2744,6 +2772,7 @@ function montrerSuiviManquant(){
   if(document.getElementById('suivi-ferme'))return;
   document.documentElement.classList.remove('suivi-attente');
   document.documentElement.classList.add('suivi-eleve');
+  carteLibre();
   const voile=document.createElement('div');
   voile.id='suivi-ferme';
   voile.setAttribute('role','alertdialog');
@@ -2769,3 +2798,10 @@ function montrerSuiviManquant(){
    billet, lecture du serveur, garde « C'est toujours toi ? »). Sans code, rien ne part. */
 if(SUIVI)SUIVI.lancer();
 else if(suiviManquant)montrerSuiviManquant();
+leverOuverture();
+if(carteDue){
+  setTimeout(preparerDecor,0);
+  /* réseau très lent : l'élève peut repartir vers son espace sans attendre */
+  setTimeout(()=>{const b=document.querySelector('#ouverture button'),f=document.getElementById('lien-retour');
+    if(b&&f&&!f.hidden){b.hidden=false;b.addEventListener('click',()=>f.click());}},6000);
+}
