@@ -1450,7 +1450,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const attendu = c.forme === "somme" ? ["?", ...(n === 0 ? [d] : d === 0 ? [n] : [n, d]).map(String)]
           : c.forme === "difference" ? [String(n), String(-d), "?"] : [String(m), String(n), "?"];
         // (Lot « des cases, plus de ? », 19/12 : le nombre cherché, une case vide.)
-        assert.deepEqual(etiquettes, attendu.map(t => (t === "?" ? "" : t)), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Règle de Gwenaël, 23/12 : la case garde son « ? », qui se remplit à la frappe.)
+        assert.deepEqual(etiquettes, attendu, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
         assert.ok(AIDES.dessinerImage(aide).includes("data-cherche"), `${cle} : ${c.texte} — la case`);
         assert.deepEqual([...aide.haut], [c.forme === "difference" ? n : m]);
       } else if (aide.outil === "presque-double") {
@@ -1470,7 +1471,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // dixièmes, en centièmes — 272 dixièmes pour 27,2.)
         const enRang = c.module === "D8" ? 10 ** (avecEspaces(CORE.imageDe(c).cols[0].nom) === "dixièmes" ? 1 : 2) : 1;
         assert.ok(CORE.memeNombre(nombreDuTableau(CORE.imageDe(c)) / enRang, c.reponse), `${cle} : ${c.texte} — le tableau corrigé se lit`);
-        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée, vide (lot « des cases, plus de ? »)`);
+        // (Lot « des cases, plus de ? » puis règle de Gwenaël du 23/12 : la case dessinée, avec un seul « ? ».)
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && textesSvg(AIDES.dessinerImage(aide)).filter(t => t === "?").length === 1, `${cle} : la case dessinée, un seul « ? »`);
       } else if (aide.outil === "decimaux-en-ligne" && aide.ligneDizaine) {
         // Lot « calcul en ligne » (18/12/2026) : pile sur la dizaine, 71 + 9
         // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.
@@ -2536,7 +2538,7 @@ test("modules lot 3 : M3 change de rang sans « ajouter de zéro » ; les images
   // La bande : « ?×7 » au rang cherché, la réponse nulle part ; les rangs
   // écrits n × table, comme Défi tables (lot 2b, 12/11).
   const bande = AIDES.dessinerImage({outil: "bande", table: 7, rang: 8, masque: true});
-  assert.ok(bande.includes(">?×7<") && !bande.includes(">8×7<"));
+  assert.ok(bande.includes(">?×7<") && !bande.includes(">8×7<")); // (lot « les derniers ? » : « □×7 » dessiné, « ? » à l'écran, règle du 23/12)
   assert.ok(AIDES.dessinerImage({outil: "bande", table: 7, rang: 8}).includes(">8×7<"));
   // Le rectangle de points (M4, décision du 01/11) : 56 ÷ 7, 8 rangées de 7,
   // « ? fois » à trouver, le total dans un cadre (« 56 points en tout »).
@@ -2795,14 +2797,15 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   // cherchée est vide, bord bleu, et recopie ce qui est tapé.)
   const dessinC1 = AIDES.dessinerImage(CORE.aideDe(c));
   const vide = sans(Object.assign(CORE.aideDe(c)));
-  assert.equal(vide.filter(t => t === "?").length, 0, "plus de « ? » dans l'escalier");
+  assert.equal(vide.filter(t => t === "?").length, 1, "un seul « ? » dans l'escalier, celui de la case qui recopie (règle du 23/12)");
   assert.equal((dessinC1.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, "une seule case recopie ce qui est tapé");
   // C3 : deux barres collées (la barre du bas commence où finit celle du haut).
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));
   assert.deepEqual([...new Set(ys)].sort((a, b) => a - b), [46, 98], "collées : 46 + 52 = 98");
   // (Lot « des cases, plus de ? » : la case cherchée, vide, plus de « ? ».)
-  assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?") && barres.includes("data-cherche"));
+  // (Règle de Gwenaël, 23/12 : la case cherchée garde un seul « ? ».)
+  assert.ok(sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).filter(t => t === "?").length === 1 && barres.includes("data-cherche"));
   assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("2"), "le décalage « ? » avant d'être écrit");
   // Le retrait, comme SPLAT! : hachuré, le nombre posé dessus, sans « − ».
   const ecart = AIDES.dessinerImage({outil: "deux-barres", sorte: "ecart", haut: [142, 14], bas: [145, 17], cherche: ["bas", 0], masque: true});
@@ -3130,7 +3133,10 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   // la virgule (le trait rouge) entre les unités et les dixièmes.
   const t = {outil: "numeration", lignes: [{nombre: 712, unite: -2, texte: "712/100"}], resultat: {nombre: 7.12, unite: 0, texte: ""}, inconnue: true};
   const svg = AIDES.dessinerImage(t);
-  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2", "?", "?", "?"]);
+  // (Lot « les derniers ? », 23/12 : les chiffres à trouver, des cases vides.)
+  const cherchees = o => (AIDES.dessinerImage(o).match(/data-cherche=""/g) || []).length;
+  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2", "?", "?", "?"]); // (règle du 23/12 : chaque chiffre à trouver, « ? »)
+  assert.equal(cherchees(t), 3);
   assert.match(svg, /stroke="#c62828" stroke-width="3.5"/, "la virgule");
   assert.equal(AIDES.decrireNumeration(t), "Tableau de numération. 712 centièmes : 7 aux unités, 1 aux dixièmes, 2 aux centièmes. En bas, le nombre à trouver.");
   // J'écris : ce que l'élève a trouvé s'écrit en vert, le reste « ? ».
@@ -3140,10 +3146,10 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   // retenue en petit 1 rouge (deux pour 3,96 + 0,05).
   const d4 = CORE.aideDe(lot5("D4-3").find(c => c.retenues.length === 2));
   assert.equal((AIDES.dessinerImage(d4).match(/<circle[^>]*stroke="#c62828"/g) || []).length, 2);
-  assert.ok(d4.garder.length >= 0 && textes(d4).filter(x => x === "?").length === 3, "trois chiffres changent : deux retenues et le rang ajouté");
+  assert.ok(d4.garder.length >= 0 && cherchees(d4) === 3, "trois chiffres changent : deux retenues et le rang ajouté");
   const d41 = CORE.aideDe(impose("D4-1", "5,24 + 0,5 = □"));
   assert.deepEqual(d41.garder.sort(), [-2, 0]);
-  assert.equal(textes(d41).filter(x => x === "?").length, 1);
+  assert.equal(cherchees(d41), 1);
   assert.ok(AIDES.dessinerImage(d41).includes('fill="#5b7286">5<') && AIDES.dessinerImage(d41).includes('fill="#5b7286">4<'), "5 et 4 restent, en gris");
   // Le carré de 100 : aucun chiffre ; l'unité est le grand carré (décision
   // du 04/11) : 245/100, deux carrés entiers DE LA MÊME TAILLE que le carré
@@ -3736,7 +3742,24 @@ function verifierDessin6b(c, aide, image, ou) {
   const svgImage = AIDES.dessinerImage(image);
   assert.doesNotMatch(svg, /clipPath|id="/, `${ou} : pas d'identifiant dans le dessin`);
   assert.ok(!svg.includes(VERT6B) && !svgImage.includes(VERT6B), `${ou} : l'aide et la correction ne sont pas peintes comme trouvées`);
-  if (aide.outil === "bandes-droite") {
+  if (aide.deux) {
+    // (Lot 9 « les quatre aides » : les demis et les quarts — une barre, la
+    // droite des fractions et celle des décimaux, face à face.)
+    const {v} = c.f1;
+    assert.ok([2, 4].includes(aide.d) && Math.abs(aide.pris / aide.d - (c.forme === "decimal" ? c.reponse : v)) < 1e-9, `${ou} : ${aide.pris} parts de 1/${aide.d}`);
+    assert.ok(aide.a >= aide.pris / aide.d && aide.a < aide.pris / aide.d + 1, `${ou} : ${aide.a} unités`);
+    // (« 0,25 = 1/□ » : la même case, dans la part et sous la droite.)
+    assert.equal((svg.match(/data-cherche/g) || []).length, c.forme === "denominateur" ? 2 : 1, `${ou} : une seule case à remplir`);
+    // (Règle de Gwenaël, 23/12 : la case cherchée montre « ? », un seul.)
+    assert.equal((svg.match(/>\?<\/(text|tspan)>/g) || []).length, c.forme === "denominateur" ? 2 : 1, `${ou} : un « ? » dans chaque case (la même)`);
+    assert.doesNotMatch(svgImage, /data-cherche/, `${ou} : plus de case sur la correction`);
+    assert.ok(textesSvg(svgImage).map(avecEspaces).includes(r), `${ou} : la correction écrit ${r}`);
+    // (Les morceaux des fractions sont des textes à part : « 2 » de « 1/2 »
+    // n'est pas la réponse de « 4/2 = □ ».)
+    if (c.forme === "decimal" && !Number.isInteger(c.reponse)) assert.ok(!textesSvg(svg).map(avecEspaces).includes(r), `${ou} : la réponse est sous la droite`);
+    assert.ok(c.forme === "decimal" || !new RegExp(c.forme === "numerateur" ? `\\b${r} sur` : `sur ${r}\\b`).test(avecEspaces(ariaDe(svg))), `${ou} : le lecteur d'écran`);
+    return;
+  } else if (aide.outil === "bandes-droite") {
     // Les bandes posées font la réponse ; « ? » à l'arrivée ; une unité,
     // c'est l'écart entre deux entiers, pour toutes les bandes.
     const longueur = AIDES.longueurBandes(aide.pieces);
@@ -4034,7 +4057,9 @@ test("modules lot 6b : les dessins, les bandes de F1 et les billes de F3 — la 
   // F1-2, 5/2 : cinq demis, puis deux paquets fondus en « 1 ».
   const cinqDemis = CORE.manipulationDe(lot6b("F1-2").find(c => c.texte === "5/2 = □"));
   assert.deepEqual(cinqDemis.etapes.map(e => e.geste), ["poser", "poser", "poser", "poser", "poser", "fondre", "fondre"]);
-  assert.deepEqual(CORE.niveauDe("F1-2").niveau.apprends.represente.image.pieces.map(p => p.d), [1, 1, 2], "Je représente 5/2 : 2 demis fondus en « 1 », deux fois, et un demi");
+  // (Lot 9 « les quatre aides » : Je représente, les cinq demis au-dessus des deux droites.)
+  const demis = CORE.niveauDe("F1-2").niveau.apprends.represente.image;
+  assert.deepEqual([demis.deux, demis.pris, demis.d, demis.a], [true, 5, 2, 3], "Je représente 5/2 : cinq demis, sur trois unités");
   // 9/2 : 13 gestes, trop : l'image seule.
   assert.equal(CORE.manipulationDe(lot6b("F1-2").find(c => c.texte === "9/2 = □")), null);
   // Les dixièmes s'étiquettent en blanc sur le rouge ; la planche : une bande, une unité.

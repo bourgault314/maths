@@ -100,7 +100,8 @@ const aideTexte = p => p.evaluate(() => (document.querySelector("#aide svg") || 
 const recopies = p => p.evaluate(() => [...document.querySelectorAll("#aide .dc-miroir, #aide .dc-tf-a-remplir")].map(t => t.textContent.replace(/\s/g, "")).filter(t => t && t !== "?"));
 const CAS = [
   // [nom, étoile, calcul, ce qu'on tape, ce que le dessin doit montrer]
-  ["calcul littéral, deux cases", "L2-5", "−4(𝑥 − 3) = □𝑥 □", "-4", ["−4𝑥", "−4"]],
+  // (23/12, « le calcul écrit une seule fois » : quand on tape dans l'encadré du bas, le dessin ne répète plus la ligne du calcul — seul le tableau recopie.)
+  ["calcul littéral, deux cases", "L2-5", "−4(𝑥 − 3) = □𝑥 □", "-4", ["−4𝑥"]],
   ["fraction sous l'accolade", "F8-1", "1/5 + 3/5 = □/□", "4", ["4"]],
   ["numération, chiffre par chiffre", "D4-3", "4,3 + 0,8 = □", "5,1", ["5", "1"]],
   ["les deux côtés du carré", "X1-1", "□² = 9", "3", ["3", "3"]],

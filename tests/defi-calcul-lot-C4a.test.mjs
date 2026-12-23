@@ -274,7 +274,7 @@ test("le dessin à étapes : le résultat tapé à la première case est juste (
   assert.match(page, /if \(!juste && CORE\.estJuste\(question\.calcul, valeur, state\.answer\)\) \{\s*question\.directe = true;\s*question\.premierDonne = true;[\s\S]{0,240}?question\.etape = etapes\.length - 1;/);
   assert.match(page, /majDessinQuestion\(question\.dessinEtapes\.revele\);\s*return false;/);
   // (Lot « les dernières aides » : ce qui a été tapé reste écrit dans le dessin, `avecTapes`.)
-  assert.match(page, /question\.directe \? question\.dessinEtapes\.revele : (?:avecTapes\(question, )?question\.dessinEtapes\.dessins\[question\.dessinEtapes\.etapes\.length\]/);
+  assert.match(page, /question\.directe \? question\.dessinEtapes\.revele : (?:avecGestes\(question, )?(?:avecTapes\(question, )?question\.dessinEtapes\.dessins\[question\.dessinEtapes\.etapes\.length\]/);
 });
 
 test("les données ne changent pas : progression, compétences, clés des calculs", async () => {
@@ -287,6 +287,6 @@ test("les données ne changent pas : progression, compétences, clés des calcul
   // La copie du moteur pour la page prof, octet pour octet.
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261223-3/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261223-3/);
+  assert.match(html, /defi_calcul_core\.js\?v=20261223-4/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261223-4/);
 });

@@ -159,7 +159,7 @@ test("J'écris et « On te montre » : les mêmes questions, le même dessin ; u
 
 // Planche 27 (validée par Gwenaël le 14/12, « parfait ») : le coefficient,
 // partager selon un ratio, ratios : l'écart, retrouver le taux d'évolution.
-const qs = svg => textes(svg).join(" ").split("?").length - 1;
+const qs = svg => textes(svg).join(" ").split(/[?□]/).length - 1; // (lot « les derniers ? » : ou « □ »)
 const pointsLibres = svg => qs(svg) - miroirs(svg);
 test("Le coefficient : « 100 % − 60 % = □ % » (ou « × 0,92 → □ % »), ce qui reste s'écrit sur la barre, puis un seul « ? »", () => {
   tous("P4-1").forEach(c => {

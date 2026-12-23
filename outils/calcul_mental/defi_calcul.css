@@ -1128,6 +1128,17 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot « aides de la recherche » V4, V5 : la ligne du calcul sous les questions, en pâle, sans case tant qu'elle n'est pas complétée. */
 .expression.dc-lignes .lg > span.dc-fin-seule .inline-answer.est-vide { visibility: hidden; }
 .expression.dc-lignes .lg > span.faite .cel { color: #4d6578; }
+/* Lot « une question à la fois » (23/12/2026) : la question en cours et la
+   dernière trouvée, pâle, juste au-dessus ; à chaque réponse juste, elles
+   montent d'un cran. Deux lignes du début à la fin : rien ne grandit. */
+.expression.dc-lignes .dc-deux-lignes > span.dc-place .cel { visibility: hidden; }
+.expression.dc-lignes .dc-deux-lignes > span.faite:not(.dc-fin-seule) .cel { opacity: .62; }
+.expression.dc-lignes .dc-avance > span.faite .cel { animation: dc-monte .26s ease-out; }
+.expression.dc-lignes .dc-avance > span.ici .cel { animation: dc-arrive .26s ease-out; }
+@keyframes dc-monte { from { transform: translateY(calc(100% + 6px)); opacity: 1; } }
+@keyframes dc-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .expression.dc-lignes .dc-avance > span .cel { animation: none; } }
+.dc-aide .consigne { align-content: center; }
 /* La ligne de touches en plus, au-dessus du pavé (virgule, fraction) : le
    pavé lui-même ne change jamais. La virgule : D2 et tout le palier 3. */
 .dc-touches { width: min(100%, var(--pave-largeur)); display: grid; gap: 6px; margin: 6px auto 0; }
@@ -1162,6 +1173,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    « 3/(𝑥 + 4) » : avant, elle n'avait que la largeur du haut.) */
 .dc-frac > .dc-frac-num, .dc-frac > .dc-frac-den { align-self: stretch; }
 .dc-frac .inline-answer { margin: 0 0 .08em; font-size: 1.2em; }
+/* (Demande de Gwenaël, 23/12, « 3/4 = 0,75 » : à côté d'une fraction,
+   la réponse tapée s'écrivait à la taille du calcul, bien plus grosse que
+   les chiffres de la fraction (62 %). Elle s'écrit à 75 % ; la case garde
+   exactement sa taille (les mesures en em sont divisées d'autant, et la
+   page mesure sa largeur à la taille du calcul, `dc-mesure`) : rien ne
+   bouge. Pas la case d'une fraction (numérateur, dénominateur).) */
+.expression:has(.dc-frac) .inline-answer:not([data-partie]):not(.dc-frac .inline-answer):not(.dc-mesure) {
+  font-size: .75em; min-width: calc(1.45em / .75); min-height: calc(1.18em / .75);
+  margin: 0 calc(.1em / .75); padding: 0 calc(.12em / .75); border-width: calc(.08em / .75); border-radius: calc(.18em / .75);
+}
 /* Lot 6 « fraction à deux cases » (18/11/2026) : « 6 × □/□ = 5 », la
    fraction est la réponse. Deux cases l'une sur l'autre, la barre entre
    elles ; on touche une case pour y taper. La case où l'on tape a le bord
@@ -2248,6 +2269,30 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-tf-a-remplir.a-texte { font-size: 27px; font-weight: 700; fill: #0755b8; }
 .dc-tf-a-remplir.is-wrong, .dc-tf-a-remplir.is-invalid { fill: var(--red); }
 .dc-tf-a-remplir.is-correct, .dc-tf-a-remplir.is-corrected { fill: var(--green); }
+/* Lot « quatre aides guidées » (23/12/2026) : le calcul en entier, une ligne
+   par étape, en grand ; les « = » l'un sous l'autre. `en-escalier`, au
+   téléphone tenu debout : le calcul de départ seul sur sa ligne, pour garder
+   sa taille. */
+.challenge-playing .expression.dc-suite { height: auto; font-size: clamp(1.6rem, min(7.9vw, 8dvh), 1.95rem); line-height: 1.12; }
+@media (min-width: 621px) { .challenge-playing .expression.dc-suite { font-size: clamp(1.95rem, 3vw, 2.4rem); } }
+.dc-suite-lignes { display: inline-grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; column-gap: .28em; row-gap: 4px; }
+.dc-suite-lignes > span { white-space: nowrap; }
+.dc-suite-lignes > .g { grid-column: 1; text-align: right; }
+.dc-suite-lignes > .e { grid-column: 2; }
+.dc-suite-lignes > .d { grid-column: 3; display: inline-flex; align-items: center; justify-self: start; white-space: pre; }
+.dc-suite-lignes > .a { grid-column: 3; justify-self: start; width: 100%; height: 12px; margin: -2px 0 -3px; }
+.dc-suite-lignes > .a svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dc-suite.en-escalier .dc-suite-lignes > .a + .e + .d { justify-self: center; }
+.dc-suite-lignes > .attend { visibility: hidden; }
+/* Les étapes d'un produit de relatifs : la même hauteur de cadre pour une
+   case seule, un calcul court ou un long. */
+@media (min-width: 621px) { .challenge-playing .expression.dc-guide { font-size: 2.35rem; } }
+@media (max-width: 620px) {
+  .dc-suite.en-escalier .dc-suite-lignes { grid-template-columns: auto auto 1fr; }
+  .dc-suite.en-escalier .dc-suite-lignes > .g { grid-column: 1 / -1; text-align: left; }
+  .dc-suite.en-escalier .dc-suite-lignes > .e { grid-column: 1; }
+  .dc-suite.en-escalier .dc-suite-lignes > .d, .dc-suite.en-escalier .dc-suite-lignes > .a { grid-column: 2; }
+}
 .expression.dc-tape,
 .challenge-playing .expression.dc-tape,
 .challenge-playing .question.ecrit.aide-image .expression.dc-tape { height: auto; font-size: clamp(1.25rem, 4.2vw, 1.7rem); font-weight: 800; color: #5b7286; }
@@ -2648,4 +2693,12 @@ dialog.dcp-tableau:focus { outline: none; }
   body.challenge-playing #play .status { min-height: 22px; }
   body.challenge-playing #game-menu { min-height: 32px; height: 32px; }
   body.challenge-playing #question-card { --couche-haut: 76px; }
+}
+
+/* Lot 9 « les quatre aides » (planche C1f validée par Gwenaël le 19/12/2026) :
+   demis et quarts en décimal, les parts se posent une à une sur la barre. */
+.dc-pose { opacity: 0; animation: dc-pose .3s ease-out forwards; }
+@keyframes dc-pose { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dc-pose { animation: none; opacity: 1; }
 }
