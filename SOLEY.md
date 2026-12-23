@@ -2752,6 +2752,11 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
+  grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
+  pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
+  astronaute. JAMBES : plus aucun dessin qui s'allume et s'éteint ; `jambes()` balance deux jambes depuis la hanche
+  (`mt-pas`), et elles se posent quand le trajet s'arrête (bloc CSS « haltes », réécrit par haltes.py à partir des trajets).
 - **23/12/2026, 21 h, les tunnels de lave refaits d'après les vrais** (Gwenael : « des chemins réalistes, je suis pas sûr
   que ça descende comme ça à pic », « pas autant de personnes en même temps »). Coulée de 2004 : plus de 2 km pour ~300 m
   de dénivelé, donc des galeries longues, en pente douce vers la mer, sur deux niveaux, reliées par de courts ressauts ;
