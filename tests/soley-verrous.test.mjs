@@ -20,6 +20,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import { createGameContext } from "./soley/solveur-etalon.mjs";
 import { FICHIER_R, empreinte, cle } from "./soley/figer-difficulte.mjs";
+import { FICHIER_MIN } from "./soley/minimum-pieces.mjs";
 
 const PLAFOND = 2391; /* = R de « Trois quarts », remesuré le 19/12 (mesure réparée, R = Rth exact) */
 /* Niveaux admis SANS certificat, en attente d'une retouche nommée. Une ligne ici
@@ -78,4 +79,33 @@ test("chaque niveau toléré l'est encore (sinon retirer sa ligne de TOLERES)", 
   const inutiles = Object.keys(TOLERES).filter((k) =>
     fermes((i) => certifie(i) || (!!TOLERES[cle(LV[i])] && cle(LV[i]) !== k)).length === 0);
   assert.deepEqual(inutiles, []);
+});
+
+/* Le 3e petit soleil (« au plus N pièces », N = taille de sol) demande le vrai minimum
+   avec tous les fruits : cinq niveaux se gagnaient trop facilement (audit du 23/12/2026). */
+test("le 3e soleil demande le plus petit nombre de pièces possible", () => {
+  const MIN = JSON.parse(fs.readFileSync(FICHIER_MIN, "utf8")).niveaux;
+  const perimes = [...LV].filter((L) => !MIN[cle(L)] || MIN[cle(L)].empreinte !== empreinte(L)).map(cle);
+  assert.deepEqual(perimes, [], "plateau nouveau ou retouché : relancer « node tests/soley/minimum-pieces.mjs »");
+  const tropLongs = [...LV].filter((L) => L.sol.length !== MIN[cle(L)].min)
+    .map((L) => `${cle(L)} : sol en ${L.sol.length}, minimum ${MIN[cle(L)].min}`);
+  assert.deepEqual(tropLongs, [], "écrire dans `sol` la solution la plus courte qui ramasse tout");
+});
+
+/* « Défi du volcan » annonce une addition : aucune pièce de la boîte ne doit fabriquer
+   3/4 toute seule (la loupe ×3 le faisait : 1/4 × 3). */
+test("Défi du volcan : pas de loupe ×3, l'addition est obligatoire", () => {
+  const L = [...LV].find((l) => l.name === "Défi du volcan");
+  assert.deepEqual([...new Set([...L.tools].map((t) => t.t))].sort(), ["b", "m", "s2", "x2"]);
+});
+
+/* Un pourcentage se prend du tout, et le tout est le soleil du niveau. */
+test("chaque étiquette en % est ce pourcentage du soleil", () => {
+  for (const L of LV) for (const t of L.targets) {
+    const m = /^(\d+)\s*%$/.exec(t.disp || "");
+    if (!m) continue;
+    assert.equal(L.suns.length, 1, `${L.name} : un seul soleil, donc un seul tout`);
+    const [n, d] = L.suns[0].val || [1, 1];
+    assert.equal(t.need[0] * 100 * d, Number(m[1]) * n * t.need[1], `${L.name} : ${t.disp}`);
+  }
 });

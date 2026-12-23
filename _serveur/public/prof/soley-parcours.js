@@ -188,7 +188,8 @@
     ["c19", "quantite"],
     ["c20", "quotient"],
     ["c21", "pourcentages"],
-    ["c22", "petit-soleil"]
+    ["c22", "petit-soleil"],
+    ["c23", "pourcentage-tout"]
     // </cours>
   ]);
 
@@ -205,7 +206,7 @@
     ["lg01", "lagon", "Premier rayon", 0, 1, "", 0, 0],
     ["lg02", "lagon", "Zigzag dans le corail", 1, 3, "", 0, 0],
     ["lg03", "lagon", "Moitié-moitié", 0, 1, "demi", 0, 0],
-    ["lg04", "lagon", "Le tour du lagon", 2, 6, "", 0, 0],
+    ["lg04", "lagon", "Le tour du lagon", 2, 5, "", 0, 0],
     ["lg05", "lagon", "La part perdue", 1, 4, "", 0, 0],
     ["lg06", "lagon", "Partage en tiers", 0, 1, "tiers", 0, 0],
     ["lg07", "lagon", "Les quatre quarts", 0, 3, "quart", 0, 0],
@@ -226,9 +227,9 @@
     ["pi02", "pitons", "Trois écritures", 1, 2, "", 0, 0],
     ["pi03", "pitons", "Quel rayon passe ?", 2, 2, "", 0, 0],
     ["pi04", "pitons", "Le sentier des écritures", 1, 4, "", 0, 0],
-    ["pi05", "pitons", "Le col des comparaisons", 3, 7, "", 0, 0],
+    ["pi05", "pitons", "Le col des comparaisons", 3, 6, "", 0, 0],
     ["pi06", "pitons", "La crête des passes", 2, 6, "", 0, 0],
-    ["pi07", "pitons", "Égal ou pas ?", 2, 6, "", 0, 0],
+    ["pi07", "pitons", "Égal ou pas ?", 2, 4, "", 0, 0],
     ["fo01", "foret", "Recoller les morceaux", 2, 6, "", 0, 0],
     ["fo02", "foret", "Deux tiers", 1, 4, "somme", 0, 0],
     ["fo03", "foret", "La passe étroite", 1, 4, "", 0, 0],
@@ -241,11 +242,11 @@
     ["fo10", "foret", "Le tamis", 2, 7, "", 0, 0],
     ["vo01", "volcan", "La loupe", 1, 2, "", 0, 0],
     ["vo02", "volcan", "Trois demis", 2, 4, "", 0, 0],
-    ["vo03", "volcan", "Bouquet de neuvièmes", 3, 7, "", 0, 0],
+    ["vo03", "volcan", "Bouquet de neuvièmes", 3, 5, "", 0, 0],
     ["vo04", "volcan", "Deux neuvièmes", 3, 6, "", 0, 0],
     ["vo05", "volcan", "Le grand labyrinthe", 3, 6, "", 0, 0],
     ["vo06", "volcan", "L'éruption", 3, 5, "", 0, 0],
-    ["vo07", "volcan", "Défi du volcan", 3, 9, "", 0, 0],
+    ["vo07", "volcan", "Défi du volcan", 3, 7, "", 0, 0],
     ["so01", "soleils", "Un soleil qui vaut 2", 1, 1, "", 0, 0],
     ["so02", "soleils", "Deux tiers d'un coup", 1, 1, "", 0, 0],
     ["so03", "soleils", "Deux soleils", 2, 3, "", 0, 0],
@@ -329,7 +330,8 @@
     c19: "La moitié d'une quantité",
     c20: "Une fraction, c'est une division",
     c21: "Les pourcentages",
-    c22: "Un soleil plus petit que 1"
+    c22: "Un soleil plus petit que 1",
+    c23: "Un pourcentage de quoi ?"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));

@@ -24,7 +24,7 @@
      w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
      s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
      m  maisons  [[x,y,n,d]] ou [[x,y,n,d,porte]]  (1-6 ; porte = seul côté ouvert, 0 N 1 E 2 S 3 O)
-     k  roches   [[x,y]]      f fruits [[x,y]] ou [[x,y,n,d]] (0-6)   g passes [[x,y,n,d]] (0-6)
+     k  roches   [[x,y]]      f fruits [[x,y]] ou [[x,y,n,d]] (0-6)   g passes [[x,y,n,d]] ou [[x,y,n,d,1]] (0-6 ; 1 = traversée de haut en bas)
      b  la boîte : codes de pièce "b10", "s2102", "m021"…   (1-8)
      p  la solution de l'auteur [[indexBoîte,x,y]]          (1-8)
    ===================================================================== */
@@ -250,8 +250,10 @@ var PartageNiveau = (function(){
     }
     for (i = 0; i < g.length; i++){
       var p = g[i];
-      if (!poser(p, [4]) || !fractionOk(p[2], p[3])) return refus('Une passe n’est pas valable.');
-      gates.push({ x: p[0], y: p[1], max: [p[2], p[3]] });
+      if (!poser(p, [4, 5]) || !fractionOk(p[2], p[3]) || (p.length === 5 && p[4] !== 1)) return refus('Une passe n’est pas valable.');
+      var passe = { x: p[0], y: p[1], max: [p[2], p[3]] };
+      if (p.length === 5) passe.sens = 'v';
+      gates.push(passe);
     }
     for (i = 0; i < o.b.length; i++){
       var d = pieceDeCode(o.b[i]);
@@ -298,7 +300,7 @@ var PartageNiveau = (function(){
     if (meta.dessin) o.i = meta.dessin;
     if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
     if (n.fruits.length) o.f = n.fruits.map(function(f){ return f[2] ? [f[0], f[1], f[2][0], f[2][1]] : [f[0], f[1]]; });
-    if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return [x.x, x.y, x.max[0], x.max[1]]; });
+    if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return x.sens === 'v' ? [x.x, x.y, x.max[0], x.max[1], 1] : [x.x, x.y, x.max[0], x.max[1]]; });
     return o;
   }
   function encoder(n, meta){
@@ -324,6 +326,24 @@ var PartageNiveau = (function(){
     try { o = JSON.parse(depuisB64url(code)); }
     catch (e) { return refus('Ce lien est abîmé : il a peut-être été coupé en le copiant.'); }
     return valider(o, false, !!migrer);
+  }
+
+  /* ---------- Les niveaux d'avant le sens des passes (23/12/2026) ----------
+     Un rayon traversait alors une passe dans tous les sens. Si la solution enregistrée
+     ne gagne plus, on cherche quelles passes tourner pour qu'elle gagne (6 passes au
+     plus, donc 64 essais au plus), en en tournant le moins possible. Rien trouvé : le
+     niveau reste tel quel, et digne() dira qu'il ne se gagne plus. */
+  function redresserPasses(n, simuler){
+    var g = n.gates || [], gagne = function(){ var s = simuler(n, n.sol); return !!(s && s.win); };
+    if (!g.length || !n.sol.length || g.some(function(x){ return x.sens; }) || gagne()) return n;
+    var essais = [];
+    for (var m = 1; m < 1 << g.length; m++) essais.push(m);
+    var compte = function(m){ var c = 0; for (; m; m >>= 1) c += m & 1; return c; };
+    essais.sort(function(a, b){ return compte(a) - compte(b) || a - b; });
+    var tourner = function(m){ g.forEach(function(x, i){ if (m >> i & 1) x.sens = 'v'; else delete x.sens; }); };
+    for (var e = 0; e < essais.length; e++){ tourner(essais[e]); if (gagne()) return n; }
+    tourner(0);
+    return n;
   }
 
   /* ---------- Le niveau est-il digne d'être partagé ? ----------
@@ -354,6 +374,6 @@ var PartageNiveau = (function(){
     codePiece: codePiece, pieceDeCode: pieceDeCode,
     versB64url: versB64url, depuisB64url: depuisB64url,
     versObjet: versObjet, valider: valider, encoder: encoder,
-    lireFragment: lireFragment, decoder: decoder, digne: digne
+    lireFragment: lireFragment, decoder: decoder, redresserPasses: redresserPasses, digne: digne
   };
 })();

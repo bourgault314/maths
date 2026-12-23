@@ -117,6 +117,30 @@ test("palissade d'une maison : aller-retour par le lien, côté borné, le rayon
   assert.deepEqual([0, 1, 2, 3].map(gagne), [false, false, false, true]);
 });
 
+test("sens d'une passe : aller-retour par le lien, valeur absurde refusée, anciens liens redressés (23/12/2026)", () => {
+  // le miroir de NIVEAU : le demi-rayon qui monte vers (3,0) croise une passe en (3,1)
+  const passe = (sens) => ({ ...NIVEAU, gates: [{ x: 3, y: 1, max: [1, 2], ...(sens ? { sens } : {}) }, { x: 2, y: 2, max: [1, 1] }] });
+  const lire = (n) => {
+    ctx.__code = encoder(n);
+    const r = P("PartageNiveau.decoder(__code)"); assert.equal(r.ok, true);
+    ctx.__r = r.niveau; return r.niveau;
+  };
+  assert.deepEqual(plat(lire(passe("v")).gates), [{ x: 3, y: 1, max: [1, 2], sens: "v" }, { x: 2, y: 2, max: [1, 1] }]);
+  assert.equal(P("simuler(__r, __r.sol).win"), true);
+  // ancien lien : pas de sens, la solution traversait les roches
+  assert.deepEqual(plat(lire(passe()).gates[0]), { x: 3, y: 1, max: [1, 2] });
+  assert.equal(P("simuler(__r, __r.sol).win"), false);
+  P("PartageNiveau.redresserPasses(__r, simuler)");
+  assert.deepEqual(plat(ctx.__r.gates).map((g) => g.sens || "h"), ["v", "h"], "seule la passe croisée tourne");
+  assert.equal(P("simuler(__r, __r.sol).win"), true);
+  // un niveau qui gagne déjà, ou qui ne peut pas gagner, ne bouge pas
+  const petit = passe(); petit.gates[0].max = [1, 4];
+  lire(petit); P("PartageNiveau.redresserPasses(__r, simuler)");
+  assert.deepEqual(plat(ctx.__r.gates).map((g) => g.sens || "h"), ["h", "h"]);
+  for (const g of [[3, 1, 1, 2, 0], [3, 1, 1, 2, 2], [3, 1, 1, 2, "v"], [3, 1, 1, 2, 1, 1]])
+    assert.equal(decoderObjet({ ...objetValide(), g: [g] }).ok, false, JSON.stringify(g));
+});
+
 test("toutes les formes de pièces font l'aller-retour, les pièces absurdes sont refusées", () => {
   for (const d of [{ t: "b", in: 0, out: 3 }, { t: "s2", in: 2, outs: [1, 2] }, { t: "s3", in: 1, outs: [0, 1, 2] },
     { t: "m", ins: [0, 2], out: 1 }, { t: "x2", in: 1, out: 1 }, { t: "x3", in: 0, out: 1 }]) {

@@ -160,6 +160,20 @@ def principal():
         page.reload(wait_until="networkidle")
         section("E16 soleil 1/2, fruits marqués, palissade : posés, changés, enlevés au toucher, gardés au rechargement",
                 avant == attendu and page.evaluate(lire) == attendu, str(avant))
+        # E19 (23/12/2026) : une passe a un sens, choisi avant de la poser, changé en retouchant
+        page.click("#elpalette [data-outil='gate']")
+        page.click("#elplateau .elcase[data-x='1'][data-y='4']")
+        page.click("#elreglage [data-sens='v']")
+        page.click("#elplateau .elcase[data-x='3'][data-y='4']")
+        page.click("#elplateau .elcase[data-x='1'][data-y='4']")
+        page.click("#elreglage [data-sens='h']")
+        page.click("#elplateau .elcase[data-x='3'][data-y='4']")
+        lire = "() => ATELIER_ELEVE.niveau().gates.map(g => [g.x, g.sens || 'h'])"
+        sens = page.evaluate(lire)
+        cible = page.evaluate("() => [...document.querySelectorAll('#elreglage [data-sens]')].every(b => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth)")
+        page.reload(wait_until="networkidle")
+        section("E19 passe : sens choisi, changé au toucher, gardé au rechargement, boutons de 44 px",
+                sens == [[1, "v"], [3, "h"]] and page.evaluate(lire) == sens and cible, str(sens) + str(cible))
         ctx.close()
 
         # ------------------------------------------------- E3… parcours complet
