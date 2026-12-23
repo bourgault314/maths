@@ -28,8 +28,8 @@ const fractions = texte => [...espaces(texte).matchAll(/(\d+)\/(\d+)/g)].map(m =
 test("la carte : 169 compétences en six étages depuis le lot V2 (20, 26, 23, 34, 43, 23 ; 151 avant) ; F9 et F6 ont un niveau de plus, posé à sa place", () => {
   const carte = CORE.carte();
   const construits = P.parcoursConstruit(carte);
-  assert.equal(construits.length, 338) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [21, 26, 28, 39, 47, 32] /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  /* (lot « les manques du collège » : N2-1 au CM2 ; N1-1, N2-2, P7-1, F11-4, M15-1 en 6e) */ /* (lot CP « Jusqu’à 20 » : A1-9) */);
+  assert.equal(construits.length, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(carte, c.module, c.niveau) === p).length), [21, 32, 32, 44, 49, 35] /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  /* (lot « les manques du collège » : N2-1 au CM2 ; N1-1, N2-2, P7-1, F11-4, M15-1 en 6e) */ /* (lot CP « Jusqu’à 20 » : A1-9) */);
   // (Lot K1b : les étages ont changé de numéro — 3 le CE2, 4 le CM1, 5 le CM2.)
   assert.deepEqual(CORE.moduleDe("F9").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Dénominateurs multiples : dans l’unité"], [4, "Dénominateurs multiples : jusqu’à 20"], [5, "Dénominateurs multiples : au-delà de 20"]]);
   assert.deepEqual(CORE.moduleDe("F6").niveaux.map(n => [n.palier, espaces(n.nom)]), [[3, "Fractions égales : multiplier"], [4, "Fractions égales : jusqu’à 20"], [5, "Fractions égales : diviser"], [5, "Fractions égales : le dénominateur"]]);
@@ -120,20 +120,24 @@ test("× 9, × 19, × 98, × 99 : tout le programme dans « Distributivité : d�
   const m82 = textes("M8-2");
   [98, 99].forEach(x => [3, 6, 7, 9].forEach(y => [`${x} × ${y} = □`, `${y} × ${x} = □`].forEach(t => assert.ok(m82.has(t), t))));
   const m83 = textes("M8-3");
-  [11, 12, 21, 31].forEach(b => [19, 98, 99].forEach(a => {
+  // Lot « faisable de tête », 23/12 : × 98 et × 99 seulement avec 11 ; plus de 31 × 99.)
+  [11, 12, 21, 31].forEach(b => (b === 11 ? [19, 98, 99] : [19]).forEach(a => {
     // (Lot V2b, point 5 : l'égalité à trou porte la case sur un produit.)
     [`${a} × ${b} = □`, `${b} × ${a} = □`, `${b} × ${a} = □ + ${(b % 10) * a}`].forEach(t => assert.ok(m83.has(t), t));
   }));
   const produit = t => { const m = /^(\d+) × (\d+) = □$/.exec(t); return m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y).join("×") : null; };
   const m8 = new Set(["M8-1", "M8-2", "M8-3"].flatMap(cle => [...textes(cle)].map(produit)).filter(Boolean));
-  ["M9-1", "M9-2"].forEach(cle => tous(cle).forEach(c => assert.ok(!m8.has(produit(espaces(c.texte))), `${espaces(c.texte)} : aussi dans M8`)));
-  assert.equal(CORE.moduleDe("M9").exemple, "124 × 9");
+  // (Lot « faisable de tête », 23/12 : × 9 de 21 à 89 se fait des deux façons — au CE2 en décomposant, en 6e en retirant.)
+  ["M9-1", "M9-2"].forEach(cle => tous(cle).filter(c => c.donnees.m !== 9).forEach(c => assert.ok(!m8.has(produit(espaces(c.texte))), `${espaces(c.texte)} : aussi dans M8`)));
+  assert.equal(CORE.moduleDe("M9").exemple, "34 × 9");
   assert.equal(espaces(CORE.niveauDe("M9-2").niveau.apprends.calculs.montre.texte), "15 × 99 = □");
 });
 
-test("÷ 4, ÷ 8 : jusqu'à 999 et 1 999 ; les quotients ronds hors des tables ; ÷ 8 compte trois moitiés", () => {
+test("÷ 4, ÷ 8 : jusqu'à 999 ; les quotients ronds hors des tables ; ÷ 8 compte trois moitiés", () => {
   const m13 = new Set([...textes("M13-1", 200), ...textes("M13-2", 200)]);
-  ["992 ÷ 4 = □", "996 ÷ 4 = □", "4 × □ = 992", "4 × □ = 996", "440 ÷ 4 = □", "880 ÷ 8 = □", "1 992 ÷ 8 = □"].forEach(t => assert.ok(m13.has(t), t));
+  ["992 ÷ 4 = □", "996 ÷ 4 = □", "4 × □ = 992", "4 × □ = 996", "440 ÷ 4 = □", "880 ÷ 8 = □", "992 ÷ 8 = □"].forEach(t => assert.ok(m13.has(t), t));
+  // (Lot « faisable de tête », 23/12 : ÷ 8 reste sous 1 000.)
+  tous("M13-2").forEach(c => assert.ok(c.donnees.n < 1000, espaces(c.texte)));
   const m12 = new Set(["M12-1", "M12-2", "M12-3"].flatMap(cle => [...textes(cle)]));
   assert.ok(m12.has("120 ÷ 4 = □") || CORE.niveauDe("M12-1").niveau.imposes.length, "M12-1 garde 120 ÷ 4");
   ["440 ÷ 4 = □", "880 ÷ 8 = □"].forEach(t => assert.ok(!m12.has(t), t));
@@ -244,8 +248,8 @@ test("les cinq exemples guidés, sous « À retenir » ; le niveau « ajouter 9 
 
 test("la page : adresses de cache, copies du moteur pour la page prof", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-16/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-16/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-34/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-34/);
   assert.ok(lire("../_serveur/public/prof/defi_calcul_core.js") === lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du noyau, octet pour octet");
   assert.ok(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js") === lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du moteur, octet pour octet");
 });

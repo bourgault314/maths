@@ -64,11 +64,11 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
   assert.equal(ligneDe("P7-3").cles.at(-1), "P7-3");
   assert.equal(ligneDe("P7-4").etage, 5);
   assert.equal(espaces(ligneDe("P7-4").nom), "Je divise");
-  assert.equal(ligneDe("P7-4").cles.at(-1), "P7-4");
+  assert.deepEqual(ligneDe("P7-4").cles.slice(-2), ["P7-4", "M15-2"]); // (lot « les étoiles qui manquent »)
   // (Le CM1 et le CM2 gagnent une étoile chacun ; aucune autre n'a bougé.)
-  assert.deepEqual([4, 5].map(e => etage(e).length), [35, 45]);
+  assert.deepEqual([4, 5].map(e => etage(e).length), [42, 47]);
   [4, 5].forEach(e => {
-    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c)), V27.etages[e], `étage ${e}`);
+    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !/^(?:O|H1-)/.test(c) && !["N1-7", "N2-1", "N2-3", "M15-1", "M15-2"].includes(c)), V27.etages[e].filter(c => c !== "N2-1"), `étage ${e}`); // (lot « les étoiles qui manquent »)
     assert.deepEqual([...P.ETAGES_27[e]].sort(), [...V27.etages[e]].sort(), `ETAGES_27, étage ${e}`);
   });
   assert.equal(P.VERSION, 36);
@@ -120,7 +120,8 @@ Object.entries(V27.temoins).forEach(([nom, t]) => {
     const c = P.etatCeintures(p, CARTE);
     assert.equal(c.prochaine, t.prochaine);
     assert.ok(c.quarts >= t.quarts, `${nom} : ${c.quarts} quarts, ${t.quarts} avant`);
-    assert.equal(c.etoiles, t.compte, `${nom} : le compte dit vrai`);
+    // (« Arrondir… » N2-1 est passée du CM2 au CM1.)
+    assert.equal(c.etoiles, t.compte - (t.etage === 5 && t.etoiles.includes("N2-1") ? 1 : 0), `${nom} : le compte dit vrai`);
     assert.equal(c.total, etage(t.etage).length);
   });
 });

@@ -313,6 +313,164 @@ const DONNEES = {
    "large": true
   }
  ],
+ "N1-5": [
+  {
+   "outil": "t3-pile",
+   "exemple": "2/5 □ 4/5",
+   "modele": "Les parts sont pareilles : je compare combien il y en a.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "N1-6": [
+  {
+   "outil": "t3-pile",
+   "exemple": "7/12 □ 5/6",
+   "modele": "Je mets au même dénominateur, puis je compare les numérateurs.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "N1-7": [
+  {
+   "outil": "t3-pile",
+   "exemple": "4,52 □ 4,7",
+   "modele": "Je complète avec des 0, puis je compare rang par rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "N1-8": [
+  {
+   "outil": "t3-pile",
+   "exemple": "10/9 □ 1",
+   "modele": "Je compte les parts qui font 1.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "N2-3": [
+  {
+   "outil": "t3-pile",
+   "exemple": "À la centaine : 398 + 204 ≈ □",
+   "modele": "J’arrondis chaque nombre, puis je calcule.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "N2-4": [
+  {
+   "outil": "t3-pile",
+   "exemple": "3,4 < □ < 3,5",
+   "modele": "J’ajoute un 0 au bout des deux nombres : je vois ce qu’il y a entre.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M15-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "Le plus grand diviseur commun de 12 et 18 : □",
+   "modele": "Je cherche les nombres qui divisent les deux, et je prends le plus grand.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "E4-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "𝑥 − 8 = 15 ; 𝑥 = □",
+   "modele": "Je fais l’opération inverse, des deux côtés.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "E4-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "3𝑥 = 7, donc 6𝑥 = □",
+   "modele": "Je fais la même chose des deux côtés.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "E4-3": [
+  {
+   "outil": "t3-pile",
+   "exemple": "5𝑥 ⩾ 35 ; 𝑥 □ □",
+   "modele": "Je divise des deux côtés par le nombre devant 𝑥.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "L5-1": [
+  {
+   "outil": "t3-pile",
+   "exemple": "𝑥 + 𝑥 = □",
+   "modele": "Je compte combien j’ai de 𝑥.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "L5-2": [
+  {
+   "outil": "t3-pile",
+   "exemple": "2𝑥² + 3𝑥² = □𝑥²",
+   "modele": "J’ajoute les 𝑥² entre eux.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "L5-3": [
+  {
+   "outil": "t3-pile",
+   "exemple": "𝑥² − 5𝑥 = 𝑥(𝑥 − □)",
+   "modele": "𝑥 est dans les deux termes : je le mets en facteur.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M2-3": [
+  {
+   "outil": "tableau-fleches",
+   "exemple": "54 × 10 = □",
+   "modele": "× 10 : chaque chiffre monte d’un rang.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "A5-6": [
+  {
+   "outil": "droite-sauts",
+   "exemple": "52 + 19 = □",
+   "modele": "+ 19, c’est + 20, puis − 1.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
+ "M1-14": [
+  {
+   "outil": "barres",
+   "exemple": "moitié de 28 = □",
+   "modele": "Je coupe en morceaux faciles.",
+   "sansNombres": null,
+   "large": true
+  },
+  {
+   "outil": "tableau-rang",
+   "exemple": "double de 200 = □",
+   "modele": "Je coupe en morceaux faciles.",
+   "sansNombres": null,
+   "large": true
+  },
+  {
+   "outil": "parts",
+   "exemple": "3 × 25 = □",
+   "modele": "Je coupe en morceaux faciles.",
+   "sansNombres": null,
+   "large": true
+  }
+ ],
  "A5-5": [
   {
    "outil": "droite-sauts",
@@ -452,6 +610,15 @@ const DONNEES = {
    "outil": "points",
    "exemple": "6 × □ = 36",
    "modele": "Je compte de {n1} en {n1} jusqu’à {n2}.",
+   "sansNombres": "Je compte dans la table jusqu’au nombre.",
+   "large": true
+  }
+ ],
+ "M4-10": [
+  {
+   "outil": "points",
+   "exemple": "21 ÷ 3 = □",
+   "modele": "Je compte de {n2} en {n2} jusqu’à {n1}.",
    "sansNombres": "Je compte dans la table jusqu’au nombre.",
    "large": true
   }
@@ -2111,6 +2278,13 @@ const DONNEES = {
  ],
  "X2-1": [
   {
+   "outil": "t3-pile",
+   "exemple": "5⁰ = □",
+   "modele": "À chaque marche vers le bas, je divise par {n1}.",
+   "sansNombres": null,
+   "large": false
+  },
+  {
    "outil": "fractions-chaine",
    "exemple": "2⁵ = □",
    "modele": "{n1}{exp(n2)}, c’est {rep(n1,n2)}.",
@@ -2584,17 +2758,65 @@ const neuf = moins => (t, p) => {
   if (!moins && u + v === 10 && n > 10 && a !== 9) return `${fmt(n)}, c’est ${fmt(n - u)} + ${u}.`;
   if ((moins ? u < v : u + v > 9) || a > 90) return p || (moins ? `− ${a}, c’est − ${a - v + 10}, puis + ${10 - v}.` : `+ ${a}, c’est + ${a - v + 10}, puis − ${10 - v}.`);
   if (a === 9 && !moins) return p;
-  return a < 10 ? "Seul le chiffre des unités change." : `${verbe} ${a - v}, puis ${v}.`;
+  if (a < 10) return "Seul le chiffre des unités change.";
+  // (49 − 29 : « J'enlève 20 » écrirait la réponse.)
+  return moins && n - a === a - v ? "J’enlève les dizaines, puis les unités." : `${verbe} ${a - v}, puis ${v}.`;
+};
+// Lot « les étoiles qui manquent » (23/12/2026) : le nom des parts, et les
+// phrases des étoiles neuves, d'après le calcul posé.
+const partsDe = n => (n === 2 ? "demis" : fp(n));
+const enMorceaux = (n, dit) => {
+  if (n % 100 === 0) return n % 200 && /moitié/.test(dit) && n > 100 ? `${fmt(n)}, c’est ${fmt(n - 100)} + 100 : ${dit}` : "Je compte en centaines.";
+  const tout = n > 100 ? n - n % 100 : n % 10 ? n - n % 10 : n - 10;
+  return `${fmt(n)}, c’est ${fmt(tout)} + ${fmt(n - tout)} : ${dit}`;
 };
 const AJUSTER = {
-  "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false),
+  "M1-14": t => { const [a] = lireNombres(t);
+    return /×/.test(t) ? `Je compte de 25 en 25, ${fmt(a)} fois.` : /moitié/.test(t) ? enMorceaux(a, "la moitié de chaque morceau.") : enMorceaux(a, "je double chaque morceau."); },
+  "N1-5": (t, p) => { const m = t.match(/(\d+)\/(\d+) □ (\d+)\/(\d+)/);
+    if (!m) { const d = /\/(\d+)/.exec(t); return d ? `${d[1]} ${partsDe(+d[1])}, c’est 1.` : null; }
+    return m[2] === m[4] ? p : "Plus on coupe, plus les parts sont petites."; },
+  "N1-6": (t, p) => { const m = t.match(/(\d+)\/(\d+) □ (\d+)\/(\d+)/); if (!m) return p;
+    const grand = Math.max(+m[2], +m[4]), petit = Math.min(+m[2], +m[4]);
+    return grand % petit === 0 && m[1] * m[4] !== m[2] * m[3] ? `1 ${fs(petit)}, c’est ${H.pl(grand / petit, fs(grand), fp(grand))}.` : m[1] === m[3] ? "Autant de parts : je regarde lesquelles sont les plus grandes." : p; },
+  "N1-8": t => { const d = /1\/2/.test(t) ? Math.max(...[...t.matchAll(/\/(\d+)/g)].map(m => +m[1])) : +(/\/(\d+)/.exec(t) || [])[1];
+    return !d ? null : /1\/2/.test(t) ? `La moitié de ${d}, c’est ${d / 2} : 1/2 = ${d / 2}/${d}.` : `${d} ${partsDe(d)}, c’est 1.`; },
+  "N2-3": t => `J’arrondis ${/÷/.test(t) ? fmt(lireNombres(t)[0]) : "chaque nombre"} à la ${/dizaine/.test(t) ? "dizaine" : "centaine"}, puis je calcule.`,
+  "N2-4": (t, p) => (/dixième/.test(t) ? "Je garde les dixièmes, puis je prends le dixième d’après." : p),
+  "E4-1": (t, p) => { let m;
+    if ((m = t.match(/^([𝑥𝑎𝑦𝑛])\/(\d+)/u))) return `${m[1]} est divisé par ${m[2]} : je multiplie par ${m[2]} des deux côtés.`;
+    if ((m = t.match(/^[𝑥𝑎𝑦𝑛] − ([\d,]+)/u))) return `On a enlevé ${m[1]} : j’ajoute ${m[1]} des deux côtés.`;
+    if ((m = t.match(/^[𝑥𝑎𝑦𝑛] \+ ([\d,]+)/u))) return `On a ajouté ${m[1]} : j’enlève ${m[1]} des deux côtés.`;
+    if ((m = t.match(/^(\d+)([𝑥𝑎𝑦𝑛])/u))) return `${m[2]} est multiplié par ${m[1]} : je divise par ${m[1]} des deux côtés.`;
+    return p; },
+  "E4-2": (t, p) => { const deux = /𝑎 \+ \d*𝑏/u.test(t);
+    const m = t.match(/^(\d*)[𝑥𝑎𝑦𝑛].* donc (\d*)[𝑥𝑎𝑦𝑛](?: ([+−]) (\d+)(?![𝑥𝑎𝑏𝑦𝑛\d]))?/u); if (!m) return p;
+    const a = +(m[1] || 1), b = +(m[2] || 1), fois = b > a;
+    const k = fois ? b / a : a / b;
+    if (deux) return `Je ${fois ? "multiplie" : "divise"} toute la somme par ${k}.`;
+    if (a === b) return m[3] === "+" ? `J’ajoute ${m[4]} des deux côtés.` : `J’enlève ${m[4]} des deux côtés.`;
+    return m[3] ? `D’abord ${fois ? "×" : "÷"} ${k} des deux côtés, puis ${m[3]} ${m[4]}.` : `Je ${fois ? "multiplie" : "divise"} les deux côtés par ${k}.`; },
+  "E4-3": (t, p) => { const m = t.match(/^(−?)(\d+)[𝑥𝑎𝑦𝑛]/u); return m ? `Je divise par ${m[1]}${m[2]}, un nombre ${m[1] ? "négatif : le sens change" : "positif : le sens ne change pas"}.` : p; },
+  "L5-1": (t, p) => { const l = (/[𝑥𝑎𝑦𝑛]/u.exec(t) || ["𝑥"])[0];
+    if (/double/.test(t)) return "Le double, c’est 2 fois.";
+    if (/carré/.test(t)) return "Le carré, c’est le nombre multiplié par lui-même.";
+    if (/^\d ×|× \d/.test(t)) return `${t.includes("1 ×") ? 1 : 2} fois ${l}.`;
+    if (t.includes("×")) return `Je compte les facteurs ${l}.`;
+    return t.includes("−") ? `${l}, c’est 1${l}.` : `Je compte combien j’ai de ${l}.`; },
+  "L5-2": (t, p) => { const l = (/[𝑥𝑎𝑦𝑛]/u.exec(t) || ["𝑥"])[0];
+    return new RegExp(`${l}(?!²)`, "u").test(t) ? `Les ${l}² ensemble, les ${l} à part.` : / − /.test(t) ? `Je compte combien il reste de ${l}².` : `J’ajoute les ${l}² entre eux.`; },
+  "L2-5": (t, p) => (/^−\(/.test(t) ? "Le − devant la parenthèse, c’est −1 : il multiplie chaque terme." : p),
+  "X1-3": (t, p) => (/×.*² [+−] \d/.test(t) ? `La puissance d’abord, puis le ×, puis le ${/ − /.test(t) ? "−" : "+"}.` : p),
+  "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false), "A5-6": t => neuf(false)(t, null),
   "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
   // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
-  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
+  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
   "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
+  // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)
+  "C5-2": (t, p) => { const m = t.match(/^(\d+)² − (\d+)²/); return m ? `Différence de deux carrés : (${m[1]} − ${m[2]}) × (${m[1]} + ${m[2]}).` : p; },
   "A3-3": t => { const [a] = lireNombres(t), rond = parRangRond(t, false); return rond && a >= 100 && lireNombres(t)[1] % 100 === 0
     ? `${fmt(a)}, c’est ${H.pl(H.nc(a), "centaine", "centaines")}${a % 100 ? ` et ${H.pl(a % 100, "unité", "unités")}` : ""}. ${rond}`
     : rond && `${fmt(a)}, c’est ${H.pl(H.nd(a), "dizaine", "dizaines")}${a % 10 ? ` et ${H.pl(a % 10, "unité", "unités")}` : ""}. ${rond}`; },
@@ -2690,12 +2912,14 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
-const SELON_LE_CALCUL = new Set(["A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A5-6", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1"]);
+// Quand aucune phrase d'exemple ne convient au dessin ou au calcul.
+const SINON = {"P1-2": "Pour cent, c’est sur 100 : je compte les centièmes."};
 const RAPPELS_METHODE = {};
 for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
   // La phrase de son étoile est alors reprise d'après le calcul.)
-  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null);
+  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null) || SINON[cle] || null;
   return phrase && AJUSTER[cle] ? AJUSTER[cle](String(calcul && calcul.texte != null ? calcul.texte : calcul), phrase, outil) : phrase;
 };
 // Au CP (accord de Gwenaël du 23/12/2026) : des phrases très courtes, avec
@@ -2734,9 +2958,11 @@ function phraseCP(cle, texte, outil = null) {
   if ((m = t.match(/^moitié de (\d+) =/))) return cle === "M1-4" || cle === "M1-10" ? P.morceaux(Number(m[1])) : P.moitie(m[1]);
   if ((m = t.match(/^(\d+) \+ □ = (\d+)$|^□ \+ (\d+) = (\d+)$/))) return manque(m[1] || m[3], m[2] || m[4]);
   if ((m = t.match(/^(\d+) = (?:(\d+) \+ □|□ \+ (\d+))$/))) return manque(m[2] || m[3], m[1]);
+  // (Lot « les étoiles qui manquent » : « 13 − □ = 7 », le dessin avance de 7 à 13.)
+  if ((m = t.match(/^(\d+) − □ = (\d+)$/))) return `Il en reste ${m[2]}. Combien pour aller à ${m[1]} ?`;
   if (!(m = t.match(/^(\d+) ([+−]) (\d+) = □$/))) return null;
   const a = Number(m[1]), b = Number(m[3]);
-  if (m[2] === "−") return cle === "A3-1" ? P.rangeesMoins(a, b) : cle === "A11-2" ? P.casse(a) : P.moins(a, b, outil);
+  if (m[2] === "−") return cle === "A3-1" ? P.rangeesMoins(a, b) : cle === "A11-2" ? (a % 10 ? `Je recule de ${b}.` : P.casse(a)) : P.moins(a, b, outil);
   const sorte = {"A1-2": "dix", "A1-7": "presque", "A1-8": "passer", "A1-9": "passer", "A10-1": "unites", "A10-2": "passer", "A4-1": "chemin", "A4-2": "chemin", "A5-1": "neuf", "A3-1": "rangees"}[cle] || "somme";
   return P[sorte](a, b, outil);
 }

@@ -228,6 +228,9 @@ test("dans le tableau d'une appli, « Revenir à… » est dans le « ⋯ » au 
   // élève qui a déjà envoyé quelque chose.
   assert.match(fonction("finirLigne"), /if \(peutRevenir\(eleve\)\) \{\s*gestes\.push\(boutonGeste\("Revenir à…", "secondaire", \(\) => revenirA\(eleve\),/);
   assert.match(fonction("finirLigne"), /if \(appliAffichee === "defi-calcul" && droitClasse !== "lecture" && eleve\.maj_le\) \{\s*gestes\.push\(boutonGeste\("Recommencer Défi calcul à zéro", "danger", \(\) => recommencerCalcul\(eleve\),/);
+  // Solèy (23/12/2026) : le même geste, dans son onglet, pour qui peut écrire.
+  assert.match(fonction("finirLigne"), /if \(appliAffichee === "soley" && droitClasse !== "lecture" && eleve\.maj_le\) \{\s*gestes\.push\(boutonGeste\("Recommencer Solèy à zéro", "danger", \(\) => recommencerSoley\(eleve\)/);
+  assert.match(fonction("recommencerSoley"), /await demander\([\s\S]*api\("eleves\.recommencer", \{eleve_id: eleve\.id, appli: "soley"\}\)/);
   assert.ok(fonction("finirLigne").indexOf("Revenir à…") < fonction("finirLigne").indexOf("Recommencer Défi calcul à zéro"), "« Recommencer » sous « Revenir à… »");
   assert.match(fonction("finirLigne"), /menuGestes\(geste, gestes\);/);
   assert.doesNotMatch(page, /id="fe-gestes"|id="fe-revenir"/, "plus de « Revenir à… » dans la fenêtre");

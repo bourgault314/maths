@@ -33,19 +33,19 @@ const DOUBLES = ["double", "double-fois", "trou-double"];
 
 test("la carte : 169 compétences en six étages (lot V2 ; 151 avant) ; M1 en treize niveaux (neuf au lot K1b, six au lot C2), D8 en cinq, le double puis la moitié", () => {
   const construits = P.parcoursConstruit(CARTE);
-  assert.equal(construits.length, 338) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(CARTE, c.module, c.niveau) === p).length), [21, 26, 28, 39, 47, 32] /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  /* (lot « les manques du collège » : 1 au CM2, 5 en 6e) */ /* (lot CP « Jusqu’à 20 » : A1-9) */ /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
+  assert.equal(construits.length, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(p => construits.filter(c => P.palierDe(CARTE, c.module, c.niveau) === p).length), [21, 32, 32, 44, 49, 35] /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  /* (lot « les manques du collège » : 1 au CM2, 5 en 6e) */ /* (lot CP « Jusqu’à 20 » : A1-9) */ /* (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */);
   // Lot K1b : trois niveaux de M1 coupés en deux, la moitié du haut à la fin du module —
   // M1-7 (les doubles de 11 à 20, CE2), M1-8 (les moitiés de 22 à 40, CE2), M1-9 (les
   // moitiés en découpant avec une dizaine impaire, CE1).
   // (Lot V2 : quatre de plus, à la fin du module — les dizaines (CP), les centaines,
   // 150… 2 500, les moitiés de 120 à 180 et des centaines impaires (CE2).)
-  assert.deepEqual([P.NIVEAUX.M1, P.NIVEAUX.D8], [13, 5]);
+  assert.deepEqual([P.NIVEAUX.M1, P.NIVEAUX.D8], [14, 5]);
   assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => espaces(n.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20",
     "Doubles en découpant", "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers",
     "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90",
-    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires"]);
-  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => n.palier), [1, 1, 2, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3]);
+    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]); // (lot « les étoiles qui manquent »)
+  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => n.palier), [1, 1, 2, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3, 2]);
   assert.deepEqual(CORE.moduleDe("D8").niveaux.map(n => espaces(n.nom)), ["Moitié des impairs jusqu’à 15", "Doubles : dixièmes", "Moitiés : dixièmes",
     "Doubles : centièmes", "Moitiés : centièmes"]);
   // Chaque niveau : seulement des doubles, ou seulement des moitiés

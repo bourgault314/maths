@@ -74,7 +74,7 @@ test("tout ouvert : un élève neuf a tous les étages ouverts, la première ét
     // dernière étoile d'avant de sa ligne ; M4-1, après les bases neuves, est à gagner.)
     l.etoiles.slice(1).forEach((x, i) => {
       // (Lot « les manques du collège » : ses dix neuves, de même — NEUVES_MC.)
-      const neuve = cle => CORE.NEUVES_V2.includes(cle) || CORE.NEUVES_MC.includes(cle);
+      const neuve = cle => CORE.NEUVES_V2.includes(cle) || CORE.NEUVES_MC.includes(cle) || CORE.NEUVES_EM.includes(cle) || CORE.NEUVES_HD.includes(cle) || CORE.NEUVES_DT.includes(cle); // (lots « les étoiles qui manquent », « heures et durées », « Diviser avec les tables »)
       const avant = neuve(x.cle) ? l.etoiles.slice(0, i + 1) : l.etoiles.slice(0, i + 1).filter(y => !neuve(y.cle));
       assert.equal(x.etat, avant.length ? "fermee" : "aGagner", `${x.cle} attend celle d'avant`);
     });

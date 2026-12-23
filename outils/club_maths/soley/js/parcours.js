@@ -59,8 +59,11 @@
   //         dernier: 403, ordre: 57 }         le dernier niveau ouvert, en nombre
   //                                           (rang du monde × 100 + numéro d'arrivée),
   //                                           et son numéro d'ordre (voir la fusion)
+  //     Dans un niveau aussi (23/12/2026) : e = les pièces posées, t = les
+  //     secondes de jeu, jusqu'à la PREMIÈRE réussite, puis figés (fusion : le
+  //     plus grand). Ils servent à juger les NIVEAUX (mesuresDesNiveaux).
   //     Ce qu'on NE garde PAS : la position des pièces, les essais un par un,
-  //     le temps passé, l'heure, aucun texte. « Où il bloque » se lit avec `j`,
+  //     l'heure, aucun texte. « Où il bloque » se lit avec `j`,
   //     `i`, `o` et `d`. Les petits soleils ne sont pas stockés : ils se
   //     recalculent avec la carte.
   //     Pourquoi `dernier` est un nombre : une chaîne (« fo03 ») ne passerait
@@ -146,6 +149,9 @@
   // l'accueil du site vide TOUT l'onglet côté mathsgo.re (sessionStorage,
   // assets/js/eleve-retour-espace.js) puis rejoint Mon espace avec ?oublier=1.
   const ADRESSE_SORTIE = "https://mathsgo.re/?sortie=1";
+  // La page du jeu, pour « Voir ce niveau » de Ma classe (étape 5, 19/12/2026 :
+  // lienDuNiveau). La même adresse que le catalogue du serveur (lib/applis.php).
+  const ADRESSE_JEU = "https://mathsgo.re/outils/club_maths/soley.html";
 
   // ---------------------------------------------------------------- Les mondes
   // L'ordre est celui de WORLDS (levels.js) ; le code de deux lettres préfixe
@@ -332,6 +338,8 @@
   const FRUITS_MAX = 20;
   const PIECES_MAX = 99;
   const ESSAIS_JOURS = 10;
+  const ESSAIS_MAX = 9999;     // pièces posées sur un niveau avant de le réussir
+  const SECONDES_MAX = 86400;  // 24 heures de jeu sur un seul niveau
   const EPOQUE_MAX = 1000000;
   // Un million d'ouvertures : des dizaines d'années de jeu quotidien. À la
   // borne, le compteur reste en place (le dernier niveau ne suit plus, rien ne
@@ -505,6 +513,12 @@
     if (d) n.d = d;
     if (j.length) n.j = j;
     if (brut.i === true) n.i = true;
+    // Les mesures du niveau (23/12/2026) : pièces posées et secondes de jeu
+    // jusqu'à la première réussite. Rien d'écrit tant que c'est zéro.
+    const e = entier(brut.e, 1, ESSAIS_MAX);
+    const t = entier(brut.t, 1, SECONDES_MAX);
+    if (e !== null) n.e = e;
+    if (t !== null) n.t = t;
     return Object.keys(n).length ? n : null;
   }
 
@@ -595,6 +609,10 @@
     n.d = plusRecent(a.d, b.d);
     n.j = (a.j || []).concat(b.j || []);
     n.i = Boolean(a.i || b.i);
+    // Au mieux, comme les victoires du journal : deux appareils gardent le plus
+    // grand des deux (additionner compterait deux fois la même copie).
+    n.e = Math.max(a.e || 0, b.e || 0);
+    n.t = Math.max(a.t || 0, b.t || 0);
     // Une réussite plus ancienne venue de l'autre copie : les scores d'une
     // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
     return normaliserNiveau(n);
@@ -706,6 +724,21 @@
     const lignes = passer(p, id, jour);
     p.n[id].i = true;
     poserJournal(p, lignes);
+    return normaliser(p);
+  }
+
+  // Le TRAVAIL sur un niveau pas encore réussi (23/12/2026, demande de
+  // Gwenael : savoir si les niveaux sont trop durs ou mal placés) : les pièces
+  // posées et les secondes de jeu s'ajoutent. À la première réussite, c'est
+  // FIGÉ : rejouer un niveau gagné ne change pas ce qu'il a coûté.
+  function noterTravail(parcours, id, travail) {
+    const p = normaliser(parcours);
+    const n = niveauConnu(id) ? p.n[id] : null;
+    if (!n || n.r) return p;
+    const e = Math.max(0, Math.floor(Number(travail && travail.essais) || 0));
+    const t = Math.max(0, Math.floor(Number(travail && travail.secondes) || 0));
+    n.e = Math.min(ESSAIS_MAX, (n.e || 0) + e);
+    n.t = Math.min(SECONDES_MAX, (n.t || 0) + t);
     return normaliser(p);
   }
 
@@ -844,10 +877,25 @@
     return {id, monde: ligne[1], nomMonde: monde ? monde.nom : "", nom: ligne[2], place, defi: Boolean(ligne[6]), lien: ligne[1] + "-" + place};
   }
 
+  // « Voir ce niveau » de Ma classe (étape 5, 19/12/2026) : l'adresse qui
+  // ouvre CE niveau dans le jeu, en MODE CLASSE (« ?niveau=foret-6&classe ») —
+  // le lien direct que relit niveauDuLien() d'ui.js, et le mode classe
+  // d'engine.js (tout ouvert ; ignoré sous un code d'élève). Aucun code
+  // d'élève, aucun billet : le professeur joue ou projette le niveau, rien
+  // n'est envoyé au serveur de suivi. null pour un niveau inconnu ou retiré.
+  function lienDuNiveau(id) {
+    const n = nomDuNiveau(id);
+    return n ? ADRESSE_JEU + "?niveau=" + encodeURIComponent(n.lien) + "&classe" : null;
+  }
+
   // « Bloque sur » : parmi les niveaux actifs pas réussis joués au moins deux
   // jours, ou dont le Coup de pouce a été ouvert, celui du passage le plus
   // RÉCENT (c'est là que l'élève en est ; un vieux niveau laissé de côté
   // compte moins). À jour égal, le plus loin dans l'ordre du jeu.
+  // Rendu : le niveau (nomDuNiveau), `jours` (jours d'essai, « 10 » se lit
+  // « 10 ou plus »), `coupDePouce`, `dernierPassage` et, depuis l'étape 4
+  // (19/12/2026, Ma classe), `depuis` : le jour où l'élève l'a ouvert pour la
+  // première fois (champ `o` du parcours, déjà gardé).
   function bloqueSur(parcours, options) {
     return bloqueSurDe(normaliser(parcours), options);
   }
@@ -860,9 +908,9 @@
       const jours = (n.j || []).length;
       if (jours < 2 && !n.i) return;
       const plusLoin = meilleur && (n.d || "") === (meilleur.d || "") && RANG_DU_JEU.get(l[0]) > RANG_DU_JEU.get(meilleur.id);
-      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, jours, i: Boolean(n.i)};
+      if (!meilleur || (n.d || "") > (meilleur.d || "") || plusLoin) meilleur = {id: l[0], d: n.d || null, o: n.o || null, jours, i: Boolean(n.i)};
     });
-    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d}) : null;
+    return meilleur ? Object.assign(nomDuNiveau(meilleur.id), {jours: meilleur.jours, coupDePouce: meilleur.i, dernierPassage: meilleur.d, depuis: meilleur.o}) : null;
   }
 
   // Ce que la page du professeur affiche pour un élève. options.mondes : les
@@ -886,7 +934,12 @@
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const n = p.n[l[0]] || {};
-        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null});
+        // Étape 4 (19/12/2026, la fiche de Ma classe) : les fruits cueillis sur
+        // ceux du niveau, les pièces posées au mieux sur le « par » (la
+        // solution de référence) — les meilleurs scores, déjà gardés (`f`,
+        // `p`) ; null tant que le niveau n'est pas réussi.
+        return Object.assign(nomDuNiveau(l[0]), {reussi: Boolean(n.r), soleils: soleilsDe(p, l[0]), jours: (n.j || []).length, coupDePouce: Boolean(n.i), dernierPassage: n.d || null,
+          fruits: n.f === undefined ? null : n.f, fruitsMax: l[3], pieces: n.p === undefined ? null : n.p, par: l[4]});
       }).sort((x, y) => x.place - y.place);
       return {id: m.id, nom: m.nom, niveaux, reussis: niveaux.filter(n => n.reussi).length};
     });
@@ -927,6 +980,52 @@
     };
   }
 
+  // ------------------------------------------------------------ Les niveaux, mesurés
+  // Pour la console du professeur : ce que TOUS ses élèves ont vécu sur chaque
+  // niveau. Le serveur (lib/soley_niveaux.php, soley_mesures_du_prof) n'envoie
+  // que des totaux : ni prénom, ni parcours d'un élève. Ici : les noms, les
+  // places, les parts et les avis. `poses` et `secondes` : l'élève du milieu,
+  // jusqu'à sa première réussite ; `mesures` : sur combien d'élèves.
+  const MESURES = Object.freeze({elevesMin: 8});
+  function mesuresDesNiveaux(totaux, options) {
+    const recu = estObjet(totaux) && estObjet(totaux.niveaux) ? totaux.niveaux : {};
+    const nombre = x => (typeof x === "number" && isFinite(x) && x >= 0 ? x : 0);
+    const liste = x => (Array.isArray(x) ? x : []);
+    const actifs = niveauxActifs(options && options.mondes);
+    const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
+      const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
+        const t = estObjet(recu[l[0]]) ? recu[l[0]] : {};
+        const eleves = nombre(t.eleves), reussis = nombre(t.reussis);
+        return Object.assign(nomDuNiveau(l[0]), {
+          eleves,
+          reussis,
+          taux: eleves ? reussis / eleves : null,
+          mesures: nombre(t.mesures),
+          poses: typeof t.poses === "number" ? t.poses : null,
+          secondes: typeof t.secondes === "number" ? t.secondes : null,
+          aide: eleves ? nombre(t.aide) / eleves : null,
+          fruits: l[3] && reussis ? liste(t.fruits).filter(f => f >= l[3]).length / reussis : null,
+          minimum: reussis ? liste(t.pieces).filter(p => p <= l[4]).length / reussis : null,
+          laisses: nombre(t.laisses),
+          avis: null
+        });
+      }).sort((x, y) => x.place - y.place);
+      // Les avis : jamais sur une poignée d'élèves. « Trop dur ici » demande
+      // que le niveau suivant (pas un défi) passe nettement mieux : c'est la
+      // PLACE qui est en cause, pas seulement la difficulté. « Défi trop
+      // facile » demande assez de durées vraiment mesurées.
+      niveaux.forEach((n, rang) => {
+        if (n.eleves < MESURES.elevesMin) return;
+        const suivant = niveaux.slice(rang + 1).find(s => !s.defi && s.eleves >= MESURES.elevesMin);
+        if (!n.defi && n.taux < 0.6 && suivant && suivant.taux - n.taux > 0.2 - 1e-9) { n.avis = "dur"; n.suivant = suivant.taux; n.suivantNom = suivant.nom; }
+        else if (n.defi && n.taux >= 0.85 && n.mesures >= MESURES.elevesMin && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
+        else if (!n.defi && n.laisses / n.eleves >= 0.25) n.avis = "laisse";
+      });
+      return {id: m.id, nom: m.nom, niveaux};
+    });
+    return {eleves: estObjet(totaux) ? nombre(totaux.eleves) : 0, mondes};
+  }
+
   // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La
   // reprise n'est proposée que sur un niveau actif (monde ouvert, pas retiré).
   function resumeTuile(parcours, options) {
@@ -948,7 +1047,7 @@
   // Les clés que le filtre du serveur doit connaître (lib/applis.php, « cles »).
   // (Relecture Codex n°4, R3, 19/12/2026 : « v », le jour de la dernière victoire.)
   const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "j", "i", "c",
-    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v"]);
+    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v", "e", "t"]);
 
   // Les motifs PHP des clés d'identifiant (lib/applis.php, « motifs ») :
   // génériques, pour qu'un niveau ajouté n'exige aucun dépôt sur le serveur.
@@ -2086,7 +2185,8 @@
         // Relecture Codex n°5 (point 5) : le serveur a montré un parcours —
         // « le serveur n'a rien » ne vaut plus ; une question d'import encore
         // ouverte est retirée (repère), comme après une relecture (R12).
-        if (!estVide(distant) && serveurVide) {
+        // (Remis à zéro par le professeur : de même.)
+        if ((!estVide(distant) || distant.epoque > 0) && serveurVide) {
           serveurVide = false;
           rendre.repere();
         }
@@ -2210,6 +2310,7 @@
     function noterUneOuverture(id) { return geste((p, jour) => noterOuverture(p, id, jour)); }
     function noterUneVictoire(id, partie) { return geste((p, jour) => noterVictoire(p, id, partie, jour)); }
     function noterUnCoupDePouce(id) { return geste((p, jour) => noterCoupDePouce(p, id, jour)); }
+    function noterUnTravail(id, travail) { return geste(p => noterTravail(p, id, travail)); }
     function noterUnCours(cours) { return geste((p, jour) => noterCours(p, cours, jour)); }
     // « Oui, ce sont les miens » : la sauvegarde de l'appareil (sans dates)
     // entre dans la case de l'élève, datée d'aujourd'hui, par la fusion, DANS
@@ -2897,7 +2998,11 @@
       } else {
         suiviHorsLigne = false;
         echecsParcours = 0;
-        serveurVide = !reponse.donnees.existe || estVide(reponse.donnees.parcours);
+        // Un parcours vide d'une époque montée a été REMIS À ZÉRO par le
+        // professeur (« Recommencer Solèy à zéro ») : la vieille partie de
+        // l'appareil n'est pas reproposée, elle reviendrait d'un toucher.
+        serveurVide = !reponse.donnees.existe
+          || (estVide(reponse.donnees.parcours) && normaliser(reponse.donnees.parcours).epoque === 0);
         if (reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
@@ -3016,7 +3121,7 @@
       suiviActif, prenomAffiche, etatRepere,
       appelSuivi, echangerBillet, lireParcoursDuServeur, paquetParcours,
       envoyerParcours, envoyerMaintenant, envoyerAvantDeFermer,
-      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnCours, importerSauvegarde, noterQuestionRepondue,
+      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnTravail, noterUnCours, importerSauvegarde, noterQuestionRepondue,
       demarrer, demarrerSuivi, entrerParBillet, adopterCode, quitterSuivi, brancher, reglagesOuverts,
       verifierGarde, noterActivite, repondreGarde, eteindre, envoisRetenus, caseChangeeAilleurs,
       questionDejaRepondue, questionRangee, oublierQuestionRepondue, oublierEntree, retenterEcriture, relire,
@@ -3037,6 +3142,7 @@
     CLE_DERNIER_GESTE,
     CLE_ENTREE,
     ADRESSE_SORTIE,
+    ADRESSE_JEU,
     TEXTES,
     INTITULES_COURS,
     GARDE_INACTIVITE_MS,
@@ -3063,6 +3169,9 @@
     noterOuverture,
     noterVictoire,
     noterCoupDePouce,
+    noterTravail,
+    mesuresDesNiveaux,
+    MESURES,
     noterCours,
     intituleDuCours,
     empreinteParcours,
@@ -3074,6 +3183,7 @@
     depuisSauvegarde,
     soleils,
     nomDuNiveau,
+    lienDuNiveau,
     bloqueSur,
     resumeProf,
     resumeTuile,

@@ -495,6 +495,7 @@ body.challenge-playing .question { touch-action: manipulation; }
 /* (Planche B6, 19/12/2026 : au téléphone, une correction qui mordrait sur
    le clavier se pose dessus, dans un cadre ; le clavier, qui ne sert plus,
    pâlit. Rien ne change de place : la bulle est seulement décalée.) */
+.question.correction-serree > .answer-feedback > .dc-bulle.is-wrong { align-self: flex-start; padding: 2px 10px; font-size: .88rem; line-height: 1.15; }
 .question.correction-sur-pave > .keypad,
 .question.correction-sur-pave > .dc-touches,
 .question.correction-sur-pave > .dc-touches-sens { opacity: .18; }
@@ -2840,7 +2841,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-onglets button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 11px; padding: 0; background: none; font: inherit; font-weight: 800; font-size: .92rem; color: #40586d; white-space: nowrap; cursor: pointer; }
 .jap-onglets.serre button { flex: 1 1 auto; padding: 0 3px; font-size: .82rem; }
 .jap-onglets button.ici { background: #fff; color: #0755b8; box-shadow: 0 1px 4px rgba(20, 60, 100, .22); }
-.jap-onglets button:disabled { opacity: .45; cursor: default; }
+.jap-onglets button[hidden] { display: none; }
 .jap-onglets button:focus-visible, .jap button:focus-visible { outline: 3px solid #f2b705; outline-offset: 1px; }
 .jap-onglets i { display: flex; gap: 5px; align-items: center; height: 9px; }
 .jap-onglets i { font: inherit; font-size: .72rem; line-height: 9px; }
@@ -2852,6 +2853,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-bas button { width: 100%; min-height: 54px; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
 .jap-bas .primary { background: #0755b8; color: #fff; border: 1.5px solid #0755b8; }
 .jap-bas .secondary { background: #fff; color: #0755b8; border: 1.5px solid #cfdee9; }
+@media (min-width: 621px) and (max-height: 760px) { .jap-bas { flex-direction: row; } }
 .jap-types { display: flex; flex-direction: column; gap: 8px; }
 .jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.2rem; text-align: left; cursor: pointer; }
 .jap-type i { flex: none; width: 30px; font: inherit; font-weight: 900; font-size: 1.25rem; color: #177245; }
@@ -2868,8 +2870,24 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-calcul .correction-expression { display: inline-block; font-size: 2rem; white-space: nowrap; }
 .jap-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
 .jap-exemple .dc-aide { display: block; width: 100%; }
+/* Le vrai boulier d'« On te montre » : il joue seul, sans consigne. */
+.jap-boulier { width: 100%; }
+.jap-boulier .perles-consigne { display: none; }
+.jap-boulier .perles-scene { height: calc(min(44dvh, 460px, max(180px, 100dvh - 400px)) * var(--part, 1)); }
+.jap-boulier .perles-interieur { cursor: default; }
+.jap-boulier .dc-trace { min-height: 42px; align-content: flex-start; }
+@media (max-width: 620px) { .jap-boulier.trois-lignes .dc-trace { min-height: 82px; } }
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
 .jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
+/* « On te montre » qui bouge : toutes les phrases à la même place, une seule
+   visible ; la réponse attend dans sa case. */
+.jap-phrases { display: grid; width: 100%; }
+.jap-phrases > .jap-phrase { grid-area: 1 / 1; visibility: hidden; }
+.jap-phrases > .jap-phrase.est-la { visibility: visible; }
+.jap-phrases .jap-phrase > span { display: block; text-wrap: balance; }
+.jap-calcul .expected-answer.a-venir { color: transparent; background: #eaf3ff; border-radius: 6px; box-shadow: inset 0 0 0 2px #0755b8; }
+.jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
+.dc-face { transform-box: fill-box; transform-origin: center; }
 .jap-cours .dc-retenir { margin: 0 auto; }
 /* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
@@ -2894,8 +2912,13 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
      « ✓ Juste » entre les deux. */
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
+  body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+  /* (Gwenaël, 23/12/2026 : la taille d’une équation ne change plus d’un calcul à l’autre, et le dessin garde sa place.) */
+  body.jap-jeu.challenge-playing .question.aide-image > .expression.dc-equation { min-height: 0; padding-top: 6px; padding-bottom: 6px; font-size: 1.55rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression.dc-lignes { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.32rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 2px 8px; font-size: .8rem; margin-bottom: 4px; }
@@ -2905,6 +2928,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback .dc-bulle.is-consigne { padding: 2px 10px; font-size: clamp(.68rem, 3.3vw, .84rem); line-height: 1.2; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .answer-feedback { flex-basis: 26px; min-height: 0; }
 }
+/* (Ordinateur : des touches un peu moins hautes, la place va au dessin.) */
+@media (min-width: 900px) and (max-height: 900px) { body.jap-jeu #question-card { --touche-h: 42px; } }
 /* Les étoiles par cœur, sans aide : le calcul est la carte du dessus d'une
    pile qui diminue. */
 body.jap-jeu:is([data-pile="1"], [data-pile="2"], [data-pile="3"], [data-pile="4"]) #expression { box-sizing: border-box; width: min(94%, 420px); min-height: 118px; margin-left: auto; margin-right: auto; align-content: center; border: 2px solid #9fb9cd; border-radius: 18px; background: #fff; }
@@ -2932,7 +2957,7 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   body.jap-jeu.en-tete-cadre .shell { padding-top: 4px; }
   body.jap-jeu.en-tete-cadre .topbar { margin-bottom: 2px; }
   body.jap-jeu.en-tete-cadre #play .status { margin: 5px 0 6px; }
-  body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
+  body.jap-jeu.en-tete-cadre .suivi-repere { grid-column: 1 / -1; font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
 }
 /* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
 @media (max-width: 350px) {
@@ -2947,7 +2972,26 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-bas { flex-direction: row; }
   .jap-bas button { min-height: 44px; }
   .jap-type { min-height: 44px; }
-  .jap-exemple { gap: 6px; padding-top: 4px; }
+  /* (« On te montre » : le calcul et la phrase à gauche, le dessin à droite.) */
+  .jap.jap-montre { max-width: 800px; gap: 6px; }
+  .jap-exemple { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 10px 24px; padding-top: 0; }
+  .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
+  .jap-exemple > .jap-phrase, .jap-exemple > .jap-phrases { grid-area: 2 / 1; align-self: start; }
+  .jap-exemple:not(:has(> .jap-phrase, > .jap-phrases)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
+  .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-boulier .perles-scene { flex: 0 0 auto; height: calc(max(212px, 52dvh) * var(--part, 1)); }
+  .jap-exemple > .dc-aide svg { max-height: 62dvh; }
+  .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }
+  .jap-boulier .dc-trace { min-height: 28px; gap: 4px 6px; margin-top: 4px; }
+  .jap-boulier .dc-trace b { padding: 3px 8px; font-size: .9rem; }
+  .jap-boulier .dc-trace b.ici { padding: 0 5px; }
+  .jap-boulier.trois-lignes .perles-scene { height: calc((100dvh - 200px) * var(--part, 1)); }
+  .jap-boulier.trois-lignes .dc-trace { min-height: 56px; }
+  /* La droite du boulier passe sous le calcul : le boulier garde sa hauteur. */
+  .jap-exemple:has(.perles-droite) { position: relative; }
+  .jap-exemple:has(.perles-droite) > .jap-calcul { grid-row: 1; align-self: end; }
+  .jap-exemple:has(.perles-droite) > .jap-phrase { align-self: end; }
+  .jap-boulier .perles-droite { position: absolute; left: 0; top: calc(50% + 4px); width: calc(50% - 12px); margin: 0; }
   /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
   .jap.jap-cours { max-width: 800px; gap: 6px; }
   .jap > .jap-cours { max-width: none; width: 100%; }
@@ -2970,3 +3014,17 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) { order: 1; margin-top: auto; }
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) ~ .expression { margin-top: 0; }
 }
+/* Téléphone couché : trois choix dans un pavé étroit, « 100 000 » reste dans sa case. */
+@media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
+/* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
+@media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
+/* Petit téléphone : une trace vide ne prend pas la place du boulier. */
+@media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
+/* Très petit téléphone : « Sans aide » reste dans son onglet. */
+@media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }
+/* (Quatre aides et « Sans aide » au téléphone.) */
+@media (max-width: 480px) { .jap-onglets.serre:has(> :nth-child(5)) button { padding: 0 2px; font-size: .68rem; letter-spacing: -.02em; } }
+/* Le geste fait, à l'ordinateur : la consigne s'en va et la droite se serre, le
+   boulier reste lisible au-dessus du pavé. */
+body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none; }
+@media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.manip-entraine.est-finie .perles-droite svg { max-height: 78px; } }

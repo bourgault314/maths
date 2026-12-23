@@ -277,8 +277,8 @@ test("Codex 6 — chaque appareil gagne une des deux dernières étoiles : la fu
   const [x, y] = CARTE.lignes.filter(l => l.etage === 1).slice(0, 2).map(l => l.cles[l.cles.length - 1]);
   const base = tenir(etage.filter(k => k !== x && k !== y), {e: plus(5), d: plus(-10)});
   [x, y].forEach(k => assert.equal(P.etatEtoile(base, CARTE, de(k).module, de(k).niveau, {aujourdhui: J}).etat, "aGagner", k));
-  const a = tenter(base, x, justes(), plus(-1));
-  const b = tenter(base, y, justes(), J);
+  const a = tenter(base, x, justes(CORE.tailleTentative(x)), plus(-1)); // (lot « les étoiles qui manquent » : A1-3 pose huit calculs)
+  const b = tenter(base, y, justes(CORE.tailleTentative(y)), J);
   assert.deepEqual([a.ceintures[0], b.ceintures[0]], [null, null]);
   const f = fusionSure(a, b, {carte: CARTE});
   const compte = P.carteEleve(f, CARTE, {aujourdhui: J}).etages[0];

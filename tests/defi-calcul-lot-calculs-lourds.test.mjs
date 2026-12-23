@@ -33,7 +33,7 @@ test("Développer deux parenthèses : un nombre devant 𝑥, les nombres seuls d
   chaque("L2-7", c => {
     if (c.forme !== "dv-coef") return;
     coef += 1;
-    const m = c.texte.match(/^\((\d)𝑥 − (\d)\)\((\d)𝑥 ([−+]) (\d)\)/);
+    const m = c.texte.replace(/[𝑎𝑦𝑛]/gu, "𝑥").match(/^\((\d)𝑥 − (\d)\)\((\d)𝑥 ([−+]) (\d)\)/);
     assert.ok(m, c.texte);
     const [p, a, q, b] = [+m[1], +m[2], +m[3], +m[5]];
     assert.ok(a <= 5 && b <= 5, c.texte);

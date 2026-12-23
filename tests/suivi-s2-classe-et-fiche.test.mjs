@@ -326,7 +326,7 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   assert.match(blocS2, /icone\.innerHTML = ICONES_APPLIS\[cle\] \|\| "";/);
   assert.doesNotMatch(blocS2, /insertAdjacentHTML|outerHTML|document\.write/);
   // Les dessins : petits, sur fond clair. (Mon espace a les siens depuis le
-  // 23/12/2026, en relief sur des portes de couleur ; les mêmes applis.)
+  // 23/12/2026, des images en 3D ; les mêmes applis.)
   const espace = lire("_serveur/public/index.php");
   // Le bloc ICONES seul, jusqu'à son « }; » : les apostrophes des commentaires
   // (« l'inconnue ») tromperaient constante() sur la suite de la page.
@@ -334,10 +334,11 @@ test("rien d'un élève ne devient du HTML : textContent partout ; le seul inner
   const blocIcones = espace.slice(debutIcones, espace.indexOf("\n  };", debutIcones) + "\n  };".length);
   const ICONES = new Function(`${blocIcones}\nreturn ICONES;`)();
   const ICONES_APPLIS = new Function(`${constante("ICONES_APPLIS")}\nreturn ICONES_APPLIS;`)();
+  const IMAGES = JSON.parse(/const IMAGES = (\[[^\]]*\]);/.exec(espace)[1]);
   const corps = svg => svg.replace(/^<svg[^>]*>/, "");
   for (const cle of Object.keys(ICONES_APPLIS)) {
     assert.match(corps(ICONES_APPLIS[cle]), /^<(rect|path|g)/, cle);
-    assert.ok(cle in ICONES || cle === "flash-anzan", `${cle} : dessinée aussi dans Mon espace`);
+    assert.ok(cle in ICONES || IMAGES.includes(cle) || cle === "flash-anzan", `${cle} : dessinée aussi dans Mon espace`);
   }
   // Aucun code d'élève hors de l'onglet Élèves.
   assert.doesNotMatch(blocS2, /\.code\b|celluleCode/);
@@ -356,4 +357,10 @@ test("un nom de fonction n'est défini qu'une fois (le second masquerait le prem
   const noms = [...script.matchAll(/^\s*(?:async )?function ([\wÀ-ÿ]+)\(/gm)].map(m => m[1]);
   const doubles = noms.filter((n, i) => noms.indexOf(n) !== i);
   assert.deepEqual(doubles, []);
+});
+
+test("Solèy dans la fiche (23/12/2026) : ses niveaux réussis sur ceux du jeu, jamais « pas commencé » pour qui a joué", () => {
+  const ouEnEst = new Function(`${fonction("ouEnEst")}\nreturn ouEnEst;`)();
+  assert.deepEqual(ouEnEst("soley", {lu: {lisible: true, commence: true, reussis: 39, total: 91}}), {fait: 39, total: 91, unite: "niveaux"});
+  assert.equal(ouEnEst("soley", {lu: {lisible: true, commence: false, reussis: 0, total: 91}}), null);
 });

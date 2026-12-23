@@ -5,6 +5,9 @@
 > doit le lire AVANT de toucher au code, et le mettre à jour APRÈS chaque évolution validée.
 > La vision du vrai jeu est dans DESIGN-SOLEY.md ; le réservoir d'idées de niveaux
 > (analyse des captures de l'original) dans BIBLIOTHEQUE-IDEES.md — tous deux à la racine.
+> **Pour créer, retoucher ou juger un NIVEAU : GUIDE-NIVEAUX-SOLEY.md** (23/12/2026), qui réunit tous
+> les critères de Gwenael et le catalogue des niveaux ; il l'emporte sur ce fichier en cas de désaccord.
+> Agents : `.claude/agents/soley-concepteur.md` et `soley-essayeur.md`.
 
 ## 1. Règle d'or
 
@@ -1095,8 +1098,28 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 - Élève : flèche ronde « ← » vers le jeu (étapes et niveau reçu) ; une étape faite porte « ✓ »
   (le rond vert de l'étape suivante n'était pas compris).
 - `sunSVG` pose un disque jaune uni sous le dégradé : un soleil sans `#sungrad` n'est plus vide.
-- Absents de l'atelier élève : pièces scellées, écritures « 0,5 / 50 % », 3e soleil, 10 à 12
-  colonnes.
+- **Les gestes de l'atelier élève (23/12/2026 soir, demande de Gwenael : « déplacer facilement »)** :
+  même règle que dans le jeu, le MOUVEMENT tranche. Glisser un objet posé (10 px) le déplace, les
+  rayons suivent ; case prise, dehors ou Échap : il rentre chez lui. On tire aussi depuis la palette.
+  Toucher un objet ouvre sa FICHE (réglages, Copier, Supprimer) ; toucher ailleurs la ferme sans
+  rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
+- Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
+  couperait le geste sur téléphone.
+- Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
+  vit le temps de la page et s'arrête à « Modifier » un autre niveau.
+- Outils en trois volets (Décor, Boîte, Plateau) ; debout, le plateau et la barre restent collés en
+  haut quand il reste 150 px dessous (`coller`). Batterie : E20 à E26, à la souris ET au doigt.
+- **L'atelier élève sait refaire les niveaux du jeu (23/12/2026 soir)** : 10 × 9, 14 pièces,
+  3 soleils, 4 pièces scellées (🔒 dans la boîte), toute fraction jusqu'aux 24es (« Autre… »), écritures
+  2/4, 0,5, 50 %, prisme ÷3 qui renvoie un rayon en arrière, « Décaler tout ». E27 reconstruit les niveaux du jeu
+  bouton par bouton : tout ajout au jeu qui manque à l'atelier la fait échouer. Seul « Le grand
+  marché » n'y est pas (50 % d'un soleil qui vaut 2 : il lui faut sa phrase) ; un % n'est offert
+  que si tous les soleils valent 1. Ouverture : 2/4 après les pitons, « Autre… » après la forêt,
+  virgule, % et pièces scellées après le marché.
+- Lien : clés facultatives `x` (scellées) et `u` (écritures, jamais du texte libre : l'écriture se
+  calcule). 2/4 voyage comme fraction. Le serveur doit suivre (`lib/soley_niveaux.php`) et annoncer
+  `format: 2` ; tant qu'il ne le dit pas, l'atelier retient les niveaux hors `ancienFormat()` et
+  l'explique (E29).
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
@@ -1578,9 +1601,85 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
 - LIMITES dites telles quelles : un « Oui » cliqué PENDANT une relecture qui va trouver un
   parcours importe la sauvegarde de l'appareil (c'est un accord explicite de l'élève, et la
   fusion ne perd rien) ; un accusé d'écriture réussi peut avancer les paliers de relance d'une
-  identité en panne (une relecture plus tôt, jamais moins).
+  identité en panne (une relecture plus tôt, jamais moins) ; stockage plein ET démarrage hors
+  ligne ET page fermée moins d'une demi-seconde après une victoire : cette victoire-là est
+  perdue (l'envoi de fermeture présente 0, son 409 ne se lit pas ; le jeu dit de ne pas fermer).
+  Aucune victoire confirmée par le serveur n'est jamais perdue (vérification ciblée de Codex).
 - FTP (sous `_serveur/public/`) : `prof/soley-parcours.js`, `VERSION`. Côté site :
   `soley/js/parcours.js`, `soley/js/engine.js`, `soley/js/ui.js`.
+
+**Étapes 4 et 5 : Ma classe voit qui bloque, et ouvre le niveau (19/12/2026).** Rien de nouveau
+n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i`, `f`, `p`).
+- **Le moteur** (`parcours.js`, recopié dans `prof/soley-parcours.js`) : `bloqueSur` rend aussi
+  `depuis` (le jour de la première ouverture du niveau) ; les niveaux de `resumeProf` rendent
+  `fruits` / `fruitsMax` et `pieces` / `par` (null tant que pas réussi) ; `lienDuNiveau(id)` →
+  `https://mathsgo.re/outils/club_maths/soley.html?niveau=<monde-n>&classe` (`ADRESSE_JEU`, la
+  même que le catalogue ; null pour un niveau inconnu ou retiré). Le lien est relu par
+  `niveauDuLien()` d'`ui.js` et `modeClasse` d'`engine.js` (test dans `soley-parcours.test.mjs`).
+- **L'onglet Solèy** : colonne « Bloque sur » (le niveau, « 3 jours d'essai · coup de pouce ouvert ·
+  depuis le lun. 14/12 », « Voir ce niveau ↗ ») qui TRIE (bloqués d'abord, le plus récent en
+  tête) ; au téléphone, « bloque : Le lagon 6 » en rouge sous le prénom (`indice-tel`, comme
+  Défi calcul), le lien dans la fiche. Soleils « ☀ 11 / 219 », monde en cours sous les niveaux
+  réussis (ordinateur seulement).
+- **La fiche** : « Bloque sur : Partage en tiers (Le lagon, niveau 6) », depuis quand, le
+  bouton « Voir ce niveau ↗ » ; « Monde en cours » ; fruits et pièces de chaque niveau réussi.
+- **« À aider »** de La classe : comme Défi conversions (pas de `resumeSuivi`), la page lit
+  « Bloque sur » : un « blocage » Solèy, et « Voir ce niveau ↗ » dans « À voir » de la fiche.
+  Même règle que la colonne, sans limite de temps (comme Défi conversions).
+- **Remettre Solèy à zéro (23/12/2026)** : le professeur, élève par élève, dans l'onglet
+  Solèy de Ma classe (« ⋯ › Recommencer Solèy à zéro »), avec confirmation ; « Revenir à… »
+  le défait 7 jours. C'est `eleves.recommencer`, le mécanisme de Défi calcul : parcours vide,
+  époque + 1, donc l'ancienne partie ne revient d'aucun appareil. Un parcours vide d'une
+  époque montée ne compte plus comme « le serveur n'a rien » : la question « Ce téléphone a
+  déjà N niveaux » n'est pas reposée. Les niveaux inventés restent. L'élève ne peut pas le
+  faire lui-même depuis le jeu.
+- **`?classe` sur l'appareil du professeur** : aucun code d'élève (Ma classe est sur un autre
+  domaine, lien `noopener`) : rien ne part au serveur de suivi, aucune clé `mathsgo-*`. Mais une
+  victoire jouée s'écrit dans `soley-save-v5` DE L'APPAREIL, comme avant (question ouverte du
+  18/12, toujours à trancher).
+- Tests : `tests/soley-ma-classe-bloque.test.mjs` (page exécutée : bloqué / pas bloqué / jamais
+  joué, tri, fiche, « À aider »), `tests/soley-parcours.test.mjs`, section « soley-4-5 » de
+  `_serveur/tests/lancer.php` ; recette `tests/soley-ma-classe-ecrans.cjs` (vrai serveur, vrai jeu).
+- FTP (sous `_serveur/public/`) : `prof/index.php`, `prof/soley-parcours.js`, `VERSION`. Aucune
+  migration. Côté site : `outils/club_maths/soley/js/parcours.js`.
+
+**Étape 6 : les niveaux des élèves et d'internet (23/12/2026).** Décisions de Gwenael : dix
+places par élève, deux en attente au plus ; cinquante niveaux d'internet en attente AU TOTAL,
+puis plus personne ne peut envoyer ; rien n'est visible sans son accord ; le coin des niveaux
+est sous le lagon, sans cacher la baleine.
+- Le serveur ne croit rien : `lib/soley_niveaux.php` relit la forme du plateau, REJOUE la
+  solution (portage de `simulate()`, comparé au jeu par `tests/soley-niveaux-serveur.test.mjs`) et
+  range le niveau sans le prénom reçu. Toute règle de tir changée dans `engine.js` se change aussi là.
+- Un niveau accepté par un collègue vit dans SES classes ; seul l'administrateur ouvre au site.
+  Un niveau accepté n'est JAMAIS effacé (ni ménage d'août, ni départ de l'élève ou de la classe,
+  sauf suppression du compte du professeur) : il garde son titre et son pseudo, sans lien avec
+  l'élève (`oublier_niveaux_soley_de_l_eleve`, `prof_id`). En attente ou refusé, il part avec lui.
+- L'élève à code écrit lui-même son PSEUDO et le TITRE (Gwenael, 23/12 : « il faut que je valide,
+  donc il n'y a aucun risque ») : courts, lettres latines, chiffres, ponctuation simple, même règle
+  dans `texteValide()` et `soley_texte_libre()`. Le professeur les lit à côté du vrai prénom, que
+  lui seul voit. Ils ne sont JAMAIS dans le lien `#n=`, qui se copie sans accord : il porte un titre
+  tout fait (`titreAuto`), et la carte touchée laisse les vrais dans l'onglet (`nomsDuNiveau`).
+  Internet garde les deux listes de mots et l'anonymat.
+- Essayé, réussi (Gwenael, 23/12) : `soley_niveaux_joues` garde une ligne par élève et par niveau,
+  sans date ; les totaux (`essais`, `reussites`) vivent sur le niveau. L'auteur voit deux nombres,
+  jamais qui ; `fait` et `mien` accompagnent la liste sous un code. Rejouer ne gonfle rien.
+- Relecture de sécurité du 23/12, corrigée : décision refusée si l'état a changé (`etat`, 409),
+  code et droits relus sous verrou, élève sans Solèy refusé, jour sans heure, `e` et `t` jamais
+  joints à un nom (tableau, fiche), atelier rechargé au retour arrière.
+- Tablette partagée : l'atelier suit le même garde-fou que le jeu (dix minutes, instant du dernier
+  geste dans l'onglet, un F5 ne le remet pas à zéro) ; absent, il ne lit rien et rend la page au jeu,
+  qui demande « C'est toujours toi ? ». Son rideau laisse seulement AVANCER cet instant.
+- Une réussite que le serveur n'a pas confirmée reste dans `soley-reussites-a-dire:CASE` et se redit
+  à l'entrée suivante. Au plus 300 acceptés sur le site et 300 par professeur : la liste part entière.
+- L'atelier ne charge jamais le suivi : le jeu lui confie `soley-atelier-eleve` (onglet) et envoie
+  lui-même ce que l'atelier a déposé dans `soley-niveau-a-proposer`. Un visiteur envoie sans nom.
+  Serveur pas encore déposé, ou en panne : ni coin, ni bouton « Proposer » (`peutProposer`).
+
+**Les mesures par niveau (23/12/2026).** Dans le parcours, `e` = pièces posées et `t` = secondes de
+jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `ui.js` compte page
+visible, deux minutes au plus entre deux gestes. Le serveur n'en donne que des totaux, l'élève
+du milieu à partir de trois mesurés (`soley.mesures`) ; `mesuresDesNiveaux()` y joint les noms et les avis (« Trop dur ici », « Défi
+trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
@@ -2616,6 +2715,18 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
   calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
   dessin invisible (opacité 0) hors animation, retards d'animation à 0.
+- 23/12/2026 (le monde sous-marin des élèves) : idée de Gwenael. Plus rien d'étalé sous le lagon : UN médaillon
+  sous-marin en bas de la carte, et un petit sous-marin à droite dans la bulle du haut (`#hometotsub`), qui y mène de
+  partout. TOUJOURS ouvert, même sans niveau, sans code ou serveur muet : « Crée ton niveau » n'est plus que là.
+  Le médaillon est AU BOUT DU CHEMIN, son nom dessous. Page `#eaux` (sous-marin.js) : les niveaux en bulles, deux
+  onglets (« Mes niveaux », dix places, seulement sous un code), plus d'étiquette de difficulté. Les niveaux se
+  BALAYENT « comme sur un iPhone » : 6 par écran (12 sur ordinateur), petits points, bout des voisins qui dépasse,
+  flèches ; à essayer d'abord, réussis cochés. « Revenir à la surface » rend la carte là où on l'avait laissée.
+  L'auteur lit combien d'élèves ont essayé et réussi son niveau, sans nom. Plus tard : groupes à renommer.
+  L'île (`RELIEF`) est tracée par un programme depuis les altitudes satellite, vue du sud ; sous la mer, la pente suit
+  deux études (en tête du fichier), hauteurs étirées. NE RIEN REDESSINER AU JUGÉ. Sur téléphone le volcan reste un
+  CÔNE entier (jamais une colonne étirée). Animaux au premier plan, donc pas à l'échelle. Aucun édifice religieux.
+  Le décor se recalcule à la hauteur de la page ; tous ses mouvements portent `.anim`.
 - 23/12/2026 (carte, les petits films) : idées de Gwenael. CIEL : vraie Voie lactée et 1 300 vraies étoiles
   autour du pôle Sud (`ciel-austral.js`, FABRIQUÉ par generer-ciel.py depuis d3-celestial, licence BSD-3 ;
   `voute` dans ui.js), un tour en 10 minutes, bords arrondis pour rester un dessin ; pas de Croix du Sud
@@ -2668,4 +2779,50 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026, 22 h, l'ouverture et la bulle du haut** (Gwenael : « ça commence par sous l'eau, ça remonte, écran bizarre » ;
+  « le sous-marin est passé en dessous des soleils »). `#ouverture` (le soleil, « Chargement… ») couvre la page dès le premier
+  affichage et ne se lève qu'une fois la carte dessinée et placée (`leverOuverture`) ; les cartes du suivi passent au-dessus.
+  Sous un code, la carte n'est plus dessinée qu'UNE fois, quand l'élève est connu (`carteDue`, `surLibre` de suivi.js), son
+  paysage se prépare pendant que le serveur répond, et la connexion au serveur s'ouvre dès le <head> (entree.js, jamais pour le
+  visiteur). Petit téléphone simulé : 3,4 s → 2,2 s. Pastille sous un code : une grille, compteurs et sous-marin sur UNE ligne
+  dès 320 px, un prénom long se coupe. Sous l'eau : plus de chiffres d'altitude, l'île et la mer ne sont pas à la même échelle.
+  Au fond, trois étages qui ne se recouvrent jamais : sous-marin, baudroie qui traverse, coffre de La Buse.
+- 23/12/2026 (le sous-marin du haut déconnectait) : Gwenael visait le petit sous-marin et c'est « Se déconnecter » qui
+  partait. Sa zone de toucher invisible monte de 22 px au-dessus du mot : sur téléphone, elle couvrait 44 à 70 % du sous-marin.
+  `#hometotsub` est maintenant un bouton rond de 48 px (44 sous 380 px) HORS de la pastille, à droite, comme la flèche
+  à gauche. Règle : aucun bouton dans la pastille au-dessus de « Se déconnecter ».
+- **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
+  grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
+  pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
+  astronaute. JAMBES : plus aucun dessin qui s'allume et s'éteint ; `jambes()` balance deux jambes depuis la hanche
+  (`mt-pas`), et elles se posent quand le trajet s'arrête (bloc CSS « haltes », réécrit par haltes.py à partir des trajets).
+- **23/12/2026, 21 h, les tunnels de lave refaits d'après les vrais** (Gwenael : « des chemins réalistes, je suis pas sûr
+  que ça descende comme ça à pic », « pas autant de personnes en même temps »). Coulée de 2004 : plus de 2 km pour ~300 m
+  de dénivelé, donc des galeries longues, en pente douce vers la mer, sur deux niveaux, reliées par de courts ressauts ;
+  salles et passages bas, plancher de lave cordée, parois brique, gouttes figées. UN SEUL groupe de deux sous terre à la
+  fois (120 s). Les points des galeries (`G` dans `dessinTunnels`) et les pas des visiteurs (`BAS`, `HAU` de
+  generer-scenes.py) vont ensemble : changer l'un oblige à changer l'autre.
+- **23/12/2026 au soir, le monde sous-marin bouge** (Gwenael : « trop d'immobilité », mais ça reste calme). Baleine,
+  tortue, bancs, requin-marteau et baudroie traversent l'écran et font demi-tour hors champ (`traverse`), nageoires et
+  queues battent (`bat`) ; méduses, pieuvre, chapelets de bulles. Le SOUS-MARIN RESTE FIXE, il flotte seulement. Il ne
+  plonge qu'en venant de la carte : au retour de l'atelier (flèche ou « Précédent »), il est déjà en bas. « Revenir à la
+  surface » est centré en haut.
+  Lampes : en surface l'ancienne, douce (`faisceauDoux`) ; dans les tunnels la nouvelle, qui éclaire (`faisceau`).
+- **23/12/2026 au soir, objets cachés complétés.** Le facteur de Mafate est passé entre les deux premiers îlets, sur un
+  sentier : à droite de Marla, il sortait de l'écran d'un téléphone. Le monde sous-marin a le sien : le trésor de La Buse,
+  pirate pendu à Saint-Paul en 1730, avec son message secret, posé au fond à gauche.
+  Gecko vert des Hauts redessiné vu de dessus (taches rouges, queue bleutée), chauve-souris enroulée dans ses ailes,
+  solitaire debout sur ses pattes ; le nuage tortue passe de temps en temps devant le soleil (scène `nuage-tortue`).
+- **23/12/2026 au soir, la carte « petite pépite de La Réunion »** (longue relecture de Gwenael). Volcan : cycle de
+  4 minutes. La coulée avance par LOBES (`LOBES` dans ui.js) : elle descend vite la pente, ralentit sur le plat, chaque
+  lobe gonfle, se couvre d'une peau noire fendue, puis refroidit (Gwenael : « ça va doucement, une coulée »). Randonneurs
+  jusqu'au bord du cratère. Forêt : papangue refait (vol en V, il rase la canopée), tec-tec qui change de branche,
+  eau de la cascade qui descend vraiment. Mafate : crêtes, plateaux au bord du vide, UN rôle par îlet (Marla et ses
+  bœufs, école, gîte, cultures, îlet perché, hélisurface). Tunnels : groupes en route en permanence dans les deux
+  sens ; en haut, toujours de GAUCHE À DROITE, lampes douces sans halo. Marché : taille selon la profondeur
+  (`prof(y)`), foule au fond, saut du kitesurf AU-DESSUS du panneau. Pitons : le VRAI relief de Cilaos vu du
+  village (`CIRQUE`, calculé sur les altitudes ; plus de grand piton isolé, ce n'était pas La Réunion), La Chapelle dans
+  son éperon, champs de lentilles à trois saisons. Plage : serviettes, nageurs, paddle. Scènes drôles rares (`HASARD`, une à
+  la fois). UN objet caché par monde (commentaires « à trouver » dans ui.js) ; l'endormi ne bouge pas de sa canne.
+  Le ciel n'est pas touché. Avant d'ajouter un détail péi : vérifier une source.
 - (à compléter à chaque session)

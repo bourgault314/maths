@@ -2,7 +2,7 @@
 // planches validées par Gwenaël le 23/12) : somme, différence, produit,
 // quotient (O1, quatre étoiles), et « Choisir l'opération » (O2, trois
 // étoiles) — l'élève touche le bon calcul parmi quatre, il ne le fait pas.
-//  - Les numéros des 63 situations sont ÉCRITS dans le journal des élèves
+//  - Les numéros des 96 situations sont ÉCRITS dans le journal des élèves
 //    (« P12;24;6 ») : un numéro ne change jamais de situation.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -131,5 +131,25 @@ test("chaque calcul est d'un seul type, chaque dessin se dessine avec et sans la
       assert.match(svg, /^<svg/);
       assert.doesNotMatch(svg, /NaN|undefined/);
     });
+  });
+});
+
+test("la variété : aucune histoire dans plus de la moitié des « Je tente », aucun calcul dans plus d'un sur six", () => {
+  // (Demande de Gwenaël, 23/12 : un élève ne doit pas réussir en retenant les problèmes.)
+  ETOILES.forEach(cle => {
+    const calculs = new Map(), histoires = new Map();
+    for (let g = 1; g <= 200; g += 1) {
+      tentative(cle, g).forEach(q => {
+        calculs.set(q.texte, (calculs.get(q.texte) || 0) + 1);
+        const lu = CORE.moLire(q.texte);
+        if (lu) histoires.set(lu.n, (histoires.get(lu.n) || 0) + 1);
+      });
+    }
+    const [texte, n] = [...calculs].sort((a, b) => b[1] - a[1])[0];
+    assert.ok(n <= 33, `${cle} : « ${texte} » dans ${n} « Je tente » sur 200`);
+    if (PROBLEMES.includes(cle)) {
+      assert.ok(histoires.size >= 30, `${cle} : ${histoires.size} histoires`);
+      histoires.forEach((k, s) => assert.ok(k <= 100, `${cle} : la situation ${s} dans ${k} « Je tente » sur 200`));
+    }
   });
 });

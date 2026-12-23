@@ -17,6 +17,8 @@ import { resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const racine = fileURLToPath(new URL("../", import.meta.url));
+// (La version en cours, lue dans l'appli : le test ne se périme plus à chaque montée.)
+const VERSION_CALCUL = Number(/CLE_STOCKAGE = "mathsgo-defi-calcul-progression-(\d+)"/.exec(readFileSync(resolve(racine, "outils/calcul_mental/defi_calcul_mon_parcours.js"), "utf8"))[1]);
 const lire = chemin => readFileSync(resolve(racine, chemin), "utf8");
 const ANZAN = lire("outils/calcul_mental/flash_anzan.html");
 const CALCUL = lire("outils/calcul_mental/defi_calcul_modules.html");
@@ -150,7 +152,7 @@ const APPLIS = {
     },
     avant: page => page.click("#vers-historique")},
   // (Correctif 5e-A : la version 19 range sa case sous « progression » ; « parcours » est la clé des versions 12 à 18.)
-  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: "mathsgo-defi-calcul-progression-25", /* (lot CP « Jusqu’à 20 » : la clé de la version 20 ; lot « correctifs de la relecture 3e-B » : 22) */ bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
+  calcul: {page: "/outils/calcul_mental/defi_calcul_modules.html", cle: `mathsgo-defi-calcul-progression-${VERSION_CALCUL}`, /* (lot CP « Jusqu’à 20 » : la clé de la version 20 ; lot « correctifs de la relecture 3e-B » : 22) */ bouton: "#acc-effacer", oui: "#acc-confirm-oui", question: "#acc-confirm",
     graine: () => {
       const p = window.MATHSGO_DEFI_CALCUL_MON_PARCOURS.creerParcours();
       p.modules = {A1: {vu: "2026-11-02", ok: null, b: [5, 4, 2], e: ["2026-11-20", "2026-11-12", "2026-11-07"], a: [1, 1, 1], f: [0, 0, 0], x: [0, 0, 0], t: [0, 0, 0], c: {}}};
@@ -234,7 +236,7 @@ test("le visiteur sans code : le bouton, la question, « Garder » ne touche à 
           // Défi calcul (correctif 5e-A, relecture Codex du 02/12) : comme Anzan — une case vide d'une époque plus haute,
           // pour qu'un onglet resté en version 18 ne fasse rien revenir ; l'ancienne case est retirée.
           const p = JSON.parse(reste.brut);
-          assert.deepEqual([p.version, p.epoque, Object.keys(p.modules).length], [25, 1, 0], `${ou} : la case sans code est vidée`); // (lot « la seconde » : 23)
+          assert.deepEqual([p.version, p.epoque, Object.keys(p.modules).length], [VERSION_CALCUL, 1, 0], `${ou} : la case sans code est vidée`); // (lot « la seconde » : 23)
           assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-parcours")), null, `${ou} : l'ancienne case est partie`);
           // (Lot CP « Jusqu'à 20 » : la case de la version 19 aussi.)
           assert.equal(await page.evaluate(() => localStorage.getItem("mathsgo-defi-calcul-progression")), null, `${ou} : la case de la version 19 est partie`);

@@ -154,9 +154,11 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.ok(verse > 0);
   // (Lot P1 : « Tente toute la ceinture », appliquerTestCeinture, n'existe plus.)
   // (Lot « Je tente jusqu'au bout », 23/12/2026 : appliquerTentative est dans compterTentative.)
-  ["PARCOURS.terminerCalculsDuJour", "compterTentative(", "PARCOURS.appliquerSerie"]
+  ["PARCOURS.terminerCalculsDuJour", "rangerTentative(serie);", "PARCOURS.appliquerSerie"]
     .forEach(appel => assert.ok(fin.indexOf(appel) > verse, `${appel} après le temps`));
   assert.match(corps("compterTentative"), /PARCOURS\.appliquerTentative\(/);
+  // (Correctif Codex, 23/12 : comptée une seule fois, dès la dernière réponse, le temps d'abord.)
+  assert.match(corps("rangerTentative"), /verserTempsActif\(\);\s*serie\.suivi = compterTentative\(serie\);/);
   assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
   assert.equal(SCRIPT.split("PARCOURS.noterTemps(").length - 1, 1, "un seul endroit verse le temps");
   // Le mode professeur : la carte toute ouverte, rien d'enregistré.

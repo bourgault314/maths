@@ -219,7 +219,7 @@ test("‹ s'arrête au bout de ce qui est gardé : un travail de 5 semaines plus
   assert.equal(p.semaineDeLaVue(liste, new Map(), JEUDI, true).avant, false);
 });
 
-test("les cartes, les 4 semaines, les applis, « Dernière fois » et le tri restent ceux d'aujourd'hui", () => {
+test("les cartes, les applis, « Dernière fois » et le tri restent ceux d'aujourd'hui", () => {
   const dessin = fonction("dessinerLaClasse");
   assert.match(dessin, /dessinerCartesClasse\(liste, bilans, enLecture\);/, "les cartes lisent les bilans d'aujourd'hui");
   assert.match(dessin, /dessinerTableauClasse\(liste, bilans, applis, aujourdhui, enLecture, semaineDeLaVue\(liste, bilans, aujourdhui, enLecture\)\);/);
@@ -227,8 +227,7 @@ test("les cartes, les 4 semaines, les applis, « Dernière fois » et le tri res
   const tableau = fonction("dessinerTableauClasse");
   assert.match(tableau, /const b = bilans\.get\(eleve\.id\);/, "la ligne lit le bilan d'aujourd'hui");
   assert.match(tableau, /celluleSemaineClasse\(vue7\.bilans\.get\(eleve\.id\), aujourdhui, vue7\.lundi\)/, "seuls les 7 jours suivent la flèche");
-  assert.match(tableau, /celluleQuatreSemaines\(b\)/);
-  assert.match(tableau, /b && b\.dernier \? jourCourtCalcul\(b\.dernier\)/);
+  assert.match(tableau, /quandClasse\(b, aujourdhui\)/);
   assert.match(tableau, /const b = bilans\.get\(eleve\.id\);\s*if \(!b\) return -1;/, "le tri lit les bilans d'aujourd'hui");
   assert.match(fonction("dessinerCartesClasse"), /const lundi = aujourdhuiSuivi\(\) === lundiDuJour\(aujourdhuiSuivi\(\)\);/);
 });

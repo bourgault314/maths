@@ -37,21 +37,21 @@ const CHANGEES = ["A1-1", "A1-2", "M1-1", "M1-2", "M1-5", "M1-6", "M4-1", "M4-2"
 const BASES = {"M4-3": 2, "M4-4": 5, "M4-5": 3, "M4-6": 4, "M4-7": 6, "M4-8": 10};
 
 test("la carte : 169 étoiles, les dix-huit neuves au bout de leur module, chacune juste après l'étoile d'où elle vient", () => {
-  assert.equal(CORE.ORDRE.length, 338) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.equal(CORE.ORDRE.length, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual([...CORE.NEUVES_V2], NEUVES);
-  assert.equal(new Set(CORE.ORDRE).size, 338) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 ») (lot 4e-A1) (lot 4e-A2) (lot 4e-B1) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
-  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [9, 13, 9, 2, 4, 4]); // (lot 5e-A : M4-9, réservé) (lot CP « Jusqu’à 20 » : A1-9)
+  assert.equal(new Set(CORE.ORDRE).size, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 ») (lot 4e-A1) (lot 4e-A2) (lot 4e-B1) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
+  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [9, 14, 10, 2, 4, 4]); // (lot 5e-A : M4-9, réservé) (lot CP « Jusqu’à 20 » : A1-9)
   // Les identifiants ne bougent pas : les niveaux neufs sont après ceux d'avant.
   const avant = {A1: 3, M1: 9, M4: 2, M5: 1, F1: 3, P1: 1};
   NEUVES.forEach(cle => assert.ok(de(cle).niveau > avant[de(cle).module], `${cle} : après les niveaux d'avant`));
   // Sur la carte : chacune juste après son étoile d'avant, dans la même ligne.
   const rang = cle => CORE.ORDRE.indexOf(cle);
   [["A1-1", "A1-4"], ["A1-4", "A1-5"], ["A1-5", "A1-6"], ["M1-1", "A1-7"] /* (lot CP « Jusqu’à 20 » : « Doubles jusqu’à 10 » entre A1-2 et A1-7) */, ["A1-7", "A1-8"], ["M1-2", "M1-10"], ["M1-5", "M1-11"], ["M1-11", "M1-12"],
-    ["M1-6", "M1-13"], ["M4-6", "M4-1"], ["M4-8", "M4-2"], ["M5-1", "M5-2"], ["F1-1", "F1-4"], ["P1-1", "P1-4"]]
+    ["M1-6", "M1-13"], ["M4-6", "M4-1"], ["M2-3" /* (lot « les étoiles qui manquent » : × 10 juste avant) */, "M4-2"], ["M5-1", "M5-2"], ["F1-1", "F1-4"], ["P1-1", "P1-4"]]
     .forEach(([a, b]) => assert.equal(rang(b), rang(a) + 1, `${b} juste après ${a}`));
   const ligneDe = cle => CARTE.lignes.find(l => l.cles.includes(cle));
   NEUVES.forEach(cle => assert.ok(ligneDe(cle), `${cle} : dans une ligne`));
-  assert.deepEqual(ligneDe("M4-3").cles, ["M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M4-2", "M8-1"]);
+  assert.deepEqual(ligneDe("M4-3").cles, ["M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M2-3", "M4-2", "M8-1"]);
   // Chaque étoile a un nom différent.
   const noms = CORE.ORDRE.map(cle => CORE.nomCompetence(de(cle).module, de(cle).niveau));
   assert.equal(new Set(noms).size, noms.length);
@@ -166,7 +166,7 @@ test("un élève qui tenait « Tables de 2 à 5 » la garde ; ses étoiles d'ava
   const brut = {version: 16, modules: {M4: {b: [4, 0], e: ["2026-12-04", null], d: ["2026-11-27", null], s: ["2026-11-27", null], x: [6, 0], g: [3, 0]},
     A1: {b: [4, 4, 0], e: ["2026-12-04", "2026-12-05", null], d: ["2026-11-27", "2026-11-28", null], s: ["2026-11-27", "2026-11-28", null], g: [1, 2, 0]}}};
   const lu = P.normaliserParcours(brut, {aujourdhui: JOUR});
-  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot 5e-A : M4-9, réservé)
+  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot 5e-A : M4-9, réservé)
   assert.equal(lu.modules.M4.x[0], 2, "la sorte ratée de « Tables de 2 à 5 » s'efface, le second calcul qui attend reste");
   assert.deepEqual(lu.modules.A1.b, [4, 4, 0, 0, 0, 0, 0, 0, 0]); // (lot CP « Jusqu’à 20 » : A1-9)
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: JOUR});

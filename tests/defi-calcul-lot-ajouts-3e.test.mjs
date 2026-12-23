@@ -45,9 +45,9 @@ function tous(cle, n = 40) {
 
 // ------------------------------------------------------------- la carte
 
-test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Enchaîner avec des décimaux » au bout de « Relatifs : × et ÷ »", () => {
+test("la carte : « La 3e » a ses étoiles, les neuves à leur place ; « Enchaîner avec des décimaux » au bout de « Relatifs : × et ÷ »", () => {
   const lignes = Object.fromEntries(CORE.LIGNES[9].map(([nom, cles]) => [espaces(nom), [...cles]]));
-  assert.deepEqual(lignes["Racines et équations"], ["E1-4", "E3-1", "E1-6", "E1-5"]);
+  assert.deepEqual(lignes["Racines et équations"], ["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"]);
   assert.deepEqual(lignes["Calcul littéral"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"]);
   assert.deepEqual(lignes["Pourcentages et ratios"], ["P4-4", "P5-1", "P8-1"]);
   const r = CORE.LIGNES[8].find(([, cles]) => cles.includes("R8-1"));
@@ -63,8 +63,8 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
   assert.ok(CORE.ORDRE.indexOf("E1-6") < CORE.ORDRE.indexOf("E1-5"));
   const neuf = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 23);
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 4, 7, 3]);
+  assert.equal(noire.total, 24);
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 5, 7, 3]);
   const sans = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
@@ -73,14 +73,14 @@ test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois
   assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_21, 21);
   assert.equal(CORE.VERSION_CARTE, 36);
-  assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
+  assert.deepEqual(P.MORCEAUX.slice(0, 94).slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
   assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*29/) /* (lot « la première » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-16`)));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-34`)));
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(petits-problemes|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les étoiles neuves et changées", () => {

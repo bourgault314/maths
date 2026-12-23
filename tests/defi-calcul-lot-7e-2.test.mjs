@@ -96,7 +96,7 @@ const INVENTAIRE = Object.freeze({
   "A1-1": "un", "A1-4": "un", "A1-5": "un", "A1-6": "un", "A1-2": "un", "A1-7": "un", "A1-8": "un", "A1-9": "un",
   // (Lot CP « Jusqu'à 20 » : « Doubles et presque-doubles » n'a plus que ses faits — 7 + 4 et 7 + 5,
   // qui se retrouvaient, sont dans « Passer 10 avec 7 et 6 », une seule partie.)
-  "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-7": "un", "M1-8": "un",
+  "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-14": "un", "M1-7": "un", "M1-8": "un",
   "M1-5": "deux", "M1-11": "deux", "M1-12": "deux", "M1-6": "deux", "M1-13": "deux", "M5-1": "deux", "M5-2": "deux",
   "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-4": "deux", "F1-2": "deux", "F1-3": "deux", "P1-4": "un",
   // (Lot « la 6e complète » : « 0,1 et 1/10 », la liste des exemples de réussite de 6e, p. 4 — tout est socle.)
@@ -109,7 +109,9 @@ const INVENTAIRE = Object.freeze({
   // (Lot « J'apprends des tables » : les bases des tables — leurs faits, et l'autre ordre ; tout est socle.)
   "M4-3": "un", "M4-4": "un", "M4-5": "un", "M4-6": "un", "M4-7": "un", "M4-8": "un",
   // Lot 7b : la moitié des impairs jusqu'à 15 — tout est socle (calcul mental CM2, p. 16).
-  "D8-1": "un"
+  "D8-1": "un",
+  // (Lot « heures et durées » : 1 h = 60 min… au CE1 ; 0,5 h, 1 année… en 6e — 2 h et 1 h et demie se retrouvent.)
+  "H1-1": "deux", "H1-8": "un"
 });
 
 test("2. les cartes « par cœur » : 28 niveaux depuis le lot V2 (17 avant (lot 7b : D8-1 ; lot K1b : M1-7 et M1-8) ; deux parties là où l'appli demande plus que les textes", () => {
@@ -186,7 +188,7 @@ test("2. la page : deux titres de partie, le petit calcul au-dessus de son bloc,
 // l'écriture « ÷ 2 » qui arrive nouvelle, avec le même dessin d'annonce.)
 test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son dessin (chaque morceau déjà coupé), À retenir", () => {
   // Lot K1b : « Moitiés en découpant » est en deux — M1-4 au CP (les deux chiffres pairs, de
-  // 42 à 88, en mots), M1-9 au CE1 (une dizaine impaire, 50, 70, 90, et l'écriture « ÷ 2 »).
+  // 42 à 88, en mots), M1-9 au CE1 (une dizaine impaire, 50, 70, 90, sans « ÷ 2 » depuis le 23/12).
   // Le dessin de l'annonce de « ÷ 2 » et la leçon d'avant (moitié de 76) sont au CE1.
   const cp = tirages("M1-4");
   assert.ok(cp.length > 10);
@@ -200,8 +202,10 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   assert.ok(moities.length > 10);
   moities.forEach(c => assert.equal(CORE.nouveauteDe(c), null, c.texte));
   tirages("M1-3").forEach(c => assert.equal(CORE.nouveauteDe(c), null, c.texte));
+  // (Lot « faisable de tête », 23/12 : au CE1, seulement « moitié de » ; « ÷ 2 » vient au CE2, M1-8.)
+  assert.ok(moities.every(c => c.forme === "moitie"), "M1-9 : pas de « ÷ 2 » au CE1");
   // Le dessin de l'annonce de « ÷ 2 » : 46 = 40 + 6, puis 20 et 3 écrits, l'accolade « ? ».
-  const calcul = moities.find(c => c.forme === "division" && String(c.donnees.n).length === 2 && c.donnees.n % 10);
+  const calcul = tirages("M1-8").find(c => c.forme === "division" && String(c.donnees.n).length === 2 && c.donnees.n % 10);
   const n = calcul.donnees.n;
   const [d, u] = [n - n % 10, n % 10];
   const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => espaces(m[1]));
@@ -223,8 +227,8 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   const b = CORE.niveauDe("M1-4").niveau.apprends;
   assert.deepEqual(b.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 40 = □", 20], ["moitié de 6 = □", 3], ["moitié de 46 = □", 23]]);
   assert.equal(espaces(b.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 46 = 20 + 3 = 23.");
-  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["70 ÷ 2 = □", 35], ["6 ÷ 2 = □", 3], ["moitié de 76 = □", 38]]);
-  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 70 ÷ 2 + 6 ÷ 2 = 35 + 3 = 38.");
+  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 70 = □", 35], ["moitié de 6 = □", 3], ["moitié de 76 = □", 38]]);
+  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 35 + 3 = 38.");
 });
 
 test("3. la page : le dessin d'une annonce passe par CORE.aideDe(calcul, {nouveau})", async () => {
@@ -310,7 +314,7 @@ test("5. « Fractions au-delà de 1 » au CM1 : sommes et différences au-delà 
   f81.forEach(c => assert.ok(valeur(c.lu.cotes[0]) <= 1 + 1e-9 && c.lu.cotes.flat().every(t => t.d <= 12), `${c.texte} : bases, ≤ 1 et ≤ 12 parts`));
   // Les comptes : palier 2 a une compétence de plus, palier 3 une de moins.
   const compte = P.compter(sansTestDePalier(P.creerParcours()), CARTE);
-  assert.deepEqual(compte.paliers.map(p => p.total), [21, 26, 28, 39, 47, 32, /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  36, 38, 24, 23, 24] /* (lot « la première », C : 24) */ /* (lot « la première », B : 17) */ /* (lot « la première » : 9) */ /* (lot « la seconde complète » : 23) */ /* (lot « les manques du collège » : 1 au CM2, 5 en 6e, 3 en 5e, 1 en 4e) */ /* (lot « la seconde » : 16) */ /* (lot 3e-B : la 3e, 20) */ /* (lot 3e-A : la 3e, 7) */ /* (lot CP « Jusqu'à 20 » : le CP, 21) */ /* (lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e) (lot 4e-B1 : huit de plus) (lot 4e-A1 : la 4e, 5) (lot 4e-A2 : sept de plus) (lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2) // (lot « ajouts de la 3e » : 34 en 4e, 23 en 3e, la 3e ouverte)
+  assert.deepEqual(compte.paliers.map(p => p.total), [21, 32, 32, 44, 49, 35, /* (lot « les étoiles qui manquent » : seize de plus) */ 36, 39, 24, 23, 24] /* (lot « la première », C : 24) */ /* (lot « la première », B : 17) */ /* (lot « la première » : 9) */ /* (lot « la seconde complète » : 23) */ /* (lot « les manques du collège » : 1 au CM2, 5 en 6e, 3 en 5e, 1 en 4e) */ /* (lot « la seconde » : 16) */ /* (lot 3e-B : la 3e, 20) */ /* (lot 3e-A : la 3e, 7) */ /* (lot CP « Jusqu'à 20 » : le CP, 21) */ /* (lot « compléter le cycle 4 » : une de plus en 5e, deux en 4e) (lot 4e-B1 : huit de plus) (lot 4e-A1 : la 4e, 5) (lot 4e-A2 : sept de plus) (lot 5e-A2 : la 5e ; lot 5e-B2 : cinq de plus ; lot 5e-C2b : trois de plus)  (lot V2 ; [14, 20, 19, 33, 43, 22] avant) */); // (lot K1b : six étages ; [44, 33, 43, 12] avant) // (lot 7c : F4-2 au CM2 ; lot 6 « programmes 2 » : F9-1, F6-2) // (lot « ajouts de la 3e » : 34 en 4e, 23 en 3e, la 3e ouverte)
 });
 
 // ----------------------------------------------------- 6. retester au lieu d'imposer J'apprends
@@ -348,9 +352,9 @@ function avantM12() {
 
 test("les adresses : le cœur, le moteur et la feuille changent d'adresse (cache) ; le manifeste du serveur nomme le lot", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-16/);
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-16/);
-  assert.match(page, /defi_calcul\.css\?v=20261223-16/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-34/);
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-34/);
+  assert.match(page, /defi_calcul\.css\?v=20261223-34/);
   const version = await lire("../_serveur/public/VERSION");
   // (Lot 7b : le manifeste nomme le lot suivant.)
   // (lot « cours-pct-calculatrice », 15/11/2026) le manifeste change de nom à chaque lot du serveur : son nom exact est

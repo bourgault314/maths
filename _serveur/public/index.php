@@ -70,6 +70,9 @@ $nunito = __DIR__ . '/polices/nunito-latin-wght-normal.woff2';
 $versionNunito = is_file($nunito) ? substr(md5_file($nunito), 0, 10) : '0';
 $nunitoExt = __DIR__ . '/polices/nunito-latin-ext-wght-normal.woff2';
 $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : '0';
+// Le menu des élèves (23/12/2026) : les images des portes, servies d'ici
+// (images/menu), avec UNE empreinte pour tout le dossier — gardées un an.
+$versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/images/menu/*.webp') ?: []))), 0, 10);
 ?>
 <!doctype html>
 <html lang="fr">
@@ -328,267 +331,216 @@ try {
   #ecran-code h1 { font-family: var(--sans); font-weight: 900; letter-spacing: -.01em; }
   #ecran-code .sous-titre { font-weight: 600; text-wrap: balance; }  /* 320 px : pas de « donné. » seul sur sa ligne */
   #ecran-espace h1, #ecran-cours h1 { font-family: var(--sans); font-weight: 900; letter-spacing: -.01em; }
-  #ecran-espace > h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.15; }
-  main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 16px; }
+
+  /* ======================================================================
+     Le menu des élèves (23/12/2026, refait avec Gwenaël) : le fond et les bleus de la
+     charte, des cartes blanches à grands arrondis, une ombre longue et légère,
+     un grand objet en 3D par activité. Le bleu ne sert qu'à agir.
+     ====================================================================== */
+  #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
+    --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
+    /* L'en-tête sans bandeau : le logo et « Se déconnecter », alignés sur les cartes. */
+  body:not(.sur-code) .barre { display: none; }
+  body:not(.sur-code) .entete { width: 100%; max-width: 720px; min-height: 0; margin: 0 auto; padding: 8px 16px 0;
+                                background: none; border: 0; }
+  body:not(.sur-code) .entete img { height: 30px; }
+  body:not(.sur-code) .entete #changer { position: relative; isolation: isolate; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: none; box-shadow: none; color: var(--blue-dark); font: 700 14px/1 var(--sans); }
+  body:not(.sur-code) .entete #changer::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 999px;
+                                                 background: rgba(6, 63, 134, .065); }
+  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover::before { background: rgba(6, 63, 134, .11); } }
+  body:not(.sur-code) .entete #changer:focus-visible { box-shadow: var(--focus); }
+  body:not(.sur-code) .pied { padding: 6px 0 22px; background: none; border: 0; }
+  main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 6px; }
+  #ecran-espace > h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
+  #ecran-espace > .classe { margin: 3px 0 0; text-align: center; font: 700 15px/1.3 var(--sans); color: var(--doux); }
 
   /* --- Le bloc « Aujourd'hui » : une seule chose à faire, en grand. Trois
      cartes possibles à la même place (séance en direct, évaluation, la
      journée) ; une seule se voit. Même hauteur dans tous ses états. ------ */
-  .jour-zone { margin: 0 0 12px; }
-  .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 176px;
-                padding: 14px 16px 16px; border-radius: 22px; background: var(--blue-dark); color: #fff;
-                text-decoration: none; box-shadow: 0 10px 26px rgba(5, 47, 103, .18); }
+  .jour-zone { margin: 18px 0 14px; }
+  .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 204px;
+                padding: 16px 18px 18px; border-radius: 28px; background: #fff; color: var(--encre);
+                text-decoration: none; box-shadow: var(--ombre); }
   .jour-zone > a:not([hidden]) ~ .jour-carte { display: none; }
   /* Lot B3 (21/11/2026, choix de Gwenaël : « Aucun ») : quand aucune des trois
      cartes ne se voit (la classe n'a pas de bloc « Aujourd'hui », ou aucune
      activité), la zone ne prend aucune place — pas même sa marge. */
   .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
-  /* La même hauteur dans tous les états : plus que le plus haut d'entre eux
-     (un sous-titre sur deux lignes au petit téléphone). */
-  .jour-carte { min-height: 182px; }
-  @media (max-width: 359px) { .jour-carte { min-height: 204px; } }
   .jour-haut { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 20px; }
-  .jour-tete { display: block; margin: 0; color: #f9bf3b; font: 900 16px/20px var(--sans); white-space: nowrap; }
-  .jour-quoi { display: flex; align-items: center; gap: 13px; min-height: 54px; }
-  .jour-icone { flex: 0 0 54px; width: 54px; height: 54px; display: grid; place-items: center;
-                border-radius: 16px; background: #fff; }
-  .jour-icone.teinte { background: linear-gradient(165deg, var(--haut), var(--bas)); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .33); }
-  .jour-icone .icone { width: 42px; height: 42px; }
-  .jour-icone .icone > rect:first-child[width="46"] { fill: #fff; }
+  .jour-tete { display: block; flex: none; margin: 0; color: var(--orange-texte); font: 800 16px/20px var(--sans); white-space: nowrap; }
+  .jour-quoi { display: flex; align-items: center; gap: 12px; min-height: 76px; }
+  .jour-icone { flex: 0 0 76px; width: 76px; height: 76px; display: grid; place-items: center; }
+  .jour-icone .icone { width: 76px; height: 76px; }
+  .jour-icone svg.icone { width: 60px; height: 60px; }
   .jour-textes { min-width: 0; }
-  .jour-textes strong { display: block; font-size: 22px; line-height: 1.15; font-weight: 900; color: #fff; }
-  .jour-textes span { display: block; margin-top: 2px; font-size: 15.5px; line-height: 1.3; color: rgba(255, 255, 255, .86); }
+  .jour-textes strong { display: block; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -.012em; color: var(--encre); }
+  .jour-textes span { display: block; margin-top: 2px; font-size: 15.5px; line-height: 1.3; font-weight: 600; color: var(--doux); }
   .jour-bouton { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: auto;
-                 padding: 0 16px; border-radius: 14px; background: #fff; color: var(--blue-dark);
-                 border-bottom: 4px solid var(--orange); font: 900 19px/1.2 var(--sans); text-decoration: none; }
-  @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: #fff4e6; color: var(--blue-dark); } }
-  .jour-ensuite { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, .8);
+                 padding: 0 16px; border-radius: 999px; background: var(--action); color: #fff;
+                 box-shadow: 0 8px 18px -8px rgba(6, 63, 134, .55); font: 800 19px/1.2 var(--sans); text-decoration: none; }
+  @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: var(--blue-dark); color: #fff; } }
+  .jour-ensuite { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; color: var(--doux);
                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jour-ensuite b { color: var(--encre); font-weight: 800; }
   .jour-faits { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 50px; margin: auto 0 0; }
-  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .12);
-                     color: #fff; font-size: 14.5px; font-weight: 800; white-space: nowrap; }
-  .jour-ensuite b { color: #fff; font-weight: 800; }
+  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: var(--bleu-pale);
+                     color: var(--encre); font-size: 14.5px; font-weight: 800; white-space: nowrap; }
   /* Lot B2 : le chemin de la journée (« ✓ Défi tables → SPLAT! → Mes cours »),
      écrit avec la ligne « Ensuite » ; seul l'ordinateur le montre (plus bas). */
   .jour-chemin { display: none; }
   /* Correctif (Codex, point 10) : trois étapes faites, en texte (deux lignes
      au plus) ; au petit téléphone, le compte au lieu des noms cochés. */
   .jour-faits.compact { gap: 2px 12px; }
-  .jour-faits.compact span { padding: 0; background: none; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .9); }
+  .jour-faits.compact span { padding: 0; background: none; font-size: 14px; font-weight: 700; }
   .jour-ensuite .compte { display: none; }
   @media (max-width: 359px) {
     .jour-ensuite .noms { display: none; }
     .jour-ensuite .compte { display: inline; }
+    .jour-carte { min-height: 226px; }
   }
-  /* Le clavier : sur le bleu nuit, l'anneau bleu de la charte ne se verrait pas. */
-  .jour-carte .jour-bouton:focus-visible, a.jour-carte:focus-visible { outline: 3px solid #f9bf3b; outline-offset: 3px; box-shadow: none; }
-  .porte:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  .jour-carte.fini .jour-icone { background: #08aaa5; }
-  .jour-carte.fini .jour-icone svg { width: 34px; height: 34px; }
-  .jour-direct .jour-tete { color: #ffb36b; }
+  .jour-carte .jour-bouton:focus-visible, a.jour-carte:focus-visible, .porte:focus-visible {
+    outline: 3px solid var(--action); outline-offset: 3px; }
+  .jour-carte.fini .jour-icone { flex-basis: 60px; width: 60px; height: 60px; margin: 8px; border-radius: 50%; background: #0a958c; }
+  .jour-carte.fini .jour-icone svg { width: 36px; height: 36px; }
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
-  /* --- Ma semaine, en perles ------------------------------------------- */
-  .semaine { margin: 0 0 12px; padding: 8px 14px 7px; border-radius: 18px; }
-  .semaine h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
-  .semaine-ligne { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; }
-  .semaine-jours { position: relative; display: flex; gap: 0; flex: 0 1 auto; grid-template-columns: none; }
-  .semaine-jours li { flex-direction: column-reverse; gap: 8px; width: 33px; }
-  .semaine-jours .case-jour { position: relative; width: 26px; height: 26px; aspect-ratio: auto; border-radius: 50%;
-                              border: 2px solid #cfdae6; background: #fff; }
-  /* Les liens entre les perles (correctif du 21/11, capture de Gwenaël) : avant,
-     le trait partait du bord INTÉRIEUR du rond (right: 100% compte depuis
-     l'intérieur de la bordure de 2 px) — il mordait sur le rond et passait sur
-     l'anneau orange du jour. Il va maintenant exactement d'un rond au suivant
-     (--ecart = largeur d'un jour - largeur d'un rond), et il n'y en a pas de
-     part et d'autre du jour entouré d'orange : l'anneau reste net. */
-  .semaine-jours { --ecart: 7px; }
-  .semaine-jours li:not(:first-child) .case-jour::before { content: ""; position: absolute; top: 50%;
-                              left: calc(-2px - var(--ecart)); width: var(--ecart); height: 2px; margin-top: -1px; background: #cfdae6; }
-  .semaine-jours .aujourdhui .case-jour::before,
-  .semaine-jours .aujourdhui + li .case-jour::before { display: none; }
-  .semaine-jours .fait .case-jour { border-color: #08aaa5; background: #08aaa5; }
-  .semaine-jours .avenir .case-jour { border-style: dashed; border-color: #cfdae6; background: transparent; }
-  .semaine-jours .aujourdhui .case-jour { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--orange); }
-  .semaine-jours .lettre { font-size: 12px; font-weight: 800; }
-  .semaine-compte { margin: 0; text-align: right; line-height: 1.15; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
-  .semaine-compte strong { display: block; color: var(--blue-dark); font-size: 21px; font-weight: 900; }
-  @media (max-width: 359px) {
-    .semaine-ligne { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
-    .semaine-compte { width: 100%; text-align: center; }
-    .semaine-compte strong { display: inline; font-size: 16px; }
-  }
-
-  /* --- Ma semaine SEULE (lot B3, 21/11/2026, choix de Gwenaël : variante C des
-     planches B3-1 et B3-2) : quand la classe n'a pas de bloc « Aujourd'hui »
-     (« Aucun » dans Ma classe › Réglages), Ma semaine devient la tête de la
-     page — en grand, dans le bleu du bloc, titre visible, compte à droite.
-     La règle suit l'écran (:has) : dès qu'une carte revient dans la zone (la
-     séance en direct, l'évaluation), Ma semaine reprend sa petite taille. */
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; row-gap: 14px;
-    padding: 15px 16px 16px; border-radius: 22px; background: var(--blue-dark); border-color: transparent;
-    box-shadow: 0 10px 26px rgba(5, 47, 103, .18); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine h2 {
-    position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: 0; text-align: left;
-    font: 900 16px/20px var(--sans); white-space: nowrap; color: #f9bf3b; }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-ligne { display: contents; }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-compte {
-    grid-column: 2; grid-row: 1; width: auto; text-align: right; font-size: 14px; line-height: 20px; white-space: nowrap;
-    color: rgba(255, 255, 255, .82); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-compte strong { display: inline; font-size: 16px; color: #fff; }
-  /* Correctif après la relecture Codex (point 14) : la largeur d'un jour
-     (--jour) et celle d'un rond (--rond) sont fixées, et les jours ne
-     rétrécissent pas (flex: none) — le trait (--ecart = --jour - --rond) va
-     donc toujours exactement d'un rond au suivant. Avant, à 320 px, les jours
-     rétrécissaient dans la rangée et le trait de 6 px mordait sur les ronds. */
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { grid-column: 1 / -1; grid-row: 2; justify-content: center;
-    --jour: 46px; --rond: 38px; --ecart: calc(var(--jour) - var(--rond)); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours li { flex: none; width: var(--jour); gap: 9px; }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .case-jour { width: var(--rond); height: var(--rond); background: transparent; border-color: rgba(255, 255, 255, .5); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .avenir .case-jour { border-color: rgba(255, 255, 255, .32); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .fait .case-jour { background: #08aaa5; border-color: #08aaa5; }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .aujourdhui .case-jour { box-shadow: 0 0 0 2px var(--blue-dark), 0 0 0 4px var(--orange); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours li:not(:first-child) .case-jour::before { background: rgba(255, 255, 255, .38); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .lettre { font-size: 13px; color: rgba(255, 255, 255, .78); }
-  #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .aujourdhui .lettre { color: #fff; }
-  @media (max-width: 359px) {
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --jour: 36px; --rond: 30px; }
-  }
-  @media (min-width: 900px) {
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine {
-      grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-      column-gap: 28px; padding: 22px 30px; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine h2 { font-size: 22px; line-height: 1.2; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { grid-column: 2; grid-row: 1; --jour: 76px; --rond: 50px; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours li { gap: 10px; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours .lettre { font-size: 15px; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-compte { grid-column: 3; font-size: 16px; line-height: 1.2; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-compte strong { display: block; font-size: 30px; }
-  }
-  /* Entre 900 et 1099 px, les jours se resserrent : le titre garde sa place. */
-  @media (min-width: 900px) and (max-width: 1099px) {
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --jour: 64px; }
-  }
+  /* --- Ma semaine : sept coupelles en porcelaine, une perle verte les jours
+     de travail. Aujourd'hui : la lettre en encre et un petit point bleu
+     (pas de cercle doré, choix de Gwenaël). La même carte avec ou sans le
+     bloc « Aujourd'hui ». ------------------------------------------------ */
+  #ecran-espace > .semaine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
+    margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff; border: 0; border-radius: 28px; box-shadow: var(--ombre); }
+  #ecran-espace > .semaine[hidden] { display: none; }
+  .jour-zone:has(> .jour-carte:not([hidden])) + .semaine:not([hidden]) { margin-top: 0; }
+  #ecran-espace > .semaine h2 { margin: 0; text-align: center; font: 800 17px/1.2 var(--sans); color: var(--encre); }
+  #ecran-espace .semaine-ligne { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 13px; }
+  #ecran-espace .semaine-jours { --entre: clamp(3px, 1.8vw, 8px); --rond: min(42px, calc((100vw - 60px - 6 * var(--entre)) / 7));
+    display: grid; flex: none; grid-template-columns: repeat(7, var(--rond)); gap: 0 var(--entre); margin: 0; padding: 0 0 6px; }
+  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; }
+  #ecran-espace .case-jour { position: relative; display: block; width: var(--rond); height: var(--rond); aspect-ratio: auto;
+                             border: 0; border-radius: 50%; background: none; box-shadow: none; }
+  /* La coupelle occupe 80 % de son image (le reste : son ombre). */
+  .case-jour img { position: absolute; left: -12.5%; top: -12.5%; display: block; width: 125%; height: 125%; max-width: none; }
+  #ecran-espace .semaine-jours .lettre { color: var(--doux); font-size: 12.5px; font-weight: 800; line-height: 1; }
+  #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
+  .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
+                                      margin-left: -2.5px; border-radius: 50%; background: var(--action); }
+  #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
+  #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
 
   /* --- Les portes ------------------------------------------------------ */
-  .portes-titre { margin: 2px 0 9px; font: 900 18px/1.2 var(--sans); color: var(--blue-dark); }
-  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 0; }
+  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 0; }
   #applis > li.long { grid-column: 1 / -1; }
-  /* Le menu des élèves (23/12/2026, images validées par Gwenaël) : chaque
-     porte a la couleur de son appli (--haut, --bas : TEINTES), un grand dessin
-     en relief, son nom et UNE information. Rien d'autre. */
-  .porte { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-           height: 100%; min-height: 158px; padding: 14px 12px 13px; border-radius: 24px; text-decoration: none; color: #fff;
-           background: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .17), transparent 60%),
-                       linear-gradient(165deg, var(--haut, #12a99b), var(--milieu, var(--bas, #056760)) var(--arret, 78%), var(--bas, #056760));
-           box-shadow: 0 6px 16px rgba(16, 41, 74, .2), inset 0 1.5px 0 rgba(255, 255, 255, .33); }
-  @media (hover: hover) { .porte:hover { filter: brightness(1.07); } }
-  .porte .icone { width: 74px; height: 74px; flex: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .27)); }
+  /* Une porte : un grand objet, son nom et UNE information. Rien d'autre. */
+  .porte { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%;
+           padding: 8px 10px 17px; border-radius: 28px; text-decoration: none; background: #fff; color: var(--encre); box-shadow: var(--ombre);
+           transition: transform .18s ease; }
+  @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .porte { transition: none; } a.porte:hover { transform: none; } }
+  .porte .icone { width: min(100%, 150px); height: auto; aspect-ratio: 1; flex: none; }
+  .porte svg.icone { padding: 22px; box-sizing: border-box; }
+  .boulier { position: relative; }
+  .boulier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   .porte-textes { display: block; max-width: 100%; text-align: center; }
-  .porte-nom { display: block; margin-top: 6px; font-size: clamp(15px, 4.35vw, 17px); line-height: 1.2; font-weight: 900; color: #fff; }
-  .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 27px;
-                 font-size: 14px; line-height: 1.25; font-weight: 700; color: #fff; }
+  .porte-nom { display: block; font-size: clamp(16px, 4.87vw, 19px); line-height: 1.2; font-weight: 800; letter-spacing: -.012em; color: var(--encre); }
+  .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 25px;
+                 font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
-  /* La ceinture : un liseré blanc, pour se détacher de toutes les couleurs. */
-  .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px;
-    filter: drop-shadow(1.2px 0 #fff) drop-shadow(-1.2px 0 #fff) drop-shadow(0 1.2px #fff) drop-shadow(0 -1.2px #fff); }
-  .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; background: #d9a300; }
+  .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
+  .porte-ligne .ceinture-3d { flex: none; width: 46px; height: auto; margin-top: 3px; }
+  .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
   .porte-ligne .medaille.bronze { background: #c98446; }
   .porte-ligne .medaille.argent { background: #c4ccd6; }
   .porte-ligne .medaille.platine { background: #a9dbe8; }
-  .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 3px; }
+  .porte-ligne .mondes { display: flex; gap: 4px; margin-top: 5px; }
   .porte-ligne .monde-p { width: 20px; height: 20px; }
   /* Un progrès cette semaine (lot S3) : une petite flèche, en haut à droite. */
-  .progres { position: absolute; top: 11px; right: 11px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-             background: #fff; color: #147447; box-shadow: 0 2px 5px rgba(0, 0, 0, .25); }
+  .progres { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+             background: #e3f4ea; color: #147447; }
   .progres svg { display: block; }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
-  .porte.fermee { cursor: default; --haut: #45415c !important; --milieu: #56506c !important; --bas: #6a6078 !important; }
-  .porte.fermee .icone { opacity: .6; }
-  @media (hover: hover) { .porte.fermee:hover { filter: none; } }
+  .porte.fermee { cursor: default; background: #fafafb; box-shadow: inset 0 0 0 1px #e4e7ec; }
+  .porte.fermee .icone { opacity: .5; filter: grayscale(.75); }
   /* Les portes longues, au téléphone : le dessin à gauche des mots. SPLAT! à
      côté d'une autre porte (« en-paire ») est un carré comme elle. */
   #applis > li.long.en-paire { grid-column: auto; }
   @media (max-width: 899px) {
-    li.long:not(.en-paire) .porte { flex-direction: row; justify-content: center; gap: 16px; min-height: 0; padding: 10px 14px; }
-    li.long:not(.en-paire) .porte .icone { width: 60px; height: 60px; }
-    li.long:not(.en-paire) .porte-nom { margin-top: 0; }
-    li.long:not(.en-paire) .porte-ligne { min-height: 0; }
+    li.long:not(.en-paire) .porte { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 18px 6px 10px; }
+    li.long:not(.en-paire) .porte .icone { width: 122px; }
+    li.long:not(.en-paire) .porte-textes { min-width: 150px; }
     li.long:not(.en-paire) .monde-p { width: 22px; height: 22px; }
+    /* Le livre est posé bas dans son image : remonté face aux mots. */
+    .porte[data-cle="cours"] .icone { transform: translateY(-7%); }
   }
   /* Petit téléphone (moins de 360 px) : une porte par ligne, en longueur. */
   @media (max-width: 359px) {
     #applis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    #applis .porte { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 0; padding: 10px 14px; }
-    #applis .porte .icone { width: 56px; height: 56px; }
-    #applis .porte-textes { text-align: left; }
-    #applis .porte-nom { margin-top: 0; font-size: 17px; }
-    #applis .porte-ligne { justify-content: flex-start; }
+    #applis .porte { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 16px 6px 8px; }
+    #applis .porte .icone { width: 112px; }
+    #applis .porte-textes { flex: 0 1 150px; min-width: 0; }
   }
   /* --- Grand écran (900 px et plus) : une mise en page à lui. En haut, le
-     bloc « Aujourd'hui » et « Ma semaine » côte à côte, même hauteur, les
-     jours centrés ; dessous, les portes sur quatre colonnes (les portes
-     longues sur deux). Rien d'autre ne change. ---------------------------- */
+     bloc « Aujourd'hui » et « Ma semaine » côte à côte, même hauteur ;
+     dessous, les portes, toutes de la même taille. ----------------------- */
   @media (min-width: 900px) {
-    main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 26px; }
-    #ecran-espace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 18px; align-items: stretch; }
-    #ecran-espace > h1 { grid-column: 1 / -1; font-size: 38px; margin-bottom: 16px; }
-    #ecran-espace > .jour-zone { grid-column: 1; margin: 0; }
-    #ecran-espace > .semaine { grid-column: 2; margin: 0; display: flex; flex-direction: column; justify-content: center;
-                               padding: 14px 16px; border-radius: 22px; }
-    #ecran-espace > .semaine[hidden] { display: none !important; }
+    body:not(.sur-code) .entete { max-width: 1040px; padding-top: 14px; }
+    body:not(.sur-code) .entete img { height: 34px; }
+    main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 2px; }
+    #ecran-espace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 20px; align-items: stretch; }
+    #ecran-espace > h1, #ecran-espace > .classe { grid-column: 1 / -1; }
+    #ecran-espace > h1 { font-size: 50px; letter-spacing: -.028em; }
+    #ecran-espace > .classe { margin-top: 4px; font-size: 17px; }
+    #ecran-espace > .jour-zone { grid-column: 1; margin: 26px 0 0; display: flex; }
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
+    #ecran-espace > .semaine, #ecran-espace > .jour-zone + .semaine:not([hidden]) { grid-column: 2; margin: 26px 0 0; padding: 20px 18px; gap: 15px; }
+    #ecran-espace > .semaine .semaine-ligne { gap: 15px; }
+    #ecran-espace > .semaine h2 { font-size: 18px; }
+    #ecran-espace .semaine-jours { --rond: 40px; --entre: 6px; }
+    #ecran-espace .semaine-jours .lettre { font-size: 13px; }
     #ecran-espace > .jour-zone:has(+ .semaine[hidden]) { grid-column: 1 / -1; }
-    .semaine .semaine-ligne { flex-direction: column; align-items: center; gap: 10px; }
-    .semaine-jours { --ecart: 8px; }
-    .semaine-jours li { width: 40px; }
-    .semaine-jours .case-jour { width: 32px; height: 32px; }
-    .semaine-jours .lettre { font-size: 13px; }
-    .semaine-compte { text-align: center; font-size: 15px; }
-    .semaine-compte strong { font-size: 26px; }
-    .semaine h2 { position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: 0 0 10px;
-                  text-align: center; font: 900 17px/1.2 var(--sans); color: var(--blue-dark); }
-    #ecran-espace > .portes-titre, #ecran-espace > #applis { grid-column: 1 / -1; }
-    .portes-titre { margin: 24px 0 12px; font-size: 21px; }
-    /* Les portes : toutes de la même taille, serrées sur leur contenu (pas de
-       grand vide — retour de Gwenaël sur la capture de Code, 21/11). Le nombre
+    /* Ma semaine seule (la classe n'a pas de bloc) : toute la largeur, en plus grand. */
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine:not([hidden]) { grid-column: 1 / -1; }
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --rond: 54px; --entre: 18px; }
+    /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
-    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 16px; }
+    #ecran-espace > #applis { grid-column: 1 / -1; margin-top: 20px; }
+    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 20px; }
     #applis > li.long { grid-column: auto; }
-    .porte { min-height: 172px; padding: 17px 14px 15px; }
-    .porte .icone { width: 88px; height: 88px; }
-    .porte-nom { margin-top: 8px; font-size: 19px; }
-    .porte-ligne { font-size: 15.5px; }
-    .porte-ligne .monde-p { width: 22px; height: 22px; }
+    .porte { padding: 14px 12px 26px; }
+    .porte .icone { width: min(100%, 216px); }
+    .porte-nom { font-size: 23px; }
+    #applis[data-portes="5"] .porte-nom { font-size: 20px; }
+    .porte-ligne { font-size: 16px; min-height: 28px; }
+    .porte-ligne .monde-p { width: 23px; height: 23px; }
     @media (max-width: 1023px) { #applis[data-portes="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    .jour-carte, .jour-carte.fini { min-height: 164px; padding: 18px 22px 20px; gap: 12px; }
-    .jour-icone { flex-basis: 64px; width: 64px; height: 64px; }
-    .jour-icone .icone { width: 50px; height: 50px; }
-    .jour-textes strong { font-size: 26px; }
-    .jour-textes span { font-size: 16.5px; }
-    .jour-tete, .jour-ensuite { font-size: 16px; }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
-    .jour-carte, .jour-carte.fini { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr;
-                                    align-items: center; column-gap: 24px; }
+    .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+                                    grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
+    .jour-icone { flex-basis: 112px; width: 112px; height: 112px; margin: -6px 0 -6px -8px; }
+    .jour-icone .icone { width: 112px; height: 112px; }
+    .jour-icone svg.icone { width: 80px; height: 80px; }
+    .jour-carte.fini .jour-icone { margin: 8px 12px 8px 0; }
+    .jour-textes strong { font-size: 28px; letter-spacing: -.02em; }
+    .jour-textes span { font-size: 16.5px; }
+    .jour-ensuite { font-size: 16px; }
     .jour-haut { grid-column: 1 / -1; align-self: start; }
     .jour-bouton, .jour-faits { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
     .jour-faits { justify-content: center; }
     /* Lot B2 (choix de Gwenaël, planche B2-7) : dès que la journée a deux
-       étapes, le chemin remplace « Ensuite ». Fait = coché, blanc atténué ;
-       en cours = gras, blanc ; à venir = gris ; flèches grises. Une seule
-       ligne : un nom trop long se coupe d'une ellipse, « Aujourd'hui » jamais. */
+       étapes, le chemin remplace « Ensuite ». Fait = coché ; en cours = gras,
+       encre ; à venir = gris. Une seule ligne : un nom trop long se coupe
+       d'une ellipse, « Aujourd'hui » jamais. */
     .jour-carte.avec-chemin .jour-ensuite { display: none; }
     .jour-carte.avec-chemin .jour-chemin:not([hidden]) { display: flex; }
-    .jour-tete { flex: none; }
     .jour-chemin { align-items: baseline; gap: 7px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap;
-                   font-size: 16px; line-height: 20px; color: rgba(255, 255, 255, .6); }
+                   font-size: 16px; line-height: 20px; color: var(--muted); }
     .jour-chemin > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .jour-chemin > .fleche { flex: none; color: rgba(255, 255, 255, .45); }
-    .jour-chemin > .fait { color: rgba(255, 255, 255, .8); }
-    .jour-chemin > .en-cours { flex-shrink: 0; color: #fff; font-weight: 800; }
+    .jour-chemin > .fleche { flex: none; color: #a3abb8; }
+    .jour-chemin > .en-cours { flex-shrink: 0; color: var(--encre); font-weight: 800; }
     /* Correctif (Codex, point 10) : les étapes faites ne prennent jamais la
        place du titre — deux lignes au plus, à droite. */
     .jour-faits { max-width: 300px; }
@@ -601,7 +553,6 @@ try {
 <header class="entete">
   <img src="mathsgo-logo.png" alt="maths&go">
   <div class="droite" id="entete-droite" hidden>
-    <span class="pastille teal" id="classe"></span>
     <button type="button" class="secondaire" id="changer">Se déconnecter</button>
   </div>
 </header>
@@ -634,18 +585,19 @@ try {
 
   <section id="ecran-espace" hidden>
     <h1 id="titre">Mon espace</h1>
+    <p class="classe" id="classe" hidden></p>
     <!-- Lot B1 : le bloc « Aujourd'hui ». Trois cartes à la même place ; la
          séance en direct et l'évaluation passent devant tout (règle CSS :
          une carte-lien visible cache la carte de la journée). -->
     <div class="jour-zone" id="jour-zone">
       <a class="jour-carte jour-direct" id="direct-lien" href="direct.php" hidden>
         <span class="jour-haut"><span class="jour-tete">En direct</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#fdf0e3"/><rect x="9" y="11" width="28" height="19" rx="3" fill="#fff" stroke="#063f86" stroke-width="2.4"/><path d="M19 36h8M23 30v6" stroke="#063f86" stroke-width="2.4" stroke-linecap="round"/><g fill="#f58220"><rect x="14" y="21" width="4" height="5" rx="1"/><rect x="21" y="16" width="4" height="10" rx="1"/><rect x="28" y="19" width="4" height="7" rx="1"/></g></svg></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/direct.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
         <span class="jour-bouton">Rejoindre la classe</span>
       </a>
       <a class="jour-carte" id="evaluation-lien" href="#" hidden>
         <span class="jour-haut"><span class="jour-tete">Aujourd’hui</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#fdf0e3"/><rect x="11" y="8" width="21" height="29" rx="3" fill="#fff" stroke="#063f86" stroke-width="2.4"/><path d="M16 16h11M16 22h11M16 28h6" stroke="#063f86" stroke-width="2.2" stroke-linecap="round"/><path d="M27.5 35.5l1.2-5.2 9.4-9.4 4 4-9.4 9.4z" fill="#f58220" stroke="#9a4b00" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
         <span class="jour-bouton">Commencer</span>
       </a>
       <section class="jour-carte" id="jour" aria-labelledby="jour-tete" hidden>
@@ -662,7 +614,7 @@ try {
         <p class="semaine-compte" id="semaine-compte"></p>
       </div>
     </section>
-    <h2 class="portes-titre" id="portes-titre">Mes activités</h2>
+    <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
   </section>
 
@@ -1037,90 +989,23 @@ try {
   // rien de ce qui vient du serveur ne doit entrer dans la page autrement que
   // par textContent. La clé de l'appli (« defi-tables ») ne sert donc qu'à
   // choisir dans ce tableau ; une appli inconnue prend le dessin par défaut.
-  // Le 23/12/2026 (menu des élèves refait, images validées par Gwenaël) : des
-  // dessins en relief, lumière en haut, tranche sombre dessous. « @ » dans un
-  // identifiant de dégradé est remplacé par un numéro (icone) : le même dessin
-  // peut être deux fois dans la page (le bloc « Aujourd'hui » et sa porte).
+  // Le 23/12/2026 (menu refait avec Gwenaël : « de la vraie 3D, sur des tuiles
+  // blanches ») : chaque appli a son objet, modelé et rendu une fois pour
+  // toutes (images/menu, 400 px, sources dans le dossier de travail). Une
+  // appli sans image garde un petit dessin.
+  const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
+  const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
+  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="400" height="400" alt="" decoding="async">`;
+  function noeudImage(nom, largeur, hauteur) {
+    const img = document.createElement("img");
+    img.src = `images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
+    img.width = largeur;
+    img.height = hauteur;
+    img.alt = "";
+    img.decoding = "async";
+    return img;
+  }
   const ICONES = {
-    // Défi tables : un carré de Pythagore, le signe × dans la case d'angle.
-    "defi-tables":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + '<linearGradient id="t1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe48a"/><stop offset="1" stop-color="#f7ae1c"/></linearGradient>'
-      + '<linearGradient id="t2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3f8"/></linearGradient>'
-      + '<linearGradient id="t3@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff0e0"/><stop offset="1" stop-color="#17b3a6"/></linearGradient>'
-      + '</defs><rect x="10" y="12" width="23" height="23" rx="6" fill="#b56a05"/><rect x="10" y="8" width="23" height="23" rx="6" fill="url(#t1@)"/>'
-      + '<rect x="13" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="36.5" y="12" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="36.5" y="8" width="23" height="23" rx="6" fill="url(#t2@)"/>'
-      + '<rect x="39.5" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="63" y="12" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="63" y="8" width="23" height="23" rx="6" fill="url(#t2@)"/>'
-      + '<rect x="66" y="10.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="10" y="38.5" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="10" y="34.5" width="23" height="23" rx="6" fill="url(#t2@)"/>'
-      + '<rect x="13" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="36.5" y="38.5" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="36.5" y="34.5" width="23" height="23" rx="6" fill="url(#t3@)"/>'
-      + '<rect x="39.5" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="63" y="38.5" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="63" y="34.5" width="23" height="23" rx="6" fill="url(#t3@)"/>'
-      + '<rect x="66" y="37" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="10" y="65" width="23" height="23" rx="6" fill="#7fa3cd"/><rect x="10" y="61" width="23" height="23" rx="6" fill="url(#t2@)"/>'
-      + '<rect x="13" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="36.5" y="65" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="36.5" y="61" width="23" height="23" rx="6" fill="url(#t3@)"/>'
-      + '<rect x="39.5" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<rect x="63" y="65" width="23" height="23" rx="6" fill="#0a6d68"/><rect x="63" y="61" width="23" height="23" rx="6" fill="url(#t3@)"/>'
-      + '<rect x="66" y="63.5" width="17" height="6.44" rx="3.5999999999999996" fill="#fff" opacity=".38"/>'
-      + '<path d="M16.5 14.5L26.5 24.5M26.5 14.5L16.5 24.5" stroke="#7a3d00" stroke-width="4.6" stroke-linecap="round"/></svg>',
-    // Défi calcul : les quatre opérations.
-    "defi-calcul":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false">'
-      + '<path d="M25 9V39M10 24H40" transform="translate(0 4.5)" stroke="#8fc7c2" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M25 9V39M10 24H40" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M25 9V39M10 24H40" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
-      + '<path d="M57 24H87" transform="translate(0 4.5)" stroke="#b57a00" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 24H87" stroke="#ffd34d" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 24H87" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
-      + '<path d="M14 58L36 80M36 58L14 80" transform="translate(0 4.5)" stroke="#b57a00" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M14 58L36 80M36 58L14 80" stroke="#ffd34d" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M14 58L36 80M36 58L14 80" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
-      + '<path d="M57 69H87" transform="translate(0 4.5)" stroke="#8fc7c2" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 69H87" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 69H87" transform="translate(-1 -2.4)" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>'
-      + '<circle cx="72" cy="58" r="5.6" fill="#8fc7c2"/><circle cx="72" cy="54" r="5.6" fill="#ffffff"/>'
-      + '<circle cx="70.4" cy="52" r="1.6" fill="#fff" opacity=".7"/><circle cx="72" cy="88" r="5.6" fill="#8fc7c2"/>'
-      + '<circle cx="72" cy="84" r="5.6" fill="#ffffff"/><circle cx="70.4" cy="82" r="1.6" fill="#fff" opacity=".7"/></svg>',
-    // Défi conversions : une règle et une flèche. La règle est juste : dix
-    // intervalles, un trait plus long tous les cinq (Gwenaël, 23/12/2026).
-    "defi-conversions":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + '<linearGradient id="r1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a6"/><stop offset="1" stop-color="#f7c21e"/></linearGradient>'
-      + '<linearGradient id="r2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0f5"/></linearGradient>'
-      + '</defs><g transform="rotate(-9 48 30)"><rect x="5" y="19" width="86" height="28" rx="5" fill="#a86f00"/>'
-      + '<rect x="5" y="14" width="86" height="28" rx="5" fill="url(#r1@)"/>'
-      + '<path d="M10 17.6H86" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>'
-      + '<path d="M12 16V31M19.2 16V23M26.4 16V23M33.6 16V23M40.8 16V23M48 16V31M55.2 16V23M62.4 16V23M69.6 16V23M76.8 16V23M84 16V31" stroke="#6b4300" stroke-width="2.6" stroke-linecap="round"/>'
-      + '</g><path d="M12 69H58V57L86 74L58 91V79H12Z" transform="translate(0 2.5)" fill="#7b93b4" stroke="#7b93b4" stroke-width="5" stroke-linejoin="round"/>'
-      + '<path d="M12 67H58V55L86 72L58 89V77H12Z" transform="translate(0 0)" fill="url(#r2@)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
-    // Coffres magiques : le coffre ouvert sur ses pièces.
-    "coffres":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + '<linearGradient id="b1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d99a5c"/><stop offset="1" stop-color="#8c5228"/></linearGradient>'
-      + '<linearGradient id="b2@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c07f45"/><stop offset="1" stop-color="#74401c"/></linearGradient>'
-      + '<linearGradient id="b3@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98f"/><stop offset="1" stop-color="#eda512"/></linearGradient>'
-      + '<radialGradient id="b4@"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffcf3a" stop-opacity="0"/></radialGradient></defs>'
-      + '<ellipse cx="48" cy="40" rx="46" ry="26" fill="url(#b4@)" opacity=".75"/>'
-      + '<path d="M12 33C12 14 26 8 48 8S84 14 84 33L80 38H16Z" fill="url(#b1@)" stroke="#4a2610" stroke-width="3" stroke-linejoin="round"/>'
-      + '<path d="M20 26C22 16 32 13.5 48 13.5" stroke="#ffe0b8" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".7"/>'
-      + '<path d="M25 12.5V37M71 12.5V37" stroke="#4a2610" stroke-width="10"/><path d="M25 12.5V37M71 12.5V37" stroke="url(#b3@)" stroke-width="6"/>'
-      + '<path d="M22 12.2V37H28V10.4ZM68 10.4V37H74V12.2Z" fill="url(#b3@)"/><path d="M17 37H79L76 47H20Z" fill="#3a1c0a"/>'
-      + '<g fill="url(#b3@)" stroke="#a86a06" stroke-width="1.4"><circle cx="29" cy="43" r="6"/><circle cx="41" cy="41" r="6.5"/>'
-      + '<circle cx="54" cy="41.5" r="6.5"/><circle cx="66" cy="43" r="6"/></g>'
-      + '<path d="M12 46H84V80Q84 86 78 86H18Q12 86 12 80Z" fill="url(#b2@)" stroke="#4a2610" stroke-width="3" stroke-linejoin="round"/>'
-      + '<path d="M14 63H82" stroke="#4a2610" stroke-width="2" opacity=".5"/>'
-      + '<path d="M22 47.4H28V84.6H22ZM68 47.4H74V84.6H68Z" fill="url(#b3@)" stroke="#4a2610" stroke-width="1.6"/>'
-      + '<rect x="11" y="44" width="74" height="7" rx="2" fill="url(#b3@)" stroke="#4a2610" stroke-width="2"/>'
-      + '<rect x="39" y="45" width="18" height="22" rx="4" fill="url(#b3@)" stroke="#4a2610" stroke-width="2.4"/>'
-      + '<circle cx="48" cy="54" r="3.4" fill="#4a2610"/><path d="M48 55V61.5" stroke="#4a2610" stroke-width="3" stroke-linecap="round"/></svg>',
-    // (Anzan : le boulier de l'élève, voir boulier plus bas.)
-    // Automatismes : LE MÉTRONOME de la bibliothèque d'icônes du site
-    // (assets/js/mathsgo-icon-library.js, clé « automatismes »), repris tel
-    // quel — c'est le dessin déjà utilisé partout ailleurs sur mathsgo.re.
     "automatismes":
       '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="m18 53 6-43h16l6 4'
       + '3Z" fill="#eff6ff" stroke="#0b67b2" stroke-width="2.4" stroke-linejoin="round"/><g stroke="#08aaa5" stroke-w'
@@ -1129,47 +1014,7 @@ try {
       + '45" fill="none" stroke="#f58220" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="45" r="3.1" '
       + 'fill="#f58220" stroke="#a8440b" stroke-width="1.2"/></g><rect data-mathsgo-metronome-pivot="" x="28.5" y="12'
       + '" width="7" height="5.5" rx="1.4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.2"/><path d="M15 53h34v6H1'
-      + '5Z" fill="#0b67b2" stroke="#063f86" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    // SPLAT! : la tache et la lettre x, l'inconnue.
-    "splat":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + '<radialGradient id="s1@" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="#6fc0ff"/><stop offset=".5" stop-color="#1b7ddb"/>'
-      + '<stop offset="1" stop-color="#0a4796"/></radialGradient></defs>'
-      + '<path d="M48 6C58 6 57 18 66 20S82 14 86 24S76 38 80 46S93 58 86 67S70 66 65 73S60 91 48 90S38 76 30 73S12 78 8 67S19 51 17 43S5 29 13 21S29 24 35 20S38 6 48 6Z" transform="translate(0 4)" fill="#062b60"/>'
-      + '<path d="M48 6C58 6 57 18 66 20S82 14 86 24S76 38 80 46S93 58 86 67S70 66 65 73S60 91 48 90S38 76 30 73S12 78 8 67S19 51 17 43S5 29 13 21S29 24 35 20S38 6 48 6Z" fill="url(#s1@)"/>'
-      + '<path d="M20 28Q24 23.5 31 26M40 16Q43 10.5 49 11.5" stroke="#fff" stroke-width="4.4" fill="none" stroke-linecap="round" opacity=".75"/>'
-      + '<circle cx="88" cy="86" r="4.6" fill="#1b7ddb"/><circle cx="8" cy="88" r="3.4" fill="#1b7ddb"/>'
-      + '<path d="M33 37C43 32 46.5 41 48 48C49.5 55 53 64 63 59M62 36C54 33 50.5 42 48 48C45.5 54 42 63 34 60" transform="translate(0 3)" stroke="#062b60" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-      + '<path d="M33 37C43 32 46.5 41 48 48C49.5 55 53 64 63 59M62 36C54 33 50.5 42 48 48C45.5 54 42 63 34 60" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-      + '</svg>',
-    // Solèy : le soleil qui sourit, celui de sa vignette (la porte porte le
-    // ciel). Dès que l'élève a joué, le médaillon de son monde le remplace
-    // (MONDES_SOLEY, medaillonSoley).
-    "soley":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<g stroke="#ffc94d" stroke-width="3" stroke-linecap="round">'
-      + '<path d="M23 2.5v4.5M23 39v4.5M2.5 23h4.5M39 23h4.5M8.5 8.5l3.2 3.2M34.3 34.3l3.2 3.2M37.5 8.5l-3.2 3.2M11.7 34.3l-3.2 3.2"/></g>'
-      + '<circle cx="23" cy="23" r="12.5" fill="#ffb53f"/><circle cx="21.5" cy="21" r="10" fill="#ffc94d"/>'
-      + '<circle cx="18.6" cy="21" r="1.7" fill="#6b3d10"/><circle cx="27.4" cy="21" r="1.7" fill="#6b3d10"/>'
-      + '<path d="M18 26.2q5 4.6 10 0" fill="none" stroke="#6b3d10" stroke-width="2" stroke-linecap="round"/></svg>',
-    // L'appli Cours : un livre ouvert, son marque-page.
-    "cours":
-      '<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + '<linearGradient id="l1@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f5a"/><stop offset="1" stop-color="#d9381e"/></linearGradient>'
-      + '<linearGradient id="l2@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe8f3"/></linearGradient>'
-      + '<linearGradient id="l3@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d3deec"/><stop offset="1" stop-color="#ffffff"/></linearGradient>'
-      + '<linearGradient id="l4@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd34d"/><stop offset="1" stop-color="#f0a010"/></linearGradient>'
-      + '</defs><path d="M4 30Q4 25 9 25H87Q92 25 92 30V80Q92 85 87 85H56Q48 91 40 85H9Q4 85 4 80Z" fill="#8f1f0e"/>'
-      + '<path d="M4 26Q4 21 9 21H87Q92 21 92 26V76Q92 81 87 81H56Q48 87 40 81H9Q4 81 4 76Z" fill="url(#l1@)"/>'
-      + '<path d="M9 73C22 68 38 69 48 79C58 69 74 68 87 73V77C74 72 58 73 48 83C38 73 22 72 9 77Z" fill="#b9c8da"/>'
-      + '<path d="M9 70.5C22 65.5 38 66.5 48 76.5C58 66.5 74 65.5 87 70.5V74C74 69 58 70 48 80C38 70 22 69 9 74Z" fill="#eef3f9"/>'
-      + '<path d="M48 23C38 12 22 11 9 16V71C22 66 38 67 48 77Z" fill="url(#l2@)"/><path d="M48 23C58 12 74 11 87 16V71C74 66 58 67 48 77Z" fill="url(#l3@)"/>'
-      + '<path d="M48 23V77" stroke="#9db0c6" stroke-width="2"/><path d="M42 21.5Q46 25 46.5 30V72Q44 69.5 41 68Z" fill="#8fa5bf" opacity=".28"/>'
-      + '<path d="M17 45L27 25.5L38 47Z" fill="#8be3d8" stroke="#0c8d84" stroke-width="3" stroke-linejoin="round"/>'
-      + '<path d="M17 55.5Q27 53 39 58" stroke="#a9bbcf" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 28.5Q67 23.5 79 25.5" stroke="#2f78c9" stroke-width="4.6" fill="none" stroke-linecap="round"/>'
-      + '<path d="M57 39.5Q67 35 79 36.5M57 49.5Q67 45 79 46.5M57 59.5Q64 56 71 56" stroke="#a9bbcf" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
-      + '<path d="M64 66.6V90L69 85.5L74 90V66.2Q69 65.8 64 66.6Z" fill="url(#l4@)" stroke="#b56a05" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+      + '5Z" fill="#0b67b2" stroke="#063f86" stroke-width="1.8" stroke-linejoin="round"/></svg>'
   };
   const ICONE_DEFAUT =
     '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
@@ -1177,60 +1022,22 @@ try {
     + '<circle cx="17" cy="17" r="4"/><circle cx="29" cy="17" r="4"/>'
     + '<circle cx="17" cy="29" r="4"/><circle cx="29" cy="29" r="4"/></g></svg>';
 
-  let numeroDessin = 0;
-  function numeroter(dessin) {
-    numeroDessin = (numeroDessin + 1) % 1000000;
-    return dessin.replace(/@/g, String(numeroDessin));
-  }
   function icone(cle) {
     if (cle === "flash-anzan") return boulier(0);
-    return numeroter(Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT);
+    if (IMAGES.includes(cle)) return image(cle, "icone");
+    return Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT;
   }
 
   // Anzan : un soroban (une bille en haut, quatre en bas) qui AFFICHE les
   // jours d'entraînement de l'élève, de 0 à 999 (idée de Gwenaël,
-  // 23/12/2026). Une bille compte quand elle touche la barre. Une seule est
-  // rouge : la première des unités, le repère de la colonne.
+  // 23/12/2026). L'image « boulier » montre zéro ; par-dessus, une bande par
+  // tige (c, d, u) pose ses billes pour les chiffres de 1 à 9. Une seule
+  // bille est rouge : la première des unités, le repère de la colonne.
   function boulier(jours) {
     const n = Math.max(0, Math.min(999, Math.floor(Number(jours)) || 0));
-    const forme = (x, y, d, k) => `M${x - 10.5} ${(y + k).toFixed(1)}L${x - 5} ${(y - d + k).toFixed(1)}H${x + 5}L${x + 10.5} ${(y + k).toFixed(1)}L${x + 5} ${(y + d + k).toFixed(1)}H${x - 5}Z`;
-    const bille = (x, y, rouge) => `<path d="${forme(x, y, 3.5, 1.1)}" fill="${rouge ? "#8f1212" : "#7f93a3"}" stroke="${rouge ? "#8f1212" : "#7f93a3"}" stroke-width="1.5" stroke-linejoin="round"/>`
-      + `<path d="${forme(x, y, 3.5, -.4)}" fill="url(#${rouge ? "v3@" : "v2@"})"/>`;
-    const degrade = (id, haut, bas) => `<linearGradient id="${id}@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut}"/><stop offset="1" stop-color="${bas}"/></linearGradient>`;
-    const tiges = [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10].map((chiffre, i) => {
-      const x = 24 + 24 * i;
-      const levees = chiffre % 5;
-      return bille(x, chiffre >= 5 ? 28 : 19.6, false)
-        + [0, 1, 2, 3].map(j => bille(x, 41.7 + (j < levees ? j : j + 1) * 8.5, i === 2 && j === 0)).join("");
-    }).join("");
-    return numeroter('<svg class="icone" width="40" height="40" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs>'
-      + degrade("v1", "#c07a45", "#7a431d") + degrade("v2", "#ffffff", "#f1f6fa") + degrade("v3", "#ff6a58", "#dc2020") + degrade("v4", "#123548", "#0b2433")
-      + '</defs><rect x="4" y="11" width="88" height="80" rx="9" fill="#43210c"/><rect x="4" y="6" width="88" height="80" rx="9" fill="url(#v1@)"/>'
-      + '<path d="M12 9.6H84" stroke="#f0bf92" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><rect x="11" y="14" width="74" height="66" rx="3" fill="url(#v4@)"/>'
-      + '<path d="M24 14V80M48 14V80M72 14V80" stroke="#b9804f" stroke-width="2.4"/><rect x="11" y="32.6" width="74" height="4.4" fill="#d79a63"/>' + tiges + "</svg>");
-  }
-
-  // Les neuf mondes de Solèy, dans l'ordre du voyage : les dessins et les
-  // teintes de la carte du jeu (soley/js/ui.js, ICONES_MONDES et TEINTES),
-  // recopiés tels quels — un test compare les deux.
-  const MONDES_SOLEY = {
-    lagon: {teinte: "#bff3ef", dessin: '<g transform="rotate(38 23 23)"><g fill="#6fbf73" stroke="#1d4a3a" stroke-width="1.8" stroke-linejoin="round"><path d="M14.5 15.5C9 10.5 3.5 11 .8 16.4C.2 18 1.4 18.8 2.8 18.2C7 16.6 10 18.4 12.6 21.6Z"/><path d="M31.5 15.5C37 10.5 42.5 11 45.2 16.4C45.8 18 44.6 18.8 43.2 18.2C39 16.6 36 18.4 33.4 21.6Z"/><path d="M15 32.6C11.4 34 9.4 37 9.8 40.4C10.2 41.8 11.6 41.8 12.6 40.8C14.4 38.8 16.4 37.4 19 36.6Z"/><path d="M31 32.6C34.6 34 36.6 37 36.2 40.4C35.8 41.8 34.4 41.8 33.4 40.8C31.6 38.8 29.6 37.4 27 36.6Z"/><path d="M23 1.6C26.6 1.6 28.4 4.4 27.8 7.6L26.4 13H19.6L18.2 7.6C17.6 4.4 19.4 1.6 23 1.6Z"/><path d="M21.4 38.4L23 42.6L24.6 38.4Z"/></g><circle cx="20.6" cy="5.8" r="1.1" fill="#12302a"/><circle cx="25.4" cy="5.8" r="1.1" fill="#12302a"/><path d="M23 10.6C31 10.6 34.6 17 34.4 24.4C34.2 32 29.4 38.6 23 38.6C16.6 38.6 11.8 32 11.6 24.4C11.4 17 15 10.6 23 10.6Z" fill="#c98a3c" stroke="#4a2a14" stroke-width="2"/><path d="M23 15.4L28.4 19V26.4L23 30.4L17.6 26.4V19Z" fill="#eebb62" stroke="#7a4a1e" stroke-width="1.4" stroke-linejoin="round"/><path d="M23 15.4V11.4M28.4 19L32.6 16.4M28.4 26.4L33 29.4M23 30.4V37.6M17.6 26.4L13 29.4M17.6 19L13.4 16.4" fill="none" stroke="#7a4a1e" stroke-width="1.4" stroke-linecap="round"/></g>'},
-    canne: {teinte: "#e3f1bf", dessin: '<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/><line x1="24" y1="43" x2="24" y2="6" stroke="#7fb648" stroke-width="5" stroke-linecap="round"/><line x1="35" y1="43" x2="32" y2="9" stroke="#8fbf4d" stroke-width="5" stroke-linecap="round"/><path d="M16 9 Q8 4 3 8 M16 9 Q22 2 28 4 M24 6 Q30 0 37 2 M32 9 Q39 3 44 7" fill="none" stroke="#4e8a34" stroke-width="3" stroke-linecap="round"/><path d="M14 33 h5 M24 29 h5 M33 31 h5 M15 21 h4 M24 17 h5 M33 19 h4" stroke="#5d4326" stroke-width="2.4"/>'},
-    pitons: {teinte: "#dfe3f7", dessin: '<path d="M2 42L9 24L14 20L19 10L27 8L31 13L35 12L40 26L44 42Z" fill="#59618a" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/><path d="M19 10L27 8L24 21L22 42H2L9 24L14 20Z" fill="#7c85b3"/><path d="M24 21l3 8M31 13l-1 12M14 20l2 9" fill="none" stroke="#2a2440" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><path d="M5 31q-3-1-1.6-3.6q1-2.6 4-1.8q1.6-3.4 5.2-2.2q3.6-.6 3.8 2.8q3 .8 1.4 4.8Z" fill="#fff" stroke="#8a86b8" stroke-width="1.3" stroke-linejoin="round"/><path d="M22 43Q27 27 32 23Q35 21 37.5 25Q42 33 45 43Z" fill="#3f8a55" stroke="#1e4a2c" stroke-width="1.8" stroke-linejoin="round"/><path d="M23.4 42Q28 28 32.4 24.2Q33.6 23.4 34.6 23.6Q31.6 31 31 42Z" fill="#6fb46a"/>'},
-    foret: {teinte: "#cdebc6", dessin: '<path d="M20 43 L21.4 24 L24.6 24 L26 43 Z" fill="#5a4327"/><g stroke="#1e4a25" stroke-width="5.5" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g><g stroke="#4faf4f" stroke-width="2.8" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g>'},
-    volcan: {teinte: "#ffd9c2", dessin: '<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/><polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/><polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/><path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/><path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>'},
-    soleils: {teinte: "#fff1c9", dessin: '<g stroke="#ff9d3c" stroke-width="2.8" stroke-linecap="round"><line x1="8.5" y1="24.0" x2="3.5" y2="24.0"/><line x1="9.6" y1="18.5" x2="6.6" y2="17.2"/><line x1="12.7" y1="13.7" x2="9.2" y2="10.2"/><line x1="17.5" y1="10.6" x2="16.2" y2="7.6"/><line x1="23.0" y1="9.5" x2="23.0" y2="4.5"/><line x1="28.5" y1="10.6" x2="29.8" y2="7.6"/><line x1="33.3" y1="13.7" x2="36.8" y2="10.2"/><line x1="36.4" y1="18.5" x2="39.4" y2="17.2"/><line x1="37.5" y1="24.0" x2="42.5" y2="24.0"/></g><circle cx="23" cy="24" r="11.5" fill="#ffc94d" stroke="#e8902c" stroke-width="1.8"/><circle cx="19.5" cy="20" r="4.2" fill="#ffe7a0"/><path d="M8 41A5 5 0 0 1 7.5 31A6.5 6.5 0 0 1 17 27.5A8 8 0 0 1 31 28A6 6 0 0 1 38.5 32A4.6 4.6 0 0 1 38 41Z" fill="#f6d6de" stroke="#a8708a" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 37.5Q13 33.5 17.5 34M24 33Q27.5 30.5 31 33" fill="none" stroke="#fff3f6" stroke-width="1.6" stroke-linecap="round"/>'},
-    marche: {teinte: "#ffe3d6", dessin: '<rect x="7" y="20" width="32" height="20" rx="2" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.8"/><path d="M4 20 L9 8 H37 L42 20Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 8 L11.5 20 M23 8 V20 M32.5 8 L34.5 20" stroke="#fff3c4" stroke-width="3.6"/><path d="M4 20 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0" fill="#e0324b" stroke="#3a1d12" stroke-width="1.4"/><circle cx="15" cy="33" r="3.6" fill="#ffb02e"/><circle cx="23" cy="33" r="3.6" fill="#d8434f"/><circle cx="31" cy="33" r="3.6" fill="#8fbf4d"/>'},
-    tunnels: {teinte: "#e4dcef", dessin: '<path d="M3 43C2 28 6 15 14 9.5C20 5 31 5.6 36.5 11C42 16.4 44 30 43 43Z" fill="#6f6170" stroke="#2b2230" stroke-width="2" stroke-linejoin="round"/><path d="M14 9.5C20 5 31 5.6 36.5 11C30 8.6 22 9.6 16 14C10.4 18.6 8 28 7.4 36C4.4 27 7 14.4 14 9.5Z" fill="#9a8c9b"/><path d="M10.5 43C9.6 31 13.6 20.6 22 18.4C31 16.4 36.6 26.6 35.4 43Z" fill="#1a1220"/><path d="M14.6 43q2.4-6.4 8-6q6.4-.6 8.6 6Z" fill="#4a3f4c"/><path d="M21.4 33.6L33 29.4V38Z" fill="#fff1c9" opacity=".4"/><circle cx="20.6" cy="33.8" r="1.9" fill="#ffd23c"/><path d="M14.6 25.6l1.7 6.6l1.7-7.4ZM20.6 19.6l1.9 9l1.9-9.4ZM27.6 20.6l1.6 6.4l1.6-5Z" fill="#6f6170"/><path d="M40 43q-.6-5-4-6M40 43q1-6 4-7M40 43q-2.6-2.6-5.4-2" fill="none" stroke="#4faf4f" stroke-width="2" stroke-linecap="round"/>'},
-    mafate: {teinte: "#d6efdc", dessin: '<path d="M1 41V10L6 4.6L10 12L13 10L18.6 27L22 41Z" fill="#4b5a86" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M45 41V12L40 6L36 13.6L33 12L27.6 27L24.6 41Z" fill="#3b466e" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 41V10L6 4.6L8 22L6 41Z" fill="#6b7aa8"/><path d="M1 45.4C6 35 16 32 23 34C30 32 40 35 45 45.4Z" fill="#4f9a5a" stroke="#245a34" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 45.4C9 42.4 14 41.4 19.6 40.4" fill="none" stroke="#f6e7b4" stroke-width="2" stroke-dasharray="2.2 2.2" stroke-linecap="round"/><rect x="14.6" y="27.6" width="17" height="11.4" fill="#fbf1dc" stroke="#3a1d12" stroke-width="1.4"/><path d="M11.6 28.2L23.1 18.6L34.6 28.2Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.6 29.2l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.6-1.8" fill="none" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><rect x="21.2" y="32.4" width="3.8" height="6.6" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".9"/><rect x="16.4" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/><rect x="26.8" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/>'}
-  };
-  // Le médaillon d'un monde ; un monde inconnu garde le soleil.
-  function medaillonSoley(monde) {
-    if (typeof monde !== "string" || !Object.prototype.hasOwnProperty.call(MONDES_SOLEY, monde)) return icone("soley");
-    const m = MONDES_SOLEY[monde];
-    return '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
-      + `<circle cx="32" cy="32" r="30" fill="${m.teinte}" stroke="#ffc94d" stroke-width="3.5"/>`
-      + `<svg x="11" y="10" width="42" height="42" viewBox="0 0 46 46">${m.dessin}</svg></svg>`;
+    const bandes = [["c", Math.floor(n / 100)], ["d", Math.floor(n / 10) % 10], ["u", n % 10]]
+      .filter(([, chiffre]) => chiffre > 0).map(([tige, chiffre]) => image(`boulier-${tige}${chiffre}`)).join("");
+    return `<span class="icone boulier">${image("boulier")}${bandes}</span>`;
   }
 
   const FLECHE = '<svg class="fleche" width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -1694,17 +1501,18 @@ try {
   // Dessinée en SVG pour que le chiffre soit centré quelle que soit la police :
   // son pied est posé 0,35 em sous le centre, la moitié de la hauteur d'un
   // chiffre.
-  // (23/12/2026 : en blanc sur la porte framboise ; un monde fermé, en
+  // (23/12/2026 : en bleu sur la porte blanche ; un monde fermé, en
   // pointillés. Ma classe garde les couleurs des mondes.)
+  const BLEU_MONDE = "#0b67b2";
   function pastilleMonde(monde) {
     const etat = Object.prototype.hasOwnProperty.call(ETATS_MONDE, monde.etat) ? monde.etat : "vide";
     const dessin = elementSvg("svg", {class: `monde-p ${etat}`, width: "24", height: "24", viewBox: "0 0 24 24",
       "aria-hidden": "true", focusable: "false"});
-    dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "11", fill: etat === "fini" ? "#fff" : "none",
-      stroke: "#fff", "stroke-width": "2"}, etat === "ferme" ? {"stroke-dasharray": "3.2 2.4", opacity: ".6"} : {})));
-    if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1A11 11 0 0 0 12 23Z", fill: "#fff", opacity: ".42"}));
+    dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "11", fill: etat === "fini" ? BLEU_MONDE : "none",
+      stroke: BLEU_MONDE, "stroke-width": "2"}, etat === "ferme" ? {"stroke-dasharray": "3.2 2.4", opacity: ".6"} : {})));
+    if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1A11 11 0 0 0 12 23Z", fill: BLEU_MONDE, opacity: ".3"}));
     const chiffre = elementSvg("text", {x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
-      "font-weight": "900", fill: etat === "fini" ? "#a5134f" : "#fff"});
+      "font-weight": "900", fill: etat === "fini" ? "#fff" : BLEU_MONDE});
     chiffre.textContent = String(monde.numero);
     dessin.append(chiffre);
     return dessin;
@@ -1889,37 +1697,16 @@ try {
   // retrouve ses portes à la même place, et rien ne remonte quand une jauge
   // arrive après coup. Tout est écrit par textContent ou createElement : rien
   // du serveur ni de la copie de l'onglet ne devient du HTML.
-  // Le 23/12/2026 (menu refait avec Gwenaël, images validées) : une couleur
-  // par appli, un grand dessin en relief, le nom et UNE seule information
-  // avec sa petite image — le rang, le niveau, la ceinture portée, le monde.
-  // `haut` et `bas` : le dégradé ; `arret` : où `bas` commence. Le bas porte
-  // le texte blanc (un test mesure le contraste).
-  const TEINTES = {
-    "cours":        {haut: "#2b74d6", bas: "#0b438f"},
-    "defi-tables":  {haut: "#1aa0e6", bas: "#0a5fa8"},
-    "coffres":      {haut: "#8d5a35", bas: "#4e2b14"},
-    "flash-anzan":  {haut: "#3c8296", bas: "#164355"},
-    "defi-calcul":  {haut: "#12a99b", bas: "#056760"},
-    "defi-conversions": {haut: "#ff9524", bas: "#c04a00"},
-    "splat":        {haut: "#ec4b8b", bas: "#a5134f"},
-    "automatismes": {haut: "#7a5bd0", bas: "#43278f"},
-    "soley":        {haut: "#2a1f5c", milieu: "#4a2560", bas: "#a34a66", arret: "50%"}
-  };
-  const TEINTE_DEFAUT = {haut: "#12a99b", bas: "#056760"};
+  // Le 23/12/2026 (menu refait avec Gwenaël) : des portes blanches, un grand
+  // objet en 3D, le nom et UNE seule information avec sa petite image — le
+  // rang, le niveau, la ceinture portée, le monde.
   const PORTES_LONGUES = ["cours", "splat"];
-  function poserTeinte(element, cle) {
-    const teinte = Object.prototype.hasOwnProperty.call(TEINTES, cle) ? TEINTES[cle] : TEINTE_DEFAUT;
-    element.style.setProperty("--haut", teinte.haut);
-    element.style.setProperty("--milieu", teinte.milieu || teinte.bas);
-    element.style.setProperty("--bas", teinte.bas);
-    element.style.setProperty("--arret", teinte.arret || "78%");
-  }
   // La couronne de Défi tables (le dessin de l'appli, defi_tables.html).
   const COURONNE = "M2 6.5 7.2 11 12 3l4.8 8L22 6.5 19.6 17H4.4Z M4.4 18.5h15.2v1.5H4.4Z";
 
   function dessinCouronne() {
     const svg = elementSvg("svg", {width: "20", height: "17", viewBox: "0 0 24 20", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: COURONNE, fill: "#ffd34d"}));
+    svg.append(elementSvg("path", {d: COURONNE, fill: "#e5a400"}));
     return svg;
   }
   const texteCourt = valeur => (typeof valeur === "string" ? valeur.slice(0, 60) : "");
@@ -1937,6 +1724,16 @@ try {
     return svg;
   }
   const TAILLE_CEINTURE = 44;
+  // Les ceintures des portes, en 3D comme le reste (images/menu). Un nom sans
+  // image (« noire, 1er dan » prend la noire) garde le dessin de l'appli.
+  const CEINTURES_3D = ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"];
+  function imageCeinture(nom) {
+    const base = String(nom || "").toLowerCase().split(",")[0].trim();
+    if (!CEINTURES_3D.includes(base)) return null;
+    const img = noeudImage(`ceinture-${base}`, 46, 24);
+    img.className = "ceinture-3d";
+    return img;
+  }
   const majuscule = mot => mot.charAt(0).toUpperCase() + mot.slice(1);
 
   // Le monde de Solèy d'une jauge (elle peut venir de la copie de l'onglet :
@@ -1947,11 +1744,9 @@ try {
     return {id: m.id, nom: texteCourt(m.nom)};
   }
 
-  // Le dessin d'une porte pour CET élève : son boulier, son monde de Solèy.
+  // Le dessin d'une porte pour CET élève : son boulier compte ses jours.
   function dessinDePorte(cle, jauge) {
-    if (cle === "flash-anzan") return boulier(jauge && jauge.jours);
-    const monde = cle === "soley" ? mondeSoley(jauge) : null;
-    return monde ? medaillonSoley(monde.id) : icone(cle);
+    return cle === "flash-anzan" ? boulier(jauge && jauge.jours) : icone(cle);
   }
 
   // La ligne sous le nom : UNE information, avec sa petite image. Rien pour
@@ -2000,7 +1795,7 @@ try {
       const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
       const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
-      ligne.append(CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
+      ligne.append(imageCeinture(ceinture.court) || CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
       return ecrire(majuscule(ceinture.court), "Ceinture ");
     }
     if (cle === "defi-conversions") {
@@ -2010,7 +1805,7 @@ try {
       const gagnees = jauge.ceinturesConv.filter(x => x && x.gagnee);
       const portee = gagnees[gagnees.length - 1];
       const nom = portee ? texteCourt(portee.nom) : "blanche";
-      ligne.append(dessinCeintureConv(portee ? portee.couleur : "#ffffff", TAILLE_CEINTURE));
+      ligne.append(imageCeinture(nom) || dessinCeintureConv(portee ? portee.couleur : "#ffffff", TAILLE_CEINTURE));
       return ecrire(majuscule(nom), "Ceinture ");
     }
     if (cle === "splat") {
@@ -2067,7 +1862,6 @@ try {
     porte.className = fermee ? "porte fermee" : "porte";
     // La clé vient du catalogue du serveur, pas de l'élève.
     porte.dataset.cle = appli.cle;
-    poserTeinte(porte, appli.cle);
     if (fermee) {
       porte.setAttribute("aria-disabled", "true");
     } else if (appli.cle === "cours") { porte.id = "cours-lien"; porte.href = "#cours"; }
@@ -2212,7 +2006,6 @@ try {
       carte.classList.remove("avec-chemin");
       chemin.hidden = true;
       $("jour-icone").innerHTML = CHECK_BLANC;
-      $("jour-icone").classList.remove("teinte");
       $("jour-nom").textContent = "C’est fait !";
       $("jour-sous").textContent = "Pour aujourd’hui, à toi de choisir.";
       bouton.hidden = true;
@@ -2233,8 +2026,6 @@ try {
     bouton.hidden = false;
     const appli = reste[0];
     $("jour-icone").innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);
-    $("jour-icone").classList.add("teinte");
-    poserTeinte($("jour-icone"), appli.cle);
     $("jour-nom").textContent = appli.nom;
     $("jour-sous").textContent = sousTitre(appli, jauges[appli.cle] || null, nCours);
     if (appli.cle === "cours") {
@@ -2449,12 +2240,7 @@ try {
       haut.textContent = lettre;
       const boite = document.createElement("span");
       boite.className = "case-jour";
-      if (fait) {
-        const coche = elementSvg("svg", {viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false"});
-        coche.append(elementSvg("path", {d: "M5 12.5l4.5 4.5L19 7.5", fill: "none", stroke: "#fff", "stroke-width": "3.2",
-          "stroke-linecap": "round", "stroke-linejoin": "round"}));
-        boite.append(coche);
-      }
+      boite.append(noeudImage(fait ? "jour-fait" : jour > aujourdhui ? "jour-avenir" : "jour-vide", 400, 400));
       li.setAttribute("aria-label", `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`);
       li.append(haut, boite);
       cases.append(li);

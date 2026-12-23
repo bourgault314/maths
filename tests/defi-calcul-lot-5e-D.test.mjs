@@ -56,13 +56,14 @@ const CINQUIEME = CORE.LIGNES[7].flatMap(([, cles]) => cles);
 const LONGUEURS = {
   "R1-1": 7, "R2-1": 7, "R3-1": 8, "R2-2": 6, "R4-1": 6, "R4-2": 8,
   "C2-1": 8, "C2-2": 8, "C2-3": 8, "C2-4": 6, "C5-1": 8,
-  "X1-3": 8, "M4-9": 7,
+  "X1-3": 9, "M4-9": 7,
+  "E4-1": 8, "E4-2": 8, // (lot « les étoiles qui manquent »)
   "D11-2": 6, "D13-1": 8, "D15-1": 6, "D15-2": 6, "D14-2": 8, // (lot « compléter le cycle 4 »)
   "F10-2": 8, "P1-2": 8, "P2-2": 7,
   "L1-1": 8, "L1-2": 6, "E1-1": 8,
   "L2-1": 7, "L2-2": 7, "L2-3": 6
 };
-const RARES = {"R1-1": ["l’opposé"], "R2-1": ["deux opposés"], "R4-1": ["deux opposés à repérer"], "M4-9": ["avec 10"], "P2-2": ["10 % ou 50 %"], "L2-1": ["un décimal"], "L2-2": ["le 1 caché : k(𝑥 ± b)"]};
+const RARES = {"X1-3": ["un carré, puis deux opérations"], "R1-1": ["l’opposé"], "R2-1": ["deux opposés"], "R4-1": ["deux opposés à repérer"], "M4-9": ["avec 10"], "P2-2": ["10 % ou 50 %"], "L2-1": ["un décimal"], "L2-2": ["le 1 caché : k(𝑥 ± b)"]};
 // Un calcul d'une écriture, pris dans les tirages du niveau.
 function tous(cle, n = 30) {
   const niveau = CORE.niveauDe(cle).niveau;
@@ -73,8 +74,8 @@ function tous(cle, n = 30) {
 
 test("règle 32 : la longueur de chaque « Je tente » de la 5e, les sortes rares marquées", () => {
   // (Lot CE1-6e : la règle 32 vaut aussi du CE1 à la 6e — ici, la 5e.)
-  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).filter(cle => CINQUIEME.includes(cle) && !/^(?:N1|N2|P7|M15)-|^F11-4$/.test(cle) /* (lot « les manques du collège » : ses étoiles, dans son test) */).sort(), "toutes les étoiles de procédure de la 5e");
-  CINQUIEME.filter(cle => !/^(?:N1|N2|P7|M15)-|^F11-4$/.test(cle)).forEach(cle => {
+  assert.deepEqual(Object.keys(LONGUEURS).sort(), Object.keys(CORE.REGLE_32).filter(cle => CINQUIEME.includes(cle) && !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$/.test(cle) /* (lot « les manques du collège » : ses étoiles, dans son test) */).sort(), "toutes les étoiles de procédure de la 5e");
+  CINQUIEME.filter(cle => !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$/.test(cle)).forEach(cle => {
     if (CORE.niveauDe(cle).niveau.type === "F") { assert.equal(CORE.REGLE_32[cle], undefined, `${cle} : par cœur, un calcul par fait`); return; }
     assert.equal(CORE.tailleTentative(cle), LONGUEURS[cle], `${cle} : ${LONGUEURS[cle]} calculs`);
     const rares = CORE.sortesTentative(cle).filter(g => g.rare).map(g => g.nom);
@@ -129,6 +130,12 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // (Lot « les mots du programme », 20/12 : F3-1, F3-2 et M13-1 ont des
 // jumeaux en mots, « Le quart de … », « Le tiers de … » : empreintes
 // reprises, mêmes longueurs.)
+// (Lot « les étoiles qui manquent », 23/12 : A1-3, « 13 − □ = 7 », 8 calculs ; A11-2,
+// « 17 − 2 » : empreintes reprises.)
+// (Lot « faisable de tête », 23/12 : neuf étoiles ont de plus petits nombres —
+// A3-2, M1-9, M8-3, M9-1, M11-3, M12-3, M13-2, C4-2, D7-3 — : empreintes
+// reprises ; M1-9 passe de 8 à 6 calculs, D7-3 de 8 à 7.)
+// (Version 35, 23/12 : M4-1 et M4-2 sans « ÷ », passé au CE2 ; M2-2, ÷ 10 seulement : empreintes reprises.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {
@@ -353,7 +360,8 @@ test("le calcul littéral : « Réduire » 7 (un décimal rare, la touche « , �
 test("le vérificateur indépendant : toutes les réponses de la 5e (« Je tente », J'apprends, retours) recalculées en rationnels exacts", () => {
   let n = 0;
   const faux = [];
-  CINQUIEME.forEach(cle => {
+  // (« Mots et problèmes » : vérifiées dans leur lot, tests/defi-calcul-lot-mots-et-operations.test.mjs.)
+  CINQUIEME.filter(cle => !/^O[12]-/.test(cle)).forEach(cle => {
     for (let g = 1; g <= 60; g += 1) {
       const liste = [...tenter(cle, g), ...CORE.genererSerie(cle, {graine: g, genre: "entraine", total: 25})];
       for (let j = 0; j < 6; j += 1) { const u = CORE.genererUn(cle, g * 31 + j, {tour: j}); if (u) liste.push(u); }

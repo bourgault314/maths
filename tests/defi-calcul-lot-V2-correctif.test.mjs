@@ -155,7 +155,8 @@ test("Codex 1 — la page relit la case du moment : au retour du serveur au dém
 
 test("Codex 2 — une page qui se sait ancienne ne compte plus de gain : le bilan dit « Page ancienne : recharge la page. »", () => {
   const fin = corps("finish");
-  avant(fin, "pagePlusAncienne()", "compterTentative(", "la page vérifie qu'elle n'est pas ancienne AVANT de compter « Je tente »");
+  avant(fin, "pagePlusAncienne()", "rangerTentative(serie);", "la page vérifie qu'elle n'est pas ancienne AVANT de compter « Je tente »");
+  avant(corps("rangerTentative"), "pagePlusAncienne()", "compterTentative(", "de même quand elle compte dès la dernière réponse");
   avant(fin, "renderBilanPageAncienne(serie);", "PARCOURS.appliquerSerie(", "… et J'apprends");
   assert.match(fin, /if \(!MODE_PROF && \(serie\.genre === "tente" \|\| serie\.genre === "apprends"\) && pagePlusAncienne\(\)\) \{\s*renderBilanPageAncienne\(serie\);\s*return;\s*\}/);
   const bilan = corps("renderBilanPageAncienne");
@@ -196,7 +197,15 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   // mots — « Le quart de 344 = □ », « 3 au cube = □ »… — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
   const CHANGEES_MOTS = new Set(["M13-1", "X1-3", "X3-1", "L1-4", "E1-4"]);
-  premiers.filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
+  // (Lot « les étoiles qui manquent », 23/12 : A1-3 a « 13 − □ = 7 », A11-2
+  // « 17 − 2 » : de même.)
+  const CHANGEES_MANQUES = new Set(["A1-3", "A11-2"]);
+  // (Lot « faisable de tête », 23/12 : des nombres plus petits — un retour d'avant
+  // retombe sur un autre calcul de la même étoile.)
+  const CHANGEES_DE_TETE = new Set(["M1-9", "A3-2", "M13-2", "C4-2", "M8-3", "M12-3", "M11-3", "D7-3", "M9-1"]);
+  // (Version 35, 23/12 : M4-1 et M4-2 sans « ÷ », passé au CE2 ; M2-2, ÷ 10 seulement.)
+  const CHANGEES_V35 = new Set(["M2-2", "M4-1", "M4-2"]);
+  premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle) && !CHANGEES_V35.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle) && !CHANGEES_MANQUES.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
   });

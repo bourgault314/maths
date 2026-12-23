@@ -362,17 +362,18 @@ const CATALOGUE_APPLIS = [
         // Lot « les types de J'apprends » (23/12/2026), version 34 : une liste
         // de plus par module, `m` — les types de calculs réussis ou à revoir
         // de chaque étoile, des nombres seulement.
-        // Lot « les petits problèmes » (23/12/2026), version 36 : la liste `v`,
-        // sept modules seulement — les problèmes déjà donnés, type par type.
-        // Le plafond d'octets passe de 100 000 à 120 000 : le majorant va à
-        // 99 564 une fois la version 35 réunie : 436 octets de libres seulement.
+        // Version 35 (24/12/2026), « mots et opérations », les étoiles du
+        // programme, « heures et durées » : 120 000 octets (100 000 avant),
+        // le majorant arrive à ≈ 99 000, puis à 102 140 en version 36.
+        // Version 36, « les petits problèmes » : la liste `v`, sept modules
+        // seulement — les problèmes déjà donnés, type par type.
         'cles_max' => 4000,
         'octets_max' => 120000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'v', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'points'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9|O1|O2|O3|O4|O5|O6|O7|O8|O9)\z/', '/^\d{1,2}\z/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9|O1|O2|E4|L5|H1|O3|O4|O5|O6|O7|O8|O9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -647,8 +648,9 @@ const CATALOGUE_APPLIS = [
             'pe' => ['entier', 0, 3], 'ar' => ['entier', 0, 29], 'g' => ['entier', 0, 9999],
             'w' => ['entier', 0, 39059],
             // Lot « les types de J'apprends » (version 34) : quatre compteurs
-            // de 0 à 31 dans un nombre, en base 32.
-            'm' => ['entier', 0, 1048575],
+            // de 0 à 999 dans un nombre, et au-dessus les pertes de l'étoile
+            // (999 au plus).
+            'm' => ['entier', 0, 999999999999999],
             // Lot « les petits problèmes » (version 36) : quatre compteurs de
             // 0 à 1 023 dans un nombre, en base 1 024.
             'v' => ['entier', 0, 1099511627775],
@@ -725,7 +727,7 @@ const CATALOGUE_APPLIS = [
             'modules.*.pe' => ['liste', ['entier', 0, 3]], 'modules.*.ar' => ['liste', ['entier', 0, 29]],
             'modules.*.g' => ['liste', ['entier', 0, 9999]],
             'modules.*.w' => ['liste', ['entier', 0, 39059]],
-            'modules.*.m' => ['liste', ['entier', 0, 1048575]],
+            'modules.*.m' => ['liste', ['entier', 0, 999999999999999]],
             'modules.*.v' => ['liste', ['entier', 0, 1099511627775]],
             'modules.*.e' => ['liste', ['date']], 'modules.*.q' => ['liste', ['date']],
             'modules.*.d' => ['liste', ['date']], 'modules.*.s' => ['liste', ['date']],
@@ -1013,7 +1015,9 @@ const CATALOGUE_APPLIS = [
     // « après une séance de Défi calcul » (ce jour-là, seulement quand
     // l'élève a fini au moins une séance de Défi calcul AUJOURD'HUI, jour de
     // La Réunion), 2 « ouverture manuelle, fermé », 3 « ouverture manuelle,
-    // ouvert ». La règle est appliquée par le SERVEUR (soley_fermeture) :
+    // ouvert ». Depuis le 23/12/2026 (demande de Gwenaël), le travail peut
+    // aussi être Défi tables : 4 « après une séance de Défi tables », 5
+    // « après l'une ou l'autre », 6 « après les deux ». La règle est appliquée par le SERVEUR (soley_fermeture) :
     // tuile fermée dans Mon espace avec une phrase, pas de billet, pas
     // d'écriture tant que c'est fermé.
     'soley' => [
@@ -1023,13 +1027,13 @@ const CATALOGUE_APPLIS = [
         'ancre' => null,
         'disponible' => true,
         'cles' => ['version', 'epoque', 'n', 'r', 'f', 'p', 'o', 'd', 'j', 'i', 'c',
-            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v'],
+            'jours', 'journal', 'victoires', 'nouveaux', 'dernier', 'ordre', 'v', 'e', 't'],
         'mots' => [],
         'motifs' => ['/^(?:lg|cn|pi|fo|vo|so|ma|tu|mf)(?:0[1-9]|[1-9][0-9])\z/', '/^c(?:0[1-9]|[1-9][0-9])\z/'],
         // « Revenir à… » nomme une version par ce compte : les niveaux joués
         // (ouverts au moins une fois).
         'compteur' => 'n',
-        'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3]]],
+        'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3, 4, 5, 6]]],
         // Relecture Codex n°2 (B4, 18/12/2026) : « ouverture » est un réglage
         // de la CLASSE seulement — jamais donné à un élève (reglages_eleve_recus
         // le refuse) ; s'il en traîne un en base, il est ignoré
@@ -1080,36 +1084,57 @@ const SOLEY_TOUJOURS = 0;
 const SOLEY_APRES_CALCUL = 1;
 const SOLEY_MANUEL_FERME = 2;
 const SOLEY_MANUEL_OUVERT = 3;
+const SOLEY_APRES_TABLES = 4;
+const SOLEY_APRES_UNE = 5;
+const SOLEY_APRES_DEUX = 6;
+// Les choix « après le travail » (la base n'est lue que pour eux).
+const SOLEY_APRES_TRAVAIL = [SOLEY_APRES_CALCUL, SOLEY_APRES_TABLES, SOLEY_APRES_UNE, SOLEY_APRES_DEUX];
 // Les phrases que lit l'élève (sa tuile, la carte du jeu) : courtes, sans
 // reproche, et elles disent ce qui ouvre.
 const SOLEY_PHRASE_CALCUL = "Solèy s’ouvre après ta séance de Défi calcul.";
+const SOLEY_PHRASE_TABLES = "Solèy s’ouvre après ta séance de Défi tables.";
+const SOLEY_PHRASE_UNE = "Solèy s’ouvre après une séance de Défi calcul ou de Défi tables.";
+const SOLEY_PHRASE_DEUX = "Solèy s’ouvre après une séance de Défi calcul et une de Défi tables.";
+// « Les deux », l'une déjà finie aujourd'hui : ce qui manque encore.
+const SOLEY_PHRASE_RESTE_CALCUL = "Encore ta séance de Défi calcul, et Solèy s’ouvre.";
+const SOLEY_PHRASE_RESTE_TABLES = "Encore ta séance de Défi tables, et Solèy s’ouvre.";
 const SOLEY_PHRASE_FERME = "Solèy est fermé pour l’instant.";
 
 // Le choix qui vaut pour cet élève (0 quand rien n'est écrit).
 function soley_ouverture(array $acces): int
 {
     $valeur = $acces['reglages']['soley']['ouverture'] ?? SOLEY_TOUJOURS;
-    return in_array($valeur, [SOLEY_TOUJOURS, SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT], true) ? $valeur : SOLEY_TOUJOURS;
+    return in_array($valeur, [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT, ...SOLEY_APRES_TRAVAIL], true) ? $valeur : SOLEY_TOUJOURS;
 }
 
 // La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
-// $seancesCalcul : la liste `seances` de sa progression Défi calcul (les
-// jours des séances FINIES, defi_calcul_mon_parcours.js — la même lecture
-// que aujourdhuiFinie), null s'il n'en a pas ; $jour : aujourd'hui à La
-// Réunion (jour_local). Une séance d'hier n'ouvre rien aujourd'hui.
-function soley_fermeture_pour(int $ouverture, mixed $seancesCalcul, string $jour): ?string
+// $seancesCalcul et $seancesTables : la liste `seances` de sa progression
+// dans chaque appli (les jours des séances FINIES : les deux moteurs notent
+// le jour où la séance finit — dans Défi tables, un élève qui a passé ses 9
+// tables a encore une séance chaque jour, avec une étoile), null s'il n'en a
+// pas ; $jour : aujourd'hui à La Réunion (jour_local). Une séance d'hier
+// n'ouvre rien aujourd'hui.
+function soley_fermeture_pour(int $ouverture, mixed $seancesCalcul, string $jour, mixed $seancesTables = null): ?string
 {
     if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
-    if ($ouverture !== SOLEY_APRES_CALCUL) return null;
-    return is_array($seancesCalcul) && in_array($jour, $seancesCalcul, true) ? null : SOLEY_PHRASE_CALCUL;
+    if (!in_array($ouverture, SOLEY_APRES_TRAVAIL, true)) return null;
+    $calcul = is_array($seancesCalcul) && in_array($jour, $seancesCalcul, true);
+    $tables = is_array($seancesTables) && in_array($jour, $seancesTables, true);
+    if ($ouverture === SOLEY_APRES_CALCUL) return $calcul ? null : SOLEY_PHRASE_CALCUL;
+    if ($ouverture === SOLEY_APRES_TABLES) return $tables ? null : SOLEY_PHRASE_TABLES;
+    if ($ouverture === SOLEY_APRES_UNE) return $calcul || $tables ? null : SOLEY_PHRASE_UNE;
+    if ($calcul && $tables) return null;
+    if ($calcul) return SOLEY_PHRASE_RESTE_TABLES;
+    return $tables ? SOLEY_PHRASE_RESTE_CALCUL : SOLEY_PHRASE_DEUX;
 }
 
-// Les séances finies de Défi calcul d'un élève, LUES SEULEMENT (Défi calcul
-// n'en sait rien) : la liste `seances` de sa progression, ou null.
-function seances_calcul_de(PDO $pdo, int $eleveId): mixed
+// Les séances finies d'un élève dans Défi calcul ou Défi tables, LUES
+// SEULEMENT (ces applis n'en savent rien) : la liste `seances` de sa
+// progression, ou null.
+function seances_finies_de(PDO $pdo, int $eleveId, string $appli): mixed
 {
-    $requete = $pdo->prepare("SELECT donnees FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'");
-    $requete->execute([$eleveId]);
+    $requete = $pdo->prepare('SELECT donnees FROM progressions WHERE eleve_id = ? AND appli = ?');
+    $requete->execute([$eleveId, $appli]);
     $donnees = $requete->fetchColumn();
     $requete->closeCursor();
     if (!is_string($donnees)) return null;
@@ -1117,8 +1142,59 @@ function seances_calcul_de(PDO $pdo, int $eleveId): mixed
     return is_object($objet) && is_array($objet->seances ?? null) ? $objet->seances : null;
 }
 
+// Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu)
+// jugent les NIVEAUX, jamais un élève (infos.php le promet) : elles quittent
+// tout parcours envoyé à un professeur à côté d'un prénom.
+function soley_sans_mesures(string $appli, mixed $parcours): mixed
+{
+    if ($appli !== 'soley' || !is_object($parcours) || !is_object($parcours->n ?? null)) return $parcours;
+    foreach ($parcours->n as $niveau) {
+        if (is_object($niveau)) unset($niveau->e, $niveau->t);
+    }
+    return $parcours;
+}
+
+// Une page d'avant les mesures ne connaît pas « e » et « t » : en réécrivant
+// le parcours, elle les effacerait. À époque égale, le plus grand reste (la
+// règle de fusion du moteur). Rend le JSON à ranger.
+function soley_garder_mesures(string $nouveau, string $ancien): string
+{
+    $n = json_decode($nouveau, false);
+    $a = json_decode($ancien, false);
+    if (!is_object($n) || !is_object($a) || !is_object($n->n ?? null) || !is_object($a->n ?? null)) return $nouveau;
+    if (($n->epoque ?? 0) !== ($a->epoque ?? 0)) return $nouveau;
+    $change = false;
+    foreach ($a->n as $id => $avant) {
+        $apres = $n->n->{$id} ?? null;
+        if (!is_object($avant) || !is_object($apres)) continue;
+        foreach (['e', 't'] as $cle) {
+            if (is_int($avant->{$cle} ?? null) && $avant->{$cle} > ($apres->{$cle} ?? 0)) {
+                $apres->{$cle} = $avant->{$cle};
+                $change = true;
+            }
+        }
+    }
+    $json = $change ? json_encode($n, JSON_UNESCAPED_UNICODE) : false;
+    return $json === false ? $nouveau : $json;
+}
+
+// Cet élève a-t-il Solèy, et est-il ouvert ? null = oui ; sinon la phrase.
+// (Relecture GPT du 23/12, constat 5 : les niveaux des élèves ne sont pas du
+// travail à garder — sans Solèy dans son espace, ni liste, ni envoi.)
+function soley_refuse_a_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
+{
+    $requete = $pdo->prepare('SELECT c.applis' . (ajouts_disponibles($pdo) ? ', e.ajouts' : '') . ' FROM eleves e JOIN classes c ON c.id = e.classe_id WHERE e.id = ?');
+    $requete->execute([$eleveId]);
+    $eleve = $requete->fetch();
+    $requete->closeCursor();
+    if ($eleve === false || !in_array('soley', acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null, null)['applis'] ?? [], true)) {
+        return "Solèy n'est pas dans ton espace.";
+    }
+    return soley_fermeture_de_l_eleve($pdo, $eleveId, $jour);
+}
+
 // Solèy est-il fermé à cet élève, maintenant ? null = ouvert ; sinon la
-// phrase. La base n'est lue que pour « après une séance de Défi calcul ».
+// phrase. La base n'est lue que pour « après le travail ».
 // Un élève qui n'a pas Solèy dans son espace n'a pas de réglage d'ouverture
 // (acces_de_l_eleve ne transmet que ceux des applis de sa classe) : rien ne
 // le ferme, comme toute appli retirée — le modèle commun garde le travail et
@@ -1128,8 +1204,10 @@ function soley_fermeture(PDO $pdo, int $eleveId, array $acces, string $jour): ?s
 {
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
-    if ($ouverture !== SOLEY_APRES_CALCUL) return soley_fermeture_pour($ouverture, null, $jour);
-    return soley_fermeture_pour($ouverture, seances_calcul_de($pdo, $eleveId), $jour);
+    if (!in_array($ouverture, SOLEY_APRES_TRAVAIL, true)) return soley_fermeture_pour($ouverture, null, $jour);
+    return soley_fermeture_pour($ouverture,
+        $ouverture === SOLEY_APRES_TABLES ? null : seances_finies_de($pdo, $eleveId, 'defi-calcul'), $jour,
+        $ouverture === SOLEY_APRES_CALCUL ? null : seances_finies_de($pdo, $eleveId, 'defi-tables'));
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,

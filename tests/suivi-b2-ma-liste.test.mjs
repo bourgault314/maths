@@ -201,12 +201,12 @@ test("le chemin et la ligne : écrits tous les deux, la feuille de style choisit
   assert.match(grand, /\.jour-carte\.avec-chemin \.jour-ensuite \{ display: none; \}/);
   assert.match(grand, /\.jour-carte\.avec-chemin \.jour-chemin:not\(\[hidden\]\) \{ display: flex; \}/);
   assert.match(grand, /\.jour-chemin > span \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/, "un nom trop long : une ellipse, pas une deuxième ligne");
-  assert.match(grand, /\.jour-tete \{ flex: none; \}/, "« Aujourd'hui » jamais coupé");
+  assert.match(style, /\n {2}\.jour-tete \{ display: block; flex: none;/, "« Aujourd'hui » jamais coupé");
   assert.doesNotMatch(page, /matchMedia/, "rien ne saute au redimensionnement");
   assert.deepEqual(SECTION_JOUR.match(/innerHTML[^;]*;/g), ["innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"], "seulement les dessins de la page");
   assert.doesNotMatch(fonctionDe(page, "poserJour"), /\.style\.|scroll/);
-  assert.match(style, /\.jour-carte \{ min-height: 182px; \}\n\s*@media \(max-width: 359px\) \{ \.jour-carte \{ min-height: 204px; \} \}/);
-  assert.match(style, /\.jour-carte, \.jour-carte\.fini \{ min-height: 164px;/);
+  assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;/);
+  assert.match(style, /\.jour-carte, \.jour-carte\.fini \{[^}]*min-height: 164px;/);
   const piege = leBloc({applis: ["defi-tables", "splat"], jour: ["defi-tables", "splat"], nCours: 0});
   assert.ok(piege.chemin.every(x => !x.includes("<")), "du texte");
 });

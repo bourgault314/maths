@@ -847,7 +847,7 @@ function lireDisque(){
    de pouce, point de cours) dans sa case, qui part au serveur. soley-save-v5 n'est ni lue ni
    écrite, et ses changements venus d'un autre onglet sont ignorés. */
 const SUIVI=typeof MathsGoSoleySuivi==='object'&&MathsGoSoleySuivi&&typeof document!=='undefined'
-  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde(),nettoyer:propreSauvegarde}):null;
+  ?MathsGoSoleySuivi.creer({surParcours:()=>rechargerSauvegarde(),surLibre:()=>{if(typeof carteLibre==='function')carteLibre();},nettoyer:propreSauvegarde}):null;
 /* LE SUIVI MANQUE (relecture Codex n°1, point 1, 18/12/2026). Sur la page du jeu (elle seule a
    #suivi-repere ; les ateliers et le Worker non), une ENTRÉE D'ÉLÈVE se reconnaît sans suivi.js :
    le billet ou la marque d'une entrée commencée (soley/js/entree.js), le code de l'onglet, la classe
@@ -1115,6 +1115,7 @@ function startCelebration(sim){
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
+  if(typeof rangerTravail==='function')rangerTravail(true);   /* ce que la réussite a coûté, avant de la noter */
   persist();
   suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
   const bd=document.getElementById('board');

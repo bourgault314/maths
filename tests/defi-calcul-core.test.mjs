@@ -214,10 +214,10 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // L4, E3, P8, R8, pour le lot d'ajouts de la 3e.)
   // (Lot « les manques du collège », version 24 : N1, N2, P7, M15, quatre
   // modules neufs à la fin.)
-  assert.equal(CORE.MODULES.length, 112); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1)
+  assert.equal(CORE.MODULES.length, 115); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1)
   const ids = CORE.MODULES.map(fiche => fiche.id);
-  assert.equal(new Set(ids).size, 112, "aucun identifiant en double"); // (lot « la première »)
-  ids.forEach(id => assert.match(id, /^[AMDFPRXCELNGSQVTWO]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2) (lot « les manques du collège » : N1, N2) (lot « la seconde complète » : G1)
+  assert.equal(new Set(ids).size, 115, "aucun identifiant en double"); // (lot « la première »)
+  ids.forEach(id => assert.match(id, /^[AMDFPRXCELNGSQVTWOH]\d{1,2}$/)); // (lot 5e-A : E1, L1, L2) (lot « les manques du collège » : N1, N2) (lot « la seconde complète » : G1)
   // 45 modules dans la carte (125 compétences depuis la carte v3, lot
   // « couverture » : A2-5 en plus ; A8-3, F5-3 réunis ; A9, M9 en 2 niveaux),
   // 29 identifiants réservés
@@ -240,7 +240,7 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot 3e-B : P5 « Partager selon un ratio » construit — 81 dans la carte ; restent les 6 réservés de la seconde.)
   // (Lot « ajouts de la 3e » : L4, E3, P8, R8 construits — 85 dans la carte ; restent les 6 réservés de la seconde.)
   // (Lot « la seconde » : X8, X9, R7, E2, L3, P6 construits — les 91 dans la carte ; plus aucun réservé.)
-  assert.equal(dansLaCarte.length, 112); // (lot « la première », C : T1, W1, P9 ; plus aucune place réservée) // (lot « la première », B : V1, V2 ; restent T1, W1, P9) // (lot « la première » : S1, Q1 ; restent V1, V2, T1, W1, P9 réservés) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15)
+  assert.equal(dansLaCarte.length, 115); // (lot « la première », C : T1, W1, P9 ; plus aucune place réservée) // (lot « la première », B : V1, V2 ; restent T1, W1, P9) // (lot « la première » : S1, Q1 ; restent V1, V2, T1, W1, P9 réservés) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15)
   assert.equal(CORE.MODULES.length - dansLaCarte.length, 0); // (lot « la première », C : plus aucune) // (lot « la première », B : trois places réservées) // (lot « la première » : cinq places réservées) // (lot « corrections de la 3e » : L4, E3, P8, R8 réservés) // (lot CP « Jusqu'à 20 » : 10 réservés ; lot 3e-A : X5, X6, M14 construits ; lot 3e-B : P5)
   const competences = dansLaCarte.flatMap(fiche => fiche.niveaux.map(niveau => ({cle: `${fiche.id}-${niveau.n}`, palier: niveau.palier, type: niveau.type})));
   // (Lot 6 « programmes 2 » : 127 — F9-1 aux bases, F6-2 au CM1. Lot C2 :
@@ -248,16 +248,16 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // neuf niveaux des bases coupés par classe.)
   // (Lot « la 6e complète » : 151 — dix étoiles neuves en 6e.)
   // (Lot V2 « les étoiles coupées » : 169 — dix étoiles coupées, dix-huit neuves.)
-  assert.equal(competences.length, 338); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « la première », C : sept de plus) // (lot « la seconde complète » : sept de plus) // (lot « les manques du collège » : dix de plus) // (lot « la seconde » : seize de plus) // (lot « ajouts de la 3e » : quatre de plus, trois en 3e, une en 4e) // (lot 3e-B : treize de plus) // (lot CP « Jusqu'à 20 » : A1-9 « Passer 10 avec 7 et 6 ») // (lot « compléter le cycle 4 » : trois de plus, D14-2, L2-6 et F15-2 qui passe de la 3e à la 4e) // (lot 4e-B2 : onze de plus) // (lot 4e-B1 : les huit puissances et racines) (lot 4e-A2 : les sept fractions × et ÷) (lot 4e-A1 : les cinq relatifs × et ÷) (lot 5e-C2a : une de plus ; lot 5e-A2 : les six relatifs ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot « la première » : neuf de plus)
+  assert.equal(competences.length, 364); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « la première », C : sept de plus) // (lot « la seconde complète » : sept de plus) // (lot « les manques du collège » : dix de plus) // (lot « la seconde » : seize de plus) // (lot « ajouts de la 3e » : quatre de plus, trois en 3e, une en 4e) // (lot 3e-B : treize de plus) // (lot CP « Jusqu'à 20 » : A1-9 « Passer 10 avec 7 et 6 ») // (lot « compléter le cycle 4 » : trois de plus, D14-2, L2-6 et F15-2 qui passe de la 3e à la 4e) // (lot 4e-B2 : onze de plus) // (lot 4e-B1 : les huit puissances et racines) (lot 4e-A2 : les sept fractions × et ÷) (lot 4e-A1 : les cinq relatifs × et ÷) (lot 5e-C2a : une de plus ; lot 5e-A2 : les six relatifs ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot « la première » : neuf de plus)
   // (Lot 7e-2 : F8-3 passe du CM2 au CM1. Lot 7c : F4-2 passe de la 6e au CM2.
   // Lot C2 : trois niveaux de M1 de plus aux bases, F3-3 passe du CM1 au CM2,
   // deux niveaux de D8 de plus au CM2.)
   // (Lot K1b : six paliers — le CP 14, le CE1 20, le CE2 19 ; le CM1, le
   // CM2 et la 6e ne changent pas.)
   // (Lot V2 : le CP 20, le CE1 26, le CE2 23, le CM1 34, la 6e 23.)
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => competences.filter(c => c.palier === p).length), [21, 26, 28, 39, 47, 32, /* (lot « Décimaux : un peu de tout » : D14-3 en 6e) */  36, 38, 24, 23]); // (lot « la seconde complète » : la seconde 23) // (lot « les manques du collège » : le CM2 44, la 6e 29, la 5e 32, la 4e 36) // (lot « la seconde » : 16) // (lot « ajouts de la 3e » : la 4e 34, la 3e 23) // (lot 3e-B : la 3e, 20) // (lot CP « Jusqu'à 20 » : le CP, 21) // (lot « compléter le cycle 4 » : la 5e, 29 ; la 4e, 33) (lot 4e-B2 : la 4e, 31) // (lot 5e-B2 : la 5e, 19 ; lot 5e-C2a : 25 ; lot 5e-C2b : 28) (lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : 12 ; lot 4e-B1 : 20) // (lot 3e-A : la 3e, 7)
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => competences.filter(c => c.palier === p).length), [21, 32, 32, 44, 49, 35, /* (lot « les étoiles qui manquent » : seize de plus) */ 36, 39, 24, 23]); // (lot « la seconde complète » : la seconde 23) // (lot « les manques du collège » : le CM2 44, la 6e 29, la 5e 32, la 4e 35) // (lot « la seconde » : 16) // (lot « ajouts de la 3e » : la 4e 34, la 3e 23) // (lot 3e-B : la 3e, 20) // (lot CP « Jusqu'à 20 » : le CP, 21) // (lot « compléter le cycle 4 » : la 5e, 29 ; la 4e, 33) (lot 4e-B2 : la 4e, 31) // (lot 5e-B2 : la 5e, 19 ; lot 5e-C2a : 25 ; lot 5e-C2b : 28) (lot 4e-A1 : la 4e, 5 ; lot 4e-A2 : 12 ; lot 4e-B1 : 20) // (lot 3e-A : la 3e, 7)
   competences.forEach(c => assert.ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(c.palier) /* (lot « la première ») */ && ["F", "P"].includes(c.type), c.cle));
-  assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.palier), [1, 3, 3, 5, 2], "A5 : « + 9 » au CP, puis au CE1 (à 3 chiffres) ; « + 19 », « + 8 » au CE2 ; « + 98 » au CM2");
+  assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.palier), [1, 3, 3, 5, 2, 2], "A5 : « + 9 » au CP, puis au CE1 (à 3 chiffres) ; « + 19 », « + 8 » au CE2 ; « + 98 » au CM2");
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.palier), [4, 5, 5, 6]);
   assert.deepEqual(CORE.moduleDe("A2").niveaux.map(n => n.palier), [1, 2, 2, 4, 4, 2]);
   // Carte v3 : les fractions de CE1-CE2 aux bases, F9-1 au CM1. Lot 6
@@ -268,8 +268,8 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e", "La seconde", "La première, spécialité maths"]); /* (lot « la première ») */ // (lot « la seconde »)
   assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"], [10, "2de"], [11, "1re spé"]]); /* (lot « la première ») */
   // L'ordre du parcours : les 141 compétences (lot K1b), une fois chacune, le palier croissant.
-  assert.equal(CORE.ORDRE.length, 338); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « les manques du collège » : dix de plus) // (lot « la seconde » : seize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot 3e-B : treize de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-B1 : huit de plus) (lot 4e-A2 : sept de plus) (lot 4e-A1 : cinq de plus) (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot « la première » : neuf de plus)
-  assert.equal(new Set(CORE.ORDRE).size, 338); // (lot « la première » : neuf de plus)
+  assert.equal(CORE.ORDRE.length, 364); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « les manques du collège » : dix de plus) // (lot « la seconde » : seize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot 3e-B : treize de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-B1 : huit de plus) (lot 4e-A2 : sept de plus) (lot 4e-A1 : cinq de plus) (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot « la première » : neuf de plus)
+  assert.equal(new Set(CORE.ORDRE).size, 364); // (lot « la première » : neuf de plus)
   const paliersDeLOrdre = CORE.ORDRE.map(cle => CORE.niveauDe(cle).niveau.palier);
   assert.deepEqual(paliersDeLOrdre, [...paliersDeLOrdre].sort((a, b) => a - b), "palier 1, puis 2, 3, 4, 5, 6"); // (lot « la seconde » : 10 se trie en nombre)
   assert.deepEqual(CORE.ORDRE.slice(0, 6), ["A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1"]); // (lot CP « Jusqu'à 20 » : les doubles avant les presque-doubles)
@@ -278,10 +278,10 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot 3e-B : la fin de la 3e, au bout.)
   // (Lot « ajouts de la 3e » : E3-1, L4-1, P8-1 à leur place dans leur ligne ; « produit nul » avant « 𝑥² = a ».)
   // (Lot « la seconde » : seize de plus au bout, palier 10.)
-  assert.deepEqual(CORE.ORDRE.slice(-47, -24) /* (lot « la première », C : sept de plus au bout) */, ["X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]); // (lot « la seconde complète » : sept de plus au bout)
-  assert.deepEqual(CORE.ORDRE.slice(-71, -47) /* (lot « la première », C : sept de plus au bout) */, ["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", "F15-3", "C2-5", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1", "O9-1"]);
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_HD.includes(c)).slice(-47, -24) /* (lot « la première », C : sept de plus au bout) */, ["X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4", "X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]); // (lot « la seconde complète » : sept de plus au bout)
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_HD.includes(c)).slice(-70, -47) /* (lot « la première », C : sept de plus au bout) */, ["M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2", "F15-3", "C2-5", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1"]);
   // (Lot « les manques du collège » : N1-2, N1-3, P7-2 en 5e, N1-4 en 4e.)
-  assert.deepEqual(CORE.ORDRE.slice(-148, -71) /* (lot « Décimaux : un peu de tout » : D14-3 après M11-3) */ /* (lot « la première », C : sept de plus au bout) */.filter(c => !["O6-1", "O6-2", "O7-1", "O7-2", "O8-1", "O8-2", "N1-2", "N1-3", "P7-2", "N1-4"].includes(c) && !/^O/.test(c)), ["M11-3", "D14-3", "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1", "M4-9", "D11-2", "D13-1", "D15-1", "D15-2", "D14-2", "F10-2", "P1-2", "P2-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "R8-1"]); // (lot 4e-B2 : les pourcentages, la lettre et les équations, palier 8) (lot 4e-B1 : les puissances et les racines, palier 8) (lot 4e-A2 : les fractions × et ÷, palier 8) (lot 4e-A1 : les relatifs × et ÷, palier 8) // (lot 5e-C2a : les équations) // (lot 5e-C2b : le calcul littéral) // (lot 5e-C1 : cinq de plus) // (lot 5e-A : M11-3 à la fin de la 6e ; lot 5e-A2 : les relatifs, palier 7 ; lot 5e-B1 : priorités, carrés et cubes ; lot 5e-B2 : décomposer avec les tables, les décimaux) (lot « ajouts de la 3e » : R8-1, palier 8)
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_HD.includes(c)).slice(-139, -70) /* (lot « Décimaux : un peu de tout » : D14-3 après M11-3) */ /* (lot « la première », C : sept de plus au bout) */.filter(c => !["N1-2", "N1-3", "P7-2", "N1-4"].includes(c)), ["M11-3", "D14-3", "R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1", "M4-9", "D11-2", "D13-1", "D15-1", "D15-2", "D14-2", "F10-2", "P1-2", "P2-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3", "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "R8-1"]); // (lot 4e-B2 : les pourcentages, la lettre et les équations, palier 8) (lot 4e-B1 : les puissances et les racines, palier 8) (lot 4e-A2 : les fractions × et ÷, palier 8) (lot 4e-A1 : les relatifs × et ÷, palier 8) // (lot 5e-C2a : les équations) // (lot 5e-C2b : le calcul littéral) // (lot 5e-C1 : cinq de plus) // (lot 5e-A : M11-3 à la fin de la 6e ; lot 5e-A2 : les relatifs, palier 7 ; lot 5e-B1 : priorités, carrés et cubes ; lot 5e-B2 : décomposer avec les tables, les décimaux) (lot « ajouts de la 3e » : R8-1, palier 8)
   // La carte v3 (06/11/2026) fixe l’ordre entier : une compétence déplacée,
   // même dans son palier (A2-5 au milieu du CM1), se voit.
   assert.deepEqual([...CORE.ORDRE], [
@@ -291,22 +291,22 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // Palier 1, le CP : 21 (lot V2 : les morceaux neufs juste après l'étoile qui garde la clé).
     // (Lot CP « Jusqu'à 20 » : « Doubles jusqu'à 10 » avant les presque-doubles, « Passer 10 avec 7 et 6 » après 9 et 8.)
     "A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3", "A10-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4",
-    // Palier 2, le CE1 : 26 (lot V2 : les bases des tables juste avant leur étoile « dans tous les sens »).
-    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "A4-3", "F8-2", "M8-1",
-    // Palier 3, le CE2 : 23.
-    "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "O1-1", "O2-1", "O3-1", "O3-2", "O3-3",
+    // Palier 2, le CE1 : 30 (lot V2 : les bases des tables juste avant leur étoile « dans tous les sens »).
+    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A5-6", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "M1-14", "A4-3", "F8-2", "M8-1", "N1-5", "H1-1", "H1-2", // (lot « les étoiles qui manquent »)
+    // Palier 3, le CE2 26
+    "A10-3", "A11-3", "M1-7", "M4-10", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "N1-6", "O1-1", "O2-1", "H1-3", "H1-4",
     // Palier 4, le CM1 (lot 7e-2 : F8-3 arrive du CM2, après F5-2 ; lot 7d : M11 arrive du CM2 ;
     // lot 6 « programmes 2 » : F6-2 neuf, F9-2 l'ancien F9-1) // (lot « la proportionnalité au CM1 et au CM2 » : P7-3 après M10-1)
-    "A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2", "O1-2", "O2-2", "O4-1", "O4-2",
+    "A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2", "N1-7", "N2-1", "N2-3", "O1-2", "O2-2", "H1-5", "H1-6",
     // Palier 5, le CM2 (lot 6 « programmes 2 » : F6-3, F6-4, F9-3 les anciens F6-2, F6-3, F9-2 ; D9-1 après
     // la moitié aux centièmes ; lot C2 : F3-3 après la moitié des impairs, D8 en cinq niveaux)
-    "A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1", "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "N2-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2", "P7-4", "O5-1", "O5-2",
+    "A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1", "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2", "P7-4", "M15-1", "M15-2", "H1-7",
     // Palier 6, vers la 6e (lot 7c : F4-2 passe au CM2, à la fin du palier 5)
     // (Lot « la 6e complète » : dix étoiles neuves, chacune à sa place dans sa ligne.)
     // (Lot « les manques du collège » : N1-1, N2-2 en tête des décimaux, P7-1 en tête des pourcentages, F11-4 et M15-1 après F11-3.)
-    "D2-4", "N1-1", "N2-2", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
-    "D7-2", "M12-3", "D14-1", "F11-2", "P7-1", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "F11-4", "M15-1", "D16-1",
-    "P2-1", "F10-1", "M11-3", "D14-3", "O6-1", "O6-2", // (lot « Décimaux : un peu de tout » : D14-3 au bout de la 6e)
+    "D2-4", "N1-1", "N2-4", "N2-2", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
+    "D7-2", "M12-3", "D14-1", "F11-2", "N1-8", "P7-1", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "F11-4", "D16-1",
+    "P2-1", "F10-1", "M11-3", "D14-3", "H1-8", "H1-9", // (lot « Décimaux : un peu de tout » : D14-3 au bout de la 6e)
     // Palier 7, la 5e (lot 5e-A2) : « Relatifs : + et − » ; lot 5e-B1 : les
     // priorités, les carrés et les cubes, à tour de rôle.
     "R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2",
@@ -316,7 +316,7 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot 5e-C1 : les fractions et les pourcentages, puis la lettre.)
     "N1-3", "F10-2", "P1-2", "P2-2", "P7-2", "L1-1", "L1-2",
     // (Lot 5e-C2a : les équations.)
-    "E1-1",
+    "E1-1", "E4-1", "E4-2",
     // (Lot 5e-C2b : le calcul littéral.)
     "L2-1", "L2-2", "L2-3", "O1-3", "O2-3", "O7-1", "O7-2",
     // Palier 8, la 4e (lot 4e-A1) : les relatifs × et ÷.
@@ -326,12 +326,12 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot 4e-B1 : les puissances et les racines.)
     "X2-1", "X2-2", "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2",
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
-    "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "O1-4",
-    "R8-1", "O8-1", "O8-2", // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux », au bout de la 4e)
+    "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3", "O1-4",
+    "R8-1", // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux », au bout de la 4e)
     // Lot 3e-A, palier 9 : « Fractions et diviseurs », « Puissances », « Notation scientifique ».
     "M14-1", "F7-2", "X5-1", "X7-3", "X5-2", "X6-1", "X6-2",
     // Lot 3e-B : la fin de la 3e.
-    "F15-3", "C2-5", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1", "O9-1", // (lot « ajouts de la 3e »)
+    "F15-3", "C2-5", "E1-4", "E3-1", "E4-3", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1", "P8-1", // (lot « ajouts de la 3e »)
     // Lot « la seconde », palier 10.
     "X8-1", "X8-2", "X9-1", "X9-2", "R7-1", "R7-2", "E2-1", "E2-2", "E2-3", "E2-4", "L3-1", "L3-2", "P6-1", "P6-2", "P6-3", "P6-4",
     // Lot « la seconde complète », palier 10 : sept de plus au bout.
@@ -361,7 +361,9 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot « ajouts de la 3e » : « Équations : produit nul », E1-6, avant « 𝑥² = a », E1-5 — on factorise d'abord.)
     E1: [[1, 2], [2, 3], [3, 4], [4, 6], [6, 5]],
     // (Lot « la proportionnalité au CM1 et au CM2 » : P7-3 au CM1 et P7-4 au CM2, avant P7-1 en 6e.)
-    P7: [[3, 4], [4, 1], [1, 2]]};
+    P7: [[3, 4], [4, 1], [1, 2]],
+    // (Lot « les étoiles qui manquent » : « Un nombre × 10 » au CE1, avant M2-1 ; comparer dès le CE1.)
+    M2: [[3, 1], [1, 2]], N1: [[5, 6], [6, 7], [7, 1], [1, 8], [8, 2], [2, 3], [3, 4]], N2: [[1, 3], [3, 4], [4, 2]]};
   dansLaCarte.forEach(fiche => {
     const rangs = fiche.niveaux.map(niveau => CORE.ORDRE.indexOf(`${fiche.id}-${niveau.n}`));
     assert.ok(rangs.every(r => r >= 0), `${fiche.id} : tous ses niveaux sont dans l'ordre`);
@@ -421,8 +423,10 @@ const CONSTRUITS = ["A1", "A10", "A11", "A2", "A3", "A4", "A5", "A6", "A7", "A8"
   "S1", "Q1", "V1", "V2", "T1", "W1", "P9",
   // Lot « mots et opérations ».
   "O1", "O2",
-  // Lot « les petits problèmes ».
-  "O3", "O4", "O5", "O6", "O7", "O8", "O9"];
+  // Lot « les étoiles qui manquent ».
+  "E4", "L5",
+  // Lot « heures et durées ».
+  "H1"];
 
 test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M1 (modules lot 1), A3, A4, A6, A7, A8 (modules lot 2), M3, M4, M5, M6, M8 (modules lot 3), M7, M10, M12, C1, C3 (modules lot 4), D1, D3, D4 (modules lot 5), puis F2, F5, F6, F8 (modules lot 6), F1, F3 (modules lot 6b), D5, D6, D7 (lot 7a), D8, D9, M13 (lot 7b), F4, F9, F11 (lot 7c), M11, A9, C4, M9 (lot 7d)", () => {
   assert.deepEqual(CORE.MODULES.filter(fiche => fiche.construit).map(fiche => fiche.id), CONSTRUITS);
@@ -434,7 +438,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.deepEqual(CORE.moduleDe("A11").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [1, "P"], [3, "P"], [2, "P"]]);
   // (Lot C2 : doubles et moitiés en deux niveaux — jusqu'à 40, en découpant, usuels.)
   // (Lot V2 : les dizaines au CP, les morceaux neufs des nombres usuels au CE2.)
-  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => [n.palier, n.type]), [[1, "F"], [1, "F"], [2, "P"], [1, "P"], [3, "F"], [3, "F"], [3, "F"], [3, "F"], [2, "P"], [1, "F"], [3, "F"], [3, "F"], [3, "F"]]);
+  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => [n.palier, n.type]), [[1, "F"], [1, "F"], [2, "P"], [1, "P"], [3, "F"], [3, "F"], [3, "F"], [3, "F"], [2, "P"], [1, "F"], [3, "F"], [3, "F"], [3, "F"], [2, "F"]]); // (lot « les étoiles qui manquent » : M1-14)
   // Modules lot 2 : les niveaux de la carte v2, inchangés.
   assert.deepEqual(CORE.moduleDe("A3").niveaux.map(n => [n.palier, n.type]), [[1, "P"], [2, "P"], [4, "P"], [5, "P"], [2, "P"]]);
   assert.deepEqual(CORE.moduleDe("A4").niveaux.map(n => [n.palier, n.type]), [[1, "P"], [1, "P"], [2, "P"], [4, "P"]]);
@@ -446,7 +450,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.deepEqual(CORE.moduleDe("M3").niveaux.map(n => [n.palier, n.type]), [[3, "P"], [4, "P"], [5, "P"]]);
   // (Lot V2 : les calculs qui font réfléchir, des procédures ; les six bases, par cœur.)
   // (Lot 5e-B2 : M4-9 « Décomposer avec les tables », la 5e.)
-  assert.deepEqual(CORE.moduleDe("M4").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [2, "P"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [7, "P"]]);
+  assert.deepEqual(CORE.moduleDe("M4").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [2, "P"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [7, "P"], [3, "P"]]); // (lot « diviser avec les tables » : M4-10)
   assert.deepEqual(CORE.moduleDe("M5").niveaux.map(n => [n.palier, n.type]), [[3, "F"], [3, "F"]]);
   assert.deepEqual(CORE.moduleDe("M6").niveaux.map(n => [n.palier, n.type]), [[3, "P"], [3, "P"]]);
   assert.deepEqual(CORE.moduleDe("M8").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [3, "P"], [4, "P"]]);
@@ -492,10 +496,10 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.deepEqual(CORE.moduleDe("F4").niveaux.map(n => Boolean(n.virgule)), [false, true]);
   // (Lot 7e-2 : « Compléments à la dizaine » et « … à 100 : dizaines » sont des procédures.)
   assert.deepEqual(CORE.moduleDe("A2").niveaux.map(n => n.type), ["P", "P", "P", "P", "P", "P"]);
-  assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.type), ["P", "P", "P", "P", "P"]);
-  assert.deepEqual(CORE.moduleDe("M2").niveaux.map(n => n.type), ["P", "P"]);
+  assert.deepEqual(CORE.moduleDe("A5").niveaux.map(n => n.type), ["P", "P", "P", "P", "P", "P"]);
+  assert.deepEqual(CORE.moduleDe("M2").niveaux.map(n => n.type), ["P", "P", "P"]);
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.type), ["P", "P", "P", "P"]);
-  assert.deepEqual(CORE.moduleDe("M2").niveaux.map(n => n.titre), ["multiplier par 10, 100", "× 1\u00a0000, nombres en 0, nombre manquant, divisions"]);
+  assert.deepEqual(CORE.moduleDe("M2").niveaux.map(n => n.titre), ["multiplier par 10, 100", "× 1\u00a0000, nombres en 0, nombre manquant, divisions", "un nombre à deux chiffres × 10"]);
   assert.deepEqual(CORE.moduleDe("D2").niveaux.map(n => n.titre.replace(/[\u202f\u00a0]/g, " ")), ["décimal × 10", "× 10, × 100, × 1 000 sans zéro à écrire", "des zéros à écrire", "le nombre manquant"]);
   assert.deepEqual(CORE.moduleDe("A2").niveaux.map(n => n.titre.replace(/[\u202f\u00a0]/g, " ")), ["à la dizaine suivante, à 2 chiffres", "à 100 : dizaines", "à 100 : tous les nombres", "à 1 000 et à la centaine suivante", "de n’importe quel nombre jusqu’à une centaine, un millier", "à la dizaine suivante, à 3 chiffres"]);
   // La touche « , » : les modules à décimales seulement (D1, D2, D3, D4) ;
@@ -528,7 +532,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.equal("PILOTES" in CORE, false);
   assert.equal("ESSAI_PILOTES" in CORE, false);
   const carte = CORE.carte();
-  assert.equal(carte.modules.length, 112); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot « corrections de la 3e » : quatre réservés de plus) // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
+  assert.equal(carte.modules.length, 115); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot « corrections de la 3e » : quatre réservés de plus) // (lot CP « Jusqu'à 20 » : sept réservés de plus) // (lot « la 6e complète » : D16, un module neuf)
   // (Lot V1 : `tentes`, les calculs du « Je tente » de chaque niveau.)
   // (Lot V2 : `tables`, la table que J'apprends d'une base ouvrait dans Défi
   // tables ; retiré au lot « J'apprends des tables » — leur leçon est ici.)
@@ -544,7 +548,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
 // différents (un fait dans ses écritures).
 const PETITES = { // (lot CP « Jusqu'à 20 » : A1-7 sans 7 + 4 ni 7 + 5, 12 calculs ; A1-9 « Passer 10 avec 7 et 6 », 8)
   "A1-1": 20, "A1-4": 33, "A1-5": 45, "A1-6": 27, "A1-2": 29, "A1-7": 12, "A1-8": 20, "A1-9": 8, "M1-1": 20, "M1-2": 20, "M1-10": 16, // (lot « réparations de l'audit » : A1-1 sans « + 0 », 20 calculs)
-  "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "M1-6": 16, "M1-13": 15, "P1-4": 22};
+  "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "H1-1": 18, "H1-8": 21, "M1-6": 16, "M1-13": 15, "P1-4": 22};
 test("générateurs : nombre de calculs, réponse recalculée, clés, déterminisme", seul(3, () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, niveau, cle}) => {
     const textes = new Map();
@@ -568,10 +572,11 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
             // exposant négatif ; les exposants négatifs — vérifiés en rationnels
             // exacts par tests/defi-calcul-lot-3e-A.test.mjs.)
             const t3 = /^(X5|X6|X7|M14)$/.test(calcul.module) || niveau.palier >= 9; // (lot 3e-B : deux solutions de signes contraires, « □𝑥² □𝑥 □ »)
-            assert.ok(calcul.attendus.every(v => (t3 ? Number.isFinite(v) : Number.isInteger(v)) && (v >= 0 || t3 || cle === "L2-5" || cle === "L2-6")), calcul.texte); // (lot 4e-B2 : « □𝑥 + (□) », l'élève tape le signe)
+            assert.ok(calcul.attendus.every(v => (t3 ? Number.isFinite(v) : Number.isInteger(v)) && (v >= 0 || t3 || cle === "L2-5" || cle === "L2-6" || cle === "L5-2") || cle === "N2-4" && calcul.attendus.every(Number.isFinite)), calcul.texte); // (lot 4e-B2 : « □𝑥 + (□) », l'élève tape le signe)
             assert.ok(CORE.estJuste(calcul, CORE.lireReponseDe(calcul, calcul.ecrite), calcul.ecrite), calcul.texte);
             // (Lot 5e-C2b : le calcul littéral, une clé du collège ; lot 4e-B1 : encadrer une racine.)
-            assert.match(calcul.cle, /^(L2|X3|X5|X6|M14|P3|P4|P5|L1|E1|R8)$/.test(calcul.module) || niveau.palier >= 9 ? new RegExp(`^${cle}-\\w+$`) : new RegExp(`^${cle}(-(\\d+(d\\d)?|x|q))+$`), "clé stable, sans texte libre");
+            // (Lot « heures et durées » : « H1-6-7h43p52min… », les unités dans la clé.)
+            assert.match(calcul.cle, /^(H1|L2|X3|X5|X6|M14|P3|P4|P5|L1|E1|R8)$/.test(calcul.module) || niveau.palier >= 9 || /^(N1-[5-8]|N2-[1-4]|M15-[12]|E4-|L5-|A1-3$)/.test(cle) /* (lot « les étoiles qui manquent ») */ ? new RegExp(`^${cle}-\\w+$`) : new RegExp(`^${cle}(-(\\d+(d\\d)?|x|q))+$`), "clé stable, sans texte libre");
             if (textes.has(calcul.cle)) assert.equal(textes.get(calcul.cle), calcul.texte, "une clé = un seul calcul");
             textes.set(calcul.cle, calcul.texte);
             return;
@@ -618,7 +623,7 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
           if (fraction) assert.ok(!Number.isInteger(calcul.reponse) && /^\d+\/\d+$/.test(calcul.ecrite), `${cle} : une fraction (${calcul.texte})`);
           if (!CORE.virguleDe(calcul) && !fraction) assert.ok(Number.isInteger(calcul.reponse), `${cle} : réponse entière (${calcul.texte})`);
           if (!fraction) assert.ok(CORE.decimalesDe(calcul.reponse) <= 3, `${cle} : au plus 3 décimales (${calcul.texte})`);
-          assert.match(calcul.cle, new RegExp(`^${cle}(-(\\d+(d\\d)?|x|q))+$`), "clé stable, sans texte libre");
+          assert.match(calcul.cle, new RegExp(`^${cle}(-(\\d+(d\\d)?|x|q|r))+$`), "clé stable, sans texte libre");
           // (Lot V2b : ou un encadrement, « □ < 30/9 < □ », ses deux entiers.)
           assert.equal((calcul.texte.replace("□/□", "□").match(/□/g) || []).length, CORE.aEncadrementACases(calcul.texte) ? 2 : 1, "une seule case par calcul (ou une fraction à deux cases)");
           if (textes.has(calcul.cle)) assert.equal(textes.get(calcul.cle), calcul.texte, "une clé = un seul calcul");
@@ -642,7 +647,7 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
     // (Lot V2 « les étoiles coupées » : les étoiles par cœur coupées n'ont
     // que leurs faits — PETITES.)
     // (Lot V2b : les dixièmes et les centièmes n'ont plus que le décimal à trouver.)
-    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 30, "P6-2": 12, "T1-2": null}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs ; lot « les mots du programme » : + 10 « La racine carrée de … », 30)
+    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 30, "P6-2": 12, "T1-2": null, "M1-14": 30}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs ; lot « les mots du programme » : + 10 « La racine carrée de … », 30)
     assert.ok(textes.size > 30 || (cle in peu && (peu[cle] === null || textes.size === peu[cle])), `${cle} : des tirages variés (${textes.size})`);
   });
   assert.notDeepEqual(CORE.genererSerie("A5-2", {graine: 1}), CORE.genererSerie("A5-2", {graine: 2}));
@@ -1218,11 +1223,11 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
   const noms = id => CORE.moduleDe(id).niveaux.map(n => avecEspaces(CORE.nomCompetence(id, n.n)));
   // (Lot K1b : « Compléments à 1 000 » dit ce qu'il pose, choix de Gwenaël du 26/11 ; les moitiés du CE1 à la fin.)
   assert.deepEqual(noms("A2"), ["Compléments à la dizaine", "Compléments à 100 : dizaines", "Compléments à 100", "Compléments à une centaine, à 1 000 : dizaines", "Compléter jusqu’à une centaine, un millier", "Compléments à la dizaine : à 3 chiffres"]);
-  assert.deepEqual(noms("A5"), ["ajouter 9", "ajouter 19, 29, 39", "ajouter 8, 18, 28, 38", "ajouter 48, 49… 98, 99", "ajouter 9 : à 3 chiffres"], "sans nom court, le titre du niveau (relecture 2 : en mots d'élève)");
+  assert.deepEqual(noms("A5"), ["ajouter 9", "ajouter 19, 29, 39", "ajouter 8, 18, 28, 38", "ajouter 48, 49… 98, 99", "ajouter 9 : à 3 chiffres", "Ajouter 19, ajouter 29"], "sans nom court, le titre du niveau (relecture 2 : en mots d'élève)");
   assert.deepEqual(noms("A10"), ["Ajouter un chiffre sans passage", "Ajouter un chiffre en passant la dizaine", "Ajouter un chiffre en passant la centaine", "Ajouter un chiffre sans passage : à 3 chiffres", "Ajouter un chiffre en passant la dizaine : à 3 chiffres"]);
   assert.deepEqual(noms("A11"), ["Retrancher un chiffre sans passage", "Retrancher un chiffre d’une dizaine", "Retrancher un chiffre en passant la centaine", "Retrancher un chiffre en passant la dizaine"]);
   assert.deepEqual(noms("A3"), ["Ajouter, retirer des dizaines", "Dizaines entières en passant la centaine", "Dizaines, centaines : nombres à 4 chiffres", "Milliers dans les grands nombres", "Dizaines, centaines entières sans passage"]);
-  assert.deepEqual(noms("M2"), ["× 10, × 100", "× 1 000, trous, divisions"]);
+  assert.deepEqual(noms("M2"), ["× 10, × 100", "× 1 000, trous, divisions", "Un nombre × 10"]);
   assert.deepEqual(noms("D2"), ["Décimal × 10", "Décimal × 10, × 100, × 1 000", "Décimal : zéros à écrire", "Décimal : trous"]);
   assert.equal(CORE.nomCompetence("A2", 9), "");
   // Chaque compétence construite a un nom différent : le bilan les nomme sans le module.
@@ -1262,7 +1267,9 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
     const sortes = CORE.sortesDe(`${fiche.id}-${niveau.n}`);
     // (Lot 3e-A : « Multiplier et diviser des puissances », quatre sortes et
     // son cas rare, « le résultat 0 », une sorte à part — cinq.)
-    assert.ok(sortes.length >= 2 && sortes.length <= (["X7-3", "E1-4", "N2-2"].includes(`${fiche.id}-${niveau.n}`) ? 5 : 4), `${fiche.id}-${niveau.n} : ${sortes.length} sortes`);
+    // (Lot « heures et durées » : les deux étoiles par cœur n'ont que leurs faits, en deux sortes : une durée, dans une durée.)
+    if (["H1-1", "H1-8"].includes(`${fiche.id}-${niveau.n}`)) { assert.equal(sortes.length, 2); return; }
+    assert.ok(sortes.length >= 2 && sortes.length <= (["X7-3", "E1-4", "N2-2", "X1-3", "L2-5"].includes(`${fiche.id}-${niveau.n}`) ? 5 : 4), `${fiche.id}-${niveau.n} : ${sortes.length} sortes`);
     assert.ok(sortes.every(sorte => sorte.nom), `${fiche.id}-${niveau.n} : chaque sorte a un nom`);
   });
   // (Lot 3e-A : plus aucun module réservé — le contrôle « un module pas construit n’a pas de test » est retiré.)
@@ -1272,7 +1279,7 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
   // (Lot K1b : au CP jusqu'à 10, jusqu'à 20 ; les moitiés du haut à la fin du module.)
   // (Lot V2 : les dizaines, les centaines, 150… 2 500 et 120… 180 ont leur étoile.)
   assert.deepEqual(noms("M1"), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20", "Doubles en découpant", "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers",
-    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90", "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires"]);
+    "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90", "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]);
 });
 
 test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile au plus dur dans chaque écriture, puis le plus dur de chaque sorte, jamais ceux de J'apprends", seul(2, () => {
@@ -1545,6 +1552,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       } else if (fiche.id === "A5" ?c.donnees.n + c.donnees.a <= 100 : fiche.id === "A6" ? c.donnees.n <= 100 : fiche.id === "A2" ? c.donnees.cible <= 100 : Math.max(c.donnees.n, c.donnees.m) <= 100) {
         assert.equal(m.outil, "perles", `${cle} : ${c.texte}`);
         const etats = AIDES.etatsDe(m.depart);
+        // (Lot « faisable de tête », 23/12 : 93 − 79 part de 79 et avance jusqu'à 93, comme la droite ; le total est 93.)
+        const avance = cle === "A7-2" && c.donnees.d < 0 && etats.reduce((s, v) => s + v, 0) === -c.donnees.d;
         m.gestes.forEach(geste => {
           const attendu = AIDES.gesteAttendu(etats, geste);
           assert.ok(attendu.rangees.length >= 1, `${cle} : ${c.texte} — le geste ${geste} a une rangée`);
@@ -1552,7 +1561,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
           etats[attendu.rangees[0]] += attendu.ecart;
           assert.ok(etats[attendu.rangees[0]] >= 0 && etats[attendu.rangees[0]] <= 10, `${cle} : ${c.texte} — la rangée garde de 0 à 10 perles`);
         });
-        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
+        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : avance || c.forme === "retire" /* (13 − □ = 7 : 13 perles, j'en retire jusqu'à 7) */ ? c.donnees.n : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
       } else {
         assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
@@ -1617,8 +1626,8 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       assert.doesNotMatch(AIDES.decrireTableau(a.represente.image), new RegExp(`, ${CORE.formaterNombre(a.represente.reponse)}\\.`));
       return;
     }
-    if (["O1", "O2"].includes(fiche.id)) {
-      // (Lot « mots et opérations » : le schéma, sans et avec la réponse.)
+    if (["O1", "O2", "E4", "L5", "H1"].includes(fiche.id)) {
+      // (Lots « mots et opérations », « heures et durées » : le schéma, sans et avec la réponse.)
       assert.equal(a.manipule, null);
       assert.equal(a.represente.outil, "t3-pile");
       assert.notEqual(AIDES.dessinerImage(a.represente.image), AIDES.dessinerImage(a.represente.solution.image), `${cle} : la correction montre la réponse`);
@@ -1700,6 +1709,11 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       // (Lot K1b : au CP, la moitié se coupe en morceaux comme avant, sur un
       // nombre jusqu'à 20 — « moitié de 18 = moitié de 10 + moitié de 8 » ;
       // le double d'un seul morceau, 40 + 40.)
+      if (cle === "M1-14") { // (Lot « les étoiles qui manquent » : le double d'abord, puis une moitié, et 25.)
+        assert.equal(consigne, "moitié de 26 = moitié de 20 + moitié de 6");
+        assert.equal(a.autre.calcul.replace(/[\u202f\u00a0]/g, " "), "3 × 25 = 75 ; 4 × 25 = 100");
+        return;
+      }
       if (["M1-2", "M1-4", "M1-6", "M1-8", "M1-9", "M1-13"].includes(cle)) {
         assert.equal(a.represente.texte.split(" ")[0], "moitié", `${cle} : la leçon sur la moitié`);
         assert.match(consigne, /^moitié de ([\d ]+) = (\1 ÷ 2|moitié de \d+ \+ moitié de \d+|\d+ ÷ 2 \+ \d+ ÷ 2)$/);
@@ -1756,7 +1770,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       assert.equal(cle, "A11-2");
       assert.ok(a.represente.image.ligneDizaine && a.represente.image.lignes.some(l => l.droite.some(m => m.ici)), `${cle} : la case à trouver`);
     } else {
-      assert.equal(a.represente.outil, "droite-sauts");
+      assert.equal(a.represente.outil, "droite-sauts", cle);
       // La droite arrive bien où l'exemple le dit.
       const plan = AIDES.planDroite(a.represente.image);
       const arrivee = plan.valeurs[plan.valeurs.length - 1];
@@ -2018,7 +2032,7 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     "A10-3": c => c.donnees.d > 0 && centaine(c.donnees.n) !== centaine(c.donnees.m),
     "A11-1": c => c.donnees.d < 0 && c.donnees.n % 10 >= -c.donnees.d && c.donnees.n >= 21,
     // (Lot K1b : au CP, depuis une dizaine entière à 2 chiffres seulement ; le reste au CE1.)
-    "A11-2": c => c.donnees.d < 0 && c.donnees.n % 10 === 0 && c.donnees.n >= 20 && c.donnees.n <= 90 && -c.donnees.d <= 9,
+    "A11-2": c => c.donnees.d < 0 && (c.donnees.n % 10 === 0 ? c.donnees.n >= 20 && c.donnees.n <= 90 && -c.donnees.d <= 9 : c.donnees.n >= 11 && c.donnees.n <= 99 && -c.donnees.d <= 2 && c.donnees.n % 10 >= -c.donnees.d), // (lot « les étoiles qui manquent » : et 37 − 2, je recule de 1 ou 2)
     "A11-4": c => c.donnees.d < 0 && c.donnees.n % 10 < -c.donnees.d && centaine(c.donnees.n) === centaine(c.donnees.m) && c.donnees.m >= 11 && (c.donnees.n % 10 !== 0 || c.donnees.n >= 110),
     "A11-3": c => c.donnees.d < 0 && centaine(c.donnees.n) !== centaine(c.donnees.m),
     // (Lot C2 : doubles et moitiés en deux niveaux. Lot K1b : coupés par
@@ -2052,19 +2066,21 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // « moitié de □ = 17 » au CE2.)
     if (["M1-1", "M1-2", "M1-4", "M1-7", "M1-8", "M1-10"].includes(cle)) calculs.splice(0, calculs.length, ...calculs.filter(c => !["trou-double", "moitie-de-trou"].includes(c.forme)));
     // Ce que le calcul demande, sans l'écriture (« 2 × □ = 70 » et « moitié de 70 » sont le même).
-    contenus[cle] = new Set(calculs.map(c => (c.module === "M1" ? `${["double", "double-fois"].includes(c.forme) || c.texte.startsWith("moitié de □") ? "double" : "moitie"}-${c.donnees.n}` : `${c.forme.startsWith("complement") ? "trou " : ""}${c.donnees.n}${c.donnees.d > 0 ? "+" : ""}${c.donnees.d}`)));
+    contenus[cle] = new Set(calculs.map(c => (c.module === "M1" ? `${["double", "double-fois"].includes(c.forme) || c.texte.startsWith("moitié de □") ? "double" : "moitie"}-${c.donnees.n}` : `${c.forme.startsWith("complement") ? "trou " : c.forme === "retire" ? "retire " : ""}${c.donnees.n}${c.donnees.d > 0 ? "+" : ""}${c.donnees.d}`)));
     // A10-3, A11-3 : le passage du millier est là aussi (996 + 7, 1 002 − 7).
     // (Sur l'entraînement seul : les imposés de la validation y sont déjà.)
     const tires = calculs.filter(c => !CORE.niveauDe(cle).niveau.imposes.some(i => i.cle === c.cle));
     if (cle === "A10-3") assert.ok(tires.some(c => c.donnees.m >= 1000), "A10-3 : 996 + 7 aussi");
     if (cle === "A11-3") assert.ok(tires.some(c => c.donnees.n >= 1000), "A11-3 : 1 002 − 7 aussi");
     if (cle === "A11-4") assert.ok(tires.some(c => c.donnees.n % 10 === 0) && tires.some(c => c.donnees.n < 100) && tires.some(c => c.donnees.n > 100 && c.donnees.n % 10), "A11-4 : 730 − 4, 45 − 8, 866 − 8");
-    if (cle === "M1-9") assert.ok([50, 70, 90, 58, 470].every(n => tires.some(c => c.donnees.n === n)), "M1-9 : les moitiés de 50, 70, 90 ; 58 ; 470");
+    if (cle === "M1-9") assert.ok([50, 70, 90, 58, 450].every(n => tires.some(c => c.donnees.n === n)), "M1-9 : les moitiés de 50, 70, 90 ; 58 ; 450") /* (470 est imposé ; il n'est plus tiré en « ÷ 2 ») */;
   });
   const NEUF = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   ["A1", "A10", "A11", "M1"].forEach(id => NEUF.filter(a => contenus[`${id}-${a}`]).forEach(a => NEUF.filter(b => b > a && contenus[`${id}-${b}`]).forEach(b => {
     const communs = [...contenus[`${id}-${a}`]].filter(x => contenus[`${id}-${b}`].has(x));
     // A1 : « 9 − 4 » (niveau 3) et « 4 + 5 » (niveau 1) ne se recoupent pas ; les trous de A1-3 passent 10.
+    // (Lot « les étoiles qui manquent » : « Enlever 1 ou 2 », 45 − 1, à côté de 40 − 6 — voulu, planche validée.)
+    if (id === "A11" && a === 1 && b === 2) { assert.ok(communs.every(x => /-[12]$/.test(x)), communs.join(" ")); return; }
     assert.deepEqual(communs, [], `${id}-${a} et ${id}-${b} : ${communs.slice(0, 5).join(" ")}`);
   })));
 });
@@ -2451,7 +2467,9 @@ test("modules lot 3 : chaque niveau tient sa règle, et ses calculs ne sont pas 
   assert.ok(!lot3("M5-1").some(c => c.forme === "produit" && c.donnees.p === 100));
   // Les écritures de chaque niveau.
   const formes = cle => [...new Set(lot3(cle).map(c => c.forme))].sort();
-  assert.deepEqual(formes("M4-1"), ["division", "trou-egal", "trou-facteur"]);
+  // (Lot « diviser avec les tables » : « ÷ » attend le CE2, en M4-10.)
+  assert.deepEqual(formes("M4-1"), ["trou-egal", "trou-facteur"]);
+  assert.deepEqual(formes("M4-10"), ["division"]);
   assert.deepEqual(formes("M4-3"), ["produit"]);
   assert.deepEqual(formes("M5-1"), ["division", "trou-egal", "trou-facteur"]);
   assert.deepEqual(formes("M5-2"), ["division", "produit", "trou-facteur"]);
@@ -2468,12 +2486,12 @@ test("modules lot 3 : les erreurs connues, reconnues avec leur phrase, sans la r
   const cas = [
     ["M3-1", "6 × 70 = □", 4200, 1], ["M3-1", "6 × 70 = □", 42, 1], ["M3-1", "6 × 70 = □", 480, 2], ["M3-1", "6 × 70 = □", 490, 2], ["M3-1", "6 × 70 = □", 76, 3],
     ["M3-2", "9 × 400 = □", 360, 1], ["M3-3", "900 × 700 = □", 6300000, 1],
-    ["M4-2", "56 ÷ 7 = □", 9, 2], ["M4-1", "12 = 4 × □", 4, 2], ["M4-7", "7 × 8 = □", 63, 1], ["M4-7", "7 × 8 = □", 48, 1], ["M4-7", "7 × 8 = □", 15, 3],
+    ["M4-10", "56 ÷ 7 = □", 9, 2], ["M4-1", "12 = 4 × □", 4, 2], ["M4-7", "7 × 8 = □", 63, 1], ["M4-7", "7 × 8 = □", 48, 1], ["M4-7", "7 × 8 = □", 15, 3],
     ["M5-1", "100 ÷ 25 = □", 5, 2], ["M5-2", "3 × 25 = □", 100, 1], ["M5-2", "3 × 25 = □", 28, 3], ["M5-1", "60 = 4 × □", 14, 2],
     ["M6-1", "4 × 38 = □", 76, 1], ["M6-1", "4 × 38 = □", 304, 2], ["M6-1", "4 × 38 = □", 42, 3],
     ["M6-2", "8 × 26 = □", 52, 1], ["M6-2", "8 × 26 = □", 104, 1], ["M6-2", "8 × 26 = □", 416, 2],
     ["M8-1", "6 × 14 = □", 60, 1], ["M8-1", "6 × 14 = □", 64, 2], ["M8-2", "6 × 47 = □", 240, 1], ["M8-2", "6 × 47 = □", 247, 2], ["M8-2", "6 × 47 = □", 66, 3],
-    ["M8-3", "12 × 42 = □", 420, 1], ["M8-3", "12 × 42 = □", 422, 2]
+    ["M8-3", "12 × 34 = □", 340, 1], ["M8-3", "12 × 34 = □", 342, 2]
   ];
   cas.forEach(([cle, texte, reponse, cause]) => {
     const c = trouver(cle, texte);
@@ -2486,7 +2504,7 @@ test("modules lot 3 : les erreurs connues, reconnues avec leur phrase, sans la r
   assert.equal(phrase("M3-1", "6 × 70 = □", 4200), "4 200 : un rang de trop. 6 × 70 = 6 × 7 × 10 : chaque chiffre de 42 vaut 10 fois plus.");
   assert.equal(phrase("M3-1", "6 × 70 = □", 480), "La table d’abord : combien font 6 × 7 ?");
   assert.equal(phrase("M4-7", "7 × 8 = □", 63), "63, c’est 7 × 9. Ici, c’est 7 × 8 : compte les sauts sur la bande.");
-  assert.equal(phrase("M4-2", "56 ÷ 7 = □", 9), "7 × 9 = 63, pas 56.");
+  assert.equal(phrase("M4-10", "56 ÷ 7 = □", 9), "7 × 9 = 63, pas 56.");
   assert.equal(phrase("M6-1", "4 × 38 = □", 76), "76, c’est 38 × 2 : tu as doublé une fois. × 4, c’est doubler deux fois.");
   assert.equal(phrase("M8-1", "6 × 14 = □", 64), "64 : tu as ajouté 4. Il faut ajouter 4 × 6.");
   assert.equal(phrase("M8-2", "6 × 47 = □", 66), "66 : 47, c’est 40 + 7, pas 4 + 7.");
@@ -2567,7 +2585,8 @@ test("modules lot 3 : M3 change de rang sans « ajouter de zéro » ; les images
   assert.ok(retenir.image.colonnes);
   // (Lot 3a : sur le calcul montré, 8 × 7.)
   // (Lot V2 : la leçon part du nombre manquant, 8 × □ = 56.)
-  assert.equal(avecEspaces(retenir.bilan), "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8 : 56 ÷ 8 = 7. Il y a aussi 8 fois 7 : 56 ÷ 7 = 8.");
+  // (Lot « diviser avec les tables » : sans « ÷ », qui attend le CE2.)
+  assert.equal(avecEspaces(retenir.bilan), "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8, et aussi 8 fois 7.");
 });
 
 // ------------------------------------------------ modules lot 4 (04/11/2026)
@@ -4134,7 +4153,7 @@ test("lot « couverture » : une deuxième façon sous « À retenir », sur A1-
   // 20 » ; la moitié d'une dizaine entière passe de M1-2 à M1-10, et le
   // double d'une dizaine entière est sa leçon ; M1-5 compte en dizaines ;
   // M1-13, la moitié d'une centaine impaire.)
-  assert.deepEqual(avec, ["A11-4", "A3-4", "A5-1", "A5-5", "M1-5", "M1-10", "M1-13", "M10-1", "C3-2", "F5-2", "F11-2"], "les exemples guidés, la fraction-division, les deux de C4a, les quatre du lot K1b, les deux du lot V2");
+  assert.deepEqual(avec, ["A11-4", "A3-4", "A5-1", "A5-5", "M1-5", "M1-10", "M1-13", "M1-14", "M10-1", "C3-2", "F5-2", "F11-2"], "les exemples guidés, la fraction-division, les deux de C4a, les quatre du lot K1b, les deux du lot V2");
   const a1 = CORE.niveauDe("A1-7").niveau.apprends;
   assert.match(a1.bilan, /je passe par le double/);
   assert.match(a1.bilan, /7 \+ 8 = 7 \+ 7 \+ 1 = 15/);
@@ -4411,7 +4430,7 @@ test("lot 7c : les niveaux de la carte v3 (nombre, paliers, types), à leur plac
   // F4-2 passe au CM2 (décision du lot 7c), à la fin de son palier (le 5 depuis le lot K1b).
   const cm2 = CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier === 5);
   // (Lot « la proportionnalité au CM1 et au CM2 » : P7-4 vient après, au bout du CM2.)
-  assert.deepEqual(cm2.slice(-4), ["F4-2", "P7-4", "O5-1", "O5-2"]); // (lot « les petits problèmes » : O5 ferme le CM2)
+  assert.deepEqual(cm2.slice(-5), ["F4-2", "P7-4", "M15-1", "M15-2", "H1-7"]); // (lot « les étoiles qui manquent » : M15 au CM2)
   ["F4-1", "F4-2", "F9-1", "F9-2", "F11-1", "F11-2"].forEach(cle => assert.ok(CORE.ORDRE.includes(cle), cle));
 });
 
