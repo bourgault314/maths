@@ -12,9 +12,10 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const net = t => String(t).replace(/[\s()]/g, "").replace(/\?/g, "□");
 const textes = svg => [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map(m => m[1].replace(/<[^>]+>/g, "").trim());
-// Les 26 étoiles relevées le 23/12.
+// Les 26 étoiles relevées le 23/12, puis les douze du petit lot suivant.
 const ETOILES = ["D13-1", "D9-1", "D9-2", "L2-2", "L2-3", "L2-4", "L2-5", "L2-9", "M10-2", "M12-2", "M12-3", "M7-1", "M7-2", "M7-3",
-  "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1"];
+  "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
+  "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2"];
 const tirage = cle => {
   const vus = new Map();
   for (let g = 1; g <= 12; g += 1) CORE.genererSerie(cle, {graine: g, genre: "entraine", total: 20}).forEach(c => vus.set(c.texte, c));
@@ -34,7 +35,7 @@ const repetitions = (bas, liste) => {
   return liste.map(net).filter(t => t === calcul || (gauche && (t === gauche || t.startsWith(`${gauche}□`) || new RegExp("[=:]" + gauche.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "□?$").test(t))));
 };
 
-test("les 26 étoiles : le dessin ne réécrit pas le calcul de l'encadré du bas", () => {
+test("les 38 étoiles : le dessin ne réécrit pas le calcul de l'encadré du bas", () => {
   ETOILES.forEach(cle => {
     let avant = 0;
     tirage(cle).forEach(c => ecrans(c).forEach(([bas, dessin]) => {
@@ -42,7 +43,9 @@ test("les 26 étoiles : le dessin ne réécrit pas le calcul de l'encadré du ba
       const vus = textes(AIDES.dessinerImage(Object.assign({}, dessin, {calculEnBas: bas, calculEntier: c.texte})));
       assert.deepEqual(repetitions(bas, vus), [], `${cle} : ${bas} | ${vus.join(" | ")}`);
     }));
-    assert.ok(avant > 0, `${cle} : le calcul était répété`);
+    // (M10-1, « 26 × 5 = □ × 10 » : le dessin n'en répétait que « 26 × 5 = » ;
+    // N1-3, L2-8, Q1-4 : fractions et égalités en plusieurs morceaux.)
+    if (!["M10-1", "N1-3", "L2-8", "Q1-4"].includes(cle)) assert.ok(avant > 0, `${cle} : le calcul était répété`);
   });
 });
 
@@ -63,4 +66,26 @@ test("le dessin garde sa hauteur d'une étape à l'autre", () => {
     const net_ = new Set(e.etapes.map((x, i) => hauteur(AIDES.dessinerImage(Object.assign({}, e.dessins[i], {calculEnBas: x.texte, calculEntier: c.texte})))));
     assert.ok(net_.size <= brut.size, `${cle} : ${c.texte} — ${[...brut]} puis ${[...net_]}`);
   }));
+});
+
+test("les pourcentages en une barre : une seule accolade, collée à la barre", () => {
+  ["P3-1", "P4-2", "P4-3"].forEach(cle => tirage(cle).forEach(c => ecrans(c).forEach(([bas, dessin]) => {
+    [dessin, Object.assign({}, dessin, {calculEnBas: bas, calculEntier: c.texte})].forEach(d => {
+      const svg = AIDES.dessinerImage(d);
+      const accolades = [...svg.matchAll(/<path d="M[\d.]+ ([\d.]+) Q[^"]*" fill="none" stroke="#c86a12"/g)];
+      assert.ok(accolades.length <= 1, `${cle} : ${c.texte}, ${bas} : ${accolades.length} accolades`);
+      accolades.forEach(a => assert.ok(Number(a[1]) < 100, `${c.texte} : l'accolade touche la barre`));
+    });
+  })));
+});
+
+test("comparer deux fractions, regrouper : la ligne du calcul s'en va aussi", () => {
+  const compter = (cle, garder) => tirage(cle).filter(garder).forEach(c => ecrans(c).forEach(([bas, dessin]) => {
+    const n = d => textes(AIDES.dessinerImage(d)).length;
+    assert.ok(n(Object.assign({}, dessin, {calculEnBas: bas, calculEntier: c.texte})) < n(dessin), `${cle} : ${c.texte}`);
+  }));
+  // (Dénominateurs différents : « 4/10 ? 7/10 » n'est pas le calcul « 2/5 □ 7/10 », la ligne reste.)
+  const deux = c => c.texte.match(/\d+\/\d+/g) || [];
+  compter("N1-3", c => deux(c).length === 2 && deux(c)[0].split("/")[1] === deux(c)[1].split("/")[1]);
+  compter("M10-1", c => /= □ × 10$/.test(c.texte.replace(/\s/g, " ")));
 });

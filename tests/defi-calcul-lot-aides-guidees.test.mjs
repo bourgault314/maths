@@ -63,9 +63,10 @@ test("les produits de relatifs : toucher, compter, le signe, calculer ; pas de n
   ["R5-1", "R5-3", "R6-1"].forEach(cle => tirage(cle).forEach(c => {
     const e = etapesDe(c);
     const facteurs = c.donnees.facteurs;
-    const guide = Boolean(e && e.sansSigne);
+    const guide = Boolean(e && e.sansSigne && facteurs);
     if (!guide) {
-      // (Les paquets de jetons, les quotients, les sommes gardent leur dessin.)
+      // (Les paquets de jetons et les sommes gardent leur dessin ; les
+      // quotients : le test d'après.)
       if (cle === "R5-3") assert.fail(c.texte);
       return;
     }
@@ -84,8 +85,34 @@ test("les produits de relatifs : toucher, compter, le signe, calculer ; pas de n
     [0, 1].forEach(k => assert.ok(!/[①②③④⑤]|négatif|pair/.test(AIDES.dessinerImage(e.dessins[k])), `${c.texte}, étape ${k + 1}`));
   }));
   assert.ok(vus > 100);
-  // Un quotient garde son dessin.
-  tirage("R5-2").forEach(c => assert.ok(!(etapesDe(c) || {}).sansSigne, c.texte));
+});
+
+test("les divisions de relatifs et le facteur manquant : le même chemin, un seul « ? »", () => {
+  const vus = new Set();
+  ["R5-2", "R6-1"].forEach(cle => tirage(cle).filter(c => c.donnees && c.donnees.connu !== undefined).forEach(c => {
+    const e = etapesDe(c);
+    assert.ok(e && e.sansSigne, c.texte);
+    const {quotient, produit, connu} = c.donnees;
+    const n = [produit, connu].filter(x => x < 0).length;
+    vus.add(`${Boolean(quotient)} ${n}`);
+    assert.equal(e.etapes[0].geste.total, n);
+    assert.equal(e.etapes[1].reponse, n);
+    assert.equal(e.etapes[2].reponse, c.reponse);
+    assert.equal(c.reponse < 0, n % 2 === 1, c.texte);
+    assert.equal(e.etapes[2].signeDevant, c.reponse < 0);
+    assert.equal(e.etapes[2].texte.includes("−□"), c.reponse < 0, e.etapes[2].texte);
+    assert.ok(!/[×÷] −□/.test(espaces(e.etapes[2].texte)), `pas deux signes de suite : ${e.etapes[2].texte}`);
+    const debut = AIDES.dessinerImage(e.dessins[0]);
+    assert.equal((debut.match(/data-geste="/g) || []).length, n);
+    assert.ok(!debut.includes("#c62828"), "rien n'est montré avant le geste");
+    e.dessins.slice(0, 3).forEach((d, k) => {
+      const points = AIDES.dessinerImage(d).match(/>[^<]*\?</g) || [];
+      assert.ok(points.length <= 1, `${c.texte}, étape ${k + 1} : ${points.length} « ? »`);
+    });
+    const fin = AIDES.dessinerImage(e.corrige).replace(/<[^>]+>/g, "");
+    assert.ok(!fin.includes("?") && !fin.includes("distance à zéro"), fin);
+  }));
+  assert.deepEqual([...vus].sort(), ["false 1", "false 2", "true 1", "true 2"]);
 });
 
 test("D14-2 : un produit de deux décimaux prend l'aide en ligne de D12-1", () => {

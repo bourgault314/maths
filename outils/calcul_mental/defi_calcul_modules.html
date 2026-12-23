@@ -6325,12 +6325,11 @@
       // Gwenaël) : l'élève tape dans l'encadré du bas, où le calcul est écrit
       // en grand ; le dessin ne le réécrit pas (`calculEnBas`), il garde son
       // « ? ». Quand il tape dans le dessin ou dans le calcul du haut, rien
-      // ne change. Les 26 étoiles de la page « avant / après » validée le
-      // 23/12 ; douze autres répètent aussi leur calcul (M10-1, N1-1, N1-2,
-      // N1-3, P3-1, P4-2, P4-3, C5-2, L2-8, S1-4, Q1-4, W1-2) : pas encore
-      // montrées à Gwenaël.
+      // ne change. Les 26 étoiles de la page « avant / après », puis les
+      // douze dernières (M10-1 à W1-2), validées le 23/12.
       const CALCUL_UNE_FOIS = new Set(["D13-1", "D9-1", "D9-2", "L2-2", "L2-3", "L2-4", "L2-5", "L2-9", "M10-2", "M12-2", "M12-3",
-        "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1"]);
+        "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
+        "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2"]);
       function pourQuestion(question, image) {
         const etapes = question && question.dessinEtapes;
         if (!image || !question || !question.calcul || (etapes && etapes.tape)) return image;

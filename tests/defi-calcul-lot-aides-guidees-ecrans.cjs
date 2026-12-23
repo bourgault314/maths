@@ -102,6 +102,10 @@ const CAS = [
   ["R5-3", "(−3) × (−2) × (−1) × (−6) × (−2) = □", 5, ["5", "72"], ["", "= −(3 × 2 × 1 × 6 × 2) = −72"], /= − ?72/],
   ["R5-1", "(−1,5) × 9 = □", 1, ["1", "13,5"], ["", "= −(1,5 × 9) = −13,5"], /= − ?13,5/],
   ["R6-1", "−7 × (−3) = □", 2, ["2", "21"], ["", "= 7 × 3 = 21"], /= 21/],
+  ["R6-1", "18 ÷ (−9) = □", 1, ["1", "2"], ["", "= −(18 ÷ 9) = −2"], /= − ?2/],
+  ["R5-2", "−4,5 ÷ (−5) = □", 2, ["2", "0,9"], ["", "= 4,5 ÷ 5 = 0,9"], /= 0,9/],
+  ["R5-2", "□ × (−5) = 15", 1, ["1", "3"], ["", "−3×−5=15"], /− ?3 × \(−5\) = 15/],
+  ["R5-2", "6 × □ = −18", 1, ["1", "3"], ["", "6×−3=−18"], /6 × \(− ?3 ?\) = −18/],
   ["D14-2", "0,3 × 0,2 = □", 0, ["6", "0,06"], ["6", "0,06"], /0,3 × 0,2 = 0,06/]
 ];
 async function toucherNegatifs(p) {
@@ -140,14 +144,15 @@ async function toucherNegatifs(p) {
     for (const [cle, texte, negatifs, reponses, dessins, fin] of CAS) {
       await jouer(`${cle} : ${texte}`, cle, texte, async p => {
         await photo(p, `${cle}-${appareil}-debut`);
+        const mot = /÷|□ ×|× □/.test(texte) ? "nombres" : "facteurs";
         if (negatifs) {
-          assert.equal(await texteDe(p, "#aide > p.consigne"), "Touche les facteurs négatifs.");
+          assert.equal(await texteDe(p, "#aide > p.consigne"), `Touche les ${mot} négatifs.`);
           const faux = await p.$("#aide [data-geste-faux]");
           if (faux) { await faux.click(); await pause(p, 100); assert.equal(await p.$$eval("#aide rect[stroke='#c62828']", x => x.length), 0, "un facteur positif ne se colorie pas"); }
           assert.equal(await toucherNegatifs(p), negatifs, "le nombre de touchers");
           assert.ok(!/[①②③④⑤]/.test(await aideTexte(p)), "pas de numéro avant le compte");
           await pause(p, 1000);
-          assert.equal(await texteDe(p, "#aide > p.consigne"), "Combien de facteurs négatifs ?");
+          assert.equal(await texteDe(p, "#aide > p.consigne"), `Combien de ${mot} négatifs ?`);
           assert.ok(!/[①②③④⑤]/.test(await aideTexte(p)), "pas de numéro pendant le compte");
         }
         const clavier = await haut(p, '#play [data-key="1"]');
@@ -188,7 +193,7 @@ async function toucherNegatifs(p) {
     });
     await jouer("R5-3 : « Je ne sais pas » à chaque étape ; la réponse avec un seul « − »", "R5-3", "7 × (−2) × 4 = □", async p => {
       await p.click("#skip"); await pause(p, 300);
-      assert.equal(await texteDe(p, "#aide > p.consigne"), "Combien de facteurs négatifs ?");
+      assert.equal(await texteDe(p, "#aide > p.consigne"), `Combien de facteurs négatifs ?`);
       await p.click("#skip"); await pause(p, 300);
       assert.equal(await texteDe(p, "#aide > p.consigne"), "1, c’est impair : le produit est négatif.");
       await toucher(p, "12"); await valider(p); await pause(p, 200);
