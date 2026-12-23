@@ -32452,9 +32452,9 @@
   }), hdNiveau({
     n: 2, nom: "Quarts d’heure et demi-heures", palier: 2, parts: [1, 1, 1, 1],
     imposes: ["De 15 h 45 à 16 h 15 : □ min"],
-    montre: "De 8 h 30 à 8 h 45 : □ min", ecris: "De 14 h 15 à 14 h 45 : □ min",
-    consigne: "L’heure ne change pas : de 30 à 45.",
-    bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 8 h 30 à 8 h 45, il y a 15 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min."
+    montre: "De 15 h 45 à 16 h 15 : □ min", ecris: "De 16 h 30 à 17 h 30 : □ min",
+    consigne: "Je vais d’abord à 16 h, puis à 16 h 15.",
+    bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min."
   }), hdNiveau({
     n: 3, nom: "Des heures aux minutes", palier: 3, parts: [1, 1],
     imposes: ["130 min = □ h □ min"],
