@@ -2722,3 +2722,4 @@ dialog.dcp-tableau:focus { outline: none; }
 .ck-classe-ligne:disabled .ck-classe-fleche { visibility: hidden; }
 /* (Un nom d'étoile long, en 6e au téléphone : la page débordait de 19 px.) */
 #series-projeter-choix { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 620px) { .pj-gestes { gap: 0; } .pj-gestes .pt-lien { padding: 0 5px; font-size: .85rem; } }
