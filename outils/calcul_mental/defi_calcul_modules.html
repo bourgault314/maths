@@ -9726,6 +9726,7 @@
         // (Lot « les dernières aides », F, planche 22 : la notation
         // scientifique — l'exposant d'abord, dans la case du calcul.)
         const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);
+        question.faconMontree = facon || null;
         if (etapes) {
           question.dessinEtapes = etapes;
           question.tapes = [];
@@ -9736,7 +9737,7 @@
           // carte garde la mise en page d'un calcul avec son dessin.)
           if (!etapes.enBas) carte.classList.add("ecrit");
           renderEtapesQuestion(question);
-          montrerImage(pourQuestion(question, etapes.dessins[0]));
+          montrerImage(pourQuestion(question, quiSeRemplit(question, etapes.dessins[0])));
           memeGabarit(question, $("aide").querySelector(":scope > svg"));
           majGesteQuestion(question);
           if (etapes.garderTapes) renderInlineAnswer();
@@ -9751,13 +9752,13 @@
         // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
         // dessin, à la place du « ? » qui vaut sa case.)
         } else {
-          montrerImage(pourQuestion(question, CORE.avecMiroirs(question.calcul, facon || aide)));
+          const image = CORE.avecMiroirs(question.calcul, facon || aide);
+          montrerImage(pourQuestion(question, AIDES.dessinQuiSeRemplit(image, facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul), question.calcul, CORE.miroirsDEtape)));
           if ($("aide").querySelector("svg[data-point-en-cours]")) renderInlineAnswer();
         }
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
         // suivant du même cas montre l'autre façon.)
         question.outilMontre = CORE.outilDe(facon || (etapes ? etapes.dessins[0] : aide));
-        question.faconMontree = facon || null;
         if (Number.isInteger(question.cas) && state.serie) (state.serie.outilDuCas = state.serie.outilDuCas || {})[question.cas] = question.outilMontre;
         if (state.serie && state.serie.genre === "apprends" && question.role === "dessin") majBoutonTour(question);
       }
@@ -10069,7 +10070,8 @@
         const chiffres = (state.answer || "").replace(/[^0-9]/g, "");
         cases.forEach(texte => {
           const chiffre = chiffres[Number(texte.dataset.ordre)] || "";
-          texte.textContent = chiffre;
+          if (texte.dataset.vide === undefined) texte.dataset.vide = texte.textContent;
+          texte.textContent = chiffre || texte.dataset.vide;
           texte.setAttribute("class", `dc-tf-a-remplir${chiffre ? " a-texte" : ""}${chiffre && status ? ` ${status}` : ""}`);
         });
       }
@@ -10141,6 +10143,16 @@
             if (etapeEnCours(question) === etape && state.serie && state.serie.questions[state.serie.index] === question) avancerEtapeQuestion(question, true);
           }, 700);
         });
+      }
+      // Le dessin de l'étape en cours : son « ? » se remplit pendant la frappe.
+      function quiSeRemplit(question, dessin) {
+        const etapes = question.dessinEtapes;
+        const etape = etapes && etapes.etapes[question.etape];
+        if (!etape || etapes.tape || etape.geste || etape.choix) return dessin;
+        const derniere = question.etape === etapes.etapes.length - 1;
+        const facon = question.faconMontree;
+        return AIDES.dessinQuiSeRemplit(dessin, etapes.dessins[question.etape + 1] || (facon ? CORE.imageDeFacon(question.calcul, facon) : CORE.imageDe(question.calcul)),
+          derniere ? {texte: question.calcul.texte, reponse: question.calcul.reponse, ecrite: question.calcul.ecrite} : etape, CORE.miroirsDEtape, etapes.etapes.slice(0, question.etape).map(e => e.reponse));
       }
       const avecTapes = (question, dessin, fin = null) => (dessin && question.dessinEtapes && question.dessinEtapes.garderTapes
         ? Object.assign({}, dessin, {tapes: [...(question.tapes || []), ...(fin !== null ? [fin] : [])]}) : dessin);
@@ -10374,7 +10386,7 @@
         }
         // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
         const premier = question.dessinEtapes.premier;
-        majDessinQuestion(avecGestes(question, avecTapes(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier)));
+        majDessinQuestion(avecGestes(question, avecTapes(question, juste ? quiSeRemplit(question, question.dessinEtapes.dessins[question.etape]) : Array.isArray(premier) ? premier[question.etape] : premier)));
         majGesteQuestion(question);
         if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();

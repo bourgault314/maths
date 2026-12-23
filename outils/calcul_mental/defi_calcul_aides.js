@@ -1514,7 +1514,9 @@
     const cachee = o.masque && !o.etiquetteTrouvee && o.etiquetteCachee;
     // Dans J'écris, la pilule a déjà la largeur de « × 100 » : rien ne bouge
     // quand l'élève l'écrit.
-    const lw = (cachee ? "× 10 ?" : "etiquetteTrouvee" in o ? o.etiquette || `${o.operation} ${nombre(o.p)}` : etiquette).length * 10 + 18;
+    const lw = (cachee ? "× 10 ?" : "etiquetteTrouvee" in o ? o.etiquette || `${o.operation} ${nombre(o.p)}`
+      // (Dans l'aide, le « ? » se remplit : la place d'un « × 1 000 ».)
+      : etiquette.endsWith("?") ? `${o.operation} ${nombre(Math.max(1000, o.p))}` : etiquette).length * 10 + 18;
     const marge = lw + 10;
     const gaucheEtiquette = plan.k < 0;
     const W = B * 2 + n * C + (n - 1) * E + marge;
@@ -1596,11 +1598,11 @@
       const [bx, by, bw, bh, taille] = cachee ? [gx + aw + 1, yc - 12, 18, 15, 12] : [gx + aw + 2, yc - 9, Math.max(22, lw - aw - 18), 18, 14];
       // (Le nombre tapé ne s'y écrit que s'il tient dans la case : la pilule
       // garde sa largeur, le dessin ne bouge pas.)
-      const tient = Array.from(nombre(o.p).replace(/\s/g, "")).length * taille * 0.6 <= bw - 4;
+      const tient = Array.from(nombre(o.p).replace(/\s/g, "")).length * taille * 0.6 <= bw + 4;
       const miroir = remplir === "etiquette" && tient ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
       return s + `<text x="${gx}" y="${yc + 6}" font-size="16" fill="#0755b8">${avant}</text>`
-        + `<rect data-cherche="" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#fff" stroke="#0755b8" stroke-width="2"/>`
-        + `<text${miroir} x="${bx + bw / 2}" y="${by + bh - 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="#0755b8"></text></svg>`;
+        + `<rect data-cherche="" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="none"/>`
+        + `<text${miroir} x="${cachee ? bx + bw / 2 : bx + 3}" y="${by + bh - 3}" text-anchor="${cachee ? "middle" : "start"}" font-size="${taille}" font-weight="800" fill="#0755b8"></text></svg>`;
     }
     s += `<text x="${lx}" y="${yHaut + R + G / 2 + 6}" text-anchor="middle" font-size="16"${verte ? ' font-weight="700"' : ""} fill="${verte ? "#147447" : "#0755b8"}">${cachee ? cachee.replace(/\^(.+)$/, (_, e) => `<tspan dy="-6" font-size="12" font-weight="800">${e}</tspan>`) : etiquette}</text>`;
     return s + "</svg>";
@@ -1612,7 +1614,7 @@
   // pilule). Les autres cases restent vides. Le dessin n'est pas changé.
   function avecCasesARemplir(dessin, reponse, texte) {
     const r = Number(reponse);
-    if (!dessin || typeof dessin !== "object" || (!Number.isFinite(r) && !/□\/□/.test(String(texte || "")))) return dessin;
+    if (!dessin || typeof dessin !== "object" || (!Number.isFinite(r) && !Array.isArray(reponse) && !/□\/□/.test(String(texte || "")))) return dessin;
     const meme = v => Number.isFinite(Number(v)) && Math.abs(Number(v) - r) < 1e-9;
     const voir = x => {
       if (Array.isArray(x)) { const y = x.map(voir); return y.some((v, i) => v !== x[i]) ? y : x; }
@@ -1663,7 +1665,17 @@
       if (x.outil === "t3-pile" && Array.isArray(x.blocs)) {
         // (Aucun morceau cherché ne vaut la réponse : la pile reste telle
         // quelle — les miroirs V9 de la page gardent la main.)
-        const y = Object.assign({}, x, {remplir: r});
+        // (Deux questions qui ont la même réponse : la première seulement.)
+        const rangs = [];
+        const chercher = v => {
+          if (Array.isArray(v)) v.forEach(chercher);
+          else if (v && typeof v === "object") {
+            if (Number.isInteger(v.cache) && v.cache >= (x.trouves || 0) && v.vu !== undefined && t3MemeValeur(v.vu, r)) rangs.push(v.cache);
+            Object.values(v).forEach(chercher);
+          }
+        };
+        chercher(x.blocs);
+        const y = Object.assign({}, x, {remplir: r}, rangs.length ? {remplirCache: Math.min(...rangs)} : {});
         return t3Pile(y).includes('data-case="seul"') ? y : x;
       }
       if (x.outil === "numeration" && Array.isArray(x.lignes)) {
@@ -1696,12 +1708,89 @@
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
         return Object.assign({}, x, {remplir: cherchees === 1});
       }
+      if (x.outil === "droite-relatifs" && x.masque && !x.fini) {
+        const cherche = x.oppose ? -x.n : x.trouDepart ? x.depart : x.trouSaut ? null : x.arrivee;
+        return cherche !== null && meme(cherche) ? Object.assign({}, x, {remplir: true}) : x;
+      }
+      if (x.outil === "fois-fraction" && !(x.montre && !(x.apres && x.apres.cache))) {
+        const lu = v => Number(String(v).replace(/\s/g, "").replace(",", "."));
+        const ici = x.cache ? x[x.cache[0] === "g" ? "gauche" : "droite"][x.cache[1] === "n" ? 0 : 1] : null;
+        const remplir = !x.montre && ici !== null && (x.haut || x.bas) && meme(lu(ici)) ? "case"
+          : x.apres && x.apres.cache && meme(lu(x.apres.texte)) ? "apres" : "";
+        return remplir ? Object.assign({}, x, {remplir}) : x;
+      }
+      if (x.outil === "meme-ecart" && x.masque) {
+        const etape = x.etape || 0;
+        return (etape === 0 && meme(Math.abs(x.d - x.b))) || (etape === 1 && meme(x.r)) ? Object.assign({}, x, {remplir: true}) : x;
+      }
+      if (x.outil === "paquets" && x.masque && x.cherche === "les deux" && !x.construit) {
+        const etape = x.etape || 0;
+        return (etape < 2 && meme(x.q)) || etape === 2 ? Object.assign({}, x, {remplir: true}) : x;
+      }
       let change = false;
       const copie = {};
       Object.keys(x).forEach(k => { copie[k] = voir(x[k]); if (copie[k] !== x[k]) change = true; });
       return change ? copie : x;
     };
     return voir(dessin);
+  }
+
+  // Le dessin d'une question à étapes (Gwenaël, 23/12/2026 : « quand il écrit
+  // son nombre, ça remplace là-haut ») : le « ? » qui vaut la réponse de
+  // l'étape se remplit pendant la frappe. Un « ? » qui ne la vaut pas reste
+  // tel quel. `apres` : le dessin de l'étape suivante ; `parLeSuivant` :
+  // CORE.miroirsDEtape, qui y lit où la réponse s'écrit ; `avant` : les
+  // réponses des étapes déjà faites (null : pas d'étapes).
+  // Une chaîne d'égalités à deux « ? » différents (« = 1 ÷ 2^? = 2^? ») : à
+  // chaque étape le sien ; ceux d'avant sont écrits, ceux d'après attendent.
+  // Une pile de lignes : un nombre déjà trouvé à l'étape d'avant est écrit.
+  function unPointALaFois(dessin, reponse, avant) {
+    const vaut = (vu, r) => Number(String(vu).replace("−", "-").replace(",", ".").replace(/[𝑥²³]+$/u, "")) === Number(r);
+    if (dessin && dessin.outil === "t3-pile" && dessin.masque && !dessin.fini && Number.isInteger(dessin.trouves)) {
+      const cherches = [];
+      const chercher = v => {
+        if (v && typeof v === "object") {
+          if (Number.isInteger(v.cache) && v.vu !== undefined) cherches.push(v);
+          Object.values(v).forEach(chercher);
+        }
+      };
+      chercher(dessin.blocs);
+      const reste = avant.slice();
+      let trouves = dessin.trouves;
+      for (const cache of [...new Set(cherches.map(m => m.cache))].filter(c => c >= trouves).sort((x, y) => x - y)) {
+        const {vu} = cherches.find(m => m.cache === cache);
+        const rang = reste.findIndex(r => vaut(vu, r));
+        const encore = cherches.some(m => m.cache > cache && vaut(m.vu, reponse));
+        if (rang < 0 || (vaut(vu, reponse) && !encore)) break;
+        reste.splice(rang, 1);
+        trouves = cache + 1;
+      }
+      return trouves > dessin.trouves ? Object.assign({}, dessin, {trouves}) : dessin;
+    }
+    if (!dessin || dessin.outil !== "fractions-chaine" || !dessin.masque || dessin.fini || dessin.trouves) return dessin;
+    const caches = (dessin.lignes || []).flat().filter(m => m && m.exp === "?" && m.expCache === 0 && m.expVu !== undefined);
+    const valeurs = [...new Set(caches.map(m => m.expVu))];
+    const rang = valeurs.findIndex(v => Number(v.replace("−", "-")) === Number(reponse));
+    if (valeurs.length < 2 || rang < 0) return dessin;
+    return Object.assign({}, dessin, {trouves: rang, unSeul: true,
+      lignes: dessin.lignes.map(l => l.map(m => (caches.includes(m) ? Object.assign({}, m, {expCache: valeurs.indexOf(m.expVu)}) : m)))});
+  }
+  const SE_REMPLIT = /class="(?:dc-miroir|dc-tf-a-remplir)/;
+  function dessinQuiSeRemplit(dessin, apres, etape, parLeSuivant, avant = null) {
+    const unSeul = avant ? unPointALaFois(dessin, etape && etape.reponse, avant) : dessin;
+    if (unSeul !== dessin) {
+      dessin = unSeul;
+      apres = Object.assign({}, unSeul, {trouves: unSeul.trouves + 1});
+    }
+    if (!dessin || !etape) return dessin;
+    const seul = d => Object.assign({}, d, {seulPoint: true});
+    if (SE_REMPLIT.test(dessinerImage(dessin))) return seul(dessin);
+    const essais = [() => avecCasesARemplir(dessin, etape.reponse, etape.texte), () => (apres ? parLeSuivant(dessin, apres, etape) : dessin)];
+    for (const essai of essais) {
+      const autre = essai();
+      if (autre !== dessin && SE_REMPLIT.test(dessinerImage(autre))) return seul(autre);
+    }
+    return dessin;
   }
 
   // Le même tableau, en mots, pour un lecteur d'écran (sans la réponse
@@ -5885,7 +5974,9 @@
       // une case pas encore atteinte, vide, sans « ? ».)
       if (place === o.cache && !o.montre && o.tapeIci) return caseATaper(x - 24, y - 30, 48, 40, taille);
       if (place === o.cache && !o.montre && o.tapeVide) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
-      if (place === o.cache && !o.montre) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/>${kConnu ? `<text x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>` : ""}`;
+      // (Gwenaël, 23/12 : le « ? », sans case ; ce qu'il tape le remplace.)
+      if (place === o.cache && !o.montre && kConnu) return `<text${o.remplir === "case" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : ""} x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>`;
+      if (place === o.cache && !o.montre) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
       return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${place === o.cache && o.trouve ? vert : encre}">${nombre(v)}</text>`;
     };
     const fraction = (x, [n, d], cote) => {
@@ -5920,7 +6011,7 @@
       const xe = xd + 55, xv = xd + 75 + vw / 2;
       s += `<text x="${xe}" y="${yb + 10}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${encre}">=</text>`;
       s += o.apres.cache
-        ? `<rect x="${xv - 30}" y="${yb - 17}" width="60" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/><text x="${xv}" y="${yb + 10}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>`
+        ? `<text${o.remplir === "apres" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : ""} x="${xv}" y="${yb + 10}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>`
         : `<text x="${xv}" y="${yb + 10}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${o.apres.trouve ? vert : encre}">${o.apres.texte}</text>`;
     }
     const lire = ([n, d], cote) => nomFraction(`${cote}n` === o.cache && !o.montre ? "?" : n, `${cote}d` === o.cache && !o.montre ? "?" : d);
@@ -6210,7 +6301,7 @@
     s += `<text x="${cx.toFixed(1)}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="${/^[×÷−+=()]$/.test(m.t) ? 500 : 800}" fill="${m.couleur || chaineCouleur(etat)}">${texte}</text>`;
     if (m.exp !== undefined) {
       const ee = chaineEtat(o, m.expCache);
-      const e = ee === "cherche" ? "?" : m.expVu !== undefined ? m.expVu : m.exp;
+      const e = ee === "cherche" ? (o.unSeul && m.expCache > o.trouves ? "" : "?") : m.expVu !== undefined ? m.expVu : m.exp;
       const lt = chaineLargeur(texte, taille);
       s += `<text x="${(cx + lt / 2 + (m.entoure ? 10 : 1)).toFixed(1)}" y="${(y - taille * .48).toFixed(1)}" font-size="${chaineExpTaille(taille)}" font-weight="800" fill="${chaineCouleur(ee)}">${e}</text>`;
     }
@@ -6677,7 +6768,8 @@
     if (!sansReste) {
       s += `<rect x="${xr}" y="${y}" width="${wr}" height="${rang}" fill="${o.r ? "url(#dc-hachures-reste)" : "#fff"}" stroke="#143451" stroke-width="2.5" stroke-dasharray="${o.r ? "none" : "6 4"}"/>`;
       // (Le reste n'a sa case « ? » qu'à son étape, et s'y écrit en tapant.)
-      if (!(construit && !qVu)) s += construit && !rVu ? miroirSvg(pastille(xr + wr / 2, y + rang / 2, "?", etatR, 19), 1) : pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
+      const unSeul = construit || deux;
+      if (!(unSeul && !qVu)) s += !rVu && (construit || o.remplir) ? miroirSvg(pastille(xr + wr / 2, y + rang / 2, "?", etatR, 19), 1) : pastille(xr + wr / 2, y + rang / 2, rVu ? nombre(o.r) : "?", etatR, 19);
     }
     if (echelle) {
       for (let i = 1; i <= o.q; i += 1) {
@@ -6688,7 +6780,7 @@
     }
     // Sous les parts : combien de parts, et combien elles font.
     if (construit && !qVu) s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, nombre(o.q * o.d), false, true);
-    else s += accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)} = ${pVu ? nombre(o.q * o.d) : "?"}`, cache && !(pVu && qVu), cache && pVu && qVu);
+    else s += (svg => (deux && !qVu && o.remplir ? svg.replace(">? ×", '><tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan> ×') : svg))(accolade(x0 + 2, xr - 2, y + rang + 4 + bas, `${qVu ? nombre(o.q) : "?"} × ${nombre(o.d)}${pVu ? ` = ${nombre(o.q * o.d)}` : deux ? "" : " = ?"}`, cache && !(pVu && qVu), cache && pVu && qVu));
     if (!sansReste) s += `<text x="${xr + wr / 2}" y="${y + rang + 26 + bas}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">reste</text>`;
     return s + "</svg>";
   }
@@ -7071,7 +7163,7 @@
       let t = `<path class="dc-croix" d="M${xv - 7} ${y - 7} L${xv + 7} ${y + 7} M${xv - 7} ${y + 7} L${xv + 7} ${y - 7}" fill="none" stroke="${trouve ? REL.trouve : REL.bleu}" stroke-width="3.4" stroke-linecap="round"/>`;
       const entier = Math.abs(v - Math.round(v)) < 1e-9;
       const surAxe = entier && (v === 0 || Math.round(v) % sautEntiers === 0);
-      if (c) t += pastille(X(v), y + 52, "?", "cherche", 18);
+      if (c) t += o.remplir ? miroirSvg(pastille(X(v), y + 52, "?", "cherche", 18), "seul") : pastille(X(v), y + 52, "?", "cherche", 18);
       else if (!surAxe) t += pastille(X(v), y + 52, relatif(v), trouve ? "trouve" : "", 16);
       return t;
     };
@@ -8328,7 +8420,7 @@
       // en J'écris, celle qui vaut la réponse de la ligne — `o.remplir` —
       // écrit ce que l'élève tape.)
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
-      if (etat === "cherche" && texte === "□" && o.remplir !== undefined && t3MemeValeur(m.vu !== undefined ? m.vu : m.t, o.remplir)) {
+      if (etat === "cherche" && texte === "□" && o.remplir !== undefined && (o.remplirCache === undefined || m.cache === o.remplirCache) && t3MemeValeur(m.vu !== undefined ? m.vu : m.t, o.remplir)) {
         spans += `<tspan class="dc-miroir" data-case="seul" data-vide="□"${m.exp ? ` font-size="${petit}"` : ""} fill="${chaineCouleur(etat)}">□</tspan>`;
         largeur += chaineLargeur("□", m.exp ? petit : taille);
         return;
@@ -10921,7 +11013,7 @@
         + `<text x="${x}" y="146.5" text-anchor="middle" font-size="19" font-weight="700" fill="${couleur === "#9fb6c6" ? encre : couleur}">${texte}</text>`;
     };
     s += boite(xb, nombre(o.b), "#9fb6c6") + boite(xdd, nombre(o.d), "#9fb6c6") + boite(xa, nombre(o.a), "#9fb6c6");
-    s += etape >= 2 ? boite(xr, nombre(o.r), o.masque ? vert : encre, o.masque ? "#e5f7eb" : "#fff") : boite(xr, "?", bleu, "#fff", etape === 1 ? 3.5 : 2);
+    s += etape >= 2 ? boite(xr, nombre(o.r), o.masque ? vert : encre, o.masque ? "#e5f7eb" : "#fff") : etape === 1 && o.remplir ? miroirSvg(boite(xr, "?", bleu, "#fff", 3.5), "seul") : boite(xr, etape === 1 ? "?" : "", bleu, "#fff", etape === 1 ? 3.5 : 2);
     const petite = (x1, x2, texte, couleur, active) => {
       const mx = (x1 + x2) / 2;
       const bout = x2 + (x2 < x1 ? 8 : -8);
@@ -10933,8 +11025,9 @@
     if (!o.masque) {
       s += petite(xb, xdd, decalage(true), encre, false) + petite(xa, xr, decalage(true), encre, false);
     } else {
-      s += petite(xb, xdd, decalage(etape >= 1), etape >= 1 ? vert : or, etape === 0);
-      s += petite(xa, xr, decalage(etape >= 1), etape >= 2 ? vert : etape === 1 ? or : pale, etape === 1);
+      const premier = petite(xb, xdd, decalage(etape >= 1), etape >= 1 ? vert : or, etape === 0);
+      s += etape === 0 && o.remplir ? premier.replace("?</text>", '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan></text>') : premier;
+      s += petite(xa, xr, etape >= 1 ? decalage(true) : signe, etape >= 2 ? vert : etape === 1 ? or : pale, etape === 1);
     }
     return s + "</svg>";
   }
@@ -10964,6 +11057,60 @@
   //    nombre, les cases d'un même tableau) ; les cases plus loin (le saut
   //    suivant, la question d'après) restent vides : jamais deux « ? » de
   //    questions différentes.
+  // (Gwenaël, 23/12/2026, 22 h 45 : « Pourquoi le point d'interrogation, tu
+  // l'as mis dans une case ? On peut juste mettre point d'interrogation. »)
+  // La case s'efface autour du « ? » — ou d'une place encore vide :
+  //  - à la fin d'un calcul écrit dans le dessin (« 24 × 10 = ? ») ;
+  //  - dans une fraction, au-dessus ou au-dessous du trait ;
+  //  - sous l'étiquette d'un morceau de rectangle (« 80 × 7 », puis « ? »).
+  // Elle reste quand le « ? » tient la place d'un nombre du dessin : une
+  // part de barre, une case de tableau, l'étiquette d'une droite.
+  // Jamais plusieurs « ? » différents : quand l'un se remplit pendant la
+  // frappe, les autres (la question d'après) attendent leur tour.
+  function seulPointQuiSeRemplit(svg) {
+    if (!SE_REMPLIT.test(svg)) return svg;
+    // (Rien que des places vides : la première à remplir porte le « ? ».)
+    if (!/>[^<]*\?[^<]*<\/(text|tspan)>/.test(svg)) {
+      svg = svg.replace(/<text class="dc-miroir" data-case="\d+" data-vide=""([^>]*)><\/text>/, tout => tout.replace('data-vide=""', 'data-vide="?"').replace("></text>", ">?</text>"));
+    }
+    // (Un « ? » au milieu d'une phrase y reste : sans lui, elle ne se lit plus.)
+    return svg.replace(/<text((?:\s[^>]*)?)>(= )?(?:\?|<tspan([^>]*)>\?<\/tspan>)<\/text>/g, (tout, attributs, egal, dedans) => (/dc-miroir|dc-tf-a-remplir/.test(attributs + (dedans || ""))
+      ? tout : `<text${attributs}>${egal ? "=" : ""}</text>`));
+  }
+  const CADRE_OU_TEXTE = /<rect ([^>]*)\/>|<text([^>]*)>((?:(?!<\/text>).)*)<\/text>/g;
+  const mesureSvg = (attributs, nom) => Number((attributs.match(new RegExp(`(?:^|\\s)${nom}="([-\\d.]+)"`)) || [])[1] || 0);
+  function sansCaseAutourDuPoint(svg, outil) {
+    if (/dc-case-tape/.test(svg)) return svg;
+    const cadres = [];
+    const textes = [];
+    for (const m of svg.matchAll(CADRE_OU_TEXTE)) {
+      if (m[1] !== undefined) {
+        cadres.push({index: m.index, fin: m.index + m[0].length, trait: / ?stroke="(?!none)/.test(m[1]), geste: /data-geste|class=/.test(m[1]),
+          x: mesureSvg(m[1], "x"), y: mesureSvg(m[1], "y"), l: mesureSvg(m[1], "width"), h: mesureSvg(m[1], "height")});
+      } else {
+        const t = m[3].replace(/<[^>]*>/g, "").trim();
+        const large = Array.from(t).length * (mesureSvg(m[2], "font-size") || 16) * .56;
+        const x = mesureSvg(m[2], "x");
+        textes.push({index: m.index, t, x, y: mesureSvg(m[2], "y"), fin: /anchor="end"/.test(m[2]) ? x : /anchor="middle"/.test(m[2]) ? x + large / 2 : x + large});
+      }
+    }
+    const petits = cadres.filter(c => c.trait && !c.geste && c.l >= 12 && c.l <= 132 && c.h >= 12 && c.h <= (outil === "fractions-chaine" ? 80 : 54));
+    // (La chaîne de fractions décale ses lignes : le texte écrit juste après.)
+    const dedans = c => textes.filter(t => outil === "fractions-chaine" ? t.index === c.fin && t.x >= c.x && t.x <= c.x + c.l : t.x >= c.x && t.x <= c.x + c.l && t.y >= c.y && t.y <= c.y + c.h + 4);
+    const effaces = new Set(petits.filter(c => {
+      const lus = dedans(c);
+      if (lus.some(t => t.t !== "" && t.t !== "?")) return false;
+      const milieu = c.y + c.h / 2 + 6;
+      if (outil === "mur-fractions") return lus.some(t => t.t === "?");
+      if (outil === "rectangle" || outil === "fractions-chaine") return true;
+      if (outil === "barre-droite") return cadres.some(g => g !== c && g.l < 80 && g.x <= c.x && g.x + g.l >= c.x + c.l && g.y <= c.y && g.y + g.h >= c.y + c.h);
+      return textes.some(t => /[=≈]$/.test(t.t) && Math.abs(t.y - milieu) < 12 && c.x - t.fin > -16 && c.x - t.fin < 66
+        && !petits.some(p => p !== c && Math.abs(p.y - c.y) < 12 && p.x > t.x && p.x < c.x));
+    }).map(c => c.index));
+    if (!effaces.size) return svg;
+    return svg.replace(CADRE_OU_TEXTE, (tout, cadre, a, b, position) => (effaces.has(position)
+      ? tout.replace(/ (fill|stroke)="[^"]*"/g, ' $1="none"') : tout));
+  }
   const FEUILLE_CHERCHEE = /(<rect data-cherche=""[^>]*\/>)?<(text|tspan)((?:\s[^>]*)?)>([^<]*)<\/\2>/g;
   const estMiroirSeul = attributs => /class="dc-miroir"/.test(attributs) && /data-case="seul"/.test(attributs);
   function pointsDansLeDessin(dessin) {
@@ -10972,7 +11119,8 @@
     let svg = dessin
       .replace(FEUILLE_CHERCHEE, (tout, rect = "", balise, attributs, texte, position) => {
         if (!estMiroirSeul(attributs) || !/^□?$/.test(texte)) return tout;
-        const point = avecPoint.has(position) ? "?" : "";
+        // (Au milieu d'une phrase — « 2 ou ? : le plus près ? » —, jamais un trou.)
+        const point = avecPoint.has(position) || balise === "tspan" ? "?" : "";
         return `${rect}<${balise}${attributs.replace(/data-vide="□?"/, `data-vide="${point}"`)}>${point}</${balise}>`;
       })
       .replace(/data-vide="□"/g, 'data-vide="?"')
@@ -10980,7 +11128,11 @@
     if (/>\?<\/(text|tspan)>/.test(svg)) return svg;
     // Les cases cherchées encore vides : la première et ses voisines collées.
     const nombre = (attributs, nom) => Number((attributs.match(new RegExp(` ${nom}="([-\\d.]+)"`)) || [])[1] || 0);
-    const cases = [...svg.matchAll(/<rect data-cherche=""([^>]*)\/>(<text\b(?![^>]*data-case="seul")[^>]*><\/text>|(?!<text))/g)];
+    // (Celles qui se rempliront pendant la frappe d'abord : le « ? » est là
+    // où va ce qu'il tape.)
+    const toutes = [...svg.matchAll(/<rect data-cherche=""([^>]*)\/>(<text\b(?![^>]*data-case="seul")[^>]*><\/text>|(?!<text))/g)];
+    const aRemplir = toutes.filter(m => /dc-tf-a-remplir/.test(m[2]));
+    const cases = aRemplir.length ? aRemplir : toutes;
     if (!cases.length) return svg;
     const boite = m => ({x: nombre(m[1], "x"), y: nombre(m[1], "y"), l: nombre(m[1], "width"), h: nombre(m[1], "height")});
     const choisies = new Set([cases[0].index]);
@@ -11008,7 +11160,8 @@
   function dessinerImage(image) {
     if (!image) return "";
     if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
-    const svg = pointsDansLeDessin(dessinerCases(image));
+    const points = sansCaseAutourDuPoint(pointsDansLeDessin(dessinerCases(image)), image.outil);
+    const svg = image.seulPoint ? seulPointQuiSeRemplit(points) : points;
     return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
   // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
@@ -11312,6 +11465,7 @@
     parenthesesEscalier,
     accoladeDeCalcul,
     avecCasesARemplir,
+    dessinQuiSeRemplit,
     tableProduits,
     foisPart,
     sautsComptes,
