@@ -451,9 +451,9 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
 
   assert.deepEqual(
     { ...course, missingLevels: [...course.missingLevels] },
-    /* 55 cartes / 81 lignes depuis le lot pitons-1 : « Le sentier des écritures »
+    /* 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 55, lines: 81, missingLevels: [], rendered: true }
+    { cards: 55, lines: 82, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     fourche: CALC["La fourche"],
@@ -536,7 +536,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
       }),
       /* R3 dans le panneau : la réponse du prédire est ABSENTE du HTML construit */
       panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur',
-        'depasse-un', 'quantite', 'quotient', 'pourcentages', 'petit-soleil',
+        'depasse-un', 'quantite', 'quotient', 'pourcentages', 'pourcentage-tout', 'petit-soleil',
         'loupe', 'decimales', 'cent-pour-cent'].map(id => {
         const h = construireCours(id);
         return {
@@ -601,7 +601,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
       /* LOT 2a (18/12/2026) : les cours des mondes 5 à 9 sans scène nouvelle */
       /* LOT 2b (19/12/2026) : la scène `echelle` et les cours qui manquaient (plus grand
          que 1, la moitié d'une quantité, le quotient, les pourcentages, le petit soleil) */
-      "depasse-un", "quantite", "quotient", "pourcentages", "petit-soleil",
+      /* 23/12/2026 : « Un pourcentage de quoi ? », avec le grand marché corrigé */
+      "depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil",
       "loupe", "decimales", "cent-pour-cent"]);
   /* LOT E : les pitons enseignent enfin ce que leur nom annonce. Les deux cours
      partagent la scène `parts` et disent l'inverse l'un de l'autre : à longueur
@@ -611,8 +612,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     "La même part, écrite autrement", "Qui se cache sous l'écriture ?",
     "Comparer deux parts", "Recoller deux parts", "Le même dénominateur",
     "Recoller deux moitiés", "Plus grand qu'un rayon entier", "La moitié d'une quantité",
-    "Une fraction, c'est une division", "Les pourcentages", "Un soleil plus petit que 1",
-    "Multiplier une part", "La même part, avec une virgule",
+    "Une fraction, c'est une division", "Les pourcentages", "Un pourcentage de quoi ?",
+    "Un soleil plus petit que 1", "Multiplier une part", "La même part, avec une virgule",
     "Cent pour cent, c'est le tout"]);
   /* Le QUATRIÈME déclencheur (lot cueillette) : `coursFruits` pointe vers un cours
      existant, sur un niveau à fruits qui n'a ni dec ni cours — et le moteur ne le
@@ -866,7 +867,7 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     });
     return out;
   })()`, context);
-  assert.deepEqual(Object.keys(mesures), ["depasse-un", "quantite", "quotient", "pourcentages", "petit-soleil"],
+  assert.deepEqual(Object.keys(mesures), ["depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
     "les cours à scène `echelle` connus ; en ajouter un ici est volontaire");
   /* les longueurs PEINTES attendues, écrites à la main (W = 300) : un dessin faux ne passe plus */
   const attendu = {
@@ -875,6 +876,8 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     quotient: { peintes: [300, 100, 100], pales: [0, 2, 4], grad: [0, 1, 2, 3, 4, 5, 6].map(i => i / 3), etiq: ["0", "1", "2"] },
     pourcentages: { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 4),
       etiq: ["0\u202f%", "25\u202f%", "50\u202f%", "100\u202f%"] },
+    "pourcentage-tout": { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 2),
+      etiq: ["0", "1", "2"], frac: ["1/2"] },
     "petit-soleil": { peintes: [150, 150, 300, 300], pales: [1, 1, 0, 0], grad: [0, 1, 2].map(i => i / 2), etiq: ["0", "1"], frac: ["1/2"] }
   };
   for (const [id, a] of Object.entries(attendu)) {
@@ -889,10 +892,10 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     assert.deepEqual([...m.fracGrad], a.frac || [], `${id} : fractions de la graduation, empilées (R5)`);
   }
   /* chaque cours arrive bien à l'élève : le niveau qui le déclenche, en toutes lettres */
-  const lien = vm.runInContext(`["Trois demis", "Un soleil qui vaut 2", "Deux tiers d'un coup", "Les pourcentages", "Deux soleils"]
+  const lien = vm.runInContext(`["Trois demis", "Un soleil qui vaut 2", "Deux tiers d'un coup", "Les pourcentages", "Le grand marché", "Deux soleils"]
     .map(n => (LV.find(l => l.name === n) || {}).cours)`, context);
-  assert.deepEqual([...lien], ["depasse-un", "quantite", "quotient", "pourcentages", "petit-soleil"],
-    "les cinq niveaux déclenchent leur cours");
+  assert.deepEqual([...lien], ["depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
+    "les six niveaux déclenchent leur cours");
   /* « À ton avis… » : l'égalité de la réponse est une vraie égalité (eq), pas du texte ;
      et rien de la réponse n'est dans le panneau avant le toucher */
   const avis = vm.runInContext(`["depasse-un", "quotient", "pourcentages"].map(id => {
@@ -1020,10 +1023,9 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
        solMin — un plan gagnant qui ne ramasse PAS tous les fruits. Depuis l'essai
        du 15/08, la règle n'a PLUS d'exception : « La chambre close » et « Le tour
        close » a été redessinée au solveur et son fruit se mérite désormais comme
-       les autres. Il ne reste qu'une exception, « Le tour du lagon » : l'essai du
-       15/08 n'a pas su faire mieux que la version en ligne sur la couche fruits,
-       le niveau est donc resté tel quel (décision de Gwenael). */
-    const EXCEPTIONS = new Set(["Le tour du lagon"]);
+       les autres. La dernière, « Le tour du lagon », est tombée le 23/12 : le niveau se
+       gagne en 3 pièces sans tout ramasser, son solMin le montre. */
+    const EXCEPTIONS = new Set();
     const failures = [];
     let couverts = 0;
     LV.forEach((l, i) => {

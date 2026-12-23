@@ -217,9 +217,9 @@
    "empreinte": "ebe852dbb91b"
   },
   "volcan:Défi du volcan": {
-   "R": 2041,
+   "R": null,
    "incomplet": true,
-   "empreinte": "def1d3d8930e"
+   "empreinte": "60fdb052426f"
   },
   "soleils:Un soleil qui vaut 2": {
    "R": 5,
@@ -289,7 +289,7 @@
   "marche:Le grand marché": {
    "R": 235,
    "incomplet": false,
-   "empreinte": "3643bfa9623f"
+   "empreinte": "8d56cf3cd97f"
   },
   "tunnels:Le serpent": {
    "R": 3,
