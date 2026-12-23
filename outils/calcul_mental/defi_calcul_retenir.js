@@ -129,7 +129,7 @@
     "H1-4": {phrase: "Je passe par l’heure pile.", lignes: ["15 h 40 → 16 h : 20 min", "16 h → 16 h 05 : 5 min", "En tout : 25 min"]},
     "H1-5": {phrase: "Je passe par l’heure pile, puis je compte les heures.", lignes: ["8 h 52 → 9 h : 8 min", "9 h → 11 h : 2 h", "11 h → 11 h 37 : 37 min", "En tout : 2 h 45 min"]},
     "H1-6": {phrase: "Les heures d’abord, puis je passe par l’heure pile.", lignes: ["7 h 43 + 1 h = 8 h 43", "8 h 43 + 17 min = 9 h", "9 h + 17 min = 9 h 17"]},
-    "H1-7": {phrase: "1 min, c’est 60 s. 1 h, c’est 3 600 s.", lignes: ["200 s = 3 × 60 s + 20 s = 3 min 20 s", "45 s + 30 s = 75 s = 1 min 15 s"]},
+    "H1-7": {phrase: "1 min, c’est 60 s ; 1 h, c’est 3 600 s.", lignes: ["200 s = 3 × 60 s + 20 s = 3 min 20 s", "45 s + 30 s = 75 s = 1 min 15 s"]},
     "H1-8": {phrase: "0,5 h, c’est la moitié d’une heure : 30 min.", lignes: ["0,25 h = 15 min", "0,1 h = 6 min", "1 siècle = 100 ans"]},
     "H1-9": {phrase: "Les heures d’un côté, les minutes de l’autre.", lignes: ["4 × 1 h 20 min = 4 h + 80 min", "80 min = 1 h 20 min", "En tout : 5 h 20 min"]},
     "O1-3": {phrase: "La dernière opération donne son nom au calcul.", lignes: ["7 + 3 × 5 est une somme", "(7 + 3) × 5 est un produit"]},

@@ -31191,11 +31191,11 @@
   // [ce qui est à gauche, l'unité de la réponse, la réponse, dessin, phrase
   // verte]. NE JAMAIS renuméroter (journal des élèves).
   const HD_FAITS_CE1 = Object.freeze([
-    ["1\u00a0h", "min", 60, () => [hdHorloge(60)], "La grande aiguille fait un tour."],
+    ["1\u00a0h", "min", 60, r => [hdHorloge(60), bL([mcK(f(r), 0), "\u00a0min"], "bleu")], "La grande aiguille fait un tour."],
     ["2\u00a0h", "min", 120, r => [hdPaquets("1\u00a0h", "60", 2, null, [mcK(f(r), 0), "\u00a0min"])], "2 fois 60 min."],
-    ["une demi-heure", "min", 30, () => [hdHorloge(30)], "La grande aiguille fait un demi-tour."],
-    ["un quart d’heure", "min", 15, () => [hdHorloge(15)], "La grande aiguille fait un quart de tour."],
-    ["trois quarts d’heure", "min", 45, () => [hdHorloge(45)], "15 + 15 + 15 : trois quarts d’heure."],
+    ["une demi-heure", "min", 30, r => [hdHorloge(30), bL([mcK(f(r), 0), "\u00a0min"], "bleu")], "La grande aiguille fait un demi-tour."],
+    ["un quart d’heure", "min", 15, r => [hdHorloge(15), bL([mcK(f(r), 0), "\u00a0min"], "bleu")], "La grande aiguille fait un quart de tour."],
+    ["trois quarts d’heure", "min", 45, r => [hdHorloge(45), bL([mcK(f(r), 0), "\u00a0min"], "bleu")], "15 + 15 + 15 : trois quarts d’heure."],
     ["1\u00a0h et demie", "min", 90, r => [hdPaquets("1\u00a0h", "60", 1, "30", [mcK(f(r), 0), "\u00a0min"])], "60 min et encore 30 min."],
     ["1\u00a0h", "demi-heures", 2, r => [hdPaquets("", "30", 2, null, "1\u00a0h"), bL([mcK(f(r), 0), " demi-heures"], "bleu")], "30 min + 30 min : 1 h."],
     ["1\u00a0h", "quarts d’heure", 4, r => [hdPaquets("", "15", 4, null, "1\u00a0h"), bL([mcK(f(r), 0), " quarts d’heure"], "bleu")], "15 min, 4 fois : 1 h."],
@@ -31472,7 +31472,7 @@
   // (« On te montre » a une case : la première des deux, les heures.)
   const hdLecon = (cle, texte, une) => { const c = hdDeCle(cle, texte); return pourApprendre(une && c.cases ? t3bUneCase(c, 0) : c); };
   const hdNiveau = ({n, nom, palier, parts, imposes = [], montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
-    n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: "P",
+    n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: [1, 8].includes(n) ? "F" : "P",
     composer: vivierNiveau(() => HD_VIVIERS[`H1-${n}`], parts),
     imposes: () => imposes.map(t => hdDeCle(`H1-${n}`, t)),
     apprends: () => apprendsRecette({fiche: H1, recette: recetteMc, represente: hdLecon(`H1-${n}`, montre, true), ecris: hdLecon(`H1-${n}`, ecris, false), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)})
@@ -31484,7 +31484,7 @@
     bilan: "1 h = 60 min. Une demi-heure = 30 min. Un quart d’heure = 15 min. Trois quarts d’heure = 45 min. 1 jour = 24 h."
   }), hdNiveau({
     n: 2, nom: "Quarts d’heure et demi-heures", palier: 2, parts: [1, 1, 1, 1],
-    montre: "De 8 h 30 à 8 h 45 : □ min", ecris: "De 15 h 45 à 16 h 15 : □ min",
+    montre: "De 8 h 30 à 8 h 45 : □ min", ecris: "De 14 h 15 à 14 h 45 : □ min",
     consigne: "L’heure ne change pas : de 30 à 45.",
     bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min. Midi, c’est 12 h."
   }), hdNiveau({

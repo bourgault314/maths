@@ -80,6 +80,6 @@ test("la 6e ne recule pas : une ceinture de 6e en cours garde son remplissage", 
   for (let i = 0; i < 5; i += 1) brut.ceintures[i] = J;
   const relu = version => P.etatCeintures(P.normaliserParcours(Object.assign(JSON.parse(JSON.stringify(brut)), {version}), {aujourdhui: J}), carte);
   const v30 = relu(30);
-  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 30, 3], "relue de la version 30 : 3 quarts gardés");
-  assert.equal(relu(31).quarts, 2, "une copie déjà en version 31 compte sur 30 étoiles");
+  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 32, 3], "relue de la version 30 : 3 quarts gardés");
+  assert.equal(relu(31).quarts, 2, "une copie déjà en version 31 comptait sur 30 étoiles : elle garde 2");
 });

@@ -54,7 +54,7 @@ test("une phrase courte, la règle seule ; les exemples en lignes (b)", () => {
 test("les clés sont des étoiles de la 5e à la seconde, et F10-1 (c, d)", () => {
   Object.keys(RETENIR.CARTES).forEach(cle => {
     assert.ok(CORE.niveauDe(cle), `${cle} doit être une étoile`);
-    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1"].includes(cle) || /^O[12]-/.test(cle), `${cle} : du CP à la 6e, seules F10-1, N1-1 et les étoiles « Mots et problèmes » changent`);
+    assert.ok(etage.get(cle) >= 7 || ["F10-1", "N1-1"].includes(cle) || /^(?:O[12]|H1)-/.test(cle), `${cle} : du CP à la 6e, seules F10-1, N1-1, les étoiles « Mots et problèmes » et « Heures et durées » changent`);
   });
   assert.equal(RETENIR.carte("A1-1"), null);
 });
