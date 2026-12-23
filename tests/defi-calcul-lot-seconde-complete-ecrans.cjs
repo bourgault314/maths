@@ -193,7 +193,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       const o = await onglets(s.p);
       assert.equal(o.length, 10, "dix onglets");
       const rangees = [...new Set(o.map(x => x.y))];
-      if (largeur < 1024) assert.equal(rangees.length, 2, `deux rangées de cinq (${JSON.stringify(o)})`);
+      if (largeur < 700) assert.equal(rangees.length, 1, `un seul rang au téléphone, lot « onglet Séries » (${JSON.stringify(o)})`);
       else assert.equal(rangees.length, 1, "une rangée à l'ordinateur");
       await large(s.p);
       assert.deepEqual(s.erreurs, []);
@@ -203,7 +203,7 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
     await cas(`${format} sans réglage : la seconde se montre, 0 sur 23`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: {}});
       const o = await onglets(s.p);
-      assert.equal(o.length, 10, "dix onglets");
+      assert.equal(o.length, 11, "onze onglets"); // (lot « ouvrir la première »)
       assert.match(o[9].t, /0\/23/, JSON.stringify(o.map(x => x.t)));
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();

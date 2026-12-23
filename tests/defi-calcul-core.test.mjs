@@ -263,8 +263,8 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
   // (Lot K1b, choix de Gwenaël du 26/11 : F8-1 et F8-2 au CE1 ; F6-1 et F9-1 au CE2.)
   assert.deepEqual(["F8-1", "F8-2", "F6-1", "F9-1", "F9-2", "F6-2"].map(c => CORE.niveauDe(c).niveau.palier), [2, 2, 3, 3, 4, 4]);
   // (Lot 5e-A : la 5e, la 4e et la 3e, encore vides.)
-  assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e", "La seconde", "La première"]); /* (lot « la première ») */ // (lot « la seconde »)
-  assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"], [10, "2de"], [11, "1re"]]); /* (lot « la première ») */
+  assert.deepEqual(CORE.PALIERS.map(palier => palier.nom), ["Le CP", "Le CE1", "Le CE2", "Le CM1", "Le CM2", "La 6e", "La 5e", "La 4e", "La 3e", "La seconde", "La première, spécialité maths"]); /* (lot « la première ») */ // (lot « la seconde »)
+  assert.deepEqual(CORE.PALIERS.map(palier => [palier.n, palier.classes]), [[1, "CP"], [2, "CE1"], [3, "CE2"], [4, "CM1"], [5, "CM2"], [6, "6e"], [7, "5e"], [8, "4e"], [9, "3e"], [10, "2de"], [11, "1re spé"]]); /* (lot « la première ») */
   // L'ordre du parcours : les 141 compétences (lot K1b), une fois chacune, le palier croissant.
   assert.equal(CORE.ORDRE.length, 317); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « les manques du collège » : dix de plus) // (lot « la seconde » : seize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot 3e-B : treize de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-B1 : huit de plus) (lot 4e-A2 : sept de plus) (lot 4e-A1 : cinq de plus) (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot « la première » : neuf de plus)
   assert.equal(new Set(CORE.ORDRE).size, 317); // (lot « la première » : neuf de plus)

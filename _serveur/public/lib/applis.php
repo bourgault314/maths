@@ -431,12 +431,13 @@ const CATALOGUE_APPLIS = [
         // page de version 12 reçoit « 4 » pour 10 aussi, son « tout ». Lot
         // « un seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la
         // seconde s'ouvre, 10 en tête — le défaut ; 9, « jusqu'à la 3e »,
-        // s'écrit.
+        // s'écrit. Lot « ouvrir la première » (23/12/2026, choix de Gwenaël) :
+        // 11 en tête — le défaut ; 10, « jusqu'à la seconde », s'écrit.
         // Lot « Je fais le point, sur réglage » (20/12/2026, demande de
         // Gwenaël : ses élèves restent sur leur carte tant qu'il ne l'a pas
         // ouvert) : « point », 0 fermé (le défaut, rien d'écrit) ou 1 ouvert —
         // un réglage de la CLASSE seulement (reglages_de_classe).
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], 'point' => ['choix' => [0, 1]]],
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'point' => ['choix' => [0, 1]]],
         'reglages_de_classe' => ['point'],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »
@@ -444,8 +445,8 @@ const CATALOGUE_APPLIS = [
         // « ouvrir la 4e » : tout, c'est jusqu'à la 4e — l'ancien « 4 » se
         // relit 8. Lot « ajouts de la 3e » : tout, c'est jusqu'à la 3e — il se
         // relit 9. Lot « un seul ? dans les flèches » : jusqu'à la seconde —
-        // il se relit 10.)
-        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 10],
+        // il se relit 10. Lot « ouvrir la première » : il se relit 11.)
+        'reglages_anciens' => ['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 11],
             'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4, 11 => 4]]],
         // Lot F1 « rythme » (07/11/2026, relecture de Codex) : la version la
         // plus basse qu'on accepte À L'ÉCRITURE (api/parcours.php). Une page

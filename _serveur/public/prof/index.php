@@ -5634,9 +5634,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // tout le monde la voit — c'est le défaut.
     [10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"],
     // Lot « la première » (16/12/2026) : « La première » (spécialité) se
-    // construit cachée, comme la seconde l'a été ; le défaut reste la
-    // seconde.
-    [11, "Ceinture noire, 2e dan · première", "Ceinture noire, 2e dan · première", true]];
+    // construit cachée, comme la seconde l'a été. Lot « ouvrir la
+    // première » (23/12/2026, choix de Gwenaël) : elle s'ouvre, tout le
+    // monde la voit — c'est le défaut.
+    [11, "Ceinture noire, 2e dan · première spé", "Ceinture noire, 2e dan · première spé"]];
   const minutesValable = n => (MINUTES_CALCUL.includes(n) ? n : 10);
   // Le plus haut réglage : la dernière ligne de la liste. Le défaut (« rien
   // d'écrit ») : le plus haut étage qui n'est pas en préparation — tout ce
@@ -9051,7 +9052,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // jour validé » (04/12/2026) : la 5e (7) manquait — l'onglet de la grille
   // disait « 7 », le détail d'une étoile de 5e n'avait pas de classe. Les
   // étages du collège sont tous là d'avance (comme dans defi_calcul_core.js).
-  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de", 11: "1re"}; // (lot « la seconde » : 2de) (lot « la première » : 1re)
+  const CLASSES_ETAGES = {1: "CP", 2: "CE1", 3: "CE2", 4: "CM1", 5: "CM2", 6: "6e", 7: "5e", 8: "4e", 9: "3e", 10: "2de", 11: "1re spé"}; // (lot « la seconde » : 2de) (lot « la première » : 1re)
 
   // « Compléments à 100 » : le nom court d'une compétence (le noyau), et le
   // nom du module.
@@ -12395,7 +12396,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           "ceinture noire, 2e dan"]; // (lot « la seconde » : 1er dan) (lot « la première » : 2e dan)
         // (Lot K1b, choix de Gwenaël le 26/11 : la classe entre parenthèses,
         // « ceinture blanche-jaune (CP) gagnée » — sept couleurs à retenir sinon.)
-        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re"]; // (lot « la seconde » : 2de) (lot « la première » : 1re)
+        const CLASSES_CEINTURES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re spé"]; // (lot « la seconde » : 2de) (lot « la première » : 1re)
         f.filter(x => x.type === "ceinture" && NOMS_CEINTURES[x.ceinture - 1]).forEach(x => liste.push({appli: cle, texte: `${NOMS_CEINTURES[x.ceinture - 1]} (${CLASSES_CEINTURES[x.ceinture - 1]}) gagnée`, rang: 2}));
         // (Lot K2 : en boîte 4 cette semaine — gagnées du premier coup, ou
         // montées par leurs retours.)

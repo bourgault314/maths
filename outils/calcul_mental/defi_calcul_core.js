@@ -93,9 +93,10 @@
     // professeur ne choisit pas « jusqu'à la seconde » (le défaut reste la 3e).
     Object.freeze({n: 10, nom: "La seconde", classes: "2de"}),
     // Lot « la première » (16/12/2026) : « La première », la spécialité
-    // mathématiques, cachée tant que le professeur ne choisit pas « jusqu'à
-    // la première » (le défaut reste la 3e).
-    Object.freeze({n: 11, nom: "La première", classes: "1re"})
+    // mathématiques ; construite cachée, ouverte à tout le monde au lot
+    // « ouvrir la première » (23/12/2026, choix de Gwenaël), avec son nom
+    // entier — « spécialité maths ».
+    Object.freeze({n: 11, nom: "La première, spécialité maths", classes: "1re spé"})
   ]);
 
   // Les ceintures (lot 4, 14/11/2026, choix de Gwenaël) : une par palier

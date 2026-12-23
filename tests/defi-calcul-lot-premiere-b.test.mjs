@@ -81,10 +81,10 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   assert.equal(CORE.carte().dabord["V2-2"], "V1-5");
 });
 
-test("cachée sans réglage ; réglée à 11, « La première » a dix-sept étoiles", () => {
+test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, « La première » a dix-sept étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const onze = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 11});
   const premiere = onze.etages.find(e => e.etage === 11);
   assert.equal(premiere.lignes.slice(0, 4).reduce((s, l) => s + l.etoiles.length, 0), 17);
@@ -93,8 +93,8 @@ test("cachée sans réglage ; réglée à 11, « La première » a dix-sept éto
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-2/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");

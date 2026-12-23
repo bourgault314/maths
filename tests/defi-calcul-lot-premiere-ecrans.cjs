@@ -1,5 +1,5 @@
 // Recette des écrans du lot « la première » de Défi calcul (16/12/2026) :
-// « La première » (cachée sans réglage) à neuf étoiles, deux lignes (Suites,
+// « La première » (cachée sans réglage à ce lot ; ouverte à tous depuis le lot « ouvrir la première ») à neuf étoiles, deux lignes (Suites,
 // Second degré), onze onglets. La vraie page, servie en local ; le serveur
 // de suivi simulé.
 //
@@ -174,13 +174,13 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = process.env.NAVIGATEUR === "webkit" ? await playwright.webkit.launch() : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log("Recette du lot « la première »");
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la première » — « La première · 0 étoile sur 24 », les sept lignes (lots B et C compris), onze onglets`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la première » — « La première, spécialité maths · 0 étoile sur 24 », les sept lignes (lots B et C compris), onze onglets`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: NEUF});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-premiere`);
       const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-      assert.match(porteur, /Ceinture noire, 2e dan[\s\S]*La première · 0 étoile sur 24/, porteur);
+      assert.match(porteur, /Ceinture noire, 2e dan[\s\S]*La première, spécialité maths · 0 étoile sur 24/, porteur);
       const lignes = await texte(s.p, "#carte-lignes");
       assert.match(lignes, /Suites[\s\S]*Second degré/, lignes);
       assert.doesNotMatch(lignes, /u_|u\d/, "les indices en petit");
@@ -195,11 +195,11 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       await s.ctx.close();
     });
     // (Sans réglage : la seconde reste le défaut, la première cachée.)
-    await cas(`${format} sans réglage : dix onglets, la première cachée`, async () => {
+    await cas(`${format} sans réglage : onze onglets, la première ouverte à tous`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: {}});
       const o = await onglets(s.p);
-      assert.equal(o.length, 10, "dix onglets");
-      assert.ok(!o.some(x => /1re|première/i.test(x.t)), JSON.stringify(o.map(x => x.t)));
+      assert.equal(o.length, 11, "onze onglets");
+      assert.ok(o.some(x => /1re spé/i.test(x.t)), JSON.stringify(o.map(x => x.t)));
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });

@@ -43,7 +43,7 @@ test("1. la carte : la classe sous chaque ceinture, le compte dessous", () => {
   assert.ok(carte.includes("classe.textContent = CORE.PALIERS[e.etage - 1].classes;"));
   assert.ok(carte.includes("bouton.append(ceintureDeLEtage(e, 34), classe, mot);"), "la ceinture, la classe, puis le compte");
   assert.ok(carte.includes('mot.textContent = e.ceinture ? "gagnée" : `${e.etoiles}/${e.total}`;'), "le compte reste");
-  assert.deepEqual(CORE.PALIERS.map(p => p.classes), ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re"]);
+  assert.deepEqual(CORE.PALIERS.map(p => p.classes), ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re spé"]);
   assert.match(CSS, /\.ck-onglet-classe \{ display: block; color: var\(--ink\); font-size: 1\.22em; font-weight: 900;/);
 });
 
