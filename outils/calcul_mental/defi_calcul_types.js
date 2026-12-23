@@ -159,7 +159,7 @@
       {n: 2, nom: "a𝑥 = c", axes: ["sorte 1","sorte 2"], exemple: "4𝑥 = 44 ; 𝑥 = □", graine: 2}
     ],
     "L2-1": [
-      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 2","sorte 4"], exemple: "3,2𝑥 + 1,5𝑥 = □𝑥", graine: 5},
+      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 2","sorte 4"], exemple: "3𝑥 + 2𝑥 = □𝑥", graine: 1},
       {n: 2, nom: "Des 𝑥 et des nombres", axes: ["sorte 3"]}
     ],
     "R5-2": [

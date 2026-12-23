@@ -2859,6 +2859,15 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 @media (max-width: 620px) { .jap-boulier.trois-lignes .dc-trace { min-height: 82px; } }
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
 .jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
+/* « On te montre » qui bouge : toutes les phrases à la même place, une seule
+   visible ; la réponse attend dans sa case. */
+.jap-phrases { display: grid; width: 100%; }
+.jap-phrases > .jap-phrase { grid-area: 1 / 1; visibility: hidden; }
+.jap-phrases > .jap-phrase.est-la { visibility: visible; }
+.jap-phrases .jap-phrase > span { display: block; text-wrap: balance; }
+.jap-calcul .expected-answer.a-venir { color: transparent; background: #eaf3ff; border-radius: 6px; box-shadow: inset 0 0 0 2px #0755b8; }
+.jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
+.dc-face { transform-box: fill-box; transform-origin: center; }
 .jap-cours .dc-retenir { margin: 0 auto; }
 /* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
@@ -2939,8 +2948,8 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap.jap-montre { max-width: 800px; gap: 6px; }
   .jap-exemple { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 10px 24px; padding-top: 0; }
   .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
-  .jap-exemple > .jap-phrase { grid-area: 2 / 1; align-self: start; }
-  .jap-exemple:not(:has(> .jap-phrase)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
+  .jap-exemple > .jap-phrase, .jap-exemple > .jap-phrases { grid-area: 2 / 1; align-self: start; }
+  .jap-exemple:not(:has(> .jap-phrase, > .jap-phrases)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
   .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
   .jap-exemple > .dc-aide svg { max-height: 62dvh; }
   .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }
