@@ -155,7 +155,7 @@ test("Codex 1 — la page relit la case du moment : au retour du serveur au dém
 
 test("Codex 2 — une page qui se sait ancienne ne compte plus de gain : le bilan dit « Page ancienne : recharge la page. »", () => {
   const fin = corps("finish");
-  avant(fin, "pagePlusAncienne()", "PARCOURS.appliquerTentative(", "la page vérifie qu'elle n'est pas ancienne AVANT de compter « Je tente »");
+  avant(fin, "pagePlusAncienne()", "compterTentative(", "la page vérifie qu'elle n'est pas ancienne AVANT de compter « Je tente »");
   avant(fin, "renderBilanPageAncienne(serie);", "PARCOURS.appliquerSerie(", "… et J'apprends");
   assert.match(fin, /if \(!MODE_PROF && \(serie\.genre === "tente" \|\| serie\.genre === "apprends"\) && pagePlusAncienne\(\)\) \{\s*renderBilanPageAncienne\(serie\);\s*return;\s*\}/);
   const bilan = corps("renderBilanPageAncienne");
