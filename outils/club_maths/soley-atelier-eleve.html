@@ -34,6 +34,9 @@
      (setItem lève, removeItem ne fait rien) les clés du suivi de Solèy
      (mathsgo-soley-*) et les clés communes de l'élève (mathsgo-suivi-code,
      -identite, -dernier-geste). L'atelier des élèves ne charge jamais le suivi.
+     Une seule porte (23/12/2026) : un geste fait ici AVANCE l'instant du dernier geste, qui
+     existait déjà et date de moins de dix minutes. Sinon dix minutes de travail dans l'atelier
+     passeraient pour une absence. Trop vieux, il ne se rajeunit jamais ici : le jeu redemande.
      ========================================================================== -->
 <script>
 (function(){
@@ -44,7 +47,13 @@
   if (typeof Storage === "undefined" || !Storage.prototype) return;
   var ecrire = Storage.prototype.setItem;
   var effacer = Storage.prototype.removeItem;
+  var lire = Storage.prototype.getItem;
+  var avance = function(ou, valeur){
+    var avant = lire.call(ou, "mathsgo-suivi-dernier-geste"), t = Date.now();
+    return /^\d+$/.test(avant || "") && /^\d+$/.test(valeur) && Number(avant) <= Number(valeur) && Number(valeur) <= t && t - Number(avant) < 600000;
+  };
   Storage.prototype.setItem = function(cle, valeur){
+    if (String(cle) === "mathsgo-suivi-dernier-geste" && avance(this, String(valeur))) return ecrire.call(this, cle, valeur);
     if (ferme(cle)) throw new Error("L'atelier des élèves n'écrit ni la sauvegarde du jeu ni le suivi de l'élève.");
     return ecrire.call(this, cle, valeur);
   };
@@ -320,7 +329,7 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
       <input id="elpseudo" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Léa"></label>
     <button type="button" class="elbtn mini" id="elanonyme" aria-pressed="false">Rester anonyme</button>
     <div id="ellibre" hidden>
-      <label class="elchamp"><span>Ton pseudo (jamais ton nom de famille)</span>
+      <label class="elchamp"><span>Un pseudo inventé (ni ton vrai prénom, ni ton nom, ni ceux d’un camarade)</span>
         <input id="elpseudolibre" class="ellibre" type="text" autocomplete="off" maxlength="20" placeholder="Tikaf974"></label>
       <label class="elchamp"><span>Le titre de ton niveau</span>
         <input id="eltitrelibre" class="ellibre" type="text" autocomplete="off" maxlength="30" placeholder="Le piège du volcan"></label>

@@ -1581,9 +1581,78 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
 - LIMITES dites telles quelles : un « Oui » cliqué PENDANT une relecture qui va trouver un
   parcours importe la sauvegarde de l'appareil (c'est un accord explicite de l'élève, et la
   fusion ne perd rien) ; un accusé d'écriture réussi peut avancer les paliers de relance d'une
-  identité en panne (une relecture plus tôt, jamais moins).
+  identité en panne (une relecture plus tôt, jamais moins) ; stockage plein ET démarrage hors
+  ligne ET page fermée moins d'une demi-seconde après une victoire : cette victoire-là est
+  perdue (l'envoi de fermeture présente 0, son 409 ne se lit pas ; le jeu dit de ne pas fermer).
+  Aucune victoire confirmée par le serveur n'est jamais perdue (vérification ciblée de Codex).
 - FTP (sous `_serveur/public/`) : `prof/soley-parcours.js`, `VERSION`. Côté site :
   `soley/js/parcours.js`, `soley/js/engine.js`, `soley/js/ui.js`.
+
+**Étapes 4 et 5 : Ma classe voit qui bloque, et ouvre le niveau (19/12/2026).** Rien de nouveau
+n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i`, `f`, `p`).
+- **Le moteur** (`parcours.js`, recopié dans `prof/soley-parcours.js`) : `bloqueSur` rend aussi
+  `depuis` (le jour de la première ouverture du niveau) ; les niveaux de `resumeProf` rendent
+  `fruits` / `fruitsMax` et `pieces` / `par` (null tant que pas réussi) ; `lienDuNiveau(id)` →
+  `https://mathsgo.re/outils/club_maths/soley.html?niveau=<monde-n>&classe` (`ADRESSE_JEU`, la
+  même que le catalogue ; null pour un niveau inconnu ou retiré). Le lien est relu par
+  `niveauDuLien()` d'`ui.js` et `modeClasse` d'`engine.js` (test dans `soley-parcours.test.mjs`).
+- **L'onglet Solèy** : colonne « Bloque sur » (le niveau, « 3 jours d'essai · coup de pouce ouvert ·
+  depuis le lun. 14/12 », « Voir ce niveau ↗ ») qui TRIE (bloqués d'abord, le plus récent en
+  tête) ; au téléphone, « bloque : Le lagon 6 » en rouge sous le prénom (`indice-tel`, comme
+  Défi calcul), le lien dans la fiche. Soleils « ☀ 11 / 219 », monde en cours sous les niveaux
+  réussis (ordinateur seulement).
+- **La fiche** : « Bloque sur : Partage en tiers (Le lagon, niveau 6) », depuis quand, le
+  bouton « Voir ce niveau ↗ » ; « Monde en cours » ; fruits et pièces de chaque niveau réussi.
+- **« À aider »** de La classe : comme Défi conversions (pas de `resumeSuivi`), la page lit
+  « Bloque sur » : un « blocage » Solèy, et « Voir ce niveau ↗ » dans « À voir » de la fiche.
+  Même règle que la colonne, sans limite de temps (comme Défi conversions).
+- **`?classe` sur l'appareil du professeur** : aucun code d'élève (Ma classe est sur un autre
+  domaine, lien `noopener`) : rien ne part au serveur de suivi, aucune clé `mathsgo-*`. Mais une
+  victoire jouée s'écrit dans `soley-save-v5` DE L'APPAREIL, comme avant (question ouverte du
+  18/12, toujours à trancher).
+- Tests : `tests/soley-ma-classe-bloque.test.mjs` (page exécutée : bloqué / pas bloqué / jamais
+  joué, tri, fiche, « À aider »), `tests/soley-parcours.test.mjs`, section « soley-4-5 » de
+  `_serveur/tests/lancer.php` ; recette `tests/soley-ma-classe-ecrans.cjs` (vrai serveur, vrai jeu).
+- FTP (sous `_serveur/public/`) : `prof/index.php`, `prof/soley-parcours.js`, `VERSION`. Aucune
+  migration. Côté site : `outils/club_maths/soley/js/parcours.js`.
+
+**Étape 6 : les niveaux des élèves et d'internet (23/12/2026).** Décisions de Gwenael : dix
+places par élève, deux en attente au plus ; cinquante niveaux d'internet en attente AU TOTAL,
+puis plus personne ne peut envoyer ; rien n'est visible sans son accord ; le coin des niveaux
+est sous le lagon, sans cacher la baleine.
+- Le serveur ne croit rien : `lib/soley_niveaux.php` relit la forme du plateau, REJOUE la
+  solution (portage de `simulate()`, comparé au jeu par `tests/soley-niveaux-serveur.test.mjs`) et
+  range le niveau sans le prénom reçu. Toute règle de tir changée dans `engine.js` se change aussi là.
+- Un niveau accepté par un collègue vit dans SES classes ; seul l'administrateur ouvre au site.
+  Un niveau accepté n'est JAMAIS effacé (ni ménage d'août, ni départ de l'élève ou de la classe,
+  sauf suppression du compte du professeur) : il garde son titre et son pseudo, sans lien avec
+  l'élève (`oublier_niveaux_soley_de_l_eleve`, `prof_id`). En attente ou refusé, il part avec lui.
+- L'élève à code écrit lui-même son PSEUDO et le TITRE (Gwenael, 23/12 : « il faut que je valide,
+  donc il n'y a aucun risque ») : courts, lettres latines, chiffres, ponctuation simple, même règle
+  dans `texteValide()` et `soley_texte_libre()`. Le professeur les lit à côté du vrai prénom, que
+  lui seul voit. Ils ne sont JAMAIS dans le lien `#n=`, qui se copie sans accord : il porte un titre
+  tout fait (`titreAuto`), et la carte touchée laisse les vrais dans l'onglet (`nomsDuNiveau`).
+  Internet garde les deux listes de mots et l'anonymat.
+- Essayé, réussi (Gwenael, 23/12) : `soley_niveaux_joues` garde une ligne par élève et par niveau,
+  sans date ; les totaux (`essais`, `reussites`) vivent sur le niveau. L'auteur voit deux nombres,
+  jamais qui ; `fait` et `mien` accompagnent la liste sous un code. Rejouer ne gonfle rien.
+- Relecture de sécurité du 23/12, corrigée : décision refusée si l'état a changé (`etat`, 409),
+  code et droits relus sous verrou, élève sans Solèy refusé, jour sans heure, `e` et `t` jamais
+  joints à un nom (tableau, fiche), atelier rechargé au retour arrière.
+- Tablette partagée : l'atelier suit le même garde-fou que le jeu (dix minutes, instant du dernier
+  geste dans l'onglet, un F5 ne le remet pas à zéro) ; absent, il ne lit rien et rend la page au jeu,
+  qui demande « C'est toujours toi ? ». Son rideau laisse seulement AVANCER cet instant.
+- Une réussite que le serveur n'a pas confirmée reste dans `soley-reussites-a-dire:CASE` et se redit
+  à l'entrée suivante. Au plus 300 acceptés sur le site et 300 par professeur : la liste part entière.
+- L'atelier ne charge jamais le suivi : le jeu lui confie `soley-atelier-eleve` (onglet) et envoie
+  lui-même ce que l'atelier a déposé dans `soley-niveau-a-proposer`. Un visiteur envoie sans nom.
+  Serveur pas encore déposé, ou en panne : ni coin, ni bouton « Proposer » (`peutProposer`).
+
+**Les mesures par niveau (23/12/2026).** Dans le parcours, `e` = pièces posées et `t` = secondes de
+jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `ui.js` compte page
+visible, deux minutes au plus entre deux gestes. Le serveur n'en donne que des totaux, l'élève
+du milieu à partir de trois mesurés (`soley.mesures`) ; `mesuresDesNiveaux()` y joint les noms et les avis (« Trop dur ici », « Défi
+trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 

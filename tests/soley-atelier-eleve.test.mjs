@@ -360,4 +360,15 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
     assert.equal(memoire.get(cle), "avant", cle);
     assert.equal(s.getItem(cle), "avant", `${cle} : la lecture passe`);
   }
+  // Le dernier geste avance, jamais ne rajeunit après dix minutes, ni ne recule, ni ne part dans le futur.
+  const geste = "mathsgo-suivi-dernier-geste", t = Date.now();
+  memoire.set(geste, String(t - 60000));
+  s.setItem(geste, String(t));
+  assert.equal(memoire.get(geste), String(t));
+  for (const [avant, apres] of [[t - 600000, t], [t, t - 5], [t - 5, t + 600000], ["", t]]) {
+    memoire.set(geste, String(avant));
+    assert.throws(() => s.setItem(geste, String(apres)));
+  }
+  memoire.delete(geste);
+  assert.throws(() => s.setItem(geste, String(t)), "jamais créé ici");
 });
