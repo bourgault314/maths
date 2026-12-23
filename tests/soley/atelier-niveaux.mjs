@@ -13,11 +13,16 @@
  *   "carte": ["..#..#..", "S.#....1", ...]
  *   "legende": { "#":{"t":"roche"}, "S":{"t":"soleil","dir":1},
  *                "1":{"t":"cible","need":[1,4],"porte":3},
- *                "a":{"t":"fruit","val":[1,2]}, "b":{"t":"fruit"} }
+ *                "a":{"t":"fruit","val":[1,2]}, "b":{"t":"fruit"},
+ *                "p":{"t":"passe","max":[1,2]} (ou "sens":"v" : de haut en bas) }
  * ('.' = case libre). À défaut de carte, les listes cols/rows/suns/targets/
  * rocks/fruits sont acceptées telles quelles.
  *
- * Usage : node tests/soley/atelier-niveaux.mjs candidats.json [--budget 800000]
+ * `gates` et `fixed` (pièces scellées [["s2",1,0,2],x,y]) sont pris tels quels.
+ *
+ * Usage : node tests/soley/atelier-niveaux.mjs candidats.json [--budget 800000] [--sert]
+ *   --sert : chaque passe et chaque sorte de pièce sert-elle ? On l'enlève et on recompte
+ *   les façons de gagner. « ne change rien » = à enlever ou à déplacer.
  */
 import fs from "node:fs";
 import vm from "node:vm";
@@ -35,7 +40,7 @@ const ctx = createGameContext();
 function deCarte(c) {
   if (!c.carte) return c;
   const L = { ...c, rows: c.carte.length, cols: c.carte[0].length,
-    suns: [], targets: [], rocks: [], fruits: [] };
+    suns: [], targets: [], rocks: [], fruits: [], gates: [...(c.gates || [])] };
   c.carte.forEach((ligne, y) => {
     if (ligne.length !== L.cols) throw new Error(`${c.name} : ligne ${y} de longueur ${ligne.length}, attendu ${L.cols}`);
     [...ligne].forEach((ch, x) => {
@@ -47,6 +52,7 @@ function deCarte(c) {
       else if (d.t === "soleil") L.suns.push(d.val ? { x, y, dir: d.dir, val: d.val } : { x, y, dir: d.dir });
       else if (d.t === "cible") L.targets.push(d.porte === undefined ? { x, y, need: d.need } : { x, y, need: d.need, porte: d.porte });
       else if (d.t === "fruit") L.fruits.push(d.val ? [x, y, d.val] : [x, y]);
+      else if (d.t === "passe") L.gates.push(d.sens ? { x, y, max: d.max, sens: d.sens } : { x, y, max: d.max });
       else throw new Error(`${c.name} : type inconnu « ${d.t} »`);
     });
   });
@@ -61,7 +67,9 @@ function injecter(c) {
     w:${JSON.stringify(c.w)}, name:${JSON.stringify(c.name)}, sub:${JSON.stringify(c.sub || "")},
     cols:${c.cols}, rows:${c.rows},
     suns:${JSON.stringify(c.suns)}, targets:${JSON.stringify(c.targets)},
-    rocks:${JSON.stringify(c.rocks)}, fruits:${JSON.stringify(c.fruits)},
+    rocks:${JSON.stringify(c.rocks || [])}, fruits:${JSON.stringify(c.fruits || [])},
+    gates:${JSON.stringify(c.gates || [])},
+    fixed:[${(c.fixed || []).map(([d, x, y]) => `[${outilJS(d)},${x},${y}]`).join(",")}],
     tools:[${c.tools.map(outilJS).join(",")}], sol:[] }); return LV.length-1; })()`;
   return vm.runInContext(src, ctx);
 }
@@ -98,6 +106,16 @@ for (const brut of candidats) {
   console.log(`  boîte  : ${c.tools.map((t, n) => n + ":" + nomOutil(t)).join(" · ")}`);
   if (!e.sol) console.log("  !! AUCUN plan gagnant qui ramasse TOUS les fruits");
   if (!e.solMin) console.log("  !! aucun plan gagnant qui LAISSE un fruit (contrôle P2 en échec)");
+  if (args.includes("--sert")) {
+    const variantes = (c.gates || []).map((g, k) => [`sans la passe (${g.x},${g.y}) ≤ ${g.max.join("/")}`, { ...c, gates: c.gates.filter((_, j) => j !== k) }]);
+    for (const s of new Set(c.tools.map((t) => JSON.stringify(t)))) variantes.push([`sans ${nomOutil(JSON.parse(s))}`, { ...c, tools: c.tools.filter((t) => JSON.stringify(t) !== s) }]);
+    console.log(`  sert ?  complet : ${e.G} façons de gagner, ${e.Gtout} avec tous les fruits, minimum ${e.prof}${e.debord ? " (budget atteint : incomplet)" : ""}`);
+    for (const [quoi, v] of variantes) {
+      const x = vm.runInContext(`SOLVEUR.mesurer(${injecter(v)}, ${JSON.stringify({ budget, libre: false })})`, ctx).eclaire;
+      const rien = x.G === e.G && x.Gtout === e.Gtout && !x.debord && !e.debord;
+      console.log(`          ${quoi} : ${x.G} / ${x.Gtout}, minimum ${x.G ? x.prof : "—"}${rien ? "  ← ne change rien" : ""}${x.debord ? " (incomplet)" : ""}`);
+    }
+  }
   resultats.push({ nom: c.name, m });
 }
 if (args.includes("--json")) fs.writeFileSync("/tmp/atelier.json", JSON.stringify(resultats, null, 1));
