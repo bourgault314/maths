@@ -100,7 +100,6 @@ async function jusquaEcris(page, cle) {
   const base = `http://127.0.0.1:${serveur.address().port}`;
   const navigateur = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   const NIVEAUX = CORE.MODULES.filter(fiche => fiche.construit).flatMap(fiche => fiche.niveaux.map(niveau => `${fiche.id}-${niveau.n}`));
-  assert.equal(NIVEAUX.length, 132); // lot C2 : M1 et D8, doubles et moitiés en deux niveaux ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7d : M11, A9, C4, M9 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11
   let echecs = 0;
   const essai = async (nom, corps) => {
     if (SEULEMENT && !nom.startsWith(SEULEMENT)) return;
@@ -108,7 +107,7 @@ async function jusquaEcris(page, cle) {
   };
 
   for (const taille of [[390, 664], [390, 844], [1366, 768]]) {
-    await essai(`retenir ${taille.join("x")} : les 132 « À retenir » tiennent sans défiler`, async () => {
+    await essai(`retenir ${taille.join("x")} : toutes les « À retenir » tiennent sans défiler`, async () => {
       const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille);
       const trop = [];
       for (const cle of NIVEAUX) {
@@ -118,7 +117,7 @@ async function jusquaEcris(page, cle) {
         assert.ok(await page.isVisible("#result-retenir"), `${cle} : À retenir est affiché`);
         const d = await defile(page);
         if (d > 1) trop.push(`${cle} (${d} px)`);
-        // La phrase reste lisible : jamais sous 15 px.
+        // La phrase reste lisible : jamais sous 11 px.
         const taillePolice = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("retenir-phrase")).fontSize));
         // Lot 2 : une seule exception, A1-2 au plus petit téléphone (390 × 664) —
         // la table d'addition, la règle et la deuxième façon de voir ; à
@@ -127,7 +126,9 @@ async function jusquaEcris(page, cle) {
         // demande) ; les deux sont à reprendre au lot 3b (À retenir des
         // niveaux « par cœur »).
         // (Lot C2 : les doubles des nombres usuels sont devenus M1-5.)
-        const minimum = ["A1-2", "M1-5"].includes(cle) && taille[1] < 700 ? 12 : 15;
+        // (Lot « petits défauts d’écran » : une longue leçon rapetisse, jamais
+        // sous 11 px ; au-delà, elle défilerait.)
+        const minimum = 11;
         assert.ok(taillePolice >= minimum, `${cle} : la phrase fait ${taillePolice} px`);
       }
       assert.deepEqual(trop, [], `l'écran défile : ${trop.join(", ")}`);

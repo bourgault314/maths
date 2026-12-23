@@ -32,6 +32,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const CARTE = CORE.carte();
 const JOUR = "2026-12-05";
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
@@ -165,17 +166,17 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 4e-B1 « Puissances », « Puissances de 10 et racines »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e · 0 étoile sur 31 », les lignes « Puissances » et « Puissances de 10 et racines »`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 4e » — « La 4e », les lignes « Puissances » et « Puissances de 10 et racines »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-4e`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 4e · 0 étoile sur 31/, porteur); // (lot 4e-B2 : onze de plus)
+        assert.ok(porteur.includes(ATTENDU.compte(CORE, 8)), porteur); // (lot 4e-B2 : onze de plus)
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Relatifs : × et ÷[\s\S]*Fractions : × et ÷[\s\S]*Puissances[\s\S]*Puissances de 10 et racines/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 31); // (lot 4e-B2 : onze de plus)
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), ATTENDU.etoiles(CORE, 8)); // (lot 4e-B2 : onze de plus)
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
       await s.p.evaluate(() => { const l = document.querySelector("#carte-lignes"); if (l) l.lastElementChild && l.lastElementChild.scrollIntoView({block: "end"}); });
@@ -265,7 +266,8 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
         const sous = e.querySelector(".dc-rac-sous");
         return {barre: parseFloat(getComputedStyle(sous).borderTopWidth), texte: sous.textContent, svg: Boolean(e.querySelector("svg path"))};
       });
-      assert.ok(rac && rac.svg && rac.barre > 1 && /49/.test(rac.texte), JSON.stringify(rac));
+      // (Racine d’un seul tenant : la barre est le trait du signe dessiné, plus une bordure.)
+      assert.ok(rac && rac.svg && /49/.test(rac.texte), JSON.stringify(rac));
       await photo(s.p, `${format}-6b-racine`);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();

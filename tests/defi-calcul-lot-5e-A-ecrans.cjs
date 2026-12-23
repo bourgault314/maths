@@ -33,6 +33,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const PAGE_ESSAI = "/outils/calcul_mental/defi_calcul_modules.html?test&essai=1";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
@@ -146,10 +147,10 @@ async function demarrerServeur(etats) {
         const porteur = await s.p.evaluate(() => { const b = document.querySelector("#carte-porteur .txt b"); const sp = document.querySelector("#carte-porteur .txt span");
           return {nom: b.textContent, compte: sp.textContent, hb: b.getBoundingClientRect().height, hs: sp.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(sp).lineHeight) || 0}; });
         assert.equal(porteur.nom, "Ceinture bleue");
-        assert.equal(espaces(porteur.compte), "La 6e · 0 étoile sur 24");
+        assert.equal(espaces(porteur.compte), ATTENDU.compte(CORE, 6));
         assert.ok(porteur.hs < 26, `le compte tient sur une ligne (${porteur.hs} px)`);
         const derniere = await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.querySelector("h3 span").textContent.includes("Je multiplie, je divise")); return [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle); });
-        assert.deepEqual(derniere, ["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"]);
+        assert.deepEqual(derniere, ATTENDU.ligne(CORE, 6, "Je multiplie, je divise"));
         // Tous les onglets : le compte sur une ligne, le cadre ne bouge pas.
         const hauteurs = [];
         for (let i = 0; i < 6; i += 1) {
@@ -164,9 +165,9 @@ async function demarrerServeur(etats) {
       await s.ctx.close();
     });
     // (Lot 5e-A2 : la 5e a ses six relatifs — sept étages avec « ?essai=1 ».)
-    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : sept étages, la 5e a ses relatifs`, async () => {
+    await cas(`${f} carte, visiteur sans code avec « ?essai=1 » : les ceintures ouvertes, la 5e a ses relatifs`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {sansCode: true, page: PAGE_ESSAI});
-      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), AVANT ? 6 : 7);
+      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-etages .ck-onglet").length), AVANT ? 6 : ATTENDU.OUVERTES);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
@@ -250,11 +251,11 @@ async function demarrerServeur(etats) {
         const reglage = espaces(await page.evaluate(() => document.getElementById("regler-corps").innerText));
         if (!AVANT) {
           // (Lot 4e-A1 : la 4e, en préparation, après la 5e.)
-          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e Ceinture marron · 4e \(en préparation\) Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
+          assert.match(reglage, /Ceinture bleue · 6e Ceinture violette · 5e Ceinture marron · 4e .*Tout est ouvert jusqu’à cette ceinture\./, reglage.slice(0, 400));
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "7", "le défaut : la 5e");
+          assert.equal(coche, String(ATTENDU.OUVERTES), "le défaut : la dernière ceinture ouverte");
           const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
-          assert.equal(new Set(xs).size, 1, "les huit ceintures l'une sous l'autre");
+          assert.equal(new Set(xs).size, 1, "les ceintures l'une sous l'autre");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, "rien ne sort sur le côté");
         }
         assert.deepEqual(erreurs, []);

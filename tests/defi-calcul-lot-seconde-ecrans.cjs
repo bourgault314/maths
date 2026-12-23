@@ -29,6 +29,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const CARTE = CORE.carte();
 const JOUR = "2026-12-09";
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
@@ -156,7 +157,7 @@ const AIDES_VUES = [
   ["R7-1", "equation", c => c.forme === "dist-equation" && c.px.a < 0],
   ["R7-2", "negatif", c => c.forme === "int-neg"],
   ["R7-2", "envers", c => c.forme === "int-envers"],
-  ["E2-1", "moins", c => c.forme === "ed-moins"],
+  ["E2-1", "moins", c => c.forme === "ef-moins"],
   ["E2-2", "boite", c => c.forme === "lb-boite"],
   ["E2-3", "retourne", c => c.forme === "iq-neg"],
   ["E2-4", "deux", c => c.forme === "form-deux"],
@@ -166,7 +167,7 @@ const AIDES_VUES = [
   ["P6-1", "mixte", c => c.forme === "evo-mixte"],
   ["P6-2", "baisse", c => c.forme === "rv-baisse"],
   ["P6-3", "baisse", c => c.forme === "vd-baisse"],
-  ["P6-4", "tout", c => c.forme === "pt-tout"],
+  ["P6-4", "cherche", c => c.forme === "pt-cherche"],
   ["P6-4", "cent", c => c.forme === "pt-pp"]
 ];
 // Une réponse tapée comme l'élève : chaque case (le « − » compris), Valider
@@ -188,16 +189,16 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log("Recette du lot « la seconde »");
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la seconde » — « La seconde · 0 étoile sur 16 », les six lignes, les onglets`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la seconde » — « La seconde », les six lignes, les onglets`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: NEUF});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-seconde`);
       const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-      assert.match(porteur, /Ceinture noire, 1er dan[\s\S]*La seconde · 0 étoile sur 16/, porteur);
+      assert.ok(porteur.includes("Ceinture noire, 1er dan") && porteur.includes(ATTENDU.compte(CORE, 10)), porteur);
       const lignes = await texte(s.p, "#carte-lignes");
       assert.match(lignes, /Puissances[\s\S]*Racines[\s\S]*Distances et intervalles[\s\S]*Équations et inéquations[\s\S]*Calcul littéral[\s\S]*Évolutions et pourcentages/, lignes);
-      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 16);
+      assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), ATTENDU.etoiles(CORE, 10));
       const o = await onglets(s.p);
       assert.equal(o.length, 10, "dix onglets");
       const rangees = [...new Set(o.map(x => x.y))];
@@ -209,10 +210,10 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${format} sans réglage : la seconde ne se montre pas`, async () => {
+    await cas(`${format} sans réglage : la seconde se montre (ouverte depuis)`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: {}});
       const o = await onglets(s.p);
-      assert.equal(o.length, 9, "neuf onglets");
+      assert.equal(o.length, ATTENDU.OUVERTES, "les ceintures ouvertes");
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });

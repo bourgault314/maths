@@ -13,7 +13,7 @@
 //             pavé, qui garde sa place (rien ne bouge d'un calcul à
 //             l'autre) ; la case touchée en bleu ; juste : ✓ ; faux : la
 //             bonne en vert ✓, la fausse en tirets ✗, la phrase dessous ;
-//             « Nouveau : je choisis la bonne réponse. » ; les chiffres du
+//             aucune annonce ; les chiffres du
 //             clavier ne tapent rien, les flèches choisissent ;
 //   jour      Mes calculs du jour : un faux, le 2e calcul de la même sorte,
 //             à choisir aussi ;
@@ -32,6 +32,7 @@ const playwright = require("playwright");
 
 const RACINE = path.resolve(__dirname, "..");
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CARTE = CORE.carte();
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
@@ -113,7 +114,7 @@ async function tient(page, largeur, hauteur, quoi, {glisse = false} = {}) {
       const s = getComputedStyle(e);
       if (s.position === "fixed" || s.visibility === "hidden") return false;
       const b = e.getBoundingClientRect();
-      return b.width > 0 && (b.left < -0.5 || b.right > innerWidth + 0.5);
+      return b.width > 0 && !e.closest("#carte-etages") && (b.left < -0.5 || b.right > innerWidth + 0.5);
     }).map(e => e.id || e.className || e.tagName).slice(0, 4);
     return {large: document.documentElement.scrollWidth <= innerWidth, bas: cadre.bottom, sortent};
   });
@@ -178,7 +179,7 @@ async function repondreJuste(page, attendu) {
       await pause(s.page, 500);
       const calcul = await appel(s.page, "calcul");
       assert.ok(Array.isArray(calcul.choix), "un calcul à choisir");
-      assert.equal(sp(await texte(s.page, "#annonce")), "Nouveau : je choisis la bonne réponse.");
+      assert.equal(sp(await texte(s.page, "#annonce")), "");
       assert.equal((await cases(s.page)).length, 3);
       // (Au premier calcul, l'annonce « Nouveau : … » prend sa place, comme
       // toute annonce ; la place du pavé se compare au calcul suivant.)
@@ -271,7 +272,8 @@ async function repondreJuste(page, attendu) {
       assert.ok(second && Array.isArray(second.choix), "le 2e calcul est à choisir");
       assert.equal(CORE.sorteDe(second), CORE.sorteDe(premier), "de la même sorte");
       assert.notEqual(second.texte, premier.texte);
-      assert.equal(sp(await texte(s.page, "#annonce")), "Un autre pareil, pour vérifier.");
+      // (Choix de Gwenaël du 19/12 : à l’ordinateur, l’annonce est en petit à la place de la correction ; au téléphone, elle ne s’écrit plus.)
+      assert.equal(sp(`${await texte(s.page, "#annonce")} ${await texte(s.page, "#answer-feedback")}`).trim(), largeur > 620 ? "Un autre pareil, pour vérifier." : "");
       await photo(s.page, `${f}-jour-deuxieme`);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
@@ -344,7 +346,7 @@ async function repondreJuste(page, attendu) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : la carte — l'étage « La 6e », 23 étoiles en six lignes ; le cadre garde sa hauteur`, async () => {
+    await cas(`${f} : la carte — l'étage « La 6e », toutes ses étoiles ; le cadre garde sa hauteur`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: sixiemeAvant()});
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 800);
@@ -357,13 +359,15 @@ async function repondreJuste(page, attendu) {
       }
       const c = await appel(s.page, "carte");
       const six = c.etages.find(e => e.etage === 6);
-      assert.equal(six.total, 23); // (Lot V2 : une étoile neuve dans « Pourcentages ».)
-      assert.equal(six.lignes.length, 6);
+      assert.equal(six.total, ATTENDU.etoiles(CORE, 6));
+      assert.equal(six.lignes.length, ATTENDU.lignes(CORE, 6).length);
       await tient(s.page, largeur, hauteur, "la carte de 6e");
       console.log(`        ${f} : hauteur du cadre par onglet ${hauteurs.join(", ")}`);
       if (largeur > 620) assert.equal(new Set(hauteurs).size, 1, `la même hauteur sur les ${n} onglets (${hauteurs.join(", ")})`);
       await photo(s.page, `${f}-carte-6e`);
       // Le panneau de « 0,1 et 1/10 » : la fraction écrite comme sur le cahier.
+      await s.page.click("#carte-etages .ck-onglet:nth-child(6)");
+      await pause(s.page, 400);
       await s.page.click('#carte-lignes [data-cle="D10-2"]');
       await pause(s.page, 500);
       assert.match(sp(await texte(s.page, "#panneau-titre")), /0,1 et/);

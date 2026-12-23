@@ -34,6 +34,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const CARTE = CORE.carte();
 const JOUR = "2026-12-09";
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
@@ -178,17 +179,17 @@ const textesAide = p => p.evaluate(() => [...document.querySelectorAll("#aide sv
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 3e-B, la fin de « La 3e »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : réglé « jusqu'à la 3e » — « La 3e · 0 étoile sur 20 », les six lignes`, async () => {
+    await cas(`${format} carte : réglé « jusqu'à la 3e » — « La 3e », les six lignes`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: NEUF});
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
       await pause(s.p, 400);
       await photo(s.p, `${format}-1-carte-3e`);
       if (!AVANT) {
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
-        assert.match(porteur, /La 3e · 0 étoile sur 20/, porteur);
+        assert.ok(porteur.includes(ATTENDU.compte(CORE, 9)), porteur);
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Fractions et diviseurs[\s\S]*Puissances[\s\S]*Notation scientifique[\s\S]*Racines et équations[\s\S]*Calcul littéral[\s\S]*Pourcentages et ratios/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 20);
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), ATTENDU.etoiles(CORE, 9));
         for (const cle of ETOILES) assert.ok(await s.p.evaluate(c => Boolean(document.querySelector(`#carte-lignes [data-cle="${c}"]`)), cle), cle);
       }
       await large(s.p);

@@ -38,21 +38,9 @@ const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 // partis. Leurs cas deviennent : la carte d'un élève arrivé à l'étage, où
 // les étoiles du lot sont là (leur nom, lu par le lecteur d'écran), et le
 // cadre tient. La progression est jouée par le vrai moteur (version 12).
-const P12K1 = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
-const CARTE_K1 = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js")).carte();
-function parcoursJusqua(etage, jour = "2026-11-25") {
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
-  let p = P12K1.creerParcours();
-  for (let e = 1; e < etage; e += 1) {
-    const dedans = P12K1.carteEleve(p, CARTE_K1, {aujourdhui: jour}).etages.find(x => x.etage === e).lignes.flatMap(l => l.etoiles.map(x => x.cle));
-    for (const k of CARTE_K1.ordre.filter(c => dedans.includes(c))) {
-      const [m, n] = k.split("-");
-      const r = P12K1.appliquerTentative(p, {module: m, niveau: Number(n), reponses: six}, {aujourdhui: P12K1.ajouterJours(jour, -40), carte: CARTE_K1});
-      if (!r.refuse) p = r.parcours;
-    }
-  }
-  return p;
-}
+// (23/12/2026 : le parcours vient de outils-carte-attendue.cjs ; CM1, CM2 et 6e sont les étages 4, 5 et 6.)
+const ATTENDU = require("./outils-carte-attendue.cjs");
+const parcoursJusqua = (etage, jour = "2026-11-25") => ATTENDU.arrive(P, CORE, etage, jour);
 const etoilesSurLaCarte = page => page.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case")].map(b => (b.getAttribute("aria-label") || "").replace(/[\u00a0\u202f]/g, " ")));
 
 function servir() {
@@ -196,8 +184,8 @@ const ecartListe = page => page.evaluate(() => {
 
     await cas(`${f} : Avec le schéma — reste nul, nombre de parts, quatre nombres, les schémas de C4, × 19, × 98`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
-      const poses = [["M11", 1, "20 = 4 × 5 + □", "reste-nul"], ["M11", 2, "51 = □ × 8 + 3", "parts"], ["A9", 1, "18 + 25 + 82 + 35 = □", "quatre"], ["A9", 2, "1,8 + 4,5 + 0,5 + 0,2 = □", "quatre-dec"],
-        ["C4", 1, "3 × (2 + □) = 27", "fois-par"], ["C4", 1, "18 = 10 + (□ ÷ 5)", "plus-div"], ["C4", 2, "(4 × □) − 3 = 23", "decimal"], ["M9", 1, "16 × 19 = □", "x19"], ["M9", 2, "14 × 98 = □", "x98"]];
+      const poses = [["M11", 1, "24 = □ × 4 + □", "reste-nul"], ["M11", 2, "64 = □ × 8 + □", "parts"], ["A9", 1, "37 + 25 + 35 + 63 = □", "quatre"], ["A9", 2, "1,3 + 3,5 + 1,5 + 1,7 = □", "quatre-dec"],
+        ["C4", 1, "3 × (3 + □) = 33", "fois-par"], ["C4", 1, "12 + (□ ÷ 5) = 19", "plus-div"], ["C4", 2, "(4 × □) − 1 = 16", "decimal"], ["M9", 1, "9 × 158 = □", "x19"], ["M9", 2, "24 × 98 = □", "x98"]];
       for (const [id, n, t, nom] of poses) {
         assert.ok(await appel(s.page, "poser", id, n, t.replace(/□/g, CORE.CASE), "image"), `${t} : posé`);
         await pause(s.page, 500);
@@ -216,9 +204,9 @@ const ecartListe = page => page.evaluate(() => {
 
     await cas(`${f} : la carte (lot K1) — au CM1 (M11), au CM2 (A9, C4) et en 6e (M9)`, async () => {
       for (const [nom, etage, motifs] of [
-        ["cm1", 2, [/Quotient et reste/]],
-        ["cm2", 3, [/^Regrouper : des entiers/, /^Remonter un calcul/]],
-        ["6e", 4, [/je retire/]]]) {
+        ["cm1", 4, [/Quotient et reste/]],
+        ["cm2", 5, [/^Regrouper : des entiers/, /^Remonter un calcul/]],
+        ["6e", 6, [/je retire/]]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: parcoursJusqua(etage)});
         // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
         await pause(s.page, 800);
