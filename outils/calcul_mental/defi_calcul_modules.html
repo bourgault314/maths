@@ -10485,9 +10485,10 @@
           state.casesDonnees = remplis.map(v => v !== "");
           renderInlineAnswer();
         }
-        // (Lot « cinq aides » : `premier`, un dessin par étape donnée.)
+        // (Lot « cinq aides » : `premier`, un dessin par étape donnée. Son « ? »
+        // se remplit comme les autres, après deux erreurs aussi.)
         const premier = question.dessinEtapes.premier;
-        majDessinQuestion(avecGestes(question, avecTapes(question, juste ? quiSeRemplit(question, question.dessinEtapes.dessins[question.etape]) : Array.isArray(premier) ? premier[question.etape] : premier)));
+        majDessinQuestion(avecGestes(question, avecTapes(question, quiSeRemplit(question, juste ? question.dessinEtapes.dessins[question.etape] : Array.isArray(premier) ? premier[question.etape] : premier))));
         majGesteQuestion(question);
         if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();

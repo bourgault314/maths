@@ -11157,7 +11157,7 @@
     const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}, juste ? {} : {construit: true}));
     const dessins = juste ? [dessin(0), dessin(2)] : [dessin(0), dessin(1), dessin(2)];
     return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([...dessins, Object.freeze(Object.assign({}, image))]),
-      premier: dessin(0), revele: Object.freeze(Object.assign({}, image))});
+      premier: Object.freeze(dessins), revele: Object.freeze(Object.assign({}, image))});
   }
   // J'apprends sans manipulation (comme M4, M12) : le dessin, puis J'écris.
   function apprendsRecette({fiche, represente, ecris, consigne, bilan, recette}) {
