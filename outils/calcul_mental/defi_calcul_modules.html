@@ -6033,8 +6033,13 @@
       // « − » ne bouge pas d'une étoile des relatifs à l'autre). Sans « − »,
       // la virgule seule, sur toute la largeur, comme avant.
       function renderTouches(id, texte = "", niveau = null) {
-        const virgule = CORE.virguleDuTexte(id, texte, niveau);
-        const signe = CORE.signeDuTexte(id, texte, niveau);
+        // (« Choisir l'opération », 23/12 : la réponse se touche parmi quatre
+        // boutons ; la ligne de la virgule, vide derrière eux, prenait la
+        // place du schéma.)
+        const enCours = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix);
+        const virgule = !parChoix && CORE.virguleDuTexte(id, texte, niveau);
+        const signe = !parChoix && CORE.signeDuTexte(id, texte, niveau);
         const touches = $("touches");
         touches.hidden = !virgule && !signe;
         touches.style.visibility = "";
