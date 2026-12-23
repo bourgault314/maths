@@ -1404,13 +1404,15 @@ const COURS={
  },
  pourcentages:{
   titre:"Les pourcentages",
-  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
+  scene:{echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"100 %"}]},
+     {cases:[{f:[1,2],txt:"50 %"},{f:[1,2],txt:"50 %"}]},
+     {cases:[{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"}]}],
    graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
-   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
+   alt:"En haut, le rayon entier : 100 % ; dessous, le même rayon en deux parts de 50 % ; en bas, en quatre parts de 25 % ; une droite graduée de 0 % à 100 %"},
   etapes:[
    {t:"Un pourcentage compte en centièmes : 1 % vaut un centième. Ici, 100 %, c'est le rayon entier.",eq:"100 % = 100/100 = 1"},
-   {t:"50 %, ce sont 50 centièmes du rayon : la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
-   {t:"25 %, ce sont 25 centièmes du rayon : le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
+   {t:"Partage le rayon en 2 parts égales : chacune fait 50 %. 50 centièmes du rayon, c'est la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
+   {t:"Partage-le en 4 parts égales : chacune fait 25 %. 25 centièmes du rayon, c'est le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
   ],
   predire:{question:"Et 75 % ?",
    reponse:"Les trois quarts du rayon.",eq:"75 % = 75/100 = 3/4"},

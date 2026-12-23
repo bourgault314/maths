@@ -874,7 +874,7 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     "depasse-un": { peintes: [225, 225], pales: [0, 0], grad: [0, 1, 2, 3, 4].map(i => i / 2), etiq: ["0", "1", "2"] },
     quantite: { peintes: [300, 300], pales: [0, 0], grad: [0, 1, 2], etiq: ["0", "1", "2"] },
     quotient: { peintes: [300, 100, 100], pales: [0, 2, 4], grad: [0, 1, 2, 3, 4, 5, 6].map(i => i / 3), etiq: ["0", "1", "2"] },
-    pourcentages: { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 4),
+    pourcentages: { peintes: [300, 300, 300], pales: [0, 0, 0], grad: [0, 1, 2, 3, 4].map(i => i / 4),
       etiq: ["0\u202f%", "25\u202f%", "50\u202f%", "100\u202f%"] },
     "pourcentage-tout": { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 2),
       etiq: ["0", "1", "2"], frac: ["1/2"] },
