@@ -1353,6 +1353,14 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   .dc-jetons.colonnes-4 .dc-jetons-col .dc-pion.l4 { font-size: calc(var(--pion) * .31); }
   .dc-jetons.colonnes-4 .dc-jetons-col .dc-pion.l5 { font-size: calc(var(--pion) * .28); }
 }
+/* Le petit téléphone (320 px) : cinq jetons par ligne tiennent dans leur
+   colonne ; quatre onglets et « Sans aide » gardent un blanc entre eux. */
+@media (max-width: 372px) {
+  .dc-jetons.colonnes-2 { --pion: 22px; }
+  .dc-jetons.colonnes-3 { --pion: 24px; }
+  .dc-jetons.colonnes-4 .dc-jetons-col .pile, .dc-jetons.colonnes-4 .dc-paquet { grid-template-columns: repeat(2, var(--pion)); }
+  .jap-onglets.serre button { font-size: .72rem; padding: 0 2px; letter-spacing: -.01em; }
+}
 
 /* ---- le glisse-nombres (copié d'Automatismes, place-value-table.js et
    03-slideshow.js) : la bande grise et ses chiffres glissent au-dessus du
