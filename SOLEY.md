@@ -1626,6 +1626,13 @@ n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i
 - **« À aider »** de La classe : comme Défi conversions (pas de `resumeSuivi`), la page lit
   « Bloque sur » : un « blocage » Solèy, et « Voir ce niveau ↗ » dans « À voir » de la fiche.
   Même règle que la colonne, sans limite de temps (comme Défi conversions).
+- **Remettre Solèy à zéro (23/12/2026)** : le professeur, élève par élève, dans l'onglet
+  Solèy de Ma classe (« ⋯ › Recommencer Solèy à zéro »), avec confirmation ; « Revenir à… »
+  le défait 7 jours. C'est `eleves.recommencer`, le mécanisme de Défi calcul : parcours vide,
+  époque + 1, donc l'ancienne partie ne revient d'aucun appareil. Un parcours vide d'une
+  époque montée ne compte plus comme « le serveur n'a rien » : la question « Ce téléphone a
+  déjà N niveaux » n'est pas reposée. Les niveaux inventés restent. L'élève ne peut pas le
+  faire lui-même depuis le jeu.
 - **`?classe` sur l'appareil du professeur** : aucun code d'élève (Ma classe est sur un autre
   domaine, lien `noopener`) : rien ne part au serveur de suivi, aucune clé `mathsgo-*`. Mais une
   victoire jouée s'écrit dans `soley-save-v5` DE L'APPAREIL, comme avant (question ouverte du
