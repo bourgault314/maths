@@ -2294,21 +2294,27 @@
         const serie = state.serie;
         // (Au téléphone et sur tablette, rien : le zoom du glisse-nombres
         // y appartient à ajusterGlisseTelephone.)
-        if (window.innerWidth < ECHELLE.largeurMin) return;
+        // (« J'apprends » par types : sur tablette aussi.)
+        const parTypes = Boolean(serie && serie.points) && carte.classList.contains("pave-du-type");
+        if (window.innerWidth < ECHELLE.largeurMin && !(parTypes && !state.manip && window.innerWidth > ECHELLE.telephone && !telephoneCouche())) return;
         const image = aide.hidden ? null : aide.querySelector(":scope > svg");
         if (!image || !serie || !state.running
-          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; return; }
+          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; aide.style.maxWidth = ""; return; }
         const fenetre = cleFenetre();
         const garde = DESSIN_GRANDI.get(serie);
         // (Lot C3, correctif : « À toi » ne dépasse pas le cadre de son
         // exemple tant qu'on n'a pas répondu.)
         const cible = carte.classList.contains("a-toi-garde") && !state.waitingForContinue ? parseFloat(carte.style.minHeight) || 0 : 0;
         const deborde = () => carte.scrollHeight > carte.clientHeight || (cible > 0 && parseFloat(getComputedStyle(carte).height) > cible + 1);
-        if (garde && garde.index === serie.index && garde.fenetre === fenetre) {
+        // (Par types : la taille gardée ne vaut que pour le même onglet, au même zoom.)
+        const repere = parTypes ? `${serie.points.ici} ${echelleCourante()} ${serie.questions[serie.index].calcul.texte}` : "";
+        if (garde && garde.index === serie.index && garde.fenetre === fenetre && garde.repere === repere) {
           aide.style.zoom = garde.f !== 1 ? String(garde.f) : "";
+          aide.style.maxWidth = garde.largeur;
           if (!deborde()) return;
         }
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         if (deborde()) {
           // Lot C3 (correctif) : à la plus petite échelle, un cadre qui
           // déborde encore (petit écran d'ordinateur, 1366 × 657 : une
@@ -2323,17 +2329,21 @@
             aide.style.zoom = String(f);
           }
           if (f === 1) aide.style.zoom = "";
-          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
           return;
         }
         // La largeur : celle de la carte, moins ses marges.
         const style = window.getComputedStyle(carte);
         const place = carte.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const largeur = aide.offsetWidth || 1;
+        const largeur = (parTypes ? image.getBoundingClientRect().width / echelleCourante() : aide.offsetWidth) || 1;
         const reserve = carte.classList.contains("sans-retour") ? 48 : 0;
         // La place libre sous le dernier élément visible de la carte, en
         // pixels du cadre (le cadre peut être zoomé).
+        // (« J'apprends » par types : le pavé est posé en bas de la carte ; la
+        // place libre est entre le dessin et lui.)
+        const pave = parTypes ? premierDuPave() : null;
         const libre = () => {
+          if (pave && pave.offsetHeight) return (pave.getBoundingClientRect().top - aide.getBoundingClientRect().bottom) / echelleCourante() - 8;
           const boite = carte.getBoundingClientRect();
           const zoom = boite.height / (carte.offsetHeight || 1) || 1;
           const enfants = [...carte.children].filter(e => e.getClientRects().length && window.getComputedStyle(e).visibility !== "hidden");
@@ -2342,6 +2352,8 @@
         };
         const tient = f => {
           aide.style.zoom = String(f);
+          // (Le cadre du dessin ne dépasse jamais celui de la carte.)
+          if (parTypes) aide.style.maxWidth = `${Math.floor(place / f)}px`;
           return !deborde() && libre() >= reserve + 2;
         };
         let bas = 1;
@@ -2354,7 +2366,8 @@
         } else bas = haut;
         const f = bas > 1.02 ? Math.floor(bas * 100) / 100 : 1;
         aide.style.zoom = f > 1 ? String(f) : "";
-        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+        aide.style.maxWidth = parTypes && f > 1 ? `${Math.floor(place / f)}px` : "";
+        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
       }
       window.addEventListener("resize", ajusterEchelle);
       // Lot correctif du 29/11 (audit Safari) : à la rotation de l'écran,
@@ -5899,6 +5912,7 @@
         const aide = $("aide");
         aide.replaceChildren();
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         aide.style.removeProperty("--dessin-h");
         aide.classList.remove("sans-tableau");
         aide.hidden = true;
