@@ -49,8 +49,8 @@
       {n: 2, nom: "Calculer d’abord un côté", axes: ["sorte 3"], exemple: "42 − 36 = □ ÷ 4", graine: 3}
     ],
     "C3-2": [
-      {n: 1, nom: "Avec +", axes: ["sorte 0"]},
-      {n: 2, nom: "Avec −", axes: ["sorte 1"], exemple: "266 − 13 = □ − 16", graine: 2}
+      {n: 1, nom: "Avec une addition", axes: ["sorte 0"]},
+      {n: 2, nom: "Avec une soustraction", axes: ["sorte 1"], exemple: "266 − 13 = □ − 16", graine: 2}
     ],
     "F5-2": [
       {n: 1, nom: "Recomposer", axes: ["sorte 0"]},
@@ -58,12 +58,12 @@
       {n: 3, nom: "Décomposer", axes: ["sorte 1"], exemple: "56/9 = □ + □/9", graine: 1}
     ],
     "F8-3": [
-      {n: 1, nom: "Couper un entier", axes: ["sorte 2","sorte 3"]},
+      {n: 1, nom: "Avec un entier", axes: ["sorte 2","sorte 3"]},
       {n: 2, nom: "Même dénominateur", axes: ["sorte 0","sorte 1"], exemple: "7/8 + 2/8 = □/8", graine: 1}
     ],
     "C3-3": [
-      {n: 1, nom: "Avec +", axes: ["sorte 0"]},
-      {n: 2, nom: "Avec −", axes: ["sorte 1"], exemple: "358 − 85 = □ − 82", graine: 1}
+      {n: 1, nom: "Avec une addition", axes: ["sorte 0"]},
+      {n: 2, nom: "Avec une soustraction", axes: ["sorte 1"], exemple: "358 − 85 = □ − 82", graine: 1}
     ],
     "F9-3": [
       {n: 1, nom: "Même dénominateur", axes: ["sorte 0","sorte 1","sorte 2"]},
@@ -76,7 +76,7 @@
     ],
     "F11-2": [
       {n: 1, nom: "La fraction est un quotient", axes: ["écriture quotient","écriture division","écriture quotient-numerateur"], exemple: "18/9 = □", graine: 1},
-      {n: 2, nom: "Fois le dénominateur", axes: ["écriture produit","écriture fraction","écriture fraction-gauche"]}
+      {n: 2, nom: "Multiplier par le dénominateur", axes: ["écriture produit","écriture fraction","écriture fraction-gauche"]}
     ],
     "P7-1": [
       {n: 1, nom: "Multiplier ou diviser", axes: ["sorte 0","sorte 1"], exemple: "9 → 18 ; 27 → □", graine: 1},
@@ -117,8 +117,8 @@
       {n: 2, nom: "Soustraire", axes: ["sorte 2"], exemple: "−1,25 − (−0,5) = □", graine: 1}
     ],
     "R4-2": [
-      {n: 1, nom: "Trou dans une addition", axes: ["sorte 2","sorte 0","sorte 3"]},
-      {n: 2, nom: "Trou dans une soustraction", axes: ["sorte 1"], exemple: "1 − □ = 4", graine: 2}
+      {n: 1, nom: "Dans une addition", axes: ["sorte 2","sorte 0","sorte 3"]},
+      {n: 2, nom: "Dans une soustraction", axes: ["sorte 1"], exemple: "1 − □ = 4", graine: 2}
     ],
     "X1-3": [
       {n: 1, nom: "Les cubes", axes: ["sorte 0","sorte 1"]},
@@ -265,12 +265,12 @@
       {n: 2, nom: "Trouver 𝑥", axes: ["sorte 2"], exemple: "|𝑥 + 1| = 4 ; 𝑥 = □ ou 𝑥 = □", graine: 1}
     ],
     "R7-2": [
-      {n: 1, nom: "Vers l’intervalle", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Depuis l’intervalle", axes: ["sorte 2"], exemple: "𝑥 ∈ [−6 ; 8] ⟺ |𝑥 − □| ⩽ □", graine: 1}
+      {n: 1, nom: "Trouver l’intervalle", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Trouver le centre", axes: ["sorte 2"], exemple: "𝑥 ∈ [−6 ; 8] ⟺ |𝑥 − □| ⩽ □", graine: 1}
     ],
     "E2-2": [
-      {n: 1, nom: "𝑥 en bas", axes: ["sorte 0","sorte 1"], exemple: "32/𝑥 = 8 ; 𝑥 = □", graine: 1},
-      {n: 2, nom: "𝑥 ± b en bas", axes: ["sorte 2"]}
+      {n: 1, nom: "𝑥 au dénominateur", axes: ["sorte 0","sorte 1"], exemple: "32/𝑥 = 8 ; 𝑥 = □", graine: 1},
+      {n: 2, nom: "𝑥 ± b au dénominateur", axes: ["sorte 2"]}
     ],
     "E2-3": [
       {n: 1, nom: "Le sens reste", axes: ["écriture iq-pos","cas iq-deux le sens reste"], exemple: "6𝑥 − 7 ⩽ −37 ⟺ 𝑥 □ □", graine: 1},
@@ -288,7 +288,7 @@
     "X9-3": [
       {n: 1, nom: "(a + b)(a − b)", axes: ["sorte 1"], exemple: "(3√2 − 5)(3√2 + 5) = □", graine: 2},
       {n: 2, nom: "Carré", axes: ["sorte 0"]},
-      {n: 3, nom: "Distribuer", axes: ["sorte 2"], exemple: "3√3(√3 − 4) = □ □√3", graine: 1}
+      {n: 3, nom: "Développer", axes: ["sorte 2"], exemple: "3√3(√3 − 4) = □ □√3", graine: 1}
     ],
     "L3-3": [
       {n: 1, nom: "Un entier et une fraction", axes: ["sorte 0"]},
@@ -357,8 +357,8 @@
       {n: 2, nom: "Un produit", axes: ["sorte 2"], exemple: "((−2𝑥 + 5)e^(𝑥))′ = (−2𝑥 □)e^(𝑥)", graine: 1}
     ],
     "T1-1": [
-      {n: 1, nom: "Vers les radians", axes: ["sorte 0","sorte 1","sorte 3"]},
-      {n: 2, nom: "Vers les degrés", axes: ["sorte 2"], exemple: "2π/5 = □°", graine: 1}
+      {n: 1, nom: "Convertir en radians", axes: ["sorte 0","sorte 1","sorte 3"]},
+      {n: 2, nom: "Convertir en degrés", axes: ["sorte 2"], exemple: "2π/5 = □°", graine: 1}
     ],
     "W1-1": [
       {n: 1, nom: "Produit scalaire", axes: ["sorte 0"]},
@@ -373,11 +373,11 @@
     "W1-3": [
       {n: 1, nom: "Lire l’équation", axes: ["sorte 0"]},
       {n: 2, nom: "Trouver le rayon", axes: ["sorte 1"], exemple: "centre (0 ; −5), passe par A(−3 ; −6) : r² = □", graine: 1},
-      {n: 3, nom: "Développée", axes: ["sorte 2"], exemple: "𝑥² + 𝑦² − 4𝑥 + 10𝑦 = 4 : centre (□ ; □)", graine: 2}
+      {n: 3, nom: "Équation développée", axes: ["sorte 2"], exemple: "𝑥² + 𝑦² − 4𝑥 + 10𝑦 = 4 : centre (□ ; □)", graine: 2}
     ],
     "P9-1": [
       {n: 1, nom: "Augmenter, diminuer", axes: ["sorte 0"]},
-      {n: 2, nom: "Retrouver le départ", axes: ["sorte 1"], exemple: "□ augmenté de 50 % = 24", graine: 1},
+      {n: 2, nom: "Retrouver la valeur de départ", axes: ["sorte 1"], exemple: "□ augmenté de 50 % = 24", graine: 1},
       {n: 3, nom: "Le taux", axes: ["sorte 2"], exemple: "De 72 à 108, c’est une hausse de □ %.", graine: 5},
       {n: 4, nom: "Deux évolutions", axes: ["sorte 3"], exemple: "+80 % puis +10 % ; taux global : □ %", graine: 1}
     ]

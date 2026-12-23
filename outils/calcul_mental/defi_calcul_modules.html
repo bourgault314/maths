@@ -7509,6 +7509,8 @@
         montrerJap({nom: "liste", module: id, niveau: n}, "J’apprends", liste, boutons);
         // (Un exemple long rapetisse, puis passe à la ligne.)
         liste.querySelectorAll("small").forEach(e => {
+          // (« )( » ne se coupe pas : c'est un produit.)
+          e.childNodes.forEach(t => { if (t.nodeType === 3) t.data = t.data.replace(/\)\(/g, ")\u2060("); });
           const large = () => e.scrollWidth > e.clientWidth + 1;
           for (let taille = parseFloat(getComputedStyle(e).fontSize); taille > 13 && large(); taille -= 1) e.style.fontSize = `${taille - 1}px`;
           if (large()) { e.style.fontSize = ""; couperApres(e); }
