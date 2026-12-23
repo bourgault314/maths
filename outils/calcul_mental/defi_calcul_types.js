@@ -122,7 +122,7 @@
     ],
     "M2-2": [
       {n: 1, nom: "Multiplier par 10, 100, 1 000", axes: ["sorte 0","sorte 3","sorte 2"]},
-      {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "8 270 ÷ 10 = □", graine: 3}
+      {n: 2, nom: "Diviser", axes: ["sorte 1"], exemple: "850 ÷ 10 = □", graine: 3}
     ],
     "C3-1": [
       {n: 1, nom: "Une seule opération", axes: ["sorte 0","sorte 2","sorte 1"]},
