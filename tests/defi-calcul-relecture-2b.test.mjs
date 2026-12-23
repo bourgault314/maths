@@ -145,8 +145,8 @@ test("au tableau : le plein écran remplit l'écran à toute hauteur ; le dessin
   assert.match(CSS, /body:not\(\.fullscreen-active\)\.challenge-playing \.question\.aide-perles \{ height: min\(76dvh, 860px\); \}/);
   assert.match(PAGE, /\|\| \(pleinEcran && window\.innerWidth > ECHELLE\.telephone\)\);/);
   assert.match(PAGE, /function grandirDessin\(\) \{/);
-  assert.match(PAGE, /if \(state\.manip\) state\.manip\.mesurer\(\);\n\s+ajusterCalcul\(\);\n\s+grandirDessin\(\);/);
-  assert.match(PAGE, /if \(window\.innerWidth < ECHELLE\.largeurMin\) return;/, "au téléphone, grandirDessin ne touche à rien");
+  assert.match(PAGE, /if \(state\.manip\) state\.manip\.mesurer\(\);\n\s+ajusterCalcul\(\);\n\s+poserCalculDuType\(\);\n\s+grandirDessin\(\);/);
+  assert.match(PAGE, /if \(window\.innerWidth < ECHELLE\.largeurMin && !\(parTypes && !state\.manip && window\.innerWidth > ECHELLE\.telephone && !telephoneCouche\(\)\)\) return;/, "au téléphone, grandirDessin ne touche à rien");
   // Remarque 66 : plus de pixel de tolérance.
   assert.match(PAGE, /return !\(enJeu && carte && carte\.scrollHeight > carte\.clientHeight\);/);
 });
