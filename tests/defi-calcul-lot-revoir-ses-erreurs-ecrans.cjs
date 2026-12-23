@@ -66,11 +66,13 @@ const pauseCourte = p => pause(p, 250);
 const jeu = p => p.evaluate(() => { const e = document.getElementById("play"); return Boolean(e && e.getClientRects().length); });
 // Joue tout « Je tente » : « fautes » donne, par rang, une réponse fausse
 // (texte) ou null (« Je ne sais pas ») ; le reste est juste.
-async function tenter(p, module, niveau, fautes) {
+// « arret » : une fois les fautes faites, « J'arrête » (« Je tente » va jusqu'au bout, 23/12/2026).
+async function tenter(p, module, niveau, fautes, arret = false) {
   assert.equal(await p.evaluate(([m, n]) => window.__MATHSGO_DEFI_CALCUL_TEST__.tenter(m, n), [module, niveau]), true);
   await pause(p, 800);
   const rates = [];
   for (let k = 0; k < 14 && await jeu(p); k += 1) {
+    if (arret && k === Object.keys(fautes).length) { await p.click("#game-menu"); break; }
     const c = await p.evaluate(() => { const x = window.__MATHSGO_DEFI_CALCUL_TEST__.calcul(); return {texte: x.texte, reponse: x.reponse}; });
     if (k in fautes) {
       rates.push(c);
@@ -169,12 +171,12 @@ const photo = async (p, nom) => { if (SORTIE) { fs.mkdirSync(SORTIE, {recursive:
       assert.equal(await p.locator(".erreurs-tentative, .erreur-ligne").count(), 0);
     });
     await cas("grand schéma (fractions) et réponse à choisir (sans schéma) — la phrase, tout à l'écran", async p => {
-      await tenter(p, "F10", 2, {0: null, 1: null});
+      await tenter(p, "F10", 2, {0: null, 1: null}, true);
       await p.click(".erreur-ligne"); await pause(p, 200);
       assert.ok((await ecran(p)).dessin);
       await tient(p, "le grand schéma");
       await photo(p, `${appareil}-4-grand-schema`);
-      await tenter(p, "N1", 1, {0: null, 1: null});
+      await tenter(p, "N1", 1, {0: null, 1: null}, true);
       await p.click(".erreur-ligne"); await pause(p, 200);
       const e = await ecran(p);
       assert.equal(e.dessin, null);

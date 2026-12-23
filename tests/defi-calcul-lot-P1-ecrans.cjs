@@ -321,11 +321,11 @@ async function cas(n, f) {
       await s.page.click("#carte-continuer");
       await pause(s.page, 1500);
       const faux = [];
-      for (let i = 0; i < 6 && await enJeu(s.page); i += 1) faux.push(await repondre(s.page, false));
+      for (let i = 0; i < 6 && await enJeu(s.page); i += 1) { const c = await repondre(s.page, i >= 2); if (i < 2) faux.push(c); } // (Jusqu'au bout depuis le 23/12/2026.)
       await pause(s.page, 800);
       const bilan = await texte(s.page, "#result");
       // (Lot correctif du 29/11, choix de Gwenaël.)
-      assert.match(bilan, /Pas encore\./);
+      assert.match(bilan, /Pas encore validée\./);
       assert.doesNotMatch(bilan, /On cherche par où commencer|Ensuite :|Ce calcul, on l’apprend ensemble/);
       const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button:not(.erreur-ligne)")].filter(b => b.offsetParent).map(b => `${b.textContent.trim()}:${b.className}`));
       assert.deepEqual(boutons.slice(0, 2), ["J’apprends:primary", "Je retente:secondary"]);
@@ -351,12 +351,12 @@ async function cas(n, f) {
       await pause(s.page, 300);
       await s.page.click("#panneau-corps button:has-text('Je tente')");
       await pause(s.page, 1200);
-      for (let i = 0; i < 6 && await enJeu(s.page); i += 1) await repondre(s.page, false);
+      for (let i = 0; i < 12 && await enJeu(s.page); i += 1) await repondre(s.page, i >= 2);
       await pause(s.page, 800);
       const bilan = await texte(s.page, "#result");
       // (Lot correctif du 29/11 : plus de « Continuer » sur ce bilan — « Continuer » est sur la
       // carte, et c'est là qu'il descend.)
-      assert.match(bilan, /Pas encore\./);
+      assert.match(bilan, /Pas encore validée\./);
       assert.doesNotMatch(bilan, /On cherche par où commencer|Ensuite :/);
       await tient(s.page, largeur, hauteur, "Je tente raté, quand « Continuer » descend");
       await photo(s.page, `${f}-09-je-tente-rate-plus-facile`);
