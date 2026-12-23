@@ -30,6 +30,11 @@ test("X4-1, X4-2 : la ligne du bas, la réponse, attend l'élève", () => {
     assert.ok(lus(AIDES.dessinerImage(o)).includes("?"), c.texte);
   }));
   assert.ok(n > 10, `${n} calculs vus`);
+  // (« J'écris » : seule la dernière ligne, la réponse, remplit le bas.)
+  ["X4-1", "X4-2"].forEach(cle => {
+    const l = CORE.niveauDe(cle).niveau.apprends.ecris.dessins.slice(0, -1);
+    l.forEach((o, i) => { assert.equal(o.inconnue, true, cle); assert.equal(o.remplir, i === l.length - 1 ? "bas" : "", cle); });
+  });
 });
 
 test("F13-1 : l'inverse d'un entier, la part cherchée n'est pas écrite", () => {
