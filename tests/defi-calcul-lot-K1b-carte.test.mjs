@@ -77,7 +77,7 @@ test("six étages, un par classe, et sept ceintures : la blanche-jaune pour le C
   const neuves = ["A10-4", "A10-5", "A11-4", "A2-6", "A3-5", "A5-5", "M1-7", "M1-8", "M1-9"];
   const neuvesV2 = CORE.NEUVES_V2.filter(cle => cle !== "P1-4" && cle !== "F1-4");
   assert.equal(CORE.NEUVES_V2.length, 18);
-  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves, ...neuvesV2, "A1-9", ...CORE.NEUVES_EM.slice(0, 5), "O1-1", "O2-1", ...CORE.NEUVES_HD.slice(0, 4)])); // (lot CP « Jusqu’à 20 » : A1-9)
+  assert.deepEqual(tri([...duEtage(1), ...duEtage(2), ...duEtage(3)]), tri([...AVANT[0], ...neuves, ...neuvesV2, "A1-9", "M4-10", ...CORE.NEUVES_EM.slice(0, 5), "O1-1", "O2-1", ...CORE.NEUVES_HD.slice(0, 4)])); // (lot CP « Jusqu’à 20 » : A1-9)
 });
 
 test("l'ordre des trois premiers étages est celui de LA-COUPE : la moitié du bas d'une étoile coupée toujours avant celle du haut", () => {
