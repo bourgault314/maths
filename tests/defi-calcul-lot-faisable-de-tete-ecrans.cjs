@@ -96,10 +96,12 @@ const CALCULS = [
   ["R5-1", "2 × (−6) = □", [], []],
   ["R5-1", "(−4) × (−6) = □", [], []],
   ["R5-2", "−16 ÷ (−2) = □", [], []],
+  ["R5-2", "3 × □ = −24", [/\(−\?\)/, /\(−8\)/], []],
   ["R5-3", "2 × (−6) × (−4) = □", [], []],
   ["R6-1", "−9 × (−2) = □", [], []],
   ["R6-1", "−9 + (−2) = □", [], []],
   // Des nombres faisables de tête.
+  ["M1-9", "moitié de 96 = □", [], [/÷/]],
   ["M13-2", "520 ÷ 8 = □", [], []],
   ["M9-1", "32 × 19 = □", [], []],
   ["M12-3", "258 ÷ 3 = □", [], []],
@@ -132,16 +134,52 @@ const lireDessin = p => p.evaluate(() => [...document.querySelectorAll("#aide te
       // Rien du dessin ne sort de l'écran.
       const dehors = await p.evaluate(() => [...document.querySelectorAll("#aide svg text")].filter(t => { const r = t.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }).map(t => t.textContent));
       assert.deepEqual(dehors, [], "aucun texte coupé");
+      // Les négatifs à toucher d'abord : une fois touchés, on lit la suite.
+      for (let i = 0; i < 4 && await p.locator("#aide [data-geste]").count(); i += 1) {
+        await p.locator("#aide [data-geste]").first().click();
+        await pause(p, 1500);
+        lu += `\n${await lireDessin(p)}`;
+      }
       const e = await etapes(p);
       const bonnes = e ? e.reponses.slice(e.etape, -1) : [];
-      for (const b of bonnes) { await repondre(p, b); await pause(p, 1500); lu += `\n${await lireDessin(p)}`; }
+      for (const b of bonnes) { await repondre(p, b); await pause(p, 1500); lu += `\n${await lireDessin(p)}`; await photo(p, `${nom}-etape`); }
+      // (Le « − » déjà écrit devant la case ne se tape pas.)
+      const signeEcrit = await p.evaluate(() => Boolean((document.getElementById("inline-answer") || {dataset: {}}).dataset.signe));
+      const tapee = String(calcul.reponse).replace(".", ",");
+      await toucher(p, signeEcrit ? tapee.replace("-", "") : tapee);
+      lu += `\n${await lireDessin(p)}`;
+      await photo(p, `${nom}-tape`);
+      await valider(p);
+      await pause(p, 300);
+      lu += `\n${await lireDessin(p)}`;
+      await photo(p, `${nom}-fin`);
       dit.forEach(r => assert.match(lu, r));
       tait.forEach(r => assert.doesNotMatch(lu, r));
       assert.doesNotMatch(lu, NEGATIF_NU, "un négatif sans parenthèses");
-      await repondre(p, String(calcul.reponse).replace(".", ","));
-      await pause(p, 300);
-      await photo(p, `${nom}-fin`);
       assert.match(espaces(await bulle(p)), /Bravo|Juste|Oui|Exact|Super|Bien|=/i, "juste");
+    });
+    // Le signe ÷ vient au CE2 : rien ne l'écrit dans la moitié du CE1.
+    await cas("M1-9, J'écris et On te montre sans ÷", async () => {
+      for (const [ecran, ouvre] of [["ecris", () => window.__MATHSGO_DEFI_CALCUL_TEST__.ecrire("M1", 9, 1)], ["montre", () => window.__MATHSGO_DEFI_CALCUL_TEST__.montrer("M1", 9)]]) {
+        await p.evaluate(ouvre);
+        await pause(p, 1500);
+        const lu = espaces(await p.evaluate(() => document.getElementById("play").innerText + " " + document.getElementById("aide").textContent));
+        assert.match(lu, /moitié de/, ecran);
+        assert.doesNotMatch(lu, /÷/, ecran);
+        await tient(p, ecran);
+        await photo(p, `${appareil}-M1-9-${ecran}`);
+      }
+    });
+    await cas("M1-9, l'erreur « le double » dite sans ÷", async () => {
+      assert.ok(await poser(p, "M1-9", "moitié de 96 = □", "aucun"), "le calcul est posé");
+      await pause(p, 1500);
+      await repondre(p, "192");
+      await pause(p, 600);
+      const dit = espaces(await bulle(p));
+      assert.match(dit, /on cherche la moitié de 96/);
+      assert.doesNotMatch(dit, /÷/);
+      await tient(p, "l'erreur");
+      await photo(p, `${appareil}-M1-9-erreur`);
     });
     assert.deepEqual(erreurs, []);
     await ctx.close();

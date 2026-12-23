@@ -7225,22 +7225,24 @@
     const moins = o.cherche < 0;
     const connu = o.facteurs.find(v => v !== null);
     const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu, apres: true}]
-      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
-    const large = m => (m.signe ? 30 : m.trou ? 76 : largeRelatif(m.v, m.apres));
+      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true, apres: i > 0} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
+    const large = m => (m.signe ? 30 : m.trou ? (m.apres ? 92 : 76) : largeRelatif(m.v, m.apres));
     let x = (W - morceaux.reduce((t, m) => t + large(m), 0)) / 2;
     const y = 16;
     const h = 46;
     let s = "";
-    const miroir = avant => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?" data-avant="${avant}">${avant}?</tspan>`;
+    const miroir = (avant, suite = "") => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?${suite}" data-avant="${avant}"${suite ? ` data-suite="${suite}"` : ""}>${avant}?${suite}</tspan>`;
     morceaux.forEach((m, i) => {
       const w = large(m);
       if (m.signe) {
         s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
       } else if (m.trou) {
         const c = vert ? REL.trouve : fini ? REL.encre : REL.bleu;
-        const avant = moins && guide === 2 ? "−" : "";
+        // (Un facteur négatif après « × » a ses parenthèses, dès le « ? ».)
+        const signe = moins && guide === 2;
+        const entoure = signe && m.apres;
         s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${vert ? "#e5f7eb" : "#fff"}" stroke="${c}" stroke-width="3"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatif(o.cherche) : guide === 2 ? miroir(avant) : "?"}</text>`;
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatifApres(o.cherche, m.apres) : guide === 2 ? miroir(`${entoure ? "(" : ""}${signe ? "−" : ""}`, entoure ? ")" : "") : "?"}</text>`;
       } else {
         const rouge = m.v < 0 && (guide !== 0 || touches.includes(`f${i}`));
         const cible = guide === 0 ? ` class="dc-geste-cible" ${m.v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";

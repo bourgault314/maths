@@ -70,3 +70,34 @@ test("un négatif après ×, ÷ ou + a toujours ses parenthèses dans les dessin
     }
   }
 });
+
+// Relecture de Codex (23/12/2026) : la case du facteur manquant, à chaque étape.
+test("R5-2 : le facteur manquant après × a ses parenthèses à chaque étape du dessin", () => {
+  const faux = /×[\s\u00a0\u202f]*−/u;
+  let negatifs = 0;
+  for (const c of calculsDe("R5-2").filter(x => /× □/.test(plat(x.texte)))) {
+    const dessin = CORE.dessinAEtapesDe(c);
+    if (!dessin) continue;
+    const vus = dessin.dessins.map(d => String(AIDES.dessinerImage(d)).replace(/<[^>]*>/g, ""));
+    vus.forEach(t => assert.doesNotMatch(t, faux, plat(c.texte)));
+    if (c.reponse >= 0) continue;
+    negatifs += 1;
+    assert.ok(vus[2].includes("(−?)"), vus[2]);
+    assert.ok(vus[3].includes(`(${plat(CORE.formaterNombre(c.reponse))})`), vus[3]);
+  }
+  assert.ok(negatifs > 5, `${negatifs} facteurs négatifs`);
+});
+
+// Le signe ÷ vient au CE2 : au CP et au CE1, doubles et moitiés se disent en mots.
+test("M1, CP et CE1 : aucun ÷ dans la leçon, J'écris, les étapes et les messages d'erreur", () => {
+  const textes = o => (typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(textes) : []);
+  for (const cle of ["M1-1", "M1-2", "M1-4", "M1-9", "M1-10"]) {
+    const dits = textes(CORE.niveauDe(cle).niveau.apprends);
+    for (let g = 1; g <= 30; g += 1) dits.push(...textes(CORE.ecrisTire(cle, {graine: g})));
+    for (const c of calculsDe(cle)) {
+      dits.push(...textes(CORE.ecrisDuCalcul(cle, c)), ...textes(CORE.dessinAEtapesDe(c)));
+      for (const faux of [c.donnees.n * 2, c.donnees.n / 2, c.donnees.parChiffre]) if (faux !== undefined && faux !== c.reponse) dits.push(...textes(CORE.diagnostiquer(c, faux)));
+    }
+    assert.deepEqual([...new Set(dits.filter(t => t.includes("÷")))], [], cle);
+  }
+});

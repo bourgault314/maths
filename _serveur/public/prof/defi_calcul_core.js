@@ -5670,6 +5670,9 @@
     return M1_FORMES[calcul.forme] * 1000 + (morceaux.length - 1) * 200 + impair * 100 + String(n).length * 20 + (n % 10);
   }
 
+  // Doubles et moitiés du CP et du CE1 : le signe ÷ n'est pas encore vu, tout s'y
+  // dit en mots (lot « faisable de tête », 23/12/2026).
+  const M1_SANS_DIVISE = Object.freeze([1, 2, 4, 9, 10]);
   const M1_ERREURS = Object.freeze([
     Object.freeze({
       c: 1, nom: "double et moitié confondus",
@@ -5681,7 +5684,7 @@
         const {n} = calcul.donnees;
         const f = formaterNombre;
         return estMoitie(calcul)
-          ? `${f(reponse)}, c’est le double de ${f(n)}. Ici, on coupe ${f(n)} en deux : ${f(n)} ÷ 2.`
+          ? `${f(reponse)}, c’est le double de ${f(n)}. Ici, ${M1_SANS_DIVISE.includes(calcul.niveau || calcul.deNiveau) ? `on cherche la moitié de ${f(n)} : on coupe ${f(n)} en deux` : `on coupe ${f(n)} en deux : ${f(n)} ÷ 2`}.`
           : `${f(reponse)}, c’est la moitié de ${f(n)}. Le double, c’est 2 fois ${f(n)} : ${f(n)} + ${f(n)}.`;
       },
       gras: 0
@@ -6056,18 +6059,19 @@
         // Lot K1b : la moitié CE1 de « Moitiés en découpant » — avec une
         // dizaine impaire (les moitiés de 50, 70, 90 sont des faits du CE1 :
         // calcul mental CE1, p. 7), puis à 3 chiffres (470, l'exemple du
-        // CE1, p. 9), et « ÷ 2 ». La leçon est celle d'avant.
+        // CE1, p. 9). La leçon est celle d'avant, en mots depuis le lot
+        // « faisable de tête » (23/12/2026) : le signe ÷ vient au CE2.
         n: 9, titre: "avec 50, 70, 90, et à 3 chiffres (58, 470…)", nom: "Moitiés en découpant\u00a0: avec 50, 70, 90", palier: 2, type: "P",
         composer: m1Niveau(9, [1]),
         imposes: [m1Calcul(9, "moitie", 470), m1Calcul(9, "moitie", 92)],
         apprends: m1Apprends({
           represente: m1Calcul(0, "moitie", 76),
           ecris: m1Calcul(0, "moitie", 58),
-          consigne: "moitié de 76 = 70 ÷ 2 + 6 ÷ 2",
-          etapesRepresente: [["70 ÷ 2 = ?", 35], ["6 ÷ 2 = ?", 3], ["moitié de 76 = ?", 38]],
-          consigneEcris: "moitié de 58 = 50 ÷ 2 + 8 ÷ 2",
-          etapes: [["50 ÷ 2 = ?", 25], ["8 ÷ 2 = ?", 4], ["moitié de 58 = ?", 29]],
-          bilan: "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 70 ÷ 2 + 6 ÷ 2 = 35 + 3 = 38."
+          consigne: "moitié\u00a0de\u00a076 = moitié\u00a0de\u00a070 + moitié\u00a0de\u00a06",
+          etapesRepresente: [["moitié de 70 = ?", 35], ["moitié de 6 = ?", 3], ["moitié de 76 = ?", 38]],
+          consigneEcris: "moitié\u00a0de\u00a058 = moitié\u00a0de\u00a050 + moitié\u00a0de\u00a08",
+          etapes: [["moitié de 50 = ?", 25], ["moitié de 8 = ?", 4], ["moitié de 58 = ?", 29]],
+          bilan: "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 35 + 3 = 38."
         })
       },
       {
@@ -39751,8 +39755,8 @@
   }
 
   // Les moitiés (M1, lot C2) : chaque morceau coupé en deux — « moitié de
-  // 34 = moitié de 30 + moitié de 4 » (jusqu'à 40), « moitié de 76 = 70 ÷ 2
-  // + 6 ÷ 2 » (en découpant), « moitié de 1 400 = 1 400 ÷ 2 » (usuels).
+  // 34 = moitié de 30 + moitié de 4 » (en découpant), « moitié de 1 400 =
+  // 1 400 ÷ 2 » (usuels).
   function recetteMoitie(calcul, ecriture) {
     const {n, r} = calcul.donnees;
     const morceaux = morceauxDe(n);
@@ -39774,8 +39778,7 @@
     // (« moitié de 4 » ne se coupe pas en fin de ligne.)
     const consigne = {
       mots: `moitié\u00a0de\u00a0${f(n)} = ${morceaux.map(m => `moitié\u00a0de\u00a0${f(m)}`).join(" + ")}`,
-      fois: `moitié de ${f(n)} = ${f(n)} ÷ 2`,
-      morceaux: `moitié de ${f(n)} = ${morceaux.map(m => `${f(m)} ÷ 2`).join(" + ")}`
+      fois: `moitié de ${f(n)} = ${f(n)} ÷ 2`
     }[ecriture];
     const etapes = [...morceaux.map(m => [`${morceau(m)} = ?`, m / 2]), [`moitié de ${f(n)} = ?`, r]];
     return ecrisAvecDessins({
@@ -40082,7 +40085,7 @@
     "M1-3": independantes(c => recetteDouble(c, "morceaux")), "M1-4": independantes(c => recetteMoitie(c, "mots")),
     "M1-5": independantes(c => recetteDouble(c, "fois")), "M1-6": independantes(c => recetteMoitie(c, "fois")),
     "M1-7": independantes(c => recetteDouble(c, "plus")), "M1-8": independantes(c => recetteMoitie(c, "mots")),
-    "M1-9": independantes(c => recetteMoitie(c, "morceaux")),
+    "M1-9": independantes(c => recetteMoitie(c, "mots")),
     "M1-10": c => (c.forme === "moitie" || c.forme === "moitie-de-trou" ? recetteMoitie(c, "mots") : recetteDouble(c, "plus")),
     "M1-11": independantes(recetteDoubleCentaines), "M1-12": independantes(c => recetteDouble(c, "fois")),
     "M1-13": independantes(c => recetteMoitie(c, "fois")),

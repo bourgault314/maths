@@ -225,8 +225,8 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   const b = CORE.niveauDe("M1-4").niveau.apprends;
   assert.deepEqual(b.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 40 = □", 20], ["moitié de 6 = □", 3], ["moitié de 46 = □", 23]]);
   assert.equal(espaces(b.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 46 = 20 + 3 = 23.");
-  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["70 ÷ 2 = □", 35], ["6 ÷ 2 = □", 3], ["moitié de 76 = □", 38]]);
-  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 70 ÷ 2 + 6 ÷ 2 = 35 + 3 = 38.");
+  assert.deepEqual(a.represente.etapes.map(e => [espaces(e.texte), e.reponse]), [["moitié de 70 = □", 35], ["moitié de 6 = □", 3], ["moitié de 76 = □", 38]]);
+  assert.equal(espaces(a.bilan), "Pour la moitié, je coupe chaque morceau en deux : moitié de 76 = 35 + 3 = 38.");
 });
 
 test("3. la page : le dessin d'une annonce passe par CORE.aideDe(calcul, {nouveau})", async () => {
