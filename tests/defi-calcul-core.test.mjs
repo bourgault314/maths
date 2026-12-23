@@ -1554,7 +1554,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       } else {
         // (Lot « aides concrètes », Gwenaël, 23/12 : des jetons de 100, 10 et 1
         // au-delà de 100 dans A10-4, A10-5 et A11-1.)
-        if (m && /^(A3-[235]|A10-[345]|A11-[134])$/.test(cle)) assert.equal(m.outil, "jetons", `${cle} : ${c.texte}`);
+        if (m && /^(A3-[235]|A4-[34]|A7-[23]|A10-[345]|A11-[134])$/.test(cle)) assert.equal(m.outil, "jetons", `${cle} : ${c.texte}`);
         else assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
     });
@@ -4468,4 +4468,45 @@ test("jetons : 307 − 9, deux échanges d'un jeton contre dix, puis 298", () =>
   etat = AIDES.jetonsGeste(etat, {reserve: 0}, regle);
   assert.equal(etat.phase, "fini");
   assert.equal(Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** Number(r), 0), 298);
+});
+
+// Deux chiffres : les dizaines, puis les unités, un échange à chaque pas.
+test("jetons à deux chiffres : A4-3, A4-4, A7-2 et A7-3 arrivent au bon résultat", () => {
+  ["A4-3", "A4-4", "A7-2", "A7-3"].forEach(cle => {
+    let joues = 0;
+    [1, 2, 3, 4, 5].forEach(graine => CORE.genererSerie(cle, {graine}).forEach(c => {
+      const m = CORE.manipulationDe(c);
+      if (!m || m.outil !== "jetons") return;
+      joues += 1;
+      let etat = AIDES.jetonsDepart(m);
+      for (let i = 0; etat.phase !== "fini" && i < 12; i += 1) {
+        const geste = etat.phase === "reserve" ? {reserve: m.pas[etat.pas].rang} : etat.phase === "casse" ? {casse: etat.echange} : {echange: etat.echange};
+        etat = AIDES.jetonsGeste(etat, geste, m);
+        assert.ok(etat, `${cle} : ${c.texte} — le geste demandé est accepté`);
+      }
+      assert.equal(etat.phase, "fini", `${cle} : ${c.texte}`);
+      assert.equal(Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** Number(r), 0), c.reponse, `${cle} : ${c.texte}`);
+      assert.ok(Object.values(etat.comptes).every(n => n >= 0 && n <= 9), `${cle} : ${c.texte} — au plus 9 jetons par colonne`);
+    }));
+    assert.ok(joues > 0, `${cle} : des jetons`);
+  });
+});
+
+// Les pièces (Gwenaël, 23/12/2026) : 1 €, 10 c et 1 c dans les colonnes des
+// unités, dixièmes et centièmes ; un outil de plus, les carrés restent.
+test("les pièces : D6-2, D6-3, D7-2 et D7-3, échanges compris, à côté des carrés", () => {
+  ["D6-2", "D6-3", "D7-2", "D7-3"].forEach(cle => [1, 2, 3].forEach(graine => CORE.genererSerie(cle, {graine}).forEach(c => {
+    const outils = CORE.manipulationsDe(c);
+    const m = outils.find(o => o.pieces);
+    assert.ok(m, `${cle} : ${c.texte} — des pièces`);
+    assert.deepEqual(outils.filter(o => !o.pieces), [CORE.manipulationDe(c)], `${cle} : ${c.texte} — les carrés restent`);
+    let etat = AIDES.jetonsDepart(m);
+    for (let i = 0; etat.phase !== "fini" && i < 16; i += 1) {
+      etat = AIDES.jetonsGeste(etat, etat.phase === "reserve" ? {reserve: m.pas[etat.pas].rang} : etat.phase === "casse" ? {casse: etat.echange} : {echange: etat.echange}, m);
+      assert.ok(etat, `${cle} : ${c.texte} — le geste demandé est accepté`);
+    }
+    const centimes = Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** (Number(r) + 2), 0);
+    assert.equal(Math.round(centimes), Math.round(c.reponse * 100), `${cle} : ${c.texte}`);
+    assert.ok(Object.values(etat.comptes).every(n => n >= 0 && n <= 9), `${cle} : ${c.texte}`);
+  })));
 });

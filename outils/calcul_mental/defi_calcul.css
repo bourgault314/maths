@@ -1317,6 +1317,19 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-reserve .dc-pion { --pion: 46px; cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .dc-reserve .dc-pion:hover, .dc-reserve .dc-pion:focus-visible { background: var(--blue-soft, #eaf2ff); outline: none; box-shadow: 0 0 0 3px rgba(15, 108, 249, .45); }
 .dc-reserve .dc-pion:disabled { opacity: .45; cursor: default; box-shadow: none; }
+/* Les pièces : les couleurs de Défi conversion et des vraies pièces. */
+.dc-prix { margin: 4px 0 0; color: #143451; font-size: 1rem; font-weight: 850; text-align: center; }
+.dc-piece { border-width: 1.5px; letter-spacing: -.04em; white-space: nowrap; }
+.dc-piece.euro, .dc-reserve .dc-piece.euro:hover { border-color: #7a6a3a; background: radial-gradient(circle, #e3e8ec 0 60%, #f2cf63 63%); }
+.dc-piece.or, .dc-reserve .dc-piece.or:hover { border-color: #a57d12; background: #f2cf63; }
+.dc-piece.cuivre, .dc-reserve .dc-piece.cuivre:hover { border-color: #8a4a1f; background: #e5a878; }
+.dc-piece.billet, .dc-reserve .dc-piece.billet:hover { width: calc(var(--pion) * 1.45); height: calc(var(--pion) * .8); border-color: #9a4b3a; border-radius: 4px; background: #f3c3b4; }
+.dc-piece.est-venu { border-color: var(--green); color: #143451; }
+.dc-piece.est-parti { border: 2px dashed #8a9caa; background: repeating-linear-gradient(45deg, #fff 0 3px, #e6ecf1 3px 6px); }
+.dc-monnaie .dc-jetons-col[data-rang="1"] .pile { grid-template-columns: repeat(2, auto); }
+.dc-monnaie .dc-pion.dc-piece { font-size: calc(var(--pion) * .36); }
+/* Deux colonnes : cinq pièces par ligne, un paquet de 10 fait deux lignes. */
+.dc-monnaie.colonnes-2 .dc-jetons-col .pile, .dc-monnaie.colonnes-2 .dc-paquet { grid-template-columns: repeat(5, var(--pion)); }
 @media (prefers-reduced-motion: reduce) { .dc-pion.est-venu { animation: none; } }
 @media (max-width: 620px) {
   .dc-jetons { --pion: 27px; }

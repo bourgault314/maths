@@ -7872,8 +7872,7 @@
           const nom = TYPES.nomDeLAide(cle, outil, {manip, image});
           if (!aides.some(a => a.nom === nom && a.manip === manip)) aides.push({etape, manip, nom, outil});
         };
-        const manip = CORE.manipulationDe(calcul);
-        if (manip) poser(manip.outil, {type: "manip"}, true);
+        CORE.manipulationsDe(calcul).forEach(m => poser(m.outil, {type: "manip", manipulation: m}, true, m.nom ? m : null));
         if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); poser(outil, {type: "image", outil}, false, CORE.imageDe(calcul)); }
         CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); poser(outil, {type: "facon", facon, outil}, false, facon); });
         return aides;
@@ -7883,7 +7882,10 @@
       // deux dessins pour un même calcul : un onglet par dessin.
       function ongletsDuType(cle, calculs) {
         const listes = calculs.map(c => aidesDuCalcul(cle, c));
-        const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip}));
+        // (Deux outils pour un même calcul, les pièces et les carrés : un onglet
+        // chacun ; sinon un seul onglet, son nom suit l'outil.)
+        const deuxOutils = listes.some(l => l.filter(a => a.manip).length > 1);
+        const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip && (!deuxOutils || a.nom === nom)})).slice(0, deuxOutils ? 2 : 1);
         const noms = [...new Set(listes.flat().filter(a => !a.manip).map(a => a.nom))];
         const plusieurs = listes.some(l => l.filter(a => !a.manip).length > 1);
         noms.sort((a, b) => TYPES.rangDeLAide(a, cle) - TYPES.rangDeLAide(b, cle));
@@ -7899,7 +7901,7 @@
           place.push(...dernier);
         }
         const dessins = groupes.map(g => ({manip: false, nom: g[0], suit: g.length > 1, de: a => !a.manip && g.includes(a.nom)}));
-        return [...manips.slice(0, 1), ...dessins];
+        return [...manips, ...dessins];
       }
       const aideDansOnglet = (serie, calcul, onglet) => aidesDuCalcul(cleDe(serie.module, serie.niveau), calcul).find(serie.aides[onglet].de) || null;
       // L'aide la plus proche de « Sans aide » qui sait dessiner ce calcul.
@@ -9662,7 +9664,7 @@
           majBoutonTour(question);
           return;
         }
-        const manipulation = outil === "manip" ? CORE.manipulationDe(question.calcul) : null;
+        const manipulation = outil === "manip" ? (etape && etape.manipulation) || CORE.manipulationDe(question.calcul) : null;
         if (outil === "manip" && !manipulation) outil = "image";
         // Lot F4 : la reprise sans aide commence par un calcul avec son
         // dessin, pour se rappeler (juste, il ne compte pas).

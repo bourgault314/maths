@@ -4438,6 +4438,10 @@
   //   options : {depart, rang, chiffre, signe, colonnes, consigne, traces,
   //   surFini}
   const VALEURS_JETONS = Object.freeze({3: "1000", 2: "100", 1: "10", 0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
+  // Les mêmes colonnes en monnaie (idée de Gwenaël, 23/12/2026) : 1 €, puis
+  // 10 c (un dixième d'euro) et 1 c (un centième). Pas de millièmes.
+  const VALEURS_PIECES = Object.freeze({1: "10\u00a0€", 0: "1\u00a0€", "-1": "10\u00a0c", "-2": "1\u00a0c"});
+  const CLASSES_PIECES = Object.freeze({1: "billet", 0: "euro", "-1": "or", "-2": "cuivre"});
   // La règle du tableau à jetons, sans page (testée par node --test).
   // L'état : {comptes {rang: nombre de jetons}, phase (« reserve »,
   // « echange », « fini »), echange (le rang du paquet à échanger)}. Un
@@ -4447,9 +4451,14 @@
   // Quand il n'y a pas assez de jetons à retirer, phase « casse » : un jeton
   // de la colonne de gauche s'échange contre 10 jetons ; geste {casse: rang},
   // autant de fois qu'il faut — 3 010 − 70.)
-  function jetonsDepart({depart, colonnes, rang, chiffre, signe}) {
+  // (Un nombre à deux chiffres, 850 − 96 : `pas`, [{rang, chiffre}], les
+  // dizaines puis les unités, comme les sauts de la droite. `etat.pas` : le
+  // numéro du pas en cours ; les échanges se font à chaque pas.)
+  const jetonsPas = (etat, regle) => (regle.pas ? Object.assign({}, regle, regle.pas[Math.min((etat && etat.pas) || 0, regle.pas.length - 1)]) : regle);
+  function jetonsDepart(regle) {
+    const {depart, colonnes} = regle;
     const chiffres = chiffresParRang(depart);
-    return jetonsAvant(Object.fromEntries(colonnes.map(r => [r, Number(chiffres.get(r) || 0)])), {rang, chiffre, signe, colonnes});
+    return Object.assign(jetonsAvant(Object.fromEntries(colonnes.map(r => [r, Number(chiffres.get(r) || 0)])), jetonsPas(null, regle)), regle.pas ? {pas: 0} : {});
   }
   function jetonsAvant(comptes, {rang, chiffre, signe, colonnes}) {
     if (signe < 0 && comptes[rang] < chiffre) {
@@ -4462,7 +4471,14 @@
     const pleine = colonnes.slice().reverse().find(rang => comptes[rang] >= 10 && colonnes.includes(rang + 1));
     return pleine === undefined ? {comptes, phase: "fini", echange: null} : {comptes, phase: "echange", echange: pleine};
   }
-  function jetonsGeste(etat, geste, {rang, chiffre, signe = 1, colonnes}) {
+  function jetonsGeste(etat, geste, regle) {
+    const apres = jetonsUnGeste(etat, geste, jetonsPas(etat, regle));
+    if (!apres || !regle.pas) return apres;
+    const pas = etat.pas || 0;
+    if (apres.phase !== "fini" || pas + 1 >= regle.pas.length) return Object.assign(apres, {pas});
+    return Object.assign(jetonsAvant(apres.comptes, jetonsPas({pas: pas + 1}, regle)), {pas: pas + 1});
+  }
+  function jetonsUnGeste(etat, geste, {rang, chiffre, signe = 1, colonnes}) {
     if (etat.phase === "reserve" && geste.reserve === rang) {
       const comptes = Object.assign({}, etat.comptes, {[rang]: etat.comptes[rang] + signe * chiffre});
       return jetonsSuite(comptes, colonnes);
@@ -4479,15 +4495,22 @@
     return null;
   }
   function jetonsManip(zone, options) {
-    const {depart, rang: rangAttendu, chiffre, signe = 1, colonnes, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
-    const regle = {rang: rangAttendu, chiffre, signe, colonnes};
+    const {depart, signe = 1, colonnes, pas = null, traces = [], surFini = null, sansReponse = false} = options;
+    const regle = Object.assign({rang: options.rang, chiffre: options.chiffre, signe, colonnes}, pas ? {pas} : {});
+    // (Les mêmes gestes avec de la monnaie : `pieces`.)
+    const monnaie = options.pieces === true;
+    const VALEURS = monnaie ? VALEURS_PIECES : VALEURS_JETONS;
+    const nomme = (n, r) => (monnaie ? `${accorder(n, r === 1 ? "billet" : "pièce", r === 1 ? "billets" : "pièces")} de ${VALEURS[r]}` : `${accorder(n, "jeton", "jetons")} de ${dit(r)}`);
+    const pionDe = (r, suite = "") => `dc-pion l${monnaie ? 4 : VALEURS[r].length}${monnaie ? ` dc-piece ${CLASSES_PIECES[r]}` : ""}${suite}`;
     let jeu = jetonsDepart(Object.assign({depart}, regle));
+    // (Le pas en cours : son jeton, combien, et sa consigne.)
+    const enCours = () => jetonsPas(jeu, Object.assign({consigne: options.consigne}, regle));
     const compte = {get: r => jeu.comptes[r]};
     const etat = {get phase() { return jeu.phase; }, get echange() { return jeu.echange; }, get fini() { return jeu.phase === "fini"; }, refus: 0, etape: 0, venus: new Map(), partis: new Map(), echanges: []};
     const suivi = suiviRefus();
     compteurAides += 1;
     const bloc = document.createElement("div");
-    bloc.className = `dc-jetons colonnes-${colonnes.length}`;
+    bloc.className = `dc-jetons colonnes-${colonnes.length}${monnaie ? " dc-monnaie" : ""}`;
     bloc.style.setProperty("--colonnes", String(colonnes.length));
     const consigne = document.createElement("p");
     consigne.className = "consigne";
@@ -4495,7 +4518,7 @@
     const tableau = document.createElement("div");
     tableau.className = "dc-jetons-tableau";
     tableau.setAttribute("role", "group");
-    tableau.setAttribute("aria-label", "Le tableau à jetons");
+    tableau.setAttribute("aria-label", monnaie ? "Le tableau à pièces" : "Le tableau à jetons");
     const reserve = document.createElement("div");
     reserve.className = "dc-reserve";
     reserve.setAttribute("role", "group");
@@ -4506,11 +4529,11 @@
     reserve.append(titreReserve, ...colonnes.map(rang => {
       const bouton = document.createElement("button");
       bouton.type = "button";
-      bouton.className = `dc-pion dc-pion-reserve l${VALEURS_JETONS[rang].length}`;
+      bouton.className = pionDe(rang, " dc-pion-reserve");
       bouton.dataset.rang = String(rang);
-      bouton.dataset.valeur = VALEURS_JETONS[rang];
-      bouton.textContent = VALEURS_JETONS[rang];
-      bouton.setAttribute("aria-label", `Jeton de ${VALEURS_JETONS[rang]}`);
+      bouton.dataset.valeur = VALEURS[rang];
+      bouton.textContent = VALEURS[rang];
+      bouton.setAttribute("aria-label", monnaie ? `${rang === 1 ? "Billet" : "Pièce"} de ${VALEURS[rang]}` : `Jeton de ${VALEURS[rang]}`);
       bouton.addEventListener("click", () => toucherReserve(rang));
       return bouton;
     }));
@@ -4519,18 +4542,25 @@
     trace.setAttribute("role", "status");
     trace.setAttribute("aria-live", "polite");
     const annonce = zoneAnnonce();
-    bloc.append(consigne, tableau, reserve, trace, annonce);
+    // (Les deux prix, en euros et centimes : « 5 € 30 c + 1 € 33 c ».)
+    const prix = document.createElement("p");
+    prix.className = "dc-prix";
+    prix.textContent = options.prix || "";
+    prix.hidden = !options.prix;
+    bloc.append(consigne, prix, tableau, reserve, trace, annonce);
     zone.replaceChildren(bloc);
 
-    const dit = r => (r === 3 ? "1\u202f000" : VALEURS_JETONS[r]);
+    const dit = r => (r === 3 ? "1\u202f000" : VALEURS[r]);
     const texteNormal = () => (etat.phase === "echange"
-      ? `Échange 10 jetons de ${dit(etat.echange)} contre 1 jeton de ${dit(etat.echange + 1)} : touche le paquet de 10.`
+      ? `Échange ${nomme(10, etat.echange)} contre ${nomme(1, etat.echange + 1)} : touche le paquet de 10.`
       : etat.phase === "casse"
-        ? `Pas assez de jetons de ${dit(rangAttendu)}. Échange un jeton de ${dit(etat.echange)} contre 10 jetons de ${dit(etat.echange - 1)}.`
-        : texteConsigne);
+        ? monnaie
+          ? `Pas assez de pièces de ${dit(enCours().rang)}. Échange ${etat.echange === 1 ? "un billet" : "une pièce"} de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
+          : `Pas assez de jetons de ${dit(enCours().rang)}. Échange un jeton de ${dit(etat.echange)} contre ${nomme(10, etat.echange - 1)}.`
+        : enCours().consigne);
     // Lot 7-0 : le geste montré — le jeton de la réserve, ou le paquet.
     const texteDeLaConsigne = () => (suivi.montre && !etat.fini
-      ? (etat.phase === "echange" ? "Touche le paquet qui brille." : etat.phase === "casse" ? "Touche le jeton qui brille." : "Touche le jeton qui brille.")
+      ? (etat.phase === "echange" ? "Touche le paquet qui brille." : monnaie ? `Touche ${(etat.phase === "casse" ? etat.echange : enCours().rang) === 1 ? "le billet" : "la pièce"} qui brille.` : "Touche le jeton qui brille.")
       : texteNormal());
     function dessiner() {
       ecrireTexte(consigne, texteDeLaConsigne());
@@ -4549,14 +4579,14 @@
         const pions = [];
         for (let i = 0; i < n; i += 1) {
           const pion = document.createElement("span");
-          pion.className = `dc-pion l${VALEURS_JETONS[rang].length}${i >= n - venus ? " est-venu" : ""}`;
-          pion.textContent = VALEURS_JETONS[rang];
+          pion.className = pionDe(rang, i >= n - venus ? " est-venu" : "");
+          pion.textContent = VALEURS[rang];
           pions.push(pion);
         }
         for (let i = 0; i < partis; i += 1) {
           const pion = document.createElement("span");
-          pion.className = `dc-pion l${VALEURS_JETONS[rang].length} est-parti`;
-          pion.textContent = VALEURS_JETONS[rang];
+          pion.className = pionDe(rang, " est-parti");
+          pion.textContent = VALEURS[rang];
           pions.push(pion);
         }
         // Le paquet de 10 à échanger : les 10 premiers jetons, entourés.
@@ -4569,7 +4599,7 @@
           if (suivi.montre) paquet.classList.add("dc-montre");
           colonne.tabIndex = 0;
           colonne.setAttribute("role", "button");
-          colonne.setAttribute("aria-label", `Le paquet de 10 jetons de ${VALEURS_JETONS[rang]} : l’échanger`);
+          colonne.setAttribute("aria-label", `Le paquet de ${nomme(10, rang)} : l’échanger`);
         } else if (etat.phase === "casse" && etat.echange === rang) {
           // (Le jeton à échanger contre 10 plus petits : le dernier.)
           const dernier = pions[n - 1];
@@ -4579,17 +4609,17 @@
           colonne.classList.add("a-echanger");
           colonne.tabIndex = 0;
           colonne.setAttribute("role", "button");
-          colonne.setAttribute("aria-label", `Un jeton de ${VALEURS_JETONS[rang]} : l’échanger contre 10 jetons de ${VALEURS_JETONS[rang - 1]}`);
+          colonne.setAttribute("aria-label", `${nomme(1, rang)} : l’échanger contre ${nomme(10, rang - 1)}`);
         } else {
           pile.append(...pions);
-          colonne.setAttribute("aria-label", `${RANGS[rang]} : ${accorder(n, "jeton", "jetons")} de ${VALEURS_JETONS[rang]}`);
+          colonne.setAttribute("aria-label", `${RANGS[rang]} : ${nomme(n, rang)}`);
         }
         colonne.append(tete, pile);
         return colonne;
       }));
       reserve.querySelectorAll("button").forEach(bouton => {
         bouton.disabled = etat.fini;
-        bouton.classList.toggle("dc-montre", suivi.montre && !etat.fini && etat.phase === "reserve" && Number(bouton.dataset.rang) === rangAttendu);
+        bouton.classList.toggle("dc-montre", suivi.montre && !etat.fini && etat.phase === "reserve" && Number(bouton.dataset.rang) === enCours().rang);
       });
       const pilules = [];
       if (sansReponse) {
@@ -4630,6 +4660,7 @@
     // Après un geste accepté : une colonne de 10 jetons ou plus attend son
     // échange (la plus à droite d'abord, jetonsSuite) ; sinon, c'est fini.
     function toucherReserve(rang) {
+      const {chiffre} = enCours();
       const apres = jetonsGeste(jeu, {reserve: rang}, regle);
       bloc.dispatchEvent(new CustomEvent("jeton", {bubbles: true, detail: {rang, accepte: Boolean(apres)}}));
       if (etat.fini) return;
@@ -4639,11 +4670,12 @@
       etat.etape += 1;
       jeu = apres;
       etat.venus.clear();
+      etat.partis.clear();
       if (signe > 0) etat.venus.set(rang, chiffre);
       else etat.partis.set(rang, chiffre);
       if (etat.fini) bloc.classList.add("est-finie");
       dessiner();
-      annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : `${chiffre} jetons de ${VALEURS_JETONS[rang]}`);
+      annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : nomme(chiffre, rang));
       if (etat.fini && typeof surFini === "function") surFini();
     }
     function echanger(rang) {
@@ -4656,7 +4688,7 @@
       jeu = apres;
       etat.venus.set(rang, 0);
       etat.venus.set(rang + 1, 1);
-      etat.echanges.push(`10 jetons de ${dit(rang)} = 1 jeton de ${dit(rang + 1)}`);
+      etat.echanges.push(`${nomme(10, rang)} = ${nomme(1, rang + 1)}`);
       if (etat.fini) bloc.classList.add("est-finie");
       dessiner();
       annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : etat.echanges[etat.echanges.length - 1]);
@@ -4672,7 +4704,7 @@
       jeu = apres;
       etat.venus.clear();
       etat.venus.set(rang - 1, 10);
-      etat.echanges.push(`1 jeton de ${dit(rang)} = 10 jetons de ${dit(rang - 1)}`);
+      etat.echanges.push(`${nomme(1, rang)} = ${nomme(10, rang - 1)}`);
       dessiner();
       annonce.annoncer(etat.echanges[etat.echanges.length - 1]);
     }

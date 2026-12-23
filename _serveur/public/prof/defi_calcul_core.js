@@ -38001,6 +38001,21 @@
       return Object.freeze({outil: "billes", n, d: 2, tout: String(n), texte: calc, consigne: fr("Partage en 2 parts égales : touche le tas."), consigneFin: "", refus: null,
         traces: Object.freeze([Object.freeze({apres: r, attente: `${calc} = …`, texte: `${calc} = ${f(r)}`})])});
     }
+    // (Deux chiffres à ajouter ou à retirer, 850 − 96 : les dizaines, puis les
+    // unités, comme les sauts de la droite ; au-delà de 100, là où le boulier
+    // s'arrête.)
+    if (/^(A4-[34]|A7-[23])$/.test(cle) && !estTrou(calcul)) {
+      const {n, d, m} = calcul.donnees;
+      const a = Math.abs(d);
+      if (a < 10 || a > 99 || Math.max(n, m) > 999) return null;
+      const calc = sansCase(calcul.texte);
+      const mot = d > 0 ? "Ajoute" : "Retire";
+      const pas = [[1, Math.floor(a / 10)], [0, a % 10]].filter(([, k]) => k > 0)
+        .map(([rang, chiffre]) => Object.freeze({rang, chiffre, consigne: fr(`${mot} ${f(chiffre * 10 ** rang)} : touche le bon jeton.`)}));
+      return Object.freeze({outil: "jetons", depart: n, rang: pas[0].rang, chiffre: pas[0].chiffre, signe: Math.sign(d), colonnes: Object.freeze([2, 1, 0]), texte: calc,
+        pas: Object.freeze(pas), consigne: pas[0].consigne, refus: null,
+        traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+    }
     if (!["A3-5", "A3-2", "A10-4", "A10-5", "A11-1", "A3-3", "A10-3", "A11-3", "A11-4"].includes(cle) || estTrou(calcul)) return null;
     const {n, d, m} = calcul.donnees;
     const rang = Math.abs(d) >= 1000 ? 3 : Math.abs(d) >= 100 ? 2 : Math.abs(d) >= 10 ? 1 : 0;
@@ -38324,6 +38339,35 @@
     const manipulation = fiche && typeof fiche.manipulation === "function" ? fiche.manipulation(calcul) : null;
     return manipulation || acManipulation(calcul);
   }
+
+  // Un deuxième outil à manipuler pour le même calcul (Gwenaël, 23/12/2026 :
+  // « pour 1,3, tu peux utiliser 1 € et 30 centimes ») : les pièces, à côté
+  // des carrés à colorier. Les mêmes gestes que les jetons, échanges compris.
+  const ETOILES_A_PIECES = /^(D6-[23]|D7-[23])$/;
+  function piecesDe(calcul) {
+    if (!calcul || !calcul.donnees || estTrou(calcul) || !ETOILES_A_PIECES.test(`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`)) return null;
+    const {a, b, r} = calcul.donnees;
+    const signe = r < a ? -1 : 1; // (l’emprunt a sa propre forme)
+    const [ca, cb, cr] = [a, b, r].map(x => Math.round(x * 100));
+    if ([[a, ca], [b, cb], [r, cr]].some(([x, c]) => Math.abs(x * 100 - c) > 1e-6) || cb <= 0 || Math.max(ca, cr) >= 10000) return null;
+    const dixiemes = ca % 10 === 0 && cb % 10 === 0;
+    const colonnes = [...(Math.max(ca, cr) >= 1000 ? [1] : []), 0, -1, ...(dixiemes ? [] : [-2])];
+    const chiffreDe = rang => Math.floor(cb / 10 ** (rang + 2)) % 10;
+    const mot = signe > 0 ? "Ajoute" : "Retire";
+    const pas = [1, 0, -1, -2].filter(rang => chiffreDe(rang) > 0).map(rang => {
+      const chiffre = chiffreDe(rang);
+      const valeur = rang >= 0 ? `${chiffre * 10 ** rang} €` : `${chiffre * 10 ** (rang + 2)} c`;
+      return Object.freeze({rang, chiffre, consigne: fr(`${mot} ${valeur} : touche ${rang === 1 ? "le bon billet" : "la bonne pièce"}.`)});
+    });
+    if (pas.some(p => !colonnes.includes(p.rang))) return null;
+    const enPrix = c => [c >= 100 ? `${Math.floor(c / 100)} €` : "", c % 100 ? `${c % 100} c` : ""].filter(Boolean).join(" ");
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({outil: "jetons", nom: "Pièces", pieces: true, prix: fr(`${enPrix(ca)} ${signe > 0 ? "+" : "−"} ${enPrix(cb)}`), depart: a, rang: pas[0].rang, chiffre: pas[0].chiffre, signe,
+      colonnes: Object.freeze(colonnes), pas: Object.freeze(pas), consigne: pas[0].consigne, texte: calc, refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${formaterNombre(r)}`})])});
+  }
+  // Les outils à manipuler d'un calcul, un onglet chacun.
+  const manipulationsDe = calcul => [piecesDe(calcul), manipulationDe(calcul)].filter(Boolean);
 
   // Quand l'écriture change dans l'entraînement (« ? + 56 = 100 » après des
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
@@ -41121,6 +41165,7 @@
     // (Le nouveau « J'apprends » : la bande remplie depuis 0.)
     bandeDepuisZero: calcul => (calcul && calcul.module === "M4" ? m4BandeEtapes(calcul, {depuisZero: true}) : null),
     manipulationDe,
+    manipulationsDe,
     annonceDe,
     // Lot C3 : les exemples résolus.
     ECRITURES_MIROIR,
