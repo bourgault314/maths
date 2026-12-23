@@ -164,7 +164,9 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
     // (Lot « la première », C : de même, notées dans AUTRE_SORTE — un cosinus puis un sinus, l'angle puis ‖u⃗ + v⃗‖², une hausse puis deux évolutions.)
     "T1-2", "W1-2", "P9-1",
     // (Lots « mots et opérations » et « les étoiles qui manquent » : de même, notées dans AUTRE_SORTE.)
-    "O1-4", "O2-1", "O2-3", "N2-3", "E4-3"]);
+    "O1-4", "O2-1", "O2-3", "N2-3", "E4-3",
+    // (Lot « petits problèmes » : un problème montré, un autre à résoudre ; l’ordre des nombres ne se compare pas.)
+    ...CORE.NEUVES_PB]);
   // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
   CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montre = CORE.niveauDe(cle).niveau.apprends.calculs.montre;
