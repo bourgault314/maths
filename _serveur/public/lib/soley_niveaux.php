@@ -384,23 +384,71 @@ function soley_niveaux_visibles(PDO $pdo, ?int $eleveId): array
         $requete->closeCursor();
     }
     $requete = $pdo->prepare(
-        "SELECT id, donnees, titre, pseudo FROM soley_niveaux
-         WHERE etat = 'site' OR (etat = 'classe' AND prof_id = ?)
-         ORDER BY decide_le DESC, id DESC LIMIT 400"
+        "SELECT n.id, n.donnees, n.titre, n.pseudo, n.eleve_id, j.reussi FROM soley_niveaux n
+         LEFT JOIN soley_niveaux_joues j ON j.niveau_id = n.id AND j.eleve_id = ?
+         WHERE n.etat = 'site' OR (n.etat = 'classe' AND n.prof_id = ?)
+         ORDER BY n.decide_le DESC, n.id DESC LIMIT 400"
     );
-    $requete->execute([$profId]);
-    return array_values(array_filter(array_map('soley_niveau_a_envoyer', $requete->fetchAll())));
+    $requete->execute([$eleveId ?? 0, $profId]);
+    $niveaux = [];
+    foreach ($requete->fetchAll() as $ligne) {
+        $niveau = soley_niveau_a_envoyer($ligne);
+        if ($niveau === null) continue;
+        // Sous un code : l'a-t-il réussi, est-ce le sien ? Jamais de qui il est.
+        if ($eleveId !== null) $niveau += ['fait' => (int)($ligne['reussi'] ?? 0) === 1, 'mien' => (int)($ligne['eleve_id'] ?? 0) === $eleveId];
+        $niveaux[] = $niveau;
+    }
+    return $niveaux;
+}
+
+// Un élève ouvre, ou gagne, le niveau d'un autre. Compté une seule fois par élève,
+// jamais pour l'auteur ; les deux totaux vivent sur le niveau, et y restent quand
+// l'élève part. Faux si ce niveau n'est pas à sa portée.
+function soley_noter_joue(PDO $pdo, int $eleveId, int $id, bool $reussi, string $code): bool
+{
+    return soley_sous_verrou($pdo, 'SELECT id FROM eleves WHERE id = ?', [$eleveId], function () use ($pdo, $eleveId, $id, $reussi, $code): bool {
+        if (!soley_code_encore_bon($pdo, $eleveId, $code)) return false;
+        $requete = $pdo->prepare('SELECT etat, eleve_id, prof_id FROM soley_niveaux WHERE id = ?' . pour_mise_a_jour($pdo));
+        $requete->execute([$id]);
+        $niveau = $requete->fetch();
+        $requete->closeCursor();
+        if ($niveau === false) return false;
+        if ($niveau['etat'] !== 'site') {
+            $requete = $pdo->prepare('SELECT c.prof_id FROM eleves e JOIN classes c ON c.id = e.classe_id WHERE e.id = ?');
+            $requete->execute([$eleveId]);
+            $profId = (int)$requete->fetchColumn();
+            $requete->closeCursor();
+            if ($niveau['etat'] !== 'classe' || (int)$niveau['prof_id'] !== $profId) return false;
+        }
+        if ((int)($niveau['eleve_id'] ?? 0) === $eleveId) return true;
+        $requete = $pdo->prepare('SELECT reussi FROM soley_niveaux_joues WHERE niveau_id = ? AND eleve_id = ?');
+        $requete->execute([$id, $eleveId]);
+        $avant = $requete->fetchColumn();
+        $requete->closeCursor();
+        $gagne = $reussi && (int)$avant !== 1;
+        if ($avant === false) {
+            $pdo->prepare('INSERT INTO soley_niveaux_joues (niveau_id, eleve_id, reussi) VALUES (?, ?, ?)')->execute([$id, $eleveId, $reussi ? 1 : 0]);
+        } elseif ($gagne) {
+            $pdo->prepare('UPDATE soley_niveaux_joues SET reussi = 1 WHERE niveau_id = ? AND eleve_id = ?')->execute([$id, $eleveId]);
+        }
+        if ($avant === false || $gagne) {
+            $pdo->prepare('UPDATE soley_niveaux SET essais = essais + ?, reussites = reussites + ? WHERE id = ?')
+                ->execute([$avant === false ? 1 : 0, $gagne ? 1 : 0, $id]);
+        }
+        return true;
+    }) ?? false;
 }
 
 // Les propositions d'UN élève, pour lui seul.
 function soley_niveaux_de_l_eleve(PDO $pdo, int $eleveId): array
 {
-    $requete = $pdo->prepare("SELECT id, etat, donnees, titre, pseudo FROM soley_niveaux WHERE eleve_id = ? ORDER BY etat = 'refuse', id DESC LIMIT 30");
+    $requete = $pdo->prepare("SELECT id, etat, donnees, titre, pseudo, essais, reussites FROM soley_niveaux WHERE eleve_id = ? ORDER BY etat = 'refuse', id DESC LIMIT 30");
     $requete->execute([$eleveId]);
     $niveaux = [];
     foreach ($requete->fetchAll() as $ligne) {
         $niveau = soley_niveau_a_envoyer($ligne);
-        if ($niveau !== null) $niveaux[] = $niveau + ['etat' => $ligne['etat'] === 'site' ? 'classe' : (string)$ligne['etat']];
+        if ($niveau !== null) $niveaux[] = $niveau + ['etat' => $ligne['etat'] === 'site' ? 'classe' : (string)$ligne['etat'],
+            'essais' => (int)$ligne['essais'], 'reussites' => (int)$ligne['reussites']];
     }
     return $niveaux;
 }
@@ -566,6 +614,7 @@ function oublier_niveaux_soley_de_l_eleve(PDO $pdo, int $eleveId): void
     if (!soley_niveaux_disponibles($pdo)) return;
     $pdo->prepare("DELETE FROM soley_niveaux WHERE eleve_id = ? AND etat IN ('attente', 'refuse')")->execute([$eleveId]);
     $pdo->prepare('UPDATE soley_niveaux SET eleve_id = NULL WHERE eleve_id = ?')->execute([$eleveId]);
+    $pdo->prepare('DELETE FROM soley_niveaux_joues WHERE eleve_id = ?')->execute([$eleveId]);
 }
 
 // La nuit : les refus de plus de trois mois, et ce qu'un élève disparu aurait laissé.
@@ -577,5 +626,7 @@ function purger_niveaux_soley(PDO $pdo): int
         OR (etat = 'classe' AND prof_id NOT IN (SELECT id FROM profs))");
     $requete->execute([time() - SOLEY_REFUS_GARDES_JOURS * 86400]);
     $pdo->exec('UPDATE soley_niveaux SET eleve_id = NULL WHERE eleve_id IS NOT NULL AND eleve_id NOT IN (SELECT id FROM eleves)');
+    $pdo->exec("DELETE FROM soley_niveaux_joues WHERE eleve_id NOT IN (SELECT id FROM eleves)
+        OR niveau_id NOT IN (SELECT id FROM soley_niveaux WHERE etat IN ('classe', 'site'))");
     return $requete->rowCount();
 }

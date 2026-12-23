@@ -14456,6 +14456,35 @@ verifier("soley-6 — sécurité : niveaux faux, trop gros, pas gagnés, codes i
     appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $ns['classe'], 'reglages' => ['soley' => ['ouverture' => 0]]], ['jeton' => $ns['admin']]);
 });
 
+verifier("soley-6 — essayé, réussi : chaque élève une fois, jamais l'auteur ; il voit deux nombres, jamais qui ; le visiteur ne compte pas", function () use (&$ns) {
+    vider_compteurs();
+    [$zoe, $b, $c] = [$ns['eleves'][0]['code'], $ns['eleves'][1]['code'], $ns['eleves'][2]['code']];
+    $id = (int)bd_test()->query("SELECT id FROM soley_niveaux WHERE eleve_id = {$ns['eleves'][0]['id']} AND etat = 'site'")->fetchColumn();
+    $vu = fn(?string $code): array => array_column(niveaux_soley('liste', $code === null ? [] : ['code' => $code])['json']['niveaux'], null, 'id')[$id];
+    $nombres = function () use ($zoe, $id): array {
+        $n = array_column(niveaux_soley('miens', ['code' => $zoe])['json']['niveaux'], null, 'id')[$id];
+        return [$n['essais'], $n['reussites']];
+    };
+    egal([0, 0], $nombres());
+    egal([false, false], [$vu($b)['fait'], $vu($b)['mien']]);
+    egal([false, true], [$vu($zoe)['fait'], $vu($zoe)['mien']]);
+    vrai(!isset($vu(null)['fait']) && !isset($vu(null)['mien']), 'rien de tel pour un visiteur');
+    foreach ([[$b, false], [$b, false], [$b, true], [$b, true], [$b, false], [$c, true], [$zoe, true]] as [$code, $reussi]) {
+        egal(200, niveaux_soley('joue', ['code' => $code, 'id' => $id, 'reussi' => $reussi])['code']);
+    }
+    egal([2, 2], $nombres(), 'rejouer ne gonfle rien, l’auteur ne compte pas');
+    egal([true, false], [$vu($b)['fait'], $vu($zoe)['fait']], 'une réussite reste');
+    egal(400, niveaux_soley('joue', ['id' => $id, 'reussi' => true])['code'], 'sans code : rien');
+    egal(404, niveaux_soley('joue', ['code' => $b, 'id' => 999999, 'reussi' => true])['code']);
+    $chezLui = (int)bd_test()->query("SELECT id FROM soley_niveaux WHERE eleve_id = {$ns['eleveCollegue']['id']} AND etat = 'classe'")->fetchColumn();
+    egal(404, niveaux_soley('joue', ['code' => $b, 'id' => $chezLui, 'reussi' => true])['code'], 'pas un niveau qu’il ne voit pas');
+    $attente = (int)bd_test()->query("SELECT id FROM soley_niveaux WHERE etat = 'attente' LIMIT 1")->fetchColumn();
+    egal(404, niveaux_soley('joue', ['code' => $b, 'id' => $attente, 'reussi' => true])['code'], 'ni un niveau pas accepté');
+    egal(200, appel('/api/prof.php', ['action' => 'eleves.supprimer', 'eleve_id' => $ns['eleves'][2]['id']], ['jeton' => $ns['admin']])['code']);
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux_joues WHERE eleve_id = {$ns['eleves'][2]['id']}")->fetchColumn(), 'qui a joué part avec lui');
+    egal([2, 2], $nombres(), 'les nombres restent');
+});
+
 verifier("soley-6 — l'élève part, la classe part, août passe : ce qu'il attendait part avec lui, ses niveaux ACCEPTÉS restent d'une année à l'autre, sans lien avec lui", function () use (&$ns) {
     require_once dirname(__DIR__) . '/public/lib/soley_niveaux.php';
     vider_compteurs();
@@ -14505,6 +14534,7 @@ verifier("soley-6 — l'élève part, la classe part, août passe : ce qu'il att
 verifier("soley-6 — migrer.php ajoute la table, le dit une fois ; avant lui, l'API répond « mets à niveau »", function () use (&$ns) {
     vider_compteurs();
     bd_test()->exec('DROP TABLE soley_niveaux');
+    bd_test()->exec('DROP TABLE soley_niveaux_joues');
     egal(503, niveaux_soley('liste')['code']);
     egal(503, boite_soley($ns['admin'])['code']);
     vrai(str_contains(formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'soley_niveaux'), 'la table est annoncée');

@@ -1630,6 +1630,9 @@ est sous le lagon, sans cacher la baleine.
   lui seul voit. Ils ne sont JAMAIS dans le lien `#n=`, qui se copie sans accord : il porte un titre
   tout fait (`titreAuto`), et la carte touchée laisse les vrais dans l'onglet (`nomsDuNiveau`).
   Internet garde les deux listes de mots et l'anonymat.
+- Essayé, réussi (Gwenael, 23/12) : `soley_niveaux_joues` garde une ligne par élève et par niveau,
+  sans date ; les totaux (`essais`, `reussites`) vivent sur le niveau. L'auteur voit deux nombres,
+  jamais qui ; `fait` et `mien` accompagnent la liste sous un code. Rejouer ne gonfle rien.
 - Relecture de sécurité du 23/12, corrigée : décision refusée si l'état a changé (`etat`, 409),
   code et droits relus sous verrou, élève sans Solèy refusé, jour sans heure, `e` et `t` jamais
   joints à un nom (tableau, fiche), atelier rechargé au retour arrière et rendu au jeu après dix

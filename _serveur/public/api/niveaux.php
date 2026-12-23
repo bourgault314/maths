@@ -8,7 +8,9 @@
 //        Avec un code, au professeur de l'élève, avec le titre et le pseudo que
 //        l'élève a écrits ; sans code, c'est « internet », anonyme.
 //  - {action: "miens", code}             → {niveaux, places} : ses propositions.
+//        Chacune dit combien d'autres élèves l'ont essayée et réussie, jamais qui.
 //  - {action: "enlever", id, code}       → enlève une des siennes.
+//  - {action: "joue", id, reussi, code}  → ce niveau, il l'ouvre ou il l'a gagné.
 //
 // Réponses hors 200 : 400 illisible ou niveau refusé par les règles ; 403 Solèy
 // fermé ; 404 code inconnu ; 409 plus de place, ou déjà envoyé (« motif ») ;
@@ -36,7 +38,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') erreur("Méthode non autorisée.", 405);
     $corps = corps_json(SOLEY_NIVEAU_OCTETS + 750);
     $action = $corps['action'] ?? null;
-    if (!in_array($action, ['ouvert', 'liste', 'envoyer', 'miens', 'enlever'], true)) erreur("Action inconnue.", 400);
+    if (!in_array($action, ['ouvert', 'liste', 'envoyer', 'miens', 'enlever', 'joue'], true)) erreur("Action inconnue.", 400);
     $adresse = adresse_limitee();
     $avecCode = array_key_exists('code', $corps);
 
@@ -46,7 +48,7 @@ try {
         $code = normaliser_code(is_string($corps['code']) ? $corps['code'] : '');
         if (!code_valide($code)) erreur("Code élève invalide.", 400);
         freiner_adresse($adresse);
-    } elseif ($action === 'miens' || $action === 'enlever') {
+    } elseif (in_array($action, ['miens', 'enlever', 'joue'], true)) {
         erreur("Code élève invalide.", 400);
     }
     // Avant de rejouer quoi que ce soit : la machine qui insiste s'arrête ici.
@@ -99,6 +101,12 @@ try {
         if ($rendu === 'code') erreur("Code inconnu.", 404);
         if ($rendu !== 'ok') repondre(['ok' => false, 'motif' => $rendu, 'erreur' => REFUS_NIVEAU_SOLEY[$rendu]], 409);
         if ($eleveId === null) repondre(['ok' => true]);
+    }
+    if ($action === 'joue') {
+        if (!soley_noter_joue($pdo, (int)$eleveId, is_int($corps['id'] ?? null) ? $corps['id'] : 0, ($corps['reussi'] ?? null) === true, $code)) {
+            erreur("Ce niveau n'est plus là.", 404);
+        }
+        repondre(['ok' => true]);
     }
     if ($action === 'enlever' && !soley_enlever_mon_niveau($pdo, (int)$eleveId, is_int($corps['id'] ?? null) ? $corps['id'] : 0, $code)) {
         erreur("Ce niveau n'est plus là.", 404);
