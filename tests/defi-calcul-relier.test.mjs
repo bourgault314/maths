@@ -300,12 +300,12 @@ test("la droite du boulier, modules lot 2 : le petit saut d'un détour (A6 : −
   }
 });
 
-test("J'apprends : le boulier de « Je manipule » a sa droite, celui de l'entraînement non", async () => {
+test("J'apprends : le boulier de « Je manipule » a sa droite, celui de l'entraînement seulement dans l'onglet Perles", async () => {
   const {readFile} = await import("node:fs/promises");
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   const manipule = page.slice(page.indexOf("if (nom === \"manipule\") {"), page.indexOf("} else if (nom === \"represente\") {"));
-  assert.match(manipule, /droite: !glisse/, "Je manipule : le boulier reporte ses gestes sur une droite");
-  assert.equal((page.match(/droite: !glisse/g) || []).length, 1, "seulement dans Je manipule");
+  assert.match(manipule, /droite: avecDroite\(apprends\.manipule\)/, "Je manipule : le boulier reporte ses gestes sur une droite");
+  assert.match(page, /droite: Boolean\(serie\.points\) && avecDroite\(manipulation\)/, "ailleurs, seulement dans l'onglet Perles");
   // J'écris montre son dessin, et le remplit à chaque étape juste.
   // (Correctif « programmes 2 » : la consigne peut changer à chaque ligne faite.)
   assert.match(page, /montrerImage\(dessinEcris\(0\), consigneEcris\(0\)\)/);

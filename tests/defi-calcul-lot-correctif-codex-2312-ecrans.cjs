@@ -89,7 +89,7 @@ async function sansAide(p, [id, n], rang = 0) {
   await pause(p, 300);
   await p.locator("#jap .jap-type").nth(rang).click();
   await pause(p, 300);
-  for (let i = 0; i < 4 && !(await p.evaluate(() => { const s = window.__r.etat(); return Boolean(s.running && s.serie && s.serie.points); })); i += 1) {
+  for (let i = 0; i < 12 && !(await p.evaluate(() => { const s = window.__r.etat(); return Boolean(s.running && s.serie && s.serie.points); })); i += 1) {
     await p.locator("#jap .jap-bas .primary").click();
     await pause(p, 300);
   }

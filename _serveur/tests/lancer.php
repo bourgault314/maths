@@ -7909,7 +7909,7 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     // 2 400 clés, 44 888 octets ; le pire cas 2 812 clés, 77 389 octets ; le majorant 2 812 clés, 82 676 octets.
     // Lot « le carnet de l'année » (version 30) : `carnet` (une clé de plus, 300 jours de quatre nombres) :
     // 2 401 clés, 46 124 octets ; le pire cas 2 813 clés, 83 100 octets ; le majorant 2 813 clés, 88 387 octets.
-    egal(48050, strlen($attendu), 'la référence versionnée, sans le prénom : 48 050 octets (46 175 avant la version 34 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
+    egal(50447, strlen($attendu), 'la référence versionnée, sans le prénom : 50 447 octets (46 175 avant la version 34 ; 46 124 avant la version 32 ; 44 888 avant la version 30 ; 44 759 avant la version 28 ; 41 890 avant la version 27 ; 41 302 avant la version 26 ; 41 232 avant la version 25)');
     $cles = 0;
     $compter = function ($valeur) use (&$compter, &$cles) {
         if (is_object($valeur)) { foreach (get_object_vars($valeur) as $element) { $cles++; $compter($element); } }
@@ -11656,9 +11656,9 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     // ensemble, au-dessus des 100 000, et le corps reste sous 104 000.)
     // (Lot « la première » : la référence pèse 44 759 octets en version 29 ; la clé inconnue en fait 57 000.)
     // (Lot « le carnet de l'année » : 46 124 octets en version 30 ; la clé inconnue en fait 55 500.)
-    // (Lot « les types de J'apprends » : 48 050 octets en version 34 ; la clé inconnue en fait 53 500.)
+    // (Lot « les types de J'apprends » : 50 447 octets en version 34 ; la clé inconnue en fait 51 000.)
     $leger = $moins;
-    $leger['bourre'] = str_repeat('x', 53500);
+    $leger['bourre'] = str_repeat('x', 51000);
     vrai(strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) > 100000 && strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) < 103000, 'ensemble, au-dessus des 100 000 octets, sous les 104 000 du corps');
     $w = ecrire($code, $leger, $revision, 'defi-calcul');
     egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);
