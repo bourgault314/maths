@@ -2584,13 +2584,15 @@ const neuf = moins => (t, p) => {
   if (!moins && u + v === 10 && n > 10 && a !== 9) return `${fmt(n)}, c’est ${fmt(n - u)} + ${u}.`;
   if ((moins ? u < v : u + v > 9) || a > 90) return p || (moins ? `− ${a}, c’est − ${a - v + 10}, puis + ${10 - v}.` : `+ ${a}, c’est + ${a - v + 10}, puis − ${10 - v}.`);
   if (a === 9 && !moins) return p;
-  return a < 10 ? "Seul le chiffre des unités change." : `${verbe} ${a - v}, puis ${v}.`;
+  if (a < 10) return "Seul le chiffre des unités change.";
+  // (49 − 29 : « J'enlève 20 » écrirait la réponse.)
+  return moins && n - a === a - v ? "J’enlève les dizaines, puis les unités." : `${verbe} ${a - v}, puis ${v}.`;
 };
 const AJUSTER = {
   "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false),
   "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
   // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
-  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
+  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
   "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },

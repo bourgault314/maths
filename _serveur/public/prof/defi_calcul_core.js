@@ -1556,6 +1556,22 @@
     // le boulier n'a que 100 perles : au-delà, pas de perles, le dessin.)
     // (Lot K1b : un nombre qui finit par 0 ou par 1 ne fait pas le détour —
     // pas de geste « 10 perles, puis une de moins », le tableau.)
+    // (71 + 19 : les unités font 10 — les 9 perles qui finissent la rangée
+    // d'abord, puis la rangée de 10, comme dans le calcul en ligne.)
+    if (neufVoie(calcul) === "pile" && a > 10) {
+      if (n + a > 100) return null;
+      const v = a % 10;
+      const rangs = (a - v) / 10;
+      return Object.freeze({
+        outil: "perles", depart: n, texte: `${n} + ${a}`,
+        gestes: Object.freeze([v, ...Array.from({length: rangs}, () => 10)]),
+        consigne: `Pousse ${v} perles d’un coup, puis ${rangs * 10} perles${rangs > 1 ? ", 10 d’un coup" : " d’un coup"}.`,
+        traces: Object.freeze([
+          Object.freeze({apres: 1, attente: `${n} + ${v} = …`, texte: `${n} + ${v} = ${n + v}`}),
+          Object.freeze({apres: 1 + rangs, attente: `${n + v} + ${rangs * 10} = …`, texte: `${n + v} + ${rangs * 10} = ${n + a}`})
+        ])
+      });
+    }
     if (neufVoie(calcul) !== "detour" && a !== 9) return neufPerles(calcul);
     if (n + a5Arrondi(a) > 100 || a5Tableau(calcul)) return null;
     const r = a5Arrondi(a);
@@ -6263,6 +6279,10 @@
       retour: (calcul, reponse) => {
         const {a, b, p, table} = calcul.donnees;
         const x = (calcul.module === "M5" ? [table] : [a, b]).find(y => memeNombre(reponse, p + y) || memeNombre(reponse, p - y));
+        // (La table de 10 a le tableau, pas la bande.)
+        if (calcul.module === "M4" && m4EnDizaines(calcul)) return fr(reponse % 10 === 0 && reponse > 0
+          ? `${f(reponse)}, c’est ${f(reponse / 10)} dizaine${reponse > 10 ? "s" : ""}. Ici, il y en a ${f(p / 10)}.`
+          : `Ici, il y a ${f(p / 10)} dizaine${p > 10 ? "s" : ""} et 0 unité.`);
         return fr(`${f(reponse)}, c’est ${f(x)} × ${f(reponse / x)}. Ici, c’est ${f(x)} × ${f(p / x)} : ${calcul.module === "M4" ? "compte les sauts sur la bande" : "compte les parts"}.`);
       },
       gras: 0
@@ -6559,8 +6579,10 @@
     // (La table de 10 : 10 × 6 = 6 × 10, 6 dizaines, au tableau.)
     if (table === 10) {
       const etapes = [[`${b} × ${a} = ?`, p, []], [`${a} × ${b} = ?`, p, []]];
-      const aide = Object.assign(m4Dizaines(p), {inconnue: true});
-      return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes, dessins: tableauDessins(aide, m4Dizaines(p), etapes)};
+      // (À la 2e ligne, le tableau est rempli, comme la bande.)
+      const aide = Object.freeze(Object.assign(m4Dizaines(p), {inconnue: true}));
+      const fin = Object.freeze(m4Dizaines(p));
+      return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes, dessins: {dessins: Object.freeze([aide, fin, fin]), revele: fin}};
     }
     const remplir = m4Remplir(a, b, m4Depart(b), M4_REPERES);
     const fin = remplir.dessins[remplir.dessins.length - 1];
@@ -35204,6 +35226,12 @@
   const valeurV1 = texte => Number(texte.replace(/[   ]/g, "").replace(",", "."));
   const nombresV1 = texte => (String(texte).match(NOMBRE_V1) || []).map(valeurV1);
   const squeletteV1 = texte => String(texte).replace(NOMBRE_V1, "n").replace(/[\s  ]/g, "");
+  // (Lot « aides du programme », 23/12/2026 : en 6e et en 5e, la proportionnalité
+  // a gagné des unités. Elles ne comptent pas dans l'écriture — « 4 h → 300 L »
+  // et « 4 kg → 8 € », la même — : une graine d'avant rend les mêmes calculs,
+  // dans le même ordre, et un premier retour en cours ne bouge pas.)
+  const sansUnitesP7 = texte => String(texte).replace(/[\s\u00a0\u202f](?:kg|€|m|h|L)(?=[\s\u00a0\u202f]|$)/g, "");
+  const squeletteDe = calcul => squeletteV1(calcul.module === "P7" && calcul.niveau <= 2 ? sansUnitesP7(calcul.texte) : calcul.texte);
   // La place de la case (« 7 + □ = 16 » : après le nombre, à gauche).
   function placeDeCase(texte) {
     // (Lot « les mots du programme » : « f(𝑥) = 2𝑥 − 3 ; antécédent de 7 : □ »
@@ -35833,7 +35861,7 @@
             if (!faits.has(fait)) faits.set(fait, new Set());
             faits.get(fait).add(sens);
           }
-          const squelette = squeletteV1(calcul.texte);
+          const squelette = squeletteDe(calcul);
           const nombres = nombresV1(calcul.texte);
           if (!parSquelette.has(squelette)) parSquelette.set(squelette, nombres.map(n => new Set([n])));
           else parSquelette.get(squelette).forEach((vus, i) => vus.add(nombres[i]));
@@ -35946,8 +35974,8 @@
       const tries = c => nombresV1(c.texte).slice().sort((x, y) => x - y).join(" ");
       if (tries(a) === tries(b)) return true;
     }
-    const s = squeletteV1(a.texte);
-    if (s !== squeletteV1(b.texte)) return false;
+    const s = squeletteDe(a);
+    if (s !== squeletteDe(b)) return false;
     const na = nombresV1(a.texte);
     const nb = nombresV1(b.texte);
     if (na.length !== nb.length) return false;
@@ -36278,7 +36306,7 @@
       // dans un « Je tente » sur quatre. Là, les nombres ne comptent pas :
       // le tirage reste au hasard.)
       if (NOMBRES_LIBRES.has(cleNiveau)) return [];
-      const fixes = cible.fixes.get(squeletteV1(c.calcul.texte)) || [];
+      const fixes = cible.fixes.get(squeletteDe(c.calcul)) || [];
       const tournants = c.tourne === null ? [] : nombresV1(String(c.tourne).replace("/", " "));
       const restants = c.nombres.filter((n, i) => !fixes[i]);
       tournants.forEach(n => { const i = restants.indexOf(n); if (i >= 0) restants.splice(i, 1); });
@@ -40174,7 +40202,9 @@
     if (!lecon || !lecon.calculs || !RECETTES_ECRIS[cleNiveau] || typeof trouve.niveau.composer !== "function") return null;
     const modele = lecon.calculs.ecris;
     const sorte = sorteBrute(cleNiveau, modele);
-    const gabarit = gabaritDe(modele.texte);
+    // (P7-1, P7-2 : « 24 kg → 360 € » convient comme « 15 h → 450 L ».)
+    const nu = /^P7-[12]$/.test(cleNiveau) ? sansUnitesP7 : String;
+    const gabarit = gabaritDe(nu(modele.texte));
     const interdits = new Set([...exclure, ...lecon.textes, lecon.calculs.montre.texte]);
     // (F1-1, « 0,7 = 7/□ » : la première étape, 7/10 = 0,7, écrit le 10
     // cherché — c'est la leçon qui le veut.)
@@ -40202,8 +40232,8 @@
     // une fois sur mille, aucun du gabarit de la leçon en 480 calculs. Alors
     // un second tour, les signes et les nombres devant 𝑥 libres.)
     const memeGabarit = (texte, libre) => (libre
-      ? gabaritDe(texte).replace(/[+−]/g, "±").replace(/#𝑥/gu, "𝑥") === gabarit.replace(/[+−]/g, "±").replace(/#𝑥/gu, "𝑥")
-      : gabaritDe(texte) === gabarit);
+      ? gabaritDe(nu(texte)).replace(/[+−]/g, "±").replace(/#𝑥/gu, "𝑥") === gabarit.replace(/[+−]/g, "±").replace(/#𝑥/gu, "𝑥")
+      : gabaritDe(nu(texte)) === gabarit);
     for (let essai = 0; essai < 24; essai += 1) {
       const libre = essai >= 12;
       if (libre && (bons.size || voisins.size || plusDur)) break;
