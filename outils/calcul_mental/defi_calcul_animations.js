@@ -123,7 +123,7 @@
     return [
       {image: etat(0), phrase: "Je regarde d’abord les signes.", vus: 0},
       {image: etat(1), phrase: `${n} ${n > 1 ? `${mot}s négatifs` : `${mot} négatif`}, c’est ${n % 2 ? "impair" : "pair"} : le ${quotient ? "quotient" : "produit"} est ${n % 2 ? "négatif" : "positif"}.`, vus: 0},
-      {image, phrase: `Je calcule sans les signes : ${image.distance} = ${image.grandeur}.${n % 2 ? " Je mets le − devant." : ""}`, vus: 1}
+      {image, phrase: `Je calcule sans les signes : ${image.distance} = ${String(image.grandeur).replace(".", ",")}.${n % 2 ? " Je mets le − devant." : ""}`, vus: 1}
     ];
   }
 
