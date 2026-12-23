@@ -811,10 +811,13 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   jour au même compte — `tests/soley-public.test.mjs` exigeait « 73 niveaux » et
   « 72 casse-têtes » dans **deux lignes consécutives, pour la même ressource**.
   **Un test aligné sur l'erreur la scelle au lieu de la révéler :** l'écart se
-  recopiait de lot en lot, invisible à toute batterie. Les cinq compteurs publics
+  recopiait de lot en lot, invisible à toute batterie. Les quatre compteurs publics
   de Solèy se vérifient ENSEMBLE, jamais un par un : méta de `soley.html`,
   `description` ET `cardDescription` du catalogue, annuaire
-  `toutes-les-ressources.html`, vignette `soley.svg`.
+  `toutes-les-ressources.html`. La vignette `soley.svg` n'en porte plus depuis le
+  23/12/2026 : refaite avec les dessins du jeu (cases du lagon, de Cilaos et de
+  Mafate, letchi, mangue, ananas, miroirs, ÷3), elle est à reprendre quand
+  `render.js` change ces dessins-là, et son `?v=` à monter dans le catalogue.
 - **Un vérificateur de lot et une batterie Playwright lisent l'ARBRE DE TRAVAIL,
   pas le commit qu'on croit tester** (18/08, erreur commise deux fois dans la même
   session). Lancer `verifier-lot-pitons-demenagement.mjs` depuis la pointe d'une
