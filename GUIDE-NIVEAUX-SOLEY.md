@@ -126,6 +126,8 @@ avec `coursSiAbsent`.
 | P. Le soleil de trop | un soleil ne sert pas à gagner, ses fruits si | pas construit [B 35] |
 | Q. Tout diviser, tout recoller à la fin | chaque morceau fait son détour ; Gwenael adore | pas construit ; pour Mafate |
 | R. Comparer finement | 3/4 recollé trop tôt ne passe plus à 2/3 | pas construit |
+| S. Le fruit qui veut une somme | il veut 2/3 : seuls des rayons réunis le prennent | pas construit (les fruits marqués ne sont qu'en canne, sans somme) |
+| T. La pièce disputée | deux buts réclament la même pièce rare (Double Cross) | pas construit exprès |
 
 **Où innover** [G 23/12] : les mondes 1 et 2 ont les plus beaux ressorts de chemin (A à I), mais ni ×2, ni
 sommes, ni passes. Les mondes suivants ont ces outils, mais presque aucun de ces ressorts. Les mélanger donne du neuf.
@@ -156,6 +158,14 @@ le calcul et le placement qui se gênent, ou une première solution dont on n'ar
 4. Ouvrir le départ : au moins trois premiers coups crédibles (une case et une pièce chacun).
 5. Garder plusieurs routes possibles et des pièces en trop crédibles.
 6. Chercher la solution qui évite l'idée. Si elle existe, corriger le plateau.
+
+### Appris en fabriquant des plateaux [étude, essais du 23/12]
+- Un programme guidé par un score redonne toujours le même bloc serré contre la case. Partir d'une idée écrite.
+- Un seul but et pas de fruit : presque aucune fausse piste. Prévoir au moins deux buts pour un niveau à chercher.
+- Un mur fermé avec deux passes oblige bien à se séparer, puis à se retrouver.
+- Un fruit dont la valeur révèle le calcul rend le niveau plus facile. Une boîte exacte aussi.
+- Passe utile ou décor ? La remplacer par une roche (on ne doit plus gagner, ou plus avoir le fruit), puis par une
+  case libre (une solution plus courte doit apparaître).
 
 ### Dans quel ordre travailler
 1. **Le besoin** : monde, sorte de niveau, voisin d'avant et voisin d'après.
