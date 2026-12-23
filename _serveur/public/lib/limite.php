@@ -453,7 +453,7 @@ function message_jeton_installation(string $verdict): string
 // Efface les compteurs liés à un code (élève supprimé, code régénéré).
 function oublier_compteurs_du_code(PDO $pdo, string $code): void
 {
-    foreach ([['eleve:' . $code, 300], ['code:' . $code, 300], ['soley-niveaux:' . $code, 300], ['soley-niveau-envoi:' . $code, 3600]] as [$cle, $secondes]) {
+    foreach ([['eleve:' . $code, 300], ['code:' . $code, 300]] as [$cle, $secondes]) {
         $pdo->prepare('DELETE FROM compteurs WHERE cle = ?')->execute([cle_compteur($cle, $secondes)]);
     }
 }

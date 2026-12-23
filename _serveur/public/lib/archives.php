@@ -18,8 +18,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/records.php';
 require_once __DIR__ . '/cours.php';
-// Pour oublier_niveaux_soley_de_l_eleve() : les niveaux inventés dans Solèy.
-require_once __DIR__ . '/soley_niveaux.php';
 
 require_once __DIR__ . '/bd.php';
 require_once __DIR__ . '/limite.php';
@@ -158,14 +156,6 @@ function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe,
             }
             $requete->closeCursor();
         }
-    }
-    // Les niveaux inventés dans Solèy (relecture GPT du 23/12/2026, constat 4) :
-    // en proposer un est du travail, qui n'écrit pas dans « progressions ».
-    if (table_existe($pdo, 'soley_niveaux')) {
-        $requete = $pdo->prepare('SELECT n.cree_le, n.decide_le FROM soley_niveaux n JOIN eleves e ON e.id = n.eleve_id WHERE e.classe_id = ?' . $fin);
-        $requete->execute([$classeId]);
-        foreach ($requete->fetchAll() as $niveau) array_push($secondes, $niveau['cree_le'], $niveau['decide_le']);
-        $requete->closeCursor();
     }
     $jours = [];
     foreach ($secondes as $seconde) {
@@ -316,7 +306,6 @@ function effacer_classe_dans_la_transaction(PDO $pdo, int $classeId): void
     // recréer une (relecture Codex du 11/11, voir lib/cours.php).
     foreach ($eleves as $eleve) {
         oublier_cours_de_l_eleve($pdo, (int)$eleve['id']);
-        oublier_niveaux_soley_de_l_eleve($pdo, (int)$eleve['id']);
     }
     // Les évaluations de Défi calcul de la classe (18/12/2026) : listes,
     // passages, scores et erreurs partent avec elle — APRÈS les élèves, pour

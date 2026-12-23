@@ -63,10 +63,7 @@ const SANS_CLASSE = ["connexion", "deconnexion", "moi", "profs.motdepasse",
   // compte du professeur connecté, aucune classe en particulier.
   "evaluation.modeles", "evaluation.enregistrer_modele", "evaluation.supprimer_modele",
   // Les séries gardées de Défi calcul (23/12/2026) : à chaque compte, sans classe.
-  "seriecalcul.liste", "seriecalcul.garder", "seriecalcul.enlever",
-  // Étape 6 de Solèy (23/12/2026) : la boîte réunit toutes les classes du compte ;
-  // lib/soley_niveaux.php vérifie à chaque geste que l'élève est au professeur.
-  "soley.mesures", "soley.niveaux", "soley.accepter", "soley.refuser"];
+  "seriecalcul.liste", "seriecalcul.garder", "seriecalcul.enlever"];
 
 test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
   assert.deepEqual(matriceDuCode(), {

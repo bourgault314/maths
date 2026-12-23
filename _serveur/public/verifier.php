@@ -134,7 +134,7 @@ if ($autorise) {
         $pdo = bd();
         $manquantes = [];
         foreach (['classes', 'eleves', 'progressions', 'profs', 'partages', 'sessions_prof', 'compteurs', 'billets', 'versions', 'journal',
-                  'directs', 'directs_questions', 'directs_reponses', 'modeles_evaluation', 'series_calcul', 'soley_niveaux', 'soley_niveaux_joues'] as $table) {
+                  'directs', 'directs_questions', 'directs_reponses', 'modeles_evaluation', 'series_calcul'] as $table) {
             try { $pdo->query("SELECT 1 FROM $table LIMIT 1"); }
             catch (Throwable $e) { $manquantes[] = $table; }
         }

@@ -67,8 +67,6 @@ _serveur/
     prof/soley-parcours.js  COPIE du moteur de Solèy (étape 3, 18/12/2026 ; voir « Le moteur »)
     api/parcours.php   API élève : lire/écrire la progression par code
     api/eleve.php      API élève : prénom, classe et applis à partir du code
-    api/niveaux.php    API Solèy : les niveaux inventés (liste, envoyer, miens, enlever), avec ou sans code
-    lib/soley_niveaux.php  leurs règles : relus, rejoués, comptés (10 par élève, 50 d'internet en attente)
     api/prof.php       API prof : connexion, classes, élèves, tableau, séance en direct
     direct.php         séance en direct, écran de l'élève
     prof/direct.php    séance en direct, écran du tableau (à projeter)

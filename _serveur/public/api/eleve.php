@@ -134,7 +134,7 @@ try {
                 'classe' => $eleve['libelle'],
                 'existe' => $ligne !== false,
                 // Décodé en objets, comme parcours.php : « {} » reste « {} ».
-                'parcours' => $ligne === false ? null : soley_sans_mesures($appli, json_decode($ligne['donnees'], false)),
+                'parcours' => $ligne === false ? null : json_decode($ligne['donnees'], false),
                 'maj_le' => $ligne === false ? null : $ligne['maj_le'],
                 'revision' => $ligne === false ? 0 : (int)$ligne['revision'],
                 // Lot « Les records » : le record de la Légende, pour la
