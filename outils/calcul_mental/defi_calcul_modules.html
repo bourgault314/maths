@@ -8128,6 +8128,8 @@
         if (attend) brancherGestes();
       }
       function avecGestes(question, dessin) {
+        // (Lot 9, E1-3 : les taches qu'il a touchées restent hachurées.)
+        if (dessin && dessin.gardeTouches && question.touchees) return Object.assign({}, dessin, {touches: question.touchees.slice()});
         return dessin && question.retires && dessin.outil === "jetons-relatifs" && !dessin.geste ? Object.assign({}, dessin, {retires: question.retires.slice()}) : dessin;
       }
       function rappelerGeste() {
@@ -8988,7 +8990,7 @@
           renderInlineAnswer("is-correct");
           remplirFinSeule(question);
           // Lot 7-0 : le dessin à étapes se remplit jusqu'au bout.
-          if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer));
+          if (question.dessinEtapes) majDessinQuestion(question.directe ? question.dessinEtapes.revele : avecGestes(question, avecTapes(question, question.dessinEtapes.dessins[question.dessinEtapes.etapes.length], state.answer)));
           if (question.exposantDabord) majDessinQuestion(question.exposantDabord.revele);
           if (auTest || texteJuste) feedback.textContent = soude(auTest ? "✓ Juste" : texteJuste);
           else bravo(feedback, "Bravo !", question.calcul, state.answer);

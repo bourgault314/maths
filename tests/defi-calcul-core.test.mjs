@@ -3735,7 +3735,23 @@ function verifierDessin6b(c, aide, image, ou) {
   const svgImage = AIDES.dessinerImage(image);
   assert.doesNotMatch(svg, /clipPath|id="/, `${ou} : pas d'identifiant dans le dessin`);
   assert.ok(!svg.includes(VERT6B) && !svgImage.includes(VERT6B), `${ou} : l'aide et la correction ne sont pas peintes comme trouvées`);
-  if (aide.outil === "bandes-droite") {
+  if (aide.deux) {
+    // (Lot 9 « les quatre aides » : les demis et les quarts — une barre, la
+    // droite des fractions et celle des décimaux, face à face.)
+    const {v} = c.f1;
+    assert.ok([2, 4].includes(aide.d) && Math.abs(aide.pris / aide.d - (c.forme === "decimal" ? c.reponse : v)) < 1e-9, `${ou} : ${aide.pris} parts de 1/${aide.d}`);
+    assert.ok(aide.a >= aide.pris / aide.d && aide.a < aide.pris / aide.d + 1, `${ou} : ${aide.a} unités`);
+    // (« 0,25 = 1/□ » : la même case, dans la part et sous la droite.)
+    assert.equal((svg.match(/data-cherche/g) || []).length, c.forme === "denominateur" ? 2 : 1, `${ou} : une seule case à remplir`);
+    assert.doesNotMatch(svg, /\?/, `${ou} : une case, pas de « ? »`);
+    assert.doesNotMatch(svgImage, /data-cherche/, `${ou} : plus de case sur la correction`);
+    assert.ok(textesSvg(svgImage).map(avecEspaces).includes(r), `${ou} : la correction écrit ${r}`);
+    // (Les morceaux des fractions sont des textes à part : « 2 » de « 1/2 »
+    // n'est pas la réponse de « 4/2 = □ ».)
+    if (c.forme === "decimal" && !Number.isInteger(c.reponse)) assert.ok(!textesSvg(svg).map(avecEspaces).includes(r), `${ou} : la réponse est sous la droite`);
+    assert.ok(c.forme === "decimal" || !new RegExp(c.forme === "numerateur" ? `\\b${r} sur` : `sur ${r}\\b`).test(avecEspaces(ariaDe(svg))), `${ou} : le lecteur d'écran`);
+    return;
+  } else if (aide.outil === "bandes-droite") {
     // Les bandes posées font la réponse ; « ? » à l'arrivée ; une unité,
     // c'est l'écart entre deux entiers, pour toutes les bandes.
     const longueur = AIDES.longueurBandes(aide.pieces);
@@ -4033,7 +4049,9 @@ test("modules lot 6b : les dessins, les bandes de F1 et les billes de F3 — la 
   // F1-2, 5/2 : cinq demis, puis deux paquets fondus en « 1 ».
   const cinqDemis = CORE.manipulationDe(lot6b("F1-2").find(c => c.texte === "5/2 = □"));
   assert.deepEqual(cinqDemis.etapes.map(e => e.geste), ["poser", "poser", "poser", "poser", "poser", "fondre", "fondre"]);
-  assert.deepEqual(CORE.niveauDe("F1-2").niveau.apprends.represente.image.pieces.map(p => p.d), [1, 1, 2], "Je représente 5/2 : 2 demis fondus en « 1 », deux fois, et un demi");
+  // (Lot 9 « les quatre aides » : Je représente, les cinq demis au-dessus des deux droites.)
+  const demis = CORE.niveauDe("F1-2").niveau.apprends.represente.image;
+  assert.deepEqual([demis.deux, demis.pris, demis.d, demis.a], [true, 5, 2, 3], "Je représente 5/2 : cinq demis, sur trois unités");
   // 9/2 : 13 gestes, trop : l'image seule.
   assert.equal(CORE.manipulationDe(lot6b("F1-2").find(c => c.texte === "9/2 = □")), null);
   // Les dixièmes s'étiquettent en blanc sur le rouge ; la planche : une bande, une unité.

@@ -3797,6 +3797,17 @@
   // les unités entières sont des carrés de la même taille que le carré
   // entamé, jamais plus petites (la fiche ne propose le carré que pour une
   // partie entière de 0 à 3 : quatre carrés au plus, sur une rangée).
+  // (Lot 9, F1-2 : 1/4 et 3/4 de 100 — le carré coupé en 4 blocs de 25 d'un
+  // trait épais, les `quarts` premiers coloriés.)
+  function carreQuartsSvg(x, y, cote, quarts) {
+    const m = cote / 2;
+    let s = carreSvg(x, y, cote, 0, 0);
+    [[0, 0], [1, 0], [0, 1], [1, 1]].slice(0, quarts).forEach(([i, j]) => {
+      s += `<rect x="${x + i * m}" y="${y + j * m}" width="${m}" height="${m}" fill="${FRACTIONS.bleu}"/>`;
+      for (let k = 1; k < 5; k += 1) s += `<path d="M${x + i * m + k * cote / 10} ${y + j * m} v${m} M${x + i * m} ${y + j * m + k * cote / 10} h${m}" stroke="${CARRE.trait}" stroke-width="1.2"/>`;
+    });
+    return s + `<path d="M${x + m} ${y - 3} v${cote + 6} M${x - 3} ${y + m} h${cote + 6}" stroke="${CARRE.trait}" stroke-width="5"/><rect x="${x}" y="${y}" width="${cote}" height="${cote}" fill="none" stroke="${CARRE.trait}" stroke-width="4"/>`;
+  }
   function carreCent(o) {
     const unites = o.unites || 0;
     const reste = (o.dixiemes || 0) > 0 || (o.centiemes || 0) > 0;
@@ -3814,7 +3825,7 @@
       const plein = k < unites;
       const x = M + (k % parRangee) * (cote + CARRE.ecart);
       const y = M + Math.floor(k / parRangee) * (cote + CARRE.ecart);
-      s += carreSvg(x, y, cote, plein ? 10 : o.dixiemes || 0, plein ? 0 : o.centiemes || 0);
+      s += o.quarts ? carreQuartsSvg(x, y, cote, o.quarts) : carreSvg(x, y, cote, plein ? 10 : o.dixiemes || 0, plein ? 0 : o.centiemes || 0);
       // (Lot 5e-C1 : `parts` — le carré coupé en demis ou en
       // cinquièmes, d'un trait épais : 1,2 = 6/5, chaque cinquième fait 20
       // petits carrés.)
@@ -3824,6 +3835,7 @@
   }
   function decrireCarre(o) {
     const morceaux = [];
+    if (o.quarts) return `Un carré de 100 petits carrés, coupé en 4 quarts : ${accorder(o.quarts, "quart colorié", "quarts coloriés")}.`;
     if (o.unites) morceaux.push(accorder(o.unites, "carré entier", "carrés entiers"));
     if (o.dixiemes) morceaux.push(accorder(o.dixiemes, "bande", "bandes"));
     if (o.centiemes) morceaux.push(accorder(o.centiemes, "petit carré", "petits carrés"));
@@ -4704,6 +4716,158 @@
     if (hauts.length) morceaux.push(`Au-dessus : ${hauts.map(h => lireFraction(h.texte)).join(", ")}.`);
     if (o.bas && !o.bas.masque) morceaux.push(`${o.bas.cherche ? "En dessous, à trouver" : "En dessous"} : ${lireFraction(o.bas.texte)}.`);
     return morceaux.join(" ");
+  }
+
+  // Lot 9 « les quatre aides » (F1-2, planche C1f validée par Gwenaël le
+  // 19/12/2026) : la barre où les parts se posent une à une (« 1/2 » jaune,
+  // « 1/4 » vert, les couleurs de ses bandes), puis deux droites face à
+  // face, fractions et décimaux, le même 0 et le même 1. Le nombre donné en
+  // orange, une ligne en tirets d'une droite à l'autre, la case (`masque`)
+  // sur la droite qu'on cherche : ce que l'élève tape s'y écrit.
+  //   o : {a (unités), d (parts d'une unité), pris, v (le décimal),
+  //        cherche: "decimal" | "numerateur" | "denominateur", masque}
+  function barreDeuxDroites(o) {
+    const {gauche: G, longueur: L, encre, cherche: bleu} = FRACTIONS;
+    const {a, d, pris} = o;
+    const w = L / (a * d);
+    const X = k => G + k * w;
+    const orange = "#c2570c";
+    const n1 = v => Number(v).toFixed(1);
+    const texte = (x, y, t, {taille = 16, couleur = encre, ancre = "middle"} = {}) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${ancre}" font-size="${taille}" font-weight="800" fill="${couleur}">${t}</text>`;
+    // La case (vide, elle recopie ce qui est tapé), ou la réponse écrite
+    // (à l'encre : la correction n'est pas peinte comme trouvée).
+    const reponse = (x, y, l, h, valeur, taille) => `<rect${o.masque ? ' data-cherche=""' : ""} x="${n1(x - l / 2)}" y="${n1(y)}" width="${l}" height="${h}" rx="5" fill="${o.masque ? "#fff" : "#fff"}" stroke="${o.masque ? bleu : encre}" stroke-width="2.4"/>`
+      + `<text${o.masque ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${n1(x)}" y="${n1(y + h / 2 + taille * .36)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${o.masque ? bleu : encre}">${o.masque ? "" : valeur}</text>`;
+    // Une fraction : `haut`, `bas` ; "case" : à trouver.
+    const fraction = (x, y, haut, bas, couleur, taille, trou = null) => {
+      const l = Math.max(taille, Math.max(String(haut).length, String(bas).length) * taille * .62 + 4);
+      const wc = taille * 1.9;
+      const hc = taille * 1.3;
+      const lt = trou ? Math.max(l, wc) : l;
+      return (trou === "haut" ? reponse(x, y - hc - 3, wc, hc, haut, taille) : texte(x, y - 5, haut, {taille, couleur}))
+        + `<line x1="${n1(x - lt / 2)}" y1="${n1(y)}" x2="${n1(x + lt / 2)}" y2="${n1(y)}" stroke="${couleur}" stroke-width="2"/>`
+        + (trou === "bas" ? reponse(x, y + 3, wc, hc, bas, taille) : texte(x, y + taille + 1, bas, {taille, couleur}));
+    };
+    const trou = o.cherche === "numerateur" ? "haut" : o.cherche === "denominateur" ? "bas" : null;
+    const yb = 6;
+    const hb = 42;
+    const y1 = yb + hb + 34;
+    const y2 = y1 + 84;
+    let s = `<rect x="${G}" y="${yb}" width="${L}" height="${hb}" fill="${COULEURS_BANDES[1]}"/>`;
+    // Les parts, posées une à une (la page les fait arriver l'une après
+    // l'autre, `dc-pose` ; sans mouvement si l'appareil le demande).
+    const tp = Math.min(17, w * .42);
+    for (let k = 0; k < pris; k += 1) {
+      s += `<g${o.masque ? ` class="dc-pose" style="animation-delay:${(.15 + k * .35).toFixed(2)}s"` : ""}><rect x="${n1(X(k))}" y="${yb}" width="${n1(w)}" height="${hb}" fill="${couleurBande(d)}" stroke="#111827" stroke-width="1.8"/>`
+        + (trou === "bas" ? fraction(X(k) + w / 2, yb + hb / 2 - 4, "1", String(d), encre, 14, "bas") : fraction(X(k) + w / 2, yb + hb / 2, "1", String(d), encre, tp)) + "</g>";
+    }
+    for (let u = 1; u < a; u += 1) s += `<line x1="${n1(X(u * d))}" y1="${yb}" x2="${n1(X(u * d))}" y2="${yb + hb}" stroke="${encre}" stroke-width="4"/>`;
+    s += `<rect x="${G}" y="${yb}" width="${L}" height="${hb}" fill="none" stroke="${encre}" stroke-width="3"/>`;
+    // La verticale du nombre.
+    const xn = X(pris);
+    s += `<path d="M${n1(xn)} ${yb + hb + 2} L${n1(xn)} ${y1} M${n1(xn)} ${y1 + 58} L${n1(xn)} ${y2}" stroke="${orange}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    [["fractions", y1], ["décimaux", y2]].forEach(([nom, y]) => {
+      s += texte(G, y - 14, nom, {taille: 16, couleur: "#4b5b6a", ancre: "start"})
+        + `<line x1="${G}" y1="${y}" x2="${G + L + 10}" y2="${y}" stroke="${encre}" stroke-width="2.4"/><path d="M${G + L + 10} ${y - 5} L${G + L + 19} ${y} L${G + L + 10} ${y + 5} Z" fill="${encre}"/>`;
+      for (let k = 0; k <= a * d; k += 1) {
+        const entier = k % d === 0;
+        s += `<line x1="${n1(X(k))}" y1="${y - (entier ? 9 : 6)}" x2="${n1(X(k))}" y2="${y + (entier ? 9 : 6)}" stroke="${encre}" stroke-width="${entier ? 3 : 2}"/>`;
+      }
+    });
+    for (let k = 0; k <= a * d; k += 1) {
+      const entier = k % d === 0;
+      const ici = k === pris;
+      // (Le dénominateur cherché : seulement 0, le nombre et 1.)
+      if (!ici && !entier && (k > pris || trou === "bas")) continue;
+      if (ici) s += fraction(X(k), y1 + 34, String(pris), String(d), o.cherche === "decimal" ? orange : encre, 15, trou);
+      else s += entier ? texte(X(k), y1 + 28, String(k / d), {taille: 17}) : fraction(X(k), y1 + 34, String(k), String(d), encre, 15);
+      const decimal = nombre(k / d);
+      if (ici && o.cherche === "decimal") s += reponse(X(k), y2 + 13, Math.max(34, String(decimal).length * 10 + 12), 27, decimal, 16);
+      else s += texte(X(k), y2 + 30, decimal, {taille: entier ? 17 : 15, couleur: ici ? orange : encre});
+    }
+    return `<svg class="dc-fractions dc-deux-droites" viewBox="0 0 ${FRACTIONS.largeur} ${y2 + 44}" role="img" aria-label="${decrireDeuxDroites(o)}">${s}</svg>`;
+  }
+  function decrireDeuxDroites(o) {
+    const cache = o.masque;
+    const lu = o.cherche === "numerateur" && cache ? `un nombre à trouver, sur ${o.d}` : o.cherche === "denominateur" && cache ? `${o.pris} sur un nombre à trouver` : `${o.pris} sur ${o.d}`;
+    return `Une barre, ${accorder(o.pris, "part posée", "parts posées")}. Dessous, deux droites graduées face à face. Fractions : ${lu}. Décimaux : ${o.cherche === "decimal" && cache ? "un nombre à trouver" : nombre(o.v)}.`;
+  }
+
+  // Lot 9 « les quatre aides » (M10-3, planche Q6 validée par Gwenaël le
+  // 19/12/2026) : « 12 × 25 », 12 sachets de 25, rangés par 4. Le geste :
+  // en toucher 4 du même groupe — ils s'entourent, « 100 » dessous ; puis
+  // tous les groupes sont entourés et la ligne du calcul s'écrit. Au-delà
+  // de 6 groupes, un seul groupe est dessiné en grand, les autres en petit.
+  //   o : {q (les groupes), avant ("12 × 25"), geste, touches, groupes, masque, fini}
+  function sachetsImage(o) {
+    const W = 400;
+    const {q} = o;
+    const orange = "#c2570c";
+    const encre = "#143451";
+    const touches = o.touches || [];
+    const grand = q <= 6;
+    const plein = t => touches.filter(x => x.split("-")[0] === String(t)).length >= 4;
+    const choisi = touches.length ? touches[0].split("-")[0] : null;
+    const texte = (x, y, t, taille, couleur) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${t}</text>`;
+    const pas = grand ? 30 : 42;
+    const cote = pas - 2;
+    const hs = grand ? 32 : 40;
+    // Un groupe de 4 sachets « 25 », à partir de x.
+    const groupe = (x, y, g) => {
+      const entoure = o.groupes || plein(g);
+      let s = "";
+      for (let i = 0; i < 4; i += 1) {
+        const id = `${g}-${i}`;
+        const pris = !entoure && touches.includes(id);
+        const sachet = `<rect x="${x + i * pas + 1}" y="${y}" width="${cote}" height="${hs}" rx="4" fill="${pris ? "#fff4e8" : "#eaf3fb"}" stroke="${pris ? orange : encre}" stroke-width="${pris ? 3 : 1.8}"/>${texte(x + i * pas + pas / 2, y + hs / 2 + 6, "25", grand ? 15 : 19, pris ? orange : encre)}`;
+        const zone = `<rect x="${x + i * pas}" y="${y - 8}" width="${pas}" height="${hs + 18}" fill="#fff" fill-opacity="0"/>`;
+        if (!o.geste || entoure || pris) s += sachet;
+        else s += `<g ${choisi === null || choisi === String(g) ? `class="dc-geste-cible" data-geste="${id}"` : `data-geste-faux="${id}"`}>${zone}${sachet}</g>`;
+      }
+      if (entoure) s += `<rect x="${x - 3}" y="${y - 7}" width="${4 * pas + 6}" height="${hs + 14}" rx="14" fill="none" stroke="${orange}" stroke-width="3"/>${texte(x + 2 * pas, y + hs + 28, "100", 18, orange)}`;
+      return s;
+    };
+    let s = "";
+    let y = 12;
+    if (grand) {
+      for (let r = 0; r < q; r += 3) {
+        const n = Math.min(3, q - r);
+        const x0 = (W - (n * 130 - 10)) / 2;
+        for (let i = 0; i < n; i += 1) s += groupe(x0 + i * 130, y, r + i);
+        y += 74;
+      }
+    } else {
+      s += groupe((W - 4 * pas) / 2, y, 0);
+      y += 84;
+      const parRang = 8;
+      for (let i = 1; i < q; i += 1) {
+        const rang = Math.floor((i - 1) / parRang);
+        const n = Math.min(parRang, q - 1 - rang * parRang);
+        const x = (W - n * 48) / 2 + ((i - 1) % parRang) * 48 + 3;
+        const yy = y + rang * 38;
+        if (o.groupes) s += `<rect x="${x}" y="${yy}" width="42" height="30" rx="9" fill="#fff4e8" stroke="${orange}" stroke-width="2.4"/>${texte(x + 21, yy + 21, "100", 16, orange)}`;
+        else for (let k = 0; k < 4; k += 1) s += `<rect x="${x + 2 + k * 9.6}" y="${yy + 9}" width="8.4" height="13" rx="2" fill="#eaf3fb" stroke="${encre}" stroke-width="1.3"/>`;
+      }
+      y += Math.ceil((q - 1) / parRang) * 38 + 4;
+    }
+    // La ligne du calcul (sa place est gardée pendant le geste).
+    if (o.groupes) {
+      const debut = `${o.avant} = ${q} × 100 =`;
+      const vu = nombre(q * 100);
+      const cherche = o.masque && !o.fini;
+      const wt = decLargeur(debut, 21);
+      const wc = cherche ? 72 : decLargeur(vu, 21);
+      const x0 = (W - wt - wc - 8) / 2;
+      s += `<text x="${(x0 + wt).toFixed(1)}" y="${y + 24}" text-anchor="end" font-size="21" font-weight="800" fill="#0755b8">${debut}</text>`;
+      if (cherche) s += `<rect data-cherche="" x="${(x0 + wt + 8).toFixed(1)}" y="${y + 1}" width="${wc}" height="31" rx="7" fill="#fff" stroke="#0755b8" stroke-width="2.6"/>`;
+      s += `<text${cherche ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${(x0 + wt + 8 + wc / 2).toFixed(1)}" y="${y + 24}" text-anchor="middle" font-size="21" font-weight="800" fill="${cherche ? "#0755b8" : "#147447"}">${cherche ? "" : vu}</text>`;
+    }
+    y += 38;
+    return `<svg class="dc-sachets" viewBox="0 0 ${W} ${y}" role="img" aria-label="${decrireSachets(o)}">${s}</svg>`;
+  }
+  function decrireSachets(o) {
+    if (!o.groupes) return `${o.q * 4} sachets de 25, rangés par 4.`;
+    return `${o.q} groupes de 4 sachets de 25 : ${o.q} groupes de 100. ${o.avant} = ${o.q} × 100 = ${o.masque && !o.fini ? "un nombre à trouver" : nombre(o.q * 100)}.`;
   }
 
   // ------------------------------------------------- les bandes sur la droite
@@ -8747,7 +8911,7 @@
     ? {masque: chaineEtat(o, bloc.cache) === "cherche"}
     : {masque: o.masque, trouves: o.trouves, fini: o.fini, connus: o.connus});
   function t3pImage(o, bloc) {
-    const dedans = dessinerImageSeul(Object.assign({}, bloc.image, t3pEtatDe(o, bloc)));
+    const dedans = dessinerImageSeul(Object.assign({}, bloc.image, t3pEtatDe(o, bloc), bloc.touches ? {geste: o.geste, touches: o.touches} : {}));
     const m = /^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(dedans);
     if (!m) return {w: 0, h: 0, draw: () => ""};
     const vb = /viewBox="([^"]+)"/.exec(m[1]);
@@ -8774,6 +8938,69 @@
     if (bloc.image) return Number.isInteger(bloc.cache) && bloc.cache > o.trouves;
     return Boolean(bloc.ligne) && bloc.ligne.some(m => Number.isInteger(m.cache) && m.cache > o.trouves);
   };
+  // Lot 9 « les quatre aides » (F11-4, planche Q5b) : une seule barre — le
+  // tout coupé en d parts, les n parts connues en orange, l'accolade « le
+  // tout » au-dessus, « 7 parts = 14 » dessous ; puis les lignes, chacune
+  // avec sa case. Une part trouvée s'écrit dans chaque part orange, le tout
+  // trouvé dans les autres aussi.
+  //   u : {d, n, part, tout, dessous, kPart, kTout, lignes [{t, vu, cache, suite, apres}]}
+  function t3pUneBarre(o, u) {
+    const N = Math.max(u.d, u.n);
+    const cw = Math.min(54, 396 / N);
+    const L = N * cw;
+    const cherche = k => k !== undefined && chaineEtat(o, k) === "cherche";
+    const taille = 20;
+    const caseW = l => Math.max(44, chaineLargeur(l.vu, taille) + 18);
+    const large = l => chaineLargeur(l.t, taille) + caseW(l) + chaineLargeur(l.suite || "", taille);
+    const W = Math.max(L, ...u.lignes.map(large)) + 24;
+    const yb = 46;
+    const hb = 44;
+    const yl = yb + hb + 48;
+    const h = yl + u.lignes.length * 36;
+    return {w: W, h, draw: (cx, y0) => {
+      const x0 = cx - L / 2;
+      const X = k => x0 + k * cw;
+      const bas = (xa, xb, y, sens, couleur) => { const m = (xa + xb) / 2; return `<path d="M${xa.toFixed(1)} ${y} q0 ${8 * sens} 8 ${8 * sens} L${(m - 6).toFixed(1)} ${y + 8 * sens} q6 0 6 ${8 * sens} q0 ${-8 * sens} 6 ${-8 * sens} L${(xb - 8).toFixed(1)} ${y + 8 * sens} q8 0 8 ${-8 * sens}" fill="none" stroke="${couleur}" stroke-width="2.6"/>`; };
+      const toutVu = !cherche(u.kTout);
+      let s = bas(X(0) + 1, X(u.d) - 1, y0 + yb - 5, -1, T3D.bleu)
+        + t3Texte((X(0) + X(u.d)) / 2, y0 + 20, toutVu ? `le tout = ${u.tout}` : "le tout", {taille, encre: T3D.bleu});
+      const t = Math.min(20, cw / (String(u.part).length * .62 + .5));
+      for (let i = 0; i < N; i += 1) {
+        const orange = i < u.n;
+        const vu = orange ? !cherche(u.kPart) : toutVu;
+        s += `<rect x="${X(i).toFixed(1)}" y="${y0 + yb}" width="${cw.toFixed(1)}" height="${hb}" fill="${orange ? T3D.fond : "#fff"}" stroke="${orange ? T3D.orange : T3D.encre}" stroke-width="2"/>`
+          + t3Texte(X(i) + cw / 2, y0 + yb + 29, vu ? u.part : "", {taille: t, encre: orange ? T3D.orange : T3D.bleu});
+      }
+      // (Une fraction plus grande que 1 : un trait épais où finit le tout.)
+      if (u.n > u.d) s += `<line x1="${X(u.d).toFixed(1)}" y1="${y0 + yb - 4}" x2="${X(u.d).toFixed(1)}" y2="${y0 + yb + hb + 4}" stroke="${T3D.bleu}" stroke-width="4"/>`;
+      const m = (X(0) + X(u.n)) / 2;
+      const demi = chaineLargeur(u.dessous, taille) / 2;
+      s += bas(X(0) + 1, X(u.n) - 1, y0 + yb + hb + 5, 1, T3D.orange)
+        + t3Texte(Math.max(m, cx - W / 2 + demi + 4), y0 + yb + hb + 42, u.dessous, {taille, encre: T3D.orange});
+      u.lignes.forEach((l, i) => {
+        if (l.apres !== undefined && cherche(l.apres)) return;
+        const y = y0 + yl + i * 36 + 24;
+        const enCours = cherche(l.cache);
+        const derniere = i === u.lignes.length - 1;
+        const encre = enCours || derniere ? T3D.bleu : T3D.gris;
+        const wc = enCours ? caseW(l) : chaineLargeur(l.vu, taille);
+        let x = cx - (chaineLargeur(l.t, taille) + wc + chaineLargeur(l.suite || "", taille)) / 2;
+        const wt = chaineLargeur(l.t, taille);
+        s += t3Texte(x + wt - (enCours ? 2 : 8), y, l.t.trimEnd(), {taille, encre, ancre: "end"});
+        x += wt;
+        if (enCours) s += `<rect data-cherche="" x="${(x + 2).toFixed(1)}" y="${y - 22}" width="${(wc - 4).toFixed(1)}" height="29" rx="7" fill="#fff" stroke="${T3D.bleu}" stroke-width="2.6"/>`;
+        // (La case de la ligne recopie ce que l'élève tape, comme les parts.)
+        const miroir = enCours && (o.miroirsDe || []).some(m => m.cache === l.cache || (m.cache === null && String(l.vu).replace(/\s/g, "") === String(m.valeur)));
+        s += t3Texte(x + wc / 2, y, enCours ? "" : l.vu, {taille, encre}).replace("<text ", miroir ? '<text class="dc-miroir" data-case="seul" data-vide="" ' : "<text ");
+        if (l.suite) s += t3Texte(x + wc + 2, y, l.suite, {taille, encre, ancre: "start"});
+      });
+      return s;
+    }};
+  }
+  function lireUneBarre(o, u) {
+    const cherche = k => k !== undefined && chaineEtat(o, k) === "cherche";
+    return `Une barre : le tout, ${u.d} parts${cherche(u.kTout) ? "" : `, ${u.tout}`} ; ${u.dessous}. ${u.lignes.filter(l => l.apres === undefined || !cherche(l.apres)).map(l => `${l.t}${cherche(l.cache) ? "un nombre à trouver" : l.vu}`).join(" ; ")}`;
+  }
   function t3pBloc(o, bloc) {
     if (t3pAttend(o, bloc)) {
       const place = t3pBloc(Object.assign({}, o, {unSeul: false}), bloc);
@@ -8793,6 +9020,7 @@
     if (bloc.memeCarre) return t3pMemeCarre(o, bloc.memeCarre);
     if (bloc.grille) return t3pGrille(o, bloc.grille);
     if (bloc.barres) return t3pBarres(o, bloc.barres);
+    if (bloc.uneBarre) return t3pUneBarre(o, bloc.uneBarre);
     if (bloc.droite) return t3pDroite(o, bloc.droite);
     if (bloc.cent) return t3pCent(o, bloc.cent);
     if (bloc.tableau) return t3pTableau(o, bloc.tableau);
@@ -8904,6 +9132,7 @@
       if (b.grille) return `${b.grille.titre ? `${ligne(b.grille.titre)}, ` : ""}Le tableau : en haut ${b.grille.haut.map(ligne).join(" et ")}, à gauche ${b.grille.gauche.map(ligne).join(" et ")} ; les cases ${b.grille.cases.map(ligne).join(", ")}`;
       if (b.droite) return `La droite graduée : ${(b.droite.croix || []).map(c => ligne(c.nom || [])).join(", ")}${(b.droite.ponts || []).length ? ` ; les écarts ${b.droite.ponts.map(p => ligne(p.nom)).join(" et ")}` : ""}${b.droite.crochets ? ", l’intervalle en vert" : ""}${(b.droite.reperes || []).some(r => r.ton === "rouge") ? `, entre ${b.droite.reperes.filter(r => r.ton === "rouge").map(r => ligne(r.nom)).join(" et ")}` : ""}`;
       if (b.cent) return `100 cases : ${b.cent.clair} en orange clair${b.cent.cache === undefined || chaineEtat(o, b.cent.cache) !== "cherche" ? `, ${b.cent.fonce} en orange foncé` : ""}`;
+      if (b.uneBarre) return lireUneBarre(o, b.uneBarre);
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
       if (b.double) return `Deux droites graduées, ${b.double.haut} en haut, ${b.double.bas} en bas : ${b.double.points.map(c => `${ligne(c.h)} ${b.double.haut} donne ${ligne(c.b)} ${b.double.bas}`).join(", ")}`;
@@ -9055,23 +9284,42 @@
   }
 
   function equationSplat(o) {
-    const {largeur: W, encre, bleu, gris, plateau, bordPlateau} = EQUATION;
+    const {encre, bleu, gris, plateau, bordPlateau} = EQUATION;
+    const W = o.largeur || EQUATION.largeur;
     const vert = couleurTrouvee(o);
     const id = `dc-hachure-${(compteurEquations += 1)}`;
     const m = W / 2;
     const pw = m - 14;
     const places = Math.max(o.places || 0, o.gauche.length, o.droite.length);
-    const deuxRangs = places > 4;
+    // (`unRang`, E1-3 : après le geste, une seule rangée, plus basse.)
+    const deuxRangs = places > 4 && !o.unRang;
     const parRang = deuxRangs ? Math.ceil(places / 2) : Math.max(places, 1);
-    const pas = Math.min(56, (pw - 12) / parRang);
+    const pas = Math.min(o.unRang ? 38 : 56, (pw - 12) / parRang);
     const r = Math.min(23, pas * 0.43);
-    const H = deuxRangs ? 128 : 84;
+    const H = deuxRangs ? 128 : o.unRang ? 44 : 84;
     let s = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgba(255,255,255,0.35)"/><rect width="2.5" height="8" fill="rgba(91,114,134,0.5)"/></pattern></defs>`;
     s += `<rect x="6" y="4" width="${pw}" height="${H}" rx="9" fill="${plateau}" stroke="${bordPlateau}" stroke-width="2"/>`
       + `<rect x="${m + 8}" y="4" width="${pw}" height="${H}" rx="9" fill="${plateau}" stroke="${bordPlateau}" stroke-width="2"/>`
       + `<line x1="${m + 1}" y1="0" x2="${m + 1}" y2="${H + 8}" stroke="${encre}" stroke-width="4"/>`;
+    // (Lot 9, E1-3 : `enleve`, le nombre de taches à toucher de chaque côté ;
+    // une tache touchée, `touches`, se hachure. Sans toucher — le geste
+    // donné —, les premières.)
+    const touchees = cote => (o.touches || []).filter(t => t[0] === cote);
+    const avecTouches = (liste, cote) => (!o.enleve ? liste : liste.map((obj, i) => {
+      if (!obj.tache) return obj;
+      const faites = touchees(cote);
+      const id = `${cote}${i}`;
+      if (faites.includes(id) || (!o.geste && !(o.touches || []).length && i < o.enleve)) return Object.assign({}, obj, {barre: true});
+      return o.geste ? Object.assign({}, obj, {geste: id, assez: faites.length >= o.enleve}) : obj;
+    }));
     const objet = (obj, cx, cy) => {
       let t = "";
+      if (obj.geste) {
+        const nu = objet(Object.assign({}, obj, {geste: null}), cx, cy);
+        const zone = `<rect x="${(cx - pas / 2).toFixed(1)}" y="${(cy - 26).toFixed(1)}" width="${pas.toFixed(1)}" height="52" fill="#fff" fill-opacity="0"/>`;
+        return obj.assez ? `<g data-geste-faux="${obj.geste}">${zone}${nu}</g>`
+          : `<g class="dc-geste-cible" data-geste="${obj.geste}">${zone}${nu}<circle cx="${cx}" cy="${cy}" r="${(pas * .49).toFixed(1)}" fill="none" stroke="#165bc1" stroke-width="2.4" stroke-dasharray="4 3"/></g>`;
+      }
       if (obj.tache) {
         // (La tache déborde de son rayon — ses lobes, son contour : quatre
         // taches côte à côte ne se touchent pas.)
@@ -9110,8 +9358,9 @@
         s += objet(obj, cx, cy);
       });
     };
-    placer(o.gauche, 6);
-    placer(o.droite, m + 8);
+    const listes = [avecTouches(o.gauche, "g"), avecTouches(o.droite, "d")];
+    placer(listes[0], 6);
+    placer(listes[1], m + 8);
     let y = H + 36;
     (o.lignes || []).forEach(l => {
       const voile = o.masque && !o.fini && !o.donne && !l.trouve;
@@ -9120,7 +9369,7 @@
       s += `<text x="${W / 2}" y="${y}" text-anchor="middle" font-size="${l.gris ? 18 : 21}" font-weight="${l.gris ? 700 : 800}" fill="${couleur}">${l.texte}${valeur}</text>`;
       y += 32;
     });
-    return `<svg class="dc-equation dc-splat" viewBox="0 0 ${W} ${y - 18}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
+    return `<svg class="dc-equation dc-splat" viewBox="0 0 ${W} ${(o.lignes || []).length ? y - 18 : H + 10}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
   }
 
   function equationImage(o) {
@@ -10239,6 +10488,8 @@
     if (image.outil === "numeration") return tableauNumeration(image);
     if (image.outil === "carre") return carreCent(image);
     if (image.outil === "carre-op") return carresOp(image);
+    if (image.outil === "sachets") return sachetsImage(image);
+    if (image.deux && (image.outil === "barre-droite" || image.outil === "bandes-droite")) return barreDeuxDroites(image);
     if (image.outil === "barre-droite") return barreDroite(image);
     if (image.outil === "bandes-droite") return bandesImage(image);
     if (image.outil === "tout-parts") return toutParts(image);
