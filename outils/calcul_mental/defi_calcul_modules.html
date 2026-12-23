@@ -6356,9 +6356,24 @@
         const consignes = ecris.consignes;
         return consignes && consignes.length ? consignes[Math.max(0, Math.min(consignes.length - 1, faites))] : ecris.consigne || "";
       }
+      // Lot « une question à la fois » : une ligne qui arrive plus haute que
+      // prévu (une fraction, un grand calcul) ne pousse jamais « Valider »
+      // hors de l'écran — la taille se recalcule, comme au début du calcul.
+      function garderValiderAEcran() {
+        const carte = $("question-card");
+        const bouton = $("validate");
+        // (Quelques pixels de marge en moins, « Valider » entier : rien ne
+        // bouge. Seulement quand le bas du cadre le coupe.)
+        if (carte.scrollHeight > carte.clientHeight && bouton.getBoundingClientRect().bottom > carte.getBoundingClientRect().bottom - 2) ajusterEchelle();
+      }
       function majDessinEcris(faites) {
         const consigne = $("aide").querySelector(":scope > p.consigne");
-        if (consigne && state.serie.apprends.ecris.consignes) AIDES.ecrireTexte(consigne, AIDES.casesDansConsigne(consigneEcris(faites)));
+        if (consigne && state.serie.apprends.ecris.consignes) {
+          // (Lot « une question à la fois » : une consigne plus courte garde la
+          // place de la première — le dessin ne remonte pas.)
+          consigne.style.minHeight = getComputedStyle(consigne).height;
+          AIDES.ecrireTexte(consigne, AIDES.casesDansConsigne(consigneEcris(faites)));
+        }
         const ancien = $("aide").querySelector(":scope > svg");
         if (!ancien) return;
         const dessin = document.createElement("div");
@@ -7013,14 +7028,22 @@
         }, []);
         const colonnes = Math.max(1, ...etapes.filter(etape => !/[a-zà-ÿ]{3}/i.test(etape.texte)).flatMap(etape => lignesDe(etape.texte)).map(t => enMorceaux(t.split(" ")).length));
         lignes.style.setProperty("--colonnes", String(colonnes));
+        // Lot « une question à la fois » (demande de Gwenaël du 23/12/2026 : à
+        // chaque ligne de la table, le clavier descendait jusqu'à sortir de
+        // l'écran, puis la bande rapetissait au « Bravo »). Une liste de
+        // lignes `fil` tient toujours sur DEUX lignes : la question en cours
+        // et, au-dessus, la dernière trouvée ; avec la ligne du calcul
+        // (`finSeule`), la question et ce calcul. Les lignes d'avant s'en
+        // vont : le dessin garde tout ce qui est trouvé. À la première
+        // question, la place de la ligne du dessus est déjà gardée : rien ne
+        // bouge, du début à la fin.
+        const deuxLignes = lesEtapes.length > 1 && lesEtapes.some(e => e.fil);
+        const courante = revelees ? lesEtapes.length - 1 : Math.min(etape, lesEtapes.length - 1);
+        const premiereVue = finSeule ? courante : courante - 1;
+        lignes.classList.toggle("dc-deux-lignes", deuxLignes);
+        lignes.classList.toggle("dc-avance", deuxLignes && !revelees && etape > 0 && etape < lesEtapes.length);
         etapes.forEach((etape, index) => {
-          // (Lot « la bande à trous » : une ligne `fil` — « 10 + 2 = □ » —
-          // ne se montre que pendant qu'elle se joue ; ce qu'elle a trouvé
-          // reste écrit dans la bande.)
-          // (Lot « taper dans le dessin », 2e partie, choix de Gwenaël du 11/12 :
-          // les lignes `fil` faites restent écrites — 0 + 2 = 2, 2 + 2 = 4… —,
-          // celles d'après n'arrivent qu'à leur tour.)
-          if (etape.fil && !revelees && index > serie.etape) return;
+          if (deuxLignes && !etape.finSeule && (index < premiereVue || index > courante)) return;
           const ligne = document.createElement("span");
           ligne.className = index < serie.etape ? "faite" : index === serie.etape ? "ici" : "apres";
           if (revelees) ligne.className = index < serie.etape ? "faite" : "revelee";
@@ -7112,6 +7135,13 @@
           });
           lignes.append(ligne);
         });
+        if (deuxLignes && premiereVue < 0 && lignes.firstElementChild) {
+          const place = lignes.firstElementChild.cloneNode(true);
+          place.className = `${place.classList.contains("avec-frac") ? "avec-frac " : ""}faite dc-place`;
+          place.setAttribute("aria-hidden", "true");
+          [place, ...place.querySelectorAll("*")].forEach(e => ["id", "role", "tabindex", "aria-label", "data-partie"].forEach(a => e.removeAttribute(a)));
+          lignes.prepend(place);
+        }
         // La touche « , » suit l'étape qui se joue (une case de numérateur
         // n'en a pas).
         if (!revelees) renderTouches(module, (etapes[serie.etape] || etapes[0]).texte, niveau);
@@ -7641,6 +7671,7 @@
             renderEtapes();
             majDessinEcris(serie.etape);
             clearAnswerError();
+            garderValiderAEcran();
             return;
           }
           state.waitingForContinue = true;
@@ -8846,6 +8877,7 @@
         if (question.dessinEtapes.garderTapes) renderInlineAnswer();
         clearAnswerError();
         ajusterCalcul();
+        garderValiderAEcran();
       }
 
       // Lot « les dernières aides » (F, planche 22) : la notation
