@@ -337,7 +337,9 @@ test("les égalités en maths : « 100 = 4 × 25 », puis « 3 × 25 = 75 », un
   assert.deepEqual(lignes("F8-2").map(l => l.calcul), ["1 = 3/3", "1 − 2/3 = 3/3 − 2/3 = 1/3"]);
   assert.deepEqual(lignes("F1-1").map(l => l.calcul), ["1/10 = 0,1", "3/10 = 0,3", "9/10 = 0,9"]);
   assert.deepEqual(lignes("F1-4").map(l => l.calcul), ["1/100 = 0,01", "7/100 = 0,07"]);
-  assert.deepEqual(lignes("M4-1").map(l => [l.phrase, l.calcul]), [["", "4 × 7 = 7 × 4 = 28"], ["Dans 28, il y a 7 fois 4.", "28 ÷ 4 = 7"], ["Il y a aussi 4 fois 7.", "28 ÷ 7 = 4"]]);
+// (Lot « diviser avec les tables » : « ÷ » attend le CE2 ; au CE1, une phrase seule finit le bilan.)
+  assert.deepEqual(lignes("M4-1").map(l => l && l.calcul), ["4 × 7 = 7 × 4 = 28", null]);
+  assert.deepEqual(lignes("M4-10").map(l => [l.phrase, l.calcul]), [["", "7 × 3 = 21"], ["Dans 21, il y a 7 fois 3.", "21 ÷ 3 = 7"]]);
   // La page écrit chaque calcul sur sa ligne dès qu'un bilan a plusieurs phrases qui finissent par un calcul.
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   assert.match(page, /if \(lignes\.length > 1 && lignes\.every\(Boolean\)\)/);

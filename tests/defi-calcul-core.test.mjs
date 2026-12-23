@@ -448,7 +448,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
   assert.deepEqual(CORE.moduleDe("M3").niveaux.map(n => [n.palier, n.type]), [[3, "P"], [4, "P"], [5, "P"]]);
   // (Lot V2 : les calculs qui font réfléchir, des procédures ; les six bases, par cœur.)
   // (Lot 5e-B2 : M4-9 « Décomposer avec les tables », la 5e.)
-  assert.deepEqual(CORE.moduleDe("M4").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [2, "P"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [7, "P"]]);
+  assert.deepEqual(CORE.moduleDe("M4").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [2, "P"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [2, "F"], [7, "P"], [3, "P"]]); // (lot « diviser avec les tables » : M4-10)
   assert.deepEqual(CORE.moduleDe("M5").niveaux.map(n => [n.palier, n.type]), [[3, "F"], [3, "F"]]);
   assert.deepEqual(CORE.moduleDe("M6").niveaux.map(n => [n.palier, n.type]), [[3, "P"], [3, "P"]]);
   assert.deepEqual(CORE.moduleDe("M8").niveaux.map(n => [n.palier, n.type]), [[2, "P"], [3, "P"], [4, "P"]]);
@@ -2465,7 +2465,9 @@ test("modules lot 3 : chaque niveau tient sa règle, et ses calculs ne sont pas 
   assert.ok(!lot3("M5-1").some(c => c.forme === "produit" && c.donnees.p === 100));
   // Les écritures de chaque niveau.
   const formes = cle => [...new Set(lot3(cle).map(c => c.forme))].sort();
-  assert.deepEqual(formes("M4-1"), ["division", "trou-egal", "trou-facteur"]);
+  // (Lot « diviser avec les tables » : « ÷ » attend le CE2, en M4-10.)
+  assert.deepEqual(formes("M4-1"), ["trou-egal", "trou-facteur"]);
+  assert.deepEqual(formes("M4-10"), ["division"]);
   assert.deepEqual(formes("M4-3"), ["produit"]);
   assert.deepEqual(formes("M5-1"), ["division", "trou-egal", "trou-facteur"]);
   assert.deepEqual(formes("M5-2"), ["division", "produit", "trou-facteur"]);
@@ -2482,7 +2484,7 @@ test("modules lot 3 : les erreurs connues, reconnues avec leur phrase, sans la r
   const cas = [
     ["M3-1", "6 × 70 = □", 4200, 1], ["M3-1", "6 × 70 = □", 42, 1], ["M3-1", "6 × 70 = □", 480, 2], ["M3-1", "6 × 70 = □", 490, 2], ["M3-1", "6 × 70 = □", 76, 3],
     ["M3-2", "9 × 400 = □", 360, 1], ["M3-3", "900 × 700 = □", 6300000, 1],
-    ["M4-2", "56 ÷ 7 = □", 9, 2], ["M4-1", "12 = 4 × □", 4, 2], ["M4-7", "7 × 8 = □", 63, 1], ["M4-7", "7 × 8 = □", 48, 1], ["M4-7", "7 × 8 = □", 15, 3],
+    ["M4-10", "56 ÷ 7 = □", 9, 2], ["M4-1", "12 = 4 × □", 4, 2], ["M4-7", "7 × 8 = □", 63, 1], ["M4-7", "7 × 8 = □", 48, 1], ["M4-7", "7 × 8 = □", 15, 3],
     ["M5-1", "100 ÷ 25 = □", 5, 2], ["M5-2", "3 × 25 = □", 100, 1], ["M5-2", "3 × 25 = □", 28, 3], ["M5-1", "60 = 4 × □", 14, 2],
     ["M6-1", "4 × 38 = □", 76, 1], ["M6-1", "4 × 38 = □", 304, 2], ["M6-1", "4 × 38 = □", 42, 3],
     ["M6-2", "8 × 26 = □", 52, 1], ["M6-2", "8 × 26 = □", 104, 1], ["M6-2", "8 × 26 = □", 416, 2],
@@ -2500,7 +2502,7 @@ test("modules lot 3 : les erreurs connues, reconnues avec leur phrase, sans la r
   assert.equal(phrase("M3-1", "6 × 70 = □", 4200), "4 200 : un rang de trop. 6 × 70 = 6 × 7 × 10 : chaque chiffre de 42 vaut 10 fois plus.");
   assert.equal(phrase("M3-1", "6 × 70 = □", 480), "La table d’abord : combien font 6 × 7 ?");
   assert.equal(phrase("M4-7", "7 × 8 = □", 63), "63, c’est 7 × 9. Ici, c’est 7 × 8 : compte les sauts sur la bande.");
-  assert.equal(phrase("M4-2", "56 ÷ 7 = □", 9), "7 × 9 = 63, pas 56.");
+  assert.equal(phrase("M4-10", "56 ÷ 7 = □", 9), "7 × 9 = 63, pas 56.");
   assert.equal(phrase("M6-1", "4 × 38 = □", 76), "76, c’est 38 × 2 : tu as doublé une fois. × 4, c’est doubler deux fois.");
   assert.equal(phrase("M8-1", "6 × 14 = □", 64), "64 : tu as ajouté 4. Il faut ajouter 4 × 6.");
   assert.equal(phrase("M8-2", "6 × 47 = □", 66), "66 : 47, c’est 40 + 7, pas 4 + 7.");
@@ -2581,7 +2583,8 @@ test("modules lot 3 : M3 change de rang sans « ajouter de zéro » ; les images
   assert.ok(retenir.image.colonnes);
   // (Lot 3a : sur le calcul montré, 8 × 7.)
   // (Lot V2 : la leçon part du nombre manquant, 8 × □ = 56.)
-  assert.equal(avecEspaces(retenir.bilan), "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8 : 56 ÷ 8 = 7. Il y a aussi 8 fois 7 : 56 ÷ 7 = 8.");
+  // (Lot « diviser avec les tables » : sans « ÷ », qui attend le CE2.)
+  assert.equal(avecEspaces(retenir.bilan), "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8, et aussi 8 fois 7.");
 });
 
 // ------------------------------------------------ modules lot 4 (04/11/2026)

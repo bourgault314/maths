@@ -634,25 +634,26 @@
   }
   const ECART = 3;
   // Les tables dans l'autre sens (nombre manquant, puis « ÷ » au CE2) ne sont pas des faits
-  // par cœur pour le moteur, mais se récitent aussi : deux cartes par sorte de
-  // question, chacune sur un fait différent.
-  const DEUX_CARTES = ["M4-1", "M4-2", "M4-10"];
+  // par cœur pour le moteur, mais se récitent aussi : huit cartes, partagées entre les sortes
+  // de question, chacune sur un fait différent.
+  const HUIT_CARTES = ["M4-1", "M4-2", "M4-10"];
   const faitDeLaTable = c => [...(c.texte.match(/\d+/g) || []).map(Number), Number(c.reponse)].sort((a, b) => a - b).join(" ");
   // `reserve` : cas → ses calculs. Rend les cartes : carte → ses calculs.
   function cartesDe(cle, reserve, hasard = Math.random) {
-    if (!DEUX_CARTES.includes(cle)) return reserve;
-    const cartes = {}, pris = new Set();
-    Object.entries(reserve).forEach(([cas, calculs]) => {
+    if (!HUIT_CARTES.includes(cle)) return reserve;
+    const cartes = {}, pris = new Set(), sortes = Object.entries(reserve);
+    sortes.forEach(([cas, calculs], rang) => {
+      const combien = Math.floor((8 + sortes.length - 1 - rang) / sortes.length);
       const faits = [...new Set(calculs.map(faitDeLaTable))];
       const libres = [...melanger(faits.filter(f => !pris.has(f)), hasard), ...melanger(faits.filter(f => pris.has(f)), hasard)];
-      libres.slice(0, 2).forEach((fait, i) => {
+      libres.slice(0, combien).forEach((fait, i) => {
         pris.add(fait);
         cartes[`${cas} · ${i + 1}`] = calculs.filter(c => faitDeLaTable(c) === fait);
       });
     });
     return cartes;
   }
-  const aDesCartes = (cle, parCoeur) => parCoeur || DEUX_CARTES.includes(cle);
+  const aDesCartes = (cle, parCoeur) => parCoeur || HUIT_CARTES.includes(cle);
 
   // ------------------------------------------------------ les paires à relier
   // Deux écritures d'un même nombre, à découvrir avant de les réciter : là où
