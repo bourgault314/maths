@@ -109,9 +109,9 @@ function jouer(elements = {}, window = {}) {
     if (!elements[id]) elements[id] = new Noeud(id);
     return elements[id];
   };
-  return new Function("document", "window", "$", "icone", "boulier", "medaillonSoley", "adresseAppli", "ouvrirAppli", "CSS",
+  return new Function("document", "window", "$", "icone", "boulier", "VERSION_IMAGES", "noeudImage", "adresseAppli", "ouvrirAppli", "CSS",
     `${DESSINS}\n${page.slice(debutPortes, finJour)}\nreturn {porteDe, ligneDe, poserJour, etapesDuJour};`)(
-    documentFaux, window, $, cle => `<svg data-icone="${cle}"></svg>`, jours => `<svg data-jours="${jours}"></svg>`, monde => `<svg data-monde="${monde}"></svg>`, appli => `${appli.url}#b=billet`, () => {}, {escape: x => x});
+    documentFaux, window, $, cle => `<svg data-icone="${cle}"></svg>`, jours => `<svg data-jours="${jours}"></svg>`, "abc", nom => Object.assign(new Noeud("img"), {src: nom}), appli => `${appli.url}#b=billet`, () => {}, {escape: x => x});
 }
 
 const APPLI = cle => ({cle, nom: {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes cours", "coffres": "Coffres magiques",
@@ -173,7 +173,7 @@ test("« Aujourd'hui » : la séance en direct et l'évaluation passent devant ;
   const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<section class="semaine"'));
   const ordre = ['id="direct-lien"', 'id="evaluation-lien"', 'id="jour"'].map(x => zone.indexOf(x));
   assert.ok(ordre[0] > 0 && ordre[1] > ordre[0] && ordre[2] > ordre[1], "les deux cartes-liens AVANT la carte de la journée");
-  assert.match(style, /\.jour-carte \{ min-height: 182px; \}\n\s*@media \(max-width: 359px\) \{ \.jour-carte \{ min-height: 204px; \} \}/,
+  assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;[\s\S]*?@media \(max-width: 359px\) \{[^@]*\.jour-carte \{ min-height: 226px; \}/,
     "plus haut que le plus haut de ses états : rien ne bouge quand il change");
   assert.doesNotMatch(fonction("poserJour"), /\.style\.|scroll/, "le bloc ne change pas de taille par le script");
 });
@@ -220,21 +220,26 @@ test("UNE information par porte, avec sa petite image ; ce qui n'est pas gagné 
   assert.deepEqual([anzan.vu, anzan.dit, anzan.porte.innerHTML], ["10e kyu · 11 jours", "10e kyu · 11 jours d’entraînement", '<svg data-jours="11"></svg>']);
   assert.equal(laPorte("flash-anzan", {grade: "", colonne: "", jours: 1}).vu, "1 jour");
   assert.equal(laPorte("flash-anzan", {grade: "", colonne: "8e kyu", jours: 2}).vu, "8e kyu · 2 jours", "sans grade Flash, celui de Colonne");
-  // Défi calcul : la ceinture PORTÉE, dessinée par le noyau.
+  // Défi calcul : la ceinture PORTÉE, en 3D (images/menu) ; un nom sans image garde le dessin du noyau.
   const tailles = [];
-  const CORE = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture blanche-jaune", court: "blanche-jaune"}],
+  const CORE = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture blanche-jaune", court: "blanche-jaune"}, {nom: "Ceinture noire, 1er dan", court: "noire, 1er dan"}, {nom: "Ceinture rouge", court: "rouge"}],
     elementCeinture: (_d, n, o) => { tailles.push([n, o.taille]); return new Noeud("svg"); }};
   const fenetre = {MATHSGO_DEFI_CALCUL_CORE: CORE};
   assert.deepEqual(lire("defi-calcul", {fait: 17, total: 44, portee: 1}, fenetre), ["Blanche-jaune", "Ceinture Blanche-jaune", 1]);
   assert.deepEqual(lire("defi-calcul", {fait: 1, total: 44, portee: 0}, fenetre), ["Blanche", "Ceinture Blanche", 1], "la blanche du départ, comme au judo");
-  assert.deepEqual(tailles, [[1, 44], [0, 44]]);
+  const image3d = (cle, jauge) => { const n = laPorte(cle, jauge, fenetre).ligne.enfants[0]; return n.nom === "img" ? n.src : null; };
+  assert.deepEqual([0, 1, 2].map(portee => image3d("defi-calcul", {portee})), ["ceinture-blanche", "ceinture-blanche-jaune", "ceinture-noire"]);
+  assert.deepEqual(tailles, [], "le noyau ne dessine rien quand l'image existe");
+  assert.equal(image3d("defi-calcul", {portee: 3}), null);
+  assert.deepEqual(tailles, [[3, 44]], "une ceinture sans image : le dessin de l'appli");
   for (const portee of [undefined, 99, -1, "1"]) assert.equal(laPorte("defi-calcul", {fait: 1, portee}, fenetre).dit, "", `ceinture ${portee} : rien`);
   // Défi conversions : la plus haute gagnée, pas celle en cours.
   const conv = gagnees => ({fait: 7, total: 63, ceinturesConv: ["jaune", "orange", "verte"].map((nom, i) => ({n: i + 1, nom, couleur: "#f9bf3b", gagnee: i < gagnees}))});
   assert.deepEqual([0, 1, 2].map(n => lire("defi-conversions", conv(n))), [["Blanche", "Ceinture Blanche", 1], ["Jaune", "Ceinture Jaune", 1], ["Orange", "Ceinture Orange", 1]]);
+  assert.deepEqual([0, 1, 2].map(n => image3d("defi-conversions", conv(n))), ["ceinture-blanche", "ceinture-jaune", "ceinture-orange"]);
   // Solèy : le monde et les soleils.
   const soley = laPorte("soley", {monde: {id: "pitons", nom: "Les pitons"}, soleils: 57});
-  assert.deepEqual([soley.vu, soley.porte.innerHTML], ["Les pitons · ☀\u00a057", '<svg data-monde="pitons"></svg>']);
+  assert.deepEqual([soley.vu, soley.porte.innerHTML], ["Les pitons · ☀\u00a057", '<svg data-icone="soley"></svg>']);
   assert.equal(laPorte("soley", {monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}).vu, "Le lagon");
 });
 
@@ -253,19 +258,21 @@ test("SPLAT! et Mes cours : portes longues ; SPLAT! garde ses six mondes", () =>
   assert.deepEqual([cours.li.className, cours.porte.id, cours.porte.href, cours.vu], ["long", "cours-lien", "#cours", "3 chapitres"]);
 });
 
-test("rien du serveur ni de la copie ne devient du HTML ; le texte blanc se lit sur chaque teinte", () => {
+test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent sur le blanc", () => {
   const code = page.slice(debutPortes, finJour);
   assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);", "innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"],
     "seulement les dessins écrits dans la page");
   const piege = laPorte("defi-tables", {rang: {niveau: 1, cle: "or", nom: "<img src=x onerror=alert(1)>"}, gain: ""});
   assert.equal(piege.vu, "<img src=x onerror=alert(1)>", "écrit comme du texte");
-  // Le bas de la porte porte le nom et la ligne, en blanc : contraste d'au moins 4,5 (WCAG AA).
-  const teintes = code.slice(code.indexOf("const TEINTES = {"), code.indexOf("};", code.indexOf("const TEINTES = {")));
-  const bas = [...teintes.matchAll(/ bas: "(#[0-9a-f]{6})"/g)].map(m => m[1]);
-  assert.equal(bas.length, 9, "une teinte par appli du catalogue");
+  // Les portes sont blanches : le nom et la ligne, aux couleurs de la charte, se lisent (4,5 au moins, WCAG AA).
+  assert.match(style, /--encre: var\(--blue-dark\); --doux: var\(--muted\); --action: var\(--blue\);/);
+  const charte = lire("_serveur/public/suivi.css");
   const lumiere = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
     .reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
-  for (const c of bas) assert.ok(1.05 / (lumiere(c) + .05) >= 4.5, `${c} : le blanc ne se lit pas assez`);
+  for (const nom of ["blue-dark", "muted", "blue", "orange-texte"]) {
+    const c = new RegExp(`--${nom}: (#[0-9a-f]{6});`).exec(charte)[1];
+    assert.ok(1.05 / (lumiere(c) + .05) >= 4.5, `${nom} (${c}) ne se lit pas assez sur le blanc`);
+  }
 });
 
 test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte courte seule devient longue", () => {
@@ -278,7 +285,7 @@ test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte cou
   assert.match(style, /#applis > li\.long\.en-paire \{ grid-column: auto; \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
-  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 16px; \}/);
+  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 20px; \}/);
   assert.match(style, /@media \(max-width: 359px\) \{\n\s*#applis \{ grid-template-columns: minmax\(0, 1fr\); gap: 10px; \}/, "petit téléphone : une porte par ligne");
 });
 
@@ -294,21 +301,16 @@ test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et s
   assert.match(fonction("lireJauges"), /if \(semaine\.jours\.includes\(aujourdhui\)\) espace\.faits\.push\(cle\);/, "faite = le jour vert de l'appli");
 });
 
-// Correctif « liens » (21/11/2026, capture iPhone de Gwenaël, son choix B) : le
-// trait entre deux perles va d'un rond au suivant, jamais dessus, et il n'y en
-// a pas de part et d'autre du jour entouré d'orange.
-test("Ma semaine : les liens vont d'un rond à l'autre et laissent l'anneau du jour net", () => {
-  const regle = /\.semaine-jours li:not\(:first-child\) \.case-jour::before \{([^}]*)\}/.exec(style);
-  assert.ok(regle, "la règle du lien existe");
-  assert.match(regle[1], /left: calc\(-2px - var\(--ecart\)\); width: var\(--ecart\);/, "départ hors de la bordure de 2 px, longueur = l'écart");
-  assert.doesNotMatch(regle[1], /right: 100%/, "plus de départ depuis l'intérieur du rond");
-  assert.equal((style.match(/\.case-jour::before \{ width:/g) || []).length, 0, "aucune longueur fixe ajoutée plus loin");
-  assert.match(style, /\.semaine-jours \.aujourdhui \.case-jour::before,\n\s*\.semaine-jours \.aujourdhui \+ li \.case-jour::before \{ display: none; \}/);
-  assert.match(lire("_serveur/public/suivi.css"), /\*, \*::before, \*::after \{ box-sizing: border-box; \}/, "la largeur d'un rond compte sa bordure");
-  // L'écart = la largeur d'un jour moins celle d'un rond, au téléphone et en grand.
-  const nombre = re => Number(re.exec(style)[1]);
-  assert.equal(nombre(/\.semaine-jours \{ --ecart: (\d+)px; \}/), nombre(/\.semaine-jours li \{ flex-direction: column-reverse; gap: 8px; width: (\d+)px; \}/)
-    - nombre(/\.semaine-jours \.case-jour \{ position: relative; width: (\d+)px;/), "téléphone");
-  assert.equal(nombre(/ {4}\.semaine-jours \{ --ecart: (\d+)px; \}/), nombre(/ {4}\.semaine-jours li \{ width: (\d+)px; \}/)
-    - nombre(/ {4}\.semaine-jours \.case-jour \{ width: (\d+)px;/), "grand écran");
+// Menu du 23/12/2026 : sept coupelles, sans trait entre elles ni anneau autour
+// du jour (« pas de tour en or », Gwenaël) ; aujourd'hui = un point bleu.
+test("Ma semaine : sept coupelles qui tiennent à 320 px ; aujourd'hui, un petit point, pas d'anneau", () => {
+  assert.doesNotMatch(style, /\.case-jour::before/, "plus de traits");
+  assert.match(style, /\.semaine-jours \.aujourdhui::after \{[^}]*background: var\(--action\);/);
+  const [, min, vw, max, rond, marges] = /--entre: clamp\((\d+)px, ([\d.]+)vw, (\d+)px\); --rond: min\((\d+)px, calc\(\(100vw - (\d+)px - 6 \* var\(--entre\)\) \/ 7\)\);/.exec(style).map(Number);
+  for (const l of [320, 360, 390, 430, 768]) {
+    const entre = Math.min(max, Math.max(min, l * vw / 100)), r = Math.min(rond, (l - marges - 6 * entre) / 7);
+    assert.ok(7 * r + 6 * entre <= l - marges + .01, `${l} px : ça déborde`);
+    assert.ok(r >= 30, `${l} px : des coupelles de ${r} px`);
+  }
+  for (const nom of ["jour-fait", "jour-vide", "jour-avenir"]) assert.ok(page.includes(`"${nom}"`), nom);
 });

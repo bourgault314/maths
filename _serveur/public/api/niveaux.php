@@ -62,7 +62,7 @@ try {
         erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
     }
     // « Le serveur sait-il recevoir un niveau ? » : rien d'autre à lire.
-    if ($action === 'ouvert' && !$avecCode) repondre(['ok' => true]);
+    if ($action === 'ouvert' && !$avecCode) repondre(['ok' => true, 'format' => SOLEY_NIVEAU_FORMAT]);
     // Large : toute une école peut sortir par la même adresse.
     if (!$avecCode && $action === 'liste') limiter('soley-niveaux-liste:' . $adresse, 600, 300);
     $eleveId = null;
@@ -82,9 +82,9 @@ try {
         if ($phrase !== null) repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => $phrase], 403);
     }
 
-    if ($action === 'ouvert') repondre(['ok' => true]);
+    if ($action === 'ouvert') repondre(['ok' => true, 'format' => SOLEY_NIVEAU_FORMAT]);
     if ($action === 'liste') {
-        repondre(['ok' => true, 'niveaux' => soley_niveaux_visibles($pdo, $eleveId)]);
+        repondre(['ok' => true, 'format' => SOLEY_NIVEAU_FORMAT, 'niveaux' => soley_niveaux_visibles($pdo, $eleveId)]);
     }
     if ($action === 'envoyer') {
         if ($eleveId !== null) limiter('soley-niveau-envoi:' . $code, 20, 3600);
