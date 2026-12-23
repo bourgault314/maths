@@ -111,14 +111,14 @@
     "C5-1": {phrase: "Un facteur commun : j’ajoute ou j’enlève les autres facteurs.", lignes: ["17 × 5 + 3 × 5 = 20 × 5 = 100", "8 × 34 − 8 × 4 = 8 × 30 = 240"]},
     "X1-1": {phrase: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes: ["6² = 6 × 6 = 36"]},
     "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},
-    "X1-3": {phrase: "Dans un calcul, la puissance d’abord.", lignes: ["4³ = 4 × 4 × 4 = 64", "3 × 5² = 3 × 25 = 75"]},
+    "X1-3": {phrase: "Dans un calcul, la puissance d’abord.", lignes: ["4³ = 4 × 4 × 4 = 64", "3 × 5² = 3 × 25 = 75", "3 × 5² − 7 = 75 − 7 = 68"]},
     "M4-9": {phrase: "Je cherche le nombre dans la table.", lignes: ["42 = 6 × 7", "24 = 3 × 8 = 4 × 6"]},
     "D11-2": {phrase: "Je compte dans le rang.", lignes: ["300 × 0,7 = 2 100 dixièmes = 210", "40 × 0,03 = 120 centièmes = 1,2"]},
     "D13-1": {phrase: "× 0,5, c’est prendre la moitié ; × 0,25, le quart.", lignes: ["48 × 0,5 = 48 ÷ 2 = 24", "36 × 0,25 = 36 ÷ 4 = 9"]},
     "D15-1": {phrase: "÷ 0,5 : combien de demis ? ÷ 0,25 : combien de quarts ?", lignes: ["4 ÷ 0,5 = 4 × 2 = 8", "4 ÷ 0,25 = 4 × 4 = 16", "4 ÷ 0,1 = 4 × 10 = 40"]},
     "D15-2": {phrase: "Je compte les deux nombres dans le même rang.", lignes: [petit("1,8, c’est 18 dixièmes ; 0,3, c’est 3 dixièmes."), "1,8 ÷ 0,3 = 18 ÷ 3 = 6"]},
     "D14-2": {phrase: "D’abord, je regarde l’opération.", lignes: [petit("+ et − : les unités avec les unités, les dixièmes avec les dixièmes."), "2,7 + 1,4 = 4,1", petit("× et ÷ : je compte dans le bon rang."), "0,3 × 0,4 = 0,12", "4,8 ÷ 4 = 1,2"]},
-    "N1-3": {phrase: "Même dénominateur : je compare les numérateurs.", lignes: [petit("Même numérateur : plus le dénominateur est grand, plus les parts sont petites."), "3/5 > 3/8"]},
+    "N1-3": {phrase: "Même dénominateur : je compare les numérateurs.", lignes: [petit("Même numérateur : plus le dénominateur est grand, plus les parts sont petites."), "3/5 > 3/8", petit("Parfois, 1 ou 1/2 suffit :"), "8/3 > 1 et 6/7 < 1, donc 8/3 > 6/7"]},
     "F10-2": {phrase: "Je cherche le premier multiple commun des dénominateurs.", lignes: []},
     "P1-2": {phrase: "Sur la même verticale, c’est le même nombre.", lignes: ["1,4 = 7/5 = 140 %", "175 % = 175/100 = 7/4"]},
     "P2-2": {phrase: "1 %, c’est 1/100 : je divise par 100.", lignes: ["1 % de 600 = 600 ÷ 100 = 6", "4 % de 320 = 4 × 3,2 = 12,8"]},
@@ -130,6 +130,17 @@
     "E1-1": {
       phrase: "Je fais la même chose des deux côtés.",
       image: equations(equation([["𝑥 + 7", "12"], ["𝑥", "5"]], ["− 7"]), equation([["4𝑥", "28"], ["𝑥", "7"]], ["÷ 4"])),
+      lignes: []
+    },
+    // (Lot « les étoiles qui manquent », 23/12/2026.)
+    "E4-1": {
+      phrase: "Je fais l’opération inverse, des deux côtés.",
+      image: equations(equation([["𝑥 − 8", "15"], ["𝑥", "23"]], ["+ 8"]), equation([["𝑥/3", "5"], ["𝑥", "15"]], ["× 3"])),
+      lignes: []
+    },
+    "E4-2": {
+      phrase: "Je n’ai pas besoin de trouver 𝑥 : je fais la même chose des deux côtés.",
+      image: equations(equation([["3𝑥", "7"], ["6𝑥", "14"], ["6𝑥 − 1", "13"]], ["× 2", "− 1"])),
       lignes: []
     },
     "L2-1": {phrase: "Les 𝑥 ensemble, les nombres ensemble ; le signe reste avec son terme.", lignes: [petit("𝑥, c’est 1𝑥."), "𝑥 + 4𝑥 = 5𝑥"]},
@@ -153,7 +164,7 @@
     "F15-1": {phrase: "Les mêmes priorités qu’avec les entiers.", lignes: ["(1/2 + 1/4) × 2/5 = 3/4 × 2/5 = 3/10"]},
     "F15-2": {phrase: "D’abord, je regarde l’opération.", lignes: [petit("× : au numérateur et au dénominateur. ÷ : je multiplie par l’inverse."), "5/8 ÷ 3/4 = 5/8 × 4/3 = 5/6"]},
     "N1-4": {phrase: "Je mets au même dénominateur, puis je compare les numérateurs.", lignes: [petit("Avec des puissances de 10, j’écris les nombres en entier."), "3 × 10⁴ = 30 000 > 4 × 10³ = 4 000"]},
-    "X2-1": {phrase: "L’exposant compte les facteurs.", lignes: ["3 × 3 × 3 × 3 = 3⁴ = 81", petit("2⁵, ce n’est pas 2 × 5.")]},
+    "X2-1": {phrase: "L’exposant compte les facteurs.", lignes: ["3 × 3 × 3 × 3 = 3⁴ = 81", petit("2⁵, ce n’est pas 2 × 5."), "5¹ = 5 et 5⁰ = 1"]},
     "X2-2": {phrase: "Avec la parenthèse, l’exposant touche le nombre négatif.", lignes: ["−4² = −(4 × 4) = −16", "(−2)³ = (−2) × (−2) × (−2) = −8"]},
     "X7-1": {phrase: "Même nombre : je compte tous les facteurs.", lignes: [petit("Un nombre seul compte pour un facteur."), "3 × 3² × 3⁴ = 3⁷"]},
     "X7-2": {phrase: "Même exposant : je multiplie les nombres, l’exposant ne change pas.", lignes: []},
@@ -181,7 +192,12 @@
     },
     "L2-6": {phrase: "Le signe reste avec son terme ; 𝑥 et −𝑥 font 0.", lignes: ["3𝑥 − 7𝑥 = −4𝑥"]},
     "L2-4": {phrase: "Je multiplie les nombres, puis les 𝑥 : 𝑥 × 𝑥 = 𝑥².", lignes: ["4 × 5𝑥 = 20𝑥", petit("Une somme n’est pas un produit :"), "3𝑥 + 5𝑥 = 8𝑥"]},
-    "L2-5": {phrase: "Le facteur multiplie chaque terme, avec son signe.", lignes: ["−3(2𝑥 − 5) = −6𝑥 + 15"]},
+    "L2-5": {phrase: "Le facteur multiplie chaque terme, avec son signe.", lignes: ["−3(2𝑥 − 5) = −6𝑥 + 15", petit("Un − devant la parenthèse change tous les signes :"), "−(4𝑥 − 9) = −4𝑥 + 9"]},
+
+    // (Lot « les étoiles qui manquent », 23/12/2026.)
+    "L5-1": {phrase: "J’additionne : je compte les 𝑥. Je multiplie 𝑥 par lui-même : c’est 𝑥².", lignes: ["𝑥 + 𝑥 = 2𝑥", "𝑥 × 𝑥 = 𝑥²", petit("Avec 𝑥 = 5 : 5 + 5 = 10, mais 5 × 5 = 25.")]},
+    "L5-2": {phrase: "Les 𝑥² ensemble, les 𝑥 ensemble.", lignes: ["2𝑥² − 3𝑥 + 𝑥² = 3𝑥² − 3𝑥", petit("𝑥², c’est 1𝑥².")]},
+    "L5-3": {phrase: "𝑥 est dans les deux termes : je le mets en facteur.", lignes: ["𝑥² − 5𝑥 = 𝑥 × 𝑥 − 5 × 𝑥 = 𝑥(𝑥 − 5)", petit("Un 𝑥 tout seul laisse 1 :"), "𝑥² − 𝑥 = 𝑥(𝑥 − 1)"]},
 
     // ------------------------------------------------------------- la 3e
     "M14-1": {phrase: "Je casse jusqu’aux nombres premiers, puis je compte les facteurs.", lignes: [petit("1 n’est pas un nombre premier.")]},
@@ -200,6 +216,7 @@
       lignes: [petit("Positif ÷ négatif : négatif.")]
     },
     "E3-1": {phrase: "Je fais la même chose des deux côtés.", lignes: [petit("𝑥 des deux côtés : je développe d’abord."), "2(𝑥 + 5) = 𝑥 + 14", "2𝑥 + 10 = 𝑥 + 14", "𝑥 = 4"]},
+    "E4-3": {phrase: "Je divise par un nombre positif : le sens ne change pas. Par un négatif : il change.", lignes: ["5𝑥 ⩾ 35 : 𝑥 ⩾ 7", "−3𝑥 > 12 : 𝑥 < −4"]},
     "E1-6": {phrase: "Un produit est nul quand un de ses facteurs est nul.", lignes: ["(𝑥 + 5)(𝑥 − 2) = 0 : 𝑥 = −5 ou 𝑥 = 2"]},
     "E1-5": {phrase: "Deux nombres ont le même carré : 𝑥² = a donne 𝑥 = √a ou 𝑥 = −√a.", lignes: ["𝑥² = 49 : 𝑥 = 7 ou 𝑥 = −7", petit("Pourquoi deux ? Je factorise :"), "𝑥² − 49 = (𝑥 − 7)(𝑥 + 7) = 0"]},
     "L1-4": {phrase: "Je remplace 𝑥 par le nombre, entre parenthèses.", lignes: ["(−3)² − (−3) = 9 + 3 = 12", "(−2)³ = (−2) × (−2) × (−2) = −8"]},
@@ -267,6 +284,12 @@
   };
   Object.values(CARTES).forEach(c => { Object.freeze(c.lignes); Object.freeze(c); });
 
-  const carte = cle => CARTES[cle] || null;
+  // (Lot « les étoiles qui manquent » : dans ces étoiles, un calcul sur quatre
+  // s'écrit avec 𝑎, 𝑦 ou 𝑛 ; le cours garde 𝑥 et le dit. La même liste que
+  // ETOILES_A_LETTRE, defi_calcul_core.js.)
+  const UNE_AUTRE_LETTRE = petit("Une autre lettre, c’est pareil.");
+  const A_LETTRE = new Set(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "L5-2", "L5-3", "E1-4", "E3-1", "E4-3", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "L2-8", "L2-10",
+    "E2-1", "E2-2", "E2-3", "E2-5", "L3-1", "L3-2", "L3-3"]);
+  const carte = cle => (A_LETTRE.has(cle) && CARTES[cle] ? Object.assign({}, CARTES[cle], {lignes: [...CARTES[cle].lignes, UNE_AUTRE_LETTRE]}) : CARTES[cle] || null);
   return Object.freeze({CARTES: Object.freeze(CARTES), carte, murSvg});
 });

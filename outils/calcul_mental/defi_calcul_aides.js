@@ -3426,7 +3426,25 @@
   // Relecture 2b (11/11/2026, remarque 62) : `signes` — dans un calcul qui
   // a une fraction, les signes (=, +, −, ×, ÷) s'écrivent à la taille des
   // fractions (avant : un « = » très grand à côté de « 3/4 »).
-  function noeudsCalcul(texte, {caseReponse = null, insecable = t => t, signes = false} = {}) {
+  // (Lot « les étoiles qui manquent », 23/12/2026 : LA LETTRE QUI CHANGE.
+  // « 4𝑎 = 7 », « 𝑛/4 » — un texte qui n'a qu'une lettre, 𝑎, 𝑦 ou 𝑛, se
+  // dessine comme avec 𝑥 (ses fractions, ses racines, ses cases), puis la
+  // lettre reprend sa place.)
+  const lettreSeule = texte => {
+    const vues = String(texte).match(/[𝑥𝑎𝑏𝑦𝑛]/gu);
+    return vues && vues[0] !== "𝑥" && vues[0] !== "𝑏" && vues.every(l => l === vues[0]) ? vues[0] : "";
+  };
+  const versLettre = (noeud, lettre) => {
+    if (noeud.nodeType === 3) { if (noeud.textContent.includes("𝑥")) noeud.textContent = noeud.textContent.split("𝑥").join(lettre); }
+    else [...noeud.childNodes].forEach(n => versLettre(n, lettre));
+    return noeud;
+  };
+  function noeudsCalcul(texte, options = {}) {
+    const lettre = lettreSeule(texte == null ? "" : texte);
+    if (!lettre) return noeudsEnX(texte, options);
+    return noeudsEnX(String(texte).split(lettre).join("𝑥"), options).map(n => versLettre(n, lettre));
+  }
+  function noeudsEnX(texte, {caseReponse = null, insecable = t => t, signes = false} = {}) {
     const chaine = String(texte == null ? "" : texte);
     const morceaux = [];
     const petits = signes && new RegExp(MOTIF_FRACTION.source).test(chaine);
@@ -3453,6 +3471,8 @@
       || /^\d+ = □ × □$/.test(propre)
       // (Lot 4e-B1 : « □ < √17 < □ » — l'entier d'avant, puis celui d'après.)
       || /^□ < √\d+ < □$/.test(propre)
+      // (Lot « les étoiles qui manquent » : « Au dixième : □ < 4,37 < □ ».)
+      || /^Au dixième : □ < [\d,]+ < □$/.test(propre)
       // (Lot « la seconde » : « √72 = □√□ » — le nombre devant, puis celui
       // sous la racine ; « √50 + √72 = □√□ », pareil.)
       || /^√\d+(?: \+ √\d+)? = □√□$/.test(propre)
@@ -9211,6 +9231,12 @@
     const cherche = k => k !== undefined && chaineEtat(o, k) === "cherche";
     return `Une barre : le tout, ${u.d} parts${cherche(u.kTout) ? "" : `, ${u.tout}`} ; ${u.dessous}. ${u.lignes.filter(l => l.apres === undefined || !cherche(l.apres)).map(l => `${l.t}${cherche(l.cache) ? "un nombre à trouver" : l.vu}`).join(" ; ")}`;
   }
+  // (Lot « les étoiles qui manquent » : « 𝑥 × 𝑥 », un carré de côté 𝑥, son
+  // aire au milieu — `nom` la lettre, `morceaux` l'aire.)
+  function t3pCarreX(o, c) {
+    return {w: 220, h: 150, draw: (cx, y) => `<rect x="${(cx - 52).toFixed(1)}" y="${y + 34}" width="104" height="104" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="2.6"/>`
+      + t3Texte(cx, y + 26, c.nom, {taille: 24}) + t3Texte(cx - 70, y + 94, c.nom, {taille: 24}) + t3Morceaux(o, c.morceaux, cx, y + 96, {taille: 28}).s};
+  }
   function t3pBloc(o, bloc) {
     if (bloc.vide) {
       const place = t3pBloc(o, Object.assign({}, bloc, {vide: undefined}));
@@ -9228,6 +9254,7 @@
     if (bloc.image) return t3pImage(o, bloc);
     if (bloc.ligne) return t3pLigne(o, bloc);
     if (bloc.cotes) return t3pCotes(o, bloc.cotes);
+    if (bloc.carreX) return t3pCarreX(o, bloc.carreX);
     if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
     if (bloc.colonnes) return t3pColonnes(o, bloc);
@@ -10628,9 +10655,21 @@
   // (`data-cherche`), et ses cases miroirs (les tests des cases).
   function dessinerCases(image) {
     if (!image) return "";
+    if (image.lettre) return dessinerCases(enX(image, image.lettre)).split("𝑥").join(image.lettre);
     return image.miroirsDe && (image.masque || image.miroirsVu) ? marquerMiroirs(image) : dessinerImageSeul(image);
   }
+  // (Lot « les étoiles qui manquent » : `lettre` — le dessin d'un calcul
+  // écrit avec 𝑎, 𝑦 ou 𝑛 se dessine en 𝑥, puis sa lettre prend la place de 𝑥.)
+  const enX = (valeur, lettre) => {
+    if (typeof valeur === "string") return valeur.split(lettre).join("𝑥");
+    if (Array.isArray(valeur)) return valeur.map(v => enX(v, lettre));
+    if (!valeur || typeof valeur !== "object") return valeur;
+    return Object.fromEntries(Object.entries(valeur).filter(([champ]) => champ !== "lettre").map(([champ, v]) => [champ, enX(v, lettre)]));
+  };
   function dessinerImage(image) {
+    return image && image.lettre ? dessinerEnX(enX(image, image.lettre)).split("𝑥").join(image.lettre) : dessinerEnX(image);
+  }
+  function dessinerEnX(image) {
     if (!image) return "";
     if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
     const svg = pointsDansLeDessin(dessinerCases(image));

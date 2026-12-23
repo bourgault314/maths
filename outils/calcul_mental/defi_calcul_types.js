@@ -37,7 +37,78 @@
     ],
     "A1-3": [
       {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
-      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3}
+      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3},
+      {n: 3, nom: "Trouver ce qu’on enlève", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2}
+    ],
+    // Lot « les étoiles qui manquent » (23/12/2026) : noms et phrases de la
+    // page validée par Gwenaël.
+    "A11-2": [
+      {n: 1, nom: "Enlever à des dizaines", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Enlever 1 ou 2", axes: ["sorte 2"], exemple: "17 − 2 = □", graine: 1}
+    ],
+    "M1-14": [
+      {n: 1, nom: "Doubles", axes: ["sorte 0","sorte 1"], exemple: "double de 15 = □", graine: 2},
+      {n: 2, nom: "Moitiés", axes: ["sorte 2","sorte 3"], exemple: "moitié de 50 = □", graine: 1}
+    ],
+    "N1-5": [
+      {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], phrase: "Les parts sont pareilles : je compare combien il y en a."},
+      {n: 2, nom: "Une seule part", axes: ["sorte 1"], exemple: "1/3 □ 1/5", graine: 1, phrase: "Plus on coupe, plus les parts sont petites."},
+      {n: 3, nom: "Avec 1", axes: ["sorte 2"], exemple: "4/4 □ 1", graine: 1, phrase: "4 quarts, c’est 1."}
+    ],
+    "N1-6": [
+      {n: 1, nom: "Même numérateur", axes: ["sorte 0"], exemple: "5/12 □ 5/9", graine: 1, phrase: "Autant de parts, mais les neuvièmes sont plus grands que les douzièmes."},
+      {n: 2, nom: "Un dénominateur multiple de l’autre", axes: ["sorte 1","sorte 2","sorte 3"], phrase: "Je mets au même dénominateur, puis je compare les numérateurs."}
+    ],
+    "N1-7": [
+      {n: 1, nom: "Pas le même nombre de chiffres", axes: ["sorte 0","sorte 2","sorte 3"], phrase: "Je complète avec des 0, puis je compare rang par rang."},
+      {n: 2, nom: "Un zéro à la fin", axes: ["sorte 1"], exemple: "4,7 □ 4,70", graine: 1, phrase: "Un zéro à la fin de la partie décimale ne change rien."}
+    ],
+    "N1-8": [
+      {n: 1, nom: "Comparer à 1", axes: ["sorte 0"], phrase: "9 neuvièmes, c’est 1. 10 neuvièmes, c’est plus."},
+      {n: 2, nom: "Comparer à 1/2", axes: ["sorte 1"], exemple: "7/18 □ 1/2", graine: 1, phrase: "La moitié de 18, c’est 9 : 1/2 = 9/18."}
+    ],
+    "N2-3": [
+      {n: 1, nom: "Une somme", axes: ["sorte 0"], phrase: "J’arrondis chaque nombre à la centaine, puis je calcule."},
+      {n: 2, nom: "Une différence", axes: ["sorte 1"], exemple: "À la centaine : 1 494 − 203 ≈ □", graine: 4, phrase: "J’arrondis chaque nombre à la centaine, puis je calcule."},
+      {n: 3, nom: "Un produit", axes: ["sorte 2"], exemple: "À la dizaine : 52 × 37 ≈ □", graine: 4, phrase: "J’arrondis chaque nombre à la dizaine, puis je calcule."},
+      {n: 4, nom: "Un quotient", axes: ["sorte 3"], exemple: "À la centaine : 597 ÷ 2 ≈ □", graine: 1, phrase: "J’arrondis à la centaine, puis je calcule."}
+    ],
+    "N2-4": [
+      {n: 1, nom: "Entre deux décimaux", axes: ["sorte 0"], phrase: "3,4 = 3,40 et 3,5 = 3,50 : il y a 3,41, 3,42…"},
+      {n: 2, nom: "Encadrer au dixième", axes: ["sorte 1"], exemple: "Au dixième : □ < 4,37 < □", graine: 1, phrase: "Je garde les dixièmes : 4,3, puis le dixième d’après."}
+    ],
+    "E4-1": [
+      {n: 1, nom: "𝑥 divisé par un nombre", axes: ["sorte 1"], phrase: "𝑥 est divisé par 3 : je multiplie par 3 des deux côtés."},
+      {n: 2, nom: "𝑥 moins un nombre", axes: ["sorte 0"], exemple: "𝑥 − 8 = 15 ; 𝑥 = □", graine: 1, phrase: "On a enlevé 8 : j’ajoute 8 des deux côtés."},
+      {n: 3, nom: "Avec des décimaux", axes: ["sorte 2","sorte 3"], exemple: "𝑥 + 1,5 = 4,2 ; 𝑥 = □", graine: 1, phrase: "On a ajouté 1,5 : j’enlève 1,5 des deux côtés."}
+    ],
+    "E4-2": [
+      {n: 1, nom: "Multiplier ou diviser", axes: ["sorte 0"], phrase: "Je n’ai pas besoin de trouver 𝑥 : je multiplie les deux côtés par 2."},
+      {n: 2, nom: "Ajouter ou enlever", axes: ["sorte 1"], exemple: "3𝑥 = 7, donc 3𝑥 + 2 = □", graine: 1, phrase: "J’ajoute 2 des deux côtés."},
+      {n: 3, nom: "Les deux à la suite", axes: ["sorte 3"], exemple: "3𝑥 = 7, donc 6𝑥 − 1 = □", graine: 1, phrase: "D’abord × 2 des deux côtés, puis − 1."},
+      {n: 4, nom: "Avec deux lettres", axes: ["sorte 2"], exemple: "𝑎 + 𝑏 = 10, donc 2𝑎 + 2𝑏 = □", graine: 1, phrase: "Je multiplie toute la somme par 2."}
+    ],
+    "E4-3": [
+      {n: 1, nom: "Le sens ne change pas", axes: ["sorte 0"], exemple: "5𝑥 ⩾ 35 ; 𝑥 □ □", graine: 2, phrase: "Je divise par 5, un nombre positif : le sens ne change pas."},
+      {n: 2, nom: "Le sens change", axes: ["sorte 1"], exemple: "−3𝑥 > 12 ; 𝑥 □ □", graine: 1, phrase: "Je divise par −3, un nombre négatif : le sens change."}
+    ],
+    "L5-1": [
+      {n: 1, nom: "Additionner des 𝑥", axes: ["sorte 0"], phrase: "J’additionne des 𝑥 : je compte combien j’en ai."},
+      {n: 2, nom: "Multiplier des 𝑥", axes: ["sorte 1"], exemple: "𝑥 × 𝑥 = □", graine: 1, phrase: "𝑥 multiplié par lui-même : c’est 𝑥 au carré."},
+      {n: 3, nom: "Avec 1 ou 2", axes: ["sorte 2"], exemple: "2𝑥 − 𝑥 = □", graine: 1, phrase: "𝑥, c’est 1𝑥."},
+      {n: 4, nom: "Dit avec des mots", axes: ["sorte 3"], exemple: "Le double de 𝑥 = □", graine: 1, phrase: "Le double, c’est 2 fois. Le carré, c’est le nombre multiplié par lui-même."}
+    ],
+    "L5-2": [
+      {n: 1, nom: "Que des 𝑥²", axes: ["sorte 0","sorte 1"], phrase: "J’ajoute des 𝑥² entre eux."},
+      {n: 2, nom: "Des 𝑥² et des 𝑥", axes: ["sorte 2","sorte 3"], exemple: "2𝑥² − 3𝑥 + 𝑥² = □𝑥² − 3𝑥", graine: 1, phrase: "Les 𝑥² ensemble. Les 𝑥 restent à part : ce ne sont pas les mêmes termes."}
+    ],
+    "L2-5": [
+      {n: 1, nom: "Un nombre devant la parenthèse", axes: ["sorte 0","sorte 1","sorte 2","sorte 3"]},
+      {n: 2, nom: "Un signe − devant la parenthèse", axes: ["sorte 4"], exemple: "−(4𝑥 − 9) = □𝑥 □", graine: 2, phrase: "Le − change tous les signes de la parenthèse."}
+    ],
+    "X2-1": [
+      {n: 1, nom: "Compter les facteurs", axes: ["sorte 0","sorte 1","sorte 2"]},
+      {n: 2, nom: "Exposant 1 ou 0", axes: ["sorte 3"], exemple: "5⁰ = □", graine: 1, phrase: "À chaque marche vers le bas, je divise par 5."}
     ],
     "M1-4": [
       {n: 1, nom: "Moitié", axes: ["sorte 0"]},
@@ -125,7 +196,8 @@
     ],
     "X1-3": [
       {n: 1, nom: "Les cubes", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Un carré dans un calcul", axes: ["sorte 2","sorte 3"], exemple: "3² + 3 = □", graine: 1}
+      {n: 2, nom: "Un carré dans un calcul", axes: ["sorte 2","sorte 3"], exemple: "3² + 3 = □", graine: 1},
+      {n: 3, nom: "Un carré, puis × et + ou −", axes: ["sorte 4"], exemple: "3 × 5² − 7 = □", graine: 4, phrase: "Le carré d’abord, puis la multiplication, puis la soustraction."}
     ],
     "D13-1": [
       {n: 1, nom: "× 0,5", axes: ["sorte 0","sorte 2"]},
@@ -143,9 +215,10 @@
       {n: 4, nom: "Diviser", axes: ["sorte 3"], exemple: "8 ÷ 0,25 = □", graine: 2}
     ],
     "N1-3": [
-      {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], exemple: "5/11 □ 8/11", graine: 1},
+      {n: 1, nom: "Même dénominateur", axes: ["écriture cf-meme"], exemple: "5/11 □ 8/11", graine: 1},
       {n: 2, nom: "Dénominateurs différents", axes: ["sorte 1","sorte 2"]},
-      {n: 3, nom: "Même numérateur", axes: ["sorte 3"], exemple: "3/10 □ 3/7", graine: 1}
+      {n: 3, nom: "Même numérateur", axes: ["écriture cf-num"], exemple: "3/10 □ 3/7", graine: 2},
+      {n: 4, nom: "Comparer à 1 ou à 1/2", axes: ["sorte 3"], exemple: "8/3 □ 6/7", graine: 1, phrase: "Je compare chaque fraction à 1."}
     ],
     "P1-2": [
       {n: 1, nom: "Pourcentage et décimal", axes: ["sorte 0"], exemple: "1,15 = □ %", graine: 1},
@@ -411,7 +484,7 @@
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
   const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
-    ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"]]);
+    ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["carreX", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"]]);
   const nomDeLaPile = image => (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {

@@ -46,7 +46,7 @@
   // correction écrit alors la réponse entière, après le calcul).
   function valeursDesCases(calcul) {
     const n = casesDe(calcul.texte);
-    if (n < 2 || /[𝑥√^]/u.test(calcul.reponse)) return null;
+    if (n < 2 || /[𝑥𝑎𝑦𝑛√^]/u.test(calcul.reponse)) return null;
     const lus = String(calcul.reponse).match(/−?\d[\d\u202f\u00a0]*(?:,\d+)?/g) || [];
     return lus.length === n ? lus.map(v => v.trim()) : null;
   }
@@ -89,7 +89,7 @@
     const rangCours = new Map(etoiles.map((x, i) => [x.cle, i + 1]));
     const avecCours = !evaluation && cours;
     // (« 𝑥 □ » : l'énoncé ne donne pas le signe, il est dans la réponse.)
-    const avecSigne = versions.some(v => v.some(c => /[𝑥²]\s□|□\s□/u.test(c.texte)));
+    const avecSigne = versions.some(v => v.some(c => /[𝑥𝑎𝑦𝑛²]\s□|□\s□/u.test(c.texte)));
     zone.replaceChildren();
 
     const tete = (titre, lettre, droite) => {

@@ -528,6 +528,21 @@
   // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le
   // serveur, déposé avant la page, garde « version_min » 29), et sa case de
   // l'appareil garde sa clé (CLE_STOCKAGE_33).
+  // Lot « les étoiles qui manquent » (23/12/2026, choix de Gwenaël) : la
+  // même version 34, mise en ligne en même temps. Seize étoiles de plus (317 → 333) : des places au bout de M1,
+  // M2, A5, N1, N2 et M15, deux modules neufs à la fin (E4, L5). « Arrondi à
+  // l'unité » (N2-1) passe au CM1 et « Le plus petit multiple commun »
+  // (M15-1) au CM2, sans changer de clé. Une progression de version 33 se
+  // relit SANS RIEN PERDRE : ses étoiles restent, les places neuves
+  // repartent vides (viderNeuves33), les RANGS ne bougent pas (NIVEAUX_33,
+  // figée) ; aucune ceinture gagnée ne se referme (NEUVES_EM du noyau), la
+  // ceinture qui se remplissait ne recule pas (G9, garderQuartsAvant34). Le
+  // journal des calculs ratés a quatre mots neufs (MORCEAUX : « centaine »,
+  // « dizaine », « grand », « diviseur ») : une page de version 33 restée
+  // ouverte ne saurait pas les relire ; dès qu'une copie de version 34
+  // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le serveur,
+  // déposé avant la page, garde « version_min » 29), et sa case de l'appareil
+  // garde sa clé (CLE_STOCKAGE_33).
   const VERSION = 34;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
@@ -550,6 +565,7 @@
   const VERSION_28 = 28;
   const VERSION_29 = 29;
   const VERSION_31 = 31;
+  const VERSION_34 = 34;
   // La version où `points` apparaît, FIGÉE (comme VERSION_CARNET).
   const VERSION_POINTS = 32;
   // La version où `carnet` apparaît, FIGÉE (comme VERSION_GESTES).
@@ -647,8 +663,8 @@
   // Lot « les manques du collège » (version 24) : F11 4 ; quatre modules
   // neufs à la fin (N1 4, N2 2, P7 2, M15 1).
   const NIVEAUX = Object.freeze({
-    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
-    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 6, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 14, M2: 3, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
     C1: 3, C3: 3, C4: 2,
     D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
     F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4,
@@ -669,11 +685,36 @@
     // Lot « les manques du collège » (version 24) : comparer, arrondir, la
     // proportionnalité de tête, les multiples communs.
     // (Lot « la proportionnalité au CM1 et au CM2 », version 28 : P7 4.)
-    N1: 4, N2: 2, P7: 4, M15: 1,
+    // (Lot « les étoiles qui manquent », version 34 : N1 8, N2 4, M15 2 ; et
+    // plus haut A5 6, M1 14, M2 3.)
+    N1: 8, N2: 4, P7: 4, M15: 2,
     // Lot « la seconde complète » (version 26) : « Dans un repère ».
     G1: 4,
     // Lot « la première » (version 27) : les suites, le second degré, puis
     // les places réservées de la première.
+    S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1,
+    // Lot « les étoiles qui manquent » (version 34) : la même chose des deux
+    // côtés, les 𝑥 et les 𝑥², à la fin.
+    E4: 3, L5: 3
+  });
+  // La table de la version 33, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
+  // à relire une copie d'avant le lot « les étoiles qui manquent »
+  // (viderNeuves33). Elle ne suit PAS la carte si celle-ci change.
+  const NIVEAUX_33 = Object.freeze({
+    A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 5, A6: 4, A7: 3, A8: 2, A9: 2,
+    M4: 9, M1: 13, M2: 2, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    C1: 3, C3: 3, C4: 2,
+    D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
+    F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4,
+    D10: 3, D11: 2, D12: 2, D13: 1, D14: 3, D15: 2, F7: 2, F10: 2, F12: 2, F13: 3,
+    P1: 4, P2: 3, P3: 3, P4: 4, R1: 1, R2: 2, R3: 1, R4: 2, R5: 3, R6: 2,
+    X1: 3, X2: 2, X3: 2, X4: 2, X5: 2, X6: 2, X7: 3, C2: 5, C5: 2,
+    D16: 1,
+    E1: 6, L1: 4, L2: 10, F15: 3, M14: 1,
+    P5: 1, X8: 2, X9: 3, R7: 2, E2: 5, L3: 3, P6: 4,
+    L4: 1, E3: 1, P8: 1, R8: 1,
+    N1: 4, N2: 2, P7: 4, M15: 1,
+    G1: 4,
     S1: 4, Q1: 5, V1: 6, V2: 2, T1: 3, W1: 3, P9: 1
   });
   // La table de la version 27, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
@@ -887,8 +928,15 @@
       for (let n = (NIVEAUX_26[id] || 0) + 1; n <= NIVEAUX_27[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     // (Lot « la proportionnalité au CM1 et au CM2 », version 28 : P7-3, P7-4.)
+    // (Comptées sur NIVEAUX_33, figée, depuis le lot « les étoiles qui
+    // manquent ».)
+    Object.keys(NIVEAUX_33).forEach(id => {
+      for (let n = (NIVEAUX_27[id] || 0) + 1; n <= NIVEAUX_33[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+    });
+    // (Lot « les étoiles qui manquent », version 34 : A5-6, M1-14, M2-3, N1-5
+    // à N1-8, N2-3, N2-4, M15-2, E4, L5.)
     CODES.forEach(id => {
-      for (let n = (NIVEAUX_27[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
+      for (let n = (NIVEAUX_33[id] || 0) + 1; n <= NIVEAUX[id]; n += 1) { neuves[`${id}-${n}`] = rang; rang += 1; }
     });
     return Object.freeze({debut: Object.freeze(debut), neuves: Object.freeze(neuves), total: rang});
   })();
@@ -2075,6 +2123,56 @@
       }
     });
   }
+  // Lot « les étoiles qui manquent » (version 34) : les places au-delà des
+  // longueurs de la version 33 et les modules neufs (E4, L5) repartent vides
+  // — aucune page d'avant ne pouvait y écrire.
+  function viderNeuves33(parcours) {
+    Object.keys(parcours.modules).forEach(id => {
+      if (!Object.prototype.hasOwnProperty.call(NIVEAUX_33, id)) { delete parcours.modules[id]; return; }
+      const ligne = parcours.modules[id];
+      const vide = moduleVide(id);
+      for (let i = NIVEAUX_33[id]; i < NIVEAUX[id]; i += 1) {
+        Object.keys(vide).forEach(champ => { if (Array.isArray(vide[champ])) ligne[champ][i] = vide[champ][i]; });
+      }
+    });
+  }
+  // … — G9 : du CE1 à la 3e, chaque ceinture a des étoiles de plus (ou une
+  // qui arrive d'un autre étage) ; un élève qui remplissait l'une d'elles
+  // garde le remplissage qu'il voyait sur les étoiles de la version 33
+  // (FIGÉES).
+  const ETAGES_33 = Object.freeze({
+    2: Object.freeze(["A10-4", "A10-5", "A4-3", "A11-1", "A11-4", "A7-1", "A2-6", "A3-5", "A2-2", "A2-3", "A3-2", "A5-5", "A6-1", "M1-3", "M1-9", "M4-3", "M4-4", "M4-5",
+      "M4-6", "M4-1", "M4-7", "M4-8", "M4-2", "M8-1", "F8-1", "F8-2"]),
+    3: Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1", "A5-2", "A6-2", "A5-3", "M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13", "M2-1", "M3-1", "M5-1", "M5-2",
+      "M6-1", "M6-2", "M8-2", "F6-1", "F9-1"]),
+    4: Object.freeze(["A6-3", "A3-3", "A7-3", "A4-4", "A8-2", "A2-4", "A2-5", "M2-2", "M7-1", "M3-2", "M7-2", "M8-3", "M10-1", "P7-3", "M11-1", "M12-1", "M11-2", "D1-1",
+      "D2-1", "D3-1", "F1-1", "F1-4", "D1-2", "D4-1", "F2-1", "F5-1", "F6-2", "F5-2", "F3-1", "F3-2", "F8-3", "F9-2", "C1-1", "C3-1", "C3-2"]),
+    5: Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1", "M3-3", "M7-3", "M10-2", "D9-1", "D9-2", "M13-1", "M13-2", "M12-2", "M13-3", "P7-4", "D2-2", "D3-2", "D1-3", "D2-3",
+      "D3-3", "F1-2", "D6-1", "D4-2", "D5-1", "D6-2", "D4-3", "D7-1", "N2-1", "D8-1", "D8-2", "D8-3", "D8-4", "D8-5", "F2-2", "F6-3", "F6-4", "F9-3",
+      "F3-3", "F4-1", "F11-1", "F4-2", "C1-2", "C3-3", "C1-3", "C4-1", "C4-2"]),
+    6: Object.freeze(["N1-1", "N2-2", "D5-2", "D6-3", "A9-2", "D7-2", "D7-3", "D2-4", "D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "D14-3", "M9-1", "M10-3",
+      "M12-3", "M9-2", "M11-3", "F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1", "P7-1", "P1-1", "P1-4", "P2-1"]),
+    7: Object.freeze(["R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2", "C2-1", "C2-2", "C2-3", "C2-4", "C5-1", "X1-1", "X1-2", "X1-3", "M4-9", "D11-2", "D13-1",
+      "D15-1", "D15-2", "D14-2", "N1-3", "F10-2", "P1-2", "P2-2", "P7-2", "L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"]),
+    8: Object.freeze(["R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "R8-1", "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4", "X2-1", "X2-2",
+      "X7-1", "X7-2", "X4-1", "X4-2", "X3-1", "X3-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]),
+    9: Object.freeze(["M14-1", "F7-2", "F15-3", "X5-1", "X7-3", "X5-2", "C2-5", "X6-1", "X6-2", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "C5-2",
+      "L2-8", "L2-10", "P4-4", "P5-1", "P8-1"])
+  });
+  function garderQuartsAvant34(parcours) {
+    Object.keys(ETAGES_33).forEach(etage => {
+      const k = Number(etage) - 1;
+      if (parcours.ceintures[k]) return;
+      const liste = ETAGES_33[etage];
+      const tenues = liste.filter(cle => {
+        const [id, numero] = cle.split("-");
+        return tenue(ligneDe(parcours, id), Number(numero) - 1);
+      }).length;
+      if (tenues >= liste.length) return;
+      const vu = Math.floor(SEUILS.ceintures.quarts * tenues / liste.length);
+      parcours.quarts[k] = Math.min(SEUILS.ceintures.quarts - 1, Math.max(parcours.quarts[k], vu));
+    });
+  }
   // Lot « la proportionnalité au CM1 et au CM2 » — G9 : le CM1 passe de 34 à
   // 35 étoiles, le CM2 de 44 à 45 ; un élève qui remplissait l'une de ces
   // ceintures garde le remplissage qu'il voyait sur les étoiles de la
@@ -2245,6 +2343,9 @@
     // (Lot « la proportionnalité au CM1 et au CM2 » : les places neuves de la
     // version 28.)
     if (lue < VERSION_28) viderNeuves27(parcours);
+    // (Lot « les étoiles qui manquent » : les places et les modules neufs de
+    // la version 34.)
+    if (lue < VERSION_34) viderNeuves33(parcours);
     const seance = brut.seance && typeof brut.seance === "object" && !Array.isArray(brut.seance) ? brut.seance : {};
     parcours.seance = {
       jour: dateOuNull(seance.jour),
@@ -2289,6 +2390,8 @@
     if (lue < VERSION_28) garderQuartsAvant28(parcours);
     // (Lot « Décimaux : un peu de tout » : la 6e ne recule pas non plus.)
     if (lue < VERSION_31) garderQuartsAvant31(parcours);
+    // (Lot « les étoiles qui manquent » : du CE1 à la 3e non plus.)
+    if (lue < VERSION_34) garderQuartsAvant34(parcours);
     // Lot V3 (version 18) : les calculs ratés. Une copie d'avant n'en a pas.
     // (Lot 5e-A : ceux d'une copie de version 18 restent.)
     parcours.rates = lue >= VERSION_18 ? normaliserRates(brut.rates) : [];
@@ -5655,11 +5758,16 @@
     // Lot « ajouts de la 3e » (09/12/2026, version 22) : les ratios plus durs
     // (« En 2 : 5, la 2e part a 21 de plus. La 1re vaut □. », « En 3 : 5,
     // la 1re part = □/□ du total. »).
-    "a", "plus", "du"]);
+    "a", "plus", "du",
+    // Lot « les étoiles qui manquent » (23/12/2026, version 34) : estimer
+    // (« à la centaine : 398 + 204 ≈ □ », « à la dizaine : … »), « Le plus
+    // grand diviseur commun de 12 et 18 : □ ». Il reste une place (98).
+    "centaine", "dizaine", "grand", "diviseur"]);
   // Lot « la seconde » (09-10/12/2026, version 23) : LA DEUXIÈME TABLE. Le
   // morceau 99 (ECHAPPE, jamais dans MORCEAUX) dit « le suivant est dans
   // MORCEAUX_2 » : un mot de la seconde prend deux morceaux. Les cinq places
-  // qui restent dans MORCEAUX (94 à 98) sont gardées pour plus tard. Même
+  // qui restaient dans MORCEAUX (94 à 98) : quatre ont servi au lot « les
+  // étoiles qui manquent » (94 à 97). Même
   // règle : on n'ajoute qu'au bout, 99 au plus.
   //   « |𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □] », « +20 % puis −20 % → □ % », « Hausse
   //   de 25 %, pour revenir : baisse de □ % », « U = R × I ; U = 12, I = 3 ;
@@ -5711,6 +5819,17 @@
   const MOTS_MORCEAUX = MORCEAUX.filter(m => m.length > 1).sort((a, b) => b.length - a.length);
   // Les morceaux permis dans une réponse.
   const MORCEAUX_REPONSE = new Set(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "/", "−", "\u202f", "\u00a0", " "].map(m => INDEX_MORCEAU.get(m)));
+  // Lot « les étoiles qui manquent » (23/12/2026) : les lettres rondes 𝑎, 𝑏
+  // et 𝑛 s'écrivent « a », « b », « n » dans le journal (elles y sont déjà),
+  // et la majuscule d'« À la centaine : », d'« Au dixième : » se perd. Elles
+  // reviennent à la lecture, dans les seules étoiles qui changent de lettre.
+  const LETTRES_RONDES = Object.freeze({"𝑎": "a", "𝑏": "b", "𝑛": "n"});
+  const pourJournal = texte => String(texte == null ? "" : texte).replace(/[𝑎𝑏𝑛]/gu, l => LETTRES_RONDES[l]).replace(/^À la /, "à la ").replace(/^Au dixième([ \u00a0]?):/, "au dixième$1:");
+  const LETTRES_QUI_CHANGENT = new Set(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5", "E1-4", "E3-1", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "L4-1", "L2-8", "L2-10",
+    "E2-1", "E2-2", "E2-3", "E2-5", "L3-1", "L3-2", "L3-3", "E4-1", "E4-2", "E4-3", "L5-1", "L5-2", "L5-3"]);
+  const duJournal = (texte, etoile) => (LETTRES_QUI_CHANGENT.has(etoile)
+    ? texte.replace(/(?<![\p{L}’'])[abn](?![\p{L}’'])/gu, l => Object.keys(LETTRES_RONDES).find(k => LETTRES_RONDES[k] === l)) : texte)
+    .replace(/^à la (centaine|dizaine)/, "À la $1").replace(/^au dixième/, "Au dixième");
   const LETTRE = /[A-Za-zÀ-ÖØ-öø-ÿœŒ’']/;
 
   // Un texte en morceaux : la liste de leurs numéros, ou null si un
@@ -5825,6 +5944,7 @@
     const jour = dateOuNull(aujourdhui);
     if (!jour) return null;
     if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
+    texte = pourJournal(texte);
     // (Lot « la seconde » : une formule, « U = R × I ; U = 12, I = 3 ; R =
     // □ », est souvent trop longue — elle se garde sans la formule, « U =
     // 12, I = 3 ; R = □ ».)
@@ -5837,7 +5957,10 @@
     // seul — un autre calcul trop long reste gardé sans texte, comme avant.)
     const colle = serre.replace(/[ \u00a0\u202f]/g, "");
     const calcul = emballer(enMorceaux(texte), RATES.calcul) || (court && emballer(enMorceaux(court), RATES.calcul)) || emballer(enMorceaux(serre), RATES.calcul)
-      || (/[‖·]/u.test(texte) && emballer(enMorceaux(colle), RATES.calcul)) || listeDe(RATES.calcul);
+      || (/[‖·]/u.test(texte) && emballer(enMorceaux(colle), RATES.calcul))
+      // (La lettre qui change : « 6/𝑦 − 2/(𝑦 + 2) = … » prend plus de place
+      // qu'avec 𝑥 ; trop long, le calcul se garde avec 𝑥 plutôt que sans texte.)
+      || (LETTRES_QUI_CHANGENT.has(`${module}-${n}`) && !/[𝑥b]/u.test(texte) && emballer(enMorceaux(texte.replace(/𝑦|(?<![\p{L}’'])[an](?![\p{L}’'])/gu, "𝑥")), RATES.calcul)) || listeDe(RATES.calcul);
     const donnee = emballer(enMorceaux(reponseTapee(ecrit)), RATES.reponse);
     const bonne = emballer(enMorceaux(String(attendue == null ? "" : attendue)), RATES.reponse) || listeDe(RATES.reponse);
     if (!donnee) return null;
@@ -5934,7 +6057,7 @@
   // → « 7 × 4 + 3 » (plus tard « 56 = □ × □ » → « 7 × 8 ») —, jamais comme
   // la fraction 7/3.
   // (Lot 4e-B1 : « □ < √17 < □ » aussi, « 4 et 5 ».)
-  const ENCADREMENT_RATE = /^□ < (?:\d+\/\d+|√\d+) < □$/;
+  const ENCADREMENT_RATE = /^(?:Au dixième ?: ?)?□ < (?:\d+\/\d+|√\d+|\d+,\d+) < □$/;
   // (Lot 3e-B : « 𝑥² = 49 ; 𝑥 = □ ou 𝑥 = □ » se relit « 𝑥 = −7 ou 𝑥 =
   // 7 », « 60 partagé en 1 : 2 : 3 → □, □ et □ » se relit « 10, 20 et
   // 30 » : ce qui suit le « ; » ou la flèche.)
@@ -5951,7 +6074,7 @@
     if (n === 3 && /centre ?\(□ ?; ?□\), ?rayon ?□$/u.test(t)) return "(□ ; □), rayon □";
     // (Lot « la seconde » : « |𝑥 − 3| ⩽ 2 ⟺ 𝑥 ∈ [□ ; □] », « −3𝑥 > 12 ⟺ 𝑥
     // □ □ » : ce qui suit « ⟺ ».)
-    const fin = / → (.*)$/.exec(t) || / ; (𝑥 = .* ou 𝑥 = .*)$/u.exec(t) || / ⟺ (.*)$/u.exec(t);
+    const fin = / → (.*)$/.exec(t) || / ?; ?([𝑥𝑎𝑦𝑛] = .* ou [𝑥𝑎𝑦𝑛] = .*|[𝑥𝑎𝑦𝑛] □ □)$/u.exec(t) || / ⟺ (.*)$/u.exec(t);
     if (fin && (fin[1].match(/□/g) || []).length === n) return fin[1];
     // (Lot « la première » : sans « = », ce qui suit le dernier « : » —
     // « somme 7, produit 12 : □ et □ », « racines 2 et 5 : 𝑥² □𝑥 □ ».)
@@ -5963,13 +6086,21 @@
   function lireCasesRate(texte, reponse) {
     // (Lot « les manques du collège » : comparer, « 3,5 □ 3,45 » — le code,
     // 1, 5 ou 3, se lit < = >, comme CORE.SENS_DE_CASE.)
-    if (/^[^□=≈⟺;:→𝑥]+ □ [^□=≈⟺;:→𝑥]+$/u.test(String(texte)) && !/ de /.test(String(texte)) && /^[135]$/.test(reponse)) return ["", "<", "⩽", ">", "⩾", "="][Number(reponse)];
+    // (« 3,4 < □ < 3,5 » : la case reçoit un nombre, pas un signe.)
+    if (/^[^□=≈⟺;:→𝑥<>⩽⩾]+ □ [^□=≈⟺;:→𝑥<>⩽⩾]+$/u.test(String(texte)) && !/ de /.test(String(texte)) && /^[135]$/.test(reponse)) return ["", "<", "⩽", ">", "⩾", "="][Number(reponse)];
     // (Lot « la première », partie C : « cos(π/3) = □ » — le code, 1 à 5,
     // se lit 0, 1/2, √2/2, √3/2, 1, avec « − » s'il est négatif, comme
     // CORE.trigoLu.)
     if (/^(cos|sin)\([^()]*\) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^[−-]?[1-5]$/.test(reponse)) {
       const n = Number(reponse.replace("−", "-"));
       return `${n < 0 ? "−" : ""}${["", "0", "1/2", "√2/2", "√3/2", "1"][Math.abs(n)]}`;
+    }
+    // (Lot « les étoiles qui manquent » : « 𝑥 + 𝑥 = □ » — le code, 6 et
+    // plus, se lit 𝑥, 2𝑥, 3𝑥, 4𝑥, 𝑥², 𝑥³, comme CORE.trigoLu.)
+    if (/^(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = □$/u.test(String(texte).replace(/[\u00a0\u202f]/g, " ")) && /^\d+$/.test(reponse)) {
+      const n = Number(reponse) - 6;
+      const l = ["𝑥", "𝑎", "𝑦", "𝑛"][Math.floor(n / 6)];
+      return n >= 0 && l ? [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`][n % 6] : reponse;
     }
     const modele = modeleDeCases(texte);
     if (!modele || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse)) return reponse;
@@ -5980,19 +6111,19 @@
     // sans opérateur devant, comme CORE.caseSignee.)
     // (Lot « la seconde » : la case du sens, « 𝑥 □ □ » — son code, 1 à 4,
     // se lit < ⩽ > ⩾, comme CORE.SENS_DE_CASE ; le nombre, sans « + ».)
-    const sens = /^𝑥 □ □$/u.test(modele);
+    const sens = /^[𝑥𝑎𝑦𝑛] □ □$/u.test(modele);
     return modele.replace(/□/g, (tout, place) => {
       const rang = i;
       const m = String(morceaux[i++] || "").replace(/^-/, "−");
       if (!m) return "?";
       if (sens) return rang === 0 ? (["", "<", "⩽", ">", "⩾"][Number(m)] || "?") : m;
-      if (!/[\d𝑥²³□)]\s+$/u.test(modele.slice(0, place))) return m;
+      if (!/[\d𝑥𝑎𝑦𝑛²³□)]\s+$/u.test(modele.slice(0, place))) return m;
       return m.startsWith("−") ? `− ${m.slice(1)}` : `+ ${m}`;
     });
   }
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
-      const texte = ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee)));
+      const texte = duJournal(ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))), `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
       return {
         module: CODES[Math.floor(r[RATES.etoile] / 100)],
         niveau: r[RATES.etoile] % 100,
@@ -6759,6 +6890,9 @@
     CLE_STOCKAGE_31,
     CLE_STOCKAGE_32,
     CLE_STOCKAGE_33,
+    VERSION_34,
+    NIVEAUX_33,
+    ETAGES_33,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
