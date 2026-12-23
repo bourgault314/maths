@@ -56,7 +56,7 @@ test("lot 7c : 6 compétences construites ; F9-2 au CM1, F4-1, F4-2, F9-3, F11-1
   // F4-2 ferme le palier 3, après F4-1 (une échelle).
   const ordre = [...CORE.ORDRE];
   // (Lot « la proportionnalité au CM1 et au CM2 » : P7-4 vient après F4-2, au bout du CM2.)
-  assert.deepEqual(ordre.filter(cle => CORE.niveauDe(cle).niveau.palier === 5).slice(-5), ["F4-2", "P7-4", "M15-1", "M15-2", "H1-7"]);
+  assert.deepEqual(ordre.filter(cle => CORE.niveauDe(cle).niveau.palier === 5).slice(-7), ["F4-2", "P7-4", "M15-1", "M15-2", "H1-7", "O5-1", "O5-2"]);
   assert.ok(ordre.indexOf("F4-1") < ordre.indexOf("F4-2") && ordre.indexOf("F9-2") < ordre.indexOf("F9-3") && ordre.indexOf("F11-1") < ordre.indexOf("F11-2"));
 });
 

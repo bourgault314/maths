@@ -119,7 +119,7 @@ test("la ceinture de la 6e d'avant, gagnée sur 12 étoiles, reste portée ; les
   const carte = P.carteEleve(apres, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
   // (Lot V2 : 23 — « Pourcentages usuels en fraction », P1-4, en plus.)
-  assert.deepEqual([sixieme.total, sixieme.etoiles], [33, 12]); /* (lot « Décimaux : un peu de tout » : D14-3) */ // (lot « les manques du collège » : cinq de plus)
+  assert.deepEqual([sixieme.total, sixieme.etoiles], [35, 12]); /* (lot « Décimaux : un peu de tout » : D14-3) */ // (lot « les manques du collège » : cinq de plus)
   const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
   NEUVES.forEach(cle => assert.notEqual(par.get(cle).etat, "gagnee", cle));
 });

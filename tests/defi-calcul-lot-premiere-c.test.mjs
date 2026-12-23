@@ -65,7 +65,7 @@ const auJournal = t => [t, serre(t), serre(t).replace(/[   ]/g, "")].find(x =
 test("« La première » : sept lignes, vingt-quatre étoiles ; les sept dernières dans leurs places ; plus aucune place réservée ; la version 28 (celle de la proportionnalité)", () => {
   assert.deepEqual(CORE.LIGNES[11].map(([nom]) => espaces(nom)), ["Suites", "Second degré", "Dérivation", "Exponentielle", "Trigonométrie", "Produit scalaire et cercles", "Évolutions"]);
   assert.deepEqual(CORE.LIGNES[11].slice(4).map(([, cles]) => [...cles]), [["T1-1", "T1-2", "T1-3"], ["W1-1", "W1-2", "W1-3"], ["P9-1"]]);
-  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)).slice(-7), ETOILES);
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-7), ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);

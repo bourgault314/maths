@@ -66,8 +66,8 @@ const reponses = c => [].concat(c.reponse);
 test("« La 4e » : « Pourcentages » et « La lettre et les équations » après « Puissances de 10 et racines », onze étoiles, palier 8 ; P4-4 en réserve", () => {
   assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations", "Mots et problèmes"]);
   assert.deepEqual([...CORE.LIGNES[8][4][1]], POURCENTAGES);
-  assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
-  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)).slice(-83, -71) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */.filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual([...CORE.LIGNES[8][5][1]].filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)), LETTRE); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-83, -71) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */.filter(c => c !== "L2-6"), ETOILES) // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » avant « Multiplier : a𝑥 × b𝑥 »); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -89,9 +89,9 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-06", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 39); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 9, 1]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
-  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c))).filter(l => l.length), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
+  assert.equal(marron.total, 41); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 9, 3]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
+  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c))).filter(l => l.length), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
   assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 

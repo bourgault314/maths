@@ -133,7 +133,7 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     carte.etages.forEach(e => {
       const vu = t.vu.etages.find(x => x[0] === e.etage);
       assert.equal(e.ceinture || null, vu[3], `ceinture de l'étage ${e.etage}`);
-      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2] + (e.etage === 1 ? 1 : 0) + (e.etage === 5 ? 2 : 0) + (e.etage === 4 ? 1 : 0) + ([0, 0, 6, 6, 7, 2][e.etage] || 0) /* (lots « les étoiles qui manquent », « heures et durées », « Diviser avec les tables ») */], `étage ${e.etage}`); // (lot « les manques du collège » : « Arrondi à l'unité » au CM2) (lot « la proportionnalité au CM1 et au CM2 » : P7-3 au CM1, P7-4 au CM2)
+      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2] + (e.etage === 1 ? 1 : 0) + (e.etage === 5 ? 2 : 0) + (e.etage === 4 ? 1 : 0) + ([0, 0, 6, 9, 9, 4][e.etage] || 0) /* (lots « les étoiles qui manquent », « heures et durées », « Diviser avec les tables ») */], `étage ${e.etage}`); // (lot « les manques du collège » : « Arrondi à l'unité » au CM2) (lot « la proportionnalité au CM1 et au CM2 » : P7-3 au CM1, P7-4 au CM2)
     });
     // Stable : relire la version 19 ne change rien.
     assert.deepEqual(P.normaliserParcours(lu, {aujourdhui: t.vu.jour}), lu);
@@ -145,7 +145,7 @@ test("la 6e finie en version 18 : la ceinture bleue reste portée ; « La 6e » 
   const lu = P.normaliserParcours(t.parcours, {aujourdhui: t.vu.jour});
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
-  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 33]); // (lot « les manques du collège » : cinq étoiles de 6e de plus) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 35]); // (lot « les manques du collège » : cinq étoiles de 6e de plus) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.equal(sixieme.ceinture, t.parcours.ceintures[5], "la ceinture gagnée ne se reprend jamais (règle 12)");
   const m113 = sixieme.lignes.flatMap(l => l.etoiles).find(e => e.cle === "M11-3");
   assert.equal(m113.etat, "aGagner");
@@ -174,7 +174,7 @@ test("la 6e commencée : M11-3 est au bout de « Je multiplie, je divise », fer
   assert.equal(etoile.etat, avant.etat === "gagnee" ? "aGagner" : "fermee");
   // (Lot 5e-A2 : la dernière de la 6e ; les relatifs viennent après, au palier 7.)
   // (Lot « Décimaux : un peu de tout » : D14-3, le mélange des décimaux, vient après elle.)
-  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6 && !/^H/.test(cle)).slice(-2)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
+  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6 && !/^[HO]/.test(cle)).slice(-2)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
 });
 
 test("une copie de version 18 trafiquée ne donne rien aux places qu'une page d'avant ne jouait pas (M4-9, M11-3, R1, E1…)", () => {

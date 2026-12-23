@@ -63,8 +63,8 @@ test("la carte : « La 3e » a ses étoiles, les neuves à leur place ; « Encha
   assert.ok(CORE.ORDRE.indexOf("E1-6") < CORE.ORDRE.indexOf("E1-5"));
   const neuf = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 24);
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 5, 7, 3]);
+  assert.equal(noire.total, 25);
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 5, 7, 3, 1]);
   const sans = P.carteEleve(P.creerParcours(), CORE.carte(), {aujourdhui: "2026-12-09"});
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });

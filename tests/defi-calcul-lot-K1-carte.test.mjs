@@ -85,14 +85,14 @@ test("la table : les 169 étoiles ont une ligne, l'étage est le palier, chaque 
   assert.equal(dans.length, 364) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) (lot 4e-A1 : cinq de plus) (lot 4e-A2 : sept de plus) (lot 4e-B1 : huit de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.equal(new Set(dans).size, 364, "lot « Décimaux : un peu de tout » : D14-3 ; aucune étoile dans deux lignes"); // (lot « la première », C : sept de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual(CARTE.ordre.filter(k => !dans.includes(k)), [], "aucune étoile sans ligne");
-  assert.equal(CARTE.lignes.length, 81); /* (lot « la première », C : « Trigonométrie », « Produit scalaire et cercles », « Évolutions ») */ /* (lot « la première », B : « Dérivation », « Exponentielle ») */ /* (lot « la première » : « Suites », « Second degré ») */ /* (lot « la seconde complète » : « Dans un repère ») */ /* (lot « la seconde » : six lignes) */ // (lot 3e-B : « Racines et équations », « Calcul littéral », « Pourcentages et ratios ») // (lot 3e-A : les trois lignes de la 3e) // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 8, 8, 10, 10, 7]);
+  assert.equal(CARTE.lignes.length, 84); /* (lot « la première », C : « Trigonométrie », « Produit scalaire et cercles », « Évolutions ») */ /* (lot « la première », B : « Dérivation », « Exponentielle ») */ /* (lot « la première » : « Suites », « Second degré ») */ /* (lot « la seconde complète » : « Dans un repère ») */ /* (lot « la seconde » : six lignes) */ // (lot 3e-B : « Racines et équations », « Calcul littéral », « Pourcentages et ratios ») // (lot 3e-A : les trois lignes de la 3e) // (lot 4e-B2 : « Pourcentages » et « La lettre et les équations ») (lot 4e-B1 : « Puissances » et « Puissances de 10 et racines ») // (lot 4e-A2 : « Fractions : × et ÷ ») // (lot 4e-A1 : « Relatifs : × et ÷ ») (lot 5e-C1 : deux lignes de plus ; lot 5e-A2 : « Relatifs : + et − » ; lot 5e-B1 : « Priorités », « Tables, carrés et cubes » ; lot 5e-B2 : « Décimaux : × et ÷ »)
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => CARTE.lignes.filter(l => l.etage === n).length), [4, 8, 8, 10, 11, 8]);
   CARTE.lignes.forEach(l => {
     assert.ok(l.nom.length > 3, "une ligne a un nom d'élève");
     // (Lot V2 : « Jusqu'à 20 » a 8 étoiles, « Les tables » du CE1 en a 9.)
     // (Lot CP « Jusqu'à 20 » : « Jusqu'à 20 » en a 10.)
     // (Lot « la première », C : « Évolutions » de la première n'a qu'une étoile, « Les quatre calculs d'évolution » — choix de la conception.)
-    assert.ok((l.cles.length >= 2 || (l.etage === 11 && l.nom.startsWith("Évolutions")) || (l.etage === 8 && l.nom === "Mots et problèmes") || (l.etage === 5 && l.nom === "Heures et durées")) && l.cles.length <= 10, `${l.nom} : 2 à 10 étoiles`);
+    assert.ok((l.cles.length >= 2 || (l.etage === 11 && l.nom.startsWith("Évolutions")) || ([6, 9].includes(l.etage) && l.nom === "Mots et problèmes") || (l.etage === 5 && l.nom === "Heures et durées")) && l.cles.length <= 10, `${l.nom} : 2 à 10 étoiles`);
     l.cles.forEach((k, i) => {
       assert.equal(ETAGE[k], l.etage, `${k} est à l'étage de sa ligne`);
       if (i) assert.ok(rang.get(l.cles[i - 1]) < rang.get(k), `${l.nom} : ${k} après ${l.cles[i - 1]}`);
@@ -141,7 +141,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 32, 0, 0], [3, true, 29, 0, 0], [4, true, 42, 0, 0], [5, true, 47, 0, 0], [6, true, 33, 0, 0], [7, true, 36, 0, 0], [8, true, 39, 0, 0], [9, true, 24, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 32, 0, 0], [3, true, 32, 0, 0], [4, true, 44, 0, 0], [5, true, 49, 0, 0], [6, true, 35, 0, 0], [7, true, 38, 0, 0], [8, true, 41, 0, 0], [9, true, 25, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -411,11 +411,11 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   }
   // Les mêmes seuils sur un étage de 43 étoiles (le CM2) : 10, 11, 21, 22, 32, 33, 42.
   const cm2 = duEtage(5);
-  for (const [n, quarts] of [[10, 0], [11, 0], [12, 1], [23, 1], [24, 2], [35, 2], [36, 3], [44, 3]]) { // (lot « la proportionnalité au CM1 et au CM2 » : 45 étoiles, un quart tous les 11,25)
+  for (const [n, quarts] of [[10, 0], [11, 0], [12, 0], [13, 1], [24, 1], [25, 2], [36, 2], [37, 3], [44, 3]]) { // (lot « la proportionnalité au CM1 et au CM2 » : 45 étoiles, un quart tous les 11,25)
     const q = tenir(cm2.slice(0, n));
     q.ceintures = [J, J, J, J, null, null, null, null, null];
     const c = P.etatCeintures(P.normaliserParcours(q, {aujourdhui: J}), CARTE);
-    assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [4, 5, n, 47, quarts], `CM2 : ${n} étoiles`); // (lot « les manques du collège » : 44 étoiles, les mêmes seuils) (lot « la proportionnalité au CM1 et au CM2 » : 46, les mêmes seuils)
+    assert.deepEqual([c.porte, c.prochaine, c.etoiles, c.total, c.quarts], [4, 5, n, 49, quarts], `CM2 : ${n} étoiles`); // (lot « les manques du collège » : 44 étoiles, les mêmes seuils) (lot « la proportionnalité au CM1 et au CM2 » : 46, les mêmes seuils)
   }
   // La 20e : la ceinture blanche-jaune. (Lot P1 : l'étage 2 était déjà ouvert — tout est ouvert.)
   let p = tenir(bases.slice(0, -1));
@@ -872,7 +872,7 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
 
 const GRAINE_G5 = 10; // (Lot « petits problèmes » : la carte a changé, la graine doit faire jouer « A1 ».)
 test("G5 — la même progression abîmée, passée par le filtre du serveur puis relue, donne la lecture locale", {skip: spawnSync("php", ["-v"]).status !== 0 && "php absent de ce poste (le test tourne avec `php _serveur/tests/lancer.php` à côté)"}, () => {
-  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(7), plus(-9), 9))); // (Lot « ouvrir la première » : graine 7 depuis la version 35 ; 6 avant — avec onze étages, la 5 ne joue plus « A1 ».)
+  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(GRAINE_G5), plus(-9), 9))); // (Lot « ouvrir la première » : graine 7 depuis la version 35 ; 6 avant — avec onze étages, la 5 ne joue plus « A1 ».)
   abime.modules.A1.b = [4, "?", 3];
   // (Lot CP « Jusqu'à 20 » : le parcours joué au hasard a changé avec la carte du CP, et un « Je tente »
   // raté est tombé sur la boîte abîmée. Écart connu, d'avant ce lot, noté dans sa notice : le moteur

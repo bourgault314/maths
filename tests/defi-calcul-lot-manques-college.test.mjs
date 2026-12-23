@@ -78,9 +78,9 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
   assert.deepEqual(ligne(7, "Fractions et pourcentages"), ["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"]);
   assert.deepEqual(ligne(8, "Fractions : × et ÷").slice(-1), ["N1-4"]);
   // (Quatre étages gagnent des étoiles ; aucune autre n'a bougé d'étage.)
-  assert.deepEqual([5, 6, 7, 8].map(e => etage(e).length), [47, 33, 36, 39]); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual([5, 6, 7, 8].map(e => etage(e).length), [49, 35, 38, 41]); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   [5, 6, 7, 8].forEach(e => {
-    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && c !== "P7-4" && c !== "D14-3"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) (lot « Décimaux : un peu de tout » : D14-3 en 6e)
+    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c) && c !== "P7-4" && c !== "D14-3"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) (lot « Décimaux : un peu de tout » : D14-3 en 6e)
     assert.deepEqual([...P.ETAGES_23[e]].sort(), [...V23.etages[e]].sort(), `ETAGES_23, étage ${e}`);
   });
   assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
