@@ -227,7 +227,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
   // La page.
   assert.ok(corps("noterRetour").includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));
   const serie = corps("repondreSerie");
-  assert.ok(serie.includes("{autreQue: question.calcul, memeSorte: true, autreFait: true}"), "le 2e calcul, tout de suite après le faux");
+  assert.ok(serie.includes("secondPasPose(question.calcul, serie.questions)"), "le 2e calcul, tout de suite après le faux");
   const jour = corps("lancerCalculsDuJour");
   // (Lot V2c : CORE.calculDeRetour, avec la sorte rendue par le moteur.)
   assert.ok(jour.includes("{jour, empreinte, compteur, sorte: tire.sorte || 0}"), "le retour commence par la sorte rendue par le moteur");
@@ -301,9 +301,9 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
 });
 
 test("11. les adresses de cache neuves ; les copies du professeur, octet pour octet", () => {
-  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261223-2">/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-2"><\/script>/);
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-2"><\/script>/);
+  assert.match(PAGE, /<link rel="stylesheet" href="\.\/defi_calcul\.css\?v=20261223-3">/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_core\.js\?v=20261223-3"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261223-3"><\/script>/);
   for (const vieux of ["defi_calcul_core.js?v=20261126-2", "defi_calcul_mon_parcours.js?v=20261126-2", "defi_calcul.css?v=20261126-2"]) {
     assert.ok(!PAGE.includes(vieux), `${vieux} : l'ancienne adresse est partie`);
   }

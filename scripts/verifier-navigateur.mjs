@@ -80,6 +80,7 @@ export const RECETTES = [
 
   { fichier: "tests/defi-calcul-lot-autre-facon-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-petits-defauts-ecran-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-telephone-couche-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-correction-sur-le-clavier-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-choisir-son-aide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-f1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
@@ -256,6 +257,8 @@ export const RECETTES = [
   // effacer (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-lot-evaluation-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
+  { fichier: "tests/defi-calcul-lot-petites-reparations-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php"] },
   { fichier: "tests/defi-calcul-lot-outil-unique.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
   // Lot « outil de classe », mode « au tableau, réponse sur le cahier » (19/12/2026) : « Projeter au tableau » dans

@@ -176,7 +176,8 @@ test("le serveur : les clés du moteur, version_min 18 (lot V2 « les étoiles c
   const declarees = [...bloc.match(/'cles' => \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.deepEqual([...declarees].sort(), [...CLES_DECLAREES].sort(), "lib/applis.php et le moteur déclarent les mêmes clés");
   assert.match(bloc, /'version_min' => 29,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.match(bloc, /'version_max' => 999,/);
+  // (23/12/2026 : exactement la version du moteur — 999 avant : une version inventée bloquait l'élève.)
+  assert.equal(Number(bloc.match(/'version_max' => (\d+),/)[1]), P.VERSION, "lib/applis.php : `version_max` = VERSION du moteur (monter les deux ensemble)");
   assert.match(bloc, /'version_sans_declaration' => 11,/, "une page qui ne dit pas sa version en lisant vaut au plus la version 11 (B1)");
   const listes = bloc.slice(bloc.indexOf("'listes' => ["));
   // Toute liste du format où la place compte : par étoile, le plan, ce que la séance a fait, les dates par étage, les séances et leur journal.

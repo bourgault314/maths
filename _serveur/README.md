@@ -93,6 +93,7 @@ _serveur/
   outils/generer-sql.php
   outils/generer-version.php   fabrique public/VERSION
   outils/dechiffrer.php        repli pour relire une sauvegarde chiffrée
+  outils/comparer-sauvegardes.php  après une restauration : ce qui est à refaire
   tests/lancer.php
   EXPLOITATION.md    conservation, sauvegarde, restauration, secours, 2FA
 ```
