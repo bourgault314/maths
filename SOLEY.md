@@ -2619,6 +2619,18 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
   calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
   dessin invisible (opacité 0) hors animation, retards d'animation à 0.
+- 23/12/2026 (le monde sous-marin des élèves) : idée de Gwenael. Plus rien d'étalé sous le lagon : UN médaillon
+  sous-marin en bas de la carte, et un petit sous-marin à droite dans la bulle du haut (`#hometotsub`), qui y mène de
+  partout. TOUJOURS ouvert, même sans niveau, sans code ou serveur muet : « Crée ton niveau » n'est plus que là.
+  Le médaillon est AU BOUT DU CHEMIN, son nom dessous. Page `#eaux` (sous-marin.js) : les niveaux en bulles, deux
+  onglets (« Mes niveaux », dix places, seulement sous un code), plus d'étiquette de difficulté. Les niveaux se
+  BALAYENT « comme sur un iPhone » : 6 par écran (12 sur ordinateur), petits points, bout des voisins qui dépasse,
+  flèches ; à essayer d'abord, réussis cochés. « Revenir à la surface » rend la carte là où on l'avait laissée.
+  L'auteur lit combien d'élèves ont essayé et réussi son niveau, sans nom. Plus tard : groupes à renommer.
+  L'île (`RELIEF`) est tracée par un programme depuis les altitudes satellite, vue du sud ; sous la mer, la pente suit
+  deux études (en tête du fichier), hauteurs étirées. NE RIEN REDESSINER AU JUGÉ. Sur téléphone le volcan reste un
+  CÔNE entier (jamais une colonne étirée). Animaux au premier plan, donc pas à l'échelle. Aucun édifice religieux.
+  Le décor se recalcule à la hauteur de la page ; tous ses mouvements portent `.anim`.
 - 23/12/2026 (carte, les petits films) : idées de Gwenael. CIEL : vraie Voie lactée et 1 300 vraies étoiles
   autour du pôle Sud (`ciel-austral.js`, FABRIQUÉ par generer-ciel.py depuis d3-celestial, licence BSD-3 ;
   `voute` dans ui.js), un tour en 10 minutes, bords arrondis pour rester un dessin ; pas de Croix du Sud
