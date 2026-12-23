@@ -946,6 +946,22 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-aide [data-geste], .dc-aide [data-geste-faux] { cursor: pointer; }
 .dc-aide .consigne.dc-rappel { animation: perles-refus .28s ease-out; }
 .expression.dc-geste-attend { opacity: .45; }
+/* Les tuiles à toucher (24/12/2026) : à la place du pavé, le temps du geste. */
+.question.dc-touche-tuiles { position: relative; }
+.dc-touche-tuiles > .keypad, .dc-touche-tuiles > .dc-touches, .dc-touche-tuiles > .dc-aide > svg, .dc-touche-tuiles #validate { visibility: hidden !important; }
+.dc-tuiles { position: absolute; z-index: 2; }
+.dc-tuiles svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.dc-tuiles text { pointer-events: none; font-family: SplatLettres, Inter, "Segoe UI", sans-serif; }
+.dc-tuiles .tuile { transition: transform .5s cubic-bezier(.4, 0, .2, 1), opacity .3s; outline: none; -webkit-tap-highlight-color: transparent; }
+.dc-tuiles .a-toucher { cursor: pointer; }
+.dc-tuiles .halo { opacity: 0; }
+.dc-tuiles .choisie .halo, .dc-tuiles .tuile:focus-visible .halo { opacity: 1; }
+.dc-tuiles .nulle, .dc-tuiles .tuile:not(.a-toucher) { pointer-events: none; }
+.dc-tuiles .nulle { animation: dc-tuiles-vient .3s .25s both; }
+.dc-tuiles .s-en-va { opacity: 0; animation: none; transition: opacity .3s; }
+.dc-tuiles .sans-mouvement .tuile { transition: none; }
+@keyframes dc-tuiles-vient { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dc-tuiles .tuile, .dc-tuiles .s-en-va { transition: none; } .dc-tuiles .nulle { animation: none; } }
 .dc-aide svg { display: block; width: 100%; height: auto; }
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit
    pas au-delà de la taille des autres dessins quand la place s'ouvre. */

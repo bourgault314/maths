@@ -61,3 +61,35 @@ test("« On te montre » : les bords, 𝑥², les 𝑥, les nombres ; chaque cas
     assert.ok(etapes[3].phrase.endsWith(`= ${c < 0 ? "−" : ""}${Math.abs(c)}.`), `${calcul.texte} : ${etapes[3].phrase}`);
   }
 });
+
+test("réduire : l'élève range et annule les tuiles lui-même, quand il y en a peu", () => {
+  const attendu = {"L2-1": [0, 0], "L2-6": [0, 0]};
+  for (const cle of Object.keys(attendu)) {
+    for (const calcul of calculsDe(cle)) {
+      const facon = CORE.autresFaconsDe(calcul)[0];
+      if (!facon || facon.sorte !== "tuiles") continue;
+      const suite = CORE.etapesDeFacon(calcul, facon);
+      const geste = suite && suite.etapes[0].geste;
+      const compte = (termes, x, neg) => termes.filter(t => t.x === x && Boolean(t.neg) === neg).reduce((n, t) => n + t.nombre, 0);
+      const [xs, uns] = [true, false].map(x => [false, true].map(neg => compte(facon.termes, x, neg)));
+      const petit = Math.max(...xs, ...uns) <= 9 && Math.min(...xs) + Math.min(...uns) <= 4;
+      assert.equal(Boolean(geste), petit, calcul.texte);
+      attendu[cle][geste ? 0 : 1] += 1;
+      if (!geste) continue;
+      // Rien n'est donné : le geste ne se répond pas, les questions restent.
+      assert.equal(suite.etapes[0].reponse, null);
+      assert.equal(suite.gestes && suite.enBas, true);
+      const attendus = calcul.attendus || [calcul.reponse];
+      assert.equal(suite.etapes.length, 1 + attendus.length, calcul.texte);
+      // Ce qui reste sur le dessin est la réponse, sans une tuile de trop.
+      const reste = geste.reste.termes;
+      const signe = x => compte(reste, x, false) - compte(reste, x, true);
+      assert.equal(signe(true), xs[0] - xs[1], calcul.texte);
+      assert.equal(signe(false), uns[0] - uns[1], calcul.texte);
+      assert.equal(reste.length, [xs, uns].filter(([a, b]) => a !== b).length, calcul.texte);
+      assert.equal(Math.abs(signe(true)), Math.abs(attendus[0]), calcul.texte);
+      if (attendus.length > 1) assert.equal(Math.abs(signe(false)), Math.abs(attendus[1]), calcul.texte);
+    }
+    assert.ok(attendu[cle][0] > 20, `${cle} : ${attendu[cle]}`);
+  }
+});
