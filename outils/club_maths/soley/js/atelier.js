@@ -111,7 +111,7 @@ function lettreCase(i){
   if (total < 2) return '';
   return LETTRES_CASES[tient && i >= enMain.index ? i + 1 : i] || '';
 }
-function pluriel(n, mot){ return n + ' ' + mot + (n > 1 ? 's' : ''); }
+function pluriel(n, mot, plusieurs){ return n + ' ' + mot + ((plusieurs === undefined ? n > 1 : plusieurs) ? 's' : ''); }
 
 function echapper(t){
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -359,6 +359,7 @@ function dessinerPlateau(){
   }
   sv.innerHTML = s;
   majEtat(sim);
+  perimerMesure();
 }
 
 /* Le diagnostic du jeu, sous le plateau, pendant la construction : ce que la
@@ -1108,6 +1109,80 @@ function obstaclesAuJeu(){
   return pb;
 }
 
+/* ===================== Mesurer la difficulté (23/12/2026) =====================
+   Le solveur de l'atelier des élèves, avec le même budget : un même niveau reçoit
+   le même verdict des deux côtés. Il tourne dans un Worker (sa propre copie du
+   moteur) ; sans Worker, dans la page, en rendant `cur` et `state.placed`. */
+const MESURE_BUDGET = 150000, MESURE_DELAI = 12000;
+let mesureCle = null, mesureTravail = null;
+function cleMesure(){
+  return JSON.stringify([D.cols, D.rows, D.suns, D.targets, D.rocks, D.fruits, D.gates, D.fixed, D.tools]);
+}
+/* Le verdict ne décrit que le niveau mesuré : au moindre changement il s'en va. */
+function perimerMesure(){
+  if (mesureCle === null || mesureCle === cleMesure()) return;
+  if (mesureTravail) mesureTravail.terminate();
+  mesureTravail = null; mesureCle = null;
+  $('atmesure').innerHTML = '';
+}
+function mesurerNiveau(){
+  reposerSiTenu();
+  if (mesureTravail) return;
+  const pb = obstaclesAuJeu();
+  if (pb.length){ messages(pb, 'aterr'); return; }
+  const cle = mesureCle = cleMesure();
+  const niveau = JSON.parse(JSON.stringify(D));
+  $('atmesure').innerHTML = '<p>Le mesureur essaie ton niveau…</p><progress max="1" value="0"></progress>';
+  const fin = function(m){
+    if (mesureCle !== cle) return;
+    mesureTravail = null;
+    $('atmesure').innerHTML = m ? verdictMesure(m) : '<p>La mesure n’a pas marché. Touche « Mesurer » pour réessayer.</p>';
+  };
+  const ici = function(){
+    if (mesureCle !== cle) return;
+    const attente = setTimeout(function(){
+      const memCur = cur, memPlaced = state.placed;
+      let m = null;
+      try { m = SOLVEUR_ELEVE.mesurer(niveau, { budget: 30000, delai: 4000 }); } catch (e) { m = null; }
+      cur = memCur; state.placed = memPlaced;
+      fin(m);
+    }, 30);
+    mesureTravail = { terminate: function(){ clearTimeout(attente); } };
+  };
+  let w = null;
+  try { w = new Worker('soley/js/solveur-worker.js'); } catch (e) { w = null; }
+  if (!w) return ici();
+  mesureTravail = w;
+  w.onmessage = function(ev){
+    if (ev.data.type === 'progres'){
+      const p = $('atmesure').querySelector('progress');
+      if (p && mesureCle === cle) p.value = Math.min(1, ev.data.n / MESURE_BUDGET);
+    } else {
+      w.terminate();
+      if (ev.data.type === 'fin') fin(ev.data.mesure); else ici();
+    }
+  };
+  w.onerror = function(){ w.terminate(); ici(); };
+  w.postMessage({ niveau: niveau, budget: MESURE_BUDGET, delai: MESURE_DELAI });
+}
+function verdictMesure(m){
+  const d = m.difficulte;
+  if (!m.G) return m.debord
+    ? '<p><b class="cran c3">Redoutable</b> ou impossible</p><p>Le mesureur s’est arrêté après ' + nombre(m.E) +
+      ' essais sans trouver de solution. Gagne-le toi-même pour être sûr qu’il est possible.</p>'
+    : '<p><b>Aucune solution trouvée</b></p><p>Le mesureur a fait le tour des ' + nombre(m.E) +
+      ' poses utiles : ce niveau semble impossible.</p>';
+  const notes = m.conseils.slice();
+  if (D.fruits.length && !m.Gtout)
+    notes.push(m.debord ? 'Aucune solution trouvée ne ramasse tous les fruits.' : 'Aucune solution ne ramasse tous les fruits : le 2e soleil est impossible.');
+  return '<p><b class="cran c' + d.cran + '">' + d.mot + '</b> comme « ' + echapper(d.comme) + ' »</p>' +
+    '<p>En posant les pièces au hasard, il faut environ ' + pluriel(nombre(Math.max(1, Math.round(m.Rth))), 'essai', m.Rth >= 1.5) + '. ' +
+    (m.debord ? 'La plus courte solution trouvée prend ' : 'Il faut au moins ') + pluriel(m.prof, 'pièce') + '.</p>' +
+    (m.debord ? '<p>Mesure arrêtée avant la fin : c’est une estimation.</p>' : '') +
+    (notes.length ? '<ul>' + notes.map(function(c){ return '<li>' + c + '</li>'; }).join('') + '</ul>' : '');
+}
+function nombre(n){ return n.toLocaleString('fr-FR'); }
+
 function ongletActif(nom){
   $('atongatelier').setAttribute('aria-pressed', String(nom === 'atelier'));
   $('atongjouer').setAttribute('aria-pressed', String(nom === 'jouer'));
@@ -1532,6 +1607,7 @@ $('atdefi').addEventListener('change', function(){ reglerGarde('defi', $('atdefi
   $('at' + k).addEventListener('change', function(){ reglerGarde(k, $('at' + k).value); });
 });
 
+$('atmesurer').addEventListener('click', mesurerNiveau);
 $('atbrouillons').addEventListener('click', listeBrouillons);
 $('atcharger').addEventListener('click', listeNiveauxDuJeu);
 /* Changer de niveau : la dernière retouche de l'ancien est écrite d'abord. */

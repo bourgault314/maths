@@ -1068,6 +1068,9 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   Des boutons 1/2, 1/3… ont été essayés puis RETIRÉS (« je préférais ça ») : ne pas les refaire.
   Ajouté : « Défi et points de cours » (`defi`, `intro`, `cours`, `coursFruits`) dans la fiche du
   niveau ; `dec`, `coursSiAbsent` et `solB` restent seulement conservés.
+- Professeur : bouton « Mesurer » (`mesurerNiveau`, atelier.js) — le solveur et le budget de
+  l'atelier élève (150 000 nœuds ou 12 s, Worker), donc le même verdict ; il s'efface dès que
+  le plateau ou la boîte change.
 - Élève : fruits marqués et palissades, ouverts par la canne OU la forêt (l'élève peut sauter la
   canne) ; `?classe` ouvre tout. Lien, toujours format v1 : fruit `[x,y]` ou `[x,y,n,d]`,
   maison `[x,y,n,d]` ou `[x,y,n,d,porte]`.
