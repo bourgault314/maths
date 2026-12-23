@@ -6884,7 +6884,7 @@
         etapes: [["5 × ? = 20", 4], ["20 = ? × 5", 4]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
         retenir: {outil: "points", rangees: 7, parRangee: 4, colonnes: true},
-        bilan: "4 × 7 = 7 × 4 = 28. Dans 28, il y a 7 fois 4. Il y a aussi 4 fois 7."
+        bilan: "4 × 7 = 7 × 4 = 28. Dans 28, il y a 7 fois 4, et aussi 4 fois 7."
       })
     },
     {
@@ -6903,7 +6903,7 @@
         etapes: [["6 × ? = 54", 9], ["54 = ? × 6", 9]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
         retenir: {outil: "points", rangees: 7, parRangee: 8, colonnes: true},
-        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8. Il y a aussi 8 fois 7."
+        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8, et aussi 8 fois 7."
       })
     },
     // Lot V2 : les bases, à la fin du module (les identifiants ne bougent
@@ -18272,13 +18272,13 @@
     apprends: apprendsSansManip({
       fiche: M4,
       represente: faitCalcul("M4", 0, "division", 3, 7),
-      ecris: faitCalcul("M4", 0, "division", 6, 9),
+      ecris: faitCalcul("M4", 0, "division", 4, 8),
       consigne: "Dans 21, combien de fois 3\u00a0?",
-      consigneEcris: "54 ÷ 6 : combien de fois 6 dans 54 ?",
-      etapes: [["6 × ? = 54", 9], ["54 ÷ 6 = ?", 9]],
+      consigneEcris: "32 ÷ 4 : combien de fois 4 dans 32 ?",
+      etapes: [["4 × ? = 32", 8], ["32 ÷ 4 = ?", 8]],
       dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
       retenir: {outil: "points", rangees: 7, parRangee: 3, colonnes: true},
-      bilan: "21 ÷ 3 = 7, car 7 × 3 = 21. Dans 21, il y a 7 fois 3."
+      bilan: "7 × 3 = 21. Dans 21, il y a 7 fois 3 : 21 ÷ 3 = 7."
     })
   });
 

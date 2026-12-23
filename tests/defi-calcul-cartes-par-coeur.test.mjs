@@ -90,8 +90,8 @@ test("les étoiles par cœur ont une carte par fait, de 5 à 11", () => {
   });
 });
 
-test("les tables dans l'autre sens : 8 cartes, 8 faits différents, ÷ et nombre manquant", () => {
-  for (const cle of ["M4-1", "M4-2"]) for (let g = 1; g <= 60; g += 1) {
+test("les tables dans l'autre sens : 8 cartes, 8 faits différents ; nombre manquant au CE1, ÷ au CE2", () => {
+  for (const cle of ["M4-1", "M4-2", "M4-10"]) for (let g = 1; g <= 60; g += 1) {
     const cartes = Object.values(TYPES.cartesDe(cle, reserveDe(cle, g), alea(g)));
     assert.equal(cartes.length, 8);
     const faits = cartes.map(calculs => {
@@ -100,7 +100,7 @@ test("les tables dans l'autre sens : 8 cartes, 8 faits différents, ÷ et nombre
       return [...f][0];
     });
     assert.equal(new Set(faits).size, 8);
-    assert.equal(cartes.filter(calculs => calculs[0].texte.includes("÷")).length, 2);
+    assert.equal(cartes.filter(calculs => calculs[0].texte.includes("÷")).length, cle === "M4-10" ? 8 : 0);
   }
 });
 
