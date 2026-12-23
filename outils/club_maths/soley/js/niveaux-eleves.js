@@ -9,12 +9,12 @@
    Deux chemins :
    · L'ÉLÈVE À CODE : l'atelier ne charge jamais le suivi de classe. Il pose le
      niveau dans l'onglet et revient au JEU, qui sait qui joue (« C'est toujours
-     toi ? » comprise) et l'envoie. Ses niveaux envoyés se voient sous le lagon.
+     toi ? » comprise) et l'envoie. Ses niveaux envoyés se voient dans « Mes niveaux », sous l'eau.
    · LE VISITEUR du site : l'atelier envoie lui-même, sans code ni prénom.
 
-   Chargé par soley.html (le coin sous le lagon) et par l'atelier (les dessins,
+   Chargé par soley.html (la page sous l'eau, sous-marin.js) et par l'atelier (les dessins,
    l'envoi du visiteur). Le serveur injoignable, pas encore mis à jour ou lent :
-   le coin ne montre rien, le jeu ne change pas.
+   la page le dit simplement, le jeu ne change pas.
    ===================================================================== */
 var NiveauxEleves = (function(){
 
@@ -23,8 +23,7 @@ var NiveauxEleves = (function(){
   /* Dans l'onglet seulement : ce que l'atelier doit savoir de l'élève (sa case,
      les mondes qu'il a réussis) et le niveau qu'il veut proposer. */
   var CLE_ELEVE = 'soley-atelier-eleve', CLE_ENVOI = 'soley-niveau-a-proposer', CLE_CODE = 'mathsgo-suivi-code';
-  var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
-  var MONTRES = 4;
+  var PAR_PAGE = 24;
   var PANNE = 'Le serveur ne répond pas. Réessaie dans un instant.';
 
   function onglet(){ try { return window.sessionStorage; } catch (e) { return null; } }
@@ -99,8 +98,8 @@ var NiveauxEleves = (function(){
     });
   }
 
-  /* ---------- Côté jeu : le coin sous le lagon ---------- */
-  var coin = null, code = '', niveaux = [], miens = null, places = null, tout = false, message = null, enCours = false;
+  /* ---------- Côté jeu : la page sous l'eau ---------- */
+  var coin = null, code = '', niveaux = [], miens = null, places = null, montres = PAR_PAGE, message = null, enCours = false;
 
   function el(balise, classe, texte){
     var n = document.createElement(balise);
@@ -115,19 +114,18 @@ var NiveauxEleves = (function(){
   }
   function image(n){ var s = el('span', 'dessin'); s.innerHTML = dessin(n.dessin); return s; }
 
-  function carte(n){
+  /* Une bulle : le dessin, le titre, un mot dessous ; elle ouvre le niveau dans l'atelier. */
+  function bulle(n, classe, mot){
     var a = el('a', 'niveau');
     a.href = 'soley-atelier-eleve.html#n=' + n.code;
     a.append(image(n), el('b', '', n.titre));
-    if (typeof n.auteur === 'string' && n.auteur) a.append(el('small', '', 'de ' + n.auteur));
-    var d = DIFFICULTES[n.difficulte] ? n.difficulte : 0;
-    a.append(el('span', 'cran c' + d, DIFFICULTES[d]));
+    if (mot) a.append(el('small', classe, mot));
     return a;
   }
+  function carte(n){ return bulle(n, '', typeof n.auteur === 'string' && n.auteur ? 'de ' + n.auteur : ''); }
   var ETATS = { attente: ['Ton prof va le regarder', 'attend'], classe: ['✓ Accepté', 'oui'], refuse: ['Pas retenu : change-le et renvoie-le', 'non'] };
-  function ligneMienne(n){
-    var e = ETATS[n.etat] || ETATS.attente, li = el('li'), mots = el('span', 'mots');
-    mots.append(el('b', '', n.titre), el('small', e[1], e[0]));
+  function mienne(n){
+    var e = ETATS[n.etat] || ETATS.attente, boite = el('div', 'place');
     var retirer = el('button', 'retirer', '✕');
     retirer.type = 'button';
     retirer.setAttribute('aria-label', 'Enlever « ' + n.titre + ' »');
@@ -135,8 +133,14 @@ var NiveauxEleves = (function(){
       if (enCours || !confirm('Enlever « ' + n.titre + ' » ?' + (n.etat === 'classe' ? ' Les autres élèves ne pourront plus y jouer.' : ''))) return;
       agir({ action: 'enlever', id: n.id, code: code }, null);
     });
-    li.append(image(n), mots, retirer);
-    return li;
+    boite.append(bulle(n, e[1], e[0]), retirer);
+    return boite;
+  }
+  function bouton(texte, action){
+    var b = el('button', 'tous', texte);
+    b.type = 'button';
+    b.addEventListener('click', action);
+    return b;
   }
 
   function dessiner(){
@@ -144,48 +148,33 @@ var NiveauxEleves = (function(){
     var liste = coin.querySelector('.liste'), boite = coin.querySelector('.miens');
     liste.replaceChildren(); boite.replaceChildren();
     if (niveaux.length){
-      liste.append(el('h2', '', 'Les niveaux des élèves'), el('p', '', 'Inventés et gagnés par des élèves comme toi.'));
       var rangee = el('div', 'rangee');
-      (tout ? niveaux : niveaux.slice(0, MONTRES)).forEach(function(n){ rangee.append(carte(n)); });
+      niveaux.slice(0, montres).forEach(function(n){ rangee.append(carte(n)); });
       liste.append(rangee);
-      if (!tout && niveaux.length > MONTRES){
-        var plus = el('button', 'tous', 'Voir les ' + niveaux.length + ' niveaux');
-        plus.type = 'button';
-        plus.addEventListener('click', function(){
-          tout = true; dessiner();
-          var suite = coin.querySelectorAll('.niveau')[MONTRES];
-          if (suite) suite.focus({ preventScroll: true });
-        });
-        liste.append(plus);
-      }
-    }
+      if (niveaux.length > montres) liste.append(bouton('Voir la suite', function(){
+        var avant = montres;
+        montres += PAR_PAGE; dessiner();
+        var suite = coin.querySelectorAll('.liste .niveau')[avant];
+        if (suite) suite.focus({ preventScroll: true });
+      }));
+    } else liste.append(el('p', 'vide', 'Aucun niveau d’élève pour l’instant.'));
     if (message){
       var m = el('p', 'message ' + (message.ok ? 'oui' : 'non'), message.texte);
       m.setAttribute('role', 'status');
       boite.append(m);
-      if (message.encore){
-        var b = el('button', 'tous', 'Réessayer');
-        b.type = 'button';
-        b.addEventListener('click', proposer);
-        boite.append(b);
-      }
+      if (message.encore) boite.append(bouton('Réessayer', proposer));
     }
-    if (miens && miens.length){
-      boite.append(el('h3', '', 'Tes niveaux envoyés à ton prof'));
-      if (places !== null) boite.append(el('p', '', 'Il te reste ' + places + (places > 1 ? ' places' : ' place') + ' sur 10.'));
-      var ul = el('ul');
-      miens.forEach(function(n){ ul.append(ligneMienne(n)); });
-      boite.append(ul);
-    }
-    boite.hidden = !boite.childNodes.length;
+    if (miens){
+      if (places !== null) boite.append(el('p', 'places', places > 0 ? 'Il te reste ' + places + (places > 1 ? ' places' : ' place') + ' sur 10.' : 'Tes 10 places sont prises.'));
+      var r = el('div', 'rangee');
+      miens.forEach(function(n){ r.append(mienne(n)); });
+      for (var i = 0; i < Math.min(10, places || 0); i += 1){ var p = el('span', 'libre'); p.setAttribute('aria-hidden', 'true'); r.append(p); }
+      boite.append(r);
+    } else if (!message) boite.append(el('p', 'vide', 'Tes niveaux n’ont pas pu être chargés.'));
     majCoin();
   }
-  /* Rien à montrer (ni niveau, ni bouton « Crée ton niveau ») : pas de bande vide. */
-  function majCoin(){
-    if (!coin) return;
-    var creer = document.getElementById('homecreer');
-    coin.hidden = !niveaux.length && coin.querySelector('.miens').hidden && (!creer || creer.hidden);
-  }
+  /* Le médaillon et les onglets : « Mes niveaux » seulement sous un code. */
+  function majCoin(){ if (coin) SousMarin.maj(niveaux.length, Boolean(code)); }
 
   function rangerMiens(r){
     if (r.code === 200 && r.json.ok){ miens = propres(r.json.niveaux); places = Number.isInteger(r.json.places) ? r.json.places : null; return true; }
@@ -211,20 +200,21 @@ var NiveauxEleves = (function(){
     if (!code || !moi || envoi.case !== moi.case){ ecrire(CLE_ENVOI, null); return; }
     message = { ok: true, texte: 'Ton niveau part…' };
     dessiner();
-    coin.scrollIntoView({ block: 'center' });
+    SousMarin.ouvrir('miens');
     agir({ action: 'envoyer', niveau: envoi.niveau, code: code }, 'Ton niveau est envoyé ! Ton prof va y jouer.').then(function(r){
       if (r.code && r.code < 500 && r.code !== 429) ecrire(CLE_ENVOI, null);
       else { message.encore = true; dessiner(); }
-      coin.scrollIntoView({ block: 'center' });
     });
   }
 
   /* `options` : { suivi : l'habillage du suivi (ou null), mondes() : les mondes réussis } */
   function lancer(options){
-    /* le mode classe (le professeur projette) ne demande rien au serveur */
-    if (typeof modeClasse !== 'undefined' && modeClasse) return;
+    /* le monde sous-marin est toujours ouvert ; en mode classe (le professeur projette),
+       rien n'est demandé au serveur */
     coin = document.getElementById('homecoin');
     if (!coin) return;
+    dessiner();
+    if (typeof modeClasse !== 'undefined' && modeClasse) return;
     var suivi = options.suivi;
     var charger = function(){
       var pour = code;

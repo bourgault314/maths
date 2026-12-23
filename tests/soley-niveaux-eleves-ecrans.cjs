@@ -6,8 +6,8 @@
 //     victoire), propose un niveau depuis l'atelier, sans y taper son prénom ;
 //  3. le professeur voit les deux dans sa boîte, accepte l'un, refuse l'autre
 //     (deux touchers), et lit le tableau des niveaux, sans prénom ;
-//  4. le niveau accepté est sous le lagon et se joue ;
-//  5. serveur muet : ni coin, ni bouton « Proposer ».
+//  4. le niveau accepté est sous l'eau (sous-marin) et se joue ;
+//  5. serveur muet : le monde sous-marin s'ouvre, vide ; pas de bouton « Proposer ».
 // Hors CI (il faut php) :  node tests/soley-niveaux-eleves-ecrans.cjs
 // Captures : SORTIE=<dossier> ; CHROMIUM_EXECUTABLE_PATH pour un Chrome à soi.
 "use strict";
@@ -118,6 +118,7 @@ async function demarrer() {
     assert.deepEqual([n.e, n.t], cout, "rejouer ne change plus rien");
     await page.evaluate(() => { idxMonde("lagon").forEach(i => SUIVI.noter("victoire", lvId(i), {fruits: 0, pieces: 3})); rechargerSauvegarde(); });
     await page.waitForTimeout(1500);
+    await page.click("#hometotsub");
     await page.click("#homecreer");
     await page.waitForFunction(() => document.getElementById("eltabpartager"));
     await page.evaluate(d => localStorage.setItem("soley-mes-niveaux:" + JSON.parse(sessionStorage.getItem("soley-atelier-eleve")).case, JSON.stringify(d)), plateau([6, 4]));
@@ -127,7 +128,9 @@ async function demarrer() {
     await photo(page, "2-eleve");
     await page.click("#elproposer");
     await page.waitForURL(/soley\.html/);
-    await page.waitForFunction(() => /La cascade endormie/.test(document.getElementById("homecoin").textContent), null, {timeout: 15000});
+    await page.waitForFunction(() => /La cascade endormie/.test(document.querySelector("#eaux.active .miens:not([hidden])")?.textContent || ""), null, {timeout: 15000});
+    await photo(page, "2b-mes-niveaux");
+    assert.equal(await page.locator("#homecoin .libre").count(), 9, "neuf places libres");
 
     // 3. Le professeur.
     const prof = await fenetre("prof", {viewport: {width: 1366, height: 768}, depart: j => sessionStorage.setItem("mathsgo-suivi-jeton", j), donnees: s.jeton});
@@ -156,9 +159,11 @@ async function demarrer() {
 
     // 4. Sous le lagon, et il se joue.
     await page.reload();
-    await page.waitForSelector("#homecoin .niveau", {timeout: 15000});
+    await page.waitForFunction(() => /1 niveau à essayer/.test(document.getElementById("plongermot").textContent), null, {timeout: 15000});
+    await page.click("#plonger");
+    await page.waitForSelector("#homecoin .liste .niveau", {timeout: 15000});
     await photo(page, "5-coin");
-    await page.click("#homecoin .niveau");
+    await page.click("#homecoin .liste .niveau");
     await page.waitForURL(/soley-atelier-eleve\.html/);
     await page.waitForFunction(() => /Léa/.test(document.getElementById("elbandeau").textContent));
 
@@ -166,7 +171,13 @@ async function demarrer() {
     page = await fenetre("muet", {muet: true, depart: visiteur, donnees: {save, niveaux: plateau([6, 0])}});
     await page.goto(SITE + "soley.html");
     await page.waitForTimeout(1000);
-    assert.equal(await page.locator("#homecoin .niveau").count(), 0);
+    await page.click("#hometotsub");
+    assert.equal(await page.locator("#homecoin .liste .niveau").count(), 0);
+    assert.equal(await page.locator("#homecoin .vide").first().isVisible(), true, "serveur muet : la page s'ouvre quand même");
+    assert.equal(await page.locator("#homecoin .onglets").isVisible(), false, "sans code, pas de « Mes niveaux »");
+    assert.equal(await page.locator("#homecreer").isVisible(), true);
+    await page.click("#remonter");
+    assert.equal(await page.locator("#plonger").isVisible(), true);
     await page.goto(SITE + "soley-atelier-eleve.html");
     await page.click("#eltabpartager");
     await page.waitForFunction(() => !document.getElementById("elcreer").disabled || document.getElementById("elmanque"), null, {timeout: 30000});
