@@ -96,7 +96,9 @@
     ARBRES.set(source, arbre);
     return arbre;
   }
-  const arrondi = v => Math.round(v * 1e9) / 1e9;
+  // Un nombre décimal débarrassé de l'erreur de l'ordinateur ; un tiers reste
+  // un tiers (arrondi, 15 − 15 × 2/3 donnait 4,999999995, et 5 était refusé).
+  const arrondi = v => { const net = Math.round(v * 1e6) / 1e6; return Math.abs(net - v) < 1e-9 * Math.max(1, Math.abs(v)) ? net : v; };
   const OPERATIONS = Object.freeze({
     "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => a / b,
     "~": (a, b) => Math.floor(a / b + 1e-9), "%": (a, b) => a - b * Math.floor(a / b + 1e-9), "^": (a, b) => Math.ceil(a / b - 1e-9)

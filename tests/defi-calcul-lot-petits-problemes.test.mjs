@@ -1,0 +1,193 @@
+// Lot « les petits problèmes » de Défi calcul (23/12/2026) : quatorze étoiles
+// du CE2 à la 3e (O3 à O9), un énoncé à lire et un calcul de tête. Demandes de
+// Gwenaël : des énoncés très variés, « il ne faut pas qu'un élève puisse y
+// arriver par mémoire du problème », les types un par un dans J'apprends et
+// mélangés dans « Je tente ». Version 36 : la liste `v`, ce que l'élève a déjà
+// vu, type par type.
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+
+const require = createRequire(import.meta.url);
+const lire = chemin => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
+const PB = require("../outils/calcul_mental/defi_calcul_problemes.js");
+const CORE = globalThis.MATHSGO_DEFI_CALCUL_CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
+const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
+const PAGE = lire("outils/calcul_mental/defi_calcul_modules.html");
+
+const HISTOIRES = PB.cles.flatMap(cle => PB.etoile(cle).types.flatMap((type, t) => type.histoires.map(h => ({cle, t, h}))));
+const TOUS = HISTOIRES.flatMap(({cle, t, h}) => h.versions.flatMap((version, v) => version.tirages.map((_, j) => ({cle, t, h, v, e: PB.enonce(h.n, v, j)}))));
+const rejouer = v => JSON.parse(JSON.stringify(v));
+
+test("quatorze étoiles, trois ou quatre types, seize histoires par type au moins, deux versions chacune", () => {
+  assert.deepEqual(PB.cles, ["O3-1", "O3-2", "O3-3", "O4-1", "O4-2", "O5-1", "O5-2", "O6-1", "O6-2", "O7-1", "O7-2", "O8-1", "O8-2", "O9-1"]);
+  PB.cles.forEach(cle => {
+    const types = PB.etoile(cle).types;
+    assert.ok(types.length === 3 || types.length === 4, cle);
+    types.forEach(type => assert.ok(type.histoires.length >= (types.length === 3 ? 18 : 16), `${cle}, ${type.nom}`));
+    assert.equal(CORE.niveauDe(cle).niveau.palier, PB.ETAGES[cle.split("-")[0]]);
+  });
+  HISTOIRES.forEach(({h}) => assert.equal(h.versions.length, 2, `P${h.n}`));
+  assert.equal(new Set(HISTOIRES.map(({h}) => h.n)).size, HISTOIRES.length, "un numéro, une histoire");
+});
+
+test("chaque énoncé : des nombres partout, une réponse que l'appli accepte, une correction sans nombre à rallonge", () => {
+  const fautes = [];
+  TOUS.forEach(({e}) => {
+    const c = CORE.calculDuProbleme(e.court);
+    if (/NaN|undefined|Infinity|[{}]/.test(e.texte + e.correction + e.rappel)) fautes.push(`${e.court} : ${e.texte}`);
+    if (!Number.isFinite(e.resultat)) fautes.push(`${e.court} : ${e.resultat}`);
+    // (« 7/12 » : une fraction s'écrit en fraction.)
+    const ecrit = typeof c.ecrite === "string" && c.ecrite ? c.ecrite : CORE.ecrireReponse(c, c.reponse);
+    if (!CORE.estJuste(c, CORE.lireReponseDe(c, ecrit), ecrit)) fautes.push(`${e.court} : « ${ecrit} » refusé`);
+    if (/,\d{3}/.test(e.correction)) fautes.push(`${e.court} : ${e.correction}`);
+  });
+  assert.deepEqual(fautes, []);
+  assert.equal(new Set(TOUS.map(({e}) => e.texte)).size, TOUS.length, "jamais deux fois le même texte");
+});
+
+test("chaque énoncé a son schéma, et l'aide n'est pas la correction", () => {
+  HISTOIRES.forEach(({h}) => [0, 1].forEach(v => {
+    const c = CORE.calculDuProbleme(`P${h.n};${v + 1};1`);
+    const aide = AIDES.dessinerImage(CORE.aideDe(c));
+    const image = AIDES.dessinerImage(CORE.imageDe(c));
+    assert.match(aide, /^<svg/, c.texte);
+    assert.doesNotMatch(aide + image, /NaN|undefined/, c.texte);
+  }));
+});
+
+test("la mémoire ne suffit pas : le calcul d'une version, refait sur l'autre avec les nombres à la même place, tombe à côté", () => {
+  const ordre = version => [...new Set([...version.enonce.join(" ").matchAll(/\{([a-z])[^}]*\}/g)].map(m => m[1]))];
+  const fautes = [];
+  HISTOIRES.forEach(({h}) => [[0, 1], [1, 0]].forEach(([i, k]) => {
+    const [a, b] = [h.versions[i], h.versions[k]];
+    const [A, B] = [ordre(a), ordre(b)];
+    // (Une réponse oui ou non se juge autrement.)
+    if (a.oui !== undefined || a.ouiNon !== undefined || A.length !== B.length) return;
+    const place = Object.fromEntries(A.map((l, x) => [l, B[x]]));
+    const appris = a.calcul.replace(/\b[a-z]\b/g, l => place[l] || l);
+    const memes = b.tirages.filter(tirage => {
+      const nombres = Object.fromEntries([...b.nombres].map((l, x) => [l, tirage[x]]));
+      try { return Math.abs(PB.evalue(appris, nombres) - PB.evalue(b.calcul, nombres)) < 1e-6; } catch (_) { return false; }
+    });
+    if (memes.length >= 2) fautes.push(`P${h.n} : ${a.calcul} et ${b.calcul}`);
+  }));
+  // (823 et 832 : la question d'une des versions se répond par oui ou non.)
+  assert.deepEqual([...new Set(fautes.map(f => f.match(/\d+/)[0]))].filter(n => !["823", "832"].includes(n)), []);
+});
+
+test("le paquet : toutes les histoires d'un type avant d'en revoir une, puis l'autre version et d'autres nombres", () => {
+  PB.cles.forEach(cle => PB.typesDe(cle).forEach((_, type) => {
+    const k = PB.combien(cle, type);
+    [1, 77, 4123456789].forEach(eleve => {
+      const cartes = Array.from({length: 4 * k}, (_, i) => PB.carte(cle, type, i, eleve));
+      const parHistoire = new Map();
+      cartes.forEach((e, i) => { parHistoire.set(e.n, [...(parHistoire.get(e.n) || []), {i, e}]); });
+      for (let tour = 0; tour < 4; tour += 1) assert.equal(new Set(cartes.slice(tour * k, (tour + 1) * k).map(e => e.n)).size, k, `${cle}, type ${type}, tour ${tour}`);
+      parHistoire.forEach(vues => vues.slice(1).forEach(({e}, i) => {
+        assert.notEqual(e.v, vues[i].e.v, `${e.court} : l'autre version`);
+        assert.notEqual(e.j, vues[i].e.j, `${e.court} : d'autres nombres`);
+      }));
+    });
+  }));
+});
+
+test("« Je tente » : huit problèmes, sept justes, tous les types, huit histoires, jamais deux fois le même type à la suite", () => {
+  PB.cles.forEach(cle => {
+    const T = PB.typesDe(cle).length;
+    const regle = P.compteDeTentative ? CORE.regleDeTentative && CORE.regleDeTentative(cle) : null;
+    if (regle) assert.deepEqual([regle.calculs, regle.justes], [8, 7], cle);
+    for (let graine = 1; graine <= 40; graine += 1) {
+      const serie = CORE.genererTentative(cle, {graine});
+      const lus = serie.map(c => CORE.problemeLu(c.texte));
+      assert.equal(serie.length, 8, cle);
+      assert.equal(new Set(lus.map(e => e.n)).size, 8, `${cle} : huit histoires`);
+      assert.equal(new Set(lus.map(e => e.type)).size, T, `${cle} : tous les types`);
+      lus.slice(1).forEach((e, i) => assert.notEqual(e.type, lus[i].type, `${cle}, graine ${graine}`));
+    }
+  });
+});
+
+test("version 35 → 36 : le parcours d'un élève est relu sans rien perdre", () => {
+  // Une progression écrite par le moteur de la version 35 (la référence du lot
+  // « mots et opérations », tous les modules, toutes les listes).
+  const ancien = JSON.parse(lire("_serveur/tests/parcours-version-35-defi-calcul.json"));
+  assert.equal(ancien.version, 35);
+  const lu = rejouer(P.normaliserParcours(rejouer(ancien)));
+  assert.equal(lu.version, 36);
+  Object.keys(ancien.modules).forEach(id => assert.deepEqual(lu.modules[id], ancien.modules[id], `${id} : boîtes, dates, compteurs, marques`));
+  assert.deepEqual(Object.keys(lu.modules).filter(id => !(id in ancien.modules)), [], "aucune étoile neuve inventée");
+  ["epoque", "seances", "journal", "jours", "ceintures", "paliers", "rates", "gestes", "carnet", "points"].forEach(champ => assert.deepEqual(lu[champ], ancien[champ], champ));
+  // Le remplissage d'une ceinture ne recule jamais.
+  ancien.quarts.forEach((q, i) => assert.ok(lu.quarts[i] >= q, `ceinture ${i + 1}`));
+  // Relu une deuxième fois, rien ne bouge.
+  assert.deepEqual(rejouer(P.normaliserParcours(rejouer(lu))), lu);
+  // Et par la réception du serveur.
+  const recu = P.recevoir(P.creerParcours(), rejouer(ancien), {aujourdhui: "2026-12-23"});
+  Object.keys(ancien.modules).forEach(id => assert.deepEqual(rejouer(recu.parcours.modules[id]), ancien.modules[id], `${id}, reçu du serveur`));
+});
+
+test("version 35 → 36 : une ceinture gagnée reste gagnée, une ceinture qui se remplissait ne recule pas", () => {
+  Object.entries(P.ETAGES_35).forEach(([etage, cles]) => {
+    const k = Number(etage) - 1;
+    const ancien = {version: 35, modules: {}, ceintures: []};
+    const tenir = n => { cles.slice(0, n).forEach(cle => {
+      const [id, numero] = cle.split("-");
+      const taille = P.NIVEAUX_35[id];
+      const m = ancien.modules[id] = ancien.modules[id] || {vu: "2026-12-01", b: Array(taille).fill(0), e: Array(taille).fill(null), a: Array(taille).fill(0)};
+      m.b[Number(numero) - 1] = 3;
+      m.e[Number(numero) - 1] = "2026-12-30";
+    }); };
+    // Exactement la moitié, puis les trois quarts des étoiles de la version 35.
+    [[.5, 2], [.75, 3]].forEach(([part, quart]) => {
+      ancien.modules = {};
+      tenir(Math.ceil(cles.length * part));
+      assert.ok(P.normaliserParcours(rejouer(ancien)).quarts[k] >= quart, `étage ${etage}, ${part}`);
+    });
+    const gagnee = Object.assign(rejouer(ancien), {ceintures: Array.from({length: 11}, (_, i) => (i === k ? "2026-12-01" : null))});
+    assert.equal(P.normaliserParcours(gagnee).ceintures[k], "2026-12-01");
+  });
+});
+
+test("ce que l'élève a déjà vu : quatre compteurs par étoile, réunis entre deux appareils", () => {
+  const neuf = P.creerParcours();
+  const suite = (p, cartes) => P.appliquerPaquet(p, {module: "O3", niveau: 1, cartes}).parcours;
+  const a = suite(neuf, [{type: 0, compteur: 7}, {type: 2, compteur: 33}]);
+  const b = suite(neuf, [{type: 0, compteur: 9}, {type: 3, compteur: 1023}]);
+  assert.deepEqual([...P.paquetDe(rejouer(P.fusionner(a, b)), "O3", 1)], [9, 0, 33, 1023]);
+  assert.deepEqual([...P.paquetDe(rejouer(P.fusionner(b, a)), "O3", 1)], [9, 0, 33, 1023]);
+  assert.deepEqual([...P.paquetDe(P.normaliserParcours(rejouer(a)), "O3", 1)], [7, 0, 33, 0]);
+  // Une étoile qui n'est pas un problème n'a pas de liste `v`.
+  Object.entries(rejouer(P.normaliserParcours(a)).modules).forEach(([id, m]) => assert.equal("v" in m, P.PAQUETS.modules.includes(id), id));
+  P.PAQUETS.modules.forEach(id => assert.match(lire("_serveur/public/lib/applis.php"), new RegExp(`\\|${id}[|)]`), `${id} : connu du serveur`));
+});
+
+test("le carnet d'erreurs : un problème raté garde son énoncé, la réponse donnée et la bonne", () => {
+  TOUS.filter((_, i) => i % 7 === 0).forEach(({cle, e}) => {
+    const c = CORE.calculDuProbleme(e.court);
+    const [module, niveau] = cle.split("-");
+    const juste = CORE.ecrireReponse(c, c.reponse);
+    const p = P.noterRate(P.creerParcours(), {module, niveau: Number(niveau), texte: c.texte, ecrit: juste, attendue: juste, activite: P.ACTIVITES.tente}, {aujourdhui: "2026-12-23", minute: 600});
+    const [ligne] = P.ratesDe(p.rates);
+    assert.equal(ligne.texte, c.texte);
+    assert.ok(ligne.attendue, e.court);
+    assert.equal(ligne.donnee.replace(/\s/g, ""), ligne.attendue.replace(/\s/g, ""), e.court);
+  });
+});
+
+test("le serveur et le professeur : les mêmes fichiers, chargés avant le noyau", () => {
+  ["enonces", "problemes", "core", "mon_parcours"].forEach(nom => assert.equal(lire(`_serveur/public/prof/defi_calcul_${nom}.js`), lire(`outils/calcul_mental/defi_calcul_${nom}.js`), nom));
+  const ordre = [...PAGE.matchAll(/<script src="\.?\/?defi_calcul_(enonces|problemes|core)\.js/g)].map(m => m[1]);
+  assert.deepEqual(ordre, ["enonces", "problemes", "core"]);
+  const prof = lire("_serveur/public/prof/index.php");
+  assert.ok(prof.indexOf("charger(MOTEUR_CALCUL_ENONCES") < prof.indexOf("charger(MOTEUR_CALCUL_PROBLEMES") && prof.indexOf("charger(MOTEUR_CALCUL_PROBLEMES") < prof.indexOf("charger(MOTEUR_CALCUL_CORE"));
+  assert.match(lire("_serveur/public/index.php"), /dabord: \[\s*\{url: "prof\/defi_calcul_enonces/);
+  assert.match(lire("_serveur/public/lib/applis.php"), /'version_max' => 36,/);
+});
+
+test("sans les problèmes (un fichier oublié au dépôt), le noyau marche encore", () => {
+  assert.match(lire("outils/calcul_mental/defi_calcul_core.js"), /MATHSGO_DEFI_CALCUL_PROBLEMES\) \|\| \{cles: Object\.freeze\(\[\]\)/);
+});

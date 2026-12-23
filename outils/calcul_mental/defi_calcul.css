@@ -2634,6 +2634,10 @@ dialog.dcp-tableau:focus { outline: none; }
 .dcp-case { display: inline-block; width: 1.5em; height: 1.25em; margin: 0 .08em; border: .06em solid var(--blue); border-radius: .16em; vertical-align: middle; box-sizing: border-box; }
 .dcp-rep { color: #1f7a50; }
 .dcp-rep-ligne { color: #1f7a50; font-size: .7em; }
+.dcp-fin { white-space: nowrap; }
+.dcp-calcul .dcp-histoire { font-size: .82em; text-wrap: balance; }
+.dcp-calcul .dcp-phrase { display: block; }
+.dcp-calcul .dcp-fin { margin-top: .25em; }
 .dcp-choix { color: var(--muted); font-size: .45em; font-weight: 700; }
 .dcp-calcul .dc-frac, .dcp-corrige .dc-frac { margin: 0 .12em; font-size: .8em; }
 .dcp-calcul sup, .dcp-corrige sup { font-size: .6em; }

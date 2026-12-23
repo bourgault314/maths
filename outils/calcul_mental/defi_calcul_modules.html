@@ -4560,7 +4560,18 @@
         return parent;
       }
       function ecrireCalculProjete(parent, k, avecReponse) {
-        parent.append(ecrireMathsProjete(noeud("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
+        // (Un petit problème : une phrase par ligne au tableau, et la case avec
+        // son unité, jamais coupées.)
+        const phrases = k.histoire ? CORE.phrasesDe(k.texte) : null;
+        if (phrases) {
+          const enonce = noeud("div", "dcp-histoire");
+          phrases.forEach((phrase, i) => {
+            const fin = i === phrases.length - 1;
+            if (i) enonce.append(document.createTextNode(" "));
+            enonce.append(ecrireMathsProjete(noeud("span", fin ? "dcp-phrase dcp-fin" : "dcp-phrase"), String(phrase).replace(/-/g, "\u2060-\u2060"), fin && avecReponse && k.dansLaCase ? k.dansCase : null));
+          });
+          parent.append(enonce);
+        } else parent.append(ecrireMathsProjete(noeud("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
         if (k.propositions && !avecReponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-choix"), `Au choix : ${k.propositions.join(" ; ")}`));
         if (avecReponse && !k.dansLaCase && k.reponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-rep-ligne"), k.reponse));
         return parent;
@@ -13061,7 +13072,8 @@
               fichePrete = composerFiche(i, versionsDeLaFiche(cles, calculs, i.graine, i.versions));
               return fichePrete;
             },
-            imprimerFiche: imprimerGroupe
+            imprimerFiche: imprimerGroupe,
+            projeter: (cles, calculs) => ouvrirProjection(cles, {calculs, secondes: 0, quand: "chaque"})
           })
         });
       }
