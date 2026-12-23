@@ -211,7 +211,7 @@ async function pageProf(nav, s, largeur, hauteur) {
       const o = await onglets(s.p);
       if (!AVANT) {
         assert.equal(o.length, 8, o.map(x => x.t).join(" | "));
-        if (largeur < 620) {
+        if (largeur < 700) {
           // (Lot « onglet Séries », planche M-2 D : un seul rang, qui glisse.)
           assert.equal(new Set(o.map(x => x.y)).size, 1, `un rang : ${JSON.stringify(o)}`);
         }

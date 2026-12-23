@@ -157,6 +157,12 @@ const principal = async () => {
         await p.waitForTimeout(200);
         assert.equal(await texte(p, "#dcp-dit"), "La réponse");
         assert.equal(await p.evaluate(() => /^\?prof=1&module=.+&niveau=\d+$/.test(document.getElementById("dcp-aide").getAttribute("href"))), true, "« Voir l'aide de l'étoile » ouvre le mode professeur");
+        // Après un clic sur « Suivant », le clavier marche encore (relecture Codex 2).
+        await p.click("#dcp-suivant");
+        await p.waitForTimeout(150);
+        await p.keyboard.press("ArrowRight");
+        await p.waitForTimeout(150);
+        assert.equal(await texte(p, "#dcp-dit"), "La réponse", "→ après « Suivant » montre la réponse");
         for (let i = 0; i < 25 && await vu(p, "#dcp-suivant"); i += 1) { await p.click("#dcp-suivant"); await p.waitForTimeout(60); }
         assert.equal(await p.evaluate(() => document.querySelectorAll("#dcp-corrige li").length), 10, "le corrigé : 10 lignes");
         assert.equal(await p.evaluate(() => [...document.querySelectorAll("#dcp-corrige li")].every(li => li.querySelector(".dcp-rep, .dcp-rep-ligne"))), true, "chaque ligne a sa réponse");

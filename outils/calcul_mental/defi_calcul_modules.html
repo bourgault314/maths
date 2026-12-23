@@ -732,6 +732,9 @@
       // Un billet refusé par le serveur : "expire" (inconnu, déjà utilisé ou
       // périmé) ou "injoignable". Le repère l'affiche, avec le chemin du retour.
       let entreeRefusee = null;
+      // L'échange d'un billet est en cours (les onglets attendent de savoir
+      // qui entre, même après les 2,5 s de l'attente de l'accueil).
+      let billetEnCours = false;
 
       // La case relue : écrite depuis par une page plus récente ? La ligne du
       // haut le dit dès que cette page le découvre.
@@ -739,6 +742,8 @@
         if (pageAncienne) return true;
         if (!verifierPageAncienne()) return false;
         renderRepere();
+        // (Les onglets s'éteignent : la carte se redessine — relecture Codex 2.)
+        if (!state.running && !$("ecran-carte").hidden) renderParcours();
         return true;
       }
 
@@ -1378,8 +1383,10 @@
         // Lot 2b : pendant l'échange du billet, on ne sait pas encore qui
         // entre — l'accueil attend (voir attendreSuivi).
         attendreSuivi();
+        billetEnCours = true;
         renderParcours();
-        const reponse = await echangerBillet(billet);
+        let reponse;
+        try { reponse = await echangerBillet(billet); } finally { billetEnCours = false; }
         const donnees = reponse.statut === 200 && reponse.donnees && reponse.donnees.ok ? reponse.donnees : null;
         const code = donnees && donnees.type === "entree" ? PARCOURS.normaliserCode(donnees.code || "") : "";
         if (!PARCOURS.codeValide(code)) {
@@ -3687,7 +3694,7 @@
       // pas encore qui entre.)
       const officielleOuverte = () => Boolean(evaluationPossible() && evaluation && evaluation.etat === "officielle");
       const ongletsAllumes = () => !MODE_PROF && !essaiActif && !pageAncienne && !officielleEnCours() && !officielleOuverte()
-        && !suiviAttendu && (!codeSuivi || (pointOuvertParLeProf && !sync.detache));
+        && !suiviAttendu && !billetEnCours && !entreeRefusee && (!codeSuivi || (pointOuvertParLeProf && !sync.detache));
       function renderOnglets(allumes, travail) {
         $("dc-onglets").hidden = !allumes;
         document.body.classList.toggle("avec-onglets", allumes);
@@ -4118,7 +4125,7 @@
             }, "primary"));
           bas.append(noeud("span", "", "Rien n’est enregistré : c’est pour corriger sur le cahier."), gestes);
           d.append(bas);
-          if (d.open) d.focus();
+          if ($("dcp-tableau").open) $("dcp-tableau").focus();
           return;
         }
         const k = p.calculs[p.index];
@@ -4169,7 +4176,7 @@
           numeros.append(b);
         });
         d.append(numeros);
-        if (d.open) d.focus();
+        if ($("dcp-tableau").open) $("dcp-tableau").focus();
       }
 
       // Le bas : « Commencer » seul.
