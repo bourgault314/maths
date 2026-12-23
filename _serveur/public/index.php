@@ -429,8 +429,54 @@ try {
   #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
   .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
                                       margin-left: -2.5px; border-radius: 50%; background: var(--action); }
+  /* Un jour travaillé se touche : il ouvre la feuille de ce jour. */
+  #ecran-espace .semaine-jours button { display: flex; flex-direction: inherit; align-items: center; gap: inherit; margin: 0; padding: 0; min-height: 0;
+    border: 0; border-radius: 22px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #ecran-espace .semaine-jours button:active { transform: scale(.92); }
+  #ecran-espace .semaine-jours button:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+  @media (hover: hover) { #ecran-espace .semaine-jours button:hover { background: none; transform: translateY(-2px); } }
+  @media (prefers-reduced-motion: reduce) { #ecran-espace .semaine-jours button { transition: none; transform: none !important; } }
   #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
   #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
+
+  /* --- La feuille d'un jour (23/12/2026) : elle monte du bas au téléphone,
+     elle se pose au milieu sur un grand écran. --------------------------- */
+  .feuille { box-sizing: border-box; width: 100%; max-width: 560px; max-height: min(86dvh, 720px); margin: auto auto 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+             overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 28px 28px 0 0; background: #fff; color: var(--encre); font-family: var(--sans); }
+  .feuille::backdrop { background: rgba(11, 37, 70, .4); }
+  body:has(.feuille[open]) { overflow: hidden; }
+  .feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .feuille-tete h2 { margin: 0; font: 800 23px/1.2 var(--sans); letter-spacing: -.012em; color: var(--encre); }
+  .feuille-tete h2:focus { outline: none; }
+  .feuille .feuille-fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%;
+                    background: #eef3f9; box-shadow: none; color: var(--encre); cursor: pointer; }
+  .feuille h3 { margin: 20px 0 2px; font: 800 17px/1.3 var(--sans); color: var(--encre); }
+  .feuille ul { display: block; margin: 0; padding: 0; list-style: none; }
+  .feuille ul[hidden] { display: none; }
+  .feuille li { display: flex; align-items: center; gap: 13px; margin: 0; padding: 10px 0; border-bottom: 1px solid #e6ecf3; }
+  .feuille li:last-child { border-bottom: 0; }
+  .feuille .icone { flex: none; width: 50px; height: 50px; }
+  .feuille .boulier { display: block; }
+  .feuille-textes { flex: 1; min-width: 0; }
+  .feuille-textes > * { display: block; overflow-wrap: anywhere; }
+  .feuille-textes strong { font: 800 16.5px/1.25 var(--sans); }
+  .feuille-textes span { font: 600 15px/1.35 var(--sans); color: var(--doux); }
+  .feuille-textes .gagne { color: #0a6b43; font-weight: 700; }
+  .feuille .revoir { flex: none; display: grid; place-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; background: var(--action); color: #fff; font: 800 15px/1.2 var(--sans); text-decoration: none; }
+  .feuille .revoir:focus-visible, .feuille .feuille-fermer:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+  @media (min-width: 600px) { .feuille { margin: auto; padding: 26px 28px; border-radius: 28px; } }
+  /* Téléphone couché : ce qui est fait à gauche, « À retravailler » à droite. */
+  @media (min-width: 600px) and (max-height: 520px) {
+    .feuille[open]:has(#feuille-revoir:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 32px; max-width: 800px; padding: 18px 24px; }
+    .feuille:has(#feuille-revoir:not([hidden])) .feuille-tete { grid-column: 1 / -1; }
+    .feuille:has(#feuille-revoir:not([hidden])) #feuille-faits { grid-column: 1; grid-row: 2 / 4; }
+    .feuille h3 { margin-top: 8px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .feuille[open] { animation: feuille-monte .22s ease-out; }
+    @keyframes feuille-monte { from { transform: translateY(40px); opacity: 0; } }
+  }
 
   /* --- Les portes ------------------------------------------------------ */
   /* Une porte : un grand rond en 3D, son nom et UNE information, posés sur le
@@ -632,6 +678,16 @@ try {
     </section>
     <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
+    <!-- Toucher un jour de « Ma semaine » (choix de Gwenaël, 23/12/2026) : ce
+         que l'élève a fait ce jour-là, puis « À retravailler ». Remplie par la
+         page (remplirFeuille), en textContent. -->
+    <dialog class="feuille" id="feuille-jour" aria-labelledby="feuille-titre">
+      <div class="feuille-tete"><h2 id="feuille-titre" tabindex="-1"></h2>
+        <button type="button" class="feuille-fermer" id="feuille-fermer" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <ul id="feuille-faits"></ul>
+      <h3 id="feuille-revoir-titre" hidden>À retravailler</h3>
+      <ul id="feuille-revoir" aria-labelledby="feuille-revoir-titre" hidden></ul>
+    </dialog>
   </section>
 
   <!-- L'appli Cours : la liste des chapitres (#cours) et le sommaire d'un
@@ -916,6 +972,8 @@ try {
     directTour += 1;
     window.clearTimeout(directMinuteur);
     poserInerte(true);
+    // (La feuille d'un jour est au-dessus de tout : elle se ferme d'abord.)
+    fermerFeuille();
     const copie = lireCopie(nettoyer(lireCode()));
     const prenom = copie && typeof copie.prenom === "string" ? copie.prenom : "";
     $("garde-titre").textContent = prenom ? `C’est toujours toi, ${prenom} ?` : "C’est toujours toi ?";
@@ -1613,6 +1671,9 @@ try {
     const lundi = lundiDeJour(aujourdhui);
     return {
       jours: resume.jours.map(j => j && j.jour).filter(j => jourValide(j) && j >= lundi && j <= aujourdhui),
+      // (23/12/2026 : le détail de ces jours-là, pour la feuille du jour.)
+      details: resume.jours.filter(j => j && jourValide(j.jour) && j.jour >= lundi && j.jour <= aujourdhui)
+        .map(j => ({jour: j.jour, lignes: Array.isArray(j.lignes) ? j.lignes.filter(l => l && typeof l === "object") : []})),
       travail: Boolean(resume.dernier),
       feliciter: Array.isArray(resume.feliciter) ? resume.feliciter : []
     };
@@ -1621,6 +1682,122 @@ try {
   // « 4 », « 4 et 6 », « 2, 4 et 6 ».
   function enListe(nombres) {
     return nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} et ${nombres[nombres.length - 1]}` : String(nombres[0]);
+  }
+
+  // ---------------------------------------------------- la feuille d'un jour
+  //
+  // Toucher un jour de « Ma semaine » (choix de Gwenaël, 23/12/2026) : ce que
+  // l'élève a fait ce jour-là, une ligne par appli, ce qu'il a gagné en vert,
+  // puis « À retravailler ». Les mêmes résumés que la page du professeur,
+  // mais avec les mots de l'élève : jamais un temps passé, jamais un échec —
+  // un score sous la moitié ne dit que le nombre de calculs, un test raté ne
+  // s'écrit pas (son contenu revient dans « À retravailler »).
+  const nombreSur = v => (Number.isInteger(v) && v > 0 ? v : 0);
+  const pluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs || `${un}s` : un}`;
+  function scoreDuJour(lignes, justes, total, mot) {
+    const connues = lignes.filter(l => nombreSur(l[total]));
+    const n = connues.reduce((t, l) => t + l[total], 0);
+    if (!n) return "";
+    const bons = connues.reduce((t, l) => t + nombreSur(l[justes]), 0);
+    return connues.every(l => Number.isInteger(l[justes])) && bons * 2 >= n && bons <= n
+      ? `${pluriel(bons, "juste")} sur ${n}` : pluriel(n, mot);
+  }
+  // {fait, gagne} : la ligne grise et la ligne verte d'une appli ce jour-là.
+  function detailDuJour(cle, P, brut, jour, lignes, aujourdhui) {
+    const somme = champ => lignes.reduce((t, l) => t + nombreSur(l[champ]), 0);
+    const uniques = liste => [...new Set(liste)];
+    const fait = [];
+    const gagne = [];
+    if (cle === "defi-tables") {
+      const tables = uniques(lignes.map(l => nombreSur(l.table)).filter(Boolean)).sort((a, b) => a - b);
+      if (tables.length) fait.push(`${tables.length > 1 ? "Tables" : "Table"} de ${enListe(tables)}`);
+      if (lignes.some(l => l.mesCalculs === 1)) fait.push("Mes calculs du jour");
+      const melange = lignes.filter(l => l.melange === 1);
+      if (melange.length) fait.push("Mon mélange");
+      const score = scoreDuJour(lignes, "justes", "calculs", "calcul");
+      if (score) fait.push(score);
+      if (!fait.length) fait.push("Révisions");
+      const reussies = uniques(lignes.filter(l => l.test === 1 && nombreSur(l.table)).map(l => l.table)).sort((a, b) => a - b);
+      if (reussies.length) gagne.push(reussies.length > 1 ? `Tests des tables de ${enListe(reussies)} réussis` : `Test de la table de ${reussies[0]} réussi`);
+    } else if (cle === "defi-calcul") {
+      const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
+      const noms = uniques(lignes.flatMap(l => (Array.isArray(l.modules) ? l.modules : []))).map(id => {
+        const fiche = CORE && typeof CORE.moduleDe === "function" ? CORE.moduleDe(id) : null;
+        return fiche && typeof fiche.nom === "string" ? fiche.nom : "";
+      }).filter(Boolean);
+      if (noms.length) fait.push(noms.length > 2 ? `${noms.slice(0, 2).join(", ")}…` : noms.join(", "));
+      const score = scoreDuJour(lignes, "justes", "calculs", "calcul");
+      if (score) fait.push(score);
+      if (!fait.length) fait.push("Des calculs");
+      let n = 0;
+      if (CORE && typeof P.resumeProf === "function") {
+        (P.resumeProf(brut, CORE.carte(), aujourdhui).modules || []).forEach(m => (m.entrees || []).forEach(d => { if (d === jour) n += 1; }));
+      }
+      if (n) gagne.push(pluriel(n, "étoile gagnée", "étoiles gagnées"));
+    } else if (cle === "defi-conversions") {
+      const lecons = somme("lecons");
+      if (lecons) fait.push(pluriel(lecons, "leçon"));
+      const score = scoreDuJour(lignes, "justes", "retours", "conversion");
+      if (score) fait.push(score);
+      if (!fait.length) fait.push("Des conversions");
+      const n = somme("gagnees");
+      if (n) gagne.push(pluriel(n, "étoile gagnée", "étoiles gagnées"));
+    } else if (cle === "flash-anzan") {
+      const score = scoreDuJour(lignes, "justes", "calculs", "calcul");
+      fait.push(score || "Des calculs");
+      // Le dernier passage réussi du jour : un grade, ou l'une de ses étapes.
+      const passages = lignes.filter(l => l.mode === "grade" && l.reussi === 1 && nombreSur(l.grade));
+      const l = passages[passages.length - 1];
+      const nom = l && typeof P.nomGrade === "function" ? P.nomGrade(l.grade) : "";
+      if (nom) gagne.push(nombreSur(l.sur) > 1 && nombreSur(l.etape) < l.sur ? `${nom} : étape ${l.etape} réussie` : `${nom} réussi`);
+    } else if (cle === "splat") {
+      const series = somme("series");
+      fait.push(series ? pluriel(series, "série") : "Une série");
+      const etapes = uniques(lignes.flatMap(l => (Array.isArray(l.etapes) ? l.etapes : [])).filter(nombreSur)).sort((a, b) => a - b);
+      if (etapes.length) gagne.push(`${etapes.length > 1 ? "Étapes" : "Étape"} ${enListe(etapes)} ${etapes.length > 1 ? "réussies" : "réussie"}`);
+      const bonus = somme("bonus");
+      if (bonus) gagne.push(pluriel(bonus, "bonus réussi", "bonus réussis"));
+    } else if (cle === "coffres") {
+      const cles = somme("cles");
+      fait.push(cles ? pluriel(cles, "clé gagnée", "clés gagnées") : "Une partie");
+      const tresors = somme("tresors");
+      if (tresors) gagne.push(pluriel(tresors, "trésor ouvert", "trésors ouverts"));
+    } else if (cle === "soley") {
+      const victoires = somme("victoires");
+      const nouveaux = somme("nouveaux");
+      if (nouveaux) gagne.push(pluriel(nouveaux, "nouveau niveau réussi", "nouveaux niveaux réussis"));
+      if (victoires > nouveaux) fait.push(pluriel(victoires - nouveaux, "niveau rejoué", "niveaux rejoués"));
+      if (!fait.length && !gagne.length) fait.push("Une partie");
+    }
+    return {cle, fait: fait.join(" · "), gagne: gagne.join(" · ")};
+  }
+
+  // « À retravailler » : UNE chose par appli, la plus récente ou celle à
+  // regagner, tirée de ce que l'appli elle-même fera revoir. Vide : rien.
+  function aRevoirDe(cle, P, brut, reglages, aujourdhui) {
+    if (cle === "defi-tables" && typeof P.calculsATravailler === "function") {
+      return P.calculsATravailler(P.normaliserParcours(brut)).slice(0, 2).map(c => c.replace("-", " × ")).join(" et ");
+    }
+    if (cle === "defi-calcul") {
+      const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
+      if (!CORE || typeof P.carteEleve !== "function") return "";
+      const jusqua = typeof P.reglagesDeSeance === "function" ? P.reglagesDeSeance(reglages).palier : P.SEUILS.seance.paliers;
+      const essais = new Map((P.resumeProf(brut, CORE.carte(), aujourdhui).modules || []).map(m => [m.id, m.tenteLe || []]));
+      const quand = e => (essais.get(e.module) || [])[e.niveau - 1] || "";
+      const etoiles = P.carteEleve(brut, CORE.carte(), {palier: jusqua, aujourdhui}).etages.flatMap(e => e.lignes.flatMap(l => l.etoiles))
+        .filter(e => e.visible && e.etat === "aGagner" && !e.aVoir && (e.aRegagner || e.rate))
+        .sort((a, b) => Number(b.aRegagner) - Number(a.aRegagner) || quand(b).localeCompare(quand(a)));
+      return etoiles.map(e => CORE.nomCompetence(e.module, e.niveau)).find(Boolean) || "";
+    }
+    if (cle === "defi-conversions") {
+      const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
+      if (!CARTE || typeof P.etatsDeLaLigne !== "function") return "";
+      const etats = P.CODES.map(code => P.etatsDeLaLigne(brut, [code])[0]).filter(e => e && e.etat === "aGagner" && !e.aVoir && (e.perdue || e.tentes > 0));
+      const choisi = etats.find(e => e.perdue) || etats[0];
+      const etoile = choisi ? CARTE.etoile(choisi.code) : null;
+      return etoile && typeof etoile.nom === "string" ? etoile.nom : "";
+    }
+    return "";
   }
 
   // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
@@ -1703,7 +1880,9 @@ try {
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
     // Lot S3 : la semaine, toutes applis ensemble, et les applis ouvertes.
     const aujourdhui = jourDeLAppareil();
-    const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i]))};
+    const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i])),
+      // (23/12/2026 : la feuille d'un jour, {jour: [{cle, fait, gagne}]}, et « À retravailler ».)
+      details: {}, revoir: []};
     aLire.forEach((cle, i) => {
       const P = moteurs[i];
       if (!parcours[i] || !P) return;
@@ -1716,7 +1895,15 @@ try {
         if (semaine.travail) espace.travail = true;
         // Lot B1 : le jour vert d'aujourd'hui, pour le bloc « Aujourd'hui ».
         if (semaine.jours.includes(aujourdhui)) espace.faits.push(cle);
+        semaine.details.forEach(({jour, lignes}) => {
+          let detail = {cle, fait: "", gagne: ""};
+          try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
+          (espace.details[jour] = espace.details[jour] || []).push(detail);
+        });
       }
+      let revoir = "";
+      try { revoir = aRevoirDe(cle, P, parcours[i], donnees.reglages || {}, aujourdhui); } catch (_) { revoir = ""; }
+      if (revoir && espace.revoir.length < 3) espace.revoir.push({cle, quoi: revoir});
       let gain = "";
       try { gain = gainDe(cle, P, parcours[i], semaine, aujourdhui); } catch (_) { gain = ""; }
       if (gain) jauge = Object.assign({}, jauge || {}, {gain});
@@ -2218,7 +2405,21 @@ try {
   function espaceLu(jauges) {
     const brut = jauges && typeof jauges === "object" ? jauges[CLE_ESPACE] : null;
     if (!brut || typeof brut !== "object" || Array.isArray(brut)) return null;
+    // La feuille d'un jour (23/12/2026) : des applis connues, une fois
+    // chacune, et des phrases courtes.
+    const court = v => (typeof v === "string" ? v.slice(0, 160) : "");
+    const connues = liste => (Array.isArray(liste) ? liste : []).filter((x, i, tous) => x && typeof x === "object" && typeof x.cle === "string"
+      && Object.prototype.hasOwnProperty.call(JAUGES, x.cle) && tous.findIndex(y => y && y.cle === x.cle) === i);
+    const details = {};
+    if (brut.details && typeof brut.details === "object") {
+      Object.keys(brut.details).filter(jourValide).forEach(jour => {
+        const lignes = connues(brut.details[jour]).map(x => ({cle: x.cle, fait: court(x.fait), gagne: court(x.gagne)}));
+        if (lignes.length) details[jour] = lignes;
+      });
+    }
     return {
+      details,
+      revoir: connues(brut.revoir).map(x => ({cle: x.cle, quoi: court(x.quoi)})).filter(x => x.quoi).slice(0, 3),
       aujourdhui: jourValide(brut.aujourdhui) ? brut.aujourdhui : "",
       jours: Array.isArray(brut.jours) ? brut.jours.filter(jourValide) : [],
       travail: brut.travail === true,
@@ -2258,12 +2459,15 @@ try {
   // redessine juste), ✓ les jours de travail, toutes applis ensemble. Rien
   // tant que l'élève n'a jamais travaillé. Tout est construit par
   // createElement et textContent.
-  function poserSemaine(espace) {
+  // `portes` : {applis, code, billet}, pour la feuille d'un jour (23/12/2026) :
+  // un jour travaillé dont la page sait dire quelque chose devient un bouton.
+  function poserSemaine(espace, portes) {
+    feuille = espace && portes ? {espace, portes} : null;
     const carte = $("semaine");
     const cases = $("semaine-jours");
     cases.textContent = "";
     $("semaine-compte").textContent = "";
-    if (!espace || !espace.travail) { carte.hidden = true; return; }
+    if (!espace || !espace.travail) { carte.hidden = true; fermerFeuille(); return; }
     const aujourdhui = jourDeLAppareil();
     const lundi = lundiDeJour(aujourdhui);
     let compte = 0;
@@ -2280,8 +2484,20 @@ try {
       const boite = document.createElement("span");
       boite.className = "case-jour";
       boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));
-      li.setAttribute("aria-label", `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`);
-      li.append(haut, boite);
+      const mots = `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`;
+      if (fait && feuille && lignesDuJour(jour).length) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.dataset.jour = jour;
+        bouton.setAttribute("aria-haspopup", "dialog");
+        bouton.setAttribute("aria-label", `${mots}, voir ce que j’ai fait`);
+        bouton.addEventListener("click", () => ouvrirFeuille(jour));
+        bouton.append(haut, boite);
+        li.append(bouton);
+      } else {
+        li.setAttribute("aria-label", mots);
+        li.append(haut, boite);
+      }
       cases.append(li);
     });
     if (compte) {
@@ -2290,7 +2506,112 @@ try {
       $("semaine-compte").append(nombre, " cette semaine");
     }
     carte.hidden = false;
+    // L'espace vient d'être redessiné (la réponse du serveur après la copie) :
+    // la feuille ouverte suit, ou se ferme si son jour n'est plus là.
+    if (jourOuvertFeuille) {
+      if (feuille && jourOuvertFeuille >= lundi && lignesDuJour(jourOuvertFeuille).length) remplirFeuille(jourOuvertFeuille);
+      else fermerFeuille();
+    }
   }
+
+  // ------------------------------------------- la feuille d'un jour (23/12/2026)
+  //
+  // Une vraie boîte de dialogue du navigateur : Échap la ferme, le reste de la
+  // page est inerte, le lecteur d'écran y entre. Elle ne montre que des applis
+  // ouvertes à l'élève en ce moment ; « Revoir » entre dans l'appli comme sa
+  // porte (un billet frais au clic).
+  let feuille = null;             // {espace, portes} du dernier dessin
+  let jourOuvertFeuille = "";     // le jour montré, vide : fermée
+  let empreinteFeuille = "";
+  const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+  function porteOuverte(cle) {
+    return feuille.portes.applis.find(appli => appli.cle === cle && !appli.ferme) || null;
+  }
+  function lignesDuJour(jour) {
+    return (feuille.espace.details[jour] || []).filter(ligne => feuille.portes.applis.some(appli => appli.cle === ligne.cle));
+  }
+  function ligneFeuille(cle, titre, textes) {
+    const li = document.createElement("li");
+    const dessin = document.createElement("span");
+    dessin.setAttribute("aria-hidden", "true");
+    dessin.innerHTML = icone(cle);
+    const mots = document.createElement("div");
+    mots.className = "feuille-textes";
+    const nom = document.createElement("strong");
+    nom.textContent = titre;
+    mots.append(nom);
+    textes.filter(([texte]) => texte).forEach(([texte, classe]) => {
+      const span = document.createElement("span");
+      if (classe) span.className = classe;
+      span.textContent = texte;
+      mots.append(span);
+    });
+    li.append(dessin.firstElementChild || dessin, mots);
+    return li;
+  }
+  function remplirFeuille(jour) {
+    const {espace, portes} = feuille;
+    const nomDe = cle => (portes.applis.find(appli => appli.cle === cle) || {}).nom || "";
+    const lignes = lignesDuJour(jour);
+    const revoir = espace.revoir.filter(x => porteOuverte(x.cle));
+    // Rien n'a changé : on ne redessine pas sous le doigt de l'élève.
+    const empreinte = JSON.stringify([jour, lignes, revoir, portes]);
+    if (empreinte === empreinteFeuille) return;
+    empreinteFeuille = empreinte;
+    const d = new Date(`${jour}T12:00:00`);
+    $("feuille-titre").textContent = majuscule(`${JOURS_LETTRES[(d.getDay() + 6) % 7][1]} ${d.getDate() === 1 ? "1er" : d.getDate()} ${MOIS[d.getMonth()]}`);
+    $("feuille-faits").textContent = "";
+    lignes.forEach(ligne => $("feuille-faits").append(ligneFeuille(ligne.cle, nomDe(ligne.cle), [[ligne.fait, ""], [ligne.gagne, "gagne"]])));
+    $("feuille-revoir").textContent = "";
+    $("feuille-revoir").hidden = !revoir.length;
+    $("feuille-revoir-titre").hidden = !revoir.length;
+    revoir.forEach(x => {
+      const appli = porteOuverte(x.cle);
+      const li = ligneFeuille(x.cle, majuscule(x.quoi), [[appli.nom, ""]]);
+      const lien = document.createElement("a");
+      lien.className = "revoir";
+      lien.href = adresseAppli(appli, portes.billet);
+      lien.textContent = "Revoir";
+      lien.setAttribute("aria-label", `Revoir ${x.quoi} dans ${appli.nom}`);
+      lien.addEventListener("click", event => ouvrirAppli(event, lien, appli, portes.code, portes.billet));
+      li.append(lien);
+      $("feuille-revoir").append(li);
+    });
+  }
+  function ouvrirFeuille(jour) {
+    if (verifierGarde() || !feuille || !lignesDuJour(jour).length) return;
+    const boite = $("feuille-jour");
+    remplirFeuille(jour);
+    jourOuvertFeuille = jour;
+    if (typeof boite.showModal === "function") { if (!boite.open) boite.showModal(); } else boite.setAttribute("open", "");
+    boite.scrollTop = 0;
+    $("feuille-titre").focus({preventScroll: true});
+  }
+  // Fermée par le bouton, le voile, Échap, la question « C'est toujours toi ? »
+  // ou le départ de l'élève : rien de lui n'y reste.
+  function fermerFeuille() {
+    if (!jourOuvertFeuille) return;
+    const boite = $("feuille-jour");
+    if (typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");
+    viderFeuille();
+  }
+  function viderFeuille() {
+    const jour = jourOuvertFeuille;
+    jourOuvertFeuille = "";
+    empreinteFeuille = "";
+    ["feuille-titre", "feuille-faits", "feuille-revoir"].forEach(id => { $(id).textContent = ""; });
+    // Le doigt (ou le clavier) revient au jour touché, même redessiné depuis.
+    if (jour && !gardeVisible) $("semaine-jours").querySelector(`[data-jour="${jour}"]`)?.focus({preventScroll: true});
+  }
+  $("feuille-fermer").addEventListener("click", fermerFeuille);
+  $("feuille-jour").addEventListener("close", () => { if (jourOuvertFeuille && !$("feuille-jour").open) viderFeuille(); });
+  $("feuille-jour").addEventListener("click", event => {
+    // Le voile : un clic sur la boîte elle-même, hors de son cadre.
+    if (event.target !== $("feuille-jour")) return;
+    const cadre = $("feuille-jour").getBoundingClientRect();
+    if (event.clientY < cadre.top || event.clientY > cadre.bottom || event.clientX < cadre.left || event.clientX > cadre.right) fermerFeuille();
+  });
 
   // Correctif S3 (Codex, nº 1 et 3) : le code de l'élève dont l'écran montre
   // l'espace (vide : l'écran du code), et le jour de l'appareil à ce dessin.
@@ -2325,7 +2646,7 @@ try {
     const espace = espaceLu(jauges);
     const ouvertes = espace ? espace.ouvertes : [];
     document.body.dataset.teinte = teinteDuJour(jourAffiche);
-    poserSemaine(espace);
+    poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""});
     jauges = sansGainsPerimes(jauges, espace);
 
     const liste = $("applis");
