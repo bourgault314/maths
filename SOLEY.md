@@ -59,7 +59,7 @@ fichiers modifiés → tests → reste à vérifier.
 |---|---|---|---|
 | Le lagon | 6e | découverte, partage égal — dont 5 niveaux-découverte (demi, tiers, quart, sixième, **recouper**) | 11 |
 | Les champs de canne | 6e | partage JOUÉ à fond : surplus, pièges, fruits à valeur, portes orientées (refonte 08/2026) — **aucune découverte** (le monde reste contournable), mais 2 points de cours `cours` (neuvième, douzième) et 1 explication d'entrée `intro` (les portes) | 9 |
-| Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures », « La crête des passes », fruits qui se méritent) ; **en monde 3 depuis le lot pitons-2** (17/08) | 7 |
+| Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures ») ; **en monde 3 depuis le lot pitons-2** (17/08) ; **refonte du 23/12/2026** : 2 niveaux d'entraînement, 5-6-7 refaits, 2 défis | 11 (dont 2 défis) |
 | La forêt | 6e | additions (lentille), équivalences — dont 2 niveaux-découverte (somme, même dénominateur) ; depuis le lot pitons-2 elle accueille « La passe étroite » (le 1er niveau du jeu où la lentille est OBLIGATOIRE) et finit sur « Le tamis », son plus dur | 10 |
 | Le volcan | 6e | loupes ×, fractions > 1, 1/9 | 7 |
 | Les soleils | 6e | soleils multiples / fractionnaires / valeur 2 | 8 |
@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 73 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 77 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -205,7 +205,7 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
 
 19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
-   « La crête des passes » (neuvième, douzième), « Égal ou pas ? » (douzième), « Bouquet
+   « Égal ou pas ? » (neuvième, douzième), « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
    de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
    l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
    ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
@@ -2561,4 +2561,14 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
   tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
   rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
+- **23/12/2026 — refonte des pitons** (Gwenael, en jouant : « les ≤ donnent la réponse », « il
+  faut plusieurs choix au même endroit »). 1 à 4 inchangés. Neufs : « Quarts ou sixièmes ? »
+  (2/4 et 3/6, une seule coupe suffit) et « Huitièmes ou douzièmes ? » (2/8 et 3/12, tourner avant
+  de couper), insérés après le 2. Refaits sous le même nom : « Le col des comparaisons » (couper
+  avant ou après la passe), « La crête des passes » (la passe devant la case est un piège),
+  « Égal ou pas ? » (sans passe). Défis : « Le piton des Neiges » (3/5 et 2/9), « Tout en douzièmes »
+  (deux soleils). RÈGLE : une passe pose une question ; si le niveau serait plus dur sans elle, on
+  l'enlève. Partout, l'ananas coûte 1 à 3 pièces de plus que la victoire et n'est sur aucune solution
+  la plus courte. Seuil pour ouvrir la forêt : 5 → 6 (9 niveaux hors défis), atteignable avec les
+  1 à 6. 77 niveaux, 145 fruits.
 - (à compléter à chaque session)

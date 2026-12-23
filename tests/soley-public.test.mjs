@@ -76,12 +76,12 @@ test("Solèy est publié une seule fois, dans Jeux et Fractions", () => {
   assert.equal(classification.primaryGroup, "jeux");
   assert.equal("primaryNotion" in classification, false);
   assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=4");
-  assert.match(resource.description, /73 niveaux/);
+  assert.match(resource.description, /77 niveaux/);
   assert.match(resource.description, /neuf mondes/);
-  assert.match(classification.cardDescription, /73 casse-têtes/);
+  assert.match(classification.cardDescription, /77 casse-têtes/);
 });
 
-test("les 73 solutions de référence gagnent et ramassent les 145 fruits", () => {
+test("les 77 solutions de référence gagnent et ramassent les 145 fruits", () => {
   const context = createGameContext();
   const worldCounts = vm.runInContext(
     "Object.fromEntries(WORLDS.map(({id})=>[id,LV.filter(level=>level.w===id).length]))",
@@ -93,7 +93,7 @@ test("les 73 solutions de référence gagnent et ramassent les 145 fruits", () =
        « La crête des passes » entrent, mesurés au solveur, avant le déménagement. */
     /* lot pitons-2 (17/08) : le monde déménage en position 3 et rend ses deux
        niveaux à lentille à la forêt (« La passe étroite », « Le tamis »). */
-    { lagon: 11, canne: 9, pitons: 7, foret: 10, volcan: 7, soleils: 8, marche: 6, tunnels: 8, mafate: 7 }
+    { lagon: 11, canne: 9, pitons: 11, foret: 10, volcan: 7, soleils: 8, marche: 6, tunnels: 8, mafate: 7 }
   );
 
   const structure = vm.runInContext(`(() => ({
@@ -107,7 +107,7 @@ test("les 73 solutions de référence gagnent et ramassent les 145 fruits", () =
     ["lagon", "canne", "pitons", "foret", "volcan", "soleils", "marche", "tunnels", "mafate"]
   );
   assert.deepEqual([...structure.runs], [...structure.worlds]);
-  assert.equal(structure.saveKeys, 73);
+  assert.equal(structure.saveKeys, 77);
   assert.deepEqual([...structure.tunnels], [
     "Le serpent", "La fourche", "Le tourbillon", "Le prisme scellé",
     "La galerie scellée", "Les demi-tunnels", "L'impasse aux letchis", "Le grand réseau"
@@ -165,7 +165,7 @@ test("les 73 solutions de référence gagnent et ramassent les 145 fruits", () =
     return { levels: LV.length, fruits, declaredFruits, failures };
   })()`, context);
 
-  assert.equal(summary.levels, 73);
+  assert.equal(summary.levels, 77);
   assert.equal(summary.fruits, 145);
   assert.equal(summary.declaredFruits, 145);
   assert.deepEqual([...summary.failures], []);
@@ -311,8 +311,8 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     const pitonsParEcole = mondeDeverrouille('pitons');
     const foretFermee = !mondeDeverrouille('foret');
     const pitons = LV.map((l, i) => i).filter(i => LV[i].w === 'pitons');
-    pitons.slice(0, 5).forEach(i => save.done[LV[i].w + ':' + LV[i].name] = true);
-    const foretParPitons = mondeDeverrouille('foret'); /* ⌈5×7/8⌉ = 5, aucune découverte aux pitons */
+    pitons.slice(0, 6).forEach(i => save.done[LV[i].w + ':' + LV[i].name] = true);
+    const foretParPitons = mondeDeverrouille('foret'); /* 9 niveaux hors défis : ⌈5×9/8⌉ = 6, aucune découverte aux pitons */
     const volcanFerme = !mondeDeverrouille('volcan'); /* la forêt n'est pas contournable */
     const portes = { canne: portesDeMonde('canne'), pitons: portesDeMonde('pitons'),
       foret: portesDeMonde('foret'), volcan: portesDeMonde('volcan'), mafate: portesDeMonde('mafate') };
@@ -341,7 +341,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
   /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
      tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 5, 5, 5, 5, 4, 5]);
+  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 4, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
@@ -350,7 +350,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   /* les deux chemins vers les pitons, et un seul vers la forêt puis le volcan */
   assert.equal(r.pitonsParEcole, true, "le chemin de l'école : le lagon fini ouvre les pitons");
   assert.equal(r.foretFermee, true, "la forêt attend les pitons, elle ne se contourne pas");
-  assert.equal(r.foretParPitons, true, "5 réussites aux pitons (⌈5×7/8⌉) ouvrent la forêt");
+  assert.equal(r.foretParPitons, true, "6 réussites aux pitons (⌈5×9/8⌉) ouvrent la forêt");
   assert.equal(r.pitonsParChamp, true, "l'autre chemin marche toujours : ⌈5/8⌉ de la canne ouvre les pitons");
   assert.equal(r.volcanFerme, true, "la forêt est une école : elle n'a qu'une porte, pas de contournement");
   assert.deepEqual([...r.ecoles], ["lagon", "pitons", "foret", "volcan", "soleils", "marche"]);
@@ -431,7 +431,7 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.doesNotMatch(html, /<script[^>]*mention-confidentialite\.js|Sans cookie ni traceur|data-mathsgo-confidentialite/);
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
-  assert.match(html, /meta name="description" content="Un jeu de réflexion en 73 niveaux/);
+  assert.match(html, /meta name="description" content="Un jeu de réflexion en 77 niveaux/);
   /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
      (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
   assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
@@ -451,9 +451,9 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
 
   assert.deepEqual(
     { ...course, missingLevels: [...course.missingLevels] },
-    /* 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
+    /* 57 cartes et 89 lignes depuis la refonte des pitons (23/12). Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 55, lines: 82, missingLevels: [], rendered: true }
+    { cards: 57, lines: 89, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     fourche: CALC["La fourche"],
@@ -1115,7 +1115,8 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
   /* 19 depuis le lot pitons-1 : les deux niveaux neufs entrent avec leur solMin, et
      les retouches fruits de « Égal ou pas ? » et du « Col des comparaisons » prouvent
      désormais leur couche ☀☀☀ — premiers solMin des pitons. */
-  assert.equal(r.couverts, 19, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 4 des pitons (lot pitons-1)");
+  /* 23 depuis la refonte des pitons (23/12/2026) : 4 niveaux neufs, dont 2 défis, chacun avec sa solution sans le fruit */
+  assert.equal(r.couverts, 23, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons");
   assert.deepEqual([...r.portes], [true, false, true]);
   assert.equal(r.valWin, true);
   assert.equal(r.valFruits, 0, "le rayon entier ne cueille pas le fruit marqué 1/2");

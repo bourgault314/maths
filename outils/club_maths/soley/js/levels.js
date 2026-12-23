@@ -364,6 +364,31 @@ const LV=[
   rocks:[[6,3],[2,5]],fruits:[[4,2]],
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
+ /* Deux niveaux d'entraînement (23/12/2026, demande de Gwenael) : une seule écriture chacun,
+    faciles à finir, un ananas qui oblige à refaire. D'abord le demi : couper plus tôt. */
+ {w:'pitons',name:"Quarts ou sixièmes ?",
+  sub:"2/4 d'un côté, 3/6 de l'autre. Faut-il vraiment fabriquer des quarts et des sixièmes ?",
+  hint:"Simplifie : 2/4 = 1/2 et 3/6 = 1/2. Pour l'ananas, essaie de couper plus tôt, ou plus tard.",
+  cols:9,rows:7,suns:[{x:3,y:0,dir:2}],
+  targets:[{x:0,y:4,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,2],disp:"3/6"}],
+  rocks:[[4,0],[6,1],[0,2],[1,2],[5,2],[6,2],[2,3],[4,4],[0,5],[1,5],[4,5],[5,5],[8,5],[5,6],[6,6]],
+  fruits:[[6,0]],
+  tools:[s2(3,2,3),b(1,0),s3(3,0,2,3),b(0,1),s2(2,1,2),b(1,2),b(2,3)],
+  sol:[[3,5,0],[5,8,0],[4,3,1],[1,5,1],[6,3,4]],
+  solMin:[[4,3,3],[1,8,3],[6,3,4]]},
+
+ /* Puis le quart : tourner AVANT de couper. */
+ {w:'pitons',name:"Huitièmes ou douzièmes ?",
+  sub:"2/8 et 3/12 : quelles parts se cachent là-dessous ? À toi de choisir quand couper, et quand tourner.",
+  hint:"Simplifie : 2/8 = 1/4 et 3/12 = 1/4. Pour l'ananas, que se passe-t-il si tu tournes avant de couper ?",
+  cols:9,rows:7,suns:[{x:3,y:6,dir:0}],
+  targets:[{x:2,y:0,need:[1,4],disp:"2/8"},{x:0,y:4,need:[1,4],disp:"3/12"}],
+  rocks:[[3,1],[5,1],[8,1],[3,2],[8,2],[5,3],[7,4],[5,5],[7,5],[8,5],[0,6],[4,6],[7,6]],
+  fruits:[[3,3]],
+  tools:[s2(0,0,1),b(2,3),s3(0,0,1,3),s2(2,1,3),b(0,3),b(1,2),s2(3,0,3)],
+  sol:[[0,2,3],[5,4,3],[1,4,4],[6,2,5],[4,3,5]],
+  solMin:[[6,2,4],[4,3,4],[0,3,5]]},
+
  {w:'pitons',name:"Quel rayon passe ?",cours:'comparaison',
   sub:"Nouveau : la passe ! Elle ne laisse passer que les rayons assez fins. Celle-ci accepte 1/3 au maximum — 1/2 ou 1/3, lequel est le plus gros ? Choisis le bon prisme !",
   hint:"1/3 < 1/2 : c'est le plus petit qui passe.",
@@ -395,68 +420,75 @@ const LV=[
   sol:[[0,2,2],[2,2,1],[1,2,4],[3,2,5]],
   solMin:[[0,2,2],[2,2,1],[1,2,4]]},
 
- /* Retouche fruits (lot pitons-1) : les trois ananas étaient posés SUR les chemins
-    gagnants (G = Gtout = 3, cadeau mesuré). Celui du haut part derrière le grand
-    tour nord — quatre miroirs pour le cueillir, la victoire ne bouge pas.
-    R = 368 (avant 161), Rtout = 10 774, Gtout = 3 : la couche ☀☀☀ flambe, la
-    doctrine (idée 32). Les deux autres ananas restent faciles, c'est voulu. */
+ /* REFONTE DES PITONS (23/12/2026, demande de Gwenael après son essai : « les ≤ donnent
+    la réponse », « il faut plusieurs choix au même endroit »). Règle : une passe pose
+    une question, elle ne montre pas le chemin.
+    Ici : le tiers ne passe pas en face. Le couper avant fait gagner ; pour l'ananas, il
+    faut passer par l'autre passe et couper DERRIÈRE. */
  {w:'pitons',name:"Le col des comparaisons",
-  sub:"Deux passes, deux tailles. Chaque rayon doit choisir une passe assez large !",
-  hint:"Compare : 1/2 passe où ? 1/4 passe où ?",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,2]},{x:9,y:4,need:[1,4]},{x:2,y:6,need:[1,4]}],
-  gates:[{x:5,y:1,max:[1,2]},{x:5,y:4,max:[1,4]}],
-  rocks:[[5,0],[5,2],[5,3],[5,5],[5,6],[7,2],[3,5],[1,1]],
-  fruits:[[7,0],[4,4],[2,5]],
-  tools:[s2(1,0,2),s2(2,1,2),b(0,1),b(2,1),b(1,0),b(0,1),b(1,2)],
-  /* 23/12/2026 : 6 pièces et non 7 — le dernier miroir en (9,0) descend droit sur la case */
-  sol:[[0,2,3],[1,2,4],[2,2,1],[4,6,1],[5,6,0],[6,9,0]],
-  solMin:[[0,2,3],[1,2,4],[2,2,1]]},
+  sub:"Deux passes : l'une laisse passer jusqu'à 2/5, l'autre jusqu'à 1/4. Par où passer, et quand couper ?",
+  hint:"1/3 = 5/15 et 2/5 = 6/15 : le tiers passe à 2/5. Il ne passe pas à 1/4.",
+  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
+  targets:[{x:0,y:0,need:[1,3]},{x:0,y:6,need:[1,3]},{x:8,y:5,need:[1,6]}],
+  gates:[{x:5,y:3,max:[1,4]},{x:5,y:1,max:[2,5]}],
+  rocks:[[5,0],[8,0],[5,2],[3,4],[5,4],[1,5],[5,5],[5,6]],
+  fruits:[[6,5]],
+  tools:[s2(1,0,1),b(0,3),b(1,0),s3(1,0,1,2),b(2,3),b(1,2),s2(1,1,2),b(2,1),b(0,1)],
+  sol:[[1,2,0],[8,1,1],[3,2,1],[6,6,1],[5,8,1],[2,1,3],[4,2,6]],
+  solMin:[[1,2,0],[3,2,3],[0,3,3],[5,8,3],[4,2,6]]},
 
- /* Second niveau neuf (lot pitons-1), le casse-tête d'écritures du monde : deux
-    passes qui ne pardonnent pas (2/12 et 3/9 déguisent 1/6 et 1/3), et L'ENDROIT
-    DE LA COUPE décide du fruit — le sixième écarté descend la colonne où l'on a
-    posé le prisme, et seul un des emplacements gagnants croise l'ananas (Gtout 3
-    sur G 60). Sans ÷3 : aucune victoire, espace épuisé — la notion est forcée.
-    R = 513, Rtout = 7 036, ratio 13,7, prof 3, λ = 7,7. */
-/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 et 3/9 s'affichent ici, mais les cours
-    du neuvième et du douzième vivent à la canne, que le chemin de l'école contourne.
-    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
-    (save.cours) : l'élève passé par la canne ne le revoit pas. */
- {w:'pitons',name:"La crête des passes",coursSiAbsent:['neuvieme','douzieme'],
-  sub:"2/12, 3/9, 2/6… simplifie avant de couper : les passes de la crête ne pardonnent pas. Et l'endroit où tu coupes décide de ce que tu ramasses.",
-  hint:"2/12 = 1/6 et 3/9 = 1/3. Où poser le ÷2 pour que le sixième écarté traverse un ananas ?",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,6],disp:"2/12"},{x:9,y:3,need:[1,3],disp:"3/9"},{x:2,y:6,need:[1,3],disp:"2/6"}],
-  gates:[{x:6,y:1,max:[1,6]},{x:7,y:3,max:[1,3]}],
-  rocks:[[6,0],[6,2],[7,2],[7,4],[1,1],[5,6],[8,6],[3,2],[1,5],[8,5],[2,0],[9,0]],
-  fruits:[[4,5],[3,4]],
-  tools:[s3(1,0,1,2),b(0,1),s2(1,1,2),b(2,1),b(1,2),b(2,3)],
-  sol:[[0,2,3],[1,2,1],[2,4,1],[3,2,4],[4,4,4],[5,4,6]],
-  solMin:[[0,2,3],[1,2,1],[2,4,1]]},
+ /* La passe piège : elle est juste devant la case et refuse la moitié. Il faut faire le
+    tour du mur ; le quart que personne ne demande, lui, passe et prend l'ananas. */
+ {w:'pitons',name:"La crête des passes",coursSiAbsent:['douzieme'],
+  sub:"La case 2/4 est juste derrière la passe. Est-ce le bon chemin ?",
+  hint:"2/4 = 1/2, c'est 5/10. Et 2/5, c'est 4/10. Il reste une autre ouverture dans le mur.",
+  cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
+  targets:[{x:0,y:3,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,4],disp:"3/12"}],
+  gates:[{x:3,y:3,max:[2,5]}],
+  rocks:[[3,0],[7,0],[3,1],[3,2],[3,4],[1,5],[3,5],[7,5]],
+  fruits:[[2,1]],
+  tools:[s2(3,0,3),b(3,0),s2(3,0,2),b(2,3),b(3,2),s2(0,0,1),b(3,0),s2(0,1,3),b(2,3)],
+  sol:[[4,4,1],[7,5,1],[1,2,3],[3,4,3],[2,5,3],[6,0,6],[8,5,6]],
+  solMin:[[7,4,1],[2,4,3],[1,0,6],[3,4,6]]},
 
- /* Retouche fruits (lot pitons-1) : les deux ananas étaient sur les chemins
-    gagnants. La roche (7,4) s'ouvre et l'ananas du bas part sur la branche EST,
-    coûteuse : deux miroirs de plus pour le rejoindre sans perdre la case 2/12.
-    R = 3 979 (avant 689) : c'est désormais le sommet du monde, il le ferme.
-    Rtout = 17 291, ratio 4,3. L'ananas du haut reste facile, c'est voulu. */
-/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 s'affiche ici ; le cours du douzième
-    vit à la canne, que le chemin de l'école contourne.
-    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
-    (save.cours) : l'élève passé par la canne ne le revoit pas. */
- {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['douzieme'],
-  sub:"2/6, 1/3, 2/12… qui est qui ? La passe, elle, ne se laisse pas embrouiller.",
-  hint:"Simplifie chaque écriture avant de choisir son chemin : 2/6 = 1/3, 2/12 = 1/6.",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,3],disp:"2/6"},{x:9,y:3,need:[1,6],disp:"1/6"},{x:9,y:5,need:[1,6],disp:"2/12"},{x:2,y:6,need:[1,3],disp:"1/3"}],
-  gates:[{x:6,y:1,max:[1,3]}],
-  rocks:[[6,2],[4,4],[3,5],[1,1],[8,0]],
-  fruits:[[4,1],[6,4]],
-  tools:[s3(1,0,1,2),s2(1,1,2),b(0,1),b(2,1),s2(2,1,3),b(1,2),b(2,1)],
-  /* 23/12/2026 : 4 pièces et non 6 — couper le tiers en (6,3), juste après la colonne de la passe */
-  sol:[[0,2,3],[1,6,3],[2,2,1],[3,6,5]],
-  solMin:[[0,2,3],[1,5,3],[2,2,1],[3,5,5]]},
+ /* Sans passe : l'égalité des écritures et le choix des détours. RATTRAPAGE : les cours du
+    neuvième et du douzième vivent à la canne, que le chemin de l'école contourne.
+    `coursSiAbsent` ne les montre que s'ils n'ont pas déjà été vus (save.cours). */
+ {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['neuvieme','douzieme'],
+  sub:"2/6, 3/9, 2/12 : trois écritures, et aucune passe pour t'aider. Qui est qui ?",
+  hint:"Simplifie : 2/6 = 1/3, 3/9 = 1/3 et 2/12 = 1/6. Pour l'ananas, un des rayons peut faire un détour.",
+  cols:9,rows:7,suns:[{x:0,y:1,dir:1}],
+  targets:[{x:8,y:3,need:[1,3],disp:"2/6"},{x:5,y:1,need:[1,3],disp:"3/9"},{x:6,y:0,need:[1,6],disp:"2/12"}],
+  rocks:[[7,0],[6,1],[7,1],[3,2],[0,3],[2,3],[6,3],[7,3],[1,4],[3,4],[8,4],[3,5],[8,5]],
+  fruits:[[4,5]],
+  tools:[b(1,0),s2(3,0,3),b(1,2),s3(1,0,1,2),b(3,0),s2(0,0,1),b(2,1),b(0,1)],
+  sol:[[5,4,0],[3,4,1],[7,5,2],[2,8,2],[6,4,6],[0,5,6]],
+  solMin:[[5,4,0],[3,4,1],[6,4,2],[2,8,2]]},
 
+ /* DÉFI. La moitié passe à 3/5, le quart ne passe pas à 2/9, le sixième oui. Couper tout de
+    suite fait gagner ; pour l'ananas, il faut d'abord emmener le rayon entier. */
+ {w:'pitons',name:"Le piton des Neiges",coursSiAbsent:['douzieme'],defi:true,
+  sub:"Une passe à 3/5, une passe à 2/9. Quelle part peut passer où ? Et faut-il couper avant, ou après ?",
+  cols:10,rows:7,suns:[{x:0,y:4,dir:1}],
+  targets:[{x:9,y:2,need:[1,4],disp:"3/12"},{x:8,y:0,need:[1,6],disp:"2/12"}],
+  gates:[{x:4,y:2,max:[3,5]},{x:4,y:4,max:[2,9]}],
+  rocks:[[0,0],[3,0],[4,0],[7,0],[1,1],[2,1],[4,1],[6,1],[1,3],[4,3],[0,5],[2,5],[4,5],[7,5],[9,5],[0,6],[1,6],[4,6],[6,6]],
+  fruits:[[5,0]],
+  tools:[b(1,0),s3(1,0,1,2),b(0,1),s2(1,1,2),b(0,3),s2(1,0,1),s3(2,1,2,3),b(0,1),b(1,0)],
+  sol:[[2,2,2],[3,3,2],[5,5,2],[0,2,4],[6,3,4],[8,8,4]],
+  solMin:[[2,2,2],[3,3,2],[5,2,4],[1,3,4],[0,8,4]]},
+
+ /* DÉFI. 1/3, 1/4 et 1/6 avec deux soleils : le soleil le plus proche n'est pas le bon, et
+    l'ananas oblige à refaire la moitié du montage. */
+ {w:'pitons',name:"Tout en douzièmes",coursSiAbsent:['douzieme'],defi:true,
+  sub:"Deux soleils, trois cases, et tout est écrit en douzièmes. Quel soleil pour quelle case ?",
+  cols:9,rows:7,suns:[{x:1,y:0,dir:2},{x:8,y:2,dir:3}],
+  targets:[{x:2,y:0,need:[1,3],disp:"4/12"},{x:8,y:0,need:[1,4],disp:"3/12"},{x:0,y:2,need:[1,6],disp:"2/12"}],
+  rocks:[[6,0],[0,1],[8,1],[6,2],[3,3],[5,3],[4,4],[6,4],[2,5],[4,5],[7,5],[7,6]],
+  fruits:[[0,5]],
+  tools:[b(3,0),s2(0,0,3),b(1,0),s3(2,1,2,3),s2(0,0,1),b(2,3),s2(3,0,3),b(3,0),s3(0,0,1,3),b(2,3)],
+  sol:[[4,7,0],[3,1,1],[2,2,1],[1,7,1],[0,7,2],[6,0,6],[5,1,6]],
+  solMin:[[4,7,0],[1,7,1],[0,7,2],[6,0,3],[3,1,3],[2,2,3]]},
 
  /* ---------- La forêt (5e) ---------- */
  /* La consigne promettait la lentille pour GAGNER — faux : une case 1/1 sous un
@@ -1079,9 +1111,11 @@ const CALC={
  "Quel rayon passe ?":["1/3 < 1/2"],
  "Le sentier des écritures":["3/6 = 1/2","2/8 = 1/4"],
  "Le tamis":["1/4 + 1/4 = 2/4 = 1/2"],
- "Égal ou pas ?":["2/6 = 1/3","2/12 = 1/6"],
- "La crête des passes":["2/12 = 1/6","3/9 = 1/3","1/3 ÷ 2 = 1/6"],
- "Le col des comparaisons":["1/4 < 1/2"],
+ "Quarts ou sixièmes ?":["2/4 = 1/2","3/6 = 1/2"],
+ "Huitièmes ou douzièmes ?":["2/8 = 1/4","3/12 = 1/4"],
+ "Égal ou pas ?":["2/6 = 1/3","3/9 = 1/3","2/12 = 1/6"],
+ "La crête des passes":["2/4 = 1/2","3/12 = 1/4","2/5 < 1/2"],
+ "Le col des comparaisons":["1/3 < 2/5","1/4 < 1/3","1/3 ÷ 2 = 1/6"],
  "Un soleil qui vaut 2":["2 ÷ 2 = 1"],
  "Deux tiers d'un coup":["2 ÷ 3 = 2/3"],
  "Deux soleils":["1/2 + 1/2 = 2/2 = 1"],
