@@ -633,10 +633,10 @@
     return l;
   }
   const ECART = 3;
-  // Les tables dans l'autre sens (÷ et nombre manquant) ne sont pas des faits
+  // Les tables dans l'autre sens (nombre manquant, puis « ÷ » au CE2) ne sont pas des faits
   // par cœur pour le moteur, mais se récitent aussi : deux cartes par sorte de
   // question, chacune sur un fait différent.
-  const DEUX_CARTES = ["M4-1", "M4-2"];
+  const DEUX_CARTES = ["M4-1", "M4-2", "M4-10"];
   const faitDeLaTable = c => [...(c.texte.match(/\d+/g) || []).map(Number), Number(c.reponse)].sort((a, b) => a - b).join(" ");
   // `reserve` : cas → ses calculs. Rend les cartes : carte → ses calculs.
   function cartesDe(cle, reserve, hasard = Math.random) {

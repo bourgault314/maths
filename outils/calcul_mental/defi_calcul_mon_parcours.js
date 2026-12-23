@@ -562,6 +562,9 @@
   // et en 6e, une au CM2). Tout ce qui précède vaut aussi pour lui
   // (viderNeuves34, NIVEAUX_34, garderQuartsAvant35). Au journal des calculs ratés, un calcul s'y garde
   // par son écriture et ses nombres, « H6;532;697 ».
+  // Lot « diviser avec les tables » (23/12/2026), dans la MÊME version 35 :
+  // une place au bout de M4, M4-10, au CE2. M4-1 et M4-2 (CE1) gardent leur
+  // clé et leur étoile gagnée ; elles ne tirent plus de « ÷ ».
   const VERSION = 35;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
@@ -687,7 +690,7 @@
   // neufs à la fin (N1 4, N2 2, P7 2, M15 1).
   const NIVEAUX = Object.freeze({
     A1: 9, A10: 5, A11: 4, A2: 6, A3: 5, A4: 4, A5: 6, A6: 4, A7: 3, A8: 2, A9: 2,
-    M4: 9, M1: 14, M2: 3, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
+    M4: 10, M1: 14, M2: 3, M3: 3, M5: 2, M6: 2, M13: 3, M7: 3, M8: 3, M9: 2, M10: 3, M11: 3, M12: 3,
     C1: 3, C3: 3, C4: 2,
     D1: 3, D2: 4, D3: 3, D4: 3, D5: 2, D6: 3, D7: 3, D8: 5, D9: 2,
     F2: 2, F1: 4, F3: 3, F4: 2, F5: 2, F6: 4, F8: 3, F9: 3, F11: 4,

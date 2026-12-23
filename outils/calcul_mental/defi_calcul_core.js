@@ -2566,7 +2566,7 @@
     // (Lot « heures et durées », 23/12/2026.)
     "H1-1", "H1-2",
     // palier 3, le CE2 : 23 compétences (19 avant le lot V2).
-    "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12",
+    "A10-3", "A11-3", "M1-7", "M4-10", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12",
     "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "N1-6",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
     "O1-1", "O2-1",
@@ -2739,7 +2739,7 @@
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1"])]),
       Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-2", "A6-2", "A5-3"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13"])]),
-      Object.freeze(["Les tables", Object.freeze(["M2-1", "M3-1", "M5-1", "M5-2"])]),
+      Object.freeze(["Les tables", Object.freeze(["M4-10", "M2-1", "M3-1", "M5-1", "M5-2"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
       Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1", "N1-6"])]),
       // (Lot « les mots et le choix de l'opération ».)
@@ -2904,6 +2904,8 @@
   const NEUVES_MO = Object.freeze(["O1-1", "O2-1", "O1-2", "O2-2", "O1-3", "O2-3", "O1-4"]);
   // Lot « heures et durées » (23/12/2026) : les neuf étoiles non plus.
   const NEUVES_HD = Object.freeze(["H1-1", "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9"]);
+  // Lot « diviser avec les tables » (23/12/2026) : l'étoile du CE2 non plus.
+  const NEUVES_DT = Object.freeze(["M4-10"]);
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2955,7 +2957,7 @@
     "A10-3": ["A10-5"], "A11-3": ["A11-4"], "A7-2": ["A7-1", "A11-4"], "A8-1": ["A2-6"],
     "A5-2": ["A5-6"], "A6-2": ["A6-1"], "A5-3": ["A5-5"],
     "M1-7": ["M1-3"], "M1-8": ["M1-9"], "M1-5": ["M1-3"], "M1-11": ["M1-10"], "M1-12": ["M1-3"], "M1-6": ["M1-9"], "M1-13": ["M1-9"],
-    "M2-1": ["M2-3"], "M3-1": ["M4-2"], "M5-1": ["M4-2"], "M5-2": ["M4-4"],
+    "M4-10": ["M4-2"], "M2-1": ["M2-3"], "M3-1": ["M4-2"], "M5-1": ["M4-2"], "M5-2": ["M4-4"],
     "M6-1": ["M1-3"], "M6-2": ["M1-3"], "M8-2": ["M8-1"],
     "F6-1": ["F8-1"], "F9-1": ["F8-1"], "N1-6": ["N1-5"],
     "O1-1": ["A7-1", "M8-1"], "O2-1": ["A7-1"],
@@ -6645,13 +6647,15 @@
     // Relecture 2b (11/11/2026, remarque 47) : au niveau 2, × 10 est rare
     // (9 paires sur 25 avant : trois × 10 dans les quatre premiers calculs)
     // — les tables de 6 à 9 d'abord. On garde 10 × 10, 7 × 10 et 10 × 8 ;
-    // pour ÷ et le nombre manquant, aucun, sauf « 70 = 7 × □ » (un imposé).
+    // pour ÷ et le nombre manquant, aucun, sauf « 70 = 7 × □ » (un imposé) et ses pareils.
     const avecDix = ([a, b]) => a === 10 || b === 10;
     const dixGardes = niveau === 2 ? [[10, 10], [7, 10], [10, 8]] : null;
     const garder = (liste, gardes) => (niveau === 2 ? liste.filter(paire => !avecDix(paire) || gardes.some(([x, y]) => x === paire[0] && y === paire[1])) : liste);
     const pairesProduit = garder(paires, dixGardes || []);
     const pairesAutres = garder(paires.filter(([a]) => a <= 9), []);
-    const pairesEgal = garder(paires.filter(([a]) => a <= 9), [[7, 10]]);
+    // (Lot « diviser avec les tables » (23/12/2026) : 60, 80 et 90 aussi — sans
+    // les divisions, « 70 = 7 × □ » revenait à plus d'un « Je tente » sur deux.)
+    const pairesEgal = garder(paires.filter(([a]) => a <= 9), [[6, 10], [7, 10], [8, 10], [9, 10]]);
     // La table d'un produit : niveau 1, le facteur de 2 à 5 (le plus grand
     // des deux s'ils le sont tous les deux) ; niveau 2, le facteur de 6 à 9.
     const tableDe = (a, b) => {
@@ -6717,12 +6721,20 @@
   }
   // Les calculs qui font réfléchir : le vivier d'avant, sans les produits
   // (ni × 0, × 1) — ils sont dans les bases.
-  const sansProduits = vivier => Object.freeze(Object.fromEntries(Object.entries(vivier).filter(([forme]) => forme !== "produit" && forme !== "unZero")));
+  // (Lot « diviser avec les tables » (23/12/2026) : ni les divisions. Le programme demande le
+  // signe « ÷ » au CE2 : elles sont dans « Diviser avec les tables », M4-10.)
+  const sansProduits = vivier => Object.freeze(Object.fromEntries(Object.entries(vivier).filter(([forme]) => !["produit", "unZero", "division"].includes(forme))));
+  // « Diviser avec les tables » : les divisions qui étaient au CE1 (M4-1 et
+  // M4-2), celles des tables de 2 à 5, puis celles des tables de 6 à 9.
+  function m4Divisions() {
+    const de = niveau => Object.freeze(m4Vivier(niveau).division.map(c => faitCalcul("M4", 10, "division", c.donnees.a, c.donnees.b)));
+    return Object.freeze({petites: de(1), grandes: de(2)});
+  }
   const M4_VIVIERS = paresseux({
     1: () => sansProduits(m4Vivier(1)), 2: () => sansProduits(m4Vivier(2)),
     3: () => m4Base(3, 2, entre(1, 10), true), 4: () => m4Base(4, 5, [1, 3, 4, 5, 6, 7, 8, 9, 10]),
     5: () => m4Base(5, 3, [1, 3, 4, 6, 7, 8, 9, 10]), 6: () => m4Base(6, 4, [1, 4, 6, 7, 8, 9, 10]),
-    7: () => m4SixNeuf(), 8: () => m4Dix()
+    7: () => m4SixNeuf(), 8: () => m4Dix(), 10: () => m4Divisions()
   });
   // Le fait d'une base : le produit, ses facteurs rangés (« 2 × 7 »), ou
   // « × 0 » ; son sens : la table devant (2 × 7) ou derrière (7 × 2).
@@ -6733,6 +6745,7 @@
     if (a === 0 || b === 0) return ["0 × n", a === 0 ? "inverse" : "direct"];
     return [`${Math.min(a, b)} × ${Math.max(a, b)}`, a === table ? "direct" : "inverse"];
   }
+  const m4Division = (a, b) => [...M4_VIVIERS[10].petites, ...M4_VIVIERS[10].grandes].find(c => c.donnees.a === a && c.donnees.b === b);
   const m4Fait = (niveau, forme, a, b) => M4_VIVIERS[niveau][forme].find(c => c.donnees.a === a && c.donnees.b === b);
 
   // Le rectangle de points dans J'écris (54 ÷ 6 : 54 points rangés par 6) :
@@ -6906,38 +6919,38 @@
       // réfléchir — une procédure : on cherche, à partir d'un fait su (6
       // calculs ; les tables de 2 à 5 à tour de rôle). La leçon part du
       // nombre manquant.
-      n: 1, titre: "tables de 2 à 5\u00a0: ÷, nombre manquant", nom: "Tables de 2 à 5 dans tous les sens", palier: 2, type: "P",
-      composer: vivierNiveau(() => M4_VIVIERS[1], [2, 2, 1, 1]),
+      n: 1, titre: "tables de 2 à 5\u00a0: nombre manquant", nom: "Tables de 2 à 5 dans tous les sens", palier: 2, type: "P",
+      composer: vivierNiveau(() => M4_VIVIERS[1], [2, 1, 1]),
       imposes: () => [m4Fait(1, "trou-facteur", 3, 8), m4Fait(1, "trou-egal", 4, 3)],
       apprends: apprendsSansManip({
         fiche: M4,
         represente: faitCalcul("M4", 0, "trou-facteur", 4, 7),
-        ecris: faitCalcul("M4", 0, "division", 5, 4),
+        ecris: faitCalcul("M4", 0, "trou-egal-gauche", 5, 4),
         consigne: "Dans 28, combien de fois 4\u00a0?",
-        consigneEcris: "20 ÷ 5 : combien de fois 5 dans 20 ?",
-        etapes: [["5 × ? = 20", 4], ["20 ÷ 5 = ?", 4]],
+        consigneEcris: "20 = ? × 5 : combien de fois 5 dans 20 ?",
+        etapes: [["5 × ? = 20", 4], ["20 = ? × 5", 4]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
         retenir: {outil: "points", rangees: 7, parRangee: 4, colonnes: true},
-        bilan: "4 × 7 = 7 × 4 = 28. Dans 28, il y a 7 fois 4\u00a0: 28 ÷ 4 = 7. Il y a aussi 4 fois 7\u00a0: 28 ÷ 7 = 4."
+        bilan: "4 × 7 = 7 × 4 = 28. Dans 28, il y a 7 fois 4. Il y a aussi 4 fois 7."
       })
     },
     {
       // Lot V2 (point 10 du 29/11) : « Toutes les tables dans tous les sens »
       // garde sa clé ; ses produits partent dans les bases « Tables de 6 à
       // 9 » et « Table de 10 » (niveaux 7 et 8), avant elle sur la carte.
-      n: 2, titre: "tables de 6 à 9\u00a0: ÷, nombre manquant", nom: "Toutes les tables dans tous les sens", palier: 2, type: "P",
-      composer: vivierNiveau(() => M4_VIVIERS[2], [2, 2, 1, 1]),
-      imposes: () => [m4Fait(2, "division", 7, 8), m4Fait(2, "trou-facteur", 6, 9), m4Fait(2, "trou-egal", 7, 10)],
+      n: 2, titre: "tables de 6 à 9\u00a0: nombre manquant", nom: "Toutes les tables dans tous les sens", palier: 2, type: "P",
+      composer: vivierNiveau(() => M4_VIVIERS[2], [2, 1, 1]),
+      imposes: () => [m4Fait(2, "trou-egal-gauche", 7, 8), m4Fait(2, "trou-facteur", 6, 9), m4Fait(2, "trou-egal", 7, 10)],
       apprends: apprendsSansManip({
         fiche: M4,
         represente: faitCalcul("M4", 0, "trou-facteur", 8, 7),
-        ecris: faitCalcul("M4", 0, "division", 6, 9),
+        ecris: faitCalcul("M4", 0, "trou-egal-gauche", 6, 9),
         consigne: "Dans 56, combien de fois 8\u00a0?",
-        consigneEcris: "54 ÷ 6 : combien de fois 6 dans 54 ?",
-        etapes: [["6 × ? = 54", 9], ["54 ÷ 6 = ?", 9]],
+        consigneEcris: "54 = ? × 6 : combien de fois 6 dans 54 ?",
+        etapes: [["6 × ? = 54", 9], ["54 = ? × 6", 9]],
         dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
         retenir: {outil: "points", rangees: 7, parRangee: 8, colonnes: true},
-        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8\u00a0: 56 ÷ 8 = 7. Il y a aussi 8 fois 7\u00a0: 56 ÷ 7 = 8."
+        bilan: "8 × 7 = 7 × 8 = 56. Dans 56, il y a 7 fois 8. Il y a aussi 8 fois 7."
       })
     },
     // Lot V2 : les bases, à la fin du module (les identifiants ne bougent
@@ -18324,6 +18337,24 @@
   });
   // (La place réservée par le lot 5e-A est prise.)
   delete M4.enReserve;
+  // Lot « diviser avec les tables » (23/12/2026) : le CE2 lit « ÷ » avec les tables sues au
+  // CE1 — « 21 ÷ 3 », c'est « combien de fois 3 dans 21 ? ».
+  M4.niveaux.push({
+    n: 10, titre: "diviser avec les tables", nom: "Diviser avec les tables", palier: 3, type: "P",
+    composer: vivierNiveau(() => M4_VIVIERS[10], [3, 3], c => (Math.min(c.donnees.a, c.donnees.b) <= 5 ? "petites" : "grandes")),
+    imposes: () => [m4Division(4, 6), m4Division(7, 8)],
+    apprends: apprendsSansManip({
+      fiche: M4,
+      represente: faitCalcul("M4", 0, "division", 3, 7),
+      ecris: faitCalcul("M4", 0, "division", 6, 9),
+      consigne: "Dans 21, combien de fois 3\u00a0?",
+      consigneEcris: "54 ÷ 6 : combien de fois 6 dans 54 ?",
+      etapes: [["6 × ? = 54", 9], ["54 ÷ 6 = ?", 9]],
+      dessins: (calcul, n) => finiDessins(m4Image(calcul), n),
+      retenir: {outil: "points", rangees: 7, parRangee: 3, colonnes: true},
+      bilan: "21 ÷ 3 = 7, car 7 × 3 = 21. Dans 21, il y a 7 fois 3."
+    })
+  });
 
   // ------------------------------------------------- D11-2 : dizaines × décimal
   // Le compte dans le rang, comme D11-1 (« 0,03, c'est 3 centièmes ; 40 × 3
@@ -35952,7 +35983,8 @@
     "A3-5": [["+ dizaines", (c, d) => c.forme === "somme" && Math.abs(d.d) < 100], ["− dizaines", (c, d) => c.forme === "difference" && Math.abs(d.d) < 100],
       ["+ centaines", (c, d) => c.forme === "somme"], ["− centaines", toutes]],
     // (Lot V2 : sans les produits, partis dans les bases.)
-    "M4-1": parFormes(["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
+    // (Lot « diviser avec les tables » (23/12/2026) : la division est au CE2, M4-10 ; son numéro reste réservé.)
+    "M4-1": [["a × □ = c", formeEst("trou-facteur")], ["c = □ × b", toutes], ["c ÷ b", () => false]],
     // (Les bases : deux sortes, du plus petit produit au plus grand — comme
     // les niveaux coupés du lot K1b.)
     "M4-3": [["× 0", (c, d) => d.a === 0 || d.b === 0], ["2 × 1 à 2 × 5", (c, d) => Math.min(d.a, d.b) <= 5 && Math.max(d.a, d.b) <= 5], ["2 × 6 à 2 × 10", toutes]],
@@ -35979,7 +36011,8 @@
       ["moitié", (c, d) => d.n < 100], ["moitié, des centaines", toutes]],
     "A5-5": [["finit par 0 ou 1", c => Boolean(a5Tableau(c))], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n + d.a)], ["en passant la centaine", toutes]],
     "A6-1": [["à 2 chiffres", (c, d) => d.n < 100 && !centaineFranchie(d.n, d.n - d.a)], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n - d.a)], ["en passant la centaine", toutes]],
-    "M4-2": parFormes(["a × □ = c", "trou-facteur"], ["c = □ × b", "trou-egal"], ["c ÷ b", "division"]),
+    "M4-10": [["tables de 2 à 5", (c, d) => Math.min(d.a, d.b) <= 5], ["tables de 6 à 9", toutes]],
+    "M4-2": [["a × □ = c", formeEst("trou-facteur")], ["c = □ × b", toutes], ["c ÷ b", () => false]],
     "A2-3": parFormes(["a + □ = 100", "complement", "complement-gauche"], ["100 − a", "difference"]),
     // (Lot C4a, choix de Gwenaël : partir d'une centaine ronde, 500 − 80, était
     // une sorte à part — on cassait une centaine. Lot « aides de la
@@ -36792,7 +36825,7 @@
       // (Lot « petits défauts d'écran » : les étoiles de DESSOUS sans repli dans leur ligne.)
       sansRepli: SANS_REPLI.slice(),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
-      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO, ...NEUVES_EM, ...NEUVES_HD]
+      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO, ...NEUVES_EM, ...NEUVES_HD, ...NEUVES_DT]
     };
   }
 
@@ -37725,11 +37758,14 @@
   // chances parmi ceux du niveau, au lieu d'en suivre les fréquences).
   const premiereFraction = c => { const m = String(c.texte).match(/(\d+)\s*\/\s*(\d+)/); return m ? `${m[1]}/${m[2]}` : null; };
   const TOURNE = Object.freeze({
+    // (« Diviser avec les tables » : le nombre par lequel on divise.)
+    "M4-10": c => c.donnees.a,
     // (Lot V2 : les calculs qui font réfléchir — la table, le plus petit
     // facteur, à tour de rôle ; une proportion — sur 2, 4, 5, 10, 20, 25,
     // 50 —, à tour de rôle.)
     "M4-1": c => Math.min(c.donnees.a, c.donnees.b),
-    "M4-2": c => Math.min(c.donnees.a, c.donnees.b),
+    // (Le facteur écrit : avec le plus petit, la table de 9 n'avait que 9 × 9.)
+    "M4-2": c => c.donnees.a,
     "P1-1": c => (c.forme === "proportion" ? c.p1.d : null),
     "M8-1": c => c.donnees.b,
     "M8-3": c => nombresV1(membreV1(c.texte)).find(n => [11, 12, 21, 31].includes(n)) || null,
@@ -37963,6 +37999,8 @@
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     // Lot « les mots et le choix de l'opération ».
     "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
+    // Lot « diviser avec les tables » (23/12/2026).
+    "M4-10": {},
     // Lot « heures et durées » (« 1 h = □ s » une fois).
     "H1-2": {}, "H1-3": {}, "H1-4": {}, "H1-5": {}, "H1-6": {}, "H1-7": {rares: [3]}, "H1-9": {},
     "X8-1": {rares: [3]}, "X8-2": {}, "X9-1": {rares: [3]}, "X9-2": {rares: [3]}, "R7-1": {}, "R7-2": {}, "E2-1": {}, "E2-2": {}, "E2-3": {}, "E2-4": {}, "L3-1": {rares: [3]}, "L3-2": {}, "P6-1": {rares: [3]}, "P6-2": {fois: [3, 3]}, "P6-3": {}, "P6-4": {},
@@ -38802,7 +38840,7 @@
   // de 4e — la sorte de la leçon se fait aussi seule, une fois ; puis la 3e.)
   // (Lot « les mots et le choix de l'opération » : la sorte de la leçon se
   // refait aussi, un type de « J'apprends » entier en dépend.)
-  const LECON_A_REFAIRE = new Set(["H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9",
+  const LECON_A_REFAIRE = new Set(["M4-10", "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9",
     "O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
     "M1-14", "M2-3", "A5-6", "N1-5", "N1-6", "N1-7", "N1-8", "N2-3", "N2-4", "M15-2", "E4-1", "E4-2", "E4-3", "L5-1", "L5-2", "L5-3",
     "R5-1", "R5-2", "C2-2",
@@ -39376,7 +39414,7 @@
     // (Lot « les étoiles qui manquent », 23/12/2026 ; et A1-3, A11-2, N1-3,
     // X1-3, L2-5, X2-1, complétées.)
     "N1-5": 6, "N1-6": 7, "N1-7": 8, "N1-8": 6, "N2-3": 8, "N2-4": 4, "M15-2": 4, "E4-1": 8, "E4-2": 8, "E4-3": 4, "L5-1": 8, "L5-2": 8, "L5-3": 6,
-    "M1-14": 5, "M2-3": 2, "A5-6": 2
+    "M1-14": 5, "M2-3": 2, "A5-6": 2, "M4-10": 8
   });
   // (Lot « plages de tête » : les étoiles dont le cas dit la sorte — le
   // retour suit le cas seul, genererUn.)
@@ -41584,6 +41622,14 @@
     return ecrisSansManip(M4, calcul, `${f(p)} ÷ ${a} : combien de fois ${a} dans ${f(p)} ?`,
       [[`${a} × ? = ${f(p)}`, b], [`${f(p)} ÷ ${a} = ?`, b]], (c, n) => finiDessins(m4Image(c), n));
   }
+  // (Au CE1, le même geste sans « ÷ » : « 54 = ? × 6 », combien de fois 6.)
+  function recetteTrouTable(calcul) {
+    const {a, b, p} = calcul.donnees;
+    // (« 54 = 6 × □ » : la même ligne retournée, rien à écrire de plus.)
+    if (calcul.forme !== "trou-egal" || !String(calcul.texte).includes(`= ${CASE} ×`)) return null;
+    return ecrisSansManip(M4, calcul, `${f(p)} = ? × ${a} : combien de fois ${a} dans ${f(p)} ?`,
+      [[`${a} × ? = ${f(p)}`, b], [`${f(p)} = ? × ${a}`, b]], (c, n) => finiDessins(m4Image(c), n));
+  }
   // Les dessins de J'écris de « Faire 60 et 100 » : le partage, la part
   // cachée jusqu'à la dernière égalité.
   function m5RepereDessins(calcul, n) {
@@ -42531,7 +42577,7 @@
     "M1-11": independantes(recetteDoubleCentaines), "M1-12": independantes(c => recetteDouble(c, "fois")),
     "M1-13": independantes(c => recetteMoitie(c, "fois")),
     "M1-14": independantes(c => (c.forme === "fois-25" ? null : c.forme === "moitie" ? recetteMoitie(c, "mots") : m1Rond(c) ? recetteDoubleCentaines(c) : recetteDouble(c, c.donnees.n < 20 ? "plus" : "morceaux"))),
-    "M4-1": recetteDivisionTable, "M4-2": recetteDivisionTable,
+    "M4-1": recetteTrouTable, "M4-2": recetteTrouTable, "M4-10": recetteDivisionTable,
     // (Lot « J'apprends des tables » : les bases.)
     "M4-3": recetteBaseTable, "M4-4": recetteBaseTable, "M4-5": recetteBaseTable, "M4-6": recetteBaseTable, "M4-7": recetteBaseTable, "M4-8": recetteBaseTable,
     "M5-1": recetteRepere, "M5-2": recetteVingtCinq,
@@ -42968,6 +43014,7 @@
     NEUVES_EM,
     NEUVES_MO,
     NEUVES_HD,
+    NEUVES_DT,
     // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
     // carte de ce noyau, celle de la progression qui va avec (17 : 169
     // étoiles). Le moteur de la progression la compare à la sienne : un

@@ -614,6 +614,15 @@ const DONNEES = {
    "large": true
   }
  ],
+ "M4-10": [
+  {
+   "outil": "points",
+   "exemple": "21 ÷ 3 = □",
+   "modele": "Je compte de {n2} en {n2} jusqu’à {n1}.",
+   "sansNombres": "Je compte dans la table jusqu’au nombre.",
+   "large": true
+  }
+ ],
  "M8-1": [
   {
    "outil": "rectangle",
