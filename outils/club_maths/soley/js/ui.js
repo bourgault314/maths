@@ -164,17 +164,22 @@ function decorMontee(){
      groupe = une seule animation de trajet (`nom`) ; ses jambes sont deux dessins qui s'échangent
      (`mt-jambes`), les mêmes pour tout le groupe. L = [x, taille, habit, peau, genre] ; genre :
      r robe, c casque et lampe, b ballon, s sac en vacoa. m = -1 : ils vont vers la gauche. */
+  /* la lumière d'une lampe (Gwenael, 23/12 : « il faut qu'elle parte de leur lumière ») : un halo à
+     la lampe, un faisceau qui en sort, s'élargit et s'éteint en douceur, une tache sur la paroi */
+  const faisceau=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})"><ellipse cx="29" rx="9" ry="11" fill="url(#mt-tache)"/><path d="M0-.8L31-10Q37 0 31 10L0 .8Z" fill="url(#mt-lampe)"/><path d="M0-.5L24-4.6Q28 0 24 4.6L0 .5Z" fill="url(#mt-lampe)"/><circle r="4.6" fill="url(#mt-tache)"/></g>`;
   const marcheurs=(L,x,y,nom,dur,ret,m=1,cl='')=>{
-    let a='',b='',corps='';
+    let a='',b='',corps='',lum='';
     for(const [dx,e,c,p,g=''] of L){
-      const t=d=>d.replace(/M(\S+) (\S+)L(\S+) (\S+)/g,(_,u,v,w,z)=>`M${n(dx+u*e)} ${n(v*e)}L${n(dx+w*e)} ${n(z*e)}`);
+      const t=d=>d.replace(/M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/g,(_,u,v,w,z)=>`M${n(dx+u*e)} ${n(v*e)}L${n(dx+w*e)} ${n(z*e)}`);
       a+=t('M-1 -5L-3.2 0M1 -5L3 -.4');b+=t('M-.6 -5L.6 0M.6 -5L-.9 -.8');
+      if(g==='c')lum+=faisceau(n(dx+2.7*e),n(-15.6*e),.9*e);   /* derrière les corps */
       corps+=`<g transform="translate(${dx} 0) scale(${e})">`+
-        (g==='c'?`<path d="M3-15.4L24-21V-6Z" fill="#fff1c9" opacity=".28"/>`:g==='b'?`<path d="M3-9Q5-16 4.4-20" fill="none" stroke="#fff" stroke-width=".6"/><ellipse cx="4.4" cy="-23.4" rx="3" ry="3.6" fill="#ff4d5e"/>`:'')+
+        (g==='b'?`<path d="M3-9Q5-16 4.4-20" fill="none" stroke="#fff" stroke-width=".6"/><ellipse cx="4.4" cy="-23.4" rx="3" ry="3.6" fill="#ff4d5e"/>`:'')+
+        (g==='c'?`<rect x="-5.2" y="-12" width="3.6" height="5.8" rx="1.3" fill="#4b5a8c" stroke="#26305a" stroke-width=".5"/>`:'')+
         (g==='r'?`<path d="M-1.6-12.6H1.6L3.8-4H-3.8Z" fill="${c}" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/>`:`<rect x="-2.6" y="-12.6" width="5.2" height="8.2" rx="1.8" fill="${c}" stroke="#3a1d12" stroke-width=".5"/>`)+
-        `<circle cy="-15" r="2.4" fill="${p}"/>`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:g==='s'?`<path d="M2.4-8.6h3.6l-.5 4h-2.6Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/>`:'')+'</g>';}
+        `<circle cy="-15" r="2.4" fill="${p}"/><circle cx="1.2" cy="-14.7" r=".35" fill="#2b2230"/>`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:g==='s'?`<path d="M2.4-8.6h3.6l-.5 4h-2.6Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/>`:'')+'</g>';}
     const j=(d,r)=>`<path d="${d}" stroke="${L[0][4]==='c'?'#8593c9':'#2f2a3a'}" stroke-width="1.6" stroke-linecap="round"${an('mt-jambes',3.2,r,'',cl)}/>`;
-    return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${j(a,0)}${j(b,.4)}${corps}</g></g></g>`;
+    return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${lum}${j(a,0)}${j(b,.4)}${corps}</g></g></g>`;
   };
   /* un groupe qui change de place à chaque cycle de `dur` secondes : P = [dx,dy, dx,dy, dx,dy] */
   const ailleurs=(P,dur,ret,x)=>`<g${an('mt-ailleurs',dur*4,ret,P.map((v,i)=>`;--${'abc'[i>>1]}${'xy'[i%2]}:${v}px`).join(''),aile(x-20,x+20))}>`;
@@ -406,6 +411,7 @@ function decorMontee(){
       for(let i=0;i<5;i++){const x=14+q()*230,y=[16,48,80,2,60][i];fentes+=`M${n(x)} ${y}q${n(3+q()*4)} ${n(6+q()*5)} ${n(q()*5)} ${n(12+q()*9)}l${n(4+q()*4)} ${n(5+q()*5)}`;}
       plusDefs+=`<pattern id="mt-basalte" patternUnits="userSpaceOnUse" width="263" height="120"><rect width="263" height="120" fill="#3a3040"/><path d="M0 44q33-5 66 0t66 0t66 0t65 0V78q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#30273a"/><path d="M0 104q33-4 66 0t66 0t66 0t65 0V120H0ZM0 0H263V14q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#342b3c"/>`+
         `<path d="M0 14q33 5 66 0t66 0t66 0t65 0M0 44q33-5 66 0t66 0t66 0t65 0M0 78q33 5 66 0t66 0t66 0t65 0M0 104q33-4 66 0t66 0t66 0t65 0" fill="none" stroke="#4d4156" stroke-width="1.2"/><path d="${fentes}" fill="none" stroke="#241c2b" stroke-width="1"/><g fill="#231b29">${bulles}</g></pattern>`+
+        `<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient>`+
         `<linearGradient id="mt-jour" gradientUnits="userSpaceOnUse" x1="282" y1="412" x2="150" y2="548"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".34"/><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".1"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient>`+
         `<linearGradient id="mt-puits" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></linearGradient>`;}
     let sol=`M${X0} ${n(ys(X0))}`;for(let x=X0+25;x<=X1;x+=25)sol+=`L${x} ${n(ys(x))}`;
@@ -460,11 +466,11 @@ function decorMontee(){
 /* (Gwenael, 23/12/2026 : « plus jolis », au niveau des grimpeurs) de profil : combinaison à bande
        claire, bottes, sac sur le dos, casque à lampe ; il tend un bras, ou s'éclaire à la main (k=1) */
     const speleo=(x,y,m=1,k=0)=>{(rnd(),'');const c=k?'#f2a01e':'#e0483e',o=k?'#c97a10':'#b5322b',p=k?'#a8703f':'#f0bf94';
-      return `<g transform="translate(${x} ${y}) scale(${m} 1)"><path d="M3.4-13.4L31-21V-3Z" fill="#fff1c9" opacity=".26"/><path d="M3.4-13.4L24-17.5V-8Z" fill="#fff1c9" opacity=".22"/>`+
+      return `<g transform="translate(${x} ${y}) scale(${m} 1)">${faisceau(2.8,-13.7)}`+
         `<rect x="-5" y="-10.4" width="3.6" height="5.6" rx="1.3" fill="#3f8f86" stroke="#22524d" stroke-width=".5"/>`+
         `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-.7-5L-1.7-2.6L-2.2-1.2" stroke="${o}" stroke-width="2"/><path d="M.7-5L1.8-2.8L1.6-1.2" stroke="${c}" stroke-width="2"/><path d="M-2.4-.7H-1.2M1.5-.7H2.8" stroke="#2b2230" stroke-width="1.6"/></g>`+
         `<path d="M-2-10.4Q0-11.4 2-10.4L1.8-4.4H-1.9Z" fill="${c}"/><path d="M-1.9-7.4H1.9" stroke="#fff3c4" stroke-width=".8"/><path d="M-1.9-5H1.9" stroke="#2b2230" stroke-width=".8"/>`+
-        (k?`<path d="M.4-9.6L2.6-7.6L4.6-8.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4.4" y="-9.8" width="2.2" height="1.5" rx=".5" fill="#2b2230"/>`
+        (k?`<path d="M.4-9.6L2.6-7.6L4.6-8.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4.4" y="-9.8" width="2.2" height="1.5" rx=".5" fill="#2b2230"/>${faisceau(6.6,-9,.6,16)}`
           :`<path d="M.4-9.6L3-9L5.4-10.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.7" cy="-10.8" r=".7" fill="${p}"/>`)+
         `<circle cx=".3" cy="-12.6" r="1.9" fill="${p}"/><circle cx="1.3" cy="-12.5" r=".3" fill="#2b2230"/><path d="M-2-12.9a2.3 2.3 0 0 1 4.6-.2L3-12.8Z" fill="#ffd23c" stroke="#a87a12" stroke-width=".4" stroke-linejoin="round"/><circle cx="2.7" cy="-13.7" r=".8" fill="#fff"/></g>`;};
     /* --- les galeries des côtés (sur grand écran) --- */
