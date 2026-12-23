@@ -104,7 +104,7 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-36");
   assert.equal(P.CLE_STOCKAGE_20, "mathsgo-defi-calcul-progression-20");
   assert.equal(P.tropRecente({version: 23}), false);
-  assert.equal(P.tropRecente({version: 36}), true); // (lot « la première »)
+  assert.equal(P.tropRecente({version: 37}), true); // (lot « la première »)
   const v20 = JSON.parse(readFileSync(new URL("../_serveur/tests/parcours-version-20-defi-calcul.json", import.meta.url), "utf8"));
   assert.equal(v20.version, 20);
   assert.ok(v20.rates.length > 0);

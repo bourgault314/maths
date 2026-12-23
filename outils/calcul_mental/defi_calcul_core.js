@@ -31263,7 +31263,7 @@
     const pris = pbHistoires(exclure);
     const rateTypes = new Set([].concat(rates || []).map(c => problemeLu(c && typeof c === "object" ? c.texte : c)).filter(Boolean).map(e => e.type));
     return PB.typesDe(cle).map((_, type) => Object.freeze({
-      cle: `sorte ${type}`, axes: Object.freeze([`sorte ${type}`]), rate: rateTypes.has(type),
+      cle: `sorte ${type}`, axes: Object.freeze([`sorte ${type}`, `écriture ${PB_FORMES[type]}`]), rate: rateTypes.has(type),
       calculs: Object.freeze(pbCartes(cle, type, PB.combien(cle, type), paquet, pris))
     })).sort((a, b) => Number(b.rate) - Number(a.rate));
   }
@@ -36522,6 +36522,8 @@
     return tournant ? [...axesTentative(cleNiveau, calcul), ...tournant.axes(calcul)] : axesTentative(cleNiveau, calcul);
   }
   function axesTentative(cleNiveau, calcul) {
+    // (Un problème : son type, rien d'autre — la case se lit dans les mots.)
+    if (PB.estCle(cleNiveau)) return [`sorte ${calcul.sorte}`, `écriture ${calcul.forme}`];
     const extra = AXES_TENTATIVE[cleNiveau];
     const rangee = (ECRITURES_TENTATIVE[cleNiveau] || {})[calcul.forme];
     const place = (CASES_TENTATIVE[cleNiveau] || {})[calcul.forme];

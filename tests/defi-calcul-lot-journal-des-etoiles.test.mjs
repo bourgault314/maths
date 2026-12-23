@@ -221,7 +221,7 @@ test("Codex 3 — deux onglets : chacun gagne une étoile et range sa case ; les
   assert.deepEqual([Object.keys(b.modules), b.gestes], [[], []], "l'époque la plus haute gagne en bloc");
   // Une case écrite par une page plus récente : rien n'est écrit.
   const recente = caseVide();
-  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 36, epoque: 0, modules: {}}) /* (lot « la première ») */);
+  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 37, epoque: 0, modules: {}}) /* (lot « la première ») */);
   assert.equal(P.sauverReuni(recente, a, null, options), null);
   // La page range sa case par sauverReuni, et garde le parcours réuni.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");

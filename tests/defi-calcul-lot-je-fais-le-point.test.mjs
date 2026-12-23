@@ -32,7 +32,7 @@ test("version 32 : `points` arrive, la clé de stockage change, l'ancienne est r
   assert.equal(P.VERSION_POINTS, 32);
   assert.equal(CORE.VERSION_CARTE, 36);
   assert.match(P.CLE_STOCKAGE, /-36$/);
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const CLES_ANCIENNES = Object\.freeze\(\[CLE_STOCKAGE_34, CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30,/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const CLES_ANCIENNES = Object\.freeze\(\[CLE_STOCKAGE_35, CLE_STOCKAGE_34, CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30,/);
   assert.equal(P.CLE_STOCKAGE_31, "mathsgo-defi-calcul-progression-31");
   assert.deepEqual(P.creerParcours().points, []);
   // Une progression de version 31 n'a pas de points : elle arrive vide.

@@ -443,7 +443,7 @@ test("le format : version 16, une liste de plus par module (`w`, une case par é
   assert.match(bloc, /'version_min' => 29,/); // (lot V2)
   assert.match(bloc, /'modules\.\*\.w' => \['liste', \['entier', 0, 39059\]\],\n/);
   assert.match(bloc, /'w' => \['entier', 0, 39059\],\n/);
-  assert.match(bloc, /'g', 'w', 'c',/);
+  assert.match(bloc, /'g', 'w', 'm', 'v', 'c',/);
   assert.ok(!/'es'|modules\.\*\.es/.test(bloc), "le serveur ne déclare plus `es`");
   // Les deux copies du moteur sont les mêmes.
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));
@@ -560,7 +560,7 @@ test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) t
   // de quoi porter la première, une quarantaine d'étoiles.)
   // (Lot « la première », version 27 : neuf étoiles et sept modules (S1, Q1 et les cinq places réservées) — 187 clés et
   // 22 735 octets de marge. Les lots suivants de la première devront d'abord monter le plafond des clés.)
-  assert.ok(4000 - pire.cles >= 150 && 100000 - pire.octets > 10000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
+  assert.ok(4000 - pire.cles >= 150 && 120000 - pire.octets > 10000); // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");

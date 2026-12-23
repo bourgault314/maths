@@ -40,8 +40,7 @@ const PAR_COEUR = ["M1-7", "M1-8", "D8-1", "F1-2", "F1-3", "F2-1", "F2-2", "D10-
 
 test("lot V1 : dans chaque « Je tente », tout tombe (169 étoiles depuis le lot V2, 150 graines chacune)", () => {
   const rates = [];
-  // (Lot « petits problèmes » : ce qui doit tomber, c'est chaque type — vérifié dans son test.)
-  part(CARTE.ordre.filter(k => !CORE.estProblemes(k))).forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     const cible = CORE.cibleTentative(cle);
     const nombre = CORE.tailleTentative(cle);
     for (let g = 1; g <= 150; g += 1) {
