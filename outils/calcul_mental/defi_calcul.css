@@ -2884,6 +2884,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+  /* (Gwenaël, 23/12/2026 : la taille d’une équation ne change plus d’un calcul à l’autre, et le dessin garde sa place.) */
+  body.jap-jeu.challenge-playing .question.aide-image > .expression.dc-equation { min-height: 0; padding-top: 6px; padding-bottom: 6px; font-size: 1.55rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression.dc-lignes { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.32rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 2px 8px; font-size: .8rem; margin-bottom: 4px; }

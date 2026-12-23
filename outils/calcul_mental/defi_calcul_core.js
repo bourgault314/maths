@@ -5757,7 +5757,7 @@
     const {n, r} = calcul.donnees;
     const morceaux = morceauxDe(n);
     const f = formaterNombre;
-    if (calcul.forme === "fois-25") return `Regarde : 25, 50, 75. ${calcul.donnees.k} × 25 = ${f(r)}.`;
+    if (calcul.forme === "fois-25") return `Regarde : ${[25, 50, 75, 100].slice(0, calcul.donnees.k).join(", ")}. ${calcul.donnees.k} × 25 = ${f(r)}.`;
     if (estMoitie(calcul)) {
       if (morceaux.length < 2) return `Regarde : ${f(n)} coupé en deux, ça fait ${f(r)} et ${f(r)}.`;
       return `Regarde : ${morceaux.map(m => f(m / 2)).join(" et ")}, ça fait ${f(r)}.`;
@@ -5953,7 +5953,7 @@
     14: Object.freeze({
       double: [11, 12, 13, 14, 15, 25, 35, 45, 100, 150, 200, 250, 300, 500],
       moitie: [22, 24, 26, 28, 30, 50, 70, 90, 200, 300, 400, 500, 600, 1000],
-      "fois-25": [3]
+      "fois-25": [3, 4]
     })
   });
 
@@ -31199,16 +31199,15 @@
     const dedans = devant ? `${CASE}${X} ${s} ${B}` : `${t3bTerme(a, X)} ${s} ${CASE}`;
     const tableau = Object.freeze({image: Object.freeze({outil: "litteral", sorte: "tableau", k: X, haut: Object.freeze([t3bTerme(a, X), `${b < 0 ? "−" : ""}${B}`]), cases: Object.freeze([t3bTerme(a, X2), t3bTerme(b, X)]),
       cherche: Object.freeze([devant ? "h0" : "h1"]), sansLigne: true, ligne: Object.freeze([])}), cache: 0});
-    const blocs = [tableau,
-      bL([mT(`${g} = ${X}(`), ...(devant ? [mcK(`${a}${X}`, 0), mT(` ${s} ${B}`)] : [mT(`${t3bTerme(a, X)} ${s} `), mcK(f(B), 0)]), mT(")")], "bleu")];
-    return mcCalcul("L5", 3, forme, `${g} = ${X}(${dedans})`, r, {a, b, image: t3bPile(blocs), phrase: fr(`Regarde : ${X} est dans les deux termes. ${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)} et ${B === 1 ? X : `${B}${X}`} = ${X} × ${B}. Donc ${X}(${t3bTerme(a, X)} ${s} ${B}).`),
+    const ligne = bL([mT(`${g} = ${X}(`), ...(devant ? [mcK(`${a}${X}`, 0), mT(` ${s} ${B}`)] : [mT(`${t3bTerme(a, X)} ${s} `), mcK(f(B), 0)]), mT(")")], "bleu");
+    return mcCalcul("L5", 3, forme, `${g} = ${X}(${dedans})`, r, {a, b, ligne, image: t3bPile([tableau]), phrase: fr(`Regarde : ${X} est dans les deux termes. ${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)} et ${B === 1 ? X : `${B}${X}`} = ${X} × ${B}. Donc ${X}(${t3bTerme(a, X)} ${s} ${B}).`),
       etapes: [], consigne: `${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)}`}, {modele, rare: 0, zero: forme === "fx-seul" ? 0 : -999});
   }
   // Le rectangle de tuiles, quand il tient à l'écran.
   function mcFactoriserTuiles(calcul) {
-    const {a, b, image} = calcul.px;
+    const {a, b, image, ligne} = calcul.px;
     if (a * 34 + Math.abs(b) * 17 > 290) return [];
-    return [Object.freeze(Object.assign({masque: true, trouves: 0}, t3bPile([mcAire(X, a, b, calcul.reponse === a && image.blocs[0].image.cherche[0] === "h0" ? "x" : "un"), image.blocs[1]])))];
+    return [Object.freeze(Object.assign({masque: true, trouves: 0}, t3bPile([mcAire(X, a, b, calcul.reponse === a && image.blocs[0].image.cherche[0] === "h0" ? "x" : "un"), ligne])))];
   }
   function mcFactoriserVivier() {
     const v = {"fx-un": [], "fx-coef": [], "fx-seul": []};
@@ -35318,7 +35317,7 @@
     "A5-6": [["+ 19", (c, d) => d.a === 19], ["+ 29", toutes]],
     "M2-3": parFormes(["a × 10", "produit"], ["10 × a", "produit-gauche"]),
     // (Les nombres du CE1 : jusqu'à 90, puis les centaines.)
-    "M1-14": [["double, et 3 × 25", (c, d) => c.forme === "fois-25" || (c.forme === "double" && d.n < 100)], ["double, des centaines", c => c.forme === "double"],
+    "M1-14": [["double, et 3 ou 4 × 25", (c, d) => c.forme === "fois-25" || (c.forme === "double" && d.n < 100)], ["double, des centaines", c => c.forme === "double"],
       ["moitié", (c, d) => d.n < 100], ["moitié, des centaines", toutes]],
     "A5-5": [["finit par 0 ou 1", c => Boolean(a5Tableau(c))], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n + d.a)], ["en passant la centaine", toutes]],
     "A6-1": [["à 2 chiffres", (c, d) => d.n < 100 && !centaineFranchie(d.n, d.n - d.a)], ["à 3 chiffres", (c, d) => !centaineFranchie(d.n, d.n - d.a)], ["en passant la centaine", toutes]],
@@ -38982,7 +38981,8 @@
   const AUTRES_FACONS = {
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
-    "E1-2": c => [Object.assign({}, e1xSplat(c, 0), {nom: "Taches"})],
+    // (Gwenaël, 23/12/2026 : le schéma en barres aussi, sauf quand la solution est négative.)
+    "E1-2": c => [Object.assign({}, e1xSplat(c, 0), {nom: "Taches"}), c.forme === "e2-neg" ? null : fMasque(e12Barre(c))],
     // La table de 10 : la bande, de 10 en 10, à côté des dizaines.
     "M4-8": c => (c.forme === "produit" && c.donnees.a !== 1 && c.donnees.b !== 1 && c.donnees.p > 0 && c.donnees.p <= 100
       ? [m4Remplir(10, c.donnees.p / 10, m4Depart(c.donnees.p / 10), M4_REPERES).dessins[0]] : []),
@@ -39106,7 +39106,7 @@
     return x && x.outil;
   };
   // (Deux piles, deux dessins différents : le premier bloc les distingue.)
-  const sorteDuDessin = image => `${image.outil} ${image.outil === "t3-pile" ? Object.keys(image.blocs[0])[0] : image.sorte && image.outil === "litteral" ? image.sorte : ""}`;
+  const sorteDuDessin = image => `${image.outil} ${image.outil === "t3-pile" ? Object.keys(image.blocs[0])[0] : ["litteral", "equation"].includes(image.outil) ? image.sorte : ""}`;
   // Les autres façons d'un calcul (la première, celle d'aujourd'hui, n'y
   // est pas) : [] quand il n'y en a pas.
   function autresFaconsDe(calcul) {
@@ -39116,7 +39116,9 @@
     if (!cle) return [];
     const premiere = aideDe(calcul);
     if (!premiere) return [];
-    let base = premiere;
+    // (Le dessin de l'écran : celui des étapes, quand il y en a.)
+    const etapes = m10Sachets(calcul) ? null : dessinAEtapesDe(calcul);
+    let base = etapes && etapes.dessins ? etapes.dessins[0] : premiere;
     while (base && (base.outil === "avec-lignes" || base.outil === "etapes") && base.image) base = base.image;
     const vus = new Set([m10Sachets(calcul) ? "sachets " : sorteDuDessin(base)]);
     let autres;
