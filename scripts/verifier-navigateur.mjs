@@ -416,6 +416,7 @@ export const ECARTEES = [
   { fichier: "tests/automatismes-v2-reperage-statistiques.mjs", raison: "mesure statistique de la V2, sans assertion." },
   { fichier: "tests/helpers/moulin-harness.cjs", raison: "harnais importé par les tests du Moulin." },
   { fichier: "tests/morceaux.cjs", raison: "la découpe en morceaux des tests très longs pour la CI : un module que ces tests chargent, pas une recette." },
+  { fichier: "tests/outils-carte-attendue.cjs", raison: "ce que la carte de Défi calcul doit montrer, lu dans le moteur : un module que les recettes chargent, pas une recette." },
   { fichier: "tests/coffres-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/defi-tables-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-faux-monde.mjs", raison: "simulateur importé par les tests." },

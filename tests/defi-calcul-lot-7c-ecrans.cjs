@@ -41,21 +41,9 @@ const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 // partis. Leurs cas deviennent : la carte d'un élève arrivé à l'étage, où
 // les étoiles du lot sont là (leur nom, lu par le lecteur d'écran), et le
 // cadre tient. La progression est jouée par le vrai moteur (version 12).
-const P12K1 = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
-const CARTE_K1 = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js")).carte();
-function parcoursJusqua(etage, jour = "2026-11-25") {
-  const six = Array.from({length: 6}, () => ({juste: true, ms: 2000}));
-  let p = P12K1.creerParcours();
-  for (let e = 1; e < etage; e += 1) {
-    const dedans = P12K1.carteEleve(p, CARTE_K1, {aujourdhui: jour}).etages.find(x => x.etage === e).lignes.flatMap(l => l.etoiles.map(x => x.cle));
-    for (const k of CARTE_K1.ordre.filter(c => dedans.includes(c))) {
-      const [m, n] = k.split("-");
-      const r = P12K1.appliquerTentative(p, {module: m, niveau: Number(n), reponses: six}, {aujourdhui: P12K1.ajouterJours(jour, -40), carte: CARTE_K1});
-      if (!r.refuse) p = r.parcours;
-    }
-  }
-  return p;
-}
+// (23/12/2026 : le parcours vient de outils-carte-attendue.cjs ; CM1, CM2 et 6e sont les étages 4, 5 et 6.)
+const ATTENDU = require("./outils-carte-attendue.cjs");
+const parcoursJusqua = (etage, jour = "2026-11-25") => ATTENDU.arrive(P, CORE, etage, jour);
 const etoilesSurLaCarte = page => page.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case")].map(b => (b.getAttribute("aria-label") || "").replace(/[\u00a0\u202f]/g, " ")));
 
 function servir() {
@@ -273,7 +261,8 @@ async function jouerBandes(s, m, cle) {
       // (Lot C4d : au CM2, la leçon est aux flèches ; l'annonce reste au CM1.)
       assert.equal(await appel(s.page, "nouveaute", "F9", 2, "trop de parts", "image"), true);
       await pause(s.page, 500);
-      assert.match(await texte(s.page, "#annonce"), /Nouveau : trop de parts pour les dessiner : je multiplie au numérateur et au dénominateur\./);
+      // (Les annonces « Nouveau : … » sont retirées : le dessin parle seul.)
+      assert.equal(await texte(s.page, "#annonce"), "");
       assert.ok((await textesDessin(s.page)).some(x => /^× \d+$/.test(x)), "les deux flèches");
       await photo(s.page, `${f}-F9-3-fleches`);
       await tient(s.page, largeur, hauteur);
@@ -283,8 +272,8 @@ async function jouerBandes(s, m, cle) {
 
     await cas(`${f} : la carte (lot K1) — au CM1 et au CM2 : les fractions du lot 7c`, async () => {
       for (const [nom, etage, motifs] of [
-        ["cm1", 2, [/Dénominateurs multiples/]],
-        ["cm2", 3, [/Fraction d’une quantité/]]]) {
+        ["cm1", 4, [/Dénominateurs multiples/]],
+        ["cm2", 5, [/Fraction d’une quantité/]]]) {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: parcoursJusqua(etage)});
         // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
         await pause(s.page, 800);

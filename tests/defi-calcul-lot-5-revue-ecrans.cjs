@@ -30,6 +30,7 @@ const playwright = require("playwright");
 const RACINE = path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const CARTE = CORE.carte();
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const CODE = "7K3M9P";
@@ -109,6 +110,8 @@ async function tient(page, largeur, hauteur) {
     const vw = innerWidth;
     return [...document.querySelectorAll(".panel *")].filter(el => {
       if (!el.getClientRects().length || el.closest("[hidden]")) return false;
+      // (Lot « onglet Séries » : au téléphone, le rang des ceintures glisse.)
+      if (el.closest("#carte-etages")) return false;
       const b = el.getBoundingClientRect();
       return b.width > 0 && (b.right > vw + 1 || b.left < -1);
     }).map(el => el.id || el.className).slice(0, 5);
@@ -143,7 +146,7 @@ const ligneSous = (page, ecran) => page.evaluate(id => {
   for (const [largeur, hauteur] of FORMATS) {
     for (const connecte of [true, false]) {
       const qui = connecte ? "élève" : "visiteur";
-      await cas(`${largeur}x${hauteur} ${qui} : la carte d'arrivée (6 étages), « Comment ça marche ? » (lot K1)`, async () => {
+      await cas(`${largeur}x${hauteur} ${qui} : la carte d'arrivée (les ceintures ouvertes), « Comment ça marche ? » (lot K1)`, async () => {
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: NOAH(), connecte});
         await tient(s.page, largeur, hauteur);
         await photo(s.page, `${largeur}x${hauteur}-${qui}-accueil`);
@@ -154,7 +157,7 @@ const ligneSous = (page, ecran) => page.evaluate(id => {
         if (connecte) assert.equal(await ligneSous(s.page, "ecran-carte"), false, "la ligne de suivi en haut du cadre, comme sur l'accueil");
         const onglets = await s.page.locator("#carte-etages > *").count();
         // (Lot K1b : six étages ; ce nombre était resté à 4.)
-        assert.equal(onglets, 6, "6 étages");
+        assert.equal(onglets, ATTENDU.OUVERTES, "les ceintures ouvertes");
         for (let n = 1; n <= onglets; n += 1) {
           await s.page.locator(`#carte-etages > :nth-child(${n})`).click();
           await pause(s.page, 200);

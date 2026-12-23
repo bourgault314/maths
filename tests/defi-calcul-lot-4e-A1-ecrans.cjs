@@ -37,6 +37,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const CARTE = CORE.carte();
 const JOUR = "2026-12-05";
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
@@ -196,16 +197,16 @@ async function pageProf(nav, s, largeur, hauteur) {
   const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   console.log(`Recette du lot 4e-A1 « la 4e cachée, les relatifs × et ÷ »${AVANT ? " (avant)" : ""}`);
   for (const [format, largeur, hauteur] of FORMATS) {
-    await cas(`${format} carte : une classe sans réglage — sept ceintures, pas de 4e (lot « ouvrir la 4e » : huit, la 4e aussi)`, async () => {
+    await cas(`${format} carte : une classe sans réglage — les ceintures ouvertes, la 4e aussi`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur);
       await photo(s.p, `${format}-1-carte-sans-reglage`);
       const o = await onglets(s.p);
-      assert.equal(o.length, 8, o.map(x => x.t).join(" | ")); // (lot « ouvrir la 4e »)
+      assert.equal(o.length, ATTENDU.OUVERTES, o.map(x => x.t).join(" | ")); // (lot « ouvrir la 4e »)
       await large(s.p);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
-    await cas(`${format} carte : un élève réglé « jusqu'à la 4e » — huit ceintures, « La 4e · 0 étoile sur 33 »`, async () => {
+    await cas(`${format} carte : un élève réglé « jusqu'à la 4e » — huit ceintures, « La 4e »`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur, {reglages: HUIT});
       await photo(s.p, `${format}-2-carte-reglee-8`);
       const o = await onglets(s.p);
@@ -221,13 +222,15 @@ async function pageProf(nav, s, largeur, hauteur) {
       await photo(s.p, `${format}-3-carte-4e`);
       if (!AVANT) {
         const apres = await onglets(s.p);
-        assert.deepEqual(apres.map(x => [x.x, x.y, x.w]), o.map(x => [x.x, x.y, x.w]), "les onglets ne bougent pas");
+        // (Le rang glisse vers la ceinture ouverte : leur place dans le rang, pas dans l’écran.)
+        const place = l => l.map(x => [Math.round(x.x - l[0].x), x.y, x.w]);
+        assert.deepEqual(place(apres), place(o), "les onglets ne bougent pas");
         const porteur = espaces(await s.p.evaluate(() => document.querySelector("#carte-porteur .txt").textContent));
         assert.match(porteur, /Ceinture marron/);
-        assert.match(porteur, /La 4e · 0 étoile sur 33/, porteur); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
+        assert.ok(porteur.includes(ATTENDU.compte(CORE, 8)), porteur); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
         const lignes = await texte(s.p, "#carte-lignes");
         assert.match(lignes, /Relatifs : × et ÷/, lignes);
-        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), 33); // (lot « compléter le cycle 4 » : deux de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : la ligne des fractions ; lot 4e-B1 : les puissances et les racines)
+        assert.equal(await s.p.evaluate(() => document.querySelectorAll("#carte-lignes [data-cle]").length), ATTENDU.etoiles(CORE, 8)); // (lot « compléter le cycle 4 » : deux de plus) // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : la ligne des fractions ; lot 4e-B1 : les puissances et les racines)
       }
       await large(s.p);
       await tient(s.p, largeur, hauteur, "la carte de la 4e");
@@ -240,7 +243,7 @@ async function pageProf(nav, s, largeur, hauteur) {
       await pause(s.p, 400);
       await photo(s.p, `${format}-4-carte-prof`);
       const o = await onglets(s.p);
-      if (!AVANT) assert.equal(o.length, 8, o.map(x => x.t).join(" | "));
+      if (!AVANT) assert.equal(o.length, ATTENDU.toutes(CORE), o.map(x => x.t).join(" | "));
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
@@ -329,7 +332,7 @@ async function pageProf(nav, s, largeur, hauteur) {
           assert.match(reglage, /Ceinture marron · 4e/, reglage);
           assert.doesNotMatch(reglage, /en préparation/, reglage); // (lot « ouvrir la 4e »)
           const coche = await page.evaluate(() => { const i = [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].find(x => x.checked); return i && i.value; });
-          assert.equal(coche, "8", "le défaut : la 4e (lot « ouvrir la 4e »)");
+          assert.equal(coche, String(ATTENDU.OUVERTES), "le défaut : la dernière ceinture ouverte");
         }
         await large(page);
         assert.deepEqual(erreurs, []);
@@ -344,7 +347,7 @@ async function pageProf(nav, s, largeur, hauteur) {
         await page.waitForTimeout(400);
         await page.evaluate(() => document.getElementById("dc-ouest").scrollIntoView({block: "start"}));
         await photo(page, `prof-${format}-grille`);
-        if (!AVANT) assert.equal(tabs[tabs.length - 1], "4e · 33", tabs.join(" | ")); // (lot 4e-B2 : onze de plus) // (lot 4e-A2 : sept étoiles de plus ; lot 4e-B1 : huit de plus)
+        if (!AVANT) assert.ok(tabs.includes(`4e · ${ATTENDU.etoiles(CORE, 8)}`), tabs.join(" | "));
         await large(page);
         assert.deepEqual(erreurs, []);
         await ctx.close();

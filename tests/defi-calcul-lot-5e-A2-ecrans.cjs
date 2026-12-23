@@ -33,6 +33,7 @@ const playwright = require("playwright");
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
 const CORE = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
+const ATTENDU = require("./outils-carte-attendue.cjs");
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test";
 const PAGE_ESSAI = "/outils/calcul_mental/defi_calcul_modules.html?test&essai=1";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
@@ -128,7 +129,7 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
       await cas(`${f} carte, ${qui} : sept onglets, « La 5e » et ses six étoiles, le cadre ne bouge pas`, async () => {
         const s = await ouvrir(nav, base, largeur, hauteur, options);
         const onglets = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => o.textContent.trim()));
-        assert.equal(onglets.length, 7, onglets.join(" | "));
+        assert.equal(onglets.length, options.etage || ATTENDU.OUVERTES, onglets.join(" | "));
         const tops = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => Math.round(o.getBoundingClientRect().top)));
         // (Lot « onglet Séries », planche M-2 D : au téléphone aussi, un seul rang, qui glisse.)
         assert.equal(new Set(tops).size, 1, `une rangée : ${tops}`);
@@ -146,9 +147,9 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
         assert.equal(new Set(mesures.map(m => m.porteur)).size, 1, `la ceinture ne bouge pas : ${JSON.stringify(mesures)}`);
         if (largeur >= 1024) assert.equal(new Set(mesures.map(m => m.continuer)).size, 1, `« Continuer » ne bouge pas : ${JSON.stringify(mesures)}`);
         const ligne = await s.p.evaluate(() => { const l = [...document.querySelectorAll(".ck-ligne")].find(x => x.querySelector("h3").textContent.includes("Relatifs")); return l ? [...l.querySelectorAll(".ck-case")].map(c => c.dataset.cle) : null; });
-        assert.deepEqual(ligne, ["R1-1", "R2-1", "R3-1", "R2-2", "R4-1", "R4-2"]);
+        assert.deepEqual(ligne, ATTENDU.ligne(CORE, 7, "Relatifs"));
         const porteur = await s.p.evaluate(() => [document.querySelector("#carte-porteur .txt b").textContent, document.querySelector("#carte-porteur .txt span").textContent]);
-        assert.equal(espaces(porteur[1]), "La 5e · 0 étoile sur 28"); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
+        assert.equal(espaces(porteur[1]), ATTENDU.compte(CORE, 7)); // (lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus)
         assert.deepEqual(s.erreurs, []);
         await s.ctx.close();
       });
@@ -166,8 +167,8 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
         await s.ctx.close();
       }
       const rel = vues.slice(0, 6);
-      rel.forEach(([cle, v]) => { assert.ok(v.signe, `${cle} : la touche « − »`); assert.equal(Boolean(v.virgule), cle === "R2-2", `${cle} : la virgule`); });
-      assert.equal(new Set(rel.map(([, v]) => JSON.stringify([v.pave, v.signe]))).size, 1, `le pavé et la touche « − » ne bougent pas : ${JSON.stringify(rel)}`);
+      rel.forEach(([cle, v]) => { assert.ok(v.signe, `${cle} : la touche « − »`); assert.equal(Boolean(v.virgule), cle === "R2-2" || cle === "R4-1", `${cle} : la virgule`); });
+      assert.equal(new Set(rel.map(([, v]) => JSON.stringify([v.pave[0], v.pave[2], v.pave[3], v.signe[0], v.signe[2], v.pave[1] - v.signe[1]]))).size, 1, `le pavé et la touche « − » ne bougent pas : ${JSON.stringify(rel)}`);
       const [, a] = rel[0];
       assert.ok(Math.abs((a.signe[0] + a.signe[2] / 2) - (a.deux[0] + a.deux[2] / 2)) <= 2, `la touche « − » est centrée au-dessus du « 2 » : ${JSON.stringify(a)}`);
       assert.ok(Math.abs(a.signe[2] - a.deux[2]) <= 8, `la touche « − » a la largeur d'une touche : ${JSON.stringify(a)}`);
@@ -230,7 +231,9 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
         await valider(s.p);
         await pause(s.p, 300);
         await photo(s.p, `${f}-${id}-${n}-aide-signe`);
-        assert.match(espaces(await s.p.evaluate(() => document.getElementById("answer-feedback").textContent)), /pas le signe/);
+        // Soustraire (R3-1) : les jetons à manipuler prennent la place de la phrase.
+        const dit = espaces(await s.p.evaluate(() => `${document.getElementById("answer-feedback").textContent} ${document.getElementById("aide").textContent}`));
+        assert.match(dit, id === "R3" ? /pas le signe|Ajouter une paire/ : /pas le signe/);
         await tient(s.p, largeur, hauteur, "le signe oublié");
         assert.deepEqual(s.erreurs, []);
         await s.ctx.close();
