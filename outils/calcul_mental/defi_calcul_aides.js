@@ -8586,6 +8586,12 @@
       const etat = chaineEtat(o, m.cache);
       const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
       const encre = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : ton.encre;
+      // (`den` : le dénominateur est donné, « 3/4 = ?/12 » — le « ? » en haut.)
+      if (m.den !== undefined && texte === "□") {
+        const num = String(m.vu).split("/")[0];
+        bouts.push({t: "", f: ["", "", "?", String(m.den)], encre: ton.encre, cherche: true, largeur: Math.max(num.length, String(m.den).length) * tf * .62 + 10});
+        return;
+      }
       String(texte).split(sorte === "x" ? T3P_FRAC_X : /(−?√?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
         const f = sorte === "x" ? (() => {
           const m = /^(−?)(\d*(?:𝑥|\((?:[^()]|\([^()]*\))*\))|\d+)\/(\d*𝑥|\d+|\((?:[^()]|\([^()]*\))*\))$/.exec(t);
@@ -8608,7 +8614,7 @@
         if (b.f) {
           const dx = b.f[1] ? tf * .7 : 0;
           if (b.f[1]) s += t3Texte(x + tf * .35, yb, "−", {taille: ton.taille, encre: b.encre});
-          s += fractionSvg(x + dx + (b.largeur - dx) / 2, yb - ton.taille * .35, b.f[2], b.f[3], {taille: tf, encre: b.encre});
+          s += fractionSvg(x + dx + (b.largeur - dx) / 2, yb - ton.taille * .35, b.f[2], b.f[3], {taille: tf, encre: b.encre, cherche: Boolean(b.cherche)});
         } else s += t3Texte(x + b.largeur / 2, yb, b.t, {taille: ton.taille, encre: b.encre});
         x += b.largeur;
       });
@@ -8783,7 +8789,7 @@
       // `ensuite`, est une case vide à bord gris, comme dans l'escalier.)
       // (Le sens d'une inéquation, au milieu : une case plus étroite, et la
       // case du nombre un peu plus loin, pour qu'elles ne se touchent pas.)
-      const caseVide = (morceaux, xc, yy, w = 38) => (morceaux.length === 1 && chaineEtat(o, morceaux[0].cache) === "cherche" && t3Ensuite(o, morceaux[0])
+      const caseVide = (morceaux, xc, yy, w = 38) => (!o.sansVide && morceaux.length === 1 && chaineEtat(o, morceaux[0].cache) === "cherche" && t3Ensuite(o, morceaux[0])
         ? `<rect x="${(xc - w / 2).toFixed(1)}" y="${(yy - T3F.taille + 1).toFixed(1)}" width="${w}" height="${T3F.taille + 8}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : "");
       // (Taper dans l'équation, planche 12 validée par Gwenaël le 11/12 : le
       // nombre cherché maintenant est la case où l'on écrit ; un nombre
@@ -9811,7 +9817,7 @@
         + `<text x="${x + w / 2}" y="140" text-anchor="middle" font-size="${w < 40 ? 19 : 22}" font-weight="700" fill="${encre}">${nombre(c)}</text>`;
     }
     s += equationCherche(o, G, 6, L, 46)
-      + `<text x="${W / 2}" y="188" text-anchor="middle" font-size="22" font-weight="800" fill="${fini ? couleurTrouvee(o) : bleu}">${o.ligne}${fini ? nombre(o.valeur) : "?"}</text>`;
+      + `<text x="${W / 2}" y="188" text-anchor="middle" font-size="22" font-weight="800" fill="${fini ? couleurTrouvee(o) : bleu}">${o.ligne}${fini ? nombre(o.valeur) : "<tspan>?</tspan>"}</text>`;
     return `<svg class="dc-equation" viewBox="0 0 ${W} 200" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
   }
   function equationBarre(o) {
@@ -9860,7 +9866,8 @@
       x += w;
     });
     s += dessus;
-    const fin = fini ? nombre(o.valeur) : "?";
+    // (Le « ? » de la ligne se remplit pendant la frappe, quand il est seul.)
+    const fin = fini ? nombre(o.valeur) : o.parts.some(p => p.x) ? "?" : "<tspan>?</tspan>";
     s += `<text x="${W / 2}" y="${y2 + R + 34}" text-anchor="middle" font-size="22" font-weight="800" fill="${fini ? vert : bleu}">${o.ligne}${fin}</text>`;
     const H = y2 + R + 46;
     return `<svg class="dc-equation" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
@@ -11082,7 +11089,7 @@
     if (!image) return "";
     if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
     const svg = pointsDansLeDessin(dessinerCases(image));
-    return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
+    return (UN_POINT_SUR.has(image.outil) || image.unSeul || image.unPoint) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
   // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
   // `miroirsDe` (le cœur : le « ? » qui vaut chaque case) — le dessin se

@@ -27024,7 +27024,10 @@
     const etapes = cases ? [...avantFin.map(etapeDe), Object.freeze({texte: calcul.texte, reponse: calcul.reponse})] : places.map(etapeDe);
     if (etapes.some(e => !e) || (!cases && etapes[etapes.length - 1].reponse !== calcul.reponse)) return null;
     const n = etapes.length;
-    const image = extra => Object.freeze(Object.assign({}, aide, {masque: true}, extra));
+    // (E4-2 : sans étapes, l'aide donne le nombre du milieu, `connus` ; ici
+    // c'est l'élève qui le trouve. `sansVide` : pas de case vide dans la ligne
+    // d'après, la case est l'endroit où il tape.)
+    const image = extra => Object.freeze(Object.assign({}, aide, {masque: true}, calcul.mc ? {connus: Object.freeze([]), sansVide: true} : {}, extra));
     const dessins = Array.from({length: n + 1}, (_, k) => image({trouves: k, fini: k >= n}));
     const premier = Array.from({length: n + 1}, (_, k) => image({trouves: k, connus: Object.freeze(k ? [k - 1] : [])}));
     const revele = Object.freeze(Object.assign({}, aide, {masque: false}));
@@ -29758,10 +29761,10 @@
   // `piege` : le signe que donnerait l'erreur typique de la sorte (-999 si
   // elle donnerait la bonne réponse — le calcul est alors retiré de la
   // sorte qui la vise).
-  function mcComparer(niveau, forme, ga, gb, va, vb, blocs, {modele = forme, etapes = [], consigne = "", phrase = "", donnees = {}} = {}) {
+  function mcComparer(niveau, forme, ga, gb, va, vb, blocs, {modele = forme, etapes = [], consigne = "", phrase = "", donnees = {}, ecrisCaches = null} = {}) {
     const texte = `${ga} ${CASE} ${gb}`;
     const r = mcSigne(va, vb);
-    const px = {va, vb, ga, gb, image: t3bPile(blocs), phrase, etapes, consigne};
+    const px = Object.assign({va, vb, ga, gb, image: t3bPile(blocs), phrase, etapes, consigne}, ecrisCaches ? {ecrisCaches: Object.freeze(ecrisCaches)} : {});
     return mcCalcul("N1", niveau, forme, texte, r, px, Object.assign({modele, rare: 0}, donnees), {choix: MC_CHOIX});
   }
   // La ligne du bas de chaque aide : « 3,50 ? 3,45 », le « ? » à la place
@@ -29818,7 +29821,8 @@
     const blocs = [
       Object.freeze({grille: Object.freeze({coin: " ", haut, gauche: [[mT(ga)], [mT(gb)]], cases, orange})}),
       bL([k < 0 ? "Tous les rangs sont pareils." : `Le 1er rang qui change : ${nomRang}.`], "bleu"),
-      mcFin(za, zb, r)
+      // (Le « ? » du signe ne vient qu'une fois les deux chiffres trouvés.)
+      mcFin(za, zb, r, false, {signe: k < 0 ? 0 : 2})
     ];
     // J'écris : le chiffre du 1er rang qui change, dans chaque nombre (rien
     // quand tous les rangs sont pareils).
@@ -29828,7 +29832,7 @@
     const long = da === db ? -999 : mcPiege(da > db ? MC_GRAND : MC_PETIT, r);
     const completes = [[ga, za], [gb, zb]].filter(([g, z]) => g !== z).map(([g, z]) => `${g} = ${z}`);
     const consigne = completes.length ? `Je complète par des 0 : ${completes.join(" ; ")}.` : "Je compare rang par rang.";
-    return mcComparer(niveau, forme, ga, gb, va, vb, blocs, {modele, etapes, consigne, phrase, donnees: {long}});
+    return mcComparer(niveau, forme, ga, gb, va, vb, blocs, {modele, etapes, consigne, phrase, donnees: {long}, ecrisCaches: k < 0 ? null : [0, 1, 2]});
   }
   const mcG = (x, d) => mcFixe(x, d);
   function mcDecimauxVivier() {
@@ -30640,7 +30644,7 @@
       const [n0, d0] = aGauche ? A : B;
       const k = D / d0;
       const [ga2, gb2] = [`${na * (D / da)}/${D}`, `${nb * (D / db)}/${D}`];
-      blocs.push(bF([mT(`${n0}/${d0} = `), mcK(`${n0 * k}/${D}`, 0)]));
+      blocs.push(bF([mT(`${n0}/${d0} = `), mC(`${n0 * k}/${D}`, 0, {ensuite: true, den: D})]));
       blocs.push(mcFin(ga2, gb2, r, true, {signe: 1}));
       etapes = [[`${n0}/${d0} = ?/${D}`, n0 * k]];
       consigne = `${mcNomParts(1, d0).replace(/^./, m => `1 ${m}`)}, c’est ${k} ${MC_NOMS_DEN[D]}.`;
@@ -30742,7 +30746,7 @@
     const [n, d] = repereADroite ? A : B;
     const repere = demi ? mcMoitieDe(d) : `${d}/${d}`;
     const r = mcSigne(A[0] * B[1], B[0] * A[1]);
-    const blocs = [bF([mT(`${demi ? "1/2" : "1"} = `), mcK(repere, 0)]), mcFin(repereADroite ? `${n}/${d}` : repere, repereADroite ? repere : `${n}/${d}`, r, true, {signe: 1})];
+    const blocs = [bF([mT(`${demi ? "1/2" : "1"} = `), mC(repere, 0, {ensuite: true, den: d})]), mcFin(repereADroite ? `${n}/${d}` : repere, repereADroite ? repere : `${n}/${d}`, r, true, {signe: 1})];
     const cible = demi ? d / 2 : d;
     const etapes = [[`${demi ? "1/2" : "1"} = ?/${d}`, cible]];
     const phrase = fr(`Regarde : ${demi ? `la moitié de ${d}, c’est ${d / 2}` : `${d} ${MC_NOMS_DEN[d]}, c’est 1`} : ${demi ? "1/2" : "1"} = ${repere}. Donc ${ga} ${mcLu(r)} ${gb}.`);
@@ -30826,8 +30830,9 @@
     const proches = [[a, A], ...(forme === "es-quot" ? [] : [[b, B]])];
     const blocs = [...proches.map(([x, X]) => bL([`${f(x)} est proche de ${f(X)}.`], "orange")), bL([mT(`${f(A)} ${signe} ${f(B)} = `), mcK(f(r), proches.length)], "bleu")];
     // (J'écris : chaque nombre rond, puis le calcul ; dans le dessin, seul
-    // le résultat est caché.)
-    const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")), blocs[blocs.length - 1]];
+    // le résultat est caché. « 900 − 300 = » ne vient qu'une fois les nombres
+    // ronds trouvés : avant, la ligne les disait.)
+    const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")), Object.freeze(Object.assign({}, blocs[blocs.length - 1], {apparait: proches.length - 1}))];
     const phrase = fr(`Regarde : ${proches.map(([x, X]) => `${f(x)} est proche de ${f(X)}`).join(", ")}. ${f(A)} ${signe} ${f(B)} = ${f(r)}.`);
     return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile(lignes), phrase,
       etapes: proches.map(([x, X]) => [`${f(x)} ≈ ?`, X]), consigne: "J’arrondis d’abord, puis je calcule."}, {modele, rare: 0});
@@ -39075,7 +39080,9 @@
     // par 203/7 serait plus long. Un autre dessin, pas de lignes.)
     if (!memeDessin(ecris.dessins[0], image)) return null;
     const finales = Array.isArray(calcul.attendus) ? calcul.attendus : [calcul.reponse];
-    const estLaReponse = e => finales.some(r => memeNombre(Number(r), Number(e.reponse)));
+    // (À comparer, la réponse est un signe : son code, 1, 3 ou 5, n'est pas le
+    // 3 de « 1/2 = □/6 ».)
+    const estLaReponse = e => (!calcul.mc || !calcul.choix || Boolean(e.choix)) && finales.some(r => memeNombre(Number(r), Number(e.reponse)));
     // (L'avant-dernière ligne donne déjà la réponse, « 14 + 30 = □ », puis
     // « u₁₀ = □ » : l'élève ne l'écrit qu'une fois, dans le calcul.)
     const n = ecris.etapes.length;
@@ -39086,7 +39093,10 @@
     if (LIGNES_QUI_DEVOILENT[cle] && LIGNES_QUI_DEVOILENT[cle](ecris.etapes, calcul)) return null;
     // (Trois lignes et plus : la question et la dernière trouvée, le dessin
     // garde le reste.)
-    return dessinsEnEtapes(lignes.map(e => Object.assign({}, e, lignes.length > 2 ? {fil: true} : {})), dessins, ecris.solution.image);
+    // (`unPoint` : le seul « ? » du dessin est celui de la ligne en cours, il
+    // se remplit pendant la frappe. Pas quand la réponse est un signe.)
+    const suivis = calcul.mc ? dessins.map((d, k) => (lignes[k] && !lignes[k].choix && d.outil === "t3-pile" ? Object.freeze(Object.assign({}, d, {unPoint: true})) : d)) : dessins;
+    return dessinsEnEtapes(lignes.map(e => Object.assign({}, e, lignes.length > 2 ? {fil: true} : {})), suivis, ecris.solution.image);
   }
   const pasAPasDe = calcul => lignesAvecDessin(calcul, aideDe(calcul));
   // (Sans les lignes de calcul : la question les dit déjà, au-dessus, et le

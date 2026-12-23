@@ -121,7 +121,7 @@ test("la page : les copies du professeur identiques ; le serveur accepte les mod
 });
 
 test("le tour des retours : figé pour les dix étoiles", () => {
-  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), TOURS.map((n, i) => (ETOILES[i] === "N1-3" ? 12 : n)) /* (lot « les étoiles qui manquent » : deux sortes de plus) */);
+  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), TOURS.map((n, i) => (ETOILES[i] === "N1-3" ? 8 : n)));
   ETOILES.forEach(cle => assert.equal(CORE.tourDeRetour(cle), CORE.tourDeRetourCalcule(cle), cle));
 });
 

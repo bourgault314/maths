@@ -7933,7 +7933,9 @@
         const dessin = zone.querySelector(".dc-aide");
         // (Le dessin n'écrit pas plus gros que le calcul, au-dessus.)
         const textes = dessin ? [...dessin.querySelectorAll("svg text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1)) : [];
-        const trop = Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize);
+        // (Sans jamais descendre son plus petit texte sous 15 px : une phrase
+        // longue est écrite petit, « Calculer une phrase ».)
+        const trop = Math.min(Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize), Math.min(...textes) / 15);
         if (trop > 1.02) { const svg = dessin.querySelector("svg"); const large0 = svg.getBoundingClientRect().height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height; svg.style.width = `${Math.floor(Math.min(dessin.clientWidth, large0) / trop)}px`; }
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
@@ -9898,7 +9900,8 @@
         // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
         // dessin, à la place du « ? » qui vaut sa case.)
         } else {
-          montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+          // (Un onglet de la pile, les tuiles : pareil.)
+          montrerImage(pourQuestion(question, facon && facon.outil !== "t3-pile" ? facon : CORE.avecMiroirs(question.calcul, facon || aide)));
           if ($("aide").querySelector("svg[data-point-en-cours]")) renderInlineAnswer();
         }
         // (Lot « une autre façon » : l'outil montré, pour que le dessin
