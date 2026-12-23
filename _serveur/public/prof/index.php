@@ -1265,6 +1265,32 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .fe-onglets.avant, .fe-onglets.suite { -webkit-mask-image: linear-gradient(90deg, var(--gauche), #000 44px calc(100% - 44px), var(--droite));
                                          mask-image: linear-gradient(90deg, var(--gauche), #000 44px calc(100% - 44px), var(--droite)); }
   .fe-onglets > button { margin-bottom: 0; padding: 0 14px; }
+  /* L'onglet choisi, rempli de la couleur de son appli, avec son dessin du
+     menu des élèves (demande de Gwenaël, 23/12/2026 : « le colorer pour dire
+     qu'on est dans ce menu-là »). Les couleurs sont celles des ronds du menu,
+     assez foncées pour un texte blanc (SPLAT! : jaune, texte foncé). La
+     classe, Élèves, Réglages et Vue d'ensemble : le bleu du site. */
+  [data-appli="defi-tables"], [data-onglet="defi-tables"] { --appli: #1f5fc6; --dessin: url("../images/menu/defi-tables.webp?v=<?= $versionImages ?>"); }
+  [data-appli="coffres"], [data-onglet="coffres"] { --appli: #6a3bc4; --dessin: url("../images/menu/coffres.webp?v=<?= $versionImages ?>"); }
+  [data-appli="flash-anzan"], [data-onglet="flash-anzan"] { --appli: #c5303a; --dessin: url("../images/menu/boulier.webp?v=<?= $versionImages ?>"); }
+  [data-appli="defi-calcul"], [data-onglet="defi-calcul"] { --appli: #b9530a; --dessin: url("../images/menu/defi-calcul.webp?v=<?= $versionImages ?>"); }
+  [data-appli="defi-conversions"], [data-onglet="defi-conversions"] { --appli: #0a7a6a; --dessin: url("../images/menu/defi-conversions.webp?v=<?= $versionImages ?>"); }
+  [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
+  [data-appli="cours"], [data-onglet="cours"] { --appli: #0b72b8; --dessin: url("../images/menu/cours.webp?v=<?= $versionImages ?>"); }
+  [data-appli="soley"], [data-onglet="soley"] { --appli: #3d25a3; --dessin: url("../images/menu/soley.webp?v=<?= $versionImages ?>"); }
+  .barre-onglets > .onglets > button[aria-pressed="true"], .barre-onglets > .onglets > button[aria-pressed="true"]:hover,
+  .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover,
+  .appli-selecteur.actif, .appli-selecteur.actif:hover {
+    color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); border-bottom-color: var(--appli, var(--blue-dark));
+    border-radius: 12px 12px 0 0; }
+  .appli-selecteur.actif svg { color: inherit; }
+  #choix-appli > button[aria-pressed="true"], .fe-onglets > button[data-onglet]:not([data-onglet="ensemble"])[aria-selected="true"] { display: inline-flex; align-items: center; gap: 7px; }
+  #choix-appli > button[hidden] { display: none; }
+  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button:not([data-onglet="ensemble"])[aria-selected="true"]::before,
+  .appli-selecteur.actif::before, #menu-applis-liste button::before {
+    content: ""; flex: none; width: 24px; height: 24px; background: var(--dessin) center / contain no-repeat; border-radius: 50%; }
+  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button[aria-selected="true"]::before, .appli-selecteur.actif::before { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+  #menu-applis-liste button { gap: 10px; }
   .fe-ensemble { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 36px; padding-top: 6px; }
   .fe-col > h3 { margin: 18px 0 8px; }
   .fe-col > h3:first-child { margin-top: 6px; }
@@ -12187,6 +12213,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (deborde) {
       const appli = APPLIS.find(une => une.cle === appliAffichee) || APPLIS[0];
       $("nom-appli").textContent = appli.nom;
+      $("bouton-applis").setAttribute("data-appli", appli.cle);
       $("bouton-applis").classList.toggle("actif", vue === "appli");
     } else {
       fermerMenuApplis();
@@ -12206,6 +12233,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const li = document.createElement("li");
       // Lot 5b : le nom et le gris, comme l'onglet (lot 8 : plus de pastille).
       const bouton = el("button", onglet.classList.contains("eteint") ? "eteint" : "", nomDeLAppli(onglet.dataset.appli));
+      bouton.setAttribute("data-appli", onglet.dataset.appli);
       if (onglet.hasAttribute("aria-label")) bouton.setAttribute("aria-label", onglet.getAttribute("aria-label"));
       bouton.type = "button";
       if (vue === "appli" && onglet.dataset.appli === appliAffichee) bouton.setAttribute("aria-current", "true");
