@@ -434,10 +434,11 @@ try {
 
   /* --- Les portes ------------------------------------------------------ */
   /* Une porte : un grand rond en 3D, son nom et UNE information, posés sur le
-     fond. Toujours deux par rangée au téléphone ; la dernière, seule sur sa
-     rangée, est au milieu (« long »). */
-  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; margin: 30px 0 0; }
-  #applis > li.long { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
+     fond. Le nombre par rangée (--colonnes) dépend de l'écran et du nombre
+     d'activités ; la dernière rangée est toujours centrée. */
+  #applis { --colonnes: 2; --ecart: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px var(--ecart); margin: 30px 0 0; }
+  #applis > li { flex: none; width: calc((100% - (var(--colonnes) - 1) * var(--ecart)) / var(--colonnes) - .1px); }
+  #applis > li.aide { width: 100%; }
   .porte { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%;
            padding: 0 0 4px; border-radius: 28px; text-decoration: none; background: none; color: var(--encre); transition: transform .18s ease; }
   @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-3px); } }
@@ -467,6 +468,13 @@ try {
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
   .porte.fermee .icone { opacity: .5; filter: grayscale(.75); }
+  /* Tablette et ordinateur : les rangées sont pleines, la dernière est centrée,
+     quel que soit le nombre d'activités. */
+  @media (min-width: 600px) {
+    #applis:has(> li:nth-child(5)) { --colonnes: 3; }
+  }
+  @media (min-width: 740px) { #applis:has(> li:nth-child(7)) { --colonnes: 4; } }
+  @media (min-width: 600px) and (max-width: 899px) { #applis:has(> li:nth-child(7)) .porte-nom { font-size: 17px; } #applis:has(> li:nth-child(7)) .monde-p { width: 23px; height: 23px; } }
   /* --- Grand écran (900 px et plus) : la même page, plus large. --------- */
   @media (min-width: 900px) {
     main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 30px; }
@@ -488,14 +496,13 @@ try {
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
-    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 34px 22px; margin-top: 38px; }
-    #applis > li.long { grid-column: auto; justify-self: stretch; width: auto; }
+    #applis, #applis:has(> li:nth-child(5)) { --colonnes: var(--portes, 4); --ecart: 22px; row-gap: 34px; margin-top: 38px; }
     .porte .icone { width: min(100%, 222px); filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte .progres { top: 6px; right: calc(50% - min(50%, 105px)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
     .porte-ligne { font-size: 16px; min-height: 28px; }
-    @media (max-width: 1023px) { #applis[data-portes="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 1023px) { #applis#applis[data-portes="5"] { --colonnes: 3; } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
     .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
                                     grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
@@ -524,6 +531,40 @@ try {
        place du titre — deux lignes au plus, à droite. */
     .jour-faits { max-width: 300px; }
     .jour-faits.compact { max-width: 260px; justify-content: flex-end; text-align: right; }
+  }
+  /* --- Téléphone : tout sur un écran (Gwenaël, 23/12/2026). « Ma semaine »
+     tient en deux lignes et les ronds prennent la hauteur VISIBLE qui reste
+     (100svh : barres du navigateur affichées). Trois par rangée dès cinq
+     activités, comme l'écran d'accueil d'un téléphone, deux en dessous ; la
+     dernière rangée est centrée. Les ronds gardent une taille minimale : sur
+     un tout petit téléphone, la page défile un peu plutôt que de devenir
+     illisible. ---------------------------------------------------------- */
+  @media (max-width: 599px) {
+    main.etroit:has(#ecran-espace:not([hidden])) { padding-top: 14px; }
+    #ecran-espace > h1 { font-size: 30px; }
+    .identite { margin-bottom: -2px; }
+    #ecran-espace > .semaine { gap: 9px; margin: 6px 0 0; padding: 11px 16px 12px; border-radius: 24px; }
+    .jour-zone { margin: 8px 0 12px; }
+    #ecran-espace .semaine-ligne { gap: 0; width: 100%; }
+    #ecran-espace > .semaine { position: relative; align-items: stretch; }
+    #ecran-espace > .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
+    #ecran-espace .semaine-compte { position: absolute; top: 11px; right: 16px; font-size: 14px; line-height: 20px; }
+    #ecran-espace .semaine-jours { --rond: min(34px, calc((100vw - 64px - 6 * var(--entre)) / 7)); width: 100%; justify-content: space-between; }
+    #ecran-espace .semaine-jours li { gap: 5px; }
+    #applis { --rangees: 2; --reste: 364px; row-gap: 16px; margin-top: 18px; }
+    #applis > li.aide { margin-top: 4px; }
+    .porte .icone { width: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    .porte-textes { margin-top: 6px; }
+    #applis:has(> li:nth-child(5)) { --colonnes: 3; --ecart: 4px; --reste: 326px; row-gap: 13px; margin-inline: -8px; }
+    #applis:has(> li:nth-child(7)) { --rangees: 3; --reste: 398px; }
+    #applis:has(> li:nth-child(5)) .porte .icone { width: min(100% - 4px, 122px, max(80px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    #applis:has(> li:nth-child(5)) .porte-textes { margin-top: 5px; }
+    #applis:has(> li:nth-child(5)) .porte-nom { font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: -.02em; }
+    #applis:has(> li:nth-child(5)) .porte-ligne { min-height: 20px; column-gap: 4px; font-size: clamp(11.5px, 3.2vw, 13px); }
+    #applis:has(> li:nth-child(5)) .ceinture-3d { width: 32px; margin-top: 1px; }
+    #applis:has(> li:nth-child(5)) .mondes { gap: 1.5px; margin-top: 2px; }
+    #applis:has(> li:nth-child(5)) .monde-p { width: clamp(14px, 4.3vw, 18px); height: clamp(14px, 4.3vw, 18px); }
+    #applis:has(> li:nth-child(5)) .progres { top: 0; right: 4px; width: 22px; height: 22px; }
   }
 </style>
 </head>
@@ -2298,11 +2339,10 @@ try {
     // longue) — fixe, quoi que disent les jauges.
     const rang = a => (a.cle === "cours" ? 0 : a.cle === "splat" ? 2 : 1);
     const portes = visibles.map((a, i) => [a, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(x => x[0]);
-    // Au téléphone, les portes vont par deux ; en nombre impair, la dernière
-    // est au milieu de sa rangée (« long »).
+    // La dernière rangée est centrée par la feuille de style, quel que soit
+    // le nombre de portes.
     portes.forEach(appli => {
       const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);
-      if (portes.length % 2 && appli === portes[portes.length - 1]) li.classList.add("long");
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
