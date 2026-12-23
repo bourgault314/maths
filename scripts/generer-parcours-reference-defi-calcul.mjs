@@ -57,7 +57,7 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // rangée de six nombres, 20 points).
 export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "m", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
-  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points"]);
+  "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points", "v"]);
 
 // Lot V3 « les calculs ratés » : la liste `rates`, telle que noterRate
 // l'écrit. La référence : six calculs ratés, un par activité (« Je ne sais

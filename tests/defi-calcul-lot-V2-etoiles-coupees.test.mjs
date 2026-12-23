@@ -154,7 +154,7 @@ test("version 17 : une progression de version 16 se relit sans rien perdre ; les
   const r2 = P.recevoir(r.parcours, copie(Object.assign({}, r.parcours, {prenom: ""})), o);
   assert.equal(P.recevoir(r2.parcours, copie(Object.assign({}, r2.parcours, {prenom: ""})), o).apporte, false);
   // Une version 19 n'est pas lue (lot V3 : 18 l'est).
-  assert.equal(P.tropRecente({version: 36}), true); /* (lot « la première ») */ // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
+  assert.equal(P.tropRecente({version: 37}), true); /* (lot « la première ») */ // (lot « la seconde » : 23 se lit, 24 non) // (lot CP « Jusqu’à 20 » : 20 se lit, 21 non ; lot « correctifs de la relecture 3e-B » : 21 se lit, 22 non)
   assert.equal(P.tropRecente({version: 18}), false);
   // Le serveur : version_min 18 (17 au lot V2).
   const applis = lire("../_serveur/public/lib/applis.php");

@@ -24,7 +24,8 @@ const {verifier: verifierExact, evaluer: evaluerExact, ascii: asciiExact} = requ
 const TIRAGES = Number(process.env.DC3C_TIRAGES || 1000);
 const NIVEAUX = CORE.ORDRE.filter(cle => {
   const trouve = CORE.niveauDe(cle);
-  return trouve && trouve.niveau.apprends;
+  // (Lot « petits problèmes » : J'apprends y va type par type, ses schémas et ses corrections sont vérifiés dans son test.)
+  return trouve && trouve.niveau.apprends && !CORE.estProblemes(cle);
 });
 const VERT = "#147447";
 const blanc = texte => String(texte).replace(/[   ]/g, " ");

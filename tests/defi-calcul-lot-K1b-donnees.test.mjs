@@ -309,7 +309,7 @@ test("B1 tient toujours : une version plus récente n'est jamais lue, les versio
   // La case de l'appareil écrite par une page d'après : rien ne s'écrit par-dessus.
   const m = new Map();
   const stockage = {getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }};
-  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 36, modules: {A1: {b: [1, 1, 1]}}})); // (lot « la première » : 28) (lot « les manques du collège » : 25) (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22 ; lot « la seconde » : 24)
+  stockage.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 37, modules: {A1: {b: [1, 1, 1]}}})); // (lot « la première » : 28) (lot « les manques du collège » : 25) (lot V2 : 18, la page d’après ; lot CP « Jusqu’à 20 » : 21 ; lot « correctifs de la relecture 3e-B » : 22 ; lot « la seconde » : 24)
   assert.equal(P.versionEnAvance(stockage, ""), true);
   assert.equal(P.sauver(stockage, P.creerParcours(), ""), false);
   // Une case de version 12 : lue, reprise, et réécrite en version 13.

@@ -31167,7 +31167,7 @@
       etapes: [], consigne: mcNbsp(e.rappel), phrase: moColle(mcNbsp(e.correction)), rappel: mcNbsp(e.rappel), probleme: e
     };
     const calcul = Object.freeze(Object.assign({
-      texte: mcNbsp(e.texte), reponse: e.cases ? e.cases : e.reponse, forme: PB_FORMES[e.type], module, niveau: Number(niveau),
+      texte: mcNbsp(e.texte), reponse: e.cases ? e.cases : e.reponse, forme: PB_FORMES[e.type], sorte: e.type, module, niveau: Number(niveau),
       cle: `${e.cle}-P${e.n}v${e.v}t${e.j}`, donnees: Object.freeze({modele: PB_FORMES[e.type]}), px: Object.freeze(px), t3b: true, mc: true
     }, cases, e.cases ? {ecrite: e.cases.map(v => formaterNombre(v)).join("/")} : e.ecrite ? {ecrite: e.ecrite} : {}, e.oui !== null ? {choix: PB_OUI_NON} : {}));
     PB_CALCULS.set(e.court, calcul);

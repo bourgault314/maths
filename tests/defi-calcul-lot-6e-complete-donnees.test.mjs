@@ -162,7 +162,7 @@ test("la fusion entre une version 14 et une version 15, dans les deux sens : rie
 
 test("une version plus récente (23 depuis le lot « ajouts de la 3e », 22 depuis le lot « correctifs de la relecture 3e-B », 21 depuis le lot CP « Jusqu’à 20 », 20 depuis le lot 5e-A) n'est jamais lue ; une version d'avant la 12 repart de zéro", () => {
   const t = V14.temoins.debut;
-  const futur = Object.assign(copie(t.parcours), {version: 36}); // (lot « la première » : 28) (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
+  const futur = Object.assign(copie(t.parcours), {version: 37}); // (lot « la première » : 28) (lot « la seconde » : 24 ; lot « la seconde complète » : 27)
   assert.equal(P.tropRecente(futur), true);
   assert.equal(P.recevoir(P.creerParcours(), futur, {aujourdhui: t.vu.jour, carte: CARTE}).lectureSeule, true);
   assert.equal(P.tropRecente({version: 18}), false);

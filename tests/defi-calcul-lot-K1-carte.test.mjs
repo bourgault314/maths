@@ -780,7 +780,7 @@ test("B1 — une progression d'une version plus récente n'est jamais lue, fusio
   assert.equal(P.sauver(stockage, mien, ""), true);
   // Une page plus récente (version 14 depuis le lot K1b, un format que ce moteur ne connaît
   // pas) écrit dans la même case : des listes plus longues, un champ neuf.
-  const futur = {version: 36, epoque: 0, /* (lot « la première ») */ /* (lot « la seconde » : 24 ; lot « les manques du collège » : 25) */ prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
+  const futur = {version: 37, epoque: 0, /* (lot « la première ») */ /* (lot « la seconde » : 24 ; lot « les manques du collège » : 25) */ prenom: "", modules: {A1: {vu: J, b: [5, 4, 3, 2], e: [J, J, J, J], zz: [1, 1, 1, 1]}}, neuf: {x: 1}};
   const cle13 = P.cleStockage("", stockage);
   stockage.setItem(cle13, JSON.stringify(futur));
   const ecrituresAvant = stockage.ecritures();
@@ -870,8 +870,9 @@ test("G5 — une version illisible n'est jamais prise pour une version ancienne 
   for (const brut of [null, 12, "x", [], true]) assert.deepEqual(P.normaliserParcours(brut), P.creerParcours());
 });
 
+const GRAINE_G5 = 10; // (Lot « petits problèmes » : la carte a changé, la graine doit faire jouer « A1 ».)
 test("G5 — la même progression abîmée, passée par le filtre du serveur puis relue, donne la lecture locale", {skip: spawnSync("php", ["-v"]).status !== 0 && "php absent de ce poste (le test tourne avec `php _serveur/tests/lancer.php` à côté)"}, () => {
-  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(6), plus(-9), 9))); // (Lot « ouvrir la première » : graine 6 — avec onze étages, la 5 ne joue plus « A1 ».)
+  const abime = JSON.parse(JSON.stringify(jouer(P.creerParcours(), hasard(GRAINE_G5), plus(-9), 9))); // (Lot « ouvrir la première » : graine 6 — avec onze étages, la 5 ne joue plus « A1 ».)
   abime.modules.A1.b = [4, "?", 3];
   // (Lot CP « Jusqu'à 20 » : le parcours joué au hasard a changé avec la carte du CP, et un « Je tente »
   // raté est tombé sur la boîte abîmée. Écart connu, d'avant ce lot, noté dans sa notice : le moteur

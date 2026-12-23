@@ -39,7 +39,7 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
     assert.equal(espaces(montre.texte).replace(/ = □.*$/, "").replace("□", "?").split(" = ")[0], espaces(a.exemple.texte).split(" = ")[0], `${cle} : le calcul montré est celui de l'exemple`);
     // (Lot « mots et opérations » : la leçon dit ce que le mot veut dire, ou
     // quelle opération va avec la situation — sans les nombres du calcul.)
-    if (/^O[12]-/.test(cle)) return;
+    if (/^O[1-9]-/.test(cle)) return; // (Lot « petits problèmes » : O3 à O9 aussi, la leçon dit comment chercher.)
     const dansBilan = nombres(a.bilan);
     // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul. Lot « les manques
     // du collège » : la case de comparaison aussi, 1, 5 ou 3 pour < = >.)
@@ -254,6 +254,7 @@ const AUTRE_SORTE = Object.freeze({
 test("J'écris est de la même sorte que la leçon (ou l'écart est noté)", () => {
   const ecarts = [];
   NIVEAUX.forEach(({cle, trouve}) => {
+    if (CORE.estProblemes(cle)) return; // (Lot « petits problèmes » : une leçon par type, sans J'écris de la carte.)
     const {montre, ecris} = trouve.niveau.apprends.calculs;
     if (CORE.sorteDansNiveau(cle, montre) !== CORE.sorteDansNiveau(cle, ecris)) ecarts.push(cle);
   });
