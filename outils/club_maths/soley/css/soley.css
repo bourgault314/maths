@@ -182,6 +182,8 @@
   /* les gens qui marchent : les deux dessins de jambes s'échangent (huit pas en 3,2 s) ; le trajet des
      touristes des tunnels (80 s, trois passages l'un après l'autre) suit la coulée et la galerie */
   .anim.mt-jambes{animation-name:mt-jambes;animation-timing-function:step-end;}
+  .anim.mt-pied{animation-name:mt-pied;animation-timing-function:ease-in-out;transform-origin:0 -7px;} .mt-pied{transform-origin:0 -7px;transform:rotate(16deg);} .mt-pied+.mt-pied{transform:rotate(-16deg);}
+  @keyframes mt-pied{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
   @keyframes mt-jambes{0%,25%,50%,75%{opacity:1}12.5%,37.5%,62.5%,87.5%{opacity:0}}
   .mt-visite2,.mt-visite3{opacity:0;}
   .anim.mt-promene,.anim.mt-promene2{animation-timing-function:linear;}
