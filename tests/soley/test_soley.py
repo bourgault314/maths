@@ -370,7 +370,7 @@ def principal():
         # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 11 dont 2 défis → forêt à 6 ;
         #  forêt 11 dont 3 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
         seuils = page.evaluate("() => window.SOLEY.LV.length === 91 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
-        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 6, 5, 5],
+        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 5, 5],
                 f"{seuils}")
 
         # T8b — sauvegarde vierge : seul Le lagon est ouvert

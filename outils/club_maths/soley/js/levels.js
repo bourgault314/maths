@@ -370,7 +370,7 @@ const LV=[
     faciles à finir, un ananas qui oblige à refaire. D'abord le demi : couper plus tôt. */
  {w:'pitons',name:"Quarts ou sixièmes ?",
   sub:"2/4 d'un côté, 3/6 de l'autre. Faut-il vraiment fabriquer des quarts et des sixièmes ?",
-  hint:"Simplifie : 2/4 = 1/2 et 3/6 = 1/2. Pour l'ananas, essaie de couper plus tôt, ou plus tard.",
+  hint:"Écris 2/4 plus simplement, puis 3/6 : que remarques-tu ? Pour l'ananas, essaie de couper plus tôt, ou plus tard.",
   cols:9,rows:7,suns:[{x:3,y:0,dir:2}],
   targets:[{x:0,y:4,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,2],disp:"3/6"}],
   rocks:[[4,0],[6,1],[0,2],[1,2],[5,2],[6,2],[2,3],[4,4],[0,5],[1,5],[4,5],[5,5],[8,5],[5,6],[6,6]],
@@ -380,9 +380,9 @@ const LV=[
   solMin:[[4,3,3],[1,8,3],[6,3,4]]},
 
  /* Puis le quart : tourner AVANT de couper. */
- {w:'pitons',name:"Huitièmes ou douzièmes ?",
+ {w:'pitons',name:"Huitièmes ou douzièmes ?",coursSiAbsent:['douzieme'],
   sub:"2/8 et 3/12 : quelles parts se cachent là-dessous ? À toi de choisir quand couper, et quand tourner.",
-  hint:"Simplifie : 2/8 = 1/4 et 3/12 = 1/4. Pour l'ananas, que se passe-t-il si tu tournes avant de couper ?",
+  hint:"Écris 2/8 plus simplement, puis 3/12 : que remarques-tu ? Pour l'ananas, que se passe-t-il si tu tournes avant de couper ?",
   cols:9,rows:7,suns:[{x:3,y:6,dir:0}],
   targets:[{x:2,y:0,need:[1,4],disp:"2/8"},{x:0,y:4,need:[1,4],disp:"3/12"}],
   rocks:[[3,1],[5,1],[8,1],[3,2],[8,2],[5,3],[7,4],[5,5],[7,5],[8,5],[0,6],[4,6],[7,6]],
@@ -429,7 +429,7 @@ const LV=[
     faut passer par l'autre passe et couper DERRIÈRE. */
  {w:'pitons',name:"Le col des comparaisons",
   sub:"Deux passes : l'une laisse passer jusqu'à 2/5, l'autre jusqu'à 1/4. Par où passer, et quand couper ?",
-  hint:"1/3 = 2/6, et 2/6 est plus petit que 2/5 : le tiers passe à 2/5. Il ne passe pas à 1/4.",
+  hint:"Pour comparer 1/3 et 2/5, écris 1/3 avec un 2 en haut. Et à côté de 1/4, le tiers est-il plus petit ou plus grand ?",
   cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:0,y:0,need:[1,3]},{x:0,y:6,need:[1,3]},{x:8,y:5,need:[1,6]}],
   gates:[{x:5,y:3,max:[1,4]},{x:5,y:1,max:[2,5]}],
@@ -458,7 +458,7 @@ const LV=[
     `coursSiAbsent` ne les montre que s'ils n'ont pas déjà été vus (save.cours). */
  {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['neuvieme','douzieme'],
   sub:"2/6, 3/9, 2/12 : trois écritures, et aucune passe pour t'aider. Qui est qui ?",
-  hint:"Simplifie : 2/6 = 1/3, 3/9 = 1/3 et 2/12 = 1/6. Pour l'ananas, un des rayons peut faire un détour.",
+  hint:"Simplifie les trois écritures : deux cachent la même part. Lesquelles ? Pour l'ananas, un des rayons peut faire un détour.",
   cols:9,rows:7,suns:[{x:0,y:1,dir:1}],
   targets:[{x:8,y:3,need:[1,3],disp:"2/6"},{x:5,y:1,need:[1,3],disp:"3/9"},{x:6,y:0,need:[1,6],disp:"2/12"}],
   rocks:[[7,0],[6,1],[7,1],[3,2],[0,3],[2,3],[6,3],[7,3],[1,4],[3,4],[8,4],[3,5],[8,5]],
@@ -769,7 +769,7 @@ const LV=[
 
  /* Une seule loupe ×3 pour faire 2 avec des tiers : (1/3 + 1/3) × 3. Additionner d'abord. */
  {w:'volcan',name:"Le cœur du volcan",defi:true,
-  sub:"Derrière le mur, un détour où seuls les tiers peuvent passer. En haut, une case veut 2 rayons entiers ! Et la mangue exige 2/3.",
+  sub:"Derrière le mur, un détour où rien de plus gros qu'un tiers ne passe. En haut, une case veut 2 rayons entiers ! Et la mangue exige 2/3.",
   cols:10,rows:7,suns:[{x:9,y:4,dir:3}],
   targets:[{x:5,y:0,need:[2,1]},{x:7,y:6,need:[1,3]}],
   gates:[{x:4,y:2,max:[1,3]},{x:4,y:5,max:[1,3]}],
@@ -849,7 +849,7 @@ const LV=[
   sol:[[3,4,0],[1,1,2],[6,4,2],[4,5,2],[0,1,3],[5,4,3],[7,5,3],[2,4,4]],
   solMin:[[3,7,0],[6,7,1],[4,8,1],[5,7,2],[7,8,2],[0,7,4]]},
 
- {w:'soleils',name:"Les soleils jumeaux",
+ {w:'soleils',name:"Les soleils jumeaux",defi:true,
   sub:"Deux soleils entiers, une case qui veut un rayon et demi. Lequel vas-tu découper ? Et le fruit n'accepte qu'un rayon de 3/2 !",
   hint:"3/2 = 1 + 1/2 : garde un soleil entier, coupe l'autre.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1},{x:4,y:0,dir:2}],
@@ -860,7 +860,7 @@ const LV=[
   sol:[[5,2,1],[3,5,1],[4,4,2],[7,5,2],[8,6,2],[1,2,3],[0,4,3],[6,3,4],[2,6,4]],
   solMin:[[3,2,3],[4,4,3],[6,1,5],[2,4,5],[0,1,6],[7,2,6]]},
 
- {w:'soleils',name:"La passe des soleils",
+ {w:'soleils',name:"La passe des soleils",defi:true,
   sub:"Un soleil qui vaut 2, un soleil qui vaut 1/2, et trois passes. Qui passe où ?",
   hint:"Le rayon de 2 est trop épais : coupe-le d'abord. Derrière, 1/2 + 1/2 = 1.",
   cols:10,rows:7,suns:[{x:0,y:2,dir:1,val:[2,1]},{x:0,y:3,dir:1,val:[1,2]}],
@@ -1097,7 +1097,7 @@ const LV=[
   solMin:[[2,4,1],[4,4,4],[0,5,5],[7,7,5]]},
 
  {w:'tunnels',name:"La virgule sous la roche",
-  sub:"La passe laisse entrer 0,2 au maximum. Est-ce que 0,125 passe ?",
+  sub:"La passe est debout : on la traverse de haut en bas ou de bas en haut, jamais de côté. Elle laisse entrer 0,2 au maximum. Est-ce que 0,125 passe ?",
   hint:"0,125 = 1/8 et 0,2 = 1/5.",
   cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
   targets:[{x:7,y:0,need:[1,2],disp:"50 %"},{x:4,y:0,need:[1,8],disp:"0,125"}],
@@ -1301,7 +1301,7 @@ const CALC={
  "Les seizièmes":["1/8 ÷ 2 = 1/16","1/8 + 1/16 = 2/16 + 1/16 = 3/16"],
  "Roche Plate":["1/2 + 1/6 = 3/6 + 1/6 = 4/6 = 2/3","1/6 + 1/6 = 2/6 = 1/3"],
  "Les deux versants":["1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4","1/2 + 1/4 = 2/4 + 1/4 = 3/4","1 + 1/4 = 4/4 + 1/4 = 5/4"],
- "Le tour du cirque":["1/2 + 1/12 = 6/12 + 1/12 = 7/12","1/4 + 1/12 + 1/12 = 3/12 + 2/12 = 5/12"]
+ "Le tour du cirque":["1/2 + 1/12 = 6/12 + 1/12 = 7/12","1/12 + 1/12 = 2/12 = 1/6","1/4 + 1/6 = 3/12 + 2/12 = 5/12"]
 };
 
 /* ===== Points de cours (chantier « Comprendre », lot 1 — SPEC-COMPRENDRE-LOT1.md §5,
@@ -1486,12 +1486,20 @@ const COURS={
  },
  comparaison:{
   titre:"Comparer deux parts",
-  scene:{parts:[{f:[1,2],n:1},{f:[1,3],n:1},{f:[1,4],n:1}],
-   alt:"Trois bandes de même longueur avec une seule part peinte : un demi, puis un tiers, puis un quart — la longueur peinte diminue à chaque fois"},
+  scene:{images:[
+   {parts:[{f:[1,2],n:1},{f:[1,3],n:1},{f:[1,4],n:1}],etapes:3,
+    alt:"Trois bandes de même longueur avec une seule part peinte : un demi, puis un tiers, puis un quart — la longueur peinte diminue à chaque fois"},
+   {parts:[{f:[1,4],n:2},{f:[1,5],n:2}],etapes:2,
+    alt:"Deux bandes de même longueur avec deux parts peintes : deux quarts, puis deux cinquièmes — les deux cinquièmes sont un peu plus courts"}
+  ]},
   etapes:[
    {t:"Sur chaque bande, une seule part est peinte : un demi de rayon, un tiers de rayon, un quart de rayon. Plus on coupe la bande en parts égales, plus chaque part est courte."},
    {t:"Le tiers est donc plus petit que le demi, alors que son dénominateur est plus grand.",eq:"1/3 < 1/2"},
-   {t:"Et le quart est plus petit encore.",eq:"1/4 < 1/3"}
+   {t:"Et le quart est plus petit encore.",eq:"1/4 < 1/3"},
+   /* 23/12/2026 (bilan du jeu, accord de Gwenael) : prépare les passes 2/5, 3/5 et 2/9
+      des niveaux suivants. Une seule méthode pour les trois : le même nombre EN HAUT. */
+   {t:"Et 2/5, est-ce plus petit que le demi ? Écris le demi avec le même nombre en haut.",eq:"1/2 = 2/4"},
+   {t:"Deux parts de chaque côté, mais un cinquième est plus court qu'un quart : 2/5 est donc plus petit que le demi.",eq:"2/5 < 2/4"}
   ],
   /* « Plus le dénominateur est grand, plus la part est petite » est FAUX en général
      (3/4 > 1/2 alors que 4 > 2). La carte parle donc de CHAQUE part d'un rayon coupé
@@ -1688,7 +1696,7 @@ const COURS={
     alt:"Deux droites graduées de 0 à 1, l'une sous l'autre : les fractions en haut, les nombres à virgule en bas. Un demi est juste au-dessus de 0,5 ; un quart est juste au-dessus de 0,25, au milieu entre 0,2 et 0,3"},
    {echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"1 €"}]},
      {cases:[{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"}]},
-     {cases:[{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"}]}]},etapes:2,
+     {cases:[{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"}]}]},etapes:3,
     alt:"Une bande d'un euro ; dessous, la même longueur partagée en quatre parts égales de 25 centimes, soit 0,25 euro chacune"}
   ]},
   etapes:[
@@ -1696,7 +1704,8 @@ const COURS={
    {t:"Descends tout droit depuis 1/2 : tu tombes sur 0,5. C'est le même nombre. 0,5 se lit aussi « cinq dixièmes ».",eq:"1/2 = 5/10 = 0,5"},
    {t:"1/4 tombe juste au milieu entre 0,2 et 0,3. Les dixièmes ne suffisent plus : il faut des centièmes."},
    {t:"Les centièmes, tu les connais : au marché, 1 centime, c'est un centième d'euro. Partage 1 € en 4 parts égales : chaque part vaut 25 centimes.",eq:"1/4 € = 25/100 € = 0,25 €"},
-   {t:"Avec ton rayon, c'est pareil : un quart de rayon, c'est vingt-cinq centièmes de rayon."}
+   {t:"Avec ton rayon, c'est pareil : un quart de rayon, c'est vingt-cinq centièmes de rayon."},
+   {t:"Coupe encore ce quart en deux : les centièmes ne suffisent plus, il faut des millièmes.",eq:"1/8 = 125/1000 = 0,125"}
   ],
   predire:{question:"Et 3/4 de rayon, comment l'écrire avec une virgule ?",
    reponse:"Pense à 3/4 d'euro : 3 fois 25 centimes, 75 centimes.",eq:"3/4 = 75/100 = 0,75"},
