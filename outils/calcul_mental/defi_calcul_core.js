@@ -32383,12 +32383,12 @@
       const r = -k * a;
       const bas = `(${vdAff(a, b)})`;
       const texte = `${vdPrime(`${f(k)}/${bas}`)} = ${CASE}/${bas}²`;
-      const blocs = [bL([`${f(k)} ÷ v avec v = ${vdAff(a, b)} : la dérivée est −${f(k)} × v′ ÷ v².`], "vert"),
+      const blocs = [bL([`${f(k)} ÷ v avec v = ${vdAff(a, b)} : la dérivée est −${P_(k)} × v′ ÷ v².`], "vert"),
         bL([`v′ = ${f(a)}`], "gris"),
-        bL([mT(`−${f(k)} × ${P_(a)} = `), scK(f(r), 0)], "bleu"),
+        bL([mT(`−${P_(k)} × ${P_(a)} = `), scK(f(r), 0)], "bleu"),
         bL(["Au numérateur : − le nombre × v′ ; au dénominateur : v²."], "controle")];
-      const phrase = fr(`Regarde : v = ${vdAff(a, b)}, v′ = ${f(a)}. La dérivée de ${f(k)} ÷ v est −${f(k)} × v′ ÷ v² : au numérateur, −${f(k)} × ${P_(a)} = ${f(r)}.`);
-      return prV(5, forme, texte, r, {k, a, b, image: t3bPile(blocs), phrase, etapes: [[`v′ = ?`, a], [`−${f(k)} × ${P_(a)} = ?`, r]], consigne: `v = ${vdAff(a, b)}`},
+      const phrase = fr(`Regarde : v = ${vdAff(a, b)}, v′ = ${f(a)}. La dérivée de ${f(k)} ÷ v est −${P_(k)} × v′ ÷ v² : au numérateur, −${P_(k)} × ${P_(a)} = ${f(r)}.`);
+      return prV(5, forme, texte, r, {k, a, b, image: t3bPile(blocs), phrase, etapes: [[`v′ = ?`, a], [`−${P_(k)} × ${P_(a)} = ?`, r]], consigne: `v = ${vdAff(a, b)}`},
         {modele, sansSigne: -r, rare: 0});
     }
     if (forme === "pq-quot") {
@@ -32424,7 +32424,7 @@
       bL([mT(`Les ${X} : ${f(a)} × ${P_(c)} + ${P_(a)} × ${P_(c)} = `), scK(f(reps[0]), 0)], "bleu"),
       bL([mT(`Les nombres : ${f(a)} × ${P_(d)} + ${P_(b)} × ${P_(c)} = `), scK(f(reps[1]), 1)], "bleu"),
       bL(["Deux produits, puis j’ajoute."], "controle")];
-    const phrase = fr(`Regarde : avec le produit, u′v + uv′ = ${f(a)}(${vdAff(c, d)}) + ${f(c)}(${vdAff(a, b)}) = ${vdPoly([[reps[0], 1], [reps[1], 0]])}.`);
+    const phrase = fr(`Regarde : avec le produit, u′v + uv′ = ${f(a)}(${vdAff(c, d)}) + ${P_(c)}(${vdAff(a, b)}) = ${vdPoly([[reps[0], 1], [reps[1], 0]])}.`);
     return prV(5, forme, texte, reps, {a, b, c, d, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
       etapes: [[`2 × ${f(a)} × ${P_(c)} = ?`, reps[0]], [`${f(a)} × ${P_(d)} + ${P_(b)} × ${P_(c)} = ?`, reps[1]]], consigne: "u′v + uv′"},
     {modele, unSeul: Object.freeze([a * c, a * d]), rare: 0},
@@ -32627,7 +32627,7 @@
       const r = a + b;
       const texte = `${vdPrime(`(${vdAff(a, b)})${vdE(X)}`)} = (${vdPoly([[a, 1]])} ${CASE})${vdE(X)}`;
       const blocs = [bL([`u = ${vdAff(a, b)}, u′ = ${f(a)} ; v = ${vdE(X)}, v′ = ${vdE(X)}.`], "vert"),
-        bL([`u′v + uv′ = (${f(a)} + ${vdAff(a, b)}) × ${vdE(X)}`], "gris"),
+        bL([`u′v + uv′ = (${f(a)} + ${a < 0 ? `(${vdAff(a, b)})` : vdAff(a, b)}) × ${vdE(X)}`], "gris"),
         bL([mT(`Le nombre seul : ${f(a)} + ${P_(b)} = `), scK(f(r), 0)], "bleu"),
         bL([`${vdE(X)} ne change pas : il reste en facteur.`], "controle")];
       const phrase = fr(`Regarde : avec le produit, u′v + uv′ = ${a === 1 ? "" : f(a)}${vdE(X)} + (${vdAff(a, b)})${vdE(X)} = (${vdPoly([[a, 1], [r, 0]])})${vdE(X)} ; le nombre seul : ${f(a)} + ${P_(b)} = ${f(r)}.`);
@@ -33048,7 +33048,7 @@
       bL(["Pas en croix : 𝑥 avec 𝑥, 𝑦 avec 𝑦."], "controle")];
     const phrase = fr(`Regarde : ${f(a)} × ${P_(c)} = ${f(ac)} ; ${f(b)} × ${P_(d)} = ${f(bd)} ; ${f(ac)} + ${P_(bd)} = ${f(r)}.`);
     const croix = a * d + b * c;
-    return trCalcul("W1", 1, forme, texte, r, {a, b, c, d, ac, bd, image: t3bPile(blocs), phrase, etapes: [[`${f(a)} × ${P_(c)} = ?`, ac], [`${f(b)} × ${P_(d)} = ?`, bd]], consigne: `${f(a)} × ${P_(c)} + ${f(b)} × ${P_(d)}`},
+    return trCalcul("W1", 1, forme, texte, r, {a, b, c, d, ac, bd, image: t3bPile(blocs), phrase, etapes: [[`${f(a)} × ${P_(c)} = ?`, ac], [`${f(b)} × ${P_(d)} = ?`, bd]], consigne: `${f(a)} × ${P_(c)} + ${P_(b)} × ${P_(d)}`},
       {modele, enCroix: croix !== r ? croix : -999, rare: 0});
   }
   function wPsVivier() {
@@ -33091,9 +33091,9 @@
       const texte = `${normes}, (${U_}, ${V_}) = ${ang} : ${U_} · ${V_} = ${CASE}`;
       const blocs = [bL([`${U_} · ${V_} = ‖${U_}‖ × ‖${V_}‖ × cos(angle).`], "vert"),
         bF([mT(`cos(${ang}) = `), scK(trigoLu(code), 0)], "bleu"),
-        bF([mT(`${f(a)} × ${f(b)} × `), mC(trigoLu(code), 0, {ensuite: true}), mT(" = "), scK(f(r), 1)], "bleu"),
+        bF([mT(`${f(a)} × ${f(b)} × `), mC(code < 0 ? `(${trigoLu(code)})` : trigoLu(code), 0, {ensuite: true}), mT(" = "), scK(f(r), 1)], "bleu"),
         bL([code < 0 ? "Un angle plus grand que l’angle droit : négatif." : code === 1 ? "Un angle droit : 0." : "× 1/2, c’est la moitié."], "controle")];
-      const phrase = fr(`Regarde : cos(${ang}) = ${trigoLu(code)}. ${f(a)} × ${f(b)} × ${trigoLu(code)} = ${f(r)}.`);
+      const phrase = fr(`Regarde : cos(${ang}) = ${trigoLu(code)}. ${f(a)} × ${f(b)} × ${code < 0 ? `(${trigoLu(code)})` : trigoLu(code)} = ${f(r)}.`);
       return trCalcul("W1", 2, forme, texte, r, {a, b, d, image: t3bPile(blocs), phrase, etapes: [[`cos(${ang}) = ?`, code, null, {choix: TR_TOUT}]], consigne: `${f(a)} × ${f(b)} × cos(${ang})`},
         {modele, sansCos: a * b !== Math.abs(r) ? a * b : -999, rare: 0});
     }
@@ -37451,7 +37451,10 @@
     let ecris = null;
     // (Une recette qui ne connaît pas cette écriture du calcul.)
     try { ecris = ecrisDuCalcul(cle, calcul); } catch (_) { return null; }
-    if (!ecris || !ecris.dessins || !ecris.solution || ecris.etapes.length < 2 || !memeDessin(ecris.dessins[0], image)) return null;
+    if (!ecris || !ecris.dessins || !ecris.solution || ecris.etapes.length < 2) return null;
+    // (F11-2, « 7 × 29/7 » : la barre en parts montre 29 d'un coup ; passer
+    // par 203/7 serait plus long. Un autre dessin, pas de lignes.)
+    if (!memeDessin(ecris.dessins[0], image)) return null;
     const finales = Array.isArray(calcul.attendus) ? calcul.attendus : [calcul.reponse];
     const estLaReponse = e => finales.some(r => memeNombre(Number(r), Number(e.reponse)));
     // (L'avant-dernière ligne donne déjà la réponse, « 14 + 30 = □ », puis
@@ -37480,8 +37483,6 @@
       ? [m4Remplir(10, c.donnees.p / 10, m4Depart(c.donnees.p / 10), M4_REPERES).dessins[0]] : []),
     // Les dixièmes, les centièmes : le tableau des rangs.
     "F1-1": c => [f1Tableau(c, false)],
-    // Les dizaines fois un décimal : je compte dans le rang.
-    "D11-2": c => [rangAide(c)],
     // 175 % = 175/100 : les carrés de 100.
     "P1-2": c => (c.p1.a <= 200 ? [Object.assign(d1Carre(c.p1.a / 100), {places: 2})] : []),
     // CP : 14 − 5 sur la droite (par 10) ; les deux barres (14 en haut ; en
@@ -37581,7 +37582,7 @@
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
-    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
+    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
   });
   const FACONS_MAX = 3;
@@ -37615,7 +37616,6 @@
     if (facon.outil === "litteral" && (facon.plein || facon.deuxRangs)) return fTuiles(calcul, true);
     if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(calcul.e1 ? e1Splat(calcul, 2) : e1xSplat(calcul, 2, {donne: true}));
     if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
-    if (facon.outil === "tableau-rang" && calcul.module === "D11") return Object.freeze(rangImage(calcul));
     if (facon.outil === "bande" && calcul.module === "M4") return Object.freeze({outil: "bande", table: facon.table, cherche: calcul.donnees.p / facon.table});
     const etapes = dessinAEtapes(facon, calcul.texte, calcul.reponse);
     if (etapes && etapes.revele) return etapes.revele;

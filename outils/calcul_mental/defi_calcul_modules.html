@@ -7886,7 +7886,7 @@
         const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip}));
         const noms = [...new Set(listes.flat().filter(a => !a.manip).map(a => a.nom))];
         const plusieurs = listes.some(l => l.filter(a => !a.manip).length > 1);
-        noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b));
+        noms.sort((a, b) => TYPES.rangDeLAide(a, cle) - TYPES.rangDeLAide(b, cle));
         const ensemble = (x, y) => listes.some(l => l.some(a => a.nom === x) && l.some(a => a.nom === y));
         const groupes = plusieurs ? noms.map(nom => [nom]) : noms.length ? [noms] : [];
         // (Quatre aides et « Sans aide » tiennent au téléphone — demande de

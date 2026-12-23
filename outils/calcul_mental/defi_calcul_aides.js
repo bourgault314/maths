@@ -437,6 +437,32 @@
       const geste = gestes[boulier.etape];
       const attendu = geste === undefined ? null : gesteAttendu(boulier.etats, geste);
       if (!attendu || !attendu.rangees.length) return;
+      // (Plusieurs dizaines à la suite, 48 + 50 : elles partent ensemble.)
+      let dizaines = 0;
+      while (Math.abs(geste) === PERLES.parRangee && gestes[boulier.etape + dizaines] === geste) dizaines += 1;
+      if (dizaines > 1) {
+        const etats = boulier.etats.slice();
+        const lot = [];
+        for (let k = 0; k < dizaines; k += 1) {
+          const {rangees: [r], ecart} = gesteAttendu(etats, geste);
+          if (r === undefined) break;
+          lot.push({r, de: Math.min(etats[r], etats[r] + ecart), a: Math.max(etats[r], etats[r] + ecart)});
+          etats[r] += ecart;
+        }
+        boulier.brille = lot;
+        dessiner(true);
+        boulier.minuteur = setTimeout(() => {
+          boulier.brille = null;
+          boulier.demo = "glisse";
+          boulier.etats = etats;
+          boulier.etape += dizaines;
+          boulier.finie = boulier.etape >= gestes.length;
+          dessiner(true);
+          ecrireTraces();
+          boulier.minuteur = setTimeout(montrerSeul, 1300);
+        }, 1100);
+        return;
+      }
       const rangee = rangeeImposee !== null && !boulier.etape ? rangeeImposee : attendu.rangees[0];
       boulier.demo = "brille";
       dessiner(true);
@@ -3605,9 +3631,16 @@
         return;
       }
       if (/\u20d7/.test(t)) {
-        t.split(/([A-Za-z]{1,2})\u20d7/).forEach((bout, i) => {
-          if (i % 2) morceaux.push(...vecteur(bout));
-          else ajouterTexte(bout);
+        // (« ‖u⃗‖ » d'un seul tenant : dans une phrase, la ligne ne se coupe
+        // pas avant la 2e barre.)
+        t.split(/(‖[A-Za-z]{1,2}\u20d7‖|[A-Za-z]{1,2}\u20d7)/).forEach((bout, i) => {
+          if (i % 2 === 0) { ajouterTexte(bout); return; }
+          const [, norme, lettres] = /^(‖?)([A-Za-z]+)/.exec(bout);
+          if (!norme) { morceaux.push(...vecteur(lettres)); return; }
+          const tout = document.createElement("span");
+          tout.style.whiteSpace = "nowrap";
+          tout.append(norme, ...vecteur(lettres), norme);
+          morceaux.push(tout);
         });
         return;
       }
@@ -5983,7 +6016,7 @@
     return `<svg class="dc-decimaux-en-ligne" data-serre="" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
   }
   function chaineLargeur(texte, taille) {
-    return Array.from(String(texte)).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
+    return Array.from(String(texte).replace(/\u20d7/g, "")).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
   }
   // Une ligne de texte où chaque fraction (« 1/4 », « −1/2 ») s'écrit à
   // la française, centrée sur x : jamais de barre oblique à l'écran.
@@ -6898,6 +6931,10 @@
   // Un nombre avec son signe (« −5 », « 1,5 ») ; nombre() n'écrit pas le
   // signe.
   const relatif = v => `${v < 0 ? "−" : ""}${nombre(Math.abs(v))}`;
+  // Après « × » ou « ÷ », un nombre négatif a ses parenthèses
+  // (« −2 × (−6) », Gwenaël, 23/12/2026).
+  const relatifApres = (v, i) => (i && v < 0 ? `(${relatif(v)})` : relatif(v));
+  const largeRelatif = (v, i) => Math.max(52, relatif(v).length * 15 + 22) + (i && v < 0 ? 16 : 0);
   const sautTexte = v => `${v < 0 ? "−" : "+"} ${nombre(Math.abs(v))}`;
   let compteurRelatifs = 0;
 
@@ -7252,8 +7289,8 @@
     const W = REL.largeur;
     const guide = Number.isInteger(o.signes) ? o.signes : null;
     const touches = o.touches || [];
-    const large = v => Math.max(52, relatif(v).length * 15 + 22);
-    const total = o.facteurs.reduce((t, v) => t + large(v), 30 * (o.facteurs.length - 1));
+    const large = largeRelatif;
+    const total = o.facteurs.reduce((t, v, i) => t + large(v, i), 30 * (o.facteurs.length - 1));
     const y = 16;
     const h = 46;
     let x = (W - total) / 2;
@@ -7264,11 +7301,11 @@
         s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">×</text>`;
         x += 30;
       }
-      const w = large(v);
+      const w = large(v, i);
       const rouge = v < 0 && (guide !== 0 || touches.includes(`f${i}`));
       const cible = guide === 0 ? ` class="dc-geste-cible" ${v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
       s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
-        + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(v)}</text></g>`;
+        + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatifApres(v, i)}</text></g>`;
       // (Les numéros dès trois facteurs seulement : avec deux, on voit qu'il
       // y en a deux — choix de Gwenaël, 05/12.)
       if (v < 0 && (guide === null || guide >= 2) && o.facteurs.length >= 3) {
@@ -7292,7 +7329,7 @@
         : guide === 2 || etape >= 1 ? `<tspan class="dc-miroir" data-case="seul" data-vide=" = ${moins && guide === 2 ? "−" : ""}?" data-avant=" = ${moins && guide === 2 ? "−" : ""}"> = ${moins && guide === 2 ? "−" : ""}?</tspan>` : "";
       s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">= ${signe}${valeur}</text>`;
     }
-    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatif).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
+    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatifApres).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
   }
   // Une division (« 18 ÷ −9 ») ou un facteur manquant (« ? × −5 = 15 »),
   // en étapes (`signes`, comme `produitRelatifs`). Un seul « ? » : après le
@@ -7305,9 +7342,9 @@
     const touches = o.touches || [];
     const moins = o.cherche < 0;
     const connu = o.facteurs.find(v => v !== null);
-    const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu}]
-      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v})).concat({signe: "="}, {v: o.produit});
-    const large = m => (m.signe ? 30 : m.trou ? 76 : Math.max(52, relatif(m.v).length * 15 + 22));
+    const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu, apres: true}]
+      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
+    const large = m => (m.signe ? 30 : m.trou ? 76 : largeRelatif(m.v, m.apres));
     let x = (W - morceaux.reduce((t, m) => t + large(m), 0)) / 2;
     const y = 16;
     const h = 46;
@@ -7326,7 +7363,7 @@
         const rouge = m.v < 0 && (guide !== 0 || touches.includes(`f${i}`));
         const cible = guide === 0 ? ` class="dc-geste-cible" ${m.v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
         s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(m.v)}</text></g>`;
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatifApres(m.v, m.apres)}</text></g>`;
       }
       x += w;
     });
@@ -7377,7 +7414,7 @@
   function decrireFacteursRelatifs(o) {
     const fin = o.masque && !o.fini ? "Le résultat est à trouver." : `Le résultat : ${relatif(o.cherche)}.`;
     if (o.paquets) return `${nombre(o.paquets.nombre)} paquets de ${nombre(o.paquets.taille)} jetons −1. ${fin}`;
-    const ecrits = o.facteurs.map(v => (v === null ? "?" : relatif(v))).join(" × ");
+    const ecrits = o.facteurs.map((v, i) => (v === null ? "?" : relatifApres(v, i))).join(" × ");
     if (o.produit !== undefined && o.produit !== null) return `${ecrits} = ${relatif(o.produit)}. On cherche le facteur ? : même règle des signes. ${fin}`;
     return `Les facteurs : ${ecrits}. ${o.negatifs} ${o.negatifs > 1 ? "facteurs négatifs" : "facteur négatif"}. Distance à zéro : ${o.distance}. ${fin}`;
   }
@@ -8048,12 +8085,15 @@
     const fraction = (cx, y, num, den, couleur, taille = 19) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${num}</text>`
       + `<line x1="${cx - Math.max(13, Math.max(num.length, den.length) * 5.5)}" y1="${y + 6}" x2="${cx + Math.max(13, Math.max(num.length, den.length) * 5.5)}" y2="${y + 6}" stroke="${couleur}" stroke-width="2.2"/>`
       + `<text x="${cx}" y="${y + 6 + taille + 2}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${den}</text>`;
+    // (Avant 1, les écritures du nombre couvraient les noms : ils passent à
+    // droite.)
+    const nomADroite = o.v < 1;
     let s = `<line x1="${x}" y1="${y0 - 52}" x2="${x}" y2="${y0 + 2 * ecart + 6}" stroke="#0755b8" stroke-width="2" stroke-dasharray="5 4"/>`;
 
     TROIS_DROITES.forEach(([sorte, nom], i) => {
       const y = y0 + i * ecart;
       const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
-      s += `<text x="${gauche - 4}" y="${y - 44}" font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+      s += `<text x="${nomADroite ? droite + 22 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
       const n = Math.round(2 / pas);
@@ -8159,6 +8199,17 @@
   // texte : l'exposant en petit et en haut (« exp », ou les chiffres en
   // exposant d'un morceau, « 10⁻⁵ ») ; un « ? » caché en bleu, trouvé en
   // vert. Rend aussi une largeur estimée (pour la taille du dessin).
+  // (« u⃗ » : la flèche de la police manque sur certains appareils, un carré
+  // vide la remplaçait. Une petite flèche « → », remontée au-dessus de la
+  // lettre, comme .dc-vec dans le calcul.)
+  const t3Vecteurs = (texte, taille) => {
+    const bouts = String(texte).split(/([A-Za-z])\u20d7/);
+    if (bouts.length === 1) return texte;
+    const px = v => (v * taille).toFixed(1);
+    return bouts.map((bout, i) => (i % 2
+      ? `${bout}<tspan dx="-${px(.58)}" dy="-${px(.6)}" font-size="${px(.55)}">→</tspan>`
+      : i ? `<tspan dx="${px(.03)}" dy="${px(.6)}">${bout || "\u200b"}</tspan>` : bout)).join("");
+  };
   const T3_EXPOSANTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   // (Lot « les manques du collège » : une case `ensuite`, plus loin que
   // celle que J'écris demande, ne s'écrit pas encore — un seul « ? ».)
@@ -8182,7 +8233,7 @@
       const dy = exposant && !enHaut ? -haut : !exposant && enHaut ? haut : 0;
       enHaut = exposant;
       largeur += chaineLargeur(texte, exposant ? petit : taille);
-      spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${String(texte).replace(/ /g, " ")}</tspan>`;
+      spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${t3Vecteurs(String(texte).replace(/ /g, " "), exposant ? petit : taille)}</tspan>`;
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
