@@ -519,7 +519,16 @@
   // remplace (« Page ancienne » ; le serveur, déposé avant la page, garde
   // « version_min » 29), et sa case de l'appareil garde sa clé
   // (CLE_STOCKAGE_32).
-  const VERSION = 33;
+  // Lot « les types de J'apprends » (23/12/2026, demande de Gwenaël : savoir,
+  // type par type, ce qui est réussi et ce qui est à revoir) : version 34.
+  // Une liste de plus par module, `m` : les marques des types de chaque
+  // étoile (voir « Les marques des types »). Une progression de version 33
+  // se relit SANS RIEN PERDRE : elle n'a pas de marque. Une page de version
+  // 33 restée ouverte jetterait les marques : dès qu'une copie de version 34
+  // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le
+  // serveur, déposé avant la page, garde « version_min » 29), et sa case de
+  // l'appareil garde sa clé (CLE_STOCKAGE_33).
+  const VERSION = 34;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -549,7 +558,7 @@
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -589,7 +598,10 @@
   // version 31 garde sa clé, CLE_STOCKAGE_31.)
   // (Lot « les mots du programme » : la version 33 change de clé ; celle de
   // la version 32 garde sa clé, CLE_STOCKAGE_32.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-33";
+  // (Lot « les types de J'apprends », version 34 : la même chose ; celle de
+  // la version 33 garde sa clé, CLE_STOCKAGE_33.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-34";
+  const CLE_STOCKAGE_33 = "mathsgo-defi-calcul-progression-33";
   const CLE_STOCKAGE_32 = "mathsgo-defi-calcul-progression-32";
   const CLE_STOCKAGE_31 = "mathsgo-defi-calcul-progression-31";
   const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
@@ -606,7 +618,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1617,7 +1629,32 @@
   function moduleVide(id, niveaux = NIVEAUX[id]) {
     const k = niveaux;
     return {vu: null, b: listeDe(k), e: listeDe(k, null), a: listeDe(k), x: listeDe(k), r: listeDe(k), q: listeDe(k, null),
-      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), c: {}};
+      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), m: listeDe(k), c: {}};
+  }
+
+  // Les marques des types (version 34) : une étoile a de 1 à 4 types de
+  // calculs (defi_calcul_types.js, numérotés à partir de 1). Pour chacun, un
+  // compteur qui ne fait que monter : 0, jamais fait ; impair, réussi ;
+  // pair, à revoir. Deux appareils se réunissent alors sans date : le plus
+  // grand des deux, type par type. Les quatre compteurs d'une étoile
+  // tiennent dans un seul nombre, en base 32 (0 à 1 048 575).
+  // Au bout du compte (31), une marque alterne entre 30 et 31 : elle reste
+  // juste sur l'appareil ; seule la réunion de deux copies peut alors garder
+  // la plus haute (« réussi »).
+  const MARQUES = Object.freeze({types: 4, base: 32, max: 32 ** 4 - 1, ok: "ok", revoir: "revoir"});
+  const compteursDe = nombre => Array.from({length: MARQUES.types}, (_, t) => Math.floor(nombre / MARQUES.base ** t) % MARQUES.base);
+  const nombreDe = compteurs => compteurs.reduce((somme, c, t) => somme + c * MARQUES.base ** t, 0);
+  const lireMarque = compteur => (!compteur ? null : compteur % 2 ? MARQUES.ok : MARQUES.revoir);
+  function compteurMarque(compteur, marque) {
+    if (lireMarque(compteur) === marque) return compteur;
+    const suivant = !compteur && marque === MARQUES.revoir ? 2 : compteur + 1;
+    return suivant < MARQUES.base ? suivant : MARQUES.base - 2;
+  }
+  // Les marques d'une étoile : quatre places (type 1 à 4), "ok", "revoir" ou
+  // null (jamais fait).
+  function marquesDe(parcours, id, niveau) {
+    const ligne = parcours && parcours.modules && parcours.modules[id];
+    return compteursDe((ligne && ligne.m && ligne.m[niveau - 1]) || 0).map(lireMarque);
   }
 
   // Lot F4 : lire et écrire `ar` (29 au plus). Correctif du 30/11 (relecture
@@ -1735,6 +1772,7 @@
     ligne.ar = normaliserListe(brut.ar, k, ARRETS_MAX * 3 + REPRISE.seul);
     ligne.g = normaliserListe(brut.g, k, SEUILS.compteur);
     ligne.w = normaliserListe(brut.w, k, W_MAX);
+    ligne.m = normaliserListe(brut.m, k, MARQUES.max);
     ligne.d = normaliserDates(brut.d, k);
     ligne.s = normaliserDates(brut.s, k);
     const echeances = Array.isArray(brut.e) ? brut.e : [];
@@ -1748,7 +1786,7 @@
       // gagnait à compteur égal, et l'étoile partait).
       if (entier(boites[i], 0, SEUILS.revision.boites, -1) < 0) {
         ligne.x[i] = 0; ligne.ar[i] = 0; ligne.r[i] = 0; ligne.g[i] = 0;
-        ligne.w[i] = 0;
+        ligne.w[i] = 0; ligne.m[i] = 0;
       }
       if (ligne.b[i]) {
         // Gagnée : une échéance (abîmée ou absente : le jour de la
@@ -3754,6 +3792,8 @@
     ligne.r[index] = 0;
     ligne.q[index] = null;
     ligne.pe[index] = Math.min(SEUILS.retour.perdues, ligne.pe[index] + 1);
+    // Ses types sont à refaire : les marques d'avant ne valent plus.
+    ligne.m[index] = 0;
     poserW(ligne, index, aujourdhui, RANG.perdue);
     marquer(id, ligne, index);
   }
@@ -3783,6 +3823,26 @@
   //    effet sur les boîtes — s'entraîner ne fait perdre aucune étoile.
   //    (« entraine » et « rattrape », les anciens noms, sont lus « encore ».)
   // Une erreur ne fait JAMAIS rien perdre ici.
+  // Les types réussis ou à revoir d'une étoile (`marques` : {1: "ok", 3:
+  // "revoir"}), à la fin d'un type de J'apprends ou d'un « Je tente ». Rien
+  // d'autre ne bouge : ni la boîte, ni les essais, ni le journal.
+  function appliquerMarques(parcours, {module: id, niveau, marques} = {}, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const n = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? entier(niveau, 1, NIVEAUX[id], 0) : 0;
+    if (!n || !marques || typeof marques !== "object") return refus(copie, "inconnue");
+    const avant = (copie.modules[id] && copie.modules[id].m[n - 1]) || 0;
+    const compteurs = compteursDe(avant).map((c, t) => {
+      const marque = marques[t + 1];
+      return marque === MARQUES.ok || marque === MARQUES.revoir ? compteurMarque(c, marque) : c;
+    });
+    const apres = nombreDe(compteurs);
+    if (apres === avant) return {parcours: copie, change: false};
+    const ligne = ligneAChanger(copie, id, aujourdhui);
+    ligne.m[n - 1] = apres;
+    marquer(id, ligne, n - 1);
+    return {parcours: copie, change: true};
+  }
+
   function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
@@ -5332,6 +5392,15 @@
     return undefined;
   }
 
+  // Les marques des types : au même dernier geste réglé `w`, le plus grand
+  // compteur, type par type ; sinon celles du côté le plus récent (une
+  // étoile perdue ne retrouve pas ses marques d'avant par une vieille copie).
+  function fusionnerMarques(a, b, i) {
+    if (a.w[i] !== b.w[i]) return (a.w[i] > b.w[i] ? a : b).m[i];
+    const autres = compteursDe(b.m[i]);
+    return nombreDe(compteursDe(a.m[i]).map((c, t) => Math.max(c, autres[t])));
+  }
+
   function fusionnerModule(id, a, b) {
     if (!a) return cloner(b);
     if (!b) return cloner(a);
@@ -5342,6 +5411,7 @@
       fusionnerEtoile(ligne, a, b, i);
       ligne.g[i] = Math.max(a.g[i], b.g[i]);
       ligne.w[i] = Math.max(a.w[i], b.w[i]);
+      ligne.m[i] = fusionnerMarques(a, b, i);
       ligne.a[i] = Math.max(a.a[i], b.a[i]);
       ligne.pe[i] = Math.max(a.pe[i], b.pe[i]);
       ligne.d[i] = dateLaPlusAncienne(a.d[i], b.d[i]);
@@ -6407,6 +6477,8 @@
         tentes: ligne.r.slice(),
         tenteLe: ligne.r.map((r, index) => (r && !ligne.b[index] ? ligne.q[index] : null)),
         arrets: ligne.ar.map((_, index) => arretsDe(ligne, index)),
+        // `types` : les marques de ses types ("ok", "revoir", null).
+        types: ligne.m.map(nombre => compteursDe(nombre).map(lireMarque)),
         rate: ligne.x.map(x => (x & X_RATE ? 1 : 0)),
         retours: ligne.b.map((_, index) => (retourReussi(ligne, index) ? 1 : 0)),
         grille: ligne.b.map((_, index) => etatGrille(ligne, index)),
@@ -6676,6 +6748,7 @@
     CLE_STOCKAGE_30,
     CLE_STOCKAGE_31,
     CLE_STOCKAGE_32,
+    CLE_STOCKAGE_33,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6702,6 +6775,9 @@
     SEUILS,
     PLAN,
     REPRISE,
+    MARQUES,
+    marquesDe,
+    appliquerMarques,
     JOURNAL,
     creerParcours,
     normaliserParcours,

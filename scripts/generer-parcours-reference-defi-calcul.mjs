@@ -55,7 +55,7 @@ const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 // de travail par rangée de quatre nombres, 300 jours).
 // Lot « Je fais le point » (19/12/2026), version 32 : `points` (un point par
 // rangée de six nombres, 20 points).
-export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "c",
+export const CLES_DECLAREES = Object.freeze(["version", "epoque", "modules", "vu", "b", "e", "a", "x", "r", "q", "pe", "d", "s", "ar", "g", "w", "m", "c",
   "seance", "jour", "etape", "n", "i", "p", "j", "parts", "seances", "journal", "calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero",
   "seuls", "seulsJustes", "tests", "testsRates", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points"]);
 
@@ -171,6 +171,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       // Version 16 : le dernier geste réglé, à sa plus grande valeur (le plus
       // de chiffres).
       w: Array.from({length: k}, () => PARCOURS.W_MAX),
+      // Version 34 : les marques des types, à leur plus grande valeur.
+      m: Array.from({length: k}, () => PARCOURS.MARQUES.max),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     } : {
       vu: jour,
@@ -193,6 +195,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       // `vu`, rang 0 — réussie — ou 2 — retrouvée au 2e calcul) ; pas d'essai
       // sur une étoile tenue.
       w: boites.map((_, i) => (PARCOURS.indexDuJour(jour) + 1) * PARCOURS.W_RANGS + ((index + i) % 2 ? 2 : 0)),
+      // Version 34 : les types réussis (1), à revoir (2), pas faits (0).
+      m: boites.map((_, i) => ((index + i) % 3) + 32 * ((index + i) % 2) + 32 * 32 * (i % 3)),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     };
   });
@@ -292,7 +296,7 @@ export function majorantParChamp() {
   PARCOURS.CODES.forEach(id => {
     const fois = valeur => Array.from({length: PARCOURS.NIVEAUX[id]}, () => valeur);
     p.modules[id] = {vu: date, b: fois(S.revision.boites), e: fois(date), a: fois(1), x: fois(xMax), r: fois(S.tente.essais), q: fois(date),
-      pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX),
+      pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX), m: fois(PARCOURS.MARQUES.max),
       c: Object.fromEntries(Array.from({length: S.causes}, (_, i) => [String(99 - i), S.compteur]))};
   });
   p.ceintures = Array.from({length: S.ceintures.nombre}, () => date);

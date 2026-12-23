@@ -492,7 +492,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
   // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {

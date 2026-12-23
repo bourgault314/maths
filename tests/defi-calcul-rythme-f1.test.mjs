@@ -123,7 +123,7 @@ test("serveur : une page d'avant le lot 1 (version 6) ne réécrit pas la progre
   // Lot K1b « les bases en trois classes » : 13 (six étages, neuf étoiles de plus).
   // Lot P1 « tout ouvert » : 14 (la sorte d'un calcul raté rangée dans `x`).
   // Lot « la 6e complète » : 15 (F11 a un niveau de plus, D16 arrive).
-  assert.match(moteur, /const VERSION = 33;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.match(moteur, /const VERSION = 34;/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   const bloc = applis.slice(applis.indexOf("'defi-calcul' => ["), applis.indexOf("'automatismes' => ["));
   assert.match(bloc, /'version_min' => 29,/); // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal((applis.match(/'version_min' =>/g) || []).length, 7, "Défi calcul, Défi tables, Coffres, Anzan (les marches du Flash, 28/11/2026), SPLAT!, Défi conversions (lot 5, 06/12/2026), Solèy (étape 3, 18/12/2026)");

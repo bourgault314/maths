@@ -70,9 +70,9 @@ test("la carte : « La 3e » a 23 étoiles, les neuves à leur place ; « Encha�
 });
 
 test("la version 22 : clé neuve, l'ancienne relue ; le serveur exige 22 ; trois mots au bout ; VERSION et copies du professeur", () => {
-  assert.equal(P.VERSION, 33) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_21, 21);
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
   assert.deepEqual(P.MORCEAUX.slice(-3), ["a", "plus", "du"]);
   assert.ok(P.MORCEAUX.length <= 99, `${P.MORCEAUX.length} morceaux`);
   assert.match(lire("_serveur/public/lib/applis.php"), /version_min['"]?\s*=>\s*29/) /* (lot « la première » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;

@@ -359,9 +359,12 @@ const CATALOGUE_APPLIS = [
         // Lot « la première », partie B (16/12/2026) : 4 000 clés (3 000
         // avant) — le pire cas, 2 813 clés, laissait 187 clés de marge pour
         // la fin du lycée (proportionnalité, première, terminale).
+        // Lot « les types de J'apprends » (23/12/2026), version 34 : une liste
+        // de plus par module, `m` — les types de calculs réussis ou à revoir
+        // de chaque étoile, des nombres seulement.
         'cles_max' => 4000,
         'octets_max' => 100000,
-        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'c',
+        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'points'],
         'mots' => [],
@@ -621,7 +624,7 @@ const CATALOGUE_APPLIS = [
         // du moteur monte ce nombre AUSSI (un test compare les deux), et ce
         // fichier se dépose AVANT la fusion : sinon les élèves de la page
         // neuve ne peuvent plus enregistrer.
-        'version_max' => 33,
+        'version_max' => 34,
         // Et la forme des listes, valeur par valeur. Une valeur hors format est
         // REMPLACÉE à sa place (null pour une date, le minimum pour un
         // entier), jamais retirée : retirée, les suivantes glissaient d'une
@@ -637,6 +640,9 @@ const CATALOGUE_APPLIS = [
             'b' => ['entier', 0, 7], 'a' => ['entier', 0, 1], 'x' => ['entier', 0, 243], 'r' => ['entier', 0, 2],
             'pe' => ['entier', 0, 3], 'ar' => ['entier', 0, 29], 'g' => ['entier', 0, 9999],
             'w' => ['entier', 0, 39059],
+            // Lot « les types de J'apprends » (version 34) : quatre compteurs
+            // de 0 à 31 dans un nombre, en base 32.
+            'm' => ['entier', 0, 1048575],
             'e' => ['date'], 'q' => ['date'], 'd' => ['date'], 's' => ['date'],
             'p' => ['entier', 0, 99], 'j' => ['entier', 0, 5400], 'parts' => ['entier', 0, 9999],
             'ceintures' => ['date'], 'paliers' => ['date'], 'quarts' => ['entier', 0, 3],
@@ -710,6 +716,7 @@ const CATALOGUE_APPLIS = [
             'modules.*.pe' => ['liste', ['entier', 0, 3]], 'modules.*.ar' => ['liste', ['entier', 0, 29]],
             'modules.*.g' => ['liste', ['entier', 0, 9999]],
             'modules.*.w' => ['liste', ['entier', 0, 39059]],
+            'modules.*.m' => ['liste', ['entier', 0, 1048575]],
             'modules.*.e' => ['liste', ['date']], 'modules.*.q' => ['liste', ['date']],
             'modules.*.d' => ['liste', ['date']], 'modules.*.s' => ['liste', ['date']],
             'modules.*.c' => ['motif', 1],

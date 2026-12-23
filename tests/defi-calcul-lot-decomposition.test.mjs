@@ -132,8 +132,8 @@ test("« Quotient et reste » : « 31 = □ × 4 + □ », le reste nul compris 
 // ------------------------------------------------- aucune donnée ne change
 
 test("aucune donnée d'élève ne change : versions, numéros de sorte", () => {
-  assert.equal(CORE.VERSION_CARTE, 33);
-  assert.equal(P.creerParcours().version, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
+  assert.equal(P.creerParcours().version, 34);
   assert.deepEqual(CORE.sortesNumerotees("F5-1").map(p => `${p.sorte}|${p.forme}`), ["0|decomposer", "1|decomposer", "1|entier"]);
   assert.deepEqual(CORE.sortesNumerotees("F5-2").map(p => `${p.sorte}|${p.forme}`), ["0|recomposer", "1|entier", "2|encadrer", "2|encadrer-bas"]);
   ["M11-1", "M11-2"].forEach(cle => assert.deepEqual(CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`), ["0|reste", "1|reste-nul", "2|quotient"], cle));

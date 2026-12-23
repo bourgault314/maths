@@ -123,7 +123,7 @@ test("pas un jour à venir ; les jours de travail sont gardés 60 jours (avant :
 });
 
 test("le format ne change pas : même version de carte, la page lit les mêmes clés", () => {
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(CORE.VERSION_CARTE, 34);
   const p = tenter(P.creerParcours(), MARDI, false);
   assert.deepEqual(Object.keys(P.normaliserParcours(p)).sort(), Object.keys(P.creerParcours()).sort());
 });
