@@ -936,7 +936,7 @@ test("le cours des écritures décimales : deux droites alignées, puis un euro 
       reperes: COURS.decimales.scene.images[0].droites.reperes.map(r => r.f[0] / r.f[1]),
       euro: [...h.matchAll(/<rect class="bande" x="[\\d.]+" y="(\\d+)" width="([\\d.]+)"/g)].map(t => [+t[1], +t[2]]),
       ordre: h.indexOf('class="gradd"') < h.indexOf('cinq dixièmes') && h.indexOf('cinq dixièmes') < h.indexOf('25 c<')
-        && h.indexOf('25 c<') < h.indexOf('25 centimes')
+        && h.indexOf('25 c<') < h.indexOf('chaque part vaut 25')
     };
   })()`, context);
   assert.equal(m.bas.length, 11, "la droite du bas est graduée en dixièmes");
