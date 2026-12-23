@@ -546,8 +546,10 @@ async function premierJour(navigateur, base, taille) {
   await ecran("tente-faux", {jeu: true});
   await page.waitForTimeout(1200);
   c = await calcul(page); await taper(page, c.reponse + 1); await valider(page); await page.waitForTimeout(1500);
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : l'étoile manquée se joue jusqu'au dernier calcul.)
+  for (let k = 0; k < 12 && await page.isVisible("#play"); k += 1) { c = await calcul(page); await taper(page, c.reponse); await valider(page); await page.waitForTimeout(1500); }
   // (Lot correctif du 29/11 : « Pas encore. », « J'apprends » en premier, « Je retente » à côté.)
-  assert.match(await texte(page, "#result-suite"), /^Pas encore\. ?Différences et trous jusqu’à 20/);
+  assert.match(await texte(page, "#result-suite"), /^\d+ justes sur \d+ ?Pas encore validée\. Différences et trous jusqu’à 20/);
   assert.equal(await boutonSuite(page), "J’apprends");
   await ecran("tente-rate");
   await cliquerSuite(page);

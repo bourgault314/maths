@@ -93,7 +93,8 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
     // ensemble » ni « ton professeur le reverra avec toi » ; « Pas encore. », « Je retente ».)
     // (Lot V1, choix du 29/11 : jusqu'au bout — « 6 calculs · 5 justes pour gagner », le compte de l'étoile.)
     " calculs · ", " justes pour gagner", "On te montre, puis tu essaies chaque cas.", "Fermée.", " D’abord : ",
-    "Pas encore.", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
+    // (Lot « Je tente jusqu'au bout », 23/12/2026 : la note, puis « Pas encore validée ».)
+    "Pas encore validée", "Je retente", "← La carte", "On fait une pause", "Une autre étoile",
     "Tu l’avais gagnée.", "Regagne ton étoile.", "On reprend là où tu en étais.",
     // « Je tente », les bilans
     "justes pour l’étoile", "Étoile gagnée", "La carte", "Elle reviendra demain dans tes calculs du jour.",

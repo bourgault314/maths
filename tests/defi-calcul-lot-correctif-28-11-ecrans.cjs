@@ -177,9 +177,9 @@ async function cas(nom, f) {
     await toucherEtoile(s.p, "A10-4");
     await s.p.evaluate(() => [...document.querySelectorAll("#panneau-corps button")].find(b => b.textContent.trim() === "Je tente").click());
     await pause(s.p, 1500);
-    for (let i = 0; i < 6 && !(await s.p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(s.p, i >= 2 ? false : true);
+    for (let i = 0; i < 12 && !(await s.p.evaluate(() => !document.getElementById("result").hidden)); i += 1) await taper(s.p, i >= 2 ? false : true);
     await pause(s.p, 800);
-    assert.match(await texte(s.p, "#result"), /Pas encore\./);
+    assert.match(await texte(s.p, "#result"), /Pas encore validée\./);
     const boutons = await s.p.evaluate(() => [...document.querySelectorAll("#result-suite button")].map(b => b.textContent.replace(/\s+/g, " ").trim()));
     assert.deepEqual(boutons.slice(0, 2), ["J’apprends", "Je retente"]);
     assert.ok(boutons.some(b => /^Revoir/.test(b)), `Revoir : ${JSON.stringify(boutons)}`);

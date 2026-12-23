@@ -292,5 +292,5 @@ test("la page (lot K1) : plus de test d'entrée ; « Je tente » raté dit « Pa
   const {readFile} = await import("node:fs/promises");
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   ["marchesDuTest", "viendra plus tard"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.ok(page.includes('titre: "Pas encore."'));
+  assert.ok(page.includes('"Pas encore validée"'));
 });

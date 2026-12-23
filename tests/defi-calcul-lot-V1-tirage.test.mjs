@@ -175,7 +175,8 @@ test("lot V1 : le compte — jusqu'au bout, une erreur permise, deux à partir d
 
 test("lot V1 : la page — jusqu'au bout, le compte de l'étoile, pas de « Jusqu'à 6 »", () => {
   assert.doesNotMatch(PAGE, /Jusqu’à 6/);
-  assert.match(PAGE, /const fini = faux > PARCOURS\.compteDeTentative\(serie\.total\)\.fauxPermis;/);
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : même manquée, on finit.)
+  assert.match(PAGE, /if \(serie\.genre === "tente"\) \{\s*if \(serie\.index \+ 1 >= serie\.questions\.length\) \{ finish\(\); return; \}/);
   assert.doesNotMatch(PAGE, /justes >= PARCOURS\.SEUILS\.tente\.justes/);
   assert.match(PAGE, /\$\{PARCOURS\.compteDeTentative\(serie\.total\)\.justes\} justes pour l’étoile/);
   assert.match(PAGE, /\$\{compte\.calculs\}\\u00a0calculs · \$\{compte\.justes\}\\u00a0justes pour\\u00a0gagner/);
