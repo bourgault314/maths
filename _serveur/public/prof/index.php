@@ -3364,6 +3364,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function oublierEtat() {
     oublierEvalCalcul();
+    // (Relecture Codex de #1592 : un autre professeur peut se connecter dans le
+    // même onglet — ni les étoiles cochées, ni les séries du précédent.)
+    evalApercu = null;
+    seriesEval = null;
     modeles = null;
     evaluation = null;
     evalContenu = null;
@@ -13772,7 +13776,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function lireSeriesEval() {
     if (seriesEval && seriesEval.generation === generationEvalCalcul) return;
     seriesEval = {generation: generationEvalCalcul, liste: null, enlevee: null, occupe: false};
-    appelSeriesEval("liste").then(donnees => { if (donnees) redessinerSiChoixEval(); }).catch(erreur => surErreur(erreur, "message-dc-eval"));
+    const mienne = seriesEval;
+    appelSeriesEval("liste").then(donnees => { if (donnees) redessinerSiChoixEval(); }).catch(erreur => {
+      if (erreur.statut === 401) { surErreur(erreur, "message-dc-eval"); return; }
+      // (La panne se dit à la place de la liste, avec « Réessayer ».)
+      mienne.panne = raisonDe(erreur);
+      redessinerSiChoixEval();
+    });
   }
   // (La liste arrive après le dessin. Un nom en train d'être tapé, ici ou dans
   // « Son nom », garde le curseur : dessinerEvalApercu refait tout le bloc.)
@@ -13790,7 +13800,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function blocSeriesGardeesEval(etat, etoiles, redessiner) {
     if (!evalCalculPermis()) return [];
     lireSeriesEval();
-    const {liste, enlevee} = seriesEval;
+    const {liste, enlevee, panne} = seriesEval;
+    if (panne) {
+      const boite = el("div", "dcs-gardees dcs-gardee");
+      boite.id = "dcs-panne";
+      const b = el("button", "secondaire", "Réessayer");
+      b.type = "button";
+      b.addEventListener("click", () => { seriesEval = null; redessiner(); });
+      boite.append(el("span", "sous", `Tes séries gardées n’ont pas pu être lues. ${panne}`), b);
+      return [el("h3", "dce-titre", "Mes séries gardées"), boite];
+    }
     if (!liste || (!liste.length && !enlevee)) return [];
     const connues = new Map(etoiles.map(x => [x.cle, x]));
     const boite = el("div", "dcs-gardees");
@@ -13824,17 +13843,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (cible) cible.scrollIntoView({block: "center"});
       }), geste("Enlever", serie.nom, async () => {
         if (seriesEval.occupe) return;
+        // (Enlevée : ni son nom proposé, ni « Gardée » à l'écran.)
+        const oublierReprise = () => {
+          if (!etat.serieReprise || etat.serieReprise.id !== serie.id) return;
+          etat.serieReprise = null;
+          if (etat.serieGarde !== "nom") etat.serieGarde = null;
+        };
         messager("message-dc-eval", "", "");
         try {
           const mienne = seriesEval;
           if (!await appelSeriesEval("enlever", {id: serie.id})) return;
           mienne.enlevee = serie;
-          if (etat.serieReprise && etat.serieReprise.id === serie.id) etat.serieReprise = null;
+          oublierReprise();
           redessinerSiChoixEval();
         } catch (erreur) {
           surErreur(erreur, "message-dc-eval");
           // (Déjà enlevée d'un autre ordinateur : la liste se relit.)
-          if (erreur.statut === 404) { seriesEval = null; redessinerSiChoixEval(); }
+          if (erreur.statut === 404) { oublierReprise(); seriesEval = null; redessinerSiChoixEval(); }
         }
       }));
       boite.append(ligne);
@@ -13911,18 +13936,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const reprise = etat.serieReprise && etat.serieReprise.nom.toLowerCase() === nom.toLowerCase() ? etat.serieReprise.id : null;
       const contenu = contenuSerieEval(cles, {calculs: etat.calculsChoix, secondes: etat.secondes, quand: etat.quand});
       const empreinte = empreinteSerieEval(etat, cles);
+      const repriseAvant = etat.serieReprise;
       refus.hidden = true;
       try {
         const donnees = await appelSeriesEval("garder", {id: reprise, nom, contenu});
         if (!donnees) return;
-        etat.serieReprise = {id: donnees.id, nom};
-        etat.serieGarde = {nom, empreinte};
+        // (Une autre série reprise pendant l'envoi : c'est elle qui est à l'écran, elle le reste.)
+        if (etat.serieReprise === repriseAvant) {
+          etat.serieReprise = {id: donnees.id, nom};
+          etat.serieGarde = {nom, empreinte};
+        }
         seriesEval.enlevee = null;
         redessinerSiChoixEval();
       } catch (erreur) {
         if (erreur.statut === 401) { surErreur(erreur, "message-dc-eval"); return; }
         // (La série reprise a été enlevée d'un autre ordinateur : elle se garde comme une nouvelle.)
-        if (erreur.statut === 404) etat.serieReprise = null;
+        if (erreur.statut === 404 && etat.serieReprise === repriseAvant) etat.serieReprise = null;
         refus.textContent = erreur.statut === 404 ? "Cette série a été enlevée d’un autre ordinateur. Appuie encore sur « Garder » pour la remettre." : raisonDe(erreur);
         refus.hidden = false;
       }
@@ -15257,10 +15286,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // (Lot « séries gardées » : jamais deux fois le même calcul dans une
     // série — la même règle que `tirerLaSerie`, dans la page de l'élève.)
     const pris = new Set();
+    const epuisees = new Set();
     return CALCUL_EVAL.passageDe(liste, graine, combien, true).map(pose => {
       const tirer = essai => CALCUL_CORE.genererUn(pose.cle, CALCUL_EVAL.hacher(`nombres|${graine}|${pose.graine}${essai ? `|${essai}` : ""}`));
       let calcul = tirer(0);
-      for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 60; essai += 1) calcul = tirer(essai) || calcul;
+      for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 400 && !epuisees.has(pose.cle); essai += 1) calcul = tirer(essai) || calcul;
+      if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
       if (!calcul || typeof calcul.texte !== "string") return null;
       pris.add(calcul.texte);
       let reponse = "";

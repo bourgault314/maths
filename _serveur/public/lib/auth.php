@@ -283,6 +283,11 @@ function supprimer_prof(PDO $pdo, int $profId): void
     avec_reprise($pdo, function () use ($pdo, $profId): void {
         transaction_ouvrir($pdo);
         try {
+            // (Son verrou d'abord : une série qu'il garde au même instant passe
+            // avant, et part avec lui, ou après, et n'est pas rangée.)
+            $requete = $pdo->prepare('SELECT id FROM profs WHERE id = ?' . pour_mise_a_jour($pdo));
+            $requete->execute([$profId]);
+            $requete->closeCursor();
             $requete = $pdo->prepare('SELECT id FROM classes WHERE prof_id = ?');
             $requete->execute([$profId]);
             foreach ($requete->fetchAll() as $classe) {

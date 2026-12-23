@@ -744,6 +744,26 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   }
   /* le texte libre de l'atelier est échappé (un « & » ne casse plus le dessin) */
   assert.ok(vm.runInContext(`targetSVG({x:0,y:0,need:[1,2],disp:"a&b"},null,'','','lagon')`, context).includes('a&amp;b'));
+  /* case sombre / claire, cercle rouge qui reste, cercle vert passager (23/12/2026, choix de Gwenael) */
+  const etats = vm.runInContext(`(() => WORLDS.map(w => { const t = {x:0, y:0, need:[1,2]}; return { id: w.id,
+    sans: targetSVG(t, {st:'none'}, '', 0, w.id), refus: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id, {ok:false, age:300}),
+    refusApres: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id),
+    bon: targetSVG(t, {st:'ok'}, '', 0, w.id, {ok:true, age:0}), apres: targetSVG(t, {st:'ok'}, '', 0, w.id) }; }))()`, context);
+  for (const e of etats) {
+    assert.ok(e.sans.includes('class="nuit"') && !e.sans.includes('class="jour"') && !e.sans.includes('class="cercle'), `${e.id} : sans rayon, sombre et sans cercle`);
+    assert.ok(!e.refus.includes('class="jour"') && e.refus.includes('class="maison non"') && e.refus.includes('class="cercle-non"')
+      && e.refus.includes('animation-delay:-300ms'), `${e.id} : mauvais rayon, sombre, cercle rouge, elle fait non`);
+    assert.ok(e.refusApres.includes('class="cercle-non"') && !e.refusApres.includes('maison non'), `${e.id} : le cercle rouge reste, le mouvement s'arrête`);
+    assert.ok(/class="tlit"/.test(e.bon) && e.bon.includes('class="jour"') && e.bon.includes('class="cercle-ok"'), `${e.id} : bon rayon, claire, cercle vert`);
+    assert.ok(e.apres.includes('class="jour"') && !e.apres.includes('class="cercle'), `${e.id} : le cercle vert parti, la case reste claire`);
+  }
+  const signes = vm.runInContext(`(() => { signesVus = null; const f = {win:false, stats:[{st:'wrong',got:[1,1]},{st:'none'}]};
+    const un = signesCases(f), deux = signesCases(f); signesVus.forEach(v => { v.t -= SIGNE_MS + 1; });
+    const tard = signesCases(f), change = signesCases({win:false, stats:[{st:'wrong',got:[1,2]},{st:'ok'}]});
+    const gagne = signesCases({win:true, stats:[{st:'ok'},{st:'ok'}]}); signesVus = null;
+    return JSON.stringify([un, deux, tard, change, gagne].map(l => l.map(x => x && x.ok))); })()`, context);
+  assert.equal(signes, JSON.stringify([[false,null],[false,null],[null,null],[false,true],[null,null]]),
+    'le cercle vert et le « non » paraissent au changement, ne reviennent pas sans changement, jamais à la victoire');
   assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
     'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
@@ -874,7 +894,7 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     "depasse-un": { peintes: [225, 225], pales: [0, 0], grad: [0, 1, 2, 3, 4].map(i => i / 2), etiq: ["0", "1", "2"] },
     quantite: { peintes: [300, 300], pales: [0, 0], grad: [0, 1, 2], etiq: ["0", "1", "2"] },
     quotient: { peintes: [300, 100, 100], pales: [0, 2, 4], grad: [0, 1, 2, 3, 4, 5, 6].map(i => i / 3), etiq: ["0", "1", "2"] },
-    pourcentages: { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 4),
+    pourcentages: { peintes: [300, 300, 300], pales: [0, 0, 0], grad: [0, 1, 2, 3, 4].map(i => i / 4),
       etiq: ["0\u202f%", "25\u202f%", "50\u202f%", "100\u202f%"] },
     "pourcentage-tout": { peintes: [300, 150, 75], pales: [0, 1, 3], grad: [0, 1, 2, 3, 4].map(i => i / 2),
       etiq: ["0", "1", "2"], frac: ["1/2"] },
@@ -923,6 +943,39 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
   assert.ok(Math.abs(faux[0] - faux[1]) > 0.5, "une case faussée doit casser l'égalité des longueurs");
 });
 
+test("le cours des écritures décimales : deux droites alignées, puis un euro partagé en quatre", () => {
+  const context = createGameContext();
+  const m = vm.runInContext(`(() => {
+    const h = construireCours('decimales'), num = t => t.split('/').reduce((a, b) => a / b);
+    const traits = cl => [...h.matchAll(new RegExp('class="' + cl + '" data-v="([^"]+)" x1="([\\\\d.]+)"', 'g'))]
+      .map(t => ({ v: num(t[1]), x: +t[2] }));
+    return {
+      haut: traits('gradf'), bas: traits('gradd'),
+      liens: [...h.matchAll(/class="lien" data-dec="([^"]+)" x1="([\\d.]+)" y1="\\d+" x2="([\\d.]+)"/g)]
+        .map(t => ({ dec: +t[1].replace(',', '.'), x1: +t[2], x2: +t[3] })),
+      reperes: COURS.decimales.scene.images[0].droites.reperes.map(r => r.f[0] / r.f[1]),
+      euro: [...h.matchAll(/<rect class="bande" x="[\\d.]+" y="(\\d+)" width="([\\d.]+)"/g)].map(t => [+t[1], +t[2]]),
+      ordre: h.indexOf('class="gradd"') < h.indexOf('cinq dixièmes') && h.indexOf('cinq dixièmes') < h.indexOf('25 c<')
+        && h.indexOf('25 c<') < h.indexOf('chaque part vaut 25')
+    };
+  })()`, context);
+  assert.equal(m.bas.length, 11, "la droite du bas est graduée en dixièmes");
+  const [x0, x1] = [m.bas[0].x, m.bas[10].x];
+  for (const t of [...m.haut, ...m.bas])
+    assert.ok(Math.abs(t.x - (x0 + (x1 - x0) * t.v)) < 0.1, `le trait ${t.v} est à sa place sur les deux droites`);
+  /* chaque pointillé est vertical, et relie une fraction à SON écriture à virgule */
+  assert.deepEqual([...m.liens.map(l => l.dec)], [...m.reperes]);
+  for (const l of m.liens) {
+    assert.equal(l.x1, l.x2, `${l.dec} : pointillé vertical`);
+    assert.ok(Math.abs(l.x1 - (x0 + (x1 - x0) * l.dec)) < 0.1, `${l.dec} : à sa place`);
+  }
+  const lignes = {};
+  m.euro.forEach(([y, w]) => (lignes[y] ??= []).push(w));
+  assert.deepEqual(Object.values(lignes).map(l => [...l]), [[300], [75, 75, 75, 75], [75, 75, 75, 75]],
+    "un euro, puis quatre parts égales de même longueur totale");
+  assert.equal(m.ordre, true, "chaque image est suivie de ses phrases");
+});
+
 test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   const context = createGameContext();
   const mesures = vm.runInContext(`(() => {
@@ -947,7 +1000,7 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe", "decimales"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -984,17 +1037,11 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   /* « Comparer deux parts » : le dénominateur MONTE pendant que la part RÉTRÉCIT.
      C'est le contre-sens qui prend tous les élèves — l'image doit le démontrer. */
   /* LOT 2a : « Multiplier une part » — la longueur peinte DOUBLE (1/3 × 2), sur deux
-     bandes de tiers ; « La même part, avec une virgule » — cinq dixièmes peignent
-     exactement le demi. */
+     bandes de tiers. */
   const lo = mesures.loupe;
   assert.deepEqual([...lo.parts], [3, 3], "loupe : deux bandes coupées en tiers");
   assert.ok(Math.abs(lo.peintes[1] - 2 * lo.peintes[0]) < 0.5,
     `loupe : la longueur peinte double — ${lo.peintes}`);
-  const de = mesures.decimales;
-  assert.deepEqual([...de.parts], [2, 10], "décimales : un demi, puis des dixièmes");
-  assert.ok(Math.abs(de.peintes[0] - de.peintes[1]) < 0.5,
-    `décimales : cinq dixièmes peignent le demi — ${de.peintes}`);
-
   const cp = mesures.comparaison;
   assert.ok(cp.peintes.every((p, i) => i === 0 || p < cp.peintes[i - 1] - 0.5),
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);
@@ -1310,12 +1357,9 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
       loupePlat: loupe.includes('class="cmultplat"') && loupe.includes('ne change pas'),
       loupeSansEgal: loupe.includes('cmulteq') && !loupe.split('cmulteq')[1].split('</div>')[0].includes('>=<'),
       loupeAria: loupe.includes('aria-label="1/3 × 2 = 2/3 : on multiplie seulement le numérateur par 2'),
-      /* décimales : ×5 en haut ET en bas, ×25 en haut ET en bas */
-      decX5: dec.split('>×5</text>').length - 1,
-      decX25: dec.split('>×25</text>').length - 1,
       /* R3 : 0,75 n'est nulle part avant le toucher, et la réponse le contient bien */
       cache: !dec.includes('0,75') && !dec.includes('75/100') && !dec.includes('<span class="fn">75</span>'),
-      revele: texteMath(reponse).includes('0,75'),
+      revele: (texteMath(reponse) + eqHTML(COURS.decimales.predire.eq)).includes('0,75'),
       bouton: dec.includes('cpredirebtn'),
       /* 100 % : la somme 2/3 + 1/3 remplit tout le rayon, et son dessin le dit */
       centAlt: cent.includes('exactement la longueur du rayon entier'),
@@ -1329,8 +1373,6 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
   assert.equal(r.loupePlat, true, "loupe : en bas, un trait plat « ne change pas »");
   assert.equal(r.loupeSansEgal, true, "loupe : 1/3 et 2/3 ne sont pas égales, pas de « = » entre elles");
   assert.equal(r.loupeAria, true, "loupe : le schéma se lit au lecteur d'écran");
-  assert.equal(r.decX5, 2, "décimales : ×5 en haut et en bas");
-  assert.equal(r.decX25, 2, "décimales : ×25 en haut et en bas");
   assert.equal(r.cache, true, "R3 : 0,75 absent du panneau avant le toucher");
   assert.equal(r.revele, true, "R3 : la réponse révélée contient 0,75");
   assert.equal(r.bouton, true);

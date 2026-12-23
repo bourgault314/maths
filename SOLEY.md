@@ -370,6 +370,12 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   consignes 45, 46, 53, 54, 55, 56 ne donnent plus la réponse (spec-pedagogie-lot2
   §B7, sans « Tu reconnais ce plateau ? », qui attend la question des doublons) ;
   « 50 % » s'écrit avec l'espace fine insécable U+202F (un seul jeton pour `eqHTML`).
+- **Cours `decimales` refait (23/12/2026, demande de Gwenael).** L'ancien passait de
+  5/10 (en bandes) à 25/100 sans le montrer. Désormais deux images, chacune suivie de ses
+  phrases (`scene.images`) : deux droites graduées parallèles, fractions en haut et
+  écritures à virgule en bas (`sceneDroites`), puis 1 € partagé en 4 parts de 25 centimes
+  (`echelle`), d'après son cours « Le porte-monnaie ». Les centièmes ne sont pas gradués :
+  un trait tous les 3 px ne se lit pas sur un téléphone.
 - **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
   par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
   au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
@@ -2546,4 +2552,13 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
   ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
   (`redresserPasses`) si sa solution en a besoin.
+- **23/12/2026 — la case sombre, la case claire** (Gwenael : « on voit pas très bien quand
+  c'est rouge et quand c'est vert », dans tous les mondes, sans trop accentuer). L'anneau vert
+  passait derrière la maison, le cadre rouge se confondait avec le toit du marché. Ses choix,
+  après deux essais : la case est un peu SOMBRE tant qu'elle n'a pas son rayon et S'ÉCLAIRCIT
+  quand elle l'a, « et c'est tout ». Mauvais rayon : cercle ROUGE derrière, qui reste, et la
+  maison fait non une fois. Bon rayon : cercle VERT qui s'efface en 2,2 s. **Refusés** : halo de
+  lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
+  tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
+  rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
 - (à compléter à chaque session)

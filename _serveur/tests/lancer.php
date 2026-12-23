@@ -7471,6 +7471,7 @@ verifier("séries gardées — sans session : rien ; une série mal faite : refu
         [['etoiles' => ['<b>']] + SERIE_CALCUL, 'x', 'une étoile mal écrite'],
         [['etoiles' => ["A1-3\n"]] + SERIE_CALCUL, 'x', 'une étoile suivie d’un retour à la ligne'],
         [['etoiles' => ['a' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet à la place de la liste'],
+        [['etoiles' => (object)['0' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet dont la clé est un nombre'],
         [['etoiles' => array_map(fn($i) => 'A1-' . $i, range(1, 61))] + SERIE_CALCUL, 'x', 'soixante et une étoiles'],
         [['calculs' => 25] + SERIE_CALCUL, 'x', 'vingt-cinq calculs'],
         [['calculs' => '20'] + SERIE_CALCUL, 'x', 'un texte à la place du nombre'],
@@ -7508,16 +7509,27 @@ verifier("séries gardées — garder, retrouver, remplacer, enlever ; à soi se
     vrai((int)bd_test()->query('SELECT MAX(LENGTH(contenu)) FROM series_calcul')->fetchColumn() < 1000, 'moins de mille caractères');
     egal(1, count(sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['json']['series']), 'enlevée');
     egal(404, sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['code'], 'deux fois : inconnue');
+    // La dernière gardée en tête, même dans la même seconde ; un compte disparu ne laisse pas de série.
+    $r = sg_prof('garder', ['id' => null, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    $ancienne = $r['json']['id'];
+    sg_prof('garder', ['id' => null, 'nom' => 'quota B', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    egal('quota A', sg_prof('garder', ['id' => $ancienne, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton'])['json']['series'][0]['nom'], 'la dernière modifiée remonte');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom IN ('quota A', 'quota B')");
+    require_once dirname(__DIR__) . '/public/lib/series_calcul.php';
+    egal('inconnue', garder_serie_calcul(bd_test(), 999999, null, 'orpheline', SERIE_CALCUL), 'un compte qui n’existe plus : rien n’est rangé');
     for ($i = 0; $i < 29; $i++) egal(200, sg_prof('garder', ['id' => null, 'nom' => "quota $i", 'contenu' => SERIE_CALCUL], $sg['jeton'])['code']);
     egal(409, sg_prof('garder', ['id' => null, 'nom' => 'la 31e', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'trente séries : la suivante est refusée');
     egal(200, sg_prof('garder', ['id' => $sg['id'], 'nom' => 'Lundi, 6e B', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'remplacer reste possible');
     // Au même instant (relecture Codex de #1592) : une seule place libre, une seule passe ; un même nom, une seule fois.
     bd_test()->exec("DELETE FROM series_calcul WHERE nom = 'quota 0'");
+    $codesTries = function (array $reponses): array { $c = array_column($reponses, 'code'); sort($c); return $c; };
     $garder = fn(string $n): array => ['chemin' => '/api/prof.php', 'jeton' => $sg['jeton'], 'corps' => ['action' => 'seriecalcul.garder', 'id' => null, 'nom' => $n, 'contenu' => SERIE_CALCUL, 'jeton' => $sg['jeton']]];
-    appels_paralleles_mixtes(array_map(fn(int $i): array => $garder("quota p$i"), range(1, 8)));
+    $codes = $codesTries(appels_paralleles_mixtes(array_map(fn(int $i): array => $garder("quota p$i"), range(1, 8))));
+    egal([200, 409, 409, 409, 409, 409, 409, 409], $codes, 'une passe, sept refusées');
     egal(30, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE prof_id = {$sg['prof']}")->fetchColumn(), 'huit à la fois pour une place : trente, pas plus');
     bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
-    appels_paralleles_mixtes(array_map(fn(int $i): array => $garder('quota double'), range(1, 8)));
+    $codes = $codesTries(appels_paralleles_mixtes(array_map(fn(int $i): array => $garder('quota double'), range(1, 8))));
+    egal([200, 409, 409, 409, 409, 409, 409, 409], $codes, 'une passe, sept refusées');
     egal(1, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE nom = 'quota double'")->fetchColumn(), 'le même nom huit fois à la fois : une série');
     bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
 });

@@ -23,6 +23,11 @@ test("une série choisie ne pose pas deux fois le même calcul", () => {
   }
 });
 
+test("une étoile à petit répertoire ne se répète pas tant qu'il lui reste des calculs", () => {
+  const f61 = ETOILES.filter(x => x.cle === "F6-1");
+  for (const graine of [1, 7, 8, 9]) assert.equal(new Set(tirer(f61, graine, 30).map(x => x.calcul.texte)).size, 30, `graine ${graine}`);
+});
+
 test("une étoile qui a peu de calculs donne quand même la série entière", () => {
   for (const x of ETOILES.filter((_, i) => i % 12 === 0)) assert.equal(tirer([x], 7, 30).length, 30, x.cle);
 });
@@ -63,4 +68,8 @@ test("les séries gardées ne portent aucune donnée d'élève", () => {
   const table = /CREATE TABLE IF NOT EXISTS series_calcul \(([\s\S]*?)\n\) /.exec(lire("../_serveur/sql/schema-mysql.sql"))[1];
   assert.deepEqual([...table.matchAll(/^ {2}([a-z_]+) /gm)].map(m => m[1]), ["id", "prof_id", "nom", "contenu", "cree_le", "modifie_le"]);
   assert.match(lire("../_serveur/public/sauvegarde.php"), /const TABLES_SAUVEGARDEES = \[[^\]]*'series_calcul'/);
+});
+
+test("une session finie ne laisse pas la série d'un professeur au suivant", () => {
+  assert.match(maClasse, /function oublierEtat\(\) \{[\s\S]{0,400}?evalApercu = null;\s+seriesEval = null;/);
 });
