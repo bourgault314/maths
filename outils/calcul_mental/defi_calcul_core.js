@@ -35719,6 +35719,8 @@
     //  deux — les cas que la leçon nomme y tombent tous (lot V1 : ÷ 10,
     //  ÷ 100, ÷ 1 000 ; on retire des dixièmes, des centièmes, des millièmes).
     // CE1
+    // (Lot « faisable de tête » (23/12/2026) : le programme du CE1 demande
+    // 746 + 80, pas 541 − 80 — quatre additions, deux soustractions.)
     "A3-5": {}, "A3-2": {fois: [4, 2]}, "M1-9": {}, "M8-1": {max: [2, 4]}, "F8-1": {rares: [1]}, "F8-2": {},
     // CE2 (« Ajouter 8, 18, 28, 38 » : un seul geste, deux sortes — + 8 deux
     // fois, + 18, + 28, + 38 dans chaque « Je tente », l'un des trois deux
@@ -36042,16 +36044,8 @@
     if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) < 1e-9;
     return JSON.stringify(a) === JSON.stringify(b);
   }
-  // (Lot « faisable de tête » (23/12/2026) : au CE1, le programme demande 746 + 80 ; retirer
-  // en passant la centaine, 541 − 80, vient à la fin — deux calculs sur six.)
-  const SORTES_A_LA_FIN = Object.freeze({"A3-2": Object.freeze([1])});
   function ordonnerTentative(cleNiveau, calculs, rng, rangs = null) {
     if (calculs.length < 2) return calculs.slice();
-    const fin = SORTES_A_LA_FIN[cleNiveau];
-    if (fin) {
-      const aLaFin = calcul => fin.includes(sorteBrute(cleNiveau, calcul));
-      return [...melanger(rng, calculs.filter(c => !aLaFin(c))), ...melanger(rng, calculs.filter(aLaFin))];
-    }
     const info = calculs.map(calcul => {
       const sorte = sorteBrute(cleNiveau, calcul);
       const fait = rangs && FAITS_TENTATIVE[cleNiveau] ? FAITS_TENTATIVE[cleNiveau](calcul) : null;
