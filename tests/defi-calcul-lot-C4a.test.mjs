@@ -180,13 +180,13 @@ test("les doubles des nombres ronds, ÷ un chiffre, les compléments à un seul 
   tirage("M1-6").forEach(c => assert.equal(CORE.aideDe(c).outil, "barres", c.texte));
   // (Lot V2 : les centaines ont leur étoile, « Doubles des centaines » ; M1-5 compte en dizaines.)
   assert.equal(espaces(CORE.niveauDe("M1-5").niveau.apprends.autre.calcul), "7 + 7 = 14 ; double de 70 = 140");
-  // ÷ un chiffre.
+  // ÷ un chiffre. (Aides concrètes, 23/12 : « 7 × □ = 140 » se lit aussi 14 ÷ 7.)
   tirage("M12-1").forEach(c => {
     const aide = CORE.aideDe(c);
     assert.equal(aide.outil, "tableau-rang", c.texte);
     const e = CORE.dessinAEtapesDe(c).etapes;
     const t = c.donnees.t;
-    assert.equal(espaces(e[0].texte), c.forme === "trou-facteur" ? `${c.donnees.d} × □ = ${espaces(CORE.formaterNombre(t))}` : `${espaces(CORE.formaterNombre(t))} ÷ ${c.donnees.d} = □`, c.texte);
+    assert.equal(espaces(e[0].texte), `${espaces(CORE.formaterNombre(t))} ÷ ${c.donnees.d} = □`, c.texte);
     assert.equal(e[0].reponse, t / c.donnees.d);
     assert.equal(lu(CORE.imageDe(c)), c.reponse, c.texte);
   });

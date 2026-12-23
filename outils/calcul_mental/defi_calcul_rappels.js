@@ -2717,10 +2717,22 @@ const EN_PLUS = {
   "F6-3 t3-pile": () => "C’est la même longueur coloriée : je compte les parts.",
   "F6-4 t3-pile": () => "C’est la même longueur coloriée : je compte les parts.",
   "F13-3 t3-pile": () => "Je compte les cases bleues, puis toutes les cases.",
-  "M11-1 t3-pile": () => "Je compte les paquets, puis les billes qui restent."
+  "M11-1 t3-pile": () => "Je compte les paquets, puis les billes qui restent.",
+  // Les pièces de monnaie (idée de Gwenaël, 23/12/2026).
+  "D5-1 pieces": () => "Je compte les pièces qui manquent pour faire 1 €.",
+  "D5-2 pieces": () => "Je compte les pièces qui manquent : celles de 10 c, puis celles de 1 c.",
+  "N1-1 pieces": () => "Je compare d’abord les euros, puis les pièces de 10 c, puis celles de 1 c.",
+  "D8-1 pieces": () => "Je partage le dernier euro en deux pièces de 50 c.",
+  "D11-1 pieces": t => (/0,0|,\d\d/.test(t) ? "Dix pièces de 1 c font une pièce de 10 c." : "Dix pièces de 10 c font 1 €."),
+  "D1-1 pieces": () => "Une pièce de 10 c, c’est un dixième d’euro.",
+  "D1-2 pieces": () => "Une pièce de 10 c, c’est un dixième d’euro, et 1 c, c’est un centième.",
+  "D6-2 pieces": () => "Dix pièces de 10 c font 1 €.",
+  "D6-3 pieces": () => "Je compte les euros, puis les pièces de 10 c, puis celles de 1 c.",
+  "D7-2 pieces": () => "Une pièce de 1 €, c’est dix pièces de 10 c.",
+  "D7-3 pieces": () => "Une pièce de 10 c, c’est dix pièces de 1 c."
 };
 const RAPPELS_METHODE = {};
-for (const cle of new Set([...Object.keys(DONNEES), ...Object.keys(SINON)])) RAPPELS_METHODE[cle] = (calcul, outil) => {
+for (const cle of new Set([...Object.keys(DONNEES), ...Object.keys(SINON), ...Object.keys(EN_PLUS).map(k => k.split(" ")[0])])) RAPPELS_METHODE[cle] = (calcul, outil) => {
   if (outil && EN_PLUS[`${cle} ${outil}`]) return EN_PLUS[`${cle} ${outil}`](String(calcul && calcul.texte != null ? calcul.texte : calcul));
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
   // La phrase de son étoile est alors reprise d'après le calcul.)

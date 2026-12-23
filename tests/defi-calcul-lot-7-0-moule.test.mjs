@@ -94,6 +94,12 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
         // (Lot E « les pourcentages en une barre » et planche 27 : une question
         // à la fois, la barre ou les cases se remplissent — testé à son lot.)
         if (d && d.uneALaFois) return;
+        // (Lot « aides concrètes », 23/12 : F9 et F10, une fraction à changer
+        // puis la somme — « 8/3 = □/9 », « 8/3 + 5/9 = □/9 ».)
+        if (d && aide && aide.outil === "fois-fraction" && ["F9", "F10"].includes(calcul.module)) {
+          assert.equal(d.etapes[d.etapes.length - 1].reponse, calcul.reponse, `${cle} ${calcul.texte}`);
+          return;
+        }
         // (Lot « aides de la recherche », V4 à V7, 18/12 : une question à la
         // fois, la ligne du calcul se complète seule — testé à son lot.)
         if (d && d.finSeule) return;

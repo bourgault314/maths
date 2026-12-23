@@ -8072,7 +8072,7 @@
       // `erreur` : "sans aide" (« Pas encore. »), "avec l'aide", ou rien.
       function phraseDAide(calcul, erreur = null, aide = null) {
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
-        const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
+        const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : aide && aide.etape && aide.etape.manipulation && aide.etape.manipulation.pieces ? "pieces" : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         return lier(erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase);
       }

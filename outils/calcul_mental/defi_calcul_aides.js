@@ -11130,6 +11130,64 @@
     return fin + svg.slice(depuis);
   }
 
+  // Les pièces de monnaie (Gwenaël, 23/12/2026), dessinées comme dans Défi
+  // conversion : or et argent, or, cuivre. Voir `acPieces` dans le cœur.
+  const PIECES = Object.freeze({
+    100: Object.freeze({r: 14.5, nom: "1\u00a0€", fond: "#f2cf63", bord: "#7a6a3a", coeur: "#dfe4e8"}),
+    50: Object.freeze({r: 15.5, nom: "50\u00a0c", fond: "#f2cf63", bord: "#a57d12"}),
+    10: Object.freeze({r: 14, nom: "10\u00a0c", fond: "#f2cf63", bord: "#a57d12"}),
+    1: Object.freeze({r: 13, nom: "1\u00a0c", fond: "#e5a878", bord: "#8a4a1f"})
+  });
+  function piecesDessinees({groupes, cadres = false, titre = "", dit = ""}) {
+    const PAS = 32;
+    const HAUT = 33;
+    const piece = (x, y, {v, vide, ouverte}) => {
+      const p = PIECES[v];
+      const texte = `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${vide ? "#5b7286" : "#143451"}">${p.nom}</text>`;
+      if (vide || ouverte) return `<circle cx="${x}" cy="${y}" r="${p.r}" fill="#fff" stroke="${ouverte ? "#0755b8" : "#8a9caa"}" stroke-width="${ouverte ? 2.5 : 1.8}"${ouverte ? "" : ' stroke-dasharray="4 3"'}/>${ouverte ? "" : texte}`;
+      return `<circle cx="${x}" cy="${y}" r="${p.r}" fill="${p.fond}" stroke="${p.bord}" stroke-width="1.5"/>${p.coeur ? `<circle cx="${x}" cy="${y}" r="${p.r * .76}" fill="${p.coeur}" stroke="#8a8f94" stroke-width=".8"/>` : ""}${texte}`;
+    };
+    const ecrit = (x, y, t, ancre = "middle") => `<text x="${x}" y="${y}" text-anchor="${ancre}" font-size="15" font-weight="850" fill="#143451">${t}</text>`;
+    const ligne = g => g.pieces.flatMap(p => Array.from({length: p.n}, () => p));
+    let corps = "";
+    let W;
+    let y = titre ? 26 : 6;
+    if (cadres) {
+      // Côte à côte : cinq pièces par ligne, chaque sorte sur ses lignes.
+      const large = 5 * PAS + 14;
+      W = 2 * large + 14;
+      if (titre) corps += ecrit(W / 2, 17, titre);
+      let bas = 0;
+      groupes.forEach((g, i) => {
+        const x0 = i * (large + 14);
+        let yy = y + (g.titre ? 24 : 6);
+        if (g.titre) corps += ecrit(x0 + large / 2, y + 14, g.titre);
+        const debut = yy;
+        g.pieces.forEach(p => {
+          for (let k = 0; k < p.n; k += 1) corps += piece(x0 + 7 + PAS / 2 + (k % 5) * PAS, yy + 20 + Math.floor(k / 5) * HAUT, p);
+          yy += Math.ceil(p.n / 5) * HAUT;
+        });
+        bas = Math.max(bas, yy + 8);
+        corps += `<!--cadre ${x0} ${debut}-->`;
+      });
+      corps = corps.replace(/<!--cadre (\d+) (\d+)-->/g, (_, x0, debut) => `<rect x="${Number(x0) + 1}" y="${debut}" width="${large - 2}" height="${bas - debut}" rx="10" fill="none" stroke="#9fb6c6" stroke-width="1.8"/>`);
+      y = bas + 4;
+    } else {
+      // Une rangée par groupe, un petit écart après la 5e pièce.
+      const marge = groupes.some(g => g.titre && !g.large) ? 44 : 6;
+      const plus = Math.max(...groupes.map(g => ligne(g).length));
+      W = Math.max(marge + plus * PAS + (plus > 5 ? 10 : 0) + 6, groupes.some(g => g.large) ? 210 : 0);
+      groupes.forEach(g => {
+        const l = ligne(g);
+        if (g.large) { corps += ecrit(W / 2, y + 14, g.titre); y += 22; }
+        else if (g.titre) corps += ecrit(marge - 8, y + HAUT / 2 + 5, g.titre, "end");
+        const x0 = g.large ? (W - l.length * PAS - (l.length > 5 ? 10 : 0)) / 2 : marge;
+        l.forEach((p, k) => { corps += piece(x0 + PAS / 2 + k * PAS + (k >= 5 ? 10 : 0), y + HAUT / 2, p); });
+        y += HAUT + 3;
+      });
+    }
+    return `<svg viewBox="0 0 ${W} ${y + 3}" role="img" aria-label="Des pièces : ${dit.replace(/"/g, "")}">${corps}</svg>`;
+  }
   function dessinerImageSeul(image) {
     if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);
@@ -11183,6 +11241,7 @@
     if (image.outil === "parts") return partsEgales(image);
     if (image.outil === "bande") return bandeTable(image);
     if (image.outil === "points") return rectanglePoints(image);
+    if (image.outil === "pieces") return piecesDessinees(image);
     if (image.outil === "dix-fois") return dixFois(image);
     if (image.outil === "facteurs") return facteursRegroupes(image);
     if (image.outil === "partage") return barrePartagee(image);

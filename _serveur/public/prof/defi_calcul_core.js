@@ -37783,6 +37783,71 @@
     if (rang !== 1 || !(a < 1) || k > 5 || (c.forme !== "produit" && c.forme !== "produit-gauche")) return null;
     return acPile("Barres", {barres: Object.freeze({titresAGauche: true, largeurCase: 26, rangees: Object.freeze(Array.from({length: k}, () => Object.freeze({titre: f(a), n: 10, orange: Object.freeze(entre(0, N - 1))})))})});
   }
+  // Les pièces dessinées (Gwenaël, 23/12/2026) : 1 € l'unité, 10 c le
+  // dixième, 1 c le centième. L'élève compte, rien n'est écrit. `cadres` :
+  // des groupes côte à côte ; `rangees` : une rangée par groupe. Un groupe :
+  // [{v: centimes, n, vide}], `vide` = les pièces qui manquent, en pointillés.
+  const enPieces = centimes => [[100, Math.floor(centimes / 100)], [10, Math.floor(centimes / 10) % 10], [1, centimes % 10]]
+    .filter(([, n]) => n > 0).map(([v, n]) => Object.freeze({v, n}));
+  const acTas = (groupes, plus = {}) => Object.freeze(Object.assign({outil: "pieces", nom: "Pièces", masque: true, groupes: Object.freeze(groupes.map(g => Object.freeze(g)))}, plus));
+  function acPieces(c) {
+    const d = c.donnees;
+    const cents = x => Math.round(x * 100);
+    if (c.module === "D5") {
+      // Compléter jusqu'à 1 € : les pièces qui manquent, en pointillés.
+      const reste = cents(d.n) % 100;
+      const dix = Math.floor(reste / 10);
+      const un = reste % 10;
+      const manque = 10 - dix - (un ? 1 : 0);
+      return acTas([
+        ...(d.e > 0 ? [{pieces: [{v: 100, n: d.e}]}] : []),
+        {titre: "1 €", pieces: [{v: 10, n: dix}, ...(un ? [{v: 10, n: 1, ouverte: true}] : []), {v: 10, n: manque, vide: true}].filter(p => p.n > 0)},
+        ...(un ? [{titre: "10 c", pieces: [{v: 1, n: un}, {v: 1, n: 10 - un, vide: true}]}] : [])
+      ], {dit: `${f(d.n)} : combien pour aller à ${f(d.cible)} ?`});
+    }
+    if (c.module === "N1") {
+      const m = /^(\d+(?:,\d{1,2})?) □ (\d+(?:,\d{1,2})?)$/.exec(sansEspace(c.texte).replace(/□/, " □ ").replace(/\s+/g, " "));
+      if (!m) return null;
+      const [a, b] = [m[1], m[2]].map(t => cents(Number(t.replace(",", "."))));
+      if (Math.max(a, b) >= 1000) return null;
+      return acTas([{titre: m[1], pieces: enPieces(a)}, {titre: m[2], pieces: enPieces(b)}], {cadres: true, dit: `${m[1]} € et ${m[2]} €`});
+    }
+    if (c.module === "D8") {
+      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait deux pièces de 50 c.
+      const e = Math.floor(d.n / 2);
+      if (cents(d.n) % 100 || d.n % 2 === 0) return null;
+      const part = [...(e ? [{v: 100, n: e}] : []), {v: 50, n: 1}];
+      return acTas([{pieces: part}, {pieces: part}], {cadres: true, titre: `${f(d.n)} € en deux parts`, dit: `${f(d.n)} € en deux parts égales`});
+    }
+    if (c.module === "D11") {
+      if (d.k > 6 || d.a >= 10 || (c.forme !== "produit" && c.forme !== "produit-gauche") || Math.abs(d.a * 100 - cents(d.a)) > 1e-6) return null;
+      const pieces = enPieces(cents(d.a));
+      if (pieces.reduce((t, p) => t + p.n, 0) > 10) return null;
+      return acTas(Array.from({length: d.k}, () => ({pieces})), {dit: `${d.k} fois ${f(d.a)} €`});
+    }
+    if (c.module === "D1") {
+      if (c.forme === "numerateur") {
+        const v = cents(d.v);
+        if (v >= 1000) return null;
+        // (« 0,5 = □/10 » : les pièces de 10 c ; « 6 = □/10 » : ce que vaut 1 €.)
+        if (v % 100 === 0) return acTas([{titre: d.k === 1 ? "1 € = 10 pièces de 10 c" : "1 € = 100 c", large: true, pieces: [{v: 100, n: v / 100}]}], {dit: `${f(d.v)} €`});
+        return d.k === 1 && v < 100 ? acTas([{pieces: enPieces(v)}], {dit: `${f(d.v)} €`}) : null;
+      }
+      if (c.forme === "fraction") {
+        // 37/10 : 37 pièces de 10 c, dix par rangée.
+        const n = Math.round(d.r * 10 ** d.kmax);
+        if (n > 60 || d.kmax > 2) return null;
+        const v = d.kmax === 1 ? 10 : 1;
+        return acTas(Array.from({length: Math.ceil(n / 10)}, (_, i) => ({pieces: [{v, n: Math.min(10, n - 10 * i)}]})), {dit: `${n} pièces de ${v} c`});
+      }
+      if (d.kmax > 2 || cents(d.r) >= 1000 || (c.forme !== "entier-fraction" && c.forme !== "fractions")) return null;
+      // (3 + 51/100 : 51 pièces, trop pour une rangée.)
+      const morceaux = [...String(c.texte).replace(/[\u00a0\u202f]/g, " ").matchAll(/(\d+)(?:\/(100?))?(?= [+=])/g)].map(m => ({v: m[2] ? 100 / Number(m[2]) : 100, n: Number(m[1])}));
+      if (morceaux.some(p => p.n > 10 || p.n < 1)) return null;
+      return acTas(morceaux.map(p => ({pieces: [p]})), {dit: morceaux.map(p => `${p.n} pièces de ${p.v === 100 ? "1 €" : `${p.v} c`}`).join(", ")});
+    }
+    return null;
+  }
   // Le cercle : l'angle, et π au bout du demi-tour.
   function acCercle(c) {
     const t = sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " ");
@@ -38034,9 +38099,9 @@
     "C2-2": c => [acPriorites(c)],
     "L1-1": c => [acLettre(c)],
     "P6-1": c => [acEvolutions(c)],
-    "N1-1": c => [acCarres(c)],
+    "N1-1": c => [acPieces(c), acCarres(c)],
     "N1-3": c => [acFractions(c)],
-    "D11-1": c => [acBandes(c)],
+    "D11-1": c => [acPieces(c), acBandes(c)],
     "D15-2": c => [acQuotient(c)],
     "T1-1": c => [acCercle(c)],
     "X1-3": c => [acCube(c)],
@@ -38075,7 +38140,8 @@
     "M4": c => (m4AideBase(c) && c.forme === "produit" && c.donnees.p > 0
       ? [Object.freeze({outil: "points", produit: true, rangees: c.donnees.p / m4AideBase(c).table, parRangee: m4AideBase(c).table, masque: true})] : []),
     // Les décimaux : le carré de 100 ⇄ le tableau des rangs.
-    "D1": c => (!c.decompose && !d1SansCarre(c) ? [d1Tableau(c, {inconnue: true})] : []),
+    "D1": c => [...(c.decompose ? [] : [acPieces(c)]), ...(!c.decompose && !d1SansCarre(c) ? [d1Tableau(c, {inconnue: true})] : [])],
+    "D5": c => [acPieces(c)], "D8-1": c => [acPieces(c)],
     "D6-1": c => (!avecUnEntier(c) ? [deuxTableau(c, true)] : []),
     // Demis, quarts : les bandes ⇄ le carré de 100 (3/4 = 0,75).
     "F1-2": c => {
@@ -38154,7 +38220,7 @@
   const CLES_FACONS = Object.freeze({
     "P1-1": "P1-1", "R4-1": "R4-1", "C2-2": "C2-2", "L1-1": "L1-1", "P6-1": "P6-1", "N1-1": "N1-1", "N1-3": "N1-3", "D11-1": "D11-1", "D15-2": "D15-2", "T1-1": "T1-1", "X1-3": "X1-3", "M4-7": "M4-7",
     "F6-3": "F6", "F6-4": "F6", "F13-3": "F13-3", "M11-1": "M11-1", "Q1-5": "Q1-5",
-    "A2-6": "A2-6", "M1-11": "M1-11", "D8-2": "D8-2", "D8-4": "D8-2", "P7-1": "P7", "P7-2": "P7", "L1-2": "L1-2", "S1-4": "S1-4", "W1-3": "W1-3", "V1-1": "V1-1", "G1-2": "G1-2",
+    "D5-1": "D5", "D5-2": "D5", "D8-1": "D8-1", "A2-6": "A2-6", "M1-11": "M1-11", "D8-2": "D8-2", "D8-4": "D8-2", "P7-1": "P7", "P7-2": "P7", "L1-2": "L1-2", "S1-4": "S1-4", "W1-3": "W1-3", "V1-1": "V1-1", "G1-2": "G1-2",
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
     "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
