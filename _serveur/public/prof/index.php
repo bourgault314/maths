@@ -7593,9 +7593,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // boîte est lue à chaque arrivée dans l'onglet ; le tableau, à son ouverture.
   const ATELIER_SOLEY = "https://mathsgo.re/outils/club_maths/soley-atelier-eleve.html#n=";
   const DIFFICULTES_SOLEY = ["Facile", "Moyen", "Dur", "Redoutable"];
-  let demandeSoley = 0, ongletSoleyOuvert = false;
+  let demandeSoley = 0, demandeMesuresSoley = 0, ongletSoleyOuvert = false;
   function viderCartesSoley() {
     demandeSoley++;
+    demandeMesuresSoley++;
     ongletSoleyOuvert = false;
     ["soley-boite", "soley-mesures"].forEach(id => { $(id).hidden = true; $(id).open = false; $(id + "-corps").textContent = ""; messager("message-" + id, ""); });
   }
@@ -7611,12 +7612,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const demande = ++demandeSoley;
     let boite = null;
     // (Serveur pas encore mis à niveau, ou panne : pas de carte, sans bruit.)
-    try { boite = await api("soley.niveaux"); } catch (_) {}
+    try { boite = await api("soley.niveaux"); } catch (erreur) { if (demande === demandeSoley && erreur.statut === 401) surErreur(erreur); }
     if (demande !== demandeSoley || !boite) return;
     dessinerBoiteSoley(boite);
     if (boite.classes.length || boite.internet.length) $("soley-boite").open = true;
   }
+  let estAdminSoley = false;
   function dessinerBoiteSoley(boite) {
+    estAdminSoley = boite.admin === true;
     const corps = $("soley-boite-corps");
     corps.textContent = "";
     const attente = boite.classes.length + boite.internet.length;
@@ -7628,7 +7631,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (aide) corps.append(el("p", "sous", aide));
       niveaux.forEach(n => corps.append(ligneNiveauSoley(n)));
     };
-    groupe(`De tes classes · ${boite.classes.length}`, "", boite.classes);
+    groupe(`De tes classes · ${boite.classes.length}`, estAdminSoley ? "Accepté, un niveau est visible par tout le site, avec son titre et son pseudo." : "Accepté, un niveau est visible par tes classes, avec son titre et son pseudo.", boite.classes);
     groupe(`D’internet · ${boite.internet.length} sur ${boite.maximum}`, `À ${boite.maximum}, plus personne ne peut envoyer : tu en regardes un, une place se libère.`, boite.internet);
     groupe(`Acceptés · ${boite.acceptes.length}`, "Les élèves les voient sous le lagon.", boite.acceptes);
   }
@@ -7637,7 +7640,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const qui = el("div", "qui");
     const pieces = `${n.pieces} pièce${n.pieces > 1 ? "s" : ""}`;
     const ou = n.etat === "site" ? " · pour tout le site" : "";
-    qui.append(el("strong", "", n.titre), el("span", "", `${n.auteur ? `${n.auteur}${n.classe ? `, ${n.classe}` : ""}` : "anonyme"} · ${pieces}${ou}`));
+    qui.append(el("strong", "", n.titre), el("span", "pseudo", n.auteur ? `Pseudo : ${n.auteur}` : "anonyme"),
+      el("span", "", `${n.eleve || n.classe ? `Envoyé par ${n.eleve || "un élève"}${n.classe ? `, ${n.classe}` : ""} · ` : ""}${pieces}${ou}`));
     const gestes = el("div", "gestes");
     const jouer = el("a", "bouton secondaire", "Jouer");
     // Le code a été relu par le serveur ; ici, seulement ses lettres permises.
@@ -7654,23 +7658,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bouton.addEventListener("click", async () => {
         // Refuser ou retirer ne se rattrape pas : on touche deux fois.
         if (!sur) { sur = true; bouton.textContent = "Sûr ?"; bouton.removeAttribute("aria-label"); return; }
-        ligne.querySelectorAll("button").forEach(b => { b.disabled = true; });
+        // Une décision à la fois : toute la boîte attend la réponse.
+        const boutons = [...$("soley-boite-corps").querySelectorAll("button")];
+        boutons.forEach(b => { b.disabled = true; });
         const demande = ++demandeSoley;
         messager("message-soley-boite", "");
         try {
-          const boite = await api(action, {id: n.id});
+          const boite = await api(action, {id: n.id, etat: n.etat});
           if (demande === demandeSoley) dessinerBoiteSoley(boite);
         } catch (erreur) {
           if (demande !== demandeSoley) return;
           messager("message-soley-boite", erreur.message, "erreur");
-          ligne.querySelectorAll("button").forEach(b => { b.disabled = false; });
-          if (erreur.statut === 404) ligne.remove();
+          if (erreur.statut === 401) { surErreur(erreur); return; }
+          boutons.forEach(b => { b.disabled = false; });
+          // Un autre a décidé, ou l'élève l'a repris : la boîte se relit.
+          if (erreur.statut === 404 || erreur.statut === 409) lireBoiteSoley();
         }
       });
       gestes.append(bouton);
     };
     if (n.etat === "attente") { geste("Accepter", "soley.accepter", "", false); geste("Refuser", "soley.refuser", "secondaire", true); }
-    else geste("Retirer", "soley.refuser", "secondaire", true);
+    else if (n.etat === "classe" || estAdminSoley) geste("Retirer", "soley.refuser", "secondaire", true);
     ligne.append(qui, el("span", "avis", DIFFICULTES_SOLEY[n.difficulte] || ""), gestes);
     return ligne;
   }
@@ -7678,7 +7686,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const partSoley = x => x === null ? "—" : `${Math.round(x * 100)} %`;
   const dureeSoley = s => s === null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
   function phraseAvisSoley(n) {
-    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent${n.suivant !== null ? `, et le niveau suivant passe à ${partSoley(n.suivant)}` : ""}.`;
+    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent, et le niveau suivant passe à ${partSoley(n.suivant)}.`;
     if (n.avis === "facile") return `C’est un défi, mais ${partSoley(n.taux)} le réussissent, en ${dureeSoley(n.secondes)}.`;
     return `${n.laisses} élèves sur ${n.eleves} l’ont laissé et ne sont pas revenus.`;
   }
@@ -7687,13 +7695,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const corps = $("soley-mesures-corps");
     if (!$("soley-mesures").open || corps.childElementCount) return;
     messager("message-soley-mesures", "Lecture…");
-    const encore = () => ongletSoleyOuvert && $("soley-mesures").open;
+    // Une réponse partie sous un autre compte, ou avant de quitter l'onglet, est perdue.
+    const demande = ++demandeMesuresSoley;
+    const encore = () => demande === demandeMesuresSoley && ongletSoleyOuvert && $("soley-mesures").open;
     try {
       const [donnees] = await Promise.all([api("soley.mesures"), chargerMoteurSoley()]);
-      if (!encore()) { messager("message-soley-mesures", ""); return; }
+      if (!encore()) { if (demande === demandeMesuresSoley) messager("message-soley-mesures", ""); return; }
       if (!SOLEY || typeof SOLEY.mesuresDesNiveaux !== "function") throw new Error("Le moteur de Solèy (prof/soley-parcours.js) n’est pas à jour sur le serveur.");
       messager("message-soley-mesures", "");
-      dessinerMesuresSoley(corps, SOLEY.mesuresDesNiveaux(donnees.eleves.map(n => ({n}))));
+      dessinerMesuresSoley(corps, SOLEY.mesuresDesNiveaux(donnees));
     } catch (erreur) {
       if (encore()) messager("message-soley-mesures", erreur.message, "erreur");
     }
@@ -7733,7 +7743,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       cadre.append(table);
       corps.append(cadre);
     });
-    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
+    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves mesurés. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
     const copier = el("button", "secondaire", "Copier les chiffres");
     copier.type = "button";
     copier.addEventListener("click", async () => {

@@ -982,56 +982,48 @@
 
   // ------------------------------------------------------------ Les niveaux, mesurés
   // Pour la console du professeur : ce que TOUS ses élèves ont vécu sur chaque
-  // niveau, sans prénom. `parcoursDesEleves` : un parcours par élève (seule la
-  // partie `n` est lue). « L'élève du milieu » = la médiane, sur les élèves
-  // qui ont réussi et dont le jeu a mesuré le travail. « Laissé » : pas
-  // réussi, et passé pour la dernière fois il y a plus de 7 jours.
-  const MESURES = Object.freeze({elevesMin: 8, laisseJours: 7});
-  function milieu(nombres) {
-    if (!nombres.length) return null;
-    const tri = nombres.slice().sort((a, b) => a - b);
-    const m = tri.length >> 1;
-    return tri.length % 2 ? tri[m] : (tri[m - 1] + tri[m]) / 2;
-  }
-  function mesuresDesNiveaux(parcoursDesEleves, options) {
-    const aujourdhui = dateOuNull(options && options.aujourdhui) || jourLocal();
-    const limite = new Date(aujourdhui + "T12:00:00Z");
-    limite.setUTCDate(limite.getUTCDate() - MESURES.laisseJours);
-    const ancien = limite.toISOString().slice(0, 10);
-    const tous = (Array.isArray(parcoursDesEleves) ? parcoursDesEleves : []).map(normaliser).filter(p => Object.keys(p.n).length);
+  // niveau. Le serveur (lib/soley_niveaux.php, soley_mesures_du_prof) n'envoie
+  // que des totaux : ni prénom, ni parcours d'un élève. Ici : les noms, les
+  // places, les parts et les avis. `poses` et `secondes` : l'élève du milieu,
+  // jusqu'à sa première réussite ; `mesures` : sur combien d'élèves.
+  const MESURES = Object.freeze({elevesMin: 8});
+  function mesuresDesNiveaux(totaux, options) {
+    const recu = estObjet(totaux) && estObjet(totaux.niveaux) ? totaux.niveaux : {};
+    const nombre = x => (typeof x === "number" && isFinite(x) && x >= 0 ? x : 0);
+    const liste = x => (Array.isArray(x) ? x : []);
     const actifs = niveauxActifs(options && options.mondes);
     const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
-        const joues = tous.map(p => p.n[l[0]]).filter(Boolean);
-        const reussis = joues.filter(n => n.r);
-        const mesures = reussis.filter(n => n.t);
+        const t = estObjet(recu[l[0]]) ? recu[l[0]] : {};
+        const eleves = nombre(t.eleves), reussis = nombre(t.reussis);
         return Object.assign(nomDuNiveau(l[0]), {
-          eleves: joues.length,
-          reussis: reussis.length,
-          taux: joues.length ? reussis.length / joues.length : null,
-          poses: milieu(mesures.map(n => n.e || 0)),
-          secondes: milieu(mesures.map(n => n.t)),
-          aide: joues.length ? joues.filter(n => n.i).length / joues.length : null,
-          fruits: l[3] && reussis.length ? reussis.filter(n => (n.f || 0) >= l[3]).length / reussis.length : null,
-          minimum: reussis.length ? reussis.filter(n => n.p <= l[4]).length / reussis.length : null,
-          laisses: joues.filter(n => !n.r && n.d && n.d < ancien).length,
+          eleves,
+          reussis,
+          taux: eleves ? reussis / eleves : null,
+          mesures: nombre(t.mesures),
+          poses: typeof t.poses === "number" ? t.poses : null,
+          secondes: typeof t.secondes === "number" ? t.secondes : null,
+          aide: eleves ? nombre(t.aide) / eleves : null,
+          fruits: l[3] && reussis ? liste(t.fruits).filter(f => f >= l[3]).length / reussis : null,
+          minimum: reussis ? liste(t.pieces).filter(p => p <= l[4]).length / reussis : null,
+          laisses: nombre(t.laisses),
           avis: null
         });
       }).sort((x, y) => x.place - y.place);
       // Les avis : jamais sur une poignée d'élèves. « Trop dur ici » demande
       // que le niveau suivant (pas un défi) passe nettement mieux : c'est la
-      // PLACE qui est en cause, pas seulement la difficulté.
+      // PLACE qui est en cause, pas seulement la difficulté. « Défi trop
+      // facile » demande assez de durées vraiment mesurées.
       niveaux.forEach((n, rang) => {
         if (n.eleves < MESURES.elevesMin) return;
         const suivant = niveaux.slice(rang + 1).find(s => !s.defi && s.eleves >= MESURES.elevesMin);
-        if (!n.defi && n.taux < 0.6 && (!suivant || suivant.taux >= n.taux + 0.2)) n.avis = "dur";
-        else if (n.defi && n.taux >= 0.85 && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
+        if (!n.defi && n.taux < 0.6 && suivant && suivant.taux >= n.taux + 0.2) { n.avis = "dur"; n.suivant = suivant.taux; }
+        else if (n.defi && n.taux >= 0.85 && n.mesures >= MESURES.elevesMin && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
         else if (!n.defi && n.laisses / n.eleves >= 0.25) n.avis = "laisse";
-        if (n.avis === "dur") n.suivant = suivant ? suivant.taux : null;
       });
       return {id: m.id, nom: m.nom, niveaux};
     });
-    return {eleves: tous.length, mondes};
+    return {eleves: estObjet(totaux) ? nombre(totaux.eleves) : 0, mondes};
   }
 
   // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La

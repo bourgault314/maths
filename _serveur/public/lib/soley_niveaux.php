@@ -8,8 +8,10 @@
 // Ce qui arrive ici vient d'internet : le serveur ne croit rien. Il relit le
 // plateau case par case (mêmes bornes que soley/js/partage-niveau.js), rejoue
 // la solution avec les règles du jeu (soley/js/engine.js, simulate) et refuse
-// un niveau qui ne se gagne pas. Aucun texte libre : le titre est composé avec
-// deux listes, et le prénom vient de la fiche de l'élève, JAMAIS de l'envoi.
+// un niveau qui ne se gagne pas. Texte libre : seulement le pseudo et le titre
+// d'un élève à code (Gwenaël, 23/12 : « il faut que je valide, donc aucun
+// risque »), courts, relus ici, rangés À PART du plateau : le lien d'un niveau
+// ne les porte jamais. Internet garde les titres composés, sans auteur.
 // tests/soley-niveaux-serveur.test.mjs compare ces règles à celles du jeu.
 //
 // États : « attente », « classe » (accepté par un professeur : ses classes le
@@ -97,6 +99,17 @@ function soley_piece(mixed $code): ?array
     }
     $sorties = array_slice($n, 1);
     return count(array_unique($sorties)) === count($sorties) ? ['t' => $type, 'entrees' => [$n[0]], 'sorties' => $sorties] : null;
+}
+
+// Le pseudo ou le titre écrit par un élève : lettres latines, chiffres et
+// ponctuation simple (même règle que texteValide(), soley/js/partage-niveau.js).
+const SOLEY_PSEUDO_MAX = 20;
+const SOLEY_TITRE_MAX = 30;
+function soley_texte_libre(mixed $texte, int $max): ?string
+{
+    if (!is_string($texte) || !preg_match('/^[A-Za-zÀ-ÖØ-öø-ÿŒœ0-9 \'’!?,.-]{2,' . $max . '}$/uD', $texte)) return null;
+    if (trim($texte) !== $texte || str_contains($texte, '  ') || !preg_match('/[A-Za-zÀ-ÖØ-öø-ÿŒœ]/u', $texte)) return null;
+    return $texte;
 }
 
 // Le niveau reçu, REFAIT à neuf (seulement les clés connues, dans un ordre fixe),
@@ -244,6 +257,8 @@ function soley_niveau_digne(array $o): bool
 function soley_niveau_empreinte(array $o): string
 {
     $plateau = [$o['c'], $o['r']];
+    // Un soleil de valeur 1 s'écrit avec ou sans sa valeur : c'est le même.
+    $o['s'] = array_map(fn(array $s): array => array_slice(array_pad($s, 5, 1), 0, 5), $o['s']);
     foreach (['s', 'm', 'k', 'f', 'g', 'b'] as $cle) {
         $morceaux = array_map('json_encode', $o[$cle] ?? []);
         sort($morceaux);
@@ -280,6 +295,22 @@ function soley_sous_verrou(PDO $pdo, string $sql, array $valeurs, callable $gest
     });
 }
 
+// Le jour seulement, jamais l'heure (infos.php).
+function soley_aujourd_hui(): int
+{
+    return intdiv(time(), 86400) * 86400;
+}
+
+// Relu SOUS LE VERROU : le code a pu être changé pendant qu'on rejouait le niveau.
+function soley_code_encore_bon(PDO $pdo, int $eleveId, string $code): bool
+{
+    $requete = $pdo->prepare('SELECT code FROM eleves WHERE id = ?' . pour_mise_a_jour($pdo));
+    $requete->execute([$eleveId]);
+    $actuel = $requete->fetchColumn();
+    $requete->closeCursor();
+    return is_string($actuel) && hash_equals($actuel, $code);
+}
+
 function soley_compter_niveaux(PDO $pdo, string $ou, array $valeurs = []): int
 {
     $requete = $pdo->prepare('SELECT COUNT(*) FROM soley_niveaux WHERE ' . $ou);
@@ -290,12 +321,14 @@ function soley_compter_niveaux(PDO $pdo, string $ou, array $valeurs = []): int
 }
 
 // Range une proposition. Rend « ok », ou pourquoi non : « deja » (ce plateau est
-// déjà là), « places », « attente » (deux attendent déjà), « plein » (internet).
-function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre): string
+// déjà là), « places », « attente » (deux attendent déjà), « plein » (internet),
+// « code » (le code de l'élève vient de changer).
+function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre, string $code = '', ?string $titre = null, ?string $pseudo = null): string
 {
-    $geste = function () use ($pdo, $eleveId, $propre): string {
+    $geste = function () use ($pdo, $eleveId, $propre, $code, $titre, $pseudo): string {
         $empreinte = soley_niveau_empreinte($propre);
         if ($eleveId !== null) {
+            if (!soley_code_encore_bon($pdo, $eleveId, $code)) return 'code';
             // Le même plateau refusé puis renvoyé tel quel reste refusé.
             if (soley_compter_niveaux($pdo, 'empreinte = ?', [$empreinte]) > 0) return 'deja';
             if (soley_compter_niveaux($pdo, "eleve_id = ? AND etat = 'attente'", [$eleveId]) >= SOLEY_ATTENTE_PAR_ELEVE) return 'attente';
@@ -304,8 +337,8 @@ function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre): string
             if (soley_compter_niveaux($pdo, "eleve_id IS NULL AND etat = 'attente'") >= SOLEY_ATTENTE_INTERNET) return 'plein';
             if (soley_compter_niveaux($pdo, 'empreinte = ?', [$empreinte]) > 0) return 'deja';
         }
-        $pdo->prepare('INSERT INTO soley_niveaux (eleve_id, etat, empreinte, donnees, cree_le) VALUES (?, ?, ?, ?, ?)')
-            ->execute([$eleveId, 'attente', $empreinte, soley_niveau_json($propre), time()]);
+        $pdo->prepare('INSERT INTO soley_niveaux (eleve_id, etat, empreinte, donnees, titre, pseudo, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$eleveId, 'attente', $empreinte, soley_niveau_json($propre), $titre, $pseudo, soley_aujourd_hui()]);
         return 'ok';
     };
     try {
@@ -320,25 +353,27 @@ function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre): string
 }
 
 // Une ligne prête à partir : le niveau dans le code d'un lien (#n=…), et ce que
-// la carte affiche. Le prénom n'y est que si l'appelant l'a demandé.
-function soley_niveau_a_envoyer(array $ligne, string $prenom = ''): ?array
+// la carte affiche. (Relecture GPT du 23/12, constat 2 : le code voyage — copié
+// dans un message, il ne dit jamais qui l'a fait. Le pseudo et le titre écrits
+// par l'élève restent à côté, dans « auteur » et « titre ».)
+function soley_niveau_a_envoyer(array $ligne): ?array
 {
     $o = json_decode((string)$ligne['donnees'], true);
     if (!is_array($o) || !isset($o['t'], $o['d'], $o['b'])) return null;
-    $o['a'] = preg_match('/^[A-Za-zÀ-ÖØ-öø-ÿŒœ]{1,20}(?:-[A-Za-zÀ-ÖØ-öø-ÿŒœ]+)?$/Du', $prenom) && mb_strlen($prenom) <= 20 ? $prenom : '';
+    $o['a'] = '';
     return [
         'id' => (int)$ligne['id'],
-        'titre' => $o['t'],
+        'titre' => (string)($ligne['titre'] ?? $o['t']),
         'dessin' => $o['i'] ?? 0,
         'difficulte' => $o['d'],
         'pieces' => count($o['b']),
-        'auteur' => $prenom,
+        'auteur' => (string)($ligne['pseudo'] ?? ''),
         'code' => rtrim(strtr(base64_encode(soley_niveau_json($o)), '+/', '-_'), '='),
     ];
 }
 
-// Ce que voit un joueur : les niveaux du site, plus ceux des classes de son
-// professeur s'il a un code. Le prénom : seulement entre élèves du même professeur.
+// Ce que voit un joueur : les niveaux du site, plus ceux qu'a acceptés son
+// professeur s'il a un code. L'auteur est un pseudo, lu par le professeur.
 function soley_niveaux_visibles(PDO $pdo, ?int $eleveId): array
 {
     $profId = 0;
@@ -349,24 +384,18 @@ function soley_niveaux_visibles(PDO $pdo, ?int $eleveId): array
         $requete->closeCursor();
     }
     $requete = $pdo->prepare(
-        "SELECT n.id, n.donnees, e.prenom, c.prof_id FROM soley_niveaux n
-         LEFT JOIN eleves e ON e.id = n.eleve_id LEFT JOIN classes c ON c.id = e.classe_id
-         WHERE n.etat = 'site' OR (n.etat = 'classe' AND c.prof_id = ?)
-         ORDER BY n.decide_le DESC, n.id DESC LIMIT 400"
+        "SELECT id, donnees, titre, pseudo FROM soley_niveaux
+         WHERE etat = 'site' OR (etat = 'classe' AND prof_id = ?)
+         ORDER BY decide_le DESC, id DESC LIMIT 400"
     );
     $requete->execute([$profId]);
-    $niveaux = [];
-    foreach ($requete->fetchAll() as $ligne) {
-        $duMemeProf = $profId > 0 && (int)($ligne['prof_id'] ?? 0) === $profId;
-        $niveaux[] = soley_niveau_a_envoyer($ligne, $duMemeProf ? (string)$ligne['prenom'] : '');
-    }
-    return array_values(array_filter($niveaux));
+    return array_values(array_filter(array_map('soley_niveau_a_envoyer', $requete->fetchAll())));
 }
 
 // Les propositions d'UN élève, pour lui seul.
 function soley_niveaux_de_l_eleve(PDO $pdo, int $eleveId): array
 {
-    $requete = $pdo->prepare('SELECT id, etat, donnees FROM soley_niveaux WHERE eleve_id = ? ORDER BY id DESC LIMIT 30');
+    $requete = $pdo->prepare("SELECT id, etat, donnees, titre, pseudo FROM soley_niveaux WHERE eleve_id = ? ORDER BY etat = 'refuse', id DESC LIMIT 30");
     $requete->execute([$eleveId]);
     $niveaux = [];
     foreach ($requete->fetchAll() as $ligne) {
@@ -376,11 +405,19 @@ function soley_niveaux_de_l_eleve(PDO $pdo, int $eleveId): array
     return $niveaux;
 }
 
-function soley_enlever_mon_niveau(PDO $pdo, int $eleveId, int $id): bool
+// Un refus enlevé de sa liste laisse son empreinte jusqu'à la purge : le même
+// plateau ne revient pas aussitôt devant le professeur.
+function soley_enlever_mon_niveau(PDO $pdo, int $eleveId, int $id, string $code): bool
 {
-    $requete = $pdo->prepare('DELETE FROM soley_niveaux WHERE id = ? AND eleve_id = ?');
-    $requete->execute([$id, $eleveId]);
-    return $requete->rowCount() === 1;
+    return soley_sous_verrou($pdo, 'SELECT id FROM eleves WHERE id = ?', [$eleveId], function () use ($pdo, $eleveId, $id, $code): bool {
+        if (!soley_code_encore_bon($pdo, $eleveId, $code)) return false;
+        $requete = $pdo->prepare("UPDATE soley_niveaux SET donnees = '{}', titre = NULL, pseudo = NULL WHERE id = ? AND eleve_id = ? AND etat = 'refuse' AND donnees <> '{}'");
+        $requete->execute([$id, $eleveId]);
+        if ($requete->rowCount() === 1) return true;
+        $requete = $pdo->prepare("DELETE FROM soley_niveaux WHERE id = ? AND eleve_id = ? AND etat <> 'refuse'");
+        $requete->execute([$id, $eleveId]);
+        return $requete->rowCount() === 1;
+    }) ?? false;
 }
 
 // ----------------------------------------------------------------- le professeur
@@ -389,80 +426,145 @@ function soley_enlever_mon_niveau(PDO $pdo, int $eleveId, int $id): bool
 // collègue lui a prêtées en écriture.
 const SOLEY_SES_ELEVES = "(c.prof_id = ? OR c.id IN (SELECT g.classe_id FROM partages g WHERE g.prof_id = ? AND g.droit = 'ecriture'))";
 
+// (Relecture GPT du 23/12, constat 3 : l'administrateur juge ce qui est sur le
+// site, mais n'en connaît l'auteur que s'il a encore droit à sa classe.)
 function soley_niveaux_du_prof(PDO $pdo, int $profId, bool $admin): array
 {
-    $requete = $pdo->prepare(
-        "SELECT n.id, n.etat, n.eleve_id, n.donnees, e.prenom, c.libelle FROM soley_niveaux n
-         LEFT JOIN eleves e ON e.id = n.eleve_id LEFT JOIN classes c ON c.id = e.classe_id
-         WHERE n.etat <> 'refuse' AND (" . SOLEY_SES_ELEVES . ($admin ? " OR n.eleve_id IS NULL OR n.etat = 'site'" : '') . ')
-         ORDER BY n.id LIMIT 1000'
-    );
-    $requete->execute([$profId, $profId]);
     $rendu = ['classes' => [], 'internet' => [], 'acceptes' => []];
-    foreach ($requete->fetchAll() as $ligne) {
-        $niveau = soley_niveau_a_envoyer($ligne, (string)($ligne['prenom'] ?? ''));
-        if ($niveau === null) continue;
-        $niveau += ['classe' => (string)($ligne['libelle'] ?? ''), 'etat' => (string)$ligne['etat']];
-        $rendu[$ligne['etat'] !== 'attente' ? 'acceptes' : ($ligne['eleve_id'] === null ? 'internet' : 'classes')][] = $niveau;
+    // Ce qui attend d'abord, à part : jamais caché derrière les acceptés.
+    foreach (["n.etat = 'attente'", "n.etat IN ('classe', 'site')"] as $etats) {
+        $requete = $pdo->prepare(
+            'SELECT n.id, n.etat, n.eleve_id, n.donnees, n.titre, n.pseudo, e.prenom, c.libelle, CASE WHEN ' . SOLEY_SES_ELEVES . " THEN 1 ELSE 0 END AS sien
+             FROM soley_niveaux n LEFT JOIN eleves e ON e.id = n.eleve_id LEFT JOIN classes c ON c.id = e.classe_id
+             WHERE $etats AND (" . SOLEY_SES_ELEVES . " OR (n.etat = 'classe' AND n.prof_id = ?)"
+                . ($admin ? " OR (n.eleve_id IS NULL AND n.etat = 'attente') OR n.etat = 'site'" : '') . ')
+             ORDER BY n.id' . ($etats === "n.etat = 'attente'" ? '' : ' DESC') . ' LIMIT 1000'
+        );
+        $requete->execute([$profId, $profId, $profId, $profId, $profId]);
+        foreach ($requete->fetchAll() as $ligne) {
+            $sien = (int)$ligne['sien'] === 1;
+            $niveau = soley_niveau_a_envoyer($ligne);
+            if ($niveau === null) continue;
+            // Le vrai élève, à côté du pseudo : pour son professeur seul.
+            $niveau += ['eleve' => $sien ? (string)$ligne['prenom'] : '', 'classe' => $sien ? (string)$ligne['libelle'] : '', 'etat' => (string)$ligne['etat']];
+            $rendu[$ligne['etat'] !== 'attente' ? 'acceptes' : ($ligne['eleve_id'] === null ? 'internet' : 'classes')][] = $niveau;
+        }
+        $requete->closeCursor();
     }
     return $rendu;
 }
 
-// Les mesures des niveaux (23/12/2026, « des mouchards internes ») : ce que
-// chaque élève de ce professeur a vécu sur chaque niveau — SANS prénom, sans
-// identifiant, sans classe, dans un ordre qui ne dit rien. Le moteur
-// (prof/soley-parcours.js, mesuresDesNiveaux) en fait les totaux.
-function soley_mesures_du_prof(PDO $pdo, int $profId): array
+// Les mesures des niveaux (23/12/2026, « des mouchards internes »), en TOTAUX :
+// ni prénom, ni parcours d'un élève, ni date ; rien ne relie deux niveaux. Les
+// essais et le temps (l'élève du milieu) ne partent qu'à partir de trois élèves
+// mesurés. Le moteur (mesuresDesNiveaux) y joint les noms et donne les avis.
+const SOLEY_MESURES_MIN = 3;
+const SOLEY_LAISSE_JOURS = 7;
+function soley_milieu(array $nombres): int|float|null
+{
+    sort($nombres);
+    $n = count($nombres);
+    if ($n < SOLEY_MESURES_MIN) return null;
+    return $n % 2 === 1 ? $nombres[intdiv($n, 2)] : ($nombres[$n / 2 - 1] + $nombres[$n / 2]) / 2;
+}
+function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
 {
     $requete = $pdo->prepare(
         "SELECT p.donnees FROM progressions p JOIN eleves e ON e.id = p.eleve_id JOIN classes c ON c.id = e.classe_id
          WHERE p.appli = 'soley' AND " . SOLEY_SES_ELEVES
     );
     $requete->execute([$profId, $profId]);
-    $rendu = [];
-    while (($brut = $requete->fetchColumn()) !== false) {
-        $donnees = json_decode((string)$brut, true);
-        if (!is_array($donnees) || !is_array($donnees['n'] ?? null)) continue;
-        $niveaux = [];
-        foreach ($donnees['n'] as $cle => $niveau) {
-            if (is_array($niveau)) $niveaux[(string)$cle] = array_intersect_key($niveau, ['r' => 1, 'f' => 1, 'p' => 1, 'd' => 1, 'i' => 1, 'e' => 1, 't' => 1]);
+    $ancien = date('Y-m-d', strtotime("$jour 12:00:00 -" . SOLEY_LAISSE_JOURS . ' days'));
+    $eleves = 0;
+    $brut = [];
+    while (($ligne = $requete->fetchColumn()) !== false) {
+        $n = json_decode((string)$ligne, true)['n'] ?? null;
+        if (!is_array($n) || $n === []) continue;
+        $eleves++;
+        foreach ($n as $id => $v) {
+            if (!is_array($v)) continue;
+            $brut[$id] ??= ['eleves' => 0, 'reussis' => 0, 'aide' => 0, 'laisses' => 0, 'fruits' => [], 'pieces' => [], 'e' => [], 't' => []];
+            $l = &$brut[$id];
+            $l['eleves']++;
+            if (($v['i'] ?? false) === true) $l['aide']++;
+            if (isset($v['r'])) {
+                $l['reussis']++;
+                $l['fruits'][] = (int)($v['f'] ?? 0);
+                $l['pieces'][] = (int)($v['p'] ?? 99);
+                if (is_int($v['t'] ?? null)) {
+                    $l['t'][] = $v['t'];
+                    $l['e'][] = (int)($v['e'] ?? 0);
+                }
+            } elseif (is_string($v['d'] ?? null) && $v['d'] < $ancien) {
+                $l['laisses']++;
+            }
+            unset($l);
         }
-        if ($niveaux !== []) $rendu[] = $niveaux;
     }
-    shuffle($rendu);
-    return $rendu;
+    $niveaux = [];
+    foreach ($brut as $id => $l) {
+        sort($l['fruits']);
+        sort($l['pieces']);
+        $niveaux[$id] = ['mesures' => count($l['t']), 'poses' => soley_milieu($l['e']), 'secondes' => soley_milieu($l['t'])]
+            + array_diff_key($l, ['e' => 1, 't' => 1]);
+    }
+    return ['eleves' => $eleves, 'niveaux' => (object)$niveaux];
 }
 
 // Accepter ou refuser (refuser un niveau accepté le retire). Rend faux si ce
 // niveau n'existe plus ou n'est pas à lui ; « plein » si le site a son compte.
-function soley_decider_niveau(PDO $pdo, int $profId, bool $admin, int $id, bool $accepter): bool|string
+// « change » : l'état n'est plus celui que le professeur avait sous les yeux.
+// L'administrateur publie sous un verrou COMMUN (la ligne du premier compte,
+// comme les envois d'internet) : deux publications ne dépassent pas le total.
+function soley_decider_niveau(PDO $pdo, int $profId, bool $admin, int $id, bool $accepter, string $vu): bool|string
 {
-    return soley_sous_verrou($pdo, 'SELECT id FROM soley_niveaux WHERE id = ?', [$id], function () use ($pdo, $profId, $admin, $id, $accepter): bool|string {
-        $requete = $pdo->prepare(
-            'SELECT n.etat FROM soley_niveaux n LEFT JOIN eleves e ON e.id = n.eleve_id LEFT JOIN classes c ON c.id = e.classe_id
-             WHERE n.id = ? AND (' . SOLEY_SES_ELEVES . ($admin ? " OR n.eleve_id IS NULL OR n.etat = 'site'" : '') . ')'
-        );
-        $requete->execute([$id, $profId, $profId]);
-        $etat = $requete->fetchColumn();
+    $verrou = $admin && $accepter ? ['SELECT id FROM profs ORDER BY id LIMIT 1', []] : ['SELECT id FROM soley_niveaux WHERE id = ?', [$id]];
+    return soley_sous_verrou($pdo, $verrou[0], $verrou[1], function () use ($pdo, $profId, $admin, $id, $accepter, $vu): bool|string {
+        $requete = $pdo->prepare('SELECT etat, eleve_id, prof_id FROM soley_niveaux WHERE id = ?' . pour_mise_a_jour($pdo));
+        $requete->execute([$id]);
+        $niveau = $requete->fetch();
         $requete->closeCursor();
-        if ($etat === false || $etat === 'refuse') return false;
+        if ($niveau === false || $niveau['etat'] === 'refuse') return false;
+        $etat = (string)$niveau['etat'];
+        $duProf = null;   // à qui est la classe : un niveau accepté y reste après l'élève
+        if ($etat === 'classe' && $niveau['eleve_id'] === null) {
+            if ((int)$niveau['prof_id'] !== $profId) return false;
+            $duProf = $profId;
+        } elseif (!($admin && ($niveau['eleve_id'] === null || $etat === 'site'))) {
+            // Le droit, relu et tenu : un partage retiré au même instant attend la fin.
+            $requete = $pdo->prepare('SELECT c.id, c.prof_id FROM eleves e JOIN classes c ON c.id = e.classe_id WHERE e.id = ?');
+            $requete->execute([(int)$niveau['eleve_id']]);
+            $classe = $requete->fetch();
+            $requete->closeCursor();
+            if ($classe === false) return false;
+            $duProf = (int)$classe['prof_id'];
+            if ((int)$classe['prof_id'] !== $profId) {
+                $requete = $pdo->prepare("SELECT classe_id FROM partages WHERE classe_id = ? AND prof_id = ? AND droit = 'ecriture'" . pour_mise_a_jour($pdo));
+                $requete->execute([(int)$classe['id'], $profId]);
+                $permis = $requete->fetchColumn() !== false;
+                $requete->closeCursor();
+                if (!$permis) return false;
+            }
+        }
         // Ce qui est sur le site ne dépend plus que de l'administrateur.
         if ($etat === 'site' && !$admin) return false;
+        if ($vu !== $etat) return 'change';
         if ($accepter && $admin && $etat !== 'site' && soley_compter_niveaux($pdo, "etat = 'site'") >= SOLEY_NIVEAUX_SITE) return 'plein';
-        $pdo->prepare('UPDATE soley_niveaux SET etat = ?, decide_le = ? WHERE id = ?')
-            ->execute([$accepter ? ($admin ? 'site' : 'classe') : 'refuse', time(), $id]);
+        $pdo->prepare('UPDATE soley_niveaux SET etat = ?, decide_le = ?, prof_id = ? WHERE id = ?')
+            ->execute([$accepter ? ($admin ? 'site' : 'classe') : 'refuse', soley_aujourd_hui(), $duProf, $id]);
         return true;
     }) ?? false;
 }
 
 // --------------------------------------------------------------------- effacer
 
-// L'élève part : ses niveaux partent. Un plateau déjà sur le site y reste, sans
-// aucun lien avec lui (il n'a jamais porté son prénom pour les visiteurs).
+// L'élève part (ou sa classe, au ménage d'août) : ce qui attendait ou a été refusé
+// part avec lui. Un niveau ACCEPTÉ reste d'une année à l'autre (Gwenael, 23/12),
+// sans aucun lien avec lui : seuls son titre et son pseudo le signent encore.
 function oublier_niveaux_soley_de_l_eleve(PDO $pdo, int $eleveId): void
 {
     if (!soley_niveaux_disponibles($pdo)) return;
-    $pdo->prepare("DELETE FROM soley_niveaux WHERE eleve_id = ? AND etat <> 'site'")->execute([$eleveId]);
+    $pdo->prepare("DELETE FROM soley_niveaux WHERE eleve_id = ? AND etat IN ('attente', 'refuse')")->execute([$eleveId]);
     $pdo->prepare('UPDATE soley_niveaux SET eleve_id = NULL WHERE eleve_id = ?')->execute([$eleveId]);
 }
 
@@ -471,7 +573,8 @@ function purger_niveaux_soley(PDO $pdo): int
 {
     if (!soley_niveaux_disponibles($pdo)) return 0;
     $requete = $pdo->prepare("DELETE FROM soley_niveaux WHERE (etat = 'refuse' AND decide_le < ?)
-        OR (etat <> 'site' AND eleve_id IS NOT NULL AND eleve_id NOT IN (SELECT id FROM eleves))");
+        OR (etat = 'attente' AND eleve_id IS NOT NULL AND eleve_id NOT IN (SELECT id FROM eleves))
+        OR (etat = 'classe' AND prof_id NOT IN (SELECT id FROM profs))");
     $requete->execute([time() - SOLEY_REFUS_GARDES_JOURS * 86400]);
     $pdo->exec('UPDATE soley_niveaux SET eleve_id = NULL WHERE eleve_id IS NOT NULL AND eleve_id NOT IN (SELECT id FROM eleves)');
     return $requete->rowCount();

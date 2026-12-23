@@ -84,11 +84,17 @@ let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
 let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null, sensPasse = 'h';
-let meta = { titre: '', auteur: '', estimation: null, anonyme: Boolean(ELEVE), nom: null, adj: null, dessin: 0 };
+let meta = { titre: '', auteur: '', estimation: null, anonyme: Boolean(ELEVE), nom: null, adj: null, dessin: 0,
+  pseudo: '', libre: '' };   /* l'élève à code : son pseudo et son titre, écrits par lui, lus par son prof */
 /* ce que l'on écrit dans un lien ou un brouillon : titre CHOISI, prénom ou rien */
 function metaLien(difficulte, estimation){
-  return { titre: meta.titre, auteur: meta.anonyme ? '' : meta.auteur, dessin: meta.dessin,
+  return { titre: ELEVE ? titreAuto() : meta.titre, auteur: meta.anonyme ? '' : meta.auteur, dessin: meta.dessin,
     difficulte: difficulte, estimation: estimation };
+}
+/* Sous un code, le lien ne dit ni le pseudo ni le titre écrits par l'élève (le prof ne les a
+   pas lus) : il porte un titre tout fait, d'après le décor. */
+function titreAuto(){
+  return PN.titreDe({ canne: 3, pitons: 2, foret: 12, volcan: 1, soleils: 5, marche: 6, tunnels: 14, mafate: 7 }[D.w] || 0, 4);
 }
 /* Les petits dessins du titre : douze images du jeu (niveaux-eleves.js les partage avec l'accueil). */
 function dessinIco(i){ return NiveauxEleves.dessin(i); }
@@ -499,14 +505,15 @@ function lireMemoire(){
   if (g && typeof g === 'object'){
     const borne = function(x, n){ return Number.isInteger(x) && x >= 0 && x < n ? x : null; };
     out.signe = { anonyme: g.anonyme === true, nom: borne(g.nom, PN.NOMS_TITRE.length),
-      adj: borne(g.adj, PN.ADJ_TITRE.length), estimation: borne(g.estimation, 4) };
+      adj: borne(g.adj, PN.ADJ_TITRE.length), estimation: borne(g.estimation, 4),
+      pseudo: PN.filtrerTexte(g.pseudo, B.pseudo), libre: PN.filtrerTexte(g.libre, B.titre) };
   }
   return out;
 }
 function ecrireMemoire(m){
   try {
     localStorage.setItem(CLE, JSON.stringify({ v: 1, brouillon: m.brouillon,
-      signe: { anonyme: meta.anonyme, nom: meta.nom, adj: meta.adj, estimation: meta.estimation },
+      signe: { anonyme: meta.anonyme, nom: meta.nom, adj: meta.adj, estimation: meta.estimation, pseudo: meta.pseudo, libre: meta.libre },
       niveaux: m.niveaux.slice(0, MAX_MES_NIVEAUX).map(function(e){ return { code: e.code }; }) }));
     return true;
   } catch (e) { /* mémoire pleine ou refusée : l'atelier continue sans */ return false; }
@@ -716,13 +723,20 @@ function dessinerPartager(){
   if (!mesure) manque.push('le verdict du solveur');
   if (meta.estimation === null) manque.push('ton avis sur la difficulté');
   if (!meta.anonyme && !PN.prenomValide(meta.auteur)) manque.push('ton prénom, en un mot (ou « Rester anonyme »)');
-  if (!PN.titreValide(meta.titre)) manque.push('un titre (un lieu et comment il est)');
+  if (!ELEVE && !PN.titreValide(meta.titre)) manque.push('un titre (un lieu et comment il est)');
   $('elcreer').disabled = manque.length > 0;
-  /* proposer n'envoie jamais le prénom : il ne manque pas */
-  $('elproposer').disabled = envoiEnCours || !mesure || meta.estimation === null || !PN.titreValide(meta.titre);
+  /* proposer : l'élève signe d'un pseudo et donne son titre ; le visiteur reste anonyme */
+  const signe = ELEVE ? PN.texteValide(meta.pseudo.trim(), B.pseudo) && PN.texteValide(meta.libre.trim(), B.titre) : PN.titreValide(meta.titre);
+  if (ELEVE){
+    [['elpseudolibre', 'pseudo'], ['eltitrelibre', 'libre']].forEach(function(c){
+      if (document.activeElement !== $(c[0]) && $(c[0]).value !== meta[c[1]]) $(c[0]).value = meta[c[1]];
+    });
+    if (peutProposer && !signe) manque.push('ton pseudo et un titre, pour l’envoyer à ton prof');
+  }
+  $('elproposer').disabled = envoiEnCours || !mesure || meta.estimation === null || !signe;
   if (peutProposer === null){
     peutProposer = false;
-    NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; });
+    NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; $('ellibre').hidden = !oui || !ELEVE; if (oui && ELEVE) dessinerPartagerSansChamps(); });
   }
   $('elmanque').textContent = manque.length ? 'Il manque : ' + manque.join(', ') + '.' : '';
   dessinerMesNiveaux();
@@ -748,9 +762,10 @@ function dessinerTitre(){
     return '<button type="button" data-dessin="' + i + '" aria-label="' + NOMS_DESSINS[i] + '">' + dessinIco(i) + '</button>';
   }).join('');
   Array.prototype.forEach.call($('eldessins').children, function(b, i){ b.setAttribute('aria-pressed', String(meta.dessin === i)); });
-  $('elapercu').innerHTML = PN.titreValide(meta.titre)
-    ? '<span class="elapercuico">' + dessinIco(meta.dessin) + '</span><span><b>' + echapper(meta.titre) + '</b><small>' +
-      (ELEVE ? 'ton prof verra ton prénom' : echapper(deAuteur(meta.anonyme || !PN.prenomValide(meta.auteur) ? '' : meta.auteur))) + '</small></span>'
+  const titre = ELEVE ? meta.libre.trim() : PN.titreValide(meta.titre) ? meta.titre : '';
+  $('elapercu').innerHTML = titre
+    ? '<span class="elapercuico">' + dessinIco(meta.dessin) + '</span><span><b>' + echapper(titre) + '</b><small>' +
+      (ELEVE ? echapper(meta.pseudo.trim() ? 'de ' + meta.pseudo.trim() : '') : echapper(deAuteur(meta.anonyme || !PN.prenomValide(meta.auteur) ? '' : meta.auteur))) + '</small></span>'
     : '';
 }
 function choisirTitre(){
@@ -764,18 +779,18 @@ function choisirTitre(){
 
 /* Étape 6 : proposer son niveau. L'élève à code : à son professeur, par le jeu (lui seul
    sait qui joue). Le visiteur : à maths&go, sans prénom. Rien n'est visible avant un oui. */
-const AIDE_PROPOSER = ELEVE ? 'Ton prof y joue. S’il l’accepte, les autres élèves pourront y jouer aussi.'
+const AIDE_PROPOSER = ELEVE ? 'Ton prof lit ton pseudo et ton titre, et il y joue. S’il accepte, les autres y joueront aussi. Le lien pour un camarade part sans ton pseudo ni ton titre.'
   : 'Un prof de maths&go y joue. S’il l’accepte, tout le monde pourra y jouer. Ton prénom n’est pas envoyé.';
 $('elproposer').textContent = ELEVE ? 'Proposer à mon prof' : 'Proposer à maths&go';
 $('elproposeraide').textContent = AIDE_PROPOSER;
-$('elpseudobloc').hidden = $('elanonyme').hidden = Boolean(ELEVE);
+$('elpseudobloc').hidden = $('elanonyme').hidden = $('eltitrelistes').hidden = Boolean(ELEVE);
 function proposer(){
   const objet = PN.versObjet(D, metaLien(mesure.difficulte.cran, meta.estimation));
   objet.a = '';
   if (!PN.valider(objet).ok) return;
   enregistrer();
   if (ELEVE){
-    if (!NiveauxEleves.confier(objet)) alerte(['Reviens à Solèy par ton espace, puis réessaie.'], 'elerr');
+    if (!NiveauxEleves.confier(objet, ELEVE.case, meta.libre.trim(), meta.pseudo.trim())) alerte(['Reviens à Solèy par ton espace, puis réessaie.'], 'elerr');
     return;
   }
   const bouton = $('elproposer');
@@ -899,6 +914,9 @@ function ouvrirPartage(code){
   /* chaque niveau reçu a son propre nom interne : deux niveaux du même décor ne
      partagent plus leurs victoires ni leur défi de maîtrise (revue Codex, G4) */
   r.niveau.name = '§ niveau d’élève ' + empreinte(code);
+  /* venu de la liste des élèves : le titre et le pseudo acceptés par le prof */
+  const noms = NiveauxEleves.nomsDuNiveau(code);
+  if (noms){ r.titre = noms.titre; r.auteur = noms.auteur; }
   partage = r;
   $('elqui').textContent = r.auteur ? 'Niveau de ' + r.auteur : 'Niveau anonyme';
   $('elcranpartage').textContent = PN.DIFFICULTES[r.difficulte];
@@ -1025,6 +1043,16 @@ function dessinerPartagerSansChamps(){
   if (a && a.focus) a.focus();
 }
 saisie('elpseudo', B.pseudo, 'auteur');
+[['elpseudolibre', 'pseudo', B.pseudo], ['eltitrelibre', 'libre', B.titre]].forEach(function(c){
+  const el = $(c[0]);
+  el.addEventListener('input', function(){
+    const propre = PN.filtrerTexte(el.value, c[2]);
+    if (propre !== el.value) el.value = propre;
+    meta[c[1]] = propre;
+    dessinerPartagerSansChamps();
+  });
+  el.addEventListener('blur', function(){ meta[c[1]] = el.value = meta[c[1]].trim(); dessinerPartager(); enregistrer(); });
+});
 $('elnom').addEventListener('change', choisirTitre);
 $('eladj').addEventListener('change', choisirTitre);
 $('eldessins').addEventListener('click', function(ev){
@@ -1093,6 +1121,24 @@ $('elmes').addEventListener('click', function(ev){
 $('elpartagemien').addEventListener('click', quitterPartage);
 $('elerreurmien').addEventListener('click', quitterPartage);
 window.addEventListener('hashchange', demarrer);
+/* TABLETTE PARTAGÉE (relecture GPT du 23/12) : l'atelier garde l'élève de son ouverture.
+   Revenu du cache du navigateur (flèche retour), il se recharge — un autre a pu se connecter.
+   Après dix minutes sans geste sous un code, retour au jeu : sa garde demande « C'est toujours toi ? ». */
+window.addEventListener('pageshow', function(ev){ if (ev.persisted) location.reload(); });
+if (ELEVE){
+  let geste = Date.now();
+  const garder = function(ev){
+    const e = NiveauxEleves.eleve();
+    if (Date.now() - geste > 10 * 60 * 1000 || !e || e.case !== ELEVE.case){
+      if (ev){ ev.stopPropagation(); ev.preventDefault(); }
+      location.replace('soley.html');
+      return;
+    }
+    geste = Date.now();
+  };
+  ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, garder, true); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) garder(null); });
+}
 
 /* ===================== Démarrage ===================== */
 if (modeClasse) document.querySelectorAll('.elretour').forEach(function(a){ a.href = 'soley.html?classe'; });
@@ -1135,6 +1181,7 @@ if (memoire.brouillon){
     meta.anonyme = Boolean(ELEVE) || (g.anonyme && !v.auteur);
     if (!parts){ meta.nom = g.nom; meta.adj = g.adj; }   /* un lieu choisi seul n'est pas perdu */
     meta.estimation = g.estimation;
+    meta.pseudo = g.pseudo; meta.libre = g.libre;
   }
   /* une solution relue ne vaut que si elle gagne encore pour de vrai */
   PN.redresserPasses(D, simuler);

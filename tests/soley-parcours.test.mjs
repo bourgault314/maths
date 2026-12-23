@@ -731,21 +731,18 @@ test("la fusion garde le plus grand travail, dans les deux sens, sans jamais le 
   assert.deepEqual(M.fusionner(f, a), f);
 });
 
-test("mesuresDesNiveaux : l'élève du milieu, les avis seulement à partir de huit élèves, jamais un prénom", () => {
-  const eleve = (k, gagne) => {
-    let p = M.noterOuverture(M.creer(), "lg02", "2026-12-01");
-    p = M.noterTravail(p, "lg02", { essais: k, secondes: 10 * k });
-    if (gagne) p = M.noterVictoire(p, "lg02", { fruits: 0, pieces: 3 }, "2026-12-01");
-    p = M.noterVictoire(M.noterOuverture(p, "lg03", "2026-12-02"), "lg03", { fruits: 0, pieces: 3 }, "2026-12-02");
-    return { n: p.n };
-  };
-  const lire = (liste) => M.mesuresDesNiveaux(liste, { aujourdhui: "2026-12-23" }).mondes[0].niveaux.find((n) => n.id === "lg02");
-  const dix = Array.from({ length: 10 }, (_, k) => eleve(k + 1, k < 3));
-  const n = lire(dix);
+test("mesuresDesNiveaux : des totaux du serveur aux avis, seulement à partir de huit élèves", () => {
+  const totaux = (n) => ({ mesures: n, poses: 2, secondes: 20, eleves: n, reussis: n, aide: 0, laisses: 0, fruits: [], pieces: [] });
+  const lire = (niveaux, id = "lg02") => M.mesuresDesNiveaux({ eleves: 10, niveaux }).mondes.flatMap((m) => m.niveaux).find((n) => n.id === id);
+  const dur = { ...totaux(10), reussis: 3, laisses: 7 };
+  const n = lire({ lg02: dur, lg03: totaux(10) });
   assert.deepEqual([n.eleves, n.reussis, n.poses, n.secondes, n.laisses, n.avis, n.suivant], [10, 3, 2, 20, 7, "dur", 1]);
-  assert.equal(lire(dix.slice(0, 7)).avis, null, "sept élèves : pas d'avis");
-  assert.equal(M.mesuresDesNiveaux([], {}).eleves, 0);
-  assert.equal(M.mesuresDesNiveaux([null, "x", { n: {} }]).eleves, 0);
+  assert.equal(lire({ lg02: dur }).avis, "laisse", "sans niveau suivant comparable : pas « mal placé »");
+  assert.equal(lire({ lg02: { ...totaux(7), reussis: 2 }, lg03: totaux(10) }).avis, null, "sept élèves : pas d'avis");
+  const defi = M.mesuresDesNiveaux({}).mondes.flatMap((m) => m.niveaux).find((x) => x.defi).id;
+  assert.equal(lire({ [defi]: totaux(8) }, defi).avis, "facile");
+  assert.equal(lire({ [defi]: { ...totaux(8), mesures: 3 } }, defi).avis, null, "trois durées mesurées ne suffisent pas");
+  for (const rien of [undefined, null, [], "x", { niveaux: [1] }]) assert.equal(M.mesuresDesNiveaux(rien).eleves, 0);
 });
 
 // ------------------------------------------------------------ Le motif du serveur

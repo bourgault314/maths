@@ -3,9 +3,10 @@
 // lib/soley_niveaux.php. Toujours en POST, le code dans le corps.
 //
 //  - {action: "liste", code?}            → {niveaux} : ce que ce joueur peut voir.
-//        Sans code, les niveaux acceptés pour le site, sans aucun prénom.
-//  - {action: "envoyer", niveau, code?}  → propose un niveau. Avec un code, au
-//        professeur de l'élève ; sans code, c'est « internet », anonyme.
+//        Sans code, les niveaux acceptés pour le site.
+//  - {action: "envoyer", niveau, code?, titre?, pseudo?} → propose un niveau.
+//        Avec un code, au professeur de l'élève, avec le titre et le pseudo que
+//        l'élève a écrits ; sans code, c'est « internet », anonyme.
 //  - {action: "miens", code}             → {niveaux, places} : ses propositions.
 //  - {action: "enlever", id, code}       → enlève une des siennes.
 //
@@ -35,7 +36,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') erreur("Méthode non autorisée.", 405);
     $corps = corps_json(SOLEY_NIVEAU_OCTETS + 750);
     $action = $corps['action'] ?? null;
-    if (!in_array($action, ['liste', 'envoyer', 'miens', 'enlever'], true)) erreur("Action inconnue.", 400);
+    if (!in_array($action, ['ouvert', 'liste', 'envoyer', 'miens', 'enlever'], true)) erreur("Action inconnue.", 400);
     $adresse = adresse_limitee();
     $avecCode = array_key_exists('code', $corps);
 
@@ -58,6 +59,10 @@ try {
     if (!soley_niveaux_disponibles($pdo)) {
         erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
     }
+    // « Le serveur sait-il recevoir un niveau ? » : rien d'autre à lire.
+    if ($action === 'ouvert' && !$avecCode) repondre(['ok' => true]);
+    // Large : toute une école peut sortir par la même adresse.
+    if (!$avecCode && $action === 'liste') limiter('soley-niveaux-liste:' . $adresse, 600, 300);
     $eleveId = null;
     if ($avecCode) {
         $requete = $pdo->prepare('SELECT id FROM eleves WHERE code = ?');
@@ -70,10 +75,11 @@ try {
         }
         $eleveId = (int)$trouve;
         limiter('soley-niveaux:' . $code, 120, 300);
-        $phrase = soley_fermeture_de_l_eleve($pdo, $eleveId, jour_local());
+        $phrase = soley_refuse_a_l_eleve($pdo, $eleveId, jour_local());
         if ($phrase !== null) repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => $phrase], 403);
     }
 
+    if ($action === 'ouvert') repondre(['ok' => true]);
     if ($action === 'liste') {
         repondre(['ok' => true, 'niveaux' => soley_niveaux_visibles($pdo, $eleveId)]);
     }
@@ -83,15 +89,22 @@ try {
         if ($propre === null || strlen(soley_niveau_json($propre)) > SOLEY_NIVEAU_OCTETS || !soley_niveau_digne($propre)) {
             erreur("Ce niveau ne peut pas être envoyé : gagne-le encore une fois, puis réessaie.", 400);
         }
-        $rendu = soley_proposer_niveau($pdo, $eleveId, $propre);
+        $titre = $pseudo = null;
+        if ($eleveId !== null) {
+            $titre = soley_texte_libre($corps['titre'] ?? null, SOLEY_TITRE_MAX);
+            $pseudo = soley_texte_libre($corps['pseudo'] ?? null, SOLEY_PSEUDO_MAX);
+            if ($titre === null || $pseudo === null) erreur("Écris un pseudo et un titre, avec des lettres et des chiffres.", 400);
+        }
+        $rendu = soley_proposer_niveau($pdo, $eleveId, $propre, $code, $titre, $pseudo);
+        if ($rendu === 'code') erreur("Code inconnu.", 404);
         if ($rendu !== 'ok') repondre(['ok' => false, 'motif' => $rendu, 'erreur' => REFUS_NIVEAU_SOLEY[$rendu]], 409);
         if ($eleveId === null) repondre(['ok' => true]);
     }
-    if ($action === 'enlever' && !soley_enlever_mon_niveau($pdo, (int)$eleveId, is_int($corps['id'] ?? null) ? $corps['id'] : 0)) {
+    if ($action === 'enlever' && !soley_enlever_mon_niveau($pdo, (int)$eleveId, is_int($corps['id'] ?? null) ? $corps['id'] : 0, $code)) {
         erreur("Ce niveau n'est plus là.", 404);
     }
     $miens = soley_niveaux_de_l_eleve($pdo, (int)$eleveId);
-    $prises = count(array_filter($miens, fn(array $n): bool => $n['etat'] !== 'refuse'));
+    $prises = soley_compter_niveaux($pdo, "eleve_id = ? AND etat <> 'refuse'", [(int)$eleveId]);
     repondre(['ok' => true, 'niveaux' => $miens, 'places' => max(0, SOLEY_NIVEAUX_PAR_ELEVE - $prises)]);
 } catch (Throwable $e) {
     error_log('niveaux: ' . $e->getMessage());

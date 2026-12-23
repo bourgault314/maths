@@ -274,13 +274,16 @@ function schema(string $pilote): array
         // Étape 6 de Solèy (23/12/2026) : les niveaux inventés par des élèves,
         // ou envoyés depuis le site par un visiteur (eleve_id NULL), en attente
         // d'un professeur ou acceptés. Un plateau et un titre pris dans des
-        // listes : aucun prénom, aucun texte libre (lib/soley_niveaux.php).
+        // listes ou écrit par l'élève et lu par son professeur (lib/soley_niveaux.php).
         "CREATE TABLE IF NOT EXISTS soley_niveaux (
   id $id,
   eleve_id INTEGER NULL,
+  prof_id INTEGER NULL,
   etat VARCHAR(8) NOT NULL DEFAULT 'attente',
   empreinte CHAR(64) NOT NULL,
   donnees TEXT NOT NULL,
+  titre VARCHAR(30) NULL,
+  pseudo VARCHAR(20) NULL,
   cree_le INTEGER NOT NULL,
   decide_le INTEGER NULL"
         . ($mysql ? ",\n  UNIQUE KEY soley_niveaux_empreinte (empreinte),\n  KEY soley_niveaux_eleve (eleve_id),\n  KEY soley_niveaux_etat (etat)" : "")

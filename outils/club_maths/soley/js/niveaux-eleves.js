@@ -22,7 +22,7 @@ var NiveauxEleves = (function(){
   var DELAI_MS = 10000;
   /* Dans l'onglet seulement : ce que l'atelier doit savoir de l'élève (sa case,
      les mondes qu'il a réussis) et le niveau qu'il veut proposer. */
-  var CLE_ELEVE = 'soley-atelier-eleve', CLE_ENVOI = 'soley-niveau-a-proposer', CLE_CODE = 'mathsgo-suivi-code';
+  var CLE_ELEVE = 'soley-atelier-eleve', CLE_ENVOI = 'soley-niveau-a-proposer', CLE_CODE = 'mathsgo-suivi-code', CLE_JOUE = 'soley-niveau-joue';
   var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
   var MONTRES = 4;
   var PANNE = 'Le serveur ne répond pas. Réessaie dans un instant.';
@@ -84,12 +84,12 @@ var NiveauxEleves = (function(){
     var e = eleve();
     if (e) return Promise.resolve(e.ouvert);
     try { if (onglet().getItem(CLE_CODE)) return Promise.resolve(false); } catch (x) {}
-    return demander({ action: 'liste' }).then(function(r){ return r.code === 200 && r.json.ok === true; });
+    return demander({ action: 'ouvert' }).then(function(r){ return r.code === 200 && r.json.ok === true; });
   }
   /* Le niveau part avec l'élève vers le jeu, qui l'enverra. */
-  function confier(objet){
+  function confier(objet, attendu, titre, pseudo){
     var e = eleve();
-    if (!e || !ecrire(CLE_ENVOI, { case: e.case, niveau: objet })) return false;
+    if (!e || e.case !== attendu || !ecrire(CLE_ENVOI, { case: e.case, niveau: objet, titre: titre, pseudo: pseudo })) return false;
     location.href = 'soley.html';
     return true;
   }
@@ -99,7 +99,16 @@ var NiveauxEleves = (function(){
     });
   }
 
+  /* Le titre et le pseudo d'un niveau de la liste ne sont pas dans son lien (il se copie) :
+     la carte touchée les laisse dans l'onglet, l'atelier les reprend pour CE code seulement. */
+  function retenir(n){ ecrire(CLE_JOUE, { code: n.code, titre: n.titre, auteur: typeof n.auteur === 'string' ? n.auteur : '' }); }
+  function nomsDuNiveau(code){
+    var n = lire(CLE_JOUE);
+    return n && typeof n === 'object' && n.code === code && typeof n.titre === 'string' && typeof n.auteur === 'string' ? n : null;
+  }
+
   /* ---------- Côté jeu : le coin sous le lagon ---------- */
+  var charger = function(){}, lecture = 0;
   var coin = null, code = '', niveaux = [], miens = null, places = null, tout = false, message = null, enCours = false;
 
   function el(balise, classe, texte){
@@ -198,11 +207,18 @@ var NiveauxEleves = (function(){
       enCours = false;
       if (pour !== code) return r;
       message = rangerMiens(r) ? (siOk ? { ok: true, texte: siOk } : null) : { ok: false, texte: phrase(r) };
+      /* un niveau enlevé quitte aussi la liste de tous ; un envoi refusé montre quand
+         même ses niveaux (« enlève un de tes niveaux ») */
+      if (r.code === 200) charger(); else lireMiens();
       dessiner();
       return r;
     });
   }
 
+  function lireMiens(){
+    var pour = code;
+    demander({ action: 'miens', code: code }).then(function(r){ if (code && pour === code && rangerMiens(r)) dessiner(); });
+  }
   /* Le niveau confié par l'atelier : envoyé une fois l'élève connu, et seulement
      si c'est bien le sien (un autre a pu prendre la tablette entre-temps). */
   function proposer(){
@@ -212,7 +228,7 @@ var NiveauxEleves = (function(){
     message = { ok: true, texte: 'Ton niveau part…' };
     dessiner();
     coin.scrollIntoView({ block: 'center' });
-    agir({ action: 'envoyer', niveau: envoi.niveau, code: code }, 'Ton niveau est envoyé ! Ton prof va y jouer.').then(function(r){
+    agir({ action: 'envoyer', niveau: envoi.niveau, titre: envoi.titre, pseudo: envoi.pseudo, code: code }, 'Ton niveau est envoyé ! Ton prof va y jouer.').then(function(r){
       if (r.code && r.code < 500 && r.code !== 429) ecrire(CLE_ENVOI, null);
       else { message.encore = true; dessiner(); }
       coin.scrollIntoView({ block: 'center' });
@@ -225,11 +241,16 @@ var NiveauxEleves = (function(){
     if (typeof modeClasse !== 'undefined' && modeClasse) return;
     coin = document.getElementById('homecoin');
     if (!coin) return;
+    document.addEventListener('click', function(ev){
+      var a = ev.target.closest && ev.target.closest('a[href*="#n="]');
+      var n = a && niveaux.filter(function(x){ return a.href.split('#n=')[1] === x.code; })[0];
+      if (n) retenir(n);
+    }, true);
     var suivi = options.suivi;
-    var charger = function(){
-      var pour = code;
+    charger = function(){
+      var pour = code, tour = ++lecture;
       demander(code ? { action: 'liste', code: code } : { action: 'liste' }).then(function(r){
-        if (pour !== code || r.code !== 200) return;
+        if (pour !== code || tour !== lecture || r.code !== 200) return;
         niveaux = propres(r.json.niveaux);
         var e = code ? lire(CLE_ELEVE) : null;
         if (e){ e.ouvert = true; ecrire(CLE_ELEVE, e); }
@@ -243,7 +264,7 @@ var NiveauxEleves = (function(){
       ecrire(CLE_ELEVE, { case: P.empreinteCode(code, P.selAppareil(window.localStorage)), mondes: options.mondes() });
       charger();
       if (lire(CLE_ENVOI)) proposer();
-      else demander({ action: 'miens', code: code }).then(function(r){ if (code && rangerMiens(r)) dessiner(); });
+      else lireMiens();
     });
   }
   /* L'accueil se redessine : les mondes réussis ont pu changer, l'élève a pu partir. */
@@ -259,5 +280,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { nomsDuNiveau: nomsDuNiveau, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();

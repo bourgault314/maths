@@ -158,9 +158,12 @@ CREATE TABLE IF NOT EXISTS series_calcul (
 CREATE TABLE IF NOT EXISTS soley_niveaux (
   id INT AUTO_INCREMENT PRIMARY KEY,
   eleve_id INTEGER NULL,
+  prof_id INTEGER NULL,
   etat VARCHAR(8) NOT NULL DEFAULT 'attente',
   empreinte CHAR(64) NOT NULL,
   donnees TEXT NOT NULL,
+  titre VARCHAR(30) NULL,
+  pseudo VARCHAR(20) NULL,
   cree_le INTEGER NOT NULL,
   decide_le INTEGER NULL,
   UNIQUE KEY soley_niveaux_empreinte (empreinte),

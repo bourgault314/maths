@@ -1123,6 +1123,57 @@ function seances_finies_de(PDO $pdo, int $eleveId, string $appli): mixed
     return is_object($objet) && is_array($objet->seances ?? null) ? $objet->seances : null;
 }
 
+// Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu)
+// jugent les NIVEAUX, jamais un élève (infos.php le promet) : elles quittent
+// tout parcours envoyé à un professeur à côté d'un prénom.
+function soley_sans_mesures(string $appli, mixed $parcours): mixed
+{
+    if ($appli !== 'soley' || !is_object($parcours) || !is_object($parcours->n ?? null)) return $parcours;
+    foreach ($parcours->n as $niveau) {
+        if (is_object($niveau)) unset($niveau->e, $niveau->t);
+    }
+    return $parcours;
+}
+
+// Une page d'avant les mesures ne connaît pas « e » et « t » : en réécrivant
+// le parcours, elle les effacerait. À époque égale, le plus grand reste (la
+// règle de fusion du moteur). Rend le JSON à ranger.
+function soley_garder_mesures(string $nouveau, string $ancien): string
+{
+    $n = json_decode($nouveau, false);
+    $a = json_decode($ancien, false);
+    if (!is_object($n) || !is_object($a) || !is_object($n->n ?? null) || !is_object($a->n ?? null)) return $nouveau;
+    if (($n->epoque ?? 0) !== ($a->epoque ?? 0)) return $nouveau;
+    $change = false;
+    foreach ($a->n as $id => $avant) {
+        $apres = $n->n->{$id} ?? null;
+        if (!is_object($avant) || !is_object($apres)) continue;
+        foreach (['e', 't'] as $cle) {
+            if (is_int($avant->{$cle} ?? null) && $avant->{$cle} > ($apres->{$cle} ?? 0)) {
+                $apres->{$cle} = $avant->{$cle};
+                $change = true;
+            }
+        }
+    }
+    $json = $change ? json_encode($n, JSON_UNESCAPED_UNICODE) : false;
+    return $json === false ? $nouveau : $json;
+}
+
+// Cet élève a-t-il Solèy, et est-il ouvert ? null = oui ; sinon la phrase.
+// (Relecture GPT du 23/12, constat 5 : les niveaux des élèves ne sont pas du
+// travail à garder — sans Solèy dans son espace, ni liste, ni envoi.)
+function soley_refuse_a_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
+{
+    $requete = $pdo->prepare('SELECT c.applis' . (ajouts_disponibles($pdo) ? ', e.ajouts' : '') . ' FROM eleves e JOIN classes c ON c.id = e.classe_id WHERE e.id = ?');
+    $requete->execute([$eleveId]);
+    $eleve = $requete->fetch();
+    $requete->closeCursor();
+    if ($eleve === false || !in_array('soley', acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null, null)['applis'] ?? [], true)) {
+        return "Solèy n'est pas dans ton espace.";
+    }
+    return soley_fermeture_de_l_eleve($pdo, $eleveId, $jour);
+}
+
 // Solèy est-il fermé à cet élève, maintenant ? null = ouvert ; sinon la
 // phrase. La base n'est lue que pour « après le travail ».
 // Un élève qui n'a pas Solèy dans son espace n'a pas de réglage d'ouverture

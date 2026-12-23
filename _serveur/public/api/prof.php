@@ -1526,7 +1526,7 @@ try {
             if (isset($resultat['rien'])) erreur("Aucune version précédente à restaurer.", 409);
             if (isset($resultat['conflit'])) erreur("La progression a changé pendant la restauration : regarde le tableau, puis réessaie.", 409);
             journaliser($pdo, $profId, 'eleves.restaurer', 'eleve', (int)$eleve['id']);
-            repondre(['ok' => true, 'parcours' => json_decode($resultat['donnees'], false), 'revision' => $resultat['revision']]);
+            repondre(['ok' => true, 'parcours' => soley_sans_mesures($appli, json_decode($resultat['donnees'], false)), 'revision' => $resultat['revision']]);
 
         case 'eleves.recommencer':
             // Lot K2 de Défi calcul : « Recommencer Défi calcul à zéro ».
@@ -1832,7 +1832,7 @@ try {
                     'code' => $avecCodes ? $ligne['code'] : null,
                     'prenom' => $ligne['prenom'],
                     'initiale' => $ligne['initiale'],
-                    'parcours' => $ligne['donnees'] === null ? null : json_decode($ligne['donnees'], false),
+                    'parcours' => $ligne['donnees'] === null ? null : soley_sans_mesures($appli, json_decode($ligne['donnees'], false)),
                     'maj_le' => $ligne['maj_le'],
                     // Une version précédente existe : « Revenir à… » a un sens.
                     'restaurable' => (int)$ligne['restaurable'] === 1,
@@ -2215,7 +2215,7 @@ try {
 
         // Les niveaux, vus par tous ses élèves ensemble : aucun prénom ne part.
         case 'soley.mesures':
-            repondre(['ok' => true, 'eleves' => soley_mesures_du_prof($pdo, $profId)]);
+            repondre(['ok' => true] + soley_mesures_du_prof($pdo, $profId, jour_local()));
 
         case 'soley.niveaux':
         case 'soley.accepter':
@@ -2225,7 +2225,10 @@ try {
             }
             if ($action !== 'soley.niveaux') {
                 $id = is_int($corps['id'] ?? null) ? $corps['id'] : 0;
-                $rendu = soley_decider_niveau($pdo, $profId, $prof['admin'], $id, $action === 'soley.accepter');
+                // L'état que le professeur avait sous les yeux : un autre a pu décider entre-temps.
+                $vu = is_string($corps['etat'] ?? null) ? $corps['etat'] : '';
+                $rendu = soley_decider_niveau($pdo, $profId, $prof['admin'], $id, $action === 'soley.accepter', $vu);
+                if ($rendu === 'change') erreur("Ce niveau a changé entre-temps : regarde à nouveau ta boîte.", 409);
                 if ($rendu === false) erreur("Ce niveau n'est plus dans ta boîte.", 404);
                 if ($rendu === 'plein') erreur("Il y a déjà " . SOLEY_NIVEAUX_SITE . " niveaux sur le site : retires-en un d'abord.", 409);
                 journaliser($pdo, $profId, $action, 'niveau', $id);

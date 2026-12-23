@@ -3,7 +3,7 @@
 // téléphone (390 × 844) :
 //  1. un visiteur propose son niveau (sans nom) ; le même une 2e fois : refusé ;
 //  2. une élève à code joue (pièces posées et temps rangés, figés après la
-//     victoire), propose un niveau depuis l'atelier, sans y taper son prénom ;
+//     victoire), propose un niveau depuis l'atelier, avec un pseudo et un titre écrits par elle ;
 //  3. le professeur voit les deux dans sa boîte, accepte l'un, refuse l'autre
 //     (deux touchers), et lit le tableau des niveaux, sans prénom ;
 //  4. le niveau accepté est sous le lagon et se joue ;
@@ -122,12 +122,21 @@ async function demarrer() {
     await page.waitForFunction(() => document.getElementById("eltabpartager"));
     await page.evaluate(d => localStorage.setItem("soley-mes-niveaux:" + JSON.parse(sessionStorage.getItem("soley-atelier-eleve")).case, JSON.stringify(d)), plateau([6, 4]));
     await page.reload();
-    await proposer(page);
+    await page.click("#eltabpartager");
+    await page.waitForSelector("#ellibre", {state: "visible", timeout: 30000});
     assert.equal(await page.locator("#elpseudobloc").isVisible(), false, "sous un code, aucun prénom à taper");
+    assert.equal(await page.locator("#eltitrelistes").isVisible(), false);
+    await page.fill("#elpseudolibre", "Tikaf 974");
+    await page.fill("#eltitrelibre", "Le piège <b>à rayons");
+    await page.press("#eltitrelibre", "Tab");
+    assert.equal(await page.inputValue("#eltitrelibre"), "Le piège bà rayons", "les signes interdits ne se tapent pas");
+    await page.fill("#eltitrelibre", "Le piège à rayons");
+    await page.press("#eltitrelibre", "Tab");
+    await page.waitForFunction(() => !document.getElementById("elproposer").disabled);
     await photo(page, "2-eleve");
     await page.click("#elproposer");
     await page.waitForURL(/soley\.html/);
-    await page.waitForFunction(() => /La cascade endormie/.test(document.getElementById("homecoin").textContent), null, {timeout: 15000});
+    await page.waitForFunction(() => /Le piège à rayons/.test(document.getElementById("homecoin").textContent), null, {timeout: 15000});
 
     // 3. Le professeur.
     const prof = await fenetre("prof", {viewport: {width: 1366, height: 768}, depart: j => sessionStorage.setItem("mathsgo-suivi-jeton", j), donnees: s.jeton});
@@ -135,7 +144,7 @@ async function demarrer() {
     await prof.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 1, null, {timeout: 30000});
     await prof.evaluate(() => document.querySelector('#choix-appli [data-appli="soley"]').click());
     await prof.waitForSelector("#soley-boite .soley-niveau");
-    assert.match(await prof.innerText("#soley-boite"), /De tes classes · 1[\s\S]*Léa, 405[\s\S]*D’internet · 1 sur 50[\s\S]*anonyme/);
+    assert.match(await prof.innerText("#soley-boite"), /De tes classes · 1[\s\S]*Le piège à rayons[\s\S]*Pseudo : Tikaf 974[\s\S]*Envoyé par Léa, 405[\s\S]*D’internet · 1 sur 50[\s\S]*anonyme/);
     assert.match(await prof.locator("#soley-boite a").first().getAttribute("href"), /^https:\/\/mathsgo\.re\/outils\/club_maths\/soley-atelier-eleve\.html#n=[\w-]+$/);
     await photo(prof, "3-boite");
     const ligne = texte => prof.locator(".soley-niveau", {hasText: texte});
@@ -160,7 +169,14 @@ async function demarrer() {
     await photo(page, "5-coin");
     await page.click("#homecoin .niveau");
     await page.waitForURL(/soley-atelier-eleve\.html/);
-    await page.waitForFunction(() => /Léa/.test(document.getElementById("elbandeau").textContent));
+    await page.waitForFunction(() => /Niveau de Tikaf 974/.test(document.getElementById("elbandeau").textContent));
+    assert.match(await page.innerText("#pname"), /Le piège à rayons/);
+    // Le lien copié, ouvert ailleurs : ni titre, ni pseudo.
+    const ailleurs = await fenetre("lien copié");
+    await ailleurs.goto(page.url());
+    await ailleurs.waitForFunction(() => /Niveau anonyme/.test(document.getElementById("elbandeau").textContent));
+    assert.doesNotMatch(await ailleurs.innerText("body"), /Tikaf|piège/);
+    await ailleurs.context().close();
 
     // 5. Le serveur ne répond pas.
     page = await fenetre("muet", {muet: true, depart: visiteur, donnees: {save, niveaux: plateau([6, 0])}});

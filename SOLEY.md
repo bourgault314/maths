@@ -1617,19 +1617,31 @@ n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i
 places par élève, deux en attente au plus ; cinquante niveaux d'internet en attente AU TOTAL,
 puis plus personne ne peut envoyer ; rien n'est visible sans son accord ; le coin des niveaux
 est sous le lagon, sans cacher la baleine.
-- Le serveur ne croit rien : `lib/soley_niveaux.php` relit la forme (aucun texte libre), REJOUE la
+- Le serveur ne croit rien : `lib/soley_niveaux.php` relit la forme du plateau, REJOUE la
   solution (portage de `simulate()`, comparé au jeu par `tests/soley-niveaux-serveur.test.mjs`) et
   range le niveau sans le prénom reçu. Toute règle de tir changée dans `engine.js` se change aussi là.
 - Un niveau accepté par un collègue vit dans SES classes ; seul l'administrateur ouvre au site.
-  Le prénom n'est montré qu'entre élèves du même professeur, jamais à un visiteur.
+  Un niveau accepté n'est JAMAIS effacé (ni ménage d'août, ni départ de l'élève ou de la classe,
+  sauf suppression du compte du professeur) : il garde son titre et son pseudo, sans lien avec
+  l'élève (`oublier_niveaux_soley_de_l_eleve`, `prof_id`). En attente ou refusé, il part avec lui.
+- L'élève à code écrit lui-même son PSEUDO et le TITRE (Gwenael, 23/12 : « il faut que je valide,
+  donc il n'y a aucun risque ») : courts, lettres latines, chiffres, ponctuation simple, même règle
+  dans `texteValide()` et `soley_texte_libre()`. Le professeur les lit à côté du vrai prénom, que
+  lui seul voit. Ils ne sont JAMAIS dans le lien `#n=`, qui se copie sans accord : il porte un titre
+  tout fait (`titreAuto`), et la carte touchée laisse les vrais dans l'onglet (`nomsDuNiveau`).
+  Internet garde les deux listes de mots et l'anonymat.
+- Relecture de sécurité du 23/12, corrigée : décision refusée si l'état a changé (`etat`, 409),
+  code et droits relus sous verrou, élève sans Solèy refusé, jour sans heure, `e` et `t` jamais
+  joints à un nom (tableau, fiche), atelier rechargé au retour arrière et rendu au jeu après dix
+  minutes sans geste.
 - L'atelier ne charge jamais le suivi : le jeu lui confie `soley-atelier-eleve` (onglet) et envoie
   lui-même ce que l'atelier a déposé dans `soley-niveau-a-proposer`. Un visiteur envoie sans nom.
   Serveur pas encore déposé, ou en panne : ni coin, ni bouton « Proposer » (`peutProposer`).
 
 **Les mesures par niveau (23/12/2026).** Dans le parcours, `e` = pièces posées et `t` = secondes de
 jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `ui.js` compte page
-visible, deux minutes au plus entre deux gestes. Le serveur les donne sans prénom ni ordre
-(`soley.mesures`) ; `mesuresDesNiveaux()` en fait les totaux et les avis (« Trop dur ici », « Défi
+visible, deux minutes au plus entre deux gestes. Le serveur n'en donne que des totaux, l'élève
+du milieu à partir de trois mesurés (`soley.mesures`) ; `mesuresDesNiveaux()` y joint les noms et les avis (« Trop dur ici », « Défi
 trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)

@@ -159,6 +159,14 @@ function derniere_activite_de_la_classe(PDO $pdo, int $classeId, string $creeLe,
             $requete->closeCursor();
         }
     }
+    // Les niveaux inventés dans Solèy (relecture GPT du 23/12/2026, constat 4) :
+    // en proposer un est du travail, qui n'écrit pas dans « progressions ».
+    if (table_existe($pdo, 'soley_niveaux')) {
+        $requete = $pdo->prepare('SELECT n.cree_le, n.decide_le FROM soley_niveaux n JOIN eleves e ON e.id = n.eleve_id WHERE e.classe_id = ?' . $fin);
+        $requete->execute([$classeId]);
+        foreach ($requete->fetchAll() as $niveau) array_push($secondes, $niveau['cree_le'], $niveau['decide_le']);
+        $requete->closeCursor();
+    }
     $jours = [];
     foreach ($secondes as $seconde) {
         if ($seconde !== null && $seconde !== false && (int)$seconde > 0) $jours[] = gmdate('Y-m-d', (int)$seconde);
