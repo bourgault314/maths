@@ -609,12 +609,13 @@ test("Codex 15 — un import accepté entre dans l'époque active ; la réponse 
   const p = page({codeOnglet: A, local, serveur});
   p.s.lancer();
   await tic(); await tic();
-  const q = p.s.elementsQuestion();
-  assert.ok(q, "serveur vide (restauré à vide, époque 1) : la question");
-  q.oui.declencher("click");
+  // (23/12/2026 : un parcours vide d'une époque montée a été remis à zéro par
+  // le professeur. La question ne se pose plus : la vieille partie de
+  // l'appareil reviendrait d'un toucher. L'import, lui, suit toujours l'époque.)
+  assert.equal(p.s.elementsQuestion(), null, "remis à zéro (époque 1) : pas de question");
+  assert.equal(p.s.client.importerSauvegarde(JSON.parse(local.getItem(SAVE))), true);
   assert.equal(p.s.client.parcours.epoque, 1);
   assert.deepEqual(Object.keys(p.s.client.parcours.n).sort(), ["lg01", "lg02"], "les niveaux sont bien entrés");
-  assert.equal(P.chargerSync(local, A).question, true);
   // Le client dit si l'import a pris : sans code, non (et la réponse n'est pas retenue).
   const v = onglet();
   assert.equal(v.client.importerSauvegarde({done: {"lagon:Premier rayon": true}}), false);

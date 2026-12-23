@@ -2185,7 +2185,8 @@
         // Relecture Codex n°5 (point 5) : le serveur a montré un parcours —
         // « le serveur n'a rien » ne vaut plus ; une question d'import encore
         // ouverte est retirée (repère), comme après une relecture (R12).
-        if (!estVide(distant) && serveurVide) {
+        // (Remis à zéro par le professeur : de même.)
+        if ((!estVide(distant) || distant.epoque > 0) && serveurVide) {
           serveurVide = false;
           rendre.repere();
         }
@@ -2997,7 +2998,11 @@
       } else {
         suiviHorsLigne = false;
         echecsParcours = 0;
-        serveurVide = !reponse.donnees.existe || estVide(reponse.donnees.parcours);
+        // Un parcours vide d'une époque montée a été REMIS À ZÉRO par le
+        // professeur (« Recommencer Solèy à zéro ») : la vieille partie de
+        // l'appareil n'est pas reproposée, elle reviendrait d'un toucher.
+        serveurVide = !reponse.donnees.existe
+          || (estVide(reponse.donnees.parcours) && normaliser(reponse.donnees.parcours).epoque === 0);
         if (reponse.donnees.existe) {
           const distant = normaliser(reponse.donnees.parcours);
           sync.revision = Number.isInteger(reponse.donnees.revision) ? reponse.donnees.revision : 0;
