@@ -30859,7 +30859,7 @@
     const zeros = `${mcFixe(lo, d + 1)} et ${mcFixe(hi, d + 1)}`;
     const blocs = [droite, bL([`Entre ${zeros} : ${[1, 2].map(k => mcFixe(t3N(lo + k * u / 10), d + 1)).join(" ; ")} ; … ; ${mcFixe(t3N(lo + 9 * u / 10), d + 1)}.`], "gris")];
     const phrase = fr(`Regarde : ${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}. Entre les deux, il y a ${ecrit}, et beaucoup d’autres.`);
-    return mcCalcul("N2", 4, "in-entre", `${f(lo)} < ${CASE} < ${f(hi)}`, r, {lo, hi, image: t3bPile(blocs), phrase, etapes: [], consigne: `J’ajoute un zéro : ${zeros}.`},
+    return mcCalcul("N2", 4, "in-entre", `${f(lo)} < ${CASE} < ${f(hi)}`, r, {lo, hi, image: t3bPile(blocs), phrase, etapes: [], consigne: `${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}.`},
       {modele, rare: 0}, {entre: Object.freeze([lo, hi])});
   }
   function mcEncadrerDecimal(x, {modele = "in-cadre"} = {}) {
@@ -31372,7 +31372,7 @@
   const N2 = mcFiche("N2", "Arrondir", "4,6 ≈ □");
   const P7 = mcFiche("P7", "Proportionnalité de tête", "4 → 300 ; 6 → □");
   const M15 = mcFiche("M15", "Multiples et diviseurs communs", "6 et 8", "multiples-communs");
-  const E4 = mcFiche("E4", "Équations et inéquations : la même chose des deux côtés", "3𝑥 = 7, donc 6𝑥 = □");
+  const E4 = mcFiche("E4", "Équations et inéquations\u00a0: la même chose des deux côtés", "3𝑥 = 7, donc 6𝑥 = □");
   const L5 = mcFiche("L5", "Des 𝑥 et des 𝑥²", "𝑥 + 𝑥 ou 𝑥 × 𝑥");
   // J'écris : celui de la 3e (recetteT3B) ; à comparer, la dernière ligne
   // se choisit parmi les trois cases.

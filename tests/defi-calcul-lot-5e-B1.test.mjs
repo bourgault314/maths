@@ -15,7 +15,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !CORE.NEUVES_MO.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -52,7 +52,7 @@ test("les modules C2, C5 et X1 : construits à leur taille réservée, rien ne c
 
 test("les deux lignes « Priorités » et « Tables, carrés et cubes », dans l'ordre de la carte v3", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 5e-B2 : les décimaux, après ; lot 5e-C1 : deux lignes de plus)
   assert.deepEqual([...lignes[1][1]], PRIORITES);
   assert.deepEqual([...lignes[2][1]], [...CARRES, "M4-9"]); // (lot 5e-B2 : « Décomposer avec les tables » au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-120, -112) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */ /* (lot 3e-B : treize de plus au bout) */ /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */, ["C2-1", "X1-1", "C2-2", "X1-2", "C2-3", "X1-3", "C2-4", "C5-1"], "au palier 7, les deux lignes à tour de rôle (lot 5e-C2a : une étoile de plus après ; lot 4e-A2 : sept)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
@@ -65,7 +65,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 34); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 36); // (lot « les manques du collège » : trois de plus) // (lot 5e-B2 : cinq de plus ; lot 5e-C1 : cinq de plus ; lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   ETOILES.forEach(cle => {
     const [id, n] = cle.split("-");

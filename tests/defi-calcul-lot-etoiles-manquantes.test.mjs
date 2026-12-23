@@ -131,12 +131,14 @@ test("la lettre change dans un calcul sur quatre environ, et partout dans ce cal
 });
 
 test("les étoiles déjà gagnées restent gagnées quand le parcours reçoit les nouvelles places", () => {
-  const vieux = {version: 33, modules: {N2: {b: [7, 7], e: ["2026-11-20", "2026-11-20"], a: [1, 1]}, M15: {b: [7], e: ["2026-11-20"], a: [1]}, A5: {b: [7, 7, 0, 0, 0], e: ["2026-11-20", "2026-11-20", null, null, null], a: [1, 1, 0, 0, 0]}}};
+  for (const version of [33, 34]) {
+  const vieux = {version, modules: {N2: {b: [7, 7], e: ["2026-11-20", "2026-11-20"], a: [1, 1]}, M15: {b: [7], e: ["2026-11-20"], a: [1]}, A5: {b: [7, 7, 0, 0, 0], e: ["2026-11-20", "2026-11-20", null, null, null], a: [1, 1, 0, 0, 0]}}};
   const lu = MP.normaliserParcours(vieux, {aujourdhui: "2026-12-24"});
-  assert.equal(lu.version, 34);
+  assert.equal(lu.version, 35);
   assert.deepEqual([lu.modules.N2.b.slice(0, 2), lu.modules.N2.e.slice(0, 2)], [[7, 7], ["2026-11-20", "2026-11-20"]]);
   assert.deepEqual([lu.modules.M15.b[0], lu.modules.M15.e[0]], [7, "2026-11-20"]);
   assert.deepEqual([lu.modules.A5.b.slice(0, 5), lu.modules.A5.b[5], lu.modules.A5.e[5]], [[7, 7, 0, 0, 0], 0, null], "la neuve est vide");
+  }
 });
 
 test("le carnet redonne le calcul (un calcul lettré trop long y revient en 𝑥)", () => {
