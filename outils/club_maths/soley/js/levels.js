@@ -427,7 +427,7 @@ const LV=[
     faut passer par l'autre passe et couper DERRIÈRE. */
  {w:'pitons',name:"Le col des comparaisons",
   sub:"Deux passes : l'une laisse passer jusqu'à 2/5, l'autre jusqu'à 1/4. Par où passer, et quand couper ?",
-  hint:"1/3 = 5/15 et 2/5 = 6/15 : le tiers passe à 2/5. Il ne passe pas à 1/4.",
+  hint:"1/3 = 2/6, et 2/6 est plus petit que 2/5 : le tiers passe à 2/5. Il ne passe pas à 1/4.",
   cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:0,y:0,need:[1,3]},{x:0,y:6,need:[1,3]},{x:8,y:5,need:[1,6]}],
   gates:[{x:5,y:3,max:[1,4]},{x:5,y:1,max:[2,5]}],
@@ -546,7 +546,7 @@ const LV=[
     Le ÷3 est un leurre (deux tiers recollés ne font pas un entier), jamais en fin de
     boîte ; de même dans « Les huitièmes ». */
  {w:'foret',name:"La passe étroite",
-  sub:"La case veut un rayon entier, mais aucune passe ne le laisse entrer. Que couper avant le mur, et que recoller derrière ?",
+  sub:"La case veut un rayon entier. Il y a trois passes, et aucune n'est assez large. Par où faire entrer la lumière ?",
   hint:"1/2 + 1/2 = 1. Pour le goyavier, un demi peut encore se couper en deux quarts, puis se recoller.",
   cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:8,y:3,need:[1,1]}],
@@ -634,7 +634,7 @@ const LV=[
  /* Au plus court : 1/2 + 1/6 = 2/3, puis 2/3 + 1/6 = 5/6. Pour le goyavier, tout le
     montage change de place et de calcul : 1/2 + 1/4 = 3/4, puis 3/4 + 1/12 = 5/6. */
  {w:'foret',name:"Cinq sixièmes",defi:true,
-  sub:"5/6, et un seul soleil. Quelle part vas-tu laisser de côté ?",
+  sub:"La case veut 5/6. Tu as un seul soleil et deux lentilles : par quoi commencer ?",
   cols:10,rows:7,suns:[{x:2,y:0,dir:2}],
   targets:[{x:6,y:6,need:[5,6]}],
   rocks:[[3,0],[7,0],[8,0],[0,1],[3,1],[4,1],[8,1],[9,1],[7,2],[8,2],[9,3],[4,4],[7,4],[8,4],[9,4],[0,5],[3,5],[8,5],[1,6],[2,6],[3,6],[7,6]],
