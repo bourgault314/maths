@@ -8129,6 +8129,10 @@
           const taille = c => Math.max(...(c.texte.match(/\d+/g) || [0]).map(Number));
           const milieu = restent.map(taille).sort((a, b) => a - b)[Math.floor(restent.length / 3)];
           restent = restent.filter(c => taille(c) <= milieu);
+          // (Et ceux que toutes les aides dessinent, s'il y en a : il voit
+          // d'abord tous les onglets.)
+          const partout = restent.filter(c => serie.aides.every((_, i) => aideDansOnglet(serie, c, i)));
+          if (partout.length) restent = partout;
         }
         const avant = serie.questions.length ? serie.questions[serie.questions.length - 1].calcul : null;
         const calcul = restent.find(c => !avant || (c.texte !== avant.texte && String(c.reponse) !== String(avant.reponse))) || restent[0];
@@ -8229,7 +8233,10 @@
           b.className = i === etat.ici ? "ici" : "";
           b.setAttribute("aria-pressed", String(i === etat.ici));
           b.setAttribute("aria-label", point < 0 ? nom : `${nom}, calcul ${point + 1} sur ${places}`);
-          b.disabled = i < etat.aides && !aideDansOnglet(serie, calcul, i);
+          // (Une aide qui ne dessine pas ce calcul n'est pas montrée : un
+          // onglet gris passait pour un bouton cassé — Gwenaël, 23/12. Elle
+          // revient avec les calculs qu'elle dessine.)
+          b.hidden = i < etat.aides && !aideDansOnglet(serie, calcul, i);
           const texte = document.createElement("span");
           texte.textContent = nom;
           const points = document.createElement("i");
