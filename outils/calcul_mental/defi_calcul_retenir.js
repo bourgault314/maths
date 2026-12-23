@@ -102,7 +102,7 @@
     "M12-2": {phrase: "Je décompose 91 en deux multiples de 7.", lignes: ["91 ÷ 7 = 70 ÷ 7 + 21 ÷ 7 = 10 + 3 = 13"]},
     "D10-2": {phrase: "Dix dixièmes font 1 ; un dixième de dixième, c’est un centième.", lignes: ["10 × 0,1 = 1 et 10 × 1/10 = 1", "0,1 × 0,1 = 0,01"]},
     "F1-3": {phrase: "J’écris la fraction en dixièmes.", lignes: ["1/5 = 2/10 = 0,2", "2/5 = 4/10 = 0,4"]},
-    "M12-3": {phrase: "Je décompose 534 en deux multiples de 6.", lignes: ["534 ÷ 6 = 480 ÷ 6 + 54 ÷ 6 = 80 + 9 = 89"]},
+    "M12-3": {phrase: "Je décompose 264 en deux multiples de 6.", lignes: ["264 ÷ 6 = 240 ÷ 6 + 24 ÷ 6 = 40 + 4 = 44"]},
     "P1-4": {phrase: "50 %, c’est 50 centièmes.", lignes: ["50 % = 50/100 = 1/2", "75 % = 75/100 = 3/4"]},
     // (Le mur du livret, puis les flèches : les mêmes deux fractions.)
     "F6-3": {
