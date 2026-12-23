@@ -7511,6 +7511,14 @@ verifier("séries gardées — garder, retrouver, remplacer, enlever ; à soi se
     for ($i = 0; $i < 29; $i++) egal(200, sg_prof('garder', ['id' => null, 'nom' => "quota $i", 'contenu' => SERIE_CALCUL], $sg['jeton'])['code']);
     egal(409, sg_prof('garder', ['id' => null, 'nom' => 'la 31e', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'trente séries : la suivante est refusée');
     egal(200, sg_prof('garder', ['id' => $sg['id'], 'nom' => 'Lundi, 6e B', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'remplacer reste possible');
+    // Au même instant (relecture Codex de #1592) : une seule place libre, une seule passe ; un même nom, une seule fois.
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom = 'quota 0'");
+    $garder = fn(string $n): array => ['chemin' => '/api/prof.php', 'jeton' => $sg['jeton'], 'corps' => ['action' => 'seriecalcul.garder', 'id' => null, 'nom' => $n, 'contenu' => SERIE_CALCUL, 'jeton' => $sg['jeton']]];
+    appels_paralleles_mixtes(array_map(fn(int $i): array => $garder("quota p$i"), range(1, 8)));
+    egal(30, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE prof_id = {$sg['prof']}")->fetchColumn(), 'huit à la fois pour une place : trente, pas plus');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
+    appels_paralleles_mixtes(array_map(fn(int $i): array => $garder('quota double'), range(1, 8)));
+    egal(1, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE nom = 'quota double'")->fetchColumn(), 'le même nom huit fois à la fois : une série');
     bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
 });
 

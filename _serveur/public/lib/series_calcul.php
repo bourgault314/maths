@@ -69,8 +69,30 @@ function series_calcul_du_prof(PDO $pdo, int $profId): array
 
 // Crée (id null) ou remplace (id du professeur) une série. Rend son id, ou un
 // mot : « inconnue » (pas la sienne), « nom » (ce nom est déjà pris par une
-// autre de ses séries), « trop » (le quota est atteint).
+// autre de ses séries), « trop » (le quota est atteint). Tout se fait sous le
+// verrou de la ligne du professeur (relecture Codex de #1592) : deux
+// enregistrements au même instant ne donnent ni deux fois le même nom, ni une
+// série de trop.
 function garder_serie_calcul(PDO $pdo, int $profId, ?int $id, string $nom, array $contenu): int|string
+{
+    return avec_reprise($pdo, function () use ($pdo, $profId, $id, $nom, $contenu): int|string {
+        transaction_ouvrir($pdo);
+        try {
+            $requete = $pdo->prepare('SELECT id FROM profs WHERE id = ?' . pour_mise_a_jour($pdo));
+            $requete->execute([$profId]);
+            $requete->fetchColumn();
+            $requete->closeCursor();
+            $rendu = garder_serie_calcul_sous_verrou($pdo, $profId, $id, $nom, $contenu);
+            transaction_valider($pdo);
+            return $rendu;
+        } catch (Throwable $e) {
+            transaction_annuler($pdo);
+            throw $e;
+        }
+    });
+}
+
+function garder_serie_calcul_sous_verrou(PDO $pdo, int $profId, ?int $id, string $nom, array $contenu): int|string
 {
     $requete = $pdo->prepare('SELECT id, nom FROM series_calcul WHERE prof_id = ?');
     $requete->execute([$profId]);
