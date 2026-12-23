@@ -614,7 +614,14 @@ const CATALOGUE_APPLIS = [
         // l'écriture est refusée (400). Avant, 1500 entrait, et le moteur la
         // relisait comme une version ANCIENNE (F6 et F9 décalés, le plan de
         // la séance refermé).
-        'version_max' => 999,
+        // Depuis le 23/12/2026 : EXACTEMENT la version du moteur (VERSION de
+        // defi_calcul_mon_parcours.js), comme Flash Anzan et Défi conversions.
+        // Avec 999, un envoi trafiqué en version 500 bloquait l'élève : plus
+        // aucune page ne savait relire son travail. Un lot qui monte la version
+        // du moteur monte ce nombre AUSSI (un test compare les deux), et ce
+        // fichier se dépose AVANT la fusion : sinon les élèves de la page
+        // neuve ne peuvent plus enregistrer.
+        'version_max' => 33,
         // Et la forme des listes, valeur par valeur. Une valeur hors format est
         // REMPLACÉE à sa place (null pour une date, le minimum pour un
         // entier), jamais retirée : retirée, les suivantes glissaient d'une
