@@ -37451,7 +37451,10 @@
     let ecris = null;
     // (Une recette qui ne connaît pas cette écriture du calcul.)
     try { ecris = ecrisDuCalcul(cle, calcul); } catch (_) { return null; }
-    if (!ecris || !ecris.dessins || !ecris.solution || ecris.etapes.length < 2 || !memeDessin(ecris.dessins[0], image)) return null;
+    if (!ecris || !ecris.dessins || !ecris.solution || ecris.etapes.length < 2) return null;
+    // (F11-2, « 7 × 29/7 » : la barre en parts montre 29 d'un coup ; passer
+    // par 203/7 serait plus long. Un autre dessin, pas de lignes.)
+    if (!memeDessin(ecris.dessins[0], image)) return null;
     const finales = Array.isArray(calcul.attendus) ? calcul.attendus : [calcul.reponse];
     const estLaReponse = e => finales.some(r => memeNombre(Number(r), Number(e.reponse)));
     // (L'avant-dernière ligne donne déjà la réponse, « 14 + 30 = □ », puis
