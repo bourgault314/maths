@@ -13,9 +13,11 @@
 // partout et la même pour toutes les versions. Sous 11 points, la fiche est
 // refusée (`tient: false`) : la page propose alors la feuille entière.
 //
-// PAS DE NUMÉROS (Gwenaël, 23/12) : « 2. » devant 3/5 se lit comme un nombre.
-// La correction garde donc la disposition de la fiche, ligne pour ligne :
-// chaque calcul corrigé est à la même place que sur la fiche.
+// LE REPÈRE D'UN CALCUL (Gwenaël, 23/12) : « 2. » devant 3/5 se lit comme un
+// nombre, mais il faut pouvoir dire « le calcul 12 ». Le numéro est donc dans
+// une pastille noire, qui ne ressemble ni à un nombre du calcul ni à une case.
+// La correction garde la disposition de la fiche, ligne pour ligne : chaque
+// calcul corrigé est à la même place, avec le même repère.
 //
 // Ce fichier ne tire aucun calcul et ne connaît pas la page : elle lui donne
 // les calculs, la façon de les écrire et la carte « À retenir » d'une étoile.
@@ -133,7 +135,7 @@
         ecrireCalcul(t, c);
         if (casesDe(c.texte) > 1) t.classList.add("fi-petites");
         else if (String(c.reponse).length > 6) t.classList.add("fi-large");
-        q.append(t);
+        q.append(el("span", "fi-n", "30"), t);
         q.calcul = c;
         return q;
       }));
@@ -165,6 +167,7 @@
       const k = el("div", "fi-corr");
       k.append(el("h2", "", `${nom(i) ? `${titre}${titre ? " · " : ""}${evaluation ? "Sujet" : "fiche"} ${nom(i)}` : titre || "Les réponses"}`));
       const l = el("div", "fi-corr-l");
+      let numero = 0;
       rangs.forEach(rang => {
         const g = el("div", "fi-corr-rang");
         g.style.gridTemplateColumns = `repeat(${rang.k}, minmax(0, 1fr))`;
@@ -172,7 +175,8 @@
           const d = el("div", "fi-corr-q");
           const t = el("span");
           ecrireCorrige(t, c, ecrire);
-          d.append(t);
+          numero += 1;
+          d.append(el("span", "fi-n", String(numero)), t);
           if (avecCours && etoiles.length > 1) d.append(" ", el("em", "", `cours ${rangCours.get(c.cle)}`));
           g.append(d);
         });
@@ -213,7 +217,7 @@
       const blocs = [[], [], []];
       [...z.querySelectorAll(".fi-q")].forEach(q => {
         const t = q.querySelector(".fi-t").getBoundingClientRect();
-        const w = t.width + 1;
+        const w = t.width + px(7.5) + 1; // (la pastille et son écart)
         const place = k => (W - ecart * (k - 1)) / k;
         const k = colonnesMax >= 3 && w <= place(3) ? 3 : w <= place(2) ? 2 : w <= place(1) ? 1 : 0;
         q.haut = Math.max(t.height + px(serre ? 1.4 : 2.6), px(serre ? 7.4 : 8));
@@ -248,6 +252,7 @@
           g.append(...l.dedans);
           return g;
         }));
+        z.querySelectorAll(".fi-n").forEach((n, i) => { n.textContent = String(i + 1); });
         return lignes.map(l => ({k: l.k, calculs: l.dedans.map(q => q.calcul)}));
       }
       // Ce qui rend une fiche moins nette : des questions seules sur leur

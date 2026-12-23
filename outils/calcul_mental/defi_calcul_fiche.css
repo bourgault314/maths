@@ -8,7 +8,9 @@
   html.imprime-fiche body::before, html.imprime-fiche body::after { display: none !important; }
   html.imprime-fiche #fiche-a-imprimer { position: static; visibility: visible; }
 }
-#fiche-a-imprimer, #fiche-a-imprimer * { box-sizing: border-box; }
+/* (Les fonds s'impriment même si « graphiques d'arrière-plan » est décoché :
+   sans eux, le numéro blanc de la pastille disparaîtrait.) */
+#fiche-a-imprimer, #fiche-a-imprimer * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .fi-page { width: 210mm; height: 296.8mm; overflow: hidden; background: #fff; color: #111; font-family: SignesNets, SplatLettres, Inter, sans-serif; break-after: page; }
 .fi-page:last-child { break-after: auto; }
 .fi-page[hidden] { display: none; }
@@ -27,6 +29,8 @@
 .fi-questions { flex: 1; min-height: 0; overflow: hidden; }
 .fi-ligne { display: grid; column-gap: 10mm; }
 .fi-q { display: flex; align-items: center; gap: 2mm; min-width: 0; border-bottom: 1px dotted #aaa; font-weight: 700; white-space: nowrap; }
+.fi-n { flex: none; display: inline-grid; place-items: center; width: 5.5mm; height: 5.5mm; border-radius: 50%; background: #111; color: #fff; font-size: 8.5pt; font-weight: 800; line-height: 1; }
+.fi-corr-q .fi-n { width: 3.5mm; height: 3.5mm; margin-right: 1.2mm; font-size: 5.8pt; vertical-align: middle; }
 .fi-t { flex: none; line-height: 1.25; }
 .fi-page .dcp-case { display: inline-block; width: 3.2em; min-width: 16mm; height: 1.6em; min-height: 6.6mm; margin: 0 .15em; border: 1.4px solid #111; border-radius: 5px; background: #fff; vertical-align: middle; }
 .fi-page .fi-large .dcp-case { width: 5em; }

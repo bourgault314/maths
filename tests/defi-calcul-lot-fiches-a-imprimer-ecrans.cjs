@@ -108,7 +108,7 @@ async function etoiles(nav, site, part, parts) {
       document.querySelectorAll(".fi-carte-boite").forEach(c => { if (Number(c.dataset.echelle) < .55 && f.cours !== "feuille") dit("cours trop petit"); });
       document.querySelectorAll(".fi-corr-q").forEach(d => {
         if (d.scrollWidth > d.clientWidth + 2) dit(`correction trop large : ${d.textContent}`);
-        const t = enLigne(d.querySelector("span")).replace(/[\u00a0\u202f]/g, " ").replace(/(\d) (?=\d{3})/g, "$1").replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/ /g, "");
+        const t = enLigne(d.querySelector("span:not(.fi-n)")).replace(/[\u00a0\u202f]/g, " ").replace(/(\d) (?=\d{3})/g, "$1").replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/ /g, "");
         const cotes = t.split("=");
         if (!/^[\d.+\-*/()=]+$/.test(t) || cotes.length !== 2) return;
         try {
@@ -142,6 +142,7 @@ async function etoiles(nav, site, part, parts) {
     const defauts = bilans.flatMap(b => b.defauts);
     const refus = bilans.flatMap(b => b.refusA4);
     assert.deepEqual(defauts, []);
+    assert.ok(bilans.every(b => b.egalites > 1000), "les corrections sont bien recalculées");
     assert.ok(refus.length <= 3 && refus.every(x => x.endsWith("/30")), `sur la feuille entière, 20 calculs tiennent toujours (${refus.join(", ")})`);
     console.log(`${NAV} : ${bilans.reduce((s, b) => s + b.fiches, 0)} fiches, ${bilans.reduce((s, b) => s + b.egalites, 0)} égalités recalculées, refusées en A4 : ${refus.join(", ") || "aucune"}`);
   } finally {
