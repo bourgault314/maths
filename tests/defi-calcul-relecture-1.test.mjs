@@ -94,7 +94,7 @@ const GARDEES = new Set([/* (lot « petits problèmes » : « Je cherche… ») 
   // (Lot « la proportionnalité au CM1 et au CM2 » : « 4 × ? = 12 », « 15 ÷ 3 = 1 »… la
   // méthode, comme P7-1 et P7-2 ; contrôlée dans defi-calcul-lot-proportionnalite-cm1-cm2.test.mjs.)
   "P7-3", "P7-4"]);
-const SANS_LIGNE = new Set(["M2-3", "M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
+const SANS_LIGNE = new Set([/* (lot « petits problèmes » : le problème piège, l'aide ne dit rien d'avance) */ "O6-1", "M2-3", "M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
   // (Lot « la 6e complète » : × 0,1, une seule étape, comme D2 et D3.)
   "D10-1"]);
 
