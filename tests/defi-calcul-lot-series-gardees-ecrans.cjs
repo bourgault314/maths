@@ -265,7 +265,7 @@ const principal = async () => {
       await p.click("#onglet-series");
       await p.click("#series-projeter");
       await v.pause(200);
-      const gestes = "Projeter Modifier Enlever";
+      const gestes = "Projeter Imprimer Modifier Enlever";
       assert.equal(await texte(p, "#pj-gardees"), `6e · 3 étoiles 3 étoiles · 20 calculs · sans minuteur ${gestes} CE1 lundi 4 étoiles · 20 calculs · sans minuteur ${gestes}`, "rechargée : les deux séries");
       await sansDebord(p, vp, "Projeter, les séries gardées");
       await photo(p, `gardees-${vp.width}`);
