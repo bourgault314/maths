@@ -7000,11 +7000,11 @@
       return t;
     };
     // Les sauts : un arc au-dessus, son étiquette (« − 4 », « + ? »).
-    const arc = (a, b, texte, etat = "") => {
+    const arc = (a, b, texte, etat = "", dessus = 0) => {
       const xa = X(a);
       const xb = X(b);
       const m = (xa + xb) / 2;
-      const h = Math.min(52, 20 + Math.abs(xb - xa) * 0.22);
+      const h = Math.min(52, 20 + Math.abs(xb - xa) * 0.22) + dessus;
       const retour = b < a;
       const x2 = retour ? xb + 5 : xb - 5;
       return `<path d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none" stroke="${REL.bleu}" stroke-width="3"${retour ? ' stroke-dasharray="7 4"' : ""} marker-end="url(#${id}-b)"/>`
@@ -7046,9 +7046,14 @@
       return s + "</svg>";
     }
     // Une somme : le départ, (0), l'arrivée.
+    // (Lot « aides concrètes » : un aller et un retour, « −3 + 7 − 5 », dont
+    // les étiquettes se touchent : le plus long saut passe plus haut.)
+    const milieux = sauts.map(([a, b]) => (X(a) + X(b)) / 2);
+    const long = sauts.map(([a, b]) => Math.abs(b - a));
+    const hautDe = sauts.length === 2 && Math.abs(milieux[0] - milieux[1]) < 64 ? (long[0] >= long[1] ? 0 : 1) : -1;
     sauts.forEach(([a, b], k) => {
       const vu = !cache || k === 0 || etape >= 1;
-      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "");
+      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 30 : 0);
     });
     s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
     return s + "</svg>";
@@ -7801,7 +7806,7 @@
         s += `<line x1="${x2}" y1="${y - 6}" x2="${x2}" y2="${y + 6}" stroke="#143451" stroke-width="1.6"/>`
           + `<path d="M${x1 + 1} ${y - 3} Q${(x1 + x2) / 2} ${y - 22} ${x2 - 1} ${y - 3}" fill="none" stroke="${couleur}" stroke-width="2"/>`;
       }
-      [0, ...Array.from({length: u}, (_, i) => i + 1).filter(v => v < o.fin), o.fin].forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="${v === o.fin || v === 0 ? 22 : 18}" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+      [0, ...Array.from({length: u}, (_, i) => i + 1).filter(v => X(o.fin) - X(v) > 34), o.fin].forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="${v === o.fin || v === 0 ? 22 : 18}" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
       s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${couleur}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
       return s + "</svg>";
     }

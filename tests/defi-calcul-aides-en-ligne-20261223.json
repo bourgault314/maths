@@ -560,7 +560,6 @@
 ],
 "F9-3": [
 "barre-droite",
-
 "fois-fractions"
 ],
 "C4-2": [
@@ -751,8 +750,7 @@
 "carre-op",
 "decimaux-en-ligne",
 "manip:carre-op",
-"sauts-comptes",
-"tableau-rang"
+"sauts-comptes"
 ],
 "N1-3": [
 "pile:barres"
