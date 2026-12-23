@@ -29,7 +29,7 @@ function jouer(etat, sait, max = 200) {
 }
 
 test("tout su : chaque carte passe une fois, dans le désordre", () => {
-  for (let n = 5; n <= 11; n += 1) {
+  for (let n = 5; n <= 12; n += 1) {
     const {vues, suite} = jouer(debut(lettres(n)), () => true);
     assert.equal(suite, "fini");
     assert.equal(vues.length, n);
@@ -40,7 +40,7 @@ test("tout su : chaque carte passe une fois, dans le désordre", () => {
 });
 
 test("une carte ratée revient après trois autres, même la dernière", () => {
-  for (let n = 5; n <= 11; n += 1) for (let ratee = 0; ratee < n; ratee += 1) {
+  for (let n = 5; n <= 12; n += 1) for (let ratee = 0; ratee < n; ratee += 1) {
     let rang = -1;
     const {vues, suite, fois} = jouer(debut(lettres(n)), (cas, f) => { rang += 1; return !(rang === ratee && f === 1); });
     assert.equal(suite, "fini");
@@ -81,12 +81,12 @@ test("sans pile, rien ne change", () => {
 const CORE = createRequire(import.meta.url)("../outils/calcul_mental/defi_calcul_core.js");
 const reserveDe = (cle, graine) => Object.fromEntries(CORE.casDApprendre(cle, {graine}).map(c => [c.cle, c.calculs]));
 
-test("les étoiles par cœur ont une carte par fait, de 5 à 11", () => {
+test("les étoiles par cœur ont une carte par fait, de 5 à 12", () => {
   const cles = CORE.carte().ordre.filter(cle => CORE.niveauDe(cle).niveau.type === "F");
-  assert.equal(cles.length, 38);
+  assert.equal(cles.length, 41) /* (version 35 : M1-14, H1-1 et H1-8 ; 38 avant) */;
   cles.forEach(cle => {
     const n = Object.keys(TYPES.cartesDe(cle, reserveDe(cle, 3))).length;
-    assert.ok(n >= 5 && n <= 11, `${cle} : ${n}`);
+    assert.ok(n >= 5 && n <= 12, `${cle} : ${n}`);
   });
 });
 

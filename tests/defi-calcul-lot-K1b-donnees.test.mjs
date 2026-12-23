@@ -78,7 +78,7 @@ test("la table de la coupe gardée par le moteur est celle de la carte : les 44 
   // Les étages de la table = ceux du noyau (la carte du lot K1b).
   // (Lot V2 : sans les étoiles neuves du lot, au bout de leurs lignes.)
   [1, 2, 3].forEach(etage => {
-    const noyau = CARTE.lignes.filter(l => l.etage === etage).flatMap(l => l.cles).filter(k => !CORE.NEUVES_V2.includes(k) && !CORE.NEUVES_EM.includes(k) && !CORE.NEUVES_MO.includes(k) && k !== "A1-9").sort(); // (lot CP « Jusqu’à 20 » : A1-9, neuve)
+    const noyau = CARTE.lignes.filter(l => l.etage === etage).flatMap(l => l.cles).filter(k => !CORE.NEUVES_V2.includes(k) && !CORE.NEUVES_EM.includes(k) && !CORE.NEUVES_MO.includes(k) && !/^H1-/.test(k) && k !== "A1-9").sort(); // (lot CP « Jusqu’à 20 » : A1-9, neuve)
     assert.deepEqual(coupe.etages[etage - 1].slice().sort(), noyau, `étage ${etage}`);
   });
   // Et ce sont les 44 étoiles de l'étage 1 de la version 12, plus les 9 moitiés du haut.
@@ -469,7 +469,7 @@ test("G9 — la ceinture qui se remplit ne recule pas : le premier des trois ét
     garde.forEach((q, i) => { // (lot « les étoiles qui manquent » : ailleurs, au plus ce que ses étoiles remplissaient avant les neuves)
       const e = c.etages ? c.etages[i] : P.carteEleve(lu, CARTE, {aujourdhui: vu.jour}).etages[i];
       if (i === c.prochaine - 1) assert.equal(q, vu.rempli.quarts, `${nom} : quarts ${garde}`);
-      else assert.ok(q <= Math.floor(4 * e.etoiles / (e.total - [0, 4, 3][i])), `${nom} : quarts ${garde}`);
+      else assert.ok(q <= Math.floor(4 * e.etoiles / (e.total - [0, 6, 5][i])), `${nom} : quarts ${garde}`);
     });
     assert.equal(c.quarts, Math.max(vu.rempli.quarts, Math.min(3, Math.floor(4 * c.etoiles / c.total))), `${nom} : le compte reprend la main dès qu'il dépasse`);
     // Une ceinture ne se gagne que par ses étoiles : le souvenir n'en donne aucune.

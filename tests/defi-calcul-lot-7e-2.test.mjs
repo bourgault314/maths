@@ -109,7 +109,9 @@ const INVENTAIRE = Object.freeze({
   // (Lot « J'apprends des tables » : les bases des tables — leurs faits, et l'autre ordre ; tout est socle.)
   "M4-3": "un", "M4-4": "un", "M4-5": "un", "M4-6": "un", "M4-7": "un", "M4-8": "un",
   // Lot 7b : la moitié des impairs jusqu'à 15 — tout est socle (calcul mental CM2, p. 16).
-  "D8-1": "un"
+  "D8-1": "un",
+  // (Lot « heures et durées » : 1 h = 60 min… au CE1 ; 0,5 h, 1 année… en 6e — 2 h et 1 h et demie se retrouvent.)
+  "H1-1": "deux", "H1-8": "un"
 });
 
 test("2. les cartes « par cœur » : 28 niveaux depuis le lot V2 (17 avant (lot 7b : D8-1 ; lot K1b : M1-7 et M1-8) ; deux parties là où l'appli demande plus que les textes", () => {
