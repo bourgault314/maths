@@ -16,7 +16,8 @@ const outil = image => {
   while (x && (x.outil === "avec-lignes" || x.outil === "etapes") && x.image) x = x.image;
   return x && x.outil;
 };
-const ETOILES = ["A1-3", "A5-1", "A5-5", "M1-5", "M4-3", "M4-4", "M4-5", "M4-6", "D1-1", "D1-2", "D6-1", "F1-2", "F6-2", "F9-2", "F9-3", "F10-1", "R1-1", "R2-1", "R3-1", "R6-1"];
+// (Lot « faisable de tête » : F9-3 n'a plus de somme de trois fractions, les seules qui avaient une autre façon.)
+const ETOILES = ["A1-3", "A5-1", "A5-5", "M1-5", "M4-3", "M4-4", "M4-5", "M4-6", "D1-1", "D1-2", "D6-1", "F1-2", "F6-2", "F9-2", "F10-1", "R1-1", "R2-1", "R3-1", "R6-1"];
 const calculsDe = cle => {
   const tous = [];
   for (let graine = 1; graine <= 4; graine += 1) {
@@ -26,7 +27,7 @@ const calculsDe = cle => {
   return tous;
 };
 
-test("les 20 étoiles ont des calculs avec une autre façon, jamais le même dessin, 2 façons au plus", () => {
+test("les 19 étoiles ont des calculs avec une autre façon, jamais le même dessin, 2 façons au plus", () => {
   for (const cle of ETOILES) {
     const calculs = calculsDe(cle);
     const avec = calculs.filter(c => CORE.autresFaconsDe(c).length);
