@@ -6717,6 +6717,17 @@
         return [bloc];
       }
 
+      // (Gwenaël, 23/12/2026 : « la police grossit, c'est normal ? » — d'un
+      // calcul à l'autre, la taille ne change plus : celle du plus long de la
+      // série. Une équation sur deux lignes, un énoncé, une proportion ont
+      // leur taille à eux.)
+      function plusLongDeLaSerie(texte) {
+        const serie = state.serie;
+        const propre = String(texte).length;
+        if (!serie || !(serie.questions || []).some(q => q && q.calcul && q.calcul.texte === texte)) return propre;
+        const tous = [...serie.questions.map(q => q && q.calcul), ...(serie.casListe || []).flatMap(c => c.calculs || [])];
+        return Math.max(propre, ...tous.filter(c => c && c.texte && !c.choix && !CORE.caseOperation(c.texte, 0) && !CORE.moLire(c.texte) && !equationEnDeuxLignes(c.texte) && !proportionEnLignes(c.texte)).map(c => c.texte.length));
+      }
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
         const couples = proportionEnLignes(texte);
@@ -6737,7 +6748,7 @@
         }
         // Sur un téléphone, un calcul long s'écrit plus petit pour tenir sur
         // une ligne (« 1 000 − 470 = 530 »).
-        const longueur = String(texte).length;
+        const longueur = plusLongDeLaSerie(texte);
         const taille = longueur > 13 ? "dc-tres-long" : longueur > 9 ? "dc-long" : "";
         // (Lot « la 6e complète » : un calcul à choisir s'écrit sur deux
         // lignes, sans case.)
@@ -7785,7 +7796,9 @@
         ligne.append(listeDesErreurs([corrige])[1].querySelector(".correction-expression"));
         zone.append(ligne);
         const {image: rempli, texte} = correctionDe(corrige, {module: id, niveau: n});
-        const image = rempli || CORE.imageDe(calcul);
+        // (`montre` : le premier onglet, au lieu de l'aide de tous les jours.)
+        const facon = type.montre ? CORE.autresFaconsDe(calcul).find(x => TYPES.nomDeLAide(cle, CORE.outilDe(x), {image: x}) === type.montre) : null;
+        const image = (type.montre === "Perles" && CORE.boulierMontre(calcul)) || (facon && CORE.imageDeFacon(calcul, facon)) || rempli || CORE.imageDe(calcul);
         if (image) {
           const dessin = document.createElement("div");
           dessin.className = "dc-aide";
@@ -7817,6 +7830,10 @@
         for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
         if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
         const dessin = zone.querySelector(".dc-aide");
+        // (Le dessin n'écrit pas plus gros que le calcul, au-dessus.)
+        const textes = dessin ? [...dessin.querySelectorAll("svg text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1)) : [];
+        const trop = Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize);
+        if (trop > 1.02) { const svg = dessin.querySelector("svg"); const large0 = svg.getBoundingClientRect().height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height; svg.style.width = `${Math.floor(Math.min(dessin.clientWidth, large0) / trop)}px`; }
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
 

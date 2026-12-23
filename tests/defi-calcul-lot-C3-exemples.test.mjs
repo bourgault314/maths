@@ -47,7 +47,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
     const parForme = new Map();
     vivier(cle, 4).forEach(c => { if (!parForme.has(c.forme)) parForme.set(c.forme, []); parForme.get(c.forme).push(c); });
     parForme.forEach((calculs, forme) => {
-      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(cle === "A1-6" && forme === "somme"); // (lot V2 : les amis de 10, A1-6)
+      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(cle === "A1-6" && forme === "somme") && !(cle === "M1-14" && forme === "fois-25") /* (lot « les étoiles qui manquent » : « 3 × 25 », un fait à savoir) */; // (lot V2 : les amis de 10, A1-6)
       calculs.forEach(c => assert.equal(CORE.demandeExemple(c, cle), demande, `${cle} ${c.texte}`));
       if (!demande) {
         calculs.forEach(c => assert.equal(CORE.methodeExemple(c, cle), null, `${cle} ${c.texte} : pas d'exemple`));
@@ -123,6 +123,7 @@ test("le calcul de l'exemple : la même écriture, un cran plus facile que « À
         assert.ok(ex, `${cle} ${c.texte} : un exemple`);
         assert.equal(ex.forme, c.forme, `${cle} : la même écriture`);
         assert.notEqual(ex.texte, c.texte, `${cle} : jamais le même`);
+        if (c.lettre && cle !== "L5-1" /* (une lettre par calcul) */) assert.ok(ex.texte.includes(c.lettre), `${cle} : ${ex.texte}, la même lettre que ${c.texte}`);
         assert.ok(!exclure.includes(ex.texte), `${cle} : jamais un calcul déjà joué`);
         assert.ok(CORE.methodeExemple(ex, cle), `${cle} ${ex.texte} : sa phrase`);
         essais += 1;
@@ -133,7 +134,7 @@ test("le calcul de l'exemple : la même écriture, un cran plus facile que « À
         // □/4 = 1 » n'a pas pour exemple « 3/4 − □/4 = 1/2 ») ; parmi eux,
         // un plus facile dès qu'il en existe un.
         const tirage = CORE.niveauDe(cle).niveau.composer(CORE.mulberry32(CORE.graineDe(c.cle) >>> 0), 120, []);
-        const squelette = x => espaces(x.texte).replace(/\d(?:[\d, ]*\d)?/g, "n");
+        const squelette = x => espaces(x.texte).replace(/[𝑎𝑦𝑛]/gu, "𝑥").replace(/\d(?:[\d, ]*\d)?/g, "n"); // (lot « les étoiles qui manquent » : la lettre change, l'écriture non)
         const offerts = [...(s.reserve || []), ...s.slice(i + 1), ...tirage].filter(x => x.forme === c.forme && x.texte !== c.texte && !exclure.includes(x.texte) && CORE.methodeExemple(x, cle));
         const pareils = offerts.filter(x => squelette(x) === squelette(c));
         if (pareils.length) assert.equal(squelette(ex), squelette(c), `${cle} : ${ex.texte} pour ${c.texte}`);

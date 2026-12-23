@@ -36,9 +36,9 @@
       {n: 4, nom: "", axes: ["écriture r-neg-moins-pos"], exemple: "−5 − (+3) = □", graine: 1, phrase: "− (+3), c’est − 3."}
     ],
     "A1-3": [
-      {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
+      {n: 1, nom: "Soustraire", axes: ["sorte 0"], montre: "Perles"},
       {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."},
-      {n: 3, nom: "Trouver ce qu’on enlève", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2}
+      {n: 3, nom: "Trouver ce qu’on enlève", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2, montre: "Perles"}
     ],
     // Lot « les étoiles qui manquent » (23/12/2026) : noms et phrases de la
     // page validée par Gwenaël.
@@ -78,9 +78,9 @@
       {n: 2, nom: "Encadrer au dixième", axes: ["sorte 1"], exemple: "Au dixième : □ < 4,37 < □", graine: 1, phrase: "Je garde les dixièmes : 4,3, puis le dixième d’après."}
     ],
     "E4-1": [
-      {n: 1, nom: "𝑥 divisé par un nombre", axes: ["sorte 1"], phrase: "𝑥 est divisé par 3 : je multiplie par 3 des deux côtés."},
-      {n: 2, nom: "𝑥 moins un nombre", axes: ["sorte 0"], exemple: "𝑥 − 8 = 15 ; 𝑥 = □", graine: 1, phrase: "On a enlevé 8 : j’ajoute 8 des deux côtés."},
-      {n: 3, nom: "Avec des décimaux", axes: ["sorte 2","sorte 3"], exemple: "𝑥 + 1,5 = 4,2 ; 𝑥 = □", graine: 1, phrase: "On a ajouté 1,5 : j’enlève 1,5 des deux côtés."}
+      {n: 1, nom: "𝑥 divisé par un nombre", montre: "Barre", axes: ["sorte 1"], phrase: "𝑥 est divisé par 3 : je multiplie par 3 des deux côtés."},
+      {n: 2, nom: "𝑥 moins un nombre", montre: "Barre", axes: ["sorte 0"], exemple: "𝑥 − 8 = 15 ; 𝑥 = □", graine: 1, phrase: "On a enlevé 8 : j’ajoute 8 des deux côtés."},
+      {n: 3, nom: "Avec des décimaux", montre: "Barre", axes: ["sorte 2","sorte 3"], exemple: "𝑥 + 1,5 = 4,2 ; 𝑥 = □", graine: 1, phrase: "On a ajouté 1,5 : j’enlève 1,5 des deux côtés."}
     ],
     "E4-2": [
       {n: 1, nom: "Multiplier ou diviser", axes: ["sorte 0"], phrase: "Je n’ai pas besoin de trouver 𝑥 : je multiplie les deux côtés par 2."},
@@ -99,8 +99,11 @@
       {n: 4, nom: "Dit avec des mots", axes: ["sorte 3"], exemple: "Le double de 𝑥 = □", graine: 1, phrase: "Le double, c’est 2 fois. Le carré, c’est le nombre multiplié par lui-même."}
     ],
     "L5-2": [
-      {n: 1, nom: "Que des 𝑥²", axes: ["sorte 0","sorte 1"], phrase: "J’ajoute des 𝑥² entre eux."},
-      {n: 2, nom: "Des 𝑥² et des 𝑥", axes: ["sorte 2","sorte 3"], exemple: "2𝑥² − 3𝑥 + 𝑥² = □𝑥² − 3𝑥", graine: 1, phrase: "Les 𝑥² ensemble. Les 𝑥 restent à part : ce ne sont pas les mêmes termes."}
+      {n: 1, nom: "Que des 𝑥²", montre: "Tuiles", axes: ["sorte 0","sorte 1"], phrase: "J’ajoute des 𝑥² entre eux."},
+      {n: 2, nom: "Des 𝑥² et des 𝑥", montre: "Tuiles", axes: ["sorte 2","sorte 3"], exemple: "2𝑥² − 3𝑥 + 𝑥² = □𝑥² − 3𝑥", graine: 1, phrase: "Les 𝑥² ensemble. Les 𝑥 restent à part : ce ne sont pas les mêmes termes."}
+    ],
+    "L5-3": [
+      {n: 1, nom: "", axes: null, montre: "Tuiles"}
     ],
     "L2-5": [
       {n: 1, nom: "Un nombre devant la parenthèse", axes: ["sorte 0","sorte 1","sorte 2","sorte 3"]},
@@ -519,23 +522,23 @@
     "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
-  const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
+  const PILES = Object.freeze([["tuiles", "Tuiles"], ["aire", "Tuiles"], ["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
     ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["carreX", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"], ["accolade", "Accolade"], ["schema", "Barres"]]);
   // (Un schéma dit son nom : « Rectangle » pour un produit.)
   const nomDuSchema = image => (((image && image.blocs) || []).find(b => b && b.schema && b.schema.nom) || {schema: {}}).schema.nom || "";
-  const nomDeLaPile = image => nomDuSchema(image) || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
+  const nomDeLaPile = image => nomDuSchema(image) || (((image && image.blocs) || []).some(b => b && b.image && b.image.sorte === "tableau") ? "Tableau" : "") || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";
     if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
-    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "litteral") return ["aire", "tuiles", "rectangle"].includes(image.sorte) ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
     if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
     return "";
   };
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
+  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
   const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance

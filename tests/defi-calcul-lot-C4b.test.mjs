@@ -49,9 +49,13 @@ function sorteA(c) {
 }
 const TIRAGES = Object.fromEntries(NIVEAUX.map(cle => [cle, tirage(cle)]));
 
+// (Lot « les étoiles qui manquent », 23/12/2026, validé par Gwenaël : au CP, « 17 − 2 », « 38 − 1 » — on recule d'un ou de deux petits sauts sur la droite.)
+const petitRecul = (cle, c) => cle === "A11-2" && c.donnees.n % 10 !== 0;
+
 test("aucune droite à un seul saut dans les 9 niveaux, ni à l'aide ni à la correction", () => {
   NIVEAUX.forEach(cle => TIRAGES[cle].forEach(c => {
     [CORE.aideDe(c), CORE.imageDe(c)].forEach(image => {
+      if (petitRecul(cle, c)) return assert.ok(image.outil === "droite-sauts" && image.sauts.length === -c.donnees.d && image.sauts.every(x => x.val === -1), `${c.texte} : un ou deux petits sauts en arrière`);
       if (image && image.outil === "droite-sauts") assert.ok(image.sauts.length >= 2, `${cle} : ${c.texte} — un seul saut`);
     });
   }));
@@ -59,7 +63,7 @@ test("aucune droite à un seul saut dans les 9 niveaux, ni à l'aide ni à la co
 
 test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la réponse, la première ligne", () => {
   const vus = {unites: 0, pile: 0, casser: 0, "deux-sauts": 0};
-  ["A10-1", "A11-1", "A10-2", "A11-2", "A11-3", "A10-3"].filter(cle => TIRAGES[cle]).forEach(cle => TIRAGES[cle].forEach(c => {
+  ["A10-1", "A11-1", "A10-2", "A11-2", "A11-3", "A10-3"].filter(cle => TIRAGES[cle]).forEach(cle => TIRAGES[cle].filter(c => !petitRecul(cle, c)).forEach(c => {
     const {n, d, m} = c.donnees;
     const s = sorteA(c);
     const aide = CORE.aideDe(c);
@@ -215,10 +219,10 @@ test("les annonces « Nouveau » : pile sur la dizaine, depuis une dizaine enti�
   const a114 = Array.from({length: 12}, (_, g) => CORE.niveauDe("A11-4").niveau.composer(CORE.mulberry32((g + 1) * 7919), 40, [])).flat();
   assert.equal(CORE.nouveauteDe(a114.find(c => c.donnees.n % 10 === 0), "A11-4").texte, "Nouveau\u00a0: on part d’une dizaine entière\u00a0: je casse une dizaine.");
   assert.equal(CORE.nouveauteDe(a114.find(c => c.donnees.n % 10 !== 0), "A11-4"), null);
-  assert.ok(TIRAGES["A11-2"].every(c => c.donnees.n % 10 === 0 && CORE.nouveauteDe(c, "A11-2") === null), "au CP : toujours depuis une dizaine entière, sans annonce");
+  assert.ok(TIRAGES["A11-2"].every(c => (c.donnees.n % 10 === 0 || petitRecul("A11-2", c) && c.donnees.d >= -2) && CORE.nouveauteDe(c, "A11-2") === null), "au CP : toujours depuis une dizaine entière, sans annonce");
   assert.equal(annonce("A11-3", c => c.donnees.n % 100 === 0).texte, "Nouveau\u00a0: on part d’une centaine ronde\u00a0: je casse une dizaine.");
   // Le calcul ordinaire du niveau n'a pas d'annonce.
-  assert.equal(annonce("A11-2", c => c.donnees.n % 10 !== 0), undefined, "au CP, aucun calcul ne part d'ailleurs que d'une dizaine");
+  assert.equal(annonce("A11-2", c => c.donnees.n % 10 !== 0) || undefined, undefined, "au CP, reculer d'un ou de deux : sans annonce");
 });
 
 test("les phrases des leçons : insécables (règle du 13/11), « Seul le chiffre des … change : x + y »", () => {

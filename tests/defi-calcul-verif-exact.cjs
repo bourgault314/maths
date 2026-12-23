@@ -696,7 +696,74 @@ function premiereC(texte, c) {
   }
   return null;
 }
+// Lot « les étoiles qui manquent » (23/12/2026). Un calcul sur quatre s'écrit
+// avec 𝑎, 𝑦 ou 𝑛 : une seule lettre, lue 𝑥. Les écritures neuves : « 𝑎 + 𝑎 =
+// □ » (une carte : 𝑥, 2𝑥, 3𝑥, 4𝑥, 𝑥², 𝑥³, six codes par lettre), « À la
+// centaine : 499 + 199 ≈ □ », « Au dixième : □ < 4,37 < □ », « 1,9 < □ < 2 »,
+// « Le plus grand diviseur commun de 21 et 15 : □ », « 3𝑥 = 8, donc 9𝑥 = □ »,
+// « 𝑎 + 𝑏 = 10, donc 2𝑎 + 2𝑏 = □ », « −3𝑥 > 12 ; 𝑥 □ □ ».
+const LETTRES_L5 = ["𝑥", "𝑎", "𝑦", "𝑛"];
+function etoilesQuiManquent(c) {
+  const brut = String(c.texte);
+  const cases = valeursDesCases(c).map(v => Q.of(v));
+  let m;
+  if (c.module === "L5" && c.niveau === 1) {
+    const code = Number(c.reponse) - 6, lettre = LETTRES_L5[Math.floor(code / 6)];
+    if (code < 0 || !lettre || !brut.includes(lettre)) return {ok: false, detail: `la carte ${c.reponse}`};
+    const s = ascii(brut.split(lettre).join("𝑥")).replace(/^Le double de x/, "2*x").replace(/^Le carré de x/, "x^2");
+    const carte = ["x", "2*x", "3*x", "4*x", "x^2", "x^3"][code % 6];
+    if (!(m = s.match(/^(.*) = □$/))) return {ok: false, detail: "écriture non lue"};
+    return {ok: [2, 3, 5, 7].every(x => evaluer(m[1], Q.of(x)).eq(evaluer(carte, Q.of(x)))), detail: carte};
+  }
+  const lettres = new Set(brut.match(/[𝑥𝑎𝑏𝑦𝑛]/gu) || []);
+  const s = ascii(lettres.size === 1 ? brut.replace(/[𝑎𝑦𝑛]/gu, "𝑥") : brut);
+  if ((m = s.match(/^À la (dizaine|centaine) : ([\d.]+) ([-+*]) ([\d.]+) ≈ □$/))) {
+    const p = m[1] === "dizaine" ? 10 : 100;
+    const rond = t => Math.floor((Number(t) + p / 2) / p) * p;
+    const facteur = m[3] === "*" && Number(m[4]) < 10 ? Number(m[4]) : rond(m[4]);
+    const v = evaluer(`${rond(m[2])}${m[3]}${facteur}`);
+    return {ok: cases[0].eq(v), detail: `environ ${v}`};
+  }
+  if ((m = s.match(/^Au dixième : □ < ([\d.]+) < □$/))) {
+    const x = Q.of(m[1]), pas = new Q(1n, 10n);
+    return {ok: cases[1].sub(cases[0]).eq(pas) && x.sub(cases[0]).n > 0n && cases[1].sub(x).n > 0n && cases[0].mul(Q.of(10)).d === 1n, detail: `${cases[0]} < ${x} < ${cases[1]}`};
+  }
+  if ((m = s.match(/^([\d.]+) < □ < ([\d.]+)$/))) return {ok: cases[0].sub(Q.of(m[1])).n > 0n && Q.of(m[2]).sub(cases[0]).n > 0n, detail: `entre ${m[1]} et ${m[2]}`};
+  if ((m = s.match(/^Le plus grand diviseur commun de (\d+) et (\d+) : □$/))) {
+    let d = Math.min(Number(m[1]), Number(m[2]));
+    while (Number(m[1]) % d || Number(m[2]) % d) d -= 1;
+    return {ok: cases[0].eq(Q.of(d)), detail: `${d}`};
+  }
+  if ((m = s.match(/^(.+) = (-?[\d.]+), donc (.+) = □$/))) {
+    // (𝑎 + 𝑏 : 𝑎 au choix, 𝑏 ce qu'il faut ; sinon 𝑥 se trouve.)
+    const valeur = (t, x, b) => evaluer(t.replace(/𝑎/gu, "x").replace(/𝑏/gu, b ? `(${b})` : "x"), x);
+    const but = Q.of(m[2]);
+    const affine = (t, f) => { const q = f(t, Q.of(0)), p = f(t, Q.of(1)).sub(q); return [p, q]; };
+    if (!/𝑏/u.test(s)) {
+      const [p, q] = affine(m[1], valeur);
+      const x = but.sub(q).div(p);
+      return {ok: valeur(m[3], x).eq(cases[0]), detail: `𝑥 = ${x}`};
+    }
+    const ok = [1, 4, 9].every(a => {
+      const enB = t => new Q(1n).mul(evaluer(t.replace(/𝑎/gu, `(${a})`).replace(/𝑏/gu, "x"), Q.of(0)));
+      const q = enB(m[1]), p = evaluer(m[1].replace(/𝑎/gu, `(${a})`).replace(/𝑏/gu, "x"), Q.of(1)).sub(q);
+      const b = but.sub(q).div(p);
+      return evaluer(m[3].replace(/𝑎/gu, `(${a})`).replace(/𝑏/gu, "x"), b).eq(cases[0]);
+    });
+    return {ok, detail: `${m[3]} = ${cases[0]}`};
+  }
+  if ((m = s.match(/^(-?\d*)x ([<>⩽⩾]) (-?[\d.]+) ; x □ □$/))) {
+    const a = Q.of(m[1] === "-" ? -1 : m[1] || 1), borne = Q.of(m[3]).div(a);
+    const sens = a.n > 0n ? m[2] : INVERSE[m[2]];
+    return {ok: SENS[Number(cases[0].n)] === sens && cases[1].eq(borne), detail: `𝑥 ${sens} ${borne}`};
+  }
+  return null;
+}
 function verifier(c) {
+  const em = etoilesQuiManquent(c);
+  if (em) return em;
+  // (Une seule lettre, autre que 𝑥 : la même chose que 𝑥.)
+  if (/[𝑎𝑦𝑛]/u.test(c.texte) && !/[𝑥𝑏]/u.test(c.texte) && new Set(c.texte.match(/[𝑎𝑦𝑛]/gu)).size === 1) c = Object.assign({}, c, {texte: c.texte.replace(/[𝑎𝑦𝑛]/gu, "𝑥")});
   if (/^(?:T1|W1)$/.test(c.module || "")) {
     const pr = premiereC(c.texte, c);
     return pr || {ok: false, detail: "écriture de la première (partie C) non lue"};

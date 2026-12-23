@@ -8878,7 +8878,7 @@
     const cw = cw0;
     const gauche = b.titresAGauche ? Math.max(...b.rangees.map(r => chaineLargeur(r.titre, 18))) + 16 : 0;
     const droite = b.total ? chaineLargeur(b.total, 19) + 50 : 0;
-    const hr = b.titresAGauche ? 56 : 80;
+    const hr = b.haute ? b.haute + 16 : b.titresAGauche ? 56 : 80;
     const acc = b.accolade ? 54 : 0;
     const wbarres = nmax * cw;
     const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : 2 * chaineLargeur(r.titre, 17) - wbarres - droite))) + 20; // (le titre part du bord de la barre, elle-même au milieu)
@@ -8889,13 +8889,16 @@
       s += `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${T3D.gris}" stroke-width="2"/></pattern></defs>`;
       b.rangees.forEach((r, j) => {
         const yr = y + j * hr + (b.titresAGauche ? 8 : 30);
-        if (b.titresAGauche) s += t3Texte(x0 - 12, yr + 27, r.titre, {taille: 18, ancre: "end"});
+        if (b.titresAGauche) s += t3Texte(x0 - 12, yr + (b.haute || 40) / 2 + 7, r.titre, {taille: 18, ancre: "end"});
         else s += t3Morceaux(o, [{t: r.titre}], x0 + chaineLargeur(r.titre, 17) / 2, yr - 8, {taille: 17}).s;
         const cr = cwDe(r);
         for (let i = 0; i < r.n; i += 1) {
           const orange = (r.orange || []).includes(i);
           const hachure = (r.hachure || []).includes(i);
-          s += `<rect x="${(x0 + i * cr).toFixed(1)}" y="${yr}" width="${cr.toFixed(1)}" height="40" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
+          s += `<rect x="${(x0 + i * cr).toFixed(1)}" y="${yr}" width="${cr.toFixed(1)}" height="${b.haute || 40}" fill="${hachure ? `url(#${id})` : orange ? T3D.fond : "#fff"}" stroke="${orange || hachure ? T3D.orange : T3D.encre}" stroke-width="2"/>`;
+          // (Comparer des fractions, Gwenaël, 23/12/2026 : « 1/4 » dans chaque part.)
+          if (r.part) s += r.part[1] === 1 ? t3Texte(x0 + i * cr + cr / 2, yr + b.haute / 2 + 8, "1", {taille: 21, encre: orange ? T3D.orange : T3D.encre})
+            : fractionSvg(x0 + i * cr + cr / 2, yr + b.haute / 2, r.part[0], r.part[1], {taille: cr < 26 ? 14 : 17, encre: orange ? "#8a3a05" : T3D.encre});
           if (r.valeur && cr >= 40) s += t3Morceaux(o, r.valeur, x0 + i * cr + cr / 2, yr + 28, {taille: 19, encre: orange ? T3D.orange : T3D.encre}).s;
         }
       });
@@ -9142,6 +9145,77 @@
       return s + `<rect x="${x0}" y="${y0 + 6}" width="${10 * cw}" height="${10 * cw}" fill="none" stroke="${T3D.encre}" stroke-width="2"/>`;
     }};
   }
+  // Les tuiles de Gwenaël (celles de « Réduire » et « Développer ») dans
+  // une pile : des 𝑥 debout, des 𝑥² carrés ; une tuile et son opposée,
+  // entourées, font 0.
+  //   t : {nom: "𝑥" ou "𝑥²", termes: [2, −1], grand}
+  function t3pTuiles(o, t) {
+    const {orange} = EQUATION;
+    const carre = t.nom.endsWith("²");
+    const [w, h] = carre ? [34, 34] : t.grand ? [30, 78] : [19, 34];
+    const taille = carre ? 14 : t.grand ? 19 : 13;
+    const pas = w + (t.grand ? 6 : 3);
+    const tuile = (x, y, n) => {
+      const lab = `${n < 0 ? "−" : ""}${t.nom}`;
+      return carre && n > 0 ? litTuileCarre(x, y, w, h, lab, taille) : litTuile(x, y, w, h, lab, n < 0, n < 0 ? taille - 2 : taille);
+    };
+    const [a, b = 0] = t.termes;
+    const paires = a * b < 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0;
+    const na = Math.abs(a);
+    const nb = Math.abs(b);
+    // (Deux rangées quand il y a trop de tuiles, ou des paires à montrer.)
+    const deux = Boolean(paires) || (na + nb) * pas > 320;
+    const colonnes = deux ? Math.max(na, nb) : na + nb;
+    const W = colonnes * pas + (deux ? 0 : nb ? 14 : 0) + (paires ? 60 : 0);
+    const H = deux ? 2 * h + 10 : h;
+    return {w: W + 20, h: H + 16, draw: (cx, y) => {
+      const x0 = cx - W / 2;
+      const y0 = y + 8;
+      let s = "";
+      for (let i = 0; i < na; i += 1) s += tuile(x0 + i * pas, y0, a);
+      // (Les opposées se rangent sous les dernières tuiles.)
+      const debut = deux ? (paires && nb <= na ? na - nb : 0) : na;
+      for (let i = 0; i < nb; i += 1) s += tuile(x0 + (debut + i) * pas + (deux ? 0 : 14), y0 + (deux ? h + 10 : 0), b);
+      if (paires) {
+        for (let i = 0; i < paires; i += 1) s += `<rect x="${x0 + (debut + i) * pas - 2}" y="${y0 - 4}" width="${w + 4}" height="${2 * h + 18}" rx="8" fill="none" stroke="${orange}" stroke-width="2.6"/>`;
+        s += `<text x="${x0 + colonnes * pas + 8}" y="${y0 + h + 12}" font-size="19" font-weight="800" fill="${orange}">= 0</text>`;
+      }
+      return s;
+    }};
+  }
+  // Le rectangle de tuiles : le bord du haut (a tuiles 𝑥, b tuiles 1), 𝑥 à
+  // gauche, dedans des 𝑥² et des 𝑥. `cherche` : ce que le « ? » cache —
+  // « dedans » (𝑥 × 𝑥), « x » ou « un » (le bord, pour factoriser).
+  function t3pAire(o, r) {
+    const {encre} = EQUATION;
+    const nb = Math.abs(r.b || 0);
+    const grand = r.a * 52 + nb * 26 <= 250;
+    const [ux, u1] = grand ? [52, 26] : [34, 17];
+    const L = r.a * ux + nb * u1;
+    const neg = (r.b || 0) < 0;
+    const trouve = chaineEtat(o, r.cache) !== "cherche";
+    const vu = quoi => trouve || r.cherche !== quoi;
+    return {w: L + 2 * u1 + 40, h: ux + u1 + 28, draw: (cx, y) => {
+      const x0 = cx - L / 2;
+      const y0 = y + u1 + 14;
+      const [f, g] = grand ? [17, 13] : [14, 10];
+      let s = "";
+      for (let i = 0; i < r.a; i += 1) {
+        const x = x0 + i * ux;
+        s += vu("x") ? litTuile(x, y0 - u1 - 6, ux, u1, r.nom, false, f) : litVide(x, y0 - u1 - 6, ux, u1);
+        s += vu("dedans") ? litTuileCarre(x, y0, ux, ux, `${r.nom}²`, f) : litVide(x, y0, ux, ux);
+      }
+      for (let i = 0; i < nb; i += 1) {
+        const x = x0 + r.a * ux + i * u1;
+        s += (vu("un") ? litTuile(x, y0 - u1 - 6, u1, u1, neg ? "−1" : "1", neg, g) : litVide(x, y0 - u1 - 6, u1, u1))
+          + litTuile(x, y0, u1, ux, neg ? `−${r.nom}` : r.nom, neg, neg ? g : f);
+      }
+      s += litTuile(x0 - u1 - 6, y0, u1, ux, r.nom, false, f)
+        + `<line x1="${x0 - u1 - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
+        + `<line x1="${x0 - 3}" y1="${y0 - u1 - 10}" x2="${x0 - 3}" y2="${y0 + ux + 4}" stroke="${encre}" stroke-width="2"/>`;
+      return s;
+    }};
+  }
   let compteurT3 = 0;
   // Un dessin d'un autre outil, dans la pile (le carré quadrillé, la chaîne
   // barrée) : `cache` — il se montre quand ce « ? » est trouvé ; sans
@@ -9313,6 +9387,8 @@
     if (bloc.ligne) return t3pLigne(o, bloc);
     if (bloc.cotes) return t3pCotes(o, bloc.cotes);
     if (bloc.carreX) return t3pCarreX(o, bloc.carreX);
+    if (bloc.tuiles) return t3pTuiles(o, bloc.tuiles);
+    if (bloc.aire) return t3pAire(o, bloc.aire);
     if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
     if (bloc.colonnes) return t3pColonnes(o, bloc);
@@ -9488,6 +9564,8 @@
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
       if (b.double) return `Deux droites graduées, ${b.double.haut} en haut, ${b.double.bas} en bas : ${b.double.points.map(c => `${ligne(c.h)} ${b.double.haut} donne ${ligne(c.b)} ${b.double.bas}`).join(", ")}`;
+      if (b.tuiles) return `Les tuiles : ${b.tuiles.termes.filter(Boolean).map(n => `${Math.abs(n)} tuile${Math.abs(n) > 1 ? "s" : ""} ${n < 0 ? "−" : ""}${b.tuiles.nom}`).join(" et ")}`;
+      if (b.aire) return `Le rectangle de tuiles, ${b.aire.nom} à gauche : dedans, ${b.aire.a} tuile${b.aire.a > 1 ? "s" : ""} ${b.aire.nom}²${b.aire.b ? ` et ${Math.abs(b.aire.b)} tuile${Math.abs(b.aire.b) > 1 ? "s" : ""} ${b.aire.b < 0 ? "−" : ""}${b.aire.nom}` : ""}`;
       if (b.schema) return b.schema.lu.replace(/\.$/, "");
       if (b.accolade) return `${ligne(b.accolade.morceaux)} ; ${b.accolade.dessous} : ${ligne(b.accolade.morceaux.filter(m => m.dabord)).trim()}`;
       if (b.cercle) return `Le cercle trigonométrique : ${(b.cercle.points || []).map(p => `${ligne(p.nom || [])}${p.projection ? `, son ${p.projection === "cos" ? "cosinus" : "sinus"} sur l’axe` : ""}`).join(" ; ")}`;
@@ -9552,6 +9630,36 @@
   const equationFini = o => !o.masque || Boolean(o.fini) || Boolean(o.donne);
   const couleurTrouvee = o => (o.donne ? EQUATION.encre : EQUATION.vert);
 
+  // La case de 𝑥, le nombre cherché : 𝑥 en bleu, puis sa valeur en vert.
+  function equationCherche(o, x, y, w, h) {
+    const {encre, bleu, clair, vertClair} = EQUATION;
+    const fini = equationFini(o);
+    const vert = couleurTrouvee(o);
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fini ? (o.donne ? "#fff" : vertClair) : clair}" stroke="${encre}" stroke-width="2.5"/>`
+      + `<text x="${x + w / 2}" y="${y + h / 2 + 8}" text-anchor="middle" font-size="23" font-weight="700" fill="${fini ? vert : bleu}">${fini ? `${LETTRE_X} = ` + nombre(o.valeur) : LETTRE_X}</text>`
+      + `<rect x="${x + 1.7}" y="${y + 1.7}" width="${w - 3.4}" height="${h - 3.4}" fill="none" stroke="${fini ? vert : bleu}" stroke-width="3.5"/>`;
+  }
+  // « 𝑥/3 = 5 » (Gwenaël, 23/12/2026) : 𝑥 en haut, coupé en trois parts
+  // 𝑥/3 ; chaque part vaut 5.
+  function equationPartage(o) {
+    const {largeur: W, encre, bleu} = EQUATION;
+    const {a, c} = o.divise;
+    const G = 20;
+    const L = W - 2 * G;
+    const w = L / a;
+    const fini = equationFini(o);
+    let s = "";
+    for (let i = 0; i < a; i += 1) {
+      const x = G + i * w;
+      s += `<rect x="${x}" y="52" width="${w}" height="58" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
+        + fractionSvg(x + w / 2, 81, LETTRE_X, a, {taille: 20, encre})
+        + `<rect x="${x}" y="110" width="${w}" height="44" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
+        + `<text x="${x + w / 2}" y="140" text-anchor="middle" font-size="${w < 40 ? 19 : 22}" font-weight="700" fill="${encre}">${nombre(c)}</text>`;
+    }
+    s += equationCherche(o, G, 6, L, 46)
+      + `<text x="${W / 2}" y="188" text-anchor="middle" font-size="22" font-weight="800" fill="${fini ? couleurTrouvee(o) : bleu}">${o.ligne}${fini ? nombre(o.valeur) : "?"}</text>`;
+    return `<svg class="dc-equation" viewBox="0 0 ${W} 200" role="img" aria-label="${decrireEquation(o)}">${s}</svg>`;
+  }
   function equationBarre(o) {
     const {largeur: W, encre, bleu, clair, vertClair} = EQUATION;
     const G = 20;
@@ -9563,7 +9671,11 @@
     const vert = couleurTrouvee(o);
     // (Lot 4e-B2 : le haut peut être fait de parts — « 3𝑥 − 5 = 16 », le
     // haut 𝑥 𝑥 𝑥, le bas 16 et 5.)
-    let s = o.haut
+    if (o.divise) return equationPartage(o);
+    // (« 𝑥 − 8 = 15 » : 𝑥, tout seul en haut, est le nombre cherché.)
+    const seul = Boolean(o.haut) && o.haut.length === 1 && o.haut[0].x;
+    let s = seul ? equationCherche(o, G, y1, L, R)
+      : o.haut
       ? o.haut.map((p, i) => `<rect x="${G + i * L / o.haut.length}" y="${y1}" width="${L / o.haut.length}" height="${R}" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
         + `<text x="${G + (i + 0.5) * L / o.haut.length}" y="${y1 + 34}" text-anchor="middle" font-size="22" font-weight="700" fill="${encre}">${p.x ? LETTRE_X : nombre(p.v)}</text>`).join("")
       : `<rect x="${G}" y="${y1}" width="${L}" height="${R}" fill="#fff" stroke="${encre}" stroke-width="2.5"/>`
@@ -9733,9 +9845,10 @@
   }
   function decrireEquation(o) {
     const fini = equationFini(o);
+    if (o.divise) return `Le schéma en barres : 𝑥 en haut ; dessous, ${o.divise.a} parts égales, 𝑥 sur ${o.divise.a} ; chaque part vaut ${nombre(o.divise.c)}. ${fini ? `𝑥 = ${nombre(o.valeur)}` : "𝑥, un nombre à trouver"}.`;
     if (o.sorte === "barre") {
       const parts = o.parts.map(p => (p.x ? "𝑥" : nombre(p.v))).join(", ");
-      return `Le schéma en barres : le tout, ${nombre(o.tout)} ; dessous, les parts : ${parts}. ${fini ? `𝑥 = ${nombre(o.valeur)}` : "𝑥, un nombre à trouver"}.`;
+      return `Le schéma en barres : le tout, ${o.haut && o.haut.length === 1 && o.haut[0].x ? "𝑥" : nombre(o.tout)} ; dessous, les parts : ${parts}. ${fini ? `𝑥 = ${nombre(o.valeur)}` : "𝑥, un nombre à trouver"}.`;
     }
     if (o.sorte === "cotes") return `${o.membre} = ${Number(o.c) < 0 ? "−" : ""}${nombre(o.c)} : je divise par ${Number(o.a) < 0 ? "−" : ""}${nombre(o.a)} de chaque côté. ${fini ? `𝑥 = ${String(o.valeur).replace(/^-/, "−").replace("/", " sur ")}` : "𝑥, un nombre à trouver"}.`;
     const cote = liste => liste.map(obj => (obj.tache ? "une tache 𝑥" : `${nombreSigne(obj.v)}${obj.barre ? " (enlevé)" : ""}`)).join(", ");
@@ -9843,7 +9956,7 @@
     o.haut.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0, t, `h${i}`, true); });
     s += cellule(x0, y0 + ch, o.k, "k", true);
     o.cases.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0 + ch, t, `c${i}`, false); });
-    if (repete(o, litLigneNue(o.ligne))) return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${y0 + 2 * ch + 6}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    if (o.sansLigne || repete(o, litLigneNue(o.ligne))) return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${y0 + 2 * ch + 6}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
     const yl = y0 + 2 * ch + 38;
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
     return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
@@ -10597,10 +10710,10 @@
     return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${aria}">${s}</svg>`;
   }
   // La tuile 𝑥² (bleu clair : ni le vert « trouvé », ni le vert des tuiles 𝑥).
-  function litTuileCarre(x, y, w, h, lab) {
+  function litTuileCarre(x, y, w, h, lab, taille = 16) {
     const carre = lab.endsWith("²");
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${carre ? "#9cc3ec" : LITTERAL.tuileV}" stroke="${carre ? "#1f5f9e" : LITTERAL.tuileVB}" stroke-width="2"/>`
-      + `<text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="${LITTERAL.texteTuile}">${lab}</text>`;
+      + `<text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${LITTERAL.texteTuile}">${lab}</text>`;
   }
 
   // Lot « aides de la recherche » V6 (planche du 18/12/2026, validée par
@@ -10868,7 +10981,44 @@
     return fin + svg.slice(depuis);
   }
 
+  // Le boulier d'« On te montre » (Gwenaël, 23/12/2026) : les perles qui
+  // restent à gauche, celles que j'enlève en ronds vides, à leur place, et
+  // « − 3 » au bout de la rangée. Les étapes s'écrivent dessous.
+  //   o : {depart, enleve: [3, 3], lignes: ["13 − 3 = 10", …]}
+  function boulierFixe(o) {
+    const pas = 25;
+    const R = 11.5;
+    const hr = 34;
+    const reste = o.depart - o.enleve.reduce((a, b) => a + b, 0);
+    const rangees = Math.ceil(o.depart / 10);
+    const W = 340;
+    const x0 = 20;
+    const y0 = 10;
+    const H = rangees * hr;
+    const L = pas * 10 + 12;
+    let s = `<defs><radialGradient id="dc-perle-r" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#ff5f5f"/><stop offset="1" stop-color="#a00"/></radialGradient>`
+      + `<radialGradient id="dc-perle-b" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bbb"/></radialGradient></defs>`
+      + `<rect x="${x0 - 6}" y="${y0 - 4}" width="6" height="${H + 8}" rx="2" fill="#a98352"/><rect x="${x0 + L}" y="${y0 - 4}" width="6" height="${H + 8}" rx="2" fill="#a98352"/>`;
+    for (let r = 0; r < rangees; r += 1) {
+      const y = y0 + r * hr + hr / 2;
+      s += `<line x1="${x0}" y1="${y}" x2="${x0 + L}" y2="${y}" stroke="#a98352" stroke-width="2"/>`;
+      let enleves = 0;
+      for (let i = 0; i < 10 && r * 10 + i < o.depart; i += 1) {
+        const x = x0 + 6 + i * pas + pas / 2;
+        if (r * 10 + i < reste) s += `<circle cx="${x}" cy="${y}" r="${R}" fill="url(#dc-perle-${i < 5 ? "r" : "b"})" stroke="${i < 5 ? "#7d0000" : "#8a8a8a"}" stroke-width="1"/>`;
+        else {
+          enleves += 1;
+          s += `<circle cx="${x}" cy="${y}" r="${R - 1}" fill="#fff" stroke="#d9480f" stroke-width="2" stroke-dasharray="4 3"/><line x1="${x - 5}" y1="${y + 5}" x2="${x + 5}" y2="${y - 5}" stroke="#d9480f" stroke-width="2"/>`;
+        }
+      }
+      if (enleves) s += `<text x="${x0 + L + 14}" y="${y + 7}" font-size="21" font-weight="800" fill="#d9480f">− ${enleves}</text>`;
+    }
+    o.lignes.forEach((ligne, i) => { s += `<text x="${x0 + L / 2}" y="${y0 + H + 34 + i * 30}" text-anchor="middle" font-size="22" font-weight="800" fill="#143451">${ligne}</text>`; });
+    return `<svg class="dc-boulier-fixe" viewBox="0 0 ${W} ${y0 + H + 14 + o.lignes.length * 30}" role="img" aria-label="Le boulier : ${o.depart} perles, j’en enlève ${o.enleve.join(" puis ")}, il en reste ${reste}.">${s}</svg>`;
+  }
+
   function dessinerImageSeul(image) {
+    if (image.outil === "boulier-fixe") return boulierFixe(image);
     if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);
     if (image.outil === "decimaux-en-ligne") return decimauxEnLigne(image);
