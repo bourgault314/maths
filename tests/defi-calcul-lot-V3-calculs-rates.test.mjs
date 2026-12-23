@@ -102,6 +102,8 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
     }
     // (Lot « les mots et le choix de l'opération » : « un quotient », à une espace insécable près.)
     if (/^O/.test(calcul.module) && calcul.choix && lu && lu.texte === calcul.texte && lu.attendue === CORE.choixLu(calcul.texte, calcul.reponse).replace(/\u00a0/g, " ")) return;
+    // (Lot « heures et durées » : « 1 h 15 min », à une espace insécable près.)
+    if (calcul.module === "H1" && lu && lu.texte === calcul.texte && lu.attendue === CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)).replace(/\u00a0/g, " ")) return;
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
