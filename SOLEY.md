@@ -2602,5 +2602,8 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   touristes casqués passe en haut, puis dans deux galeries (80 s). Marché : clients, promeneurs,
   deux musiciens (roulèr et kayamb). Un groupe de marcheurs = `marcheurs` : un trajet et deux
   dessins de jambes. Village de Cilaos : cases créoles (toit à quatre pans, lambrequins,
-  volets).
+  volets), de part et d'autre d'une rue, plus petites au fond. Route en perspective : `LACETS`
+  (ui.js) est son axe, `mt-lacets` (soley.css) est CALCULÉ sur le même axe, le car rapetisse en
+  montant. Champs de lentilles (`lentilles`), aucune case dedans. La lumière des spéléos et des
+  touristes part de leur lampe (`faisceau`).
 - (à compléter à chaque session)

@@ -1087,35 +1087,55 @@ function decorMontee(){
         `<path d="M375 1491q5-3 10 0" fill="none" stroke="#bfe6f4" stroke-width="2.2" stroke-linecap="round"/>`+
         `<path d="${[...Array(14)].map((_,i)=>{const x=330+i*7.4;return Math.abs(x-380)<5?'':`M${n(x-4)} ${n(haut(x)+1)}a4 3 0 0 1 8 0Z`;}).join('')}" fill="#3f8a4a"/>`;}
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
-    s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`+
-      `<path d="M334 1520l22-2l5 7l-24 3Z" fill="#7fb85f"/><path d="M337 1521.6l22-2M338.6 1523.6l22-2M340 1525.6l22-2" stroke="#4f8f4a" stroke-width=".8"/><path d="M214 1524l18-3l4 6l-19 4Z" fill="#8dbf63"/><path d="M216 1525.6l18-3M217.6 1527.6l18-3" stroke="#4f8f4a" stroke-width=".8"/>`;
-/* Gwenael (23/12/2026) : à Cilaos, des cases plus créoles (celles de Mafate restent en tôle,
+    s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`;
+    /* Gwenael (23/12/2026) : à Cilaos, des cases plus créoles (celles de Mafate restent en tôle,
        toutes simples). Façade de couleur, toit à quatre pans et ses lambrequins blancs, porte au
        milieu entre deux fenêtres à volets, soubassement de pierre ; la rose rappelle la Villa Soledad.
-       (x, y = coin du mur, comme avant ; c = toit, m = mur, v = volets) */
-    const caze=(x,y,c,m='#f0e3cd',v='#2f7fd0')=>`<g transform="translate(${x+6.5} ${y+8}) scale(.62)"><rect x="-8.6" y="-9" width="17.2" height="9" fill="${m}" stroke="#3a1d12" stroke-width=".8"/><path d="M-8.6-.6H8.6" stroke="#8a7b6b" stroke-width="1.2"/>`+
+       (x, y = pied de la façade ; c = toit, m = mur, v = volets.) Plus la case est loin (haut), plus
+       elle est petite. */
+    const caze=(x,y,c,m='#f0e3cd',v='#2f7fd0')=>`<g transform="translate(${x} ${y}) scale(${n(.5+(y-1512)*.014)})"><rect x="-8.6" y="-9" width="17.2" height="9" fill="${m}" stroke="#3a1d12" stroke-width=".8"/><path d="M-8.6-.6H8.6" stroke="#8a7b6b" stroke-width="1.2"/>`+
       `<rect x="-1.4" y="-6" width="2.8" height="6" fill="${v}" stroke="#3a1d12" stroke-width=".4"/><path d="M-5.9-5.6h2v3h-2ZM3.9-5.6h2v3h-2Z" fill="#33424f"/><path d="M-6.6-5.8v3.4M-3.2-5.8v3.4M3.2-5.8v3.4M6.6-5.8v3.4" stroke="${v}" stroke-width="1.2"/>`+
       `<path d="M-10.4-8.4L-6.2-14.4H6.2L10.4-8.4Z" fill="${c}" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M6.2-14.4L10.4-8.4H4.6L3-14.4Z" fill="#000" opacity=".16"/><path d="M-6.4-14.4H6.4" stroke="#fff" stroke-width=".5" opacity=".6"/>`+
       `<path d="M-10-8.2H10${'q-1 2-2 0'.repeat(10)}Z" fill="#fff" stroke="#3a1d12" stroke-width=".3"/></g>`;
     const boule=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2f6a38"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${n(r*.5)}" fill="#45884a"/>`;
-    s+=boule(250,1513,6)+boule(330,1510,5.4)+boule(372,1518,6)+caze(257,1508,'#c9423e','#ffd98a','#39855a')+caze(344,1509,'#5f7f9c','#ffffff')+caze(232,1518,'#c9423e','#bfe3ee');
+    /* les carreaux de lentilles, la culture de Cilaos (Gwenael, 23/12/2026) : des touffes basses en rangs,
+       qui filent vers le fond ; a, b = coins du fond, c, d = coins de devant */
+    const lentilles=(a,b,c,d,rangs)=>{
+      const pt=(u,v)=>[a[0]+(b[0]-a[0])*u+((d[0]-a[0])*(1-u)+(c[0]-b[0])*u)*v,a[1]+(b[1]-a[1])*u+((d[1]-a[1])*(1-u)+(c[1]-b[1])*u)*v];
+      let r=`<path d="M${a}L${b}L${c}L${d}Z" fill="#a98a5c" stroke="#7d6a45" stroke-width=".5" stroke-linejoin="round"/>`;
+      for(let i=0;i<8;i++){const v=((i+.6)/8)**1.35,w=.9+v*.9;let o='',h='';
+        for(let k=0;k<rangs;k++){const [x,y]=pt((k+.5)/rangs,v);o+=`M${n(x)} ${n(y)}h.01`;h+=`M${n(x-w*.2)} ${n(y-w*.3)}h.01`;}
+        r+=`<path d="${o}" stroke="#4f8a3a" stroke-width="${n(w*1.5)}" stroke-linecap="round"/><path d="${h}" stroke="#9ccb5a" stroke-width="${n(w*.8)}" stroke-linecap="round"/>`;}
+      return r;};
+    s+=lentilles([331,1518.5],[356,1518],[371,1530],[333,1531.5],10)+lentilles([283,1529],[309,1529],[316,1537],[279,1537],10);
     /* Gwenael (18/12) : pas d'édifice religieux sur la carte : le village
-       n'a que ses petites cases. Deux cases prennent la place de l'église. */
-    s+=caze(282,1504,'#8b4a3a','#f5a6b4','#7d8791')+caze(307,1508,'#c9423e','#fff3d6','#c9423e');
-    s+=caze(320,1521,'#4d8a5a','#e4efc4','#2f6a4a')+boule(272,1523,4.6)+boule(299,1525,4.6);
+       n'a que ses petites cases, de part et d'autre de la rue. */
+    s+=boule(243,1513.6,3.8)+boule(334,1511.6,4.4)+boule(379,1521,5.4);
     /* clin d'œil (18/12/2026, relevé) : la route de Cilaos, celle « aux 400 virages », qui monte
        au village en lacets serrés, et le car qui la grimpe. Le Car Jaune ne dessert pas Cilaos ; idée de Gwenael (18/12/2026) :
        un « car courant d'air », l'ancien car réunionnais d'après
        les photos d'époque : caisse rouge, flancs ouverts, toit crème et sa galerie, capot devant */
-    {const lac='M196 1541L216 1538.5A2.5 2.5 0 0 0 216 1533.5L202 1531.5A2.5 2.5 0 0 1 202 1526.5L230 1525.5';
-      s+=`<path d="${lac}" fill="none" stroke="#6a5a48" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/><path d="${lac}" fill="none" stroke="#d9cfb8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`+
-        /* Gwenael : « une petite voiture qui monte », virages en épingle arrondis ; le car part du bas
-           (196 1541) et suit le chemin `mt-lacets` (soley.css) ; animations coupées, il attend en bas */
-        `<g transform="translate(196 1541)"><g${an('mt-lacets',30,0)}><g transform="translate(0 -1) scale(.7)">`+
+    /* Gwenael (23/12/2026) : « la route un peu plus dans la perspective » : large et ample en bas, étroite
+       et serrée en haut, elle finit en rue du village. LACETS = son axe ; la largeur suit la hauteur
+       (`large`), et le ruban est écrasé dans la profondeur (.5). Le chemin du car (`mt-lacets`) est
+       calculé sur le même axe : ne pas changer l'un sans l'autre. */
+    {const LACETS=[[212,1547],[222,1544.4],[238,1541.8],[254,1539.6],[261,1537.2],[255,1534.9],[240,1533.4],[226,1531.8],[220.5,1529.7],[225,1527.7],[238,1526.4],[248,1525],[251.5,1523.2],[248,1521.7],[240,1520.7],[234.5,1519.4],[236,1517.9],[244,1516.9],[258,1516],[276,1515.3],[296,1514.9],[309,1514.8],[317,1513.6]];
+      const large=y=>2.2+(y-1515)*.2,axe=[];
+      for(let i=0;i<LACETS.length-1;i++)for(let k=0;k<6;k++){const t=k/6,P=j=>LACETS[Math.max(0,Math.min(LACETS.length-1,i+j))],
+        c=q=>.5*(2*P(0)[q]+(P(1)[q]-P(-1)[q])*t+(2*P(-1)[q]-5*P(0)[q]+4*P(1)[q]-P(2)[q])*t*t+(3*P(0)[q]-P(-1)[q]-3*P(1)[q]+P(2)[q])*t*t*t);axe.push([c(0),c(1)]);}
+      const ruban2=(plus,dy)=>{const g=[],d=[];axe.forEach(([x,y],i)=>{const a=axe[Math.max(0,i-1)],b=axe[Math.min(axe.length-1,i+1)],tx=b[0]-a[0],ty=(b[1]-a[1])*2,l=Math.hypot(tx,ty)||1,w=large(y)/2+plus;
+        g.push(`${n(x-ty/l*w)} ${n(y+tx/l*w*.5+dy)}`);d.unshift(`${n(x+ty/l*w)} ${n(y-tx/l*w*.5+dy)}`);});return `M${g.join('L')}L${d.join('L')}Z`;};
+      s+=`<path d="${ruban2(.9,.9)}" fill="#3f7a44"/><path d="${ruban2(.6,0)}" fill="#6a5a48" stroke="#6a5a48" stroke-width=".3" stroke-linejoin="round"/><path d="${ruban2(0,0)}" fill="#d9cfb8"/>`+
+        /* Gwenael : « une petite voiture qui monte », virages en épingle arrondis ; le car part du bas,
+           rapetisse en s'éloignant et suit le chemin `mt-lacets` (soley.css) ; animations coupées, il attend dans un lacet */
+        `<g transform="translate(0 1500)"><g${an('mt-lacets',30,0)}><g transform="translate(0 -1.4)">`+
         `<path d="M-4.6-5h8M-4.2-5v1.2M3-5v1.2" fill="none" stroke="#5a4636" stroke-width=".45"/><rect x="-4.6" y="-3.7" width="8.6" height=".9" rx=".3" fill="#f3ead6" stroke="#3a1d12" stroke-width=".4"/><rect x="-4.3" y="-2.8" width="7.9" height="1.5" fill="#2e2320"/><circle cx="-2.4" cy="-2" r=".45" fill="#f2c9a0"/><circle cx="-.4" cy="-2" r=".45" fill="#8a5a3a"/><circle cx="1.6" cy="-2" r=".45" fill="#f2c9a0"/><path d="M-4.4-1.4H3.8V.4H-4.4Z" fill="#d23a2e" stroke="#3a1d12" stroke-width=".4" stroke-linejoin="round"/><path d="M3.8-1.4H5.4Q6-1.4 6-.8V.4H3.8Z" fill="#d23a2e" stroke="#3a1d12" stroke-width=".4" stroke-linejoin="round"/><circle cx="-2.6" cy=".6" r=".95" fill="#211a1a"/><circle cx="-2.6" cy=".6" r=".4" fill="#f3ead6"/><circle cx="4.1" cy=".6" r=".95" fill="#211a1a"/><circle cx="4.1" cy=".6" r=".4" fill="#f3ead6"/></g></g></g>`;}
+    /* les cases, du fond vers l'avant, après la route : celles du fond la bordent */
+    s+=caze(258,1513.6,'#c9423e','#ffd98a','#39855a')+caze(276,1512.6,'#8b4a3a','#f5a6b4','#7d8791')+caze(295,1512.4,'#c9423e','#fff3d6','#c9423e')+caze(317,1513,'#5f7f9c','#ffffff')+
+      boule(289,1523,3)+boule(322,1523.4,3.8)+caze(273,1526.6,'#c9423e','#bfe3ee')+caze(306,1525.8,'#4d8a5a','#e4efc4','#2f6a4a');
     /* le premier plan : une dernière colline et ses bosquets */
     let bos='';
-    for(let x=X0+30;x<X1;x+=34+rnd()*80){if(x>96&&x<236)continue;bos+=`<use href="#mt-bosquet" transform="translate(${n(x)} ${n(yc(x,1548,9,43)+2)}) scale(${n((rnd()<.5?-1:1)*(.8+rnd()*.5))} ${n(.8+rnd()*.5)})"/>`;}
+    for(let x=X0+30;x<X1;x+=34+rnd()*80){if(x>96&&x<326)continue;bos+=`<use href="#mt-bosquet" transform="translate(${n(x)} ${n(yc(x,1548,9,43)+2)}) scale(${n((rnd()<.5?-1:1)*(.8+rnd()*.5))} ${n(.8+rnd()*.5)})"/>`;}
     s+=colline(1548,9,43,'#3c7446')+bos;
     return s+A+oiseaux;
   };
