@@ -75,7 +75,7 @@ test("Solèy est publié une seule fois, dans Jeux et Fractions", () => {
   assert.equal(resource.recent, true);
   assert.equal(classification.primaryGroup, "jeux");
   assert.equal("primaryNotion" in classification, false);
-  assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=3");
+  assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=4");
   assert.match(resource.description, /73 niveaux/);
   assert.match(resource.description, /neuf mondes/);
   assert.match(classification.cardDescription, /73 casse-têtes/);
@@ -1002,7 +1002,10 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
 test("la miniature Solèy respecte le format du catalogue", () => {
   assert.match(thumbnail, /<svg[^>]*width="720"[^>]*height="320"[^>]*viewBox="0 0 720 320"/);
   assert.match(thumbnail, /Solèy — jeu de fractions/);
-  assert.match(thumbnail, />73 NIVEAUX</);
+  // Refaite le 23/12/2026 avec les dessins du jeu : plus de compteur de niveaux
+  // (il mentait à chaque lot), et trois tiers pour un rayon entier.
+  assert.doesNotMatch(thumbnail, /niveaux/i);
+  for (const monde of ["lagon", "pitons", "mafate"]) assert.match(thumbnail, new RegExp(`id="case-${monde}"`));
 });
 
 test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur trient", () => {
