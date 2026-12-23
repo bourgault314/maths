@@ -696,8 +696,8 @@ verifier("le manifeste connaît la page Infos", function () {
     // lib/soley_niveaux.php et api/niveaux.php.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 136$/m', $manifeste),
-        "le serveur compte 136 fichiers depuis les images du menu des élèves (23/12/2026)");
+    vrai((bool)preg_match('/^fichiers 135$/m', $manifeste),
+        "le serveur compte 135 fichiers depuis le menu épuré des élèves (23/12/2026)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',

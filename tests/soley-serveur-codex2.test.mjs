@@ -206,8 +206,7 @@ class NoeudDom {
 
 test("C6 / B1 (n°3) — porteDe EXÉCUTÉE : la tuile Solèy fermée de la copie n'est pas un lien (pas de href) ; rouverte, le lien revient", () => {
   const {garderCopie, lireCopie} = laCopie();
-  const code = ["phraseFermee", "porteDe"].map(n => fonctionDe(espace, n)).join("\n")
-    + "\n" + ["PORTES_LONGUES"].map(n => constante(espace, n)).join("\n");
+  const code = ["phraseFermee", "porteDe"].map(n => fonctionDe(espace, n)).join("\n");
   const adresses = [];
   const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "progresDe", "dessinDePorte",
     `${code}\nreturn porteDe;`)({createElement: nom => new NoeudDom(nom)}, () => "<svg></svg>",
