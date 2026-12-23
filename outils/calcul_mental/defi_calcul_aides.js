@@ -4667,7 +4667,7 @@
     bloc.append(consigne, prix, tableau, reserve, trace, annonce);
     zone.replaceChildren(bloc);
 
-    const dit = r => (r === 3 ? "1\u202f000" : VALEURS[r]);
+    const dit = r => (r === 3 ? "1\u00a0000" : VALEURS[r]);
     // (Fini par un échange : ce qui vient de se passer, « 10 jetons de 1 = 1
     // jeton de 10 », pas la consigne d'avant.)
     const texteNormal = () => (etat.fini && etat.echanges.length && signe > 0 ? etat.echanges[etat.echanges.length - 1] : etat.phase === "echange"
