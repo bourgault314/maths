@@ -9136,23 +9136,27 @@
   function t3pRepere(o, r) {
     const [x1, y1] = r.de;
     const [x2, y2] = r.a;
-    const u = Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
+    // (Lot « aides concrètes » : `serre`, un petit quadrillage aux noms plus
+    // gros, lisible au téléphone ; `ky`, une hauteur d'unité réduite.)
+    const u = r.serre ? Math.max(15, Math.min(30, Math.floor(190 / (y2 - y1) / (r.ky || 1)))) : Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
+    const uy = u * (r.ky || 1);
     const W = (x2 - x1) * u;
-    const H = (y2 - y1) * u;
+    const H = (y2 - y1) * uy;
     const marge = 18;
-    const taille = 17;
+    const taille = r.serre ? 21 : 17;
     return {w: W + 2 * marge + 140, h: H + 2 * marge + 14, draw: (cx, y0) => {
       const ox = cx - W / 2;
       const oy = y0 + marge;
       const X = v => ox + (v - x1) * u;
-      const Y = v => oy + (y2 - v) * u;
+      const Y = v => oy + (y2 - v) * uy;
       const n1 = v => v.toFixed(1);
       let s = "";
       for (let v = x1; v <= x2; v += 1) s += `<line x1="${n1(X(v))}" y1="${n1(Y(y1))}" x2="${n1(X(v))}" y2="${n1(Y(y2))}" stroke="${T3D.trait}" stroke-width="1"/>`;
       for (let v = y1; v <= y2; v += 1) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(v))}" x2="${n1(X(x2))}" y2="${n1(Y(v))}" stroke="${T3D.trait}" stroke-width="1"/>`;
-      if (y1 <= 0 && y2 >= 0) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(0))}" x2="${n1(X(x2))}" y2="${n1(Y(0))}" stroke="${T3D.gris}" stroke-width="2"/>`;
-      if (x1 <= 0 && x2 >= 0) s += `<line x1="${n1(X(0))}" y1="${n1(Y(y1))}" x2="${n1(X(0))}" y2="${n1(Y(y2))}" stroke="${T3D.gris}" stroke-width="2"/>`;
-      if (x1 <= 0 && x2 >= 0 && y1 <= 0 && y2 >= 0) {
+      const axes = !r.sansAxes; // (un simple quadrillage : seul l'écart compte)
+      if (axes && y1 <= 0 && y2 >= 0) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(0))}" x2="${n1(X(x2))}" y2="${n1(Y(0))}" stroke="${T3D.gris}" stroke-width="2"/>`;
+      if (axes && x1 <= 0 && x2 >= 0) s += `<line x1="${n1(X(0))}" y1="${n1(Y(y1))}" x2="${n1(X(0))}" y2="${n1(Y(y2))}" stroke="${T3D.gris}" stroke-width="2"/>`;
+      if (axes && x1 <= 0 && x2 >= 0 && y1 <= 0 && y2 >= 0) {
         s += t3Texte(X(0) - 8, Y(0) + 16, "0", {taille: 14, encre: T3D.gris, poids: 700});
         if (x2 >= 1) s += t3Texte(X(1), Y(0) + 16, "1", {taille: 14, encre: T3D.gris, poids: 700});
         if (y2 >= 1) s += t3Texte(X(0) - 9, Y(1) + 5, "1", {taille: 14, encre: T3D.gris, poids: 700});
@@ -9167,6 +9171,8 @@
           const encreF = T3P_ENCRES[t.ton] || T3D.bleu;
           s += `<line x1="${n1(xa)}" y1="${n1(ya)}" x2="${n1(xb - 6 * Math.cos(g))}" y2="${n1(yb - 6 * Math.sin(g))}" stroke="${encreF}" stroke-width="3.2"${t.pointille ? ' stroke-dasharray="7 5"' : ""}/>`
             + `<path d="M${n1(xb)} ${n1(yb)} L${n1(xb - 13 * Math.cos(g - .42))} ${n1(yb - 13 * Math.sin(g - .42))} L${n1(xb - 13 * Math.cos(g + .42))} ${n1(yb - 13 * Math.sin(g + .42))} Z" fill="${encreF}"/>`;
+          // (Son nom, à côté du milieu, du côté dit.)
+          if (t.nom) s += t3Morceaux(o, t.nom, (xa + xb) / 2 + (t.cote || 1) * 20 * Math.sin(g), (ya + yb) / 2 - (t.cote || 1) * 20 * Math.cos(g) + 7, {taille, encre: encreF}).s;
           return;
         }
         let [a, b] = [t.de, t.a];
@@ -9186,11 +9192,14 @@
         const coin = [b[0], a[1]];
         s += `<path d="M ${n1(X(a[0]))} ${n1(Y(a[1]))} L ${n1(X(coin[0]))} ${n1(Y(coin[1]))} L ${n1(X(b[0]))} ${n1(Y(b[1]))}" fill="none" stroke="${T3D.orange}" stroke-width="3.2" stroke-linejoin="round"/>`;
         const bas = b[1] > a[1];
-        if (m.avance) s += t3Morceaux(o, m.avance, (X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), {taille, encre: T3D.orange}).s;
+        // (Petit quadrillage : un fond blanc sous le nombre, la courbe ou l'axe
+        // ne passent pas dessus.)
+        const fond = (cx0, y00, L) => (r.serre ? `<rect x="${n1(cx0 - L / 2 - 1)}" y="${n1(y00 - taille * .8)}" width="${n1(L + 2)}" height="${n1(taille * .9)}" rx="4" fill="#fff"/>` : "");
+        if (m.avance) s += fond((X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), t3Morceaux(o, m.avance, 0, 0, {taille}).largeur) + t3Morceaux(o, m.avance, (X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), {taille, encre: T3D.orange}).s;
         if (m.monte) {
           const largeur = t3Morceaux(o, m.monte, 0, 0, {taille, encre: T3D.orange});
           const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 8);
-          s += t3Morceaux(o, m.monte, X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, {taille, encre: T3D.orange}).s;
+          s += fond(X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, largeur.largeur || 20) + t3Morceaux(o, m.monte, X(coin[0]) + dx, (Y(coin[1]) + Y(b[1])) / 2 + 6, {taille, encre: T3D.orange}).s;
         }
       });
       (r.points || []).forEach(p => {
@@ -9202,7 +9211,7 @@
           const t = t3Morceaux(o, p.nom, 0, 0, {taille, encre});
           const gauche = p.droite === false || (p.droite === undefined && x > ox + W * .6);
           const w = t.largeur || 60;
-          s += t3Morceaux(o, p.nom, gauche ? x - 10 - w / 2 : x + 10 + w / 2, y - 9, {taille, encre}).s;
+          s += t3Morceaux(o, p.nom, gauche ? x - 10 - w / 2 : x + 10 + w / 2, p.bas ? y + 22 : y - 9, {taille, encre}).s;
         }
       });
       return s;

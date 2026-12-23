@@ -1304,7 +1304,6 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-pion { box-sizing: border-box; display: grid; place-items: center; width: var(--pion); height: var(--pion); border: 2px solid #143451; border-radius: 50%; background: #fff; color: #143451; font-size: calc(var(--pion) * .36); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
 .dc-pion.l1 { font-size: calc(var(--pion) * .5); }
 .dc-pion.l2 { font-size: calc(var(--pion) * .42); }
-.dc-pion.l4e { font-size: calc(var(--pion) * .28); }
 .dc-pion.l3 { font-size: calc(var(--pion) * .34); }
 .dc-pion.l4 { font-size: calc(var(--pion) * .3); }
 .dc-pion.l5 { font-size: calc(var(--pion) * .26); }

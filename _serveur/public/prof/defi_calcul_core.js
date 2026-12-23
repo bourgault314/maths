@@ -37899,8 +37899,8 @@
       Object.freeze({texte: `${n} × ${f(de + fin)} = ${CASE}`, reponse: 2 * c.reponse}), Object.freeze({texte: `${f(2 * c.reponse)} ÷ 2 = ${CASE}`, reponse: c.reponse})]), finie: true});
   }
   const acRepere = (xs, ys, o) => {
-    const [x1, x2, y1, y2] = [Math.min(0, ...xs) - 1, Math.max(0, ...xs) + 1, Math.min(0, ...ys) - 1, Math.max(0, ...ys) + 1];
-    return Math.max(x2 - x1, y2 - y1) > 15 ? null : {repere: Object.freeze(Object.assign({de: Object.freeze([x1, y1]), a: Object.freeze([x2, y2])}, o))};
+    const [x1, x2, y1, y2] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...ys) - 1, Math.max(...ys) + 1];
+    return Math.max(x2 - x1, y2 - y1) > 15 ? null : {repere: Object.freeze(Object.assign({de: Object.freeze([x1, y1]), a: Object.freeze([x2, y2]), serre: true}, o))};
   };
   // Le rayon d'un cercle : du centre au point, en largeur puis en hauteur.
   function acRayon(c) {
@@ -37908,9 +37908,9 @@
     if (!m) return null;
     const [a, b, x, y] = m.slice(1).map(z => Number(z.replace("−", "-")));
     if (a === x || b === y) return null;
-    const r = acRepere([a, x], [b, y], {points: [{x: a, y: b, nom: [{t: "C"}], ton: "bleu"}, {x, y, nom: [{t: "A"}], ton: "bleu"}], traits: [{de: [a, b], a: [x, y], ton: "bleu"}],
+    const r = acRepere([a, x], [b, y], {sansAxes: true, points: [{x: a, y: b, nom: [{t: "C"}], ton: "bleu", droite: a > x, bas: b < y}, {x, y, nom: [{t: "A"}], ton: "bleu", droite: x > a, bas: y < b}], traits: [{de: [a, b], a: [x, y], ton: "bleu"}],
       marches: [{de: [a, b], a: [x, y], avance: [{t: f(Math.abs(x - a))}], monte: [{t: f(Math.abs(y - b))}]}]});
-    return r && Object.assign(acPile("Repère", r), {masque: false});
+    return r && Object.assign(acPile("Quadrillage", r), {masque: false});
   }
   // Le taux de variation : la pente entre les deux points de la courbe.
   function acTaux(c) {
@@ -37918,7 +37918,7 @@
     if (!m || !/= 𝑥² ;/.test(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "))) return null;
     const [a, b] = [m[1], m[2]].map(z => Number(z.replace("−", "-")));
     if (Math.max(Math.abs(a), Math.abs(b)) > 3) return null;
-    const r = acRepere([-3, 3], [0, 9], {trace: Array.from({length: 61}, (_, i) => { const x = -3.05 + i * 6.1 / 60; return [x, x * x]; }), points: [{x: a, y: a * a, ton: "bleu"}, {x: b, y: b * b, ton: "bleu"}],
+    const r = acRepere([-3, 3], [0, 9], {ky: .5, trace: Array.from({length: 61}, (_, i) => { const x = -3.05 + i * 6.1 / 60; return [x, x * x]; }), points: [{x: a, y: a * a, ton: "bleu"}, {x: b, y: b * b, ton: "bleu"}],
       traits: [{de: [a, a * a], a: [b, b * b], ton: "bleu", droite: true}], marches: a * a === b * b ? [] : [{de: [a, a * a], a: [b, b * b], avance: [{t: `+ ${f(b - a)}`}], monte: [{t: signePlus(b * b - a * a)}]}]});
     return r && Object.assign(acPile("Courbe", r), {masque: false});
   }
@@ -37930,8 +37930,9 @@
     const s = m[5] === "+" ? 1 : -1;
     const [x, y] = [a + s * p, b + s * q];
     if (!x && !y) return null;
-    const r = acRepere([a, x], [b, y], {traits: [{de: [0, 0], a: [a, b], ton: "bleu", fleche: true}, {de: [a, b], a: [x, y], ton: "vert", fleche: true}, {de: [0, 0], a: [x, y], ton: "orange", fleche: true, pointille: true}]});
-    return r && Object.assign(acPile("Repère", r, acLigne("gris", {t: "u⃗", bleu: true}, s > 0 ? ", puis " : ", puis l’opposé de ", {t: "v⃗", vert: true})), {masque: false});
+    const tour = a * y - b * x > 0 ? -1 : 1; // (les noms, à l'extérieur du triangle)
+    const r = acRepere([0, a, x], [0, b, y], {traits: [{de: [0, 0], a: [a, b], ton: "bleu", fleche: true, cote: tour, nom: [{t: "u⃗"}]}, {de: [a, b], a: [x, y], ton: "vert", fleche: true, cote: tour, nom: [{t: s > 0 ? "v⃗" : "−v⃗"}]}, {de: [0, 0], a: [x, y], ton: "orange", fleche: true, pointille: true}]});
+    return r && Object.assign(acPile("Repère", r), {masque: false});
   }
   // Le cube : 5³ = 5 × 5 × 5, deux facteurs d'abord.
   const acCube = c => (c.forme === "cube" && c.donnees.n !== 10 ? Object.assign(puissanceGroupee(c.donnees.n, 3), {masque: true, trouves: 0}) : null);
