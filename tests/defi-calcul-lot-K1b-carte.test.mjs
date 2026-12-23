@@ -297,8 +297,14 @@ test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui fini
       assert.match(espaces(tire.ecris.consigne), /^\d+ \+ 9 = \d+ \+ 10 − 1$/);
     }
   });
-  // Les autres niveaux d'« ajouter 9 » (+ 19, + 8…) et « retirer 9 » ne changent pas d'outil.
-  ["A5-2", "A5-3", "A6-1"].forEach(cle => vivier(cle).forEach(c => assert.notEqual(CORE.aideDe(c).outil, "tableau-rang", `${cle} ${c.texte}`)));
+  // Les autres niveaux (+ 19, + 8…, − 9). Lot « aides du programme »,
+  // 23/12/2026, planche validée par Gwenaël : le tableau seulement quand on
+  // ajoute ou retire des unités seules sans passer la dizaine (7 421 + 8).
+  ["A5-2", "A5-3", "A6-1"].forEach(cle => vivier(cle).forEach(c => {
+    const {n, a} = c.donnees;
+    const seules = a < 10 && (cle[1] === "6" ? n % 10 >= a : n % 10 + a < 10);
+    assert.equal(CORE.aideDe(c).outil === "tableau-rang", seules, `${cle} ${c.texte}`);
+  }));
 });
 
 // ------------------------------------------------------------ les fractions du CE1
