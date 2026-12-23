@@ -87,7 +87,7 @@ test("Fraction : entier et reste : la boîte du reste n'arrive qu'à la dernièr
 test("la page recopie la case tapée dans le « ? » du dessin ; cache et VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /function majMiroirs\(morceaux, status\)/);
-  assert.match(page, /majMiroirs\(morceaux, status\);\n\s*(?:majCaseTape\(status\);\n\s*)?ajusterCalcul\(\);/); // (lot « les fractions, une case à la fois » : la case du dessin aussi)
+  assert.match(page, /majMiroirs\(.*\bmorceaux, status\);\n\s*(?:majCaseTape\(status\);\n\s*)?ajusterCalcul\(\);/); // (lot « les fractions, une case à la fois » : la case du dessin aussi)
   assert.match(page, /defi_calcul_core\.js\?v=20261223-30/);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-correct/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));

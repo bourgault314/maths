@@ -121,7 +121,7 @@ test("les lignes à compléter : 90 étoiles, jamais la réponse avant la derni�
     const n = lignes.etapes.length;
     assert.ok(n >= 2 && n <= 5, `${cle} ${calcul.texte} : ${n}`);
     assert.equal(lignes.dessins.length, n + 1, `${cle} ${calcul.texte}`);
-    if (!calcul.attendus && lignes.etapes[n - 1].texte === calcul.texte) assert.notEqual(Number(lignes.etapes[n - 2].reponse), Number(calcul.reponse), `${cle} ${calcul.texte} : la réponse demandée deux fois`);
+    if (!calcul.attendus && !calcul.choix /* (une réponse à choisir est un code, 3 pour « > ») */ && lignes.etapes[n - 1].texte === calcul.texte) assert.notEqual(Number(lignes.etapes[n - 2].reponse), Number(calcul.reponse), `${cle} ${calcul.texte} : la réponse demandée deux fois`);
   }
   for (const cle of ["D6-1", "R2-1", "F9-1", "M3-1", "N1-3"]) assert.ok(avec.has(cle), cle);
   // (Leur dessin écrit déjà le milieu du calcul.)

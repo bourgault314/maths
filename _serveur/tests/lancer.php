@@ -11659,8 +11659,9 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     // (Lot « la première » : la référence pèse 44 759 octets en version 29 ; la clé inconnue en fait 57 000.)
     // (Lot « le carnet de l'année » : 46 124 octets en version 30 ; la clé inconnue en fait 55 500.)
     // (Lot « les types de J'apprends » : 50 447 octets en version 34 ; la clé inconnue en fait 51 000.)
+    // (Version 35 : 52 928 octets ; la clé inconnue en fait 48 500.)
     $leger = $moins;
-    $leger['bourre'] = str_repeat('x', 51500);
+    $leger['bourre'] = str_repeat('x', 48500);
     vrai(strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) > 100000 && strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) < 103000, 'ensemble, au-dessus des 100 000 octets, sous les 104 000 du corps');
     $w = ecrire($code, $leger, $revision, 'defi-calcul');
     egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);

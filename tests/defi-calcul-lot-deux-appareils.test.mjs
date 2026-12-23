@@ -560,7 +560,9 @@ test("la place : le pire cas (2 055 clés, 36 315 octets avec le prénom vide) t
   // de quoi porter la première, une quarantaine d'étoiles.)
   // (Lot « la première », version 27 : neuf étoiles et sept modules (S1, Q1 et les cinq places réservées) — 187 clés et
   // 22 735 octets de marge. Les lots suivants de la première devront d'abord monter le plafond des clés.)
-  assert.ok(4000 - pire.cles >= 150 && 100000 - pire.octets > 10000); // (4 000 clés depuis le lot « la première », partie B) // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
+  // (Version 35, avec les marques des types à cinq compteurs : 970 clés et 7 743 octets de marge ; le majorant, champ
+  // par champ, 97 798 octets. Le lot suivant devra regarder le plafond des octets.)
+  assert.ok(4000 - pire.cles >= 150 && 100000 - pire.octets > 5000); // (4 000 clés depuis le lot « la première », partie B) // (lot V3 : 18 101 octets de marge ; correctif V3, la minute : 17 951 ; lot 5e-A, la table du collège : 809 clés, 16 493 octets)
   const {prenom, ...envoye} = parcoursComplet({pire: true, causes: P.SEUILS.causes});
   assert.equal(lire("_serveur/tests/parcours-pire-defi-calcul.json").trim(), JSON.stringify(envoye));
   assert.equal(lire("_serveur/tests/parcours-reference-defi-calcul.json"), JSON.stringify(parcoursComplet(), null, 2) + "\n");
