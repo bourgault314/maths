@@ -234,6 +234,29 @@ function phraseVraie(texte, calcul) {
   const t = blanc(texte);
   const nb = x => valeurDe(x);
   let m;
+  if (calcul.module === "H1") {
+    // (Lot « heures et durées » : tout en minutes — ou en secondes —, des deux côtés.)
+    const mots = {"une demi-heure": 30, "un quart d’heure": 15, "trois quarts d’heure": 45};
+    const lu = u => {
+      const x = blanc(u);
+      const n = v => Number(v.replace(",", "."));
+      let k;
+      if (mots[x]) return mots[x];
+      if ((k = /^([\d,]+) h(?: (\d+)(?: min)?)?$/.exec(x))) return 60 * n(k[1]) + Number(k[2] || 0);
+      if ((k = /^(\d+) min (\d+) s$/.exec(x))) return 60 * Number(k[1]) + Number(k[2]);
+      return (k = /^(\d+)(?: (?:min|s))?$/.exec(x)) ? Number(k[1]) : NaN;
+    };
+    if ((m = /^(\d+) (min|s|h) : (\d+) fois (60|24) \2$/.exec(t))) return Math.floor(Number(m[1]) / Number(m[4])) === Number(m[3]);
+    if ((m = /^(?:De )?(.+?)(?: à | → )(.+) : (.+)$/.exec(t))) return Math.abs(lu(m[2]) - lu(m[1]) - lu(m[3])) < 1e-9;
+    if ((m = /^(.+) ([+−]) (.+) = (.+)$/.exec(t))) {
+      // (« 8 + 37 = 45 min », « 4 + 1 = 5 h » : la même unité partout.)
+      const signe = m[2] === "+" ? 1 : -1;
+      const nus = /^\d+$/.test(m[1]) && /^\d+$/.test(m[3]);
+      return nus ? Number(m[1]) + signe * Number(m[3]) === parseInt(m[4], 10) : lu(m[1]) + signe * lu(m[3]) === lu(m[4]);
+    }
+    if ((m = /^(.+) = (.+)$/.exec(t))) return Math.abs(lu(m[1]) - lu(m[2])) < 1e-9;
+    return null;
+  }
   if ((m = /^Une part, c’est ([\d ,]+) (\S+)\.$/.exec(t)) && calcul.f3) return proches(nb(m[1]), calcul.f3.N / calcul.f3.d) && m[2] === calcul.f3.unite;
   // (Lot 7c, F4 : « Une part, c’est 50 g. », « 3/10 de 500 g, c’est 150 g. ».)
   if ((m = /^Une part, c’est ([\d ,]+) (\S+)\.$/.exec(t)) && calcul.f4) return proches(nb(m[1]), calcul.f4.N / calcul.f4.d) && m[2] === calcul.f4.unite;

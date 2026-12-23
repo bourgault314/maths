@@ -290,21 +290,21 @@ test("les 75 modules de la carte v3 : identifiants, paliers par niveau, ordre du
     // (Lot CP « Jusqu'à 20 » : « Doubles jusqu'à 10 » avant les presque-doubles, « Passer 10 avec 7 et 6 » après 9 et 8.)
     "A1-1", "A1-4", "A1-5", "A1-6", "A1-2", "M1-1", "A1-7", "A1-8", "A1-9", "A1-3", "A10-1", "A2-1", "A10-2", "A11-2", "M1-2", "M1-10", "A3-1", "A4-1", "A4-2", "A5-1", "M1-4",
     // Palier 2, le CE1 : 30 (lot V2 : les bases des tables juste avant leur étoile « dans tous les sens »).
-    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A5-6", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "M1-14", "A4-3", "F8-2", "M8-1", "N1-5", // (lot « les étoiles qui manquent »)
+    "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A5-6", "A6-1", "M1-3", "A2-3", "M4-7", "M4-8", "M2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "M1-14", "A4-3", "F8-2", "M8-1", "N1-5", "H1-1", "H1-2", // (lot « les étoiles qui manquent »)
     // Palier 3, le CE2 26
     "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12", "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "N1-6", "O1-1", "O2-1", "H1-3", "H1-4",
     // Palier 4, le CM1 (lot 7e-2 : F8-3 arrive du CM2, après F5-2 ; lot 7d : M11 arrive du CM2 ;
     // lot 6 « programmes 2 » : F6-2 neuf, F9-2 l'ancien F9-1) // (lot « la proportionnalité au CM1 et au CM2 » : P7-3 après M10-1)
-    "A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2", "N1-7", "N2-1", "N2-3", "O1-2", "O2-2",
+    "A2-4", "A6-3", "D1-1", "M2-2", "F2-1", "A3-3", "D2-1", "D3-1", "M7-1", "A7-3", "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1", "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3", "M12-1", "M11-2", "F9-2", "N1-7", "N2-1", "N2-3", "O1-2", "O2-2", "H1-5", "H1-6",
     // Palier 5, le CM2 (lot 6 « programmes 2 » : F6-3, F6-4, F9-3 les anciens F6-2, F6-3, F9-2 ; D9-1 après
     // la moitié aux centièmes ; lot C2 : F3-3 après la moitié des impairs, D8 en cinq niveaux)
-    "A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1", "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2", "P7-4", "M15-1", "M15-2",
+    "A5-4", "A6-4", "D2-2", "D3-2", "M3-3", "F2-2", "D8-1", "F3-3", "M13-1", "D1-3", "D2-3", "D3-3", "F1-2", "D6-1", "M7-3", "D4-2", "D5-1", "F4-1", "D6-2", "M13-2", "D8-2", "D8-3", "F6-3", "A3-4", "D4-3", "C1-2", "D7-1", "M10-2", "F6-4", "D8-4", "D8-5", "D9-1", "C3-3", "M12-2", "D9-2", "M13-3", "A9-1", "C1-3", "F11-1", "C4-1", "F9-3", "C4-2", "F4-2", "P7-4", "M15-1", "M15-2", "H1-7",
     // Palier 6, vers la 6e (lot 7c : F4-2 passe au CM2, à la fin du palier 5)
     // (Lot « la 6e complète » : dix étoiles neuves, chacune à sa place dans sa ligne.)
     // (Lot « les manques du collège » : N1-1, N2-2 en tête des décimaux, P7-1 en tête des pourcentages, F11-4 et M15-1 après F11-3.)
     "D2-4", "N1-1", "N2-4", "N2-2", "D5-2", "M9-1", "F1-3", "D10-1", "D6-3", "M10-3", "D11-1", "A9-2", "D10-2",
     "D7-2", "M12-3", "D14-1", "F11-2", "N1-8", "P7-1", "P1-1", "P1-4", "M9-2", "D7-3", "D12-1", "F11-3", "F11-4", "D16-1",
-    "P2-1", "F10-1", "M11-3", "D14-3", // (lot « Décimaux : un peu de tout » : D14-3 au bout de la 6e)
+    "P2-1", "F10-1", "M11-3", "D14-3", "H1-8", "H1-9", // (lot « Décimaux : un peu de tout » : D14-3 au bout de la 6e)
     // Palier 7, la 5e (lot 5e-A2) : « Relatifs : + et − » ; lot 5e-B1 : les
     // priorités, les carrés et les cubes, à tour de rôle.
     "R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2",
@@ -546,7 +546,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
 // différents (un fait dans ses écritures).
 const PETITES = { // (lot CP « Jusqu'à 20 » : A1-7 sans 7 + 4 ni 7 + 5, 12 calculs ; A1-9 « Passer 10 avec 7 et 6 », 8)
   "A1-1": 20, "A1-4": 33, "A1-5": 45, "A1-6": 27, "A1-2": 29, "A1-7": 12, "A1-8": 20, "A1-9": 8, "M1-1": 20, "M1-2": 20, "M1-10": 16, // (lot « réparations de l'audit » : A1-1 sans « + 0 », 20 calculs)
-  "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "H1-1": 18, "H1-8": 19, "M1-6": 16, "M1-13": 15, "P1-4": 22};
+  "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "H1-1": 18, "H1-8": 21, "M1-6": 16, "M1-13": 15, "P1-4": 22};
 test("générateurs : nombre de calculs, réponse recalculée, clés, déterminisme", seul(3, () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, niveau, cle}) => {
     const textes = new Map();
@@ -1265,8 +1265,8 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
     const sortes = CORE.sortesDe(`${fiche.id}-${niveau.n}`);
     // (Lot 3e-A : « Multiplier et diviser des puissances », quatre sortes et
     // son cas rare, « le résultat 0 », une sorte à part — cinq.)
-    // (Lot « heures et durées » : les deux étoiles par cœur n'ont que leurs faits, une seule sorte.)
-    if (["H1-1", "H1-8"].includes(`${fiche.id}-${niveau.n}`)) { assert.equal(sortes.length, 1); return; }
+    // (Lot « heures et durées » : les deux étoiles par cœur n'ont que leurs faits, en deux sortes : une durée, dans une durée.)
+    if (["H1-1", "H1-8"].includes(`${fiche.id}-${niveau.n}`)) { assert.equal(sortes.length, 2); return; }
     assert.ok(sortes.length >= 2 && sortes.length <= (["X7-3", "E1-4", "N2-2", "X1-3", "L2-5"].includes(`${fiche.id}-${niveau.n}`) ? 5 : 4), `${fiche.id}-${niveau.n} : ${sortes.length} sortes`);
     assert.ok(sortes.every(sorte => sorte.nom), `${fiche.id}-${niveau.n} : chaque sorte a un nom`);
   });

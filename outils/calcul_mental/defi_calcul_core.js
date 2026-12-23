@@ -32639,7 +32639,7 @@
   H1.niveaux = [hdNiveau({
     n: 1, nom: "Heures et minutes à savoir", palier: 2, parts: [1, 1],
     imposes: ["1 h = □ min"],
-    montre: "une demi-heure = □ min", ecris: "un quart d’heure = □ min",
+    montre: "une demi-heure = □ min", ecris: "1 h = □ min",
     consigne: "La grande aiguille fait un demi-tour.",
     bilan: "1 h = 60 min. Une demi-heure = 30 min. Un quart d’heure = 15 min. Trois quarts d’heure = 45 min. 1 jour = 24 h."
   }), hdNiveau({
