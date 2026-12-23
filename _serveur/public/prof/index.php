@@ -13482,7 +13482,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // fraction à la française.
   function ecrireCalculProf(parent, texte) {
     // (Un problème finit par sa question : pas de second « ? » après elle.)
-    const propre = String(texte || "").replace(/\?\s*□.*$/, "?").replace(/□/g, "?");
+    const propre = String(texte || "").replace(/([.?])\s*□.*$/, "$1").replace(/□/g, "?");
     // (Relecture Codex du lot « outil de classe » : « 1/1 000 » — les milliers groupés font partie du nombre.)
     const motif = /(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)\/(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)/g;
     let debut = 0;
