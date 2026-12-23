@@ -338,7 +338,7 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
   // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 12 549 octets de marge (lot « le jour validé » : 60 jours de travail au lieu de 14).
   const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const majorant = majorantParChamp();
-  assert.deepEqual(P.mesurer(majorant), {cles: 2814, octets: 88958} /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
+  assert.deepEqual(P.mesurer(majorant), {cles: 2917, octets: 92144} /* (lot « les types de J’apprends » : 2 814 et 88 958 avant) */ /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");

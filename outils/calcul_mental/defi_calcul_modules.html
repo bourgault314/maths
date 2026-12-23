@@ -7631,6 +7631,9 @@
       }
 
       // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
+      // Dans une phrase, « : » ne commence pas une ligne et « 5 > 4 » ne se
+      // coupe pas.
+      const lier = texte => String(texte).replace(/ ([:;?!»])/g, "\u00a0$1").replace(/ ([<>]) /g, "\u00a0$1\u00a0");
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
@@ -7736,7 +7739,7 @@
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
-        const dit = auCP ? "" : type.phrase || texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1");
+        const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
         // (Le dessin écrit déjà la méthode : elle ne se dit pas deux fois.)
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
@@ -7745,7 +7748,7 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          AIDES.ecrireTexte(phrase, dit);
+          AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
@@ -7992,7 +7995,7 @@
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
-        return erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
+        return lier(erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase);
       }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
@@ -12327,10 +12330,14 @@
           return {image: null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
-        const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        let image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        // (Le dessin est rempli : « Le signe du quotient ? » n'est plus une
+        // question ; le 2e carré ne sert que si le premier déborde.)
+        if (image && image.blocs) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
+        if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
-        return {image, texte: auCP ? "" : cause ? cause.texte : CORE.rappelDe(calcul) || ""};
+        return {image, texte: auCP ? "" : cause ? cause.texte : image && CORE.rappelDe(calcul, image.outil) || CORE.rappelDe(calcul) || ""};
       }
       function montrerErreur(serie, suivi, fin, rang, retour) {
         const erreurs = serie.reponses.filter(reponse => !reponse.juste);

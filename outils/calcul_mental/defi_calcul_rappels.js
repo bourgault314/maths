@@ -2597,6 +2597,8 @@ const AJUSTER = {
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
+  // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)
+  "C5-2": (t, p) => { const m = t.match(/^(\d+)² − (\d+)²/); return m ? `Différence de deux carrés : (${m[1]} − ${m[2]}) × (${m[1]} + ${m[2]}).` : p; },
   "A3-3": t => { const [a] = lireNombres(t), rond = parRangRond(t, false); return rond && a >= 100 && lireNombres(t)[1] % 100 === 0
     ? `${fmt(a)}, c’est ${H.pl(H.nc(a), "centaine", "centaines")}${a % 100 ? ` et ${H.pl(a % 100, "unité", "unités")}` : ""}. ${rond}`
     : rond && `${fmt(a)}, c’est ${H.pl(H.nd(a), "dizaine", "dizaines")}${a % 10 ? ` et ${H.pl(a % 10, "unité", "unités")}` : ""}. ${rond}`; },
@@ -2692,7 +2694,7 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
-const SELON_LE_CALCUL = new Set(["A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
 const RAPPELS_METHODE = {};
 for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.

@@ -2954,3 +2954,7 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) { order: 1; margin-top: auto; }
   body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) ~ .expression { margin-top: 0; }
 }
+/* Téléphone couché : trois choix dans un pavé étroit, « 100 000 » reste dans sa case. */
+@media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
+/* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
+@media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
