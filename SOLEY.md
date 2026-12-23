@@ -2752,6 +2752,9 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026 au soir, objets cachés complétés.** Le facteur de Mafate est passé entre les deux premiers îlets, sur un
+  sentier : à droite de Marla, il sortait de l'écran d'un téléphone. Le monde sous-marin a le sien : le trésor de La Buse,
+  pirate pendu à Saint-Paul en 1730, avec son message secret, posé au fond à gauche.
 - **23/12/2026 au soir, la carte « petite pépite de La Réunion »** (longue relecture de Gwenael). Volcan : cycle de
   4 minutes. La coulée avance par LOBES (`LOBES` dans ui.js) : elle descend vite la pente, ralentit sur le plat, chaque
   lobe gonfle, se couvre d'une peau noire fendue, puis refroidit (Gwenael : « ça va doucement, une coulée »). Randonneurs
