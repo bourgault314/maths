@@ -21,7 +21,8 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 // (Lot « des cases, plus de ? », 19/12 : un « ? » ou une case cherchée vide.)
-const points = svg => (svg.match(/>\?</g) || []).length + (svg.match(/data-cherche=""/g) || []).length;
+// (Règle de Gwenaël, 23/12 : la case cherchée porte son « ? » — une case et son « ? » comptent une fois.)
+const points = svg => Math.max((svg.match(/>\?</g) || []).length, (svg.match(/data-cherche=""/g) || []).length);
 const miroirs = svg => (svg.match(/class="dc-miroir" data-case="1"[^>]*>\??</g) || []).length;
 const calculs = cle => {
   const vus = new Map();

@@ -22,7 +22,8 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 // (Lot « des cases, plus de ? », 19/12 : un « ? » ou une case cherchée vide.)
-const points = svg => (svg.match(/>\?</g) || []).length + (svg.match(/data-cherche=""/g) || []).length;
+// (Règle de Gwenaël, 23/12 : la case cherchée porte son « ? » — une case et son « ? » comptent une fois.)
+const points = svg => Math.max((svg.match(/>\?</g) || []).length, (svg.match(/data-cherche=""/g) || []).length);
 const cases = svg => (svg.match(/class="dc-case-tape"/g) || []).length;
 const calculs = (cle, n = 12) => {
   const vus = new Map();
@@ -118,7 +119,8 @@ test("Additionner, soustraire : dénominateurs différents : le mur jusqu'à 12,
     const svgs = r.dessins.map(d => AIDES.dessinerImage(d));
     const noms = {2: "demis", 3: "tiers", 4: "quarts", 5: "cinquièmes", 6: "sixièmes", 10: "dixièmes", 12: "douzièmes"};
     [x.d, D, y.d].forEach(d => assert.match(svgs[0], new RegExp(`>${noms[d]}<`), `${c.texte} : le rang des ${noms[d]}`));
-    assert.equal(points(svgs[0]) + points(svgs[1]) + points(svgs[2]) + points(svgs[3]), 0, `${c.texte} : aucun « ? » dans le mur`);
+    // (Règle de Gwenaël, 23/12 : la case qui recopie la frappe porte « ? » — au plus un par dessin.)
+    svgs.slice(0, 4).forEach((svg, k) => assert.ok((svg.match(/>\?</g) || []).length <= 1, `${c.texte} : au plus un « ? » dans le mur (${k})`));
     assert.equal((svgs[1].match(/data-case="seul"/g) || []).length, 1);
     // (Lot « aides validées », A-3 : à la 2e question, sous le mur, la 1re
     // égalité avec son « × » — la question est en bas, dans la carte.)

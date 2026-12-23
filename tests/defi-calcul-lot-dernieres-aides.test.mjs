@@ -50,7 +50,7 @@ test("B : × 5 et × 50 — une bande, deux questions, la case du dessin recopie
       assert.equal(e.etapes[1].texte, c.texte);
       assert.ok(e.enBas);
       const svg0 = AIDES.dessinerImage(e.dessins[0]);
-      assert.match(svg0, /class="dc-miroir" data-case="seul" data-vide=""/, c.texte);
+      assert.match(svg0, /class="dc-miroir" data-case="seul" data-vide="\??"/, c.texte); // (règle du 23/12 : vide ou « ? »)
       dessins(e).forEach(d => assert.ok(points(AIDES.dessinerImage(d)) <= 1, `${c.texte} : un seul « ? »`));
       assert.match(AIDES.dessinerImage(e.revele), /la moitié de/);
     }

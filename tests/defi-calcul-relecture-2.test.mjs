@@ -47,12 +47,12 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
   assert.deepEqual(a.textes.map(espaces), ["3 + □ = 10", "4 + □ = 10", "10 = 8 + □"], "trois compléments, plus de somme");
   assert.equal(a.represente.outil, "deux-barres");
   // (Lot « des cases, plus de ? », 19/12 : la case cherchée vide.)
-  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)).filter(Boolean), ["10", "4"]);
+  assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.image)).filter(Boolean), ["10", "4", "?"]); // (règle du 23/12 : la case garde son « ? »)
   assert.ok(AIDES.dessinerImage(a.represente.image).includes("data-cherche"));
   assert.deepEqual(textesSvg(AIDES.dessinerImage(a.represente.solution.image)), ["10", "4", "6"]);
   // J'écris : un dessin par étape ; la case se remplit dès la 1re égalité.
   assert.equal(a.ecris.dessins.length, a.ecris.etapes.length + 1);
-  assert.ok(AIDES.dessinerImage(a.ecris.dessins[0]).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).includes("?"));
+  assert.ok(AIDES.dessinerImage(a.ecris.dessins[0]).includes("data-cherche") && textesSvg(AIDES.dessinerImage(a.ecris.dessins[0])).filter(t => t === "?").length === 1); // (règle du 23/12 : un seul « ? », dans la case)
   assert.ok(textesSvg(AIDES.dessinerImage(a.ecris.dessins[1])).includes("2"));
   // L'entraînement : les compléments en barres ; les sommes aussi depuis le
   // lot C4b (le tout « ? » en haut, les deux nombres dessous).

@@ -157,7 +157,7 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
   const e = CORE.dessinAEtapesDe(c);
   const tel = AIDES.dessinerImage(Object.assign({}, e.dessins[0], {deuxLignes: true}));
   assert.ok(textes(tel).filter(t => t === "—").length >= 6);
-  assert.ok(tel.includes('data-cherche=""') && !textes(tel).includes("?")); // (lot « les derniers ? » : une case vide)
+  assert.ok(tel.includes('data-cherche=""') && textes(tel).filter(t => t === "?").length === 1); // (lot « les derniers ? » : une case ; règle du 23/12 : son « ? »)
   assert.match(tel, /<path d="M[\d.]+ [\d.]+ L/, "la flèche qui descend de 5 × 2 à 6 × 2");
   assert.match(tel, /aria-label="Bande de la table de 2 à remplir : 6 × 2, un nombre à trouver\."/);
   const pc = AIDES.dessinerImage(e.dessins[1]);

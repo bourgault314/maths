@@ -77,7 +77,7 @@ test("l'escalier caché : un seul « ? », plus d'étiquette sous les accolades,
       const svg = AIDES.dessinerImage(image);
       const ts = textes(svg);
       // (Lot « des cases, plus de ? », 19/12 : la case cherchée est vide.)
-      assert.equal(ts.filter(t => t === "?").length, 0, `${cle} ${calcul.texte}`);
+      assert.equal(ts.filter(t => t === "?").length, 1, `${cle} ${calcul.texte}`); // (règle du 23/12 : la case garde son « ? », un seul)
       assert.equal((svg.match(/data-cherche=""/g) || []).length, 1, `${cle} ${calcul.texte}`);
       // (L'ancienne accolade portait une étiquette arrondie de 30 de haut.)
       assert.ok(!/height="30"/.test(svg), `${cle} ${calcul.texte} : une étiquette sous une accolade`);

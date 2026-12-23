@@ -316,7 +316,8 @@ test("les aides : un seul « ? » (celui de la réponse), la correction écrit t
     // (Lot 9 « les quatre aides » : F11-4, une seule barre — une case, plus de « ? ».)
     if (cle === "F11-4") {
       assert.equal((svg.match(/data-cherche/g) || []).length, 1, `${c.texte} : une seule case à remplir`);
-      assert.ok(!vus.join(" ").includes("?"), `${c.texte} : pas de « ? » (${vus.join(" | ")})`);
+      // (Règle de Gwenaël, 23/12 : la case garde son « ? », un seul.)
+      assert.equal(vus.filter(t => t === "?").length, 1, `${c.texte} : un seul « ? », dans la case (${vus.join(" | ")})`);
     } else if (cle !== "M15-1") {
       const marques = vus.join(" ").match(/[?□]/g) || []; // (lot « les derniers ? » : ou « □ »)
       // (« … : le plus près ? », « Le premier nombre des deux lignes : ? »
@@ -414,7 +415,7 @@ test("J'écris : rien de ce qu'une étape cherche n'est écrit avant elle ; l'ai
     const dessin = AIDES.dessinerImage(CORE.niveauDe(cle).module.aide(c));
     const aide = textes(dessin).replace(/(dans\s+\S+|le\s+plus\s+près)\s*\?/g, "");
     // (Lot 9, F11-4 : la case vide de la barre tient lieu de « ? ».)
-    const q = (aide.match(/[?□]/g) || []).length + (cle === "F11-4" ? (dessin.match(/data-cherche/g) || []).length : 0);
+    const q = (aide.match(/[?□]/g) || []).length; // (règle du 23/12 : la case de F11-4 porte son « ? »)
     assert.ok(q === 1 || (cle === "P7-2" && q === 2 && /Combien\s+de\s+fois/.test(aide)), `${cle} ${c.texte} : ${q} « ? » dans l'aide`);
   }));
 });

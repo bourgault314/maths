@@ -193,7 +193,7 @@ test("J'écris : les morceaux attendus, module par module", () => {
   const d2 = ecris("D2-1").dessins;
   assert.deepEqual(d2.map(d => d.trouves.filter(r => r >= -1 && r <= 2)), [[], [2, 1, 0, -1]]);
   // (Lot « des cases, plus de ? », 19/12 : quatre cases vides, plus de « ? ».)
-  assert.equal((AIDES.dessinerImage(d2[0]).match(/>\?</g) || []).length, 0);
+  assert.equal((AIDES.dessinerImage(d2[0]).match(/>\?</g) || []).length, 4); // (règle du 23/12 : chaque chiffre à trouver du nombre, « ? », comme avant le 19/12)
   assert.equal((AIDES.dessinerImage(d2[0]).match(/stroke="#0755b8" stroke-width="(2|3)"[^>]*\/>(?!<text)/g) || []).length >= 4, true);
   assert.equal((AIDES.dessinerImage(d2[1]).match(/>\?</g) || []).length, 0);
   // D2-3 (lot 3b : × 100, comme la leçon) : 4,5 × 100 = 450, le zéro avec le reste.
@@ -214,7 +214,8 @@ test("J'écris : les morceaux attendus, module par module", () => {
   const m2 = ecris("M2-2").dessins.map(AIDES.dessinerImage);
   assert.match(m2[0], /× 1\u00a0?000|× 1 000/);
   // (Lot « des cases, plus de ? », 19/12 : des cases vides, plus de « ? ».)
-  assert.doesNotMatch(m2[0], />\?</);
+  // (Règle du 23/12 : la case garde son « ? », comme dans la leçon C4c.)
+  assert.match(m2[0], />\?</);
   assert.doesNotMatch(m2[0], /y="155"[^>]*>4</, "le 4 du bas n'est pas écrit");
   assert.doesNotMatch(m2[1], />\?</);
 });

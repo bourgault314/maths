@@ -207,7 +207,8 @@ test("3. « Doubles et moitiés en découpant » : la moitié annoncée, son des
   const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => espaces(m[1]));
   const annonce = textes(AIDES.dessinerImage(CORE.aideDe(calcul, {nouveau: true})));
   // (Lot « des cases, plus de ? », 19/12 : sous l'accolade, une case vide, plus de « ? ».)
-  assert.ok(AIDES.dessinerImage(CORE.aideDe(calcul, {nouveau: true})).includes("data-cherche") && !annonce.includes("?"), calcul.texte);
+  // (Règle de Gwenaël, 23/12 : la case garde un seul « ? ».)
+  assert.ok(AIDES.dessinerImage(CORE.aideDe(calcul, {nouveau: true})).includes("data-cherche") && annonce.filter(t => t === "?").length === 1, calcul.texte);
   [String(n), String(d), String(u), String(d / 2), String(u / 2)].forEach(x => assert.ok(annonce.includes(x), `${calcul.texte} : ${x} sur le dessin de l'annonce (${annonce})`));
   assert.ok(!annonce.includes(String(n / 2)), `${calcul.texte} : la réponse n'est pas sur le dessin`);
   // Sans annonce : le dessin habituel, les moitiés à trouver.

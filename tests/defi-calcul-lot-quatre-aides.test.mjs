@@ -29,7 +29,10 @@ const calculDe = (cle, texte) => {
 const svg = image => espaces(AIDES.dessinerImage(image));
 const textes = s => [...s.matchAll(/>([^<]*)</g)].map(m => m[1]).filter(t => t.trim());
 const compte = (s, r) => (s.match(r) || []).length;
-const sansPoint = (s, ou) => assert.ok(!textes(s).some(t => t.includes("?")), `${ou} : une case, pas de « ? »`);
+// (Règle de Gwenaël, 23/12 : la case cherchée garde son « ? », qui se
+// remplit pendant la frappe — un « ? » par case cherchée, au plus, et
+// jamais de « □ » dans le dessin.)
+const sansPoint = (s, ou) => assert.ok(!textes(s).some(t => t.includes("□")) && textes(s).filter(t => t.includes("?")).length <= Math.max(1, (s.match(/data-cherche/g) || []).length), `${ou} : un « ? » par case, pas plus`);
 
 test("E1-3 : les taches à toucher de chaque côté, puis les flèches", () => {
   const calculs = tirage("E1-3");

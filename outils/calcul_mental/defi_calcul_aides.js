@@ -10373,29 +10373,50 @@
   // Règle de Gwenaël (23/12) : la case vide, c'est là où l'élève tape ;
   // dans le dessin, ce qui est cherché garde son « ? », qui se remplit
   // pendant la frappe (la case miroir revient à « ? » quand on efface).
-  // Un seul endroit pour tous les dessins : la case cherchée
-  // (`data-cherche`) reçoit « ? », un « □ » écrit redevient « ? ».
+  // Un seul endroit pour tous les dessins :
+  //  - un « □ » écrit redevient « ? » ;
+  //  - les cases miroirs vides (la même valeur, ex. les 7 parts d'une
+  //    barre) : « ? » dans celle de la case cherchée (après `data-cherche`),
+  //    sinon dans la première ; les autres se remplissent à la frappe ;
+  //  - sans case miroir, la première case cherchée vide reçoit « ? », et
+  //    ses voisines collées sur la même ligne (les chiffres d'un même
+  //    nombre, les cases d'un même tableau) ; les cases plus loin (le saut
+  //    suivant, la question d'après) restent vides : jamais deux « ? » de
+  //    questions différentes.
+  const FEUILLE_CHERCHEE = /(<rect data-cherche=""[^>]*\/>)?<(text|tspan)((?:\s[^>]*)?)>([^<]*)<\/\2>/g;
+  const estMiroirSeul = attributs => /class="dc-miroir"/.test(attributs) && /data-case="seul"/.test(attributs);
   function pointsDansLeDessin(dessin) {
-    const svg = dessin
-      .replace(/<(text|tspan)((?:\s[^>]*)?)>([^<]*)<\/\1>/g, (tout, balise, attributs, texte) => {
-        const seul = /class="dc-miroir"/.test(attributs) && /data-case="seul"/.test(attributs);
-        if (seul && /^□?$/.test(texte)) return `<${balise}${attributs.replace(/data-vide="□?"/, 'data-vide="?"')}>?</${balise}>`;
-        if (/class="[^"]*dc-miroir/.test(attributs) || /class="[^"]*dc-tf-a-remplir/.test(attributs)) return tout;
-        return texte.includes("□") ? `<${balise}${attributs}>${texte.replace(/□/g, "?")}</${balise}>` : tout;
-      });
-    // Une case cherchée vide reçoit « ? » seulement si le dessin n'a pas
-    // déjà son « ? » (la case miroir de la question en cours) : jamais
-    // deux « ? » à la fois ; les cases des questions suivantes restent
-    // vides.
+    const miroirs = [...dessin.matchAll(FEUILLE_CHERCHEE)].filter(m => estMiroirSeul(m[3]) && /^□?$/.test(m[4]));
+    const avecPoint = new Set((miroirs.some(m => m[1]) ? miroirs.filter(m => m[1]) : miroirs.slice(0, 1)).map(m => m.index));
+    let svg = dessin
+      .replace(FEUILLE_CHERCHEE, (tout, rect = "", balise, attributs, texte, position) => {
+        if (!estMiroirSeul(attributs) || !/^□?$/.test(texte)) return tout;
+        const point = avecPoint.has(position) ? "?" : "";
+        return `${rect}<${balise}${attributs.replace(/data-vide="□?"/, `data-vide="${point}"`)}>${point}</${balise}>`;
+      })
+      .replace(/data-vide="□"/g, 'data-vide="?"')
+      .replace(/>([^<>]*□[^<>]*)</g, (tout, texte) => `>${texte.replace(/□/g, "?")}<`);
     if (/>\?<\/(text|tspan)>/.test(svg)) return svg;
-    return svg
-      .replace(/(<rect data-cherche=""([^>]*)\/>)(<text\b[^>]*>)?(<\/text>)?/g, (tout, rect, attributs, texte, fin) => {
-        if (texte && fin) return `${rect}${texte}?</text>`;
-        if (texte) return tout;
-        const val = nom => Number((attributs.match(new RegExp(` ${nom}="([-\\d.]+)"`)) || [])[1] || 0);
-        const h = val("height"), taille = Math.min(20, h * .6);
-        return `${rect}<text x="${(val("x") + val("width") / 2).toFixed(1)}" y="${(val("y") + h / 2 + taille * .36).toFixed(1)}" text-anchor="middle" font-size="${taille.toFixed(1)}" font-weight="700" fill="#0755b8">?</text>`;
-      });
+    // Les cases cherchées encore vides : la première et ses voisines collées.
+    const nombre = (attributs, nom) => Number((attributs.match(new RegExp(` ${nom}="([-\\d.]+)"`)) || [])[1] || 0);
+    const cases = [...svg.matchAll(/<rect data-cherche=""([^>]*)\/>(<text\b(?![^>]*data-case="seul")[^>]*><\/text>|(?!<text))/g)];
+    if (!cases.length) return svg;
+    const boite = m => ({x: nombre(m[1], "x"), y: nombre(m[1], "y"), l: nombre(m[1], "width"), h: nombre(m[1], "height")});
+    const choisies = new Set([cases[0].index]);
+    for (let k = 1, avant = boite(cases[0]); k < cases.length; k += 1) {
+      const b = boite(cases[k]);
+      if (Math.abs(b.y - avant.y) > 1 || Math.abs(b.h - avant.h) > 1 || b.x - (avant.x + avant.l) > 12 || b.x < avant.x) break;
+      choisies.add(cases[k].index);
+      avant = b;
+    }
+    return svg.replace(/<rect data-cherche=""([^>]*)\/>(<text\b(?![^>]*data-case="seul")[^>]*><\/text>|(?!<text))/g, (tout, attributs, texte, position) => {
+      if (!choisies.has(position)) return tout;
+      const rect = tout.slice(0, tout.length - texte.length);
+      if (texte) return `${rect}${texte.replace(/data-vide=""/, 'data-vide="?"').replace("></text>", ">?</text>")}`;
+      const b = {x: nombre(attributs, "x"), y: nombre(attributs, "y"), l: nombre(attributs, "width"), h: nombre(attributs, "height")};
+      const taille = Math.min(20, b.h * .6);
+      return `${rect}<text x="${(b.x + b.l / 2).toFixed(1)}" y="${(b.y + b.h / 2 + taille * .36).toFixed(1)}" text-anchor="middle" font-size="${taille.toFixed(1)}" font-weight="700" fill="#0755b8">?</text>`;
+    });
   }
   // Le dessin avant la règle du « ? » : ses cases cherchées, vides
   // (`data-cherche`), et ses cases miroirs (les tests des cases).
