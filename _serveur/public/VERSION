@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot soley-serveur-fin
+lot defi-calcul-lot-imprimer-ma-classe
 genere_le 2026-12-23
 fichiers 87
 manifeste 7f68d2a2c14a9ff31e61bf8323d3a4a212f172d7e64373f3938c7fe3af6a93f2
