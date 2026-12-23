@@ -1550,6 +1550,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
       } else if (fiche.id === "A5" ?c.donnees.n + c.donnees.a <= 100 : fiche.id === "A6" ? c.donnees.n <= 100 : fiche.id === "A2" ? c.donnees.cible <= 100 : Math.max(c.donnees.n, c.donnees.m) <= 100) {
         assert.equal(m.outil, "perles", `${cle} : ${c.texte}`);
         const etats = AIDES.etatsDe(m.depart);
+        // (Lot « faisable de tête », 23/12 : 93 − 79 part de 79 et avance jusqu'à 93, comme la droite ; le total est 93.)
+        const avance = cle === "A7-2" && c.donnees.d < 0 && etats.reduce((s, v) => s + v, 0) === -c.donnees.d;
         m.gestes.forEach(geste => {
           const attendu = AIDES.gesteAttendu(etats, geste);
           assert.ok(attendu.rangees.length >= 1, `${cle} : ${c.texte} — le geste ${geste} a une rangée`);
@@ -1557,7 +1559,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
           etats[attendu.rangees[0]] += attendu.ecart;
           assert.ok(etats[attendu.rangees[0]] >= 0 && etats[attendu.rangees[0]] <= 10, `${cle} : ${c.texte} — la rangée garde de 0 à 10 perles`);
         });
-        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : c.forme === "retire" ? Number(c.texte.split("=")[1]) /* (« 14 − □ = 9 » : on enlève jusqu’à 9) */ : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
+        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : avance ? c.donnees.n : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
       } else {
         assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
@@ -1706,7 +1708,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       // nombre jusqu'à 20 — « moitié de 18 = moitié de 10 + moitié de 8 » ;
       // le double d'un seul morceau, 40 + 40.)
       if (cle === "M1-14") { // (Lot « les étoiles qui manquent » : le double d'abord, puis une moitié, et 25.)
-        assert.equal(consigne, "moitié de 26 = 20 ÷ 2 + 6 ÷ 2");
+        assert.equal(consigne, "moitié de 26 = moitié de 20 + moitié de 6");
         assert.equal(a.autre.calcul.replace(/[\u202f\u00a0]/g, " "), "3 × 25 = 75 ; 4 × 25 = 100");
         return;
       }
@@ -2069,7 +2071,7 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     if (cle === "A10-3") assert.ok(tires.some(c => c.donnees.m >= 1000), "A10-3 : 996 + 7 aussi");
     if (cle === "A11-3") assert.ok(tires.some(c => c.donnees.n >= 1000), "A11-3 : 1 002 − 7 aussi");
     if (cle === "A11-4") assert.ok(tires.some(c => c.donnees.n % 10 === 0) && tires.some(c => c.donnees.n < 100) && tires.some(c => c.donnees.n > 100 && c.donnees.n % 10), "A11-4 : 730 − 4, 45 − 8, 866 − 8");
-    if (cle === "M1-9") assert.ok([50, 70, 90, 58, 470].every(n => tires.some(c => c.donnees.n === n)), "M1-9 : les moitiés de 50, 70, 90 ; 58 ; 470");
+    if (cle === "M1-9") assert.ok([50, 70, 90, 58, 450].every(n => tires.some(c => c.donnees.n === n)), "M1-9 : les moitiés de 50, 70, 90 ; 58 ; 450") /* (470 est imposé ; il n'est plus tiré en « ÷ 2 ») */;
   });
   const NEUF = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   ["A1", "A10", "A11", "M1"].forEach(id => NEUF.filter(a => contenus[`${id}-${a}`]).forEach(a => NEUF.filter(b => b > a && contenus[`${id}-${b}`]).forEach(b => {
@@ -2485,7 +2487,7 @@ test("modules lot 3 : les erreurs connues, reconnues avec leur phrase, sans la r
     ["M6-1", "4 × 38 = □", 76, 1], ["M6-1", "4 × 38 = □", 304, 2], ["M6-1", "4 × 38 = □", 42, 3],
     ["M6-2", "8 × 26 = □", 52, 1], ["M6-2", "8 × 26 = □", 104, 1], ["M6-2", "8 × 26 = □", 416, 2],
     ["M8-1", "6 × 14 = □", 60, 1], ["M8-1", "6 × 14 = □", 64, 2], ["M8-2", "6 × 47 = □", 240, 1], ["M8-2", "6 × 47 = □", 247, 2], ["M8-2", "6 × 47 = □", 66, 3],
-    ["M8-3", "12 × 42 = □", 420, 1], ["M8-3", "12 × 42 = □", 422, 2]
+    ["M8-3", "12 × 34 = □", 340, 1], ["M8-3", "12 × 34 = □", 342, 2]
   ];
   cas.forEach(([cle, texte, reponse, cause]) => {
     const c = trouver(cle, texte);

@@ -71,6 +71,20 @@
     ];
   }
 
+  // Développer deux parenthèses : les bords, puis les 𝑥², les 𝑥, les 1.
+  function developperDeux(image) {
+    const [a, b] = image.haut;
+    const [c, d] = image.gauche;
+    const fois = (n, m, unite) => `${unite ? enX(n) : ecrit(n)} × ${unite === 2 ? enX(m) : par(m)}`;
+    const etat = vues => avec(image, {masque: true, donne: false, vues});
+    return [
+      {image: etat(0), phrase: `${enX(c)} ${suite(d)} à gauche, ${enX(a)} ${suite(b)} en haut.`, vus: 0},
+      {image: etat(1), phrase: `${fois(c, a, 2)} = ${a * c === 1 ? "" : a * c}${X}².`, vus: 1},
+      {image: etat(2), phrase: `Les ${X} ensemble : ${enX(c * b)} ${d * a < 0 ? "−" : "+"} ${enX(Math.abs(d * a))} = ${enX(c * b + d * a)}.`, vus: 2},
+      {image: avec(image), phrase: `Les nombres : ${ecrit(d)} × ${par(b)} = ${ecrit(b * d)}.`, vus: 3}
+    ];
+  }
+
   // Factoriser : les tuiles en vrac, rangées en k rangées pareilles, puis
   // une rangée se lit en haut.
   function factoriser(image) {
@@ -82,13 +96,116 @@
     ];
   }
 
+  // Les tuiles dans une pile (𝑥 + 𝑥 ou 𝑥 × 𝑥, réduire des 𝑥², factoriser
+  // avec 𝑥) : les mêmes gestes, avec des 𝑥² carrés. La dernière étape garde
+  // les lignes du dessin que le calcul du haut n'écrit pas déjà.
+  function pile(image) {
+    const familles = image.blocs.filter(b => b.tuiles).map(b => b.tuiles);
+    const {aire} = image.blocs.find(b => b.aire) || {};
+    if (!familles.length && !aire) return null;
+    const lignes = image.blocs.filter(b => b.ligne && b.ton === "bleu");
+    const combien = lignes.length;
+    const reste = image.blocs.filter(b => b.ligne && b.ton !== "bleu");
+    const fin = image.blocs.filter(b => !lignes.includes(b));
+    const avecBlocs = blocs => Object.freeze(Object.assign({}, image, {blocs}));
+    const pendant = blocs => avecBlocs(blocs.concat(reste.map(b => Object.assign({}, b, {vide: true}))));
+    const terme = (n, nom) => `${n < 0 ? "−" : ""}${Math.abs(n) === 1 ? "" : Math.abs(n)}${nom}`;
+    const tuiles = (n, nom) => `${n} tuile${n > 1 ? "s" : ""} ${nom}`;
+    if (aire) {
+      const {a, b, nom} = aire;
+      if (!b) return [
+        {image: pendant([{aire: Object.assign({}, aire, {cache: 0, cherche: "dedans"})}]), phrase: `${nom} en haut, ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `Dedans, il y a un carré : c’est ${nom}².`, vus: combien}
+      ];
+      return [
+        {image: pendant([{aire: Object.assign({}, aire, {vrac: true})}]), phrase: `J’ai ${tuiles(a, `${nom}²`)} et ${tuiles(Math.abs(b), terme(Math.sign(b), nom))}.`, vus: 0},
+        {image: pendant([{aire: Object.assign({}, aire, {cherche: "haut"})}]), phrase: `Je les range en rectangle, avec ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `En haut, je lis ${terme(a, nom)} ${suite(b)}.`, vus: combien}
+      ];
+    }
+    const total = f => f.termes.reduce((n, t) => n + (t || 0), 0);
+    const nombreDe = f => f.termes.reduce((n, t) => n + Math.abs(t || 0), 0);
+    if (familles.length === 1 && nombreDe(familles[0]) < 2) return null;
+    const paires = familles.filter(f => f.termes.some(t => t > 0) && f.termes.some(t => t < 0));
+    const noms = familles.map(f => f.nom);
+    const resultat = familles.map((f, i) => (i ? `${total(f) < 0 ? "−" : "+"} ${terme(Math.abs(total(f)), f.nom)}` : terme(total(f), f.nom))).join(" ");
+    const unParUn = familles.length === 1 && familles[0].termes.filter(Boolean).length === 1;
+    const etapes = [{image: pendant([{enOrdre: {familles, unParUn}}]), phrase: unParUn ? `Je pose ${tuiles(nombreDe(familles[0]), noms[0])}.` : "Je pose les tuiles, dans l’ordre du calcul.", vus: 0}];
+    const ensemble = `Je mets les ${noms.join(" ensemble, et les ")} ensemble.`;
+    // (« ensemble » : plus d'écart entre 𝑥 et 3𝑥.)
+    const serres = blocs => blocs.map(b => (b.tuiles ? {tuiles: Object.assign({}, b.tuiles, {serre: true})} : b));
+    if (!paires.length) return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${ensemble} Il y a ${resultat}.`, vus: combien});
+    if (familles.length > 1) etapes.push({image: pendant(familles.map(f => ({tuiles: Object.assign({}, f, {sansPaires: true, serre: true})}))), phrase: ensemble, vus: 0});
+    const zero = paires.map(f => (paires.length > 1 ? `${f.nom} et −${f.nom} font 0.` : `Une tuile ${f.nom} et une tuile −${f.nom} font 0.`)).join(" ");
+    return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${zero} Il reste ${resultat}.`, vus: combien});
+  }
+
+  // Les jetons + et − (les phrases : contrôlées sur 6 400 calculs, dans les
+  // tests).
+  const signe = n => (n < 0 ? "−" : "+");
+  const jetons = n => `${Math.abs(n)} ${Math.abs(n) > 1 ? "jetons" : "jeton"} ${signe(n)}`;
+  const desPaires = n => (n > 1 ? `${n} paires` : "1 paire");
+  const reste = n => (n ? `Il reste ${jetons(n)}.` : "Il ne reste rien.");
+  const pose = (image, film) => Object.freeze(Object.assign({}, image, {film}));
+  function ajouterJetons(image) {
+    const {a, b} = image;
+    const debut = [{image: pose(image, "depart"), phrase: `J’ai ${jetons(a)}.`, vus: 0}];
+    if (a * b > 0) return debut.concat({image: pose(image, ""), phrase: `J’ajoute ${jetons(b)}. Que des ${signe(a)} : je les compte tous ensemble.`, vus: 1});
+    return debut.concat(
+      {image: pose(image, "ajoute"), phrase: `J’ajoute ${jetons(b)}.`, vus: 0},
+      {image: pose(image, "paires"), phrase: `Un + et un − font 0. ${desPaires(Math.min(Math.abs(a), Math.abs(b)))} : ça fait 0.`, vus: 0},
+      {image: pose(image, ""), phrase: reste(a + b), vus: 1});
+  }
+  function retirerJetons(image) {
+    const {depart, retire, paires} = image;
+    const n = Math.abs(retire);
+    const dispo = n - paires;
+    const suffit = !paires ? "J’en ai assez." : dispo ? `J’en ai seulement ${dispo} : il en manque ${paires}.` : "Je n’en ai pas !";
+    return [
+      {image: pose(image, "depart"), phrase: `J’ai ${jetons(depart)}.`, vus: 0},
+      {image: pose(image, "demande"), phrase: `Je veux retirer ${jetons(retire)}. ${suffit}`, vus: 0},
+      ...(paires ? [{image: pose(image, "paires"), phrase: `J’ajoute ${desPaires(paires)}. Une paire vaut 0 : rien ne change.`, vus: 0}] : []),
+      {image: pose(image, "retire"), phrase: `${paires ? "Maintenant, je peux retirer" : "Je retire"} ${n > 1 ? `les ${jetons(retire)}` : `le jeton ${signe(retire)}`}.`, vus: 0},
+      {image: pose(image, ""), phrase: `${reste(depart - retire)} Donc − (${signe(retire)}${n}), c’est ${signe(-retire)} ${n}.`, vus: 1}
+    ];
+  }
+  // Un produit de deux facteurs, un quotient : les signes d'abord.
+  function lesSignes(image) {
+    const quotient = Boolean(image.quotient);
+    if (image.paquets || (quotient ? false : image.facteurs.length !== 2 || image.facteurs.includes(null))) return null;
+    const nombres = quotient ? [image.produit, image.facteurs.find(v => v !== null)] : image.facteurs;
+    const n = nombres.filter(v => v < 0).length;
+    if (!n) return null;
+    const mot = quotient ? "nombre" : "facteur";
+    const etat = signes => Object.freeze(Object.assign({}, image, {masque: true, signes}));
+    return [
+      {image: etat(0), phrase: "Je regarde d’abord les signes.", vus: 0},
+      {image: etat(1), phrase: `${n} ${n > 1 ? `${mot}s négatifs` : `${mot} négatif`}, c’est ${n % 2 ? "impair" : "pair"} : le ${quotient ? "quotient" : "produit"} est ${n % 2 ? "négatif" : "positif"}.`, vus: 0},
+      {image, phrase: `Je calcule sans les signes : ${image.distance} = ${String(image.grandeur).replace(".", ",")}.${n % 2 ? " Je mets le − devant." : ""}`, vus: 1}
+    ];
+  }
+
+  function enEtapes(image) {
+    if (image && image.outil === "t3-pile" && Array.isArray(image.blocs)) {
+      const etapes = pile(image);
+      // (`cherche` : une place reste vide, à trouver à l'étape d'après.)
+      return etapes && etapes.map(({cherche, ...etape}) => Object.assign(etape, {image: Object.freeze(Object.assign({}, etape.image, cherche ? {masque: true, donne: false, trouves: 0} : {masque: false, donne: true}))}));
+    }
+    if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
+    if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
+    if (!image || image.outil !== "litteral") return null;
+    if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
+    if (image.sorte === "produit") return developperDeux(image);
+    if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
+    return null;
+  }
+  // (Le calcul écrit avec 𝑎, 𝑦 ou 𝑛 : les phrases aussi, comme le dessin.)
   function etapesDe(image) {
     // (Heures et durées : le noyau dit les étapes, avec les nombres du calcul.)
     if (image && image.film) return image.film;
-    if (!image || image.outil !== "litteral") return null;
-    if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
-    if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
-    return null;
+    const etapes = enEtapes(image);
+    if (!etapes || !image.lettre) return etapes;
+    return etapes.map(etape => Object.assign({}, etape, {phrase: etape.phrase.split(X).join(image.lettre)}));
   }
 
   // Un dessin qui se transforme sans pièces à déplacer : l'aiguille tourne, le
@@ -141,7 +258,7 @@
       const p = doc.createElement("p");
       p.className = "jap-phrase";
       // Une phrase par ligne ; un calcul ne se coupe pas.
-      etape.phrase.match(/[^.]+\./g).forEach(phrase => {
+      etape.phrase.match(/[^.!]+[.!]/g).forEach(phrase => {
         const span = doc.createElement("span");
         ecrire(span, phrase.trim().replace(/ (?=[+−×=])/g, "\u00a0").replace(/([+−×=]) (?=[\d(−𝑥])/gu, "$1\u00a0"));
         p.append(span, " ");
@@ -157,9 +274,9 @@
     const animer = (e, images, options) => { mouvements.push(e.animate(images, Object.assign({duration: DUREE, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards"}, options))); };
     const places = g => new Map([...g.querySelectorAll("[data-piece]")].map(e => {
       const m = g.transform.baseVal.consolidate().matrix;
-      const r = e.querySelector("rect");
-      const v = n => Number(r.getAttribute(n));
-      return [e.dataset.piece, {e, x: v("x") + m.e, y: v("y") + m.f, l: v("width"), h: v("height"), dit: e.textContent + r.getAttribute("fill")}];
+      const r = e.querySelector("rect, circle");
+      const v = n => Number(r.getAttribute(r.localName === "circle" ? `c${n}` : n));
+      return [e.dataset.piece, {e, x: v("x") + m.e, y: v("y") + m.f, dit: e.textContent + r.getAttribute("fill")}];
     }));
     const forme = e => e.outerHTML;
 

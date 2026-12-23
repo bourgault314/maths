@@ -57,7 +57,7 @@ test("les marques reviennent après l'envoi, et une valeur abîmée vaut « jama
 
 test("le compteur au bout : la marque reste juste et ne déborde pas sur le type d'à côté", () => {
   let p = P.creerParcours();
-  for (let i = 0; i < 90; i += 1) {
+  for (let i = 0; i < 1200; i += 1) {
     const marque = i % 2 ? "revoir" : "ok";
     p = marquer(p, {4: marque});
     assert.deepEqual(lues(p), [null, null, null, marque]);
@@ -83,10 +83,10 @@ test("étoile perdue : ses marques s'effacent, et une vieille copie ne les ramè
   Object.assign(tenue.modules.R3, {b: [2], e: [AUJ], d: ["2026-12-01"], w: [P.W_RANGS * 10]});
   const perdue = P.normaliserParcours(tenue, o);
   assert.deepEqual(lues(perdue), ["ok", "ok", null, null], "tenue : gardées");
-  Object.assign(perdue.modules.R3, {b: [0], e: [null], pe: [1], w: [P.W_RANGS * 20], m: [0]});
+  Object.assign(perdue.modules.R3, {b: [0], e: [null], pe: [1], w: [P.W_RANGS * 20], m: [P.MARQUES.base ** 4]});
   assert.deepEqual(lues(P.fusionner(tenue, perdue, o)), [null, null, null, null]);
   assert.deepEqual(lues(P.fusionner(perdue, tenue, o)), [null, null, null, null]);
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /function perdre\([\s\S]{0,700}ligne\.m\[index\] = 0;/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /function perdre\([\s\S]{0,700}ligne\.m\[index\] = nombreDe\(pertesDe\(ligne\.m\[index\]\) \+ 1, \[\]\);/);
 });
 
 test("le serveur connaît `m`, avec les bornes du moteur", () => {

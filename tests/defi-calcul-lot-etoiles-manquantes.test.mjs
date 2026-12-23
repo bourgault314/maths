@@ -188,3 +188,18 @@ test("le serveur garde les étoiles neuves, leurs marques et leurs erreurs (modu
   assert.deepEqual(MP.normaliserParcours(garde, {aujourdhui: J}), MP.normaliserParcours(envoye, {aujourdhui: J}));
   for (const cle of Object.keys(NEUVES)) { const [m, n] = cle.split("-"); assert.ok(garde.modules[m].b[n - 1] > 0, cle); }
 });
+
+test("« J'écris » : les étapes et la consigne ont la lettre du calcul, jamais 𝑥 à la place de 𝑎", () => {
+  let vus = 0;
+  for (const cle of ["E1-2", "L2-5", "L5-1", "L5-2", "L5-3", "E1-6", "L3-3"]) for (let g = 1; g <= 40; g += 1) {
+    const {calcul, ecris} = CORE.ecrisTire(cle, {graine: g});
+    const lettre = (calcul.texte.match(/[𝑎𝑦𝑛]/u) || [""])[0];
+    if (!lettre) continue;
+    vus += 1;
+    const dit = [ecris.consigne || "", ...ecris.etapes.map(e => e.texte)].join(" ");
+    assert.ok(!dit.includes("𝑥"), `${calcul.texte} : ${dit}`);
+  }
+  assert.ok(vus > 20, `${vus} calculs avec une autre lettre`);
+  const tire = CORE.ecrisTire("L5-1", {graine: 2, exclure: ["𝑎 × 𝑎 = □", "𝑦 × 𝑦 = □"]});
+  assert.equal(tire.calcul.texte, "𝑛 × 𝑛 = □");
+});

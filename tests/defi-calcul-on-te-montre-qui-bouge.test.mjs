@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 import {createRequire} from "node:module";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
 
 // Défi calcul, « On te montre » qui bouge (23/12/2026) : les étapes des
 // tuiles (réduire, développer, factoriser) et la page qui les joue.
@@ -11,7 +12,7 @@ import {createRequire} from "node:module";
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const exiger = createRequire(import.meta.url);
 const module = nom => exiger(join(racine, "outils/calcul_mental", nom));
-const CORE = module("defi_calcul_core.js");
+const CORE = enX(module("defi_calcul_core.js")); // (les tirages écrits en 𝑥)
 const AIDES = module("defi_calcul_aides.js");
 const TYPES = module("defi_calcul_types.js");
 const ANIMATIONS = module("defi_calcul_animations.js");
@@ -132,9 +133,78 @@ test("chaque type de ces étoiles montre un exemple qui se dessine en tuiles", (
   }
 });
 
+// Lot « les étoiles qui manquent » : 𝑥 + 𝑥 ou 𝑥 × 𝑥 (L5-1), réduire avec
+// des 𝑥² (L5-2), factoriser avec 𝑥 (L5-3) — les tuiles d'une pile.
+test("les tuiles dans une pile : deux ou trois étapes, aucune tuile perdue, la bonne réponse dite, la lettre du calcul", () => {
+  const AVEC_LETTRES = module("defi_calcul_core.js");
+  for (const cle of ["L5-1", "L5-2", "L5-3"]) {
+    let combien = 0;
+    for (let graine = 1; graine <= 40; graine += 1) for (const calcul of AVEC_LETTRES.genererTentative(cle, {graine})) {
+      const image = AVEC_LETTRES.autresFaconsDe(calcul).map(f => AVEC_LETTRES.imageDeFacon(calcul, f)).concat(AVEC_LETTRES.imageDe(calcul)).find(f => ANIMATIONS.etapesDe(f));
+      if (!image) continue;
+      combien += 1;
+      const etapes = ANIMATIONS.etapesDe(image);
+      const dessins = etapes.map(e => AIDES.dessinerImage(e.image));
+      assert.ok(etapes.length >= 2 && etapes.length <= 3, calcul.texte);
+      assert.equal(etapes[0].vus, 0, calcul.texte);
+      assert.equal(etapes.at(-1).vus, [].concat(calcul.reponse).length, calcul.texte);
+      etapes.forEach(e => assert.match(e.phrase, /^[^.]+\.( [^.]+\.)*$/, e.phrase));
+      const noms = pieces(dessins.at(-1));
+      assert.equal(new Set(noms).size, noms.length, calcul.texte);
+      dessins.forEach(svg => pieces(svg).forEach(nom => assert.ok(noms.includes(nom), `${calcul.texte} : ${nom}`)));
+      if (cle !== "L5-3") {
+        // Réduire : les mêmes tuiles à chaque étape, et la réponse dite à la fin.
+        if (!/×|carré/.test(calcul.texte)) assert.equal(new Set(dessins.map(svg => pieces(svg).length)).size, 1, calcul.texte);
+        const resultat = nettoyer(AVEC_LETTRES.reponseLisible(calcul, AVEC_LETTRES.reponseEcrite(calcul)));
+        assert.ok(nettoyer(etapes.at(-1).phrase).includes(resultat), `${calcul.texte} : ${etapes.at(-1).phrase}`);
+      }
+      const lettres = new Set(calcul.texte.match(/[𝑥𝑎𝑦𝑛]/gu));
+      (dessins.join("") + etapes.map(e => e.phrase).join("")).match(/[𝑥𝑎𝑦𝑛]/gu).forEach(l => assert.ok(lettres.has(l), `${calcul.texte} : ${l}`));
+      assert.doesNotMatch(dessins.join("") + etapes.map(e => e.phrase).join(""), /NaN|undefined|null/, calcul.texte);
+    }
+    assert.ok(combien > 100, `${cle} : ${combien}`);
+  }
+});
+
 test("la page charge le fichier avec la même version que les autres, et garde le boulier", () => {
   const version = nom => (page.match(new RegExp(`${nom}\\.js\\?v=([\\w-]+)`)) || [])[1];
   assert.ok(version("defi_calcul_animations"));
   assert.equal(version("defi_calcul_animations"), version("defi_calcul_types"));
   assert.match(page, /ANIMATIONS && !perles/);
+});
+
+// Les jetons : chaque étape rejouée avec de vrais jetons, pour tous les
+// entiers de −12 à 12.
+const jetonsDe = svg => {
+  const pieces2 = [...svg.matchAll(/<g data-piece="[^"]+"><circle[^>]*?( opacity="[^"]+")?\/><text[^>]*>([+−])<\/text><\/g>/g)];
+  const v = signe => pieces2.filter(m => m[2] === signe && !m[1]).length;
+  return {valeur: v("+") - v("−"), plus: v("+"), moins: v("−"), barres: pieces2.filter(m => m[1]).length};
+};
+test("les jetons : la valeur du dessin est juste à chaque étape", () => {
+  for (let a = -12; a <= 12; a += 1) {
+    for (let b = -12; b <= 12; b += 1) {
+      if (!a || !b) continue;
+      const plus = ANIMATIONS.etapesDe({outil: "jetons-relatifs", a, b, reste: a + b});
+      const vues = plus.map(e => jetonsDe(AIDES.dessinerImage(e.image)));
+      assert.equal(vues[0].valeur, a, `${a} + ${b}`);
+      vues.slice(1).forEach(v => assert.equal(v.valeur, a + b, `${a} + ${b}`));
+      const dispo = a * b > 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0;
+      const paires = Math.abs(b) - dispo;
+      const moins = ANIMATIONS.etapesDe({outil: "jetons-relatifs", soustraire: true, depart: a, retire: b, paires, reste: a - b});
+      const etats = moins.map(e => jetonsDe(AIDES.dessinerImage(e.image)));
+      assert.equal(moins.length, paires ? 5 : 4);
+      etats.slice(0, -2).forEach(v => assert.equal(v.valeur, a, `${a} − ${b} : rien ne change avant de retirer`));
+      etats.slice(-2).forEach(v => { assert.equal(v.valeur, a - b, `${a} − ${b}`); assert.equal(v.barres, Math.abs(b)); });
+      for (const e of [...plus, ...moins]) assert.doesNotMatch(e.phrase, /NaN|undefined|\b[01] jetons|\b1 paires/, e.phrase);
+      assert.match(moins.at(-1).phrase, a === b ? /^Il ne reste rien\./ : new RegExp(`^Il reste ${Math.abs(a - b)} jetons? ${a > b ? "\\+" : "−"}\\.`));
+    }
+  }
+});
+
+test("les jetons : le dessin fini est celui d'aujourd'hui", () => {
+  const nu = svg => svg.replace(/<\/?g[^>]*>/g, "");
+  for (const image of [{a: 5, b: -8, reste: -3}, {a: -7, b: -3, reste: -10}, {soustraire: true, depart: -4, retire: -7, paires: 3, reste: 3}, {soustraire: true, depart: 9, retire: 3, paires: 0, reste: 6}]) {
+    const complet = Object.assign({outil: "jetons-relatifs"}, image);
+    assert.equal(nu(AIDES.dessinerImage(ANIMATIONS.etapesDe(complet).at(-1).image)), nu(AIDES.dessinerImage(complet)));
+  }
 });

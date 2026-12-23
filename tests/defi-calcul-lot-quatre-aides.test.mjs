@@ -8,9 +8,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
 
 const require = createRequire(import.meta.url);
-const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const CORE = enX(require("../outils/calcul_mental/defi_calcul_core.js")); // (les tirages écrits en 𝑥)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const espaces = t => String(t).replace(/[\u00a0\u202f]/g, " ");
 const tirage = (cle, graines = 40) => {

@@ -204,9 +204,9 @@ test("« Recommencer à zéro » vide le carnet ; un parcours qui n'a qu'un carn
   assert.equal(P.estVide(P.creerParcours()), true);
 });
 
-test("la taille : le plus gros parcours tient sous le plafond du serveur (100 000 octets)", () => {
+test("la taille : le plus gros parcours tient sous le plafond du serveur (120 000 octets)", () => {
   const majorant = lire("_serveur/tests/parcours-majorant-defi-calcul.json").trim();
-  assert.ok(majorant.length < 100000, `${majorant.length} octets`);
+  assert.ok(majorant.length < 120000, `${majorant.length} octets`);
   assert.equal(JSON.parse(majorant).carnet.length, 1200);
   const pire = JSON.parse(lire("_serveur/tests/parcours-pire-defi-calcul.json"));
   assert.equal(pire.carnet.length, 1200);

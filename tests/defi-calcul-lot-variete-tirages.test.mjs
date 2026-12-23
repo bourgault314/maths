@@ -38,7 +38,7 @@ const tenter = (cle, g) => {
 // et le plus haut mesuré (200 « Je tente », graines 1 à 200) : le test
 // vérifie qu'elle n'y monte pas plus.
 const EXCEPTIONS = {
-  "M1-9": [138, "« Moitiés en découpant : avec 50, 70, 90 » : trois calculs, par définition"],
+  "M1-9": [146, "« Moitiés en découpant : avec 50, 70, 90 » : trois calculs, par définition, deux par « Je tente » : 133 sur 200 en moyenne (lot « faisable de tête » : 143 au plus, le tirage a changé, pas la règle)"],
   "X1-3": [120, "les cubes s'arrêtent à 6³ (règle 27) : cinq « □³ » seulement (lot « les mots du programme » : 105 avant, les cubes en mots prennent des places aux autres sortes)"],
   "F3-2": [40, "lot « les mots du programme » : les tiers en mots prennent des places, les huitièmes en chiffres reviennent un peu plus (34 sur 200 au plus mesuré)"],
   "F6-1": [103, "jusqu'à 12 parts (le CE2) : quinze égalités, et les petites fractions sont presque pareilles entre elles"],
@@ -103,6 +103,8 @@ const EXCEPTIONS = {
   "T1-1": [60, "« Degrés et radians » : les angles du cercle des valeurs remarquables (15°, 75°… en douzièmes), une vingtaine par sorte"],
   "T1-2": [130, "« Cosinus et sinus remarquables » : cos et sin de 0, π/6, π/4, π/3, π/2, une vingtaine de calculs en tout"],
   "T1-3": [100, "« Sur tout le cercle » : les angles du cercle trigonométrique, cos(π), sin(π)… reviennent souvent"],
+  // (Lot « les étoiles qui manquent » : une étoile de sens, peu de calculs par nature.)
+  "L5-1": [90, "« 𝑥 + 𝑥 ou 𝑥 × 𝑥 » : 𝑥 × 𝑥, 𝑎 × 𝑎, 𝑦 × 𝑦, 𝑛 × 𝑛 et rien d'autre dans leur sorte ; c'est l'idée de l'étoile, la lettre change"],
   "W1-2": [60, "« Avec l'angle » : les angles remarquables et des normes jusqu'à 12, ‖u⃗‖ = ‖v⃗‖ revient"]
 };
 
@@ -161,7 +163,9 @@ test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () =>
     // (Lot « les mots du programme », 20/12 : « La racine carrée de 49 = □ » dans X3-1, reprise.)
     "X3-1":"e6026da106718ac5",
     // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 », neuve ; « Doubles et presque-doubles » sans 7 + 4 ni 7 + 5.)
-    "A1-9":"f94d43c33a7c9a1c"};
+    "A1-9":"f94d43c33a7c9a1c",
+    // (Lot « les étoiles qui manquent » : « Doubles et moitiés à savoir », neuve.)
+    "M1-14":"bf0403152dcfdc15"};
   const coeur = etoiles("F");
   assert.equal(coeur.length, Object.keys(AVANT).length);
   coeur.forEach(cle => {

@@ -120,8 +120,8 @@ test("les lignes à compléter : 90 étoiles, jamais la réponse avant la derni�
     avec.add(cle);
     const n = lignes.etapes.length;
     assert.ok(n >= 2 && n <= 5, `${cle} ${calcul.texte} : ${n}`);
-    assert.ok(lignes.dessins.length >= n, `${cle} ${calcul.texte}`);
-    if (!calcul.attendus && lignes.etapes[n - 1].texte === calcul.texte) assert.notEqual(Number(lignes.etapes[n - 2].reponse), Number(calcul.reponse), `${cle} ${calcul.texte} : la réponse demandée deux fois`);
+    assert.equal(lignes.dessins.length, n + 1, `${cle} ${calcul.texte}`);
+    if (!calcul.attendus && !calcul.choix /* (une réponse à choisir est un code, 3 pour « > ») */ && lignes.etapes[n - 1].texte === calcul.texte) assert.notEqual(Number(lignes.etapes[n - 2].reponse), Number(calcul.reponse), `${cle} ${calcul.texte} : la réponse demandée deux fois`);
   }
   for (const cle of ["D6-1", "R2-1", "F9-1", "M3-1", "N1-3"]) assert.ok(avec.has(cle), cle);
   // (Leur dessin écrit déjà le milieu du calcul.)
@@ -131,7 +131,7 @@ test("les lignes à compléter : 90 étoiles, jamais la réponse avant la derni�
 
 // Le boulier d'« On te montre » : le même que celui de l'élève.
 test("« On te montre » joue le vrai boulier", () => {
-  assert.match(page, /AIDES\.perles100\(lieu, Object\.assign\(\{\}, perles, \{demo: true\}\)\)/);
+  assert.match(page, /AIDES\.perles100\(lieu, Object\.assign\(\{\}, perles, \{demo: true, droite: avecDroite\(perles\)\}\)\)/);
 });
 
 test("l'onglet du boulier est là à chaque tirage", () => {

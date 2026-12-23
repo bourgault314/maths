@@ -20,5 +20,9 @@ export function enX(CORE) {
     });
     return change ? copie : valeur;
   };
-  return Object.assign({}, CORE, Object.fromEntries(TIRENT.filter(nom => typeof CORE[nom] === "function").map(nom => [nom, (...entree) => remettre(CORE[nom](...entree))])));
+  return Object.assign({}, CORE, Object.fromEntries(TIRENT.filter(nom => typeof CORE[nom] === "function").map(nom => [nom, (...entree) => {
+    const sortie = remettre(CORE[nom](...entree));
+    // (« J’écris » : les étapes et les dessins aussi, refaits en 𝑥.)
+    return nom === "ecrisTire" && sortie ? Object.assign({}, sortie, {ecris: CORE.ecrisDuCalcul(entree[0], sortie.calcul)}) : sortie;
+  }])));
 }

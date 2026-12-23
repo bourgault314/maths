@@ -497,7 +497,9 @@ test("et un pirate ? les mêmes appels au serveur qu'avant le correctif, rien n'
     "evaluation.enregistrer_modele", "evaluation.etat", "evaluation.fermer", "evaluation.fichier", "evaluation.modeles", "evaluation.ouvrir",
     "evaluation.repasser", "evaluation.supprimer_modele", "evaluation.terminer", "moi", "partages.ajouter", "partages.liste",
     "partages.supprimer", "presence", "profs.ajouter", "profs.annuaire", "profs.desactiver", "profs.liste", "profs.motdepasse", "profs.reactiver",
-    "profs.reinitialiser", "profs.supprimer", "records.ligue", "records.retirer", "tableau"], "aucun appel ajouté ni retiré");
+    "profs.reinitialiser", "profs.supprimer", "records.ligue", "records.retirer",
+    // (Solèy, 23/12/2026 : lire la boîte des niveaux et leurs mesures ; accepter et refuser passent par la même fonction.)
+    "soley.mesures", "soley.niveaux", "tableau"], "aucun appel ajouté ni retiré");
   for (const nom of ["allerDansUneClasse", "echecDeLaTransition", "allerSansPerdre", "montrerSansClasse", "viderLaClasse", "quitterLaClasse",
     "garderDansLEcran", "poserMenuClasses", "voirFiche", "chargerProfs"]) {
     assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML|outerHTML/, nom);

@@ -4,9 +4,10 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
 
 const require = createRequire(import.meta.url);
-const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const CORE = enX(require("../outils/calcul_mental/defi_calcul_core.js")); // (les tirages écrits en 𝑥)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const TYPES = require("../outils/calcul_mental/defi_calcul_types.js");
 const calculsDe = cle => [1, 2, 3, 4, 5].flatMap(graine => CORE.casDApprendre(cle, {graine})).flatMap(cas => cas.calculs);
@@ -54,12 +55,14 @@ test("factoriser : les bords à trouver, puis écrits dans la correction", () =>
 });
 
 test("chaque dessin remis a son nom d'onglet, et sa correction n'a plus de « ? »", () => {
-  const noms = {"L2-1": "Tuiles", "L2-2": "Tuiles", "L2-3": "Tuiles", "L2-5": "Tuiles", "L2-6": "Tuiles", "E1-2": "Taches", "M4-8": "Bande", "F1-1": "Tableau", "F1-4": "Tableau", "D11-2": "Tableau", "P1-2": "Carré"};
+  const noms = {"L2-1": "Tuiles", "L2-2": "Tuiles", "L2-3": "Tuiles", "L2-5": "Tuiles", "L2-6": "Tuiles", "E1-2": "Taches", "M4-8": "Bande", "F1-1": "Tableau", "F1-4": "Tableau", "P1-2": "Carré"};
   for (const [cle, nom] of Object.entries(noms)) {
     const avec = calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length);
     assert.ok(avec.length > 5, cle);
     for (const calcul of avec) for (const facon of CORE.autresFaconsDe(calcul)) {
-      assert.equal(TYPES.nomDeLAide(cle, CORE.outilDe(facon), {image: facon}), nom, `${cle} ${calcul.texte}`);
+      const lu = TYPES.nomDeLAide(cle, CORE.outilDe(facon), {image: facon});
+      // (« 4𝑥 + 7 = 43 » a gagné sa barre, le 23/12, à côté des taches.)
+      if (!(cle === "E1-2" && lu === "Barre")) assert.equal(lu, nom, `${cle} ${calcul.texte}`);
       assert.ok(!textes(CORE.imageDeFacon(calcul, facon)).some(t => t.includes("?")), `${cle} ${calcul.texte}`);
     }
   }
@@ -70,4 +73,28 @@ test("Entier et reste : les bandes se touchent, pour les fractions qui tiennent 
   const avec = calculs.filter(c => CORE.manipulationDe(c));
   assert.ok(avec.length > 5);
   for (const calcul of avec) assert.equal(CORE.manipulationDe(calcul).outil, "bandes");
+});
+
+// Audit du 23/12/2026 : la phrase de la table de 10 parle de dizaines, le
+// tableau vient donc avant la bande ; ailleurs, l'ordre ne change pas.
+test("la table de 10 commence par le tableau des dizaines", () => {
+  assert.ok(TYPES.rangDeLAide("Tableau", "M4-8") < TYPES.rangDeLAide("Bande", "M4-8"));
+  assert.ok(TYPES.rangDeLAide("Bande", "M4-4") < TYPES.rangDeLAide("Tableau", "M4-4"));
+});
+
+// Le tableau de 0,4 × 3 a été enlevé exprès ; celui de 300 × 0,7 est le même.
+test("les décimaux × un nombre : pas de tableau des rangs", () => {
+  for (const cle of ["D11-1", "D11-2"]) for (const calcul of calculsDe(cle)) assert.deepEqual(CORE.autresFaconsDe(calcul), [], `${cle} ${calcul.texte}`);
+});
+
+// Gwenaël, 23/12/2026 : « il faut les parenthèses autour du −6 ».
+test("un négatif après ×, ÷ ou + a toujours ses parenthèses", () => {
+  const faux = /[×÷][\s\u00a0\u202f]*−[\d𝑥]|\+[\s\u00a0\u202f]−[\d𝑥]|−−/u;
+  for (const cle of ["R5-1", "R5-2", "R5-3", "R6-1", "V1-5", "V2-2", "W1-1", "W1-2"]) for (const calcul of calculsDe(cle)) {
+    for (const image of [CORE.imageDe(calcul), CORE.aideDe(calcul)]) {
+      const svg = image ? String(AIDES.dessinerImage(image)).replace(/<\/text>/g, " | ").replace(/<[^>]*>/g, "") : "";
+      assert.ok(!faux.test(svg), `${cle} ${calcul.texte} : ${svg}`);
+      assert.ok(!svg.includes("\u20d7"), `${cle} ${calcul.texte} : la flèche du vecteur est dessinée`);
+    }
+  }
 });

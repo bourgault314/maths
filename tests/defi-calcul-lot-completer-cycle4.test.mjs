@@ -73,7 +73,7 @@ test("les lignes : la 5e a 29 étoiles, la 4e 33 ; les noms en mots d'élève", 
   const fractions = CORE.LIGNES[8].find(([n]) => espaces(n) === "Fractions : × et ÷")[1];
   assert.equal(fractions[fractions.length - 2], "F15-2"); // (lot « les manques du collège » : « Comparer des rationnels » au bout, après elle)
   const lettre = CORE.LIGNES[8].find(([n]) => espaces(n) === "La lettre et les équations")[1];
-  assert.deepEqual([...lettre], ["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"]);
+  assert.deepEqual([...lettre], ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"]);
   assert.deepEqual(NEUVES.map(nom), ["Les quatre opérations", "Les quatre opérations sur les fractions", "Décimaux : les quatre opérations", "Réduire avec des négatifs"]);
   assert.equal(CORE.niveauDe("D14-2").niveau.palier, 7);
   ["R6-1", "F15-2", "L2-6"].forEach(cle => assert.equal(CORE.niveauDe(cle).niveau.palier, 8, cle));
