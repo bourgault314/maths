@@ -2960,3 +2960,5 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
 @media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
 /* Petit téléphone : une trace vide ne prend pas la place du boulier. */
 @media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
+/* Très petit téléphone : « Sans aide » reste dans son onglet. */
+@media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }

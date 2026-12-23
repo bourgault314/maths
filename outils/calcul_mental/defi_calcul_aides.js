@@ -8466,7 +8466,7 @@
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
           // (« = 7 ÷ 9 = 0,777… » est plus large que compté : il s'écrivait
           // sur la fraction.)
-          : chaineLargeur(t, ton.taille) * 1.06 + (t.match(/…/g) || []).length * ton.taille * .5;
+          : chaineLargeur(t, ton.taille) * (/…/.test(t) ? 1.06 : 1) + (t.match(/…/g) || []).length * ton.taille * .5;
         bouts.push({t, f, encre, largeur});
       });
     });
@@ -9261,7 +9261,7 @@
   const T3P_LARGEUR_PHRASE = 380;
   // « a √(16 × 10) b » → ["a ", "√(16 × 10) ", "b"] : coupé après chaque
   // espace, sauf dans les parenthèses d'une racine.
-  function t3pMotsHorsRacine(t) {
+  function t3pMotsHorsRacine(t, entieres = true) {
     const bouts = [];
     let courant = "", prof = 0, dansRacine = 0;
     for (let i = 0; i < t.length; i += 1) {
@@ -9271,12 +9271,13 @@
         prof += 1;
         // (Une courte parenthèse de calcul, « (27 + 23) », « (𝑥 + 3) », reste
         // entière, comme celle d'une racine.)
-        if (!dansRacine && (t[i - 1] === "√" || /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
+        if (!dansRacine && (t[i - 1] === "√" || entieres && /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
       }
       else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
       else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
     }
     if (courant) bouts.push(courant);
+    if (!entieres) return bouts;
     // (« f ′(3) » ne se coupe pas ; un signe passe à la ligne avec la
     // parenthèse qui le suit.)
     return bouts.reduce((liste, bout) => {
@@ -9286,7 +9287,7 @@
       return liste;
     }, []);
   }
-  function t3pCouper(o, l, largeurMax) {
+  function t3pCouper(o, l, largeurMax, entieres = true) {
     if (l.vide) {
       const place = t3pCouper(o, Object.assign({}, l, {vide: undefined}), largeurMax);
       return place && {w: place.w, h: place.h, draw: () => ""};
@@ -9308,7 +9309,7 @@
       const simple = m.cache === undefined && !m.exp && m.vu === undefined;
       // (Relecture Codex du 19/12 : « √(16 × 10) » ne se coupe pas à ses
       // espaces — la page dessine le signe et la barre sur toute la racine.)
-      const bouts = simple ? t3pMotsHorsRacine(String(m.t)) : [String(m.t)];
+      const bouts = simple ? t3pMotsHorsRacine(String(m.t), entieres) : [String(m.t)];
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
@@ -9323,7 +9324,7 @@
       if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
       else lignes[lignes.length - 1] = essai;
     });
-    if (lignes.length < 2) return null;
+    if (lignes.length < 2) return entieres ? t3pCouper(o, l, largeurMax, false) : null;
     // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
     // (Les mots d'un même morceau se recollent : un texte par morceau,
     // comme avant la coupure.)
@@ -9337,6 +9338,8 @@
       const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
       return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
     });
+    // (Une parenthèse gardée entière qui élargirait le dessin se coupe.)
+    if (entieres && parts.some(b => b.w > largeurMax)) return t3pCouper(o, l, largeurMax, false);
     return {w: Math.max(...parts.map(b => b.w)), h: parts.reduce((a, b) => a + b.h, 0), draw: (cx, y) => {
       let yy = y;
       return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
