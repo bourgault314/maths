@@ -191,6 +191,7 @@ function ecrire_progression_une_fois(PDO $pdo, int $eleveId, string $appli, stri
     // L'époque reçue ne dépasse pas d'un cran (passé 100) celle qu'on vient
     // de lire SOUS LE VERROU (lot « petits correctifs de sécurité », F03).
     $donnees = epoque_bornee($donnees, epoque_de((string)$ligne['donnees']));
+    if ($appli === 'soley') $donnees = soley_garder_mesures($donnees, (string)$ligne['donnees']);
     $requete = $pdo->prepare('UPDATE progressions SET donnees_avant = ?, donnees = ?, revision = ?, maj_le = ? WHERE id = ? AND revision = ?');
     $requete->execute([$ligne['donnees'], $donnees, $revision + 1, $maj, (int)$ligne['id'], $revision]);
     if ($requete->rowCount() !== 1) {
