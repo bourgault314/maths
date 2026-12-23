@@ -20,21 +20,29 @@ var SousMarin=(function(){
   const R=()=>(graine=(graine*16807)%2147483647)/2147483647, n=x=>+x.toFixed(1);
   /* un mouvement : « Animations : non », mouvement réduit et onglet caché l'arrêtent (classe `anim`) */
   const vie=(nom,duree,retard,dedans)=>`<g class="anim ${nom}" style="animation-duration:${duree}s;animation-delay:-${retard}s">${dedans}</g>`;
+  /* un battement (nageoire, queue, hélice) autour du point (x, y) du dessin */
+  const bat=(nom,duree,x,y,dedans,retard=0)=>`<g class="anim ${nom}" style="animation-duration:${duree}s;animation-delay:-${retard}s;transform-origin:${x}px ${y}px">${dedans}</g>`;
+  /* une traversée : il part à droite, sort de l'écran, revient dans l'autre sens. `x` : où il est quand on arrive
+     (et où il reste si les animations sont coupées) ; `v` : pixels par seconde ; `sens` −1 : il commence vers la gauche ;
+     `hors` : ce qu'il faut dépasser du bord pour ne plus rien voir de lui au demi-tour */
+  const traverse=(d,W,x,y,e,v,hors,sens=1)=>{
+    const a=-hors,b=W+hors,T=(b-a)/v/.48,u=(x-a)/(b-a),p=sens>0?.48*u:.5+.48*(1-u);
+    return `<g transform="translate(0 ${n(y)})"><g class="anim sm-traverse" style="--a:${n(a)}px;--b:${n(b)}px;transform:translateX(${n(x)}px) scaleX(${sens});animation-duration:${n(T)}s;animation-delay:-${n(T*p)}s"><g transform="scale(${e})">${d}</g></g></g>`;};
   const pose=(d,x,y,e,miroir)=>`<g transform="translate(${n(x)} ${n(y)}) scale(${miroir?-e:e} ${e})">${d}</g>`;
 
   /* ---------- Les dessins ---------- */
-  const COQUE=`<g stroke="#3a2205" stroke-width="1.6" stroke-linejoin="round"><path d="M-27 0L-38-9V11L-27 3Z" fill="#e8902a"/><path d="M-39-7Q-44 1-39 9" fill="none" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round"/><path d="M-6-14V-24H8V-14Z" fill="#f2a62f"/><path d="M2-24V-32H9" fill="none" stroke-width="5"/><path d="M2-24V-32H9" fill="none" stroke="#cfd8e6" stroke-width="2.6"/><path d="M-30 1C-30-11-16-16 2-16C20-16 32-9 32 1S20 17 2 17C-16 17-30 13-30 1Z" fill="#ffc94d"/><path d="M-29 5C-24 14-12 17 2 17S30 12 31.500 4C18 10-14 11-29 5Z" fill="#e8902a" stroke="none"/><path d="M-22-6C-14-12-4-13 6-13" fill="none" stroke="#fff3c4" stroke-width="2.400" stroke-linecap="round"/>${[[-14,5],[2,5],[18,6.2]].map(([x,r])=>`<circle cx="${x}" cy="0" r="${r}" fill="#9fe6ff"/><path d="M${n(x-r*.5)} ${n(-r*.3)}q${n(r*.3)} ${n(-r*.4)} ${n(r*.7)} ${n(-r*.35)}" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/>`).join('')}</g>`;
+  const coque=helice=>`<g stroke="#3a2205" stroke-width="1.6" stroke-linejoin="round"><path d="M-27 0L-38-9V11L-27 3Z" fill="#e8902a"/>${helice('<path d="M-39-7Q-44 1-39 9" fill="none" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round"/>')}<path d="M-6-14V-24H8V-14Z" fill="#f2a62f"/><path d="M2-24V-32H9" fill="none" stroke-width="5"/><path d="M2-24V-32H9" fill="none" stroke="#cfd8e6" stroke-width="2.6"/><path d="M-30 1C-30-11-16-16 2-16C20-16 32-9 32 1S20 17 2 17C-16 17-30 13-30 1Z" fill="#ffc94d"/><path d="M-29 5C-24 14-12 17 2 17S30 12 31.500 4C18 10-14 11-29 5Z" fill="#e8902a" stroke="none"/><path d="M-22-6C-14-12-4-13 6-13" fill="none" stroke="#fff3c4" stroke-width="2.400" stroke-linecap="round"/>${[[-14,5],[2,5],[18,6.2]].map(([x,r])=>`<circle cx="${x}" cy="0" r="${r}" fill="#9fe6ff"/><path d="M${n(x-r*.5)} ${n(-r*.3)}q${n(r*.3)} ${n(-r*.4)} ${n(r*.7)} ${n(-r*.35)}" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/>`).join('')}</g>`,COQUE=coque(h=>h);
   const icone=`<rect width="46" height="46" fill="#bfeaf8"/><path d="M10 14.500L14 10L17 5.500L19.500 8L22 5L25 9L28 9.500L31 6.500H33L37 14.500Z" fill="#4f9a4a" stroke="#1f4a35" stroke-width=".9" stroke-linejoin="round"/><path d="M29 8.500L31 6.500H33L37 14.500H31.500Z" fill="#5a3f48"/><path d="M32 6.500L34 14" stroke="#ff7a2e" stroke-width="1.300"/><rect y="14" width="46" height="32" fill="#1a86b4"/><rect y="27" width="46" height="19" fill="#0f5a90"/><path d="M10 14H37L38.500 19L46 24V46H0V32L6 25L8.500 19Z" fill="#2c4a78" stroke="#152c54" stroke-width=".8"/><path d="M0 42Q12 38 24 42T46 41V46H0Z" fill="#101f45"/><path d="M0 14q2.900-2.600 5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0" fill="none" stroke="#fff" stroke-width="1.700"/><g transform="translate(23.500 30) scale(.44)">${COQUE}</g><g fill="none" stroke="#d9f6ff"><circle cx="7" cy="26" r="1.500"/><circle cx="9.500" cy="21" r="1"/></g>`;
   const petit=`<svg width="31" height="23" viewBox="-46 -36 82 58" aria-hidden="true">${COQUE}</svg>`;
-  const tortue=`<g stroke="#12303a"><path d="M9-3C16-14 24-16 28-13C24-8 18-3 12 1Z" fill="#6fa36a"/><path d="M-10 3C-16 8-20 9-22 7C-20 3-15 0-11 0Z" fill="#6fa36a"/><path d="M15-1C20-5 27-5 28-1S21 5 15 4Z" fill="#83b87b"/><path d="M-15 2C-13-9 10-12 17 1C9 8-9 8-15 2Z" fill="#8a6a3c"/><path d="M-8-3L-3-6L3-6L7-2L2 2L-5 2Z" fill="#b08b52" stroke="#6b4f2a"/><path d="M6 5C6 12 2 17-2 17C-3 12 0 7 3 4Z" fill="#6fa36a"/></g><circle cx="24" cy="-1.500" r="1.100" fill="#12303a"/>`;
+  const tortue=`<g stroke="#12303a">${bat('sm-rame',3.6,11,-1,'<path d="M9-3C16-14 24-16 28-13C24-8 18-3 12 1Z" fill="#6fa36a"/>')}${bat('sm-godille',3.6,-11,2,'<path d="M-10 3C-16 8-20 9-22 7C-20 3-15 0-11 0Z" fill="#6fa36a"/>')}<path d="M15-1C20-5 27-5 28-1S21 5 15 4Z" fill="#83b87b"/><path d="M-15 2C-13-9 10-12 17 1C9 8-9 8-15 2Z" fill="#8a6a3c"/><path d="M-8-3L-3-6L3-6L7-2L2 2L-5 2Z" fill="#b08b52" stroke="#6b4f2a"/>${bat('sm-rame2',3.6,4,5,'<path d="M6 5C6 12 2 17-2 17C-3 12 0 7 3 4Z" fill="#6fa36a"/>')}</g><circle cx="24" cy="-1.500" r="1.100" fill="#12303a"/>`;
   /* baleine à bosse : longues nageoires blanches, ventre plissé */
-  const baleine=`<path d="M62 2C56-13 30-20 4-17C-20-14-38-6-54-7C-60-14-70-18-78-15C-74-10-71-6-66-4C-72-1-76 4-77 9C-68 9-60 4-54 0C-36 8-14 17 14 17C40 17 60 12 62 2Z" fill="#1d3e63" stroke="#0a2038" stroke-width="1.400" stroke-linejoin="round"/><path d="M62 3C58 13 40 17 14 17C-2 17-16 14-29 10C-8 9 34 12 62 3Z" fill="#dbe8f2"/><path d="M56 8C40 14 14 14-8 12M50 11.500C36 16 16 16 2 15" fill="none" stroke="#9db4c9"/><path d="M22 9C16 20 4 32-8 37C-8 27 2 14 12 8Z" fill="#e8f1f8" stroke="#0a2038" stroke-width="1.200"/><path d="M-14-14L-20-20L-22-12Z" fill="#1d3e63"/><circle cx="43" cy="2" r="1.700" fill="#0a2038"/><path d="M61 1C54 5 48 6 42 6" fill="none" stroke="#0a2038"/>`;
-  const marteau=`<path d="M34-7L39-7L40 8L35 8L33 4C16 8-4 7-22 3L-36 10L-31 1L-40-10L-22-3C-10-7 0-8 6-8L6-19L16-8C24-7 30-6 33-3Z" fill="#5f7f9e" stroke="#122b45" stroke-width="1.200" stroke-linejoin="round"/><path d="M33 4C16 8-4 7-22 3C-4 3 16 3 33 1Z" fill="#c5d6e4"/><path d="M12 5L4 15L2 6Z" fill="#5f7f9e" stroke="#122b45"/><circle cx="37.500" cy="-6" r="1" fill="#122b45"/>`;
+  const baleine=`${bat('sm-queue',6.4,-50,-3,'<path d="M-46-7.500C-58-10-68-18-78-15C-74-10-71-6-66-4C-72-1-76 4-77 9C-68 9-58 5-46 3Z" fill="#1d3e63" stroke="#0a2038" stroke-width="1.400" stroke-linejoin="round"/>')}<path d="M62 2C56-13 30-20 4-17C-20-14-34-7.500-50-7.200Q-52-2-50 1.500C-36 8-14 17 14 17C40 17 60 12 62 2Z" fill="#1d3e63" stroke="#0a2038" stroke-width="1.400" stroke-linejoin="round"/><path d="M62 3C58 13 40 17 14 17C-2 17-16 14-29 10C-8 9 34 12 62 3Z" fill="#dbe8f2"/><path d="M56 8C40 14 14 14-8 12M50 11.500C36 16 16 16 2 15" fill="none" stroke="#9db4c9"/>${bat('sm-aileron',6.4,17,8,'<path d="M22 9C16 20 4 32-8 37C-8 27 2 14 12 8Z" fill="#e8f1f8" stroke="#0a2038" stroke-width="1.200"/>')}<path d="M-14-14L-20-20L-22-12Z" fill="#1d3e63"/><circle cx="43" cy="2" r="1.700" fill="#0a2038"/><path d="M61 1C54 5 48 6 42 6" fill="none" stroke="#0a2038"/>`;
+  const marteau=`${bat('sm-fouet',2.6,-20,0,'<path d="M-18 3.500L-36 10L-31 1L-40-10L-18-3.500Z" fill="#5f7f9e" stroke="#122b45" stroke-width="1.200" stroke-linejoin="round"/>')}<path d="M34-7L39-7L40 8L35 8L33 4C16 8-4 7-22 3V-3C-10-7 0-8 6-8L6-19L16-8C24-7 30-6 33-3Z" fill="#5f7f9e" stroke="#122b45" stroke-width="1.200" stroke-linejoin="round"/><path d="M33 4C16 8-4 7-22 3C-4 3 16 3 33 1Z" fill="#c5d6e4"/><path d="M12 5L4 15L2 6Z" fill="#5f7f9e" stroke="#122b45"/><circle cx="37.500" cy="-6" r="1" fill="#122b45"/>`;
   const BRAS='M-9 4C-16 8-20 14-16 18M-5 7C-8 14-12 19-7 22M0 8C-1 15 3 18 0 23M5 7C8 14 13 17 9 22M9 4C16 7 21 12 17 18';
-  const poulpe=`<path d="${BRAS}" fill="none" stroke="#5c1f35" stroke-width="5.600" stroke-linecap="round"/><path d="${BRAS}" fill="none" stroke="#d9607c" stroke-width="3.600" stroke-linecap="round"/><path d="M-10 5C-14-6-9-19 0-19S14-6 10 5C5 9-5 9-10 5Z" fill="#e8738c" stroke="#5c1f35" stroke-width="1.200"/><circle cx="-4" cy="0" r="2.600" fill="#fff"/><circle cx="4" cy="0" r="2.600" fill="#fff"/><circle cx="-3.500" cy=".5" r="1.200" fill="#2b0f1a"/><circle cx="4.500" cy=".5" r="1.200" fill="#2b0f1a"/>`;
+  const poulpe=`${bat('sm-bras',5,0,4,`<path d="${BRAS}" fill="none" stroke="#5c1f35" stroke-width="5.600" stroke-linecap="round"/><path d="${BRAS}" fill="none" stroke="#d9607c" stroke-width="3.600" stroke-linecap="round"/>`)}<path d="M-10 5C-14-6-9-19 0-19S14-6 10 5C5 9-5 9-10 5Z" fill="#e8738c" stroke="#5c1f35" stroke-width="1.200"/><circle cx="-4" cy="0" r="2.600" fill="#fff"/><circle cx="4" cy="0" r="2.600" fill="#fff"/><circle cx="-3.500" cy=".5" r="1.200" fill="#2b0f1a"/><circle cx="4.500" cy=".5" r="1.200" fill="#2b0f1a"/>`;
   /* baudroie des abysses : son leurre éclaire */
-  const baudroie=vie('sm-leurre',7,0,`<circle cx="25" cy="-13" r="17" fill="url(#sm-lueur)"/>`)+`<path d="M4-11C8-24 20-24 25-14" fill="none" stroke="#8a6478" stroke-width="1.700"/><circle cx="25" cy="-13" r="2.700" fill="#eaffd0"/><path d="M-14 0L-25-8L-23 8Z" fill="#54344a" stroke="#1c0d18"/><path d="M20-3C14-13-6-14-15 0C-8 13 10 14 19 7L10 2Z" fill="#6b4560" stroke="#1c0d18" stroke-width="1.200" stroke-linejoin="round"/><path d="M19-3L16 1L14-2L12 1.500M18 7L15 4L13 6.500" fill="none" stroke="#fff" stroke-width="1.300" stroke-linejoin="round"/><circle cx="7" cy="-5" r="2" fill="#fff"/><circle cx="7.600" cy="-5" r="1" fill="#1c0d18"/>`;
-  const meduse=`<path d="M-10 0C-10-14 10-14 10 0Q5 3 0 0T-10 0Z" fill="#d9b8ff" opacity=".75"/><path d="M-6 2q-2 6 0 11t-1 9M0 2q2 6 0 12t1 9M6 2q2 6 0 11t1 8" fill="none" stroke="#d9b8ff" stroke-width="1.300" opacity=".6"/>`;
+  const baudroie=vie('sm-leurre',7,0,`<circle cx="25" cy="-13" r="17" fill="url(#sm-lueur)"/>`)+`<path d="M4-11C8-24 20-24 25-14" fill="none" stroke="#8a6478" stroke-width="1.700"/><circle cx="25" cy="-13" r="2.700" fill="#eaffd0"/>${bat('sm-fouet',1.8,-13,0,'<path d="M-12 0L-25-8L-23 8Z" fill="#54344a" stroke="#1c0d18"/>')}<path d="M20-3C14-13-6-14-15 0C-8 13 10 14 19 7L10 2Z" fill="#6b4560" stroke="#1c0d18" stroke-width="1.200" stroke-linejoin="round"/><path d="M19-3L16 1L14-2L12 1.500M18 7L15 4L13 6.500" fill="none" stroke="#fff" stroke-width="1.300" stroke-linejoin="round"/><circle cx="7" cy="-5" r="2" fill="#fff"/><circle cx="7.600" cy="-5" r="1" fill="#1c0d18"/>`;
+  const meduse=`${bat('sm-pulse',4.2,0,0,'<path d="M-10 0C-10-14 10-14 10 0Q5 3 0 0T-10 0Z" fill="#d9b8ff" opacity=".75"/><path d="M-6 2q-2 6 0 11t-1 9M0 2q2 6 0 12t1 9M6 2q2 6 0 11t1 8" fill="none" stroke="#d9b8ff" stroke-width="1.300" opacity=".6"/>')}`;
   const banc=(c,k)=>{let s='';for(let i=0;i<k;i++)s+=`<path d="M${n((R()-.5)*62)} ${n((R()-.5)*26)}q5-4 10 0q-5 4-10 0l-4-3v6z"/>`;return `<g fill="${c}">${s}</g>`;};
   /* le paille-en-queue, l'oiseau du littoral réunionnais */
   const oiseau=`<path d="M-7 1C-14 0-22-1-30 1C-22 2-14 3-7 3Z" fill="#fff"/><path d="M-8 2C-4-2 6-3 11 0L15 1L11 2.500C5 5-4 5-8 2Z" fill="#fff" stroke="#8fa3b8" stroke-width=".6"/><path d="M11 0L15.500 1.200L11 2.200Z" fill="#f2b53c"/><path d="M4-1C0-10-6-14-13-15C-9-9-6-4-3 0Z" fill="#fff" stroke="#8fa3b8" stroke-width=".6"/><circle cx="9" cy=".4" r=".7" fill="#1b2740"/>`;
@@ -85,7 +93,7 @@ var SousMarin=(function(){
   const large=(T,m)=>{let i=1;while(i<T.length-1&&T[i][0]<m)i++;const [a,b]=[T[i-1],T[i]];return a[1]+(b[1]-a[1])*(m-a[0])/(b[0]-a[0]);};
   function mesures(){
     const W=document.documentElement.clientWidth,tel=W<700,bas=window.innerHeight<520;
-    return {W,tel,mer:tel?166:bas?168:224,h:tel?W*.18:bas?92:148,il:tel?W*.225:bas?130:192};
+    return {W,tel,mer:tel?166:bas?176:244,h:tel?W*.18:bas?90:146,il:tel?W*.225:bas?130:192};
   }
   function scene(W,H,M){
     graine=5;
@@ -139,16 +147,24 @@ var SousMarin=(function(){
     else if(tel)s+=`<g font-size="11.500" font-weight="800"><text x="${n(cx-.07*il)}" y="${n(mer-h-6)}" text-anchor="middle" fill="#0b2747">3 071 m</text><text x="${W-10}" y="${n(fond-52)}" text-anchor="end" fill="#cfe6f7">−4 000 m</text></g>`;
     if(place)s+=`<text x="${n(cx-.13*il)}" y="${n(mer-h-8)}" text-anchor="middle" font-size="13" font-weight="800" fill="#0b2747">3 071 m</text>`;
     /* les animaux, à leur profondeur : le requin-marteau descend vers 1 000 m, pas plus bas */
-    const nage=(d,duree,retard,x,yy,e,m)=>pose(vie('sm-nage',duree,retard,d),x,yy,e,m),flotte=(d,duree,retard,x,yy,e)=>pose(vie('sm-flotte',duree,retard,d),x,yy,e);
-    if(place){
-      const g=marge*.5,d=W-marge*.5;
-      s+=nage(baleine,38,5,g+30,mer+92,1.2)+nage(baleine,38,9,g-46,mer+146,.56)+nage(tortue,30,12,d+10,mer+pr*.09,1.2,1)+nage(banc('#ffd45e',16),24,3,d-34,mer+pr*.17,1)+nage(banc('#ff9d6e',12),27,14,g-20,mer+pr*.4,1)+nage(marteau,34,20,d+6,mer+pr*.27,1.2,1)+flotte(meduse,11,2,g-70,mer+pr*.62,1.5)+flotte(meduse,13,7,g-16,mer+pr*.72,1);
-    }else s+=nage(baleine,38,5,tel?54:90,mer+36,tel?.56:.8)+nage(tortue,30,12,W-(tel?44:90),mer+32,tel?.85:1,1)+flotte(meduse,11,2,16,mer+pr*.62,.9);
-    s+=pose(poulpe,W-(place?marge*.7:38),fond+4,place?1.4:.95)+flotte(baudroie,15,3,place?marge*.5:tel?44:80,fond-30,place?1.4:.9);
+    const nage=(d,duree,retard,x,yy,e,m)=>pose(vie('sm-nage',duree,retard,d),x,yy,e,m);
+    const bouge=(d,duree,retard)=>vie('sm-flotte',duree,retard,d);
+    /* la baleine et son petit, la tortue, les bancs, le requin : ils traversent l'écran, chacun à son allure */
+    const famille=bouge(baleine,13,3)+(tel?'':`<g transform="translate(-86 46) scale(.46)">${bouge(baleine,9,5)}</g>`);
+    s+=traverse(nage(banc('#ffd45e',tel?9:16),24,3,0,0,1),W,W*(tel?.3:.78),mer+pr*(tel?.3:.17),tel?.62:1,tel?15:22,50,-1);
+    if(place)s+=traverse(nage(banc('#ff9d6e',12),27,14,0,0,1),W,W*.1,mer+pr*.4,1,18,60)+traverse(bouge(marteau,11,4),W,W*.9,mer+pr*.27,1.2,24,70,-1);
+    s+=traverse(famille,W,W*(tel?.16:.12),mer+(tel?34:92),tel?.56:place?1.2:.8,tel?12:20,tel?60:place?220:150);
+    s+=traverse(bouge(tortue,8,2),W,W*(tel?.88:.9),mer+(tel?42:Math.max(58,pr*.09)),tel?.85:1.2,tel?9:14,45,-1);
+    /* de temps en temps, un petit chapelet de bulles monte du fond */
+    (tel?[[.1,.62,31,4],[.93,.86,43,20],[.62,.93,37,30]]:[[.07,.8,31,4],[.36,.97,47,22],[.66,.95,41,33],[.94,.7,37,14]]).forEach(([u,v,d,q])=>{
+      s+=`<g transform="translate(${n(W*u)} ${n(mer+(fond-mer)*v)})">${[[0,2.600],[4,1.700],[-3,2.100],[2,1.300]].map(([x,k],i)=>vie('sm-montee',d,q-i*.9,`<circle cx="${x}" r="${tel?k:k*1.3}" fill="#d9f6ff22" stroke="#d9f6ff" stroke-width="1"/>`)).join('')}</g>`;});
+    const g=marge*.5;
+    s+=place?pose(vie('sm-derive',34,6,meduse),g-70,mer+pr*.62,1.5)+pose(vie('sm-derive',41,20,meduse),g-16,mer+pr*.72,1):pose(vie('sm-derive',34,6,meduse),16,mer+pr*.62,.9);
+    s+=pose(poulpe,W-(place?marge*.7:38),fond+4,place?1.4:.95)+traverse(bouge(baudroie,9,3),W,place?marge*.5:tel?44:80,fond-(tel?4:12),place?1.3:.85,tel?8:12,60);
     /* à trouver : le trésor de La Buse, le pirate de l'île (pendu à Saint-Paul en 1730), et son message secret */
     s+=pose(`<path d="M-15-9Q-16-20-4-21L10-19Q17-17 15-8Z" fill="#6e4426" stroke="#170d12" stroke-width="1.300"/><path d="M-13-8L13-7L12-3H-12Z" fill="#2a1712"/><path d="M-12-5Q-8-11-4-7Q0-12 4-7Q9-10 12-4V0H-12Z" fill="#ffc93f" stroke="#8a5a12" stroke-width=".8"/><path d="M5-5L9-15L15-13L11-3Z" fill="#f3e3b8" stroke="#6b5530" stroke-width=".8"/><path d="M9.500-12.500l3.600 1.200M8.700-10l3.600 1.200M7.900-7.500l3.600 1.200" stroke="#6b5530" stroke-width=".8"/><path d="M-15-4H15L13 9H-13Z" fill="#8a5730" stroke="#170d12" stroke-width="1.300" stroke-linejoin="round"/><path d="M-10-4L-9 9M10-4L9 9M-11-20L-10-9M8-19L9-8" stroke="#d9a441" stroke-width="2"/><rect x="-3" y="-5" width="6" height="6" rx="1" fill="#d9a441" stroke="#4a3010" stroke-width=".8"/><path d="M-22 10Q-14 3-5 7T10 6T23 10Z" fill="#101a3a"/><circle cx="-18" cy="7" r="1.800" fill="#ffc93f"/>`+vie('sm-leurre',7,2,'<path d="M-6-15l1.200 3.300 3.300 1.200-3.300 1.200L-6-6l-1.200-3.300-3.300-1.200 3.300-1.200Z" fill="#fff6c9"/>'),place?marge*.72:tel?27:40,fond+(place?14:22),place?.9:.7);
     const sx=place?W*.24:tel?W*.47:W*.3,sy=fond-(tel?42:26),e=tel?1.05:1.25;
-    s+=`<g class="sm-plongeur">${pose(vie('sm-flotte',9,0,`<path d="M31 1L150-30L150 46Z" fill="url(#sm-phare)"/>${COQUE}`)+vie('sm-bulles',8,0,`<g fill="none" stroke="#d9f6ff" stroke-width="1.300"><circle cx="-44" cy="-8" r="2.600"/><circle cx="-50" cy="-19" r="1.800"/><circle cx="-43" cy="-29" r="2.200"/></g>`),sx,sy,e)}</g>`;
+    s+=`<g class="sm-plongeur">${pose(vie('sm-flotte',9,0,`<path d="M31 1L150-30L150 46Z" fill="url(#sm-phare)"/>${coque(h=>bat('sm-helice',.7,-41,1,h))}`)+vie('sm-bulles',8,0,`<g fill="none" stroke="#d9f6ff" stroke-width="1.300"><circle cx="-44" cy="-8" r="2.600"/><circle cx="-50" cy="-19" r="1.800"/><circle cx="-43" cy="-29" r="2.200"/></g>`),sx,sy,e)}</g>`;
     return {svg:s,depart:[cx-sx,mer-sy]};
   }
 
@@ -171,7 +187,8 @@ var SousMarin=(function(){
     dessinerFond();
     if(eaux.classList.contains('active'))NiveauxEleves.vue(onglet,false);
   }
-  function ouvrir(o,bouton){
+  /* `retour` : on revient de l'atelier, le sous-marin est déjà en bas, il ne replonge pas */
+  function ouvrir(o,bouton,retour){
     if(jeuBloque())return false;
     if(id('home').classList.contains('active'))try{sessionStorage.setItem(CLE_Y,String(Math.round(Math.max(window.scrollY,id('home').scrollTop))));}catch(e){}
     venuDe=bouton?'plonger':'hometotsub';
@@ -179,7 +196,7 @@ var SousMarin=(function(){
     show('eaux');taille='';choisir(o||'liste');
     /* la plongée : le sous-marin part de la surface et rejoint le fond */
     const p=id('eaux').querySelector('.sm-plongeur');
-    if(p&&p.animate&&mouvementPermis())p.animate([{transform:`translate(${n(depart[0])}px,${n(depart[1])}px)`},{transform:'none'}],{duration:2600,easing:'cubic-bezier(.35,.05,.3,1)'});
+    if(!retour&&p&&p.animate&&mouvementPermis())p.animate([{transform:`translate(${n(depart[0])}px,${n(depart[1])}px)`},{transform:'none'}],{duration:2600,easing:'cubic-bezier(.35,.05,.3,1)'});
     NiveauxEleves.vue(onglet,true);
     return true;
   }

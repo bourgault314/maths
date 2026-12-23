@@ -181,13 +181,16 @@ function decorMontee(){
      la lampe, un faisceau qui en sort, s'élargit et s'éteint en douceur, une tache sur la paroi */
   /* (Gwenael, 23/12/2026, 19 h 50 : « les lumières, c'est trop fort, remets celles d'avant ») : deux nappes
      pâles et plates, comme avant, mais qui partent bien de la lampe */
-  const faisceau=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})" fill="#fff1c9"><path d="M0-.4L27-7.6V8.4L0 .4Z" opacity=".17"/><path d="M0-.4L20-4V4.6L0 .4Z" opacity=".17"/></g>`;
+  /* Deux lampes (Gwenael, 23/12 à 16:55Z) : en surface, l'ancienne, pâle et plate (`faisceauDoux`) ; sous terre,
+     la nouvelle, qui éclaire vraiment dans le noir (`faisceau`, dégradés mt-lampe et mt-tache) */
+  const faisceau=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})"><ellipse cx="29" rx="9" ry="11" fill="url(#mt-tache)"/><path d="M0-.8L31-10Q37 0 31 10L0 .8Z" fill="url(#mt-lampe)"/><path d="M0-.5L24-4.6Q28 0 24 4.6L0 .5Z" fill="url(#mt-lampe)"/><circle r="4.6" fill="url(#mt-tache)"/></g>`;
+  const faisceauDoux=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})" fill="#fff1c9"><path d="M0-.4L27-7.6V8.4L0 .4Z" opacity=".17"/><path d="M0-.4L20-4V4.6L0 .4Z" opacity=".17"/></g>`;
   const marcheurs=(L,x,y,nom,dur,ret,m=1,cl='')=>{
     let a='',b='',corps='',lum='';
     for(const [dx,e,c,p,g=''] of L){
       const t=d=>d.replace(/M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/g,(_,u,v,w,z)=>`M${n(dx+u*e)} ${n(v*e)}L${n(dx+w*e)} ${n(z*e)}`);
       a+=t('M-1 -5L-3.2 0M1 -5L3 -.4');b+=t('M-.6 -5L.6 0M.6 -5L-.9 -.8');
-      if(g==='c')lum+=faisceau(n(dx+2.7*e),n(-15.6*e),.9*e);   /* derrière les corps */
+      if(g==='c')lum+=(nom==='mt-coulee-h'?faisceauDoux:faisceau)(n(dx+2.7*e),n(-15.6*e),.9*e);   /* derrière les corps */
       corps+=`<g transform="translate(${dx} 0) scale(${e})">`+
         (g==='b'?`<path d="M3-9Q5-16 4.4-20" fill="none" stroke="#fff" stroke-width=".6"/><ellipse cx="4.4" cy="-23.4" rx="3" ry="3.6" fill="#ff4d5e"/>`:'')+
         (g==='c'?`<rect x="-5.2" y="-12" width="3.6" height="5.8" rx="1.3" fill="#4b5a8c" stroke="#26305a" stroke-width=".5"/>`:'')+
@@ -609,7 +612,7 @@ function decorMontee(){
        dans les deux sens : un groupe rentre pendant que l'autre arrive. */
     const VISITE=[[0,.86,'#ff8a3c','#e9b58c','c'],[-11,.8,'#37c7c0','#8a5a3a','c'],[-21,.84,'#ec5f9e','#f2c9a0','c'],[-30,.62,'#ffd23a','#c98d5e','c']];
     visite=marcheurs([[0,.95,'#e0483e','#f0bf94','c'],[-17,.92,'#f2a01e','#a8703f','c']],0,0,'mt-coulee-h',64,0);
-    plusDefs+=`<clipPath id="mt-bout"><path d="M329 494Q327 472 347 469Q373 467 375 493Q360 506 342 503Z"/></clipPath>`;
+    plusDefs+=`<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient><clipPath id="mt-bout"><path d="M329 494Q327 472 347 469Q373 467 375 493Q360 506 342 503Z"/></clipPath>`;
     A+=`<g clip-path="url(#mt-bout)">${marcheurs(VISITE.slice(0,3),0,501,'mt-visite2',30,9)}</g>`+marcheurs(VISITE,0,0,'mt-visite3',60,0,-1)+marcheurs([[0,.88,'#4fb4e8','#a8703f','c'],[-12,.84,'#8fd35e','#f0bf94','c'],[-23,.6,'#ff8a3c','#8a5a3a','c']],0,0,'mt-visite4',60,0);
     /* rare et drôle : un visiteur avance tout seul ; une nuée de chauves-souris sort du puits, il repart en courant */
     const petite=(x,y,r)=>`<path d="M${x-5} ${y-1}q2.500-3 5 .4q2.500-3.400 5-.4q-2.600-.4-3.400 1.600l-1.600-.8l-1.600.8q-.8-2-3.400-1.600Z" fill="#6f5f78"${an('mt-trotte',.7,r)}/>`;

@@ -1064,7 +1064,7 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
 .voile-monde.eau{background:radial-gradient(circle,#d9f6ff 0,#2cb5c4 45%,#0f5289 100%);}
 #eaux{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#091a3d;color:#fff;}
 #eaux .fond{position:absolute;left:0;top:0;display:block;}
-#eaux .topnav{position:absolute;z-index:1;left:0;right:0;top:0;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 0;}
+#eaux .topnav{position:absolute;z-index:1;left:0;right:0;top:0;display:flex;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px 0;}
 #remonter{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 13px;border:2px solid #fff;border-radius:99px;background:#0c2f61;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 4px 12px #0b274755;cursor:pointer;}
 #remonter:focus-visible{outline:3px solid #ffc94d;outline-offset:2px;}
 #remonter svg{animation:none;}
@@ -1130,7 +1130,6 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
   #homecoin .pages,#homecoin .pages.seule{width:100%;margin:0;padding:6px 0 0;gap:60px;scroll-padding:0;}
 }
 @media (min-width:1000px){
-  #eaux .topnav{max-width:none;padding-left:22px;}
   #homecoin .barre{margin:0 auto 6px;}
   #homecoin .fleche{position:absolute;top:120px;width:54px;height:54px;border:2px solid #d9f5ff;background:#062042d9;} #homecoin .avant{left:-72px;} #homecoin .apres{right:-72px;} #homecoin .fleche:hover:enabled{border-color:#ffc94d;color:#ffc94d;}
 }
@@ -1140,6 +1139,23 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
 .sm-voiture{animation-name:sm-voiture;} .sm-oiseau{animation-name:sm-oiseau;animation-timing-function:linear !important;}
 .sm-nage,.sm-flotte,.sm-nuage,.sm-fumee,.sm-leurre,.sm-braises,.sm-bulles,.sm-vague,.sm-voiture,.sm-oiseau{animation-iteration-count:infinite;animation-timing-function:ease-in-out;}
 @keyframes sm-nage{0%,18%,100%{transform:none}42%{transform:translate(13px,-5px) rotate(-3deg)}62%{transform:translate(17px,1px) rotate(1deg)}}
+.sm-traverse{animation-name:sm-traverse;animation-timing-function:linear !important;} .sm-derive{animation-name:sm-derive;} .sm-queue{animation-name:sm-queue;} .sm-aileron{animation-name:sm-aileron;} .sm-rame{animation-name:sm-rame;} .sm-rame2{animation-name:sm-rame2;} .sm-godille{animation-name:sm-godille;}
+.sm-fouet{animation-name:sm-fouet;} .sm-bras{animation-name:sm-bras;} .sm-pulse{animation-name:sm-pulse;} .sm-helice{animation-name:sm-helice;}
+.sm-traverse,.sm-derive,.sm-queue,.sm-aileron,.sm-rame,.sm-rame2,.sm-godille,.sm-fouet,.sm-bras,.sm-pulse,.sm-helice{animation-iteration-count:infinite;animation-timing-function:ease-in-out;}
+/* aller, demi-tour hors de l'écran, retour */
+@keyframes sm-traverse{0%{transform:translateX(var(--a)) scaleX(1)}48%,49%{transform:translateX(var(--b)) scaleX(1)}49.01%,50%{transform:translateX(var(--b)) scaleX(-1)}98%,99%{transform:translateX(var(--a)) scaleX(-1)}99.01%,100%{transform:translateX(var(--a)) scaleX(1)}}
+.sm-montee{animation-name:sm-montee;animation-iteration-count:infinite;animation-timing-function:linear;opacity:0;}
+@keyframes sm-montee{0%{transform:none;opacity:0}2%{opacity:.8}9%{transform:translate(4px,-70px)}18%{transform:translate(-3px,-150px);opacity:.8}26%,100%{transform:translate(3px,-215px);opacity:0}}
+@keyframes sm-derive{0%,100%{transform:translate(0,18px)}50%{transform:translate(10px,-34px)}}
+@keyframes sm-queue{0%,100%{transform:rotate(13deg)}50%{transform:rotate(-13deg)}}
+@keyframes sm-aileron{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(26deg)}}
+@keyframes sm-rame{0%,100%{transform:rotate(16deg)}40%{transform:rotate(-62deg)}}
+@keyframes sm-rame2{0%,100%{transform:rotate(-34deg)}40%{transform:rotate(30deg)}}
+@keyframes sm-godille{0%,100%{transform:rotate(-14deg)}40%{transform:rotate(16deg)}}
+@keyframes sm-fouet{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.5)}}
+@keyframes sm-bras{0%,100%{transform:skewX(-9deg)}50%{transform:skewX(9deg) scaleY(.9)}}
+@keyframes sm-pulse{0%,100%{transform:none}35%{transform:scale(.82,1.12)}}
+@keyframes sm-helice{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.15)}}
 @keyframes sm-flotte{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
 @keyframes sm-nuage{0%,100%{transform:translateX(-14px)}50%{transform:translateX(16px)}}
 @keyframes sm-fumee{0%,100%{transform:none;opacity:1}50%{transform:translate(3px,-4px);opacity:.72}}
