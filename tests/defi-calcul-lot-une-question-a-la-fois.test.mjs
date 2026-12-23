@@ -26,7 +26,7 @@ test("la page ne montre que la question en cours et une ligne à côté", () => 
 
 test("rien ne pousse « Valider » hors de l'écran : la taille se recalcule", () => {
   assert.equal(page.split("garderValiderAEcran();").length - 1, 2, "J'apprends et « Avec le schéma »");
-  assert.match(page, /function garderValiderAEcran\(\) \{[^}]*scrollHeight > carte\.clientHeight\) ajusterEchelle\(\);/);
+  assert.match(page, /function garderValiderAEcran\(\) \{[^}]*scrollHeight > carte\.clientHeight && bouton\.getBoundingClientRect\(\)\.bottom > carte\.getBoundingClientRect\(\)\.bottom - 2\) ajusterEchelle\(\);/);
 });
 
 test("ce qui ne se voit plus en bas reste dans le dessin : chaque case de la bande trouvée", () => {

@@ -5821,7 +5821,10 @@
       // hors de l'écran — la taille se recalcule, comme au début du calcul.
       function garderValiderAEcran() {
         const carte = $("question-card");
-        if (carte.scrollHeight > carte.clientHeight) ajusterEchelle();
+        const bouton = $("validate");
+        // (Quelques pixels de marge en moins, « Valider » entier : rien ne
+        // bouge. Seulement quand le bas du cadre le coupe.)
+        if (carte.scrollHeight > carte.clientHeight && bouton.getBoundingClientRect().bottom > carte.getBoundingClientRect().bottom - 2) ajusterEchelle();
       }
       function majDessinEcris(faites) {
         const consigne = $("aide").querySelector(":scope > p.consigne");
