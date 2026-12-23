@@ -2779,6 +2779,7 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   paysage se prépare pendant que le serveur répond, et la connexion au serveur s'ouvre dès le <head> (entree.js, jamais pour le
   visiteur). Petit téléphone simulé : 3,4 s → 2,2 s. Pastille sous un code : une grille, compteurs et sous-marin sur UNE ligne
   dès 320 px, un prénom long se coupe. Sous l'eau : plus de chiffres d'altitude, l'île et la mer ne sont pas à la même échelle.
+  Au fond, trois étages qui ne se recouvrent jamais : sous-marin, baudroie qui traverse, coffre de La Buse.
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
