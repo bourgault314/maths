@@ -992,6 +992,15 @@ try {
   const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="400" height="400" alt="" decoding="async">`;
+  function noeudImage(nom, largeur, hauteur) {
+    const img = document.createElement("img");
+    img.src = `images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
+    img.width = largeur;
+    img.height = hauteur;
+    img.alt = "";
+    img.decoding = "async";
+    return img;
+  }
   const ICONES = {
     "automatismes":
       '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="m18 53 6-43h16l6 4'
@@ -1710,13 +1719,8 @@ try {
   function imageCeinture(nom) {
     const base = String(nom || "").toLowerCase().split(",")[0].trim();
     if (!CEINTURES_3D.includes(base)) return null;
-    const img = document.createElement("img");
+    const img = noeudImage(`ceinture-${base}`, 46, 24);
     img.className = "ceinture-3d";
-    img.src = `images/menu/ceinture-${base}.webp?v=${VERSION_IMAGES}`;
-    img.width = 46;
-    img.height = 24;
-    img.alt = "";
-    img.decoding = "async";
     return img;
   }
   const majuscule = mot => mot.charAt(0).toUpperCase() + mot.slice(1);
@@ -2225,7 +2229,7 @@ try {
       haut.textContent = lettre;
       const boite = document.createElement("span");
       boite.className = "case-jour";
-      boite.innerHTML = image(fait ? "jour-fait" : jour > aujourdhui ? "jour-avenir" : "jour-vide");
+      boite.append(noeudImage(fait ? "jour-fait" : jour > aujourdhui ? "jour-avenir" : "jour-vide", 400, 400));
       li.setAttribute("aria-label", `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`);
       li.append(haut, boite);
       cases.append(li);
