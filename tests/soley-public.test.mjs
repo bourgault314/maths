@@ -923,6 +923,39 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
   assert.ok(Math.abs(faux[0] - faux[1]) > 0.5, "une case faussée doit casser l'égalité des longueurs");
 });
 
+test("le cours des écritures décimales : deux droites alignées, puis un euro partagé en quatre", () => {
+  const context = createGameContext();
+  const m = vm.runInContext(`(() => {
+    const h = construireCours('decimales'), num = t => t.split('/').reduce((a, b) => a / b);
+    const traits = cl => [...h.matchAll(new RegExp('class="' + cl + '" data-v="([^"]+)" x1="([\\\\d.]+)"', 'g'))]
+      .map(t => ({ v: num(t[1]), x: +t[2] }));
+    return {
+      haut: traits('gradf'), bas: traits('gradd'),
+      liens: [...h.matchAll(/class="lien" data-dec="([^"]+)" x1="([\\d.]+)" y1="\\d+" x2="([\\d.]+)"/g)]
+        .map(t => ({ dec: +t[1].replace(',', '.'), x1: +t[2], x2: +t[3] })),
+      reperes: COURS.decimales.scene.images[0].droites.reperes.map(r => r.f[0] / r.f[1]),
+      euro: [...h.matchAll(/<rect class="bande" x="[\\d.]+" y="(\\d+)" width="([\\d.]+)"/g)].map(t => [+t[1], +t[2]]),
+      ordre: h.indexOf('class="gradd"') < h.indexOf('cinq dixièmes') && h.indexOf('cinq dixièmes') < h.indexOf('25 c<')
+        && h.indexOf('25 c<') < h.indexOf('25 centimes')
+    };
+  })()`, context);
+  assert.equal(m.bas.length, 11, "la droite du bas est graduée en dixièmes");
+  const [x0, x1] = [m.bas[0].x, m.bas[10].x];
+  for (const t of [...m.haut, ...m.bas])
+    assert.ok(Math.abs(t.x - (x0 + (x1 - x0) * t.v)) < 0.1, `le trait ${t.v} est à sa place sur les deux droites`);
+  /* chaque pointillé est vertical, et relie une fraction à SON écriture à virgule */
+  assert.deepEqual([...m.liens.map(l => l.dec)], [...m.reperes]);
+  for (const l of m.liens) {
+    assert.equal(l.x1, l.x2, `${l.dec} : pointillé vertical`);
+    assert.ok(Math.abs(l.x1 - (x0 + (x1 - x0) * l.dec)) < 0.1, `${l.dec} : à sa place`);
+  }
+  const lignes = {};
+  m.euro.forEach(([y, w]) => (lignes[y] ??= []).push(w));
+  assert.deepEqual(Object.values(lignes).map(l => [...l]), [[300], [75, 75, 75, 75], [75, 75, 75, 75]],
+    "un euro, puis quatre parts égales de même longueur totale");
+  assert.equal(m.ordre, true, "chaque image est suivie de ses phrases");
+});
+
 test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   const context = createGameContext();
   const mesures = vm.runInContext(`(() => {
@@ -947,7 +980,7 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe", "decimales"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -984,17 +1017,11 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   /* « Comparer deux parts » : le dénominateur MONTE pendant que la part RÉTRÉCIT.
      C'est le contre-sens qui prend tous les élèves — l'image doit le démontrer. */
   /* LOT 2a : « Multiplier une part » — la longueur peinte DOUBLE (1/3 × 2), sur deux
-     bandes de tiers ; « La même part, avec une virgule » — cinq dixièmes peignent
-     exactement le demi. */
+     bandes de tiers. */
   const lo = mesures.loupe;
   assert.deepEqual([...lo.parts], [3, 3], "loupe : deux bandes coupées en tiers");
   assert.ok(Math.abs(lo.peintes[1] - 2 * lo.peintes[0]) < 0.5,
     `loupe : la longueur peinte double — ${lo.peintes}`);
-  const de = mesures.decimales;
-  assert.deepEqual([...de.parts], [2, 10], "décimales : un demi, puis des dixièmes");
-  assert.ok(Math.abs(de.peintes[0] - de.peintes[1]) < 0.5,
-    `décimales : cinq dixièmes peignent le demi — ${de.peintes}`);
-
   const cp = mesures.comparaison;
   assert.ok(cp.peintes.every((p, i) => i === 0 || p < cp.peintes[i - 1] - 0.5),
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);
@@ -1310,12 +1337,9 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
       loupePlat: loupe.includes('class="cmultplat"') && loupe.includes('ne change pas'),
       loupeSansEgal: loupe.includes('cmulteq') && !loupe.split('cmulteq')[1].split('</div>')[0].includes('>=<'),
       loupeAria: loupe.includes('aria-label="1/3 × 2 = 2/3 : on multiplie seulement le numérateur par 2'),
-      /* décimales : ×5 en haut ET en bas, ×25 en haut ET en bas */
-      decX5: dec.split('>×5</text>').length - 1,
-      decX25: dec.split('>×25</text>').length - 1,
       /* R3 : 0,75 n'est nulle part avant le toucher, et la réponse le contient bien */
       cache: !dec.includes('0,75') && !dec.includes('75/100') && !dec.includes('<span class="fn">75</span>'),
-      revele: texteMath(reponse).includes('0,75'),
+      revele: (texteMath(reponse) + eqHTML(COURS.decimales.predire.eq)).includes('0,75'),
       bouton: dec.includes('cpredirebtn'),
       /* 100 % : la somme 2/3 + 1/3 remplit tout le rayon, et son dessin le dit */
       centAlt: cent.includes('exactement la longueur du rayon entier'),
@@ -1329,8 +1353,6 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
   assert.equal(r.loupePlat, true, "loupe : en bas, un trait plat « ne change pas »");
   assert.equal(r.loupeSansEgal, true, "loupe : 1/3 et 2/3 ne sont pas égales, pas de « = » entre elles");
   assert.equal(r.loupeAria, true, "loupe : le schéma se lit au lecteur d'écran");
-  assert.equal(r.decX5, 2, "décimales : ×5 en haut et en bas");
-  assert.equal(r.decX25, 2, "décimales : ×25 en haut et en bas");
   assert.equal(r.cache, true, "R3 : 0,75 absent du panneau avant le toucher");
   assert.equal(r.revele, true, "R3 : la réponse révélée contient 0,75");
   assert.equal(r.bouton, true);
