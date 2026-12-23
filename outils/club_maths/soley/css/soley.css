@@ -17,6 +17,20 @@
      SOUS la page ; l'orange du coucher de soleil faisait une bande sous l'océan. Sous la carte et sous l'eau : la mer. */
   html:has(#home.active),body:has(#home.active){background:#0a3558;}
   html:has(#eaux.active),body:has(#eaux.active){background:#0b132c;}
+  /* l'ouverture : le soleil, au-dessus de tout sauf des cartes du suivi (« C'est toujours toi ? », import, Solèy fermé) */
+  #ouverture{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:linear-gradient(180deg,#241b4d 0%,#4a2560 40%,#a34a66 74%,#e0785a 100%);color:#ffe9c4;text-align:center;
+    transition:opacity .28s ease-out;animation:ouverture-filet 0s linear 25s forwards;}
+  #ouverture.fini{opacity:0;pointer-events:none;}
+  #ouverture svg{filter:drop-shadow(0 0 26px #ffc94d88);}
+  #ouverture .rayons{transform-origin:50px 50px;animation:ouverture-tourne 9s linear infinite;}
+  #ouverture p{margin:0;font-size:18px;font-weight:800;letter-spacing:.02em;}
+  #ouverture button{min-height:44px;margin-top:14px;padding:0 18px;border:1.5px solid #ffc94d88;border-radius:99px;background:#1a1438;color:#ffe3c2;font:inherit;font-weight:700;cursor:pointer;}
+  #ouverture button[hidden]{display:none;}
+  html:has(#ouverture:not(.fini)),body:has(#ouverture:not(.fini)){background:#e0785a;}
+  @keyframes ouverture-filet{to{visibility:hidden;}}
+  @keyframes ouverture-tourne{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion:reduce){#ouverture .rayons{animation:none;} #ouverture{transition:none;}}
   .screen{display:none;}
   .screen.active{display:block;}
   .screen:not(.active){display:none !important;}
@@ -54,7 +68,6 @@
      dessins remplacent les mots, qui restent lus par les lecteurs d'écran. */
   @media (max-width:620px){
     #hometot{flex-wrap:nowrap;gap:0 12px;}
-    html.suivi-eleve #hometot{flex-wrap:wrap;} /* sa ligne de suivi passe dessous */
     #hometot .mot:not(.mot-n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   }
   @media (max-width:379px){
@@ -999,6 +1012,15 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
    des compteurs (fond #1a1438), en couleurs claires, sous un trait fin #ffffff22 ; la flèche
    ronde vers Mon espace est à gauche de la pastille. Gardé par tests/en-tete-commun.test.mjs. */
 html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px);}
+/* Gwenael (23/12/2026) : « le sous-marin est passé en dessous des soleils et des fruits ». À cause de la flèche, il reste
+   68 px de moins : les compteurs et le sous-marin tiennent sur UNE ligne (une grille, qui ne passe jamais à la ligne) ;
+   seule la ligne du suivi va dessous. */
+html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;align-items:center;}
+#hometot .suivi-repere{grid-column:1/-1;}
+@media(max-width:620px){html.suivi-eleve #hometot{column-gap:9px;padding-left:12px;padding-right:12px;}
+  html.suivi-eleve #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
+@media(max-width:379px){html.suivi-eleve #hometot{column-gap:6px;padding-left:9px;padding-right:9px;font-size:11.5px;}
+  html.suivi-eleve #hometot span{gap:3px;} html.suivi-eleve #hometotsub{padding-left:6px;margin-right:-5px;}}
 #hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:3px 0 0;padding:5px 0 0;border:0;border-top:1px solid #ffffff22;
   border-radius:0;background:none;color:#d9cff5;font-weight:500;font-size:.86rem;line-height:1.35;text-align:center;white-space:normal;}
 #hometot .suivi-repere[hidden]{display:none;}
@@ -1006,6 +1028,11 @@ html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px)
 #hometot .suivi-repere span{display:inline;}
 #hometot .suivi-repere .puce{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#5fe3a1;vertical-align:1px;}
 #hometot .suivi-repere .morceau,#hometot .suivi-repere .sortie-bloc,#hometot .suivi-repere .repere-lien{white-space:nowrap;}
+/* un prénom long se coupe par « … » : la ligne du suivi reste une ligne, « Se déconnecter » toujours entier */
+#hometot .suivi-repere:has(.repere-prenom){display:flex;align-items:center;justify-content:center;min-width:0;}
+#hometot .suivi-repere:has(.repere-prenom)[hidden]{display:none;}
+#hometot .suivi-repere:has(.repere-prenom) .puce,#hometot .suivi-repere:has(.repere-prenom) .sortie-bloc{flex:none;white-space:pre;}
+#hometot .suivi-repere:has(.repere-prenom) .repere-texte{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #hometot .suivi-repere .repere-prenom{font-weight:700;color:#fff;}
 #hometot .suivi-repere .sortie{position:relative;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;
   text-decoration:underline;text-underline-offset:2px;cursor:pointer;}

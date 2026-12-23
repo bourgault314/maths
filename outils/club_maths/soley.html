@@ -18,11 +18,21 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <!-- L'élève venu de son espace (suivi de classe, étape 2) : le billet #b=… sort de l'adresse avant tout -->
-<script src="soley/js/entree.js?v=20261218-3"></script>
-<link rel="stylesheet" href="soley/css/soley.css?v=20261223-18">
+<script src="soley/js/entree.js?v=20261223-1"></script>
+<link rel="stylesheet" href="soley/css/soley.css?v=20261223-19">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
+
+<!-- ================= OUVERTURE : le soleil, tant que la carte n'est pas prête et bien placée (ui.js : leverOuverture) ================= -->
+<div id="ouverture" role="status">
+  <svg width="132" height="132" viewBox="0 0 100 100" aria-hidden="true"><g class="rayons" stroke="#ffc94d" stroke-width="5" stroke-linecap="round"><path d="M50 6V17" transform="rotate(0 50 50)"/><path d="M50 6V17" transform="rotate(45 50 50)"/><path d="M50 6V17" transform="rotate(90 50 50)"/><path d="M50 6V17" transform="rotate(135 50 50)"/><path d="M50 6V17" transform="rotate(180 50 50)"/><path d="M50 6V17" transform="rotate(225 50 50)"/><path d="M50 6V17" transform="rotate(270 50 50)"/><path d="M50 6V17" transform="rotate(315 50 50)"/></g>
+    <circle cx="50" cy="50" r="24" fill="#ffc94d"/><circle cx="48" cy="46" r="18" fill="#ffe08a" opacity=".6"/>
+    <circle cx="42" cy="46" r="3.2" fill="#7a4a12"/><circle cx="58" cy="46" r="3.2" fill="#7a4a12"/>
+    <path d="M41 57Q50 65 59 57" fill="none" stroke="#7a4a12" stroke-width="3.5" stroke-linecap="round"/></svg>
+  <p>Chargement…</p>
+  <button type="button" hidden>Retour à mon espace</button>
+</div>
 
 <!-- ================= ACCUEIL ================= -->
 <div id="home" class="screen active">
@@ -60,7 +70,7 @@
     <div>Solèy est librement adapté de Refraction (Center for Game Science, université de Washington, 2010).<br>Progression enregistrée sur cet appareil.</div>
     <div class="site-footer-links">
       <a class="brandmark" href="/" aria-label="Retour à l’accueil maths&go">
-        <img src="/assets/img/mathsgo-logo-soley.png" alt="maths&go" width="1338" height="622">
+        <img src="/assets/img/mathsgo-logo-soley.png" alt="maths&go" width="1338" height="622" loading="lazy">
       </a>
       <button type="button" id="animbtn" aria-pressed="true">Animations : oui</button>
       <button type="button" id="aproposbtn">D'où vient Solèy ?</button>
@@ -168,14 +178,14 @@
      AVANT les modules du jeu (engine.js y prend la sauvegarde de l'élève à code) -->
 <script src="soley/js/parcours.js?v=20261223-12"></script>
 <script src="/assets/js/code-en-cases.js?v=20261111-2"></script>
-<script src="soley/js/suivi.js?v=20261223-1"></script>
+<script src="soley/js/suivi.js?v=20261223-2"></script>
 <script src="soley/js/levels.js"></script>
 <script src="soley/js/engine.js?v=20261223-12"></script>
 <script src="soley/js/render.js?v=20261223-10"></script>
 <script src="soley/js/ciel-austral.js?v=20261223-1"></script>
-<script src="soley/js/sous-marin.js?v=20261223-3"></script>
+<script src="soley/js/sous-marin.js?v=20261223-5"></script>
 <script src="soley/js/niveaux-eleves.js?v=20261223-9"></script>
-<script src="soley/js/ui.js?v=20261223-18"></script>
+<script src="soley/js/ui.js?v=20261223-19"></script>
 <script src="soley/js/main-guide.js"></script>
 </body>
 </html>
