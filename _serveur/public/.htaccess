@@ -104,10 +104,10 @@
   RewriteEngine On
   RewriteCond %{QUERY_STRING} (^|&)v=[^&]+
   RewriteCond %{REQUEST_FILENAME} -f
-  RewriteRule \.(js|css|png|svg|woff2)$ - [E=MG_EMPREINTE:1]
+  RewriteRule \.(js|css|png|svg|webp|woff2)$ - [E=MG_EMPREINTE:1]
 </IfModule>
 <IfModule mod_headers.c>
-  <FilesMatch "\.(js|css|png|svg|woff2)$">
+  <FilesMatch "\.(js|css|png|svg|webp|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable" env=MG_EMPREINTE
   </FilesMatch>
 </IfModule>
@@ -116,6 +116,8 @@
 # doit partir avec son vrai type, sinon nosniff (ci-dessus) le ferait refuser.
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
+  # Les images du menu des élèves (23/12/2026) : même raison, nosniff.
+  AddType image/webp .webp
 </IfModule>
 
 # Lot « fichiers oubliés » (19/12/2026). Le dépôt se fait à la main par FTP :

@@ -21,25 +21,33 @@
      a  auteur : un prénom (un mot, ou deux reliés par un tiret, 1-20) ou "" (anonyme)
      i  dessin du titre (0-11, facultatif)
      d  difficulté du solveur (0-3)   e  estimation de l'élève (0-3)
-     w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
-     s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
+     w  monde (décor)                 c,r colonnes (5-10), rangées (4-9)
+     s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-3)
      m  maisons  [[x,y,n,d]] ou [[x,y,n,d,porte]]  (1-6 ; porte = seul côté ouvert, 0 N 1 E 2 S 3 O)
      k  roches   [[x,y]]      f fruits [[x,y]] ou [[x,y,n,d]] (0-6)   g passes [[x,y,n,d]] ou [[x,y,n,d,1]] (0-6 ; 1 = traversée de haut en bas)
-     b  la boîte : codes de pièce "b10", "s2102", "m021"…   (1-8)
-     p  la solution de l'auteur [[indexBoîte,x,y]]          (1-8)
+     x  pièces scellées [[code,x,y]]  (0-4, facultatif)
+     u  écritures [[x,y,1]] « 0,5 » ou [[x,y,2]] « 50 % », sur une maison ou une passe
+        (facultatif). 2/4 n'en a pas besoin : la fraction voyage telle qu'on l'écrit.
+     b  la boîte : codes de pièce "b10", "s2102", "m021"…   (1-14)
+     p  la solution de l'auteur [[indexBoîte,x,y]]          (1-14)
+
+   ÉLARGI le 23/12/2026 (demande de Gwenael : pouvoir refaire les niveaux du jeu) : avant,
+   9 × 8, 2 soleils, 8 pièces, dénominateurs ≤ 12, ni `x` ni `u`. ancienFormat() dit si un
+   niveau tenait dans ces bornes : un serveur pas encore mis à jour n'accepte que ceux-là.
    ===================================================================== */
 var PartageNiveau = (function(){
 
   var VERSION = 1;
   var MONDES = ['lagon', 'canne', 'pitons', 'foret', 'volcan', 'soleils', 'marche', 'tunnels', 'mafate'];
   var BORNES = {
-    colsMin: 5, colsMax: 9, rowsMin: 4, rowsMax: 8,
-    soleils: 2, maisons: 6, fruits: 6, passes: 6, pieces: 8,
+    colsMin: 5, colsMax: 10, rowsMin: 4, rowsMax: 9,
+    soleils: 3, maisons: 6, fruits: 6, passes: 6, pieces: 14, scellees: 4,
+    num: 48, den: 24,
     pseudo: 20, titre: 30,
     lien: 3000            /* longueur maximale du fragment, avant décodage */
   };
-  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i'];
-  var CLES_FACULTATIVES = ['k', 'f', 'g', 'i'];
+  var CLES = ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i', 'x', 'u'];
+  var CLES_FACULTATIVES = ['k', 'f', 'g', 'i', 'x', 'u'];
 
   /* ---------- Le titre : choisi, jamais tapé (décision de Gwenael, 18/12/2026) ----------
      « On ne va pas mettre un fil de gros mots » : le titre se compose d'un NOM
@@ -90,6 +98,18 @@ var PartageNiveau = (function(){
   }
   function prenomValide(a){
     return typeof a === 'string' && a.length >= 1 && a.length <= BORNES.pseudo && PRENOM.test(a);
+  }
+  /* ---------- Le pseudo et le titre LIBRES d'un élève à code (Gwenael, 23/12/2026) ----------
+     Son professeur les lit avant tout le monde : du texte libre est donc permis, court, en
+     lettres latines, chiffres et ponctuation simple. Ils voyagent À CÔTÉ du niveau, vers le
+     serveur seulement ; un lien (#n=…) n'en porte jamais. Même règle : lib/soley_niveaux.php. */
+  var TEXTE = new RegExp('^[' + LETTRE + '0-9 \'\u2019!?,.-]+$'), HORS_TEXTE = new RegExp('[^' + LETTRE + '0-9 \'\u2019!?,.-]', 'g');
+  function filtrerTexte(txt, max){
+    return String(txt == null ? '' : txt).normalize('NFC').replace(HORS_TEXTE, '').replace(/ +/g, ' ').replace(/^ /, '').slice(0, max);
+  }
+  function texteValide(t, max){
+    return typeof t === 'string' && t.length >= 2 && t.length <= max && TEXTE.test(t) && t.trim() === t && t.indexOf('  ') < 0 &&
+      new RegExp('[' + LETTRE + ']').test(t);
   }
   var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
 
@@ -150,8 +170,20 @@ var PartageNiveau = (function(){
   /* ---------- Petits contrôles de type ---------- */
   var entier = function(v, min, max){ return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max; };
   var tableau = function(v, min, max){ return Array.isArray(v) && v.length >= min && v.length <= max; };
-  /* une fraction : numérateur 1-36, dénominateur 1-12, valeur au plus 3 */
-  var fractionOk = function(n, d){ return entier(n, 1, 36) && entier(d, 1, 12) && n <= 3 * d; };
+  /* une fraction : numérateur 1-48, dénominateur 1-24, valeur au plus 3 */
+  var fractionOk = function(n, d){ return entier(n, 1, BORNES.num) && entier(d, 1, BORNES.den) && n <= 3 * d; };
+
+  /* ---------- Les écritures : 1 = « 0,5 », 2 = « 50 % » ----------
+     Jamais de texte libre : l'écriture se calcule. Trois chiffres après la virgule au plus
+     (0,125 ; 12,5 %) ; 1/3 n'a pas d'écriture décimale exacte. */
+  function aDecimale(f){ return f[0] * 1000 % f[1] === 0; }
+  function ecrire(f, e){
+    var m = f[0] * 1000 / f[1];
+    return e === 2 ? String(m / 10).replace('.', ',') + ' %' : String(m / 1000).replace('.', ',');
+  }
+  function ecritureDe(f, disp){
+    return !disp || !aDecimale(f) ? 0 : disp === ecrire(f, 1) ? 1 : disp === ecrire(f, 2) ? 2 : 0;
+  }
 
   function refus(raison){ return { ok: false, raison: raison }; }
 
@@ -195,6 +227,7 @@ var PartageNiveau = (function(){
     if (!entier(o.c, BORNES.colsMin, BORNES.colsMax) || !entier(o.r, BORNES.rowsMin, BORNES.rowsMax))
       return refus('La taille du plateau n’est pas valable.');
     var C = o.c, R = o.r;
+    var fx = o.x === undefined ? [] : o.x, u = o.u === undefined ? [] : o.u;
     var k = o.k === undefined ? [] : o.k, f = o.f === undefined ? [] : o.f, g = o.g === undefined ? [] : o.g;
     /* Dire QUEL objet est hors des bornes : « trop (ou pas assez) d'objets »
        ne permettait ni à l'élève ni au professeur de savoir quoi corriger
@@ -206,7 +239,8 @@ var PartageNiveau = (function(){
     };
     var pb = compte(o.s, mini, BORNES.soleils, 'soleils') || compte(o.m, mini, BORNES.maisons, 'maisons') ||
       compte(k, 0, C * R, 'roches') || compte(f, 0, BORNES.fruits, 'fruits') ||
-      compte(g, 0, BORNES.passes, 'passes étroites') || compte(o.b, mini, BORNES.pieces, 'pièces dans la boîte') ||
+      compte(g, 0, BORNES.passes, 'passes étroites') || compte(fx, 0, BORNES.scellees, 'pièces scellées') ||
+      compte(u, 0, BORNES.maisons + BORNES.passes, 'écritures') || compte(o.b, mini, BORNES.pieces, 'pièces dans la boîte') ||
       compte(o.p, mini, BORNES.pieces, 'pièces de la solution');
     if (pb) return refus(pb);
 
@@ -219,7 +253,7 @@ var PartageNiveau = (function(){
       occupe.add(cle);
       return true;
     };
-    var suns = [], targets = [], rocks = [], fruits = [], gates = [], tools = [], sol = [];
+    var suns = [], targets = [], rocks = [], fruits = [], gates = [], tools = [], sol = [], fixed = [];
     for (i = 0; i < o.s.length; i++){
       var s = o.s[i];
       if (!poser(s, [3, 5]) || !entier(s[2], 0, 3)) return refus('Un soleil n’est pas valable.');
@@ -255,6 +289,19 @@ var PartageNiveau = (function(){
       if (p.length === 5) passe.sens = 'v';
       gates.push(passe);
     }
+    for (i = 0; i < fx.length; i++){
+      var e = fx[i], scellee = Array.isArray(e) && e.length === 3 ? pieceDeCode(e[0]) : null;
+      if (!scellee || !poser([e[1], e[2]], [2])) return refus('Une pièce scellée n’est pas valable.');
+      fixed.push([scellee, e[1], e[2]]);
+    }
+    for (i = 0; i < u.length; i++){
+      var w = u[i];
+      if (!Array.isArray(w) || w.length !== 3 || !entier(w[2], 1, 2)) return refus('Une écriture n’est pas valable.');
+      var porteur = targets.concat(gates).filter(function(t){ return t.x === w[0] && t.y === w[1]; })[0];
+      var part = porteur && (porteur.need || porteur.max);
+      if (!porteur || porteur.disp || !aDecimale(part)) return refus('Une écriture n’est pas valable.');
+      porteur.disp = ecrire(part, w[2]);
+    }
     for (i = 0; i < o.b.length; i++){
       var d = pieceDeCode(o.b[i]);
       if (!d) return refus('Une pièce de la boîte n’est pas valable.');
@@ -275,7 +322,7 @@ var PartageNiveau = (function(){
       niveau: {
         w: o.w, name: '§ niveau d’élève', sub: '', hint: '',
         cols: C, rows: R, suns: suns, targets: targets, rocks: rocks, fruits: fruits,
-        gates: gates, fixed: [], tools: tools, sol: sol
+        gates: gates, fixed: fixed, tools: tools, sol: sol
       },
       titre: titre, auteur: auteur, difficulte: o.d, estimation: o.e, dessin: o.i === undefined ? 0 : o.i,
       ancien: ancien
@@ -301,7 +348,21 @@ var PartageNiveau = (function(){
     if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
     if (n.fruits.length) o.f = n.fruits.map(function(f){ return f[2] ? [f[0], f[1], f[2][0], f[2][1]] : [f[0], f[1]]; });
     if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return x.sens === 'v' ? [x.x, x.y, x.max[0], x.max[1], 1] : [x.x, x.y, x.max[0], x.max[1]]; });
+    if (n.fixed && n.fixed.length) o.x = n.fixed.map(function(x){ return [codePiece(x[0]), x[1], x[2]]; });
+    var u = [];
+    n.targets.concat(n.gates || []).forEach(function(t){
+      var e = ecritureDe(t.need || t.max, t.disp);
+      if (e) u.push([t.x, t.y, e]);
+    });
+    if (u.length) o.u = u;
     return o;
+  }
+  /* Ce niveau tenait-il dans le format d'avant le 23/12/2026 au soir ? */
+  function ancienFormat(o){
+    var petite = function(n, d){ return n === undefined || (n <= 36 && d <= 12); };
+    return o.c <= 9 && o.r <= 8 && o.s.length <= 2 && o.b.length <= 8 && !o.x && !o.u &&
+      o.s.every(function(s){ return petite(s[3], s[4]); }) &&
+      o.m.concat(o.f || [], o.g || []).every(function(t){ return petite(t[2], t[3]); });
   }
   function encoder(n, meta){
     var o = versObjet(n, meta);
@@ -368,11 +429,12 @@ var PartageNiveau = (function(){
 
   return {
     VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
-    filtrerPrenom: filtrerPrenom, prenomValide: prenomValide,
+    filtrerPrenom: filtrerPrenom, filtrerTexte: filtrerTexte, texteValide: texteValide, prenomValide: prenomValide,
     NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
     titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,
     codePiece: codePiece, pieceDeCode: pieceDeCode,
     versB64url: versB64url, depuisB64url: depuisB64url,
+    aDecimale: aDecimale, ecrire: ecrire, ecritureDe: ecritureDe, ancienFormat: ancienFormat,
     versObjet: versObjet, valider: valider, encoder: encoder,
     lireFragment: lireFragment, decoder: decoder, redresserPasses: redresserPasses, digne: digne
   };

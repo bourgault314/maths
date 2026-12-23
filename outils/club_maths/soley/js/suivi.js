@@ -78,6 +78,7 @@
   //                   échangé, fusion avec le serveur, import, déconnexion,
   //                   victoire rangée par un autre onglet) ;
   //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi ;
+  //   surLibre()    — la page n'attend plus l'élève : le jeu dessine la carte ;
   //   nettoyer(save) — la règle de relecture de « soley-save-v5 » du jeu
   //                   (propreSauvegarde d'engine.js) : la question de l'import
   //                   compte et importe ce que le jeu lui-même lirait.
@@ -92,6 +93,7 @@
     const fenetre = o.fenetre || (typeof window !== "undefined" ? window : null);
     const doc = o.document || (typeof document !== "undefined" ? document : null);
     const surParcours = typeof o.surParcours === "function" ? o.surParcours : () => {};
+    const surLibre = typeof o.surLibre === "function" ? o.surLibre : () => {};
     const surRepere = typeof o.surRepere === "function" ? o.surRepere : () => {};
     const nettoyer = typeof o.nettoyer === "function" ? o.nettoyer : null;
     const stockageLocal = () => {
@@ -180,6 +182,7 @@
         if (!id) return false;
         if (type === "ouverture") client.noterUneOuverture(id);
         else if (type === "victoire") client.noterUneVictoire(id, extra || {});
+        else if (type === "travail") client.noterUnTravail(id, extra || {});
         else if (type === "pouce") client.noterUnCoupDePouce(id);
         else return false;
         return true;
@@ -425,7 +428,7 @@
         try { morceauxCarte.retour.focus({preventScroll: true}); } catch (_) {}
       }
       // Rien ne s'ouvre derrière une carte qui bloque (un lien direct attendu).
-      apresEntreeAttente = null;
+      apresEntreeAttente = [];
       if (question) { question.racine.remove(); question = null; }
       finAttente();
     }
@@ -797,8 +800,11 @@
     // --------------------------------------------------------------- lancer
     function finAttente() {
       const racineDoc = doc && doc.documentElement;
+      const attendait = enAttente();
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
       majInertes();
+      // La carte des mondes n'est dessinée qu'ICI, une seule fois (23/12/2026).
+      if (attendait) { try { surLibre(); } catch (_) {} }
     }
 
     // Le filet : jamais pendant l'échange du billet (point 6), ni pendant la
@@ -836,20 +842,19 @@
       if (client.verifierGarde() || client.gardeVisible) return false;
       return !question && !decisionImportEnAttente();
     }
-    let apresEntreeAttente = null;
+    let apresEntreeAttente = [];
     function apresEntree(fn) {
       if (typeof fn !== "function") return;
       if (!eleve()) { fn(); return; }
-      apresEntreeAttente = fn;
+      apresEntreeAttente.push(fn);
       essayerApresEntree();
     }
     function essayerApresEntree() {
       if (!eleveConnu()) return;
       finAttente();
-      if (!apresEntreeAttente) return;
-      const fn = apresEntreeAttente;
-      apresEntreeAttente = null;
-      try { fn(); } catch (_) {}
+      const attendus = apresEntreeAttente;
+      apresEntreeAttente = [];
+      attendus.forEach(fn => { try { fn(); } catch (_) {} });
     }
 
     let lance = false;

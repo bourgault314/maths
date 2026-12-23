@@ -236,8 +236,11 @@ test("J'apprends, avec le dessin : le multiple, l'entier (le quotient), puis la 
     if (!CORE.recopieUneCase(c)) assert.ok(!espaces(m.texte).match(/\d+/g).map(Number).includes(q.reponse), c.texte);
     assert.ok(!espaces(q.texte).match(/\d+/g).map(Number).includes(c.attendus[1]) || c.attendus[1] === c.attendus[0] * d, c.texte);
     assert.equal(e.dessins.length, 4);
-    // Pas de bandes à manipuler : J'apprends passe par les étapes.
-    assert.equal(CORE.manipulationDe(c), null);
+    // Des bandes à toucher seulement pour « Entier et reste » (F5-1), comme
+    // dans son ancienne leçon (23/12/2026 : aucune aide supprimée).
+    const bandes = CORE.manipulationDe(c);
+    if (cle === "F5-1") assert.ok(!bandes || bandes.outil === "bandes", c.texte);
+    else assert.equal(bandes, null, c.texte);
   }));
 });
 
@@ -332,8 +335,8 @@ test("la page : la saisie à plusieurs cases, la correction case par case, la li
   // Le bilan écrit les fractions à la française (défaut d'avant le lot).
   assert.match(page, /AIDES\.ecrireTexte\(donnee, lue, \{signes: true\}\)/);
   assert.match(css, /\.inline-answer\[data-partie\]\.is-wrong \{ border-style: dashed; \}/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-13`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-13/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-21`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-21/);
   // La page prof : les exemples d'erreur à la française, « 3 et 3 », jamais « 3/3 ».
   assert.doesNotMatch(prof, /exemple\.texte\.replace\(\/□\/g, "\?"\)/);
   assert.match(prof, /CALCUL_CORE\.reponseLisible\(calcul, ecrite\)/);

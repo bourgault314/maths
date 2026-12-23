@@ -37,7 +37,7 @@
     ],
     "A1-3": [
       {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
-      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3}
+      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."}
     ],
     "M1-4": [
       {n: 1, nom: "Moitié", axes: ["sorte 0"]},
@@ -136,6 +136,9 @@
       {n: 2, nom: "÷ 0,5", axes: ["sorte 0"]},
       {n: 3, nom: "÷ 0,25", axes: ["sorte 2"], exemple: "1,5 ÷ 0,25 = □", graine: 1}
     ],
+    "D6-1": [
+      {n: 1, nom: "", axes: null, exemple: "4,5 + 1,2 = □", graine: 2, phrase: "Les unités : 4 + 1. Les dixièmes, dans le carré : 5 + 2."}
+    ],
     "D14-2": [
       {n: 1, nom: "Ajouter", axes: ["sorte 0"]},
       {n: 2, nom: "Soustraire", axes: ["sorte 1"], exemple: "7,61 − 5,4 = □", graine: 6},
@@ -156,7 +159,7 @@
       {n: 2, nom: "a𝑥 = c", axes: ["sorte 1","sorte 2"], exemple: "4𝑥 = 44 ; 𝑥 = □", graine: 2}
     ],
     "L2-1": [
-      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 2","sorte 4"], exemple: "3,2𝑥 + 1,5𝑥 = □𝑥", graine: 5},
+      {n: 1, nom: "Seulement des 𝑥", axes: ["sorte 0","sorte 2","sorte 4"], exemple: "3𝑥 + 2𝑥 = □𝑥", graine: 1},
       {n: 2, nom: "Des 𝑥 et des nombres", axes: ["sorte 3"]}
     ],
     "R5-2": [
@@ -407,7 +410,7 @@
     "multiples-communs": "Multiples", "arbre-facteurs": "Arbre", "chaine": "Flèches", "fois-fraction": "Flèches", "fois-fractions": "Flèches",
     "fractions-fleches": "Flèches", "decimaux-en-ligne": "En ligne", "avec-lignes": "En ligne", "facteurs": "En ligne", "termes": "En ligne",
     "fractions-chaine": "En ligne", "facteurs-relatifs": "Les signes", "relatifs-ranges": "Les signes", "parentheses": "Étapes",
-    "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
+    "mur-fractions": "Mur", "meme-ecart": "Écart", "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
   const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
@@ -416,16 +419,19 @@
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";
+    if (image.nom) return image.nom;
     if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
-    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "tuiles" || image.sorte === "rectangle" ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
     if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
     return "";
   };
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
-  const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
+  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Mur", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
+  // (La table de 10 : sa phrase parle de dizaines, le tableau passe avant.)
+  const TABLEAU_D_ABORD = ["M4-8"];
+  const rangDeLAide = (nom, cle) => (nom === "Tableau" && TABLEAU_D_ABORD.includes(cle) ? -1 : RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».

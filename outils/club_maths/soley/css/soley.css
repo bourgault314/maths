@@ -13,6 +13,24 @@
     min-height:100vh;
     touch-action:manipulation;
   }
+  /* iPhone (photo de Gwenael, 23/12/2026) : quand la barre de Safari se replie ou qu'on tire la page, on voit ce qu'il y a
+     SOUS la page ; l'orange du coucher de soleil faisait une bande sous l'océan. Sous la carte et sous l'eau : la mer. */
+  html:has(#home.active),body:has(#home.active){background:#0a3558;}
+  html:has(#eaux.active),body:has(#eaux.active){background:#0b132c;}
+  /* l'ouverture : le soleil, au-dessus de tout sauf des cartes du suivi (« C'est toujours toi ? », import, Solèy fermé) */
+  #ouverture{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:linear-gradient(180deg,#241b4d 0%,#4a2560 40%,#a34a66 74%,#e0785a 100%);color:#ffe9c4;text-align:center;
+    transition:opacity .28s ease-out;animation:ouverture-filet 0s linear 25s forwards;}
+  #ouverture.fini{opacity:0;pointer-events:none;}
+  #ouverture svg{filter:drop-shadow(0 0 26px #ffc94d88);}
+  #ouverture .rayons{transform-origin:50px 50px;animation:ouverture-tourne 9s linear infinite;}
+  #ouverture p{margin:0;font-size:18px;font-weight:800;letter-spacing:.02em;}
+  #ouverture button{min-height:44px;margin-top:14px;padding:0 18px;border:1.5px solid #ffc94d88;border-radius:99px;background:#1a1438;color:#ffe3c2;font:inherit;font-weight:700;cursor:pointer;}
+  #ouverture button[hidden]{display:none;}
+  html:has(#ouverture:not(.fini)),body:has(#ouverture:not(.fini)){background:#e0785a;}
+  @keyframes ouverture-filet{to{visibility:hidden;}}
+  @keyframes ouverture-tourne{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion:reduce){#ouverture .rayons{animation:none;} #ouverture{transition:none;}}
   .screen{display:none;}
   .screen.active{display:block;}
   .screen:not(.active){display:none !important;}
@@ -50,7 +68,6 @@
      dessins remplacent les mots, qui restent lus par les lecteurs d'écran. */
   @media (max-width:620px){
     #hometot{flex-wrap:nowrap;gap:0 12px;}
-    html.suivi-eleve #hometot{flex-wrap:wrap;} /* sa ligne de suivi passe dessous */
     #hometot .mot:not(.mot-n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   }
   @media (max-width:379px){
@@ -151,10 +168,9 @@
   @keyframes mt-derive{0%,100%{transform:translateX(-60px)}50%{transform:translateX(60px)}}
   .mt-vague{animation-name:mt-vague;}
   @keyframes mt-vague{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
-  .mt-fanions,.mt-pied,.mt-tourne{transform-box:fill-box;}
+  .mt-fanions,.mt-tourne{transform-box:fill-box;}
   .mt-fanions{animation-name:mt-fanions;transform-origin:50% 0;}
   @keyframes mt-fanions{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
-  .mt-pied{transform-origin:50% 100%;}
   .mt-tourne{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:50% 50%;}
   @keyframes mt-tourne{to{transform:rotate(360deg)}}
   .anim.mt-voute{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:0 0;}      /* le ciel, autour du pôle Sud (0,0 de son groupe) */
@@ -179,16 +195,47 @@
   @keyframes mt-tangue{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(1.4px)}}
   .mt-plonge{animation-name:mt-plonge;}
   @keyframes mt-plonge{0%,34%{transform:translateY(24px)}46%,66%{transform:translateY(0)}80%,100%{transform:translateY(24px)}}
-  /* les gens qui marchent : les deux dessins de jambes s'échangent (huit pas en 3,2 s) ; le trajet des
+  /* les gens qui marchent : leurs deux jambes se balancent depuis la hanche (mt-pas) ; le trajet des
      touristes des tunnels (80 s, trois passages l'un après l'autre) suit la coulée et la galerie */
-  .anim.mt-jambes{animation-name:mt-jambes;animation-timing-function:step-end;}
-  @keyframes mt-jambes{0%,25%,50%,75%{opacity:1}12.5%,37.5%,62.5%,87.5%{opacity:0}}
-  .mt-visite1,.mt-visite2,.mt-visite3{opacity:0;}
-  .anim.mt-visite1,.anim.mt-visite2,.anim.mt-visite3,.anim.mt-promene,.anim.mt-promene2{animation-timing-function:linear;}
-  .anim.mt-visite1{animation-name:mt-visite1;} .anim.mt-visite2{animation-name:mt-visite2;} .anim.mt-visite3{animation-name:mt-visite3;}
-  @keyframes mt-visite1{0%,1.25%{opacity:0;transform:translate(-60px,319.4px)}2.25%{opacity:1}4.19%{transform:translate(-30px,327.0px)}7.06%{transform:translate(0px,330.1px)}9.92%{transform:translate(30px,327.6px)}12.79%{transform:translate(60px,324.2px)}15.64%{transform:translate(90px,324.9px)}18.52%{transform:translate(120px,329.3px)}21.39%{transform:translate(150px,332.0px)}24.25%{transform:translate(180px,328.7px)}27.2%{transform:translate(210px,321.1px)}30.1%{transform:translate(240px,315.2px)}31.91%{transform:translate(258px,321.4px)}32.5%{opacity:1}33.75%,100%{opacity:0;transform:translate(274px,332.3px)}}
-  @keyframes mt-visite2{0%,41.25%{opacity:0;transform:translate(318px,0.0px)}42.25%{opacity:1}52.5%{opacity:1}53.75%,100%{opacity:0;transform:translate(404px,0.0px)}}
-  @keyframes mt-visite3{0%,60%{opacity:0;transform:translate(66px,503.0px)}61%{opacity:1}61.64%{transform:translate(52px,502.5px)}65.42%{transform:translate(20px,505.5px)}68.98%{transform:translate(-10px,510.0px)}73.68%{transform:translate(-50px,507.0px)}78.39%{transform:translate(-90px,504.0px)}83.14%{transform:translate(-130px,510.0px)}89.11%{transform:translate(-180px,519.5px)}93.75%{opacity:1}95%,100%{opacity:0;transform:translate(-230px,515.0px)}}
+  .mt-pas{animation-name:mt-pas;animation-timing-function:ease-in-out;transform-box:fill-box;transform-origin:50% 0;transform:rotate(16deg);} .mt-pas+.mt-pas{transform:rotate(-16deg);}
+  @keyframes mt-pas{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+  /* haltes : les jambes posées quand le trajet s'arrête (haltes.py) */
+  .anim.mt-va-fermier{animation-name:mt-va-fermier;animation-timing-function:step-end;} .anim.mt-la-fermier{animation-name:mt-la-fermier;animation-timing-function:step-end;}
+  @keyframes mt-va-fermier{0%{opacity:1}70.83%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-fermier{0%{opacity:0}70.83%{opacity:1}100%{opacity:1}}
+  .anim.mt-va-frousse{animation-name:mt-va-frousse;animation-timing-function:step-end;} .anim.mt-la-frousse{animation-name:mt-la-frousse;animation-timing-function:step-end;}
+  @keyframes mt-va-frousse{0%{opacity:1}45.83%{opacity:0}54.17%{opacity:1}57.08%{opacity:0}60%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-frousse{0%{opacity:0}45.83%{opacity:1}54.17%{opacity:0}57.08%{opacity:1}60%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-gamin0{animation-name:mt-va-gamin0;animation-timing-function:step-end;} .anim.mt-la-gamin0{animation-name:mt-la-gamin0;animation-timing-function:step-end;}
+  @keyframes mt-va-gamin0{0%{opacity:0}13.33%{opacity:1}20%{opacity:0}31.67%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-gamin0{0%{opacity:1}13.33%{opacity:0}20%{opacity:1}31.67%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-gamin1{animation-name:mt-va-gamin1;animation-timing-function:step-end;} .anim.mt-la-gamin1{animation-name:mt-la-gamin1;animation-timing-function:step-end;}
+  @keyframes mt-va-gamin1{0%{opacity:0}15.83%{opacity:1}22.5%{opacity:0}32.5%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-gamin1{0%{opacity:1}15.83%{opacity:0}22.5%{opacity:1}32.5%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-coureur{animation-name:mt-va-coureur;animation-timing-function:step-end;} .anim.mt-la-coureur{animation-name:mt-la-coureur;animation-timing-function:step-end;}
+  @keyframes mt-va-coureur{0%{opacity:1}23.08%{opacity:0}28.46%{opacity:1}40%{opacity:0}44.62%{opacity:1}57.69%{opacity:0}61.54%{opacity:1}70.77%{opacity:0}78.46%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-coureur{0%{opacity:0}23.08%{opacity:1}28.46%{opacity:0}40%{opacity:1}44.62%{opacity:0}57.69%{opacity:1}61.54%{opacity:0}70.77%{opacity:1}78.46%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-rando{animation-name:mt-va-rando;animation-timing-function:step-end;} .anim.mt-la-rando{animation-name:mt-la-rando;animation-timing-function:step-end;}
+  @keyframes mt-va-rando{0%{opacity:1}35%{opacity:0}57.5%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-rando{0%{opacity:0}35%{opacity:1}57.5%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-gravit{animation-name:mt-va-gravit;animation-timing-function:step-end;} .anim.mt-la-gravit{animation-name:mt-la-gravit;animation-timing-function:step-end;}
+  @keyframes mt-va-gravit{0%{opacity:0}8.18%{opacity:1}36.36%{opacity:0}69.09%{opacity:1}95.45%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-gravit{0%{opacity:1}8.18%{opacity:0}36.36%{opacity:1}69.09%{opacity:0}95.45%{opacity:1}100%{opacity:1}}
+  .anim.mt-va-pa{animation-name:mt-va-pa;animation-timing-function:step-end;} .anim.mt-la-pa{animation-name:mt-la-pa;animation-timing-function:step-end;}
+  @keyframes mt-va-pa{0%{opacity:1}11.43%{opacity:0}20%{opacity:1}22.86%{opacity:0}82.86%{opacity:1}83.57%{opacity:0}90%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-pa{0%{opacity:0}11.43%{opacity:1}20%{opacity:0}22.86%{opacity:1}82.86%{opacity:0}83.57%{opacity:1}90%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-pb{animation-name:mt-va-pb;animation-timing-function:step-end;} .anim.mt-la-pb{animation-name:mt-la-pb;animation-timing-function:step-end;}
+  @keyframes mt-va-pb{0%{opacity:1}12.29%{opacity:0}24.29%{opacity:1}31.43%{opacity:0}71.43%{opacity:1}80%{opacity:0}90.57%{opacity:1}100%{opacity:1}}
+  @keyframes mt-la-pb{0%{opacity:0}12.29%{opacity:1}24.29%{opacity:0}31.43%{opacity:1}71.43%{opacity:0}80%{opacity:1}90.57%{opacity:0}100%{opacity:0}}
+  .anim.mt-va-belv1{animation-name:mt-va-belv1;animation-timing-function:step-end;} .anim.mt-la-belv1{animation-name:mt-la-belv1;animation-timing-function:step-end;}
+  @keyframes mt-va-belv1{0%{opacity:0}10.91%{opacity:1}15.45%{opacity:0}36.36%{opacity:1}41.82%{opacity:0}72.73%{opacity:1}80%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-belv1{0%{opacity:1}10.91%{opacity:0}15.45%{opacity:1}36.36%{opacity:0}41.82%{opacity:1}72.73%{opacity:0}80%{opacity:1}100%{opacity:1}}
+  .anim.mt-va-flane{animation-name:mt-va-flane;animation-timing-function:step-end;} .anim.mt-la-flane{animation-name:mt-la-flane;animation-timing-function:step-end;}
+  @keyframes mt-va-flane{0%{opacity:1}31.25%{opacity:0}56.25%{opacity:1}87.5%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-flane{0%{opacity:0}31.25%{opacity:1}56.25%{opacity:0}87.5%{opacity:1}100%{opacity:1}}
+  /* fin haltes */
+  .mt-visite3{opacity:0;}
+  .anim.mt-promene,.anim.mt-promene2{animation-timing-function:linear;}
   .anim.mt-promene{animation-name:mt-promene;} .anim.mt-promene2{animation-name:mt-promene2;}
   @keyframes mt-promene{0%{opacity:0;transform:translateX(0)}3%{opacity:1}97%{opacity:1}100%{opacity:0;transform:translateX(560px)}}
   @keyframes mt-promene2{0%{opacity:0;transform:translateX(0)}3%{opacity:1}97%{opacity:1}100%{opacity:0;transform:translateX(-560px)}}
@@ -214,6 +261,87 @@
   .mt-gerbe{opacity:0;}
   .anim.mt-gerbe{animation-name:mt-gerbe;transform-box:fill-box;transform-origin:50% 100%;}
   @keyframes mt-gerbe{0%,32%{opacity:0;transform:scale(.6)}40%,64%{opacity:1;transform:scale(1)}74%{opacity:.8;transform:scale(1.15)}86%,100%{opacity:0;transform:scale(1.3)}}
+  /* scènes 2 : début */
+  /* fabriqué par generer-scenes.py (soley-audit/retouches/carte-suite) : papangue, tec-tec, éruption, cascade, plage, scènes drôles */
+  /* Les vues au repos (animations coupées) : la lave coule, l'eau est là, personne n'est en double */
+  .mt-tectec-v,.mt-regrimpe,.mt-surnage,.mt-gerbeau,.mt-plouf,.mt-tete,.mt-eclat{opacity:0;}
+  .mt-visite4{opacity:0;}
+  .mt-gravit{transform:translate(246px,983.6px);} .mt-rando{transform:translate(40px,1107px);}
+  .mt-coulee-h{transform:translate(150px,332px);} .mt-allee{transform:translate(300px,2px);} .mt-allee2{transform:translate(-430px,0);} .mt-loin{transform:translate(250px,0);} .mt-loin2{transform:translate(-300px,0);}
+  .mt-chasse{transform:translate(262px,1160px);} .mt-tectec{transform:translate(364px,1241px);}
+  .anim.mt-pb2{animation-duration:70s;}
+  .anim.mt-chasse{animation-name:mt-chasse;animation-timing-function:linear;} .anim.mt-chasse-r{animation-name:mt-chasse-r;animation-timing-function:linear;} .anim.mt-aile-p{animation-name:mt-aile-p;} .anim.mt-aile-l{animation-name:mt-aile-l;} .anim.mt-plane{animation-name:mt-plane;} .anim.mt-tectec{animation-name:mt-tectec;} .anim.mt-tectec-r{animation-name:mt-tectec-r;} .anim.mt-tectec-v{animation-name:mt-tectec-v;} .anim.mt-tectec-b{animation-name:mt-tectec-b;} .anim.mt-eruption{animation-name:mt-eruption;} .anim.mt-rougeur{animation-name:mt-rougeur;} .anim.mt-lobe{animation-name:mt-lobe;} .anim.mt-langue{animation-name:mt-langue;} .anim.mt-peau{animation-name:mt-peau;animation-timing-function:linear;} .anim.mt-chenal-v{animation-name:mt-chenal-v;} .anim.mt-lueur-c{animation-name:mt-lueur-c;} .anim.mt-pa{animation-name:mt-pa;animation-timing-function:linear;} .anim.mt-pb{animation-name:mt-pb;animation-timing-function:linear;} .anim.mt-serv{animation-name:mt-serv;} .anim.mt-roul{animation-name:mt-roul;} .anim.mt-allonge{animation-name:mt-allonge;} .anim.mt-tete{animation-name:mt-tete;} .anim.mt-plouf{animation-name:mt-plouf;} .anim.mt-paddle{animation-name:mt-paddle;} .anim.mt-pagaieur{animation-name:mt-pagaieur;} .anim.mt-gerbeau{animation-name:mt-gerbeau;} .anim.mt-surnage{animation-name:mt-surnage;} .anim.mt-regrimpe{animation-name:mt-regrimpe;} .anim.mt-rame{animation-name:mt-rame;} .anim.mt-tangues{animation-name:mt-tangues;} .anim.mt-dernier{animation-name:mt-dernier;} .anim.mt-trotte{animation-name:mt-trotte;} .anim.mt-coureur{animation-name:mt-coureur;} .anim.mt-chapeau{animation-name:mt-chapeau;} .anim.mt-frousse{animation-name:mt-frousse;} .anim.mt-frousse-r{animation-name:mt-frousse-r;} .anim.mt-bras-non{animation-name:mt-bras-non;} .anim.mt-bras-oui{animation-name:mt-bras-oui;} .anim.mt-nuee{animation-name:mt-nuee;} .anim.mt-poule{animation-name:mt-poule;} .anim.mt-poule-r{animation-name:mt-poule-r;} .anim.mt-fermier{animation-name:mt-fermier;} .anim.mt-fermier-r{animation-name:mt-fermier-r;} .anim.mt-nage{animation-name:mt-nage;} .anim.mt-nage-r{animation-name:mt-nage-r;} .anim.mt-crawl{animation-name:mt-crawl;animation-timing-function:linear;} .anim.mt-coulee-h{animation-name:mt-coulee-h;animation-timing-function:linear;} .anim.mt-visite4{animation-name:mt-visite4;animation-timing-function:linear;} .anim.mt-visite3{animation-name:mt-visite3;animation-timing-function:linear;} .anim.mt-allee{animation-name:mt-allee;animation-timing-function:linear;} .anim.mt-allee2{animation-name:mt-allee2;animation-timing-function:linear;} .anim.mt-loin{animation-name:mt-loin;animation-timing-function:linear;} .anim.mt-loin2{animation-name:mt-loin2;animation-timing-function:linear;} .anim.mt-ballons{animation-name:mt-ballons;} .anim.mt-fumet{animation-name:mt-fumet;} .anim.mt-chien{animation-name:mt-chien;} .anim.mt-saucissier{animation-name:mt-saucissier;} .anim.mt-kite2{animation-name:mt-kite2;} .anim.mt-lent-a{animation-name:mt-lent-a;} .anim.mt-lent-b{animation-name:mt-lent-b;} .anim.mt-lent-c{animation-name:mt-lent-c;} .anim.mt-belv1{animation-name:mt-belv1;} .anim.mt-belv2{animation-name:mt-belv2;} .anim.mt-gravit{animation-name:mt-gravit;animation-timing-function:linear;} .anim.mt-gravit-r{animation-name:mt-gravit-r;} .anim.mt-coule{animation-name:mt-coule;animation-timing-function:linear;} .anim.mt-file{animation-name:mt-file;animation-timing-function:linear;} .anim.mt-eclat{animation-name:mt-eclat;} .anim.mt-bout{animation-name:mt-bout;}
+  .anim.mt-gerbeau,.anim.mt-plouf,.anim.mt-bout,.anim.mt-eclat,.anim.mt-fumet,.anim.mt-crawl0{transform-box:fill-box;transform-origin:50% 100%;} .anim.mt-serv{transform-box:fill-box;transform-origin:0 50%;}
+  @keyframes mt-chasse{0%{transform:translate(36px,1150px)}13.04%{transform:translate(130px,1137px)}28.26%{transform:translate(262px,1166px)}41.3%{transform:translate(372px,1158px)}50%{transform:translate(424px,1142px)}63.04%{transform:translate(330px,1160px)}78.26%{transform:translate(196px,1174px)}91.3%{transform:translate(84px,1154px)}100%{transform:translate(36px,1150px)}}
+  @keyframes mt-chasse-r{0%{transform:scaleX(.2)}2.17%{transform:scaleX(1)}47.83%{transform:scaleX(1)}50%{transform:scaleX(.1)}52.17%{transform:scaleX(-1)}97.83%{transform:scaleX(-1)}100%{transform:scaleX(-.1)}}
+  @keyframes mt-aile-p{0%{transform:rotate(0)}5.74%{transform:rotate(-62deg)}9.57%{transform:rotate(10deg)}13.22%{transform:rotate(-62deg)}17.04%{transform:rotate(10deg)}20.7%{transform:rotate(-62deg)}24.52%{transform:rotate(10deg)}28.17%{transform:rotate(-62deg)}32%{transform:rotate(10deg)}36.87%{transform:rotate(-14deg)}57.39%{transform:rotate(-8deg)}81.74%{transform:rotate(-17deg)}100%{transform:rotate(0)}}
+  @keyframes mt-aile-l{0%{transform:rotate(0)}5.74%{transform:rotate(62deg)}9.57%{transform:rotate(-10deg)}13.22%{transform:rotate(62deg)}17.04%{transform:rotate(-10deg)}20.7%{transform:rotate(62deg)}24.52%{transform:rotate(-10deg)}28.17%{transform:rotate(62deg)}32%{transform:rotate(-10deg)}36.87%{transform:rotate(14deg)}57.39%{transform:rotate(8deg)}81.74%{transform:rotate(17deg)}100%{transform:rotate(0)}}
+  @keyframes mt-plane{0%{transform:rotate(-3deg)}31.3%{transform:rotate(-6deg)}55.65%{transform:rotate(5deg)}78.26%{transform:rotate(-4deg)}100%{transform:rotate(-3deg)}}
+  @keyframes mt-tectec{0%{transform:translate(364px,1241px)}25%{transform:translate(364px,1241px);animation-timing-function:ease-in}26.43%{transform:translate(330px,1212px)}27.68%{transform:translate(286px,1184px)}28.93%{transform:translate(238px,1178px)}30.18%{transform:translate(190px,1158px)}31.79%{transform:translate(131px,1178px)}73.21%{transform:translate(131px,1178px);animation-timing-function:ease-in}74.64%{transform:translate(168px,1160px)}76.07%{transform:translate(224px,1172px)}77.5%{transform:translate(278px,1176px)}78.93%{transform:translate(330px,1214px)}80.36%{transform:translate(364px,1241px)}100%{transform:translate(364px,1241px)}}
+  @keyframes mt-tectec-r{0%{transform:scaleX(1)}24.46%{transform:scaleX(1)}24.55%{transform:scaleX(-1)}42.86%{transform:scaleX(-1)}42.95%{transform:scaleX(1)}58.93%{transform:scaleX(1)}59.02%{transform:scaleX(-1)}72.5%{transform:scaleX(-1)}72.59%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+  @keyframes mt-tectec-v{0%{opacity:0;animation-timing-function:step-end}25%{opacity:1;animation-timing-function:step-end}31.79%{opacity:0;animation-timing-function:step-end}73.21%{opacity:1;animation-timing-function:step-end}80.36%{opacity:0;animation-timing-function:step-end}100%{opacity:0}}
+  @keyframes mt-tectec-b{0%{opacity:1;animation-timing-function:step-end}25%{opacity:0;animation-timing-function:step-end}31.79%{opacity:1;animation-timing-function:step-end}73.21%{opacity:0;animation-timing-function:step-end}80.36%{opacity:1;animation-timing-function:step-end}100%{opacity:1}}
+  @keyframes mt-eruption{0%{opacity:0;transform:scale(.4,.15)}2.08%{opacity:0;transform:scale(.4,.15)}5%{opacity:1;transform:scale(.55,.3)}11.67%{opacity:1;transform:scale(.8,.55)}20%{opacity:1;transform:scale(1,.9)}27.5%{opacity:1;transform:scale(1.2,1.5)}32.5%{opacity:1;transform:scale(1.05,1)}38.33%{opacity:1;transform:scale(1.3,1.8)}44.17%{opacity:1;transform:scale(1.1,1.1)}49.17%{opacity:1;transform:scale(.85,.6)}54.17%{opacity:1;transform:scale(.5,.25)}56.67%{opacity:0;transform:scale(.4,.15)}100%{opacity:0;transform:scale(.4,.15)}}
+  @keyframes mt-rougeur{0%{opacity:0.06}3.33%{opacity:0.3}16.67%{opacity:0.7}27.5%{opacity:1}45.83%{opacity:1}58.33%{opacity:0.35}75%{opacity:0.06}100%{opacity:0.06}}
+  @keyframes mt-lobe{0%{opacity:0;transform:scale(.12)}0.29%{opacity:1;transform:scale(.2);animation-timing-function:cubic-bezier(.2,.7,.3,1)}2.92%{transform:scale(.72);animation-timing-function:ease-in-out}4.58%{transform:scale(.76);animation-timing-function:ease-in-out}7.08%{transform:scale(.93)}18.75%{transform:scale(1)}27.5%{opacity:1;transform:scale(1)}48.33%{opacity:0;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+  @keyframes mt-langue{0%{opacity:0;transform:scale(.5,.04)}6.67%{opacity:0;transform:scale(.5,.04)}7.08%{opacity:1;transform:scale(.6,.08)}8.75%{opacity:1;transform:scale(.7,.3)}9.58%{opacity:1;transform:scale(.75,.33)}11.67%{opacity:1;transform:scale(.85,.6)}12.71%{opacity:1;transform:scale(.88,.63)}15.83%{opacity:1;transform:scale(1,1)}25%{opacity:1;transform:scale(1,1)}29.17%{opacity:0;transform:scale(1,1)}100%{opacity:0;transform:scale(1,1)}}
+  @keyframes mt-peau{0%{opacity:0}2.08%{opacity:0.08}5.83%{opacity:0.5}12.5%{opacity:0.85}22.92%{opacity:1}83.33%{opacity:1}100%{opacity:0}}
+  @keyframes mt-chenal-v{0%{opacity:0}15.83%{opacity:0}20%{opacity:1}50.83%{opacity:1}55.83%{opacity:0.6}65%{opacity:0}100%{opacity:0}}
+  @keyframes mt-lueur-c{0%{opacity:0}15.83%{opacity:0}33.33%{opacity:1}54.17%{opacity:1}83.33%{opacity:0}100%{opacity:0}}
+  @keyframes mt-pa{0%{opacity:0;transform:translate(26px,-28px)}2.14%{opacity:1;transform:translate(24px,-25px);animation-timing-function:linear}11.43%{opacity:1;transform:translate(8px,0px)}20%{opacity:1;transform:translate(8px,0px);animation-timing-function:linear}21.43%{opacity:1;transform:translate(4px,0px)}22.86%{opacity:0;transform:translate(2px,0px);animation-timing-function:step-end}82.86%{opacity:0;transform:translate(2px,0px)}83.57%{opacity:1;transform:translate(8px,0px)}90%{opacity:1;transform:translate(8px,0px);animation-timing-function:linear}97.86%{opacity:1;transform:translate(24px,-25px)}100%{opacity:0;transform:translate(26px,-28px)}}
+  @keyframes mt-pb{0%{opacity:0;transform:translate(36px,-28px)}2.14%{opacity:1;transform:translate(34px,-25px);animation-timing-function:linear}12.29%{opacity:1;transform:translate(20px,1px)}24.29%{opacity:1;transform:translate(20px,1px);animation-timing-function:ease-in}30%{opacity:1;transform:translate(24px,17px)}31.43%{opacity:0;transform:translate(24px,21px);animation-timing-function:step-end}71.43%{opacity:0;transform:translate(24px,21px)}72.86%{opacity:1;transform:translate(24px,17px);animation-timing-function:linear}80%{opacity:1;transform:translate(18px,1px)}90.57%{opacity:1;transform:translate(18px,1px);animation-timing-function:linear}97.86%{opacity:1;transform:translate(33px,-25px)}100%{opacity:0;transform:translate(36px,-28px)}}
+  @keyframes mt-serv{0%{opacity:0;transform:scaleX(.08)}12.86%{opacity:0;transform:scaleX(.08)}13.14%{opacity:1;transform:scaleX(.08)}17.86%{opacity:1;transform:scaleX(1)}85.71%{opacity:1;transform:scaleX(1)}89.71%{opacity:1;transform:scaleX(.08)}90%{opacity:0;transform:scaleX(.08)}100%{opacity:0;transform:scaleX(.08)}}
+  @keyframes mt-roul{0%{opacity:1;animation-timing-function:step-end}13%{opacity:0;animation-timing-function:step-end}89.86%{opacity:1;animation-timing-function:step-end}100%{opacity:1}}
+  @keyframes mt-allonge{0%{opacity:0}21.71%{opacity:0}23.14%{opacity:1}82.14%{opacity:1}83.57%{opacity:0}100%{opacity:0}}
+  @keyframes mt-tete{0%{opacity:0;transform:translate(0px,3px)}30.57%{opacity:0;transform:translate(0px,3px)}32%{opacity:1;transform:translate(0px,0px)}40%{opacity:1;transform:translate(14px,1px)}41.43%{opacity:0;transform:translate(15px,5px)}45.71%{opacity:0;transform:translate(20px,5px)}47.14%{opacity:1;transform:translate(21px,0px)}60%{opacity:1;transform:translate(2px,1px)}71.43%{opacity:1;transform:translate(0px,0px)}72.86%{opacity:0;transform:translate(0px,3px)}100%{opacity:0;transform:translate(0px,3px)}}
+  @keyframes mt-plouf{0%{opacity:0;transform:scale(.4)}30%{opacity:0;transform:scale(.4)}30.86%{opacity:1;transform:scale(1)}32.86%{opacity:0;transform:scale(1.5)}100%{opacity:0;transform:scale(.4)}}
+  @keyframes mt-paddle{0%{opacity:0;transform:translate(-60px,0px);animation-timing-function:linear}3.12%{opacity:1;transform:translate(-38px,0px);animation-timing-function:linear}34.38%{opacity:1;transform:translate(182px,0px);animation-timing-function:ease-out}40.62%{opacity:1;transform:translate(204px,0px)}62.5%{opacity:1;transform:translate(208px,0px);animation-timing-function:ease-in}68.75%{opacity:1;transform:translate(226px,0px);animation-timing-function:linear}95.31%{opacity:1;transform:translate(414px,0px);animation-timing-function:linear}100%{opacity:0;transform:translate(446px,0px)}}
+  @keyframes mt-pagaieur{0%{opacity:1;transform:rotate(0)}32.81%{opacity:1;transform:rotate(0)}34.38%{opacity:1;transform:rotate(-13deg)}35.62%{opacity:1;transform:rotate(15deg)}36.88%{opacity:1;transform:rotate(-20deg)}38.12%{opacity:1;transform:rotate(22deg)}39.06%{opacity:1;transform:rotate(8deg);animation-timing-function:ease-in}40.47%{opacity:1;transform:rotate(86deg)}40.62%{opacity:0;transform:rotate(92deg);animation-timing-function:step-end}59.38%{opacity:0;transform:rotate(0);animation-timing-function:step-end}59.53%{opacity:1;transform:rotate(0)}100%{opacity:1;transform:rotate(0)}}
+  @keyframes mt-gerbeau{0%{opacity:0;transform:scale(.3)}40.31%{opacity:0;transform:scale(.3)}41.09%{opacity:1;transform:scale(1.15)}43.12%{opacity:0;transform:scale(1.4,.4)}100%{opacity:0;transform:scale(.3)}}
+  @keyframes mt-surnage{0%{opacity:0;transform:translate(0px,5px)}42.81%{opacity:0;transform:translate(0px,5px)}43.75%{opacity:1;transform:translate(0px,0px)}48.44%{opacity:1;transform:translate(0px,1px)}53.12%{opacity:1;transform:translate(-7px,0px)}55.31%{opacity:1;transform:translate(-9px,-1px)}55.62%{opacity:0;transform:translate(-9px,-1px)}100%{opacity:0;transform:translate(0px,5px)}}
+  @keyframes mt-regrimpe{0%{opacity:0;animation-timing-function:step-end}55.47%{opacity:1;animation-timing-function:step-end}59.53%{opacity:0;animation-timing-function:step-end}100%{opacity:0}}
+  @keyframes mt-rame{0%{transform:rotate(-14deg)}46.15%{transform:rotate(16deg)}100%{transform:rotate(-14deg)}}
+  @keyframes mt-tangues{0%{opacity:0;transform:translate(-44px,0px);animation-timing-function:linear}4.41%{opacity:1;transform:translate(-22px,0px);animation-timing-function:linear}94.12%{opacity:1;transform:translate(424px,0px);animation-timing-function:linear}100%{opacity:0;transform:translate(452px,0px)}}
+  @keyframes mt-dernier{0%{transform:translate(0px,0px)}29.41%{transform:translate(0px,0px);animation-timing-function:linear}44.12%{transform:translate(-73px,0px)}50%{transform:translate(-86px,0px);animation-timing-function:linear}61.76%{transform:translate(4px,0px);animation-timing-function:ease-out}64.71%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+  @keyframes mt-trotte{0%{transform:translateY(0)}50%{transform:translateY(-.9px)}100%{transform:translateY(0)}}
+  @keyframes mt-coureur{0%{opacity:0;transform:translate(70px,0px);animation-timing-function:linear}4.62%{opacity:1;transform:translate(84px,0px);animation-timing-function:linear}23.08%{opacity:1;transform:translate(138px,0px)}28.46%{opacity:1;transform:translate(138px,0px);animation-timing-function:linear}40%{opacity:1;transform:translate(196px,0px)}44.62%{opacity:1;transform:translate(196px,0px);animation-timing-function:linear}57.69%{opacity:1;transform:translate(262px,0px)}61.54%{opacity:1;transform:translate(262px,0px);animation-timing-function:linear}70.77%{opacity:1;transform:translate(306px,0px)}78.46%{opacity:1;transform:translate(306px,0px);animation-timing-function:linear}94.62%{opacity:1;transform:translate(366px,0px)}100%{opacity:0;transform:translate(384px,0px)}}
+  @keyframes mt-chapeau{0%{opacity:0;transform:translate(70px,-17.4px);animation-timing-function:linear}4.62%{opacity:1;transform:translate(84px,-17.4px);animation-timing-function:linear}23.08%{opacity:1;transform:translate(138px,-17.4px);animation-timing-function:ease-out}26.54%{opacity:1;transform:translate(156px,-36px) rotate(120deg);animation-timing-function:ease-in}32.31%{opacity:1;transform:translate(182px,-1px) rotate(330deg);animation-timing-function:ease-out}36.92%{opacity:1;transform:translate(202px,-1px) rotate(360deg)}40.38%{opacity:1;transform:translate(203px,-1px) rotate(360deg);animation-timing-function:ease-out}44.23%{opacity:1;transform:translate(226px,-24px) rotate(500deg);animation-timing-function:ease-in}50%{opacity:1;transform:translate(258px,-1px) rotate(690deg);animation-timing-function:ease-out}55.38%{opacity:1;transform:translate(272px,-1px) rotate(720deg)}58.46%{opacity:1;transform:translate(272px,-1px) rotate(720deg);animation-timing-function:ease-out}61.54%{opacity:1;transform:translate(290px,-12px) rotate(860deg);animation-timing-function:ease-in}65.38%{opacity:1;transform:translate(312px,-1px) rotate(1080deg)}72.31%{opacity:1;transform:translate(312px,-1px) rotate(1080deg)}75.38%{opacity:1;transform:translate(306px,-17.4px) rotate(1080deg)}78.46%{opacity:1;transform:translate(306px,-17.4px) rotate(1080deg);animation-timing-function:linear}94.62%{opacity:1;transform:translate(366px,-17.4px) rotate(1080deg)}100%{opacity:0;transform:translate(384px,-17.4px) rotate(1080deg)}}
+  @keyframes mt-frousse{0%{opacity:0;transform:translate(-24px,330px);animation-timing-function:linear}6.25%{opacity:1;transform:translate(-8px,330px);animation-timing-function:linear}20.83%{opacity:1;transform:translate(30px,327.6px);animation-timing-function:linear}33.33%{opacity:1;transform:translate(60px,324.2px);animation-timing-function:linear}45.83%{opacity:1;transform:translate(92px,325px)}54.17%{opacity:1;transform:translate(92px,325px);animation-timing-function:ease-out}55.42%{opacity:1;transform:translate(92px,317px);animation-timing-function:ease-in}57.08%{opacity:1;transform:translate(92px,325px)}60%{opacity:1;transform:translate(92px,325px);animation-timing-function:linear}66.67%{opacity:1;transform:translate(60px,324.2px);animation-timing-function:linear}73.33%{opacity:1;transform:translate(30px,327.6px);animation-timing-function:linear}83.33%{opacity:1;transform:translate(-14px,330px);animation-timing-function:linear}87.5%{opacity:0;transform:translate(-34px,328px)}100%{opacity:0;transform:translate(-24px,330px)}}
+  @keyframes mt-frousse-r{0%{transform:scaleX(1);animation-timing-function:step-end}59.17%{transform:scaleX(-1);animation-timing-function:step-end}100%{transform:scaleX(-1)}}
+  @keyframes mt-bras-non{0%{opacity:1;animation-timing-function:step-end}54.17%{opacity:0;animation-timing-function:step-end}89.58%{opacity:1;animation-timing-function:step-end}100%{opacity:1}}
+  @keyframes mt-bras-oui{0%{opacity:0;animation-timing-function:step-end}54.17%{opacity:1;animation-timing-function:step-end}89.58%{opacity:0;animation-timing-function:step-end}100%{opacity:0}}
+  @keyframes mt-nuee{0%{opacity:0;transform:translate(206px,322px) scale(.3)}50.83%{opacity:0;transform:translate(206px,322px) scale(.3)}53.33%{opacity:1;transform:translate(186px,318px) scale(.7);animation-timing-function:linear}60%{opacity:1;transform:translate(120px,304px);animation-timing-function:linear}77.08%{opacity:1;transform:translate(-20px,296px);animation-timing-function:linear}81.67%{opacity:0;transform:translate(-60px,300px)}100%{opacity:0;transform:translate(206px,322px) scale(.3)}}
+  @keyframes mt-poule{0%{opacity:0;transform:translate(150px,288px)}4.17%{opacity:1;transform:translate(154px,288px)}12.5%{opacity:1;transform:translate(160px,288px);animation-timing-function:linear}29.17%{opacity:1;transform:translate(214px,290px);animation-timing-function:linear}31.67%{opacity:1;transform:translate(216px,289px);animation-timing-function:linear}50%{opacity:1;transform:translate(150px,291px);animation-timing-function:linear}52.5%{opacity:1;transform:translate(148px,290px);animation-timing-function:linear}70.83%{opacity:1;transform:translate(206px,288px)}94.17%{opacity:1;transform:translate(210px,288px)}100%{opacity:0;transform:translate(212px,288px)}}
+  @keyframes mt-poule-r{0%{transform:scaleX(1);animation-timing-function:step-end}30.42%{transform:scaleX(-1);animation-timing-function:step-end}51.25%{transform:scaleX(1);animation-timing-function:step-end}100%{transform:scaleX(1)}}
+  @keyframes mt-fermier{0%{opacity:0;transform:translate(136px,290px)}4.17%{opacity:1;transform:translate(138px,290px)}15%{opacity:1;transform:translate(140px,290px);animation-timing-function:linear}35%{opacity:1;transform:translate(196px,291px)}36.67%{opacity:1;transform:translate(196px,291px);animation-timing-function:linear}55%{opacity:1;transform:translate(162px,292px)}56.67%{opacity:1;transform:translate(162px,292px);animation-timing-function:linear}70.83%{opacity:1;transform:translate(184px,290px)}94.17%{opacity:1;transform:translate(184px,290px)}100%{opacity:0;transform:translate(184px,290px)}}
+  @keyframes mt-fermier-r{0%{transform:scaleX(1);animation-timing-function:step-end}35.83%{transform:scaleX(-1);animation-timing-function:step-end}55.83%{transform:scaleX(1);animation-timing-function:step-end}100%{transform:scaleX(1)}}
+  @keyframes mt-nage{0%{transform:translate(0px,0px);animation-timing-function:linear}48.08%{transform:translate(128px,3px)}50%{transform:translate(128px,3px);animation-timing-function:linear}98.08%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+  @keyframes mt-nage-r{0%{transform:scaleX(1);animation-timing-function:step-end}49.04%{transform:scaleX(-1);animation-timing-function:step-end}99.04%{transform:scaleX(1);animation-timing-function:step-end}100%{transform:scaleX(1)}}
+  @keyframes mt-crawl{0%{transform:rotate(-40deg)}100%{transform:rotate(320deg)}}
+  @keyframes mt-coulee-h{0%{opacity:0;transform:translate(-60px,319.4px);animation-timing-function:linear}1.25%{opacity:1;transform:translate(-60px,319.4px);animation-timing-function:linear}4.75%{opacity:1;transform:translate(-30px,327px);animation-timing-function:linear}8.25%{opacity:1;transform:translate(0px,330.1px);animation-timing-function:linear}11.75%{opacity:1;transform:translate(30px,327.6px);animation-timing-function:linear}15.25%{opacity:1;transform:translate(60px,324.2px);animation-timing-function:linear}18.75%{opacity:1;transform:translate(90px,324.9px);animation-timing-function:linear}22.25%{opacity:1;transform:translate(120px,329.3px);animation-timing-function:linear}25.75%{opacity:1;transform:translate(150px,332px);animation-timing-function:linear}29.25%{opacity:1;transform:translate(180px,328.7px);animation-timing-function:linear}32.75%{opacity:1;transform:translate(210px,321.1px);animation-timing-function:linear}36.25%{opacity:1;transform:translate(240px,315.2px);animation-timing-function:linear}39.75%{opacity:1;transform:translate(258px,321.4px);animation-timing-function:linear}42.08%{opacity:0;transform:translate(274px,332px)}100%{opacity:0;transform:translate(274px,332px)}}
+  @keyframes mt-visite4{0%{opacity:0;transform:translate(166px,518.5px);animation-timing-function:linear}1.25%{opacity:1;transform:translate(166px,518.5px);animation-timing-function:linear}1.88%{opacity:1;transform:translate(172px,517.8px);animation-timing-function:linear}8.53%{opacity:1;transform:translate(235px,505.8px);animation-timing-function:linear}12.75%{opacity:1;transform:translate(275px,502px);animation-timing-function:linear}18.55%{opacity:1;transform:translate(330px,487.8px);animation-timing-function:linear}25.93%{opacity:1;transform:translate(400px,481.8px);animation-timing-function:linear}31.21%{opacity:1;transform:translate(450px,477px);animation-timing-function:linear}36.48%{opacity:1;transform:translate(500px,465.8px);animation-timing-function:linear}43.87%{opacity:1;transform:translate(570px,460.8px);animation-timing-function:linear}44.67%{opacity:0;transform:translate(578px,460px)}100%{opacity:0;transform:translate(578px,460px)}}
+  @keyframes mt-visite3{0%{opacity:0;transform:translate(272px,452px)}44.17%{opacity:0;transform:translate(272px,452px);animation-timing-function:linear}45.42%{opacity:1;transform:translate(262px,455.8px);animation-timing-function:linear}51.42%{opacity:1;transform:translate(200px,460.8px);animation-timing-function:linear}56.27%{opacity:1;transform:translate(150px,463.8px);animation-timing-function:linear}60.15%{opacity:1;transform:translate(110px,475px);animation-timing-function:linear}64.99%{opacity:1;transform:translate(60px,480.8px);animation-timing-function:linear}69.84%{opacity:1;transform:translate(10px,483.8px);animation-timing-function:linear}74.68%{opacity:1;transform:translate(-40px,495px);animation-timing-function:linear}79.53%{opacity:1;transform:translate(-90px,499.8px);animation-timing-function:linear}85.34%{opacity:1;transform:translate(-150px,503.8px);animation-timing-function:linear}90.18%{opacity:1;transform:translate(-200px,517px);animation-timing-function:linear}95.03%{opacity:1;transform:translate(-250px,522.8px);animation-timing-function:linear}99.87%{opacity:1;transform:translate(-300px,529.8px);animation-timing-function:linear}99.83%{opacity:0;transform:translate(-306px,530px)}100%{opacity:0;transform:translate(-306px,530px)}}
+  @keyframes mt-allee{0%{opacity:0;transform:translate(0px,0px);animation-timing-function:linear}3.45%{opacity:1;transform:translate(18px,0px);animation-timing-function:linear}96.55%{opacity:1;transform:translate(520px,2px);animation-timing-function:linear}100%{opacity:0;transform:translate(538px,2px)}}
+  @keyframes mt-allee2{0%{opacity:0;transform:translate(0px,0px);animation-timing-function:linear}3.03%{opacity:1;transform:translate(-16px,0px);animation-timing-function:linear}96.97%{opacity:1;transform:translate(-516px,-1px);animation-timing-function:linear}100%{opacity:0;transform:translate(-532px,-1px)}}
+  @keyframes mt-loin{0%{opacity:0;transform:translate(0px,0px);animation-timing-function:linear}2.22%{opacity:1;transform:translate(12px,0px);animation-timing-function:linear}97.78%{opacity:1;transform:translate(518px,0px);animation-timing-function:linear}100%{opacity:0;transform:translate(530px,0px)}}
+  @keyframes mt-loin2{0%{opacity:0;transform:translate(0px,0px);animation-timing-function:linear}1.92%{opacity:1;transform:translate(-10px,0px);animation-timing-function:linear}98.08%{opacity:1;transform:translate(-520px,0px);animation-timing-function:linear}100%{opacity:0;transform:translate(-530px,0px)}}
+  @keyframes mt-ballons{0%{transform:rotate(-7deg)}50%{transform:rotate(8deg)}100%{transform:rotate(-7deg)}}
+  @keyframes mt-fumet{0%{opacity:0;transform:translate(0px,0px) scale(.5)}23.53%{opacity:0.7;transform:translate(1px,-4px) scale(.8)}100%{opacity:0;transform:translate(4px,-15px) scale(1.7)}}
+  @keyframes mt-chien{0%{opacity:0;transform:translate(-30px,0px);animation-timing-function:linear}5.56%{opacity:1;transform:translate(-8px,0px);animation-timing-function:linear}33.33%{opacity:1;transform:translate(150px,0px)}42.22%{opacity:1;transform:translate(154px,0px)}45.56%{opacity:1;transform:translate(154px,0px);animation-timing-function:linear}81.11%{opacity:1;transform:translate(400px,0px);animation-timing-function:linear}88.89%{opacity:0;transform:translate(450px,0px)}100%{opacity:0;transform:translate(450px,0px)}}
+  @keyframes mt-saucissier{0%{opacity:0;transform:translate(-70px,0px);animation-timing-function:linear}13.33%{opacity:1;transform:translate(-14px,0px);animation-timing-function:linear}43.33%{opacity:1;transform:translate(136px,0px);animation-timing-function:linear}70%{opacity:1;transform:translate(262px,0px);animation-timing-function:ease-out}77.78%{opacity:1;transform:translate(276px,0px)}92.22%{opacity:1;transform:translate(276px,0px)}97.78%{opacity:0;transform:translate(276px,0px)}100%{opacity:0;transform:translate(276px,0px)}}
+  @keyframes mt-kite2{0%{opacity:0;transform:translate(430px,0px)}75%{opacity:0;transform:translate(430px,0px)}76.25%{opacity:1;transform:translate(400px,0px);animation-timing-function:linear}79.58%{opacity:1;transform:translate(334px,2px);animation-timing-function:ease-out}82.17%{opacity:1;transform:translate(226px,-70px) rotate(-8deg);animation-timing-function:ease-in}84.83%{opacity:1;transform:translate(44px,2px);animation-timing-function:linear}87.08%{opacity:1;transform:translate(-30px,0px);animation-timing-function:linear}88.33%{opacity:0;transform:translate(-60px,0px)}100%{opacity:0;transform:translate(-60px,0px)}}
+  @keyframes mt-lent-a{0%{opacity:0.4}5%{opacity:1}28.33%{opacity:1}36.67%{opacity:0}93.33%{opacity:0}100%{opacity:0.4}}
+  @keyframes mt-lent-b{0%{opacity:0}26.67%{opacity:0}36.67%{opacity:1}55%{opacity:1}61.67%{opacity:0}100%{opacity:0}}
+  @keyframes mt-lent-c{0%{opacity:0}55%{opacity:0}61.67%{opacity:1}81.67%{opacity:1}90%{opacity:0}100%{opacity:0}}
+  @keyframes mt-belv1{0%{transform:translate(0px,0px)}10.91%{transform:translate(0px,0px)}15.45%{transform:translate(9px,0px)}36.36%{transform:translate(9px,0px)}41.82%{transform:translate(3px,0px)}72.73%{transform:translate(3px,0px)}80%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+  @keyframes mt-belv2{0%{opacity:0;animation-timing-function:step-end}16.36%{opacity:1;animation-timing-function:step-end}60%{opacity:0;animation-timing-function:step-end}100%{opacity:0}}
+  @keyframes mt-gravit{0%{opacity:0;transform:translate(168px,1014.4px);animation-timing-function:linear}8.18%{opacity:0;transform:translate(168px,1014.4px);animation-timing-function:linear}10%{opacity:1;transform:translate(172px,1013px);animation-timing-function:linear}36.36%{opacity:1;transform:translate(246px,983.6px)}69.09%{opacity:1;transform:translate(246px,983.6px);animation-timing-function:linear}93.64%{opacity:1;transform:translate(174px,1012.2px);animation-timing-function:linear}95.45%{opacity:0;transform:translate(168px,1014.4px)}100%{opacity:0;transform:translate(168px,1014.4px)}}
+  @keyframes mt-gravit-r{0%{transform:scaleX(1);animation-timing-function:step-end}68.91%{transform:scaleX(-1);animation-timing-function:step-end}100%{transform:scaleX(-1)}}
+  @keyframes mt-coule{from{transform:translateY(0)}to{transform:translateY(var(--pas))}}
+  @keyframes mt-file{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--pas)}}
+  @keyframes mt-eclat{0%{opacity:0;transform:translate(0,2px) scale(.6)}25%{opacity:.95;transform:translate(calc(var(--dx)*.6),-5px)}100%{opacity:0;transform:translate(var(--dx),2px) scale(.7)}}
+  @keyframes mt-bout{0%,100%{transform:scale(1,.8);opacity:.75}50%{transform:scale(1.12,1.3);opacity:1}}
+  /* scènes 2 : fin */
   /* films : début */
   /* fabriqué par generer-films.py (soley-audit/retouches/decors-vivants) : le film de la coupe, les barques */
   .evt.film{visibility:hidden;} .evt.film.joue{visibility:visible;} .evt.inverse.joue{visibility:hidden;}
@@ -269,7 +397,6 @@
   @keyframes mt-danseur0{0%{opacity:0;transform:translate(-40px,0px)}43.33%{opacity:0;transform:translate(-40px,0px)}45%{opacity:1;transform:translate(-20px,0px)}51.67%{opacity:1;transform:translate(134px,0px)}56.67%{opacity:1;transform:translate(134px,0px)}59.17%{opacity:1;transform:translate(127px,0px)}61.67%{opacity:1;transform:translate(137px,0px)}64.17%{opacity:1;transform:translate(127px,0px)}66.67%{opacity:1;transform:translate(137px,0px)}70%{opacity:1;transform:translate(134px,0px)}73.33%{opacity:1;transform:translate(134px,0px)}80.83%{opacity:1;transform:translate(-20px,0px)}82.5%{opacity:0;transform:translate(-40px,0px)}100%{opacity:0;transform:translate(-40px,0px)}}
   @keyframes mt-danseur1{0%{opacity:0;transform:translate(-40px,0px)}44.33%{opacity:0;transform:translate(-40px,0px)}46%{opacity:1;transform:translate(-20px,0px)}52.67%{opacity:1;transform:translate(115px,0px)}56.67%{opacity:1;transform:translate(115px,0px)}59.17%{opacity:1;transform:translate(108px,0px)}61.67%{opacity:1;transform:translate(118px,0px)}64.17%{opacity:1;transform:translate(108px,0px)}66.67%{opacity:1;transform:translate(118px,0px)}70%{opacity:1;transform:translate(115px,0px)}72.33%{opacity:1;transform:translate(115px,0px)}79.83%{opacity:1;transform:translate(-20px,0px)}81.5%{opacity:0;transform:translate(-40px,0px)}100%{opacity:0;transform:translate(-40px,0px)}}
   @keyframes mt-danseur2{0%{opacity:0;transform:translate(-40px,0px)}45.33%{opacity:0;transform:translate(-40px,0px)}47%{opacity:1;transform:translate(-20px,0px)}53.67%{opacity:1;transform:translate(96px,0px)}56.67%{opacity:1;transform:translate(96px,0px)}59.17%{opacity:1;transform:translate(89px,0px)}61.67%{opacity:1;transform:translate(99px,0px)}64.17%{opacity:1;transform:translate(89px,0px)}66.67%{opacity:1;transform:translate(99px,0px)}70%{opacity:1;transform:translate(96px,0px)}71.33%{opacity:1;transform:translate(96px,0px)}78.83%{opacity:1;transform:translate(-20px,0px)}80.5%{opacity:0;transform:translate(-40px,0px)}100%{opacity:0;transform:translate(-40px,0px)}}
-  @keyframes mt-kite{0%{opacity:0;transform:translate(430px,0px)}76.67%{opacity:0;transform:translate(430px,0px)}77.92%{opacity:1;transform:translate(400px,0px);animation-timing-function:linear}84.17%{opacity:1;transform:translate(250px,2px);animation-timing-function:ease-out}85.83%{opacity:1;transform:translate(212px,-20px) rotate(-8deg);animation-timing-function:ease-in}87.83%{opacity:1;transform:translate(164px,2px);animation-timing-function:linear}95.83%{opacity:1;transform:translate(-30px,0px)}97.08%{opacity:0;transform:translate(-60px,0px)}100%{opacity:0;transform:translate(-60px,0px)}}
   @keyframes mt-crepe{0%{transform:translate(0px,0px)}6.67%{transform:translate(0px,0px) rotate(0)}7.42%{transform:translate(0px,-9px) rotate(180deg)}8.17%{transform:translate(0px,0px) rotate(360deg)}8.21%{transform:translate(0px,0px) rotate(0)}25%{transform:translate(0px,0px) rotate(0)}25.75%{transform:translate(0px,-9px) rotate(180deg)}26.5%{transform:translate(0px,0px) rotate(360deg)}26.54%{transform:translate(0px,0px) rotate(0)}40%{transform:translate(0px,0px) rotate(0)}40.75%{transform:translate(0px,-9px) rotate(180deg)}41.5%{transform:translate(0px,0px) rotate(360deg)}41.54%{transform:translate(0px,0px) rotate(0)}55%{transform:translate(0px,0px) rotate(0)}55.75%{transform:translate(0px,-9px) rotate(180deg)}56.5%{transform:translate(0px,0px) rotate(360deg)}56.54%{transform:translate(0px,0px) rotate(0)}75%{transform:translate(0px,0px) rotate(0)}75.75%{transform:translate(0px,-9px) rotate(180deg)}76.5%{transform:translate(0px,0px) rotate(360deg)}76.54%{transform:translate(0px,0px) rotate(0)}86.67%{transform:translate(0px,0px) rotate(0)}87.42%{transform:translate(0px,-9px) rotate(180deg)}88.17%{transform:translate(0px,0px) rotate(360deg)}88.21%{transform:translate(0px,0px) rotate(0)}100%{transform:translate(0px,0px)}}
   @keyframes mt-rando{0%{opacity:0;transform:translate(98px,1083px)}3.75%{opacity:1;transform:translate(94px,1084px)}20%{opacity:1;transform:translate(72px,1091px)}30%{opacity:1;transform:translate(66px,1099.5px)}35%{opacity:1;transform:translate(60px,1097.4px)}57.5%{opacity:1;transform:translate(60px,1097.4px)}62.5%{opacity:1;transform:translate(52px,1101px)}70%{opacity:1;transform:translate(40px,1107px)}95%{opacity:1;transform:translate(-34px,1112px)}100%{opacity:0;transform:translate(-46px,1112px)}}
   @keyframes mt-flane{0%{transform:translateX(0)}31.25%{transform:translateX(9px)}56.25%{transform:translateX(9px)}87.5%{transform:translateX(0)}100%{transform:translateX(0)}}
@@ -289,11 +416,9 @@
   @keyframes mt-roule-tel{0%{transform:translateX(780px)}100%{transform:translateX(1345px)}}
   .evt.suite .anim.mt-cordee{animation-delay:-16.9s,0s;}
   .evt.suite .anim.mt-corde,.evt.suite .anim.mt-prise{animation-delay:0s;}
-  .mt-passe,.mt-bouffee,.mt-envol,.mt-allume,.mt-ferre{opacity:0;}
+  .mt-passe,.mt-envol,.mt-allume,.mt-ferre{opacity:0;}
   .anim.mt-passe{animation-name:mt-passe;animation-timing-function:linear;}
   @keyframes mt-passe{0%{opacity:0;transform:translate(0,0)}5%{opacity:1}30%{transform:translate(156px,-14px)}60%{transform:translate(312px,-6px)}95%{opacity:1}100%{opacity:0;transform:translate(520px,-24px)}}
-  .anim.mt-bouffee{animation-name:mt-bouffee;transform-box:fill-box;transform-origin:50% 100%;}
-  @keyframes mt-bouffee{0%{opacity:0;transform:scaleY(.3)}10%{opacity:1;transform:scaleY(.8)}22%{transform:scaleY(1.05)}34%{transform:scaleY(.8)}48%{transform:scaleY(1)}62%{transform:scaleY(.7)}80%{opacity:1;transform:scaleY(.5)}100%{opacity:0;transform:scaleY(.3)}}
   .anim.mt-envol{animation-name:mt-envol;animation-timing-function:ease-in;}
   @keyframes mt-envol{0%{opacity:0;transform:translate(0,0)}6%{opacity:1}55%{transform:translate(110px,-66px);animation-timing-function:linear}90%{opacity:1}100%{opacity:0;transform:translate(262px,-128px)}}
   .anim.mt-allume{animation-name:mt-allume;animation-iteration-count:1;}
@@ -359,11 +484,9 @@
   .mt-glisse{animation-name:mt-glisse;}
   @keyframes mt-glisse{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
   /* la lave chaude qui descend le chenal, puis s'étale dans l'éventail en refroidissant */
-  .mt-pulse,.mt-etale{opacity:0;}
+  .mt-pulse{opacity:0;}
   .anim.mt-pulse{animation-name:mt-pulse;animation-timing-function:linear;}
   @keyframes mt-pulse{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-  .anim.mt-etale{animation-name:mt-etale;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
-  @keyframes mt-etale{0%{opacity:0;transform:translate(0,0) scale(.8)}12%{opacity:.9}70%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(2.2)}}
   /* le volcan : la lave descend par paquets, la fontaine jaillit, les bombes retombent
      (les paquets et les bombes n'existent qu'en mouvement, comme les braises du plateau) */
   .mt-jet{opacity:0;animation-timing-function:linear;}
@@ -644,6 +767,7 @@
     body.immersive:not(.horsjeu){overflow:hidden;}
     /* …mais la liste des niveaux reste défilable en plein écran (contre-avis Codex,
        18/12 : sinon les derniers niveaux d'un monde sont hors d'atteinte) */
+    body.immersive #eaux.active{max-height:100vh;max-height:100dvh;overflow-y:auto;}
     body.immersive #lvscreen.active{max-height:100vh;max-height:100dvh;overflow-y:auto;box-sizing:border-box;}
     body.immersive #play{height:100vh;height:100dvh;min-height:0;gap:5px;
       padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));}
@@ -888,6 +1012,15 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
    des compteurs (fond #1a1438), en couleurs claires, sous un trait fin #ffffff22 ; la flèche
    ronde vers Mon espace est à gauche de la pastille. Gardé par tests/en-tete-commun.test.mjs. */
 html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px);}
+/* Gwenael (23/12/2026) : « le sous-marin est passé en dessous des soleils et des fruits ». À cause de la flèche, il reste
+   68 px de moins : les compteurs et le sous-marin tiennent sur UNE ligne (une grille, qui ne passe jamais à la ligne) ;
+   seule la ligne du suivi va dessous. */
+html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;align-items:center;}
+#hometot .suivi-repere{grid-column:1/-1;}
+@media(max-width:620px){html.suivi-eleve #hometot{column-gap:9px;padding-left:12px;padding-right:12px;}
+  html.suivi-eleve #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
+@media(max-width:379px){html.suivi-eleve #hometot{column-gap:6px;padding-left:9px;padding-right:9px;font-size:11.5px;}
+  html.suivi-eleve #hometot span{gap:3px;} html.suivi-eleve #hometotsub{padding-left:6px;margin-right:-5px;}}
 #hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:3px 0 0;padding:5px 0 0;border:0;border-top:1px solid #ffffff22;
   border-radius:0;background:none;color:#d9cff5;font-weight:500;font-size:.86rem;line-height:1.35;text-align:center;white-space:normal;}
 #hometot .suivi-repere[hidden]{display:none;}
@@ -895,6 +1028,11 @@ html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px)
 #hometot .suivi-repere span{display:inline;}
 #hometot .suivi-repere .puce{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#5fe3a1;vertical-align:1px;}
 #hometot .suivi-repere .morceau,#hometot .suivi-repere .sortie-bloc,#hometot .suivi-repere .repere-lien{white-space:nowrap;}
+/* un prénom long se coupe par « … » : la ligne du suivi reste une ligne, « Se déconnecter » toujours entier */
+#hometot .suivi-repere:has(.repere-prenom){display:flex;align-items:center;justify-content:center;min-width:0;}
+#hometot .suivi-repere:has(.repere-prenom)[hidden]{display:none;}
+#hometot .suivi-repere:has(.repere-prenom) .puce,#hometot .suivi-repere:has(.repere-prenom) .sortie-bloc{flex:none;white-space:pre;}
+#hometot .suivi-repere:has(.repere-prenom) .repere-texte{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #hometot .suivi-repere .repere-prenom{font-weight:700;color:#fff;}
 #hometot .suivi-repere .sortie{position:relative;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;
   text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
@@ -968,6 +1106,128 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
   html.suivi-eleve #topbar .name,html.suivi-eleve body.immersive #topbar .name{flex-basis:0;}
   html.suivi-eleve #topbar::after{content:"";order:-1;flex:0 0 100%;height:5px;}
 }
+/* LE MONDE SOUS-MARIN DES ÉLÈVES (23/12/2026, sous-marin.js) : le médaillon en bas de la carte,
+   le petit sous-marin de la bulle du haut, puis la page sous l'eau */
+#abysse{position:relative;height:134px;background:#0a3558;}
+#abysse .chapelet{position:absolute;left:calc(50% + min(100%,460px)*.125 - 200px);top:10px;}
+#abysse + footer.site-footer{border-top:0;}
+/* au bout du chemin (x = 250 sur les 400 de la carte), son nom dessous (Gwenael, 23/12/2026) */
+#plonger{position:absolute;left:calc(50% + min(100%,460px)*.125);top:-22px;transform:translateX(-50%);width:max-content;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;}
+#plonger .medaille{flex-basis:80px;}
+#plonger .plaque{align-items:center;gap:1px;padding:4px 12px 6px;}
+#plonger .mdisque .wico{width:62px;height:62px;}
+#plonger:active .medaille{transform:scale(.94);}
+#plonger:focus-visible{outline:none;}
+#plonger:focus-visible .medaille,#plonger:focus-visible .plaque{outline:3px solid #fff;outline-offset:3px;}
+#plonger .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
+#plongermot{font-size:12.5px;font-weight:700;color:#ffe3a6;}
+#hometotsub{position:relative;display:flex;align-items:center;margin:-5px -8px -5px 0;padding:3px 4px 3px 10px;border:0;border-left:1.5px solid #ffc94d55;background:none;cursor:pointer;}
+#hometotsub::after{content:"";position:absolute;inset:-9px -8px;}
+#hometotsub:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px;}
+#hometotsub svg{display:block;}
+.voile-monde.eau{background:radial-gradient(circle,#d9f6ff 0,#2cb5c4 45%,#0f5289 100%);}
+#eaux{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#091a3d;color:#fff;}
+#eaux .fond{position:absolute;left:0;top:0;display:block;}
+#eaux .topnav{position:absolute;z-index:1;left:0;right:0;top:0;display:flex;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px 0;}
+#remonter{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px 0 13px;border:2px solid #fff;border-radius:99px;background:#0c2f61;color:#fff;font:inherit;font-size:16px;font-weight:800;box-shadow:0 4px 12px #0b274755;cursor:pointer;}
+#remonter:focus-visible{outline:3px solid #ffc94d;outline-offset:2px;}
+#remonter svg{animation:none;}
+#homecoin{position:relative;display:flex;flex-direction:column;align-items:center;min-height:100vh;min-height:100dvh;box-sizing:border-box;max-width:840px;margin:0 auto;padding:calc(var(--mer,166px) + 50px) 9px 26px;text-align:center;}
+#homecoin [hidden]{display:none !important;}
+#homecoin .titre-seul{display:inline-block;margin:0 0 16px;padding:9px 18px;border-radius:99px;background:#062042d9;font-size:17px;font-weight:800;}
+#homecoin .onglets{display:inline-flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:99px;background:#062042d9;}
+#homecoin .onglets button{min-height:44px;padding:0 14px;border:0;border-radius:99px;background:none;color:#dcefff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;}
+#homecoin .onglets [aria-pressed="true"]{background:#ffc94d;color:#3a2a05;}
+#homecoin a:focus-visible,#homecoin button:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+/* les écrans de niveaux : le bout des voisins dépasse, pour donner envie de balayer */
+#homecoin .pages{display:flex;gap:8px;width:calc(100% + 18px);margin:0 -9px;padding:6px 10% 0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 10%;overscroll-behavior-x:contain;scrollbar-width:none;}
+#homecoin .pages::-webkit-scrollbar{display:none;}
+#homecoin .pages .rangee{flex:0 0 100%;align-content:flex-start;scroll-snap-align:center;scroll-snap-stop:always;margin:0;}
+#homecoin .pages.seule{padding:6px 9px 0;}
+#homecoin .barre{display:flex;align-items:center;justify-content:center;gap:6px;margin:-8px auto 2px;}
+#homecoin .points{display:flex;align-items:center;gap:9px;min-height:26px;padding:0 13px;border-radius:99px;background:#062042b3;font-size:14px;}
+#homecoin .points i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.42;} #homecoin .points .ici{opacity:1;background:#ffc94d;transform:scale(1.2);}
+#homecoin .fleche{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;}
+#homecoin .fleche:disabled{opacity:.28;cursor:default;}
+#homecoin .lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#homecoin .compte{width:max-content;margin:-8px auto 7px;color:#8ff0bd;}
+#homecoin .coche{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f9d5f;border:2px solid #fff;color:#fff;font-size:16px;font-style:normal;font-weight:900;line-height:1;text-shadow:none;}
+#homecoin .fait .dessin{border-color:#8ff0bd;}
+#homecoin .plus{position:absolute;right:calc(50% + 26px);top:-6px;min-width:28px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#ff5a4d;border:2px solid #fff;font-size:13px;font-weight:900;line-height:22px;}
+#homecoin .onglets button{position:relative;} #homecoin .neuf[aria-pressed="false"]::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:#ff5a4d;border:2px solid #fff;}
+#homecoin .rangee{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 6px;margin:0 auto;}
+#homecoin .miens .rangee{max-width:680px;}
+#homecoin .niveau,#homecoin .place,#homecoin .libre{width:calc((100% - 12px)/3);max-width:130px;box-sizing:border-box;}
+#homecoin .niveau{display:flex;flex-direction:column;align-items:center;color:#fff;text-decoration:none;font-size:14.5px;line-height:1.2;text-shadow:0 1px 3px #04122c,0 0 6px #04122c;border-radius:14px;}
+#homecoin .place{position:relative;} #homecoin .place .niveau{width:100%;}
+#homecoin .dessin,#homecoin .libre::before{position:relative;display:grid;place-items:center;width:86px;height:86px;margin:0 auto 6px;border-radius:50%;box-sizing:border-box;}
+#homecoin .dessin{border:2px solid #d9f5ff;box-shadow:0 4px 12px #020b2466,inset 0 -8px 16px #7fd3f555;
+  background:radial-gradient(circle at 50% 55%,#bfeaff38 40%,#c9f1ff66 66%,#eafbffb0 69%,#7cc6ea66 72%);}
+#homecoin .dessin::after{content:"";position:absolute;left:14px;top:10px;width:20px;height:11px;border-radius:50%;background:#fff;opacity:.85;transform:rotate(-34deg);}
+#homecoin .libre::before{content:"";border:2px dashed #cdeeff99;background:#04122c33;}
+#homecoin .niveau:hover .dessin{border-color:#ffc94d;}
+#homecoin .dessin svg{display:block;width:56px;height:56px;}
+#homecoin b{font-weight:800;}
+#homecoin small{font-size:13px;color:#dcefff;}
+#homecoin small.attend,#homecoin small.oui,#homecoin small.non{font-weight:700;}
+#homecoin small.attend{color:#ffd66b;} #homecoin small.oui,#homecoin .message.oui{color:#8ff0bd;} #homecoin small.non,#homecoin .message.non{color:#ffc2b8;}
+#homecoin .retirer{position:absolute;left:calc(50% + 16px);top:-13px;width:44px;height:44px;border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}
+#homecoin .retirer::before{content:"";position:absolute;z-index:-1;inset:8px;border-radius:50%;background:#0c2f61;border:2px solid #d9f5ff;}
+#homecoin .retirer{z-index:1;}
+#homecoin p{margin:0 0 14px;font-size:15px;font-weight:700;text-shadow:0 1px 3px #04122c;}
+#homecoin .message,#homecoin .vide,#creerplustard{width:max-content;max-width:100%;margin-left:auto;margin-right:auto;padding:8px 16px;box-sizing:border-box;border-radius:14px;background:#062042d9;}
+#homecoin .message{font-size:16px;}
+#homecoin .tous{min-height:44px;margin:14px 0 0;padding:0 18px;border:2px solid #d9f5ff;border-radius:99px;background:#062042d9;color:#fff;font:inherit;font-weight:800;cursor:pointer;}
+/* le bouton est posé au fond de l'océan ; entre les bulles et lui, la place du sous-marin */
+#homecoin .liste,#homecoin .miens{width:100%;margin-bottom:112px;}
+#homecoin #homecreer,#homecoin #creerplustard{margin-top:auto;margin-bottom:0;}
+/* « Crée ton niveau » : un petit plateau et son crayon (Gwenael, 23/12/2026 : « tu peux le faire mieux ») */
+#homecoin #homecreer{gap:12px;min-height:66px;padding:4px 26px 4px 5px;border:3px solid #fff3c4;border-radius:99px;background:linear-gradient(#ffdf8a,#ffc23a);box-shadow:0 5px 0 #b8762a,0 12px 24px #020b2499;text-align:left;transition:transform .12s ease;}
+#homecoin #homecreer:hover{transform:translateY(-2px);} #homecoin #homecreer:active{transform:translateY(3px);box-shadow:0 2px 0 #b8762a;}
+#homecreer svg{flex:none;} #homecreer b,#homecreer small{display:block;line-height:1.15;} #homecoin #homecreer b{font-size:20px;font-weight:900;} #homecoin #homecreer small{font-size:14.5px;font-weight:700;color:#6b4a08;}
+@media (max-width:360px){ #homecoin #homecreer b{font-size:18px;} }
+@media (min-width:700px){
+  #homecoin{padding-top:calc(var(--mer,224px) + 44px);}
+  #homecoin .niveau,#homecoin .place,#homecoin .libre{width:130px;}
+  #homecoin .liste,#homecoin .miens{margin-bottom:88px;}
+  #homecoin .liste{position:relative;}
+  #homecoin .pages,#homecoin .pages.seule{width:100%;margin:0;padding:6px 0 0;gap:60px;scroll-padding:0;}
+}
+@media (min-width:1000px){
+  #homecoin .barre{margin:0 auto 6px;}
+  #homecoin .fleche{position:absolute;top:120px;width:54px;height:54px;border:2px solid #d9f5ff;background:#062042d9;} #homecoin .avant{left:-72px;} #homecoin .apres{right:-72px;} #homecoin .fleche:hover:enabled{border-color:#ffc94d;color:#ffc94d;}
+}
+/* sans animation, le décor est complet et fixe ; `.anim` porte déjà tous les arrêts */
+.sm-nage{animation-name:sm-nage;} .sm-flotte{animation-name:sm-flotte;} .sm-nuage{animation-name:sm-nuage;} .sm-fumee{animation-name:sm-fumee;}
+.sm-leurre,.sm-braises{animation-name:sm-luit;} .sm-bulles{animation-name:sm-bulles;} .sm-vague{animation-name:sm-vague;animation-timing-function:linear !important;}
+.sm-voiture{animation-name:sm-voiture;} .sm-oiseau{animation-name:sm-oiseau;animation-timing-function:linear !important;}
+.sm-nage,.sm-flotte,.sm-nuage,.sm-fumee,.sm-leurre,.sm-braises,.sm-bulles,.sm-vague,.sm-voiture,.sm-oiseau{animation-iteration-count:infinite;animation-timing-function:ease-in-out;}
+@keyframes sm-nage{0%,18%,100%{transform:none}42%{transform:translate(13px,-5px) rotate(-3deg)}62%{transform:translate(17px,1px) rotate(1deg)}}
+.sm-traverse{animation-name:sm-traverse;animation-timing-function:linear !important;} .sm-derive{animation-name:sm-derive;} .sm-queue{animation-name:sm-queue;} .sm-aileron{animation-name:sm-aileron;} .sm-rame{animation-name:sm-rame;} .sm-rame2{animation-name:sm-rame2;} .sm-godille{animation-name:sm-godille;}
+.sm-fouet{animation-name:sm-fouet;} .sm-bras{animation-name:sm-bras;} .sm-pulse{animation-name:sm-pulse;} .sm-helice{animation-name:sm-helice;}
+.sm-traverse,.sm-derive,.sm-queue,.sm-aileron,.sm-rame,.sm-rame2,.sm-godille,.sm-fouet,.sm-bras,.sm-pulse,.sm-helice{animation-iteration-count:infinite;animation-timing-function:ease-in-out;}
+/* aller, demi-tour hors de l'écran, retour */
+@keyframes sm-traverse{0%{transform:translateX(var(--a)) scaleX(1)}48%,49%{transform:translateX(var(--b)) scaleX(1)}49.01%,50%{transform:translateX(var(--b)) scaleX(-1)}98%,99%{transform:translateX(var(--a)) scaleX(-1)}99.01%,100%{transform:translateX(var(--a)) scaleX(1)}}
+.sm-montee{animation-name:sm-montee;animation-iteration-count:infinite;animation-timing-function:linear;opacity:0;}
+@keyframes sm-montee{0%{transform:none;opacity:0}2%{opacity:.8}9%{transform:translate(4px,-70px)}18%{transform:translate(-3px,-150px);opacity:.8}26%,100%{transform:translate(3px,-215px);opacity:0}}
+@keyframes sm-derive{0%,100%{transform:translate(0,18px)}50%{transform:translate(10px,-34px)}}
+@keyframes sm-queue{0%,100%{transform:rotate(13deg)}50%{transform:rotate(-13deg)}}
+@keyframes sm-aileron{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(26deg)}}
+@keyframes sm-rame{0%,100%{transform:rotate(16deg)}40%{transform:rotate(-62deg)}}
+@keyframes sm-rame2{0%,100%{transform:rotate(-34deg)}40%{transform:rotate(30deg)}}
+@keyframes sm-godille{0%,100%{transform:rotate(-14deg)}40%{transform:rotate(16deg)}}
+@keyframes sm-fouet{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.5)}}
+@keyframes sm-bras{0%,100%{transform:skewX(-9deg)}50%{transform:skewX(9deg) scaleY(.9)}}
+@keyframes sm-pulse{0%,100%{transform:none}35%{transform:scale(.82,1.12)}}
+@keyframes sm-helice{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.15)}}
+@keyframes sm-flotte{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+@keyframes sm-nuage{0%,100%{transform:translateX(-14px)}50%{transform:translateX(16px)}}
+@keyframes sm-fumee{0%,100%{transform:none;opacity:1}50%{transform:translate(3px,-4px);opacity:.72}}
+@keyframes sm-luit{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes sm-bulles{0%,30%{transform:translateY(8px);opacity:0}45%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+@keyframes sm-vague{to{transform:translateX(var(--pas))}}
+@keyframes sm-voiture{0%,12%{transform:none}48%,62%{transform:translateX(var(--route))}98%,100%{transform:none}}
+@keyframes sm-oiseau{0%,45%{transform:none}100%{transform:translateX(var(--large))}}
 /* Bouton « Crée ton niveau » de l'accueil : ouvre l'atelier des élèves */
 #homecreer{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);
   margin:0 auto 14px;min-height:44px;padding:8px 18px;border-radius:999px;background:#ffc94d;color:#3a2a05;

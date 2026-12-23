@@ -55,7 +55,7 @@ test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serv
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
   assert.match(applis, /'version_min' => 29,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261223-13/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261223-21/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du professeur");
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du professeur");
 });
@@ -521,6 +521,7 @@ test("Relecture finale — la remise à zéro dans un autre onglet périme la s�
   const fabriquer = new Function("PARCOURS", "CORE", "state", "storage", "codeSuivi", "optionsFusion", "jourCourant", `
     let parcours = PARCOURS.charger(storage(), codeSuivi), pageAncienne = false;
     const MODE_PROF = false, memoireCase = {}, verifierPageAncienne = () => false;
+    let nonGarde = false;
     ${extraire("marquerSeriePerimee", "arreterActivite")}
     ${extraire("sauverCase", "sauverParcours")}
     ${extraire("activiteDe", "repondreSerie")}

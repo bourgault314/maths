@@ -215,8 +215,8 @@ test("doubles et moitiés : les faits du CP (jusqu'à 10, jusqu'à 20, les dizai
   // « Moitiés en découpant » au CP : les deux chiffres pairs, de 42 à 88 (moitié de 46 : 20 et 3).
   assert.deepEqual(nombres("M1-4", "moitie"), [42, 44, 46, 48, 62, 64, 66, 68, 82, 84, 86, 88]);
   assert.ok(vivier("M1-4").some(c => /^moitié de □ = \d\d$/.test(espaces(c.texte))), "et « moitié de □ = 23 »");
-  // Au CE1 : la moitié de 50, 70, 90 (un fait du CE1 : sa propre sorte, la première), puis une dizaine impaire, puis 3 chiffres.
-  assert.deepEqual(CORE.sortesDe("M1-9").map(s => s.nom), ["moitié de 50, 70, 90", "moitié à 2 chiffres", "moitié à 3 chiffres", "÷ 2"]);
+  // Au CE1 : la moitié de 50, 70, 90 (un fait du CE1 : sa propre sorte, la première), puis une dizaine impaire, puis 3 chiffres — toujours en mots (lot « faisable de tête », 23/12 : le « ÷ » vient après).
+  assert.deepEqual(CORE.sortesDe("M1-9").map(s => s.nom), ["moitié de 50, 70, 90", "moitié à 2 chiffres", "moitié à 3 chiffres"]);
   const m19 = nombres("M1-9", "moitie");
   [50, 70, 90].forEach(x => assert.ok(m19.includes(x), `moitié de ${x}`));
   m19.filter(x => x < 100).forEach(x => assert.ok(Math.floor(x / 10) % 2 === 1 && x % 2 === 0, `moitié de ${x} : une dizaine impaire`));
@@ -297,8 +297,14 @@ test("audit des additions, défaut 3 : « Ajouter 9 » depuis un nombre qui fini
       assert.match(espaces(tire.ecris.consigne), /^\d+ \+ 9 = \d+ \+ 10 − 1$/);
     }
   });
-  // Les autres niveaux d'« ajouter 9 » (+ 19, + 8…) et « retirer 9 » ne changent pas d'outil.
-  ["A5-2", "A5-3", "A6-1"].forEach(cle => vivier(cle).forEach(c => assert.notEqual(CORE.aideDe(c).outil, "tableau-rang", `${cle} ${c.texte}`)));
+  // Les autres niveaux (+ 19, + 8…, − 9). Lot « aides du programme »,
+  // 23/12/2026, planche validée par Gwenaël : le tableau seulement quand on
+  // ajoute ou retire des unités seules sans passer la dizaine (7 421 + 8).
+  ["A5-2", "A5-3", "A6-1"].forEach(cle => vivier(cle).forEach(c => {
+    const {n, a} = c.donnees;
+    const seules = a < 10 && (cle[1] === "6" ? n % 10 >= a : n % 10 + a < 10);
+    assert.equal(CORE.aideDe(c).outil === "tableau-rang", seules, `${cle} ${c.texte}`);
+  }));
 });
 
 // ------------------------------------------------------------ les fractions du CE1

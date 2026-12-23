@@ -33,7 +33,7 @@
   const PERLES = Object.freeze({
     rangees: 10, parRangee: 10,
     montant: .45, hauteurRangee: 1.49, largeurCadre: 20.9, hauteurCadre: 14.9,
-    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 6,
+    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 5,
     ecart: 10, ecartSerre: 5, perleAuDoigt: 22
   });
 
@@ -159,7 +159,7 @@
   }
 
   // Le rekenrek dans `zone`. options : {depart, gestes, consigne, traces,
-  // surFini, droite, sansReponse}. Rend {detruire, mesurer, deborde, fini}.
+  // surFini, droite, sansReponse, reponse}. Rend {detruire, mesurer, deborde, fini}.
   //
   // `sansReponse` (relecture 1, 05/11/2026 : l'entraînement, tous les
   // outils) : sous l'outil, seulement ce qu'il reste à faire (« 68 + … =
@@ -177,7 +177,7 @@
   // avec ses voisines. Un cadre bleu montre la rangée et la perle, seulement
   // quand on joue au clavier.
   function perles100(zone, options) {
-    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, sansReponse = false} = options;
+    const {depart, gestes, consigne: texteConsigne, traces = [], surFini = null, droite: avecDroite = false, reponse = null, sansReponse = false} = options;
     // `rangees` (lot 3a, 13/11/2026 : le double, choix de Gwenaël) : les
     // perles poussées rangée par rangée — double de 17 : 10, 7, 10, 7. Sans
     // geste à faire, le boulier est fini dès le départ : on le lit.
@@ -261,7 +261,7 @@
     // de l'indice de à a exclu), quand l'outil montre le geste.
     function perlesAMontrer() {
       const geste = gestes[boulier.etape];
-      if (!suivi.montre || geste === undefined || boulier.finie) return null;
+      if (!(suivi.montre || boulier.demo === "brille") || geste === undefined || boulier.finie) return null;
       let r = rangeeImposee !== null && !boulier.etape ? rangeeImposee : -1;
       let ecart = geste;
       if (r < 0) {
@@ -280,7 +280,7 @@
 
     function dessiner(animer) {
       if (!boulier.taille) return;
-      const montrees = perlesAMontrer();
+      const montrees = boulier.brille || [perlesAMontrer()].filter(Boolean);
       const taille = boulier.taille;
       const montant = Math.max(4, Math.round(taille * PERLES.montant));
       const hauteurRangee = Math.round(taille * PERLES.hauteurRangee);
@@ -298,16 +298,16 @@
         rangee.perles.forEach((perle, i) => {
           perle.style.width = `${taille}px`;
           perle.style.height = `${taille}px`;
-          perle.style.transition = animer ? "left .18s ease-out" : "none";
+          perle.style.transition = animer ? `left ${boulier.demo ? ".7s ease-in-out" : ".18s ease-out"}` : "none";
           perle.style.left = `${positionPerle(i, i < boulier.etats[r])}px`;
-          perle.classList.toggle("dc-montre", Boolean(montrees) && montrees.r === r && i >= montrees.de && i < montrees.a);
+          perle.classList.toggle("dc-montre", montrees.some(m => m.r === r && i >= m.de && i < m.a));
         });
       });
     }
 
     // La géométrie est RECALCULÉE pour chaque écran, pas zoomée : perle =
     // min(largeur / 20,9 ; hauteur / 14,9 ; 55 px), jamais moins de 14 (au
-    // téléphone 12, et 6 une fois le geste fait : il ne se manipule plus). Sous
+    // téléphone 12, et 5 une fois le geste fait : il ne se manipule plus). Sous
     // 22 px (téléphone), le vide se resserre à 5 perles si la perle y gagne.
     function mesurer(parLObservateur = false) {
       const largeur = scene.clientWidth || zone.clientWidth || 320;
@@ -340,7 +340,7 @@
       if (boulier.plafond) hauteur = Math.min(hauteur, (boulier.plafond + .5) * PERLES.hauteurCadre);
       // Le geste fait, le boulier ne se manipule plus : au téléphone, il peut
       // rapetisser sous la taille du doigt pour laisser la place au pavé.
-      const mini = boulier.finie && (telephone || boulier.plafond) ? PERLES.miniFini : !telephone ? PERLES.mini : PERLES.miniTelephone;
+      const mini = options.demo || boulier.finie && (telephone || boulier.plafond) ? PERLES.miniFini : !telephone ? PERLES.mini : PERLES.miniTelephone;
       const taillePour = largeurCadre => Math.max(mini, Math.floor(Math.min(
         largeur / largeurCadre, hauteur / PERLES.hauteurCadre, PERLES.maxi)));
       let ecart = PERLES.ecart;
@@ -369,6 +369,9 @@
       if (!pave || !pave.getClientRects().length) return 0;
       const dessous = pave.getBoundingClientRect();
       const lui = cadre.getBoundingClientRect();
+      // (Téléphone couché : le pavé est à côté, il ne le recouvre pas ; le
+      // boulier tient alors dans la place du dessin.)
+      if (lui.right <= dessous.left || lui.left >= dessous.right) return Math.max(0, lui.bottom + (trace.textContent ? trace.offsetHeight + 8 : 0) - zone.getBoundingClientRect().bottom);
       if (lui.bottom <= dessous.top || lui.top >= dessous.bottom) return 0;
       return lui.bottom - dessous.top;
     }
@@ -376,12 +379,19 @@
     function dessinerDroite() {
       if (!droite) return;
       const faits = boulier.etape;
-      droite.innerHTML = droiteSauts({
+      // (À l'élève de répondre : le nombre cherché est « ? », puis ce qu'il
+      // tape. C'est le bout de la droite (42 + 35 = □) ; ou l'écart, et le
+      // bout est alors un nombre du calcul, écrit (54 + □ = 100). Un seul
+      // saut dirait l'écart : le « ? » est dans son étiquette.)
+      const aTrouver = sansReponse && faits === gestes.length;
+      const boutCherche = aTrouver && reponse === depart + gestes.reduce((somme, val) => somme + val, 0);
+      const sautCherche = aTrouver && gestes.length === 1 && reponse === Math.abs(gestes[0]) && !boutCherche;
+      droite.innerHTML = pointsDansLeDessin(droiteSauts({
         depart, boulier: true,
-        sauts: gestes.map((val, i) => (i < faits ? {val} : {val, cache: true})),
+        sauts: gestes.map((val, i) => (i >= faits ? {val, cache: true} : sautCherche ? {val, masque: true} : {val})),
         caches: gestes.map((_, i) => i + 1).filter(i => i > faits),
-        acquis: faits ? [faits] : []
-      });
+        ...(boutCherche ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
+      }));
     }
 
     function ecrireTraces() {
@@ -428,8 +438,84 @@
       boulier.refus = setTimeout(leverRefus, 1800);
     }
 
+    // « On te montre » (Gwenaël, 23/12/2026) : le même boulier que l'élève,
+    // qui fait les gestes tout seul — les perles brillent, puis glissent.
+    function montrerSeul() {
+      const geste = gestes[boulier.etape];
+      const attendu = geste === undefined ? null : gesteAttendu(boulier.etats, geste);
+      if (!attendu || !attendu.rangees.length) return;
+      // (Plusieurs dizaines à la suite, 48 + 50 : elles partent ensemble.)
+      let dizaines = 0;
+      while (Math.abs(geste) === PERLES.parRangee && gestes[boulier.etape + dizaines] === geste) dizaines += 1;
+      if (dizaines > 1) {
+        const etats = boulier.etats.slice();
+        const lot = [];
+        for (let k = 0; k < dizaines; k += 1) {
+          const {rangees: [r], ecart} = gesteAttendu(etats, geste);
+          if (r === undefined) break;
+          lot.push({r, de: Math.min(etats[r], etats[r] + ecart), a: Math.max(etats[r], etats[r] + ecart)});
+          etats[r] += ecart;
+        }
+        boulier.brille = lot;
+        dessiner(true);
+        boulier.minuteur = setTimeout(() => {
+          boulier.brille = null;
+          boulier.demo = "glisse";
+          boulier.etats = etats;
+          boulier.etape += dizaines;
+          boulier.finie = boulier.etape >= gestes.length;
+          dessiner(true);
+          ecrireTraces();
+          boulier.minuteur = setTimeout(montrerSeul, 1300);
+        }, 1100);
+        return;
+      }
+      const rangee = rangeeImposee !== null && !boulier.etape ? rangeeImposee : attendu.rangees[0];
+      boulier.demo = "brille";
+      dessiner(true);
+      boulier.minuteur = setTimeout(() => {
+        boulier.demo = "glisse";
+        jouer(rangee, boulier.etats[rangee] + attendu.ecart);
+        boulier.minuteur = setTimeout(montrerSeul, 1300);
+      }, 1100);
+    }
+
+    // Les doubles n'ont pas de geste (l'élève lit le boulier) : on montre le
+    // premier nombre, puis le même se pose dessous ; un presque-double, la
+    // perle en plus à la fin.
+    const moitie = options.demo && !gestes.length && Array.isArray(options.rangees) ? options.rangees.length / 2 : 0;
+    const poses = [];
+    if (moitie) {
+      const haut = options.rangees.slice(0, moitie);
+      const bas = options.rangees.slice(moitie);
+      const pareil = haut.map((n, i) => Math.min(n, bas[i]));
+      const etats = (a, b) => boulier.etats.map((_, i) => a.concat(b)[i] || 0);
+      boulier.etats = etats(pareil, pareil.map(() => 0));
+      boulier.finie = false;
+      boulier.etape = -1;
+      poses.push(etats(pareil, pareil));
+      if (haut.concat(bas).some((n, i) => n !== pareil.concat(pareil)[i])) poses.push(etats(haut, bas));
+    }
+    function poserSeul() {
+      const suivant = poses.shift();
+      if (!suivant) {
+        boulier.finie = true;
+        boulier.etape = traces.length;
+        ecrireTraces();
+        return;
+      }
+      boulier.brille = suivant.map((a, r) => ({r, de: boulier.etats[r], a})).filter(m => m.a > m.de);
+      dessiner(true);
+      boulier.minuteur = setTimeout(() => {
+        boulier.brille = null;
+        boulier.etats = suivant;
+        dessiner(true);
+        boulier.minuteur = setTimeout(poserSeul, 1300);
+      }, 1100);
+    }
+
     function pointerDown(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const rect = interieur.getBoundingClientRect();
       const hauteurRangee = rect.height / PERLES.rangees;
       const rangee = Math.min(PERLES.rangees - 1, Math.max(0, Math.floor((event.clientY - rect.top) / hauteurRangee)));
@@ -543,7 +629,7 @@
       boulier.curseur = {rangee, index: Math.min(PERLES.parRangee - 1, boulier.etats[rangee])};
     }
     function toucheClavier(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const fleches = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
       if (fleches[event.key]) {
         const nouveau = !boulier.curseur;
@@ -587,6 +673,12 @@
       });
       boulier.observer.observe(scene);
     }
+    if (options.demo) {
+      boulier.demo = "attend";
+      interieur.tabIndex = -1;
+      interieur.setAttribute("aria-label", "Boulier de 100 perles\u00a0: les gestes se font tout seuls.");
+      boulier.minuteur = setTimeout(moitie ? poserSeul : montrerSeul, 700);
+    }
     ecrireTraces();
     mesurer();
     // Rien à pousser : fini tout de suite (après que la page a rangé l'outil).
@@ -598,6 +690,7 @@
     return {
       detruire() {
         clearTimeout(boulier.refus);
+        clearTimeout(boulier.minuteur);
         annonce.arreter();
         if (boulier.observer) boulier.observer.disconnect();
         if (boulier.image) cancelAnimationFrame(boulier.image);
@@ -615,7 +708,7 @@
       get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1 || chevauchement() > 1; },
       // Lot correctif du 29/11 : le geste fait, si le boulier passe encore sur
       // le pavé (à l'échelle que la page a trouvée), il rapetisse jusqu'à le
-      // dégager (6 px la perle au moins : il ne se manipule plus) ; toutes
+      // dégager (5 px la perle au moins : il ne se manipule plus) ; toutes
       // les touches restent visibles. `liberer` : à la rotation, la page lui
       // rend sa taille avant de remesurer.
       degager() {
@@ -3545,9 +3638,16 @@
         return;
       }
       if (/\u20d7/.test(t)) {
-        t.split(/([A-Za-z]{1,2})\u20d7/).forEach((bout, i) => {
-          if (i % 2) morceaux.push(...vecteur(bout));
-          else ajouterTexte(bout);
+        // (« ‖u⃗‖ » d'un seul tenant : dans une phrase, la ligne ne se coupe
+        // pas avant la 2e barre.)
+        t.split(/(‖[A-Za-z]{1,2}\u20d7‖|[A-Za-z]{1,2}\u20d7)/).forEach((bout, i) => {
+          if (i % 2 === 0) { ajouterTexte(bout); return; }
+          const [, norme, lettres] = /^(‖?)([A-Za-z]+)/.exec(bout);
+          if (!norme) { morceaux.push(...vecteur(lettres)); return; }
+          const tout = document.createElement("span");
+          tout.style.whiteSpace = "nowrap";
+          tout.append(norme, ...vecteur(lettres), norme);
+          morceaux.push(tout);
         });
         return;
       }
@@ -5923,7 +6023,7 @@
     return `<svg class="dc-decimaux-en-ligne" data-serre="" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
   }
   function chaineLargeur(texte, taille) {
-    return Array.from(String(texte)).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
+    return Array.from(String(texte).replace(/\u20d7/g, "")).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
   }
   // Une ligne de texte où chaque fraction (« 1/4 », « −1/2 ») s'écrit à
   // la française, centrée sur x : jamais de barre oblique à l'écran.
@@ -6838,6 +6938,10 @@
   // Un nombre avec son signe (« −5 », « 1,5 ») ; nombre() n'écrit pas le
   // signe.
   const relatif = v => `${v < 0 ? "−" : ""}${nombre(Math.abs(v))}`;
+  // Après « × » ou « ÷ », un nombre négatif a ses parenthèses
+  // (« −2 × (−6) », Gwenaël, 23/12/2026).
+  const relatifApres = (v, i) => (i && v < 0 ? `(${relatif(v)})` : relatif(v));
+  const largeRelatif = (v, i) => Math.max(52, relatif(v).length * 15 + 22) + (i && v < 0 ? 16 : 0);
   const sautTexte = v => `${v < 0 ? "−" : "+"} ${nombre(Math.abs(v))}`;
   let compteurRelatifs = 0;
 
@@ -7042,11 +7146,17 @@
     const yh = 30;
     const yb = 72;
     const H = o.geste === "paires" ? 196 : 178;
+    // (« On te montre » qui bouge : `film`, ce qui est déjà là à cette étape,
+    // à sa place du dessin fini. "depart", les jetons du début ; "demande",
+    // ceux à retirer, en tirets quand il en manque ; "ajoute" ; "paires" ;
+    // "retire" ; sans `film`, le dessin fini.)
+    const film = o.film || "";
+    if (film === "depart" || film === "demande" || film === "ajoute") legende = "";
     let s = `<svg class="dc-relatifs dc-jetons-relatifs${o.geste ? " dc-geste" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
     // Les paires, entourées de pointillés.
     let debut = -1;
     colonnes.forEach((c, i) => {
-      const paire = !c.seul && (c.paire || (c.haut && c.bas));
+      const paire = !c.seul && (c.paire || (c.haut && c.bas)) && !["depart", "demande", "ajoute"].includes(film);
       if (paire && debut < 0) debut = i;
       if ((!paire || i === colonnes.length - 1) && debut >= 0) {
         const fin = paire ? i : i - 1;
@@ -7056,15 +7166,27 @@
     });
     // (Lot « gestes et questions » : un jeton à toucher porte `data-geste`,
     // avec un halo bleu en tirets ; une zone de toucher plus large que lui.)
-    const jeton = (x, y, j, plus) => {
+    // (Pour « On te montre » : le jeton nommé, la croix à part.)
+    const jetonDuFilm = (x, y, j, plus, c, nom) => {
+      const venu = o.soustraire ? !c.paire : c.seul ? nom[0] === "h" : plus === (o.a > 0);
+      if (!venu && film === "depart") return "";
+      const demande = film === "demande" && j.barre;
+      if (!venu && film === "demande") return demande ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${plus ? REL.vert : REL.rouge}" stroke-width="2.4" stroke-dasharray="4 4"/>` : "";
+      const croix = j.barre && !["depart", "demande", "paires"].includes(film);
+      const [rond, trait] = [jetonRelatif(x, y, plus, {barre: croix, r}), croix ? jetonRelatif(x, y, plus, {barre: true, r}).match(/<path[^>]*>/)[0] : ""];
+      return `<g data-piece="${nom}">${rond.replace(trait, "")}</g>${trait}`
+        + (demande ? `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="#165bc1" stroke-width="2.5"/>` : "");
+    };
+    const jeton = (x, y, j, plus, c, nom) => {
+      if (o.film !== undefined) return jetonDuFilm(x, y, j, plus, c, nom);
       if (!j.cible) return jetonRelatif(x, y, plus, {barre: j.barre, r});
       return `<g class="dc-geste-cible" data-geste="${j.id}"><circle cx="${x}" cy="${y}" r="${r + 9}" fill="#fff" fill-opacity="0"/>`
         + `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#165bc1" stroke-width="2.5" stroke-dasharray="4 3"/>${jetonRelatif(x, y, plus, {r})}</g>`;
     };
     colonnes.forEach((c, i) => {
       const x = x0 + i * dx;
-      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true);
-      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false);
+      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true, c, `h${i}`);
+      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false, c, `b${i}`);
     });
     if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
     // Le geste « paires » : le bouton « Ajouter une paire + − », pas de
@@ -7078,7 +7200,7 @@
         + `<text x="${W / 2 - 26}" y="${by + 31}" text-anchor="middle" font-size="19" font-weight="800" fill="#0755b8">Ajouter une paire</text>`
         + jetonRelatif(W / 2 + 88, by + 24, true, {r: 11}) + jetonRelatif(W / 2 + 114, by + 24, false, {r: 11}) + "</g></svg>";
     }
-    if (o.geste === "retirer" || o.sansReste) return s + "</svg>";
+    if (o.geste === "retirer" || o.sansReste || film) return s + "</svg>";
     // Ce qui reste.
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
@@ -7174,8 +7296,8 @@
     const W = REL.largeur;
     const guide = Number.isInteger(o.signes) ? o.signes : null;
     const touches = o.touches || [];
-    const large = v => Math.max(52, relatif(v).length * 15 + 22);
-    const total = o.facteurs.reduce((t, v) => t + large(v), 30 * (o.facteurs.length - 1));
+    const large = largeRelatif;
+    const total = o.facteurs.reduce((t, v, i) => t + large(v, i), 30 * (o.facteurs.length - 1));
     const y = 16;
     const h = 46;
     let x = (W - total) / 2;
@@ -7186,11 +7308,11 @@
         s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">×</text>`;
         x += 30;
       }
-      const w = large(v);
+      const w = large(v, i);
       const rouge = v < 0 && (guide !== 0 || touches.includes(`f${i}`));
       const cible = guide === 0 ? ` class="dc-geste-cible" ${v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
       s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
-        + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(v)}</text></g>`;
+        + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatifApres(v, i)}</text></g>`;
       // (Les numéros dès trois facteurs seulement : avec deux, on voit qu'il
       // y en a deux — choix de Gwenaël, 05/12.)
       if (v < 0 && (guide === null || guide >= 2) && o.facteurs.length >= 3) {
@@ -7214,7 +7336,7 @@
         : guide === 2 || etape >= 1 ? `<tspan class="dc-miroir" data-case="seul" data-vide=" = ${moins && guide === 2 ? "−" : ""}?" data-avant=" = ${moins && guide === 2 ? "−" : ""}"> = ${moins && guide === 2 ? "−" : ""}?</tspan>` : "";
       s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">= ${signe}${valeur}</text>`;
     }
-    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatif).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
+    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatifApres).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
   }
   // Une division (« 18 ÷ −9 ») ou un facteur manquant (« ? × −5 = 15 »),
   // en étapes (`signes`, comme `produitRelatifs`). Un seul « ? » : après le
@@ -7227,28 +7349,30 @@
     const touches = o.touches || [];
     const moins = o.cherche < 0;
     const connu = o.facteurs.find(v => v !== null);
-    const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu}]
-      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v})).concat({signe: "="}, {v: o.produit});
-    const large = m => (m.signe ? 30 : m.trou ? 76 : Math.max(52, relatif(m.v).length * 15 + 22));
+    const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu, apres: true}]
+      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true, apres: i > 0} : {v, apres: i > 0})).concat({signe: "="}, {v: o.produit});
+    const large = m => (m.signe ? 30 : m.trou ? (m.apres ? 92 : 76) : largeRelatif(m.v, m.apres));
     let x = (W - morceaux.reduce((t, m) => t + large(m), 0)) / 2;
     const y = 16;
     const h = 46;
     let s = "";
-    const miroir = avant => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?" data-avant="${avant}">${avant}?</tspan>`;
+    const miroir = (avant, suite = "") => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?${suite}" data-avant="${avant}"${suite ? ` data-suite="${suite}"` : ""}>${avant}?${suite}</tspan>`;
     morceaux.forEach((m, i) => {
       const w = large(m);
       if (m.signe) {
         s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
       } else if (m.trou) {
         const c = vert ? REL.trouve : fini ? REL.encre : REL.bleu;
-        const avant = moins && guide === 2 ? "−" : "";
+        // (Un facteur négatif après « × » a ses parenthèses, dès le « ? ».)
+        const signe = moins && guide === 2;
+        const entoure = signe && m.apres;
         s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${vert ? "#e5f7eb" : "#fff"}" stroke="${c}" stroke-width="3"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatif(o.cherche) : guide === 2 ? miroir(avant) : "?"}</text>`;
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatifApres(o.cherche, m.apres) : guide === 2 ? miroir(`${entoure ? "(" : ""}${signe ? "−" : ""}`, entoure ? ")" : "") : "?"}</text>`;
       } else {
         const rouge = m.v < 0 && (guide !== 0 || touches.includes(`f${i}`));
         const cible = guide === 0 ? ` class="dc-geste-cible" ${m.v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
         s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(m.v)}</text></g>`;
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatifApres(m.v, m.apres)}</text></g>`;
       }
       x += w;
     });
@@ -7299,7 +7423,7 @@
   function decrireFacteursRelatifs(o) {
     const fin = o.masque && !o.fini ? "Le résultat est à trouver." : `Le résultat : ${relatif(o.cherche)}.`;
     if (o.paquets) return `${nombre(o.paquets.nombre)} paquets de ${nombre(o.paquets.taille)} jetons −1. ${fin}`;
-    const ecrits = o.facteurs.map(v => (v === null ? "?" : relatif(v))).join(" × ");
+    const ecrits = o.facteurs.map((v, i) => (v === null ? "?" : relatifApres(v, i))).join(" × ");
     if (o.produit !== undefined && o.produit !== null) return `${ecrits} = ${relatif(o.produit)}. On cherche le facteur ? : même règle des signes. ${fin}`;
     return `Les facteurs : ${ecrits}. ${o.negatifs} ${o.negatifs > 1 ? "facteurs négatifs" : "facteur négatif"}. Distance à zéro : ${o.distance}. ${fin}`;
   }
@@ -7692,6 +7816,8 @@
     const ecrits = new Set([0, o.fin]);
     if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) ecrits.add(v);
     ecrits.forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="22" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+    const parUnite = Math.round(1 / o.pas * 1000) / 1000;
+    const enTout = Number.isInteger(parUnite) && parUnite > 1 ? parUnite : 5;
     for (let k = 0; k < n; k += 1) {
       const x1 = gauche + k * pas;
       const x2 = x1 + pas;
@@ -7699,7 +7825,9 @@
       s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
       // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
       // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
-      if (fini && k + 1 !== o.cacheNumero) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      // (Trop de sauts : les numéros se touchaient. Un seul par unité, « 4, 8,
+      // 12… », ou de 5 en 5.)
+      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
     s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
@@ -7966,12 +8094,15 @@
     const fraction = (cx, y, num, den, couleur, taille = 19) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${num}</text>`
       + `<line x1="${cx - Math.max(13, Math.max(num.length, den.length) * 5.5)}" y1="${y + 6}" x2="${cx + Math.max(13, Math.max(num.length, den.length) * 5.5)}" y2="${y + 6}" stroke="${couleur}" stroke-width="2.2"/>`
       + `<text x="${cx}" y="${y + 6 + taille + 2}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${den}</text>`;
+    // (Avant 1, les écritures du nombre couvraient les noms : ils passent à
+    // droite.)
+    const nomADroite = o.v < 1;
     let s = `<line x1="${x}" y1="${y0 - 52}" x2="${x}" y2="${y0 + 2 * ecart + 6}" stroke="#0755b8" stroke-width="2" stroke-dasharray="5 4"/>`;
 
     TROIS_DROITES.forEach(([sorte, nom], i) => {
       const y = y0 + i * ecart;
       const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
-      s += `<text x="${gauche - 4}" y="${y - 44}" font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+      s += `<text x="${nomADroite ? droite + 22 : o.v < 1.35 ? 4 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
       const n = Math.round(2 / pas);
@@ -8077,6 +8208,17 @@
   // texte : l'exposant en petit et en haut (« exp », ou les chiffres en
   // exposant d'un morceau, « 10⁻⁵ ») ; un « ? » caché en bleu, trouvé en
   // vert. Rend aussi une largeur estimée (pour la taille du dessin).
+  // (« u⃗ » : la flèche de la police manque sur certains appareils, un carré
+  // vide la remplaçait. Une petite flèche « → », remontée au-dessus de la
+  // lettre, comme .dc-vec dans le calcul.)
+  const t3Vecteurs = (texte, taille) => {
+    const bouts = String(texte).split(/([A-Za-z])\u20d7/);
+    if (bouts.length === 1) return texte;
+    const px = v => (v * taille).toFixed(1);
+    return bouts.map((bout, i) => (i % 2
+      ? `${bout}<tspan dx="-${px(.58)}" dy="-${px(.6)}" font-size="${px(.55)}">→</tspan>`
+      : i ? `<tspan dx="${px(.03)}" dy="${px(.6)}">${bout || "\u200b"}</tspan>` : bout)).join("");
+  };
   const T3_EXPOSANTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   // (Lot « les manques du collège » : une case `ensuite`, plus loin que
   // celle que J'écris demande, ne s'écrit pas encore — un seul « ? ».)
@@ -8100,7 +8242,7 @@
       const dy = exposant && !enHaut ? -haut : !exposant && enHaut ? haut : 0;
       enHaut = exposant;
       largeur += chaineLargeur(texte, exposant ? petit : taille);
-      spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${String(texte).replace(/ /g, " ")}</tspan>`;
+      spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${t3Vecteurs(String(texte).replace(/ /g, " "), exposant ? petit : taille)}</tspan>`;
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
@@ -8457,7 +8599,9 @@
           return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
         })() : /^(−?)(√?\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
-          : chaineLargeur(t, ton.taille);
+          // (« = 7 ÷ 9 = 0,777… » est plus large que compté : il s'écrivait
+          // sur la fraction.)
+          : chaineLargeur(t, ton.taille) * (/…/.test(t) ? 1.06 : 1) + (t.match(/…/g) || []).length * ton.taille * .5;
         bouts.push({t, f, encre, largeur});
       });
     });
@@ -8852,7 +8996,7 @@
     const hr = b.titresAGauche ? 56 : 80;
     const acc = b.accolade ? 54 : 0;
     const wbarres = nmax * cw;
-    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : chaineLargeur(r.titre, 17)))) + 20;
+    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : 2 * chaineLargeur(r.titre, 17) - wbarres - droite))) + 20; // (le titre part du bord de la barre, elle-même au milieu)
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
@@ -9252,20 +9396,33 @@
   const T3P_LARGEUR_PHRASE = 380;
   // « a √(16 × 10) b » → ["a ", "√(16 × 10) ", "b"] : coupé après chaque
   // espace, sauf dans les parenthèses d'une racine.
-  function t3pMotsHorsRacine(t) {
+  function t3pMotsHorsRacine(t, entieres = true) {
     const bouts = [];
     let courant = "", prof = 0, dansRacine = 0;
     for (let i = 0; i < t.length; i += 1) {
       const c = t[i];
       courant += c;
-      if (c === "(") { prof += 1; if (t[i - 1] === "√" && !dansRacine) dansRacine = prof; }
+      if (c === "(") {
+        prof += 1;
+        // (Une courte parenthèse de calcul, « (27 + 23) », « (𝑥 + 3) », reste
+        // entière, comme celle d'une racine.)
+        if (!dansRacine && (t[i - 1] === "√" || entieres && /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
+      }
       else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
       else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
     }
     if (courant) bouts.push(courant);
-    return bouts;
+    if (!entieres) return bouts;
+    // (« f ′(3) » ne se coupe pas ; un signe passe à la ligne avec la
+    // parenthèse qui le suit.)
+    return bouts.reduce((liste, bout) => {
+      const avant = liste[liste.length - 1];
+      if (avant !== undefined && (bout[0] === "′" || (bout[0] === "(" && /^[×÷+−] $/.test(avant)))) liste[liste.length - 1] += bout;
+      else liste.push(bout);
+      return liste;
+    }, []);
   }
-  function t3pCouper(o, l, largeurMax) {
+  function t3pCouper(o, l, largeurMax, entieres = true) {
     if (l.vide) {
       const place = t3pCouper(o, Object.assign({}, l, {vide: undefined}), largeurMax);
       return place && {w: place.w, h: place.h, draw: () => ""};
@@ -9287,11 +9444,11 @@
       const simple = m.cache === undefined && !m.exp && m.vu === undefined;
       // (Relecture Codex du 19/12 : « √(16 × 10) » ne se coupe pas à ses
       // espaces — la page dessine le signe et la barre sur toute la racine.)
-      const bouts = simple ? t3pMotsHorsRacine(String(m.t)) : [String(m.t)];
+      const bouts = simple ? t3pMotsHorsRacine(String(m.t), entieres) : [String(m.t)];
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
-        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        const ponctuation = /^[?!:;»\]]+ *$/.test(b);
         if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
         else mots.push([mot]);
       });
@@ -9302,7 +9459,7 @@
       if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
       else lignes[lignes.length - 1] = essai;
     });
-    if (lignes.length < 2) return null;
+    if (lignes.length < 2) return entieres ? t3pCouper(o, l, largeurMax, false) : null;
     // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
     // (Les mots d'un même morceau se recollent : un texte par morceau,
     // comme avant la coupure.)
@@ -9316,6 +9473,8 @@
       const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
       return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
     });
+    // (Une parenthèse gardée entière qui élargirait le dessin se coupe.)
+    if (entieres && parts.some(b => b.w > largeurMax)) return t3pCouper(o, l, largeurMax, false);
     return {w: Math.max(...parts.map(b => b.w)), h: parts.reduce((a, b) => a + b.h, 0), draw: (cx, y) => {
       let yy = y;
       return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
@@ -9673,6 +9832,9 @@
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${neg ? tuileR : tuileV}" stroke="${neg ? tuileRB : tuileVB}" stroke-width="2"/>`
       + (lab ? `<text x="${x + w / 2}" y="${y + h / 2 + fs * 0.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${texteTuile}">${lab}</text>` : "");
   }
+  // (« On te montre » qui bouge : une tuile nommée se suit d'une étape à
+  // l'autre ; `de`, la tuile dont elle part quand elle apparaît.)
+  const litPiece = (nom, tuile, de) => `<g data-piece="${nom}"${de ? ` data-de="${de}"` : ""}>${tuile}</g>`;
   const litVide = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${EQUATION.clair}" stroke="${EQUATION.bleu}" stroke-width="2" stroke-dasharray="5 3"/>`;
   // Réduire : les termes, les 𝑥 encadrés en bleu, les nombres entourés en
   // orange pointillé ; le « − » reste dans le cadre de son terme. Dessous,
@@ -9747,16 +9909,53 @@
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
     return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
   }
+  // La ligne du calcul sous les tuiles. `sansLigne` (« J'apprends ») : le
+  // calcul est déjà écrit au-dessus, le dessin prend sa place.
+  const litAvecLigne = (o, s, W, yl, attente) => {
+    const ligne = o.sansLigne ? "" : `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne, attente)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${o.sansLigne ? yl - 26 : yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}${ligne}</svg>`;
+  };
   // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
   // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1
   // ensemble, la paire nulle entourée (« = 0 »). La taille ne change pas.
+  function litDeuxRangs(o, groupes, {pas, tl, hx, orange}) {
+    const W = Math.max(...groupes.map(g => g.length * pas + 30), o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
+    let y = 10;
+    let s = "";
+    groupes.forEach(g => {
+      // (Rangées mélangées, avant le tri : les 1 posés au pied des 𝑥.)
+      const h = g.some(t => t.x) ? hx : tl;
+      const debut = (W - g.length * pas + pas - tl) / 2;
+      const nulles = g.some(t => t.debut);
+      g.forEach((t, i) => {
+        const x = debut + i * pas;
+        s += litPiece(`t${t.rang}`, t.x ? litTuile(x, y, tl, h, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y + h - tl, tl, tl, t.neg ? "−1" : "1", t.neg, 13));
+        if (t.debut) s += `<rect x="${x - 2}" y="${y - 4}" width="${pas + tl + 4}" height="${h + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
+          + `<text x="${x + (pas + tl) / 2}" y="${y + h + 22}" text-anchor="middle" font-size="16" font-weight="800" fill="${orange}">= 0</text>`;
+      });
+      y += h + (nulles ? 36 : 18);
+    });
+    const yl = y + 18;
+    return litAvecLigne(o, s, W, yl);
+  }
   function litRangee(o) {
     const {bleu, orange} = EQUATION;
     const pas = 30;
     const tl = 26;
     const hx = 74;
     const tuiles = [];
-    o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i}); });
+    o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i, rang: tuiles.length}); });
+    // (« On te montre », la 1re étape : les termes dans l'ordre du calcul,
+    // posés sur la même ligne, un écart entre deux termes.)
+    if (o.enOrdre) {
+      const entre = 16;
+      const L = (tuiles.length - 1) * pas + tl + (o.termes.length - 1) * entre;
+      const pieces = tuiles.map((t, i) => {
+        const x = 15 + i * pas + t.terme * entre;
+        return litPiece(`t${t.rang}`, t.x ? litTuile(x, 10, tl, hx, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, 10 + hx - tl, tl, tl, t.neg ? "−1" : "1", t.neg, 13));
+      });
+      return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${L + 30} ${hx + 20}" role="img" aria-label="Les tuiles, dans l’ordre du calcul.">${pieces.join("")}</svg>`;
+    }
     const etape = o.masque ? (o.donne ? 2 : Math.min(2, o.etape || 0)) : 2;
     let groupes;
     // (Les paires nulles d'une famille : ce qui reste d'abord, puis chaque
@@ -9773,16 +9972,20 @@
     else {
       // (Lot « compléter le cycle 4 », « Réduire avec des négatifs » : les
       // paires 𝑥 et −𝑥 aussi, dès que les 𝑥 sont ensemble — `pairesX`.)
-      const xs = o.pairesX ? apparier(tuiles.filter(t => t.x)) : tuiles.filter(t => t.x);
+      const xs = o.pairesX && !o.sansPaires ? apparier(tuiles.filter(t => t.x)) : tuiles.filter(t => t.x);
       const uns = tuiles.filter(t => !t.x);
-      groupes = [xs, etape === 1 ? uns : apparier(uns)];
+      groupes = [xs, etape === 1 || o.sansPaires ? uns : apparier(uns)];
     }
     const ecart = 22;
+    // (`deuxRangs` : les 𝑥 sur une rangée, les 1 dessous — des tuiles plus
+    // grandes au téléphone.)
+    if (o.deuxRangs && etape === 0) groupes = tuiles.length > 14 ? [tuiles.slice(0, Math.ceil(tuiles.length / 2)), tuiles.slice(Math.ceil(tuiles.length / 2))] : [tuiles];
+    if (o.deuxRangs) return litDeuxRangs(o, groupes.filter(g => g.length), {pas, tl, hx, orange});
     const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
     // (La largeur au plus juste : au téléphone, le dessin prend la place.)
     // (La même largeur à chaque étape : l'écart des deux groupes compte
     // dès le début.)
-    const W = Math.max(tuiles.length * pas + ecart + 40, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const W = Math.max(tuiles.length * pas + ecart + 40, o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
     let x = (W - largeur) / 2;
     const y = 10;
     let s = "";
@@ -9803,8 +10006,7 @@
       if (etape >= 1 && gi === 0) s += `<rect x="${debut - 5}" y="${y - 5}" width="${x - debut - pas + tl + 10}" height="${hx + 10}" rx="8" fill="none" stroke="${bleu}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
     });
     const yl = y + hx + 58;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return litAvecLigne(o, s, W, yl);
   }
   // « On te montre », développer et factoriser : le rectangle de k
   // rangées, le bord du haut (a𝑥 ± b), le bord de gauche (k), la croix du
@@ -9821,35 +10023,60 @@
     const L = o.a * ux + nb * u1;
     // (La largeur au plus juste : au téléphone, le dessin prend la place ;
     // la ligne la plus longue est celle qui est finie.)
-    const W = Math.max(L + 84, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const W = Math.max(L + 84, o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
     const x0 = (W - L) / 2 + 18;
     const y0 = h + 12;
     const dev = o.mode === "developper";
-    const xsVus = dev ? litTrouve(o, "c0") : litTrouve(o, "h0");
-    const unsVus = dev ? litTrouve(o, "c1") : litTrouve(o, "h1");
+    const xsVus = dev ? o.plein || litTrouve(o, o.xNeg ? "c1" : "c0") : litTrouve(o, "h0");
+    const unsVus = dev ? o.plein || litTrouve(o, o.xNeg ? "c0" : "c1") : litTrouve(o, "h1");
     let s = "";
     // Le bord du haut.
     let x = x0;
-    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, LETTRE_X, false, 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
-    for (let i = 0; i < nb; i += 1) { s += dev || unsVus ? litTuile(x, y0 - h - 6, u1, h, neg ? "−1" : "1", neg, 12) : litVide(x, y0 - h - 6, u1, h); x += u1; }
+    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litPiece(`hx${i}`, litTuile(x, y0 - h - 6, ux, h, o.xNeg ? `−${LETTRE_X}` : LETTRE_X, Boolean(o.xNeg), 17), `x0-${i}`) : litVide(x, y0 - h - 6, ux, h); x += ux; }
+    for (let i = 0; i < nb; i += 1) { s += dev || unsVus ? litPiece(`hu${i}`, litTuile(x, y0 - h - 6, u1, h, neg ? "−1" : "1", neg, 12), `u0-${i}`) : litVide(x, y0 - h - 6, u1, h); x += u1; }
     // Le bord de gauche : k (lot 4e-B2 : un k négatif, des tuiles −1 ; les
     // tuiles de l'intérieur sont RETOURNÉES, rouge pour vert — le bouton
     // « Opposé » de Gwenaël).
     const kNeg = o.k < 0;
     const nk = Math.abs(o.k);
-    for (let j = 0; j < nk; j += 1) s += litTuile(x0 - h - 6, y0 + j * h, h, h, kNeg ? "−1" : "1", kNeg, 12);
+    for (let j = 0; j < nk; j += 1) s += litPiece(`k${j}`, litTuile(x0 - h - 6, y0 + j * h, h, h, kNeg ? "−1" : "1", kNeg, 12));
     // L'intérieur.
     for (let j = 0; j < nk; j += 1) {
       x = x0;
-      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, kNeg ? `−${LETTRE_X}` : LETTRE_X, kNeg, 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
-      for (let i = 0; i < nb; i += 1) { s += !dev || unsVus ? litTuile(x, y0 + j * h, u1, h, neg !== kNeg ? "−1" : "1", neg !== kNeg, 12) : litVide(x, y0 + j * h, u1, h); x += u1; }
+      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litPiece(`x${j}-${i}`, litTuile(x, y0 + j * h, ux, h, kNeg !== Boolean(o.xNeg) ? `−${LETTRE_X}` : LETTRE_X, kNeg !== Boolean(o.xNeg), 17), `hx${i}`) : litVide(x, y0 + j * h, ux, h); x += ux; }
+      for (let i = 0; i < nb; i += 1) { s += !dev || unsVus ? litPiece(`u${j}-${i}`, litTuile(x, y0 + j * h, u1, h, neg !== kNeg ? "−1" : "1", neg !== kNeg, 12), `hu${i}`) : litVide(x, y0 + j * h, u1, h); x += u1; }
     }
+    // (« On te montre », factoriser : les tuiles pas encore rangées.)
+    if (o.vrac) return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${y0 + nk * h + 14}" role="img" aria-label="Les tuiles, en tas.">${litVrac(o, {W, H: y0 + nk * h + 14, ux, u1, h, nb, nk, neg})}</svg>`;
     // La croix du tableau.
     s += `<line x1="${x0 - h - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
       + `<line x1="${x0 - 3}" y1="${y0 - h - 10}" x2="${x0 - 3}" y2="${y0 + nk * h + 4}" stroke="${encre}" stroke-width="2"/>`;
     const yl = y0 + nk * h + 40;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne, bleu)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return litAvecLigne(o, s, W, yl, bleu);
+  }
+  // Les mêmes tuiles avant d'être rangées : les 𝑥, puis les 1, en tas, dans
+  // la place du rectangle.
+  function litVrac(o, {W, H, ux, u1, h, nb, nk, neg}) {
+    const xs = [];
+    const uns = [];
+    for (let j = 0; j < nk; j += 1) {
+      for (let i = 0; i < o.a; i += 1) xs.push(`x${j}-${i}`);
+      for (let i = 0; i < nb; i += 1) uns.push(`u${j}-${i}`);
+    }
+    const ecart = 5;
+    const ranger = (noms, w, parLigne) => noms.map((nom, i) => ({nom, x: (i % parLigne) * (w + ecart), y: Math.floor(i / parLigne) * (h + ecart)}));
+    const tient = w => Math.floor((W - 10 + ecart) / (w + ecart));
+    const blocs = [ranger(xs, ux, Math.min(tient(ux), Math.max(3, Math.ceil(xs.length / 2)))), ranger(uns, u1, Math.min(tient(u1), 10))];
+    const haut = b => b[b.length - 1].y + h;
+    let y = Math.max(2, (H - haut(blocs[0]) - haut(blocs[1]) - 14) / 2);
+    let s = "";
+    blocs.forEach((bloc, n) => {
+      const w = n ? u1 : ux;
+      const x0 = (W - Math.max(...bloc.map(t => t.x)) - w) / 2;
+      bloc.forEach(t => { s += litPiece(t.nom, litTuile(x0 + t.x, y + t.y, w, h, n ? (neg ? "−1" : "1") : LETTRE_X, Boolean(n && neg), n ? 12 : 17)); });
+      y += haut(bloc) + 14;
+    });
+    return s;
   }
   function litteralImage(o) {
     if (o.sorte === "tableau") return litTableau(o);
@@ -9871,7 +10098,7 @@
     }
     if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
-    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
+    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.xNeg ? "−" : ""}${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
 
   // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
