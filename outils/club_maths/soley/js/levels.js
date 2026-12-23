@@ -478,7 +478,7 @@ const LV=[
   sol:[[2,2,2],[3,3,2],[5,5,2],[0,2,4],[6,3,4],[8,8,4]],
   solMin:[[2,2,2],[3,3,2],[5,2,4],[1,3,4],[0,8,4]]},
 
- /* DÉFI. 1/3, 1/4 et 1/6 avec deux soleils : le soleil le plus proche n'est pas le bon, et
+ /* DÉFI. 1/3, 1/4 et 1/6 avec deux soleils : il faut choisir quel soleil sert quoi, et
     l'ananas oblige à refaire la moitié du montage. */
  {w:'pitons',name:"Tout en douzièmes",coursSiAbsent:['douzieme'],defi:true,
   sub:"Deux soleils, trois cases, et tout est écrit en douzièmes. Quel soleil pour quelle case ?",
