@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-32">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-32">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-33">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-33">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -394,15 +394,15 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-32"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-32"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-32"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-32"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-32"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-32"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-32"></script>
-  <script src="./defi_calcul_types.js?v=20261223-32"></script>
-  <script src="./defi_calcul_animations.js?v=20261223-32"></script>
+  <script src="./defi_calcul_core.js?v=20261223-33"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-33"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-33"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-33"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-33"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-33"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-33"></script>
+  <script src="./defi_calcul_types.js?v=20261223-33"></script>
+  <script src="./defi_calcul_animations.js?v=20261223-33"></script>
   <script>
     (() => {
       "use strict";
@@ -6596,8 +6596,8 @@
           expression.style.fontSize = `${taille}px`;
         }
         if (petit && taille < uneLigne + 4) {
-          // (L'espace de la coupure revient : « 1 h = », pas « 1 h= ».)
-          expression.querySelectorAll(".dc-ligne").forEach((l, i) => l.replaceWith(...(i ? ["\u00a0"] : []), ...l.childNodes));
+          // (La coupure avait mangé l'espace : « 2𝑥²= □ » — il revient.)
+          expression.querySelectorAll(".dc-ligne").forEach((l, i, lignes) => l.replaceWith(...l.childNodes, ...(i < lignes.length - 1 && !/[ \u00a0\u202f]$/.test(l.textContent) ? ["\u00a0"] : [])));
           expression.normalize();
           expression.className = classes;
           expression.style.fontSize = `${uneLigne}px`;
