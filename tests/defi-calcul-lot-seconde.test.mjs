@@ -359,7 +359,7 @@ test("les aides : ce qui est cherché en « ? », la correction écrit tout, jam
     assert.ok(svg.startsWith("<svg"), c.texte);
     // (Lot « les dernières aides », planche 28 : a² − b², la formule en
     // grand, sans « ? » — on cherche dans les cases du calcul.)
-    if (c.forme !== "id-diff") assert.ok(textesDe(svg).some(t => /\?/.test(t)), `${c.texte} : ce qui est cherché`);
+    if (c.forme !== "id-diff") assert.ok(textesDe(svg).some(t => /[?□]/.test(t)), `${c.texte} : ce qui est cherché`);
     assert.ok(!/\d\s*\/\s*\d/.test(textesDe(svg).join(" ")), `${c.texte} : une barre oblique dans le dessin (${textesDe(svg).join(" | ")})`);
     assert.match(svg, /aria-label="[^"]{10,}"/, `${c.texte} : se lit au lecteur d'écran`);
     // (Gwenaël, 09/12 : des croix, jamais de gros points, sur les droites.)

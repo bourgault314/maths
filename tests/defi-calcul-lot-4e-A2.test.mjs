@@ -307,7 +307,7 @@ test("les aides : la chaîne de fractions, ce qui est cherché en « ? », jamai
     assert.equal(aide.outil, "fractions-chaine", c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(/>\?</.test(svg), `${c.texte} : ce qui est cherché`);
+    assert.ok(/>[?□]</.test(svg), `${c.texte} : ce qui est cherché`);
     const textes = (svg.match(/>[^<>]+</g) || []).join(" ");
     assert.ok(!/\d\s*\/\s*\d/.test(textes), `${c.texte} : une barre oblique dans le dessin (${textes})`);
     const fin = AIDES.dessinerImage(f.image(c));

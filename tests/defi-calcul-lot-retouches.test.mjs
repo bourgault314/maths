@@ -192,10 +192,10 @@ test("𝑥² = a : deux nombres ont le même carré, un seul « ? » à la fois,
     // Le carré trouvé : un seul « ? » (le positif) ; le positif trouvé : un
     // seul « ? » (le négatif) ; tout trouvé : aucun.
     const base = etape ? 1 : 0;
-    assert.equal((svg(base).match(/>\?</g) || []).length, 1, c.texte);
-    assert.equal((svg(base + 1).match(/>\?</g) || []).length, 1, c.texte);
+    assert.equal((svg(base).match(/>[?□]</g) || []).length, 1, c.texte);
+    assert.equal((svg(base + 1).match(/>[?□]</g) || []).length, 1, c.texte);
     assert.ok(svg(base + 1).includes(`>${n}<`) && !svg(base + 1).includes(`>−${n}<`), c.texte);
-    assert.equal((svg(base + 2).match(/>\?</g) || []).length, 0, c.texte);
+    assert.equal((svg(base + 2).match(/>[?□]</g) || []).length, 0, c.texte);
     // Les étapes : le positif, puis le négatif.
     const etapes = c.px.etapes;
     assert.deepEqual(etapes.slice(-2).map(e => e[1]), [n, -n], c.texte);

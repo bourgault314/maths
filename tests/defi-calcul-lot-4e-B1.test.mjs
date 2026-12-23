@@ -315,7 +315,7 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
     assert.equal(aide.outil, OUTILS[cle], c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(/[>\s ]\?[<\s ]/.test(svg) || svg.includes("data-cherche"), `${c.texte} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
+    assert.ok(/[>\s ][?□][<\s ]/.test(svg) || svg.includes("data-cherche"), `${c.texte} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
     const textes = (svg.match(/>[^<>]+</g) || []).join(" ");
     assert.ok(!/\d\s*\/\s*\d/.test(textes), `${c.texte} : une barre oblique dans le dessin`);
     const fin = AIDES.dessinerImage(f.image(c));

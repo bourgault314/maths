@@ -318,10 +318,10 @@ test("les aides : un seul « ? » (celui de la réponse), la correction écrit t
       assert.equal((svg.match(/data-cherche/g) || []).length, 1, `${c.texte} : une seule case à remplir`);
       assert.ok(!vus.join(" ").includes("?"), `${c.texte} : pas de « ? » (${vus.join(" | ")})`);
     } else if (cle !== "M15-1") {
-      const marques = vus.join(" ").match(/\?/g) || [];
+      const marques = vus.join(" ").match(/[?□]/g) || []; // (lot « les derniers ? » : ou « □ »)
       // (« … : le plus près ? », « Le premier nombre des deux lignes : ? »
       // sont des questions écrites ; le « ? » cherché est seul.)
-      const cherche = vus.filter(t => t === "?" || /= \?$|≈ \?$|^\?$/.test(t));
+      const cherche = vus.filter(t => /^[?□]$|= [?□]$|≈ [?□]$/.test(t));
       assert.ok(cherche.length >= 1 && marques.length >= 1, `${c.texte} : ce qui est cherché (${vus.join(" | ")})`);
     }
     assert.ok(!/\d\s*\/\s*\d/.test(vus.join(" ")), `${c.texte} : une barre oblique (${vus.join(" | ")})`);
@@ -414,7 +414,7 @@ test("J'écris : rien de ce qu'une étape cherche n'est écrit avant elle ; l'ai
     const dessin = AIDES.dessinerImage(CORE.niveauDe(cle).module.aide(c));
     const aide = textes(dessin).replace(/(dans\s+\S+|le\s+plus\s+près)\s*\?/g, "");
     // (Lot 9, F11-4 : la case vide de la barre tient lieu de « ? ».)
-    const q = (aide.match(/\?/g) || []).length + (cle === "F11-4" ? (dessin.match(/data-cherche/g) || []).length : 0);
+    const q = (aide.match(/[?□]/g) || []).length + (cle === "F11-4" ? (dessin.match(/data-cherche/g) || []).length : 0);
     assert.ok(q === 1 || (cle === "P7-2" && q === 2 && /Combien\s+de\s+fois/.test(aide)), `${cle} ${c.texte} : ${q} « ? » dans l'aide`);
   }));
 });
