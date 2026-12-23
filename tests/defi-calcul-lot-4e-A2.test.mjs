@@ -187,9 +187,9 @@ test("« L’inverse » : retourner tout ne suffit pas — deux décimaux dans c
 });
 
 test("le mauvais ordre piège toujours dans « Deux opérations » (règle 27) ; deux étapes, des dénominateurs de tête", () => {
-  // (L'exemple de la carte, « 1 − 2/3 × 3/4 » : l'étape vaut le résultat,
-  // 1/2 ; il ne sert qu'à la leçon, jamais tiré.)
-  const lecon = "1 − 2/3 × 3/4 = □/□";
+  // (L'exemple de la carte ne sert qu'à la leçon. Depuis la relecture du
+  // 23/12/2026, son étape, 1/6, n'est plus son résultat, 5/6.)
+  const lecon = "1 − 2/3 × 1/4 = □/□";
   for (let g = 1; g <= 300; g += 1) assert.ok(!tenter("F15-1", g).some(c => espaces(c.texte) === lecon), `#${g}`);
   const l = tous("F15-1", 60).filter(c => espaces(c.texte) !== lecon);
   assert.deepEqual([...new Set(l.map(c => c.forme))].sort(), ["fo-par-fois", "fo-par-quot", "fo-prod", "fo-quot"]);
@@ -320,7 +320,7 @@ test("les aides : la chaîne de fractions, ce qui est cherché en « ? », jamai
   assert.deepEqual({...fiche("F12").image(montre).carre}, {a: 2, b: 3, c: 4, d: 5});
   // (L'escalier de « Deux opérations » : l'accolade sous l'étape, sa valeur en fraction.)
   const esc = CORE.niveauDe("F15-1").niveau.apprends.calculs.montre;
-  assert.deepEqual([...fiche("F15").image(esc).accolade.q], [1, 2]);
+  assert.deepEqual([...fiche("F15").image(esc).accolade.q], [1, 6]);
 });
 
 test("la fraction négative ne se devine pas dans l'aide de « Deux opérations » : le résultat en une seule fraction", () => {
@@ -362,7 +362,7 @@ test("les erreurs connues : simplifié d'un côté, retournée, additionné, mul
 // ------------------------------------------------------------- J'apprends
 
 test("J'apprends : « On te montre » à une case (règle 34), J'écris pas à pas, un bilan court ; les exemples ne reviennent pas", () => {
-  const montres = {"F7-1": "15/35 = □/7", "F12-1": "2/3 × 4/5 = □/15", "F12-2": "2/3 × 9/10 = □/5", "F13-1": "l’inverse de 1/5 = □", "F13-2": "3 ÷ 1/4 = □", "F13-3": "4 ÷ 2/3 = □", "F15-1": "1 − 2/3 × 3/4 = □/2"};
+  const montres = {"F7-1": "15/35 = □/7", "F12-1": "2/3 × 4/5 = □/15", "F12-2": "2/3 × 9/10 = □/5", "F13-1": "l’inverse de 1/5 = □", "F13-2": "3 ÷ 1/4 = □", "F13-3": "4 ÷ 2/3 = □", "F15-1": "1 − 2/3 × 1/4 = □/6"};
   const ecris = {
     "F7-1": [["24 = □ × 6", 4], ["54 = □ × 6", 9], ["24/54 = □/□", 4 / 9]],
     // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du 19/12 :

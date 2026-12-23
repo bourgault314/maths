@@ -98,7 +98,7 @@ test("la consigne est dite avant : les 11 étoiles du lot, les 4 qui refusaient 
   assert.equal(CORE.consigneDe(une("X3-2", () => true)), "Deux entiers qui se suivent.");
   assert.equal(CORE.consigneDe(une("X9-2", c => c.forme === "sc-grand")), "Sous la racine, le plus petit nombre possible.");
   assert.equal(CORE.consigneDe(une("X9-2", c => c.forme === "sc-envers")), "", "3√5 = √□ : une seule réponse, rien à dire");
-  assert.equal(CORE.consigneDe(une("X6-1", c => c.forme === "s-petit")), "Devant × 10 : un seul chiffre avant la virgule.");
+  assert.equal(CORE.consigneDe(une("X6-1", c => c.forme === "s-petit")), "Devant × 10 : de 1 à 9 avant la virgule.");
   assert.equal(CORE.consigneDe(une("X6-1", c => c.forme === "s-ecrire")), "", "6,3 × 10⁻⁵ = □ : un nombre, rien à dire");
   assert.equal(CORE.consigneDe(une("M14-1", c => c.forme === "dp-manque")), "Les facteurs à trouver sont des nombres premiers.");
   assert.equal(CORE.consigneDe(une("M14-1", c => c.forme === "dp-deux")), "", "seulement des exposants : rien à dire");

@@ -346,7 +346,7 @@ test("les aides : les facteurs comptés (ou les paquets de jetons), la case du f
   const iq = fiche("R5").aide(q);
   assert.deepEqual(iq.facteurs, [-7, null]);
   assert.equal(iq.produit, 28);
-  assert.match(espaces(AIDES.dessinerImage(iq)), /1 nombre négatif : impair, le quotient est négatif/);
+  assert.match(espaces(AIDES.dessinerImage(iq)), /1 négatif : le quotient est négatif/);
 });
 
 test("les erreurs connues : le signe oublié, la somme prise pour un produit (et l'inverse), un facteur oublié, le mauvais ordre, une étape", () => {
