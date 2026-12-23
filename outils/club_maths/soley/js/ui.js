@@ -1546,7 +1546,7 @@ function openWorld(wid){
     return `<div class="lvcell">
       <button class="lvcard ${done?'done':''}" data-i="${gi}">
         ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
-        ${LV[gi].defi?'<span class="lvdefi">Défi</span>':''}
+        ${LV[gi].defi||MARQUES_DEFI.has(lvId(gi))?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${numeroDansMonde(gi)}</div>
         <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
@@ -1569,6 +1569,11 @@ function openWorld(wid){
       coursSuite=suite.map(id=>({id,relu:true}));}));
   show('lvscreen');
 }
+/* L'ÉTIQUETTE « DÉFI » DU LAGON ET DE LA CANNE (23/12/2026, Gwenael : « mets les défis
+   partout »). Ces deux mondes sont gelés : l'étiquette prévient que le niveau est dur, et
+   ne change RIEN d'autre — ni l'ordre, ni l'indice, ni le seuil (ce serait `defi:true`). */
+const MARQUES_DEFI=new Set(["lagon:Le tiers de la moitié","canne:La croisée des rayons",
+  "canne:Le tour du champ","canne:La chambre close","canne:Les deux chemins du sixième"]);
 function openLevel(i){
   if(jeuBloque())return;
   clearCeleb();

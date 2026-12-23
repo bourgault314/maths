@@ -111,6 +111,16 @@
    "incomplet": false,
    "empreinte": "617192b6ea01"
   },
+  "pitons:Quarts ou sixièmes ?": {
+   "R": 359,
+   "incomplet": false,
+   "empreinte": "c62a8a26e944"
+  },
+  "pitons:Huitièmes ou douzièmes ?": {
+   "R": 670,
+   "incomplet": false,
+   "empreinte": "df2cd62df043"
+  },
   "pitons:Quel rayon passe ?": {
    "R": 41,
    "incomplet": false,
@@ -122,19 +132,29 @@
    "empreinte": "7959340877d5"
   },
   "pitons:Le col des comparaisons": {
-   "R": 324,
-   "incomplet": false,
-   "empreinte": "1edfe03aa991"
+   "R": null,
+   "incomplet": true,
+   "empreinte": "99f7447817a9"
   },
   "pitons:La crête des passes": {
-   "R": 328,
-   "incomplet": false,
-   "empreinte": "f7b70e84ee28"
+   "R": 563,
+   "incomplet": true,
+   "empreinte": "ec94a4a71761"
   },
   "pitons:Égal ou pas ?": {
-   "R": 3922,
+   "R": 706,
+   "incomplet": false,
+   "empreinte": "a08c8fadadee"
+  },
+  "pitons:Le piton des Neiges": {
+   "R": null,
    "incomplet": true,
-   "empreinte": "4dc9f31709a8"
+   "empreinte": "a826b1a21480"
+  },
+  "pitons:Tout en douzièmes": {
+   "R": 2671,
+   "incomplet": false,
+   "empreinte": "e024c2da82af"
   },
   "foret:Recoller les morceaux": {
    "R": 88,

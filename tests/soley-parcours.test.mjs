@@ -71,6 +71,8 @@ const EN_SERVICE = [
   "cn08 canne:La chambre close", "cn09 canne:Les deux chemins du sixième", "pi01 pitons:C'est pareil !",
   "pi02 pitons:Trois écritures", "pi03 pitons:Quel rayon passe ?", "pi04 pitons:Le sentier des écritures",
   "pi05 pitons:Le col des comparaisons", "pi06 pitons:La crête des passes", "pi07 pitons:Égal ou pas ?",
+  "pi08 pitons:Quarts ou sixièmes ?", "pi09 pitons:Huitièmes ou douzièmes ?", "pi10 pitons:Le piton des Neiges",
+  "pi11 pitons:Tout en douzièmes",
   "fo01 foret:Recoller les morceaux", "fo02 foret:Deux tiers", "fo03 foret:La passe étroite",
   "fo04 foret:Trois quarts", "fo05 foret:Les huitièmes", "fo06 foret:Cinq sixièmes",
   "fo07 foret:Les douzièmes", "fo08 foret:Le champ de fougères", "fo09 foret:La clairière",

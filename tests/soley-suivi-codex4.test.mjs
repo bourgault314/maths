@@ -665,7 +665,7 @@ test("R5 / T4 — la VRAIE page : un cours affiché, puis Solèy FERMÉ ; Échap
   const nav = await navigateur.launch();
   try {
     const etat = {};
-    const {pg, erreurs} = await ouvrirSousCode(nav, {etat, adresse: "/outils/club_maths/soley.html?niveau=pitons-6"});
+    const {pg, erreurs} = await ouvrirSousCode(nav, {etat, adresse: "/outils/club_maths/soley.html?niveau=pitons-9"});
     await pg.waitForSelector("#coursov.show");
     assert.equal(await pg.evaluate(() => coursId), "neuvieme", "le premier cours de rattrapage");
     assert.equal(await pg.evaluate(() => SUIVI.client.parcours.c.c08), undefined, "le douzième n'est pas encore vu");
