@@ -1542,7 +1542,7 @@ function openLevel(i){
   if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
-  cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;
+  cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
