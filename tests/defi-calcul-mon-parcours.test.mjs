@@ -98,7 +98,7 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   assert.match(page, /AIDES\.ecrireTexte\(calcul, deux\.calcul\);/, "« À retenir » : les fractions du calcul sur sa ligne");
   // Modules lot 6b : la touche suit le niveau (F3 : le niveau 3 seulement).
   // (Lot 5e-A2 : la ligne de touches porte aussi « − ».)
-  assert.match(page, /const virgule = CORE\.virguleDuTexte\(id, texte, niveau\);/);
+  assert.match(page, /const virgule = !parChoix && CORE\.virguleDuTexte\(id, texte, niveau\);/);
   assert.match(page, /touches\.hidden = !virgule && !signe;/);
   assert.match(page, /renderTouches\(question\.calcul\.module, question\.calcul\.texte, question\.calcul\.niveau\);/);
   assert.match(page, /renderTouches\(serie\.module, apprends\.represente\.texte, serie\.niveau\);/);

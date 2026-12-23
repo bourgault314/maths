@@ -31989,6 +31989,9 @@
     if (sorte === "fois") return moFois([n1, n2], b, u(a), cherche);
     if (sorte === "part") return moFois([n1, n2], b, cherche, u(a));
     // Des parts égales : le total cherché, une part cherchée, ou combien de parts.
+    // (Plus de 6 parts : les nombres ne tiendraient plus dedans, « … ».)
+    if (sorte === "paquets" && b > 6) return moParts(4, {haut: cherche, dans: u(a), suite: true, bas: `${f(b)} fois`}, `${f(b)} parts égales de ${f(a)}. On cherche le total.`);
+    if (sorte === "parts" && (a > 6 || (a === 6 && f(b).length > 3))) return moParts(4, {haut: cherche, dans: u(b), suite: true, bas: `${f(a)} fois`}, `${f(a)} parts égales de ${f(b)}. On cherche le total.`);
     if (sorte === "paquets") return moParts(b, {haut: cherche, dans: n1 ? moAvec(a, n1) : u(a)}, `${b} parts égales de ${f(a)}. On cherche le total.`);
     if (sorte === "parts") return moParts(a, {haut: cherche, dans: n1 ? moAvec(b, n1) : u(b)}, `${a} parts égales de ${f(b)}. On cherche le total.`);
     if (sorte === "litres") return moParts(4, {haut: cherche, dans: u(b), suite: true, bas: `${f(a)} fois`}, `${f(a)} parts égales de ${f(b)}. On cherche le total.`);
@@ -32002,7 +32005,7 @@
     const prix = (x, w, texte) => moT(30 + (w < 90 ? w + 40 : w / 2), x, texte);
     return moSchema(112, [moT(30, 14, `1 ${n1}`, {taille: 15, ancre: "start"}), moR(30, 20, un, 34), prix(44, un, sorte === "unite" ? moAvec(a, n2) : cherche),
       moT(30, 70, `${f(b)} ${n1}`, {taille: 15, ancre: "start"}), moR(30, 76, autre, 34, "orange"), prix(100, autre, sorte === "unite" ? cherche : moAvec(a, n2))],
-    `Deux barres, 1 ${n1} et ${f(b)} ${n1}. On cherche le prix ${sorte === "unite" ? `de ${f(b)}` : "de 1"} ${n1}.`);
+    `Deux barres, 1 ${n1} et ${f(b)} ${n1}. On cherche ${n2 === "km" ? "la distance" : "le prix"} ${sorte === "unite" ? `de ${f(b)}` : "de 1"} ${n1}.`);
   }
   function moProbleme(s, a, b) {
     const r = t3N(MO_CALCULS[s.op](a, b));

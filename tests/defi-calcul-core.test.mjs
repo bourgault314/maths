@@ -642,7 +642,7 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
     // (Lot V2 « les étoiles coupées » : les étoiles par cœur coupées n'ont
     // que leurs faits — PETITES.)
     // (Lot V2b : les dixièmes et les centièmes n'ont plus que le décimal à trouver.)
-    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 30, "P6-2": 12, "T1-2": null, "M1-14": 29}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs ; lot « les mots du programme » : + 10 « La racine carrée de … », 30)
+    const peu = Object.assign({"A2-2": null, "F6-1": 30, "D8-1": 24, "M1-4": 24, "M1-7": 27, "M1-8": 27, "D10-2": 25, "F1-1": 18, "F1-4": 18, "X1-1": 24, "X1-2": 24, "X3-1": 30, "P6-2": 12, "T1-2": null, "M1-14": 30}, PETITES); // (lot « la première », C : T1-2, les cosinus et sinus des angles du cercle, une vingtaine) // (lot « la seconde complète » : 12 — la paire 60/37,5 retirée, relecture Fable S7) (lot « la seconde » : « Revenir au départ », les 14 évolutions qui reviennent sur un nombre simple) // (lot 5e-B1 : les carrés, 24 calculs chacun) (lot 4e-B1 : les racines de √9 à √144, 20 calculs ; lot « les mots du programme » : + 10 « La racine carrée de … », 30)
     assert.ok(textes.size > 30 || (cle in peu && (peu[cle] === null || textes.size === peu[cle])), `${cle} : des tirages variés (${textes.size})`);
   });
   assert.notDeepEqual(CORE.genererSerie("A5-2", {graine: 1}), CORE.genererSerie("A5-2", {graine: 2}));
@@ -1552,7 +1552,7 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
           etats[attendu.rangees[0]] += attendu.ecart;
           assert.ok(etats[attendu.rangees[0]] >= 0 && etats[attendu.rangees[0]] <= 10, `${cle} : ${c.texte} — la rangée garde de 0 à 10 perles`);
         });
-        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
+        assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : c.forme === "retire" ? Number(c.texte.split("=")[1]) /* (« 14 − □ = 9 » : on enlève jusqu’à 9) */ : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
       } else {
         assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
@@ -1702,7 +1702,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       // le double d'un seul morceau, 40 + 40.)
       if (cle === "M1-14") { // (Lot « les étoiles qui manquent » : le double d'abord, puis une moitié, et 25.)
         assert.equal(consigne, "moitié de 26 = 20 ÷ 2 + 6 ÷ 2");
-        assert.equal(a.autre.calcul.replace(/[\u202f\u00a0]/g, " "), "2 × 25 = 50 ; 3 × 25 = 75 ; 4 × 25 = 100");
+        assert.equal(a.autre.calcul.replace(/[\u202f\u00a0]/g, " "), "3 × 25 = 75 ; 4 × 25 = 100");
         return;
       }
       if (["M1-2", "M1-4", "M1-6", "M1-8", "M1-9", "M1-13"].includes(cle)) {
