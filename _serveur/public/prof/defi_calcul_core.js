@@ -39181,7 +39181,9 @@
   // 8 ÷ 4 = □ » (elle s'écrit dans les quatre parts), puis les trois parts,
   // « 75 % de 8 = 3 × 2 = □ ».
   function p2EtapesDessin(calcul) {
-    if (!calcul || calcul.module !== "P2" || !calcul.p2 || !(calcul.p2.n > 1) || calcul.p2.n >= calcul.p2.d) return null;
+    // (P2-1 seulement : « 1 % d'un nombre » (P2-2) garde sa barre de 100
+    // cases et ses deux questions — 100 parts ne porteraient pas leur nombre.)
+    if (!calcul || calcul.module !== "P2" || !calcul.p2 || calcul.p2.d > 10 || !(calcul.p2.n > 1) || calcul.p2.n >= calcul.p2.d) return null;
     const {a, N, n, d, p} = calcul.p2;
     const une = `${pourcent(100 / d)} de ${f(N)}`;
     const tout = `${pourcent(a)} de ${f(N)}`;
