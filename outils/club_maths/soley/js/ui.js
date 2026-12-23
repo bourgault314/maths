@@ -340,12 +340,24 @@ function decorMontee(){
     }
     /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
        de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
-    s+=`<g transform="translate(${X0-60} 214)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:-37s">
+    s+=`<g transform="translate(${X0-60} 234)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:-37s">
       <path d="M-11-14h22" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/><path d="M0-14v-2" stroke="#2b2230" stroke-width="1.4"/>
       <path d="M-15-8h9" stroke="#e8e0d4" stroke-width="1.8" stroke-linecap="round"/><path d="M-16.4-10.4v4" stroke="#2b2230" stroke-width="1.4" stroke-linecap="round"/>
       <path d="M-7-8q0-6 8-6q7 0 8 6q0 3-4 3h-9q-3 0-3-3Z" fill="#d8434f" stroke="#2b2230" stroke-width=".9"/><path d="M2-12.6q4 0 5.4 3.6h-5.4Z" fill="#cfe9f5"/>
       <path d="M-6-3.6h13M-4-5v1.4M5-5v1.4" fill="none" stroke="#2b2230" stroke-width="1"/>
       <path d="M0-3.6v7" stroke="#2b2230" stroke-width=".8"/><path d="M-3.4 3.4h6.8l-1 4.4h-4.8Z" fill="#8a6a44" stroke="#4a3624" stroke-width=".6"/></g></g>`;
+    /* clin d'œil (Gwenael, 23/12/2026) : deux grimpeurs. Ils arrivent des tunnels de lave, entrent
+       dans la case de gauche, en ressortent, vont au pied du rempart et le montent en relais (l'un
+       grimpe, la corde se tend, l'autre le rejoint, puis passe devant) ; en haut, ils sautent de joie.
+       Tout le trajet est dans soley.css (`mt-cordee`, `mt-corde`). Animations coupées, ils restent
+       encordés au milieu de la paroi (les `transform` posés ici). Un personnage = un corps, des
+       membres de grimpeur et des membres de marcheur ; à chaque pas il se retourne (scaleX). */
+    const grimpeur=(k,x,y,haut,bas,casque,peau)=>`<g class="anim mt-cordee" style="animation-name:mt-vient${k},mt-monte${k}" transform="translate(${x} ${y})"><g class="anim mt-cordee pas" style="animation-name:mt-pas${k},mt-geste${k}">`+
+      `<g class="anim mt-prise" style="animation-name:mt-debout${k}" opacity="0"><path d="M-.9 0L-1.2 4.4M.9 0L1.9 2L1.3 3.6" stroke="${bas}" stroke-width="1.6"/><path d="M-1.5-3.6L-2.8-.6M1.5-3.6L2.9-1.5" stroke="${peau}" stroke-width="1.1"/></g>`+
+      `<g class="anim mt-prise" style="animation-name:mt-grimpe${k}"><path d="M-.9 0L-1.6 4.6M.9 0L3 .8L2.3 3" stroke="${bas}" stroke-width="1.6"/><path d="M-1.5-3.6L-3-5.4L-2.6-8.4M1.5-3.6L3.4-3.6L3.8-5.8" stroke="${peau}" stroke-width="1.1"/></g>`+
+      `<path d="M-1.8-4.2Q0-5 1.8-4.2L1.5.3H-1.5Z" fill="${haut}" stroke="none"/><path d="M-1.6-.2H1.6" stroke="#1d1a2c" stroke-width=".7"/><circle cy="-5.7" r="1.5" fill="${peau}" stroke="none"/><path d="M-1.8-5.9a1.8 1.8 0 0 1 3.6 0Z" fill="${casque}" stroke="none"/></g></g>`;
+    s+=`<path class="anim mt-corde" transform="translate(28 182) skewX(16) scale(.6 -21)" d="M0 0Q2 .5 0 1" fill="none" stroke="#ffd36a" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`+
+      `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${grimpeur(1,28,182,'#ff8a3c','#cfd6ee','#fff','#e9b58c')}${grimpeur(2,22,161,'#37c7c0','#f0e3cd','#ff5a4d','#a8703f')}</g>`;
     return [e,s];
   };
   /* ===== LES TUNNELS DE LAVE : sous la terre, des galeries NATURELLES creusées par la lave ===== */

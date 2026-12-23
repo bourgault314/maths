@@ -2561,4 +2561,13 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
   tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
   rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
+- **23/12/2026 — deux grimpeurs au rempart de Mafate** (clin d'œil demandé par Gwenael). Une
+  fois, ils arrivent des tunnels de lave et entrent dans la case de gauche ; puis en boucle
+  (43 s) ils en sortent, marchent jusqu'au pied de la falaise, la montent en relais (l'un
+  grimpe, la corde se tend, l'autre le rejoint puis passe devant), sautent de joie et
+  disparaissent. Les images clés sont CALCULÉES ensemble (mêmes instants pour les deux
+  grimpeurs et la corde) : ne pas en retoucher une seule. La corde est un arc de hauteur 1
+  étiré par `skewX` + `scale` : jamais moins de 0,6 de mou, sinon Chrome la dessine trop
+  longue. Animations coupées : ils restent encordés dans la paroi. L'hélicoptère passe 20
+  unités plus bas (il rasait l'étiquette de Mafate). Les cases de Mafate restent en tôle.
 - (à compléter à chaque session)
