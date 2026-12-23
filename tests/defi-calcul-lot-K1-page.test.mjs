@@ -153,9 +153,11 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   const verse = fin.indexOf("verserTempsActif();");
   assert.ok(verse > 0);
   // (Lot P1 : « Tente toute la ceinture », appliquerTestCeinture, n'existe plus.)
-  ["PARCOURS.terminerCalculsDuJour", "PARCOURS.appliquerTentative", "PARCOURS.appliquerSerie"]
+  // (Lot « Je tente jusqu'au bout », 23/12/2026 : appliquerTentative est dans compterTentative.)
+  ["PARCOURS.terminerCalculsDuJour", "compterTentative(", "PARCOURS.appliquerSerie"]
     .forEach(appel => assert.ok(fin.indexOf(appel) > verse, `${appel} après le temps`));
-  assert.match(fin, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
+  assert.match(corps("compterTentative"), /PARCOURS\.appliquerTentative\(/);
+  assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
   assert.equal(SCRIPT.split("PARCOURS.noterTemps(").length - 1, 1, "un seul endroit verse le temps");
   // Le mode professeur : la carte toute ouverte, rien d'enregistré.
   assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);
