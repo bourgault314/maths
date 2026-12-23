@@ -9749,7 +9749,7 @@
         // (V9, 19/12 : sans étapes, ce que l'élève tape s'écrit dans le
         // dessin, à la place du « ? » qui vaut sa case.)
         } else {
-          montrerImage(pourQuestion(question, facon || CORE.avecMiroirs(question.calcul, aide)));
+          montrerImage(pourQuestion(question, CORE.avecMiroirs(question.calcul, facon || aide)));
           if ($("aide").querySelector("svg[data-point-en-cours]")) renderInlineAnswer();
         }
         // (Lot « une autre façon » : l'outil montré, pour que le dessin

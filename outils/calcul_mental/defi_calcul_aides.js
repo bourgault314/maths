@@ -896,7 +896,7 @@
         const bw = lx + lw / 2 - T.pilule / 2 + 4 - bx;
         const miroir = remplir === `s${index}` ? ' class="dc-miroir" data-case="seul" data-vide=""' : "";
         s += `<text x="${gx}" y="${ly + (g.serree ? 3 : 4)}" font-size="${T.saut}" fill="${couleur}">${saut.val < 0 ? "−" : "+"}</text>`
-          + `<rect data-cherche="" x="${bx}" y="${ly - T.haut / 2 + 1}" width="${bw}" height="${T.haut - 6}" rx="4" fill="#fff" stroke="${couleur}" stroke-width="2"/>`
+          + `<rect data-cherche="" x="${bx}" y="${ly - T.haut / 2 + 1}" width="${bw}" height="${T.haut - 6}" rx="4" fill="none" stroke="none"/>` // (Gwenaël, 23/12 : juste le « ? », sans case ; l'élève tape en bas)
           + `<text${miroir} x="${bx + bw / 2}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut - 1}" font-weight="700" fill="${couleur}"></text>`;
       } else s += `<text x="${lx}" y="${ly + (g.serree ? 3 : 4)}" text-anchor="middle" font-size="${T.saut}" fill="${couleur}">${texte}</text>`;
       if (etat) s += "</g>";
@@ -4443,9 +4443,20 @@
   // « echange », « fini »), echange (le rang du paquet à échanger)}. Un
   // geste : {reserve: rang} (un jeton de la réserve) ou {echange: rang} (le
   // paquet de 10 d'une colonne). Rend le nouvel état, ou null pour un refus.
-  function jetonsDepart({depart, colonnes}) {
+  // (Gwenaël, 23/12/2026 : « il va falloir pouvoir faire les échanges ».
+  // Quand il n'y a pas assez de jetons à retirer, phase « casse » : un jeton
+  // de la colonne de gauche s'échange contre 10 jetons ; geste {casse: rang},
+  // autant de fois qu'il faut — 3 010 − 70.)
+  function jetonsDepart({depart, colonnes, rang, chiffre, signe}) {
     const chiffres = chiffresParRang(depart);
-    return {comptes: Object.fromEntries(colonnes.map(rang => [rang, Number(chiffres.get(rang) || 0)])), phase: "reserve", echange: null};
+    return jetonsAvant(Object.fromEntries(colonnes.map(r => [r, Number(chiffres.get(r) || 0)])), {rang, chiffre, signe, colonnes});
+  }
+  function jetonsAvant(comptes, {rang, chiffre, signe, colonnes}) {
+    if (signe < 0 && comptes[rang] < chiffre) {
+      const riche = colonnes.slice().sort((a, b) => a - b).find(r => r > rang && comptes[r] > 0);
+      if (riche !== undefined) return {comptes, phase: "casse", echange: riche};
+    }
+    return {comptes, phase: "reserve", echange: null};
   }
   function jetonsSuite(comptes, colonnes) {
     const pleine = colonnes.slice().reverse().find(rang => comptes[rang] >= 10 && colonnes.includes(rang + 1));
@@ -4455,6 +4466,10 @@
     if (etat.phase === "reserve" && geste.reserve === rang) {
       const comptes = Object.assign({}, etat.comptes, {[rang]: etat.comptes[rang] + signe * chiffre});
       return jetonsSuite(comptes, colonnes);
+    }
+    if (etat.phase === "casse" && geste.casse === etat.echange) {
+      const r = etat.echange;
+      return jetonsAvant(Object.assign({}, etat.comptes, {[r]: etat.comptes[r] - 1, [r - 1]: etat.comptes[r - 1] + 10}), {rang, chiffre, signe, colonnes});
     }
     if (etat.phase === "echange" && geste.echange === etat.echange) {
       const r = etat.echange;
@@ -4466,7 +4481,7 @@
   function jetonsManip(zone, options) {
     const {depart, rang: rangAttendu, chiffre, signe = 1, colonnes, consigne: texteConsigne, traces = [], surFini = null, sansReponse = false} = options;
     const regle = {rang: rangAttendu, chiffre, signe, colonnes};
-    let jeu = jetonsDepart({depart, colonnes});
+    let jeu = jetonsDepart(Object.assign({depart}, regle));
     const compte = {get: r => jeu.comptes[r]};
     const etat = {get phase() { return jeu.phase; }, get echange() { return jeu.echange; }, get fini() { return jeu.phase === "fini"; }, refus: 0, etape: 0, venus: new Map(), partis: new Map(), echanges: []};
     const suivi = suiviRefus();
@@ -4507,12 +4522,15 @@
     bloc.append(consigne, tableau, reserve, trace, annonce);
     zone.replaceChildren(bloc);
 
+    const dit = r => (r === 3 ? "1\u202f000" : VALEURS_JETONS[r]);
     const texteNormal = () => (etat.phase === "echange"
-      ? `Échange 10 jetons de ${VALEURS_JETONS[etat.echange]} contre 1 jeton de ${VALEURS_JETONS[etat.echange + 1]} : touche le paquet de 10.`
-      : texteConsigne);
+      ? `Échange 10 jetons de ${dit(etat.echange)} contre 1 jeton de ${dit(etat.echange + 1)} : touche le paquet de 10.`
+      : etat.phase === "casse"
+        ? `Pas assez de jetons de ${dit(rangAttendu)}. Échange un jeton de ${dit(etat.echange)} contre 10 jetons de ${dit(etat.echange - 1)}.`
+        : texteConsigne);
     // Lot 7-0 : le geste montré — le jeton de la réserve, ou le paquet.
     const texteDeLaConsigne = () => (suivi.montre && !etat.fini
-      ? (etat.phase === "echange" ? "Touche le paquet qui brille." : "Touche le jeton qui brille.")
+      ? (etat.phase === "echange" ? "Touche le paquet qui brille." : etat.phase === "casse" ? "Touche le jeton qui brille." : "Touche le jeton qui brille.")
       : texteNormal());
     function dessiner() {
       ecrireTexte(consigne, texteDeLaConsigne());
@@ -4552,6 +4570,16 @@
           colonne.tabIndex = 0;
           colonne.setAttribute("role", "button");
           colonne.setAttribute("aria-label", `Le paquet de 10 jetons de ${VALEURS_JETONS[rang]} : l’échanger`);
+        } else if (etat.phase === "casse" && etat.echange === rang) {
+          // (Le jeton à échanger contre 10 plus petits : le dernier.)
+          const dernier = pions[n - 1];
+          if (dernier) dernier.classList.add("a-casser");
+          if (dernier && suivi.montre) dernier.classList.add("dc-montre");
+          pile.append(...pions);
+          colonne.classList.add("a-echanger");
+          colonne.tabIndex = 0;
+          colonne.setAttribute("role", "button");
+          colonne.setAttribute("aria-label", `Un jeton de ${VALEURS_JETONS[rang]} : l’échanger contre 10 jetons de ${VALEURS_JETONS[rang - 1]}`);
         } else {
           pile.append(...pions);
           colonne.setAttribute("aria-label", `${RANGS[rang]} : ${accorder(n, "jeton", "jetons")} de ${VALEURS_JETONS[rang]}`);
@@ -4610,6 +4638,7 @@
       suivi.accepte(); libererConsigne(consigne);
       etat.etape += 1;
       jeu = apres;
+      etat.venus.clear();
       if (signe > 0) etat.venus.set(rang, chiffre);
       else etat.partis.set(rang, chiffre);
       if (etat.fini) bloc.classList.add("est-finie");
@@ -4627,11 +4656,25 @@
       jeu = apres;
       etat.venus.set(rang, 0);
       etat.venus.set(rang + 1, 1);
-      etat.echanges.push(`10 jetons de ${VALEURS_JETONS[rang]} = 1 jeton de ${VALEURS_JETONS[rang + 1]}`);
+      etat.echanges.push(`10 jetons de ${dit(rang)} = 1 jeton de ${dit(rang + 1)}`);
       if (etat.fini) bloc.classList.add("est-finie");
       dessiner();
       annonce.annoncer(etat.fini && traces.length && !sansReponse ? lireFractions(traces[traces.length - 1].texte) : etat.echanges[etat.echanges.length - 1]);
       if (etat.fini && typeof surFini === "function") surFini();
+    }
+    function casser(rang) {
+      if (etat.fini) return;
+      const apres = jetonsGeste(jeu, {casse: rang}, regle);
+      if (!apres) { refuser(); return; }
+      leverRefus();
+      suivi.accepte(); libererConsigne(consigne);
+      etat.etape += 1;
+      jeu = apres;
+      etat.venus.clear();
+      etat.venus.set(rang - 1, 10);
+      etat.echanges.push(`1 jeton de ${dit(rang)} = 10 jetons de ${dit(rang - 1)}`);
+      dessiner();
+      annonce.annoncer(etat.echanges[etat.echanges.length - 1]);
     }
     // Un toucher dans le tableau : l'échange (sur la bonne colonne), sinon
     // la consigne tremble.
@@ -4640,6 +4683,7 @@
       if (!colonne || etat.fini) return;
       const rang = Number(colonne.dataset.rang);
       if (etat.phase === "echange") echanger(rang);
+      else if (etat.phase === "casse") casser(rang);
       else refuser();
     });
     tableau.addEventListener("keydown", event => {
@@ -4648,7 +4692,7 @@
       if (!colonne) return;
       event.preventDefault();
       event.stopPropagation();
-      echanger(Number(colonne.dataset.rang));
+      (etat.phase === "casse" ? casser : echanger)(Number(colonne.dataset.rang));
     });
     dessiner();
     return {
@@ -9415,8 +9459,13 @@
         const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
         const w = Math.max(56, t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 19}).largeur + 26);
         const x = Math.max(x0 + 2, Math.min(x0 + sch.w - w - 2, x0 + z.b[0] - w / 2));
-        return `<rect x="${x.toFixed(1)}" y="${(y0 + z.b[1] - 18).toFixed(1)}" width="${w.toFixed(1)}" height="33" rx="9" fill="${cherche ? "#fff" : o.donnee ? "#eaf2ff" : "#e5f7eb"}" stroke="${cherche || o.donnee ? T3D.bleu : T3D.vert}" stroke-width="2.6"/>`
-          + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 5.5, {taille: 19, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
+        // (Gwenaël, 23/12 : l'élève tape en bas ; dans le dessin, un simple
+        // « ? », sans case, qui se remplit pendant la frappe. `fond` : une
+        // plage blanche, quand il est posé sur un quadrillage.)
+        const seul = t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 22}).largeur + 14;
+        const rien = z.m.every(m => chaineEtat(q, m.cache) === "cherche" && (t3Ensuite(q, m) || m.vide));
+        return (z.fond && !rien ? `<rect x="${(x + w / 2 - seul / 2).toFixed(1)}" y="${(y0 + z.b[1] - 16).toFixed(1)}" width="${seul.toFixed(1)}" height="30" rx="8" fill="#fff"/>` : "")
+          + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 6.5, {taille: 22, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
       }).join("");
     }};
   }

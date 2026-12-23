@@ -1300,6 +1300,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-jetons-col .pile { display: grid; grid-template-columns: repeat(3, var(--pion)); gap: 3px; justify-content: center; align-content: start; padding: 6px 2px; }
 .dc-jetons-col.a-echanger { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); cursor: pointer; }
 .dc-jetons-col.a-echanger:focus-visible { outline: 3px solid #0f6cf9; outline-offset: 3px; }
+.dc-pion.a-casser { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue); color: var(--blue); }
 .dc-paquet { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, var(--pion)); gap: 3px; justify-content: center; padding: 3px; border: 3px dashed var(--blue); border-radius: 12px; }
 .dc-pion { box-sizing: border-box; display: grid; place-items: center; width: var(--pion); height: var(--pion); border: 2px solid #143451; border-radius: 50%; background: #fff; color: #143451; font-size: calc(var(--pion) * .36); font-weight: 900; line-height: 1; letter-spacing: -.04em; }
 .dc-pion.l1 { font-size: calc(var(--pion) * .5); }

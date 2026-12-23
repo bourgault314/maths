@@ -37852,28 +37852,29 @@
     return Object.assign(pile, {questions: Object.freeze([Object.freeze({texte: `${f(b0)} ÷ ${f(h0)} = ${CASE}`, reponse: r1}),
       Object.freeze(autre.cb ? {texte: `${f(autre.h)} × ${f(r1)} = ${CASE}`, reponse: c.reponse} : {texte: `${f(autre.b)} ÷ ${f(r1)} = ${CASE}`, reponse: c.reponse})]), finie: true});
   }
-  // 𝑥² + 12, 4𝑥² et (2𝑥)² : de vrais carrés, à compter.
+  // 𝑥² + 12, 4𝑥² et (2𝑥)² : de vrais carrés. Le côté est écrit au bord
+  // (« 𝑥 = 4 ») ; ce que l'élève trouve s'écrit dans le carré ; puis le tout.
   function acCarresLettre(c) {
     const {a, b, x} = c.donnees;
     const grille = (x0, y0, n, cote, fond) => Array.from({length: n * n}, (_, i) => ({r: [x0 + (i % n) * cote, y0 + Math.floor(i / n) * cote, cote, cote], fond}));
-    if (c.forme === "l-x2-b" && x <= 6 && x > 1 && b > 0) {
-      const k = Math.min(24, 120 / x), w = x * k, W = w + 110;
-      const g = (300 - W) / 2;
-      return acPile("Carré", acSchema(300, w + 128, `Un carré de ${x} sur ${x}, et ${b} à côté`, [...grille(g, 44, x, k, "orange"), {a: [g, g + w, 40], haut: true}, {b: [g + w / 2, 20], m: [acCase(f(x * x), 0)]},
-        ...acPart(g + w + 40, 44 + w / 2 - 21, 70, "blanc", f(b)), {t: [g + w + 20, 44 + w / 2 + 7], m: [{t: "+"}]}, {a: [g, g + W, w + 50]}, {b: [g + W / 2, w + 84], m: [acCase(f(c.reponse), 1)]}]));
+    const cote = (g, haut, w) => [{t: [g + w / 2, haut - 9], m: [{t: `𝑥 = ${x}`, bleu: true}]}, {t: [g - 14, haut + w / 2 + 7], m: [{t: f(x), bleu: true}]}];
+    if (c.forme === "l-x2-b" && x <= 8 && x > 1 && b > 0) {
+      const w = 116, W = w + 122, g = (300 - W) / 2 + 8, haut = 30;
+      return acPile("Carré", acSchema(300, w + 104, `Un carré de côté ${x}, et ${b} à côté`, [...grille(g, haut, x, w / x, "orange"), ...cote(g, haut, w), {b: [g + w / 2, haut + w / 2 + 1], fond: true, m: [acCase(f(x * x), 0)]},
+        ...acPart(g + w + 46, haut + w / 2 - 21, 76, "blanc", f(b)), {t: [g + w + 23, haut + w / 2 + 7], m: [{t: "+"}]}, {a: [g, g + W, haut + w + 8]}, {b: [g + W / 2, haut + w + 46], m: [acCase(f(c.reponse), 1)]}]));
     }
     if (c.forme === "l-ax2" && x > 1) {
-      const k = Math.min(20, Math.floor((390 - 12 * a) / (a * x)));
-      if (k < 9) return null;
-      const w = x * k, W = a * w + (a - 1) * 12, g = (400 - W) / 2;
-      return acPile("Carrés", acSchema(400, w + 128, `${a} carrés de ${x} sur ${x}`, [...Array.from({length: a}, (_, i) => grille(g + i * (w + 12), 44, x, k, "orange")).flat(), {a: [g, g + w, 40], haut: true}, {b: [g + w / 2, 20], m: [acCase(f(x * x), 0)]},
-        {a: [g, g + W, w + 50]}, {b: [g + W / 2, w + 84], m: [acCase(f(c.reponse), 1)]}]));
+      const w = Math.min(100, (370 - 12 * (a - 1)) / a);
+      if (w / x < 7 || w < 44) return null;
+      const W = a * w + (a - 1) * 12, g = (400 - W) / 2 + 8, haut = 30;
+      return acPile("Carrés", acSchema(410, w + 104, `${a} carrés de côté ${x}`, [...Array.from({length: a}, (_, i) => [...grille(g + i * (w + 12), haut, x, w / x, "orange"), {b: [g + i * (w + 12) + w / 2, haut + w / 2 + 1], fond: true, m: [i ? Object.freeze(Object.assign({}, acCase(f(x * x), 0), {vide: true})) : acCase(f(x * x), 0)]}]).flat(), ...cote(g, haut, w),
+        {a: [g, g + W, haut + w + 8]}, {b: [g + W / 2, haut + w + 46], m: [acCase(f(c.reponse), 1)]}]));
     }
     if (c.forme === "l-ax-2" && a * x <= 12 && x > 1) {
-      const n = a * x, k = 132 / n, g = 70;
-      const traits = Array.from({length: a - 1}, (_, i) => [{r: [g + (i + 1) * x * k - 1, 44, 2, 132], fond: "blanc"}, {r: [g, 44 + (i + 1) * x * k - 1, 132, 2], fond: "blanc"}]).flat();
-      return acPile("Carré", acSchema(300, 184, `Un grand carré : son côté, c’est ${a} fois ${x}`, [...grille(g, 44, n, k, "orange"), ...traits, {a: [g, g + 132, 40], haut: true}, {b: [g + 66, 20], m: [acCase(f(n), 0)]},
-        {b: [g + 180, 112], m: [acCase(f(c.reponse), 1)]}]));
+      const n = a * x, w = 132, k = w / n, g = 80, haut = 60;
+      const traits = Array.from({length: a - 1}, (_, i) => [{r: [g + (i + 1) * x * k - 1, haut, 2, w], fond: "blanc"}, {r: [g, haut + (i + 1) * x * k - 1, w, 2], fond: "blanc"}]).flat();
+      return acPile("Carré", acSchema(300, haut + w + 6, `Un grand carré : son côté, c’est ${a} fois ${x}`, [...grille(g, haut, n, k, "orange"), ...traits, ...Array.from({length: a}, (_, i) => ({t: [g + (i + .5) * x * k, haut - 8], taille: 17, m: [{t: f(x), bleu: true}]})),
+        {a: [g, g + w, haut - 26], haut: true}, {b: [g + w / 2, 14], m: [acCase(f(n), 0)]}, {b: [g + w / 2, haut + w / 2 + 1], fond: true, m: [acCase(f(c.reponse), 1)]}]));
     }
     return null;
   }
@@ -38000,14 +38001,12 @@
       return Object.freeze({outil: "billes", n, d: 2, tout: String(n), texte: calc, consigne: fr("Partage en 2 parts égales : touche le tas."), consigneFin: "", refus: null,
         traces: Object.freeze([Object.freeze({apres: r, attente: `${calc} = …`, texte: `${calc} = ${f(r)}`})])});
     }
-    if (!["A3-5", "A3-2", "A10-4", "A10-5", "A11-1", "A3-3"].includes(cle) || estTrou(calcul)) return null;
+    if (!["A3-5", "A3-2", "A10-4", "A10-5", "A11-1", "A3-3", "A10-3", "A11-3", "A11-4"].includes(cle) || estTrou(calcul)) return null;
     const {n, d, m} = calcul.donnees;
     const rang = Math.abs(d) >= 1000 ? 3 : Math.abs(d) >= 100 ? 2 : Math.abs(d) >= 10 ? 1 : 0;
-    const mille = cle === "A3-3";
+    const mille = cle === "A3-3" || (/^A1[01]-3$/.test(cle) && Math.max(n, m) >= 1000);
     const chiffre = Math.abs(d) / 10 ** rang;
-    if (!Number.isInteger(chiffre) || chiffre > 9 || Math.max(n, m) >= (mille ? 10000 : 1000) || n < (cle === "A11-1" ? 100 : 10)) return null;
-    // (Casser une centaine n'est pas un geste de ce tableau.)
-    if (d < 0 && Math.floor(n / 10 ** rang) % 10 < chiffre) return null;
+    if (!Number.isInteger(chiffre) || chiffre > 9 || Math.max(n, m) >= (mille ? 10000 : 1000) || n < (/^A11|^A10-3/.test(cle) ? 101 : 10)) return null;
     const calc = sansCase(calcul.texte);
     return Object.freeze({outil: "jetons", depart: n, rang, chiffre, signe: Math.sign(d), colonnes: Object.freeze(mille ? [3, 2, 1, 0] : [2, 1, 0]), texte: calc,
       consigne: fr(`${d > 0 ? "Ajoute" : "Retire"} ${f(Math.abs(d))} : touche le bon jeton.`), refus: null,
