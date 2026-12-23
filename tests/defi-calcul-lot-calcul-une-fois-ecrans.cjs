@@ -1,5 +1,5 @@
 // Recette des écrans du lot « le calcul écrit une seule fois » de Défi
-// calcul (23/12/2026) : un calcul par sorte de dessin des 26 étoiles où
+// calcul (23/12/2026) : un calcul par sorte de dessin des 38 étoiles où
 // l'élève tape dans l'encadré du bas.
 //
 //   node tests/defi-calcul-lot-calcul-une-fois-ecrans.cjs
@@ -100,7 +100,19 @@ const CAS = [
   ["P3-3", "15/20 = 6/□", ["4", "8"], true],
   ["L2-2", "4(𝑥 − 2) = □𝑥 − □", ["4", "8"], false],
   ["L2-4", "3𝑥 × 3𝑥 = □𝑥²", ["9"], false],
-  ["X8-2", "(5⁶ × 5⁻²)/5³ = 5^□", ["4", "1"], true]
+  ["X8-2", "(5⁶ × 5⁻²)/5³ = 5^□", ["4", "1"], true],
+  ["P3-1", "15 % de 150 = □", ["15", "7,5", "22,5"], true],
+  ["P4-2", "20 augmenté de 75 % = □", ["2", "1", "15", "35"], true],
+  ["P4-3", "30 diminué de 5 % = □", ["3", "1,5", "28,5"], true],
+  ["M10-1", "26 × 5 = □ × 10", ["13"], true],
+  ["C5-2", "21 × 19 = □", ["400", "399"], false],
+  ["S1-4", "4 + 12 + 36 = □", ["52"], false],
+  // (Les accolades refaites : 10 cases sur 100, le reste d'une baisse, le
+  // pourcentage cherché, un seul nombre.)
+  ["P2-2", "10 % de 340 = □", ["34"], true],
+  ["P4-1", "Baisse de 70 % : × □", ["30", "0,3"], false],
+  ["P3-2", "14 = □ % de 70", ["7", "20"], true],
+  ["M14-1", "135 = 3^□ × 5^□", ["3", "1"], true]
 ];
 
 (async () => {
@@ -129,7 +141,7 @@ const CAS = [
             const gauche = net(vu.encadre).split("=")[0];
             if (gauche.length > 2) assert.deepEqual(vu.textes.filter(t => t.includes("=") && net(t).split("=")[0] === gauche), [], `étape ${k + 1} : « ${gauche} » réécrit`);
             assert.equal(vu.touche, false, "le dessin ne touche pas l'encadré");
-            if (largeur >= 360) assert.ok(Math.abs(vu.clavier - clavier) <= 2, "le clavier ne bouge pas");
+            if (largeur >= 360) assert.ok(Math.abs(vu.clavier - clavier) <= 2, `le clavier ne bouge pas (${vu.clavier - clavier}, étape ${k + 1})`);
             await tient(p, `étape ${k + 1}`);
             if (largeur >= 360) assert.equal(await validerVisible(p), true, "« Valider » à l'écran");
             await toucher(p, r);

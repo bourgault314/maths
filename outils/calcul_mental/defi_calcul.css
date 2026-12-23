@@ -2340,7 +2340,10 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .challenge-playing .expression.dc-lignes.dc-une,
 .challenge-playing .question.ecrit.aide-image .expression.dc-lignes.dc-une { flex-direction: column; flex-wrap: nowrap; font-size: clamp(1.55rem, 6vw, 2.2rem); }
 /* (Lot « petits défauts d'écran », 19/12/2026 : 11 px au moins — un calcul long rapetisse, et la ligne du rappel passait sous 9 px au téléphone.) */
-.expression.dc-une .dc-une-calcul { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+.expression.dc-une .dc-une-calcul,
+.expression.dc-une .dc-une-place { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+/* (La ligne garde sa hauteur quand sa case, plus petite, change d'une étape à l'autre.) */
+.expression.dc-une .lg { min-height: 1.256em; align-content: center; }
 .expression.dc-une .dc-une-fin.is-correct, .expression.dc-une .dc-une-fin.is-corrected { color: var(--green); font-weight: 900; }
 
 /* Lot « aides validées » (A-3) : le « × 2 » d'une fraction coupée, au-dessus

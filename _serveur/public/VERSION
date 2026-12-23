@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-aides-ensemble
+lot defi-calcul-lot-petit-lot-aides
 genere_le 2026-12-23
 fichiers 84
-manifeste 09e37021c066e0c55a75827e049769cb69c606a5eb8d891a91a06ac735f4bff1
+manifeste 26fa4a451d5e5641f60bfcfe77e42dc2e7420f2aee260f3b74da8c737e10f868
 872437b28a19dadd9250dbab08be976434dabbafd0c5e2d6a443148cd23a1ce4  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -53,7 +53,7 @@ b476cc832c9b7497eed6194afecee863a686469e9162ad1832bd7e7732ccc304  mathsgo-logo-p
 ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793  polices/nunito-latin-wght-normal.woff2
 95248821578c48f890d325ad0cee74eabffdad8c5459ea1e1e4b47a3d0935fd6  prof/coffres-parcours.js
 b47bd3868baa55da6286d5e0003c5ea13c9b8c09b8d69b89b3642c3b47b845db  prof/conversions_carte.js
-aa17a66cb88c2047465e99f2a83602632a4b352370bae3085683c72e06026122  prof/defi_calcul_core.js
+3d15f0c44b1f9b9719e259d4da8c25a23389a0b97871e593ff8c1a4425108f45  prof/defi_calcul_core.js
 902a033c0449e6da9e181bdabf3c6aa522b2879e432e044af0a6accf835c96b7  prof/defi_calcul_evaluation.js
 3a944a7a7384bc4bb634eb7793a5f068614a9d90628bc16b52b7ecc208820e57  prof/defi_calcul_mon_parcours.js
 09aad5be3d8ee6018da1047848671d2078697873acbd7e26558f176121198c6b  prof/defi_conversions_parcours.js
