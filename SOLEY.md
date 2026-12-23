@@ -2567,7 +2567,7 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   de couper), insérés après le 2. Refaits sous le même nom : « Le col des comparaisons » (couper
   avant ou après la passe), « La crête des passes » (la passe devant la case est un piège),
   « Égal ou pas ? » (sans passe). Défis : « Le piton des Neiges » (3/5 et 2/9), « Tout en douzièmes »
-  (deux soleils). RÈGLE : une passe pose une question ; si le niveau serait plus dur sans elle, on
+  (un soleil, trois parts). RÈGLE : une passe pose une question ; si le niveau serait plus dur sans elle, on
   l'enlève. Partout, l'ananas coûte 1 à 3 pièces de plus que la victoire et n'est sur aucune solution
   la plus courte. Seuil pour ouvrir la forêt : 5 → 6 (9 niveaux hors défis), atteignable avec les
   1 à 6. 77 niveaux, 145 fruits.

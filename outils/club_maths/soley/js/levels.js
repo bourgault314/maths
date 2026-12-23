@@ -432,9 +432,9 @@ const LV=[
   targets:[{x:0,y:0,need:[1,3]},{x:0,y:6,need:[1,3]},{x:8,y:5,need:[1,6]}],
   gates:[{x:5,y:3,max:[1,4]},{x:5,y:1,max:[2,5]}],
   rocks:[[5,0],[8,0],[5,2],[3,4],[5,4],[1,5],[5,5],[5,6]],
-  fruits:[[6,5]],
+  fruits:[[7,0]],
   tools:[s2(1,0,1),b(0,3),b(1,0),s3(1,0,1,2),b(2,3),b(1,2),s2(1,1,2),b(2,1),b(0,1)],
-  sol:[[1,2,0],[8,1,1],[3,2,1],[6,6,1],[5,8,1],[2,1,3],[4,2,6]],
+  sol:[[1,2,0],[8,1,1],[3,2,1],[0,7,1],[5,8,1],[2,1,3],[4,2,6]],
   solMin:[[1,2,0],[3,2,3],[0,3,3],[5,8,3],[4,2,6]]},
 
  /* La passe piège : elle est juste devant la case et refuse la moitié. Il faut faire le
@@ -478,17 +478,17 @@ const LV=[
   sol:[[2,2,2],[3,3,2],[5,5,2],[0,2,4],[6,3,4],[8,8,4]],
   solMin:[[2,2,2],[3,3,2],[5,2,4],[1,3,4],[0,8,4]]},
 
- /* DÉFI. 1/3, 1/4 et 1/6 avec deux soleils : il faut choisir quel soleil sert quoi, et
-    l'ananas oblige à refaire la moitié du montage. */
+ /* DÉFI. 1/4, 1/6 et 1/12 avec un seul soleil : couper dans le bon ordre et au bon endroit ;
+    pour l'ananas, tout est à refaire. */
  {w:'pitons',name:"Tout en douzièmes",coursSiAbsent:['douzieme'],defi:true,
-  sub:"Deux soleils, trois cases, et tout est écrit en douzièmes. Quel soleil pour quelle case ?",
-  cols:9,rows:7,suns:[{x:1,y:0,dir:2},{x:8,y:2,dir:3}],
-  targets:[{x:2,y:0,need:[1,3],disp:"4/12"},{x:8,y:0,need:[1,4],disp:"3/12"},{x:0,y:2,need:[1,6],disp:"2/12"}],
-  rocks:[[6,0],[0,1],[8,1],[6,2],[3,3],[5,3],[4,4],[6,4],[2,5],[4,5],[7,5],[7,6]],
-  fruits:[[0,5]],
-  tools:[b(3,0),s2(0,0,3),b(1,0),s3(2,1,2,3),s2(0,0,1),b(2,3),s2(3,0,3),b(3,0),s3(0,0,1,3),b(2,3)],
-  sol:[[4,7,0],[3,1,1],[2,2,1],[1,7,1],[0,7,2],[6,0,6],[5,1,6]],
-  solMin:[[4,7,0],[1,7,1],[0,7,2],[6,0,3],[3,1,3],[2,2,3]]},
+  sub:"Un seul soleil, trois cases, et tout est écrit en douzièmes. Dans quel ordre couper, et où ?",
+  cols:9,rows:7,suns:[{x:0,y:4,dir:1}],
+  targets:[{x:3,y:6,need:[1,4],disp:"3/12"},{x:8,y:2,need:[1,6],disp:"2/12"},{x:2,y:1,need:[1,12],disp:"1/12"}],
+  rocks:[[4,0],[5,0],[8,0],[4,1],[6,1],[0,3],[4,3],[5,3],[6,3],[7,3],[6,4],[7,4],[8,4],[2,5],[7,5],[8,5],[1,6],[2,6],[4,6],[8,6]],
+  fruits:[[1,1]],
+  tools:[s2(1,0,1),b(3,2),s2(0,0,3),b(1,2),s3(0,0,1,3),b(0,3),s2(2,2,3),b(2,1),s2(1,0,1),b(3,2)],
+  sol:[[1,0,0],[2,1,0],[7,0,1],[4,1,2],[0,1,4],[3,3,4],[6,3,5]],
+  solMin:[[2,3,1],[4,3,2],[0,3,4],[3,4,4],[1,3,5],[6,4,5]]},
 
  /* ---------- La forêt (5e) ---------- */
  /* La consigne promettait la lentille pour GAGNER — faux : une case 1/1 sous un

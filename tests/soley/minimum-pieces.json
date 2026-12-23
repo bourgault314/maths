@@ -134,7 +134,7 @@
   "pitons:Le col des comparaisons": {
    "min": 7,
    "prouve": false,
-   "empreinte": "ea4c355939b6"
+   "empreinte": "99f7447817a9"
   },
   "pitons:La crête des passes": {
    "min": 7,
@@ -154,7 +154,7 @@
   "pitons:Tout en douzièmes": {
    "min": 7,
    "prouve": true,
-   "empreinte": "47a3d583ef5d"
+   "empreinte": "e024c2da82af"
   },
   "foret:Recoller les morceaux": {
    "min": 6,
