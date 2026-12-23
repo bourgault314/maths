@@ -24,6 +24,7 @@ require_once __DIR__ . '/../lib/records.php';
 require_once __DIR__ . '/../lib/direct.php';
 require_once __DIR__ . '/../lib/evaluation.php';
 require_once __DIR__ . '/../lib/evaluation_calcul.php';
+require_once __DIR__ . '/../lib/series_calcul.php';
 
 const MAX_ELEVES_PAR_LOT = 60;
 // L'ordre de cette liste est celui des activités dans la liste d'une classe
@@ -145,6 +146,9 @@ const DROIT_PAR_ACTION = [
     'evalcalcul.repasser' => 'ecriture',
     'evalcalcul.contenu' => 'ecriture',
     'evalcalcul.effacer' => 'proprietaire',
+    // Les SÉRIES GARDÉES de Défi calcul (23/12/2026) n'ont pas de classe : elles
+    // appartiennent au compte, comme les modèles (seriecalcul.liste,
+    // seriecalcul.garder, seriecalcul.enlever).
 ];
 
 // Les actions réservées au compte administrateur (gestion des comptes prof).
@@ -2167,6 +2171,36 @@ try {
                 journaliser($pdo, $profId, 'evaluation.terminer', 'classe', (int)$classe['id']);
             }
             repondre(['ok' => true]);
+
+        // ------------------------------------- séries gardées de Défi calcul
+        //
+        // Lot « séries gardées » (23/12/2026) — lib/series_calcul.php. À soi
+        // seul, sans classe ni élève. Les trois rendent la liste à jour.
+
+        case 'seriecalcul.liste':
+        case 'seriecalcul.garder':
+        case 'seriecalcul.enlever':
+            if (!series_calcul_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            $enPlus = [];
+            if ($action === 'seriecalcul.garder') {
+                $contenu = contenu_serie_calcul($corps['contenu'] ?? null);
+                if ($contenu === null) erreur("Série invalide.", 400);
+                $nom = nom_serie_calcul($corps['nom'] ?? '');
+                if ($nom === '') erreur("Donne un nom à la série.", 400);
+                $id = $corps['id'] ?? null;
+                if ($id !== null && !is_int($id)) erreur("Série inconnue.", 404);
+                $gardee = garder_serie_calcul($pdo, $profId, $id, $nom, $contenu);
+                if ($gardee === 'inconnue') erreur("Cette série n'est plus gardée.", 404);
+                if ($gardee === 'nom') erreur("Une série porte déjà ce nom : choisis-en un autre.", 409);
+                if ($gardee === 'trop') erreur("Tu as déjà " . MAX_SERIES_CALCUL_PAR_PROF . " séries gardées : enlèves-en une.", 409);
+                $enPlus = ['id' => $gardee];
+            } elseif ($action === 'seriecalcul.enlever') {
+                $id = is_int($corps['id'] ?? null) ? $corps['id'] : 0;
+                if (!enlever_serie_calcul($pdo, $profId, $id)) erreur("Cette série n'est plus gardée.", 404);
+            }
+            repondre(['ok' => true, 'series' => series_calcul_du_prof($pdo, $profId)] + $enPlus);
 
         // ------------------------------------- évaluation personnalisée de Défi calcul
         //

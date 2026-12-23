@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-5">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-8">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-8">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -389,13 +389,13 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-5"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-5"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-5"></script>
+  <script src="./defi_calcul_core.js?v=20261223-8"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-8"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-8"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-8"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-8"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-8"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-8"></script>
   <script>
     (() => {
       "use strict";
@@ -4674,10 +4674,7 @@
         const etoiles = etoilesDuPoint(sur);
         if (!etoiles.length) return;
         const graine = nouvelleGraine();
-        const questions = EVAL.passageDe(etoiles, graine, calculs, true).map(pose => {
-          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
-          return calcul ? {calcul, retour: false, cle: pose.cle} : null;
-        }).filter(Boolean);
+        const questions = tirerLaSerie(etoiles, graine, calculs).map(({cle, calcul}) => ({calcul, retour: false, cle}));
         if (!questions.length) return;
         // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
         // relecture Codex du 19/12 : un point commencé avant minuit reste de

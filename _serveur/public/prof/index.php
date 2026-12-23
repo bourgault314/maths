@@ -1378,11 +1378,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-ouvrir { margin: 16px 0 0; padding: 4px 14px 12px; border: 2px solid var(--blue); border-radius: 12px; }
   .dcx-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: .93rem; }
   .dcx-ligne > b { flex: 0 0 100%; color: var(--ink); }
-  .dcx-ligne button { min-height: 36px; padding: 0 12px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line);
+  .dcx-ligne button { max-width: 100%; white-space: normal; min-height: 36px; padding: 0 12px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line);
     border-radius: 10px; font-weight: 600; text-align: left; }
   .dcx-ligne button[aria-pressed="true"] { color: #14532d; background: #dcfce7; border-color: #16a34a; }
   .dcx-ligne button[aria-pressed="true"]::before { content: "✓ "; }
   .dcx-choisies { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; font-size: .92rem; }
+  /* Lot « séries gardées » (23/12/2026, planche SG-2). */
+  .dcs-gardees { margin: 6px 0 12px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .dcs-gardee { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 0; font-size: .95rem; }
+  .dcs-gardee + .dcs-gardee { border-top: 1px solid var(--line); }
+  .dcs-gardee > span { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+  .dcs-gardee .sous { color: var(--muted); }
+  .dcs-garder { margin-top: 12px; }
+  .dcs-garder .message { flex-basis: 100%; margin: 0; }
   .dcx-eleves { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 10px; padding: 0; list-style: none; font-size: .93rem; }
   .dcx-eleves label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
   .dcx-eleves small { color: var(--muted); }
@@ -13598,7 +13606,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // pour qui, et, venu des groupes de besoin, ce que chacun a raté.)
         choisies: new Set(), etageChoix: palier, pour: "classe", qui: new Set(), rates: null, selonRates: true, calculsChoix: 10,
         // (Lot « outil de classe » : au tableau — le temps par calcul, 0 sans minuteur ; la réponse après chaque calcul ou toutes à la fin.)
-        secondes: 20, quand: "chaque"};
+        secondes: 20, quand: "chaque",
+        // (Lot « séries gardées » : la série reprise {id, nom}, et où en est « Garder » — null, "nom" ou le nom gardé {nom}.)
+        serieReprise: null, serieGarde: null, serieNom: ""};
     }
     return evalApercu;
   }
@@ -13733,6 +13743,197 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return {cles, commune: null, listes, concernes};
   }
 
+  // --- Lot « séries gardées » (23/12/2026, planche SG-2 validée par Gwenaël).
+  // Ce que le professeur a coché — étoiles, nombre de calculs, réglages du
+  // tableau — se garde sous un nom, dans SON compte (lib/series_calcul.php) :
+  // il le retrouve dans toutes ses classes et sur tous ses ordinateurs. Ni la
+  // classe, ni les élèves cochés n'en font partie.
+  // {generation, liste, enlevee, occupe} ; liste null tant qu'elle n'est pas
+  // lue ; relue après chaque départ (autre classe, déconnexion : génération).
+  let seriesEval = null;
+  // Un geste, ou la lecture. La réponse d'un appel parti avant un changement de
+  // classe ou une déconnexion n'est pas posée. (Pas par apiEval : « cette série
+  // n'est plus gardée », un 404, n'est pas un refus de la classe.)
+  async function appelSeriesEval(geste, corps = {}) {
+    const mienne = seriesEval;
+    const generation = generationEvalCalcul;
+    const perimee = () => seriesEval !== mienne || generation !== generationEvalCalcul;
+    mienne.occupe = true;
+    try {
+      const donnees = await api(`seriecalcul.${geste}`, corps);
+      if (perimee()) return null;
+      mienne.liste = donnees.series || [];
+      return donnees;
+    } catch (erreur) {
+      if (perimee()) return null;
+      throw erreur;
+    } finally { mienne.occupe = false; }
+  }
+  function lireSeriesEval() {
+    if (seriesEval && seriesEval.generation === generationEvalCalcul) return;
+    seriesEval = {generation: generationEvalCalcul, liste: null, enlevee: null, occupe: false};
+    appelSeriesEval("liste").then(donnees => { if (donnees) redessinerSiChoixEval(); }).catch(erreur => surErreur(erreur, "message-dc-eval"));
+  }
+  // (La liste arrive après le dessin. Un nom en train d'être tapé, ici ou dans
+  // « Son nom », garde le curseur : dessinerEvalApercu refait tout le bloc.)
+  function redessinerSiChoixEval() {
+    if (!$("dc-eval").open || etatEvalApercu().liste !== "choix" || evalCalculEnCours()) return;
+    const actif = document.activeElement;
+    const id = actif && $("dc-eval-corps").contains(actif) ? actif.id : "";
+    const curseur = id && typeof actif.selectionStart === "number" ? [actif.selectionStart, actif.selectionEnd] : null;
+    dessinerEvalApercu();
+    if (!id || !$(id)) return;
+    $(id).focus({preventScroll: true});
+    if (curseur) $(id).setSelectionRange(...curseur);
+  }
+
+  function blocSeriesGardeesEval(etat, etoiles, redessiner) {
+    if (!evalCalculPermis()) return [];
+    lireSeriesEval();
+    const {liste, enlevee} = seriesEval;
+    if (!liste || (!liste.length && !enlevee)) return [];
+    const connues = new Map(etoiles.map(x => [x.cle, x]));
+    const boite = el("div", "dcs-gardees");
+    boite.id = "dcs-gardees";
+    const geste = (mot, nom, action) => {
+      const b = el("button", "secondaire", mot);
+      b.type = "button";
+      b.setAttribute("aria-label", `${mot} « ${nom} »`);
+      b.addEventListener("click", action);
+      return b;
+    };
+    liste.forEach(serie => {
+      const cles = serie.etoiles.filter(cle => connues.has(cle));
+      const ligne = el("div", "dcs-gardee");
+      const quoi = el("span", "");
+      quoi.append(el("b", "", serie.nom), el("span", "sous", ` · ${pluriel(cles.length, "étoile")} · ${pluriel(serie.calculs, "calcul")}`));
+      ligne.append(quoi, geste("Reprendre", serie.nom, () => {
+        etat.choisies = new Set(cles);
+        if (cles.length) etat.etageChoix = connues.get(cles[0]).etage;
+        etat.calculsChoix = serie.calculs;
+        etat.secondes = serie.secondes;
+        etat.quand = serie.quand;
+        etat.serieReprise = {id: serie.id, nom: serie.nom};
+        etat.serieGarde = null;
+        // (Les élèves cochés restent ; ce qu'un groupe de besoin avait raté ne
+        // concerne plus ces étoiles-là.)
+        etat.rates = null;
+        seriesEval.enlevee = null;
+        redessiner();
+        const cible = $("dcx-choisies");
+        if (cible) cible.scrollIntoView({block: "center"});
+      }), geste("Enlever", serie.nom, async () => {
+        if (seriesEval.occupe) return;
+        messager("message-dc-eval", "", "");
+        try {
+          const mienne = seriesEval;
+          if (!await appelSeriesEval("enlever", {id: serie.id})) return;
+          mienne.enlevee = serie;
+          if (etat.serieReprise && etat.serieReprise.id === serie.id) etat.serieReprise = null;
+          redessinerSiChoixEval();
+        } catch (erreur) {
+          surErreur(erreur, "message-dc-eval");
+          // (Déjà enlevée d'un autre ordinateur : la liste se relit.)
+          if (erreur.statut === 404) { seriesEval = null; redessinerSiChoixEval(); }
+        }
+      }));
+      boite.append(ligne);
+    });
+    if (enlevee) {
+      const ligne = el("div", "dcs-gardee");
+      ligne.setAttribute("role", "status");
+      ligne.append(el("span", "sous", `« ${enlevee.nom} » est enlevée.`), geste("Remettre", enlevee.nom, async () => {
+        if (seriesEval.occupe) return;
+        try {
+          const mienne = seriesEval;
+          if (!await appelSeriesEval("garder", {id: null, nom: enlevee.nom, contenu: contenuSerieEval(enlevee.etoiles, enlevee)})) return;
+          mienne.enlevee = null;
+          redessinerSiChoixEval();
+        } catch (erreur) { surErreur(erreur, "message-dc-eval"); }
+      }));
+      boite.append(ligne);
+    }
+    return [el("h3", "dce-titre", "Mes séries gardées"), boite];
+  }
+  const contenuSerieEval = (etoiles, r) => ({etoiles, calculs: r.calculs, secondes: r.secondes, quand: r.quand});
+
+  // Sous les gestes de « Comment ? » : « Garder cette série », puis son nom.
+  // Reprise d'une série gardée, le même nom la remplace ; un autre nom en fait
+  // une nouvelle.
+  function ligneGarderSerieEval(etat, cles) {
+    if (!seriesEval || seriesEval.generation !== generationEvalCalcul || !seriesEval.liste) return [];
+    if (etat.serieGarde && etat.serieGarde.nom) {
+      const dit = el("p", "sous dcs-garder", `Gardée : « ${etat.serieGarde.nom} ». Tu la retrouves en haut, sur tous tes ordinateurs.`);
+      dit.id = "dcs-gardee-dit";
+      dit.setAttribute("role", "status");
+      // (Le prochain changement — une étoile, un nombre — redonne le bouton.)
+      if (etat.serieGarde.empreinte === empreinteSerieEval(etat, cles)) return [dit];
+      etat.serieGarde = null;
+    }
+    if (etat.serieGarde !== "nom") {
+      const ligne = el("div", "dce-ligne dcs-garder");
+      const b = el("button", "secondaire", "Garder cette série");
+      b.type = "button";
+      b.id = "dcs-garder";
+      b.disabled = !cles.length;
+      b.addEventListener("click", () => {
+        etat.serieGarde = "nom";
+        etat.serieNom = etat.serieReprise ? etat.serieReprise.nom : "";
+        dessinerEvalApercu();
+        if ($("dcs-nom")) { $("dcs-nom").focus(); $("dcs-nom").select(); }
+      });
+      ligne.append(b, el("span", "sous", "Tu la retrouves en haut, sur tous tes ordinateurs."));
+      return [ligne];
+    }
+    const forme = el("form", "dce-ligne dcs-garder");
+    const champ = document.createElement("input");
+    champ.type = "text";
+    champ.id = "dcs-nom";
+    champ.maxLength = 40;
+    champ.placeholder = "Exemple : Lundi, 6e B";
+    champ.value = etat.serieNom;
+    champ.setAttribute("aria-label", "Le nom de la série");
+    champ.addEventListener("input", () => { etat.serieNom = champ.value; });
+    const oui = el("button", "", "Garder");
+    oui.type = "submit";
+    oui.disabled = !cles.length;
+    const non = el("button", "secondaire", "Annuler");
+    non.type = "button";
+    non.addEventListener("click", () => { etat.serieGarde = null; dessinerEvalApercu(); if ($("dcs-garder")) $("dcs-garder").focus(); });
+    const refus = el("p", "message erreur");
+    refus.setAttribute("role", "alert");
+    refus.hidden = true;
+    forme.addEventListener("submit", async evenement => {
+      evenement.preventDefault();
+      const nom = champ.value.replace(/\s+/g, " ").trim();
+      if (!nom) { champ.focus(); return; }
+      if (!cles.length || seriesEval.occupe) return;
+      const reprise = etat.serieReprise && etat.serieReprise.nom.toLowerCase() === nom.toLowerCase() ? etat.serieReprise.id : null;
+      const contenu = contenuSerieEval(cles, {calculs: etat.calculsChoix, secondes: etat.secondes, quand: etat.quand});
+      const empreinte = empreinteSerieEval(etat, cles);
+      refus.hidden = true;
+      try {
+        const donnees = await appelSeriesEval("garder", {id: reprise, nom, contenu});
+        if (!donnees) return;
+        etat.serieReprise = {id: donnees.id, nom};
+        etat.serieGarde = {nom, empreinte};
+        seriesEval.enlevee = null;
+        redessinerSiChoixEval();
+      } catch (erreur) {
+        if (erreur.statut === 401) { surErreur(erreur, "message-dc-eval"); return; }
+        // (La série reprise a été enlevée d'un autre ordinateur : elle se garde comme une nouvelle.)
+        if (erreur.statut === 404) etat.serieReprise = null;
+        refus.textContent = erreur.statut === 404 ? "Cette série a été enlevée d’un autre ordinateur. Appuie encore sur « Garder » pour la remettre." : raisonDe(erreur);
+        refus.hidden = false;
+      }
+    });
+    forme.append(document.createTextNode("Son nom :"), champ, oui, non, refus);
+    return [forme];
+  }
+  // (Ces deux réglages ne redessinent rien : « Gardée » s'en va quand même, la série n'est plus celle-là.)
+  const serieChangeeEval = etat => { if (etat.serieGarde && etat.serieGarde.nom) redessinerSiChoixEval(); };
+  const empreinteSerieEval = (etat, cles) => JSON.stringify([cles, etat.calculsChoix, etat.secondes, etat.quand]);
+
   function dessinerChoixEval(corps, etat, tous, etoiles, etages, nomEtage, redessiner) {
     const connues = new Map(etoiles.map(x => [x.cle, x]));
     [...etat.choisies].forEach(cle => { if (!connues.has(cle)) etat.choisies.delete(cle); });
@@ -13741,6 +13942,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!etages.includes(etat.etageChoix)) etat.etageChoix = etages[0];
     const nomDe = cle => { const x = connues.get(cle); return majusculeEval(nomCompetenceCalcul(x.module, x.niveau)); };
 
+    corps.append(...blocSeriesGardeesEval(etat, etoiles, redessiner));
     corps.append(el("h3", "dce-titre", "Les étoiles"));
     const ligneEtage = el("div", "dce-ligne");
     const choixEtage = choixEval(etages, etat.etageChoix, nomEtage, v => { etat.etageChoix = v; redessiner(); }, "La ceinture montrée");
@@ -15017,7 +15219,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function ligneProjectionEval(etat) {
     const ligne = el("div", "dce-ligne");
-    const secondes = choixEval(SECONDES_PROJECTION, etat.secondes, motSecondesProjection, v => { etat.secondes = v; }, "Au tableau : le temps par calcul");
+    const secondes = choixEval(SECONDES_PROJECTION, etat.secondes, motSecondesProjection, v => { etat.secondes = v; serieChangeeEval(etat); }, "Au tableau : le temps par calcul");
     secondes.id = "dcp-secondes";
     const quand = document.createElement("select");
     quand.id = "dcp-quand";
@@ -15029,7 +15231,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       option.selected = etat.quand === valeur;
       quand.append(option);
     });
-    quand.addEventListener("change", () => { etat.quand = quand.value === "fin" ? "fin" : "chaque"; });
+    quand.addEventListener("change", () => { etat.quand = quand.value === "fin" ? "fin" : "chaque"; serieChangeeEval(etat); });
     ligne.append(document.createTextNode("Au tableau :"), secondes, document.createTextNode("par calcul · la réponse s’affiche"), quand);
     return ligne;
   }
@@ -15052,16 +15254,24 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function calculsProjection(cles, combien, graine) {
     const voulues = new Set(cles);
     const liste = (etoilesEval || []).filter(x => voulues.has(x.cle));
+    // (Lot « séries gardées » : jamais deux fois le même calcul dans une
+    // série — la même règle que `tirerLaSerie`, dans la page de l'élève.)
+    const pris = new Set();
     return CALCUL_EVAL.passageDe(liste, graine, combien, true).map(pose => {
-      const calcul = CALCUL_CORE.genererUn(pose.cle, CALCUL_EVAL.hacher(`nombres|${graine}|${pose.graine}`));
+      const tirer = essai => CALCUL_CORE.genererUn(pose.cle, CALCUL_EVAL.hacher(`nombres|${graine}|${pose.graine}${essai ? `|${essai}` : ""}`));
+      let calcul = tirer(0);
+      for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 60; essai += 1) calcul = tirer(essai) || calcul;
       if (!calcul || typeof calcul.texte !== "string") return null;
+      pris.add(calcul.texte);
       let reponse = "";
       try { reponse = reponseProjetee(calcul); } catch (_) { reponse = ""; }
       // (Une seule case : la réponse s'écrira DANS la case — un nombre, un signe < = >, un cosinus choisi.)
       const dansLaCase = !calcul.cases && (calcul.texte.match(/□/g) || []).length === 1 && !/□\/|\/□/.test(calcul.texte);
       // (Relecture Codex : une case qui attend un nombre AVEC son signe — « (2𝑥 □)² » — reçoit « + 5 », pas « 5 ».)
       const signee = dansLaCase && CALCUL_CORE.caseSignee && CALCUL_CORE.lectureDeCase && CALCUL_CORE.caseSignee(calcul.texte, 0);
-      const dansCase = signee ? CALCUL_CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+      const lue = signee ? CALCUL_CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+      // (« −2 − □ = 8 » : deux signes ne se suivent pas, −2 − (−10) = 8.)
+      const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
       // (Une réponse à choisir parmi trois nombres : « 0,24 × 5,5 est proche de □ » — les trois sont montrés.)
       const aChoisir = Array.isArray(calcul.choix) && !(CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)) && !(CALCUL_CORE.caseTrigo && CALCUL_CORE.caseTrigo(calcul.texte, 0));
       const propositions = aChoisir ? calcul.choix.map(v => CALCUL_CORE.formaterNombre(v)) : null;
@@ -15422,7 +15632,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         gesteCommentEval(b1, "Chacun sur son écran, en classe ou le soir, autant de fois qu’il veut. Tu vois les scores et les erreurs."),
         gesteCommentEval(b2, "Un seul passage, sans aide, tout de suite. Grille, groupes de besoin, tableau à projeter."));
     } else gestes.append(b1, b2);
-    bloc.append(gestes, el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : choix
+    bloc.append(gestes);
+    if (choix) bloc.append(...ligneGarderSerieEval(etat, choix.cles));
+    bloc.append(el("p", "dce-pied", choix && !avecListe ? (choix.cles.length ? "Rien à ouvrir : coche au moins un élève." : "Rien à ouvrir : coche au moins une étoile.") : choix
       ? "Aucune date à donner : le travail reste ouvert jusqu’à ce que tu le fermes ou que tu lances une évaluation dessus. Les étoiles sont figées à l’ouverture."
       : avecListe
       ? "Aucune date à donner : l’entraînement reste ouvert jusqu’à ce que tu lances l’évaluation, d’ici, le jour que tu veux. Les listes sont figées à l’ouverture."
