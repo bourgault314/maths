@@ -162,7 +162,7 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  assert.equal((page.match(/CORE\.ecritureDeCase\(/g) || []).length, 6); // (lot « les manques du collège » : les cases < = >) (lot « la seconde » : la case seule du sens)
+  assert.equal((page.match(/CORE\.ecritureDeCase\(/g) || []).length, 7); // (lot « les étoiles qui manquent » : le « ? » du dessin, rempli pendant la frappe) (lot « les manques du collège » : les cases < = >) (lot « la seconde » : la case seule du sens)
 });
 
 // ------------------------------------------------------------- la relecture de Codex
