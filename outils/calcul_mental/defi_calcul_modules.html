@@ -6992,6 +6992,21 @@
         serie.index += 1;
         renderQuestion();
       }
+      // Le 2e calcul de Mes calculs du jour, après un faux : de la même sorte,
+      // jamais le même — et, tant que l'étoile en a d'autres, pas un calcul
+      // déjà posé dans ce paquet (vérification du 17/12/2026 : raté « 4/5 de
+      // 25 g », l'élève revoyait « 9/10 de 60 cm », fait deux calculs avant).
+      function secondPasPose(calcul, questions) {
+        const dejaPoses = new Set(questions.map(q => q.calcul.texte));
+        const graine = nouvelleGraine();
+        let secours = null;
+        for (let i = 0; i < 16; i += 1) {
+          const c = CORE.genererUn(cleDe(calcul.module, calcul.niveau), (graine + i * 7919) >>> 0, {autreQue: calcul, memeSorte: true, autreFait: true});
+          if (c && !dejaPoses.has(c.texte)) return c;
+          secours = secours || c;
+        }
+        return secours;
+      }
       // « Je m'entraîne » à l'envers (lot « réparations de l'audit ») : un
       // essai faux ajoute, juste après lui, un calcul pareil avec le dessin
       // puis un pareil sans aide (jamais la même réponse : CORE.genererUn) ;
@@ -9240,7 +9255,7 @@
             // remplace. Lot P1 (choix du 26/11) : DE LA MÊME SORTE, avec
             // d'autres nombres (avant : d'une autre sorte).
             if (mouvement.secondAVenir) {
-              const autre = CORE.genererUn(`${question.calcul.module}-${question.calcul.niveau}`, nouvelleGraine(), {autreQue: question.calcul, memeSorte: true, autreFait: true});
+              const autre = secondPasPose(question.calcul, serie.questions);
               if (autre) serie.questions.splice(serie.index + 1, 0, {calcul: autre, retour: false, deuxieme: true, premierLe: mouvement.premierLe || jourCourant(),
                 sorteAttendue: CORE.numeroDeRetour(question.calcul)});
             }

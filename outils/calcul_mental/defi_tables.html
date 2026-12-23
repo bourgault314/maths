@@ -156,6 +156,10 @@
     }
 
     h1[tabindex="-1"]:focus { outline: none; }
+    /* (23/12/2026 : le calcul reçoit le focus à chaque question, pour les
+       lecteurs d'écran ; le navigateur l'entourait alors d'un trait noir.
+       Même règle que Défi calcul.) */
+    #expression:focus { outline: none; }
 
     .shell { width: min(850px, calc(100% - 28px)); margin: auto; padding-bottom: 30px; }
     /* Audit 3 (01/10/2026) : sur ordinateur, le cadre blanc tient toujours
