@@ -7856,7 +7856,7 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     vrai(max(array_merge(...array_map(fn ($m) => $m->x, array_values(get_object_vars($reference->modules))))) > 3, 'des sortes ratées dans `x`');
     // Lot K1b : les six modules coupés ont leurs étoiles neuves à la fin.
     // (Lot V2 « les étoiles coupées » : A1 8, M1 13, M4 8, M5 2, F1 4, P1 4. Lot 5e-A : M4 9, M11 3.)
-    foreach (['A10' => 5, 'A11' => 4, 'A2' => 6, 'A3' => 5, 'A5' => 6, 'M1' => 14, 'A1' => 9, 'M4' => 9, 'M11' => 3, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($reference->modules->{$module}->b), "$module : $etoiles étoiles");
+    foreach (['A10' => 5, 'A11' => 4, 'A2' => 6, 'A3' => 5, 'A5' => 6, 'M1' => 14, 'A1' => 9, 'M4' => 10, 'M11' => 3, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($reference->modules->{$module}->b), "$module : $etoiles étoiles");
     egal([11, 11], [count($reference->ceintures), count($reference->paliers)], 'onze étages (lot « la première » ; dix au lot CP « Jusqu’à 20 », la place de la seconde ; neuf au lot 5e-A ; six au lot K1b) : onze ceintures, onze tests');
     foreach (['ok', 'f', 't', 'l'] as $champ) vrai(!isset($reference->modules->A2->{$champ}), "`$champ` a disparu (lot K1)");
     egal(9999, max($reference->modules->A2->g), 'g : le compteur d’une étoile, gardé jusqu’à 9 999');
@@ -11073,8 +11073,8 @@ verifier("defi-calcul lot V2 — une progression de version 16 restée en base e
     $avant->closeCursor();
     egal($v16, json_decode($donneesAvant, true), '« Revenir à… » garde la version 16 d’avant, entière');
     $lu = $lireEn(35)['json']['parcours'];
-    foreach (['A1' => 9, 'M1' => 14, 'M4' => 9, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($lu['modules'][$module]['b']), "$module : $etoiles étoiles, à leur place");
-    egal($v17['modules']['M4'], $lu['modules']['M4'], 'M4 et ses huit étoiles reviennent tels quels');
+    foreach (['A1' => 9, 'M1' => 14, 'M4' => 10, 'M5' => 2, 'F1' => 4, 'P1' => 4] as $module => $etoiles) egal($etoiles, count($lu['modules'][$module]['b']), "$module : $etoiles étoiles, à leur place");
+    egal($v17['modules']['M4'], $lu['modules']['M4'], 'M4 et ses étoiles reviennent tels quels');
     egal(400, $lireEn(16)['code'], 'la page de version 16 ne lit plus la suite');
     appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
     vider_compteurs();
@@ -11947,7 +11947,7 @@ verifier("defi-calcul lot « correctifs de la relecture 3e-B » — une progress
     // Lot « la seconde complète » (version 26) : G1 (« Dans un repère »), un module neuf ; X9, E2 et L3 une place de plus.
     // Lot « la première » (version 27) : S1 et Q1, et cinq modules réservés (V1, V2, T1, W1, P9).
     $manques = ['N1', 'N2', 'P7', 'M15', 'G1', 'S1', 'Q1', 'V1', 'V2', 'T1', 'W1', 'P9', 'O1', 'O2', 'E4', 'L5', 'H1'];
-    $enPlus = ['F11' => 1, 'X9' => 1, 'E2' => 1, 'L3' => 1, 'A5' => 1, 'M1' => 1, 'M2' => 1];
+    $enPlus = ['F11' => 1, 'X9' => 1, 'E2' => 1, 'L3' => 1, 'A5' => 1, 'M1' => 1, 'M2' => 1, 'M4' => 1];
     egal(array_keys($v20['modules']), array_values(array_diff(array_keys($v21['modules']), $neufs, $manques)), 'les autres modules, dans le même ordre');
     foreach ($v20['modules'] as $id => $ligne) egal(count($ligne['b']) + ($enPlus[$id] ?? 0), count($v21['modules'][$id]['b']), "$id : autant de places (F11, X9, E2, L3 : une de plus)");
     // (Lot « journal des étoiles », version 25 : `gestes`, la seule clé de plus.)
