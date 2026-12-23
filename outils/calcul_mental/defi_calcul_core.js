@@ -32344,6 +32344,10 @@
   // cartes : defi_calcul_problemes.js. Ici, ils deviennent des calculs comme
   // les autres : un vivier par étoile (chaque histoire, ses deux versions,
   // leurs nombres), une forme par type.
+  // Dans la phrase de la correction, un calcul ne se coupe pas en fin de ligne :
+  // « 12 − 4 = 8, puis / 3 × 8 = 24 €. » (Un calcul plus long que la ligne se coupe.)
+  const pbCalculsEntiers = phrase => String(phrase).split(/(, (?:puis|soit) |\. )/)
+    .map(bout => (bout.includes("=") && bout.length <= 28 ? bout.replace(/ /g, "\u00a0") : bout)).join("");
   const PB_FORMES = Object.freeze(["pb-type1", "pb-type2", "pb-type3", "pb-type4"]);
   const PB_TENTATIVE = 8;
   const PB_CALCULS = new Map();
@@ -32355,7 +32359,7 @@
     const px = {
       // (Le dessin se fait quand on le regarde.)
       get image() { return t3bPile([e.equation ? bL([e.equation.ligne]) : null, ...e.schemas.map(schema => Object.freeze({schema}))]); },
-      etapes: [], consigne: mcNbsp(e.rappel), phrase: moColle(mcNbsp(e.correction)), rappel: mcNbsp(e.rappel), probleme: e
+      etapes: [], consigne: mcNbsp(e.rappel), phrase: pbCalculsEntiers(moColle(mcNbsp(e.correction))), rappel: mcNbsp(e.rappel), probleme: e
     };
     const calcul = Object.freeze(Object.assign({
       texte: mcNbsp(e.texte), reponse: e.cases ? e.cases : e.reponse, forme: PB_FORMES[e.type], sorte: e.type, module, niveau: Number(niveau),
