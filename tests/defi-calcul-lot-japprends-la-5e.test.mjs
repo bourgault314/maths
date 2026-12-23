@@ -23,7 +23,8 @@ test("la 5e : chaque axe de la leçon est fait seul dans un cas de J'apprends", 
       const faits = new Set(cas.flatMap(c => c.axes));
       axesLecon.forEach(axe => assert.ok(faits.has(axe), `${cle} graine ${g} : « ${axe} » (leçon ${lecon.texte}) jamais à faire`));
       cas.forEach(c => assert.ok(!c.calculs.some(x => (apprends.textes || []).includes(x.texte)), `${cle} : la leçon reprise`));
-      assert.ok(cas.length <= 11, `${cle} graine ${g} : ${cas.length} cas`);
+      assert.ok(cas.length <= (cle === "N1-3" ? 12 : 11), // (lot « les étoiles qui manquent » : 1 et 1/2 comme repères)
+        `${cle} graine ${g} : ${cas.length} cas`);
     }
   }
 });

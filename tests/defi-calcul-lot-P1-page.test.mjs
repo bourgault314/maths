@@ -267,7 +267,7 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
       // (Lot « la seconde » : de même, « le retour à 0 » de « Deux évolutions » fait toujours 0 % — un calcul rare.)
       if (premier.forme === "evo-zero") continue;
       // (Lot « les manques du collège » : de même, « des 0 qui ne changent rien » et « deux fractions égales » font toujours « = ».)
-      if (premier.forme === "cd-zero" || premier.forme === "cf-egales") continue;
+      if (premier.forme === "cd-zero" || premier.forme === "cf-egales" || premier.forme === "cv-egale" || premier.forme === "cm-zero") continue;
       // (Lot « la seconde complète » : de même, deux vecteurs colinéaires ont toujours un déterminant nul — un calcul rare.)
       if (premier.forme === "vs-nul") continue;
       // (Lot 5e-B1 : 10³, le seul cube de 10, un cube comme les autres : rien à exclure.)

@@ -41,7 +41,7 @@ test("« Une part, c'est □ kg. » n'est pas une comparaison ; seules les étoi
   for (const t of ["3,5 □ 3,45", "−3 □ −5", "3/4 □ 7/8", "−3 □ −22/7"]) assert.equal(CORE.caseDeComparaison(t, 0), true, t);
   const avec = new Set();
   for (const cle of CORE.carte().ordre) for (const c of calculsDe(cle).l) if (CORE.caseDeComparaison(c.texte, 0)) avec.add(cle);
-  assert.deepEqual([...avec].sort(), ["N1-1", "N1-2", "N1-3", "N1-4"]);
+  assert.deepEqual([...avec].sort(), ["N1-1", "N1-2", "N1-3", "N1-4", "N1-5", "N1-6", "N1-7", "N1-8"]);
 });
 
 test("une réponse négative a toujours la touche « − » (G1-3 compris)", () => {

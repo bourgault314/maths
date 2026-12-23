@@ -141,7 +141,7 @@ test("« Je tente » : 6 calculs, au moins un de chaque sorte, jamais deux fois 
 
 test("un élève neuf : la première étoile de chaque ligne est à gagner (sauf lien « d'abord »), les autres fermées — à tous les étages (lot P1 : tout est ouvert)", () => {
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: J});
-  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 30, 0, 0], [3, true, 24, 0, 0], [4, true, 38, 0, 0], [5, true, 46, 0, 0], [6, true, 31, 0, 0], [7, true, 34, 0, 0], [8, true, 38, 0, 0], [9, true, 24, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual(carte.etages.map(e => [e.etage, e.ouvert, e.total, e.etoiles, e.quarts]), [[1, true, 21, 0, 0], [2, true, 30, 0, 0], [3, true, 26, 0, 0], [4, true, 40, 0, 0], [5, true, 46, 0, 0], [6, true, 31, 0, 0], [7, true, 36, 0, 0], [8, true, 39, 0, 0], [9, true, 24, 0, 0], [10, true, 23, 0, 0], [11, true, 24, 0, 0]] /* (lot « la seconde complète » : 23) */); // (lot « le jour validé » : la 5e, ouverte par défaut ; lot « ouvrir la 4e » : la 4e aussi) // (lot « ajouts de la 3e » : la 3e ouverte, 34 en 4e) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.ok(carte.etages.every(e => e.test === undefined), "plus de « Tente toute la ceinture »");
   assert.equal(carte.courant, 1);
   // (Lot V2 : une étoile neuve est fermée par celle d'avant ; une étoile
@@ -292,7 +292,7 @@ test("« Je m'entraîne encore » : sur une étoile gagnée, aucun effet sur les
 test("un retour juste : la boîte monte, 1, 3, 7, 14, 30, 60 jours ; solide en boîte 4", () => {
   let p = tenir(["A10-1"], {b: 2, e: J, a: 0});
   let jour = J;
-  for (const [boite, delai] of [[3, 3], [4, 7], [5, 14], [6, 31], [7, 60], [7, 60]]) {
+  for (const [boite, delai] of [[3, 3], [4, 7], [5, 14], [6, 30], [7, 60], [7, 60]]) {
     const r = retour(p, "A10-1", true, jour);
     assert.deepEqual([r.mouvement.regle, r.mouvement.monte || boite === 7, r.parcours.modules.A10.b[0], r.parcours.modules.A10.e[0]], [true, true, boite, plus(delai, jour)]);
     p = r.parcours;
@@ -411,7 +411,7 @@ test("la porte et la ceinture : toutes les étoiles de l'étage ; la ceinture se
   }
   // Les mêmes seuils sur un étage de 43 étoiles (le CM2) : 10, 11, 21, 22, 32, 33, 42.
   const cm2 = duEtage(5);
-  for (const [n, quarts] of [[10, 0], [11, 0], [12, 1], [22, 1], [23, 2], [33, 2], [34, 3], [44, 3]]) { // (lot « la proportionnalité au CM1 et au CM2 » : 45 étoiles, un quart tous les 11,25)
+  for (const [n, quarts] of [[10, 0], [11, 0], [12, 1], [22, 1], [23, 2], [34, 2], [35, 3], [44, 3]]) { // (lot « la proportionnalité au CM1 et au CM2 » : 45 étoiles, un quart tous les 11,25)
     const q = tenir(cm2.slice(0, n));
     q.ceintures = [J, J, J, J, null, null, null, null, null];
     const c = P.etatCeintures(P.normaliserParcours(q, {aujourdhui: J}), CARTE);

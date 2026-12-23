@@ -64,7 +64,7 @@ test("A1-1 : les compléments à 10, en barres ; l'aide de l'entraînement aussi
   // A1-3 : les trous qui passent 10 gardent la droite (passer par 10) ; les
   // petites différences (9 − 4) prennent les deux barres (lot C4b).
   CORE.genererSerie("A1-3", {graine: 2, total: 20}).forEach(c => assert.equal(CORE.aideDe(c).outil,
-    c.forme === "difference" && c.donnees.n <= 10 ? "deux-barres" : "droite-sauts", c.texte));
+    c.forme === "retire" /* (« 13 − □ = 7 ») */ || c.forme === "difference" && c.donnees.n <= 10 ? "deux-barres" : "droite-sauts", c.texte));
 });
 
 test("A1-1, « À retenir » : les cinq paires en rangées du boulier, sans virgules", () => {
@@ -184,7 +184,7 @@ test("A11-4 (A11-2 avant le lot K1b) : J'écris garde la méthode de la leçon ;
   assert.equal(espaces(cp.ecris.consigne), "80 − 4 = 70 + 10 − 4");
   assert.deepEqual(cp.ecris.etapes.map(x => [espaces(x.texte), x.reponse]), [["10 − 4 = □", 6], ["80 − 4 = □", 76]]);
   assert.ok(cp.textes.every(t => /^\d0 − \d = □$/.test(espaces(t))), cp.textes.join(" | "));
-  CORE.genererSerie("A11-2", {graine: 1, total: 20}).forEach(c => assert.ok(c.donnees.n % 10 === 0 && c.donnees.n <= 90 && c.donnees.d < 0 && c.donnees.d > -10, c.texte));
+  CORE.genererSerie("A11-2", {graine: 1, total: 20}).forEach(c => assert.ok((c.donnees.n % 10 === 0 || -c.donnees.d <= 3 /* (« 17 − 2 ») */) && c.donnees.n <= 99 && c.donnees.d < 0 && c.donnees.d > -10, c.texte));
 });
 
 test("A2 : chaque « À retenir » écrit son calcul ; A2-2, les paires de dizaines", () => {

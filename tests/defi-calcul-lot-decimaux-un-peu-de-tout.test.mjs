@@ -75,11 +75,11 @@ test("la 6e ne recule pas : une ceinture de 6e en cours garde son remplissage", 
     ["b", "d", "e"].forEach(champ => { while (m[champ].length <= k) m[champ].push(champ === "b" ? 0 : null); });
     m.b[k] = 7; m.d[k] = J; m.e[k] = J;
   };
-  carte.ordre.filter(cle => CORE.niveauDe(cle).niveau.palier < 6).forEach(tenir);
+  carte.ordre.filter(cle => CORE.niveauDe(cle).niveau.palier < 6 && !P.ETAGES_30[6].includes(cle)).forEach(tenir); // (« Le nombre d’avant » M15-1 est passée de la 6e au CM2)
   P.ETAGES_30[6].slice(0, 22).forEach(tenir);
   for (let i = 0; i < 5; i += 1) brut.ceintures[i] = J;
   const relu = version => P.etatCeintures(P.normaliserParcours(Object.assign(JSON.parse(JSON.stringify(brut)), {version}), {aujourdhui: J}), carte);
   const v30 = relu(30);
-  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 30, 3], "relue de la version 30 : 3 quarts gardés");
-  assert.equal(relu(31).quarts, 2, "une copie déjà en version 31 compte sur 30 étoiles");
+  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 31, 3], "relue de la version 30 : 3 quarts gardés");
+  assert.equal(relu(31).quarts, 2, "une copie déjà en version 31 compte sur 31 étoiles");
 });

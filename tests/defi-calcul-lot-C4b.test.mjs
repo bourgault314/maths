@@ -184,6 +184,10 @@ test("les sommes et les petites différences en deux barres ; les trous qui pass
       assert.deepEqual(aide.cherche, ["bas", 1], `${c.texte} : ce qui reste est cherché`);
       return;
     }
+    if (c.forme === "retire") { // (lot « les étoiles qui manquent » : « 13 − □ = 7 », en barres — choix de Gwenaël)
+      assert.equal(aide.outil, "deux-barres", c.texte);
+      return;
+    }
     if (c.forme !== "difference") trous += 1;
     assert.equal(aide.outil, "droite-sauts", c.texte);
     assert.equal(aide.sauts.length, 2, `${c.texte} : la droite à 2 sauts`);

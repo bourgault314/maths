@@ -142,7 +142,7 @@ test("J : Comparer des relatifs — en demis, plus gros, quand les nombres sont 
 });
 
 test("J : a² − b² — la formule en grand, sans « ? »", () => {
-  const diff = calculsDe("L3-1").filter(c => /²\s*−\s*\d+(?!.*𝑥)/.test(c.texte) || c.forme === "id-diff");
+  const diff = calculsDe("L3-1").filter(c => /²\s*−\s*\d+(?!.*[𝑥𝑎𝑦𝑛])/u.test(c.texte) || c.forme === "id-diff");
   assert.ok(diff.length, "des cas a² − b²");
   diff.forEach(c => {
     const svg = AIDES.dessinerImage(CORE.aideDe(c));

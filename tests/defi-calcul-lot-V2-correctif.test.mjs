@@ -196,7 +196,10 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   // mots — « Le quart de 344 = □ », « 3 au cube = □ »… — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
   const CHANGEES_MOTS = new Set(["M13-1", "X1-3", "X3-1", "L1-4", "E1-4"]);
-  premiers.filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
+  // (Lot « les étoiles qui manquent », 23/12 : A1-3 a « 13 − □ = 7 », A11-2
+  // « 17 − 2 » : de même.)
+  const CHANGEES_MANQUES = new Set(["A1-3", "A11-2"]);
+  premiers.filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle) && !CHANGEES_MANQUES.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
   });

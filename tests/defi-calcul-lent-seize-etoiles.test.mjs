@@ -2,7 +2,7 @@
 // Gwenaël du 19/12/2026, 13 h 53). Dans Mes calculs du jour, un calcul juste
 // tapé en plus de 5 s (mesurées jusqu'à Valider) ne fait pas monter
 // l'étoile — elle revient demain — SEULEMENT pour les 16 étoiles à savoir
-// sans réfléchir (`SEUILS.jour.lentes`). Les 22 autres étoiles « par cœur »
+// sans réfléchir (`SEUILS.jour.lentes`). Les 23 autres étoiles « par cœur »
 // (type F) n'ont plus de règle de lenteur. Rien d'autre ne change : le
 // premier retour n'a toujours pas de lenteur, « Je tente » compte toujours
 // ses lents à part, une procédure (type P) n'a pas de règle de temps.
@@ -21,7 +21,7 @@ const plus = (n, jour = J) => P.ajouterJours(jour, n);
 const de = k => { const [module, n] = k.split("-"); return {module, niveau: Number(n)}; };
 
 const SEIZE = ["A1-1", "A1-2", "A1-4", "A1-5", "A1-6", "M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8", "M1-1", "M1-2", "X1-1", "X1-2", "X3-1"];
-const VINGT_DEUX = ["A1-7", "A1-8", "A1-9", "M1-5", "M1-6", "M1-7", "M1-8", "M1-10", "M1-11", "M1-12", "M1-13", "M5-1", "M5-2", "D8-1",
+const VINGT_DEUX = ["M1-14", "A1-7", "A1-8", "A1-9", "M1-5", "M1-6", "M1-7", "M1-8", "M1-10", "M1-11", "M1-12", "M1-13", "M5-1", "M5-2", "D8-1",
   "F2-1", "F2-2", "F1-1", "F1-2", "F1-3", "F1-4", "D10-2", "P1-4"];
 
 // Les étoiles « par cœur » de la carte, dans son ordre.
@@ -44,14 +44,14 @@ const retour = (k, ms, plusRetour = {}) =>
 const boite = (r, k) => r.parcours.modules[de(k).module].b[de(k).niveau - 1];
 const echeance = (r, k) => r.parcours.modules[de(k).module].e[de(k).niveau - 1];
 
-test("la liste : 16 étoiles « lentes », toutes par cœur ; les 22 autres par cœur n'y sont pas", () => {
+test("la liste : 16 étoiles « lentes », toutes par cœur ; les 23 autres par cœur n'y sont pas", () => {
   assert.deepEqual([...P.SEUILS.jour.lentes], SEIZE);
   assert.ok(Object.isFrozen(P.SEUILS.jour.lentes));
   assert.equal(P.SEUILS.jour.lentMs, 5000, "toujours 5 s");
   const f = parCoeur();
-  assert.equal(f.length, 38);
+  assert.equal(f.length, 39);
   SEIZE.forEach(k => assert.ok(f.includes(k), `${k} est par cœur`));
-  assert.deepEqual(f.filter(k => !SEIZE.includes(k)).sort(), [...VINGT_DEUX].sort(), "les 22 autres");
+  assert.deepEqual(f.filter(k => !SEIZE.includes(k)).sort(), [...VINGT_DEUX].sort(), "les 23 autres");
 });
 
 test("les 16 étoiles : juste mais lent (plus de 5 s), elle ne monte pas et revient demain ; rapide, elle monte", () => {
@@ -65,7 +65,7 @@ test("les 16 étoiles : juste mais lent (plus de 5 s), elle ne monte pas et revi
   });
 });
 
-test("les 22 autres étoiles par cœur : juste, même lent, elle monte", () => {
+test("les 23 autres étoiles par cœur : juste, même lent, elle monte", () => {
   VINGT_DEUX.forEach(k => {
     const lent = retour(k, 12000);
     assert.deepEqual([lent.mouvement.lent, lent.mouvement.monte, boite(lent, k)], [false, true, 4], k);

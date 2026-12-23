@@ -30888,7 +30888,7 @@
     const phrase = fr(`Regarde : ${f(x)} a ${Math.round(lo * 10)} dixièmes et ${h} centième${h > 1 ? "s" : ""}. Le dixième d’avant, ${f(lo)} ; le dixième d’après, ${f(hi)}.`);
     return mcCalcul("N2", 4, "in-cadre", texte, [lo, hi], {x, casesCache: Object.freeze([0, 1]), image: t3bPile([droite, bL(["Le dixième d’avant, le dixième d’après."], "gris")]), phrase,
       etapes: [["Le dixième d’avant : ?", lo], ["Le dixième d’après : ?", hi]], consigne: `${f(x)} est entre deux dixièmes.`}, {modele, rare: 0}, {},
-    {noms: ["le dixième d’avant", "le dixième d’après"], ordre: "fixe", modele: `${CASE} < ${f(x)} < ${CASE}`});
+    {noms: ["le dixième d’avant", "le dixième d’après"], ordre: "fixe", modele: `${CASE} et ${CASE}`}); // (comme « □ < 30/9 < □ » : « 3,4 et 3,5 », au journal aussi)
   }
   function mcIntercalerVivier() {
     const v = {"in-entre": [], "in-cadre": []};

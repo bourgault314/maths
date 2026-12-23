@@ -26,7 +26,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const lire = chemin => readFile(new URL(chemin, import.meta.url), "utf8");
 const espaces = t => String(t || "").replace(/[  ]/g, " ").replace(/\s+/g, " ").trim();
 const LOT = ["M11-1", "M11-2", "M11-3", "F5-1", "F5-2", "X3-2", "X9-2", "X7-3", "M14-1", "X6-1", "X6-2"];
-const DEJA = ["M4-9", "F7-1", "F12-2", "F7-2"];
+const DEJA = ["N2-3" /* (lot « les étoiles qui manquent » : « J’arrondis à la centaine ») */, "M4-9", "F7-1", "F12-2", "F7-2"];
 // (Lot « la fraction simplifiée dès la 4e », 19/12 : douze étoiles de la 4e
 // à la 1re demandent la fraction simplifiée, et E2-5, T1-1 passent au refus
 // sans compter — leur consigne est dite aussi ; tests à part dans

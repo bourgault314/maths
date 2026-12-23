@@ -102,6 +102,10 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
     }
     // (Lot « les mots et le choix de l'opération » : « un quotient », à une espace insécable près.)
     if (/^O/.test(calcul.module) && calcul.choix && lu && lu.texte === calcul.texte && lu.attendue === CORE.choixLu(calcul.texte, calcul.reponse).replace(/\u00a0/g, " ")) return;
+    // (Lot « les étoiles qui manquent » : « (4𝑛 − 20)(3𝑛 − 6) = 0 ; 𝑛 = □ ou 𝑛 = □ » se garde serré ;
+    // encore trop long, avec 𝑥 à la place de sa lettre — la même équation, rien de perdu.)
+    const enX = t => serre(t).replace(/[𝑎𝑦𝑛]/gu, "𝑥");
+    if (calcul.module === "E1" && calcul.niveau === 6 && lu && enX(lu.texte) === enX(calcul.texte) && enX(lu.attendue) === enX(CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)))) return;
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };

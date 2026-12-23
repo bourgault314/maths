@@ -90,7 +90,7 @@ test("la carte : sans réglage, pas de 4e (lot « ouvrir la 4e » : si) ; régl�
   assert.deepEqual(huit.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   const marron = huit.etages.find(e => e.etage === 8);
   assert.equal(marron.total, 39); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot « compléter le cycle 4 » : deux de plus) (lot 4e-A2 : sept de plus ; lot 4e-B1 : huit de plus ; lot 4e-B2 : onze de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [[...ETOILES, "R8-1"], ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.map(e => e.cle)), [[...ETOILES, "R8-1"], ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "F15-1", "F15-2", "N1-4"], ["X2-1", "X2-2", "X7-1", "X7-2"], ["X4-1", "X4-2", "X3-1", "X3-2"], ["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"], ["L1-3", "L5-1", "E1-2", "E1-3", "L2-6", "L2-4", "L5-2", "L2-5", "L5-3"], ["O1-4"]]); // (lot 4e-A2) (lot 4e-B1) (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
   const prof = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8, prof: true});
   assert.ok(prof.etages.some(e => e.etage === 8));
   // (La page : le mode professeur prend le plus haut étage ; un visiteur sans

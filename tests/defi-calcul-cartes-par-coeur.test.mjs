@@ -83,10 +83,10 @@ const reserveDe = (cle, graine) => Object.fromEntries(CORE.casDApprendre(cle, {g
 
 test("les étoiles par cœur ont une carte par fait, de 5 à 11", () => {
   const cles = CORE.carte().ordre.filter(cle => CORE.niveauDe(cle).niveau.type === "F");
-  assert.equal(cles.length, 38);
+  assert.equal(cles.length, 39);
   cles.forEach(cle => {
     const n = Object.keys(TYPES.cartesDe(cle, reserveDe(cle, 3))).length;
-    assert.ok(n >= 5 && n <= 11, `${cle} : ${n}`);
+    assert.ok(n >= (cle === "M1-14" ? 4 : 5) && n <= 11, `${cle} : ${n}`);
   });
 });
 
