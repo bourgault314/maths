@@ -42,16 +42,16 @@ test("lot 6 « programmes » : les × 9 et les 19 × un chiffre sont dans les ba
   assert.equal(paliers("M8-2"), 3);
   // Les quatre chiffres : 3, 6, 7, 9 (× 2, × 4, × 8, × 5 : leurs modules).
   ["M8-1", "M8-2"].forEach(cle => assert.deepEqual([...new Set(tous(cle).map(c => c.donnees.a))].sort((x, y) => x - y), [3, 6, 7, 9], cle));
-  // « Retrancher » niveau 1 : × 9 d'un nombre à trois chiffres, × 19 d'un nombre à deux chiffres.
+  // « Retrancher » niveau 1 : × 9 d'un nombre de 21 à 89 (lot « faisable de tête », 23/12), × 19 d'un nombre à deux chiffres.
   // (Lot « la variété des tirages » : × 19 aussi de 32 à 35, comme × 99.)
-  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n >= 101 && c.donnees.n <= 199 : c.donnees.n >= 11 && c.donnees.n <= 35, espaces(c.texte)));
+  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n >= 21 && c.donnees.n <= 89 : c.donnees.n >= 11 && c.donnees.n <= 35, espaces(c.texte)));
   assert.ok(tous("M9-1").some(c => c.donnees.m === 9) && tous("M9-1").some(c => c.donnees.m === 19));
-  // Aucun produit en commun entre les deux modules, dans un sens ou dans l'autre.
+  // Aucun produit en commun entre les deux modules, dans un sens ou dans l'autre — sauf × 9, fait des deux façons.
   const produit = c => { const m = espaces(c.texte).match(/^(\d+) × (\d+) = □$/); return m ? [+m[1], +m[2]].sort((x, y) => x - y).join("×") : null; };
   const decomposer = new Set(["M8-1", "M8-2", "M8-3"].flatMap(cle => tous(cle).map(produit)));
-  ["M9-1", "M9-2"].forEach(cle => tous(cle).forEach(c => assert.ok(!decomposer.has(produit(c)), espaces(c.texte))));
-  // La leçon : 124 × 9.
-  assert.equal(espaces(CORE.niveauDe("M9-1").niveau.apprends.calculs.montre.texte), "124 × 9 = □");
+  ["M9-1", "M9-2"].forEach(cle => tous(cle).filter(c => c.donnees.m !== 9).forEach(c => assert.ok(!decomposer.has(produit(c)), espaces(c.texte))));
+  // La leçon : 34 × 9.
+  assert.equal(espaces(CORE.niveauDe("M9-1").niveau.apprends.calculs.montre.texte), "34 × 9 = □");
 });
 
 test("lot 6 « programmes » : « Fraction et quotient » ne se réussit plus en recopiant", () => {
@@ -92,7 +92,7 @@ test("lot 6 « programmes » : « ÷ 4, ÷ 8 » prend aussi les nombres qui ne f
   // « Diviser en décomposant » (niveaux 2 et 3) ne prend plus ÷ 4 ni ÷ 8.
   ["M12-2", "M12-3"].forEach(cle => tous(cle).forEach(c => assert.ok(![4, 8].includes(c.donnees.d), `${cle} : ${espaces(c.texte)}`)));
   assert.equal(espaces(CORE.niveauDe("M12-2").niveau.apprends.calculs.montre.texte), "91 ÷ 7 = □");
-  assert.equal(espaces(CORE.niveauDe("M12-3").niveau.apprends.calculs.montre.texte), "534 ÷ 6 = □");
+  assert.equal(espaces(CORE.niveauDe("M12-3").niveau.apprends.calculs.montre.texte), "264 ÷ 6 = □");
 });
 
 test("lot 6 « programmes » : la page — adresse de cache du moteur, copie pour la page prof, VERSION", async () => {

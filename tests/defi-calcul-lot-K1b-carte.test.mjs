@@ -215,8 +215,8 @@ test("doubles et moitiés : les faits du CP (jusqu'à 10, jusqu'à 20, les dizai
   // « Moitiés en découpant » au CP : les deux chiffres pairs, de 42 à 88 (moitié de 46 : 20 et 3).
   assert.deepEqual(nombres("M1-4", "moitie"), [42, 44, 46, 48, 62, 64, 66, 68, 82, 84, 86, 88]);
   assert.ok(vivier("M1-4").some(c => /^moitié de □ = \d\d$/.test(espaces(c.texte))), "et « moitié de □ = 23 »");
-  // Au CE1 : la moitié de 50, 70, 90 (un fait du CE1 : sa propre sorte, la première), puis une dizaine impaire, puis 3 chiffres.
-  assert.deepEqual(CORE.sortesDe("M1-9").map(s => s.nom), ["moitié de 50, 70, 90", "moitié à 2 chiffres", "moitié à 3 chiffres", "÷ 2"]);
+  // Au CE1 : la moitié de 50, 70, 90 (un fait du CE1 : sa propre sorte, la première), puis une dizaine impaire, puis 3 chiffres — toujours en mots (lot « faisable de tête », 23/12 : le « ÷ » vient après).
+  assert.deepEqual(CORE.sortesDe("M1-9").map(s => s.nom), ["moitié de 50, 70, 90", "moitié à 2 chiffres", "moitié à 3 chiffres"]);
   const m19 = nombres("M1-9", "moitie");
   [50, 70, 90].forEach(x => assert.ok(m19.includes(x), `moitié de ${x}`));
   m19.filter(x => x < 100).forEach(x => assert.ok(Math.floor(x / 10) % 2 === 1 && x % 2 === 0, `moitié de ${x} : une dizaine impaire`));

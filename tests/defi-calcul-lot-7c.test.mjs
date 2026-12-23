@@ -63,7 +63,7 @@ test("lot 7c : 6 compétences construites ; F9-2 au CM1, F4-1, F4-2, F9-3, F11-1
 test("lot 7c : les sortes de chaque niveau, toutes tirées, 2 à 4", () => {
   const attendues = {
     "F4-1": ["des objets", "des mesures"], "F4-2": ["en dixièmes", "en centièmes"],
-    "F9-2": ["addition", "soustraction"], "F9-3": ["addition", "soustraction", "trois fractions", "nombres mixtes"],
+    "F9-2": ["addition", "soustraction"], "F9-3": ["addition", "soustraction", "nombres mixtes"] /* (lot « faisable de tête » : plus de somme de trois fractions) */,
     "F11-1": ["plus petite que 1", "plus grande que 1"], "F11-2": ["b × a/b", "la fraction, c’est une division", "la fraction cherchée"]
   };
   NIVEAUX.forEach(cle => {
@@ -161,8 +161,9 @@ test("lot 7c : les bornes (rapport de Codex du 14/11)", () => {
     assert.equal(aide.outil, "barre-droite", espaces(c.texte));
     assert.ok(aide.a <= 6 && aide.a * aide.d <= 30, `${espaces(c.texte)} : ${aide.a} unités, ${aide.a * aide.d} parts`);
   }));
-  // F9-3 : 4/7 − 2/21, 2/8 + 3/2 + 1/4 (livret CM2 p. 11), les nombres mixtes.
-  assert.ok(tous("F9-3").some(c => espaces(c.texte) === "2/8 + 3/2 + 1/4 = □/8"));
+  // F9-3 : 4/7 − 2/21, les nombres mixtes.
+  // (Lot « faisable de tête », 23/12 : plus de somme de trois fractions de dénominateurs différents.)
+  assert.ok(tous("F9-3").every(c => c.forme === "mixtes" || fractionsDe(c.texte.split("=")[0]).length === 2));
   assert.ok(tous("F9-3").some(c => espaces(c.texte) === "(1 + 1/2) + (1 + 1/8) = 2 + □/8" || espaces(c.texte) === "(1 + 1/8) + (1 + 1/2) = 2 + □/8"));
   assert.equal(espaces(CORE.niveauDe("F9-3").niveau.apprends.calculs.montre.texte), "4/7 − 2/21 = □/21");
   // Jamais 69 dans un calcul.
@@ -327,9 +328,8 @@ test("lot 7c : On te montre de « Fraction d'une quantité » — le partage des
   assert.equal(ariaDe(AIDES.dessinerImage(aide)), "Schéma en barres. En haut, le tout : 500 g. En dessous, 10 parts égales ; les 3 premières sont prises. Ensemble : ?.");
 });
 
-test("lot 7c : les annonces — trois fractions, nombres mixtes, la fraction cherchée, trop de parts pour la barre", () => {
+test("lot 7c : les annonces — nombres mixtes, la fraction cherchée, trop de parts pour la barre", () => {
   const premier = (cle, forme) => tous(cle).find(c => c.forme === forme);
-  assert.equal(espaces(CORE.annonceDe(premier("F9-3", "trois"))), "Nouveau : trois fractions : je les écris toutes avec le même dénominateur.");
   assert.equal(espaces(CORE.annonceDe(premier("F9-3", "mixtes"))), "Nouveau : des nombres mixtes : les unités ensemble, les fractions ensemble.");
   assert.equal(espaces(CORE.annonceDe(premier("F9-3", "difference"))), "Nouveau : c’est une soustraction.");
   assert.match(espaces(CORE.annonceDe(premier("F11-2", "quotient"))), /^Nouveau : la fraction, c’est une division : (\d+)\/(\d+) = \1 ÷ \2\.$/);
@@ -357,7 +357,7 @@ test("lot 7c : les erreurs connues, chacune la sienne (dont 3/4 + 1/2 = 4/6 du l
   const cas = [
     ["F4-1", "2/5 de 60 kg", 12, 1], ["F4-1", "2/5 de 60 kg", 120, 2], ["F4-1", "2/5 de 60 kg", 30, 3], ["F4-1", "2/5 de 60 kg", 36, 4], ["F4-1", "2/5 de 60 kg", 150, 5],
     ["F9-2", "11/4 − 7/20 = □/20", 4, 1], ["F9-2", "11/4 − 7/20 = □/20", 62, 2],
-    ["F9-3", "2/8 + 3/2 + 1/4 = □/8", 14, 3],
+    ["F9-3", "4/9 + 7/27 = □/27", 11, 1],
     ["F11-1", "3 × 5/4 = □/4", 8, 1], ["F11-1", "3 × 5/4 = □/4", 5, 2],
     ["F11-2", "15/3 = □", 15, 2]
   ];

@@ -4481,7 +4481,7 @@
     if (Math.max(n, m) > 100) return null;
     // (Lot « faisable de tête » (23/12/2026) : 93 − 79 — les perles avancent de 79 à 93,
     // comme la droite ; avant, elles reculaient de 93.)
-    if (a7Avance(calcul)) return a8Perles(ligneEcart(calcul.niveau, "ecart", -d, n));
+    if (a7Avance(calcul)) return a7PerlesQuiAvancent(calcul);
     const op = signe(d);
     const dizaines = sauts[0];
     const rangees = Math.abs(dizaines) / 10;
@@ -5403,6 +5403,24 @@
       texte: `${m} − ${n}`,
       consigne: `Pars de ${n} : finis la rangée d’un coup, puis pousse jusqu’à ${m}.`,
       traces: Object.freeze(traces)
+    }));
+  }
+
+  // (Lot « faisable de tête » (23/12/2026) : « 93 − 79 » se fait en avançant, comme sa
+  // droite — finir la rangée (79 + 1), puis les rangées entières, puis les
+  // perles qui restent : une rangée à la fois, le boulier ne pousse pas 13
+  // perles d'un coup.)
+  function a7PerlesQuiAvancent(calcul) {
+    const grand = calcul.donnees.n;
+    const petit = -calcul.donnees.d;
+    const perles = a8Perles(ligneEcart(calcul.niveau, "ecart", petit, grand));
+    if (!perles) return null;
+    const gestes = perles.gestes.flatMap(g => [...Array(Math.floor(g / 10)).fill(10), ...(g % 10 ? [g % 10] : [])]);
+    const dizaines = gestes.includes(10) ? ", 10 perles d’un coup" : "";
+    return Object.freeze(Object.assign({}, perles, {
+      gestes: Object.freeze(gestes),
+      consigne: `Pars de ${petit} : finis la rangée${perles.gestes[0] > 1 ? " d’un coup" : ""}, puis pousse jusqu’à ${grand}${dizaines}.`,
+      traces: Object.freeze(perles.traces.map(t => Object.freeze(Object.assign({}, t, {apres: t.apres === perles.gestes.length ? gestes.length : t.apres}))))
     }));
   }
 
