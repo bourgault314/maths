@@ -60,7 +60,7 @@ JS_COHERENCE = """
   const dirOk = d => Number.isInteger(d) && d >= 0 && d <= 3;
   const frOk = f => Array.isArray(f) && f.length === 2 &&
     Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[1] >= 1;
-  if (LV.length !== 77) fails.push(`LV.length=${LV.length} au lieu de 77`);
+  if (LV.length !== 78) fails.push(`LV.length=${LV.length} au lieu de 78`);
   const cles = new Set();
   LV.forEach((L, i) => {
     const nom = `${i}:${L.name}`;
@@ -265,7 +265,7 @@ def principal():
         # T2 + T3 — les 70 solutions gagnent, tous les fruits sont ramassés
         res = page.evaluate(JS_SOLUTIONS)
         perdants = [r["nom"] for r in res if not r["gagne"]]
-        section("T2 solve(i) gagne pour les 77 niveaux", not perdants,
+        section("T2 solve(i) gagne pour les 78 niveaux", not perdants,
                 f"{len(res)} solutions jouées" if not perdants else "perdants : " + ", ".join(perdants))
         sans_fruit = [r["nom"] for r in res if r["fruitsPris"] != r["fruitsTotal"]]
         total_fruits = sum(r["fruitsTotal"] for r in res)
@@ -372,8 +372,8 @@ def principal():
 
         # T8a — seuils de déblocage : ⌈5/8 des niveaux du monde précédent⌉
         # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 11 dont 2 défis → forêt à 6 ;
-        #  forêt 10 dont 2 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
-        seuils = page.evaluate("() => window.SOLEY.LV.length === 77 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
+        #  forêt 11 dont 3 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
+        seuils = page.evaluate("() => window.SOLEY.LV.length === 78 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
         section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 4, 5],
                 f"{seuils}")
 
@@ -478,7 +478,7 @@ def principal():
           return { sansCours: !('cours' in brut), niveaux: window.SOLEY.LV.length };
         }""")
         section("T9 vieille sauvegarde (sans champ cours) chargée sans erreur ni migration",
-                vieux["sansCours"] and vieux["niveaux"] == 77, "")
+                vieux["sansCours"] and vieux["niveaux"] == 78, "")
         ctx4.close()
 
         # T8e — mode classe : tout est ouvert, badge visible

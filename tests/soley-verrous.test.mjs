@@ -43,7 +43,18 @@ test("chaque niveau a un R figé pour son plateau actuel", () => {
     "plateau nouveau ou retouché : relancer « node tests/soley/figer-difficulte.mjs »");
 });
 
+/* Deuxième certificat (23/12/2026) : la victoire la plus courte, SANS les fruits. Les
+   boîtes contiennent désormais des pièces qui ne servent qu'au fruit ; R, qui explore
+   toute la boîte, déborde alors sur des niveaux gagnés en quatre pièces. Le plafond est
+   celui de « La clairière » (1 761 essais par victoire), que Gwenael juge facile. */
+const PLAFOND_COURT = 1800;
+const MINIMUMS = JSON.parse(fs.readFileSync(FICHIER_MIN, "utf8")).niveaux;
+const courte = (i) => {
+  const m = MINIMUMS[cle(LV[i])];
+  return !!m && m.empreinte === empreinte(LV[i]) && !!m.court && m.court.essais <= PLAFOND_COURT;
+};
 const certifie = (i) => {
+  if (courte(i)) return true;
   const m = R[cle(LV[i])];
   /* une entrée sans le booléen `incomplet` (ancien format) ne certifie rien */
   return !!m && m.incomplet === false && Number.isFinite(m.R) && m.R <= PLAFOND;

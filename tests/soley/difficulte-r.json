@@ -166,10 +166,15 @@
    "incomplet": false,
    "empreinte": "6cb5fce198bf"
   },
+  "foret:La clairière": {
+   "R": 8511,
+   "incomplet": true,
+   "empreinte": "02b6524ed5b1"
+  },
   "foret:La passe étroite": {
-   "R": 797,
-   "incomplet": false,
-   "empreinte": "0e04e3a48570"
+   "R": null,
+   "incomplet": true,
+   "empreinte": "794dc873608d"
   },
   "foret:Trois quarts": {
    "R": 2391,
@@ -177,34 +182,34 @@
    "empreinte": "e884e2724a3e"
   },
   "foret:Les huitièmes": {
-   "R": 1713,
-   "incomplet": false,
-   "empreinte": "23df31889ebe"
-  },
-  "foret:Cinq sixièmes": {
    "R": null,
    "incomplet": true,
-   "empreinte": "4fd1afcb0833"
-  },
-  "foret:Les douzièmes": {
-   "R": null,
-   "incomplet": true,
-   "empreinte": "12d89c2c77b9"
+   "empreinte": "4c7fb7979534"
   },
   "foret:Le champ de fougères": {
-   "R": 599,
-   "incomplet": false,
-   "empreinte": "10e2307e95fd"
-  },
-  "foret:La clairière": {
-   "R": 8511,
+   "R": 1316,
    "incomplet": true,
-   "empreinte": "02b6524ed5b1"
+   "empreinte": "991334295361"
   },
   "foret:Le tamis": {
    "R": 23529,
    "incomplet": true,
    "empreinte": "d963c79815f5"
+  },
+  "foret:La forêt de Bélouve": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "23dd8eeef49f"
+  },
+  "foret:Cinq sixièmes": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "538dc805a903"
+  },
+  "foret:Les douzièmes": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "6ff05ed0f985"
   },
   "volcan:La loupe": {
    "R": 12,

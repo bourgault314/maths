@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 77 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 78 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -2592,4 +2592,14 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   essayée posée : « elle était bien là-haut »). Collante partout, posée sous le titre en haut de
   page ; à 620 px et moins elle tient sur une ligne : les dessins remplacent « petits soleils » et
   « fruits péi » (et « niveaux » sous 380 px), mots gardés pour les lecteurs d'écran.
+- **23/12/2026 — refonte de la forêt** (tri de Gwenael). Inchangés : « Recoller les morceaux »,
+  « Deux tiers », « Trois quarts », « Le tamis » ; « La clairière », facile, remonte au 3ᵉ rang. Refaits
+  sous le même nom : « La passe étroite » (trois passes, dont une à 1/4 qui tente ; recoller deux fois
+  pour le goyavier), « Les huitièmes » (3/8 = 1/4 + 1/8, rien ne se perd), « Le champ de fougères » (deux
+  tiers faciles, mais le goyavier veut un rayon de 2/3). Trois défis : « La forêt de Bélouve » (les demis ne
+  passent pas à 2/5 : 1/3 + 1/6, deux fois), « Cinq sixièmes » et « Les douzièmes » (le quart ne passe pas à
+  1/5, la lentille est enfin obligatoire). Aucun niveau ordinaire ne demande une somme de dénominateurs
+  non multiples. 78 niveaux, 139 fruits. MESURE NEUVE : `court` dans `minimum-pieces.json`, le nombre
+  de montages à essayer pour une victoire la plus courte, sans les fruits. Elle suit les verdicts de Gwenael
+  mieux que R (« La croisée des rayons » 29 064, « La clairière » 1 761, « Trois quarts » 973).
 - (à compléter à chaque session)

@@ -520,6 +520,18 @@ const LV=[
   tools:[s3(1,0,1,2),b(0,1),b(1,2),mg(2,1,1),b(2,1)],
   sol:[[0,2,3],[1,2,1],[2,6,1],[3,6,3]]},
 
+ /* Remontée du 9ᵉ au 3ᵉ rang (Gwenael, 23/12) : bon niveau, mais facile. Mêmes tiers à
+    recoller que « Deux tiers », deux cases au lieu d'une. Plateau inchangé. */
+ {w:'foret',name:"La clairière",
+  sub:"Deux cases dans la clairière : 2/3 et 1/3. Les fougères ne te laisseront pas faire simple…",
+  hint:"2/3, c'est deux tiers recollés. Il faudra les amener au même endroit.",
+  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
+  targets:[{x:9,y:2,need:[2,3]},{x:9,y:5,need:[1,3]}],
+  rocks:[[5,3],[6,3],[3,4],[7,1],[8,4],[1,6],[4,0]],
+  fruits:[[4,1],[5,2],[6,5]],
+  tools:[s3(1,0,1,2),b(0,1),b(1,2),b(1,0),b(0,1),mg(2,1,1),b(2,1),b(1,0)],
+  sol:[[0,2,3],[1,2,1],[2,6,1],[3,4,3],[4,4,2],[5,6,2],[6,2,5]]},
+
  /* Venue des pitons (lot pitons-2, 17-18/08) : ses passes exigent la lentille,
     sa place est donc en forêt. DOCTRINE DES ADDITIONS (Gwenael, 18/08) : on ne
     force jamais une addition AVANT qu'elle soit apprise — d'où sa place APRÈS
@@ -529,25 +541,21 @@ const LV=[
     Le « Nouveau : la passe ! » est parti avec la première passe du jeu, sur
     « Quel rayon passe ? » (pitons, monde 3). CLÉ DE SAUVEGARDE CHANGÉE
     (pitons:→foret:), coût annoncé et accepté. */
- /* ESSAI « RECHERCHE » (18/12/2026, Gwenael : après les deux premiers mondes « tout est
-    direct », la boîte ne contient que les pièces de la solution). Trois niveaux de la
-    forêt qui n'apprennent pas de notion reçoivent un LEURRE qui fait réfléchir aux
-    fractions, sans toucher au plateau ni à la solution : un prisme ÷3 dans « La passe
-    étroite » (les tiers passent la passe, mais deux tiers recollés ne font pas un
-    entier), dans « Les huitièmes » (des tiers ne donnent jamais des huitièmes) et dans
-    « Le champ de fougères » (un tiers n'est pas un demi). Mesuré au solveur : choix par
-    pose 3,2 → 5,3 / 3,5 → 4,4 / 5,1 → 8,5, R ≤ 1 600 (plafond 2 383 tenu).
-    Contre-avis Codex : aucune victoire n'utilise le ÷3 pour de vrai ; le leurre n'est
-    PAS en fin de boîte (sinon « ignorer le dernier prisme » suffit) et `sol` est
-    réindexé ; le champ perd un miroir en trop au lieu de gagner une 6e pièce. */
+ /* Refaite le 23/12 (Gwenael) : trois passes au lieu de deux, dont une à 1/4 qui tente
+    sans servir à gagner. Pour le goyavier : couper encore, puis recoller deux fois.
+    Le ÷3 est un leurre (deux tiers recollés ne font pas un entier), jamais en fin de
+    boîte ; de même dans « Les huitièmes ». */
  {w:'foret',name:"La passe étroite",
-  sub:"Les passes ne laissent passer que les rayons assez fins (1/2 au maximum), et la case veut un rayon entier. Coupe, franchis… puis recolle avec la lentille.",
-  cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
-  targets:[{x:8,y:2,need:[1,1]}],
-  gates:[{x:4,y:2,max:[1,2]},{x:4,y:3,max:[1,2]}],
-  rocks:[[4,0],[4,1],[4,4],[4,5],[7,4],[1,0]],fruits:[[5,3]],
-  tools:[b(2,1),s3(1,0,1,2),s2(1,1,2),b(1,0),mg(1,0,1)],
-  sol:[[2,2,2],[0,2,3],[3,6,3],[4,6,2]]},
+  sub:"La case veut un rayon entier, mais aucune passe ne le laisse entrer. Que couper avant le mur, et que recoller derrière ?",
+  hint:"1/2 + 1/2 = 1. Pour le goyavier, un demi peut encore se couper en deux quarts, puis se recoller.",
+  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
+  targets:[{x:8,y:3,need:[1,1]}],
+  gates:[{x:4,y:3,max:[1,2]},{x:4,y:4,max:[1,4]},{x:4,y:6,max:[1,2]}],
+  rocks:[[1,0],[3,0],[4,0],[3,1],[4,1],[7,1],[2,2],[4,2],[4,5]],
+  fruits:[[8,5]],
+  tools:[b(0,3),mg(1,3,0),b(0,1),b(1,0),s2(1,0,1),b(1,0),s3(1,0,1,2),b(2,1),mg(0,1,1),s2(1,1,2)],
+  sol:[[9,1,3],[8,7,3],[2,2,4],[1,7,4],[0,8,4],[7,1,6],[4,2,6],[3,8,6]],
+  solMin:[[9,1,3],[8,5,3],[7,1,6],[3,5,6]]},
 
  /* Découverte du MÊME DÉNOMINATEUR (08/2026) — le cas dur, désormais APRÈS le cas
     simple. Forcé lui aussi : 3/4 ne s'obtient pas d'un seul rayon. Son bloc de
@@ -569,62 +577,31 @@ const LV=[
     croix », retiré le 15/08. Son geste exact — 1/3 ÷ 2 — reste joué au « Grand
     réseau » (tunnels) et à « L'entrée du cirque » (Mafate). */
 
+ /* Refait le 23/12 : 1/2 + 3/8 + 1/8 = 1, rien ne se perd. Première somme où il faut
+    préparer soi-même les deux morceaux (1/4 + 1/8). */
  {w:'foret',name:"Les huitièmes",
-  /* consigne réécrite (08/2026) : elle s'étonnait d'un huitième que les champs de
-     canne servent déjà depuis « Le grand tri ». On ne fait plus découvrir ce qui
-     est connu — on pose la vraie question du niveau : combien de coupes ?
-     Lot H : « un huitième par case » restait faux — les quatre cases valent
-     1/2, 1/8, 1/8 et 1/4. Seul le compte des huitièmes est annoncé désormais. */
-  sub:"Deux cases veulent un huitième. Quels prismes vas-tu utiliser, et combien de fois ?",
-  hint:"La moitié de la moitié de la moitié : 1/2 ÷ 2 ÷ 2 = 1/8.",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,2]},{x:9,y:2,need:[1,8]},{x:9,y:4,need:[1,8]},{x:2,y:6,need:[1,4]}],
-  rocks:[[4,2],[7,3],[3,5],[6,6],[8,0],[1,1]],
-  fruits:[[4,1],[3,4],[2,5]],
-  tools:[s2(1,0,2),s3(2,1,2,3),s2(2,1,2),s2(1,0,1),b(0,1),b(0,1)],
-  sol:[[0,2,3],[2,2,4],[3,5,4],[4,2,1],[5,5,2]]},
+  sub:"Un demi, trois huitièmes, un huitième. Compte bien : restera-t-il de la lumière à la fin ?",
+  hint:"1/4 = 2/8, donc 1/4 + 1/8 = 3/8.",
+  cols:10,rows:7,suns:[{x:0,y:5,dir:1}],
+  targets:[{x:1,y:6,need:[1,2]},{x:8,y:3,need:[3,8]},{x:5,y:0,need:[1,8]}],
+  rocks:[[2,0],[3,0],[4,0],[7,1],[8,1],[3,2],[6,2],[8,2],[9,2],[0,3],[9,3],[0,4],[3,5],[8,5],[2,6],[4,6],[8,6],[9,6]],
+  fruits:[[5,4]],
+  tools:[b(1,0),b(1,0),b(1,0),b(0,1),b(0,1),s2(1,0,2),s3(1,0,1,2),s2(0,0,1),mg(1,2,1),s2(1,0,2)],
+  sol:[[3,2,1],[0,5,1],[4,1,3],[5,2,3],[7,1,4],[8,2,4],[1,8,4],[9,1,5]],
+  solMin:[[3,1,1],[5,5,1],[7,1,3],[8,5,3],[9,1,5]]},
 
- {w:'foret',name:"Cinq sixièmes",defi:true,
-  sub:"5/6. Le plus difficile des partages de la forêt. Cherche bien !",
-  hint:"5/6 = 1/2 + 1/3. Et pour obtenir 1/3 : recolle deux sixièmes.",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:3,need:[5,6]}],
-  rocks:[[4,3],[0,6],[9,0],[5,2]],fruits:[[4,1],[3,5]],
-  tools:[s2(1,0,2),s3(2,1,2,3),mg(1,0,1),mg(2,0,1),b(0,1),b(1,2),b(2,1),b(1,0),b(1,0)],
-  sol:[[0,2,3],[1,2,4],[2,5,4],[3,7,3],[4,2,1],[5,7,1],[6,2,5],[7,5,5],[8,7,4]]},
-
- {w:'foret',name:"Les douzièmes",defi:true,
-  /* Lot H : le pluriel mentait — il n'y a QU'UN douzième, et la case 1/2 passait
-     sous silence. Les trois cases sont nommées, le désaccord devient à trois. */
-  sub:"Un douzième, un quart, un demi : trois cases qui n'ont pas l'air d'accord entre elles…",
-  hint:"1/6 + 1/12 = 2/12 + 1/12 = 3/12. Simplifie !",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,4]},{x:9,y:5,need:[1,12]},{x:2,y:6,need:[1,2]}],
-  rocks:[[6,3],[1,1],[8,4],[3,6],[6,6]],fruits:[[3,1],[6,2],[4,4]],
-  tools:[s2(1,0,2),s3(1,1,2,0),s2(2,1,2),mg(1,0,1),b(0,1),b(1,0),b(2,1),b(1,2)],
-  sol:[[0,2,3],[1,4,1],[2,4,2],[3,7,1],[4,2,1],[5,7,2],[6,4,5]]},
-
- /* Renommé au lot H, avec les mots de sa propre consigne (« Traverse le champ de
-    fougères ») : la forêt est peinte en FOUGÈRES, le titre et la consigne cessent
-    de se contredire sans qu'on touche à la consigne. Aucune ligne CALC — vérifié. */
+ /* Refait le 23/12 : facile à finir, fruit difficile. Le goyavier veut une SOMME (2/3) :
+    il faut recoller deux tiers, passer sur lui, puis recouper en deux. */
  {w:'foret',name:"Le champ de fougères",
-  sub:"Traverse le champ de fougères et ramasse les fruits au passage. Attention, il y a des pièces en trop !",
-  cols:10,rows:8,suns:[{x:0,y:4,dir:1}],
-  targets:[{x:9,y:1,need:[1,2]},{x:9,y:6,need:[1,2]}],
-  rocks:[[4,4],[5,4],[6,4],[5,3],[5,5],[7,3],[3,2],[8,3],[3,0],[7,7]],
-  fruits:[[2,3],[5,1],[6,6]],
-  tools:[s3(1,0,1,2),s2(1,0,2),b(0,1),b(2,1),b(1,2)],
-  sol:[[1,2,4],[2,2,1],[3,2,6]]},
-
- {w:'foret',name:"La clairière",
-  sub:"Deux cases dans la clairière : 2/3 et 1/3. Les fougères ne te laisseront pas faire simple…",
-  hint:"2/3, c'est deux tiers recollés. Il faudra les amener au même endroit.",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:2,need:[2,3]},{x:9,y:5,need:[1,3]}],
-  rocks:[[5,3],[6,3],[3,4],[7,1],[8,4],[1,6],[4,0]],
-  fruits:[[4,1],[5,2],[6,5]],
-  tools:[s3(1,0,1,2),b(0,1),b(1,2),b(1,0),b(0,1),mg(2,1,1),b(2,1),b(1,0)],
-  sol:[[0,2,3],[1,2,1],[2,6,1],[3,4,3],[4,4,2],[5,6,2],[6,2,5]]},
+  sub:"Deux cases à 1/3. Le goyavier, lui, est marqué 2/3 : seul un rayon de 2/3 peut le cueillir. Facultatif… mais sais-tu le faire ?",
+  hint:"1/3 + 1/3 = 2/3. Et la moitié de 2/3, c'est 1/3.",
+  cols:10,rows:8,suns:[{x:7,y:0,dir:2}],
+  targets:[{x:2,y:0,need:[1,3]},{x:1,y:1,need:[1,3]}],
+  rocks:[[0,0],[4,0],[5,0],[6,0],[0,2],[4,2],[9,2],[1,3],[9,3],[0,4],[1,4],[4,4],[6,4],[8,4],[0,5],[2,5],[6,5],[9,5],[2,6],[8,6],[9,6],[1,7],[8,7],[9,7]],
+  fruits:[[5,2,[2,3]]],
+  tools:[b(2,3),b(3,0),b(3,0),s2(3,0,3),mg(0,3,3),b(0,1),b(0,3),s3(2,1,2,3)],
+  sol:[[3,2,1],[6,5,1],[1,5,6],[4,6,6],[7,7,6],[2,6,7],[0,7,7]],
+  solMin:[[7,7,1],[1,2,3],[0,7,3]]},
 
  /* Venu des pitons (lot pitons-2, 17/08) : découper aux passes puis recoller à la
     lentille, c'est le sommet du travail de la forêt — R = 30 188, le monde finit
@@ -640,6 +617,44 @@ const LV=[
   fruits:[[5,1],[4,4]],
   tools:[s2(1,0,2),s2(1,1,2),b(0,1),b(1,2),b(2,1),b(1,0),mg(2,0,1)],
   sol:[[0,2,3],[1,4,1],[2,2,1],[3,7,1],[4,4,5],[5,7,5],[6,7,3]]},
+
+ /* ----- Les défis de la forêt (Gwenael, 23/12) : durs à finir ET durs pour le fruit. ----- */
+ /* Les demis ne passent pas à 2/5, les tiers si : 1/3 + 1/6 = 1/2, deux fois. */
+ {w:'foret',name:"La forêt de Bélouve",defi:true,
+  sub:"Chaque case veut un demi. Mais les trois passes refusent tout rayon plus gros que 2/5 ! Comment faire ?",
+  cols:10,rows:7,suns:[{x:0,y:4,dir:1}],
+  targets:[{x:7,y:2,need:[1,2]},{x:4,y:0,need:[1,2]}],
+  gates:[{x:2,y:2,max:[2,5]},{x:2,y:4,max:[2,5]},{x:2,y:5,max:[2,5]}],
+  rocks:[[2,0],[5,0],[9,0],[2,1],[3,1],[2,3],[7,3],[0,6],[2,6],[3,6],[4,6],[5,6],[7,6],[9,6]],
+  fruits:[[7,0]],
+  tools:[mg(1,2,1),mg(0,1,1),b(1,0),s2(1,0,1),b(0,3),b(2,1),b(3,2),b(1,0),s3(1,0,1,2),b(0,1),s2(1,0,2)],
+  sol:[[6,6,0],[4,8,0],[9,1,2],[0,6,2],[8,1,4],[1,3,4],[2,4,4],[5,1,5],[3,3,5],[7,8,5]],
+  solMin:[[9,1,2],[1,3,2],[8,1,4],[10,3,4],[5,1,5],[0,3,5],[2,4,5]]},
+
+ /* Au plus court : 1/2 + 1/6 = 2/3, puis 2/3 + 1/6 = 5/6. Pour le goyavier, tout le
+    montage change de place et de calcul : 1/2 + 1/4 = 3/4, puis 3/4 + 1/12 = 5/6. */
+ {w:'foret',name:"Cinq sixièmes",defi:true,
+  sub:"5/6, et un seul soleil. Quelle part vas-tu laisser de côté ?",
+  cols:10,rows:7,suns:[{x:2,y:0,dir:2}],
+  targets:[{x:6,y:6,need:[5,6]}],
+  rocks:[[3,0],[7,0],[8,0],[0,1],[3,1],[4,1],[8,1],[9,1],[7,2],[8,2],[9,3],[4,4],[7,4],[8,4],[9,4],[0,5],[3,5],[8,5],[1,6],[2,6],[3,6],[7,6]],
+  fruits:[[5,5]],
+  tools:[b(2,1),b(1,2),b(2,3),s2(2,2,3),b(3,2),mg(1,2,1),b(3,2),mg(3,2,2),s2(2,2,3),s3(2,1,2,3)],
+  sol:[[0,2,2],[1,6,2],[4,5,3],[3,6,3],[7,5,4],[8,6,4],[6,4,5],[2,6,5],[9,4,6],[5,5,6]],
+  solMin:[[4,1,1],[3,2,1],[7,1,2],[9,2,2],[0,1,3],[5,2,3],[1,6,3]]},
+
+ /* Le quart ne passe pas à 1/5 : il se fabrique derrière le mur, avec 1/6 + 1/12.
+    Avant le 23/12, ce niveau se gagnait sans la lentille. */
+ {w:'foret',name:"Les douzièmes",coursSiAbsent:['douzieme'],defi:true,
+  sub:"Un demi, un quart, un douzième. Les deux passes s'arrêtent à 1/5. Où vas-tu fabriquer le quart ?",
+  cols:10,rows:7,suns:[{x:0,y:2,dir:1}],
+  targets:[{x:0,y:4,need:[1,2]},{x:8,y:3,need:[1,4]},{x:6,y:0,need:[1,12]}],
+  gates:[{x:4,y:1,max:[1,5]},{x:4,y:4,max:[1,5]}],
+  rocks:[[1,0],[4,0],[5,0],[8,0],[9,0],[0,1],[1,1],[4,2],[8,2],[9,2],[4,3],[2,4],[0,5],[3,5],[4,5],[5,5],[6,5],[2,6],[3,6],[4,6]],
+  fruits:[[3,0]],
+  tools:[b(2,3),b(1,0),s3(1,0,1,2),mg(2,1,1),b(1,2),b(2,3),b(2,1),b(0,1),s2(0,0,1),b(3,2),s2(1,0,2),s2(1,1,2)],
+  sol:[[7,2,1],[2,3,1],[4,7,1],[10,2,2],[9,0,3],[0,2,3],[8,6,3],[3,7,3],[6,3,4],[1,6,4]],
+  solMin:[[7,3,1],[10,6,1],[11,1,2],[2,3,2],[0,1,4],[6,3,4],[3,6,4],[1,8,4]]},
 
  /* ---------- Le volcan (4e) ---------- */
  {w:'volcan',name:"La loupe",cours:'loupe',
@@ -1095,9 +1110,11 @@ const CALC={
  "Recoller les morceaux":["1/2 + 1/2 = 2/2 = 1"],
  "Trois quarts":["1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
  "Deux tiers":["1/3 + 1/3 = 2/3"],
- "Les huitièmes":["1/2 ÷ 2 ÷ 2 = 1/8"],
- "Cinq sixièmes":["1/6 + 1/6 = 2/6 = 1/3","1/2 + 1/3 = 3/6 + 2/6 = 5/6"],
- "Les douzièmes":["1/6 + 1/12 = 2/12 + 1/12 = 3/12 = 1/4"],
+ "Les huitièmes":["1/2 ÷ 2 = 1/4","1/4 ÷ 2 = 1/8","1/4 + 1/8 = 2/8 + 1/8 = 3/8"],
+ "Le champ de fougères":["1 ÷ 3 = 1/3"],
+ "La forêt de Bélouve":["1/3 ÷ 2 = 1/6","1/3 + 1/6 = 2/6 + 1/6 = 3/6 = 1/2"],
+ "Cinq sixièmes":["1/2 + 1/6 = 3/6 + 1/6 = 4/6 = 2/3","2/3 + 1/6 = 4/6 + 1/6 = 5/6"],
+ "Les douzièmes":["1/5 < 1/4","1/6 + 1/12 = 2/12 + 1/12 = 3/12 = 1/4"],
  "La clairière":["1/3 + 1/3 = 2/3"],
  "La loupe":["1/3 × 2 = 2/3"],
  "Trois demis":["1/2 × 3 = 3/2"],
