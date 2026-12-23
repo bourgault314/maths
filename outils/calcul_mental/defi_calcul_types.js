@@ -154,7 +154,7 @@
     ],
     "O1-3": [
       {n: 1, nom: "Sans parenthèses", axes: ["cas nm-somme sans", "cas nm-diff sans"]},
-      {n: 2, nom: "Avec des parenthèses", axes: ["cas nm-somme avec", "cas nm-diff avec", "cas nm-produit avec", "cas nm-quotient avec"], exemple: "(7 + 4) × 5 est □", graine: 1}
+      {n: 2, nom: "Avec des parenthèses", axes: ["cas nm-somme avec", "cas nm-diff avec", "cas nm-produit avec", "cas nm-quotient avec"], exemple: "(6 + 4) × 7 est □", graine: 1}
     ],
     "O1-4": [
       {n: 1, nom: "Sans parenthèses", axes: ["sorte 0"], exemple: "La somme de 13 et du quotient de 16 par 2 = □", graine: 1},

@@ -7674,7 +7674,7 @@
       // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=\s*$/, " =\u00a0").replace(/\u00a0=/g, " =");
         element.style.whiteSpace = "normal";
       }
 
@@ -7787,7 +7787,8 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          AIDES.ecrireTexte(phrase, dit);
+          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
+          AIDES.ecrireTexte(phrase, CORE.moLire(calcul.texte) ? dit.replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : dit);
           zone.append(phrase);
         }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
