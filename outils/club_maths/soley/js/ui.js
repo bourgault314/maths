@@ -717,8 +717,9 @@ function decorMontee(){
     let nuages2=`M${X0} 990 L${X0} 860`;
     for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
     s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
-    /* rare : un paille-en-queue passe devant le soleil */
-    s+=evt('paille',26,`<g transform="translate(-60 806)"><g${an('mt-passe',26,0)}><g transform="scale(1.3)">${oiseauPaille(3.2,0)}</g></g></g>`,' cache');
+/* de temps en temps : un ULM (l'autogire des tours de l'île) passe au-dessus de la mer de nuages.
+       (Gwenael : le paille-en-queue, « on l'a déjà fait ») */
+    s+=evt('ulm',30,`<g transform="translate(-60 806)"><g${an('mt-passe',30,0)}><g transform="scale(1.15)"><path d="M-11 0L-3-.6M-13-4L-11 1.600L-9 1.200L-10.400-4Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M-4 3Q-6-3 0-3.600Q7-3.400 9 1.400Q8 3.600 4 3.600Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".7"/><path d="M3-3Q7-2.600 8 .4L3.600 0Z" fill="#cfe9f5" stroke="#3a1d12" stroke-width=".4"/><circle cx="0" cy="-5" r="1.700" fill="#fff" stroke="#3a1d12" stroke-width=".4"/><path d="M-2.400-2.600L-1.600-10" stroke="#4d525c" stroke-width="1"/><ellipse cx="-1.600" cy="-10.200" rx="15" ry="1.100" fill="#7a8290" opacity=".5"/><path d="M-16-10.800L13-9.600" stroke="#4d525c" stroke-width=".8" stroke-linecap="round"/><ellipse cx="-5.600" cy="-.2" rx=".8" ry="4" fill="#7a8290" opacity=".6"/><path d="M-2 3.600L-3 5.800M4 3.600L5 5.800" stroke="#3a1d12" stroke-width=".8"/><circle cx="-3.200" cy="6.400" r="1.200" fill="#222"/><circle cx="5.200" cy="6.400" r="1.200" fill="#222"/></g></g></g>`,' cache');
     s+=`<g${an('mt-derive',46,20)}><ellipse cx="300" cy="842" rx="110" ry="12" fill="#fff" opacity=".45"/></g>`;
     return s;
   };
@@ -749,7 +750,9 @@ function decorMontee(){
       /* clin d'œil (18/12/2026, relevé) : le Pas de Bellecombe, le belvédère au bord du rempart de
          l'Enclos, et ses promeneurs tout petits qui regardent le volcan */
       `<path d="M8 968.6h30" stroke="#8a6a52" stroke-width="1.2"/><path d="M10 968.6v-3M22 968.2v-3M34 968.4v-3M10 966h24" fill="none" stroke="#8a6a52" stroke-width=".9"/>`+
-      [[14,'#e0483e'],[19,'#2f7fd0'],[30,'#ffd23a']].map(([x,c])=>`<path d="M${x-.9} 968.4v-3.4h1.8v3.4Z" fill="${c}"/><circle cx="${x}" cy="963.6" r="1.1" fill="#f2c9a0"/>`).join('')+``+
+/* (Gwenael, 23/12/2026 : « les touristes du Pas de Bellecombe, tu peux les faire bouger ») : l'une
+         prend des photos, un enfant sautille, un visiteur va et vient le long de la barrière */
+      [[13,'#e0483e','#f2c9a0','photo'],[18.500,'#ffffff','#8a5a3a',''],[25,'#ffd23a','#c98d5e','enfant'],[30,'#2f7fd0','#e9b58c','flane']].map(([x,c,p,g])=>`<g transform="translate(${x} 968.4) scale(${g==='enfant'?.42:.62})"><g${g==='flane'?an('mt-flane',16,3):g==='enfant'?an('mt-saute',14,0):''}><path d="M-1 0V-5M1 0V-5" stroke="#2f2a3a" stroke-width="1.700"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-2.500-15.400a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>${g==='photo'?`<path d="M1.600-10.600L4.400-13.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><rect x="3.400" y="-15.600" width="3.200" height="2.400" rx=".4" fill="#22262c"/><circle cx="7.600" cy="-14.400" r="2.600" fill="#fff"${an('mt-flash',9,2)} opacity="0"/>`:''}</g></g>`).join('')+
       `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       '';
     /* --- Le sommet (refait le 18/12/2026, relevé de la carte) : la Fournaise n'est pas un cône
@@ -870,6 +873,10 @@ function decorMontee(){
     for(const [x,y] of [[18,1122],[98,1114],[214,1100],[252,1122],[390,1112],[-90,1118],[-300,1100],[520,1120],[700,1112],[-600,1116],[930,1118]])
       fou+=`M${x} ${y}q-3-5-7-3.6M${x} ${y}q-2-7-5-8M${x} ${y}q0-8 .6-10M${x} ${y}q2-7 5-8M${x} ${y}q3-5 7-3.6`;
     s+=`<path d="${fou}" fill="none" stroke="#62ad55" stroke-width="1.1" stroke-linecap="round"/>`;
+    /* (Gwenael, 23/12/2026) le sentier de l'Enclos, balisé de points blancs peints sur la lave comme le vrai,
+       et de temps en temps trois randonneurs qui viennent du Pas de Bellecombe et montent sur le Formica Leo */
+    s+=`<path d="M96 1084Q84 1086 76 1092M52 1103Q30 1112-10 1113M-20 1113Q-60 1112-90 1106" fill="none" stroke="#efe6da" stroke-width="1.300" stroke-linecap="round" stroke-dasharray=".1 6" opacity=".8"/>`;
+    A+=evt('rando',80,`<g${an('mt-rando',80,0)}>`+[[0,'#ff8a2a','#e9b58c'],[7,'#2fb3b0','#8a5a3a'],[14,'#e0324b','#c98d5e']].map(([dx,c,p],i)=>`<g transform="translate(${dx} ${n(-dx*.12)}) scale(-.56 .56)"><path d="M-1-5L-3.200 0M1-5L3-.4" stroke="#b9b2c9" stroke-width="1.600" stroke-linecap="round"${an('mt-jambes',3.2,i*.7)}/><rect x="-6" y="-13" width="4" height="7" rx="1.400" fill="#5a4a8c" stroke="#1d1317" stroke-width=".5"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#1d1317" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-3-15.600h6.600l-1.200-1q-2-2.600-4.400 0Z" fill="#efe6da"/><path d="M2-10.600L5-8M5.600-10.400L4.200 0" stroke="#cfc6d8" stroke-width=".9" stroke-linecap="round"/></g>`).join('')+'</g>',' film');
     /* la vapeur, là où la coulée touche la végétation */
     for(const [x,y,r,ret] of [[324,1110,7,0],[358,1114,8,2.1],[392,1106,6.4,4.2]])A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"${an('mt-fumee',6.4,ret)}/>`;
     return s+A;
@@ -1040,8 +1047,29 @@ function decorMontee(){
     /* la brume qui traîne dans la forêt, et un papangue (le busard de l'île) qui plane en rond */
     A+=`<g${an('mt-derive',44,6)}><ellipse cx="300" cy="1196" rx="130" ry="13" fill="url(#mt-vap)" opacity=".3"/></g><g${an('mt-derive',52,30)}><ellipse cx="40" cy="1262" rx="100" ry="10" fill="url(#mt-vap)" opacity=".26"/></g>`;
     /* rare : une volée d'oiseaux s'envole des arbres */
-    A+=evt('envol',12,`<g transform="translate(58 1196)"><g${an('mt-envol',12,0)}>${[[0,0,1,0],[-9,5,.85,.7],[-12,-5,.8,1.5],[-20,1,.9,2.1],[-24,9,.75,1.1]].map(([x,y,e,r])=>`<g transform="translate(${x} ${y}) scale(${e})"><g${an('mt-bat',3,r)}><path d="M-.6 0Q-3-4.4-7-3.6Q-3.6-2.6-1.4 1ZM.6 0Q3-4.4 7-3.6Q3.6-2.6 1.4 1Z" fill="#f2f5ee" stroke="#6f7f73" stroke-width=".4"/></g><path d="M-3.2.8Q0-1 3.6.2L5 .8L3.4 1.2Q0 2.4-3.2.8Z" fill="#f2f5ee" stroke="#6f7f73" stroke-width=".3"/></g>`).join('')}</g></g>`,' cache');
-    A+=`<g${an('mt-orbe',19,0)}><path d="M332 1168q5-3.4 9.6-.6q1.4-1.6 2.8 0q4.6-2.8 9.6.6q-5.4-.8-9 2.2l-.6 3.4h-2.8l-.6-3.4q-3.6-3-9-2.2Z" fill="#3b2b22"/><path d="M342.6 1171.6h2.8" stroke="#f3ede0" stroke-width="1.1"/></g>`;
+    /* LA FORÊT DES HAUTS (Gwenael, 23/12/2026 : « regarde des forêts de La Réunion typiques », « tamarins »,
+       « l'oiseau bizarre, tu le refais mieux »). D'après Bélouve et la fiche des oiseaux de l'ONF : de grands
+       tamarins au tronc clair, couché puis redressé, couvert de mousse et de lichen barbu, avec leurs fleurs
+       jaune pâle de décembre ; des fanjans ; un tec-tec, un oiseau la vierge et une ronde d'oiseaux blancs. */
+    plusDefs+=`<g id="mt-tamg"><path d="M-3 0Q-5-5-1-9Q7-15 17-17Q10-22 9-30Q8-35 4-39L6-40Q11-36 12.500-30Q14-22 22-20Q30-22 34-31L36-30.500Q33-19 25-15Q12-12 5-6Q3-3 4 0Z" fill="#a5927c" stroke="#4b3a30" stroke-width=".9" stroke-linejoin="round"/><path d="M12.500-29Q17-34 22-36M10-26Q4-29-1-28M24-19Q32-19 38-22" fill="none" stroke="#8a7763" stroke-width="2" stroke-linecap="round"/>`+
+      `<path d="M-1-8.600Q7-15 17-17Q22-19 25-19" fill="none" stroke="#6fa04a" stroke-width="2.200" stroke-linecap="round"/><path d="M9.400-28Q9.600-22 14-18.600" fill="none" stroke="#7fb255" stroke-width="1.200" stroke-linecap="round"/><path d="M8-12q.6 3-.4 5M13-14.500q.8 3-.2 5.600M19-15.600q1 3 0 5M28-17.400q.8 3 0 4.600M2-28q.6 2.600-.4 4.600M32-20q.6 2 0 4" fill="none" stroke="#c9d8a8" stroke-width="1.200" stroke-linecap="round"/>`+
+      `<g fill="#3f7360"><ellipse cx="3" cy="-41" rx="12" ry="4.600"/><ellipse cx="22" cy="-38" rx="11" ry="4.400"/><ellipse cx="37" cy="-33" rx="11" ry="4.400"/><ellipse cx="-4" cy="-30" rx="8" ry="3.200"/><ellipse cx="41" cy="-23" rx="7.600" ry="3"/><ellipse cx="13" cy="-46" rx="9" ry="3.600"/></g><g fill="#7fae8a"><ellipse cx="1" cy="-42.600" rx="8.600" ry="2.400"/><ellipse cx="20" cy="-39.600" rx="7.800" ry="2.300"/><ellipse cx="35" cy="-34.600" rx="7.800" ry="2.300"/><ellipse cx="-5" cy="-31" rx="5.400" ry="1.600"/><ellipse cx="40" cy="-24" rx="5" ry="1.500"/><ellipse cx="12" cy="-47.200" rx="6" ry="1.800"/></g>`+
+      `<path d="M-4-42h.1M4-44h.1M16-40h.1M24-41h.1M32-35h.1M40-34h.1M10-48h.1M-7-31h.1M43-24h.1M28-37h.1" stroke="#f6e58a" stroke-width="1.900" stroke-linecap="round"/></g>`;
+    const fanjan=(x,y,e,a,cl)=>`<g transform="translate(${x} ${y}) scale(${e})"><use href="#mt-fjt"/><g transform="translate(0 -35)"><g${an('a-ondule',5.5,a,'',cl)}><use href="#mt-fjc"/></g></g></g>`;
+    const T=(x,y,e,m)=>`<use href="#mt-tamg" transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"/>`;
+    s+=T(112,1212,.8,1)+T(338,1288,1.15,1)+T(-170,1290,1.1,1)+T(-420,1240,1,-1)+T(-640,1290,1.2,1)+T(500,1240,1,-1)+T(640,1288,1.2,1)+T(850,1250,1,1)+T(1080,1290,1.1,-1);
+    A+=fanjan(92,1236,.72,0,'')+fanjan(322,1236,.8,2,'')+fanjan(-90,1238,.9,1,' aile')+fanjan(560,1292,1,3,' aile');
+    /* le tec-tec, tout rond, perché en haut du tamarin, qui hoche la queue ; l'oiseau la vierge, tête bleue et dos roux, sur le fanjan */
+    A+=`<g transform="translate(364 1241) scale(.95)"><g${an('mt-hoche',7,0)}><path d="M-3.200-3L-8-1.600L-7.400-3.800Z" fill="#1f1b1d"/></g><path d="M-4-3.600Q-3-7.800.8-7.600Q4-7 3.600-3.400Q2.600-.6-.6-.6Q-3.400-1-4-3.600Z" fill="#fff"/><path d="M-4.200-3.400Q-3.600-7.600-.4-7.800Q-1-4.600-4.200-3.400Z" fill="#1f1b1d"/><path d="M1-4.600Q3.800-5.400 3.400-2.800Q1.800-1.600.4-2.800Z" fill="#f08a3c"/><circle cx="1.800" cy="-8.400" r="2.300" fill="#1f1b1d"/><path d="M.6-9.400L3.600-9.200" stroke="#fff" stroke-width=".6"/><path d="M3.900-8.600L5.800-8.200L3.900-7.800Z" fill="#1f1b1d"/><circle cx="2.600" cy="-8.600" r=".35" fill="#fff"/><path d="M-.6-.8V1M.8-.8V1" stroke="#1f1b1d" stroke-width=".5"/></g>`+
+      `<g transform="translate(103 1210) scale(-.9 .9)"><path d="M-3-3L-10.500-.8L-10-3.200Z" fill="#a8542a"/><path d="M-4-3.400Q-3-7 .8-7Q3.800-6.600 3.400-3.400Q2.400-.8-.6-.8Q-3.400-1-4-3.400Z" fill="#aeb6c2"/><path d="M-5-2.800Q-3.600-7.400.4-7.200Q-.4-3.800-5-2.800Z" fill="#b5612f"/><path d="M-.6-7.600Q-.8-10.600 1.800-11Q-1.600-12.400-2-10Q-1.800-8.600-.6-7.600Z" fill="#26456e"/><circle cx="1.700" cy="-8.300" r="2.200" fill="#2f5488"/><path d="M3.700-8.600L6-8L3.700-7.600Z" fill="#37b6c8"/><circle cx="2.400" cy="-8.600" r=".7" fill="#37b6c8"/><circle cx="2.400" cy="-8.600" r=".35" fill="#101820"/></g>`;
+    /* rare : la ronde des oiseaux blancs, petits, gris-brun au croupion blanc, qui passent d'arbre en arbre */
+    A+=evt('envol',12,`<g transform="translate(58 1196)"><g${an('mt-envol',12,0)}>${[[0,0,1,0],[-9,5,.85,.7],[-12,-5,.8,1.5],[-20,1,.9,2.1],[-24,9,.75,1.1]].map(([x,y,e,r])=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-2.600.4L-5.800.2L-5.600 1.600Z" fill="#6d6258"/><g${an('mt-bat',3,r)}><path d="M-.8 0Q-3-4.400-6.600-4.200Q-4-2-1.600 1ZM.6 0Q2.600-4.800 6-5Q4-2 1.600 1Z" fill="#8f8377" stroke="#4f463e" stroke-width=".4"/></g><ellipse cy=".7" rx="3" ry="1.700" fill="#b3a798" stroke="#4f463e" stroke-width=".3"/><path d="M-3-.1Q-1.800-.9-1 0L-1.600 1.800L-3 1.400Z" fill="#fff"/><circle cx="2.900" cy="0" r="1.300" fill="#a09385"/><path d="M4-.1L5.500.3L4 .6Z" fill="#4f463e"/></g>`).join('')}</g></g>`,' cache');
+    /* le papangue mâle, vu de dessous comme on le voit planer : blanc, le bout des ailes noir, la tête
+       sombre striée, la longue queue grise ; les ailes un peu relevées */
+    A+=`<g${an('mt-orbe',19,0)}><g transform="translate(340 1166) rotate(16)"><path d="M-1.500 3L-2.800 11.600Q0 12.800 2.800 11.600L1.500 3Z" fill="#c9ced6" stroke="#4a4540" stroke-width=".5"/><path d="M-2.100 8.400h4.200M-2.500 10.300h5" stroke="#8b8f98" stroke-width=".6"/>`+
+      `<path d="M-1.400-2.600Q-6-5.600-10.600-5.400Q-15.600-5-18.800-1.200L-16.600-1.400L-17-.2L-14.800-.6L-14.600 .8L-12-.2Q-6 1.400-1.600 3ZM1.400-2.600Q6-5.600 10.600-5.400Q15.600-5 18.800-1.200L16.600-1.400L17-.2L14.800-.6L14.600 .8L12-.2Q6 1.400 1.600 3Z" fill="#fbfaf6" stroke="#4a4540" stroke-width=".5" stroke-linejoin="round"/>`+
+      `<path d="M-12.600-5.100Q-16-4.400-18.800-1.200L-16.600-1.400L-17-.2L-14.800-.6L-14.600 .8L-12.800 0Q-13.400-2.600-12.600-5.100ZM12.600-5.100Q16-4.400 18.800-1.200L16.600-1.400L17-.2L14.800-.6L14.600 .8L12.800 0Q13.400-2.600 12.600-5.100Z" fill="#26211f"/><path d="M-11.600-.4Q-6 .8-2 2.400M11.600-.4Q6 .8 2 2.400" fill="none" stroke="#5a544e" stroke-width=".8"/>`+
+      `<ellipse rx="2.100" ry="4.400" fill="#fbfaf6" stroke="#4a4540" stroke-width=".5"/><path d="M-1.900-3Q0-7.200 1.900-3Q0-1.400-1.900-3Z" fill="#4a3f38"/><path d="M-.8-1.600v1.400M.8-1.800v1.400M0-.6v1.400" stroke="#6b5f55" stroke-width=".5"/><path d="M-.5-5.600L0-6.900L.5-5.600Z" fill="#e8b43a"/></g></g>`;
     return s+A;
   };
   /* ===== LES PITONS : le cirque de Cilaos, au pied du Piton des Neiges ===== */
@@ -1564,7 +1592,7 @@ let decorNoeud=null, veilleurZones=null;
    la même s'il y en a d'autres. Rien ne tourne hors de l'écran, monde fermé ou onglet caché. */
 const HASARD={etats:{},calme:0,
   /* secondes de repos d'une scène avant de pouvoir revenir (les autres : aucun) */
-  repos:{grimpeurs:[45,110],visite:[30,80],parapente:[25,60],gerbe:[12,30],envol:[15,40],fenetres:[20,50]},
+  repos:{grimpeurs:[45,110],visite:[30,80],parapente:[25,60],gerbe:[12,30],envol:[15,40],rando:[20,60],'coupe-a':[20,60],'coupe-b':[20,60],fenetres:[20,50]},
   permis(){return typeof matchMedia==='function'&&!document.hidden&&animationsActives()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;},
   entre([a,b]){return (a+Math.random()*(b-a))*1000;},
   demarrer(id,zone){
