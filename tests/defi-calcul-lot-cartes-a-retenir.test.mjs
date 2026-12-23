@@ -63,12 +63,14 @@ test("la page charge le fichier et renderRetenir l'écrit (e)", () => {
   assert.match(html, /<script src="\.\/defi_calcul_retenir\.js\?v=[^"]+"><\/script>/);
   assert.ok(html.indexOf("defi_calcul_retenir.js") > html.indexOf("defi_calcul_aides.js"), "après les aides");
   assert.match(html, /<div id="retenir-lignes" class="dc-retenir-lignes" hidden><\/div>/);
-  const debut = html.indexOf("      function renderRetenir(");
+  const debut = html.indexOf("      function dessinerRetenir(");
   const corps = html.slice(debut, html.indexOf("\n      }\n", debut));
   assert.match(corps, /RETENIR\.carte\(`\$\{serie\.module\}-\$\{serie\.niveau\}`\)/);
-  assert.match(corps, /ecrireTexte\(\$\("retenir-phrase"\), lisible\(enLignes\.phrase\)\)/);
+  assert.match(corps, /ecrireTexte\(zone\.phrase, lisible\(enLignes\.phrase\)\)/);
   assert.match(corps, /enLignes\.image && !coeur/);
-  assert.match(corps, /\$\("retenir-lignes"\)\.append\(el\)/);
+  assert.match(corps, /zone\.lignes\.append\(el\)/);
+  // (Lot « fiches à imprimer » : la carte se dessine dans les cases qu'on lui donne ; à l'écran, celles de « À retenir ».)
+  assert.match(html, /dessinerRetenir\(serie, \{cadre: \$\("result-retenir"\), phrase: \$\("retenir-phrase"\), image: \$\("retenir-image"\), lignes: \$\("retenir-lignes"\), autre: \$\("retenir-autre"\)\}, carte\)/);
   // « Ma carte à apprendre » (par cœur) n'est pas touchée.
   assert.match(corps, /const enLignes = !surCarte && RETENIR/);
 });

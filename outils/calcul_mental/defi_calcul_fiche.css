@@ -1,0 +1,82 @@
+/* Défi calcul, la fiche à imprimer d'une série (23/12/2026). Tout est en
+   millimètres et en points, en noir sur blanc ; rien ne dépend de l'écran
+   (ni vw, ni dvh) : la fiche est mesurée à l'écran, puis imprimée telle quelle. */
+#fiche-a-imprimer { position: absolute; top: 0; left: -10000px; width: 210mm; visibility: hidden; }
+@media print {
+  html.imprime-fiche, html.imprime-fiche body { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; background: #fff !important; }
+  html.imprime-fiche body > :not(#fiche-a-imprimer) { display: none !important; }
+  html.imprime-fiche body::before, html.imprime-fiche body::after { display: none !important; }
+  html.imprime-fiche #fiche-a-imprimer { position: static; visibility: visible; }
+}
+#fiche-a-imprimer, #fiche-a-imprimer * { box-sizing: border-box; }
+.fi-page { width: 210mm; height: 296.8mm; overflow: hidden; background: #fff; color: #111; font-family: SignesNets, SplatLettres, Inter, sans-serif; break-after: page; }
+.fi-page:last-child { break-after: auto; }
+.fi-page[hidden] { display: none; }
+.fi-face { display: flex; flex-direction: column; height: 296.8mm; padding: 10mm 12mm 9mm; overflow: hidden; }
+.fi-deux .fi-face { height: 148.4mm; padding: 6.5mm 12mm 6mm; }
+.fi-deux .fi-sous { min-height: 5mm; margin: .5mm 0; }
+.fi-deux .fi-face + .fi-face { border-top: 1px dashed #777; }
+.fi-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-bottom: 1.6mm; border-bottom: 2px solid #111; font-size: 10.5pt; font-weight: 600; white-space: nowrap; }
+.fi-tete b { font-size: 15pt; font-weight: 900; }
+.fi-lettre { margin-left: 8px; padding: 0 6px; border: 1.6px solid #111; border-radius: 5px; font-size: 12pt; font-weight: 900; }
+.fi-qui { flex: 1; display: flex; justify-content: flex-end; gap: 4mm; }
+.fi-trait { flex: 0 1 62mm; border-bottom: 1px dotted #777; }
+.fi-trait.court { flex-basis: 27mm; }
+.fi-sous { display: flex; justify-content: space-between; align-items: center; min-height: 6mm; margin: 1mm 0 1.5mm; color: #333; font-size: 9pt; font-weight: 600; }
+.fi-score { min-width: 26mm; padding: 1mm 2.5mm; border: 1.6px solid #111; border-radius: 6px; color: #111; font-size: 13pt; font-weight: 900; text-align: right; }
+.fi-questions { flex: 1; min-height: 0; overflow: hidden; }
+.fi-ligne { display: grid; column-gap: 10mm; }
+.fi-q { display: flex; align-items: center; gap: 2mm; min-width: 0; border-bottom: 1px dotted #aaa; font-weight: 700; white-space: nowrap; }
+/* Le repère : un petit numéro gris dans une bille blanche au trait fin (ni
+   encre, ni fond à imprimer). */
+.fi-n { flex: none; padding-top: .16em; display: inline-flex; align-items: center; justify-content: center; width: 5.4mm; height: 5.4mm; border: .25mm solid #777; border-radius: 50%; color: #444; font-size: 8pt; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.fi-corr-q .fi-n { width: 3.9mm; height: 3.9mm; margin-right: 1.2mm; border-width: .2mm; font-size: 6.2pt; vertical-align: middle; }
+.fi-t { flex: none; line-height: 1.25; }
+.fi-page .dcp-case { display: inline-block; width: 3.2em; min-width: 16mm; height: 1.6em; min-height: 6.6mm; margin: 0 .15em; border: 1.4px solid #111; border-radius: 5px; background: #fff; vertical-align: middle; }
+.fi-page .fi-large .dcp-case { width: 5em; }
+.fi-page .fi-petites .dcp-case { width: 2.3em; min-width: 11mm; }
+.fi-page .dc-frac { display: inline-flex; flex-direction: column; align-items: center; margin: 0 .12em; line-height: 1.08; vertical-align: middle; font-size: 1em; }
+.fi-page .dc-frac-num { align-self: stretch; padding: 0 .15em .08em; border-bottom: 1.6px solid; text-align: center; }
+.fi-page .dc-frac-den { padding: .08em .15em 0; }
+.fi-page .dc-frac .dcp-case { width: 2.3em; min-width: 11mm; height: 1.3em; min-height: 6mm; }
+.fi-page sup { font-size: .68em; line-height: 0; vertical-align: .55em; }
+.fi-page sup .dcp-case { width: 1.9em; min-width: 8mm; height: 1.4em; min-height: 5mm; vertical-align: baseline; }
+.fi-page .dcp-choix { color: #111; font-size: .75em; font-weight: 600; }
+/* La demi-feuille : des cases de fractions un peu moins hautes. */
+.fi-page.fi-deux .dc-frac .dcp-case { min-height: 5mm; height: 1.25em; }
+/* La fiche serrée (30 longues questions) : des cases moins hautes. */
+.fi-page .fi-serre .fi-t { line-height: 1.1; }
+.fi-page .fi-serre .dcp-case { height: 1.35em; min-height: 5.8mm; }
+.fi-page .fi-serre .dc-frac .dcp-case { height: 1.2em; min-height: 5mm; }
+.fi-pied { display: flex; justify-content: space-between; padding-top: 2mm; font-size: 10pt; font-weight: 700; }
+.fi-refais { flex: 1; min-height: 0; margin-top: 3mm; padding: 2mm 3mm; border: 1.4px solid #111; border-radius: 8px; font-size: 10pt; font-weight: 800; }
+.fi-corr { margin-top: 3mm; padding-top: 1.5mm; }
+.fi-dos .fi-corr { border-top: 2px solid #111; }
+.fi-corr h2 { margin: 0 0 1mm; font-size: 9.5pt; font-weight: 900; }
+.fi-corr-l { font-size: 8.5pt; font-weight: 600; }
+.fi-deux .fi-corr-l { font-size: 8pt; }
+.fi-corr-rang { display: grid; column-gap: 10mm; align-items: center; padding: .35mm 0; border-bottom: 1px dotted #bbb; }
+.fi-corr-rang:last-child { border-bottom: 0; }
+.fi-corr-q { min-width: 0; line-height: 1.25; }
+.fi-corr-l em { padding: 0 3px; border: 1px solid #777; border-radius: 3px; color: #333; font-size: 6.8pt; font-style: normal; white-space: nowrap; }
+.fi-page .dcp-rep { color: #111; border: 0; background: none; font-weight: 900; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.fi-a-part .fi-corr-l { font-size: 9pt; }
+.fi-a-part .fi-corr { margin-top: 2mm; }
+.fi-a-part .fi-corr h2 { font-size: 12pt; }
+.fi-cours { flex: 1; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 3mm; min-height: 0; margin-top: 3mm; }
+.fi-cours.fi-recto { flex: none; height: 80mm; margin: 0 0 2.5mm; }
+.fi-carte { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 1.6mm 2mm; border: 1.4px solid #111; border-radius: 8px; }
+.fi-carte h3 { display: flex; justify-content: space-between; gap: 3mm; margin: 0 0 1mm; font-size: 8.5pt; font-weight: 800; line-height: 1.2; }
+.fi-carte h3 i { flex: none; padding: 0 5px; border: 1px solid #555; border-radius: 4px; font-style: normal; }
+.fi-carte-boite { position: relative; flex: 1; min-height: 0; }
+/* La carte « À retenir », aux tailles du téléphone, écrites en dur : à
+   l'impression, la largeur de l'« écran » est celle du papier. */
+.fi-page .dc-retenir { position: absolute; top: 50%; left: 50%; width: 366px; max-width: none; margin: 0; padding: 2px; border: 0; background: none; box-shadow: none; }
+.fi-page .dc-retenir .phrase { color: #111; font-size: 24px; }
+.fi-page .dc-retenir.en-lignes .phrase, .fi-page .dc-retenir .dc-retenir-lignes { color: #111; font-size: 19.2px; }
+.fi-page .dc-retenir .dc-retenir-autre { border-color: #111; color: #111; font-size: 16.8px; }
+.fi-page .dc-retenir .dc-retenir-petit { color: #111; font-size: 15px; }
+.fi-page .dc-retenir .dc-aide { width: 100%; max-width: 100%; margin: 0 auto; }
+.fi-page .dc-retenir .dc-aide svg[class] { max-width: 100%; max-height: 230px; }
+.fi-page .dc-retenir .dc-frac { font-size: inherit; }
+.fi-page .dc-retenir .dc-retenir-lignes .dc-frac { font-size: .78em; }

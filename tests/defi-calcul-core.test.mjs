@@ -4126,7 +4126,7 @@ test("lot « couverture » : une deuxième façon sous « À retenir », sur A1-
   assert.equal(CORE.niveauDe("A3-2").niveau.apprends.autre, undefined, "lot 3a : plus de « 74 dizaines »");
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   assert.match(page, /<p id="retenir-autre" class="dc-retenir-autre" hidden><\/p>/, "la ligne sous le dessin, cachée par défaut");
-  assert.match(page, /\$\("retenir-autre"\)\.hidden = !autre;/, "montrée seulement quand le niveau en a une");
+  assert.match(page, /zone\.autre\.hidden = !autre;/, "montrée seulement quand le niveau en a une");
 });
 
 // ------------------------------------------------------------- lot 7a (14/11/2026)
