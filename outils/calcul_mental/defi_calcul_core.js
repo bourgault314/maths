@@ -37389,10 +37389,13 @@
     if (![image.k, image.a, image.b].every(fEntier) || Math.abs(image.k) > 6 || image.a * 56 + Math.abs(image.b) * 29 > 430) return null;
     return Object.freeze(Object.assign({}, image, commun, {plein: true}, calcul.forme === "dn-bx" ? {xNeg: true} : {}));
   };
+  // (Sans la ligne grise « J'enlève 7 de chaque côté », dite par la phrase de
+  // méthode : le dessin est plus grand au téléphone.)
+  const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: image.lignes.filter(ligne => !ligne.gris)}));
   const AUTRES_FACONS = {
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
-    "E1-2": c => [Object.assign({}, e1xSplat(c, 0), {nom: "Taches"})],
+    "E1-2": c => [fTaches(e1xSplat(c, 0))],
     // La table de 10 : la bande, de 10 en 10, à côté des dizaines.
     "M4-8": c => (c.forme === "produit" && c.donnees.a !== 1 && c.donnees.b !== 1 && c.donnees.p > 0 && c.donnees.p <= 100
       ? [m4Remplir(10, c.donnees.p / 10, m4Depart(c.donnees.p / 10), M4_REPERES).dessins[0]] : []),
@@ -37531,7 +37534,7 @@
   function imageDeFacon(calcul, facon) {
     if (!calcul || !facon) return null;
     if (facon.outil === "litteral" && (facon.plein || facon.deuxRangs)) return fTuiles(calcul, true);
-    if (facon.outil === "equation" && facon.sorte === "splat") return e1xSplat(calcul, 2, {donne: true});
+    if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(e1xSplat(calcul, 2, {donne: true}));
     if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
     if (facon.outil === "tableau-rang" && calcul.module === "D11") return Object.freeze(rangImage(calcul));
     if (facon.outil === "bande" && calcul.module === "M4") return Object.freeze({outil: "bande", table: facon.table, cherche: calcul.donnees.p / facon.table});

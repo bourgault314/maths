@@ -2869,6 +2869,9 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
      « ✓ Juste » entre les deux. */
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
+  body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
