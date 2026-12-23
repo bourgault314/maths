@@ -335,7 +335,10 @@ const FRACTIONS = new Set(["F1", "F2", "F3", "F5", "F6", "F8", "F4", "F9", "F11"
 function verifierDessins(cle, calcul, ecris) {
   const id = cle.split("-")[0];
   assert.equal(ecris.dessins.length, ecris.etapes.length + 1, `${cle} ${calcul.texte} : un dessin avant la première étape, puis un par étape`);
-  const svgs = ecris.dessins.map(AIDES.dessinerImage);
+  // (La flèche d'un vecteur, dessinée au-dessus de sa lettre : deux tspan
+  // sans couleur dans le morceau, ils ne comptent pas.)
+  const sansFleches = svg => svg.replace(/<tspan dx="[^"]*" dy="[^"]*" font-size="[^"]*">→<\/tspan>/g, "").replace(/<tspan dx="[^"]*" dy="[^"]*">([^<]*)<\/tspan>/g, "$1");
+  const svgs = ecris.dessins.map(image => sansFleches(AIDES.dessinerImage(image)));
   const taille = viewBox(svgs[0]);
   svgs.forEach((svg, k) => assert.equal(viewBox(svg), taille, `${cle} ${calcul.texte} : le dessin ${k} a la taille du premier`));
   const revele = AIDES.dessinerImage(ecris.solution.image);

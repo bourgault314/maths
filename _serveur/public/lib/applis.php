@@ -643,7 +643,7 @@ const CATALOGUE_APPLIS = [
             'w' => ['entier', 0, 39059],
             // Lot « les types de J'apprends » (version 34) : quatre compteurs
             // de 0 à 31 dans un nombre, en base 32.
-            'm' => ['entier', 0, 1048575],
+            'm' => ['entier', 0, 67108863],
             'e' => ['date'], 'q' => ['date'], 'd' => ['date'], 's' => ['date'],
             'p' => ['entier', 0, 99], 'j' => ['entier', 0, 5400], 'parts' => ['entier', 0, 9999],
             'ceintures' => ['date'], 'paliers' => ['date'], 'quarts' => ['entier', 0, 3],
@@ -717,7 +717,7 @@ const CATALOGUE_APPLIS = [
             'modules.*.pe' => ['liste', ['entier', 0, 3]], 'modules.*.ar' => ['liste', ['entier', 0, 29]],
             'modules.*.g' => ['liste', ['entier', 0, 9999]],
             'modules.*.w' => ['liste', ['entier', 0, 39059]],
-            'modules.*.m' => ['liste', ['entier', 0, 1048575]],
+            'modules.*.m' => ['liste', ['entier', 0, 67108863]],
             'modules.*.e' => ['liste', ['date']], 'modules.*.q' => ['liste', ['date']],
             'modules.*.d' => ['liste', ['date']], 'modules.*.s' => ['liste', ['date']],
             'modules.*.c' => ['motif', 1],

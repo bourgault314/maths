@@ -67,7 +67,7 @@ test("1. la réponse à choisir : trois cases « radio », la case touchée dite
   const moment = corps("choixDuMoment");
   assert.match(moment, /serie\.apprends\.ecris\.etapes\[serie\.etape\]/);
   assert.match(moment, /serie\.apprends\.represente/);
-  assert.match(moment, /question && !question\.exemple \? avec\(question\.calcul\) : null/);
+  assert.match(moment, /if \(!question \|\| question\.exemple\) return null;[\s\S]*return avec\(\(etapes && etapes\[question\.etape\]\) \|\| question\.calcul\)/);
 });
 
 test("2. le moteur : une réponse à choisir n'est juste que si elle est l'une des trois ; les trois valeurs de « Où va la virgule ? »", () => {

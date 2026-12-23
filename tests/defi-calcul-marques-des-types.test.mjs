@@ -83,10 +83,10 @@ test("étoile perdue : ses marques s'effacent, et une vieille copie ne les ramè
   Object.assign(tenue.modules.R3, {b: [2], e: [AUJ], d: ["2026-12-01"], w: [P.W_RANGS * 10]});
   const perdue = P.normaliserParcours(tenue, o);
   assert.deepEqual(lues(perdue), ["ok", "ok", null, null], "tenue : gardées");
-  Object.assign(perdue.modules.R3, {b: [0], e: [null], pe: [1], w: [P.W_RANGS * 20], m: [0]});
+  Object.assign(perdue.modules.R3, {b: [0], e: [null], pe: [1], w: [P.W_RANGS * 20], m: [P.MARQUES.tour]});
   assert.deepEqual(lues(P.fusionner(tenue, perdue, o)), [null, null, null, null]);
   assert.deepEqual(lues(P.fusionner(perdue, tenue, o)), [null, null, null, null]);
-  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /function perdre\([\s\S]{0,700}ligne\.m\[index\] = 0;/);
+  assert.match(lire("outils/calcul_mental/defi_calcul_mon_parcours.js"), /function perdre\([\s\S]{0,700}ligne\.m\[index\] = tourSuivant\(ligne\.m\[index\]\);/);
 });
 
 test("le serveur connaît `m`, avec les bornes du moteur", () => {

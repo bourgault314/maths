@@ -1,0 +1,141 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {dirname, join} from "node:path";
+import {createRequire} from "node:module";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
+
+// Défi calcul, « On te montre » qui bouge (23/12/2026) : les étapes des
+// tuiles (réduire, développer, factoriser) et la page qui les joue.
+
+const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
+const exiger = createRequire(import.meta.url);
+const module = nom => exiger(join(racine, "outils/calcul_mental", nom));
+const CORE = enX(module("defi_calcul_core.js")); // (les tirages écrits en 𝑥)
+const AIDES = module("defi_calcul_aides.js");
+const TYPES = module("defi_calcul_types.js");
+const ANIMATIONS = module("defi_calcul_animations.js");
+const page = readFileSync(join(racine, "outils/calcul_mental/defi_calcul_modules.html"), "utf8");
+
+const CLES = ["L2-1", "L2-2", "L2-3", "L2-5", "L2-6"];
+const nettoyer = t => String(t).replace(/\s/g, "");
+const pieces = svg => [...svg.matchAll(/data-piece="([^"]+)"/g)].map(m => m[1]);
+const tuiles = svg => [...svg.matchAll(/<g data-piece="[^"]+"[^>]*>.*?<text[^>]*>([^<]+)<\/text><\/g>/g)].map(m => m[1]);
+const ecrire = ligne => ligne.map(m => (typeof m === "string" ? m : m.v)).join("");
+
+// Les calculs de J'apprends qui se dessinent en tuiles.
+function calculs(cle, graines = 60) {
+  const vus = new Map();
+  for (let graine = 1; graine <= graines; graine += 1) {
+    for (const cas of CORE.casDApprendre(cle, {graine})) {
+      for (const calcul of cas.calculs) {
+        if (vus.has(calcul.texte)) continue;
+        const image = CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).find(f => ANIMATIONS.etapesDe(f));
+        vus.set(calcul.texte, image ? {calcul, image, etapes: ANIMATIONS.etapesDe(image)} : null);
+      }
+    }
+  }
+  return [...vus.values()].filter(Boolean);
+}
+const TOUS = new Map(CLES.map(cle => [cle, calculs(cle)]));
+
+test("chaque étoile des tuiles a des calculs animés, deux ou trois étapes, toutes les cases à la fin", () => {
+  for (const [cle, liste] of TOUS) {
+    assert.ok(liste.length > 20, `${cle} : ${liste.length}`);
+    for (const {calcul, etapes} of liste) {
+      assert.ok(etapes.length >= 2 && etapes.length <= 3, calcul.texte);
+      assert.equal(etapes.at(-1).vus, [].concat(calcul.reponse).length, calcul.texte);
+      assert.equal(etapes[0].vus, 0, `${calcul.texte} : la réponse n'est pas écrite d'avance`);
+      etapes.forEach((e, i) => {
+        assert.ok(!i || e.vus >= etapes[i - 1].vus, calcul.texte);
+        assert.match(e.phrase, /^[^.]+\.( [^.]+\.)*$/, e.phrase);
+        assert.ok(e.phrase.length <= 90, e.phrase);
+      });
+    }
+  }
+});
+
+test("la dernière étape est le dessin fini de l'appli, et aucune tuile ne se perd en route", () => {
+  for (const liste of TOUS.values()) {
+    for (const {calcul, image, etapes} of liste) {
+      const dessins = etapes.map(e => AIDES.dessinerImage(e.image));
+      const fin = dessins.at(-1);
+      assert.equal(fin, AIDES.dessinerImage(Object.assign({}, image, {sansLigne: true})), calcul.texte);
+      const noms = pieces(fin);
+      assert.equal(new Set(noms).size, noms.length, `${calcul.texte} : un nom par tuile`);
+      dessins.forEach(svg => pieces(svg).forEach(nom => assert.ok(noms.includes(nom), `${calcul.texte} : ${nom}`)));
+      assert.doesNotMatch(dessins.join("") + etapes.map(e => e.phrase).join(""), /NaN|undefined|null/, calcul.texte);
+    }
+  }
+});
+
+test("réduire : les mêmes tuiles à chaque étape, et leur compte est la réponse", () => {
+  for (const cle of ["L2-1", "L2-6"]) {
+    for (const {calcul, image, etapes} of TOUS.get(cle)) {
+      const comptes = etapes.map(e => {
+        const t = tuiles(AIDES.dessinerImage(e.image));
+        const n = v => t.filter(x => x === v).length;
+        return [n("𝑥") - n("−𝑥"), n("1") - n("−1"), t.length].join();
+      });
+      assert.equal(new Set(comptes).size, 1, calcul.texte);
+      const [xs, uns] = comptes[0].split(",").map(Number);
+      const reponse = [].concat(calcul.reponse);
+      assert.equal(xs, reponse[0], calcul.texte);
+      if (reponse.length > 1) assert.equal(Math.abs(uns), Math.abs(reponse[1]), calcul.texte);
+      // La phrase de la fin dit le résultat écrit en haut.
+      const resultat = nettoyer(ecrire(image.ligne).split("=").pop()).replace(/^(−?)1𝑥/, "$1𝑥");
+      assert.ok(nettoyer(etapes.at(-1).phrase).endsWith(`${resultat}.`), `${calcul.texte} : ${etapes.at(-1).phrase}`);
+    }
+  }
+});
+
+test("développer avec un − : d'abord sans le −, puis toutes les tuiles se retournent", () => {
+  const liste = TOUS.get("L2-5").filter(({image}) => image.k < 0);
+  assert.ok(liste.length > 10);
+  const oppose = t => (t.startsWith("−") ? t.slice(1) : `−${t}`);
+  for (const {calcul, etapes} of liste) {
+    const [avant, apres] = [1, 2].map(i => {
+      const svg = AIDES.dessinerImage(etapes[i].image);
+      return new Map(pieces(svg).map((nom, j) => [nom, tuiles(svg)[j]]));
+    });
+    for (const [nom, t] of apres) assert.equal(avant.get(nom), /^h/.test(nom) ? t : oppose(t), `${calcul.texte} : ${nom}`);
+  }
+});
+
+test("5(4 − 3𝑥) : les nombres d'abord, comme dans le calcul", () => {
+  const {image, etapes} = TOUS.get("L2-5").find(({image: i}) => i.xNeg);
+  const milieu = tuiles(AIDES.dessinerImage(etapes[1].image));
+  assert.equal(milieu.filter(t => t === "−𝑥").length, image.a, "le bord du haut seulement");
+  assert.equal(milieu.filter(t => t === "1").length, image.k + image.b + image.k * image.b);
+  assert.match(etapes[1].phrase, /^Je remplis avec les nombres/);
+});
+
+test("factoriser : le même nombre de tuiles en tas et rangées", () => {
+  for (const {calcul, image, etapes} of TOUS.get("L2-3")) {
+    const tas = tuiles(AIDES.dessinerImage(etapes[0].image));
+    assert.equal(tas.filter(t => t === "𝑥").length, image.k * image.a, calcul.texte);
+    assert.equal(tas.length, image.k * (image.a + Math.abs(image.b)), calcul.texte);
+  }
+});
+
+test("un dessin sans étapes reste fixe", () => {
+  assert.equal(ANIMATIONS.etapesDe(null), null);
+  assert.equal(ANIMATIONS.etapesDe({outil: "barres"}), null);
+  assert.equal(ANIMATIONS.etapesDe({outil: "litteral", sorte: "tableau"}), null);
+});
+
+test("chaque type de ces étoiles montre un exemple qui se dessine en tuiles", () => {
+  for (const cle of CLES) {
+    for (const type of TYPES.typesDe(cle).filter(t => t.exemple)) {
+      assert.ok(TOUS.get(cle).some(({calcul}) => nettoyer(calcul.texte) === nettoyer(type.exemple)), `${cle} ${type.exemple}`);
+    }
+  }
+});
+
+test("la page charge le fichier avec la même version que les autres, et garde le boulier", () => {
+  const version = nom => (page.match(new RegExp(`${nom}\\.js\\?v=([\\w-]+)`)) || [])[1];
+  assert.ok(version("defi_calcul_animations"));
+  assert.equal(version("defi_calcul_animations"), version("defi_calcul_types"));
+  assert.match(page, /ANIMATIONS && !perles/);
+});
