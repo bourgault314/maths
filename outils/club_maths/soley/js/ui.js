@@ -587,6 +587,7 @@ function decorMontee(){
        différentes, un peu de travers, des barnums doubles, un camion-bar, et du monde entre les étals. */
     const q=tirage(2312);
     let fond='',devant='',gens='';
+    const caches=[];                          /* l'emprise des étals de devant */
     for(let x=-764,k=3;x<1120;x+=112,k++)fond+=barnum(n(x+(q()-.5)*30),n(662+(q()-.5)*6),k,n(.66+q()*.14));
     /* les passants : tête, corps (robe ou chemise), sac en vacoa parfois ; tons de peau variés */
     const PEAUX=['#f2c9a0','#c98d5e','#8a5a3a','#e0aa7a','#5e3a24'],HABITS=['#e0324b','#2f7fd0','#ffd23a','#39a85a','#ec5f9e','#ffffff','#ff8a2a','#7a4ab8'];
@@ -604,6 +605,7 @@ function decorMontee(){
       `<rect x="4" y="20" width="42" height="3" fill="#cfae6c"/><circle cx="14" cy="29" r="4" fill="#211a1a"/><circle cx="14" cy="29" r="1.6" fill="#bbb"/><circle cx="58" cy="29" r="4" fill="#211a1a"/><circle cx="58" cy="29" r="1.6" fill="#bbb"/></g>`;
     for(let x=-716,k=0;x<1120;x+=136,k++){
       const y=n((k%2?706:698)+(q()-.5)*8),dx=n(x+(q()-.5)*24);
+      caches.push(k===8?[318,388]:k%3===2?[dx,dx+60]:k%5===4?[dx-52,dx+64]:[dx-36,dx+36]);
       if(k===8)devant+=camion(318,y);
       else if(k%3===2)devant+=parasol(dx+30,y+10,k);
       else if(k%5===4)devant+=barnum(dx-20,y,k,.86)+barnum(dx+32,y,k+3,.86);   /* un barnum double */
@@ -615,7 +617,8 @@ function decorMontee(){
        rang du fond, d'autres devant ; trois groupes se promènent ; deux musiciens de maloya, l'un
        secoue son kayamb, l'autre joue du roulèr, assis dessus */
     let clients='';
-    for(let x=-770;x<1160;x+=34+q()*46)if(x<104||x>216)clients+=passant(x,693+q()*4,.7+q()*.1);
+    for(let x=-770;x<1160;x+=34+q()*46){const p=passant(x,693+q()*4,.7+q()*.1);
+      if((x<104||x>216)&&!caches.some(([a,b])=>x>a-6&&x<b+6))clients+=p;}   /* jamais à demi caché derrière un toit */
     for(const x of [66,98,122,204,226])gens+=passant(x,741+q()*7,.92+q()*.2);
     const maloya=(x,y,cl='')=>`<g transform="translate(${x} ${y})"><path d="M-7-.6Q-8.6-4-7-7.4H5Q6.6-4 5-.6Z" fill="#a8632e" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M-6.6-6.6Q-8-4-6.6-1.4" fill="none" stroke="#f0e3cd" stroke-width="1.6"/>`+
       `<path d="M-2.6-7.4V-14.6Q0-16 2.6-14.6V-7.4Z" fill="#ffffff" stroke="#3a1d12" stroke-width=".5"/><path d="M-1.6-7.2L-3.6-.4M1.8-7.2L3.4-.4" stroke="#c9423e" stroke-width="2" stroke-linecap="round"/><path d="M-2-13L-5.4-8M2-13L-3-7.6" stroke="#5e3a24" stroke-width="1.3" stroke-linecap="round"/><circle cy="-17.4" r="2.4" fill="#5e3a24"/><path d="M-3.8-18.2h7.6l-1.6-.8q-2.2-2.8-4.4 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/>`+
