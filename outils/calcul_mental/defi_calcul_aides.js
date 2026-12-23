@@ -8106,6 +8106,19 @@
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
+      // (Les petits problèmes : le « ? » du schéma sait où s'écrit ce que
+      // l'élève tape — une case, ou deux pour une durée — et garde ce qui
+      // l'entoure, « + ? », « ? parts ».)
+      if (Array.isArray(m.frappe) && etat === "cherche") {
+        const [couleur, seul] = [chaineCouleur(etat), m.frappe.length === 1];
+        span(m.avant || "", couleur, false);
+        m.frappe.forEach((suite, i) => {
+          spans += `<tspan class="dc-miroir" data-case="${seul ? "seul" : i}" data-vide="${i ? "" : "?"}"${seul ? "" : ` data-suite="${suite}"`} fill="${couleur}">${i ? "" : "?"}</tspan>`;
+        });
+        if (seul) span(m.frappe[0], couleur, false);
+        largeur += chaineLargeur("?", taille);
+        return;
+      }
       // (Lot « les derniers ? », 23/12 : le nombre cherché, une case « □ » ;
       // en J'écris, celle qui vaut la réponse de la ligne — `o.remplir` —
       // écrit ce que l'élève tape.)
@@ -9243,6 +9256,13 @@
   }
   function t3sFraction(o, m, x, y, taille) {
     const etat = chaineEtat(o, m.cache);
+    // (La fraction cherchée : « ? » sur le trait, puis ce que l'élève tape,
+    // case par case.)
+    if (m.frappe === "fraction" && etat === "cherche") {
+      const [petit, encre] = [Math.min(17, taille * .85), chaineCouleur(etat)];
+      const place = (rang, vide, bas) => `<text class="dc-miroir" data-case="${rang}" data-vide="${vide}" x="${x.toFixed(1)}" y="${bas.toFixed(1)}" text-anchor="middle" font-size="${petit}" font-weight="800" fill="${encre}">${vide}</text>`;
+      return `${place(0, "?", y - 10)}<line x1="${(x - 13).toFixed(1)}" y1="${(y - 6).toFixed(1)}" x2="${(x + 13).toFixed(1)}" y2="${(y - 6).toFixed(1)}" stroke="${encre}" stroke-width="2"/>${place(1, "", y + 9)}`;
+    }
     const lu = /^(−?)(\d+)\/(\d+)$/.exec(etat === "cherche" ? "" : String(m.cache !== undefined && m.vu !== undefined ? m.vu : m.t));
     if (!lu) return "";
     const petit = Math.min(17, taille * .85);

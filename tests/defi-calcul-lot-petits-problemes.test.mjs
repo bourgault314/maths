@@ -204,3 +204,26 @@ test("la place sur le serveur : le plus gros parcours possible garde une marge",
   assert.ok(octets <= plafond("octets_max") - 10000, `${octets} octets pour ${plafond("octets_max")}`);
   assert.ok(cles <= plafond("cles_max") - 400, `${cles} clés pour ${plafond("cles_max")}`);
 });
+
+// Règle de Gwenaël (23/12) : dans un schéma, un seul « ? », et il se remplit
+// pendant que l'élève tape.
+test("le « ? » du schéma : un seul par énoncé, et il écrit ce que l'élève tape", () => {
+  PB.cles.forEach(cle => PB.etoile(cle).types.forEach(t => t.histoires.forEach(h => h.versions.forEach((version, v) => version.tirages.forEach((_, j) => {
+    const e = PB.enonce(h.n, v, j);
+    const cherches = e.schemas.flatMap(s => s.formes).flatMap(f => f.m || []).filter(m => m.cache === 0);
+    // (Une question qui met sur la voie, sans nombre : pas de « ? » à remplir.)
+    if ([].concat(version.aide).some(a => a.t === "dit")) { assert.equal(cherches.length, 0, e.court); return; }
+    assert.equal(cherches.length, 1, `${e.court} : ${cherches.length} « ? »`);
+    const [{frappe, avant = "", vu}] = cherches;
+    if (e.oui !== null) { assert.equal(frappe, undefined, e.court); return; }
+    if (e.cases || e.unite === "fraction") {
+      const net = x => x.replace(/[\s+]/g, "");
+      assert.ok(e.cases ? frappe.length === 2 : frappe === "fraction", e.court);
+      assert.equal(net(vu), net(e.lue), e.court);
+      return;
+    }
+    // Le nombre du schéma est la réponse, avec ce qui l'entoure.
+    const nombre = vu.slice(avant.length, vu.length - frappe[0].length).replace(/\s/g, "").replace("−", "-").replace(",", ".");
+    assert.ok(Math.abs(Number(nombre) - e.resultat) < 1e-9, `${e.court} : « ${vu} » pour ${e.resultat}`);
+  })))));
+});

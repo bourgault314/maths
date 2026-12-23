@@ -299,8 +299,10 @@
     return v;
   }
   function resoudre(aide, nombres) {
-    // (Au second schéma, « _ » est le nombre trouvé au premier.)
-    const e = s => (s === undefined || s === null || s === "?" || (s === "_" && nombres.A === undefined) ? undefined : evalue(s === "_" ? "A" : s, nombres));
+    // (Au second schéma, « _ » est le nombre trouvé au premier ; mais si ce
+    // schéma écrit A lui-même, « _ » y est un autre nombre, à calculer.)
+    const attend = nombres.A === undefined || /A/.test(JSON.stringify(Object.assign({}, aide, {t: "", noms: null, barres: aide.barres && aide.barres.map(b => Object.assign({}, b, {nom: ""})), cherche: ""})));
+    const e = s => (s === undefined || s === null || s === "?" || (s === "_" && attend) ? undefined : evalue(s === "_" ? "A" : s, nombres));
     const lus = (...cles) => Object.fromEntries(cles.map(k => [k, e(aide[k])]));
     switch (aide.t) {
       case "parties": {
@@ -459,12 +461,27 @@
       const brut = typeof ecrit === "string" ? ecrit : "";
       const fraction = fractions && /^(\w+)\/(\w+)$/.exec(brut);
       const texte = `${avant}${fraction ? `${ecrire(evalue(fraction[1], o))}/${ecrire(evalue(fraction[2], o))}` : dire(valeur, mesure, u && (u !== unite || (memeUnite(brut) && !(numero && brut === "?"))) ? u : "", Boolean(avant))}${apres}`;
-      if (brut === "?") return numero ? {t: "?", vu: texte, cache: 1, ensuite: true, vide: true} : {t: "?", vu: texte, cache: 0, ensuite: true};
+      if (brut === "?") return numero ? {t: "?", vu: texte, cache: 1, ensuite: true, vide: true} : Object.assign({t: "?", vu: texte, cache: 0, ensuite: true}, frappeDe(texte, valeur));
       // (Au second schéma, A : le nombre trouvé au premier. Il attend, vide :
       // l'aide ne fait pas le premier calcul.)
       if (brut === "_" || brut === "A") return {t: "?", vu: texte, cache: 1, ensuite: true, vide: true};
       return {t: texte};
     };
+    // Le « ? » du schéma, un seul, se remplit pendant que l'élève tape (règle
+    // de Gwenaël) : ce qui précède le nombre (« + »), les cases où il
+    // s'écrit, et ce qui le suit (« kg », « parts »). Rien quand on répond
+    // par oui ou par non : le nombre du schéma n'est pas la réponse.
+    function frappeDe(texte, valeur) {
+      if (version.ouiNon) return null;
+      if (version.unite === "fraction") return {frappe: "fraction"};
+      if (deLaReponse) return {frappe: deLaReponse === "h" ? [`${NB}h${NB}`, `${NB}min`] : [`${NB}min${NB}`, `${NB}s`]};
+      const [, devant, , apres = ""] = /^([^\d]*?)(−?\d[\d\s,]*?)(\s*[^\d\s,].*)?$/.exec(texte);
+      // (Un changement de −8 : l'élève tape aussi le signe.)
+      const avant = devant.startsWith("−") && evalue(version.calcul, nombres) < 0 ? "" : devant;
+      // (« Combien de minutes ? » : 1 h 50 au schéma, l'élève tape 110.)
+      if (/^\s*h/.test(apres)) return {frappe: [`${NB}min`], avant, vu: `${avant}${ecrire(valeur)}${NB}min`};
+      return {frappe: [apres], avant};
+    }
     const mots = texte => ({t: texte});
     // Le changement porté par une flèche : « + 4 » ; ajouter −4 s'écrit
     // « − 4 », la flèche va à gauche.
@@ -498,16 +515,20 @@
           // La barre coupée en parts égales : le dénominateur commun.
           const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
           const n = v.parties.map(p => enFraction(p)[1]).reduce((a, b) => a * b / pgcd(a, b), 1);
+          // (Le total cherché, au-dessus de la barre.)
+          const total = aide.tout === "?";
+          const y = total ? 54 : 6;
           let x = 20;
+          if (total) formes.push(A(22, 338, 50, true), T(180, 24, morceau("?", v.tout)));
           v.parties.forEach((p, i) => {
             const w = 320 * p / v.tout;
-            formes.push(R(x, 6, w, 46, aide.parties[i] === "?" ? "blanc" : TONS[i]));
-            for (let k = 1; k < Math.round(p * n); k += 1) formes.push(L(x + k * 320 / (n * v.tout), 6, x + k * 320 / (n * v.tout), 52));
-            formes.push(A(x + 1, x + w - 1, 56), T(x + w / 2, 94, morceau(aide.parties[i], p), {place: Math.max(w, 34)}));
+            formes.push(R(x, y, w, 46, aide.parties[i] === "?" ? "blanc" : TONS[i]));
+            for (let k = 1; k < Math.round(p * n); k += 1) formes.push(L(x + k * 320 / (n * v.tout), y, x + k * 320 / (n * v.tout), y + 46));
+            formes.push(A(x + 1, x + w - 1, y + 50), T(x + w / 2, y + 88, morceau(aide.parties[i], p), {place: Math.max(w, 34)}));
             x += w;
           });
-          h = 104;
-          lu = `Une barre entière coupée en ${n} parts égales.`;
+          h = y + 98;
+          lu = total ? "Des parts mises bout à bout, et leur total." : `Une barre entière coupée en ${n} parts égales.`;
           break;
         }
         const w = largeurs(v.parties, 320, v.parties.length > 3 ? 62 : v.parties.length > 2 ? 78 : 88);
@@ -542,9 +563,13 @@
         const haut = aide.grand !== undefined ? [x, l, aide.grand, v.grand] : aide.ecart !== undefined ? [x + w, l - w, aide.ecart, v.ecart] : null;
         if (haut) formes.push(A(haut[0] + 2, haut[0] + haut[1] - 2, 27, true), T(haut[0] + haut[1] / 2, 9, morceau(haut[2], haut[3]), {taille: 18}));
         formes.push(nom(nomG, yG + 27), nom(nomP, yP + 27), R(x, yP, w, 42, "orange"));
+        // (La grande barre connue et l'écart cherché : il manque ce bout à la
+        // petite barre.)
+        const manque = aide.grand !== undefined && aide.ecart !== undefined;
+        if (manque) formes.push(R(x + w, yP, l - w, 42, "tirets"), T(x + w + (l - w) / 2, yP + 28, morceau(aide.ecart, v.ecart), {place: l - w - 6}));
         {
           const m = morceau(aide.petit || "_", v.petit);
-          if (largeurDe(m.vu || m.t, 18) > w - 4 && !avecTout) formes.push(T(x + w + 8, yP + 28, m, {taille: 18, ancre: "start"}));
+          if (!manque && largeurDe(m.vu || m.t, 18) > w - 4 && !avecTout) formes.push(T(x + w + 8, yP + 28, m, {taille: 18, ancre: "start"}));
           else formes.push(T(x + w / 2, yP + 28, m, {place: w - 4, taille: 19}));
         }
         if (avecTout) formes.push(V(x + l + 6, 32, 120), T(x + l + 24, 83, morceau(aide.tout, v.tout), {place: 66, ancre: "start"}));
