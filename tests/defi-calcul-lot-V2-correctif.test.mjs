@@ -203,7 +203,9 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   // (Lot « faisable de tête », 23/12 : des nombres plus petits — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
   const CHANGEES_DE_TETE = new Set(["M1-9", "A3-2", "M13-2", "C4-2", "M8-3", "M12-3", "M11-3", "D7-3", "M9-1"]);
-  premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle) && !CHANGEES_MANQUES.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
+  // (Version 35, 23/12 : M4-1 et M4-2 sans « ÷ », passé au CE2 ; M2-2, ÷ 10 seulement.)
+  const CHANGEES_V35 = new Set(["M2-2", "M4-1", "M4-2"]);
+  premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle) && !CHANGEES_V35.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle) && !CHANGEES_MANQUES.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
   });

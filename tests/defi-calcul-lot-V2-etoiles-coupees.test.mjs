@@ -40,7 +40,7 @@ test("la carte : 169 étoiles, les dix-huit neuves au bout de leur module, chacu
   assert.equal(CORE.ORDRE.length, 350) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six relatifs) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
   assert.deepEqual([...CORE.NEUVES_V2], NEUVES);
   assert.equal(new Set(CORE.ORDRE).size, 350) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 ») (lot 4e-A1) (lot 4e-A2) (lot 4e-B1) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
-  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [9, 14, 9, 2, 4, 4]); // (lot 5e-A : M4-9, réservé) (lot CP « Jusqu’à 20 » : A1-9)
+  assert.deepEqual([P.NIVEAUX.A1, P.NIVEAUX.M1, P.NIVEAUX.M4, P.NIVEAUX.M5, P.NIVEAUX.F1, P.NIVEAUX.P1], [9, 14, 10, 2, 4, 4]); // (lot 5e-A : M4-9, réservé) (lot CP « Jusqu’à 20 » : A1-9)
   // Les identifiants ne bougent pas : les niveaux neufs sont après ceux d'avant.
   const avant = {A1: 3, M1: 9, M4: 2, M5: 1, F1: 3, P1: 1};
   NEUVES.forEach(cle => assert.ok(de(cle).niveau > avant[de(cle).module], `${cle} : après les niveaux d'avant`));
@@ -166,7 +166,7 @@ test("un élève qui tenait « Tables de 2 à 5 » la garde ; ses étoiles d'ava
   const brut = {version: 16, modules: {M4: {b: [4, 0], e: ["2026-12-04", null], d: ["2026-11-27", null], s: ["2026-11-27", null], x: [6, 0], g: [3, 0]},
     A1: {b: [4, 4, 0], e: ["2026-12-04", "2026-12-05", null], d: ["2026-11-27", "2026-11-28", null], s: ["2026-11-27", "2026-11-28", null], g: [1, 2, 0]}}};
   const lu = P.normaliserParcours(brut, {aujourdhui: JOUR});
-  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot 5e-A : M4-9, réservé)
+  assert.deepEqual(lu.modules.M4.b, [4, 0, 0, 0, 0, 0, 0, 0, 0, 0]); // (lot 5e-A : M4-9, réservé)
   assert.equal(lu.modules.M4.x[0], 2, "la sorte ratée de « Tables de 2 à 5 » s'efface, le second calcul qui attend reste");
   assert.deepEqual(lu.modules.A1.b, [4, 4, 0, 0, 0, 0, 0, 0, 0]); // (lot CP « Jusqu’à 20 » : A1-9)
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: JOUR});
