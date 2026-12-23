@@ -70,7 +70,7 @@ function bd_test(): PDO
     return $pdo;
 }
 if (getenv('SUIVI_TEST_DSN')) {
-    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul', 'cours_ouvertures', 'series_calcul', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
+    foreach (['soley_niveaux_joues', 'soley_niveaux', 'evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul', 'cours_ouvertures', 'series_calcul', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
         bd_test()->exec("DROP TABLE IF EXISTS $table");
     }
     echo "Base de test : " . $bdTest['dsn'] . "\n";
@@ -13315,7 +13315,7 @@ verifier("évaluation de Défi calcul — les mêmes valeurs que la règle de la
     vrai(!str_contains($r['texte'], 'actif_le'), 'un second passage n’annonce plus rien');
     $r = appel('/api/prof.php', ['action' => 'evalcalcul.etat', 'classe_id' => $classe], ['jeton' => $ec['jeton']]);
     egal([200, 'avant'], [$r['code'], $r['json']['evaluation']['nom'] ?? null], 'après migrer.php : l’évaluation d’avant est là');
-    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul'] as $table) bd_test()->exec("DROP TABLE $table");
+    foreach (['soley_niveaux_joues', 'soley_niveaux', 'evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul'] as $table) bd_test()->exec("DROP TABLE $table");
     $r = ec_eleve($eleve['code']);
     egal(503, $r['code'], 'l’élève, sans les tables');
     vrai(str_contains($r['json']['erreur'] ?? '', 'migrer.php'), 'le message dit quoi faire');
@@ -14413,6 +14413,8 @@ verifier("soley-6 — internet : cinquante en attente en tout, puis c'est bloqu�
     boite_soley($ns['admin'], 'refuser', ['id' => $boite['internet'][0]['id']]);
     vider_compteurs();
     egal(200, niveaux_soley('envoyer', ['niveau' => niveau_soley(210)])['code'], 'un regardé, une place');
+    egal(200, niveaux_soley('envoyer', ['code' => $ns['eleves'][3]['code'], 'niveau' => niveau_soley(210)])['code'], 'l’élève passe devant le visiteur qui avait envoyé son plateau');
+    egal('deja', niveaux_soley('envoyer', ['niveau' => niveau_soley(210)])['json']['motif']);
 });
 
 verifier("soley-6 — sécurité : niveaux faux, trop gros, pas gagnés, codes inventés, envois en rafale ; Solèy fermé ne prend rien", function () use (&$ns) {
@@ -14454,6 +14456,8 @@ verifier("soley-6 — sécurité : niveaux faux, trop gros, pas gagnés, codes i
     appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $ns['classe'], 'applis' => ['soley']], ['jeton' => $ns['admin']]);
     $r = niveaux_soley('envoyer', ['code' => $ns['eleves'][0]['code'], 'niveau' => niveau_soley(261)]);
     egal([403, 'ferme'], [$r['code'], $r['json']['motif']]);
+    egal(200, niveaux_soley('miens', ['code' => $ns['eleves'][0]['code']])['code'], 'fermé, il voit encore ses niveaux');
+    egal(404, niveaux_soley('enlever', ['code' => $ns['eleves'][0]['code'], 'id' => 999999])['code'], 'et peut en retirer un (ici, inconnu)');
     appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $ns['classe'], 'reglages' => ['soley' => ['ouverture' => 0]]], ['jeton' => $ns['admin']]);
 });
 

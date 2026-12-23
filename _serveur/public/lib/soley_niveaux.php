@@ -340,6 +340,9 @@ function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre, string $c
         if ($eleveId !== null) {
             if (!soley_code_encore_bon($pdo, $eleveId, $code)) return 'code';
             if (soley_refuse_a_l_eleve($pdo, $eleveId, jour_local()) !== null) return 'ferme';
+            // Un visiteur qui a reçu le lien ne passe pas devant l'élève : son envoi, en
+            // attente ou refusé, laisse la place.
+            $pdo->prepare("DELETE FROM soley_niveaux WHERE empreinte = ? AND eleve_id IS NULL AND etat IN ('attente', 'refuse')")->execute([$empreinte]);
             // Le même plateau refusé puis renvoyé tel quel reste refusé.
             if (soley_compter_niveaux($pdo, 'empreinte = ?', [$empreinte]) > 0) return 'deja';
             if (soley_compter_niveaux($pdo, "eleve_id = ? AND etat = 'attente'", [$eleveId]) >= SOLEY_ATTENTE_PAR_ELEVE) return 'attente';

@@ -77,7 +77,8 @@ try {
         }
         $eleveId = (int)$trouve;
         limiter('soley-niveaux:' . $code, 120, 300);
-        $phrase = soley_refuse_a_l_eleve($pdo, $eleveId, jour_local());
+        // Fermé, il peut toujours voir ses niveaux et en retirer un (infos.php le promet).
+        $phrase = in_array($action, ['miens', 'enlever'], true) ? null : soley_refuse_a_l_eleve($pdo, $eleveId, jour_local());
         if ($phrase !== null) repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => $phrase], 403);
     }
 
