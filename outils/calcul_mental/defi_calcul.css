@@ -2501,7 +2501,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-ecran.vue-series > .ck-bas,
 .ck-ecran.vue-series > .ck-pied { display: none; }
 .ck-series[hidden] { display: none; }
-.ck-series { display: grid; gap: 14px; }
+.ck-series { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ck-series > .ev-carte { width: 100%; box-sizing: border-box; margin-bottom: 0; }
 .ck-ecran.vue-series > #carte-evaluation { margin-bottom: 14px; }
 .ck-series > .ev-carte.lancee { margin-top: 0; }
@@ -2591,7 +2591,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: 
 .pj-ceinture select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
 .pj-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }
 .pj-ligne > b { flex: 0 0 100%; color: var(--ink); }
-.pj-ligne button { min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.pj-ligne button { max-width: 100%; white-space: normal; min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
 .pj-ligne button[aria-pressed="true"] { border-color: #16a34a; background: #dcfce7; color: #14532d; }
 .pj-ligne button[aria-pressed="true"]::before { content: "✓ "; }
 .pj-cochees { margin: 4px 0 0; padding: 8px 12px; border-radius: 12px; background: #f1f5f9; color: var(--ink); font-size: .9rem; font-weight: 800; }
@@ -2705,6 +2705,24 @@ dialog.dcp-tableau:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .dc-pose { animation: none; opacity: 1; }
 }
+/* Lot « séries gardées » (23/12/2026) : « Mes séries gardées », en haut de
+   « Projeter une série » ; « Garder cette série » et son nom, en bas. */
+.pj-gardee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.pj-gardee:last-child { border-bottom: 0; }
+.pj-gardee .ev-nom { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.pj-gestes { display: flex; flex-wrap: wrap; gap: 0 8px; margin-left: -6px; }
+.pj-garder-nom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
+.pj-garder-nom input { box-sizing: border-box; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
+.pj-garder-nom .primary { padding-left: 20px; padding-right: 20px; }
+.pj-garder-nom .ev-note { grid-column: 1 / -1; margin: 0; }
+.pj-garde-dit { margin: 0; }
+.pj-ratee.ev-etoile { display: block; cursor: default; }
+.pj-ratee .ev-nom { display: flex; flex-direction: column; }
+.ck-classe-ligne:disabled { cursor: default; opacity: 1; }
+.ck-classe-ligne:disabled .ck-classe-fleche { visibility: hidden; }
+/* (Un nom d'étoile long, en 6e au téléphone : la page débordait de 19 px.) */
+#series-projeter-choix { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 620px) { .pj-gestes { gap: 0; } .pj-gestes .pt-lien { padding: 0 5px; font-size: .85rem; } }
 
 /* Lot « revoir ses erreurs » (23/12/2026) : après « Je tente », les erreurs
    sous l'étoile, puis un écran par erreur. Pas de rouge de fond. */

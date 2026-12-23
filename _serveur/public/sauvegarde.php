@@ -41,7 +41,7 @@ entetes_securite();
 // rendre un serveur ENTIER, pas seulement les progressions du jour.
 // Lot E1 (15/10/2026) : « modeles_evaluation », les modèles d'évaluation des
 // tables de chaque professeur — des réglages, pas une donnée d'élève.
-const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'partages', 'versions', 'journal', 'records', 'modeles_evaluation', 'cours_ouvertures',
+const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'partages', 'versions', 'journal', 'records', 'modeles_evaluation', 'series_calcul', 'cours_ouvertures',
     // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : les
     // listes, les scores et les erreurs sont gardés, donc sauvegardés.
     'evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'];

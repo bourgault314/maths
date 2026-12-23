@@ -65,7 +65,8 @@ test("plus d'écran d'accueil : on arrive sur la carte, et on y revient", () => 
   assert.ok(!/\["Accueil", "secondary", versAccueil\]/.test(PAGE), "le bilan n'a plus « Accueil » à côté de « La carte »");
   assert.ok(!/lienDiscret\("Accueil", versAccueil\)/.test(PAGE));
   assert.ok(!/<span class="(?:game-menu|settings-back)-label">Accueil<\/span>/.test(PAGE), "le retour dit « La carte »");
-  assert.match(corps(PAGE, "majBoutonRetour"), /textContent = "La carte";/);
+  // (Lot « séries gardées » : « Séries » pour une série choisie, « La carte » partout ailleurs.)
+  assert.match(corps(PAGE, "majBoutonRetour"), /textContent = state\.origine === "serie" \? "Séries" : "La carte";/);
 });
 
 test("la carte s'ouvre sur l'étage de « Continuer » tant que l'élève n'a pas touché un onglet (même pendant l'attente du serveur)", () => {
@@ -83,7 +84,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261223-7/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261223-8/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {
