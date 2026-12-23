@@ -379,13 +379,14 @@
     function dessinerDroite() {
       if (!droite) return;
       const faits = boulier.etape;
-      droite.innerHTML = droiteSauts({
+      droite.innerHTML = pointsDansLeDessin(droiteSauts({
         depart, boulier: true,
         sauts: gestes.map((val, i) => (i < faits ? {val} : {val, cache: true})),
         caches: gestes.map((_, i) => i + 1).filter(i => i > faits),
-        // (À l'élève de répondre : le dernier nombre est une case vide.)
+        // (À l'élève de répondre : le dernier nombre est « ? », puis ce qu'il
+        // tape.)
         ...(sansReponse && faits === gestes.length ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
-      });
+      }));
     }
 
     function ecrireTraces() {

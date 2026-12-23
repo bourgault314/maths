@@ -6,7 +6,7 @@ import {createRequire} from "node:module";
 // 23/12/2026 : la droite au-dessus du boulier (lot « relier », 01/11) trace un
 // saut à chaque geste. Le nouveau « J'apprends » l'avait perdue, dans « On te
 // montre » et dans l'onglet Perles. Dans l'onglet, le dernier nombre — la
-// réponse — reste une case vide.
+// réponse — est « ? », remplacé par ce que l'élève tape.
 const require = createRequire(import.meta.url);
 const lire = chemin => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
 const C = require("../outils/calcul_mental/defi_calcul_core.js");
@@ -25,6 +25,7 @@ test("les deux écrans du boulier demandent la droite, sauf pour les doubles en 
   }
 });
 
-test("l'élève répond lui-même : le dernier nombre de la droite est une case vide", () => {
+test("l'élève répond lui-même : le dernier nombre de la droite est « ? », rempli à la frappe", () => {
+  assert.match(aides, /droite\.innerHTML = pointsDansLeDessin\(droiteSauts\(\{/);
   assert.match(aides, /\.\.\.\(sansReponse && faits === gestes\.length \? \{inconnues: \[faits\]\} : \{acquis: faits \? \[faits\] : \[\]\}\)/);
 });
