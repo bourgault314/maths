@@ -98,6 +98,7 @@ try {
             if ($titre === null || $pseudo === null) erreur("Écris un pseudo et un titre, avec des lettres et des chiffres.", 400);
         }
         $rendu = soley_proposer_niveau($pdo, $eleveId, $propre, $code, $titre, $pseudo);
+        if ($rendu === 'ferme') repondre(['ok' => false, 'motif' => 'ferme', 'erreur' => "Solèy vient de fermer : réessaie plus tard."], 403);
         if ($rendu === 'code') erreur("Code inconnu.", 404);
         if ($rendu !== 'ok') repondre(['ok' => false, 'motif' => $rendu, 'erreur' => REFUS_NIVEAU_SOLEY[$rendu]], 409);
         if ($eleveId === null) repondre(['ok' => true]);

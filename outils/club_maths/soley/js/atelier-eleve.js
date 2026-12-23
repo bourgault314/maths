@@ -27,6 +27,9 @@
 /* L'élève à code (étape 6, 23/12/2026), tel que le jeu l'a posé dans l'onglet : SES mondes
    réussis ouvrent l'atelier, et ses niveaux ont leur case à eux sur l'appareil. */
 const ELEVE = NiveauxEleves.eleve();
+/* Rechargé après dix minutes sans geste : rien de l'élève n'est lu ni montré, le jeu demande
+   d'abord « C'est toujours toi ? ». */
+if (ELEVE && NiveauxEleves.absent()){ document.documentElement.hidden = true; location.replace('soley.html'); return; }
 const CLE = 'soley-mes-niveaux' + (ELEVE ? ':' + ELEVE.case : '');
 const PN = PartageNiveau, B = PN.BORNES;
 const $ = function(id){ return document.getElementById(id); };
@@ -511,6 +514,7 @@ function lireMemoire(){
   return out;
 }
 function ecrireMemoire(m){
+  if (ELEVE){ const e = NiveauxEleves.eleve(); if (!e || e.case !== ELEVE.case) return false; }
   try {
     localStorage.setItem(CLE, JSON.stringify({ v: 1, brouillon: m.brouillon,
       signe: { anonyme: meta.anonyme, nom: meta.nom, adj: meta.adj, estimation: meta.estimation, pseudo: meta.pseudo, libre: meta.libre },
@@ -1128,17 +1132,16 @@ window.addEventListener('hashchange', demarrer);
    Après dix minutes sans geste sous un code, retour au jeu : sa garde demande « C'est toujours toi ? ». */
 window.addEventListener('pageshow', function(ev){ if (ev.persisted) location.reload(); });
 if (ELEVE){
-  let geste = Date.now();
   const garder = function(ev){
     const e = NiveauxEleves.eleve();
-    if (Date.now() - geste > 10 * 60 * 1000 || !e || e.case !== ELEVE.case){
+    if (NiveauxEleves.absent() || !e || e.case !== ELEVE.case){
       if (ev){ ev.stopPropagation(); ev.preventDefault(); }
       location.replace('soley.html');
       return;
     }
-    geste = Date.now();
+    if (ev) NiveauxEleves.noterGeste();
   };
-  ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, garder, true); });
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(t){ document.addEventListener(t, garder, { capture: true, passive: false }); });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) garder(null); });
 }
 

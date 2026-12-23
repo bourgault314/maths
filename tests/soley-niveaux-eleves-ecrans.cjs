@@ -199,15 +199,33 @@ async function demarrer() {
     await ami.waitForURL(/soley-atelier-eleve\.html/);
     await ami.waitForTimeout(700);
     assert.deepEqual(await compte(), [[1, 0]], "essayé");
+    // Le réseau coupe à la victoire : elle est gardée, et redite à la prochaine entrée.
+    const coupure = r => /"reussi":true/.test(r.request().postData() || "") ? r.abort() : r.fallback();
+    await ami.route("https://suivi.mathsgo.re/api/niveaux.php", coupure);
     await ami.evaluate(() => LV[cur].sol.forEach(([t, x, y]) => poserPiece(x, y, t)));
     await ami.waitForSelector("#winov.show", {timeout: 15000});
     await ami.waitForTimeout(700);
-    assert.deepEqual(await compte(), [[1, 1]], "réussi");
+    assert.deepEqual(await compte(), [[1, 0]], "coupé : pas encore dit");
+    await ami.unroute("https://suivi.mathsgo.re/api/niveaux.php", coupure);
     await ami.goto(SITE + "soley.html");
     await ami.waitForFunction(() => document.querySelector("#homecoin .niveau.fait .coche"), null, {timeout: 15000});
+    assert.deepEqual(await compte(), [[1, 1]], "réussi");
+    assert.equal(await ami.evaluate(() => Object.keys(localStorage).filter(c => c.startsWith("soley-reussites-a-dire")).length), 0);
     if (await ami.locator("#home.active").count()) await ami.click("#plonger");
     await ami.waitForTimeout(3000);
     await photo(ami, "6-camarade");
+    // Tablette laissée dix minutes, puis l'atelier rechargé : rien ne se montre, le jeu demande qui est là.
+    await ami.goto(SITE + "soley-atelier-eleve.html");
+    await ami.waitForFunction(() => window.ATELIER_ELEVE);
+    // Un geste dans l'atelier compte comme un geste.
+    const geste = () => ami.evaluate(() => Number(sessionStorage.getItem("mathsgo-suivi-dernier-geste")));
+    const avant = await geste();
+    await ami.keyboard.press("Shift");
+    assert.ok(await geste() > avant, "le geste est noté");
+    await ami.clock.install({time: Date.now() + 11 * 60000});
+    await ami.reload();
+    await ami.waitForURL(/soley\.html/);
+    await ami.waitForFunction(() => /toujours toi/.test(document.body.innerText), null, {timeout: 10000});
     await ami.context().close();
     await page.reload();
     await page.waitForFunction(() => /On a essayé ton niveau/.test(document.getElementById("plongermot").textContent), null, {timeout: 15000});

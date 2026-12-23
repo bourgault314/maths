@@ -14374,6 +14374,7 @@ verifier("soley-6 — les places : deux en attente au plus, dix gardés au plus 
     $id = (int)$ns['eleves'][2]['id'];
     egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(10)])['code']);
     egal('deja', niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(10, ['t' => 'Le lagon secret'])])['json']['motif'], 'le même plateau sous un autre titre');
+    egal('deja', niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(10, ['m' => [[3, 0, 2, 4], [3, 4, 1, 2]], 's' => [[0, 2, 1, 3, 3]]])])['json']['motif'], '2/4 pour 1/2, 3/3 pour 1 : le même plateau');
     egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(11)])['code']);
     $r = niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(12)]);
     egal([409, 'attente'], [$r['code'], $r['json']['motif']]);

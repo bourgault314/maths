@@ -26,7 +26,10 @@ const SOLEY_NIVEAUX_PAR_ELEVE = 10;
 const SOLEY_ATTENTE_PAR_ELEVE = 2;
 // Le total pour TOUT internet (Gwenaël : « si quelqu'un envoie 50, c'est bloqué »).
 const SOLEY_ATTENTE_INTERNET = 50;
-const SOLEY_NIVEAUX_SITE = 200;
+// Combien d'acceptés à la fois, sur le site et par professeur : la liste part entière,
+// aucun accepté n'est jamais caché.
+const SOLEY_NIVEAUX_SITE = 300;
+const SOLEY_NIVEAUX_PAR_PROF = 300;
 const SOLEY_NIVEAU_OCTETS = 2250;      // 3 000 caractères une fois dans un lien
 const SOLEY_REFUS_GARDES_JOURS = 90;
 
@@ -259,6 +262,13 @@ function soley_niveau_empreinte(array $o): string
     $plateau = [$o['c'], $o['r']];
     // Un soleil de valeur 1 s'écrit avec ou sans sa valeur : c'est le même.
     $o['s'] = array_map(fn(array $s): array => array_slice(array_pad($s, 5, 1), 0, 5), $o['s']);
+    // 2/4 et 1/2, c'est la même part : le même plateau.
+    foreach (['s' => 3, 'm' => 2, 'f' => 2, 'g' => 2] as $cle => $rang) {
+        $o[$cle] = array_map(function (array $x) use ($rang): array {
+            if (isset($x[$rang + 1])) array_splice($x, $rang, 2, soley_reduite($x[$rang], $x[$rang + 1]));
+            return $x;
+        }, $o[$cle] ?? []);
+    }
     foreach (['s', 'm', 'k', 'f', 'g', 'b'] as $cle) {
         $morceaux = array_map('json_encode', $o[$cle] ?? []);
         sort($morceaux);
@@ -322,13 +332,14 @@ function soley_compter_niveaux(PDO $pdo, string $ou, array $valeurs = []): int
 
 // Range une proposition. Rend « ok », ou pourquoi non : « deja » (ce plateau est
 // déjà là), « places », « attente » (deux attendent déjà), « plein » (internet),
-// « code » (le code de l'élève vient de changer).
+// « code » (le code de l'élève vient de changer), « ferme » (Solèy vient de fermer).
 function soley_proposer_niveau(PDO $pdo, ?int $eleveId, array $propre, string $code = '', ?string $titre = null, ?string $pseudo = null): string
 {
     $geste = function () use ($pdo, $eleveId, $propre, $code, $titre, $pseudo): string {
         $empreinte = soley_niveau_empreinte($propre);
         if ($eleveId !== null) {
             if (!soley_code_encore_bon($pdo, $eleveId, $code)) return 'code';
+            if (soley_refuse_a_l_eleve($pdo, $eleveId, jour_local()) !== null) return 'ferme';
             // Le même plateau refusé puis renvoyé tel quel reste refusé.
             if (soley_compter_niveaux($pdo, 'empreinte = ?', [$empreinte]) > 0) return 'deja';
             if (soley_compter_niveaux($pdo, "eleve_id = ? AND etat = 'attente'", [$eleveId]) >= SOLEY_ATTENTE_PAR_ELEVE) return 'attente';
@@ -387,7 +398,7 @@ function soley_niveaux_visibles(PDO $pdo, ?int $eleveId): array
         "SELECT n.id, n.donnees, n.titre, n.pseudo, n.eleve_id, j.reussi FROM soley_niveaux n
          LEFT JOIN soley_niveaux_joues j ON j.niveau_id = n.id AND j.eleve_id = ?
          WHERE n.etat = 'site' OR (n.etat = 'classe' AND n.prof_id = ?)
-         ORDER BY n.decide_le DESC, n.id DESC LIMIT 400"
+         ORDER BY n.decide_le DESC, n.id DESC LIMIT 700"
     );
     $requete->execute([$eleveId ?? 0, $profId]);
     $niveaux = [];
@@ -598,6 +609,7 @@ function soley_decider_niveau(PDO $pdo, int $profId, bool $admin, int $id, bool 
         if ($etat === 'site' && !$admin) return false;
         if ($vu !== $etat) return 'change';
         if ($accepter && $admin && $etat !== 'site' && soley_compter_niveaux($pdo, "etat = 'site'") >= SOLEY_NIVEAUX_SITE) return 'plein';
+        if ($accepter && !$admin && $etat !== 'classe' && soley_compter_niveaux($pdo, "etat = 'classe' AND prof_id = ?", [$duProf]) >= SOLEY_NIVEAUX_PAR_PROF) return 'plein';
         $pdo->prepare('UPDATE soley_niveaux SET etat = ?, decide_le = ?, prof_id = ? WHERE id = ?')
             ->execute([$accepter ? ($admin ? 'site' : 'classe') : 'refuse', soley_aujourd_hui(), $duProf, $id]);
         return true;

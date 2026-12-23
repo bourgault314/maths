@@ -2230,7 +2230,7 @@ try {
                 $rendu = soley_decider_niveau($pdo, $profId, $prof['admin'], $id, $action === 'soley.accepter', $vu);
                 if ($rendu === 'change') erreur("Ce niveau a changé entre-temps : regarde à nouveau ta boîte.", 409);
                 if ($rendu === false) erreur("Ce niveau n'est plus dans ta boîte.", 404);
-                if ($rendu === 'plein') erreur("Il y a déjà " . SOLEY_NIVEAUX_SITE . " niveaux sur le site : retires-en un d'abord.", 409);
+                if ($rendu === 'plein') erreur("Il y a déjà " . SOLEY_NIVEAUX_SITE . " niveaux acceptés : retires-en un d'abord.", 409);
                 journaliser($pdo, $profId, $action, 'niveau', $id);
             }
             repondre(['ok' => true, 'admin' => $prof['admin'], 'maximum' => SOLEY_ATTENTE_INTERNET] + soley_niveaux_du_prof($pdo, $profId, $prof['admin']));

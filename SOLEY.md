@@ -1635,8 +1635,12 @@ est sous le lagon, sans cacher la baleine.
   jamais qui ; `fait` et `mien` accompagnent la liste sous un code. Rejouer ne gonfle rien.
 - Relecture de sécurité du 23/12, corrigée : décision refusée si l'état a changé (`etat`, 409),
   code et droits relus sous verrou, élève sans Solèy refusé, jour sans heure, `e` et `t` jamais
-  joints à un nom (tableau, fiche), atelier rechargé au retour arrière et rendu au jeu après dix
-  minutes sans geste.
+  joints à un nom (tableau, fiche), atelier rechargé au retour arrière.
+- Tablette partagée : l'atelier suit le même garde-fou que le jeu (dix minutes, instant du dernier
+  geste dans l'onglet, un F5 ne le remet pas à zéro) ; absent, il ne lit rien et rend la page au jeu,
+  qui demande « C'est toujours toi ? ». Son rideau laisse seulement AVANCER cet instant.
+- Une réussite que le serveur n'a pas confirmée reste dans `soley-reussites-a-dire:CASE` et se redit
+  à l'entrée suivante. Au plus 300 acceptés sur le site et 300 par professeur : la liste part entière.
 - L'atelier ne charge jamais le suivi : le jeu lui confie `soley-atelier-eleve` (onglet) et envoie
   lui-même ce que l'atelier a déposé dans `soley-niveau-a-proposer`. Un visiteur envoie sans nom.
   Serveur pas encore déposé, ou en panne : ni coin, ni bouton « Proposer » (`peutProposer`).

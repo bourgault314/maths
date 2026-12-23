@@ -737,6 +737,8 @@ test("mesuresDesNiveaux : des totaux du serveur aux avis, seulement à partir de
   const dur = { ...totaux(10), reussis: 3, laisses: 7 };
   const n = lire({ lg02: dur, lg03: totaux(10) });
   assert.deepEqual([n.eleves, n.reussis, n.poses, n.secondes, n.laisses, n.avis, n.suivant], [10, 3, 2, 20, 7, "dur", 1]);
+  assert.equal(n.suivantNom, lire({ lg02: dur, lg03: totaux(10) }, "lg03").nom);
+  assert.equal(lire({ lg02: { ...totaux(10), reussis: 4 }, lg03: { ...totaux(10), reussis: 6 } }).avis, "dur", "vingt points tout juste");
   assert.equal(lire({ lg02: dur }).avis, "laisse", "sans niveau suivant comparable : pas « mal placé »");
   assert.equal(lire({ lg02: { ...totaux(7), reussis: 2 }, lg03: totaux(10) }).avis, null, "sept élèves : pas d'avis");
   const defi = M.mesuresDesNiveaux({}).mondes.flatMap((m) => m.niveaux).find((x) => x.defi).id;

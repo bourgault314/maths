@@ -1017,7 +1017,7 @@
       niveaux.forEach((n, rang) => {
         if (n.eleves < MESURES.elevesMin) return;
         const suivant = niveaux.slice(rang + 1).find(s => !s.defi && s.eleves >= MESURES.elevesMin);
-        if (!n.defi && n.taux < 0.6 && suivant && suivant.taux >= n.taux + 0.2) { n.avis = "dur"; n.suivant = suivant.taux; }
+        if (!n.defi && n.taux < 0.6 && suivant && suivant.taux - n.taux > 0.2 - 1e-9) { n.avis = "dur"; n.suivant = suivant.taux; n.suivantNom = suivant.nom; }
         else if (n.defi && n.taux >= 0.85 && n.mesures >= MESURES.elevesMin && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
         else if (!n.defi && n.laisses / n.eleves >= 0.25) n.avis = "laisse";
       });

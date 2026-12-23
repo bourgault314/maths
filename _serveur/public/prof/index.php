@@ -7686,7 +7686,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const partSoley = x => x === null ? "—" : `${Math.round(x * 100)} %`;
   const dureeSoley = s => s === null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
   function phraseAvisSoley(n) {
-    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent, et le niveau suivant passe à ${partSoley(n.suivant)}.`;
+    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent, et « ${n.suivantNom} », plus loin, passe à ${partSoley(n.suivant)}.`;
     if (n.avis === "facile") return `C’est un défi, mais ${partSoley(n.taux)} le réussissent, en ${dureeSoley(n.secondes)}.`;
     return `${n.laisses} élèves sur ${n.eleves} l’ont laissé et ne sont pas revenus.`;
   }
@@ -7705,7 +7705,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       messager("message-soley-mesures", "");
       dessinerMesuresSoley(corps, SOLEY.mesuresDesNiveaux(donnees));
     } catch (erreur) {
-      if (encore()) messager("message-soley-mesures", erreur.message, "erreur");
+      if (!encore()) return;
+      messager("message-soley-mesures", erreur.message, "erreur");
+      if (erreur.statut === 401) surErreur(erreur);
     }
   }
   function dessinerMesuresSoley(corps, m) {
@@ -7720,7 +7722,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       avis.forEach(n => { const li = el("li"); li.append(el("strong", "", n.nom), document.createTextNode(" — " + phraseAvisSoley(n))); liste.append(li); });
       corps.append(liste);
     }
-    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Aide", "Fruits", "Minimum", ""];
+    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Mesurés", "Aide", "Fruits", "Minimum", ""];
     joues.forEach(monde => {
       corps.append(el("h3", "", monde.nom));
       const cadre = el("div", "soley-mesures-cadre");
@@ -7735,7 +7737,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         plein.style.width = `${Math.round(n.taux * 100)}%`;
         barre.append(plein);
         reussi.append(barre, document.createTextNode(partSoley(n.taux)));
-        tr.append(nom, el("td", "", String(n.eleves)), reussi, el("td", "", n.poses === null ? "—" : String(Math.round(n.poses))), el("td", "", dureeSoley(n.secondes)),
+        tr.append(nom, el("td", "", String(n.eleves)), reussi, el("td", "", n.poses === null ? "—" : String(Math.round(n.poses))), el("td", "", dureeSoley(n.secondes)), el("td", "", String(n.mesures)),
           el("td", "", partSoley(n.aide)), el("td", "", partSoley(n.fruits)), el("td", "", partSoley(n.minimum)), el("td", "soley-avis", AVIS_SOLEY[n.avis] || ""));
         tbody.append(tr);
       });
@@ -7743,13 +7745,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       cadre.append(table);
       corps.append(cadre);
     });
-    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves mesurés. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
+    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves. Mesurés : sur combien d’élèves. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
     const copier = el("button", "secondaire", "Copier les chiffres");
     copier.type = "button";
     copier.addEventListener("click", async () => {
-      const lignes = [["Monde", ...colonnes.slice(0, 8), "Laissé", "Avis"].join("\t")];
+      const lignes = [["Monde", ...colonnes.slice(0, 9), "Laissé", "Avis"].join("\t")];
       joues.forEach(monde => monde.niveaux.forEach(n => lignes.push([monde.nom, n.nom, n.eleves, partSoley(n.taux), n.poses === null ? "" : Math.round(n.poses),
-        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, partSoley(n.aide), partSoley(n.fruits), partSoley(n.minimum), n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
+        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, n.mesures, partSoley(n.aide), partSoley(n.fruits), partSoley(n.minimum), n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
       let fait = false;
       try { await navigator.clipboard.writeText(lignes.join("\n")); fait = true; } catch (_) {}
       copier.textContent = fait ? "✓ Copié" : "La copie est refusée par ce navigateur";

@@ -108,16 +108,47 @@ var NiveauxEleves = (function(){
     return n && typeof n === 'object' && n.code === code && typeof n.titre === 'string' && typeof n.auteur === 'string' ? n : null;
   }
 
+  /* Le même garde-fou que le jeu (parcours.js) : dix minutes sans geste, ou un instant
+     illisible, et il faut redire qui on est. L'instant vit dans l'onglet : recharger la page
+     ne le remet pas à zéro. */
+  var CLE_GESTE = 'mathsgo-suivi-dernier-geste', ABSENCE_MS = 10 * 60 * 1000;
+  function absent(){
+    var lu = null;
+    try { lu = onglet().getItem(CLE_GESTE); } catch (e) {}
+    return !/^\d+$/.test(lu || '') || Number(lu) > Date.now() || Date.now() - Number(lu) >= ABSENCE_MS;
+  }
+  function noterGeste(){ try { onglet().setItem(CLE_GESTE, String(Date.now())); } catch (e) {} }
+
+  /* Les réussites que le serveur n'a pas encore confirmées (réseau coupé) : gardées sur
+     l'appareil dans la case de l'élève, redites à sa prochaine entrée dans le jeu. */
+  function aDire(caseEleve, change){
+    var cle = 'soley-reussites-a-dire:' + caseEleve, ids = [];
+    try {
+      ids = JSON.parse(localStorage.getItem(cle) || '[]');
+      ids = (Array.isArray(ids) ? ids : []).filter(Number.isInteger).slice(-50);
+      if (change){ ids = change(ids); if (ids.length) localStorage.setItem(cle, JSON.stringify(ids)); else localStorage.removeItem(cle); }
+    } catch (e) {}
+    return ids;
+  }
+  function direReussite(id, caseEleve, codeEleve){
+    return demander({ action: 'joue', id: id, reussi: true, code: codeEleve }, true).then(function(r){
+      if (r.code === 200 || r.code === 404) aDire(caseEleve, function(l){ return l.filter(function(x){ return x !== id; }); });
+    });
+  }
+
   /* L'élève à code ouvre ce niveau, ou le gagne : son auteur saura combien l'ont essayé et
      réussi, jamais qui. Seulement si `attendu` est toujours l'élève de l'onglet. */
   function noterJoue(noms, reussi, attendu){
     var e = eleve();
     if (!noms || !Number.isInteger(noms.id) || !e || e.case !== attendu) return;
-    demander({ action: 'joue', id: noms.id, reussi: reussi, code: onglet().getItem(CLE_CODE) }, true);
+    var codeEleve = onglet().getItem(CLE_CODE);
+    if (!reussi){ demander({ action: 'joue', id: noms.id, reussi: false, code: codeEleve }, true); return; }
+    aDire(e.case, function(l){ return l.indexOf(noms.id) < 0 ? l.concat(noms.id) : l; });
+    direReussite(noms.id, e.case, codeEleve);
   }
 
   /* ---------- Côté jeu : la page sous l'eau ---------- */
-  var charger = function(){}, lecture = 0;
+  var charger = function(){}, lecture = 0, lectureMiens = 0;
   var coin = null, code = '', niveaux = [], miens = null, places = null, page = 0, message = null, enCours = false;
 
   function el(balise, classe, texte){
@@ -295,6 +326,7 @@ var NiveauxEleves = (function(){
   }
   function agir(corps, siOk){
     enCours = true;
+    lectureMiens++;   /* une lecture partie avant ce geste ne le recouvre pas */
     var pour = code;
     return demander(corps).then(function(r){
       enCours = false;
@@ -309,8 +341,8 @@ var NiveauxEleves = (function(){
   }
 
   function lireMiens(){
-    var pour = code;
-    demander({ action: 'miens', code: code }).then(function(r){ if (code && pour === code && rangerMiens(r)) dessiner(); });
+    var pour = code, tour = ++lectureMiens;
+    demander({ action: 'miens', code: code }).then(function(r){ if (code && pour === code && tour === lectureMiens && rangerMiens(r)) dessiner(); });
   }
   /* Le niveau confié par l'atelier : envoyé une fois l'élève connu, et seulement
      si c'est bien le sien (un autre a pu prendre la tablette entre-temps). */
@@ -368,6 +400,8 @@ var NiveauxEleves = (function(){
       code = suivi.client.codeSuivi;
       var P = suivi.moteur;
       ecrire(CLE_ELEVE, { case: P.empreinteCode(code, P.selAppareil(window.localStorage)), mondes: options.mondes() });
+      var moi = lire(CLE_ELEVE), dites = moi ? aDire(moi.case).map(function(id){ return direReussite(id, moi.case, code); }) : [];
+      if (dites.length) Promise.all(dites).then(function(){ charger(); });   /* sa coche */
       charger();
       if (lire(CLE_ENVOI)) proposer();
       else { lireMiens(); replonger(); }
@@ -386,5 +420,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { absent: absent, noterGeste: noterGeste, marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();
