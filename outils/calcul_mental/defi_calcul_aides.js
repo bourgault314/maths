@@ -9443,6 +9443,9 @@
       let s = `<line x1="${n(xs[0] - 22)}" y1="${n(y)}" x2="${n(fin + 26)}" y2="${n(y)}" stroke="${T3D.encre}" stroke-width="2.4"/>`
         + `<path d="M ${n(fin + 18)} ${n(y - 6)} l 9 6 l -9 6" fill="none" stroke="${T3D.encre}" stroke-width="2.4" stroke-linejoin="round"/>`;
       d.bonds.forEach((b, i) => {
+        // (`quarts` : un petit trait par quart d'heure ; `coupe` : l'axe coupé.)
+        for (let k = 1; k < (b.quarts || 1); k += 1) s += `<path d="M ${n(xs[i] + b.l * k / b.quarts)} ${n(y - 6)} v 12" stroke="${T3D.encre}" stroke-width="1.6"/>`;
+        if (b.coupe) { const c = (xs[i] + xs[i + 1]) / 2; s += `<path d="M ${n(c - 5)} ${n(y)} h 10" stroke="#fff" stroke-width="5"/><path d="M ${n(c - 9)} ${n(y + 8)} l 8 -16 M ${n(c + 1)} ${n(y + 8)} l 8 -16" fill="none" stroke="${T3D.encre}" stroke-width="2.2"/>`; }
         const [a, z] = d.retour ? [xs[i + 1] - 5, xs[i] + 5] : [xs[i] + 5, xs[i + 1] - 5];
         const sens = z > a ? 1 : -1;
         const m = (a + z) / 2;
@@ -9450,8 +9453,14 @@
           + `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
           + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s;
       });
+      // (Deux heures trop proches : celle du bord s'écarte.)
+      const long = d.instants.map(t => chaineLargeur(t.map(m => (m.vu !== undefined ? m.vu : m.t)).join(""), 20));
+      const pousse = d.instants.map((t, i) => {
+        const j = i === 0 ? 1 : i === xs.length - 1 ? i - 1 : -1;
+        return j < 0 || !long[i] || !long[j] ? 0 : (i ? 1 : -1) * Math.max(0, (long[i] + long[j]) / 2 + 10 - Math.abs(xs[i] - xs[j]));
+      });
       d.instants.forEach((t, i) => {
-        s += `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i], y + 34, {taille: 20}).s;
+        s += `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i] + pousse[i], y + 34, {taille: 20}).s;
       });
       return s;
     }};
@@ -9475,8 +9484,11 @@
   }
   // DES PAQUETS de 60 (ou de 24) et ce qui reste, l'accolade dessous.
   function t3pPaquets(o, d) {
-    const l = Math.min(92, 330 / d.n);
-    const reste = d.reste ? Math.max(40, Math.min(l * .9, Number(d.reste.map(m => (m.vu !== undefined ? m.vu : m.t)).join("")) * l / Number(d.dedans))) : 0;
+    // (Le reste a sa vraie longueur, ou juste la place de son nombre : 2 h
+    // ne font pas la moitié de 24 h.)
+    const vrai = d.reste ? d.reste.map(m => (m.vu !== undefined ? m.vu : m.t)).join("") : "";
+    const l = Math.min(d.n < 3 ? 120 : 92, 330 / (d.n + (d.reste ? Number(vrai) / Number(d.dedans) : 0)));
+    const reste = d.reste ? Math.max(vrai.length > 1 ? 32 : 22, Number(vrai) * l / Number(d.dedans)) : 0;
     const cases = [...Array.from({length: d.n}, () => ({haut: d.haut, dedans: d.dedans, l})), ...(d.reste ? [{haut: "", dedans: d.reste, l: reste, bout: true}] : [])];
     const W = cases.reduce((a, c) => a + c.l, 0);
     return {w: W + 30, h: 116, draw: (cx, y0) => {

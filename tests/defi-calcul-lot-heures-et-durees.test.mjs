@@ -213,6 +213,25 @@ test("le tour déroulé reste dans le cadre, à tout moment", () => {
   }
 });
 
+// (Relecture de Codex du 23/12 : 30 min et 5 min avaient la même longueur.)
+test("l'axe du temps : le bond le plus long est la durée la plus longue ; coupé à partir de 2 h", () => {
+  const minutes = t => { const m = /^(\d+) (min|h)$/.exec(net(t)); return Number(m[1]) * (m[2] === "h" ? 60 : 1); };
+  let vus = 0;
+  Object.keys(ETOILES).forEach(cle => {
+    for (let graine = 1; graine <= 80; graine += 1) CORE.genererTentative(cle, {graine}).forEach(c => (c.px.image.blocs || []).filter(b => b.temps && b.temps.bonds.length > 1).forEach(({temps}) => {
+      vus += 1;
+      const bonds = temps.bonds.map(b => ({m: minutes(b.n.map(x => x.t).join("")), l: b.l, coupe: Boolean(b.coupe)}));
+      if (bonds.some(b => b.m === 720)) return;
+      bonds.forEach(a => bonds.forEach(b => {
+        if (a.m === b.m) assert.equal(a.l, b.l, `${cle} ${net(c.texte)}`);
+        if (a.m > b.m) assert.ok(a.l > b.l + 1, `${cle} ${net(c.texte)} : ${a.m} min, ${a.l} ; ${b.m} min, ${b.l}`);
+      }));
+      bonds.forEach(b => assert.equal(b.coupe, b.m > 60, `${cle} ${net(c.texte)} : l'axe coupé`));
+    }));
+  });
+  assert.ok(vus > 300);
+});
+
 // (Contrôle du 23/12 : le « ? » de l'horloge restait « ? » pendant la frappe.)
 test("horloge et droite : jamais plus d'un « ? », et il recopie ce que l'élève tape", () => {
   let vus = 0;

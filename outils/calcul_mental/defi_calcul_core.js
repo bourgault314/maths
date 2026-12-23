@@ -32212,7 +32212,23 @@
   // paquets de 60 ou de 24.
   const hdM = m => Object.freeze((Array.isArray(m) ? m : [m]).map(x => (typeof x === "string" ? mT(x) : x)));
   const hdAxe = (instants, bonds, retour = false) => Object.freeze({temps: Object.freeze({instants: Object.freeze(instants.map(hdM)),
-    bonds: Object.freeze(bonds.map(([n, l]) => Object.freeze({n: hdM(n), l}))), retour})});
+    bonds: Object.freeze(bonds.map(([n, l, plus]) => Object.freeze(Object.assign({n: hdM(n), l}, plus)))), retour})});
+  // Les bonds d'un même axe, [ce qui est écrit, les minutes] : leur longueur
+  // suit la durée (relecture de Codex du 23/12 : 30 min et 5 min avaient la
+  // même). Un bond trop court pour ce qui s'y écrit prend la place qu'il
+  // faut, et les plus longs restent les plus longs. Deux heures ou plus :
+  // l'axe est coupé (`coupe`), il n'est plus à l'échelle.
+  const hdBonds = (liste, quarts = false) => {
+    const [large, court] = liste.length > 2 ? [338, 73] : [280, 56];
+    const durees = liste.map(([, m]) => (m > 60 ? 75 : m));
+    const somme = durees.reduce((a, b) => a + b, 0);
+    const petit = Math.min(...durees);
+    const n = liste.length;
+    const juste = large * petit / somme >= court || somme === n * petit;
+    const pas = juste ? large / somme : (large - n * court) / (somme - n * petit);
+    const socle = juste ? 0 : court - pas * petit;
+    return liste.map(([t, m], i) => [t, Math.round(socle + pas * durees[i]), m > 60 ? {coupe: true} : quarts ? {quarts: m / 15} : {}]);
+  };
   const hdHorloge = min => Object.freeze({horloge: Object.freeze({min})});
   // [ce qui est écrit au-dessus, dedans, combien de fois] ; `reste` : la part
   // orange du bout.
@@ -32282,7 +32298,7 @@
     const r = a + s * b;
     const op = s > 0 ? "+" : "−";
     return hdCalcul(niveau, "qd-mots", `${HD_MOTS[a]} ${op} ${HD_MOTS[b]} = ${CASE}\u00a0min`, r, {
-      blocs: [s > 0 ? hdAxe(["", "", ""], [[`${a}\u00a0min`, 80 + a], [`${b}\u00a0min`, 80 + b]]) : hdAxe(["", ""], [[`${b}\u00a0min`, 130]], true),
+      blocs: [s > 0 ? hdAxe(["", "", ""], hdBonds([[`${a}\u00a0min`, a], [`${b}\u00a0min`, b]], true)) : hdAxe(["", ""], [[`${b}\u00a0min`, 130]], true),
         bL([`${a}\u00a0min ${op} ${b}\u00a0min = `, mcK(f(r), 0), "\u00a0min"], "bleu")],
       rappel: HD_COURTS[Math.max(a, b)], phrase: `${a} ${op} ${b} = ${r}.`,
       modele: r >= 60 ? "1 h ou plus" : "moins de 1 h", cent: a === 60 ? 100 + s * b : null, code: [3, a, b, s > 0 ? 1 : 0]
@@ -32304,7 +32320,7 @@
       rappel: `Je compte de ${md} à 60.`, phrase: `de ${md} à 60, il y a ${r}.`}, commun));
     const [x, y] = [pile - d, a - pile];
     return hdCalcul(niveau, forme, texte, r, Object.assign({
-      blocs: [niveau === 2 ? hdGraduee(d, a) : hdAxe([hdHeure(d), hdHeure(pile), hdHeure(a)], [[hdMin(x), 135], [hdMin(y), 135]]), bL([`${x}\u00a0min + ${y}\u00a0min = `, mcK(f(r), 0), "\u00a0min"], "bleu")],
+      blocs: [niveau === 2 ? hdGraduee(d, a) : hdAxe([hdHeure(d), hdHeure(pile), hdHeure(a)], hdBonds([[hdMin(x), x], [hdMin(y), y]])), bL([`${x}\u00a0min + ${y}\u00a0min = `, mcK(f(r), 0), "\u00a0min"], "bleu")],
       rappel: `Je vais d’abord à ${hdHeure(pile)}, puis à ${hdHeure(a)}.`, phrase: `${x} + ${y} = ${r}.`}, commun));
   };
   const hdRepere = h => (h === 0 ? "minuit" : h === 12 ? "midi" : `${h}\u00a0h`);
@@ -32324,7 +32340,7 @@
     const r = [Math.floor((a - d) / 60), (a - d) % 60];
     const faux = ha * 100 + y - hd * 100 - (d % 60);
     return hdCalcul(niveau, "du-longue", `${hdDe(d, a)} : ${CASE}\u00a0h ${CASE}\u00a0min`, r, {
-      blocs: [hdAxe([hdHeure(d), hdHeure(pile), hdHeure(ha * 60), hdHeure(a)], [[hdMin(x), 108], [`${h}\u00a0h`, 118], [hdMin(y), 112]]),
+      blocs: [hdAxe([hdHeure(d), hdHeure(pile), hdHeure(ha * 60), hdHeure(a)], hdBonds([[hdMin(x), x], [`${h}\u00a0h`, 60 * h], [hdMin(y), y]])),
         bL([`${h}\u00a0h + ${x}\u00a0min + ${y}\u00a0min = `, mcK(f(r[0]), 0), "\u00a0h ", mcK(f(r[1]), 1), "\u00a0min"], "bleu")],
       rappel: `Je vais à ${hdHeure(pile)}, puis à ${hdHeure(ha * 60)}, puis à ${hdHeure(a)}.`, phrase: `${x} + ${y} = ${x + y}, donc ${hdDuree(a - d)}.`,
       etapes: [[`${hdHeure(pile)} → ${hdHeure(ha * 60)} : ? h`, r[0]], [`${x} + ${y} = ? min`, r[1]]], noms: HD_HMIN,
@@ -32362,7 +32378,7 @@
     const [x, y] = [pile - apres, r - pile];
     const faux = [Math.floor(d / 60) + h, d % 60 + m % 60];
     return hdCalcul(niveau, forme, `${hdHeure(d)} + ${enMinutes ? hdMin(m) : hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
-      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], [...(h ? [[`${h}\u00a0h`, 112]] : []), [hdMin(x), h ? 112 : 140], [hdMin(y), h ? 112 : 140]])],
+      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], hdBonds([...(h ? [[`${h}\u00a0h`, 60 * h]] : []), [hdMin(x), x], [hdMin(y), y]]))],
       rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `${m} min, c’est ${x} min et ${y} min.`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
       etapes: [[`${hdHeure(apres)} + ${x} min = ? h`, Math.floor(r / 60)], [`${m % 60} − ${x} = ?`, r % 60]], noms: HD_HMIN,
       brut: faux, code: [9, d, m, enMinutes ? 1 : 0]
@@ -32376,7 +32392,7 @@
     const [x, y] = [avant - pile, pile - r];
     const faux = (Math.floor(d / 60) - h) * 100 + d % 60 - m % 60;
     return hdCalcul(niveau, "du-recule", `${hdHeure(d)} − ${hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
-      blocs: [hdAxe([hdDeuxCases(r), hdHeure(pile), ...(h ? [hdHeure(avant)] : []), hdHeure(d)], [[hdMin(y), h ? 112 : 130], [hdMin(x), h ? 112 : 130], ...(h ? [[`${h}\u00a0h`, 112]] : [])], true)],
+      blocs: [hdAxe([hdDeuxCases(r), hdHeure(pile), ...(h ? [hdHeure(avant)] : []), hdHeure(d)], hdBonds([[hdMin(y), y], [hdMin(x), x], ...(h ? [[`${h}\u00a0h`, 60 * h]] : [])]), true)],
       rappel: h ? "J’enlève l’heure, puis je repasse par l’heure pile." : `J’enlève ${x} min, puis encore ${y} min.`, phrase: `${hdHeure(avant)} − ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} − ${y} min = ${hdHeure(r)}.`,
       etapes: [[`${hdHeure(pile)} − ${y} min = ? h`, Math.floor(r / 60)], [`60 − ${y} = ?`, r % 60]], noms: HD_HMIN,
       cent: [Math.floor(faux / 100), faux % 100], code: [10, d, m], modele: h ? "je recule de plus d’une heure" : "je recule un peu"
@@ -32414,7 +32430,7 @@
     const [h, d] = [Math.floor(c / 100), c % 100];
     const [ecrit, min, rappel] = HD_PARTS[d];
     return hdCalcul(niveau, "dc-virgule", `${f(c / 100)}\u00a0h = ${CASE}\u00a0h ${CASE}\u00a0min`, [h, min], {
-      blocs: [bL([`${f(c / 100)}\u00a0h = ${h}\u00a0h + ${ecrit}\u00a0h`]), bL(["= ", mcK(f(h), 0), "\u00a0h ", mcK(f(min), 1), "\u00a0min"], "bleu")],
+      blocs: [...(d === 10 ? [bL(["0,1\u00a0h = 60\u00a0min ÷ 10"])] : []), bL([`${f(c / 100)}\u00a0h = ${h}\u00a0h + ${ecrit}\u00a0h`]), bL(["= ", mcK(f(h), 0), "\u00a0h ", mcK(f(min), 1), "\u00a0min"], "bleu")],
       rappel, phrase: `${h} h et ${min} min.`, etapes: [[`${f(c / 100)} h : ? h entières`, h], [`${ecrit} h = ? min`, min]], noms: HD_HMIN,
       cent: [h, d % 10 ? d : d / 10], code: [16, c], modele: d === 10 ? "un dixième d’heure" : "des quarts d’heure"
     });
