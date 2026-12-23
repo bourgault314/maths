@@ -2294,21 +2294,27 @@
         const serie = state.serie;
         // (Au téléphone et sur tablette, rien : le zoom du glisse-nombres
         // y appartient à ajusterGlisseTelephone.)
-        if (window.innerWidth < ECHELLE.largeurMin) return;
+        // (« J'apprends » par types : sur tablette aussi.)
+        const parTypes = Boolean(serie && serie.points) && carte.classList.contains("pave-du-type");
+        if (window.innerWidth < ECHELLE.largeurMin && !(parTypes && !state.manip && window.innerWidth > ECHELLE.telephone && !telephoneCouche())) return;
         const image = aide.hidden ? null : aide.querySelector(":scope > svg");
         if (!image || !serie || !state.running
-          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; return; }
+          || !document.body.classList.contains("challenge-playing") || !carte.classList.contains("aide-image")) { aide.style.zoom = ""; aide.style.maxWidth = ""; return; }
         const fenetre = cleFenetre();
         const garde = DESSIN_GRANDI.get(serie);
         // (Lot C3, correctif : « À toi » ne dépasse pas le cadre de son
         // exemple tant qu'on n'a pas répondu.)
         const cible = carte.classList.contains("a-toi-garde") && !state.waitingForContinue ? parseFloat(carte.style.minHeight) || 0 : 0;
         const deborde = () => carte.scrollHeight > carte.clientHeight || (cible > 0 && parseFloat(getComputedStyle(carte).height) > cible + 1);
-        if (garde && garde.index === serie.index && garde.fenetre === fenetre) {
+        // (Par types : la taille gardée ne vaut que pour le même onglet, au même zoom.)
+        const repere = parTypes ? `${serie.points.ici} ${echelleCourante()} ${serie.questions[serie.index].calcul.texte}` : "";
+        if (garde && garde.index === serie.index && garde.fenetre === fenetre && garde.repere === repere) {
           aide.style.zoom = garde.f !== 1 ? String(garde.f) : "";
+          aide.style.maxWidth = garde.largeur;
           if (!deborde()) return;
         }
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         if (deborde()) {
           // Lot C3 (correctif) : à la plus petite échelle, un cadre qui
           // déborde encore (petit écran d'ordinateur, 1366 × 657 : une
@@ -2323,17 +2329,21 @@
             aide.style.zoom = String(f);
           }
           if (f === 1) aide.style.zoom = "";
-          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+          DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
           return;
         }
         // La largeur : celle de la carte, moins ses marges.
         const style = window.getComputedStyle(carte);
         const place = carte.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const largeur = aide.offsetWidth || 1;
+        const largeur = (parTypes ? image.getBoundingClientRect().width / echelleCourante() : aide.offsetWidth) || 1;
         const reserve = carte.classList.contains("sans-retour") ? 48 : 0;
         // La place libre sous le dernier élément visible de la carte, en
         // pixels du cadre (le cadre peut être zoomé).
+        // (« J'apprends » par types : le pavé est posé en bas de la carte ; la
+        // place libre est entre le dessin et lui.)
+        const pave = parTypes ? premierDuPave() : null;
         const libre = () => {
+          if (pave && pave.offsetHeight) return (pave.getBoundingClientRect().top - aide.getBoundingClientRect().bottom) / echelleCourante() - 8;
           const boite = carte.getBoundingClientRect();
           const zoom = boite.height / (carte.offsetHeight || 1) || 1;
           const enfants = [...carte.children].filter(e => e.getClientRects().length && window.getComputedStyle(e).visibility !== "hidden");
@@ -2342,6 +2352,8 @@
         };
         const tient = f => {
           aide.style.zoom = String(f);
+          // (Le cadre du dessin ne dépasse jamais celui de la carte.)
+          if (parTypes) aide.style.maxWidth = `${Math.floor(place / f)}px`;
           return !deborde() && libre() >= reserve + 2;
         };
         let bas = 1;
@@ -2354,7 +2366,8 @@
         } else bas = haut;
         const f = bas > 1.02 ? Math.floor(bas * 100) / 100 : 1;
         aide.style.zoom = f > 1 ? String(f) : "";
-        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f});
+        aide.style.maxWidth = parTypes && f > 1 ? `${Math.floor(place / f)}px` : "";
+        DESSIN_GRANDI.set(serie, {index: serie.index, fenetre, f, repere, largeur: aide.style.maxWidth});
       }
       window.addEventListener("resize", ajusterEchelle);
       // Lot correctif du 29/11 (audit Safari) : à la rotation de l'écran,
@@ -5899,6 +5912,7 @@
         const aide = $("aide");
         aide.replaceChildren();
         aide.style.zoom = "";
+        aide.style.maxWidth = "";
         aide.style.removeProperty("--dessin-h");
         aide.classList.remove("sans-tableau");
         aide.hidden = true;
@@ -7619,6 +7633,9 @@
       }
 
       // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
+      // Dans une phrase, « : » ne commence pas une ligne et « 5 > 4 » ne se
+      // coupe pas.
+      const lier = texte => String(texte).replace(/ ([:;?!»])/g, "\u00a0$1").replace(/ ([<>]) /g, "\u00a0$1\u00a0");
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
@@ -7724,7 +7741,7 @@
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
         const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
-        const dit = auCP ? "" : type.phrase || texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1");
+        const dit = type.phrase || (auCP ? "" : texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1"));
         // (Le dessin écrit déjà la méthode : elle ne se dit pas deux fois.)
         const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
         const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
@@ -7733,7 +7750,7 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          AIDES.ecrireTexte(phrase, dit);
+          AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
@@ -7980,7 +7997,7 @@
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
-        return erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
+        return lier(erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase);
       }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
@@ -12315,10 +12332,14 @@
           return {image: null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
-        const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        let image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        // (Le dessin est rempli : « Le signe du quotient ? » n'est plus une
+        // question ; le 2e carré ne sert que si le premier déborde.)
+        if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
+        if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
-        return {image, texte: auCP ? "" : cause ? cause.texte : CORE.rappelDe(calcul) || ""};
+        return {image, texte: auCP ? "" : cause ? cause.texte : image && CORE.rappelDe(calcul, image.outil) || CORE.rappelDe(calcul) || ""};
       }
       function montrerErreur(serie, suivi, fin, rang, retour) {
         const erreurs = serie.reponses.filter(reponse => !reponse.juste);

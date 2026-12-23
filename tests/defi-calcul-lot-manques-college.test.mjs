@@ -263,6 +263,9 @@ test("chaque calcul : juste (vérificateur indépendant) ; la réponse ne se lit
   assert.equal(v("Arrondi au centième : 2/3 ≈ □", 0.67), true);
   assert.equal(v("4 → 300 ; 6 → □", 450), true);
   assert.equal(v("4 → 300 ; 6 → □", 400), false);
+  assert.equal(v("4 h → 300 L ; 6 h → □ L", 450), true);
+  assert.equal(v("4 h → 300 L ; 6 h → □ L", 400), false);
+  assert.equal(v("4 h → 300 L ; 6 kg → □ L", 450), false);
   assert.equal(v("2/5 de □ = 12", 4.8), false);
   assert.equal(v("25 % de □ = 8", 32), true);
   assert.equal(v("Le plus petit multiple commun de 6 et 8 : □", 48), false);

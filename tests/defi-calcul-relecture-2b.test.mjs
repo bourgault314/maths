@@ -242,10 +242,15 @@ test("les copies pour la page prof, les adresses de cache", async () => {
 
 test("les tables : 8 × 7, c'est « 8 fois 7 » — on compte de 7 en 7 jusqu'à 8 × 7, comme Défi tables (demande du 12/11)", () => {
   // (Lot V2 : les produits sont dans les bases, Table de 2… Table de 10.)
-  ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"].forEach(cle => serie(cle, 60).filter(c => c.forme === "produit" && c.donnees.a > 1 && c.donnees.b > 1).forEach(c => {
+  ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"].forEach(cle => serie(cle, 60).filter(c => c.forme === "produit" && c.donnees.a > 1 && c.donnees.b > 1).forEach(c => {
     const image = CORE.imageDe(c);
     assert.deepEqual([image.outil, image.table, image.cherche], ["bande", c.donnees.b, c.donnees.a], c.texte);
   }));
+  // (Lot « aides du programme » : × 10, au tableau — 6 unités deviennent 6 dizaines.)
+  serie("M4-8", 60).filter(c => c.forme === "produit").forEach(c => {
+    const image = CORE.imageDe(c);
+    assert.deepEqual([image.outil, image.depart, image.p], ["tableau-fleches", c.reponse / 10, 10], c.texte);
+  });
   const CORE_SOURCE = SOURCES.core;
   // (Lot V2 : les leçons de « Tables de 2 à 5 » et « Toutes les tables » partent du nombre manquant.)
   assert.equal(espaces(CORE.niveauDe("M4-1").niveau.apprends.represente.consigne), "Dans 28, combien de fois 4 ?");

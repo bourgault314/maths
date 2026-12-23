@@ -369,6 +369,9 @@
       if (!pave || !pave.getClientRects().length) return 0;
       const dessous = pave.getBoundingClientRect();
       const lui = cadre.getBoundingClientRect();
+      // (Téléphone couché : le pavé est à côté, il ne le recouvre pas ; le
+      // boulier tient alors dans la place du dessin.)
+      if (lui.right <= dessous.left || lui.left >= dessous.right) return Math.max(0, lui.bottom + (trace.textContent ? trace.offsetHeight + 8 : 0) - zone.getBoundingClientRect().bottom);
       if (lui.bottom <= dessous.top || lui.top >= dessous.bottom) return 0;
       return lui.bottom - dessous.top;
     }
@@ -7712,6 +7715,8 @@
     const ecrits = new Set([0, o.fin]);
     if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) ecrits.add(v);
     ecrits.forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="22" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
+    const parUnite = Math.round(1 / o.pas * 1000) / 1000;
+    const enTout = Number.isInteger(parUnite) && parUnite > 1 ? parUnite : 5;
     for (let k = 0; k < n; k += 1) {
       const x1 = gauche + k * pas;
       const x2 = x1 + pas;
@@ -7719,7 +7724,9 @@
       s += `<path d="M${x1 + 2} ${y - 3} Q${(x1 + x2) / 2} ${y - 3 - 2 * haut} ${x2 - 2} ${y - 3}" fill="none" stroke="${fini ? vert : "#0755b8"}" stroke-width="2.4"/>`;
       // (2e relecture de Codex, point 10 : `cacheNumero`, le numéro d'un saut
       // qui écrirait la réponse — 0,75 ÷ 0,25 : le 3e saut — n'est pas écrit.)
-      if (fini && k + 1 !== o.cacheNumero) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
+      // (Trop de sauts : les numéros se touchaient. Un seul par unité, « 4, 8,
+      // 12… », ou de 5 en 5.)
+      if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
     s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
@@ -9285,12 +9292,24 @@
     for (let i = 0; i < t.length; i += 1) {
       const c = t[i];
       courant += c;
-      if (c === "(") { prof += 1; if (t[i - 1] === "√" && !dansRacine) dansRacine = prof; }
+      if (c === "(") {
+        prof += 1;
+        // (Une courte parenthèse de calcul, « (27 + 23) », « (𝑥 + 3) », reste
+        // entière, comme celle d'une racine.)
+        if (!dansRacine && (t[i - 1] === "√" || /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
+      }
       else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
       else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
     }
     if (courant) bouts.push(courant);
-    return bouts;
+    // (« f ′(3) » ne se coupe pas ; un signe passe à la ligne avec la
+    // parenthèse qui le suit.)
+    return bouts.reduce((liste, bout) => {
+      const avant = liste[liste.length - 1];
+      if (avant !== undefined && (bout[0] === "′" || (bout[0] === "(" && /^[×÷+−] $/.test(avant)))) liste[liste.length - 1] += bout;
+      else liste.push(bout);
+      return liste;
+    }, []);
   }
   function t3pCouper(o, l, largeurMax) {
     if (l.vide) {
@@ -9318,7 +9337,7 @@
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
-        const ponctuation = /^[?!:;»]+ *$/.test(b);
+        const ponctuation = /^[?!:;»\]]+ *$/.test(b);
         if (mots.length && (ponctuation || ((k > 0 || !/^ /.test(b)) && !/ $/.test(mots[mots.length - 1].map(x => x.t).join(""))))) mots[mots.length - 1].push(mot);
         else mots.push([mot]);
       });

@@ -2749,7 +2749,9 @@ const neuf = moins => (t, p) => {
   if (!moins && u + v === 10 && n > 10 && a !== 9) return `${fmt(n)}, c’est ${fmt(n - u)} + ${u}.`;
   if ((moins ? u < v : u + v > 9) || a > 90) return p || (moins ? `− ${a}, c’est − ${a - v + 10}, puis + ${10 - v}.` : `+ ${a}, c’est + ${a - v + 10}, puis − ${10 - v}.`);
   if (a === 9 && !moins) return p;
-  return a < 10 ? "Seul le chiffre des unités change." : `${verbe} ${a - v}, puis ${v}.`;
+  if (a < 10) return "Seul le chiffre des unités change.";
+  // (49 − 29 : « J'enlève 20 » écrirait la réponse.)
+  return moins && n - a === a - v ? "J’enlève les dizaines, puis les unités." : `${verbe} ${a - v}, puis ${v}.`;
 };
 // Lot « les étoiles qui manquent » (23/12/2026) : le nom des parts, et les
 // phrases des étoiles neuves, d'après le calcul posé.
@@ -2799,11 +2801,13 @@ const AJUSTER = {
   "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false), "A5-6": t => neuf(false)(t, null),
   "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
   // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
-  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
+  "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
   "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
+  // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)
+  "C5-2": (t, p) => { const m = t.match(/^(\d+)² − (\d+)²/); return m ? `Différence de deux carrés : (${m[1]} − ${m[2]}) × (${m[1]} + ${m[2]}).` : p; },
   "A3-3": t => { const [a] = lireNombres(t), rond = parRangRond(t, false); return rond && a >= 100 && lireNombres(t)[1] % 100 === 0
     ? `${fmt(a)}, c’est ${H.pl(H.nc(a), "centaine", "centaines")}${a % 100 ? ` et ${H.pl(a % 100, "unité", "unités")}` : ""}. ${rond}`
     : rond && `${fmt(a)}, c’est ${H.pl(H.nd(a), "dizaine", "dizaines")}${a % 10 ? ` et ${H.pl(a % 10, "unité", "unités")}` : ""}. ${rond}`; },
@@ -2899,7 +2903,7 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
-const SELON_LE_CALCUL = new Set(["A5-2", "A5-3", "A5-4", "A5-6", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A5-6", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
 const RAPPELS_METHODE = {};
 for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.

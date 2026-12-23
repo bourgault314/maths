@@ -37,7 +37,7 @@
     ],
     "A1-3": [
       {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
-      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3},
+      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."},
       {n: 3, nom: "Trouver ce qu’on enlève", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2}
     ],
     // Lot « les étoiles qui manquent » (23/12/2026) : noms et phrases de la
@@ -207,6 +207,9 @@
       {n: 1, nom: "÷ 0,1", axes: ["sorte 1"], exemple: "2,7 ÷ 0,1 = □", graine: 1},
       {n: 2, nom: "÷ 0,5", axes: ["sorte 0"]},
       {n: 3, nom: "÷ 0,25", axes: ["sorte 2"], exemple: "1,5 ÷ 0,25 = □", graine: 1}
+    ],
+    "D6-1": [
+      {n: 1, nom: "", axes: null, exemple: "4,5 + 1,2 = □", graine: 2, phrase: "Les unités : 4 + 1. Les dixièmes, dans le carré : 5 + 2."}
     ],
     "D14-2": [
       {n: 1, nom: "Ajouter", axes: ["sorte 0"]},
