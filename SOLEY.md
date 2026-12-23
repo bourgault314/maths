@@ -2615,4 +2615,15 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
   calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
   dessin invisible (opacité 0) hors animation, retards d'animation à 0.
+- 23/12/2026 (carte, les petits films) : idées de Gwenael. CIEL : vraie Voie lactée et 1 300 vraies étoiles
+  autour du pôle Sud (`ciel-austral.js`, FABRIQUÉ par generer-ciel.py depuis d3-celestial, licence BSD-3 ;
+  `voute` dans ui.js), un tour en 10 minutes, bords arrondis pour rester un dessin ; pas de Croix du Sud
+  (son choix). MAFATE : cases en tôle (`caseTole`), jardins. CANNE : film de la coupe (scènes `coupe-a/b`,
+  100 s : on coupe, on charge le cachalot, il part, ça repousse) ; la frange du carreau filmé est `inverse`
+  (cachée pendant la scène). LAGON : file de barques (80 s, le pêcheur remonte un poisson), plage habitée,
+  filaos à la lisière. MARCHÉ : boucle de 120 s (glacier, maloya, kitesurf, crêpes), vendeurs. FORÊT :
+  tamarins des Hauts, fanjans, papangue mâle, tec-tec, oiseau la vierge, oiseaux blancs. VOLCAN :
+  randonneurs vers le Formica Leo, Pas de Bellecombe animé. SOLEILS : ULM au lieu du paille-en-queue.
+  Les mouvements longs sont FABRIQUÉS par generer-films.py (bloc « films » de soley.css). Les deux scripts
+  sont dans les fichiers du projet, soley-audit/retouches/decors-vivants/.
 - (à compléter à chaque session)

@@ -287,7 +287,7 @@ function decorMontee(){
     p.forEach(([x,y,r,c],i)=>{
       const m=et[i][2];
       if(m<1.9)TW[i%3]+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r*3.4)}" fill="url(#mt-lueur-${c===ORANGE?'o':c===BLEU?'b':'c'})"/>`;
-      if(m<1.2)t+=`<path d="M${n(x-r*3.4)} ${n(y)}H${n(x+r*3.4)}M${n(x)} ${n(y-r*3.4)}V${n(y+r*3.4)}" stroke="${c}" stroke-width=".7" stroke-linecap="round" opacity=".75"/>`;
+      if(m<2)t+=`<path d="M${n(x)} ${n(y-r*2.6)}Q${n(x+r*.35)} ${n(y-r*.35)} ${n(x+r*2.6)} ${n(y)}Q${n(x+r*.35)} ${n(y+r*.35)} ${n(x)} ${n(y+r*2.6)}Q${n(x-r*.35)} ${n(y+r*.35)} ${n(x-r*2.6)} ${n(y)}Q${n(x-r*.35)} ${n(y-r*.35)} ${n(x)} ${n(y-r*2.6)}Z" fill="${c}"/>`;     /* une étoile dessinée, à quatre branches */
       t+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${c}"/>`;
     });
     if(nom){const m=[0,1].map(k=>p.reduce((q,e)=>q+e[k],0)/p.length);NOMS.push([m[0]+lx,m[1]+ly,nom]);}
@@ -313,11 +313,11 @@ function decorMontee(){
   const dessinCiel=()=>{
     const rnd=tirage(431);
     let c='';
-    /* la vraie Voie lactée et 2 000 vraies étoiles (catalogues : voir ciel-austral.js), chaque
+    /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
     const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:[],etoiles:[]}:CIEL_AUSTRAL;
-    Z.voie.forEach((d,k)=>{c+=`<path d="${d}" fill="${['#8f86e0','#a79cf0','#b9adf5','#d9c8f4','#f6e2ee'][k]}" fill-rule="evenodd" opacity="${[.15,.16,.17,.2,.26][k]}"/>`;});
-    Z.etoiles.forEach((d,k)=>{c+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[.9,1.3,1.9,2.7,3.6][k]}" stroke-linecap="round" opacity="${[.5,.62,.75,.88,.95][k]}"/>`;});
+    Z.voie.forEach((d,k)=>{c+=`<path d="${d}" fill="${['#8f86e0','#a79cf0','#b9adf5','#d9c8f4','#f6e2ee'][k]}" fill-rule="evenodd" opacity="${[.2,.2,.2,.26,.34][k]}"/>`;});
+    Z.etoiles.forEach((d,k)=>{c+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[1.3,1.9,2.6,3.4,4.4][k]}" stroke-linecap="round" opacity="${[.5,.65,.8,.92,1][k]}"/>`;});
     for(let k=0;k<54;k++){const r=30+Math.sqrt(rnd())*440,a=rnd()*6.283;TW[k%3]+=`<circle cx="${n(r*Math.cos(a))}" cy="${n(r*Math.sin(a))}" r="${n(.9+rnd()*.8)}" fill="#fff6dc"/>`;}
     /* les deux Nuages de Magellan, deux galaxies voisines qu'on ne voit guère qu'au sud de l'équateur */
     plusDefs+=`<radialGradient id="mt-galaxie"><stop offset="0" stop-color="#eee9ff" stop-opacity=".6"/><stop offset=".5" stop-color="#d9d2ff" stop-opacity=".24"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></radialGradient>`;
@@ -330,9 +330,9 @@ function decorMontee(){
     c+=figure(GRUE,[[0,1],[1,2],[2,3],[3,4],[1,5]],'LA GRUE',0,-34);
     c+=figure(ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',20,-60);
     c+=figure(SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',0,36);
-    c+=figure([[1.6286,-57.237,.5,BLEU]],[],'ACHERNAR',0,14)+figure([[20.4275,-56.735,1.9,BLEU],[22.9608,-29.622,1.2]],[],'',0,0);
-    /* un tour en 5 minutes (le vrai ciel met 24 h) ; les noms tournent à l'envers pour rester droits */
-    const T=300;
+    c+=figure([[1.6286,-57.237,.5,BLEU]],[],'ACHERNAR',0,24)+figure([[20.4275,-56.735,1.9,BLEU],[22.9608,-29.622,1.2]],[],'',0,0);
+    /* un tour en 10 minutes (Gwenael : « plus doucement ») ; le vrai ciel met 24 h ; les noms tournent à l'envers pour rester droits */
+    const T=600;
     c+=scintille()+NOMS.map(([x,y,t])=>`<g transform="translate(${n(x)} ${n(y)})"><g${an('mt-tourne',T,0,';animation-direction:reverse;animation-timing-function:linear')}><text text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text></g></g>`).join('');
     let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`+
       `<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden"><g transform="translate(${AP})"><g${an('mt-voute',T,0)}>${c}</g></g></svg>`;
@@ -1054,8 +1054,8 @@ function decorMontee(){
     plusDefs+=`<g id="mt-tamg"><path d="M-3 0Q-5-5-1-9Q7-15 17-17Q10-22 9-30Q8-35 4-39L6-40Q11-36 12.500-30Q14-22 22-20Q30-22 34-31L36-30.500Q33-19 25-15Q12-12 5-6Q3-3 4 0Z" fill="#a5927c" stroke="#4b3a30" stroke-width=".9" stroke-linejoin="round"/><path d="M12.500-29Q17-34 22-36M10-26Q4-29-1-28M24-19Q32-19 38-22" fill="none" stroke="#8a7763" stroke-width="2" stroke-linecap="round"/>`+
       `<path d="M-1-8.600Q7-15 17-17Q22-19 25-19" fill="none" stroke="#6fa04a" stroke-width="2.200" stroke-linecap="round"/><path d="M9.400-28Q9.600-22 14-18.600" fill="none" stroke="#7fb255" stroke-width="1.200" stroke-linecap="round"/><path d="M8-12q.6 3-.4 5M13-14.500q.8 3-.2 5.600M19-15.600q1 3 0 5M28-17.400q.8 3 0 4.600M2-28q.6 2.600-.4 4.600M32-20q.6 2 0 4" fill="none" stroke="#c9d8a8" stroke-width="1.200" stroke-linecap="round"/>`+
       `<g fill="#3f7360"><ellipse cx="3" cy="-41" rx="12" ry="4.600"/><ellipse cx="22" cy="-38" rx="11" ry="4.400"/><ellipse cx="37" cy="-33" rx="11" ry="4.400"/><ellipse cx="-4" cy="-30" rx="8" ry="3.200"/><ellipse cx="41" cy="-23" rx="7.600" ry="3"/><ellipse cx="13" cy="-46" rx="9" ry="3.600"/></g><g fill="#7fae8a"><ellipse cx="1" cy="-42.600" rx="8.600" ry="2.400"/><ellipse cx="20" cy="-39.600" rx="7.800" ry="2.300"/><ellipse cx="35" cy="-34.600" rx="7.800" ry="2.300"/><ellipse cx="-5" cy="-31" rx="5.400" ry="1.600"/><ellipse cx="40" cy="-24" rx="5" ry="1.500"/><ellipse cx="12" cy="-47.200" rx="6" ry="1.800"/></g>`+
-      `<path d="M-4-42h.1M4-44h.1M16-40h.1M24-41h.1M32-35h.1M40-34h.1M10-48h.1M-7-31h.1M43-24h.1M28-37h.1" stroke="#f6e58a" stroke-width="1.900" stroke-linecap="round"/></g>`;
-    const fanjan=(x,y,e,a,cl)=>`<g transform="translate(${x} ${y}) scale(${e})"><use href="#mt-fjt"/><g transform="translate(0 -35)"><g${an('a-ondule',5.5,a,'',cl)}><use href="#mt-fjc"/></g></g></g>`;
+      `<path d="M-4-42h.1M4-44h.1M16-40h.1M24-41h.1M32-35h.1M40-34h.1M10-48h.1M-7-31h.1M43-24h.1M28-37h.1" stroke="#f6e58a" stroke-width="1.900" stroke-linecap="round"/><path d="M-13 3a6 5 0 0 1 9-4a7 6 0 0 1 12 0a6 5 0 0 1 9 4Z" fill="#2c6b3a"/><path d="M-10 .6a5 3 0 0 1 7-1.600M1-2a5 3 0 0 1 7 1.400" fill="none" stroke="#5aa552" stroke-width="1.600" stroke-linecap="round"/></g>`;
+    const fanjan=(x,y,e,a,cl)=>`<g transform="translate(${x} ${y}) scale(${e})"><use href="#mt-fjt"/><path d="M-11 3a5 5 0 0 1 8-4a6 5 0 0 1 9 1a5 4 0 0 1 6 3Z" fill="#2c6b3a"/><g transform="translate(0 -35)"><g${an('a-ondule',5.5,a,'',cl)}><use href="#mt-fjc"/></g></g></g>`;
     const T=(x,y,e,m)=>`<use href="#mt-tamg" transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"/>`;
     s+=T(112,1212,.8,1)+T(338,1288,1.15,1)+T(-170,1290,1.1,1)+T(-420,1240,1,-1)+T(-640,1290,1.2,1)+T(500,1240,1,-1)+T(640,1288,1.2,1)+T(850,1250,1,1)+T(1080,1290,1.1,-1);
     A+=fanjan(92,1236,.72,0,'')+fanjan(322,1236,.8,2,'')+fanjan(-90,1238,.9,1,' aile')+fanjan(560,1292,1,3,' aile');
@@ -1476,7 +1476,7 @@ function decorMontee(){
       for(const [bx,by] of B0)for(let k=0;k<11;k++){const u=(q()-.5)*2, L=5+q()*6;const d=`M${n(bx+u*2)} ${n(by-q()*2)}q${n(u*5)} -1.5 ${n(u*7)} ${n(L)}`;if(k%3)A+=d;else B+=d;}
       return `<g transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"><ellipse cx="3" cy=".6" rx="15" ry="2" fill="#b99c62" opacity=".5"/><path d="M-5 .6Q-1-1.4-.6-5M0 1Q.6-2 .4-6M6 .8Q2-1 1-5" fill="none" stroke="#7d7266" stroke-width="1.5" stroke-linecap="round"/>`+
         `<path d="M0-3Q3-14 1-22Q0-32-8-39M1.6-20Q5-30 11-37M-1-28Q3-36 4-46M4-27Q12-28 17-32M-3-33Q-9-32-14-34" fill="none" stroke="#8a7f73" stroke-width="2.4" stroke-linecap="round"/><path d="M-1-3Q2-14 0-21" fill="none" stroke="#a79c8f" stroke-width=".9"/>`+
-        `<g${an('mt-vent',7,graine%5,'',aile(x-20,x+20))} fill="none" stroke-linecap="round"><path d="${A}" stroke="#4d7a52" stroke-width="1.1"/><path d="${B}" stroke="#86ab6c" stroke-width=".9"/></g></g>`;};
+        `<g fill="none" stroke-linecap="round"><path d="${A}" stroke="#4d7a52" stroke-width="1.1"/><path d="${B}" stroke="#86ab6c" stroke-width=".9"/></g></g>`;};
     for(const [x,y,e,m,g] of [[22,1808,1.05,1,5],[262,1806,.95,-1,12],[372,1808,1.1,1,23],[-150,1807,1.1,1,31],[-380,1808,1,-1,44],[-620,1807,1.1,1,52],[500,1807,1,-1,61],[720,1808,1.1,1,72],[960,1807,1,-1,83]])s+=filao(x,y,e,m,g);
     const parasol=(x,y,a,b)=>`<ellipse cx="${x+5}" cy="${y+.6}" rx="11" ry="2" fill="#b99c62" opacity=".55"/><path d="M${x} ${y}L${x+1.6} ${y-17}" stroke="#8a6a3a" stroke-width="1" stroke-linecap="round"/><g transform="translate(${x+1.6} ${y-17}) rotate(6)"><path d="M-11 3Q-9-6 0-6.4Q9-6 11 3Q8.2 1.4 5.6 3Q2.8 1.4 0 3Q-2.8 1.4-5.6 3Q-8.2 1.4-11 3Z" fill="${a}" stroke="#3a1d12" stroke-width=".6" stroke-linejoin="round"/><path d="M-5.6 3Q-5.4-4 0-6.4Q-1.4-2 0 3Q-2.8 1.4-5.6 3ZM5.6 3Q5.4-4 0-6.4Q8.6-5.6 11 3Q8.2 1.4 5.6 3Z" fill="${b}"/><circle cy="-6.8" r=".8" fill="#3a1d12"/></g>`;
     /* allongé sur sa serviette (vu de côté), assis face à la mer, l'enfant et son château de sable */
@@ -1504,10 +1504,12 @@ function decorMontee(){
       s+=R.map((d,i)=>`<path d="${d}" fill="none" stroke="#f4ffff" stroke-width="1.6" stroke-linecap="round"${an('mt-scintille',[3.2,3.9,4.6][i],[0,1.3,2.6][i])}/>`).join('');}
     /* les baigneurs, près du bord : la tête et les épaules sortent de l'eau, ils bougent avec elle ; un
        nageur au tuba, et une bouée d'enfant */
-    const baigneur=(x,y,p,mail,k)=>`<g transform="translate(${x} ${y})"><ellipse cy="1.2" rx="6.4" ry="1.5" fill="#f4ffff" opacity=".55"/><g${an('mt-tangue',4+k%3*.7,k%4,'',aile(x-8,x+8))}>`+
+    const baigneur=(x,y,p,mail,k)=>`<g transform="translate(${x} ${y})"><ellipse cy="1.2" rx="6.4" ry="1.5" fill="#f4ffff" opacity=".55"/><g>`+
       (k%3===2?`<path d="M-7 .4Q-2-1.8 3.4 .2" fill="none" stroke="${mail}" stroke-width="2" stroke-linecap="round"/><circle cx="4.6" cy="-.4" r="1.8" fill="${p}"/><path d="M5.8 .2h1.4M3.6-1.6L2.8-4.6" stroke="#ff8a2a" stroke-width=".9" stroke-linecap="round"/>`:
       `<path d="M-3 .8Q-2.6-2.4 0-2.6Q2.6-2.4 3 .8Z" fill="${k%3?mail:p}"/><path d="M-2.4-1.4L-5.6 ${k%3?-4.6:.2}M2.4-1.4L5.6 .2" stroke="${p}" stroke-width="1.2" stroke-linecap="round"/><circle cy="-4.6" r="1.9" fill="${p}"/><path d="M-1.9-4.9a1.9 1.9 0 0 1 3.8 0Z" fill="#2b2230"/>`+(k%3===1?`<ellipse cy=".4" rx="4.6" ry="1.7" fill="none" stroke="#ff5a8c" stroke-width="1.6"/>`:''))+'</g></g>';
-    [[84,1866],[222,1862],[240,1868],[338,1864],[-60,1864],[-230,1868],[-480,1864],[470,1866],[640,1864],[840,1868],[1030,1864]].forEach(([x,y],k)=>{s+=baigneur(x,y,['#c98d5e','#8a5a3a','#e9b58c','#5e3a24'][k%4],['#ff5a4d','#2f7fd0','#7a4ab8'][k%3],k);});
+    const BAIN=['',''];                       /* deux groupes seulement : deux calques */
+    [[84,1866],[222,1862],[240,1868],[338,1864],[-60,1864],[-230,1868],[-480,1864],[470,1866],[640,1864],[840,1868],[1030,1864]].forEach(([x,y],k)=>{BAIN[k%2]+=baigneur(x,y,['#c98d5e','#8a5a3a','#e9b58c','#5e3a24'][k%4],['#ff5a4d','#2f7fd0','#7a4ab8'][k%3],k);});
+    s+=BAIN.map((d,i)=>`<g${an('mt-houle',[4.4,5.2][i],i*2)}>${d}</g>`).join('');
     /* LES BARQUES (Gwenael, 23/12/2026 : « est-ce que les pêcheurs pourraient avancer, remonter un poisson
        quelque part, disparaître à gauche et réapparaître à droite ? »). Une file de barques espacées de
        707, tirées ensemble : en 80 s elles avancent d'un cran, donc la boucle ne se voit pas. À mi-chemin

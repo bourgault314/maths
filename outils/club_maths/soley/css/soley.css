@@ -220,6 +220,7 @@
   .anim.mt-film{animation-duration:100s;} .anim.mt-peche{animation-duration:80s;}
   .anim.mt-scene{animation-duration:120s;transform-box:fill-box;transform-origin:50% 50%;} .anim.mt-danse{animation-name:mt-danse;transform-box:fill-box;transform-origin:50% 0;}
   @keyframes mt-danse{0%,100%{transform:scaleX(.8) skewX(9deg)}50%{transform:scaleX(1.25) skewX(-9deg)}}
+  .anim.mt-houle{animation-name:mt-houle;} @keyframes mt-houle{0%,100%{transform:translate(-1.5px,-.8px)}50%{transform:translate(1.5px,1px)}}
   .anim.mt-flane{animation-name:mt-flane;} .anim.mt-saute{animation-name:mt-saute;} .anim.mt-flash{animation-name:mt-flash;} .anim.mt-hoche{animation-name:mt-hoche;transform-box:fill-box;transform-origin:0 50%;} .anim.mt-rando{animation-name:mt-rando;}
   .anim.mt-carre{animation-duration:100s;transform-box:fill-box;transform-origin:0 100%;}
   .anim.mt-sabre{animation-name:mt-sabre;transform-origin:0 0;}
