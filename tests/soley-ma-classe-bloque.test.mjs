@@ -147,7 +147,7 @@ test("la fiche : bloqué (« Bloque sur », « Voir ce niveau », fruits, pièce
   assert.match(texte, /Monde en cours/);
   assert.match(texte, /Points de cours vus/);
   assert.match(texte, /Le demi · /);
-  assert.match(texte, / pièces? \(solution : \d+\)/);
+  assert.match(texte, / pièces? \((solution|avec tous les fruits) : \d+\)/);
   const liens = fiche.tous(n => n.tagName === "A");
   assert.equal(liens.length, 1);
   assert.equal(liens[0].getAttribute("href"), SOLEY.lienDuNiveau(COINCE));

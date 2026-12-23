@@ -64,3 +64,17 @@ test("les prénoms des deux cartes repliées partent avec la classe et à la dé
   for (const id of ["lc-aider-noms", "lc-feliciter-noms"]) assert.ok(page.split(`"${id}"`).length >= 3, id);
   assert.match(page, /<details class="carte lc-carte" id="lc-aider">\s*<summary>/);
 });
+
+test("l'onglet choisi prend la couleur de son appli : chacune a la sienne et son dessin, et le texte se lit (4,5 au moins)", () => {
+  const luminance = hex => {
+    const [r, v, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4));
+    return .2126 * r + .7152 * v + .0722 * b;
+  };
+  for (const cle of [...TOUT, "cours"]) {
+    const regle = new RegExp(`\\[data-appli="${cle}"\\], \\[data-onglet="${cle}"\\] \\{ --appli: (#[0-9a-f]{6});(?: --sur-appli: (#[0-9a-f]{6});)? --dessin: url\\("\\.\\./images/menu/([a-z-]+)\\.webp`).exec(page);
+    assert.ok(regle, cle);
+    const [clair, fonce] = [luminance(regle[1]), luminance(regle[2] || "#ffffff")].sort((a, b) => b - a);
+    assert.ok((clair + .05) / (fonce + .05) >= 4.5, cle);
+    assert.ok(readFileSync(new URL(`../_serveur/public/images/menu/${regle[3]}.webp`, import.meta.url)).length > 0);
+  }
+});
