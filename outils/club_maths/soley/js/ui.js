@@ -1093,7 +1093,7 @@ function decorMontee(){
        toutes simples). Façade de couleur, toit à quatre pans et ses lambrequins blancs, porte au
        milieu entre deux fenêtres à volets, soubassement de pierre ; la rose rappelle la Villa Soledad.
        (x, y = coin du mur, comme avant ; c = toit, m = mur, v = volets) */
-    const caze=(x,y,c,m='#f0e3cd',v='#2f7fd0')=>`<g transform="translate(${x+6.5} ${y+8})"><rect x="-8.6" y="-9" width="17.2" height="9" fill="${m}" stroke="#3a1d12" stroke-width=".8"/><path d="M-8.6-.6H8.6" stroke="#8a7b6b" stroke-width="1.2"/>`+
+    const caze=(x,y,c,m='#f0e3cd',v='#2f7fd0')=>`<g transform="translate(${x+6.5} ${y+8}) scale(.62)"><rect x="-8.6" y="-9" width="17.2" height="9" fill="${m}" stroke="#3a1d12" stroke-width=".8"/><path d="M-8.6-.6H8.6" stroke="#8a7b6b" stroke-width="1.2"/>`+
       `<rect x="-1.4" y="-6" width="2.8" height="6" fill="${v}" stroke="#3a1d12" stroke-width=".4"/><path d="M-5.9-5.6h2v3h-2ZM3.9-5.6h2v3h-2Z" fill="#33424f"/><path d="M-6.6-5.8v3.4M-3.2-5.8v3.4M3.2-5.8v3.4M6.6-5.8v3.4" stroke="${v}" stroke-width="1.2"/>`+
       `<path d="M-10.4-8.4L-6.2-14.4H6.2L10.4-8.4Z" fill="${c}" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M6.2-14.4L10.4-8.4H4.6L3-14.4Z" fill="#000" opacity=".16"/><path d="M-6.4-14.4H6.4" stroke="#fff" stroke-width=".5" opacity=".6"/>`+
       `<path d="M-10-8.2H10${'q-1 2-2 0'.repeat(10)}Z" fill="#fff" stroke="#3a1d12" stroke-width=".3"/></g>`;
