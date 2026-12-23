@@ -9774,6 +9774,26 @@
   // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
   // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1
   // ensemble, la paire nulle entourée (« = 0 »). La taille ne change pas.
+  function litDeuxRangs(o, groupes, {pas, tl, hx, orange}) {
+    const W = Math.max(...groupes.map(g => g.length * pas + 30), litLargeur(litLigne({}, o.ligne), 21) + 24);
+    let y = 10;
+    let s = "";
+    groupes.forEach(g => {
+      const h = g[0].x ? hx : tl;
+      const debut = (W - g.length * pas + pas - tl) / 2;
+      const nulles = g.some(t => t.debut);
+      g.forEach((t, i) => {
+        const x = debut + i * pas;
+        s += t.x ? litTuile(x, y, tl, h, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y, tl, h, t.neg ? "−1" : "1", t.neg, 13);
+        if (t.debut) s += `<rect x="${x - 2}" y="${y - 4}" width="${pas + tl + 4}" height="${h + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
+          + `<text x="${x + (pas + tl) / 2}" y="${y + h + 22}" text-anchor="middle" font-size="16" font-weight="800" fill="${orange}">= 0</text>`;
+      });
+      y += h + (nulles ? 36 : 18);
+    });
+    const yl = y + 18;
+    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
   function litRangee(o) {
     const {bleu, orange} = EQUATION;
     const pas = 30;
@@ -9802,6 +9822,9 @@
       groupes = [xs, etape === 1 ? uns : apparier(uns)];
     }
     const ecart = 22;
+    // (`deuxRangs` : les 𝑥 sur une rangée, les 1 dessous — des tuiles plus
+    // grandes au téléphone.)
+    if (o.deuxRangs) return litDeuxRangs(o, groupes.filter(g => g.length), {pas, tl, hx, orange});
     const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
     // (La largeur au plus juste : au téléphone, le dessin prend la place.)
     // (La même largeur à chaque étape : l'écart des deux groupes compte
@@ -9849,12 +9872,12 @@
     const x0 = (W - L) / 2 + 18;
     const y0 = h + 12;
     const dev = o.mode === "developper";
-    const xsVus = dev ? litTrouve(o, "c0") : litTrouve(o, "h0");
-    const unsVus = dev ? litTrouve(o, "c1") : litTrouve(o, "h1");
+    const xsVus = dev ? o.plein || litTrouve(o, "c0") : litTrouve(o, "h0");
+    const unsVus = dev ? o.plein || litTrouve(o, "c1") : litTrouve(o, "h1");
     let s = "";
     // Le bord du haut.
     let x = x0;
-    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, LETTRE_X, false, 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
+    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, o.xNeg ? `−${LETTRE_X}` : LETTRE_X, Boolean(o.xNeg), 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
     for (let i = 0; i < nb; i += 1) { s += dev || unsVus ? litTuile(x, y0 - h - 6, u1, h, neg ? "−1" : "1", neg, 12) : litVide(x, y0 - h - 6, u1, h); x += u1; }
     // Le bord de gauche : k (lot 4e-B2 : un k négatif, des tuiles −1 ; les
     // tuiles de l'intérieur sont RETOURNÉES, rouge pour vert — le bouton
@@ -9865,7 +9888,7 @@
     // L'intérieur.
     for (let j = 0; j < nk; j += 1) {
       x = x0;
-      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, kNeg ? `−${LETTRE_X}` : LETTRE_X, kNeg, 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
+      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, kNeg !== Boolean(o.xNeg) ? `−${LETTRE_X}` : LETTRE_X, kNeg !== Boolean(o.xNeg), 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
       for (let i = 0; i < nb; i += 1) { s += !dev || unsVus ? litTuile(x, y0 + j * h, u1, h, neg !== kNeg ? "−1" : "1", neg !== kNeg, 12) : litVide(x, y0 + j * h, u1, h); x += u1; }
     }
     // La croix du tableau.
@@ -9895,7 +9918,7 @@
     }
     if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
-    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
+    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.xNeg ? "−" : ""}${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
 
   // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le

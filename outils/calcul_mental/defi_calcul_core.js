@@ -12673,7 +12673,12 @@
     // les fractions trop grandes pour la barre (lot « couverture »). Lot
     // « décomposition » : ni une décomposition en deux cases — J'apprends la
     // joue en étapes d'une case (le multiple, l'entier, le reste).
-    manipulation: calcul => (calcul.lu.entre || enPlusieursCases(calcul) || !f5SurLaBarre(calcul) ? null : fracManipulation(calcul)),
+    // (23/12/2026 : les bandes reviennent dans « Entier et reste », F5-1 —
+    // elles se touchent pour la `vue`, « 17/5 = 3 + □/5 ».)
+    manipulation: calcul => {
+      const vue = calcul.niveau === 1 && enPlusieursCases(calcul) ? calcul.vue : null;
+      return calcul.lu.entre || (enPlusieursCases(calcul) && !vue) || !f5SurLaBarre(calcul) ? null : fracManipulation(vue || calcul);
+    },
     niveaux: [
       {
         n: 1, titre: "décomposer", nom: "Fraction : entier et reste", palier: 4, type: "P",
@@ -37354,7 +37359,49 @@
   const fRel = image => Object.freeze(Object.assign({}, image, {masque: true, etape: 1, aide: true}));
   const fEntier = x => Math.abs(x - Math.round(x)) < 1e-9;
   const fDeuxDecimales = v => fEntier(v * 100);
+  // Remis le 23/12/2026 (demande de Gwenaël : aucune aide supprimée) : des
+  // dessins qui ne servaient plus que dans l'ancienne leçon, chacun son
+  // onglet dans « J'apprends ».
+  // Les tuiles du calcul littéral : réduire, les 𝑥 sur une rangée, les 1 sur
+  // une autre, une tuile et son opposée entourées ; développer, le rectangle
+  // tout rempli (je compte les 𝑥, puis les 1 ; `xNeg` : 5(4 − 3𝑥), des
+  // tuiles −𝑥) ; factoriser, les bords à
+  // trouver. `montre` : la réponse écrite. Seulement les nombres dont les
+  // tuiles restent lisibles au téléphone.
+  const TUILES_PAR_RANGEE = 14;
+  const fTuiles = (calcul, montre = false) => {
+    const reduire = calcul.module === "L2" && (calcul.niveau === 1 || calcul.niveau === 6);
+    const l = calcul.l2 || calcul.b2;
+    if (!l) return null;
+    const ordre = calcul.l2 ? l2Ordre(calcul) : l.ordre;
+    const commun = {masque: !montre, trouves: Object.freeze(montre ? ordre.slice() : []), etape: 2, donne: montre};
+    if (reduire) {
+      const compte = famille => l.termes.filter(t => Boolean(t.x) === famille).reduce((somme, t) => somme + (t.x || t.n), 0);
+      const xs = compte(true);
+      const uns = compte(false);
+      if (!fEntier(xs) || !fEntier(uns) || l.termes.some(t => !fEntier(t.x || t.n)) || Math.max(xs, uns) > TUILES_PAR_RANGEE) return null;
+      const image = calcul.l2 ? l2Tuiles(calcul, 0) : l26Tuiles(calcul, 0);
+      const ligne = calcul.l2 && l.n === null ? {ligne: fige([`${l.expression} = `, morceau("x", l.ax), X])} : {};
+      return Object.freeze(Object.assign({}, image, commun, ligne, {pairesX: true, deuxRangs: true}));
+    }
+    if (l.facteur || l.dec) return null;
+    const image = calcul.l2 ? l2Tuiles(calcul, 0) : l25Tuiles(calcul, 0);
+    if (![image.k, image.a, image.b].every(fEntier) || Math.abs(image.k) > 6 || image.a * 56 + Math.abs(image.b) * 29 > 430) return null;
+    return Object.freeze(Object.assign({}, image, commun, {plein: true}, calcul.forme === "dn-bx" ? {xNeg: true} : {}));
+  };
   const AUTRES_FACONS = {
+    "L2": c => [fTuiles(c)],
+    // Les taches : la même quantité de chaque côté.
+    "E1-2": c => [Object.assign({}, e1xSplat(c, 0), {nom: "Taches"})],
+    // La table de 10 : la bande, de 10 en 10, à côté des dizaines.
+    "M4-8": c => (c.forme === "produit" && c.donnees.a !== 1 && c.donnees.b !== 1 && c.donnees.p > 0 && c.donnees.p <= 100
+      ? [m4Remplir(10, c.donnees.p / 10, m4Depart(c.donnees.p / 10), M4_REPERES).dessins[0]] : []),
+    // Les dixièmes, les centièmes : le tableau des rangs.
+    "F1-1": c => [f1Tableau(c, false)],
+    // Les dizaines fois un décimal : je compte dans le rang.
+    "D11-2": c => [rangAide(c)],
+    // 175 % = 175/100 : les carrés de 100.
+    "P1-2": c => (c.p1.a <= 200 ? [Object.assign(d1Carre(c.p1.a / 100), {places: 2})] : []),
     // CP : 14 − 5 sur la droite (par 10) ; les deux barres (14 en haut ; en
     // bas, 5 et ce qui reste).
     "A1-3": c => (c.forme === "difference" && c.donnees.n > 10
@@ -37452,6 +37499,7 @@
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
+    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
   });
   const FACONS_MAX = 3;
@@ -37469,16 +37517,24 @@
     if (!cle) return [];
     const premiere = aideDe(calcul);
     if (!premiere) return [];
-    const vus = new Set([m10Sachets(calcul) ? "sachets" : outilDe(premiere)]);
+    // (Le calcul littéral : le tableau et les tuiles ont le même outil, c'est
+    // la sorte qui les distingue.)
+    const dessinDe = image => (image.outil === "litteral" ? `litteral:${image.sorte}` : outilDe(image));
+    const vus = new Set([m10Sachets(calcul) ? "sachets" : dessinDe(premiere)]);
     let autres;
     try { autres = AUTRES_FACONS[cle](calcul); } catch (e) { return []; }
-    return Object.freeze(autres.filter(a => a && !vus.has(a.outil) && vus.add(a.outil)).slice(0, FACONS_MAX - 1).map(a => Object.freeze(a)));
+    return Object.freeze(autres.filter(a => a && !vus.has(dessinDe(a)) && vus.add(dessinDe(a))).slice(0, FACONS_MAX - 1).map(a => Object.freeze(a)));
   }
 
   // La même autre façon, réponse montrée (la correction d'un calcul raté,
   // dans le dessin où l'élève a travaillé).
   function imageDeFacon(calcul, facon) {
     if (!calcul || !facon) return null;
+    if (facon.outil === "litteral" && (facon.plein || facon.deuxRangs)) return fTuiles(calcul, true);
+    if (facon.outil === "equation" && facon.sorte === "splat") return e1xSplat(calcul, 2, {donne: true});
+    if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
+    if (facon.outil === "tableau-rang" && calcul.module === "D11") return Object.freeze(rangImage(calcul));
+    if (facon.outil === "bande" && calcul.module === "M4") return Object.freeze({outil: "bande", table: facon.table, cherche: calcul.donnees.p / facon.table});
     const etapes = dessinAEtapes(facon, calcul.texte, calcul.reponse);
     if (etapes && etapes.revele) return etapes.revele;
     if (facon.outil === "fois-fraction" && calcul.module === "F6") return Object.freeze(f6Schema(calcul, {revele: true}));
