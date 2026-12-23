@@ -85,7 +85,7 @@
     ],
     "P1-1": [
       {n: 1, nom: "Pourcentage et décimal", axes: ["sorte 0"]},
-      {n: 2, nom: "17 sur 25", axes: ["sorte 1"], exemple: "9 sur 10, c’est □ %.", graine: 1}
+      {n: 2, nom: "Une proportion en pourcentage", axes: ["sorte 1"], exemple: "9 sur 10, c’est □ %.", graine: 1}
     ],
     "F11-4": [
       {n: 1, nom: "Une seule part", axes: ["sorte 0","sorte 3"], exemple: "1/8 de □ = 4", graine: 1},
@@ -204,7 +204,7 @@
     ],
     "X6-1": [
       {n: 1, nom: "Écrire en notation scientifique", axes: ["sorte 0","sorte 2","sorte 1"]},
-      {n: 2, nom: "La lire", axes: ["sorte 3"], exemple: "2,5 × 10⁻⁵ = □", graine: 1}
+      {n: 2, nom: "Lire la notation scientifique", axes: ["sorte 3"], exemple: "2,5 × 10⁻⁵ = □", graine: 1}
     ],
     "F15-3": [
       {n: 1, nom: "Ajouter, soustraire", axes: ["sorte 0","sorte 1"]},

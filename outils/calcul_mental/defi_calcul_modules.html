@@ -7465,7 +7465,7 @@
       // Un énoncé long se coupe après « ; », « , » ou « : », ou entre deux mots.
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ");
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
         element.style.whiteSpace = "normal";
       }
 
