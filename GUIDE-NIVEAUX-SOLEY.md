@@ -219,8 +219,13 @@ le calcul et le placement qui se gênent, ou une première solution dont on n'ar
 - Un seul but et pas de fruit : presque aucune fausse piste. Prévoir au moins deux buts pour un niveau à chercher.
 - Un mur fermé avec deux passes oblige bien à se séparer, puis à se retrouver.
 - Un fruit dont la valeur révèle le calcul rend le niveau plus facile. Une boîte exacte aussi.
-- Passe utile ou décor ? La remplacer par une roche (on ne doit plus gagner, ou plus avoir le fruit), puis par une
-  case libre (une solution plus courte doit apparaître).
+- Passe utile ou décor ? Deux essais, passe par passe, en comptant les victoires jusqu'au nombre de pièces du
+  fruit. **Changée en roche**, elle doit en supprimer (sinon elle ne mène nulle part). **Ouverte en grand, case
+  toujours occupée**, elle doit en ajouter (sinon elle ne refuse rien de tentant). Ne pas simplement l'enlever :
+  la case libérée peut recevoir une pièce, et la passe paraît utile à tort. C'est arrivé le 23/12 au premier
+  « Trop gros pour passer » (tunnels) : la passe était sur un rayon perdu qui sortait du plateau.
+- Le calcul de la solution avec fruit se lit sur le plateau trouvé, jamais dans l'idée de départ : le programme
+  trouve souvent un autre calcul que celui qu'on imaginait.
 
 ### Dans quel ordre travailler
 1. **Le besoin** : monde, sorte de niveau, voisin d'avant et voisin d'après.
