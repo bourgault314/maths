@@ -437,6 +437,32 @@
       const geste = gestes[boulier.etape];
       const attendu = geste === undefined ? null : gesteAttendu(boulier.etats, geste);
       if (!attendu || !attendu.rangees.length) return;
+      // (Plusieurs dizaines à la suite, 48 + 50 : elles partent ensemble.)
+      let dizaines = 0;
+      while (Math.abs(geste) === PERLES.parRangee && gestes[boulier.etape + dizaines] === geste) dizaines += 1;
+      if (dizaines > 1) {
+        const etats = boulier.etats.slice();
+        const lot = [];
+        for (let k = 0; k < dizaines; k += 1) {
+          const {rangees: [r], ecart} = gesteAttendu(etats, geste);
+          if (r === undefined) break;
+          lot.push({r, de: Math.min(etats[r], etats[r] + ecart), a: Math.max(etats[r], etats[r] + ecart)});
+          etats[r] += ecart;
+        }
+        boulier.brille = lot;
+        dessiner(true);
+        boulier.minuteur = setTimeout(() => {
+          boulier.brille = null;
+          boulier.demo = "glisse";
+          boulier.etats = etats;
+          boulier.etape += dizaines;
+          boulier.finie = boulier.etape >= gestes.length;
+          dessiner(true);
+          ecrireTraces();
+          boulier.minuteur = setTimeout(montrerSeul, 1300);
+        }, 1100);
+        return;
+      }
       const rangee = rangeeImposee !== null && !boulier.etape ? rangeeImposee : attendu.rangees[0];
       boulier.demo = "brille";
       dessiner(true);
