@@ -275,15 +275,19 @@ test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent s
   }
 });
 
-test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; au téléphone, la dernière d'un nombre impair est au milieu", () => {
+test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; la dernière rangée est centrée ; au téléphone, trois par rangée dès cinq", () => {
   const espace = fonction("afficherEspace");
   assert.match(espace, /const rang = a => \(a\.cle === "cours" \? 0 : a\.cle === "splat" \? 2 : 1\);/);
-  assert.match(espace, /if \(portes\.length % 2 && appli === portes\[portes\.length - 1\]\) li\.classList\.add\("long"\);/);
-  assert.match(style, /#applis > li\.long \{ grid-column: 1 \/ -1; justify-self: center; width: calc\(50% - 7px\); \}/);
+  assert.match(style, /\n {2}#applis \{ --colonnes: 2; [^}]*display: flex; flex-wrap: wrap; justify-content: center;/, "deux par rangée, la dernière centrée");
+  assert.match(style, /#applis > li \{ flex: none; width: calc\(\(100% - \(var\(--colonnes\) - 1\) \* var\(--ecart\)\) \/ var\(--colonnes\) - \.1px\); \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
-  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 34px 22px; margin-top: 38px; \}/);
-  assert.match(style, /\n {2}#applis \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, "au téléphone, deux par rangée");
+  assert.match(style, /#applis:has\(> li:nth-child\(5\)\) \{ --colonnes: var\(--portes, 4\); --ecart: 22px;/);
+  // Téléphone (Gwenaël, 23/12/2026 : « est-ce qu'on le fait rentrer sur l'écran entier ? ») :
+  // trois par rangée dès cinq activités, et des ronds réglés sur la hauteur visible, jamais sous 80 px.
+  const telephone = style.slice(style.lastIndexOf("@media (max-width: 599px)"));
+  assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \{ --colonnes: 3;/);
+  assert.match(telephone, /\.porte \.icone \{ width: min\(100% - 4px, 122px, max\(80px, calc\(\(100svh - var\(--reste\)\) \/ var\(--rangees\)\)\)\); \}/);
 });
 
 test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et seulement pour des applis connues", () => {
