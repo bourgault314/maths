@@ -14096,8 +14096,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const generation = generationEvalCalcul;
     if (lectureEvalEnVol === generation) return;
     lectureEvalEnVol = generation;
-    try { await lireEvalCalcul(); } catch (erreur) { if (!erreur.perimee) surErreur(erreur, "message-dc-eval"); }
+    try { await lireEvalCalcul(); } catch (erreur) {
+      if (!erreur.perimee) {
+        surErreur(erreur, "message-dc-eval");
+        retenirPanneEval();
+        relireEvalPlusTard(erreur);
+      }
+    }
     if (lectureEvalEnVol === generation) lectureEvalEnVol = null;
+  }
+  // (Relecture Codex du lot 4, corrigée le 23/12/2026.) Le message d'une
+  // lecture ratée ou refusée ne vaut que jusqu'à la prochaine lecture
+  // réussie : le droit rendu, le serveur revenu, il s'en va. Un autre message
+  // écrit depuis dans la même zone n'est pas touché.
+  let panneEval = "";
+  function retenirPanneEval() { panneEval = $("message-dc-eval").textContent; }
+  function effacerPanneEval() {
+    if (panneEval && $("message-dc-eval").textContent === panneEval) messager("message-dc-eval", "", "");
+    panneEval = "";
+  }
+  const refusEval = erreur => Boolean(erreur) && (erreur.statut === 401 || erreur.statut === 403 || erreur.statut === 404);
+  // Une panne (500, réseau) n'est pas un refus : la carte ouverte réessaie,
+  // même quand la page ne connaît encore aucune évaluation.
+  function relireEvalPlusTard(erreur) {
+    if (refusEval(erreur)) return;
+    arreterVeilleEvalCalcul();
+    evalCalculMinuteur = window.setTimeout(() => {
+      if (document.visibilityState === "hidden" || gesteEvalEnVol()) relireEvalPlusTard(erreur);
+      else poserEvalCalcul();
+    }, 8000);
   }
   // (Sixième relecture Codex.) Revenu dans l'onglet après un départ qui a
   // tout fait oublier : la carte ouverte redemande l'état (et sa veille repart).
@@ -14127,6 +14154,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     recevoirEvalCalcul(donnees);
   }
   function recevoirEvalCalcul(donnees) {
+    effacerPanneEval();
     const avant = evalCalculEnCours();
     evalCalcul = {classeId: classe.id, evaluation: donnees.evaluation || null, evaluations: donnees.evaluations || []};
     const empreinte = JSON.stringify([evalCalcul.evaluation, evalCalcul.evaluations]);
@@ -14205,7 +14233,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // (Refusé parce que l'état a changé ailleurs : la page se remet dessus.)
       // (Raté — l'état a changé ailleurs, refusé, le réseau : la page relit où
       // on en est ; refusée, elle a tout oublié — apiEval — et la carte revient si le droit est là.)
-      lireEvalCalcul().catch(() => {});
+      lireEvalCalcul().catch(suite => {
+        if (suite && suite.perimee) return;
+        if (refusEval(erreur)) retenirPanneEval();
+        relireEvalPlusTard(suite);
+      });
       return false;
     }
   }
@@ -14541,7 +14573,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // tout ce que la page gardait de l'évaluation s'en va — l'état mémorisé
   // aussi, sinon « Projeter » le redessinerait sans rien redemander.
   function refusLot4Eval(erreur) {
-    if (erreur && (erreur.statut === 401 || erreur.statut === 403 || erreur.statut === 404)) oublierEvalCalcul();
+    if (refusEval(erreur)) oublierEvalCalcul();
   }
   function dessinerResultatsEval() {
     const zone = $("dc-eval-resultats");

@@ -61,6 +61,11 @@ const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'part
 const TABLES_STRUCTURE_SEULE = ['sessions_prof', 'compteurs', 'billets',
     'directs', 'directs_questions', 'directs_reponses'];
 const ITERATIONS_PBKDF2 = 200000;
+// La phrase de chiffrement : vingt caractères au moins, comme le mot de passe
+// d'installation (audit Codex, 23/12/2026 ; douze avant). Le fichier voyage
+// (OneDrive) : qui l'a peut essayer des phrases sans limite. Les sauvegardes
+// déjà faites se déchiffrent toujours avec leur phrase d'alors.
+const LONGUEUR_PHRASE = 20;
 // Le jeton d'opération de la seconde étape : cinq minutes pour saisir la
 // phrase deux fois, puis il ne vaut plus rien.
 const DUREE_JETON_SAUVEGARDE = 300;
@@ -237,8 +242,8 @@ try {
                 $repete = $champ('repete');
                 if ($phrase !== $repete) {
                     $message = "Les deux phrases saisies ne sont pas les mêmes.";
-                } elseif (strlen($phrase) < 12) {
-                    $message = "La phrase de chiffrement doit faire au moins 12 caractères : c'est elle qui protège tout le fichier.";
+                } elseif (strlen($phrase) < LONGUEUR_PHRASE) {
+                    $message = "La phrase de chiffrement doit faire au moins " . LONGUEUR_PHRASE . " caractères (quatre ou cinq mots au hasard) : c'est elle qui protège tout le fichier.";
                 } else {
                     $corps = chiffrer_comme_openssl(texte_de_la_sauvegarde($pdo), $phrase);
                     $nom = "suivi-" . gmdate('Y-m-d') . ".sql.enc";
@@ -340,7 +345,7 @@ header('X-Robots-Tag: noindex, nofollow');
       </ul>
       <p class="intro">Recopie ces nombres dans le journal des sauvegardes
       (<code>_serveur/EXPLOITATION.md</code>) : c'est ce qu'on recompte après une restauration.</p>
-      <label for="phrase">Phrase de chiffrement (12 caractères au moins)</label>
+      <label for="phrase">Phrase de chiffrement (<?= LONGUEUR_PHRASE ?> caractères au moins)</label>
       <input id="phrase" name="phrase" type="password" required autofocus>
       <label for="repete">La même, pour être sûr</label>
       <input id="repete" name="repete" type="password" required>

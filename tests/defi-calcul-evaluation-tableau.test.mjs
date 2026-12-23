@@ -123,7 +123,8 @@ test("la page : aucun prénom au tableau sans un clic, les étoiles s'ouvrent, r
   assert.match(PROF, /function viderZonesCalcul\(\) \{[\s\S]{0,700}?oublierEvalCalcul\(\);\s+\}/);
   assert.match(PROF, /const ecriture = droitClasse !== "lecture";\s+(?:\/\/[^\n]*\s+)*if \(!ecriture\) oublierEvalCalcul\(\);/);
   // (Deuxième relecture : un refus oublie aussi l'état mémorisé ; une demande périmée ne touche à rien ; La classe, Élèves, Réglages nettoient.)
-  assert.match(PROF, /if \(erreur && \(erreur\.statut === 401 \|\| erreur\.statut === 403 \|\| erreur\.statut === 404\)\) oublierEvalCalcul\(\);/);
+  assert.match(PROF, /const refusEval = erreur => Boolean\(erreur\) && \(erreur\.statut === 401 \|\| erreur\.statut === 403 \|\| erreur\.statut === 404\);/);
+  assert.match(PROF, /function refusLot4Eval\(erreur\) \{\s+if \(refusEval\(erreur\)\) oublierEvalCalcul\(\);/);
   assert.match(PROF, /function oublierEvalCalcul\(\) \{[\s\S]{0,300}?evalCalcul = null;[\s\S]{0,400}?oublierLot4Eval\(\);/);
   // (Troisième relecture : TOUS les appels evalcalcul.* passent par apiEval ; un refus pour la classe affichée oublie tout, un refus périmé rien ; une lecture partie avant un oubli n'est plus posée.)
   assert.equal((PROF.match(/\bapi\("evalcalcul\./g) || []).length, 0);
@@ -133,7 +134,9 @@ test("la page : aucun prénom au tableau sans un clic, les étoiles s'ouvrent, r
   // (Quatrième relecture : réussie ou refusée, une réponse arrivée après un départ est périmée — rien posé, rien dit, pas de déconnexion ; chaque départ change la génération.)
   assert.match(PROF, /const perimee = \(\) => generation !== generationEvalCalcul \|\| !classe \|\| classe\.id !== classeId;/);
   assert.match(PROF, /function oublierLot4Eval\(\) \{\s+(?:\/\/[^\n]*\s+)*generationEvalCalcul \+= 1;\s+oublierResultatsEval\(\);\s+fermerTableauEval\(\);\s+fermerProjectionEval\(\);\s+\}/);
-  assert.match(PROF, /catch \(erreur\) \{ if \(!erreur\.perimee\) surErreur\(erreur, "message-dc-eval"\); \}/);
+  // (23/12/2026 : une lecture ratée se dit, se réessaie — sauf un refus — et son message s'en va à la lecture réussie suivante.)
+  assert.match(PROF, /catch \(erreur\) \{\s+if \(!erreur\.perimee\) \{\s+surErreur\(erreur, "message-dc-eval"\);\s+retenirPanneEval\(\);\s+relireEvalPlusTard\(erreur\);\s+\}\s+\}/);
+  assert.match(PROF, /function recevoirEvalCalcul\(donnees\) \{\s+effacerPanneEval\(\);/);
   // (Septième relecture : un geste « en vol » empêche toute lecture, même après un départ et un retour ; périmé, il fait relire ; réussi, les résultats affichés se redemandent.)
   assert.match(PROF, /if \(erreur\.perimee\) \{ relireEvalSiOublie\(\); return false; \}/);
   assert.match(PROF, /const gesteEvalEnVol = \(\) => Boolean\(evalCalculOccupe\) \|\| gestesEvalEnVol > 0;/);
@@ -150,7 +153,7 @@ test("la page : aucun prénom au tableau sans un clic, les étoiles s'ouvrent, r
   assert.match(PROF, /if \(!bloc\.open\) return;\s+relireEvalSiOublie\(\);/);
   assert.match(PROF, /async function lireEvalCalcul\(\) \{\s+(?:\/\/[^\n]*\s+)*if \(gesteEvalEnVol\(\)\) return;/);
   assert.equal((PROF.match(/if \(document\.visibilityState === "hidden" \|\| gesteEvalEnVol\(\)\) \{ recevoirEvalCalculPlusTard\(\); return; \}/g) || []).length, 2);
-  assert.match(PROF, /surErreur\(erreur, "message-dc-eval"\);\s+(?:\/\/[^\n]*\s+)*lireEvalCalcul\(\)\.catch\(\(\) => \{\}\);\s+return false;/);
+  assert.match(PROF, /surErreur\(erreur, "message-dc-eval"\);\s+(?:\/\/[^\n]*\s+)*lireEvalCalcul\(\)\.catch\(suite => \{\s+if \(suite && suite\.perimee\) return;\s+if \(refusEval\(erreur\)\) retenirPanneEval\(\);\s+relireEvalPlusTard\(suite\);\s+\}\);\s+return false;/);
   // Une réponse tardive (« Cacher », aller-retour entre deux classes, évaluation effacée) n'est plus posée.
   assert.match(lot, /function oublierResultatsEval\(\) \{\s+demandeResultatsEval \+= 1;/);
   assert.match(lot, /const ailleurs = \(\) => numero !== demandeResultatsEval \|\| !classe \|\| classe\.id !== classeId \|\| !evalCalculPermis\(\) \|\| !evaluationGardeeEval\(id\);/);

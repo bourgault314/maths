@@ -34,8 +34,9 @@
 // « note ». Tout part avec l'évaluation (le professeur l'efface), avec l'élève,
 // avec la classe (bouton, fin d'année, compte supprimé). Bornes : quarante
 // passages par élève et par évaluation (le plus ancien entraînement laisse sa
-// place), le détail calcul par calcul des dix derniers entraînements (les
-// plus anciens ne gardent que leur score), vingt évaluations par classe.
+// place), le détail calcul par calcul des dix derniers entraînements et du
+// dernier FINI (les autres ne gardent que leur score), vingt évaluations par
+// classe.
 //
 // Quatre tables (lib/bd.php) : evaluations_calcul (l'évaluation, son réglage,
 // la liste commune), evaluations_calcul_eleves (la liste d'un élève),
@@ -636,10 +637,23 @@ function passage_evaluation_calcul_ouvert(array $evaluation, array $passage): bo
     return $evaluation['etat'] === 'entrainement';
 }
 
+// Le dernier entraînement FINI (tous ses calculs répondus) d'une liste de
+// passages rangée du plus ancien au plus récent ; null s'il n'y en a pas.
+// (Relecture Codex du lot « un seul outil », 19/12/2026 : « la dernière fois »
+// se perdait après cinq entraînements arrêtés en route.)
+function dernier_entrainement_fini_evaluation_calcul(array $passages): ?array
+{
+    foreach (array_reverse($passages) as $p) {
+        if ($p['rang'] > 0 && $p['fin'] !== null && $p['repondues'] >= $p['total']) return $p;
+    }
+    return null;
+}
+
 // Le ménage d'un élève avant un nouvel entraînement : les entraînements
 // laissés vides s'en vont ; au-delà de quarante passages le plus ancien
 // entraînement laisse sa place ; le détail des entraînements au-delà des dix
-// derniers s'efface (leur score reste).
+// derniers s'efface (leur score reste). Le dernier entraînement FINI garde sa
+// place et son détail : l'élève y lit ses étoiles de « la dernière fois ».
 function ranger_passages_evaluation_calcul(PDO $pdo, int $evaluationId, int $eleveId): void
 {
     $passages = passages_evaluation_calcul_de_l_eleve($pdo, $evaluationId, $eleveId);
@@ -652,7 +666,11 @@ function ranger_passages_evaluation_calcul(PDO $pdo, int $evaluationId, int $ele
     // La place du nouveau ET celle de l'officielle (relecture Codex de
     // #1512, constat 5 : quarante entraînements puis l'officielle faisaient
     // quarante et une lignes) : trente-huit entraînements gardés au plus.
-    while (count($gardes) > MAX_PASSAGES_EVALUATION_CALCUL - 2) $effacer[] = array_shift($gardes)['id'];
+    $fini = dernier_entrainement_fini_evaluation_calcul($gardes);
+    while (count($gardes) > MAX_PASSAGES_EVALUATION_CALCUL - 2) {
+        $rang = $fini !== null && $gardes[0]['id'] === $fini['id'] ? 1 : 0;
+        $effacer[] = array_splice($gardes, $rang, 1)[0]['id'];
+    }
     foreach ($effacer as $id) {
         $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM evaluations_calcul_passages WHERE id = ?')->execute([$id]);
@@ -660,6 +678,7 @@ function ranger_passages_evaluation_calcul(PDO $pdo, int $evaluationId, int $ele
     // Le nouveau sera le dixième détail gardé.
     $sansDetail = array_slice($gardes, 0, max(0, count($gardes) - (DETAILS_GARDES_EVALUATION_CALCUL - 1)));
     foreach ($sansDetail as $p) {
+        if ($fini !== null && $p['id'] === $fini['id']) continue;
         $pdo->prepare('DELETE FROM evaluations_calcul_reponses WHERE passage_id = ?')->execute([$p['id']]);
     }
 }
@@ -987,6 +1006,8 @@ function etat_evaluation_calcul_pour_l_eleve(PDO $pdo, array $evaluation, int $e
     $recents = array_slice($clos, -5);
     $ids = array_map(fn($p) => $p['id'], $recents);
     if ($enCours !== null) $ids[] = $enCours['id'];
+    $fini = dernier_entrainement_fini_evaluation_calcul($clos);
+    if ($fini !== null && !in_array($fini['id'], $ids, true)) $ids[] = $fini['id'];
     $reponses = $ids === [] ? [] : reponses_evaluation_calcul($pdo, $ids);
     // (Décision de Gwenaël du 18/12 : le corrigé de l'OFFICIELLE n'est donné
     // qu'après la fermeture par le professeur — corrige_evaluation_calcul_pour_l_eleve.
@@ -1004,15 +1025,11 @@ function etat_evaluation_calcul_pour_l_eleve(PDO $pdo, array $evaluation, int $e
     // (Lot « un seul outil » : son dernier entraînement fini, étoile par
     // étoile — « Soustraire : 4 justes sur 5 la dernière fois ».)
     $parEtoile = [];
-    foreach (array_reverse($recents) as $p) {
-        if ($p['rang'] === 0 || $p['fin'] === null || $p['repondues'] < $p['total']) continue;
-        foreach ($reponses[$p['id']] ?? [] as $x) {
-            $cle = (string)$x['cle'];
-            $parEtoile[$cle] ??= ['cle' => $cle, 'justes' => 0, 'posees' => 0];
-            $parEtoile[$cle]['posees'] += 1;
-            if ($x['juste']) $parEtoile[$cle]['justes'] += 1;
-        }
-        break;
+    foreach ($fini === null ? [] : ($reponses[$fini['id']] ?? []) as $x) {
+        $cle = (string)$x['cle'];
+        $parEtoile[$cle] ??= ['cle' => $cle, 'justes' => 0, 'posees' => 0];
+        $parEtoile[$cle]['posees'] += 1;
+        if ($x['juste']) $parEtoile[$cle]['justes'] += 1;
     }
     $r = $evaluation['reglage'];
     return [
@@ -1176,7 +1193,9 @@ function etat_evaluation_calcul_pour_la_classe(PDO $pdo, array $evaluation): arr
 // Tout ce qu'une évaluation garde, pour le fichier et les statistiques : par
 // élève sa liste, ses passages et — tant qu'il est gardé — le détail calcul
 // par calcul. Le seul endroit où un prénom voyage à côté de réponses, vers
-// le professeur qui a la classe en écriture.
+// le professeur qui a la classe en écriture. Des étoiles choisies pour QUELQUES
+// élèves : seulement ceux qui ont une liste (ou déjà un passage) — les autres
+// n'étaient pas concernés, « 2 élèves sur 30 » laissait croire à 28 absents.
 function contenu_evaluation_calcul(PDO $pdo, array $evaluation): array
 {
     $eleves = eleves_de_la_classe_evaluation_calcul($pdo, $evaluation['classe_id']);
@@ -1196,8 +1215,10 @@ function contenu_evaluation_calcul(PDO $pdo, array $evaluation): array
     }
     $requete->closeCursor();
     $reponses = $ids === [] ? [] : reponses_evaluation_calcul($pdo, $ids);
+    $quelquesUns = evaluation_calcul_au_choix($evaluation) && $evaluation['commune'] === null;
     $lignes = [];
     foreach ($eleves as $id => $eleve) {
+        if ($quelquesUns && !isset($propres[$id]) && !isset($parEleve[$id])) continue;
         $passages = [];
         foreach ($parEleve[$id] ?? [] as $p) {
             if ($p['rang'] > 0 && $p['repondues'] === 0) continue;
