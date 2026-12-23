@@ -2755,6 +2755,8 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
 - **23/12/2026 au soir, objets cachés complétés.** Le facteur de Mafate est passé entre les deux premiers îlets, sur un
   sentier : à droite de Marla, il sortait de l'écran d'un téléphone. Le monde sous-marin a le sien : le trésor de La Buse,
   pirate pendu à Saint-Paul en 1730, avec son message secret, posé au fond à gauche.
+  Gecko vert des Hauts redessiné vu de dessus (taches rouges, queue bleutée), chauve-souris enroulée dans ses ailes,
+  solitaire debout sur ses pattes ; le nuage tortue passe de temps en temps devant le soleil (scène `nuage-tortue`).
 - **23/12/2026 au soir, la carte « petite pépite de La Réunion »** (longue relecture de Gwenael). Volcan : cycle de
   4 minutes. La coulée avance par LOBES (`LOBES` dans ui.js) : elle descend vite la pente, ralentit sur le plat, chaque
   lobe gonfle, se couvre d'une peau noire fendue, puis refroidit (Gwenael : « ça va doucement, une coulée »). Randonneurs
