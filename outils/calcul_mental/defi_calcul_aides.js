@@ -4437,7 +4437,7 @@
   // autant de fois qu'il faut (3,96 + 0,05).
   //   options : {depart, rang, chiffre, signe, colonnes, consigne, traces,
   //   surFini}
-  const VALEURS_JETONS = Object.freeze({2: "100", 1: "10", 0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
+  const VALEURS_JETONS = Object.freeze({3: "1000", 2: "100", 1: "10", 0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
   // La règle du tableau à jetons, sans page (testée par node --test).
   // L'état : {comptes {rang: nombre de jetons}, phase (« reserve »,
   // « echange », « fini »), echange (le rang du paquet à échanger)}. Un
@@ -9157,7 +9157,18 @@
         if (x2 >= 1) s += t3Texte(X(1), Y(0) + 16, "1", {taille: 14, encre: T3D.gris, poids: 700});
         if (y2 >= 1) s += t3Texte(X(0) - 9, Y(1) + 5, "1", {taille: 14, encre: T3D.gris, poids: 700});
       }
+      // (Lot « aides concrètes » : `trace`, une courbe point par point ;
+      // `fleche`, un vecteur.)
+      if (r.trace) s += `<path d="${r.trace.map(([xv, yv], i) => `${i ? "L" : "M"}${n1(X(xv))} ${n1(Y(yv))}`).join(" ")}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
       (r.traits || []).forEach(t => {
+        if (t.fleche) {
+          const [xa, ya, xb, yb] = [X(t.de[0]), Y(t.de[1]), X(t.a[0]), Y(t.a[1])];
+          const g = Math.atan2(yb - ya, xb - xa);
+          const encreF = T3P_ENCRES[t.ton] || T3D.bleu;
+          s += `<line x1="${n1(xa)}" y1="${n1(ya)}" x2="${n1(xb - 6 * Math.cos(g))}" y2="${n1(yb - 6 * Math.sin(g))}" stroke="${encreF}" stroke-width="3.2"${t.pointille ? ' stroke-dasharray="7 5"' : ""}/>`
+            + `<path d="M${n1(xb)} ${n1(yb)} L${n1(xb - 13 * Math.cos(g - .42))} ${n1(yb - 13 * Math.sin(g - .42))} L${n1(xb - 13 * Math.cos(g + .42))} ${n1(yb - 13 * Math.sin(g + .42))} Z" fill="${encreF}"/>`;
+          return;
+        }
         let [a, b] = [t.de, t.a];
         if (t.droite && a[0] !== b[0]) {
           // (Une droite : prolongée jusqu'au bord du quadrillage.)
@@ -9387,7 +9398,7 @@
         if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
         // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
         if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="#9fb6c6" stroke-width="1.2"/>`;
+        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
         if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
         const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");

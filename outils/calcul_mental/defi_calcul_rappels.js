@@ -1327,7 +1327,7 @@ const DONNEES = {
  ],
  "D8-2": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "double de 0,4 = □",
    "modele": "{n1}, c’est {dec(n1)} : le double de {dec(n1)}.",
    "sansNombres": "Je compte en dixièmes.",
@@ -1345,7 +1345,7 @@ const DONNEES = {
  ],
  "D8-4": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "2 × 1,11 = □",
    "modele": "{decim(n1,n2)}, c’est {dec(decim(n1,n2))} : le double de {dec(decim(n1,n2))}.",
    "sansNombres": "Je compte en centièmes.",
@@ -2708,7 +2708,12 @@ const EN_PLUS = {
   "R4-1 jetons-relatifs": () => "Je range les + ensemble, et les − ensemble.",
   "R4-1 droite-relatifs": () => "Je pars du premier nombre et je saute.",
   "M4-7 points": t => { const [a, b] = lireNombres(t); return `${a} fois ${b} : je compte les rouges, puis les blanches.`; },
-  "X1-3 fractions-chaine": () => "Je multiplie les deux premiers, puis par le dernier."
+  "X1-3 fractions-chaine": () => "Je multiplie les deux premiers, puis par le dernier.",
+  "A2-6 droite-sauts": t => { const [a, b] = lireNombres(t); return `Je saute de ${fmt(a)} à ${fmt(b)}.`; },
+  "M1-11 t3-pile": () => "Le double, c’est deux morceaux pareils.",
+  "D8-2 t3-pile": () => "Je prends le double de chaque morceau.",
+  "D8-4 t3-pile": () => "Je prends le double de chaque morceau.",
+  "L1-2 t3-pile": () => "Je compte les petits carrés, rangée par rangée."
 };
 const RAPPELS_METHODE = {};
 for (const cle of new Set([...Object.keys(DONNEES), ...Object.keys(SINON)])) RAPPELS_METHODE[cle] = (calcul, outil) => {
