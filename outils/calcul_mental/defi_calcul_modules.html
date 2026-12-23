@@ -4146,11 +4146,11 @@
         if (p.secondes && !p.montree) gestes.append(bouton(p.pause ? "Reprendre" : "Pause", "dcp-pause", pauseProjection));
         if (p.quand === "chaque" && !p.montree) gestes.append(bouton("Réponse", "dcp-reponse", suivantProjection));
         if (p.montree && x) {
-          const aide = noeud("a", "dcp-aide", "Voir l’aide de l’étoile ↗");
+          // (Dans cet onglet : la page ne s'ouvre jamais dans un autre — règle
+          // du lot « J'apprends des tables » ; la série reste gardée.)
+          const aide = noeud("a", "dcp-aide", "Voir l’aide de l’étoile");
           aide.id = "dcp-aide";
           aide.href = `?prof=1&module=${encodeURIComponent(x.module)}&niveau=${encodeURIComponent(String(x.niveau))}`;
-          aide.target = "_blank";
-          aide.rel = "noopener";
           gestes.append(aide);
         }
         const dernier = p.index === p.calculs.length - 1;
