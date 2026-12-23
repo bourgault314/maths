@@ -7746,7 +7746,7 @@
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
         // (Un dessin qui se construit, étape par étape.)
-        const facon = ANIMATIONS && !perles && CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).find(f => ANIMATIONS.etapesDe(f));
+        const facon = ANIMATIONS && !perles && CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image).find(f => ANIMATIONS.etapesDe(f));
         const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
         if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
