@@ -128,23 +128,23 @@ test("la page : un nombre caché dans une ligne qui attend perd aussi son signe"
   assert.match(page, /return morceau\.replace\(\/−\?\\d\+/);
 });
 
-test("la seconde s'ouvre : 10 est le défaut, partout", () => {
-  assert.equal(P.SEUILS.seance.paliers, 10);
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10});
-  assert.equal(P.reglagesDeSeance({}).palier, 10);
+test("la seconde s'ouvre, partout (lot « ouvrir la première » : 11 est le défaut)", () => {
+  assert.equal(P.SEUILS.seance.paliers, 11);
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 11});
+  assert.equal(P.reglagesDeSeance({}).palier, 11);
   const prof = lire("../_serveur/public/prof/index.php");
   assert.match(prof, /\[10, "Ceinture noire, 1er dan · seconde", "Ceinture noire, 1er dan · seconde"\],/); // (lot « la première » : la première, cachée, après)
   assert.doesNotMatch(prof, /seconde \(en préparation\)/);
   const applis = lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]\]/);
-  assert.match(applis, /'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 10\]/);
+  assert.match(applis, /'etage' => \['choix' => \[11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]\]/);
+  assert.match(applis, /'valeurs' => \[1 => 3, 2 => 4, 3 => 5, 4 => 11\]/);
   // Le moteur de la page du professeur : la copie octet pour octet.
   ["core", "mon_parcours"].forEach(f => assert.equal(lire(`../_serveur/public/prof/defi_calcul_${f}.js`), lire(`../outils/calcul_mental/defi_calcul_${f}.js`)));
 });
 
 test("le cache de la page", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-1/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-2`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-2/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });

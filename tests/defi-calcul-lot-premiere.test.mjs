@@ -76,34 +76,34 @@ test("« La première » : deux lignes, neuf étoiles, palier 11 ; cinq modules 
   assert.equal(CORE.VERSION_CARTE, 33);
 });
 
-test("cachée sans réglage ; réglée à 11, « La première » a neuf étoiles", () => {
+test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, « La première » a neuf étoiles", () => {
   const carte = CORE.carte();
   const sans = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16"});
-  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const onze = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 11});
   const premiere = onze.etages.find(e => e.etage === 11);
   assert.equal(premiere.lignes.slice(0, 2).reduce((s, l) => s + l.etoiles.length, 0), 9);
   assert.deepEqual(premiere.lignes.slice(0, 2).map(l => l.etoiles.length), [4, 5]);
-  assert.equal(P.SEUILS.seance.paliers, 10, "la seconde reste le défaut");
+  assert.equal(P.SEUILS.seance.paliers, 11, "le défaut (lot « ouvrir la première »)");
   assert.equal(P.SEUILS.seance.etagesMax, 11);
   assert.equal(P.SEUILS.ceintures.nombre, 11);
-  assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 12}).etages.every(e => e.etage <= 10), "un réglage hors des choix : le défaut");
+  assert.ok(P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-16", palier: 12}).etages.every(e => e.etage <= 11), "un réglage hors des choix : le défaut");
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION ; le serveur accepte l'étage 11", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-1`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-2`)));
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
   const applis = lire("_serveur/public/lib/applis.php");
-  assert.match(applis, /\[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]/);
+  assert.match(applis, /\[11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]/);
   // (Le serveur se dépose avant la page : une page de version 26 encore
   // ouverte écrit toujours.)
   assert.match(applis, /'version_min' => 29/); // (lot « la proportionnalité au CM1 et au CM2 » : 27)
   ["S1", "Q1", "V1", "V2", "T1", "W1", "P9"].forEach(id => assert.match(applis, new RegExp(`\\|${id}[|)]`), id));
-  // (Cachée dans le tableau du professeur, comme la 3e et la seconde à leur arrivée.)
-  assert.match(lire("_serveur/public/prof/index.php"), /\[11, "Ceinture noire, 2e dan · première", "[^"]*", true\]/);
+  // (Cachée au lot « la première » ; ouverte au lot « ouvrir la première ».)
+  assert.match(lire("_serveur/public/prof/index.php"), /\[11, "Ceinture noire, 2e dan · première spé", "[^"]*"\]/);
 });
 
 test("le tour des retours : figé pour les neuf étoiles", () => {

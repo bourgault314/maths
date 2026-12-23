@@ -8447,10 +8447,10 @@ verifier("defi-calcul lot 1 — minutes et étage : le défaut ne s'écrit pas, 
     egal(['defi-calcul' => ['minutes' => 15, 'etage' => 2, 'palier' => 1]], echanger($billet, ['appli' => 'defi-calcul'])['json']['reglages'], 'l’élève, par le billet');
     // Avec « avant » : en retard → 409 ; juste → écrit. Le défaut revient à « {} ».
     $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'avant' => ['reglages' => ['defi-calcul' => ['minutes' => 15]]],
-        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 10]]], ['jeton' => $jetonS1]);
+        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 11]]], ['jeton' => $jetonS1]);
     egal(409, $r['code'], 'un « avant » en retard : refusé, rien d’écrit');
     $r = appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id, 'avant' => ['reglages' => ['defi-calcul' => ['minutes' => 15, 'etage' => 2]]],
-        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 10]]], ['jeton' => $jetonS1]);
+        'reglages' => ['defi-calcul' => ['minutes' => 10, 'etage' => 11]]], ['jeton' => $jetonS1]);
     egal(200, $r['code'], 'un « avant » juste : écrit'); // (lot « ajouts de la 3e » : 9, le défaut ; lot « un seul ? dans les flèches » : 10, la seconde ouverte)
     vrai(str_contains($r['texte'], '"reglages":{}'), 'revenu au défaut : « {} »');
     egal(null, classe_en_base($id)['reglages'], 'en base : NULL');
@@ -8477,7 +8477,7 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
         [['minutes' => [15]], 'Valeur hors des choix.', 'une liste'],
         [['minutes' => null], 'Valeur hors des choix.', 'null'],
         [['etage' => 0], 'Valeur hors des choix.', 'étage 0'],
-        [['etage' => 12], 'Valeur hors des choix.', 'étage 12 (7, « jusqu’à la 5e », depuis le lot 5e-A ; 8, « jusqu’à la 4e », depuis le lot 4e-A1 ; 9, « jusqu’à la 3e », depuis le lot 3e-A ; 10, « jusqu’à la seconde », depuis le lot « la seconde » ; 11, « jusqu’à la première », depuis le lot « la première », cachée)'],
+        [['etage' => 12], 'Valeur hors des choix.', 'étage 12 (7, « jusqu’à la 5e », depuis le lot 5e-A ; 8, « jusqu’à la 4e », depuis le lot 4e-A1 ; 9, « jusqu’à la 3e », depuis le lot 3e-A ; 10, « jusqu’à la seconde », depuis le lot « la seconde » ; 11, « jusqu’à la première », depuis le lot « la première »)'],
         [['palier' => 2], 'Réglage inconnu.', '« palier », le nom d’avant le lot K1b : une page du professeur restée ouverte se recharge'],
         [['records' => false], 'Réglage inconnu.', 'les records sont à Défi tables'],
         [['mondes' => [1]], 'Réglage inconnu.', 'les mondes sont à SPLAT!'],
@@ -8495,7 +8495,7 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
               // Lot « ajouts de la 3e » : 9, la 3e, est le défaut ; 8 se garde.
               // Lot « la seconde » : 10, la seconde cachée, se garde ; 11 n'existe pas. Lot « un seul ? dans les flèches » : 10, la seconde ouverte, est le défaut ; 9 se garde.
               // Lot « la première » : 11, la première cachée, se garde ; 12 n'existe pas.)
-              ['{"defi-calcul":{"etage":8}}', '{"defi-calcul":{"etage":8,"palier":4}}'], ['{"defi-calcul":{"etage":7}}', '{"defi-calcul":{"etage":7,"palier":4}}'], ['{"defi-calcul":{"etage":6}}', '{"defi-calcul":{"etage":6,"palier":4}}'], ['{"defi-calcul":{"etage":9}}', '{"defi-calcul":{"etage":9,"palier":4}}'], ['{"defi-calcul":{"etage":10}}', '{}'], ['{"defi-calcul":{"etage":11}}', '{"defi-calcul":{"etage":11,"palier":4}}'], ['{"defi-calcul":{"etage":12}}', '{}'],
+              ['{"defi-calcul":{"etage":8}}', '{"defi-calcul":{"etage":8,"palier":4}}'], ['{"defi-calcul":{"etage":7}}', '{"defi-calcul":{"etage":7,"palier":4}}'], ['{"defi-calcul":{"etage":6}}', '{"defi-calcul":{"etage":6,"palier":4}}'], ['{"defi-calcul":{"etage":9}}', '{"defi-calcul":{"etage":9,"palier":4}}'], ['{"defi-calcul":{"etage":10}}', '{"defi-calcul":{"etage":10,"palier":4}}'], ['{"defi-calcul":{"etage":11}}', '{}'], ['{"defi-calcul":{"etage":12}}', '{}'],
               ['{"defi-calcul":{"etage":3,"intrus":7}}', '{"defi-calcul":{"etage":3,"palier":1}}'], ['{"defi-calcul":[3]}', '{}']] as [$brut, $attendu]) {
         $maj->execute([$brut, $id]);
         vrai(str_contains(identite($eleve['code'])['texte'], '"reglages":' . $attendu), "« $brut » → $attendu");
@@ -8504,9 +8504,9 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $eleve['id'], 'avant' => new stdClass(),
         'ajouts' => ['defi-calcul' => ['minutes' => 15]]], ['jeton' => $jetonS1]);
     egal(400, $r['code'], 'un choix ne se donne pas « en plus »');
-    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], 'point' => ['choix' => [0, 1]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
+    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'point' => ['choix' => [0, 1]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
     egal([], listes_declarees('defi-calcul'), 'aucune liste par élève');
-    egal(['minutes' => [10, 15], 'etage' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], 'point' => [0, 1]], choix_declares('defi-calcul'), 'trois choix (« point », 20/12, pour la classe seulement)');
+    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'point' => [0, 1]], choix_declares('defi-calcul'), 'trois choix (« point », 20/12, pour la classe seulement)');
     egal(true, est_reglage_choix(['choix' => [10, 15]]));
     foreach ([['choix' => [10]], ['choix' => [10, 10]], ['choix' => ['10', 15]], ['choix' => [10, 15], 'x' => 1], [10, 15], true, ['de' => 1, 'a' => 3]] as $faux) {
         egal(false, est_reglage_choix($faux), json_encode($faux));
@@ -10372,7 +10372,7 @@ verifier("defi-calcul lot K1, correctif (Codex 16) — Mon espace annonce le for
 // le dit encore (étage 4) — jamais « jusqu'au CE1 ».
 verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base se relit dans SA numérotation (classe et élève, par le code, le billet et le tableau), disparaît au premier enregistrement, et n'est plus accepté d'une page", function () use (&$jetonS1) {
     vider_compteurs();
-    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 10], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4, 11 => 4]]],
+    egal(['palier' => ['vers' => 'etage', 'valeurs' => [1 => 3, 2 => 4, 3 => 5, 4 => 11], 'rendu' => [1 => 1, 2 => 1, 3 => 1, 4 => 2, 5 => 3, 6 => 4, 7 => 4, 8 => 4, 9 => 4, 10 => 4, 11 => 4]]],
         CATALOGUE_APPLIS['defi-calcul']['reglages_anciens'] ?? null, 'la table de reprise est déclarée (correctif K1b : et ce qui est rendu à une page de version 12)');
     foreach (CATALOGUE_APPLIS as $cle => $fiche) {
         if ($cle !== 'defi-calcul') vrai(!array_key_exists('reglages_anciens', $fiche), "$cle : aucun réglage ancien");
@@ -10429,13 +10429,13 @@ verifier("defi-calcul lot K1b — l'ancien réglage « palier » resté en base 
     // 4. L'élève réglé à part : son ancien palier se relit aussi, et l'emporte sur la classe — même « tout ».
     $majClasse->execute(['{"defi-calcul":{"etage":2}}', $id]);
     // (Lot « le jour validé » : l'ancien 4, « tout », est la 5e ; lot « ouvrir la 4e » : la 4e ; lot « un seul ? dans les flèches » : la seconde.)
-    foreach ([[1, 3], [2, 4], [3, 5], [4, 10]] as [$palier, $etage]) {
+    foreach ([[1, 3], [2, 4], [3, 5], [4, 11]] as [$palier, $etage]) {
         $majEleve->execute(['{"defi-calcul":{"palier":' . $palier . '}}', $rania['id']]);
         egal(['etage' => $etage], $recu($rania), "élève, ancien palier $palier → étage $etage, par-dessus la classe (étage 2)");
     }
     egal(['etage' => 2], $recu($lucas), 'Lucas suit la classe');
     $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1]);
-    egal(['defi-calcul' => ['etage' => 10]], array_column($t['json']['eleves'], null, 'id')[$rania['id']]['reglages'], 'le tableau montre le réglage de Rania sous le nouveau nom');
+    egal(['defi-calcul' => ['etage' => 11]], array_column($t['json']['eleves'], null, 'id')[$rania['id']]['reglages'], 'le tableau montre le réglage de Rania sous le nouveau nom');
     $majEleve->execute(['{"defi-calcul":{"palier":7}}', $rania['id']]);
     egal(['etage' => 2], $recu($rania), 'un ancien palier abîmé ne donne rien : Rania suit la classe');
     // Le professeur le règle de nouveau : « avant » est ce qu'il a vu (le nouveau nom) ; l'ancien nom est refusé.
@@ -11024,9 +11024,9 @@ verifier("defi-calcul lot K1b, correctif — un ancien « palier » écrit « 2.
         $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-calcul'], ['jeton' => $jetonS1]);
         egal($etage, $t['json']['classe']['reglages']['defi-calcul']['etage'] ?? null, "classe, palier $texte : le tableau du professeur");
     }
-    // L'élève réglé à part : la même règle (4.0, « tout », s'écrit pour lui : étage 7 depuis le lot « le jour validé », 8 depuis le lot « ouvrir la 4e », 9 depuis le lot « ajouts de la 3e », 10 depuis le lot « un seul ? dans les flèches »).
+    // L'élève réglé à part : la même règle (4.0, « tout », s'écrit pour lui : étage 7 depuis le lot « le jour validé », 8 depuis le lot « ouvrir la 4e », 9 depuis le lot « ajouts de la 3e », 10 depuis le lot « un seul ? dans les flèches », 11 depuis le lot « ouvrir la première »).
     $majClasse->execute(['{"defi-calcul":{"etage":1}}', $id]);
-    foreach ([['1.0', 3], ['2.0', 4], ['3.0', 5], ['4.0', 10], ['2.5', 1], ['"2"', 1]] as [$texte, $etage]) {
+    foreach ([['1.0', 3], ['2.0', 4], ['3.0', 5], ['4.0', 11], ['2.5', 1], ['"2"', 1]] as [$texte, $etage]) {
         $majEleve->execute(['{"defi-calcul":{"palier":' . $texte . '}}', $rania['id']]);
         egal($etage, $etageRecu($rania), "élève, palier $texte (la classe est à l’étage 1)");
     }
@@ -11567,7 +11567,7 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     // (Lot « la seconde » : 10, « jusqu’à la seconde », se règle — la seconde est cachée par défaut ; 11 est refusé.)
     egal(['defi-calcul' => ['etage' => 10]], reglages_eleve_recus(['defi-calcul' => ['etage' => 10]]), '10 : « jusqu’à la seconde »');
     $refus = null;
-    egal(['defi-calcul' => ['etage' => 11]], reglages_eleve_recus(['defi-calcul' => ['etage' => 11]]), '11 : « jusqu’à la première » (cachée)');
+    egal(['defi-calcul' => ['etage' => 11]], reglages_eleve_recus(['defi-calcul' => ['etage' => 11]]), '11 : « jusqu’à la première »');
     try { reglages_eleve_recus(['defi-calcul' => ['etage' => 12]]); } catch (InvalidArgumentException $e) { $refus = $e->getMessage(); }
     egal('Valeur hors des choix.', $refus, '12 : refusé');
     // (Lot 4e-A1 : une page du professeur d'avant le lot — sept ceintures —
@@ -11581,15 +11581,15 @@ verifier("defi-calcul lot 5e-A — une progression de version 18 restée en base
     // (Lot « le jour validé » : 7 est le défaut d'une classe — rien d'écrit ; la garde ne vaut plus que pour un
     // 7 rangé, celui d'un élève, plus bas.)
     // (Lot « ouvrir la 4e » : le défaut est 8 — c'est lui qui ne s'écrit plus.)
-    // (Lot « ajouts de la 3e » : le défaut est 9. Lot « un seul ? dans les flèches » : 10, la seconde ouverte.)
-    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 10]], 'etages' => 10])['code'], 'la classe passe à 10');
+    // (Lot « ajouts de la 3e » : le défaut est 9. Lot « un seul ? dans les flèches » : 10, la seconde ouverte. Lot « ouvrir la première » : 11.)
+    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 11]], 'etages' => 11])['code'], 'la classe passe à 11');
     egal(200, $classe(['reglages' => ['defi-calcul' => ['minutes' => 15]]])['code'], 'ancienne page : la durée seule passe');
     $lue = bd_test()->prepare('SELECT reglages FROM classes WHERE id = ?');
     $lue->execute([$id]);
     $col = json_decode((string)$lue->fetchColumn(), true);
     $lue->closeCursor();
-    egal([null, 15], [$col['defi-calcul']['etage'] ?? null, $col['defi-calcul']['minutes'] ?? null], 'le 10, le défaut, ne s’écrit pas ; la durée a changé');
-    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 5]], 'etages' => 10])['code'], 'la page du lot change le 10');
+    egal([null, 15], [$col['defi-calcul']['etage'] ?? null, $col['defi-calcul']['minutes'] ?? null], 'le 11, le défaut, ne s’écrit pas ; la durée a changé');
+    egal(200, $classe(['reglages' => ['defi-calcul' => ['etage' => 5]], 'etages' => 11])['code'], 'la page du lot change le 11');
     $eleveRegle = fn (array $avant, array $reglages, ?int $etages) => appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => (int)$eleve['id'], 'avant' => $avant, 'reglages' => $reglages] + ($etages === null ? [] : ['etages' => $etages]), ['jeton' => $jetonS1]);
     egal(200, $eleveRegle([], ['defi-calcul' => ['etage' => 7]], 7)['code'], 'l’élève passe à 7');
     $r = $eleveRegle(['defi-calcul' => ['etage' => 7]], ['defi-calcul' => ['etage' => 5]], null);
@@ -13659,7 +13659,7 @@ verifier("soley-codex2 B4 — « ouverture » est un réglage de CLASSE : refus�
     vider_compteurs();
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-b4', 'applis' => ['defi-calcul', 'soley']], ['jeton' => $jetonS1])['json']['id'];
     [$lea, $noe] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
-    egal(['minutes' => [10, 15], 'etage' => [10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]], choix_individuels('defi-calcul'), 'Défi calcul : tous ses choix se donnent à un élève, comme avant');
+    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], choix_individuels('defi-calcul'), 'Défi calcul : tous ses choix se donnent à un élève, comme avant');
     egal([], choix_individuels('soley'), 'Solèy : aucun');
     $r = appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $lea['id'], 'avant' => new stdClass(),
         'reglages' => ['soley' => ['ouverture' => 3]]], ['jeton' => $jetonS1]);

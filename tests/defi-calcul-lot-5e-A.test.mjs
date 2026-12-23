@@ -351,24 +351,24 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
 // elle n'est plus cachée — le défaut devient 7 (voir
 // defi-calcul-lot-jour-valide.test.mjs). Ce test garde ce qui ne change pas.
 test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (la 4e depuis le lot « ouvrir la 4e »), 6 se règle ; un étage sans étoile ne se montre jamais", async () => {
-  assert.equal(P.SEUILS.seance.paliers, 10, "le défaut (lot « ouvrir la 4e » : la 4e)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.SEUILS.seance.paliers, 11, "le défaut (lot « ouvrir la 4e » : la 4e)"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 11, /* (lot « la première » : 11) */ /* (lot « la seconde » : 10) */ "le plus haut réglage (lot 4e-A1 : la 4e, cachée, se règle ; lot 3e-A : la 3e)");
-  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 10}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(P.reglagesParDefaut(), {minutes: 10, palier: 11}); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 6}}).palier, 6);
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 8}}).palier, 8, "lot 4e-A1 : 8 se règle");
-  assert.equal(P.reglagesDeSeance({}).palier, 10); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.equal(P.reglagesDeSeance({}).palier, 11); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.reglagesDeSeance({"defi-calcul": {etage: 7}}).palier, 7, "lot « ouvrir la 4e » : 7 se règle");
   const p = P.creerParcours();
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
-  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02"}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", prof: true}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 7}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7]);
   // L'étage 9 est déclaré, sans étoile : jamais montré. (Lot 4e-A1 : le 8
   // a ses étoiles, caché par défaut — tests/defi-calcul-lot-4e-A1.test.mjs.)
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 8}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(P.carteEleve(p, CARTE, {aujourdhui: "2026-12-02", palier: 6}).etages.map(e => e.etage), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"], [10, "La seconde"], [11, "La première"]]); /* (lot « la première ») */ // (lot « la seconde »)
+  assert.deepEqual(CORE.PALIERS.slice(6).map(x => [x.n, x.nom]), [[7, "La 5e"], [8, "La 4e"], [9, "La 3e"], [10, "La seconde"], [11, "La première, spécialité maths"]]); /* (lot « la première ») */ // (lot « la seconde »)
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'etage' => \['choix' => \[10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11\]\]/); // (lot 3e-A : 9 se règle) (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
+  assert.match(applis, /'etage' => \['choix' => \[11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10\]\]/); // (lot 3e-A : 9 se règle) (lot 4e-A1 : 8, la 4e cachée ; lot « ouvrir la 4e » : 8 en tête, le défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
   assert.doesNotMatch(page, /ESSAI_5E/);
   const prof = await lire("../_serveur/public/prof/index.php");
@@ -382,7 +382,7 @@ test("« La 5e » (depuis le lot « le jour validé ») : le défaut est la 5e (
 test("les ceintures du collège : violette, marron, noire, le nom écrit à côté ; la page du professeur les nomme", async () => {
   assert.deepEqual(CORE.CEINTURES.slice(7).map(c => [c.n, c.nom, c.couleur]), [[7, "Ceinture violette", "#7b42b4"], [8, "Ceinture marron", "#8a4c0a"], [9, "Ceinture noire", "#10294a"], [10, "Ceinture noire, 1er dan", "#10294a"], [11, "Ceinture noire, 2e dan", "#10294a"]]); /* (lot « la première ») */ // (lot « la seconde »)
   const prof = await lire("../_serveur/public/prof/index.php");
-  assert.match(prof, /const CLASSES_CEINTURES = \["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re"\];/); /* (lot « la première ») */
+  assert.match(prof, /const CLASSES_CEINTURES = \["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re spé"\];/); /* (lot « la première ») */
 });
 
 // ------------------------------------------------------------ l'étoile de 6e
@@ -486,5 +486,5 @@ test("la carte : plus de six étages, deux rangées (l'école, puis le collège 
   assert.match(css, /\.ck-etages \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); gap: 4px; \}/, "six étages : la rangée d'avant");
   assert.match(page, /compte\.textContent = soude\(`\$\{CORE\.PALIERS\[etage\.etage - 1\]\.nom\} · \$\{texteCompte\(etage\)\}`\);/);
   // La place : « Ceinture blanche-jaune » et « Le CM2 · 43 étoiles sur 43 » ont été mesurés sur une ligne (planche des onglets).
-  assert.ok(CORE.PALIERS.every(x => x.nom.length <= 6 || x.nom === "La seconde" || x.nom === "La première")); // (lot « la seconde » : « La seconde · 16 étoiles sur 16 » vu sur une ligne, recette d'écrans du lot)
+  assert.ok(CORE.PALIERS.every(x => x.nom.length <= 6 || x.nom === "La seconde" || x.nom === "La première, spécialité maths")); // (lot « la seconde » : « La seconde · 16 étoiles sur 16 » vu sur une ligne, recette d'écrans du lot)
 });

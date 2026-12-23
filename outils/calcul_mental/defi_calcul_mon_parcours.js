@@ -1057,7 +1057,9 @@
     // monde la voit. Lot « la seconde » (09-10/12/2026) : « La seconde » (10)
     // se construit cachée — 10 se règle, le défaut reste la 3e. Lot « un
     // seul ? dans les flèches » (10/12/2026, choix de Gwenaël) : la seconde
-    // s'ouvre, `paliers` passe à 10 — tout le monde la voit.
+    // s'ouvre, `paliers` passe à 10 — tout le monde la voit. Lot « ouvrir la
+    // première » (23/12/2026, choix de Gwenaël) : « La première » (11), la
+    // spécialité maths, s'ouvre, `paliers` passe à 11.
     seance: Object.freeze({garder: 60, etapes: 99, minutes: Object.freeze([10, 15]), defaut: 10, tolerance: 60,
       // (Lot « la séance ne s'arrête plus trop tôt », 18/12/2026, vérification
       // de nuit après le lot « Continuer reste là » : J'apprends commence s'il
@@ -1068,7 +1070,7 @@
       // que la séance n'a pas atteint sa durée — 1 minute, comme « Je tente »,
       // avec la minute de tolérance. Il s'arrête entre deux cas et reprend le
       // lendemain à son étape, lot « la leçon reprend ».)
-      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 10, etagesMax: 11}),
+      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -1241,7 +1243,7 @@
   // la 3e », se règle ; le défaut reste 8. Lot « ajouts de la 3e » : 9
   // est le défaut. Lot « la seconde » : 10, « jusqu'à la seconde », se
   // règle ; le défaut reste 9. Lot « un seul ? dans les flèches » : 10 est
-  // le défaut.)
+  // le défaut. Lot « ouvrir la première » : 11 est le défaut.)
   function palierDeSeance(valeur) {
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
@@ -1256,8 +1258,9 @@
   // (Lot « le jour validé » : l'ancien 4, « tout », est tout — la 5e aussi,
   // comme le serveur, lib/applis.php ; lot « ouvrir la 4e » : la 4e aussi ;
   // lot « ajouts de la 3e » : la 3e aussi ; lot « un seul ? dans les
-  // flèches » : la seconde aussi.)
-  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 10});
+  // flèches » : la seconde aussi ; lot « ouvrir la première » : la
+  // première aussi.)
+  const ETAGES_DES_PALIERS_12 = Object.freeze({1: 3, 2: 4, 3: 5, 4: 11});
   function etageRegle(lu) {
     const r = lu && typeof lu === "object" && !Array.isArray(lu) ? lu : {};
     if (Object.prototype.hasOwnProperty.call(r, "etage")) return palierDeSeance(r.etage);
