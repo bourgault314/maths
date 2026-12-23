@@ -443,7 +443,7 @@ test("le format : version 16, une liste de plus par module (`w`, une case par é
   assert.match(bloc, /'version_min' => 29,/); // (lot V2)
   assert.match(bloc, /'modules\.\*\.w' => \['liste', \['entier', 0, 39059\]\],\n/);
   assert.match(bloc, /'w' => \['entier', 0, 39059\],\n/);
-  assert.match(bloc, /'g', 'w', 'c',/);
+  assert.match(bloc, /'g', 'w', 'm', 'c',/);
   assert.ok(!/'es'|modules\.\*\.es/.test(bloc), "le serveur ne déclare plus `es`");
   // Les deux copies du moteur sont les mêmes.
   assert.equal(lire("_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("outils/calcul_mental/defi_calcul_mon_parcours.js"));

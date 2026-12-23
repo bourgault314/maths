@@ -2882,6 +2882,9 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
      « ✓ Juste » entre les deux. */
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  /* (Le dessin à toucher, sans pavé : au milieu de la carte.) */
+  body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
@@ -2971,3 +2974,7 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
 @media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
 /* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
 @media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
+/* Petit téléphone : une trace vide ne prend pas la place du boulier. */
+@media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
+/* Très petit téléphone : « Sans aide » reste dans son onglet. */
+@media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }

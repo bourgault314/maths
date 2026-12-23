@@ -2694,12 +2694,14 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
-const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8"]);
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1"]);
+// Quand aucune phrase d'exemple ne convient au dessin ou au calcul.
+const SINON = {"P1-2": "Pour cent, c’est sur 100 : je compte les centièmes."};
 const RAPPELS_METHODE = {};
 for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
   // La phrase de son étoile est alors reprise d'après le calcul.)
-  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null);
+  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null) || SINON[cle] || null;
   return phrase && AJUSTER[cle] ? AJUSTER[cle](String(calcul && calcul.texte != null ? calcul.texte : calcul), phrase, outil) : phrase;
 };
 // Au CP (accord de Gwenaël du 23/12/2026) : des phrases très courtes, avec

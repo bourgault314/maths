@@ -2427,16 +2427,21 @@
       }
       // (Au téléphone, un outil à toucher prend la place du pavé : le calcul
       // reste où il est « Sans aide », si l'outil tient dessous.)
+      // (Une ligne au-dessus du calcul, « La fraction doit être plus petite
+      // que 1. » : c'est elle qui se place, le calcul reste contre elle.)
       function poserCalculDuType() {
-        const type = cadreDuType(), calcul = $("expression"), carte = $("question-card");
+        const type = cadreDuType(), calcul = $("expression"), carte = $("question-card"), annonce = $("annonce");
+        const premier = annonce.hidden ? calcul : annonce;
+        const placer = marge => premier.style.setProperty("margin-top", marge, "important");
+        annonce.style.marginTop = "";
         calcul.style.marginTop = "";
         if (!type || !type.calcul || window.innerWidth > ECHELLE.telephone || telephoneCouche() || !state.manip || premierDuPave().offsetHeight) return;
-        calcul.style.setProperty("margin-top", "0", "important");
+        placer("0");
         const marge = type.calcul - calcul.offsetTop;
         const reste = carte.clientHeight - carte.scrollHeight;
-        if (marge <= 0 || reste < 0) { calcul.style.marginTop = ""; return; }
-        calcul.style.setProperty("margin-top", `${marge}px`, "important");
-        if (carte.scrollHeight > carte.clientHeight || state.manip.deborde) calcul.style.marginTop = "";
+        if (marge <= 0 || reste < 0) { premier.style.marginTop = ""; return; }
+        placer(`${marge}px`);
+        if (carte.scrollHeight > carte.clientHeight || state.manip.deborde) premier.style.marginTop = "";
       }
       function mesurerType(serie) {
         const etat = serie.points, garde = serie.questions[serie.index], ici = etat.ici;
@@ -10478,7 +10483,7 @@
         retirerAide();
         $("question-card").classList.remove("dc-exemple", "sans-pave");
         $("expression").style.minHeight = "";
-        $("expression").style.marginTop = "";
+        $("expression").style.marginTop = $("annonce").style.marginTop = "";
         const zoneBulle = $("answer-feedback").parentElement;
         zoneBulle.style.minHeight = "";
         $("question-card").style.minHeight = "";
@@ -12394,6 +12399,13 @@
         // (Le dessin est rempli : « Le signe du quotient ? » n'est plus une
         // question ; le 2e carré ne sert que si le premier déborde.)
         if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
+        // (√72 : le tableau des carrés, sur deux lignes quand il est long.)
+        if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.flatMap(b => {
+          const g = b.grille;
+          if (!g || g.coin !== "carré" || g.gauche.length !== 1) return [b];
+          const n = g.haut.length, coupe = n > 6 ? Math.ceil(n / 2) : n;
+          return [[0, coupe], [coupe, n]].filter(([de, a]) => a > de).map(([de, a]) => ({grille: {...g, serre: true, haut: g.haut.slice(de, a), cases: g.cases.slice(de, a), orange: (g.orange || []).filter(i => i >= de && i < a).map(i => i - de)}}));
+        })};
         if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));

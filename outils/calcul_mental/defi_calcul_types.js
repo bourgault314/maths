@@ -164,7 +164,7 @@
       {n: 2, nom: "Avec des parenthèses", axes: ["sorte 1", "sorte 2"]}
     ],
     "O2-1": [
-      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0"], exemple: "Il y avait 24 œufs. 4 sont cassés. Combien d’œufs entiers reste-t-il ? □", graine: 1},
+      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0"], exemple: "Il y avait 24 œufs. 4 sont cassés. Combien d’œufs entiers reste-t-il ? □", graine: 2},
       {n: 2, nom: "Comparer", axes: ["sorte 1"], exemple: "Léo a 30 billes. Il en a 5 de plus que Zoé. Combien de billes a Zoé ? □", graine: 1},
       {n: 3, nom: "Des paquets égaux", axes: ["sorte 2", "sorte 3"]}
     ],
@@ -454,15 +454,16 @@
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";
+    if (image.nom) return image.nom;
     if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
-    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "tuiles" || image.sorte === "rectangle" ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
     if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
     return "";
   };
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
+  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
   const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance

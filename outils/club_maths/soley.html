@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <!-- L'élève venu de son espace (suivi de classe, étape 2) : le billet #b=… sort de l'adresse avant tout -->
 <script src="soley/js/entree.js?v=20261218-3"></script>
-<link rel="stylesheet" href="soley/css/soley.css?v=20261223-10">
+<link rel="stylesheet" href="soley/css/soley.css?v=20261223-14">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -48,8 +48,15 @@
   <a class="retour-espace" id="lien-retour" href="https://suivi.mathsgo.re/" aria-label="Retour à mon espace" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>
   <p id="suivi-repere" class="suivi-repere" hidden></p>
   <div id="wlist"></div>
+  <!-- Le monde sous-marin des élèves : un seul médaillon, toujours ouvert (soley/js/sous-marin.js) -->
+  <div id="abysse">
+    <svg class="chapelet" width="150" height="40" viewBox="0 0 150 40" aria-hidden="true"><g fill="none" stroke="#d9f6ff" stroke-width="1.4" opacity=".7"><circle cx="52" cy="16" r="3"/><circle cx="76" cy="14" r="2"/><circle cx="96" cy="22" r="2.600"/><circle cx="118" cy="10" r="3.500"/></g></svg>
+    <button id="plonger" type="button">
+      <span class="medaille"><span class="mdisque"><svg class="wico" viewBox="0 0 46 46" aria-hidden="true"></svg></span></span>
+      <span class="plaque"><span class="wname">Les niveaux des élèves</span><span id="plongermot"></span></span>
+    </button>
+  </div>
   <footer class="site-footer">
-    <a id="homecreer" href="soley-atelier-eleve.html" hidden><span aria-hidden="true">✏️</span> Crée ton niveau et partage-le</a>
     <div>Solèy est librement adapté de Refraction (Center for Game Science, université de Washington, 2010).<br>Progression enregistrée sur cet appareil.</div>
     <div class="site-footer-links">
       <a class="brandmark" href="/" aria-label="Retour à l’accueil maths&go">
@@ -70,6 +77,23 @@
   <div id="lvwblurb"></div>
   <div id="stlegende"></div>
   <div id="lvgrid"></div>
+</div>
+
+<!-- ================= SOUS L'EAU : les niveaux des élèves ================= -->
+<div id="eaux" class="screen">
+  <svg class="fond" aria-hidden="true"></svg>
+  <div class="topnav">
+    <button id="remonter" type="button"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5l5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 20q2.500-3 5 0t5 0t5 0t5 0" fill="none" stroke="#5fd3ea" stroke-width="2.600" stroke-linecap="round"/></svg>Revenir à la surface</button>
+  </div>
+  <!-- .liste et .miens : remplis par soley/js/niveaux-eleves.js -->
+  <section id="homecoin" aria-label="Les niveaux des élèves">
+    <h2 class="titre-seul">Les niveaux des élèves</h2>
+    <div class="onglets" hidden><button type="button" data-o="liste">Les niveaux des élèves</button><button type="button" data-o="miens">Mes niveaux</button></div>
+    <div class="liste"></div>
+    <div class="miens" hidden></div>
+    <p id="creerplustard" hidden>Réussis le lagon pour créer ton niveau.</p>
+    <a id="homecreer" href="soley-atelier-eleve.html" hidden><svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="27" fill="#0f5289" stroke="#fff" stroke-width="3"/><path d="M16 19h26M16 29h26M16 39h26M16 17v24M29 17v24M42 17v24" stroke="#7cc6ea" stroke-opacity=".45"/><path d="M17 38H29V24" fill="none" stroke="#fff3c4" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="38" r="6" fill="#ffc94d" stroke="#fff3c4" stroke-width="1.600"/><path d="M22 20.500L29 14L36 20.500V27H22Z" fill="#fffaf0" stroke="#3a2a05" stroke-width="1.200"/><path d="M20 21.500L29 13L38 21.500" fill="none" stroke="#d8503c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(43 43) rotate(45)"><path d="M-3.500-14H3.500V5L0 11L-3.500 5Z" fill="#ffd36a" stroke="#3a2a05" stroke-width="1.400" stroke-linejoin="round"/><path d="M-3.500-14H3.500V-9.500H-3.500Z" fill="#ff8f7a" stroke="#3a2a05" stroke-width="1.400"/></g></svg><span><b>Crée ton niveau</b><small>et partage-le</small></span></a>
+  </section>
 </div>
 
 <!-- ================= JEU ================= -->
@@ -144,12 +168,14 @@
      AVANT les modules du jeu (engine.js y prend la sauvegarde de l'élève à code) -->
 <script src="soley/js/parcours.js?v=20261223-9"></script>
 <script src="/assets/js/code-en-cases.js?v=20261111-2"></script>
-<script src="soley/js/suivi.js?v=20261218-4"></script>
+<script src="soley/js/suivi.js?v=20261223-1"></script>
 <script src="soley/js/levels.js"></script>
-<script src="soley/js/engine.js?v=20261223-11"></script>
+<script src="soley/js/engine.js?v=20261223-12"></script>
 <script src="soley/js/render.js?v=20261223-10"></script>
 <script src="soley/js/ciel-austral.js?v=20261223-1"></script>
-<script src="soley/js/ui.js?v=20261223-11"></script>
+<script src="soley/js/sous-marin.js?v=20261223-2"></script>
+<script src="soley/js/niveaux-eleves.js?v=20261223-7"></script>
+<script src="soley/js/ui.js?v=20261223-14"></script>
 <script src="soley/js/main-guide.js"></script>
 </body>
 </html>

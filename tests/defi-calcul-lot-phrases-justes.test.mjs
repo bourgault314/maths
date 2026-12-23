@@ -127,6 +127,12 @@ test("relatifs : le nombre de −, et les jetons du même signe", () => {
   chaque(["R2-1", "R6-1"], (p, t, ou) => {
     const [, a, op, b] = t.match(/^\(?(−?[\d,]+)\)? ([+−]) \(?([+−]?[\d,]+)\)? = □$/);
     const x = nombre(a), y = nombre(b.replace("+", "")) * (op === "−" ? -1 : 1);
+    // (Une soustraction : ce que l'élève fait des jetons, « J’enlève 11. »,
+    // ou l'écriture, « − (−7), c’est + 7. ».)
+    if (op === "−") {
+      assert.equal(p, /^[+−]/.test(b) ? `− (${b}), c’est ${b[0] === "−" ? "+" : "−"} ${b.slice(1)}.` : `J’enlève ${b}.`, ou);
+      return;
+    }
     assert.equal(p, x > 0 === y > 0 ? `Que des ${x > 0 ? "+" : "−"} : je les compte tous ensemble.` : "Un + et un − font 0 : je les enlève par paires.", ou);
   });
   chaque(["R1-1"], (p, t, ou) => { if (/je passe sous zéro/.test(p)) assert.doesNotMatch(t, /^−/, ou); });

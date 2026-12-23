@@ -33,7 +33,7 @@
   const PERLES = Object.freeze({
     rangees: 10, parRangee: 10,
     montant: .45, hauteurRangee: 1.49, largeurCadre: 20.9, hauteurCadre: 14.9,
-    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 6,
+    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 5,
     ecart: 10, ecartSerre: 5, perleAuDoigt: 22
   });
 
@@ -307,7 +307,7 @@
 
     // La géométrie est RECALCULÉE pour chaque écran, pas zoomée : perle =
     // min(largeur / 20,9 ; hauteur / 14,9 ; 55 px), jamais moins de 14 (au
-    // téléphone 12, et 6 une fois le geste fait : il ne se manipule plus). Sous
+    // téléphone 12, et 5 une fois le geste fait : il ne se manipule plus). Sous
     // 22 px (téléphone), le vide se resserre à 5 perles si la perle y gagne.
     function mesurer(parLObservateur = false) {
       const largeur = scene.clientWidth || zone.clientWidth || 320;
@@ -618,7 +618,7 @@
       get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1 || chevauchement() > 1; },
       // Lot correctif du 29/11 : le geste fait, si le boulier passe encore sur
       // le pavé (à l'échelle que la page a trouvée), il rapetisse jusqu'à le
-      // dégager (6 px la perle au moins : il ne se manipule plus) ; toutes
+      // dégager (5 px la perle au moins : il ne se manipule plus) ; toutes
       // les touches restent visibles. `liberer` : à la rotation, la page lui
       // rend sa taille avant de remesurer.
       degager() {
@@ -8464,7 +8464,9 @@
           return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
         })() : /^(−?)(√?\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
-          : chaineLargeur(t, ton.taille);
+          // (« = 7 ÷ 9 = 0,777… » est plus large que compté : il s'écrivait
+          // sur la fraction.)
+          : chaineLargeur(t, ton.taille) * (/…/.test(t) ? 1.06 : 1) + (t.match(/…/g) || []).length * ton.taille * .5;
         bouts.push({t, f, encre, largeur});
       });
     });
@@ -8859,7 +8861,7 @@
     const hr = b.titresAGauche ? 56 : 80;
     const acc = b.accolade ? 54 : 0;
     const wbarres = nmax * cw;
-    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : chaineLargeur(r.titre, 17)))) + 20;
+    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : 2 * chaineLargeur(r.titre, 17) - wbarres - droite))) + 20; // (le titre part du bord de la barre, elle-même au milieu)
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
@@ -9310,7 +9312,7 @@
   const T3P_LARGEUR_PHRASE = 380;
   // « a √(16 × 10) b » → ["a ", "√(16 × 10) ", "b"] : coupé après chaque
   // espace, sauf dans les parenthèses d'une racine.
-  function t3pMotsHorsRacine(t) {
+  function t3pMotsHorsRacine(t, entieres = true) {
     const bouts = [];
     let courant = "", prof = 0, dansRacine = 0;
     for (let i = 0; i < t.length; i += 1) {
@@ -9320,12 +9322,13 @@
         prof += 1;
         // (Une courte parenthèse de calcul, « (27 + 23) », « (𝑥 + 3) », reste
         // entière, comme celle d'une racine.)
-        if (!dansRacine && (t[i - 1] === "√" || /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
+        if (!dansRacine && (t[i - 1] === "√" || entieres && /^\([^()]{1,14}\)/.test(t.slice(i)) && !/^\([^()]*[a-zà-ÿ]{2}/.test(t.slice(i)))) dansRacine = prof;
       }
       else if (c === ")") { if (dansRacine === prof) dansRacine = 0; prof = Math.max(0, prof - 1); }
       else if (c === " " && !dansRacine) { bouts.push(courant); courant = ""; }
     }
     if (courant) bouts.push(courant);
+    if (!entieres) return bouts;
     // (« f ′(3) » ne se coupe pas ; un signe passe à la ligne avec la
     // parenthèse qui le suit.)
     return bouts.reduce((liste, bout) => {
@@ -9335,7 +9338,7 @@
       return liste;
     }, []);
   }
-  function t3pCouper(o, l, largeurMax) {
+  function t3pCouper(o, l, largeurMax, entieres = true) {
     if (l.vide) {
       const place = t3pCouper(o, Object.assign({}, l, {vide: undefined}), largeurMax);
       return place && {w: place.w, h: place.h, draw: () => ""};
@@ -9357,7 +9360,7 @@
       const simple = m.cache === undefined && !m.exp && m.vu === undefined;
       // (Relecture Codex du 19/12 : « √(16 × 10) » ne se coupe pas à ses
       // espaces — la page dessine le signe et la barre sur toute la racine.)
-      const bouts = simple ? t3pMotsHorsRacine(String(m.t)) : [String(m.t)];
+      const bouts = simple ? t3pMotsHorsRacine(String(m.t), entieres) : [String(m.t)];
       bouts.forEach((b, k) => {
         const mot = Object.assign({}, m, {t: b, source});
         // (Un signe seul, « ? », « : », « ; », reste avec le mot d'avant.)
@@ -9372,7 +9375,7 @@
       if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
       else lignes[lignes.length - 1] = essai;
     });
-    if (lignes.length < 2) return null;
+    if (lignes.length < 2) return entieres ? t3pCouper(o, l, largeurMax, false) : null;
     // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
     // (Les mots d'un même morceau se recollent : un texte par morceau,
     // comme avant la coupure.)
@@ -9386,6 +9389,8 @@
       const propre = ligne.map((m, k) => (k === ligne.length - 1 ? Object.assign({}, m, {t: String(m.t).replace(/ +$/, "")}) : m));
       return {w: t3pLargeur(propre, ton.taille) + 16, h: ton.haut, draw: (cx, y) => t3Morceaux(o, propre, cx, y + ton.haut * .7, {taille: ton.taille, encre: ton.encre}).s};
     });
+    // (Une parenthèse gardée entière qui élargirait le dessin se coupe.)
+    if (entieres && parts.some(b => b.w > largeurMax)) return t3pCouper(o, l, largeurMax, false);
     return {w: Math.max(...parts.map(b => b.w)), h: parts.reduce((a, b) => a + b.h, 0), draw: (cx, y) => {
       let yy = y;
       return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
@@ -9822,6 +9827,26 @@
   // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
   // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1
   // ensemble, la paire nulle entourée (« = 0 »). La taille ne change pas.
+  function litDeuxRangs(o, groupes, {pas, tl, hx, orange}) {
+    const W = Math.max(...groupes.map(g => g.length * pas + 30), litLargeur(litLigne({}, o.ligne), 21) + 24);
+    let y = 10;
+    let s = "";
+    groupes.forEach(g => {
+      const h = g[0].x ? hx : tl;
+      const debut = (W - g.length * pas + pas - tl) / 2;
+      const nulles = g.some(t => t.debut);
+      g.forEach((t, i) => {
+        const x = debut + i * pas;
+        s += t.x ? litTuile(x, y, tl, h, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y, tl, h, t.neg ? "−1" : "1", t.neg, 13);
+        if (t.debut) s += `<rect x="${x - 2}" y="${y - 4}" width="${pas + tl + 4}" height="${h + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
+          + `<text x="${x + (pas + tl) / 2}" y="${y + h + 22}" text-anchor="middle" font-size="16" font-weight="800" fill="${orange}">= 0</text>`;
+      });
+      y += h + (nulles ? 36 : 18);
+    });
+    const yl = y + 18;
+    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
   function litRangee(o) {
     const {bleu, orange} = EQUATION;
     const pas = 30;
@@ -9850,6 +9875,9 @@
       groupes = [xs, etape === 1 ? uns : apparier(uns)];
     }
     const ecart = 22;
+    // (`deuxRangs` : les 𝑥 sur une rangée, les 1 dessous — des tuiles plus
+    // grandes au téléphone.)
+    if (o.deuxRangs) return litDeuxRangs(o, groupes.filter(g => g.length), {pas, tl, hx, orange});
     const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
     // (La largeur au plus juste : au téléphone, le dessin prend la place.)
     // (La même largeur à chaque étape : l'écart des deux groupes compte
@@ -9897,12 +9925,12 @@
     const x0 = (W - L) / 2 + 18;
     const y0 = h + 12;
     const dev = o.mode === "developper";
-    const xsVus = dev ? litTrouve(o, "c0") : litTrouve(o, "h0");
-    const unsVus = dev ? litTrouve(o, "c1") : litTrouve(o, "h1");
+    const xsVus = dev ? o.plein || litTrouve(o, "c0") : litTrouve(o, "h0");
+    const unsVus = dev ? o.plein || litTrouve(o, "c1") : litTrouve(o, "h1");
     let s = "";
     // Le bord du haut.
     let x = x0;
-    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, LETTRE_X, false, 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
+    for (let i = 0; i < o.a; i += 1) { s += dev || xsVus ? litTuile(x, y0 - h - 6, ux, h, o.xNeg ? `−${LETTRE_X}` : LETTRE_X, Boolean(o.xNeg), 17) : litVide(x, y0 - h - 6, ux, h); x += ux; }
     for (let i = 0; i < nb; i += 1) { s += dev || unsVus ? litTuile(x, y0 - h - 6, u1, h, neg ? "−1" : "1", neg, 12) : litVide(x, y0 - h - 6, u1, h); x += u1; }
     // Le bord de gauche : k (lot 4e-B2 : un k négatif, des tuiles −1 ; les
     // tuiles de l'intérieur sont RETOURNÉES, rouge pour vert — le bouton
@@ -9913,7 +9941,7 @@
     // L'intérieur.
     for (let j = 0; j < nk; j += 1) {
       x = x0;
-      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, kNeg ? `−${LETTRE_X}` : LETTRE_X, kNeg, 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
+      for (let i = 0; i < o.a; i += 1) { s += !dev || xsVus ? litTuile(x, y0 + j * h, ux, h, kNeg !== Boolean(o.xNeg) ? `−${LETTRE_X}` : LETTRE_X, kNeg !== Boolean(o.xNeg), 17) : litVide(x, y0 + j * h, ux, h); x += ux; }
       for (let i = 0; i < nb; i += 1) { s += !dev || unsVus ? litTuile(x, y0 + j * h, u1, h, neg !== kNeg ? "−1" : "1", neg !== kNeg, 12) : litVide(x, y0 + j * h, u1, h); x += u1; }
     }
     // La croix du tableau.
@@ -9943,7 +9971,7 @@
     }
     if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
-    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
+    return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.xNeg ? "−" : ""}${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
 
   // Lot « parcours d'une étoile » (planche PE-2 validée par Gwenaël le
