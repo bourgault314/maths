@@ -466,13 +466,13 @@ function decorMontee(){
     /* Gwenael (23/12/2026) : « dans la mer derrière, une baleine qui saute, une queue de baleine ».
        De juin à octobre, les baleines à bosse viennent mettre bas au large de La Réunion : on voit
        souvent leur queue sortir de l'eau avant de plonger (dessous blanc taché de noir, bord festonné).
-       La queue monte, reste un moment, replonge ; l'eau s'égoutte du bord (`mt-goutte`), écume plate au pied. */
+       La queue monte, reste un moment, replonge ; l'eau s'égoutte du bord (`mt-egoutte`), écume plate au pied. */
     plusDefs+=`<clipPath id="mt-surface"><rect x="${X0}" y="560" width="${W}" height="66"/></clipPath><clipPath id="mt-aile"><rect x="-20" y="-30" width="40" height="20.4"/></clipPath>`;
     const queue=(x,y,dur,ret)=>`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret)}>`+
       `<path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#2c3846" stroke="#1d2631" stroke-width=".5" stroke-linejoin="round"/>`+
       `<g clip-path="url(#mt-aile)"><path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#e9eef2" transform="translate(0 -13.6) scale(.8) translate(0 13.6)"/></g>`+
       `<g fill="#2c3846"><circle cx="-6" cy="-13.6" r=".8"/><circle cx="-9.6" cy="-15.2" r=".5"/><circle cx="5.2" cy="-13.4" r=".6"/><circle cx="9.8" cy="-14.8" r=".9"/><ellipse cx="2.4" cy="-12" rx="1.2" ry=".5"/></g>`+
-      `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-goutte',3,ret+0)}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-goutte',3,ret+1.4)}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-goutte',3,ret+0.7)}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-goutte',3,ret+2.2)}/><circle cx="3" cy="-14.4" r=".75"${an('mt-goutte',3,ret+1.9)}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-goutte',3,ret+0.3)}/></g>`+
+      `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+0)}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+1.4)}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-egoutte',3,ret+0.7)}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-egoutte',3,ret+2.2)}/><circle cx="3" cy="-14.4" r=".75"${an('mt-egoutte',3,ret+1.9)}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-egoutte',3,ret+0.3)}/></g>`+
       `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g>`;
     s+=queue(364,626,16,0)+queue(-520,622,16,9);
     let ecume=`M${X0} 644`;for(let x=X0;x<X1;x+=16)ecume+=`q8 -4 16 0`;
@@ -575,6 +575,13 @@ function decorMontee(){
     for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
     s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
     s+=`<g${an('mt-derive',46,20)}><ellipse cx="300" cy="842" rx="110" ry="12" fill="#fff" opacity=".45"/></g>`;
+    /* (23/12/2026, petits détails) un parapente glisse lentement au-dessus de la mer de nuages,
+       comme ceux qui décollent des Hauts de l'Ouest : voile rouge à caissons, le pilote dessous */
+    s+=`<g transform="translate(-20 770)"><g${an('mt-parapente',70,12)}><g transform="scale(1.45)">`+
+      `<path d="M-6.6 .6L-.6 9.4M0-1.6V9.4M6.6 .6L.6 9.4" stroke="#5a3a4a" stroke-width=".45" opacity=".8"/>`+
+      `<path d="M-9.6 1.4Q-9.4-3.6 0-4Q9.4-3.6 9.6 1.4Q6-1 0-1.4Q-6-1-9.6 1.4Z" fill="#e8473b" stroke="#9a2a24" stroke-width=".5"/>`+
+      `<path d="M-5.2-3.1L-5.4-.5M0-4V-1.4M5.2-3.1L5.4-.5" stroke="#ffd36a" stroke-width="1.6"/>`+
+      `<ellipse cx="0" cy="10.4" rx="1.3" ry="1.7" fill="#2b3a67"/><circle cx="0" cy="8.6" r=".9" fill="#ffc94d"/></g></g></g>`;
     return s;
   };
   /* ===== LE VOLCAN : le Piton de la Fournaise, en éruption au crépuscule ===== */
