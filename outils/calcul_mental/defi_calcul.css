@@ -2269,6 +2269,30 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-tf-a-remplir.a-texte { font-size: 27px; font-weight: 700; fill: #0755b8; }
 .dc-tf-a-remplir.is-wrong, .dc-tf-a-remplir.is-invalid { fill: var(--red); }
 .dc-tf-a-remplir.is-correct, .dc-tf-a-remplir.is-corrected { fill: var(--green); }
+/* Lot « quatre aides guidées » (23/12/2026) : le calcul en entier, une ligne
+   par étape, en grand ; les « = » l'un sous l'autre. `en-escalier`, au
+   téléphone tenu debout : le calcul de départ seul sur sa ligne, pour garder
+   sa taille. */
+.challenge-playing .expression.dc-suite { height: auto; font-size: clamp(1.6rem, min(7.9vw, 8dvh), 1.95rem); line-height: 1.12; }
+@media (min-width: 621px) { .challenge-playing .expression.dc-suite { font-size: clamp(1.95rem, 3vw, 2.4rem); } }
+.dc-suite-lignes { display: inline-grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center; column-gap: .28em; row-gap: 4px; }
+.dc-suite-lignes > span { white-space: nowrap; }
+.dc-suite-lignes > .g { grid-column: 1; text-align: right; }
+.dc-suite-lignes > .e { grid-column: 2; }
+.dc-suite-lignes > .d { grid-column: 3; display: inline-flex; align-items: center; justify-self: start; white-space: pre; }
+.dc-suite-lignes > .a { grid-column: 3; justify-self: start; width: 100%; height: 12px; margin: -2px 0 -3px; }
+.dc-suite-lignes > .a svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dc-suite.en-escalier .dc-suite-lignes > .a + .e + .d { justify-self: center; }
+.dc-suite-lignes > .attend { visibility: hidden; }
+/* Les étapes d'un produit de relatifs : la même hauteur de cadre pour une
+   case seule, un calcul court ou un long. */
+@media (min-width: 621px) { .challenge-playing .expression.dc-guide { font-size: 2.35rem; } }
+@media (max-width: 620px) {
+  .dc-suite.en-escalier .dc-suite-lignes { grid-template-columns: auto auto 1fr; }
+  .dc-suite.en-escalier .dc-suite-lignes > .g { grid-column: 1 / -1; text-align: left; }
+  .dc-suite.en-escalier .dc-suite-lignes > .e { grid-column: 1; }
+  .dc-suite.en-escalier .dc-suite-lignes > .d, .dc-suite.en-escalier .dc-suite-lignes > .a { grid-column: 2; }
+}
 .expression.dc-tape,
 .challenge-playing .expression.dc-tape,
 .challenge-playing .question.ecrit.aide-image .expression.dc-tape { height: auto; font-size: clamp(1.25rem, 4.2vw, 1.7rem); font-weight: 800; color: #5b7286; }

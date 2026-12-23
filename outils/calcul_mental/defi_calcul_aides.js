@@ -1746,6 +1746,10 @@
       + `<text${vide && vide.miroir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${y + 41}" text-anchor="middle" font-size="19" font-weight="700" fill="${vide ? "#0755b8" : trouve ? "#147447" : "#143451"}">${texte}</text>`;
   }
 
+  // (Lot « quatre aides guidées » : la même accolade, seule, sous un calcul
+  // écrit dans la page ; elle s'étire à la largeur de ce qu'elle réunit.)
+  const accoladeDeCalcul = () => '<svg viewBox="0 0 200 18" preserveAspectRatio="none" focusable="false"><path d="M1 1 Q1 9 8 9 L90 9 Q100 9 100 17 Q100 9 110 9 L192 9 Q199 9 199 1" fill="none" stroke="#143451" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+
   // Une accolade au-dessus de [x1, x2] : le nombre de départ.
   function accoladeHaut(x1, x2, y, texte) {
     const mx = (x1 + x2) / 2;
@@ -5267,7 +5271,34 @@
   // en bleu clair, entourées ensemble ; `part` : la valeur d'une part,
   // écrite dans les parts prises (en vert à l'étape qui la trouve) ;
   // l'accolade sous les parts prises, c'est la réponse (`trouve`, ou « ? »).
+  // Lot « quatre aides guidées » (23/12/2026) : `unePart` — 75 % de 8, une
+  // étape après l'autre. 0 : la première part cherchée, son accolade « 25 %
+  // de 8 » ; son « ? » se remplit pendant la frappe, et la même valeur
+  // s'écrit dans toutes les parts. 1 : les parts prises en couleur, « 75 %
+  // de 8 = ? ». 2 : la réponse, en vert.
+  function partsUneParUne(o) {
+    const {gauche: G, longueur: L, encre, cherche, trouve} = FRACTIONS;
+    const R = PARTS.barre;
+    const w = L / o.d;
+    const y1 = 4;
+    const y2 = y1 + R;
+    const k0 = o.unePart;
+    const pris = k0 ? o.pris : 1;
+    const texte = (x, y, t, couleur, miroir = null) => `<text${miroir === null ? "" : ` class="dc-miroir" data-case="seul" data-vide="${miroir}"`} x="${x.toFixed(2)}" y="${y + R / 2 + 7}" text-anchor="middle" font-size="20" font-weight="800" fill="${couleur}">${t}</text>`;
+    let s = `<rect x="${G}" y="${y1}" width="${L}" height="${R}" fill="#fff" stroke="${encre}" stroke-width="2.6"/>` + texte(G + L / 2, y1, o.tout, encre);
+    for (let k = 0; k < o.d; k += 1) {
+      const x = G + k * w;
+      s += `<rect x="${x.toFixed(2)}" y="${y2}" width="${w.toFixed(2)}" height="${R}" fill="${k < pris ? PARTS.clair : "#fff"}" stroke="${encre}" stroke-width="2.6"/>`;
+      s += k0 ? texte(x + w / 2, y2, o.part.texte, k < pris ? trouve : encre) : texte(x + w / 2, y2, k ? "" : "?", cherche, k ? "" : "?");
+    }
+    s += `<rect x="${G + 1.6}" y="${y2 + 1.6}" width="${(w * pris - 3.2).toFixed(2)}" height="${R - 3.2}" fill="none" stroke="${k0 === 2 ? trouve : cherche}" stroke-width="3.5"/>`;
+    const nom = !k0 ? o.nomPart : `${o.accolade} = ${k0 === 2 ? o.trouve.texte : "?"}`;
+    let sous = accolade(G + 2, G + pris * w - 2, y2 + R + 4, nom, k0 === 1, k0 === 2, [2, FRACTIONS.largeur - 2]);
+    if (k0 === 1) sous = sous.replace(/\?<\/text>$/, '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan></text>');
+    return `<svg class="dc-fractions dc-tout-parts" viewBox="0 0 ${FRACTIONS.largeur} ${y2 + R + 58}" role="img" aria-label="${decrireToutParts(k0 ? o : {tout: o.tout, d: o.d})}">${s}${sous}</svg>`;
+  }
   function toutParts(o) {
+    if (Number.isInteger(o.unePart)) return partsUneParUne(o);
     const {gauche: G, encre, cherche} = FRACTIONS;
     // Lot « la 6e complète » : plus de parts prises que de parts dans le
     // tout (5/4 × 8) — le tout garde sa barre, les parts de plus la
@@ -5796,13 +5827,14 @@
   function decimauxEnLigne(o) {
     const taille = o.petit ? 20 : 22;
     const marge = 8;
-    const caseL = 48;
+    // (0,24 touchait les bords de sa case.)
+    const caseL = o.petit ? 64 : 48;
     const larg = m => (m.ici ? caseL + 4 : decLargeur(m.t, taille));
     const consigne = Array.isArray(o.consigne) ? o.consigne : [];
     const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4;
     const egalL = decLargeur("= ", taille);
     const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + larg(m), 0));
-    const W = Math.ceil(Math.max(...largeurs, ...consigne.map(t => decLargeur(t, 15) + 4)) + 2 * marge);
+    const W = Math.ceil(Math.max(...largeurs, ...consigne.concat(o.largeurPour || []).map(t => decLargeur(t, 15) + 4)) + 2 * marge);
     const xEgal = marge + gaucheL;
     let y = 4;
     let s = "";
@@ -5857,7 +5889,7 @@
     // 2 lignes, ensuite 3 lignes.)
     const H = Math.ceil(Math.max(y + 4, o.hauteurMin || 0));
     const dit = o.lignes.map(l => `${l.gauche ? `${l.gauche} ` : ""}= ${l.droite.map(m => (m.ici ? "une case à remplir" : m.t)).join("")}`).join(", ");
-    return `<svg class="dc-decimaux-en-ligne" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
+    return `<svg class="dc-decimaux-en-ligne" data-serre="" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${alEchapper(`${consigne.join(" ")} ${dit}`.trim())}">${s}</svg>`;
   }
   function chaineLargeur(texte, taille) {
     return Array.from(String(texte)).reduce((x, ch) => x + (ch === " " || ch === " " ? .3 : /[×÷−+=]/.test(ch) ? .72 : /[,’]/.test(ch) ? .3 : .6) * taille, 0);
@@ -7088,20 +7120,20 @@
     const etat = vu => (!cache ? "" : vu ? "trouve" : "cherche");
     if (o.paquets) return paquetsRelatifs(o, {cache, fini, etape, distanceVue, etat});
     const trou = o.produit !== undefined && o.produit !== null;
+    if (!trou) return produitRelatifs(o, {cache, fini, etape});
     // Les cases : les facteurs, « × » entre eux, « = produit » au bout.
     const morceaux = [];
     o.facteurs.forEach((v, i) => {
       if (i) morceaux.push({signe: "×"});
       morceaux.push(v === null ? {trou: true} : {v});
     });
-    if (trou) morceaux.push({signe: "="}, {v: o.produit, produit: true});
+    morceaux.push({signe: "="}, {v: o.produit});
     const largeur = m => (m.signe ? 30 : m.trou ? 58 : Math.max(52, relatif(m.v).length * 15 + 22));
     const total = morceaux.reduce((t, m) => t + largeur(m), 0);
     let x = (W - total) / 2;
     const y = 16;
     const h = 46;
     let s = `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} 222" role="img" aria-label="${decrireFacteursRelatifs(o)}">`;
-    let rang = 0;
     morceaux.forEach(m => {
       const w = largeur(m);
       if (m.signe) {
@@ -7116,27 +7148,13 @@
         const [fond, bord] = negatif ? [REL.rougeClair, REL.rouge] : ["#fff", REL.encre];
         s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="${negatif ? 2.6 : 2}"/>`
           + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${negatif ? REL.rouge : REL.encre}">${relatif(m.v)}</text>`;
-        // (Un produit ne se compte pas parmi les facteurs. Les numéros dès
-        // trois facteurs seulement : avec deux, on voit qu'il y en a deux —
-        // choix de Gwenaël, 05/12.)
-        if (negatif && !m.produit && !trou && o.facteurs.length >= 3) {
-          s += `<text x="${x + w / 2}" y="${y + h + 22}" text-anchor="middle" font-size="18" font-weight="800" fill="${REL.rouge}">${CERCLES[rang] || ""}</text>`;
-          rang += 1;
-        }
       }
       x += w;
     });
-    // Le signe : pair, positif ; impair, négatif. Un trou : le produit et le
-    // facteur connu disent le signe de la case.
-    let signe;
-    if (trou) {
-      const connu = o.facteurs.find(v => v !== null);
-      const meme = Math.sign(connu) === Math.sign(o.produit);
-      signe = `${relatif(o.produit)} est ${o.produit > 0 ? "positif" : "négatif"}, ${relatif(connu)} est ${connu > 0 ? "positif" : "négatif"} : ${meme ? "? est positif" : "? est négatif"}`;
-    } else {
-      const n = o.negatifs;
-      signe = `${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : ${n % 2 ? "impair, le produit est négatif" : "pair, le produit est positif"}`;
-    }
+    // Le signe : le produit et le facteur connu disent le signe de la case.
+    const connu = o.facteurs.find(v => v !== null);
+    const meme = Math.sign(connu) === Math.sign(o.produit);
+    const signe = `${relatif(o.produit)} est ${o.produit > 0 ? "positif" : "négatif"}, ${relatif(connu)} est ${connu > 0 ? "positif" : "négatif"} : ${meme ? "? est positif" : "? est négatif"}`;
     s += `<text x="${W / 2}" y="${y + h + 58}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${signe}</text>`;
     // La distance à zéro.
     const dist = `${o.distance} = ${distanceVue ? nombre(o.grandeur) : "?"}`;
@@ -7145,6 +7163,61 @@
     const fin = `résultat : ${fini ? relatif(o.cherche) : "?"}`;
     s += pastille(W / 2, y + h + 138, fin, etat(fini), 19);
     return s + "</svg>";
+  }
+  // Lot « quatre aides guidées » (23/12/2026, planche v3 relue par
+  // Gwenaël) : un produit — les facteurs ; les négatifs en rouge, comptés ;
+  // « 1 facteur négatif : impair, le produit est négatif » ; puis le signe
+  // écrit dans le calcul, « = −(7 × 2 × 4) », et le résultat. (Avant : deux
+  // cases, « distance à zéro » et « résultat ».) « Avec le dessin » se joue
+  // en étapes, `signes` : 0, l'élève touche les négatifs (`touches`) ; 1, il
+  // les compte, SANS numéro dessous (il donnerait la réponse) ; 2, le signe
+  // est écrit ; 3, tout. Dans les deux premières, la place du bas reste
+  // vide : rien ne bouge.
+  function produitRelatifs(o, {cache, fini, etape}) {
+    const W = REL.largeur;
+    const guide = Number.isInteger(o.signes) ? o.signes : null;
+    const touches = o.touches || [];
+    const large = v => Math.max(52, relatif(v).length * 15 + 22);
+    const total = o.facteurs.reduce((t, v) => t + large(v), 30 * (o.facteurs.length - 1));
+    const y = 16;
+    const h = 46;
+    let x = (W - total) / 2;
+    let rang = 0;
+    let s = "";
+    o.facteurs.forEach((v, i) => {
+      if (i) {
+        s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">×</text>`;
+        x += 30;
+      }
+      const w = large(v);
+      const rouge = v < 0 && (guide !== 0 || touches.includes(`f${i}`));
+      const cible = guide === 0 ? ` class="dc-geste-cible" ${v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
+      s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
+        + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(v)}</text></g>`;
+      // (Les numéros dès trois facteurs seulement : avec deux, on voit qu'il
+      // y en a deux — choix de Gwenaël, 05/12.)
+      if (v < 0 && (guide === null || guide >= 2) && o.facteurs.length >= 3) {
+        s += `<text x="${x + w / 2}" y="${y + h + 22}" text-anchor="middle" font-size="18" font-weight="800" fill="${REL.rouge}">${CERCLES[rang] || ""}</text>`;
+        rang += 1;
+      }
+      x += w;
+    });
+    // (Le compte et le signe : dans les étapes, la phrase est au-dessus.)
+    let bas = y + h + 30;
+    if (guide === null) {
+      const n = o.negatifs;
+      s += `<text x="${W / 2}" y="${bas + 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${n} ${n > 1 ? "facteurs négatifs" : "facteur négatif"} : ${n % 2 ? "impair, le produit est négatif" : "pair, le produit est positif"}</text>`;
+      bas += 32;
+    }
+    if (guide === null || guide >= 2) {
+      const moins = o.negatifs % 2 === 1;
+      const signe = moins ? `<tspan fill="${REL.rouge}">−</tspan>(${o.distance})` : o.distance;
+      const vert = cache && fini ? ` fill="${REL.trouve}"` : "";
+      const valeur = fini ? `<tspan${vert}> = ${relatif(o.cherche)}</tspan>`
+        : guide === 2 || etape >= 1 ? `<tspan class="dc-miroir" data-case="seul" data-vide="" data-avant=" = ${moins && guide === 2 ? "−" : ""}"></tspan>` : "";
+      s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">= ${signe}${valeur}</text>`;
+    }
+    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatif).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
   }
   // Les paquets : 3 × (−5), c'est 3 paquets de 5 jetons −.
   function paquetsRelatifs(o, {cache, fini, etat}) {
@@ -7387,7 +7460,16 @@
     const fin = o.diff ? xb : droite;
     // (Le facteur commun à sa place : « 7 × ? » quand il est à gauche.)
     const produit = t => (o.gauche ? `${nombre(o.k)} × ${t}` : `${t} × ${nombre(o.k)}`);
-    const t = etape === 0 ? produit("?") : etape === 1 ? `${produit(nombre(total))} = ?` : `${produit(nombre(total))} = ${nombre(total * o.k)}`;
+    // (Lot « quatre aides guidées », `unSeul` : le « ? » de « ? × 3 » se
+    // remplit pendant la frappe ; ensuite « 10 × 3 », puis « 10 × 3 = 30 ».)
+    if (o.unSeul && etape < 2) {
+      const large = produit(nombre(total)) + (etape ? " = 000" : "");
+      const texte = etape
+        ? `${produit(nombre(total))}<tspan class="dc-miroir" data-case="seul" data-vide="" data-avant=" = "></tspan>`
+        : produit('<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>');
+      return s + accolade(gauche + 2, fin - 2, haut + hauteur + 4, large, true).replace(`>${large}</text>`, `>${texte}</text>`) + "</svg>";
+    }
+    const t = etape === 0 ? produit("?") : `${produit(nombre(total))} = ${etape === 1 ? "?" : nombre(total * o.k)}`;
     s += accolade(gauche + 2, fin - 2, haut + hauteur + 4, t, cache && etape < 2, cache && etape >= 2);
     return s + "</svg>";
   }
@@ -10648,6 +10730,7 @@
     facteursRegroupes,
     barrePartagee,
     parenthesesEscalier,
+    accoladeDeCalcul,
     avecCasesARemplir,
     tableProduits,
     foisPart,

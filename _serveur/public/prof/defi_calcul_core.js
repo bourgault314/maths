@@ -37289,7 +37289,7 @@
   // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
   // nommé ici pour que rappelDe s'en serve aussi.)
   function dessinAEtapesDe(calcul) {
-    return (calcul ? avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+    return (calcul ? avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
   }
   function rappelDe(calcul) {
     if (!calcul || !calcul.module) return null;
@@ -39150,6 +39150,83 @@
       trouve: k >= 2 ? {texte: f(calcul.reponse), vert: true} : null
     }), {attendTout: k < 1}));
     return enUneLigneDeFin(etapes, [0, 1, 2].map(dessin), image === f4Dessin ? f4Image(calcul) : f11qImage(calcul));
+  }
+  // Lot « quatre aides guidées » (23/12/2026, planches v1 à v3 relues par
+  // Gwenaël) : « Mettre en facteur pour calculer » (C5-1), « 75 % de 8 »
+  // (P2-1), les produits de relatifs (R5-1, R5-3, R6-1) et « 0,4 × 0,6 »
+  // (D14-2) demandaient la réponse d'un coup ; ils se jouent une étape
+  // après l'autre.
+  //
+  // `suite` : les lignes de calcul écrites en bas, en grand, dès le début à
+  // leur place (la ligne k arrive avec l'étape k) — {gauche, droite, sous :
+  // l'accolade des priorités sous la partie droite}.
+  const enSuite = (etapes, lignes, dessins, revele) => Object.freeze({
+    etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(dessins), revele,
+    corrige: revele, enBas: true, suite: Object.freeze(lignes.map(l => Object.freeze(l)))
+  });
+  // C5-1 : « 8 × 3 + 2 × 3 = □ × 3 », puis, sous l'accolade de 10 × 3,
+  // « = □ » ; le « ? × 3 » du rectangle se remplit pendant la frappe.
+  function c5EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "C5" || !calcul.donnees || !calcul.donnees.k || !calcul.donnees.total) return null;
+    const {k, total} = calcul.donnees;
+    const image = factImage(calcul);
+    const debut = calcul.texte.replace(` = ${CASE}`, "");
+    const produit = image.gauche ? `${f(k)} × ${CASE}` : `${CASE} × ${f(k)}`;
+    const dessin = n => Object.freeze(Object.assign({}, image, {masque: true, trouves: n, unSeul: true}));
+    return enSuite([{texte: `${debut} = ${produit}`, reponse: total}, {texte: `${produit.replace(CASE, f(total))} = ${CASE}`, reponse: calcul.reponse}],
+      [{gauche: debut, droite: produit, sous: true}, {gauche: "", droite: CASE}],
+      [0, 1, 2].map(dessin), Object.freeze(image));
+  }
+  // P2-1, plusieurs parts prises (75 %) : une part d'abord, « 25 % de 8 =
+  // 8 ÷ 4 = □ » (elle s'écrit dans les quatre parts), puis les trois parts,
+  // « 75 % de 8 = 3 × 2 = □ ».
+  function p2EtapesDessin(calcul) {
+    if (!calcul || calcul.module !== "P2" || !calcul.p2 || !(calcul.p2.n > 1) || calcul.p2.n >= calcul.p2.d) return null;
+    const {a, N, n, d, p} = calcul.p2;
+    const une = `${pourcent(100 / d)} de ${f(N)}`;
+    const tout = `${pourcent(a)} de ${f(N)}`;
+    const dessin = k => Object.freeze(Object.assign({}, p2Dessin(calcul), {
+      unePart: k, nomPart: une, accolade: tout,
+      part: Object.freeze({texte: f(p)}), trouve: k >= 2 ? Object.freeze({texte: f(calcul.reponse), vert: true}) : null
+    }));
+    return enSuite([{texte: `${une} = ${f(N)} ÷ ${d} = ${CASE}`, reponse: p}, {texte: `${tout} = ${n} × ${f(p)} = ${CASE}`, reponse: calcul.reponse}],
+      [{gauche: une, droite: `${f(N)} ÷ ${d} = ${CASE}`}, {gauche: tout, droite: `${n} × ${f(p)} = ${CASE}`}],
+      [0, 1, 2].map(dessin), p2Image(calcul));
+  }
+  // Les produits de relatifs : toucher les facteurs négatifs, les compter
+  // (pas de numéro dessous avant : il donnait la réponse), le signe s'écrit
+  // (« = −(7 × 2 × 4) »), puis le calcul, « 7 × (−2) × 4 = −□ ». Le « − »
+  // est déjà écrit devant la case (`signeDevant`) : l'élève tape 56 ; la
+  // touche « − » ne sert à aucune étape (`sansSigne`), dans les deux cas,
+  // pair ou impair. (3 × (−5) garde ses paquets de jetons ; les divisions
+  // gardent leur dessin.)
+  function mulEtapesDessin(calcul) {
+    if (!calcul || !/^R[56]$/.test(calcul.module)) return null;
+    const image = mulImage(calcul);
+    if (image.outil !== "facteurs-relatifs" || image.paquets || image.produit !== undefined || !image.negatifs) return null;
+    const n = image.negatifs;
+    const moins = n % 2 === 1;
+    const dessin = (signes, extra) => Object.freeze(Object.assign({}, image, {masque: true, signes}, extra));
+    const debut = calcul.texte.replace(` = ${CASE}`, "");
+    const etapes = [
+      {texte: calcul.texte, reponse: null, geste: Object.freeze({total: n, image: dessin(0)}), question: fr("Touche les facteurs négatifs.")},
+      {texte: CASE, reponse: n, question: fr("Combien de facteurs négatifs ?")},
+      {texte: `${debut} = ${moins ? "−" : ""}${CASE}`, reponse: calcul.reponse, signeDevant: moins,
+        question: fr(`${n}, c’est ${moins ? "impair : le produit est négatif" : "pair : le produit est positif"}.`)}
+    ].map(e => Object.freeze(e));
+    const dessins = Object.freeze([dessin(0), dessin(1), dessin(2), dessin(3, {fini: true})]);
+    return Object.freeze({etapes: Object.freeze(etapes), dessins, premier: dessins, revele: image, corrige: image, enBas: true, gestes: true, sansSigne: true});
+  }
+  // D14-2 : un produit de deux décimaux prend l'aide en ligne de « Décimal
+  // × décimal » (D12-1), à la place du carré de 100.
+  function d14ProduitEtapes(calcul) {
+    if (!calcul || calcul.module !== "D14" || !calcul.origine || calcul.origine.module !== "D12") return null;
+    const etapes = decEtapesDessin(Object.assign({}, calcul, {module: "D12"}));
+    if (!etapes) return null;
+    // (La même taille du début à la fin : ni le calcul ni le clavier ne bougent.)
+    const haute = image => Object.freeze(Object.assign({}, image, {hauteurMin: 146, largeurPour: etapes.dessins[0].consigne}));
+    return Object.freeze(Object.assign({}, etapes, {dessins: Object.freeze(etapes.dessins.map(haute)), premier: Object.freeze(etapes.premier.map(haute)),
+      revele: haute(etapes.revele), corrige: haute(etapes.corrige)}));
   }
   // V7 (18/12) : 12² (X1-2, le carré coupé après 10 colonnes) : « 12 × 10
   // = □ », « 12 × 2 = □ », « 120 + 24 = □ », puis la ligne du calcul.
