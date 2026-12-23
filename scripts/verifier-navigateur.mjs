@@ -275,6 +275,8 @@ export const RECETTES = [
   // les ceintures sur un rang au téléphone, « Projeter une série » sans compte, la pastille du travail du professeur.
   { fichier: "tests/defi-calcul-lot-onglet-series-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
+  { fichier: "tests/defi-calcul-lot-series-gardees-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
   // Lot « Ce qui résiste » de Défi calcul (15/12/2026) : la carte de la classe (une étoile difficile à gagner,
   // un vrai calcul raté, les prénoms derrière le nombre) et le tableau à télécharger, sans aucun prénom.
   { fichier: "tests/defi-calcul-lot-ce-qui-resiste-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
