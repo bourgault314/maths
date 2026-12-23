@@ -94,7 +94,7 @@ test("fruits marqués d'une fraction : aller-retour par le lien, cueillis par le
   assert.deepEqual(r.niveau.fruits, [[...fruit, [1, 4]]]);
   const relu = plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).f`));
   assert.deepEqual(relu, [[...fruit, 1, 4]]);
-  for (const mauvais of [[1], [0, 1], [1, 0], [1, 13], [7, 2], ["1", 2], [1, 2, 3]])
+  for (const mauvais of [[1], [0, 1], [1, 0], [1, 25], [7, 2], ["1", 2], [1, 2, 3]])
     assert.equal(decoderObjet({ ...o, f: [[...fruit, ...mauvais]] }).ok, false, JSON.stringify(mauvais));
   /* le vrai moteur, avec un soleil de 1/2 : le fruit 1/2 est cueilli, pas le fruit 1/4 */
   const pris = plat(P(`Array.from(simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1,val:[1,2]}],targets:[],rocks:[],
@@ -184,7 +184,7 @@ test("champs inattendus, manquants, mauvaise version : refusés", () => {
 test("trop ou pas assez d'objets : le refus dit lesquels (revue Codex 18/12)", () => {
   const ok = objetValide();
   const raison = (modif) => decoderObjet({ ...ok, ...modif }).raison || "";
-  assert.match(raison({ s: [[0, 0, 1], [0, 1, 1], [0, 2, 1]] }), /soleils.*de 1 à 2/);
+  assert.match(raison({ s: [[0, 0, 1], [0, 1, 1], [0, 2, 1], [0, 3, 1]] }), /soleils.*de 1 à 3/);
   assert.match(raison({ m: [] }), /maisons.*de 1 à 6/);
   assert.match(raison({ f: Array.from({ length: 7 }, (_, i) => [i % 5, 3]) }), /fruits.*au plus 6/);
   assert.match(raison({ b: [] }), /pièces dans la boîte/);
@@ -232,14 +232,14 @@ test("types et bornes : textes, difficultés, plateau, coordonnées, fractions",
   refuse({ a: 12 }, "pseudo nombre");
   refuse({ d: 4 }); refuse({ e: -1 }); refuse({ d: 1.5 }); refuse({ d: "2" });
   refuse({ w: "atlantide" });
-  refuse({ c: 4 }); refuse({ c: 10 }); refuse({ r: 9 }); refuse({ c: 7.5 });
+  refuse({ c: 4 }); refuse({ c: 11 }); refuse({ r: 10 }); refuse({ c: 7.5 });
   refuse({ s: [[7, 2, 1]] }, "soleil hors du plateau");
   refuse({ s: [[0, 2, 4]] }, "direction 4");
   refuse({ s: [[0, 2, 1, 0, 1]] }, "soleil de valeur 0");
-  refuse({ s: [[0, 2, 1], [0, 3, 1], [0, 4, 1]] }, "trois soleils");
+  refuse({ s: [[0, 2, 1], [0, 3, 1], [0, 4, 1], [0, 0, 1]] }, "quatre soleils");
   refuse({ s: [] }, "aucun soleil");
   refuse({ m: [[3, 0, 1, 0]] }, "dénominateur nul");
-  refuse({ m: [[3, 0, 1, 13]] }, "dénominateur 13");
+  refuse({ m: [[3, 0, 1, 25]] }, "dénominateur 25");
   refuse({ m: [[3, 0, 7, 2]] }, "plus de 3");
   refuse({ m: [[3, 0, "1", 2]] }, "numérateur texte");
   refuse({ m: [[3, 0, 1, 2, 9]] }, "maison à cinq nombres");
@@ -247,12 +247,37 @@ test("types et bornes : textes, difficultés, plateau, coordonnées, fractions",
   refuse({ k: [[4, 2], [4, 2]] }, "deux roches sur la même case");
   refuse({ f: Array.from({ length: 7 }, (_, i) => [i, 1]) }, "sept fruits");
   refuse({ g: [[2, 2, 1, 2, 0]] });
-  refuse({ b: Array.from({ length: 9 }, () => "b10") }, "neuf pièces");
+  refuse({ b: Array.from({ length: 15 }, () => "b10") }, "quinze pièces");
+  refuse({ x: [["b11", 5, 0]] }, "pièce scellée absurde");
+  refuse({ x: [["b10", 4, 2]] }, "pièce scellée sur une roche");
+  refuse({ x: [["b10", 5]] }, "pièce scellée sans place");
+  refuse({ u: [[3, 0, 3]] }, "écriture inconnue");
+  refuse({ u: [[5, 0, 1]] }, "écriture sans maison");
+  refuse({ u: [[3, 0, 1], [3, 0, 2]] }, "deux écritures");
+  refuse({ u: [[3, 0, "<b>"]] }, "écriture texte");
+  refuse({ m: [[3, 0, 1, 3], ...ok.m.slice(1)], u: [[3, 0, 1]] }, "1/3 n'a pas d'écriture décimale exacte");
   refuse({ b: ["b10<script>"] });
   refuse({ p: [[0, 3, 2], [0, 5, 2]] }, "la même pièce posée deux fois");
   refuse({ p: [[5, 3, 2]] }, "pièce hors de la boîte");
   refuse({ p: [[0, 4, 2]] }, "pièce posée sur une roche");
   refuse({ p: [] }, "sans solution");
+});
+
+test("format élargi : écritures calculées, pièce scellée, anciens niveaux reconnus (23/12/2026)", () => {
+  const ok = objetValide();
+  const o = { ...ok, c: 10, r: 9, m: [[3, 0, 1, 2], [3, 4, 5, 8], [9, 8, 2, 4]], g: [[6, 6, 1, 5]], x: [["s2102", 8, 1]],
+    u: [[3, 0, 2], [3, 4, 1], [6, 6, 1]] };
+  const r = plat(decoderObjet(o));
+  assert.equal(r.ok, true, r.raison);
+  assert.deepEqual(r.niveau.targets.map((t) => t.disp), ["50 %", "0,625", undefined]);
+  assert.equal(r.niveau.gates[0].disp, "0,2");
+  assert.deepEqual(r.niveau.fixed, [[{ t: "s2", in: 1, outs: [0, 2] }, 8, 1]]);
+  const relu = plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, ${JSON.stringify(META)})`));
+  for (const cle of ["m", "g", "x", "u"]) assert.deepEqual(relu[cle], o[cle], cle);
+  const ancien = (n) => P(`PartageNiveau.ancienFormat(${JSON.stringify(n)})`);
+  assert.equal(ancien(ok), true);
+  for (const n of [{ ...ok, c: 10 }, { ...ok, r: 9 }, { ...ok, x: o.x }, { ...ok, u: o.u }, { ...ok, b: Array(9).fill("b10") }, { ...ok, m: [[3, 0, 1, 16]] },
+    { ...ok, s: [[0, 0, 1], [0, 1, 1], [0, 2, 1]] }]) assert.equal(ancien(n), false, JSON.stringify(n));
 });
 
 test("un très gros niveau ne tient pas dans un lien, et c'est dit", () => {

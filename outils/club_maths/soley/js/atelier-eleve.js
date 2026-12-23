@@ -43,7 +43,7 @@ const passe = function(wid){ return ELEVE ? ELEVE.mondes.indexOf(wid) >= 0 : mod
 const OUVERT = passe('lagon');
 const P = {
   passe: passe('pitons'), lentille: passe('foret'), loupes: passe('volcan'),
-  canne: passe('canne'), soleils: passe('soleils')
+  canne: passe('canne'), soleils: passe('soleils'), marche: passe('marche')
 };
 const ETAT_LAGON = { reussis: reussisMonde('lagon'), seuil: seuilDe('lagon'),
   dec: decouvertesReussies('lagon'), decTot: decouvertesMonde('lagon').length };
@@ -63,10 +63,12 @@ const VALEURS_FRUIT = [null].concat(P.canne || P.lentille ? FRACTIONS : []);
    que les fruits marqués. `null` = maison ouverte partout. */
 const COTES = P.canne || P.lentille ? [[null, 'partout'], [0, '↑ haut'], [1, '→ droite'], [2, '↓ bas'], [3, '← gauche']] : [];
 const VALEURS_SOLEIL = [[1,1]].concat(P.soleils ? [[2,1],[1,2],[1,3]] : []);
+/* Les autres fractions (5/4, 2/9…) se choisissent dans deux listes, avec les sommes. */
+const AUTRE = P.lentille;
 const FORMES = {
   b:  [b(1,0), b(1,2)],
   s2: [s2(1,0,2), s2(1,1,0), s2(1,1,2)],
-  s3: [s3(1,0,1,2)],
+  s3: [s3(1,0,1,2), s3(1,0,2,3)],   /* la seconde renvoie un rayon d'où il vient */
   m:  [mg(0,2,1), mg(1,0,1), mg(1,2,1)],
   x2: [x2(1,1), x2(1,0), x2(1,2)],
   x3: [x3(1,1), x3(1,0), x3(1,2)]
@@ -87,6 +89,10 @@ let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
 let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null, sensPasse = 'h', sens = null;
+let ecriture = 0;             /* 0 : fraction, 1 : « 0,5 », 2 : « 50 % » (maison, passe) */
+let autre = false;            /* les deux listes d'une fraction rare sont ouvertes */
+let piece = null;             /* la pièce à sceller que l'on tient (outil « fixe ») */
+let sceller = null;           /* elle vient de la boîte : { i, avant } ; elle en sort à la pose */
 let volet = 'decor';          /* l'onglet d'outils ouvert : 'decor' | 'boite' | 'plateau' */
 let choisi = null;            /* la case de l'objet dont la fiche est ouverte, [x, y] */
 let main = null;              /* ce qu'on tenait avant d'ouvrir la fiche : rendu à la fermeture */
@@ -160,10 +166,11 @@ function objetEn(x, y){
   if ((i = D.rocks.findIndex(function(r){ return r[0] === x && r[1] === y; })) >= 0) return { type: 'rock', i: i };
   if ((i = D.fruits.findIndex(function(f){ return f[0] === x && f[1] === y; })) >= 0) return { type: 'fruit', i: i };
   if ((i = D.gates.findIndex(function(g){ return g.x === x && g.y === y; })) >= 0) return { type: 'gate', i: i };
+  if ((i = D.fixed.findIndex(function(f){ return f[1] === x && f[2] === y; })) >= 0) return { type: 'fixe', i: i };
   return null;
 }
-const TAB = { sun: 'suns', target: 'targets', rock: 'rocks', fruit: 'fruits', gate: 'gates' };
-const NOMS = { sun: 'Soleil', target: 'Maison', fruit: 'Fruit', gate: 'Passe', gomme: 'Gomme' };
+const TAB = { sun: 'suns', target: 'targets', rock: 'rocks', fruit: 'fruits', gate: 'gates', fixe: 'fixed' };
+const NOMS = { sun: 'Soleil', target: 'Maison', fruit: 'Fruit', gate: 'Passe', gomme: 'Gomme', fixe: 'Pièce scellée' };
 const NOMOBST = { lagon: 'Corail', canne: 'Cannes', foret: 'Fougère' };
 const nomObjet = function(t){ return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
 
@@ -181,7 +188,7 @@ function revenir(de, vers){
   D = JSON.parse(de.pop().niveau); LV[SLOT] = D;
   if (D.sol.length){ const s = simuler(D, D.sol); if (!s || !s.win) D.sol = []; }
   mesure = null; mesureCle = null;
-  fermerFiche();
+  fermerFiche(); lacherPiece();
   oublierLien();
   alerte([]);
   enregistrer();
@@ -190,9 +197,13 @@ function revenir(de, vers){
 function annuler(){ revenir(avantPas, apresPas); }
 function refaire(){ revenir(apresPas, avantPas); }
 
+/* « 50 % » de quoi ? Dans le jeu, 100 % est le soleil tout entier (Le grand marché) : l'atelier,
+   qui n'a pas de phrase pour le dire, n'écrit en % que si tous les soleils valent 1. */
+const soleilsEntiers = function(){ return D.suns.every(function(s){ return !s.val; }); };
 /* Tout changement du plateau ou de la boîte efface la victoire : la solution
    gardée ne prouve plus rien. */
 function change(){
+  if (!soleilsEntiers()) D.targets.concat(D.gates).forEach(function(t){ if (t.disp && t.disp.indexOf('%') > 0) delete t.disp; });
   if (!fige || fige.cle !== cleNiveau()){
     if (fige){ avantPas.push(fige); if (avantPas.length > PAS_MAX) avantPas.shift(); apresPas = []; }
     D.sol = [];
@@ -253,45 +264,57 @@ function objetTenu(x, y){
   if (outil === 'target'){
     const t = { x: x, y: y, need: fraction.slice() };
     if (porte !== null) t.porte = porte;
+    if (ecriture && PN.aDecimale(fraction)) t.disp = PN.ecrire(fraction, ecriture);
     return t;
   }
   if (outil === 'gate'){
     /* « h » est le sens par défaut, il ne s'écrit pas */
     const g = { x: x, y: y, max: fraction.slice() };
     if (sensPasse === 'v') g.sens = 'v';
+    if (ecriture && PN.aDecimale(fraction)) g.disp = PN.ecrire(fraction, ecriture);
     return g;
   }
+  if (outil === 'fixe') return [JSON.parse(JSON.stringify(piece)), x, y];
   return outil === 'fruit' && valeurFruit ? [x, y, valeurFruit.slice()] : [x, y];
 }
 const PLEIN = {
-  sun: [B.soleils, 'Deux soleils au plus.'], target: [B.maisons, 'Six maisons au plus.'],
-  fruit: [B.fruits, 'Six fruits au plus.'], gate: [B.passes, 'Six passes au plus.'], rock: [Infinity, '']
+  sun: [B.soleils, 'Trois soleils au plus.'], target: [B.maisons, 'Six maisons au plus.'],
+  fruit: [B.fruits, 'Six fruits au plus.'], gate: [B.passes, 'Six passes au plus.'], rock: [Infinity, ''],
+  fixe: [B.scellees, 'Quatre pièces scellées au plus.']
 };
 function poser(x, y){
   if (objetEn(x, y)) return;
   const l = D[TAB[outil]], plein = PLEIN[outil];
   if (l.length >= plein[0]) return alerte([plein[1]], 'elerr');
   l.push(objetTenu(x, y));
+  if (sceller){ D.tools.splice(sceller.i, 1); lacherPiece(); }
   change();
+}
+/* La pièce prise dans la boîte pour être scellée : posée, ou reposée, on rend l'outil d'avant. */
+function lacherPiece(){
+  if (sceller) reprendre(sceller.avant);
+  sceller = null;
 }
 
 /* ===================== La fiche d'un objet posé =====================
    Toucher un objet ouvre ses réglages, qui sont CEUX de l'outil : on « prend en main »
    ses valeurs, et chaque réglage touché réécrit l'objet. Fermer rend l'outil d'avant ;
    « Copier » le garde, prêt à être posé ailleurs. */
-function reglages(){ return { outil: outil, fraction: fraction, soleil: valeurSoleil, fruit: valeurFruit, porte: porte, passe: sensPasse, sens: sens }; }
-function reprendre(r){ outil = r.outil; fraction = r.fraction; valeurSoleil = r.soleil; valeurFruit = r.fruit; porte = r.porte; sensPasse = r.passe; sens = r.sens; }
+function reglages(){ return { outil: outil, fraction: fraction, soleil: valeurSoleil, fruit: valeurFruit, porte: porte, passe: sensPasse, sens: sens, ecriture: ecriture, piece: piece }; }
+function reprendre(r){ outil = r.outil; fraction = r.fraction; valeurSoleil = r.soleil; valeurFruit = r.fruit; porte = r.porte; sensPasse = r.passe; sens = r.sens; ecriture = r.ecriture; piece = r.piece; autre = false; }
 function ouvrirFiche(x, y){
   const o = objetEn(x, y), e = D[TAB[o.type]][o.i];
-  fermerFiche();
+  fermerFiche(); lacherPiece();
   main = reglages();
+  autre = false;
   choisi = [x, y];
   volet = 'decor';
   outil = o.type;
   if (o.type === 'sun'){ sens = e.dir; valeurSoleil = e.val ? e.val.slice() : [1,1]; }
-  else if (o.type === 'target'){ fraction = e.need.slice(); porte = e.porte === undefined ? null : e.porte; }
-  else if (o.type === 'gate'){ fraction = e.max.slice(); sensPasse = e.sens || 'h'; }
+  else if (o.type === 'target'){ fraction = e.need.slice(); ecriture = PN.ecritureDe(e.need, e.disp); porte = e.porte === undefined ? null : e.porte; }
+  else if (o.type === 'gate'){ fraction = e.max.slice(); ecriture = PN.ecritureDe(e.max, e.disp); sensPasse = e.sens || 'h'; }
   else if (o.type === 'fruit') valeurFruit = e[2] ? e[2].slice() : null;
+  else if (o.type === 'fixe') piece = e[0];
 }
 function fermerFiche(garder){
   if (!choisi) return;
@@ -343,7 +366,7 @@ function caseSousDoigt(cx, cy){
 }
 function mettre(o, x, y){
   const e = D[TAB[o.type]][o.i];
-  if (Array.isArray(e)){ e[0] = x; e[1] = y; } else { e.x = x; e.y = y; }
+  if (o.type === 'fixe'){ e[1] = x; e[2] = y; } else if (Array.isArray(e)){ e[0] = x; e[1] = y; } else { e.x = x; e.y = y; }
 }
 function debutGlisse(ev, quoi){
   if (glisse) return;                       /* un second doigt ne prend rien */
@@ -354,7 +377,7 @@ function debutGlisse(ev, quoi){
 function leverObjet(){
   const g = glisse;
   g.actif = true;
-  if (g.neuf){ fermerFiche(); outil = g.neuf; dessinerPalette(); }
+  if (g.neuf){ fermerFiche(); lacherPiece(); outil = g.neuf; dessinerPalette(); }
   else {
     const vu = choisi && choisi[0] === g.depuis[0] && choisi[1] === g.depuis[1];
     if (!vu) fermerFiche();
@@ -453,6 +476,10 @@ function dessinPlateau(sim){
   });
   /* la valeur d'un fruit marqué se peint APRÈS les rayons, comme dans le jeu */
   D.fruits.forEach(function(f){ s += fruitValSVG(f[0], f[1], f[2]); });
+  D.fixed.forEach(function(f){
+    const fl = sim && sim.flows[f[1] + ',' + f[2]];
+    s += '<g transform="translate(' + f[1] * CS + ',' + f[2] * CS + ')">' + (fl ? pieceFlow(f[0], fl) : pieceStatic(f[0])) + fixedFrame() + '</g>';
+  });
   D.suns.forEach(function(su){ s += sunSVG(su); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
@@ -518,13 +545,15 @@ function dessinerPalette(){
   dessinerPaletteBrut();
   rendreFocus(sel);
 }
+const dispTenu = function(){ return ecriture && PN.aDecimale(fraction) ? PN.ecrire(fraction, ecriture) : undefined; };
 /* l'objet qu'on poserait avec l'outil t, en petit */
 function icone(t){
   if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: sens === null ? 1 : sens, val: valeurSoleil }));
-  if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, porte: porte === null ? undefined : porte }, null, '', 0, D.w));
+  if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, disp: dispTenu(), porte: porte === null ? undefined : porte }, null, '', 0, D.w));
   if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
   if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
-  if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, sens: sensPasse }));
+  if (t === 'fixe') return ico(pieceStatic(piece) + fixedFrame());
+  if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, disp: dispTenu(), sens: sensPasse }));
   return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
 }
 /* un objet déjà posé, en petit (le fantôme d'un glissement) */
@@ -532,6 +561,7 @@ function iconeObjet(o){
   const e = D[TAB[o.type]][o.i], ici = { x: 0, y: 0 };
   if (o.type === 'sun') return ico(sunSVG(Object.assign({}, e, ici)));
   if (o.type === 'target') return ico(targetSVG(Object.assign({}, e, ici), null, '', 0, D.w));
+  if (o.type === 'fixe') return ico(pieceStatic(e[0]) + fixedFrame());
   if (o.type === 'gate') return ico(gateSVG(Object.assign({}, e, ici)));
   if (o.type === 'rock') return ico(obstacleSVG(D.w)(0, 0, o.i));
   return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, e[2]));
@@ -544,16 +574,47 @@ function choix(cle, l, classe){
 }
 /* les valeurs offertes, plus celle de l'objet s'il en porte une autre (niveau reçu) */
 function valeurs(cle, l, v){
-  const tout = l.some(function(f){ return memeValeur(f, v); }) ? l : l.concat([v]);
-  return choix(cle, tout.map(function(f){ return [f ? f[0] + '/' + f[1] : '', f ? fracHtml(f) : 'simple', memeValeur(f, v)]; }));
+  const hors = !l.some(function(f){ return memeValeur(f, v); }), listes = AUTRE && (hors || autre);
+  const boutons = (hors && !AUTRE ? l.concat([v]) : l).map(function(f){
+    return [f ? f[0] + '/' + f[1] : '', f ? fracHtml(f) : 'simple', !listes && memeValeur(f, v)]; });
+  let h = choix(cle, boutons).slice(0, -6) + (AUTRE ? '<button type="button" class="elautre" data-autre="1" aria-pressed="' + listes + '">Autre…</button>' : '') + '</div>';
+  if (listes){
+    const f = v || [1, 2], liste = function(id, max, x, nom){
+      let o = '';
+      for (let i = 1; i <= max; i++) o += '<option' + (i === x ? ' selected' : '') + '>' + i + '</option>';
+      return '<select id="' + id + '" data-cle="' + cle + '" aria-label="' + nom + '">' + o + '</select>';
+    };
+    h += '<div class="elautrefrac">' + liste('elnum', Math.min(B.num, f[1] * PLAFOND), f[0], 'Le nombre du haut') + '<i></i>' + liste('elden', B.den, f[1], 'Le nombre du bas') + '</div>';
+  }
+  return h;
+}
+/* au-dessus de 1 : seulement avec les loupes, comme dans la liste des fractions */
+const PLAFOND = P.loupes ? 3 : 1;
+/* Comment la valeur s'écrit : 1/2, 2/4, 3/6 (après les pitons), 0,5 et 50 % (après le marché). */
+function ecrituresHtml(quoi){
+  const r = red(fraction), l = [];
+  const ajoute = function(f){
+    if (f[1] <= B.den && f[0] <= B.num && !l.some(function(c){ return c[0] === f[0] + '/' + f[1]; }))
+      l.push([f[0] + '/' + f[1], fracHtml(f), !dispTenu() && f[0] === fraction[0] && f[1] === fraction[1]]);
+  };
+  ajoute(r);
+  if (P.passe && r[1] > 1) [2, 3].forEach(function(k){ ajoute([r[0] * k, r[1] * k]); });
+  ajoute(fraction);
+  if ((P.marche || dispTenu()) && PN.aDecimale(r)) (soleilsEntiers() ? [1, 2] : [1]).forEach(function(e){
+    const t = PN.ecrire(r, e);
+    if (t !== String(r[0]) || r[1] > 1) l.push([e, t, dispTenu() === t]);
+  });
+  return l.length > 1 ? titreReglage(quoi) + choix('ecrit', l) : '';
 }
 const titreReglage = function(t){ return '<p class="elaide">' + t + '</p>'; };
 function reglagesHtml(){
-  if (outil === 'target') return titreReglage('La part que la maison demande :') + valeurs('frac', FRACTIONS, fraction) +
+  if (outil === 'target') return titreReglage('La part que la maison demande :') + valeurs('frac', FRACTIONS, fraction) + ecrituresHtml('Écrit sur la maison :') +
     (COTES.length ? titreReglage('Le rayon peut entrer par :') + choix('porte', COTES.map(function(c){
       return [c[0] === null ? '' : c[0], c[1], c[0] === porte]; }), 'cotes') : '');
-  if (outil === 'gate') return titreReglage('La passe laisse passer les rayons jusqu’à :') + valeurs('frac', FRACTIONS, fraction) +
+  if (outil === 'gate') return titreReglage('La passe laisse passer les rayons jusqu’à :') + valeurs('frac', FRACTIONS, fraction) + ecrituresHtml('Écrit sur la passe :') +
     titreReglage('Le rayon la traverse :') + choix('sens', [['h', '↔ de gauche à droite', sensPasse === 'h'], ['v', '↕ de haut en bas', sensPasse === 'v']], 'cotes');
+  if (outil === 'fixe') return (choisi ? '' : titreReglage('<b>Touche une case vide</b> pour sceller cette pièce : le joueur ne pourra pas la bouger.')) +
+    choix('piece', [['tourner', '↻ Tourner']].concat(FORMES[piece.t].length > 1 ? [['forme', '⇄ Changer la forme']] : []), 'cotes');
   if (outil === 'sun') return (choisi ? titreReglage('Son rayon part vers :') + choix('dir', [['0', '↑', sens === 0, 'le haut'],
       ['1', '→', sens === 1, 'la droite'], ['2', '↓', sens === 2, 'le bas'], ['3', '←', sens === 3, 'la gauche']], 'cotes') : '') +
     (VALEURS_SOLEIL.length > 1 || !memeValeur(valeurSoleil, [1,1]) ? titreReglage('Son rayon vaut :') + valeurs('soleil', VALEURS_SOLEIL, valeurSoleil) : '');
@@ -578,11 +639,12 @@ function dessinerPaletteBrut(){
     $('elreglage').innerHTML = reglagesHtml() || titreReglage('Glisse-le pour le déplacer.');
     return;
   }
-  $('elreglage').innerHTML = (outil === 'gomme' ? titreReglage('Touche un objet du plateau pour l’enlever.')
+  $('elreglage').innerHTML = (outil === 'fixe' ? '' : outil === 'gomme' ? titreReglage('Touche un objet du plateau pour l’enlever.')
     : titreReglage('<b>Touche une case vide</b> pour poser. Ensuite, <b>glisse</b> l’objet pour le déplacer, <b>touche-le</b> pour le régler.')) + reglagesHtml();
 }
 
 function dessinerBoite(){
+  $('elboiteaide').textContent = D.tools.length >= B.pieces ? 'La boîte est pleine : ' + B.pieces + ' pièces au plus.' : 'Ajoute les pièces que le joueur pourra poser :';
   $('elajout').innerHTML = PIECES.map(function(t){
     return '<button type="button" data-piece="' + t + '"' + (D.tools.length >= B.pieces ? ' disabled' : '') + '>' +
       ico(pieceStatic(FORMES[t][0])) + '<span>' + PNAME[t] + '</span></button>';
@@ -592,6 +654,7 @@ function dessinerBoite(){
       '<span>' + PNAME[d.t] + '</span><div class="elpiecebtn">' +
       '<button type="button" data-tourner="' + i + '" aria-label="Tourner ' + PNAME[d.t] + '">↻</button>' +
       (FORMES[d.t].length > 1 ? '<button type="button" data-forme="' + i + '" aria-label="Changer la forme">⇄</button>' : '') +
+      (P.marche ? '<button type="button" data-sceller="' + i + '" aria-label="Sceller sur le plateau" title="Sceller sur le plateau">🔒</button>' : '') +
       '<button type="button" data-retirer="' + i + '" aria-label="Retirer de la boîte">✕</button></div></div>';
   }).join('') : '<p class="elaide">La boîte est vide. Ajoute les pièces que le joueur pourra poser.</p>';
   $('elprochain').textContent = PROCHAIN ? 'Bientôt : ' + PROCHAIN + '.' : '';
@@ -761,7 +824,7 @@ function allerConstruire(){
   dessinerTout();
 }
 function allerJouer(){
-  finGlisse(null, true); fermerFiche();
+  finGlisse(null, true); fermerFiche(); lacherPiece();
   const pb = jouable();
   if (pb.length){ alerte(pb, 'elerr'); return false; }
   alerte([]);
@@ -814,7 +877,7 @@ $('elwinbtns').addEventListener('click', function(ev){
 
 /* ===================== Vérifier, signer, partager ===================== */
 function allerPartager(){
-  finGlisse(null, true); fermerFiche();
+  finGlisse(null, true); fermerFiche(); lacherPiece();
   garderVictoire();
   clearCeleb();
   $('winov').classList.remove('show');
@@ -825,7 +888,7 @@ function allerPartager(){
   if (D.sol.length && !PN.digne(D, simuler).length) lancerSolveur();
 }
 
-function cleNiveau(){ return JSON.stringify([D.w, D.cols, D.rows, D.suns, D.targets, D.rocks, D.fruits, D.gates, D.tools]); }
+function cleNiveau(){ return JSON.stringify([D.w, D.cols, D.rows, D.suns, D.targets, D.rocks, D.fruits, D.gates, D.fixed, D.tools]); }
 
 function lancerSolveur(){
   const cle = cleNiveau();
@@ -919,7 +982,10 @@ function dessinerPartager(){
     });
     if (peutProposer && !signe) manque.push('ton pseudo et un titre, pour l’envoyer à ton prof');
   }
-  $('elproposer').disabled = envoiEnCours || !mesure || meta.estimation === null || !signe;
+  /* le serveur d'avant n'accepte que l'ancien format : on le dit, au lieu d'un refus */
+  const tropGrand = peutProposer && !NiveauxEleves.accepteGrand() && !PN.ancienFormat(PN.versObjet(D, metaLien(0, 0)));
+  $('elproposeraide').textContent = tropGrand ? AIDE_GRAND : AIDE_PROPOSER;
+  $('elproposer').disabled = tropGrand || envoiEnCours || !mesure || meta.estimation === null || !signe;
   if (peutProposer === null){
     peutProposer = false;
     NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; $('ellibre').hidden = !oui || !ELEVE; if (oui && ELEVE) dessinerPartagerSansChamps(); });
@@ -967,6 +1033,7 @@ function choisirTitre(){
    sait qui joue). Le visiteur : à maths&go, sans prénom. Rien n'est visible avant un oui. */
 const AIDE_PROPOSER = ELEVE ? 'Ton prof lit ton pseudo et ton titre, et il y joue. S’il accepte, les autres y joueront aussi. Le lien pour un camarade part sans ton pseudo ni ton titre.'
   : 'Un prof de maths&go y joue. S’il l’accepte, tout le monde pourra y jouer. Ton prénom n’est pas envoyé.';
+const AIDE_GRAND = 'Ce niveau ne peut pas encore être envoyé : il est trop grand, ou il a une écriture ou une pièce nouvelle. Partage-le avec un lien.';
 $('elproposer').textContent = ELEVE ? 'Proposer à mon prof' : 'Proposer à maths&go';
 $('elproposeraide').textContent = AIDE_PROPOSER;
 $('elpseudobloc').hidden = $('elanonyme').hidden = $('eltitrelistes').hidden = Boolean(ELEVE);
@@ -1176,7 +1243,7 @@ $('elvolets').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-volet]');
   if (!bt) return;
   volet = bt.dataset.volet;
-  if (choisi){ fermerFiche(); dessinerTout(); } else dessinerVolets();
+  if (choisi || sceller){ fermerFiche(); lacherPiece(); dessinerTout(); } else dessinerVolets();
 });
 $('elfiche').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-fiche]');
@@ -1206,6 +1273,7 @@ $('elpalette').addEventListener('click', function(ev){
   if (apresGlisse){ apresGlisse = false; return; }
   const bt = ev.target.closest('button[data-outil]');
   if (!bt) return;
+  lacherPiece(); autre = false;
   sens = null;   /* un soleil neuf regarde vers l'intérieur du plateau */
   outil = bt.dataset.outil; alerte([]); dessinerPalette();
 });
@@ -1217,9 +1285,25 @@ $('elreglage').addEventListener('click', function(ev){
   else if (d.porte !== undefined) porte = d.porte === '' ? null : +d.porte;
   else if (d.dir !== undefined) sens = +d.dir;
   else if (d.frac !== undefined) fraction = f(d.frac);
+  else if (d.ecrit !== undefined){
+    ecriture = d.ecrit.indexOf('/') < 0 ? +d.ecrit : 0;
+    fraction = ecriture ? red(fraction) : f(d.ecrit);
+    return regler();
+  }
+  else if (d.piece !== undefined) piece = d.piece === 'forme' ? changerForme(piece) : tourner(piece);
+  else if (d.autre !== undefined){ autre = true; dessinerPalette(); $('elnum').focus(); return; }
   else if (d.soleil !== undefined) valeurSoleil = f(d.soleil);
   else if (d.fruit !== undefined) valeurFruit = f(d.fruit);
   else return;
+  autre = false;
+  regler();
+});
+$('elreglage').addEventListener('change', function(ev){
+  const cle = ev.target.dataset && ev.target.dataset.cle;
+  if (!cle) return;
+  const d = +$('elden').value, v = [Math.min(+$('elnum').value, d * PLAFOND), d];
+  if (cle === 'frac') fraction = v; else if (cle === 'soleil') valeurSoleil = v; else valeurFruit = v;
+  autre = true;
   regler();
 });
 $('elajout').addEventListener('click', function(ev){
@@ -1233,6 +1317,13 @@ $('elboite').addEventListener('click', function(ev){
   if (!bt) return;
   if (bt.dataset.tourner !== undefined){ const i = +bt.dataset.tourner; D.tools[i] = tourner(D.tools[i]); }
   else if (bt.dataset.forme !== undefined){ const i = +bt.dataset.forme; D.tools[i] = changerForme(D.tools[i]); }
+  else if (bt.dataset.sceller !== undefined){
+    const i = +bt.dataset.sceller;
+    fermerFiche(); lacherPiece();
+    sceller = { i: i, avant: reglages() };
+    outil = 'fixe'; piece = JSON.parse(JSON.stringify(D.tools[i])); volet = 'decor';
+    return dessinerTout();
+  }
   else if (bt.dataset.retirer !== undefined) D.tools.splice(+bt.dataset.retirer, 1);
   else return;
   change();
@@ -1241,7 +1332,7 @@ function taille(dc, dr){
   const c = Math.min(B.colsMax, Math.max(B.colsMin, D.cols + dc)), r = Math.min(B.rowsMax, Math.max(B.rowsMin, D.rows + dr));
   const dehors = function(x, y){ return x >= c || y >= r; };
   const tout = D.suns.map(function(s){ return [s.x, s.y]; }).concat(D.targets.map(function(t){ return [t.x, t.y]; }),
-    D.rocks, D.fruits, D.gates.map(function(g){ return [g.x, g.y]; }));
+    D.rocks, D.fruits, D.gates.map(function(g){ return [g.x, g.y]; }), D.fixed.map(function(f){ return [f[1], f[2]]; }));
   if (tout.some(function(p){ return dehors(p[0], p[1]); })){
     alerte(['Impossible de rétrécir : un objet sortirait du plateau. Enlève-le d’abord.'], 'elerr');
     return;
@@ -1252,6 +1343,18 @@ $('elcolmoins').addEventListener('click', function(){ taille(-1, 0); });
 $('elcolplus').addEventListener('click', function(){ taille(1, 0); });
 $('elrowmoins').addEventListener('click', function(){ taille(0, -1); });
 $('elrowplus').addEventListener('click', function(){ taille(0, 1); });
+/* Tout le décor glisse d'une case, s'il reste de la place de ce côté. */
+$('eldecaler').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-vers]');
+  if (!bt) return;
+  const dx = DX[bt.dataset.vers], dy = DY[bt.dataset.vers], l = [];
+  for (let y = 0; y < D.rows; y++) for (let x = 0; x < D.cols; x++){ const o = objetEn(x, y); if (o) l.push([o, x + dx, y + dy]); }
+  if (l.some(function(c){ return c[1] < 0 || c[2] < 0 || c[1] >= D.cols || c[2] >= D.rows; }))
+    return alerte(['Impossible de décaler : un objet sortirait du plateau.'], 'elerr');
+  fermerFiche();
+  l.forEach(function(c){ mettre(c[0], c[1], c[2]); });
+  change();
+});
 $('elmondes').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-monde]');
   if (bt){ D.w = bt.dataset.monde; change(); }
@@ -1439,9 +1542,9 @@ demarrer();
 window.ATELIER_ELEVE = {
   SLOT: SLOT, OUVERT: OUVERT, PIECES: PIECES, FRACTIONS: FRACTIONS, passe: P,
   niveau: function(){ return D; },
-  charger: function(n){ fermerFiche(); D = n; D.name = '§ mon niveau'; LV[SLOT] = D; change(); },
+  charger: function(n){ fermerFiche(); lacherPiece(); D = n; D.name = '§ mon niveau'; LV[SLOT] = D; change(); },
   toucher: toucherCase,
-  outil: function(t){ fermerFiche(); outil = t; dessinerPalette(); },
+  outil: function(t){ fermerFiche(); lacherPiece(); outil = t; dessinerPalette(); },
   fraction: function(f){ fraction = f; },
   jouer: allerJouer, partager: allerPartager, construire: allerConstruire,
   mesure: function(){ return mesure; },

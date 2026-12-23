@@ -1109,8 +1109,17 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   vit le temps de la page et s'arrête à « Modifier » un autre niveau.
 - Outils en trois volets (Décor, Boîte, Plateau) ; debout, le plateau et la barre restent collés en
   haut quand il reste 150 px dessous (`coller`). Batterie : E20 à E26, à la souris ET au doigt.
-- Absents de l'atelier élève : pièces scellées, écritures « 0,5 / 50 % », 3e soleil, 10 à 12
-  colonnes.
+- **L'atelier élève sait refaire les niveaux du jeu (23/12/2026 soir)** : 10 × 9, 14 pièces,
+  3 soleils, 4 pièces scellées (🔒 dans la boîte), toute fraction jusqu'aux 24es (« Autre… »), écritures
+  2/4, 0,5, 50 %, prisme ÷3 qui renvoie un rayon en arrière, « Décaler tout ». E27 reconstruit les niveaux du jeu
+  bouton par bouton : tout ajout au jeu qui manque à l'atelier la fait échouer. Seul « Le grand
+  marché » n'y est pas (50 % d'un soleil qui vaut 2 : il lui faut sa phrase) ; un % n'est offert
+  que si tous les soleils valent 1. Ouverture : 2/4 après les pitons, « Autre… » après la forêt,
+  virgule, % et pièces scellées après le marché.
+- Lien : clés facultatives `x` (scellées) et `u` (écritures, jamais du texte libre : l'écriture se
+  calcule). 2/4 voyage comme fraction. Le serveur doit suivre (`lib/soley_niveaux.php`) et annoncer
+  `format: 2` ; tant qu'il ne le dit pas, l'atelier retient les niveaux hors `ancienFormat()` et
+  l'explique (E29).
 
 ### L'écran de jeu sur téléphone (18/12/2026, revue Codex sur iPhone)
 - **La phrase du niveau reste** : Codex a mesuré qu'en portrait le plateau est limité par
