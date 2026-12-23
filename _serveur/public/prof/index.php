@@ -1299,6 +1299,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-resultats h3:first-child { margin-top: 0; }
   .dcv-res-chiffres { margin: 0; font-size: .95rem; }
   .dcv-res-note { margin: 4px 0 0; color: var(--muted); font-size: .85rem; }
+  .dcv-par-calcul { font-weight: 700; color: var(--blue-dark); }
   .dcv-grille-boite { overflow-x: auto; margin: 8px 0 0; }
   .dcv-grille { border-collapse: collapse; font-size: .85rem; }
   .dcv-grille th, .dcv-grille td { border: 1px solid var(--line); padding: 3px 5px; text-align: center; white-space: nowrap; }
@@ -1306,6 +1307,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dcv-grille .g-etage { background: var(--page); color: var(--muted); font-size: .78rem; }
   .dcv-grille .g-juste { background: #dcfce7; color: #14532d; font-weight: 700; }
   .dcv-grille .g-faux { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  .dcv-grille td.g-ceinture { text-align: left; }
+  .dcv-grille td.g-ceinture .dc-ceinture { vertical-align: middle; }
+  .dcv-grille td.g-ceinture .ceinture { width: 28px; height: auto; }
   .dcv-grille .g-vide { color: var(--muted); }
   .dcv-grille .g-pied td, .dcv-grille .g-pied th { font-weight: 700; background: var(--page); }
   .dcv-grille button.g-prenom { border: 0; background: none; color: var(--blue); font: inherit; font-weight: 700; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline; }
@@ -13654,6 +13658,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Fermée : rien n'est calculé ni écrit (aucun prénom dans la page).
     if (!bloc.open) return;
     relireEvalSiOublie();
+    // (La classe relue depuis — « Recommencer Défi calcul à zéro » : les ceintures des résultats affichés suivent.)
+    if (evalResultats && evalResultats.page !== eleves) { evalResultats.page = eleves; evalResultats.lus = null; dessinerResultatsEval(); }
     // Lot 3 : l'évaluation en cours (ou la dernière fermée) d'abord ; tant
     // qu'une évaluation est en cours, l'aperçu laisse sa place.
     dessinerEvalCalcul();
@@ -14214,6 +14220,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const scoreEval = p => `${p.justes} sur ${p.total}`;
   const MINUTES_EVAL = [0, 5, 10, 15, 20, 30, 45, 60];
   const motMinutesEval = m => (m ? `${m} minutes` : "sans limite de temps");
+  // (Idée de Gwenaël du 20/12/2026 : le temps que cela laisse pour un calcul,
+  // à côté de la durée — « 30 calculs en 20 minutes, soit 40 secondes par calcul ».
+  // Arrondi à la seconde, « environ » quand cela ne tombe pas juste ; rien sans limite de temps.)
+  function motParCalculEval(minutes, calculs) {
+    if (!(minutes > 0) || !(calculs > 0)) return "";
+    const exact = 60 * minutes / calculs;
+    const secondes = Math.round(exact);
+    const m = Math.floor(secondes / 60);
+    const s = secondes % 60;
+    const dit = !m ? pluriel(s, "seconde") : !s ? pluriel(m, "minute") : `${m} min ${s} s`;
+    return `soit ${Number.isInteger(exact) ? "" : "environ "}${dit} par calcul`;
+  }
   function quandEval(epoch) {
     return epoch ? instantLisible(epoch) : "";
   }
@@ -14461,7 +14479,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         else erreurs.push({cle: x.cle, texte: x.texte, reponse: x.reponse, attendu: x.attendu});
         parCle.set(x.cle, c);
       });
-      const ligne = {nom: nomEvalEleve(eleve), passage, parCle, erreurs};
+      const ligne = {id: eleve.id, nom: nomEvalEleve(eleve), passage, parCle, erreurs};
       parCle.forEach((c, cle) => {
         const g = parEtoile.get(cle) || {cle, eleves: 0, rates: [], ratesIds: [], fausses: new Map()};
         g.eleves += 1;
@@ -14507,9 +14525,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const arrivee = () => { if (numero === demandeResultatsEval) resultatsEvalDemandes = null; };
     try {
       let donnees;
-      try { donnees = await apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id}); } finally { arrivee(); }
+      let classeRelue;
+      // (Relecture Codex du lot « temps et ceinture » : les ceintures sont
+      // relues avec les scores — « Actualiser » montre celle d'aujourd'hui. Pas
+      // arrivées : on garde celles que la page a déjà.)
+      try {
+        [donnees, classeRelue] = await Promise.all([apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id}),
+          apiEval("tableau", {classe_id: classeId, appli: "defi-calcul"}).catch(() => null)]);
+      } finally { arrivee(); }
       if (ailleurs()) return;
-      evalResultats = {classeId, id, contenu: donnees.contenu, ouvert: null};
+      evalResultats = {classeId, id, contenu: donnees.contenu, ouvert: null, page: eleves, lus: classeRelue ? elevesLus("defi-calcul", classeRelue.eleves) : null};
       dessinerResultatsEval();
       const zone = $("dc-eval-resultats");
       if (zone.scrollIntoView) zone.scrollIntoView({block: "nearest"});
@@ -14605,7 +14630,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (colonnes.length) {
       // (Les colonnes rangées par ceinture, comme sur la carte.)
       const etages = el("tr", "");
-      etages.append(el("th", "g-nom", ""), el("th", "", ""));
+      etages.append(el("th", "g-nom", ""), el("th", "", ""), el("th", "", ""));
       for (let i = 0; i < colonnes.length;) {
         let j = i;
         while (j < colonnes.length && colonnes[j].etage === colonnes[i].etage) j += 1;
@@ -14617,7 +14642,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       table.append(etages);
     }
     const tetes = el("tr", "");
-    tetes.append(el("th", "g-nom", "Élève"), el("th", "", "Score"));
+    tetes.append(el("th", "g-nom", "Élève"), el("th", "", "Ceinture"), el("th", "", "Score"));
     colonnes.forEach((c, i) => {
       const th = el("th", "", "");
       const lien = lienEtoileEval(c.cle, String(i + 1));
@@ -14630,7 +14655,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const tr = el("tr", "");
       const nom = el("td", "g-nom", "");
       if (x.passage) nom.append(prenom(x, i)); else nom.textContent = x.nom;
-      tr.append(nom, el("td", "", x.passage ? `${scoreEval(x.passage)} · ${pourcentDe(x)}${etatDe(x)}` : "pas faite"));
+      // (La ceinture d'aujourd'hui, celle du tableau de la classe, à côté du score.)
+      const deLaClasse = (r.lus || eleves).find(y => y.id === x.id);
+      const ceinture = celluleCeinture(deLaClasse && deLaClasse.lu);
+      ceinture.classList.add("g-ceinture");
+      tr.append(nom, ceinture, el("td", "", x.passage ? `${scoreEval(x.passage)} · ${pourcentDe(x)}${etatDe(x)}` : "pas faite"));
       colonnes.forEach(c => {
         const v = x.parCle.get(c.cle);
         const td = !v ? el("td", "g-vide", "") : v.justes === v.posees ? el("td", "g-juste", "✓") : el("td", "g-faux", "✗");
@@ -14641,7 +14670,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     });
     if (colonnes.length) {
       const pied = el("tr", "g-pied");
-      pied.append(el("th", "g-nom", "Réussite"), el("td", "", ""));
+      pied.append(el("th", "g-nom", "Réussite"), el("td", "", ""), el("td", "", ""));
       const parCle = new Map(res.etoiles.map(g => [g.cle, g]));
       colonnes.forEach(c => pied.append(el("td", "", parCle.get(c.cle).reussite === null ? "" : `${parCle.get(c.cle).reussite} %`)));
       table.append(pied);
@@ -15258,10 +15287,25 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     nom.value = etat.nom || "";
     nom.setAttribute("aria-label", "Nom de l’évaluation");
     nom.addEventListener("input", () => { etat.nom = nom.value; });
-    const minutes = choixEval(MINUTES_EVAL, etat.minutes, motMinutesEval, v => { etat.minutes = v; }, "Temps le jour de l’évaluation");
+    ligne.append(document.createTextNode("Son nom :"), nom);
+    // Le temps du passage, et ce que cela laisse pour un calcul. (Avec la liste
+    // commune, une liste trop courte donne moins de calculs : ceux qui seront posés.
+    // Avec la liste de chacun, le plus long passage, et combien d'élèves en ont moins.)
+    const passages = choix || commune ? [] : lignes.filter(l => l.a.liste.length).map(l => l.a.calculs);
+    const poses = choix ? etat.calculsChoix : commune && listeCommune.length ? CALCUL_EVAL.calculsPossibles(listeCommune.length, etat.calculs)
+      : passages.length ? Math.max(...passages) : etat.calculs;
+    const moinsLongs = passages.filter(n => n < poses).length;
+    const ligneTemps = el("div", "dce-ligne");
+    const parCalcul = el("span", "dcv-par-calcul", motParCalculEval(etat.minutes, poses));
+    parCalcul.id = "dcv-par-calcul";
+    parCalcul.setAttribute("aria-live", "polite");
+    const moins = el("span", "sous", moinsLongs ? `· ${pluriel(moinsLongs, "élève")} ${moinsLongs > 1 ? "ont" : "a"} moins de calculs : plus de temps par calcul` : "");
+    moins.hidden = !etat.minutes || !moinsLongs;
+    const minutes = choixEval(MINUTES_EVAL, etat.minutes, motMinutesEval, v => { etat.minutes = v; parCalcul.textContent = motParCalculEval(v, poses); moins.hidden = !v || !moinsLongs; }, "Temps le jour de l’évaluation");
     minutes.id = "dcv-minutes";
-    ligne.append(document.createTextNode("Son nom :"), nom, document.createTextNode("· le jour de l’évaluation :"), minutes);
-    bloc.append(ligne);
+    ligneTemps.append(document.createTextNode(`Le jour de l’évaluation : ${pluriel(poses, "calcul")},`), minutes, parCalcul);
+    ligneTemps.append(moins);
+    bloc.append(ligne, ligneTemps);
     if (choix) bloc.append(ligneProjectionEval(etat));
     const corpsDe = entrainement => {
       if (choix) {
