@@ -2789,8 +2789,12 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Au fond, trois étages qui ne se recouvrent jamais : sous-marin, baudroie qui traverse, coffre de La Buse.
 - 23/12/2026 (le sous-marin du haut déconnectait) : Gwenael visait le petit sous-marin et c'est « Se déconnecter » qui
   partait. Sa zone de toucher invisible monte de 22 px au-dessus du mot : sur téléphone, elle couvrait 44 à 70 % du sous-marin.
-  `#hometotsub` est maintenant un bouton rond de 48 px (44 sous 380 px) HORS de la pastille, à droite, comme la flèche
+  `#hometotsub` est maintenant un bouton rond de 50 px (46 sous 380 px) HORS de la pastille, à droite, comme la flèche
   à gauche. Règle : aucun bouton dans la pastille au-dessus de « Se déconnecter ».
+- 23/12/2026 (la flèche sans code) : Gwenael la veut aussi pour le visiteur. `#retour-site`, même place et même dessin que
+  `#lien-retour`, mène aux « Jeux de stratégie » du site ; cachée sous un code (l'élève n'a aucun lien vers le site).
+  Sans code, la pastille a deux étages (mots en haut, nombres dessous, même couleur crème).
+  Avec ou sans code, flèche, pastille et sous-marin ont la même hauteur (`--h` : 50 px, 46 sous 380 px).
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
