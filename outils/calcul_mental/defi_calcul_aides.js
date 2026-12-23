@@ -2664,6 +2664,8 @@
   // M7, M10, M12, C1, C3 : le palier 2, les entiers.
 
   // Une étiquette arrondie (le « ? » cherché en bleu, le trouvé en vert).
+  // « 18 + 82 = ? » : le résultat à part, pour qu'il se remplisse tout seul.
+  const resultatSeul = svg => svg.replace(/= ([^<]*)<\/text>/, "= <tspan>$1</tspan></text>");
   function pastille(x, y, texte, etat = "", taille = 19) {
     const w = Math.max(40, texte.length * (taille * 0.6) + 18);
     const [fond, bord, encre, epais] = etat === "cherche" ? ["#fff", "#0755b8", "#0755b8", 3]
@@ -2853,7 +2855,7 @@
     const xa = haut.centres[i];
     const xb = haut.centres[j];
     s += `<path d="M${xa} ${y1 - 4} C${xa} ${y1 - 46} ${xb} ${y1 - 46} ${xb} ${y1 - 4}" fill="none" stroke="#0755b8" stroke-width="3"/>`;
-    s += pastille((xa + xb) / 2, y1 - 38, `${nombre(o.facteurs[i])} × ${nombre(o.facteurs[j])} = ${groupeVu ? nombre(o.groupe) : "?"}`, cache && !groupeVu ? "cherche" : ecrit && groupeVu ? "trouve" : "", 18);
+    s += resultatSeul(pastille((xa + xb) / 2, y1 - 38, `${nombre(o.facteurs[i])} × ${nombre(o.facteurs[j])} = ${groupeVu ? nombre(o.groupe) : "?"}`, cache && !groupeVu ? "cherche" : ecrit && groupeVu ? "trouve" : "", 18));
     // Dessous : le produit rangé, le groupe à part.
     s += `<text x="${W / 2 + avantLargeur / 2}" y="${y2 - 14}" text-anchor="middle" font-size="22" fill="#5b7286">=</text>`;
     const tuileGroupe = groupeVu ? nombre(o.groupe) : "?";
@@ -5973,7 +5975,8 @@
       // (Taper dans le dessin : `tapeIci`, la case où l'on écrit ; `tapeVide`,
       // une case pas encore atteinte, vide, sans « ? ».)
       if (place === o.cache && !o.montre && o.tapeIci) return caseATaper(x - 24, y - 30, 48, 40, taille);
-      if (place === o.cache && !o.montre && o.tapeVide) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
+      // (Le « ? » est plus loin, après le « = » : sa place l'attend, vide.)
+      if (place === o.cache && !o.montre && (o.tapeVide || (kConnu && o.remplir === "apres"))) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>`;
       // (Gwenaël, 23/12 : le « ? », sans case ; ce qu'il tape le remplace.)
       if (place === o.cache && !o.montre && kConnu) return `<text${o.remplir === "case" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : ""} x="${x}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${bleu}">?</text>`;
       if (place === o.cache && !o.montre) return `<rect x="${x - 19}" y="${y - 27}" width="38" height="36" rx="7" fill="#fff" stroke="${bleu}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
@@ -6847,10 +6850,10 @@
       const texte = `${nombre(o.termes[i])} + ${nombre(o.termes[j])} = ${groupeVu(k) ? nombre(o.groupes[k]) : "?"}`;
       if (k === 0) {
         s += `<path d="M${xa} ${y1 - 4} C${xa} ${y1 - 40} ${xb} ${y1 - 40} ${xb} ${y1 - 4}" fill="none" stroke="#0755b8" stroke-width="3"/>`;
-        s += pastille((xa + xb) / 2, y1 - 34, texte, etat, 19);
+        s += resultatSeul(pastille((xa + xb) / 2, y1 - 34, texte, etat, 19));
       } else {
         s += `<path d="M${xa} ${y1 + 52} C${xa} ${y1 + 88} ${xb} ${y1 + 88} ${xb} ${y1 + 52}" fill="none" stroke="#0755b8" stroke-width="3" stroke-dasharray="8 4"/>`;
-        s += pastille((xa + xb) / 2, y1 + 84, texte, etat, 19);
+        s += resultatSeul(pastille((xa + xb) / 2, y1 + 84, texte, etat, 19));
       }
     });
     s += `<text x="${W / 2}" y="${y2 - 14}" text-anchor="middle" font-size="22" fill="#5b7286">=</text>`;
@@ -11102,7 +11105,7 @@
       if (lus.some(t => t.t !== "" && t.t !== "?")) return false;
       const milieu = c.y + c.h / 2 + 6;
       if (outil === "mur-fractions") return lus.some(t => t.t === "?");
-      if (outil === "rectangle" || outil === "fractions-chaine") return true;
+      if (/^(rectangle|fractions-chaine|dix-fois|partage)$/.test(outil)) return true;
       if (outil === "barre-droite") return cadres.some(g => g !== c && g.l < 80 && g.x <= c.x && g.x + g.l >= c.x + c.l && g.y <= c.y && g.y + g.h >= c.y + c.h);
       return textes.some(t => /[=≈]$/.test(t.t) && Math.abs(t.y - milieu) < 12 && c.x - t.fin > -16 && c.x - t.fin < 66
         && !petits.some(p => p !== c && Math.abs(p.y - c.y) < 12 && p.x > t.x && p.x < c.x));
