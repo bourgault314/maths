@@ -8341,7 +8341,12 @@
     const total = largeurs.reduce((a, b) => a + b, 0);
     const lignes = o.lignes.map(l => ({l, taille: l.petit ? 15 : 23}));
     const mesures = lignes.map(({l, taille}) => l.morceaux.reduce((a, m) => a + chaineLargeur(m.vu !== undefined && m.vu.length > m.t.length ? m.vu : m.t, m.exp ? taille * .62 : taille), 0));
-    const W = Math.max(360, total + 40, ...mesures.map(m => m + 30), o.titre ? 0 : 0);
+    // (La légende est centrée sous SON chiffre, souvent loin du milieu : le
+    // dessin s'élargit pour qu'elle tienne en entier. Pas de flèche devant :
+    // elle tombait à gauche, loin du chiffre encadré.)
+    const milieuEncadre = largeurs.slice(0, o.encadre).reduce((a, b) => a + b, 0) + (largeurs[o.encadre] || 0) / 2;
+    const place = 2 * Math.abs(milieuEncadre - total / 2) + chaineLargeur(o.legende, 15) + 20;
+    const W = Math.max(360, total + 40, place, ...mesures.map(m => m + 30));
     let s = "";
     let y = 14;
     let x = (W - total) / 2;
@@ -8350,7 +8355,7 @@
       const cx = x + largeurs[i] / 2;
       if (i === o.encadre) s += `<rect x="${(cx - 13).toFixed(1)}" y="${yc - 30}" width="26" height="40" rx="5" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="3" stroke-dasharray="6 4"/>`;
       if (c.trim()) s += t3Texte(cx, yc, c, {taille: tc, encre: i === o.encadre ? T3D.orange : T3D.encre});
-      if (i === o.encadre) s += t3Texte(cx, yc + 32, `↑ ${o.legende}`, {taille: 15, encre: T3D.orange, poids: 700});
+      if (i === o.encadre) s += t3Texte(cx, yc + 32, o.legende, {taille: 15, encre: T3D.orange, poids: 700});
       x += largeurs[i];
     });
     y = yc + 76;
@@ -8540,7 +8545,8 @@
     const nc = t.colonnes.length;
     const fl = t.fleches || [];
     const mh = fl.some(f => f.haut) ? 46 : 8;
-    const mb = fl.some(f => !f.haut) ? 46 : 8;
+    // (« ÷ 2 » sous la flèche : la phrase d'après ne le touche pas.)
+    const mb = fl.some(f => !f.haut) ? 60 : 8;
     return {w: cw * nc + 40, h: mh + 2 * ch + mb, draw: (cx, y0) => {
       const x0 = cx - cw * nc / 2;
       const y = y0 + mh;
