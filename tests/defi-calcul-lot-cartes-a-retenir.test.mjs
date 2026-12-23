@@ -99,7 +99,7 @@ test("les dessins neufs se dessinent ; un seul nombre cherché par équation (f)
 // égalité entre nombres est recalculée ici, sans le moteur.
 test("les 28 cours : chaque égalité est juste", () => {
   const valeur = texte => {
-    const t = texte.replace(/(\d+(?:,\d+)?) dixièmes/g, "($1/10)").replace(/(\d+) %/g, "($1/100)").replace(/\(au centième\)| (?:€|kg|L|m)\b/g, "")
+    const t = texte.replace(/(\d+(?:,\d+)?) dixièmes/g, "($1/10)").replace(/(\d+) %/g, "($1/100)").replace(/ (?:€|kg|L|m)\b/g, "")
       .replace(/(\d+)\/(\d+)/g, "($1/$2)").replace(/,/g, ".").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").trim();
     return /^[\d\s.()+*/-]+$/.test(t) ? Function(`return ${t}`)() : null;
   };

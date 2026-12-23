@@ -124,7 +124,7 @@
     "M15-1": {phrase: "C’est le premier nombre écrit dans les deux listes de multiples.", lignes: [petit("Ce n’est pas toujours le produit : 6 × 8 = 48.")]},
     "D14-3": {phrase: "Je regarde d’abord l’opération.", lignes: ["4,8 + 2,7 = 7,5", "0,6 × 9 = 54 dixièmes = 5,4", "3,25 × 10 = 32,5"]},
     "F11-4": {phrase: "Je cherche ce que vaut une part, puis le tout.", lignes: ["2/5 de □ = 12 ; □ = 30", petit("12, c’est la partie. 25 %, c’est 1/4 : le tout, c’est 4 fois la part.")]},
-    "N2-2": {phrase: "Au dixième, je garde un chiffre après la virgule : le nombre le plus proche.", lignes: ["12,96 ≈ 13,0", petit("Pile au milieu, je prends le nombre du dessus."), "2/3 = 0,666… ≈ 0,67 (au centième)"]},
+    "N2-2": {phrase: "Au dixième, je garde un chiffre après la virgule : le nombre le plus proche.", lignes: ["12,96 ≈ 13,0", petit("Pile au milieu, je prends le nombre du dessus."), petit("Au centième, je garde deux chiffres."), "2/3 = 0,666… ≈ 0,67"]},
 
     // (Planche 24 : le mur des fractions, l'addition et la soustraction.)
     "F10-1": {
