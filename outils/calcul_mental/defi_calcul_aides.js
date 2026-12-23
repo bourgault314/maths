@@ -8198,9 +8198,15 @@
       const demi = chaineLargeur(`${g.k > 9 ? "10" : "?"} facteurs ${g.p}`, 17) / 2 + 6;
       const bas = mx - demi < droite ? 1 : 0;
       if (!bas) droite = mx + demi;
-      s += t3Texte(mx, ya + 36 + bas * 22, etiquette, {taille: 17, encre: etat ? chaineCouleur(etat) : T3D.orange});
+      // (Le nombre à part, une fois la ligne du bas partie : c'est ici que
+      // ce que l'élève tape s'écrit ; « facteurs » s'accorde, `data-un`.)
+      const ligne = t3Texte(mx, ya + 36 + bas * 22, etiquette, {taille: 17, encre: etat ? chaineCouleur(etat) : T3D.orange});
+      s += !o.calculEnBas ? ligne : ligne.replace(/>(\?|\d+)([^<]*)</, (tout, nombreVu, mot) =>
+        `><tspan>${nombreVu}</tspan><tspan data-un="\u00a0facteur\u00a0${g.p}" data-plusieurs="\u00a0facteurs\u00a0${g.p}">${mot}</tspan><`);
       rangs = Math.max(rangs, 1 + bas);
     });
+    // (L'encadré du bas écrit déjà ce calcul : le dessin s'arrête là.)
+    if (o.calculEnBas) return `<svg class="dc-arbre-facteurs" viewBox="0 0 ${Math.ceil(W)} ${y + (rangs === 2 ? 74 : rangs ? 52 : 16)}" role="img" aria-label="${decrireArbreFacteurs(o)}">${s}</svg>`;
     y += rangs === 2 ? 108 : rangs ? 86 : 46;
     // La ligne du calcul.
     const fin = t3Morceaux(o, o.fin, W / 2, y, {taille: 26});

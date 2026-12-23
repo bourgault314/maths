@@ -112,7 +112,7 @@ const CAS = [
   ["P2-2", "10 % de 340 = □", ["34"], true],
   ["P4-1", "Baisse de 70 % : × □", ["30", "0,3"], false],
   ["P3-2", "14 = □ % de 70", ["7", "20"], true],
-  ["M14-1", "135 = 3^□ × 5^□", ["3", "1"], false]
+  ["M14-1", "135 = 3^□ × 5^□", ["3", "1"], true]
 ];
 
 (async () => {
@@ -139,8 +139,7 @@ const CAS = [
                 touche: d.bottom > c.top + 2 && d.top < c.bottom - 2 && d.left < c.right && d.right > c.left, clavier: document.querySelector('#play [data-key="1"]').getBoundingClientRect().top};
             });
             const gauche = net(vu.encadre).split("=")[0];
-            // (M14-1 ne fait pas partie des 38 étoiles : ici pour son accolade.)
-            if (gauche.length > 2 && cle !== "M14-1") assert.deepEqual(vu.textes.filter(t => t.includes("=") && net(t).split("=")[0] === gauche), [], `étape ${k + 1} : « ${gauche} » réécrit`);
+            if (gauche.length > 2) assert.deepEqual(vu.textes.filter(t => t.includes("=") && net(t).split("=")[0] === gauche), [], `étape ${k + 1} : « ${gauche} » réécrit`);
             assert.equal(vu.touche, false, "le dessin ne touche pas l'encadré");
             if (largeur >= 360) assert.ok(Math.abs(vu.clavier - clavier) <= 2, `le clavier ne bouge pas (${vu.clavier - clavier}, étape ${k + 1})`);
             await tient(p, `étape ${k + 1}`);

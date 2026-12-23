@@ -6329,7 +6329,7 @@
       // douze dernières (M10-1 à W1-2), validées le 23/12.
       const CALCUL_UNE_FOIS = new Set(["D13-1", "D9-1", "D9-2", "L2-2", "L2-3", "L2-4", "L2-5", "L2-9", "M10-2", "M12-2", "M12-3",
         "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
-        "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2"]);
+        "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2", "M14-1"]);
       function pourQuestion(question, image) {
         const etapes = question && question.dessinEtapes;
         if (!image || !question || !question.calcul || (etapes && etapes.tape)) return image;
@@ -8709,8 +8709,14 @@
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
           texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
+          accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
+      }
+      // (« 1 facteur 5 », « 3 facteurs 3 » : le mot d'après s'accorde.)
+      function accorder(texte, valeur) {
+        const mot = texte.nextElementSibling;
+        if (mot && mot.dataset.plusieurs) mot.textContent = valeur === "1" ? mot.dataset.un : mot.dataset.plusieurs;
       }
       function majCaseTape(status) {
         const expression = $("expression");
@@ -8764,6 +8770,7 @@
           const vide = texte.getAttribute("data-vide");
           // (V9 : `data-suite`, ce qui suit le nombre dans le dessin, « 𝑥² ».)
           texte.textContent = valeur ? `${texte.dataset.avant || ""}${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
+          accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }

@@ -12,10 +12,10 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const net = t => String(t).replace(/[\s()]/g, "").replace(/\?/g, "□");
 const textes = svg => [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map(m => m[1].replace(/<[^>]+>/g, "").trim());
-// Les 26 étoiles relevées le 23/12, puis les douze du petit lot suivant.
+// Les 26 étoiles relevées le 23/12, puis les treize du petit lot suivant.
 const ETOILES = ["D13-1", "D9-1", "D9-2", "L2-2", "L2-3", "L2-4", "L2-5", "L2-9", "M10-2", "M12-2", "M12-3", "M7-1", "M7-2", "M7-3",
   "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
-  "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2"];
+  "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2", "M14-1"];
 const tirage = cle => {
   const vus = new Map();
   for (let g = 1; g <= 12; g += 1) CORE.genererSerie(cle, {graine: g, genre: "entraine", total: 20}).forEach(c => vus.set(c.texte, c));
@@ -35,7 +35,7 @@ const repetitions = (bas, liste) => {
   return liste.map(net).filter(t => t === calcul || (gauche && (t === gauche || t.startsWith(`${gauche}□`) || new RegExp("[=:]" + gauche.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "□?$").test(t))));
 };
 
-test("les 38 étoiles : le dessin ne réécrit pas le calcul de l'encadré du bas", () => {
+test("les 39 étoiles : le dessin ne réécrit pas le calcul de l'encadré du bas", () => {
   ETOILES.forEach(cle => {
     let avant = 0;
     tirage(cle).forEach(c => ecrans(c).forEach(([bas, dessin]) => {
@@ -105,4 +105,15 @@ test("les accolades des barres de pourcentages sont celles des autres dessins ; 
     })));
     assert.ok(vues > 0, `${cle} : une accolade`);
   });
+});
+
+test("M14-1 : le nombre de facteurs s'écrit sous l'accolade, à part du mot « facteurs »", () => {
+  const c = tirage("M14-1").find(x => /\^□ × \d+\^□/.test(x.texte));
+  const aide = CORE.avecMiroirs(c, CORE.aideDe(c));
+  const bas = AIDES.dessinerImage(Object.assign({}, aide, {calculEnBas: c.texte, calculEntier: c.texte}));
+  // Deux « ? », un par exposant cherché, chacun relié à sa case.
+  assert.deepEqual([...bas.matchAll(/class="dc-miroir" data-case="(\d)"/g)].map(m => m[1]), ["0", "1"], c.texte);
+  assert.equal((bas.match(/data-un="\u00a0facteur\u00a0\d+" data-plusieurs="\u00a0facteurs\u00a0\d+"/g) || []).length, 2);
+  // La leçon et la correction gardent la ligne du calcul.
+  assert.ok(textes(AIDES.dessinerImage(aide)).some(t => /^\d+ = /.test(t.replace(/\u00a0/g, " "))));
 });
