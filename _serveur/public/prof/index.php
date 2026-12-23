@@ -1279,11 +1279,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .dce-question { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .dce-question .sous { font-weight: 400; }
   .dce-numero { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-size: .9rem; font-weight: 700; }
-  .dcv-gestes.dcv-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .dcv-gestes.dcv-quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
   .dcv-comment { display: grid; gap: 6px; }
   .dcv-comment button { width: 100%; }
   .dcv-comment .sous { margin: 0; }
-  @media (max-width: 700px) { .dcv-gestes.dcv-trois { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .dcv-gestes.dcv-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .dcv-gestes.dcv-quatre { grid-template-columns: 1fr; } }
   .dcv-eleves { list-style: none; margin: 12px 0 0; padding: 0; background: var(--paper); border-radius: 10px; }
   .dcv-rang { display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(80px, .7fr) minmax(130px, 1.2fr) minmax(130px, 1.2fr) 150px; gap: 4px 12px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); font-size: .92rem; }
   .dcv-rang:first-child { border-top: 0; }
@@ -2269,7 +2270,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          dans la page. La règle est dans prof/defi_calcul_evaluation.js.
          Fermée au départ, calculée à l'ouverture. AVEC les prénoms. -->
     <details class="carte dc-eval" id="dc-eval" hidden>
-      <summary class="dc-tete"><strong>📝 Séries et évaluations</strong><span class="sous">projeter au tableau, donner à travailler, évaluer · avec les prénoms : à ne pas projeter</span></summary>
+      <summary class="dc-tete"><strong>📝 Séries et évaluations</strong><span class="sous">projeter au tableau, imprimer, donner à travailler, évaluer · avec les prénoms : à ne pas projeter</span></summary>
       <!-- Lot 3 « les écrans » (18/12/2026) : l'évaluation en cours ou la
            dernière fermée (état, boutons, scores), puis l'aperçu pour en
            ouvrir une. -->
@@ -13841,7 +13842,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         redessiner();
         const cible = $("dcx-choisies");
         if (cible) cible.scrollIntoView({block: "center"});
-      }), geste("Enlever", serie.nom, async () => {
+      }));
+      if (cles.length) ligne.append(geste("Imprimer", serie.nom, () => imprimerSerieEval(cles, serie.calculs)));
+      ligne.append(geste("Enlever", serie.nom, async () => {
         if (seriesEval.occupe) return;
         // (Enlevée : ni son nom proposé, ni « Gardée » à l'écran.)
         const oublierReprise = () => {
@@ -15552,6 +15555,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return titre;
   }
   // Un geste de « Comment ? » : le bouton, et dessous la phrase qui dit ce qu'il fait.
+  // Lot « Imprimer dans Ma classe » (23/12/2026) : la fiche se compose dans la
+  // page de Défi calcul, qui a les cours et la mise en page. L'adresse porte
+  // les étoiles et le nombre de calculs, après le « # » : rien d'autre, ni la
+  // classe, ni un élève, ni le nom de la série.
+  function imprimerSerieEval(cles, calculs) {
+    window.open(`${APPLI_CALCUL}#imprimer=${cles.join(",")}&calculs=${calculs}`, "_blank", "noopener");
+  }
+
   function gesteCommentEval(bouton, phrase) {
     const boite = el("div", "dcv-comment");
     boite.append(bouton, el("p", "sous", phrase));
@@ -15654,12 +15665,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       b0.disabled = !choix.cles.length;
       b0.title = "Les calculs au tableau, en plein écran : les élèves répondent sur leur cahier. Rien n’est enregistré.";
       b0.addEventListener("click", () => ouvrirProjectionEval(choix.cles, etat));
+      const bi = el("button", "secondaire", "Imprimer");
+      bi.type = "button";
+      bi.id = "dcp-imprimer";
+      bi.disabled = !choix.cles.length;
+      bi.title = "La fiche s’ouvre dans un nouvel onglet : tu choisis la taille, le cours et la correction, puis tu imprimes.";
+      bi.addEventListener("click", () => imprimerSerieEval(choix.cles, etat.calculsChoix));
       b1.className = "secondaire";
-      // (Planche O-2 : trois gestes de même taille, une phrase sous chacun.)
+      // (Planche O-2 : des gestes de même taille, une phrase sous chacun.)
       b1.textContent = "Donner à travailler";
       b2.textContent = "Évaluer";
-      gestes.classList.add("dcv-trois");
+      gestes.classList.add("dcv-quatre");
       gestes.append(gesteCommentEval(b0, "Tous ensemble, réponse sur le cahier. Rien n’est enregistré."),
+        gesteCommentEval(bi, "Une fiche par élève, pour s’entraîner ou évaluer, avec sa correction. Rien n’est enregistré."),
         gesteCommentEval(b1, "Chacun sur son écran, en classe ou le soir, autant de fois qu’il veut. Tu vois les scores et les erreurs."),
         gesteCommentEval(b2, "Un seul passage, sans aide, tout de suite. Grille, groupes de besoin, tableau à projeter."));
     } else gestes.append(b1, b2);
