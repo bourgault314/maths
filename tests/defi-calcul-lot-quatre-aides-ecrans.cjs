@@ -7,7 +7,7 @@
 //
 // À chaque taille : le geste (toucher les taches, les sachets), la phrase
 // attendue, ce qui est tapé s'écrit dans le dessin, « Bravo » ; « Valider »
-// reste à l'écran, rien ne défile de côté, pas de « ? » dans l'aide.
+// reste à l'écran, rien ne défile de côté, un « ? » par case au plus dans l'aide.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -128,7 +128,9 @@ async function gestes(p) {
         const regarder = async quoi => {
           await tient(p, quoi);
           if (largeur >= 360) assert.equal(await validerVisible(p), true, `${quoi} : « Valider » à l'écran`);
-          assert.ok(!(await aideTexte(p)).includes("?"), `${quoi} : pas de « ? » dans l'aide`);
+          // (Règle de Gwenaël, 23/12 : la case cherchée garde son « ? », qui se remplit à la frappe — un par case, pas plus.)
+          const cases = await p.evaluate(() => document.querySelectorAll("#aide [data-cherche]").length);
+          assert.ok(((await aideTexte(p)).match(/\?/g) || []).length <= Math.max(1, cases), `${quoi} : un « ? » par case, pas plus, dans l'aide`);
         };
         await photo(p, `${cle}-${appareil}-debut`);
         if (nbGestes) {
