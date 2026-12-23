@@ -2752,6 +2752,12 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026, 21 h, les tunnels de lave refaits d'après les vrais** (Gwenael : « des chemins réalistes, je suis pas sûr
+  que ça descende comme ça à pic », « pas autant de personnes en même temps »). Coulée de 2004 : plus de 2 km pour ~300 m
+  de dénivelé, donc des galeries longues, en pente douce vers la mer, sur deux niveaux, reliées par de courts ressauts ;
+  salles et passages bas, plancher de lave cordée, parois brique, gouttes figées. UN SEUL groupe de deux sous terre à la
+  fois (120 s). Les points des galeries (`G` dans `dessinTunnels`) et les pas des visiteurs (`BAS`, `HAU` de
+  generer-scenes.py) vont ensemble : changer l'un oblige à changer l'autre.
 - **23/12/2026 au soir, le monde sous-marin bouge** (Gwenael : « trop d'immobilité », mais ça reste calme). Baleine,
   tortue, bancs, requin-marteau et baudroie traversent l'écran et font demi-tour hors champ (`traverse`), nageoires et
   queues battent (`bat`) ; méduses, pieuvre, chapelets de bulles. Le SOUS-MARIN RESTE FIXE, il flotte seulement. Il ne
