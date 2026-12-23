@@ -37315,7 +37315,11 @@
       const autres = [].concat(autreQue).filter(Boolean);
       const premier = autres[0];
       const voulue = numeroDeSorte(premier);
-      const neuf = calcul => autres.every(a => calcul.texte !== a.texte && !memeReponseV2b(calcul.reponse, a.reponse));
+      // (Lot « les mots et le choix de l'opération » : un choix parmi quatre —
+      // la même opération convient encore, dans une autre situation.)
+      const situation = calcul => (moLire(calcul.texte) || {n: calcul.texte}).n;
+      const memeReponse = (calcul, a) => (/^O\d/.test(cleNiveau) && Array.isArray(calcul.choix) ? situation(calcul) === situation(a) : memeReponseV2b(calcul.reponse, a.reponse));
+      const neuf = calcul => autres.every(a => calcul.texte !== a.texte && !memeReponse(calcul, a));
       const pareil = calcul => neuf(calcul) && (voulue ? numeroDeSorte(calcul) === voulue : calcul.forme === premier.forme);
       const brute = sorteDe(premier);
       // (Correctif « pour vérifier », 09/12 : pas le « miroir » du premier
@@ -37604,7 +37608,7 @@
     "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4,
     // (Partie C : sept étoiles.)
     "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
-    "O1-1": 6, "O1-2": 8, "O1-3": 8, "O1-4": 6, "O2-1": 8, "O2-2": 8, "O2-3": 8,
+    "O1-1": 3, "O1-2": 4, "O1-3": 6, "O1-4": 6, "O2-1": 6, "O2-2": 8, "O2-3": 8,
     // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
     // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
     "D14-3": 4
