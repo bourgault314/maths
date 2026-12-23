@@ -228,8 +228,17 @@ function manques(s, c) {
   }
   // (Le □ à droite ou à gauche de sa flèche : toutes les paires, le même
   // coefficient.)
-  if (/^(?:(?:□|[\d.]+) → (?:□|[\d.]+)(?: ; |$))+$/.test(s) && (s.match(/□/g) || []).length === 1) {
-    const paires = s.split(" ; ").map(t => t.split(" → ").map(x => (x === "□" ? cases[0] : Q.of(x))));
+  // (Lot « aides du programme » : une unité à chaque nombre, « 4 h → 300 L ;
+  // 6 h → □ L » — la même à gauche partout, la même à droite partout.)
+  const nus = (() => {
+    const u = s.match(/^(?:□|[\d.]+) (kg|m|h) → (?:□|[\d.]+) (€|kg|L)(?= ;)/);
+    if (!u) return s;
+    const lignes = s.split(" ; ");
+    const forme = new RegExp(`^(□|[\\d.]+) ${u[1]} → (□|[\\d.]+) ${u[2]}$`);
+    return lignes.every(l => forme.test(l)) ? lignes.map(l => l.replace(forme, "$1 → $2")).join(" ; ") : s;
+  })();
+  if (/^(?:(?:□|[\d.]+) → (?:□|[\d.]+)(?: ; |$))+$/.test(nus) && (nus.match(/□/g) || []).length === 1) {
+    const paires = nus.split(" ; ").map(t => t.split(" → ").map(x => (x === "□" ? cases[0] : Q.of(x))));
     const k = paires[0][1].div(paires[0][0]);
     return {ok: paires.every(([x, y]) => y.eq(x.mul(k))) && cases[0].n > 0n, detail: `× ${k}`};
   }
