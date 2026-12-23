@@ -127,6 +127,9 @@ test("lot 7d : les bornes (rapport de Codex du 14/11)", () => {
   }));
   // C4 : deux opérations ; réponse entière au niveau 1, décimale au niveau 2.
   tous("C4-1").forEach(c => assert.ok(Number.isInteger(c.reponse) && c.reponse > 0, c.texte));
+  // (Lot « faisable de tête », 23/12 : ,5 jusqu'à 9,5 ; ,25 et ,75 en divisant par 4 un nombre de 15 au plus.)
+  tous("C4-2").forEach(c => assert.ok(c.reponse < 10 && (Number.isInteger(c.reponse * 2) || (c.donnees.a === 4 && c.donnees.milieu <= 15)), c.texte));
+  for (let g = 1; g <= 200; g += 1) assert.ok(CORE.genererTentative("C4-2", {graine: g * 131, essai: g % 5, base: g}).some(c => !Number.isInteger(c.reponse * 2)), `C4-2, tirage ${g} : une réponse en ,25 ou ,75`);
   tous("C4-2").forEach(c => assert.ok(!Number.isInteger(c.reponse) && CORE.decimalesDe(c.reponse) <= 2 && c.reponse > 0, c.texte));
   // M9 : × 9 et × 19 ; × 99 et × 98 ; jamais 2, 4, 5, 8 ni une dizaine entière.
   ["M9-1", "M9-2"].forEach((cle, i) => tous(cle).forEach(c => {
@@ -142,7 +145,11 @@ test("lot 7d : une échelle par module — aucun calcul commun entre deux niveau
     const cle = `${m.id}-${n.n}`;
     tous(cle).forEach(c => { if (!autres.has(ecrit(c))) autres.set(ecrit(c), new Set()); autres.get(ecrit(c)).add(cle); });
   }));
-  NIVEAUX.forEach(cle => tous(cle).forEach(c => assert.deepEqual([...autres.get(ecrit(c))], [cle], `${c.texte} : dans un seul niveau`)));
+  NIVEAUX.forEach(cle => tous(cle).forEach(c => {
+    // (Lot « faisable de tête », 23/12 : × 9 de 21 à 89 est aussi au CE2, en décomposant — la même multiplication, deux méthodes.)
+    const ou = [...autres.get(ecrit(c))].filter(k => !(cle === "M9-1" && c.donnees.m === 9 && k === "M8-2"));
+    assert.deepEqual(ou, [cle], `${c.texte} : dans un seul niveau`);
+  }));
   // La règle commune avec « Distributivité : décomposer » (revue au lot 6
   // « programmes », 18/11, puis au lot 6 « programmes 2 », 19/11 : relecture
   // de Codex) : M8 garde tout ce que le programme demande — les × 9 d'un
@@ -153,15 +160,16 @@ test("lot 7d : une échelle par module — aucun calcul commun entre deux niveau
   ["13 × 9 = □", "9 × 46 = □", "19 × 3 = □", "9 × 19 = □"].forEach(t => assert.ok(m8.has(t), `${t} : dans les bases`));
   [98, 99].forEach(x => [3, 6, 7, 9].forEach(y => [`${x} × ${y} = □`, `${y} × ${x} = □`].forEach(t => assert.ok(m8.has(t), `${t} : dans les bases`))));
   const m83 = new Set(tous("M8-3").map(c => espaces(c.texte)));
-  [11, 12, 21, 31].forEach(b => [19, 98, 99].forEach(a => {
+  // (Lot « faisable de tête », 23/12 : × 98 et × 99 seulement avec 11.)
+  [11, 12, 21, 31].forEach(b => (b === 11 ? [19, 98, 99] : [19]).forEach(a => {
     [`${a} × ${b} = □`, `${b} × ${a} = □`].forEach(t => assert.ok(m83.has(t), `${t} : au CM1`));
     const morceau = b - b % 10;
     // (Lot V2b, point 5 : la case sur un des deux produits.)
     assert.ok(m83.has(`${b} × ${a} = □ + ${(b - morceau) * a}`), `${b} × ${a} : son égalité à trou`);
   }));
-  // M9-1 : × 9 d'un nombre à trois chiffres, × 19 d'un nombre à deux chiffres.
+  // M9-1 : × 9 d'un nombre de 21 à 89, × 19 d'un nombre à deux chiffres.
   // (Lot « la variété des tirages » : × 19 aussi de 32 à 35, comme × 99.)
-  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n > 100 : c.donnees.n > 12 && c.donnees.n < 36 && c.donnees.n !== 21 && c.donnees.n !== 31, c.texte));
+  tous("M9-1").forEach(c => assert.ok(c.donnees.m === 9 ? c.donnees.n >= 21 && c.donnees.n <= 89 : c.donnees.n > 12 && c.donnees.n < 36 && c.donnees.n !== 21 && c.donnees.n !== 31, c.texte));
   // Le même produit écrit autrement (9 × 45 et 45 × 9) : pas ailleurs non plus.
   const produit = c => {
     const m = espaces(c.texte).match(/^(\d+) × (\d+) = □$/);
@@ -169,7 +177,7 @@ test("lot 7d : une échelle par module — aucun calcul commun entre deux niveau
   };
   const produits = new Map();
   CORE.MODULES.filter(m => m.construit && m.id !== "M9").forEach(m => m.niveaux.forEach(n => tous(`${m.id}-${n.n}`).forEach(c => { const p = produit(c); if (p) produits.set(p, `${m.id}-${n.n}`); })));
-  ["M9-1", "M9-2"].forEach(cle => tous(cle).forEach(c => assert.ok(!produits.has(produit(c)), `${c.texte} : aussi dans ${produits.get(produit(c))}`)));
+  ["M9-1", "M9-2"].forEach(cle => tous(cle).filter(c => c.donnees.m !== 9).forEach(c => assert.ok(!produits.has(produit(c)), `${c.texte} : aussi dans ${produits.get(produit(c))}`)));
 });
 
 test("lot 7d : l'aide ne donne jamais la réponse, la correction la montre (tous les calculs)", () => {
@@ -230,8 +238,8 @@ test("lot 7d : J'écris — une recette partagée par la leçon et les calculs t
   assert.equal(espaces(e("A9-1").consigne), "44 + 37 + 56 = 44 + 56 + 37");
   assert.equal(espaces(e("C4-1").consigne), "(3 × ?) − 6 = 21");
   assert.deepEqual(lignes("C4-1"), [["21 + 6 = □", 27], ["27 ÷ 3 = □", 9]]);
-  assert.deepEqual(lignes("M9-1"), [["112 × 10 = □", 1120], ["1 120 − 112 = □", 1008]]);
-  assert.equal(espaces(e("M9-1").consigne), "112 × 9 = 112 × 10 − 112");
+  assert.deepEqual(lignes("M9-1"), [["62 × 10 = □", 620], ["620 − 62 = □", 558]]);
+  assert.equal(espaces(e("M9-1").consigne), "62 × 9 = 62 × 10 − 62");
   // × 98 : retirer deux fois le nombre (rapport de Codex).
   // (Lot 6 « programmes 2 » : 12 × 98 est rendu à M8-3 ; 14 × 98.)
   const r98 = CORE.ecrisDuCalcul("M9-2", tous("M9-2").find(c => espaces(c.texte) === "14 × 98 = □"));
@@ -263,7 +271,7 @@ test("lot 7d : les erreurs connues, chacune la sienne", () => {
     ["M11-1", "23 = □ × 5 + □", [3, 4], 3], ["M11-1", "23 = □ × 5 + □", [3, 8], 2], ["M11-1", "23 = □ × 5 + □", [4, 2], null],
     ["A9-1", "36 + 59 + 64 = □", 100, 2], ["A9-1", "36 + 59 + 64 = □", 123, 1],
     ["C4-1", "(2 × □) − 5 = 23", 41, 1], ["C4-1", "(2 × □) − 5 = 23", 9, 2], ["C4-1", "(2 × □) − 5 = 23", 16.5, 3], ["C4-1", "(2 × □) − 5 = 23", 28, 4],
-    ["M9-1", "124 × 9 = □", 1239, 1], ["M9-1", "124 × 9 = □", 1364, 2], ["M9-2", "14 × 98 = □", 1386, 3], ["M9-1", "124 × 9 = □", 1240, 4]
+    ["M9-1", "34 × 9 = □", 339, 1], ["M9-1", "34 × 9 = □", 374, 2], ["M9-2", "14 × 98 = □", 1386, 3], ["M9-1", "34 × 9 = □", 340, 4]
   ];
   cas.forEach(([cle, texte, faux, cause]) => {
     const c = tous(cle).find(x => espaces(x.texte) === texte) || CORE.niveauDe(cle).niveau.imposes.find(x => espaces(x.texte) === texte);
@@ -293,12 +301,12 @@ test("lot 7d : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7d : la page — adresses de cache, copie du moteur pour la page prof, VERSION, À retenir coupe aussi devant « ( »", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-14/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-14/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-30/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-30/);
   assert.ok(page.includes("(?=[A-ZÀ-ÖØ-Þ\\d(]|(?:double|moitié) de )"));
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(coeur.equals(copie), "la copie de la page prof est identique, octet pour octet");
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:etoiles-manquantes|mots-et-operations|types-de-japprends|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m); // (lots 6 « programmes », « fraction à deux cases » et « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

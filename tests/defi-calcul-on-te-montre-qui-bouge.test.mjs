@@ -172,3 +172,39 @@ test("la page charge le fichier avec la même version que les autres, et garde l
   assert.equal(version("defi_calcul_animations"), version("defi_calcul_types"));
   assert.match(page, /ANIMATIONS && !perles/);
 });
+
+// Les jetons : chaque étape rejouée avec de vrais jetons, pour tous les
+// entiers de −12 à 12.
+const jetonsDe = svg => {
+  const pieces2 = [...svg.matchAll(/<g data-piece="[^"]+"><circle[^>]*?( opacity="[^"]+")?\/><text[^>]*>([+−])<\/text><\/g>/g)];
+  const v = signe => pieces2.filter(m => m[2] === signe && !m[1]).length;
+  return {valeur: v("+") - v("−"), plus: v("+"), moins: v("−"), barres: pieces2.filter(m => m[1]).length};
+};
+test("les jetons : la valeur du dessin est juste à chaque étape", () => {
+  for (let a = -12; a <= 12; a += 1) {
+    for (let b = -12; b <= 12; b += 1) {
+      if (!a || !b) continue;
+      const plus = ANIMATIONS.etapesDe({outil: "jetons-relatifs", a, b, reste: a + b});
+      const vues = plus.map(e => jetonsDe(AIDES.dessinerImage(e.image)));
+      assert.equal(vues[0].valeur, a, `${a} + ${b}`);
+      vues.slice(1).forEach(v => assert.equal(v.valeur, a + b, `${a} + ${b}`));
+      const dispo = a * b > 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0;
+      const paires = Math.abs(b) - dispo;
+      const moins = ANIMATIONS.etapesDe({outil: "jetons-relatifs", soustraire: true, depart: a, retire: b, paires, reste: a - b});
+      const etats = moins.map(e => jetonsDe(AIDES.dessinerImage(e.image)));
+      assert.equal(moins.length, paires ? 5 : 4);
+      etats.slice(0, -2).forEach(v => assert.equal(v.valeur, a, `${a} − ${b} : rien ne change avant de retirer`));
+      etats.slice(-2).forEach(v => { assert.equal(v.valeur, a - b, `${a} − ${b}`); assert.equal(v.barres, Math.abs(b)); });
+      for (const e of [...plus, ...moins]) assert.doesNotMatch(e.phrase, /NaN|undefined|\b[01] jetons|\b1 paires/, e.phrase);
+      assert.match(moins.at(-1).phrase, a === b ? /^Il ne reste rien\./ : new RegExp(`^Il reste ${Math.abs(a - b)} jetons? ${a > b ? "\\+" : "−"}\\.`));
+    }
+  }
+});
+
+test("les jetons : le dessin fini est celui d'aujourd'hui", () => {
+  const nu = svg => svg.replace(/<\/?g[^>]*>/g, "");
+  for (const image of [{a: 5, b: -8, reste: -3}, {a: -7, b: -3, reste: -10}, {soustraire: true, depart: -4, retire: -7, paires: 3, reste: 3}, {soustraire: true, depart: 9, retire: 3, paires: 0, reste: 6}]) {
+    const complet = Object.assign({outil: "jetons-relatifs"}, image);
+    assert.equal(nu(AIDES.dessinerImage(ANIMATIONS.etapesDe(complet).at(-1).image)), nu(AIDES.dessinerImage(complet)));
+  }
+});

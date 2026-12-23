@@ -38,7 +38,7 @@ const tenter = (cle, g) => {
 // et le plus haut mesuré (200 « Je tente », graines 1 à 200) : le test
 // vérifie qu'elle n'y monte pas plus.
 const EXCEPTIONS = {
-  "M1-9": [138, "« Moitiés en découpant : avec 50, 70, 90 » : trois calculs, par définition"],
+  "M1-9": [146, "« Moitiés en découpant : avec 50, 70, 90 » : trois calculs, par définition, deux par « Je tente » : 133 sur 200 en moyenne (lot « faisable de tête » : 143 au plus, le tirage a changé, pas la règle)"],
   "X1-3": [120, "les cubes s'arrêtent à 6³ (règle 27) : cinq « □³ » seulement (lot « les mots du programme » : 105 avant, les cubes en mots prennent des places aux autres sortes)"],
   "F3-2": [40, "lot « les mots du programme » : les tiers en mots prennent des places, les huitièmes en chiffres reviennent un peu plus (34 sur 200 au plus mesuré)"],
   "F6-1": [103, "jusqu'à 12 parts (le CE2) : quinze égalités, et les petites fractions sont presque pareilles entre elles"],

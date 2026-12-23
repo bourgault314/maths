@@ -332,13 +332,13 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
   // (Lot CP « Jusqu'à 20 », version 20 : 2 380 clés, 47 125 octets — 2 191 et 44 105 en version 19.)
-  assert.deepEqual(pire, {cles: 3030, octets: 89505} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l'année » : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */, "lot « la seconde complète » (version 26) : 2 624 et 74 009 ; lot « journal des étoiles » (version 25) : 2 597 et 73 317 (100 calculs ratés, le journal des étoiles plein) ; la carte v3 l’estimait à 2 190 clés et 47 500 octets (version 19) ; 2 380 et 47 125 en version 20, 2 488 et 48 261 en version 21 (quatre places réservées), 2 596 et 49 806 en version 24 (dix étoiles de plus)");
+  assert.deepEqual(pire, {cles: 3030, octets: 92257} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l'année » : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */, "lot « la seconde complète » (version 26) : 2 624 et 74 009 ; lot « journal des étoiles » (version 25) : 2 597 et 73 317 (100 calculs ratés, le journal des étoiles plein) ; la carte v3 l’estimait à 2 190 clés et 47 500 octets (version 19) ; 2 380 et 47 125 en version 20, 2 488 et 48 261 en version 21 (quatre places réservées), 2 596 et 49 806 en version 24 (dix étoiles de plus)");
   assert.ok(pire.cles < 4000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
   // Correctif 5e-A (relecture de Codex) : le majorant — chaque champ de chaque place à sa plus grande largeur, même quand
   // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 12 549 octets de marge (lot « le jour validé » : 60 jours de travail au lieu de 14).
   const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const majorant = majorantParChamp();
-  assert.deepEqual(P.mesurer(majorant), {cles: 3029, octets: 95046} /* (lot « les types de J’apprends » : 2 814 et 88 958 avant) */ /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
+  assert.deepEqual(P.mesurer(majorant), {cles: 3029, octets: 97798} /* (lot « les types de J’apprends » : 2 814 et 88 958 avant) */ /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");
@@ -387,14 +387,15 @@ test("les ceintures du collège : violette, marron, noire, le nom écrit à côt
 
 // ------------------------------------------------------------ l'étoile de 6e
 
-test("M11-3 « Quotient et reste : diviseur à deux chiffres » : deux cases, le diviseur de 11 à 49, jamais rond, un quotient de 2 à 9", () => {
+test("M11-3 « Quotient et reste : diviseur à deux chiffres » : deux cases, un diviseur facile de 11 à 50, un quotient de 2 à 9", () => {
   const trouve = CORE.niveauDe("M11-3");
   assert.equal(trouve.niveau.nom, "Quotient et reste : diviseur à deux chiffres");
   assert.equal(trouve.niveau.palier, 6);
   const tous = trouve.niveau.composer(CORE.mulberry32(7), 4000, []);
   tous.forEach(c => {
     const {n, q, d, r} = c.donnees;
-    assert.ok(d >= 11 && d <= 49 && d % 10 !== 0, `diviseur ${d}`);
+    // Lot « faisable de tête », 23/12 : les multiples se disent de tête — plus de 17, 23 ou 47.
+    assert.ok([11, 12, 15, 20, 25, 30, 40, 50].includes(d), `diviseur ${d}`);
     assert.ok(q >= 2 && q <= 9 && r >= 0 && r < d && n === q * d + r && n < 200, c.texte);
     assert.deepEqual(c.attendus, [q, r]);
     assert.match(c.texte, /^\d+ = □ × \d+ \+ □$/);
@@ -444,7 +445,7 @@ test("M11-3, l'aide : la barre du tout au-dessus des parts, les multiples dans l
   assert.match(fiche.phrase(c), /^Regarde[\s\u00a0\u202f]*:[\s\u00a0\u202f]*\d+, \d+/, "les multiples, dans la phrase");
   const lecon = CORE.niveauDe("M11-3").niveau.apprends;
   assert.ok(!/\b69\b/.test(JSON.stringify(lecon)), "aucun 69 dans un exemple mis en avant");
-  assert.match(lecon.bilan, /17, 34, 51, 68, 85/);
+  assert.match(lecon.bilan, /15, 30, 45, 60, 75/);
   // Correctif 5e-A (relecture de Codex, choix de Gwenaël du 02/12) : quand ça tombe juste, « juste avant 84 » n'a pas de
   // sens — J'apprends et J'écris sautent le multiple ; le dessin fini n'a plus de case du 0, et la barre du tout
   // s'arrête à la dernière part. Tant que le reste est à trouver, la case « ? » reste (rien ne bouge, rien n'est donné).

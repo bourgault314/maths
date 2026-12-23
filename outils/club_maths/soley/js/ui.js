@@ -3,6 +3,8 @@
 function show(id){
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  /* la barre du navigateur prend la couleur de l'eau, puis retrouve la sienne */
+  const barre=document.querySelector('meta[name="theme-color"]');if(barre)barre.content=id==='eaux'?'#0b132c':'#241b4d';
   document.body.classList.toggle('horsjeu',id!=='play');
   if(id!=='play')rangerTravail(true);   /* il quitte le niveau : le travail fait est noté */
   window.scrollTo(0,0);
@@ -174,25 +176,35 @@ function decorMontee(){
      quand elle ne joue pas ; ' large' = hors de la vue d'un téléphone, donc pas tirée. Une même scène peut tenir en plusieurs groupes du même nom. */
   const evt=(nom,d,contenu,cl='',dt=0)=>`<g class="evt${cl}" data-e="${nom}" data-d="${d}"${dt?` data-dt="${dt}" style="--dt:${dt}s"`:''}>${contenu}</g>`;
   /* des gens qui marchent (Gwenael, 23/12/2026 : du monde au marché, des touristes aux tunnels). Un
-     groupe = une seule animation de trajet (`nom`) ; ses jambes sont deux dessins qui s'échangent
-     (`mt-jambes`), les mêmes pour tout le groupe. L = [x, taille, habit, peau, genre] ; genre :
+     groupe = une seule animation de trajet (`nom`) ; chacun a ses jambes (`jambes`). L = [x, taille, habit, peau, genre] ; genre :
      r robe, c casque et lampe, b ballon, s sac en vacoa. m = -1 : ils vont vers la gauche. */
   /* la lumière d'une lampe (Gwenael, 23/12 : « il faut qu'elle parte de leur lumière ») : un halo à
      la lampe, un faisceau qui en sort, s'élargit et s'éteint en douceur, une tache sur la paroi */
+  /* (Gwenael, 23/12/2026, 19 h 50 : « les lumières, c'est trop fort, remets celles d'avant ») : deux nappes
+     pâles et plates, comme avant, mais qui partent bien de la lampe */
+  /* Deux lampes (Gwenael, 23/12 à 16:55Z) : en surface, l'ancienne, pâle et plate (`faisceauDoux`) ; sous terre,
+     la nouvelle, qui éclaire vraiment dans le noir (`faisceau`, dégradés mt-lampe et mt-tache) */
   const faisceau=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})"><ellipse cx="29" rx="9" ry="11" fill="url(#mt-tache)"/><path d="M0-.8L31-10Q37 0 31 10L0 .8Z" fill="url(#mt-lampe)"/><path d="M0-.5L24-4.6Q28 0 24 4.6L0 .5Z" fill="url(#mt-lampe)"/><circle r="4.6" fill="url(#mt-tache)"/></g>`;
+  const faisceauDoux=(x,y,e=1,a=5)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${e})" fill="#fff1c9"><path d="M0-.4L27-7.6V8.4L0 .4Z" opacity=".17"/><path d="M0-.4L20-4V4.6L0 .4Z" opacity=".17"/></g>`;
+  /* LES JAMBES DE TOUS CEUX QUI MARCHENT (Gwenael, 23/12/2026 : « les marcheurs du volcan, les jambes s'effacent
+     aussi ») : deux jambes toujours dessinées, qui se balancent depuis la hanche, l'une à l'inverse de l'autre.
+     p = la durée d'un cycle (deux pas), r = le décalage. `halte` = [trajet, durée, retard] quand le trajet a des
+     arrêts : les jambes se posent alors, droites (mouvements mt-va-… et mt-la-…, soley.css, bloc « haltes »). */
+  const jambes=(col,w,p,r=0,cl='',halte=null)=>{
+    const j=d=>`<path d="M0-5.600V-.2"${an('mt-pas',p,n(r+d),'',cl)}/>`,trait=`stroke="${col}" stroke-width="${w}" stroke-linecap="round"`;
+    return halte?`<g ${trait}><g${an('mt-va-'+halte[0],halte[1],halte[2]||0,'',cl)}>${j(0)}${j(p/2)}</g><path d="M-1-5V0M1.100-5V0" opacity="0"${an('mt-la-'+halte[0],halte[1],halte[2]||0,'',cl)}/></g>`:`<g ${trait}>${j(0)}${j(p/2)}</g>`;
+  };
   const marcheurs=(L,x,y,nom,dur,ret,m=1,cl='')=>{
-    let a='',b='',corps='',lum='';
+    let pas='',corps='',lum='';const col=L[0][4]==='c'?'#8593c9':'#2f2a3a';
     for(const [dx,e,c,p,g=''] of L){
-      const t=d=>d.replace(/M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/g,(_,u,v,w,z)=>`M${n(dx+u*e)} ${n(v*e)}L${n(dx+w*e)} ${n(z*e)}`);
-      a+=t('M-1 -5L-3.2 0M1 -5L3 -.4');b+=t('M-.6 -5L.6 0M.6 -5L-.9 -.8');
-      if(g==='c')lum+=faisceau(n(dx+2.7*e),n(-15.6*e),.9*e);   /* derrière les corps */
+      pas+=`<g transform="translate(${dx} 0) scale(${e})">${jambes(col,1.7,e<.7?1:1.4,n(Math.abs(dx)*.13%1),cl)}</g>`;
+      if(g==='c')lum+=(nom==='mt-coulee-h'?faisceauDoux:faisceau)(n(dx+2.7*e),n(-15.6*e),.9*e);   /* derrière les corps */
       corps+=`<g transform="translate(${dx} 0) scale(${e})">`+
         (g==='b'?`<path d="M3-9Q5-16 4.4-20" fill="none" stroke="#fff" stroke-width=".6"/><ellipse cx="4.4" cy="-23.4" rx="3" ry="3.6" fill="#ff4d5e"/>`:'')+
         (g==='c'?`<rect x="-5.2" y="-12" width="3.6" height="5.8" rx="1.3" fill="#4b5a8c" stroke="#26305a" stroke-width=".5"/>`:'')+
         (g==='r'?`<path d="M-1.6-12.6H1.6L3.8-4H-3.8Z" fill="${c}" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/>`:`<rect x="-2.6" y="-12.6" width="5.2" height="8.2" rx="1.8" fill="${c}" stroke="#3a1d12" stroke-width=".5"/>`)+
         `<circle cy="-15" r="2.4" fill="${p}"/><circle cx="1.2" cy="-14.7" r=".35" fill="#2b2230"/>`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:g==='s'?`<path d="M2.4-8.6h3.6l-.5 4h-2.6Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/>`:'')+'</g>';}
-    const j=(d,r)=>`<path d="${d}" stroke="${L[0][4]==='c'?'#8593c9':'#2f2a3a'}" stroke-width="1.6" stroke-linecap="round"${an('mt-jambes',3.2,r,'',cl)}/>`;
-    return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${lum}${j(a,0)}${j(b,.4)}${corps}</g></g></g>`;
+    return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${lum}${pas}${corps}</g></g></g>`;
   };
   /* un groupe qui change de place à chaque cycle de `dur` secondes : P = [dx,dy, dx,dy, dx,dy] */
   const ailleurs=(P,dur,ret,x)=>`<g${an('mt-ailleurs',dur*4,ret,P.map((v,i)=>`;--${'abc'[i>>1]}${'xy'[i%2]}:${v}px`).join(''),aile(x-20,x+20))}>`;
@@ -372,7 +384,16 @@ function decorMontee(){
        tes remparts, ils sont transparents » : les pointes bleutées et le voile de brume posés
        devant la muraille faisaient croire qu'on voyait à travers) */
     s+=bande(rnd,232,14,70,false,420,'#2c5646');
+    /* (Gwenael, 23/12/2026 au soir : « Mafate, c'est pas tout plat », « un îlet au bord de la montagne », celui
+       où on arrive de Cilaos : Marla) : des crêtes intérieures raides, un pan au soleil et un pan à l'ombre,
+       et des îlets qui sont de VRAIS replats, à des hauteurs différentes, coupés net au bord des ravines
+       (d'après le carnet de Mafate du Parc national : remparts, crêtes abruptes, vallées encaissées). */
+    const crete2=(x,y,w,m=1)=>{const h=286-y;return `<g transform="translate(${x} 286) scale(${m} 1)"><path d="M${n(-w)} 0L${n(-w*.62)} ${n(-h*.42)}L${n(-w*.4)} ${n(-h*.5)}L${n(-w*.16)} ${n(-h*.92)}L0 ${-h}L${n(w*.14)} ${n(-h*.8)}L${n(w*.36)} ${n(-h*.58)}L${n(w*.52)} ${n(-h*.3)}L${n(w)} 0Z" fill="#3b7657"/>`+
+      `<path d="M0 ${-h}L${n(w*.14)} ${n(-h*.8)}L${n(w*.36)} ${n(-h*.58)}L${n(w*.52)} ${n(-h*.3)}L${n(w)} 0H${n(w*.1)}L${n(-w*.04)} ${n(-h*.36)}L${n(w*.06)} ${n(-h*.6)}Z" fill="#265041"/><path d="M${n(-w*.16)} ${n(-h*.92)}L${n(-w*.24)} ${n(-h*.5)}L${n(-w*.2)} 0M${n(-w*.4)} ${n(-h*.5)}L${n(-w*.48)} 0M${n(w*.3)} ${n(-h*.6)}L${n(w*.34)} 0" fill="none" stroke="#1f4537" stroke-width="1.3" stroke-linejoin="round" opacity=".55"/>`+
+      `<path d="M${n(-w*.62)} ${n(-h*.42)}L${n(-w*.4)} ${n(-h*.5)}L${n(-w*.16)} ${n(-h*.92)}L0 ${-h}" fill="none" stroke="#7fb488" stroke-width="1" stroke-linejoin="round" opacity=".7"/></g>`;};
+    for(const [x,y,w,m] of [[-740,214,62,1],[-600,222,48,-1],[-425,206,66,1],[-232,216,54,-1],[-40,221,46,1],[276,210,58,-1],[440,216,50,1],[632,204,64,-1],[792,218,52,1],[960,208,60,-1],[1120,218,56,1]])s+=crete2(x,y,w,m);
     s+=bande(rnd,262,30,60,false,440,'#2f6a4c');                      /* pentes vertes du cirque */
+    s+='@@ILETS@@';
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* Les îlets (Gwenael, 23/12/2026 : « les maisons de Mafate, elles sont moches ») : des cases en
        TÔLE, vues de face, petit toit à deux pentes en tôle ondulée, volets de bois peints, cuisine en
@@ -393,13 +414,62 @@ function decorMontee(){
     const linge=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0V-7M15 0V-7M0-6.6Q7.5-5.2 15-6.6" fill="none" stroke="#5a4230" stroke-width=".6"/><path d="M2-6.2h2.6v3.6H2Z" fill="#ff8a5c"/><path d="M5.6-5.9h3.2v2.6H5.6Z" fill="#fff"/><path d="M9.8-6h2.8v4H9.8Z" fill="#5ab4e0"/></g>`;
     const potager=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0L2-4.4H15L18 0Z" fill="#8a6242"/><path d="M1.6-.8h14.6M2.6-2.4h13M3-3.8h11.4" stroke="#8fd35e" stroke-width="1.1" stroke-dasharray="1.2 1.1" stroke-linecap="round"/></g>`;
     const COUL=[['#a8d5d8','#d8434f','#f2c14e','#2f7fd0'],['#f2d59a','#b5573a','#39855a','#39855a'],['#e9b7a4','#5a8fae','#fff1d8','#c9423e'],['#cfe0a8','#c9423e','#2f7fd0','#7a4ab8'],['#e4e0d6','#a65a3c','#c9423e','#2f7fd0']];
-    [[30,262,1],[170,276,-1],[352,272,-1],[-140,268,1],[560,276,1],[700,262,-1],[-330,282,1],[860,286,-1]].forEach(([x,y,c],i)=>{
-      const m=c<0?x+16:x,K=COUL[i%5],L=COUL[(i+2)%5],q=u=>n(m+c*u);
-      s+=`<ellipse cx="${q(24)}" cy="${y+10.5}" rx="42" ry="5.4" fill="#86b35a"/><ellipse cx="${q(18)}" cy="${y+11.4}" rx="24" ry="2.6" fill="#c9a877" opacity=".75"/>`+
-        bananier(q(-6),y+10,.95)+bananier(q(33),y+7,.8)+
-        caseTole(q(37),y-1.4,L[0],L[1],L[2],L[3],.8,c)+
-        (i===0?caseTole(x,y,...K):caseTole(m,y,...K,1,c))+(i%2?linge(c<0?m-37:m+27,y+13):potager(c<0?m-46:m+28,y+14));
-    });
+    /* --- chaque îlet a son visage (Gwenael : « c'est trop semblable ») --- */
+    const P2=p=>`${n(p[0])} ${n(p[1])}`;
+    /* le replat : la falaise qui tombe dans la ravine, ses pans et ses coulures, puis l'herbe rase au bord */
+    const replat=(x,y,w,g)=>{const q=tirage(g),a=x-w/2,b=x+w/2,H=[],B=[],K=Math.round(w/8);
+      for(let k=0;k<=K;k++){const t=k/K,u=a+w*t+(k&&k<K?(q()-.5)*9:0);H.push([u,y+(k&&k<K?2.6+q()*2.6:0)]);B.push([x+(u-x)*1.34+(q()-.5)*3,y+46]);}
+      let clair='',ombre='',noir='',plis='',mousse='';
+      for(let k=0;k<K;k++){const h=.34+q()*.3,m=[H[k][0]+(B[k][0]-H[k][0])*h+(q()-.5)*3,y+46*h],m2=[H[k+1][0]+(B[k+1][0]-H[k+1][0])*h+(q()-.5)*3,y+46*h],
+          d=`M${P2(H[k])}L${P2(H[k+1])}L${P2(m2)}L${P2(B[k+1])}L${P2(B[k])}L${P2(m)}Z`,t=k/K+(q()-.5)*.3;
+        if(k%2)noir+=d;else if(t<.55)clair+=d;else ombre+=d;
+        plis+=`M${P2(H[k])}L${P2(m)}L${P2(B[k])}`;
+        if(q()<.6){const r=2.4+q()*2.4,mx=m[0]+3,my=m[1]+q()*8-4;mousse+=`M${n(mx-r)} ${n(my)}a${n(r)} ${n(r*.6)} 0 0 1 ${n(2*r)} 0q${n(-r)} ${n(r*.8)} ${n(-2*r)} 0Z`;}}
+      /* le pied se perd dans la forêt de la ravine */
+      let foret='';for(let u=x-w*.72;u<x+w*.72;u+=9+q()*7){const r=7+q()*5;foret+=`<ellipse cx="${n(u)}" cy="${n(y+45+q()*4)}" rx="${n(r)}" ry="${n(r*.62)}"/>`;}
+      return `<path d="${clair}" fill="#5d7b57"/><path d="${ombre}" fill="#486751"/><path d="${noir}" fill="#3d5b48"/><path d="${plis}" fill="none" stroke="#28402f" stroke-width=".8" stroke-linejoin="round" opacity=".5"/><path d="${mousse}" fill="#3f8a52"/><g fill="#2f6a4c">${foret}</g>`+
+        `<path d="M${n(a-1)} ${n(y+.6)}Q${n(a+w*.1)} ${n(y-5.4)} ${n(x)} ${n(y-5.8)}Q${n(b-w*.1)} ${n(y-5.2)} ${n(b+1)} ${n(y+.6)}${H.slice().reverse().map(p=>`L${n(p[0])} ${n(p[1]+.6)}`).join('')}Z" fill="#8fbb60"/><path d="M${H.map(p=>`${n(p[0])} ${n(p[1]+.4)}`).join('L')}" fill="none" stroke="#c4dd8a" stroke-width="1" stroke-linejoin="round"/>`;};
+    const pres=(x,y,rx)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${n(rx*.13)}" fill="#86b35a"/>`;
+    /* un filao des Hauts (à Marla et à Roche Plate), en fuseau léger */
+    const filaoH=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M0 0V-8" stroke="#6b5a48" stroke-width="1.2"/><path d="M0-25Q5.600-15 4.400-5Q0-3-4.400-5Q-5.600-15 0-25Z" fill="#3f6b52"/><path d="M-.6-23Q-4-14-3-6M1.200-19l1.800 4M.8-13l2.200 4M-2-12l-1.200 4" fill="none" stroke="#7fa885" stroke-width=".8" stroke-linecap="round"/></g>`;
+    const vache=(x,y,m=1,c='#8a5432')=>`<g transform="translate(${x} ${y}) scale(${n(.8*m)} .8)"><path d="M-3.400-2V0M-1.800-2V0M2-2V0M3.600-2V0" stroke="#4a2c1a" stroke-width=".9"/><path d="M-4.400-5.200Q0-6.200 4.200-5.200L4.600-2.200Q0-1.200-4.200-2Z" fill="${c}" stroke="${N}" stroke-width=".4"/><path d="M4-5.600L6.600-4.600L7.400-2.600L5.600-2.200L4-3.600Z" fill="${c}" stroke="${N}" stroke-width=".4"/><path d="M5-5.600L4.600-7M6-5.400L6.800-6.600" stroke="#efe6da" stroke-width=".6"/><path d="M-4.400-5L-5.400-2" stroke="${N}" stroke-width=".5"/></g>`;
+    const cabri=(x,y,m=1,c='#f4efe4')=>`<g transform="translate(${x} ${y}) scale(${n(.62*m)} .62)"><path d="M-2.600-2V0M2.400-2V0M-1.200-2V0M1.200-2V0" stroke="${N}" stroke-width=".7"/><path d="M-3.400-4.600H2.600L3.200-1.800H-3Z" fill="${c}" stroke="${N}" stroke-width=".4"/><path d="M2.400-4.800L4.200-7.400L6.400-5.800L4.200-4Z" fill="${c}" stroke="${N}" stroke-width=".4"/><path d="M4.200-7.400L3-9.200" stroke="${N}" stroke-width=".6"/></g>`;
+    const cloture=(x0,x1,y)=>{let d='';for(let x=x0;x<=x1;x+=5)d+=`M${x} ${y}v-3.600`;return `<path d="${d}M${x0} ${y-2.600}H${x1}M${x0} ${y-1.200}H${x1}" stroke="#7a5638" stroke-width=".7" stroke-linecap="round"/>`;};
+    const solaire=(x,y)=>`<path d="M${x} ${y}l2-4.400h7l2 4.400Z" fill="#27407a" stroke="#cfd6e6" stroke-width=".5"/><path d="M${x+4} ${y}l.8-4.400M${x+7.600} ${y}l-.8-4.400M${x+1} ${y-2.200}h9" stroke="#8fa6da" stroke-width=".4"/>`;
+    const tente=(x,y,c)=>`<path d="M${x-5} ${y}L${x} ${y-6}L${x+5} ${y}Z" fill="${c}" stroke="${N}" stroke-width=".5"/><path d="M${x} ${y-6}L${x-1.600} ${y}H${x+1.600}Z" fill="#2b2230"/>`;
+    const mais=(x0,x1,y)=>{let d='',e='';for(let x=x0;x<=x1;x+=2.600){d+=`M${n(x)} ${y}v-5M${n(x)} ${y-2}l-1.300-1.600M${n(x)} ${y-3}l1.300-1.600`;e+=`M${n(x)} ${y-5.200}v-.6`;}return `<path d="${d}" stroke="#5f9e44" stroke-width=".8" stroke-linecap="round"/><path d="${e}" stroke="#e6c24a" stroke-width=".9" stroke-linecap="round"/>`;};
+    /* un gîte : long bâtiment en tôle, varangue devant, table des randonneurs */
+    const gite=(x,y,mur,toit,e=.72)=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M0-10H36V0H0Z" fill="${mur}" stroke="${N}" stroke-width=".9"/><path d="M4-7.400h5V0H4ZM27-7.400h5V0H27Z" fill="#7a4a2c" stroke="${N}" stroke-width=".6"/><path d="M12.500-7h4v3.600h-4ZM20-7h4v3.600h-4Z" fill="#33424f" stroke="#fff" stroke-width=".6"/><path d="M-3-9.400L2-17H34L39-9.400Z" fill="${toit}" stroke="${N}" stroke-width=".9" stroke-linejoin="round"/><path d="M6-16.800L4-9.600M12-16.800L11-9.600M18-16.800V-9.600M24-16.800L25-9.600M30-16.800L32-9.600" stroke="${N}" stroke-width=".4" opacity=".45"/><path d="M-2-9.200V0M11-9.200V0M25-9.200V0M38-9.200V0" stroke="#efe6da" stroke-width="1"/></g>`;
+    let hauts='';
+    /* MARLA (352) : un grand replat au bord du vide, au pied des crêtes ; cases dispersées, filaos, vaches */
+    hauts+=replat(352,262,100,5)+filaoH(306,259,.8)+filaoH(313,258,.62)+filaoH(392,259,.86)+filaoH(399,260,.6)+
+      `<g transform="translate(366 248.500) scale(.6)">${caseTole(0,0,...COUL[1])}</g><g transform="translate(320 247.500) scale(.66)">${caseTole(0,0,...COUL[2])}</g><g transform="translate(345 252.400) scale(.8)">${caseTole(0,0,...COUL[0])}</g>`+
+      cloture(368,398,263)+vache(376,262.400)+vache(388,261.600,-1,'#e9dfd0')+vache(330,263.600,1,'#5a3a28');
+    /* LA NOUVELLE (-150) : l'école et son drapeau, la cour, les panneaux solaires */
+    hauts+=replat(-150,250,96,8)+`<g transform="translate(-172 249)"><path d="M0-9H30V0H0Z" fill="#f6dc8c" stroke="${N}" stroke-width=".8"/><path d="M-2-8.600L2-14H28L32-8.600Z" fill="#c9423e" stroke="${N}" stroke-width=".8" stroke-linejoin="round"/><path d="M3-6.400h4v3.200H3ZM10-6.400h4v3.200h-4ZM23-6.400h4v3.200h-4Z" fill="#9fd3ea" stroke="${N}" stroke-width=".5"/><path d="M17-6.400h4V0h-4Z" fill="#2f7fd0" stroke="${N}" stroke-width=".5"/></g>`+
+      `<path d="M-136 251V233" stroke="#efe6da" stroke-width=".9"/><path d="M-135.600 233.400h2.600v4.600h-2.600Z" fill="#2f5fd0"/><path d="M-133 233.400h2.600v4.600h-2.600Z" fill="#fff"/><path d="M-130.400 233.400h2.600v4.600h-2.600Z" fill="#e0324b"/>`+
+      solaire(-128,251)+solaire(-116,250.600)+`<g transform="translate(-194 243) scale(.6)">${caseTole(0,0,...COUL[4])}</g>`+[[-150,251.600,'#ff5a4d'],[-144,250.800,'#2f7fd0'],[-140,251.800,'#ffd23a']].map(([x,y,k])=>`<path d="M${x} ${y}v-3" stroke="${k}" stroke-width="1.700" stroke-linecap="round"/><circle cx="${x}" cy="${y-4.600}" r="1" fill="#8a5a3a"/>`).join('');
+    /* un gîte et les tentes des randonneurs (560) */
+    hauts+=replat(560,254,92,12)+gite(526,254,'#e8e0cf','#3f8a6a')+tente(566,256,'#ff8a2a')+tente(577,255,'#2fb3b0')+tente(589,255.600,'#ec5f9e')+bananier(521,254,.6);
+    /* un îlet minuscule, tout seul sur son piton (704) */
+    hauts+=replat(704,240,44,19)+`<g transform="translate(694 230) scale(.72)">${caseTole(0,0,...COUL[3])}</g>`+bananier(688,240,.66)+filaoH(722,239,.6);
+    /* les champs en terrasses et les cabris (-334) */
+    hauts+=replat(-334,256,98,27)+`<path d="M-352 255H-296M-356 259.400H-300" stroke="#9a7a4c" stroke-width="1.600"/>`+mais(-350,-318,255)+mais(-352,-324,259.600)+cabri(-306,257)+cabri(-298,259,-1,'#5a4636')+cabri(-292,256.400,1,'#cdb79a')+`<g transform="translate(-378 246) scale(.72)">${caseTole(0,0,...COUL[1])}</g>`;
+    /* un hameau sous les filaos (-530) et le plateau de la citerne (1010) */
+    hauts+=replat(-530,246,70,33)+filaoH(-556,244,.9)+filaoH(-548,243,.7)+filaoH(-503,244,.8)+`<g transform="translate(-540 236) scale(.7)">${caseTole(0,0,...COUL[2])}</g>`+
+      replat(1010,252,84,41)+`<path d="M976 252v-6h10v6Z" fill="#8fa0ae" stroke="${N}" stroke-width=".6"/><ellipse cx="981" cy="246" rx="5" ry="1.300" fill="#c9d6de" stroke="${N}" stroke-width=".5"/>`+gite(996,252,'#a8d5d8','#b5573a',.6)+bananier(1026,252,.7)+bananier(1034,253,.56)+bananier(1042,252,.66);
+    s=s.replace('@@ILETS@@',()=>hauts);
+    /* en bas, trois îlets de fond de vallée. Le premier (30) : la porte de la case reste à sa place, les grimpeurs l'ouvrent */
+    s+=pres(54,272.500,42)+`<ellipse cx="48" cy="273.400" rx="24" ry="2.600" fill="#c9a877" opacity=".75"/>`+bananier(24,272,.95)+bananier(63,269,.8)+caseTole(67,260.600,...COUL[2],.8)+caseTole(30,262,...COUL[0])+potager(58,276);
+    /* la case aux poules (170) */
+    s+=pres(178,287,38)+`<ellipse cx="180" cy="288.600" rx="26" ry="2.600" fill="#c9a877" opacity=".75"/>`+caseTole(166,276.400,...COUL[3])+cloture(196,214,285)+linge(146,290)+bananier(152,285,.8);
+    /* l'aire de l'hélicoptère et ses colis (860) */
+    s+=pres(858,294,44)+`<ellipse cx="846" cy="294" rx="19" ry="3.600" fill="#cfc6b4" stroke="#fff" stroke-width=".9"/><path d="M841 292.400v3.200M851 292.400v3.200M841 294h10" stroke="#e0324b" stroke-width="1.200"/><path d="M872 293h6v-5h-6ZM879 294h7v-6h-7ZM874 288h5v-4h-5Z" fill="#d9b27a" stroke="${N}" stroke-width=".6"/>`+caseTole(888,281,...COUL[4],.8);
+    /* à trouver : le facteur de Mafate, qui fait sa tournée à pied, la sacoche jaune en travers */
+    s+=`<path d="M88 281Q104 291 122 288.600T152 287" fill="none" stroke="#c9a877" stroke-width="1.800" stroke-linecap="round" opacity=".6"/><g transform="translate(115 288.800) scale(.62)"><path d="M-1-5L-3 0M1-5L3-.4" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="#2f5fa8" stroke="${N}" stroke-width=".5"/><path d="M-2.400-12L3-6.400" stroke="#ffd23a" stroke-width=".9"/><rect x="1.600" y="-8" width="5" height="4.200" rx=".8" fill="#ffd23a" stroke="${N}" stroke-width=".5"/><circle cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0H4.400" fill="#2f5fa8" stroke="#2f5fa8" stroke-width=".5"/></g>`;
+    /* rare et drôle : la poule s'est sauvée, il lui court après, elle l'embrouille */
+    s+=evt('poule',24,`<g${an('mt-poule',24,0)} opacity="0"><g${an('mt-poule-r',24,0)}><g${an('mt-trotte',.5,0)}><path d="M-.6 0V-1.400M.8 0V-1.400" stroke="#e0a021" stroke-width=".5"/><path d="M-3.600-4.800Q-2.600-2.600 0-3.200Q1.600-3.600 2-5.600L3.200-5L2.600-2.400Q1-.8-1-1.200Q-3.200-1.600-3.600-4.800Z" fill="#c8643a" stroke="${N}" stroke-width=".35"/><path d="M1.900-5.800q.2-1.200 1-.6q.6-.6.6.6Z" fill="#e0324b"/><path d="M3.200-5.200l1 .4-1 .3Z" fill="#ffc94d"/></g></g></g>`+
+      `<g${an('mt-fermier',24,0)} opacity="0"><g${an('mt-fermier-r',24,0)}><g transform="scale(.52)">${jambes('#2f2a3a',1.7,1,0,'',['fermier',24])}<path d="M-2.600-12.600L3.400-12.200L2-4.600H-2.200Z" fill="#ffd23a" stroke="${N}" stroke-width=".5"/><path d="M2-11.400L7-9.400M1-11L6.600-7.400" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/><circle cx="1" cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-3.600-15.800h8.800l-1.900-1q-2.500-3.200-5 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/></g></g></g>`,' cache');
     /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
        de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
     s+=evt('helico',90,`<g transform="translate(${X0-60} 234)"><g class="anim mt-roule" style="animation-duration:90s;animation-delay:0s">
@@ -448,8 +518,7 @@ function decorMontee(){
       for(let i=0;i<5;i++){const x=14+q()*230,y=[16,48,80,2,60][i];fentes+=`M${n(x)} ${y}q${n(3+q()*4)} ${n(6+q()*5)} ${n(q()*5)} ${n(12+q()*9)}l${n(4+q()*4)} ${n(5+q()*5)}`;}
       plusDefs+=`<pattern id="mt-basalte" patternUnits="userSpaceOnUse" width="263" height="120"><rect width="263" height="120" fill="#3a3040"/><path d="M0 44q33-5 66 0t66 0t66 0t65 0V78q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#30273a"/><path d="M0 104q33-4 66 0t66 0t66 0t65 0V120H0ZM0 0H263V14q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#342b3c"/>`+
         `<path d="M0 14q33 5 66 0t66 0t66 0t65 0M0 44q33-5 66 0t66 0t66 0t65 0M0 78q33 5 66 0t66 0t66 0t65 0M0 104q33-4 66 0t66 0t66 0t65 0" fill="none" stroke="#4d4156" stroke-width="1.2"/><path d="${fentes}" fill="none" stroke="#241c2b" stroke-width="1"/><g fill="#231b29">${bulles}</g></pattern>`+
-        `<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient>`+
-        `<linearGradient id="mt-jour" gradientUnits="userSpaceOnUse" x1="282" y1="412" x2="150" y2="548"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".34"/><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".1"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient>`+
+        ``+
         `<linearGradient id="mt-puits" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></linearGradient>`;}
     let sol=`M${X0} ${n(ys(X0))}`;for(let x=X0+25;x<=X1;x+=25)sol+=`L${x} ${n(ys(x))}`;
     let s=`<path d="${sol}L${X1} 604L${X0} 604Z" fill="url(#mt-basalte)"/><path d="${sol}" fill="none" stroke="#2a2030" stroke-width="5" stroke-linejoin="round"/><path d="${sol}" fill="none" stroke="#4a4250" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -2.4)"/>`;
@@ -479,14 +548,18 @@ function decorMontee(){
       C.forEach((p,i)=>{const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)];let ux=b[0]-a[0],uy=b[1]-a[1];const l=Math.hypot(ux,uy)||1;
         /* le plafond est du côté « haut » ; quand la galerie se redresse en puits, il reste du même côté */
         let nx=uy/l,ny=-ux/l;if(nx*px+ny*py<0){nx=-nx;ny=-ny;}px=nx;py=ny;
-        const w=1+.13*Math.sin(i*.52+L.length)+.07*Math.sin(i*.21+1);
+        const w=1+.1*Math.sin(i*.83+L.length)+.09*Math.sin(i*.37+1);
         haut.push([p[0]+nx*p[2]*w,p[1]+ny*p[2]*w]);bas.push([p[0]-nx*p[3],p[1]-ny*p[3]]);});
       const tour=`M${haut.map(P).join('L')}L${bas.slice().reverse().map(P).join('L')}Z`;
-      /* les stalactites de lave pendent du plafond ; une banquette court le long de la paroi */
-      let stal='',banq='';
-      haut.forEach((p,i)=>{if(i%2||i<1||i>haut.length-2)return;const h=2.5+rnd()*6.5;stal+=`M${n(p[0]-1.7)} ${n(p[1]-1)}L${n(p[0]+rnd()-.5)} ${n(p[1]+h)}L${n(p[0]+1.7)} ${n(p[1]-1)}Z`;});
-      bas.forEach((p,i)=>{const c=C[i];banq+=`${i?'L':'M'}${n(p[0]+(c[0]-p[0])*.24)} ${n(p[1]+(c[1]-p[1])*.24)}`;});
-      return {C,haut,bas,tour,dessin:`<path d="${tour}" fill="#150e14" stroke="#5c4a5a" stroke-width="4.5" stroke-linejoin="round"/><path d="${banq}" fill="none" stroke="#33263180" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${stal}" fill="#5c4a5a"/>`};
+      /* de petites dents de lave au plafond (des gouttes figées, pas des stalactites de calcaire) */
+      let stal='';
+      haut.forEach((p,i)=>{if(i<2||i>haut.length-3)return;const h=1.6+rnd()*3.6;stal+=`M${n(p[0]-1.7)} ${n(p[1]-1)}L${n(p[0]+rnd()-.5)} ${n(p[1]+h)}L${n(p[0]+1.7)} ${n(p[1]-1)}Z`;});
+      
+      /* le plancher : une rivière de lave figée, plate, plissée en cordes, entre deux petites banquettes */
+      const B=bas.map((p,i)=>[p[0]+(C[i][0]-p[0])*.42,p[1]+(C[i][1]-p[1])*.42]);let cordes='';
+      B.forEach((p,i)=>{if(i<2||i>B.length-3||i%2)return;const b=bas[i],k=i%4?.3:.62;cordes+=`M${n(p[0]+(b[0]-p[0])*k-3.4)} ${n(p[1]+(b[1]-p[1])*k)}q3.4 2.6 6.8-.6`;});
+      return {C,haut,bas,tour,bord:`<path d="${tour}" fill="#1b0f12" stroke="#7b5048" stroke-width="5" stroke-linejoin="round"/>`,
+        dessin:`<path d="${tour}" fill="#1b0f12"/><path d="M${B.map(P).join('L')}L${bas.slice().reverse().map(P).join('L')}Z" fill="#3b2a30"/><path d="M${B.map(P).join('L')}" fill="none" stroke="#5a4046" stroke-width="1.300" stroke-linejoin="round"/><path d="${cordes}" fill="none" stroke="#67505a" stroke-width="1" stroke-linecap="round"/><path d="${stal}" fill="#7b5048"/>`};
     };
     const eboulis=(x,y,e)=>`<path d="M${x-12*e} ${y}l${3*e}${-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${6*e} ${1*e}l${3*e} ${5*e}l${5*e} ${1*e}l${2*e} ${4*e}Z" fill="#4a3c4a"/><path d="M${x-9*e} ${y-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${-4*e} ${3*e}Z" fill="#7a687a"/>`;
     /* un puits de lumière : le toit de la galerie s'est effondré (une brèche irrégulière, pas
@@ -494,7 +567,7 @@ function decorMontee(){
     let A='',visite='';                        /* les animations, dessinées après tout le reste */
     const puits=(g,x,l)=>{const y0=ys(x);let k=0;g.haut.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(g.haut[k][0]-x))k=i;});
       const yt=g.haut[k][1]+3, yb=g.bas[k][1], h=yt-y0;
-      return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="3" stroke-linejoin="round"/>`+
+      return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#1b0f12" stroke="#7b5048" stroke-width="3" stroke-linejoin="round"/>`+
         ((A+=`<path d="M${n(x-l+2)} ${n(y0)}L${n(x-l*2.3)} ${n(yb)}H${n(x+l*2.4)}L${n(x+l-2)} ${n(y0)}Z" fill="url(#mt-puits)" opacity=".3"${an('mt-halo',5,n(rnd()*3),'',aile(x-l*2.3,x+l*2.4))}/>`),'')+
         `<path d="M${n(x-l*.5)} ${n(y0+2)}q-2 12 1 ${n(h*.8)}M${n(x+l*.3)} ${n(y0+2)}q3 14-1 ${n(h)}M${n(x)} ${n(y0+2)}q1 8 0 ${n(h*.6)}" fill="none" stroke="#6b5a48" stroke-width="1" stroke-linecap="round"/>`+
         `<path d="M${n(x-l-3)} ${n(y0-2)}q-4-6-8-4M${n(x-l-3)} ${n(y0-2)}q0-8-3-10M${n(x+l+3)} ${n(y0-2)}q4-6 8-4M${n(x+l+3)} ${n(y0-2)}q1-8 4-9M${n(x-l+3)} ${n(y0+1)}q2 6 5 7M${n(x+l-3)} ${n(y0+1)}q-2 7-6 8" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`+
@@ -510,41 +583,47 @@ function decorMontee(){
         (k?`<path d="M.4-9.6L2.6-7.6L4.6-8.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4.4" y="-9.8" width="2.2" height="1.5" rx=".5" fill="#2b2230"/>${faisceau(6.6,-9,.6,16)}`
           :`<path d="M.4-9.6L3-9L5.4-10.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.7" cy="-10.8" r=".7" fill="${p}"/>`)+
         `<circle cx=".3" cy="-12.6" r="1.9" fill="${p}"/><circle cx="1.3" cy="-12.5" r=".3" fill="#2b2230"/><path d="M-2-12.9a2.3 2.3 0 0 1 4.6-.2L3-12.8Z" fill="#ffd23c" stroke="#a87a12" stroke-width=".4" stroke-linejoin="round"/><circle cx="2.7" cy="-13.7" r=".8" fill="#fff"/></g>`;};
-    /* --- les galeries des côtés (sur grand écran) --- */
-    const gG=galerie([[-800,476,20,9],[-700,446,22,9],[-620,398,22,10],[-556,384,24,11],[-490,404,22,10],[-400,452,22,9],[-310,466,24,10],[-228,444,17,8],[-176,450,8,6]]);
-    const gD=galerie([[452,516,9,6],[520,496,19,9],[620,466,23,10],[700,408,22,10],[768,388,24,11],[836,410,22,10],[930,458,23,9],[1030,474,25,10],[1120,456,22,9],[1200,462,20,9]]);
-    s+=gG.dessin+gD.dessin+puits(gG,-556,13)+puits(gD,768,14)+speleo(-330,474)+speleo(960,470,-1,1)+speleo(-716,456,-1);
-    /* --- la galerie du fond, plus profond : la lave y a coulé, puis s'est figée (Gwenael, 18/12 :
-       une lave qui coule laissait croire que les tunnels qu'on visite sont chauds ; ils sont froids) --- */
-    const gA=galerie([[-560,578,11,6],[-470,540,12,6],[-380,516,13,6],[-280,508,13,6],[-180,516,12,6],[-90,500,14,7],[-10,507,13,6],[52,499,11,6],[84,502,6,4]],3);
-    const lave=gA.C.map((p,i)=>{const b=gA.bas[i];return [p[0]+(b[0]-p[0])*.62,p[1]+(b[1]-p[1])*.62,Math.min(2.6,(gA.C.length-1-i)*.9)];});
-    s+=gA.dessin+`<path d="${ruban(lave,1.4)}" fill="#3e3640"/><path d="${ruban(lave,.4)}" fill="#5c5262"/>`;
-    /* --- des galeries vues par le bout : un trou arrondi, irrégulier, un peu de jour tout au fond (pas de lueur rouge : les tunnels sont froids) --- */
-    const bout=(x,y,rx,ry,lueur)=>`<path d="M${x-rx} ${n(y+ry*.55)}Q${n(x-rx*1.12)} ${n(y-ry*.8)} ${n(x-rx*.2)} ${y-ry}Q${n(x+rx*.9)} ${n(y-ry*1.05)} ${x+rx} ${n(y+ry*.4)}Q${n(x+rx*.3)} ${n(y+ry*1.1)} ${n(x-rx*.4)} ${n(y+ry*.95)}Q${n(x-rx*.9)} ${n(y+ry*.9)} ${x-rx} ${n(y+ry*.55)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="4" stroke-linejoin="round"/>`+
-      (lueur?(rnd(),`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="#7f97b0" opacity=".3"/>`):'')+
-      `<path d="M${n(x-rx*.42)} ${n(y-ry*.84)}l1.4 ${n(ry*.4)}l1.4${n(-ry*.4)}ZM${n(x+rx*.3)} ${n(y-ry*.86)}l1.5 ${n(ry*.56)}l1.5${n(-ry*.56)}Z" fill="#5c4a5a"/>`;
-    s+=bout(352,486,25,19,4.6)+bout(40,440,17,13,0)+bout(-640,530,22,16,5.2)+bout(600,536,20,15,5.8)+bout(1060,528,24,17,0)+bout(-240,498,14,10,0);
-    /* --- la grande galerie : le sentier passe dedans, puis remonte au jour par un puits --- */
-    const L=[];for(let y=578;y>=404;y-=14.5)L.push([sentier(y),y,34,13]);
-    L.push([288,386,30,15],[285,362,22,15],[277,344,17,15],[273,331,16,15]);
-    const g=galerie(L,3);
-    s+=g.dessin+`<path d="${g.tour}" fill="url(#mt-jour)"/>`;
+    /* --- LES GALERIES (refaites le 23/12/2026 au soir ; Gwenael : « des chemins réalistes, l'air des vrais tunnels de lave
+       de La Réunion ; je suis pas sûr que ça descende comme ça à pic ») ---
+       Les vrais, sous la coulée de 2004 : à 2 ou 3 m sous la surface, plus de 2 km de long pour environ 300 m de
+       dénivelé (à peine 8° de pente), on y marche debout presque partout, avec des passages bas ; plancher de lave cordée,
+       parois rouge brique (« le salon rouge »), gouttes figées au plafond, petites ouvertures là où le toit est tombé
+       (speleo-reunion.com, fournaise.info). Donc : de longues galeries en pente DOUCE, toutes vers la mer (à gauche),
+       sur deux niveaux, reliées par de courts ressauts (une cascade de lave figée). */
+    const G=[[[-352,535,1.5,1.5],[-335,531,6,5],[-300,524,12,8],[-250,517,14,8],[-200,512,9,7],[-150,498,18,8],[-90,494,15,8],[-40,490,11,7],[10,478,19,8],[60,475,17,8],[110,470,10,7],[150,458,17,8],[200,455,13,8],[262,450,18,8],[285,445,18,8],[330,433,20,8],[390,427,16,8],[440,424,10,7],[500,411,19,8],[580,404,17,8],[640,400,10,7],[700,391,18,8],[768,388,21,8],[830,384,11,7],[900,381,15,8],[980,379,17,8],[1040,371,9,7],[1120,368,12,8],[1200,366,13,8]],
+      [[84,529,1.5,1.5],[100,525,7,5],[128,520,13,8],[172,512,18,8],[235,500,15,8],[275,497,10,7],[330,482,19,8],[400,476,16,8],[450,472,9,7],[500,460,17,8],[570,455,12,8],[615,452,7,5],[640,449,1.5,1.5]],
+      [[-800,459,15,8],[-760,456,10,7],[-700,441,14,8],[-620,435,18,8],[-550,430,9,7],[-500,415,15,8],[-420,410,17,8],[-350,406,9,7],[-300,394,15,8],[-240,391,20,8],[-180,380,14,8],[-130,377,8,7],[-105,374,1.5,1.5]],
+      [[690,524,1.5,1.5],[715,521,8,7],[770,512,14,8],[840,508,17,8],[900,497,9,7],[970,491,16,8],[1050,486,14,8],[1100,470,10,7],[1200,464,16,8]]].map(L=>galerie(L));
+    /* le toit s'est effondré : on entre par là ; le sentier descend de niveau en niveau par les ressauts */
+    const ressaut=(a,b)=>{const L=[];for(let y=a;y<=b;y+=(b-a)/5)L.push([sentier(y),y,13,11]);return galerie(L,3);};
+    const g=galerie([[273,331,15,14],[277,346,14,14],[284,366,16,14],[287,390,18,14],[280,418,18,14],[266,448,16,12]],3), G1=ressaut(446,512), G2=ressaut(514,584);
+    /* les bords d'abord, puis les creux : les galeries débouchent les unes dans les autres */
+    s+=puits(G[2],-240,12)+puits(G[0],768,13)+[...G,g,G1,G2].map(q=>q.bord).join('')+[g,G1,G2,...G].map(q=>q.dessin).join('')+
+      /* la cascade de lave figée des ressauts */
+      `<path d="${[452,464,476,488,500,526,538,550].map(y=>`M${n(sentier(y)-13)} ${y+1}q9 9 22 4`).join('')}" fill="none" stroke="#5a4046" stroke-width="1.300" stroke-linecap="round"/>`+
+      eboulis(-240,397,1)+eboulis(768,394,1.050)+speleo(-630,441.500,1)+speleo(985,497,-1,1);
     /* l'éboulis du puits, des blocs tombés, des gouttes, et deux petites chauves-souris */
-    s+='@@VISITE@@'+speleo(217,n(ys(217)-12),1,1)+speleo(236,n(ys(236)-9))+
-      eboulis(204,506,.7)+eboulis(150,552,.8)+
+    s+='@@VISITE@@'+
+      eboulis(300,449,.7)+eboulis(196,518,.6)+
       `<ellipse cx="273" cy="${n(ys(273))}" rx="17" ry="4.6" fill="#150e14" stroke="#5c4a5a" stroke-width="2.4"/>`+eboulis(252,332,.7)+eboulis(296,333,.6)+
       `<path d="M256 330q-4-6-9-4M256 330q0-8-3-10M292 331q4-6 9-4M292 331q1-8 4-9" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;
-    for(const [i,dur,ret] of [[10,3.4,0],[22,4,1.7]]){const p=g.haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
+    for(const [i,dur,ret] of [[14,3.4,0],[34,4,1.7]]){const p=G[0].haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
     const cs=(x,y,dur,ret)=>`<path d="M${x-5} ${y-1}q2.5-3 5 .4q2.5-3.4 5-.4q-2.6-.4-3.4 1.6l-1.6-.8l-1.6.8q-.8-2-3.4-1.6Z" fill="#0c080c"${an('mt-volette',dur,ret)}/>`;
-    A+=cs(178,484,9,0)+cs(214,458,11,4);
-    /* des touristes en visite, casque et lampe (Gwenael, 23/12 : « de temps en temps ») : en 80 s ils
-       passent en haut sur la coulée et descendent par le puits (`mt-visite1`), traversent le fond d'une
-       galerie vue par le bout (`mt-visite2`), puis marchent dans la galerie du bas (`mt-visite3`) */
-    const VISITE=[[0,.86,'#ff8a3c','#e9b58c','c'],[-11,.8,'#37c7c0','#8a5a3a','c'],[-21,.84,'#ec5f9e','#f2c9a0','c'],[-30,.62,'#ffd23a','#c98d5e','c']];
-    visite=evt('visite',80,marcheurs(VISITE,0,0,'mt-visite1',80,0),' cache');
-    plusDefs+=`<clipPath id="mt-bout"><path d="M329 494Q327 472 347 469Q373 467 375 493Q360 506 342 503Z"/></clipPath>`;
-    A+=evt('visite',80,`<g clip-path="url(#mt-bout)">${marcheurs(VISITE.slice(0,3),0,501,'mt-visite2',80,0)}</g>`+
-      marcheurs(VISITE,0,0,'mt-visite3',80,0,-1),' cache');
+    A+=cs(352,430,9,0);
+    /* les visiteurs, casque et lampe (Gwenael, 23/12 : « il en faut, mais pas autant de personnes en même temps ») : UN
+       seul groupe de deux à la fois sous terre, sur 120 s. Deux spéléos traversent la coulée de gauche à droite et
+       descendent par l'ouverture ; pendant ce temps, deux autres remontent la galerie du bas ; puis ce sont les deux
+       premiers qu'on retrouve dans la galerie du haut. */
+    visite=marcheurs([[0,.95,'#e0483e','#f0bf94','c'],[-17,.92,'#f2a01e','#a8703f','c']],0,0,'mt-coulee-h',120,0);
+    plusDefs+=`<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient>`;
+    A+=marcheurs([[0,.86,'#e0483e','#f0bf94','c'],[-13,.84,'#f2a01e','#a8703f','c']],0,0,'mt-visite3',120,0,-1)+marcheurs([[0,.88,'#4fb4e8','#a8703f','c'],[-12,.8,'#ec5f9e','#f2c9a0','c']],0,0,'mt-visite4',120,0);
+    /* rare et drôle : un visiteur avance tout seul ; une nuée de chauves-souris sort du puits, il repart en courant */
+    const petite=(x,y,r)=>`<path d="M${x-5} ${y-1}q2.500-3 5 .4q2.500-3.400 5-.4q-2.600-.4-3.400 1.600l-1.600-.8l-1.600.8q-.8-2-3.400-1.600Z" fill="#6f5f78"${an('mt-trotte',.7,r)}/>`;
+    A+=evt('frousse',24,`<g${an('mt-frousse',24,0)} opacity="0"><g${an('mt-frousse-r',24,0)}><g transform="scale(.9)">${faisceau(2.7,-15.6,.8)}${jambes('#8593c9',1.6,1,0,'',['frousse',24])}<rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="#8fd35e" stroke="#26305a" stroke-width=".5"/><path d="M-2-11.600L-3.400-7M2-11.600L3.400-7" stroke="#e9b58c" stroke-width="1.200" stroke-linecap="round"${an('mt-bras-non',24,0)}/><path d="M-2-12L-5.400-18M2-12L5.400-18" stroke="#e9b58c" stroke-width="1.300" stroke-linecap="round" opacity="0"${an('mt-bras-oui',24,0)}/><circle cy="-15" r="2.400" fill="#e9b58c"/><circle cx="1.200" cy="-14.700" r=".4" fill="#2b2230"/><path d="M-2.800-15.400a2.800 2.800 0 0 1 5.600 0Z" fill="#ffd23c"/><circle cx="2.700" cy="-15.600" r=".8" fill="#fff"/></g></g></g>`+
+      `<g${an('mt-nuee',24,0)} opacity="0">${petite(0,0,0)}${petite(12,-7,.2)}${petite(15,5,.45)}${petite(27,-3,.1)}${petite(-9,-9,.35)}${petite(34,7,.55)}</g>`,' cache');
+    s+=`<path d="M53 447Q50 431 64 430Q79 431 76 445Q64 452 53 447Z" fill="#1b0f12" stroke="#7b5048" stroke-width="3" stroke-linejoin="round"/>`;
+    /* à trouver : une chauve-souris qui dort la tête en bas, enroulée dans ses ailes, avec un bonnet de nuit */
+    s+=`<g transform="translate(64 432) rotate(180) scale(.72)"><path d="M-1.500-3.500V-.4M1.500-3.500V-.4M-2.300-.2h1.600M.7-.2h1.600" stroke="#d9a58a" stroke-width=".8" stroke-linecap="round"/><ellipse cy="-7.200" rx="3.700" ry="4.600" fill="#b98363" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-7.600" rx="2" ry="3" fill="#dcb091"/><path d="M-1-10.600Q-6.400-11.600-6-6.500Q-5.600-3.400-3-2.200Q-3.400-4-1.600-4.600Q-2-6 -.7-6.800Q-1.600-8.800-1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M1-10.600Q6.400-11.600 6-6.500Q5.600-3.400 3-2.200Q3.400-4 1.600-4.600Q2-6 .7-6.800Q1.600-8.800 1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M-4.800-10L-3.200-3.600M4.800-10L3.200-3.600M-3-10.400L-2-5.600M3-10.400L2-5.600" stroke="#5a3f6a" stroke-width=".5"/><path d="M-3-14.500L-5.600-18.400L-1.400-16.600ZM3-14.500L5.600-18.400L1.400-16.600Z" fill="#e79c8c" stroke="#2a1712" stroke-width=".6" stroke-linejoin="round"/><circle cy="-13.200" r="3.700" fill="#c98f6c" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-12" rx="1.900" ry="1.300" fill="#eac3a6"/><path d="M-.6-12.700h1.200L0-12Z" fill="#5a2f2a"/><path d="M-2.500-13.700q.8.900 1.600 0M.9-13.700q.8.900 1.600 0M-.8-11.500q.8.700 1.600 0" fill="none" stroke="#2a1712" stroke-width=".5" stroke-linecap="round"/><path d="M-3.400-15.200Q0-17 3.400-15.200Q3-19.400-1.600-21.200Q-2.400-18.600-3.400-15.200Z" fill="#e8483e" stroke="#4a1210" stroke-width=".6" stroke-linejoin="round"/><path d="M-3.500-15Q0-16.900 3.500-15" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/><circle cx="-1.700" cy="-21.300" r="1.200" fill="#fff"/></g>`;
     return s.replace('@@VISITE@@',()=>visite)+A;
   };
   /* ===== LE MARCHÉ : le marché forain du front de mer, façon Saint-Pierre ===== */
@@ -578,7 +657,7 @@ function decorMontee(){
       `</g><g${an('mt-gerbe',dur,ret,'',aile(x-20,x+20))}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g></g>`;
     s+=evt('baleine',20,queue(364,626,20,0,[-342,9,14,11,-311,1]),' cache')+evt('baleine-g',20,queue(-520,622,20,0,[190,-4,-120,2,300,-7]),' cache large')+evt('baleine-d',20,queue(700,624,20,0,[160,-6,-170,0,330,-3]),' cache large');
     /* le kitesurf (il a sa place dans le film du marché, plus bas) : la voile en arc, haut sur l'eau */
-    s+=`<g transform="translate(0 630)"><g class="anim mt-scene" style="animation-name:mt-kite" opacity="0"><path d="M2-7L-19-37M2-7L-7-42" stroke="#e8f3f8" stroke-width=".35" opacity=".8"/><path d="M-23-33Q-22-45-4-44Q-14-42-17.600-35.600Q-20.400-35.400-23-33Z" fill="#ff5a3d" stroke="#8a2a1e" stroke-width=".6" stroke-linejoin="round"/><path d="M-20.600-38.600L-16.400-37.200M-15-42.600L-12.600-40" stroke="#ffd23a" stroke-width="1.600"/>`+
+    s+=`<g transform="translate(0 630)"><g class="anim mt-scene" style="animation-name:mt-kite2" opacity="0"><path d="M2-7L-19-37M2-7L-7-42" stroke="#e8f3f8" stroke-width=".35" opacity=".8"/><path d="M-23-33Q-22-45-4-44Q-14-42-17.600-35.600Q-20.400-35.400-23-33Z" fill="#ff5a3d" stroke="#8a2a1e" stroke-width=".6" stroke-linejoin="round"/><path d="M-20.600-38.600L-16.400-37.200M-15-42.600L-12.600-40" stroke="#ffd23a" stroke-width="1.600"/>`+
       `<path d="M-8 1.400Q0 3 9-.6" fill="none" stroke="#ffd23a" stroke-width="1.500" stroke-linecap="round"/><path d="M-3 .8L.4-3L5.400 0" fill="none" stroke="#1f2a44" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M.6-3L4.400-8" stroke="#1f2a44" stroke-width="2.200" stroke-linecap="round"/><path d="M4-7.600L1-7" stroke="#c98d5e" stroke-width="1.100" stroke-linecap="round"/><circle cx="5.600" cy="-10" r="1.700" fill="#c98d5e"/><path d="M9 .6q5-1.600 9 1.200M10 2q5 0 7 1.600" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"/></g></g>`;
     let ecume=`M${X0} 644`;for(let x=X0;x<X1;x+=16)ecume+=`q8 -4 16 0`;
     s+=`<path d="${ecume}V652H${X0}Z" fill="#f4fbff" opacity=".9"/><path d="M${X0} 648H${X1}V656H${X0}Z" fill="#35302f"/>`;
@@ -637,6 +716,8 @@ function decorMontee(){
     for(let x=-764,k=3;x<1120;x+=112,k++)fond+=barnum(n(x+(q()-.5)*30),n(662+(q()-.5)*6),k,n(.66+q()*.14));
     /* les passants : tête, corps (robe ou chemise), sac en vacoa parfois ; tons de peau variés */
     const PEAUX=['#f2c9a0','#c98d5e','#8a5a3a','#e0aa7a','#5e3a24'],HABITS=['#e0324b','#2f7fd0','#ffd23a','#39a85a','#ec5f9e','#ffffff','#ff8a2a','#7a4ab8'];
+    /* la taille de quelqu'un selon l'endroit où il a les pieds : petit au fond (656), grand devant (756) */
+    const prof=y=>.46+(y-656)*.0062, foule=[];
     const passant=(x,y,e)=>{const c=HABITS[Math.floor(q()*HABITS.length)],robe=q()<.5,sac=q()<.4;
       return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(e)})"><path d="M-1.8 0V-5M1.8 0V-5" stroke="#3a2a24" stroke-width="1.7" stroke-linecap="round"/>`+
         (robe?`<path d="M-1.6-12.6H1.6L4-4.2H-4Z" fill="${c}" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/>`
@@ -660,15 +741,16 @@ function decorMontee(){
       else if(k%5===4)devant+=barnum(dx-20,y,k,.86)+barnum(dx+32,y,k+3,.86);   /* un barnum double */
       else devant+=barnum(dx,y,k,n(.9+q()*.16));
       /* deux ou trois passants devant chaque étal, hors du sentier et du médaillon */
-      for(let m=0,nb=2+Math.floor(q()*2);m<nb;m++){const px=x+q()*120;if(px>40&&px<300)continue;gens+=passant(px,744+q()*10,.9+q()*.25);}
+      for(let m=0,nb=2+Math.floor(q()*2);m<nb;m++){const px=x+q()*120;if(px>40&&px<300)continue;const py=742+q()*13;foule.push([py,passant(px,py,prof(py)*(.96+q()*.08))]);}
     }
     /* (Gwenael, 23/12 : « un peu plus de monde au marché, un peu d'animation ») des clients devant le
        rang du fond, d'autres devant ; trois groupes se promènent ; deux musiciens de maloya, l'un
        secoue son kayamb, l'autre joue du roulèr, assis dessus */
     let clients='';
-    for(let x=-770;x<1160;x+=34+q()*46){const p=passant(x,693+q()*4,.7+q()*.1);
+    for(let x=-770;x<1160;x+=34+q()*46){const py=690+q()*7,p=passant(x,py,prof(py)*(.96+q()*.08));
       if((x<104||x>216)&&!caches.some(([a,b])=>x>a-6&&x<b+6))clients+=p;}   /* jamais à demi caché derrière un toit */
-    for(const x of [58,186])gens+=passant(x,741+q()*7,.92+q()*.2);
+    for(const x of [58,186]){const py=741+q()*7;foule.push([py,passant(x,py,prof(py))]);}
+    gens+=foule.sort((a,b)=>a[0]-b[0]).map(f=>f[1]).join('');          /* le plus proche passe devant */
     const maloya=(x,y,cl='')=>`<g transform="translate(${x} ${y})"><path d="M-7-.6Q-8.6-4-7-7.4H5Q6.6-4 5-.6Z" fill="#a8632e" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M-6.6-6.6Q-8-4-6.6-1.4" fill="none" stroke="#f0e3cd" stroke-width="1.6"/>`+
       `<path d="M-2.6-7.4V-14.6Q0-16 2.6-14.6V-7.4Z" fill="#ffffff" stroke="#3a1d12" stroke-width=".5"/><path d="M-1.6-7.2L-3.6-.4M1.8-7.2L3.4-.4" stroke="#c9423e" stroke-width="2" stroke-linecap="round"/><path d="M-2-13L-5.4-8M2-13L-3-7.6" stroke="#5e3a24" stroke-width="1.3" stroke-linecap="round"/><circle cy="-17.4" r="2.4" fill="#5e3a24"/><path d="M-3.8-18.2h7.6l-1.6-.8q-2.2-2.8-4.4 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/>`+
       `<g transform="translate(17 0)"><path d="M-1.6 0V-5M1.6 0V-5" stroke="#f0e3cd" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.8-13H1.8L3.8-3.6H-3.8Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/><path d="M-3.6-4.6H3.6" stroke="#ffd23a" stroke-width="1"/><circle cy="-15.4" r="2.4" fill="#8a5a3a"/><path d="M-2.4-15.6a2.4 2.4 0 0 1 4.8 0Z" fill="#2a1a16"/>`+
@@ -684,7 +766,7 @@ function decorMontee(){
       `<path d="M-9-11.4L-7-6L-4.4-2.6" fill="none" stroke="#3d4a63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-12-20Q-9-21.4-6.4-20L-7-11H-11.4Z" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><path d="M-7-18L-1-14.6" stroke="#8a5a3a" stroke-width="1.3" stroke-linecap="round"/><circle cx="-9" cy="-22.6" r="2.4" fill="#8a5a3a"/><path d="M-11.6-23.2h6.4l-1-1.6h-4.4Z" fill="#fff" stroke="#7a7a80" stroke-width=".4"/>`+
       `<path d="M10-15V-33" stroke="#4d525c" stroke-width="1.1"/><path d="M-3-31Q10-43 23-31Q19.600-29 16.500-31Q13.200-29 10-31Q6.800-29 3.500-31Q.4-29-3-31Z" fill="#ff7ab0" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M3.500-31Q5-38 10-37.600Q15-38 16.500-31Q13.200-29 10-31Q6.800-29 3.500-31Z" fill="#fff"/>`+
       `<rect x="1" y="-15.600" width="20" height="11" rx="1.600" fill="#fff7ea" stroke="#3a1d12" stroke-width=".8"/><path d="M1-6.600h20" stroke="#5ab4e0" stroke-width="2"/><text x="11" y="-9.800" text-anchor="middle" font-size="3.400" font-weight="900" letter-spacing=".3" fill="#c2306a">GLACES</text><path d="M5-15.600l1.400 -1.8 1.400 1.8ZM14-15.600l1.400-1.800 1.400 1.800Z" fill="#dc9a3e"/><circle cx="6.400" cy="-18.200" r="1.500" fill="#ff8ab4"/><circle cx="15.400" cy="-18.200" r="1.500" fill="#8fd08a"/></g></g>`;
-    gens+=[['#39a85a','#c98d5e'],['#ff8a2a','#5e3a24']].map(([c,p],i)=>`<g transform="translate(0 ${751-i})"><g ${sc('gamin'+i)} opacity="0"><g ${sc('gamin'+i+'r')}><g transform="scale(.7)"><path d="M-1-5L-2.600 0M1-5L2.600 0" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"${an('mt-jambes',3.2,i)}/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.700" fill="${p}"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><g ${sc('cornet'+i)} opacity="0"><path d="M1.800-9.600L5.400-11.400" stroke="${p}" stroke-width="1.300" stroke-linecap="round"/><path d="M4.200-13L6-8.600L7.600-13Z" fill="#dc9a3e"/><circle cx="5.900" cy="-14.400" r="2" fill="${i?'#ff8ab4':'#fff3c8'}" stroke="#a8702a" stroke-width=".3"/></g></g></g></g></g>`).join('');
+    gens+=[['#39a85a','#c98d5e'],['#ff8a2a','#5e3a24']].map(([c,p],i)=>`<g transform="translate(0 ${751-i})"><g ${sc('gamin'+i)} opacity="0"><g ${sc('gamin'+i+'r')}><g transform="scale(.7)">${jambes('#2f2a3a',1.7,1.1,i*.3,'',['gamin'+i,120])}<rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.700" fill="${p}"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><g ${sc('cornet'+i)} opacity="0"><path d="M1.800-9.600L5.400-11.400" stroke="${p}" stroke-width="1.300" stroke-linecap="round"/><path d="M4.200-13L6-8.600L7.600-13Z" fill="#dc9a3e"/><circle cx="5.900" cy="-14.400" r="2" fill="${i?'#ff8ab4':'#fff3c8'}" stroke="#a8702a" stroke-width=".3"/></g></g></g></g></g>`).join('');
     /* les danseurs de maloya : grandes jupes tenues à deux mains, qui tournent ; un danseur en chemise claire */
     gens+=[['#e0324b','#ffd23a','#8a5a3a'],['#2f7fd0','#ffffff','#5e3a24'],['#ff8a2a','#ffffff','#c98d5e']].map(([c,b,p],i)=>`<g transform="translate(0 ${750+i%2*1.6})"><g ${sc('danseur'+i)} opacity="0">`+(i===1?
         `<path d="M-1.200-6L-3.400 0M1.200-6L3 0" stroke="#f0e3cd" stroke-width="2.200" stroke-linecap="round"${an('mt-danse',3.2,.8)}/><path d="M-2.800-13.400H2.800L2.400-5.400H-2.400Z" fill="${b}" stroke="#3a1d12" stroke-width=".5"/><path d="M-2.400-12.600L-6.800-15.600M2.400-12.600L6.800-10" stroke="${p}" stroke-width="1.300" stroke-linecap="round"/><path d="M-2.400-6.200h4.800" stroke="#e0324b" stroke-width="1.200"/>`:
@@ -696,7 +778,22 @@ function decorMontee(){
       marcheurs([[0,1,'#ff8a2a','#f2c9a0','s'],[-11,1,'#7a4ab8','#c98d5e','r']],-560,748,'mt-promene',44,20,1,' aile')+
       evt('promenade2',52,marcheurs([[0,1.04,'#ec5f9e','#5e3a24','r'],[-12,1.06,'#39a85a','#e0aa7a']],470,747,'mt-promene2',52,0,-1)+
       marcheurs([[0,1,'#e0324b','#c98d5e','r'],[-11,.62,'#2f7fd0','#c98d5e','b']],1010,748,'mt-promene2',52,0,-1,' aile'),' cache');
-    s+=fond+clients+devant+gens+promeneurs;
+    /* (Gwenael, 23/12/2026 au soir : « le marché, tu peux faire un peu plus animé ») d'après les marchés de Saint-Pierre
+       et de Saint-Paul : du monde dans l'allée entre les deux rangs, des samoussas qui fument, un vendeur de ballons */
+    const allee=marcheurs([[0,.74,'#39a85a','#c98d5e','s'],[-9,.46,'#ff8a2a','#c98d5e']],-60,699,'mt-allee',58,8)+marcheurs([[0,.74,'#e0324b','#5e3a24','r'],[-9,.75,'#ffffff','#8a5a3a','s']],470,701,'mt-allee2',66,30,-1);
+    let fumets='';for(const [x,y,r] of [[250,672,0],[262,671,1.7],[327,706,.8]])fumets+=`<circle cx="${x}" cy="${y}" r="3" fill="#fff" opacity="0"${an('mt-fumet',3.4,r)}/>`;
+    const ballons=`<g transform="translate(16 748)"><path d="M-1.800 0V-5M1.800 0V-5" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.800" y="-12.600" width="5.600" height="8" rx="1.800" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><path d="M2-11.600L5-14" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/><circle cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-4.400-15.600h8.800l-1.900-1q-2.500-3.200-5 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/><g transform="translate(5 -14)"><g${an('mt-ballons',5.4,0)}><path d="M0 0L-5-15M0 0L0-18M0 0L5-15M0 0L-1.500-11M0 0L8-10" stroke="#fff" stroke-width=".4"/><g stroke="#3a1d12" stroke-width=".4"><ellipse cx="-5" cy="-18" rx="3" ry="3.600" fill="#ff4d5e"/><ellipse cx="8.400" cy="-13" rx="3" ry="3.600" fill="#8fd35e"/><ellipse cx="5" cy="-18.600" rx="3" ry="3.600" fill="#ffd23a"/><ellipse cx="0" cy="-22" rx="3" ry="3.600" fill="#2fb3e0"/><ellipse cx="-1" cy="-14.400" rx="3" ry="3.600" fill="#ec5f9e"/></g></g></g></g>`;
+    /* (Gwenael : « fais attention à la profondeur », « dans le fond, t'as pas grand monde ») au fond, le long des cocotiers :
+       des promeneurs, des enfants, à l'échelle du lointain (`prof`) */
+    let loin='';{const q3=tirage(5117);for(let x=-780;x<1180;x+=17+q3()*30){const y=657.500+q3()*5;loin+=passant(x,y,prof(y));if(q3()<.35)loin+=passant(x+5,y+.6,prof(y)*(q3()<.5?.62:1));}}
+    loin+=marcheurs([[0,.5,'#e0324b','#8a5a3a','r'],[-6,.5,'#2f7fd0','#c98d5e','s'],[-12,.3,'#ffd23a','#c98d5e','b']],-60,664.500,'mt-loin',90,34)+marcheurs([[0,.51,'#ffffff','#e9b58c'],[-7,.5,'#39a85a','#5e3a24','r']],470,666,'mt-loin2',104,60,-1);
+    /* rares et drôles : le vent emporte un chapeau, son propriétaire court après ; un chien file avec un chapelet de saucisses */
+    const coursier=(c,p)=>`${jambes('#2f2a3a',1.7,.7,0,'',['coureur',26])}<path d="M-2.400-12.600H3L2.200-4.600H-2.400Z" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><path d="M2-11.600L6.600-12.600M1-11L6-9.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><circle cx=".6" cy="-15" r="2.400" fill="${p}"/><path d="M-1.900-15.200a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>`;
+    const drole=evt('chapeau',26,`<g transform="translate(0 752)"><g${an('mt-coureur',26,0)} opacity="0">${coursier('#5ab4e0','#e9b58c')}</g><g${an('mt-chapeau',26,0)} opacity="0"><path d="M-5 .6Q0-1 5 .6L2.400-.2Q2-3.600 0-3.600T-2.400-.2Z" fill="#fff3c8" stroke="#8a6a3a" stroke-width=".5" stroke-linejoin="round"/><path d="M-2.400-.6h4.800" stroke="#e0324b" stroke-width=".8"/></g></g>`,' cache')+
+      evt('chien',18,`<g transform="translate(0 752)"><g${an('mt-chien',18,0)} opacity="0"><g${an('mt-trotte',.5,0)}><path d="M-4.600-2.600L-6.400 0M-3.600-2.600L-2.400 0M2.600-2.600L1.400 0M3.400-2.600L5 0" stroke="#7a4a2a" stroke-width="1.100" stroke-linecap="round"/><path d="M-5-5.600Q0-6.400 4-5.800L4.200-2.600Q0-2-4.800-2.400Z" fill="#b8783e" stroke="#3a1d12" stroke-width=".4"/><path d="M-5-5.400Q-8-7-8-9.400" fill="none" stroke="#b8783e" stroke-width="1.300" stroke-linecap="round"/><path d="M3.400-6L5-9L8-7.600L9.400-6.200L6.800-5L4.400-4.400Z" fill="#b8783e" stroke="#3a1d12" stroke-width=".4"/><path d="M5-9L3.600-6.200L5.400-7Z" fill="#7a4a2a"/><circle cx="6.600" cy="-7.200" r=".4" fill="#2b2230"/><path d="M8.600-5.600Q9.600-2.400 6.600-1.600M6.400-1.600Q3-1 1.600-1.400M8.800-5.600Q11.400-3 13-3.200" fill="none" stroke="#c23a2a" stroke-width="1.500" stroke-linecap="round" stroke-dasharray="2.600 1.600"/></g></g><g${an('mt-saucissier',18,0)} opacity="0">${coursier('#ffffff','#8a5a3a')}<path d="M-2-9.800H2.800L2-4H-2Z" fill="#e0324b"/></g></g>`,' cache');
+    /* à trouver : un chat qui dort sous une table */
+    const chat=`<g transform="translate(226 736)"><path d="M-4 0Q-4.600-3.400 0-3.600Q4.400-3.400 4 0Z" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><circle cx="-3.400" cy="-1.600" r="1.700" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M-4.800-2.800l.2-1.600 1 .9M-2.800-3.300l.9-1.100.3 1.500" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M4 0Q5.400-1.800 3-1.800M-1.500-3.300l.5 1.500M.5-3.500l.4 1.600" fill="none" stroke="#a85a1e" stroke-width=".6"/></g>`;
+    s+=loin+fond+clients+allee+devant+chat+gens+ballons+promeneurs+fumets+drole;
     return s;
   };
   /* ===== LES SOLEILS : la mer de nuages au lever du jour, le grand soleil ===== */
@@ -726,6 +823,8 @@ function decorMontee(){
     s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
 /* de temps en temps : un ULM (l'autogire des tours de l'île) passe au-dessus de la mer de nuages.
        (Gwenael : le paille-en-queue, « on l'a déjà fait ») */
+    /* à trouver : un nuage en forme de tortue, qui passe de temps en temps */
+    s+=evt('nuage-tortue',48,`<g transform="translate(-60 776)"><g${an('mt-passe',48,0)}><g transform="scale(.62)" opacity=".85"><path d="M-17 4Q-18-4-11-7Q-7-13 0-12.400Q8-13 11-7Q15-5 15.600-1Q17-5.600 21.400-5.400Q25.600-4.600 25-.8Q23.600 2.600 18 2.600L15 4Q14 7.600 10 7.400Q7 7 7 4.600H-6Q-7 7.600-10.600 7.200Q-13.600 6.600-13.600 4.400Q-19 7-21.600 4.400Q-19 4.800-17 4Z" fill="#fff6f1"/><path d="M-11-2.400Q-6-6 0-5.600Q6-6 10.600-2.600M-4-10.800L-5-5.600M5-11L5.400-5.400" fill="none" stroke="#efc3bb" stroke-width="1.200" stroke-linecap="round"/><circle cx="21.600" cy="-2.400" r=".7" fill="#c98d84"/></g></g></g>`,' cache');
     s+=evt('ulm',30,`<g transform="translate(-60 806)"><g${an('mt-passe',30,0)}><g transform="scale(1.15)"><path d="M-11 0L-3-.6M-13-4L-11 1.600L-9 1.200L-10.400-4Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M-4 3Q-6-3 0-3.600Q7-3.400 9 1.400Q8 3.600 4 3.600Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".7"/><path d="M3-3Q7-2.600 8 .4L3.600 0Z" fill="#cfe9f5" stroke="#3a1d12" stroke-width=".4"/><circle cx="0" cy="-5" r="1.700" fill="#fff" stroke="#3a1d12" stroke-width=".4"/><path d="M-2.400-2.600L-1.600-10" stroke="#4d525c" stroke-width="1"/><ellipse cx="-1.600" cy="-10.200" rx="15" ry="1.100" fill="#7a8290" opacity=".5"/><path d="M-16-10.800L13-9.600" stroke="#4d525c" stroke-width=".8" stroke-linecap="round"/><ellipse cx="-5.600" cy="-.2" rx=".8" ry="4" fill="#7a8290" opacity=".6"/><path d="M-2 3.600L-3 5.800M4 3.600L5 5.800" stroke="#3a1d12" stroke-width=".8"/><circle cx="-3.200" cy="6.400" r="1.200" fill="#222"/><circle cx="5.200" cy="6.400" r="1.200" fill="#222"/></g></g></g>`,' cache');
     s+=`<g${an('mt-derive',46,20)}><ellipse cx="300" cy="842" rx="110" ry="12" fill="#fff" opacity=".45"/></g>`;
     return s;
@@ -759,7 +858,7 @@ function decorMontee(){
       
 /* (Gwenael, 23/12/2026 : « les touristes du Pas de Bellecombe, tu peux les faire bouger ») : l'une
          prend des photos, un enfant sautille, un visiteur va et vient le long de la barrière */
-      [[13,'#e0483e','#f2c9a0','photo'],[18.500,'#ffffff','#8a5a3a',''],[25,'#ffd23a','#c98d5e','enfant'],[30,'#2f7fd0','#e9b58c','flane']].map(([x,c,p,g])=>`<g transform="translate(${x} 968.4) scale(${g==='enfant'?.42:.62})"><g${g==='flane'?an('mt-flane',16,3):g==='enfant'?an('mt-saute',14,0):''}><path d="M-1 0V-5M1 0V-5" stroke="#2f2a3a" stroke-width="1.700"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-2.500-15.400a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>${g==='photo'?`<path d="M1.600-10.600L4.400-13.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><rect x="3.400" y="-15.600" width="3.200" height="2.400" rx=".4" fill="#22262c"/><circle cx="7.600" cy="-14.400" r="2.600" fill="#fff"${an('mt-flash',9,2)} opacity="0"/>`:''}</g></g>`).join('')+
+      `<g${an('mt-belv1',110,0)}>`+[[13,'#e0483e','#f2c9a0','photo'],[18.500,'#ffffff','#8a5a3a',''],[25,'#ffd23a','#c98d5e','enfant'],[30,'#2f7fd0','#e9b58c','flane']].map(([x,c,p,g])=>`<g transform="translate(${x} 968.4) scale(${g==='enfant'?.42:.62})"><g${g==='flane'?an('mt-flane',16,3):g==='enfant'?an('mt-saute',14,0):''}>${jambes('#2f2a3a',1.7,1.4,x*.1%1,'',g==='flane'?['flane',16,3]:['belv1',110])}<rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-2.500-15.400a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>${g==='photo'?`<path d="M1.600-10.600L4.400-13.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><rect x="3.400" y="-15.600" width="3.200" height="2.400" rx=".4" fill="#22262c"/><circle cx="7.600" cy="-14.400" r="2.600" fill="#fff"${an('mt-flash',9,2)} opacity="0"/>`:`<path d="M2-11.400L7.400-14.400" stroke="${p}" stroke-width="1.300" stroke-linecap="round" opacity="0"${an('mt-belv2',110,0)}/>`}</g></g>`).join('')+'</g>'+
       /* (Gwenael, 23/12 : « il faut que tu mettes une barrière, devant eux ») la plateforme en bois et son
          garde-corps, dessinés DEVANT les visiteurs : poteaux, main courante, deux lisses */
       `<path d="M5 968.2H42V971H5Z" fill="#b98a5c" stroke="#3a1d12" stroke-width=".5"/><path d="M12 968.4v2.4M19 968.4v2.4M26 968.4v2.4M33 968.4v2.4" stroke="#7a5638" stroke-width=".4"/><path d="M9 971l-1 4M23 971v4M38 971l1 4" stroke="#7a5638" stroke-width="1.300"/>`+
@@ -796,18 +895,18 @@ function decorMontee(){
       `<path d="M254 978A46 8 0 0 1 346 978" fill="none" stroke="#3a2a30" stroke-width="2.4"/><path d="M254 978A46 8 0 0 0 346 978" fill="none" stroke="#a07a70" stroke-width="1.2" opacity=".8"/>`;
     for(const [x,r,ret] of [[292,8,0],[306,7,3.6]])A+=`<circle cx="${x}" cy="974" r="${r}" fill="url(#mt-gaz)" opacity=".7"${an('mt-fumee',7.2,ret)}/>`;
     /* --- la fissure du flanc : une déchirure rouge, trois cônes de projections, trois fontaines --- */
-    s+=`<ellipse cx="344" cy="1010" rx="34" ry="14" fill="url(#mt-rougeoie)" opacity=".9"/>`+
+    s+=`<g${an('mt-rougeur',240,12)}><ellipse cx="344" cy="1010" rx="34" ry="14" fill="url(#mt-rougeoie)" opacity=".9"/></g>`+
       `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#1d1317" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`+
-      `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#ff8a2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#ff8a2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"${an('mt-rougeur',240,12)}/>`;
     /* le « rideau de feu » : la lave jaillit tout le long de la fissure, en gerbes inégales */
     const rideau=(k,e)=>{let d='M327 1000.4';
       for(const [x,y,h] of [[332,1003.2,7],[338,1005.4,10],[344,1009,13],[350,1012.2,8],[355,1015.2,4]])
         d+=`C${x-3.4} ${n(y-h*e*.7)} ${x-1.4} ${n(y-h*e)} ${x} ${n(y-h*e)}C${x+1.4} ${n(y-h*e)} ${x+3.4} ${n(y-h*e*.7)} ${x+2.4} ${n(y+1)}`;
       return d+'L357 1016.4L326 1000Z';};
-    A+=`<g${an('mt-jaillit',3,0)}><path d="${rideau(0,1)}" fill="url(#mt-magma)"/><path d="${rideau(1,.55)}" fill="#fff6c8"/></g>`;
-    /* rare : une bouffée plus forte, le rideau de feu double de hauteur et lance des bombes */
-    A+=evt('gerbe',7,`<g${an('mt-bouffee',7,0)}><path d="${rideau(0,2.6)}" fill="url(#mt-magma)"/><path d="${rideau(1,1.6)}" fill="#fff6c8"/></g><g transform="translate(343 1000) scale(1.7) translate(-343 -996)">`+
-      [[-9,1.2,.5],[7,1.3,.9],[-4,1,1.3],[11,1.1,1.7],[2,1.4,2.2],[-12,.9,2.6]].map(([dx,r,t])=>`<circle cx="343" cy="996" r="${r}" fill="${r>1.1?'#ffd36a':'#ff9d3c'}" class="anim mt-jet" style="animation-duration:3s;animation-delay:${t}s;animation-iteration-count:1;--dx:${dx}px"/>`).join('')+'</g>',' cache');
+    /* L'ÉRUPTION PAR ÉPISODES (Gwenael, 23/12/2026 : « elle commence doucement, puis elle augmente, puis ça coule
+       jusqu'en bas, puis ça reprend », puis « ça va doucement, une coulée ») : un cycle de 4 minutes. La fissure
+       rougit, les fontaines montent, la coulée descend (voir plus bas), la fontaine s'arrête, tout noircit. */
+    let jets=`<g${an('mt-jaillit',3,0)}><path d="${rideau(0,1)}" fill="url(#mt-magma)"/><path d="${rideau(1,.55)}" fill="#fff6c8"/></g>`;
     /* deux petits cônes de projections, sombres, la bouche rougeoyante */
     let cones='';
     for(const [x,y] of [[331,1004.4],[352,1015.4]])cones+=`<path d="M${x-6} ${y+3.6}Q${x} ${y-4.4} ${x+6} ${y+3.6}Z" fill="#3a2226"/><ellipse cx="${x}" cy="${y}" rx="1.8" ry=".8" fill="#ff9d3c"/>`;
@@ -815,9 +914,10 @@ function decorMontee(){
     for(const [x,y,r,dur,ret] of [[343,996,10,7.4,0],[336,998,8,7.4,2.5],[350,1000,9,7.4,4.9]])
       A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-gaz)"${an('mt-fumee',dur,ret)}/>`;
     /* les bombes de la fontaine du milieu (elles n'existent qu'en mouvement) et quelques étincelles */
-    for(const [dx,r,dur,ret] of [[-6,1.6,3,0],[5,1.8,3.4,.5],[8,1.4,3.6,1.6],[-9,1.3,3.8,2.2]])
-      A+=`<circle cx="343" cy="996" r="${r}" fill="${r>1.5?'#ffd36a':'#ff9d3c'}"${an('mt-jet',dur,ret,`;--dx:${dx}px`)}/>`;
-    A+=`<g${an('a-braise',4.2,0)}>${[[338,994],[348,990],[343,997]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#ffe08a"/>`).join('')}</g>`+cones;
+    for(const [dx,r,dur,ret] of [[-6,1.6,3,0],[5,1.8,3.4,.5],[8,1.4,3.6,1.6],[-9,1.3,3.8,2.2],[3,1.2,2.6,1.1],[-3,1.3,2.8,1.9]])
+      jets+=`<circle cx="343" cy="996" r="${r}" fill="${r>1.5?'#ffd36a':'#ff9d3c'}"${an('mt-jet',dur,ret,`;--dx:${dx}px`)}/>`;
+    jets+=`<g${an('a-braise',4.2,0)}>${[[338,994],[348,990],[343,997]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".9" fill="#ffe08a"/>`).join('')}</g>`;
+    A+=`<g transform="translate(343 1010)"><g${an('mt-eruption',240,12)}><g transform="translate(-343 -1010)">${jets}</g></g></g>`+cones;
     /* --- le champ de lave au pied du cône : deux plans --- */
     const y1=x=>1066+6*Math.sin(x*.013+1)+4*Math.sin(x*.041), y2=x=>1094+5*Math.sin(x*.017+2)+3*Math.sin(x*.05+.5);
     const coteau=(f,fill,lis)=>{let d=`M${X0} ${n(f(X0))}`;for(let x=X0+25;x<=X1;x+=25)d+=`L${x} ${n(f(x))}`;return `<path d="${d}L${X1} 1170L${X0} 1170Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${lis}" stroke-width="1.3" stroke-linejoin="round" opacity=".7"/>`;};
@@ -836,36 +936,39 @@ function decorMontee(){
     const front='M314 1096q-5 8 3 11q6 6 14 1q8 7 16 1q8 6 17 0q9 5 15-2q10 0 10-9';
     const nappe=`M347.4 1064C344 1076 322 1080 ${front.slice(1)}C398 1086 366 1080 360.6 1064Z`;
     const toute=ruban(co)+nappe;
-    s+=`<ellipse cx="356" cy="1092" rx="78" ry="28" fill="url(#mt-rougeoie)" opacity=".62"/>`+
-      `<g opacity=".8"><path d="${ruban(co,1.9)}" fill="#ff6a1f" opacity=".2"/><path d="${nappe}" fill="#ff6a1f" opacity=".2" transform="translate(356 1086) scale(1.14) translate(-356 -1086)"/></g>`+
-      `<path d="${ruban(co,1.5)}" fill="#1d1317"/><path d="${nappe}" fill="#1d1317" stroke="#1d1317" stroke-width="3" stroke-linejoin="round"/><path d="${toute}" fill="url(#mt-lave)"/>`+
-      `<path d="${ruban(co.slice(0,10).filter((_,i)=>i%2==0),.42)}" fill="#fff0a8" opacity=".9"/>`;
-    /* les plaques de croûte noire qui flottent sur la lave, de plus en plus serrées vers le bas */
-    plusDefs+=`<clipPath id="mt-lavec"><path d="${toute}"/></clipPath><clipPath id="mt-nappe"><path d="${nappe}"/></clipPath>`;
-    {const q=tirage(8821);let pl='';
-      const plaque=(x,y,r)=>{pl+=`M${n(x-r)} ${n(y)}l${n(r*.6)} ${n(-r*.55)}l${n(r*.9)} ${n(r*.1)}l${n(r*.5)} ${n(r*.6)}l${n(-r*.7)} ${n(r*.5)}Z`;};
-      co.slice(8).forEach(p=>{if(q()<.4)plaque(p[0]+(q()-.5)*p[2]*1.2,p[1]+(q()-.5)*p[2]*.8,p[2]*(.35+q()*.3));});
-      s+=`<path d="${pl}" fill="#3b1f1c" opacity=".8" clip-path="url(#mt-lavec)"/>`;
-      /* dans l'éventail, la croûte gagne : presque noire au front, fendue de lave vive */
-      plusDefs+=`<linearGradient id="mt-croute" gradientUnits="userSpaceOnUse" x1="0" y1="1066" x2="0" y2="1106"><stop offset="0" stop-color="#2a1716" stop-opacity="0"/><stop offset=".55" stop-color="#2a1716" stop-opacity=".72"/><stop offset="1" stop-color="#2a1716" stop-opacity=".92"/></linearGradient>`;
-      /* (23/12/2026, Gwenael : la coulée « à améliorer ») la croûte n'est plus faite de petits traits
-         (on aurait dit des bâtonnets) : ce sont des PLAQUES noires jointives, de plus en plus serrées
-         vers le front, séparées par des fentes de lave vive, comme sur les photos de coulées */
-      let croute='';
-      for(let y=1066;y<1112;y+=5.2)for(let x=304;x<408;x+=7){const t=(y-1064)/44;
-        if(q()>.4+.75*t)continue;
-        const cx=x+(q()-.5)*3+(Math.round((y-1066)/5.2)%2)*3.5,cy=y+(q()-.5)*1.6,r=2.8+q()*.8+t*.5;let d='';
-        for(let k=0;k<6;k++){const a=k*Math.PI/3+q()*.5,rr=r*(.8+q()*.35);d+=(k?'L':'M')+n(cx+Math.cos(a)*rr*1.3)+' '+n(cy+Math.sin(a)*rr*.75);}
-        croute+=d+'Z';}
-      s+=`<g clip-path="url(#mt-nappe)"><rect x="300" y="1060" width="110" height="60" fill="url(#mt-croute)" opacity=".6"/><path d="${croute}" fill="#2a1716" stroke="#3a1f1c" stroke-width=".5" opacity=".9"/></g>`;}
-    /* le front : un bourrelet de croûte sombre, bordé de rouge vif */
-    s+=`<path d="${front}" fill="none" stroke="#231619" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    A+=`<path d="${front}" fill="none" stroke="#ff8a3d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2.6)"${an('a-lueur',3.2,1)}/>`;
-    /* la lave qui COULE : des bouffées de lumière (lave plus chaude) descendent le chenal puis
-       s'étalent dans l'éventail en s'éteignant (`mt-pulse`, transform + opacité seulement) */
-    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co)}"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
-    A+=`<g clip-path="url(#mt-chenal)">${[0,1.2,2.4].map(r=>`<ellipse cx="350" cy="1014" rx="4" ry="6" fill="url(#mt-pouls)"${an('mt-pulse',3.6,r,';--dx:4px;--dy:54px')}/>`).join('')}</g>`+
-      `<g clip-path="url(#mt-nappe)">${[[-22,30,0],[0,36,1.5],[20,30,3],[-8,26,4.5],[12,34,6]].map(([dx,dy,r])=>`<ellipse cx="354" cy="1068" rx="6" ry="4" fill="url(#mt-pouls)"${an('mt-etale',7.5,r,`;--dx:${dx}px;--dy:${dy}px`)}/>`).join('')}</g>`;
+    /* LA PHYSIQUE D'UNE COULÉE (Gwenael, 23/12/2026 : « ça coule doucement, refais un peu la physique »). D'après l'OVPF et
+       l'observatoire d'Hawaï : le front n'est pas un liquide qui file, il avance PAR À-COUPS. Un lobe rouge sort de sous la
+       croûte, gonfle, ralentit, se couvre d'une peau noire qui se fend ; puis un autre perce plus bas. Dans la pente,
+       les lobes se suivent vite ; sur le plat, le front ralentit (le temps croît plus vite que la distance) et la lave
+       s'étale sur les côtés. Derrière, un chenal reste ouvert entre ses levées, des plaques de croûte y dérivent.
+       Quand la source s'arrête, tout noircit : la coulée froide est dessinée dessous, avec les mêmes lobes.
+       `naît` = seconde de naissance dans le cycle de 240 s ; un lobe = `mt-lobe` (il gonfle) + `mt-peau` (la croûte). */
+    const LOBES=[];
+    {const q=tirage(4406);
+      /* l'éventail : des centres espacés, du plus proche au plus loin de la bouche du chenal (354, 1064) */
+      const C=[];for(let e=0;e<900&&C.length<19;e++){const x=314+q()*84,y=1068+q()*37,u=(x-356)/46,v=(y-1086)/22;
+        if(u*u+v*v<1&&C.every(c=>Math.hypot((c[0]-x)/1.75,c[1]-y)>6.8))C.push([x,y]);}
+      C.forEach(([x,y])=>{const d=Math.hypot((x-354)*.72,y-1064);LOBES.push([x,y-4.6,10.5+q()*3.5+d*.05,8.6+q()*2.4,41+76*(d/45)**1.7+q()*5]);});}
+    const formeLobe=(q,rx,ry,e=1)=>{const N=9,pts=[];for(let k=0;k<N;k++){const a=k/N*2*Math.PI,rr=e*(.9+q()*.2);pts.push([Math.cos(a)*rx*rr,ry*.55+Math.sin(a)*ry*.62*rr]);}
+      let d='';for(let k=0;k<N;k++){const A=pts[k],B=pts[(k+1)%N],m=[(A[0]+B[0])/2,(A[1]+B[1])/2];d+=k?`Q${n(A[0])} ${n(A[1])} ${n(m[0])} ${n(m[1])}`:`M${n(m[0])} ${n(m[1])}`;}
+      const m=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];return d+`Q${n(pts[0][0])} ${n(pts[0][1])} ${n(m[0])} ${n(m[1])}Z`;};
+    /* la peau : le lobe presque entier, noir ; il reste un liseré rouge au pied et une fente ou deux */
+    const fentes2=(q,rx,ry)=>{let d='';for(const u of q()<.5?[-.3,.34]:[.04]){const x=u*rx+(q()-.5)*2;let y=ry*.08;d+=`M${n(x)} ${n(y)}`;for(let k=0;k<3;k++)d+=`l${n((q()-.5)*4+u*2)} ${n(ry*.26)}`;}
+      d+=`M${n(-rx*(.45+q()*.2))} ${n(ry*(.5+q()*.2))}q${n(rx*.4)} ${n((q()-.3)*3)} ${n(rx*(.8+q()*.2))} ${n((q()-.5)*2)}`;return d;};
+    plusDefs+=`<radialGradient id="mt-lobe-c" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#ffd35c"/><stop offset=".45" stop-color="#ff8f2a"/><stop offset="1" stop-color="#e8421a"/></radialGradient>`;
+    /* la coulée froide, toujours là ; puis les lobes vifs. Ceux du bas d'abord : chaque nouveau lobe sort de SOUS le précédent */
+    let froids='',vifs='',rides0='';for(let y=1022;y<1064;y+=5){const c=co.reduce((a,b)=>Math.abs(b[1]-y)<Math.abs(a[1]-y)?b:a);rides0+=`M${n(c[0]-c[2]*.7)} ${y}q${n(c[2]*.7)} 2.600 ${n(c[2]*1.4)} 0`;}const q2=tirage(93);
+    LOBES.sort((a,b)=>b[4]-a[4]).forEach(([x,y,rx,ry,naît])=>{const g0=tirage(Math.round(naît*31)),f=formeLobe(g0,rx,ry),pe=formeLobe(tirage(Math.round(naît*31)),rx*.94,ry*.86),fe=fentes2(g0,rx,ry),t=`translate(${n(x)} ${n(y)})`,vieux=Math.max(.45,1-(naît-16)/160);
+      froids+=`<g transform="${t}"><path d="${f}" fill="#2a1e23" stroke="#1a1114" stroke-width=".9"/><path d="M${n(-rx*.6)} ${n(ry*.2)}Q0 ${n(-ry*.16)} ${n(rx*.55)} ${n(ry*.16)}M${n(-rx*.4)} ${n(ry*.42)}q${n(rx*.4)} ${n(-ry*.14)} ${n(rx*.75)} 0M${n(-rx*.2)} ${n(ry*.64)}q${n(rx*.25)} ${n(-ry*.1)} ${n(rx*.5)} 0" fill="none" stroke="#4d3d46" stroke-width=".8" stroke-linecap="round"/></g>`;
+      vifs+=`<g transform="${t}"><g${an('mt-lobe',240,n((252-naît)%240))}><path d="${f}" fill="url(#mt-lobe-c)" stroke="#3a1512" stroke-width=".6"/><g opacity="${n(vieux)}"${an('mt-peau',240,n((252-naît)%240))}><path d="${pe}" fill="#2b1a1b"/><path d="${fe}" fill="none" stroke="#ff7a2a" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;});
+    /* dans la pente, une langue rouge s'allonge depuis la bouche, par à-coups */
+    vifs+=`<g transform="translate(350 1015)"><g${an('mt-langue',240,12)}><path d="${ruban(co,1.05)}" transform="translate(-350 -1015)" fill="#ff7f27" stroke="#b5321a" stroke-width=".8"/><path d="M-2.300 52Q-1.400 59.500 4 60Q9.600 59.500 10.400 52Z" fill="#ff7f27"/></g></g>`;
+    s+=`<path d="${ruban(co,1.5)}" fill="#1d1317"/><path d="${ruban(co)}" fill="#2b1f24"/><path d="${rides0}" fill="none" stroke="#4d3d46" stroke-width=".9" stroke-linecap="round"/>${froids}`;
+    s+=`<g${an('mt-lueur-c',240,12)}><ellipse cx="356" cy="1088" rx="74" ry="28" fill="url(#mt-rougeoie)" opacity=".5"/></g>`+vifs;
+    /* le chenal ouvert entre ses levées : la lave y file au milieu, des plaques de croûte dérivent */
+    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co,.8)}"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
+    A+=`<g${an('mt-chenal-v',240,12)}><path d="M349 1066Q349.500 1072.500 354 1073Q358.600 1072.500 359.200 1066Z" fill="#e8501c"/><path d="${ruban(co,.8)}" fill="url(#mt-lave)"/><path d="${ruban(co.filter((_,i)=>i%2==0),.3)}" fill="#ffe08a" opacity=".85"/>`+
+      `<g clip-path="url(#mt-chenal)">${[0,4.5].map(t=>`<ellipse cx="350" cy="1014" rx="4" ry="7" fill="url(#mt-pouls)"${an('mt-pulse',9,t,';--dx:4px;--dy:54px')}/>`).join('')}${[[-1.6,1],[1.8,5.6],[.2,10]].map(([dx,t])=>`<path d="M${n(348.6+dx)} 1014l1.800-1l1.700 .6l.6 1.500l-1.500 1.100l-2.200-.5Z" fill="#4a1f16"${an('mt-pulse',14,t,';--dx:3px;--dy:52px')}/>`).join('')}</g></g>`;
     /* --- sur le champ de lave : cordes, blocs, fissures rouges, cônes de scories, fougères --- */
     const libre=(x,y)=>Math.abs(x-sentier(y))>24&&!(x>306&&x<414&&y>1052);
     let cordes='',blocs='',fentes=['',''],fou='';
@@ -887,8 +990,14 @@ function decorMontee(){
     /* (Gwenael, 23/12/2026) le sentier de l'Enclos, balisé de points blancs peints sur la lave comme le vrai,
        et de temps en temps trois randonneurs qui viennent du Pas de Bellecombe et montent sur le Formica Leo */
     s+=`<path d="M96 1084Q84 1086 76 1092M52 1103Q30 1112-10 1113M-20 1113Q-60 1112-90 1106" fill="none" stroke="#efe6da" stroke-width="1.300" stroke-linecap="round" stroke-dasharray=".1 6" opacity=".8"/>`;
-    A+=evt('rando',80,`<g${an('mt-rando',80,0)}>`+[[0,'#ff8a2a','#e9b58c'],[7,'#2fb3b0','#8a5a3a'],[14,'#e0324b','#c98d5e']].map(([dx,c,p],i)=>`<g transform="translate(${dx} ${n(-dx*.12)}) scale(-.56 .56)"><path d="M-1-5L-3.200 0M1-5L3-.4" stroke="#b9b2c9" stroke-width="1.600" stroke-linecap="round"${an('mt-jambes',3.2,i*.7)}/><rect x="-6" y="-13" width="4" height="7" rx="1.400" fill="#5a4a8c" stroke="#1d1317" stroke-width=".5"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#1d1317" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-3-15.600h6.600l-1.200-1q-2-2.600-4.400 0Z" fill="#efe6da"/><path d="M2-10.600L5-8M5.600-10.400L4.200 0" stroke="#cfc6d8" stroke-width=".9" stroke-linecap="round"/></g>`).join('')+'</g>',' film');
+    A+=`<g${an('mt-rando',80,12)}>`+[[0,'#ff8a2a','#e9b58c'],[7,'#2fb3b0','#8a5a3a'],[14,'#e0324b','#c98d5e']].map(([dx,c,p],i)=>`<g transform="translate(${dx} ${n(-dx*.12)}) scale(-.56 .56)">${jambes('#b9b2c9',1.6,1.6,i*.5,'',['rando',80,12])}<rect x="-6" y="-13" width="4" height="7" rx="1.400" fill="#5a4a8c" stroke="#1d1317" stroke-width=".5"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#1d1317" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-3-15.600h6.600l-1.200-1q-2-2.600-4.400 0Z" fill="#efe6da"/><path d="M2-10.600L5-8M5.600-10.400L4.200 0" stroke="#cfc6d8" stroke-width=".9" stroke-linecap="round"/></g>`).join('')+'</g>';
+    /* deux autres montent jusqu'au bord du cratère, regardent la lave, et redescendent (Gwenael, 23/12 au soir :
+       « les gens, là-haut sur le volcan, ils bougent ? ») : même durée que l'éruption */
+    A+=`<g${an('mt-gravit',110,0)}><g${an('mt-gravit-r',110,0)}>`+[[0,'#ff5a4d','#c98d5e'],[-6.500,'#ffd23a','#8a5a3a']].map(([dx,c,p],i)=>`<g transform="translate(${dx} ${n(-dx*.4)}) scale(.46)">${jambes('#b9b2c9',1.7,1.6,i*.5,'',['gravit',110])}<rect x="-6" y="-13" width="4" height="7" rx="1.400" fill="#2fb3b0" stroke="#1d1317" stroke-width=".5"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#1d1317" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-3-15.600h6.600l-1.200-1q-2-2.600-4.400 0Z" fill="#efe6da"/></g>`).join('')+'</g></g>';
     /* la vapeur, là où la coulée touche la végétation */
+    /* à trouver : un astronaute minuscule qui a planté son drapeau : dans la plaine des Sables, il se croit sur Mars
+       (la marmite est partie au pique-nique de la forêt : Gwenael, 23/12/2026) */
+    s+=`<g transform="translate(268 1123) scale(.5)" stroke="#1d1317" stroke-width=".6" stroke-linejoin="round" stroke-linecap="round"><path d="M8.600 .4V-15.600" stroke="#cfc6d8" stroke-width="1"/><path d="M8.800-15.600Q12-17.200 14.600-15.400T19.400-15.600V-10.400Q17-9 14.600-10.200T8.800-10.200Z" fill="#ff8a2a"/><circle cx="14" cy="-12.900" r="1.500" fill="#ffd23a" stroke="none"/><rect x="-5.400" y="-12.400" width="4" height="7.600" rx="1.200" fill="#b9bfca"/><path d="M-2.600-5.400H-.2L-.4 0H-3.600Q-3.600-1-2.600-1.200ZM.2-5.400H2.600L2.800-1.200Q3.800-1 3.800 0H.4Z" fill="#eef1f6"/><path d="M-3-12Q0-13.200 3-12L3.200-5Q0-4-3.200-5Z" fill="#fff"/><path d="M2.400-11L5.400-9L8.400-9.400" fill="none" stroke="#1d1317" stroke-width="2.900"/><path d="M2.400-11L5.400-9L8.400-9.400" fill="none" stroke="#fff" stroke-width="1.900"/><rect x="-1.400" y="-9.600" width="2.800" height="1.800" rx=".4" fill="#e0483e" stroke-width=".3"/><circle cy="-15.800" r="4" fill="#fff"/><path d="M-1.800-17.600Q1-18.800 3.200-17Q3.800-15.400 3-14Q.8-13-1.600-14Q-2.600-15.800-1.800-17.600Z" fill="#2b4a78"/><path d="M-.6-17Q.8-17.700 2-17.100" fill="none" stroke="#bfe4ff" stroke-width=".7"/></g>`;
     for(const [x,y,r,ret] of [[324,1110,7,0],[358,1114,8,2.1],[392,1106,6.4,4.2]])A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"${an('mt-fumee',6.4,ret)}/>`;
     return s+A;
   };
@@ -946,6 +1055,7 @@ function decorMontee(){
        jusqu'au bord du rempart. Berge sombre, eau, fil clair, reflets qui miroitent. --- */
     const fil=lisse([[110,1140,1],[82,1144,1.3],[50,1150,1.6],[26,1159,2.1],[36,1172,2.7],[58,1185,3.2],[52,1202,3.8],[34,1218,4.4],[24,1238,5],[36,1258,5.6],[47,1276,6.2],[50,1296,6.8]],4);
     const eau=(C,b=1)=>(b?`<path d="${ruban(C,1.5)}" fill="url(#mt-berge)"/>`:'')+`<path d="${ruban(C)}" fill="url(#mt-riv)"/><path d="${ruban(C.filter((_,i)=>i%2==0||i==C.length-1),.5,-.6,-.4)}" fill="url(#mt-rivc)"/>`;
+    const courant=(C,larg,pas,dur)=>`<path d="M${C.map(p=>`${n(p[0])} ${n(p[1])}`).join('L')}" fill="none" stroke="#fff" stroke-width="${larg}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 ${pas-5}" opacity=".75"${an('mt-file',dur,0,`;--pas:-${pas}px`)}/>`;
     let reflets=['',''];
     fil.forEach((p,i)=>{if(i<3||i%2)return;const b=fil[Math.min(fil.length-1,i+1)],ux=b[0]-p[0],uy=b[1]-p[1],l=Math.hypot(ux,uy)||1,k=(i/2%2?-.35:.3)*p[2];
       reflets[i/2%2]+=`M${n(p[0]-uy/l*k)} ${n(p[1]+ux/l*k)}l${n(ux/l*p[2]*.9)} ${n(uy/l*p[2]*.9)}`;});
@@ -958,7 +1068,7 @@ function decorMontee(){
       const x=p[0]-uy/l*d,y=p[1]+ux/l*d-(c?r*.25:0);
       buis+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/><circle cx="${n(x+r*.8)}" cy="${n(y+r*.3)}" r="${n(r*.66)}"/>`;
       buisC+=`<ellipse cx="${n(x-r*.2)}" cy="${n(y-r*.4)}" rx="${n(r*.6)}" ry="${n(r*.34)}"/>`;}
-    s+=eau(fil)+miroite+`<g fill="url(#mt-buis)">${buis}</g><g fill="#7fc070" opacity=".4">${buisC}</g>`;
+    s+=eau(fil)+courant(fil,1.5,15,1.7)+miroite+`<g fill="url(#mt-buis)">${buis}</g><g fill="#7fc070" opacity=".4">${buisC}</g>`;
     /* --- le rempart : la grande paroi qui tombe sous la forêt, en BASALTE NOIR (Gwenael,
        18/12/2026 : « toute la paroi basalte »), plissée de ravines ; la verdure s'accroche
        aux corniches par touffes, sans recouvrir la roche --- */
@@ -978,7 +1088,7 @@ function decorMontee(){
     s+=rang('mt-canopee1',22,1228,1.16)+`<path d="${f}" fill="url(#mt-falaise)"/>`;
     /* la fin de la rivière, par-dessus le dernier rang d'arbres, et ses galets */
     A+=`<path d="M27 1240l1.6 4.6M33 1255l3 4.4M43 1270l2.2 5M48 1281l.7 4" fill="none" stroke="#f1fdff" stroke-width="1.3" stroke-linecap="round"${an('a-lueur',3.8,1)}/>`;
-    s+=eau(fil.slice(-13))+
+    s+=eau(fil.slice(-13))+courant(fil.slice(-13),1.7,15,1.3)+
       `<path d="M39 1262q3.4-3.4 7 0q-3.4 2.4-7 0ZM51 1280q3-2.6 5 .4q-3 1.6-5-.4ZM30 1244q2.4-2 4.4.2q-2.4 1.4-4.4-.2Z" fill="#3a4a4c"/><path d="M38.8 1263.6q3.6 1.6 7.4-.2M50.8 1281.2q2.6 1.2 5.4-.2" fill="none" stroke="#f1fdff" stroke-width=".9" stroke-linecap="round"/>`;
     let filets='';
     for(const x of [-690,-470,-300,-150,338,520,700,880,1060])filets+=`M${x} ${n(bord(x)+11)}q${n(rnd()*4-2)} 36 ${n(rnd()*6-3)} ${n(62+rnd()*40)}`;
@@ -1031,13 +1141,20 @@ function decorMontee(){
       s+=`<path d="${deb}" fill="#2a6a3a"/>`;}
     /* un petit arc-en-ciel dans l'embrun : il sort de derrière l'eau et se perd dans la brume */
     A+=`<g fill="none" stroke-width="1.5" opacity=".55"${an('a-lueur',7,2)}>${[['#ff6b6b',52],['#ffb347',50.5],['#fff275',49],['#7bd88f',47.5],['#6ec3f4',46],['#a78bfa',44.5]].map(([c,r])=>`<path d="M${n(50+r*.33)} ${n(1416-r*.944)}A${r} ${r} 0 0 1 ${n(50+r*.94)} ${n(1416-r*.34)}" stroke="${c}"/>`).join('')}</g>`;
-    s+=`<path d="${EAU}" fill="#e3f5fc"/>`+FILETS.map(([t,b,w0,w1])=>`<path d="M${n(t-w0/2)} 1291Q${n((t+b)/2-w0/2-1.4)} 1350 ${n(b-w1/2)} 1398h${n(w1*.3)}Q${n((t+b)/2-w0*.2-1.4)} 1350 ${n(t-w0*.2)} 1291Z" fill="#b3def0"/>`).join('');
-    let fils='';
-    for(const [x,a,b,o] of [[33,8,12,0],[44,6,9,4],[45,12,18,9],[56,8,12,2],[57,6,9,7],[67,5,7,5]])
-      fils+=`<path d="M${x} 1226V1412" stroke-dasharray="${a} ${b}" stroke-dashoffset="${o}"/>`;
-    A+=`<g clip-path="url(#mt-chute)"><g fill="none" stroke="#86c9e4" stroke-width="1.5" stroke-linecap="round"${an('mt-chute',3,0)}>${fils}</g></g>`;
+    s+=`<path d="${EAU}" fill="#b5e0f2"/>`+FILETS.map(([t,b,w0,w1])=>`<path d="M${n(t-w0/2)} 1291Q${n((t+b)/2-w0/2-1.4)} 1350 ${n(b-w1/2)} 1398h${n(w1*.3)}Q${n((t+b)/2-w0*.2-1.4)} 1350 ${n(t-w0*.2)} 1291Z" fill="#8fcbe6"/>`).join('');
+    /* (Gwenael, 23/12/2026 : « on n'a plus l'impression qu'elle coule ») deux nappes qui tombent à des vitesses
+       différentes dans la forme des filets : des paquets d'eau blanche, larges, et des creux bleus ; le dessin
+       se répète tous les 48 et tous les 40, donc la boucle ne se voit pas */
+    let creux='',paquets='';{const q=tirage(904);
+      for(const [t,b,w0,w1] of FILETS){const x=(t+b)/2,w=(w0+w1)/2;
+        for(let k=0;k<2;k++){const d=n((k?.26:-.28)*w),o=q()*40;for(let y=1291-40;y<1404;y+=40)creux+=`<path d="M${n(x+ +d)} ${n(y+o-40)}v${n(13+w)}" stroke-width="${n(w*.24)}"/>`;}
+        for(let k=0;k<2;k++){const d=(k?-.12:.2)*w,o=q()*48,l=12+q()*8;for(let y=1291-48;y<1404;y+=48)paquets+=`<path d="M${n(x+d)} ${n(y+o-48)}q${n(w*.42)} ${n(l*.7)} 0 ${n(l)}q${n(-w*.42)} ${n(-l*.3)} 0 ${n(-l)}Z"/>`;}}}
+    A+=`<g clip-path="url(#mt-chute)"><g fill="none" stroke="#5fb4d8" stroke-linecap="round"${an('mt-coule',.95,0,';--pas:40px')}>${creux}</g><g fill="#fff"${an('mt-coule',.72,0,';--pas:48px')}>${paquets}</g></g>`;
+    /* les éclaboussures au pied, et le bouillon blanc qui respire */
+    A+=[[30,1398,-7,0],[42,1397,-4,.35],[46,1398,5,.8],[56,1397,-5,.55],[60,1398,6,.15],[71,1398,8,.7]].map(([x,y,dx,r])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff"${an('mt-eclat',1.1,r,`;--dx:${dx}px`)}/>`).join('')+
+      `<g fill="#fff">${FILETS.map(([t,b,w0,w1],i)=>`<ellipse cx="${b}" cy="1398" rx="${n(w1*.8+1.6)}" ry="2.1"${an('mt-bout',1.3,i*.35)}/>`).join('')}</g>`;
     s+=
-      `<ellipse cx="50" cy="1290" rx="18" ry="2.6" fill="#8fd0ea"/>`+FILETS.map(([t,b,w0])=>`<ellipse cx="${t}" cy="1291.4" rx="${n(w0*.8)}" ry="1.2" fill="#f4fcff"/>`).join('')+FILETS.map(([t,b,w0,w1])=>`<ellipse cx="${b}" cy="1398.6" rx="${n(w1*.9+2)}" ry="1.8" fill="#f4fcff"/>`).join('')+
+      `<path d="M41 1280Q42 1286 32 1291H68Q58 1286 58 1280Z" fill="#6fc0de"/><path d="M46 1281Q46 1287 40 1291M53 1281Q54 1287 60 1291" fill="none" stroke="#dff4fb" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="50" cy="1290.4" rx="18" ry="2.2" fill="#8fd0ea"/>`+FILETS.map(([t,b,w0])=>`<ellipse cx="${t}" cy="1291.4" rx="${n(w0*.8)}" ry="1.2" fill="#f4fcff"/>`).join('')+FILETS.map(([t,b,w0,w1])=>`<ellipse cx="${b}" cy="1398.6" rx="${n(w1*.9+2)}" ry="1.8" fill="#f4fcff"/>`).join('')+
       `<path d="M22 1342q3-5 7-2q-1 4-7 2ZM72 1340q5-3 7 1q-3 3-7-1ZM28 1312q2-4 5-2q-1 3-5 2Z" fill="#4f9c58"/>`;
     s+=`<ellipse cx="50" cy="1404" rx="40" ry="13" fill="url(#mt-vap)"/>`;
     const bouf=L=>L.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"/>`).join('');
@@ -1071,16 +1188,47 @@ function decorMontee(){
     s+=T(112,1212,.8,1)+T(338,1288,1.15,1)+T(-170,1290,1.1,1)+T(-420,1240,1,-1)+T(-640,1290,1.2,1)+T(500,1240,1,-1)+T(640,1288,1.2,1)+T(850,1250,1,1)+T(1080,1290,1.1,-1);
     A+=fanjan(92,1236,.72,0,'')+fanjan(322,1236,.8,2,'')+fanjan(-90,1238,.9,1,' aile')+fanjan(560,1292,1,3,' aile');
     /* le tec-tec, tout rond, perché en haut du tamarin, qui hoche la queue ; l'oiseau la vierge, tête bleue et dos roux, sur le fanjan */
-    A+=`<g transform="translate(364 1241) scale(.95)"><g${an('mt-hoche',7,0)}><path d="M-3.200-3L-8-1.600L-7.400-3.800Z" fill="#1f1b1d"/></g><path d="M-4-3.600Q-3-7.800.8-7.600Q4-7 3.600-3.400Q2.600-.6-.6-.6Q-3.400-1-4-3.600Z" fill="#fff"/><path d="M-4.200-3.400Q-3.600-7.600-.4-7.800Q-1-4.600-4.200-3.400Z" fill="#1f1b1d"/><path d="M1-4.600Q3.800-5.400 3.400-2.800Q1.800-1.600.4-2.800Z" fill="#f08a3c"/><circle cx="1.800" cy="-8.400" r="2.300" fill="#1f1b1d"/><path d="M.6-9.400L3.600-9.200" stroke="#fff" stroke-width=".6"/><path d="M3.900-8.600L5.800-8.200L3.900-7.800Z" fill="#1f1b1d"/><circle cx="2.600" cy="-8.600" r=".35" fill="#fff"/><path d="M-.6-.8V1M.8-.8V1" stroke="#1f1b1d" stroke-width=".5"/></g>`+
+    /* (Gwenael, 23/12/2026 : « il est posé ; à un moment donné il s'envole de l'autre côté ») : perché 14 s, il file
+       par petits bonds jusqu'au tamarin de gauche, y reste, puis revient */
+    A+=`<g${an('mt-tectec',56,0)}><g${an('mt-tectec-r',56,0)}><g transform="scale(.95)"><g${an('mt-hoche',7,0)}><path d="M-3.200-3L-8-1.600L-7.400-3.800Z" fill="#1f1b1d"/></g><path d="M-4-3.600Q-3-7.800.8-7.600Q4-7 3.600-3.400Q2.600-.6-.6-.6Q-3.400-1-4-3.600Z" fill="#fff"/><path d="M-4.200-3.400Q-3.600-7.600-.4-7.800Q-1-4.600-4.200-3.400Z" fill="#1f1b1d"/><path d="M1-4.600Q3.800-5.400 3.400-2.800Q1.800-1.600.4-2.800Z" fill="#f08a3c"/><circle cx="1.800" cy="-8.400" r="2.300" fill="#1f1b1d"/><path d="M.6-9.400L3.600-9.200" stroke="#fff" stroke-width=".6"/><path d="M3.900-8.600L5.800-8.200L3.900-7.800Z" fill="#1f1b1d"/><circle cx="2.600" cy="-8.600" r=".35" fill="#fff"/><g${an('mt-tectec-b',56,0)}><path d="M-.6-.8V1M.8-.8V1" stroke="#1f1b1d" stroke-width=".5"/></g><g${an('mt-tectec-v',56,0)}><g${an('mt-bat',.9,0)}><path d="M-1.600-5.600C-4-10-8.600-12.400-13-11.600C-9.400-9.400-6-6.600-2.600-3.400Z" fill="#1f1b1d" stroke="#000" stroke-width=".3"/><path d="M-5.600-8.400L-8-9.600" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/><path d="M1-5.800C2.600-11 6-14 10.400-14.400C8-11 5.600-7.400 2.600-4Z" fill="#2e282b" stroke="#000" stroke-width=".3"/></g></g></g></g></g>`+
       `<g transform="translate(103 1210) scale(-.9 .9)"><path d="M-3-3L-10.500-.8L-10-3.200Z" fill="#a8542a"/><path d="M-4-3.400Q-3-7 .8-7Q3.800-6.600 3.400-3.400Q2.400-.8-.6-.8Q-3.400-1-4-3.400Z" fill="#aeb6c2"/><path d="M-5-2.800Q-3.600-7.400.4-7.200Q-.4-3.800-5-2.800Z" fill="#b5612f"/><path d="M-.6-7.600Q-.8-10.600 1.800-11Q-1.600-12.400-2-10Q-1.800-8.600-.6-7.600Z" fill="#26456e"/><circle cx="1.700" cy="-8.300" r="2.200" fill="#2f5488"/><path d="M3.700-8.600L6-8L3.700-7.600Z" fill="#37b6c8"/><circle cx="2.400" cy="-8.600" r=".7" fill="#37b6c8"/><circle cx="2.400" cy="-8.600" r=".35" fill="#101820"/></g>`;
     /* rare : la ronde des oiseaux blancs, petits, gris-brun au croupion blanc, qui passent d'arbre en arbre */
     A+=evt('envol',12,`<g transform="translate(58 1196)"><g${an('mt-envol',12,0)}>${[[0,0,1,0],[-9,5,.85,.7],[-12,-5,.8,1.5],[-20,1,.9,2.1],[-24,9,.75,1.1]].map(([x,y,e,r])=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-2.600.4L-5.800.2L-5.600 1.600Z" fill="#6d6258"/><g${an('mt-bat',3,r)}><path d="M-.8 0Q-3-4.400-6.600-4.200Q-4-2-1.600 1ZM.6 0Q2.600-4.800 6-5Q4-2 1.600 1Z" fill="#8f8377" stroke="#4f463e" stroke-width=".4"/></g><ellipse cy=".7" rx="3" ry="1.700" fill="#b3a798" stroke="#4f463e" stroke-width=".3"/><path d="M-3-.1Q-1.800-.9-1 0L-1.600 1.800L-3 1.400Z" fill="#fff"/><circle cx="2.900" cy="0" r="1.300" fill="#a09385"/><path d="M4-.1L5.500.3L4 .6Z" fill="#4f463e"/></g>`).join('')}</g></g>`,' cache');
-    /* le papangue mâle, vu de dessous comme on le voit planer : blanc, le bout des ailes noir, la tête
-       sombre striée, la longue queue grise ; les ailes un peu relevées */
-    A+=`<g${an('mt-orbe',19,0)}><g transform="translate(340 1166) rotate(16)"><path d="M-1.500 3L-2.800 11.600Q0 12.800 2.800 11.600L1.500 3Z" fill="#c9ced6" stroke="#4a4540" stroke-width=".5"/><path d="M-2.100 8.400h4.200M-2.500 10.300h5" stroke="#8b8f98" stroke-width=".6"/>`+
-      `<path d="M-1.400-2.600Q-6-5.600-10.600-5.400Q-15.600-5-18.800-1.200L-16.600-1.400L-17-.2L-14.800-.6L-14.600 .8L-12-.2Q-6 1.400-1.600 3ZM1.400-2.600Q6-5.600 10.600-5.400Q15.600-5 18.800-1.200L16.600-1.400L17-.2L14.800-.6L14.600 .8L12-.2Q6 1.400 1.600 3Z" fill="#fbfaf6" stroke="#4a4540" stroke-width=".5" stroke-linejoin="round"/>`+
-      `<path d="M-12.600-5.100Q-16-4.400-18.800-1.200L-16.600-1.400L-17-.2L-14.800-.6L-14.600 .8L-12.800 0Q-13.400-2.600-12.600-5.100ZM12.600-5.100Q16-4.400 18.800-1.200L16.600-1.400L17-.2L14.800-.6L14.600 .8L12.800 0Q13.400-2.600 12.600-5.100Z" fill="#26211f"/><path d="M-11.600-.4Q-6 .8-2 2.400M11.600-.4Q6 .8 2 2.400" fill="none" stroke="#5a544e" stroke-width=".8"/>`+
-      `<ellipse rx="2.100" ry="4.400" fill="#fbfaf6" stroke="#4a4540" stroke-width=".5"/><path d="M-1.900-3Q0-7.200 1.900-3Q0-1.400-1.900-3Z" fill="#4a3f38"/><path d="M-.8-1.600v1.400M.8-1.800v1.400M0-.6v1.400" stroke="#6b5f55" stroke-width=".5"/><path d="M-.5-5.600L0-6.900L.5-5.600Z" fill="#e8b43a"/></g></g>`;
+    /* LE PAPANGUE (refait le 23/12/2026, Gwenael : « pas du tout réussi, on le refait », « faut le faire voler, mais propre »).
+       Le busard de Maillard mâle, d'après oiseaux.net et la plaquette de la DEAL : tête et dos noirs, dessous blanc, ailes
+       longues et étroites, blanches dessous, le bout noir avec ses « doigts », barre noire au bord, longue queue grise,
+       croupion blanc. Vu de trois quarts, comme on le voit chasser : il rase la cime des arbres, quatre coups d'aile
+       lents, puis une longue glissade, les ailes relevées en V. Chaque aile tourne autour de son épaule. */
+    {const aileP=`<path d="M5-1.600C3.600-6.600 0-11-4.600-13.800C-10-17-17-19.600-25.600-21L-21.800-18.200L-26-17.800L-20.800-15.600L-24.400-14.600L-18.600-13.200L-21-11.600C-15-9.600-9.600-5.600-4.600 1.400Z" fill="#fdfcf8" stroke="#2b2523" stroke-width=".7" stroke-linejoin="round"/>`+
+        `<path d="M-11.600-17.400C-16-19.200-20.600-20.400-25.600-21L-21.800-18.200L-26-17.800L-20.800-15.600L-24.400-14.600L-18.600-13.200L-21-11.600L-15.400-9.400C-15-12.400-13.800-15-11.600-17.400Z" fill="#231f1f"/><path d="M-15.400-9.400C-11.400-7.200-8-3.600-4.600 1.400L-3.400.6C-6.600-4.400-10.400-8.200-15-10.800Z" fill="#4a4648"/><path d="M-9.400-10.600L-7.400-7.800M-6.400-8.400L-4.600-5.400M-3.400-6.400L-1.800-3.200" stroke="#c9ccd2" stroke-width=".7" stroke-linecap="round"/>`,
+      aileL=`<path d="M4.600-2C5.600-7 8.400-11.600 12.400-14.600C16.600-17.800 21.600-20 27.600-21.200L24.400-18.600L28-17.800L23.200-16L26-14.400L21-13.600L22.400-11.800C16.400-10 10.600-6 6.400.6Z" fill="#e4e7ec" stroke="#2b2523" stroke-width=".7" stroke-linejoin="round"/><path d="M17.400-17.800C20.400-19.400 23.800-20.500 27.600-21.200L24.400-18.600L28-17.800L23.200-16L26-14.400L21-13.600L22.400-11.800L17.600-10C17.400-12.800 17.200-15.400 17.400-17.800Z" fill="#231f1f"/>`;
+      A+=`<g${an('mt-chasse',46,8)}><g${an('mt-chasse-r',46,8)}><g${an('mt-plane',11.5,8)}><g transform="scale(.92)"><g${an('mt-aile-l',11.5,8)} >${aileL}</g>`+
+        `<path d="M-7.400-1.600L-24-1.200Q-25.600 1-24 3.200L-7 2.600Z" fill="#c3c9d2" stroke="#2b2523" stroke-width=".6" stroke-linejoin="round"/><path d="M-12-1.200L-11.600 2.600M-16-1.200L-15.800 2.900M-20-1.200L-20 3" stroke="#878d98" stroke-width=".7"/>`+
+        `<path d="M-9-1.800Q-3-4.600 4-3.800Q8.800-3.200 9.600-.8Q8.600 2.400 3 3.400Q-4 4-9 2.200Z" fill="#fdfcf8" stroke="#2b2523" stroke-width=".7" stroke-linejoin="round"/><path d="M-6.200-2.900Q-1-4.700 4-3.900L6-2.600Q0-3-6.200-1.700Z" fill="#231f1f"/>`+
+        `<path d="M4.400-3.800Q7-6 10-5Q12.400-4 12.800-2Q11.400.6 8.400 1.200Q6 .6 4.400-3.800Z" fill="#231f1f"/><path d="M6.600.6l.8 1.600M4.800-.4l.6 1.800M8.400 1l.4 1.300" stroke="#231f1f" stroke-width=".7" stroke-linecap="round"/><path d="M12.300-3.400Q14.600-3 14.600-.9Q13.400-1.600 12.500-1.500Z" fill="#33383f"/><path d="M12-3.600L13.200-3.200L12.900-1.700L12.100-1.700Z" fill="#f2c23a"/><circle cx="10.600" cy="-3.200" r=".7" fill="#ffd75a"/><circle cx="10.700" cy="-3.200" r=".3" fill="#111"/>`+
+        `<path d="M-3 3.300l-3 1M-1.600 3.500l-3 1.200" stroke="#f2c23a" stroke-width=".8" stroke-linecap="round"/><g${an('mt-aile-p',11.5,8)}>${aileP}</g></g></g></g></g>`;}
+    /* à trouver : un gecko vert des Hauts, de profil sur sa branche, la queue en crosse (Gwenael, 23/12/2026 : « pas plus gros, plus joli ») */
+    s+=`<g transform="translate(130.400 1196.800) rotate(-15) scale(.44)" stroke-linecap="round" stroke-linejoin="round"><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#0f3a1c" stroke-width="4.400"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#0f3a1c" stroke-width="3.600"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#43b03a" stroke-width="2.200"/><path d="M-11-3.600Q-7-9.400 0-9.600Q6-9.600 9-11.600Q12-15.400 17-14.600Q22.400-13.400 24.400-9.400Q24.600-6.200 18-5.600Q12-5.200 8.600-3.400Q0-.8-11-3.600Z" fill="#6ddc46" stroke="#0f3a1c" stroke-width="1.300"/><path d="M-8-3.500Q0-1.500 8-4Q12-6 18-6.200Q22.600-6.600 23.800-8.400Q19-7 13.600-7.400Q5-4-8-3.500Z" fill="#d9f7a0"/><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#2fc4b4" stroke-width="2.800"/><path d="M-12-4.400Q-9-5.800-6.600-6.600L-6-4Q-9-3.400-12-3Z" fill="#6ddc46"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#0f3a1c" stroke-width="3.800"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#6ddc46" stroke-width="2.400"/><g fill="#d9f7a0" stroke="#0f3a1c" stroke-width=".5"><circle cx="17.200" cy="-1.800" r="1.200"/><circle cx="17.400" cy=".4" r="1.200"/><circle cx="15.400" cy="1.200" r="1.200"/><circle cx="-3.800" cy="-1" r="1.100"/><circle cx="-2.800" cy=".8" r="1.200"/><circle cx="-.6" cy="1" r="1.100"/></g><g fill="#e2303a"><ellipse cx="-5.600" cy="-6.900" rx="1.100" ry=".8"/><ellipse cx="-2" cy="-8" rx="1.300" ry=".8"/><ellipse cx="2" cy="-7.900" rx="1.300" ry=".8"/><ellipse cx="5.800" cy="-8.300" rx="1.200" ry=".8"/><circle cx="3.800" cy="-6" r=".7"/><circle cx="9.400" cy="-9.400" r=".9"/></g><circle cx="17" cy="-11" r="3" fill="#ffe27a" stroke="#0f3a1c" stroke-width=".8"/><circle cx="17.400" cy="-10.900" r="1.900" fill="#141018"/><circle cx="18.100" cy="-11.700" r=".75" fill="#fff"/><path d="M17.600-7.300Q21-6.600 23.400-8.600" fill="none" stroke="#0f3a1c" stroke-width=".9"/></g>`;
+    /* LE PIQUE-NIQUE CRÉOLE du dimanche (Gwenael, 23/12/2026) : le kiosque en bois à six pans, toit de bardeaux à deux étages, table et
+       bancs ; à côté, le foyer en pierre de lave, sa grille et ses deux marmites en alu (photos : cartedelareunion.fr, « Le pique-nique créole ») */
+    {
+      const N='#2a1a12',gens=(x,y,e,c,p,plus='')=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-1.100-5V0M1.100-5V0" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="${N}" stroke-width=".5"/><circle cy="-15" r="2.500" fill="${p}"/>${plus}</g>`,
+        assis=(x,c,p,h)=>`<circle cx="${x}" cy="-15.400" r="2" fill="${p}"/><path d="M${n(x-2)}-15.600a2 2 0 0 1 4 0Z" fill="${h}"/><rect x="${n(x-2.200)}" y="-13.400" width="4.400" height="6.600" rx="1.600" fill="${c}" stroke="${N}" stroke-width=".4"/>`,
+        marmite=(x,e)=>`<g transform="translate(${x} -9.600) scale(${e})"><path d="M-3.600-4H3.600L3.200-.6Q0 .4-3.200-.6Z" fill="#c9ced6" stroke="${N}" stroke-width=".6"/><path d="M-3-3.200L-2.700-1" stroke="#fff" stroke-width=".8" stroke-linecap="round"/><path d="M-4.300-4H4.300" stroke="#eef1f5" stroke-width="1.200" stroke-linecap="round"/><path d="M-3.400-4.500Q0-6.400 3.400-4.500Z" fill="#aab1bc" stroke="${N}" stroke-width=".5"/><circle cy="-5.900" r=".7" fill="${N}"/></g>`;
+      s+=`<g transform="translate(194 1204) scale(.72)" stroke-linejoin="round"><path d="M-44 1Q-40-5-22-5.600Q4-7.600 24-4.600Q32-2 27 2.600Q8 7-16 5.600Q-40 5.600-44 1Z" fill="#8a5a3c"/><path d="M-38 2Q-20-1-4 3M4 4Q14 2 24 1.600" fill="none" stroke="#6d432b" stroke-width=".9" stroke-linecap="round"/>`+
+        /* le kiosque : dalle, poteaux du fond, la table et ceux qui mangent, garde-corps, poteaux de devant, toit */
+        `<path d="M-15-1.600L-9-4.400H15L21-1.600L16 2H-10Z" fill="#b08a62" stroke="${N}" stroke-width=".6"/><path d="M-7-4.400V-20M13-4.400V-20" stroke="#5a3822" stroke-width="1.700"/>`+
+        assis(-1.500,'#ff8a2a','#8a5a3a','#2a1a16')+assis(8,'#2fb3b0','#e9b58c','#5a3420')+
+        `<path d="M-5.400-8.800H11.600" stroke="${N}" stroke-width="2.600" stroke-linecap="round"/><path d="M-5.400-8.800H11.600" stroke="#c08a54" stroke-width="1.500" stroke-linecap="round"/><path d="M-1.400-8V-2.600M7.600-8V-2.600" stroke="#7a4f2e" stroke-width="1.300"/><path d="M-4-4.600H10.400" stroke="#9a6a3e" stroke-width="1.500" stroke-linecap="round"/><path d="M1.600-10.200h3.200" stroke="#fff" stroke-width="1.100" stroke-linecap="round"/><path d="M2-10.900h2.400" stroke="#ffc23a" stroke-width=".9" stroke-linecap="round"/>`+
+        `<path d="M-10 1.400V-20M16 1.400V-20M-15-1.600V-19.600M21-1.600V-19.600" stroke="${N}" stroke-width="2.900"/><path d="M-10 1.400V-20M16 1.400V-20M-15-1.600V-19.600M21-1.600V-19.600" stroke="#8a5a34" stroke-width="1.800"/><path d="M-14.600-7.600L-10.400-5.600M-14.600-2.400L-10.400-5.400M20.600-7.600L16.400-5.600M20.600-2.400L16.400-5.400" stroke="#8a5a34" stroke-width="1"/>`+
+        `<path d="M-19-18.600L-6.400-28H12.400L25-18.600L16.600-16.600H-10.600Z" fill="#9a948c" stroke="${N}" stroke-width=".8"/><path d="M-10.600-16.600L-3-28H9L16.600-16.600Z" fill="#b8b1a6"/><path d="M-12.400-19.600H18.400M-10.400-22.200H16.400M-8-25H14" stroke="#7d766d" stroke-width=".6"/><path d="M-6.400-17V-19.400M0-17V-19.400M6-17V-19.400M12-17V-19.400M-3-19.800V-22M3-19.800V-22M9-19.800V-22M0-22.400V-24.800M6-22.400V-24.800" stroke="#7d766d" stroke-width=".5"/>`+
+        `<path d="M-6-27.400L3-34L12-27.400Q3-25.800-6-27.400Z" fill="#a8a196" stroke="${N}" stroke-width=".8"/><path d="M-1.600-27L3-33.400L7.600-27Z" fill="#c6bfb3"/><path d="M-3-28.600H9M-.4-30.600H6.400" stroke="#7d766d" stroke-width=".5"/></g>`+
+        /* le foyer en pierre de lave et la cuisinière */
+        `<g transform="translate(170.500 1204.600) scale(.72)" stroke-linejoin="round"><path d="M-9.500 1V-10.500L-6.500-12.500H8L10.500-10V1Z" fill="#4c4650" stroke="${N}" stroke-width=".7"/><path d="M-6-3V-9.500H7.500V-3Z" fill="#1c141a"/><path d="M-5-3Q-4-6.600-2.800-4.600Q-1.600-8.600 0-5Q1.400-8 2.600-4.800Q4.400-7.600 6.400-3Z" fill="#ff7a1e"/><path d="M-3.400-3Q-2.400-5 -1.400-3.600Q0-6 1.200-3.600Q2.800-5.400 4.400-3Z" fill="#ffd84a"${an('mt-scintille',1.700,0)}/><path d="M-6.600-2.600L6.800-3.400M-5-3.600L5.600-2.200" stroke="#7a4a2a" stroke-width="1.200" stroke-linecap="round"/><path d="M-8-9.500H9" stroke="#8d8791" stroke-width=".9"/><path d="M-9.300-2.200H10.300M-5-2V.8M1-2V.8M6-2V.8" fill="none" stroke="#2f2a34" stroke-width=".7"/>`+
+        marmite(-3.400,.95)+marmite(4.800,.8)+`</g>`+
+        gens(158.500,1205.400,.66,'#e0324b','#c98d5e',`<path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><circle cx="-2.600" cy="-16.200" r="1.300" fill="#2a1a16"/><path d="M1.600-11L6-9.600L9.600-13.400" fill="none" stroke="#c98d5e" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.600-13.400L12.600-15.600" stroke="#d9a35e" stroke-width=".9" stroke-linecap="round"/><path d="M-1.600-10H1.800L2.200-4.600H-1.600Z" fill="#fff3d8"/>`);
+      for(const [x,ret] of [[168,0],[174,2]])A+=`<circle cx="${x}" cy="1192" r="2.200" fill="#fff" opacity="0"${an('mt-fumet',4.2,ret)}/>`;
+    }
     return s+A;
   };
   /* ===== LES PITONS : le cirque de Cilaos, au pied du Piton des Neiges ===== */
@@ -1092,6 +1240,12 @@ function decorMontee(){
      sur son plateau, avec ses petites cases. Lumière du matin, venue de gauche ;
      le haut du grand massif prend le soleil (ocre rose, pas de neige). Des nuages
      s'accrochent à mi-pente et dérivent ; des pailles-en-queue tournent devant la paroi. */
+  /* LE VRAI RELIEF DU CIRQUE DE CILAOS, vu du village (Gwenael, 23/12/2026 : « ça fait pas très La Réunion au niveau des
+     reliefs, regarde une carte des reliefs de Cilaos »). Calculé à partir des altitudes (Terrain Tiles, 19 m par point)
+     par soley-audit/retouches/carte-suite/relief-cilaos/ : ne pas retoucher à la main. De gauche à droite : la sortie du
+     cirque, le Grand Bénare, le col du Taïbit, les Salazes et le Gros Morne, le Piton des Neiges, puis le rempart de
+     Kerveguen. Cinq plans du plus loin au plus près : [silhouette, pans à l'ombre, pans au soleil]. */
+  const CIRQUE={b:[["M312 1342l2 0 4 1 8 4 12 2 10 4 6 0 6 1 2 1 7 1 5 3 14 4 6 1 7 3 7 1 8 3 8-1 7 2 11 0 8 1 11-2 33 14 12 1 16 5 10-1 8 2 3 0 7 1 22 1 12 0 4-1 6 3 4 0 12 3 9 1 25 0 8-1 5 1 7-1 12 1 6-1 5 0 5-2 18 1 22-14 6 0 10 1 11-2 12 1 5-4 5-1 5 1 8-2 4 1 6-1 14 6 4 3 4 5 5 2 10 2 5 2 8 0 6 3 7 2 3 3 4 0 8 1 4-2 3 0 11 3 8-1 4 0 8 2 7 4 9 1 4 3 8 0 9 5 6 1 6 4 3 4 13 4 8 1 7 5 4 2 6 4 18 4 3 0 5 3 4 0 8 0 11 3 5 1 14-2 6 2 34-1 8 3 13-1 3 0 6 4 15 16 3 0 6-2 6 2 2 0 4-3 4-1 5 1 3 2 4 0 0 51-2000 0 0-88 4 2 7 4 12 3 9 1 5 3 3 0 8 0 12 3 4 1 14-2 6 2 34-1 4 1 5 2 13-1 6 2 5 4 10 11 3 3 3 0 5-2 6 2 2 0 8-4 4 0 4 3 6 1 6 7 3 4 6 6 1-1 4-4 2-1 2 1 4 6 1-4 3-3 4-1 1-7 5-6 6 3 4-3 3 0 5 4 2 5 5 5 4 1 6-2 5 1 2-1 8-1 4-1 6-4 4-1 6 0 4 3 5 1 5-2 4-5 7-4 7-1 12-3 8-4 5-4 5-1 6-4 4 0 4-3 7-2 9-1 9-5 5-1 8-5 4 0 18-3 6 0 6-2 8 0 12-2 4-1 4 0 16-6 12-1 5-3 9 1 8 2 8-2 10 0 11-2 6 1 3-1 10 1 4 1 10-1 9-7 7-2 6 1 7-2 13 0 9-2 5-3 18-6 14-5 11-2 3-3 2-2 4-1 4 1 3-3 3-1 7 1 4 3 2 4 3 2 5 8 4 14 3 3 2 2 10 2 3 5 3 2 14-2 8 3 19 0 9-4 4 0 4 1 4 3 9 2 15-2 8 1 8-4 10-1 8-3 8 2 3 0 2-2 3-4 4-4 5-4 15-5 8-6 5 0 3-5 8-7 2-5 6-5 5 1 7 3 3-1 4-5 9 1 6 2 10 1 5 5 5-1 9-5 2-2 3 0 6 0 6 3 4-3 5-1 17-15 6-4 4-4 10-6 4-2 4 0 10-4 4 1z","M-180 1418l4 0 1 2-2 13-2 3-5-5-1-1 1-10 2 0zM-218 1424l8 0 2 3-1 6-5 3-1 2 2 2-3 2-2-1-4-3-4 1-1-7 1-7zM-193 1424l1 0-2 3 0 1 3 4-1 4 1 2-1 2-2-3-4-4 0-2 3-5zM-286 1430l2-1 2 1 3 4 1 8 0 4-4 2-4 0-3 2-4-1-3 3-2 1-1-2 1-5 2-1 3 0 3-4 2-5-1-3zM-295 1430l1 0 1 5-1 7-2 1-4-3-2 6-4 3-2 1 1-6 7-4 2-6zM-318 1437l2 0 2 0 2 6-1 2-2 1-1 4-2 1-1-1-1-3-3 0 0-3-2-4 1-3 2 0 2 2zM-257 1438l5 5 3-2 1 7 0 1-4-3-3 0-1-1-3-5zM-274 1442l1 0 1 2 0 5 3 3 3 1 5 6-1 2-2 1-3-5-3-2-3-1-2 0 1-5-1-3zM-329 1443l1 1 0 2 1 5-3 4-2-6zM-359 1446l1 0 3 3 1 3 0 4-4 3-4-3-1-4 1-2zM-377 1450l3 0 4 2 3 0 2 8-3 0-2 2-6-2-1-2-2-6zM-346 1450l2 2 0 4 7 6 0 8 2 10-14-10 1-6-3-11 0-1zM-301 1452l1 0-1 4 1 2 4-4 4 1 1 1-5 6-6 1-2 1 2-2zM-288 1454l2 0 3 4 1 0-2 2-2 0-4-4zM-316 1456l2 0 3 7 3 1 1 2 2 1 1 3 2 0 0 1-2 2-1 1-7-3-2 4-3 3 1 2-4 2-2 1-9 0 0-4 4 3 9-4 2-7-2-1-2 3-4 1-1 1-3-3-2 2-3-2 0-3 2-6 1 0-1 1 3 4 2-4 4-2zM-405 1457l6 1 6 2-5 7-1 0-3-4-5 0-1 1-1 2 3 2-3 5-2 5-4 4-4 0-4-3-3 1-2-3-2 0-2 2 1 3-4 8-3 3-4-2-1-2 3 0 0-1 1-5 3-6 8-11 2 0 3 2 5-4 4 0 2-3 5-2zM-439 1472l1 0-1 2-3 2-4 4-2 0 3-4zM-558 1478l2 2 1 2 0 10-1 4-5-3-1-4 1-7zM-547 1484l1-1 2 1 1 6 4 6 2 8 1 10 0 2-2-1-4 1-4 2-4-2 0-25zM-473 1490l1 0 2 0 1 8 3-1 6 1 2 2-4 4-6 4-4-2 0-3-3-5-1 1-2 5-4 2-4 5-1 5 1 1 2 0 4-6 4 3-4 6-2 4-6 5-1 0 1-9-2-2-2-10-2 1 1 3-1 1-1-1-1-3-2 3-4 1-3 3-3 0 0-2 3-6 7-2 2-6 1-1 2 0 5 3 1-5-3-3 0-1 2-1 3-2 1 1 4 0 4 2zM-505 1494l4 0 1 1 1 1-1 3-3 1-3 4-4 1-1-3 0-2zM-522 1517l2 0 2 3 4 0 0 2-3 6-2-2-3 0-4-1-3-4 1-1z","M-132 1404l1 0-13 9-11 4-3 4-1 0-1-3-2 0-3 6 1 4-8 8-3 6-3 3-1-1-1 1-6-2 8-4 5-8 3-1 2-3 1-3-1-1-3 0-1 1-1-1 4-5 1-3-2-1-3 2-2-1 0-1 5-1 14 0 6-2 3 0 5-3 8-2zM-182 1414l6 1-5 2-2-1-3 3-4 0-6 5-3 4-2 3 1 4-2-1-4 1-3 3 0-2 2-2 1-3 4-1 1-4-1-3 4 0 9-7zM-278 1424l8 0 2 0 2 1 6 1 5-1-3 2-4-1-2 1-3-2-2 1-1-1-6-1-2 1-4 3-4-1-4 2-4-2 5-1 6 1 2-1zM-296 1428l1 0-5 4-3-1-4 2-2 0-1 3-1 1-3-2-4 0-2 2-3-2-5 1-4 4-4-1-4 3 0 2 4 6 4 6 2 1 4 0 4 1-2 2-4 0-6-2-4-7-7-7-3 0-3 1-1 3-6-4-5 1-2 1 0 2-3 0-2 2-5-3-11 2-2 1 0 2 3 4 0 2-1 0-4-2-6 0-9-1-4 3-6 3-6 1-3 3-5-2 1-1 4 0 6-4 4 0 4-3 2 0 5-2 9-1 9-5 5-1 8-5 4 0 18-3 6 0 5-2 9 0 2-1 10-1 3-1 7-1zM-236 1428l1 0 0 6-1 3 0 3 0 2 2 4-1 4 3 2 0 1 2-1-1-3 1-2 4 3 4-2 2 1 3-4 2-1-2 4-9 10-4 0-4-3-5 0 1-3-1 0-1 0-1 2-3-1-4 1 0-2 3-4 1-3 3-3 0-4zM-269 1432l1 0 0 3 1 3-1 4 1 4-1 1-2-5zM-266 1438l2 0 2 0 4 9-6-2 0-3zM-230 1439l2 0 2 2 4 1 2 3-2 0-3-2-3 0-3-3zM-285 1450l5 0 1 4-1 0-6-2-4 1-2-1 4-1zM-444 1471l3 0-6 3-4 6 1 2 3 1-1 5 2 2 0 2-6 2-3 3-1-1-8-2-1-1 1-2 5-1 0-4-1-2-6-1-2 1 0 3-5 0-5 3-4-2-2-1-6-3-6-1 4-1 5-1 1 1 4 3 6 1 1-1 3-1 4-5 7-4 7-1 8-2zM-612 1475l6 1 2 2 6 1 7 7 2 4 6 6 1 0 2 2 4 2 1 0 0-2-1-4-2-3 3-1 4 7 1 0 3 1-3 4 0 3 4 2 3 1 2 8-5 1-7 4-6-1-2-2-5-10-4-3-4-1-2-2-5-11-3-3-3-4-6-5-5-1zM1187 1475l5 0 4 3 4 0 0 16-2-3-2-2-5-7-5-3-5-1zM-556 1476l6 3 4-3 3 0 5 4 2 4 6 6 3 2 5-3 4 0 2 2 1-2 8-1-3 3-6 0-1 3 5 2 1 1-3 2-6 0-2 1-1 2 0 2 3 6 0 1-3 1-4 0-3-3-2 10-2-1-3-22-5-8-3-9-1-1-2 2-4 2-5-5zM-563 1494l4 3 0 1-1 2-7-2 2-2zM-501 1514l4 1 2 5 5 2-1 5-1 2-24 0 2-3 2-2 2-3 8-3zM-502 1518l-2 2-3 0-2 4 3 1 7-1 0-2 0-2z"],["M312 1342l2 0 4 1 8 4 12 2 10 4 6 0 6 1 2 1 7 1 5 3 14 4 6 1 7 3 7 1 8 3 8-1 7 2 11 0 8 1 11-2 33 14 12 1 16 5 10-1 8 2 3 0 7 1 22 1 12 0 4-1 6 3 4 0 12 3 9 1 25 0 8-1 5 1 7-1 12 1 6-1 5 0 5-2 18 1 22-14 6 0 10 1 11-2 12 1 5-4 5-1 5 1 8-2 4 1 6-1 14 6 4 3 4 5 5 2 10 2 5 2 8 0 6 3 7 2 3 3 4 0 8 1 4-2 3 0 11 3 8-1 4 0 8 2 7 4 9 1 4 3 8 0 9 5 6 1 6 4 3 4 13 4 8 1 7 5 4 2 6 4 18 4 3 0 5 3 4 0 8 0 11 3 5 1 14-2 6 2 33-1 5 1 4 2 12-1 4 0 4 2 4 4 10 11 3 3 3 0 6-2 6 2 8 0 6 4 8 10 0 36-1687 0 5-5 2-4 5-6 14-10 5-5 4-1 6-3 8-2 3-3 3-6 2-3 8 0 4 1 3 0 4-4 5-10 2-1 6 0 6-7 4 0 10 3 6 0 2-1 2-2 4 0 2-1 4 0 3 1 1 2 5 8 10 7 5 4 4 2 8 0 4-2 7-6 2-1 2 0 3-1 6-7 2 0 6-5 6-1 10-6 6 2 5 6 4 2 5-4 6-6 3-1 1 0 4 2 6 0 4 3 4 0 8-9 5-7 7-7 2-1 3 1 7 5 5 1 6 4 5 0 2-3 7-9 5-5 2-4 8-7 10-4 16-10 3 0 15-6 11-2 3-3 2-2 4-1 4 1 3-3 3-1 7 1 4 3 2 4 3 2 4 6 6 17 4 4 10 2 3 5 3 2 14-2 8 3 19 0 9-4 4 0 4 1 4 3 8 2 16-2 8 1 8-4 10-1 8-3 8 2 4 0 7-10 6-4 15-5 8-6 5 0 3-5 8-7 2-5 6-5 5 1 7 3 3-1 4-5 9 1 6 2 10 1 5 5 5-1 9-5 2-2 3 0 6 0 6 3 4-3 5-1 17-15 6-4 4-4 10-6 4-2 4 0 10-4 4 1zM-800 1442l4 1 7 4 12 3 9 1 5 3 3 0 8 0 12 3 4 1 14-2 6 2 33-1 5 1 4 2 12-1 4 0 4 2 5 4 10 11 3 3 3 0 5-2 6 2 8 0 3 1 4 3 3 6 3 2 5 11 2 2 4 1 3 2 6 11 2 2 3 1 3 0 7-4 8-2 2-2 10 4 4-1 4 0 2 2 4 0 6 7 4 1 3 0 2 3-283 0z","M-79 1387l6 0 5 5-6 1-4-1-2-2zM-91 1392l4 0 1 2 0 2-2 1-2-1-2-2zM163 1392l1 1 1 1 1 8 3 4 2 6-4 3-1-7-2 4-1-1 0-6-1-5zM-67 1395l2 0 5 7 3 8 2 8 3 3-4 5 3 1 6-3 1 1 2 3 3 0 1-1 2 1-2 2-1 4-3 1-4 5-2 4-2 2-5-1-3 3-6-2-4 0-5-6-3-2-1-5 2-7-3-5-2 1-4 9-4 4-10-11-5-10-3-4 1 0 3 1 3 3 1-6 9-7 3-1 4 2 6-3 3 3 3 0 2-1-1-3 3-1zM156 1399l1 1 2 10 0 2-3 0-2-3-1 3-1-2 0-2 2-2zM-105 1400l1 0 0 1-4 6-2 1-2-1 0-1 4-5zM-151 1418l1 1 1 5-3 4 0 4 4-4-1-4 2-3 1-1 3 0 0 3-2 4-1 4-4 4-4 1-1 2-3 2-2 6-4 4-4 6-1 2-7 5 5-13 2-4 5-5 2-5 5-3-1-1-5 0 1-4 2-3 4-1 2-5zM-203 1434l3 2 6 3 1 3 1 1 3-1 2 1 2 3-1 7-2 3-4 0 2 4-3 4-9 3-6-1-2-2-2 0-6 3 0-3 3-2 0-4 4-2-4-2-1-3 4-7 5-4zM-275 1454l2 0 6 3 4 5-3 4 0 1 5 5-1 2-2 4-9 5-18 1-6 4-6 0-1 2 2 2 0 2-8 6-4 0-7 3-5 1-2 1-4-3-7-3 0 3-3 1-12-1-11-13 0 3 1 5-4-3-4 0-4 2 1 3 5 3 1 5-3 1-3 2-5 2-4 4-2 0 0-3-12-1-1 1 0 3-2 1-7-6-2 0-3 2-2-1-6-5-3 2-6-2-5 0-12 7-3 10-2 2-3 2-1 1-31 0 5-5 2-4 4-6 9-7 5-3 6-5 4-1 7-4 7-1 3-3 5-9 9 0 2 1 4 0 4-4 2-5 3-5 8-1 6-7 5 0 6 2 8 1 1 1 4-4 4 0 2-1 6 2 3 1 4 9 10 6 5 4 4 2 8 0 4-2 7-6 2-1 3 0 2-1 4-6 5-1 5-5 4-1 2 0 2-2zM-384 1465l-2 3 3 4 5 2 0-5-3-1-2-3zM-332 1489l-1 1 3 2 1 3 4 3 5 1 2-4 7-1-5-3-8-1-6-1zM-249 1457l3 0 4 3 4 1 2-2 2 0 1 1-1 4 0 1 6 1 3-2 1 2-4 3-3 5 0 6-2 3-9 0-4 7-7 2-5 6-6-1-2-3 0-6 2-2 2-6 10-14-2-2zM-214 1468l2-1 4 3-3 6-7 3-3 0 0-1 1-2 8-6 0-1-2-1zM-226 1494l8 0-3 2-1 4-5 1-3 1-2 0-3 1-2 0-1-1 6-6zM-436 1511l4 0 4 5-3 2-5 0-2-3zM-376 1514l2 0 0 3-9 2 2-4z","M177 1380l1 0 0 6 1 4-1 3-2 1-2-2 0-6-3-1zM158 1382l1 0-2 6 1 5-5-2-3 1-2 6-2 0-4 4-2 1 1-5 7-6 2-1 1-5zM193 1390l1 0 1 1-1 2-2 2-2 3-1-2 0-2zM-96 1398l1 0-2 4-5 4-1 0 1-4zM134 1404l0 3-4 4-2 0-2-1-4 3-2 0-2 5-9 6-5 5-6 3-1-4 3-2 1-4 5-4 8-5 15-6zM967 1426l1 1 4 4 4 1 9 3 2 0 6 1 7 5 4 2 6 4 3 0 14 4 4 0 5 3 12 0 3 1 3 0 5 2 5 1 4-1 11-1 4 2 21 0 1 9 3 6 2-1 3-3 1-3-1-5-3 0-3-3 11-1 4 1 4 2 2 0-1 4 1 6-1 4 5 13-4 10-2-3-4-12-3-2-3 0-2 1-4-6 0 1 4 17 3 0 1 0 3 3 3 5 3 1 2 4-5-1-6-3-4-1-1-5-5-4 0 8-6 0-7-2-10-2-3-2-5 0-7-3-2-2 2-2 0-4-4-9-1 6 2 8-3-4-4-2-2-3-3-3-7-3-4 0-4 2-11-3-5 1-6-3-4-3-6 0-5 5-5 3-9-11-8-11-5-11-4-5-2-5zM1061 1463l-1 7-2 0-1 2 1 3 2-1 2 3 1 2 1-3-1-4 0-6zM1088 1458l-3 14 3 6 2 2 0-4 1-8zM1096 1460l0 2 0 4-1 6-2 6 0 5-1 3-1 5 1 1 4 2 0-1 1-7 2-8 1 1 2 8 4 1 0-2-2-12-6-6 0-6zM68 1430l1 0-3 7 5 0-1 2-4 2-4 1 4-4-5 0-3 4 0 1 2 1 0 1-5 2-7 1 3-2 3-5 5-5-1-2 4-1zM-800 1442l4 1 7 4 3 0 14 4 4 0 4 3 12 0 4 1 2 0 6 2 4 1 4-1 12-1 4 2 2 0 0 14 4 9 1-1 0-4 1-7-3-5-1-6 17 0 0 10 1 2 2 1 6-4 0-6 3-1-2-2 7 0 4 2 3 0-2 3 1 7-1 4 5 13 0 2-2 3-2 4-2-2-4-12-6-3-2 3-2-4-1 1 1 3 2 2 1 8 1 2 2-1 1 1 10 12-4-1-7-3-4-1-1-4-4-4-1 7-6 0-6-2-23-6-5-3 2-2 1-5-1-4-3-3-1 5 1 8-3-4-3-1-5-7-8-4-8 3-10-3-6 1-6-3-3-3-7 0-4 5-4 2zM-738 1463l-2 7-2 0 0 3 1 2 2-1 1 3 2 1 0-2-1-4 0-6zM-704 1460l0 2 1 4-1 2 0 4-2 6 0 5-2 3 0 6 2 1 2-2 1-5 1-3 2-6 1 1 3 10 2 0 0-2-1-11-7-8 1-5-1-2zM-693 1458l3-1 4 1 0 2-2 2-2-1-4-3zM-662 1459l4 0 6 3 16 17 5 0 3 0 0-2 3 0 3 2 5 0 2 3-4 4 1 15-5-7-4-10-3-2 3 14 4 4 4 9 4 5-3-1-3 0-5 2-3-1-2-2-1-6-5-10-1-1-2 3 0-1-3-8 1-3-1-4 2-3-5-4-2 0 0 1 1 4-1 2-2 1-3-1-3-4 1-2 1-8zM1137 1459l5 0 5 3 8 7 5 7 4 3 8 0-1-2 3 0 4 2 5 0 1 3-4 4 1 11-1 1-4-4-4-9-2-2 3 13 4 4 3 9 4 5-2-1-4 0-4 2-4-1-1-2-7-16-1-1-1 2-2-2-1-6 1-3-1-4 1-2-4-5-2-1-1 2 1 5-3 2-2-1-3-4 2-10-4-4-3-2zM-611 1480l4 4 3 4 3 3 5 11-1 2-3 0-1-6-1-2-1 3 1 5-1 0-2-11-5-7-1-4zM1188 1480l5 4 3 5 3 3 1 8-2-6-2 1-2-1-2-6-4-5zM-666 1490l2 1 3 7 3 1 0 2-3 1-4-4-2-4zM1134 1492l1 1 3 5 3 0 2 2-1 2-4 1-4-5-1-3z"],["M312 1342l2 0 4 1 8 4 12 2 10 4 6 0 6 1 2 1 7 1 5 3 14 4 6 1 7 3 7 1 8 3 8-1 7 2 11 0 8 1 11-2 33 14 12 1 16 5 10-1 8 2 3 0 7 1 22 1 12 0 4-1 6 3 4 0 12 3 9 1 25 0 8-1 5 1 7-1 12 1 6-1 5 0 5-2 18 1 22-14 6 0 10 1 11-2 12 1 5-4 5-1 5 1 8-2 4 1 6-1 14 6 4 3 4 5 5 2 10 2 5 2 8 0 6 3 7 2 3 3 4 0 8 1 4-2 3 0 11 3 8-1 4 0 8 2 7 4 9 1 4 3 8 0 9 5 6 1 5 5 4 9 4 5 5 11 8 11 9 11 5-3 5-5 2 0 4 0 7 5 3 1 5 0 10 2 6-2 3 0 8 3 5 7 3 2 5 5 3 2 30 8 7 0 9 2 6 3 4 1 8-2 10-4 4 2 10 9 7 4 6 0 6-2 6 1 3-3 3 0 5-5 4-2 0 25-1600 0 6-3 2-3 6-2 20-6 13-6 17 1 14-4 6 1 5-1 13 1 6 2 6 0 8-3 9 0 8-2 15 1 8-1 6-2 2 0 4-2 5 0 14-15 11-8 7-1 7-8 12-9 7-4 11-9 7-1 7-4 8-9 4-2 8-17 2-2 4-2 3 0 2 2 7 14 10 10 8 5 7 0 5 5 9 8 19 0 9-9 7-4 8-5 4 0 4 0 4 2 6 1 2 2 5 7 3 2 6 0 4-1 6 0 6 2 8-1 15-2 11-6 6-4 3-2 18-1 5-1 6-4 4-5 10-7 10 4 2 0 4-3 2-1 11 3 5 3 7-5 11-5 10-1 5-2 5-5 11-5 6-6 1-3 5-5 8-4 2-2 3 0 4 0 6 3 4 1 10-7 7-8 7-5 6-4 4-4 10-6 4-2 4 0 10-4 4 1zM-792 1467l5 0 2 0 7 5 2 1 6 0 10 2 8-2 8 3 5 7 3 2 5 5 3 2 30 8 8 0 8 2 7 3 4 1 9-2 8-4 5 2 9 9 8 4 6 0 6-2 6 1 3-3 3 0 2-4 3-2 4-1 7 0 5 4 6 10 3 2 5 1 7-4 8-2 2-2 10 4 4-1 4 0 2 2 4 0 6 7 4 1 3 0 2 3-283 0 0-55 4-2z","M318 1344l5 1 1 1 0 3 5 3 1 3-1 5 1 3 2-1 2-4 1 1 1 5 2 1 2 5 2 2 3 9 3 0 2 2-1 5 2 3 0 6-1 3-4 4-5 0-5 1-5-2-1-7 1-13-1-2-3 2-2 3 1 2 2 7-1 3-10 1-1-3 0-8 3-8-1-7-1-3-3 4-2-1-2 7-4 0-2 21-2 0-4-2-2 0-3 1-2-1-1-1 1-4 2-4-3-8-2 8-10-4-7 7-1 0-2-1-2-6-1-10 3 0 3 4 3-2 2-7 3-7 2-6 4-3 3 1 6-3 2 0 2-3 4-1 4 1 3-2 3-1 4 3zM336 1375l-1 8 1 5 2 2 3-7-3-3zM296 1373l-1 3 1 9 1 3 3 3 0-7-2-8zM254 1391l2 0 0 3-1 6-1 6-2-1-8-9 3 0 5 1 1-5zM355 1392l1 0 2 2 1 7-1 2-3-1-2 1-1-3zM-113 1410l4-1 2 3 7 12 10 12 2 0 6 4 7 0 5 6 5 3 4 4 19-1 3 1 3-1 2-1 2-5 2-3 5-3 4-1 4-3 7-1 4 2 3 0 4 2 7 9 4 1-2 3-8 8-1 4 1 4-6 8 1 4-2 4 1 1 2 0 10-14 2-7 2 0 2 2-3 6 2 4-1 6-4 6 0 2-4 6 0 2 4-1 2 1 4-2 2-2 1-5 3-5 1-16-1-5 2-5 0-6 1-4 5 1 3 3 9 1 4 2 6-2 4 2 12-7 3 0 0 2-1 2-3 1-2 3-1 2 2 2-2 2-5 4-5 2-4 2-1 0 1-2 5-6 3-2 0-2-2 0-4 1-6-1-2 3-5 1-6 10 2 2 2 1 6-1 1 1-6 4-4 5-5 4-13 14-8 5 2-5-1-1-2 0-5 3-1 2 2 4 0 2-7 4-7 7-5 0-4-2-5-2-6-3-7-7-6-2-8-1-14-7-5 0-4-2-2 3-7 0-6-4-6 0-7 4-3 0-4-3-6-4 0-1 0-2-2 0-4-3-5-1-5 1-1 3-3 1-3-5 5-12 4-3-2-3-8 15-8 7-8 14-6 7-2 5-3 2-1 2 2 2-3 7-141 0 0-3-5 3-83 0 4-2 4-4 6-2 5-2 3 0 2-2 10-2 12-6 7 3 7 0 8 3 6-2 0-3 2-1 6-1 2-1 6-1 6 3 1 5 1 1 3-1 0-2 1-1 1 1-1 1 8 1 1-1 0-3 10-4 3 0 2 1 10-2 7-1 8 1 12-1 5 2 2-4 4-2 2 0 2 3 3-3-1-2 6-6 2-1 2 2 1-1 0-4 1-2 2 0 4-1 2-2 2-3 2-3 7 0 13-14 7-5 9-4 2-4 6-4 7-1 6-3 9-11 4-1 1-4 7-13zM-101 1468l-7 7-4 3 4-2 6 0 2-8zM-104 1482l-7 7 0 1 4 0 3-3 2-4 0-1zM-54 1477l-5 3 0 2 1 1 1 0 4-3 0-2zM118 1418l6 2 4 2 0 1-2 1-6-1-2-3 0-2zM136 1418l11 2 5 4-7 4-7-3-2 0-1 1 3 6-8 3-11 1 3-4 6-3 0-4 4-1 0-4zM-602 1504l3 4 0 4-9-1 2-3zM1198 1504l2 1 0 7-8-1 2-5zM-150 1508l1-1 0 1-2 2-3 7-6 11-2 1-5 0-1-7 4-3 4-4zM-556 1514l3 0 2 2 4 2 3 1 4 7 2-5 4-1 5 5 2 4-25 0-5-2-1 1-9 1-5-9 6-3 8-2z","M267 1362l1 2-1 4-3 2-2 0-4 2-2 6-2-1-2 2-3-1 9-10zM404 1370l2 0 0 1 1 7 1 1 2-2 1 5 2-3-3-3 4-6 2 1 3-1 1 3 2-3 2 0 1 2 3 0 9 0 1 4-2 16-1 2-3 2-1 4-2 3-3-1-2 2-1-4 1-6-4-15 0 3 1 6-1 15-1 1-1 0-1-10-2-5-1 15-2 0-2-2-1-2 2-6-2-11-1 2-1 7-1 2-1-4-1-15zM458 1372l1 0 0 7 1 0 3-2 1 3 0 11-2 3-4-2-1-2-2-17zM449 1374l2 0 0 10 0 7-1 2-2-1-2 2-1-3 1-3 0-2 2 1 1-5-1-2-2 2-2-2-2 1 0-5 0-2 4 0 2 3zM805 1379l10 4-1 1-4 4-4 0 0-1zM783 1380l2 0 1 7 1 9-2 3-1-3 1-6-3-6zM223 1380l1 0 1 4-1 6-6 5-7 7 1-9 1 0 2 2 1-1 0-10 4-1 0 2zM761 1383l1 0 1 1 1 0 3 0 0 8-1 1-2-1 0-4-2 0 0 3-2-4-4 1 0-2 3 0zM441 1384l1-1 1 2 1 11 0 2 2-1 0 3 0 1-4 4-5-4 2-3-1-6 0-5 2-3zM468 1384l1 1 1 7 0 3-2 4-1-6zM735 1384l3 0 2 2 1 3 1 4-2 3-4 1-2-2-1 2-2 11 2 9-2 3-3 1-2 4 0 3 2 4 0 5-6 9-2 4-1 8 1 6-1 4-2 1-5-1-4 1-8-1-2 1-4-3-2 0-8-2 0-2 6-2 2-5 2 2 4-9-2-6 0-5 4-4 2 1 1 0 3-12 1-5 3-4 2 3 1-9 3-5 1-4 1-1 2 1 2-1 2 1 6-12 2-1 2 2zM492 1384l5 2-1 16 1 2 2 2-1 4-3-2-1-10-2 1 0-1-1-10zM819 1385l3 2 6 7 2 0 3 2 2-1 4 1 2 7 2-6 1 0 2 15 0 3 2 1 4-1 1-1 0-6-3 0-2-6 0-2 2-2 3 3 3-1-1 6 1 2 2 0 1-6 4 0 3 2 2 1 3 2 3-1 7 2 6 7 1-1 3-8 8 2 1 6-1 6 3 9-2 7-2 0 0 3 3 2 1-2 2 5 2 0 1-2 0-9 1-1 6 6 0 8 2 4 2 3 2 0 2-4 4 6 0 3-2 2-2-3-2 0-2 5-1 8 3 4-6-1-6-5-2-10-1 0-1 2-2 3-3-5-9-8-4-8-3-3-5 1-8 6-10 14-2 0 0 2-4 7-1-1-3-4-1 5-7 1-4-6-5-14-5-4-3-2 0-5-1-2-4-4-2 1-1-1-1-5 1-8-4-4-1 0-4-9 0-2 2-5-1-6 1-3 1-1 5 1 2-2zM858 1422l-5 7 5 3 4 0 1-4 0-3-1-2-2 2zM892 1420l-4 4-1 4 1 3 3-3 3 2 3-2-1-6-2-2zM507 1388l2 0 3 4 2-2 3 2 3 8 0 9 1 4 1-6-2-9 0-4 1-2 3 0 1 4 2 21 3-14-1-9 1-2 2-1 1-1 3 3 4-1 2 4 3-2 2 6 2-6 3 0 2 1 2-1 1 0 3 3 1-3 12 0 1 3 2-2 2 0 6-1 0 10 1 0 3-7 2 7 0 4 1-2 0-2 1-8 5 0 3 4 2-2 1 0 1 8 0 13-2 10 1 3 1-3 2-27 1-2 1 0 2-1 10 1 2 1 2 1 3-2 8 0 1 2 2-2 4 0 2 1 3-1 2 0 1 1 2-2 8 2 1-1 2 2 2-2 3 0 8 1 1-1 3 2 3-2 3 0 2-1 2 2 2-3 2 0 1 1 1-1 2 2 2-2 2-1 2 1 0 2-2 8-2-1-2-6-2 5-2-3-2 1-2-2-3 10-3 1-1-1-1 2-1 4 1 6-2 13-2 3-3-2-3 7-2 0-1 2 2 2 1-2 4-1 1 1-1 15-2 1-6 1-4 0-2 1-3-2-3-11 0-1 2-2 0-3-1-1-3-2-4-9-4-4-2 0 0 2 2 8-5 1-3-3-3-1-1-1 2-2 6-2 0-2 0-3-6 2-6 6-3-1-3 3-2 1-3 4-1-1-2-2-4 3 0 3 3 3-1 5 0 2 4-2 2-4 2 0 2-3 3 2 3-3 2 0 1-5 1 0 1 0 2 5 5 1 3 1 1 2 2 8-1 5 5 6-2 4-2 1-2-1-1-3-3 2-6-5-4 1-4 3-5 0-6-2-13 1-2-3 2-6 0-2-1-1-2 4 0 4-3 3-6-1-4-3-2 3-2 0-5-2-1-3-2 0-11 2-5-2-3-3-1 3-2 0-1-2 2-3 0-3 8 0-1-2-3-6-4 2-3 1-2 0-1 2 2 3-1 3-2 1-1-2 1-6-2-3-2 0-1 3 1 6-2 0-5-4-2-5-8-2-3-5-2-10 0-9-1-1-1 6 0 12-3-2-1-2 2-5 0-2-2-2-2 3-2-1-1-7-3-5 0-9-1-6-1-10zM588 1421l-2 5 2 6 2-6 3-2-1-2zM636 1404l-1 9-2 5 1 3 3 0 1-3 2 1 2-3-1-3-2-1-1-1-1-6zM627 1458l-5 1-2 3 0 1 2 1 5-3 1-3zM457 1396l5 2 0 13-2 3-2-4-2-2 1-10zM452 1398l2 0 1 8-1 3-2-1-1-2 0-6zM401 1408l13 0 2 2-6 6-8 4-2 0-2-2-2 3-7 1-1-4 1-4 5-6 2 1 2 4 1-4zM915 1408l3 1 2 0 6 3 2 1 2 2 1 6 2 5 1 6 2 9-1 11-1 3-2-1-4-8 2-6-2-11-2 0 0 1 0 7-4 4-2-2-2-5-3-3-1-4 0-3 3 0 1 1 1-1-2-6 0-5zM384 1409l2 1 0 4-1 9-1 1-3-2-1-2 2-9zM954 1421l3 1 2 5 1 0 2-4 6 5 4 9 4 5 5 11 9 13 1 10-1 3-4 0-8-5-4 2-2 2-11 0-2-6 1-4 2 1 2 0 3 1 1-11-2-12-5-7-1 2-2-2-1-10-3-7zM456 1427l6 0 1 1 1 4 0 7-4-5-3-3-1-3zM949 1446l1 0 2 1 2 4-2 5-2 1-2-1 0-2 0-6zM924 1470l5 7 0 2-8-3z"],["M225 1390l5 0 8 5 6 1 7 8 7 3 8 1 8-2 6 3 8-2 5 1 5-1 4 1 6 0 16 5 11 0 6 3 7 5 6 3 6 4 8 3 6 0 13-8 6 0 9-3 8-4 9-7 7 1 7 3 17 19 4 3 6 6 4 3 12 0 3 2 6 4 3 1 12 1 22 12 34 1 14 4 17 2 9 0 5-2 15-1 15 4 13 0 10 2 3 0 7-2 16 0 10 3 13 0 7 2 24 0 10 2 6 0 3-2 12-11 6-3 9-10 4-1 8 0 6-2 6 0 4-2 8 0 8-4 4 2 5 4 6 16 2 2 2 2 11-2 6-10 8-10 8-7 6-2 4 3 4 8 8 8 4 6 4 3 6 5 16 7 7 0 9 2 4 0 10-2 8-1 10 0 6 3 6 1 3 0 5-6 7-4 6-5 5 0 7 5 3 1 5 0 10 2 6-2 3 0 7 3 6 7 3 2 5 5 3 2 30 8 7 0 9 2 6 3 4 1 8-2 8-4 2 0 14 11 6 4 7 0 5-2 3 3 3 6 4 4 3 2 7 0 2 0 0 1-1361 0 6-6 7-11 7-18 5-2 2-4 4-2 6 1 11 10 5 3 3 0 8-4 5 0 7 4 3 0 7-2 7 1 14 7 8 1 6 2 7 7 6 3 9 4 5 0 7-7 6-4 9-7 5-4 12-12 6-4 4-6 6-4 5-5 10-4 5-4 12-6 12-3 8-1 6-3 4-4 15-8 11-2 12-5 9-5 8-7 11-5 16-2 24-7 7-8zM-792 1467l5 0 2 0 7 5 2 1 6 0 10 2 8-2 8 3 5 7 3 2 5 5 3 2 30 8 8 0 8 2 7 3 4 1 9-2 7-4 1 0 5 3 9 8 7 4 7 0 5-2 3 3 5 8 4 4 8 0 5 1 8-4 4 0 9 4-225 0 0-55 4-2z","M225 1390l6 0 7 5 6 1 8 9 3 2 6 1 3 8 2 2 10 0 3 1 1 3-2 10-1 1-7 0-12 5-5 4-5 0-2 2 1 8-7 0-11 3-11 7-4 0-6 1-10 0-5 3-4-2-7-5-12-14 11 0 3-1 2-3 0-6 3-6 1-11 4-7 6-5 4-1 4-1 2-1 4 1 4 0 4-2 2-2 0-6zM434 1415l13 14 12 12 1 9-2 2-4 2-4-2-2-2-6-15-4-6-4-10zM341 1416l7 5 6 3 4 3-6 3-6-2-5-4-1-4zM167 1416l2 0 1 1 2 1 0 2-11 12-4 8-7 0-4-1-4-1 1-5 1-3 13-5 6-7zM302 1421l4 0 2 7-2 7-3 2-3-1 0-4 0-8zM120 1438l7 0 2 2 0 3-3 5-2 3-8 4-10 2-6 5-4 5-25 15-9 3-4 0-3-1-6 4-3 1-3 0-2 2-1-1 0-2 3-1 3-7 6-2 6-4 4-1 13-13 7 0 4-7 6 0 3 4 3 2 7-3 3-3 6-10zM874 1442l-4 11-4 9-6 4-4 1 4-9 7-9zM777 1457l-1 15-4 1-3-1-3-4-4 3-1 0 5-5 4-3zM802 1463l2 0 2 0 0 5-2 6-2 2-2 0-2-2-1-4 2-4zM-792 1467l6 0 10 6 6-1 10 3 8-3 0 1 3 7 7 4 1 3 3 9-1 1-17 2-5 1-3 2-1 6 2 14-5 7-16 0 0-9-1-8 0-10-3-8-6-5-4-8-2-2 0-5 4-2zM1008 1467l5 0 11 6 5-1 11 3 4-2 4 0 2 6 7 5 2 3 2 9-1 1-18 2-4 1-3 3-1 5 2 14-4 7-16 0 0-10-2-8 1-7-3-10-6-5-4-9-2-2-2 0-4 2-2 1 4-5 7-4zM-132 1486l8 1 12 10 4 3 3 0 7-4 6 0 6 4 7 0 1 1 2-3 8 1 14 7 8 1 4 2 12 9 12 5 4 1-2 5-51 0-9-5-3-1-7 0-8 1-5 3-5-3-3 0-5 2-3 3-45 0 5-6 7-11 7-18 5-2 2-5zM863 1492l5 0 4 2-1 4-3 4-6 0-4-2-2-2 0-3zM-712 1500l2-1 5 3 7 8 8 1 3 2 5 5 5 11-17 0-3-6-6-6-5-6-6-5 0-3zM1088 1500l2-1 5 3 7 8 4 1 4 0 3 2 4 5 6 11-17 0-1-3-3-4-4-3-6-8-6-5 0-3zM-738 1508l6 1 4 3 2 4 0 2-5 2-1 4-2 1-2 0-2-1-2-8 0-6zM1061 1508l3 0 4 1 4 3 2 4-1 2-5 2-1 4-1 1-2 0-2-2-3-5 0-4 1-4z","M419 1409l11 3 0 8 3 10-1 13-1 1-2-3-2-6-3-1-3 1-4 11-5 6-41-4-1-6 1-10 6-3 9-6 8 0 8-3 8-4zM186 1410l2 0-1 4-1 7-6 16-2 0-4-2-6-2 0-1 0-2 10-11 6-4 1-4zM332 1414l3 0 1 2 1 16-1 2-6 4-4-2-4-8 1-2 4-3 3-9zM880 1440l3-1 3 3 4 8 9 8 3 6 4 4 6 4 8 3 6 3 0 3-3 0-7-3-6 2-3 0-2-1-3-3-2 0-12 5-10 6-6 1-8 0-8 3-12 1-10 6-3-2 1-4-1-4 1-10 0-2-2-2-2-1-4-1-7 4-4-2-3-4-1-10-3-3-12 4-4 6-2-2 1-13 3 1 6-3 6 0 4-2 8 0 8-4 9 6 5 14 4 6 10-1 3 2 4 0 10-4 2-1 3-12 5-9zM464 1444l12 0 3 2 6 4 3 1 12 1 7 4 1 4 0 2 0 1-3 0-7-1-4-1 1 13-7-2 0-3-4-4-8-3-3-2-6-8zM536 1464l8 0 2 2 1-1 9 1 5 6-1 1-4 2 0 1 3 1 5-1 3 2 3 0 4-2 6 1 5-2 3 0 4-3 4-1 4-2 10 0 5-1 3 5 11 1 9 2 9 5 3 5 3 0 6 0 2 2-11 4-8 7-2-3-2 0-11 14-9 2-1 3-6 0-5-3-5-1-6-4-5-1-12 1-5-1-7-7-20-9 0-1 6-2 4 0 3-2 1-3-8-5-4-4-5-1-5-1-2-3zM684 1474l5 1 13 0 2 3 4-1 4 2 2-1 4-1 4 3 10 4 3 0 5 2-2 2-3 0-9-1-8 0-14-3-2 0-2-2-4 1-3 1-2 2-7 1-2-5zM530 1478l8 3 0 2 0 3-16-2 3-4zM977 1478l7 4-1 6 2 4 4 4 3 0 2 3 6 5 2 1 3-1 3-3 2 2 1 4-2 8 2 8 0 6-50 0-1-1-2-1-3 2-8-5 0-6-4-8 0-2 4-3 7 2 4-1 2-1-4-7-8-3-1-3 5-3 2-7 4-1 2 1 0 2-2 6 1 3 9 4 10 1 1-1-5-3-2-4 1-2 3-5zM998 1482l2 0 1 2 3 7 2 5 0 2-2 0-4-1-4 1-4-3 0-9zM929 1492l6 1 2 5-1 4-4 2-2 3 1 3 3 6 1 3-14-1-25 0 0-3 9-3 3-4 1-4 0-4-5-1-3 4-3 0-2-3 2-2 2-2 4 1 2-2 4-1 9 3 4 0 3-1zM741 1492l10 2 7 2 3 1 3 5 2 2-6 2-6 0-21-10 4-3zM775 1500l7 0 10 4 4 0 4 2-12 0-7-2-4-2-5 0zM-793 1503l2 0 2 2-1 10 2 7 0 7-12 0 0-23zM-679 1503l4 2 1 1 1 3 2 2 5 0 5 2 2 4-1 9-6 1-6 2-6-18zM1121 1504l3 1 2 1 1 4 1 1 6 0 5 3 1 3 0 9-6 1-6 2-4-8zM8 1506l-1 5 1 2 1 1 7-1 4-3 4 0 3-2 1 2-1 4-8 5-10 10-22 0 1-7 6-6 6-3zM1043 1516l2 0 7 5 4 5 0 3-7 0-1-5-4-1-1-3-1-2zM-756 1517l2 0 2 1 6 4 1 4 1 3-8 0 0-3-4-6z"],["M140 1439l6 0 6 1 6 0 4 0 4 2 4 3 12 14 7 5 7 3 15-5 7 0 11-7 6-2 39-4 6 0 8 2 15 2 20 0 20-2 17-3 10 0 27 3 25 2 13 3 11 5 20 8 18 2 26 7 12 6 18 3 26 12 7 7 6 1 11-1 5 1 7 4 4 1 6 3 12 0 4-2 6-6 5-6 6-6 5-3 6-3 10-2 9-1 15 1 16 4 22 3 8 3 18 9 6 0 12-4 5 0 9 4 7 1 7 0 14-3 12 3 10 4 8 2 8 1 15-1 19 5 34 0 15 1 4 1 5 4 8 3 2 2-945 0 13-12 3-3 12-6 9-2 2-2 9-11 5-5 6-3 9-1 4-2 11-9 13-7 9-10 11-6 10-9zM-87 1523l7 0 3 0 5 2 5 4-48 0 3-3 6-2 2 0 5 2 5-2z","M154 1440l8 0 4 3 16 16 7 5 7 4 6-2 5 4 11 8 1 4-1 8-4 14-2 12 0 4 2 9-55 0 5-10-1-9 0-2 7-10 3-10 0-5-2-3-2 0-3 1-8 5-10 12-10 5-9 7-3 1-6-2-4 0-12 10-2 1-2-1-2-15 1-4 3-3 3 0 3 0 4 3 2 0 10-9 9-13 6-7 5-9 9-8 1-5 0-9zM273 1450l7-1 8 2 11 1 4 8 11 8 3 3 0 2-2 2-21 4-4 2-2 1 0 3 2 2 13 3 3 3 0 2-1 3-5 4-5 1-7-2-10-8-19-11-6-6-1-4 5-10zM421 1453l14 3 11 5 7 3-1 3 1 3 3 5 4 5 11 7 12 11 5 1 12 1 8 4 13 13 2 4-1 3-6 5-3 0-10-5-8-2-2 2 1 5-19 0-2-5-5-6-17-14-4-4 0-1 1-1 11-4 1-1 0-1-13-11-6-7-4-9-2-2-4-1-9 3-2 0-2-3 0-2zM384 1475l6 0 10 5-7 3-3 2-1 3 1 4-1 1-5 0-4-2-6-5-2-3 0-2 1-1 6-4zM71 1484l5 0 1 4 0 4-3 6-2 2-3 0-2-1-1-3 1-10zM568 1502l5 4 5 1 5 0 1 3 2 1 5 0 2-2 1-2 1 0 6 4 5 1 5 3 6 0 7 0 2-1 3 4 5 2 17 1 11 3 11 3 10 2-112 0-2-3-3-2-14-2-5-2 0-2 2-1 15 2 5-2 4-2 2-2 0-1-5-6zM45 1506l1 0 0 5-6 18-19 0 3-13 13-8zM805 1510l3 0 0 3-4 11 0 5-48 0 11-3 15 2 4-1 8-4zM856 1514l12-1 5 2-8 14-22 0 2-5 6-10zM882 1517l4 1 17 0-1 4-1 7-19 0zM910 1518l11 0 14 2 6 6 1 3-29 0 0-7zM423 1522l5 0 5 2 4 2 2 3-25 0 0-2 2-2zM-87 1523l10 0 10 6-48 0 3-3 5-2 3 0 5 3 5-3z","M135 1441l8 4 1 2-1 2-7 7-9 12-4 3-8 3-7 8-10 8-6 10-2 13-2 4-6 5-6 3-8 2-4-1-1-4 1-4 17-19 4-7 5-12 8-6 2-3 1-3 3-2 8-8 13-8zM359 1448l6 0 3 4 11 5 5 5-2 2-9 0-5 1-9 7-3 4 2 7 6 7 2 4-1 7 3 8-1 11 4 9-36 0 2-8-1-4-6-10-9-2-3-2-3-5-1-12 2-2 14-4 3-2-6-12-2-13 19-2zM231 1454l2 0 1 4 1 2 9 2 2 1 1 3-1 8 2 5 14 13 5 12 9 6 2 2-1 2-3 2-20 9-2 2-1 2-31 0-4-10 0-4 2-6 7-15 0-16-2-4-11-6-3-5 9-1 6-5zM479 1472l10 1 5 1 6 1 10 3 12 6 16 3 6 7 5 4 1 2-4 1-12-3-18 0-27-6-10-8-5-5-1-2 1-2zM686 1487l4 0 16 4 22 3 8 3 18 9 6 0 10-4 5 0 11 4 12 1-2 5-4 6-4 3-4 1-15-4-16 4-32 2-15-4-10 2-6 0-17-2-12-3-4-2-1-3 0-4 4-8 5-5 7-4zM656 1490l2 0-2 4-10 11-4 3-2-1-2-3 1-2 9-9zM818 1506l8 1 10 4 8 2-5 16-29 0 0-7z"]],cretes:"M-18 1529l12-13 6-3 9-8 5-3 13-14 5-4 4-5 6-3 6-6 9-4 5-4 6-3 16-5 10-2 6-3 4-4 12-5 3-3 12-2 5-3 6-2 8-4M150 1388l2-3 6-3 12 4 3-2 4-4 10 0 5 2 6 0 4 2 5 4 5-1 13-7 7 0 6 4 4-4 5 0 17-16 6-4 4-4 10-6 4-2 4 0 10-4 4 1 6-3 8 2 6 4 12 2 5 2 7 2 5-1 5 1 2 2 7 0 5 4 9 2 5 2 6 0 7 3 7 1 8 3 9-1 5 2 12 0 8 2 4-1 6-2 16 6 6 4 12 5 12 0 16 5 11-1 6 2 5 0 5 2 21 0 15 0 3-1 2 1 4 2 4 0 11 3 9 1 27 0 7-1 4 1 9 0 11 1 5-1 7 0 4-2 19 0 21-14 6 0 7 2 5 0 8-3 14 1 4-4 4 0 6 0 4 0 3-2 3 0 2 1 6-1 14 6 4 3 4 5 5 2 11 2 4 2 2 0 6 0 6 4 7 2 3 2 4 0 8 2 4-2 4-1 10 3 4 0 4-1 4 0 6 3 2 0 7 3 9 1 4 3 8 1 9 4 3 0 3 2 2 2 3 1 4 5 4 0 9 4 2-1 6 1 7 6 4 1 6 5 3 0 14 4 4 0 5 2 12 0 3 2 3 0 5 2 5 0 4-1 11-1 4 2 35 0 4 0 4 2 14-1 6 3 4 3 4 4 3 4 7 7 2 0 5-3 3 1 4 2 2 0 8-5 4 1 4 2 4 0M-561 1484l3-6 2-2 5 4 5-4 3 0 5 4 2 5 6 5 3 2 5-3 4 1 2 1 1-1 9-2 4-1 6-4 8-1 2 0 4 4 6 0 1-1 3-1 4-5 7-4 7-1 8-2 2-1 2 0 4-3 4 0 2-4 4-2 4 0 6-4 4 0 4-2 2 0 5-2 9-2 9-4 5-2 8-4 4 0 18-4 6 0 5-2 9 0 2-1 10-1 3-1 5 0 16-6 13-1 3-2 8 0 2 0 2 1 6 1 8-2 10 0 11-2 7 1 2-1 11 1 2 1 11 0 9-8 7-2 6 1 6-1 14-1 6-1 3 0 5-4 8-2 6-3 4-1 2-1 8-2 4-2 11-1 5-6 2 0 2 0 4 0 2-2 4-2 7 1 3 3 3 4 7 8 3 8M-55 1418l4 4 11 4 6 6 6 0 4-2 5 0 4 2 3 1 20 0 8-3 5 0 3 0 3 2 6 2 3 1 11-1 4 0 9 0 8-4 10 0 7-4 9 2 4 0 4-6 9-8 9-4 6-1 8-5 5 0 3-6 8-8M390 1406l7-1 12 1 9 0 6 2M-400 1529l4-1 7-8 3-2M-385 1517l7-6 13 1 11-3 25-1 7-2 6 1 4-1 7 0 7 1 6 2 7 0 6-3 11 0 6-2 18 1 8-1 2 2 4 0M-230 1502l7-2 1 0 1 2 7-6M-214 1492l8-8 2 0 6-6 4-1 5 0 8-9 4-3 7-6 6-3 12-10 7-1 6-3 9-10 4-2 4-8 6-11 6-3 4 0 1 0M20 1511l26-16 10-4 10-6 14-7 24-17 18-11 11-9 5-3 7 0 6 2 11 0 4 3 4 2 12 15 7 4 11 7M222 1459l4-3 8-3 10-1 14-4 25-2 21-6 13 0 19 2 16 0 24 7 10 1 7 1 27 1 12 2 14 8 20 7 18 2 10 3 6 2 10 2 12 6 20 4 24 11 7 7 5 2 12-2 5 1 6 4 5 1 5 3 6 1 19-2 8 0 10 1 16 5 2 2 14 0 34 3 5 0 7-1 18 0 23-2 10 2 7 3 16-1 10 3M832 1473l4 0 10-3 8-1 6-11 10-12 8-6 5 0 3 2 4 8 8 8 4 6 4 4 6 4 8 3 8 5 8 0 7 2 7 0 7-3 9-1 10 0 6 4 6 0 2 0 6-6 7-4 5-4 5-1 11 7 5-2 11 3 4-2 4 0 7 3 5 7 4 1 6 8 7 2 5 0 3 2 10 2 7 2 8 0 10 2 4 4 6 0 8-2 6-4 2 0 9 6 5 6 5 2 1 1 8 0 4-2 7 1 3-2 3 0 4-6 5-2M-800 1442l4 1 7 5 3 0 14 4 4 0 4 2 12 0 12 4 4 0 4-1 12-1 4 2 34 0 4 0 4 2 6 0 6-1 4 1 8 5 14 15 3 0 5-3 3 1 3 2 2 0 8-5 6 1 2 2 5 0 3 4 7 8 6 6 5-6 3 0 5 8 2-5 2-3 4 0 0-2M-104 1470l7-9 5-3 3 0 2-1 3 1 5-2 9-3 30 0M-800 1474l4-2 4-5 7 1 3 2 6 4 6-2 10 3 8-3 8 4 4 6 4 2 7 8 7 2 4 0 4 2 10 2 6 2 8 0 10 2 5 4 5 0 8-2 7-4 1 0 10 7 4 5 4 1 3 2 7 0 5-2 7 1 3-2 3 0 2-4 3-3 3-1 9 0 5 4 5 10 2 2 3 1 3 0 7-4 8-1 1-2 3 0 8 4 4-2 4 0 2 2 4 0 6 7 4 1 3 0 1 2M586 1475l14-5 10 0 4-2 3 0 6 2 4 0 3 2 15 0 9 2 2 0M684 1475l16 1M660 1478l14 1 8 1 8 4 15 0 29 6 4 0 14 2 16 2 8 1M930 1484l12 2 14 6M-135 1490l1-3 2-1 6 0 4 2M686 1487l4 0 14 4M-242 1496l6-3 10-2M706 1492l20 2 6 2M416 1496l29 0 11 2 17 6M877 1516l9 2 35 0 15 2 3 0 5 4 4 2 6 3M-114 1529l2-3 5-2 3 0 5 3 5-3 8-1 9 1 9 5M240 1529l3-2 7-3 8-1M-612 1529l6-1 11 1 7-3 4 0 10 3M-672 1529l9-2 6 0 9 2M-92 1529l4-2 7 0 5 2M1128 1529l8-2 6 0 10 2M-564 1529l12 0M-34 1529l12 0",ravines:"M-378 1448q-1 7-3 14M-371 1447q0 6-0 11M-366 1447q0 6 0 12M-358 1444q1 5 1 10M-348 1446q-2 7 1 14M-340 1444q0 8 2 15M-332 1438q1 10 3 20M-326 1438q2 11 1 22M-318 1441q0 8 3 16M-309 1437q2 6 3 12M-298 1436q1 9 1 18M-294 1430q-1 15 0 30M-281 1430q-2 8-0 16M-276 1431q1 15 3 30M-271 1428q-2 17-2 34M-266 1432q-2 12-3 24M-258 1430q1 8 1 16M-254 1426q2 16 3 31M-248 1430q1 12 0 24M-241 1431q-0 8 3 16M-234 1431q1 10 3 21M-224 1430q0 13-1 26M-219 1429q-1 10 1 20M-210 1430q-0 4 1 9M-200 1427q-2 10-4 19M-192 1420q0 15 3 30M-182 1422q2 11-1 22M-170 1419q1 8-1 16M-152 1416q2 11-0 22M-144 1412q-1 15 2 30M-132 1406q1 8 1 17M-126 1409q1 9 2 18M-62 1405q2 20 0 39M-50 1427q2 8 0 16M15 1432q0 7 0 14M20 1431q1 8-2 16M70 1436q0 5 2 10M77 1434q1 6 3 11M82 1430q2 5 3 10M117 1414q2 6 5 12M128 1416q-1 5-2 10M133 1410q1 8 2 16M138 1406q-0 8-1 16M146 1402q-0 10 2 20M164 1390q2 8-0 16M177 1383q2 13 2 26M184 1384q1 6-1 12M192 1385q-1 6-3 12M198 1384q1 9 1 18M260 1375q-2 12-5 24M266 1368q-1 11-4 22M274 1360q2 20 1 40M282 1355q1 16-1 32M291 1353q1 17-1 34M296 1350q-2 16-1 32M303 1352q0 15-1 30M310 1352q1 24 3 48M335 1352q-0 6-1 11M345 1356q2 12 4 25M356 1358q2 18 0 35M364 1360q1 20-1 40M370 1362q-1 21-3 42M378 1368q0 19 1 38M382 1368q-1 15-1 30M393 1372q2 16-0 33M398 1374q1 13-0 26M408 1370q1 12 2 24M418 1376q1 13 3 26M428 1376q2 12 5 23M432 1380q-0 13 2 26M437 1380q2 11 2 22M448 1380q-2 12-1 25M456 1376q2 20 4 40M466 1382q-0 13 3 26M490 1386q-0 11 1 22M495 1392q2 18 0 35M500 1390q2 14-0 27M509 1394q-1 16-0 32M520 1392q-1 20-1 39M527 1397q1 17 3 34M532 1396q-1 15-2 30M538 1394q-1 20 0 40M548 1399q-2 15-4 30M552 1398q-2 10-3 20M564 1398q1 10 1 21M572 1396q0 12 2 24M581 1398q2 9 3 18M587 1400q-2 13-2 26M594 1401q2 10 3 20M600 1404q-1 16-1 32M607 1400q-2 10-3 21M616 1402q-2 8-3 16M626 1407q-2 14 0 28M634 1405q0 6-0 11M646 1404q1 10-0 20M656 1406q2 8 3 16M662 1405q0 8 2 16M674 1402q1 12 2 24M686 1404q-0 10-3 21M698 1406q-2 8 1 15M704 1402q0 14 1 28M712 1404q2 9 1 18M724 1391q-1 17-1 34M736 1386q-2 12 0 23M742 1393q2 19-0 38M748 1392q-2 17-2 34M754 1388q2 11 2 22M759 1391q0 10-2 20M770 1390q0 10-3 19M775 1386q1 18 2 35M780 1382q0 14-2 29M786 1382q2 22 3 43M794 1385q0 18-2 37M802 1386q2 18 2 36M808 1382q-0 13-3 26M816 1392q-1 14 1 27M824 1397q-2 14-4 28M829 1398q1 10 2 19M842 1399q1 8 3 16M852 1400q1 8 3 16M858 1404q-0 14 2 28M870 1414q2 9 5 18M878 1410q0 10 2 19M886 1414q1 10-1 20M896 1411q-1 12 2 24M908 1410q-0 8-1 15M913 1412q1 14 1 28M924 1415q2 10 4 20M930 1416q2 11 3 22M940 1422q-2 6-3 12M948 1424q2 8 1 15M955 1426q-0 8-1 16M960 1429q-1 8-2 16M964 1428q0 9-1 18M978 1436q-0 4 0 9",bancs:"M381 1362l35 9 8 0 26 3 11-2 33 14 12 1 16 4 10 0 8 2 32 2 12 0 4-1 6 3 25 4 33-1 24 1 11-1 5-2 18 1 22-14 16 1 12-3 11 1 10-4 5 0 8-2 10 1 14 6 12 10 24 5 12 4 4 3 12 1 6-2 12 3 12-1 15 6 9 2 4 2 9 1 3 3-20-1-6-3-11-1-16 0-17-3-25-7-15-1-14-6-9-2-12 0-73 10-21-1-31 5-20 2-20-2-7 1-42-3-45 3-23 0-27-2-12-4-14-2-39 0-11 1-26-1-28 2-28-3-10-3-27-3-15-5-15 1-24-3-9 1-12-4-6 2-14 12-18 5-5 3-15 2-11 5-11 8-25-1-22 2 2-4 9-7 14-6 9-5 4 0 3-6 8-6 2-6 6-4 2 0M-75 1387l2 0 3 3 10 12 5 18 4 3 10 3 5 7-18 0-21-5-15 0-18-5-8 0-6 1-4 6-12 8-15 3-17 1-10 4-32-1-8 4-16-2-10 2-24-3-59 3-27-2-22 0 2-2 4-3 28-4 6-1 28-4 16-5 13-1 4-3 17 2 38-4 14 2 10 0 10-8 40-4 6-4 18-6M210 1387l16-6 7 0 5 3 4-3 6-1 16-16 21-14 17-5 3 0M312 1342l6 1 8 5 21 5 12 1 29 10 6 0 22 7 8 0 26 3 10-2 35 15-17-1-7-4-7 0-25 1-36 4-41 0-12-1-10-6-16-5-40-9-2 1-4-2-8 1-12 5 16-14 11-7 17-5 4 0 6-3M177 1380l9 0 12 3 9 5 5 0-11 12-19 10-6 0-14-4-21-3 1-4 8-7 3-6 6-4 11 4 4-2 3-4M-80 1387l6 0 4 4 10 11 2 12-9-4-5 0-10-3-3 1-13-3-8 3-4 0-4 2-8 9-4 2-12 4-23 0-7 4-8 1-24-1-7 5-13 1-14-2-7 1-34-3-30 1 11-4 13-1 5-3 16 3 38-4 14 2 10-1 10-7 41-5 5-4 32-10 12-2 3-5 5-1 4 1 6-4M313 1342l13 6 16 4 8 2 4 0 15 3 18 7 8 2 4 2-7 1-52-4-6-2-22-12-8-2-8-1 6-2 4 0 7-4M177 1380l9 1 12 2 8 5 5 0-7 7-6 0-24-1-12-4-10 0 0-4 6-4 12 4 4-2 3-4M-81 1388l8 0 3 3 1 3-11 1-14-3 4-2 4 1 5-3M-100 1396l-2 4-4 4-6 0-14 4-16 2 1-1 31-11 10-2"};
   const dessinPitons=()=>{
     const rnd=tirage(271);
     const P=p=>`${n(p[0])} ${n(p[1])}`;
@@ -1129,31 +1283,27 @@ function decorMontee(){
     };
     /* --- la brume du cirque, puis la muraille pâle des remparts lointains (la gorge de la rivière s'ouvre sous la cascade) --- */
     plusDefs+=`<linearGradient id="mt-brume-p" gradientUnits="userSpaceOnUse" x1="0" y1="1356" x2="0" y2="1440"><stop offset="0" stop-color="#e9ecfb" stop-opacity="0"/><stop offset=".55" stop-color="#e9ecfb" stop-opacity=".85"/><stop offset="1" stop-color="#cfd5ee"/></linearGradient>`+
-      `<linearGradient id="mt-cime" gradientUnits="userSpaceOnUse" x1="0" y1="1318" x2="0" y2="1366"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#f6bfa4" stop-opacity=".75"/><stop offset="1" stop-color="#e7a7b0" stop-opacity="0"/></linearGradient>`;
+      `<linearGradient id="mt-cime" gradientUnits="userSpaceOnUse" x1="0" y1="1340" x2="0" y2="1376"><stop offset="0" stop-color="#ffd9b0"/><stop offset=".45" stop-color="#f6bfa4" stop-opacity=".75"/><stop offset="1" stop-color="#e7a7b0" stop-opacity="0"/></linearGradient>`;
     let A='';                                  /* les animations, dessinées après tout le reste */
     let s=`<rect x="${X0}" y="1356" width="${W}" height="200" fill="url(#mt-brume-p)"/>`;
     /* le bassin vert-bleu au pied de la cascade de la forêt (relevé de la carte, 18/12) : dessiné
        ici, PAR-DESSUS la brume du cirque, sinon elle l'effaçait (contre-avis Codex) */
     s+=`<g opacity=".7"><ellipse cx="50" cy="1401" rx="34" ry="5" fill="#2f8c8a"/><ellipse cx="46" cy="1401.8" rx="20" ry="2.4" fill="#4fb3ac" opacity=".7"/><path d="M24 1399.4h12M38 1399.6h12M52 1399.6h12M66 1399.4h10" stroke="#f4fcff" stroke-width="2.2" stroke-linecap="round"/></g>`;
-    {const S=[[X0,1398]];let y=1398;
-      for(let x=X0;x<X1;){x+=26+rnd()*44;const g=Math.abs(x-48);
-        y=Math.max(1374,Math.min(1408,y+(rnd()-.5)*40));
-        S.push([Math.min(x,X1),g<84?Math.max(y,1422-g*.3):y]);}
-      s+=plisse(S,1500,['#cfd4ee','#bfc5e4','#adb4d8','#8e96bf','#e6e9f8'],{ev:0,am:5});}
-    s+=`<ellipse cx="200" cy="1452" rx="520" ry="22" fill="url(#mt-vap)" opacity=".8"/>`;
-    /* --- les massifs des côtés --- */
-    const C1=['#a9b0d6','#8a92bd','#6a739f','#4c5480','#d6daf2'], C2=['#b3b9de','#8891bf','#5a6394','#454d78','#eceefb'], C3=['#8a93bd','#6c75a4','#4d5685','#3a426b','#b4bbdc'];
-    s+=plisse(rugueux([[-790,1486],[-730,1440],[-676,1408],[-640,1384],[-604,1372],[-560,1360],[-520,1364],[-470,1352],[-430,1358],[-396,1372],[-372,1368],[-340,1392],[-296,1404],[-250,1432],[-200,1452],[-150,1486]]),1500,C1);
-    s+=plisse(rugueux([[600,1486],[660,1446],[706,1420],[742,1392],[770,1368],[800,1352],[836,1346],[872,1356],[896,1380],[930,1388],[962,1408],[1010,1424],[1070,1446],[1150,1486]]),1500,C1);
-    A+=nuage(-560,1424,120,52,8)+nuage(960,1420,110,47,21);
-    /* à gauche de la gorge, un contrefort plus proche (la rivière passe à son pied) */
-    s+=plisse(rugueux([[-170,1486],[-128,1444],[-96,1420],[-70,1402],[-52,1394],[-36,1390],[-22,1398],[-8,1414],[6,1434],[18,1456],[28,1486]],4),1500,C1,{am:6});
-    /* --- le grand massif (le Piton des Neiges vu de Cilaos : énorme, le sommet presque plat) --- */
-    s+=plisse(rugueux([[150,1486],[188,1450],[212,1426],[226,1404],[238,1392],[246,1370],[254,1362],[260,1346],[270,1341],[277,1330],[286,1334],[294,1325],[303,1322],[312,1324],[321,1329],[328,1340],[337,1337],[345,1354],[356,1360],[366,1378],[384,1386],[398,1402],[424,1410],[452,1428],[500,1444],[560,1464],[620,1486]],4),1500,C2,{cx:300,cime:'mt-cime',fil:1});
+    /* tout au fond, derrière le col du Taïbit : le rempart de Mafate, pâle ; la cascade tombe devant */
+    {const S=[[X0,1404]];let y=1404;
+      for(let x=X0;x<X1;){x+=26+rnd()*44;y=Math.max(1390,Math.min(1410,y+(rnd()-.5)*26));const g=Math.abs(x-48);S.push([Math.min(x,X1),g<92?1416:y]);}
+      s+=plisse(S,1500,['#c3d0e2','#b4c4d9','#a6b8d0','#8ea3bf','#e6eef8'],{ev:0,am:5});}
+    /* --- le relief : cinq plans, du bleu lointain des remparts au vert des îlets --- */
+    const TEINTES=[['#93a7bf','#7b90ad','#b3c3d3'],['#7291a3','#58788e','#8facb3'],['#5f8987','#466d72','#7da593'],['#4c8069','#3a6856','#669b75'],['#447a56','#386b49','#568f5a']];
+    CIRQUE.b.forEach(([sil,ombre,clair],i)=>{const [m,o,c]=TEINTES[i];
+      s+=`<path d="${sil}" fill="${m}"/><path d="${ombre}" fill="${o}"/><path d="${clair}" fill="${c}"/>`;
+      /* les Trois Salazes, trois dents de roche sur la crête (trop fines pour les altitudes) */
+      if(i===1)s+=`<path d="M85.8 1430L88.5 1416.2L90.4 1413L91.9 1418.2L94.2 1430ZM94.4 1432L97.4 1416.0L99.4 1412L101.1 1418.4L103.6 1432ZM104.5 1420L107.1 1407.0L108.9 1404L110.3 1408.8L112.5 1420Z" fill="#58788e" stroke="#c5d6dc" stroke-width=".5" stroke-linejoin="round"/>`;
+      if(i===2)s+=`<path d="${sil}" fill="url(#mt-cime)"/><path d="${CIRQUE.ravines}" fill="none" stroke="#2f5058" stroke-width="1.5" stroke-linecap="round" opacity=".3"/><path d="${CIRQUE.bancs}" fill="none" stroke="#2f5058" stroke-width=".9" opacity=".25"/>`;
+      if(i===2)s+=`<ellipse cx="560" cy="1462" rx="420" ry="12" fill="url(#mt-vap)" opacity=".5"/><ellipse cx="-160" cy="1452" rx="300" ry="13" fill="url(#mt-vap)" opacity=".55"/>`;});
+    s+=`<path d="${CIRQUE.cretes}" fill="none" stroke="#e4eeea" stroke-width="1" stroke-linejoin="round" opacity=".5"/>`;
+    A+=nuage(-560,1392,120,52,8)+nuage(960,1398,110,47,21);
     A+=nuage(410,1408,92,44,12);
-    /* --- devant lui, la crête des Trois Salazes (trois dents de roche) --- */
-    s+=plisse(rugueux([[286,1486],[312,1462],[330,1446],[343,1432],[350,1420],[354,1428],[362,1411],[368,1426],[375,1417],[382,1432],[396,1438],[420,1436],[446,1452],[486,1462],[540,1486]],3),1500,C3,{am:5});
-    s+=`<ellipse cx="330" cy="1478" rx="330" ry="15" fill="url(#mt-vap)" opacity=".7"/>`;
     A+=nuage(30,1426,74,56,30);
     /* des pailles-en-queue tournent devant la paroi */
     const paille=(x,y,e,dur,ret)=>`<g${an('mt-orbe',dur,ret)}><g transform="translate(${x} ${y}) scale(${e})">${oiseauPaille(3.4,ret%3.4)}</g></g>`;
@@ -1166,33 +1316,35 @@ function decorMontee(){
       `<g id="mt-piton2"><path d="M-42 0C-36-16-31-34-21-48C-15-58-7-62 0-70C4-75 10-74 13-68C17-58 16-50 22-40C30-26 37-12 45 0Z" fill="#427f4d"/><path d="M6-73C10-74 12-70 13-68C17-58 16-50 22-40C30-26 37-12 45 0H15C11-22 14-48 6-73Z" fill="#2e6542"/><path d="M-42 0C-36-16-31-34-21-48C-15-58-7-62 0-70C2-72.4 4-73.6 6-73C-2-64-10-52-16-38C-22-24-28-10-29 0Z" fill="#5a9c59"/><path d="M-8-52q-3 16-3 30M2-62q2 18 0 40M-22-34q-2 12-2 22M24-30q2 12 1 20" fill="none" stroke="#214f33" stroke-width="1.2" stroke-linecap="round" opacity=".45"/></g>`;
     const yc=(x,y,a,l)=>y-a*(.5+.5*Math.sin(x/l+1.3))-a*.3*Math.sin(x/(l*.37)+.4);
     const colline=(y,a,l,fill)=>{let d=`M${X0} ${n(yc(X0,y,a,l))}`;for(let x=X0+25;x<=X1;x+=25)d+=`L${x} ${n(yc(x,y,a,l))}`;return `<path d="${d}L${X1} 1562L${X0} 1562Z" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>`;};
+    /* les cryptomérias de Cilaos, par bouquets sur les premières pentes */
     let sap='';
-    for(let x=X0+20;x<X1;x+=30+rnd()*70)sap+=`<use href="#mt-sapins" transform="translate(${n(x)} ${n(yc(x,1490,18,52)+1)}) scale(${n(.8+rnd()*.5)})"/>`;
-    s+=`<g fill="#335f55">${sap}</g>`+colline(1490,18,52,'#3b6b5d');
+    for(let x=X0+20;x<X1;x+=22+rnd()*64)sap+=`<use href="#mt-sapins" transform="translate(${n(x)} ${n(1522-rnd()*13)}) scale(${n(.5+rnd()*.35)})"/>`;
+    s+=`<rect x="${X0}" y="1522" width="${W}" height="30" fill="#3f7650"/><g fill="#2d5f46">${sap}</g>`;
     const piton=(k,x,yb,e,m=1)=>`<use href="#mt-piton${k}" transform="translate(${x} ${yb}) scale(${n(e*m)} ${e})"/>`;
-    s+=piton(2,-700,1548,.9)+piton(1,-640,1552,1.1)+piton(1,-420,1546,.8,-1)+piton(2,-356,1550,1.16)+piton(1,-150,1550,.74)+piton(2,348,1548,.7,-1)+piton(1,386,1552,1.08)+piton(2,596,1548,1.1)+piton(1,656,1552,.8,-1)+piton(1,838,1548,.9)+piton(2,900,1552,1.2,-1)+piton(1,1090,1550,1);
-    s+=`<ellipse cx="-300" cy="1512" rx="260" ry="10" fill="url(#mt-vap)" opacity=".45"/><ellipse cx="760" cy="1510" rx="280" ry="10" fill="url(#mt-vap)" opacity=".45"/>`;
+    /* La Chapelle (Gwenael, 18/12/2026 : « à Cilaos, ça s'appelle La Chapelle, c'est très connu ») : la gorge du Bras Rouge,
+       deux immenses parois qui se touchent presque, une fente de lumière en haut, la rivière en bas.
+       Refaite le 23/12/2026 (Gwenael : « une montagne verte qui est coupée, c'est brutal, dans le coin où il y a la
+       cathédrale ») : c'était un rectangle posé devant un piton vert. C'est maintenant un éperon plissé comme le massif,
+       qui descend des Salazes et s'enfonce dans la forêt des deux côtés ; plus aucun piton derrière. */
+    s+=`<g transform="translate(76 306.800) scale(.8)">`+plisse(rugueux([[262,1522],[290,1506],[312,1490],[330,1470],[343,1460],[352,1448],[361,1451],[368,1441],[376,1443],[383,1443],[391,1437],[399,1446],[412,1444],[428,1460],[452,1466],[476,1486],[508,1500],[548,1522]],3),1545,['#5f9763','#4a7f5a','#3a6b4c','#2c5a40','#b7d3bd'],{am:5});
+    /* la roche à nu, de chaque côté de la fente */
+    s+=`<path d="M376 1443L368 1441L361 1451L356 1462L359 1476L352 1492L355 1508L348 1534H374L376.500 1480Z" fill="#7d958f"/><path d="M383 1443L391 1437L399 1446L402 1462L397 1478L405 1494L401 1510L410 1534H388L385 1480Z" fill="#5a746f"/><path d="M361 1451L368 1441L370 1470L364 1500L362 1534H348L355 1508L352 1492L359 1476L356 1462Z" fill="#94aba4"/>`;
+    {const c0=`M376.400 1442.400Q379 1444 383.800 1442.200L382.600 1460L384.600 1478L388.500 1506L390 1534H371L373.500 1506L376.500 1480L375.600 1460Z`;
+      s+=`<path d="${c0}" fill="#1c1a2c"/><path d="M371 1534L373.500 1506L376.500 1480L375.600 1460L376.400 1442.400L371 1447L368 1480L362 1534Z" fill="#8fa6a0" opacity=".8"/><path d="M378.600 1443.400h2.600l-.5 22l.5 14h-1.700l.3-14Z" fill="#fff6dc" opacity=".92"/>`+
+        `<path d="M379.500 1489Q379 1500 378 1508Q376 1518 372 1534H387Q382 1520 381.600 1508Q381.500 1498 380.700 1489Z" fill="#bfe6f4"/>`;
+      let plis='',clairs='';const qp=tirage(88);
+      for(let k=0;k<8;k++){const u=k<4?355+k*4.6:389+(k-4)*4,h=1452+qp()*12,l=(1526-h)*(.45+qp()*.4),d=(u-380)*.12,t=`M${n(u)} ${n(h)}q${n(d*.4+qp()*3-1.5)} ${n(l*.5)} ${n(d)} ${n(l)}`;if(k%3===1)clairs+=t;else plis+=t;}
+      s+=`<path d="${plis}" fill="none" stroke="#2c4a45" stroke-width="1.6" stroke-linecap="round" opacity=".5"/><path d="${clairs}" fill="none" stroke="#c3d6cc" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>`;
+      let verts='';const q=tirage(61);
+      for(const [x,y,r] of [[354,1451,4.400],[367,1444,3.800],[391,1441,3.800],[400,1448,4],[358,1478,3],[362,1464,2.400],[354,1500,3.400],[398,1480,3],[403,1500,3.200],[394,1464,2.200],[366,1490,2.200]])verts+=`M${x-r} ${y+1}a${r} ${n(r*.72)} 0 0 1 ${2*r} 0q${-r} ${n(r*(.4+q()*.4))} ${-2*r} 0Z`;
+      s+=`<path d="${verts}" fill="#3f7f55"/>`;
+      let pied='';for(let x=296;x<492;x+=11+q()*6){const d=Math.abs(x-390)/96;pied+=`<use href="#mt-sapins" transform="translate(${n(x)} ${n(1531-d*16+q()*3)}) scale(${n(.6+q()*.35)})"/>`;}
+      s+=`<g fill="#2f5f50">${pied}</g><ellipse cx="392" cy="1524" rx="104" ry="8" fill="url(#mt-vap)" opacity=".5"/></g>`;}
     s+=colline(1530,13,37,'#3f7650');
     /* la rivière qui descend de la cascade, par la gorge */
     {const r=lisse([[50,1407,1.6],[44,1424,1.8],[53,1440,2],[41,1457,2.2],[31,1474,2.4],[13,1492,2.7],[-9,1512,3],[-38,1536,3.4],[-64,1558,3.8]],3);
-      s+=`<path d="${ruban(r,1.7)}" fill="#7f95b9" opacity=".6"/><path d="${ruban(r)}" fill="#c9e9f5"/>`;
+      s+=`<path d="${ruban(r,1.7)}" fill="#7f95b9" opacity=".6"/><path d="${ruban(r)}" fill="#9fd6ec"/><path d="M${r.map(P).join('L')}" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 10"${an('mt-file',1.5,0,';--pas:-16px')}/>`;
       A=`<path d="${r.filter((p,i)=>i%3==1&&p[1]<1532).map(p=>`M${P(p)}l-1.6 2.6`).join('')}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"${an('a-lueur',3.6,1)}/>`+A;}
-    s+=piton(2,44,1556,.62,-1)+piton(1,84,1558,.44);
-    /* La Chapelle (Gwenael, 18/12/2026 : « à Cilaos, ça s'appelle La Chapelle, c'est très connu ») :
-       la gorge du Bras Rouge, où deux immenses parois de basalte gris, striées de coulures, se
-       resserrent jusqu'à se toucher presque ; une fente de lumière en haut, la rivière qui en
-       sort entre de gros galets. Posée à droite, au pied des Trois Salazes, loin de la cascade
-       (Gwenael : pas « juste derrière » elle). */
-    {/* (une falaise taillée au pied du massif, dans les mêmes tons, et la fente de la gorge au milieu) */
-      const haut=x=>1446+4*Math.sin(x*.21)+3*Math.sin(x*.07+1);
-      let bord=`M328 1494`;for(let x=328;x<=432;x+=4)bord+=`L${x} ${n(haut(x))}`;bord+='L432 1494Z';
-      let stries='';for(let x=334;x<430;x+=5+((x*7)%5))if(Math.abs(x-380)>7)stries+=`M${x} ${n(haut(x)+4)}q${(x%3)-1} 18 ${(x%5)-2} ${n(1490-haut(x))}`;
-      s+=`<path d="${bord}" fill="#5a6394"/><path d="M328 1494L328 ${n(haut(328))}L366 ${n(haut(366))}L370 1494Z" fill="#6c75a4"/>`+
-        `<path d="${stries}" fill="none" stroke="#3a426b" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`+
-        /* la fente : deux parois qui se touchent presque, la lumière tout en haut, l'eau qui sort en bas */
-        `<path d="M377.6 ${n(haut(378))}H382.4L386 1494H374Z" fill="#1c1a2c"/><path d="M379.2 ${n(haut(379))}H380.8L381.2 1462H378.8Z" fill="#fff6dc" opacity=".9"/>`+
-        `<path d="M375 1491q5-3 10 0" fill="none" stroke="#bfe6f4" stroke-width="2.2" stroke-linecap="round"/>`+
-        `<path d="${[...Array(14)].map((_,i)=>{const x=330+i*7.4;return Math.abs(x-380)<5?'':`M${n(x-4)} ${n(haut(x)+1)}a4 3 0 0 1 8 0Z`;}).join('')}" fill="#3f8a4a"/>`;}
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`;
     /* Gwenael (23/12/2026) : à Cilaos, des cases plus créoles (celles de Mafate restent en tôle,
@@ -1209,14 +1361,21 @@ function decorMontee(){
     const boule=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2f6a38"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${n(r*.5)}" fill="#45884a"/>`;
     /* les carreaux de lentilles, la culture de Cilaos (Gwenael, 23/12/2026) : des touffes basses en rangs,
        qui filent vers le fond ; a, b = coins du fond, c, d = coins de devant */
-    const lentilles=(a,b,c,d,rangs)=>{
+    /* (Gwenael, 23/12/2026 au soir : « ce serait bien qu'ils varient, les champs de lentilles ») : chaque carreau en est à un
+       autre moment de l'année, et ils changent lentement (2 minutes) : jeune et vert, mûr et doré, puis moissonné, les
+       bottes en tas qui sèchent. `ret` = où il en est au départ. */
+    const lentilles=(a,b,c,d,rangs,ret)=>{
       const pt=(u,v)=>[a[0]+(b[0]-a[0])*u+((d[0]-a[0])*(1-u)+(c[0]-b[0])*u)*v,a[1]+(b[1]-a[1])*u+((d[1]-a[1])*(1-u)+(c[1]-b[1])*u)*v];
       let r=`<path d="M${a}L${b}L${c}L${d}Z" fill="#a98a5c" stroke="#7d6a45" stroke-width=".5" stroke-linejoin="round"/>`;
-      for(let i=0;i<8;i++){const v=((i+.6)/8)**1.35,w=.9+v*.9;let o='',h='';
+      const semis=(f,g)=>{let t='';for(let i=0;i<8;i++){const v=((i+.6)/8)**1.35,w=.9+v*.9;let o='',h='';
         for(let k=0;k<rangs;k++){const [x,y]=pt((k+.5)/rangs,v);o+=`M${n(x)} ${n(y)}h.01`;h+=`M${n(x-w*.2)} ${n(y-w*.3)}h.01`;}
-        r+=`<path d="${o}" stroke="#4f8a3a" stroke-width="${n(w*1.5)}" stroke-linecap="round"/><path d="${h}" stroke="#9ccb5a" stroke-width="${n(w*.8)}" stroke-linecap="round"/>`;}
-      return r;};
-    s+=lentilles([331,1518.5],[356,1518],[371,1530],[333,1531.5],10)+lentilles([283,1529],[309,1529],[316,1537],[279,1537],10);
+        t+=`<path d="${o}" stroke="${f}" stroke-width="${n(w*1.5)}" stroke-linecap="round"/><path d="${h}" stroke="${g}" stroke-width="${n(w*.8)}" stroke-linecap="round"/>`;}return t;};
+      let bottes='';for(const [u,v] of [[.16,.3],[.5,.24],[.82,.34],[.3,.72],[.68,.78]]){const [x,y]=pt(u,v),w=1.500+v*1.200;bottes+=`<path d="M${n(x-w)} ${n(y+w*.5)}Q${n(x-w*.7)} ${n(y-w)} ${n(x)} ${n(y-w*1.200)}Q${n(x+w*.7)} ${n(y-w)} ${n(x+w)} ${n(y+w*.5)}Z" fill="#d9b25a" stroke="#8a6a2a" stroke-width=".4"/>`;}
+      return r+`<g${an('mt-lent-c',120,ret)}${ret===80?'':' opacity="0"'}>${bottes}</g><g${an('mt-lent-b',120,ret)}${ret===45?'':' opacity="0"'}>${semis('#b8923a','#e6cc6a')}</g><g${an('mt-lent-a',120,ret)}${ret===5?'':' opacity="0"'}>${semis('#4f8a3a','#9ccb5a')}</g>`;};
+    s+=lentilles([331,1518.5],[355.5,1518],[362,1523.6],[332,1524.4],10,5)+lentilles([332.2,1526],[363.6,1525.200],[371,1531.200],[333,1532.400],10,45)+lentilles([283,1529],[309,1529],[316,1537],[279,1537],10,80);
+    /* à trouver, en zoomant beaucoup : un grimpeur chauve et barbu, sa corde en bandoulière, qui dit bonjour au pied des pitons
+       (Gwenael, 23/12/2026 ; à la place du solitaire) */
+    s+=boule(214,1532.400,3)+`<g transform="translate(205 1534) scale(.2)" stroke-linecap="round" stroke-linejoin="round"><path d="M-1.300-6V-.6M1.300-6V-.6" stroke="#35507a" stroke-width="2.100"/><path d="M-2 0h1.400M1 0h1.400" stroke="#2a1a16" stroke-width="1.200"/><path d="M-2.600-11.800L-4.600-7.600" stroke="#e9b58c" stroke-width="1.400"/><path d="M2.400-11.800L5.400-14L5-17.600"${an('mt-hoche',3.4,0)} fill="none" stroke="#e9b58c" stroke-width="1.400"/><path d="M-2.900-12.200Q0-13.400 2.900-12.200L2.500-5.400H-2.500Z" fill="#ff8a2a" stroke="#3a1d12" stroke-width=".5"/><path d="M-2.600-12Q1.600-9.400 2.400-6" fill="none" stroke="#2fd0c0" stroke-width="1.200"/><circle cy="-16" r="3.100" fill="#e9b58c" stroke="#3a1d12" stroke-width=".4"/><path d="M-3.100-16.200Q-3.300-11.400 0-11.200Q3.300-11.400 3.100-16.200Q2-14.700 0-14.900Q-2-14.700-3.100-16.200Z" fill="#5a3420"/><path d="M-1-13.700Q0-13 1-13.700" fill="none" stroke="#fff" stroke-width=".6"/><circle cx="-1.200" cy="-16.300" r=".45" fill="#1d1317"/><circle cx="1.200" cy="-16.300" r=".45" fill="#1d1317"/><path d="M-1.400-18.300Q-.6-18.800.2-18.600" fill="none" stroke="#fff" stroke-width=".6" opacity=".8"/></g>`+boule(197,1534,2.600);
     /* Gwenael (18/12) : pas d'édifice religieux sur la carte : le village
        n'a que ses petites cases, de part et d'autre de la rue. */
     s+=boule(243,1513.6,3.8)+boule(334,1511.6,4.4)+boule(379,1521,5.4);
@@ -1436,8 +1595,9 @@ function decorMontee(){
        bloc « films ». Tout est dessiné ici, devant le champ ; la vraie frange (`inverse`) se cache pendant ce temps. */
     const film=nom=>`class="anim mt-film" style="animation-name:mt-${nom}"`;
     const coupeur=(k,chemise,peau)=>`<g ${film('coupeur'+k)} opacity="0"><g ${film('coupeur'+k+'r')}><g transform="scale(.86)" stroke-linecap="round" stroke-linejoin="round">`+
-      /* debout, il marche */
-      `<g ${film('marche'+k)}><g fill="none" stroke="#3d4a63" stroke-width="2.2"><path d="M-.4-7L-2.6-.6"${an('mt-jambes',3.2,0)}/><path d="M.4-7L2.4-.6"${an('mt-jambes',3.2,1.6)}/></g>`+
+      /* debout, il marche : chaque jambe se balance depuis la hanche (Gwenael, 23/12 : « leurs jambes s'effacent, s'affichent » ;
+         elles clignotaient ensemble) */
+      `<g ${film('marche'+k)}><g fill="none" stroke="#3d4a63" stroke-width="2.2"><path d="M0-7V-.6"${an('mt-pas',1.5,0)}/><path d="M0-7V-.6"${an('mt-pas',1.5,.75)}/></g>`+
         `<path d="M-2.6-14.4Q0-15.6 2.6-14.4L2.2-6.4H-2.2Z" fill="${chemise}" stroke="#3a1d12" stroke-width=".6"/><path d="M1.2-13L2.8-9L4-7.6" fill="none" stroke="${chemise}" stroke-width="1.8"/><circle cx="4.2" cy="-7.2" r=".9" fill="${peau}"/>`+
         `<circle cy="-17" r="2.2" fill="${peau}"/><path d="M-4.4-17.8Q0-19 4.4-17.8L2-18.6Q1.8-21 0-21T-2-18.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".5"/></g>`+
       /* penché, il coupe au ras du sol */
@@ -1472,7 +1632,7 @@ function decorMontee(){
     plusDefs+=`<g id="mt-liane"><path d="M0 0q5-3 10-.4q5 2.6 10-.2q4-2 8 .4" fill="none" stroke="#5f9a48" stroke-width="1.3" stroke-linecap="round"/>
       <g fill="#6fae52"><ellipse cx="4" cy="-2.4" rx="2.4" ry="1.7"/><ellipse cx="12" cy="1.6" rx="2.4" ry="1.7"/><ellipse cx="19" cy="-2" rx="2.4" ry="1.7"/><ellipse cx="26" cy="1.6" rx="2.2" ry="1.6"/></g>
       <circle cx="8.6" cy="-1.4" r="1.9" fill="#c07ad6"/><circle cx="8.6" cy="-1.4" r=".7" fill="#f6dcff"/><circle cx="22.6" cy=".6" r="1.9" fill="#c07ad6"/><circle cx="22.6" cy=".6" r=".7" fill="#f6dcff"/></g>`;
-    for(const [x,y,m] of [[70,1826,1],[262,1834,-1],[356,1810,1],[-96,1822,1],[-250,1830,-1],[-420,1816,1],[-610,1828,-1],[520,1824,1],[690,1814,-1],[880,1830,1],[1060,1818,-1]])
+    for(const [x,y,m] of [[76,1812,1],[214,1816,-1],[356,1810,1],[-96,1822,1],[-250,1830,-1],[-420,1816,1],[-610,1828,-1],[520,1824,1],[690,1814,-1],[880,1830,1],[1060,1818,-1]])
       s+=`<use href="#mt-liane" transform="translate(${x} ${y}) scale(${m} 1)"/>`;
     /* Gwenael (18/12) : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au
        bord, à la liaison entre les champs de canne et la plage ». Les filaos de la plage sont
@@ -1495,7 +1655,7 @@ function decorMontee(){
     const assis=(x,y,mail,peau,m=1)=>`<g transform="translate(${x} ${y}) scale(${m} 1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-.6-1L3.4-3.4L5.4 .2" fill="none" stroke="${peau}" stroke-width="1.5"/><path d="M-1.4-6L-1-1.4" stroke="${mail}" stroke-width="3"/><path d="M-1.2-5.8L-3.6-.4" stroke="${peau}" stroke-width="1.1"/><circle cx="-1.2" cy="-9" r="1.8" fill="${peau}"/><path d="M-4-9.4Q-1.2-10.4 2-9.2L-.2-9.8Q-.2-11.4-1.4-11.4T-2.8-9.9Z" fill="#fff" stroke="#8a6a3a" stroke-width=".3"/></g>`;
     const chateau=(x,y)=>`<path d="M${x-6} ${y}l1-4h2v-1.6h1.6v1.6h2.4v-1.6h1.6v1.6h2l1 4Z" fill="#dcc283" stroke="#a88a4e" stroke-width=".5" stroke-linejoin="round"/><path d="M${x+.2} ${y-5.4}v-3.4l2.6 1-2.6 1" fill="#ff5a4d" stroke="#5a4230" stroke-width=".4"/>`;
     const enfant=(x,y,c,p)=>`<g transform="translate(${x} ${y})" stroke-linecap="round"><path d="M-1.4 0L1.8-1.4L-.2-2" fill="none" stroke="${p}" stroke-width="1.2"/><path d="M-.8-2.2L-.2-4.8" stroke="${c}" stroke-width="2.4"/><path d="M0-4.4L-3.4-2.4" stroke="${p}" stroke-width=".9"/><circle cy="-6.6" r="1.5" fill="${p}"/><path d="M-1.5-7a1.5 1.5 0 0 1 3 0Z" fill="#ffd23a"/></g>`;
-    for(const [x,y,a,b,k] of [[60,1834,'#ff5a4d','#fff7ea',0],[236,1828,'#2f9fd0','#fff7ea',1],[312,1836,'#ffc531','#ff7a3c',2],[-40,1832,'#39a85a','#fff7ea',1],[-210,1834,'#ff7ab0','#fff7ea',0],[-330,1832,'#2f9fd0','#ffd23a',2],[-520,1834,'#ff5a4d','#fff7ea',1],[-700,1832,'#ffc531','#fff7ea',0],[450,1834,'#7a5ac8','#fff7ea',0],[590,1832,'#ff5a4d','#ffd23a',1],[760,1834,'#39a85a','#fff7ea',2],[910,1832,'#2f9fd0','#fff7ea',0],[1090,1834,'#ff7ab0','#fff7ea',1]]){
+    for(const [x,y,a,b,k] of [[60,1834,'#ff5a4d','#fff7ea',0],[236,1828,'#2f9fd0','#fff7ea',1],[326,1826,'#ffc531','#ff7a3c',2],[-40,1832,'#39a85a','#fff7ea',1],[-210,1834,'#ff7ab0','#fff7ea',0],[-330,1827,'#2f9fd0','#ffd23a',2],[-520,1834,'#ff5a4d','#fff7ea',1],[-700,1832,'#ffc531','#fff7ea',0],[450,1834,'#7a5ac8','#fff7ea',0],[590,1832,'#ff5a4d','#ffd23a',1],[760,1827,'#39a85a','#fff7ea',2],[910,1832,'#2f9fd0','#fff7ea',0],[1090,1834,'#ff7ab0','#fff7ea',1]]){
       s+=parasol(x,y,a,b)+(k===0?bronze(x+14,y+2.6,'#5ab4e0','#ff5a8c','#c98d5e')+assis(x-9,y+2,'#2f7fd0','#8a5a3a'):k===1?bronze(x-15,y+2.4,'#ffd23a','#7a4ab8','#5e3a24',-1)+bronze(x+15,y+3.4,'#ff8a5c','#2f5fa8','#e9b58c'):assis(x+9,y+2.4,'#ff5a4d','#e9b58c',-1)+chateau(x+22,y+4)+enfant(x+30,y+4.4,'#39a85a','#8a5a3a'));}
     /* --- le lagon : eau turquoise, fonds sombres, patates de corail, reflets --- */
     s+=`<path d="${rivage} L${X1} 2080 L${X0} 2080Z" fill="url(#mt-lagon)"/>`;
@@ -1519,8 +1679,32 @@ function decorMontee(){
       (k%3===2?`<path d="M-7 .4Q-2-1.8 3.4 .2" fill="none" stroke="${mail}" stroke-width="2" stroke-linecap="round"/><circle cx="4.6" cy="-.4" r="1.8" fill="${p}"/><path d="M5.8 .2h1.4M3.6-1.6L2.8-4.6" stroke="#ff8a2a" stroke-width=".9" stroke-linecap="round"/>`:
       `<path d="M-3 .8Q-2.6-2.4 0-2.6Q2.6-2.4 3 .8Z" fill="${k%3?mail:p}"/><path d="M-2.4-1.4L-5.6 ${k%3?-4.6:.2}M2.4-1.4L5.6 .2" stroke="${p}" stroke-width="1.2" stroke-linecap="round"/><circle cy="-4.6" r="1.9" fill="${p}"/><path d="M-1.9-4.9a1.9 1.9 0 0 1 3.8 0Z" fill="#2b2230"/>`+(k%3===1?`<ellipse cy=".4" rx="4.6" ry="1.7" fill="none" stroke="#ff5a8c" stroke-width="1.6"/>`:''))+'</g></g>';
     const BAIN=['',''];                       /* deux groupes seulement : deux calques */
-    [[84,1866],[222,1862],[240,1868],[338,1864],[-60,1864],[-230,1868],[-480,1864],[470,1866],[640,1864],[840,1868],[1030,1864]].forEach(([x,y],k)=>{BAIN[k%2]+=baigneur(x,y,['#c98d5e','#8a5a3a','#e9b58c','#5e3a24'][k%4],['#ff5a4d','#2f7fd0','#7a4ab8'][k%3],k);});
+    [[84,1866],[222,1862],[392,1862],[-60,1864],[-230,1868],[-480,1864],[470,1866],[640,1864],[840,1868],[1030,1864]].forEach(([x,y],k)=>{BAIN[k%2]+=baigneur(x,y,['#c98d5e','#8a5a3a','#e9b58c','#5e3a24'][k%4],['#ff5a4d','#2f7fd0','#7a4ab8'][k%3],k);});
+    /* (Gwenael, 23/12/2026 : « des petites histoires, des gens qui nagent ») un nageur fait des longueurs, en crawl */
+    for(const [x,cl,ret] of [[232,'',4],[-420,' aile',20],[560,' aile',33]])s+=`<g transform="translate(${x} 1859)"><g${an('mt-nage',52,ret,'',cl)}><g${an('mt-nage-r',52,ret,'',cl)}><path d="M-13 1.4q-4-1.400-8 .4M-12 2.800q-5 0-8 1.400" fill="none" stroke="#f4ffff" stroke-width="1.100" stroke-linecap="round"/><g transform="translate(1 -.6)"><g${an('mt-crawl',2.2,0,'',cl)}><path d="M0 0L5.600-1.200" stroke="#c98d5e" stroke-width="1.500" stroke-linecap="round"/></g></g><path d="M-10 .8Q-4-1.400 2 0" fill="none" stroke="#c98d5e" stroke-width="2.200" stroke-linecap="round"/><path d="M-6.400-.2L-3.600-.5" stroke="#e0324b" stroke-width="2.400" stroke-linecap="round"/><circle cx="4" cy="-.9" r="1.900" fill="#c98d5e"/><path d="M2.200-1.300a1.900 1.900 0 0 1 3.700-.2Z" fill="#ffd23a"/></g></g></g>`;
     s+=BAIN.map((d,i)=>`<g${an('mt-houle',[4.4,5.2][i],i*2)}>${d}</g>`).join('');
+    /* LES PETITES HISTOIRES DE LA PLAGE (Gwenael, 23/12/2026 : « ils installent leurs serviettes », « du paddle »).
+       1. Un couple descend du bois de filaos, déroule sa serviette ; l'un bronze, l'autre court se baigner, puis ils
+       rangent tout et repartent (70 s). */
+    const baigneur2=(c,p,h,cl)=>`${jambes(p,1.5,1.4,0,cl,[h?'pb':'pa',70])}<path d="M-2.200-12.200H2.200L1.900-7H-1.900Z" fill="${h?p:c}"/><path d="M-2-7.600H2V-4.800H-2Z" fill="${c}"/><path d="M-2-11.600L-3.600-7M2-11.600L3.600-7.200" stroke="${p}" stroke-width="1.100" stroke-linecap="round"/><circle cy="-14.400" r="2.200" fill="${p}"/><path d="M-2.300-14.600a2.300 2.300 0 0 1 4.600 0Z" fill="#2a1a16"/>`;
+    const plage=(x,y,serv,ca,cb,pa,pb,cl)=>{const A=(m,o=0)=>`${an(m,70,0,'',cl)}${o?'':' opacity="0"'}`;
+      return `<g transform="translate(${x} ${y})"><g transform="translate(-10 0)"><g${A('mt-serv')}><path d="M0 1.800L2-1.200H20L18 1.800Z" fill="${serv}" stroke="#3a1d12" stroke-width=".4"/><path d="M4.400 1.800l2-3M14 1.800l2-3" stroke="#fff" stroke-width="1"/></g></g>`+
+        `<g${A('mt-allonge')}><path d="M-4-1.200H6.600M3-1.400L5-3.600L7.200-1" fill="none" stroke="${pa}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3.600-1.400H1.200" stroke="${ca}" stroke-width="2.200" stroke-linecap="round"/><circle cx="-6.400" cy="-1.900" r="1.700" fill="${pa}"/><path d="M-8-2.200a1.700 1.700 0 0 1 2.600-1.300Z" fill="#2a1a16"/></g>`+
+        `<g${A('mt-pa')}><g transform="scale(.82)">${baigneur2(ca,pa,0,cl)}<path d="M3.400-8.400L8-9.400" stroke="${serv}" stroke-width="2.800" stroke-linecap="round"${an('mt-roul',70,0,'',cl)}/></g></g><g${A('mt-pb')}><g transform="scale(.86)">${baigneur2(cb,pb,1,cl)}</g></g></g>`;};
+    const plongeon=(x,y,p,cl)=>{const A=m=>`${an(m,70,0,'',cl)} opacity="0"`;return `<g transform="translate(${x+24} ${y+24})"><g${A('mt-plouf')}><path d="M-6 1Q-5-5-2.600-1.600Q0-8 2.600-1.600Q5-5 6 1Z" fill="#fff"/></g><g${A('mt-tete')}><ellipse cy="1" rx="5.400" ry="1.300" fill="#f4ffff" opacity=".7"/><path d="M-2.600.8Q-2.200-1.800 0-2Q2.200-1.800 2.600.8Z" fill="${p}"/><circle cy="-3.800" r="1.900" fill="${p}"/><path d="M-1.900-4a1.900 1.900 0 0 1 3.800 0Z" fill="#2a1a16"/></g></g>`;};
+    s+=evt('serviette',70,plage(272,1832,'#ff8a5c','#2fb3b0','#e0324b','#c98d5e','#8a5a3a','')+plongeon(272,1832,'#8a5a3a','')+plage(-262,1833,'#5ab4e0','#ec5f9e','#ffd23a','#e9b58c','#5e3a24',' aile')+plongeon(-262,1833,'#5e3a24',' aile')+plage(660,1831,'#ffd23a','#7a4ab8','#2f7fd0','#8a5a3a','#e9b58c',' aile')+plongeon(660,1831,'#e9b58c',' aile'),' cache');
+    /* 2. Le paddle : bien droit, puis il vacille, tombe à l'eau, remonte et repart l'air de rien (64 s) */
+    const paddle=(x,c,p,cl)=>{const A=(m,o=1)=>`${an(m,64,0,'',cl)}${o?'':' opacity="0"'}`;
+      return `<g transform="translate(${x} 1975)"><g${A('mt-paddle',0)}><ellipse cx="0" cy="2.600" rx="17" ry="1.800" fill="#0f6f8c" opacity=".35"/><g${an('mt-tangue',3.8,0,'',cl)}><path d="M-15-.4Q0 2.800 14-.6Q17-1.400 17.600-2.400Q12-2-15-1.800Q-16.600-1.200-15-.4Z" fill="#fff" stroke="#3a1d12" stroke-width=".6" stroke-linejoin="round"/><path d="M-13-.6Q0 1.400 14-1.200" fill="none" stroke="${c}" stroke-width="1"/></g>`+
+        `<g transform="translate(0 -1.600)"><g${A('mt-pagaieur')}><path d="M-1-6L-2.600-3.200L-2.200 0M1-6L2.800-3.200L2 0" fill="none" stroke="${p}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2.200-7.200H2.400V-4H-2.200Z" fill="${c}"/><path d="M-2-12.800H2.200L2.200-7H-2Z" fill="${p}"/><circle cx=".4" cy="-15" r="2.200" fill="${p}"/><path d="M-1.900-15.200a2.300 2.300 0 0 1 4.600 0Z" fill="#2a1a16"/><g transform="translate(1 -11)"><g${an('mt-rame',2.6,0,'',cl)}><path d="M2.400-6L4.600 11.600" stroke="#7a5a2a" stroke-width=".9" stroke-linecap="round"/><path d="M4.300 9.600Q2.600 13 4.900 15.600Q7 12.600 5.200 9.400Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".4"/><path d="M0 0L2.600-4.600M0 .6L3.400 1.400" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/></g></g></g></g>`+
+        `<g transform="translate(17 1)"><g${A('mt-gerbeau',0)}><path d="M-10 1.400Q-9-6-5-2Q-3-13 0-4Q3-14 5-2Q9-7 10 1.400Z" fill="#fff" stroke="#bfe6f4" stroke-width=".5"/></g><g${A('mt-surnage',0)}><ellipse cy="1.200" rx="6" ry="1.500" fill="#f4ffff" opacity=".8"/><path d="M-2.200-1.200L-5-5.400M2.200-1.200L5-5" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><circle cy="-2.600" r="2.100" fill="${p}"/><path d="M-2.200-2.800a2.200 2.200 0 0 1 4.400 0Z" fill="#2a1a16"/><path d="M-.8-1.500q.8 .9 1.600 0" fill="none" stroke="#3a1d12" stroke-width=".4"/></g></g>`+
+        `<g${A('mt-regrimpe',0)}><path d="M-5-3L-1.400-2.600L2-5.600L4.600-2.600" fill="none" stroke="${p}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M-2.400-3.400L1-6" stroke="${c}" stroke-width="2.600" stroke-linecap="round"/><circle cx="5" cy="-6.200" r="2.100" fill="${p}"/><path d="M2.900-6.500a2.200 2.200 0 0 1 4.200-.5Z" fill="#2a1a16"/></g></g></g>`;};
+    const surLeau=evt('paddle',64,paddle(0,'#ff5a4d','#8a5a3a','')+paddle(-620,'#2f7fd0','#e9b58c',' aile')+paddle(640,'#39a85a','#c98d5e',' aile'),' cache');
+    /* 3. La famille de tangues (les hérissons de l'île) traverse le chemin à la file ; le dernier traîne, puis court */
+    const tangue=(x,e,r)=>`<g transform="translate(${x} 0) scale(${e})"><g${an('mt-trotte',.7,r)}><path d="M-3 0V-1.400M2.400 0V-1.400" stroke="#4a3624" stroke-width="1"/><path d="M-6-1Q-6-6.400 0-6.600Q5-6.400 7-3.200L9.600-1.600Q7-.6 5-.8Z" fill="#8a6a44" stroke="#3a2818" stroke-width=".5" stroke-linejoin="round"/><path d="M-5-2.400l-1.600-1.400M-4-4l-1.400-2M-2-5.400l-1-2.200M.4-5.800l-.6-2.200M2.800-5.200l0-2.200M-2.400-3l-1.200-1.600M.4-3.400l-.8-1.800M3-3l-.4-1.800" stroke="#f0dfb8" stroke-width=".7" stroke-linecap="round"/><circle cx="6.200" cy="-2.900" r=".5" fill="#111"/><circle cx="9.500" cy="-1.700" r=".6" fill="#2b1a14"/></g></g>`;
+    const tangues=evt('tangues',34,`<g transform="translate(0 1771)"><g${an('mt-tangues',34,0)} opacity="0">${tangue(0,.95,0)}${[-13,-21,-29,-37].map((x,i)=>tangue(x,.46,i*.17)).join('')}<g transform="translate(-46 0)"><g${an('mt-dernier',34,0)}>${tangue(0,.44,.3)}</g></g></g></g>`,' cache');
+    /* à trouver : une bouteille à la mer */
+    s+=`<g transform="translate(262 1914)"><g${an('mt-tangue',4.6,0)}><g transform="rotate(-24) scale(.7)"><path d="M-9-2.600Q-9.600-3-10 0Q-9.600 3-9 2.600H2Q4.600 2.400 6 1.100H9.400V-1.100H6Q4.600-2.400 2-2.600Z" fill="#7fd0a4" stroke="#2b6a50" stroke-width=".7" stroke-linejoin="round" opacity=".95"/><path d="M-7-.9H1V1.100H-7Z" fill="#fff7ea" stroke="#c9a877" stroke-width=".4"/><path d="M-2.500-.9v2" stroke="#e0324b" stroke-width=".8"/><rect x="9.200" y="-1.500" width="2.600" height="3" rx=".5" fill="#b98a5c" stroke="#6b452a" stroke-width=".4"/></g></g><path d="M-7 3q3-1.600 6 0t6 0" fill="none" stroke="#f4ffff" stroke-width="1.200" stroke-linecap="round" opacity=".8"/></g>`;
     /* LES BARQUES (Gwenael, 23/12/2026 : « est-ce que les pêcheurs pourraient avancer, remonter un poisson
        quelque part, disparaître à gauche et réapparaître à droite ? »). Une file de barques espacées de
        707, tirées ensemble : en 80 s elles avancent d'un cran, donc la boucle ne se voit pas. À mi-chemin
@@ -1538,6 +1722,7 @@ function decorMontee(){
       <path d="M-16-3q3 9 9 9h15q6 0 9-9Z" fill="#fff7ea" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M-15-1.2h31.6" stroke="${c}" stroke-width="2.4"/><path d="M-12.4 2.6h26" stroke="#2f7fd0" stroke-width="1.5"/>
       </g></g>`;};
     s+=`<g transform="translate(0 1946)"><g class="anim mt-peche" style="animation-name:mt-barques">${[-816,-109,598,1305,2012].map(x=>barque(x,0,1.05,'#d8434f','#ffd23a')).join('')}</g></g>`;
+    s+=surLeau;
     /* --- le récif et l'océan --- */
     s+=`<path d="M${X0} 1995 C-300 1985 0 2000 200 1990 S800 1985 ${X1} 1995 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-ocean)"/>`;
     let vague='';for(let x=X0-60;x<X1+60;x+=40)vague+='q10-7 20 0t20 0';
@@ -1562,7 +1747,7 @@ function decorMontee(){
       `<path d="M-6-4l4 2l4-2l4 2M-6 4l4-2l4 2l4-2M-2-2v4M2-2v4" fill="none" stroke="#3a3018" stroke-width=".8"/></g></g></g>`;
     /* un paille-en-queue traverse le ciel du lagon */
     const paille=(y,dur,ret)=>`<g transform="translate(${X0-40} ${y})"><g class="anim mt-traverse" style="animation-duration:${dur}s;animation-delay:-${ret}s"><g transform="scale(1.15)">${oiseauPaille(3.2,ret%3.2)}</g></g></g>`;
-    s+=paille(1880,46,6)+paille(1790,61,34);
+    s+=tangues+paille(1880,46,6)+paille(1790,61,34);
     return s;
   };
   const corps=zone('mafate',dessinCiel()+FIL+dessinMafate())+zone('tunnels',dessinTunnels())+zone('marche',dessinMarche())+
@@ -1597,15 +1782,41 @@ function mondeEnCours(){
    pause : un téléphone ne repeint que ce qu'il montre). « Animations : non » coupe tout.
    Le paysage est lourd (des milliers de traits) : le navigateur ne l'analyse qu'UNE fois,
    puis on repose le même nœud à chaque retour sur la carte. */
-let decorNoeud=null, veilleurZones=null;
+let decorNoeud=null, veilleurZones=null, carteDue=false;
+/* le paysage se prépare pendant que le serveur répond */
+function preparerDecor(){
+  if(decorNoeud||!carteDue)return;
+  const d=document.createElement('div');d.innerHTML=`<svg><g class="decor">${decorMontee()}</g></svg>`;
+  decorNoeud=d.querySelector('.decor');
+}
+/* l'élève est connu (ou une carte bloque) : la carte des mondes, tout de suite au bon endroit */
+function carteLibre(){
+  if(carteDue){renderHome();cadrerCarte(false);}
+  leverOuverture();
+}
+/* L'OUVERTURE (Gwenael, 23/12/2026 : « ça commence par sous l'eau, ça remonte, ça fait un écran bizarre pendant que ça
+   charge ; tu mets le soleil ? ») : #ouverture couvre la page dès le premier affichage ; il ne se lève qu'une fois la
+   carte dessinée ET placée. Filet sans JavaScript : soley.css le retire seul au bout de 25 s. */
+function leverOuverture(){
+  const v=document.getElementById('ouverture');
+  if(!v||v.dataset.part||document.documentElement.classList.contains('suivi-attente'))return;
+  v.dataset.part='1';
+  let fait=false;
+  const lever=()=>{if(fait)return;fait=true;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{v.classList.add('fini');setTimeout(()=>v.remove(),320);}));};
+  if(document.readyState==='complete')lever();
+  else{window.addEventListener('load',lever,{once:true});setTimeout(lever,1200);}
+}
 /* ===== LE HASARD DES DÉCORS (Gwenael, 23/12/2026 : « pas tout en même temps, des fois ça se
    déclenche ») : dans chaque monde visible, un tirage au sort lance UNE scène (`.evt`, voir `evt`
-   dans decorMontee) à la fois, puis laisse un vrai moment de calme, de durée irrégulière (15 à 50 s :
-   « pas les uns à la suite des autres »). Une seule scène à la fois sur tout l'écran. Jamais deux fois de suite
+   dans decorMontee) à la fois, puis laisse un vrai moment de calme, de durée irrégulière (6 à 24 s, raccourci
+   le 23/12 au soir : Gwenael ne voyait pas les scènes ; « pas les uns à la suite des autres »). Une seule scène à la fois sur tout l'écran. Jamais deux fois de suite
    la même s'il y en a d'autres. Rien ne tourne hors de l'écran, monde fermé ou onglet caché. */
 const HASARD={etats:{},calme:0,
   /* secondes de repos d'une scène avant de pouvoir revenir (les autres : aucun) */
-  repos:{grimpeurs:[45,110],visite:[30,80],parapente:[25,60],gerbe:[12,30],envol:[15,40],rando:[20,60],'coupe-a':[20,60],'coupe-b':[20,60],fenetres:[20,50]},
+  repos:{grimpeurs:[45,110],parapente:[25,60],envol:[15,40],'coupe-a':[20,60],'coupe-b':[20,60],fenetres:[20,50],
+    /* les scènes drôles restent des surprises */
+    'nuage-tortue':[70,150],poule:[60,140],frousse:[60,140],chapeau:[60,140],chien:[60,140],tangues:[50,120],paddle:[30,80],serviette:[20,60]},
   permis(){return typeof matchMedia==='function'&&!document.hidden&&animationsActives()&&!matchMedia('(prefers-reduced-motion:reduce)').matches;},
   entre([a,b]){return (a+Math.random()*(b-a))*1000;},
   demarrer(id,zone){
@@ -1617,7 +1828,7 @@ const HASARD={etats:{},calme:0,
     zone.parentNode.querySelectorAll('.evt.inverse').forEach(g=>{if(scenes[g.dataset.e])scenes[g.dataset.e].push(g);});
     if(!Object.keys(scenes).length)return;
     const e=this.etats[id]=Object.assign({pretes:{},vues:{}},this.etats[id],{scenes,joue:null,vu:false});
-    e.minuterie=setTimeout(()=>this.tirer(id),this.entre([2,10]));
+    e.minuterie=setTimeout(()=>this.tirer(id),this.entre([1,5]));
   },
   tirer(id){
     const e=this.etats[id];if(!e||!e.scenes)return;
@@ -1625,7 +1836,7 @@ const HASARD={etats:{},calme:0,
     if(!this.permis())return plus(4000);
     /* une seule scène sur tout l'écran, puis du calme partout ; un monde qui vient d'apparaître
        n'attend que la fin de la scène en cours */
-    if(Object.values(this.etats).some(x=>x.joue)||(e.vu&&Date.now()<this.calme))return plus(this.entre([4,14]));
+    if(Object.values(this.etats).some(x=>x.joue)||(e.vu&&Date.now()<this.calme))return plus(this.entre([2,7]));
     e.vu=true;
     const tel=matchMedia('(max-width:640px)').matches,t=Date.now();
     let noms=Object.keys(e.scenes).filter(n=>!(e.pretes[n]>t)&&!(tel&&e.scenes[n][0].classList.contains('large')));
@@ -1638,7 +1849,7 @@ const HASARD={etats:{},calme:0,
       /* la baleine : une de ses quatre places, au hasard (`mt-ailleurs` dure quatre plongeons) */
       g.querySelectorAll('.mt-ailleurs').forEach(q=>{q.style.animationDelay=-d*Math.floor(Math.random()*4)+'s';});});
     e.joue=nom;e.derniere=nom;e.vues[nom]=1;
-    e.minuterie=setTimeout(()=>{this.finir(e);this.calme=Date.now()+this.entre([10,30]);plus(this.entre([15,50]));},d*1000-40);
+    e.minuterie=setTimeout(()=>{this.finir(e);this.calme=Date.now()+this.entre([5,14]);plus(this.entre([6,24]));},d*1000-40);
   },
   finir(e){
     if(!e.joue)return;
@@ -1686,6 +1897,10 @@ function renderHome(){
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
     (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`:'');
   if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
+  /* sous un code, tant que le serveur n'a pas dit où en est l'élève, la carte serait dessinée pour rien :
+     jusqu'à trois fois, 0,4 s chaque fois sur un petit téléphone (23/12/2026). `carteLibre` la dessine. */
+  if(document.documentElement.classList.contains('suivi-attente')){carteDue=true;return;}
+  carteDue=false;
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
   const enCours=mondeEnCours();
@@ -2557,6 +2772,7 @@ function montrerSuiviManquant(){
   if(document.getElementById('suivi-ferme'))return;
   document.documentElement.classList.remove('suivi-attente');
   document.documentElement.classList.add('suivi-eleve');
+  carteLibre();
   const voile=document.createElement('div');
   voile.id='suivi-ferme';
   voile.setAttribute('role','alertdialog');
@@ -2582,3 +2798,10 @@ function montrerSuiviManquant(){
    billet, lecture du serveur, garde « C'est toujours toi ? »). Sans code, rien ne part. */
 if(SUIVI)SUIVI.lancer();
 else if(suiviManquant)montrerSuiviManquant();
+leverOuverture();
+if(carteDue){
+  setTimeout(preparerDecor,0);
+  /* réseau très lent : l'élève peut repartir vers son espace sans attendre */
+  setTimeout(()=>{const b=document.querySelector('#ouverture button'),f=document.getElementById('lien-retour');
+    if(b&&f&&!f.hidden){b.hidden=false;b.addEventListener('click',()=>f.click());}},6000);
+}

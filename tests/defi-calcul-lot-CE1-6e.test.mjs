@@ -34,7 +34,7 @@ const tenter = (cle, g) => {
 // Les longueurs voulues : 2 × les sortes + les rares, 6 au moins.
 const LONGUEURS = {
   // CE1
-  "A3-5": 8, "A3-2": 6, "M1-9": 8, "M8-1": 6, "F8-1": 7, "F8-2": 6,
+  "A3-5": 8, "A3-2": 6, "M1-9": 6, "M8-1": 6, "F8-1": 7, "F8-2": 6,
   // CE2
   "A5-3": 6,
   // CM1
@@ -42,12 +42,13 @@ const LONGUEURS = {
   // CM2
   "A3-4": 8, "M3-3": 6, "M12-2": 6, "D1-3": 8, "D3-3": 6, "D4-2": 7, "D5-1": 6, "F9-3": 8, "F3-3": 6, "F4-2": 6, "C4-1": 8,
   // 6e
-  "D5-2": 6, "D7-3": 8, "D2-4": 6, "D10-1": 6, "D14-1": 6, "M11-3": 7, "F11-2": 6, "F10-1": 6,
+  "D5-2": 6, "D7-3": 7, "D2-4": 6, "D10-1": 6, "D14-1": 6, "M11-3": 7, "F11-2": 6, "F10-1": 6,
   // (Une sorte parfois ratée en entier : la même longueur.)
   "A4-3": 6, "A11-1": 6, "A5-5": 6, "A6-1": 6, "M4-1": 6, "M4-2": 6, "M3-1": 6, "A3-3": 6, "A7-3": 6, "D11-1": 6
 };
 const RARES = {
   "F8-1": ["deux fois la même"], "M11-1": ["le reste nul"], "M11-2": ["le reste nul"], "F5-1": ["1 + □/b"],
+  "D7-3": ["d’un entier"], /* (lot « faisable de tête », 23/12 : deux échanges, une fois) */
   "D5-1": ["à 1"], "D5-2": ["à 1"], "M11-3": ["la division tombe juste"], "F11-2": ["b × a/b"]
 };
 const GROUPES = {

@@ -132,6 +132,9 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // reprises, mêmes longueurs.)
 // (Lot « les étoiles qui manquent », 23/12 : A1-3, « 13 − □ = 7 », 8 calculs ; A11-2,
 // « 17 − 2 » : empreintes reprises.)
+// (Lot « faisable de tête », 23/12 : neuf étoiles ont de plus petits nombres —
+// A3-2, M1-9, M8-3, M9-1, M11-3, M12-3, M13-2, C4-2, D7-3 — : empreintes
+// reprises ; M1-9 passe de 8 à 6 calculs, D7-3 de 8 à 7.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {

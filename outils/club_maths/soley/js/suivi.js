@@ -78,6 +78,7 @@
   //                   échangé, fusion avec le serveur, import, déconnexion,
   //                   victoire rangée par un autre onglet) ;
   //   surRepere()   — le jeu redessine ce qui dépend de l'état du suivi ;
+  //   surLibre()    — la page n'attend plus l'élève : le jeu dessine la carte ;
   //   nettoyer(save) — la règle de relecture de « soley-save-v5 » du jeu
   //                   (propreSauvegarde d'engine.js) : la question de l'import
   //                   compte et importe ce que le jeu lui-même lirait.
@@ -92,6 +93,7 @@
     const fenetre = o.fenetre || (typeof window !== "undefined" ? window : null);
     const doc = o.document || (typeof document !== "undefined" ? document : null);
     const surParcours = typeof o.surParcours === "function" ? o.surParcours : () => {};
+    const surLibre = typeof o.surLibre === "function" ? o.surLibre : () => {};
     const surRepere = typeof o.surRepere === "function" ? o.surRepere : () => {};
     const nettoyer = typeof o.nettoyer === "function" ? o.nettoyer : null;
     const stockageLocal = () => {
@@ -798,8 +800,11 @@
     // --------------------------------------------------------------- lancer
     function finAttente() {
       const racineDoc = doc && doc.documentElement;
+      const attendait = enAttente();
       if (racineDoc && racineDoc.classList) racineDoc.classList.remove("suivi-attente");
       majInertes();
+      // La carte des mondes n'est dessinée qu'ICI, une seule fois (23/12/2026).
+      if (attendait) { try { surLibre(); } catch (_) {} }
     }
 
     // Le filet : jamais pendant l'échange du billet (point 6), ni pendant la
