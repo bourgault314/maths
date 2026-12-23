@@ -434,7 +434,9 @@ const MESSAGE_PAGE_B2 = "Cette page date d'avant une mise à jour de Ma classe :
 // pour un élève, depuis le « ⋯ » de sa ligne. Les applis qui savent repartir
 // de zéro côté serveur : Défi calcul seulement (son moteur fusionne deux
 // copies en gardant EN BLOC celle dont l'époque est la plus haute).
-const APPLIS_RECOMMENCABLES = ['defi-calcul'];
+// Solèy (demande de Gwenaël, 23/12/2026) : un élève qui veut refaire le jeu,
+// ou une partie qui n'était pas la sienne. Même geste, même retour possible.
+const APPLIS_RECOMMENCABLES = ['defi-calcul', 'soley'];
 // La version du parcours neuf : celle que le catalogue exige des pages
 // d'aujourd'hui (lib/applis.php, « version_min » : 15 au lot K2), ou celle
 // en base si elle est plus haute (une page plus récente l'a écrite). Jamais

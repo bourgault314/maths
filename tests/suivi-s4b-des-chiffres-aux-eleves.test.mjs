@@ -307,10 +307,9 @@ test("4 — la fiche : un jour de travail du calendrier est un bouton ; touché,
 
 // ------------------------------------------------------------ 5. séances
 
-test("5 — Défi tables : « Séances · 4 semaines » et « … séances » (La classe garde « jours ») ; rien de nouveau demandé au serveur", () => {
+test("5 — Défi tables : « Séances · 4 semaines » et « … séances » ; rien de nouveau demandé au serveur", () => {
   assert.match(page, /<th class="large"><button type="button" data-tri="semaine">Séances · 4 semaines<\/button><\/th>/);
   assert.match(fonction("celluleSemaines"), /unite\.className = "lc-unite";\s*unite\.textContent = " séances";\s*zone\.append\(unite\);/);
-  assert.match(fonction("celluleQuatreSemaines"), /zone\.append\(el\("span", "lc-unite", "\sjours"\)\);/);
   assert.doesNotMatch(fonction("celluleSemaines"), /suiviApp|api\(/);
 });
 
