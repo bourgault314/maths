@@ -144,18 +144,16 @@ test("au-delà de 20 : deux fractions à réécrire, deux flèches ; la correcti
         e.dessins.forEach((x, k) => assert.equal(x.liste.filter(y => y.montre).length, Math.min(k, aReecrire.length), `${c.texte} : ${k} conversion(s) écrite(s)`));
       }
     });
-    // (Lot « faisable de tête » : à F9-3, une seule fraction à réécrire, jamais trois fractions.)
-    if (cle === "F9-3") assert.equal(vus, 0, "F9-3 : une seule fraction à réécrire");
-    else assert.ok(vus > 20, `${cle} : des calculs à deux fractions réécrites (${vus})`);
+    assert.ok(vus > 20, `${cle} : des calculs à deux fractions réécrites (${vus})`);
   });
-  const c = un("F10-1", "1/3 + 3/5 = □/15");
+  const c = un("F9-3", "1/24 + 1/3 + 1/6 = □/24");
   const svg = AIDES.dessinerImage(CORE.imageDe(c));
-  assert.match(aria(svg), /1 tiers égale 5 quinzièmes.*3 cinquièmes égale 9 quinzièmes.*5 quinzièmes plus 9 quinzièmes égale 14 quinzièmes\./);
+  assert.match(aria(svg), /1 tiers égale 8 vingt-quatrièmes.*1 sixième égale 4 vingt-quatrièmes.*1 vingt-quatrième plus 8 vingt-quatrièmes plus 4 vingt-quatrièmes égale 13 vingt-quatrièmes\./);
   assert.ok(!/>[^<]*\/[^<]*<\/text>/.test(svg), "aucune barre oblique : les fractions s'écrivent à la française");
   const svgAide = AIDES.dessinerImage(CORE.aideDe(c));
-  assert.ok(!textes(svgAide).includes("9") && !textes(svgAide).includes("14"), "l'aide ne dit ni 9, ni 14");
-  assert.ok(textes(svgAide).includes("× 5") && textes(svgAide).includes("× 3"));
-  assert.match(aria(svgAide), /Combien de quinzièmes plus combien de quinzièmes égale combien de quinzièmes\./);
+  assert.ok(!textes(svgAide).includes("8") && !textes(svgAide).includes("4") && !textes(svgAide).includes("13"), "l'aide ne dit ni 8, ni 4, ni 13");
+  assert.ok(textes(svgAide).includes("× 8") && textes(svgAide).includes("× 4"));
+  assert.match(aria(svgAide), /1 vingt-quatrième plus combien de vingt-quatrièmes plus combien de vingt-quatrièmes égale combien de vingt-quatrièmes\./);
   // Une seule fraction à réécrire : pas d'étapes (la flèche seule, comme avant).
   const une = TIRAGES["F9-3"].find(x => CORE.aideDe(x).outil === "fois-fraction");
   assert.equal(CORE.dessinAEtapesDe(une), null);
@@ -239,6 +237,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-12/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-12/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-13/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-13/);
 });

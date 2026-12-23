@@ -198,7 +198,7 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   const CHANGEES_MOTS = new Set(["M13-1", "X1-3", "X3-1", "L1-4", "E1-4"]);
   // (Lot « faisable de tête », 23/12 : des nombres plus petits — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
-  const CHANGEES_DE_TETE = new Set(["M1-9", "A3-2", "M13-2", "C4-2", "F9-3", "M8-3", "M12-3", "M11-3", "D7-3", "M9-1"]);
+  const CHANGEES_DE_TETE = new Set(["M1-9", "A3-2", "M13-2", "C4-2", "M8-3", "M12-3", "M11-3", "D7-3", "M9-1"]);
   premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);

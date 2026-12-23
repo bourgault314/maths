@@ -63,7 +63,7 @@ test("lot 7c : 6 compétences construites ; F9-2 au CM1, F4-1, F4-2, F9-3, F11-1
 test("lot 7c : les sortes de chaque niveau, toutes tirées, 2 à 4", () => {
   const attendues = {
     "F4-1": ["des objets", "des mesures"], "F4-2": ["en dixièmes", "en centièmes"],
-    "F9-2": ["addition", "soustraction"], "F9-3": ["addition", "soustraction", "nombres mixtes"] /* (lot « faisable de tête » : plus de somme de trois fractions) */,
+    "F9-2": ["addition", "soustraction"], "F9-3": ["addition", "soustraction", "trois fractions", "nombres mixtes"],
     "F11-1": ["plus petite que 1", "plus grande que 1"], "F11-2": ["b × a/b", "la fraction, c’est une division", "la fraction cherchée"]
   };
   NIVEAUX.forEach(cle => {
@@ -161,9 +161,8 @@ test("lot 7c : les bornes (rapport de Codex du 14/11)", () => {
     assert.equal(aide.outil, "barre-droite", espaces(c.texte));
     assert.ok(aide.a <= 6 && aide.a * aide.d <= 30, `${espaces(c.texte)} : ${aide.a} unités, ${aide.a * aide.d} parts`);
   }));
-  // F9-3 : 4/7 − 2/21, les nombres mixtes.
-  // (Lot « faisable de tête », 23/12 : plus de somme de trois fractions de dénominateurs différents.)
-  assert.ok(tous("F9-3").every(c => c.forme === "mixtes" || fractionsDe(c.texte.split("=")[0]).length === 2));
+  // F9-3 : 4/7 − 2/21, 2/8 + 3/2 + 1/4 (livret CM2 p. 11), les nombres mixtes.
+  assert.ok(tous("F9-3").some(c => espaces(c.texte) === "2/8 + 3/2 + 1/4 = □/8"));
   assert.ok(tous("F9-3").some(c => espaces(c.texte) === "(1 + 1/2) + (1 + 1/8) = 2 + □/8" || espaces(c.texte) === "(1 + 1/8) + (1 + 1/2) = 2 + □/8"));
   assert.equal(espaces(CORE.niveauDe("F9-3").niveau.apprends.calculs.montre.texte), "4/7 − 2/21 = □/21");
   // Jamais 69 dans un calcul.
@@ -328,8 +327,9 @@ test("lot 7c : On te montre de « Fraction d'une quantité » — le partage des
   assert.equal(ariaDe(AIDES.dessinerImage(aide)), "Schéma en barres. En haut, le tout : 500 g. En dessous, 10 parts égales ; les 3 premières sont prises. Ensemble : ?.");
 });
 
-test("lot 7c : les annonces — nombres mixtes, la fraction cherchée, trop de parts pour la barre", () => {
+test("lot 7c : les annonces — trois fractions, nombres mixtes, la fraction cherchée, trop de parts pour la barre", () => {
   const premier = (cle, forme) => tous(cle).find(c => c.forme === forme);
+  assert.equal(espaces(CORE.annonceDe(premier("F9-3", "trois"))), "Nouveau : trois fractions : je les écris toutes avec le même dénominateur.");
   assert.equal(espaces(CORE.annonceDe(premier("F9-3", "mixtes"))), "Nouveau : des nombres mixtes : les unités ensemble, les fractions ensemble.");
   assert.equal(espaces(CORE.annonceDe(premier("F9-3", "difference"))), "Nouveau : c’est une soustraction.");
   assert.match(espaces(CORE.annonceDe(premier("F11-2", "quotient"))), /^Nouveau : la fraction, c’est une division : (\d+)\/(\d+) = \1 ÷ \2\.$/);
@@ -357,7 +357,7 @@ test("lot 7c : les erreurs connues, chacune la sienne (dont 3/4 + 1/2 = 4/6 du l
   const cas = [
     ["F4-1", "2/5 de 60 kg", 12, 1], ["F4-1", "2/5 de 60 kg", 120, 2], ["F4-1", "2/5 de 60 kg", 30, 3], ["F4-1", "2/5 de 60 kg", 36, 4], ["F4-1", "2/5 de 60 kg", 150, 5],
     ["F9-2", "11/4 − 7/20 = □/20", 4, 1], ["F9-2", "11/4 − 7/20 = □/20", 62, 2],
-    ["F9-3", "4/9 + 7/27 = □/27", 11, 1],
+    ["F9-3", "2/8 + 3/2 + 1/4 = □/8", 14, 3],
     ["F11-1", "3 × 5/4 = □/4", 8, 1], ["F11-1", "3 × 5/4 = □/4", 5, 2],
     ["F11-2", "15/3 = □", 15, 2]
   ];
@@ -391,8 +391,8 @@ test("lot 7c : À retenir reprend le calcul de On te montre, une égalité par l
 
 test("lot 7c : la page — adresses de cache, copie du moteur pour la page prof, VERSION", async () => {
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-12/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-12/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-13/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-13/);
   assert.match(page, /billes: \(\) => \(state\.manip && state\.manip\.outil === "billes" \? \{tours: state\.manip\.tours, fini: state\.manip\.fini, prises: state\.manip\.prises\}/);
   const coeur = await readFile(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const copie = await readFile(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
@@ -404,5 +404,5 @@ test("lot 7c : la page — adresses de cache, copie du moteur pour la page prof,
   assert.match(aides, /if \(bas\) trace\.style\.minHeight = `\$\{Math\.max\(bas, trace\.offsetHeight\)\}px`;/);
   // (Lot K1 : la liste de Mon parcours, qui se calait sur une ligne entière, est partie avec lui.)
   const version = await readFile(new URL("../_serveur/public/VERSION", import.meta.url), "utf8");
-  assert.match(version, /^lot defi-calcul-lot-(?:aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|7c-fractions|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m); // (lots 7d, 6 « programmes », 6 « fraction à deux cases », 6 « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
+  assert.match(version, /^lot defi-calcul-lot-(?:faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|7c-fractions|7d-derniers-modules|6-programmes|6-fraction-deux-cases|6-programmes-2|6-programmes-2-correctif|F4-personne-bloque|F4-correctif|C1-ordre|C2-doubles-moities|C3-exemples|C4a|C4b|C4c|C4d|K1-la-carte|K1b|P1|6e-complete|fractions-6e|K2-professeur|correctif-28-11|aides-rouges|deux-appareils|V1-tirage|V2-etoiles-coupees|V3-calculs-rates|V2b-melange|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot plus-rapide-A$|^lot mon-espace-B1(?:-liens)?$|^lot ma-liste-B2$|^lot arriver-E$|^lot m-corrige$|^lot aujourdhui-B3$|^lot anzan-bareme-lot-1$|^lot anzan-marches-flash$|^lot defi-calcul-lot-prof-serveur$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m); // (lots 7d, 6 « programmes », 6 « fraction à deux cases », 6 « programmes 2 » : le cœur change encore ; lot F4 et son correctif : le moteur ; lot C1 : le cœur ; lot C2 : le cœur, la progression en version 11)
 });

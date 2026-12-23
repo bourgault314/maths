@@ -129,9 +129,9 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // (Lot « les mots du programme », 20/12 : F3-1, F3-2 et M13-1 ont des
 // jumeaux en mots, « Le quart de … », « Le tiers de … » : empreintes
 // reprises, mêmes longueurs.)
-// (Lot « faisable de tête », 23/12 : dix étoiles ont de plus petits nombres —
-// A3-2, M1-9, M8-3, M9-1, M11-3, M12-3, M13-2, C4-2, D7-3, F9-3 — : empreintes
-// reprises ; M1-9 et F9-3 passent de 8 à 6 calculs, D7-3 de 8 à 7.)
+// (Lot « faisable de tête », 23/12 : neuf étoiles ont de plus petits nombres —
+// A3-2, M1-9, M8-3, M9-1, M11-3, M12-3, M13-2, C4-2, D7-3 — : empreintes
+// reprises ; M1-9 passe de 8 à 6 calculs, D7-3 de 8 à 7.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {
