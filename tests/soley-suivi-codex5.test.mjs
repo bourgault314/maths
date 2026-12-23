@@ -215,7 +215,7 @@ async function ouvrirSousCode(nav, {etat, adresse, sauvegarde = null, horloge = 
 test("point 1 — la VRAIE page : un cours affiché, puis « C'est toujours toi ? » ; Échap dans le champ du code n'enchaîne aucun cours", {skip: ignorer, timeout: PLAFOND}, async () => {
   const nav = await navigateur.launch();
   try {
-    const {pg, erreurs} = await ouvrirSousCode(nav, {etat: {}, adresse: "/outils/club_maths/soley.html?niveau=pitons-6", horloge: true});
+    const {pg, erreurs} = await ouvrirSousCode(nav, {etat: {}, adresse: "/outils/club_maths/soley.html?niveau=pitons-9", horloge: true});
     await pg.waitForSelector("#coursov.show");
     assert.equal(await pg.evaluate(() => coursId), "neuvieme");
     // Dix minutes sans geste, puis l'élève revient sur l'onglet : la garde.
