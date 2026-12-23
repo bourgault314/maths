@@ -515,7 +515,7 @@ test("Solèy, l'exception écrite : la MÊME ligne, en seconde ligne de la pasti
       assert.ok(m.ligne.haut >= m.pastille.haut && m.ligne.bas <= m.pastille.bas + 0.5, `${ou} : dans la pastille`);
       assert.equal(m.flecheVue, true, `${ou} : la flèche est là`);
       assert.equal(m.flecheHref, "https://suivi.mathsgo.re/?retour=1", `${ou} : la flèche mène à Mon espace (?retour=1)`);
-      assert.ok(Math.abs(m.fleche.l - 44) < 0.5 && Math.abs(m.fleche.h - 44) < 0.5, `${ou} : flèche de 44 px (${m.fleche.l} × ${m.fleche.h})`);
+      assert.ok(Math.abs(m.fleche.l - 50) < 0.5 && Math.abs(m.fleche.h - m.pastille.h) < 0.5, `${ou} : flèche ronde de 50 px, à la hauteur de la pastille (${m.fleche.l} × ${m.fleche.h})`);
       assert.equal(m.flecheRond, "50%", `${ou} : flèche ronde`);
       assert.equal(m.flecheFond, "rgb(26, 20, 56)", `${ou} : flèche sur fond #1a1438`);
       assert.equal(m.flecheCouleur, "rgb(255, 227, 194)", `${ou} : flèche #ffe3c2`);

@@ -63,15 +63,14 @@
     background:#1a1438;border:1.5px solid #ffc94d55;border-radius:999px;padding:6px 14px;box-shadow:0 6px 18px #0007;}
   #hometot span{display:flex;align-items:center;gap:5px;white-space:nowrap;}
   #hometot .mot{font-style:normal;}
+  #hometot>span:nth-of-type(3) .nb svg{margin:0 -2px;} /* le letchi a du vide autour de lui */
+  #hometot .nb{display:flex;align-items:center;gap:inherit;font-weight:inherit;}
   /* Gwenael (23/12/2026) : sur téléphone aussi, la pastille suit le défilement et se pose sous le
      titre quand on remonte. Pour cacher le moins possible la carte, elle tient sur UNE ligne : les
      dessins remplacent les mots, qui restent lus par les lecteurs d'écran. */
   @media (max-width:620px){
     #hometot{flex-wrap:nowrap;gap:0 12px;}
-    #hometot .mot:not(.mot-n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-  }
-  @media (max-width:379px){
-    #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+    html.suivi-eleve #hometot .mot:not(.mot-n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   }
   #wlist{position:relative;overflow:hidden;width:100%;}
   .classebadge{background:#39d98a1f;border:1.5px solid #39d98a77;color:#b8ffdc;border-radius:12px;
@@ -1012,17 +1011,18 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
    des compteurs (fond #1a1438), en couleurs claires, sous un trait fin #ffffff22 ; la flèche
    ronde vers Mon espace est à gauche de la pastille. Gardé par tests/en-tete-commun.test.mjs. */
 /* la flèche à gauche, le sous-marin à droite : la pastille reste au milieu */
-#hometot:has(#hometotsub){max-width:calc(100% - 116px);}
+#hometot:has(#hometotsub){--h:50px;min-height:var(--h);box-sizing:border-box;padding-top:2px;padding-bottom:2px;align-content:center;
+  max-width:calc(100% - 2*var(--h) - 20px);} /* --h : la même hauteur pour la flèche, la pastille et le sous-marin */
 /* Gwenael (23/12/2026) : « le sous-marin est passé en dessous des soleils et des fruits ». À cause de la flèche, il reste
    68 px de moins : les compteurs tiennent sur UNE ligne (une grille, qui ne passe jamais à la ligne) ;
    seule la ligne du suivi va dessous. */
 #hometot{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;align-items:center;}
 #hometot .suivi-repere{grid-column:1/-1;}
 @media(max-width:620px){#hometot{column-gap:9px;padding-left:12px;padding-right:12px;}
-  #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
+  html.suivi-eleve #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
 @media(max-width:379px){#hometot{column-gap:6px;padding-left:9px;padding-right:9px;font-size:11.5px;}
   #hometot span{gap:3px;}}
-#hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:3px 0 0;padding:5px 0 0;border:0;border-top:1px solid #ffffff22;
+#hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:2px 0 0;padding:2px 0 0;border:0;border-top:1px solid #ffffff22;
   border-radius:0;background:none;color:#d9cff5;font-weight:500;font-size:.86rem;line-height:1.35;text-align:center;white-space:normal;}
 #hometot .suivi-repere[hidden]{display:none;}
 /* les compteurs sont des « span » en flex : pas ceux de la ligne */
@@ -1048,12 +1048,19 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
 #hometot .suivi-repere.detache{color:#c4bdd8;}
 #hometot .suivi-repere.detache .puce{display:none;}
 @media(max-width:620px){#hometot .suivi-repere{font-size:.8rem;}}
-@media(max-width:359px){#hometot .suivi-repere{font-size:.72rem;}}
+@media(max-width:359px){#hometot .suivi-repere{font-size:.67rem;}}
 #lien-retour{display:none;}
+/* sans code, deux étages aussi : les mots, et leurs nombres dessous, dans la couleur du jeu. La pastille a la hauteur de la flèche et du sous-marin
+   (Gwenael, 23/12/2026 : « ça fait bizarre, le truc au milieu plus petit que le reste »). */
+html:not(.suivi-eleve) #hometot>span{flex-direction:column-reverse;gap:1px;line-height:1.25;}
+html:not(.suivi-eleve) #hometot .nb{gap:5px;height:18px;} /* même hauteur avec ou sans dessin : les mots restent alignés */
+html:not(.suivi-eleve) #hometot .mot{font-size:11.5px;font-weight:700;}
+@media(min-width:380px){html:not(.suivi-eleve) #hometot{column-gap:16px;padding-left:22px;padding-right:22px;}}
+@media(max-width:379px){html:not(.suivi-eleve) #hometot .nb{gap:3px;} html:not(.suivi-eleve) #hometot .mot{font-size:10.5px;}}
 /* sans code aussi, une flèche au même endroit : elle ramène aux jeux du site (Gwenael, 23/12/2026) */
 html.suivi-eleve #retour-site{display:none;}
 html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #retour-site{display:flex;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);
-  width:44px;height:44px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:50%;
+  width:var(--h,44px);height:var(--h,44px);box-sizing:border-box;align-items:center;justify-content:center;border-radius:50%;
   background:#1a1438;border:1.5px solid #ffc94d55;color:#ffe3c2;box-shadow:0 6px 18px #0007;}
 #lien-retour svg,#retour-site svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}
 #lien-retour:focus-visible,#retour-site:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
@@ -1129,13 +1136,11 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #r
 #plongermot{font-size:12.5px;font-weight:700;color:#ffe3a6;}
 /* Gwenael (23/12/2026) : trop petit, et le viser déconnectait. Un bouton rond HORS de la pastille, à droite, comme la
    flèche de Mon espace à gauche. */
-/* le bouton dépasse la pastille d'une seule ligne : elle se colle un peu plus bas, pour qu'il reste entier */
-html:not(.suivi-eleve) #hometot:has(#hometotsub){top:max(14px,calc(env(safe-area-inset-top) + 8px));}
-#hometotsub{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:48px;height:48px;box-sizing:border-box;
+#hometotsub{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:var(--h);height:var(--h);box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;padding:0;border:2px solid #ffc94d;border-radius:50%;
   background:linear-gradient(#2a9dbb,#0f4f86);box-shadow:0 6px 18px #0007;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-@media(max-width:379px){#hometotsub{width:44px;height:44px;left:calc(100% + 6px);} html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #retour-site{right:calc(100% + 6px);}
-  #hometot:has(#hometotsub){max-width:calc(100% - 108px);}}
+@media(max-width:379px){#hometotsub{left:calc(100% + 6px);} html.suivi-eleve #hometot > #lien-retour:not([hidden]),html:not(.suivi-eleve) #retour-site{right:calc(100% + 6px);}
+  #hometot:has(#hometotsub){--h:46px;max-width:calc(100% - 2*var(--h) - 16px);}}
 #hometotsub:hover{filter:brightness(1.12);}
 #hometotsub:focus-visible{outline:3px solid #fff;outline-offset:2px;}
 #hometotsub svg{display:block;width:36px;height:auto;}

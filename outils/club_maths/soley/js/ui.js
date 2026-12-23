@@ -1892,7 +1892,7 @@ function renderHome(){
     const tard=document.getElementById('creerplustard');if(tard)tard.hidden=!creer.hidden;}
   if(typeof NiveauxEleves==='object')NiveauxEleves.maj(SUIVI,mondesReussis());
   document.getElementById('hometot').innerHTML=
-    `<span>✔ ${nd}/${LV.length} <i class="mot mot-n">niveaux</i></span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} <i class="mot">petits soleils</i></span><span>${fruitMini('letchi')} ${gotF}/${totF} <i class="mot">fruits péi</i></span>`+
+    `<span><b class="nb">✔ ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
     /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
     (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`+
