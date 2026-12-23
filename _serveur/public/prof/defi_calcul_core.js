@@ -5732,11 +5732,18 @@
       ligne: fois ? {label: "× 2", cells: []} : {label: `+ ${formaterNombre(n)}`, cells: [celT(c)]},
       etape: {texte: fois ? `2 × ${c} = ${CASE}` : `${c} + ${c} = ${CASE}`, reponse: 2 * c}});
   }
+  // « Doubles et moitiés à savoir » (M1-14) : la moitié de 50, c'est la
+  // moitié de 40 et la moitié de 10 — la barre le montre.
+  function m1Morceaux(calcul) {
+    const {n} = calcul.donnees;
+    const u = n >= 100 ? 100 : 10;
+    return calcul.niveau === 14 && estMoitie(calcul) && n > u && n < 10 * u && n % (2 * u) === u ? [n - u, u] : morceauxDe(n);
+  }
   function m1Image(calcul) {
     if (calcul.forme === "fois-25") return {outil: "parts", total: 100, parts: 4, cherche: "nombre", pris: calcul.donnees.k};
     if (m1Rond(calcul)) return tableauEtat(m1Tableau(calcul), "trouve");
     const {n} = calcul.donnees;
-    return {outil: "barres", sorte: estMoitie(calcul) ? "moitie" : "double", n, morceaux: morceauxDe(n)};
+    return {outil: "barres", sorte: estMoitie(calcul) ? "moitie" : "double", n, morceaux: m1Morceaux(calcul)};
   }
   function m1Aide(calcul) {
     if (m1Rond(calcul)) return tableauEtat(m1Tableau(calcul), "aide");
@@ -5745,7 +5752,7 @@
 
   function m1Phrase(calcul) {
     const {n, r} = calcul.donnees;
-    const morceaux = morceauxDe(n);
+    const morceaux = m1Morceaux(calcul);
     const f = formaterNombre;
     if (calcul.forme === "fois-25") return `Regarde : ${[25, 50, 75, 100].slice(0, calcul.donnees.k).join(", ")}. ${calcul.donnees.k} × 25 = ${f(r)}.`;
     if (estMoitie(calcul)) {
@@ -30875,12 +30882,15 @@
     const u = 10 ** -d;
     const r = t3N(lo + h * u / 10);
     const ecrit = mcFixe(r, d + 1);
-    const droite = mcDroite({de: 0, a: 10, croix: [{v: h, ton: "vert", nom: [mcK(ecrit, 0)], haut: true}],
+    // (Relecture Codex du 23/12 : l'aide n'écrit aucun nombre qui convient, ni
+    // sa place sur la droite, l'élève choisit le sien. La correction en montre un.)
+    const droite = croix => mcDroite({de: 0, a: 10, croix,
       reperes: [{v: 0, nom: [mT(f(lo))], ton: "fort"}, {v: 10, nom: [mT(f(hi))], ton: "fort"}]});
-    const zeros = `${mcFixe(lo, d + 1)} et ${mcFixe(hi, d + 1)}`;
-    const blocs = [droite, bL([`Entre ${zeros} : ${[1, 2].map(k => mcFixe(t3N(lo + k * u / 10), d + 1)).join(" ; ")} ; … ; ${mcFixe(t3N(lo + 9 * u / 10), d + 1)}.`], "gris")];
+    const lignes = [bL([`${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}`], "gris"),
+      bL([mT(`${mcFixe(lo, d + 1)} < `), mcK(ecrit, 0), mT(` < ${mcFixe(hi, d + 1)}`)], "bleu")];
+    const blocs = [droite([{v: h, ton: "vert", nom: [mT(ecrit)], haut: true}]), ...lignes];
     const phrase = fr(`Regarde : ${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}. Entre les deux, il y a ${ecrit}, et beaucoup d’autres.`);
-    return mcCalcul("N2", 4, "in-entre", `${f(lo)} < ${CASE} < ${f(hi)}`, r, {lo, hi, image: t3bPile(blocs), phrase, etapes: [], consigne: `${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}.`},
+    return mcCalcul("N2", 4, "in-entre", `${f(lo)} < ${CASE} < ${f(hi)}`, r, {lo, hi, image: t3bPile(blocs), imageAide: t3bPile([droite([]), ...lignes]), phrase, etapes: [], consigne: `${f(lo)} = ${mcFixe(lo, d + 1)} et ${f(hi)} = ${mcFixe(hi, d + 1)}.`},
       {modele, rare: 0}, {entre: Object.freeze([lo, hi])});
   }
   function mcEncadrerDecimal(x, {modele = "in-cadre"} = {}) {
@@ -31156,7 +31166,7 @@
     const {a, b, c = 0, d = 0} = calcul.px;
     const s = a + b;
     const ligne = (termes, r, cache) => bL([mT(`${t3bPoly(termes)} = `), mcK(r, cache)], "bleu");
-    return [mcFrDessin(Object.freeze(Object.assign({masque: true, trouves: 0}, t3bPile([mcTuiles(X2, [a, b]), ligne([[a, X2], [b, X2]], t3bTerme(s, X2), 0),
+    return [mcFrDessin(Object.freeze(Object.assign({masque: true}, calcul.forme === "rx-deux" ? {pointEnCours: true} : {trouves: 0}, t3bPile([mcTuiles(X2, [a, b]), ligne([[a, X2], [b, X2]], t3bTerme(s, X2), 0),
       calcul.forme === "rx-deux" ? mcTuiles(X, [c, d]) : calcul.forme === "rx-mele" ? mcTuiles(X, [c]) : null,
       calcul.forme === "rx-deux" ? ligne([[c, X], [d, X]], t3bTerme(c + d, X), 1) : calcul.forme === "rx-mele" ? bL([`Les ${X} restent à part : ${t3bPoly([[c, X]])}`], "gris") : null]))))];
   }
@@ -31176,6 +31186,8 @@
         });
       });
     }));
+    // (« □𝑥² − 𝑥² » n'avait que sept nombres : chacun revenait trop souvent.)
+    [10, 11].forEach(a => pousse(mcReduire("rx-moins", a, -1, 0, 0, {modele: "𝑥² tout seul"})));
     // (« 3𝑥² − 3𝑥 » : le 3 de la réponse est aussi le nombre devant 𝑥 —
     // le calcul de la page validée, gardé pour la leçon.)
     v["rx-mele"].push(mcReduire("rx-mele", 2, 1, -3, 0, {modele: "j’ajoute des 𝑥²"}));
@@ -31407,7 +31419,12 @@
   // Avec le dessin : un seul « ? », celui de la réponse ; les étapes de
   // J'écris (la part, l'unité du dessus…) y sont écrites (règle : jamais
   // deux « ? » de valeurs différentes dans une aide).
+  // Plusieurs cases (« 𝑥 □ □ », « □ < 4,93 < □ ») : la première n'est pas
+  // donnée non plus. `pointEnCours` : un seul « ? », celui de la case où
+  // l'élève tape (la page).
   function mcAide(calcul) {
+    if (aPlusieursCases(calcul)) return pxImage(calcul, {masque: true, pointEnCours: true});
+    if (calcul.px.imageAide) return Object.freeze(Object.assign({}, calcul.px.imageAide, {masque: true, trouves: 0, connus: Object.freeze([])}));
     const caches = (JSON.stringify(calcul.px.image).match(/"cache":\d+/g) || []).map(t => Number(t.replace(/^.*:/, "")));
     const dernier = caches.length ? Math.max(...caches) : 0;
     return pxImage(calcul, {masque: true, trouves: dernier, connus: Object.freeze(entre(0, dernier - 1))});
@@ -39341,7 +39358,9 @@
     // (Des cases au choix, « 𝑥 = □ ou 𝑥 = □ », « □ × □ » : on ne sait pas
     // à l'avance où va ce qui est tapé — rien.)
     if (aPlusieursCases(calcul) && calcul.cases && (calcul.cases.ordre === "libre" || enProduit(calcul))) return aide;
-    if (aPlusieursCases(calcul)) parts = (calcul.attendus || []).map((v, i) => ({case: i, valeur: Number(v)}));
+    // (Une case à code, le sens d'une inéquation : son « ? » est celui qui
+    // devient ce signe.)
+    if (aPlusieursCases(calcul)) parts = (calcul.attendus || []).map((v, i) => Object.assign({case: i, valeur: Number(v)}, aide.pointEnCours && caseACode(calcul.texte, i) ? {texte: ecritureDeCase(calcul.texte, i, String(v))} : {}));
     else if (/□\/□/.test(calcul.texte) && calcul.ecrite && /^−?\d+\/\d+$/.test(String(calcul.ecrite))) {
       const [n, d] = String(calcul.ecrite).replace("−", "").split("/").map(Number);
       parts = [{case: 0, valeur: n}, {case: 1, valeur: d}];
@@ -39349,6 +39368,7 @@
     if (!parts || !parts.length || parts.some(p => !Number.isFinite(p.valeur))) return aide;
     // Les « ? » du dessin et ce qu'ils valent.
     const valeurs = new Map();
+    const ecrits = new Map();
     const noter = (k, v) => {
       const n = v9Nombre(v);
       if (!Number.isInteger(k) || n === null) return;
@@ -39356,6 +39376,7 @@
     };
     JSON.stringify(aide, (key, v) => {
       if (v && typeof v === "object" && !Array.isArray(v)) {
+        if (Number.isInteger(v.cache) && v.vu !== undefined) ecrits.set(v.cache, String(v.vu));
         if (Number.isInteger(v.cache)) noter(v.cache, v.vu !== undefined ? v.vu : v.v !== undefined ? v.v : v.q ? v.q[0] / v.q[1] : undefined);
         if (Number.isInteger(v.expCache)) noter(v.expCache, v.expVu);
       }
@@ -39370,11 +39391,11 @@
     parts.forEach(p => {
       // (Le « ? » qui vaut la case ; s'il y en a plusieurs, le dernier —
       // la fin du calcul.)
-      const k = [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(Math.abs(v), Math.abs(p.valeur))))
+      const k = p.texte !== undefined ? [...ecrits.keys()].find(c => !pris.has(c) && ecrits.get(c) === p.texte) : [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(Math.abs(v), Math.abs(p.valeur))))
         .sort((a, b) => b - a)[0];
       if (k === undefined) return;
       pris.add(k);
-      miroirs.push(Object.freeze({cache: k, case: p.case, valeur: p.valeur}));
+      miroirs.push(Object.freeze(Object.assign({cache: k, case: p.case, valeur: p.valeur}, p.texte !== undefined ? {texte: p.texte} : {})));
     });
     if (!miroirs.length) return aide;
     return Object.freeze(Object.assign({}, aide, {miroirsDe: Object.freeze(miroirs)}));
@@ -41510,8 +41531,8 @@
   // + 6 ÷ 2 » (en découpant), « moitié de 1 400 = 1 400 ÷ 2 » (usuels).
   function recetteMoitie(calcul, ecriture) {
     const {n, r} = calcul.donnees;
-    const morceaux = morceauxDe(n);
     if (calcul.forme !== "moitie") return null;
+    const morceaux = m1Morceaux(calcul);
     // Lot K1b : les moitiés des dizaines entières du CP (40, 60, 80), un seul
     // morceau — je coupe les dizaines en deux (moitié de 8 = 4, moitié de
     // 80 = 40), comme l'autre façon de la leçon. Jusqu'à 10, la moitié est un

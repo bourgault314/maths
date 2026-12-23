@@ -2279,7 +2279,8 @@
     const casesTotal = Math.max(o.parts, pris);
     const w = L / casesTotal * (casesTotal > o.parts ? 1 : 1);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrirePartsEgales(o)}">`;
-    s += accoladeHaut(gauche + 2, gauche + o.parts * w - 2, y1 - 3, nombre(o.total));
+    // (4 × 25 : le tout est la réponse, il ne s'écrit qu'une fois trouvé.)
+    if (finiVu || o.cherche !== "nombre" || pris !== o.parts) s += accoladeHaut(gauche + 2, gauche + o.parts * w - 2, y1 - 3, nombre(o.total));
     const partVue = !cache || o.cherche !== "part" || (ecrit && (o.trouves === true || finiVu));
     const etat = cache && o.cherche === "part" ? (partVue ? "trouve" : "cherche") : "";
     s += casesSvg(gauche, y1, Array(o.parts).fill(w), Array(o.parts).fill(partVue ? nombre(part) : ""), Array(o.parts).fill(etat));
@@ -2302,7 +2303,7 @@
     const vu = !o.masque || (o.trouves !== undefined && o.fini);
     if (o.cherche === "part") return `Schéma : la barre de ${nombre(o.total)}, coupée en ${o.parts} parts égales. Une part : ${vu ? nombre(part) : "un nombre à trouver"}.`;
     if (o.cherche === "parts") return `Schéma : la barre de ${nombre(o.total)}, coupée en parts de ${nombre(part)}. Combien de parts : ${vu ? o.parts : "un nombre à trouver"}.`;
-    return `Schéma : la barre de ${nombre(o.total)}, coupée en ${o.parts} parts de ${nombre(part)}. ${o.pris} parts : ${vu ? nombre(o.pris * part) : "un nombre à trouver"}.`;
+    return `Schéma : ${vu || o.pris !== o.parts ? `la barre de ${nombre(o.total)}, coupée` : "une barre coupée"} en ${o.parts} parts de ${nombre(part)}. ${o.pris} parts : ${vu ? nombre(o.pris * part) : "un nombre à trouver"}.`;
   }
 
   // ------------------------------------------ la bande de la table (M4, lot 3)
@@ -8784,7 +8785,7 @@
       let s = "";
       // (Chaque membre collé au « = » : sa largeur telle qu'on la voit, un
       // « ? » compris.)
-      const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
+      const vue = morceaux => morceaux.reduce((a, m) => a + chaineLargeur(m.cache === undefined ? m.t : chaineEtat(o, m.cache) === "cherche" && !o.pointEnCours ? "?" : (m.vu !== undefined ? m.vu : m.t), T3F.taille), 0);
       // (Lot « un seul ? dans les flèches » : un nombre pas encore atteint,
       // `ensuite`, est une case vide à bord gris, comme dans l'escalier.)
       // (Le sens d'une inéquation, au milieu : une case plus étroite, et la
@@ -11089,6 +11090,7 @@
     if (!image) return "";
     if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
     const svg = pointsDansLeDessin(dessinerCases(image));
+    if (image.pointEnCours && image.masque !== false) return svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-point-en-cours=\"\">");
     return (UN_POINT_SUR.has(image.outil) || image.unSeul || image.unPoint) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
   // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
@@ -11176,6 +11178,11 @@
       const paires = pointsDevenus(textes, autre);
       // (Le tableau de numération : un « ? » par chiffre — les chiffres
       // tapés s'y écrivent un à un, comme au tableau à flèches.)
+      if (m.texte !== undefined) {
+        // (Un signe, « ⩽ » : la page écrit celui que l'élève choisit.)
+        paires.filter(([i, vu]) => !marques.has(i) && String(vu).replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() === m.texte).forEach(([i]) => marques.set(i, {case: m.case, suite: ""}));
+        return;
+      }
       const chiffres = paires.filter(([i, vu]) => /^\d$/.test(String(vu).trim()) && !marques.has(i));
       if (m.case === "seul" && chiffres.length >= 2 && chiffres.length === paires.length
         && chiffres.map(([, vu]) => String(vu).trim()).join("") === String(m.valeur).replace(/[^\d]/g, "")) {

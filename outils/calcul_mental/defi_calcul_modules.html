@@ -6453,7 +6453,8 @@
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${vu}${etat}` : `${nom} à saisir`);
           });
-          majMiroirs(morceaux, status);
+          // (Le sens d'une inéquation : le signe, pas son code.)
+          majMiroirs(calcul ? morceaux.map((m, i) => (CORE.caseACode(calcul.texte, i) ? CORE.ecritureDeCase(calcul.texte, i, m) : m)) : morceaux, status);
           majCaseTape(status);
           ajusterCalcul();
           return;

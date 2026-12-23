@@ -103,6 +103,8 @@ const EXCEPTIONS = {
   "T1-1": [60, "« Degrés et radians » : les angles du cercle des valeurs remarquables (15°, 75°… en douzièmes), une vingtaine par sorte"],
   "T1-2": [130, "« Cosinus et sinus remarquables » : cos et sin de 0, π/6, π/4, π/3, π/2, une vingtaine de calculs en tout"],
   "T1-3": [100, "« Sur tout le cercle » : les angles du cercle trigonométrique, cos(π), sin(π)… reviennent souvent"],
+  // (Lot « les étoiles qui manquent » : une étoile de sens, peu de calculs par nature.)
+  "L5-1": [90, "« 𝑥 + 𝑥 ou 𝑥 × 𝑥 » : 𝑥 × 𝑥, 𝑎 × 𝑎, 𝑦 × 𝑦, 𝑛 × 𝑛 et rien d'autre dans leur sorte ; c'est l'idée de l'étoile, la lettre change"],
   "W1-2": [60, "« Avec l'angle » : les angles remarquables et des normes jusqu'à 12, ‖u⃗‖ = ‖v⃗‖ revient"]
 };
 
@@ -161,7 +163,9 @@ test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () =>
     // (Lot « les mots du programme », 20/12 : « La racine carrée de 49 = □ » dans X3-1, reprise.)
     "X3-1":"e6026da106718ac5",
     // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 », neuve ; « Doubles et presque-doubles » sans 7 + 4 ni 7 + 5.)
-    "A1-9":"f94d43c33a7c9a1c"};
+    "A1-9":"f94d43c33a7c9a1c",
+    // (Lot « les étoiles qui manquent » : « Doubles et moitiés à savoir », neuve.)
+    "M1-14":"bf0403152dcfdc15"};
   const coeur = etoiles("F");
   assert.equal(coeur.length, Object.keys(AVANT).length);
   coeur.forEach(cle => {

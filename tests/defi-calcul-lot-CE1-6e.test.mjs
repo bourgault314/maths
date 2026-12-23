@@ -61,7 +61,7 @@ test("règle 32 du CE1 à la 6e : les étoiles, leur longueur, leurs sortes rare
   const ici = Object.keys(CORE.REGLE_32).filter(cle => DU_CE1_A_LA_6E.includes(cle) && !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$|^D14-3$|^M1-14$|^M2-3$|^A5-6$/.test(cle)); // (lot « les étoiles qui manquent » : dans son test) // (lot « les manques du collège » : ses étoiles, dans son test) // (lot « Décimaux : un peu de tout » : D14-3, dans son test)
   assert.deepEqual(ici.sort(), Object.keys(LONGUEURS).sort());
   assert.equal(ici.length, 48);
-  assert.ok(!Object.keys(CORE.REGLE_32).some(cle => CP.includes(cle)), "le CP ne change pas");
+  assert.deepEqual(Object.keys(CORE.REGLE_32).filter(cle => CP.includes(cle)).sort(), ["A1-3", "A11-2"], "le CP ne change pas"); // (lot « les étoiles qui manquent » : soustraire et nombre manquant, deux sortes à garder)
   Object.entries(LONGUEURS).forEach(([cle, n]) => {
     assert.notEqual(CORE.niveauDe(cle).niveau.type, "F", `${cle} : une procédure`);
     assert.equal(CORE.tailleTentative(cle), n, `${cle} : ${n} calculs`);
