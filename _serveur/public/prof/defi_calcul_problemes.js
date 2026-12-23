@@ -292,7 +292,7 @@
     const derniere = lignes[lignes.length - 1];
     if (!texte) texte = lue;
     else if (derniere.partage) texte += ` : ${lue}`;
-    else if (duree && !fin.mesure) texte += `${NB}${duree === "s" ? "s" : "min"}, soit ${lue}`;
+    else if (duree && !fin.mesure && r >= 60) texte += `${NB}${duree === "s" ? "s" : "min"}, soit ${lue}`;
     else texte = texte.slice(0, texte.lastIndexOf(" = ") + 3) + lue;
     if (version.ouiNon) texte += suiteOuiNon(version, nombres, r, oui);
     return `${texte.charAt(0).toUpperCase()}${texte.slice(1)}.`;
@@ -494,7 +494,7 @@
     function frappeDe(texte, valeur) {
       if (version.ouiNon) return null;
       if (version.unite === "fraction") return {frappe: "fraction"};
-      if (deLaReponse) return {frappe: deLaReponse === "h" ? [`${NB}h${NB}`, `${NB}min`] : [`${NB}min${NB}`, `${NB}s`]};
+      if (deLaReponse) return {frappe: valeur < 60 && version.unite !== "heure" ? [deLaReponse === "h" ? `${NB}min` : `${NB}s`] : deLaReponse === "h" ? [`${NB}h${NB}`, `${NB}min`] : [`${NB}min${NB}`, `${NB}s`]};
       const [, devant, , apres = ""] = /^([^\d]*?)(−?\d[\d\s,]*?)(\s*[^\d\s,].*)?$/.exec(texte);
       // (Un changement de −8 : l'élève tape aussi le signe.)
       const avant = devant.startsWith("−") && evalue(version.calcul, nombres) < 0 ? "" : devant;
@@ -1120,15 +1120,17 @@
     const nombres = Object.fromEntries(version.nombres.split("").map((l, i) => [l, version.tirages[j][i]]));
     const r = evalue(version.calcul, nombres);
     const phrases = version.enonce.map(p => phraseEcrite(p, nombres).replace(/ (?=[?!:;»€])/g, NB).replace(/« /g, `«${NB}`));
-    const u = version.unite || "";
+    // Une durée de moins d'une heure se tape en minutes seules : « □ min »,
+    // jamais « 0 h 48 min » ; de même « □ s ».
+    const u = (version.unite === "h" || version.unite === "s") && r < 60 ? {h: "min", s: "s seules"}[version.unite] : version.unite || "";
     let oui = null;
     if (version.ouiNon === "oui" || version.ouiNon === "non") oui = version.ouiNon === "oui";
     else if (version.ouiNon) { const [g, op, d] = lireCondition(version.ouiNon); const o = Object.assign({}, nombres, {r}); oui = COMPARER[op](evalue(g, o), evalue(d, o)); }
     const aRemplir = oui !== null ? CASE : u === "h" || u === "heure" ? `${CASE} h ${CASE} min` : u === "s" ? `${CASE} min ${CASE} s`
-      : u === "fraction" ? `${CASE}/${CASE}` : u ? `${CASE} ${u}` : CASE;
+      : u === "s seules" ? `${CASE} s` : u === "fraction" ? `${CASE}/${CASE}` : u ? `${CASE} ${u}` : CASE;
     const pret = {
       n, v, j, cle, type, phrases, aRemplir, texte: `${phrases.join(" ")} ${aRemplir}`.replace(/ /g, " "),
-      court: `P${n};${v + 1};${j + 1}`, unite: u, resultat: r, oui,
+      court: `P${n};${v + 1};${j + 1}`, unite: u === "s seules" ? "s" : u, resultat: r, oui,
       // Ce que l'élève tape : un nombre ; deux cases (heures, minutes) ; une
       // fraction ; 1 pour oui, 2 pour non.
       reponse: oui !== null ? (oui ? 1 : 2) : r,
