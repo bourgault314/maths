@@ -96,7 +96,7 @@ const INVENTAIRE = Object.freeze({
   "A1-1": "un", "A1-4": "un", "A1-5": "un", "A1-6": "un", "A1-2": "un", "A1-7": "un", "A1-8": "un", "A1-9": "un",
   // (Lot CP « Jusqu'à 20 » : « Doubles et presque-doubles » n'a plus que ses faits — 7 + 4 et 7 + 5,
   // qui se retrouvaient, sont dans « Passer 10 avec 7 et 6 », une seule partie.)
-  "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-7": "un", "M1-8": "un",
+  "M1-1": "un", "M1-2": "un", "M1-10": "un", "M1-14": "un", "M1-7": "un", "M1-8": "un",
   "M1-5": "deux", "M1-11": "deux", "M1-12": "deux", "M1-6": "deux", "M1-13": "deux", "M5-1": "deux", "M5-2": "deux",
   "F2-1": "deux", "F2-2": "deux", "F1-1": "deux", "F1-4": "deux", "F1-2": "deux", "F1-3": "deux", "P1-4": "un",
   // (Lot « la 6e complète » : « 0,1 et 1/10 », la liste des exemples de réussite de 6e, p. 4 — tout est socle.)

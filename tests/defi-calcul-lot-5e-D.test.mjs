@@ -56,13 +56,14 @@ const CINQUIEME = CORE.LIGNES[7].flatMap(([, cles]) => cles);
 const LONGUEURS = {
   "R1-1": 7, "R2-1": 7, "R3-1": 8, "R2-2": 6, "R4-1": 6, "R4-2": 8,
   "C2-1": 8, "C2-2": 8, "C2-3": 8, "C2-4": 6, "C5-1": 8,
-  "X1-3": 8, "M4-9": 7,
+  "X1-3": 9, "M4-9": 7,
+  "E4-1": 8, "E4-2": 8, // (lot « les étoiles qui manquent »)
   "D11-2": 6, "D13-1": 8, "D15-1": 6, "D15-2": 6, "D14-2": 8, // (lot « compléter le cycle 4 »)
   "F10-2": 8, "P1-2": 8, "P2-2": 7,
   "L1-1": 8, "L1-2": 6, "E1-1": 8,
   "L2-1": 7, "L2-2": 7, "L2-3": 6
 };
-const RARES = {"R1-1": ["l’opposé"], "R2-1": ["deux opposés"], "R4-1": ["deux opposés à repérer"], "M4-9": ["avec 10"], "P2-2": ["10 % ou 50 %"], "L2-1": ["un décimal"], "L2-2": ["le 1 caché : k(𝑥 ± b)"]};
+const RARES = {"X1-3": ["un carré, puis deux opérations"], "R1-1": ["l’opposé"], "R2-1": ["deux opposés"], "R4-1": ["deux opposés à repérer"], "M4-9": ["avec 10"], "P2-2": ["10 % ou 50 %"], "L2-1": ["un décimal"], "L2-2": ["le 1 caché : k(𝑥 ± b)"]};
 // Un calcul d'une écriture, pris dans les tirages du niveau.
 function tous(cle, n = 30) {
   const niveau = CORE.niveauDe(cle).niveau;

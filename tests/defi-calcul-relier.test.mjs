@@ -54,11 +54,11 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     // sans nombre trouvé ; « Intervalle autour d’un centre », l'intervalle en vert sur la droite, ses bornes en « ? ».)
     // (Lot « la seconde complète » : G1 aussi ; une phrase d'en-tête peut porter un exposant — « 𝑥² = 18 : … » de E2-5 —,
     // tous ses morceaux en vert : chaque morceau compte.)
-    const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : S1, Q1 ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+    const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9|E4)-/.test(cle) /* (lot « la première » : S1, Q1 ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
     const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
     // (Lot « soustraction en ligne », planche N12 : « 80, c’est 70 + 10. », la consigne du calcul en ligne, en vert.)
     const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
-    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne, 0, `${cle} : rien n'est trouvé avant la première étape`);
+    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
     const solution = AIDES.dessinerImage(ecris.solution.image);
     // (Lot « petits textes » : une phrase d'en-tête trop longue se coupe en
@@ -68,7 +68,7 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
       const lignes = premier.match(toutVert) || [];
       return lignes.length > 1 ? (fin.match(toutVert) || []).filter(t => lignes.includes(t)).reduce((n, t) => n + vertsDe(t), 0) : 0;
     };
-    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" || /^(S1|Q1|V1|V2|T1|W1|P9)-/.test(cle) /* (lot « la première » : la ligne d'en-tête, en vert) */ ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : enTeteCoupee(svgs[0], solution)) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
+    assert.equal(vertsDe(solution) - (cle === "R7-2" ? (solution.match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0) - (cle === "E2-5" ? 2 : 0) - (cle === "P6-4" || /^(S1|Q1|V1|V2|T1|W1|P9|E4)-/.test(cle) /* (lot « la première » : la ligne d'en-tête, en vert) */ ? (solution.match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : enTeteCoupee(svgs[0], solution)) /* (lot « la seconde complète » : « □ % de 40 % = 10 % », ses deux lignes d'en-tête en vert) */ /* (lot « la seconde complète » : l'exposant de l'en-tête de E2-5, deux morceaux verts de plus) */ <= 2, true, `${cle} : la réponse donnée n'est pas peinte comme trouvée`);
     assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} : le dessin se remplit`);
   });
 });
@@ -124,7 +124,7 @@ test("J'écris : chaque égalité juste fait apparaître son morceau, jamais un 
       // (Lot 3e-B : le produit nul écrit « = 0 » — c'est l'équation ; la solution 0
       // de « 𝑥(𝑥 + 4) = 0 » est l'exception déclarée à la règle 26, et ce qui
       // est cherché est contrôlé par tests/defi-calcul-lot-3e-B.test.mjs, règle 40.)
-      if (!["droite-relatifs", "table-produits", "droite-carres", "arbre-facteurs"].includes(ecris.dessins[0].outil)) for (const n of nombresDu(svg)) assert.ok(!interdites.includes(n) || (cle === "E1-6" && n === 0) || (cle === "M15-1" && ecris.dessins[0].outil === "multiples-communs"), `${cle} : ${n} est écrit dans le dessin ${k}, avant que l'élève l'ait trouvé`);
+      if (!["droite-relatifs", "table-produits", "droite-carres", "arbre-facteurs"].includes(ecris.dessins[0].outil)) for (const n of nombresDu(svg)) assert.ok(!interdites.includes(n) || (cle === "E1-6" && n === 0) || /^N1-[5-8]$/.test(cle) /* (lot « les étoiles qui manquent » : < = >, un code 1, 5 ou 3) */ || (cle === "M15-1" && ecris.dessins[0].outil === "multiples-communs"), `${cle} : ${n} est écrit dans le dessin ${k}, avant que l'élève l'ait trouvé`);
       // Le vert ne fait que grandir : ce qui est trouvé reste trouvé.
       if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} : le dessin ${k} perd un morceau trouvé`);
     });

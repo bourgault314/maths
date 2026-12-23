@@ -31077,11 +31077,11 @@
   // ------------------------------------------------- L5-3 : factoriser avec 𝑥
   function mcFactoriser(forme, a, b, {modele = forme} = {}) {
     // a𝑥² + b𝑥 = 𝑥(a𝑥 + b). fx-un : a = 1 ; fx-coef : le nombre devant 𝑥 ou
-    // le nombre seul, un des deux ; fx-seul : 𝑥² ± 𝑥, le 1.
+    // le nombre seul, un des deux ; fx-seul : a𝑥² ± 𝑥, le 1 caché.
     const g = t3bPoly([[a, X2], [b, X]]);
     const s = b < 0 ? "−" : "+";
     const B = Math.abs(b);
-    const devant = forme === "fx-coef" && modele === "le nombre devant 𝑥";
+    const devant = modele === "le nombre devant 𝑥";
     const r = devant ? a : B;
     const dedans = devant ? `${CASE}${X} ${s} ${B}` : `${t3bTerme(a, X)} ${s} ${CASE}`;
     const blocs = [bL([mcO(X), mT(` × ${t3bTerme(a, X)} ${s} ${B} × `), mcO(X)]),
@@ -31099,7 +31099,11 @@
       pousse(mcFactoriser("fx-coef", a, s * b, {modele: "le nombre devant 𝑥"}));
       pousse(mcFactoriser("fx-coef", a, -s * b, {modele: "le nombre seul"}));
     }));
-    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(a => { pousse(mcFactoriser("fx-seul", a, -1, {modele: a === 1 ? "𝑥² seul" : "un nombre devant 𝑥²"})); pousse(mcFactoriser("fx-seul", a, 1, {modele: a === 1 ? "𝑥² seul" : "un nombre devant 𝑥²"})); });
+    // (« 6𝑥² + 𝑥 = 𝑥(6𝑥 + □) » vaut toujours 1 : l'autre moitié demande le nombre devant 𝑥.)
+    entre(1, 9).forEach(a => [-1, 1].forEach(s => {
+      pousse(mcFactoriser("fx-seul", a, s, {modele: "le 1"}));
+      if (a > 1) pousse(mcFactoriser("fx-seul", a, s, {modele: "le nombre devant 𝑥"}));
+    }));
     return mcVivier(v, 120, 421, ["𝑥²−5𝑥=𝑥(𝑥−□)", "𝑥²+7𝑥=𝑥(𝑥+□)", "𝑥²−𝑥=𝑥(𝑥−□)"]);
   }
 
