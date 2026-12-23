@@ -37934,6 +37934,59 @@
     const r = acRepere([0, a, x], [0, b, y], {traits: [{de: [0, 0], a: [a, b], ton: "bleu", fleche: true, cote: tour, nom: [{t: "u⃗"}]}, {de: [a, b], a: [x, y], ton: "vert", fleche: true, cote: tour, nom: [{t: s > 0 ? "v⃗" : "−v⃗"}]}, {de: [0, 0], a: [x, y], ton: "orange", fleche: true, pointille: true}]});
     return r && Object.assign(acPile("Repère", r), {masque: false});
   }
+  // ------------------------- 3e série
+  const acFrac = (x, y, n, d) => [
+    Array.isArray(n) ? {b: [x, y - 15], m: n} : {t: [x, y - 5], m: [{t: String(n)}]},
+    {l: [x - 17, y + 3, x + 17, y + 3], fort: true},
+    Array.isArray(d) ? {b: [x, y + 24], m: d} : {t: [x, y + 25], m: [{t: String(d)}]}];
+  // Deux fractions égales : la même longueur, coupée en petites parts ;
+  // l'élève compte les parts.
+  function acFractionsEgales(c) {
+    const m = /^(\d+)\/(\d+|□)=(\d+|□)\/(\d+|□)$/.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    if (!m) return null;
+    const v = m.slice(1).map(z => (z === CASE ? c.reponse : Number(z)));
+    const [petit, grand] = [Math.min(v[1], v[3]), Math.max(v[1], v[3])];
+    if (grand > 30 || grand % petit || v[0] * v[3] !== v[2] * v[1] || v[0] > v[1]) return null;
+    const L = 330, x0 = 74;
+    const formes = [0, 1].map(j => {
+      const [n, d] = [v[2 * j], v[2 * j + 1]], y = 12 + j * 92, k = L / d;
+      return [...acFrac(33, y + 20, m[1 + 2 * j] === CASE ? [acCase(n, 0)] : n, m[2 + 2 * j] === CASE ? [acCase(d, 0)] : d),
+        ...Array.from({length: d}, (_, i) => ({r: [x0 + i * k, y, k, 42], fond: i < n ? "orange" : "blanc"})),
+        ...(d > petit ? Array.from({length: petit + 1}, (_, i) => ({l: [x0 + i * L / petit, y - 7, x0 + i * L / petit, y + 49], fort: true})) : [])];
+    }).flat();
+    return acPile("Barres", acSchema(L + x0 + 8, 160, "Deux barres de même longueur : la même partie coloriée", formes));
+  }
+  // 2/5 ÷ 3 : les deux cinquièmes, partagés en trois rangées.
+  function acPartFraction(c) {
+    const m = c.forme === "fd-par-entier" && /^(\d+)\/(\d+)÷(\d+)=/.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    if (!m) return null;
+    const [a, b, n] = m.slice(1).map(Number);
+    if (a > b || b > 9 || n > 9) return null;
+    const w = 252 / b, h = 150 / n;
+    return Object.assign(acPile("Rectangle", acSchema(262, 160, `${a}/${b} d’un rectangle, partagé en ${n} rangées`, Array.from({length: b * n}, (_, i) => {
+      const [col, lig] = [i % b, Math.floor(i / b)];
+      return {r: [5 + col * w, 5 + lig * h, w, h], fond: col < a ? (lig === 0 ? "bleu" : "orange") : "blanc"};
+    })), acLigne("gris", `Je partage ${a}/${b} en ${n}. Je garde une rangée.`)), {masque: false});
+  }
+  // 21 = □ × 5 + □ : les paquets de 5 billes, et celles qui restent.
+  function acPaquets(c) {
+    const {n, q, d, r} = c.donnees;
+    if (!(n <= 50) || !(q <= 10) || !(d <= 5)) return null;
+    const pas = 34, W = (q + (r ? 1 : 0)) * pas + 10, H = d * 24 + 12;
+    const colonne = (i, k, ton) => Array.from({length: k}, (_, j) => ({o: [5 + i * pas + 15, 18 + j * 24, 8.5], ton}));
+    return Object.assign(acPile("Billes", acSchema(W, H, `${n} billes, par paquets de ${d}`, [...Array.from({length: q}, (_, i) => [{r: [5 + i * pas, 4, 30, H - 8], fond: "blanc"}, ...colonne(i, d, "bleu")]).flat(), ...colonne(q, r, "orange")]),
+      acLigne("gris", `${n} billes, par paquets de ${d}`)), {masque: false});
+  }
+  // La parabole et son sommet.
+  function acSommet(c) {
+    if (c.forme !== "fc-sommet" && c.forme !== "fc-alpha") return null;
+    const m = /𝑦 = (−?\d*)(?:\(|𝑥²)/.exec(sansEspace(c.texte));
+    if (!m) return null;
+    const k = m[1] === "" ? 1 : m[1] === "−" ? -1 : Number(m[1].replace("−", "-")), [h, s] = c.reponse;
+    const l = Math.sqrt(4.5 / Math.abs(k));
+    const r = acRepere([0, h - l, h + l].map(Math.round), [0, s, s + 4 * Math.sign(k)], {trace: Array.from({length: 41}, (_, i) => { const x = -l + i * l / 20; return [h + x, s + k * x * x]; }), points: [{x: h, y: s, ton: "orange"}]});
+    return r && Object.assign(acPile("Parabole", r), {masque: false});
+  }
   // Le cube : 5³ = 5 × 5 × 5, deux facteurs d'abord.
   const acCube = c => (c.forme === "cube" && c.donnees.n !== 10 ? Object.assign(puissanceGroupee(c.donnees.n, 3), {masque: true, trouves: 0}) : null);
   // « Je manipule » en plus : le tableau à jetons (100, 10, 1) des dizaines,
@@ -37974,6 +38027,7 @@
     "T1-1": c => [acCercle(c)],
     "X1-3": c => [acCube(c)],
     "A2-6": c => [acSaut(c)], "M1-11": c => [acDouble(c)], "D8-2": c => [acDoubleDecimal(c)], "P7": c => [acDoubleDroite(c)], "L1-2": c => [acCarresLettre(c)],
+    "F6": c => [acFractionsEgales(c)], "F13-3": c => [acPartFraction(c)], "M11-1": c => [acPaquets(c)], "Q1-5": c => [acSommet(c)],
     "S1-4": c => [acSommeDouble(c)], "W1-3": c => [acRayon(c)], "V1-1": c => [acTaux(c)], "G1-2": c => [acVecteurs(c)],
     // (Aux couleurs du boulier : cinq rouges, puis les blanches.)
     "M4-7": c => (c.forme === "produit" && c.donnees.p > 0
@@ -38085,6 +38139,7 @@
   }
   const CLES_FACONS = Object.freeze({
     "P1-1": "P1-1", "R4-1": "R4-1", "C2-2": "C2-2", "L1-1": "L1-1", "P6-1": "P6-1", "N1-1": "N1-1", "N1-3": "N1-3", "D11-1": "D11-1", "D15-2": "D15-2", "T1-1": "T1-1", "X1-3": "X1-3", "M4-7": "M4-7",
+    "F6-3": "F6", "F6-4": "F6", "F13-3": "F13-3", "M11-1": "M11-1", "Q1-5": "Q1-5",
     "A2-6": "A2-6", "M1-11": "M1-11", "D8-2": "D8-2", "D8-4": "D8-2", "P7-1": "P7", "P7-2": "P7", "L1-2": "L1-2", "S1-4": "S1-4", "W1-3": "W1-3", "V1-1": "V1-1", "G1-2": "G1-2",
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",

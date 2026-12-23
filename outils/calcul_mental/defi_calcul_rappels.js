@@ -2713,7 +2713,11 @@ const EN_PLUS = {
   "M1-11 t3-pile": () => "Le double, c’est deux morceaux pareils.",
   "D8-2 t3-pile": () => "Je prends le double de chaque morceau.",
   "D8-4 t3-pile": () => "Je prends le double de chaque morceau.",
-  "L1-2 t3-pile": () => "Je compte les petits carrés, rangée par rangée."
+  "L1-2 t3-pile": () => "Je compte les petits carrés, rangée par rangée.",
+  "F6-3 t3-pile": () => "C’est la même longueur coloriée : je compte les parts.",
+  "F6-4 t3-pile": () => "C’est la même longueur coloriée : je compte les parts.",
+  "F13-3 t3-pile": () => "Je compte les cases bleues, puis toutes les cases.",
+  "M11-1 t3-pile": () => "Je compte les paquets, puis les billes qui restent."
 };
 const RAPPELS_METHODE = {};
 for (const cle of new Set([...Object.keys(DONNEES), ...Object.keys(SINON)])) RAPPELS_METHODE[cle] = (calcul, outil) => {
