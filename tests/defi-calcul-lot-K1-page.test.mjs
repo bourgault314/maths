@@ -164,7 +164,7 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.match(SCRIPT, /pageAncienne/);
   assert.match(corps("peutEffacer"), /!pageAncienne/);
   // Une écriture refusée parce que le serveur garde plus récent : la ligne le dit, plus rien ne part.
-  assert.match(corps("traiterReponseEnvoi"), /if \(reponse\.statut === 400 && donnees && donnees\.erreur === "Page ancienne : recharge la page\."\) \{\s*erreurDefinitive = true;\s*pageAncienne = true;\s*renderRepere\(\);\s*return;/);
+  assert.match(corps("traiterReponseEnvoi"), /if \(reponse\.statut === 400 && donnees && donnees\.erreur === "Page ancienne : recharge la page\."\) \{\s*erreurDefinitive = true;\s*pageAncienne = true;\s*renderRepere\(\);\s*if \(!state\.running\) renderParcours\(\);\s*return;/);
   // Une séance ouverte sans rien à jouer se ferme à l'accueil (jamais en mode professeur, jamais en page ancienne).
   // (Correctif K1 : la règle a son nom, fermerSeanceFinie, appelée par l'accueil —
   // la carte, depuis le lot « l'accueil, c'est la carte ».)
