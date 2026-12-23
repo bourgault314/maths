@@ -7501,7 +7501,7 @@
         const debut = types.every(type => !marques[type.n]);
         const boutons = [];
         const leType = fait === null ? null : types.find(type => type.n === fait);
-        if (leType) boutons.push(japBouton("Encore 2 calculs", "secondary", () => commencerType(id, n, leType, {seul: true})));
+        if (leType) boutons.push(japBouton(TYPES.aDesCartes(cle, CORE.niveauDe(cle).niveau.type === "F") ? "Refaire les cartes" : "Encore 2 calculs", "secondary", () => commencerType(id, n, leType, {seul: true})));
         if (suivant) boutons.push(japBouton(debut ? "Commencer" : "Continuer", "primary", () => commencerType(id, n, suivant)));
         else boutons.push(japBouton("Je tente", "primary", () => lancerTentative(id, n)));
         // (À l'essai seulement : recommencer comme la première fois.)
@@ -7654,13 +7654,66 @@
         return -1;
       }
 
+      // Les paires à relier : quatre paires et une étiquette en trop, faces
+      // visibles. Seulement la première fois, avant les aides.
+      function montrerPaires(id, n, suite) {
+        const cle = cleDe(id, n);
+        const calculs = [1, 2, 3].flatMap(() => CORE.casDApprendre(cle, {graine: nouvelleGraine()})).flatMap(c => c.calculs);
+        const tirage = TYPES.melanger(TYPES.pairesDe(cle, calculs), Math.random).slice(0, 5);
+        if (tirage.length < 5) { suite(); return; }
+        const quatre = tirage.slice(0, 4);
+        const colonnes = [quatre.map(p => [p[0], p]), tirage.map(p => [p[1], p])].map(c => TYPES.melanger(c, Math.random));
+        const grille = document.createElement("div");
+        grille.className = "jap-relier";
+        const continuer = japBouton("Continuer", "primary", suite);
+        continuer.style.visibility = "hidden";
+        let pris = null, faites = 0;
+        const etiquette = (contenu, cote) => {
+          if (!contenu) return document.createElement("span");
+          const [texte, paire] = contenu;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.dataset.valeur = texte;
+          b.setAttribute("aria-pressed", "false");
+          if (texte.includes("/")) b.classList.add("fraction");
+          AIDES.ecrireTexte(b, texte, {insecable});
+          b.addEventListener("click", () => {
+            const avant = pris;
+            if (avant) { avant.b.classList.remove("pris"); avant.b.setAttribute("aria-pressed", "false"); }
+            if (avant && avant.b === b) { pris = null; return; }
+            if (!avant || avant.cote === cote) {
+              pris = {b, cote, paire};
+              b.classList.add("pris");
+              b.setAttribute("aria-pressed", "true");
+              return;
+            }
+            pris = null;
+            const deux = [avant.b, b];
+            if (avant.paire !== paire) {
+              deux.forEach(x => x.classList.add("non"));
+              setTimeout(() => deux.forEach(x => x.classList.remove("non")), 700);
+              return;
+            }
+            deux.forEach(x => { x.classList.remove("non"); x.classList.add("oui"); x.disabled = true; });
+            faites += 1;
+            if (faites < quatre.length) return;
+            grille.querySelectorAll("button:not(.oui)").forEach(x => { x.disabled = true; });
+            continuer.style.visibility = "";
+            continuer.focus?.({preventScroll: true});
+          });
+          return b;
+        };
+        colonnes[1].forEach((droite, i) => grille.append(etiquette(colonnes[0][i], 0), etiquette(droite, 1)));
+        montrerJap({nom: "paires", module: id, niveau: n}, "Relie les paires", grille, [continuer]);
+      }
+
       function commencerType(id, n, type, {seul = false} = {}) {
         const cle = cleDe(id, n);
         const vus = typesGardes().montres[cle] || [];
         if (!seul && !vus.includes(type.n)) {
           typesGardes().montres[cle] = [...vus, type.n];
           garderTypes();
-          montrerExemple(id, n, type, "À moi", () => commencerType(id, n, type));
+          montrerExemple(id, n, type, "À moi", () => montrerPaires(id, n, () => commencerType(id, n, type)));
           return;
         }
         // Les cas du type (ceux de J'apprends, les ratés de « Je tente »
@@ -7682,10 +7735,13 @@
         // seul dans son cas : un fait par cœur.)
         reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(t) === net(exemple.texte)).forEach(t => tas.delete(t)); });
         const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
-        const cas = [...reserve.keys()];
+        // (Les étoiles par cœur : « Sans aide » est une pile de cartes.)
+        const cartes = TYPES.aDesCartes(cle, parCoeur);
+        const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].map(([c, t]) => [c, [...t.values()]])));
+        const cas = Object.keys(tas);
         const serie = {genre: "apprends", module: id, niveau: n, lecon: CORE.niveauDe(cle).niveau.apprends, outil: "aucun", index: 0, reponses: [], questions: [],
-          type, aides, reserve: Object.fromEntries([...reserve].map(([c, tas]) => [c, [...tas.values()]])), dejaPoses: new Set(),
-          points: TYPES.commencer({aides: aides.length, cas, seul, parCoeur})};
+          type, aides, reserve: tas, dejaPoses: new Set(),
+          points: TYPES.commencer({aides: aides.length, cas, seul, parCoeur: cartes, cartes})};
         serie.casListe = [];
         serie.questions.push(nouveauCalcul(serie));
         demarrerSerie(serie, state.origine === "intro" ? "seance" : state.origine);
@@ -7805,8 +7861,14 @@
           const texte = document.createElement("span");
           texte.textContent = nom;
           const points = document.createElement("i");
+          // La pile : combien de cartes il reste.
+          const reste = etat.pile && i === etat.aides ? TYPES.resteEnPile(etat) : 0;
+          if (reste) {
+            points.textContent = `${reste} carte${reste > 1 ? "s" : ""}`;
+            b.setAttribute("aria-label", `${nom}, ${points.textContent}`);
+          }
           // (Plus de 5 places : le numéro, à la place des points.)
-          if (places > 5) points.textContent = point < 0 ? "" : `${point + 1} sur ${places}`;
+          else if (places > 5) points.textContent = point < 0 ? "" : `${point + 1} sur ${places}`;
           else points.append(...Array.from({length: places}, (_, k) => {
             const u = document.createElement("u");
             u.className = k === point ? "la" : "";
@@ -7816,6 +7878,7 @@
           b.addEventListener("click", () => toucherOnglet(i));
           return b;
         }));
+        document.body.dataset.pile = etat.pile && TYPES.estSeul(etat) ? Math.min(4, TYPES.resteEnPile(etat)) : 0;
         $("bouton-lecon").setAttribute("aria-label", "Le cours");
         $("game-menu").setAttribute("aria-label", "Revenir à la liste");
       }

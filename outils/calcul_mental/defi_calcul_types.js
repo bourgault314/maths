@@ -16,6 +16,9 @@
  * première place d'une aide, un faux le laisse là ; deux de suite le ramènent
  * à l'aide d'avant.
  * Toucher un onglet garde le calcul.
+ *
+ * Les étoiles par cœur : « Sans aide » est une pile de cartes mélangées, une
+ * par fait. Sue, la carte s'en va ; ratée, elle revient après trois autres.
  */
 (function (racine) {
   "use strict";
@@ -422,8 +425,10 @@
   // ------------------------------------------------- le point qui avance
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».
   // `ici` : l'onglet ouvert ; `places` : où en est le point dans chacun.
-  function commencer({aides, cas, seul = false, parCoeur = false}) {
-    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, parCoeur, fauxDuCas: {}, deSuite: 0, ici: seul ? aides : 0};
+  // `cartes` : « Sans aide » est une pile, une carte par cas.
+  function commencer({aides, cas, seul = false, parCoeur = false, cartes = false, hasard = Math.random}) {
+    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, parCoeur, fauxDuCas: {}, deSuite: 0, ici: seul ? aides : 0,
+      pile: cartes ? melanger(cas, hasard) : null, sues: [], revues: []};
   }
   const estSeul = (etat, onglet = etat.ici) => onglet === etat.aides;
   const nombreDePlaces = (etat, onglet) => (estSeul(etat, onglet) ? Math.max(POINTS, etat.cas.length) : POINTS);
@@ -432,6 +437,11 @@
   // Le cas du prochain calcul : sans aide, celui de la place du point ; avec
   // une aide, chaque cas à son tour.
   function prochainCas(etat, dernier = null) {
+    if (estSeul(etat) && etat.pile) {
+      // (La carte qu'il vient de faire avec une aide : pas tout de suite.)
+      if (etat.pile.length > 1 && etat.pile[0] === dernier) etat.pile.push(etat.pile.shift());
+      return etat.pile[0];
+    }
     const i = estSeul(etat) ? etat.places[etat.ici] : etat.cas.indexOf(dernier) + 1;
     return etat.cas[i % etat.cas.length];
   }
@@ -452,11 +462,83 @@
     etat.places[etat.ici] = POINTS - 1;
   }
   const reculer = etat => { etat.places[etat.ici] = Math.max(0, etat.places[etat.ici] - 1); };
+  // ------------------------------------------------------ la pile de cartes
+  function melanger(liste, hasard) {
+    const l = liste.slice();
+    for (let i = l.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(hasard() * (i + 1));
+      [l[i], l[j]] = [l[j], l[i]];
+    }
+    return l;
+  }
+  const ECART = 3;
+  // Les tables dans l'autre sens (÷ et nombre manquant) ne sont pas des faits
+  // par cœur pour le moteur, mais se récitent aussi : deux cartes par sorte de
+  // question, chacune sur un fait différent.
+  const DEUX_CARTES = ["M4-1", "M4-2"];
+  const faitDeLaTable = c => [...(c.texte.match(/\d+/g) || []).map(Number), Number(c.reponse)].sort((a, b) => a - b).join(" ");
+  // `reserve` : cas → ses calculs. Rend les cartes : carte → ses calculs.
+  function cartesDe(cle, reserve, hasard = Math.random) {
+    if (!DEUX_CARTES.includes(cle)) return reserve;
+    const cartes = {}, pris = new Set();
+    Object.entries(reserve).forEach(([cas, calculs]) => {
+      const faits = [...new Set(calculs.map(faitDeLaTable))];
+      const libres = [...melanger(faits.filter(f => !pris.has(f)), hasard), ...melanger(faits.filter(f => pris.has(f)), hasard)];
+      libres.slice(0, 2).forEach((fait, i) => {
+        pris.add(fait);
+        cartes[`${cas} · ${i + 1}`] = calculs.filter(c => faitDeLaTable(c) === fait);
+      });
+    });
+    return cartes;
+  }
+  const aDesCartes = (cle, parCoeur) => parCoeur || DEUX_CARTES.includes(cle);
+
+  // ------------------------------------------------------ les paires à relier
+  // Deux écritures d'un même nombre, à découvrir avant de les réciter : là où
+  // les chiffres ne se recopient pas (3/10 = 0,3 n'en a pas besoin).
+  const DES_PAIRES = ["F1-2", "F1-3", "P1-4"];
+  // Rend [[« 0,75 », « 3/4 »]…] : une paire par fait, la fraction la plus simple.
+  function pairesDe(cle, calculs) {
+    if (!DES_PAIRES.includes(cle)) return [];
+    const ecrit = c => c.texte.replace("□", String(c.reponse).replace(".", ",").replace(/^(\d)(\d{3})$/, "$1\u00a0$2"));
+    const paires = new Map();
+    calculs.forEach(c => {
+      const cotes = ecrit(c).split("=").map(t => t.trim());
+      const fraction = cotes.find(t => /^\d[\d\s]*\/\d[\d\s]*$/.test(t)), nombre = cotes.find(t => !t.includes("/"));
+      if (!fraction || !nombre || nombre === "1") return;
+      const bas = t => Number(t.split("/")[1].replace(/\s/g, ""));
+      if (!paires.has(nombre) || bas(fraction) < bas(paires.get(nombre))) paires.set(nombre, fraction);
+    });
+    return [...paires];
+  }
+  // Les cartes qu'il lui reste à savoir (sans celles remises pour attendre).
+  const resteEnPile = etat => etat.pile.filter(c => !etat.revues.includes(c)).length;
+  // Juste sans rien regarder : la carte s'en va. Sinon elle repasse après
+  // trois autres ; s'il n'en reste pas assez, des cartes déjà sues attendent
+  // avec elle (elles ne comptent plus).
+  function repondreCarte(etat, {juste, cas, aideVue, reprise}) {
+    const p = etat.pile;
+    if (p.includes(cas)) p.splice(p.indexOf(cas), 1);
+    if (juste && !aideVue && !reprise) {
+      if (etat.revues.includes(cas)) etat.revues.splice(etat.revues.indexOf(cas), 1);
+      else etat.sues.push(cas);
+      return resteEnPile(etat) ? "suivant" : "fini";
+    }
+    // (Une carte déjà sue, ratée quand elle repasse, est à savoir de nouveau.)
+    if (etat.revues.includes(cas)) etat.revues.splice(etat.revues.indexOf(cas), 1);
+    if (etat.sues.includes(cas)) etat.sues.splice(etat.sues.indexOf(cas), 1);
+    etat.sues.filter(c => !p.includes(c)).slice(0, Math.max(0, ECART - p.length)).forEach(c => { p.push(c); etat.revues.push(c); });
+    p.splice(ECART, 0, cas);
+    if (juste) return "suivant";
+    etat.fauxDuCas[cas] = (etat.fauxDuCas[cas] || 0) + 1;
+    return etat.fauxDuCas[cas] >= FAUX_PERMIS ? "arret" : "aide";
+  }
   // Une réponse. `aideVue` : il a regardé une aide pendant ce calcul ;
   // `reprise` : le calcul raté sans aide, refait avec l'aide.
   // Rend ce qui suit : "suivant" (un nouveau calcul), "aide" (le même calcul,
   // avec l'aide), "fini" (le type est réussi) ou "arret" (trop de faux).
   function repondre(etat, {juste, cas = null, aideVue = false, reprise = false}) {
+    if (estSeul(etat) && etat.pile) return repondreCarte(etat, {juste, cas, aideVue, reprise});
     if (estSeul(etat)) {
       if (juste) return !aideVue && !reprise && avancer(etat) ? "fini" : "suivant";
       reculer(etat);
@@ -500,7 +582,7 @@
     return apres;
   }
 
-  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, estDuType, typeDuCalcul, nomDeLAide, rangDeLAide, commencer, estSeul, nombreDePlaces, placeDuPoint, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
+  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, estDuType, typeDuCalcul, nomDeLAide, rangDeLAide, commencer, estSeul, nombreDePlaces, placeDuPoint, resteEnPile, aDesCartes, cartesDe, pairesDe, melanger, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_TYPES = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
