@@ -235,6 +235,12 @@ const principal = async () => {
     await page.selectOption("#dce-a", "8");
     await page.waitForTimeout(400);
     assert.match(await carte(), /Tant que tu n’ouvres pas, rien n’est enregistré/);
+    // (Lot « temps et ceinture », 23/12/2026 : ce que la durée laisse pour un calcul, tout de suite quand on la change.)
+    const parCalcul = async minutes => { await page.selectOption("#dcv-minutes", minutes); return net(await page.evaluate(() => document.getElementById("dcv-par-calcul").innerText)); };
+    assert.match(await carte(), /Le jour de l’évaluation : 30 calculs,/);
+    assert.equal(await parCalcul("15"), "soit 30 secondes par calcul");
+    assert.equal(await parCalcul("0"), "", "sans limite de temps : rien à dire");
+    assert.equal(await parCalcul("20"), "soit 40 secondes par calcul");
     await sansDebord("avant d'ouvrir");
     await photo("1-prof-avant");
     assert.deepEqual(envois.filter(a => /^evalcalcul\./.test(a) && a !== "evalcalcul.etat"), [], "avant d'ouvrir : aucune écriture");
@@ -463,8 +469,11 @@ const principal = async () => {
     const ligneNoah = grille.find(l => l.nom === "Noah");
     assert.equal(ligneNoah.justes + ligneNoah.faux, 30, "Noah : une case par étoile posée");
     assert.equal(ligneNoah.justes, scoreNoah, "ses ✓ sont son score");
-    assert.match(ligneNoah.texte, new RegExp(`Noah ${scoreNoah} sur 30 · ${Math.round(100 * scoreNoah / 30)} %`));
-    assert.match(grille.find(l => l.nom === "Zoé").texte, /pas faite/);
+    assert.match(ligneNoah.texte, new RegExp(`Noah jaune ${scoreNoah} sur 30 · ${Math.round(100 * scoreNoah / 30)} %`));
+    assert.match(grille.find(l => l.nom === "Zoé").texte, /^Zoé — pas faite/, "rien reçu : pas de ceinture");
+    // (Lot « temps et ceinture » : à côté du score, la ceinture du tableau de la classe.)
+    assert.match(grille.find(l => l.nom === "Inès").texte, /^Inès violette \d+ sur 30/);
+    assert.equal(await page.evaluate(() => document.querySelectorAll("#dc-eval-resultats .g-ceinture svg").length), 3, "une ceinture dessinée par élève qui a commencé");
     assert.match(grille.find(l => l.nom === "Réussite").texte, /\d+ %/);
     const resultats = async () => net(await page.evaluate(() => document.getElementById("dc-eval-resultats").innerText));
     assert.match(await resultats(), /2 élèves sur 4 · moyenne [\d,]+ sur 30 · médiane [\d,]+ · de \d+ à \d+ · \d+ % de réponses justes parmi les réponses données/);
