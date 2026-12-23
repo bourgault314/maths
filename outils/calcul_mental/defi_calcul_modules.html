@@ -2431,6 +2431,7 @@
         const mesures = {serie, fenetre: cleFenetre(), z: Infinity, pave: Infinity, haut: 0};
         state.cadreType = null;
         poserPaveDuType(0);
+        $("question-card").classList.remove("calcul-serre");
         const long = liste => liste.reduce((a, b) => (!a || b.texte.length > a.texte.length ? b : a), null);
         const tous = Object.values(serie.reserve).flat();
         const essayer = () => {
@@ -2444,15 +2445,26 @@
               ajusterEchelle();
               mesures.z = Math.min(mesures.z, echelleCourante());
               if (pave.offsetHeight) mesures.pave = Math.min(mesures.pave, pave.offsetHeight);
+              if (onglet < etat.aides && !$("aide").hidden && !state.manip && ecritTropPetit($("aide"))) mesures.petit = true;
               if (onglet === etat.aides && calcul === garde.calcul) mesures.calcul = $("expression").offsetTop;
             }
           }
         };
-        essayer();
-        if (Number.isFinite(mesures.pave)) {
+        const poser = () => {
+          mesures.z = mesures.pave = Infinity;
+          poserPaveDuType(0);
+          essayer();
+          if (!Number.isFinite(mesures.pave)) return;
           poserPaveDuType(mesures.pave);
           // (Au téléphone, le pavé posé change la place du reste : 2e mesure.)
           if (window.innerWidth <= ECHELLE.telephone) { mesures.z = Infinity; essayer(); }
+        };
+        poser();
+        // (Au téléphone, un dessin trop petit pour être lu : le calcul se serre,
+        // dans tous les onglets, et lui laisse la place.)
+        if (mesures.petit && window.innerWidth <= ECHELLE.telephone) {
+          $("question-card").classList.add("calcul-serre");
+          poser();
         }
         etat.ici = ici;
         serie.questions[serie.index] = garde;
@@ -6903,6 +6915,19 @@
         const remplir = etape && image.outil === "t3-pile" && !racine && image.masque && image.remplir === undefined && Number.isFinite(etape.reponse) ? {remplir: etape.reponse} : null;
         return Object.assign({}, image, {calculEnBas: etape && !etape.geste && etape.texte || question.calcul.texte, calculEntier: question.calcul.texte}, remplir);
       }
+      // Au téléphone, un dessin qui s'écrit trop petit (moins de 8,5 px) perd
+      // ses lignes « 🔎 » : « On te montre » et la correction les gardent.
+      function sansControle(image) {
+        const reste = liste => liste.filter(l => l.ton !== "controle");
+        if (!image || typeof image !== "object") return image;
+        if (image.outil === "t3-pile" && Array.isArray(image.blocs)) return {...image, blocs: reste(image.blocs)};
+        if (Array.isArray(image.apres)) return {...image, apres: reste(image.apres), avant: reste(image.avant || [])};
+        return image;
+      }
+      const ecritTropPetit = svg => [...svg.querySelectorAll("text")].some(t => {
+        const trait = t.textContent.trim() && t.getScreenCTM && t.getScreenCTM();
+        return trait && parseFloat(getComputedStyle(t).fontSize) * trait.a / echelleCourante() < 8.5;
+      });
       function montrerImage(image, consigne = "") {
         const aide = $("aide");
         const morceaux = [];
@@ -6918,6 +6943,11 @@
         aide.replaceChildren(...morceaux);
         aide.hidden = false;
         $("question-card").classList.add("aide-image");
+        const court = state.serie && state.serie.points && state.running && !state.waitingForContinue && window.innerWidth <= ECHELLE.telephone ? sansControle(image) : image;
+        if (court !== image && ecritTropPetit(aide.querySelector("svg"))) {
+          dessin.innerHTML = AIDES.dessinerImage(pourEcran(court));
+          aide.lastChild.replaceWith(dessin.firstChild);
+        }
       }
 
       // « J'écris » (lot « relier », 31/10/2026) : le dessin au-dessus des

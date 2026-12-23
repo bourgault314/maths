@@ -6284,7 +6284,14 @@
     if (o.tapeFrac !== undefined) return fractionsChaineTape(o);
     const taille = o.taille || FQ.taille;
     const morceaux = [];
-    if (o.titre) morceaux.push({s: `<text x="0" y="18" font-size="17" font-weight="800" fill="${FQ.encre}">${o.titre}</text>`, largeur: chaineLargeur(o.titre, 17) * 1.02, hauteur: 26, gauche: true});
+    // (Un titre long passe à la ligne : il rapetissait tout le dessin.)
+    const titres = !o.titre ? [] : chaineLargeur(o.titre, 17) <= 400 ? [o.titre] : (() => {
+      const mots = o.titre.split(" "), moitie = o.titre.length / 2;
+      let k = 1;
+      while (k < mots.length - 1 && mots.slice(0, k + 1).join(" ").length <= moitie + 4) k += 1;
+      return [mots.slice(0, k).join(" "), mots.slice(k).join(" ")];
+    })();
+    if (titres.length) morceaux.push({s: titres.map((t, k) => `<text x="0" y="${18 + 22 * k}" font-size="17" font-weight="800" fill="${FQ.encre}">${t}</text>`).join(""), largeur: Math.max(...titres.map(t => chaineLargeur(t, 17))) * 1.02, hauteur: 4 + 22 * titres.length, gauche: true});
     if (o.table) morceaux.push(Object.assign(chaineTable(o, o.table, 0)));
     if (o.carre) morceaux.push(chaineCarre(o, o.carre, 0));
     if (o.paquets) morceaux.push(chainePaquets(o, o.paquets, 0));

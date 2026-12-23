@@ -2872,6 +2872,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 3px 12px; font-size: .9rem; }
 }
 /* Les étoiles par cœur, sans aide : le calcul est la carte du dessus d'une
    pile qui diminue. */
