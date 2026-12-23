@@ -9257,33 +9257,58 @@
   // une pile : des 𝑥 debout, des 𝑥² carrés ; une tuile et son opposée,
   // entourées, font 0.
   //   t : {nom: "𝑥" ou "𝑥²", termes: [2, −1], grand}
-  function t3pTuiles(o, t) {
-    const {orange} = EQUATION;
+  // (« On te montre » qui bouge : chaque tuile a son nom — sa famille, son
+  // terme, son rang — le même à chaque étape.)
+  function t3pTuile(t) {
     const carre = t.nom.endsWith("²");
     const [w, h] = carre ? [34, 34] : t.grand ? [30, 78] : [19, 34];
     const taille = carre ? 14 : t.grand ? 19 : 13;
-    const pas = w + (t.grand ? 6 : 3);
-    const tuile = (x, y, n) => {
+    return {w, h, pas: w + (t.grand ? 6 : 3), tuile: (x, y, n, terme, i) => {
       const lab = `${n < 0 ? "−" : ""}${t.nom}`;
-      return carre && n > 0 ? litTuileCarre(x, y, w, h, lab, taille) : litTuile(x, y, w, h, lab, n < 0, n < 0 ? taille - 2 : taille);
-    };
+      return litPiece(`${carre ? "c" : "x"}${terme}-${i}`, carre && n > 0 ? litTuileCarre(x, y, w, h, lab, taille) : litTuile(x, y, w, h, lab, n < 0, n < 0 ? taille - 2 : taille));
+    }};
+  }
+  // (La première étape : les termes dans l'ordre du calcul, un écart entre
+  // deux. `familles` : les 𝑥², puis les 𝑥 — « 2𝑥² − 3𝑥 + 𝑥² » les alterne.)
+  function t3pEnOrdre(o, {familles, unParUn}) {
+    const dessins = familles.map(t3pTuile);
+    const h = Math.max(...dessins.map(d => d.h));
+    const places = [];
+    let [x, y, W] = [0, 0, 0];
+    for (let terme = 0; terme < Math.max(...familles.map(f => f.termes.length)); terme += 1) familles.forEach((f, k) => {
+      const n = f.termes[terme] || 0;
+      const {w, pas} = dessins[k];
+      for (let i = 0; i < Math.abs(n); i += 1) {
+        if (x + w > 320) { x = 0; y += h + 10; }
+        places.push({k, n, terme, i, x, y});
+        W = Math.max(W, x + w);
+        x += pas + (unParUn ? 16 : 0);
+      }
+      if (n && x) x += 16;
+    });
+    return {w: W + 20, h: y + h + 16, draw: (cx, y0) => places.map(p => dessins[p.k].tuile(cx - W / 2 + p.x, y0 + 8 + p.y, p.n, p.terme, p.i)).join("")};
+  }
+  function t3pTuiles(o, t) {
+    const {orange} = EQUATION;
+    const {w, h, pas, tuile} = t3pTuile(t);
     const [a, b = 0] = t.termes;
-    const paires = a * b < 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0;
+    const paires = a * b < 0 && !t.sansPaires ? Math.min(Math.abs(a), Math.abs(b)) : 0;
     const na = Math.abs(a);
     const nb = Math.abs(b);
     // (Deux rangées quand il y a trop de tuiles, ou des paires à montrer.)
     const deux = Boolean(paires) || (na + nb) * pas > 320;
     const colonnes = deux ? Math.max(na, nb) : na + nb;
-    const W = colonnes * pas + (deux ? 0 : nb ? 14 : 0) + (paires ? 60 : 0);
+    const ecart = deux || !nb || t.serre ? 0 : 14;
+    const W = colonnes * pas + ecart + (paires ? 60 : 0);
     const H = deux ? 2 * h + 10 : h;
     return {w: W + 20, h: H + 16, draw: (cx, y) => {
       const x0 = cx - W / 2;
       const y0 = y + 8;
       let s = "";
-      for (let i = 0; i < na; i += 1) s += tuile(x0 + i * pas, y0, a);
+      for (let i = 0; i < na; i += 1) s += tuile(x0 + i * pas, y0, a, 0, i);
       // (Les opposées se rangent sous les dernières tuiles.)
       const debut = deux ? (paires && nb <= na ? na - nb : 0) : na;
-      for (let i = 0; i < nb; i += 1) s += tuile(x0 + (debut + i) * pas + (deux ? 0 : 14), y0 + (deux ? h + 10 : 0), b);
+      for (let i = 0; i < nb; i += 1) s += tuile(x0 + (debut + i) * pas + ecart, y0 + (deux ? h + 10 : 0), b, 1, i);
       if (paires) {
         for (let i = 0; i < paires; i += 1) s += `<rect x="${x0 + (debut + i) * pas - 2}" y="${y0 - 4}" width="${w + 4}" height="${2 * h + 18}" rx="8" fill="none" stroke="${orange}" stroke-width="2.6"/>`;
         s += `<text x="${x0 + colonnes * pas + 8}" y="${y0 + h + 12}" font-size="19" font-weight="800" fill="${orange}">= 0</text>`;
@@ -9302,7 +9327,21 @@
     const L = r.a * ux + nb * u1;
     const neg = (r.b || 0) < 0;
     const trouve = chaineEtat(o, r.cache) !== "cherche";
-    const vu = quoi => trouve || r.cherche !== quoi;
+    const vu = quoi => trouve || (r.cherche !== quoi && !(r.cherche === "haut" && quoi !== "dedans"));
+    // (« J'ai 1 tuile 𝑥² et 6 tuiles 𝑥 » : en vrac, avant de les ranger.)
+    if (r.vrac) {
+      const e = 9;
+      const V = r.a * (ux + e) + nb * (u1 + e) - e;
+      return {w: V + 20, h: ux + u1 + 28, draw: (cx, y) => {
+        const y0 = y + u1 + 14;
+        const [f, g] = grand ? [17, 13] : [14, 10];
+        let x = cx - V / 2;
+        let s = "";
+        for (let i = 0; i < r.a; i += 1) { s += litPiece(`c0-${i}`, litTuileCarre(x, y0, ux, ux, `${r.nom}²`, f)); x += ux + e; }
+        for (let i = 0; i < nb; i += 1) { s += litPiece(`x0-${i}`, litTuile(x, y0, u1, ux, neg ? `−${r.nom}` : r.nom, neg, neg ? g : f)); x += u1 + e; }
+        return s;
+      }};
+    }
     return {w: L + 2 * u1 + 40, h: ux + u1 + 28, draw: (cx, y) => {
       const x0 = cx - L / 2;
       const y0 = y + u1 + 14;
@@ -9310,15 +9349,15 @@
       let s = "";
       for (let i = 0; i < r.a; i += 1) {
         const x = x0 + i * ux;
-        s += vu("x") ? litTuile(x, y0 - u1 - 6, ux, u1, r.nom, false, f) : litVide(x, y0 - u1 - 6, ux, u1);
-        s += vu("dedans") ? litTuileCarre(x, y0, ux, ux, `${r.nom}²`, f) : litVide(x, y0, ux, ux);
+        s += vu("x") ? litPiece(`hx${i}`, litTuile(x, y0 - u1 - 6, ux, u1, r.nom, false, f), `c0-${i}`) : litVide(x, y0 - u1 - 6, ux, u1);
+        s += vu("dedans") ? litPiece(`c0-${i}`, litTuileCarre(x, y0, ux, ux, `${r.nom}²`, f), `hx${i}`) : litVide(x, y0, ux, ux);
       }
       for (let i = 0; i < nb; i += 1) {
         const x = x0 + r.a * ux + i * u1;
-        s += (vu("un") ? litTuile(x, y0 - u1 - 6, u1, u1, neg ? "−1" : "1", neg, g) : litVide(x, y0 - u1 - 6, u1, u1))
-          + litTuile(x, y0, u1, ux, neg ? `−${r.nom}` : r.nom, neg, neg ? g : f);
+        s += (vu("un") ? litPiece(`hu${i}`, litTuile(x, y0 - u1 - 6, u1, u1, neg ? "−1" : "1", neg, g), `x0-${i}`) : litVide(x, y0 - u1 - 6, u1, u1))
+          + litPiece(`x0-${i}`, litTuile(x, y0, u1, ux, neg ? `−${r.nom}` : r.nom, neg, neg ? g : f));
       }
-      s += litTuile(x0 - u1 - 6, y0, u1, ux, r.nom, false, f)
+      s += litPiece("gauche", litTuile(x0 - u1 - 6, y0, u1, ux, r.nom, false, f))
         + `<line x1="${x0 - u1 - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
         + `<line x1="${x0 - 3}" y1="${y0 - u1 - 10}" x2="${x0 - 3}" y2="${y0 + ux + 4}" stroke="${encre}" stroke-width="2"/>`;
       return s;
@@ -9496,6 +9535,7 @@
     if (bloc.cotes) return t3pCotes(o, bloc.cotes);
     if (bloc.carreX) return t3pCarreX(o, bloc.carreX);
     if (bloc.tuiles) return t3pTuiles(o, bloc.tuiles);
+    if (bloc.enOrdre) return t3pEnOrdre(o, bloc.enOrdre);
     if (bloc.aire) return t3pAire(o, bloc.aire);
     if (bloc.fleches) return t3pFleches(o, bloc.fleches);
     if (bloc.boites) return t3pBoites(o, bloc.boites);
@@ -9652,13 +9692,16 @@
     const W = Math.ceil(Math.max(300, coupe ? largeurMax : 0, ...blocs.map(b => b.w)));
     let y = 6;
     let s = "";
-    blocs.forEach(b => { s += b.draw(W / 2, y); y += b.h; });
+    // (`vide` : la place d'une ligne qui viendra à la dernière étape.)
+    blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += b.draw(W / 2, y); y += b.h; });
     return `<svg class="dc-t3-pile" viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
   }
   function decrireT3Pile(o) {
     const lu = m => (chaineEtat(o, m.cache) === "cherche" ? " un nombre à trouver " : m.exp ? ` exposant ${m.vu !== undefined ? m.vu : m.t}` : m.vu !== undefined ? m.vu : m.t);
     const ligne = morceaux => morceaux.map(lu).join("");
     const bloc = b => {
+      if (b.vide) return "";
+      if (b.enOrdre) return "Les tuiles, dans l’ordre du calcul";
       if (b.ligne) return ligne(b.ligne);
       if (b.image) return ((/aria-label="([^"]*)"/.exec(dessinerImageSeul(Object.assign({}, b.image, t3pEtatDe(o, b)))) || [])[1] || "");
       if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";

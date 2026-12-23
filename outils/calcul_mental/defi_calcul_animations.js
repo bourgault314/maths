@@ -82,7 +82,56 @@
     ];
   }
 
+  // Les tuiles dans une pile (𝑥 + 𝑥 ou 𝑥 × 𝑥, réduire des 𝑥², factoriser
+  // avec 𝑥) : les mêmes gestes, avec des 𝑥² carrés. La dernière étape garde
+  // les lignes du dessin que le calcul du haut n'écrit pas déjà.
+  function pile(image) {
+    const familles = image.blocs.filter(b => b.tuiles).map(b => b.tuiles);
+    const {aire} = image.blocs.find(b => b.aire) || {};
+    if (!familles.length && !aire) return null;
+    const lignes = image.blocs.filter(b => b.ligne && b.ton === "bleu");
+    const combien = lignes.length;
+    const reste = image.blocs.filter(b => b.ligne && b.ton !== "bleu");
+    const fin = image.blocs.filter(b => !lignes.includes(b));
+    const avecBlocs = blocs => Object.freeze(Object.assign({}, image, {blocs}));
+    const pendant = blocs => avecBlocs(blocs.concat(reste.map(b => Object.assign({}, b, {vide: true}))));
+    const terme = (n, nom) => `${n < 0 ? "−" : ""}${Math.abs(n) === 1 ? "" : Math.abs(n)}${nom}`;
+    const tuiles = (n, nom) => `${n} tuile${n > 1 ? "s" : ""} ${nom}`;
+    if (aire) {
+      const {a, b, nom} = aire;
+      if (!b) return [
+        {image: pendant([{aire: Object.assign({}, aire, {cache: 0, cherche: "dedans"})}]), phrase: `${nom} en haut, ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `Dedans, il y a un carré : c’est ${nom}².`, vus: combien}
+      ];
+      return [
+        {image: pendant([{aire: Object.assign({}, aire, {vrac: true})}]), phrase: `J’ai ${tuiles(a, `${nom}²`)} et ${tuiles(Math.abs(b), terme(Math.sign(b), nom))}.`, vus: 0},
+        {image: pendant([{aire: Object.assign({}, aire, {cherche: "haut"})}]), phrase: `Je les range en rectangle, avec ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `En haut, je lis ${terme(a, nom)} ${suite(b)}.`, vus: combien}
+      ];
+    }
+    const total = f => f.termes.reduce((n, t) => n + (t || 0), 0);
+    const nombreDe = f => f.termes.reduce((n, t) => n + Math.abs(t || 0), 0);
+    if (familles.length === 1 && nombreDe(familles[0]) < 2) return null;
+    const paires = familles.filter(f => f.termes.some(t => t > 0) && f.termes.some(t => t < 0));
+    const noms = familles.map(f => f.nom);
+    const resultat = familles.map((f, i) => (i ? `${total(f) < 0 ? "−" : "+"} ${terme(Math.abs(total(f)), f.nom)}` : terme(total(f), f.nom))).join(" ");
+    const unParUn = familles.length === 1 && familles[0].termes.filter(Boolean).length === 1;
+    const etapes = [{image: pendant([{enOrdre: {familles, unParUn}}]), phrase: unParUn ? `Je pose ${tuiles(nombreDe(familles[0]), noms[0])}.` : "Je pose les tuiles, dans l’ordre du calcul.", vus: 0}];
+    const ensemble = `Je mets les ${noms.join(" ensemble, et les ")} ensemble.`;
+    // (« ensemble » : plus d'écart entre 𝑥 et 3𝑥.)
+    const serres = blocs => blocs.map(b => (b.tuiles ? {tuiles: Object.assign({}, b.tuiles, {serre: true})} : b));
+    if (!paires.length) return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${ensemble} Il y a ${resultat}.`, vus: combien});
+    if (familles.length > 1) etapes.push({image: pendant(familles.map(f => ({tuiles: Object.assign({}, f, {sansPaires: true, serre: true})}))), phrase: ensemble, vus: 0});
+    const zero = paires.map(f => (paires.length > 1 ? `${f.nom} et −${f.nom} font 0.` : `Une tuile ${f.nom} et une tuile −${f.nom} font 0.`)).join(" ");
+    return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${zero} Il reste ${resultat}.`, vus: combien});
+  }
+
   function enEtapes(image) {
+    if (image && image.outil === "t3-pile" && Array.isArray(image.blocs)) {
+      const etapes = pile(image);
+      // (`cherche` : une place reste vide, à trouver à l'étape d'après.)
+      return etapes && etapes.map(({cherche, ...etape}) => Object.assign(etape, {image: Object.freeze(Object.assign({}, etape.image, cherche ? {masque: true, donne: false, trouves: 0} : {masque: false, donne: true}))}));
+    }
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
     if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;

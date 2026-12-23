@@ -133,6 +133,39 @@ test("chaque type de ces étoiles montre un exemple qui se dessine en tuiles", (
   }
 });
 
+// Lot « les étoiles qui manquent » : 𝑥 + 𝑥 ou 𝑥 × 𝑥 (L5-1), réduire avec
+// des 𝑥² (L5-2), factoriser avec 𝑥 (L5-3) — les tuiles d'une pile.
+test("les tuiles dans une pile : deux ou trois étapes, aucune tuile perdue, la bonne réponse dite, la lettre du calcul", () => {
+  const AVEC_LETTRES = module("defi_calcul_core.js");
+  for (const cle of ["L5-1", "L5-2", "L5-3"]) {
+    let combien = 0;
+    for (let graine = 1; graine <= 40; graine += 1) for (const calcul of AVEC_LETTRES.genererTentative(cle, {graine})) {
+      const image = AVEC_LETTRES.autresFaconsDe(calcul).map(f => AVEC_LETTRES.imageDeFacon(calcul, f)).concat(AVEC_LETTRES.imageDe(calcul)).find(f => ANIMATIONS.etapesDe(f));
+      if (!image) continue;
+      combien += 1;
+      const etapes = ANIMATIONS.etapesDe(image);
+      const dessins = etapes.map(e => AIDES.dessinerImage(e.image));
+      assert.ok(etapes.length >= 2 && etapes.length <= 3, calcul.texte);
+      assert.equal(etapes[0].vus, 0, calcul.texte);
+      assert.equal(etapes.at(-1).vus, [].concat(calcul.reponse).length, calcul.texte);
+      etapes.forEach(e => assert.match(e.phrase, /^[^.]+\.( [^.]+\.)*$/, e.phrase));
+      const noms = pieces(dessins.at(-1));
+      assert.equal(new Set(noms).size, noms.length, calcul.texte);
+      dessins.forEach(svg => pieces(svg).forEach(nom => assert.ok(noms.includes(nom), `${calcul.texte} : ${nom}`)));
+      if (cle !== "L5-3") {
+        // Réduire : les mêmes tuiles à chaque étape, et la réponse dite à la fin.
+        if (!/×|carré/.test(calcul.texte)) assert.equal(new Set(dessins.map(svg => pieces(svg).length)).size, 1, calcul.texte);
+        const resultat = nettoyer(AVEC_LETTRES.reponseLisible(calcul, AVEC_LETTRES.reponseEcrite(calcul)));
+        assert.ok(nettoyer(etapes.at(-1).phrase).includes(resultat), `${calcul.texte} : ${etapes.at(-1).phrase}`);
+      }
+      const lettres = new Set(calcul.texte.match(/[𝑥𝑎𝑦𝑛]/gu));
+      (dessins.join("") + etapes.map(e => e.phrase).join("")).match(/[𝑥𝑎𝑦𝑛]/gu).forEach(l => assert.ok(lettres.has(l), `${calcul.texte} : ${l}`));
+      assert.doesNotMatch(dessins.join("") + etapes.map(e => e.phrase).join(""), /NaN|undefined|null/, calcul.texte);
+    }
+    assert.ok(combien > 100, `${cle} : ${combien}`);
+  }
+});
+
 test("la page charge le fichier avec la même version que les autres, et garde le boulier", () => {
   const version = nom => (page.match(new RegExp(`${nom}\\.js\\?v=([\\w-]+)`)) || [])[1];
   assert.ok(version("defi_calcul_animations"));

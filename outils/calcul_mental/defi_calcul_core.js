@@ -31152,7 +31152,7 @@
     const s = a + b;
     const ligne = (termes, r, cache) => bL([mT(`${t3bPoly(termes)} = `), mcK(r, cache)], "bleu");
     return [mcFrDessin(Object.freeze(Object.assign({masque: true, trouves: 0}, t3bPile([mcTuiles(X2, [a, b]), ligne([[a, X2], [b, X2]], t3bTerme(s, X2), 0),
-      calcul.forme === "rx-deux" ? mcTuiles(X, [c, d]) : null,
+      calcul.forme === "rx-deux" ? mcTuiles(X, [c, d]) : calcul.forme === "rx-mele" ? mcTuiles(X, [c]) : null,
       calcul.forme === "rx-deux" ? ligne([[c, X], [d, X]], t3bTerme(c + d, X), 1) : calcul.forme === "rx-mele" ? bL([`Les ${X} restent à part : ${t3bPoly([[c, X]])}`], "gris") : null]))))];
   }
   function mcReduireVivier() {
