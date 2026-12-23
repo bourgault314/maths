@@ -1429,7 +1429,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et 25) :
    la phrase plus petite (une règle courte), puis les exemples sous le
    dessin, un calcul par ligne ; une remarque en petit. */
-.dc-retenir.en-lignes .phrase { font-size: calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.2rem, 4.6vw, 1.6rem)); font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
+.dc-retenir.en-lignes .phrase { font-size: max(11px, calc(var(--retenir-p, 1) * var(--retenir-z, 1) * clamp(1.2rem, 4.6vw, 1.6rem))); font-weight: 900; line-height: 1.25; margin-bottom: 8px; }
 .dc-retenir .dc-retenir-lignes { margin: 6px 0 0; color: var(--ink); font-size: calc(var(--retenir-z, 1) * clamp(1.2rem, 4.8vw, 1.55rem)); font-weight: 900; line-height: 1.3; }
 .dc-retenir .dc-retenir-lignes .dc-retenir-calcul { margin-top: .35em; }
 .dc-retenir .dc-retenir-lignes .dc-frac { font-size: .78em; }
@@ -2768,4 +2768,10 @@ body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 0; padding-bo
 }
 @media (max-width: 620px) {
   .challenge-playing .question.question.aide-image .dc-aide svg.dc-gabarit.dc-gabarit { max-height: none; }
+}
+/* « À retenir » de F15-1 au téléphone : le calcul en lignes prend toute la
+   largeur et poussait les boutons sous l'écran ; la phrase rapetissait à 10 px
+   sans rien y changer. Le dessin suit maintenant l'écran, comme les autres. */
+@media (max-width: 620px) {
+  .dc-retenir .dc-aide svg.dc-chaine { max-height: calc(43dvh * var(--retenir-z, 1)); }
 }
