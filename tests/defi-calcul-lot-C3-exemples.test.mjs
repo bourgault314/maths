@@ -73,6 +73,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
         }
         // (Lot 3e-A : l'exposant cherché, « 1/64 = 4^□ », se lit en exposant, « 4⁻³ ».)
         // (Lot « les manques du collège » : comparer — la réponse est un signe, « Donc 3,5 > 3,45. »)
+        else if (/^O/.test(cle) && c.choix) assert.ok(espaces(phrase).includes(espaces(CORE.choixLu(c.texte, c.reponse))), `${cle} ${c.texte} : ${phrase}`); // (lot « les mots et le choix de l'opération » : le bon choix)
         else if (CORE.caseDeComparaison(c.texte, 0)) assert.ok(espaces(phrase).includes(espaces(c.texte).replace("□", CORE.SENS_DE_CASE[c.reponse])), `${cle} ${c.texte} : ${phrase}`);
         else if (CORE.caseTrigo(c.texte, 0)) assert.ok(espaces(phrase).includes(espaces(c.texte).replace("□", CORE.trigoLu(c.reponse))), `${cle} ${c.texte} : ${phrase}`); // (lot « la première », C : la case de la rangée, « sin(60°) = √3/2 »)
         else if (/\^□/.test(c.texte)) assert.ok(espaces(phrase).includes(String(c.reponse).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])), `${cle} ${c.texte} : ${phrase}`);
