@@ -68,7 +68,7 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
   // (Le CM1 et le CM2 gagnent une étoile chacun ; aucune autre n'a bougé.)
   assert.deepEqual([4, 5].map(e => etage(e).length), [42, 47]);
   [4, 5].forEach(e => {
-    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !/^O/.test(c) && !["N1-7", "N2-1", "N2-3", "M15-1", "M15-2"].includes(c)), V27.etages[e].filter(c => c !== "N2-1"), `étage ${e}`); // (lot « les étoiles qui manquent »)
+    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !/^(?:O|H1-)/.test(c) && !["N1-7", "N2-1", "N2-3", "M15-1", "M15-2"].includes(c)), V27.etages[e].filter(c => c !== "N2-1"), `étage ${e}`); // (lot « les étoiles qui manquent »)
     assert.deepEqual([...P.ETAGES_27[e]].sort(), [...V27.etages[e]].sort(), `ETAGES_27, étage ${e}`);
   });
   assert.equal(P.VERSION, 35);

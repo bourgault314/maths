@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-version-35
+lot defi-calcul-lot-etoiles-manquantes
 genere_le 2026-12-23
 fichiers 136
 manifeste 85b24d00b5631151cdee86f28baa71769ee3da69c72866f0638c16a150b8bb5a
