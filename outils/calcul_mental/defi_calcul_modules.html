@@ -7605,7 +7605,7 @@
         // (La première de plusieurs aides se fait à la main, un geste par
         // jeton : les petits nombres d'abord.)
         if (!seul && etat.ici === 0 && etat.aides > 1) {
-          const taille = c => (c.texte.match(/\d+/g) || []).reduce((s, x) => s + Number(x), 0);
+          const taille = c => Math.max(...(c.texte.match(/\d+/g) || [0]).map(Number));
           const milieu = restent.map(taille).sort((a, b) => a - b)[Math.floor(restent.length / 3)];
           restent = restent.filter(c => taille(c) <= milieu);
         }
