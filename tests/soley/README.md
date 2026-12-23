@@ -72,7 +72,9 @@ node tests/soley/solveur-etalon.mjs --monde canne --sans-libre --budget 1600000
 fruit pour qu'il se mérite) et `tailleur-champs.mjs` (recuit local) servent à
 CONCEVOIR, pas à contrôler. `semeur-champs.mjs` est gardé comme preuve d'échec :
 c'est lui qui a établi qu'au-delà d'environ 40 % d'obstacles le champ interdit au
-lieu d'orienter.
+lieu d'orienter. `atelier-niveaux.mjs … --sert` dit quelles passes et quelles pièces ne
+changent rien ; `jouer.cjs` ouvre un niveau ou un plateau à l'essai dans le vrai jeu, coup
+par coup, avec une image. La méthode est dans `GUIDE-NIVEAUX-SOLEY.md`.
 
 ## Détails qui comptent
 

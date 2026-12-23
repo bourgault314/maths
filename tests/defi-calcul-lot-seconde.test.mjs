@@ -390,7 +390,7 @@ test("règle 40 : l'aide ne donne pas la réponse", () => {
 
 const PHRASES_MONTRE = {
       "X8-1": "4 paquets de 3 facteurs 2 : 4 × 3.",
-      "X8-2": "En haut, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
+      "X8-2": "Au numérateur, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
       "X9-1": "√3 × √12 = √(3 × 12) : une seule racine.",
       "X9-2": "Le plus grand carré qui divise 72 : 36.",
       "R7-1": "De −3 à 5 sur la droite : je passe par 0.",

@@ -164,6 +164,7 @@ body.el-partage #elbandeau{display:flex;}
   color:var(--el-encre); font:800 16px/1 var(--el-police); cursor:pointer;}
 #elestim button[aria-pressed="true"]{background:var(--c); color:#1b1440;}
 .elchamp{display:block; margin:10px 0 0;}
+#elpartager [hidden]{display:none;}
 .elchamp span{display:block; color:var(--el-doux); font:700 13px/1.4 var(--el-police); margin-bottom:3px;}
 .elchamp input{width:100%; min-height:48px; padding:8px 12px; border-radius:12px; border:2px solid var(--el-bord);
   background:#171136; color:var(--el-encre); font:600 17px/1.3 var(--el-police); box-sizing:border-box;}
@@ -315,18 +316,28 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
     <p class="eltitre">Ton avis, ta signature</p>
     <p class="elaide">Et toi, tu le trouves comment ?</p>
     <div id="elestim"></div>
-    <label class="elchamp"><span>Ton prénom (pas de nom de famille)</span>
+    <label class="elchamp" id="elpseudobloc"><span>Ton prénom (pas de nom de famille)</span>
       <input id="elpseudo" type="text" autocomplete="off" autocapitalize="words" maxlength="20" placeholder="Léa"></label>
     <button type="button" class="elbtn mini" id="elanonyme" aria-pressed="false">Rester anonyme</button>
-    <p class="elaide" style="margin-top:14px">Le titre de ton niveau : un lieu, comment il est, et un dessin.</p>
-    <div class="eltitrechoix">
-      <select id="elnom" aria-label="Un lieu"></select>
-      <select id="eladj" aria-label="Comment est ce lieu"></select>
+    <div id="ellibre" hidden>
+      <label class="elchamp"><span>Ton pseudo (jamais ton nom de famille)</span>
+        <input id="elpseudolibre" class="ellibre" type="text" autocomplete="off" maxlength="20" placeholder="Tikaf974"></label>
+      <label class="elchamp"><span>Le titre de ton niveau</span>
+        <input id="eltitrelibre" class="ellibre" type="text" autocomplete="off" maxlength="30" placeholder="Le piège du volcan"></label>
+    </div>
+    <div id="eltitrelistes">
+      <p class="elaide" style="margin-top:14px">Le titre de ton niveau : un lieu, comment il est, et un dessin.</p>
+      <div class="eltitrechoix">
+        <select id="elnom" aria-label="Un lieu"></select>
+        <select id="eladj" aria-label="Comment est ce lieu"></select>
+      </div>
     </div>
     <div id="eldessins"></div>
     <p id="elapercu"></p>
     <p id="elmanque"></p>
-    <button type="button" class="elbtn primaire elgrand" id="elcreer">Créer le lien</button>
+    <button type="button" class="elbtn primaire elgrand" id="elproposer" hidden>Proposer à mon prof</button>
+    <p class="elaide" id="elproposeraide" hidden style="margin-top:6px"></p>
+    <button type="button" class="elbtn elgrand" id="elcreer">Créer un lien pour un camarade</button>
   </div>
   <!-- le lien vit HORS de la signature : « Lien » d'un niveau gardé doit pouvoir
        l'afficher même quand le brouillon n'est pas gagné (revue Codex, G11) -->
@@ -440,6 +451,7 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
 <script src="soley/js/render.js"></script>
 <script src="soley/js/ui.js"></script>
 <script src="soley/js/partage-niveau.js"></script>
+<script src="soley/js/niveaux-eleves.js"></script>
 <script src="soley/js/solveur.js"></script>
 <script src="soley/js/qr.js"></script>
 <script src="soley/js/garde-focus.js"></script>

@@ -2971,3 +2971,5 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
 @media (orientation: landscape) and (max-height: 500px) { .keypad .dc-choix-case:not(.dc-choix-signe, .dc-choix-trigo) { padding: 0 2px; font-size: min(calc(var(--touche-police) * 1.05), 17px); } }
 /* Téléphone couché : les perles poussées gardent toute la place à gauche du pavé. */
 @media (orientation: landscape) and (max-height: 500px) { body.jap-jeu .question.est-finie .perles-scene { max-height: 45dvh; } }
+/* Petit téléphone : une trace vide ne prend pas la place du boulier. */
+@media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
