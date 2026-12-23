@@ -1670,10 +1670,14 @@ function renderHome(){
      monde 2), ou en mode classe (décision de Gwenael, 18/12/2026). */
   const creer=document.getElementById('homecreer');
   const mondesReussis=()=>WORLDS.map(w=>w.id).filter(monteeFaite);
-  if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');}
+  if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');
+    const tard=document.getElementById('creerplustard');if(tard)tard.hidden=!creer.hidden;}
   if(typeof NiveauxEleves==='object')NiveauxEleves.maj(SUIVI,mondesReussis());
   document.getElementById('hometot').innerHTML=
-    `<span>✔ ${nd}/${LV.length} <i class="mot mot-n">niveaux</i></span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} <i class="mot">petits soleils</i></span><span>${fruitMini('letchi')} ${gotF}/${totF} <i class="mot">fruits péi</i></span>`;
+    `<span>✔ ${nd}/${LV.length} <i class="mot mot-n">niveaux</i></span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} <i class="mot">petits soleils</i></span><span>${fruitMini('letchi')} ${gotF}/${totF} <i class="mot">fruits péi</i></span>`+
+    /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
+    /* (les ateliers chargent ui.js sans le monde sous-marin) */
+    (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`:'');
   if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;

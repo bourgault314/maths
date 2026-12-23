@@ -2678,6 +2678,13 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
   calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
   dessin invisible (opacité 0) hors animation, retards d'animation à 0.
+- 23/12/2026 (le monde sous-marin des élèves) : idée de Gwenael. Plus rien d'étalé sous le lagon : UN médaillon
+  sous-marin en bas de la carte, et un petit sous-marin à droite dans la bulle du haut (`#hometotsub`), qui y mène de
+  partout. TOUJOURS ouvert, même sans niveau, sans code ou serveur muet : « Crée ton niveau » n'est plus que là.
+  Page `#eaux` (sous-marin.js) : les niveaux en bulles, deux onglets (« Mes niveaux », dix places, seulement sous un
+  code), plus d'étiquette de difficulté. La forme de l'île sous la mer est la vraie, vue du sud, hauteurs étirées
+  (sources en tête de sous-marin.js) : ne pas la redessiner au jugé. Sur l'île, aucun édifice religieux. Le décor se
+  recalcule à la hauteur de la page ; tous ses mouvements portent `.anim` (« Animations : non » coupe tout).
 - 23/12/2026 (carte, les petits films) : idées de Gwenael. CIEL : vraie Voie lactée et 1 300 vraies étoiles
   autour du pôle Sud (`ciel-austral.js`, FABRIQUÉ par generer-ciel.py depuis d3-celestial, licence BSD-3 ;
   `voute` dans ui.js), un tour en 10 minutes, bords arrondis pour rester un dessin ; pas de Croix du Sud
