@@ -2894,6 +2894,8 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   body.jap-jeu:not(.en-tete-cadre) .topbar { display: none; }
   body.jap-jeu:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
 }
+/* (« travail gardé ici, pas encore envoyé » : sur une ligne, rien ne descend.) */
+@media (max-width: 620px) { body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; } }
 /* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
 @media (max-width: 350px) {
   body.jap-jeu #play .status { gap: 5px; }
