@@ -31234,6 +31234,11 @@
     const {de, eleve} = pbPaquet(e.cle, 1);
     return {cle: e.cle, type: e.type, compteur: PB.apres(e.cle, e.n, de(e.type), eleve)};
   }
+  // L'exemple d'« On te montre » : la carte d'avant.
+  function exempleDeProbleme(cle, type) {
+    const paquet = pbPaquet(cle, 1);
+    return pbCalcul(PB.carte(cle, type, paquet.de(type) - 1, paquet.eleve));
+  }
   // « Je tente » : huit problèmes, chaque type deux fois (trois types : trois,
   // trois et deux, à tour de rôle). Jamais deux du même type, ni deux mêmes
   // réponses, à la suite.
@@ -41015,10 +41020,24 @@
     // Lot « la première », partie C : la rangée des valeurs remarquables.
     TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode, caseOperation, operationLue, choixLu, moLire,
     // (Pour le journal des calculs ratés : {texte, code} → « 24 − 6 ».)
+    // (Au journal des erreurs, la réponse à un petit problème : « oui »,
+    // « 16 h 45 min » ; null si elle se lit telle quelle.)
+    reponseDuProbleme: ({texte, reponse}) => {
+      const lu = problemeLu(texte);
+      if (!lu) return null;
+      if (lu.oui !== null) return operationLue(texte, reponse) || null;
+      if (!lu.cases || !/^[\d,−]*(\/[\d,−]*)+$/.test(reponse) || /^\/*$/.test(reponse) || lu.aRemplir.includes("/")) return null;
+      const morceaux = String(reponse).split("/");
+      let i = 0;
+      return mcNbsp(lu.aRemplir.replace(/□/g, (_, place, tout) => {
+        const m = morceaux[i++] || "?";
+        return /\bh[ \u00a0]$/.test(tout.slice(0, place)) && /^\d$/.test(m) ? `0${m}` : m; // « 11 h 05 min »
+      }));
+    },
     operationDe: ({texte, code}) => (caseOperation(texte, 0) ? operationLue(texte, code) : null),
     // Lot « les petits problèmes » : l'énoncé d'après son texte, ses phrases,
     // les étoiles, et le paquet de l'élève (posé par la page).
-    problemeLu, phrasesDe, estProblemes: cle => PB.estCle(cle), calculDuProbleme: court => pbCalcul(PB.deCourt(court)), PROBLEMES: PB, poserPaquets, problemesAvance,
+    problemeLu, phrasesDe, estProblemes: cle => PB.estCle(cle), calculDuProbleme: court => pbCalcul(PB.deCourt(court)), PROBLEMES: PB, exempleDeProbleme, poserPaquets, problemesAvance,
     MO_SITUATIONS, problemeCourt, problemeEntier, motConfondu,
     reponseEcrite,
     cachesEcris,
@@ -41073,7 +41092,7 @@
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
     // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
-    VERSION_CARTE: 35, // (lot « les mots et le choix de l'opération » : la version 35, sept étoiles neuves, O1 et O2 ; lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
+    VERSION_CARTE: 36, // (lot « les petits problèmes » : la version 36, les étoiles « Problèmes », O3 à O9 ; lot « les mots et le choix de l'opération » : la version 35, sept étoiles neuves, O1 et O2 ; lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
     // (avant : 30, lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)

@@ -231,6 +231,9 @@
       // (Une fraction de l'énoncé, « 3/4 », n'est pas une division à faire.)
       if (enFractions && a.op === "/" && Number.isInteger(g.v) && Number.isInteger(d.v)) return {v, mesure: "", texte: `${g.v}/${d.v}`};
       const somme = a.op === "+" || a.op === "-";
+      // (« 1 h, combien de fois 12 minutes ? » : 60 ÷ 12 = 5, pas une durée.)
+      const enMinutes = a.op === "/" && g.mesure && !d.mesure && !duree;
+      if (enMinutes) { g.texte = ecrire(g.v); g.mesure = ""; }
       const mesure = somme || a.op === "*" ? g.mesure || d.mesure || "" : a.op === "/" && !d.mesure ? g.mesure || "" : "";
       const bout = (x, droite) => {
         const t = somme && mesure && !x.mesure ? dit(x.v, mesure) : x.texte;
@@ -566,7 +569,9 @@
       }
       case "droite": {
         const etats = v.etats.filter((_, i) => i % 2 === 0);
-        const rangs = [...new Set(etats.concat(etats.some(x => x < 0) && etats.some(x => x > 0) ? [0] : []))].sort((a, b) => a - b);
+        // (Une nuit : minuit est marqué, et 30 h 15 s'écrit 6 h 15.)
+        const nuit = ["h", "heure"].includes(version.unite) && Math.max(...etats) > 1440 && Math.min(...etats) < 1440;
+        const rangs = [...new Set(etats.concat(etats.some(x => x < 0) && etats.some(x => x > 0) ? [0] : [], nuit ? [1440] : []))].sort((a, b) => a - b);
         // (En proportion, mais jamais deux graduations trop serrées.)
         const mini = Math.min(64, 288 / Math.max(1, rangs.length - 1));
         const ecarts = rangs.length > 1 ? largeurs(rangs.slice(1).map((x, i) => x - rangs[i]), 288, mini) : [];
@@ -584,8 +589,9 @@
         rangs.forEach(x => {
           formes.push(L(place.get(x), axe - 7, place.get(x), axe + 7, true));
           const i = etats.indexOf(x);
+          if (i < 0 && nuit) { formes.push(T(place.get(x), axe + 28, mots("minuit"), {taille: 16, place: 74})); return; }
           const s = i < 0 ? "0" : aide.suite.filter((_, j) => j % 2 === 0)[etats.findIndex((y, j) => y === x && CHERCHE.has(aide.suite[2 * j])) >= 0 ? etats.findIndex((y, j) => y === x && CHERCHE.has(aide.suite[2 * j])) : i];
-          formes.push(T(place.get(x), axe + 28, morceau(s, x), {taille: 18, place: 74}));
+          formes.push(T(place.get(x), axe + 28, morceau(s, nuit && x > 1440 ? x - 1440 : x), {taille: 18, place: 74}));
         });
         ponts.forEach(({s, i, de, a, rang}) => {
           const haut = axe - 40 - 36 * rang;
@@ -887,7 +893,7 @@
     arbre: () => "Pour chaque choix, je compte tous les choix suivants.",
     paquets: () => "Je fais des paquets pleins, puis je regarde ce qui reste.",
     barres: a => (a.egales ? "J’enlève la même chose des deux côtés." : "Je cherche d’abord ce que vaut une part."),
-    dit: a => a.texte
+    dit: () => ""
   });
   const rappelDe = version => { const a = [].concat(version.aide); return RAPPELS[a[a.length - 1].t](a[a.length - 1]); };
 

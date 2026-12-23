@@ -3478,7 +3478,9 @@
       || / : □ et □$/.test(propre)
       // (Lot « la première », partie C : des degrés aux radians, « 135° =
       // □π/□ » — le nombre devant π, puis le bas.)
-      || / = □π\/□$/u.test(propre);
+      || / = □π\/□$/u.test(propre)
+      // (Lot « les petits problèmes » : une heure, une durée, « □ h □ min ».)
+      || /(?:^| )□ (?:h|min) □ (?:min|s)$/.test(propre);
     let casesPosees = 0;
     const partieSuivante = () => ["num", "den", "c2", "c3", "c4", "c5"][casesPosees++];
     // (Lot 4e-B1 : deux écritures neuves, pensées pour servir aussi en 3e.

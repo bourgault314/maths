@@ -2226,6 +2226,8 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
   .keypad .dc-choix-quatre.dc-choix-longs .dc-choix-case { padding: 0 2px; font-size: calc(var(--touche-police) * .58); }
 }
 .dc-enonce-ligne { display: block; }
+/* (Lot « les petits problèmes » : la réponse, sur sa ligne, avec son unité.) */
+.dc-enonce-reponse { display: flex; align-items: center; justify-content: center; gap: 0; margin-top: .3em; font-size: 1.18em; white-space: nowrap; }
 .dc-enonce-ligne.est-juste { color: var(--green); }
 .dc-choix-calcul { display: block; white-space: nowrap; font-size: .8em; }
 .dc-choix-ligne { display: block; margin-top: .14em; white-space: nowrap; font-size: .46em; font-weight: 700; }
