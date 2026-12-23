@@ -622,7 +622,7 @@ function construireCours(id){
        suivie de SES phrases, comme les murs */
     let i=0;
     c.scene.images.forEach((m)=>{
-      h+=svgHTML(m.droites?sceneDroites(m,tE):sceneEchelle(m,tE),m.alt);
+      h+=svgHTML(m.droites?sceneDroites(m,tE):m.parts?sceneParts(m,tE):sceneEchelle(m,tE),m.alt);
       for(let n=0;n<m.etapes&&i<c.etapes.length;n++,i++)h+=etapeHTML(c.etapes[i]);
     });
     while(i<c.etapes.length)h+=etapeHTML(c.etapes[i++]);

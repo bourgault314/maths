@@ -604,132 +604,127 @@
    "prouve": true,
    "empreinte": "44f03b258a87"
   },
-  "tunnels:Le serpent": {
-   "min": 4,
+  "tunnels:Le tiers et le sixième": {
+   "min": 8,
    "prouve": true,
-   "empreinte": "ca1309a0272f",
-   "court": {
-    "pieces": 4,
-    "essais": 122
-   }
-  },
-  "tunnels:La fourche": {
-   "min": 5,
-   "prouve": true,
-   "empreinte": "41cf8f91df8a",
+   "empreinte": "a59685e3f482",
    "court": {
     "pieces": 5,
-    "essais": 269
+    "essais": 3366
    }
   },
-  "tunnels:Le tourbillon": {
-   "min": 6,
-   "prouve": true,
-   "empreinte": "52a65d7db0cc",
-   "court": {
-    "pieces": 6,
-    "essais": 236
-   }
-  },
-  "tunnels:Le prisme scellé": {
-   "min": 2,
-   "prouve": true,
-   "empreinte": "f3dbd4cc6031",
-   "court": {
-    "pieces": 2,
-    "essais": 58
-   }
-  },
-  "tunnels:La galerie scellée": {
-   "min": 2,
-   "prouve": true,
-   "empreinte": "4591821ac383",
-   "court": {
-    "pieces": 2,
-    "essais": 165
-   }
-  },
-  "tunnels:Les demi-tunnels": {
-   "min": 6,
-   "prouve": true,
-   "empreinte": "4b8b383fde60",
-   "court": {
-    "pieces": 6,
-    "essais": 1355
-   }
-  },
-  "tunnels:L'impasse aux letchis": {
-   "min": 4,
-   "prouve": true,
-   "empreinte": "105749e3f566",
-   "court": {
-    "pieces": 4,
-    "essais": 1179
-   }
-  },
-  "tunnels:Le grand réseau": {
+  "tunnels:Le tiers oublié": {
    "min": 7,
    "prouve": true,
-   "empreinte": "b9333f230b26"
-  },
-  "mafate:L'entrée du cirque": {
-   "min": 5,
-   "prouve": true,
-   "empreinte": "687af9acd514",
-   "court": {
-    "pieces": 5,
-    "essais": 9331
-   }
-  },
-  "mafate:Deux soleils sur les îlets": {
-   "min": 4,
-   "prouve": true,
-   "empreinte": "96077c89bd5a",
+   "empreinte": "3942a3751d19",
    "court": {
     "pieces": 4,
-    "essais": 19147
+    "essais": 2438
    }
   },
-  "mafate:La passe de la Rivière": {
-   "min": 4,
+  "tunnels:Trop gros pour passer": {
+   "min": 6,
    "prouve": true,
-   "empreinte": "8b8ac4dce1cf",
+   "empreinte": "2a46839c5210",
    "court": {
     "pieces": 4,
-    "essais": 3439
+    "essais": 1530
    }
   },
-  "mafate:Les trois cheminées": {
-   "min": 5,
+  "tunnels:Deux façons de faire 2/3": {
+   "min": 8,
    "prouve": true,
-   "empreinte": "5d191488b0ac",
-   "court": {
-    "pieces": 5,
-    "essais": 2868
-   }
-  },
-  "mafate:Le labyrinthe des remparts": {
-   "min": 5,
-   "prouve": true,
-   "empreinte": "ba43d5ef5799",
-   "court": {
-    "pieces": 5,
-    "essais": 3389
-   }
-  },
-  "mafate:Les verrous du cirque": {
-   "min": 4,
-   "prouve": true,
-   "empreinte": "824adf3d9ffc",
+   "empreinte": "c5fe6d5c7289",
    "court": {
     "pieces": 4,
-    "essais": 188
+    "essais": 3593
    }
   },
-  "mafate:Le sommet": {
+  "tunnels:La loupe au bon moment": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "76c838b4f63a",
+   "court": {
+    "pieces": 5,
+    "essais": 1060
+   }
+  },
+  "tunnels:À chacun son soleil": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "04d3ea1e0199",
+   "court": {
+    "pieces": 4,
+    "essais": 23482
+   }
+  },
+  "tunnels:La virgule sous la roche": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "d34f9b36d5c9",
+   "court": {
+    "pieces": 5,
+    "essais": 2213
+   }
+  },
+  "tunnels:La galerie des sixièmes": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "165bb27f54b5",
+   "court": {
+    "pieces": 4,
+    "essais": 7891
+   }
+  },
+  "tunnels:Le prisme pris dans la lave": {
+   "min": 10,
+   "prouve": true,
+   "empreinte": "1137116fd5ac"
+  },
+  "tunnels:Il manque un prisme": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "0a6429089970"
+  },
+  "mafate:Le rempart carré": {
    "min": 9,
+   "prouve": true,
+   "empreinte": "620399100037"
+  },
+  "mafate:Aurère": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "bd26de87fd43"
+  },
+  "mafate:La Nouvelle": {
+   "min": 8,
    "prouve": false,
-   "empreinte": "02af7b39d5a4"
+   "empreinte": "ec16fe0cfaec"
+  },
+  "mafate:Îlet à Bourse": {
+   "min": 9,
+   "prouve": true,
+   "empreinte": "d68f2cf7fd6c"
+  },
+  "mafate:Les seizièmes": {
+   "min": 8,
+   "prouve": false,
+   "empreinte": "e38c80af1dcf"
+  },
+  "mafate:Roche Plate": {
+   "min": 9,
+   "prouve": true,
+   "empreinte": "3d110b73d990"
+  },
+  "mafate:Les deux versants": {
+   "min": 10,
+   "prouve": true,
+   "empreinte": "9afb99e11f2a"
+  },
+  "mafate:Le tour du cirque": {
+   "min": 12,
+   "prouve": false,
+   "empreinte": "91b160cd4e42"
   }
  }
 }

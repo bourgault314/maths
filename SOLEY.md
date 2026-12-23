@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 88 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 91 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -205,22 +205,24 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
 
 19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
-   « Égal ou pas ? » (neuvième, douzième), « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
+   « Égal ou pas ? » (neuvième, douzième), « Huitièmes ou douzièmes ? », « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
    de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
    l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
    ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
    carte rejoue tous les cours rattrapés déjà vus, même sans réussite du niveau.
 
 **Verrous (node, depuis le 18/12/2026)** : `tests/soley-verrous.test.mjs` rejoue la règle du
-moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux à mesure
-COMPLÈTE et R ≤ 2 391 (R figés dans `tests/soley/difficulte-r.json`). Depuis le 19/12,
+moteur et vérifie que chaque monde s'ouvre en ne réussissant que des niveaux FACILES À GAGNER. Depuis
+le 23/12, un niveau l'est de deux façons : soit une victoire courte se trouve en 1 800 essais
+au plus (`court.essais`, figé dans `tests/soley/minimum-pieces.json`), soit sa mesure est
+COMPLÈTE avec R ≤ 2 391 (R figés dans `tests/soley/difficulte-r.json`). Depuis le 19/12,
 R = rang espéré exact (E+1)/(G+1), et la mesure est réparée (contre-avis Codex) : une pose
 gagnante n'est jamais écartée, une pièce ne « s'enchaîne » plus sur elle-même, une pièce
 scellée compte, et la pièce au bout du rayon doit l'accepter. Le plafond est le R de
 « Trois quarts » : il se remesure avec lui (`--tout` si la mesure change). L'atelier élève
 classe avec la même grandeur (Rth). Une mesure
 incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
-sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
+sans certificat : « La Plaine des Sables » (l'ancien « Défi du volcan »). Plateau retouché ou nouveau : relancer
 `node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).
 
 **Le 3e soleil demande le vrai minimum (node, depuis le 23/12/2026)** : `sol` est la solution
@@ -2702,4 +2704,18 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Neufs : « La balance » (passes à 0,3 : 0,25 passe, 1/3 non), « Le marché rusé » (plateau validé par Gwenael) et les
   défis « Le marché de nuit » (0,625 et 37,5 %) et « Le compte juste » (1,5 = 1,25 + 0,25). Une passe peut porter
   `disp`, comme une case : `gates:[{x,y,max:[3,10],disp:"0,3"}]`.
+- **23/12/2026, refonte des TUNNELS (8 → 10 niveaux) et de MAFATE (7 → 8 défis)** : plateaux du fil « concepteur »,
+  relus par le fil d'audit. Les tunnels révisent un monde par niveau (lagon, canne, pitons, forêt, volcan, soleils,
+  marché, puis un mélange) : faciles à finir, et le fruit demande un AUTRE calcul. Deux défis : « Le prisme pris dans
+  la lave » (pièce scellée) et « Il manque un prisme » (3/4 ÷ 3 = 1/4). Mafate : « Le rempart carré » (9 rangées, un
+  carré dans un carré), « Les seizièmes », et pour finir « Le tour du cirque » (7/12 et 5/12, deux ananas). Les quinze
+  anciens niveaux sont retirés ; leurs identifiants tu01-tu08 et mf01-mf07 restent dans la carte, jamais redonnés.
+  Une passe verticale affiche aussi son `disp`. RÈGLE : une passe doit mener quelque part. Contrôle : la changer en
+  roche doit supprimer des victoires, l'ouvrir en grand doit en ajouter.
+- **23/12/2026, corrections du bilan et de la relecture GPT (accord de Gwenael)** : « Les soleils jumeaux » et « La passe
+  des soleils » deviennent des défis (7 ordinaires et 4 défis : 5 victoires ouvrent le marché). « Comparer deux parts »
+  gagne une deuxième image, 2/5 < 2/4 : pour comparer, écrire le MÊME NOMBRE EN HAUT (vaut aussi pour 3/5 et 2/9).
+  Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
+  NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
+  le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
 - (à compléter à chaque session)

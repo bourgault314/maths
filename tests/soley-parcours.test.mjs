@@ -92,7 +92,13 @@ const EN_SERVICE = [
   "tu06 tunnels:Les demi-tunnels", "tu07 tunnels:L'impasse aux letchis", "tu08 tunnels:Le grand réseau",
   "mf01 mafate:L'entrée du cirque", "mf02 mafate:Deux soleils sur les îlets", "mf03 mafate:La passe de la Rivière",
   "mf04 mafate:Les trois cheminées", "mf05 mafate:Le labyrinthe des remparts", "mf06 mafate:Les verrous du cirque",
-  "mf07 mafate:Le sommet"
+  "mf07 mafate:Le sommet",
+  "tu09 tunnels:Le tiers et le sixième", "tu10 tunnels:Le tiers oublié", "tu11 tunnels:Trop gros pour passer",
+  "tu12 tunnels:Deux façons de faire 2/3", "tu13 tunnels:La loupe au bon moment", "tu14 tunnels:À chacun son soleil",
+  "tu15 tunnels:La virgule sous la roche", "tu16 tunnels:La galerie des sixièmes", "tu17 tunnels:Le prisme pris dans la lave",
+  "tu18 tunnels:Il manque un prisme", "mf08 mafate:Le rempart carré", "mf09 mafate:Aurère",
+  "mf10 mafate:La Nouvelle", "mf11 mafate:Îlet à Bourse", "mf12 mafate:Les seizièmes",
+  "mf13 mafate:Roche Plate", "mf14 mafate:Les deux versants", "mf15 mafate:Le tour du cirque"
 ];
 const COURS_EN_SERVICE = ["c01 demi", "c02 tiers", "c03 quart", "c04 sixieme", "c05 recouper", "c06 porte", "c07 neuvieme", "c08 douzieme", "c09 equivalence", "c10 ecritures", "c11 comparaison", "c12 somme", "c13 denominateur", "c14 moities"];
 
