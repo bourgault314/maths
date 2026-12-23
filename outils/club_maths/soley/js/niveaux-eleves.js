@@ -221,6 +221,8 @@ var NiveauxEleves = (function(){
 
   /* `options` : { suivi : l'habillage du suivi (ou null), mondes() : les mondes réussis } */
   function lancer(options){
+    /* le mode classe (le professeur projette) ne demande rien au serveur */
+    if (typeof modeClasse !== 'undefined' && modeClasse) return;
     coin = document.getElementById('homecoin');
     if (!coin) return;
     var suivi = options.suivi;
