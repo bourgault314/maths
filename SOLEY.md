@@ -2572,5 +2572,6 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   les mains sur la corde, jamais sur la falaise ; en haut, bras baissés d'abord, puis la joie. La corde est un arc de hauteur 1
   étiré par `skewX` + `scale` : jamais moins de 0,6 de mou, sinon Chrome la dessine trop
   longue. Animations coupées : ils restent encordés dans la paroi. L'hélicoptère passe 20
-  unités plus bas (il rasait l'étiquette de Mafate). Les cases de Mafate restent en tôle.
+  unités plus bas (il rasait l'étiquette de Mafate). Les cases de Mafate restent en tôle, mais
+  chacune a sa porte ; les spéléos des tunnels sont redessinés au niveau des grimpeurs.
 - (à compléter à chaque session)

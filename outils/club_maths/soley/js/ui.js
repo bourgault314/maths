@@ -336,7 +336,9 @@ function decorMontee(){
     s+=bande(rnd,290,18,80,false,440,'#357a52');
     /* îlets : petites cases créoles accrochées aux pentes */
     for(const [x,y] of [[30,262],[170,276],[352,272],[-140,268],[560,276],[700,262],[-330,282],[860,286]]){
-      s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`;
+      s+=`<rect x="${x}" y="${y}" width="15" height="10" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.2"/><path d="M${x-2} ${y+.5} L${x+7.5} ${y-7} L${x+17} ${y+.5}Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/>`+
+        /* une porte à chacune (Gwenael, 23/12/2026) ; celle de gauche s'ouvre pour les grimpeurs, plus bas */
+        `<rect x="${x+5}" y="${y+1.6}" width="5.4" height="8.2" fill="${['#2f7fd0','#39855a','#c9423e'][Math.abs(x)/150%3|0]}" stroke="#3a1d12" stroke-width=".8"/>`;
     }
     /* clin d'œil (18/12/2026, relevé) : l'hélicoptère qui ravitaille les îlets (il n'y a pas
        de route à Mafate) passe de temps en temps, son filet de marchandises sous lui */
@@ -437,11 +439,20 @@ function decorMontee(){
         `<path d="M${n(x-l-3)} ${n(y0-2)}q-4-6-8-4M${n(x-l-3)} ${n(y0-2)}q0-8-3-10M${n(x+l+3)} ${n(y0-2)}q4-6 8-4M${n(x+l+3)} ${n(y0-2)}q1-8 4-9M${n(x-l+3)} ${n(y0+1)}q2 6 5 7M${n(x+l-3)} ${n(y0+1)}q-2 7-6 8" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`+
         eboulis(x,n(yb-1),1.15);};
     /* un spéléologue : casque jaune, lampe frontale (son faisceau balaie doucement) */
-    const speleo=(x,y,m=1)=>`<g transform="translate(${x} ${y}) scale(${m} 1)"><path d="M3-9l26-9v16Z" fill="#fff1c9" opacity=".3"/>${(rnd(),'')}<path d="M-2 0v-5M2 0v-5" stroke="#2b3a67" stroke-width="2" stroke-linecap="round"/><path d="M-2.6-5h5.2v-6h-5.2Z" fill="#e0483e"/><circle cy="-13" r="2.4" fill="#f2c9a0"/><path d="M-2.8-13.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.8" cy="-13.6" r=".9" fill="#fff"/></g>`;
+/* (Gwenael, 23/12/2026 : « plus jolis », au niveau des grimpeurs) de profil : combinaison à bande
+       claire, bottes, sac sur le dos, casque à lampe ; il tend un bras, ou s'éclaire à la main (k=1) */
+    const speleo=(x,y,m=1,k=0)=>{(rnd(),'');const c=k?'#f2a01e':'#e0483e',o=k?'#c97a10':'#b5322b',p=k?'#a8703f':'#f0bf94';
+      return `<g transform="translate(${x} ${y}) scale(${m} 1)"><path d="M3.4-13.4L31-21V-3Z" fill="#fff1c9" opacity=".26"/><path d="M3.4-13.4L24-17.5V-8Z" fill="#fff1c9" opacity=".22"/>`+
+        `<rect x="-5" y="-10.4" width="3.6" height="5.6" rx="1.3" fill="#3f8f86" stroke="#22524d" stroke-width=".5"/>`+
+        `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-.7-5L-1.7-2.6L-2.2-1.2" stroke="${o}" stroke-width="2"/><path d="M.7-5L1.8-2.8L1.6-1.2" stroke="${c}" stroke-width="2"/><path d="M-2.4-.7H-1.2M1.5-.7H2.8" stroke="#2b2230" stroke-width="1.6"/></g>`+
+        `<path d="M-2-10.4Q0-11.4 2-10.4L1.8-4.4H-1.9Z" fill="${c}"/><path d="M-1.9-7.4H1.9" stroke="#fff3c4" stroke-width=".8"/><path d="M-1.9-5H1.9" stroke="#2b2230" stroke-width=".8"/>`+
+        (k?`<path d="M.4-9.6L2.6-7.6L4.6-8.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4.4" y="-9.8" width="2.2" height="1.5" rx=".5" fill="#2b2230"/>`
+          :`<path d="M.4-9.6L3-9L5.4-10.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.7" cy="-10.8" r=".7" fill="${p}"/>`)+
+        `<circle cx=".3" cy="-12.6" r="1.9" fill="${p}"/><circle cx="1.3" cy="-12.5" r=".3" fill="#2b2230"/><path d="M-2-12.9a2.3 2.3 0 0 1 4.6-.2L3-12.8Z" fill="#ffd23c" stroke="#a87a12" stroke-width=".4" stroke-linejoin="round"/><circle cx="2.7" cy="-13.7" r=".8" fill="#fff"/></g>`;};
     /* --- les galeries des côtés (sur grand écran) --- */
     const gG=galerie([[-800,476,20,9],[-700,446,22,9],[-620,398,22,10],[-556,384,24,11],[-490,404,22,10],[-400,452,22,9],[-310,466,24,10],[-228,444,17,8],[-176,450,8,6]]);
     const gD=galerie([[452,516,9,6],[520,496,19,9],[620,466,23,10],[700,408,22,10],[768,388,24,11],[836,410,22,10],[930,458,23,9],[1030,474,25,10],[1120,456,22,9],[1200,462,20,9]]);
-    s+=gG.dessin+gD.dessin+puits(gG,-556,13)+puits(gD,768,14)+speleo(-330,474)+speleo(960,470,-1)+speleo(-716,456,-1);
+    s+=gG.dessin+gD.dessin+puits(gG,-556,13)+puits(gD,768,14)+speleo(-330,474)+speleo(960,470,-1,1)+speleo(-716,456,-1);
     /* --- la galerie du fond, plus profond : la lave y a coulé, puis s'est figée (Gwenael, 18/12 :
        une lave qui coule laissait croire que les tunnels qu'on visite sont chauds ; ils sont froids) --- */
     const gA=galerie([[-560,578,11,6],[-470,540,12,6],[-380,516,13,6],[-280,508,13,6],[-180,516,12,6],[-90,500,14,7],[-10,507,13,6],[52,499,11,6],[84,502,6,4]],3);
@@ -458,7 +469,7 @@ function decorMontee(){
     const g=galerie(L,3);
     s+=g.dessin+`<path d="${g.tour}" fill="url(#mt-jour)"/>`;
     /* l'éboulis du puits, des blocs tombés, des gouttes, et deux petites chauves-souris */
-    s+=speleo(220,n(ys(220)-12))+speleo(238,n(ys(238)-9))+
+    s+=speleo(217,n(ys(217)-12),1,1)+speleo(236,n(ys(236)-9))+
       eboulis(204,506,.7)+eboulis(150,552,.8)+
       `<ellipse cx="273" cy="${n(ys(273))}" rx="17" ry="4.6" fill="#150e14" stroke="#5c4a5a" stroke-width="2.4"/>`+eboulis(252,332,.7)+eboulis(296,333,.6)+
       `<path d="M256 330q-4-6-9-4M256 330q0-8-3-10M292 331q4-6 9-4M292 331q1-8 4-9" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;
