@@ -271,6 +271,21 @@ function schema(string $pilote): array
         . ($mysql ? ",\n  KEY series_calcul_prof (prof_id)" : "")
         . "\n)$fin",
 
+        // Étape 6 de Solèy (23/12/2026) : les niveaux inventés par des élèves,
+        // ou envoyés depuis le site par un visiteur (eleve_id NULL), en attente
+        // d'un professeur ou acceptés. Un plateau et un titre pris dans des
+        // listes : aucun prénom, aucun texte libre (lib/soley_niveaux.php).
+        "CREATE TABLE IF NOT EXISTS soley_niveaux (
+  id $id,
+  eleve_id INTEGER NULL,
+  etat VARCHAR(8) NOT NULL DEFAULT 'attente',
+  empreinte CHAR(64) NOT NULL,
+  donnees TEXT NOT NULL,
+  cree_le INTEGER NOT NULL,
+  decide_le INTEGER NULL"
+        . ($mysql ? ",\n  UNIQUE KEY soley_niveaux_empreinte (empreinte),\n  KEY soley_niveaux_eleve (eleve_id),\n  KEY soley_niveaux_etat (etat)" : "")
+        . "\n)$fin",
+
         "CREATE TABLE IF NOT EXISTS directs_questions (
   id $id,
   direct_id INTEGER NOT NULL,
@@ -375,6 +390,9 @@ function schema(string $pilote): array
         'CREATE INDEX IF NOT EXISTS directs_reponses_par_eleve ON directs_reponses (eleve_id)',
         'CREATE INDEX IF NOT EXISTS modeles_evaluation_prof ON modeles_evaluation (prof_id)',
         'CREATE INDEX IF NOT EXISTS series_calcul_prof ON series_calcul (prof_id)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS soley_niveaux_empreinte ON soley_niveaux (empreinte)',
+        'CREATE INDEX IF NOT EXISTS soley_niveaux_eleve ON soley_niveaux (eleve_id)',
+        'CREATE INDEX IF NOT EXISTS soley_niveaux_etat ON soley_niveaux (etat)',
         'CREATE UNIQUE INDEX IF NOT EXISTS cours_ouvertures_eleve_fiche ON cours_ouvertures (eleve_id, fiche)',
         'CREATE INDEX IF NOT EXISTS evaluations_calcul_classe ON evaluations_calcul (classe_id)',
         'CREATE UNIQUE INDEX IF NOT EXISTS evaluations_calcul_eleves_un ON evaluations_calcul_eleves (evaluation_id, eleve_id)',
@@ -556,6 +574,8 @@ function migrer_schema(?PDO $pdo = null): array
     $evaluationsCalculAbsente = !table_existe($pdo, 'evaluations_calcul');
     // Lot « séries gardées » de Défi calcul (23/12/2026).
     $seriesCalculAbsente = !table_existe($pdo, 'series_calcul');
+    // Étape 6 de Solèy (23/12/2026) : les niveaux inventés par des élèves.
+    $niveauxSoleyAbsente = !table_existe($pdo, 'soley_niveaux');
     installer_tables($pdo);
     if ($billetsAbsente) {
         $faits[] = "Table « billets » créée (liens d'entrée à usage unique, lot 3).";
@@ -583,6 +603,9 @@ function migrer_schema(?PDO $pdo = null): array
     }
     if ($seriesCalculAbsente) {
         $faits[] = "Table « series_calcul » créée (les séries d'étoiles gardées par chaque professeur dans Défi calcul).";
+    }
+    if ($niveauxSoleyAbsente) {
+        $faits[] = "Table « soley_niveaux » créée (les niveaux de Solèy proposés par des élèves ou depuis le site).";
     }
     // Deuxième relecture Codex de l'évaluation de Défi calcul (PR 1526,
     // 18/12/2026) : l'instant du dernier travail dans une évaluation — une

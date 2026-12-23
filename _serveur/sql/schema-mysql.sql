@@ -155,6 +155,19 @@ CREATE TABLE IF NOT EXISTS series_calcul (
   KEY series_calcul_prof (prof_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS soley_niveaux (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  eleve_id INTEGER NULL,
+  etat VARCHAR(8) NOT NULL DEFAULT 'attente',
+  empreinte CHAR(64) NOT NULL,
+  donnees TEXT NOT NULL,
+  cree_le INTEGER NOT NULL,
+  decide_le INTEGER NULL,
+  UNIQUE KEY soley_niveaux_empreinte (empreinte),
+  KEY soley_niveaux_eleve (eleve_id),
+  KEY soley_niveaux_etat (etat)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS directs_questions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   direct_id INTEGER NOT NULL,

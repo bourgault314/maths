@@ -692,10 +692,12 @@ verifier("le manifeste connaît la page Infos", function () {
     // et api/evaluation-calcul.php.
     // 84 depuis l'étape 3 de Solèy (18/12/2026) : la copie de son moteur,
     // prof/soley-parcours.js.
+    // 87 depuis les niveaux de Solèy inventés par des élèves (étape 6, 23/12/2026) :
+    // lib/soley_niveaux.php et api/niveaux.php.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 85$/m', $manifeste),
-        "le serveur compte 85 fichiers depuis les séries gardées de Défi calcul");
+    vrai((bool)preg_match('/^fichiers 87$/m', $manifeste),
+        "le serveur compte 87 fichiers depuis les niveaux de Solèy inventés par des élèves");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -14244,6 +14246,197 @@ verifier("soley-4-5 — Ma classe : « Bloque sur » trie, « Voir ce niveau » 
     vrai(str_contains($prof, '<th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>'), 'la colonne « Bloque sur » trie');
     vrai(str_contains($prof, 'SOLEY.lienDuNiveau(niveau.id)'), 'le lien est demandé au moteur');
     vrai(!str_contains($prof, 'soley.html?niveau='), 'jamais une adresse écrite à la main dans la page');
+});
+
+// ------------------------------------------- Solèy, étape 6 (23/12/2026)
+// Les niveaux inventés par des élèves, ou envoyés depuis le site : api/niveaux.php,
+// lib/soley_niveaux.php. (Les règles du jeu sont comparées à celles du jeu
+// lui-même par tests/soley-niveaux-serveur.test.mjs.)
+
+// Le même petit niveau gagnant, avec deux roches qui changent : $n = un plateau.
+function niveau_soley(int $n, array $enPlus = []): array
+{
+    $roche = fn(int $i): array => [5 + $i % 4, intdiv($i, 4)];
+    return $enPlus + ['v' => 1, 't' => 'La cascade endormie', 'a' => 'Kévin', 'd' => 1, 'e' => 1, 'w' => 'lagon', 'c' => 9, 'r' => 8,
+        's' => [[0, 2, 1]], 'm' => [[3, 0, 1, 2], [3, 4, 1, 2]], 'k' => [$roche($n % 31), $roche($n % 31 + 1), [intdiv($n, 31), 7]],
+        'b' => ['s2102', 'b10'], 'p' => [[0, 3, 2]]];
+}
+function niveaux_soley(string $action, array $corps = []): array
+{
+    return appel('/api/niveaux.php', ['action' => $action] + $corps);
+}
+function boite_soley(string $jeton, string $action = 'niveaux', array $corps = []): array
+{
+    return appel('/api/prof.php', ['action' => "soley.$action"] + $corps, ['jeton' => $jeton]);
+}
+$ns = ['classe' => 0, 'eleves' => [], 'admin' => null, 'collegue' => null, 'classeCollegue' => 0, 'eleveCollegue' => null];
+
+verifier("soley-6 — un élève propose un niveau : son prof seul le voit ; accepté par l'administrateur, tout le monde y joue, sans prénom pour un visiteur", function () use (&$ns, &$jetonS1) {
+    vider_compteurs();
+    $ns['admin'] = $jetonS1;
+    $ns['classe'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley6', 'applis' => ['soley']], ['jeton' => $ns['admin']])['json']['id'];
+    $ns['eleves'] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $ns['classe'], 'nombre' => 4], ['jeton' => $ns['admin']])['json']['eleves'];
+    appel('/api/prof.php', ['action' => 'eleves.nommer', 'eleve_id' => $ns['eleves'][0]['id'], 'prenom' => 'Zoé', 'initiale' => ''], ['jeton' => $ns['admin']]);
+    $code = $ns['eleves'][0]['code'];
+    egal([], niveaux_soley('liste')['json']['niveaux'], 'rien au départ');
+    $r = niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(1)]);
+    egal(200, $r['code'], $r['texte']);
+    egal(9, $r['json']['places']);
+    egal('attente', $r['json']['niveaux'][0]['etat']);
+    egal([], niveaux_soley('liste')['json']['niveaux'], 'le visiteur ne voit rien');
+    egal([], niveaux_soley('liste', ['code' => $ns['eleves'][1]['code']])['json']['niveaux'], 'un camarade non plus');
+    vrai(!str_contains((string)bd_test()->query('SELECT donnees FROM soley_niveaux')->fetchColumn(), 'Kévin'), 'le prénom envoyé n’est jamais rangé');
+    $boite = boite_soley($ns['admin'])['json'];
+    egal([1, 0, 0], [count($boite['classes']), count($boite['internet']), count($boite['acceptes'])]);
+    egal(['Zoé', 'soley6', 2], [$boite['classes'][0]['auteur'], $boite['classes'][0]['classe'], $boite['classes'][0]['pieces']], 'le prénom vient de la fiche de l’élève');
+    $id = $boite['classes'][0]['id'];
+    egal(200, boite_soley($ns['admin'], 'accepter', ['id' => $id])['code']);
+    $vu = niveaux_soley('liste')['json']['niveaux'];
+    egal(['La cascade endormie', ''], [$vu[0]['titre'], $vu[0]['auteur']], 'le visiteur : le titre, pas le prénom');
+    $lien = json_decode((string)base64_decode(strtr($vu[0]['code'], '-_', '+/')), true);
+    egal('', $lien['a'], 'le lien du visiteur non plus');
+    egal('Zoé', niveaux_soley('liste', ['code' => $ns['eleves'][1]['code']])['json']['niveaux'][0]['auteur'], 'un camarade voit le prénom');
+    egal('ok', bd_test()->query("SELECT resultat FROM journal WHERE action = 'soley.accepter' ORDER BY id DESC")->fetchColumn(), 'le geste est au journal');
+});
+
+verifier("soley-6 — un collègue juge ses élèves seulement ; accepté chez lui, ses classes seules le voient ; il ne touche ni au site ni à internet", function () use (&$ns) {
+    vider_compteurs();
+    $cree = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'soley-collegue'], ['jeton' => $ns['admin']])['json'];
+    $ns['idCollegue'] = (int)$cree['id'];
+    $ns['collegue'] = connexion('soley-collegue', $cree['motdepasse'])['json']['jeton'];
+    appel('/api/prof.php', ['action' => 'profs.motdepasse', 'ancien' => $cree['motdepasse'], 'nouveau' => 'une phrase pour soley 2026'], ['jeton' => $ns['collegue']]);
+    $ns['classeCollegue'] = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'chez-lui', 'applis' => ['soley']], ['jeton' => $ns['collegue']])['json']['id'];
+    $ns['eleveCollegue'] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $ns['classeCollegue'], 'nombre' => 1], ['jeton' => $ns['collegue']])['json']['eleves'][0];
+    niveaux_soley('envoyer', ['code' => $ns['eleves'][1]['code'], 'niveau' => niveau_soley(2)]);
+    niveaux_soley('envoyer', ['niveau' => niveau_soley(3)]);
+    niveaux_soley('envoyer', ['code' => $ns['eleveCollegue']['code'], 'niveau' => niveau_soley(4)]);
+    $boite = boite_soley($ns['collegue'])['json'];
+    egal([1, 0, 0, false], [count($boite['classes']), count($boite['internet']), count($boite['acceptes']), $boite['admin']], 'ni les élèves d’un autre, ni internet, ni le site');
+    $sien = $boite['classes'][0]['id'];
+    foreach (boite_soley($ns['admin'])['json'] as $cle => $liste) {
+        if (!is_array($liste)) continue;
+        foreach ($liste as $n) {
+            foreach (['accepter', 'refuser'] as $geste) egal(404, boite_soley($ns['collegue'], $geste, ['id' => $n['id']])['code'], "$cle : pas à lui");
+        }
+    }
+    egal(404, boite_soley($ns['admin'], 'accepter', ['id' => $sien])['code'], 'et l’administrateur ne juge pas les élèves du collègue');
+    egal(200, boite_soley($ns['collegue'], 'accepter', ['id' => $sien])['code']);
+    $ids = fn(array $corps): array => array_column(niveaux_soley('liste', $corps)['json']['niveaux'], 'id');
+    vrai(in_array($sien, $ids(['code' => $ns['eleveCollegue']['code']]), true), 'ses élèves le voient');
+    vrai(!in_array($sien, $ids([]), true), 'pas les visiteurs');
+    vrai(!in_array($sien, $ids(['code' => $ns['eleves'][0]['code']]), true), 'pas les élèves des autres');
+    egal('', niveaux_soley('liste', ['code' => $ns['eleveCollegue']['code']])['json']['niveaux'][1]['auteur'], 'le prénom d’un élève d’un autre professeur ne sort pas');
+    egal(401, appel('/api/prof.php', ['action' => 'soley.niveaux'])['code'], 'sans session : rien');
+});
+
+verifier("soley-6 — les places : deux en attente au plus, dix gardés au plus ; un refus rend la place ; enlever le sien, jamais celui d'un autre", function () use (&$ns) {
+    vider_compteurs();
+    $code = $ns['eleves'][2]['code'];
+    $id = (int)$ns['eleves'][2]['id'];
+    egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(10)])['code']);
+    egal('deja', niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(10, ['t' => 'Le lagon secret'])])['json']['motif'], 'le même plateau sous un autre titre');
+    egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(11)])['code']);
+    $r = niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(12)]);
+    egal([409, 'attente'], [$r['code'], $r['json']['motif']]);
+    $lignes = niveaux_soley('miens', ['code' => $code])['json']['niveaux'];
+    boite_soley($ns['admin'], 'refuser', ['id' => $lignes[0]['id']]);
+    $r = niveaux_soley('miens', ['code' => $code])['json'];
+    egal(['refuse', 9], [$r['niveaux'][0]['etat'], $r['places']]);
+    bd_test()->exec("UPDATE soley_niveaux SET etat = 'classe' WHERE eleve_id = $id AND etat = 'attente'");
+    for ($i = 13; $i < 22; $i++) {
+        egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley($i)])['code'], "niveau $i");
+        bd_test()->exec("UPDATE soley_niveaux SET etat = 'classe' WHERE eleve_id = $id AND etat = 'attente'");
+        vider_compteurs();
+    }
+    egal('places', niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(22)])['json']['motif'], 'dix niveaux gardés');
+    egal(404, niveaux_soley('enlever', ['code' => $ns['eleves'][0]['code'], 'id' => $lignes[1]['id']])['code'], 'celui d’un autre');
+    egal(1, niveaux_soley('enlever', ['code' => $code, 'id' => $lignes[1]['id']])['json']['places']);
+    egal(200, niveaux_soley('envoyer', ['code' => $code, 'niveau' => niveau_soley(22)])['code'], 'la place est rendue');
+});
+
+verifier("soley-6 — internet : cinquante en attente en tout, puis c'est bloqué ; deux envois au même instant ne dépassent pas ; les élèves passent quand même", function () use (&$ns) {
+    vider_compteurs();
+    $deja = (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id IS NULL AND etat = 'attente'")->fetchColumn();
+    for ($i = $deja; $i < 48; $i++) {
+        $r = niveaux_soley('envoyer', ['niveau' => niveau_soley(100 + $i)]);
+        egal(200, $r['code'], $r['texte']);
+        vider_compteurs();
+    }
+    appels_paralleles_mixtes(array_map(fn(int $n): array => ['chemin' => '/api/niveaux.php', 'corps' => ['action' => 'envoyer', 'niveau' => niveau_soley($n)]], range(200, 207)));
+    egal(50, (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id IS NULL AND etat = 'attente'")->fetchColumn(), 'cinquante, pas un de plus');
+    vider_compteurs();
+    $r = niveaux_soley('envoyer', ['niveau' => niveau_soley(210)]);
+    egal([409, 'plein'], [$r['code'], $r['json']['motif']]);
+    egal(200, niveaux_soley('envoyer', ['code' => $ns['eleves'][3]['code'], 'niveau' => niveau_soley(211)])['code'], 'la boîte des élèves est à part');
+    $boite = boite_soley($ns['admin'])['json'];
+    egal([50, 50, ''], [count($boite['internet']), $boite['maximum'], $boite['internet'][0]['auteur']]);
+    boite_soley($ns['admin'], 'refuser', ['id' => $boite['internet'][0]['id']]);
+    vider_compteurs();
+    egal(200, niveaux_soley('envoyer', ['niveau' => niveau_soley(210)])['code'], 'un regardé, une place');
+});
+
+verifier("soley-6 — sécurité : niveaux faux, trop gros, pas gagnés, codes inventés, envois en rafale ; Solèy fermé ne prend rien", function () use (&$ns) {
+    vider_compteurs();
+    $nombre = fn(): int => (int)bd_test()->query('SELECT COUNT(*) FROM soley_niveaux')->fetchColumn();
+    $avant = $nombre();
+    foreach ([
+        [400, niveau_soley(300, ['p' => [[1, 3, 2]]]), 'la solution ne gagne pas'],
+        [400, niveau_soley(300, ['t' => '<script>alert(1)</script>']), 'un titre libre'],
+        [400, niveau_soley(300, ['nom' => 'Léa Dupont']), 'une clé inconnue'],
+        [400, niveau_soley(300, ['m' => [[3, 0, 1, 1]], 'k' => [], 's' => [[3, 2, 0]]]), 'gagné plateau vide'],
+        [400, niveau_soley(300, ['m' => 'x']), 'des maisons en texte'],
+        [400, ['v' => 1], 'incomplet'], [400, null, 'rien'],
+        [413, niveau_soley(300, ['t' => str_repeat('a', 5000)]), 'trop gros'],
+    ] as [$attendu, $niveau, $quoi]) {
+        vider_compteurs();
+        egal($attendu, niveaux_soley('envoyer', ['niveau' => $niveau])['code'], $quoi);
+    }
+    egal($avant, $nombre(), 'rien n’est rangé');
+    egal(400, niveaux_soley('miens')['code'], 'mes niveaux : il faut un code');
+    egal(400, niveaux_soley('autre')['code']);
+    egal(405, appel('/api/niveaux.php')['code'], 'jamais en GET');
+    egal(404, niveaux_soley('liste', ['code' => code_inconnu(77)])['code'], 'un code inventé');
+    vrai(!str_contains(json_encode(compteurs()), '127.0.0.1'), 'aucune adresse en clair dans les compteurs');
+    vider_compteurs();
+    $codes = [];
+    for ($i = 0; $i < 11; $i++) $codes[] = niveaux_soley('envoyer', ['niveau' => ['v' => 1]])['code'];
+    egal(429, end($codes), 'le onzième envoi de l’heure est refusé, même faux');
+    vider_compteurs();
+    appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $ns['classe'], 'reglages' => ['soley' => ['ouverture' => 2]]], ['jeton' => $ns['admin']]);
+    $r = niveaux_soley('envoyer', ['code' => $ns['eleves'][0]['code'], 'niveau' => niveau_soley(301)]);
+    egal([403, 'ferme'], [$r['code'], $r['json']['motif']]);
+    appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $ns['classe'], 'reglages' => ['soley' => ['ouverture' => 0]]], ['jeton' => $ns['admin']]);
+});
+
+verifier("soley-6 — l'élève part : ses niveaux aussi ; un plateau du site y reste, sans lien avec lui ; la nuit efface les vieux refus", function () use (&$ns) {
+    vider_compteurs();
+    $zoe = (int)$ns['eleves'][0]['id'];
+    niveaux_soley('envoyer', ['code' => $ns['eleves'][0]['code'], 'niveau' => niveau_soley(401)]);
+    $duSite = (int)bd_test()->query("SELECT id FROM soley_niveaux WHERE eleve_id = $zoe AND etat = 'site'")->fetchColumn();
+    egal(200, appel('/api/prof.php', ['action' => 'eleves.supprimer', 'eleve_id' => $zoe], ['jeton' => $ns['admin']])['code']);
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id = $zoe")->fetchColumn());
+    vrai(in_array($duSite, array_column(niveaux_soley('liste')['json']['niveaux'], 'id'), true), 'le plateau reste sur le site');
+    $r = appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $ns['classe']], ['jeton' => $ns['admin']]);
+    egal(200, $r['code'], $r['texte']);
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id IS NOT NULL AND eleve_id <> {$ns['eleveCollegue']['id']}")->fetchColumn(), 'la classe emporte ceux de ses élèves');
+    require_once dirname(__DIR__) . '/public/lib/soley_niveaux.php';
+    bd_test()->exec("UPDATE soley_niveaux SET decide_le = 1 WHERE etat = 'refuse'");
+    vrai(purger_niveaux_soley(bd_test()) >= 1, 'les vieux refus partent');
+    egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM soley_niveaux WHERE etat = 'refuse'")->fetchColumn());
+    egal(200, boite_soley($ns['admin'], 'refuser', ['id' => $duSite])['code'], 'l’administrateur retire un niveau du site');
+    egal([], niveaux_soley('liste')['json']['niveaux']);
+    egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $ns['idCollegue'], 'avec_classes' => true], ['jeton' => $ns['admin']])['code']);
+    egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id IS NOT NULL')->fetchColumn(), 'le compte supprimé emporte tout');
+});
+
+verifier("soley-6 — migrer.php ajoute la table, le dit une fois ; avant lui, l'API répond « mets à niveau »", function () use (&$ns) {
+    vider_compteurs();
+    bd_test()->exec('DROP TABLE soley_niveaux');
+    egal(503, niveaux_soley('liste')['code']);
+    egal(503, boite_soley($ns['admin'])['code']);
+    vrai(str_contains(formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'soley_niveaux'), 'la table est annoncée');
+    vrai(!str_contains(formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'soley_niveaux'), 'un second passage ne dit rien');
+    egal([], niveaux_soley('liste')['json']['niveaux']);
 });
 
 // ---------------------------------------------------------------------- résultat
