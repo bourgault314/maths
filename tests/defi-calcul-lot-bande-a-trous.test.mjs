@@ -8,8 +8,8 @@
 //    et on avance d'une case par ligne, puis le calcul ;
 //  - un × 0 a son dessin (la bande de 0 ; avant : un écran vide) ; un × 1
 //    garde ses points ;
-//  - une ligne « fil » (« 10 + 2 = □ ») ne se montre que pendant qu'elle se
-//    joue : ce qu'elle a trouvé reste écrit dans la bande.
+//  - une ligne « fil » (« 10 + 2 = □ ») n'arrive qu'à son tour : ce qu'elle
+//    a trouvé reste écrit dans la bande.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
@@ -167,9 +167,9 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
 
 test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies du professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  // (Lot « bande et fractions », planche 14 validée le 11/12 : une ligne
-  // « fil » faite reste écrite ; celles d'après n'arrivent qu'à leur tour.)
-  assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
+  // (Lot « une question à la fois », 23/12 : la question en cours, et la
+  // dernière trouvée au-dessus.)
+  assert.match(page, /if \(deuxLignes && !etape\.finSeule && \(index < premiereVue \|\| index > courante\)\) return;/);
   assert.match(page, /defi_calcul_core\.js\?v=20261220-7/);
   assert.match(page, /defi_calcul_aides\.js\?v=20261220-7/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
