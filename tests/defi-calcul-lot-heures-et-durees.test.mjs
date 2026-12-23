@@ -212,3 +212,16 @@ test("le tour déroulé reste dans le cadre, à tout moment", () => {
     [...dessin.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].forEach(([, x, y]) => assert.ok(x >= 0 && x <= W && y >= 0 && y <= H, `u = ${u} : ${x} ; ${y}`));
   }
 });
+
+// Un élève ne doit jamais voir son travail refusé parce qu'il est trop lourd :
+// le plus gros parcours possible (chaque champ à sa plus grande largeur) garde
+// 10 000 octets et 400 clés de libres. Rouge ici : relever le plafond de
+// lib/applis.php AVANT d'ajouter des étoiles, et le déposer avant la page.
+test("la place sur le serveur : le plus gros parcours possible garde une marge", async () => {
+  const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
+  const catalogue = readFileSync(new URL("../_serveur/public/lib/applis.php", import.meta.url), "utf8");
+  const plafond = nom => Math.max(...[...catalogue.matchAll(new RegExp(`'${nom}' => (\\d+),`, "g"))].map(m => Number(m[1])));
+  const {cles, octets} = P.mesurer(majorantParChamp());
+  assert.ok(octets <= plafond("octets_max") - 10000, `${octets} octets pour ${plafond("octets_max")}`);
+  assert.ok(cles <= plafond("cles_max") - 400, `${cles} clés pour ${plafond("cles_max")}`);
+});

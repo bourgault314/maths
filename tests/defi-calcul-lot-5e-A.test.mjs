@@ -342,7 +342,7 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");
-  assert.match(applis, /'cles_max' => 4000,\s*'octets_max' => 100000,/); // (lot « journal des étoiles »)
+  assert.match(applis, /'cles_max' => 4000,\s*'octets_max' => 120000,/); // (lot « journal des étoiles »)
 });
 
 // ------------------------------------------------------------ la 5e cachée

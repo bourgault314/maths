@@ -175,7 +175,7 @@ test("resumeProf rend le journal des étoiles, du plus récent au plus ancien", 
 test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'octets, la page « Ce qui est enregistré »", () => {
   const applis = lire("../_serveur/public/lib/applis.php");
   const progression = lire("../_serveur/public/lib/progression.php");
-  assert.match(applis, /'octets_max' => 100000,/);
+  assert.match(applis, /'octets_max' => 120000,/);
   assert.match(applis, /'quarts', 'rates', 'gestes'(?:, 'carnet')?(?:, 'points')?\]/); // (lot « le carnet de l’année » : `carnet` après ; lot « Je fais le point » : `points`)
   assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?(?:, 'points' => 120)?\],/);
   assert.match(applis, /'seances' => \['liste', \['date'\]\],/, "les séances : la longueur d'avant");
