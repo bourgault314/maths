@@ -5,6 +5,9 @@
 > doit le lire AVANT de toucher au code, et le mettre à jour APRÈS chaque évolution validée.
 > La vision du vrai jeu est dans DESIGN-SOLEY.md ; le réservoir d'idées de niveaux
 > (analyse des captures de l'original) dans BIBLIOTHEQUE-IDEES.md — tous deux à la racine.
+> **Pour créer, retoucher ou juger un NIVEAU : GUIDE-NIVEAUX-SOLEY.md** (23/12/2026), qui réunit tous
+> les critères de Gwenael et le catalogue des niveaux ; il l'emporte sur ce fichier en cas de désaccord.
+> Agents : `.claude/agents/soley-concepteur.md` et `soley-essayeur.md`.
 
 ## 1. Règle d'or
 
