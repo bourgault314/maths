@@ -287,7 +287,7 @@ var NiveauxEleves = (function(){
     majCoin();
   }
   /* Le médaillon et les onglets : « Mes niveaux » seulement sous un code. */
-  function majCoin(){ if (coin) SousMarin.maj(niveaux.length, Boolean(code), code && miens ? miens.reduce(function(s, n){ return s + nouveaux(n); }, 0) : 0); }
+  function majCoin(){ if (coin) SousMarin.maj(niveaux.filter(function(n){ return n.mien !== true && !reussi(n); }).length, Boolean(code), code && miens ? miens.reduce(function(s, n){ return s + nouveaux(n); }, 0) : 0); }
 
   function rangerMiens(r){
     if (r.code === 200 && r.json.ok){ miens = propres(r.json.niveaux); places = Number.isInteger(r.json.places) ? r.json.places : null; return true; }

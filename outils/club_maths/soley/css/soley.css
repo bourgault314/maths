@@ -1017,7 +1017,7 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
 #homecoin .coche{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f9d5f;border:2px solid #fff;color:#fff;font-size:16px;font-style:normal;font-weight:900;line-height:1;text-shadow:none;}
 #homecoin .fait .dessin{border-color:#8ff0bd;}
 #homecoin .plus{position:absolute;right:calc(50% + 26px);top:-6px;min-width:28px;height:26px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#ff5a4d;border:2px solid #fff;font-size:13px;font-weight:900;line-height:22px;}
-#homecoin .onglets button{position:relative;} #homecoin .neuf::after{content:"";position:absolute;right:3px;top:5px;width:11px;height:11px;border-radius:50%;background:#ff5a4d;border:2px solid #fff;}
+#homecoin .onglets button{position:relative;} #homecoin .neuf[aria-pressed="false"]::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:#ff5a4d;border:2px solid #fff;}
 #homecoin .rangee{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 6px;margin:0 auto;}
 #homecoin .miens .rangee{max-width:680px;}
 #homecoin .niveau,#homecoin .place,#homecoin .libre{width:calc((100% - 12px)/3);max-width:130px;box-sizing:border-box;}

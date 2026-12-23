@@ -192,7 +192,7 @@ var SousMarin=(function(){
     if(y>=0){window.scrollTo(0,y);id('home').scrollTop=y;}else if(b)b.scrollIntoView({block:'center'});
     if(b)b.focus({preventScroll:true});
   }
-  /* `combien` : niveaux acceptés ; `miens` : un élève à code a son onglet ; `nouveaux` : essais de ses niveaux qu'il n'a pas vus */
+  /* `combien` : niveaux qui lui restent à essayer ; `miens` : un élève à code a son onglet ; `nouveaux` : essais de ses niveaux qu'il n'a pas vus */
   function maj(combien,miens,nouveaux){
     avecMiens=miens;
     const o=id('eaux')&&id('eaux').querySelector('[data-o="miens"]');if(o){o.classList.toggle('neuf',nouveaux>0);}

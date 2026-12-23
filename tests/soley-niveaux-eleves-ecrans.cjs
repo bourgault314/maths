@@ -168,7 +168,8 @@ async function demarrer() {
 
     // 4. Sous le lagon, et il se joue.
     await page.reload();
-    await page.waitForFunction(() => /1 niveau à essayer/.test(document.getElementById("plongermot").textContent), null, {timeout: 15000});
+    await page.waitForSelector("#homecoin .liste .niveau", {state: "attached", timeout: 15000});
+    assert.match(await page.textContent("#homecoin .liste"), /ton niveau/, "son propre niveau n'est pas à essayer");
     await page.click("#plonger");
     await page.waitForSelector("#homecoin .liste .niveau", {timeout: 15000});
     await photo(page, "5-coin");
@@ -204,6 +205,8 @@ async function demarrer() {
     assert.deepEqual(await compte(), [[1, 1]], "réussi");
     await ami.goto(SITE + "soley.html");
     await ami.waitForFunction(() => document.querySelector("#homecoin .niveau.fait .coche"), null, {timeout: 15000});
+    if (await ami.locator("#home.active").count()) await ami.click("#plonger");
+    await ami.waitForTimeout(3000);
     await photo(ami, "6-camarade");
     await ami.context().close();
     await page.reload();
@@ -211,6 +214,7 @@ async function demarrer() {
     await page.click("#plonger");
     await page.click('[data-o="miens"]');
     assert.match(await page.innerText("#homecoin .miens"), /1 élève l’a essayé, 1 a réussi/);
+    await page.waitForTimeout(1000);
     await photo(page, "7-auteure");
 
     // 5. Le serveur ne répond pas.
