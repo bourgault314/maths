@@ -892,24 +892,33 @@
   //   une cellule : null (rien), ou {t: texte, e: "" | "cherche" | "trouve" | "garde"}
   //   lab : la largeur de la colonne des étiquettes (122 d'habitude)
   const TABLEAU_RANG = Object.freeze({largeur: 560, titre: 34, rangee: 54, interligne: 8, ecart: 8});
+  // Les noms de colonnes du cœur, par rang (pour les lettres du téléphone).
+  const RANG_DU_NOM = Object.freeze({unités: 0, dizaines: 1, centaines: 2, milliers: 3, "d. de mille": 4, "c. de mille": 5});
   function tableauRang(o) {
-    const {largeur: W, titre: T, rangee: R, interligne: I, ecart: GAP} = TABLEAU_RANG;
+    const {largeur: W, interligne: I, ecart: GAP} = TABLEAU_RANG;
     const n = o.cols.length;
+    // Au téléphone, des lettres dès quatre colonnes ; à deux ou trois, les mots
+    // se lisent, et « 74 dizaines » garde le sien.
+    const rangs = o.cols.map(c => RANG_DU_NOM[c.nom]);
+    const lettres = n >= 4 && rangs.every(rang => rang !== undefined) && auTelephone();
+    const T = lettres ? hauteurLettres(rangs) : TABLEAU_RANG.titre;
+    const R = TABLEAU_RANG.rangee - Math.max(0, T - TABLEAU_RANG.titre) / (o.lignes.length + 1);
     const petit = n >= 5 ? 68 : n >= 4 ? 78 : 96;
     const grand = n >= 5 ? 80 : n >= 4 ? 150 : 168;
     const LAB = o.lab || (n >= 5 ? 112 : 122);
     const larg = o.cols.map(c => (c.large ? grand : petit));
     const total = LAB + larg.reduce((a, b) => a + b, 0) + GAP * (n - 1);
-    const x0 = (W - total) / 2;
-    const xs = [];
-    let xx = x0 + LAB;
-    larg.forEach(l => { xs.push(xx); xx += l + GAP; });
     const yL = i => T + 8 + i * (R + I);
     const yTrait = yL(o.lignes.length) + 2;
     const yRes = yTrait + 10;
     const H = yRes + R + 6;
+    const x0 = (W - total) / 2;
+    const xs = [];
+    let xx = x0 + LAB;
+    larg.forEach(l => { xs.push(xx); xx += l + GAP; });
     let s = `<svg class="dc-rang" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireTableauRang(o)}">`;
-    o.cols.forEach((c, i) => {
+    if (lettres) s += enTeteLettres(rangs, i => xs[i], i => larg[i], rangs[o.cols.findIndex(c => c.large)]);
+    else o.cols.forEach((c, i) => {
       const taille = c.large ? (n >= 5 ? 16 : 20) : (n >= 5 ? 13 : 16);
       s += `<rect x="${xs[i]}" y="0" width="${larg[i]}" height="${T}" rx="7" fill="${c.large ? "#dbe8f7" : "#e3ecf2"}"/>`
         + `<text x="${xs[i] + larg[i] / 2}" y="24" text-anchor="middle" font-size="${taille}" fill="${c.large ? "#0755b8" : "#2c4a63"}">${c.nom}</text>`;
@@ -968,6 +977,56 @@
     5: "Centaines de mille", 4: "Dizaines de mille", 3: "Milliers", 2: "Centaines", 1: "Dizaines", 0: "Unités",
     "-1": "Dixièmes", "-2": "Centièmes", "-3": "Millièmes"
   });
+
+  // Lot « les noms des colonnes au téléphone » (23/12/2026, planche N1 choisie
+  // par Gwenaël : les lettres) : « Centaines », « Dixièmes »… s'écrivaient sous
+  // 11 px au téléphone. Là, et là seulement, la colonne porte une lettre — C, D,
+  // U, puis d, c, m après la virgule ; au-delà de 9 999, « mille » et
+  // « millions » se lisent au-dessus de leurs trois colonnes. Tablette et
+  // ordinateur gardent les mots, et les lecteurs d'écran aussi, partout.
+  const TELEPHONE = "(max-width: 620px), (max-height: 500px) and (pointer: coarse)";
+  const auTelephone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(TELEPHONE).matches;
+  // Les classes à écrire au-dessus des lettres : [{nom, de, a}] (des places
+  // dans `rangs`, de gauche à droite) ; aucune tant que « M » suffit.
+  function classesDesRangs(rangs) {
+    const classes = [];
+    if (!rangs.some(rang => rang >= 4)) return classes;
+    rangs.forEach((rang, i) => {
+      if (rang < 0) return;
+      const nom = ["unités", "mille", "millions"][Math.floor(rang / 3)];
+      const derniere = classes[classes.length - 1];
+      if (derniere && derniere.nom === nom) derniere.a = i;
+      else classes.push({nom, de: i, a: i});
+    });
+    return classes;
+  }
+  function lettreDuRang(rang, avecClasses) {
+    if (rang < 0) return "dcm"[-rang - 1];
+    return rang === 3 && !avecClasses ? "M" : "UDC"[rang % 3];
+  }
+  // (L'en-tête grandit quand il porte les classes : chaque tableau reprend ces
+  // points sur ses rangées, pour garder sa hauteur — et le pavé, ses touches.)
+  const hauteurLettres = rangs => (classesDesRangs(rangs).length ? 46 : 26);
+  // L'en-tête en lettres d'un tableau dessiné. xDe(i) : le bord gauche de la
+  // colonne i ; largeurDe(i) : sa largeur ; vif : le rang mis en bleu.
+  function enTeteLettres(rangs, xDe, largeurDe, vif = null) {
+    const classes = classesDesRangs(rangs);
+    const y = classes.length ? 23 : 0;
+    const h = hauteurLettres(rangs) - y;
+    let s = "";
+    classes.forEach(({nom, de, a}) => {
+      const x1 = xDe(de);
+      const l = xDe(a) + largeurDe(a) - x1;
+      s += `<rect x="${x1 + 0.75}" y="0.75" width="${l - 1.5}" height="20.5" rx="6" fill="#fff" stroke="#8fb0cf" stroke-width="1.5"/>`
+        + `<text x="${x1 + l / 2}" y="${de === a && nom.length > 6 ? 15.5 : 17}" text-anchor="middle" font-size="${de === a && nom.length > 6 ? 14 : 18}" fill="#2c4a63">${nom}</text>`;
+    });
+    rangs.forEach((rang, i) => {
+      s += `<rect x="${xDe(i)}" y="${y}" width="${largeurDe(i)}" height="${h}" rx="7" fill="${rang === vif ? "#dbe8f7" : "#e3ecf2"}"/>`
+        + `<text x="${xDe(i) + largeurDe(i) / 2}" y="${y + h / 2 + 6.5}" text-anchor="middle" font-size="19" font-weight="800" fill="${rang === vif ? "#0755b8" : "#2c4a63"}">${lettreDuRang(rang, classes.length > 0)}</text>`;
+    });
+    return s;
+  }
+
   const PAD = 3; // de quoi glisser de 3 colonnes de chaque côté
 
   // L'écriture d'un nombre sans espace, virgule française, sans zéro inutile.
@@ -1091,6 +1150,7 @@
       element.append(...enfants);
       return element;
     };
+    const classes = classesDesRangs(colonnes);
     const titres = colonnes.map((rang, index) => {
       const titre = document.createElement("div");
       titre.className = "place-value-head";
@@ -1100,6 +1160,12 @@
       // « Centaines de mille » sur deux lignes : la colonne est étroite.
       if (coupure > 0) titre.append(nom.slice(0, coupure), document.createElement("br"), nom.slice(coupure + 1));
       else titre.textContent = nom;
+      // (Au téléphone debout, la feuille de style montre la lettre à sa place.)
+      const mot = document.createElement("span");
+      mot.className = "dc-tn-mot";
+      mot.append(...titre.childNodes);
+      titre.append(mot);
+      titre.dataset.lettre = lettreDuRang(rang, classes.length > 0);
       titre.setAttribute("aria-label", `Colonne des ${nom.toLowerCase()}`);
       return titre;
     });
@@ -1150,6 +1216,16 @@
         marque.style.left = position;
         rangee.append(marque);
       });
+    }
+    if (classes.length) {
+      const rangeeClasses = ligne("dc-tn-classes", classes.map(({nom, de, a}) => {
+        const classe = document.createElement("div");
+        classe.textContent = nom;
+        classe.style.gridColumn = `${de + 1} / ${a + 2}`;
+        return classe;
+      }));
+      rangeeClasses.setAttribute("aria-hidden", "true");
+      grille.append(rangeeClasses);
     }
     grille.append(ligne("place-value-head-row", titres), apercu, fixe);
     outil.append(grille);
@@ -1413,8 +1489,11 @@
   // masque (l'étiquette dit « × ? »)}.
   function tableauFleches(o) {
     const plan = planTableau(o);
-    const {colonne: C, ecart: E, bord: B, titre: T, rangee: R, entre: G} = TABLEAU;
     const n = plan.colonnes.length;
+    const lettres = auTelephone();
+    const {colonne: C, ecart: E, bord: B, titre: T, rangee: R, entre: G} = lettres
+      ? {...TABLEAU, titre: hauteurLettres(plan.colonnes), ...(classesDesRangs(plan.colonnes).length ? {rangee: 43, entre: 30} : {})}
+      : TABLEAU;
     // L'étiquette « × 100 » se pose hors des colonnes, du côté où les
     // flèches ne vont pas (à droite pour ×, à gauche pour ÷) : elle ne
     // cache jamais une flèche.
@@ -1431,10 +1510,10 @@
     const lw = (cachee ? "× 10 ?" : "etiquetteTrouvee" in o ? o.etiquette || `${o.operation} ${nombre(o.p)}` : etiquette).length * 10 + 18;
     const marge = lw + 10;
     const gaucheEtiquette = plan.k < 0;
-    const W = B * 2 + n * C + (n - 1) * E + marge;
     const yHaut = T + 6;
     const yBas = yHaut + R + G;
     const H = yBas + R + 4;
+    const W = B * 2 + n * C + (n - 1) * E + marge;
     const x0 = B + (gaucheEtiquette ? marge : 0);
     const x = rang => x0 + plan.colonnes.indexOf(rang) * (C + E);
     compteurTableaux += 1;
@@ -1453,8 +1532,8 @@
       const nom = RANGS[rang];
       const coupure = nom.indexOf(" de ");
       const cx = x(rang) + C / 2;
-      s += `<rect x="${x(rang)}" y="0" width="${C}" height="${T}" rx="7" fill="#e3ecf2"/>`;
-      s += coupure > 0
+      if (!lettres) s += `<rect x="${x(rang)}" y="0" width="${C}" height="${T}" rx="7" fill="#e3ecf2"/>`;
+      if (!lettres) s += coupure > 0
         ? `<text x="${cx}" y="13" text-anchor="middle" font-size="10.5" fill="#2c4a63">${nom.slice(0, coupure)}</text><text x="${cx}" y="25" text-anchor="middle" font-size="10.5" fill="#2c4a63">${nom.slice(coupure + 1)}</text>`
         : `<text x="${cx}" y="19.5" text-anchor="middle" font-size="11" fill="#2c4a63">${nom}</text>`;
       // M3 (modules lot 3) : dans J'écris, le nombre du haut est le
@@ -1486,6 +1565,9 @@
       if (cherche && remplir === "bas") s += `<text class="dc-tf-a-remplir" data-ordre="${ordreBas++}" x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="27" font-weight="700" fill="#0755b8"></text>`;
       if (chiffreBas) s += `<text x="${cx}" y="${yBas + 33}" text-anchor="middle" font-size="${cherche ? 22 : 27}"${trouve ? ' font-weight="700"' : ""} fill="${trouve ? "#147447" : zero || cherche ? "#0755b8" : "#143451"}">${chiffreBas}</text>`;
     });
+    // (Après les chiffres : sur un très petit écran, `plancherDessin` agrandit
+    // les textes dans l'ordre, et les chiffres passent d'abord.)
+    if (lettres) s += enTeteLettres(plan.colonnes, i => x(plan.colonnes[i]), () => C);
     // La virgule, fixe, au même endroit dans les deux rangées.
     if (plan.colonnes.includes(-1)) {
       const xv = x(0) + C + E / 2 - 3;
@@ -3742,8 +3824,11 @@
   }
   function tableauNumeration(o) {
     const plan = planNumeration(o);
-    const {colonne: C, ecart: E, bord: B, titre: T, rangee: R, texte: TX, interligne: I} = NUMERATION;
     const n = plan.colonnes.length;
+    const lettres = auTelephone();
+    const {colonne: C, ecart: E, bord: B, texte: TX, interligne: I} = NUMERATION;
+    const T = lettres ? hauteurLettres(plan.colonnes) : NUMERATION.titre;
+    const R = NUMERATION.rangee - (T - NUMERATION.titre) / (plan.lignes.length + 1);
     const x0 = B + TX;
     const W = x0 + n * C + (n - 1) * E + B;
     const x = rang => x0 + plan.colonnes.indexOf(rang) * (C + E);
@@ -3752,7 +3837,7 @@
     const yRes = yTrait + 8;
     const H = yRes + R + 3;
     let s = `<svg class="dc-numeration" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${decrireNumeration(o, plan)}">`;
-    plan.colonnes.forEach(rang => {
+    if (!lettres) plan.colonnes.forEach(rang => {
       const nom = RANGS[rang];
       const cx = x(rang) + C / 2;
       const coupure = nom.indexOf(" de ");
@@ -3807,6 +3892,7 @@
     plan.retenues.filter(rang => plan.colonnes.includes(rang)).forEach(rang => {
       s += `<circle cx="${x(rang) + C - 8}" cy="${yTrait - 6}" r="7.5" fill="#fff" stroke="#c62828" stroke-width="2"/><text x="${x(rang) + C - 8}" y="${yTrait - 1.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#c62828">1</text>`;
     });
+    if (lettres) s += enTeteLettres(plan.colonnes, i => x(plan.colonnes[i]), () => C); // (les chiffres d'abord : voir tableauFleches)
     // La virgule : un trait rouge entre les unités et les dixièmes.
     if (plan.colonnes.includes(0) && plan.colonnes.includes(-1)) {
       const xv = x(0) + C + E / 2;

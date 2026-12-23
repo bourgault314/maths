@@ -2668,3 +2668,18 @@ dialog.dcp-tableau:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .dc-pose { animation: none; opacity: 1; }
 }
+
+/* Lot « les noms des colonnes au téléphone » (planche N1 choisie par Gwenaël
+   le 23/12/2026) : au téléphone debout, le glisse-nombres écrit des lettres
+   (C, D, U, d, c, m), « mille » et « millions » au-dessus, sans légende (Gwenaël :
+   « trop lourd »). Partout ailleurs, les mots. */
+.dc-tn-classes { display: none; }
+@media (max-width: 620px) and (orientation: portrait) {
+  .dc-tn-mot { display: none; }
+  .place-value-head { font-size: 1.35rem; letter-spacing: 0; }
+  .dc-tn-classes + .place-value-head-row > .place-value-head { height: 30px; font-size: 1.2rem; }
+  .place-value-head::before { content: attr(data-lettre); }
+  .dc-tn-classes { display: grid; grid-template-columns: repeat(var(--colonnes, 7), minmax(0, 1fr)); }
+  .dc-tn-classes > div { display: flex; height: 20px; align-items: center; justify-content: center; border-right: 1.5px solid #9fb3c8; border-bottom: 1px solid #c5d3e0; background: #fff; color: #35526e; font-size: .8rem; font-weight: 800; }
+}
+@media (max-width: 620px) { .dc-jetons-col .tete { font-size: .7rem; letter-spacing: -.02em; } }
