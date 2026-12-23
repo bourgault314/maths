@@ -44,11 +44,12 @@
     margin:0 auto 10px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:13px;font-weight:800;color:#ffe3c2;
     background:#1a1438;border:1.5px solid #ffc94d55;border-radius:999px;padding:6px 14px;box-shadow:0 6px 18px #0007;}
   #hometot span{display:flex;align-items:center;gap:5px;white-space:nowrap;}
-  /* Gwenael (23/12/2026) : le résumé en petite liste, l'un sous l'autre, en haut à gauche (laisse
-     le milieu de la carte libre). L'élève à code garde la pastille centrée : elle porte sa ligne de
-     suivi et la flèche vers Mon espace à gauche (voir plus bas, suivi-eleve). */
-  html:not(.suivi-eleve) #hometot{margin:0 auto 10px 8px;flex-direction:column;align-items:flex-start;gap:1px;
-    border-radius:14px;padding:6px 12px;}
+  /* Gwenael (23/12/2026) : sur téléphone, le résumé ne flotte plus sur la carte (les mondes passaient
+     derrière) : il reste posé sous le titre Solèy et part avec lui quand on descend. L'élève à code
+     garde la pastille collante : elle porte sa ligne de suivi et la flèche vers Mon espace. */
+  @media (max-width:620px),(orientation:landscape) and (max-height:520px){
+    html:not(.suivi-eleve) #hometot{position:static;}
+  }
   #wlist{position:relative;overflow:hidden;width:100%;}
   .classebadge{background:#39d98a1f;border:1.5px solid #39d98a77;color:#b8ffdc;border-radius:12px;
     padding:8px 12px;font-size:12.5px;font-weight:800;text-align:center;margin:2px auto 10px;max-width:460px;width:calc(100% - 28px);}
