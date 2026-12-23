@@ -160,6 +160,8 @@ function decorMontee(){
   /* une animation dans les ailes du décor (hors de la colonne du téléphone, x de -80 à 480) :
      sur un téléphone en portrait on ne la voit pas, elle reste au repos (`.aile`, voir le CSS) */
   const aile=(x0,x1=x0)=>(x1<-80||x0>480)?' aile':'';
+  /* un groupe qui change de place à chaque cycle de `dur` secondes : P = [dx,dy, dx,dy, dx,dy] */
+  const ailleurs=(P,dur,ret,x)=>`<g${an('mt-ailleurs',dur*4,ret,P.map((v,i)=>`;--${'abc'[i>>1]}${'xy'[i%2]}:${v}px`).join(''),aile(x-20,x+20))}>`;
   const zone=(id,contenu)=>`<g class="zone" data-z="${id}">${contenu}</g>`;
   /* le paille-en-queue (Phaethon lepturus), tourné vers la droite : tout blanc, le masque noir
      de l'œil, le bec orangé, la barre noire des ailes et ses deux longs brins de queue. Ses
@@ -499,13 +501,15 @@ function decorMontee(){
        souvent leur queue sortir de l'eau avant de plonger (dessous blanc taché de noir, bord festonné).
        La queue monte, reste un moment, replonge ; l'eau s'égoutte du bord (`mt-egoutte`), écume plate au pied. */
     plusDefs+=`<clipPath id="mt-surface"><rect x="${X0}" y="560" width="${W}" height="66"/></clipPath><clipPath id="mt-aile"><rect x="-20" y="-30" width="40" height="20.4"/></clipPath>`;
-    const queue=(x,y,dur,ret)=>`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret)}>`+
+    /* (Gwenael, 23/12 : « pas toujours au même endroit ») `ailleurs` : quatre places, une par plongeon ;
+       le saut se fait quand la queue est sous l'eau (même durée, même retard que `mt-queue`) */
+    const queue=(x,y,dur,ret,P)=>ailleurs(P,dur,ret,x)+`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret)}>`+
       `<path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#2c3846" stroke="#1d2631" stroke-width=".5" stroke-linejoin="round"/>`+
       `<g clip-path="url(#mt-aile)"><path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#e9eef2" transform="translate(0 -13.6) scale(.8) translate(0 13.6)"/></g>`+
       `<g fill="#2c3846"><circle cx="-6" cy="-13.6" r=".8"/><circle cx="-9.6" cy="-15.2" r=".5"/><circle cx="5.2" cy="-13.4" r=".6"/><circle cx="9.8" cy="-14.8" r=".9"/><ellipse cx="2.4" cy="-12" rx="1.2" ry=".5"/></g>`+
       `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+0)}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-egoutte',3,ret+1.4)}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-egoutte',3,ret+0.7)}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-egoutte',3,ret+2.2)}/><circle cx="3" cy="-14.4" r=".75"${an('mt-egoutte',3,ret+1.9)}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-egoutte',3,ret+0.3)}/></g>`+
-      `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g>`;
-    s+=queue(364,626,16,0)+queue(-520,622,16,9);
+      `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g></g>`;
+    s+=queue(364,626,20,0,[-342,9,14,11,-311,1])+queue(-520,622,20,9,[190,-4,-120,2,300,-7])+queue(700,624,20,14,[160,-6,-170,0,330,-3]);
     let ecume=`M${X0} 644`;for(let x=X0;x<X1;x+=16)ecume+=`q8 -4 16 0`;
     s+=`<path d="${ecume}V652H${X0}Z" fill="#f4fbff" opacity=".9"/><path d="M${X0} 648H${X1}V656H${X0}Z" fill="#35302f"/>`;
     /* la promenade du front de mer, en dalles claires, jusqu'aux nuages des soleils */
@@ -1073,7 +1077,7 @@ function decorMontee(){
     const rnd=tirage(977);
     const BRUME='#b9d2c0', TERRE='#9d6442';
     /* b : pied du mur ; h : hauteur du mur ; c : profondeur du tapis de feuilles */
-    const rangs=[{b:1576,h:15,c:8},{b:1608,h:20,c:9},{b:1648,h:26,c:10},{b:1698,h:34,c:12},{b:1764,h:46,c:15}];
+    const rangs=[{b:1576,h:15,c:8},{b:1608,h:20,c:9},{b:1648,h:26,c:10},{b:1698,h:34,c:12},{b:1764,h:39,c:13}];
     const HAUT=1550, voile=[.171,.136,.11,.09,0];
     /* --- les motifs, dessinés à l'échelle de la rangée de devant (mur de 46) --- */
     const mur=(id,sombre,moyen,t1,t2)=>`<pattern id="${id}" patternUnits="userSpaceOnUse" x="0" y="-52" width="44" height="52"><g transform="translate(0 52)">
@@ -1236,14 +1240,15 @@ function decorMontee(){
     /* --- l'arrière-plage : le chemin côtier, la pelouse, le bois de filaos --- */
     let s=`<rect x="${X0}" y="1762" width="${W}" height="12" fill="#b98a5c"/><rect x="${X0}" y="1769" width="${W}" height="36" fill="url(#mt-herbe)"/>`;
     /* clin d'œil (18/12/2026, relevé) : le « cachalot », le camion de la coupe, passe de temps
-       en temps sur le chemin, la cage pleine de cannes */
-    s+=`<g transform="translate(${X0-60} 1767)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:-37s">
+       en temps sur le chemin, la cage pleine de cannes. Gwenael (23/12) : les cannes paraissaient
+       immenses à côté : camion ×1,6, rangée de devant un peu moins haute (3 à 4 m l'un et l'autre) */
+    s+=`<g transform="translate(${X0-60} 1767)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:-37s"><g transform="scale(1.6)">
       <path d="M-17-4v-13q1-4 5-4.4q9-1.2 18 0q5 .6 6 4.4v13Z" fill="#9c7a40"/><path d="M-16-18.6q14-1.6 27 0M-17-15h29M-17-11h29M-17-7h29" fill="none" stroke="#c9a85e" stroke-width="1.3"/><path d="M-12-21.2l-2-2.4M-4-21.8l.4-2.8M5-21.4l2.4-2.2" stroke="#5f9a38" stroke-width="1.3" stroke-linecap="round"/>
       <g fill="#dcc690"><circle cx="-17" cy="-19" r="1.2"/><circle cx="-17" cy="-15" r="1.3"/><circle cx="-17" cy="-11" r="1.3"/><circle cx="-17" cy="-7" r="1.3"/><circle cx="-16.4" cy="-13" r="1.1"/><circle cx="-16.4" cy="-9" r="1.1"/><circle cx="-16.4" cy="-17" r="1.1"/></g>
       <path d="M-17-17.6h29M-17-3.6h29M-14-17.6v14M-6-17.6v14M2-17.6v14M10-17.6v14" fill="none" stroke="#3b3f44" stroke-width="1.2"/>
       <path d="M13-12h6l3.6 4.4v4.2h-9.6Z" fill="#d8434f" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M15-10.6h3.6l2.2 2.8h-5.8Z" fill="#cfe9f5"/>
       <path d="M-18-4h41v2.4h-41Z" fill="#33302d"/>
-      <g fill="#222"><circle cx="-11" cy="-1" r="2.8"/><circle cx="-4.6" cy="-1" r="2.8"/><circle cx="17" cy="-1" r="2.8"/></g><g fill="#9a9a9a"><circle cx="-11" cy="-1" r="1"/><circle cx="-4.6" cy="-1" r="1"/><circle cx="17" cy="-1" r="1"/></g></g></g>`;
+      <g fill="#222"><circle cx="-11" cy="-1" r="2.8"/><circle cx="-4.6" cy="-1" r="2.8"/><circle cx="17" cy="-1" r="2.8"/></g><g fill="#9a9a9a"><circle cx="-11" cy="-1" r="1"/><circle cx="-4.6" cy="-1" r="1"/><circle cx="17" cy="-1" r="1"/></g></g></g></g>`;
     s+=`<g transform="translate(0 1761)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois1)"/></g><g transform="translate(26 1766)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois2)"/></g>`;
     /* --- le sable --- */
     s+=bande(rnd,1802,5,96,false,2080,'#f1dfa8');
@@ -1278,9 +1283,13 @@ function decorMontee(){
       [[352,1890],[60,1962],[300,1940],[-180,1900],[-400,1950],[560,1896],[800,1960],[-640,1890],[1000,1902]].forEach(([x,y],i)=>{R[i%3]+=`M${x} ${y}q4-2.6 8 0M${x+12} ${y+5}q3-2 6 0`;});
       s+=R.map((d,i)=>`<path d="${d}" fill="none" stroke="#f4ffff" stroke-width="1.6" stroke-linecap="round"${an('mt-scintille',[3.2,3.9,4.6][i],[0,1.3,2.6][i])}/>`).join('');}
     /* une barque de pêcheur, qui tangue */
+    /* (Gwenael, 23/12) son pêcheur, assis au milieu, chapeau de paille et canne en bambou ; dessiné avant la coque */
+    const pecheur=`<path d="M4.6-7.4L18-16" stroke="#7a5a2a" stroke-width=".9" stroke-linecap="round"/><path d="M18-16Q18.8-6 18.4 5" fill="none" stroke="#f4ffff" stroke-width=".5"/><circle cx="18.4" cy="5" r="1.1" fill="#ff5a3d"/>`+
+      `<path d="M-4.4-2.6Q-4.6-9.6-1.4-10Q1.8-9.6 1.6-2.6Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".7"/><path d="M-.6-8.2L2.4-6L4.8-7.4" fill="none" stroke="#8a5a3a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`+
+      `<circle cx="-1.2" cy="-12" r="2.3" fill="#8a5a3a"/><path d="M-5.4-12.6Q-1.2-14 3-12.6L.8-13.6Q.6-16.4-1.2-16.4T-3.2-13.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".6" stroke-linejoin="round"/>`;
     const barque=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})"><ellipse cx="1" cy="6.4" rx="17" ry="2.2" fill="#0f6f8c" opacity=".35"/><g${an('mt-tangue',5.2,1,'',aile(x-17,x+17))}>
-      <path d="M-16-3q3 9 9 9h15q6 0 9-9Z" fill="#fff7ea" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M-15-1.2h31.6" stroke="#d8434f" stroke-width="2.4"/><path d="M-12.4 2.6h26" stroke="#2f7fd0" stroke-width="1.5"/>
-      <path d="M-6-3v-3M5-3v-3" stroke="#3a1d12" stroke-width="1.1"/></g></g>`;
+      ${pecheur}<path d="M-16-3q3 9 9 9h15q6 0 9-9Z" fill="#fff7ea" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M-15-1.2h31.6" stroke="#d8434f" stroke-width="2.4"/><path d="M-12.4 2.6h26" stroke="#2f7fd0" stroke-width="1.5"/>
+      </g></g>`;
     s+=barque(332,1952,1)+barque(-470,1900,.9)+barque(850,1908,.9);
     /* --- le récif et l'océan --- */
     s+=`<path d="M${X0} 1995 C-300 1985 0 2000 200 1990 S800 1985 ${X1} 1995 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-ocean)"/>`;
@@ -1293,13 +1302,14 @@ function decorMontee(){
     plusDefs+=`<g id="mt-queue"><path d="M-2.4 3L-2-7C-8-9-15-12-20-18C-13-18.6-6-17-1.6-14.6L0-12.6L1.6-14.6C6-17 13-18.6 20-18C15-12 8-9 2-7L2.4 3Z" fill="#1b3a57" stroke="#0c2238" stroke-width=".8" stroke-linejoin="round"/>
       <path d="M-16.4-16.6q5 .6 8.6 3M16.4-16.6q-5 .6-8.6 3" fill="none" stroke="#dfeaf2" stroke-width="1.5" stroke-linecap="round"/></g>`;
     /* (la mer coupe la queue : un petit <svg> rectangulaire, qui coupe sans calque de masque) */
-    const baleine=(x,y,e,ret)=>`<g transform="translate(${x} ${y}) scale(${e})"><svg x="-26" y="-36" width="52" height="36.6" overflow="hidden"><g transform="translate(26 36)"><g${an('mt-plonge',11,ret,'',aile(x-26,x+26))}><use href="#mt-queue"/></g></g></svg>
-      <path d="M-11 1.6q5.5-4 11-1q5.5-3 11 1" fill="none" stroke="#f2ffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/></g>`;
-    s+=baleine(336,2052,1,0)+baleine(-520,2056,.9,5)+baleine(930,2054,.9,8);
+    const baleine=(x,y,e,ret,P)=>ailleurs(P,18,ret,x)+`<g transform="translate(${x} ${y}) scale(${e})"><svg x="-26" y="-36" width="52" height="36.6" overflow="hidden"><g transform="translate(26 36)"><g${an('mt-plonge',18,ret,'',aile(x-26,x+26))}><use href="#mt-queue"/></g></g></svg>
+      <path d="M-11 1.6q5.5-4 11-1q5.5-3 11 1" fill="none" stroke="#f2ffff" stroke-width="2.2" stroke-linecap="round" opacity=".85"${an('mt-ecume',18,ret,'',aile(x-26,x+26))}/></g></g>`;
+    s+=baleine(336,2052,1,0,[-276,8,34,10,-206,2])+baleine(-520,2056,.9,5,[200,2,-140,-4,310,6])+baleine(930,2054,.9,8,[-210,4,120,-2,-330,6]);
     /* clin d'œil (18/12/2026) : une tortue verte nage sous l'eau du lagon, comme celles que
        soigne Kélonia à Saint-Leu ; vue de dessus, à demi effacée par l'eau */
+    /* (Gwenael, 23/12 : trop grosse à côté de la barque) un mètre de long, elle passe plus près du bord */
     /* (contre-avis Codex) elle traverse tout le lagon tête en avant, au lieu d'aller et venir à reculons */
-    s+=`<g transform="translate(${X0-40} 1962)"><g class="anim mt-traverse" style="animation-duration:150s;animation-delay:-58s"><g transform="rotate(-4)" opacity=".72">`+
+    s+=`<g transform="translate(${X0-40} 1926)"><g class="anim mt-traverse" style="animation-duration:150s;animation-delay:-58s"><g transform="rotate(-4) scale(.46)" opacity=".8">`+
       `<path d="M-9-5q-6-4-9-1q3 3 9 4ZM-9 5q-6 4-9 1q3-3 9-4ZM7-6q4-6 9-6q-1 5-6 8ZM7 6q4 6 9 6q-1-5-6-8Z" fill="#3f7a5a"/>`+
       `<ellipse cx="13" cy="0" rx="3.6" ry="2.8" fill="#4f8a62"/><ellipse rx="11" ry="8" fill="#6a5a34"/>`+
       `<path d="M-6-4l4 2l4-2l4 2M-6 4l4-2l4 2l4-2M-2-2v4M2-2v4" fill="none" stroke="#3a3018" stroke-width=".8"/></g></g></g>`;
