@@ -85,6 +85,7 @@ export const RECETTES = [
   { fichier: "tests/defi-calcul-lot-une-question-a-la-fois-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-correction-sur-le-clavier-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-lot-choisir-son-aide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-revoir-ses-erreurs-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-f1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-g1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   { fichier: "tests/defi-calcul-relecture-1-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
@@ -275,6 +276,10 @@ export const RECETTES = [
   // les ceintures sur un rang au téléphone, « Projeter une série » sans compte, la pastille du travail du professeur.
   { fichier: "tests/defi-calcul-lot-onglet-series-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
+  { fichier: "tests/defi-calcul-lot-series-gardees-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
+  // Lot « fiches à imprimer » (23/12/2026) : chaque étoile en fiche, feuille et demi-feuille, et sa correction.
+  { fichier: "tests/defi-calcul-lot-fiches-a-imprimer-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « Ce qui résiste » de Défi calcul (15/12/2026) : la carte de la classe (une étoile difficile à gagner,
   // un vrai calcul raté, les prénoms derrière le nombre) et le tableau à télécharger, sans aucun prénom.
   { fichier: "tests/defi-calcul-lot-ce-qui-resiste-ecrans.cjs", appli: "suivi", besoin: ["playwright"],

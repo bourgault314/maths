@@ -80,10 +80,15 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-4">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-9">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-9">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
+  <!-- Lot « fiches à imprimer » (23/12/2026) : la fiche s'y compose, hors de
+       l'écran ; elle passe avant le reste pour que les flèches des dessins
+       (id de marqueurs) soient trouvées ici à l'impression. -->
+  <div id="fiche-a-imprimer" aria-hidden="true"></div>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="Accueil maths&amp;go">
@@ -166,6 +171,14 @@
              dessous. Le travail du professeur (l'encadré du dessus) y passe
              en premier quand l'onglet est allumé. -->
         <div id="carte-series" class="ck-series" hidden>
+          <!-- Lot « séries gardées » (23/12/2026) : l'élève coche des étoiles,
+               la correction vient après chaque calcul ; rien n'est noté. -->
+          <section id="series-moi" class="ev-carte lancee ck-classe" aria-labelledby="series-moi-titre">
+            <div class="ev-tete"><h2 id="series-moi-titre">✏️ Je m’entraîne</h2></div>
+            <div class="pt-liste">
+              <button id="series-entrainer" class="ck-classe-ligne" type="button"><span class="ev-nom"><b>Je choisis mes étoiles</b><span id="series-entrainer-dessous" class="ev-exemple">La correction après chaque calcul</span></span><span class="ck-classe-fleche" aria-hidden="true">›</span></button>
+            </div>
+          </section>
           <div id="series-point" class="ev-carte" role="group" aria-labelledby="series-point-titre"></div>
           <div id="series-projeter-choix" class="ev-carte lancee" role="group" aria-labelledby="projeter-titre" hidden></div>
           <section id="series-classe" class="ev-carte lancee ck-classe" aria-labelledby="series-classe-titre" hidden>
@@ -376,12 +389,13 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-4"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-4"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-4"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-4"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-4"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-4"></script>
+  <script src="./defi_calcul_core.js?v=20261223-9"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-9"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-9"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-9"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-9"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-9"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-9"></script>
   <script>
     (() => {
       "use strict";
@@ -392,6 +406,7 @@
       if (!PARCOURS) throw new Error("Le moteur de la progression est indisponible.");
       const AIDES = window.MATHSGO_DEFI_CALCUL_AIDES;
       const RETENIR = window.MATHSGO_DEFI_CALCUL_RETENIR;
+      const FICHE = window.MATHSGO_DEFI_CALCUL_FICHE;
       if (!AIDES) throw new Error("Les aides de Défi calcul sont indisponibles.");
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
       // de la progression lit sans connaître les textes.
@@ -3746,15 +3761,24 @@
       function renderSeries() {
         const montree = $("dc-onglets").hidden ? false : vueSeries;
         $("carte-series").hidden = !montree;
-        if (!montree || !peutEffacer()) projeterChoix = null;
+        if (!montree || (projeterChoix && projeterChoix.usage !== "moi" && !peutEffacer())) projeterChoix = null;
+        if (!projeterChoix && impression) fermerImpression();
         const projeter = Boolean(montree && projeterChoix);
         $("series-projeter-choix").hidden = !projeter;
         $("series-point").hidden = projeter;
+        $("series-moi").hidden = projeter;
         $("ecran-carte").classList.toggle("vue-projeter", projeter);
         if (!montree) return;
         if (projeter) { renderProjeterChoix(); return; }
+        const pretes = etoilesPourMoi().length > 0;
+        $("series-entrainer").disabled = !pretes;
+        $("series-entrainer-dessous").textContent = pretes ? "La correction après chaque calcul" : "Dès ta première étoile gagnée";
         renderEncadrePoint($("series-point"));
       }
+      // « Je m'entraîne » : le visiteur sans code choisit dans toutes les
+      // étoiles ; l'élève à code, dans celles qu'il a gagnées (les autres
+      // s'apprennent sur sa carte, avec leur leçon).
+      const etoilesPourMoi = () => (codeSuivi ? etoilesGagneesPoint() : ETOILES_EVAL);
       // L'encadré du point : « Sur quoi ? Combien ? » (planche P-2, écran 2).
       // Avant 10 étoiles gagnées, il dit seulement quand il s'ouvre.
       function renderEncadrePoint(zone) {
@@ -3786,42 +3810,344 @@
         if (!peutEffacer()) return;
         const carte = carteDuJour();
         const etage = state.etage !== null && carte.etages.some(e => e.etage === state.etage) ? state.etage : (carte.courant || 1);
-        projeterChoix = {etage, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
-        relireSerieProjetee(projeterChoix);
+        projeterChoix = {usage: "projeter", etage, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
+        relireSerie(projeterChoix, CLE_PROJETER);
+        renderParcours();
+        window.scrollTo(0, 0);
+      }
+      function ouvrirEntrainement() {
+        const pretes = etoilesPourMoi();
+        if (!pretes.length) return;
+        const etage = pretes.some(x => x.etage === state.etage) ? state.etage : pretes[codeSuivi ? pretes.length - 1 : 0].etage;
+        projeterChoix = {usage: "moi", etage, choisies: new Set(), calculs: 10, secondes: 0, quand: "chaque"};
+        relireSerie(projeterChoix, cleEntrainement());
         renderParcours();
         window.scrollTo(0, 0);
       }
       // La dernière série projetée, gardée sur cet ordinateur seulement (rien
       // ne part au serveur) : le professeur la retrouve au cours suivant.
       const CLE_PROJETER = "mathsgo-defi-calcul-projeter";
-      function relireSerieProjetee(c) {
+      // Le dernier choix de « Je m'entraîne » : celui de l'élève, pas celui
+      // de l'appareil (la clé porte l'empreinte du code, jamais le code).
+      const cleEntrainement = () => `mathsgo-defi-calcul-entrainement${codeSuivi ? `-${CORE.empreinteDeRetours(codeSuivi)}` : ""}`;
+      function relireSerie(c, cleRangement) {
+        try { poserSerie(c, JSON.parse(storage().getItem(cleRangement) || "null")); } catch (_) {}
+      }
+      function poserSerie(c, g) {
         try {
-          const g = JSON.parse(storage().getItem(CLE_PROJETER) || "null");
           if (!g || typeof g !== "object") return;
-          const connues = new Set(ETOILES_EVAL.map(x => x.cle));
+          const connues = new Set((c.usage === "moi" ? etoilesPourMoi() : ETOILES_EVAL).map(x => x.cle));
           if (Array.isArray(g.choisies)) g.choisies.filter(cle => typeof cle === "string" && connues.has(cle)).slice(0, 60).forEach(cle => c.choisies.add(cle));
-          if (CORE.PALIERS.some(p => p.n === g.etage)) c.etage = g.etage;
+          if (ETOILES_EVAL.some(x => x.etage === g.etage && connues.has(x.cle))) c.etage = g.etage;
           if (CALCULS_PROJECTION.includes(g.calculs)) c.calculs = g.calculs;
           if (SECONDES_PROJECTION.includes(g.secondes)) c.secondes = g.secondes;
           if (g.quand === "fin" || g.quand === "chaque") c.quand = g.quand;
         } catch (_) {}
       }
-      function garderSerieProjetee(c) {
-        try { storage().setItem(CLE_PROJETER, JSON.stringify({etage: c.etage, choisies: [...c.choisies], calculs: c.calculs, secondes: c.secondes, quand: c.quand})); } catch (_) {}
+      const contenuDeSerie = c => ({etage: c.etage, choisies: [...c.choisies], calculs: c.calculs, secondes: c.secondes, quand: c.quand});
+      function rangerDerniereSerie(c, cleRangement) {
+        try { storage().setItem(cleRangement, JSON.stringify(contenuDeSerie(c))); } catch (_) {}
+      }
+      // « Mes séries gardées » (lot du 23/12/2026) : plusieurs séries, chacune
+      // avec son nom, sur cet ordinateur seulement. « Modifier » puis
+      // le même nom : elle est remplacée ; un nom déjà pris est refusé sinon.
+      const CLE_GARDEES = "mathsgo-defi-calcul-series-gardees";
+      const GARDEES_MAX = 20;
+      function seriesGardees() {
+        try {
+          const lu = JSON.parse(storage().getItem(CLE_GARDEES) || "[]");
+          const connues = new Set(ETOILES_EVAL.map(x => x.cle));
+          return (Array.isArray(lu) ? lu : []).filter(g => g && typeof g === "object" && typeof g.nom === "string" && g.nom.trim() && Array.isArray(g.choisies) && g.choisies.some(cle => connues.has(cle))).slice(0, GARDEES_MAX);
+        } catch (_) { return []; }
+      }
+      function rangerGardees(liste) {
+        try { storage().setItem(CLE_GARDEES, JSON.stringify(liste.slice(0, GARDEES_MAX))); return true; } catch (_) { return false; }
+      }
+      const nomPropose = c => {
+        const etages = [...new Set([...c.choisies].map(cle => (etoileDeCle(cle) || {}).etage).filter(Boolean))].sort((a, b) => a - b);
+        const nom = `${etages.slice(0, 2).map(nomEtagePoint).join(" et ")} · ${pluriel(c.choisies.size, "étoile")}`;
+        const pris = new Set(seriesGardees().map(g => g.nom));
+        let libre = nom;
+        for (let k = 2; pris.has(libre); k += 1) libre = `${nom} (${k})`;
+        return libre;
+      };
+      let gardeeEnlevee = null; // {serie, rang} : « Remettre »
+      function blocSeriesGardees(c) {
+        const liste = seriesGardees();
+        if (!liste.length && !gardeeEnlevee) return [];
+        const boite = noeud("div", "pt-liste pj-gardees");
+        boite.id = "pj-gardees";
+        const lien = (mot, action) => { const b = noeud("button", "pt-lien", mot); b.type = "button"; b.addEventListener("click", action); return b; };
+        const lignes = liste.map((g, rang) => {
+          const ligne = noeud("div", "pj-gardee");
+          const connues = g.choisies.filter(cle => etoileDeCle(cle)).length;
+          const reprise = {usage: "projeter", etage: c.etage, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
+          poserSerie(reprise, g);
+          const nom = noeud("span", "ev-nom");
+          nom.append(noeud("b", "", g.nom), noeud("span", "ev-exemple", soude(`${pluriel(connues, "étoile")} · ${pluriel(reprise.calculs, "calcul")} · ${reprise.secondes ? `${reprise.secondes} s` : "sans minuteur"}`)));
+          const gestes = noeud("span", "pj-gestes");
+          gestes.setAttribute("role", "group");
+          gestes.setAttribute("aria-label", g.nom);
+          gestes.append(lien("Projeter", () => { rangerDerniereSerie(reprise, CLE_PROJETER); ouvrirProjection([...reprise.choisies], reprise); }),
+            lien("Imprimer", () => { reprise.nomGarde = g.nom; ouvrirImpression(reprise); }),
+            lien("Modifier", () => {
+              reprise.reprise = g.nom;
+              projeterChoix = reprise;
+              gardeeEnlevee = null;
+              renderProjeterChoix();
+              const quoi = document.getElementById("pj-quoi");
+              if (quoi) quoi.scrollIntoView({block: "start"});
+            }),
+            lien("Enlever", () => {
+              // (Par son contenu : un autre onglet a pu changer les rangs, ou
+              // garder une autre série sous le même nom.)
+              const reste = seriesGardees();
+              const ou = reste.findIndex(x => JSON.stringify(x) === JSON.stringify(g));
+              if (ou < 0) gardeeEnlevee = null;
+              else {
+                const [enlevee] = reste.splice(ou, 1);
+                if (rangerGardees(reste)) gardeeEnlevee = {serie: enlevee, rang: ou};
+              }
+              renderProjeterChoix();
+            }));
+          ligne.append(nom, gestes);
+          return ligne;
+        });
+        if (gardeeEnlevee) {
+          const {serie: g, rang} = gardeeEnlevee;
+          const ligne = noeud("div", "pj-gardee enlevee");
+          ligne.setAttribute("role", "status");
+          ligne.append(noeud("span", "ev-exemple", `« ${g.nom} » est enlevée.`), lien("Remettre", () => {
+            const l = seriesGardees();
+            if (l.length < GARDEES_MAX && !l.some(x => x.nom === g.nom)) {
+              l.splice(rang, 0, g);
+              rangerGardees(l);
+            }
+            gardeeEnlevee = null;
+            renderProjeterChoix();
+          }));
+          lignes.splice(rang, 0, ligne);
+        }
+        boite.append(...lignes);
+        return [noeud("p", "pt-sous", "Mes séries gardées"), boite];
+      }
+      // « Garder cette série » : le bouton, puis son nom à la même place.
+      function blocGarder(c) {
+        if (c.garde === "faite") {
+          const p = noeud("p", "ev-note pj-garde-dit", `Gardée sur cet ordinateur : « ${c.nom} ».`);
+          p.setAttribute("role", "status");
+          return p;
+        }
+        if (c.garde !== "nom") {
+          const b = noeud("button", "secondary", "Garder cette série");
+          b.type = "button";
+          b.id = "pj-garder";
+          b.disabled = !c.choisies.size;
+          b.addEventListener("click", () => {
+            c.garde = "nom";
+            renderProjeterChoix();
+            const champ = document.getElementById("pj-nom");
+            if (champ) { champ.focus(); champ.select(); }
+          });
+          return b;
+        }
+        const forme = noeud("form", "pj-garder-nom");
+        const champ = document.createElement("input");
+        champ.type = "text";
+        champ.id = "pj-nom";
+        champ.maxLength = 40;
+        champ.value = c.reprise || nomPropose(c);
+        champ.setAttribute("aria-label", "Le nom de la série");
+        const oui = noeud("button", "primary", "Garder");
+        oui.type = "submit";
+        const dit = noeud("p", "ev-note");
+        dit.hidden = true;
+        dit.setAttribute("role", "alert");
+        forme.addEventListener("submit", evenement => {
+          evenement.preventDefault();
+          const nom = champ.value.replace(/\s+/g, " ").trim();
+          if (!nom) { champ.focus(); return; }
+          const l = seriesGardees();
+          const deja = l.findIndex(g => g.nom === nom);
+          const refus = mot => { dit.textContent = mot; dit.hidden = false; };
+          if (deja < 0 && l.length >= GARDEES_MAX) { refus(`Tu as déjà ${GARDEES_MAX} séries gardées : enlèves-en une.`); return; }
+          if (deja >= 0 && nom !== c.reprise) { refus("Une série porte déjà ce nom : choisis-en un autre."); return; }
+          const g = Object.assign({nom}, contenuDeSerie(c));
+          if (deja >= 0) l[deja] = g; else l.unshift(g);
+          if (!rangerGardees(l)) { refus("Cet ordinateur refuse de garder la série."); return; }
+          c.nom = nom;
+          c.reprise = "";
+          c.garde = "faite";
+          gardeeEnlevee = null;
+          renderProjeterChoix();
+        });
+        forme.append(champ, oui, dit);
+        return forme;
+      }
+      // Une question et ses réponses en rangée (« Projeter », « Imprimer »).
+      function rangeeDeChoix(titreRangee, id, valeurs, mot, valeur, changer, redessiner) {
+        const r = noeud("div", "pt-nb pj-nb");
+        r.id = id;
+        r.setAttribute("role", "radiogroup");
+        r.setAttribute("aria-label", titreRangee);
+        valeurs.forEach(v => {
+          const b = noeud("button", v === valeur ? "on" : "", mot(v));
+          b.type = "button";
+          b.dataset.valeur = String(v);
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(v === valeur));
+          b.addEventListener("click", () => { changer(v); redessiner(); });
+          r.append(b);
+        });
+        return [noeud("p", "pt-sous", titreRangee), r];
+      }
+      // « 🖨 Imprimer » (lot « fiches à imprimer », 23/12/2026) : une fiche par
+      // élève, un entraînement ou une évaluation. Les réglages et le tirage
+      // restent sur cet ordinateur : le corrigé imprimé plus tard, même page
+      // rechargée, est celui de la fiche distribuée.
+      const CLE_IMPRIMER = "mathsgo-defi-calcul-imprimer";
+      const REGLAGES_FICHE = Object.freeze({usage: ["entrainement", "evaluation"], taille: ["a4", "demi"], cours: ["avec", "sans"], correction: ["dos", "part"], versions: FICHE.VERSIONS});
+      let impression = null; // {serie, retour, usage, taille, cours, correction, versions, graine}
+      const signatureDeSerie = i => `${i.serie.calculs}|${[...i.serie.choisies].sort().join(",")}`;
+      function ouvrirImpression(c) {
+        impression = {serie: c, retour: projeterChoix, usage: "entrainement", taille: "a4", cours: "avec", correction: "dos", versions: 1, graine: nouvelleGraine()};
+        try {
+          const g = JSON.parse(storage().getItem(CLE_IMPRIMER) || "null");
+          if (g && typeof g === "object") {
+            Object.entries(REGLAGES_FICHE).forEach(([cle, valeurs]) => { if (valeurs.includes(g[cle])) impression[cle] = g[cle]; });
+            if (g.serie === signatureDeSerie(impression) && Number.isSafeInteger(g.graine)) impression.graine = g.graine;
+          }
+        } catch (_) {}
+        renderProjeterChoix();
+        window.scrollTo(0, 0);
+      }
+      function rangerImpression() {
+        const {usage, taille, cours, correction, versions, graine} = impression;
+        try { storage().setItem(CLE_IMPRIMER, JSON.stringify({usage, taille, cours, correction, versions, graine, serie: signatureDeSerie(impression)})); } catch (_) {}
+      }
+      // Jamais le même calcul d'une version à l'autre tant que l'étoile en a
+      // d'autres (dans une version, calculsProjection s'en charge déjà).
+      function versionsDeLaFiche(cles, combien, graine, nombre) {
+        const pris = new Set();
+        return Array.from({length: nombre}, (_, v) => calculsProjection(cles, combien, graine + v * 1009).map((calcul, rang) => {
+          let k = calcul;
+          for (let essai = 1; pris.has(k.texte) && essai <= 40; essai += 1) k = calculsProjection([calcul.cle], 1, graine + v * 1009 + rang * 97 + essai * 7919)[0] || k;
+          pris.add(k.texte);
+          return k;
+        }));
+      }
+      function carteDeLaFiche(cle) {
+        const {module, niveau, apprends} = (() => { const [m, n] = cle.split("-"); return {module: m, niveau: Number(n), apprends: CORE.niveauDe(cle).niveau.apprends}; })();
+        const cadre = noeud("div", "dc-retenir");
+        const zone = {cadre, phrase: noeud("p", "phrase"), image: noeud("div", "dc-aide"), lignes: noeud("div", "dc-retenir-lignes"), autre: noeud("p", "dc-retenir-autre")};
+        dessinerRetenir({module, niveau, apprends}, zone);
+        cadre.append(zone.phrase, zone.image, zone.lignes, zone.autre);
+        return cadre;
+      }
+      function composerFiche(i, calculs) {
+        const etoiles = ETOILES_EVAL.filter(x => i.serie.choisies.has(x.cle));
+        const niveaux = [...new Set(etoiles.map(x => x.etage))].sort((a, b) => a - b).map(n => CORE.PALIERS.find(p => p.n === n).classes);
+        return FICHE.composer({
+          versions: calculs, usage: i.usage, taille: i.taille, cours: i.cours === "avec", dos: i.correction === "dos",
+          etoiles: etoiles.map(x => { const [m, n] = x.cle.split("-"); return {cle: x.cle, nom: nomCompetence(m, Number(n))}; }),
+          niveau: niveaux.length > 3 ? `${niveaux[0]} à ${niveaux[niveaux.length - 1]}` : niveaux.join(", "),
+          ecrire: ecrireMathsProjete, ecrireCalcul: (dans, k) => ecrireCalculProjete(dans, k, false), carte: carteDeLaFiche, zone: $("fiche-a-imprimer")
+        });
+      }
+      let fichePrete = null; // la dernière fiche composée et ce qu'elle montre
+      function imprimerGroupe(groupe) {
+        if (!fichePrete || !fichePrete.tient) return;
+        Object.entries(fichePrete.groupe).forEach(([nom, feuilles]) => feuilles.forEach(f => { f.hidden = nom !== groupe; }));
+        const visibles = fichePrete.groupe[groupe];
+        visibles.forEach((f, i) => { f.style.breakAfter = i === visibles.length - 1 ? "auto" : ""; });
+        // (La feuille et ses marges : seulement pendant cette impression, les
+        // autres impressions de la page gardent les leurs.)
+        const papier = noeud("style", "", "@page { size: A4 portrait; margin: 0; }");
+        document.head.append(papier);
+        document.documentElement.classList.add("imprime-fiche");
+        const fini = () => { papier.remove(); document.documentElement.classList.remove("imprime-fiche"); window.removeEventListener("afterprint", fini); };
+        window.addEventListener("afterprint", fini);
+        window.print();
+      }
+      function renderImpression(zone) {
+        const i = impression;
+        const etoiles = i.serie.choisies.size;
+        const redessiner = () => { rangerImpression(); renderImpression(zone); };
+        rangerImpression();
+        const calculs = versionsDeLaFiche([...i.serie.choisies], i.serie.calculs, i.graine, i.versions);
+        fichePrete = composerFiche(i, calculs);
+        const evaluation = i.usage === "evaluation";
+        const tete = noeud("div", "ev-tete");
+        const titre = noeud("h2", "", "🖨 Imprimer la série");
+        titre.id = "projeter-titre";
+        tete.append(titre);
+        const morceaux = [tete, noeud("p", "pj-cochees", soude(`${i.serie.nomGarde ? `${i.serie.nomGarde} · ` : ""}${pluriel(etoiles, "étoile")} · ${pluriel(i.serie.calculs, "calcul")}`))];
+        const rangee = (titreRangee, id, reglage, mots) => {
+          morceaux.push(...rangeeDeChoix(titreRangee, id, REGLAGES_FICHE[reglage], v => mots[REGLAGES_FICHE[reglage].indexOf(v)], i[reglage], v => { i[reglage] = v; }, redessiner));
+        };
+        rangee("Pour quoi faire ?", "pi-usage", "usage", ["S’entraîner", "Évaluer"]);
+        rangee("Quelle taille ?", "pi-taille", "taille", ["Feuille entière", "Demi-feuille"]);
+        if (!evaluation) {
+          rangee("Le cours ?", "pi-cours", "cours", ["Avec", "Sans"]);
+          rangee("La correction ?", "pi-correction", "correction", ["Au dos, en petit", "Sur une autre feuille"]);
+        }
+        rangee("Combien de versions ?", "pi-versions", "versions", ["La même pour tous", "2 : A et B", "4 : A à D"]);
+        const boutons = noeud("div", "ev-boutons seul");
+        const note = noeud("p", "ev-note");
+        note.id = "pi-note";
+        if (!fichePrete.tient) {
+          note.textContent = i.taille === "demi" ? "Ces calculs sont trop nombreux ou trop longs pour une demi-feuille : ils seraient illisibles. Choisis la feuille entière, ou moins de calculs." : "Ces calculs ne tiennent pas sur une feuille : choisis moins de calculs.";
+          note.setAttribute("role", "status");
+        } else {
+          const {groupe, fichesParTirage} = fichePrete;
+          const rectoVerso = !evaluation && i.correction === "dos";
+          const feuilles = groupe.eleve.length / (rectoVerso ? 2 : 1);
+          const texte = [`${pluriel(feuilles, "feuille")}${rectoVerso ? " recto verso" : ""} pour ${pluriel(fichesParTirage, "élève")}${i.taille === "demi" ? ", à couper en deux" : ""}.`];
+          texte.push(`Pour 30 élèves : ${pluriel(Math.ceil(30 / fichesParTirage), "exemplaire")}.`);
+          if (rectoVerso) texte.push("Dans la fenêtre d’impression : recto verso, bord long.");
+          if (groupe.cours.length) texte.push("Le cours, trop grand pour la fiche, a sa feuille.");
+          note.textContent = soude(texte.join(" "));
+          const bouton = (mot, classe, id, quoi) => {
+            const b = noeud("button", classe, soude(mot));
+            b.type = "button";
+            b.id = id;
+            b.addEventListener("click", () => imprimerGroupe(quoi));
+            boutons.append(b);
+          };
+          bouton(evaluation ? "Imprimer l’évaluation" : "Imprimer les fiches", "primary", "pi-fiches", "eleve");
+          if (groupe.corrige.length) bouton(evaluation ? "Imprimer le corrigé" : "Imprimer la correction", "secondary", "pi-corrige", "corrige");
+          if (groupe.cours.length) bouton("Imprimer la feuille de cours", "secondary", "pi-feuille-cours", "cours");
+        }
+        const bas = noeud("p", "pt-petit");
+        const lien = (mot, id, action) => { const b = noeud("button", "pt-lien", mot); b.type = "button"; b.id = id; b.addEventListener("click", action); return b; };
+        bas.append(lien("← Ma série", "pi-retour", () => { projeterChoix = i.retour || projeterChoix; fermerImpression(); renderProjeterChoix(); window.scrollTo(0, 0); }), lien("D’autres calculs", "pi-autres", () => { i.graine = nouvelleGraine(); redessiner(); }));
+        morceaux.push(note, boutons, bas);
+        zone.replaceChildren(...morceaux);
+      }
+      function fermerImpression() {
+        impression = null;
+        fichePrete = null;
+        $("fiche-a-imprimer").replaceChildren();
       }
       function renderProjeterChoix() {
         const zone = $("series-projeter-choix");
+        if (impression) { renderImpression(zone); return; }
         const c = projeterChoix;
-        const redessiner = () => { renderProjeterChoix(); };
+        const moi = c.usage === "moi";
+        // (Une série changée n'est plus celle qui vient d'être gardée.)
+        const redessiner = () => { c.garde = ""; renderProjeterChoix(); };
         const tete = noeud("div", "ev-tete");
-        const titre = noeud("h2", "", "📽️ Projeter une série");
+        const titre = noeud("h2", "", moi ? "✏️ Je m’entraîne" : "📽️ Projeter une série");
         titre.id = "projeter-titre";
         tete.append(titre);
-        const morceaux = [tete, noeud("p", "pt-sous", "Quelles étoiles ?")];
+        const quoi = noeud("p", "pt-sous", "Quelles étoiles ?");
+        quoi.id = "pj-quoi";
+        const morceaux = [tete, ...(moi ? [] : blocSeriesGardees(c)), quoi];
+        const connues = new Set((moi ? etoilesPourMoi() : ETOILES_EVAL).map(x => x.cle));
         const ligneCeinture = noeud("label", "pj-ceinture");
         const choix = document.createElement("select");
         choix.id = "pj-etage";
-        CORE.PALIERS.forEach(palier => {
+        CORE.PALIERS.filter(palier => ETOILES_EVAL.some(x => x.etage === palier.n && connues.has(x.cle))).forEach(palier => {
           const o = document.createElement("option");
           o.value = String(palier.n);
           o.textContent = soude(`${nomCeinture(palier.n)} · ${palier.classes}`);
@@ -3831,7 +4157,6 @@
         choix.addEventListener("change", () => { c.etage = Number(choix.value); redessiner(); });
         ligneCeinture.append(document.createTextNode("Ceinture "), choix);
         morceaux.push(ligneCeinture);
-        const connues = new Set(ETOILES_EVAL.map(x => x.cle));
         const lignes = CARTE.lignes.filter(l => l.etage === c.etage).map(l => ({l, cles: (l.cles || []).filter(cle => connues.has(cle))})).filter(x => x.cles.length);
         // (Demande de Gwenaël du 23/12 : « tout le CE1 d'un coup ».) Toute la
         // ceinture, ou toute une ligne, d'un geste ; le même geste décoche
@@ -3886,44 +4211,122 @@
           const vider = noeud("button", "pt-lien", "Tout décocher");
           vider.type = "button";
           vider.id = "pj-vider";
-          vider.addEventListener("click", () => { c.choisies.clear(); redessiner(); });
+          vider.addEventListener("click", () => { c.choisies.clear(); c.reprise = ""; redessiner(); });
           cochees.append(vider);
         }
         morceaux.push(cochees);
-        const rangee = (titreRangee, id, valeurs, mot, valeur, changer) => {
-          const r = noeud("div", "pt-nb pj-nb");
-          r.id = id;
-          r.setAttribute("role", "radiogroup");
-          r.setAttribute("aria-label", titreRangee);
-          valeurs.forEach(v => {
-            const b = noeud("button", v === valeur ? "on" : "", mot(v));
-            b.type = "button";
-            b.dataset.valeur = String(v);
-            b.setAttribute("role", "radio");
-            b.setAttribute("aria-checked", String(v === valeur));
-            b.addEventListener("click", () => { changer(v); redessiner(); });
-            r.append(b);
-          });
-          morceaux.push(noeud("p", "pt-sous", titreRangee), r);
-        };
+        const rangee = (...choix) => { morceaux.push(...rangeeDeChoix(...choix, redessiner)); };
         rangee("Combien de calculs ?", "pj-calculs", CALCULS_PROJECTION, String, c.calculs, v => { c.calculs = v; });
-        rangee("Combien de temps par calcul ?", "pj-secondes", SECONDES_PROJECTION, v => (v ? `${v} s` : "Sans"), c.secondes, v => { c.secondes = v; });
-        rangee("La réponse ?", "pj-quand", ["chaque", "fin"], v => (v === "fin" ? "Toutes à la fin" : "Après chaque calcul"), c.quand, v => { c.quand = v; });
+        if (!moi) rangee("Combien de temps par calcul ?", "pj-secondes", SECONDES_PROJECTION, v => (v ? `${v}\u00a0s` : "Sans"), c.secondes, v => { c.secondes = v; });
+        if (!moi) rangee("La réponse ?", "pj-quand", ["chaque", "fin"], v => (v === "fin" ? "Toutes à la fin" : "Après chaque calcul"), c.quand, v => { c.quand = v; });
         const boutons = noeud("div", "ev-boutons seul");
-        const lancer = noeud("button", "primary", soude(`Projeter au tableau · ${pluriel(c.calculs, "calcul")}`));
+        const lancer = noeud("button", "primary", soude(`${moi ? "Je commence" : "Projeter au tableau"} · ${pluriel(c.calculs, "calcul")}`));
         lancer.type = "button";
         lancer.id = "pj-lancer";
         lancer.disabled = !n;
-        lancer.addEventListener("click", () => { garderSerieProjetee(c); ouvrirProjection([...c.choisies], c); });
+        lancer.addEventListener("click", () => {
+          rangerDerniereSerie(c, moi ? cleEntrainement() : CLE_PROJETER);
+          if (moi) lancerEntrainementRelu(c); else ouvrirProjection([...c.choisies], c);
+        });
         boutons.append(lancer);
+        if (!moi) {
+          const imprimer = noeud("button", "secondary", "🖨 Imprimer");
+          imprimer.type = "button";
+          imprimer.id = "pj-imprimer";
+          imprimer.disabled = !n;
+          imprimer.addEventListener("click", () => { rangerDerniereSerie(c, CLE_PROJETER); ouvrirImpression(c); });
+          boutons.append(imprimer, blocGarder(c));
+        }
         const retour = noeud("p", "pt-petit");
         const lien = noeud("button", "pt-lien", "← Séries");
         lien.type = "button";
         lien.id = "pj-retour";
         lien.addEventListener("click", () => { projeterChoix = null; renderParcours(); window.scrollTo(0, 0); });
         retour.append(lien);
-        morceaux.push(noeud("p", "ev-note", "Les calculs défilent au tableau, les élèves répondent sur le cahier. Rien n’est enregistré."), boutons, retour);
+        morceaux.push(noeud("p", "ev-note", moi ? "La correction s’affiche après chaque calcul. Tes étoiles ne bougent pas." : "Les calculs défilent au tableau, les élèves répondent sur le cahier. Rien n’est enregistré."), boutons, retour);
         zone.replaceChildren(...morceaux);
+      }
+
+      // « Je m'entraîne » sur les étoiles choisies : 10, 20 ou 30 calculs, la
+      // correction après chacun (celle des calculs du jour). RIEN n'est noté :
+      // ni les étoiles, ni les erreurs, ni le temps de la séance — sinon dix
+      // minutes ici prendraient la place des calculs du jour.
+      let entrainementEnLancement = false;
+      async function lancerEntrainementRelu(c) {
+        if (entrainementEnLancement) return;
+        entrainementEnLancement = true;
+        try {
+          if (codeSuivi) {
+            // (Comme « Je fais le point » : le réglage de la classe est relu.)
+            const avant = reponsesDuPoint;
+            await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
+            if (reponsesDuPoint === avant || projeterChoix !== c || !vueSeries || $("dc-onglets").hidden) return;
+          }
+          lancerEntrainementChoisi([...c.choisies], c.calculs);
+        } finally { entrainementEnLancement = false; }
+      }
+      function lancerEntrainementChoisi(cles, combien) {
+        const permises = new Set(etoilesPourMoi().map(x => x.cle));
+        const voulues = new Set(cles.filter(cle => permises.has(cle)));
+        const etoiles = ETOILES_EVAL.filter(x => voulues.has(x.cle));
+        if (state.running || !etoiles.length || !CALCULS_PROJECTION.includes(combien)) return;
+        const questions = tirerLaSerie(etoiles, nouvelleGraine(), combien).map(({cle, calcul}) => ({calcul, retour: false, cle}));
+        if (questions.length) demarrerSerie({genre: "choix", module: null, niveau: null, cles: [...voulues], total: questions.length, questions}, "serie");
+      }
+      function renderBilanChoix(serie) {
+        const justes = serie.reponses.filter(r => r.juste).length;
+        poserVerdict({titre: ""});
+        $("result").classList.add("is-neutre");
+        $("result-fil").hidden = true;
+        const bloc = noeud("div", "ev-bilan");
+        const titre = noeud("h2", "pt-titre", "Série terminée");
+        titre.id = "evaluation-bilan-titre";
+        titre.tabIndex = -1;
+        bloc.append(noeud("p", "ev-grand", `${justes} / ${serie.total}`), titre);
+        const morceaux = [bloc];
+        const rates = serie.reponses.filter(r => !r.juste);
+        if (rates.length) {
+          const boite = noeud("div", "ev-ratees");
+          boite.append(noeud("h3", "", rates.length > 1 ? `Tes ${rates.length} erreurs` : "Ton erreur"));
+          rates.forEach(r => {
+            const ligne = noeud("div", "ev-etoile pj-ratee");
+            const texte = noeud("span", "ev-nom");
+            const nom = noeud("span", "ev-exemple");
+            ecrireAvecFractions(nom, nomCompetence(r.calcul.module, r.calcul.niveau));
+            const pose = noeud("b", "");
+            AIDES.ecrireTexte(pose, r.calcul.texte);
+            const dit = noeud("span", "ev-exemple ev-corrige");
+            const bon = noeud("b", "ev-bon");
+            AIDES.ecrireTexte(bon, attenduEvaluation(r.calcul));
+            dit.append(document.createTextNode("La bonne réponse : "), bon);
+            texte.append(nom, pose, dit);
+            ligne.append(texte);
+            boite.append(ligne);
+          });
+          morceaux.push(boite);
+        }
+        const sortir = () => { state.origine = "intro"; projeterChoix = null; ouvrirCarte(); };
+        // (Le réglage de la classe se relit ici aussi : l'onglet fermé entre
+        // deux séries, ou le serveur muet, ramène à la carte.)
+        const relancer = async () => {
+          if (entrainementEnLancement) return;
+          entrainementEnLancement = true;
+          try {
+            if (codeSuivi) {
+              const avant = reponsesDuPoint;
+              await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
+              // (« Terminer » touché pendant l'attente : rien ne repart.)
+              if (!bloc.isConnected || $("result").hidden || state.running) return;
+              if (reponsesDuPoint === avant || !ongletsAllumes()) { sortir(); return; }
+            }
+            lancerEntrainementChoisi(serie.cles, serie.total);
+          } finally { entrainementEnLancement = false; }
+        };
+        morceaux.push(boutonsDeSuite(["Une autre série", "primary", () => relancer()], ["Terminer", "secondary", sortir]));
+        $("corrections").replaceChildren();
+        $("result-suite").replaceChildren(...morceaux);
+        state.titreResultat = "evaluation-bilan-titre";
+        show("result");
       }
 
       // Le tableau (recopié de prof/index.php, lot « outil de classe » PR 1562).
@@ -3941,22 +4344,39 @@
         if (calcul.cases && C.reponseLisible) return C.reponseLisible(calcul, ecrit) || String(ecrit);
         return String(ecrit);
       }
+      // Les calculs d'une série choisie : jamais deux fois le même texte tant
+      // que l'étoile en a d'autres (60 essais, puis tant pis : une étoile peut
+      // avoir moins de calculs que la série n'en demande).
+      function tirerLaSerie(etoiles, graine, combien) {
+        // (Une étoile à petit répertoire : quatre cents essais, puis elle se répète.)
+        const pris = new Set();
+        const epuisees = new Set();
+        return EVAL.passageDe(etoiles, graine, combien, true).map(pose => {
+          const tirer = essai => CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}${essai ? `|${essai}` : ""}`));
+          let calcul = tirer(0);
+          for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 400 && !epuisees.has(pose.cle); essai += 1) calcul = tirer(essai) || calcul;
+          if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
+          if (!calcul || typeof calcul.texte !== "string") return null;
+          pris.add(calcul.texte);
+          return {cle: pose.cle, calcul};
+        }).filter(Boolean);
+      }
       // Une étoile cochée par calcul, autant de tours qu'il faut.
       function calculsProjection(cles, combien, graine) {
         const voulues = new Set(cles);
         const liste = ETOILES_EVAL.filter(x => voulues.has(x.cle));
-        return EVAL.passageDe(liste, graine, combien, true).map(pose => {
-          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
-          if (!calcul || typeof calcul.texte !== "string") return null;
+        return tirerLaSerie(liste, graine, combien).map(({cle, calcul}) => {
           let reponse = "";
           try { reponse = reponseProjetee(calcul); } catch (_) { reponse = ""; }
           const dansLaCase = !calcul.cases && (calcul.texte.match(/□/g) || []).length === 1 && !/□\/|\/□/.test(calcul.texte);
           const signee = dansLaCase && CORE.caseSignee && CORE.lectureDeCase && CORE.caseSignee(calcul.texte, 0);
-          const dansCase = signee ? CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+          const lue = signee ? CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+          // (« −2 − □ = 8 » : deux signes ne se suivent pas, −2 − (−10) = 8.)
+          const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
           const aChoisir = Array.isArray(calcul.choix) && !(CORE.caseDeComparaison && CORE.caseDeComparaison(calcul.texte, 0)) && !(CORE.caseTrigo && CORE.caseTrigo(calcul.texte, 0));
           const propositions = aChoisir ? calcul.choix.map(v => CORE.formaterNombre(v)) : null;
-          return {cle: pose.cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
-        }).filter(Boolean);
+          return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
+        });
       }
       const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
       const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
@@ -4281,10 +4701,7 @@
         const etoiles = etoilesDuPoint(sur);
         if (!etoiles.length) return;
         const graine = nouvelleGraine();
-        const questions = EVAL.passageDe(etoiles, graine, calculs, true).map(pose => {
-          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
-          return calcul ? {calcul, retour: false, cle: pose.cle} : null;
-        }).filter(Boolean);
+        const questions = tirerLaSerie(etoiles, graine, calculs).map(({cle, calcul}) => ({calcul, retour: false, cle}));
         if (!questions.length) return;
         // (Son identifiant, son ordre et son jour se tirent MAINTENANT —
         // relecture Codex du 19/12 : un point commencé avant minuit reste de
@@ -6325,12 +6742,11 @@
       // Gwenaël) : l'élève tape dans l'encadré du bas, où le calcul est écrit
       // en grand ; le dessin ne le réécrit pas (`calculEnBas`), il garde son
       // « ? ». Quand il tape dans le dessin ou dans le calcul du haut, rien
-      // ne change. Les 26 étoiles de la page « avant / après » validée le
-      // 23/12 ; douze autres répètent aussi leur calcul (M10-1, N1-1, N1-2,
-      // N1-3, P3-1, P4-2, P4-3, C5-2, L2-8, S1-4, Q1-4, W1-2) : pas encore
-      // montrées à Gwenaël.
+      // ne change. Les 26 étoiles de la page « avant / après », puis les
+      // douze dernières (M10-1 à W1-2), validées le 23/12.
       const CALCUL_UNE_FOIS = new Set(["D13-1", "D9-1", "D9-2", "L2-2", "L2-3", "L2-4", "L2-5", "L2-9", "M10-2", "M12-2", "M12-3",
-        "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1"]);
+        "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
+        "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2", "M14-1"]);
       function pourQuestion(question, image) {
         const etapes = question && question.dessinEtapes;
         if (!image || !question || !question.calcul || (etapes && etapes.tape)) return image;
@@ -6822,8 +7238,8 @@
       // Le bouton de retour d'une étape : « ← Accueil » (lot K1 : l'écran
       // « Mon module » n'existe plus).
       function majBoutonRetour() {
-        $("game-menu").querySelector(".game-menu-label").textContent = "La carte";
-        $("game-menu").setAttribute("aria-label", "Arrêter et revenir à la carte");
+        $("game-menu").querySelector(".game-menu-label").textContent = state.origine === "serie" ? "Séries" : "La carte";
+        $("game-menu").setAttribute("aria-label", state.origine === "serie" ? "Arrêter et revenir aux séries" : "Arrêter et revenir à la carte");
       }
 
       // ------------------------------------------------- J'apprends, en une étape
@@ -7831,6 +8247,98 @@
       // au-dessus ; `finDeSeance` : la séance s'est finie avec cette étape,
       // le bouton mène à son bilan. Un niveau « par cœur » (décision 8) : la
       // carte de tous ses calculs à la place du dessin.
+      // La carte « À retenir » d'une étoile, dans les cases qu'on lui donne :
+      // celles de l'écran de fin, ou celles de la fiche à imprimer (lot
+      // « fiches à imprimer », 23/12/2026). Le même code, donc le même cours.
+      function dessinerRetenir(serie, zone, carte = false) {
+        // Relecture 1 (05/11/2026) : la règle en phrase, puis le calcul seul
+        // sur sa ligne, d'un seul tenant (ajusterRetenir le rapetisse s'il
+        // ne tient pas dans la largeur).
+        // Un calcul qui reste dans la phrase ne se coupe pas non plus.
+        const deux = AIDES.bilanEnDeux(serie.apprends.bilan);
+        // Lot 3a : une égalité par ligne — chaque phrase, puis son calcul
+        // seul sur sa ligne (les tables ; « 100 = 4 × 25. 3 × 25 = 75. »,
+        // choix de Gwenaël du 13/11 : une égalité s'écrit en maths).
+        // (Lot 7b : une égalité peut commencer par « double de », « moitié de ».)
+        // (Correctif « programmes 2 », relecture de Codex : une phrase seule
+        // peut finir le bilan, sous les calculs — « Quand les parts ont la
+        // même taille, je peux les ajouter ou les enlever. »)
+        const lignes = String(serie.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d(]|(?:double|moitié) de )/)
+          .map((texte, i, toutes) => AIDES.bilanEnDeux(texte) || (i > 0 && i === toutes.length - 1 && !texte.includes("=") ? {phrase: texte, calcul: ""} : null));
+        if (lignes.length > 1 && lignes.every(Boolean)) {
+          zone.phrase.replaceChildren();
+          lignes.forEach(({phrase, calcul: texte}, i) => {
+            if (phrase) zone.phrase.append(...(i ? [" "] : []), AIDES.souderCalculs(phrase));
+            if (!texte) return;
+            const calcul = document.createElement("span");
+            calcul.className = "dc-retenir-calcul";
+            AIDES.ecrireTexte(calcul, texte);
+            zone.phrase.append(calcul);
+          });
+        } else if (deux) {
+          AIDES.ecrireTexte(zone.phrase, AIDES.souderCalculs(deux.phrase));
+          const calcul = document.createElement("span");
+          calcul.className = "dc-retenir-calcul";
+          AIDES.ecrireTexte(calcul, deux.calcul);
+          zone.phrase.append(...(deux.phrase ? [" "] : []), calcul);
+        } else AIDES.ecrireTexte(zone.phrase, AIDES.souderCalculs(serie.apprends.bilan));
+        const coeur = CORE.carteParCoeur(`${serie.module}-${serie.niveau}`);
+        // Lot 3b (demande de Gwenaël du 13/11) : aux niveaux « par cœur », À
+        // retenir a son petit schéma, comme les autres ; la carte vient sur
+        // l'écran suivant, « Ma carte à apprendre ».
+        const surCarte = Boolean(coeur) && carte;
+        if (surCarte) {
+          if (/\d\/\d/.test(coeur.titre)) AIDES.ecrireTexte(zone.phrase, coeur.titre, {insecable});
+          else zone.phrase.textContent = soude(coeur.titre);
+          const laCarte = carteParCoeur(coeur);
+          laCarte.querySelector(".dc-coeur-titre:not(.dc-coeur-sous)").remove();
+          zone.image.replaceChildren(laCarte);
+        } else if (coeur) {
+          const schema = CORE.schemaParCoeur(serie.apprends);
+          zone.image.innerHTML = schema ? AIDES.dessinerImage(schema) : "";
+        } else zone.image.innerHTML = AIDES.dessinerImage(serie.apprends.image);
+        zone.image.classList.toggle("dc-coeur-zone", surCarte);
+        // Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et
+        // 25 validées par Gwenaël) : de la 5e à la seconde, une phrase
+        // courte, le dessin, puis les exemples en lignes de calcul
+        // (defi_calcul_retenir.js). Le dessin d'une carte « par cœur » reste
+        // le sien ; « Ma carte à apprendre » ne change pas.
+        const enLignes = !surCarte && RETENIR ? RETENIR.carte(`${serie.module}-${serie.niveau}`) : null;
+        zone.cadre.classList.toggle("en-lignes", Boolean(enLignes));
+        zone.lignes.replaceChildren();
+        zone.lignes.hidden = !(enLignes && enLignes.lignes.length);
+        if (enLignes) {
+          // (Un signe seul ne part pas seul à la ligne — « + et −. », « ×
+          // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
+          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
+          AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
+          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          enLignes.lignes.forEach(ligne => {
+            const el = document.createElement("span");
+            el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
+            if (ligne.petit) AIDES.ecrireTexte(el, lisible(ligne.petit));
+            else AIDES.ecrireTexte(el, ligne, {signes: true});
+            // (Une ligne de fractions s'écrit plus grand : ses nombres
+            // empilés sont à la taille des autres lignes.)
+            el.classList.toggle("a-fraction", Boolean(el.querySelector(".dc-frac")));
+            zone.lignes.append(el);
+          });
+        }
+        // Lot « couverture » (06/11/2026) : une deuxième façon de voir (A1-2 :
+        // le presque-double ; A3-2 : les dizaines), sous le dessin, la phrase
+        // puis le calcul seul sur sa ligne.
+        const autre = surCarte ? null : serie.apprends.autre;
+        zone.autre.hidden = !autre;
+        zone.autre.replaceChildren();
+        if (autre) {
+          AIDES.ecrireTexte(zone.autre, AIDES.souderCalculs(autre.phrase));
+          const ligne = document.createElement("span");
+          ligne.className = "dc-retenir-calcul";
+          AIDES.ecrireTexte(ligne, autre.calcul);
+          zone.autre.append(" ", ligne);
+        }
+        return {coeur, surCarte};
+      }
       function renderRetenir(serie, {reussi = null, finDeSeance = null, carte = false, vu = false} = {}) {
         const result = $("result");
         result.classList.remove("is-fete", "is-rate", "is-neutre");
@@ -7849,97 +8357,12 @@
           fort.textContent = soude("✓ Réussi !");
           ligneReussi.append(fort, ...(reussi ? [" ", soude(reussi)] : []));
         }
-        // Relecture 1 (05/11/2026) : la règle en phrase, puis le calcul seul
-        // sur sa ligne, d'un seul tenant (ajusterRetenir le rapetisse s'il
-        // ne tient pas dans la largeur).
-        // Un calcul qui reste dans la phrase ne se coupe pas non plus.
-        const deux = AIDES.bilanEnDeux(serie.apprends.bilan);
-        // Lot 3a : une égalité par ligne — chaque phrase, puis son calcul
-        // seul sur sa ligne (les tables ; « 100 = 4 × 25. 3 × 25 = 75. »,
-        // choix de Gwenaël du 13/11 : une égalité s'écrit en maths).
-        // (Lot 7b : une égalité peut commencer par « double de », « moitié de ».)
-        // (Correctif « programmes 2 », relecture de Codex : une phrase seule
-        // peut finir le bilan, sous les calculs — « Quand les parts ont la
-        // même taille, je peux les ajouter ou les enlever. »)
-        const lignes = String(serie.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d(]|(?:double|moitié) de )/)
-          .map((texte, i, toutes) => AIDES.bilanEnDeux(texte) || (i > 0 && i === toutes.length - 1 && !texte.includes("=") ? {phrase: texte, calcul: ""} : null));
-        if (lignes.length > 1 && lignes.every(Boolean)) {
-          $("retenir-phrase").replaceChildren();
-          lignes.forEach(({phrase, calcul: texte}, i) => {
-            if (phrase) $("retenir-phrase").append(...(i ? [" "] : []), AIDES.souderCalculs(phrase));
-            if (!texte) return;
-            const calcul = document.createElement("span");
-            calcul.className = "dc-retenir-calcul";
-            AIDES.ecrireTexte(calcul, texte);
-            $("retenir-phrase").append(calcul);
-          });
-        } else if (deux) {
-          AIDES.ecrireTexte($("retenir-phrase"), AIDES.souderCalculs(deux.phrase));
-          const calcul = document.createElement("span");
-          calcul.className = "dc-retenir-calcul";
-          AIDES.ecrireTexte(calcul, deux.calcul);
-          $("retenir-phrase").append(...(deux.phrase ? [" "] : []), calcul);
-        } else AIDES.ecrireTexte($("retenir-phrase"), AIDES.souderCalculs(serie.apprends.bilan));
-        const coeur = CORE.carteParCoeur(`${serie.module}-${serie.niveau}`);
-        // Lot 3b (demande de Gwenaël du 13/11) : aux niveaux « par cœur », À
-        // retenir a son petit schéma, comme les autres ; la carte vient sur
-        // l'écran suivant, « Ma carte à apprendre ».
-        const surCarte = Boolean(coeur) && carte;
-        if (surCarte) {
-          if (/\d\/\d/.test(coeur.titre)) AIDES.ecrireTexte($("retenir-phrase"), coeur.titre, {insecable});
-          else $("retenir-phrase").textContent = soude(coeur.titre);
-          const laCarte = carteParCoeur(coeur);
-          laCarte.querySelector(".dc-coeur-titre:not(.dc-coeur-sous)").remove();
-          $("retenir-image").replaceChildren(laCarte);
-          ligneReussi.hidden = true;
-        } else if (coeur) {
-          const schema = CORE.schemaParCoeur(serie.apprends);
-          $("retenir-image").innerHTML = schema ? AIDES.dessinerImage(schema) : "";
-        } else $("retenir-image").innerHTML = AIDES.dessinerImage(serie.apprends.image);
-        $("retenir-image").classList.toggle("dc-coeur-zone", surCarte);
-        // Lot H « cartes À retenir en lignes » (14/12/2026, planches 24 et
-        // 25 validées par Gwenaël) : de la 5e à la seconde, une phrase
-        // courte, le dessin, puis les exemples en lignes de calcul
-        // (defi_calcul_retenir.js). Le dessin d'une carte « par cœur » reste
-        // le sien ; « Ma carte à apprendre » ne change pas.
-        const enLignes = !surCarte && RETENIR ? RETENIR.carte(`${serie.module}-${serie.niveau}`) : null;
-        $("result-retenir").classList.toggle("en-lignes", Boolean(enLignes));
-        $("retenir-lignes").replaceChildren();
-        $("retenir-lignes").hidden = !(enLignes && enLignes.lignes.length);
-        if (enLignes) {
-          // (Un signe seul ne part pas seul à la ligne — « + et −. », « ×
-          // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
-          const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
-          AIDES.ecrireTexte($("retenir-phrase"), lisible(enLignes.phrase));
-          if (enLignes.image && !coeur) $("retenir-image").innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
-          enLignes.lignes.forEach(ligne => {
-            const el = document.createElement("span");
-            el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
-            if (ligne.petit) AIDES.ecrireTexte(el, lisible(ligne.petit));
-            else AIDES.ecrireTexte(el, ligne, {signes: true});
-            // (Une ligne de fractions s'écrit plus grand : ses nombres
-            // empilés sont à la taille des autres lignes.)
-            el.classList.toggle("a-fraction", Boolean(el.querySelector(".dc-frac")));
-            $("retenir-lignes").append(el);
-          });
-        }
+        const {coeur, surCarte} = dessinerRetenir(serie, {cadre: $("result-retenir"), phrase: $("retenir-phrase"), image: $("retenir-image"), lignes: $("retenir-lignes"), autre: $("retenir-autre")}, carte);
+        if (surCarte) ligneReussi.hidden = true;
         $("result-retenir").querySelector(".eyebrow").textContent = surCarte ? "Ma carte à apprendre" : "À retenir";
         // (Lot 7e-2 : une carte en deux parties, seule la première s'apprend par cœur.)
         const enDeux = surCarte && coeur.blocs.some(bloc => bloc.partie === "retrouve");
         $("retenir-cahier").textContent = soude(!surCarte ? "Je recopie cela dans mon cahier." : enDeux ? "Je la note dans mon cahier et j’apprends la première partie par cœur." : "Je la note dans mon cahier et je l’apprends par cœur.");
-        // Lot « couverture » (06/11/2026) : une deuxième façon de voir (A1-2 :
-        // le presque-double ; A3-2 : les dizaines), sous le dessin, la phrase
-        // puis le calcul seul sur sa ligne.
-        const autre = surCarte ? null : serie.apprends.autre;
-        $("retenir-autre").hidden = !autre;
-        $("retenir-autre").replaceChildren();
-        if (autre) {
-          AIDES.ecrireTexte($("retenir-autre"), AIDES.souderCalculs(autre.phrase));
-          const ligne = document.createElement("span");
-          ligne.className = "dc-retenir-calcul";
-          AIDES.ecrireTexte(ligne, autre.calcul);
-          $("retenir-autre").append(" ", ligne);
-        }
         majFilDeBilan();
         const revoir = ["Revoir l’exemple", "secondary", () => lancerApprends(serie.module, serie.niveau, state.origine, {revoir: true})];
         if (coeur && !surCarte) {
@@ -8660,6 +9083,15 @@
           rappel.className = "dc-une-calcul";
           rappel.append(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}));
           expression.prepend(rappel);
+        } else if (etapes.some(e => e.texte !== calcul.texte) && !(Array.isArray(calcul.attendus) && calcul.cases)) {
+          // (La question est le calcul de départ : la place du rappel des
+          // étapes d'avant reste, vide. Sinon, sur tablette et ordinateur, le
+          // clavier remontait de 20 px.)
+          const place = document.createElement("span");
+          place.className = "dc-une-place";
+          place.setAttribute("aria-hidden", "true");
+          place.textContent = "\u00a0";
+          expression.prepend(place);
         }
       }
       // (Lot E : le « ? » du calcul de départ s'écrit quand la réponse est prise.)
@@ -8701,8 +9133,14 @@
           // (Lot « les dernières aides » : une case vide du dessin reste vide,
           // `data-vide` — pas de « ? ».)
           texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : texte.dataset.vide !== undefined ? texte.dataset.vide : "?";
+          accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
+      }
+      // (« 1 facteur 5 », « 3 facteurs 3 » : le mot d'après s'accorde.)
+      function accorder(texte, valeur) {
+        const mot = texte.nextElementSibling;
+        if (mot && mot.dataset.plusieurs) mot.textContent = valeur === "1" ? mot.dataset.un : mot.dataset.plusieurs;
       }
       function majCaseTape(status) {
         const expression = $("expression");
@@ -8756,6 +9194,7 @@
           const vide = texte.getAttribute("data-vide");
           // (V9 : `data-suite`, ce qui suit le nombre dans le dessin, « 𝑥² ».)
           texte.textContent = valeur ? `${texte.dataset.avant || ""}${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
+          accorder(texte, valeur);
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -9114,6 +9553,8 @@
           // L'évaluation personnalisée : sans aide ; le temps qui reste le
           // jour de l'évaluation.
           majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: serie.limite !== null ? tempsRestantEvaluation(serie) : serie.sorte === "officielle" ? "Évaluation" : serie.sorte === "point" ? "Je fais le point" : "Entraînement", avance: serie.index / serie.total * 100});
+        } else if (serie.genre === "choix") {
+          majBarre({compte: `Calcul ${serie.index + 1} sur ${serie.total}`, pastille: "Je m’entraîne", avance: serie.index / serie.total * 100});
         } else if (serie.genre === "tente") {
           // Lot K1 : « Je tente » — sans aide.
           renderPoints();
@@ -9171,10 +9612,12 @@
           $("annonce").hidden = false;
           annoncePetite = $("annonce").textContent;
         }
-        if (serie.genre === "jour" && question.calcul) {
+        if ((serie.genre === "jour" || serie.genre === "choix") && question.calcul) {
           const nom = document.createElement("span");
           ecrireAvecFractions(nom, nomCompetence(question.calcul.module, question.calcul.niveau));
-          $("nom-etoile").replaceChildren(dessinEtoile("gagnee", 22), nom);
+          // (« Je m'entraîne » : une étoile pas encore gagnée n'est pas dorée.)
+          const tenue = serie.genre === "jour" || etoilesGagneesPoint().some(x => x.cle === question.cle);
+          $("nom-etoile").replaceChildren(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), nom);
           $("nom-etoile").hidden = false;
         }
         // Lot C3 : le calcul qui suit un exemple résolu (« À toi : … »).
@@ -9884,7 +10327,7 @@
           // sais pas » compris) est gardé pour le professeur — le calcul, la
           // réponse, la bonne, l'étoile, le jour, l'activité. Rien ne change
           // pour l'élève ; le mode professeur n'enregistre rien.
-          if (!juste && !MODE_PROF && serie.genre !== "evaluation") noterCalculRate(serie, question, passe);
+          if (!juste && !MODE_PROF && serie.genre !== "evaluation" && serie.genre !== "choix") noterCalculRate(serie, question, passe);
           serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: question.outil || "aucun"},
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
@@ -10111,6 +10554,7 @@
         arreterActivite();
         // L'évaluation personnalisée : rien ne bouge dans les étoiles.
         if (serie.genre === "evaluation") { if (serie.sorte === "point") finirPoint(serie); else finirEvaluation(serie); return; }
+        if (serie.genre === "choix") { renderBilanChoix(serie); return; }
         // Correctif V2 (relecture de Codex du 30/11) : la page se sait
         // ancienne (le serveur a refusé sa version, un onglet plus récent a
         // écrit la case, ou ses scripts sont mélangés) — rien ne s'enregistre
@@ -10307,7 +10751,9 @@
         // semaine ; sinon demain.
         const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);
         const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";
-        const apprendre = () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
+        const apprendre = () => apprendreApresTentative(serie);
+        // (Lot « revoir ses erreurs » : juste sous l'étoile.)
+        const erreurs = erreursDeTentative(serie, suivi, fin);
         if (suivi.reussi) {
           // (Lot « réparations de l'audit », point C3 : un seul nom et un seul
           // geste après une étoile gagnée — « Continuer », comme partout ;
@@ -10315,6 +10761,7 @@
           $("result").classList.add("is-fete");
           $("result-suite").replaceChildren(
             carteResultat({petitTitre: "Étoile gagnée", etat: "gagnee", titre: nom, texte: `${suivi.justes} justes sur ${suivi.total}. ${quand}`}),
+            ...erreurs,
             // (Relecture de Codex : un seul bouton ; la carte en lien discret.)
             ...basDeBilan(fin, ["Continuer", "primary", continuerSeance]),
             ...(fin ? [] : [lienDiscret("← La carte", () => ouvrirCarte())]));
@@ -10330,6 +10777,7 @@
           const retenter = () => lancerTentative(serie.module, serie.niveau);
           const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;
           const morceaux = [carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true}),
+            ...erreurs,
             paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))];
           if (facile) {
             const rangee = boutonsDeSuite(["Revoir", "secondary", () => ouvrirEtoileSurLaCarte({etage: facile.etage, module: facile.module, niveau: facile.niveau})]);
@@ -10800,12 +11248,15 @@
       }
 
       // Les erreurs, en lignes courtes : le calcul avec sa bonne réponse, la
-      // réponse donnée barrée à droite.
+      // réponse donnée barrée à droite. (« Je tente » a les siennes sous
+      // l'étoile : erreursDeTentative.)
       function renderCorrections(serie) {
-        const zone = $("corrections");
-        zone.replaceChildren();
-        const erreurs = serie.reponses.filter(reponse => !reponse.juste);
-        if (!erreurs.length) return;
+        $("corrections").replaceChildren(...(serie.genre === "tente" ? [] : listeDesErreurs(serie.reponses)));
+      }
+      // Le titre et la liste ; rien s'il n'y a pas d'erreur.
+      function listeDesErreurs(reponses) {
+        const erreurs = reponses.filter(reponse => !reponse.juste);
+        if (!erreurs.length) return [];
         const h2 = document.createElement("h2");
         h2.textContent = erreurs.length > 1 ? `Mes ${erreurs.length} erreurs` : "Mon erreur";
         const ol = document.createElement("ol");
@@ -10876,7 +11327,115 @@
           item.append(donnee);
           return item;
         }));
-        zone.append(h2, ol);
+        return [h2, ol];
+      }
+
+      // Lot « revoir ses erreurs » (maquette validée par Gwenaël le
+      // 23/12/2026) : après « Je tente », « Mes N erreurs » monte sous
+      // l'étoile et chaque ligne s'ouvre (« Voir ») sur sa correction : le
+      // calcul corrigé, sa réponse barrée, le schéma rempli, une phrase.
+      // Facultatif, rien n'est enregistré.
+      function apprendreApresTentative(serie) {
+        lancerDepuisCarte(() => {
+          marquerEtape("apprends", serie.module, serie.niveau);
+          lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0});
+        });
+      }
+      function erreursDeTentative(serie, suivi, fin) {
+        const [titre, liste] = listeDesErreurs(serie.reponses);
+        if (!liste) return [];
+        [...liste.children].forEach((li, i) => {
+          const ligne = document.createElement("button");
+          ligne.type = "button";
+          ligne.className = "erreur-ligne";
+          const voir = document.createElement("span");
+          voir.className = "erreur-voir";
+          voir.textContent = "Voir";
+          ligne.append(...li.childNodes, voir);
+          ligne.addEventListener("click", () => {
+            // Le bilan est gardé tel quel : « ← Mon résultat » le repose.
+            const suite = $("result-suite"), noeuds = [...suite.childNodes], classes = $("result").className;
+            montrerErreur(serie, suivi, fin, i, () => {
+              suite.replaceChildren(...noeuds);
+              $("result").className = classes;
+              state.titreResultat = "carte-resultat-titre";
+              show("result");
+              ligne.focus({preventScroll: true});
+            });
+          });
+          li.replaceChildren(ligne);
+        });
+        const zone = document.createElement("div");
+        zone.className = "corrections erreurs-tentative";
+        zone.append(titre, liste);
+        return [zone];
+      }
+      // Le schéma rempli et la phrase d'une erreur : les mêmes que la
+      // correction de J'apprends (montrerRetour). Une réponse à choisir n'a
+      // pas de schéma : sa phrase dit la méthode. Au CP, le schéma suffit.
+      function correctionDe(reponse, {module, niveau}) {
+        const calcul = reponse.calcul;
+        const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
+        if (Array.isArray(calcul.choix)) {
+          const phrase = cause ? cause.texte : CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "");
+          return {image: null, texte: phrase.charAt(0).toUpperCase() + phrase.slice(1)};
+        }
+        const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
+        const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        const cle = cleDe(module, niveau);
+        const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
+        return {image, texte: auCP ? "" : cause ? cause.texte : CORE.rappelDe(calcul) || ""};
+      }
+      function montrerErreur(serie, suivi, fin, rang, retour) {
+        const erreurs = serie.reponses.filter(reponse => !reponse.juste);
+        const reponse = erreurs[rang];
+        poserVerdict({classe: "is-neutre", titre: ""});
+        const boite = document.createElement("div");
+        boite.className = "erreur-revue";
+        const titre = document.createElement("h2");
+        titre.className = "eyebrow";
+        titre.id = "carte-resultat-titre";
+        titre.tabIndex = -1;
+        titre.textContent = soude(erreurs.length > 1 ? `Erreur ${rang + 1} sur ${erreurs.length}` : "Mon erreur");
+        const calcul = document.createElement("div");
+        calcul.className = "erreur-calcul";
+        calcul.append(...listeDesErreurs([reponse])[1].firstChild.childNodes);
+        boite.append(titre, calcul);
+        const {image, texte} = correctionDe(reponse, serie);
+        if (image) {
+          const dessin = document.createElement("div");
+          dessin.className = "dc-aide";
+          dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
+          boite.append(dessin);
+        }
+        if (texte) {
+          const p = document.createElement("p");
+          p.className = "erreur-phrase";
+          AIDES.ecrireTexte(p, texte);
+          boite.append(p);
+        }
+        // La dernière erreur vue : on refait l'étoile, ou on continue si elle
+        // est gagnée (ou si la séance est finie).
+        let bas;
+        if (rang + 1 < erreurs.length) bas = [boutonsDeSuite(["Erreur suivante", "primary", () => montrerErreur(serie, suivi, fin, rang + 1, retour)])];
+        else if (fin || suivi.reussi) bas = basDeBilan(fin, ["Continuer", "primary", continuerSeance]);
+        else bas = [paire(boutonsDeSuite(["Je retente", "primary", () => lancerTentative(serie.module, serie.niveau)], ["J’apprends", "secondary", () => apprendreApresTentative(serie)]))];
+        $("result-suite").replaceChildren(boite, ...bas, lienDiscret("← Mon résultat", retour));
+        state.titreResultat = "carte-resultat-titre";
+        show("result");
+        // (Un calcul long rapetisse pour tenir sur sa ligne.)
+        const ecrit = calcul.querySelector(".correction-expression");
+        const place = Math.min(calcul.clientWidth, document.documentElement.clientWidth - 40);
+        const large = () => ecrit.getBoundingClientRect().width > place;
+        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+        if (large()) ecrit.classList.add("sur-deux-lignes");
+        // (Un grand schéma se serre, jusqu'aux deux tiers, pour laisser les
+        // boutons à l'écran.)
+        const dessin = boite.querySelector(".dc-aide");
+        const page = document.documentElement;
+        if (!dessin) return;
+        const pleine = dessin.clientWidth;
+        for (let part = 0.96; part > 0.64 && page.scrollHeight > page.clientHeight; part -= 0.04) dessin.style.maxWidth = `${Math.round(pleine * part)}px`;
       }
 
       // ------------------------------------------------- les gestes
@@ -10885,6 +11444,7 @@
       $("onglet-parcours").addEventListener("click", () => changerVue(false));
       $("onglet-series").addEventListener("click", () => { if (vueSeries && projeterChoix) { projeterChoix = null; renderParcours(); return; } changerVue(true); });
       $("series-projeter").addEventListener("click", ouvrirProjeter);
+      $("series-entrainer").addEventListener("click", ouvrirEntrainement);
       $("carte-continuer").addEventListener("click", () => {
         if (PARCOURS.seanceOuverte(parcours, jourCourant())) { assurerSeance(); continuerSeance(); } else lancerSeance();
       });
@@ -11385,7 +11945,15 @@
               renderRetenir(state.serie, {reussi, carte});
               show("result");
               return true;
-            }
+            },
+            // La fiche à imprimer d'une série (lot du 23/12/2026), composée
+            // sans passer par les écrans : pour mesurer toutes les étoiles.
+            fiche: (cles, calculs, reglages = {}) => {
+              const i = Object.assign({usage: "entrainement", taille: "a4", cours: "avec", correction: "dos", versions: 1, graine: 1}, reglages, {serie: {choisies: new Set(cles), calculs}});
+              fichePrete = composerFiche(i, versionsDeLaFiche(cles, calculs, i.graine, i.versions));
+              return fichePrete;
+            },
+            imprimerFiche: imprimerGroupe
           })
         });
       }

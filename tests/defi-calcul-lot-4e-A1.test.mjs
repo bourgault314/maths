@@ -124,8 +124,8 @@ test("le serveur : 8 se règle ; lot « ouvrir la 4e » : 8 est le défaut (en t
 
 test("la page : l'adresse de cache montée", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-4`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-4/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-9`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-9/);
 });
 
 // ------------------------------------------------------------- la règle 32
@@ -340,13 +340,13 @@ test("les aides : les facteurs comptés (ou les paquets de jetons), la case du f
   const image = fiche("R5").image(c);
   assert.deepEqual(image.paquets, {nombre: 3, taille: 5});
   assert.equal((AIDES.dessinerImage(image).match(/<circle/g) || []).length, 15);
-  // (Le facteur manquant : la case « ? » et le produit au bout.)
+  // (Le quotient, petit lot du 23/12 : les négatifs comptés, comme un produit.)
   const q = CORE.niveauDe("R5-2").niveau.apprends.calculs.montre;
   assert.equal(espaces(q.texte), "28 ÷ (−7) = □");
   const iq = fiche("R5").aide(q);
   assert.deepEqual(iq.facteurs, [-7, null]);
   assert.equal(iq.produit, 28);
-  assert.match(espaces(AIDES.dessinerImage(iq)), /28 est positif, −7 est négatif : \? est négatif/);
+  assert.match(espaces(AIDES.dessinerImage(iq)), /1 nombre négatif : impair, le quotient est négatif/);
 });
 
 test("les erreurs connues : le signe oublié, la somme prise pour un produit (et l'inverse), un facteur oublié, le mauvais ordre, une étape", () => {

@@ -364,6 +364,31 @@ const LV=[
   rocks:[[6,3],[2,5]],fruits:[[4,2]],
   tools:[s2(1,0,2),s2(0,1,3)],sol:[[0,4,3],[1,4,1]]},
 
+ /* Deux niveaux d'entraînement (23/12/2026, demande de Gwenael) : une seule écriture chacun,
+    faciles à finir, un ananas qui oblige à refaire. D'abord le demi : couper plus tôt. */
+ {w:'pitons',name:"Quarts ou sixièmes ?",
+  sub:"2/4 d'un côté, 3/6 de l'autre. Faut-il vraiment fabriquer des quarts et des sixièmes ?",
+  hint:"Simplifie : 2/4 = 1/2 et 3/6 = 1/2. Pour l'ananas, essaie de couper plus tôt, ou plus tard.",
+  cols:9,rows:7,suns:[{x:3,y:0,dir:2}],
+  targets:[{x:0,y:4,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,2],disp:"3/6"}],
+  rocks:[[4,0],[6,1],[0,2],[1,2],[5,2],[6,2],[2,3],[4,4],[0,5],[1,5],[4,5],[5,5],[8,5],[5,6],[6,6]],
+  fruits:[[6,0]],
+  tools:[s2(3,2,3),b(1,0),s3(3,0,2,3),b(0,1),s2(2,1,2),b(1,2),b(2,3)],
+  sol:[[3,5,0],[5,8,0],[4,3,1],[1,5,1],[6,3,4]],
+  solMin:[[4,3,3],[1,8,3],[6,3,4]]},
+
+ /* Puis le quart : tourner AVANT de couper. */
+ {w:'pitons',name:"Huitièmes ou douzièmes ?",
+  sub:"2/8 et 3/12 : quelles parts se cachent là-dessous ? À toi de choisir quand couper, et quand tourner.",
+  hint:"Simplifie : 2/8 = 1/4 et 3/12 = 1/4. Pour l'ananas, que se passe-t-il si tu tournes avant de couper ?",
+  cols:9,rows:7,suns:[{x:3,y:6,dir:0}],
+  targets:[{x:2,y:0,need:[1,4],disp:"2/8"},{x:0,y:4,need:[1,4],disp:"3/12"}],
+  rocks:[[3,1],[5,1],[8,1],[3,2],[8,2],[5,3],[7,4],[5,5],[7,5],[8,5],[0,6],[4,6],[7,6]],
+  fruits:[[3,3]],
+  tools:[s2(0,0,1),b(2,3),s3(0,0,1,3),s2(2,1,3),b(0,3),b(1,2),s2(3,0,3)],
+  sol:[[0,2,3],[5,4,3],[1,4,4],[6,2,5],[4,3,5]],
+  solMin:[[6,2,4],[4,3,4],[0,3,5]]},
+
  {w:'pitons',name:"Quel rayon passe ?",cours:'comparaison',
   sub:"Nouveau : la passe ! Elle ne laisse passer que les rayons assez fins. Celle-ci accepte 1/3 au maximum — 1/2 ou 1/3, lequel est le plus gros ? Choisis le bon prisme !",
   hint:"1/3 < 1/2 : c'est le plus petit qui passe.",
@@ -395,68 +420,75 @@ const LV=[
   sol:[[0,2,2],[2,2,1],[1,2,4],[3,2,5]],
   solMin:[[0,2,2],[2,2,1],[1,2,4]]},
 
- /* Retouche fruits (lot pitons-1) : les trois ananas étaient posés SUR les chemins
-    gagnants (G = Gtout = 3, cadeau mesuré). Celui du haut part derrière le grand
-    tour nord — quatre miroirs pour le cueillir, la victoire ne bouge pas.
-    R = 368 (avant 161), Rtout = 10 774, Gtout = 3 : la couche ☀☀☀ flambe, la
-    doctrine (idée 32). Les deux autres ananas restent faciles, c'est voulu. */
+ /* REFONTE DES PITONS (23/12/2026, demande de Gwenael après son essai : « les ≤ donnent
+    la réponse », « il faut plusieurs choix au même endroit »). Règle : une passe pose
+    une question, elle ne montre pas le chemin.
+    Ici : le tiers ne passe pas en face. Le couper avant fait gagner ; pour l'ananas, il
+    faut passer par l'autre passe et couper DERRIÈRE. */
  {w:'pitons',name:"Le col des comparaisons",
-  sub:"Deux passes, deux tailles. Chaque rayon doit choisir une passe assez large !",
-  hint:"Compare : 1/2 passe où ? 1/4 passe où ?",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,2]},{x:9,y:4,need:[1,4]},{x:2,y:6,need:[1,4]}],
-  gates:[{x:5,y:1,max:[1,2]},{x:5,y:4,max:[1,4]}],
-  rocks:[[5,0],[5,2],[5,3],[5,5],[5,6],[7,2],[3,5],[1,1]],
-  fruits:[[7,0],[4,4],[2,5]],
-  tools:[s2(1,0,2),s2(2,1,2),b(0,1),b(2,1),b(1,0),b(0,1),b(1,2)],
-  /* 23/12/2026 : 6 pièces et non 7 — le dernier miroir en (9,0) descend droit sur la case */
-  sol:[[0,2,3],[1,2,4],[2,2,1],[4,6,1],[5,6,0],[6,9,0]],
-  solMin:[[0,2,3],[1,2,4],[2,2,1]]},
+  sub:"Deux passes : l'une laisse passer jusqu'à 2/5, l'autre jusqu'à 1/4. Par où passer, et quand couper ?",
+  hint:"1/3 = 5/15 et 2/5 = 6/15 : le tiers passe à 2/5. Il ne passe pas à 1/4.",
+  cols:9,rows:7,suns:[{x:0,y:3,dir:1}],
+  targets:[{x:0,y:0,need:[1,3]},{x:0,y:6,need:[1,3]},{x:8,y:5,need:[1,6]}],
+  gates:[{x:5,y:3,max:[1,4]},{x:5,y:1,max:[2,5]}],
+  rocks:[[5,0],[8,0],[5,2],[3,4],[5,4],[1,5],[5,5],[5,6]],
+  fruits:[[7,0]],
+  tools:[s2(1,0,1),b(0,3),b(1,0),s3(1,0,1,2),b(2,3),b(1,2),s2(1,1,2),b(2,1),b(0,1)],
+  sol:[[1,2,0],[8,1,1],[3,2,1],[0,7,1],[5,8,1],[2,1,3],[4,2,6]],
+  solMin:[[1,2,0],[3,2,3],[0,3,3],[5,8,3],[4,2,6]]},
 
- /* Second niveau neuf (lot pitons-1), le casse-tête d'écritures du monde : deux
-    passes qui ne pardonnent pas (2/12 et 3/9 déguisent 1/6 et 1/3), et L'ENDROIT
-    DE LA COUPE décide du fruit — le sixième écarté descend la colonne où l'on a
-    posé le prisme, et seul un des emplacements gagnants croise l'ananas (Gtout 3
-    sur G 60). Sans ÷3 : aucune victoire, espace épuisé — la notion est forcée.
-    R = 513, Rtout = 7 036, ratio 13,7, prof 3, λ = 7,7. */
-/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 et 3/9 s'affichent ici, mais les cours
-    du neuvième et du douzième vivent à la canne, que le chemin de l'école contourne.
-    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
-    (save.cours) : l'élève passé par la canne ne le revoit pas. */
- {w:'pitons',name:"La crête des passes",coursSiAbsent:['neuvieme','douzieme'],
-  sub:"2/12, 3/9, 2/6… simplifie avant de couper : les passes de la crête ne pardonnent pas. Et l'endroit où tu coupes décide de ce que tu ramasses.",
-  hint:"2/12 = 1/6 et 3/9 = 1/3. Où poser le ÷2 pour que le sixième écarté traverse un ananas ?",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,6],disp:"2/12"},{x:9,y:3,need:[1,3],disp:"3/9"},{x:2,y:6,need:[1,3],disp:"2/6"}],
-  gates:[{x:6,y:1,max:[1,6]},{x:7,y:3,max:[1,3]}],
-  rocks:[[6,0],[6,2],[7,2],[7,4],[1,1],[5,6],[8,6],[3,2],[1,5],[8,5],[2,0],[9,0]],
-  fruits:[[4,5],[3,4]],
-  tools:[s3(1,0,1,2),b(0,1),s2(1,1,2),b(2,1),b(1,2),b(2,3)],
-  sol:[[0,2,3],[1,2,1],[2,4,1],[3,2,4],[4,4,4],[5,4,6]],
-  solMin:[[0,2,3],[1,2,1],[2,4,1]]},
+ /* La passe piège : elle est juste devant la case et refuse la moitié. Il faut faire le
+    tour du mur ; le quart que personne ne demande, lui, passe et prend l'ananas. */
+ {w:'pitons',name:"La crête des passes",coursSiAbsent:['douzieme'],
+  sub:"La case 2/4 est juste derrière la passe. Est-ce le bon chemin ?",
+  hint:"2/4 = 1/2, c'est 5/10. Et 2/5, c'est 4/10. Il reste une autre ouverture dans le mur.",
+  cols:9,rows:7,suns:[{x:8,y:3,dir:3}],
+  targets:[{x:0,y:3,need:[1,2],disp:"2/4"},{x:8,y:1,need:[1,4],disp:"3/12"}],
+  gates:[{x:3,y:3,max:[2,5]}],
+  rocks:[[3,0],[7,0],[3,1],[3,2],[3,4],[1,5],[3,5],[7,5]],
+  fruits:[[2,1]],
+  tools:[s2(3,0,3),b(3,0),s2(3,0,2),b(2,3),b(3,2),s2(0,0,1),b(3,0),s2(0,1,3),b(2,3)],
+  sol:[[4,4,1],[7,5,1],[1,2,3],[3,4,3],[2,5,3],[6,0,6],[8,5,6]],
+  solMin:[[7,4,1],[2,4,3],[1,0,6],[3,4,6]]},
 
- /* Retouche fruits (lot pitons-1) : les deux ananas étaient sur les chemins
-    gagnants. La roche (7,4) s'ouvre et l'ananas du bas part sur la branche EST,
-    coûteuse : deux miroirs de plus pour le rejoindre sans perdre la case 2/12.
-    R = 3 979 (avant 689) : c'est désormais le sommet du monde, il le ferme.
-    Rtout = 17 291, ratio 4,3. L'ananas du haut reste facile, c'est voulu. */
-/* RATTRAPAGE (socle pédagogique, 18/12/2026, audit pédagogique §1.4) : 2/12 s'affiche ici ; le cours du douzième
-    vit à la canne, que le chemin de l'école contourne.
-    `coursSiAbsent` montre ce cours à l'arrivée SEULEMENT s'il n'a pas déjà été vu
-    (save.cours) : l'élève passé par la canne ne le revoit pas. */
- {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['douzieme'],
-  sub:"2/6, 1/3, 2/12… qui est qui ? La passe, elle, ne se laisse pas embrouiller.",
-  hint:"Simplifie chaque écriture avant de choisir son chemin : 2/6 = 1/3, 2/12 = 1/6.",
-  cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:9,y:1,need:[1,3],disp:"2/6"},{x:9,y:3,need:[1,6],disp:"1/6"},{x:9,y:5,need:[1,6],disp:"2/12"},{x:2,y:6,need:[1,3],disp:"1/3"}],
-  gates:[{x:6,y:1,max:[1,3]}],
-  rocks:[[6,2],[4,4],[3,5],[1,1],[8,0]],
-  fruits:[[4,1],[6,4]],
-  tools:[s3(1,0,1,2),s2(1,1,2),b(0,1),b(2,1),s2(2,1,3),b(1,2),b(2,1)],
-  /* 23/12/2026 : 4 pièces et non 6 — couper le tiers en (6,3), juste après la colonne de la passe */
-  sol:[[0,2,3],[1,6,3],[2,2,1],[3,6,5]],
-  solMin:[[0,2,3],[1,5,3],[2,2,1],[3,5,5]]},
+ /* Sans passe : l'égalité des écritures et le choix des détours. RATTRAPAGE : les cours du
+    neuvième et du douzième vivent à la canne, que le chemin de l'école contourne.
+    `coursSiAbsent` ne les montre que s'ils n'ont pas déjà été vus (save.cours). */
+ {w:'pitons',name:"Égal ou pas ?",coursSiAbsent:['neuvieme','douzieme'],
+  sub:"2/6, 3/9, 2/12 : trois écritures, et aucune passe pour t'aider. Qui est qui ?",
+  hint:"Simplifie : 2/6 = 1/3, 3/9 = 1/3 et 2/12 = 1/6. Pour l'ananas, un des rayons peut faire un détour.",
+  cols:9,rows:7,suns:[{x:0,y:1,dir:1}],
+  targets:[{x:8,y:3,need:[1,3],disp:"2/6"},{x:5,y:1,need:[1,3],disp:"3/9"},{x:6,y:0,need:[1,6],disp:"2/12"}],
+  rocks:[[7,0],[6,1],[7,1],[3,2],[0,3],[2,3],[6,3],[7,3],[1,4],[3,4],[8,4],[3,5],[8,5]],
+  fruits:[[4,5]],
+  tools:[b(1,0),s2(3,0,3),b(1,2),s3(1,0,1,2),b(3,0),s2(0,0,1),b(2,1),b(0,1)],
+  sol:[[5,4,0],[3,4,1],[7,5,2],[2,8,2],[6,4,6],[0,5,6]],
+  solMin:[[5,4,0],[3,4,1],[6,4,2],[2,8,2]]},
 
+ /* DÉFI. La moitié passe à 3/5, le quart ne passe pas à 2/9, le sixième oui. Couper tout de
+    suite fait gagner ; pour l'ananas, il faut d'abord emmener le rayon entier. */
+ {w:'pitons',name:"Le piton des Neiges",coursSiAbsent:['douzieme'],defi:true,
+  sub:"Une passe à 3/5, une passe à 2/9. Quelle part peut passer où ? Et faut-il couper avant, ou après ?",
+  cols:10,rows:7,suns:[{x:0,y:4,dir:1}],
+  targets:[{x:9,y:2,need:[1,4],disp:"3/12"},{x:8,y:0,need:[1,6],disp:"2/12"}],
+  gates:[{x:4,y:2,max:[3,5]},{x:4,y:4,max:[2,9]}],
+  rocks:[[0,0],[3,0],[4,0],[7,0],[1,1],[2,1],[4,1],[6,1],[1,3],[4,3],[0,5],[2,5],[4,5],[7,5],[9,5],[0,6],[1,6],[4,6],[6,6]],
+  fruits:[[5,0]],
+  tools:[b(1,0),s3(1,0,1,2),b(0,1),s2(1,1,2),b(0,3),s2(1,0,1),s3(2,1,2,3),b(0,1),b(1,0)],
+  sol:[[2,2,2],[3,3,2],[5,5,2],[0,2,4],[6,3,4],[8,8,4]],
+  solMin:[[2,2,2],[3,3,2],[5,2,4],[1,3,4],[0,8,4]]},
+
+ /* DÉFI. 1/4, 1/6 et 1/12 avec un seul soleil : couper dans le bon ordre et au bon endroit ;
+    pour l'ananas, tout est à refaire. */
+ {w:'pitons',name:"Tout en douzièmes",coursSiAbsent:['douzieme'],defi:true,
+  sub:"Un seul soleil, trois cases, et tout est écrit en douzièmes. Dans quel ordre couper, et où ?",
+  cols:9,rows:7,suns:[{x:0,y:4,dir:1}],
+  targets:[{x:3,y:6,need:[1,4],disp:"3/12"},{x:8,y:2,need:[1,6],disp:"2/12"},{x:2,y:1,need:[1,12],disp:"1/12"}],
+  rocks:[[4,0],[5,0],[8,0],[4,1],[6,1],[0,3],[4,3],[5,3],[6,3],[7,3],[6,4],[7,4],[8,4],[2,5],[7,5],[8,5],[1,6],[2,6],[4,6],[8,6]],
+  fruits:[[1,1]],
+  tools:[s2(1,0,1),b(3,2),s2(0,0,3),b(1,2),s3(0,0,1,3),b(0,3),s2(2,2,3),b(2,1),s2(1,0,1),b(3,2)],
+  sol:[[1,0,0],[2,1,0],[7,0,1],[4,1,2],[0,1,4],[3,3,4],[6,3,5]],
+  solMin:[[2,3,1],[4,3,2],[0,3,4],[3,4,4],[1,3,5],[6,4,5]]},
 
  /* ---------- La forêt (5e) ---------- */
  /* La consigne promettait la lentille pour GAGNER — faux : une case 1/1 sous un
@@ -1079,9 +1111,11 @@ const CALC={
  "Quel rayon passe ?":["1/3 < 1/2"],
  "Le sentier des écritures":["3/6 = 1/2","2/8 = 1/4"],
  "Le tamis":["1/4 + 1/4 = 2/4 = 1/2"],
- "Égal ou pas ?":["2/6 = 1/3","2/12 = 1/6"],
- "La crête des passes":["2/12 = 1/6","3/9 = 1/3","1/3 ÷ 2 = 1/6"],
- "Le col des comparaisons":["1/4 < 1/2"],
+ "Quarts ou sixièmes ?":["2/4 = 1/2","3/6 = 1/2"],
+ "Huitièmes ou douzièmes ?":["2/8 = 1/4","3/12 = 1/4"],
+ "Égal ou pas ?":["2/6 = 1/3","3/9 = 1/3","2/12 = 1/6"],
+ "La crête des passes":["2/4 = 1/2","3/12 = 1/4","2/5 < 1/2"],
+ "Le col des comparaisons":["1/3 < 2/5","1/4 < 1/3","1/3 ÷ 2 = 1/6"],
  "Un soleil qui vaut 2":["2 ÷ 2 = 1"],
  "Deux tiers d'un coup":["2 ÷ 3 = 2/3"],
  "Deux soleils":["1/2 + 1/2 = 2/2 = 1"],
@@ -1404,13 +1438,15 @@ const COURS={
  },
  pourcentages:{
   titre:"Les pourcentages",
-  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
+  scene:{echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"100 %"}]},
+     {cases:[{f:[1,2],txt:"50 %"},{f:[1,2],txt:"50 %"}]},
+     {cases:[{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"}]}],
    graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
-   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
+   alt:"En haut, le rayon entier : 100 % ; dessous, le même rayon en deux parts de 50 % ; en bas, en quatre parts de 25 % ; une droite graduée de 0 % à 100 %"},
   etapes:[
    {t:"Un pourcentage compte en centièmes : 1 % vaut un centième. Ici, 100 %, c'est le rayon entier.",eq:"100 % = 100/100 = 1"},
-   {t:"50 %, ce sont 50 centièmes du rayon : la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
-   {t:"25 %, ce sont 25 centièmes du rayon : le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
+   {t:"Partage le rayon en 2 parts égales : chacune fait 50 %. 50 centièmes du rayon, c'est la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
+   {t:"Partage-le en 4 parts égales : chacune fait 25 %. 25 centièmes du rayon, c'est le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
   ],
   predire:{question:"Et 75 % ?",
    reponse:"Les trois quarts du rayon.",eq:"75 % = 75/100 = 3/4"},
@@ -1453,23 +1489,30 @@ const COURS={
   ],
   carte:{t:"Pour multiplier une part par un nombre entier, on multiplie le nombre du haut par cet entier et on garde le nombre du bas.",eq:"1/3 × 2 = 2/3"}
  },
- /* « Écritures décimales » (marché) : la 1re virgule. Les centièmes ne se dessinent
-    pas (100 cases de 2,5 px) : 1/4 = 25/100 vit seulement dans l'écriture.
-    Les multiplications sont écrites (×5, ×25) comme dans `equivalence`. */
+ /* « Écritures décimales » (marché) : la 1re virgule. REFAIT le 23/12/2026 : l'ancien
+    cours montrait 1/2 = 5/10 puis passait à 25/100 sans le montrer (Gwenael : « il n'a
+    rien à voir »). Deux droites graduées parallèles (sa demande), puis les centièmes par
+    la monnaie : 1 € partagé en 4, d'après son cours « Le porte-monnaie ». */
  decimales:{
   titre:"La même part, avec une virgule",
-  scene:{parts:[{f:[1,2],n:1},{f:[1,10],n:5}],
-   alt:"Deux bandes de même longueur : la première coupée en deux avec un demi peint, la deuxième coupée en dix avec cinq dixièmes peints — les deux longueurs peintes sont identiques"},
+  scene:{images:[
+   {droites:{reperes:[{f:[1,4],dec:"0,25"},{f:[1,2],dec:"0,5"}]},etapes:3,
+    alt:"Deux droites graduées de 0 à 1, l'une sous l'autre : les fractions en haut, les nombres à virgule en bas. Un demi est juste au-dessus de 0,5 ; un quart est juste au-dessus de 0,25, au milieu entre 0,2 et 0,3"},
+   {echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"1 €"}]},
+     {cases:[{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"}]},
+     {cases:[{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"}]}]},etapes:2,
+    alt:"Une bande d'un euro ; dessous, la même longueur partagée en quatre parts égales de 25 centimes, soit 0,25 euro chacune"}
+  ]},
   etapes:[
-   {t:"Au marché, les parts s'écrivent avec une virgule. 0,5 se lit « cinq dixièmes » : 5 parts de rayon sur 10."},
-   {t:"Regarde la bande : cinq dixièmes de rayon peignent exactement le demi de rayon. On a multiplié le haut et le bas par 5.",mult:{de:"1/2",vers:"5/10",par:5}},
-   {t:"Cinq dixièmes, c'est ce qu'on écrit 0,5.",eq:"1/2 = 5/10 = 0,5"},
-   {t:"De même, en multipliant le haut et le bas par 25, un quart de rayon devient vingt-cinq centièmes de rayon.",mult:{de:"1/4",vers:"25/100",par:25}},
-   {t:"Vingt-cinq centièmes, c'est ce qu'on écrit 0,25.",eq:"1/4 = 25/100 = 0,25"}
+   {t:"En haut les fractions, en bas les nombres à virgule. Sur les deux droites, 1, c'est le rayon entier."},
+   {t:"Descends tout droit depuis 1/2 : tu tombes sur 0,5. C'est le même nombre. 0,5 se lit aussi « cinq dixièmes ».",eq:"1/2 = 5/10 = 0,5"},
+   {t:"1/4 tombe juste au milieu entre 0,2 et 0,3. Les dixièmes ne suffisent plus : il faut des centièmes."},
+   {t:"Les centièmes, tu les connais : au marché, 1 centime, c'est un centième d'euro. Partage 1 € en 4 parts égales : chaque part vaut 25 centimes.",eq:"1/4 € = 25/100 € = 0,25 €"},
+   {t:"Avec ton rayon, c'est pareil : un quart de rayon, c'est vingt-cinq centièmes de rayon."}
   ],
   predire:{question:"Et 3/4 de rayon, comment l'écrire avec une virgule ?",
-   reponse:"On multiplie le haut et le bas par 25 : 3/4 devient 75/100, qui s'écrit 0,75."},
-  carte:{t:"Une fraction de dénominateur 10, 100… s'écrit aussi avec une virgule.",eq:"1/2 = 5/10 = 0,5"}
+   reponse:"Pense à 3/4 d'euro : 3 fois 25 centimes, 75 centimes.",eq:"3/4 = 75/100 = 0,75"},
+  carte:{t:"Une fraction et un nombre à virgule peuvent être deux écritures du même nombre.",eq:"1/4 = 25/100 = 0,25"}
  },
  /* « L'addition du marché » : la 1re case « 100 % ». Le niveau force vraiment
     l'addition (sans lentille, sans ×2 ou sans ÷3 : aucune victoire). On part du

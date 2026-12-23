@@ -70,7 +70,7 @@ function bd_test(): PDO
     return $pdo;
 }
 if (getenv('SUIVI_TEST_DSN')) {
-    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul', 'cours_ouvertures', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
+    foreach (['evaluations_calcul_reponses', 'evaluations_calcul_passages', 'evaluations_calcul_eleves', 'evaluations_calcul', 'cours_ouvertures', 'series_calcul', 'modeles_evaluation', 'directs_reponses', 'directs_questions', 'directs', 'records', 'journal', 'versions', 'billets', 'partages', 'sessions_prof', 'compteurs', 'progressions', 'eleves', 'classes', 'profs'] as $table) {
         bd_test()->exec("DROP TABLE IF EXISTS $table");
     }
     echo "Base de test : " . $bdTest['dsn'] . "\n";
@@ -692,8 +692,10 @@ verifier("le manifeste connaît la page Infos", function () {
     // et api/evaluation-calcul.php.
     // 84 depuis l'étape 3 de Solèy (18/12/2026) : la copie de son moteur,
     // prof/soley-parcours.js.
-    vrai((bool)preg_match('/^fichiers 84$/m', $manifeste),
-        "le serveur compte 84 fichiers depuis l'étape 3 de Solèy");
+    // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
+    // lib/series_calcul.php.
+    vrai((bool)preg_match('/^fichiers 85$/m', $manifeste),
+        "le serveur compte 85 fichiers depuis les séries gardées de Défi calcul");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -7440,6 +7442,112 @@ verifier("évaluations — sauvegarde, verifier.php, migrer.php : les modèles s
     $r = formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG']);
     vrai(!str_contains($r['texte'], 'modeles_evaluation'), 'un second passage n’annonce plus rien');
     vrai(colonne_existe(bd_test(), 'directs', 'reglage'), 'la colonne « reglage » des séances est là');
+});
+
+// Lot « séries gardées » de Défi calcul (23/12/2026) — lib/series_calcul.php :
+// à soi, propres, bornées ; elles partent avec le compte, sont sauvegardées, et
+// ne portent aucune donnée d'élève.
+const SERIE_CALCUL = ['etoiles' => ['A1-3', 'M11-2', 'F15-10'], 'calculs' => 20, 'secondes' => 20, 'quand' => 'chaque'];
+$sg = ['jeton' => null, 'prof' => 0, 'jetonAutre' => null, 'autre' => 0, 'id' => 0];
+function sg_prof(string $geste, array $corps, ?string $jeton): array
+{
+    return appel('/api/prof.php', ['action' => "seriecalcul.$geste"] + $corps, $jeton === null ? [] : ['jeton' => $jeton]);
+}
+
+verifier("séries gardées — sans session : rien ; une série mal faite : refusée, rien n'est rangé", function () use (&$sg, &$ev) {
+    vider_compteurs();
+    $sg['jeton'] = $ev['jeton'];
+    $sg['prof'] = (int)bd_test()->query("SELECT id FROM profs WHERE identifiant = 'gwenael'")->fetchColumn();
+    $cree = appel('/api/prof.php', ['action' => 'profs.ajouter', 'identifiant' => 'series-collegue'], ['jeton' => $sg['jeton']])['json'];
+    $sg['autre'] = (int)$cree['id'];
+    $sg['jetonAutre'] = connexion('series-collegue', $cree['motdepasse'])['json']['jeton'];
+    appel('/api/prof.php', ['action' => 'profs.motdepasse', 'ancien' => $cree['motdepasse'], 'nouveau' => 'une phrase pour les series 2026'], ['jeton' => $sg['jetonAutre']]);
+    foreach (['liste', 'garder', 'enlever'] as $geste) egal(401, sg_prof($geste, ['id' => null, 'nom' => 'x', 'contenu' => SERIE_CALCUL], null)['code'], "$geste sans session");
+    egal([], sg_prof('liste', [], $sg['jeton'])['json']['series'], 'aucune série au départ');
+    foreach ([
+        ['pas un tableau', 'x', 'pas une série'],
+        [['etoiles' => []] + SERIE_CALCUL, 'x', 'sans étoile'],
+        [['etoiles' => ['A1-3', 'A1-3']] + SERIE_CALCUL, 'x', 'deux fois la même étoile'],
+        [['etoiles' => ['<b>']] + SERIE_CALCUL, 'x', 'une étoile mal écrite'],
+        [['etoiles' => ["A1-3\n"]] + SERIE_CALCUL, 'x', 'une étoile suivie d’un retour à la ligne'],
+        [['etoiles' => ['a' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet à la place de la liste'],
+        [['etoiles' => (object)['0' => 'A1-3']] + SERIE_CALCUL, 'x', 'un objet dont la clé est un nombre'],
+        [['etoiles' => array_map(fn($i) => 'A1-' . $i, range(1, 61))] + SERIE_CALCUL, 'x', 'soixante et une étoiles'],
+        [['calculs' => 25] + SERIE_CALCUL, 'x', 'vingt-cinq calculs'],
+        [['calculs' => '20'] + SERIE_CALCUL, 'x', 'un texte à la place du nombre'],
+        [['secondes' => 12] + SERIE_CALCUL, 'x', 'douze secondes'],
+        [['quand' => 'jamais'] + SERIE_CALCUL, 'x', 'réponse jamais'],
+        [SERIE_CALCUL, " \u{200B} ", 'sans nom'],
+        [SERIE_CALCUL, ['x'], 'un nom qui n’est pas un texte'],
+    ] as [$contenu, $nom, $quoi]) {
+        egal(400, sg_prof('garder', ['id' => null, 'nom' => $nom, 'contenu' => $contenu], $sg['jeton'])['code'], "refusé : $quoi");
+    }
+    egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM series_calcul')->fetchColumn(), 'rien n’est rangé');
+});
+
+verifier("séries gardées — garder, retrouver, remplacer, enlever ; à soi seul ; trente au plus", function () use (&$sg) {
+    $r = sg_prof('garder', ['id' => null, 'nom' => "  Lundi,\u{200B}  6e B \x07", 'contenu' => SERIE_CALCUL + ['eleves' => [12, 13], 'prenom' => 'Léa']], $sg['jeton']);
+    egal(200, $r['code'], json_encode($r['json']));
+    $sg['id'] = $r['json']['id'];
+    egal([['id' => $sg['id'], 'nom' => 'Lundi, 6e B'] + SERIE_CALCUL], $r['json']['series'], 'la série, propre');
+    vrai(!str_contains((string)bd_test()->query('SELECT contenu FROM series_calcul')->fetchColumn(), 'Léa'), 'ce qui n’est pas de la série n’entre pas en base');
+    egal($r['json']['series'], sg_prof('liste', [], $sg['jeton'])['json']['series'], 'retrouvée');
+    // Le même nom : refusé pour une nouvelle, permis pour celle qu'on remplace.
+    egal(409, sg_prof('garder', ['id' => null, 'nom' => 'LUNDI, 6e b', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'un nom déjà pris');
+    $r = sg_prof('garder', ['id' => $sg['id'], 'nom' => 'Lundi, 6e B', 'contenu' => ['calculs' => 40, 'secondes' => 0, 'quand' => 'fin'] + SERIE_CALCUL], $sg['jeton']);
+    egal([200, 1, 40, 0, 'fin'], [$r['code'], count($r['json']['series']), $r['json']['series'][0]['calculs'], $r['json']['series'][0]['secondes'], $r['json']['series'][0]['quand']], 'remplacée, pas ajoutée');
+    // Le collègue : ni voir, ni remplacer, ni enlever ; le même nom chez lui ne gêne pas.
+    egal([], sg_prof('liste', [], $sg['jetonAutre'])['json']['series'], 'le collègue ne voit pas les miennes');
+    egal(404, sg_prof('garder', ['id' => $sg['id'], 'nom' => 'volée', 'contenu' => SERIE_CALCUL], $sg['jetonAutre'])['code'], 'ni ne les remplace');
+    egal(404, sg_prof('enlever', ['id' => $sg['id']], $sg['jetonAutre'])['code'], 'ni ne les enlève');
+    egal(200, sg_prof('garder', ['id' => null, 'nom' => 'Lundi, 6e B', 'contenu' => SERIE_CALCUL], $sg['jetonAutre'])['code'], 'le même nom, chez lui');
+    foreach ([999999, (string)$sg['id'], 0, [1]] as $faux) egal(404, sg_prof('garder', ['id' => $faux, 'nom' => 'x', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'un id qui n’est pas à moi');
+    // Le pire cas tient dans la colonne : soixante étoiles, les plus longues clés permises.
+    $longues = array_map(fn($i) => 'ABC10-' . $i, range(10, 69));
+    $r = sg_prof('garder', ['id' => null, 'nom' => str_repeat('é', 50), 'contenu' => ['etoiles' => $longues] + SERIE_CALCUL], $sg['jeton']);
+    egal([200, 60, 40], [$r['code'], count($r['json']['series'][0]['etoiles']), mb_strlen($r['json']['series'][0]['nom'])], 'soixante étoiles, un nom coupé à quarante');
+    vrai((int)bd_test()->query('SELECT MAX(LENGTH(contenu)) FROM series_calcul')->fetchColumn() < 1000, 'moins de mille caractères');
+    egal(1, count(sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['json']['series']), 'enlevée');
+    egal(404, sg_prof('enlever', ['id' => $r['json']['id']], $sg['jeton'])['code'], 'deux fois : inconnue');
+    // La dernière gardée en tête, même dans la même seconde ; un compte disparu ne laisse pas de série.
+    $r = sg_prof('garder', ['id' => null, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    $ancienne = $r['json']['id'];
+    sg_prof('garder', ['id' => null, 'nom' => 'quota B', 'contenu' => SERIE_CALCUL], $sg['jeton']);
+    egal('quota A', sg_prof('garder', ['id' => $ancienne, 'nom' => 'quota A', 'contenu' => SERIE_CALCUL], $sg['jeton'])['json']['series'][0]['nom'], 'la dernière modifiée remonte');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom IN ('quota A', 'quota B')");
+    require_once dirname(__DIR__) . '/public/lib/series_calcul.php';
+    egal('inconnue', garder_serie_calcul(bd_test(), 999999, null, 'orpheline', SERIE_CALCUL), 'un compte qui n’existe plus : rien n’est rangé');
+    for ($i = 0; $i < 29; $i++) egal(200, sg_prof('garder', ['id' => null, 'nom' => "quota $i", 'contenu' => SERIE_CALCUL], $sg['jeton'])['code']);
+    egal(409, sg_prof('garder', ['id' => null, 'nom' => 'la 31e', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'trente séries : la suivante est refusée');
+    egal(200, sg_prof('garder', ['id' => $sg['id'], 'nom' => 'Lundi, 6e B', 'contenu' => SERIE_CALCUL], $sg['jeton'])['code'], 'remplacer reste possible');
+    // Au même instant (relecture Codex de #1592) : une seule place libre, une seule passe ; un même nom, une seule fois.
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom = 'quota 0'");
+    $codesTries = function (array $reponses): array { $c = array_column($reponses, 'code'); sort($c); return $c; };
+    $garder = fn(string $n): array => ['chemin' => '/api/prof.php', 'jeton' => $sg['jeton'], 'corps' => ['action' => 'seriecalcul.garder', 'id' => null, 'nom' => $n, 'contenu' => SERIE_CALCUL, 'jeton' => $sg['jeton']]];
+    $codes = $codesTries(appels_paralleles_mixtes(array_map(fn(int $i): array => $garder("quota p$i"), range(1, 8))));
+    egal([200, 409, 409, 409, 409, 409, 409, 409], $codes, 'une passe, sept refusées');
+    egal(30, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE prof_id = {$sg['prof']}")->fetchColumn(), 'huit à la fois pour une place : trente, pas plus');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
+    $codes = $codesTries(appels_paralleles_mixtes(array_map(fn(int $i): array => $garder('quota double'), range(1, 8))));
+    egal([200, 409, 409, 409, 409, 409, 409, 409], $codes, 'une passe, sept refusées');
+    egal(1, (int)bd_test()->query("SELECT COUNT(*) FROM series_calcul WHERE nom = 'quota double'")->fetchColumn(), 'le même nom huit fois à la fois : une série');
+    bd_test()->exec("DELETE FROM series_calcul WHERE nom LIKE 'quota %'");
+});
+
+verifier("séries gardées — le compte supprimé emporte les siennes ; sauvegardées ; migrer.php crée la table, sans elle 503", function () use (&$sg) {
+    egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $sg['autre']], ['jeton' => $sg['jeton']])['code']);
+    egal([$sg['prof']], array_map('intval', bd_test()->query('SELECT prof_id FROM series_calcul')->fetchAll(PDO::FETCH_COLUMN)), 'les siennes sont parties, la mienne reste');
+    $phrase = 'phrase-de-sauvegarde-2026';
+    $brut = sauvegarde_en_deux_etapes($phrase)['texte'];
+    $matiere = hash_pbkdf2('sha256', $phrase, substr($brut, 8, 8), 200000, 48, true);
+    $clair = (string)openssl_decrypt(substr($brut, 16), 'aes-256-cbc', substr($matiere, 0, 32), OPENSSL_RAW_DATA, substr($matiere, 32, 16));
+    vrai(str_contains($clair, 'INSERT INTO `series_calcul`'), 'les séries sont dans la sauvegarde');
+    bd_test()->exec('DROP TABLE series_calcul');
+    egal(503, sg_prof('liste', [], $sg['jeton'])['code'], 'sans la table : « mets à niveau »');
+    vrai(str_contains(formulaire('/verifier.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'manquantes : series_calcul'), 'verifier.php la nomme');
+    vrai(str_contains(formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'series_calcul'), 'migrer.php annonce la table créée');
+    vrai(!str_contains(formulaire('/migrer.php', ['jeton' => 'JETON-DE-TEST-ASSEZ-LONG'])['texte'], 'series_calcul'), 'un second passage n’annonce plus rien');
+    egal([], sg_prof('liste', [], $sg['jeton'])['json']['series'], 'la table est là, vide');
 });
 
 verifier("évaluations — Ma classe porte la carte, ses deux boîtes, et charge le noyau ; aucun innerHTML", function () {

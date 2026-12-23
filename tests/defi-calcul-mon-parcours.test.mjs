@@ -94,7 +94,7 @@ test("la page : au catalogue à sa propre adresse, sans menus pour l'élève, sa
   assert.match(page, /return AIDES\.noeudsCalcul\(texte, \{caseReponse, insecable, signes: true\}\);/, "le calcul : ses fractions");
   // Relecture 1 (06/11/2026) : la phrase, puis le calcul sur sa ligne ; les
   // deux passent toujours par ecrireTexte (leurs fractions).
-  assert.match(page, /AIDES\.ecrireTexte\(\$\("retenir-phrase"\), AIDES\.souderCalculs\(serie\.apprends\.bilan\)\);/, "« À retenir » : ses fractions");
+  assert.match(page, /AIDES\.ecrireTexte\(zone\.phrase, AIDES\.souderCalculs\(serie\.apprends\.bilan\)\);/, "« À retenir » : ses fractions");
   assert.match(page, /AIDES\.ecrireTexte\(calcul, deux\.calcul\);/, "« À retenir » : les fractions du calcul sur sa ligne");
   // Modules lot 6b : la touche suit le niveau (F3 : le niveau 3 seulement).
   // (Lot 5e-A2 : la ligne de touches porte aussi « − ».)
@@ -258,5 +258,5 @@ test("J'écris : les fractions des étapes se lisent au téléphone", async () =
   assert.match(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 20dvh; \}/);
   assert.doesNotMatch(css, /\.challenge-playing \.question\.ecrit\.aide-image \.dc-aide svg\.dc-fractions \{ max-height: 28dvh; \}/);
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul\.css\?v=20261223-4/);
+  assert.match(page, /defi_calcul\.css\?v=20261223-9/);
 });

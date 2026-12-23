@@ -62,7 +62,7 @@ fichiers modifiés → tests → reste à vérifier.
 |---|---|---|---|
 | Le lagon | 6e | découverte, partage égal — dont 5 niveaux-découverte (demi, tiers, quart, sixième, **recouper**) | 11 |
 | Les champs de canne | 6e | partage JOUÉ à fond : surplus, pièges, fruits à valeur, portes orientées (refonte 08/2026) — **aucune découverte** (le monde reste contournable), mais 2 points de cours `cours` (neuvième, douzième) et 1 explication d'entrée `intro` (les portes) | 9 |
-| Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures », « La crête des passes », fruits qui se méritent) ; **en monde 3 depuis le lot pitons-2** (17/08) | 7 |
+| Les pitons | 6e | équivalences, comparaisons — la 1re passe du jeu s'explique ici (« Quel rayon passe ? ») ; 3 points de cours `cours` : équivalence, écritures, comparaison ; étoffé au lot pitons-1 (« Le sentier des écritures ») ; **en monde 3 depuis le lot pitons-2** (17/08) ; **refonte du 23/12/2026** : 2 niveaux d'entraînement, 5-6-7 refaits, 2 défis | 11 (dont 2 défis) |
 | La forêt | 6e | additions (lentille), équivalences — dont 2 niveaux-découverte (somme, même dénominateur) ; depuis le lot pitons-2 elle accueille « La passe étroite » (le 1er niveau du jeu où la lentille est OBLIGATOIRE) et finit sur « Le tamis », son plus dur | 10 |
 | Le volcan | 6e | loupes ×, fractions > 1, 1/9 | 7 |
 | Les soleils | 6e | soleils multiples / fractionnaires / valeur 2 | 8 |
@@ -74,7 +74,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 73 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 77 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -208,7 +208,7 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    rien n'est posé, part pour de bon à la première pièce, n'existe sur aucun autre niveau.
 
 19. **Le rattrapage des cours manqués (T19, depuis le 18/12/2026).** `coursSiAbsent` sur
-   « La crête des passes » (neuvième, douzième), « Égal ou pas ? » (douzième), « Bouquet
+   « Égal ou pas ? » (neuvième, douzième), « La crête des passes » et les deux défis des pitons (douzième), « Bouquet
    de neuvièmes » et « Deux neuvièmes » (neuvième) : à l'arrivée, les cours jamais vus,
    l'un après l'autre, chacun noté vu à l'affichage de SON panneau (une page rechargée
    ne perd pas le suivant) ; rien pour qui les a vus à la canne ; « Revoir » sur la
@@ -373,6 +373,12 @@ La batterie principale (`test_soley.py`) se joue en VISITEUR : elle sème et rel
   consignes 45, 46, 53, 54, 55, 56 ne donnent plus la réponse (spec-pedagogie-lot2
   §B7, sans « Tu reconnais ce plateau ? », qui attend la question des doublons) ;
   « 50 % » s'écrit avec l'espace fine insécable U+202F (un seul jeton pour `eqHTML`).
+- **Cours `decimales` refait (23/12/2026, demande de Gwenael).** L'ancien passait de
+  5/10 (en bandes) à 25/100 sans le montrer. Désormais deux images, chacune suivie de ses
+  phrases (`scene.images`) : deux droites graduées parallèles, fractions en haut et
+  écritures à virgule en bas (`sceneDroites`), puis 1 € partagé en 4 parts de 25 centimes
+  (`echelle`), d'après son cours « Le porte-monnaie ». Les centièmes ne sont pas gradués :
+  un trait tous les 3 px ne se lit pas sur un téléphone.
 - **Essai « recherche » sur la forêt (18/12/2026).** Bilan au solveur (73 niveaux) : choix
   par pièce posée (λ médian) 5,6 à 6,5 dans les mondes 1-3, 3,4 à 3,8 en forêt, au volcan,
   au marché et aux tunnels — la boîte ne contenait que la solution, chaque pose était
@@ -2549,4 +2555,40 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
   ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
   (`redresserPasses`) si sa solution en a besoin.
+- **23/12/2026 — la case sombre, la case claire** (Gwenael : « on voit pas très bien quand
+  c'est rouge et quand c'est vert », dans tous les mondes, sans trop accentuer). L'anneau vert
+  passait derrière la maison, le cadre rouge se confondait avec le toit du marché. Ses choix,
+  après deux essais : la case est un peu SOMBRE tant qu'elle n'a pas son rayon et S'ÉCLAIRCIT
+  quand elle l'a, « et c'est tout ». Mauvais rayon : cercle ROUGE derrière, qui reste, et la
+  maison fait non une fois. Bon rayon : cercle VERT qui s'efface en 2,2 s. **Refusés** : halo de
+  lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
+  tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
+  rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
+- **23/12/2026 — deux grimpeurs au rempart de Mafate** (clin d'œil demandé par Gwenael). Une
+  fois, ils arrivent des tunnels de lave et entrent dans la case de gauche ; puis en boucle
+  (48 s) ils en sortent, marchent jusqu'au pied de la falaise, la montent en relais (l'un
+  grimpe, la corde se tend, l'autre le rejoint puis passe devant), sautent de joie et
+  disparaissent. Les images clés sont CALCULÉES ensemble (mêmes instants pour les deux
+  grimpeurs et la corde) : ne pas en retoucher une seule. Retours de Gwenael : ils
+  entrent par une VRAIE porte (qui s'ouvre, et ils rapetissent sur le seuil), sinon « ils
+  traversent la maison » ; celui qui attend ASSURE, assis dans son baudrier, longé au relais,
+  les mains sur la corde, jamais sur la falaise ; en haut, bras baissés d'abord, puis la joie. La corde est un arc de hauteur 1
+  étiré par `skewX` + `scale` : jamais moins de 0,6 de mou, sinon Chrome la dessine trop
+  longue. Animations coupées : ils restent encordés dans la paroi. L'hélicoptère passe 20
+  unités plus bas (il rasait l'étiquette de Mafate). Les cases de Mafate restent en tôle, mais
+  chacune a sa porte ; les spéléos des tunnels sont redessinés au niveau des grimpeurs.
+- **23/12/2026 — refonte des pitons** (Gwenael, en jouant : « les ≤ donnent la réponse », « il
+  faut plusieurs choix au même endroit »). 1 à 4 inchangés. Neufs : « Quarts ou sixièmes ? »
+  (2/4 et 3/6, une seule coupe suffit) et « Huitièmes ou douzièmes ? » (2/8 et 3/12, tourner avant
+  de couper), insérés après le 2. Refaits sous le même nom : « Le col des comparaisons » (couper
+  avant ou après la passe), « La crête des passes » (la passe devant la case est un piège),
+  « Égal ou pas ? » (sans passe). Défis : « Le piton des Neiges » (3/5 et 2/9), « Tout en douzièmes »
+  (un soleil, trois parts). RÈGLE : une passe pose une question ; si le niveau serait plus dur sans elle, on
+  l'enlève. Partout, l'ananas coûte 1 à 3 pièces de plus que la victoire et n'est sur aucune solution
+  la plus courte. Seuil pour ouvrir la forêt : 5 → 6 (9 niveaux hors défis), atteignable avec les
+  1 à 6. 77 niveaux, 145 fruits.
+- **23/12/2026 — l'étiquette « Défi » au lagon et à la canne** (Gwenael : « mets les défis
+  partout »). Cinq niveaux la portent (`MARQUES_DEFI`, ui.js) : « Le tiers de la moitié », « La
+  croisée des rayons », « Le tour du champ », « La chambre close », « Les deux chemins du
+  sixième ». Rien d'autre ne change : ordre, indices et seuils d'ouverture sont les mêmes.
 - (à compléter à chaque session)

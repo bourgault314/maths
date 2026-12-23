@@ -145,6 +145,16 @@ CREATE TABLE IF NOT EXISTS modeles_evaluation (
   KEY modeles_evaluation_prof (prof_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS series_calcul (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  prof_id INTEGER NOT NULL,
+  nom VARCHAR(40) NOT NULL DEFAULT '',
+  contenu VARCHAR(1000) NOT NULL DEFAULT '{}',
+  cree_le INTEGER NOT NULL,
+  modifie_le INTEGER NOT NULL,
+  KEY series_calcul_prof (prof_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS directs_questions (
   id INT AUTO_INCREMENT PRIMARY KEY,
   direct_id INTEGER NOT NULL,

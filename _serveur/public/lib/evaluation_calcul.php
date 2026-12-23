@@ -60,7 +60,7 @@ const ETATS_EVALUATION_CALCUL = ['entrainement', 'officielle', 'fermee'];
 const NOM_EVALUATION_CALCUL_MAX = 40;
 const NOM_EVALUATION_CALCUL_DEFAUT = 'Évaluation';
 // Une étoile s'écrit « A1-3 », « M11-2 », « F15-10 ».
-const MOTIF_ETOILE_EVALUATION_CALCUL = '/^[A-Z]{1,3}\d{1,2}-\d{1,2}$/';
+const MOTIF_ETOILE_EVALUATION_CALCUL = '/^[A-Z]{1,3}\d{1,2}-\d{1,2}$/D';
 const MAX_EVALUATIONS_CALCUL_PAR_CLASSE = 20;
 const MAX_PASSAGES_EVALUATION_CALCUL = 40;
 const DETAILS_GARDES_EVALUATION_CALCUL = 10;

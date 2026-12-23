@@ -39205,7 +39205,9 @@
   function mulEtapesDessin(calcul) {
     if (!calcul || !/^R[56]$/.test(calcul.module)) return null;
     const image = mulImage(calcul);
-    if (image.outil !== "facteurs-relatifs" || image.paquets || image.produit !== undefined || !image.negatifs) return null;
+    if (image.outil !== "facteurs-relatifs" || image.paquets) return null;
+    if (image.produit !== undefined) return divEtapesDessin(calcul, image);
+    if (!image.negatifs) return null;
     const n = image.negatifs;
     const moins = n % 2 === 1;
     const dessin = (signes, extra) => Object.freeze(Object.assign({}, image, {masque: true, signes}, extra));
@@ -39215,6 +39217,26 @@
       {texte: CASE, reponse: n, question: fr("Combien de facteurs négatifs ?")},
       {texte: `${debut} = ${moins ? "−" : ""}${CASE}`, reponse: calcul.reponse, signeDevant: moins,
         question: fr(`${n}, c’est ${moins ? "impair : le produit est négatif" : "pair : le produit est positif"}.`)}
+    ].map(e => Object.freeze(e));
+    const dessins = Object.freeze([dessin(0), dessin(1), dessin(2), dessin(3, {fini: true})]);
+    return Object.freeze({etapes: Object.freeze(etapes), dessins, premier: dessins, revele: image, corrige: image, enBas: true, gestes: true, sansSigne: true});
+  }
+  // Les divisions de relatifs et le facteur manquant : le même chemin que
+  // les produits. Les négatifs se touchent, se comptent ; le signe s'écrit
+  // (« = −(18 ÷ 9) », ou « −? » dans la case du facteur) ; puis le calcul.
+  function divEtapesDessin(calcul, image) {
+    const d = calcul.donnees;
+    const nombres = d.quotient ? [d.produit, d.connu] : [d.connu, d.produit];
+    const n = nombres.filter(v => v < 0).length;
+    if (!n) return null;
+    const moins = calcul.reponse < 0;
+    const dessin = (signes, extra) => Object.freeze(Object.assign({}, image, {masque: true, signes, quotient: Boolean(d.quotient)}, extra));
+    const devant = moins ? (/^□/.test(calcul.texte) || /= □$/.test(calcul.texte) ? `−${CASE}` : `(−${CASE})`) : CASE;
+    const etapes = [
+      {texte: calcul.texte, reponse: null, geste: Object.freeze({total: n, image: dessin(0)}), question: fr("Touche les nombres négatifs.")},
+      {texte: CASE, reponse: n, question: fr("Combien de nombres négatifs ?")},
+      {texte: calcul.texte.replace(CASE, devant), reponse: calcul.reponse, signeDevant: moins,
+        question: fr(`${n}, c’est ${moins ? "impair" : "pair"} : le ${d.quotient ? "quotient" : "facteur"} est ${moins ? "négatif" : "positif"}.`)}
     ].map(e => Object.freeze(e));
     const dessins = Object.freeze([dessin(0), dessin(1), dessin(2), dessin(3, {fini: true})]);
     return Object.freeze({etapes: Object.freeze(etapes), dessins, premier: dessins, revele: image, corrige: image, enBas: true, gestes: true, sansSigne: true});

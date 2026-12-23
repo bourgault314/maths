@@ -1725,6 +1725,16 @@
     });
     return s + bords;
   }
+  // Le trait d'une accolade sous [x1, x2] : foncé, la pointe ronde, comme
+  // `accolade` ; il se resserre quand la place manque (une demi-case, un
+  // seul chiffre) au lieu de se croiser.
+  function traitAccolade(x1, x2, y, couleur = "#143451", epaisseur = 2.5) {
+    const n = v => Number(v).toFixed(1);
+    const mx = (x1 + x2) / 2;
+    const r = Math.min(10, (x2 - x1) * 0.28);
+    const p = Math.min(8, (x2 - x1) * 0.22);
+    return `<path d="M${n(x1)} ${y} Q${n(x1)} ${y + 9} ${n(x1 + r)} ${y + 9} L${n(mx - p)} ${y + 9} Q${n(mx)} ${y + 9} ${n(mx)} ${y + 17} Q${n(mx)} ${y + 9} ${n(mx + p)} ${y + 9} L${n(x2 - r)} ${y + 9} Q${n(x2)} ${y + 9} ${n(x2)} ${y}" fill="none" stroke="${couleur}" stroke-width="${epaisseur}"/>`;
+  }
 
   // Une accolade horizontale sous [x1, x2], et son étiquette.
   // (Lot correctif 28-11, vu par Gwenaël en 6e : « 25 % de 48 = ? » sous
@@ -7138,48 +7148,7 @@
     if (o.paquets) return paquetsRelatifs(o, {cache, fini, etape, distanceVue, etat});
     const trou = o.produit !== undefined && o.produit !== null;
     if (!trou) return produitRelatifs(o, {cache, fini, etape});
-    // Les cases : les facteurs, « × » entre eux, « = produit » au bout.
-    const morceaux = [];
-    o.facteurs.forEach((v, i) => {
-      if (i) morceaux.push({signe: "×"});
-      morceaux.push(v === null ? {trou: true} : {v});
-    });
-    morceaux.push({signe: "="}, {v: o.produit});
-    const largeur = m => (m.signe ? 30 : m.trou ? 58 : Math.max(52, relatif(m.v).length * 15 + 22));
-    const total = morceaux.reduce((t, m) => t + largeur(m), 0);
-    let x = (W - total) / 2;
-    const y = 16;
-    const h = 46;
-    let s = `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} 222" role="img" aria-label="${decrireFacteursRelatifs(o)}">`;
-    morceaux.forEach(m => {
-      const w = largeur(m);
-      if (m.signe) {
-        s += `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
-      } else if (m.trou) {
-        const e = etat(fini);
-        const [fond, bord] = e === "trouve" ? ["#e5f7eb", REL.trouve] : e === "cherche" ? ["#fff", REL.bleu] : ["#fff", REL.encre];
-        s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="3"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${bord}">${fini ? relatif(o.cherche) : "?"}</text>`;
-      } else {
-        const negatif = m.v < 0;
-        const [fond, bord] = negatif ? [REL.rougeClair, REL.rouge] : ["#fff", REL.encre];
-        s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${fond}" stroke="${bord}" stroke-width="${negatif ? 2.6 : 2}"/>`
-          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${negatif ? REL.rouge : REL.encre}">${relatif(m.v)}</text>`;
-      }
-      x += w;
-    });
-    // Le signe : le produit et le facteur connu disent le signe de la case.
-    const connu = o.facteurs.find(v => v !== null);
-    const meme = Math.sign(connu) === Math.sign(o.produit);
-    const signe = `${relatif(o.produit)} est ${o.produit > 0 ? "positif" : "négatif"}, ${relatif(connu)} est ${connu > 0 ? "positif" : "négatif"} : ${meme ? "? est positif" : "? est négatif"}`;
-    s += `<text x="${W / 2}" y="${y + h + 58}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${signe}</text>`;
-    // La distance à zéro.
-    const dist = `${o.distance} = ${distanceVue ? nombre(o.grandeur) : "?"}`;
-    s += pastille(W / 2, y + h + 96, `distance à zéro : ${dist}`, etat(distanceVue), 18);
-    // Le résultat.
-    const fin = `résultat : ${fini ? relatif(o.cherche) : "?"}`;
-    s += pastille(W / 2, y + h + 138, fin, etat(fini), 19);
-    return s + "</svg>";
+    return divisionRelatifs(o, {cache, fini, etape});
   }
   // Lot « quatre aides guidées » (23/12/2026, planche v3 relue par
   // Gwenaël) : un produit — les facteurs ; les négatifs en rouge, comptés ;
@@ -7235,6 +7204,56 @@
       s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">= ${signe}${valeur}</text>`;
     }
     return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatif).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
+  }
+  // Une division (« 18 ÷ −9 ») ou un facteur manquant (« ? × −5 = 15 »),
+  // en étapes (`signes`, comme `produitRelatifs`). Un seul « ? » : après le
+  // calcul pour le quotient, dans sa case pour le facteur (pendant
+  // qu'il compte, ce « ? » ne suit pas la frappe : `data-point-unique`).
+  function divisionRelatifs(o, {cache, fini, etape}) {
+    const W = REL.largeur;
+    const guide = Number.isInteger(o.signes) ? o.signes : null;
+    const vert = cache && fini;
+    const touches = o.touches || [];
+    const moins = o.cherche < 0;
+    const connu = o.facteurs.find(v => v !== null);
+    const morceaux = o.quotient ? [{v: o.produit}, {signe: "÷"}, {v: connu}]
+      : o.facteurs.flatMap((v, i) => (i ? [{signe: "×"}] : []).concat(v === null ? {trou: true} : {v})).concat({signe: "="}, {v: o.produit});
+    const large = m => (m.signe ? 30 : m.trou ? 76 : Math.max(52, relatif(m.v).length * 15 + 22));
+    let x = (W - morceaux.reduce((t, m) => t + large(m), 0)) / 2;
+    const y = 16;
+    const h = 46;
+    let s = "";
+    const miroir = avant => `<tspan class="dc-miroir" data-case="seul" data-vide="${avant}?" data-avant="${avant}">${avant}?</tspan>`;
+    morceaux.forEach((m, i) => {
+      const w = large(m);
+      if (m.signe) {
+        s += `<text x="${x + 15}" y="${y + 31}" text-anchor="middle" font-size="24" font-weight="400" fill="${REL.encre}">${m.signe}</text>`;
+      } else if (m.trou) {
+        const c = vert ? REL.trouve : fini ? REL.encre : REL.bleu;
+        const avant = moins && guide === 2 ? "−" : "";
+        s += `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${vert ? "#e5f7eb" : "#fff"}" stroke="${c}" stroke-width="3"/>`
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${c}"${guide !== null && guide < 2 ? ' data-point-unique="0"' : ""}>${fini ? relatif(o.cherche) : guide === 2 ? miroir(avant) : "?"}</text>`;
+      } else {
+        const rouge = m.v < 0 && (guide !== 0 || touches.includes(`f${i}`));
+        const cible = guide === 0 ? ` class="dc-geste-cible" ${m.v < 0 ? "data-geste" : "data-geste-faux"}="f${i}"` : "";
+        s += `<g${cible}><rect x="${x + 3}" y="${y}" width="${w - 6}" height="${h}" rx="10" fill="${rouge ? REL.rougeClair : "#fff"}" stroke="${rouge ? REL.rouge : REL.encre}" stroke-width="${rouge ? 2.6 : 2}"/>`
+          + `<text x="${x + w / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="800" fill="${rouge ? REL.rouge : REL.encre}">${relatif(m.v)}</text></g>`;
+      }
+      x += w;
+    });
+    let bas = y + h + 30;
+    if (guide === null) {
+      const n = [o.produit, connu].filter(v => v < 0).length;
+      s += `<text x="${W / 2}" y="${bas + 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${n} ${n > 1 ? "nombres négatifs" : "nombre négatif"} : ${n % 2 ? "impair" : "pair"}, le ${o.quotient ? "quotient" : "facteur"} est ${n % 2 ? "négatif" : "positif"}</text>`;
+      bas += 32;
+    }
+    if (guide === null || guide >= 2) {
+      const calcul = moins ? `<tspan fill="${REL.rouge}">−</tspan>(${o.distance})` : o.distance;
+      const valeur = !o.quotient ? "" : fini ? `<tspan${vert ? ` fill="${REL.trouve}"` : ""}> = ${relatif(o.cherche)}</tspan>`
+        : guide === 2 || etape >= 1 ? miroir(` = ${moins && guide === 2 ? "−" : ""}`) : "";
+      s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">${o.quotient ? "= " : ""}${calcul}${valeur}</text>`;
+    }
+    return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide !== null && guide < 2 ? "Les nombres du calcul." : decrireFacteursRelatifs(o)}">${s}</svg>`;
   }
   // Les paquets : 3 × (−5), c'est 3 paquets de 5 jetons −.
   function paquetsRelatifs(o, {cache, fini, etat}) {
@@ -7898,9 +7917,8 @@
     else if (o.a > 1) {
       const yA = avecUn ? y2 + 56 : y2 + 4;
       const x2 = gauche + pris * w;
-      const mx = (gauche + x2) / 2;
       const texte = `${repete(o, `${nombre(o.a)} % de ${nombre(o.N)}`) ? "" : `${nombre(o.a)} % de ${nombre(o.N)} = `}${fini ? nombre(o.r) : "?"}`;
-      s += `<path d="M${gauche + 1} ${yA} Q${gauche + 1} ${yA + 8} ${Math.min(gauche + 8, mx)} ${yA + 8} L${mx} ${yA + 8} L${mx} ${yA + 15} M${mx} ${yA + 8} L${Math.max(x2 - 8, mx)} ${yA + 8} Q${x2 - 1} ${yA + 8} ${x2 - 1} ${yA}" fill="none" stroke="#143451" stroke-width="2.4"/>`
+      s += traitAccolade(gauche + 1, x2 - 1, yA)
         + etiquette(gauche, yA + 20, texte, !cache ? "" : fini ? "trouve" : "cherche");
       H = yA + 64;
     }
@@ -8165,11 +8183,13 @@
     // l'étiquette qui toucherait la précédente descend d'un rang.)
     let droite = -Infinity;
     accolades.forEach(({de, a, g}) => {
-      const x1 = bords[de][0] + 2;
-      const x2 = bords[a][1] - 2;
+      // (Sous un seul nombre, « 5 » : un peu plus large que lui.)
+      const bord = de === a ? -2 : 2;
+      const x1 = bords[de][0] + bord;
+      const x2 = bords[a][1] - bord;
       const mx = (x1 + x2) / 2;
       const ya = y + 8;
-      s += `<path d="M${x1.toFixed(1)} ${ya} Q${x1.toFixed(1)} ${ya + 8} ${(x1 + 9).toFixed(1)} ${ya + 8} L${(mx - 7).toFixed(1)} ${ya + 8} Q${mx.toFixed(1)} ${ya + 8} ${mx.toFixed(1)} ${ya + 15} Q${mx.toFixed(1)} ${ya + 8} ${(mx + 7).toFixed(1)} ${ya + 8} L${(x2 - 9).toFixed(1)} ${ya + 8} Q${x2.toFixed(1)} ${ya + 8} ${x2.toFixed(1)} ${ya}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`;
+      s += traitAccolade(x1, x2, ya, T3D.orange, 2.4);
       const etat = chaineEtat(o, g.cache);
       const combien = etat === "cherche" ? "?" : String(g.k);
       const etiquette = `${combien} facteur${g.k > 1 || etat === "cherche" ? "s" : ""} ${g.p}`;
@@ -8178,9 +8198,15 @@
       const demi = chaineLargeur(`${g.k > 9 ? "10" : "?"} facteurs ${g.p}`, 17) / 2 + 6;
       const bas = mx - demi < droite ? 1 : 0;
       if (!bas) droite = mx + demi;
-      s += t3Texte(mx, ya + 36 + bas * 22, etiquette, {taille: 17, encre: etat ? chaineCouleur(etat) : T3D.orange});
+      // (Le nombre à part, une fois la ligne du bas partie : c'est ici que
+      // ce que l'élève tape s'écrit ; « facteurs » s'accorde, `data-un`.)
+      const ligne = t3Texte(mx, ya + 36 + bas * 22, etiquette, {taille: 17, encre: etat ? chaineCouleur(etat) : T3D.orange});
+      s += !o.calculEnBas ? ligne : ligne.replace(/>(\?|\d+)([^<]*)</, (tout, nombreVu, mot) =>
+        `><tspan>${nombreVu}</tspan><tspan data-un="\u00a0facteur\u00a0${g.p}" data-plusieurs="\u00a0facteurs\u00a0${g.p}">${mot}</tspan><`);
       rangs = Math.max(rangs, 1 + bas);
     });
+    // (L'encadré du bas écrit déjà ce calcul : le dessin s'arrête là.)
+    if (o.calculEnBas) return `<svg class="dc-arbre-facteurs" viewBox="0 0 ${Math.ceil(W)} ${y + (rangs === 2 ? 74 : rangs ? 52 : 16)}" role="img" aria-label="${decrireArbreFacteurs(o)}">${s}</svg>`;
     y += rangs === 2 ? 108 : rangs ? 86 : 46;
     // La ligne du calcul.
     const fin = t3Morceaux(o, o.fin, W / 2, y, {taille: 26});
@@ -9942,7 +9968,7 @@
     // (Le cadre du texte reste dans le dessin, même sous une demi-case au bord.)
     const {largeur: W, gauche: G} = GABARIT;
     const cx = Math.min(Math.max(mx, G + lw / 2), W - G - lw / 2);
-    return `<path d="M${x1 + 1} ${y} Q${x1 + 1} ${y + 8} ${Math.min(x1 + 8, mx)} ${y + 8} L${mx} ${y + 8} L${mx} ${y + 15} M${mx} ${y + 8} L${Math.max(x2 - 8, mx)} ${y + 8} Q${x2 - 1} ${y + 8} ${x2 - 1} ${y}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
+    return traitAccolade(x1 + 1, x2 - 1, y)
       + `<rect x="${(cx - lw / 2).toFixed(1)}" y="${y + 18}" width="${lw.toFixed(1)}" height="32" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${etat ? 3 : 2}"/>`
       + `<text x="${cx.toFixed(1)}" y="${y + 40}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${miroir === undefined ? texte : texte.replace("?", `<tspan class="dc-miroir" data-case="${miroir}">?</tspan>`)}</text>`;
   }
@@ -10246,12 +10272,13 @@
     // qui est tapé quand c'est la question ; vert une fois trouvé.
     const accolade = (x1, x2, yA, avant, valeur, e) => {
       const mx = (x1 + x2) / 2;
-      let a = `<path d="M${(x1 + 1).toFixed(1)} ${yA} Q${(x1 + 1).toFixed(1)} ${yA + 8} ${Math.min(x1 + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(x2 - 8, mx).toFixed(1)} ${yA + 8} Q${(x2 - 1).toFixed(1)} ${yA + 8} ${(x2 - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+      let a = traitAccolade(x1 + 1, x2 - 1, yA);
       const cherche = e === 0;
       const vu = cherche ? "?" : valeur;
       // (La case d'une question garde la place d'un nombre à virgule.)
       const lb = Math.max(cherche ? 56 : 34, Array.from(vu).length * 10.5 + 16);
-      const seule = repete(o, avant.replace(/ =$/, ""));
+      // (« 5 % de 150 = 15 ÷ 2 = □ » en bas : son début suffit.)
+      const seule = repete(o, avant.replace(/ =$/, "")) || Boolean(cherche && o.calculEnBas && sansEspaces(o.calculEnBas).startsWith(sansEspaces(avant)));
       const la = seule ? -6 : Array.from(avant).length * 9.4;
       const L = la + 6 + lb;
       const cx = Math.min(Math.max(mx, G + L / 2), W - G - L / 2);
@@ -10279,11 +10306,11 @@
         const [a, b] = bornes(comptees);
         const yA = y + 18;
         const mx = (a + b) / 2;
-        s += `<path d="M${(a + 1).toFixed(1)} ${yA} Q${(a + 1).toFixed(1)} ${yA + 8} ${Math.min(a + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(b - 8, mx).toFixed(1)} ${yA + 8} Q${(b - 1).toFixed(1)} ${yA + 8} ${(b - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+        s += traitAccolade(a + 1, b - 1, yA);
         const phrase = `${nombre(o.r)}, c’est ${casesEnMots(t / 10)}`;
         const demiLarge = phrase.length * 4.6;
         const cx = Math.min(Math.max(mx, G + demiLarge), W - G - demiLarge);
-        s += `<text x="${cx.toFixed(1)}" y="${yA + 32}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${phrase}</text>`;
+        s += `<text x="${cx.toFixed(1)}" y="${yA + 35}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${phrase}</text>`;
         // « 3 cases : □ % » : la question (ou sa réponse).
         const e = etat("fin");
         const avant = `${majusculeMot(casesEnMots(t / 10))} :`;
@@ -10303,31 +10330,31 @@
         if (demi) s += `<text x="${W / 2}" y="${yq + 50}" text-anchor="middle" font-size="14" font-weight="700" fill="${gris}">${t === 5 ? "Une demi-case, c’est la moitié d’une case." : "Une demi-case, c’est 5 %."}</text>`;
       }
       y += 18 + 46 + 28 + (demi ? 34 : 8);
-    } else if (o.mode === "composer") {
-      // (« 15 % de 30 » : la moitié, 1,5, sous sa petite accolade.)
-      if (cinqEnAccolade) {
-        const e5 = etat("cinq");
-        if (e5 >= 0) s += accolade(demiCherchee.x, demiCherchee.x + demiCherchee.w, y, `5 % de ${nombre(o.N)} =`, nombre(o.cinq), e5);
-        y += pas;
-      }
-      const e = etat("fin");
-      if (e >= 0) s += accolade(...bornes(xPart), y, `${nombre(t)} % de ${nombre(o.N)} =`, nombre(o.r), e);
-      y += pas;
-      if (demi) { s += `<text x="${W / 2}" y="${y + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${gris}">Une demi-case, c’est 5 % : la moitié d’une case.</text>`; y += 16; }
     } else {
-      // Augmenter, diminuer : la part, puis le tout (ou ce qui reste).
-      if (cinqEnAccolade && t !== 5) {
-        const e5 = etat("cinq");
-        if (e5 >= 0) s += accolade(demiCherchee.x, demiCherchee.x + demiCherchee.w, y, `5 % de ${nombre(o.N)} =`, nombre(o.cinq), e5);
-        y += pas;
+      // Composer : la moitié si elle ne tient pas dans sa demi-case, puis la
+      // part. Augmenter, diminuer : la part, puis le tout (ou ce qui reste).
+      const etages = [];
+      if (cinqEnAccolade && !(evolution && t === 5)) etages.push([[demiCherchee.x, demiCherchee.x + demiCherchee.w], `5 % de ${nombre(o.N)} =`, nombre(o.cinq), etat("cinq")]);
+      const part = `${nombre(t)} % de ${nombre(o.N)} =`;
+      if (o.mode === "composer") {
+        etages.push([bornes(xPart), part, nombre(o.r), etat("fin")]);
+      } else {
+        etages.push([bornes(xPart), part, nombre(o.p), rang("part") >= 0 ? etat("part") : t === 5 && rang("cinq") >= 0 ? etat("cinq") : etat("fin") >= 0 ? 1 : -1]);
+        etages.push([hausse ? [G, x] : bornes(xGarde), `${nombre(o.N)} ${hausse ? "+" : "−"} ${nombre(o.p)} =`, nombre(o.r), etat("fin")]);
       }
-      const ePart = rang("part") >= 0 ? etat("part") : t === 5 && rang("cinq") >= 0 ? etat("cinq") : etat("fin") >= 0 ? 1 : -1;
-      if (ePart >= 0) s += accolade(...bornes(xPart), y, `${nombre(t)} % de ${nombre(o.N)} =`, nombre(o.p), ePart);
-      y += pas;
-      const e = etat("fin");
-      const [a, b] = hausse ? [G, x] : bornes(xGarde);
-      if (e >= 0) s += accolade(a, b, y, `${nombre(o.N)} ${hausse ? "+" : "−"} ${nombre(o.p)} =`, nombre(o.r), e);
-      y += pas;
+      // Une seule accolade, collée à la barre : celle de l'étape en cours.
+      // Ce qui est déjà trouvé s'écrit en dessous, sans accolade (retour de
+      // Gwenaël, 23/12 : un texte entre deux accolades, « c'est bizarre »).
+      const vus = etages.filter(e => e[3] >= 0);
+      if (vus.length) {
+        const [[a, b], avant, valeur, e] = vus[vus.length - 1];
+        s += accolade(a, b, y, avant, valeur, e);
+      }
+      vus.slice(0, -1).forEach(([, avant, valeur], i) => {
+        s += `<text x="${W / 2}" y="${y + pas + 18 + 26 * i}" text-anchor="middle" font-size="17" font-weight="800" fill="${encre}">${avant} <tspan fill="${couleurVu}">${valeur}</tspan></text>`;
+      });
+      y += pas + 26 * (etages.length - 1);
+      if (demi && o.mode === "composer") { s += `<text x="${W / 2}" y="${y + 18}" text-anchor="middle" font-size="14" font-weight="700" fill="${gris}">Une demi-case, c’est 5 % : la moitié d’une case.</text>`; y += 24; }
     }
     return `<svg class="dc-gabarit dc-gabarit-une" viewBox="0 0 ${W} ${Math.ceil(y + 4)}" role="img" aria-label="${decrireUne(o, etat)}">${s}</svg>`;
   }

@@ -60,7 +60,7 @@ JS_COHERENCE = """
   const dirOk = d => Number.isInteger(d) && d >= 0 && d <= 3;
   const frOk = f => Array.isArray(f) && f.length === 2 &&
     Number.isInteger(f[0]) && Number.isInteger(f[1]) && f[0] >= 0 && f[1] >= 1;
-  if (LV.length !== 73) fails.push(`LV.length=${LV.length} au lieu de 73`);
+  if (LV.length !== 77) fails.push(`LV.length=${LV.length} au lieu de 77`);
   const cles = new Set();
   LV.forEach((L, i) => {
     const nom = `${i}:${L.name}`;
@@ -265,7 +265,7 @@ def principal():
         # T2 + T3 — les 70 solutions gagnent, tous les fruits sont ramassés
         res = page.evaluate(JS_SOLUTIONS)
         perdants = [r["nom"] for r in res if not r["gagne"]]
-        section("T2 solve(i) gagne pour les 73 niveaux", not perdants,
+        section("T2 solve(i) gagne pour les 77 niveaux", not perdants,
                 f"{len(res)} solutions jouées" if not perdants else "perdants : " + ", ".join(perdants))
         sans_fruit = [r["nom"] for r in res if r["fruitsPris"] != r["fruitsTotal"]]
         total_fruits = sum(r["fruitsTotal"] for r in res)
@@ -371,10 +371,10 @@ def principal():
         page.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
 
         # T8a — seuils de déblocage : ⌈5/8 des niveaux du monde précédent⌉
-        # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 7 → forêt à 5 ;
+        # (lagon 11 → canne à 7 ; canne 9 → pitons à 6 ; pitons 11 dont 2 défis → forêt à 6 ;
         #  forêt 10 dont 2 défis hors seuil → volcan à 5 — niveaux défis du 17/12/2026)
-        seuils = page.evaluate("() => window.SOLEY.LV.length === 73 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
-        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 5, 5, 5, 5, 4, 5],
+        seuils = page.evaluate("() => window.SOLEY.LV.length === 77 && [0,1,2,3,4,5,6,7,8].map(i => window.SOLEY.seuilMonde(i))")
+        section("T8 seuils de déblocage ⌈5/8⌉ par monde", seuils == [0, 7, 6, 6, 5, 5, 5, 4, 5],
                 f"{seuils}")
 
         # T8b — sauvegarde vierge : seul Le lagon est ouvert
@@ -478,7 +478,7 @@ def principal():
           return { sansCours: !('cours' in brut), niveaux: window.SOLEY.LV.length };
         }""")
         section("T9 vieille sauvegarde (sans champ cours) chargée sans erreur ni migration",
-                vieux["sansCours"] and vieux["niveaux"] == 73, "")
+                vieux["sansCours"] and vieux["niveaux"] == 77, "")
         ctx4.close()
 
         # T8e — mode classe : tout est ouvert, badge visible
@@ -1055,16 +1055,16 @@ def principal():
         neuf19(); pg19.evaluate(AIDES19)
         titres = pg19.evaluate("() => ({n: COURS.neuvieme.titre, d: COURS.douzieme.titre})")
         r19 = pg19.evaluate("""() => { const r = {};
-          niveau19('La crête des passes'); r.premier = ouvert19();
+          niveau19('Égal ou pas ?'); r.premier = ouvert19();
           r.douzeAvant = !!save.cours.douzieme;
           SOLEY.fermerCours(); r.second = ouvert19();
           SOLEY.fermerCours(); r.apres = ouvert19();
-          niveau19('La crête des passes'); r.rejeu = ouvert19();
-          niveau19('Égal ou pas ?'); r.egal = ouvert19();
+          niveau19('Égal ou pas ?'); r.rejeu = ouvert19();
+          niveau19('La crête des passes'); r.egal = ouvert19();
           niveau19('Deux neuvièmes'); r.deuxNeuv = ouvert19();
           SOLEY.LV.forEach(l => { if (l.w === 'lagon') save.done[l.w + ':' + l.name] = true; });
           openWorld('pitons');
-          const i = SOLEY.LV.findIndex(l => l.name === 'La crête des passes');
+          const i = SOLEY.LV.findIndex(l => l.name === 'Égal ou pas ?');
           const bt = document.querySelector(`.lvcard[data-i="${i}"]`).parentElement.querySelector('.lvcours');
           r.revoir = bt ? bt.dataset.cours : null;
           if (bt) { bt.click(); r.revoir1 = ouvert19(); SOLEY.fermerCours(); r.revoir2 = ouvert19(); SOLEY.fermerCours(); }
@@ -1075,10 +1075,10 @@ def principal():
                         "revoir1": titres["n"], "revoir2": titres["d"]}, str(r19))
         # page rechargée au milieu de la file : le douzième n'est pas perdu
         neuf19(); pg19.evaluate(AIDES19)
-        pg19.evaluate("() => niveau19('La crête des passes')")
+        pg19.evaluate("() => niveau19('Égal ou pas ?')")
         pg19.reload(wait_until="load"); pg19.wait_for_function("() => window.SOLEY && window.SOLEY.LV"); pg19.evaluate(AIDES19)
         r19b = pg19.evaluate("""() => { const r = {};
-          niveau19('Égal ou pas ?'); r.egal = ouvert19(); SOLEY.fermerCours();
+          niveau19('La crête des passes'); r.egal = ouvert19(); SOLEY.fermerCours();
           niveau19('Bouquet de neuvièmes'); r.bouquet = ouvert19(); return r; }""")
         # les deux niveaux du volcan montrent le neuvième, chacun sur une sauvegarde vierge
         r19v = {}
@@ -1090,10 +1090,10 @@ def principal():
         r19c = pg19.evaluate("""() => { const r = {};
           save.cours.neuvieme = true;
           niveau19('Deux neuvièmes'); r.deuxNeuv = ouvert19();
-          niveau19('La crête des passes'); r.crete = ouvert19(); SOLEY.fermerCours(); return r; }""")
+          niveau19('Égal ou pas ?'); r.crete = ouvert19(); SOLEY.fermerCours(); return r; }""")
         neuf19(); pg19.evaluate(AIDES19)
         r19c["maintenu"] = pg19.evaluate("""() => {
-          niveau19('La crête des passes');
+          niveau19('Égal ou pas ?');
           const k = rep => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', repeat: rep}));
           k(false); k(true); return ouvert19(); }""")
         section("T19 rattrapage : rien de perdu au rechargement, volcan sur sauvegarde vierge, un seul cours si l'autre est vu, Échap maintenu",

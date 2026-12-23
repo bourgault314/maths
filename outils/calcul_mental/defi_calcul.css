@@ -2340,7 +2340,10 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .challenge-playing .expression.dc-lignes.dc-une,
 .challenge-playing .question.ecrit.aide-image .expression.dc-lignes.dc-une { flex-direction: column; flex-wrap: nowrap; font-size: clamp(1.55rem, 6vw, 2.2rem); }
 /* (Lot « petits défauts d'écran », 19/12/2026 : 11 px au moins — un calcul long rapetisse, et la ligne du rappel passait sous 9 px au téléphone.) */
-.expression.dc-une .dc-une-calcul { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+.expression.dc-une .dc-une-calcul,
+.expression.dc-une .dc-une-place { display: block; margin-bottom: .15em; font-size: max(.55em, 11px); font-weight: 800; color: #5b7286; }
+/* (La ligne garde sa hauteur quand sa case, plus petite, change d'une étape à l'autre.) */
+.expression.dc-une .lg { min-height: 1.256em; align-content: center; }
 .expression.dc-une .dc-une-fin.is-correct, .expression.dc-une .dc-une-fin.is-corrected { color: var(--green); font-weight: 900; }
 
 /* Lot « aides validées » (A-3) : le « × 2 » d'une fraction coupée, au-dessus
@@ -2498,7 +2501,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-ecran.vue-series > .ck-bas,
 .ck-ecran.vue-series > .ck-pied { display: none; }
 .ck-series[hidden] { display: none; }
-.ck-series { display: grid; gap: 14px; }
+.ck-series { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ck-series > .ev-carte { width: 100%; box-sizing: border-box; margin-bottom: 0; }
 .ck-ecran.vue-series > #carte-evaluation { margin-bottom: 14px; }
 .ck-series > .ev-carte.lancee { margin-top: 0; }
@@ -2588,7 +2591,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: 
 .pj-ceinture select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
 .pj-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }
 .pj-ligne > b { flex: 0 0 100%; color: var(--ink); }
-.pj-ligne button { min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.pj-ligne button { max-width: 100%; white-space: normal; min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
 .pj-ligne button[aria-pressed="true"] { border-color: #16a34a; background: #dcfce7; color: #14532d; }
 .pj-ligne button[aria-pressed="true"]::before { content: "✓ "; }
 .pj-cochees { margin: 4px 0 0; padding: 8px 12px; border-radius: 12px; background: #f1f5f9; color: var(--ink); font-size: .9rem; font-weight: 800; }
@@ -2701,4 +2704,58 @@ dialog.dcp-tableau:focus { outline: none; }
 @keyframes dc-pose { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .dc-pose { animation: none; opacity: 1; }
+}
+/* Lot « séries gardées » (23/12/2026) : « Mes séries gardées », en haut de
+   « Projeter une série » ; « Garder cette série » et son nom, en bas. */
+.pj-gardee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.pj-gardee:last-child { border-bottom: 0; }
+.pj-gardee .ev-nom { flex: 1 1 200px; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.pj-gestes { display: flex; flex-wrap: wrap; gap: 0 8px; margin-left: -6px; }
+.pj-garder-nom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
+.pj-garder-nom input { box-sizing: border-box; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
+.pj-garder-nom .primary { padding-left: 20px; padding-right: 20px; }
+.pj-garder-nom .ev-note { grid-column: 1 / -1; margin: 0; }
+.pj-garde-dit { margin: 0; }
+.pj-ratee.ev-etoile { display: block; cursor: default; }
+.pj-ratee .ev-nom { display: flex; flex-direction: column; }
+.ck-classe-ligne:disabled { cursor: default; opacity: 1; }
+.ck-classe-ligne:disabled .ck-classe-fleche { visibility: hidden; }
+/* (Un nom d'étoile long, en 6e au téléphone : la page débordait de 19 px.) */
+#series-projeter-choix { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 620px) { .pj-gestes { gap: 0; } .pj-gestes .pt-lien { padding: 0 5px; font-size: .85rem; } }
+
+/* Lot « revoir ses erreurs » (23/12/2026) : après « Je tente », les erreurs
+   sous l'étoile, puis un écran par erreur. Pas de rouge de fond. */
+.corrections.erreurs-tentative { width: 100%; margin: 10px auto 12px; }
+.erreurs-tentative h2 { color: var(--ink); text-align: left; }
+.erreurs-tentative .correction-list li { display: block; padding: 0; border: 0; background: none; }
+.erreur-ligne { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 48px; padding: 8px 76px 8px 14px; border: 1.5px solid #b9d2f3; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.erreur-voir { position: absolute; top: 50%; right: 10px; padding: 5px 12px; border-radius: 999px; background: #e6f0fd; color: #0b4fb3; font-size: .92rem; font-weight: 800; transform: translateY(-50%); }
+.erreur-revue { padding: 4px 0 10px; text-align: center; }
+.erreur-revue .eyebrow { margin: 4px 0 10px; outline: none; }
+.erreur-calcul { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 8px; }
+.erreur-calcul .correction-expression { font-size: clamp(1.7rem, 7.5vw, 2.3rem); white-space: nowrap; }
+.erreur-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
+.erreur-calcul .given-group { margin: 0; }
+.erreur-calcul .given-label { font-size: .95rem; }
+.erreur-calcul .given-answer { font-size: 1.15rem; }
+.erreur-revue .dc-aide { margin: 6px auto; }
+.erreur-phrase { max-width: 32em; margin: 8px auto 0; color: #147447; font-size: 1.1rem; font-weight: 800; line-height: 1.3; }
+/* Le schéma se serre pour que les boutons restent à l'écran (largeur posée par
+   montrerErreur). */
+.erreur-revue .dc-aide { width: 100%; }
+body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 0; padding-bottom: 14px; }
+.result:has(.erreur-revue) { margin-top: 12px; margin-bottom: 0; }
+/* Téléphone couché : le calcul, la phrase et les boutons à gauche, le schéma à
+   droite. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body:has(#result:not([hidden]) .erreur-revue) .topbar { display: none; }
+  body:has(#result:not([hidden]) .erreur-revue) .shell { margin: 0 auto; padding: 0; }
+  body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 100dvh; padding: 8px 20px; border: 0; border-radius: 0; box-sizing: border-box; box-shadow: none; }
+  .result:has(.erreur-revue) { max-width: 780px; margin: 0 auto; }
+  #result-suite:has(.erreur-revue > .dc-aide) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 8px; align-content: center; align-items: center; margin: 0; min-height: calc(100dvh - 16px); }
+  #result-suite:has(.erreur-revue > .dc-aide) > *, #result-suite:has(.erreur-revue > .dc-aide) > .erreur-revue > * { grid-column: 1; margin-top: 0; margin-bottom: 0; }
+  #result-suite > .erreur-revue:has(> .dc-aide) { display: contents; }
+  .erreur-revue > .erreur-calcul { justify-self: stretch; min-width: 0; }
+  #result-suite:has(.erreur-revue > .dc-aide) > .erreur-revue > .dc-aide { grid-column: 2; grid-row: 1 / span 6; }
 }

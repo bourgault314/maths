@@ -205,10 +205,10 @@ function fabriquerClasse() {
             await photo(s.p, `${f}-${cle}-bilan`);
             if (!AVANT) {
               const bilan = await s.p.evaluate(() => ({
-                fausses: document.querySelectorAll("#corrections .expected-answer.est-fausse").length,
-                donnee: document.querySelector("#corrections .given-answer").textContent,
-                fraction: Boolean(document.querySelector("#corrections .given-answer .dc-frac")),
-                lu: document.querySelector("#corrections .given-answer").getAttribute("aria-label")
+                fausses: document.querySelectorAll(".erreurs-tentative .expected-answer.est-fausse").length,
+                donnee: document.querySelector(".erreurs-tentative .given-answer").textContent,
+                fraction: Boolean(document.querySelector(".erreurs-tentative .given-answer .dc-frac")),
+                lu: document.querySelector(".erreurs-tentative .given-answer").getAttribute("aria-label")
               }));
               assert.equal(bilan.fausses, 2, "les deux cases fausses soulignées");
               assert.equal(bilan.fraction, cle.startsWith("F5"), "la réponse donnée : une fraction à la française");
