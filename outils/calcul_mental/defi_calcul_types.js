@@ -142,6 +142,39 @@
       {n: 3, nom: "Multiplier", axes: ["sorte 2"], exemple: "1,1 × 0,4 = □", graine: 2},
       {n: 4, nom: "Diviser", axes: ["sorte 3"], exemple: "8 ÷ 0,25 = □", graine: 2}
     ],
+    // Lot « les mots et le choix de l'opération » (23/12/2026).
+    "O1-1": [
+      {n: 1, nom: "La somme", axes: ["sorte 0"]},
+      {n: 2, nom: "La différence", axes: ["sorte 1"], exemple: "La différence entre 12 et 3 = □", graine: 1},
+      {n: 3, nom: "Le produit", axes: ["sorte 2"], exemple: "Le produit de 8 par 3 = □", graine: 1}
+    ],
+    "O1-2": [
+      {n: 1, nom: "Le quotient", axes: ["sorte 0"]},
+      {n: 2, nom: "Somme, différence, produit", axes: ["sorte 1", "sorte 2", "sorte 3"], exemple: "Le produit de 12 par 4 = □", graine: 1}
+    ],
+    "O1-3": [
+      {n: 1, nom: "Sans parenthèses", axes: ["cas nm-somme sans", "cas nm-diff sans"]},
+      {n: 2, nom: "Avec des parenthèses", axes: ["cas nm-somme avec", "cas nm-diff avec", "cas nm-produit avec", "cas nm-quotient avec"], exemple: "(7 + 4) × 5 est □", graine: 1}
+    ],
+    "O1-4": [
+      {n: 1, nom: "Sans parenthèses", axes: ["sorte 0"], exemple: "La somme de 13 et du quotient de 16 par 2 = □", graine: 1},
+      {n: 2, nom: "Avec des parenthèses", axes: ["sorte 1", "sorte 2"]}
+    ],
+    "O2-1": [
+      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0"], exemple: "Il y avait 24 œufs. 4 sont cassés. Combien d’œufs entiers reste-t-il ? □", graine: 1},
+      {n: 2, nom: "Comparer", axes: ["sorte 1"], exemple: "Léo a 30 billes. Il en a 5 de plus que Zoé. Combien de billes a Zoé ? □", graine: 1},
+      {n: 3, nom: "Des paquets égaux", axes: ["sorte 2", "sorte 3"]}
+    ],
+    "O2-2": [
+      {n: 1, nom: "Fois plus", axes: ["sorte 0"]},
+      {n: 2, nom: "Fois moins", axes: ["sorte 1"], exemple: "Zoé a 40 cartes. Léo en a 2 fois moins. Combien de cartes a Léo ? □", graine: 1},
+      {n: 3, nom: "De plus, de moins", axes: ["sorte 2", "sorte 3"], exemple: "Un jeu coûte 24 €. C’est 3 € de plus qu’un livre. Combien coûte le livre ? □", graine: 1}
+    ],
+    "O2-3": [
+      {n: 1, nom: "Réunir ou enlever", axes: ["sorte 0", "sorte 1"]},
+      {n: 2, nom: "Un prix, une quantité", axes: ["sorte 2"], exemple: "1 kg de mangues coûte 6 €. J’en achète 0,5 kg. Combien vais-je payer ? □", graine: 1},
+      {n: 3, nom: "Partager", axes: ["sorte 3"], exemple: "0,5 kg de fraises coûte 3 €. Combien coûte 1 kg ? □", graine: 1}
+    ],
     "N1-3": [
       {n: 1, nom: "Même dénominateur", axes: ["sorte 0"], exemple: "5/11 □ 8/11", graine: 1},
       {n: 2, nom: "Dénominateurs différents", axes: ["sorte 1","sorte 2"]},
@@ -411,8 +444,10 @@
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
   const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
-    ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"]]);
-  const nomDeLaPile = image => (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
+    ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"], ["accolade", "Accolade"], ["schema", "Barres"]]);
+  // (Un schéma dit son nom : « Rectangle » pour un produit.)
+  const nomDuSchema = image => (((image && image.blocs) || []).find(b => b && b.schema && b.schema.nom) || {schema: {}}).schema.nom || "";
+  const nomDeLaPile = image => nomDuSchema(image) || (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
   // Le même outil peut dessiner autre chose : le nom suit le dessin.
   const nomDuDessin = image => {
     if (!image) return "";

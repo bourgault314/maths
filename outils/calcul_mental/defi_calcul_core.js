@@ -541,6 +541,7 @@
     // (Lot « la première », partie C : « cos(π/3) = □ », le code se lit
     // « 1/2 ».)
     if (calcul && caseTrigo(calcul.texte, 0) && trigoLu(ecrit)) return trigoLu(ecrit);
+    if (calcul && caseOperation(calcul.texte, 0) && operationLue(calcul.texte, ecrit)) return operationLue(calcul.texte, ecrit);
     if (!aPlusieursCases(calcul)) return String(ecrit == null ? "" : ecrit);
     const morceaux = morceauxCases(ecrit, calcul.attendus.length);
     if (morceaux.every(t => t === "")) return "";
@@ -694,11 +695,27 @@
     if (!Number.isInteger(n) || !n || Math.abs(n) >= TRIGO_DE_CASE.length) return "";
     return `${n < 0 ? "−" : ""}${TRIGO_DE_CASE[Math.abs(n)]}`;
   };
+  // Lot « les mots et le choix de l'opération » (23/12/2026) : « 7 + 3 × 5
+  // est □ » reçoit un nom (une somme, une différence, un produit, un
+  // quotient), et un petit problème reçoit son calcul (« 24 − 6 »), choisis
+  // parmi quatre, gardés comme un code : 1 à 4, pour + − × ÷.
+  const OPERATION_DE_CASE = Object.freeze({noms: Object.freeze(["", "une somme", "une différence", "un produit", "un quotient"])});
+  const caseOperation = (texte, i) => i === 0 && (/^[\d(][^=]* est [□?]$/u.test(String(texte)) || Boolean(moLire(texte)));
+  const operationLue = (texte, code) => {
+    const n = Number(code);
+    if (![1, 2, 3, 4].includes(n) || String(code).trim() === "") return "";
+    const lu = moLire(texte);
+    // (D'un seul tenant : ni « 24 − / 6 », ni « un / produit ».)
+    return (lu ? `${lu.ecrits[0]} ${MO_SIGNES[n]} ${lu.ecrits[1]}` : OPERATION_DE_CASE.noms[n]).replace(/ /g, "\u00a0");
+  };
+  // Un choix à toucher, lu comme sur son bouton : « < », « √3/2 »,
+  // « 24 − 6 », « une somme » ; "" si la case n'attend pas un code.
+  const choixLu = (texte, code) => (caseDeComparaison(texte, 0) ? SENS_DE_CASE[Number(code)] || "" : caseTrigo(texte, 0) ? trigoLu(code) : caseOperation(texte, 0) ? operationLue(texte, code) : "");
   // (Une case qui reçoit un code, pas un nombre : un sens, un signe, une
   // valeur remarquable.)
-  const caseACode = (texte, i) => caseDeSens(texte, i) || caseTrigo(texte, i);
+  const caseACode = (texte, i) => caseDeSens(texte, i) || caseTrigo(texte, i) || caseOperation(texte, i);
   const caseSignee = (texte, i) => {
-    if (caseTrigo(texte, i)) return false;
+    if (caseTrigo(texte, i) || caseOperation(texte, i)) return false;
     if (avecCaseDeSens(texte) && i >= rangDuSens(texte)) return false;
     if (caseDeComparaison(texte, i)) return false;
     const avant = String(texte).split(CASE).slice(0, i + 1).join(CASE);
@@ -709,6 +726,7 @@
   // « −8 » — les deux moins sont des moins.)
   const ecritureDeCase = (texte, i, morceau) => {
     if (caseTrigo(texte, i)) return trigoLu(morceau);
+    if (caseOperation(texte, i)) return operationLue(texte, morceau);
     if (caseDeSens(texte, i)) return SENS_DE_CASE[Number(morceau)] || "";
     const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
     return m && !m.startsWith("−") && caseSignee(texte, i) ? `+ ${m}` : m;
@@ -717,6 +735,7 @@
   // « −9𝑥 − 2 », « −6𝑥 + 6 ».
   const lectureDeCase = (texte, i, morceau) => {
     if (caseTrigo(texte, i)) return trigoLu(morceau) || "?";
+    if (caseOperation(texte, i)) return operationLue(texte, morceau) || "?";
     if (caseDeSens(texte, i)) return SENS_DE_CASE[Number(morceau)] || "?";
     const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
     if (!m || !caseSignee(texte, i)) return m;
@@ -1919,8 +1938,13 @@
   function ecrisAvecDessins(ecris, relier) {
     return Object.freeze(Object.assign({}, ecris, {
       dessins: relier.dessins,
-      solution: Object.freeze(Object.assign({}, ecris.solution, {image: relier.revele}))
+      solution: Object.freeze(Object.assign({}, ecris.solution, {image: reponseDonnee(relier.revele)}))
     }));
+  }
+  // (Lot « les mots et le choix de l'opération » : sur le schéma, la réponse
+  // donnée au 2e essai faux est en bleu, pas en vert — l'élève ne l'a pas trouvée.)
+  function reponseDonnee(image) {
+    return image && image.outil === "t3-pile" && image.blocs.some(b => b.schema) ? Object.freeze(Object.assign({}, image, {donnee: true})) : image;
   }
 
   // Les trois temps de « J'apprends » d'un niveau d'A5, sur TROIS calculs
@@ -2489,6 +2513,8 @@
     // palier 3, le CE2 : 23 compétences (19 avant le lot V2).
     "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12",
     "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2",
+    // (Lot « les mots et le choix de l'opération », 23/12/2026.)
+    "O1-1", "O2-1",
     // palier 4, le CM1 : 34 compétences (lot V2 : « Centièmes en décimal »,
     // après « Dixièmes en décimal » ; lot 6 « programmes 2 » : F6-2, les
     // fractions égales du CM1) (lot 7e-2 : F8-3 arrive du CM2 ; lot 7d :
@@ -2498,6 +2524,8 @@
     "F1-1", "F1-4", "A2-5", "M3-2", "D1-2", "F3-1", "A4-4", "M7-2", "D4-1", "F3-2", "C1-1",
     "A8-2", "F5-1", "M8-3", "C3-1", "M10-1", "P7-3", "C3-2", "F6-2", "M11-1", "F5-2", "F8-3",
     "M12-1", "M11-2", "F9-2",
+    // (Lot « les mots et le choix de l'opération », 23/12/2026.)
+    "O1-2", "O2-2",
     // palier 5, le CM2 : 43 compétences (lot C2 : D8 en cinq niveaux, doubles puis
     // moitiés ; F3-3 arrive du CM1, juste après la moitié des impairs — la
     // moitié d'un impair est un objectif du CM2, choix de Gwenaël du 21/11)
@@ -2548,6 +2576,8 @@
     // (Lot 5e-C2b, 03/12/2026 : le calcul littéral, au bout de la ligne de
     // la lettre.)
     "L2-1", "L2-2", "L2-3",
+    // (Lot « les mots et le choix de l'opération », 23/12/2026.)
+    "O1-3", "O2-3",
     // palier 8, la 4e (lot 4e-A1, 04/12/2026, carte v3 du collège) : la
     // ligne des relatifs × et ÷, dans l'ordre de la carte. « La 4e » se
     // construit cachée (le défaut reste la 5e).
@@ -2565,6 +2595,8 @@
     // (Lot 4e-B2 : « Pourcentages », « La lettre et les équations » — la
     // fin de la 4e.)
     "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3", "L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5",
+    // (Lot « les mots et le choix de l'opération », 23/12/2026.)
+    "O1-4",
     // (Lot « ajouts de la 3e », 09/12/2026 : « Enchaîner avec des décimaux »,
     // au bout de « Relatifs : × et ÷ » — au bout de la 4e, comme F15-2 au
     // lot « compléter le cycle 4 » : les étages se suivent sans se mêler.)
@@ -2638,7 +2670,9 @@
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-7", "M1-8", "M1-5", "M1-11", "M1-12", "M1-6", "M1-13"])]),
       Object.freeze(["Les tables", Object.freeze(["M2-1", "M3-1", "M5-1", "M5-2"])]),
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
-      Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1"])])
+      Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1"])]),
+      // (Lot « les mots et le choix de l'opération ».)
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-1", "O2-1"])])
     ]),
     4: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A6-3", "A3-3", "A7-3", "A4-4", "A8-2"])]),
@@ -2648,7 +2682,8 @@
       Object.freeze(["Décimaux", Object.freeze(["D1-1", "D2-1", "D3-1", "F1-1", "F1-4", "D1-2", "D4-1"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-1", "F5-1", "F6-2", "F5-2"])]),
       Object.freeze(["Je calcule avec des fractions", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
-      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])])
+      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])]),
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2"])])
     ]),
     5: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1"])]),
@@ -2690,7 +2725,8 @@
       Object.freeze(["Fractions et pourcentages", Object.freeze(["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"])]),
       // (Lot 5e-C2a : les équations ; le calcul littéral viendra au lot
       // 5e-C2b.)
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"])])
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-1", "L1-2", "E1-1", "L2-1", "L2-2", "L2-3"])]),
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-3", "O2-3"])])
     ]),
     // Lot 4e-A1 (04/12/2026, carte v3 du collège) : « La 4e », sa première
     // ligne, cachée tant que le professeur ne choisit pas « jusqu'à la 4e ».
@@ -2703,7 +2739,8 @@
       Object.freeze(["Puissances de 10 et racines", Object.freeze(["X4-1", "X4-2", "X3-1", "X3-2"])]),
       // (Lot 4e-B2 : la fin de la 4e.)
       Object.freeze(["Pourcentages", Object.freeze(["P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "P3-3"])]),
-      Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"])])
+      Object.freeze(["La lettre et les équations", Object.freeze(["L1-3", "E1-2", "E1-3", "L2-6", "L2-4", "L2-5"])]),
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-4"])])
     ]),
     // Lot 3e-A (08/12/2026, conception de la 3e du 06-07/12) : « La 3e »,
     // ses trois premières lignes, cachée tant que le professeur ne choisit
@@ -2777,6 +2814,9 @@
   // ferment rien non plus — un élève de seconde garde tout ce qui était
   // ouvert ; la seconde n'est plus « finie » pour qui l'avait finie (voulu).
   const NEUVES_SC = Object.freeze(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
+  // Lot « les mots et le choix de l'opération » (23/12/2026) : les sept
+  // étoiles neuves ne ferment rien non plus.
+  const NEUVES_MO = Object.freeze(["O1-1", "O2-1", "O1-2", "O2-2", "O1-3", "O2-3", "O1-4"]);
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2831,7 +2871,9 @@
     "M2-1": ["M4-8"], "M3-1": ["M4-2"], "M5-1": ["M4-2"], "M5-2": ["M4-4"],
     "M6-1": ["M1-3"], "M6-2": ["M1-3"], "M8-2": ["M8-1"],
     "F6-1": ["F8-1"], "F9-1": ["F8-1"],
+    "O1-1": ["A7-1", "M8-1"], "O2-1": ["A7-1"],
     // CM1
+    "O1-2": ["O1-1"], "O2-2": ["O2-1"],
     "A6-3": ["A6-2"], "A3-3": ["A3-2"], "A7-3": ["A7-2", "A11-3"], "A4-4": ["A4-3"], "A8-2": ["A8-1"],
     "A2-4": ["A2-2"], "A2-5": ["A2-3"],
     "M2-2": ["M2-1"], "M7-1": ["M2-1"], "M3-2": ["M3-1"], "M7-2": ["M2-1"], "M8-3": ["M8-2"], "M10-1": ["M2-1"], "P7-3": ["M1-7", "M1-8"],
@@ -2863,7 +2905,9 @@
     "D11-2": ["D11-1"], "D13-1": ["D8-3"], "D15-1": ["D10-2"], "D15-2": ["D10-2"], "D14-2": ["D14-1"],
     "N1-3": ["F10-1"], "F10-2": ["F10-1"], "P1-2": ["P1-1"], "P2-2": ["P2-1"], "P7-2": ["P7-1"],
     "E1-1": ["C4-1"],
+    "O1-3": ["O1-2"], "O2-3": ["O2-2"],
     // 4e
+    "O1-4": ["O1-3", "C2-1"],
     "R6-1": ["R4-1"], "R6-2": ["C2-2", "R4-1"], "R8-1": ["R2-2", "D14-2"],
     "F7-1": ["F6-3"], "F12-1": ["F11-3"], "F12-2": ["F11-3"], "F13-2": ["D15-1"], "F13-3": ["D15-1"], "F15-1": ["F10-2"], "F15-2": ["F10-2"], "N1-4": ["N1-3", "N1-2"],
     "X2-1": ["X1-3"], "X2-2": ["X1-3"],
@@ -30592,6 +30636,479 @@
   })];
 
 
+  // ============================================ lot « les mots et le choix de l'opération » (23/12/2026)
+  //
+  // Choix de Gwenaël du 23/12 (planches 1 et 2 de « mots-et-operations ») :
+  //  - O1, LES MOTS : somme, différence, produit (CE2), quotient (CM1), le
+  //    nom d'un calcul (5e), une phrase à calculer (4e) ;
+  //  - O2, CHOISIR L'OPÉRATION : l'élève lit un petit problème et touche le
+  //    bon calcul parmi quatre ; il ne calcule pas. Un schéma en barres à
+  //    CHAQUE problème, et « de plus, de moins, fois plus, fois moins » dans
+  //    les deux sens.
+  // Le moteur est celui des « manques du collège » ; la réponse à toucher est
+  // un code, 1 à 4 (+ − × ÷), comme la case du sens et celle du cosinus.
+
+  // Le schéma (defi_calcul_aides.js, t3pSchema) : des formes posées dans un
+  // cadre de `w` sur `h`. `r` : un rectangle [x, y, largeur, hauteur] ; `t` :
+  // des morceaux centrés en [x, y] ; `a` : une accolade [x1, x2, y], vers le
+  // bas ou vers le haut ; `b` : une étiquette entourée, centrée en [x, y].
+  const moR = (x, y, w, h, fond = "bleu") => Object.freeze({r: Object.freeze([x, y, w, h]), fond});
+  const moT = (x, y, texte, extra = {}) => Object.freeze(Object.assign({t: Object.freeze([x, y]), m: Object.freeze((Array.isArray(texte) ? texte : [texte]).map(m => (typeof m === "string" ? mT(m) : m)))}, extra));
+  const moA = (x1, x2, y, haut = false) => Object.freeze({a: Object.freeze([x1, x2, y]), haut});
+  const moB = (x, y, morceaux) => Object.freeze({b: Object.freeze([x, y]), m: Object.freeze(morceaux.map(m => (typeof m === "string" ? mT(m) : m)))});
+  const moSchema = (h, formes, lu, extra = {}) => Object.freeze({schema: Object.freeze(Object.assign({w: 360, h, formes: Object.freeze(formes), lu}, extra))});
+  const moEntre = (v, bas, haut) => Math.max(bas, Math.min(haut, v));
+
+  // Deux parties et leur total ; un total et une partie ; deux barres et leur
+  // écart ; une barre et plusieurs fois cette barre ; des parts égales. Le
+  // nombre cherché est une case, partout où il est écrit.
+  function moTotal(ta, tb, a, b, dessous) {
+    const wa = moEntre(320 * a / (a + b), 84, 236);
+    return moSchema(118, [moR(20, 6, wa, 42), moR(20 + wa, 6, 320 - wa, 42, "orange"), moT(20 + wa / 2, 34, ta), moT(20 + wa + (320 - wa) / 2, 34, tb),
+      moA(22, 338, 54), moB(180, 92, dessous)], `Deux parties, ${ta} et ${tb}. On cherche le total.`);
+  }
+  function moReste(ta, tb, a, b, cherche) {
+    const wb = moEntre(320 * b / a, 84, 236);
+    return moSchema(96, [moR(20, 6, 320, 42, "blanc"), moT(180, 34, ta), moR(20, 48, wb, 42, "orange"), moT(20 + wb / 2, 76, tb),
+      moR(20 + wb, 48, 320 - wb, 42), moT(20 + wb + (320 - wb) / 2, 76, cherche, Math.abs(a) >= 1000 ? {taille: 17} : {})], `Le total, ${ta}. Une partie, ${tb}. On cherche l’autre partie.`);
+  }
+  // `cherche` : "grand", "petit" ou "ecart".
+  function moEcart([nomG, nomP], textes, cherche, part) {
+    const x = nomG ? 84 : 20;
+    const L = 340 - x;
+    const wp = moEntre(L * part, 76, L - 76);
+    const nom = (t, y) => (t ? [moT(4, y, t, {taille: 16, ancre: "start"})] : []);
+    return moSchema(96, [...nom(nomG, 33), moR(x, 6, L, 42), moT(x + L / 2, 34, textes.grand), ...nom(nomP, 75), moR(x, 48, wp, 42, "orange"), moT(x + wp / 2, 76, textes.petit),
+      moR(x + wp, 48, L - wp, 42, "tirets"), moT(x + wp + (L - wp) / 2, 76, textes.ecart)],
+    `Deux barres${nomG ? `, ${nomG} en haut, ${nomP} dessous` : ""}. On cherche ${cherche === "grand" ? "la plus longue" : cherche === "petit" ? "la plus courte" : "l’écart"}.`);
+  }
+  function moFois([nomP, nomG], k, unite, total) {
+    const x = 84;
+    const cw = 256 / k;
+    const parts = entre(0, k - 1).flatMap(i => [moR(x + i * cw, 48, cw, 42), ...(typeof unite === "string" && cw > 50 ? [moT(x + i * cw + cw / 2, 76, unite, unite.length * 11 > cw - 8 ? {taille: 16} : {})] : [])]);
+    return moSchema(138, [moT(4, 33, nomP, {taille: 16, ancre: "start"}), moR(x, 6, cw, 42, "orange"), moT(x + (cw < 50 ? cw + 34 : cw / 2), 34, unite, typeof unite === "string" && cw >= 50 && unite.length * 11 > cw - 8 ? {taille: 16} : {}),
+      moT(4, 75, nomG, {taille: 16, ancre: "start"}), ...parts, moA(x + 2, x + 254, 96), moT(x + 128, 134, total)],
+    `Une barre, ${nomP}. Dessous, ${k} fois la même barre, ${nomG}.`);
+  }
+  // `k` parts égales ; `haut` au-dessus de tout, `dans` dans chaque part (ou
+  // dans la première), `bas` sous l'accolade du bas.
+  function moParts(k, {haut, dans, premiere = false, bas = null, suite = false}, lu) {
+    const n = suite ? 4 : k;
+    const cw = 320 / n;
+    const formes = [moT(180, 18, haut), moA(22, 338, 42, true)];
+    entre(0, n - 1).forEach(i => {
+      const points = suite && i === 2;
+      formes.push(moR(20 + i * cw, 46, cw, 42, points ? "blanc" : premiere && i ? "blanc" : "bleu"));
+      if (points) formes.push(moT(20 + i * cw + cw / 2, 72, "…"));
+      // (Une part étroite : le nombre sans son unité, puis en plus petit.)
+      else if (!premiere || !i) formes.push(moT(20 + i * cw + cw / 2, 74, typeof dans === "string" && dans.length * 11 > cw - 8 ? dans.replace(/\u00a0\D+$/, "") : dans, cw < 40 || Array.isArray(dans) && String(dans[0].vu || "").length * 11 > cw - 8 ? {taille: 15} : {}));
+    });
+    if (bas) formes.push(moA(22, 338, 94), moT(180, 132, bas));
+    return moSchema(bas ? 138 : 94, formes, lu);
+  }
+
+  // ------------------------------------------------- O1 : les mots
+  const MO_MOTS = Object.freeze({
+    somme: Object.freeze({le: "La somme", de: "une addition", op: "+", calcul: (a, b) => a + b, ecrire: (a, b) => `La somme de ${f(a)} et de ${f(b)}`}),
+    difference: Object.freeze({le: "La différence", de: "une soustraction", op: "−", calcul: (a, b) => a - b, ecrire: (a, b) => `La différence entre ${f(a)} et ${f(b)}`}),
+    produit: Object.freeze({le: "Le produit", de: "une multiplication", op: "×", calcul: (a, b) => a * b, ecrire: (a, b) => `Le produit de ${f(a)} par ${f(b)}`}),
+    quotient: Object.freeze({le: "Le quotient", de: "une division", op: "÷", calcul: (a, b) => a / b, ecrire: (a, b) => `Le quotient de ${f(a)} par ${f(b)}`})
+  });
+  // (« 24 − 6 » ne se coupe jamais entre deux lignes d'une phrase.)
+  const moColle = t => fr(t).replace(/([\d)])[ \u00a0]([+−×÷])[ \u00a0](?=[\d(])/g, "$1\u00a0$2\u00a0");
+  const moDefinition = mot => `${MO_MOTS[mot].le} est le résultat d’${MO_MOTS[mot].de}`;
+  function moDessinMot(mot, a, b, r) {
+    const boite = [`${mot === "difference" ? "différence" : mot} = `, mcK(f(r), 0)];
+    if (mot === "somme") return moTotal(f(a), f(b), a, b, boite);
+    if (mot === "difference") {
+      const wb = moEntre(320 * b / a, 60, 230);
+      return moSchema(144, [moR(20, 6, 320, 42), moT(180, 34, f(a)), moR(20, 48, wb, 42, "orange"), moT(20 + wb / 2, 76, f(b)), moR(20 + wb, 48, 320 - wb, 42, "tirets"),
+        moA(22 + wb, 338, 94), moB(moEntre(20 + wb + (320 - wb) / 2, 100, 250), 126, boite)], `Deux barres, ${f(a)} et ${f(b)}. L’écart est la différence.`);
+    }
+    if (mot === "produit") {
+      // (Le rectangle quadrillé des Coffres magiques : a carreaux sur b.)
+      const c = Math.min(22, 250 / a, 130 / b);
+      const x = 194 - a * c / 2;
+      const formes = [moT(194, 18, f(a)), moA(x + 2, x + a * c - 2, 42, true), moR(x, 46, a * c, b * c)];
+      entre(1, a - 1).forEach(i => formes.push(Object.freeze({l: Object.freeze([x + i * c, 46, x + i * c, 46 + b * c])})));
+      entre(1, b - 1).forEach(i => formes.push(Object.freeze({l: Object.freeze([x, 46 + i * c, x + a * c, 46 + i * c])})));
+      formes.push(moT(x - 20, 46 + b * c / 2 + 8, f(b)), moB(194, 46 + b * c + 26, boite));
+      return moSchema(46 + b * c + 46, formes, `Un rectangle de ${f(a)} carreaux sur ${f(b)}.`, {nom: "Rectangle"});
+    }
+    const cw = 320 / b;
+    return moSchema(144, [moT(180, 18, f(a)), moA(22, 338, 42, true), ...entre(0, b - 1).map(i => moR(20 + i * cw, 46, cw, 42, i ? "blanc" : "bleu")),
+      moA(22, 18 + cw, 94), moB(Math.max(20 + cw / 2, 92), 126, boite)], `Une barre de ${f(a)} partagée en ${b} parts égales. Une part est le quotient.`, {nom: "Barre"});
+  }
+  function moMot(niveau, forme, mot, a, b) {
+    const M = MO_MOTS[mot];
+    const r = M.calcul(a, b);
+    // (Le résultat d'un autre mot, s'il n'est pas aussi le bon : la phrase dit lequel.)
+    const autres = Object.fromEntries(Object.keys(MO_MOTS).filter(k => k !== mot && (k !== "quotient" || niveau > 1)).map(k => [k, MO_MOTS[k].calcul(a, b)])
+      .filter(([, v]) => Number.isInteger(v) && v > 0 && v !== r));
+    return mcCalcul("O1", niveau, forme, `${M.ecrire(a, b)} = ${CASE}`, r, {
+      image: t3bPile([moDessinMot(mot, a, b, r)]), etapes: [], consigne: `${moDefinition(mot)}.`,
+      phrase: moColle(`Regarde : ${moDefinition(mot).replace(/^L/, "l")} : ${f(a)} ${M.op} ${f(b)} = ${f(r)}.`),
+      rappel: moColle(`${moDefinition(mot)} : ${f(a)} ${M.op} ${f(b)}.`), mot, autres: Object.freeze(autres)
+    }, {modele: a > 20 ? "un grand nombre" : "un petit nombre", rare: 0});
+  }
+  function moMotsVivier(niveau) {
+    const v = niveau === 1 ? {"mo-somme": [], "mo-diff": [], "mo-produit": []} : {"mo-quotient": [], "mo-somme": [], "mo-diff": [], "mo-produit": []};
+    if (niveau === 1) {
+      entre(8, 60).forEach(a => entre(3, 20).forEach(b => {
+        if (b >= a || a % 10 + b % 10 > 10) return;
+        v["mo-somme"].push(moMot(1, "mo-somme", "somme", a, b));
+        if ((a % 10 >= b % 10 || a <= 20) && a - b > 2) v["mo-diff"].push(moMot(1, "mo-diff", "difference", a, b));
+      }));
+      [...entre(3, 12), 20, 30].forEach(a => entre(2, 9).forEach(b => { if (b < a && (a <= 10 || b <= 4)) v["mo-produit"].push(moMot(1, "mo-produit", "produit", a, b)); }));
+      return mcVivier(v, 110, 301, ["Lasommede12etde3=□", "Ladifférenceentre12et3=□", "Leproduitde12par3=□", "Lasommede9etde2=□"]);
+    }
+    // (Au CM1, les quatre mots sur les mêmes nombres : 12 et 3 donnent 15, 9, 36 et 4.)
+    entre(2, 9).forEach(b => entre(2, 12).forEach(q => {
+      const a = b * q;
+      if (a === b * b && b < 3) return;
+      v["mo-quotient"].push(moMot(2, "mo-quotient", "quotient", a, b));
+      if (a > 30 || a * b > 120) return;
+      v["mo-somme"].push(moMot(2, "mo-somme", "somme", a, b));
+      v["mo-diff"].push(moMot(2, "mo-diff", "difference", a, b));
+      if (a <= 12 || a % 10 === 0) v["mo-produit"].push(moMot(2, "mo-produit", "produit", a, b));
+    }));
+    return mcVivier(v, 90, 311, ["Lequotientde12par3=□", "Lasommede12etde3=□", "Leproduitde12par3=□", "Ladifférenceentre12et3=□", "Lequotientde20par4=□", "Lequotientde35par5=□"]);
+  }
+
+  // O1-3 : le nom d'un calcul, celui de la DERNIÈRE opération. L'accolade
+  // montre ce qui se calcule d'abord ; le signe qui reste est entouré quand
+  // la réponse est donnée.
+  const MO_SIGNES = Object.freeze(["", "+", "−", "×", "÷"]);
+  const MO_CHOIX = Object.freeze([1, 2, 3, 4]);
+  function moNommer(forme, modele, avant, dedans, apres) {
+    const code = {"nm-somme": 1, "nm-diff": 2, "nm-produit": 3, "nm-quotient": 4}[forme];
+    const texte = `${avant ? `${avant} ` : ""}${dedans}${apres ? ` ${apres}` : ""}`;
+    const signe = MO_SIGNES[code];
+    // (« 7 + », puis « 3 × 5 » sous l'accolade : le signe à part, pour l'entourer.)
+    const bouts = [avant && mT(`${avant.slice(0, -1)}`), avant && mT(signe, {signe: true}), mT(avant ? ` ${dedans}` : dedans, {dabord: true}), apres && mT(` ${signe}`, {signe: true}), apres && mT(` ${apres.slice(2)}`)].filter(Boolean);
+    return mcCalcul("O1", 3, forme, `${texte} est ${CASE}`, code, {
+      image: t3bPile([Object.freeze({accolade: Object.freeze({morceaux: Object.freeze(bouts), dessous: "d’abord", cache: 0})})]), etapes: [],
+      consigne: "La dernière opération donne son nom au calcul.",
+      phrase: moColle(`Regarde : la dernière opération est ${signe}. Donc ${texte} est ${OPERATION_DE_CASE.noms[code]}.`),
+      rappel: moColle(`Je calcule d’abord ${dedans.replace(/[()]/g, "")}. L’opération qui reste donne son nom au calcul.`)
+    }, {modele, rare: 0}, {choix: MO_CHOIX});
+  }
+  function moNommerVivier() {
+    const v = {"nm-somme": [], "nm-diff": [], "nm-produit": [], "nm-quotient": []};
+    const pousse = (forme, ...reste) => v[forme].push(moNommer(forme, ...reste));
+    entre(2, 9).forEach(b => entre(2, 9).forEach(c => {
+      if (b === c) return;
+      const a = 2 + (b * 3 + c * 5) % 11;
+      pousse("nm-somme", "sans", `${a} +`, `${b} × ${c}`, "");
+      pousse("nm-somme", "sans", "", `${b} × ${c}`, `+ ${a}`);
+      pousse("nm-somme", "sans", `${a} +`, `${b * c} ÷ ${c}`, "");
+      if (b > c + 1) pousse("nm-somme", "avec", `${a} +`, `(${b} − ${c})`, "");
+      pousse("nm-diff", "sans", `${b * c + a} −`, `${b} × ${c}`, "");
+      if (b * c > a) pousse("nm-diff", "sans", "", `${b} × ${c}`, `− ${a}`);
+      pousse("nm-diff", "avec", `${b + c + a} −`, `(${b} + ${c})`, "");
+      pousse("nm-produit", "avec", "", `(${b} + ${c})`, `× ${a}`);
+      if (b > c + 1) pousse("nm-produit", "avec", `${a} ×`, `(${b} − ${c})`, "");
+      pousse("nm-produit", "avec", `${a} ×`, `(${b} + ${c})`, "");
+      const k = 2 + (b + c) % 4;
+      if ((b + c) % k === 0) pousse("nm-quotient", "avec", "", `(${b} + ${c})`, `÷ ${k}`);
+      pousse("nm-quotient", "avec", `${(b + c) * k} ÷`, `(${b} + ${c})`, "");
+      if (b - c > 1) pousse("nm-quotient", "avec", `${(b - c) * k} ÷`, `(${b} − ${c})`, "");
+    }));
+    // (Les exemples de la leçon, avec les mêmes trois nombres.)
+    pousse("nm-somme", "sans", "7 +", "3 × 5", "");
+    pousse("nm-produit", "avec", "", "(7 + 3)", "× 5");
+    return mcVivier(v, 60, 321, ["7+3×5est□", "20−3×5est□", "(7+3)×5est□", "24÷(2+4)est□", "20−(3+5)est□"]);
+  }
+
+  // O1-4 : une phrase à calculer. L'accolade traduit la partie qui se
+  // calcule d'abord ; dessous, le calcul écrit.
+  function moPhrase(forme, modele, debut, partie, calcule, ligne, reponse) {
+    return mcCalcul("O1", 4, forme, `${debut} ${partie} = ${CASE}`, reponse, {
+      image: t3bPile([Object.freeze({accolade: Object.freeze({morceaux: Object.freeze([mT(partie.replace(/^du /, "le "), {dabord: true})]), dessous: calcule, taille: 20})}), bL([mT(`${ligne} = `), mcK(f(reponse), 0)], "bleu")]), etapes: [],
+      consigne: "J’écris d’abord le calcul.", phrase: fr(`Regarde : ${partie.replace(/^du /, "le ")}, c’est ${calcule}. Donc ${ligne} = ${f(reponse)}.`),
+      rappel: moColle(forme === "ph-sans" ? `${majuscule(partie.replace(/^du /, "le "))}, c’est ${calcule}. Je le calcule d’abord.` : `${majuscule(partie)}, c’est ${calcule} : je l’écris entre parenthèses.`)
+    }, {modele, rare: 0});
+  }
+  function moPhrasesVivier() {
+    const v = {"ph-sans": [], "ph-fois": [], "ph-div": []};
+    entre(2, 9).forEach(b => entre(2, 9).forEach(c => {
+      if (b === c || b * c > 45) return;
+      const a = 3 + (b * 5 + c * 3) % 18;
+      const k = 2 + (b * 2 + c) % 8;
+      v["ph-sans"].push(moPhrase("ph-sans", "un produit", `La somme de ${a} et`, `du produit de ${b} par ${c}`, `${b} × ${c}`, `${a} + ${b} × ${c}`, a + b * c));
+      v["ph-sans"].push(moPhrase("ph-sans", "un produit", `La différence entre ${b * c + a} et`, `le produit de ${b} par ${c}`, `${b} × ${c}`, `${b * c + a} − ${b} × ${c}`, a));
+      v["ph-sans"].push(moPhrase("ph-sans", "un quotient", `La somme de ${a} et`, `du quotient de ${b * c} par ${c}`, `${b * c} ÷ ${c}`, `${a} + ${b * c} ÷ ${c}`, a + b));
+      if (b < c && k * (b + c) <= 90) v["ph-fois"].push(moPhrase("ph-fois", "une somme", `Le produit de ${k} par`, `la somme de ${b} et de ${c}`, `${b} + ${c}`, `${k} × (${b} + ${c})`, k * (b + c)));
+      if (b > c + 1) v["ph-fois"].push(moPhrase("ph-fois", "une différence", `Le produit de ${k} par`, `la différence entre ${b} et ${c}`, `${b} − ${c}`, `${k} × (${b} − ${c})`, k * (b - c)));
+      if (b < c && k * (b + c) <= 99) v["ph-div"].push(moPhrase("ph-div", "une somme", `Le quotient de ${k * (b + c)} par`, `la somme de ${b} et de ${c}`, `${b} + ${c}`, `${k * (b + c)} ÷ (${b} + ${c})`, k));
+      if (b > c + 1) v["ph-div"].push(moPhrase("ph-div", "une différence", `Le quotient de ${k * (b - c)} par`, `la différence entre ${b} et ${c}`, `${b} − ${c}`, `${k * (b - c)} ÷ (${b} − ${c})`, k));
+    }));
+    return mcVivier(v, 90, 331, []);
+  }
+
+  // ------------------------------------------------- O2 : choisir l'opération
+  // Les SITUATIONS : une ligne par petit problème, avec son numéro FIXE (le
+  // carnet d'erreurs garde « P12;24;6 » : jamais un numéro réutilisé, jamais
+  // un énoncé changé de sens). `{a}`, le plus grand des deux nombres ; `{b}`,
+  // l'autre. `barre` : la sorte de schéma, et les noms écrits à côté.
+  // `piege` : le mot de l'énoncé fait penser à l'autre opération (« perd »,
+  // « de plus que », « fois plus »).
+  const MO_SITUATIONS = Object.freeze([
+    // --- CE2 : réunir ou enlever, comparer, des paquets égaux
+    [1, 1, "pb-reunir", "+", 0, "Dans la classe, il y a {a} filles et {b} garçons. Combien d’élèves ?", "élèves", ["total"], "Je connais les deux parties. Je cherche le total.", [[14, 12], [15, 10], [13, 11], [16, 8], [12, 9]]],
+    [2, 1, "pb-reunir", "+", 0, "Je monte {a} marches, puis encore {b}. Combien de marches en tout ?", "marches", ["total"], "Je connais les deux parties. Je cherche le total.", [[30, 10], [24, 12], [40, 15], [18, 6], [20, 8]]],
+    [3, 1, "pb-reunir", "+", 1, "Je perds {b} billes. Il m’en reste {a}. Combien de billes avais-je avant ?", "billes", ["total"], "Avant, j’avais les billes perdues et celles qui restent.", [[18, 3], [20, 5], [16, 4], [24, 6], [30, 10]]],
+    [4, 1, "pb-reunir", "+", 1, "{a} personnes montent dans le bus. {b} restent à l’arrêt. Combien de personnes attendaient ?", "personnes", ["total"], "Avant, tout le monde attendait.", [[24, 4], [15, 5], [21, 3], [12, 6], [18, 9]]],
+    [5, 1, "pb-reunir", "−", 0, "Il y avait {a} œufs. {b} sont cassés. Combien d’œufs entiers reste-t-il ?", "œufs", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[30, 6], [12, 2], [24, 4], [18, 3], [36, 6]]],
+    [6, 1, "pb-reunir", "−", 0, "Il y a {a} élèves. {b} mangent à la cantine. Combien d’élèves n’y mangent pas ?", "élèves", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[24, 12], [28, 14], [25, 5], [26, 13], [27, 9]]],
+    [7, 1, "pb-reunir", "−", 1, "J’ai gagné {b} images. J’en ai maintenant {a}. Combien d’images avais-je avant ?", "images", ["reste"], "Avant, j’en avais moins que maintenant.", [[20, 5], [32, 8], [28, 4], [45, 9], [50, 10]]],
+    [8, 1, "pb-reunir", "−", 0, "Mon livre a {a} pages. J’en ai lu {b}. Combien de pages me reste-t-il à lire ?", "pages", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[40, 10], [60, 20], [80, 40], [48, 6], [96, 32]]],
+    [9, 1, "pb-comparer", "+", 0, "Léo a {a} billes. Zoé en a {b} de plus que lui. Combien de billes a Zoé ?", "billes", ["grand", "Zoé", "Léo"], "C’est Zoé qui en a le plus.", [[24, 6], [18, 3], [30, 5], [15, 5], [20, 4]]],
+    [10, 1, "pb-comparer", "+", 1, "Un ballon coûte {a} €. C’est {b} € de moins qu’un jeu. Combien coûte le jeu ?", "€", ["grand", "jeu", "ballon"], "C’est le jeu qui coûte le plus cher.", [[15, 5], [12, 3], [18, 6], [16, 4], [20, 10]]],
+    [11, 1, "pb-comparer", "−", 1, "Léo a {a} billes. Il en a {b} de plus que Zoé. Combien de billes a Zoé ?", "billes", ["petit", "Léo", "Zoé"], "C’est Léo qui en a le plus : Zoé en a moins.", [[24, 6], [18, 3], [30, 5], [15, 5], [20, 4]]],
+    [12, 1, "pb-comparer", "−", 0, "Un cahier a {a} pages. Un carnet a {b} pages de moins. Combien de pages a le carnet ?", "pages", ["petit", "cahier", "carnet"], "C’est le carnet qui a le moins de pages.", [[60, 20], [48, 16], [90, 30], [96, 48], [80, 20]]],
+    [13, 1, "pb-comparer", "−", 0, "Papa a {a} ans. J’ai {b} ans. Combien d’années avons-nous de différence ?", "ans", ["ecart", "Papa", "moi"], "Je cherche l’écart entre les deux âges.", [[36, 9], [40, 8], [32, 8], [45, 9], [42, 7]]],
+    [14, 1, "pb-comparer", "−", 0, "La tour rouge a {a} cubes. La bleue en a {b}. Combien de cubes manque-t-il à la bleue pour être aussi haute ?", "cubes", ["ecart", "rouge", "bleue"], "Je cherche l’écart entre les deux tours.", [[18, 6], [20, 10], [16, 8], [15, 5], [12, 4]]],
+    [15, 1, "pb-paquets", "×", 0, "Dans la salle, il y a {b} rangées de {a} chaises. Combien de chaises en tout ?", "chaises", ["paquets"], "Chaque rangée a le même nombre de chaises.", [[20, 4], [10, 5], [12, 3], [15, 3], [12, 6]]],
+    [16, 1, "pb-paquets", "×", 0, "Un livre coûte {a} €. J’en achète {b}. Combien vais-je payer ?", "€", ["paquets"], "Je paie plusieurs fois le même prix.", [[12, 3], [10, 5], [8, 4], [15, 3], [9, 3]]],
+    [17, 1, "pb-paquets", "×", 0, "Je cours {a} minutes par jour, pendant {b} jours. Combien de minutes en tout ?", "minutes", ["paquets"], "Chaque jour, je cours le même temps.", [[15, 5], [20, 4], [30, 3], [10, 5], [12, 6]]],
+    [18, 1, "pb-paquets", "×", 0, "Une boîte contient {a} crayons. J’ouvre {b} boîtes pleines. Combien de crayons en tout ?", "crayons", ["paquets"], "Chaque boîte contient le même nombre de crayons.", [[10, 2], [12, 4], [24, 2], [6, 3], [18, 3]]],
+    [19, 1, "pb-paquets", "×", 0, "{b} amis ont chacun {a} cartes. Combien de cartes ont-ils à eux tous ?", "cartes", ["paquets"], "Chaque ami a le même nombre de cartes.", [[8, 4], [10, 5], [6, 3], [20, 4], [30, 3]]],
+    [20, 1, "pb-partage", "÷", 0, "J’ai {a} œufs. Je les range par {b}. Combien de boîtes vais-je remplir ?", "boîtes", ["combien", "œufs"], "Je cherche combien de fois {b} dans {a}.", [[30, 6], [24, 6], [36, 6], [40, 10], [48, 12]]],
+    [21, 1, "pb-partage", "÷", 0, "{b} enfants se partagent {a} bonbons en parts égales. Combien de bonbons pour chacun ?", "bonbons", ["partage"], "Je partage en {b} parts égales.", [[20, 5], [24, 4], [18, 3], [30, 5], [28, 4]]],
+    [22, 1, "pb-partage", "÷", 0, "{b} places de cinéma coûtent {a} €. Combien coûte une place ?", "€", ["partage"], "Je partage le prix en {b} parts égales.", [[18, 3], [24, 4], [30, 5], [21, 3], [32, 4]]],
+    [23, 1, "pb-partage", "÷", 0, "Je coupe un ruban de {a} cm en morceaux de {b} cm. Combien de morceaux ?", "morceaux", ["combien", "cm"], "Je cherche combien de fois {b} dans {a}.", [[40, 8], [60, 10], [45, 5], [50, 5], [36, 4]]],
+    [24, 1, "pb-partage", "÷", 0, "Mon livre a {a} pages. J’en lis {b} par jour. En combien de jours vais-je le finir ?", "jours", ["combien", "pages"], "Je cherche combien de fois {b} dans {a}.", [[50, 10], [80, 10], [100, 20], [48, 8], [45, 9]]],
+    // --- CM1 : fois plus, fois moins, de plus, de moins
+    [25, 2, "pb-foisplus", "×", 0, "Un livre coûte {a} €. Un jeu coûte {b} fois plus cher. Combien coûte le jeu ?", "€", ["fois", "livre", "jeu"], "C’est le jeu qui coûte le plus cher.", [[12, 3], [10, 2], [8, 4], [15, 3], [10, 5]]],
+    [26, 2, "pb-foisplus", "×", 0, "Léo a {a} billes. Zoé en a {b} fois plus. Combien de billes a Zoé ?", "billes", ["fois", "Léo", "Zoé"], "C’est Zoé qui en a le plus.", [[10, 2], [12, 3], [20, 4], [15, 5], [30, 3]]],
+    [27, 2, "pb-foisplus", "×", 0, "Le chat pèse {a} kg. Le chien pèse {b} fois plus. Combien pèse le chien ?", "kg", ["fois", "chat", "chien"], "C’est le chien qui pèse le plus.", [[4, 2], [6, 3], [6, 2], [8, 4], [5, 4]]],
+    [28, 2, "pb-foisplus", "÷", 1, "Un jeu coûte {a} €. C’est {b} fois plus cher qu’un livre. Combien coûte le livre ?", "€", ["part", "livre", "jeu"], "C’est le livre qui coûte le moins cher.", [[36, 3], [20, 2], [32, 4], [45, 3], [50, 5]]],
+    [29, 2, "pb-foisplus", "÷", 1, "Léo a {a} billes. C’est {b} fois plus que Zoé. Combien de billes a Zoé ?", "billes", ["part", "Zoé", "Léo"], "C’est Zoé qui en a le moins.", [[20, 2], [36, 3], [40, 4], [30, 5], [24, 2]]],
+    [30, 2, "pb-foisplus", "÷", 1, "Le grand arbre mesure {a} m. C’est {b} fois plus que le petit. Combien mesure le petit arbre ?", "m", ["part", "petit", "grand"], "Le petit arbre mesure moins.", [[12, 4], [9, 3], [16, 2], [15, 5], [18, 3]]],
+    [31, 2, "pb-foismoins", "÷", 0, "Zoé a {a} cartes. Léo en a {b} fois moins. Combien de cartes a Léo ?", "cartes", ["part", "Léo", "Zoé"], "C’est Léo qui en a le moins.", [[30, 3], [40, 2], [36, 4], [50, 5], [60, 10]]],
+    [32, 2, "pb-foismoins", "÷", 0, "Un vélo coûte {a} €. Un casque coûte {b} fois moins cher. Combien coûte le casque ?", "€", ["part", "casque", "vélo"], "C’est le casque qui coûte le moins cher.", [[100, 5], [80, 4], [150, 10], [120, 4], [90, 3]]],
+    [33, 2, "pb-foismoins", "÷", 0, "Le grand bassin mesure {a} m. Le petit est {b} fois moins long. Combien mesure le petit bassin ?", "m", ["part", "petit", "grand"], "Le petit bassin mesure moins.", [[50, 2], [25, 5], [30, 3], [50, 5], [24, 2]]],
+    [34, 2, "pb-foismoins", "×", 1, "Un casque coûte {a} €. C’est {b} fois moins cher qu’un vélo. Combien coûte le vélo ?", "€", ["fois", "casque", "vélo"], "C’est le vélo qui coûte le plus cher.", [[20, 5], [30, 3], [20, 4], [15, 5], [40, 2]]],
+    [35, 2, "pb-foismoins", "×", 1, "Léo a {a} cartes. C’est {b} fois moins que Zoé. Combien de cartes a Zoé ?", "cartes", ["fois", "Léo", "Zoé"], "C’est Zoé qui en a le plus.", [[16, 2], [12, 3], [20, 4], [10, 5], [30, 2]]],
+    [36, 2, "pb-foismoins", "×", 1, "Le seau contient {a} L. C’est {b} fois moins que le tonneau. Combien contient le tonneau ?", "L", ["fois", "seau", "tonneau"], "C’est le tonneau qui contient le plus.", [[10, 5], [8, 4], [12, 3], [10, 2], [15, 3]]],
+    [37, 2, "pb-deplus", "+", 0, "Léo a {a} billes. Zoé en a {b} de plus que lui. Combien de billes a Zoé ?", "billes", ["grand", "Zoé", "Léo"], "C’est Zoé qui en a le plus.", [[30, 10], [20, 2], [12, 3], [40, 10], [18, 3]]],
+    [38, 2, "pb-deplus", "+", 0, "Le matin, il fait {a} degrés. À midi, il fait {b} degrés de plus. Quelle est la température à midi ?", "degrés", ["grand", "midi", "matin"], "Il fait plus chaud à midi.", [[20, 5], [18, 6], [24, 3], [16, 4], [22, 2]]],
+    [39, 2, "pb-deplus", "−", 1, "Un jeu coûte {a} €. C’est {b} € de plus qu’un livre. Combien coûte le livre ?", "€", ["petit", "jeu", "livre"], "C’est le livre qui coûte le moins cher.", [[30, 10], [24, 3], [20, 2], [36, 12], [25, 5]]],
+    [40, 2, "pb-deplus", "−", 1, "Le jour, il fait {a} degrés. C’est {b} degrés de plus que la nuit. Quelle est la température la nuit ?", "degrés", ["petit", "jour", "nuit"], "Il fait moins chaud la nuit.", [[24, 4], [30, 10], [20, 5], [27, 3], [18, 2]]],
+    [41, 2, "pb-demoins", "−", 0, "Zoé a {a} cartes. Léo en a {b} de moins qu’elle. Combien de cartes a Léo ?", "cartes", ["petit", "Zoé", "Léo"], "C’est Léo qui en a le moins.", [[30, 3], [40, 10], [20, 2], [36, 3], [50, 10]]],
+    [42, 2, "pb-demoins", "−", 0, "Ma sœur a {a} ans. J’ai {b} ans de moins qu’elle. Quel âge ai-je ?", "ans", ["petit", "sœur", "moi"], "Je suis plus jeune que ma sœur.", [[12, 2], [15, 5], [18, 6], [14, 2], [12, 3]]],
+    [43, 2, "pb-demoins", "+", 1, "Un livre coûte {a} €. C’est {b} € de moins qu’un jeu. Combien coûte le jeu ?", "€", ["grand", "jeu", "livre"], "C’est le jeu qui coûte le plus cher.", [[20, 10], [15, 3], [18, 2], [12, 4], [25, 5]]],
+    [44, 2, "pb-demoins", "+", 1, "J’ai {a} ans. C’est {b} ans de moins que ma sœur. Quel âge a ma sœur ?", "ans", ["grand", "sœur", "moi"], "Ma sœur est plus âgée que moi.", [[9, 3], [10, 2], [8, 4], [12, 6], [10, 5]]],
+    // --- 5e : les mêmes choix avec des nombres décimaux
+    [45, 3, "pb-ajouter", "+", 0, "Je cours {a} km, puis {b} km. Quelle distance ai-je parcourue en tout ?", "km", ["total"], "Je connais les deux parties. Je cherche le total.", [[2.5, 1.8], [4.2, 0.9], [3.6, 2.4], [5.5, 1.5]]],
+    [46, 3, "pb-ajouter", "+", 0, "Mon sac pèse {a} kg. J’y mets un livre de {b} kg. Combien pèse-t-il maintenant ?", "kg", ["total"], "Je connais les deux parties. Je cherche le total.", [[3.4, 0.7], [2.8, 0.5], [4.5, 1.2], [5.1, 0.6]]],
+    [47, 3, "pb-ajouter", "+", 1, "Je dépense {b} €. Il me reste {a} €. Combien avais-je avant ?", "€", ["total"], "Avant, j’avais l’argent dépensé et celui qui reste.", [[5.7, 4.3], [12.5, 7.5], [8.2, 1.8], [15.5, 4.5]]],
+    [48, 3, "pb-ajouter", "+", 1, "Léa saute {a} m. C’est {b} m de moins que Tom. Quelle longueur saute Tom ?", "m", ["grand", "Tom", "Léa"], "C’est Tom qui saute le plus loin.", [[3.2, 0.4], [2.9, 0.3], [3.5, 0.25], [2.8, 0.6]]],
+    [49, 3, "pb-enlever", "−", 0, "La course fait {a} m. J’ai déjà couru {b} m. Combien me reste-t-il à courir ?", "m", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[42195, 38053], [10000, 6500], [21100, 15800], [5000, 1250]]],
+    [50, 3, "pb-enlever", "−", 0, "Le sac plein pèse {a} kg. Le sac vide pèse {b} kg. Combien pèse ce qu’il contient ?", "kg", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[5.2, 0.8], [3.5, 0.5], [6.4, 1.2], [4.1, 0.6]]],
+    [51, 3, "pb-enlever", "−", 1, "Tom saute {a} m. C’est {b} m de plus que Léa. Quelle longueur saute Léa ?", "m", ["petit", "Tom", "Léa"], "C’est Léa qui saute le moins loin.", [[3.6, 0.4], [3.2, 0.3], [4.1, 0.6], [3.75, 0.25]]],
+    [52, 3, "pb-enlever", "−", 0, "J’avais {a} €. Il me reste {b} €. Combien ai-je dépensé ?", "€", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[12, 7.5], [20, 13.5], [10, 6.8], [50, 32.5]]],
+    [53, 3, "pb-enlever", "−", 0, "Une bouteille contient {a} L. J’en verse {b} L. Combien de litres reste-t-il ?", "L", ["reste"], "Je connais le total et une partie. Je cherche l’autre partie.", [[1.5, 0.4], [2, 0.75], [1.25, 0.5], [5, 1.5]]],
+    [54, 3, "pb-prix", "×", 1, "1 kg de mangues coûte {a} €. J’en achète {b} kg. Combien vais-je payer ?", "€", ["unite", "kg", "€"], "Je connais le prix de 1 kg. Je cherche le prix de {b} kg.", [[7, 0.5], [6, 0.5], [5, 0.4], [8, 0.25]]],
+    [55, 3, "pb-prix", "×", 0, "Un tour de piste fait {b} km. Je fais {a} tours. Quelle distance en tout ?", "km", ["parts"], "Chaque tour a la même longueur.", [[5, 0.4], [6, 0.25], [4, 0.2], [3, 0.4]]],
+    [56, 3, "pb-prix", "×", 0, "L’essence coûte {b} € le litre. J’en mets {a} L. Combien vais-je payer ?", "€", ["litres"], "Je paie {a} fois le prix de 1 L.", [[20, 1.5], [30, 1.8], [10, 1.75], [40, 1.6]]],
+    [57, 3, "pb-prix", "×", 1, "1 m de tissu coûte {a} €. J’en achète {b} m. Combien vais-je payer ?", "€", ["unite", "m", "€"], "Je connais le prix de 1 m. Je cherche le prix de {b} m.", [[8, 0.25], [12, 0.5], [6, 1.5], [10, 0.8]]],
+    [58, 3, "pb-prix", "×", 0, "Un carton pèse {b} kg. Combien pèsent {a} cartons ?", "kg", ["parts"], "Chaque carton a la même masse.", [[4, 2.5], [3, 1.5], [6, 0.5], [5, 1.2]]],
+    [59, 3, "pb-division", "÷", 0, "J’ai payé {a} € d’essence, à {b} € le litre. Combien de litres ai-je mis ?", "L", ["combien", "€"], "Je cherche combien de fois {b} dans {a}.", [[30, 1.5], [36, 1.8], [35, 1.75], [48, 1.6]]],
+    [60, 3, "pb-division", "÷", 0, "Un ruban de {a} m est coupé en {b} morceaux égaux. Combien mesure un morceau ?", "m", ["partage"], "Je partage la longueur en {b} parts égales.", [[4.5, 3], [6.4, 4], [7.5, 5], [2.4, 2]]],
+    [61, 3, "pb-division", "÷", 1, "{b} kg de fraises coûte {a} €. Combien coûte 1 kg ?", "€", ["retour1", "kg", "€"], "Je connais le prix de {b} kg. Je cherche le prix de 1 kg.", [[4, 0.5], [3, 0.5], [2, 0.25], [6, 0.5]]],
+    [62, 3, "pb-division", "÷", 0, "Je verse {a} L de jus dans des verres de {b} L. Combien de verres vais-je remplir ?", "verres", ["combien", "L"], "Je cherche combien de fois {b} dans {a}.", [[1.5, 0.25], [2, 0.25], [1, 0.2], [3, 0.5]]],
+    [63, 3, "pb-division", "÷", 0, "{b} stylos pareils coûtent {a} €. Combien coûte un stylo ?", "€", ["partage"], "Je partage le prix en {b} parts égales.", [[6, 4], [7.5, 3], [4.8, 4], [12.5, 5]]]
+  ].map(([n, niveau, forme, op, piege, enonce, unite, barre, rappel, nombres]) => Object.freeze({n, niveau, forme, op, piege: Boolean(piege), enonce, unite, barre, rappel, nombres})));
+  const moSituation = n => MO_SITUATIONS.find(s => s.n === n) || null;
+  // (Un prix qui n'est pas entier s'écrit avec ses centimes : « 4,30 € »,
+  // dans l'énoncé, sur les boutons et dans le schéma.)
+  const moPrix = v => (Number.isInteger(v) ? f(v) : mcFixe(v, 2));
+  const moEcrit = (s, k, v) => (s.enonce.includes(`{${k}} €`) ? moPrix(v) : f(v));
+  const moRemplir = (s, t, a, b) => t.replace(/\{a\}/g, moEcrit(s, "a", a)).replace(/\{b\}/g, moEcrit(s, "b", b));
+  // (« 0,75 L », « 5 € » : un nombre ne quitte pas son unité.)
+  const moEnonce = (s, a, b) => moRemplir(s, s.enonce.replace(/(\{[ab]\}|\d) (?=(?:km|kg|cm|m|L|€)(?![a-zà-ÿ]))/gu, "$1\u00a0"), a, b);
+  const MO_CALCULS = Object.freeze({"+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b});
+  // (« 24 billes », « 12 € » ; un seul : « 1 billes » n'existe pas dans la table.)
+  const moAvec = (v, unite) => `${unite === "€" ? moPrix(v) : f(v)}\u00a0${unite}`;
+  function moBarre(s, a, b, r) {
+    const [ea, eb] = [moEcrit(s, "a", a), moEcrit(s, "b", b)];
+    const [sorte, n1, n2] = s.barre;
+    const u = ["€", "m", "km", "kg", "L", "cm"].includes(s.unite) ? v => moAvec(v, s.unite) : f;
+    const cherche = [mcK(u(r), 0)];
+    if (sorte === "total") return moTotal(u(a), u(b), a, b, cherche);
+    if (sorte === "reste") return moReste(u(a), u(b), a, b, cherche);
+    if (sorte === "grand") return moEcart([n1, n2], {grand: cherche, petit: u(a), ecart: u(b)}, "grand", a / (a + b));
+    if (sorte === "petit") return moEcart([n1, n2], {grand: u(a), petit: cherche, ecart: u(b)}, "petit", (a - b) / a);
+    if (sorte === "ecart") return moEcart([n1, n2], {grand: u(a), petit: u(b), ecart: cherche}, "ecart", b / a);
+    if (sorte === "fois") return moFois([n1, n2], b, u(a), cherche);
+    if (sorte === "part") return moFois([n1, n2], b, cherche, u(a));
+    // Des parts égales : le total cherché, une part cherchée, ou combien de parts.
+    if (sorte === "paquets") return moParts(b, {haut: cherche, dans: n1 ? moAvec(a, n1) : u(a)}, `${b} parts égales de ${f(a)}. On cherche le total.`);
+    if (sorte === "parts") return moParts(a, {haut: cherche, dans: n1 ? moAvec(b, n1) : u(b)}, `${a} parts égales de ${f(b)}. On cherche le total.`);
+    if (sorte === "litres") return moParts(4, {haut: cherche, dans: u(b), suite: true, bas: `${f(a)} fois`}, `${f(a)} parts égales de ${f(b)}. On cherche le total.`);
+    if (sorte === "partage") return moParts(b, {haut: n1 ? moAvec(a, n1) : u(a), dans: cherche, premiere: true}, `${f(a)} partagé en ${b} parts égales. On cherche une part.`);
+    if (sorte === "combien") return moParts(4, {haut: moAvec(a, n1), dans: eb, suite: true, bas: [mcK(f(r), 0), " fois"]}, `Des parts de ${eb} dans ${ea}. On cherche combien.`);
+    // Le prix (ou la longueur) de 1, et de 0,5 ou de 1,5 : deux barres.
+    // « unite » : 1 est connu ; « retour1 » : 1 est cherché.
+    const L = 300;
+    const un = b > 1 ? L / b : L;
+    const autre = b > 1 ? L : L * b;
+    const prix = (x, w, texte) => moT(30 + (w < 90 ? w + 40 : w / 2), x, texte);
+    return moSchema(112, [moT(30, 14, `1 ${n1}`, {taille: 15, ancre: "start"}), moR(30, 20, un, 34), prix(44, un, sorte === "unite" ? moAvec(a, n2) : cherche),
+      moT(30, 70, `${f(b)} ${n1}`, {taille: 15, ancre: "start"}), moR(30, 76, autre, 34, "orange"), prix(100, autre, sorte === "unite" ? cherche : moAvec(a, n2))],
+    `Deux barres, 1 ${n1} et ${f(b)} ${n1}. On cherche le prix ${sorte === "unite" ? `de ${f(b)}` : "de 1"} ${n1}.`);
+  }
+  function moProbleme(s, a, b) {
+    const r = t3N(MO_CALCULS[s.op](a, b));
+    const code = MO_SIGNES.indexOf(s.op);
+    const rappel = moRemplir(s, s.rappel, a, b);
+    const calcul = `${moEcrit(s, "a", a)} ${s.op} ${moEcrit(s, "b", b)}`;
+    const c = mcCalcul("O2", s.niveau, s.forme, `${moEnonce(s, a, b)} ${CASE}`, code, {
+      image: t3bPile([moBarre(s, a, b, r)].map(z => Object.freeze({schema: Object.freeze(Object.assign({}, z.schema, {choix: true}))}))), etapes: [], consigne: rappel, phrase: moColle(`${rappel} ${calcul} = ${moAvec(r, s.unite)}.`),
+      rappel: fr(rappel), situation: s.n, piege: s.piege, a, b, op: s.op, resultat: r, unite: s.unite, calcul
+    }, {modele: s.niveau === 1 ? s.op : `${s.op}${s.piege ? " à l’envers" : ""}`, rare: 0, paire: `P${s.n}`}, {choix: MO_CHOIX});
+    // (La clé : le numéro de la situation et ses nombres, pas la phrase.)
+    return Object.freeze(Object.assign({}, c, {cle: `O2-${s.niveau}-P${s.n}q${String(a).replace(".", "v")}q${String(b).replace(".", "v")}`}));
+  }
+  function moProblemesVivier(niveau) {
+    const v = {};
+    MO_SITUATIONS.filter(s => s.niveau === niveau).forEach(s => s.nombres.forEach(([a, b]) => (v[s.forme] = v[s.forme] || []).push(moProbleme(s, a, b))));
+    return t3bVivier(v);
+  }
+  // Un énoncé retrouvé d'après son texte : sa situation et ses deux nombres.
+  // (La page, le carnet et le tableau du professeur n'ont que le texte.)
+  const MO_MOTIFS = MO_SITUATIONS.map(s => {
+    const nombre = "(\\d[\\d\\u00a0\\u202f]*(?:,\\d+)?)";
+    const ordre = [...s.enonce.matchAll(/\{([ab])\}/g)].map(m => m[1]);
+    const motif = mcNbsp(s.enonce).replace(/[\s\u00a0]+/g, " ").replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[ab]\}/g, nombre);
+    return Object.freeze({s, ordre, motif: new RegExp(`^${motif}(?: [□?])?$`, "u")});
+  });
+  const moNombre = t => Number(String(t).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+  const MO_LUS = new Map();
+  function moLire(texte) {
+    const t = String(texte == null ? "" : texte);
+    // (Tous les énoncés de O2 finissent par une question : rien d'autre n'est cherché.)
+    if (!/ ?\?( [□?])?$/u.test(t.replace(/\u00a0/g, " ")) || t.length < 30) return null;
+    if (MO_LUS.has(t)) return MO_LUS.get(t);
+    const net = t.replace(/(\d)[\u00a0\u202f](?=\d{3})/g, "$1\u202f").replace(/[ \u00a0]+/g, " ");
+    let lu = null;
+    for (const {s, ordre, motif} of MO_MOTIFS) {
+      const m = motif.exec(net);
+      if (!m) continue;
+      const valeurs = {};
+      ordre.forEach((k, i) => { valeurs[k] = moNombre(m[i + 1]); });
+      lu = Object.freeze({n: s.n, a: valeurs.a, b: valeurs.b, op: s.op, unite: s.unite, resultat: t3N(MO_CALCULS[s.op](valeurs.a, valeurs.b)), ecrits: Object.freeze([moEcrit(s, "a", valeurs.a), moEcrit(s, "b", valeurs.b)])});
+      break;
+    }
+    if (MO_LUS.size > 2000) MO_LUS.clear();
+    MO_LUS.set(t, lu);
+    return lu;
+  }
+  // Le carnet d'erreurs garde le numéro et les nombres, « P12;24;6 ».
+  const problemeCourt = texte => { const lu = moLire(texte); return lu ? `P${lu.n};${formaterNombre(lu.a)};${formaterNombre(lu.b)}` : null; };
+  function problemeEntier(court) {
+    const m = /^P(\d+);([^;]+);([^;]+)$/.exec(String(court));
+    const s = m && moSituation(Number(m[1]));
+    return s ? mcNbsp(`${moEnonce(s, moNombre(m[2]), moNombre(m[3]))} ${CASE}`) : null;
+  }
+
+  // ------------------------------------------------- les étoiles
+  const MO_VIVIERS = paresseux({
+    "O1-1": () => moMotsVivier(1), "O1-2": () => moMotsVivier(2), "O1-3": () => moNommerVivier(), "O1-4": () => moPhrasesVivier(),
+    "O2-1": () => moProblemesVivier(1), "O2-2": () => moProblemesVivier(2), "O2-3": () => moProblemesVivier(3)
+  });
+  const MO_FORMES = Object.freeze(["mo-somme", "mo-diff", "mo-produit", "mo-quotient", "nm-somme", "nm-diff", "nm-produit", "nm-quotient", "ph-sans", "ph-fois", "ph-div",
+    "pb-reunir", "pb-comparer", "pb-paquets", "pb-partage", "pb-foisplus", "pb-foismoins", "pb-deplus", "pb-demoins", "pb-ajouter", "pb-enlever", "pb-prix", "pb-division"]);
+  const moDifficulte = calcul => MO_FORMES.indexOf(calcul.forme) * 1000 + (calcul.px.piege ? 500 : 0) + Math.min(499, Math.round(Math.abs(Number(calcul.reponse) || 0)));
+  // Le mot (ou l'opération) confondu, dit dans la phrase après une erreur :
+  // « 18, c'est le produit. »
+  function motConfondu(calcul, reponse) {
+    const autres = calcul && calcul.px && calcul.px.autres;
+    const trouve = autres && Object.entries(autres).find(([, v]) => memeNombre(v, reponse));
+    return trouve ? fr(`${f(trouve[1])}, c’est ${MO_MOTS[trouve[0]].le.replace(/^L/, "l")}.`) : "";
+  }
+  const MO_ERREURS = Object.freeze({
+    O1: Object.freeze([Object.freeze({
+      c: 1, nom: "un mot pris pour un autre", gras: 0,
+      test: sauf((calcul, reponse) => Boolean(motConfondu(calcul, reponse))),
+      retour: (calcul, reponse) => fr(`${motConfondu(calcul, reponse)} ${calcul.px.rappel}`)
+    })]),
+    O2: Object.freeze([Object.freeze({
+      c: 1, nom: "le mot de l’énoncé suivi sans lire la suite", gras: 0,
+      test: sauf(calcul => calcul.px.piege),
+      retour: calcul => calcul.px.rappel
+    })])
+  });
+  const moFiche = (id, nom, exemple) => ({
+    id, nom, exemple, famille: id.charAt(0), construit: true, aide_entraine: "t3-pile",
+    erreurs: MO_ERREURS[id], image: pxImage, aide: mcAide, phrase: pxPhrase, manipulation: () => null, difficulte: moDifficulte
+  });
+  const O1 = moFiche("O1", "Les mots des opérations", "La somme de 12 et de 3");
+  const O2 = moFiche("O2", "Choisir l’opération", "24 + 6 ou 24 − 6 ?");
+  function moDe(cle, texte) {
+    const propre = t => String(t).replace(/[\s\u00a0\u202f]/g, "");
+    const trouve = Object.values(MO_VIVIERS[cle]).flat().find(c => propre(c.texte).startsWith(propre(texte)));
+    if (!trouve) throw new Error(`${cle} : ${texte}`);
+    return trouve;
+  }
+  const moNiveau = ({cle, fiche, n, nom, palier, parts, imposes, montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
+    n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: "P",
+    composer: vivierNiveau(() => MO_VIVIERS[cle], parts),
+    imposes: () => imposes.map(t => moDe(cle, t)),
+    apprends: () => {
+      const represente = pourApprendre(moDe(cle, montre));
+      const apprends = apprendsRecette({fiche, recette: recetteMc, represente, ecris: pourApprendre(moDe(cle, ecris)), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)});
+      return represente.choix ? Object.freeze(Object.assign({}, apprends, {represente: Object.freeze(Object.assign({}, apprends.represente, {choix: represente.choix}))})) : apprends;
+    }
+  }, virgule ? {virgule: true} : {});
+  O1.niveaux = [moNiveau({
+    cle: "O1-1", fiche: O1, n: 1, nom: "Somme, différence, produit", palier: 3, parts: [1, 1, 1],
+    imposes: ["La différence entre 12 et 3"],
+    montre: "La somme de 12 et de 3", ecris: "Le produit de 12 par 3",
+    consigne: "La somme est le résultat d’une addition.",
+    bilan: "La somme est le résultat d’une addition. La différence est le résultat d’une soustraction. Le produit est le résultat d’une multiplication."
+  }), moNiveau({
+    cle: "O1-2", fiche: O1, n: 2, nom: "Quotient, et les quatre mots", palier: 4, parts: [1, 1, 1, 1],
+    imposes: ["Le quotient de 20 par 4"],
+    montre: "Le quotient de 12 par 3", ecris: "Le produit de 12 par 3",
+    consigne: "Le quotient est le résultat d’une division.",
+    bilan: "Le quotient est le résultat d’une division. La somme : une addition. La différence : une soustraction. Le produit : une multiplication."
+  }), moNiveau({
+    cle: "O1-3", fiche: O1, n: 3, nom: "Le nom d’un calcul", palier: 7, parts: [1, 1, 1, 1],
+    imposes: ["(7 + 3) × 5"],
+    montre: "7 + 3 × 5", ecris: "(7 + 3) × 5",
+    consigne: "La dernière opération donne son nom au calcul.",
+    bilan: "La dernière opération donne son nom au calcul. 7 + 3 × 5 est une somme. (7 + 3) × 5 est un produit."
+  }), moNiveau({
+    cle: "O1-4", fiche: O1, n: 4, nom: "Calculer une phrase", palier: 8, parts: [3, 2, 2],
+    imposes: ["La somme de"],
+    montre: "Le produit de", ecris: "La différence entre",
+    consigne: "J’écris d’abord le calcul.",
+    bilan: "J’écris le calcul, puis je le calcule. Une somme ou une différence à multiplier ou à diviser s’écrit entre parenthèses."
+  })];
+  O2.niveaux = [moNiveau({
+    cle: "O2-1", fiche: O2, n: 1, nom: "Choisir l’opération", palier: 3, parts: [1, 1, 1, 1],
+    imposes: ["Léo a 24 billes. Il en a 6 de plus que Zoé."],
+    montre: "J’ai 30 œufs.", ecris: "Dans la classe",
+    consigne: "Je cherche ce que je connais et ce que je cherche.",
+    bilan: "Je dessine la barre dans ma tête. Un total : + ou ×. Une partie ou un écart : −. Des parts égales : ÷."
+  }), moNiveau({
+    cle: "O2-2", fiche: O2, n: 2, nom: "Fois plus, fois moins", palier: 4, parts: [1, 1, 1, 1],
+    imposes: ["Un jeu coûte 36 €. C’est 3 fois plus cher"],
+    montre: "Un livre coûte 12 €. Un jeu coûte 3 fois plus cher.", ecris: "Zoé a 30 cartes.",
+    consigne: "Je cherche qui a le plus.",
+    bilan: "Je cherche d’abord qui a le plus. « 3 fois plus » : × 3 ou ÷ 3. « 3 de plus » : + 3 ou − 3."
+  }), moNiveau({
+    cle: "O2-3", fiche: O2, n: 3, nom: "Choisir l’opération avec des décimaux", palier: 7, virgule: true, parts: [1, 1, 1, 1],
+    imposes: ["1 kg de mangues"],
+    montre: "La course fait", ecris: "Je cours",
+    consigne: "Avec des nombres à virgule, l’opération est la même.",
+    bilan: "L’opération ne dépend pas de la virgule. 1 kg coûte 4 € : 0,5 kg coûte 4 × 0,5. Multiplier par 0,5, c’est prendre la moitié."
+  })];
+
+
   // ============================================ lot « la seconde complète » (15/12/2026)
   //
   // Fil « Vérifier la seconde et concevoir la première » (15/12) : la
@@ -33642,7 +34159,9 @@
     // mélange des évolutions, dans leurs places.)
     T1,
     W1,
-    P9
+    P9,
+    // (Lot « les mots et le choix de l'opération », 23/12/2026.)
+    O1, O2
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -34037,6 +34556,14 @@
     "W1-1": parFormes(["u⃗ · v⃗", "ps-produit"], ["la norme au carré", "ps-norme"], ["orthogonaux : la coordonnée", "ps-ortho"]),
     "W1-2": parFormes(["avec l’angle", "sa-angle"], ["‖u⃗ ± v⃗‖²", "sa-bili"], ["(u⃗ + v⃗) · (u⃗ − v⃗)", "sa-dev"]),
     "W1-3": parFormes(["lire le centre et le rayon", "ce-lire"], ["r² par un point", "ce-rayon"], ["le centre d’une équation développée", "ce-dev"]),
+    // Lot « les mots et le choix de l'opération » (23/12/2026).
+    "O1-1": parFormes(["la somme", "mo-somme"], ["la différence", "mo-diff"], ["le produit", "mo-produit"]),
+    "O1-2": parFormes(["le quotient", "mo-quotient"], ["la somme", "mo-somme"], ["la différence", "mo-diff"], ["le produit", "mo-produit"]),
+    "O1-3": parFormes(["une somme", "nm-somme"], ["une différence", "nm-diff"], ["un produit", "nm-produit"], ["un quotient", "nm-quotient"]),
+    "O1-4": parFormes(["sans parenthèses", "ph-sans"], ["un produit et des parenthèses", "ph-fois"], ["un quotient et des parenthèses", "ph-div"]),
+    "O2-1": parFormes(["réunir ou enlever", "pb-reunir"], ["comparer", "pb-comparer"], ["des paquets égaux", "pb-paquets"], ["partager", "pb-partage"]),
+    "O2-2": parFormes(["fois plus", "pb-foisplus"], ["fois moins", "pb-foismoins"], ["de plus", "pb-deplus"], ["de moins", "pb-demoins"]),
+    "O2-3": parFormes(["réunir", "pb-ajouter"], ["enlever", "pb-enlever"], ["un prix et une quantité", "pb-prix"], ["partager", "pb-division"]),
     "P9-1": parFormes(["la valeur finale", "ev-finale"], ["la valeur de départ", "ev-depart"], ["le taux", "ev-taux"], ["deux évolutions", "ev-deux"]),
     "X8-1": parFormes(["des exposants positifs", "pp-pos"], ["un exposant négatif", "pp-neg"], ["l’exposant manquant", "pp-manque"], ["deux exposants négatifs", "pp-deux"]),
     "X8-2": parFormes(["une puissance de puissance dans un produit", "rg-prod"], ["deux règles dans une fraction", "rg-frac"], ["la puissance d’une fraction", "rg-fraction"]),
@@ -34541,7 +35068,7 @@
       // (Lot « petits défauts d'écran » : les étoiles de DESSOUS sans repli dans leur ligne.)
       sansRepli: SANS_REPLI.slice(),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
-      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC]
+      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO]
     };
   }
 
@@ -35447,7 +35974,9 @@
       // (Lot « la première ».)
       "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5",
       // (Partie B.)
-      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
+      "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1",
+      // (Lot « les mots et le choix de l'opération » : le mot de l'énoncé, dans les deux sens.)
+      "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
     "L1-4": c => [`${c.forme} ${String(c.donnees.modele).startsWith("−𝑥²") ? "−𝑥²" : c.donnees.modele}`],
     "E1-6": c => [`${c.forme} ${c.forme === "pn-simple" ? (c.donnees.modele === "un + et un −" ? "signes contraires" : "même signe") : c.donnees.modele}`]
   });
@@ -35581,6 +36110,10 @@
     // (Lot « ajouts de la 3e » : avec les écritures « un chiffre devant »,
     // « 0,1 = 10^□ » prenait parfois la place de a⁰ — 17 « Je tente » sur
     // 2 000 sans l'exposant 0 ; le −1 n'y vient plus du tout.)
+    // (Lot « les mots et le choix de l'opération » : au CE2, deux énoncés
+    // « à l'envers » au moins sur les quatre de + et − — « perd », « de plus
+    // que » : sans eux, le mot suffirait à choisir.)
+    "O2-1": Object.freeze([[c => c.forme !== "pb-paquets" && c.forme !== "pb-partage" && !c.px.piege, 2]]),
     "X5-1": Object.freeze([[c => c.reponse === 1 || c.reponse === -1, 1], [c => c.reponse === -1, 0]]),
     // (« Enchaîner avec des décimaux » : 1 et −1, un seul des deux.)
     "R8-1": Object.freeze([[c => c.reponse === 1 || c.reponse === -1, 1]]),
@@ -35614,7 +36147,9 @@
     "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2",
     // (Partie C. Sans « Cosinus et sinus remarquables » ni « Sur tout le
     // cercle » : cinq et neuf valeurs, des faits — comme « Comparer ».)
-    "T1-1", "W1-1", "W1-2", "W1-3", "P9-1"]);
+    "T1-1", "W1-1", "W1-2", "W1-3", "P9-1",
+    // (Lot « les mots et le choix de l'opération » : sans O1-3 ni O2, quatre réponses.)
+    "O1-1", "O1-2", "O1-4"]);
   // Les nombres d'un calcul et de sa réponse, sans les exposants écrits en
   // exposant ni le signe : deux calculs « à l'envers » ont les mêmes.
   const sacT3 = calcul => [...String(calcul.texte).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g), ...String(reponseEcrite(calcul)).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)]
@@ -35677,6 +36212,8 @@
     // (Partie B : 𝑥³/3, k√𝑥, e^(a𝑥 + b) une fois.)
     "V1-1": {}, "V1-2": {rares: [3]}, "V1-3": {rares: [3]}, "V1-4": {}, "V1-5": {}, "V1-6": {}, "V2-1": {}, "V2-2": {rares: [3]},
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
+    // Lot « les mots et le choix de l'opération ».
+    "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
     "X8-1": {rares: [3]}, "X8-2": {}, "X9-1": {rares: [3]}, "X9-2": {rares: [3]}, "R7-1": {}, "R7-2": {}, "E2-1": {}, "E2-2": {}, "E2-3": {}, "E2-4": {}, "L3-1": {rares: [3]}, "L3-2": {}, "P6-1": {rares: [3]}, "P6-2": {fois: [3, 3]}, "P6-3": {}, "P6-4": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
@@ -36103,7 +36640,7 @@
       // (Lot « la première », partie C : une case de la rangée, « cos(π/4) =
       // □ », a pour réponse un code, 1 à 5, pas un nombre — seul le texte
       // de la leçon est mis à part.)
-      est = calcul => textes.has(calcul.texte) || (!caseTrigo(calcul.texte, 0) && egalites.has(nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))])));
+      est = calcul => textes.has(calcul.texte) || (!caseTrigo(calcul.texte, 0) && !caseOperation(calcul.texte, 0) && egalites.has(nombresTries([...nombresV1(calcul.texte), ...nombresV1(reponseEcrite(calcul))])));
     }
     EXEMPLES_LECON.set(cleNiveau, est);
     return est;
@@ -36507,7 +37044,10 @@
   // Toujours deux cas au moins. Rien d'enregistré ici : la page les joue.
   // (Lot « revue des J'apprends, la 4e », 17/12/2026 : toute la ceinture
   // de 4e — la sorte de la leçon se fait aussi seule, une fois ; puis la 3e.)
-  const LECON_A_REFAIRE = new Set(["R5-1", "R5-2", "C2-2",
+  // (Lot « les mots et le choix de l'opération » : la sorte de la leçon se
+  // refait aussi, un type de « J'apprends » entier en dépend.)
+  const LECON_A_REFAIRE = new Set(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
+    "R5-1", "R5-2", "C2-2",
     "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3",
     "R5-3", "R6-1", "R6-2", "X2-1", "X2-2", "X3-1", "X3-2", "X4-1", "X4-2", "X7-1", "X7-2",
     "E1-2", "E1-3", "L1-3", "L2-4", "L2-5", "L2-6", "F15-1", "F15-2", "R8-1", "N1-4",
@@ -36546,7 +37086,9 @@
     "E2-2", "E2-3", "E2-4", "E2-5", "L3-1", "L3-2", "L3-3", "P6-1", "P6-2", "P6-3", "P6-4",
     // (Même revue, 1re : même règle.)
     "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5", "V1-1", "V1-2", "V1-3",
-    "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1"]);
+    "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1",
+    // (Lot « les mots et le choix de l'opération » : sans O1-3 ni O2, quatre réponses.)
+    "O1-1", "O1-2", "O1-4"]);
   // (Même lot, planche 8c validée : dans « Diviser, le facteur manquant »,
   // J'apprends fait aussi « −28 ÷ (−7) » en entiers, avant le décimal —
   // un cas de J'apprends seulement : « Je tente » ne change pas.)
@@ -37062,6 +37604,7 @@
     "V1-1": 5, "V1-2": 5, "V1-3": 5, "V1-4": 4, "V1-5": 5, "V1-6": 4, "V2-1": 6, "V2-2": 4,
     // (Partie C : sept étoiles.)
     "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
+    "O1-1": 6, "O1-2": 8, "O1-3": 8, "O1-4": 6, "O2-1": 8, "O2-2": 8, "O2-3": 8,
     // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
     // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
     "D14-3": 4
@@ -37402,6 +37945,8 @@
     if (!calcul || !calcul.module) return null;
     const cle = `${calcul.module}-${calcul.niveau}`;
     if (!LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
+    // (Lot « les mots et le choix de l'opération » : la phrase du calcul même.)
+    if (calcul.px && calcul.px.rappel) return calcul.px.rappel;
     const f = rappelsMethode()[cle];
     if (typeof f !== "function") return null;
     // (L'outil du schéma de ce calcul : les phrases sont rangées par sorte d'aide.)
@@ -38686,6 +39231,7 @@
       // (Partie C.)
       ["T1", ["dr-petit", "dr-grand", "dr-rad", "dr-un", "cs-cos", "cs-sin", "cs-deg", "tc-quart", "tc-neg", "tc-bas"]],
       ["W1", ["ps-produit", "ps-norme", "ps-ortho", "sa-angle", "sa-bili", "sa-dev", "ce-lire", "ce-rayon", "ce-dev"]],
+      ["O1", MO_FORMES.filter(x => !x.startsWith("pb-"))], ["O2", MO_FORMES.filter(x => x.startsWith("pb-"))],
       ["P9", ["ev-finale", "ev-depart", "ev-taux", "ev-deux"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
@@ -40073,6 +40619,8 @@
     // (Partie C : la rangée des valeurs sur la dernière ligne ; le mélange,
     // le J'écris de l'étoile d'origine.)
     "T1-1": recetteMc, "T1-2": recetteMc, "T1-3": recetteMc, "P9-1": recetteP9,
+    // Lot « les mots et le choix de l'opération ».
+    ...Object.fromEntries(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"].map(k => [k, recetteMc])),
     // Lot « les manques du collège » : celui de la 3e ; à comparer, la
     // dernière ligne se choisit parmi les trois cases.
     ...Object.fromEntries(["N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "P7-3", "P7-4", "F11-4", "M15-1"].map(k => [k, recetteMc])),
@@ -40266,7 +40814,10 @@
     // Lot « plages de tête » : le signe dans la case (« □𝑥 □ » → « + 7 »).
     caseSignee, ecritureDeCase, lectureDeCase, SENS_DE_CASE, caseDeSens, avecCaseDeSens, caseDeComparaison,
     // Lot « la première », partie C : la rangée des valeurs remarquables.
-    TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode,
+    TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode, caseOperation, operationLue, choixLu, moLire,
+    // (Pour le journal des calculs ratés : {texte, code} → « 24 − 6 ».)
+    operationDe: ({texte, code}) => (caseOperation(texte, 0) ? operationLue(texte, code) : null),
+    MO_SITUATIONS, problemeCourt, problemeEntier, motConfondu,
     reponseEcrite,
     cachesEcris,
     morceauxFraction,
@@ -40302,6 +40853,7 @@
     NEUVES_CP20,
     NEUVES_MC,
     NEUVES_SC,
+    NEUVES_MO,
     // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
     // carte de ce noyau, celle de la progression qui va avec (17 : 169
     // étoiles). Le moteur de la progression la compare à la sienne : un
@@ -40318,7 +40870,7 @@
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
     // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
-    VERSION_CARTE: 34, // (lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
+    VERSION_CARTE: 35, // (lot « les mots et le choix de l'opération » : la version 35, sept étoiles neuves, O1 et O2 ; lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
     // (avant : 30, lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)
