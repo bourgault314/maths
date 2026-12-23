@@ -214,10 +214,52 @@
   .mt-gerbe{opacity:0;}
   .anim.mt-gerbe{animation-name:mt-gerbe;transform-box:fill-box;transform-origin:50% 100%;}
   @keyframes mt-gerbe{0%,32%{opacity:0;transform:scale(.6)}40%,64%{opacity:1;transform:scale(1)}74%{opacity:.8;transform:scale(1.15)}86%,100%{opacity:0;transform:scale(1.3)}}
+  /* films : début */
+  /* fabriqué par generer-films.py (soley-audit/retouches/decors-vivants) : le film de la coupe, les barques */
+  .evt.film{visibility:hidden;} .evt.film.joue{visibility:visible;} .evt.inverse.joue{visibility:hidden;}
+  .anim.mt-film{animation-duration:100s;} .anim.mt-peche{animation-duration:80s;}
+  .anim.mt-carre{animation-duration:100s;transform-box:fill-box;transform-origin:0 100%;}
+  .anim.mt-sabre{animation-name:mt-sabre;transform-origin:0 0;}
+  @keyframes mt-sabre{0%,50%,100%{transform:rotate(-52deg)}20%,70%{transform:rotate(26deg)}}
+  @keyframes mt-canne0{0%{opacity:1;transform:none}8%{opacity:1;transform:none}9.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}10.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}67%{opacity:0;transform:scaleY(.02)}68%{opacity:1;transform:scaleY(.06)}82%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas0{0%{opacity:0}9.9%{opacity:0}9.95%{opacity:1}34%{opacity:1}34.05%{opacity:0}100%{opacity:0}}
+  @keyframes mt-canne1{0%{opacity:1;transform:none}18%{opacity:1;transform:none}19.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}20.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}69.4%{opacity:0;transform:scaleY(.02)}70.4%{opacity:1;transform:scaleY(.06)}84.4%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas1{0%{opacity:0}19.9%{opacity:0}19.95%{opacity:1}34%{opacity:1}34.05%{opacity:0}100%{opacity:0}}
+  @keyframes mt-canne2{0%{opacity:1;transform:none}28%{opacity:1;transform:none}29.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}30.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}71.8%{opacity:0;transform:scaleY(.02)}72.8%{opacity:1;transform:scaleY(.06)}86.8%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas2{0%{opacity:0}29.9%{opacity:0}29.95%{opacity:1}45%{opacity:1}45.05%{opacity:0}100%{opacity:0}}
+  @keyframes mt-canne3{0%{opacity:1;transform:none}13%{opacity:1;transform:none}14.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}15.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}74.2%{opacity:0;transform:scaleY(.02)}75.2%{opacity:1;transform:scaleY(.06)}89.2%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas3{0%{opacity:0}14.9%{opacity:0}14.95%{opacity:1}40%{opacity:1}40.05%{opacity:0}100%{opacity:0}}
+  @keyframes mt-canne4{0%{opacity:1;transform:none}23%{opacity:1;transform:none}24.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}25.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}76.6%{opacity:0;transform:scaleY(.02)}77.6%{opacity:1;transform:scaleY(.06)}91.6%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas4{0%{opacity:0}24.9%{opacity:0}24.95%{opacity:1}40%{opacity:1}40.05%{opacity:0}100%{opacity:0}}
+  @keyframes mt-canne5{0%{opacity:1;transform:none}33%{opacity:1;transform:none}34.4%{opacity:1;transform:rotate(38deg) scaleY(.8)}35.2%{opacity:0;transform:rotate(80deg) scaleY(.4)}79%{opacity:0;transform:scaleY(.02)}80%{opacity:1;transform:scaleY(.06)}94%{opacity:1;transform:scaleY(1)}100%{opacity:1;transform:none}}
+  @keyframes mt-tas5{0%{opacity:0}34.9%{opacity:0}34.95%{opacity:1}51.5%{opacity:1}51.55%{opacity:0}100%{opacity:0}}
+  @keyframes mt-coupeur1{0%{opacity:0;transform:translateX(-120px)}1.5%{opacity:1;transform:translateX(-93.0px)}6.5%{opacity:1;transform:translateX(-3px)}10.5%{opacity:1;transform:translateX(-3px)}13%{opacity:1;transform:translateX(11px)}20.5%{opacity:1;transform:translateX(11px)}23%{opacity:1;transform:translateX(25px)}30.5%{opacity:1;transform:translateX(25px)}33%{opacity:1;transform:translateX(16px)}34.5%{opacity:1;transform:translateX(16px)}39.5%{opacity:1;transform:translateX(-40px)}40.5%{opacity:1;transform:translateX(-40px)}44.5%{opacity:1;transform:translateX(30px)}46%{opacity:1;transform:translateX(30px)}51%{opacity:1;transform:translateX(-48px)}52.5%{opacity:1;transform:translateX(-48px)}60%{opacity:1;transform:translateX(-108.8px)}62%{opacity:0;transform:translateX(-125px)}100%{opacity:0;transform:translateX(-125px)}}
+  @keyframes mt-coupeur1r{0%{transform:scaleX(1)}33%{transform:scaleX(1)}33.05%{transform:scaleX(-1)}40.5%{transform:scaleX(-1)}40.55%{transform:scaleX(1)}46%{transform:scaleX(1)}46.05%{transform:scaleX(-1)}100%{transform:scaleX(-1)}}
+  @keyframes mt-coupeur2{0%{opacity:0;transform:translateX(-150px)}1.5%{opacity:1;transform:translateX(-123.0px)}10.5%{opacity:1;transform:translateX(39px)}15.5%{opacity:1;transform:translateX(39px)}18%{opacity:1;transform:translateX(53px)}25.5%{opacity:1;transform:translateX(53px)}28%{opacity:1;transform:translateX(67px)}35.5%{opacity:1;transform:translateX(67px)}38%{opacity:1;transform:translateX(54px)}40.5%{opacity:1;transform:translateX(54px)}46%{opacity:1;transform:translateX(-44px)}47%{opacity:1;transform:translateX(-44px)}51%{opacity:1;transform:translateX(72px)}52.5%{opacity:1;transform:translateX(72px)}58%{opacity:1;transform:translateX(-34px)}59.5%{opacity:1;transform:translateX(-34px)}65%{opacity:1;transform:translateX(-102.9px)}67%{opacity:0;transform:translateX(-128px)}100%{opacity:0;transform:translateX(-128px)}}
+  @keyframes mt-coupeur2r{0%{transform:scaleX(1)}38%{transform:scaleX(1)}38.05%{transform:scaleX(-1)}47%{transform:scaleX(-1)}47.05%{transform:scaleX(1)}52.5%{transform:scaleX(1)}52.55%{transform:scaleX(-1)}100%{transform:scaleX(-1)}}
+  @keyframes mt-taille1{0%{opacity:0}6.5%{opacity:0}6.55%{opacity:1}10.5%{opacity:1}10.55%{opacity:0}13%{opacity:0}13.05%{opacity:1}20.5%{opacity:1}20.55%{opacity:0}23%{opacity:0}23.05%{opacity:1}30.5%{opacity:1}30.55%{opacity:0}100%{opacity:0}}
+  @keyframes mt-marche1{0%{opacity:1}6.5%{opacity:1}6.55%{opacity:0}10.5%{opacity:0}10.55%{opacity:1}13%{opacity:1}13.05%{opacity:0}20.5%{opacity:0}20.55%{opacity:1}23%{opacity:1}23.05%{opacity:0}30.5%{opacity:0}30.55%{opacity:1}100%{opacity:1}}
+  @keyframes mt-fagot1{0%{opacity:0}34%{opacity:0}34.05%{opacity:1}39.5%{opacity:1}39.55%{opacity:0}45.5%{opacity:0}45.55%{opacity:1}51.5%{opacity:1}51.55%{opacity:0}100%{opacity:0}}
+  @keyframes mt-taille2{0%{opacity:0}10.5%{opacity:0}10.55%{opacity:1}15.5%{opacity:1}15.55%{opacity:0}18%{opacity:0}18.05%{opacity:1}25.5%{opacity:1}25.55%{opacity:0}28%{opacity:0}28.05%{opacity:1}35.5%{opacity:1}35.55%{opacity:0}100%{opacity:0}}
+  @keyframes mt-marche2{0%{opacity:1}10.5%{opacity:1}10.55%{opacity:0}15.5%{opacity:0}15.55%{opacity:1}18%{opacity:1}18.05%{opacity:0}25.5%{opacity:0}25.55%{opacity:1}28%{opacity:1}28.05%{opacity:0}35.5%{opacity:0}35.55%{opacity:1}100%{opacity:1}}
+  @keyframes mt-fagot2{0%{opacity:0}40%{opacity:0}40.05%{opacity:1}46%{opacity:1}46.05%{opacity:0}52%{opacity:0}52.05%{opacity:1}58.5%{opacity:1}58.55%{opacity:0}100%{opacity:0}}
+  @keyframes mt-charge0{0%{opacity:0}39.6%{opacity:0}39.65%{opacity:1}100%{opacity:1}}
+  @keyframes mt-charge1{0%{opacity:0}46.1%{opacity:0}46.15%{opacity:1}100%{opacity:1}}
+  @keyframes mt-charge2{0%{opacity:0}51.6%{opacity:0}51.65%{opacity:1}100%{opacity:1}}
+  @keyframes mt-charge3{0%{opacity:0}58.6%{opacity:0}58.65%{opacity:1}100%{opacity:1}}
+  @keyframes mt-camion{0%{transform:translateX(-1040px);animation-timing-function:linear}25%{transform:translateX(-150px);animation-timing-function:ease-out}33%{transform:translateX(0)}65%{transform:translateX(0);animation-timing-function:ease-in}72%{transform:translateX(110px);animation-timing-function:linear}100%{transform:translateX(1290px)}}
+  @keyframes mt-barques{0%{transform:translateX(0);animation-timing-function:linear}25%{transform:translateX(-270px);animation-timing-function:ease-out}32.5%{transform:translateX(-318px)}62.5%{transform:translateX(-318px);animation-timing-function:ease-in}70%{transform:translateX(-366px);animation-timing-function:linear}100%{transform:translateX(-707px)}}
+  @keyframes mt-canneapeche{0%{transform:rotate(-34deg)}33.75%{transform:rotate(-34deg)}35.62%{transform:rotate(0)}45%{transform:rotate(0)}45.75%{transform:rotate(5deg)}46.5%{transform:rotate(1deg)}47.25%{transform:rotate(6deg)}48.75%{transform:rotate(3deg)}53.75%{transform:rotate(-34deg)}100%{transform:rotate(-34deg)}}
+  @keyframes mt-filapeche{0%{transform:rotate(34deg)}33.75%{transform:rotate(34deg)}35.62%{transform:rotate(0)}45%{transform:rotate(0)}45.75%{transform:rotate(-5deg)}46.5%{transform:rotate(-1deg)}47.25%{transform:rotate(-6deg)}48.75%{transform:rotate(-3deg)}53.75%{transform:rotate(34deg)}54.75%{transform:rotate(28deg)}55.75%{transform:rotate(38deg)}56.75%{transform:rotate(34deg)}100%{transform:rotate(34deg)}}
+  @keyframes mt-fil{0%{transform:scaleY(.3)}33.75%{transform:scaleY(.3)}36.25%{transform:scaleY(1)}48.75%{transform:scaleY(1)}53.75%{transform:scaleY(.42)}56.88%{transform:scaleY(.42)}59.38%{transform:scaleY(.84)}61.25%{transform:scaleY(.3)}100%{transform:scaleY(.3)}}
+  @keyframes mt-prisepeche{0%{opacity:0;transform:translateY(21.0px)}48.25%{opacity:0;transform:translateY(21.0px)}48.75%{opacity:1;transform:translateY(21.0px)}53.75%{opacity:1;transform:translateY(8.8px)}54.5%{opacity:1;transform:translateY(8.8px) rotate(16deg)}55.25%{opacity:1;transform:translateY(8.8px) rotate(-14deg)}56%{opacity:1;transform:translateY(8.8px) rotate(9deg)}56.88%{opacity:1;transform:translateY(8.8px)}59.38%{opacity:1;transform:translateY(17.6px)}59.5%{opacity:0;transform:translateY(17.6px)}100%{opacity:0;transform:translateY(21.0px)}}
+  @keyframes mt-bouchon{0%{opacity:0}35.75%{opacity:0}36.25%{opacity:1;transform:none}45%{opacity:1;transform:none}45.62%{opacity:1;transform:translateY(2px)}46.5%{opacity:1;transform:none}47.25%{opacity:0;transform:translateY(3px)}100%{opacity:0}}
+  @keyframes mt-sillage{0%{opacity:1}27.5%{opacity:1}27.56%{opacity:0}66.25%{opacity:0}66.31%{opacity:1}100%{opacity:1}}
+  /* films : fin */
   /* les scènes tirées au sort (`HASARD`, ui.js) : au repos, aucune animation, donc aucun calque.
      Une scène ' cache' est invisible au repos ; animations coupées ou monde fermé, chacune montre
      son dessin immobile (les grimpeurs dans la paroi) ou rien (opacité 0). */
-  .mdecor .evt:not(.joue) .anim{animation:none !important;}
+  .mdecor .evt:not(.joue):not(.inverse) .anim{animation:none !important;}
   @media (prefers-reduced-motion:no-preference){
     html:not(.sans-anim) .mdecor .zone:not(.endormi) .evt.cache:not(.joue){visibility:hidden;}
   }

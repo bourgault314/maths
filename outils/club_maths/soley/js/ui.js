@@ -189,6 +189,15 @@ function decorMontee(){
   /* un groupe qui change de place à chaque cycle de `dur` secondes : P = [dx,dy, dx,dy, dx,dy] */
   const ailleurs=(P,dur,ret,x)=>`<g${an('mt-ailleurs',dur*4,ret,P.map((v,i)=>`;--${'abc'[i>>1]}${'xy'[i%2]}:${v}px`).join(''),aile(x-20,x+20))}>`;
   const zone=(id,contenu)=>`<g class="zone" data-z="${id}">${contenu}</g>`;
+  /* le « cachalot », le camion de la coupe, tourné vers la droite ; charge = les cannes dans sa cage */
+  const CANNES='<path d="M-17-4v-13q1-4 5-4.4q9-1.2 18 0q5 .6 6 4.4v13Z" fill="#9c7a40"/><path d="M-16-18.6q14-1.6 27 0M-17-15h29M-17-11h29M-17-7h29" fill="none" stroke="#c9a85e" stroke-width="1.3"/><path d="M-12-21.2l-2-2.4M-4-21.8l.4-2.8M5-21.4l2.4-2.2" stroke="#5f9a38" stroke-width="1.3" stroke-linecap="round"/>';
+  const cachalot=charge=>`<path d="M-17-17.6H12V-4H-17Z" fill="#6d6a66" opacity=".55"/>${charge}
+      <path d="M-17-17.6h29M-17-3.6h29M-14-17.6v14M-6-17.6v14M2-17.6v14M10-17.6v14" fill="none" stroke="#3b3f44" stroke-width="1.2"/>
+      <path d="M13-12h6l3.6 4.4v4.2h-9.6Z" fill="#d8434f" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M15-10.6h3.6l2.2 2.8h-5.8Z" fill="#cfe9f5"/>
+      <path d="M-18-4h41v2.4h-41Z" fill="#33302d"/>
+      <g fill="#222"><circle cx="-11" cy="-1" r="2.8"/><circle cx="-4.6" cy="-1" r="2.8"/><circle cx="17" cy="-1" r="2.8"/></g><g fill="#9a9a9a"><circle cx="-11" cy="-1" r="1"/><circle cx="-4.6" cy="-1" r="1"/><circle cx="17" cy="-1" r="1"/></g>`;
+  /* les deux carreaux de canne du film de la coupe (rangée de devant), de part et d'autre du chemin de terre */
+  const COUPES={a:{x:127.5,f:''},b:{x:29,f:''}}, LC=84;
   /* le paille-en-queue (Phaethon lepturus), tourné vers la droite : tout blanc, le masque noir
      de l'œil, le bec orangé, la barre noire des ailes et ses deux longs brins de queue. Ses
      ailes BATTENT (Gwenael, 18/12/2026) : trois coups d'aile, puis il plane, comme le vrai.
@@ -1297,8 +1306,9 @@ function decorMontee(){
         ombre+=`M${x+w} ${yb}v${-h}h${n(-2.6*e)}v${h}Z`;
         if(r>=3){                          /* la frange : des grappes de cinq cannes, en deux groupes que le vent couche à contretemps */
           const m=Math.max(1,Math.round(w/(35*e))), pas=w/m/e;
-          for(let k=0;k<m;k++){const xa=x+k*pas*e3;
-            FR[((Math.floor((xa+2000)/60))%3+3)%3]+=`<use href="#mt-c${genre==='fleur'?'f'+(k%2):'n'+Math.floor(rnd()*4)}" x="${n(xa/e3)}" y="${n((rnd()-.5)*3)}"/>`;}
+          for(let k=0;k<m;k++){const xa=x+k*pas*e3, q=Object.values(COUPES).find(o=>r===4&&xa>o.x-9&&xa<o.x+LC-6);
+            const u=`<use href="#mt-c${genre==='fleur'?'f'+(k%2):'n'+Math.floor(rnd()*4)}" x="${n(xa/e3)}" y="${n((rnd()-.5)*3)}"/>`;
+            if(q)q.f+=u;else FR[((Math.floor((xa+2000)/60))%3+3)%3]+=u;}
           for(let j=0;j<Math.min(2,m);j++){rnd();rnd();}     /* (même suite de tirages qu'avant : le dessin ne bouge pas) */
         }
       });
@@ -1307,13 +1317,14 @@ function decorMontee(){
       for(const k of ['h','v'])if(M[k])s+=`<path d="${M[k]}" fill="url(#mt-mur-${k}${r})"/>`;
       s+=`<path d="${ombre}" fill="#14240f" opacity=".3"/>`;
       if(tas1)s+=`<path d="${tas1}" stroke="#b8923e" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/><path d="${tas2}" stroke="#8e6f4a" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/>`;
-      if(r>=3)s+=`<g transform="translate(0 ${n(yb-h+3*e)}) scale(${e3})">`+FR.map((f,i)=>f?`<g${an('mt-vent',5.2,n([3.4667,1.7333,0][i]))}>${f}</g>`:'').join('')+'</g>';
+      if(r>=3)s+=`<g transform="translate(0 ${n(yb-h+3*e)}) scale(${e3})">`+FR.map((f,i)=>f?`<g${an('mt-vent',5.2,n([3.4667,1.7333,0][i]))}>${f}</g>`:'').join('')+
+        (r===4?Object.entries(COUPES).map(([k,o],i)=>evt('coupe-'+k,100,`<g${an('mt-vent',5.2,[1.7333,3.4667][i])}>${o.f}</g>`,' inverse')).join(''):'')+'</g>';
       /* la brume des lointains : un voile de plus sur tout ce qui est derrière */
       if(voile[r])s+=`<rect x="${X0}" y="${HAUT-8}" width="${W}" height="${yb+3-HAUT+8}" fill="${BRUME}" opacity="${voile[r]}"/>`;
     });
     /* clin d'œil (18/12/2026, relevé de la carte) : un endormi (le caméléon de La Réunion)
        agrippé à une canne de la rangée de devant, la queue enroulée. Tout petit, à chercher. */
-    s+=`<g transform="translate(58 1738) rotate(-14)"><path d="M-5 1.4q-4 .4-4.4 3.4q-.2 2.6 2.2 2.4q1.8-.2 1.2-1.8" fill="none" stroke="#3f9a3a" stroke-width="1.5" stroke-linecap="round"/>
+    s+=`<g transform="translate(352 1738) rotate(-14)"><path d="M-5 1.4q-4 .4-4.4 3.4q-.2 2.6 2.2 2.4q1.8-.2 1.2-1.8" fill="none" stroke="#3f9a3a" stroke-width="1.5" stroke-linecap="round"/>
       <path d="M-5.6 0q1-3.6 5.6-3.6q4.4 0 6.2 2.4l-1.4 1.6q-3.4 1.4-10.4.6Z" fill="#5cbf42"/>${evt('endormi',14,`<path d="M-5.6 0q1-3.6 5.6-3.6q4.4 0 6.2 2.4l-1.4 1.6q-3.4 1.4-10.4.6Z" fill="#f08a3c"${an('mt-allume',14,0)}/>`,' cache')}<path d="M-3-2.6l1 2M0-3.4l1 2.4M3-3l.8 2.2" stroke="#e6c23a" stroke-width=".7"/>
       <circle cx="3.8" cy="-1.4" r="1" fill="#f4f0c8"/><circle cx="4" cy="-1.4" r=".45" fill="#222"/><path d="M-3 .6l-1 2.4M2 .8l1 2.2" stroke="#3f9a3a" stroke-width="1.1" stroke-linecap="round"/></g>`;
     return s;
@@ -1350,13 +1361,38 @@ function decorMontee(){
     /* clin d'œil (18/12/2026, relevé) : le « cachalot », le camion de la coupe, passe de temps
        en temps sur le chemin, la cage pleine de cannes. Gwenael (23/12) : les cannes paraissaient
        immenses à côté : camion ×1,6, rangée de devant un peu moins haute (3 à 4 m l'un et l'autre) */
-    s+=evt('camion',80,`<g transform="translate(${X0-60} 1767)"><g class="anim mt-roule" style="animation-duration:80s;animation-delay:0s"><g transform="scale(1.6)">
-      <path d="M-17-4v-13q1-4 5-4.4q9-1.2 18 0q5 .6 6 4.4v13Z" fill="#9c7a40"/><path d="M-16-18.6q14-1.6 27 0M-17-15h29M-17-11h29M-17-7h29" fill="none" stroke="#c9a85e" stroke-width="1.3"/><path d="M-12-21.2l-2-2.4M-4-21.8l.4-2.8M5-21.4l2.4-2.2" stroke="#5f9a38" stroke-width="1.3" stroke-linecap="round"/>
-      <g fill="#dcc690"><circle cx="-17" cy="-19" r="1.2"/><circle cx="-17" cy="-15" r="1.3"/><circle cx="-17" cy="-11" r="1.3"/><circle cx="-17" cy="-7" r="1.3"/><circle cx="-16.4" cy="-13" r="1.1"/><circle cx="-16.4" cy="-9" r="1.1"/><circle cx="-16.4" cy="-17" r="1.1"/></g>
-      <path d="M-17-17.6h29M-17-3.6h29M-14-17.6v14M-6-17.6v14M2-17.6v14M10-17.6v14" fill="none" stroke="#3b3f44" stroke-width="1.2"/>
-      <path d="M13-12h6l3.6 4.4v4.2h-9.6Z" fill="#d8434f" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M15-10.6h3.6l2.2 2.8h-5.8Z" fill="#cfe9f5"/>
-      <path d="M-18-4h41v2.4h-41Z" fill="#33302d"/>
-      <g fill="#222"><circle cx="-11" cy="-1" r="2.8"/><circle cx="-4.6" cy="-1" r="2.8"/><circle cx="17" cy="-1" r="2.8"/></g><g fill="#9a9a9a"><circle cx="-11" cy="-1" r="1"/><circle cx="-4.6" cy="-1" r="1"/><circle cx="17" cy="-1" r="1"/></g></g></g></g>`,'',22);
+    /* LE FILM DE LA COUPE (Gwenael, 23/12/2026 : « ils coupent tout le champ, ils remplissent le camion, le
+       camion part, c'est des champs différents à chaque fois, qui grandissent et qui sont coupés »).
+       100 s, deux carreaux de la rangée de devant, l'un ou l'autre au hasard. Deux coupeurs au sabre à
+       canne avancent dans le carreau, les cannes tombent par sixièmes et restent en tas ; ils portent les
+       tas à l'épaule jusqu'au cachalot, qui repart plein ; puis la canne repousse. Mouvements : soley.css,
+       bloc « films ». Tout est dessiné ici, devant le champ ; la vraie frange (`inverse`) se cache pendant ce temps. */
+    const film=nom=>`class="anim mt-film" style="animation-name:mt-${nom}"`;
+    const coupeur=(k,chemise,peau)=>`<g ${film('coupeur'+k)} opacity="0"><g ${film('coupeur'+k+'r')}><g transform="scale(.86)" stroke-linecap="round" stroke-linejoin="round">`+
+      /* debout, il marche */
+      `<g ${film('marche'+k)}><g fill="none" stroke="#3d4a63" stroke-width="2.2"><path d="M-.4-7L-2.6-.6"${an('mt-jambes',3.2,0)}/><path d="M.4-7L2.4-.6"${an('mt-jambes',3.2,1.6)}/></g>`+
+        `<path d="M-2.6-14.4Q0-15.6 2.6-14.4L2.2-6.4H-2.2Z" fill="${chemise}" stroke="#3a1d12" stroke-width=".6"/><path d="M1.2-13L2.8-9L4-7.6" fill="none" stroke="${chemise}" stroke-width="1.8"/><circle cx="4.2" cy="-7.2" r=".9" fill="${peau}"/>`+
+        `<circle cy="-17" r="2.2" fill="${peau}"/><path d="M-4.4-17.8Q0-19 4.4-17.8L2-18.6Q1.8-21 0-21T-2-18.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".5"/></g>`+
+      /* penché, il coupe au ras du sol */
+      `<g ${film('taille'+k)} opacity="0"><path d="M-3-7.4L-4.2-3.6L-3.6-.6M-2.4-7.4L.4-4L-.2-.6" fill="none" stroke="#3d4a63" stroke-width="2.2"/><path d="M-4.6-8.6Q-3-12.6 3-13.6L4.4-10.4Q.6-8.8-1.6-6Z" fill="${chemise}" stroke="#3a1d12" stroke-width=".6"/>`+
+        `<circle cx="5.6" cy="-13.6" r="2.2" fill="${peau}"/><path d="M1.8-15.4Q6-16.4 9.6-13L7.6-15.2Q8.2-17.6 6-18T3.4-16Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".5"/>`+
+        `<path d="M3.4-11.4L7.6-7.6" fill="none" stroke="${chemise}" stroke-width="1.8"/><g transform="translate(3.6 -11)"><g${an('mt-sabre',3.4,k)}><path d="M0 0L3.6 4.2" fill="none" stroke="${chemise}" stroke-width="1.8"/><path d="M3.6 4.2L5 5.6" stroke="#5a3a22" stroke-width="1.2"/><path d="M5 5L10.6 8.8Q9.6 10.6 8.2 10.4L4.4 6.4Z" fill="#dfe6ea" stroke="#6b747c" stroke-width=".4"/></g></g></g>`+
+      /* le fagot à l'épaule */
+      `<g ${film('fagot'+k)} opacity="0"><path d="M-13-13.6L12-17M-13-15.2L12-18.6M-12-16.6L11-19.8" stroke="#c9a85e" stroke-width="1.5"/><path d="M-12.4-14.4L11.4-17.8" stroke="#8e6f4a" stroke-width=".7"/><path d="M12-17l4 .8M12-18.6l4.4-1M11-19.8l3.4-2.4" stroke="#6faa3d" stroke-width="1.2"/><path d="M1.2-13L4.4-14.4L4-16.8" fill="none" stroke="${chemise}" stroke-width="1.7"/></g>`+
+      `</g></g></g>`;
+    const filmCoupe=(k,m)=>{
+      const o=COUPES[k], L=LC/6, y0=1764, e=39/46;let c=`<rect x="${o.x-1}" y="1710" width="${LC+2}" height="54" fill="url(#mt-chaume4)"/>`, tas='';
+      for(let q=0;q<6;q++){
+        const i=m>0?q:5-q, x=n(o.x+i*L), U=`<use href="#mt-cn${q%4}" transform="translate(${n((o.x+i*L)/e-2)} 0) scale(.62 1)"/>`;
+        c+=`<g class="anim mt-carre" style="animation-name:mt-canne${q}"><path d="M${x} ${y0-37}h${n(L)}v-15h${n(-L)}Z" fill="url(#mt-toit-h4)"/><path d="M${x} ${y0}h${n(L)}v-44h${n(-L)}Z" fill="url(#mt-mur-h4)"/><g transform="translate(0 ${n(y0-39+3*e)}) scale(${n(e)})">${U}</g></g>`;
+        const t=n(o.x+(i+.5)*L);
+        tas+=`<g ${film('tas'+q)} opacity="0"><path d="M${t-9} ${y0-1}h17M${t-7} ${y0-4}h14" stroke="#c9a04a" stroke-width="2.2" stroke-linecap="round"/><path d="M${t-8} ${y0-2.6}h16M${t-5} ${y0-5.4}h10" stroke="#8e6f4a" stroke-width="1.5" stroke-linecap="round"/><path d="M${n(+t+8)} ${y0-1}l4-1.6M${n(+t+7)} ${y0-4}l3.6-2" stroke="#6faa3d" stroke-width="1.4" stroke-linecap="round"/></g>`;
+      }
+      const pile=[0,1,2,3].map(i=>`<g ${film('charge'+i)} opacity="0">${i<3?`<path d="M-16.4 ${-4-4.4*i}h27.6v-4.4h-27.6Z" fill="#9c7a40"/><path d="M-16.4 ${-6.2-4.4*i}h27.6M-16 ${-8-4.4*i}h27" stroke="#c9a85e" stroke-width="1.2"/>`:CANNES}</g>`).join('');
+      return evt('coupe-'+k,100,c+tas+`<g transform="translate(${m>0?o.x:n(o.x+LC)} 1767) scale(${m} 1)"><g transform="translate(-56 0)"><g ${film('camion')}><g transform="scale(1.6)">${cachalot(pile)}</g></g></g>`+
+        `<g transform="translate(0 2)">${coupeur(1,'#5ab4e0','#8a5a3a')}</g><g transform="translate(0 3.4)">${coupeur(2,'#ff8a5c','#5e3a24')}</g></g>`,' film');
+    };
+    s+=filmCoupe('a',1)+filmCoupe('b',-1);
     s+=`<g transform="translate(0 1761)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois1)"/></g><g transform="translate(26 1766)"><rect x="${X0}" width="${W}" height="36" fill="url(#mt-bois2)"/></g>`;
     /* --- le sable --- */
     s+=bande(rnd,1802,5,96,false,2080,'#f1dfa8');
@@ -1374,6 +1410,26 @@ function decorMontee(){
     /* Gwenael (18/12) : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au
        bord, à la liaison entre les champs de canne et la plage ». Les filaos de la plage sont
        donc partis : il ne reste que le bois de filaos de l'arrière-plage, et le sable est libre. */
+    /* LA PLAGE HABITÉE (Gwenael, 23/12/2026 : « quelques baigneurs, un parasol, plusieurs un petit peu
+       distants », « des gens qui bronzent », « quelques filaos ») : comme à l'Hermitage, les filaos restent
+       à la lisière du sable (ses règles du 18/12), plus grands et reconnaissables : tronc gris penché et
+       fourchu, racines déchaussées, rameaux en longues aiguilles fines qui retombent. */
+    const filao=(x,y,e,m,graine)=>{
+      const q=tirage(graine);let A='',B='';
+      const B0=[[2,-24],[7,-30],[11,-37],[-3,-33],[-8,-39],[1,-43],[-14,-34],[17,-32],[6,-46],[-5,-47]];
+      for(const [bx,by] of B0)for(let k=0;k<11;k++){const u=(q()-.5)*2, L=5+q()*6;const d=`M${n(bx+u*2)} ${n(by-q()*2)}q${n(u*5)} -1.5 ${n(u*7)} ${n(L)}`;if(k%3)A+=d;else B+=d;}
+      return `<g transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"><ellipse cx="3" cy=".6" rx="15" ry="2" fill="#b99c62" opacity=".5"/><path d="M-5 .6Q-1-1.4-.6-5M0 1Q.6-2 .4-6M6 .8Q2-1 1-5" fill="none" stroke="#7d7266" stroke-width="1.5" stroke-linecap="round"/>`+
+        `<path d="M0-3Q3-14 1-22Q0-32-8-39M1.6-20Q5-30 11-37M-1-28Q3-36 4-46M4-27Q12-28 17-32M-3-33Q-9-32-14-34" fill="none" stroke="#8a7f73" stroke-width="2.4" stroke-linecap="round"/><path d="M-1-3Q2-14 0-21" fill="none" stroke="#a79c8f" stroke-width=".9"/>`+
+        `<g${an('mt-vent',7,graine%5,'',aile(x-20,x+20))} fill="none" stroke-linecap="round"><path d="${A}" stroke="#4d7a52" stroke-width="1.1"/><path d="${B}" stroke="#86ab6c" stroke-width=".9"/></g></g>`;};
+    for(const [x,y,e,m,g] of [[22,1808,1.05,1,5],[262,1806,.95,-1,12],[372,1808,1.1,1,23],[-150,1807,1.1,1,31],[-380,1808,1,-1,44],[-620,1807,1.1,1,52],[500,1807,1,-1,61],[720,1808,1.1,1,72],[960,1807,1,-1,83]])s+=filao(x,y,e,m,g);
+    const parasol=(x,y,a,b)=>`<ellipse cx="${x+5}" cy="${y+.6}" rx="11" ry="2" fill="#b99c62" opacity=".55"/><path d="M${x} ${y}L${x+1.6} ${y-17}" stroke="#8a6a3a" stroke-width="1" stroke-linecap="round"/><g transform="translate(${x+1.6} ${y-17}) rotate(6)"><path d="M-11 3Q-9-6 0-6.4Q9-6 11 3Q8.2 1.4 5.6 3Q2.8 1.4 0 3Q-2.8 1.4-5.6 3Q-8.2 1.4-11 3Z" fill="${a}" stroke="#3a1d12" stroke-width=".6" stroke-linejoin="round"/><path d="M-5.6 3Q-5.4-4 0-6.4Q-1.4-2 0 3Q-2.8 1.4-5.6 3ZM5.6 3Q5.4-4 0-6.4Q8.6-5.6 11 3Q8.2 1.4 5.6 3Z" fill="${b}"/><circle cy="-6.8" r=".8" fill="#3a1d12"/></g>`;
+    /* allongé sur sa serviette (vu de côté), assis face à la mer, l'enfant et son château de sable */
+    const bronze=(x,y,serv,mail,peau,m=1)=>`<g transform="translate(${x} ${y}) scale(${m} 1)"><path d="M-9 1.6L-7-1H10L8 1.6Z" fill="${serv}" stroke="#3a1d12" stroke-width=".4"/><path d="M-3.6-1.4H7.6M4-1.6L6-3.6L8-1.2" fill="none" stroke="${peau}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3.4-1.5H1.6" stroke="${mail}" stroke-width="2.2" stroke-linecap="round"/><circle cx="-6.2" cy="-2" r="1.7" fill="${peau}"/><path d="M-7.8-2.3a1.7 1.7 0 0 1 2.6-1.3Z" fill="#2b2230"/></g>`;
+    const assis=(x,y,mail,peau,m=1)=>`<g transform="translate(${x} ${y}) scale(${m} 1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-.6-1L3.4-3.4L5.4 .2" fill="none" stroke="${peau}" stroke-width="1.5"/><path d="M-1.4-6L-1-1.4" stroke="${mail}" stroke-width="3"/><path d="M-1.2-5.8L-3.6-.4" stroke="${peau}" stroke-width="1.1"/><circle cx="-1.2" cy="-9" r="1.8" fill="${peau}"/><path d="M-4-9.4Q-1.2-10.4 2-9.2L-.2-9.8Q-.2-11.4-1.4-11.4T-2.8-9.9Z" fill="#fff" stroke="#8a6a3a" stroke-width=".3"/></g>`;
+    const chateau=(x,y)=>`<path d="M${x-6} ${y}l1-4h2v-1.6h1.6v1.6h2.4v-1.6h1.6v1.6h2l1 4Z" fill="#dcc283" stroke="#a88a4e" stroke-width=".5" stroke-linejoin="round"/><path d="M${x+.2} ${y-5.4}v-3.4l2.6 1-2.6 1" fill="#ff5a4d" stroke="#5a4230" stroke-width=".4"/>`;
+    const enfant=(x,y,c,p)=>`<g transform="translate(${x} ${y})" stroke-linecap="round"><path d="M-1.4 0L1.8-1.4L-.2-2" fill="none" stroke="${p}" stroke-width="1.2"/><path d="M-.8-2.2L-.2-4.8" stroke="${c}" stroke-width="2.4"/><path d="M0-4.4L-3.4-2.4" stroke="${p}" stroke-width=".9"/><circle cy="-6.6" r="1.5" fill="${p}"/><path d="M-1.5-7a1.5 1.5 0 0 1 3 0Z" fill="#ffd23a"/></g>`;
+    for(const [x,y,a,b,k] of [[60,1834,'#ff5a4d','#fff7ea',0],[236,1828,'#2f9fd0','#fff7ea',1],[312,1836,'#ffc531','#ff7a3c',2],[-40,1832,'#39a85a','#fff7ea',1],[-210,1834,'#ff7ab0','#fff7ea',0],[-330,1832,'#2f9fd0','#ffd23a',2],[-520,1834,'#ff5a4d','#fff7ea',1],[-700,1832,'#ffc531','#fff7ea',0],[450,1834,'#7a5ac8','#fff7ea',0],[590,1832,'#ff5a4d','#ffd23a',1],[760,1834,'#39a85a','#fff7ea',2],[910,1832,'#2f9fd0','#fff7ea',0],[1090,1834,'#ff7ab0','#fff7ea',1]]){
+      s+=parasol(x,y,a,b)+(k===0?bronze(x+14,y+2.6,'#5ab4e0','#ff5a8c','#c98d5e')+assis(x-9,y+2,'#2f7fd0','#8a5a3a'):k===1?bronze(x-15,y+2.4,'#ffd23a','#7a4ab8','#5e3a24',-1)+bronze(x+15,y+3.4,'#ff8a5c','#2f5fa8','#e9b58c'):assis(x+9,y+2.4,'#ff5a4d','#e9b58c',-1)+chateau(x+22,y+4)+enfant(x+30,y+4.4,'#39a85a','#8a5a3a'));}
     /* --- le lagon : eau turquoise, fonds sombres, patates de corail, reflets --- */
     s+=`<path d="${rivage} L${X1} 2080 L${X0} 2080Z" fill="url(#mt-lagon)"/>`;
     let fonds='';
@@ -1390,15 +1446,29 @@ function decorMontee(){
     {const R=['','',''];
       [[352,1890],[60,1962],[300,1940],[-180,1900],[-400,1950],[560,1896],[800,1960],[-640,1890],[1000,1902]].forEach(([x,y],i)=>{R[i%3]+=`M${x} ${y}q4-2.6 8 0M${x+12} ${y+5}q3-2 6 0`;});
       s+=R.map((d,i)=>`<path d="${d}" fill="none" stroke="#f4ffff" stroke-width="1.6" stroke-linecap="round"${an('mt-scintille',[3.2,3.9,4.6][i],[0,1.3,2.6][i])}/>`).join('');}
-    /* une barque de pêcheur, qui tangue */
-    /* (Gwenael, 23/12) son pêcheur, assis au milieu, chapeau de paille et canne en bambou ; dessiné avant la coque */
-    const pecheur=`<path d="M4.6-7.4L18-16" stroke="#7a5a2a" stroke-width=".9" stroke-linecap="round"/><path d="M18-16Q18.8-6 18.4 5" fill="none" stroke="#f4ffff" stroke-width=".5"/><circle cx="18.4" cy="5" r="1.1" fill="#ff5a3d"/>`+
-      `<path d="M-4.4-2.6Q-4.6-9.6-1.4-10Q1.8-9.6 1.6-2.6Z" fill="#ffd23a" stroke="#3a1d12" stroke-width=".7"/><path d="M-.6-8.2L2.4-6L4.8-7.4" fill="none" stroke="#8a5a3a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`+
-      `<circle cx="-1.2" cy="-12" r="2.3" fill="#8a5a3a"/><path d="M-5.4-12.6Q-1.2-14 3-12.6L.8-13.6Q.6-16.4-1.2-16.4T-3.2-13.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".6" stroke-linejoin="round"/>`;
-    const barque=(x,y,e)=>`<g transform="translate(${x} ${y}) scale(${e})"><ellipse cx="1" cy="6.4" rx="17" ry="2.2" fill="#0f6f8c" opacity=".35"/><g${an('mt-tangue',5.2,1,'',aile(x-17,x+17))}>
-      ${pecheur}${evt('poisson',9,`<g${an('mt-ferre',9,0,'',aile(x-17,x+17))}><path d="M18.4 5q-2.4 2-1.6 5.2l-1.6 2.6h5.6l-1.6-2.6q1.6-3.2-.8-5.2Z" fill="#ff8a4a" stroke="#8a3a1e" stroke-width=".5" stroke-linejoin="round"/><circle cx="17.9" cy="7.2" r=".5" fill="#2b2230"/></g>`,' cache')}<path d="M-16-3q3 9 9 9h15q6 0 9-9Z" fill="#fff7ea" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M-15-1.2h31.6" stroke="#d8434f" stroke-width="2.4"/><path d="M-12.4 2.6h26" stroke="#2f7fd0" stroke-width="1.5"/>
-      </g></g>`;
-    s+=barque(332,1952,1)+barque(-470,1900,.9)+barque(850,1908,.9);
+    /* les baigneurs, près du bord : la tête et les épaules sortent de l'eau, ils bougent avec elle ; un
+       nageur au tuba, et une bouée d'enfant */
+    const baigneur=(x,y,p,mail,k)=>`<g transform="translate(${x} ${y})"><ellipse cy="1.2" rx="6.4" ry="1.5" fill="#f4ffff" opacity=".55"/><g${an('mt-tangue',4+k%3*.7,k%4,'',aile(x-8,x+8))}>`+
+      (k%3===2?`<path d="M-7 .4Q-2-1.8 3.4 .2" fill="none" stroke="${mail}" stroke-width="2" stroke-linecap="round"/><circle cx="4.6" cy="-.4" r="1.8" fill="${p}"/><path d="M5.8 .2h1.4M3.6-1.6L2.8-4.6" stroke="#ff8a2a" stroke-width=".9" stroke-linecap="round"/>`:
+      `<path d="M-3 .8Q-2.6-2.4 0-2.6Q2.6-2.4 3 .8Z" fill="${k%3?mail:p}"/><path d="M-2.4-1.4L-5.6 ${k%3?-4.6:.2}M2.4-1.4L5.6 .2" stroke="${p}" stroke-width="1.2" stroke-linecap="round"/><circle cy="-4.6" r="1.9" fill="${p}"/><path d="M-1.9-4.9a1.9 1.9 0 0 1 3.8 0Z" fill="#2b2230"/>`+(k%3===1?`<ellipse cy=".4" rx="4.6" ry="1.7" fill="none" stroke="#ff5a8c" stroke-width="1.6"/>`:''))+'</g></g>';
+    [[84,1866],[222,1862],[240,1868],[338,1864],[-60,1864],[-230,1868],[-480,1864],[470,1866],[640,1864],[840,1868],[1030,1864]].forEach(([x,y],k)=>{s+=baigneur(x,y,['#c98d5e','#8a5a3a','#e9b58c','#5e3a24'][k%4],['#ff5a4d','#2f7fd0','#7a4ab8'][k%3],k);});
+    /* LES BARQUES (Gwenael, 23/12/2026 : « est-ce que les pêcheurs pourraient avancer, remonter un poisson
+       quelque part, disparaître à gauche et réapparaître à droite ? »). Une file de barques espacées de
+       707, tirées ensemble : en 80 s elles avancent d'un cran, donc la boucle ne se voit pas. À mi-chemin
+       elles s'arrêtent : il lance, ça mord, la canne plie, il la relève, le poisson pend au bout du fil,
+       gigote, et descend dans la barque (mouvements : soley.css, bloc « films »). */
+    const peche=(nom,x)=>`class="anim mt-peche${aile(x-20,x+20)}" style="animation-name:mt-${nom}"`;
+    const barque=(x,y,e,c,ch)=>{const X=x-318;return `<g transform="translate(${x} ${y}) scale(${-e} ${e})"><ellipse cx="1" cy="6.4" rx="18" ry="2.2" fill="#0f6f8c" opacity=".35"/><path ${peche('sillage',X)} d="M-20 5.4q-7-1.8-13 .6M-19 7.4q-9 .2-16 2.6" fill="none" stroke="#f4ffff" stroke-width="1.3" stroke-linecap="round" opacity="0"/><g${an('mt-tangue',5.2,1,'',aile(X-17,X+17))}>
+      <path d="M-17.6-7.4h3.4v4h-2v7h-1.6v-7h-1.4Z" fill="#4a4f58" stroke="#23262c" stroke-width=".5"/>
+      <path d="M-4.4-2.6Q-4.6-9.6-1.4-10Q1.8-9.6 1.6-2.6Z" fill="${ch}" stroke="#3a1d12" stroke-width=".7"/>
+      <g transform="translate(4.6 -7.4)"><g ${peche('canneapeche',X)}><path d="M-1.4 .8L6-4Q10-6.6 13.4-8.6" fill="none" stroke="#7a5a2a" stroke-width=".9" stroke-linecap="round"/><g transform="translate(13.4 -8.6)"><g ${peche('filapeche',X)}>
+        <path ${peche('fil',X)} d="M0 0V21" stroke="#f4ffff" stroke-width=".6"/><circle ${peche('bouchon',X)} cy="20.4" r="1.2" fill="#ff5a3d" opacity="0"/>
+        <g ${peche('prisepeche',X)} opacity="0"><path d="M0 0Q-2.7 2.4-1.7 6L-3 9.4H3L1.7 6Q2.7 2.4 0 0Z" fill="#ff8a4a" stroke="#8a3a1e" stroke-width=".5" stroke-linejoin="round"/><path d="M-1.9 3.6h3.8" stroke="#ffd0a8" stroke-width=".7"/><circle cx="-.7" cy="1.9" r=".5" fill="#2b2230"/></g>
+      </g></g></g></g><path d="M-.6-8.2L2.4-6L4.8-7.4" fill="none" stroke="#8a5a3a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="-1.2" cy="-12" r="2.3" fill="#8a5a3a"/><path d="M-5.4-12.6Q-1.2-14 3-12.6L.8-13.6Q.6-16.4-1.2-16.4T-3.2-13.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".6" stroke-linejoin="round"/>
+      <path d="M-16-3q3 9 9 9h15q6 0 9-9Z" fill="#fff7ea" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M-15-1.2h31.6" stroke="${c}" stroke-width="2.4"/><path d="M-12.4 2.6h26" stroke="#2f7fd0" stroke-width="1.5"/>
+      </g></g>`;};
+    s+=`<g transform="translate(0 1946)"><g class="anim mt-peche" style="animation-name:mt-barques">${[-816,-109,598,1305,2012].map(x=>barque(x,0,1.05,'#d8434f','#ffd23a')).join('')}</g></g>`;
     /* --- le récif et l'océan --- */
     s+=`<path d="M${X0} 1995 C-300 1985 0 2000 200 1990 S800 1985 ${X1} 1995 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-ocean)"/>`;
     let vague='';for(let x=X0-60;x<X1+60;x+=40)vague+='q10-7 20 0t20 0';
@@ -1473,7 +1543,9 @@ const HASARD={etats:{},calme:0,
     this.arreter(id);
     if(zone.classList.contains('endormi'))return;
     const scenes={};
-    zone.querySelectorAll('.evt').forEach(g=>{(scenes[g.dataset.e]=scenes[g.dataset.e]||[]).push(g);});
+    zone.querySelectorAll('.evt').forEach(g=>{if(!g.classList.contains('inverse'))(scenes[g.dataset.e]=scenes[g.dataset.e]||[]).push(g);});
+    /* ce qu'une scène cache pendant qu'elle se joue peut être dessiné dans le monde voisin */
+    zone.parentNode.querySelectorAll('.evt.inverse').forEach(g=>{if(scenes[g.dataset.e])scenes[g.dataset.e].push(g);});
     if(!Object.keys(scenes).length)return;
     const e=this.etats[id]=Object.assign({pretes:{},vues:{}},this.etats[id],{scenes,joue:null,vu:false});
     e.minuterie=setTimeout(()=>this.tirer(id),this.entre([2,10]));
