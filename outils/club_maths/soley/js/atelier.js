@@ -776,9 +776,13 @@ function ficheObjet(o){
   } else if (o.type === 'gate'){
     const g = D.gates[o.i];
     ouvrirFiche('Passe étroite',
-      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max })) + '</div>' +
+      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max, sens: g.sens })) + '</div>' +
       champ('Fraction maximale qui passe', 'atgmax', fracTxt(g.max),
-        'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.'),
+        'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.') +
+      '<p class="atok">Le rayon la traverse\u00a0:</p><div class="atdirs">' +
+      [['h', '↔ de gauche à droite'], ['v', '↕ de haut en bas']].map(function(c){
+        return '<button type="button" data-gsens="' + c[0] + '" aria-pressed="' + (c[0] === (g.sens === 'v' ? 'v' : 'h')) + '">' + c[1] + '</button>';
+      }).join('') + '</div>',
       pied);
   } else if (o.type === 'fixed'){
     const d = D.fixed[o.i][0];
@@ -1057,7 +1061,9 @@ function normaliser(n){
     return f.length > 2 ? [entierOu(f[0], 0), entierOu(f[1], 0), fracOu(f[2], [1, 1])] : [entierOu(f[0], 0), entierOu(f[1], 0)];
   });
   v.gates = liste(n.gates).filter(function(g){ return g && typeof g === 'object'; }).map(function(g){
-    return { x: entierOu(g.x, 0), y: entierOu(g.y, 0), max: fracOu(g.max, [1, 1]) };
+    const o = { x: entierOu(g.x, 0), y: entierOu(g.y, 0), max: fracOu(g.max, [1, 1]) };
+    if (g.sens === 'v') o.sens = 'v';
+    return o;
   });
   v.fixed = liste(n.fixed).filter(function(f){ return Array.isArray(f) && f[0] && typeof f[0] === 'object'; })
     .map(function(f){ return [f[0], entierOu(f[1], 0), entierOu(f[2], 0)]; });
@@ -1279,7 +1285,7 @@ function blocExport(){
     return '[' + f[0] + ',' + f[1] + (f[2] ? ',' + txtFrac(f[2]) : '') + ']';
   }).join(',') + '],');
   if (D.gates.length) L.push('  gates:[' + D.gates.map(function(g){
-    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + '}';
+    return '{x:' + g.x + ',y:' + g.y + ',max:' + txtFrac(g.max) + (g.sens === 'v' ? ",sens:'v'" : '') + '}';
   }).join(',') + '],');
   L.push('  tools:[' + D.tools.map(ctorPiece).join(',') + '],');
   /* sol, puis solMin, puis solB (deuxième architecture) — même disposition que
@@ -1745,6 +1751,10 @@ $('atfiche').addEventListener('click', function(ev){
   const d = pieceCourante();
   const maj = function(){ oublierSolutions(); rouvrirFiche(); dessinerPlateau(); dessinerPalette(); enregistrerBrouillon(); };
   if (bt.dataset.sdir !== undefined){ D.suns[fichePosee.i].dir = +bt.dataset.sdir; maj(); return; }
+  if (bt.dataset.gsens !== undefined){
+    if (bt.dataset.gsens === 'v') D.gates[fichePosee.i].sens = 'v'; else delete D.gates[fichePosee.i].sens;
+    maj(); return;
+  }
   if (bt.dataset.tporte !== undefined){
     const t = D.targets[fichePosee.i];
     const v = +bt.dataset.tporte;

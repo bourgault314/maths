@@ -1,0 +1,370 @@
+{
+ "note": "Écrit par tests/soley/minimum-pieces.mjs — ne pas retoucher à la main.",
+ "niveaux": {
+  "lagon:Premier rayon": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "11590fca1cc5"
+  },
+  "lagon:Zigzag dans le corail": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "d0285687b54a"
+  },
+  "lagon:Moitié-moitié": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "c0202fd9e484"
+  },
+  "lagon:Le tour du lagon": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "5520586c7770"
+  },
+  "lagon:La part perdue": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "8f6026c7cd71"
+  },
+  "lagon:Partage en tiers": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "9c69343fc841"
+  },
+  "lagon:Les quatre quarts": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "85a3be556015"
+  },
+  "lagon:La moitié de la moitié": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "c86c4c9fb65e"
+  },
+  "lagon:Les six sixièmes": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "96916c13fc9e"
+  },
+  "lagon:Le tiers de la moitié": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "78c8cf8b2cca"
+  },
+  "lagon:La moitié du quart": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "16c0c6eb7f7d"
+  },
+  "canne:Premier coup de sabre": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "95b3fc7813a1"
+  },
+  "canne:Le letchi difficile": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "37c804e98662"
+  },
+  "canne:La part perdue devient le trésor": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "772bd84bb2a2"
+  },
+  "canne:La case qui tourne le dos": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "06cd07128858"
+  },
+  "canne:La croisée des rayons": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "f7a78093596d"
+  },
+  "canne:Le tour du champ": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "9b2e549968a9"
+  },
+  "canne:Le grand tri": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "63f8be350693"
+  },
+  "canne:La chambre close": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "e8ec2aa4bcc6"
+  },
+  "canne:Les deux chemins du sixième": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "7f099118beb4"
+  },
+  "pitons:C'est pareil !": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "f2eb35ac6b14"
+  },
+  "pitons:Trois écritures": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "617192b6ea01"
+  },
+  "pitons:Quel rayon passe ?": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "a152baa0bdef"
+  },
+  "pitons:Le sentier des écritures": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "7959340877d5"
+  },
+  "pitons:Le col des comparaisons": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "1edfe03aa991"
+  },
+  "pitons:La crête des passes": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "f7b70e84ee28"
+  },
+  "pitons:Égal ou pas ?": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "4dc9f31709a8"
+  },
+  "foret:Recoller les morceaux": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "51337c241449"
+  },
+  "foret:Deux tiers": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "6cb5fce198bf"
+  },
+  "foret:La passe étroite": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "0e04e3a48570"
+  },
+  "foret:Trois quarts": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "e884e2724a3e"
+  },
+  "foret:Les huitièmes": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "23df31889ebe"
+  },
+  "foret:Cinq sixièmes": {
+   "min": 9,
+   "prouve": true,
+   "empreinte": "4fd1afcb0833"
+  },
+  "foret:Les douzièmes": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "12d89c2c77b9"
+  },
+  "foret:Le champ de fougères": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "10e2307e95fd"
+  },
+  "foret:La clairière": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "02b6524ed5b1"
+  },
+  "foret:Le tamis": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "d963c79815f5"
+  },
+  "volcan:La loupe": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "2104f83b98b7"
+  },
+  "volcan:Trois demis": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "14b67815e82f"
+  },
+  "volcan:Bouquet de neuvièmes": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "18d0f70f9d70"
+  },
+  "volcan:Deux neuvièmes": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "53b3d5d8e9a1"
+  },
+  "volcan:Le grand labyrinthe": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "a2cdf733a14a"
+  },
+  "volcan:L'éruption": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "ebe852dbb91b"
+  },
+  "volcan:Défi du volcan": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "60fdb052426f"
+  },
+  "soleils:Un soleil qui vaut 2": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "4c5893ac7a2b"
+  },
+  "soleils:Deux tiers d'un coup": {
+   "min": 1,
+   "prouve": true,
+   "empreinte": "0fe886496b44"
+  },
+  "soleils:Deux soleils": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "d0bc5f2a0c73"
+  },
+  "soleils:Un et demi": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "50ef6c5ce626"
+  },
+  "soleils:Trois petits soleils": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "6008dfc57bdb"
+  },
+  "soleils:Quatre tiers": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "0df1cdd590a6"
+  },
+  "soleils:Les soleils jumeaux": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "004dc8fe1fcd"
+  },
+  "soleils:La passe des soleils": {
+   "min": 3,
+   "prouve": true,
+   "empreinte": "1f26c34ea53c"
+  },
+  "marche:Écritures décimales": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "4c5bf89a403e"
+  },
+  "marche:Les pourcentages": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "ea7e653b1ad8"
+  },
+  "marche:L'étiquette 0,75": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "a6c6dc2866a9"
+  },
+  "marche:Remise de 25 %": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "8de78b838272"
+  },
+  "marche:L'addition du marché": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "cbfbe7131f29"
+  },
+  "marche:Le grand marché": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "8d56cf3cd97f"
+  },
+  "tunnels:Le serpent": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "ca1309a0272f"
+  },
+  "tunnels:La fourche": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "41cf8f91df8a"
+  },
+  "tunnels:Le tourbillon": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "52a65d7db0cc"
+  },
+  "tunnels:Le prisme scellé": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "f3dbd4cc6031"
+  },
+  "tunnels:La galerie scellée": {
+   "min": 2,
+   "prouve": true,
+   "empreinte": "4591821ac383"
+  },
+  "tunnels:Les demi-tunnels": {
+   "min": 6,
+   "prouve": true,
+   "empreinte": "4b8b383fde60"
+  },
+  "tunnels:L'impasse aux letchis": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "105749e3f566"
+  },
+  "tunnels:Le grand réseau": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "b9333f230b26"
+  },
+  "mafate:L'entrée du cirque": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "687af9acd514"
+  },
+  "mafate:Deux soleils sur les îlets": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "96077c89bd5a"
+  },
+  "mafate:La passe de la Rivière": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "8b8ac4dce1cf"
+  },
+  "mafate:Les trois cheminées": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "5d191488b0ac"
+  },
+  "mafate:Le labyrinthe des remparts": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "ba43d5ef5799"
+  },
+  "mafate:Les verrous du cirque": {
+   "min": 4,
+   "prouve": true,
+   "empreinte": "824adf3d9ffc"
+  },
+  "mafate:Le sommet": {
+   "min": 9,
+   "prouve": false,
+   "empreinte": "02af7b39d5a4"
+  }
+ }
+}

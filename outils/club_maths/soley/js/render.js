@@ -513,10 +513,24 @@ function fougereSVG(x,y,i,o={}){
 const PEAUX={lagon:corailSVG, canne:canneSVG, pitons:pitonSVG, foret:fougereSVG, volcan:basalteSVG,
   soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG};
 const obstacleSVG=w=>PEAUX[w]||rockSVG;
+/* La passe étroite : deux roches, et le rayon passe ENTRE elles. Sans `sens`, elle se
+   traverse de gauche à droite (roches en haut et en bas) ; `sens:'v'`, de haut en bas
+   (roches à gauche et à droite). La fraction s'y écrit alors empilée : elle ne tient pas
+   en largeur sur une roche debout. */
 function gateSVG(g){
   const px=g.x*CS,py=g.y*CS;
   const gap=fwidth(g.max)+18;
   const h=Math.max(10,48-gap/2);
+  if(g.sens==='v'){
+    const cx=(h/2).toFixed(1),[n,d]=g.max,t=(y,s,txt)=>`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">${txt}</text>`;
+    const s=h>=24?23:17,l=Math.min(h/2-3,11);
+    const val=d===1?t(66,s+3,n):t(56,s,n)+`<line x1="${(h/2-l).toFixed(1)}" y1="61" x2="${(h/2+l).toFixed(1)}" y2="61" stroke="#e8dbb8" stroke-width="3"/>`+t(81,s,d);
+    return `<g transform="translate(${px},${py})">
+    <rect x="0" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
+    <rect x="${100-h}" y="14" width="${h}" height="72" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
+    ${t(35,s,'≤')}${val}
+  </g>`;
+  }
   return `<g transform="translate(${px},${py})">
     <rect x="14" y="0" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
     <rect x="14" y="${100-h}" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>

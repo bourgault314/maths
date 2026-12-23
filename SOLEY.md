@@ -92,7 +92,7 @@ champ `dec` qui les relie à leur point de cours (table `COURS` de levels.js).
   suns:[{x,y,dir,val:[n,d]?}],        // dir: 0=haut 1=droite 2=bas 3=gauche ; val par défaut [1,1]
   targets:[{x,y,need:[n,d],disp:"0,75"?}], // disp = écriture affichée (décimal, %, 2/4…)
   rocks:[[x,y],…], fruits:[[x,y],…],
-  gates:[{x,y,max:[n,d]}]?,           // passes étroites
+  gates:[{x,y,max:[n,d],sens:'v'?}]?, // passes étroites ; sans `sens` : de gauche à droite (ou l'inverse), 'v' : de haut en bas
   fixed:[[def,x,y],…]?,               // pièces scellées
   tools:[b(in,out), s2(in,o1,o2), s3(in,o1,o2,o3), mg(in1,in2,out), x2(in,out), x3(in,out)],
   sol:[[toolIndex,x,y],…] }           // solution de référence — OBLIGATOIRE
@@ -136,8 +136,8 @@ Batterie (script Playwright Python, à conserver dans `tests/`) :
    ses fruits (le fruit se mérite — exceptions documentées dans le test), les
    portes orientées acceptent le bon côté et bloquent l'autre, un fruit à valeur
    ignore les rayons d'une autre valeur (contrôle « refonte » de la batterie node).
-   **Depuis le 15/08, il ne reste QU'UNE exception au contrôle P2 : « Le tour du
-   lagon ».** Celle de « La chambre close » est tombée avec la refonte du niveau —
+   **Depuis le 23/12, plus aucune exception au contrôle P2** (« Le tour du lagon », la
+   dernière, a un `solMin` de 3 pièces). Celle de « La chambre close » est tombée avec la refonte du niveau —
    son fruit se mérite comme les autres.
 12. Pages générées : toute modification de `catalogue-refonte-data.js`
    (descriptions, classement) exige de régénérer les sorties dérivées — au
@@ -222,6 +222,13 @@ classe avec la même grandeur (Rth). Une mesure
 incomplète (budget atteint) ne certifie rien, ni plancher ni plafond. Un niveau toléré
 sans certificat : « Défi du volcan », en attente du lot 2c. Plateau retouché ou nouveau : relancer
 `node tests/soley/figer-difficulte.mjs` (ne remesure que ce qui a changé).
+
+**Le 3e soleil demande le vrai minimum (node, depuis le 23/12/2026)** : `sol` est la solution
+la plus courte qui ramasse TOUS les fruits, pas « une » solution. `tests/soley/minimum-pieces.mjs`
+épuise toutes les façons de gagner avec moins de pièces et fige le résultat dans
+`minimum-pieces.json` ; `tests/soley-verrous.test.mjs` compare. Plateau nouveau ou retouché :
+relancer `node tests/soley/minimum-pieces.mjs`. Le même fichier de tests vérifie que chaque
+étiquette en % est bien ce pourcentage du soleil du niveau.
 
 **Batterie de L'atelier (depuis le 15/08), à lancer en plus dès qu'on touche à
 `soley-atelier.html` ou `atelier.js` :**
@@ -1316,8 +1323,8 @@ rejoue les plus visibles dans la vraie page. Ce qui a changé :
 - **Parcours de référence** : `node scripts/generer-parcours-reference-soley.mjs` écrit
   `_serveur/tests/parcours-reference-soley.json` (construit par le moteur, doit ressortir
   identique du filtre), `parcours-pire-soley.json` (le plus gros que `depasse()` accepte :
-  175 niveaux pleins, 39 896 octets depuis la clé `v` de la relecture n°4 et les cours c18 à c22) et
-  `parcours-trop-gros-soley.json` (un niveau de plus, 176 niveaux, 40 115 octets, refusé par
+  175 niveaux pleins, 39 915 octets depuis la clé `v` de la relecture n°4 et les cours c18 à c23) et
+  `parcours-trop-gros-soley.json` (un niveau de plus, 176 niveaux, 40 134 octets, refusé par
   le jeu ET par le serveur : 413). `tests/soley-parcours-reference.test.mjs`
   vérifie qu'ils sont à jour.
 - **Quand Solèy s'ouvre** (idée de Gwenaël) : un réglage de classe, `reglages.soley.
@@ -1527,7 +1534,7 @@ Le visiteur sans code ne change pas. Ce qui a changé :
   question définitive ; rien n'est perdu ni répondu à tort.
 - **Le serveur n'est plus vide** (R12) : une relecture qui trouve un parcours retire la question,
   et « Oui » revérifie la condition au moment d'accepter.
-- Les chiffres du pire parcours (R13) : 175 niveaux, 39 801 octets ; refusé à 176 (40 020). Depuis les cours c18 à c22 (lot 2b) : 39 896 et 40 115.
+- Les chiffres du pire parcours (R13) : 175 niveaux, 39 801 octets ; refusé à 176 (40 020). Depuis les cours c18 à c22 (lot 2b) : 39 896 et 40 115 ; depuis c23 : 39 915 et 40 134.
 - Non retenu, dit tel quel : la comparaison `numero !== modif` (T1) n'a pas de scénario
   observable (les gestes ne font qu'ajouter, `couvertPar` suffit) ; la garde du lien direct dans
   `ui.js` est une défense en profondeur que la carte rend inatteignable.
@@ -2524,4 +2531,19 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   catalogue, copie du moteur, tuile, onglet de Ma classe, page Infos, et le réglage
   d'ouverture par classe (toujours / après une séance de Défi calcul / à la main), appliqué
   par le serveur. Dépôt FTP de 10 fichiers, aucune migration.
+- **23/12/2026 — corriger ce qui était faux** (audit du 23/12). « Le grand marché » : le
+  soleil vaut 2, les étiquettes en % se prennent de ce tout (50 % = 1, 25 % = 1/2 ; 0,25 et
+  1/4 comptent en rayons), plateau inchangé, cours neuf `pourcentage-tout`. 3e soleil au vrai
+  minimum : « Le tour du lagon » 6 → 5, « Le col des comparaisons » 7 → 6, « Égal ou pas ? »
+  6 → 4, « Bouquet de neuvièmes » 7 → 5. « Défi du volcan » : la loupe ×3 sort de la boîte
+  (1/4 × 3 = 3/4 évitait l'addition annoncée), minimum 9 → 7. Dépôt FTP : `prof/soley-parcours.js`
+  et `VERSION`, avec le prochain lot de Défi calcul.
+- **23/12/2026 — une passe a un sens** (Gwenael : « Tu traverses les rochers, toi ? »). Le
+  moteur laissait passer un rayon vertical entre… les deux roches dessinées en haut et en bas.
+  Désormais une passe ne se traverse que dans son sens ; de travers, le rayon s'arrête sur la
+  roche. `sens:'v'` = traversée de haut en bas, roches à gauche et à droite, fraction empilée.
+  Dans les 12 niveaux à passes, aucune solution ne traversait les roches : plateaux, solutions
+  et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
+  ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
+  (`redresserPasses`) si sa solution en a besoin.
 - (à compléter à chaque session)

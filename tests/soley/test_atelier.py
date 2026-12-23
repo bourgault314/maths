@@ -238,6 +238,11 @@ def principal():
 
         page.click("#atplateau .atcase[data-x='6'][data-y='2']")   # la passe
         page.fill("#atgmax", "1/3")
+        page.click("#atfiche [data-gsens='v']")
+        debout = page.evaluate("() => ATELIER.niveau().gates[0].sens")
+        page.click("#atfiche [data-gsens='h']")
+        section("A3a la passe se tourne dans sa fiche, dans les deux sens",
+                debout == "v" and page.evaluate("() => !('sens' in ATELIER.niveau().gates[0])"), str(debout))
         page.click("#atfiche #atfichefermer")
 
         page.click("#atplateau .atcase[data-x='0'][data-y='2']")   # le soleil
@@ -758,6 +763,13 @@ def principal():
         relu = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
         section("A17 défi et cours réglés dans la fiche : à l'export, et relus à l'identique",
                 "defi:true" in bloc17 and "cours:'demi'" in bloc17 and relu == bloc17, bloc17[:120])
+
+        page.evaluate("() => ATELIER.niveau().gates.push({ x: 2, y: 0, max: [1, 3], sens: 'v' }, { x: 3, y: 0, max: [1, 2] })")
+        bloc17b = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        page.click("#atimporter")
+        relu = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        section("A17b le sens d'une passe est à l'export, et relu à l'identique",
+                "max:[1,3],sens:'v'},{x:3,y:0,max:[1,2]}" in bloc17b and relu == bloc17b, bloc17b[-300:])
 
         # ----------------------------------------------------------------- A18
         # « Mesurer » (23/12/2026) : le verdict du solveur, périmé dès que le niveau change.

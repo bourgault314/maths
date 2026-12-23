@@ -102,8 +102,10 @@ const LV=[
   rocks:[[4,3],[6,2],[5,4],[3,6],[6,6],[1,1],[5,0],[7,4]],
   fruits:[[5,1],[4,5]],
   tools:[s2(1,0,2),b(0,1),b(1,0),b(2,1),b(1,2),b(2,1),b(3,0),s2(1,1,2)],
-  sol:[[0,2,3],[1,2,1],[2,9,1],[3,2,5],[4,8,5],[5,8,6]],
-  solMin:[[0,2,3],[1,2,1],[2,9,1],[3,2,5],[4,8,5],[5,8,6]]},
+  /* 23/12/2026 : le 3e soleil demandait 6 pièces, le minimum avec les deux fruits est 5
+     (recherche épuisée). `solMin` : 3 pièces suffisent pour gagner sans les fruits. */
+  sol:[[0,2,3],[1,2,1],[3,2,5],[2,9,1],[4,9,5]],
+  solMin:[[4,1,3],[3,1,5],[0,9,5]]},
 
  {w:'lagon',name:"La part perdue",
   sub:"Une seule maison, et elle veut un demi. Mais le prisme, lui, coupe toujours en deux : que devient la part que personne n'attend ?",
@@ -407,7 +409,8 @@ const LV=[
   rocks:[[5,0],[5,2],[5,3],[5,5],[5,6],[7,2],[3,5],[1,1]],
   fruits:[[7,0],[4,4],[2,5]],
   tools:[s2(1,0,2),s2(2,1,2),b(0,1),b(2,1),b(1,0),b(0,1),b(1,2)],
-  sol:[[0,2,3],[1,2,4],[2,2,1],[4,6,1],[5,6,0],[6,8,0],[3,8,1]],
+  /* 23/12/2026 : 6 pièces et non 7 — le dernier miroir en (9,0) descend droit sur la case */
+  sol:[[0,2,3],[1,2,4],[2,2,1],[4,6,1],[5,6,0],[6,9,0]],
   solMin:[[0,2,3],[1,2,4],[2,2,1]]},
 
  /* Second niveau neuf (lot pitons-1), le casse-tête d'écritures du monde : deux
@@ -450,7 +453,8 @@ const LV=[
   rocks:[[6,2],[4,4],[3,5],[1,1],[8,0]],
   fruits:[[4,1],[6,4]],
   tools:[s3(1,0,1,2),s2(1,1,2),b(0,1),b(2,1),s2(2,1,3),b(1,2),b(2,1)],
-  sol:[[0,2,3],[1,5,3],[2,2,1],[3,5,4],[5,8,4],[6,8,5]],
+  /* 23/12/2026 : 4 pièces et non 6 — couper le tiers en (6,3), juste après la colonne de la passe */
+  sol:[[0,2,3],[1,6,3],[2,2,1],[3,6,5]],
   solMin:[[0,2,3],[1,5,3],[2,2,1],[3,5,5]]},
 
 
@@ -634,7 +638,8 @@ const LV=[
   rocks:[[5,3],[7,4],[4,6],[8,6],[1,2]],
   fruits:[[4,1],[3,3],[6,5]],
   tools:[s3(1,0,1,2),s3(2,1,2,3),mg(1,0,1),b(0,1),b(1,0),b(0,1),b(1,0)],
-  sol:[[0,2,4],[1,2,5],[2,6,1],[3,2,1],[4,3,4],[5,3,2],[6,6,2]]},
+  /* 23/12/2026 : 5 pièces et non 7 (recherche épuisée) */
+  sol:[[0,2,4],[1,2,5],[2,3,1],[3,2,1],[4,3,4]]},
 
  /* RATTRAPAGE (contre-avis Codex, 18/12) : ce niveau affiche 1/9 et 2/9 et s'ouvre
     librement dans le volcan, sans passer par « Bouquet de neuvièmes ». */
@@ -669,6 +674,11 @@ const LV=[
   tools:[s2(1,0,2),s3(2,1,2,3),x2(1,1),x3(1,1),b(0,1),x2(1,1)],
   sol:[[0,2,3],[1,2,4],[2,5,4],[3,7,4],[4,2,1]]},
 
+ /* 23/12/2026 : la loupe ×3 sort de la boîte. Elle fabriquait 1/4 × 3 = 3/4 toute seule :
+    le niveau se gagnait en 6 pièces, sans l'addition que la consigne annonce. Sans elle,
+    la lentille est obligatoire (÷2 et ×2 ne donnent jamais 3/4) et la loupe ×2 aussi (les
+    deux cases demandent 5/4 pour un soleil de 1). Minimum avec les trois fruits : 7 pièces
+    (recherche épuisée). Il reste trois miroirs de trop. */
  {w:'volcan',name:"Défi du volcan",
   sub:"Couper, recoller, multiplier — tout à la fois. Bonne chance !",
   hint:"3/4 = 1/2 + 1/4. Et un quart passé à la loupe ×2 devient un demi.",
@@ -676,8 +686,8 @@ const LV=[
   targets:[{x:9,y:2,need:[3,4]},{x:9,y:6,need:[1,2]}],
   rocks:[[4,4],[6,4],[7,4],[1,1],[7,0],[0,7],[8,5],[4,5]],
   fruits:[[4,2],[3,4],[7,6]],
-  tools:[s2(1,0,2),s2(2,1,2),mg(1,0,1),x2(1,1),b(0,1),b(0,1),b(1,0),b(1,0),b(2,1),x3(1,1),b(1,2)],
-  sol:[[0,2,4],[1,2,5],[2,5,2],[3,5,6],[4,2,2],[5,3,3],[6,3,5],[7,5,3],[8,2,6]]},
+  tools:[s2(1,0,2),s2(2,1,2),mg(1,0,1),x2(1,1),b(0,1),b(0,1),b(1,0),b(1,0),b(1,2),b(2,1)],
+  sol:[[0,1,4],[4,1,2],[1,1,5],[2,3,2],[6,3,5],[9,1,6],[3,2,6]]},
 
  /* ---------- Les soleils (sources spéciales) ---------- */
  {w:'soleils',name:"Un soleil qui vaut 2",cours:'quantite',
@@ -812,11 +822,15 @@ const LV=[
   sol:[[0,2,3],[2,2,1],[1,4,1],[3,7,1],[4,7,3],[5,2,4],[6,5,4],[7,5,6]],
   solMin:[[0,2,3],[2,2,1],[1,4,1],[3,7,1],[4,7,3]]},
 
- {w:'marche',name:"Le grand marché",
-  sub:"Tout le marché : 100 %, 0,5, 25 %, 1/4… toutes ces écritures sont des fractions !",
-  hint:"Commence par couper le grand soleil en deux.",
+ /* Étiquettes RÉÉCRITES le 23/12/2026 (décision de Gwenael du 19/12). Le soleil vaut 2,
+    et « 100 % » s'affichait sur la valeur 1, « 25 % » sur 1/4 : faux, un pourcentage se
+    prend d'un tout, et le tout est ici le grand soleil. 50 % de 2 = 1, 25 % de 2 = 1/2 ;
+    0,25 et 1/4 comptent en rayons. Le plateau ne bouge pas. */
+ {w:'marche',name:"Le grand marché",cours:'pourcentage-tout',
+  sub:"Le grand soleil vaut 2. Ici, 100 %, c'est ce soleil tout entier. Que valent 50 % et 25 % de ce soleil ? Attention : 0,25 et 1/4, eux, se comptent en rayons.",
+  hint:"25 % du grand soleil, c'est le quart de 2. Commence par le couper en deux.",
   cols:10,rows:7,suns:[{x:0,y:3,dir:1,val:[2,1]}],
-  targets:[{x:9,y:1,need:[1,2],disp:"0,5"},{x:9,y:4,need:[1,4],disp:"25 %"},{x:0,y:4,need:[1,4],disp:"1/4"},{x:2,y:6,need:[1,1],disp:"100 %"}],
+  targets:[{x:9,y:1,need:[1,2],disp:"25 %"},{x:9,y:4,need:[1,4],disp:"0,25"},{x:0,y:4,need:[1,4],disp:"1/4"},{x:2,y:6,need:[1,1],disp:"50 %"}],
   rocks:[[7,2],[3,2],[7,5],[1,6]],fruits:[[4,1],[5,3],[3,4]],
   tools:[s2(1,0,2),s2(1,1,2),s2(2,1,3),b(0,1)],
   sol:[[0,2,3],[1,5,1],[2,5,4],[3,2,1]]},
@@ -1081,7 +1095,7 @@ const CALC={
  "L'étiquette 0,75":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","3/4 = 0,75"],
  "Remise de 25 %":["1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
  "L'addition du marché":["1/3 × 2 = 2/3","2/3 + 1/3 = 3/3 = 1"],
- "Le grand marché":["2 ÷ 2 = 1","1/2 ÷ 2 = 1/4"],
+ "Le grand marché":["2 ÷ 2 = 1","1 ÷ 2 = 1/2","1/2 ÷ 2 = 1/4"],
  "L'entrée du cirque":["1/3 ÷ 2 = 1/6"],
  "Deux soleils sur les îlets":["1/2 + 1/4 = 2/4 + 1/4 = 3/4"],
  "La passe de la Rivière":["1/2 ÷ 3 = 1/6","1/6 + 1/6 = 2/6 = 1/3"],
@@ -1401,6 +1415,20 @@ const COURS={
   predire:{question:"Et 75 % ?",
    reponse:"Les trois quarts du rayon.",eq:"75 % = 75/100 = 3/4"},
   carte:{t:"Un pourcentage exprime une quantité en centièmes : 25 % du rayon, ce sont 25 centièmes de ce rayon.",eq:"25 % = 25/100 = 1/4"}
+ },
+ /* Le tout n'est plus 1 (23/12/2026 ; spec-pedagogie-lot2 §A10) : porté par « Le grand marché ». */
+ 'pourcentage-tout':{
+  titre:"Un pourcentage de quoi ?",
+  scene:{echelle:{unites:2,lignes:[{cases:[{f:[2,1],txt:"100 %"}]},{cases:[{f:[1,1],txt:"50 %"},[1,1]],pales:1},{cases:[{f:[1,2],txt:"25 %"},[1,2],[1,2],[1,2]],pales:3}],
+   graduation:{pas:[1,2],etiquettes:{"0":"0","1/2":"1/2","1":"1","2":"2"}}},
+   alt:"En haut, le tout : le grand soleil, de 0 à 2 ; dessous, 50 % peint, de 0 à 1 ; en bas, 25 % peint, de 0 à 1/2"},
+  etapes:[
+   {t:"Ici, le tout, c'est le grand soleil. Il vaut 2, donc 100 %, c'est 2."},
+   {t:"50 %, c'est la moitié du tout : la moitié de 2.",eq:"50 % de 2 = 2 ÷ 2 = 1"},
+   {t:"25 %, c'est le quart du tout : le quart de 2.",eq:"25 % de 2 = 2 ÷ 4 = 2/4 = 1/2"},
+   {t:"Si le tout change, la valeur change : 25 % d'un rayon entier, c'est 1/4 ; 25 % du grand soleil, c'est 1/2."}
+  ],
+  carte:{t:"Un pourcentage se prend toujours d'un tout : avant de calculer, demande-toi « de quoi ? ».",eq:"25 % de 2 = 2 ÷ 4 = 2/4 = 1/2"}
  },
  'petit-soleil':{
   titre:"Un soleil plus petit que 1",
