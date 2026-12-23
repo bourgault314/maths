@@ -759,6 +759,26 @@ def principal():
         section("A17 défi et cours réglés dans la fiche : à l'export, et relus à l'identique",
                 "defi:true" in bloc17 and "cours:'demi'" in bloc17 and relu == bloc17, bloc17[:120])
 
+        # ----------------------------------------------------------------- A18
+        # « Mesurer » (23/12/2026) : le verdict du solveur, périmé dès que le niveau change.
+        def mesurer():
+            page.click("#atmesurer")
+            page.wait_for_function("() => { const e = document.querySelector('#atmesure'); return e.innerHTML && !e.querySelector('progress'); }",
+                                   timeout=40000)
+            return page.inner_text("#atmesure")
+        page.evaluate("() => ATELIER.chargerDuJeu(LV.findIndex(l => l.name === 'Zigzag dans le corail'))")
+        moyen = mesurer()
+        page.evaluate("() => { const n = JSON.parse(JSON.stringify(ATELIER.niveau())); n.targets[0].need = [5, 7]; ATELIER.charger(n); }")
+        efface = page.evaluate("() => document.querySelector('#atmesure').innerHTML")
+        impossible = mesurer()
+        page.click("#atnouveau")
+        page.click("#atmesurer")
+        vide = page.inner_text("#atalerte") + "|" + page.inner_text("#atmesure")
+        section("A18 « Mesurer » : verdict et pièces, périmé par un changement, niveau impossible et niveau vide dits",
+                moyen.startswith("Moyen") and "au moins 3 pièces" in moyen and efface == ""
+                and "Aucune solution" in impossible and "au moins un soleil" in vide and vide.endswith("|"),
+                f"{moyen!r} {impossible!r} {vide!r}")
+
         navig.close()
 
     if httpd:
