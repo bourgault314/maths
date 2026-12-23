@@ -51,6 +51,20 @@ const OBJETS = [
   { type: 'gate',   nom: 'Passe étroite' }
 ];
 
+/* Les valeurs proposées d'un toucher, avant de poser l'objet et dans sa fiche
+   (23/12/2026 : fruits marqués et soleils fractions existaient, mais seulement
+   en tapant dans la fiche d'un objet déjà posé — Gwenael les croyait absents).
+   `null` = fruit simple. Le champ de la fiche accepte toute autre valeur. */
+const PARTS = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[1,9],[1,12]];
+const VALEURS = {
+  sun:    { dit: 'Valeur du rayon', champ: 'atsunval', choix: [[1,1],[2,1],[3,1],[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[3,2]] },
+  target: { dit: 'Fraction attendue', champ: 'attneed', choix: [[1,1]].concat(PARTS, [[3,2],[2,1]]) },
+  fruit:  { dit: 'Rayon qui cueille le fruit', champ: 'atfval', choix: [null, [1,1]].concat(PARTS) },
+  gate:   { dit: 'Rayon le plus gros qui passe', champ: 'atgmax', choix: PARTS.concat([[1,1]]) }
+};
+/* La valeur du prochain objet posé, par type : elle reste d'une pose à l'autre. */
+const aPoser = { sun: [1,1], target: [1,2], fruit: null, gate: [1,2] };
+
 /* Le dégradé du soleil est défini UNE SEULE FOIS dans la page (voir le commentaire
    en tête de soley-atelier.html) : le redéfinir ici en ferait un doublon qui
    gagnerait par l'ordre du document et cesserait de peindre dès que l'écran
@@ -103,6 +117,13 @@ function frac(txt){
   return (f && f[1] > 0) ? red(f) : null;
 }
 function fracTxt(f){ return f ? fstr(f) : ''; }
+function memeValeur(a, c){ return a && c ? feq(a, c) : !a && !c; }
+function boutonsValeur(type, actuelle){
+  return '<div class="atvals" role="group" aria-label="' + VALEURS[type].dit + '">' + VALEURS[type].choix.map(function(f){
+    return '<button type="button" data-val="' + fracTxt(f) + '" aria-pressed="' + memeValeur(f, actuelle) + '">' +
+      (f ? fracHTML(fstr(f)) : 'simple') + '</button>';
+  }).join('') + '</div>';
+}
 /* La lettre d'une maison suit sa place dans le niveau COMPLET : pendant qu'on en
    déplace une, les autres gardent leur lettre (contre-avis Codex, P11). */
 function lettreCase(i){
@@ -124,11 +145,11 @@ function ico(inner, defs){
 
 function iconeObjet(type){
   const ftype = FRW[D.w] || 'letchi';
-  if (type === 'sun')    return ico(sunSVG({ x: 0, y: 0, dir: 1 }), SUNGRAD);
-  if (type === 'target') return ico(targetSVG({ x: 0, y: 0, need: [1, 2] }, null, '', 0, D.w));
+  if (type === 'sun')    return ico(sunSVG({ x: 0, y: 0, dir: 1, val: aPoser.sun }), SUNGRAD);
+  if (type === 'target') return ico(targetSVG({ x: 0, y: 0, need: aPoser.target }, null, '', 0, D.w));
   if (type === 'rock')   return ico(obstacleSVG(D.w)(0, 0, 0));
-  if (type === 'fruit')  return ico(fruitSVG(ftype, 0, 0, false));
-  if (type === 'gate')   return ico(gateSVG({ x: 0, y: 0, max: [1, 2] }));
+  if (type === 'fruit')  return ico(fruitSVG(ftype, 0, 0, false) + fruitValSVG(0, 0, aPoser.fruit));
+  if (type === 'gate')   return ico(gateSVG({ x: 0, y: 0, max: aPoser.gate }));
   return '';
 }
 
@@ -205,11 +226,15 @@ function objetEn(x, y){
 
 function poser(type, x, y){
   if (objetEn(x, y)) return false;
-  if (type === 'sun')         D.suns.push({ x: x, y: y, dir: 1 });
-  else if (type === 'target') D.targets.push({ x: x, y: y, need: [1, 2] });
+  if (type === 'sun'){
+    const s = { x: x, y: y, dir: 1 };
+    if (!memeValeur(aPoser.sun, [1, 1])) s.val = aPoser.sun.slice();
+    D.suns.push(s);
+  }
+  else if (type === 'target') D.targets.push({ x: x, y: y, need: aPoser.target.slice() });
   else if (type === 'rock')   D.rocks.push([x, y]);
-  else if (type === 'fruit')  D.fruits.push([x, y]);
-  else if (type === 'gate')   D.gates.push({ x: x, y: y, max: [1, 2] });
+  else if (type === 'fruit')  D.fruits.push(aPoser.fruit ? [x, y, aPoser.fruit.slice()] : [x, y]);
+  else if (type === 'gate')   D.gates.push({ x: x, y: y, max: aPoser.gate.slice() });
   else if (type === 'fixed')  D.fixed.push([enMain.def, x, y]);
   else return false;
   return true;
@@ -402,6 +427,13 @@ function dessinerPaletteBrut(){
       iconeObjet(o.type) + '<span>' + nomObjet(o.type) + '</span></button>';
   }).join('');
 
+  /* L'objet qu'on vient de prendre se règle AVANT la pose (un objet qu'on
+     déplace garde ses réglages : rien à choisir). */
+  const r = $('atreglage'), v = enMain && !enMain.deplace && VALEURS[enMain.type];
+  r.hidden = !v;
+  r.innerHTML = v ? '<p class="atexplic">' + v.dit + ' <small>(une autre valeur : pose-le, puis touche-le)</small></p>' +
+    boutonsValeur(enMain.type, aPoser[enMain.type]) : '';
+
   $('atajout').innerHTML = PIECES.map(function(p, i){
     return '<button type="button" data-piece="' + i + '">' +
       ico(pieceStatic(p.neuf())) + '<span>' + p.nom + '</span></button>';
@@ -443,6 +475,22 @@ function dessinerFiche(){
   if ($('atnom').value !== D.name) $('atnom').value = D.name;
   if ($('atsub').value !== D.sub) $('atsub').value = D.sub;
   if ($('athint').value !== (D.hint || '')) $('athint').value = D.hint || '';
+
+  /* Réglages pédagogiques : dans `garde` (voir normaliser), rendus par l'export. */
+  const g = D.garde || {};
+  $('atdefi').checked = !!g.defi;
+  ['intro', 'cours', 'coursFruits'].forEach(function(k){
+    const l = $('at' + k);
+    if (!l.options.length) l.innerHTML = '<option value="">aucun</option>' + Object.keys(COURS).map(function(id){
+      return '<option value="' + id + '">' + echapper(COURS[id].titre) + '</option>';
+    }).join('');
+    l.value = g[k] || '';
+  });
+  /* `dec` (découverte) l'emporte sur `cours` dans le moteur : le dire. */
+  const dec = $('atdecdit');
+  dec.hidden = !D.dec;
+  dec.textContent = D.dec ? 'Niveau-découverte : son cours « ' + (COURS[D.dec] ? COURS[D.dec].titre : D.dec) +
+    ' » s\u2019affiche à la victoire et passe avant les deux cours ci-dessus.' : '';
 
   const err = $('atnomerr');
   if (!D.name.trim()) err.textContent = '';
@@ -709,6 +757,28 @@ function signalerChamp(input, faux, garde){
    valable. Si l'on ferme la fiche sur une fraction invalide, on rend l'objet
    d'avant au lieu de garder la valeur de passage (contre-avis Codex, P7). */
 let instantane = null;
+/* L'image en tête de fiche, et sa valeur : refaites aussi pendant la frappe. */
+function apercuObjet(o){
+  const e = D[TABLEAU[o.type]][o.i];
+  if (o.type === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: e.dir, val: e.val }), SUNGRAD);
+  if (o.type === 'target') return ico(targetSVG({ x: 0, y: 0, need: e.need, disp: e.disp, porte: e.porte }, null, '', 0, D.w));
+  if (o.type === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, e[2]));
+  return ico(gateSVG({ x: 0, y: 0, max: e.max }));
+}
+function valeurObjet(o){
+  const e = D[TABLEAU[o.type]][o.i];
+  return o.type === 'sun' ? (e.val || [1, 1]) : o.type === 'target' ? e.need : o.type === 'fruit' ? e[2] : e.max;
+}
+function majFicheValeur(){
+  const o = fichePosee;
+  if (!o || !VALEURS[o.type]) return;
+  const a = $('atfichecorps').querySelector('.atapercu');
+  if (a) a.innerHTML = apercuObjet(o);
+  const v = valeurObjet(o);
+  $('atfichecorps').querySelectorAll('.atvals button').forEach(function(b){
+    b.setAttribute('aria-pressed', String(memeValeur(frac(b.dataset.val), v)));
+  });
+}
 function ficheObjet(o){
   if (!instantane || !$('atfiche').classList.contains('show') || instantane.type !== o.type || instantane.i !== o.i){
     const tab = D[TABLEAU[o.type]];
@@ -726,15 +796,15 @@ function ficheObjet(o){
   if (o.type === 'sun'){
     const s = D.suns[o.i];
     ouvrirFiche('Soleil',
-      '<div class="atapercu">' + ico(sunSVG({ x: 0, y: 0, dir: s.dir, val: s.val }), SUNGRAD) + '</div>' +
+      '<div class="atapercu">' + apercuObjet(o) + '</div>' +
       '<label class="atchamp"><span>Direction du rayon</span></label>' + boutonsDir('sdir', s.dir, false) +
-      '<div style="height:10px"></div>' +
+      '<div style="height:10px"></div>' + boutonsValeur('sun', s.val || [1, 1]) +
       champ('Valeur du rayon (1 par défaut ; « 2 » ou « 1/2 » aussi)', 'atsunval', fracTxt(s.val) || '1'),
       pied);
   } else if (o.type === 'target'){
     const t = D.targets[o.i];
     ouvrirFiche(nomObjet('target'),
-      '<div class="atapercu">' + ico(targetSVG({ x: 0, y: 0, need: t.need, disp: t.disp, porte: t.porte }, null, '', 0, D.w)) + '</div>' +
+      '<div class="atapercu">' + apercuObjet(o) + '</div>' + boutonsValeur('target', t.need) +
       champ('Fraction attendue', 'attneed', fracTxt(t.need)) +
       '<label class="atchamp"><span>Porte orientée : le rayon ne peut entrer que par ce côté</span></label>' +
       boutonsDir('tporte', t.porte, true) +
@@ -752,14 +822,14 @@ function ficheObjet(o){
   } else if (o.type === 'fruit'){
     const f = D.fruits[o.i];
     ouvrirFiche('Fruit',
-      '<div class="atapercu">' + ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, f[2])) + '</div>' +
+      '<div class="atapercu">' + apercuObjet(o) + '</div>' + boutonsValeur('fruit', f[2]) +
       champ('Valeur du fruit (vide = fruit simple ; « 1/4 » = fruit marqué)', 'atfval', f[2] ? fracTxt(f[2]) : '',
         'Un fruit marqué n\u2019est ramassé que par un rayon de cette valeur exacte.'),
       pied);
   } else if (o.type === 'gate'){
     const g = D.gates[o.i];
     ouvrirFiche('Passe étroite',
-      '<div class="atapercu">' + ico(gateSVG({ x: 0, y: 0, max: g.max })) + '</div>' +
+      '<div class="atapercu">' + apercuObjet(o) + '</div>' + boutonsValeur('gate', g.max) +
       champ('Fraction maximale qui passe', 'atgmax', fracTxt(g.max),
         'Un rayon passe si sa valeur est inférieure ou égale à celle-ci.'),
       pied);
@@ -1478,6 +1548,13 @@ $('atpalette').addEventListener('click', function(ev){
   dessinerPalette();
 });
 
+$('atreglage').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-val]');
+  if (!bt || !enMain || !VALEURS[enMain.type]) return;
+  aPoser[enMain.type] = frac(bt.dataset.val);
+  dessinerPalette();
+});
+
 $('atajout').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-piece]');
   if (!bt) return;
@@ -1502,6 +1579,19 @@ $('atmonde').addEventListener('change', function(){ D.w = $('atmonde').value; to
 $('atnom').addEventListener('input', function(){ D.name = $('atnom').value; dessinerFiche(); enregistrerBrouillon(); });
 $('atsub').addEventListener('input', function(){ D.sub = $('atsub').value; enregistrerBrouillon(); });
 $('athint').addEventListener('input', function(){ D.hint = $('athint').value; enregistrerBrouillon(); });
+
+/* Les réglages pour le jeu ne changent ni le plateau ni la boîte : les
+   solutions gardées restent bonnes. */
+function reglerGarde(cle, valeur){
+  const g = D.garde || {};
+  if (valeur) g[cle] = valeur; else delete g[cle];
+  if (Object.keys(g).length) D.garde = g; else delete D.garde;
+  enregistrerBrouillon();
+}
+$('atdefi').addEventListener('change', function(){ reglerGarde('defi', $('atdefi').checked); });
+['intro', 'cours', 'coursFruits'].forEach(function(k){
+  $('at' + k).addEventListener('change', function(){ reglerGarde(k, $('at' + k).value); });
+});
 
 $('atbrouillons').addEventListener('click', listeBrouillons);
 $('atcharger').addEventListener('click', listeNiveauxDuJeu);
@@ -1605,6 +1695,14 @@ $('atfiche').addEventListener('click', function(ev){
     return;
   }
 
+  /* Une valeur proposée : elle s'écrit dans le champ, qui fait tout le reste. */
+  if (bt.dataset.val !== undefined && fichePosee && VALEURS[fichePosee.type]){
+    const z = $(VALEURS[fichePosee.type].champ);
+    z.value = bt.dataset.val;
+    z.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+
   /* Brouillons */
   if (bt.dataset.br){
     const e = lireDepot().liste.find(function(x){ return x.id === bt.dataset.br; });
@@ -1690,6 +1788,7 @@ $('atfiche').addEventListener('input', function(ev){
     D.gates[fichePosee.i].max = f;
   } else return;
   oublierSolutions();
+  majFicheValeur();
   dessinerPlateau(); enregistrerBrouillon();
 });
 

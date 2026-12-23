@@ -49,6 +49,10 @@ const FRACTIONS = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[1,1]]
   .concat(P.canne ? [[1,9],[1,12]] : [])
   .concat(P.lentille ? [[3,8],[5,8],[7,8],[5,12],[7,12]] : [])
   .concat(P.loupes ? [[3,2],[2,1],[4,3]] : []);
+/* Fruits marqués (23/12/2026, demande de Gwenael) : cueillis seulement par un
+   rayon de leur valeur. Ils s'ouvrent avec le monde qui les montre — la canne —
+   ou la forêt, pour l'élève qui a sauté la canne. `null` = fruit simple. */
+const VALEURS_FRUIT = [null].concat(P.canne || P.lentille ? FRACTIONS : []);
 const VALEURS_SOLEIL = [[1,1]].concat(P.soleils ? [[2,1],[1,2],[1,3]] : []);
 const FORMES = {
   b:  [b(1,0), b(1,2)],
@@ -73,7 +77,7 @@ function niveauVide(){
 let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
-let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1];
+let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null;
 let meta = { titre: '', auteur: '', estimation: null, anonyme: false, nom: null, adj: null, dessin: 0 };
 /* ce que l'on écrit dans un lien ou un brouillon : titre CHOISI, prénom ou rien */
 function metaLien(difficulte, estimation){
@@ -208,6 +212,9 @@ function sensSoleil(x, y){
   return 1;
 }
 
+function memeFruit(a, c){ return a && c ? feq(a, c) : !a && !c; }
+function fruitA(x, y){ return valeurFruit ? [x, y, valeurFruit.slice()] : [x, y]; }
+
 function toucherCase(x, y){
   const o = objetEn(x, y);
   if (outil === 'gomme'){
@@ -223,6 +230,10 @@ function toucherCase(x, y){
     }
     if (o.type === 'target' && outil === 'target'){ D.targets[o.i].need = fraction.slice(); return change(); }
     if (o.type === 'gate' && outil === 'gate'){ D.gates[o.i].max = fraction.slice(); return change(); }
+    if (o.type === 'fruit' && outil === 'fruit' && !memeFruit(D.fruits[o.i][2], valeurFruit)){
+      D.fruits[o.i] = fruitA(x, y);   /* autre valeur choisie : on change, on n'enlève pas */
+      return change();
+    }
     if (o.type === outil){ D[TAB[o.type]].splice(o.i, 1); return change(); }
     alerte(['Cette case est déjà prise par : ' + nomObjet(o.type) + '. Prends la gomme pour l’enlever.']);
     return;
@@ -239,7 +250,7 @@ function toucherCase(x, y){
     D.rocks.push([x, y]);
   } else if (outil === 'fruit'){
     if (D.fruits.length >= B.fruits) return alerte(['Six fruits au plus.'], 'elerr');
-    D.fruits.push([x, y]);
+    D.fruits.push(fruitA(x, y));
   } else if (outil === 'gate'){
     if (D.gates.length >= B.passes) return alerte(['Six passes au plus.'], 'elerr');
     D.gates.push({ x: x, y: y, max: fraction.slice() });
@@ -297,6 +308,8 @@ function dessinerPlateau(){
     s += '<line class="beam" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + c +
       '" stroke-width="' + fwidth(sg.val) + '" style="filter:drop-shadow(0 0 5px ' + c + ')"/>';
   });
+  /* la valeur d'un fruit marqué se peint APRÈS les rayons, comme dans le jeu */
+  D.fruits.forEach(function(f){ s += fruitValSVG(f[0], f[1], f[2]); });
   D.suns.forEach(function(su){ s += sunSVG(su); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
@@ -343,10 +356,10 @@ function dessinerPalette(){
 function dessinerPaletteBrut(){
   const obj = ['sun', 'target', 'rock', 'fruit'].concat(P.passe ? ['gate'] : []).concat(['gomme']);
   const icone = function(t){
-    if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: 1 }));
+    if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: 1, val: valeurSoleil }));
     if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction }, null, '', 0, D.w));
     if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
-    if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false));
+    if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
     if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction }));
     return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
   };
@@ -368,6 +381,13 @@ function dessinerPaletteBrut(){
       (VALEURS_SOLEIL.length > 1 ? '<div class="elchoix">' + VALEURS_SOLEIL.map(function(f){
         return '<button type="button" data-soleil="' + f[0] + '/' + f[1] + '" aria-pressed="' + (f[0] === valeurSoleil[0] && f[1] === valeurSoleil[1]) + '">' + fracHtml(f) + '</button>';
       }).join('') + '</div>' : '');
+  } else if (outil === 'fruit' && VALEURS_FRUIT.length > 1){
+    r.hidden = false;
+    r.innerHTML = '<p class="elaide">Fruit simple\u00a0: tout rayon le cueille. Fruit marqué\u00a0: seulement un rayon de cette valeur.</p>' +
+      '<div class="elchoix">' + VALEURS_FRUIT.map(function(f){
+        return '<button type="button" data-fruit="' + (f ? f[0] + '/' + f[1] : '') + '" aria-pressed="' + memeFruit(f, valeurFruit) + '">' +
+          (f ? fracHtml(f) : 'simple') + '</button>';
+      }).join('') + '</div>';
   } else if (outil === 'gomme'){
     r.hidden = false; r.innerHTML = '<p class="elaide">Touche un objet du plateau pour l’enlever.</p>';
   } else { r.hidden = false; r.innerHTML = '<p class="elaide">Touche une case pour poser, touche-la encore pour enlever.</p>'; }
@@ -876,10 +896,12 @@ $('elpalette').addEventListener('click', function(ev){
   outil = bt.dataset.outil; alerte([]); dessinerPalette();
 });
 $('elreglage').addEventListener('click', function(ev){
-  const bf = ev.target.closest('button[data-frac]'), bs = ev.target.closest('button[data-soleil]');
+  const bf = ev.target.closest('button[data-frac]'), bs = ev.target.closest('button[data-soleil]'),
+    bt = ev.target.closest('button[data-fruit]');
   if (bf) fraction = bf.dataset.frac.split('/').map(Number);
   if (bs) valeurSoleil = bs.dataset.soleil.split('/').map(Number);
-  if (bf || bs) dessinerPalette();
+  if (bt) valeurFruit = bt.dataset.fruit ? bt.dataset.fruit.split('/').map(Number) : null;
+  if (bf || bs || bt) dessinerPalette();
 });
 $('elajout').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-piece]');

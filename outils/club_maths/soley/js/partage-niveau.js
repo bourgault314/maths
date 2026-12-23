@@ -24,7 +24,7 @@
      w  monde (décor)                 c,r colonnes (5-9), rangées (4-8)
      s  soleils  [[x,y,dir]] ou [[x,y,dir,n,d]]   (1-2)
      m  maisons  [[x,y,n,d]]                       (1-6)
-     k  roches   [[x,y]]      f fruits [[x,y]] (0-6)   g passes [[x,y,n,d]] (0-6)
+     k  roches   [[x,y]]      f fruits [[x,y]] ou [[x,y,n,d]] (0-6)   g passes [[x,y,n,d]] (0-6)
      b  la boîte : codes de pièce "b10", "s2102", "m021"…   (1-8)
      p  la solution de l'auteur [[indexBoîte,x,y]]          (1-8)
    ===================================================================== */
@@ -240,8 +240,10 @@ var PartageNiveau = (function(){
       rocks.push([k[i][0], k[i][1]]);
     }
     for (i = 0; i < f.length; i++){
-      if (!poser(f[i], [2])) return refus('Un fruit n’est pas valable.');
-      fruits.push([f[i][0], f[i][1]]);
+      if (!poser(f[i], [2, 4])) return refus('Un fruit n’est pas valable.');
+      /* fruit marqué : cueilli par un rayon de cette valeur exacte */
+      if (f[i].length === 4 && !fractionOk(f[i][2], f[i][3])) return refus('Un fruit n’est pas valable.');
+      fruits.push(f[i].length === 4 ? [f[i][0], f[i][1], [f[i][2], f[i][3]]] : [f[i][0], f[i][1]]);
     }
     for (i = 0; i < g.length; i++){
       var p = g[i];
@@ -292,7 +294,7 @@ var PartageNiveau = (function(){
     };
     if (meta.dessin) o.i = meta.dessin;
     if (n.rocks.length) o.k = n.rocks.map(function(r){ return [r[0], r[1]]; });
-    if (n.fruits.length) o.f = n.fruits.map(function(f){ return [f[0], f[1]]; });
+    if (n.fruits.length) o.f = n.fruits.map(function(f){ return f[2] ? [f[0], f[1], f[2][0], f[2][1]] : [f[0], f[1]]; });
     if (n.gates && n.gates.length) o.g = n.gates.map(function(x){ return [x.x, x.y, x.max[0], x.max[1]]; });
     return o;
   }

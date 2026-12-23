@@ -747,6 +747,37 @@ def principal():
         section("A16e « Jouer » refusé avec une seule pièce scellée ; import 15×3 refusé",
                 joue is False and importe is False, f"jouer={joue}, import={importe}")
 
+        # ----------------------------------------------------------------- A17
+        # Les valeurs se choisissent d'un toucher AVANT la pose, et dans la fiche
+        # (23/12/2026) : Gwenael croyait les fruits marqués et les soleils de 1/2
+        # absents, ils n'étaient que dans un champ texte. Défi et cours aussi.
+        page.click("#atnouveau")
+
+        def poser_valeur(obj, val, x, y):
+            page.click(f"#atpalette [data-obj='{obj}']")
+            page.click(f"#atreglage [data-val='{val}']")
+            page.click(f"#atplateau .atcase[data-x='{x}'][data-y='{y}']")
+        poser_valeur("sun", "1/2", 0, 2)
+        poser_valeur("fruit", "1/2", 2, 2)
+        poser_valeur("fruit", "", 3, 2)
+        poser_valeur("gate", "3/4", 4, 2)
+        poser_valeur("target", "1/4", 8, 2)
+        page.click("#atplateau .atcase[data-x='3'][data-y='2']")
+        page.click("#atfiche [data-val='1/4']")
+        fiche = page.evaluate("() => [document.querySelector('#atfval').value, document.querySelector('#atfiche .fruitval') !== null,"
+                              " document.querySelector('#atfiche [data-val=\"1/4\"]').getAttribute('aria-pressed')]")
+        page.click("#atfichefermer")
+        page.evaluate("() => { document.querySelector('#atjeu').open = true; ATELIER.niveau().sol = [[0, 1, 1]]; }")
+        page.check("#atdefi")
+        page.select_option("#atcours", index=1)
+        bloc17 = page.evaluate("() => { ATELIER.exporter(); return ATELIER.bloc(); }")
+        page.click("#atimporter")
+        relu = page.evaluate("() => { ATELIER.niveau().sol = [[0, 1, 1]]; ATELIER.exporter(); return ATELIER.bloc(); }")
+        section("A17 soleil 1/2, fruits marqués, passe et case réglés d'un toucher ; défi et cours à l'export, relus à l'identique",
+                "dir:1,val:[1,2]" in bloc17 and "fruits:[[2,2,[1,2]],[3,2,[1,4]]]" in bloc17
+                and "max:[3,4]" in bloc17 and "need:[1,4]" in bloc17 and "defi:true" in bloc17 and "cours:'" in bloc17
+                and fiche == ["1/4", True, "true"] and relu == bloc17, f"{fiche} {bloc17}")
+
         navig.close()
 
     if httpd:
