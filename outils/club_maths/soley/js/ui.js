@@ -91,8 +91,8 @@ const ICONES_MONDES={
   soleils:`<g stroke="#ff9d3c" stroke-width="2.8" stroke-linecap="round"><line x1="8.5" y1="24.0" x2="3.5" y2="24.0"/><line x1="9.6" y1="18.5" x2="6.6" y2="17.2"/><line x1="12.7" y1="13.7" x2="9.2" y2="10.2"/><line x1="17.5" y1="10.6" x2="16.2" y2="7.6"/><line x1="23.0" y1="9.5" x2="23.0" y2="4.5"/><line x1="28.5" y1="10.6" x2="29.8" y2="7.6"/><line x1="33.3" y1="13.7" x2="36.8" y2="10.2"/><line x1="36.4" y1="18.5" x2="39.4" y2="17.2"/><line x1="37.5" y1="24.0" x2="42.5" y2="24.0"/></g>
     <circle cx="23" cy="24" r="11.5" fill="#ffc94d" stroke="#e8902c" stroke-width="1.8"/>
     <circle cx="19.5" cy="20" r="4.2" fill="#ffe7a0"/>
-    <path d="M1 35 q3 -4.5 7.5 -2.5 q3 -5 9 -2.5 q5 -4.5 10.5 -.5 q5.5 -3 8.5 1.5 q4.5 -1 6.5 4 V39 Q23 49 1 39Z" fill="#f0c9d2" stroke="#a8708a" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M3 39.6 q5 -2.4 10 0 q5 -2.4 10 0 q5 -2.4 10 0 q5 -2 10 0 Q23 48.6 3 39.6Z" fill="#e3adbd"/>`,
+    <path d="M8 41A5 5 0 0 1 7.5 31A6.5 6.5 0 0 1 17 27.5A8 8 0 0 1 31 28A6 6 0 0 1 38.5 32A4.6 4.6 0 0 1 38 41Z" fill="#f6d6de" stroke="#a8708a" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M11 37.5Q13 33.5 17.5 34M24 33Q27.5 30.5 31 33" fill="none" stroke="#fff3f6" stroke-width="1.6" stroke-linecap="round"/>`,
   marche:`<rect x="7" y="20" width="32" height="20" rx="2" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.8"/>
     <path d="M4 20 L9 8 H37 L42 20Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M13.5 8 L11.5 20 M23 8 V20 M32.5 8 L34.5 20" stroke="#fff3c4" stroke-width="3.6"/>
@@ -466,12 +466,14 @@ function decorMontee(){
     /* Gwenael (23/12/2026) : « dans la mer derrière, une baleine qui saute, une queue de baleine ».
        De juin à octobre, les baleines à bosse viennent mettre bas au large de La Réunion : on voit
        souvent leur queue sortir de l'eau avant de plonger (dessous blanc taché de noir, bord festonné).
-       La queue monte, reste un moment, replonge ; une gerbe d'écume au pied (`mt-queue`, 16 s). */
-    plusDefs+=`<clipPath id="mt-surface"><rect x="${X0}" y="560" width="${W}" height="66"/></clipPath>`;
+       La queue monte, reste un moment, replonge ; l'eau s'égoutte du bord (`mt-goutte`), écume plate au pied. */
+    plusDefs+=`<clipPath id="mt-surface"><rect x="${X0}" y="560" width="${W}" height="66"/></clipPath><clipPath id="mt-aile"><rect x="-20" y="-30" width="40" height="20.4"/></clipPath>`;
     const queue=(x,y,dur,ret)=>`<g clip-path="url(#mt-surface)"><g transform="translate(${x} ${y})"><g${an('mt-queue',dur,ret)}>`+
-      `<path d="M-2.2 4C-2 -2-1.4-6-1-9.4L-9.6-13.2Q-11.4-14.6-9.6-15.4Q-5.4-15.6-.6-12.8L0-13.6L.6-12.8Q5.4-15.6 9.6-15.4Q11.4-14.6 9.6-13.2L1-9.4C1.4-6 2-2 2.2 4Z" fill="#2c3846"/>`+
-      `<path d="M-1.2-10.4L-8.6-13.6Q-9.8-14.4-8.6-14.8Q-5-14.9-.8-12.4ZM1.2-10.4L8.6-13.6Q9.8-14.4 8.6-14.8Q5-14.9 .8-12.4Z" fill="#e9eef2"/><circle cx="-5.4" cy="-13.4" r=".7" fill="#2c3846"/><circle cx="6" cy="-13.2" r=".6" fill="#2c3846"/>`+
-      `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="9" ry="2.2" fill="#f4fbff" opacity=".85"/><g fill="#f4fbff"><circle cx="-5" cy="-3.4" r="1.1"/><circle cx="-2.4" cy="-5.6" r=".9"/><circle cx="2.6" cy="-5.2" r="1"/><circle cx="5.4" cy="-3" r="1.1"/><circle cx="0" cy="-3" r="1.3"/></g></g></g></g>`;
+      `<path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#2c3846" stroke="#1d2631" stroke-width=".5" stroke-linejoin="round"/>`+
+      `<g clip-path="url(#mt-aile)"><path d="M2.4 4C2.2 -2 1.6 -5.6 1.3 -8.6C5 -9.6 10 -11.6 14.2 -17.6Q12.9 -18.4 11.6 -17.2Q10.3 -17.9 9 -16.6Q7.7 -17.2 6.4 -15.8Q5.1 -16.4 3.8 -15Q2.5 -15.6 1.2 -14.2L0 -13L-1.2 -14.2Q-2.5 -15.6 -3.8 -15Q-5.1 -16.4 -6.4 -15.8Q-7.7 -17.2 -9 -16.6Q-10.3 -17.9 -11.6 -17.2Q-12.9 -18.4 -14.2 -17.6C-10 -11.6 -5 -9.6 -1.3 -8.6C-1.6 -5.6 -2.2 -2 -2.4 4Z" fill="#e9eef2" transform="translate(0 -13.6) scale(.8) translate(0 13.6)"/></g>`+
+      `<g fill="#2c3846"><circle cx="-6" cy="-13.6" r=".8"/><circle cx="-9.6" cy="-15.2" r=".5"/><circle cx="5.2" cy="-13.4" r=".6"/><circle cx="9.8" cy="-14.8" r=".9"/><ellipse cx="2.4" cy="-12" rx="1.2" ry=".5"/></g>`+
+      `<g fill="#f4fbff"><circle cx="13.4" cy="-16.6" r=".75"${an('mt-goutte',3,ret+0)}/><circle cx="-13.4" cy="-16.6" r=".75"${an('mt-goutte',3,ret+1.4)}/><circle cx="8.2" cy="-15.6" r=".75"${an('mt-goutte',3,ret+0.7)}/><circle cx="-7.8" cy="-15.4" r=".75"${an('mt-goutte',3,ret+2.2)}/><circle cx="3" cy="-14.4" r=".75"${an('mt-goutte',3,ret+1.9)}/><circle cx="-2.8" cy="-14.2" r=".75"${an('mt-goutte',3,ret+0.3)}/></g>`+
+      `</g><g${an('mt-gerbe',dur,ret)}><ellipse cx="0" cy="0" rx="10" ry="1.9" fill="#f4fbff" opacity=".8"/><ellipse cx="0" cy="-.2" rx="5" ry=".9" fill="#d6eef8"/></g></g></g>`;
     s+=queue(364,626,16,0)+queue(-520,622,16,9);
     let ecume=`M${X0} 644`;for(let x=X0;x<X1;x+=16)ecume+=`q8 -4 16 0`;
     s+=`<path d="${ecume}V652H${X0}Z" fill="#f4fbff" opacity=".9"/><path d="M${X0} 648H${X1}V656H${X0}Z" fill="#35302f"/>`;
