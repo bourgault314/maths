@@ -2384,6 +2384,7 @@
           if (typeof manip.degager === "function") manip.degager();
         });
       }
+      window.addEventListener("resize", () => ajusterCalculProjete());
       window.addEventListener("resize", () => ajusterRetenir());
 
       // J'apprends sur ordinateur (relecture 1, 05/11/2026) : la page
@@ -4613,6 +4614,7 @@
           quand: c.quand === "fin" ? "fin" : "chaque", calculs, index: 0, montree: false, fin: false, reste: 0, pause: false, echeance: 0};
         allerAuCalculProjete(0);
         if (!d.open) d.showModal();
+        ajusterCalculProjete();
         d.focus();
         try {
           // (Le bloc du tableau, pas la page : la page en plein écran passait
@@ -4685,6 +4687,16 @@
         if (evenement.key === "ArrowRight" || ((evenement.key === " " || evenement.key === "Spacebar") && !surBouton)) { evenement.preventDefault(); suivantProjection(); }
         else if (evenement.key === "ArrowLeft") { evenement.preventDefault(); if (p.fin) allerAuCalculProjete(p.calculs.length - 1); else if (p.index > 0) allerAuCalculProjete(p.index - 1); }
         else if ((evenement.key === "p" || evenement.key === "P") && !surBouton) { evenement.preventDefault(); pauseProjection(); }
+      }
+      // (Un long problème, ses 30 numéros dessous : l'énoncé rapetisse juste ce
+      // qu'il faut pour que tout le tableau tienne à l'écran.)
+      function ajusterCalculProjete() {
+        const calcul = $("dcp-calcul");
+        const cadre = $("dcp-plein");
+        if (!calcul || !calcul.querySelector(".dcp-histoire")) return;
+        calcul.style.fontSize = "";
+        const base = parseFloat(getComputedStyle(calcul).fontSize);
+        for (let taille = base; taille > base * .55 && cadre.scrollHeight > cadre.clientHeight + 1; taille -= 2) calcul.style.fontSize = `${taille - 2}px`;
       }
       function dessinerProjection() {
         const d = $("dcp-plein");
@@ -4766,6 +4778,7 @@
           numeros.append(b);
         });
         d.append(numeros);
+        ajusterCalculProjete();
         if ($("dcp-tableau").open) $("dcp-tableau").focus();
       }
 

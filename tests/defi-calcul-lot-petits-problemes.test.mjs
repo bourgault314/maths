@@ -282,3 +282,20 @@ test("« On te montre » : l'exemple se résout comme le premier problème de la
     }
   }));
 });
+
+test("au tableau, chez l'élève comme dans « Ma classe » : une phrase par ligne, l'énoncé tient à l'écran", () => {
+  [PAGE, lire("_serveur/public/prof/index.php")].forEach(page => {
+    assert.match(page, /"dcp-phrase dcp-fin"/);
+    assert.match(page, /function ajusterCalculProjete\(\)/);
+    assert.ok((page.match(/ajusterCalculProjete\(\)/g) || []).length >= 4, "au dessin, à l'ouverture, quand la fenêtre change");
+  });
+});
+
+test("une durée de moins d'une heure se tape en minutes seules, jamais « 0 h »", () => {
+  let vues = 0;
+  TOUS.forEach(({e}) => {
+    if (e.cases && e.unite !== "heure") assert.ok(e.cases[0] > 0, e.court);
+    if (!e.cases && e.unite === "min" && /Combien de temps/.test(e.phrases.join(" "))) { vues += 1; assert.equal(CORE.ecrireReponse(CORE.calculDuProbleme(e.court), e.resultat), String(e.resultat)); }
+  });
+  assert.ok(vues >= 20, String(vues));
+});
