@@ -21,7 +21,7 @@
 /* ===================== Constantes ===================== */
 
 const CLE_BROUILLONS = 'soley-atelier-v1';
-const COLS_MIN = 5, COLS_MAX = 12, ROWS_MIN = 4, ROWS_MAX = 8;
+const COLS_MIN = 5, COLS_MAX = 12, ROWS_MIN = 4, ROWS_MAX = 9;
 
 /* Les 69 noms du jeu, relevés AVANT d'ajouter le brouillon à LV : ils servent
    au contrôle d'unicité (le nom est la clé de sauvegarde ET la clé de CALC). */
