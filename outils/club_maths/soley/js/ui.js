@@ -512,7 +512,6 @@ function decorMontee(){
       plusDefs+=`<pattern id="mt-basalte" patternUnits="userSpaceOnUse" width="263" height="120"><rect width="263" height="120" fill="#3a3040"/><path d="M0 44q33-5 66 0t66 0t66 0t65 0V78q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#30273a"/><path d="M0 104q33-4 66 0t66 0t66 0t65 0V120H0ZM0 0H263V14q-32 5-65 0t-66 0t-66 0t-66 0Z" fill="#342b3c"/>`+
         `<path d="M0 14q33 5 66 0t66 0t66 0t65 0M0 44q33-5 66 0t66 0t66 0t65 0M0 78q33 5 66 0t66 0t66 0t65 0M0 104q33-4 66 0t66 0t66 0t65 0" fill="none" stroke="#4d4156" stroke-width="1.2"/><path d="${fentes}" fill="none" stroke="#241c2b" stroke-width="1"/><g fill="#231b29">${bulles}</g></pattern>`+
         ``+
-        `<linearGradient id="mt-jour" gradientUnits="userSpaceOnUse" x1="282" y1="412" x2="150" y2="548"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".34"/><stop offset=".5" stop-color="#ffd9a0" stop-opacity=".1"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></linearGradient>`+
         `<linearGradient id="mt-puits" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c9" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></linearGradient>`;}
     let sol=`M${X0} ${n(ys(X0))}`;for(let x=X0+25;x<=X1;x+=25)sol+=`L${x} ${n(ys(x))}`;
     let s=`<path d="${sol}L${X1} 604L${X0} 604Z" fill="url(#mt-basalte)"/><path d="${sol}" fill="none" stroke="#2a2030" stroke-width="5" stroke-linejoin="round"/><path d="${sol}" fill="none" stroke="#4a4250" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -2.4)"/>`;
@@ -542,14 +541,18 @@ function decorMontee(){
       C.forEach((p,i)=>{const a=C[Math.max(0,i-1)],b=C[Math.min(C.length-1,i+1)];let ux=b[0]-a[0],uy=b[1]-a[1];const l=Math.hypot(ux,uy)||1;
         /* le plafond est du côté « haut » ; quand la galerie se redresse en puits, il reste du même côté */
         let nx=uy/l,ny=-ux/l;if(nx*px+ny*py<0){nx=-nx;ny=-ny;}px=nx;py=ny;
-        const w=1+.13*Math.sin(i*.52+L.length)+.07*Math.sin(i*.21+1);
+        const w=1+.1*Math.sin(i*.83+L.length)+.09*Math.sin(i*.37+1);
         haut.push([p[0]+nx*p[2]*w,p[1]+ny*p[2]*w]);bas.push([p[0]-nx*p[3],p[1]-ny*p[3]]);});
       const tour=`M${haut.map(P).join('L')}L${bas.slice().reverse().map(P).join('L')}Z`;
-      /* les stalactites de lave pendent du plafond ; une banquette court le long de la paroi */
-      let stal='',banq='';
-      haut.forEach((p,i)=>{if(i%2||i<1||i>haut.length-2)return;const h=2.5+rnd()*6.5;stal+=`M${n(p[0]-1.7)} ${n(p[1]-1)}L${n(p[0]+rnd()-.5)} ${n(p[1]+h)}L${n(p[0]+1.7)} ${n(p[1]-1)}Z`;});
-      bas.forEach((p,i)=>{const c=C[i];banq+=`${i?'L':'M'}${n(p[0]+(c[0]-p[0])*.24)} ${n(p[1]+(c[1]-p[1])*.24)}`;});
-      return {C,haut,bas,tour,dessin:`<path d="${tour}" fill="#150e14" stroke="#5c4a5a" stroke-width="4.5" stroke-linejoin="round"/><path d="${banq}" fill="none" stroke="#33263180" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${stal}" fill="#5c4a5a"/>`};
+      /* de petites dents de lave au plafond (des gouttes figées, pas des stalactites de calcaire) */
+      let stal='';
+      haut.forEach((p,i)=>{if(i<2||i>haut.length-3)return;const h=1.6+rnd()*3.6;stal+=`M${n(p[0]-1.7)} ${n(p[1]-1)}L${n(p[0]+rnd()-.5)} ${n(p[1]+h)}L${n(p[0]+1.7)} ${n(p[1]-1)}Z`;});
+      
+      /* le plancher : une rivière de lave figée, plate, plissée en cordes, entre deux petites banquettes */
+      const B=bas.map((p,i)=>[p[0]+(C[i][0]-p[0])*.42,p[1]+(C[i][1]-p[1])*.42]);let cordes='';
+      B.forEach((p,i)=>{if(i<2||i>B.length-3||i%2)return;const b=bas[i],k=i%4?.3:.62;cordes+=`M${n(p[0]+(b[0]-p[0])*k-3.4)} ${n(p[1]+(b[1]-p[1])*k)}q3.4 2.6 6.8-.6`;});
+      return {C,haut,bas,tour,bord:`<path d="${tour}" fill="#1b0f12" stroke="#7b5048" stroke-width="5" stroke-linejoin="round"/>`,
+        dessin:`<path d="${tour}" fill="#1b0f12"/><path d="M${B.map(P).join('L')}L${bas.slice().reverse().map(P).join('L')}Z" fill="#3b2a30"/><path d="M${B.map(P).join('L')}" fill="none" stroke="#5a4046" stroke-width="1.300" stroke-linejoin="round"/><path d="${cordes}" fill="none" stroke="#67505a" stroke-width="1" stroke-linecap="round"/><path d="${stal}" fill="#7b5048"/>`};
     };
     const eboulis=(x,y,e)=>`<path d="M${x-12*e} ${y}l${3*e}${-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${6*e} ${1*e}l${3*e} ${5*e}l${5*e} ${1*e}l${2*e} ${4*e}Z" fill="#4a3c4a"/><path d="M${x-9*e} ${y-5*e}l${5*e}${-1*e}l${3*e}${-5*e}l${-4*e} ${3*e}Z" fill="#7a687a"/>`;
     /* un puits de lumière : le toit de la galerie s'est effondré (une brèche irrégulière, pas
@@ -557,7 +560,7 @@ function decorMontee(){
     let A='',visite='';                        /* les animations, dessinées après tout le reste */
     const puits=(g,x,l)=>{const y0=ys(x);let k=0;g.haut.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(g.haut[k][0]-x))k=i;});
       const yt=g.haut[k][1]+3, yb=g.bas[k][1], h=yt-y0;
-      return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="3" stroke-linejoin="round"/>`+
+      return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#1b0f12" stroke="#7b5048" stroke-width="3" stroke-linejoin="round"/>`+
         ((A+=`<path d="M${n(x-l+2)} ${n(y0)}L${n(x-l*2.3)} ${n(yb)}H${n(x+l*2.4)}L${n(x+l-2)} ${n(y0)}Z" fill="url(#mt-puits)" opacity=".3"${an('mt-halo',5,n(rnd()*3),'',aile(x-l*2.3,x+l*2.4))}/>`),'')+
         `<path d="M${n(x-l*.5)} ${n(y0+2)}q-2 12 1 ${n(h*.8)}M${n(x+l*.3)} ${n(y0+2)}q3 14-1 ${n(h)}M${n(x)} ${n(y0+2)}q1 8 0 ${n(h*.6)}" fill="none" stroke="#6b5a48" stroke-width="1" stroke-linecap="round"/>`+
         `<path d="M${n(x-l-3)} ${n(y0-2)}q-4-6-8-4M${n(x-l-3)} ${n(y0-2)}q0-8-3-10M${n(x+l+3)} ${n(y0-2)}q4-6 8-4M${n(x+l+3)} ${n(y0-2)}q1-8 4-9M${n(x-l+3)} ${n(y0+1)}q2 6 5 7M${n(x+l-3)} ${n(y0+1)}q-2 7-6 8" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`+
@@ -573,53 +576,47 @@ function decorMontee(){
         (k?`<path d="M.4-9.6L2.6-7.6L4.6-8.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4.4" y="-9.8" width="2.2" height="1.5" rx=".5" fill="#2b2230"/>${faisceau(6.6,-9,.6,16)}`
           :`<path d="M.4-9.6L3-9L5.4-10.6" fill="none" stroke="${o}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.7" cy="-10.8" r=".7" fill="${p}"/>`)+
         `<circle cx=".3" cy="-12.6" r="1.9" fill="${p}"/><circle cx="1.3" cy="-12.5" r=".3" fill="#2b2230"/><path d="M-2-12.9a2.3 2.3 0 0 1 4.6-.2L3-12.8Z" fill="#ffd23c" stroke="#a87a12" stroke-width=".4" stroke-linejoin="round"/><circle cx="2.7" cy="-13.7" r=".8" fill="#fff"/></g>`;};
-    /* --- les galeries des côtés (sur grand écran) --- */
-    const gG=galerie([[-800,476,20,9],[-700,446,22,9],[-620,398,22,10],[-556,384,24,11],[-490,404,22,10],[-400,452,22,9],[-310,466,24,10],[-228,444,17,8],[-176,450,8,6]]);
-    const gD=galerie([[452,516,9,6],[520,496,19,9],[620,466,23,10],[700,408,22,10],[768,388,24,11],[836,410,22,10],[930,458,23,9],[1030,474,25,10],[1120,456,22,9],[1200,462,20,9]]);
-    s+=gG.dessin+gD.dessin+puits(gG,-556,13)+puits(gD,768,14)+speleo(-330,474)+speleo(960,470,-1,1)+speleo(-716,456,-1);
-    /* --- la galerie du fond, plus profond : la lave y a coulé, puis s'est figée (Gwenael, 18/12 :
-       une lave qui coule laissait croire que les tunnels qu'on visite sont chauds ; ils sont froids) --- */
-    const gA=galerie([[-560,578,11,6],[-470,540,12,6],[-380,516,13,6],[-280,508,13,6],[-180,516,12,6],[-90,500,14,7],[-10,507,13,6],[52,499,13,6],[96,503,14,6],[136,504,14,6],[176,504,13,6]],3);
-    const lave=gA.C.map((p,i)=>{const b=gA.bas[i];return [p[0]+(b[0]-p[0])*.62,p[1]+(b[1]-p[1])*.62,Math.min(2.6,(gA.C.length-1-i)*.9)];});
-    s+=gA.dessin+`<path d="${ruban(lave,1.4)}" fill="#3e3640"/><path d="${ruban(lave,.4)}" fill="#5c5262"/>`;
-    /* --- des galeries vues par le bout : un trou arrondi, irrégulier, un peu de jour tout au fond (pas de lueur rouge : les tunnels sont froids) --- */
-    const bout=(x,y,rx,ry,lueur)=>`<path d="M${x-rx} ${n(y+ry*.55)}Q${n(x-rx*1.12)} ${n(y-ry*.8)} ${n(x-rx*.2)} ${y-ry}Q${n(x+rx*.9)} ${n(y-ry*1.05)} ${x+rx} ${n(y+ry*.4)}Q${n(x+rx*.3)} ${n(y+ry*1.1)} ${n(x-rx*.4)} ${n(y+ry*.95)}Q${n(x-rx*.9)} ${n(y+ry*.9)} ${x-rx} ${n(y+ry*.55)}Z" fill="#150e14" stroke="#5c4a5a" stroke-width="4" stroke-linejoin="round"/>`+
-      (lueur?(rnd(),`<ellipse cx="${x}" cy="${n(y+ry*.3)}" rx="${n(rx*.7)}" ry="${n(ry*.55)}" fill="#7f97b0" opacity=".3"/>`):'')+
-      `<path d="M${n(x-rx*.42)} ${n(y-ry*.84)}l1.4 ${n(ry*.4)}l1.4${n(-ry*.4)}ZM${n(x+rx*.3)} ${n(y-ry*.86)}l1.5 ${n(ry*.56)}l1.5${n(-ry*.56)}Z" fill="#5c4a5a"/>`;
-    s+=bout(352,486,25,19,4.6)+bout(40,440,17,13,0)+bout(-640,530,22,16,5.2)+bout(600,536,20,15,5.8)+bout(1060,528,24,17,0)+bout(-240,498,14,10,0);
-    /* --- la grande galerie : le sentier passe dedans, puis remonte au jour par un puits --- */
-    const L=[];for(let y=578;y>=404;y-=14.5)L.push([sentier(y),y,34,13]);
-    L.push([288,386,30,15],[285,362,22,15],[277,344,17,15],[273,331,16,15]);
-    const g=galerie(L,3);
-    s+=g.dessin+`<path d="${g.tour}" fill="url(#mt-jour)"/>`+
-      /* la galerie du bas débouche dans la grande : les visiteurs passent de l'une à l'autre */
-      `<path d="M138 491.500Q152 489 166 491L176 509.500Q156 512 138 510Z" fill="#150e14"/>`;
+    /* --- LES GALERIES (refaites le 23/12/2026 au soir ; Gwenael : « des chemins réalistes, l'air des vrais tunnels de lave
+       de La Réunion ; je suis pas sûr que ça descende comme ça à pic ») ---
+       Les vrais, sous la coulée de 2004 : à 2 ou 3 m sous la surface, plus de 2 km de long pour environ 300 m de
+       dénivelé (à peine 8° de pente), on y marche debout presque partout, avec des passages bas ; plancher de lave cordée,
+       parois rouge brique (« le salon rouge »), gouttes figées au plafond, petites ouvertures là où le toit est tombé
+       (speleo-reunion.com, fournaise.info). Donc : de longues galeries en pente DOUCE, toutes vers la mer (à gauche),
+       sur deux niveaux, reliées par de courts ressauts (une cascade de lave figée). */
+    const G=[[[-352,535,1.5,1.5],[-335,531,6,5],[-300,524,12,8],[-250,517,14,8],[-200,512,9,7],[-150,498,18,8],[-90,494,15,8],[-40,490,11,7],[10,478,19,8],[60,475,17,8],[110,470,10,7],[150,458,17,8],[200,455,13,8],[262,450,18,8],[285,445,18,8],[330,433,20,8],[390,427,16,8],[440,424,10,7],[500,411,19,8],[580,404,17,8],[640,400,10,7],[700,391,18,8],[768,388,21,8],[830,384,11,7],[900,381,15,8],[980,379,17,8],[1040,371,9,7],[1120,368,12,8],[1200,366,13,8]],
+      [[84,529,1.5,1.5],[100,525,7,5],[128,520,13,8],[172,512,18,8],[235,500,15,8],[275,497,10,7],[330,482,19,8],[400,476,16,8],[450,472,9,7],[500,460,17,8],[570,455,12,8],[615,452,7,5],[640,449,1.5,1.5]],
+      [[-800,459,15,8],[-760,456,10,7],[-700,441,14,8],[-620,435,18,8],[-550,430,9,7],[-500,415,15,8],[-420,410,17,8],[-350,406,9,7],[-300,394,15,8],[-240,391,20,8],[-180,380,14,8],[-130,377,8,7],[-105,374,1.5,1.5]],
+      [[690,524,1.5,1.5],[715,521,8,7],[770,512,14,8],[840,508,17,8],[900,497,9,7],[970,491,16,8],[1050,486,14,8],[1100,470,10,7],[1200,464,16,8]]].map(L=>galerie(L));
+    /* le toit s'est effondré : on entre par là ; le sentier descend de niveau en niveau par les ressauts */
+    const ressaut=(a,b)=>{const L=[];for(let y=a;y<=b;y+=(b-a)/5)L.push([sentier(y),y,13,11]);return galerie(L,3);};
+    const g=galerie([[273,331,15,14],[277,346,14,14],[284,366,16,14],[287,390,18,14],[280,418,18,14],[266,448,16,12]],3), G1=ressaut(446,512), G2=ressaut(514,584);
+    /* les bords d'abord, puis les creux : les galeries débouchent les unes dans les autres */
+    s+=puits(G[2],-240,12)+puits(G[0],768,13)+[...G,g,G1,G2].map(q=>q.bord).join('')+[g,G1,G2,...G].map(q=>q.dessin).join('')+
+      /* la cascade de lave figée des ressauts */
+      `<path d="${[452,464,476,488,500,526,538,550].map(y=>`M${n(sentier(y)-13)} ${y+1}q9 9 22 4`).join('')}" fill="none" stroke="#5a4046" stroke-width="1.300" stroke-linecap="round"/>`+
+      eboulis(-240,397,1)+eboulis(768,394,1.050)+speleo(-630,441.500,1)+speleo(985,497,-1,1);
     /* l'éboulis du puits, des blocs tombés, des gouttes, et deux petites chauves-souris */
     s+='@@VISITE@@'+
-      eboulis(204,506,.7)+eboulis(150,552,.8)+
+      eboulis(300,449,.7)+eboulis(196,518,.6)+
       `<ellipse cx="273" cy="${n(ys(273))}" rx="17" ry="4.6" fill="#150e14" stroke="#5c4a5a" stroke-width="2.4"/>`+eboulis(252,332,.7)+eboulis(296,333,.6)+
       `<path d="M256 330q-4-6-9-4M256 330q0-8-3-10M292 331q4-6 9-4M292 331q1-8 4-9" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`;
-    for(const [i,dur,ret] of [[10,3.4,0],[22,4,1.7]]){const p=g.haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
+    for(const [i,dur,ret] of [[14,3.4,0],[34,4,1.7]]){const p=G[0].haut[i];A+=`<circle cx="${n(p[0])}" cy="${n(p[1]+8)}" r="1" fill="#bfe6f5"${an('mt-goutte',dur,ret)}/>`;}
     const cs=(x,y,dur,ret)=>`<path d="M${x-5} ${y-1}q2.5-3 5 .4q2.5-3.4 5-.4q-2.6-.4-3.4 1.6l-1.6-.8l-1.6.8q-.8-2-3.4-1.6Z" fill="#0c080c"${an('mt-volette',dur,ret)}/>`;
-    A+=cs(178,484,9,0)+cs(214,458,11,4);
-    /* des touristes en visite, casque et lampe (Gwenael, 23/12 : « de temps en temps ») : en 80 s ils
-       passent en haut sur la coulée et descendent par le puits (`mt-visite1`), traversent le fond d'une
-       galerie vue par le bout (`mt-visite2`), puis marchent dans la galerie du bas (`mt-visite3`) */
-    /* (Gwenael, 23/12/2026 au soir : « ils sont immobiles », « il n'y a rien qui vient dans un tunnel ») : ils
-       sont maintenant TOUJOURS en route, chacun son tour. En haut, deux spéléos traversent la coulée de gauche à
-       droite, descendent par le puits, et reviennent plus tard par la gauche ; pendant ce temps d'autres
-       passent dans la galerie vue par le bout ; et la galerie du bas, qui débouche dans la grande, est parcourue
-       dans les deux sens : un groupe rentre pendant que l'autre arrive. */
-    const VISITE=[[0,.86,'#ff8a3c','#e9b58c','c'],[-11,.8,'#37c7c0','#8a5a3a','c'],[-21,.84,'#ec5f9e','#f2c9a0','c'],[-30,.62,'#ffd23a','#c98d5e','c']];
-    visite=marcheurs([[0,.95,'#e0483e','#f0bf94','c'],[-17,.92,'#f2a01e','#a8703f','c']],0,0,'mt-coulee-h',64,0);
-    plusDefs+=`<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient><clipPath id="mt-bout"><path d="M329 494Q327 472 347 469Q373 467 375 493Q360 506 342 503Z"/></clipPath>`;
-    A+=`<g clip-path="url(#mt-bout)">${marcheurs(VISITE.slice(0,3),0,501,'mt-visite2',30,9)}</g>`+marcheurs(VISITE,0,0,'mt-visite3',60,0,-1)+marcheurs([[0,.88,'#4fb4e8','#a8703f','c'],[-12,.84,'#8fd35e','#f0bf94','c'],[-23,.6,'#ff8a3c','#8a5a3a','c']],0,0,'mt-visite4',60,0);
+    A+=cs(352,430,9,0);
+    /* les visiteurs, casque et lampe (Gwenael, 23/12 : « il en faut, mais pas autant de personnes en même temps ») : UN
+       seul groupe de deux à la fois sous terre, sur 120 s. Deux spéléos traversent la coulée de gauche à droite et
+       descendent par l'ouverture ; pendant ce temps, deux autres remontent la galerie du bas ; puis ce sont les deux
+       premiers qu'on retrouve dans la galerie du haut. */
+    visite=marcheurs([[0,.95,'#e0483e','#f0bf94','c'],[-17,.92,'#f2a01e','#a8703f','c']],0,0,'mt-coulee-h',120,0);
+    plusDefs+=`<radialGradient id="mt-lampe" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="35"><stop offset="0" stop-color="#fffbe6" stop-opacity=".85"/><stop offset=".3" stop-color="#fff1c0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient><radialGradient id="mt-tache"><stop offset="0" stop-color="#fff6d2" stop-opacity=".6"/><stop offset="1" stop-color="#fff1c0" stop-opacity="0"/></radialGradient>`;
+    A+=marcheurs([[0,.86,'#e0483e','#f0bf94','c'],[-13,.84,'#f2a01e','#a8703f','c']],0,0,'mt-visite3',120,0,-1)+marcheurs([[0,.88,'#4fb4e8','#a8703f','c'],[-12,.8,'#ec5f9e','#f2c9a0','c']],0,0,'mt-visite4',120,0);
     /* rare et drôle : un visiteur avance tout seul ; une nuée de chauves-souris sort du puits, il repart en courant */
     const petite=(x,y,r)=>`<path d="M${x-5} ${y-1}q2.500-3 5 .4q2.500-3.400 5-.4q-2.600-.4-3.400 1.600l-1.600-.8l-1.600.8q-.8-2-3.400-1.600Z" fill="#6f5f78"${an('mt-trotte',.7,r)}/>`;
     A+=evt('frousse',24,`<g${an('mt-frousse',24,0)} opacity="0"><g${an('mt-frousse-r',24,0)}><g transform="scale(.9)">${faisceau(2.7,-15.6,.8)}<path d="M-1-5L-3.200 0M1-5L3-.4" stroke="#8593c9" stroke-width="1.600" stroke-linecap="round"${an('mt-jambes',2,0)}/><path d="M-.6-5L.6 0M.6-5L-.9-.8" stroke="#8593c9" stroke-width="1.600" stroke-linecap="round"${an('mt-jambes',2,.25)}/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="#8fd35e" stroke="#26305a" stroke-width=".5"/><path d="M-2-11.600L-3.400-7M2-11.600L3.400-7" stroke="#e9b58c" stroke-width="1.200" stroke-linecap="round"${an('mt-bras-non',24,0)}/><path d="M-2-12L-5.400-18M2-12L5.400-18" stroke="#e9b58c" stroke-width="1.300" stroke-linecap="round" opacity="0"${an('mt-bras-oui',24,0)}/><circle cy="-15" r="2.400" fill="#e9b58c"/><circle cx="1.200" cy="-14.700" r=".4" fill="#2b2230"/><path d="M-2.800-15.400a2.800 2.800 0 0 1 5.600 0Z" fill="#ffd23c"/><circle cx="2.700" cy="-15.600" r=".8" fill="#fff"/></g></g></g>`+
       `<g${an('mt-nuee',24,0)} opacity="0">${petite(0,0,0)}${petite(12,-7,.2)}${petite(15,5,.45)}${petite(27,-3,.1)}${petite(-9,-9,.35)}${petite(34,7,.55)}</g>`,' cache');
+    s+=`<path d="M53 447Q50 431 64 430Q79 431 76 445Q64 452 53 447Z" fill="#1b0f12" stroke="#7b5048" stroke-width="3" stroke-linejoin="round"/>`;
     /* à trouver : une chauve-souris qui dort la tête en bas, enroulée dans ses ailes, avec un bonnet de nuit */
-    s+=`<g transform="translate(40 430.800) rotate(180) scale(.8)"><path d="M-1.500-3.500V-.4M1.500-3.500V-.4M-2.300-.2h1.600M.7-.2h1.600" stroke="#d9a58a" stroke-width=".8" stroke-linecap="round"/><ellipse cy="-7.200" rx="3.700" ry="4.600" fill="#b98363" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-7.600" rx="2" ry="3" fill="#dcb091"/><path d="M-1-10.600Q-6.400-11.600-6-6.500Q-5.600-3.400-3-2.200Q-3.400-4-1.600-4.600Q-2-6 -.7-6.800Q-1.600-8.800-1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M1-10.600Q6.400-11.600 6-6.500Q5.600-3.400 3-2.200Q3.400-4 1.600-4.600Q2-6 .7-6.800Q1.600-8.800 1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M-4.800-10L-3.200-3.600M4.800-10L3.200-3.600M-3-10.400L-2-5.600M3-10.400L2-5.600" stroke="#5a3f6a" stroke-width=".5"/><path d="M-3-14.500L-5.600-18.400L-1.400-16.600ZM3-14.500L5.600-18.400L1.400-16.600Z" fill="#e79c8c" stroke="#2a1712" stroke-width=".6" stroke-linejoin="round"/><circle cy="-13.200" r="3.700" fill="#c98f6c" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-12" rx="1.900" ry="1.300" fill="#eac3a6"/><path d="M-.6-12.700h1.200L0-12Z" fill="#5a2f2a"/><path d="M-2.500-13.700q.8.900 1.600 0M.9-13.700q.8.900 1.600 0M-.8-11.500q.8.700 1.600 0" fill="none" stroke="#2a1712" stroke-width=".5" stroke-linecap="round"/><path d="M-3.400-15.200Q0-17 3.400-15.200Q3-19.400-1.600-21.200Q-2.400-18.600-3.400-15.200Z" fill="#e8483e" stroke="#4a1210" stroke-width=".6" stroke-linejoin="round"/><path d="M-3.500-15Q0-16.900 3.500-15" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/><circle cx="-1.700" cy="-21.300" r="1.200" fill="#fff"/></g>`;
+    s+=`<g transform="translate(64 432) rotate(180) scale(.72)"><path d="M-1.500-3.500V-.4M1.500-3.500V-.4M-2.300-.2h1.600M.7-.2h1.600" stroke="#d9a58a" stroke-width=".8" stroke-linecap="round"/><ellipse cy="-7.200" rx="3.700" ry="4.600" fill="#b98363" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-7.600" rx="2" ry="3" fill="#dcb091"/><path d="M-1-10.600Q-6.400-11.600-6-6.500Q-5.600-3.400-3-2.200Q-3.400-4-1.600-4.600Q-2-6 -.7-6.800Q-1.600-8.800-1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M1-10.600Q6.400-11.600 6-6.500Q5.600-3.400 3-2.200Q3.400-4 1.600-4.600Q2-6 .7-6.800Q1.600-8.800 1-10.600Z" fill="#8c6a9c" stroke="#2a1730" stroke-width=".6" stroke-linejoin="round"/><path d="M-4.800-10L-3.200-3.600M4.800-10L3.200-3.600M-3-10.400L-2-5.600M3-10.400L2-5.600" stroke="#5a3f6a" stroke-width=".5"/><path d="M-3-14.500L-5.600-18.400L-1.400-16.600ZM3-14.500L5.600-18.400L1.400-16.600Z" fill="#e79c8c" stroke="#2a1712" stroke-width=".6" stroke-linejoin="round"/><circle cy="-13.200" r="3.700" fill="#c98f6c" stroke="#2a1712" stroke-width=".6"/><ellipse cy="-12" rx="1.900" ry="1.300" fill="#eac3a6"/><path d="M-.6-12.700h1.200L0-12Z" fill="#5a2f2a"/><path d="M-2.500-13.700q.8.900 1.600 0M.9-13.700q.8.900 1.600 0M-.8-11.500q.8.700 1.600 0" fill="none" stroke="#2a1712" stroke-width=".5" stroke-linecap="round"/><path d="M-3.400-15.200Q0-17 3.400-15.200Q3-19.400-1.600-21.200Q-2.400-18.600-3.400-15.200Z" fill="#e8483e" stroke="#4a1210" stroke-width=".6" stroke-linejoin="round"/><path d="M-3.500-15Q0-16.900 3.500-15" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/><circle cx="-1.700" cy="-21.300" r="1.200" fill="#fff"/></g>`;
     return s.replace('@@VISITE@@',()=>visite)+A;
   };
   /* ===== LE MARCHÉ : le marché forain du front de mer, façon Saint-Pierre ===== */
