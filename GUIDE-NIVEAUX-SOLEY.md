@@ -2,8 +2,8 @@
 
 > À lire EN ENTIER avant de créer, retoucher ou juger un niveau (l'agent `soley-concepteur` le
 > relit à chaque fois). Il réunit ce que Gwenael a déjà décidé, pour qu'il n'ait plus à le répéter.
-> Toute nouvelle remarque de lui s'ajoute ICI, à sa place, avec sa date. État : 23/12/2026,
-> 73 niveaux, main `ac43824`.
+> Toute nouvelle remarque de lui s'ajoute ICI, à sa place, avec sa date. État : 23/12/2026, 12h30Z,
+> après relecture de toute la discussion du projet, du 17 au 23/12.
 >
 > Sources entre crochets : [G 23/12] = message de Gwenael ; [S §6] = SOLEY.md ; [B 27] = idée 27 de
 > BIBLIOTHEQUE-IDEES.md ; [PF] = PLAN-FRUITS.md ; [étude] = « C'est quoi un niveau difficile ? ».
@@ -20,7 +20,11 @@
 7. Un niveau dur mélange deux ou trois ressorts. Un niveau facile en garde un seul.
 8. Beaucoup d'obstacles ne font pas un niveau dur. Un seul couloir le rend même facile.
 9. Le programme vérifie. Il ne conçoit pas et ne dit jamais « c'est dur ».
-10. Avant d'annoncer une idée neuve, on la cherche dans le catalogue (§6). C'est Gwenael qui juge à la fin.
+10. Avant d'annoncer une idée neuve, on la cherche dans le catalogue (§6).
+
+**Et on travaille sans attendre.** Gwenael a tout expliqué, il laisse tout créer et vérifie le jeu fini
+[G 23/12, 11:57Z et 12:16Z]. On ne lui fait pas valider un guide, une idée ou un plateau. On lui montre des niveaux
+faits, avec leurs solutions et ce qui y est difficile. On ne lui pose une question que si ses consignes se contredisent.
 
 ## 2. Trois modèles, pris dans nos niveaux et racontés par Gwenael
 
@@ -41,6 +45,54 @@ Il gagne (4 pièces), sans le fruit. Il cherche à détourner le rayon de la cas
 nomme pas le niveau, c'est celui que son récit décrit]
 « J'ai tout de suite pensé à couper d'abord et j'étais embêté. Il a fallu d'abord emmener le rayon là-bas et
 couper à la fin. » Couper d'abord gagne en 3 pièces sans le letchi ; couper à la fin prend tout, en 5.
+
+## 2 bis. Ses verdicts, avec ses mots (du 18 au 23/12)
+
+### Ce qui fait un bon niveau
+- **La clé** : « C'est plusieurs choix au même endroit, pour couper, pour tourner, et selon ce qu'il fait, ça marche
+  pas. Il est pas limité en choix. » [09:05Z]
+- « Des chemins faciles qui emmènent aux solutions, des chemins plus durs pour les fruits. » [08:45Z]
+- « Il y a plusieurs possibilités [...] mais il n'y a que cette brique-là qui permettrait d'y aller. Et souvent, c'est
+  pas celle qu'on pense d'abord. » [09:01Z]
+- « Le chemin est difficile, mais c'est **trouver** le chemin qui doit être difficile. » [07:44Z]
+- « La solution était tordue, et c'est intéressant aussi. » [07:44Z]
+- « Qu'est-ce qu'on veut travailler dans chaque niveau ? C'est ça qui peut être aussi ton guide. » [11:24Z] Pour chaque
+  monde, on écrit ce que chaque niveau apprend en maths, et on vérifie que ce n'est ni pauvre ni déséquilibré.
+
+### Ce qui le fait rejeter un niveau
+- « Je pose tout à la suite sans réfléchir et il se fait tout seul. » « Tout est en face. »
+- « Limite, les fruits t'indiquent le chemin. » « Ils indiquent l'endroit où on va poser notre pièce. » C'est son
+  reproche le plus fréquent, dans tous les mondes.
+- Les passes « ça lui dit la réponse », « il serait plus dur sans ». Test : si le niveau est plus dur sans la passe,
+  on l'enlève. Une passe demande : « qu'est-ce qui est assez petit pour passer ? » Parfois il faut faire le tour.
+- « Il n'y a que 2 rayons, donc dans tous les cas il va fusionner. » Une somme doit laisser plusieurs combinaisons,
+  dont une seule marche.
+- « Celui-là n'utilise pas les trucs du monde. » Un niveau de la forêt sans somme, un niveau du volcan sans loupe : refusés.
+- « Le serpent, c'est nul » : aucune fraction, un seul couloir.
+- Un défi « que je finis très rapidement », même si ses maths sont belles. Un défi est dur à finir ET pour les fruits.
+
+### Ce qu'il protège
+- « La difficulté est mathématique. Il apprend quelque chose. Donc on va pas en plus rajouter une difficulté du jeu. »
+- « Ne mélange pas les difficultés » dans un niveau d'entraînement. « Il ne faut pas que je sois trop vache. »
+- Un niveau **gardé** est intouchable, fruits compris, sauf demande précise : « j'ai peur que des questions aussi
+  vagues te font casser des choses bien. »
+- « Il faut des progressions réfléchies », « pas des niveaux faits au hasard ». Le monde d'abord, le niveau ensuite.
+- Pour les plus durs : « il faut quand même qu'ils y prennent du plaisir ».
+
+### Ses idées à lui, à servir en premier
+| Idée | Où elle en est |
+|---|---|
+| ×3 puis ÷2, ou ÷2 puis ×3 : le même résultat, pas le même chemin | volcan 5 et 8 |
+| Prendre 2 et diviser par 3 économise un prisme, « et cette brique peut être utilisée ailleurs » [19/12] | soleils 2 l'enseigne ; jamais utilisé comme piège |
+| 1/2, 1/3 et 1/4 sous la main : en doubler un, l'ajouter à un autre, une seule combinaison marche [23/12, 06:49Z] | « Le marché rusé » (3/4) ; à pousser |
+| Couper pour prendre le fruit, puis recoller pour finir | forêt 1, essai « Le goyavier » |
+| Enchaîner deux additions : 1/6 + 1/6, puis + 1/3 [07:44Z] | à vérifier en forêt 10 |
+| Obtenir 6/8 et reconnaître 3/4 [07:15Z] | pas construit |
+| 2/3 + 1/2, « ça va être chaud » [19/12] | pas construit |
+| Diviser de partout pour ajouter à la fin [08:25Z] | pas construit : Mafate |
+| Le chemin qu'on croit bon et qui échoue au dernier moment [11:41Z] | pas construit exprès |
+| Un carré dans un carré dans un carré [11:41Z] | pas construit : Mafate |
+| Des seizièmes, des additions difficiles, des multiplications originales [11:41Z] | pas construit : Mafate |
 
 ## 3. Les règles
 
@@ -67,6 +119,8 @@ couper à la fin. » Couper d'abord gagne en 3 pièces sans le letchi ; couper �
 | Quelques fruits faciles restent permis : ce sont des respirations | PF, 17/08 | pitons 5, deux sur trois |
 | Un fruit marqué d'une valeur est permis dès la forêt. Seule la canne l'explique (canne 2), et on peut la sauter : le premier ailleurs doit donc l'expliquer à l'arrivée | décision du 19/12, mémoire du projet | canne 3, canne 9 |
 | Un rayon qui gagne en passant sur un fruit marqué **sans le prendre** (mauvaise valeur) est permis, si le fruit ne trace pas la seule route | à confirmer à l'essai | pas construit |
+| Un vrai défi est dur à finir ET dur pour les fruits | G 23/12, 09:28Z | — |
+| Varier le nombre de fruits et leur valeur : un seul fruit partout, « la même victoire plus un détour », devient une recette | audit 23/12 | — |
 | La boîte contient des pièces en plus qui permettent de gagner plus longuement, sans le 3e soleil | G 23/12 | « Le marché rusé » (essai) |
 | Une pièce en trop doit être crédible : un ÷3 quand il faut des demis, un miroir presque bon. Jamais toujours en fin de boîte | B 1, B 18, S §6 | forêt 5 |
 
@@ -84,6 +138,7 @@ couper à la fin. » Couper d'abord gagne en 3 pièces sans le letchi ; couper �
 ### Juste et bien écrit
 - Le calcul est toujours vrai. Un pourcentage se prend sur le soleil du niveau (marché 6).
 - La consigne décrit le plateau réel et pose une question. Elle ne donne ni la solution ni la recette [S §6, 17/08].
+- Les sommes de dénominateurs non multiples (1/2 + 1/3) sont du niveau 5e : à partir des soleils, ou en défi [G 23/12].
 - « Nouveau » n'est écrit que si c'est vraiment la première fois dans le jeu.
 - Une découverte est pure : ni obstacle gênant, ni piège, ni pièce en trop.
 - Jamais un plateau copié de Refraction : on prend l'idée, pas le dessin.
@@ -96,13 +151,13 @@ avec `coursSiAbsent`.
 |---|---|
 | demi, tiers, quart, sixième, recouper (1/8) | lagon 3, 6, 7, 9, 11 |
 | porte d'une case ; 1/9 ; 1/12 | canne 4 ; 8 ; 9 (monde qu'on peut sauter) |
-| écritures égales ; simplifier ; comparer et passe | pitons 1 ; 2 ; 3 |
+| écritures égales ; simplifier ; comparer et passe | pitons 1 ; 2 ; 5 |
 | 1/2 + 1/2 ; mêmes parts (1/3 + 1/3) ; parts différentes (1/2 + 1/4) | forêt 1 (avec les fruits) ; 2 ; 4 |
 | loupe ; plus grand que 1 | volcan 1 ; 2 |
 | moitié d'une quantité ; fraction et division ; soleil plus petit que 1 | soleils 1 ; 2 ; 3 |
 | virgule ; pourcentages ; 100 % ; pourcentage d'un tout | marché 1 ; 2 ; 5 ; 6 |
 
-**1/2 + 1/3 n'a pas encore de cours**, alors que des défis s'en servent (forêt 9, Mafate 7).
+1/2 + 1/3 : cours prévu dans les soleils (en construction le 23/12). Multiplier avant ou après la coupe : cours du volcan 5.
 
 ## 4. Les ressorts (ce qui fait chercher)
 
@@ -199,7 +254,13 @@ Gwenael n'a réussi que trois jours après [étude]. Règle gardée : un niveau 
 Deux rayons qui entrent dans la même case font perdre, même si l'un est bon. Une pièce arrête tout rayon qui
 n'arrive pas par son entrée. Les rayons se croisent librement et peuvent se perdre.
 
-## 6. Le catalogue des 73 niveaux
+## 6. Le catalogue des niveaux
+
+**Attention, refonte en cours depuis le 23/12.** Lagon, canne : inchangés. Pitons : refaits, 11 niveaux (tableau à
+jour). Forêt (11), volcan (10), soleils (10), marché (10), tunnels (8 + 2 défis), Mafate (8 défis) : les tableaux
+ci-dessous décrivent l'ANCIEN état. Pour l'état réel, lire `levels.js` et la planche du fil d'audit. Intouchables :
+lagon, canne, pitons 1, 2, 5, 6, forêt « Recoller les morceaux », « Deux tiers », « Trois quarts », « Le tamis »,
+« La clairière », volcan 1 à 4 et l'ancien « Défi du volcan », soleils 1 à 5.
 
 Les numéros sont ceux des cartes du jeu : dans `levels.js`, les défis sont parfois rangés avant (forêt 9 et 10).
 
@@ -242,11 +303,15 @@ le soleil de trop (B 35, 3:8), les soleils à 1/5 ou 1/7 (B 36, 4:1 et 4:2).
 |---|---|---|---|---|
 | 1 | C'est pareil ! | 2/4 1/2 | –/1 | deux écritures, une part |
 | 2 | Trois écritures | 3/6 2/8 1/4 | –/2 | simplifier pour reconnaître |
-| 3 | Quel rayon passe ? | 1/3 ×3 | –/2 | première passe : ÷2 ou ÷3 ? |
-| 4 | Le sentier des écritures | 3/6 2/8 | 3/4 | la passe du bas refuse la moitié ; le quart écarté prend le fruit |
-| 5 | Le col des comparaisons | 1/2 1/4 1/4 | 3/6 | chaque rayon sa passe ; un ananas au bout du grand tour |
-| 6 | La crête des passes | 2/12 3/9 2/6 | 3/6 | l'endroit de la coupe décide du fruit |
-| 7 | Égal ou pas ? | 2/6 1/6 2/12 1/3 | 4/4 | quatre écritures ; fruit sur une branche coûteuse |
+| 3 | Quarts ou sixièmes ? | 2/4 3/6 | 3/5 | deux écritures du demi : une seule coupe suffit ; l'ananas change le moment de la coupe |
+| 4 | Huitièmes ou douzièmes ? | 2/8 3/12 | 3/5 | deux écritures du quart ; tourner avant de couper pour l'ananas |
+| 5 | Quel rayon passe ? | 1/3 ×3 | 2/2 | découvrir la passe : le demi est refusé |
+| 6 | Le sentier des écritures | 3/6 2/8 | 3/4 | la passe du bas refuse la moitié ; le quart écarté prend le fruit |
+| 7 | Le col des comparaisons | 1/3 1/3 1/6 | 5/7 | deux passes ; couper avant gagne, couper derrière donne l'ananas |
+| 8 | La crête des passes | 2/4 et 3/12 | voir levels.js | la passe est devant la case, mais refuse la moitié : faire le tour |
+| 9 | Égal ou pas ? | 2/6 3/9 2/12 | voir levels.js | trois écritures, aucune passe |
+| 10 | Le piton des Neiges (défi) | voir levels.js | voir levels.js | deux passes proches, plusieurs coupes |
+| 11 | Tout en douzièmes (défi) | 3/12 2/12 1/12 | voir levels.js | un soleil pour trois cases : tout est dans l'ordre |
 
 ### La forêt — à retravailler après le tri de Gwenael
 | N° | Niveau | Cases | Pièces | Idée |
@@ -372,7 +437,9 @@ case, et n'y arrive pas ; il doit prendre le troisième sixième, celui que pers
 
 ## 8. Quand Gwenael essaie
 
-- Un seul niveau à la fois, avec un lien jouable, sans raconter l'idée ni la solution.
+- Depuis le 23/12 à 11:57Z, il ne joue plus chaque monde : il verra le jeu fini, et une planche (plateau, pièces,
+  solutions, difficulté). Les points ci-dessous servent quand il rejoue de lui-même.
+- Un seul niveau à la fois, avec un lien jouable.
 - Lui demander ce qu'il a cru d'abord et où il a hésité. Le noter ici, avec ses mots.
 - Il dit devenir fort à force de jouer : « trouvé rapidement » ne veut pas dire facile pour un élève [G 23/12].
 - Verdicts déjà donnés sur des essais : « Le marché rusé », validé (amusant, pas extrême). « La passe secrète » :
@@ -393,5 +460,4 @@ case, et n'y arrive pas ; il doit prendre le troisième sixième, celui que pers
 | Relecture Codex à chaque lot | Une seule, quand tous les niveaux avancés seront faits [G 23/12] |
 
 **Encore ouvert, à ne pas décider seul :** l'ouverture des mondes (aujourd'hui 5/8 des niveaux ordinaires et les
-découvertes ; il voudrait que les cours suffisent) ; quels niveaux existants garder, retoucher ou remplacer
-(il fait le tri : **ne modifier aucun niveau existant avant**).
+découvertes ; il voudrait que les cours suffisent) ; le tri des niveaux existants est fini (23/12, 11:41Z).
