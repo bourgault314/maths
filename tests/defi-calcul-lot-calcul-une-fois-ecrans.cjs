@@ -142,9 +142,7 @@ const CAS = [
             // (M14-1 ne fait pas partie des 38 étoiles : ici pour son accolade.)
             if (gauche.length > 2 && cle !== "M14-1") assert.deepEqual(vu.textes.filter(t => t.includes("=") && net(t).split("=")[0] === gauche), [], `étape ${k + 1} : « ${gauche} » réécrit`);
             assert.equal(vu.touche, false, "le dessin ne touche pas l'encadré");
-            // (P3-1, P3-2, P4-1 sur grand écran : à la dernière étape, « 15 % de 150 = ? » quitte
-            // l'encadré et le clavier remonte de 20 px — déjà avant ce lot.)
-            if (largeur >= 360 && !(["P3-1", "P3-2", "P4-1"].includes(cle) && largeur >= 800)) assert.ok(Math.abs(vu.clavier - clavier) <= 2, `le clavier ne bouge pas (${vu.clavier - clavier}, étape ${k + 1})`);
+            if (largeur >= 360) assert.ok(Math.abs(vu.clavier - clavier) <= 2, `le clavier ne bouge pas (${vu.clavier - clavier}, étape ${k + 1})`);
             await tient(p, `étape ${k + 1}`);
             if (largeur >= 360) assert.equal(await validerVisible(p), true, "« Valider » à l'écran");
             await toucher(p, r);

@@ -8659,6 +8659,15 @@
           rappel.className = "dc-une-calcul";
           rappel.append(...AIDES.noeudsCalcul(calcul.texte, {caseReponse: fin, insecable}));
           expression.prepend(rappel);
+        } else if (etapes.some(e => e.texte !== calcul.texte) && !(Array.isArray(calcul.attendus) && calcul.cases)) {
+          // (La question est le calcul de départ : la place du rappel des
+          // étapes d'avant reste, vide. Sinon, sur tablette et ordinateur, le
+          // clavier remontait de 20 px.)
+          const place = document.createElement("span");
+          place.className = "dc-une-place";
+          place.setAttribute("aria-hidden", "true");
+          place.textContent = "\u00a0";
+          expression.prepend(place);
         }
       }
       // (Lot E : le « ? » du calcul de départ s'écrit quand la réponse est prise.)
