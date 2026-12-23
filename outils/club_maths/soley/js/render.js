@@ -534,7 +534,7 @@ function gateSVG(g){
   return `<g transform="translate(${px},${py})">
     <rect x="14" y="0" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
     <rect x="14" y="${100-h}" width="72" height="${h}" rx="10" fill="#3c3a45" stroke="#262430" stroke-width="3"/>
-    <text x="50" y="${Math.max(Math.min(h-5,29),h>=24?21:16)}" text-anchor="middle" font-size="${h>=24?26:20}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${fstr(g.max)}</text>
+    <text x="50" y="${Math.max(Math.min(h-5,29),h>=24?21:16)}" text-anchor="middle" font-size="${h>=24?26:20}" font-weight="800" fill="#e8dbb8" stroke="#26243088" stroke-width="4" paint-order="stroke">≤${g.disp?String(g.disp).replace(/[<&]/g,''):fstr(g.max)}</text>
   </g>`;
 }
 /* FRUITS PÉI redessinés (lot « lisibilité », 17/12/2026, d'après la maquette

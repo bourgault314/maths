@@ -76,12 +76,12 @@ test("Solèy est publié une seule fois, dans Jeux et Fractions", () => {
   assert.equal(classification.primaryGroup, "jeux");
   assert.equal("primaryNotion" in classification, false);
   assert.equal(classification.thumbnail, "assets/img/thumbnails/jeux/soley.svg?v=4");
-  assert.match(resource.description, /77 niveaux/);
+  assert.match(resource.description, /88 niveaux/);
   assert.match(resource.description, /neuf mondes/);
-  assert.match(classification.cardDescription, /77 casse-têtes/);
+  assert.match(classification.cardDescription, /88 casse-têtes/);
 });
 
-test("les 77 solutions de référence gagnent et ramassent les 145 fruits", () => {
+test("les 88 solutions de référence gagnent et ramassent les 135 fruits", () => {
   const context = createGameContext();
   const worldCounts = vm.runInContext(
     "Object.fromEntries(WORLDS.map(({id})=>[id,LV.filter(level=>level.w===id).length]))",
@@ -93,7 +93,7 @@ test("les 77 solutions de référence gagnent et ramassent les 145 fruits", () =
        « La crête des passes » entrent, mesurés au solveur, avant le déménagement. */
     /* lot pitons-2 (17/08) : le monde déménage en position 3 et rend ses deux
        niveaux à lentille à la forêt (« La passe étroite », « Le tamis »). */
-    { lagon: 11, canne: 9, pitons: 11, foret: 10, volcan: 7, soleils: 8, marche: 6, tunnels: 8, mafate: 7 }
+    { lagon: 11, canne: 9, pitons: 11, foret: 11, volcan: 10, soleils: 11, marche: 10, tunnels: 8, mafate: 7 }
   );
 
   const structure = vm.runInContext(`(() => ({
@@ -107,7 +107,7 @@ test("les 77 solutions de référence gagnent et ramassent les 145 fruits", () =
     ["lagon", "canne", "pitons", "foret", "volcan", "soleils", "marche", "tunnels", "mafate"]
   );
   assert.deepEqual([...structure.runs], [...structure.worlds]);
-  assert.equal(structure.saveKeys, 77);
+  assert.equal(structure.saveKeys, 88);
   assert.deepEqual([...structure.tunnels], [
     "Le serpent", "La fourche", "Le tourbillon", "Le prisme scellé",
     "La galerie scellée", "Les demi-tunnels", "L'impasse aux letchis", "Le grand réseau"
@@ -165,9 +165,9 @@ test("les 77 solutions de référence gagnent et ramassent les 145 fruits", () =
     return { levels: LV.length, fruits, declaredFruits, failures };
   })()`, context);
 
-  assert.equal(summary.levels, 77);
-  assert.equal(summary.fruits, 145);
-  assert.equal(summary.declaredFruits, 145);
+  assert.equal(summary.levels, 88);
+  assert.equal(summary.fruits, 135);
+  assert.equal(summary.declaredFruits, 135);
   assert.deepEqual([...summary.failures], []);
 });
 
@@ -341,7 +341,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
   /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
      tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 4, 5]);
+  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 6, 5, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
@@ -431,7 +431,7 @@ test("l’accueil masque réellement le plateau et reprend la charte du site", (
   assert.doesNotMatch(html, /<script[^>]*mention-confidentialite\.js|Sans cookie ni traceur|data-mathsgo-confidentialite/);
   assert.match(html, /aria-label="Recommencer le niveau"/);
   assert.match(js.ui, /class="chip[^"]*"[^>]*aria-pressed=/);
-  assert.match(html, /meta name="description" content="Un jeu de réflexion en 77 niveaux/);
+  assert.match(html, /meta name="description" content="Un jeu de réflexion en 88 niveaux/);
   /* icône des tunnels : une grotte de lave NATURELLE, plus une arche de tunnel routier
      (Gwenael, 17/12/2026 : « un tunnel de lave, c'est un truc naturel, c'est pas construit par l'homme ») */
   assert.match(js.ui, /tunnels:`<path d="M3 43C2 28 6 15 14 9\.5/);
@@ -451,9 +451,9 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
 
   assert.deepEqual(
     { ...course, missingLevels: [...course.missingLevels] },
-    /* 57 cartes et 89 lignes depuis la refonte des pitons (23/12). Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
+    /* 63 cartes et 106 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 57, lines: 89, missingLevels: [], rendered: true }
+    { cards: 70, lines: 122, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     fourche: CALC["La fourche"],
@@ -535,8 +535,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
           && rayons.every((x, i) => x >= cases[i][0] && x <= cases[i][1]);
       }),
       /* R3 dans le panneau : la réponse du prédire est ABSENTE du HTML construit */
-      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur',
-        'depasse-un', 'quantite', 'quotient', 'pourcentages', 'pourcentage-tout', 'petit-soleil',
+      panneau: ['demi', 'tiers', 'quart', 'sixieme', 'somme', 'denominateur', 'demi-et-tiers',
+        'avant-apres', 'depasse-un', 'quantite', 'quotient', 'pourcentages', 'pourcentage-tout', 'petit-soleil',
         'loupe', 'decimales', 'cent-pour-cent'].map(id => {
         const h = construireCours(id);
         return {
@@ -597,12 +597,13 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
      « Recoller les morceaux », déclenché par une victoire qui ramasse TOUT. */
   assert.deepEqual([...r.coursIds],
     ["demi", "tiers", "quart", "sixieme", "recouper", "porte", "neuvieme", "douzieme",
-      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "moities",
+      "equivalence", "ecritures", "comparaison", "somme", "denominateur", "demi-et-tiers", "moities",
       /* LOT 2a (18/12/2026) : les cours des mondes 5 à 9 sans scène nouvelle */
       /* LOT 2b (19/12/2026) : la scène `echelle` et les cours qui manquaient (plus grand
          que 1, la moitié d'une quantité, le quotient, les pourcentages, le petit soleil) */
       /* 23/12/2026 : « Un pourcentage de quoi ? », avec le grand marché corrigé */
-      "depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil",
+      /* 23/12/2026 : multiplier avant ou après avoir coupé (« Le grand labyrinthe ») */
+      "avant-apres", "depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil",
       "loupe", "decimales", "cent-pour-cent"]);
   /* LOT E : les pitons enseignent enfin ce que leur nom annonce. Les deux cours
      partagent la scène `parts` et disent l'inverse l'un de l'autre : à longueur
@@ -610,8 +611,8 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   assert.deepEqual([...r.titres], ["Le demi", "Le tiers", "Le quart", "Le sixième",
     "Recouper une part", "Les cases à palissade", "Le neuvième", "Le douzième",
     "La même part, écrite autrement", "Qui se cache sous l'écriture ?",
-    "Comparer deux parts", "Recoller deux parts", "Le même dénominateur",
-    "Recoller deux moitiés", "Plus grand qu'un rayon entier", "La moitié d'une quantité",
+    "Comparer deux parts", "Recoller deux parts", "Le même dénominateur", "Un demi et un tiers",
+    "Recoller deux moitiés", "Multiplier avant ou après ?", "Plus grand qu'un rayon entier", "La moitié d'une quantité",
     "Une fraction, c'est une division", "Les pourcentages", "Un pourcentage de quoi ?",
     "Un soleil plus petit que 1", "Multiplier une part", "La même part, avec une virgule",
     "Cent pour cent, c'est le tout"]);
@@ -638,10 +639,11 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   /* Doctrine des additions (Gwenael, 18/08) : on ne force jamais une addition
      AVANT qu'elle soit apprise. « La passe étroite » (lentille obligatoire) passe
      donc APRÈS « Deux tiers » (dec:somme) — la contrainte devient un puzzle,
-     plus une leçon sautée. « Le tamis » ferme toujours le monde. */
-  assert.deepEqual([...r.foret], ["Recoller les morceaux", "Deux tiers", "La passe étroite",
-    "Trois quarts", "Les huitièmes", "Cinq sixièmes", "Les douzièmes",
-    "Le champ de fougères", "La clairière", "Le tamis"]);
+     plus une leçon sautée. « Le tamis » ferme toujours les niveaux
+     ordinaires. 23/12 : « La clairière », facile, remonte ; trois défis à la fin. */
+  assert.deepEqual([...r.foret], ["Recoller les morceaux", "Deux tiers", "La clairière",
+    "La passe étroite", "Trois quarts", "Les huitièmes", "Le champ de fougères", "Le tamis",
+    "La forêt de Bélouve", "Cinq sixièmes", "Les douzièmes"]);
   const [somme, deno] = [...r.sommes];
   /* DEUX lignes au plus (retour de Gwenael du 15/08). 1/3 + 1/3 : une seule —
      les deux tiers, plus le tiers qui manque en pâle ; recouper au dénominateur
@@ -887,10 +889,11 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     });
     return out;
   })()`, context);
-  assert.deepEqual(Object.keys(mesures), ["depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
+  assert.deepEqual(Object.keys(mesures), ["avant-apres", "depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
     "les cours à scène `echelle` connus ; en ajouter un ici est volontaire");
   /* les longueurs PEINTES attendues, écrites à la main (W = 300) : un dessin faux ne passe plus */
   const attendu = {
+    "avant-apres": { peintes: [300, 150, 150], pales: [0, 1, 0], grad: [0, 1, 2, 3, 4, 5, 6].map(i => i / 2), etiq: ["0", "1", "2", "3"] },
     "depasse-un": { peintes: [225, 225], pales: [0, 0], grad: [0, 1, 2, 3, 4].map(i => i / 2), etiq: ["0", "1", "2"] },
     quantite: { peintes: [300, 300], pales: [0, 0], grad: [0, 1, 2], etiq: ["0", "1", "2"] },
     quotient: { peintes: [300, 100, 100], pales: [0, 2, 4], grad: [0, 1, 2, 3, 4, 5, 6].map(i => i / 3), etiq: ["0", "1", "2"] },
@@ -912,10 +915,10 @@ test("la scène `echelle` dessine ce qu'elle annonce : longueurs, égalités et 
     assert.deepEqual([...m.fracGrad], a.frac || [], `${id} : fractions de la graduation, empilées (R5)`);
   }
   /* chaque cours arrive bien à l'élève : le niveau qui le déclenche, en toutes lettres */
-  const lien = vm.runInContext(`["Trois demis", "Un soleil qui vaut 2", "Deux tiers d'un coup", "Les pourcentages", "Le grand marché", "Deux soleils"]
+  const lien = vm.runInContext(`["Le grand labyrinthe", "Trois demis", "Un soleil qui vaut 2", "Deux tiers d'un coup", "Les pourcentages", "Le grand marché", "Deux soleils"]
     .map(n => (LV.find(l => l.name === n) || {}).cours)`, context);
-  assert.deepEqual([...lien], ["depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
-    "les six niveaux déclenchent leur cours");
+  assert.deepEqual([...lien], ["avant-apres", "depasse-un", "quantite", "quotient", "pourcentages", "pourcentage-tout", "petit-soleil"],
+    "les sept niveaux déclenchent leur cours");
   /* « À ton avis… » : l'égalité de la réponse est une vraie égalité (eq), pas du texte ;
      et rien de la réponse n'est dans le panneau avant le toucher */
   const avis = vm.runInContext(`["depasse-un", "quotient", "pourcentages"].map(id => {
@@ -1116,7 +1119,9 @@ test("refonte : le fruit se mérite, les portes orientent, les fruits à valeur 
      les retouches fruits de « Égal ou pas ? » et du « Col des comparaisons » prouvent
      désormais leur couche ☀☀☀ — premiers solMin des pitons. */
   /* 23 depuis la refonte des pitons (23/12/2026) : 4 niveaux neufs, dont 2 défis, chacun avec sa solution sans le fruit */
-  assert.equal(r.couverts, 23, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons");
+  /* 29 depuis la refonte de la forêt (23/12) : 6 plateaux neufs, dont 3 défis */
+  /* 34 depuis la refonte du volcan (23/12) : 5 plateaux, dont 3 défis */
+  assert.equal(r.couverts, 49, "lagon 5 + canne 8 + « La moitié du quart » + « L'addition du marché » + les 8 des pitons + les 6 de la forêt + les 5 du volcan");
   assert.deepEqual([...r.portes], [true, false, true]);
   assert.equal(r.valWin, true);
   assert.equal(r.valFruits, 0, "le rayon entier ne cueille pas le fruit marqué 1/2");
@@ -1390,7 +1395,7 @@ test("lot 2a : la loupe, les nombres à virgule et 100 % — flèches, réponse 
 
 test("essai « recherche » en forêt : le leurre ÷3 est dans la boîte, hors de la solution, jamais en dernier", () => {
   const context = createGameContext();
-  const r = vm.runInContext(`(() => ["La passe étroite", "Les huitièmes", "Le champ de fougères"].map(n => {
+  const r = vm.runInContext(`(() => ["La passe étroite", "Les huitièmes"].map(n => {
     const l = LV.find(x => x.name === n);
     const leurres = l.tools.map((t, i) => t.t === 's3' ? i : -1).filter(i => i >= 0);
     return { n, leurres, dernier: l.tools.length - 1, utilises: l.sol.map(s => s[0]), dec: !!l.dec };
