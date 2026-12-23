@@ -7,9 +7,11 @@
  *   un cas   ce que J'apprends fait déjà passer (CORE.casDApprendre), reconnu
  *            à l'écriture du calcul ; un type en a un ou plusieurs.
  *
- * Règles de Gwenaël (23/12/2026) : 2 justes sous chaque aide, puis « Sans
- * aide » ; un calcul juste pour CHAQUE cas sans aide, et deux au moins ; un
- * faux ne retire pas de point ; toucher un onglet garde le calcul.
+ * Règles de Gwenaël (23/12/2026) : 2 places sous chaque aide, puis « Sans
+ * aide » (une place pour CHAQUE cas, et deux au moins). UN SEUL point, à la
+ * place du calcul en cours : juste, il avance d'une place, et passe à
+ * l'onglet d'après ; faux, il recule d'une place, sans quitter l'onglet.
+ * Toucher un onglet garde le calcul.
  */
 (function (racine) {
   "use strict";
@@ -27,52 +29,45 @@
   const typesDe = cle => TYPES[cle] || null;
   const typeDuCalcul = (cle, forme) => (typesDe(cle) || []).find(type => type.cas.includes(forme)) || null;
 
-  // ------------------------------------------------------ les points d'un type
+  // ------------------------------------------------- le point qui avance
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».
+  // `ici` : l'onglet ouvert ; `places` : où en est le point dans chacun.
   function commencer({aides, cas, seul = false}) {
-    return {aides, cas: cas.slice(), points: Array(aides).fill(0), justes: Object.fromEntries(cas.map(c => [c, 0])), faux: 0, ici: seul ? aides : 0};
+    return {aides, cas: cas.slice(), places: Array(aides + 1).fill(0), faux: 0, ici: seul ? aides : 0};
   }
   const estSeul = (etat, onglet = etat.ici) => onglet === etat.aides;
-  const voulus = etat => Math.max(POINTS, etat.cas.length);
-  const quota = etat => (etat.cas.length === 1 ? POINTS : 1);
-  function pointsDe(etat, onglet) {
-    if (!estSeul(etat, onglet)) return {faits: etat.points[onglet], voulus: POINTS};
-    return {faits: etat.cas.reduce((somme, c) => somme + Math.min(quota(etat), etat.justes[c]), 0), voulus: voulus(etat)};
-  }
-  const complet = (etat, onglet) => { const p = pointsDe(etat, onglet); return p.faits >= p.voulus; };
-  // Le cas du prochain calcul : sans aide, celui qui manque le plus ; avec
+  const nombreDePlaces = (etat, onglet) => (estSeul(etat, onglet) ? Math.max(POINTS, etat.cas.length) : POINTS);
+  // La place du point dans l'onglet ouvert ; −1 dans les autres.
+  const placeDuPoint = (etat, onglet) => (onglet === etat.ici ? etat.places[onglet] : -1);
+  // Le cas du prochain calcul : sans aide, celui de la place du point ; avec
   // une aide, chaque cas à son tour.
   function prochainCas(etat, dernier = null) {
-    if (estSeul(etat)) {
-      const reste = etat.cas.filter(c => etat.justes[c] < quota(etat));
-      return reste.find(c => c !== dernier) || reste[0] || etat.cas[0];
-    }
-    const i = etat.cas.indexOf(dernier);
-    return etat.cas[(i + 1) % etat.cas.length];
+    const i = estSeul(etat) ? etat.places[etat.ici] : etat.cas.indexOf(dernier) + 1;
+    return etat.cas[i % etat.cas.length];
   }
-  // L'onglet d'après : le premier qui n'a pas ses points, à droite ; sinon
-  // « Sans aide ».
+  // Rend vrai si le point est sorti de l'onglet, par la droite.
   function avancer(etat) {
-    for (let i = etat.ici + 1; i <= etat.aides; i += 1) if (!complet(etat, i)) return i;
-    return etat.aides;
+    etat.places[etat.ici] += 1;
+    if (etat.places[etat.ici] < nombreDePlaces(etat, etat.ici)) return false;
+    etat.places[etat.ici] = 0;
+    return true;
   }
+  const reculer = etat => { etat.places[etat.ici] = Math.max(0, etat.places[etat.ici] - 1); };
   // Une réponse. `aideVue` : il a regardé une aide pendant ce calcul ;
   // `reprise` : le calcul raté sans aide, refait avec l'aide.
   // Rend ce qui suit : "suivant" (un nouveau calcul), "aide" (le même calcul,
   // avec l'aide), "fini" (le type est réussi) ou "arret" (trop de faux).
-  function repondre(etat, {cas, juste, aideVue = false, reprise = false}) {
+  function repondre(etat, {juste, aideVue = false, reprise = false}) {
     if (estSeul(etat)) {
-      if (juste) {
-        if (!aideVue && !reprise) etat.justes[cas] += 1;
-        return complet(etat, etat.aides) ? "fini" : "suivant";
-      }
+      if (juste) return !aideVue && !reprise && avancer(etat) ? "fini" : "suivant";
+      reculer(etat);
       etat.faux += 1;
       return etat.faux >= FAUX_PERMIS ? "arret" : "aide";
     }
-    // Le calcul refait ne donne aucun point : retour à « Sans aide ».
+    // Le calcul refait ne fait pas bouger le point : retour à « Sans aide ».
     if (reprise) { etat.ici = etat.aides; return "suivant"; }
-    if (juste) etat.points[etat.ici] = Math.min(POINTS, etat.points[etat.ici] + 1);
-    if (juste && complet(etat, etat.ici)) etat.ici = avancer(etat);
+    if (!juste) reculer(etat);
+    else if (avancer(etat)) etat.ici += 1;
     return "suivant";
   }
 
@@ -103,7 +98,7 @@
     return apres;
   }
 
-  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, typeDuCalcul, commencer, estSeul, pointsDe, complet, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
+  const API = Object.freeze({POINTS, FAUX_PERMIS, TYPES, typesDe, typeDuCalcul, commencer, estSeul, nombreDePlaces, placeDuPoint, prochainCas, repondre, marqueDe, marquer, aProposer, marquerTentative});
   if (typeof module === "object" && module.exports) module.exports = API;
   else racine.MATHSGO_DEFI_CALCUL_TYPES = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

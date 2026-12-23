@@ -7652,7 +7652,7 @@
         const etat = serie.points, q = serie.questions[serie.index];
         const juste = serie.reponses[serie.reponses.length - 1].juste;
         state.waitingForContinue = false;
-        const suite = TYPES.repondre(etat, {cas: q.calcul.forme, juste, aideVue: Boolean(q.aideVue), reprise: Boolean(q.reprise)});
+        const suite = TYPES.repondre(etat, {juste, aideVue: Boolean(q.aideVue), reprise: Boolean(q.reprise)});
         const cle = cleDe(serie.module, serie.niveau);
         if (suite === "fini") {
           marquerType(cle, serie.type.n, "ok");
@@ -7689,17 +7689,17 @@
         tete.replaceChildren(...[...serie.aides.map(a => a.nom), "Sans aide"].map((nom, i) => {
           const b = document.createElement("button");
           b.type = "button";
-          const p = TYPES.pointsDe(etat, i);
+          const places = TYPES.nombreDePlaces(etat, i), point = TYPES.placeDuPoint(etat, i);
           b.className = i === etat.ici ? "ici" : "";
           b.setAttribute("aria-pressed", String(i === etat.ici));
-          b.setAttribute("aria-label", `${nom}, ${p.faits} sur ${p.voulus}`);
+          b.setAttribute("aria-label", point < 0 ? nom : `${nom}, calcul ${point + 1} sur ${places}`);
           b.disabled = i < etat.aides && !aideDansOnglet(serie, calcul, i);
           const texte = document.createElement("span");
           texte.textContent = nom;
           const points = document.createElement("i");
-          points.append(...Array.from({length: p.voulus}, (_, k) => {
+          points.append(...Array.from({length: places}, (_, k) => {
             const u = document.createElement("u");
-            u.className = k < p.faits ? "fait" : k === p.faits && i === etat.ici ? "la" : "";
+            u.className = k === point ? "la" : "";
             return u;
           }));
           b.append(texte, points);

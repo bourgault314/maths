@@ -2818,10 +2818,9 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-onglets button.ici { background: #fff; color: #0755b8; box-shadow: 0 1px 4px rgba(20, 60, 100, .22); }
 .jap-onglets button:disabled { opacity: .45; cursor: default; }
 .jap-onglets button:focus-visible, .jap button:focus-visible { outline: 3px solid #f2b705; outline-offset: 1px; }
-.jap-onglets i { display: flex; gap: 3px; }
+.jap-onglets i { display: flex; gap: 5px; align-items: center; height: 9px; }
 .jap-onglets u { width: 6px; height: 6px; border-radius: 50%; background: #b9cad8; }
-.jap-onglets u.fait { background: #177245; }
-.jap-onglets u.la { background: #0755b8; }
+.jap-onglets u.la { width: 9px; height: 9px; background: #0755b8; }
 
 .jap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0 auto; padding: 4px; overflow-y: auto; }
 .jap-bas { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }

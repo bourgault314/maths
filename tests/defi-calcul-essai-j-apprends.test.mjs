@@ -24,40 +24,54 @@ test("chaque cas de J'apprends et chaque calcul de « Je tente » a un type, et 
   });
 });
 
-test("2 justes sous chaque aide, 2 sans aide : le type est réussi", () => {
+const place = e => [e.ici, e.places[e.ici]];
+
+test("le point avance d'une place à chaque juste, et passe d'un onglet à l'autre", () => {
   const e = T.commencer({aides: 2, cas: ["a"]});
-  const juste = () => T.repondre(e, {cas: "a", juste: true});
-  assert.equal(juste(), "suivant"); assert.equal(e.ici, 0);
-  juste(); assert.equal(e.ici, 1);
-  juste(); juste(); assert.equal(e.ici, 2);
-  assert.equal(juste(), "suivant");
-  assert.equal(juste(), "fini");
+  const vues = [place(e)];
+  const suites = [];
+  for (let i = 0; i < 6; i += 1) { suites.push(T.repondre(e, {juste: true})); vues.push(place(e)); }
+  assert.deepEqual(vues.slice(0, 6), [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]);
+  assert.deepEqual(suites, [...Array(5).fill("suivant"), "fini"]);
+  const f = T.commencer({aides: 2, cas: ["a"]});
+  assert.deepEqual([0, 1, 2].map(i => T.placeDuPoint(f, i)), [0, -1, -1], "un seul point");
 });
 
-test("deux cas : un juste de chaque, sans aide", () => {
-  const e = T.commencer({aides: 1, cas: ["a", "b"], seul: true});
-  T.repondre(e, {cas: "a", juste: true});
-  assert.equal(T.prochainCas(e, "a"), "b");
-  assert.equal(T.repondre(e, {cas: "a", juste: true}), "suivant", "deux fois le même cas ne suffit pas");
-  assert.equal(T.repondre(e, {cas: "b", juste: true}), "fini");
+test("faux avec une aide : le point recule d'une place, sans quitter l'onglet", () => {
+  const e = T.commencer({aides: 2, cas: ["a"]});
+  [true, true, true].forEach(juste => T.repondre(e, {juste}));
+  assert.deepEqual(place(e), [1, 1]);
+  T.repondre(e, {juste: false}); assert.deepEqual(place(e), [1, 0]);
+  T.repondre(e, {juste: false}); assert.deepEqual(place(e), [1, 0]);
 });
 
-test("un faux ne retire rien ; le calcul refait et l'aide regardée ne donnent pas de point", () => {
+test("deux cas ou plus : une place pour chacun, sans aide", () => {
+  const e = T.commencer({aides: 1, cas: ["a", "b", "c"], seul: true});
+  assert.equal(T.nombreDePlaces(e, 1), 3);
+  const poses = [];
+  let suite = "suivant";
+  while (suite === "suivant") { poses.push(T.prochainCas(e)); suite = T.repondre(e, {juste: true}); }
+  assert.deepEqual(poses, ["a", "b", "c"]);
+  assert.equal(suite, "fini");
+});
+
+test("faux sans aide : le même calcul avec l'aide, puis « Sans aide » une place plus bas", () => {
   const e = T.commencer({aides: 2, cas: ["a"], seul: true});
-  T.repondre(e, {cas: "a", juste: true});
-  assert.equal(T.repondre(e, {cas: "a", juste: false}), "aide");
-  assert.deepEqual(T.pointsDe(e, 2), {faits: 1, voulus: 2});
+  T.repondre(e, {juste: true});
+  assert.deepEqual(place(e), [2, 1]);
+  assert.equal(T.repondre(e, {juste: false}), "aide");
   e.ici = 1;
-  assert.equal(T.repondre(e, {cas: "a", juste: true, reprise: true}), "suivant");
-  assert.equal(e.ici, 2);
-  assert.deepEqual(e.points, [0, 0]);
-  assert.equal(T.repondre(e, {cas: "a", juste: true, aideVue: true}), "suivant");
-  assert.equal(T.repondre(e, {cas: "a", juste: true}), "fini");
+  assert.equal(T.repondre(e, {juste: true, reprise: true}), "suivant");
+  assert.deepEqual(place(e), [2, 0]);
+  assert.equal(T.repondre(e, {juste: true, aideVue: true}), "suivant");
+  assert.deepEqual(place(e), [2, 0], "l'aide regardée : le point ne bouge pas");
+  T.repondre(e, {juste: true});
+  assert.equal(T.repondre(e, {juste: true}), "fini");
 });
 
 test("4 faux sans aide : on s'arrête, le type est à revoir, un autre est proposé", () => {
   const e = T.commencer({aides: 2, cas: ["a"], seul: true});
-  const suites = [1, 2, 3, 4].map(() => { e.ici = 2; return T.repondre(e, {cas: "a", juste: false}); });
+  const suites = [1, 2, 3, 4].map(() => { e.ici = 2; return T.repondre(e, {juste: false}); });
   assert.deepEqual(suites, ["aide", "aide", "aide", "arret"]);
   const types = T.typesDe("R3-1");
   assert.equal(T.aProposer(types, {1: 2}, 1).n, 2);
