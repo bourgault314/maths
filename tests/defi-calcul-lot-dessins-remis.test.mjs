@@ -54,7 +54,7 @@ test("factoriser : les bords à trouver, puis écrits dans la correction", () =>
 });
 
 test("chaque dessin remis a son nom d'onglet, et sa correction n'a plus de « ? »", () => {
-  const noms = {"L2-1": "Tuiles", "L2-2": "Tuiles", "L2-3": "Tuiles", "L2-5": "Tuiles", "L2-6": "Tuiles", "E1-2": "Taches", "M4-8": "Bande", "F1-1": "Tableau", "F1-4": "Tableau", "D11-2": "Tableau", "P1-2": "Carré"};
+  const noms = {"L2-1": "Tuiles", "L2-2": "Tuiles", "L2-3": "Tuiles", "L2-5": "Tuiles", "L2-6": "Tuiles", "E1-2": "Taches", "M4-8": "Bande", "F1-1": "Tableau", "F1-4": "Tableau", "P1-2": "Carré"};
   for (const [cle, nom] of Object.entries(noms)) {
     const avec = calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length);
     assert.ok(avec.length > 5, cle);
@@ -70,4 +70,16 @@ test("Entier et reste : les bandes se touchent, pour les fractions qui tiennent 
   const avec = calculs.filter(c => CORE.manipulationDe(c));
   assert.ok(avec.length > 5);
   for (const calcul of avec) assert.equal(CORE.manipulationDe(calcul).outil, "bandes");
+});
+
+// Audit du 23/12/2026 : la phrase de la table de 10 parle de dizaines, le
+// tableau vient donc avant la bande ; ailleurs, l'ordre ne change pas.
+test("la table de 10 commence par le tableau des dizaines", () => {
+  assert.ok(TYPES.rangDeLAide("Tableau", "M4-8") < TYPES.rangDeLAide("Bande", "M4-8"));
+  assert.ok(TYPES.rangDeLAide("Bande", "M4-4") < TYPES.rangDeLAide("Tableau", "M4-4"));
+});
+
+// Le tableau de 0,4 × 3 a été enlevé exprès ; celui de 300 × 0,7 est le même.
+test("les décimaux × un nombre : pas de tableau des rangs", () => {
+  for (const cle of ["D11-1", "D11-2"]) for (const calcul of calculsDe(cle)) assert.deepEqual(CORE.autresFaconsDe(calcul), [], `${cle} ${calcul.texte}`);
 });

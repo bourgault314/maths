@@ -3631,9 +3631,16 @@
         return;
       }
       if (/\u20d7/.test(t)) {
-        t.split(/([A-Za-z]{1,2})\u20d7/).forEach((bout, i) => {
-          if (i % 2) morceaux.push(...vecteur(bout));
-          else ajouterTexte(bout);
+        // (« ‖u⃗‖ » d'un seul tenant : dans une phrase, la ligne ne se coupe
+        // pas avant la 2e barre.)
+        t.split(/(‖[A-Za-z]{1,2}\u20d7‖|[A-Za-z]{1,2}\u20d7)/).forEach((bout, i) => {
+          if (i % 2 === 0) { ajouterTexte(bout); return; }
+          const [, norme, lettres] = /^(‖?)([A-Za-z]+)/.exec(bout);
+          if (!norme) { morceaux.push(...vecteur(lettres)); return; }
+          const tout = document.createElement("span");
+          tout.style.whiteSpace = "nowrap";
+          tout.append(norme, ...vecteur(lettres), norme);
+          morceaux.push(tout);
         });
         return;
       }
@@ -8056,12 +8063,15 @@
     const fraction = (cx, y, num, den, couleur, taille = 19) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${num}</text>`
       + `<line x1="${cx - Math.max(13, Math.max(num.length, den.length) * 5.5)}" y1="${y + 6}" x2="${cx + Math.max(13, Math.max(num.length, den.length) * 5.5)}" y2="${y + 6}" stroke="${couleur}" stroke-width="2.2"/>`
       + `<text x="${cx}" y="${y + 6 + taille + 2}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${den}</text>`;
+    // (Avant 1, les écritures du nombre couvraient les noms : ils passent à
+    // droite.)
+    const nomADroite = o.v < 1;
     let s = `<line x1="${x}" y1="${y0 - 52}" x2="${x}" y2="${y0 + 2 * ecart + 6}" stroke="#0755b8" stroke-width="2" stroke-dasharray="5 4"/>`;
 
     TROIS_DROITES.forEach(([sorte, nom], i) => {
       const y = y0 + i * ecart;
       const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
-      s += `<text x="${gauche - 4}" y="${y - 44}" font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+      s += `<text x="${nomADroite ? droite + 22 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
       const n = Math.round(2 / pas);

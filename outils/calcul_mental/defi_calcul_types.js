@@ -429,7 +429,9 @@
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
   const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Mur", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
-  const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
+  // (La table de 10 : sa phrase parle de dizaines, le tableau passe avant.)
+  const TABLEAU_D_ABORD = ["M4-8"];
+  const rangDeLAide = (nom, cle) => (nom === "Tableau" && TABLEAU_D_ABORD.includes(cle) ? -1 : RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance
   // `aides` : le nombre d'onglets d'aide ; le suivant est « Sans aide ».
