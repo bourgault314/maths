@@ -30000,8 +30000,8 @@
     const pousse = c => { if (!/69/.test(c.texte)) v[c.forme].push(c); };
     entre(3, 12).forEach(d => entre(1, d + 3).forEach(a => entre(1, d + 3).forEach(b => {
       if (a >= b || pgcd(a, d) !== 1 || pgcd(b, d) !== 1 || (a + b + d) % 2) return;
-      pousse(mcFractions("cf-meme", [b, d], [a, d], {modele: "le plus grand à gauche"}));
-      pousse(mcFractions("cf-meme", [a, d], [b, d], {modele: "le plus petit à gauche"}));
+      pousse(mcFractions("cf-meme", [b, d], [a, d], {modele: "même dénominateur"}));
+      pousse(mcFractions("cf-meme", [a, d], [b, d], {modele: "même dénominateur"}));
     })));
     entre(2, 6).forEach(d => [2, 3, 4].forEach(k => {
       const D = d * k;
@@ -30025,8 +30025,8 @@
     }));
     entre(2, 9).forEach(n => entre(n + 1, 12).forEach(da => entre(da + 1, 12).forEach(db => {
       if (pgcd(n, da) !== 1 || pgcd(n, db) !== 1) return;
-      pousse(mcFractions("cf-num", [n, da], [n, db], {modele: "le plus grand à gauche"}));
-      pousse(mcFractions("cf-num", [n, db], [n, da], {modele: "le plus petit à gauche"}));
+      pousse(mcFractions("cf-num", [n, da], [n, db], {modele: "même numérateur"}));
+      pousse(mcFractions("cf-num", [n, db], [n, da], {modele: "même numérateur"}));
     })));
     // (Lot « les étoiles qui manquent », 23/12/2026 : comparer chaque
     // fraction à 1, à 1/2.)
@@ -30794,20 +30794,20 @@
       if (!libres(da, db)) return;
       entre(da + 1, da + 5).forEach(na => entre(Math.max(1, db - 3), db - 1).forEach(nb => {
         if (pgcd(na, da) !== 1 || pgcd(nb, db) !== 1 || na === nb || (na + nb + da + db) % 3) return;
-        pousse(mcParRepere("cf-un", [na, da], [nb, db], {modele: "le plus grand à gauche"}));
-        pousse(mcParRepere("cf-un", [nb, db], [na, da], {modele: "le plus petit à gauche"}));
+        pousse(mcParRepere("cf-un", [na, da], [nb, db], {modele: "avec 1"}));
+        pousse(mcParRepere("cf-un", [nb, db], [na, da], {modele: "avec 1"}));
       }));
     }));
     [4, 6, 8, 10, 12, 14, 16, 18, 20].forEach(da => [4, 6, 8, 10, 12, 14, 16, 18, 20].forEach(db => {
       if (!libres(da, db)) return;
       entre(da / 2 + 1, da - 1).forEach(na => entre(Math.max(1, db / 2 - 3), db / 2 - 1).forEach(nb => {
         if (pgcd(na, da) !== 1 || pgcd(nb, db) !== 1 || na === nb || (na + 2 * nb + da / 2 + db / 2) % 3) return;
-        pousse(mcParRepere("cf-demi", [na, da], [nb, db], {modele: "le plus grand à gauche"}));
-        pousse(mcParRepere("cf-demi", [nb, db], [na, da], {modele: "le plus petit à gauche"}));
+        pousse(mcParRepere("cf-demi", [na, da], [nb, db], {modele: "avec 1/2"}));
+        pousse(mcParRepere("cf-demi", [nb, db], [na, da], {modele: "avec 1/2"}));
       }));
     }));
-    pousse(mcParRepere("cf-un", [8, 3], [6, 7], {modele: "le plus grand à gauche"}));
-    pousse(mcParRepere("cf-demi", [3, 4], [7, 18], {modele: "le plus grand à gauche"}));
+    pousse(mcParRepere("cf-un", [8, 3], [6, 7], {modele: "avec 1"}));
+    pousse(mcParRepere("cf-demi", [3, 4], [7, 18], {modele: "avec 1/2"}));
     return l;
   }
 
@@ -37980,7 +37980,8 @@
           // (Jamais un cube et sa racine du même nombre — « 4³ », puis « 64 =
           // □³ » : l'un donne l'autre, règle 24.)
           const cubes = x => x.calcul.module === "X1" && (x.calcul.forme === "cube" || x.calcul.forme === "racine-cube");
-          if (cubes(c) && pris.some(p => cubes(p) && p.calcul.forme !== c.calcul.forme && p.calcul.donnees.bases[0] === bases[0])) return -Infinity;
+          // (Ni « 2³ », puis « Le cube de 2 » : le même calcul, en mots.)
+          if (cubes(c) && pris.some(p => cubes(p) && p.calcul.donnees.bases[0] === bases[0])) return -Infinity;
           const deja = pris.flatMap(p => (p.calcul.donnees && p.calcul.donnees.bases) || []);
           bases.forEach(b => { const n = deja.filter(x => x === b).length; if (n) points -= 5000 * n * n; });
         }
@@ -37996,7 +37997,9 @@
         pris.forEach(p => {
           // (Par cœur, tous les faits tombent : double de 12 et double de 13
           // sont deux faits, pas deux calculs presque pareils.)
-          if (!lireFait && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
+          // (« 𝑥 + 𝑥 ou 𝑥 × 𝑥 » : des textes sans nombre — « 𝑥 + 𝑥 + 𝑥 » et « 𝑎 × 𝑎 »
+          // n'ont rien de pareil ; une écriture n'y vient qu'une fois, `paire`.)
+          if (!lireFait && cleNiveau !== "L5-1" && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
           // (Lot CE1-6e, règle 9 : « moitié de 52 », puis « moitié de 520 » —
           // le même calcul, dix fois plus grand ; les sortes deux fois le
           // rendaient plus fréquent.)
@@ -38690,7 +38693,7 @@
     "X8-1": 6, "X8-2": 6, "X9-1": 6, "X9-2": 6, "R7-1": 6, "R7-2": 6, "E2-1": 6, "E2-2": 6,
     "E2-3": 6, "E2-4": 6, "L3-1": 6, "L3-2": 6, "P6-1": 6, "P6-2": 2, "P6-3": 6, "P6-4": 4,
     // (Lot « les manques du collège » : dix étoiles.)
-    "N1-1": 8, "N1-2": 8, "N1-3": 12, "N1-4": 8, "N2-1": 5, "N2-2": 8, "P7-1": 8, "P7-2": 8, "P7-3": 8, "P7-4": 8, "F11-4": 8, "M15-1": 8,
+    "N1-1": 8, "N1-2": 8, "N1-3": 8, "N1-4": 8, "N2-1": 5, "N2-2": 8, "P7-1": 8, "P7-2": 8, "P7-3": 8, "P7-4": 8, "F11-4": 8, "M15-1": 8,
     // (Lot « la seconde complète » : sept étoiles.)
     "X9-3": 6, "E2-5": 5, "L3-3": 6, "G1-1": 6, "G1-2": 6, "G1-3": 6, "G1-4": 6,
     // (Lot « la première » : neuf étoiles.)

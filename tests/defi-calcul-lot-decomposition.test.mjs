@@ -236,8 +236,11 @@ test("J'apprends, avec le dessin : le multiple, l'entier (le quotient), puis la 
     if (!CORE.recopieUneCase(c)) assert.ok(!espaces(m.texte).match(/\d+/g).map(Number).includes(q.reponse), c.texte);
     assert.ok(!espaces(q.texte).match(/\d+/g).map(Number).includes(c.attendus[1]) || c.attendus[1] === c.attendus[0] * d, c.texte);
     assert.equal(e.dessins.length, 4);
-    // Pas de bandes à manipuler : J'apprends passe par les étapes.
-    assert.equal(CORE.manipulationDe(c), null);
+    // Des bandes à toucher seulement pour « Entier et reste » (F5-1), comme
+    // dans son ancienne leçon (23/12/2026 : aucune aide supprimée).
+    const bandes = CORE.manipulationDe(c);
+    if (cle === "F5-1") assert.ok(!bandes || bandes.outil === "bandes", c.texte);
+    else assert.equal(bandes, null, c.texte);
   }));
 });
 

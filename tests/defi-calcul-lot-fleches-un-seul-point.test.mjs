@@ -15,9 +15,10 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
 
 const require = createRequire(import.meta.url);
-const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const CORE = enX(require("../outils/calcul_mental/defi_calcul_core.js")); // (les tirages écrits en 𝑥)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");

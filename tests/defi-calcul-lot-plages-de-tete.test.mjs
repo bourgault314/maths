@@ -125,7 +125,7 @@ test("5e « Dénominateurs plus grands » : la moitié avec le dénominateur don
 test("4e, le signe dans la case : « □𝑥 □ », « □ □𝑥 » ; plus de « (□) » ni de « − □ »", seul(3, () => {
   ["L2-5", "L2-6"].forEach(cle => chaque(cle, (t, g) => t.forEach(c => {
     assert.ok(!c.texte.includes("(□)") && !c.texte.includes("− □"), `${cle} #${g} : ${c.texte}`);
-    if (CORE.nombreDeCases(c.texte) === 2) assert.ok(/□𝑥 □$|= □ □𝑥$/.test(c.texte), c.texte);
+    if (CORE.nombreDeCases(c.texte) === 2) assert.ok(/□[𝑥𝑎𝑦𝑛] □$|= □ □[𝑥𝑎𝑦𝑛]$/u.test(c.texte), c.texte);
   })));
   // (« 5(3 − 2𝑥) = □ □𝑥 » : 15 puis −10.)
   const bx = CORE.niveauDe("L2-5").niveau.imposes.find(c => c.forme === "dn-bx");
@@ -157,7 +157,7 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
       t.forEach(c => { for (let i = 0; i < CORE.nombreDeCases(c.texte); i += 1) if (CORE.caseSignee(c.texte, i)) ailleurs.add(cle); });
     }
   }));
-  assert.deepEqual([...ailleurs].sort(), ["G1-4", "L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L3-3", "L4-1", "Q1-3", "Q1-4", "Q1-5", "V1-3", "V1-5", "V1-6", "V2-1", "V2-2", "X9-3"]); // (lot « la première », B : la dérivée, la tangente, l’exposant) // (lot « la première » : le signe dans la case du second degré) // (lot « la seconde complète » : la pente et l’ordonnée, la lettre en bas, racines et identités) // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
+  assert.deepEqual([...ailleurs].sort(), ["G1-4", "L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L3-3", "L4-1", "L5-2", "Q1-3", "Q1-4", "Q1-5", "V1-3", "V1-5", "V1-6", "V2-1", "V2-2", "X9-3"]); // (lot « la première », B : la dérivée, la tangente, l’exposant) // (lot « la première » : le signe dans la case du second degré) // (lot « la seconde complète » : la pente et l’ordonnée, la lettre en bas, racines et identités) // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
 }));
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {

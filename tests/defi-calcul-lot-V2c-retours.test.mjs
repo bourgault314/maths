@@ -165,7 +165,8 @@ test("le 2e calcul après un faux n'a jamais la même réponse que le premier (1
       const premier = CORE.calculDeRetour(cle, {jour: jourDe(i % 9), empreinte: CORE.empreinteDeRetours(`E${i % 7}`), compteur: i});
       const second = CORE.genererUn(cle, graine(i + 1), {autreQue: premier, memeSorte: true});
       assert.notEqual(second.texte, premier.texte, `${cle} : ${premier.texte}`);
-      assert.ok(!egales(second.reponse, premier.reponse), `${cle} : ${premier.texte} puis ${second.texte}`);
+      // (« Choisir l'opération », « une somme, une différence… » : on touche un choix, le même peut revenir.)
+      if (!/^(O1-3|O2-\d)$/.test(cle)) assert.ok(!egales(second.reponse, premier.reponse), `${cle} : ${premier.texte} puis ${second.texte}`);
       if (CORE.numeroDeSorte(second) !== CORE.numeroDeSorte(premier)) autreSorte += 1;
     }
   });

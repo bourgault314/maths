@@ -4,9 +4,10 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
+import {enX} from "./aide-defi-calcul-en-x.mjs";
 
 const require = createRequire(import.meta.url);
-const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const CORE = enX(require("../outils/calcul_mental/defi_calcul_core.js")); // (les tirages écrits en 𝑥)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const TYPES = require("../outils/calcul_mental/defi_calcul_types.js");
 const calculsDe = cle => [1, 2, 3, 4, 5].flatMap(graine => CORE.casDApprendre(cle, {graine})).flatMap(cas => cas.calculs);
@@ -58,7 +59,9 @@ test("chaque dessin remis a son nom d'onglet, et sa correction n'a plus de « ? 
     const avec = calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length);
     assert.ok(avec.length > 5, cle);
     for (const calcul of avec) for (const facon of CORE.autresFaconsDe(calcul)) {
-      assert.equal(TYPES.nomDeLAide(cle, CORE.outilDe(facon), {image: facon}), nom, `${cle} ${calcul.texte}`);
+      const lu = TYPES.nomDeLAide(cle, CORE.outilDe(facon), {image: facon});
+      // (« 4𝑥 + 7 = 43 » a gagné sa barre, le 23/12, à côté des taches.)
+      if (!(cle === "E1-2" && lu === "Barre")) assert.equal(lu, nom, `${cle} ${calcul.texte}`);
       assert.ok(!textes(CORE.imageDeFacon(calcul, facon)).some(t => t.includes("?")), `${cle} ${calcul.texte}`);
     }
   }
