@@ -15,7 +15,7 @@ const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 
 const QUATRIEME = ["F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3",
   "R5-1", "R5-2", "R5-3", "R6-1", "R6-2", "X2-1", "X2-2", "X3-1", "X3-2", "X4-1", "X4-2", "X7-1", "X7-2",
-  "E1-2", "E1-3", "L1-3", "L2-4", "L2-5", "L2-6", "F15-1", "F15-2", "R8-1", "N1-4"];
+  "E1-2", "E1-3", "L1-3", "L2-4", "L2-5", "L2-6", "F15-1", "F15-2", "R8-1", "N1-4", "O1-4"];
 const sansFait = cle => !CORE.niveauDe(cle).niveau.apprends.calculs.montre || /^X3-1$/.test(cle);
 
 test("la liste du lot = toutes les étoiles de la ceinture de 4e", () => {
@@ -66,5 +66,5 @@ test("Je tente ne change pas (seul J'apprends gagne un cas)", () => {
 
 test("copie du prof, cache et VERSION du lot", () => {
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261223-13/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261223-14/);
 });

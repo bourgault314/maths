@@ -9244,6 +9244,55 @@
     return {w: 220, h: 150, draw: (cx, y) => `<rect x="${(cx - 52).toFixed(1)}" y="${y + 34}" width="104" height="104" fill="${T3D.fond}" stroke="${T3D.orange}" stroke-width="2.6"/>`
       + t3Texte(cx, y + 26, c.nom, {taille: 24}) + t3Texte(cx - 70, y + 94, c.nom, {taille: 24}) + t3Morceaux(o, c.morceaux, cx, y + 96, {taille: 28}).s};
   }
+  // Lot « les mots et le choix de l'opération » (23/12/2026, planches de
+  // Gwenaël) : LE SCHÉMA, des rectangles, des accolades et des étiquettes
+  // posés par le moteur (defi_calcul_core.js, moSchema) dans un cadre.
+  // Le nombre cherché ne recopie pas la frappe quand la réponse est un choix
+  // (le code 1 à 4 du bouton n'est pas le nombre du schéma).
+  const T3S_FONDS = Object.freeze({bleu: "#dce7f7", orange: "#fdecd9", blanc: "#fff", tirets: "#fff"});
+  const t3sAccolade = (x1, x2, y, haut) => {
+    const m = (x1 + x2) / 2;
+    const s = haut ? -1 : 1;
+    const c = Math.min(8, (x2 - x1) / 5);
+    return `<path d="M${x1.toFixed(1)} ${y.toFixed(1)} q0 ${7 * s} ${c.toFixed(1)} ${7 * s} L${(m - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${7 * s} q0 ${-7 * s} ${c.toFixed(1)} ${-7 * s} L${(x2 - c).toFixed(1)} ${(y + 7 * s).toFixed(1)} q${c.toFixed(1)} 0 ${c.toFixed(1)} ${-7 * s}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
+  };
+  const t3sFige = o => Object.assign({}, o, {remplir: undefined, miroirsDe: undefined});
+  function t3pSchema(o, sch) {
+    const q = sch.choix ? t3sFige(o) : o;
+    return {w: sch.w, h: sch.h + 6, draw: (cx, y0) => {
+      const x0 = cx - sch.w / 2;
+      return sch.formes.map(z => {
+        if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
+        if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="#9fb6c6" stroke-width="1.2"/>`;
+        if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
+        if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
+        const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
+        const w = Math.max(56, t3Morceaux(Object.assign({}, q, {masque: false}), z.m, 0, 0, {taille: 19}).largeur + 26);
+        const x = Math.max(x0 + 2, Math.min(x0 + sch.w - w - 2, x0 + z.b[0] - w / 2));
+        return `<rect x="${x.toFixed(1)}" y="${(y0 + z.b[1] - 18).toFixed(1)}" width="${w.toFixed(1)}" height="33" rx="9" fill="${cherche ? "#fff" : o.donnee ? "#eaf2ff" : "#e5f7eb"}" stroke="${cherche || o.donnee ? T3D.bleu : T3D.vert}" stroke-width="2.6"/>`
+          + t3Morceaux(q, z.m, x + w / 2, y0 + z.b[1] + 5.5, {taille: 19, encre: cherche || o.donnee ? T3D.bleu : T3D.vert}).s;
+      }).join("");
+    }};
+  }
+  // UNE ACCOLADE sous la partie qui se calcule d'abord (`dabord`), et ce
+  // qu'elle dit (« d'abord », « 2 + 4 ») ; le signe qui reste (`signe`) est
+  // entouré quand la réponse est donnée.
+  function t3pAccolade(o, u) {
+    const taille = u.taille || 27;
+    const large = u.morceaux.map(m => chaineLargeur(m.t, taille) + (m.signe ? 10 : 0));
+    const w = large.reduce((a, b) => a + b, 0);
+    return {w: w + 24, h: 82, draw: (cx, y0) => {
+      let x = cx - w / 2;
+      return u.morceaux.map((m, i) => {
+        const [g, d] = [x, x + large[i]];
+        x = d;
+        let s = t3Texte((g + d) / 2, y0 + 30, m.t.trim(), {taille, encre: m.dabord ? T3D.bleu : T3D.encre});
+        if (m.signe && chaineEtat(o, u.cache) !== "cherche") s += `<circle cx="${((g + d) / 2).toFixed(1)}" cy="${(y0 + 30 - taille * .36).toFixed(1)}" r="${(taille * .58).toFixed(1)}" fill="none" stroke="${T3D.vert}" stroke-width="2.6"/>`;
+        if (m.dabord) s += t3sAccolade(g + 3, d - 3, y0 + 40, false) + t3Texte((g + d) / 2, y0 + 75, u.dessous, {taille: 19, encre: T3D.bleu});
+        return s;
+      }).join("");
+    }};
+  }
   function t3pBloc(o, bloc) {
     if (bloc.vide) {
       const place = t3pBloc(o, Object.assign({}, bloc, {vide: undefined}));
@@ -9275,6 +9324,8 @@
     if (bloc.repere) return t3pRepere(o, bloc.repere);
     if (bloc.double) return t3pDouble(o, bloc.double);
     if (bloc.cercle) return t3pCercle(o, bloc.cercle);
+    if (bloc.schema) return t3pSchema(o, bloc.schema);
+    if (bloc.accolade) return t3pAccolade(o, bloc.accolade);
     return {w: 0, h: 0, draw: () => ""};
   }
   // (Lot « petits textes », 17/12/2026 : au téléphone, une longue phrase
@@ -9435,6 +9486,8 @@
       if (b.barres) return `${b.barres.rangees.map(r => `${r.titre} : ${r.n} case${r.n > 1 ? "s" : ""}`).join(" ; ")}${b.barres.accolade ? `, dessous ${ligne(b.barres.accolade.morceaux)}` : ""}${b.barres.total ? `, ${b.barres.total}` : ""}`;
       if (b.repere) return `Le repère : ${(b.repere.points || []).map(p => ligne(p.nom || [])).join(", ")}${(b.repere.marches || []).length ? ` ; ${b.repere.marches.map(m => `${ligne(m.avance || [])}, ${ligne(m.monte || [])}`).join(" ; ")}` : ""}`;
       if (b.double) return `Deux droites graduées, ${b.double.haut} en haut, ${b.double.bas} en bas : ${b.double.points.map(c => `${ligne(c.h)} ${b.double.haut} donne ${ligne(c.b)} ${b.double.bas}`).join(", ")}`;
+      if (b.schema) return b.schema.lu.replace(/\.$/, "");
+      if (b.accolade) return `${ligne(b.accolade.morceaux)} ; ${b.accolade.dessous} : ${ligne(b.accolade.morceaux.filter(m => m.dabord)).trim()}`;
       if (b.cercle) return `Le cercle trigonométrique : ${(b.cercle.points || []).map(p => `${ligne(p.nom || [])}${p.projection ? `, son ${p.projection === "cos" ? "cosinus" : "sinus"} sur l’axe` : ""}`).join(" ; ")}`;
       if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;
       return "";

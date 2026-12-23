@@ -42,6 +42,12 @@
   }
   const equations = (...blocs) => ({outil: "t3-pile", masque: true, fini: true, blocs});
 
+  // Deux barres : le prix de 1 kg et celui de 0,5 kg (le schéma de O2-3).
+  const PRIX_DE_1 = equations({schema: {w: 360, h: 112, choix: true, lu: "Deux barres, 1 kg pour 6 €, et 0,5 kg pour 3 €.", formes: [
+    {t: [30, 14], m: [{t: "1 kg"}], taille: 15, ancre: "start"}, {r: [30, 20, 300, 34], fond: "bleu"}, {t: [180, 44], m: [{t: "6 €"}]},
+    {t: [30, 70], m: [{t: "0,5 kg"}], taille: 15, ancre: "start"}, {r: [30, 76, 150, 34], fond: "orange"}, {t: [105, 100], m: [{t: "3 €"}]}
+  ]}});
+
   // Le mur des fractions (planche 24 ; couleurs de outils/fractions/
   // mur_fractions.html : tiers lilas, quarts vert, douzièmes cyan). Chaque
   // rang dit ce qu'il vaut : dans la case quand elle est assez grande, sinon
@@ -104,6 +110,13 @@
     // courtes ; le tableau et ses deux lignes bleues portent l'exemple.)
     "N1-1": {phrase: "Je compare rang par rang, en partant de la gauche. Ce n’est pas le plus long qui est le plus grand.", lignes: []},
 
+    // Lot « les mots et le choix de l'opération » (23/12/2026) : quatre mots,
+    // quatre opérations ; puis ce que je cherche avant de choisir.
+    "O1-1": {phrase: "Chaque mot est le résultat d’une opération.", lignes: ["somme : 12 + 3 = 15", "différence : 12 − 3 = 9", "produit : 12 × 3 = 36"]},
+    "O1-2": {phrase: "Le quotient est le résultat d’une division.", lignes: ["quotient : 12 ÷ 3 = 4", petit("Somme : +. Différence : −. Produit : ×.")]},
+    "O2-1": {phrase: "Je dessine ce que je connais, puis je cherche le « ? ».", lignes: [petit("Je cherche le total : +. Je cherche une partie ou un écart : −."), petit("Plusieurs paquets égaux : ×. Je partage : ÷.")]},
+    "O2-2": {phrase: "D’abord, qui a le plus ? Qui a le moins ?", lignes: [petit("« De plus » ne veut pas toujours dire +."), petit("Léo a 30 billes. Il en a 5 de plus que Zoé."), "Zoé a 30 − 5 = 25 billes"]},
+
     // ------------------------------------------------------------- la 5e
     "R1-1": {phrase: "Je passe par 0.", lignes: ["4 − 9 = −5", "−3 + 8 = 5"]},
     "R2-1": {phrase: "Un + et un − font 0 : il reste la différence, du signe du plus grand.", lignes: ["5 + (−8) = −3", petit("Deux négatifs : je les ajoute."), "−5 + (−3) = −8"]},
@@ -117,6 +130,9 @@
     "C2-3": {phrase: "Le quotient se calcule avant l’addition et la soustraction.", lignes: ["18 − 12 ÷ 4 = 18 − 3 = 15"]},
     "C2-4": {phrase: "Les parenthèses passent avant tout.", lignes: ["(12 + 8) ÷ 4 = 20 ÷ 4 = 5"]},
     "C5-1": {phrase: "Un facteur commun : j’ajoute ou j’enlève les autres facteurs.", lignes: ["17 × 5 + 3 × 5 = 20 × 5 = 100", "8 × 34 − 8 × 4 = 8 × 30 = 240"]},
+    "O1-3": {phrase: "La dernière opération donne son nom au calcul.", lignes: ["7 + 3 × 5 est une somme", "(7 + 3) × 5 est un produit"]},
+    "O2-3": {phrase: "Avec des décimaux, je choisis comme avec des nombres entiers.", image: PRIX_DE_1, lignes: [petit("1 kg coûte 6 €."), "0,5 kg coûte 6 × 0,5 = 3 €", petit("0,5 kg coûte 3 €."), "1 kg coûte 3 ÷ 0,5 = 6 €"]},
+    "O1-4": {phrase: "J’écris le calcul avec des signes, et des parenthèses s’il en faut.", lignes: [petit("le produit de 9 par la somme de 2 et de 3"), "9 × (2 + 3) = 45", petit("la somme de 9 et du produit de 2 par 3"), "9 + 2 × 3 = 15"]},
     "X1-1": {phrase: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes: ["6² = 6 × 6 = 36"]},
     "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},
     "X1-3": {phrase: "Dans un calcul, la puissance d’abord.", lignes: ["4³ = 4 × 4 × 4 = 64", "3 × 5² = 3 × 25 = 75", "3 × 5² − 7 = 75 − 7 = 68"]},

@@ -32,11 +32,14 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 333, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
+  assert.equal(NIVEAUX.length, 340, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
     assert.equal(espaces(montre.texte).replace(/ = □.*$/, "").replace("□", "?").split(" = ")[0], espaces(a.exemple.texte).split(" = ")[0], `${cle} : le calcul montré est celui de l'exemple`);
+    // (Lot « mots et opérations » : la leçon dit ce que le mot veut dire, ou
+    // quelle opération va avec la situation — sans les nombres du calcul.)
+    if (/^O[12]-/.test(cle)) return;
     const dansBilan = nombres(a.bilan);
     // (Lot « la seconde » : la case du sens garde un code, 1 à 4 — pas un nombre du calcul. Lot « les manques
     // du collège » : la case de comparaison aussi, 1, 5 ou 3 pour < = >.)
@@ -51,6 +54,15 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
 //  - « décidé » : J'écris choisi par Gwenaël (cahier du lot 3a) ;
 //  - « 3b » : à reprendre au lot 3b (chaque sorte annoncée, fractions).
 const AUTRE_SORTE = Object.freeze({
+  // (Lot « mots et opérations » : un autre mot, une autre opération — les
+  // types sont vus un par un dans J'apprends.)
+  "O1-1": "décidé : On te montre une somme, J'écris un produit — lot « mots et opérations »",
+  "O1-2": "décidé : On te montre un quotient, J'écris un produit — lot « mots et opérations »",
+  "O1-3": "décidé : On te montre une somme, J'écris un produit avec des parenthèses — lot « mots et opérations »",
+  "O1-4": "décidé : On te montre un produit, J'écris une différence — lot « mots et opérations »",
+  "O2-1": "décidé : On te montre un partage, J'écris une réunion — lot « mots et opérations »",
+  "O2-2": "décidé : On te montre « 3 fois plus », J'écris « 3 fois moins » — lot « mots et opérations »",
+  "O2-3": "décidé : On te montre ce qui reste, J'écris un total — lot « mots et opérations »",
   // (Lot 3e-B : la leçon montre une sorte, J'écris en fait une autre — deux
   // sortes vues avant l'entraînement, comme au lot 3e-A ; exemples du
   // document de conception de la 3e.)
