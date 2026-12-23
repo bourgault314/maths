@@ -880,27 +880,23 @@ function caseMonde(monde,lit,ouvre){
 const LETTRES_CASES='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /* LA CASE DIT SI LE RAYON EST BON (23/12/2026, demande de Gwenael : « je sais pas comment
    on peut faire qu'on voit mieux qu'un rayon est refusé », sans que ce soit trop accentué).
-   Son choix, après trois dessins : la case reste ÉTEINTE tant qu'elle n'a pas SON rayon et
-   s'ALLUME quand elle l'a. Une petite pastille (✓ ou ✕) paraît au coin du toit puis
-   s'efface : « c'est pas joli quand ça reste sur l'écran ». Au mauvais rayon, la maison
-   fait non, comme le vaisseau de l'original. Ni cadre ni anneau. L'état durable se lit à
-   la clarté, la pastille à sa forme : jamais à la seule couleur (élèves daltoniens). */
+   Son choix, après deux essais : la case est un peu SOMBRE tant qu'elle n'a pas SON rayon et
+   S'ÉCLAIRCIT quand elle l'a, « et c'est tout » (ni halo, ni pastille ✓ ✕ : « c'est pas
+   joli »). Derrière elle, un cercle ROUGE qui reste tant que le mauvais rayon est là, ou un
+   cercle VERT qui s'efface. Au mauvais rayon, la maison fait non une fois. Pour un élève
+   daltonien : claire = servie ; sombre et cerclée = refusée ; sombre sans cercle = rien reçu. */
 const versHex=n=>Math.round(n).toString(16).padStart(2,'0');
 function eteindre(svg){
   return svg.replace(/<[^>]+>/g,b=>{
-    const k=/class="(plaque|murclair)"/.test(b)?.24:.46;   /* la fraction garde un fond clair */
+    const k=/class="(plaque|murclair)"/.test(b)?.14:.36;   /* la fraction garde un fond clair */
     return b.replace(/#([0-9a-f]{6})/gi,(_,h)=>'#'+[0x16,0x1a,0x30].map((n,i)=>
       versHex(parseInt(h.slice(2*i,2*i+2),16)*(1-k)+n*k)).join(''));
   });
 }
-/* vitres et intérieur de la boutique : la lumière est arrivée dans la maison */
-const allumer=svg=>svg.replace(/fill="#(5f7480|5b7381)"/g,'fill="#ffd257"').replace(/fill="#3b2a1e"/g,'fill="#f0b040"');
-const signeSVG=(ok,retard)=>`<g class="signe"${retard} pointer-events="none"><circle cx="17" cy="19" r="17" fill="${ok?'#168a52':'#d8352a'}" stroke="#ffffff" stroke-width="3"/>`+
-  `<path d="${ok?'M9 19.5 L14.5 25.5 L25 13':'M11 13 L23 25 M23 13 L11 25'}" fill="none" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-/* La pastille ne paraît que si la réponse d'une case CHANGE. Le plateau se redessine à
-   chaque geste : l'âge de la pastille est repris (retard négatif), elle ne recommence pas.
-   Jamais à la victoire : la cérémonie se raconte par les seules maisons qui s'allument. */
-const SIGNE_MS=2200;               /* la même durée que l'animation .signe (soley.css) */
+/* Le cercle vert et le « non » ne paraissent que si la réponse d'une case CHANGE. Le plateau
+   se redessine à chaque geste : leur âge est repris (retard négatif), ils ne recommencent
+   pas. Jamais à la victoire : la cérémonie se raconte par les seules maisons qui s'éclairent. */
+const SIGNE_MS=2200;               /* la même durée que l'animation .cercle-ok (soley.css) */
 let signesVus=null;                /* remis à null par openLevel */
 function signesCases(sim){
   const avant=signesVus, t=Date.now();
@@ -973,13 +969,16 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
       `</g>`;
   }
   return habit;};
-  /* ÉTEINTE OU ALLUMÉE (23/12/2026, demande de Gwenael ; voir signesCases). Sans `stat`
+  /* SOMBRE OU CLAIRE (23/12/2026, demande de Gwenael ; voir signesCases). Sans `stat`
      (icônes des ateliers), la case garde ses couleurs ordinaires. Une case servie porte
      ses DEUX dessins : la victoire (engine.js) l'éteint puis la rallume en ne touchant
      qu'à la classe `tlit`, c'est la feuille de style qui montre l'un ou l'autre. */
+  const refus=!!stat&&(stat.st==='wrong'||stat.st==='multi');
   const habit=!stat?dessin(false):
-    `<g class="nuit">${eteindre(dessin(false))}</g>`+(lit?`<g class="jour">${allumer(dessin(true))}</g>`:'');
-  const lueur=lit?`<g class="jour lueur" fill="#ffd257"><circle cx="50" cy="54" r="66" opacity=".12"/><circle cx="50" cy="54" r="58" opacity=".2"/><circle cx="50" cy="54" r="51" opacity=".36"/></g>`:'';
+    `<g class="nuit">${eteindre(dessin(false))}</g>`+(lit?`<g class="jour">${dessin(true)}</g>`:'');
+  const retard=signe?` style="animation-delay:-${signe.age}ms"`:'', bouge=refus&&signe;
+  const cercle=refus?`<circle class="cercle-non" cx="50" cy="54" r="53" fill="#ff3b2b" fill-opacity=".45" stroke="#ff4a38" stroke-width="7"/>`
+    :signe?`<circle class="cercle-ok"${retard} cx="50" cy="54" r="53" fill="#39d98a" fill-opacity=".3" stroke="#39d98a" stroke-width="6"/>`:'';
   /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
      (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
   const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
@@ -992,9 +991,8 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
       `<text x="50" y="${large?94:95}" font-size="${fs}">${m[2]}</text></g>`;}
   else{const aff=lib.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); const fs=Math.round(Math.min(34,64/largeurEm(lib))*10)/10;
     corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
-  const agite=signe&&!signe.ok, retard=signe?` style="animation-delay:-${signe.age}ms"`:'';
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
-    ${lueur}${sable}${porteSVG(t)}<g class="maison${agite?' non':''}"${agite?retard:''}>${habit}${corps}</g>${badge}${signe?signeSVG(signe.ok,retard):''}
+    ${cercle}${sable}${porteSVG(t)}<g class="maison${bouge?' non':''}"${bouge?retard:''}>${habit}${corps}</g>${badge}
   </g>`;
 }
 function sunSVG(sun){

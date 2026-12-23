@@ -744,16 +744,18 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   }
   /* le texte libre de l'atelier est échappé (un « & » ne casse plus le dessin) */
   assert.ok(vm.runInContext(`targetSVG({x:0,y:0,need:[1,2],disp:"a&b"},null,'','','lagon')`, context).includes('a&amp;b'));
-  /* case éteinte / allumée et pastille passagère (23/12/2026, choix de Gwenael) */
+  /* case sombre / claire, cercle rouge qui reste, cercle vert passager (23/12/2026, choix de Gwenael) */
   const etats = vm.runInContext(`(() => WORLDS.map(w => { const t = {x:0, y:0, need:[1,2]}; return { id: w.id,
     sans: targetSVG(t, {st:'none'}, '', 0, w.id), refus: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id, {ok:false, age:300}),
+    refusApres: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id),
     bon: targetSVG(t, {st:'ok'}, '', 0, w.id, {ok:true, age:0}), apres: targetSVG(t, {st:'ok'}, '', 0, w.id) }; }))()`, context);
   for (const e of etats) {
-    assert.ok(e.sans.includes('class="nuit"') && !e.sans.includes('class="jour') && !e.sans.includes('class="signe"'), `${e.id} : sans rayon, éteinte et sans pastille`);
-    assert.ok(!e.refus.includes('class="jour') && e.refus.includes('class="maison non"') && e.refus.includes('#d8352a')
-      && e.refus.includes('animation-delay:-300ms'), `${e.id} : mauvais rayon, éteinte, elle fait non, pastille ✕ à son âge`);
-    assert.ok(/class="tlit"/.test(e.bon) && e.bon.includes('class="nuit"') && e.bon.includes('class="jour"') && e.bon.includes('#168a52'), `${e.id} : bon rayon, allumée, pastille ✓`);
-    assert.ok(e.apres.includes('class="jour"') && !e.apres.includes('class="signe"'), `${e.id} : la pastille partie, la case reste allumée`);
+    assert.ok(e.sans.includes('class="nuit"') && !e.sans.includes('class="jour"') && !e.sans.includes('class="cercle'), `${e.id} : sans rayon, sombre et sans cercle`);
+    assert.ok(!e.refus.includes('class="jour"') && e.refus.includes('class="maison non"') && e.refus.includes('class="cercle-non"')
+      && e.refus.includes('animation-delay:-300ms'), `${e.id} : mauvais rayon, sombre, cercle rouge, elle fait non`);
+    assert.ok(e.refusApres.includes('class="cercle-non"') && !e.refusApres.includes('maison non'), `${e.id} : le cercle rouge reste, le mouvement s'arrête`);
+    assert.ok(/class="tlit"/.test(e.bon) && e.bon.includes('class="jour"') && e.bon.includes('class="cercle-ok"'), `${e.id} : bon rayon, claire, cercle vert`);
+    assert.ok(e.apres.includes('class="jour"') && !e.apres.includes('class="cercle'), `${e.id} : le cercle vert parti, la case reste claire`);
   }
   const signes = vm.runInContext(`(() => { signesVus = null; const f = {win:false, stats:[{st:'wrong',got:[1,1]},{st:'none'}]};
     const un = signesCases(f), deux = signesCases(f); signesVus.forEach(v => { v.t -= SIGNE_MS + 1; });
@@ -761,7 +763,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
     const gagne = signesCases({win:true, stats:[{st:'ok'},{st:'ok'}]}); signesVus = null;
     return JSON.stringify([un, deux, tard, change, gagne].map(l => l.map(x => x && x.ok))); })()`, context);
   assert.equal(signes, JSON.stringify([[false,null],[false,null],[null,null],[false,true],[null,null]]),
-    'la pastille paraît au changement, ne revient pas sans changement, jamais à la victoire');
+    'le cercle vert et le « non » paraissent au changement, ne reviennent pas sans changement, jamais à la victoire');
   assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
     'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,
