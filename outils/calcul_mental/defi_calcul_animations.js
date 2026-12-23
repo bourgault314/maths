@@ -122,7 +122,7 @@
       etape.phrase.match(/[^.]+\./g).forEach(phrase => {
         const span = doc.createElement("span");
         ecrire(span, phrase.trim().replace(/ (?=[+−×=])/g, "\u00a0").replace(/([+−×=]) (?=[\d(−𝑥])/gu, "$1\u00a0"));
-        p.append(span);
+        p.append(span, " ");
       });
       return p;
     });
@@ -194,6 +194,8 @@
       partis.setAttribute("transform", ancien.getAttribute("transform"));
       autres(ancien).filter(e => !restent.has(forme(e))).forEach(e => partis.append(e.cloneNode(true)));
       if (partis.childNodes.length) { scene.prepend(partis); animer(partis, [{opacity: 1}, {opacity: 1, offset: 0.7}, {opacity: 0}], {duration: fin + DUREE, easing: "linear", fill: "both"}); }
+      // (Le mouvement fini, ce qui servait à le faire s'en va.)
+      mouvements.forEach(m => { const reste = m.effect.target.closest("[data-ancien]"); if (reste) m.onfinish = () => reste.remove(); });
       dire(fin + DUREE);
     }
     aller(0, {bouge: false});
