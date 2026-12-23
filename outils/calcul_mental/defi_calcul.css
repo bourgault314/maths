@@ -1128,6 +1128,17 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 /* Lot « aides de la recherche » V4, V5 : la ligne du calcul sous les questions, en pâle, sans case tant qu'elle n'est pas complétée. */
 .expression.dc-lignes .lg > span.dc-fin-seule .inline-answer.est-vide { visibility: hidden; }
 .expression.dc-lignes .lg > span.faite .cel { color: #4d6578; }
+/* Lot « une question à la fois » (23/12/2026) : la question en cours et la
+   dernière trouvée, pâle, juste au-dessus ; à chaque réponse juste, elles
+   montent d'un cran. Deux lignes du début à la fin : rien ne grandit. */
+.expression.dc-lignes .dc-deux-lignes > span.dc-place .cel { visibility: hidden; }
+.expression.dc-lignes .dc-deux-lignes > span.faite:not(.dc-fin-seule) .cel { opacity: .62; }
+.expression.dc-lignes .dc-avance > span.faite .cel { animation: dc-monte .26s ease-out; }
+.expression.dc-lignes .dc-avance > span.ici .cel { animation: dc-arrive .26s ease-out; }
+@keyframes dc-monte { from { transform: translateY(calc(100% + 6px)); opacity: 1; } }
+@keyframes dc-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .expression.dc-lignes .dc-avance > span .cel { animation: none; } }
+.dc-aide .consigne { align-content: center; }
 /* La ligne de touches en plus, au-dessus du pavé (virgule, fraction) : le
    pavé lui-même ne change jamais. La virgule : D2 et tout le palier 3. */
 .dc-touches { width: min(100%, var(--pave-largeur)); display: grid; gap: 6px; margin: 6px auto 0; }

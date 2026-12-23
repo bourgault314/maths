@@ -8,8 +8,8 @@
 //    et on avance d'une case par ligne, puis le calcul ;
 //  - un × 0 a son dessin (la bande de 0 ; avant : un écran vide) ; un × 1
 //    garde ses points ;
-//  - une ligne « fil » (« 10 + 2 = □ ») ne se montre que pendant qu'elle se
-//    joue : ce qu'elle a trouvé reste écrit dans la bande.
+//  - une ligne « fil » (« 10 + 2 = □ ») n'arrive qu'à son tour : ce qu'elle
+//    a trouvé reste écrit dans la bande.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
@@ -137,7 +137,7 @@ test("× 0 : un dessin (la bande de 0) ; × 1 : les points, comme avant ; les au
     if (p === 0) {
       assert.ok(aide && aide.outil === "bande" && aide.trous, `${cle} ${c.texte}`);
       assert.equal(aide.table, b === 0 ? 0 : b);
-      assert.ok(textes(AIDES.dessinerImage(aide)).includes("?"), `${cle} ${c.texte} : la case à trouver`);
+      assert.ok(AIDES.dessinerImage(aide).includes('data-cherche=""'), `${cle} ${c.texte} : la case à trouver`); // (lot « les derniers ? » : une case vide)
     } else if (a === 1 || b === 1) assert.equal(aide.outil, "points", `${cle} ${c.texte}`);
     else assert.equal(aide.trous, true);
   }));
@@ -157,7 +157,7 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
   const e = CORE.dessinAEtapesDe(c);
   const tel = AIDES.dessinerImage(Object.assign({}, e.dessins[0], {deuxLignes: true}));
   assert.ok(textes(tel).filter(t => t === "—").length >= 6);
-  assert.ok(textes(tel).includes("?"));
+  assert.ok(tel.includes('data-cherche=""') && !textes(tel).includes("?")); // (lot « les derniers ? » : une case vide)
   assert.match(tel, /<path d="M[\d.]+ [\d.]+ L/, "la flèche qui descend de 5 × 2 à 6 × 2");
   assert.match(tel, /aria-label="Bande de la table de 2 à remplir : 6 × 2, un nombre à trouver\."/);
   const pc = AIDES.dessinerImage(e.dessins[1]);
@@ -167,9 +167,9 @@ test("le dessin : tirets pour les cases vides, la flèche de 5 × à 6 × au té
 
 test("la page : une ligne « fil » ne se montre qu'à son tour ; cache, copies du professeur, VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  // (Lot « bande et fractions », planche 14 validée le 11/12 : une ligne
-  // « fil » faite reste écrite ; celles d'après n'arrivent qu'à leur tour.)
-  assert.match(page, /if \(etape\.fil && !revelees && index > serie\.etape\) return;/);
+  // (Lot « une question à la fois », 23/12 : la question en cours, et la
+  // dernière trouvée au-dessus.)
+  assert.match(page, /if \(deuxLignes && !etape\.finSeule && \(index < premiereVue \|\| index > courante\)\) return;/);
   assert.match(page, /defi_calcul_core\.js\?v=20261223-3/);
   assert.match(page, /defi_calcul_aides\.js\?v=20261223-3/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
