@@ -2659,6 +2659,7 @@ dialog.dcp-tableau:focus { outline: none; }
   body.challenge-playing #play .status { min-height: 22px; }
   body.challenge-playing #game-menu { min-height: 32px; height: 32px; }
   body.challenge-playing #question-card { --couche-haut: 76px; }
+}
 
 /* Lot 9 « les quatre aides » (planche C1f validée par Gwenaël le 19/12/2026) :
    demis et quarts en décimal, les parts se posent une à une sur la barre. */
