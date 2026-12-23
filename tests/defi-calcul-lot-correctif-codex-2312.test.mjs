@@ -158,6 +158,28 @@ test("A5 — les types réussis sur deux appareils : la leçon est faite, l'éto
   assert.equal(P.noterLeconFaite(tenter(base, cle), {module, niveau, types: 2}, {aujourdhui: J0}).change, false);
 });
 
+test("N3 — un type réussi seulement à « Je tente » : le raté est repris, la leçon n'est pas dite faite, quel que soit l'ordre de la réunion", () => {
+  const cle = CARTE.ordre[0];
+  const etoile = deCle(cle);
+  const reponses = [{juste: true, outil: "aucun"}];
+  const serie = (p, types) => P.appliquerSerie(p, {...etoile, genre: "apprends", types, reponses}, {aujourdhui: J0, carte: CARTE}).parcours;
+  const rate = P.appliquerTentative(P.creerParcours(), {...etoile, reponses: JUSTES.map((r, i) => ({...r, juste: i > 3}))}, {aujourdhui: J0, carte: CARTE}).parcours;
+  const ligne = p => p.modules[etoile.module], k = etoile.niveau - 1;
+  assert.equal(ligne(rate).r[k], 1);
+  const melange = serie(marquer(rate, cle, {1: "ok", 2: "appris"}), "encore");
+  assert.equal(P.typesAppris(melange, {...etoile, types: 2}), false);
+  assert.equal(P.noterLeconFaite(melange, {...etoile, types: 2}, {aujourdhui: J0}).change, false);
+  const revus = serie(melange, "revus");
+  assert.equal(ligne(revus).r[k], 0, "« Continuer » propose « Je tente »");
+  const gagne = p => tenter(p, cle).gestes.at(-1);
+  assert.equal(gagne(revus) % 100, gagne(melange) % 100, "le journal du professeur : le même gain");
+  // Appris pour de bon : la leçon est faite, et le gain le dit.
+  const appris = marquer(melange, cle, {1: "appris"});
+  assert.equal(P.typesAppris(appris, {...etoile, types: 2}), true);
+  assert.notDeepEqual(gagne(serie(appris, "faits")), gagne(revus));
+  assert.match(page, /typesAppris\(cle\) \? "faits" : tous \? "revus" : "encore"/);
+});
+
 test("la page : résultat et marques en une seule sauvegarde, sans le script des types non plus", () => {
   const corps = nom => { const i = page.indexOf(`function ${nom}(`); return page.slice(i, page.indexOf("\n      }\n", i)); };
   assert.equal((corps("enregistrerType").match(/sauverParcours\(\)/g) || []).length, 1);

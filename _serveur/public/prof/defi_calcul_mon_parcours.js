@@ -3891,12 +3891,14 @@
     // plus lu.)
     const depart = apprends ? repriseDe(ligne, n - 1) : 0;
     // (J'apprends par types, 23/12/2026 : la page dit où en est l'étoile —
-    // `types` : "faits" (tous réussis, la leçon est faite), "arret" (un type
-    // arrêté, à revoir) ou "encore".)
+    // `types` : "faits" (tous finis ici, la leçon est faite), "revus" (tous
+    // réussis, certains à « Je tente » : le raté est repris, la leçon n'est
+    // pas dite faite), "arret" (un type arrêté, à revoir) ou "encore".)
     const suivi = apprends && serie.types ? suivreTypes(reponses, serie.types, depart)
       : suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
       manip: serie.manip !== false, tempsFini: serie.tempsFini === true, cas: serie.cas, toursAvant: serie.toursAvant});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi, vu: Boolean(suivi.vu)};
+    if (apprends && serie.types === "revus") reprendreRate(id, ligne, n - 1);
     ajouterCauses(ligne, serie.causes, id);
     // (Lot « le jour validé » : une série remise sans un seul calcul fait —
     // J'apprends ouvert puis refermé — ne fait pas un jour de travail.)
@@ -3967,6 +3969,14 @@
     return copie;
   }
 
+  // Les `types` premiers types de l'étoile viennent-ils tous de J'apprends ?
+  function typesAppris(parcours, {module, niveau, types} = {}) {
+    const index = Object.prototype.hasOwnProperty.call(NIVEAUX, module) ? entier(niveau, 1, NIVEAUX[module], 0) - 1 : -1;
+    const combien = entier(types, 1, MARQUES.types, 0);
+    const ligne = index >= 0 && parcours ? ligneDe(parcours, module) : null;
+    return Boolean(ligne && combien) && compteursDe(ligne.m[index]).slice(0, combien).every(estAppris);
+  }
+
   // Tous les types (`types` : combien) finis dans J'apprends, chacun sur un
   // appareil : aucun des deux n'a pu dire « la leçon est faite ». La page le
   // dit ici quand elle les voit réunis (relectures de Codex du 23/12). Un ✓
@@ -3978,7 +3988,7 @@
     const avant = index >= 0 ? ligneDe(copie, module) : null;
     const combien = entier(types, 1, MARQUES.types, 0);
     if (!avant || !combien || avant.b[index] || !avant.a[index] || repriseDe(avant, index) === REPRISE.seul
-      || !compteursDe(avant.m[index]).slice(0, combien).every(estAppris)) return {parcours: copie, change: false};
+      || !typesAppris(copie, {module, niveau, types})) return {parcours: copie, change: false};
     poserLeconFaite(module, ligneAChanger(copie, module, aujourdhui), index);
     return {parcours: copie, change: true};
   }
@@ -3987,8 +3997,11 @@
     poserArret(ligne, index, arretsDe(ligne, index), REPRISE.seul);
     ligne.ar[index] = Math.max(avant, ligne.ar[index]);
     ligne.a[index] = 1;
-    // Le « Je tente » raté d'avant est repris par la leçon : « Continuer »
-    // propose maintenant « Je tente » (plus J'apprends, plus « Plus facile »).
+    reprendreRate(id, ligne, index);
+  }
+  // Le « Je tente » raté d'avant est repris par la leçon : « Continuer »
+  // propose maintenant « Je tente » (plus J'apprends, plus « Plus facile »).
+  function reprendreRate(id, ligne, index) {
     ligne.r[index] = 0;
     ligne.q[index] = null;
     marquer(id, ligne, index);
@@ -6827,6 +6840,7 @@
     marquesDe,
     appliquerMarques,
     noterLeconFaite,
+    typesAppris,
     JOURNAL,
     creerParcours,
     normaliserParcours,

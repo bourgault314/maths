@@ -1218,12 +1218,12 @@
           // Un autre onglet a pu recevoir une remise à zéro pendant la série.
           marquerSeriePerimee(reuni);
           parcours = reuni;
-          if (nonGarde) { nonGarde = false; renderRepere(); }
         }
         else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); if (!state.running) renderParcours(); }
         // (La mémoire de l'appareil est pleine ou fermée : ne pas promettre
         // « gardé ici » si le réseau manque aussi — relecture de Codex, 23/12.)
         else if (!nonGarde) { nonGarde = true; renderRepere(); }
+        if (reuni && nonGarde) { nonGarde = false; renderRepere(); }
       }
 
       function sauverParcours() {
@@ -5962,7 +5962,11 @@
         // (La série finie aussi : la première sauvegarde d'un résultat peut
         // apprendre la remise à zéro — relecture de Codex du 23/12.)
         if (!state.serie || !recu || !parcours) return;
-        if ((Number(recu.epoque) || 0) > (Number(parcours.epoque) || 0)) state.serie.perimee = true;
+        if ((Number(recu.epoque) || 0) > (Number(parcours.epoque) || 0)) {
+          state.serie.perimee = true;
+          // (La série qui attend la fin de « J'écris » est du même parcours.)
+          if (state.serie.pratique) state.serie.pratique.perimee = true;
+        }
       }
       // Ce que le livre du cours regarde avant de rendre un calcul : l'élève et
       // le parcours sont-ils encore les mêmes ? (Relecture de Codex, 23/12.)
@@ -6023,7 +6027,7 @@
         verserTempsActif();
         serie.suivi = compterTentative(serie);
         if (!serie.suivi.refuse) parcours = serie.suivi.parcours;
-        noterTypesDeTentative(serie);
+        if (serie.suivi.refuse !== "fermee" || MODE_PROF) noterTypesDeTentative(serie);
         sauverParcours();
       }
       // « J'arrête » : la correction de ce qu'il a fait. Le calcul en cours,
@@ -7605,6 +7609,7 @@
         const suivi = PARCOURS.appliquerMarques(parcours, {module: id, niveau: Number(n), marques}, {aujourdhui: jourCourant()});
         if (suivi.change) parcours = suivi.parcours;
       }
+      const typesAppris = cle => { const [id, n] = cle.split("-"); return PARCOURS.typesAppris(parcours, {module: id, niveau: Number(n), types: TYPES.typesDe(cle).length}); };
       const tousReussis = cle => { const marques = marquesDe(cle); return TYPES.typesDe(cle).every(type => TYPES.marqueDe(marques[type.n]) === "ok"); };
       // Les types finis dans J'apprends sur deux appareils : réunis, la leçon est
       // faite (le moteur vérifie que chacun vient bien de J'apprends).
@@ -7647,13 +7652,19 @@
         if (serie.perimee) return;
         const cle = cleDe(serie.module, serie.niveau);
         verserTempsActif();
+        const avant = parcours;
         poserMarques(cle, {[serie.type.n]: marque === "ok" ? "appris" : marque});
         const tous = tousReussis(cle);
+        // (« faits » : chaque type fini dans J'apprends ; un ✓ gagné à « Je
+        // tente » ne dit pas que la leçon est faite.)
         const suivi = PARCOURS.appliquerSerie(parcours, {
-          module: serie.module, niveau: serie.niveau, genre: "apprends", types: marque === "revoir" ? "arret" : tous ? "faits" : "encore",
+          module: serie.module, niveau: serie.niveau, genre: "apprends", types: marque === "revoir" ? "arret" : typesAppris(cle) ? "faits" : tous ? "revus" : "encore",
           reponses: serie.reponses.map(reponse => ({juste: reponse.juste, outil: reponse.outil})), causes: serie.causes
         }, optionsDeBilan());
         if (!suivi.refuse) parcours = suivi.parcours;
+        // (Refusée — l'étoile s'est refermée, une remise à zéro — : ses
+        // marques non plus. La page du professeur montre tout, sans rien garder.)
+        else if (suivi.refuse === "fermee" && !MODE_PROF) parcours = avant;
         serie.remise = {tous, suivi};
         sauverParcours();
       }
@@ -7906,18 +7917,21 @@
         const id = module || (enCours || japEcran).module, n = niveau || (enCours || japEcran).niveau;
         const avant = $("jap").contains(document.activeElement) || !enCours;
         const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
+        // (Un autre élève, ou la remise à zéro du professeur, pendant qu'il
+        // lisait : ce calcul est à l'ancien parcours, et l'étoile y est
+        // peut-être refermée. Tous les boutons du cours mènent à la carte.)
+        const siLeMeme = action => () => {
+          if (changementsDEleve !== lecture.eleve || epoqueDuParcours() !== lecture.epoque) versAccueil();
+          else action();
+        };
         const retour = enCours
           ? () => {
-            // (Un autre élève, ou la remise à zéro du professeur, pendant qu'il
-            // lisait : ce calcul est à l'ancien parcours, il ne reprend pas.)
-            if (changementsDEleve !== lecture.eleve) { versAccueil(); return; }
-            if (epoqueDuParcours() !== lecture.epoque) { ouvrirTypes(id, n); return; }
             japEcran = null; state.serie = enCours; state.running = true; show("play"); reposerQuestion(enCours);
           }
           : () => ouvrirTypes(id, n);
         const boutons = finDeSeance ? [japBouton("Continuer", "primary", finDeSeance)] : fin
-          ? [japBouton("La liste", "secondary", () => ouvrirTypes(id, n)), japBouton("Je tente", "primary", () => lancerTentative(id, n))]
-          : [japBouton(avant ? "La liste" : "Revenir au calcul", "primary", retour)];
+          ? [japBouton("La liste", "secondary", siLeMeme(() => ouvrirTypes(id, n))), japBouton("Je tente", "primary", siLeMeme(() => lancerTentative(id, n)))]
+          : [japBouton(avant ? "La liste" : "Revenir au calcul", "primary", siLeMeme(retour))];
         // (Le calcul en attente d'une réponse reste le même au retour.)
         if (enCours && state.waitingForContinue) { avancerOnglets(enCours); if (state.serie !== enCours || enCours.finie) return; }
         const zone = document.createElement("div");
@@ -8663,6 +8677,7 @@
           show("result");
           return;
         }
+        if (pratique.perimee) { quitterSerie(); return; }
         state.serie = pratique;
         state.running = true;
         pratique.ecrisFait = true;
@@ -12025,7 +12040,8 @@
         const petit = document.createElement("small");
         petit.textContent = soude(`${n} ${n > 1 ? "restent" : "reste"}`);
         bouton.append(document.createTextNode(soude("Finir mes calculs du jour")), petit);
-        bouton.addEventListener("click", () => lancerDepuisCarte(() => {
+        // (Remise à zéro pendant la pause : ces calculs sont à l'ancien parcours.)
+        bouton.addEventListener("click", () => avant.perimee ? quitterSerie() : lancerDepuisCarte(() => {
           marquerEtape("jour");
           // (Le bilan d'après garde les étoiles de la première partie.)
           demarrerSerie({genre: "jour", total: n || 1, questions: restantes.slice(), perdues: [], encore: 0, reglees: (avant.reglees || []).slice()}, "seance");

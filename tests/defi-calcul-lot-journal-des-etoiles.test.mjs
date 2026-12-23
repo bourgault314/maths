@@ -521,6 +521,7 @@ test("Relecture finale — la remise à zéro dans un autre onglet périme la s�
   const fabriquer = new Function("PARCOURS", "CORE", "state", "storage", "codeSuivi", "optionsFusion", "jourCourant", `
     let parcours = PARCOURS.charger(storage(), codeSuivi), pageAncienne = false;
     const MODE_PROF = false, memoireCase = {}, verifierPageAncienne = () => false;
+    let nonGarde = false;
     ${extraire("marquerSeriePerimee", "arreterActivite")}
     ${extraire("sauverCase", "sauverParcours")}
     ${extraire("activiteDe", "repondreSerie")}

@@ -21,6 +21,7 @@ const playwright = require("playwright");
 
 const RACINE = process.env.RACINE_DEPOT ? path.resolve(process.env.RACINE_DEPOT) : path.resolve(__dirname, "..");
 const P = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_mon_parcours.js"));
+const C = require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js"));
 const PAGE = "/outils/calcul_mental/defi_calcul_modules.html?test&essai-types=1";
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json"};
 const un = (texte, avant, apres) => { assert.equal(texte.split(avant).length, 2, "la page a changé : " + avant); return texte.replace(avant, () => apres); };
@@ -32,7 +33,8 @@ function servir() {
     if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
     let corps = fs.readFileSync(f);
     if (f.endsWith("defi_calcul_modules.html")) {
-      corps = un(String(corps), "      function renderQuestion() {", "      window.__r = {etat: () => state, parcours: () => parcours, types: (a, b) => ouvrirTypes(a, b), tente: (a, b) => lancerTentative(a, b), envoyer: () => sauverParcours()};\n      function renderQuestion() {");
+      corps = un(String(corps), "      function renderQuestion() {", "      window.__r = {etat: () => state, parcours: () => parcours, types: (a, b) => ouvrirTypes(a, b), tente: (a, b) => lancerTentative(a, b), envoyer: () => sauverParcours(), jour: () => lancerCalculsDuJour({plafond: true}), ecris: x => lancerEcris(x), reprendre: x => reprendrePratique(x)};\n      function renderQuestion() {");
+      corps = un(corps, "return PARCOURS.moitieDeSeancePassee(", "return Boolean(window.__PAUSE) || PARCOURS.moitieDeSeancePassee(");
       corps = un(corps, "enSeance() && suivi.finie ? renderFinDeSeance", "enSeance() && (window.__FIN || suivi.finie) ? renderFinDeSeance");
     }
     r.writeHead(200, {"Content-Type": TYPES[path.extname(f)] || "application/octet-stream"});
@@ -125,14 +127,14 @@ const ETOILE = ["R3", 1];
 
 const CAS = {
   "la dernière réponse d'un type est gardée avant l'écran d'après, et la flèche ne la perd pas": async ({p}) => {
-    await sansAide(p, ETOILE);
+    await sansAide(p, ["A1", 1]);
     await finirType(p);
     const [[, garde]] = await gardees(p);
-    assert.equal(marques(garde, ETOILE).filter(m => m === "ok").length, 1, "gardée tout de suite");
+    assert.equal(marques(garde, ["A1", 1]).filter(m => m === "ok").length, 1, "gardée tout de suite");
     await p.locator("#game-menu").click();
     await pause(p, 3000);
-    assert.equal(await p.locator("#jap .jap-type").first().isVisible(), true, "la liste des types");
-    assert.equal(marques(await p.evaluate(() => window.__r.parcours()), ETOILE).filter(m => m === "ok").length, 1);
+    assert.equal(await p.locator("#jap").isVisible(), true, "l'écran d'après : la liste, ou le cours (un seul type)");
+    assert.equal(marques(await p.evaluate(() => window.__r.parcours()), ["A1", 1]).filter(m => m === "ok").length, 1);
   },
   "la dernière réponse de « Je tente » est gardée avant le bilan, une seule fois": async ({p}) => {
     const cle = ["A1", 1];
@@ -193,8 +195,63 @@ const CAS = {
     await p.locator("#jap .jap-bas .primary").click();
     await pause(p, 500);
     assert.equal(await p.evaluate(() => Boolean(window.__r.etat().serie)), false, "l'ancien calcul ne reprend pas");
-    assert.equal(await p.locator("#jap .jap-type").first().isVisible(), true, "la liste des types");
+    assert.equal(await p.locator("#jap").isVisible(), false, "retour à la carte : l'étoile y est peut-être refermée");
     assert.deepEqual(marques(await lireParcours(p), ["A1", 1]), [null, null, null, null]);
+  },
+  "remise à zéro pendant la liste d'une étoile qui se referme : ni marques ni leçon": async ({p, serveur}) => {
+    // (A1-3 s'ouvre avec A1-2 ; la remise à zéro la referme.)
+    let avant = P.creerParcours();
+    for (const niveau of [1, 2]) avant = P.appliquerTentative(avant, {module: "A1", niveau, reponses: Array.from({length: 12}, () => ({juste: true, ms: 2000}))}, {aujourdhui: "2026-12-14", carte: C.carte()}).parcours;
+    serveur.parcours = JSON.parse(JSON.stringify(avant));
+    serveur.revision += 1;
+    await p.evaluate(() => window.__r.envoyer());
+    await pause(p, 3000);
+    await sansAide(p, ["A1", 3]);
+    remettreAZero(serveur);
+    await p.evaluate(() => window.__r.envoyer());
+    await p.locator("#game-menu").click();
+    await pause(p, 3000);
+    assert.equal((await lireParcours(p)).epoque, 1, "le parcours neuf est arrivé");
+    await sansAide(p, ["A1", 3]);
+    await finirType(p);
+    await pause(p, 3000);
+    const parcours = await lireParcours(p);
+    assert.deepEqual(marques(parcours, ["A1", 3]), [null, null, null, null]);
+    assert.ok(!parcours.modules.A1 || !parcours.modules.A1.ar[2], "la leçon n'est pas dite faite");
+  },
+  "remise à zéro pendant la pause des calculs du jour : l'ancienne série ne reprend pas": async ({p, serveur}) => {
+    let avant = P.creerParcours();
+    for (const cle of C.carte().ordre.slice(0, 8)) avant = P.appliquerTentative(avant, {module: cle.split("-")[0], niveau: Number(cle.split("-")[1]), reponses: Array.from({length: 12}, () => ({juste: true, ms: 2000}))}, {aujourdhui: "2026-12-07", carte: C.carte()}).parcours;
+    serveur.parcours = JSON.parse(JSON.stringify(avant));
+    serveur.revision += 1;
+    await p.evaluate(() => window.__r.envoyer());
+    await pause(p, 3000);
+    await p.evaluate(() => { window.__PAUSE = true; window.__r.jour(); });
+    await pause(p, 500);
+    for (let i = 0; i < 6 && !(await p.locator(".ck-finir-jour").isVisible()); i += 1) { await repondre(p); await pause(p, 3000); }
+    assert.equal(await p.locator(".ck-finir-jour").isVisible(), true, "la pause " + await p.evaluate(() => { const s = window.__r.etat(); return JSON.stringify([s.running, s.serie && [s.serie.genre, s.serie.index, s.serie.questions.length, s.serie.plafond, s.serie.pause]]); }));
+    remettreAZero(serveur);
+    await p.evaluate(() => window.__r.envoyer());
+    await pause(p, 3000);
+    assert.equal((await lireParcours(p)).epoque, 1, "le parcours neuf est arrivé");
+    await p.locator(".ck-finir-jour").evaluate(b => b.click());
+    await pause(p, 500);
+    assert.equal(await p.evaluate(() => window.__r.etat().running), false, "aucun ancien calcul");
+    assert.deepEqual((await lireParcours(p)).rates, []);
+  },
+  "remise à zéro pendant « J'écris » : la série qui attend ne reprend pas": async ({p, serveur}) => {
+    await p.evaluate(() => {
+      const lecon = window.MATHSGO_DEFI_CALCUL_CORE.niveauDe("A1-1").niveau.apprends;
+      window.__r.ecris({genre: "apprends", module: "A1", niveau: 1, lecon, questions: [], reponses: [], index: 0, causes: {}});
+    });
+    await pause(p, 300);
+    remettreAZero(serveur);
+    await p.evaluate(() => window.__r.envoyer());
+    await pause(p, 3000);
+    assert.equal((await lireParcours(p)).epoque, 1, "le parcours neuf est arrivé");
+    await p.evaluate(() => window.__r.reprendre(window.__r.etat().serie.pratique));
+    await pause(p, 300);
+    assert.equal(await p.evaluate(() => window.__r.etat().running), false);
   },
   "« Se déconnecter » pendant le livre : aucun bouton ne ramène au calcul": async ({p}) => {
     await sansAide(p, ETOILE);
@@ -212,7 +269,7 @@ const CAS = {
     const repere = () => p.evaluate(() => document.getElementById("suivi-repere").textContent);
     serveur.coupe = true;
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("plein"); }; });
-    await sansAide(p, ETOILE);
+    await sansAide(p, ["A1", 1]);
     await finirType(p);
     assert.match(await repere(), /travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
     await pause(p, 8000);
@@ -220,7 +277,7 @@ const CAS = {
     serveur.coupe = false;
     for (let i = 0; i < 20; i += 1) await pause(p, 5000);
     assert.doesNotMatch(await repere(), /pas gardé/, "envoyé : plus rien à craindre");
-    assert.equal(marques(serveur.parcours, ETOILE).filter(m => m === "ok").length, 1);
+    assert.equal(marques(serveur.parcours, ["A1", 1]).filter(m => m === "ok").length, 1);
   },
   "un calcul fini après l'aide n'est pas noté « sans aide »": async ({p}) => {
     await sansAide(p, ETOILE);

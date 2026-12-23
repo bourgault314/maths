@@ -148,7 +148,7 @@ test("Codex 1 — la page relit la case du moment : au retour du serveur au dém
   const sauver = corps("sauverCase");
   // (Lot « journal des étoiles », relecture de Codex du 14/12, point 3 : la case du moment est réunie EN ENTIER à chaque
   // rangement — d'une version d'avant ou de celle-ci —, par le moteur : sauverReuni = avecLaCaseDuMoment, puis sauver.)
-  assert.match(sauver, /const reuni = PARCOURS\.sauverReuni\(storage\(\), parcours, codeSuivi, optionsFusion\(\), memoireCase\);\n\s*if \(reuni\) \{[^}]*marquerSeriePerimee\(reuni\);\s*parcours = reuni;\s*if \(nonGarde\) \{[^}]*\}\s*\}/, "la fusion d'abord, puis l'écriture (2e relecture : avec la mémoire de la page)");
+  assert.match(sauver, /const reuni = PARCOURS\.sauverReuni\(storage\(\), parcours, codeSuivi, optionsFusion\(\), memoireCase\);\n\s*if \(reuni\) \{[^}]*marquerSeriePerimee\(reuni\);\s*parcours = reuni;\s*\}/, "la fusion d'abord, puis l'écriture (2e relecture : avec la mémoire de la page)");
   assert.match(MOTEUR_SOURCE_SAUVER_REUNI, /const relue = avecLaCaseDuMoment\(stockage, code, parcours, options\);[\s\S]*if \(!sauver\(stockage, relue\.parcours, code\)\) return null;/);
   assert.equal((SCRIPT.match(/PARCOURS\.sauver(Reuni)?\(/g) || []).length, 1, "une seule écriture de la case : sauverCase");
 });
