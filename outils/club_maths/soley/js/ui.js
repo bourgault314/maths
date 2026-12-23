@@ -315,9 +315,10 @@ function decorMontee(){
     let c='';
     /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
-    const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:[],etoiles:[]}:CIEL_AUSTRAL;
-    /* (la bande `Z.voie` n'est pas dessinée pour l'instant : Gwenael, 23/12, « une espèce de tache grise,
-       c'est pas joli » ; elle reviendra, plus belle, quand il l'aura validée) */
+    const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:'',etoiles:[]}:CIEL_AUSTRAL;
+    /* la Voie lactée, version « lumineuse et colorée » choisie par Gwenael (23/12) : lueurs + poussière d'étoiles */
+    plusDefs+=[['a','#6a4fd0',.34],['b','#c65fe0',.32],['c','#ff9ec4',.4],['d','#ffe3c4',.36]].map(([i,t,o])=>`<radialGradient id="mt-voie-${i}"><stop offset="0" stop-color="${t}" stop-opacity="${o}"/><stop offset=".5" stop-color="${t}" stop-opacity="${o*.45}"/><stop offset="1" stop-color="${t}" stop-opacity="0"/></radialGradient>`).join('');
+    c+=Z.voie;
     Z.etoiles.forEach((d,k)=>{c+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[1.3,1.9,2.6,3.4,4.4][k]}" stroke-linecap="round" opacity="${[.5,.65,.8,.92,1][k]}"/>`;});
     for(let k=0;k<54;k++){const r=30+Math.sqrt(rnd())*440,a=rnd()*6.283;TW[k%3]+=`<circle cx="${n(r*Math.cos(a))}" cy="${n(r*Math.sin(a))}" r="${n(.9+rnd()*.8)}" fill="#fff6dc"/>`;}
     c+=figure(SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',-34,18);
