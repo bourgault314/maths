@@ -12333,7 +12333,7 @@
         let image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
         // (Le dessin est rempli : « Le signe du quotient ? » n'est plus une
         // question ; le 2e carré ne sert que si le premier déborde.)
-        if (image && image.blocs) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
+        if (image && Array.isArray(image.blocs)) image = {...image, blocs: image.blocs.filter(b => !(b.ligne && b.ligne.length === 1 && /^Le signe du (quotient|produit)[\s\u00a0]\?$/.test(b.ligne[0].t)))};
         if (image && image.outil === "carre-op" && image.op === "ajouter" && image.bleu + image.autre <= 100) image = {...image, carres: 1};
         const cle = cleDe(module, niveau);
         const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
