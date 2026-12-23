@@ -7231,7 +7231,7 @@
       const signe = moins ? `<tspan fill="${REL.rouge}">−</tspan>(${o.distance})` : o.distance;
       const vert = cache && fini ? ` fill="${REL.trouve}"` : "";
       const valeur = fini ? `<tspan${vert}> = ${relatif(o.cherche)}</tspan>`
-        : guide === 2 || etape >= 1 ? `<tspan class="dc-miroir" data-case="seul" data-vide="" data-avant=" = ${moins && guide === 2 ? "−" : ""}"></tspan>` : "";
+        : guide === 2 || etape >= 1 ? `<tspan class="dc-miroir" data-case="seul" data-vide=" = ${moins && guide === 2 ? "−" : ""}?" data-avant=" = ${moins && guide === 2 ? "−" : ""}"> = ${moins && guide === 2 ? "−" : ""}?</tspan>` : "";
       s += `<text x="${W / 2}" y="${bas + 30}" text-anchor="middle" font-size="23" font-weight="800" fill="${REL.encre}">= ${signe}${valeur}</text>`;
     }
     return `<svg class="dc-relatifs dc-facteurs-relatifs" viewBox="0 0 ${W} ${bas + 44}" role="img" aria-label="${guide === 0 || guide === 1 ? `Les facteurs : ${o.facteurs.map(relatif).join(" × ")}.` : decrireFacteursRelatifs(o)}">${s}</svg>`;
@@ -7482,7 +7482,7 @@
     if (o.unSeul && etape < 2) {
       const large = produit(nombre(total)) + (etape ? " = 000" : "");
       const texte = etape
-        ? `${produit(nombre(total))}<tspan class="dc-miroir" data-case="seul" data-vide="" data-avant=" = "></tspan>`
+        ? `${produit(nombre(total))}<tspan class="dc-miroir" data-case="seul" data-vide=" = ?" data-avant=" = "> = ?</tspan>`
         : produit('<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>');
       return s + accolade(gauche + 2, fin - 2, haut + hauteur + 4, large, true).replace(`>${large}</text>`, `>${texte}</text>`) + "</svg>";
     }

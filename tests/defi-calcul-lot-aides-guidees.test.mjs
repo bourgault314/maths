@@ -33,9 +33,9 @@ test("C5-1 : la somme des facteurs, puis le produit ; le calcul en entier, l'acc
     assert.equal(e.etapes[1].reponse, c.reponse);
     assert.equal(e.suite[0].gauche, c.texte.replace(/ = .*$/, ""));
     assert.equal(e.suite[0].sous, true);
-    // (Un seul « ? » dans le dessin, celui de la question ; ensuite, aucun.)
+    // (Un seul « ? » dans le dessin, celui de la question en cours.)
     assert.equal((texteDe(e.dessins[0]).match(/\?/g) || []).length, 1, c.texte);
-    assert.equal((texteDe(e.dessins[1]).match(/\?/g) || []).length, 0, c.texte);
+    assert.equal((texteDe(e.dessins[1]).match(/\?/g) || []).length, 1, c.texte);
     assert.ok(texteDe(e.dessins[2]).includes(`= ${espaces(CORE.formaterNombre(c.reponse))}`), c.texte);
   });
   const c = calculs.find(x => x.forme === "f-droite");
