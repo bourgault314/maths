@@ -804,7 +804,8 @@
   function ligneDizaineImage(L, k, donne = -1, revele = false) {
     const {n, u, d, moins} = L;
     const base = moins ? n - 10 : n - u;
-    const milieu = moins ? 10 + d : 10;
+    // (71 + 9 : 70 + 10 ; 71 + 19 : 70 + 20.)
+    const milieu = moins ? 10 + d : u + d;
     const t = (x, c = "") => Object.freeze({t: String(x), c});
     const ton = i => (revele || donne === i ? "" : "vert");
     // (Planche N13 validée le 19/12/2026 : une accolade orange sous
@@ -962,7 +963,7 @@
     // d'Éduscol (fiche CE2 2026, p. 7 : « 31 + 9 = 30 + 1 + 9 = 30 + 10 =
     // 40 ») : 71 + 9 = 70 + 1 + 9 = 70 + 10 = 80.
     if (d > 0 && u > 0 && u + d === 10) {
-      return {enLigne: Object.freeze({n, u, d}), valeur: 10, etape: {texte: `${u} + ${d} = ${CASE}`, reponse: 10}};
+      return tableauPile(n, d);
     }
     return {
       cols: colonnesTout(rs, 1), lab: labTout(rs),
@@ -971,6 +972,11 @@
       res: {cells: rs.map(x => (x === 1 ? CIBLE_T : celT(chiffreTexte(n, x), "garde")))},
       valeur: u + d, etape: {texte: `${u} ${signeT(d)} ${k} = ${CASE}`, reponse: u + d}
     };
+  }
+  // 71 + 19 : les unités font 10, je les mets ensemble — 70 + 1 + 19 = 70 + 20.
+  function tableauPile(n, d) {
+    const u = n % 10;
+    return {enLigne: Object.freeze({n, u, d}), valeur: u + d, etape: {texte: `${u} + ${d} = ${CASE}`, reponse: u + d}};
   }
   // Je casse une dizaine, compté en dizaines : 600 − 4 → 60 dizaines ; 59
   // dizaines et 10 unités ; 10 − 4 = 6.
@@ -1042,7 +1048,7 @@
     const fin = `${formaterNombre(n)} ${signeT(d)} ${Math.abs(d)} = ${formaterNombre(m)}`;
     if (d < 0 && n % 10 === 0) return `${formaterNombre(n)}, c’est ${formaterNombre(n - 10)} + 10\u00a0: ${formaterNombre(n)} − ${-d} = ${formaterNombre(n - 10)} + 10 − ${-d} = ${formaterNombre(n - 10)} + ${10 + d} = ${formaterNombre(m)}.`;
     const u = n % 10;
-    if (u + d === 10) return `${formaterNombre(n)}, c’est ${formaterNombre(n - u)} + ${u}\u00a0: ${formaterNombre(n)} + ${d} = ${formaterNombre(n - u)} + ${u} + ${d} = ${formaterNombre(n - u)} + 10 = ${formaterNombre(m)}.`;
+    if (d > 0 && u > 0 && (u + d) % 10 === 0) return `${formaterNombre(n)}, c’est ${formaterNombre(n - u)} + ${u}\u00a0: ${formaterNombre(n)} + ${d} = ${formaterNombre(n - u)} + ${u} + ${d} = ${formaterNombre(n - u)} + ${u + d} = ${formaterNombre(m)}.`;
     return `Dans ${formaterNombre(n)}, le chiffre des unités est ${u}. ${u} ${signeT(d)} ${Math.abs(d)} = ${u + d}\u00a0: ${fin}.`;
   }
 
@@ -1470,10 +1476,45 @@
   // 61 + 9, la case des unités dit 10. Sauf pile sur une centaine
   // (191 + 9 = 200) : là, le détour reste le plus court. Rend le tableau,
   // ou null (tous les autres nombres : la droite, + 10 puis − 1).
+  //
+  // Lot « aides du programme » (23/12/2026, planche validée par Gwenaël) : la même
+  // règle pour + 8, + 18, + 19… et pour les soustractions — le détour
+  // (« + 20 puis − 1 ») seulement quand il sert, c'est-à-dire quand les
+  // unités passent la dizaine (47 + 19, 63 − 29). Sinon le calcul va tout
+  // droit. `neufVoie` rend :
+  //  - « pile » : les unités font 10 (71 + 19 = 70 + 1 + 19 = 70 + 20), le
+  //    calcul en ligne ;
+  //  - « unites » : + 8 ou − 9 sans passer (51 + 8, 358 − 8), le tableau des
+  //    rangs ;
+  //  - « droit » : les dizaines, puis les unités (51 + 18, 69 − 19), la
+  //    droite d'A4 et A7 ;
+  //  - « detour » : tous les autres. Et toujours pour 98 et 99 quand les
+  //    unités ne font pas 10 (250 + 99, 259 − 99) : passer par 100 est plus
+  //    court que + 90 puis + 9.
+  function neufVoie(calcul) {
+    const {n, a} = calcul.donnees;
+    const u = n % 10;
+    const v = a % 10;
+    const moins = calcul.module === "A6";
+    if (!moins && u + v === 10 && n > 10) return "pile";
+    if (n < 10 || (moins ? u < v : u + v > 9) || a > 90) return "detour";
+    return a < 10 ? "unites" : "droit";
+  }
+  // Le même calcul, écrit comme ceux d'A4 et A7 : les dizaines, puis les unités.
+  const neufDroit = calcul => ligneChemin(calcul.module === "A6" ? "A7" : "A4", 0, calcul.donnees.n, calcul.module === "A6" ? -calcul.donnees.a : calcul.donnees.a);
+  // Les perles d'un calcul qui va tout droit : celles d'A10 et A11 pour + 8 ou
+  // − 9, celles d'A4 et A7 au-delà (les rangées de 10, puis les unités).
+  const neufPerles = calcul => {
+    const {n, a} = calcul.donnees;
+    const moins = calcul.module === "A6";
+    return a < 10 ? plusPerles(lignePlus(moins ? "A11" : "A10", 0, moins ? "difference" : "somme", n, moins ? -a : a)) : cheminPerles(neufDroit(calcul));
+  };
   function a5Tableau(calcul) {
     if (!calcul || calcul.module !== "A5" || !calcul.donnees) return null;
     const {n, a} = calcul.donnees;
-    if (a !== 9 || n < 10 || n % 10 > 1) return null;
+    const voie = neufVoie(calcul);
+    if (voie !== "pile" && voie !== "unites") return null;
+    if (a !== 9) return voie === "unites" ? tableauUnites(n, a) : tableauPile(n, a);
     if (n % 10 === 1 && Math.floor(n / 10) % 10 === 9) return null;
     return tableauUnites(n, 9);
   }
@@ -1481,6 +1522,7 @@
   function a5Image(calcul, gras = 0) {
     const tableau = a5Tableau(calcul);
     if (tableau) return tableauEtat(tableau, "trouve");
+    if (neufVoie(calcul) === "droit") return cheminImage(neufDroit(calcul), gras);
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     return {outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, acquis: [2], gras};
@@ -1500,6 +1542,7 @@
   function a5Aide(calcul) {
     const tableau = a5Tableau(calcul);
     if (tableau) return tableauEtat(tableau, "aide");
+    if (neufVoie(calcul) === "droit") return cheminAide(neufDroit(calcul));
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     return {outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, inconnues: [1, 2]};
@@ -1513,6 +1556,7 @@
     // le boulier n'a que 100 perles : au-delà, pas de perles, le dessin.)
     // (Lot K1b : un nombre qui finit par 0 ou par 1 ne fait pas le détour —
     // pas de geste « 10 perles, puis une de moins », le tableau.)
+    if (neufVoie(calcul) !== "detour" && a !== 9) return neufPerles(calcul);
     if (n + a5Arrondi(a) > 100 || a5Tableau(calcul)) return null;
     const r = a5Arrondi(a);
     const d = r - a;
@@ -1544,6 +1588,7 @@
   function a5Phrase(calcul) {
     const {n, a} = calcul.donnees;
     if (a5Tableau(calcul)) return unSautPhrase({donnees: {n, d: a, m: n + a}});
+    if (neufVoie(calcul) === "droit") return cheminPhrase(neufDroit(calcul));
     const r = a5Arrondi(a);
     return `Regarde\u00a0: + ${r}, ça fait ${formaterNombre(n + r)}\u202f; − ${r - a}, ça fait ${formaterNombre(n + a)}.`;
   }
@@ -1555,6 +1600,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r}, pas ${formaterNombre(n)} + ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r}. Il reste à enlever ${r - a}.`;
       },
       gras: 2
@@ -1569,6 +1615,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r + r - a}, pas ${formaterNombre(n)} + ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r} + ${r - a}. Après + ${r}, il faut enlever ${r - a}, pas l’ajouter.`;
       },
       gras: 2
@@ -1579,6 +1626,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${a % 10}. Il reste à ajouter ${a - a % 10}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${a % 10}. + ${a}, c’est + ${r} puis − ${r - a}.`;
       },
       gras: 1
@@ -1593,6 +1641,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r - 1}, pas ${formaterNombre(n)} + ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} + ${r} − 1. Pour + ${a}, c’est + ${r} puis − 2.`;
       },
       gras: 2
@@ -5065,13 +5114,21 @@
     };
   }
 
+  // (Lot « aides du programme » : 358 − 8, seul le chiffre des unités change.)
+  const a6Tableau = calcul => (neufVoie(calcul) === "unites" ? tableauUnites(calcul.donnees.n, -calcul.donnees.a) : null);
   function a6Image(calcul, gras = 0) {
+    const tableau = a6Tableau(calcul);
+    if (tableau) return tableauEtat(tableau, "trouve");
+    if (neufVoie(calcul) === "droit") return cheminImage(neufDroit(calcul), gras);
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     return {outil: "droite-sauts", depart: n, sauts: [{val: -r}, {val: r - a}], direct: -a, acquis: [2], gras};
   }
 
   function a6Aide(calcul) {
+    const tableau = a6Tableau(calcul);
+    if (tableau) return tableauEtat(tableau, "aide");
+    if (neufVoie(calcul) === "droit") return cheminAide(neufDroit(calcul));
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     return {outil: "droite-sauts", depart: n, sauts: [{val: -r}, {val: r - a}], direct: -a, inconnues: [1, 2]};
@@ -5086,6 +5143,7 @@
   // Le rekenrek (jusqu'à 100) : des rangées entières retirées d'un coup,
   // puis on remet.
   function a6Perles(calcul) {
+    if (neufVoie(calcul) !== "detour") return neufPerles(calcul);
     const {n, a} = calcul.donnees;
     if (n > 100) return null;
     const r = a5Arrondi(a);
@@ -5117,6 +5175,8 @@
 
   function a6Phrase(calcul) {
     const {n, a} = calcul.donnees;
+    if (a6Tableau(calcul)) return unSautPhrase({donnees: {n, d: -a, m: n - a}});
+    if (neufVoie(calcul) === "droit") return cheminPhrase(neufDroit(calcul));
     const r = a5Arrondi(a);
     return `Regarde : − ${r}, ça fait ${formaterNombre(n - r)} ; + ${r - a}, ça fait ${formaterNombre(n - a)}.`;
   }
@@ -5128,6 +5188,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r}, pas ${formaterNombre(n)} − ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r}. Il reste à remettre ${r - a}.`;
       },
       gras: 2
@@ -5142,6 +5203,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r + r - a}, pas ${formaterNombre(n)} − ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r} − ${r - a}. Après − ${r}, il faut remettre ${r - a}, pas l’enlever.`;
       },
       gras: 2
@@ -5152,6 +5214,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${a % 10}. ${a - a % 10 === calcul.reponse ? "Il reste à enlever les dizaines" : `Il reste à enlever ${a - a % 10}`}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${a % 10}. − ${a}, c’est − ${r} puis + ${r - a}.`;
       },
       gras: 1
@@ -5166,6 +5229,7 @@
       retour: (calcul, reponse) => {
         const {n, a} = calcul.donnees;
         const r = a5Arrondi(a);
+        if (neufVoie(calcul) !== "detour") return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r - 1}, pas ${formaterNombre(n)} − ${a}.`;
         return `${formaterNombre(reponse)}, c’est ${formaterNombre(n)} − ${r} + 1. Pour − ${a}, c’est − ${r} puis + 2.`;
       },
       gras: 2
@@ -6289,18 +6353,25 @@
     // × 1 (lot « couverture ») : une colonne de points — la bande de la
     // table écrirait la réponse (« 4 × 1 », « + 1 »).
     if (calcul.forme === "produit" && (a === 1 || b === 1)) return {outil: "points", rangees: p, parRangee: 1};
+    if (m4EnDizaines(calcul)) return m4Dizaines(p);
     return calcul.forme === "produit"
       ? {outil: "bande", table: b, cherche: a}
       : {outil: "points", rangees: p / a, parRangee: a};
   }
+  // « Table de 10 » (lot « aides du programme », 23/12/2026, planche validée par
+  // Gwenaël) : 6 × 10, c'est 6 dizaines — le tableau à flèches de « × 10 »
+  // (M2-1), au lieu de la bande (« 50 + 10 ») qui ne montrait pas la phrase.
+  function m4EnDizaines(calcul) { return calcul.niveau === 8 && calcul.forme === "produit" && calcul.donnees.p > 0; }
+  function m4Dizaines(p) { return {outil: "tableau-fleches", depart: p / 10, arrivee: p, p: 10, operation: "×", virgule: false}; }
   // (Lot « la bande à trous » : une base des tables a la bande à remplir —
   // m4AideBase —, et une aide aussi pour × 0.)
-  const m4Aide = calcul => (estDeco(calcul) ? decoAide(calcul) : m4AideBase(calcul) || (calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), {masque: true})));
+  const m4Aide = calcul => (estDeco(calcul) ? decoAide(calcul) : m4AideBase(calcul) || (calcul.donnees.p === 0 ? null : Object.assign(m4Image(calcul), m4EnDizaines(calcul) ? {inconnue: true} : {masque: true})));
   function m4Phrase(calcul) {
     if (estDeco(calcul)) return decoPhrase(calcul);
     const {a, b, p} = calcul.donnees;
     if (calcul.forme !== "produit" && p === 0) return fr(`Regarde : ${f(a)} × 0 = 0.`);
     if (calcul.forme !== "produit") return fr(`Regarde : dans ${f(p)}, il y a ${f(p / a)} fois ${f(a)}.`);
+    if (m4EnDizaines(calcul)) return fr(`Regarde : ${f(a)} × ${f(b)}, c’est ${f(p / 10)} dizaines : ${f(p)}.`);
     return fr(`Regarde : ${f(a)} × ${f(b)} = ${f(p)}.`);
   }
 
@@ -6485,6 +6556,12 @@
   function m4EcrisBase(calcul) {
     const {a, b, p, table} = calcul.donnees;
     if (calcul.forme !== "produit" || a !== table || a === b || p === 0) return null;
+    // (La table de 10 : 10 × 6 = 6 × 10, 6 dizaines, au tableau.)
+    if (table === 10) {
+      const etapes = [[`${b} × ${a} = ?`, p, []], [`${a} × ${b} = ?`, p, []]];
+      const aide = Object.assign(m4Dizaines(p), {inconnue: true});
+      return {consigne: `${a} × ${b} = ${b} × ${a}`, etapes, dessins: tableauDessins(aide, m4Dizaines(p), etapes)};
+    }
     const remplir = m4Remplir(a, b, m4Depart(b), M4_REPERES);
     const fin = remplir.dessins[remplir.dessins.length - 1];
     // (La ligne du but : une égalité, sans mot — relecture 1.)
@@ -6495,14 +6572,15 @@
   // ------------------------------------------- la bande à trous (09/12/2026)
   //
   // Lot « la bande à trous » (choix de Gwenaël du 09/12, planche JT-4) :
-  // dans les six bases des tables (M4-3 à M4-8), l'élève ne lit plus la
+  // dans les bases des tables (M4-3 à M4-7 ; M4-8 aussi, jusqu'au 23/12), l'élève ne lit plus la
   // bande toute remplie, il la REMPLIT, comme dans Défi tables. Seuls 0 et
   // les repères 5 × et 10 × sont écrits (en bleu) ; il part du repère
   // juste avant la case cherchée et avance d'une case à chaque ligne
   // (« 10 + 2 = □ », « 12 + 2 = □ »…), jusqu'au calcul. Les « × 1 »
   // gardent leurs points ; un « × 0 » a la bande de 0 (on reste à 0).
   const M4_REPERES = Object.freeze([0, 5, 10]);
-  const M4_BASES = Object.freeze([3, 4, 5, 6, 7, 8]);
+  // (« Table de 10 », le niveau 8, a le tableau à flèches : m4Dizaines.)
+  const M4_BASES = Object.freeze([3, 4, 5, 6, 7]);
   // Le repère d'où l'on part : le plus grand avant la case.
   const m4Depart = k => Math.max(...M4_REPERES.filter(r => r < k));
   // Les lignes de `depart` jusqu'à la case k, et les dessins : dessins[i],
@@ -23901,6 +23979,9 @@
       const o = {};
       Object.keys(v).forEach(cle => {
         if ((cle === "cache" || cle === "expCache") && v[cle] === donnee) return;
+        // (La case donnée : son nombre à la place du « ? », dans le dessin aussi.)
+        if (v[cle] === "?" && cle === "exp" && v.expCache === donnee && v.expVu !== undefined) { o[cle] = v.expVu; return; }
+        if (v[cle] === "?" && cle !== "exp" && v.cache === donnee && v.vu !== undefined) { o[cle] = v.vu; return; }
         o[cle] = (cle === "cache" || cle === "expCache") && v[cle] === garde ? 0 : renumerote(v[cle]);
       });
       return Object.freeze(o);
@@ -29371,8 +29452,8 @@
   //  - N1-4 Comparer des rationnels (4e)        −3 □ −22/7 ; 3 × 10⁴ □ 4 × 10³
   //  - N2-1 Arrondi à l'unité (CM2)             Arrondi à l'unité : 4,6 ≈ □
   //  - N2-2 Arrondir au dixième, au centième    Arrondi au dixième : 12,96 ≈ □
-  //  - P7-1 Proportionnalité de tête (6e)       4 → 300 ; 6 → □
-  //  - P7-2 Proportionnalité : passer par 1     5 → 7,5 ; 3 → □
+  //  - P7-1 Proportionnalité de tête (6e)       4 h → 300 L ; 6 h → □ L
+  //  - P7-2 Proportionnalité : passer par 1     5 m → 7,5 kg ; 3 m → □ kg
   //  - F11-4 Retrouver le tout (6e)             2/5 de □ = 12 ; 25 % de □ = 8
   //  - M15-1 Le plus petit multiple commun (6e) Le plus petit multiple commun de 6 et 8 : □
   // Comparer : le « choix parmi trois » de « Où va la virgule ? », les trois
@@ -29525,7 +29606,9 @@
     entre(0, 15).forEach(i => entre(1, 9).forEach(t => entre(0, 9).forEach(h => {
       if ((i + 2 * t + h) % 4) return;
       const base = h ? mcG(i + t / 10 + h / 100, 2) : mcG(i + t / 10, 1);
-      const long = `${base}${(i + t) % 2 ? "0" : "00"}`;
+      // (Jamais plus de trois décimales : 8,24 et 8,240. « 8,2400 » n'avait
+      // pas de colonne dans le tableau, qui se décalait.)
+      const long = `${base}${h || (i + t) % 2 ? "0" : "00"}`;
       pousse(mcDecimaux("cd-zero", base, long, {modele: "le zéro à droite"}));
       pousse(mcDecimaux("cd-zero", long, base, {modele: "le zéro à gauche"}));
     })));
@@ -29913,14 +29996,16 @@
   }
 
   // ------------------------------------------------- P7 : la proportionnalité de tête
-  // Le calcul nu, sans phrase (choix de Gwenaël du 09/12 : le sens reste
-  // dans Automatismes) : deux lignes, « 4 → 300 », « 6 → □ ». L'aide : le
+  // Sans phrase (choix de Gwenaël du 09/12 : le sens reste dans
+  // Automatismes) : deux lignes, « 4 h → 300 L », « 6 h → □ L ». L'aide : le
   // tableau à flèches (« ÷ 2 » en haut et en bas), la colonne du milieu
   // écrite. Le piège « j'ajoute l'écart » (4 → 6 ; 10 → 12 au lieu de 15)
   // ne donne jamais la bonne réponse.
   const mcCol = (h, b) => Object.freeze({h: Object.freeze(h.map(m => (typeof m === "string" ? mT(m) : m))), b: Object.freeze(b.map(m => (typeof m === "string" ? mT(m) : m)))});
   const mcTableau = (colonnes, fleches = []) => Object.freeze({tableau: Object.freeze({colonnes: Object.freeze(colonnes), fleches: Object.freeze(fleches.map(fl => Object.freeze(Object.assign({}, fl, {op: Object.freeze((Array.isArray(fl.op) ? fl.op : [fl.op]).map(m => (typeof m === "string" ? mT(m) : m)))}))))})});
-  function mcProportion(niveau, forme, lignes, cherche, {modele = forme, milieu = null, unites = null} = {}) {
+  function mcProportion(niveau, forme, lignes, cherche, {modele = forme, milieu = null, unites = null, tableau = false} = {}) {
+    // (`tableau` : des unités dans l'écriture — la 6e et la 5e —, mais le
+    // tableau à flèches, pas la double droite graduée du cours moyen.)
     const formeVue = forme;
     // lignes : [[x, y], …] ; la dernière a la case (en y, ou en x pour
     // « le nombre de départ cherché »).
@@ -29972,10 +30057,10 @@
     } else if (forme === "pf-somme") {
       const [x2, y2] = lignes[1];
       blocs.push(mcTableau([mcCol([f(x1)], [f(y1)]), mcCol([f(x2)], [f(y2)]), mcCol([f(der[0])], [rep])]));
-      blocs.push(bL([`${f(der[0])} = ${f(x1)} + ${f(x2)} : ${unites ? "en bas aussi, j’ajoute" : "j’ajoute les deux colonnes"}.`], "gris"));
+      blocs.push(bL([`${f(der[0])} = ${f(x1)} + ${f(x2)} : ${unites && !tableau ? "en bas aussi, j’ajoute" : "j’ajoute les deux colonnes"}.`], "gris"));
       etapes = [];
       consigne = `${f(der[0])} = ${f(x1)} + ${f(x2)}`;
-      phrase = fr(`Regarde : ${f(der[0])} = ${f(x1)} + ${f(x2)}. ${unites ? "En bas aussi, j’ajoute" : "J’ajoute les deux colonnes"} : ${f(y1)} + ${f(y2)} = ${f(reponse)}.`);
+      phrase = fr(`Regarde : ${f(der[0])} = ${f(x1)} + ${f(x2)}. ${unites && !tableau ? "En bas aussi, j’ajoute" : "J’ajoute les deux colonnes"} : ${f(y1)} + ${f(y2)} = ${f(reponse)}.`);
     } else {
       // Passer par 1 (5e).
       const u = t3N(y1 / x1);
@@ -30001,7 +30086,7 @@
     // (Prototype CM1-CM2 : la double droite graduée à la place du tableau.)
     // (Passer par 1 garde le tableau à trois colonnes de la 5e : deux
     // opérations qui se chevauchent sur une droite se lisent mal.)
-    if (unites && forme !== "pu-entier" && blocs[0] && blocs[0].tableau) {
+    if (unites && !tableau && forme !== "pu-entier" && blocs[0] && blocs[0].tableau) {
       const vs = forme === "pu-entier" ? [x1, 1, der[0]] : lignes.map(l => l[0]);
       const tab = blocs[0].tableau;
       blocs[0] = Object.freeze({double: Object.freeze({haut: unites[0], bas: unites[1],
@@ -30014,65 +30099,72 @@
   }
   const mcPropre = c => !/69/.test(c.texte) && !t3bNombres(c.texte).some(n => memeNombre(n, c.reponse)) && c.donnees.ajoute !== -999 && c.reponse > 0
     && Math.abs(c.reponse * 10 - Math.round(c.reponse * 10)) < 1e-9 && c.reponse <= 500;
+  // Lot « aides du programme » (23/12/2026, planche validée par Gwenaël) : en 6e et
+  // en 5e aussi, chaque nombre a son unité — « 4 kg → 8 € », pas « 4 → 8 »
+  // (les programmes parlent toujours de deux grandeurs). Selon les nombres :
+  // un prix (kg → €) ; un décimal, une masse par mètre (m → kg) ; de grands
+  // nombres, de l'eau qui coule (h → L : 4 h → 300 L).
+  const mcUnitesTableau = lignes => (lignes[0][1] / lignes[0][0] >= 20 ? ["h", "L"] : lignes.every(l => Number.isInteger(l[1])) ? ["kg", "€"] : ["m", "kg"]);
+  const mcProportionT = (niveau, forme, lignes, cherche, opts = {}) => mcProportion(niveau, forme, lignes, cherche, Object.assign({}, opts, {unites: mcUnitesTableau(lignes), tableau: true}));
   function mcProportionVivier6() {
     const v = {"pf-fois": [], "pf-div": [], "pf-moitie": [], "pf-somme": []};
     const pousse = c => { if (mcPropre(c)) v[c.forme].push(c); };
     entre(2, 9).forEach(x1 => entre(2, 5).forEach(k => entre(2, 12).forEach(c => {
       const y1 = x1 * c;
       if (x1 * k > 30 || y1 * k > 500 || (x1 + k + c) % 2) return;
-      pousse(mcProportion(1, "pf-fois", [[x1, y1], [x1 * k, y1 * k]], "y", {modele: k === 2 ? "le double" : "× 3 à × 5"}));
+      pousse(mcProportionT(1, "pf-fois", [[x1, y1], [x1 * k, y1 * k]], "y", {modele: k === 2 ? "le double" : "× 3 à × 5"}));
     })));
     [4, 6, 8, 9, 10, 12, 15, 16, 20, 24].forEach(x1 => entre(2, 6).forEach(k => [3, 5, 10, 20, 25, 30, 50, 15, 12, 40, 60].forEach(c => {
       if (x1 % k || x1 / k === 1) return;
       const y1 = x1 * c;
       if (y1 > 500 || (x1 + k + c) % 3) return;
-      pousse(mcProportion(1, "pf-div", [[x1, y1], [x1 / k, y1 / k]], "y", {modele: k === 2 ? "la moitié" : "÷ 3 à ÷ 6"}));
+      pousse(mcProportionT(1, "pf-div", [[x1, y1], [x1 / k, y1 / k]], "y", {modele: k === 2 ? "la moitié" : "÷ 3 à ÷ 6"}));
     })));
     [2, 4, 6, 8, 10, 12].forEach(x1 => [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 300, 15, 25, 35, 45].forEach(c => {
       const y1 = x1 * c / (x1 % 4 === 0 ? 2 : 1);
       if (y1 % 2 || y1 * 1.5 > 500 || (x1 + c) % 2) return;
-      pousse(mcProportion(1, "pf-moitie", [[x1, y1], [x1 * 1.5, y1 * 1.5]], "y", {modele: y1 >= 100 ? "des centaines" : "des dizaines"}));
+      pousse(mcProportionT(1, "pf-moitie", [[x1, y1], [x1 * 1.5, y1 * 1.5]], "y", {modele: y1 >= 100 ? "des centaines" : "des dizaines"}));
     }));
     entre(2, 6).forEach(x1 => entre(x1 + 1, 9).forEach(x2 => [1.5, 2.5, 3, 4, 5, 6, 7, 8, 12, 15, 25].forEach(c => {
       const y1 = t3N(x1 * c);
       const y2 = t3N(x2 * c);
       if (pgcd(x1, x2) !== 1 || (x1 + x2 + c * 2) % 3 || y1 + y2 > 200) return;
-      pousse(mcProportion(1, "pf-somme", [[x1, y1], [x2, y2], [x1 + x2, t3N(y1 + y2)]], "y", {modele: Number.isInteger(c) ? "des entiers" : "un décimal"}));
+      pousse(mcProportionT(1, "pf-somme", [[x1, y1], [x2, y2], [x1 + x2, t3N(y1 + y2)]], "y", {modele: Number.isInteger(c) ? "des entiers" : "un décimal"}));
     })));
-    pousse(mcProportion(1, "pf-moitie", [[4, 300], [6, 450]], "y", {modele: "des centaines"}));
+    pousse(mcProportionT(1, "pf-moitie", [[4, 300], [6, 450]], "y", {modele: "des centaines"}));
     // (Les calculs des leçons et les imposés, toujours là.)
-    pousse(mcProportion(1, "pf-div", [[8, 20], [2, 5]], "y", {modele: "÷ 3 à ÷ 6"}));
-    pousse(mcProportion(1, "pf-somme", [[2, 5], [3, 7.5], [5, 12.5]], "y", {modele: "un décimal"}));
-    return mcVivier(v, 120, 231, ["4→300;6→□", "3→12;9→□", "8→20;2→□", "2→5;3→7,5;5→□"]);
+    pousse(mcProportionT(1, "pf-div", [[8, 20], [2, 5]], "y", {modele: "÷ 3 à ÷ 6"}));
+    pousse(mcProportionT(1, "pf-somme", [[2, 5], [3, 7.5], [5, 12.5]], "y", {modele: "un décimal"}));
+    return mcVivier(v, 120, 231, ["4h→300L;6h→□L", "3kg→12€;9kg→□€", "8kg→20€;2kg→□€", "2m→5kg;3m→7,5kg;5m→□kg"]);
   }
   function mcProportionVivier5() {
     const v = {"pu-entier": [], "pu-decimal": [], "pu-coef": [], "pu-depart": []};
     const pousse = c => { if (mcPropre(c)) v[c.forme].push(c); };
     entre(2, 9).forEach(x1 => entre(2, 9).forEach(x2 => entre(2, 12).forEach(u => {
       if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || (x1 + x2 + u) % 2 || x1 * u > 100) return;
-      pousse(mcProportion(2, "pu-entier", [[x1, x1 * u], [x2, x2 * u]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
+      pousse(mcProportionT(2, "pu-entier", [[x1, x1 * u], [x2, x2 * u]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
     })));
     entre(2, 9).forEach(x1 => entre(2, 9).forEach(x2 => [1.5, 2.5, 0.5, 1.2, 3.5, 4.5, 1.4, 0.8, 2.4].forEach(u => {
       const y1 = t3N(x1 * u);
       if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || (x1 + x2) % 3 || Number.isInteger(y1) && Number.isInteger(t3N(x2 * u))) return;
       if (Math.abs(y1 * 10 - Math.round(y1 * 10)) > 1e-9) return;
-      pousse(mcProportion(2, "pu-decimal", [[x1, y1], [x2, t3N(x2 * u)]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
+      pousse(mcProportionT(2, "pu-decimal", [[x1, y1], [x2, t3N(x2 * u)]], "y", {modele: x2 > x1 ? "vers un plus grand" : "vers un plus petit"}));
     })));
     [2, 4, 5, 10].forEach(x1 => [0.5, 1.5, 2.5, 1.2, 3.5, 0.4, 2.2, 7.5].forEach(u => [3, 6, 7, 9, 12, 15, 8].forEach(x2 => {
       const y1 = t3N(x1 * u);
       const y2 = t3N(x2 * u);
       if (!Number.isInteger(y1) || x2 % x1 === 0 || x1 % x2 === 0 || (x1 + x2) % 2 === 0 && x1 !== 10 || y2 > 100) return;
-      pousse(mcProportion(2, "pu-coef", [[x1, y1], [x2, y2]], "y", {modele: Number.isInteger(y2) ? "un entier" : "un décimal"}));
+      pousse(mcProportionT(2, "pu-coef", [[x1, y1], [x2, y2]], "y", {modele: Number.isInteger(y2) ? "un entier" : "un décimal"}));
     })));
     entre(2, 9).forEach(x1 => entre(2, 12).forEach(u => entre(2, 12).forEach(x2 => {
       if (x1 === x2 || x1 % x2 === 0 || x2 % x1 === 0 || (x1 + u + x2) % 3 || x2 * u > 100 || x1 * u > 100) return;
-      pousse(mcProportion(2, "pu-depart", [[x1, x1 * u], [x2, x2 * u]], "x", {modele: x2 > x1 ? "plus grand" : "plus petit"}));
+      pousse(mcProportionT(2, "pu-depart", [[x1, x1 * u], [x2, x2 * u]], "x", {modele: x2 > x1 ? "plus grand" : "plus petit"}));
     })));
     // (Les calculs des leçons et les imposés, toujours là.)
-    pousse(mcProportion(2, "pu-entier", [[5, 35], [3, 21]], "y", {modele: "vers un plus petit"}));
-    pousse(mcProportion(2, "pu-decimal", [[5, 7.5], [3, 4.5]], "y", {modele: "vers un plus petit"}));
-    pousse(mcProportion(2, "pu-coef", [[4, 6], [10, 15]], "y", {modele: "un entier"}));
-    return mcVivier(v, 120, 241, ["5→35;3→□", "5→7,5;3→□", "4→6;10→□", "3→12;□→20"]);
+    pousse(mcProportionT(2, "pu-entier", [[5, 35], [3, 21]], "y", {modele: "vers un plus petit"}));
+    pousse(mcProportionT(2, "pu-decimal", [[5, 7.5], [3, 4.5]], "y", {modele: "vers un plus petit"}));
+    pousse(mcProportionT(2, "pu-coef", [[4, 6], [10, 15]], "y", {modele: "un entier"}));
+    return mcVivier(v, 120, 241, ["5kg→35€;3kg→□€", "5m→7,5kg;3m→□kg", "4kg→6€;10kg→□€", "3kg→12€;□kg→20€"]);
   }
 
 
@@ -30440,17 +30532,17 @@
   P7.niveaux = [mcNiveau({
     cle: "P7-1", fiche: P7, n: 1, nom: "Proportionnalité de tête", palier: 6, virgule: true,
     parts: [1, 1, 1, 1],
-    imposes: ["3 → 12 ; 9 → □", "2 → 5 ; 3 → 7,5 ; 5 → □"],
-    montre: "4 → 300 ; 6 → □", ecris: "8 → 20 ; 2 → □",
-    consigne: "La moitié de 4, c’est 2 : la moitié de 300, c’est 150. Et 6 = 4 + 2.",
-    bilan: "En haut et en bas, je fais pareil : si 3 → 12, alors 9 → 36 (× 3 des deux côtés). 4 → 300, la moitié 2 → 150, et 6 = 4 + 2, donc 6 → 300 + 150 = 450. Je n’ajoute jamais le même écart."
+    imposes: ["3 kg → 12 € ; 9 kg → □ €", "2 m → 5 kg ; 3 m → 7,5 kg ; 5 m → □ kg"],
+    montre: "4 h → 300 L ; 6 h → □ L", ecris: "8 kg → 20 € ; 2 kg → □ €",
+    consigne: "La moitié de 4 h, c’est 2 h : la moitié de 300 L, c’est 150 L. Et 6 = 4 + 2.",
+    bilan: "En haut et en bas, je fais pareil : si 3 kg → 12 €, alors 9 kg → 36 € (× 3 des deux côtés). 4 h → 300 L, la moitié 2 h → 150 L, et 6 = 4 + 2, donc 6 h → 300 + 150 = 450 L. Je n’ajoute jamais le même écart."
   }), mcNiveau({
     cle: "P7-2", fiche: P7, n: 2, nom: "Proportionnalité : passer par 1", palier: 7, virgule: true,
     parts: [1, 1, 1, 1],
-    imposes: ["4 → 6 ; 10 → □", "3 → 12 ; □ → 20"],
-    montre: "5 → 35 ; 3 → □", ecris: "5 → 7,5 ; 3 → □",
-    consigne: "35 ÷ 5 = 7 : une unité vaut 7.",
-    bilan: "Je passe par 1 : 5 → 35, donc 1 → 35 ÷ 5 = 7. Puis 3 → 7 × 3 = 21. Si c’est le nombre de départ qui manque : 3 → 12, une unité vaut 4 ; 20, c’est 5 fois 4, donc 5 → 20."
+    imposes: ["4 kg → 6 € ; 10 kg → □ €", "3 kg → 12 € ; □ kg → 20 €"],
+    montre: "5 kg → 35 € ; 3 kg → □ €", ecris: "5 m → 7,5 kg ; 3 m → □ kg",
+    consigne: "35 ÷ 5 = 7 : 1 kg coûte 7 €.",
+    bilan: "Je passe par 1 : 5 kg → 35 €, donc 1 kg → 35 ÷ 5 = 7 €. Puis 3 kg → 7 × 3 = 21 €. Si c’est le nombre de départ qui manque : 3 kg → 12 €, 1 kg coûte 4 € ; 20, c’est 5 fois 4, donc 5 kg → 20 €."
   }), mcNiveau({
     cle: "P7-3", fiche: P7, n: 3, nom: "Proportionnalité : le double, la moitié", palier: 4,
     parts: [1, 1, 1, 1],
@@ -36517,6 +36609,17 @@
     // (Un texte se compare sans ses espaces : la liste des calculs ratés
     // les relit fines ou insécables.)
     const net = t => String(t).replace(/\s/g, "");
+    // (Lot « aides du programme », 23/12/2026 : un raté gardé sans unités,
+    // « 4 → 300 ; 6 → □ », ou avec quatre décimales, « 8,24 □ 8,2400 ».)
+    const avecUnites = t => {
+      if (!/^P7-[12]$/.test(cleNiveau) || !/^[\d,□→;]+$/.test(t)) return t;
+      const lignes = t.split(";").map(l => l.split("→").map(x => (x === CASE ? null : Number(x.replace(",", ".")))));
+      if (lignes.some(l => l.length !== 2 || l.some(Number.isNaN)) || !lignes[0][0] || !lignes[0][1]) return t;
+      const [x1, y1] = lignes[0];
+      const [h, b] = mcUnitesTableau(lignes.map(([x, y]) => [x === null ? t3N(y * x1 / y1) : x, y === null ? t3N(x * y1 / x1) : y]));
+      return t.split(";").map(l => `${l.replace("→", `${h}→`)}${b}`).join(";");
+    };
+    const troisDecimales = t => (cleNiveau === "N1-1" ? t.replace(/(,\d\d0)0(?!\d)/g, "$1") : t);
     // (Relecture Codex du lot « plages de tête » : un raté gardé dans
     // l'ancienne écriture, « □𝑥 + (□) » ou « □ − □𝑥 », retrouve son calcul
     // écrit « □𝑥 □ », « □ □𝑥 ».)
@@ -36535,7 +36638,7 @@
       .replace(/^(.+%puis.+%)→□%$/u, "$1;tauxglobal:□%")
       .replace(/;uₙ₊₁=uₙ÷2/u, ";uₙ₊₁=0,5uₙ");
     const ecritureDuJour = t => motsDuProgramme(t.replace(/□𝑥\+\(□\)$/u, "□𝑥□").replace(/=□−□𝑥$/u, "=□□𝑥"));
-    const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net).map(ecritureDuJour));
+    const textesRates = new Set(rates.map(r => (r && typeof r === "object" ? r.texte : r)).filter(Boolean).map(net).map(ecritureDuJour).map(troisDecimales).map(avecUnites));
     const signaturesRatees = new Set(rates.filter(r => r && typeof r === "object" && r.forme).map(signature));
     // (Un calcul raté que ce tirage n'a pas : cherché dans d'autres tirages,
     // pour connaître son cas.)
@@ -37231,7 +37334,7 @@
     // (51 + 9 : + 10, puis − 1). (Pas pour le tableau d'un seul saut — 92 + 8,
     // 340 − 8, 860 + □ = 900 : la droite d'un seul saut ne montrait que la
     // question, c'est pour ça que ces calculs ont leur tableau, lots C4b-C4c.)
-    "A5": c => (a5Tableau(c) ? [(() => {
+    "A5": c => (c.donnees.a === 9 && a5Tableau(c) ? [(() => {
       const {n, a} = c.donnees; const r = a5Arrondi(a);
       return Object.freeze({outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, inconnues: [1, 2]});
     })()] : []),
@@ -38868,6 +38971,7 @@
     // (Lot K1b : un nombre qui finit par 0 ou par 1 ne fait pas le détour —
     // son dessin est le tableau, pas ce J'écris.)
     if (a5Tableau(calcul)) return null;
+    if (neufVoie(calcul) === "droit") return recetteChemin(neufDroit(calcul));
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     return ecrisFait({
@@ -38876,6 +38980,8 @@
     }, droiteDessins({depart: n, sauts: [r, -(r - a)], direct: a, trou: false, etapes: 3}));
   }
   function recetteMoinsNeuf(calcul) {
+    if (a6Tableau(calcul)) return null;
+    if (neufVoie(calcul) === "droit") return recetteChemin(neufDroit(calcul));
     const {n, a} = calcul.donnees;
     const r = a5Arrondi(a);
     const etapes = a6Etapes(calcul);

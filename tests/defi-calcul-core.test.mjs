@@ -905,14 +905,15 @@ test("A5 : les erreurs connues de la fiche sont reconnues, avec leur phrase", ()
     [somme(53, 38), 92, 4, "92, c’est 53 + 40 − 1. Pour + 38, c’est + 40 puis − 2."],
     [somme(53, 38), 93, 1, "93, c’est 53 + 40. Il reste à enlever 2."],
     [somme(126, 99), 227, 2, "227, c’est 126 + 100 + 1. Après + 100, il faut enlever 1, pas l’ajouter."],
-    [impose("A5-4", "152 + 98 = □"), 252, 1, "252, c’est 152 + 100. Il reste à enlever 2."]
+    [impose("A5-4", "152 + 98 = □"), 252, 1, "252, c’est 152 + 100, pas 152 + 98."]
   ];
   cas.forEach(([calcul, reponse, cause, phrase]) => {
     const diagnostic = CORE.diagnostiquer(calcul, reponse);
     assert.ok(diagnostic, `${calcul.texte} → ${reponse}`);
     assert.equal(diagnostic.c, cause, `${calcul.texte} → ${reponse} : cause ${cause}`);
     assert.equal(diagnostic.texte, phrase);
-    assert.equal(diagnostic.image.outil, "droite-sauts");
+    // (Lot « aides du programme » : 152 + 98, les unités font 10, le calcul en ligne — pas de détour, ni dans la phrase.)
+    assert.equal(diagnostic.image.outil, calcul.donnees.n === 152 ? "decimaux-en-ligne" : "droite-sauts");
   });
   // + 9 seul : « dizaines oubliées » n'a pas de sens (il n'y a pas de dizaine).
   assert.equal(CORE.diagnostiquer(somme(47, 9), 56), null);
@@ -2276,7 +2277,8 @@ test("modules lot 2 : les erreurs connues, reconnues avec leur phrase, sans la r
         assert.doesNotMatch(d.texte, /NaN|undefined|null/, `${c.texte} → ${reponse}`);
         assert.ok(!nombresDe(d.texte).includes(c.reponse), `${c.texte} → ${reponse} : la phrase donne la réponse (${d.texte})`);
         // (Lot C4a : A3, le tableau des rangs ; lot C4c : A8, pile sur le nombre rond.)
-        assert.equal(d.image.outil, id === "A3" || (id === "A8" && CORE.aideDe(c).outil === "tableau-rang") ? "tableau-rang" : "droite-sauts");
+        // (Lot « aides du programme » : A6, 39 − 9, le tableau aussi.)
+        assert.equal(d.image.outil, id === "A3" || ((id === "A8" || id === "A6") && CORE.aideDe(c).outil === "tableau-rang") ? "tableau-rang" : "droite-sauts");
       });
     });
   }));
