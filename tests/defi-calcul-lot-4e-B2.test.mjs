@@ -91,7 +91,7 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
   const marron = huit.etages.find(e => e.etage === 8);
   assert.equal(marron.total, 39); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
   assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 9, 1]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
-  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c))), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
+  assert.deepEqual(marron.lignes.slice(4).map(l => l.etoiles.map(e => e.cle).filter(c => c !== "L2-6" && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c))).filter(l => l.length), [POURCENTAGES, LETTRE]); // (lot « compléter le cycle 4 » : « Réduire avec des négatifs » dans la ligne)
   assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 

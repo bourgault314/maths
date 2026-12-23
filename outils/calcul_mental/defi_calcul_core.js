@@ -6282,8 +6282,8 @@
           ecris: m1Calcul(0, "moitie", 26),
           consigne: "double de 15 = 15 + 15",
           etapesRepresente: [["10 + 10 = ?", 20], ["5 + 5 = ?", 10], ["double de 15 = ?", 30]],
-          consigneEcris: "moitié de 26 = 20 ÷ 2 + 6 ÷ 2",
-          etapes: [["20 ÷ 2 = ?", 10], ["6 ÷ 2 = ?", 3], ["moitié de 26 = ?", 13]],
+          consigneEcris: "moitié de 26 = moitié de 20 + moitié de 6",
+          etapes: [["moitié de 20 = ?", 10], ["moitié de 6 = ?", 3], ["moitié de 26 = ?", 13]],
           bilan: "Ces doubles et ces moitiés, je les sais par cœur\u00a0: double de 15 = 30, moitié de 30 = 15.",
           autre: {phrase: "Avec 25\u00a0:", calcul: "3\u00a0×\u00a025\u00a0=\u00a075\u00a0; 4\u00a0×\u00a025\u00a0=\u00a0100"}
         })
@@ -41909,7 +41909,8 @@
     const modele = lecon.calculs.ecris;
     const sorte = sorteBrute(cleNiveau, modele);
     // (P7-1, P7-2 : « 24 kg → 360 € » convient comme « 15 h → 450 L ».)
-    const nu = /^P7-[12]$/.test(cleNiveau) ? sansUnitesP7 : String;
+    // (« 𝑥 + 𝑥 ou 𝑥 × 𝑥 » : « 𝑎 × 𝑎 » convient comme « 𝑥 × 𝑥 ».)
+    const nu = /^P7-[12]$/.test(cleNiveau) ? sansUnitesP7 : cleNiveau === "L5-1" ? texte => String(texte).replace(/[𝑎𝑦𝑛]/gu, "𝑥") : String;
     const gabarit = gabaritDe(nu(modele.texte));
     const interdits = new Set([...exclure, ...lecon.textes, lecon.calculs.montre.texte]);
     // (F1-1, « 0,7 = 7/□ » : la première étape, 7/10 = 0,7, écrit le 10
@@ -42095,7 +42096,14 @@
     const enveloppe = function (...args) {
       const trouvee = {lettre: ""};
       const entree = args.map(a => (typeof a === "string" || estSimple(a) ? remettreEnX(a, trouvee) : a));
+      // (`exclure`, les textes de la série : aussi tels qu'écrits — « 𝑛 × 𝑛 » de L5-1.)
+      if (fonction.name === "ecrisTire" && args[1] && args[1].exclure) entree[1] = Object.assign({}, entree[1], {exclure: [...args[1].exclure, ...entree[1].exclure]});
       const sortie = fonction.apply(this, entree);
+      if (tire && fonction.name === "ecrisTire") {
+        // (Les étapes et les dessins de J'écris prennent la lettre de leur calcul.)
+        const calcul = sortie && poserLettres(sortie.calcul);
+        return calcul && calcul.lettre ? Object.freeze(Object.assign({}, sortie, {calcul, ecris: commeLeCalcul(sortie.ecris, calcul)})) : sortie;
+      }
       if (tire) return fonction.name === "exempleAvant" ? commeLeCalcul(sortie, args[0]) : poserLettres(sortie);
       return trouvee.lettre && !enX && (typeof sortie === "string" || estSimple(sortie)) ? changerLettre(sortie, "𝑥", trouvee.lettre) : sortie;
     };

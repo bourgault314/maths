@@ -1701,7 +1701,7 @@ test("J'apprends : trois temps cohérents pour chaque niveau construit", () => {
       // nombre jusqu'à 20 — « moitié de 18 = moitié de 10 + moitié de 8 » ;
       // le double d'un seul morceau, 40 + 40.)
       if (cle === "M1-14") { // (Lot « les étoiles qui manquent » : le double d'abord, puis une moitié, et 25.)
-        assert.equal(consigne, "moitié de 26 = 20 ÷ 2 + 6 ÷ 2");
+        assert.equal(consigne, "moitié de 26 = moitié de 20 + moitié de 6");
         assert.equal(a.autre.calcul.replace(/[\u202f\u00a0]/g, " "), "3 × 25 = 75 ; 4 × 25 = 100");
         return;
       }

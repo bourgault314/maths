@@ -58,7 +58,7 @@ const DU_CE1_A_LA_6E = ETAGES.flatMap(e => CORE.LIGNES[e].flatMap(([, cles]) => 
 const CP = CORE.LIGNES[1].flatMap(([, cles]) => cles);
 
 test("règle 32 du CE1 à la 6e : les étoiles, leur longueur, leurs sortes rares, la carte", () => {
-  const ici = Object.keys(CORE.REGLE_32).filter(cle => DU_CE1_A_LA_6E.includes(cle) && !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$|^D14-3$/.test(cle)); // (lot « les manques du collège » : ses étoiles, dans son test) // (lot « Décimaux : un peu de tout » : D14-3, dans son test)
+  const ici = Object.keys(CORE.REGLE_32).filter(cle => DU_CE1_A_LA_6E.includes(cle) && !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$|^D14-3$|^M1-14$|^M2-3$|^A5-6$/.test(cle)); // (lot « les étoiles qui manquent » : dans son test) // (lot « les manques du collège » : ses étoiles, dans son test) // (lot « Décimaux : un peu de tout » : D14-3, dans son test)
   assert.deepEqual(ici.sort(), Object.keys(LONGUEURS).sort());
   assert.equal(ici.length, 48);
   assert.ok(!Object.keys(CORE.REGLE_32).some(cle => CP.includes(cle)), "le CP ne change pas");

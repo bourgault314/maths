@@ -130,6 +130,8 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // (Lot « les mots du programme », 20/12 : F3-1, F3-2 et M13-1 ont des
 // jumeaux en mots, « Le quart de … », « Le tiers de … » : empreintes
 // reprises, mêmes longueurs.)
+// (Lot « les étoiles qui manquent », 23/12 : A1-3, « 13 − □ = 7 », 8 calculs ; A11-2,
+// « 17 − 2 » : empreintes reprises.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);
   Object.entries(AVANT).forEach(([cle, avant]) => {
