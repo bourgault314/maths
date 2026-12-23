@@ -2,6 +2,7 @@
 // défaut corrigé.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -125,4 +126,12 @@ test("« 1 h 70 min » reste faux, et l'élève sait pourquoi", () => {
     assert.equal(net(C.motConfondu(c, C.lireReponseDe(c, reponse.join("/")))), texte.split(". ")[0] + ".");
     assert.equal(C.motConfondu(c, c.reponse), "");
   });
+});
+
+test("les tuiles à toucher portent la lettre du calcul (𝑎, 𝑦, 𝑛)", () => {
+  const page = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+  const tuiles = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_tuiles.js", import.meta.url), "utf8");
+  assert.match(page, /TUILES\.monter\(\{lieu, termes: etape\.geste\.tuiles, lettre: question\.calcul\.lettre,/);
+  assert.match(tuiles, /X = lettre \|\| "𝑥";/u);
+  assert.ok(tirer("L2-6").some(c => c.lettre && c.lettre !== "𝑥"));
 });
