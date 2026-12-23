@@ -2762,8 +2762,8 @@ const enMorceaux = (n, dit) => {
 const AJUSTER = {
   "M1-14": t => { const [a] = lireNombres(t);
     return /×/.test(t) ? `Je compte de 25 en 25, ${fmt(a)} fois.` : /moitié/.test(t) ? enMorceaux(a, "la moitié de chaque morceau.") : enMorceaux(a, "je double chaque morceau."); },
-    if (!m) { const d = /\/(\d+)/.exec(t); return d ? `${d[1]} ${partsDe(+d[1])}, c’est 1.` : null; }
   "N1-5": (t, p) => { const m = t.match(/(\d+)\/(\d+) □ (\d+)\/(\d+)/);
+    if (!m) { const d = /\/(\d+)/.exec(t); return d ? `${d[1]} ${partsDe(+d[1])}, c’est 1.` : null; }
     return m[2] === m[4] ? p : "Plus on coupe, plus les parts sont petites."; },
   "N1-6": (t, p) => { const m = t.match(/(\d+)\/(\d+) □ (\d+)\/(\d+)/); if (!m) return p;
     const grand = Math.max(+m[2], +m[4]), petit = Math.min(+m[2], +m[4]);
