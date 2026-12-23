@@ -606,13 +606,6 @@ function decorMontee(){
     for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
     s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
     s+=`<g${an('mt-derive',46,20)}><ellipse cx="300" cy="842" rx="110" ry="12" fill="#fff" opacity=".45"/></g>`;
-    /* (23/12/2026, petits détails) un parapente glisse lentement au-dessus de la mer de nuages,
-       comme ceux qui décollent des Hauts de l'Ouest : voile rouge à caissons, le pilote dessous */
-    s+=`<g transform="translate(-20 770)"><g${an('mt-parapente',70,12)}><g transform="scale(1.45)">`+
-      `<path d="M-6.6 .6L-.6 9.4M0-1.6V9.4M6.6 .6L.6 9.4" stroke="#5a3a4a" stroke-width=".45" opacity=".8"/>`+
-      `<path d="M-9.6 1.4Q-9.4-3.6 0-4Q9.4-3.6 9.6 1.4Q6-1 0-1.4Q-6-1-9.6 1.4Z" fill="#e8473b" stroke="#9a2a24" stroke-width=".5"/>`+
-      `<path d="M-5.2-3.1L-5.4-.5M0-4V-1.4M5.2-3.1L5.4-.5" stroke="#ffd36a" stroke-width="1.6"/>`+
-      `<ellipse cx="0" cy="10.4" rx="1.3" ry="1.7" fill="#2b3a67"/><circle cx="0" cy="8.6" r=".9" fill="#ffc94d"/></g></g></g>`;
     return s;
   };
   /* ===== LE VOLCAN : le Piton de la Fournaise, en éruption au crépuscule ===== */
@@ -754,6 +747,13 @@ function decorMontee(){
     s+=`<path d="${fou}" fill="none" stroke="#62ad55" stroke-width="1.1" stroke-linecap="round"/>`;
     /* la vapeur, là où la coulée touche la végétation */
     for(const [x,y,r,ret] of [[324,1110,7,0],[358,1114,8,2.1],[392,1106,6.4,4.2]])A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"${an('mt-fumee',6.4,ret)}/>`;
+    /* (23/12/2026, petits détails) un parapente : voile rouge à caissons, le pilote dessous. Gwenael :
+       « plus bas, plutôt au-dessus du volcan », pas au-dessus des nuages */
+    s+=`<g transform="translate(-20 928)"><g${an('mt-parapente',70,12)}><g transform="scale(1.45)">`+
+      `<path d="M-6.6 .6L-.6 9.4M0-1.6V9.4M6.6 .6L.6 9.4" stroke="#5a3a4a" stroke-width=".45" opacity=".8"/>`+
+      `<path d="M-9.6 1.4Q-9.4-3.6 0-4Q9.4-3.6 9.6 1.4Q6-1 0-1.4Q-6-1-9.6 1.4Z" fill="#e8473b" stroke="#9a2a24" stroke-width=".5"/>`+
+      `<path d="M-5.2-3.1L-5.4-.5M0-4V-1.4M5.2-3.1L5.4-.5" stroke="#ffd36a" stroke-width="1.6"/>`+
+      `<ellipse cx="0" cy="10.4" rx="1.3" ry="1.7" fill="#2b3a67"/><circle cx="0" cy="8.6" r=".9" fill="#ffc94d"/></g></g></g>`;
     return s+A;
   };
   /* ===== LA FORÊT : forêt des Hauts, tamarins et fanjans, la rivière et sa cascade ===== */
@@ -1373,7 +1373,6 @@ function renderHome(){
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
   const enCours=mondeEnCours();
   const ouverts=WORLDS.map(w=>mondeDeverrouille(w.id));
-  const premierFerme=ouverts.indexOf(false);
   const pc=v=>(100*v).toFixed(3)+'%';
   /* sentier : or jusqu'au monde en cours, pointillé pâle au-delà */
   const m=morceauxSentier();
@@ -1384,16 +1383,8 @@ function renderHome(){
     <path d="${fait}" fill="none" stroke="#ffc94d" stroke-width="18" stroke-linecap="round" opacity=".3"${' class="anim mt-halo" style="animation-duration:3.4s"'}/>
     <path d="${fait}" fill="none" stroke="#ffc94d" stroke-width="8" stroke-linecap="round"/>
     <path d="${fait}" fill="none" stroke="#fff3c4" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 15"/>`;
-  /* brume sur les mondes fermés : du haut de la carte jusque sous le premier fermé */
-  let brume='';
-  if(premierFerme>0&&!modeClasse){
-    const yb=yMonde(premierFerme)+CARTE.pas*.62;
-    brume=`<defs><linearGradient id="mt-brume" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${yb}">
-      <stop offset="0" stop-color="#b4bcd8" stop-opacity=".5"/><stop offset="${(1-300/yb).toFixed(3)}" stop-color="#b4bcd8" stop-opacity=".36"/><stop offset="1" stop-color="#b4bcd8" stop-opacity="0"/></linearGradient></defs>
-      <rect x="-800" y="0" width="2000" height="${yb}" fill="url(#mt-brume)"/>
-      <g class="anim mt-derive" style="animation-duration:34s"><ellipse cx="140" cy="${yb-150}" rx="190" ry="22" fill="#e6eaf6" opacity=".3"/></g>
-      <g class="anim mt-derive" style="animation-duration:44s;animation-delay:-18s"><ellipse cx="300" cy="${yb-330}" rx="170" ry="18" fill="#e6eaf6" opacity=".26"/></g>`;
-  }
+  /* Gwenael (23/12/2026) : plus de voile gris sur les mondes fermés (« même le ciel est dans le
+     brouillard ») : le médaillon gris, le cadenas et la condition suffisent. */
   const etapes=WORLDS.map((w,wi)=>{
     const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===w.id);
     const nd2=idxs.filter(i=>save.done[lvId(i)]).length;
@@ -1438,7 +1429,7 @@ function renderHome(){
   document.getElementById('wlist').innerHTML=
     (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
     `<div class="montee" style="--carte-h:${CARTE.H}">
-      <svg class="mdecor" viewBox="-800 0 2000 ${CARTE.H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><g class="decor">${decorNoeud?'':decorMontee()}</g>${sentier}${brume}</svg>
+      <svg class="mdecor" viewBox="-800 0 2000 ${CARTE.H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"><g class="decor">${decorNoeud?'':decorMontee()}</g>${sentier}</svg>
       ${etapes}${vigies}${joueur}
     </div>`;
   eveillerZones(ouverts);

@@ -959,7 +959,7 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   dernier ouvert par la progression — `?classe` ouvre tout mais ne déplace pas le
   joueur), pointillé pâle au-delà ; **petit soleil-joueur** au-dessus du monde en
   cours ; anneau de progression autour de chaque médaillon, compteur ✔ et petits
-  soleils sur la plaque. **Mondes fermés dans la brume** (pas en mode classe),
+  soleils sur la plaque. **Mondes fermés dans la brume** (retirée le 23/12/2026 ; pas en mode classe),
   médaillon d'argent, cadenas, **condition entière** de `portesDeMonde` (les deux
   portes du chemin de l'école, « — ou »). La phrase de présentation d'un monde ne
   vit plus que sur l'écran du monde. **Les crochets historiques sont gardés**
@@ -2592,4 +2592,7 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   essayée posée : « elle était bien là-haut »). Collante partout, posée sous le titre en haut de
   page ; à 620 px et moins elle tient sur une ligne : les dessins remplacent « petits soleils » et
   « fruits péi » (et « niveaux » sous 380 px), mots gardés pour les lecteurs d'écran.
+- **23/12/2026 — plus de brume sur les mondes fermés** (Gwenael : « même le ciel est gris »). Le
+  voile gris du haut de la carte est retiré ; médaillon gris, cadenas et condition disent seuls qu'un
+  monde est fermé. Le parapente passe plus bas, au-dessus du volcan (zone `volcan`).
 - (à compléter à chaque session)

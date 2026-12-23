@@ -122,7 +122,7 @@
   .joueur{position:absolute;width:42px;height:42px;margin:-94px 0 0 -21px;pointer-events:none;z-index:2;
     filter:drop-shadow(0 4px 5px #0008);}
   .joueur svg{display:block;}
-  /* mondes fermés : dans la brume, médaillon d'argent terni, cadenas, condition lisible */
+  /* mondes fermés : médaillon d'argent terni, cadenas, condition lisible */
   .wrow.locked{cursor:default;}
   .wrow.locked .medaille{background:radial-gradient(circle at 38% 30%,#eef1f8,#a3abc0 60%,#687089);box-shadow:0 5px 0 #3d4357,0 10px 22px #0008;}
   .wrow.locked .mdisque{background:#cfd4e2;}
