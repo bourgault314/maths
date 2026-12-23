@@ -2865,7 +2865,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 /* Le vrai boulier d'« On te montre » : il joue seul, sans consigne. */
 .jap-boulier { width: 100%; }
 .jap-boulier .perles-consigne { display: none; }
-.jap-boulier .perles-scene { height: min(44dvh, 460px); }
+.jap-boulier .perles-scene { height: min(44dvh, 460px, max(180px, 100dvh - 400px)); }
 .jap-boulier .perles-interieur { cursor: default; }
 .jap-boulier .dc-trace { min-height: 42px; }
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
