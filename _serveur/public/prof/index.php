@@ -13658,6 +13658,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Fermée : rien n'est calculé ni écrit (aucun prénom dans la page).
     if (!bloc.open) return;
     relireEvalSiOublie();
+    // (La classe relue depuis — « Recommencer Défi calcul à zéro » : les ceintures des résultats affichés suivent.)
+    if (evalResultats && evalResultats.page !== eleves) { evalResultats.page = eleves; evalResultats.lus = null; dessinerResultatsEval(); }
     // Lot 3 : l'évaluation en cours (ou la dernière fermée) d'abord ; tant
     // qu'une évaluation est en cours, l'aperçu laisse sa place.
     dessinerEvalCalcul();
@@ -14523,9 +14525,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const arrivee = () => { if (numero === demandeResultatsEval) resultatsEvalDemandes = null; };
     try {
       let donnees;
-      try { donnees = await apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id}); } finally { arrivee(); }
+      let classeRelue;
+      // (Relecture Codex du lot « temps et ceinture » : les ceintures sont
+      // relues avec les scores — « Actualiser » montre celle d'aujourd'hui. Pas
+      // arrivées : on garde celles que la page a déjà.)
+      try {
+        [donnees, classeRelue] = await Promise.all([apiEval("evalcalcul.contenu", {classe_id: classeId, evaluation_id: id}),
+          apiEval("tableau", {classe_id: classeId, appli: "defi-calcul"}).catch(() => null)]);
+      } finally { arrivee(); }
       if (ailleurs()) return;
-      evalResultats = {classeId, id, contenu: donnees.contenu, ouvert: null};
+      evalResultats = {classeId, id, contenu: donnees.contenu, ouvert: null, page: eleves, lus: classeRelue ? elevesLus("defi-calcul", classeRelue.eleves) : null};
       dessinerResultatsEval();
       const zone = $("dc-eval-resultats");
       if (zone.scrollIntoView) zone.scrollIntoView({block: "nearest"});
@@ -14647,7 +14656,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const nom = el("td", "g-nom", "");
       if (x.passage) nom.append(prenom(x, i)); else nom.textContent = x.nom;
       // (La ceinture d'aujourd'hui, celle du tableau de la classe, à côté du score.)
-      const deLaClasse = eleves.find(y => y.id === x.id);
+      const deLaClasse = (r.lus || eleves).find(y => y.id === x.id);
       const ceinture = celluleCeinture(deLaClasse && deLaClasse.lu);
       ceinture.classList.add("g-ceinture");
       tr.append(nom, ceinture, el("td", "", x.passage ? `${scoreEval(x.passage)} · ${pourcentDe(x)}${etatDe(x)}` : "pas faite"));
@@ -15280,15 +15289,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     nom.addEventListener("input", () => { etat.nom = nom.value; });
     ligne.append(document.createTextNode("Son nom :"), nom);
     // Le temps du passage, et ce que cela laisse pour un calcul. (Avec la liste
-    // commune, une liste trop courte donne moins de calculs : ceux qui seront posés.)
-    const poses = choix ? etat.calculsChoix : commune && listeCommune.length ? CALCUL_EVAL.calculsPossibles(listeCommune.length, etat.calculs) : etat.calculs;
+    // commune, une liste trop courte donne moins de calculs : ceux qui seront posés.
+    // Avec la liste de chacun, le plus long passage, et combien d'élèves en ont moins.)
+    const passages = choix || commune ? [] : lignes.filter(l => l.a.liste.length).map(l => l.a.calculs);
+    const poses = choix ? etat.calculsChoix : commune && listeCommune.length ? CALCUL_EVAL.calculsPossibles(listeCommune.length, etat.calculs)
+      : passages.length ? Math.max(...passages) : etat.calculs;
+    const moinsLongs = passages.filter(n => n < poses).length;
     const ligneTemps = el("div", "dce-ligne");
     const parCalcul = el("span", "dcv-par-calcul", motParCalculEval(etat.minutes, poses));
     parCalcul.id = "dcv-par-calcul";
     parCalcul.setAttribute("aria-live", "polite");
-    const minutes = choixEval(MINUTES_EVAL, etat.minutes, motMinutesEval, v => { etat.minutes = v; parCalcul.textContent = motParCalculEval(v, poses); }, "Temps le jour de l’évaluation");
+    const moins = el("span", "sous", moinsLongs ? `· ${pluriel(moinsLongs, "élève")} ${moinsLongs > 1 ? "ont" : "a"} moins de calculs : plus de temps par calcul` : "");
+    moins.hidden = !etat.minutes || !moinsLongs;
+    const minutes = choixEval(MINUTES_EVAL, etat.minutes, motMinutesEval, v => { etat.minutes = v; parCalcul.textContent = motParCalculEval(v, poses); moins.hidden = !v || !moinsLongs; }, "Temps le jour de l’évaluation");
     minutes.id = "dcv-minutes";
     ligneTemps.append(document.createTextNode(`Le jour de l’évaluation : ${pluriel(poses, "calcul")},`), minutes, parCalcul);
+    ligneTemps.append(moins);
     bloc.append(ligne, ligneTemps);
     if (choix) bloc.append(ligneProjectionEval(etat));
     const corpsDe = entrainement => {
