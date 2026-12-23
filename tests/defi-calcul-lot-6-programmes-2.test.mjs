@@ -12,6 +12,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {seul} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, il se partage entre 2 lancements)
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const espaces = t => String(t).replace(/[  ]/g, " ");
@@ -39,7 +40,7 @@ test("la carte : 169 compétences en six étages depuis le lot V2 (20, 26, 23, 3
   assert.ok(o.indexOf("D8-3") < o.indexOf("D9-1"), "D9-1 après D8-3 : 1,47 × 5 = 14,7 ÷ 2");
 });
 
-test("F9-1 (CE2) : les 156 écritures dans l'unité (et 22 depuis le correctif), aux dénominateurs jusqu'à 12 ; F9-2 garde le reste", () => {
+test("F9-1 (CE2) : les 156 écritures dans l'unité (et 22 depuis le correctif), aux dénominateurs jusqu'à 12 ; F9-2 garde le reste", seul(2, () => {
   const f91 = tous("F9-1", 300);
   const t91 = new Set(f91.map(c => espaces(c.texte)));
   assert.equal(t91.size, 178, "156 + 22 (correctif : résultat 1, demis et quarts)");
@@ -64,7 +65,7 @@ test("F9-1 (CE2) : les 156 écritures dans l'unité (et 22 depuis le correctif),
   f91.slice(0, 60).forEach(c => assert.equal(CORE.aideDe(c).outil, "barre-droite", espaces(c.texte)));
   // La leçon du CM1 ne garde pas un calcul du CE2 (1/5 + 7/10 = 9/10).
   assert.equal(espaces(CORE.niveauDe("F9-2").niveau.apprends.calculs.ecris.texte), "3/5 + 7/10 = □/10");
-});
+}));
 
 test("F6-2 (CM1) : multiplier une fraction plus grande que 1 jusqu'à 20, ou jusqu'à un dénominateur de 13 à 20 ; diviser et chercher le dénominateur jusqu'à 20 (correctif) ; le CM2 garde au-delà de 20", () => {
   const multiplie = c => ["multiplier", "multiplier-gauche"].includes(c.forme);
@@ -150,7 +151,7 @@ test("Quotient et reste : un reste égal au diviseur, c'est encore un paquet", (
   assert.equal(espaces(CORE.diagnostiquer(d, [2, 5]).texte), "5, c’est encore un paquet de 5. Le reste est toujours plus petit que 5.");
 });
 
-test("× 10 et ÷ 10 des décimaux : au CM1 le résultat sous 1, au CM2 les millièmes", () => {
+test("× 10 et ÷ 10 des décimaux : au CM1 le résultat sous 1, au CM2 les millièmes", seul(1, () => {
   const d31 = textes("D3-1", 200);
   for (let k = 1; k <= 9; k += 1) [`${k} ÷ 10 = □`, `0,${k} ÷ 10 = □`].forEach(t => assert.ok(d31.has(t), t));
   assert.ok([...d31].some(t => /^\d,\d ÷ 10 = □$/.test(t) && !t.startsWith("0")), "4,5 ÷ 10");
@@ -164,9 +165,9 @@ test("× 10 et ÷ 10 des décimaux : au CM1 le résultat sous 1, au CM2 les mill
   const d22 = tous("D2-2").filter(c => c.donnees.p === 10);
   assert.ok(d22.length && d22.every(c => CORE.decimalesDe(c.donnees.n) === 3), "79,461 × 10");
   assert.deepEqual(["D2-2", "D3-2"].map(cle => espaces(CORE.nomCompetence(...cle.split("-")))), ["Décimal × 10, × 100, × 1 000", "Décimal ÷ 10, ÷ 100, ÷ 1 000"]);
-});
+}));
 
-test("additions et soustractions de décimaux : sans ou avec échange entre unités et dixièmes", () => {
+test("additions et soustractions de décimaux : sans ou avec échange entre unités et dixièmes", seul(2, () => {
   const d61 = tous("D6-1", 200);
   const entier = d61.filter(c => Number.isInteger(c.donnees.a) || Number.isInteger(c.donnees.b));
   assert.ok(entier.some(c => Number.isInteger(c.donnees.a)) && entier.some(c => Number.isInteger(c.donnees.b)), "2,3 + 4 et 4 + 2,3");
@@ -182,7 +183,7 @@ test("additions et soustractions de décimaux : sans ou avec échange entre unit
   assert.deepEqual(["D6-1", "D6-2", "D7-1", "D7-2"].map(cle => espaces(CORE.niveauDe(cle).niveau.titre)),
     ["sans échange entre unités et dixièmes", "un échange entre unités et dixièmes (un chiffre après la virgule)", "sans échange entre unités et dixièmes", "un échange entre unités et dixièmes"]);
   assert.ok(CORE.niveauDe("D7-3").niveau.imposes.some(c => espaces(c.texte) === "5,02 − 0,3 = □"), "le repère du lot 7");
-});
+}));
 
 test("décimal × 5, × 50 ; doubles et moitiés de petits décimaux", () => {
   const t5 = textes("D9-1", 300);

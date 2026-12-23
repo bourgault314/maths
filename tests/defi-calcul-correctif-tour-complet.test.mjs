@@ -13,7 +13,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const C = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, ses étoiles se partagent entre 5 lancements)
+const {part} = require("./morceaux.cjs").morceaux(8); // (un fichier long : en CI, il se partage entre 8 lancements)
 
 const cles = [];
 for (const p of C.PALIERS) if (C.LIGNES[p.n]) for (const [, ks] of C.LIGNES[p.n]) for (const k of ks) cles.push(k);

@@ -14,7 +14,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(4); // (un fichier long : en CI, ses étoiles se partagent entre 4 lancements)
+const {part, seul} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, il se partage entre 5 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -291,7 +291,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
   assert.equal(v("75 % de 20 % = □ %", 15), true);
 });
 
-test("la couverture : les cas de signes dans chaque « Je tente »", () => {
+test("la couverture : les cas de signes dans chaque « Je tente »", seul(3, () => {
   for (let g = 1; g <= 200; g += 1) {
     // Distance : des signes contraires, deux négatifs, l'équation.
     const r71 = tenter("R7-1", g);
@@ -316,7 +316,7 @@ test("la couverture : les cas de signes dans chaque « Je tente »", () => {
   }));
   // (La touche « − » : là où une réponse peut être négative.)
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), SIGNEES.includes(cle), `${cle} : ${c.texte}`)));
-});
+}));
 
 test("de tête : les puissances et les racines restent petites", () => {
   ["X8-1", "X8-2"].forEach(cle => tous(cle).forEach(c => reponsesDe(c).forEach(r => assert.ok(Math.abs(r) <= 1000, `${c.texte} → ${r}`))));
@@ -325,7 +325,7 @@ test("de tête : les puissances et les racines restent petites", () => {
   tous("P6-1").forEach(c => assert.ok(Number.isInteger(c.reponse), c.texte));
 });
 
-test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
+test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", seul(1, () => {
   // (Règle 38. Exceptions : les sortes que le « de tête » rend petites —
   // les racines, « Revenir au départ » (sept paires), dites dans la notice.)
   const plafonds = {"X9-1": 40, "X9-2": 60, "X8-2": 40, "P6-2": 200, "E2-5": 40}; // (lot « racines de tête », 16/12 : « Sortir un carré » n'a plus que douze grands carrés) // (« Revenir au départ » : six paires, une par calcul — chacune dans chaque « Je tente », seul le sens change, comme une étoile par cœur ; relecture Fable S7) // (« 𝑥² = a » : seize nombres sous 100 avec un carré à sortir) // (relecture Fable S7 : six paires, 60/37,5 retirée) (« Les règles ensemble » : (1/q)⁻ⁿ, peu de réponses entières)
@@ -345,7 +345,7 @@ test("la variété : le calcul le plus fréquent, et deux « Je tente » de suit
     assert.ok(n <= (plafonds[cle] || 33), `${cle} : « ${espaces(texte)} » dans ${n} « Je tente » sur 200`);
     assert.ok(partages <= 199 * (suites[cle] || 0.06), `${cle} : ${partages} paires de suite`);
   });
-});
+}));
 
 // ------------------------------------------------------------- les aides
 
@@ -471,7 +471,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", () => {
+test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", seul(2, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 100; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -507,4 +507,4 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
   const p = P.noterRate(P.creerParcours(), {module: e23.module, niveau: e23.niveau, texte: e23.texte, ecrit: `1/${e23.attendus[1] + 1}`, attendue: CORE.ecrireReponse(e23, e23.reponse), activite: 1},
     {aujourdhui: "2026-12-10", minute: 600});
   assert.match(espaces(P.ratesDe(p.rates)[0].attendue), /^𝑥 [<⩽>⩾] −?\d/u);
-});
+}));

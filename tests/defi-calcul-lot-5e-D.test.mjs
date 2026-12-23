@@ -30,6 +30,7 @@ import {createHash} from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, il se partage entre 2 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -90,7 +91,7 @@ test("règle 32 : la longueur de chaque « Je tente » de la 5e, les sortes rare
 });
 
 test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 « Je tente » par étoile, la longueur juste à chaque fois", () => {
-  Object.keys(LONGUEURS).forEach(cle => {
+  part(Object.keys(LONGUEURS)).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     for (let g = 1; g <= TIRAGES; g += 1) {
       const t = tenter(cle, g);
@@ -107,7 +108,7 @@ test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 «
 test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais l'étoile (0 % sur 600 « Je tente »)", () => {
   // (La mesure de l'audit, `t8.cjs` : la sorte ratée en entier, tout le
   // reste juste.)
-  Object.keys(LONGUEURS).forEach(cle => {
+  part(Object.keys(LONGUEURS)).forEach(cle => {
     const permis = CORE.fauxPermisTentative(CORE.tailleTentative(cle));
     CORE.sortesTentative(cle).filter(s => !s.rare).forEach(s => {
       let gagne = 0;

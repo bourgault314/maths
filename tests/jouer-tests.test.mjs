@@ -1,5 +1,5 @@
 // Le partage des tests entre les machines de la CI (scripts/jouer-tests.mjs et
-// tests/morceaux.cjs, lot « vérifications en huit parts », 23/12/2026).
+// tests/morceaux.cjs, lot « vérifications en seize parts », 23/12/2026).
 //
 // Ce que ce fichier garde : quelle que soit la répartition, TOUT est joué, une
 // seule fois — chaque fichier de test, chaque morceau, chaque étoile.
@@ -35,7 +35,7 @@ test("la batterie complète : les fichiers que « node --test » découvre, tous
 test("quel que soit le nombre de parts : chaque unité une fois, aucune oubliée", () => {
   const liste = unites(TOUS);
   assert.deepEqual([...new Set(liste.map((u) => u.fichier))].sort(), [...TOUS].sort(), "chaque fichier donne au moins une unité");
-  for (const n of [1, 2, 4, 8, 13]) {
+  for (const n of [1, 2, 4, 8, 16]) {
     for (const durees of [lireDurees(), {}, { [liste[0].nom]: -3, [liste[1].nom]: "abc", "tests/disparu.test.mjs": 900 }]) {
       const parts = repartir(liste, n, durees);
       assert.equal(parts.length, n);
@@ -45,12 +45,12 @@ test("quel que soit le nombre de parts : chaque unité une fois, aucune oubliée
   }
   // Une pull request : les seuls fichiers choisis, un nom écrit deux fois compris.
   const choisis = [TOUS[3], TOUS[3], "tests/defi-calcul-lot-3c-ecris.test.mjs"];
-  assert.deepEqual([...new Set(repartir(unites(choisis), 8, lireDurees()).flat().map((u) => u.fichier))].sort(), [...new Set(choisis)].sort());
+  assert.deepEqual([...new Set(repartir(unites(choisis), 16, lireDurees()).flat().map((u) => u.fichier))].sort(), [...new Set(choisis)].sort());
 });
 
-test("les huit parts de la batterie sont équilibrées, et un fichier inconnu y a sa place", () => {
+test("les seize parts de la batterie sont équilibrées, et un fichier inconnu y a sa place", () => {
   const durees = lireDurees();
-  const charges = repartir(unites(TOUS), 8, durees).map((p) => p.reduce((s, u) => s + (durees[u.nom] || 5), 0));
+  const charges = repartir(unites(TOUS), 16, durees).map((p) => p.reduce((s, u) => s + (durees[u.nom] || 5), 0));
   assert.ok(Math.max(...charges) < 1.5 * Math.min(...charges), charges.join(" "));
 });
 
@@ -61,6 +61,10 @@ test("un fichier coupé : ses morceaux, ensemble, jouent chaque élément une se
       const outils = Array.from({ length: n }, (_, k) => morceaux(n, `${k + 1}/${n}`));
       assert.deepEqual(outils.flatMap((o) => o.part(liste)).sort(), [...liste].sort(), `${taille} en ${n}`);
       for (let k = 1; k <= n; k += 1) assert.deepEqual(outils.flatMap((o) => o.entier(k, liste)), liste, "« entier » : dans un seul morceau");
+      const corps = () => {};
+      for (let k = 1; k <= n; k += 1) {
+        assert.deepEqual(outils.map((o, i) => (o.seul(k, corps) === corps ? i + 1 : 0)).filter(Boolean), [k], "« seul » : joué dans ce morceau-là, sauté (et dit sauté) ailleurs");
+      }
     }
     const sans = morceaux(n, "");
     assert.deepEqual([sans.part(["a", "b"]), sans.entier(n, ["a", "b"])], [["a", "b"], ["a", "b"]], "sans TESTS_MORCEAU, tout est joué");
@@ -69,6 +73,7 @@ test("un fichier coupé : ses morceaux, ensemble, jouent chaque élément une se
   assert.throws(() => morceaux(4, "5/4"), /se coupe en 4/);
   assert.throws(() => morceaux(4, "0/4"), /se coupe en 4/);
   assert.throws(() => morceaux(4, "").entier(5, []), /4 morceaux/);
+  assert.throws(() => morceaux(4, "").seul(0, () => {}), /4 morceaux/);
 });
 
 test("chaque fichier qui se sert de morceaux.cjs est bien coupé par le partage", () => {

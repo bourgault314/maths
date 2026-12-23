@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /*
- * Jouer une part des tests en CI (lot « vérifications en huit parts », 23/12/2026).
+ * Jouer une part des tests en CI (lot « vérifications en seize parts », 23/12/2026).
  *
- *   node scripts/jouer-tests.mjs --part 3/8 [fichiers…]    joue la part 3 sur 8 (sans fichier : tous)
- *   node scripts/jouer-tests.mjs --plan 8 [fichiers…]      montre la répartition, sans rien jouer
+ *   node scripts/jouer-tests.mjs --part 3/16 [fichiers…]    joue la part 3 sur 16 (sans fichier : tous)
+ *   node scripts/jouer-tests.mjs --plan 16[fichiers…]      montre la répartition, sans rien jouer
  *   node scripts/jouer-tests.mjs --noter journal.txt…      relit les durées écrites dans les journaux
  *                                                          de la CI et met à jour tests-durees.json
  *

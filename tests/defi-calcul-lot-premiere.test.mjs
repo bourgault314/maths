@@ -15,7 +15,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
+const {part, seul} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -227,7 +227,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se lit dans l
   assert.equal(v("parabole 𝑦 = 3(𝑥 − 4)² − 5 : sommet (□ ; □)", [-4, -5]), false);
 });
 
-test("la couverture : les signes et les pièges dans chaque « Je tente »", () => {
+test("la couverture : les signes et les pièges dans chaque « Je tente »", seul(3, () => {
   for (let g = 1; g <= 200; g += 1) {
     // Suite arithmétique : une raison négative.
     assert.ok(tenter("S1-1", g).some(c => c.donnees.r < 0 || /r = −/.test(espaces(c.texte)) || c.reponse < 0), `S1-1 #${g} : un négatif`);
@@ -245,7 +245,7 @@ test("la couverture : les signes et les pièges dans chaque « Je tente »", () 
     if (reponsesDe(c).some(x => !Number.isInteger(x))) assert.equal(CORE.niveauDe(cle).niveau.virgule, true, `${cle} : ${c.texte}, la virgule`);
   }));
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), SIGNEES.includes(cle), `${cle} : ${c.texte}`)));
-});
+}));
 
 test("de tête : des nombres petits", () => {
   // (« 1 + 10 + 100 + 1 000 » : 1 111, de tête.)
@@ -254,7 +254,7 @@ test("de tête : des nombres petits", () => {
   tous("Q1-1").forEach(c => assert.ok(Math.abs(c.reponse) <= 200, c.texte));
 });
 
-test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
+test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", seul(2, () => {
   const plafonds = {"S1-4": 120, "Q1-4": 60};
   const suites = {"S1-4": 0.5, "Q1-4": 0.15};
   ETOILES.forEach(cle => {
@@ -272,7 +272,7 @@ test("la variété : le calcul le plus fréquent, et deux « Je tente » de suit
     assert.ok(n <= (plafonds[cle] || 33), `${cle} : « ${espaces(texte)} » dans ${n} « Je tente » sur 200`);
     assert.ok(partages <= 199 * (suites[cle] || 0.06), `${cle} : ${partages} paires de suite`);
   });
-});
+}));
 
 // ------------------------------------------------------------- les aides
 
@@ -373,7 +373,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", () => {
+test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs ratés, le texte et la réponse relus comme à l'écran", seul(1, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 100; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -398,4 +398,4 @@ test("plusieurs cases : la réponse écrite, relue juste ; dans les calculs rat�
       });
     }
   });
-});
+}));

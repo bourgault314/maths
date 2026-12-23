@@ -147,12 +147,12 @@ test("sur le vrai dépôt : chaque appli retrouve ses tests, et rien d'étranger
   }
 });
 
-test("les trois parts du banc d'essai de Défi conversions couvrent toutes les étapes", () => {
+test("les six parts du banc d'essai de Défi conversions couvrent toutes les étapes", () => {
   const principal = readFileSync(join(racine, "tests/conversions-generateurs.test.mjs"), "utf8");
-  assert.match(principal, /const PARTS = 3;/);
+  assert.match(principal, /const PARTS = 6;/);
   assert.match(principal, /for \(const code of PRETES\.filter\(\(_, i\) => PART && i % PARTS === PART - 1\)\)/,
-    "chaque étape va dans la part (i mod 3) + 1 : aucune n'est oubliée");
-  for (const n of [1, 2, 3]) {
+    "chaque étape va dans la part (i mod 6) + 1 : aucune n'est oubliée");
+  for (const n of [1, 2, 3, 4, 5, 6]) {
     const part = readFileSync(join(racine, `tests/conversions-generateurs-banc-${n}.test.mjs`), "utf8");
     assert.match(part, new RegExp(`process\\.env\\.BANC_PART = "${n}";\\s*\\nawait import\\("\\./conversions-generateurs\\.test\\.mjs"\\);`));
   }

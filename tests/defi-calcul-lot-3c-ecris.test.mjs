@@ -17,7 +17,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(6); // (un fichier long : en CI, ses étoiles se partagent entre 6 lancements)
+const {part} = require("./morceaux.cjs").morceaux(10); // (un fichier long : en CI, il se partage entre 10 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const {verifier: verifierExact, evaluer: evaluerExact, ascii: asciiExact} = require("./defi-calcul-verif-exact.cjs");
 

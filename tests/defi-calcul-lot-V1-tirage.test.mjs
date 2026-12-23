@@ -20,7 +20,7 @@ import {Script} from "node:vm";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, ses étoiles se partagent entre 3 lancements)
+const {part} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, il se partage entre 5 lancements)
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const PAGE = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
 const AVANT = JSON.parse(readFileSync(new URL("./defi-calcul-lot-V1-sortes-avant.json", import.meta.url), "utf8"));

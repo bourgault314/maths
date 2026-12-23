@@ -24,7 +24,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
+const {part, seul} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -227,7 +227,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
   assert.equal(verifier({texte: "8 = 2 × 2 × 2 = 2^□", reponse: 4}).ok, false);
 });
 
-test("le signe ne se devine pas (règle 37) ; la couverture des signes (COUVERTURE-3e) dans chaque « Je tente »", () => {
+test("le signe ne se devine pas (règle 37) ; la couverture des signes (COUVERTURE-3e) dans chaque « Je tente »", seul(2, () => {
   const signe = (c, s) => (Array.isArray(c.reponse) ? Math.sign(c.reponse[1]) : Math.sign(c.reponse)) === s;
   for (let g = 1; g <= 400; g += 1) {
     // (Lot 3e-A, relecture « pirate » : « Calculer en notation scientifique »
@@ -256,7 +256,7 @@ test("le signe ne se devine pas (règle 37) ; la couverture des signes (COUVERTU
   // (La touche « − » : là où une réponse est négative.)
   const avecSigne = {"M14-1": false, "F7-2": false, "X5-1": true, "X7-3": true, "X5-2": true, "X6-1": true, "X6-2": true};
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), avecSigne[cle], `${cle} : ${c.texte}`)));
-});
+}));
 
 test("la variété : le calcul le plus fréquent, et deux « Je tente » de suite", () => {
   // (Règle 38 : un calcul dans un « Je tente » sur six au plus, sauf les
@@ -460,7 +460,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite (la correction), une case par « / », relue juste ; aucune fraction ne revient deux fois dans une série", () => {
+test("plusieurs cases : la réponse écrite (la correction), une case par « / », relue juste ; aucune fraction ne revient deux fois dans une série", seul(1, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 300; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -474,7 +474,7 @@ test("plusieurs cases : la réponse écrite (la correction), une case par « / �
       });
     }
   });
-});
+}));
 
 test("J'écris de la leçon : une égalité sans mot à chaque ligne (sa sorte : tests/defi-calcul-lot-3a-lecons.test.mjs)", () => {
   ETOILES.forEach(cle => {

@@ -24,6 +24,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {seul} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
 const lire = f => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -69,7 +70,7 @@ test("les calculs signalés par Gwenaël ne tombent plus : 5⁵, 3⁷, 7⁴, 8^�
 
 // ------------------------------------------------------------- 2 à 4. les pourcentages
 
-test("« Composer un pourcentage » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à 80, une virgule avec 5 % ou 15 % jusqu'à 150", () => {
+test("« Composer un pourcentage » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à 80, une virgule avec 5 % ou 15 % jusqu'à 150", seul(2, () => {
   const vus = new Set();
   chaque("P3-1", (t, g) => t.forEach(c => {
     const {t: taux, N} = c.b2;
@@ -79,9 +80,9 @@ test("« Composer un pourcentage » : 15/35/45 % jusqu'à 200, 55/65 % sur 20 à
     if (decimal(c.reponse)) assert.ok([5, 15].includes(taux) && N <= 150, `#${g} : ${c.texte}`);
   }));
   [5, 15, 35, 45, 55, 65].forEach(taux => assert.ok(vus.has(taux), `${taux} %`));
-});
+}));
 
-test("« Augmenter » : le taux en deux morceaux, 15 % seulement, jusqu'à 200 ; « Diminuer » : une virgule seulement avec 5 %", () => {
+test("« Augmenter » : le taux en deux morceaux, 15 % seulement, jusqu'à 200 ; « Diminuer » : une virgule seulement avec 5 %", seul(2, () => {
   chaque("P4-2", (t, g) => t.forEach(c => {
     assert.ok(![35, 45, 55, 65].includes(c.b2.t), `#${g} : ${c.texte}`);
     if (c.b2.t === 15) assert.ok(c.b2.N <= 200, `#${g} : ${c.texte}`);
@@ -90,19 +91,19 @@ test("« Augmenter » : le taux en deux morceaux, 15 % seulement, jusqu'à 200 ;
     if (decimal(c.reponse)) assert.equal(c.b2.t, 5, `#${g} : ${c.texte}`);
   }));
   assert.ok(CORE.niveauDe("P4-3").niveau.imposes.every(c => !decimal(c.reponse) || c.b2.t === 5));
-});
+}));
 
 // ------------------------------------------------------------- 5. « 3/4 de » en CM2
 
-test("CM2, « Fraction d'une quantité : résultat décimal » : « 3/4 de » jusqu'à 15", () => {
+test("CM2, « Fraction d'une quantité : résultat décimal » : « 3/4 de » jusqu'à 15", seul(3, () => {
   chaque("F4-2", (t, g) => t.forEach(c => {
     if (c.f4.a === 3 && c.f4.d === 4) assert.ok(c.f4.N <= 15, `#${g} : ${c.texte}`);
   }));
-});
+}));
 
 // ------------------------------------------------------------- 6. « Dénominateurs plus grands »
 
-test("5e « Dénominateurs plus grands » : la moitié avec le dénominateur donné (une par sorte), jamais au-delà de 36, jamais deux fois les mêmes fractions", () => {
+test("5e « Dénominateurs plus grands » : la moitié avec le dénominateur donné (une par sorte), jamais au-delà de 36, jamais deux fois les mêmes fractions", seul(3, () => {
   chaque("F10-2", (t, g) => {
     const donnes = t.filter(c => c.f102.donne);
     assert.equal(donnes.length, t.length / 2, `#${g} : ${t.map(c => c.texte).join(" | ")}`);
@@ -117,11 +118,11 @@ test("5e « Dénominateurs plus grands » : la moitié avec le dénominateur don
     });
     assert.equal(new Set(t.map(c => [c.f102.a, c.f102.d1, c.f102.b, c.f102.d2].join())).size, t.length, `#${g}`);
   });
-});
+}));
 
 // ------------------------------------------------------------- 7. le signe dans la case
 
-test("4e, le signe dans la case : « □𝑥 □ », « □ □𝑥 » ; plus de « (□) » ni de « − □ »", () => {
+test("4e, le signe dans la case : « □𝑥 □ », « □ □𝑥 » ; plus de « (□) » ni de « − □ »", seul(3, () => {
   ["L2-5", "L2-6"].forEach(cle => chaque(cle, (t, g) => t.forEach(c => {
     assert.ok(!c.texte.includes("(□)") && !c.texte.includes("− □"), `${cle} #${g} : ${c.texte}`);
     if (CORE.nombreDeCases(c.texte) === 2) assert.ok(/□𝑥 □$|= □ □𝑥$/.test(c.texte), c.texte);
@@ -135,9 +136,9 @@ test("4e, le signe dans la case : « □𝑥 □ », « □ □𝑥 » ; plus de
   assert.ok(CORE.estJuste(a, [-2, -8], "-2/-8"));
   assert.ok(!CORE.estJuste(a, [2, 8], "2/8") && !CORE.estJuste(a, [-2, 8], "-2/8"));
   assert.ok(CORE.estJuste(bx, [12, -8], "12/-8") && !CORE.estJuste(bx, [12, 8], "12/8"));
-});
+}));
 
-test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais dans la première ni ailleurs dans l'appli", () => {
+test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais dans la première ni ailleurs dans l'appli", seul(1, () => {
   assert.equal(CORE.ecritureDeCase("−6𝑥 + 9 + 2𝑥 − 2 = □𝑥 □", 1, "7"), "+ 7");
   assert.equal(CORE.ecritureDeCase("−6𝑥 + 9 + 2𝑥 − 2 = □𝑥 □", 1, "−7"), "−7");
   assert.equal(CORE.ecritureDeCase("−6𝑥 + 9 + 2𝑥 − 2 = □𝑥 □", 0, "4"), "4");
@@ -157,7 +158,7 @@ test("le signe dans la case : « + 7 » s'affiche dans une case signée, jamais 
     }
   }));
   assert.deepEqual([...ailleurs].sort(), ["G1-4", "L2-5", "L2-6", "L2-7", "L2-8", "L2-9", "L3-1", "L3-3", "L4-1", "Q1-3", "Q1-4", "Q1-5", "V1-3", "V1-5", "V1-6", "V2-1", "V2-2", "X9-3"]); // (lot « la première », B : la dérivée, la tangente, l’exposant) // (lot « la première » : le signe dans la case du second degré) // (lot « la seconde complète » : la pente et l’ordonnée, la lettre en bas, racines et identités) // (lot « la seconde » : Identités, les coefficients) (lot « ajouts de la 3e » : Développer et réduire) (lot 3e-B : « le signe dans la case » — Développer, Identités avec des lettres, Factoriser)
-});
+}));
 
 test("la page : la case signée s'écrit par CORE.ecritureDeCase (la case où l'on tape, J'écris, la correction)", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");

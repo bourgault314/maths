@@ -18,7 +18,7 @@ import {createHash} from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
+const {part, seul} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, il se partage entre 5 lancements)
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
 
 const espaces = t => String(t).replace(/[  ]/g, " ");
@@ -123,7 +123,7 @@ test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages
   });
 });
 
-test("les étoiles « le tirage en favorise quelques-uns » du relevé du 05/12 : sous un sur six", () => {
+test("les étoiles « le tirage en favorise quelques-uns » du relevé du 05/12 : sous un sur six", seul(1, () => {
   // (Le relevé du matin : celles dont la sorte avait plus de 20 calculs.)
   ["F8-2", "P1-1", "F8-1", "L2-1", "F9-1", "F9-3", "A1-3", "L1-1", "R4-2", "M11-1", "F6-4", "M9-1"].forEach(cle => {
     const vus = new Map();
@@ -131,7 +131,7 @@ test("les étoiles « le tirage en favorise quelques-uns » du relevé du 05/12 
     const n = Math.max(...vus.values());
     assert.ok(n <= 33, `${cle} : ${n} sur 200`);
   });
-});
+}));
 
 test("règle 32 toujours tenue : chaque sorte deux fois, les rares une fois ; tous les cas tombent (200 « Je tente »)", () => {
   part(PROCEDURES).forEach(cle => {
