@@ -130,8 +130,8 @@ const reponseTapee = p => p.evaluate(() => (document.getElementById("inline-answ
         const onglets = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => o.textContent.trim()));
         assert.equal(onglets.length, 7, onglets.join(" | "));
         const tops = await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(o => Math.round(o.getBoundingClientRect().top)));
-        if (largeur <= 620) assert.equal(new Set(tops).size, 2, `deux rangées au téléphone : ${tops}`);
-        else assert.equal(new Set(tops).size, 1, `une rangée à l'ordinateur : ${tops}`);
+        // (Lot « onglet Séries », planche M-2 D : au téléphone aussi, un seul rang, qui glisse.)
+        assert.equal(new Set(tops).size, 1, `une rangée : ${tops}`);
         const mesures = [];
         for (let i = 0; i < 7; i += 1) {
           await s.p.evaluate(k => document.querySelectorAll("#carte-etages .ck-onglet")[k].click(), i);

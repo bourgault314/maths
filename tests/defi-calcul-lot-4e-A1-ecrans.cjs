@@ -211,14 +211,9 @@ async function pageProf(nav, s, largeur, hauteur) {
       const o = await onglets(s.p);
       if (!AVANT) {
         assert.equal(o.length, 8, o.map(x => x.t).join(" | "));
-        if (largeur < 620) {
-          // Cinq puis trois, centrées : la marge gauche de la 2e rangée vaut sa marge droite.
-          const rangs = [...new Set(o.map(x => x.y))];
-          assert.equal(rangs.length, 2);
-          const bas = o.filter(x => x.y === rangs[1]);
-          assert.equal(bas.length, 3);
-          const haut = o.filter(x => x.y === rangs[0]);
-          assert.ok(Math.abs((bas[0].x - haut[0].x) - (haut[4].d - bas[2].d)) <= 2, `centrées : ${JSON.stringify(bas)}`);
+        if (largeur < 700) {
+          // (Lot « onglet Séries », planche M-2 D : un seul rang, qui glisse.)
+          assert.equal(new Set(o.map(x => x.y)).size, 1, `un rang : ${JSON.stringify(o)}`);
         }
       }
       await s.p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].pop().click());
