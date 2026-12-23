@@ -3642,16 +3642,6 @@
     return morceaux;
   }
   // Un texte écrit dans un élément, ses fractions dessinées.
-  // (Lot « les derniers ? », 23/12 : dans une consigne, le « ? » d'un calcul
-  // — « 817 + 6 = 814 + ? », « ?𝑥 − ? », « 1/? » — devient une case, « □ » ;
-  // le « ? » d'une question en mots — « Combien ? » — reste.)
-  function casesDansConsigne(texte) {
-    return String(texte == null ? "" : texte).replace(/\?/g, (q, i, tout) => {
-      const avant = tout.slice(0, i).replace(/[\s\u00a0\u202f]+$/, "");
-      const precedent = avant.slice(-1);
-      return !precedent || /[\d=+\-−×÷/(;:,·<>≤≥≈]|[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(precedent) ? "□" : q;
-    });
-  }
   function ecrireTexte(element, texte, options = {}) {
     element.replaceChildren(...noeudsCalcul(texte, options));
     return element;
@@ -3790,7 +3780,7 @@
     });
     s += `<line x1="${x0 - 10}" y1="${yTrait}" x2="${W - B}" y2="${yTrait}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
     // (F1, lot 6b : « 3/? » devient « 3/100 », en vert, quand l'élève l'a trouvé.)
-    if (plan.resultat.texte) s += morceauSvg(B + TX / 2 + 2, yRes + R / 2 - 1, casesDansConsigne(plan.resultat.texte), Object.assign({taille: 16, cherche: true}, o.resultat.trouve ? {encre: "#147447"} : {}));
+    if (plan.resultat.texte) s += morceauSvg(B + TX / 2 + 2, yRes + R / 2 - 1, plan.resultat.texte, Object.assign({taille: 16, cherche: true}, o.resultat.trouve ? {encre: "#147447"} : {}));
     const garder = new Set(o.garder || []);
     const trouves = new Set(o.trouves || []);
     plan.resultat.rangs.forEach((chiffre, rang) => {
@@ -10380,9 +10370,42 @@
   const UN_POINT_SUR = new Set(["tableau-rang", "barre-droite", "tout-parts", "deux-barres", "fractions-chaine", "bande", "barres",
     "facteurs", "termes", "barres-fois", "carre-quadrille", "bandes-droite", "facteurs-relatifs", "fractions-fleches",
     "escalier-puissances", "equation", "parts", "cube", "ligne-scientifique", "litteral", "arbre-facteurs"]);
+  // Règle de Gwenaël (23/12) : la case vide, c'est là où l'élève tape ;
+  // dans le dessin, ce qui est cherché garde son « ? », qui se remplit
+  // pendant la frappe (la case miroir revient à « ? » quand on efface).
+  // Un seul endroit pour tous les dessins : la case cherchée
+  // (`data-cherche`) reçoit « ? », un « □ » écrit redevient « ? ».
+  function pointsDansLeDessin(dessin) {
+    const svg = dessin
+      .replace(/<(text|tspan)((?:\s[^>]*)?)>([^<]*)<\/\1>/g, (tout, balise, attributs, texte) => {
+        const seul = /class="dc-miroir"/.test(attributs) && /data-case="seul"/.test(attributs);
+        if (seul && /^□?$/.test(texte)) return `<${balise}${attributs.replace(/data-vide="□?"/, 'data-vide="?"')}>?</${balise}>`;
+        if (/class="[^"]*dc-miroir/.test(attributs) || /class="[^"]*dc-tf-a-remplir/.test(attributs)) return tout;
+        return texte.includes("□") ? `<${balise}${attributs}>${texte.replace(/□/g, "?")}</${balise}>` : tout;
+      });
+    // Une case cherchée vide reçoit « ? » seulement si le dessin n'a pas
+    // déjà son « ? » (la case miroir de la question en cours) : jamais
+    // deux « ? » à la fois ; les cases des questions suivantes restent
+    // vides.
+    if (/>\?<\/(text|tspan)>/.test(svg)) return svg;
+    return svg
+      .replace(/(<rect data-cherche=""([^>]*)\/>)(<text\b[^>]*>)?(<\/text>)?/g, (tout, rect, attributs, texte, fin) => {
+        if (texte && fin) return `${rect}${texte}?</text>`;
+        if (texte) return tout;
+        const val = nom => Number((attributs.match(new RegExp(` ${nom}="([-\\d.]+)"`)) || [])[1] || 0);
+        const h = val("height"), taille = Math.min(20, h * .6);
+        return `${rect}<text x="${(val("x") + val("width") / 2).toFixed(1)}" y="${(val("y") + h / 2 + taille * .36).toFixed(1)}" text-anchor="middle" font-size="${taille.toFixed(1)}" font-weight="700" fill="#0755b8">?</text>`;
+      });
+  }
+  // Le dessin avant la règle du « ? » : ses cases cherchées, vides
+  // (`data-cherche`), et ses cases miroirs (les tests des cases).
+  function dessinerCases(image) {
+    if (!image) return "";
+    return image.miroirsDe && (image.masque || image.miroirsVu) ? marquerMiroirs(image) : dessinerImageSeul(image);
+  }
   function dessinerImage(image) {
     if (!image) return "";
-    const svg = image.miroirsDe && (image.masque || image.miroirsVu) ? marquerMiroirs(image) : dessinerImageSeul(image);
+    const svg = pointsDansLeDessin(dessinerCases(image));
     return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
   // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
@@ -10626,7 +10649,6 @@
     barrePartagee,
     parenthesesEscalier,
     avecCasesARemplir,
-    casesDansConsigne,
     tableProduits,
     foisPart,
     sautsComptes,
@@ -10683,6 +10705,7 @@
     equationImage,
     decrireEquation,
     blobPath,
-    dessinerImage
+    dessinerImage,
+    dessinerCases
   });
 });

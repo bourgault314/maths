@@ -84,7 +84,7 @@ test("J'écris des fractions égales : la consigne écrit « × ? » tant que le
   assert.match(page, /const caches = revelees \? \[\] : CORE\.cachesEcris\(etapes, texteCalcul\);/);
   // (Lot « un seul ? dans les flèches » : le signe « − » d'un nombre caché part avec lui.)
   assert.match(page, /return morceau\.replace\(\/−\?\\d\+\(\?:\[\\u00a0\\u202f\]\\d\{3\}\)\*\(\?:,\\d\+\)\?\/, CORE\.CASE\);/);
-  assert.match(page, /if \(consigne && state\.serie\.apprends\.ecris\.consignes\) \{[^}]*AIDES\.ecrireTexte\(consigne, AIDES\.casesDansConsigne\(consigneEcris\(faites\)\)\);/); // (lot « les derniers ? » : « □ » à l'écran)
+  assert.match(page, /if \(consigne && state\.serie\.apprends\.ecris\.consignes\) \{[^}]*AIDES\.ecrireTexte\(consigne, consigneEcris\(faites\)\);/); // (lot « une question à la fois » : la place gardée ; la consigne garde son « ? », règle de Gwenaël du 23/12)
   assert.match(page, /state\.serie\.ecrisTexte = tire \? tire\.calcul\.texte : "";/);
 });
 
