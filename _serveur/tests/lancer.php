@@ -14329,6 +14329,22 @@ verifier("soley-6 — un collègue juge ses élèves seulement ; accepté chez l
     egal(401, appel('/api/prof.php', ['action' => 'soley.niveaux'])['code'], 'sans session : rien');
 });
 
+verifier("soley-6 — les mesures : le travail des élèves de ce professeur, sans prénom, sans code, sans classe ; rien pour un autre", function () use (&$ns) {
+    vider_compteurs();
+    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'mesures', 'applis' => ['soley']], ['jeton' => $ns['admin']])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ns['admin']])['json']['eleves'][0];
+    $n = ['lg02' => ['o' => '2026-12-20', 'd' => '2026-12-21', 'j' => ['2026-12-20'], 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95]];
+    $r = appel('/api/parcours.php', ['code' => $eleve['code'], 'appli' => 'soley', 'version' => 1, 'base_revision' => 0, 'parcours' => ['version' => 1, 'epoque' => 0, 'n' => $n, 'c' => (object)[], 'jours' => ['2026-12-21'], 'journal' => ['victoires' => [1], 'nouveaux' => [1]]]]);
+    egal(200, $r['code'], $r['texte']);
+    $r = boite_soley($ns['admin'], 'mesures');
+    egal(200, $r['code'], $r['texte']);
+    $sien = array_values(array_filter($r['json']['eleves'], fn(array $e): bool => ($e['lg02']['e'] ?? 0) === 12));
+    egal([['d' => '2026-12-21', 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95]], array_column($sien, 'lg02'), 'le filtre du serveur garde e et t');
+    foreach ([$eleve['code'], 'Zoé', 'mesures', 'prenom', 'classe', '"id"'] as $mot) vrai(!str_contains($r['texte'], $mot), "« $mot » ne sort pas");
+    egal([], boite_soley($ns['collegue'], 'mesures')['json']['eleves'], 'le collègue ne voit pas les élèves d’un autre');
+    egal(401, appel('/api/prof.php', ['action' => 'soley.mesures'])['code'], 'sans session : rien');
+});
+
 verifier("soley-6 — les places : deux en attente au plus, dix gardés au plus ; un refus rend la place ; enlever le sien, jamais celui d'un autre", function () use (&$ns) {
     vider_compteurs();
     $code = $ns['eleves'][2]['code'];
@@ -14427,22 +14443,6 @@ verifier("soley-6 — l'élève part : ses niveaux aussi ; un plateau du site y 
     egal([], niveaux_soley('liste')['json']['niveaux']);
     egal(200, appel('/api/prof.php', ['action' => 'profs.supprimer', 'prof_id' => $ns['idCollegue'], 'avec_classes' => true], ['jeton' => $ns['admin']])['code']);
     egal(0, (int)bd_test()->query('SELECT COUNT(*) FROM soley_niveaux WHERE eleve_id IS NOT NULL')->fetchColumn(), 'le compte supprimé emporte tout');
-});
-
-verifier("soley-6 — les mesures : le travail des élèves de ce professeur, sans prénom, sans code, sans classe ; rien pour un autre", function () use (&$ns) {
-    vider_compteurs();
-    $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'mesures', 'applis' => ['soley']], ['jeton' => $ns['admin']])['json']['id'];
-    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $classe, 'nombre' => 1], ['jeton' => $ns['admin']])['json']['eleves'][0];
-    $n = ['lg02' => ['o' => '2026-12-20', 'd' => '2026-12-21', 'j' => ['2026-12-20'], 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95]];
-    $r = appel('/api/parcours.php', ['code' => $eleve['code'], 'appli' => 'soley', 'version' => 1, 'base_revision' => 0, 'parcours' => ['version' => 1, 'epoque' => 0, 'n' => $n, 'c' => (object)[], 'jours' => ['2026-12-21'], 'journal' => ['victoires' => [1], 'nouveaux' => [1]]]]);
-    egal(200, $r['code'], $r['texte']);
-    $r = boite_soley($ns['admin'], 'mesures');
-    egal(200, $r['code'], $r['texte']);
-    $sien = array_values(array_filter($r['json']['eleves'], fn(array $e): bool => ($e['lg02']['e'] ?? 0) === 12));
-    egal([['d' => '2026-12-21', 'r' => '2026-12-21', 'f' => 1, 'p' => 3, 'e' => 12, 't' => 95]], array_column($sien, 'lg02'), 'le filtre du serveur garde e et t');
-    foreach ([$eleve['code'], 'Zoé', 'mesures', 'prenom', 'classe', '"id"'] as $mot) vrai(!str_contains($r['texte'], $mot), "« $mot » ne sort pas");
-    egal([], boite_soley($ns['collegue'], 'mesures')['json']['eleves'], 'le collègue ne voit pas les élèves d’un autre');
-    egal(401, appel('/api/prof.php', ['action' => 'soley.mesures'])['code'], 'sans session : rien');
 });
 
 verifier("soley-6 — migrer.php ajoute la table, le dit une fois ; avant lui, l'API répond « mets à niveau »", function () use (&$ns) {
