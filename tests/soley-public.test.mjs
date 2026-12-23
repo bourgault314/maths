@@ -451,9 +451,9 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
 
   assert.deepEqual(
     { ...course, missingLevels: [...course.missingLevels] },
-    /* 63 cartes et 104 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
+    /* 63 cartes et 106 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 63, lines: 104, missingLevels: [], rendered: true }
+    { cards: 63, lines: 106, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     fourche: CALC["La fourche"],

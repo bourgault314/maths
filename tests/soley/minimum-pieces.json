@@ -395,19 +395,19 @@
   "volcan:Le grand labyrinthe": {
    "min": 8,
    "prouve": true,
-   "empreinte": "5dd0b5113f59",
+   "empreinte": "f9af7f5e99e8",
    "court": {
     "pieces": 5,
-    "essais": 7617
+    "essais": 2525
    }
   },
   "volcan:L'éruption": {
    "min": 8,
-   "prouve": true,
-   "empreinte": "9538c0fcaace",
+   "prouve": false,
+   "empreinte": "b40a27cb7c8c",
    "court": {
     "pieces": 5,
-    "essais": 14749
+    "essais": 8078
    }
   },
   "volcan:La Plaine des Sables": {
@@ -429,7 +429,7 @@
   "volcan:Le cœur du volcan": {
    "min": 11,
    "prouve": false,
-   "empreinte": "59e2c0e404ed"
+   "empreinte": "cf66feab4fc3"
   },
   "soleils:Un soleil qui vaut 2": {
    "min": 1,

@@ -29,13 +29,7 @@ const PLAFOND = 2391; /* = R de « Trois quarts », remesuré le 19/12 (mesure r
    seuil de 5. Sa mesure est incomplète (2 579 à 400 000 configurations, 532 à
    800 000, λ = 2,0) : on ne peut pas certifier qu'il reste sous le plafond.
    Retouche prévue au lot 2c (spec pédagogie, B4-2). */
-/* « Bouquet de neuvièmes » : mesure incomplète elle aussi, mais plateau joué et gardé tel
-   quel par Gwenael (23/12). Il compte depuis que « Le grand labyrinthe », refait, demande
-   de chercher : un élève ouvre la suite avec les quatre premiers niveaux et un cinquième. */
-const TOLERES = {
-  "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2",
-  "volcan:Bouquet de neuvièmes": "joué et gardé par Gwenael le 23/12",
-};
+const TOLERES = { "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2" };
 
 const ctx = createGameContext();
 const LV = vm.runInContext("LV", ctx);

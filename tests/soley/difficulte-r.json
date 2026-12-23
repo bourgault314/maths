@@ -232,14 +232,14 @@
    "empreinte": "53b3d5d8e9a1"
   },
   "volcan:Le grand labyrinthe": {
-   "R": 200001,
-   "incomplet": true,
-   "empreinte": "5dd0b5113f59"
+   "R": 1921,
+   "incomplet": false,
+   "empreinte": "f9af7f5e99e8"
   },
   "volcan:L'éruption": {
-   "R": 12903,
+   "R": 9302,
    "incomplet": true,
-   "empreinte": "9538c0fcaace"
+   "empreinte": "b40a27cb7c8c"
   },
   "volcan:La Plaine des Sables": {
    "R": null,
@@ -259,7 +259,7 @@
   "volcan:Le cœur du volcan": {
    "R": null,
    "incomplet": true,
-   "empreinte": "59e2c0e404ed"
+   "empreinte": "cf66feab4fc3"
   },
   "soleils:Un soleil qui vaut 2": {
    "R": 5,
