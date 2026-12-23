@@ -3749,8 +3749,27 @@
         const carte = carteDuJour();
         const etage = state.etage !== null && carte.etages.some(e => e.etage === state.etage) ? state.etage : (carte.courant || 1);
         projeterChoix = {etage, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
+        relireSerieProjetee(projeterChoix);
         renderParcours();
         window.scrollTo(0, 0);
+      }
+      // La dernière série projetée, gardée sur cet ordinateur seulement (rien
+      // ne part au serveur) : le professeur la retrouve au cours suivant.
+      const CLE_PROJETER = "mathsgo-defi-calcul-projeter";
+      function relireSerieProjetee(c) {
+        try {
+          const g = JSON.parse(storage().getItem(CLE_PROJETER) || "null");
+          if (!g || typeof g !== "object") return;
+          const connues = new Set(ETOILES_EVAL.map(x => x.cle));
+          if (Array.isArray(g.choisies)) g.choisies.filter(cle => typeof cle === "string" && connues.has(cle)).slice(0, 60).forEach(cle => c.choisies.add(cle));
+          if (CORE.PALIERS.some(p => p.n === g.etage)) c.etage = g.etage;
+          if (CALCULS_PROJECTION.includes(g.calculs)) c.calculs = g.calculs;
+          if (SECONDES_PROJECTION.includes(g.secondes)) c.secondes = g.secondes;
+          if (g.quand === "fin" || g.quand === "chaque") c.quand = g.quand;
+        } catch (_) {}
+      }
+      function garderSerieProjetee(c) {
+        try { storage().setItem(CLE_PROJETER, JSON.stringify({etage: c.etage, choisies: [...c.choisies], calculs: c.calculs, secondes: c.secondes, quand: c.quand})); } catch (_) {}
       }
       function renderProjeterChoix() {
         const zone = $("series-projeter-choix");
@@ -3857,7 +3876,7 @@
         lancer.type = "button";
         lancer.id = "pj-lancer";
         lancer.disabled = !n;
-        lancer.addEventListener("click", () => ouvrirProjection([...c.choisies], c));
+        lancer.addEventListener("click", () => { garderSerieProjetee(c); ouvrirProjection([...c.choisies], c); });
         boutons.append(lancer);
         const retour = noeud("p", "pt-petit");
         const lien = noeud("button", "pt-lien", "← Séries");
@@ -3953,12 +3972,21 @@
       function arreterHorlogeProjection() {
         if (projectionHorloge !== null) { clearInterval(projectionHorloge); projectionHorloge = null; }
       }
+      // Le tableau passe en plein écran tout seul (Gwenaël, 23/12 : au
+      // vidéoprojecteur, sans les barres du navigateur), et en sort avec lui.
+      let pleinEcranProjection = false;
+      function sortirPleinEcranProjection() {
+        if (!pleinEcranProjection) return;
+        pleinEcranProjection = false;
+        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (_) {}
+      }
       function fermerProjection() {
         arreterHorlogeProjection();
         projection = null;
         const d = $("dcp-tableau");
         d.textContent = "";
         if (d.open) d.close();
+        sortirPleinEcranProjection();
       }
       function ouvrirProjection(cles, c) {
         const d = $("dcp-tableau");
@@ -3967,7 +3995,7 @@
         if (!calculs.length) return;
         if (!d.dataset.pret) {
           d.dataset.pret = "1";
-          d.addEventListener("close", () => { arreterHorlogeProjection(); projection = null; d.textContent = ""; });
+          d.addEventListener("close", () => { arreterHorlogeProjection(); projection = null; d.textContent = ""; sortirPleinEcranProjection(); });
           d.addEventListener("keydown", toucheProjection);
           d.tabIndex = -1;
         }
@@ -3976,6 +4004,11 @@
         allerAuCalculProjete(0);
         if (!d.open) d.showModal();
         d.focus();
+        try {
+          // (Le tableau lui-même, pas la page : la page en plein écran passait
+          // par-dessus le tableau dans Safari.)
+          if (!document.fullscreenElement && d.requestFullscreen) { pleinEcranProjection = true; d.requestFullscreen().catch(() => { pleinEcranProjection = false; }); }
+        } catch (_) { pleinEcranProjection = false; }
       }
       function allerAuCalculProjete(index) {
         const p = projection;
