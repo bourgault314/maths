@@ -11472,7 +11472,7 @@
   //  - C4-1 : le nombre cherché de 3 à 15 ; a de 2 à 6 ; b de 2 à 20 ; une
   //    soustraction ne descend pas sous 1 ; « plus-div » : le nombre cherché
   //    est un multiple de a (de 10 à 60) ;
-  //  - C4-2 : la réponse décimale (1,5 ; 6,5), a = 2 ou 4 : trois schémas
+  //  - C4-2 : la réponse décimale (6,5 ; 2,25), a = 2 ou 4 : trois schémas
   //    (« plus-div » donnerait un nombre de départ entier).
   function c4Vivier(niveau) {
     const v = {"fois-moins": [], "plus-fois": [], "fois-par": [], "plus-div": []};
@@ -11484,11 +11484,15 @@
       })));
       [2, 3, 4, 5, 6].forEach(a => entre(2, 12).map(k => k * a).filter(x => x >= 10 && x <= 60 && x !== a).forEach(x => [5, 8, 10, 12, 15, 20].forEach(b => v["plus-div"].push(c4Calcul(1, "plus-div", x, a, b)))));
     } else {
-      // (Lot « faisable de tête » (23/12/2026) : la réponse finit par ,5 — plus de 9,75.)
-      [2, 4].forEach(a => entre(0, 9).map(e => e + 0.5).forEach(x => [1, 2, 3, 4, 5, 6, 8, 10].forEach(b => {
+      // (Lot « faisable de tête » (23/12/2026) : la réponse finit par ,5 ; par
+      // ,25 ou ,75 — le CM2 connaît 1/4 = 0,25 et 3/4 = 0,75 — seulement
+      // quand on divise par 4 un nombre de 15 au plus. Plus de 39 ÷ 4.)
+      const demis = entre(0, 9).map(e => e + 0.5);
+      const quarts = entre(0, 3).flatMap(e => [e + 0.25, e + 0.75]);
+      [2, 4].forEach(a => (a === 4 ? [...demis, ...quarts] : demis).forEach(x => [1, 2, 3, 4, 5, 6, 8, 10].forEach(b => {
         if (exact(a * x - b) >= 1) v["fois-moins"].push(c4Calcul(2, "fois-moins", x, a, b));
         v["plus-fois"].push(c4Calcul(2, "plus-fois", x, a, b));
-        if (b <= 5) v["fois-par"].push(c4Calcul(2, "fois-par", x, a, b));
+        if (b <= 5 && (exact(2 * x) % 1 === 0 || a * (x + b) <= 15)) v["fois-par"].push(c4Calcul(2, "fois-par", x, a, b));
       })));
       delete v["plus-div"];
     }
@@ -35408,7 +35412,11 @@
     "D7-2": c => [natureV1(c.reponse) === "moins de 1" ? "moins de 1" : "1 ou plus"],
     "D7-3": c => [natureV1(c.reponse) === "moins de 1" ? "moins de 1" : "1 ou plus"],
     "C4-1": c => (Array.isArray(c.donnees.ops) ? [`opérations ${c.donnees.ops.map(([op]) => op).join(" ")}`] : []),
-    "C4-2": c => (Array.isArray(c.donnees.ops) ? [`opérations ${c.donnees.ops.map(([op]) => op).join(" ")}`] : []),
+    // (Lot « faisable de tête » : et une réponse en ,25 ou ,75.)
+    "C4-2": c => [
+      ...(Array.isArray(c.donnees.ops) ? [`opérations ${c.donnees.ops.map(([op]) => op).join(" ")}`] : []),
+      ...(c.reponse * 2 % 1 ? ["un quart ou trois quarts"] : [])
+    ],
     "F4-1": c => { const m = String(c.texte).match(/\d+\s*\/\s*(\d+)/); return m ? [`sur ${m[1]}`] : []; },
     // (Lot 5e-D : un quotient de 11 à 20 dans chaque « Je tente ».)
     "D15-2": c => (c.reponse > 10 ? ["quotient de 11 à 20"] : []),
