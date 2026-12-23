@@ -279,6 +279,8 @@ export const RECETTES = [
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/applis.php"] },
   { fichier: "tests/defi-calcul-lot-series-gardees-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
+  // Lot « balayer les ceintures » (23/12/2026) : un doigt de côté sur la carte change de ceinture ; plus de compte par ligne.
+  { fichier: "tests/defi-calcul-lot-balayer-les-ceintures-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « fiches à imprimer » (23/12/2026) : chaque étoile en fiche, feuille et demi-feuille, et sa correction.
   { fichier: "tests/defi-calcul-lot-fiches-a-imprimer-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « Imprimer dans Ma classe » (23/12/2026) : le geste, l'onglet de la fiche, la série gardée.
