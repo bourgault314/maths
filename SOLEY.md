@@ -2546,4 +2546,14 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
   ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
   (`redresserPasses`) si sa solution en a besoin.
+- **23/12/2026 — la case éteinte, la case allumée** (Gwenael : « on voit pas très bien quand
+  c'est rouge et quand c'est vert », dans tous les mondes, sans trop accentuer). L'anneau vert
+  passait derrière la maison, le cadre rouge se confondait avec le toit du marché. Son choix
+  après trois dessins : la case est ÉTEINTE tant qu'elle n'a pas son rayon, elle S'ALLUME quand
+  elle l'a (couleurs vives, vitres dorées, lueur chaude) ; une pastille ✓ ou ✕ paraît 2,2 s au
+  coin du toit puis s'efface (« c'est pas joli quand ça reste ») ; au mauvais rayon la maison
+  fait non. Plus de cadre ni d'anneau. À la cérémonie : aucune pastille, tout s'éteint puis
+  chaque case s'allume à l'arrivée de son rayon. L'état se lit à la clarté et à la forme, pas à
+  la couleur (daltoniens). « Animations : non » : la pastille paraît et s'en va, rien ne bouge.
+  `eteindre`, `allumer`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
 - (à compléter à chaque session)

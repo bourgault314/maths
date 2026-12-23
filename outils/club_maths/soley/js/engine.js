@@ -1096,6 +1096,10 @@ function startCelebration(sim){
     plan[sg.id]={sg,ln,len,arrival,nodeTime,start,dur,end:start+dur};
   });
 
+  /* Toutes les cases sont éteintes dès le début de la cérémonie ; chacune s'allume quand
+     SON rayon arrive (Gwenael, 23/12/2026). */
+  bd.querySelectorAll('[data-target]').forEach(t=>t.classList.remove('tlit'));
+
   /* D’abord, la solution complète s’immobilise : c’est le petit temps de respiration
      demandé avant que la lumière ne reparte des soleils. */
   plan.forEach(({ln})=>{
@@ -1148,15 +1152,9 @@ function startCelebration(sim){
       });
     });
 
-    bd.querySelectorAll('[data-target]').forEach(t=>{
-      t.classList.remove('tlit');
-      t.querySelector('.glowring')?.style.setProperty('opacity','0');
-    });
     plan.filter(p=>p.sg.targetIndex>=0).forEach(p=>{
       celebTimers.push(setTimeout(()=>{
-        const target=bd.querySelector(`[data-target="${p.sg.targetIndex}"]`);
-        target?.classList.add('tlit');
-        target?.querySelector('.glowring')?.style.removeProperty('opacity');
+        bd.querySelector(`[data-target="${p.sg.targetIndex}"]`)?.classList.add('tlit');
       },p.end*1000));
     });
   },pause*1000));

@@ -767,7 +767,7 @@ function porteSVG(t){
    le MÊME cadre : mur 8–92 × 47–93, et la fraction sur la même PLAQUE CLAIRE et unie
    (règle de lisibilité du 18/12) ; seuls le toit, les couleurs et les ouvertures sur
    les côtés changent. Une écriture large (0,25, 50 %…) efface portes et fenêtres. */
-function caseMonde(monde,lit,bad,ouvre){
+function caseMonde(monde,lit,ouvre){
   const cl=(a,b)=>lit?b:a;
   /* morceaux communs */
   const planches=(c,op)=>{let q='';for(let y=52;y<=90;y+=5)q+=`<line x1="9" y1="${y}" x2="91" y2="${y}" stroke="${c}" stroke-opacity="${op}" stroke-width="1"/>`;return q;};
@@ -781,7 +781,6 @@ function caseMonde(monde,lit,bad,ouvre){
   const plaque=(trait)=>ouvre?`<rect class="plaque" x="28.5" y="47.5" width="43" height="49" rx="3.5" fill="${cl('#fff7ea','#fffdf6')}" stroke="${trait}" stroke-width="1.8"/>`
     :`<rect class="plaque" x="12" y="50" width="76" height="42" rx="3.5" fill="${cl('#fff7ea','#fffdf6')}" stroke="${trait}" stroke-width="1.8"/>`;
   const sol=c=>`<rect x="5" y="93" width="90" height="4" rx="1" fill="${c}"/>`;
-  const rouge=bad?`<rect x="8" y="47" width="84" height="46" fill="none" stroke="#ff5d4a" stroke-width="5"/>`:'';
   /* lambrequins : festons sous l'avant-toit */
   const lambrequins=(x1,x2,y,c,trait)=>{let q='';for(let x=x1;x<x2-0.1;x+=6)q+=`<path d="M${x} ${y} h6 v2.4 q-1.5 3 -3 3 q-1.5 0 -3 -3 Z" fill="${c}" stroke="${trait}" stroke-width=".8"/>`;return q;};
   let s='';
@@ -795,7 +794,7 @@ function caseMonde(monde,lit,bad,ouvre){
       `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.18)+
       lambrequins(6,94,40,'#ffffff',T)+
       (ouvre?porte(12,58,14,35,'#2f9fc0','#1d5f74')+vitre(76,58,10,16,'#1d5f74')+volets(76,58,10,16,'#2f9fc0','#1d5f74'):'')+
-      sol('#c9b08a')+plaque(T)+rouge;
+      sol('#c9b08a')+plaque(T);
   }else if(monde==='canne'){
     /* petite case des champs : murs jaunes, bandeau vert à losanges, toit à quatre pans
        gris foncé, volets verts (photos de cases jaune et vert, Hell-Bourg/Saint-André) */
@@ -807,7 +806,7 @@ function caseMonde(monde,lit,bad,ouvre){
     for(let x=16;x<=84;x+=17)s+=`<path d="M${x} 38.6 l6 3.4 l-6 3.4 l-6 -3.4 Z" fill="none" stroke="#f3d23c" stroke-width="1.3"/>`;
     s+=(ouvre?`<rect x="11" y="56" width="15" height="37" fill="${V}" stroke="#1f5f30" stroke-width="1.8"/><path d="M13 60 h11 M13 66 h11 M13 72 h11" stroke="#1f5f30" stroke-width="1"/>`+
       vitre(76,56,11,17,'#1f5f30')+volets(76,56,11,17,V,'#1f5f30'):'')+
-      sol('#8d7a52')+plaque(T)+rouge;
+      sol('#8d7a52')+plaque(T);
   }else if(monde==='volcan'){
     /* case des Hauts (Plaine des Cafres) : bois peint bleu nuit et blanc, toit de tôle
        rouge à deux pans, cheminée de tôle — il fait frais là-haut */
@@ -820,7 +819,7 @@ function caseMonde(monde,lit,bad,ouvre){
     for(let x=14;x<=86;x+=6)s+=`<line x1="${x}" y1="43" x2="${x}" y2="92" stroke="${T}" stroke-opacity=".35" stroke-width="1"/>`;
     s+=`<rect x="8" y="42" width="84" height="3" fill="#f2f2ee"/>`+
       (ouvre?porte(12,57,14,36,'#f2f2ee','#8a939b')+vitre(75,57,12,15,'#f2f2ee'):'')+
-      sol('#5b4a3a')+plaque(T)+rouge;
+      sol('#5b4a3a')+plaque(T);
   }else if(monde==='soleils'){
     /* villa de Saint-Denis (rue de Paris) : blanche, toit gris à quatre pans, varangue à
        colonnes fines, barreau de fer forgé devant */
@@ -836,7 +835,7 @@ function caseMonde(monde,lit,bad,ouvre){
       `<rect x="5" y="87" width="90" height="6" fill="none"/>`;
     for(let x=8;x<=92;x+=4)if(x<28||x>72||!ouvre)s+=`<line x1="${x}" y1="86" x2="${x}" y2="93" stroke="#2d3238" stroke-width="1.2"/>`;
     s+=`<line x1="6" y1="86" x2="${ouvre?28:94}" y2="86" stroke="#2d3238" stroke-width="1.6"/>`+(ouvre?`<line x1="72" y1="86" x2="94" y2="86" stroke="#2d3238" stroke-width="1.6"/>`:'')+
-      sol('#a5a29b')+plaque(T)+rouge;
+      sol('#a5a29b')+plaque(T);
   }else if(monde==='marche'){
     /* boutik sinwa (boutique chinoise) : façade turquoise, toit de tôle rouge, enseigne,
        grands battants de bois ouverts, cageot de fruits devant */
@@ -850,7 +849,7 @@ function caseMonde(monde,lit,bad,ouvre){
         `<rect x="10" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/><rect x="83" y="49" width="7" height="44" fill="#a0703f" stroke="#5a3a1e" stroke-width="1.2"/>`+
         `<rect x="14" y="83" width="12" height="9" fill="#c79a5b" stroke="#6b4a26" stroke-width="1.2"/><circle cx="17" cy="82" r="2.4" fill="#f39c12"/><circle cx="22" cy="81.5" r="2.4" fill="#e74c3c"/><circle cx="19.5" cy="79" r="2.2" fill="#f1c40f"/>`
         :'')+
-      sol('#7d6f63')+plaque(T)+rouge;
+      sol('#7d6f63')+plaque(T);
   }else if(monde==='tunnels'){
     /* case du Sud sauvage (Saint-Philippe, Sainte-Rose) : tôle crème, toit de tôle bleu
        ciel à quatre pans, volets rouges à planches en Z */
@@ -862,7 +861,7 @@ function caseMonde(monde,lit,bad,ouvre){
     for(let x=12;x<=88;x+=4)s+=`<line x1="${x}" y1="41" x2="${x}" y2="92" stroke="${T}" stroke-opacity=".2" stroke-width="1"/>`;
     s+=(ouvre?`<rect x="12" y="57" width="14" height="36" fill="#c7372f" stroke="#7a1d18" stroke-width="1.8"/><path d="M12 61 H26 M12 88 H26 M13 88 L25 61" fill="none" stroke="#7a1d18" stroke-width="1.4"/>`+
       vitre(76,57,10,16,'#7a1d18')+volets(76,57,10,16,'#c7372f','#7a1d18',true):'')+
-      sol('#2e2a2c')+plaque(T)+rouge;
+      sol('#2e2a2c')+plaque(T);
   }else if(monde==='mafate'){
     /* case d'îlet de Mafate : petite case de tôle verte, toit rouge à deux pans
        (comme les cases de la carte). Pas de panneau solaire : règle de SOLEY.md. */
@@ -871,7 +870,7 @@ function caseMonde(monde,lit,bad,ouvre){
       `<path d="M50 12 L50 40" stroke="#7a1e25" stroke-opacity=".3" stroke-width="1.3"/>`+
       `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.25)+
       (ouvre?porte(12,58,14,35,'#fff6dc','#7a6a4a')+vitre(75,58,12,15,'#fff6dc'):'')+
-      sol('#6b5a45')+plaque(T)+rouge;
+      sol('#6b5a45')+plaque(T);
   }else return '';
   return `<g class="casemonde cm-${monde}">${s}</g>`;
 }
@@ -879,20 +878,56 @@ function caseMonde(monde,lit,bad,ouvre){
    professeur en accepte davantage ; au-delà de F, la 7e affichait « undefined »
    (audit Codex 18/12) */
 const LETTRES_CASES='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-function targetSVG(t,stat,label='',index='',monde=''){
+/* LA CASE DIT SI LE RAYON EST BON (23/12/2026, demande de Gwenael : « je sais pas comment
+   on peut faire qu'on voit mieux qu'un rayon est refusé », sans que ce soit trop accentué).
+   Son choix, après trois dessins : la case reste ÉTEINTE tant qu'elle n'a pas SON rayon et
+   s'ALLUME quand elle l'a. Une petite pastille (✓ ou ✕) paraît au coin du toit puis
+   s'efface : « c'est pas joli quand ça reste sur l'écran ». Au mauvais rayon, la maison
+   fait non, comme le vaisseau de l'original. Ni cadre ni anneau. L'état durable se lit à
+   la clarté, la pastille à sa forme : jamais à la seule couleur (élèves daltoniens). */
+const versHex=n=>Math.round(n).toString(16).padStart(2,'0');
+function eteindre(svg){
+  return svg.replace(/<[^>]+>/g,b=>{
+    const k=/class="(plaque|murclair)"/.test(b)?.24:.46;   /* la fraction garde un fond clair */
+    return b.replace(/#([0-9a-f]{6})/gi,(_,h)=>'#'+[0x16,0x1a,0x30].map((n,i)=>
+      versHex(parseInt(h.slice(2*i,2*i+2),16)*(1-k)+n*k)).join(''));
+  });
+}
+/* vitres et intérieur de la boutique : la lumière est arrivée dans la maison */
+const allumer=svg=>svg.replace(/fill="#(5f7480|5b7381)"/g,'fill="#ffd257"').replace(/fill="#3b2a1e"/g,'fill="#f0b040"');
+const signeSVG=(ok,retard)=>`<g class="signe"${retard} pointer-events="none"><circle cx="17" cy="19" r="17" fill="${ok?'#168a52':'#d8352a'}" stroke="#ffffff" stroke-width="3"/>`+
+  `<path d="${ok?'M9 19.5 L14.5 25.5 L25 13':'M11 13 L23 25 M23 13 L11 25'}" fill="none" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+/* La pastille ne paraît que si la réponse d'une case CHANGE. Le plateau se redessine à
+   chaque geste : l'âge de la pastille est repris (retard négatif), elle ne recommence pas.
+   Jamais à la victoire : la cérémonie se raconte par les seules maisons qui s'allument. */
+const SIGNE_MS=2200;               /* la même durée que l'animation .signe (soley.css) */
+let signesVus=null;                /* remis à null par openLevel */
+function signesCases(sim){
+  const avant=signesVus, t=Date.now();
+  signesVus=sim.stats.map((st,i)=>{
+    const cle=st.st+(st.got?st.got.join('/'):''), v=avant&&avant[i];
+    return v&&v.cle===cle?v:{cle,t};
+  });
+  return sim.stats.map((st,i)=>{
+    const age=Math.max(0,t-signesVus[i].t);
+    return sim.win||st.st==='none'||age>=SIGNE_MS?null:{ok:st.st==='ok',age};
+  });
+}
+function targetSVG(t,stat,label='',index='',monde='',signe=null){
   const px=t.x*CS,py=t.y*CS;
-  const lit=stat&&stat.st==='ok', bad=stat&&(stat.st==='wrong'||stat.st==='multi');
+  const lit=!!stat&&stat.st==='ok';
   const txt=t.disp||fstr(t.need);
-  const anneau=lit?`<circle class="glowring" cx="50" cy="55" r="46" fill="none" stroke="#39d98a" stroke-width="5" opacity=".8"/>`:'';
   const badge=label?`<circle cx="80" cy="20" r="17" fill="#101a33" stroke="#ffc94d" stroke-width="3"/><text x="80" y="28.5" text-anchor="middle" font-size="24" font-weight="900" fill="#fff3c4">${label}</text>`:'';
-  const mur=`<rect x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="${bad?'#ff5d4a':'#8a6b4a'}" stroke-width="${bad?5:3}"/>`;
   /* Une écriture large (0,25 ; 0,5 ; 25 %…) prend toute la largeur du mur : la case
      garde alors sa façade sans porte ni fenêtre, pour que rien ne passe sous les chiffres.
      Une case à entrée orientée (palissade) n'a pas non plus de porte de façade : la seule
      entrée qui se lit est le côté ouvert de la palissade (contre-avis du 18/12). */
   const lib=txt.replace(/ /g,'\u202f'), ouvre=t.porte===undefined&&(/^\d+\/\d+$/.test(txt)||Math.min(34,64/largeurEm(lib))*largeurEm(lib)<=44);
+  /* le dessin de la case, dans ses couleurs du jour (lit=false) ou éclaircies (lit=true) */
+  const dessin=lit=>{
   let habit;
   if(monde==='foret'){
+    const mur=`<rect class="murclair" x="14" y="46" width="72" height="50" rx="5" fill="${lit?'#fff4dd':'#f0e3cd'}" stroke="#8a6b4a" stroke-width="3"/>`;
     const bois=lit?'#a3703f':'#7a5230', toit=lit?'#8a5f39':'#6b4a2c';
     let bard='';
     for(let k=1;k<=3;k++){const yy=18+k*7.5, dx=(yy-12)*0.9;
@@ -901,7 +936,7 @@ function targetSVG(t,stat,label='',index='',monde=''){
       `<rect x="82" y="42" width="8" height="54" rx="2" fill="${bois}" stroke="#3b2a17" stroke-width="2"/>`+mur+
       `<polygon points="4,44 28,10 72,10 96,44" fill="${toit}" stroke="#3b2a17" stroke-width="3" stroke-linejoin="round"/>`+
       bard+`<line x1="28" y1="10" x2="72" y2="10" stroke="#4a3220" stroke-width="3" stroke-linecap="round"/>`;
-  }else if(!(habit=caseMonde(monde,lit,bad,ouvre))){
+  }else if(!(habit=caseMonde(monde,lit,ouvre))){
     /* CASE ROSE « VILLA SOLEDAD » (18/12/2026, choix de Gwenael). L'ancienne case au toit
        en pointe sur un mur étroit « faisait phallique » ; Gwenael a choisi de s'inspirer
        de la maison rose bien connue du centre de Cilaos (photo envoyée par lui) : façade
@@ -935,8 +970,16 @@ function targetSVG(t,stat,label='',index='',monde=''){
          et les planches roses ne passent plus derrière les chiffres. */
       (ouvre?`<rect class="plaque" x="28.5" y="47.5" width="43" height="49" rx="3.5" fill="${lit?'#fffdf6':'#fff7ea'}" stroke="${T}" stroke-width="1.8"/>`
             :`<rect class="plaque" x="12" y="50" width="76" height="42" rx="3.5" fill="${lit?'#fffdf6':'#fff7ea'}" stroke="${T}" stroke-width="1.8"/>`)+
-      (bad?`<rect x="8" y="47" width="84" height="46" fill="none" stroke="#ff5d4a" stroke-width="5"/>`:'')+`</g>`;
+      `</g>`;
   }
+  return habit;};
+  /* ÉTEINTE OU ALLUMÉE (23/12/2026, demande de Gwenael ; voir signesCases). Sans `stat`
+     (icônes des ateliers), la case garde ses couleurs ordinaires. Une case servie porte
+     ses DEUX dessins : la victoire (engine.js) l'éteint puis la rallume en ne touchant
+     qu'à la classe `tlit`, c'est la feuille de style qui montre l'un ou l'autre. */
+  const habit=!stat?dessin(false):
+    `<g class="nuit">${eteindre(dessin(false))}</g>`+(lit?`<g class="jour">${allumer(dessin(true))}</g>`:'');
+  const lueur=lit?`<g class="jour lueur" fill="#ffd257"><circle cx="50" cy="54" r="66" opacity=".12"/><circle cx="50" cy="54" r="58" opacity=".2"/><circle cx="50" cy="54" r="51" opacity=".36"/></g>`:'';
   /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
      (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
   const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
@@ -949,8 +992,9 @@ function targetSVG(t,stat,label='',index='',monde=''){
       `<text x="50" y="${large?94:95}" font-size="${fs}">${m[2]}</text></g>`;}
   else{const aff=lib.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); const fs=Math.round(Math.min(34,64/largeurEm(lib))*10)/10;
     corps=`<text class="tneed" x="50" y="${(71+fs*0.36).toFixed(1)}" font-size="${fs}">${aff}</text>`;}
+  const agite=signe&&!signe.ok, retard=signe?` style="animation-delay:-${signe.age}ms"`:'';
   return `<g transform="translate(${px},${py})" class="${lit?'tlit':''}" data-target="${index}">
-    ${anneau}${sable}${porteSVG(t)}${habit}${corps}${badge}
+    ${lueur}${sable}${porteSVG(t)}<g class="maison${agite?' non':''}"${agite?retard:''}>${habit}${corps}</g>${badge}${signe?signeSVG(signe.ok,retard):''}
   </g>`;
 }
 function sunSVG(sun){
@@ -1072,7 +1116,8 @@ function redraw(){
     s+=beamLblSVG(sg.id,lx,ly,sg.val);
   });
   L.suns.forEach(sun=>{s+=sunSVG(sun);});
-  L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats.find(st=>st.i===i),L.targets.length>1?LETTRES_CASES[i]:'',i,L.w);});
+  const signes=signesCases(sim);
+  L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats[i],L.targets.length>1?LETTRES_CASES[i]:'',i,L.w,signes[i]);});
   bd.insertAdjacentHTML('beforeend',s);
 
   /* HUD */

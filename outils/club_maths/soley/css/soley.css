@@ -586,8 +586,18 @@
      (revue Codex 18/12 : 0,4 à 1 px à 6 % d'opacité, on ne voyait pas où poser) */
   .gridline{stroke:#cfe8ff;stroke-opacity:.2;stroke-width:1px;vector-effect:non-scaling-stroke;}
   .tneed{font-weight:800;fill:#3b2a17;text-anchor:middle;}
-  .tlit .glowring{animation:pulse 1.2s ease-in-out infinite;}
-  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  /* Case éteinte / allumée, et pastille passagère ✓ ✕ (render.js, signesCases) */
+  .jour{opacity:0;}
+  .tlit .jour{opacity:1;transition:opacity .3s ease-out;}   /* s'allume en douceur, s'éteint d'un coup */
+  .signe{opacity:0;transform-box:fill-box;transform-origin:center;animation:signe 2.2s ease-out both;}
+  @keyframes signe{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1.15)}14%,82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+  @keyframes signe-fixe{0%,99%{opacity:1}100%{opacity:0}}
+  .maison.non{transform-box:view-box;transform-origin:50px 93px;animation:maison-non .7s ease-in-out both;}
+  @keyframes maison-non{0%,100%{transform:rotate(0)}14%,50%{transform:rotate(-5deg)}32%,68%{transform:rotate(5deg)}84%{transform:rotate(-2deg)}}
+  /* « Animations : non » ou préférence du système : la pastille paraît et s'en va, sans mouvement */
+  .sans-anim .signe{animation-name:signe-fixe;}
+  .sans-anim .maison.non{animation:none;}
+  .sans-anim .tlit .jour{transition:none;}
   .shake{animation:shk .3s;}
   @keyframes shk{25%{transform:translateX(3px)}75%{transform:translateX(-3px)}}
   footer{margin-top:16px;font-size:11px;color:#ffffff99;text-align:center;line-height:1.55;}
@@ -597,6 +607,7 @@
   .site-footer button{border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;text-underline-offset:2px;}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition:none !important;}
+    #board .signe{animation-name:signe-fixe;animation-duration:2.2s !important;}
   }
 
 /* sortie du plein écran hors du jeu (17/12/2026) */
