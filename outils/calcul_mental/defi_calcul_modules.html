@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-13">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-13">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-20">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-20">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -394,15 +394,15 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-13"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-13"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-13"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-13"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-13"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-13"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-13"></script>
-  <script src="./defi_calcul_types.js?v=20261223-13"></script>
-  <script src="./defi_calcul_animations.js?v=20261223-13"></script>
+  <script src="./defi_calcul_core.js?v=20261223-20"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-20"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-20"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-20"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-20"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-20"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-20"></script>
+  <script src="./defi_calcul_types.js?v=20261223-20"></script>
+  <script src="./defi_calcul_animations.js?v=20261223-20"></script>
   <script>
     (() => {
       "use strict";
@@ -1233,6 +1233,7 @@
           sync.dirty = true;
           sync.maj = Date.now();
           sauverSync();
+          if (nonGarde) renderRepere();
         }
         envoyerParcours();
       }
@@ -1308,13 +1309,14 @@
         // rien n'est encore parti (on ne promet pas « plus tard »), gris = le
         // code ne vaut plus rien et l'élève doit en demander un nouveau.
         repere.classList.toggle("detache", sync.detache);
-        repere.classList.toggle("hors-ligne", !sync.detache && suiviHorsLigne);
+        const pasGarde = nonGarde && (sync.dirty || suiviHorsLigne);
+        repere.classList.toggle("hors-ligne", !sync.detache && (suiviHorsLigne || pasGarde));
         let texte;
         // En-tête commun (31/10/2026), comme Défi tables : « Suivi par ton
         // professeur » devient « Suivi » — la ligne est courte, le mot reste.
         if (sync.detache) texte = "Ton code ne marche plus · demande le nouveau à ton professeur";
         else if (erreurDefinitive) texte = "Suivi · impossible d’envoyer ce travail";
-        else if (suiviHorsLigne && nonGarde) texte = "Suivi · travail pas gardé : laisse la page ouverte";
+        else if (pasGarde) texte = "Suivi · travail pas gardé : laisse la page ouverte";
         else if (suiviHorsLigne) texte = "Suivi · travail gardé ici, pas encore envoyé";
         else texte = `Suivi${qui}${ou}`;
         // « Suivi », le prénom, la classe, chacun dans son morceau insécable :
@@ -1322,7 +1324,7 @@
         // « Suivi · Léa · 6e B »).
         const morceaux = document.createElement("span");
         morceaux.className = "repere-texte";
-        if (!sync.detache && !erreurDefinitive && !suiviHorsLigne && (qui || ou)) {
+        if (!sync.detache && !erreurDefinitive && !suiviHorsLigne && !pasGarde && (qui || ou)) {
           const suivi = document.createElement("span");
           suivi.className = "morceau";
           suivi.textContent = "Suivi";
@@ -1389,6 +1391,7 @@
       // même bascule que quitterSuivi, dans l'autre sens — la case de ce code,
       // son état d'envoi, et rien de l'état d'avant.
       function adopterCode(code) {
+        changementsDEleve += 1;
         codeSuivi = code;
         oublierEvaluation(code);
         noterDernierGeste(Date.now());
@@ -1451,6 +1454,7 @@
         envoyerAvantDeFermer();
         // (L'activité s'arrête avec son élève : une minuterie en route ne finit
         // plus sa série dans la case du suivant — relecture de Codex, 23/12.)
+        changementsDEleve += 1;
         arreterActivite();
         state.serie = null;
         state.seance = null;
@@ -1478,6 +1482,8 @@
         renderRepere();
         renderGarde();
         renderParcours();
+        // (Aucun bouton de l'élève d'avant ne reste à l'écran.)
+        versAccueil();
         try { window.location.assign(SUIVI_URL + "/?oublier=1"); } catch (_) {}
       }
 
@@ -5958,6 +5964,10 @@
         if (!state.serie || !recu || !parcours) return;
         if ((Number(recu.epoque) || 0) > (Number(parcours.epoque) || 0)) state.serie.perimee = true;
       }
+      // Ce que le livre du cours regarde avant de rendre un calcul : l'élève et
+      // le parcours sont-ils encore les mêmes ? (Relecture de Codex, 23/12.)
+      let changementsDEleve = 0;
+      const epoqueDuParcours = () => (parcours && Number(parcours.epoque)) || 0;
 
       function arreterActivite() {
         state.running = false;
@@ -7596,10 +7606,11 @@
         if (suivi.change) parcours = suivi.parcours;
       }
       const tousReussis = cle => { const marques = marquesDe(cle); return TYPES.typesDe(cle).every(type => TYPES.marqueDe(marques[type.n]) === "ok"); };
-      // Les ✓ faits sur deux appareils : réunis, la leçon est faite.
+      // Les types finis dans J'apprends sur deux appareils : réunis, la leçon est
+      // faite (le moteur vérifie que chacun vient bien de J'apprends).
       function reunirLecon(id, n) {
         if (!TYPES || !tousReussis(cleDe(id, n))) return false;
-        const suivi = PARCOURS.noterLeconFaite(parcours, {module: id, niveau: Number(n)}, {aujourdhui: jourCourant()});
+        const suivi = PARCOURS.noterLeconFaite(parcours, {module: id, niveau: Number(n), types: TYPES.typesDe(cleDe(id, n)).length}, {aujourdhui: jourCourant()});
         if (suivi.change) parcours = suivi.parcours;
         return suivi.change;
       }
@@ -7636,7 +7647,7 @@
         if (serie.perimee) return;
         const cle = cleDe(serie.module, serie.niveau);
         verserTempsActif();
-        poserMarques(cle, {[serie.type.n]: marque});
+        poserMarques(cle, {[serie.type.n]: marque === "ok" ? "appris" : marque});
         const tous = tousReussis(cle);
         const suivi = PARCOURS.appliquerSerie(parcours, {
           module: serie.module, niveau: serie.niveau, genre: "apprends", types: marque === "revoir" ? "arret" : tous ? "faits" : "encore",
@@ -7833,7 +7844,7 @@
         }
         const jouerBoulier = () => {
           if (boulierMontre) boulierMontre.detruire();
-          boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true}));
+          boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true, droite: avecDroite(perles)}));
         };
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", jouerBoulier)] : []), japBouton(bouton, "primary", action)]);
         if (perles) jouerBoulier();
@@ -7894,8 +7905,15 @@
         const enCours = state.serie && state.serie.points ? state.serie : null;
         const id = module || (enCours || japEcran).module, n = niveau || (enCours || japEcran).niveau;
         const avant = $("jap").contains(document.activeElement) || !enCours;
+        const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
         const retour = enCours
-          ? () => { japEcran = null; state.serie = enCours; state.running = true; show("play"); reposerQuestion(enCours); }
+          ? () => {
+            // (Un autre élève, ou la remise à zéro du professeur, pendant qu'il
+            // lisait : ce calcul est à l'ancien parcours, il ne reprend pas.)
+            if (changementsDEleve !== lecture.eleve) { versAccueil(); return; }
+            if (epoqueDuParcours() !== lecture.epoque) { ouvrirTypes(id, n); return; }
+            japEcran = null; state.serie = enCours; state.running = true; show("play"); reposerQuestion(enCours);
+          }
           : () => ouvrirTypes(id, n);
         const boutons = finDeSeance ? [japBouton("Continuer", "primary", finDeSeance)] : fin
           ? [japBouton("La liste", "secondary", () => ouvrirTypes(id, n)), japBouton("Je tente", "primary", () => lancerTentative(id, n))]
@@ -8246,6 +8264,9 @@
       // modules lot 5 : le carré de 100 à colorier (D1), le tableau à jetons
       // et sa réserve (D4) ; modules lot 6 : les bandes du site sur la droite
       // graduée (F2, F5, F6, F8).
+      // Le boulier reporte chaque geste sur une droite, au-dessus. Le double
+      // (lot 3a) : les rangées suffisent, pas de droite.
+      const avecDroite = manip => manip.outil === "perles" && !manip.rangees;
       function creerManip(zone, options) {
         if (options.outil === "glisse") return AIDES.glisseNombres(zone, options);
         if (options.outil === "toucher") return AIDES.toucherCalcul(zone, options);
@@ -8286,8 +8307,7 @@
           // Le boulier reporte chaque geste sur une droite, au-dessus (lot
           // « relier ») ; le glisse-nombres a déjà son tableau.
           const options = Object.assign({}, apprends.manipule, {
-            // Le double (lot 3a) : les rangées suffisent, pas de droite.
-            droite: !glisse && !apprends.manipule.rangees,
+            droite: avecDroite(apprends.manipule),
             surFini() {
               carte.classList.add("est-finie");
               state.waitingForContinue = true;
@@ -9739,6 +9759,7 @@
           // pas la réponse ; sous lui, seulement ce qu'il reste à faire.
           const options = Object.assign({}, manipulation, {
             sansReponse: true,
+            droite: Boolean(serie.points) && avecDroite(manipulation),
             surFini() {
               carte.classList.add("est-finie");
               ajusterEchelle();
@@ -11646,7 +11667,7 @@
         const options = optionsDeBilan();
         // Le temps actif d'abord : c'est sur lui que la séance décide si elle
         // continue (lot G1).
-        verserTempsActif();
+        const duTemps = verserTempsActif();
         const justes = serie.reponses.filter(reponse => reponse.juste).length;
         const sur = estEntrainement(serie) ? `${justes} juste${justes > 1 ? "s" : ""} sur ${pluriel(serie.reponses.length, "calcul")}` : `${justes} sur ${serie.total}`;
         let suivi;
@@ -11686,7 +11707,8 @@
           }
           else if (estEntrainement(serie)) suivi.verdict = PARCOURS.verdictEntrainement(serie.reponses, serie.regles || reglesEntrainement(serie));
         }
-        if (serie.genre !== "tente") sauverParcours();
+        // (« Je tente » : déjà rangé ; la dernière seconde, si elle compte.)
+        if (serie.genre !== "tente" || duTemps) sauverParcours();
         noterGagnees(suivi.evenements);
         const gagnees = MODE_PROF ? [] : (suivi.ceintures || []);
         noterCeintures(gagnees);

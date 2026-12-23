@@ -5,7 +5,10 @@
 //  - « Se déconnecter » arrête l'activité : rien dans la case du suivant ;
 //  - le livre, à la dernière réponse d'une séance, laisse la fin de séance ;
 //  - sans mémoire et sans réseau, la page ne promet pas « gardé ici » ;
-//  - un calcul fini après l'aide n'est pas noté « sans aide ».
+//  - un calcul fini après l'aide n'est pas noté « sans aide » ;
+//  - le livre ne rend pas un calcul d'avant une remise à zéro ou d'un autre élève ;
+//  - des suites d'actions au hasard sur deux appareils : rien de perdu, rien
+//    d'inventé (SUITES=50 pour en jouer plus).
 //
 //   node tests/defi-calcul-lot-correctif-codex-2312-ecrans.cjs
 //   Safari : NAVIGATEUR=webkit node tests/defi-calcul-lot-correctif-codex-2312-ecrans.cjs
@@ -29,7 +32,7 @@ function servir() {
     if (!f.startsWith(RACINE) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
     let corps = fs.readFileSync(f);
     if (f.endsWith("defi_calcul_modules.html")) {
-      corps = un(String(corps), "      function renderQuestion() {", "      window.__r = {etat: () => state, parcours: () => parcours, types: (a, b) => ouvrirTypes(a, b), tente: (a, b) => lancerTentative(a, b)};\n      function renderQuestion() {");
+      corps = un(String(corps), "      function renderQuestion() {", "      window.__r = {etat: () => state, parcours: () => parcours, types: (a, b) => ouvrirTypes(a, b), tente: (a, b) => lancerTentative(a, b), envoyer: () => sauverParcours()};\n      function renderQuestion() {");
       corps = un(corps, "enSeance() && suivi.finie ? renderFinDeSeance", "enSeance() && (window.__FIN || suivi.finie) ? renderFinDeSeance");
     }
     r.writeHead(200, {"Content-Type": TYPES[path.extname(f)] || "application/octet-stream"});
@@ -40,12 +43,11 @@ function servir() {
 
 const pause = async (p, ms) => { await p.clock.runFor(ms); await p.waitForTimeout(20); };
 
-async function ouvrir(nav, base, sansTypes = false) {
+async function ouvrir(nav, base, sansTypes = false, serveur = {parcours: null, revision: 0, coupe: false}) {
   const ctx = await nav.newContext({viewport: {width: 390, height: 664}, deviceScaleFactor: 1, timezoneId: "Indian/Reunion"});
   const p = await ctx.newPage();
-  const serveur = {parcours: null, revision: 0, coupe: false};
   await p.clock.install({time: new Date("2026-12-15T09:00:00+04:00")});
-  await p.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} });
+  await p.addInitScript(() => { try { sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); } catch (e) {} });
   await p.route(/^https:/, async r => {
     // (« Se déconnecter » part vers l’espace élève : la page reste là, pour la lire.)
     if (r.request().isNavigationRequest()) return r.fulfill({status: 204});
@@ -54,6 +56,10 @@ async function ouvrir(nav, base, sansTypes = false) {
     const ok = d => r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(d)});
     if (r.request().url().endsWith("/api/eleve.php")) return ok({ok: true, prenom: "Léa", classe: "405", applis: [], reglages: {}});
     if (c.lire) return ok({ok: true, existe: Boolean(serveur.parcours), parcours: serveur.parcours, revision: serveur.revision});
+    // (Comme le vrai serveur : une révision dépassée est refusée, et rendue.)
+    if (c.parcours && serveur.parcours && c.base_revision !== serveur.revision) {
+      return r.fulfill({status: 409, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify({ok: false, conflit: true, parcours: serveur.parcours, revision: serveur.revision})});
+    }
     if (c.parcours) { serveur.parcours = c.parcours; serveur.revision += 1; }
     return ok({ok: true, revision: serveur.revision});
   });
@@ -61,10 +67,13 @@ async function ouvrir(nav, base, sansTypes = false) {
   p.erreurs = [];
   p.on("pageerror", e => p.erreurs.push(e.message));
   await p.goto(base + PAGE);
-  for (let i = 0; i < 100 && !(await p.evaluate(() => /minutes|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""))); i += 1) await pause(p, 100);
+  await prete(p);
   await p.clock.pauseAt(new Date("2026-12-15T09:05:00+04:00"));
   await pause(p, 300);
   return {ctx, p, serveur};
+}
+async function prete(p) {
+  for (let i = 0; i < 100 && !(await p.evaluate(() => /minutes|Continuer|Encore/.test((document.getElementById("carte-continuer") || {}).textContent || ""))); i += 1) await pause(p, 100);
 }
 
 // Répondre au calcul affiché ; l'horloge ne bouge pas.
@@ -97,11 +106,18 @@ async function finirType(p) {
   assert.fail("le type ne finit pas");
 }
 // « Je tente », tout juste, jusqu'au dernier calcul (à faire).
-async function jusquALaDerniere(p, [id, n]) {
+async function jusquALaDerniere(p, [id, n], justes = true) {
   await p.evaluate(([a, b]) => window.__r.tente(a, b), [id, n]);
   await pause(p, 500);
-  for (let i = 0; i < 20 && await p.evaluate(() => { const s = window.__r.etat().serie; return s.index + 1 < s.questions.length; }); i += 1) { await repondre(p); await pause(p, 1500); }
+  for (let i = 0; i < 20 && await p.evaluate(() => { const s = window.__r.etat().serie; return s.index + 1 < s.questions.length; }); i += 1) { await repondre(p, justes || i === 0); await pause(p, 1500); }
 }
+// Le professeur remet l'élève à zéro.
+function remettreAZero(serveur) {
+  const epoque = ((serveur.parcours && serveur.parcours.epoque) || 0) + 1;
+  serveur.parcours = JSON.parse(JSON.stringify(Object.assign(P.creerParcours(), {epoque})));
+  serveur.revision += 1;
+}
+const lireParcours = p => p.evaluate(() => window.__r.parcours());
 // Ce que l'appareil garde (toutes les cases), et ce que la page tient.
 const gardees = p => p.evaluate(() => Object.keys(localStorage).filter(k => k.includes("progression-")).map(k => [k, JSON.parse(localStorage.getItem(k))]));
 const marques = (parcours, [id, n]) => P.marquesDe(parcours, id, n);
@@ -165,13 +181,46 @@ const CAS = {
     await pause(p, 500);
     assert.equal(await p.evaluate(() => document.body.classList.contains("jap-jeu")), false, "pas de cours par-dessus la fin de séance");
   },
-  "ni mémoire ni réseau : la page le dit": async ({p, serveur}) => {
+  "le livre ouvert pendant une remise à zéro : l'ancien calcul ne revient pas": async ({p, serveur}) => {
+    await sansAide(p, ["A1", 1]);
+    await repondre(p);
+    await pause(p, 1500);
+    remettreAZero(serveur);
+    await p.evaluate(() => window.__r.envoyer());
+    await p.locator("#bouton-lecon").click();
+    await pause(p, 3000);
+    assert.equal((await lireParcours(p)).epoque, 1, "le parcours neuf est arrivé");
+    await p.locator("#jap .jap-bas .primary").click();
+    await pause(p, 500);
+    assert.equal(await p.evaluate(() => Boolean(window.__r.etat().serie)), false, "l'ancien calcul ne reprend pas");
+    assert.equal(await p.locator("#jap .jap-type").first().isVisible(), true, "la liste des types");
+    assert.deepEqual(marques(await lireParcours(p), ["A1", 1]), [null, null, null, null]);
+  },
+  "« Se déconnecter » pendant le livre : aucun bouton ne ramène au calcul": async ({p}) => {
+    await sansAide(p, ETOILE);
+    await p.locator("#bouton-lecon").click();
+    await pause(p, 300);
+    const retour = await p.locator("#jap .jap-bas .primary").elementHandle();
+    await p.evaluate(() => document.querySelector("#suivi-repere .sortie").click());
+    await pause(p, 300);
+    assert.equal(await retour.isVisible(), false, "le bouton n'est plus à l'écran");
+    await retour.evaluate(b => b.click());
+    await pause(p, 300);
+    assert.equal(await p.evaluate(() => Boolean(window.__r.etat().running || window.__r.etat().serie)), false, "et il ne relance rien");
+  },
+  "ni mémoire ni réseau : la page le dit tout de suite, jusqu'à ce que le travail soit envoyé": async ({p, serveur}) => {
+    const repere = () => p.evaluate(() => document.getElementById("suivi-repere").textContent);
     serveur.coupe = true;
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("plein"); }; });
     await sansAide(p, ETOILE);
     await finirType(p);
+    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
     await pause(p, 8000);
-    assert.match(await p.evaluate(() => document.getElementById("suivi-repere").textContent), /travail pas gardé : laisse la page ouverte/);
+    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/);
+    serveur.coupe = false;
+    for (let i = 0; i < 20; i += 1) await pause(p, 5000);
+    assert.doesNotMatch(await repere(), /pas gardé/, "envoyé : plus rien à craindre");
+    assert.equal(marques(serveur.parcours, ETOILE).filter(m => m === "ok").length, 1);
   },
   "un calcul fini après l'aide n'est pas noté « sans aide »": async ({p}) => {
     await sansAide(p, ETOILE);
@@ -187,6 +236,95 @@ const CAS = {
   }
 };
 
+// Une suite au hasard : deux appareils du même élève, un seul serveur. Ce que
+// la page a montré à l'élève (✓, étoile) doit être là à la fin, partout ; et
+// aucun ✓ sans le travail qui le donne. Une remise à zéro efface tout ce qui
+// est d'avant, et rien d'autre.
+async function auHasard(nav, base, graine) {
+  let g = graine * 2654435761 % 4294967296;
+  const tirer = n => { g = (Math.imul(g ^ (g >>> 15), 2246822519) + 0x6D2B79F5) >>> 0; return ((g ^ (g >>> 13)) >>> 0) % n; };
+  const options = {aujourdhui: "2026-12-10", carte: require(path.join(RACINE, "outils/calcul_mental/defi_calcul_core.js")).carte()};
+  const depart = [1, 2].reduce((p, niveau) => P.appliquerTentative(p, {module: "A1", niveau, reponses: Array.from({length: 12}, () => ({juste: true, ms: 2000}))}, options).parcours, P.creerParcours());
+  const serveur = {parcours: JSON.parse(JSON.stringify(depart)), revision: 1, coupe: false};
+  const pages = [await ouvrir(nav, base, false, serveur), await ouvrir(nav, base, false, serveur)];
+  const ETOILES = [["A1", 1], ["A1", 3], ["A1", 4]];
+  const suite = [], montres = [], faits = [];
+  const epoque = async p => (await lireParcours(p)).epoque || 0;
+  const retenir = async (p, [id, n]) => {
+    const parcours = await lireParcours(p);
+    marques(parcours, [id, n]).forEach((m, t) => { if (m) montres.push({epoque: parcours.epoque || 0, id, n, t, m}); });
+    if (parcours.modules[id] && parcours.modules[id].b[n - 1]) montres.push({epoque: parcours.epoque || 0, id, n, etoile: true});
+  };
+  try {
+    for (let k = 0; k < 9; k += 1) {
+      const i = tirer(2), {p} = pages[i], cle = ETOILES[tirer(3)], action = tirer(9);
+      // (Une remise à zéro d'avant peut arriver pendant qu'il ouvre le type :
+      // le calcul, commencé ensuite, est au parcours neuf.)
+      const travail = async quoi => faits.push({epoque: await epoque(p), cle: cle.join("-"), quoi});
+      if (action < 2) {
+        suite.push(`${i} finit un type de ${cle.join("-")}`);
+        const boutons = await p.evaluate(([a, b]) => { window.__r.types(a, b); return document.querySelectorAll("#jap .jap-type").length; }, cle);
+        await sansAide(p, cle, tirer(boutons));
+        await travail("ok");
+        await finirType(p);
+        await retenir(p, cle);
+        if (tirer(2)) await p.locator("#game-menu").click();
+      } else if (action === 2) {
+        suite.push(`${i} ouvre ${cle.join("-")} et quitte`);
+        await sansAide(p, cle);
+        await p.locator("#game-menu").click();
+      } else if (action < 5) {
+        const justes = action === 3;
+        suite.push(`${i} ${justes ? "gagne" : "rate"} ${cle.join("-")}`);
+        await jusquALaDerniere(p, cle, justes);
+        await travail("ok"); await travail("revoir");
+        await repondre(p, justes);
+        await retenir(p, cle);
+      } else if (action === 5) {
+        const zero = tirer(2);
+        suite.push(`${i} ouvre le livre dans ${cle.join("-")}${zero ? ", remise à zéro" : ""}`);
+        await sansAide(p, cle);
+        const avant = await epoque(p);
+        await p.evaluate(() => window.__r.envoyer());
+        if (zero) remettreAZero(serveur);
+        await p.locator("#bouton-lecon").click();
+        await pause(p, 3000);
+        await p.locator("#jap .jap-bas .primary").click();
+        await pause(p, 300);
+        if (await p.evaluate(() => Boolean(window.__r.etat().serie))) { assert.equal(await epoque(p), avant, "un calcul d'avant la remise à zéro"); await travail("ok"); await finirType(p); await retenir(p, cle); }
+      } else if (action === 6) {
+        suite.push(`${i} se déconnecte dans ${cle.join("-")} puis revient`);
+        await sansAide(p, cle);
+        if (tirer(2)) await p.locator("#bouton-lecon").click();
+        else { await travail("ok"); await finirType(p); await retenir(p, cle); }
+        await p.evaluate(() => document.querySelector("#suivi-repere .sortie").click());
+        await pause(p, 3000);
+        assert.deepEqual(marques(await lireParcours(p), cle), [null, null, null, null], "rien chez le visiteur");
+        await p.goto(base + PAGE);
+        await prete(p);
+      } else if (action === 7) { suite.push("remise à zéro"); remettreAZero(serveur); }
+      else { suite.push(`${i} recharge`); await p.goto(base + PAGE); await prete(p); }
+      await pause(p, tirer(2) ? 200 : 5000);
+    }
+    for (const {p} of [pages[0], pages[1], pages[0]]) { await p.goto(base + PAGE); await prete(p); await pause(p, 5000); }
+    const [a, b] = [await lireParcours(pages[0].p), await lireParcours(pages[1].p)];
+    for (const parcours of [a, b, serveur.parcours]) {
+      const ici = parcours.epoque || 0;
+      for (const vu of montres.filter(v => v.epoque === ici)) {
+        if (vu.etoile) assert.ok(parcours.modules[vu.id].b[vu.n - 1] > 0, `étoile perdue ${vu.id}-${vu.n}`);
+        else assert.ok(marques(parcours, [vu.id, vu.n])[vu.t], `✓ perdu ${vu.id}-${vu.n} type ${vu.t + 1}`);
+      }
+      for (const cle of ETOILES) marques(parcours, cle).forEach((m, t) => {
+        if (m) assert.ok(faits.some(f => f.epoque === ici && f.cle === cle.join("-") && f.quoi === m), `✓ inventé ${cle.join("-")} type ${t + 1}`);
+        const vus = montres.filter(v => v.epoque === ici && v.id === cle[0] && v.n === cle[1] && v.t === t);
+        if (vus.length && vus.every(v => v.m === "ok")) assert.equal(m, "ok", `✓ perdu ${cle.join("-")} type ${t + 1}`);
+      });
+    }
+    assert.deepEqual(pages.flatMap(({p}) => p.erreurs), []);
+  } catch (e) { e.message = `suite ${graine} : ${suite.join(" ; ")}\n${e.message}`; throw e; }
+  finally { for (const {ctx} of pages) await ctx.close(); }
+}
+
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
@@ -198,6 +336,11 @@ const CAS = {
     try { await jouer(page); assert.deepEqual(page.p.erreurs, []); console.log("ok     " + nom); }
     catch (e) { rates += 1; console.log("ÉCHEC  " + nom + "\n       " + page.p.erreurs.concat(String(e.message)).join("\n").split("\n").slice(0, 6).join("\n       ")); if (process.env.SORTIE) await page.p.screenshot({path: path.join(process.env.SORTIE, rates + ".png")}); }
     await page.ctx.close();
+  }
+  const [premiere, combien] = [Number(process.env.PREMIERE || 1), Number(process.env.SUITES || 4)];
+  if (!process.env.SEULEMENT || process.env.SEULEMENT === "hasard") for (let graine = premiere; graine < premiere + combien; graine += 1) {
+    try { await auHasard(nav, base, graine); console.log("ok     au hasard, deux appareils, suite " + graine); }
+    catch (e) { rates += 1; console.log("ÉCHEC  au hasard\n       " + String(e.message).split("\n").slice(0, 8).join("\n       ")); }
   }
   await nav.close();
   serveur.close();

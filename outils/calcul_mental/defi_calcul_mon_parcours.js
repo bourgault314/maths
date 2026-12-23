@@ -1633,26 +1633,42 @@
   }
 
   // Les marques des types (version 34) : une étoile a de 1 à 4 types de
-  // calculs (defi_calcul_types.js, numérotés à partir de 1). Pour chacun, un
-  // compteur qui ne fait que monter : 0, jamais fait ; impair, réussi ;
-  // pair, à revoir. Deux appareils se réunissent alors sans date : le plus
-  // grand des deux, type par type. Les quatre compteurs d'une étoile
-  // tiennent dans un seul nombre, en base 32 (0 à 1 048 575).
-  // Au-dessus, le TOUR (relecture de Codex du 23/12) : il monte quand l'étoile
-  // est perdue (ses marques d'avant ne valent plus) et quand un compteur
-  // arrive au bout (31 : les quatre repartent de 1 ou 2, mêmes marques). À la
-  // réunion, le tour le plus haut l'emporte ; au même tour, le plus grand
-  // compteur, type par type — quel que soit l'appareil qui a gagné l'étoile.
-  const MARQUES = Object.freeze({types: 4, base: 32, tour: 32 ** 4, tours: 63, max: 32 ** 4 * 64 - 1, ok: "ok", revoir: "revoir"});
-  const tourDesMarques = nombre => Math.floor(nombre / MARQUES.tour);
-  const tourSuivant = nombre => Math.min(MARQUES.tours, tourDesMarques(nombre) + 1) * MARQUES.tour;
+  // calculs (defi_calcul_types.js, numérotés à partir de 1). La règle entière
+  // (écrite après deux relectures de Codex, 23/12/2026) :
+  //
+  //  1. CE QUI EST GARDÉ, dans un seul nombre par étoile : quatre compteurs
+  //     de 0 à 999, un par type, qui ne font que monter, et au-dessus le
+  //     nombre de fois où l'étoile a été perdue. 2 004 001 se lit : perdue
+  //     jamais ; type 1 à 1, type 2 à 4, type 3 à 2.
+  //  2. CE QUE DIT UN COMPTEUR : 0, jamais fait ; sinon son reste par 3 —
+  //     1 : ✓ par « Je tente » ; 2 : ✓ par « J'apprends » ; 0 : à revoir.
+  //  3. QUI LE CHANGE : un type fini dans « J'apprends » (✓ appris, ou à
+  //     revoir), un « Je tente » compté ou arrêté (✓, ou à revoir). Le
+  //     compteur monte au prochain nombre qui dit la nouvelle marque ; la
+  //     même marque ne le bouge pas, et « Je tente » ne retire pas « appris ».
+  //     Rien d'autre ne bouge : ni la boîte, ni la date de retour.
+  //  4. CE QUI ANNULE TOUT : l'étoile perdue (les quatre à 0, le nombre de
+  //     pertes monte) et la remise à zéro (l'époque du parcours).
+  //  5. DEUX COPIES : la plus grande des deux, type par type, chacun à part.
+  //     Une copie qui a vu moins de pertes n'a plus de marques à donner.
+  //     (Faits en même temps depuis la même copie : « à revoir » l'emporte
+  //     sur ✓, et ✓ appris sur ✓ par « Je tente ».)
+  //  6. UNE PAGE D'AVANT (version 33) ne connaît pas les marques, mais compte
+  //     les pertes dans `pe` (3 au plus) : le nombre de pertes d'ici n'est
+  //     jamais au-dessous, et une perte notée là-bas les annule aussi.
+  const MARQUES = Object.freeze({types: 4, base: 1000, pertes: 999, max: 10 ** 15 - 1, ok: "ok", revoir: "revoir", appris: "appris"});
+  const RESTES = Object.freeze({ok: 1, appris: 2, revoir: 0});
+  const UNE_PERTE = MARQUES.base ** MARQUES.types;
+  const pertesDe = nombre => Math.floor(nombre / UNE_PERTE);
   const compteursDe = nombre => Array.from({length: MARQUES.types}, (_, t) => Math.floor(nombre / MARQUES.base ** t) % MARQUES.base);
-  const nombreDe = compteurs => compteurs.reduce((somme, c, t) => somme + c * MARQUES.base ** t, 0);
-  const lireMarque = compteur => (!compteur ? null : compteur % 2 ? MARQUES.ok : MARQUES.revoir);
+  const nombreDe = (pertes, compteurs) => compteurs.reduce((somme, c, t) => somme + c * MARQUES.base ** t, Math.min(MARQUES.pertes, pertes) * UNE_PERTE);
+  const lireMarque = compteur => (!compteur ? null : compteur % 3 ? MARQUES.ok : MARQUES.revoir);
+  const estAppris = compteur => compteur % 3 === RESTES.appris;
   function compteurMarque(compteur, marque) {
-    if (lireMarque(compteur) === marque) return compteur;
-    const suivant = !compteur && marque === MARQUES.revoir ? 2 : compteur + 1;
-    return suivant < MARQUES.base ? suivant : MARQUES.base - 2;
+    if (lireMarque(compteur) === marque || (marque === MARQUES.appris && estAppris(compteur))) return compteur;
+    const suivant = compteur + ((RESTES[marque] - compteur % 3 + 3) % 3 || 3);
+    // (Au bout, après des centaines de changements : la marque reste juste.)
+    return suivant < MARQUES.base ? suivant : suivant - 3;
   }
   // Les marques d'une étoile : quatre places (type 1 à 4), "ok", "revoir" ou
   // null (jamais fait).
@@ -1776,7 +1792,7 @@
     ligne.ar = normaliserListe(brut.ar, k, ARRETS_MAX * 3 + REPRISE.seul);
     ligne.g = normaliserListe(brut.g, k, SEUILS.compteur);
     ligne.w = normaliserListe(brut.w, k, W_MAX);
-    ligne.m = normaliserListe(brut.m, k, MARQUES.max);
+    ligne.m = normaliserListe(brut.m, k, MARQUES.max).map((nombre, i) => (pertesDe(nombre) < ligne.pe[i] ? nombreDe(ligne.pe[i], []) : nombre));
     ligne.d = normaliserDates(brut.d, k);
     ligne.s = normaliserDates(brut.s, k);
     const echeances = Array.isArray(brut.e) ? brut.e : [];
@@ -1790,7 +1806,7 @@
       // gagnait à compteur égal, et l'étoile partait).
       if (entier(boites[i], 0, SEUILS.revision.boites, -1) < 0) {
         ligne.x[i] = 0; ligne.ar[i] = 0; ligne.r[i] = 0; ligne.g[i] = 0;
-        ligne.w[i] = 0; ligne.m[i] = 0;
+        ligne.w[i] = 0; ligne.m[i] = nombreDe(ligne.pe[i], []);
       }
       if (ligne.b[i]) {
         // Gagnée : une échéance (abîmée ou absente : le jour de la
@@ -3797,7 +3813,7 @@
     ligne.q[index] = null;
     ligne.pe[index] = Math.min(SEUILS.retour.perdues, ligne.pe[index] + 1);
     // Ses types sont à refaire : les marques d'avant ne valent plus.
-    ligne.m[index] = tourSuivant(ligne.m[index]);
+    ligne.m[index] = nombreDe(pertesDe(ligne.m[index]) + 1, []);
     poserW(ligne, index, aujourdhui, RANG.perdue);
     marquer(id, ligne, index);
   }
@@ -3828,21 +3844,15 @@
   //    (« entraine » et « rattrape », les anciens noms, sont lus « encore ».)
   // Une erreur ne fait JAMAIS rien perdre ici.
   // Les types réussis ou à revoir d'une étoile (`marques` : {1: "ok", 3:
-  // "revoir"}), à la fin d'un type de J'apprends ou d'un « Je tente ». Rien
+  // "revoir"} ; "appris" : le ✓ d'un type fini dans J'apprends), à la fin d'un
+  // type de J'apprends ou d'un « Je tente ». Rien
   // d'autre ne bouge : ni la boîte, ni les essais, ni le journal.
   function appliquerMarques(parcours, {module: id, niveau, marques} = {}, {aujourdhui = jourLocal()} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const n = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? entier(niveau, 1, NIVEAUX[id], 0) : 0;
     if (!n || !marques || typeof marques !== "object") return refus(copie, "inconnue");
     const avant = (copie.modules[id] && copie.modules[id].m[n - 1]) || 0;
-    const poser = liste => liste.map((c, t) => {
-      const marque = marques[t + 1];
-      return marque === MARQUES.ok || marque === MARQUES.revoir ? compteurMarque(c, marque) : c;
-    });
-    const anciens = compteursDe(avant);
-    const auBout = poser(anciens).some((c, t) => c < anciens[t]) && tourDesMarques(avant) < MARQUES.tours;
-    const apres = auBout ? tourSuivant(avant) + nombreDe(poser(anciens.map(c => (!c ? 0 : c % 2 ? 1 : 2))))
-      : tourDesMarques(avant) * MARQUES.tour + nombreDe(poser(anciens));
+    const apres = nombreDe(pertesDe(avant), compteursDe(avant).map((c, t) => (Object.prototype.hasOwnProperty.call(RESTES, marques[t + 1]) ? compteurMarque(c, marques[t + 1]) : c)));
     if (apres === avant) return {parcours: copie, change: false};
     // (Le compteur `g` ne bouge pas : il est la carte du paquet de retours ;
     // un cran de plus faisait revenir l'étoile gagnée dès le lendemain —
@@ -3957,15 +3967,18 @@
     return copie;
   }
 
-  // Tous les types ont leur ✓, chacun fait sur un appareil : aucun des deux
-  // n'a pu dire « la leçon est faite ». La page le dit ici quand elle les voit
-  // réunis (relecture de Codex du 23/12). Rien si la leçon n'a jamais été
+  // Tous les types (`types` : combien) finis dans J'apprends, chacun sur un
+  // appareil : aucun des deux n'a pu dire « la leçon est faite ». La page le
+  // dit ici quand elle les voit réunis (relectures de Codex du 23/12). Un ✓
+  // gagné par « Je tente » ne compte pas. Rien si la leçon n'a jamais été
   // ouverte, si l'étoile est gagnée ou si c'est déjà noté.
-  function noterLeconFaite(parcours, {module, niveau} = {}, {aujourdhui = jourLocal()} = {}) {
+  function noterLeconFaite(parcours, {module, niveau, types} = {}, {aujourdhui = jourLocal()} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const index = Object.prototype.hasOwnProperty.call(NIVEAUX, module) ? entier(niveau, 1, NIVEAUX[module], 0) - 1 : -1;
     const avant = index >= 0 ? ligneDe(copie, module) : null;
-    if (!avant || avant.b[index] || !avant.a[index] || repriseDe(avant, index) === REPRISE.seul) return {parcours: copie, change: false};
+    const combien = entier(types, 1, MARQUES.types, 0);
+    if (!avant || !combien || avant.b[index] || !avant.a[index] || repriseDe(avant, index) === REPRISE.seul
+      || !compteursDe(avant.m[index]).slice(0, combien).every(estAppris)) return {parcours: copie, change: false};
     poserLeconFaite(module, ligneAChanger(copie, module, aujourdhui), index);
     return {parcours: copie, change: true};
   }
@@ -5427,14 +5440,13 @@
     return undefined;
   }
 
-  // Les marques des types : le tour le plus haut (une étoile perdue ne
-  // retrouve pas ses marques d'avant par une vieille copie) ; au même tour,
-  // le plus grand compteur, type par type.
+  // Les marques des types (règle 5) : la copie qui a vu le plus de pertes ; à
+  // pertes égales, le plus grand compteur, type par type.
   function fusionnerMarques(a, b, i) {
-    const [ta, tb] = [tourDesMarques(a.m[i]), tourDesMarques(b.m[i])];
-    if (ta !== tb) return (ta > tb ? a : b).m[i];
+    const [pa, pb] = [pertesDe(a.m[i]), pertesDe(b.m[i])];
+    if (pa !== pb) return (pa > pb ? a : b).m[i];
     const autres = compteursDe(b.m[i]);
-    return ta * MARQUES.tour + nombreDe(compteursDe(a.m[i]).map((c, t) => Math.max(c, autres[t])));
+    return nombreDe(pa, compteursDe(a.m[i]).map((c, t) => Math.max(c, autres[t])));
   }
 
   function fusionnerModule(id, a, b) {

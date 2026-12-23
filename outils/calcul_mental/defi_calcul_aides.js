@@ -383,7 +383,8 @@
         depart, boulier: true,
         sauts: gestes.map((val, i) => (i < faits ? {val} : {val, cache: true})),
         caches: gestes.map((_, i) => i + 1).filter(i => i > faits),
-        acquis: faits ? [faits] : []
+        // (À l'élève de répondre : le dernier nombre est une case vide.)
+        ...(sansReponse && faits === gestes.length ? {inconnues: [faits]} : {acquis: faits ? [faits] : []})
       });
     }
 
@@ -8075,7 +8076,7 @@
     TROIS_DROITES.forEach(([sorte, nom], i) => {
       const y = y0 + i * ecart;
       const pas = sorte === "fraction" ? 1 / (o.grad || o.d) : 0.1;
-      s += `<text x="${nomADroite ? droite + 22 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
+      s += `<text x="${nomADroite ? droite + 22 : o.v < 1.35 ? 4 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
       const n = Math.round(2 / pas);

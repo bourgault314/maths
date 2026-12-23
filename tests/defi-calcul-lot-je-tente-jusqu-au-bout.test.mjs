@@ -31,6 +31,6 @@ test("la page : plus d'arrêt au 2e faux ; « J'arrête » avant d'avoir manqué
   assert.match(corps("arreterTentative"), /!serie\.reponses\.length\) \{ quitterSerie\(\); return; \}/, "aucune réponse : la carte");
   const fin = corps("finish");
   const arret = fin.indexOf('serie.genre === "tente" && serie.arretee && !tentativeManquee(serie)');
-  assert.ok(arret > 0 && arret < fin.indexOf("compterTentative(serie)"), "arrêtée sans être manquée : rien n'est compté");
+  assert.ok(arret > 0 && arret < fin.indexOf("rangerTentative(serie)"), "arrêtée sans être manquée : rien n'est compté");
   assert.ok(arret > fin.indexOf("pagePlusAncienne()"), "une page ancienne le dit d'abord");
 });
