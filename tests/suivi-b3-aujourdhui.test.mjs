@@ -189,16 +189,18 @@ const SEULE = "#ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden])))
 
 test("sans carte à montrer, la zone du bloc ne prend aucune place ; « Ma semaine » devient la tête de la page (variante C)", () => {
   assert.match(style, /\n {2}\.jour-zone:not\(:has\(> \.jour-carte:not\(\[hidden\]\)\)\) \{ display: none; \}\n/, "la zone : ni hauteur ni marge");
-  assert.match(page, /<\/section>\n {4}(<!--(?:(?!-->)[^])*-->\n {4})?<div class="jour-zone" id="jour-zone">/, "la zone suit « Ma semaine » : la règle « + » en dépend");
-  assert.match(style, /\n {2}\.semaine:not\(\[hidden\]\) \+ \.jour-zone \{ margin-top: 76px; \}/, "la place de l'arc");
+  assert.match(page, /<\/section>\n {4}<\/div>\n {4}<section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>/, "« Ma semaine » suit la zone : la règle « + » en dépend");
+  assert.match(style, /#ecran-espace > \.semaine \{[^}]*background: #fff;[^}]*border-radius: 28px;[^}]*\}/);
   // Une « Ma semaine » cachée (l'élève n'a rien fait) le reste.
   assert.match(style, /#ecran-espace > \.semaine\[hidden\] \{ display: none; \}/);
   assert.match(lire("_serveur/public/suivi.css"), /\n\[hidden\] \{ display: none !important; \}\n/);
 });
 
-test("« Ma semaine » sans le bloc : les activités laissent la place de l'arc, au téléphone comme à l'ordinateur", () => {
-  const regle = ".semaine:not([hidden]) + .jour-zone:not(:has(> .jour-carte:not([hidden]))) ~ #applis { margin-top: ";
-  assert.equal(style.split(regle).length, 3, "une fois au téléphone, une fois à l'ordinateur");
+test("« Ma semaine » seule, sur ordinateur : toute la largeur, coupelles de 54 px ; jamais sans le bloc caché", () => {
+  const grand = blocDepuis(style, style.indexOf("  @media (min-width: 900px) {\n    main.etroit:has(#ecran-espace"));
+  assert.ok(grand.includes(`${SEULE}:not([hidden]) { grid-column: 1 / -1; }`), "toute la largeur");
+  assert.ok(grand.includes(`${SEULE} .semaine-jours { --rond: 54px; --entre: 18px; }`), "en plus grand");
+  assert.equal(style.split("--rond: 54px").length, 2, "nulle part ailleurs");
   assert.doesNotMatch(page, /matchMedia/, "rien ne saute au redimensionnement");
 });
 

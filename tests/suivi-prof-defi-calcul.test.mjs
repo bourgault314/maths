@@ -219,7 +219,7 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
   const carte = CALCUL_CORE.carte();
   const gagner = (p, cles) => cles.reduce((q, k) => { const [m, n] = k.split("-"); const r = CALCUL.appliquerTentative(q, {module: m, niveau: Number(n), reponses: SIX}, {aujourdhui: JOUR, carte}); return r.refuse ? q : r.parcours; }, p);
   let p = CALCUL.creerParcours();
-  assert.equal(jauge.lecteur(CALCUL, p), null, "aucune étoile : pas de jauge (une barre vide ressemble à un reproche)");
+  assert.deepEqual(jauge.lecteur(CALCUL, p), {neuve: true, portee: 0}, "aucune étoile : la ceinture blanche du départ, sans compte (Gwenaël, 23/12/2026)");
   // (Lot K1b : le premier étage est le CP, 14 étoiles, la ceinture blanche-jaune ; le suivant, le CE1, la jaune.)
   p = gagner(p, carte.ordre.slice(0, 1));
   // (Lot V2 : le CP a 20 étoiles ; lot CP « Jusqu'à 20 » : 21 — six étoiles font le premier quart.)

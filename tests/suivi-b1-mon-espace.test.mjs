@@ -67,7 +67,7 @@ test("Nunito est servie par le suivi : copie exacte du site, préchargée, et ri
 test("la question « C'est toujours toi ? » ne change pas de police ; l'écran du code est en Nunito depuis le lot E", () => {
   const regles = style.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]*\{[^{}]*Nunito[^{}]*\}/g).map(r => r.trim());
   const selecteurs = regles.filter(r => !r.startsWith("@font-face")).map(r => r.slice(0, r.indexOf("{")));
-  assert.deepEqual(selecteurs.map(s => s.trim()), ["body:not(.sur-code) .entete, #ecran-espace, #ecran-cours", "#ecran-code"]);
+  assert.deepEqual(selecteurs.map(s => s.trim()), ["#ecran-espace, #ecran-cours", "#ecran-code"]);
   assert.doesNotMatch(style, /\.garde[^{]*\{[^}]*Nunito/);
   // L'écran du code garde son HTML (logo, titre, phrase, six cases).
   const code = page.slice(page.indexOf('<section id="ecran-code">'), page.indexOf('<section id="ecran-espace"'));
@@ -170,7 +170,7 @@ test("« Aujourd'hui » sans Défi tables : la première activité de la classe 
 
 test("« Aujourd'hui » : la séance en direct et l'évaluation passent devant ; même hauteur dans tous les états", () => {
   assert.match(style, /\.jour-zone > a:not\(\[hidden\]\) ~ \.jour-carte \{ display: none; \}/);
-  const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<ul id="applis"'));
+  const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<section class="semaine"'));
   const ordre = ['id="direct-lien"', 'id="evaluation-lien"', 'id="jour"'].map(x => zone.indexOf(x));
   assert.ok(ordre[0] > 0 && ordre[1] > ordre[0] && ordre[2] > ordre[1], "les deux cartes-liens AVANT la carte de la journée");
   assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;[\s\S]*?@media \(max-width: 359px\) \{[^@]*\.jour-carte \{ min-height: 226px; \}/,
@@ -300,18 +300,18 @@ test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et s
 
 // Menu du 23/12/2026 : sept coupelles, sans trait entre elles ni anneau autour
 // du jour (« pas de tour en or », Gwenaël) ; aujourd'hui = un point bleu.
-test("Ma semaine : sept places en arc qui tiennent à 320 px ; le même rond vide partout ; aujourd'hui, un petit point", () => {
+test("Ma semaine : sept coupelles qui tiennent à 320 px ; aujourd'hui, un petit point, pas d'anneau", () => {
   assert.doesNotMatch(style, /\.case-jour::before/, "plus de traits");
-  assert.match(style, /\.semaine-jours \.aujourdhui::after \{[^}]*border-radius: 50%;/);
-  const [, rond, marges] = /--rond: min\((\d+)px, calc\(\(100vw - (\d+)px\) \/ 7\)\);/.exec(style).map(Number);
+  assert.match(style, /\.semaine-jours \.aujourdhui::after \{[^}]*background: var\(--action\);/);
+  const [, min, vw, max, rond, marges] = /--entre: clamp\((\d+)px, ([\d.]+)vw, (\d+)px\); --rond: min\((\d+)px, calc\(\(100vw - (\d+)px - 6 \* var\(--entre\)\) \/ 7\)\);/.exec(style).map(Number);
   for (const l of [320, 360, 390, 430, 768]) {
-    const r = Math.min(rond, (l - marges) / 7);
-    assert.ok(7 * r <= l - 32, `${l} px : ça déborde`);
-    assert.ok(r >= 30, `${l} px : des ronds de ${r} px`);
+    const entre = Math.min(max, Math.max(min, l * vw / 100)), r = Math.min(rond, (l - marges - 6 * entre) / 7);
+    assert.ok(7 * r + 6 * entre <= l - marges + .01, `${l} px : ça déborde`);
+    assert.ok(r >= 30, `${l} px : des coupelles de ${r} px`);
   }
   // Retour de Gwenaël (23/12/2026) : un jour passé sans travail et un jour à
-  // venir avaient deux creux différents, « c'est bizarre ».
-  assert.ok(page.includes('if (fait) boite.append(noeudImage("jour-fait", 160, 160));'));
-  assert.doesNotMatch(page, /jour-vide|jour-avenir/, "une seule image : le soleil des jours travaillés");
+  // venir avaient deux creux différents. Une seule coupelle vide désormais.
+  assert.ok(page.includes('boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));'));
+  assert.doesNotMatch(page, /jour-avenir/);
   assert.doesNotMatch(style, /\.avenir/, "rien ne distingue un jour à venir");
 });

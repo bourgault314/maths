@@ -13,7 +13,7 @@ const DOSSIER = "../_serveur/public/images/menu/";
 const noms = html => [...html.matchAll(/src="images\/menu\/([a-z0-9-]+)\.webp\?v=abc"/g)].map(m => m[1]);
 const existe = nom => existsSync(new URL(`${DOSSIER}${nom}.webp`, import.meta.url));
 
-const FONDS = JSON.parse(/const FONDS = (\[[^\]]*\]);/.exec(page)[1]);
+const TEINTES = JSON.parse(/const TEINTES = (\[[^\]]*\]);/.exec(page)[1]);
 
 // Le nombre affiché : l'image de base est à zéro, une bande par chiffre non nul.
 function lu(html) {
@@ -37,13 +37,12 @@ test("chaque image du menu existe, et le dossier n'a rien de trop", () => {
   const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"].map(cle => {
     assert.deepEqual(noms(icone(cle)), [cle]);
     return cle;
-  }).concat("boulier", "direct", "jour-fait", FONDS.map(f => `fond-${f}`), ceintures.map(c => `ceinture-${c}`),
+  }).concat("boulier", "direct", "jour-fait", "jour-vide", ceintures.map(c => `ceinture-${c}`),
     [..."cdu"].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `boulier-${t}${n}`)));
   assert.deepEqual(readdirSync(new URL(DOSSIER, import.meta.url)).sort(), attendues.map(n => `${n}.webp`).sort());
   const taille = n => statSync(new URL(`${DOSSIER}${n}.webp`, import.meta.url)).size;
-  for (const f of FONDS) assert.ok(taille(`fond-${f}`) < 70000, `${f} : ${taille(`fond-${f}`)} octets`);
-  // Un seul décor est chargé, et trois bandes de boulier au plus.
-  const poids = attendues.filter(n => !/^fond-|^boulier-/.test(n)).reduce((t, n) => t + taille(n), 0);
+  // Trois bandes de boulier sont chargées, au plus.
+  const poids = attendues.filter(n => !/^boulier-/.test(n)).reduce((t, n) => t + taille(n), 0);
   assert.ok(poids < 700000, `${poids} octets : le menu doit rester léger sur un téléphone`);
   for (const cle of ["inconnue", "constructor", "__proto__", "<img>"]) assert.match(icone(cle), /^<svg class="icone"/, `${cle} : le dessin par défaut`);
 });
@@ -56,11 +55,30 @@ test("les ceintures de Défi calcul et de Défi conversions ont toutes leur imag
   for (const nom of [...calcul, ...conversions]) assert.ok(ceintures.includes(nom), nom);
 });
 
-test("le décor du ciel change chaque lundi, le même toute la semaine, et tous passent", () => {
-  const {fondDuJour} = new Function(`${morceau("  function jourDeLAppareil(", "  const JOUR_VALIDE")}\n${morceau("  const FONDS = [", "  function poserFond()")}\nreturn {fondDuJour};`)();
+test("la teinte du haut change chaque lundi, la même toute la semaine ; textes lisibles sur chacune", () => {
+  const {teinteDuJour} = new Function(`${morceau("  function jourDeLAppareil(", "  const JOUR_VALIDE")}\n${morceau("  const TEINTES = [", "  const FLECHE =")}\nreturn {teinteDuJour};`)();
   const jours = [...Array(84)].map((_, i) => new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10));
-  const vus = jours.map(fondDuJour);
+  const vus = jours.map(teinteDuJour);
   for (let s = 0; s < 12; s += 1) assert.equal(new Set(vus.slice(7 * s, 7 * s + 7)).size, 1, `du lundi au dimanche : ${jours[7 * s]}`);
   for (let s = 1; s < 12; s += 1) assert.notEqual(vus[7 * s], vus[7 * s - 1], `le lundi ${jours[7 * s]} change`);
-  assert.deepEqual([...new Set(vus)].sort(), [...FONDS].sort());
+  assert.deepEqual([...new Set(vus)].sort(), [...TEINTES].sort());
+  // La première est la couleur par défaut ; chaque autre a sa règle.
+  const couleurs = [...page.matchAll(/--haut: (#[0-9a-f]{6});/g)].map(m => m[1]);
+  assert.equal(couleurs.length, TEINTES.length);
+  TEINTES.slice(1).forEach(nom => assert.ok(page.includes(`[data-teinte="${nom}"] { --haut: `), nom));
+  const charte = readFileSync(new URL("../_serveur/public/suivi.css", import.meta.url), "utf8");
+  const lum = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
+    .reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  // Sur le fond teinté : le prénom, « Se déconnecter » et la classe.
+  const encres = ["blue", "blue-dark"].map(nom => new RegExp(`--${nom}:\\s*(#[0-9a-f]{6})`, "i").exec(charte)[1]);
+  encres.push(/\.identite \.classe \{[^}]*color: (#[0-9a-f]{6});/.exec(page)[1]);
+  for (const encre of encres) {
+    for (const c of couleurs) assert.ok((lum(c) + .05) / (lum(encre) + .05) >= 4.5, `${encre} sur ${c}`);
+  }
+});
+
+test("un élève tout neuf : ceinture blanche pour Défi calcul, le lagon pour Solèy, sans charger leurs moteurs", () => {
+  assert.match(page, /const DEPARTS = \{"defi-calcul": \{neuve: true, portee: 0\}, "soley": \{neuve: true, monde: \{id: "lagon", nom: "Le lagon"\}, soleils: 0\}\};/);
+  assert.match(page, /if \(DEPARTS\[cle\]\) \{ auNeuf\(cle, Object\.assign\(\{\}, DEPARTS\[cle\]\)\); return; \}/);
+  assert.match(page, /if \(n === 0\) \{ ligne\.append\(imageCeinture\("blanche"\)\); return ecrire\("Blanche", "Ceinture "\); \}/);
 });

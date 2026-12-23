@@ -395,9 +395,9 @@ test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; «
   assert.match(fonction("poserSemaine"), /if \(!espace \|\| !espace\.travail\) \{ carte\.hidden = true; return; \}/);
 });
 
-test("la carte « Ma semaine » est dans le ciel, avant les tuiles du haut et les activités, cachée au départ", () => {
+test("la carte « Ma semaine » est entre les tuiles du haut et les activités, cachée au départ", () => {
   const html = page.slice(page.indexOf('<section id="ecran-espace"'), page.indexOf("</main>"));
-  const ordre = ["id=\"semaine\"", "id=\"direct-lien\"", "id=\"evaluation-lien\"", "id=\"jour\"", "id=\"applis\""].map(x => html.indexOf(x));
-  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "Ma semaine, le bloc « Aujourd'hui » (séance en direct, évaluation, la journée), activités");
+  const ordre = ["id=\"direct-lien\"", "id=\"evaluation-lien\"", "id=\"jour\"", "id=\"semaine\"", "id=\"applis\""].map(x => html.indexOf(x));
+  assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "le bloc « Aujourd'hui » (séance en direct, évaluation, la journée), Ma semaine, activités");
   assert.match(html, /<section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>/);
 });

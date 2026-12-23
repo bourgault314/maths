@@ -119,7 +119,6 @@ try {
   h1 { font-weight: 700; }
   /* Le nom de la classe vient du professeur (40 caractères au plus) : au
      téléphone, il passe à la ligne et « Se déconnecter » reste à l'écran. */
-  .entete .droite { flex: 0 1 auto; min-width: 0; }
   #classe { white-space: normal; overflow-wrap: anywhere; }
   #changer { flex: none; }
   .sous-titre { margin: 0 0 22px; color: var(--muted); }
@@ -138,7 +137,6 @@ try {
      l'écran : sur un téléphone, le clavier cache toute la moitié du bas. Une
      fois l'élève entré, son espace retrouve l'en-tête (sa classe, « Se
      déconnecter »). */
-  body.sur-code .entete { display: none; }
   #ecran-code { text-align: center; padding-top: 10px; }
   /* Lot 8 : posée par le script du haut quand l'élève revient avec son code. */
   html.retour #ecran-code { display: none; }
@@ -316,9 +314,8 @@ try {
   @font-face { font-family: "Nunito"; font-style: normal; font-display: swap; font-weight: 200 1000;
     src: url(polices/nunito-latin-ext-wght-normal.woff2?v=<?= htmlspecialchars($versionNunitoExt, ENT_QUOTES) ?>) format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  body:not(.sur-code) .entete, #ecran-espace, #ecran-cours { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  #ecran-espace, #ecran-cours { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --serif: var(--sans); font-family: var(--sans); }
-  body:not(.sur-code) .entete button { font-family: var(--sans); }
   /* Lot E « Arriver » (21/11/2026, choix de Gwenaël, planche E-4) : l'écran
      du code passe en Nunito, comme Mon espace juste derrière — au téléphone
      aussi. Seule la police change au téléphone, pas les tailles. */
@@ -328,48 +325,44 @@ try {
   #ecran-espace h1, #ecran-cours h1 { font-family: var(--sans); font-weight: 900; letter-spacing: -.01em; }
 
   /* ======================================================================
-     Le menu des élèves (« version 3 », choisie par Gwenaël le 23/12/2026) : un
-     ciel en haut, dont le décor change chaque semaine ; Ma semaine en arc dans
-     ce ciel ; la carte « Aujourd'hui » ; puis un grand rond en 3D par
-     activité, posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
+     Le menu des élèves (« version 3 », 23/12/2026), épuré : un fond presque
+     blanc à la teinte légère, qui change chaque lundi ; le prénom ; la carte
+     « Aujourd'hui » et « Ma semaine » ; puis un rond en 3D par activité,
+     posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
   #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
-  /* L'en-tête sans bandeau : le M de maths&go et « Se déconnecter », discrets. */
   body:not(.sur-code) .barre { display: none; }
-  body:not(.sur-code) .entete { position: relative; z-index: 1; width: 100%; max-width: 720px; min-height: 0; margin: 0 auto; padding: 8px 16px 0;
-                                align-items: center; background: none; border: 0; }
-  body:not(.sur-code) .entete img { width: 40px; height: 40px; }
-  body:not(.sur-code) .entete #changer { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 12px;
-    background: none; box-shadow: none; color: var(--blue-dark); font: 700 15px/1 var(--sans); }
-  body:not(.sur-code) .entete #changer svg { display: block; flex: none; }
-  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover span { text-decoration: underline; text-underline-offset: 3px; } }
-  body:not(.sur-code) .entete #changer:focus-visible { box-shadow: var(--focus); }
-  body:not(.sur-code) .pied { padding: 6px 0 22px; background: none; border: 0; }
-  main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 6px; }
+  body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
+  body.sur-code .pied img { display: none; }
+  main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
   #ecran-espace > h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
-  #ecran-espace > .classe { margin: 3px 0 0; text-align: center; font: 700 15px/1.3 var(--sans); color: #0a3f7c; }
 
-  /* --- Le ciel : un dégradé et UN décor en 3D (images/menu/fond-*.webp), des
-     deux côtés du prénom ; il s'éteint dans le fond de la page. Le décor de la
-     semaine est choisi par poserFond. ----------------------------------- */
-  body:has(#ecran-espace:not([hidden])) { background: #f4f8fd; }
-  #ciel { position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 400px; overflow: hidden; pointer-events: none;
-          background: linear-gradient(180deg, #4aa6f6 0, #8fcbfb 38%, #cfe9fd 66%, #f4f8fd 100%); }
-  #ciel img { position: absolute; top: 46px; left: 50%; width: 460px; max-width: none; height: auto; transform: translateX(-50%); }
-  #ecran-espace:not(:has(> .semaine:not([hidden]))) #ciel { height: 250px; }
-  #ciel[data-fond="espace"] { background: linear-gradient(180deg, #101545 0, #252a78 40%, #6f6fc4 70%, #f4f8fd 100%); }
-  body:has(#ecran-espace:not([hidden]) #ciel[data-fond="espace"]) .entete #changer,
-  #ciel[data-fond="espace"] ~ h1, #ciel[data-fond="espace"] ~ .classe, #ciel[data-fond="espace"] ~ .semaine .lettre { color: #fff !important; }
+  /* La classe et « Se déconnecter » sur une seule ligne, sous le prénom : plus
+     rien de perdu dans un coin (retour de Gwenaël, 23/12/2026). */
+  .identite { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 6px; margin: 0; }
+  .identite .classe { margin: 0; font: 700 15px/1.3 var(--sans); color: #43546c; }
+  .identite .classe:not([hidden]) + #changer::before { content: ""; width: 4px; height: 4px; margin-right: 1px; border-radius: 50%; background: currentColor; opacity: .55; }
+  .identite #changer { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 12px;
+    background: none; box-shadow: none; color: var(--action); font: 700 15px/1 var(--sans); }
+  .identite #changer svg { display: block; flex: none; }
+  @media (hover: hover) { .identite #changer:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+  .identite #changer:focus-visible { box-shadow: var(--focus); }
+
+  /* --- Le fond : presque blanc, une teinte légère en haut, qui change chaque
+     lundi (poserTeinte). Aucun décor : « épuré » (Gwenaël, 23/12/2026). ---- */
+  body:has(#ecran-espace:not([hidden])) { --haut: #d3eaff; background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
+  body:has(#ecran-espace:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
+  body:has(#ecran-espace:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
+  body:has(#ecran-espace:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }
 
   /* --- Le bloc « Aujourd'hui » : une seule chose à faire, en grand. Trois
      cartes possibles à la même place (séance en direct, évaluation, la
      journée) ; une seule se voit. Même hauteur dans tous ses états. ------ */
   .jour-zone { margin: 24px 0 14px; }
-  .semaine:not([hidden]) + .jour-zone { margin-top: 76px; }
   .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 204px;
                 padding: 16px 18px 18px; border-radius: 30px; background: #fff; color: var(--encre);
-                text-decoration: none; box-shadow: 0 22px 50px -20px rgba(5, 47, 103, .38); }
+                text-decoration: none; box-shadow: var(--ombre); }
   .jour-zone > a:not([hidden]) ~ .jour-carte { display: none; }
   /* Lot B3 (21/11/2026, choix de Gwenaël : « Aucun ») : quand aucune des trois
      cartes ne se voit (la classe n'a pas de bloc « Aujourd'hui », ou aucune
@@ -414,29 +407,30 @@ try {
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
-  /* --- Ma semaine : la course du soleil. Sept places en arc dans le ciel ;
-     un soleil s'allume chaque jour de travail. Les jours sans travail ont
-     TOUS le même rond vide, passés comme à venir (retour de Gwenaël,
-     23/12/2026) ; aujourd'hui : un petit point sous la lettre. ----------- */
-  #ecran-espace > .semaine { margin: 20px 0 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  /* --- Ma semaine : sept coupelles en porcelaine, une perle verte les jours
+     de travail. Aujourd'hui : la lettre en encre et un petit point bleu
+     (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
+     la même coupelle, passés comme à venir. La même carte avec ou sans le
+     bloc « Aujourd'hui ». ------------------------------------------------ */
+  #ecran-espace > .semaine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
+    margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff; border: 0; border-radius: 28px; box-shadow: var(--ombre); }
   #ecran-espace > .semaine[hidden] { display: none; }
-  #ecran-espace .semaine-ligne { display: block; }
-  #ecran-espace .semaine-jours { --rond: min(40px, calc((100vw - 68px) / 7)); --arc: 46px; display: flex; justify-content: space-between; gap: 0; margin: 0 auto; padding: 0; width: 100%; max-width: 600px; }
-  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; width: var(--rond); }
-  .semaine-jours li:nth-child(3), .semaine-jours li:nth-child(5) { top: calc(var(--arc) * .11); }
-  .semaine-jours li:nth-child(2), .semaine-jours li:nth-child(6) { top: calc(var(--arc) * .44); }
-  .semaine-jours li:nth-child(1), .semaine-jours li:nth-child(7) { top: var(--arc); }
-  #ecran-espace .case-jour { position: relative; display: block; box-sizing: border-box; width: var(--rond); height: var(--rond); aspect-ratio: auto;
-                             border: 2.5px solid #fff; border-radius: 50%; box-shadow: none;
-                             background: linear-gradient(180deg, rgba(63, 134, 201, .42), rgba(255, 255, 255, .4) 45%, rgba(255, 255, 255, .75)); }
-  #ecran-espace .fait .case-jour { border: 0; background: none; box-shadow: 0 0 0 4px rgba(255, 226, 120, .35), 0 0 22px 7px rgba(255, 210, 60, .6); }
-  .case-jour img { display: block; width: 100%; height: 100%; max-width: none; }
-  /* L'image du soleil a un fin bord vide : on la grandit pour toucher sa lueur. */
-  #ecran-espace .fait .case-jour img { transform: scale(1.13); }
-  #ecran-espace .semaine-jours .lettre { color: #0a3568; font-size: 14px; font-weight: 800; line-height: 1; }
-  .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -10px; left: 50%; width: 6px; height: 6px;
-                                      margin-left: -3px; border-radius: 50%; background: currentColor; color: #0a3568; }
-  #ciel[data-fond="espace"] ~ .semaine .aujourdhui::after { color: #fff; }
+  .jour-zone:has(> .jour-carte:not([hidden])) + .semaine:not([hidden]) { margin-top: 0; }
+  #ecran-espace > .semaine h2 { margin: 0; text-align: center; font: 800 17px/1.2 var(--sans); color: var(--encre); }
+  #ecran-espace .semaine-ligne { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 13px; }
+  #ecran-espace .semaine-jours { --entre: clamp(3px, 1.8vw, 8px); --rond: min(42px, calc((100vw - 60px - 6 * var(--entre)) / 7));
+    display: grid; flex: none; grid-template-columns: repeat(7, var(--rond)); gap: 0 var(--entre); margin: 0; padding: 0 0 6px; }
+  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; }
+  #ecran-espace .case-jour { position: relative; display: block; width: var(--rond); height: var(--rond); aspect-ratio: auto;
+                             border: 0; border-radius: 50%; background: none; box-shadow: none; }
+  /* La coupelle occupe 80 % de son image (le reste : son ombre). */
+  .case-jour img { position: absolute; left: -12.5%; top: -12.5%; display: block; width: 125%; height: 125%; max-width: none; }
+  #ecran-espace .semaine-jours .lettre { color: var(--doux); font-size: 12.5px; font-weight: 800; line-height: 1; }
+  #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
+  .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
+                                      margin-left: -2.5px; border-radius: 50%; background: var(--action); }
+  #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
+  #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
 
   /* --- Les portes ------------------------------------------------------ */
   /* Une porte : un grand rond en 3D, son nom et UNE information, posés sur le
@@ -444,7 +438,6 @@ try {
      rangée, est au milieu (« long »). */
   #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; margin: 30px 0 0; }
   #applis > li.long { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
-  .semaine:not([hidden]) + .jour-zone:not(:has(> .jour-carte:not([hidden]))) ~ #applis { margin-top: 84px; }
   .porte { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%;
            padding: 0 0 4px; border-radius: 28px; text-decoration: none; background: none; color: var(--encre); transition: transform .18s ease; }
   @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-3px); } }
@@ -476,23 +469,26 @@ try {
   .porte.fermee .icone { opacity: .5; filter: grayscale(.75); }
   /* --- Grand écran (900 px et plus) : la même page, plus large. --------- */
   @media (min-width: 900px) {
-    body:not(.sur-code) .entete { max-width: 1040px; padding-top: 14px; }
-    main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 2px; }
-    #ciel { height: 500px; }
-    #ecran-espace:not(:has(> .semaine:not([hidden]))) #ciel { height: 420px; }
-    #ciel img { top: auto; bottom: 62px; width: max(1500px, 100%); }
+    main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 30px; }
+    #ecran-espace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 20px; align-items: stretch; }
+    #ecran-espace > h1, #ecran-espace > .identite, #ecran-espace > #applis { grid-column: 1 / -1; }
     #ecran-espace > h1 { font-size: 50px; letter-spacing: -.028em; }
-    #ecran-espace > .classe { margin-top: 4px; font-size: 17px; }
-    #ecran-espace > .semaine { margin-top: 24px; }
-    #ecran-espace .semaine-jours { --rond: 50px; --arc: 62px; }
-    #ecran-espace .semaine-jours .lettre { font-size: 15px; }
-    #ecran-espace > .jour-zone { width: min(660px, 100%); margin: 30px auto 0; }
-    #ecran-espace > .semaine:not([hidden]) + .jour-zone { margin-top: 98px; }
+    .identite .classe, .identite #changer { font-size: 17px; }
+    #ecran-espace > .jour-zone { grid-column: 1; margin: 26px 0 0; display: flex; }
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
+    #ecran-espace > .semaine, #ecran-espace > .jour-zone + .semaine:not([hidden]) { grid-column: 2; margin: 26px 0 0; padding: 20px 18px; gap: 15px; }
+    #ecran-espace > .semaine .semaine-ligne { gap: 15px; }
+    #ecran-espace > .semaine h2 { font-size: 18px; }
+    #ecran-espace .semaine-jours { --rond: 40px; --entre: 6px; }
+    #ecran-espace .semaine-jours .lettre { font-size: 13px; }
+    #ecran-espace > .jour-zone:has(+ .semaine[hidden]) { grid-column: 1 / -1; }
+    /* Ma semaine seule (la classe n'a pas de bloc) : toute la largeur, en plus grand. */
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine:not([hidden]) { grid-column: 1 / -1; }
+    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --rond: 54px; --entre: 18px; }
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
     #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 34px 22px; margin-top: 38px; }
-    .semaine:not([hidden]) + .jour-zone:not(:has(> .jour-carte:not([hidden]))) ~ #applis { margin-top: 110px; }
     #applis > li.long { grid-column: auto; justify-self: stretch; width: auto; }
     .porte .icone { width: min(100%, 222px); filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte .progres { top: 6px; right: calc(50% - min(50%, 105px)); }
@@ -501,7 +497,7 @@ try {
     .porte-ligne { font-size: 16px; min-height: 28px; }
     @media (max-width: 1023px) { #applis[data-portes="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
-    .jour-carte, .jour-carte.fini { min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
                                     grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
     .jour-icone { flex-basis: 112px; width: 112px; height: 112px; margin: -6px 0 -6px -8px; }
     .jour-icone .icone { width: 112px; height: 112px; }
@@ -533,13 +529,6 @@ try {
 </head>
 <body class="sur-code">
 <div class="barre"></div>
-<header class="entete">
-  <img src="favicon.svg?v=<?= substr(md5_file(__DIR__ . '/favicon.svg'), 0, 10) ?>" width="40" height="40" alt="maths&go">
-  <div class="droite" id="entete-droite" hidden>
-    <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
-  </div>
-</header>
-
 <main class="etroit">
   <section id="ecran-code">
     <img class="logo-accueil" src="mathsgo-logo.png" alt="maths&amp;go" width="180" height="84">
@@ -567,16 +556,11 @@ try {
   </section>
 
   <section id="ecran-espace" hidden>
-    <div id="ciel" aria-hidden="true"></div>
     <h1 id="titre">Mon espace</h1>
-    <p class="classe" id="classe" hidden></p>
-    <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
-      <h2 class="a-lire-seul" id="semaine-titre">Ma semaine</h2>
-      <div class="semaine-ligne">
-        <ol class="semaine-jours" id="semaine-jours"></ol>
-        <p class="semaine-compte a-lire-seul" id="semaine-compte"></p>
-      </div>
-    </section>
+    <div class="identite">
+      <span class="classe" id="classe" hidden></span>
+      <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
+    </div>
     <!-- Lot B1 : le bloc « Aujourd'hui ». Trois cartes à la même place ; la
          séance en direct et l'évaluation passent devant tout (règle CSS :
          une carte-lien visible cache la carte de la journée). -->
@@ -598,6 +582,13 @@ try {
         <p class="jour-faits" id="jour-faits" hidden></p>
       </section>
     </div>
+    <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
+      <h2 id="semaine-titre">Ma semaine</h2>
+      <div class="semaine-ligne">
+        <ol class="semaine-jours" id="semaine-jours"></ol>
+        <p class="semaine-compte" id="semaine-compte"></p>
+      </div>
+    </section>
     <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
   </section>
@@ -625,6 +616,7 @@ try {
      déposait sur l'accueil du site. La licence n'est plus rappelée ici :
      l'espace est un service, pas un document ; elle est dite dans infos.php. -->
 <footer class="pied">
+  <img src="favicon.svg?v=<?= substr(md5_file(__DIR__ . '/favicon.svg'), 0, 10) ?>" width="26" height="26" alt="maths&amp;go">
   <a href="infos.php">Infos et confidentialité</a>
 </footer>
 
@@ -864,7 +856,7 @@ try {
   // Tout ce qui est sous la carte devient inerte : ni doigt, ni clavier, ni
   // lecteur d'écran n'y arrivent, et rien n'y bouge.
   function poserInerte(oui) {
-    document.querySelectorAll("header.entete, main, footer.pied").forEach(bloc => { bloc.inert = oui; });
+    document.querySelectorAll("main, footer.pied").forEach(bloc => { bloc.inert = oui; });
   }
 
   const casesGarde = window.MathsGoCodeEnCases.monter($("garde-code"), {nettoyer});
@@ -1024,20 +1016,13 @@ try {
     return `<span class="icone boulier">${image("boulier")}${bandes}</span>`;
   }
 
-  // Le décor du ciel, comme un fond d'écran (idée de Gwenaël, 23/12/2026) : un
-  // par semaine, le même pour toute la classe, dans l'ordre de la liste. Pour
-  // en ajouter un : son image fond-<nom>.webp et son nom ici. Une seule image
-  // est chargée, celle de la semaine.
-  const FONDS = ["montgolfieres", "solides", "espace", "nuages"];
-  function fondDuJour(jour) {
+  // La teinte légère du haut de la page change chaque lundi (idée de Gwenaël,
+  // 23/12/2026), la même pour toute la classe, dans l'ordre de la liste. Pour
+  // en ajouter une : son nom ici et sa couleur dans le style (--haut).
+  const TEINTES = ["ciel", "menthe", "lavande", "peche"];
+  function teinteDuJour(jour) {
     const semaine = Math.floor((Date.parse(`${lundiDeJour(jour)}T00:00:00Z`) / 86400000) / 7);
-    return FONDS[((semaine % FONDS.length) + FONDS.length) % FONDS.length];
-  }
-  function poserFond() {
-    const nom = fondDuJour(jourDeLAppareil());
-    if ($("ciel").dataset.fond === nom) return;
-    $("ciel").dataset.fond = nom;
-    $("ciel").replaceChildren(noeudImage(`fond-${nom}`, 1600, 440));
+    return TEINTES[((semaine % TEINTES.length) + TEINTES.length) % TEINTES.length];
   }
 
   const FLECHE = '<svg class="fleche" width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -1290,14 +1275,15 @@ try {
       // réglé pour l'élève. Rien tant qu'aucune étoile n'est gagnée.
       lecteur: (P, brut, reglages) => {
         const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
-        if (!CORE || typeof P.carteEleve !== "function") return null;
+        if (!brut || !CORE || typeof P.carteEleve !== "function") return null;
         // (Lot K1b : six étages ; le défaut est celui du moteur.)
         const jusqua = typeof P.reglagesDeSeance === "function" ? P.reglagesDeSeance(reglages).palier : P.SEUILS.seance.paliers;
         const carte = P.carteEleve(brut, CORE.carte(), {palier: jusqua});
         // Rien tant qu'aucune étoile n'est gagnée — sauf une ceinture déjà
         // acquise (elle ne se reprend jamais : correctif K1, elle
         // disparaissait de la tuile quand plus aucune étoile n'était tenue).
-        if (!carte.etoiles && !carte.etages.some(e => e.ceinture)) return null;
+        // Pas encore d'étoile : la blanche du départ (Gwenaël, 23/12/2026).
+        if (!carte.etoiles && !carte.etages.some(e => e.ceinture)) return {neuve: true, portee: 0};
         const etage = carte.etages.find(e => e.etage === carte.courant) || carte.etages[0];
         if (!etage) return null;
         const ceinture = CORE.CEINTURES && CORE.CEINTURES[etage.etage];
@@ -1350,7 +1336,7 @@ try {
       global: "MathsGoSoleyParcours",
       lecteur: (P, brut) => {
         const resume = P.resumeTuile(brut);
-        if (!resume || resume.vide || !Number.isInteger(resume.reussis) || resume.reussis < 1) return null;
+        if (!resume || resume.vide || !Number.isInteger(resume.reussis) || resume.reussis < 1) return {neuve: true, monde: {id: "lagon", nom: "Le lagon"}, soleils: 0};
         // (23/12/2026 : le monde où il en est, le plus loin où il a joué.)
         const mondes = P.resumeProf(brut).mondes;
         let rang = -1;
@@ -1648,8 +1634,12 @@ try {
   // « pas de parcours » (une lecture en panne ne montre pas « 0 étoile »), et
   // À PART : son moteur se charge sans retenir les autres jauges ; la jauge
   // arrive par `auNeuf(cle, jauge)` quand elle est prête (relecture Codex).
-  const NEUVES = ["defi-conversions"];
+  // 23/12/2026 : Défi calcul aussi (la ceinture blanche du départ) et Solèy (le
+  // lagon, son premier monde) — sans charger leurs moteurs, rien n'est à lire.
+  const NEUVES = ["defi-conversions", "defi-calcul", "soley"];
+  const DEPARTS = {"defi-calcul": {neuve: true, portee: 0}, "soley": {neuve: true, monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}};
   function jaugeNeuve(cle, donnees, auNeuf) {
+    if (DEPARTS[cle]) { auNeuf(cle, Object.assign({}, DEPARTS[cle])); return; }
     chargerMoteur(cle).then(P => {
       if (!P) return;
       let neuve = null;
@@ -1801,6 +1791,7 @@ try {
     if (cle === "defi-calcul") {
       const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
       const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
+      if (n === 0) { ligne.append(imageCeinture("blanche")); return ecrire("Blanche", "Ceinture "); }
       const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
       ligne.append(imageCeinture(ceinture.court) || CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
@@ -1962,7 +1953,7 @@ try {
   }
   function sousTitre(appli, jauge, nCours) {
     if (appli.cle === "cours") return nCours > 1 ? `${nCours} chapitres` : "1 chapitre";
-    if (!jauge) return "Ta première séance";
+    if (!jauge || jauge.neuve) return "Ta première séance";
     if (appli.cle === "defi-tables" && jauge.aujourdhui && typeof jauge.aujourdhui.quoi === "string" && jauge.aujourdhui.quoi) return jauge.aujourdhui.quoi;
     return "Reprends où tu en es";
   }
@@ -2247,7 +2238,7 @@ try {
       haut.textContent = lettre;
       const boite = document.createElement("span");
       boite.className = "case-jour";
-      if (fait) boite.append(noeudImage("jour-fait", 160, 160));
+      boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));
       li.setAttribute("aria-label", `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`);
       li.append(haut, boite);
       cases.append(li);
@@ -2287,13 +2278,12 @@ try {
     $("titre").textContent = donnees.prenom ? `Bonjour ${donnees.prenom}` : "Mon espace";
     $("classe").textContent = donnees.classe || "";
     $("classe").hidden = !donnees.classe;
-    $("entete-droite").hidden = false;
 
     // Lot S3 : « Ma semaine » et les applis déjà ouvertes, lues avec les
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
     const ouvertes = espace ? espace.ouvertes : [];
-    poserFond();
+    document.body.dataset.teinte = teinteDuJour(jourAffiche);
     poserSemaine(espace);
     jauges = sansGainsPerimes(jauges, espace);
 
@@ -2715,7 +2705,6 @@ try {
     $("titre").textContent = "Mon espace";
     $("classe").textContent = "";
     $("classe").hidden = true;
-    $("entete-droite").hidden = true;
     $("applis").textContent = "";
     // Correctif S3 (Codex, nº 1) : la tuile de l'évaluation ne garde pas le
     // code du précédent élève dans son clic.
