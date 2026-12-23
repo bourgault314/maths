@@ -31471,7 +31471,7 @@
   }
   // (« On te montre » a une case : la première des deux, les heures.)
   const hdLecon = (cle, texte, une) => { const c = hdDeCle(cle, texte); return pourApprendre(une && c.cases ? t3bUneCase(c, 0) : c); };
-  const hdNiveau = ({n, nom, palier, parts, imposes = [], montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
+  const hdNiveau = ({n, nom, palier, parts, imposes, montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
     n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: [1, 8].includes(n) ? "F" : "P",
     composer: vivierNiveau(() => HD_VIVIERS[`H1-${n}`], parts),
     imposes: () => imposes.map(t => hdDeCle(`H1-${n}`, t)),
@@ -31479,47 +31479,55 @@
   }, virgule ? {virgule: true} : {});
   H1.niveaux = [hdNiveau({
     n: 1, nom: "Heures et minutes à savoir", palier: 2, parts: [1, 1],
+    imposes: ["1 h = □ min"],
     montre: "une demi-heure = □ min", ecris: "un quart d’heure = □ min",
     consigne: "La grande aiguille fait un demi-tour.",
     bilan: "1 h = 60 min. Une demi-heure = 30 min. Un quart d’heure = 15 min. Trois quarts d’heure = 45 min. 1 jour = 24 h."
   }), hdNiveau({
     n: 2, nom: "Quarts d’heure et demi-heures", palier: 2, parts: [1, 1, 1, 1],
+    imposes: ["De 15 h 45 à 16 h 15 : □ min"],
     montre: "De 8 h 30 à 8 h 45 : □ min", ecris: "De 14 h 15 à 14 h 45 : □ min",
     consigne: "L’heure ne change pas : de 30 à 45.",
-    bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min. Midi, c’est 12 h."
+    bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 8 h 30 à 8 h 45, il y a 15 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min."
   }), hdNiveau({
     n: 3, nom: "Des heures aux minutes", palier: 3, parts: [1, 1],
+    imposes: ["130 min = □ h □ min"],
     montre: "2 h 20 min = □ min", ecris: "130 min = □ h □ min",
     consigne: "1 h, c’est 60 min, pas 100.",
     bilan: "1 h = 60 min. 2 h 20 min = 60 + 60 + 20 = 140 min. 130 min : 2 fois 60 min, et il reste 10 min, donc 2 h 10 min."
   }), hdNiveau({
     n: 4, nom: "Durées autour de l’heure pile", palier: 3, parts: [1, 1, 1],
+    imposes: ["De 15 h 40 à 16 h 05 : □ min"],
     montre: "De 15 h 40 à 16 h 05 : □ min", ecris: "De 8 h 35 à 9 h : □ min",
     consigne: "Je vais d’abord à 16 h, puis à 16 h 05.",
     bilan: "Dans la même heure, je compte les minutes. Sinon, je passe par l’heure pile : de 15 h 40 à 16 h, 20 min ; de 16 h à 16 h 05, 5 min. En tout, 25 min."
   }), hdNiveau({
     n: 5, nom: "Durée entre deux heures", palier: 4, parts: [1, 1],
+    imposes: ["De 8 h 52 à 11 h 37 : □ h □ min"],
     montre: "De 7 h 47 à 8 h 16 : □ min", ecris: "De 8 h 52 à 11 h 37 : □ h □ min",
     consigne: "Je passe par 8 h.",
-    bilan: "Je passe par l’heure pile, puis je compte les heures. De 8 h 52 à 9 h, 8 min ; de 9 h à 11 h, 2 h ; de 11 h à 11 h 37, 37 min. En tout, 2 h 45 min."
+    bilan: "Je passe par l’heure pile. De 7 h 47 à 8 h 16 : 13 min + 16 min = 29 min. S’il y a des heures entre les deux, je les compte aussi. De 8 h 52 à 9 h, 8 min ; de 9 h à 11 h, 2 h ; de 11 h à 11 h 37, 37 min. En tout, 2 h 45 min."
   }), hdNiveau({
     n: 6, nom: "Trouver l’heure", palier: 4, parts: [1, 1, 1],
     imposes: ["12 h 10 − 1 h 17 min = □ h □"],
     montre: "7 h 43 + 52 min = □ h □", ecris: "7 h 43 + 1 h 34 min = □ h □",
     consigne: "52 min, c’est 17 min et 35 min.",
-    bilan: "J’avance d’abord des heures, puis je passe par l’heure pile. 7 h 43 + 1 h = 8 h 43 ; + 17 min = 9 h ; + 17 min = 9 h 17. Pour reculer, je fais pareil dans l’autre sens."
+    bilan: "Je passe par l’heure pile. 7 h 43 + 52 min : + 17 min = 8 h ; + 35 min = 8 h 35. S’il y a des heures, je les ajoute d’abord. 7 h 43 + 1 h = 8 h 43 ; + 17 min = 9 h ; + 17 min = 9 h 17. Pour reculer, je fais pareil dans l’autre sens."
   }), hdNiveau({
     n: 7, nom: "Minutes et secondes", palier: 5, parts: [3, 3, 3, 1],
+    imposes: ["2 min 45 s + 1 min 30 s = □ min □ s"],
     montre: "3 min 20 s = □ s", ecris: "200 s = □ min □ s",
     consigne: "1 min, c’est 60 s, pas 100.",
     bilan: "1 min = 60 s. 1 h = 60 × 60 s = 3 600 s. 200 s : 3 fois 60 s, et il reste 20 s, donc 3 min 20 s. 45 s + 30 s = 75 s = 1 min 15 s."
   }), hdNiveau({
     n: 8, nom: "Durées à savoir", palier: 6, parts: [3, 2], virgule: true,
+    imposes: ["0,1 h = □ min"],
     montre: "0,25 h = □ min", ecris: "0,5 h = □ min",
     consigne: "0,25 h, c’est un quart d’heure.",
     bilan: "0,5 h = 30 min. 0,25 h = 15 min. 0,75 h = 45 min. 0,1 h = 6 min. 1 année = 365 jours, 366 si elle est bissextile. 1 siècle = 100 ans. 1 millénaire = 1 000 ans."
   }), hdNiveau({
     n: 9, nom: "Calculer avec des durées", palier: 6, parts: [1, 1, 1, 1],
+    imposes: ["4 × 1 h 20 min = □ h □ min"],
     montre: "2,25 h = □ h □ min", ecris: "4 × 1 h 20 min = □ h □ min",
     consigne: "0,25 h, c’est un quart d’heure : 15 min.",
     bilan: "2,25 h = 2 h + 0,25 h = 2 h 15 min. 4 × 1 h 20 min : 4 h et 80 min, donc 5 h 20 min. 110 min = 1 h 50 min. 50 h : 2 fois 24 h, et il reste 2 h, donc 2 j 2 h."

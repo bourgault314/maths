@@ -56,6 +56,12 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
 const AUTRE_SORTE = Object.freeze({
   // (Lot « mots et opérations » : un autre mot, une autre opération — les
   // types sont vus un par un dans J'apprends.)
+  "H1-3": "décidé : On te montre « 2 h 20 min = □ min », J'écris l'inverse — lot « heures et durées »",
+  "H1-4": "décidé : On te montre le passage par l'heure pile, J'écris « jusqu'à l'heure pile » — lot « heures et durées »",
+  "H1-5": "décidé : On te montre une durée courte, J'écris une longue — lot « heures et durées »",
+  "H1-6": "décidé : On te montre des minutes, J'écris des heures et des minutes — lot « heures et durées »",
+  "H1-7": "décidé : On te montre « 3 min 20 s = □ s », J'écris l'inverse — lot « heures et durées »",
+  "H1-9": "décidé : On te montre une heure à virgule, J'écris 4 fois une durée — lot « heures et durées »",
   "O1-1": "décidé : On te montre une somme, J'écris un produit — lot « mots et opérations »",
   "O1-2": "décidé : On te montre un quotient, J'écris un produit — lot « mots et opérations »",
   "O1-3": "décidé : On te montre une somme, J'écris un produit avec des parenthèses — lot « mots et opérations »",
