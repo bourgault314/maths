@@ -916,7 +916,7 @@ function ouvrirPartage(code){
   r.niveau.name = '§ niveau d’élève ' + empreinte(code);
   /* venu de la liste des élèves : le titre et le pseudo acceptés par le prof */
   const noms = NiveauxEleves.nomsDuNiveau(code);
-  if (noms){ r.titre = noms.titre; r.auteur = noms.auteur; }
+  if (noms){ r.titre = noms.titre; r.auteur = noms.auteur; r.noms = noms; if (ELEVE) NiveauxEleves.noterJoue(noms, false, ELEVE.case); }
   partage = r;
   $('elqui').textContent = r.auteur ? 'Niveau de ' + r.auteur : 'Niveau anonyme';
   $('elcranpartage').textContent = PN.DIFFICULTES[r.difficulte];
@@ -937,6 +937,8 @@ function empreinte(t){
   return h.toString(36);
 }
 function finPartage(){
+  if (ELEVE && partage.noms) NiveauxEleves.noterJoue(partage.noms, true, ELEVE.case);
+  else if (!ELEVE && partage.noms && NiveauxEleves.marquer) NiveauxEleves.marquer(partage.noms.code);   /* visiteur : une coche sur l'appareil */
   $('elwintexte').textContent = partage.auteur ? 'Tu as résolu le niveau de ' + partage.auteur + ' !' : 'Tu as résolu « ' + partage.titre + ' » !';
   $('elwinbtns').innerHTML =
     '<button type="button" class="elbtn" id="elwinrejouer">Rejouer</button>' +

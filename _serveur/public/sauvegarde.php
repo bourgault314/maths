@@ -43,7 +43,7 @@ entetes_securite();
 // tables de chaque professeur — des réglages, pas une donnée d'élève.
 const TABLES_SAUVEGARDEES = ['profs', 'classes', 'eleves', 'progressions', 'partages', 'versions', 'journal', 'records', 'modeles_evaluation', 'series_calcul', 'cours_ouvertures',
     // Étape 6 de Solèy (23/12/2026) : les niveaux inventés par des élèves.
-    'soley_niveaux',
+    'soley_niveaux', 'soley_niveaux_joues',
     // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : les
     // listes, les scores et les erreurs sont gardés, donc sauvegardés.
     'evaluations_calcul', 'evaluations_calcul_eleves', 'evaluations_calcul_passages', 'evaluations_calcul_reponses'];

@@ -37,9 +37,9 @@ async function demarrer() {
   await fetch(url + "/installer.php", {method: "POST", headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: new URLSearchParams({jeton: "JETON-DE-TEST-ASSEZ-LONG", identifiant: "gwenael", motdepasse: MOTDEPASSE})});
   const {jeton} = await api({action: "connexion", identifiant: "gwenael", motdepasse: MOTDEPASSE});
   const classe = (await api({action: "classes.creer", libelle: "405", applis: ["soley"]}, jeton)).id;
-  const [eleve] = (await api({action: "eleves.ajouter", classe_id: classe, nombre: 1}, jeton)).eleves;
+  const [eleve, ami] = (await api({action: "eleves.ajouter", classe_id: classe, nombre: 2}, jeton)).eleves;
   await api({action: "eleves.nommer", eleve_id: eleve.id, prenom: "Léa", initiale: ""}, jeton);
-  return {url, jeton, code: eleve.code, arreter: () => php.kill()};
+  return {url, jeton, code: eleve.code, codeAmi: ami.code, arreter: () => php.kill()};
 }
 
 (async () => {
@@ -182,6 +182,22 @@ async function demarrer() {
     await ailleurs.waitForFunction(() => /Niveau anonyme/.test(document.getElementById("elbandeau").textContent));
     assert.doesNotMatch(await ailleurs.innerText("body"), /Tikaf|piège/);
     await ailleurs.context().close();
+
+    // Un camarade l'essaie, puis le gagne : l'auteure voit deux nombres.
+    const ami = await fenetre("camarade", {depart: code => { if (sessionStorage.getItem("recette")) return; sessionStorage.setItem("recette", "1"); sessionStorage.setItem("mathsgo-suivi-code", code); sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now())); }, donnees: s.codeAmi});
+    await ami.goto(SITE + "soley.html");
+    await ami.waitForFunction(() => /1 niveau à essayer/.test(document.getElementById("plongermot").textContent), null, {timeout: 15000});
+    await ami.click("#plonger");
+    const compte = () => ami.evaluate(async code => (await (await fetch("https://suivi.mathsgo.re/api/niveaux.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({action: "miens", code})})).json()).niveaux.map(n => [n.essais, n.reussites]), s.code);
+    await ami.click("#homecoin .liste .niveau");
+    await ami.waitForURL(/soley-atelier-eleve\.html/);
+    await ami.waitForTimeout(700);
+    assert.deepEqual(await compte(), [[1, 0]], "essayé");
+    await ami.evaluate(() => LV[cur].sol.forEach(([t, x, y]) => poserPiece(x, y, t)));
+    await ami.waitForSelector("#winov.show", {timeout: 15000});
+    await ami.waitForTimeout(700);
+    assert.deepEqual(await compte(), [[1, 1]], "réussi");
+    await ami.context().close();
 
     // 5. Le serveur ne répond pas.
     page = await fenetre("muet", {muet: true, depart: visiteur, donnees: {save, niveaux: plateau([6, 0])}});

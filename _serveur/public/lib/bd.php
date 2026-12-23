@@ -284,9 +284,21 @@ function schema(string $pilote): array
   donnees TEXT NOT NULL,
   titre VARCHAR(30) NULL,
   pseudo VARCHAR(20) NULL,
+  essais INTEGER NOT NULL DEFAULT 0,
+  reussites INTEGER NOT NULL DEFAULT 0,
   cree_le INTEGER NOT NULL,
   decide_le INTEGER NULL"
         . ($mysql ? ",\n  UNIQUE KEY soley_niveaux_empreinte (empreinte),\n  KEY soley_niveaux_eleve (eleve_id),\n  KEY soley_niveaux_etat (etat)" : "")
+        . "\n)$fin",
+
+        // Quel élève a essayé, a réussi quel niveau d'élève : ni date, ni essais
+        // comptés. Une ligne par élève et par niveau : rejouer ne gonfle rien.
+        "CREATE TABLE IF NOT EXISTS soley_niveaux_joues (
+  id $id,
+  niveau_id INTEGER NOT NULL,
+  eleve_id INTEGER NOT NULL,
+  reussi INTEGER NOT NULL DEFAULT 0"
+        . ($mysql ? ",\n  UNIQUE KEY soley_niveaux_joues_un (niveau_id, eleve_id),\n  KEY soley_niveaux_joues_eleve (eleve_id)" : "")
         . "\n)$fin",
 
         "CREATE TABLE IF NOT EXISTS directs_questions (
@@ -396,6 +408,8 @@ function schema(string $pilote): array
         'CREATE UNIQUE INDEX IF NOT EXISTS soley_niveaux_empreinte ON soley_niveaux (empreinte)',
         'CREATE INDEX IF NOT EXISTS soley_niveaux_eleve ON soley_niveaux (eleve_id)',
         'CREATE INDEX IF NOT EXISTS soley_niveaux_etat ON soley_niveaux (etat)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS soley_niveaux_joues_un ON soley_niveaux_joues (niveau_id, eleve_id)',
+        'CREATE INDEX IF NOT EXISTS soley_niveaux_joues_eleve ON soley_niveaux_joues (eleve_id)',
         'CREATE UNIQUE INDEX IF NOT EXISTS cours_ouvertures_eleve_fiche ON cours_ouvertures (eleve_id, fiche)',
         'CREATE INDEX IF NOT EXISTS evaluations_calcul_classe ON evaluations_calcul (classe_id)',
         'CREATE UNIQUE INDEX IF NOT EXISTS evaluations_calcul_eleves_un ON evaluations_calcul_eleves (evaluation_id, eleve_id)',

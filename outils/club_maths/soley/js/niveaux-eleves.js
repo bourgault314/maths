@@ -55,11 +55,11 @@ var NiveauxEleves = (function(){
 
   /* ---------- Le serveur ----------
      Rend toujours { code, json } ; code 0 : pas de réponse. */
-  function demander(corps){
+  function demander(corps, survit){
     var arret = typeof AbortController === 'function' ? new AbortController() : null;
     var minuteur = setTimeout(function(){ if (arret) arret.abort(); }, DELAI_MS);
     return fetch(ADRESSE, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(corps), signal: arret ? arret.signal : undefined })
+      body: JSON.stringify(corps), keepalive: survit === true, signal: arret ? arret.signal : undefined })
       .then(function(r){ return r.json().then(function(j){ return { code: r.status, json: j && typeof j === 'object' ? j : {} }; }); })
       .catch(function(){ return { code: 0, json: {} }; })
       .then(function(r){ clearTimeout(minuteur); return r; });
@@ -100,10 +100,18 @@ var NiveauxEleves = (function(){
 
   /* Le titre et le pseudo d'un niveau de la liste ne sont pas dans son lien (il se copie) :
      la carte touchée les laisse dans l'onglet, l'atelier les reprend pour CE code seulement. */
-  function retenir(n){ ecrire(CLE_JOUE, { code: n.code, titre: n.titre, auteur: typeof n.auteur === 'string' ? n.auteur : '' }); }
+  function retenir(n){ ecrire(CLE_JOUE, { id: n.id, code: n.code, titre: n.titre, auteur: typeof n.auteur === 'string' ? n.auteur : '' }); }
   function nomsDuNiveau(code){
     var n = lire(CLE_JOUE);
     return n && typeof n === 'object' && n.code === code && typeof n.titre === 'string' && typeof n.auteur === 'string' ? n : null;
+  }
+
+  /* L'élève à code ouvre ce niveau, ou le gagne : son auteur saura combien l'ont essayé et
+     réussi, jamais qui. Seulement si `attendu` est toujours l'élève de l'onglet. */
+  function noterJoue(noms, reussi, attendu){
+    var e = eleve();
+    if (!noms || !Number.isInteger(noms.id) || !e || e.case !== attendu) return;
+    demander({ action: 'joue', id: noms.id, reussi: reussi, code: onglet().getItem(CLE_CODE) }, true);
   }
 
   /* ---------- Côté jeu : la page sous l'eau ---------- */
@@ -270,5 +278,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { nomsDuNiveau: nomsDuNiveau, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { nomsDuNiveau: nomsDuNiveau, noterJoue: noterJoue, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();
