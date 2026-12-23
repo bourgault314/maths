@@ -7053,7 +7053,7 @@
     const hautDe = sauts.length === 2 && Math.abs(milieux[0] - milieux[1]) < 64 ? (long[0] >= long[1] ? 0 : 1) : -1;
     sauts.forEach(([a, b], k) => {
       const vu = !cache || k === 0 || etape >= 1;
-      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 30 : 0);
+      s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "", k === hautDe ? 26 : 0);
     });
     s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
     return s + "</svg>";
