@@ -71,6 +71,20 @@
     ];
   }
 
+  // Développer deux parenthèses : les bords, puis les 𝑥², les 𝑥, les 1.
+  function developperDeux(image) {
+    const [a, b] = image.haut;
+    const [c, d] = image.gauche;
+    const fois = (n, m, unite) => `${unite ? enX(n) : ecrit(n)} × ${unite === 2 ? enX(m) : par(m)}`;
+    const etat = vues => avec(image, {masque: true, donne: false, vues});
+    return [
+      {image: etat(0), phrase: `${enX(c)} ${suite(d)} à gauche, ${enX(a)} ${suite(b)} en haut.`, vus: 0},
+      {image: etat(1), phrase: `${fois(c, a, 2)} = ${a * c === 1 ? "" : a * c}${X}².`, vus: 1},
+      {image: etat(2), phrase: `Les ${X} ensemble : ${enX(c * b)} ${d * a < 0 ? "−" : "+"} ${enX(Math.abs(d * a))} = ${enX(c * b + d * a)}.`, vus: 2},
+      {image: avec(image), phrase: `Les nombres : ${ecrit(d)} × ${par(b)} = ${ecrit(b * d)}.`, vus: 3}
+    ];
+  }
+
   // Factoriser : les tuiles en vrac, rangées en k rangées pareilles, puis
   // une rangée se lit en haut.
   function factoriser(image) {
@@ -132,6 +146,7 @@
     if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
+    if (image.sorte === "produit") return developperDeux(image);
     if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
     return null;
   }
