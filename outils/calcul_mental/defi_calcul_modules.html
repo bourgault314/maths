@@ -7977,7 +7977,7 @@
       function phraseDAide(calcul, erreur = null, aide = null) {
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
-        const phrase = CORE.rappelDe(calcul, outil) || (erreur && CORE.phraseCPDe(calcul, outil)) || "";
+        const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         return erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
       }
       // Toucher un onglet : le même calcul, présenté autrement.
