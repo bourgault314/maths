@@ -59,8 +59,12 @@ test("les six bases ont leur J'apprends ici : la bande de la table, puis les deu
     a.ecris.etapes.slice(0, -2).forEach(e => assert.ok(e.fil, cle));
     assert.equal(espaces(a.ecris.consigne), `${t} × ${b} = ${b} × ${t}`, cle);
     // Le dessin de J'écris : la bande de la même table, le rang b.
-    a.ecris.dessins.forEach(d => { assert.equal(d.outil, "bande"); assert.equal(d.table, t); });
-    assert.equal(a.ecris.dessins[a.ecris.dessins.length - 1].cherche, b, cle);
+    // (Lot « aides du programme » : pour la table de 10, le tableau à flèches.)
+    if (cle === "M4-8") a.ecris.dessins.forEach(d => assert.deepEqual([d.outil, d.depart, d.p, d.arrivee], ["tableau-fleches", b, 10, p]));
+    else {
+      a.ecris.dessins.forEach(d => { assert.equal(d.outil, "bande"); assert.equal(d.table, t); });
+      assert.equal(a.ecris.dessins[a.ecris.dessins.length - 1].cherche, b, cle);
+    }
     assert.ok(a.bilan.endsWith("."), cle);
     // J'écris tiré : toujours la table devant, jamais le fait de « On te montre » retourné.
     for (let g = 1; g <= 40; g += 1) {

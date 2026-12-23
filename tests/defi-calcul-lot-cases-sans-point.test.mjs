@@ -275,7 +275,8 @@ test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", (
 const DERNIERS = {
   "t3-pile": ["X8-1", "P6-1", "L2-8", "E1-4", "S1-1", "G1-1", "C5-2", "P7-1"],
   numeration: ["D1-1", "D1-2", "D1-3", "D4-1", "D4-2", "D4-3", "F1-1", "F1-4"],
-  bande: ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"],
+  bande: ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"],
+  "tableau-fleches": ["M4-8"], // (lot « aides du programme »)
   litteral: ["L2-1", "L2-2", "L2-3", "L2-4", "L2-5", "L2-6"],
   "deux-barres": ["C3-1", "C3-2", "C3-3"],
 };

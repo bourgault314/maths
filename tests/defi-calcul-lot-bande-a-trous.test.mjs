@@ -21,7 +21,10 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 
-const BASES = ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"];
+// (Lot « aides du programme », 23/12/2026 : la table de 10, M4-8, garde la
+// bande dans « On te montre » ; ensuite, « 6 × 10, c'est 6 dizaines » au
+// tableau à flèches — defi-calcul-lot-aides-du-programme.test.mjs.)
+const BASES = ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7"];
 const depart = k => Math.max(...[0, 5, 10].filter(r => r < k));
 // Les nombres écrits dans un dessin (le texte des <text>).
 const textes = svg => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1].trim());
@@ -34,7 +37,7 @@ function calculsDe(cle) {
 }
 
 test("On te montre : la bande se construit depuis 0, une case par ligne, puis le calcul", () => {
-  BASES.forEach(cle => {
+  [...BASES, "M4-8"].forEach(cle => {
     const {represente, calculs} = CORE.niveauDe(cle).niveau.apprends;
     const {a, b: t} = calculs.montre.donnees;
     const fils = represente.etapes.filter(e => e.fil);

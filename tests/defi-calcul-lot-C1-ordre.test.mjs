@@ -185,11 +185,14 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
   assert.ok(tires.every(c => c.donnees.n >= 27), tires.map(c => espaces(c.texte)).join(", "));
 });
 
-test("« ajouter 8, 18… » : pas de perles quand le geste passerait 100 (82 + 18 = 82 + 20 − 2)", () => {
+test("« ajouter 8, 18… » : le geste ne passe jamais 100 (82 + 18 = 82 + 8 + 10)", () => {
   const l = vivier("A5-3", 120);
   const c = l.find(x => espaces(x.texte) === "82 + 18 = □");
   assert.ok(c, "82 + 18 est dans le vivier");
-  assert.equal(CORE.manipulationDe(c), null);
+  // (Lot « aides du programme », 23/12/2026 : 2 et 18 font 20, plus de détour
+  // par 102 — 8 perles finissent la rangée, puis une rangée de 10.)
+  assert.deepEqual([...CORE.manipulationDe(c).gestes], [8, 10]);
+  assert.equal(CORE.manipulationDe(l.find(x => x.donnees.n < 100 && x.donnees.n % 10 > 2 && x.donnees.n + x.donnees.a <= 100 && x.donnees.n + Math.ceil(x.donnees.a / 10) * 10 > 100) || null), null);
   l.forEach(x => {
     const m = CORE.manipulationDe(x);
     if (!m || m.outil !== "perles") return;
