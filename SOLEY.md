@@ -1098,6 +1098,17 @@ Décisions prises pour ce lot (à valider par Gwenael) :
 - Élève : flèche ronde « ← » vers le jeu (étapes et niveau reçu) ; une étape faite porte « ✓ »
   (le rond vert de l'étape suivante n'était pas compris).
 - `sunSVG` pose un disque jaune uni sous le dégradé : un soleil sans `#sungrad` n'est plus vide.
+- **Les gestes de l'atelier élève (23/12/2026 soir, demande de Gwenael : « déplacer facilement »)** :
+  même règle que dans le jeu, le MOUVEMENT tranche. Glisser un objet posé (10 px) le déplace, les
+  rayons suivent ; case prise, dehors ou Échap : il rentre chez lui. On tire aussi depuis la palette.
+  Toucher un objet ouvre sa FICHE (réglages, Copier, Supprimer) ; toucher ailleurs la ferme sans
+  rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
+- Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
+  couperait le geste sur téléphone.
+- Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
+  vit le temps de la page et s'arrête à « Modifier » un autre niveau.
+- Outils en trois volets (Décor, Boîte, Plateau) ; debout, le plateau et la barre restent collés en
+  haut quand il reste 150 px dessous (`coller`). Batterie : E20 à E26, à la souris ET au doigt.
 - Absents de l'atelier élève : pièces scellées, écritures « 0,5 / 50 % », 3e soleil, 10 à 12
   colonnes.
 
