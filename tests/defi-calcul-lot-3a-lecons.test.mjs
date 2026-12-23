@@ -32,7 +32,7 @@ const tirages = (cle, n = 40) => {
 };
 
 test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On te montre », et sa réponse", () => {
-  assert.equal(NIVEAUX.length, 340, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
+  assert.equal(NIVEAUX.length, 349, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « la seconde complète » : sept de plus ; lot « les manques du collège » : dix de plus ; lot « la seconde » : seize de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-B : treize de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 » ; lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six de plus ; lot V2 « les étoiles coupées » : 169 étoiles, dont 6 bases des tables sans leçon (151 avant) ; lot « la 6e complète » : dix de plus (141 avant) ; lot 6 « programmes 2 » : F9-1 et F6-2 ; lot 7a : D5, D6, D7 en plus ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9 ; lot K1b : neuf de plus (132 avant)"); // (lot « la première » : neuf de plus)
   NIVEAUX.forEach(({cle, trouve}) => {
     const a = trouve.niveau.apprends;
     const montre = a.calculs.montre;
@@ -56,6 +56,12 @@ test("les leçons (163 depuis le lot V2) : À retenir reprend le calcul de « On
 const AUTRE_SORTE = Object.freeze({
   // (Lot « mots et opérations » : un autre mot, une autre opération — les
   // types sont vus un par un dans J'apprends.)
+  "H1-3": "décidé : On te montre « 2 h 20 min = □ min », J'écris l'inverse — lot « heures et durées »",
+  "H1-4": "décidé : On te montre le passage par l'heure pile, J'écris « jusqu'à l'heure pile » — lot « heures et durées »",
+  "H1-5": "décidé : On te montre une durée courte, J'écris une longue — lot « heures et durées »",
+  "H1-6": "décidé : On te montre des minutes, J'écris des heures et des minutes — lot « heures et durées »",
+  "H1-7": "décidé : On te montre « 3 min 20 s = □ s », J'écris l'inverse — lot « heures et durées »",
+  "H1-9": "décidé : On te montre une heure à virgule, J'écris 4 fois une durée — lot « heures et durées »",
   "O1-1": "décidé : On te montre une somme, J'écris un produit — lot « mots et opérations »",
   "O1-2": "décidé : On te montre un quotient, J'écris un produit — lot « mots et opérations »",
   "O1-3": "décidé : On te montre une somme, J'écris un produit avec des parenthèses — lot « mots et opérations »",
@@ -387,7 +393,7 @@ test("les générateurs du cahier 3a", () => {
   tirages("A3-4").filter(c => CORE.sorteDe(c) !== 3).forEach(c => {
     const u = Math.abs(c.donnees.d) >= 1000 ? 1000 : Math.abs(c.donnees.d) >= 100 ? 100 : 10;
     // (Arriver pile sur le rang du dessus, 75 300 + 700 = 76 000, n'est pas
-    // le passer : la convention du moteur, comme 340 + 60 = 400.)
+    // le passer : la convention du moteur, comme 349 + 60 = 400.)
     const pile = c.donnees.d > 0 && (c.donnees.n + c.donnees.d) % (10 * u) === 0;
     assert.ok(!passe(c.donnees.n, c.donnees.d, 10 * u) || pile, c.texte);
   });

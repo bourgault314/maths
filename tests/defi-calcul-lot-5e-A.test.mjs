@@ -38,10 +38,10 @@ test("la table du collège (carte v3, partie 6) : chaque module à son nombre d'
   assert.deepEqual(P.CODES.slice(0, 103).slice(0, -23) /* (lot « la première » : sept codes de plus) */, Object.keys(P.NIVEAUX_19), "lot CP « Jusqu'à 20 » : les codes de la version 19, dans le même ordre");
   // Le noyau et la progression disent la même table.
   CARTE.modules.forEach(m => assert.equal(m.niveaux, P.NIVEAUX[m.id], m.id));
-  assert.equal(CARTE.modules.length, 107); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot CP « Jusqu'à 20 » : sept réservés de plus ; lot « corrections de la 3e » : quatre)
+  assert.equal(CARTE.modules.length, 108); // (lot « la première » : S1, Q1 et cinq places) // (lot « la seconde complète » : G1) // (lot « les manques du collège » : N1, N2, P7, M15) // (lot CP « Jusqu'à 20 » : sept réservés de plus ; lot « corrections de la 3e » : quatre)
   // Rien de réservé n'est jouable : seules M11-3 et les étoiles d'avant le sont.
   const jouables = CARTE.modules.flatMap(m => m.paliers.map((pal, i) => (pal ? `${m.id}-${i + 1}` : null)).filter(Boolean));
-  assert.equal(jouables.length, 340) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « la première » : neuf de plus)
+  assert.equal(jouables.length, 349) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) /* (lot « la seconde complète » : sept de plus) */ /* (lot « les manques du collège » : dix de plus) */ /* (lot « la seconde » : seize de plus) */ // (lot CP « Jusqu'à 20 » : A1-9) // (lot « compléter le cycle 4 » : D14-2, F15-2, L2-6) (lot 4e-B1 : huit de plus) // (lot 4e-A1 : les cinq relatifs × et ÷) // (lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : les six relatifs) // (lot 5e-C2b : trois de plus) // (lot 4e-A2 : les sept fractions × et ÷) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « la première » : neuf de plus)
   assert.ok(jouables.includes("M11-3"));
   // (Lot 5e-B2 : M4-9 se joue — « Décomposer avec les tables ».)
   // (Lot 5e-C2a : E1-1 se joue — « Équations : 𝑥 + b = c et a𝑥 = c » ; E1-2 non.)
@@ -132,7 +132,7 @@ Object.entries(V18.temoins).forEach(([nom, t]) => {
     carte.etages.forEach(e => {
       const vu = t.vu.etages.find(x => x[0] === e.etage);
       assert.equal(e.ceinture || null, vu[3], `ceinture de l'étage ${e.etage}`);
-      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2] + (e.etage === 1 ? 1 : 0) + (e.etage === 5 ? 2 : 0) + (e.etage === 4 ? 1 : 0) + ([0, 0, 4, 3, 5, 1][e.etage] || 0) /* (lot « les étoiles qui manquent ») */], `étage ${e.etage}`); // (lot « les manques du collège » : « Arrondi à l'unité » au CM2) (lot « la proportionnalité au CM1 et au CM2 » : P7-3 au CM1, P7-4 au CM2)
+      if (e.etage < 6) assert.deepEqual([e.etoiles, e.total], [vu[1], vu[2] + (e.etage === 1 ? 1 : 0) + (e.etage === 5 ? 2 : 0) + (e.etage === 4 ? 1 : 0) + ([0, 0, 6, 5, 7, 2][e.etage] || 0) /* (lots « les étoiles qui manquent », « heures et durées ») */], `étage ${e.etage}`); // (lot « les manques du collège » : « Arrondi à l'unité » au CM2) (lot « la proportionnalité au CM1 et au CM2 » : P7-3 au CM1, P7-4 au CM2)
     });
     // Stable : relire la version 19 ne change rien.
     assert.deepEqual(P.normaliserParcours(lu, {aujourdhui: t.vu.jour}), lu);
@@ -144,7 +144,7 @@ test("la 6e finie en version 18 : la ceinture bleue reste portée ; « La 6e » 
   const lu = P.normaliserParcours(t.parcours, {aujourdhui: t.vu.jour});
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: t.vu.jour});
   const sixieme = carte.etages.find(e => e.etage === 6);
-  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 31]); // (lot « les manques du collège » : cinq étoiles de 6e de plus) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual([sixieme.etoiles, sixieme.total], [23, 33]); // (lot « les manques du collège » : cinq étoiles de 6e de plus) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   assert.equal(sixieme.ceinture, t.parcours.ceintures[5], "la ceinture gagnée ne se reprend jamais (règle 12)");
   const m113 = sixieme.lignes.flatMap(l => l.etoiles).find(e => e.cle === "M11-3");
   assert.equal(m113.etat, "aGagner");
@@ -173,7 +173,7 @@ test("la 6e commencée : M11-3 est au bout de « Je multiplie, je divise », fer
   assert.equal(etoile.etat, avant.etat === "gagnee" ? "aGagner" : "fermee");
   // (Lot 5e-A2 : la dernière de la 6e ; les relatifs viennent après, au palier 7.)
   // (Lot « Décimaux : un peu de tout » : D14-3, le mélange des décimaux, vient après elle.)
-  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6).slice(-2)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
+  assert.equal(CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.palier <= 6 && !/^H/.test(cle)).slice(-2)[0], "M11-3", "au bout de l'ordre de la carte : elle ne passe devant rien");
 });
 
 test("une copie de version 18 trafiquée ne donne rien aux places qu'une page d'avant ne jouait pas (M4-9, M11-3, R1, E1…)", () => {
@@ -332,13 +332,13 @@ test("la place : le pire cas de toute la table du collège tient sous les plafon
   const {parcoursComplet} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
   // (Lot CP « Jusqu'à 20 », version 20 : 2 380 clés, 47 125 octets — 2 191 et 44 105 en version 19.)
-  assert.deepEqual(pire, {cles: 3030, octets: 89505} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l'année » : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */, "lot « la seconde complète » (version 26) : 2 624 et 74 009 ; lot « journal des étoiles » (version 25) : 2 597 et 73 317 (100 calculs ratés, le journal des étoiles plein) ; la carte v3 l’estimait à 2 190 clés et 47 500 octets (version 19) ; 2 380 et 47 125 en version 20, 2 488 et 48 261 en version 21 (quatre places réservées), 2 596 et 49 806 en version 24 (dix étoiles de plus)");
+  assert.deepEqual(pire, {cles: 3058, octets: 90411} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l'année » : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */, "lot « la seconde complète » (version 26) : 2 624 et 74 009 ; lot « journal des étoiles » (version 25) : 2 597 et 73 317 (100 calculs ratés, le journal des étoiles plein) ; la carte v3 l’estimait à 2 190 clés et 47 500 octets (version 19) ; 2 380 et 47 125 en version 20, 2 488 et 48 261 en version 21 (quatre places réservées), 2 596 et 49 806 en version 24 (dix étoiles de plus)");
   assert.ok(pire.cles < 4000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
   // Correctif 5e-A (relecture de Codex) : le majorant — chaque champ de chaque place à sa plus grande largeur, même quand
   // deux valeurs ne vont pas ensemble dans le jeu. Aucune progression ne dépasse : 810 clés et 12 549 octets de marge (lot « le jour validé » : 60 jours de travail au lieu de 14).
   const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
   const majorant = majorantParChamp();
-  assert.deepEqual(P.mesurer(majorant), {cles: 3029, octets: 95046} /* (lot « les types de J’apprends » : 2 814 et 88 958 avant) */ /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
+  assert.deepEqual(P.mesurer(majorant), {cles: 3057, octets: 96051} /* (lot « les types de J’apprends » : 2 814 et 88 958 avant) */ /* (lot « Je fais le point » : 2 813 et 88 387 avant) */ /* (lot « le carnet de l'année » : 2 812 et 82 676 avant) */); // (lot « la seconde complète » : 2 596 et 78 174 avant) // (lot « journal des étoiles » : 2 595 et 53 663 avant) // (lot « les manques du collège » : 2 487 et 51 982 avant) // (lot CP « Jusqu'à 20 » : 621 clés et 9 230 octets de marge ; 2 190 et 47 451 en version 19)
   assert.equal((await lire("../_serveur/tests/parcours-majorant-defi-calcul.json")).trim(), JSON.stringify(majorant),
     "relance « node scripts/generer-parcours-reference-defi-calcul.mjs --majorant »");
   const applis = await lire("../_serveur/public/lib/applis.php");

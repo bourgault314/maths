@@ -78,7 +78,7 @@ test("la table de la coupe gardée par le moteur est celle de la carte : les 44 
   // Les étages de la table = ceux du noyau (la carte du lot K1b).
   // (Lot V2 : sans les étoiles neuves du lot, au bout de leurs lignes.)
   [1, 2, 3].forEach(etage => {
-    const noyau = CARTE.lignes.filter(l => l.etage === etage).flatMap(l => l.cles).filter(k => !CORE.NEUVES_V2.includes(k) && !CORE.NEUVES_EM.includes(k) && !CORE.NEUVES_MO.includes(k) && k !== "A1-9").sort(); // (lot CP « Jusqu’à 20 » : A1-9, neuve)
+    const noyau = CARTE.lignes.filter(l => l.etage === etage).flatMap(l => l.cles).filter(k => !CORE.NEUVES_V2.includes(k) && !CORE.NEUVES_EM.includes(k) && !CORE.NEUVES_MO.includes(k) && !/^H1-/.test(k) && k !== "A1-9").sort(); // (lot CP « Jusqu’à 20 » : A1-9, neuve)
     assert.deepEqual(coupe.etages[etage - 1].slice().sort(), noyau, `étage ${etage}`);
   });
   // Et ce sont les 44 étoiles de l'étage 1 de la version 12, plus les 9 moitiés du haut.
@@ -89,7 +89,7 @@ test("la table de la coupe gardée par le moteur est celle de la carte : les 44 
   // (Lot « la 6e complète » : la 6e a dix étoiles de plus.)
   const NEUVES_6E = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "F10-1", "P1-1", "P2-1", "M11-3", "D14-3"]; // (lot 5e-A : M11-3) (lot « Décimaux : un peu de tout » : D14-3)
   [2, 3, 4].forEach(avant => {
-    const noyau = CARTE.lignes.filter(l => l.etage === avant + 2).flatMap(l => l.cles).filter(k => !NEUVES_6E.includes(k) && !CORE.NEUVES_V2.includes(k) && !/^(?:N1|N2|P7|M15|O1|O2)-|^F11-4$/.test(k) /* (lot « les manques du collège ») */).sort();
+    const noyau = CARTE.lignes.filter(l => l.etage === avant + 2).flatMap(l => l.cles).filter(k => !NEUVES_6E.includes(k) && !CORE.NEUVES_V2.includes(k) && !/^(?:N1|N2|P7|M15|O1|O2|H1)-|^F11-4$/.test(k) /* (lot « les manques du collège ») */).sort();
     assert.deepEqual(noyau, V12.carte.etages[avant - 1].slice().sort(), `l'étage ${avant} d'avant est l'étage ${avant + 2}`);
   });
 });
@@ -177,7 +177,7 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   TEMOINS.forEach(([nom, {parcours, vu}]) => {
     const carte = P.carteEleve(parcours, CARTE, {aujourdhui: vu.jour, palier: 6}); // (lot « le jour validé » : vu jusqu'à la 6e)
     const par = new Map(etoilesDe(carte).map(e => [e.cle, e]));
-    assert.equal(par.size, 194, `${nom} : 194 étoiles`); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « la proportionnalité au CM1 et au CM2 » : P7-3, P7-4) // (lot « les manques du collège » : 1 au CM2, 5 en 6e) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « la 6e complète » : dix de plus ; lot V2 : dix-huit de plus)
+    assert.equal(par.size, 203, `${nom} : 203 étoiles`); // (lot « Décimaux : un peu de tout » : D14-3) // (lot « la proportionnalité au CM1 et au CM2 » : P7-3, P7-4) // (lot « les manques du collège » : 1 au CM2, 5 en 6e) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « la 6e complète » : dix de plus ; lot V2 : dix-huit de plus)
     vu.tenues.forEach(cle => {
       assert.equal(par.get(cle).etat, "gagnee", `${nom} : ${cle} est toujours tenue`);
       if (hautDe(cle)) assert.equal(par.get(hautDe(cle)).etat, "gagnee", `${nom} : ${hautDe(cle)}, sa moitié du haut, est tenue aussi`);
@@ -204,7 +204,7 @@ test("ce que l'élève voyait est encore là : les étoiles tenues, celles à re
   const c = P.carteEleve(jaune.parcours, CARTE, {aujourdhui: jaune.vu.jour, palier: 6}); // (lot « le jour validé » : vu jusqu'à la 6e)
   assert.deepEqual(c.etages.map(e => e.ceinture), [jaune.vu.ceintures[0], jaune.vu.ceintures[0], jaune.vu.ceintures[0], null, null, null]);
   // (Lot V2 : les étoiles neuves sont à gagner ; la ceinture reste portée.)
-  assert.deepEqual(c.etages.slice(0, 3).map(e => [e.etoiles, e.total]), [[14, 21], [20, 30], [19, 26]]);
+  assert.deepEqual(c.etages.slice(0, 3).map(e => [e.etoiles, e.total]), [[14, 21], [20, 32], [19, 28]]);
   // (Lot P1 : tout est ouvert dès le premier jour.)
   assert.deepEqual(c.etages.map(e => e.ouvert), [true, true, true, true, true, true]);
   assert.equal(P.etatCeintures(jaune.parcours, CARTE).porte, 3, "il porte la ceinture jaune-orange");
@@ -426,7 +426,7 @@ test("« jusqu'où va l'appli » : le réglage s'appelle `etage` (1 à 6) ; l'an
   assert.equal(onglet.getItem("mathsgo-defi-calcul-reglages"), null);
   // Le réglage borne la carte : au CE1, deux étages, 34 étoiles.
   const carte = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: "2026-11-26", palier: lu({etage: 2}).palier});
-  assert.deepEqual([carte.etages.map(e => e.etage), carte.total], [[1, 2], 51]); // (lot V2 : 34 avant ; lot CP « Jusqu’à 20 » : 47)
+  assert.deepEqual([carte.etages.map(e => e.etage), carte.total], [[1, 2], 53]); // (lot V2 : 34 avant ; lot CP « Jusqu’à 20 » : 47)
 });
 
 // ------------------------------------------------------------------ le témoin du serveur
@@ -469,7 +469,7 @@ test("G9 — la ceinture qui se remplit ne recule pas : le premier des trois ét
     garde.forEach((q, i) => { // (lot « les étoiles qui manquent » : ailleurs, au plus ce que ses étoiles remplissaient avant les neuves)
       const e = c.etages ? c.etages[i] : P.carteEleve(lu, CARTE, {aujourdhui: vu.jour}).etages[i];
       if (i === c.prochaine - 1) assert.equal(q, vu.rempli.quarts, `${nom} : quarts ${garde}`);
-      else assert.ok(q <= Math.floor(4 * e.etoiles / (e.total - [0, 4, 3][i])), `${nom} : quarts ${garde}`);
+      else assert.ok(q <= Math.floor(4 * e.etoiles / (e.total - [0, 6, 5][i])), `${nom} : quarts ${garde}`);
     });
     assert.equal(c.quarts, Math.max(vu.rempli.quarts, Math.min(3, Math.floor(4 * c.etoiles / c.total))), `${nom} : le compte reprend la main dès qu'il dépasse`);
     // Une ceinture ne se gagne que par ses étoiles : le souvenir n'en donne aucune.
@@ -484,7 +484,7 @@ test("G9 — la ceinture qui se remplit ne recule pas : le premier des trois ét
   assert.deepEqual([c.prochaine, c.etoiles, c.total, c.quarts], [1, 2, 21, 1], "le compte dit vrai (2 sur 21), la ceinture garde son quart"); // (lot CP « Jusqu’à 20 » : 21)
   assert.deepEqual(lu.quarts, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); /* (lot « la première ») */
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: tables.vu.jour});
-  assert.deepEqual(carte.etages.slice(0, 3).map(e => [e.ouvert, e.etoiles, e.total, e.quarts]), [[true, 2, 21, 1], [true, 5, 30, 0], [true, 5, 26, 0]], "ses dix autres étoiles sont au CE1 et au CE2, ouverts");
+  assert.deepEqual(carte.etages.slice(0, 3).map(e => [e.ouvert, e.etoiles, e.total, e.quarts]), [[true, 2, 21, 1], [true, 5, 32, 0], [true, 5, 28, 0]], "ses dix autres étoiles sont au CE1 et au CE2, ouverts");
   // Deux étoiles du CP de plus : 4 sur 14 font un quart par le compte ; à 7, deux quarts — le souvenir ne retient rien.
   let p = lu;
   ["A1-3", "A10-1"].forEach(cle => { p = tenter(p, cle, tables.vu.jour); });
@@ -521,7 +521,7 @@ test("la reprise : une ceinture ne se donne pas au-dessus d'un étage pas fini ;
   const lu = P.normaliserParcours(perdue, {aujourdhui: jour});
   assert.deepEqual(lu.ceintures.slice(0, 3), [null, null, null]);
   const carte = P.carteEleve(lu, CARTE, {aujourdhui: jour});
-  assert.deepEqual(carte.etages.slice(0, 3).map(e => [e.ouvert, e.etoiles, e.total]), [[true, 13, 21], [true, 20, 30], [true, 19, 26]], "rien d'autre n'est perdu, les étages restent ouverts");
+  assert.deepEqual(carte.etages.slice(0, 3).map(e => [e.ouvert, e.etoiles, e.total]), [[true, 13, 21], [true, 20, 32], [true, 19, 28]], "rien d'autre n'est perdu, les étages restent ouverts");
   // L'étoile regagnée : les trois ceintures viennent d'un coup, dans l'ordre.
   // (Lot V2 : les étoiles neuves du lot sont à gagner — l'étoile regagnée ne finit plus les étages ;
   // une ceinture ne se donne que sur toutes ses étoiles.)
