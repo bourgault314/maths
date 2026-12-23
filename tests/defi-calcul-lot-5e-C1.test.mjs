@@ -18,7 +18,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !/^O[12]-/.test(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -59,7 +59,7 @@ test("F10-2, P1-2, P2-2, L1-1, L1-2 : construits dans leurs places réservées, 
   assert.equal(CORE.VERSION_CARTE, 35, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
   const source = readFileSync(new URL("../outils/calcul_mental/defi_calcul_mon_parcours.js", import.meta.url), "utf8");
   assert.match(source, /const VERSION = 35;/, "la version de la progression ne bouge pas"); // (lot « les manques du collège » : 24)
-  assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.deepEqual(P.CODES.slice(-31, -25) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
   assert.equal(CORE.niveauDe("F10-2").niveau.nom, "Dénominateurs plus grands");
   assert.equal(espaces(CORE.niveauDe("P2-2").niveau.nom), "1 % d’un nombre");
   // (L1-3, L1-4 restent réservés ; L2 aussi, au lot 5e-C2b — E1 est
@@ -69,14 +69,14 @@ test("F10-2, P1-2, P2-2, L1-1, L1-2 : construits dans leurs places réservées, 
 
 test("deux lignes neuves, dans l'ordre de la carte v3 ; la 5e a vingt-quatre étoiles, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations"]);
+  assert.deepEqual(lignes.map(([nom]) => espaces(nom)), ["Relatifs : + et −", "Priorités", "Tables, carrés et cubes", "Décimaux : × et ÷", "Fractions et pourcentages", "La lettre et les équations", "Mots et problèmes"]);
   assert.deepEqual([...lignes[4][1]], ["N1-3", ...FRACTIONS, "P7-2"]); // (lot « les manques du collège » : « Comparer des fractions » en tête, « Proportionnalité : passer par 1 » au bout)
   assert.deepEqual([...lignes[5][1]].slice(0, 2), LETTRE); // (lot 5e-C2a : les équations au bout)
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-106, -101) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : cinq de plus ; lot 4e-A2 : sept) // (lot 5e-C2a : les équations après ; lot 5e-C2b : le calcul littéral) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-03", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus) // (lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 34); // (lot « les manques du collège » : trois de plus) // (lot 5e-C2a : une de plus ; lot 5e-C2b : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -297,7 +297,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé (�
       assert.ok(m, `${c.texte} : s'écrit`);
     });
   });
-  assert.deepEqual(P.MORCEAUX.slice(-40, -38) /* (lot 4e-B2 : six mots de plus au bout) */, ["Pour", "𝑥"], "deux morceaux neufs, au bout (lot 5e-C2a : « ; » après ; lot 4e-A2 : « l’inverse »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-42, -40) /* (lot 4e-B2 : six mots de plus au bout) */, ["Pour", "𝑥"], "deux morceaux neufs, au bout (lot 5e-C2a : « ; » après ; lot 4e-A2 : « l’inverse »)"); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.ok(P.enMorceaux("𝑥").length === 1, "le 𝑥 rond est un seul morceau");
   // Les anciens textes s'écrivent comme avant (rien ne se décale).
   assert.equal(P.MORCEAUX.indexOf("carré"), P.MORCEAUX.length - 43); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-A2 : « l’inverse » au bout) (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)

@@ -60,10 +60,10 @@ const cleReponse = c => JSON.stringify(c.reponse);
 // ------------------------------------------------------------- les lignes
 
 test("« La 4e » : « Puissances » et « Puissances de 10 et racines » après « Fractions : × et ÷ », huit étoiles, palier 8 ; X7-3 en réserve", () => {
-  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations"]); // (lot 4e-B2 : deux lignes après)
+  assert.deepEqual(CORE.LIGNES[8].map(([nom]) => espaces(nom)), ["Relatifs : × et ÷", "Fractions : × et ÷", "Puissances", "Puissances de 10 et racines", "Pourcentages", "La lettre et les équations", "Mots et problèmes"]); // (lot 4e-B2 : deux lignes après)
   assert.deepEqual([...CORE.LIGNES[8][2][1]], ETOILES.slice(0, 4));
   assert.deepEqual([...CORE.LIGNES[8][3][1]], ETOILES.slice(4));
-  assert.deepEqual(CORE.ORDRE.slice(-91, -83) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(CORE.ORDRE.filter(c => !/^O[12]-/.test(c)).slice(-91, -83) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ETOILES); // (lot 4e-B2 : onze de plus après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -87,8 +87,8 @@ test("cachée jusqu'au lot « ouvrir la 4e », puis ouverte : sans réglage, hui
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ouvrir la 4e », 06/12/2026 : la 4e sans réglage) // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const huit = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-05", palier: 8});
   const marron = huit.etages.find(e => e.etage === 8);
-  assert.equal(marron.total, 35); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot 4e-B2 : onze de plus ; lot « compléter le cycle 4 » : deux de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
-  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 6]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
+  assert.equal(marron.total, 36); // (lot « les manques du collège » : « Comparer des rationnels ») // (lot 4e-B2 : onze de plus ; lot « compléter le cycle 4 » : deux de plus) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux »)
+  assert.deepEqual(marron.lignes.map(l => l.etoiles.length), [6, 9, 4, 4, 6, 6, 1]) /* (lot « compléter le cycle 4 ») (lot « les manques du collège » : N1-4) */; // (lot 4e-B2) // (lot « ajouts de la 3e » : « Enchaîner avec des décimaux » au bout des relatifs)
   assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ouvrir la 4e ») // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -150,7 +150,7 @@ test("la case en exposant et la racine : la page les dessine, la case en exposan
 
 test("le calcul raté s'enregistre : les exposants, « ^ » et « √ » sont des morceaux, ajoutés au bout", () => {
   assert.ok(P.MORCEAUX.length <= 99);
-  assert.deepEqual(P.MORCEAUX.slice(-36, -26), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.deepEqual(P.MORCEAUX.slice(-38, -28), ["^", "√", "⁰", "¹", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"]); // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.equal(P.MORCEAUX[P.MORCEAUX.length - 39], "l’inverse", "rien n'est inséré avant"); // (lot 4e-B2 : six mots après) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   ETOILES.forEach(cle => tous(cle, 10).forEach(c => {
     const m = P.enMorceaux(c.texte);

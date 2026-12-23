@@ -70,7 +70,7 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
   const ok = calcul => {
     if (!calcul || !calcul.texte) return;
     vus += 1;
-    const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: "7",
+    const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: /^O/.test(calcul.module) && calcul.choix ? "3" : "7", // (un choix parmi quatre : 1 à 4)
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
     const [lu] = P.ratesDe(p.rates);
     // (Lot 3e-B : le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 +
@@ -100,6 +100,8 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
       if (![serre(calcul.texte), serre(calcul.texte).replace(/[ \u00a0\u202f]/g, "")].includes(lu.texte) || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
+    // (Lot « les mots et le choix de l'opération » : « un quotient », à une espace insécable près.)
+    if (/^O/.test(calcul.module) && calcul.choix && lu && lu.texte === calcul.texte && lu.attendue === CORE.choixLu(calcul.texte, calcul.reponse).replace(/\u00a0/g, " ")) return;
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };

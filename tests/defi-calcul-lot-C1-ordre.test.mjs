@@ -162,7 +162,9 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
     // (Lot « la seconde complète » : dans un repère, la leçon montre une sorte, J'écris une autre — le milieu puis le vecteur, la somme puis le déterminant, la pente puis p.)
     "G1-1", "G1-2", "G1-4",
     // (Lot « la première », C : de même, notées dans AUTRE_SORTE — un cosinus puis un sinus, l'angle puis ‖u⃗ + v⃗‖², une hausse puis deux évolutions.)
-    "T1-2", "W1-2", "P9-1"]);
+    "T1-2", "W1-2", "P9-1",
+    // (Lot « les mots et le choix de l'opération » : de même, une autre opération que l'exemple.)
+    "O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"]);
   // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
   CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montre = CORE.niveauDe(cle).niveau.apprends.calculs.montre;

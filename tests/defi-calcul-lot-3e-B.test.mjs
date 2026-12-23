@@ -112,7 +112,7 @@ test("le tour des retours : figé pour les treize étoiles", () => {
 // ------------------------------------------------------------- les écritures
 
 test("les textes : le 𝑥 rond, le signe dans la case, aucun « ^chiffre » ; seize mots ajoutés au bout de l'alphabet ; 39 morceaux au plus", () => {
-  assert.deepEqual(P.MORCEAUX.slice(-20, -3), ["⁻", "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
+  assert.deepEqual(P.MORCEAUX.slice(-22, -5), ["⁻", "ou", "De", "à", "une", "partagé", "en", "→", "En", "la", "re", "e", "part", "vaut", "La", "Le", "total"]);
   assert.ok(P.MORCEAUX.length <= 99);
   ETOILES.forEach(cle => tous(cle, 6).forEach(c => {
     assert.doesNotMatch(c.texte, /\^\d/, c.texte);

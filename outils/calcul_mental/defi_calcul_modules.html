@@ -7787,8 +7787,7 @@
         if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
-          // (Un problème : « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
-          AIDES.ecrireTexte(phrase, CORE.moLire(calcul.texte) ? dit.replace(/ ([+−×÷=]) /g, "\u00a0$1\u00a0") : dit);
+          AIDES.ecrireTexte(phrase, dit);
           zone.append(phrase);
         }
         montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
@@ -12369,8 +12368,9 @@
         const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
         if (Array.isArray(calcul.choix)) {
           const phrase = cause ? cause.texte : methodeSeule(calcul);
-          // (Sauf le choix d'une opération : son schéma, rempli, à chaque fois.)
-          return {image: CORE.caseOperation(calcul.texte, 0) ? CORE.imageDe(calcul) : null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
+          // (Sauf le choix d'une opération : son schéma, rempli, à chaque fois ;
+          // et « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
+          return {image: CORE.caseOperation(calcul.texte, 0) ? CORE.imageDe(calcul) : null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(CORE.moLire(calcul.texte) ? / ([+−×÷=]) /g : /$^/, "\u00a0$1\u00a0")};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
         const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);

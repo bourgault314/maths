@@ -173,7 +173,7 @@ test("J'écris annonce le but : une ligne pour chaque niveau construit, en égal
     }
     assert.ok(consigne, `${cle} : J'écris annonce le but`);
     assert.doesNotMatch(consigne, /coup/i, `${cle} : « couper » n'est pas le mot officiel`);
-    if (GARDEES.has(cle)) return;
+    if (GARDEES.has(cle) || /^O[12]-/.test(cle)) return; // (« Mots et problèmes » : le but est une phrase)
     assert.match(consigne, /=/, `${cle} : une égalité`);
     assert.doesNotMatch(consigne.replace(/moitié de|double de|\bde\b|\b(g|€|L)\b/g, ""), /[A-Za-zÀ-ÖØ-öø-ÿ]/, `${cle} : sans mot (« ${consigne} »)`);
     // Lot 3b (fractions égales) : la ligne est le calcul « × 4 en haut et en
