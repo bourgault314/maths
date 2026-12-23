@@ -14,6 +14,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -195,7 +196,7 @@ test("les textes : le journal des calculs ratés les écrit tous (13 nombres au 
 const PAUVRES = {"N1-2": {"cr-signes": 20}, "N2-1": {"ar-milieu": 20, "ar-dizaine": 20}, "N2-2": {"ad-milieu": 20, "ad-fraction": 8}, "N1-4": {"cr-puissance": 20}, "M15-1": {"mc-petits": 10, "mc-dix": 10, "mc-commun": 20, "mc-premiers": 24}};
 const FOIS = {"N2-1": {0: 2, 1: 2, 2: 2, 3: 1}, "N2-2": {0: 2, 1: 2, 2: 2, 3: 2, 4: 1}};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois (le milieu une fois), rien de pareil, « = » deux fois au plus, chaque modèle", () => {
-  ETOILES.forEach(cle => {
+  part(ETOILES).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const cible = CORE.cibleTentative(cle).axes;
     const parModele = new Map();

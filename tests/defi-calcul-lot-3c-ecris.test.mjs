@@ -17,6 +17,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(6); // (un fichier long : en CI, ses étoiles se partagent entre 6 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const {verifier: verifierExact, evaluer: evaluerExact, ascii: asciiExact} = require("./defi-calcul-verif-exact.cjs");
 
@@ -504,7 +505,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
 
 test(`lot 3c : ${TIRAGES} tirages par niveau — sorte, étapes, consigne, dessins`, () => {
   const resume = [];
-  NIVEAUX.forEach(cle => {
+  part(NIVEAUX).forEach(cle => {
     const lecon = CORE.niveauDe(cle).niveau.apprends;
     const vus = new Set();
     for (let g = 1; g <= TIRAGES; g += 1) {
@@ -521,7 +522,7 @@ test(`lot 3c : ${TIRAGES} tirages par niveau — sorte, étapes, consigne, dessi
 });
 
 test("lot 3c : la même graine rend le même calcul ; une autre en rend souvent un autre", () => {
-  NIVEAUX.forEach(cle => {
+  part(NIVEAUX).forEach(cle => {
     const a = CORE.ecrisTire(cle, {graine: 12345});
     const b = CORE.ecrisTire(cle, {graine: 12345});
     assert.equal(a.calcul.texte, b.calcul.texte, cle);
@@ -538,7 +539,7 @@ test("lot 3c : la même graine rend le même calcul ; une autre en rend souvent 
 });
 
 test("lot 3c : jamais un calcul de la série en cours", () => {
-  NIVEAUX.forEach(cle => {
+  part(NIVEAUX).forEach(cle => {
     for (let g = 1; g <= 30; g += 1) {
       const serie = CORE.genererSerie(cle, {graine: g * 7, genre: "entraine", total: 20, exclure: CORE.niveauDe(cle).niveau.apprends.textes});
       const exclure = serie.map(c => c.texte);

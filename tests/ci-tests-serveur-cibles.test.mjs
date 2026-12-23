@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { FILES_PAR_MACHINE } from "../scripts/jouer-tests.mjs";
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (chemin) => readFileSync(join(racine, chemin), "utf8");
@@ -238,39 +239,39 @@ test("une batterie complète par fusion : sur main, et la publication attend son
 });
 
 // Le dépôt est public depuis le 21/11/2026 : la machine prêtée a quatre
-// processeurs, et la batterie complète se partage entre quatre machines.
-test("sur la machine de GitHub, quatre fichiers à la fois, et la batterie complète en quatre parts", () => {
+// processeurs, et la batterie complète se partage entre huit machines (quatre
+// jusqu'au 23/12/2026). Le partage lui-même — aucun fichier oublié, aucun joué
+// deux fois — est gardé par tests/jouer-tests.test.mjs.
+test("sur la machine de GitHub, quatre fichiers à la fois, et la batterie complète en huit parts", () => {
   const workflow = lire(WORKFLOW);
-  const lancements = [...workflow.matchAll(/^\s*(?:run: )?node --test\b.*$/gm)].map(([l]) => l.trim().replace(/^run: /, ""));
-  assert.equal(lancements.length, 2, `deux lancements attendus (tests ciblés, batterie) : ${lancements.join(" | ")}`);
-  for (const lancement of lancements) {
-    assert.match(lancement, /^(?:run: )?node --test --test-concurrency=4\b/, `« ${lancement} » : quatre processeurs, quatre fichiers à la fois`);
-  }
-  assert.ok(lancements.includes("node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4"), "la batterie, une part sur quatre");
-  assert.match(workflow, /part: \[1, 2, 3, 4\]/, "les quatre parts tournent toutes");
-  assert.ok(lancements.includes("node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 $CIBLES"),
-    "les tests choisis, sur une pull request, une part sur quatre eux aussi");
+  const lancements = [...workflow.matchAll(/^\s*(?:run: )?node (?:--test\b|scripts\/jouer-tests\.mjs).*$/gm)].map(([l]) => l.trim().replace(/^run: /, ""));
+  assert.deepEqual(lancements, [
+    "node scripts/jouer-tests.mjs --part ${{ matrix.part }}/8",
+    "node scripts/jouer-tests.mjs --part ${{ matrix.part }}/8 $CIBLES",
+  ], "la batterie complète, puis les tests choisis sur une pull request : une part sur huit");
+  assert.equal(FILES_PAR_MACHINE, 4, "quatre processeurs, quatre fichiers à la fois");
+  assert.match(workflow, /part: \[1, 2, 3, 4, 5, 6, 7, 8\]/, "les huit parts tournent toutes");
   assert.match(workflow, /if \[ -z "\$CIBLES" \]; then echo "aucun fichier de test concerné"; exit 0; fi/,
-    "une liste vide ne doit pas lancer « node --test » sans fichier, qui jouerait tout");
+    "une liste vide ne doit pas lancer « jouer-tests.mjs » sans fichier, qui jouerait tout");
 });
 
-// Les tests choisis pour une pull request se partagent entre les quatre machines
-// (lot « tests ciblés en quatre parts », 05/12/2026) : sur une seule, une pull
+// Les tests choisis pour une pull request se partagent entre les huit machines
+// (quatre au lot « tests ciblés en quatre parts », 05/12/2026) : sur une seule, une pull
 // request de Défi calcul attendait 30 min. Sabotages attendus (rendent ce test
 // rouge) : remettre les tests ciblés dans « controles » ; ne lancer la batterie
 // que sur « tout » ; laisser le bilan vert quand la batterie, qui avait des
 // tests à jouer, a été sautée.
-test("sur une pull request, les tests choisis tournent dans les quatre parts de la batterie", () => {
+test("sur une pull request, les tests choisis tournent dans les huit parts de la batterie", () => {
   const workflow = lire(WORKFLOW);
   const controles = workflow.slice(workflow.indexOf("\n  controles:"), workflow.indexOf("\n  batterie:"));
-  assert.doesNotMatch(controles.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"), /node --test/, "les tests Node ne tournent plus sur la seule machine de « controles »");
+  assert.doesNotMatch(controles.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"), /node --test|jouer-tests/, "les tests Node ne tournent plus sur la seule machine de « controles »");
   const batterie = workflow.slice(workflow.indexOf("\n  batterie:"), workflow.indexOf("\n  verifications:"));
   assert.match(batterie,
     /if: needs\.changements\.outputs\.tests_tout == 'true' \|\| needs\.changements\.outputs\.tests_cibles != ''/,
     "la batterie tourne pour la batterie complète ET pour les tests choisis");
   const etapes = batterie.split("\n      - name: ").slice(1);
-  const complete = etapes.find((e) => e.startsWith("Tests Node (une part sur quatre)"));
-  const ciblee = etapes.find((e) => e.startsWith("Tests Node de la pull request (une part sur quatre)"));
+  const complete = etapes.find((e) => e.startsWith("Tests Node (une part sur huit)"));
+  const ciblee = etapes.find((e) => e.startsWith("Tests Node de la pull request (une part sur huit)"));
   assert.ok(complete && /if: needs\.changements\.outputs\.tests_tout == 'true'/.test(complete),
     "la batterie complète seulement quand le tri dit « tout »");
   assert.ok(ciblee && /if: needs\.changements\.outputs\.tests_tout != 'true'/.test(ciblee),

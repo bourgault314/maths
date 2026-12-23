@@ -20,6 +20,7 @@ import {Script} from "node:vm";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, ses étoiles se partagent entre 3 lancements)
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const PAGE = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
 const AVANT = JSON.parse(readFileSync(new URL("./defi-calcul-lot-V1-sortes-avant.json", import.meta.url), "utf8"));
@@ -39,7 +40,7 @@ const PAR_COEUR = ["M1-7", "M1-8", "D8-1", "F1-2", "F1-3", "F2-1", "F2-2", "D10-
 
 test("lot V1 : dans chaque « Je tente », tout tombe (169 étoiles depuis le lot V2, 150 graines chacune)", () => {
   const rates = [];
-  CARTE.ordre.forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     const cible = CORE.cibleTentative(cle);
     const nombre = CORE.tailleTentative(cle);
     for (let g = 1; g <= 150; g += 1) {

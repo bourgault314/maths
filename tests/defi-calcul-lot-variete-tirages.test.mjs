@@ -18,6 +18,7 @@ import {createHash} from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
 
 const espaces = t => String(t).replace(/[  ]/g, " ");
@@ -108,7 +109,7 @@ const EXCEPTIONS = {
 test("aucun calcul ne revient dans plus d'un « Je tente » sur six (200 tirages, chaque étoile de procédure), sauf les exceptions nommées", () => {
   assert.ok(PROCEDURES.length >= 160, `${PROCEDURES.length} étoiles`);
   const trop = [];
-  PROCEDURES.forEach(cle => {
+  part(PROCEDURES).forEach(cle => {
     const vus = new Map();
     for (let g = 1; g <= 200; g += 1) tenter(cle, g).forEach(c => vus.set(c.texte, (vus.get(c.texte) || 0) + 1));
     const [texte, n] = [...vus].sort((x, y) => y[1] - x[1])[0];
@@ -133,7 +134,7 @@ test("les étoiles « le tirage en favorise quelques-uns » du relevé du 05/12 
 });
 
 test("règle 32 toujours tenue : chaque sorte deux fois, les rares une fois ; tous les cas tombent (200 « Je tente »)", () => {
-  PROCEDURES.forEach(cle => {
+  part(PROCEDURES).forEach(cle => {
     const cible = CORE.cibleTentative(cle);
     const sortes = CORE.REGLE_32[cle] ? CORE.sortesTentative(cle) : null;
     for (let g = 1; g <= 200; g += 1) {

@@ -1,0 +1,40 @@
+// Couper un fichier de test très long en morceaux (lot « vérifications en huit
+// parts », 23/12/2026).
+//
+// Quelques fichiers de Défi calcul tirent des milliers de calculs pour chaque
+// étoile : 15 à 40 minutes d'un seul tenant. Partager les FICHIERS entre plus de
+// machines n'y change rien, le plus long fixe l'attente. Ici, un fichier dit en
+// combien de morceaux il se coupe, et chaque morceau prend SES étoiles :
+//
+//   const {part, entier} = require("./morceaux.cjs").morceaux(4);
+//   part(CARTE.ordre).forEach(cle => …)       une étoile sur quatre par morceau
+//   entier(2, CARTE.ordre).forEach(cle => …)  toute la liste, dans le morceau 2
+//                                             (un compte fait sur toutes les étoiles)
+//
+// Sans la variable TESTS_MORCEAU (node --test sur l'ordinateur, npm run verifier) :
+// tout est joué, comme avant. En CI, scripts/jouer-tests.mjs lance les morceaux
+// 1/4, 2/4, 3/4 et 4/4 ; ensemble, ils jouent exactement la liste entière. Les tests
+// courts du fichier (sans part ni entier) sont rejoués dans chaque morceau.
+//
+// Gardé par tests/jouer-tests.test.mjs.
+
+function morceaux(nombre, demande = process.env.TESTS_MORCEAU) {
+  if (!Number.isInteger(nombre) || nombre < 2) throw new Error(`morceaux(${nombre}) : un entier, 2 au moins`);
+  let k = 0; // 0 : pas de découpe, tout est joué
+  if (demande) {
+    const m = /^(\d+)\/(\d+)$/.exec(demande);
+    if (!m || Number(m[2]) !== nombre || Number(m[1]) < 1 || Number(m[1]) > nombre) {
+      throw new Error(`TESTS_MORCEAU=${demande} : ce fichier se coupe en ${nombre} morceaux`);
+    }
+    k = Number(m[1]);
+  }
+  return {
+    part: liste => (k ? liste.filter((_, i) => i % nombre === k - 1) : liste),
+    entier: (morceau, liste) => {
+      if (!Number.isInteger(morceau) || morceau < 1 || morceau > nombre) throw new Error(`entier(${morceau}, …) : le fichier a ${nombre} morceaux`);
+      return !k || k === morceau ? liste : [];
+    }
+  };
+}
+
+module.exports = {morceaux};

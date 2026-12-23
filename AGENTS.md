@@ -40,7 +40,7 @@ Automatismes V2, lire dans cet ordre :
   (`scripts/tests-cibles.mjs` : un test tourne s'il nomme un fichier changé ou un fichier qui
   le charge ; tout tourne si la pull request touche l'outillage des tests) — mais PAS les
   recettes au navigateur. La batterie complète tourne UNE fois, sur main, après la fusion
-  (quatre machines en parallèle) ; la publication attend qu'elle soit verte et ne rejoue
+  (huit machines en parallèle, voir `scripts/jouer-tests.mjs`) ; la publication attend qu'elle soit verte et ne rejoue
   rien. Si elle rougit, rien n'est publié : c'est un test que le ciblage n'avait pas choisi,
   à corriger comme un rouge de pull request. Claude Code ne refait donc que ce que personne
   d'autre ne fait :
