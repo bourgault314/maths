@@ -2965,3 +2965,5 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
 @media (max-width: 620px) { body.jap-jeu .dc-trace:empty { min-height: 0; margin: 0; } }
 /* Très petit téléphone : « Sans aide » reste dans son onglet. */
 @media (max-width: 340px) { .jap-onglets:not(.serre):has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 3px; font-size: .8rem; } }
+/* (Quatre aides et « Sans aide » au téléphone.) */
+@media (max-width: 480px) { .jap-onglets.serre:has(> :nth-child(5)) button { padding: 0 2px; font-size: .68rem; letter-spacing: -.02em; } }

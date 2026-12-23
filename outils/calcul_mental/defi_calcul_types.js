@@ -410,7 +410,7 @@
     "multiples-communs": "Multiples", "arbre-facteurs": "Arbre", "chaine": "Flèches", "fois-fraction": "Flèches", "fois-fractions": "Flèches",
     "fractions-fleches": "Flèches", "decimaux-en-ligne": "En ligne", "avec-lignes": "En ligne", "facteurs": "En ligne", "termes": "En ligne",
     "fractions-chaine": "En ligne", "facteurs-relatifs": "Les signes", "relatifs-ranges": "Les signes", "parentheses": "Étapes",
-    "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
+    "mur-fractions": "Mur", "meme-ecart": "Écart", "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
   // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
   const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
@@ -428,7 +428,7 @@
   const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
+  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Tuiles", "Taches", "Carrés", "Carré", "Cube", "Barres", "Mur", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
   const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance

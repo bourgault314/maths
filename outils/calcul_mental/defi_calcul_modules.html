@@ -7825,9 +7825,10 @@
         noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b));
         const ensemble = (x, y) => listes.some(l => l.some(a => a.nom === x) && l.some(a => a.nom === y));
         const groupes = plusieurs ? noms.map(nom => [nom]) : noms.length ? [noms] : [];
-        // (Quatre dessins, c'est trop d'onglets : deux dessins qui ne servent
-        // jamais au même calcul partagent le leur.)
-        while (manips.length + groupes.length > 3) {
+        // (Quatre aides et « Sans aide » tiennent au téléphone — demande de
+        // Gwenaël du 23/12/2026. Au-delà, deux dessins qui ne servent jamais
+        // au même calcul partagent leur onglet.)
+        while (manips.length + groupes.length > 4) {
           const dernier = groupes.pop();
           const place = groupes.find(g => g.every(x => dernier.every(y => !ensemble(x, y))));
           if (!place) { groupes.push(dernier); break; }
