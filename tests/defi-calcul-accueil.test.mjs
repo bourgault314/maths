@@ -83,7 +83,7 @@ test("le cadre : à la hauteur de l'écran sur l'ordinateur ; caché tant que le
   assert.match(CSS, /\.ck-ecran\.en-attente > \* \{ visibility: hidden; \}/);
   const rc = corps(PAGE, "renderCarte");
   assert.match(rc, /ecran\.classList\.toggle\("en-attente", suiviAttendu\);\s*document\.body\.classList\.toggle\("accueil-en-attente", suiviAttendu && !ecran\.hidden\);/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261220-7/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261223-1/);
 });
 
 test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes » ; « Comment ça marche ? » est le « ? » de la ceinture", () => {
@@ -116,11 +116,14 @@ test("la question « Effacer » s'ouvre dans la même case que les liens ; la li
   assert.match(corps(PAGE, "renderCarte"), /\$\("acc-pied"\)\.hidden = !peutEffacer\(\);/);
 });
 
-test("« Mode professeur » : pour le visiteur sans code seulement, sur la ligne du bas", () => {
-  assert.match(PAGE, /<a id="acc-prof" class="lien-prof" href="\?prof=1" hidden>Mode professeur<\/a>/);
-  const bas = PAGE.slice(PAGE.indexOf('<div id="acc-bas"'), PAGE.indexOf('id="acc-confirm"'));
-  assert.ok(bas.includes('id="acc-prof"'), "sur la ligne des liens");
-  assert.match(corps(PAGE, "renderCarte"), /\$\("acc-prof"\)\.hidden = !peutEffacer\(\);/);
+// (Lot « onglet Séries », 23/12/2026, planche S-1 : le lien du bas de page
+// monte dans l'onglet « Séries », « Pour la classe » : « Une étoile au tableau ».)
+test("« Mode professeur » : pour le visiteur sans code seulement, dans « Séries », « Pour la classe »", () => {
+  assert.match(PAGE, /<a id="acc-prof" class="ck-classe-ligne" href="\?prof=1"><span class="ev-nom"><b>Une étoile au tableau<\/b>/);
+  const classe = PAGE.slice(PAGE.indexOf('<section id="series-classe"'), PAGE.indexOf("</section>", PAGE.indexOf('<section id="series-classe"')));
+  assert.ok(classe.includes('id="acc-prof"'), "dans « Pour la classe »");
+  assert.ok(!PAGE.slice(PAGE.indexOf('<div id="acc-bas"'), PAGE.indexOf('id="acc-confirm"')).includes('id="acc-prof"'), "plus sur la ligne du bas");
+  assert.match(corps(PAGE, "renderCarte"), /\$\("series-classe"\)\.hidden = !peutEffacer\(\)/);
   // L'élève à code n'entre jamais en mode professeur, même par l'adresse.
   assert.match(PAGE, /const MODE_PROF = !eleveDansOnglet && !ESSAI_DEMANDE && \(REQUETE\.get\("prof"\) === "1" \|\| cleProfDansOnglet\(\)\);/);
   // La pilule du professeur : sur la carte.

@@ -2446,10 +2446,27 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
    l'encadré du point en haut de la carte, « Je choisis » (sur quoi,
    combien), la fin (ses derniers scores) ; le petit lien sous l'encadré du
    professeur. */
-.ck-ecran.pt-choix > .ck-haut,
-.ck-ecran.pt-choix > .ck-lignes,
-.ck-ecran.pt-choix > .ck-bas,
-.ck-ecran.pt-choix > .ck-pied { display: none; }
+/* Lot « onglet Séries » (planche S-1) : la page « Séries » remplace la
+   carte, dans le même écran. */
+.ck-ecran.vue-series > .ck-haut,
+.ck-ecran.vue-series > .ck-lignes,
+.ck-ecran.vue-series > .ck-bas,
+.ck-ecran.vue-series > .ck-pied { display: none; }
+.ck-series[hidden] { display: none; }
+.ck-series { display: grid; gap: 14px; }
+.ck-series > .ev-carte { width: 100%; box-sizing: border-box; margin-bottom: 0; }
+.ck-ecran.vue-series > #carte-evaluation { margin-bottom: 14px; }
+.ck-series > .ev-carte.lancee { margin-top: 0; }
+.ck-classe[hidden] { display: none; }
+.ck-series > .ev-carte.lancee { margin-left: auto; margin-right: auto; }
+.ck-classe .ev-tete h2 { margin: 0; }
+/* (Comme une ligne de « Sur quoi ? » — .ev-etoile —, sans en porter la
+   classe : d'autres écrans comptent les .ev-etoile.) */
+.ck-classe-ligne { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.ck-classe-ligne:last-child { border-bottom: 0; }
+.ck-classe-ligne:hover, .ck-classe-ligne:focus-visible { background: #f3f8fc; }
+.ck-classe-ligne .ev-nom { flex: 1; display: flex; flex-direction: column; }
+.ck-classe-fleche { color: var(--blue); font-size: 1.5rem; font-weight: 900; line-height: 1; }
 .pt-sous { margin: 10px 0 4px; color: var(--ink); font-size: .95rem; font-weight: 900; }
 .pt-liste { width: 100%; padding: 4px 12px; border: 1px solid var(--line); border-radius: 14px; box-sizing: border-box; background: #fff; text-align: left; }
 .pt-liste .ev-etoile:last-child { border-bottom: 0; }
@@ -2462,25 +2479,47 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .pt-hist i { display: block; width: 30px; border-radius: 6px 6px 0 0; background: #9cc3e6; }
 .pt-hist div:last-child i { background: var(--teal); }
 .pt-hist b { color: var(--ink); font-size: .85rem; }
-.pt-petit { margin: 8px 0 0; text-align: center; }
-/* « Commencer » et « 📝 Je fais le point » côte à côte, de la même taille
-   (choix F de Gwenaël du 19/12) : aucune place de plus à l'ordinateur. */
-.ck-deux { display: flex; justify-content: center; gap: 8px; align-items: stretch; min-width: 0; }
+/* « Commencer » seul, sur toute la ligne (lot « onglet Séries » : « Je
+   fais le point » est passé dans l'onglet « Séries »). */
+.ck-deux { display: flex; justify-content: center; min-width: 0; }
 .ck-deux[hidden] { display: none; }
-.ck-deux > * { flex: 1 1 0; max-width: calc(50% - 4px); min-width: 0; width: auto; box-sizing: border-box; padding-left: 10px; padding-right: 10px; }
-.ck-point { display: grid; place-items: center; min-height: 58px; padding: 6px 10px; border: 2px solid var(--blue); border-radius: 13px; background: #fff; color: var(--blue); font: inherit; font-weight: 950; line-height: 1.2; cursor: pointer; box-shadow: 0 5px 0 #c5d9e6; }
-.ck-point[hidden] { display: none; }
-/* « Commencer » seul : toute la ligne, comme avant. */
-.ck-deux:not(.avec-point) > .ck-continuer { max-width: none; }
-/* Hors ordinateur, à côté du point, « Commencer » perd sa petite ligne
-   (« Avant : tes calculs du jour… », dite juste au-dessus) : la barre du
-   bas garde sa hauteur d'avant — aucune place ajoutée. */
-@media (max-width: 1023px) { .ck-deux.avec-point .ck-continuer small { display: none; } }
+.ck-deux > * { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; }
 /* Le titre du score reçoit le focus (lecteurs d'écran) : pas de cadre dessiné. */
 .ev-bilan h2.pt-titre:focus { outline: none; }
-.pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (min-width: 621px) {
-  .ev-carte:not(.lancee) > .pt-petit { margin: 0; text-align: left; }
+
+/* Lot « onglet Séries » (planches M-2 D, M-3 et S-1, validées par Gwenaël
+   le 20/12) : « ⭐ Mon parcours | 📝 Séries » en haut de la carte, à la
+   place du logo (visiteur sans code : la flèche à gauche, le plein écran à
+   droite) ou du titre « Défi calcul » (élève à code). Sur les autres
+   écrans, la barre d'avant. */
+.dc-onglets { display: none; }
+body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
+.dc-onglets button { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; margin: 0; padding: 8px 6px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 1rem; font-weight: 900; white-space: nowrap; cursor: pointer; }
+.dc-onglets button.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(20, 52, 81, .18); }
+.dc-pastille { position: absolute; top: -4px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; box-sizing: border-box; background: #d92d20; box-shadow: 0 0 0 2px #fff; color: #fff; font-size: .75rem; font-weight: 900; line-height: 20px; text-align: center; }
+.dc-pastille[hidden] { display: none; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .topbar { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .topbar > .brand { display: none; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .topbar-actions { display: contents; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) #lien-retour { order: 1; flex: 0 0 auto; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) #lien-retour .catalogue-link-label { display: none; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .dc-onglets { order: 2; }
+body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle { order: 3; margin-left: auto; }
+body.en-tete-cadre.avec-onglets:not(.ecran-interne) .ec-titre { display: none; }
+body.en-tete-cadre.avec-onglets:not(.ecran-interne) .topbar { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-area: t; justify-self: center; width: 100%; background: #eef3f8; }
+@media (max-width: 620px) {
+  .dc-onglets button { padding: 8px 4px; font-size: .95rem; }
+  body.en-tete-cadre .dc-onglets button { font-size: .9rem; }
+  body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
+  body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle [data-fullscreen-label] { display: none; }
+}
+/* Au téléphone, les ceintures sur UN rang qui glisse (choix D, planche
+   M-2) : celle qu'on regarde au milieu (centrerCeintures). */
+@media (max-width: 699px) {
+  .ck-etages, .ck-etages.deux-rangs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .ck-etages::-webkit-scrollbar { display: none; }
+  .ck-etages > .ck-onglet { flex: 0 0 66px; }
 }
 
 /* Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon » en haut à
@@ -2494,3 +2533,60 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon { position: 
   body.en-tete-cadre.ligne-sous-titre.challenge-playing #bouton-lecon .game-menu-label { display: none; }
   body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.avec-lecon #fil-seance { padding: 0 52px; }
 }
+
+/* « Projeter une série » sans compte (lot « onglet Séries », planche S-2) :
+   le choix (des étoiles cochées, comme « Je choisis les étoiles » de Ma
+   classe), puis le tableau de « Projeter au tableau », recopié de
+   prof/index.php. */
+.ck-ecran.vue-projeter > #carte-evaluation { display: none; }
+.pj-ceinture { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 800; }
+.pj-ceinture select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid #c5d9e6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; }
+.pj-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }
+.pj-ligne > b { flex: 0 0 100%; color: var(--ink); }
+.pj-ligne button { min-height: 40px; margin: 0; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; box-shadow: none; color: var(--ink); font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; }
+.pj-ligne button[aria-pressed="true"] { border-color: #16a34a; background: #dcfce7; color: #14532d; }
+.pj-ligne button[aria-pressed="true"]::before { content: "✓ "; }
+.pj-cochees { margin: 4px 0 0; padding: 8px 12px; border-radius: 12px; background: #f1f5f9; color: var(--ink); font-size: .9rem; font-weight: 800; }
+.pj-cochees .pt-lien { min-height: 0; padding: 0; font-size: inherit; }
+.pj-nb { flex-wrap: wrap; }
+.pj-nb button { min-width: 0; padding-left: 6px; padding-right: 6px; }
+#pj-secondes button { flex-basis: 0; }
+
+dialog.dcp-tableau { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-sizing: border-box; background: #fff; color: var(--ink); overflow: auto; display: none; flex-direction: column; }
+dialog.dcp-tableau::backdrop { background: #fff; }
+dialog.dcp-tableau[open] { display: flex; }
+dialog.dcp-tableau:focus { outline: none; }
+.dcp-plein { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 3vh 4vw; box-sizing: border-box; background: #fff; color: var(--ink); overflow: auto; }
+.dcp-plein:fullscreen { width: 100vw; height: 100vh; }
+.dcp-plein:-webkit-full-screen { width: 100vw; height: 100vh; }
+.dcp-haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: clamp(1rem, 2vw, 1.7rem); font-weight: 700; }
+.dcp-haut b { color: var(--ink); font-size: clamp(1.2rem, 2.6vw, 2.2rem); }
+.dcp-calcul { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; font-size: clamp(2.2rem, 8.5vw, 8rem); font-weight: 800; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.dcp-calcul.long { font-size: clamp(1.6rem, 5.2vw, 5rem); }
+.dcp-case { display: inline-block; width: 1.5em; height: 1.25em; margin: 0 .08em; border: .06em solid var(--blue); border-radius: .16em; vertical-align: middle; box-sizing: border-box; }
+.dcp-rep { color: #1f7a50; }
+.dcp-rep-ligne { color: #1f7a50; font-size: .7em; }
+.dcp-choix { color: var(--muted); font-size: .45em; font-weight: 700; }
+.dcp-calcul .dc-frac, .dcp-corrige .dc-frac { margin: 0 .12em; font-size: .8em; }
+.dcp-calcul sup, .dcp-corrige sup { font-size: .6em; }
+.dcp-temps { height: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.dcp-temps i { display: block; width: 100%; height: 100%; background: #f0b429; }
+.dcp-bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2vh; color: var(--muted); font-size: clamp(.95rem, 1.6vw, 1.4rem); }
+.dcp-bas .dcp-dit { min-width: 9em; font-weight: 700; }
+.dcp-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dcp-gestes .dcp-aide { color: var(--blue); font-weight: 800; }
+.dcp-numeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1.5vh; }
+.dcp-numeros button { min-width: 40px; min-height: 40px; margin: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: #f7fbff; box-shadow: none; color: var(--blue); font: inherit; font-weight: 700; cursor: pointer; }
+.dcp-numeros button[aria-current="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.dcp-corrige { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 1.2vh 4vw; align-content: center; margin: 2vh 0 0; padding: 0; font-size: clamp(1.1rem, 2.6vw, 2.4rem); font-weight: 700; list-style: none; }
+.dcp-corrige.long { font-size: clamp(1rem, 1.9vw, 1.7rem); }
+.dcp-corrige li { display: flex; align-items: baseline; gap: .3em; }
+.dcp-corrige li > span:first-child { flex: none; min-width: 2.2em; color: var(--muted); font-size: .7em; font-weight: 600; }
+@media (max-width: 700px) { .dcp-corrige { grid-template-columns: 1fr; grid-auto-flow: row; } }
+.pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pt-petit { margin: 4px 0 0; text-align: center; }
+@media (min-width: 1024px) { .ck-series > #series-projeter-choix { max-width: 760px; } }
+.pj-toute { margin: 0; }
+.pj-tout { min-height: 32px; font-size: .85rem; font-weight: 750; }
+.pj-ligne > b .pj-tout { min-height: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--blue); font-size: .85rem; font-weight: 750; }
+.pj-ligne > b .pj-tout::before { content: none; }

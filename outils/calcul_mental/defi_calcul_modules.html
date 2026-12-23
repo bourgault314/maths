@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261220-7">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-1">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -97,6 +97,15 @@
            barre quand elle est DANS le cadre (élève à code, accueil). Caché
            pour tous les autres. -->
       <div class="ec-titre"><p class="eyebrow">Calcul mental</p><p class="ec-nom">Défi calcul</p></div>
+      <!-- Lot « onglet Séries » (planches M-2 D, M-3 et S-1, validées par
+           Gwenaël les 20/12) : deux onglets en haut de la carte, à la place
+           du logo (visiteur sans code) ou du titre (élève à code, quand son
+           professeur a allumé « Je fais le point » pour la classe). La
+           pastille dit qu'un travail du professeur attend dans « Séries ». -->
+      <nav id="dc-onglets" class="dc-onglets" aria-label="Défi calcul" hidden>
+        <button id="onglet-parcours" type="button" aria-pressed="true">⭐ Mon parcours</button>
+        <button id="onglet-series" type="button" aria-pressed="false">📝 Séries<span id="onglet-pastille" class="dc-pastille" hidden></span></button>
+      </nav>
       <!-- Suivi de classe : le repère vit dans la barre du haut, donc sur
            TOUS les écrans. L'élève doit toujours savoir que son travail part
            chez son professeur. Pour l'élève à code, la barre est dans le
@@ -152,6 +161,21 @@
              l'entraînement ; le jour de l'évaluation, il prend la place de
              la carte. -->
         <div id="carte-evaluation" class="ev-carte" role="group" aria-labelledby="evaluation-carte-titre" hidden></div>
+        <!-- L'onglet « Séries » (planche S-1) : « Je fais le point », ouvert
+             tout de suite ; pour le visiteur sans code, « Pour la classe »
+             dessous. Le travail du professeur (l'encadré du dessus) y passe
+             en premier quand l'onglet est allumé. -->
+        <div id="carte-series" class="ck-series" hidden>
+          <div id="series-point" class="ev-carte" role="group" aria-labelledby="series-point-titre"></div>
+          <div id="series-projeter-choix" class="ev-carte lancee" role="group" aria-labelledby="projeter-titre" hidden></div>
+          <section id="series-classe" class="ev-carte lancee ck-classe" aria-labelledby="series-classe-titre" hidden>
+            <div class="ev-tete"><h2 id="series-classe-titre">🧑‍🏫 Pour la classe</h2></div>
+            <div class="pt-liste">
+              <a id="acc-prof" class="ck-classe-ligne" href="?prof=1"><span class="ev-nom"><b>Une étoile au tableau</b><span class="ev-exemple">Toutes les étoiles, avec leurs aides</span></span><span class="ck-classe-fleche" aria-hidden="true">›</span></a>
+              <button id="series-projeter" class="ck-classe-ligne" type="button"><span class="ev-nom"><b>Projeter une série</b><span class="ev-exemple">Les calculs défilent, réponses sur le cahier</span></span><span class="ck-classe-fleche" aria-hidden="true">›</span></button>
+            </div>
+          </section>
+        </div>
         <div class="ck-haut">
           <div id="carte-etages" class="ck-etages" role="group" aria-label="Les ceintures"></div>
           <!-- « Comment ça marche ? » : un petit rond « ? » au bout de la ligne
@@ -173,12 +197,10 @@
           <p id="carte-reviennent" class="ck-reviennent" hidden></p>
           <button id="carte-jour" class="ck-jour" type="button" hidden><span>Mes calculs du jour</span><em id="carte-jour-encore"></em></button>
           <p id="carte-tout" class="ck-tout-ligne" hidden></p>
-          <!-- Lot « Je fais le point » (choix F de Gwenaël, 19/12) : deux
-               boutons côte à côte, de la même taille — « je m'entraîne » ou
-               « je fais le point ». -->
+          <!-- (Lot « onglet Séries », planche S-1 : « Commencer » seul ; « Je
+               fais le point » est passé dans l'onglet « Séries ».) -->
           <div id="carte-deux" class="ck-deux">
             <button id="carte-continuer" class="primary ck-continuer" type="button">Commencer</button>
-            <button id="carte-point" class="ck-point" type="button" hidden>📝 Je fais le point</button>
           </div>
         </div>
         <!-- Le petit menu de l'ancien accueil, pour le visiteur SANS code
@@ -191,7 +213,6 @@
           <div class="acc-pied-normal">
             <div id="acc-bas" class="acc-bas">
               <button id="acc-effacer" class="lien-effacer" type="button" hidden>Effacer mon historique</button>
-              <a id="acc-prof" class="lien-prof" href="?prof=1" hidden>Mode professeur</a>
             </div>
           </div>
           <div id="acc-confirm" class="acc-confirm" role="group" aria-labelledby="acc-confirm-texte" hidden>
@@ -350,14 +371,17 @@
       </div>
     </section>
   </main>
+  <!-- « Projeter une série » sans compte (lot « onglet Séries », planche
+       S-2) : le tableau de « Projeter au tableau » de Ma classe, en grand. -->
+  <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261220-7"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261220-7"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261220-7"></script>
-  <script src="./defi_calcul_aides.js?v=20261220-7"></script>
-  <script src="./defi_calcul_retenir.js?v=20261220-7"></script>
-  <script src="./defi_calcul_rappels.js?v=20261220-7"></script>
+  <script src="./defi_calcul_core.js?v=20261223-1"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-1"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-1"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-1"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-1"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-1"></script>
   <script>
     (() => {
       "use strict";
@@ -708,6 +732,9 @@
       // Un billet refusé par le serveur : "expire" (inconnu, déjà utilisé ou
       // périmé) ou "injoignable". Le repère l'affiche, avec le chemin du retour.
       let entreeRefusee = null;
+      // L'échange d'un billet est en cours (les onglets attendent de savoir
+      // qui entre, même après les 2,5 s de l'attente de l'accueil).
+      let billetEnCours = false;
 
       // La case relue : écrite depuis par une page plus récente ? La ligne du
       // haut le dit dès que cette page le découvre.
@@ -715,6 +742,8 @@
         if (pageAncienne) return true;
         if (!verifierPageAncienne()) return false;
         renderRepere();
+        // (Les onglets s'éteignent : la carte se redessine — relecture Codex 2.)
+        if (!state.running && !$("ecran-carte").hidden) renderParcours();
         return true;
       }
 
@@ -1051,6 +1080,7 @@
           if (recu.lectureSeule) {
             pageAncienne = true;
             renderRepere();
+            if (!state.running) renderParcours();
             return;
           }
           marquerSeriePerimee(recu.parcours);
@@ -1088,6 +1118,7 @@
           erreurDefinitive = true;
           pageAncienne = true;
           renderRepere();
+          if (!state.running) renderParcours();
           return;
         }
         if (reponse.statut === 400 || reponse.statut === 413) {
@@ -1159,7 +1190,7 @@
           marquerSeriePerimee(reuni);
           parcours = reuni;
         }
-        else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); }
+        else if (PARCOURS.versionEnAvance(storage(), codeSuivi)) { pageAncienne = true; renderRepere(); if (!state.running) renderParcours(); }
       }
 
       function sauverParcours() {
@@ -1352,8 +1383,10 @@
         // Lot 2b : pendant l'échange du billet, on ne sait pas encore qui
         // entre — l'accueil attend (voir attendreSuivi).
         attendreSuivi();
+        billetEnCours = true;
         renderParcours();
-        const reponse = await echangerBillet(billet);
+        let reponse;
+        try { reponse = await echangerBillet(billet); } finally { billetEnCours = false; }
         const donnees = reponse.statut === 200 && reponse.donnees && reponse.donnees.ok ? reponse.donnees : null;
         const code = donnees && donnees.type === "entree" ? PARCOURS.normaliserCode(donnees.code || "") : "";
         if (!PARCOURS.codeValide(code)) {
@@ -2978,6 +3011,15 @@
         show("ecran-carte");
       }
 
+      // Lot « onglet Séries » (planche M-2, choix D de Gwenaël du 20/12) : au
+      // téléphone, les ceintures sur UN rang qui glisse, celle qu'on regarde
+      // au milieu.
+      function centrerCeintures() {
+        const rang = $("carte-etages");
+        if (window.innerWidth >= 700 || !rang.clientWidth) return;
+        const ici = rang.querySelector(".ck-onglet.ici") || rang.firstElementChild;
+        if (ici) rang.scrollLeft = ici.offsetLeft - rang.offsetLeft - (rang.clientWidth - ici.offsetWidth) / 2;
+      }
       function renderCarte() {
         // Tant que le serveur n'a pas dit qui est l'élève, la carte attend
         // (ce qu'attendait l'accueil, avant ce lot).
@@ -3037,6 +3079,7 @@
           });
           return bouton;
         }));
+        centrerCeintures();
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");
@@ -3147,7 +3190,9 @@
         // Le petit menu de l'ancien accueil : le visiteur sans code seulement.
         $("acc-pied").hidden = !peutEffacer();
         $("acc-effacer").hidden = !peutEffacer() || PARCOURS.estVide(parcours) || !$("acc-confirm").hidden;
-        $("acc-prof").hidden = !peutEffacer();
+        // (Lot « onglet Séries » : « Mode professeur » est monté dans
+        // « Séries », « Pour la classe » — le visiteur sans code seulement.)
+        $("series-classe").hidden = !peutEffacer() || Boolean(projeterChoix);
         if (!peutEffacer()) $("acc-confirm").hidden = true;
         marquerEffacer();
       }
@@ -3418,18 +3463,19 @@
         // (« Quelques élèves » : un élève sans liste ne voit rien, même l'évaluation lancée.)
         const montree = Boolean(corrige || (e && (e.liste || (officielle && !e.choix))));
         $("ecran-carte").classList.toggle("ev-officielle", officielleEnCours());
-        // (Lot « Je fais le point », choix F de Gwenaël du 19/12 : le point
-        // est le bouton « 📝 Je fais le point », à côté de « Commencer », de
-        // la même taille ; l'encadré du haut ne sert qu'à « Sur quoi ?
-        // Combien ? », qui passe devant celui du professeur.)
-        if (!pointPossible()) choixPoint = null;
-        const point = pointPossible() && Boolean(choixPoint);
-        $("carte-point").hidden = !pointPossible() || Boolean(choixPoint);
-        majDeuxBoutons();
-        $("ecran-carte").classList.toggle("pt-choix", Boolean(point && choixPoint));
-        zone.hidden = !montree && !point;
-        zone.classList.toggle("lancee", officielle || Boolean(point && choixPoint));
-        if (point) { renderEncadrePoint(zone); return; }
+        // (Lot « onglet Séries », planche S-1 et choix de Gwenaël du 20/12 :
+        // « Je fais le point » vit dans l'onglet « Séries ». Onglets allumés,
+        // le travail du professeur y passe aussi, en premier, et l'onglet
+        // porte une pastille ; onglets éteints, l'encadré reste sur la carte,
+        // comme avant. Le jour de l'évaluation, il prend toujours la carte.)
+        const allumes = ongletsAllumes();
+        if (!allumes) vueSeries = false;
+        const travail = Boolean(e && e.liste && !officielle);
+        renderOnglets(allumes, travail);
+        renderSeries();
+        zone.hidden = !montree || (allumes && !vueSeries);
+        // (Dans « Séries », l'encadré prend la colonne de « Je fais le point ».)
+        zone.classList.toggle("lancee", officielle || (allumes && vueSeries));
         if (!montree) { zone.replaceChildren(); return; }
         if (corrige) {
           // L'évaluation est fermée : son score, et ses erreurs à retravailler.
@@ -3633,34 +3679,515 @@
       }
       const pointsFaitsPoint = () => PARCOURS.pointsFaits(parcours.points);
 
-      // L'encadré du point, en haut de la carte : « Sur quoi ? Combien ? »
-      // (planche P-2, écran 2), ouvert par le bouton « 📝 Je fais le point ».
-      function renderEncadrePoint(zone) {
-        const tete = elementEvaluation("div", "ev-tete");
-        const titre = elementEvaluation("h2", "", "📝 Je fais le point");
-        titre.id = "evaluation-carte-titre";
-        tete.append(titre);
-        zone.replaceChildren(tete, ...choixDuPoint());
+      // Lot « onglet Séries » (planches M-2 D, M-3, S-1). Les onglets sont
+      // là pour le visiteur sans code, et pour l'élève à code quand son
+      // professeur a allumé « Je fais le point » pour sa classe (le même
+      // réglage, éteint de base). Jamais en mode professeur ni en essai, ni
+      // le jour de l'évaluation lancée.
+      let vueSeries = false;
+      // La pastille du travail du professeur (Gwenaël hésite encore : « je
+      // te laisse faire, j'adapterai ») : un nombre, ou rien (PASTILLE = "").
+      const PASTILLE = "nombre";
+      // (Relecture Codex du 23/12 : éteints aussi tant que l'évaluation
+      // officielle est OUVERTE, avant et après le passage de l'élève — elle
+      // prend la carte ; et pendant l'échange d'un billet, où l'on ne sait
+      // pas encore qui entre.)
+      const officielleOuverte = () => Boolean(evaluationPossible() && evaluation && evaluation.etat === "officielle");
+      const ongletsAllumes = () => !MODE_PROF && !essaiActif && !pageAncienne && !officielleEnCours() && !officielleOuverte()
+        && !suiviAttendu && !billetEnCours && !entreeRefusee && (!codeSuivi || (pointOuvertParLeProf && !sync.detache));
+      function renderOnglets(allumes, travail) {
+        $("dc-onglets").hidden = !allumes;
+        document.body.classList.toggle("avec-onglets", allumes);
+        $("ecran-carte").classList.toggle("vue-series", allumes && vueSeries);
+        $("onglet-parcours").setAttribute("aria-pressed", String(!vueSeries));
+        $("onglet-series").setAttribute("aria-pressed", String(vueSeries));
+        $("onglet-parcours").classList.toggle("on", !vueSeries);
+        $("onglet-series").classList.toggle("on", vueSeries);
+        const pastille = $("onglet-pastille");
+        pastille.hidden = !(allumes && travail && PASTILLE);
+        pastille.textContent = PASTILLE === "nombre" ? "1" : "";
+        $("onglet-series").setAttribute("aria-label", travail && PASTILLE ? "Séries : 1 travail de ton professeur" : "Séries");
       }
-      // La paire du bas : « Commencer » seul garde sa largeur d'avant.
-      function majDeuxBoutons() {
-        const deux = $("carte-deux");
-        deux.classList.toggle("avec-point", !$("carte-point").hidden);
-        deux.hidden = $("carte-point").hidden && $("carte-continuer").hidden;
-      }
-      function ouvrirChoixDuPoint() {
-        if (!pointPossible()) return;
-        choixPoint = {sur: 0, calculs: POINT.defaut};
+      function changerVue(series) {
+        if (series === vueSeries) return;
+        vueSeries = series;
+        // (Relecture Codex du 23/12 : retour sur « Mon parcours » pendant la
+        // relecture du réglage = le point ne part pas.)
+        if (!series) choixPoint = null;
+        if (series && !choixPoint) choixPoint = {sur: 0, calculs: POINT.defaut};
         renderParcours();
         window.scrollTo(0, 0);
-        // Le professeur a pu le fermer depuis : relu (la carte revient alors).
-        if (codeSuivi && !envoisRetenus()) rafraichirReglages();
+        // Le professeur a pu fermer le point depuis : relu (la carte revient alors).
+        if (series && codeSuivi && !envoisRetenus()) rafraichirReglages();
+      }
+      // La page « Séries » : « Je fais le point », ouvert tout de suite
+      // (plus de bouton « Je me teste », plus de « ← La carte »).
+      function renderSeries() {
+        const montree = $("dc-onglets").hidden ? false : vueSeries;
+        $("carte-series").hidden = !montree;
+        if (!montree || !peutEffacer()) projeterChoix = null;
+        const projeter = Boolean(montree && projeterChoix);
+        $("series-projeter-choix").hidden = !projeter;
+        $("series-point").hidden = projeter;
+        $("ecran-carte").classList.toggle("vue-projeter", projeter);
+        if (!montree) return;
+        if (projeter) { renderProjeterChoix(); return; }
+        renderEncadrePoint($("series-point"));
+      }
+      // L'encadré du point : « Sur quoi ? Combien ? » (planche P-2, écran 2).
+      // Avant 10 étoiles gagnées, il dit seulement quand il s'ouvre.
+      function renderEncadrePoint(zone) {
+        zone.classList.add("lancee");
+        const tete = elementEvaluation("div", "ev-tete");
+        const titre = elementEvaluation("h2", "", "📝 Je fais le point");
+        titre.id = "series-point-titre";
+        tete.append(titre);
+        if (!pointPossible()) {
+          const n = etoilesGagneesPoint().length;
+          zone.replaceChildren(tete, elementEvaluation("p", "ev-note", `Dès ${POINT.etoilesMin} étoiles gagnées. Tu en as ${n}.`));
+          return;
+        }
+        if (!choixPoint) choixPoint = {sur: 0, calculs: POINT.defaut};
+        zone.replaceChildren(tete, ...choixDuPoint());
+      }
+      // « Projeter une série » sans compte (planche S-2 ; choix de Gwenaël du
+      // 20/12 : dans « Séries » du site public, dès la sortie de l'onglet).
+      // Le professeur coche des étoiles, choisit combien de calculs, le temps
+      // par calcul et quand la réponse s'affiche ; le tableau est celui de
+      // « Projeter au tableau » de Ma classe (prof/index.php), recopié. Rien
+      // n'est enregistré.
+      let projeterChoix = null; // {etage, choisies, calculs, secondes, quand}
+      const SECONDES_PROJECTION = [0, 10, 15, 20, 30, 45];
+      const CALCULS_PROJECTION = [10, 20, 30];
+      const noeud = (balise, classe, texte) => { const n = document.createElement(balise); if (classe) n.className = classe; if (texte !== undefined) n.textContent = texte; return n; };
+      const etoileDeCle = cle => ETOILES_EVAL.find(x => x.cle === cle) || null;
+      function ouvrirProjeter() {
+        if (!peutEffacer()) return;
+        const carte = carteDuJour();
+        const etage = state.etage !== null && carte.etages.some(e => e.etage === state.etage) ? state.etage : (carte.courant || 1);
+        projeterChoix = {etage, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
+        relireSerieProjetee(projeterChoix);
+        renderParcours();
+        window.scrollTo(0, 0);
+      }
+      // La dernière série projetée, gardée sur cet ordinateur seulement (rien
+      // ne part au serveur) : le professeur la retrouve au cours suivant.
+      const CLE_PROJETER = "mathsgo-defi-calcul-projeter";
+      function relireSerieProjetee(c) {
+        try {
+          const g = JSON.parse(storage().getItem(CLE_PROJETER) || "null");
+          if (!g || typeof g !== "object") return;
+          const connues = new Set(ETOILES_EVAL.map(x => x.cle));
+          if (Array.isArray(g.choisies)) g.choisies.filter(cle => typeof cle === "string" && connues.has(cle)).slice(0, 60).forEach(cle => c.choisies.add(cle));
+          if (CORE.PALIERS.some(p => p.n === g.etage)) c.etage = g.etage;
+          if (CALCULS_PROJECTION.includes(g.calculs)) c.calculs = g.calculs;
+          if (SECONDES_PROJECTION.includes(g.secondes)) c.secondes = g.secondes;
+          if (g.quand === "fin" || g.quand === "chaque") c.quand = g.quand;
+        } catch (_) {}
+      }
+      function garderSerieProjetee(c) {
+        try { storage().setItem(CLE_PROJETER, JSON.stringify({etage: c.etage, choisies: [...c.choisies], calculs: c.calculs, secondes: c.secondes, quand: c.quand})); } catch (_) {}
+      }
+      function renderProjeterChoix() {
+        const zone = $("series-projeter-choix");
+        const c = projeterChoix;
+        const redessiner = () => { renderProjeterChoix(); };
+        const tete = noeud("div", "ev-tete");
+        const titre = noeud("h2", "", "📽️ Projeter une série");
+        titre.id = "projeter-titre";
+        tete.append(titre);
+        const morceaux = [tete, noeud("p", "pt-sous", "Quelles étoiles ?")];
+        const ligneCeinture = noeud("label", "pj-ceinture");
+        const choix = document.createElement("select");
+        choix.id = "pj-etage";
+        CORE.PALIERS.forEach(palier => {
+          const o = document.createElement("option");
+          o.value = String(palier.n);
+          o.textContent = soude(`${nomCeinture(palier.n)} · ${palier.classes}`);
+          o.selected = palier.n === c.etage;
+          choix.append(o);
+        });
+        choix.addEventListener("change", () => { c.etage = Number(choix.value); redessiner(); });
+        ligneCeinture.append(document.createTextNode("Ceinture "), choix);
+        morceaux.push(ligneCeinture);
+        const connues = new Set(ETOILES_EVAL.map(x => x.cle));
+        const lignes = CARTE.lignes.filter(l => l.etage === c.etage).map(l => ({l, cles: (l.cles || []).filter(cle => connues.has(cle))})).filter(x => x.cles.length);
+        // (Demande de Gwenaël du 23/12 : « tout le CE1 d'un coup ».) Toute la
+        // ceinture, ou toute une ligne, d'un geste ; le même geste décoche
+        // quand tout y est déjà coché. 60 étoiles au plus.
+        const basculer = cles => {
+          if (cles.every(cle => c.choisies.has(cle))) cles.forEach(cle => c.choisies.delete(cle));
+          else cles.forEach(cle => { if (c.choisies.size < 60) c.choisies.add(cle); });
+          redessiner();
+        };
+        const lienTout = (cles, oui, non, id) => {
+          const b = noeud("button", "pt-lien pj-tout", cles.every(cle => c.choisies.has(cle)) ? non : oui);
+          b.type = "button";
+          if (id) b.id = id;
+          b.addEventListener("click", () => basculer(cles));
+          return b;
+        };
+        const toute = lignes.flatMap(x => x.cles);
+        if (toute.length) {
+          const p = noeud("p", "pj-toute");
+          p.append(lienTout(toute, soude(/^C/.test(nomEtagePoint(c.etage)) ? `Cocher tout le ${nomEtagePoint(c.etage)}` : `Cocher toute la ${nomEtagePoint(c.etage)}`), soude(/^C/.test(nomEtagePoint(c.etage)) ? `Décocher tout le ${nomEtagePoint(c.etage)}` : `Décocher toute la ${nomEtagePoint(c.etage)}`), "pj-toute"));
+          morceaux.push(p);
+        }
+        lignes.forEach(({l, cles}) => {
+          const ligne = noeud("div", "pj-ligne");
+          ligne.setAttribute("role", "group");
+          ligne.setAttribute("aria-label", l.nom);
+          const nom = noeud("b", "", soude(l.nom));
+          nom.append(document.createTextNode(" "), lienTout(cles, "toute la ligne", "décocher la ligne"));
+          ligne.append(nom);
+          cles.forEach(cle => {
+            const x = etoileDeCle(cle);
+            const b = noeud("button", "");
+            b.type = "button";
+            b.dataset.cle = cle;
+            ecrireAvecFractions(b, nomCompetence(x.module, x.niveau));
+            b.setAttribute("aria-pressed", String(c.choisies.has(cle)));
+            b.addEventListener("click", () => {
+              if (c.choisies.has(cle)) c.choisies.delete(cle); else if (c.choisies.size < 60) c.choisies.add(cle);
+              redessiner();
+            });
+            ligne.append(b);
+          });
+          morceaux.push(ligne);
+        });
+        const n = c.choisies.size;
+        const cochees = noeud("p", "pj-cochees");
+        cochees.id = "pj-cochees";
+        if (!n) cochees.textContent = "Aucune étoile cochée.";
+        else {
+          const autres = [...c.choisies].filter(cle => { const x = etoileDeCle(cle); return x && x.etage !== c.etage; }).length;
+          cochees.textContent = soude(`${n} ${n > 1 ? "étoiles cochées" : "étoile cochée"}${autres ? ` (dont ${autres} dans une autre ceinture)` : ""} · `);
+          const vider = noeud("button", "pt-lien", "Tout décocher");
+          vider.type = "button";
+          vider.id = "pj-vider";
+          vider.addEventListener("click", () => { c.choisies.clear(); redessiner(); });
+          cochees.append(vider);
+        }
+        morceaux.push(cochees);
+        const rangee = (titreRangee, id, valeurs, mot, valeur, changer) => {
+          const r = noeud("div", "pt-nb pj-nb");
+          r.id = id;
+          r.setAttribute("role", "radiogroup");
+          r.setAttribute("aria-label", titreRangee);
+          valeurs.forEach(v => {
+            const b = noeud("button", v === valeur ? "on" : "", mot(v));
+            b.type = "button";
+            b.dataset.valeur = String(v);
+            b.setAttribute("role", "radio");
+            b.setAttribute("aria-checked", String(v === valeur));
+            b.addEventListener("click", () => { changer(v); redessiner(); });
+            r.append(b);
+          });
+          morceaux.push(noeud("p", "pt-sous", titreRangee), r);
+        };
+        rangee("Combien de calculs ?", "pj-calculs", CALCULS_PROJECTION, String, c.calculs, v => { c.calculs = v; });
+        rangee("Combien de temps par calcul ?", "pj-secondes", SECONDES_PROJECTION, v => (v ? `${v} s` : "Sans"), c.secondes, v => { c.secondes = v; });
+        rangee("La réponse ?", "pj-quand", ["chaque", "fin"], v => (v === "fin" ? "Toutes à la fin" : "Après chaque calcul"), c.quand, v => { c.quand = v; });
+        const boutons = noeud("div", "ev-boutons seul");
+        const lancer = noeud("button", "primary", soude(`Projeter au tableau · ${pluriel(c.calculs, "calcul")}`));
+        lancer.type = "button";
+        lancer.id = "pj-lancer";
+        lancer.disabled = !n;
+        lancer.addEventListener("click", () => { garderSerieProjetee(c); ouvrirProjection([...c.choisies], c); });
+        boutons.append(lancer);
+        const retour = noeud("p", "pt-petit");
+        const lien = noeud("button", "pt-lien", "← Séries");
+        lien.type = "button";
+        lien.id = "pj-retour";
+        lien.addEventListener("click", () => { projeterChoix = null; renderParcours(); window.scrollTo(0, 0); });
+        retour.append(lien);
+        morceaux.push(noeud("p", "ev-note", "Les calculs défilent au tableau, les élèves répondent sur le cahier. Rien n’est enregistré."), boutons, retour);
+        zone.replaceChildren(...morceaux);
+      }
+
+      // Le tableau (recopié de prof/index.php, lot « outil de classe » PR 1562).
+      let projection = null; // {cles, combien, secondes, quand, calculs, index, montree, fin, reste, pause, echeance}
+      let projectionHorloge = null;
+      // La bonne réponse comme elle s'écrit (« 1/24 », « < », « 7 × 4 + 3 »).
+      function reponseProjetee(calcul) {
+        const C = CORE;
+        if (typeof calcul.ecrite === "string" && calcul.ecrite && !calcul.cases && !Array.isArray(calcul.choix)) return calcul.ecrite.replace(/-/g, "−");
+        const ecrit = C.ecrireReponse ? C.ecrireReponse(calcul, calcul.reponse) : C.formaterNombre(calcul.reponse);
+        if (Array.isArray(calcul.choix)) {
+          if (C.caseDeComparaison && C.caseDeComparaison(calcul.texte, 0)) return (C.SENS_DE_CASE && C.SENS_DE_CASE[Number(ecrit)]) || String(ecrit);
+          if (C.caseTrigo && C.caseTrigo(calcul.texte, 0)) return (C.trigoLu && C.trigoLu(ecrit)) || String(ecrit);
+        }
+        if (calcul.cases && C.reponseLisible) return C.reponseLisible(calcul, ecrit) || String(ecrit);
+        return String(ecrit);
+      }
+      // Une étoile cochée par calcul, autant de tours qu'il faut.
+      function calculsProjection(cles, combien, graine) {
+        const voulues = new Set(cles);
+        const liste = ETOILES_EVAL.filter(x => voulues.has(x.cle));
+        return EVAL.passageDe(liste, graine, combien, true).map(pose => {
+          const calcul = CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}`));
+          if (!calcul || typeof calcul.texte !== "string") return null;
+          let reponse = "";
+          try { reponse = reponseProjetee(calcul); } catch (_) { reponse = ""; }
+          const dansLaCase = !calcul.cases && (calcul.texte.match(/□/g) || []).length === 1 && !/□\/|\/□/.test(calcul.texte);
+          const signee = dansLaCase && CORE.caseSignee && CORE.lectureDeCase && CORE.caseSignee(calcul.texte, 0);
+          const dansCase = signee ? CORE.lectureDeCase(calcul.texte, 0, reponse) : reponse;
+          const aChoisir = Array.isArray(calcul.choix) && !(CORE.caseDeComparaison && CORE.caseDeComparaison(calcul.texte, 0)) && !(CORE.caseTrigo && CORE.caseTrigo(calcul.texte, 0));
+          const propositions = aChoisir ? calcul.choix.map(v => CORE.formaterNombre(v)) : null;
+          return {cle: pose.cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
+        }).filter(Boolean);
+      }
+      const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
+      const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
+      const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦π√${EXPOSANTS_PROJETES}])+`;
+      const FRACTION_PROJETEE = `(${TERME_PROJETE})\\/(${TERME_PROJETE})`;
+      const sansParenthesesProjete = t => (/^\((?:[^()]|\([^()]*\))*\)$/u.test(t) ? t.slice(1, -1) : t);
+      function ecrireMathsProjete(parent, texte, remplir = null) {
+        const caseVide = () => { const c = noeud("span", "dcp-case"); c.setAttribute("role", "img"); c.setAttribute("aria-label", "une case"); return c; };
+        const uneCase = () => (remplir === null ? caseVide() : ecrireMathsProjete(noeud("span", "dcp-rep"), remplir));
+        const feuille = (dans, morceau) => {
+          const motif = /\^\(([^()]*)\)|\^(□)|\^(−?\d+)|□/gu;
+          let debut = 0;
+          let m;
+          while ((m = motif.exec(morceau))) {
+            if (m.index > debut) dans.append(document.createTextNode(morceau.slice(debut, m.index)));
+            if (m[0] === "□") dans.append(uneCase());
+            else {
+              const haut = document.createElement("sup");
+              if (m[2]) haut.append(uneCase()); else if (m[1] !== undefined) feuille(haut, m[1]); else haut.textContent = m[3];
+              dans.append(haut);
+            }
+            debut = m.index + m[0].length;
+          }
+          if (debut < morceau.length) dans.append(document.createTextNode(morceau.slice(debut)));
+          return dans;
+        };
+        const propre = String(texte || "");
+        // (Un motif par appel : la réponse écrite dans une case repasse par ici.)
+        const fractions = new RegExp(FRACTION_PROJETEE, "gu");
+        let debut = 0;
+        let m;
+        while ((m = fractions.exec(propre))) {
+          if (m.index > debut) feuille(parent, propre.slice(debut, m.index));
+          const frac = noeud("span", "dc-frac");
+          const [haut, bas] = [sansParenthesesProjete(m[1]), sansParenthesesProjete(m[2])];
+          frac.setAttribute("role", "group");
+          frac.setAttribute("aria-label", `${haut.replace(/□/g, "case")} sur ${bas.replace(/□/g, "case")}`);
+          frac.append(feuille(noeud("span", "dc-frac-num"), haut), feuille(noeud("span", "dc-frac-den"), bas));
+          parent.append(frac);
+          debut = m.index + m[0].length;
+        }
+        if (debut < propre.length) feuille(parent, propre.slice(debut));
+        return parent;
+      }
+      function ecrireCalculProjete(parent, k, avecReponse) {
+        parent.append(ecrireMathsProjete(noeud("div", ""), k.texte, avecReponse && k.dansLaCase ? k.dansCase : null));
+        if (k.propositions && !avecReponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-choix"), `Au choix : ${k.propositions.join(" ; ")}`));
+        if (avecReponse && !k.dansLaCase && k.reponse) parent.append(ecrireMathsProjete(noeud("div", "dcp-rep-ligne"), k.reponse));
+        return parent;
+      }
+      function arreterHorlogeProjection() {
+        if (projectionHorloge !== null) { clearInterval(projectionHorloge); projectionHorloge = null; }
+      }
+      // Le tableau passe en plein écran tout seul (Gwenaël, 23/12 : au
+      // vidéoprojecteur, sans les barres du navigateur), et en sort avec lui.
+      let pleinEcranProjection = false;
+      function sortirPleinEcranProjection() {
+        if (!pleinEcranProjection) return;
+        pleinEcranProjection = false;
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_) {}
+      }
+      function fermerProjection() {
+        arreterHorlogeProjection();
+        projection = null;
+        const d = $("dcp-tableau");
+        $("dcp-plein").textContent = "";
+        if (d.open) d.close();
+        sortirPleinEcranProjection();
+      }
+      function ouvrirProjection(cles, c) {
+        const d = $("dcp-tableau");
+        if (!cles.length || typeof d.showModal !== "function") return;
+        const calculs = calculsProjection(cles, c.calculs, nouvelleGraine());
+        if (!calculs.length) return;
+        if (!d.dataset.pret) {
+          d.dataset.pret = "1";
+          d.addEventListener("close", () => { arreterHorlogeProjection(); projection = null; $("dcp-plein").textContent = ""; sortirPleinEcranProjection(); });
+          d.addEventListener("keydown", toucheProjection);
+          d.tabIndex = -1;
+        }
+        projection = {cles: cles.slice(), combien: c.calculs, secondes: SECONDES_PROJECTION.includes(c.secondes) ? c.secondes : 0,
+          quand: c.quand === "fin" ? "fin" : "chaque", calculs, index: 0, montree: false, fin: false, reste: 0, pause: false, echeance: 0};
+        allerAuCalculProjete(0);
+        if (!d.open) d.showModal();
+        d.focus();
+        try {
+          // (Le bloc du tableau, pas la page : la page en plein écran passait
+          // par-dessus le tableau dans Safari ; pas le <dialog> non plus, que
+          // la norme du plein écran refuse — relecture Codex du 23/12.)
+          const plein = $("dcp-plein");
+          const demande = plein.requestFullscreen || plein.webkitRequestFullscreen;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement && demande) {
+            pleinEcranProjection = true;
+            const r = demande.call(plein);
+            if (r && r.catch) r.catch(() => { pleinEcranProjection = false; });
+          }
+        } catch (_) { pleinEcranProjection = false; }
+      }
+      function allerAuCalculProjete(index) {
+        const p = projection;
+        if (!p) return;
+        arreterHorlogeProjection();
+        if (index >= p.calculs.length) { p.fin = true; p.index = p.calculs.length - 1; dessinerProjection(); return; }
+        p.fin = false;
+        p.index = Math.max(0, index);
+        p.montree = false;
+        p.pause = false;
+        p.reste = p.secondes * 1000;
+        p.echeance = Date.now() + p.reste;
+        dessinerProjection();
+        if (p.secondes) projectionHorloge = setInterval(battreProjection, 200);
+      }
+      function tempsFiniProjection() {
+        const p = projection;
+        if (!p) return;
+        arreterHorlogeProjection();
+        p.reste = 0;
+        if (p.quand === "fin") { allerAuCalculProjete(p.index + 1); return; }
+        p.montree = true;
+        dessinerProjection();
+      }
+      function battreProjection() {
+        const p = projection;
+        if (!p || p.pause || p.montree || p.fin) return;
+        p.reste = Math.max(0, p.echeance - Date.now());
+        if (p.reste <= 0) { tempsFiniProjection(); return; }
+        const barre = $("dcp-barre");
+        const dit = $("dcp-dit");
+        if (barre) barre.style.width = `${Math.round(100 * p.reste / (p.secondes * 1000))}%`;
+        if (dit) dit.textContent = pluriel(Math.ceil(p.reste / 1000), "seconde");
+      }
+      function pauseProjection() {
+        const p = projection;
+        if (!p || !p.secondes || p.montree || p.fin || p.reste <= 0) return;
+        if (p.pause) { p.pause = false; p.echeance = Date.now() + p.reste; }
+        else {
+          p.reste = Math.max(0, p.echeance - Date.now());
+          if (p.reste <= 0) { tempsFiniProjection(); return; }
+          p.pause = true;
+        }
+        dessinerProjection();
+      }
+      function suivantProjection() {
+        const p = projection;
+        if (!p || p.fin) return;
+        if (p.quand === "chaque" && !p.montree) { arreterHorlogeProjection(); p.montree = true; dessinerProjection(); return; }
+        allerAuCalculProjete(p.index + 1);
+      }
+      function toucheProjection(evenement) {
+        const p = projection;
+        if (!p || evenement.altKey || evenement.ctrlKey || evenement.metaKey || evenement.repeat) return;
+        const cible = evenement.target;
+        const surBouton = cible && cible.closest && cible.closest("button, a, select");
+        if (evenement.key === "ArrowRight" || ((evenement.key === " " || evenement.key === "Spacebar") && !surBouton)) { evenement.preventDefault(); suivantProjection(); }
+        else if (evenement.key === "ArrowLeft") { evenement.preventDefault(); if (p.fin) allerAuCalculProjete(p.calculs.length - 1); else if (p.index > 0) allerAuCalculProjete(p.index - 1); }
+        else if ((evenement.key === "p" || evenement.key === "P") && !surBouton) { evenement.preventDefault(); pauseProjection(); }
+      }
+      function dessinerProjection() {
+        const d = $("dcp-plein");
+        const p = projection;
+        if (!p) return;
+        d.textContent = "";
+        const bouton = (mot, id, geste, classe = "secondary") => { const b = noeud("button", classe, mot); b.type = "button"; b.id = id; b.addEventListener("click", geste); return b; };
+        const quitter = () => bouton("Quitter le tableau", "dcp-quitter", fermerProjection);
+        const haut = noeud("div", "dcp-haut");
+        if (p.fin) {
+          haut.append(noeud("b", "", "Le corrigé"), quitter());
+          d.append(haut);
+          const ol = noeud("ol", `dcp-corrige${p.calculs.length > 20 || p.calculs.some(k => k.texte.length > 26) ? " long" : ""}`);
+          ol.id = "dcp-corrige";
+          ol.style.gridTemplateRows = `repeat(${Math.ceil(p.calculs.length / 2)}, auto)`;
+          p.calculs.forEach((k, i) => {
+            const li = noeud("li", "");
+            li.append(noeud("span", "", `${i + 1}.`), ecrireCalculProjete(noeud("div", ""), k, true));
+            ol.append(li);
+          });
+          d.append(ol);
+          const bas = noeud("div", "dcp-bas");
+          const gestes = noeud("div", "dcp-gestes");
+          gestes.append(bouton("‹ Revoir les calculs", "dcp-revoir", () => allerAuCalculProjete(0)),
+            bouton("Une autre série, mêmes étoiles", "dcp-autre", () => {
+              const calculs = calculsProjection(p.cles, p.combien, nouvelleGraine());
+              if (calculs.length) { p.calculs = calculs; allerAuCalculProjete(0); }
+            }, "primary"));
+          bas.append(noeud("span", "", "Rien n’est enregistré : c’est pour corriger sur le cahier."), gestes);
+          d.append(bas);
+          if ($("dcp-tableau").open) $("dcp-tableau").focus();
+          return;
+        }
+        const k = p.calculs[p.index];
+        const x = etoileDeCle(k.cle);
+        haut.append(noeud("span", "", x ? soude(nomCompetence(x.module, x.niveau)) : ""), noeud("b", "", `Calcul ${p.index + 1} sur ${p.calculs.length}`), quitter());
+        d.append(haut);
+        const calcul = noeud("div", `dcp-calcul${k.texte.length > 22 ? " long" : ""}`);
+        calcul.id = "dcp-calcul";
+        ecrireCalculProjete(calcul, k, p.montree);
+        d.append(calcul);
+        if (p.secondes) {
+          const temps = noeud("div", "dcp-temps");
+          const barre = document.createElement("i");
+          barre.id = "dcp-barre";
+          barre.style.width = `${p.montree ? 0 : Math.round(100 * p.reste / (p.secondes * 1000))}%`;
+          temps.append(barre);
+          d.append(temps);
+        }
+        const bas = noeud("div", "dcp-bas");
+        const dit = noeud("span", "dcp-dit", p.montree ? (p.secondes && p.reste <= 0 ? "Le temps est fini" : "La réponse")
+          : !p.secondes ? "Sans minuteur" : p.pause ? `En pause · ${pluriel(Math.ceil(p.reste / 1000), "seconde")}` : pluriel(Math.ceil(p.reste / 1000), "seconde"));
+        dit.id = "dcp-dit";
+        const gestes = noeud("div", "dcp-gestes");
+        if (p.index > 0) gestes.append(bouton("‹ Précédent", "dcp-precedent", () => allerAuCalculProjete(p.index - 1)));
+        if (p.secondes && !p.montree) gestes.append(bouton(p.pause ? "Reprendre" : "Pause", "dcp-pause", pauseProjection));
+        if (p.quand === "chaque" && !p.montree) gestes.append(bouton("Réponse", "dcp-reponse", suivantProjection));
+        if (p.montree && x) {
+          // (Dans cet onglet : la page ne s'ouvre jamais dans un autre — règle
+          // du lot « J'apprends des tables » ; la série reste gardée.)
+          const aide = noeud("a", "dcp-aide", "Voir l’aide de l’étoile");
+          aide.id = "dcp-aide";
+          aide.href = `?prof=1&module=${encodeURIComponent(x.module)}&niveau=${encodeURIComponent(String(x.niveau))}`;
+          gestes.append(aide);
+        }
+        const dernier = p.index === p.calculs.length - 1;
+        gestes.append(bouton(dernier ? "Le corrigé ›" : "Suivant ›", "dcp-suivant", () => allerAuCalculProjete(p.index + 1), "primary"));
+        bas.append(dit, gestes);
+        d.append(bas);
+        const numeros = noeud("div", "dcp-numeros");
+        numeros.setAttribute("role", "group");
+        numeros.setAttribute("aria-label", "Aller à un calcul");
+        p.calculs.forEach((_, i) => {
+          const b = noeud("button", "", String(i + 1));
+          b.type = "button";
+          b.setAttribute("aria-label", `Calcul ${i + 1}`);
+          if (i === p.index) b.setAttribute("aria-current", "true");
+          b.addEventListener("click", () => allerAuCalculProjete(i));
+          numeros.append(b);
+        });
+        d.append(numeros);
+        if ($("dcp-tableau").open) $("dcp-tableau").focus();
+      }
+
+      // Le bas : « Commencer » seul.
+      function majDeuxBoutons() {
+        $("carte-deux").hidden = $("carte-continuer").hidden;
       }
 
       // « Je choisis » : sur quoi, combien (planche P-2, écran 2).
       function choixDuPoint() {
         const c = choixPoint;
-        const redessiner = () => { if ($("carte-evaluation").querySelector(".pt-liste")) { const z = $("carte-evaluation"); const tete = z.firstElementChild; z.replaceChildren(tete, ...choixDuPoint()); } };
+        const redessiner = () => { const z = $("series-point"); if (z.querySelector(".pt-liste")) { const tete = z.firstElementChild; z.replaceChildren(tete, ...choixDuPoint()); } };
         const morceaux = [elementEvaluation("p", "pt-sous", "Sur quoi ?")];
         const liste = elementEvaluation("div", "pt-liste");
         liste.setAttribute("role", "radiogroup");
@@ -3702,12 +4229,7 @@
         morceaux.push(nombres, elementEvaluation("p", "ev-note", "Sans aide. À la fin : ton score et tes erreurs. Tes étoiles restent à toi."));
         const boutons = elementEvaluation("div", "ev-boutons seul");
         boutons.append(boutonEvaluation(`Je commence · ${pluriel(c.calculs, "calcul")}`, "primary", () => lancerPointRelu(c.sur, c.calculs)));
-        const retour = elementEvaluation("p", "pt-petit");
-        const lien = elementEvaluation("button", "pt-lien", "← La carte");
-        lien.type = "button";
-        lien.addEventListener("click", () => { choixPoint = null; ouvrirCarte(); });
-        retour.append(lien);
-        morceaux.push(boutons, retour);
+        morceaux.push(boutons);
         return morceaux;
       }
 
@@ -3726,7 +4248,7 @@
             const avant = reponsesDuPoint;
             const choix = choixPoint;
             await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
-            if (reponsesDuPoint === avant || choixPoint !== choix || !choixPoint) return;
+            if (reponsesDuPoint === avant || choixPoint !== choix || !choixPoint || !vueSeries) return;
           }
           lancerPoint(sur, calculs);
         } finally {
@@ -3750,7 +4272,6 @@
         const debut = PARCOURS.debutPoint(parcours, {aujourdhui: jourCourant()});
         if (!debut) return;
         choixPoint = null;
-        $("ecran-carte").classList.remove("pt-choix");
         fermerPanneau(false);
         demarrerSerie({genre: "evaluation", sorte: "point", sur, tirePoint: debut, passage: null, evaluation: null, code: codeSuivi, module: null, niveau: null,
           total: questions.length, questions, file: [], envoi: false, essais: 0, fermee: false, close: false, limite: null}, "evaluation");
@@ -10195,7 +10716,9 @@
       // ------------------------------------------------- les gestes
 
       // Lot K1 : l'accueil et la carte.
-      $("carte-point").addEventListener("click", ouvrirChoixDuPoint);
+      $("onglet-parcours").addEventListener("click", () => changerVue(false));
+      $("onglet-series").addEventListener("click", () => { if (vueSeries && projeterChoix) { projeterChoix = null; renderParcours(); return; } changerVue(true); });
+      $("series-projeter").addEventListener("click", ouvrirProjeter);
       $("carte-continuer").addEventListener("click", () => {
         if (PARCOURS.seanceOuverte(parcours, jourCourant())) { assurerSeance(); continuerSeance(); } else lancerSeance();
       });

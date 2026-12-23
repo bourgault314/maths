@@ -133,6 +133,9 @@ async function tient(page, largeur, hauteur, quoi) {
     const cadre = document.querySelector(".panel").getBoundingClientRect();
     const sortent = [...document.querySelectorAll(".panel *")].filter(e => {
       if (!e.getClientRects().length || e.closest("[hidden]")) return false;
+      // (Lot « onglet Séries » : au téléphone, les ceintures sur un rang qui
+      // glisse — celles du bout du rang sont dehors, c'est voulu.)
+      if (e.closest("#carte-etages") && e.id !== "carte-etages") return false;
       const s = getComputedStyle(e);
       if (s.position === "fixed" || s.visibility === "hidden") return false;
       const b = e.getBoundingClientRect();
@@ -159,7 +162,7 @@ const arrivee = page => page.evaluate(() => {
     bouton: $("carte-continuer").firstChild.textContent,
     but: $("acc-but").hidden ? null : $("acc-but-texte").textContent,
     pied: !$("acc-pied").hidden,
-    effacer: !$("acc-effacer").hidden, prof: !$("acc-prof").hidden, pilule: !$("prof-pilule").hidden,
+    effacer: !$("acc-effacer").hidden, prof: !$("series-classe").hidden, pilule: !$("prof-pilule").hidden,
     aideDansPorteur: aide.parentElement === porteur,
     aideCentre: Math.abs((r(aide).top + r(aide).bottom) / 2 - (r(porteur).top + r(porteur).bottom) / 2),
     aideDroite: r(porteur).right - r(aide).right,
