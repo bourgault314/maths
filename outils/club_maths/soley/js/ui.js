@@ -4,6 +4,7 @@ function show(id){
   document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.body.classList.toggle('horsjeu',id!=='play');
+  if(id!=='play')rangerTravail(true);   /* il quitte le niveau : le travail fait est noté */
   window.scrollTo(0,0);
   /* retour sur la carte : elle se recadre, sans mouvement, sur le monde qu'on quitte */
   if(id==='home')cadrerCarte(false,curWorld);
@@ -217,7 +218,7 @@ function decorMontee(){
   const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   /* où passe le sentier à la hauteur y (repère du décor) : la même Catmull-Rom que
      `morceauxSentier`, pour ouvrir un chemin de cannes ou un tunnel exactement dessous */
-  const PS=[[250,CARTE.H-30-CIEL]].concat(WORLDS.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
+  const PS=[[250,CARTE.H+30-CIEL]].concat(WORLDS.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
   const sentier=y=>{
     let k=1;while(k<PS.length-1&&PS[k+1][1]>y)k++;
     if(y>PS[1][1])k=0;
@@ -1573,7 +1574,7 @@ function decorMontee(){
 /* le sentier : une Catmull-Rom qui passe par chaque médaillon, coupée en morceaux
    (un par étape) pour peindre en or la partie déjà parcourue */
 function morceauxSentier(){
-  const P=[[250,CARTE.H-30]];
+  const P=[[250,CARTE.H+30]];   /* il descend jusqu'au médaillon sous-marin, posé juste sous la carte */
   WORLDS.forEach((w,i)=>P.push([xMonde(i),yMonde(i)]));   /* le sentier s'arrête à Mafate : au-dessus, il n'y a plus que le ciel */
   const m=[];
   for(let k=0;k<P.length-1;k++){
@@ -1675,9 +1676,15 @@ function renderHome(){
   /* L'atelier des élèves s'ouvre quand le lagon est réussi (même seuil que le
      monde 2), ou en mode classe (décision de Gwenael, 18/12/2026). */
   const creer=document.getElementById('homecreer');
-  if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');}
+  const mondesReussis=()=>WORLDS.map(w=>w.id).filter(monteeFaite);
+  if(creer){creer.hidden=!(modeClasse||monteeFaite('lagon'));creer.href='soley-atelier-eleve.html'+(modeClasse?'?classe':'');
+    const tard=document.getElementById('creerplustard');if(tard)tard.hidden=!creer.hidden;}
+  if(typeof NiveauxEleves==='object')NiveauxEleves.maj(SUIVI,mondesReussis());
   document.getElementById('hometot').innerHTML=
-    `<span>✔ ${nd}/${LV.length} <i class="mot mot-n">niveaux</i></span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} <i class="mot">petits soleils</i></span><span>${fruitMini('letchi')} ${gotF}/${totF} <i class="mot">fruits péi</i></span>`;
+    `<span>✔ ${nd}/${LV.length} <i class="mot mot-n">niveaux</i></span><span>${soleilIco(true,15)} ${totE}/${LV.length*3} <i class="mot">petits soleils</i></span><span>${fruitMini('letchi')} ${gotF}/${totF} <i class="mot">fruits péi</i></span>`+
+    /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
+    /* (les ateliers chargent ui.js sans le monde sous-marin) */
+    (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`:'');
   if(SUIVI)SUIVI.majAccueil(); /* l'élève à code : sa ligne de suivi et la flèche reviennent dans la pastille */
   const icons=ICONES_MONDES;
   const cadenas=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="11" width="15" height="10" rx="2.6" fill="currentColor"/></svg>`;
@@ -1875,12 +1882,48 @@ function openWorld(wid){
    ne change RIEN d'autre — ni l'ordre, ni l'indice, ni le seuil (ce serait `defi:true`). */
 const MARQUES_DEFI=new Set(["lagon:Le tiers de la moitié","canne:La croisée des rayons",
   "canne:Le tour du champ","canne:La chambre close","canne:Les deux chemins du sixième"]);
+/* LE TRAVAIL SUR UN NIVEAU (23/12/2026, demande de Gwenael : savoir si les niveaux sont trop
+   durs ou mal placés) : les pièces posées et le temps de JEU, page visible. Deux gestes
+   séparés de plus de 2 minutes ne comptent que 2 minutes : une tablette oubliée sur la table
+   ne joue pas. Sans code d'élève, suiviNoter ne note rien ; rien n'est affiché à l'élève. */
+const PAUSE_MAX=120;
+let travail={i:null,essais:0,ms:0,vu:0};
+function compterTemps(){
+  if(travail.i===null)return;
+  const t=performance.now();
+  if(travail.vu&&!document.hidden)travail.ms+=Math.min(PAUSE_MAX*1000,t-travail.vu);
+  travail.vu=t;
+}
+function compterEssai(){if(travail.i!==null)travail.essais++;}
+function rangerTravail(fini){
+  if(travail.i===null)return;
+  compterTemps();
+  const secondes=Math.floor(travail.ms/1000);
+  if(travail.essais||secondes)suiviNoter('travail',lvId(travail.i),{essais:travail.essais,secondes});
+  travail.essais=0;travail.ms-=secondes*1000;
+  if(fini)travail.i=null;
+}
+function commencerTravail(i){
+  rangerTravail(true);
+  travail={i:save.done[lvId(i)]?null:i,essais:0,ms:0,vu:performance.now()};
+}
+['pointerdown','keydown'].forEach(e=>document.addEventListener(e,compterTemps,true));
+/* en capture : le travail est noté AVANT que le suivi n'envoie en quittant la page */
+window.addEventListener('pagehide',()=>rangerTravail(false),true);
+document.addEventListener('visibilitychange',()=>{
+  if(travail.i===null)return;
+  if(document.hidden){   /* la page vient d'être cachée : ce qui précède était du jeu */
+    travail.ms+=travail.vu?Math.min(PAUSE_MAX*1000,performance.now()-travail.vu):0;
+    travail.vu=0;rangerTravail(false);travail.vu=0;
+  }else travail.vu=performance.now();
+},true);
 function openLevel(i){
   if(jeuBloque())return;
   clearCeleb();
   if(tirage)finTirage();   /* un glisser en cours ne survit pas au changement de niveau (contre-avis Codex) */
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
+  commencerTravail(i);
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -2083,6 +2126,7 @@ function poserPiece(x,y,ti){
      sur une pièce grisée la reposait une deuxième fois) */
   if(Object.values(state.placed).some(p=>p.ti===ti)){state.sel=null;redraw();return false;}
   state.placed[x+','+y]={def:LV[cur].tools[ti],ti};
+  compterEssai();
   state.sel=null;redraw();
   return true;
 }
@@ -2501,6 +2545,10 @@ function niveauDuLien(){
   if(SUIVI&&SUIVI.eleve())SUIVI.apresEntree(ouvrir);
   else if(!suiviManquant)ouvrir();
 })();
+
+/* Les niveaux des élèves, sous le lagon (étape 6) : sous un code, après le lien d'entrée ci-dessus. */
+if(typeof NiveauxEleves==='object'&&!suiviManquant)
+  NiveauxEleves.lancer({suivi:SUIVI,mondes:()=>WORLDS.map(w=>w.id).filter(monteeFaite)});
 
 /* Le suivi manque sous une entrée d'élève (relecture Codex n°1, point 1) : la carte de Solèy fermé
    (#suivi-ferme, soley.css), sa phrase à elle, et un seul geste : revenir à Mon espace (adresse nue :

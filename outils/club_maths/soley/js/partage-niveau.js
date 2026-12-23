@@ -91,6 +91,18 @@ var PartageNiveau = (function(){
   function prenomValide(a){
     return typeof a === 'string' && a.length >= 1 && a.length <= BORNES.pseudo && PRENOM.test(a);
   }
+  /* ---------- Le pseudo et le titre LIBRES d'un élève à code (Gwenael, 23/12/2026) ----------
+     Son professeur les lit avant tout le monde : du texte libre est donc permis, court, en
+     lettres latines, chiffres et ponctuation simple. Ils voyagent À CÔTÉ du niveau, vers le
+     serveur seulement ; un lien (#n=…) n'en porte jamais. Même règle : lib/soley_niveaux.php. */
+  var TEXTE = new RegExp('^[' + LETTRE + '0-9 \'\u2019!?,.-]+$'), HORS_TEXTE = new RegExp('[^' + LETTRE + '0-9 \'\u2019!?,.-]', 'g');
+  function filtrerTexte(txt, max){
+    return String(txt == null ? '' : txt).normalize('NFC').replace(HORS_TEXTE, '').replace(/ +/g, ' ').replace(/^ /, '').slice(0, max);
+  }
+  function texteValide(t, max){
+    return typeof t === 'string' && t.length >= 2 && t.length <= max && TEXTE.test(t) && t.trim() === t && t.indexOf('  ') < 0 &&
+      new RegExp('[' + LETTRE + ']').test(t);
+  }
   var DIFFICULTES = ['Facile', 'Moyen', 'Dur', 'Redoutable'];
 
   /* ---------- Pièces : objet du moteur <-> code court ---------- */
@@ -368,7 +380,7 @@ var PartageNiveau = (function(){
 
   return {
     VERSION: VERSION, MONDES: MONDES, BORNES: BORNES, DIFFICULTES: DIFFICULTES,
-    filtrerPrenom: filtrerPrenom, prenomValide: prenomValide,
+    filtrerPrenom: filtrerPrenom, filtrerTexte: filtrerTexte, texteValide: texteValide, prenomValide: prenomValide,
     NOMS_TITRE: NOMS_TITRE, ADJ_TITRE: ADJ_TITRE, NB_DESSINS: NB_DESSINS,
     titreDe: titreDe, titreValide: titreValide, partiesDuTitre: partiesDuTitre,
     codePiece: codePiece, pieceDeCode: pieceDeCode,
