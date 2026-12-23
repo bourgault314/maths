@@ -10,9 +10,9 @@
 //  - le bloc « Aujourd'hui », JOUÉ : à faire, ensuite, c'est fait ; Mes cours
 //    jamais « faite » ; une activité finie pour de bon sautée ; la séance en
 //    direct et l'évaluation devant tout ; la même hauteur dans tous les états ;
-//  - les portes, JOUÉES : un ordre fixe (rien ne remonte), l'insigne seulement
-//    quand quelque chose est gagné, la ligne qui ne répète pas l'insigne, le
-//    gain en vert, rien sous une porte jamais ouverte ;
+//  - les portes, JOUÉES (menu refait le 23/12/2026) : un ordre fixe (rien ne
+//    remonte), UNE information sous le nom, la flèche d'un progrès de la
+//    semaine, rien sous une porte jamais ouverte ;
 //  - rien de ce qui vient du serveur ou de la copie de l'onglet ne devient du
 //    HTML.
 
@@ -101,17 +101,17 @@ const debutPortes = page.indexOf("  // =========================================
 const debutJour = page.indexOf("  // ===================================================== lot B1 : « Aujourd'hui »");
 const finJour = page.indexOf("  // ------------------------------------------------------- la séance en direct");
 const morceau = (de, a) => page.slice(page.indexOf(de), page.indexOf(a, page.indexOf(de)));
-const DESSINS = morceau("  const COULEURS_MONDES = {", "  // ------------------------------------------- lot S3")
-  .replace(/\n {2}function (?!elementSvg|coffresDuNiveau|pastilleMonde)\w+\([\s\S]*?\n {2}}\n/g, "\n");
+const DESSINS = morceau("  const ETATS_MONDE = {", "  // ------------------------------------------- lot S3")
+  .replace(/\n {2}function (?!elementSvg|pastilleMonde)\w+\([\s\S]*?\n {2}}\n/g, "\n");
 
 function jouer(elements = {}, window = {}) {
   const $ = id => {
     if (!elements[id]) elements[id] = new Noeud(id);
     return elements[id];
   };
-  return new Function("document", "window", "$", "icone", "adresseAppli", "ouvrirAppli", "CSS",
-    `${DESSINS}\n${page.slice(debutPortes, finJour)}\nreturn {porteDe, insigneDe, ligneDe, poserJour, etapesDuJour};`)(
-    documentFaux, window, $, cle => `<svg data-icone="${cle}"></svg>`, appli => `${appli.url}#b=billet`, () => {}, {escape: x => x});
+  return new Function("document", "window", "$", "icone", "boulier", "medaillonSoley", "adresseAppli", "ouvrirAppli", "CSS",
+    `${DESSINS}\n${page.slice(debutPortes, finJour)}\nreturn {porteDe, ligneDe, poserJour, etapesDuJour};`)(
+    documentFaux, window, $, cle => `<svg data-icone="${cle}"></svg>`, jours => `<svg data-jours="${jours}"></svg>`, monde => `<svg data-monde="${monde}"></svg>`, appli => `${appli.url}#b=billet`, () => {}, {escape: x => x});
 }
 
 const APPLI = cle => ({cle, nom: {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes cours", "coffres": "Coffres magiques",
@@ -185,81 +185,87 @@ function laPorte(cle, jauge, window = {}) {
   const li = porteDe(APPLI(cle), jauge, {billet: "b"}, "ABC234", 3);
   const porte = li.enfants[0];
   const noeuds = porte.tous();
-  const insigne = noeuds.find(n => n.className.startsWith("insigne")) || null;
   const ligne = noeuds.find(n => n.className.startsWith("porte-ligne"));
-  return {li, porte, insigne, ligne, texteInsigne: insigne ? insigne.textContent : null, texteLigne: ligne.textContent};
+  // Ce que l'œil lit (les mots « a-lire-seul » sont pour le lecteur d'écran), et tout ce qui est dit.
+  const vu = ligne.enfants.filter(n => n.className !== "a-lire-seul").map(n => n.textContent).join("");
+  return {li, porte, ligne, progres: noeuds.find(n => n.className === "progres") || null, vu, dit: ligne.textContent,
+    dessins: ligne.enfants.filter(n => !["span"].includes(n.nom) || /medaille/.test(n.className)).length};
 }
 
-test("une porte jamais ouverte : son dessin et son nom, rien dessous, pas d'insigne", () => {
+test("une porte jamais ouverte : son dessin et son nom, rien dessous (sauf Solèy, un jeu, qui dit ce qu'on y fait)", () => {
   for (const cle of ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "splat"]) {
-    const {insigne, texteLigne, porte} = laPorte(cle, null);
-    assert.equal(insigne, null, cle);
-    assert.equal(texteLigne, "", `${cle} : choix de Gwenaël du 21/11, rien sous le nom`);
+    const {progres, dit, porte} = laPorte(cle, null);
+    assert.equal(progres, null, cle);
+    assert.equal(dit, "", `${cle} : choix de Gwenaël du 21/11, rien sous le nom`);
     assert.equal(porte.dataset.cle, cle);
   }
+  assert.equal(laPorte("soley", null).vu, "Partage les rayons du soleil");
 });
 
-test("l'insigne : seulement ce qui est gagné, jamais « débutant »", () => {
-  assert.equal(laPorte("defi-tables", {aujourdhui: {quoi: "la table de 2"}}).insigne, null, "aucune table : pas de rang");
-  const legende = laPorte("defi-tables", {compte: "9 tables passées sur 9", rang: {niveau: 10, cle: "legende", nom: "Légende des tables", lu: "Légende des tables"}});
-  assert.deepEqual([legende.texteInsigne, legende.insigne.className, legende.texteLigne], ["Légende", "insigne legende", "9 tables passées sur 9"]);
-  assert.equal(legende.insigne.attributs["aria-label"], "Mon rang : Légende des tables");
-  assert.equal(laPorte("defi-tables", {compte: "x", rang: {niveau: 2, cle: "<img>", nom: "x"}}).insigne, null, "une clé de rang inconnue : rien");
-  const CORE = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture jaune", court: "jaune"}, {nom: "Ceinture orange", court: "orange"}],
-    elementCeinture: () => new Noeud("svg")};
-  // (Lot K1 : le lecteur ne rend rien sans étoile gagnée ; avec une étoile,
-  // la ceinture de l'étage en cours, remplie quart par quart, et ses étoiles.)
-  assert.equal(laPorte("defi-calcul", null, {MATHSGO_DEFI_CALCUL_CORE: CORE}).insigne, null, "aucune étoile : pas d'insigne");
-  const calcul = laPorte("defi-calcul", {fait: 17, total: 44, ceinture: {n: 1, rempli: .25}}, {MATHSGO_DEFI_CALCUL_CORE: CORE});
-  assert.deepEqual([calcul.texteInsigne, calcul.texteLigne], ["jaune", "17\u00a0étoiles sur 44"]);
-  // Correctif du 06/12/2026 : un nom de ceinture en deux mots (« blanche-jaune »,
-  // « jaune-orange ») s'efface sur une porte étroite, où il passait sur le
-  // dessin de la porte (le « − ») ; la ceinture dessinée reste.
-  const DEUX_MOTS = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture blanche-jaune", court: "blanche-jaune"},
-    {nom: "Ceinture violette", court: "violette"}, {nom: "Ceinture noire", court: "noire"}], elementCeinture: () => new Noeud("svg")};
-  const nomDe = n => laPorte("defi-calcul", {fait: 2, total: 20, ceinture: {n, rempli: .25}}, {MATHSGO_DEFI_CALCUL_CORE: DEUX_MOTS})
-    .insigne.tous().find(x => x.className.startsWith("insigne-nom"));
-  assert.deepEqual([1, 2].map(n => [nomDe(n).textContent, nomDe(n).className]),
-    [["blanche-jaune", "insigne-nom long"], ["violette", "insigne-nom"]]);
-  assert.match(page, /\.porte \{ container: porte \/ inline-size; \}\n\s*@container porte \(max-width: 224px\) \{ \.insigne \.insigne-nom\.long \{ display: none; \}/);
-  assert.equal(laPorte("defi-calcul", {fait: 1, total: 44, ceinture: {n: 1, rempli: 0}}, {MATHSGO_DEFI_CALCUL_CORE: CORE}).texteLigne, "1\u00a0étoile sur 44");
-  const anzan = laPorte("flash-anzan", {texte: "162 calculs · 11 jours d’entraînement", grade: "10e kyu", colonne: "8e kyu"});
-  assert.deepEqual([anzan.texteInsigne, anzan.texteLigne], ["10e kyu", "Colonne : 8e kyu"], "choix 1 : Flash dans l'insigne, Colonne dessous");
-  const anzanSansGrade = laPorte("flash-anzan", {texte: "12 calculs · 2 jours d’entraînement", grade: "", colonne: ""});
-  assert.deepEqual([anzanSansGrade.insigne, anzanSansGrade.texteLigne], [null, "12 calculs · 2 jours d’entraînement"]);
-  const coffres = laPorte("coffres", {niveauGagne: 2, niveau: 3, coffres: 0, cles: "🔑 4 / 10"});
-  assert.deepEqual([coffres.texteInsigne, coffres.texteLigne], ["Niveau 2", "🔑 4 / 10"]);
-  assert.equal(laPorte("coffres", {niveauGagne: 0, niveau: 1, coffres: 0, cles: "🔑 3 / 10"}).insigne, null);
+test("UNE information par porte, avec sa petite image ; ce qui n'est pas gagné ne se dit pas", () => {
+  const lire = (cle, jauge, window) => { const p = laPorte(cle, jauge, window); return [p.vu, p.dit, p.dessins]; };
+  // Défi tables : le rang.
+  assert.deepEqual(lire("defi-tables", {aujourdhui: {quoi: "la table de 2"}}), ["", "", 0], "aucune table : pas de rang");
+  assert.deepEqual(lire("defi-tables", {compte: "9 tables passées sur 9", rang: {niveau: 10, cle: "legende", nom: "Légende des tables", lu: "Légende des tables"}}),
+    ["Légende", "Mon rang : Légende", 1], "la couronne");
+  assert.deepEqual(lire("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}}), ["Argent", "Mon rang : Argent", 1], "sa médaille");
+  assert.deepEqual(lire("defi-tables", {rang: {niveau: 2, cle: "etoiles", nom: "★★", lu: "2 étoiles"}}), ["★★", "Mon rang : 2 étoiles ★★", 0]);
+  assert.equal(laPorte("defi-tables", {rang: {niveau: 2, cle: "<img>", nom: "x"}}).dit, "", "une clé de rang inconnue : rien");
+  // Coffres : le plus haut niveau atteint.
+  assert.equal(laPorte("coffres", {niveauGagne: 2, niveau: 3, coffres: 0, cles: "🔑 4 / 10"}).vu, "Niveau 3");
+  assert.equal(laPorte("coffres", {niveauGagne: 3, niveau: 1, coffres: 1, cles: ""}).vu, "Niveau 3", "rejouer le niveau 1 ne fait pas redescendre");
+  assert.equal(laPorte("coffres", {niveauGagne: "3", niveau: null}).vu, "");
+  // Anzan : le grade et les jours ; le boulier du dessin affiche les jours.
+  const anzan = laPorte("flash-anzan", {grade: "10e kyu", colonne: "8e kyu", jours: 11});
+  assert.deepEqual([anzan.vu, anzan.dit, anzan.porte.innerHTML], ["10e kyu · 11 jours", "10e kyu · 11 jours d’entraînement", '<svg data-jours="11"></svg>']);
+  assert.equal(laPorte("flash-anzan", {grade: "", colonne: "", jours: 1}).vu, "1 jour");
+  assert.equal(laPorte("flash-anzan", {grade: "", colonne: "8e kyu", jours: 2}).vu, "8e kyu · 2 jours", "sans grade Flash, celui de Colonne");
+  // Défi calcul : la ceinture PORTÉE, dessinée par le noyau.
+  const tailles = [];
+  const CORE = {CEINTURES: [{nom: "Ceinture blanche", court: "blanche"}, {nom: "Ceinture blanche-jaune", court: "blanche-jaune"}],
+    elementCeinture: (_d, n, o) => { tailles.push([n, o.taille]); return new Noeud("svg"); }};
+  const fenetre = {MATHSGO_DEFI_CALCUL_CORE: CORE};
+  assert.deepEqual(lire("defi-calcul", {fait: 17, total: 44, portee: 1}, fenetre), ["Blanche-jaune", "Ceinture Blanche-jaune", 1]);
+  assert.deepEqual(lire("defi-calcul", {fait: 1, total: 44, portee: 0}, fenetre), ["Blanche", "Ceinture Blanche", 1], "la blanche du départ, comme au judo");
+  assert.deepEqual(tailles, [[1, 44], [0, 44]]);
+  for (const portee of [undefined, 99, -1, "1"]) assert.equal(laPorte("defi-calcul", {fait: 1, portee}, fenetre).dit, "", `ceinture ${portee} : rien`);
+  // Défi conversions : la plus haute gagnée, pas celle en cours.
+  const conv = gagnees => ({fait: 7, total: 63, ceinturesConv: ["jaune", "orange", "verte"].map((nom, i) => ({n: i + 1, nom, couleur: "#f9bf3b", gagnee: i < gagnees}))});
+  assert.deepEqual([0, 1, 2].map(n => lire("defi-conversions", conv(n))), [["Blanche", "Ceinture Blanche", 1], ["Jaune", "Ceinture Jaune", 1], ["Orange", "Ceinture Orange", 1]]);
+  // Solèy : le monde et les soleils.
+  const soley = laPorte("soley", {monde: {id: "pitons", nom: "Les pitons"}, soleils: 57});
+  assert.deepEqual([soley.vu, soley.porte.innerHTML], ["Les pitons · ☀\u00a057", '<svg data-monde="pitons"></svg>']);
+  assert.equal(laPorte("soley", {monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}).vu, "Le lagon");
 });
 
-test("la semaine d'un gain : la ligne de la porte devient le gain, en vert", () => {
-  const tables = laPorte("defi-tables", {compte: "4 tables passées sur 9", rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: "↑ table de 4 passée cette semaine"});
-  assert.deepEqual([tables.texteLigne, tables.ligne.className, tables.texteInsigne], ["↑ table de 4 passée cette semaine", "porte-ligne gain", "Argent"]);
-  assert.match(style, /\.porte-ligne\.gain \{ color: #147447; font-weight: 800; \}/);
+test("un progrès cette semaine : une petite flèche, son sens dit et écrit au survol ; l'information reste", () => {
+  const tables = laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: "↑ table de 4 passée cette semaine"});
+  assert.equal(tables.vu, "Argent", "la ligne ne change pas");
+  assert.deepEqual([tables.progres.attributs["aria-label"], tables.progres.attributs.title], ["table de 4 passée cette semaine", "table de 4 passée cette semaine"]);
+  assert.equal(laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: ""}).progres, null);
 });
 
 test("SPLAT! et Mes cours : portes longues ; SPLAT! garde ses six mondes", () => {
   const splat = laPorte("splat", {fait: 13, total: 40, bonus: "✨ 1 bonus", mondes: [1, 2, 3, 4, 5, 6].map(n => ({numero: n, etat: n < 3 ? "fini" : "vide"}))});
   assert.equal(splat.li.className, "long");
-  assert.equal(splat.texteLigne, "13 étapes sur 40 · ✨ 1 bonus");
   assert.equal(splat.porte.tous().filter(n => /monde-p/.test(n.attributs.class || "")).length, 6);
   const cours = laPorte("cours", null);
-  assert.deepEqual([cours.li.className, cours.porte.id, cours.porte.href, cours.texteLigne], ["long", "cours-lien", "#cours", "3 chapitres"]);
+  assert.deepEqual([cours.li.className, cours.porte.id, cours.porte.href, cours.vu], ["long", "cours-lien", "#cours", "3 chapitres"]);
 });
 
-test("rien du serveur ni de la copie ne devient du HTML ; les teintes sont celles des applis", () => {
+test("rien du serveur ni de la copie ne devient du HTML ; le texte blanc se lit sur chaque teinte", () => {
   const code = page.slice(debutPortes, finJour);
-  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = monde ? medaillonSoley(monde.id) : icone(appli.cle);", "innerHTML = CHECK_BLANC;", "innerHTML = icone(appli.cle);"],
+  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);", "innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"],
     "seulement les dessins écrits dans la page");
-  const piege = laPorte("defi-tables", {compte: "<img src=x onerror=alert(1)>", gain: ""});
-  assert.equal(piege.texteLigne, "<img src=x onerror=alert(1)>", "écrit comme du texte");
-  // Les teintes : relevées dans les dessins des applis et la charte, aucune inventée.
+  const piege = laPorte("defi-tables", {rang: {niveau: 1, cle: "or", nom: "<img src=x onerror=alert(1)>"}, gain: ""});
+  assert.equal(piege.vu, "<img src=x onerror=alert(1)>", "écrit comme du texte");
+  // Le bas de la porte porte le nom et la ligne, en blanc : contraste d'au moins 4,5 (WCAG AA).
   const teintes = code.slice(code.indexOf("const TEINTES = {"), code.indexOf("};", code.indexOf("const TEINTES = {")));
-  const couleurs = [...new Set(teintes.match(/#[0-9a-f]{6}/g))];
-  const sources = lire("_serveur/public/suivi.css") + page.slice(page.indexOf("  const ICONES = {"), page.indexOf("  const ICONE_DEFAUT"))
-    + lire("outils/club_maths/soley/css/soley.css") + lire("outils/calcul_mental/flash_anzan.html") + page.slice(page.indexOf("const COULEURS_MONDES"), page.indexOf("const ETATS_MONDE"));
-  const court = c => (/^#(.)\1(.)\2(.)\3$/.test(c) ? `#${c[1]}${c[3]}${c[5]}` : c);
-  for (const c of couleurs) assert.ok(sources.toLowerCase().includes(c) || sources.toLowerCase().includes(`${court(c)};`), `${c} doit venir de la charte ou d'une appli`);
+  const bas = [...teintes.matchAll(/ bas: "(#[0-9a-f]{6})"/g)].map(m => m[1]);
+  assert.equal(bas.length, 9, "une teinte par appli du catalogue");
+  const lumiere = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
+    .reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  for (const c of bas) assert.ok(1.05 / (lumiere(c) + .05) >= 4.5, `${c} : le blanc ne se lit pas assez`);
 });
 
 test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte courte seule devient longue", () => {
@@ -272,8 +278,7 @@ test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte cou
   assert.match(style, /#applis > li\.long\.en-paire \{ grid-column: auto; \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
-  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 14px; \}/);
-  assert.match(style, /\.porte, li\.long \.porte \{ display: flex; flex-direction: column; align-items: flex-start; min-height: 0;/, "pas de hauteur imposée : pas de grand vide");
+  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 16px; \}/);
   assert.match(style, /@media \(max-width: 359px\) \{\n\s*#applis \{ grid-template-columns: minmax\(0, 1fr\); gap: 10px; \}/, "petit téléphone : une porte par ligne");
 });
 

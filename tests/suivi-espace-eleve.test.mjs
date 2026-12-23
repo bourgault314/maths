@@ -40,7 +40,7 @@ test("la liste des activités est une grille qui s'adapte au nombre d'applis", (
 // du serveur ne doit entrer dans la page autrement que par textContent : c'est
 // la règle qui protège la page depuis le lot B, et une icône ne l'entame pas.
 test("les dessins sont écrits dans la page, jamais construits avec une valeur du serveur", () => {
-  assert.match(page, /function icone\(cle\) \{\s*\n\s*return Object\.prototype\.hasOwnProperty\.call\(ICONES, cle\) \? ICONES\[cle\] : ICONE_DEFAUT;/,
+  assert.match(page, /return numeroter\(Object\.prototype\.hasOwnProperty\.call\(ICONES, cle\) \? ICONES\[cle\] : ICONE_DEFAUT\);/,
     "la clé de l'appli ne sert qu'à choisir dans une liste fermée");
   const innerHTML = page.match(/\.innerHTML = [^\n]*\n?[^\n]*/g) || [];
   for (const ligne of innerHTML) {
@@ -59,7 +59,8 @@ test("chaque appli du catalogue a son propre dessin", () => {
   const icones = page.slice(debut, page.indexOf("\n  };", debut));
   assert.ok(debut > 0 && icones.length > 1000, "la page doit ranger ses dessins dans ICONES");
   assert.doesNotMatch(icones, /"splat-equations":/, "l'ancienne clé est renommée « splat » (07/10/2026)");
-  for (const cle of cles) {
+  // (Anzan : son boulier est dessiné par boulier(), qui affiche les jours.)
+  for (const cle of cles.filter(c => c !== "flash-anzan")) {
     assert.ok(icones.includes(`"${cle}":`),
       `l'appli « ${cle} » n'a pas de dessin dans ICONES : une activité au dessin générique a l'air inachevée. `
       + `Ajoute-le dans _serveur/public/index.php.`);
@@ -480,12 +481,9 @@ test("la jauge se construit par textContent, jamais en HTML", () => {
   const debut = page.indexOf("// ======================================================== lot B1 : les portes");
   const bloc = page.slice(debut, page.indexOf("// ===================================================== lot B1 : « Aujourd'hui »", debut));
   assert.ok(debut > 0, "les portes ont leur section");
-  assert.deepEqual(bloc.match(/innerHTML[^;]*;/g), ["innerHTML = monde ? medaillonSoley(monde.id) : icone(appli.cle);"],
+  assert.deepEqual(bloc.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);"],
     "un parcours est fabriqué par l'appareil d'un élève : seul le dessin de l'appli (écrit dans la page) passe en HTML");
-  assert.match(bloc, /ligne\.textContent = jauge\.compte;/);
-  assert.match(bloc, /ligne\.textContent = jauge\.gain;/);
-  assert.match(bloc, /cles\.textContent = texteCourt\(jauge\.cles\);/);
-  assert.match(bloc, /document\.createTextNode\(texteCourt\(jauge\.grade\)\)/);
+  assert.match(bloc, /mot\.textContent = mots;/, "la ligne : tout passe par ecrire()");
   const debutPastille = page.indexOf("  function pastilleMonde(");
   const pastille = page.slice(debutPastille, page.indexOf("\n  }", debutPastille));
   assert.ok(debutPastille > 0, "les pastilles de SPLAT! sont dessinées par pastilleMonde");
@@ -594,17 +592,16 @@ function jouerHabillage({reponse, moteurCharge = true, applis = ["defi-tables"],
   return {habiller: resultat, get tuile() { return portes[applis[0]]; }, tuiles: portes, charges};
 }
 
-// Ce que montre une porte : son insigne, sa ligne, ses mondes (et tous ses nœuds).
+// Ce que montre une porte : sa ligne (le texte dit), sa médaille, ses mondes (et tous ses nœuds).
 const tousLesNoeuds = (noeud, sortie = []) => { (noeud.enfants || []).forEach(n => { sortie.push(n); tousLesNoeuds(n, sortie); }); return sortie; };
-const insigneDe = porte => tousLesNoeuds(porte).find(n => /^insigne/.test(n.className || "")) || null;
-const ligneDe = porte => tousLesNoeuds(porte).find(n => /porte-ligne/.test(n.className || ""));
+const medailleDe = porte => tousLesNoeuds(porte).find(n => /^medaille/.test(n.className || "")) || null;
+const ligneDe = porte => { const l = tousLesNoeuds(porte).find(n => /porte-ligne/.test(n.className || "")); return {textContent: tousLesNoeuds(l).map(n => n.textContent || "").join("")}; };
 
 test("serveur muet : la tuile reste exactement ce qu'elle était", async () => {
   const jeu = jouerHabillage({reponse: () => Promise.reject(new Error("réseau"))});
   const {habiller} = jeu;
   await habiller;
   const porte = jeu.tuile;
-  assert.equal(insigneDe(porte), null, "pas d'insigne");
   assert.equal(ligneDe(porte).textContent, "", "la porte reste nue : son nom et son dessin");
 });
 
@@ -614,7 +611,6 @@ test("réponse illisible : pas de jauge, pas d'erreur affichée", async () => {
   });
   const jauges = await jeu.habiller;
   assert.equal("defi-tables" in jauges, false, "un parcours illisible ne casse rien et n'écrit rien");
-  assert.equal(insigneDe(jeu.tuile), null);
   assert.equal(ligneDe(jeu.tuile).textContent, "");
 });
 
@@ -634,18 +630,16 @@ test("moteur introuvable : la grille reste entière, sans jauge et sans message"
   });
   const jauges = await jeu.habiller;
   assert.equal("defi-tables" in jauges, false, "le parcours est bien arrivé, mais rien ne peut le lire");
-  assert.equal(insigneDe(jeu.tuile), null, "la porte ne bouge pas : ni insigne,");
-  assert.equal(ligneDe(jeu.tuile).textContent, "", "ni ligne");
+  assert.equal(ligneDe(jeu.tuile).textContent, "", "la porte ne bouge pas");
 });
 
-test("parcours reçu : la jauge est posée sur la porte (lot B1 : la ligne et l'insigne)", async () => {
+test("parcours reçu : la jauge est posée sur la porte", async () => {
   const parcours = JSON.parse(JSON.stringify(parcoursFabrique({acquises: 4})));
   const jeu = jouerHabillage({
     reponse: () => Promise.resolve({ok: true, json: () => Promise.resolve({ok: true, existe: true, parcours})})
   });
   await jeu.habiller;
-  assert.equal(ligneDe(jeu.tuile).textContent, "4 tables passées sur 9", "la ligne dit où l'élève en est");
-  assert.ok(insigneDe(jeu.tuile), "le rang gagné est dans l'insigne");
+  assert.equal(ligneDe(jeu.tuile).textContent, "Mon rang : Argent", "la ligne dit le rang gagné");
 });
 
 // La barre est le seul élément graphique du lot, et jusqu'ici aucun test ne la
@@ -653,23 +647,22 @@ test("parcours reçu : la jauge est posée sur la porte (lot B1 : la ligne et l'
 // verts (relevé par Claude Code le 09/09/2026). Elle se mesure ici sur la
 // tuile construite par la page : la partie remplie a une largeur en pour cent,
 // arrondie, égale à la part des tables acquises.
-// Lot B1 (maquette validée le 21/11/2026) : plus de barre — la ligne de la
-// porte donne le compte, l'insigne le rang. Le compte se mesure ici sur la
-// porte construite par la page.
+// Lot B1 (21/11/2026) : plus de barre. Menu du 23/12/2026 : le rang seul,
+// avec sa médaille (la couronne pour la Légende).
 async function ligneDesTables(acquises, etoiles = 0) {
   const parcours = JSON.parse(JSON.stringify(parcoursFabrique({acquises, melangeAJour: true, etoiles})));
   const jeu = jouerHabillage({
     reponse: () => Promise.resolve({ok: true, json: () => Promise.resolve({ok: true, existe: true, parcours})})
   });
   await jeu.habiller;
-  const insigne = insigneDe(jeu.tuile);
-  return [ligneDe(jeu.tuile).textContent, insigne ? insigne.className : ""];
+  const medaille = medailleDe(jeu.tuile);
+  return [ligneDe(jeu.tuile).textContent, medaille ? medaille.className : ""];
 }
 
-test("la porte Défi tables : le compte des tables sur la ligne, le rang dans l'insigne", async () => {
-  assert.deepEqual(await ligneDesTables(4), ["4 tables passées sur 9", "insigne argent"]);
-  assert.deepEqual(await ligneDesTables(1), ["1 table passée sur 9", "insigne bronze"]);
-  assert.deepEqual(await ligneDesTables(9, 5), ["9 tables passées sur 9", "insigne legende"], "la Légende : la couronne");
+test("la porte Défi tables : le rang et sa médaille", async () => {
+  assert.deepEqual(await ligneDesTables(4), ["Mon rang : Argent", "medaille argent"]);
+  assert.deepEqual(await ligneDesTables(1), ["Mon rang : Bronze", "medaille bronze"]);
+  assert.deepEqual(await ligneDesTables(9, 5), ["Mon rang : Légende", ""], "la Légende : la couronne");
 });
 
 // -------------------------------------------------------------------------
@@ -749,13 +742,12 @@ test("SPLAT! : la page lit le parcours par le moteur, jamais elle-même", () => 
   assert.doesNotMatch(lecteur, /\.etapes\b|\.fait\b|\.vues\b|\.idx\b/, "la page ne fouille pas le parcours elle-même");
 });
 
-test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, le compte dessous", async () => {
+test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, en blanc sur la porte", async () => {
   const jeu = jouerHabillage({reponse: serveurDesParcours({splat: LEA()}), applis: ["defi-tables", "splat"]});
   await jeu.habiller;
   const tuile = jeu.tuiles.splat;
   assert.equal(ligneDe(jeu.tuiles["defi-tables"]).textContent, "", "Défi tables, jamais ouvert, reste sans jauge");
   const mondes = tousLesNoeuds(tuile).find(n => n.className === "mondes");
-  const ligne = ligneDe(tuile);
   assert.equal(mondes.className, "mondes");
   assert.equal(mondes.attributs.role, "img");
   assert.equal(mondes.attributs["aria-label"],
@@ -775,16 +767,11 @@ test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le mon
   const moitie = n => n.enfants.some(e => e.nom === "path");
   assert.deepEqual(mondes.enfants.map(moitie), [false, false, true, false, false, false], "seul le monde en cours a sa moitié colorée");
   const rond = n => n.enfants.find(e => e.nom === "circle").attributs.fill;
-  assert.equal(rond(mondes.enfants[0]), "#d9690c", "plein, dans la couleur du monde 1 sur la carte");
-  assert.equal(rond(mondes.enfants[3]), "#fff", "vide : un rond blanc");
-  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#92400e", "cerclé de la couleur du monde 4");
-  const chiffreDe = n => n.enfants.find(e => e.nom === "text").attributs;
-  assert.equal(chiffreDe(mondes.enfants[0]).fill, "#fff", "fini : chiffre blanc sur la couleur");
-  assert.equal(chiffreDe(mondes.enfants[3]).fill, "#92400e", "vide : chiffre de la couleur du monde");
-  assert.deepEqual([chiffreDe(mondes.enfants[2]).fill, chiffreDe(mondes.enfants[2]).stroke, chiffreDe(mondes.enfants[2])["paint-order"]],
-    ["#fff", "#be185d", "stroke"], "à moitié : chiffre blanc cerné de la couleur, lisible des deux côtés");
-  // Lot B1 : la ligne de la porte longue, courte (« étapes », le Bonus au bout).
-  assert.equal(ligne.textContent, "13\u00a0étapes sur 40 · ✨ 1 bonus");
+  assert.equal(rond(mondes.enfants[0]), "#fff", "fini : un rond plein");
+  assert.equal(rond(mondes.enfants[3]), "none", "vide : un anneau");
+  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#fff");
+  const chiffreDe = n => n.enfants.find(e => e.nom === "text").attributs.fill;
+  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#a5134f", "#fff", "#fff"], "framboise sur le rond plein, blanc ailleurs");
 });
 
 test("le moteur SPLAT! n'est chargé que si l'élève a un parcours SPLAT!", async () => {
@@ -792,15 +779,15 @@ test("le moteur SPLAT! n'est chargé que si l'élève a un parcours SPLAT!", asy
   const seulTables = jouerHabillage({reponse: serveurDesParcours({"defi-tables": tables}), applis: ["defi-tables", "splat"], moteurCharge: true});
   await seulTables.habiller;
   assert.deepEqual(seulTables.charges, ["prof/defi_tables_mon_parcours.js?v=0123456789"], "pas de moteur SPLAT! sans parcours SPLAT!");
-  assert.equal(ligneDe(seulTables.tuiles["defi-tables"]).textContent, "4 tables passées sur 9");
+  assert.equal(ligneDe(seulTables.tuiles["defi-tables"]).textContent, "Mon rang : Argent");
   const seulSplat = jouerHabillage({reponse: serveurDesParcours({splat: LEA()}), applis: ["defi-tables", "splat"]});
   await seulSplat.habiller;
   assert.deepEqual(seulSplat.charges, ["prof/splat-parcours.js?v=0123456789"], "et pas celui de Défi tables sans parcours de tables");
   const lesDeux = jouerHabillage({reponse: serveurDesParcours({"defi-tables": tables, splat: LEA()}), applis: ["defi-tables", "splat"]});
   await lesDeux.habiller;
   assert.equal(lesDeux.charges.length, 2);
-  assert.equal(ligneDe(lesDeux.tuiles["defi-tables"]).textContent, "4 tables passées sur 9");
-  assert.match(ligneDe(lesDeux.tuiles.splat).textContent, /^13\u00a0étapes sur 40/);
+  assert.equal(ligneDe(lesDeux.tuiles["defi-tables"]).textContent, "Mon rang : Argent");
+  assert.ok(tousLesNoeuds(lesDeux.tuiles.splat).some(n => n.className === "mondes"));
   // Lot B1 : l'ordre des portes ne change plus avec les jauges (rien ne remonte).
   assert.doesNotMatch(page, /insertBefore|function remonter/, "plus rien ne remonte quand une jauge arrive");
 });
@@ -814,7 +801,7 @@ test("moteur SPLAT! introuvable : la tuile SPLAT! reste nue, celle de Défi tabl
   await jeu.habiller;
   assert.equal(ligneDe(jeu.tuiles.splat).textContent, "", "rien ne peut lire le parcours SPLAT! : la porte ne bouge pas");
   assert.equal(tousLesNoeuds(jeu.tuiles.splat).some(n => n.className === "mondes"), false, "ni mondes");
-  assert.equal(ligneDe(jeu.tuiles["defi-tables"]).textContent, "4 tables passées sur 9", "l'autre activité n'en souffre pas");
+  assert.equal(ligneDe(jeu.tuiles["defi-tables"]).textContent, "Mon rang : Argent", "l'autre activité n'en souffre pas");
 });
 
 // -------------------------------------------------------------------------
@@ -857,7 +844,7 @@ test("SPLAT! : du travail seulement dans des mondes fermés, pas de jauge ; tous
   assert.equal(lire(ancien, LEA(), MONDES_1_2).compte, "13 étapes réussies sur 40");
 });
 
-test("SPLAT! : l'espace passe les réglages de la classe à la jauge, et la pastille d'un monde fermé est grise en pointillés", async () => {
+test("SPLAT! : l'espace passe les réglages de la classe à la jauge, et la pastille d'un monde fermé est en pointillés", async () => {
   const jeu = jouerHabillage({applis: ["splat"], reglages: MONDES_1_2,
     reponse: () => Promise.resolve({ok: true, json: () => Promise.resolve({ok: true, existe: true, parcours: LEA()})})});
   await jeu.habiller;
@@ -868,12 +855,11 @@ test("SPLAT! : l'espace passe les réglages de la classe à la jauge, et la past
   const cercle = ferme.enfants.find(n => n.nom === "circle");
   const chiffre = ferme.enfants.find(n => n.nom === "text");
   assert.equal(cercle.attributs["stroke-dasharray"], "3.2 2.4", "pointillés");
-  assert.equal(cercle.attributs.fill, "#fff");
-  assert.equal(cercle.attributs.stroke, chiffre.attributs.fill, "anneau et chiffre du même gris");
+  assert.equal(cercle.attributs.fill, "none");
+  assert.equal(cercle.attributs.stroke, chiffre.attributs.fill, "anneau et chiffre de la même couleur");
   assert.ok(!ferme.enfants.some(n => n.nom === "path"), "pas de moitié : le travail d'un monde fermé ne se lit pas dans la tuile");
   assert.equal(chiffre.attributs.y, "16.375", "le chiffre centré comme sur les autres pastilles");
   assert.equal(chiffre.textContent, "3");
-  assert.ok(noeuds.some(n => n.textContent === "9\u00a0étapes sur 9"));
   const etiquette = noeuds.find(n => n.attributs && n.attributs["aria-label"]);
   assert.match(etiquette.attributs["aria-label"], /Monde 3 : fermé pour ta classe/);
 });
@@ -908,7 +894,8 @@ test("qui-voit-quoi — Léa, 405 (mondes 1 et 2) avec le monde 3 en plus : la t
   const svgs = noeuds.filter(n => n.nom === "svg");
   assert.deepEqual(svgs.map(s => s.attributs.class), ["monde-p fini", "monde-p fini", "monde-p cours", "monde-p ferme", "monde-p ferme", "monde-p ferme"],
     "le monde 3 est ouvert pour elle (en cours), les trois autres fermés");
-  assert.ok(noeuds.some(n => n.textContent === "13\u00a0étapes sur 24 · ✨ 1 bonus"), "9 + 4 étapes, sur 9 + 15 : ses mondes à elle ; son Bonus du monde 3 compte");
+  const lea = lecteurDeJauge().splat(SPLAT, LEA(), {splat: {mondes: [1, 2, 3]}});
+  assert.deepEqual([lea.fait, lea.total, lea.bonus], [13, 24, "✨ 1 bonus"], "9 + 4 étapes, sur 9 + 15 : ses mondes à elle ; son Bonus du monde 3 compte");
   // Lucas, même classe, sans ajout : exactement ce qu'il recevait avant le lot.
   const lucas = lecteurDeJauge().splat(SPLAT, LEA(), MONDES_1_2);
   assert.equal(lucas.compte, "9 étapes réussies sur 9");

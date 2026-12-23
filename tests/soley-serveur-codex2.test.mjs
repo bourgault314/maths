@@ -204,13 +204,13 @@ class NoeudDom {
 
 test("C6 / B1 (n°3) — porteDe EXÉCUTÉE : la tuile Solèy fermée de la copie n'est pas un lien (pas de href) ; rouverte, le lien revient", () => {
   const {garderCopie, lireCopie} = laCopie();
-  const code = ["phraseFermee", "mondeSoley", "porteDe"].map(n => fonctionDe(espace, n)).join("\n")
+  const code = ["phraseFermee", "poserTeinte", "porteDe"].map(n => fonctionDe(espace, n)).join("\n")
     + "\n" + ["TEINTES", "TEINTE_DEFAUT", "PORTES_LONGUES"].map(n => constante(espace, n)).join("\n");
   const adresses = [];
-  const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "insigneDe", "pastilleMonde", "ETATS_MONDE", "dessinCeintureConv", "texteCourt",
+  const porteDe = new Function("document", "icone", "adresseAppli", "ouvrirAppli", "ligneDe", "progresDe", "dessinDePorte",
     `${code}\nreturn porteDe;`)({createElement: nom => new NoeudDom(nom)}, () => "<svg></svg>",
     (appli, billet) => { adresses.push(appli.cle); return `${appli.url}#b=${billet}`; }, () => {},
-    () => { const l = new NoeudDom("span"); l.textContent = "Prêt"; return l; }, () => null, () => null, {}, () => null, t => t);
+    () => { const l = new NoeudDom("span"); l.textContent = "Prêt"; return l; }, () => null, () => "<svg></svg>");
   garderCopie("ABC234", {prenom: "Léa", classe: "405", jour: [], applis: [APPLI("soley", {ferme: FERME})]}, {});
   const fermee = porteDe(lireCopie("ABC234").applis[0], null, {billet: "0123456789abcdef0123456789abcdef"}, "ABC234", 0).enfants[0];
   assert.equal(fermee.tagName, "DIV", "fermée (lue dans la copie, au retour ou hors ligne) : pas un lien");

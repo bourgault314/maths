@@ -49,12 +49,19 @@ const xMonde=i=>i%2?288:112;
    `--teinte`). Le lagon n'est plus une vignette carrée : toutes les icônes ont la
    même grammaire — une silhouette lisible, contour sombre commun. */
 const ICONES_MONDES={
-  lagon:`<path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 V46 H2Z" fill="#1b8fb0"/>
-    <path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#eefcff" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#3a1d12" stroke-width="6" stroke-linecap="round"/>
-    <path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#ff7b6b" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M27 14 q4 -6 8 0 q4 -6 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
-    <circle cx="33" cy="36" r="2.4" fill="#ffd36a"/>`,
+  lagon:`<g transform="rotate(38 23 23)">
+    <g fill="#6fbf73" stroke="#1d4a3a" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M14.5 15.5C9 10.5 3.5 11 .8 16.4C.2 18 1.4 18.8 2.8 18.2C7 16.6 10 18.4 12.6 21.6Z"/>
+    <path d="M31.5 15.5C37 10.5 42.5 11 45.2 16.4C45.8 18 44.6 18.8 43.2 18.2C39 16.6 36 18.4 33.4 21.6Z"/>
+    <path d="M15 32.6C11.4 34 9.4 37 9.8 40.4C10.2 41.8 11.6 41.8 12.6 40.8C14.4 38.8 16.4 37.4 19 36.6Z"/>
+    <path d="M31 32.6C34.6 34 36.6 37 36.2 40.4C35.8 41.8 34.4 41.8 33.4 40.8C31.6 38.8 29.6 37.4 27 36.6Z"/>
+    <path d="M23 1.6C26.6 1.6 28.4 4.4 27.8 7.6L26.4 13H19.6L18.2 7.6C17.6 4.4 19.4 1.6 23 1.6Z"/>
+    <path d="M21.4 38.4L23 42.6L24.6 38.4Z"/></g>
+    <circle cx="20.6" cy="5.8" r="1.1" fill="#12302a"/>
+    <circle cx="25.4" cy="5.8" r="1.1" fill="#12302a"/>
+    <path d="M23 10.6C31 10.6 34.6 17 34.4 24.4C34.2 32 29.4 38.6 23 38.6C16.6 38.6 11.8 32 11.6 24.4C11.4 17 15 10.6 23 10.6Z" fill="#c98a3c" stroke="#4a2a14" stroke-width="2"/>
+    <path d="M23 15.4L28.4 19V26.4L23 30.4L17.6 26.4V19Z" fill="#eebb62" stroke="#7a4a1e" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M23 15.4V11.4M28.4 19L32.6 16.4M28.4 26.4L33 29.4M23 30.4V37.6M17.6 26.4L13 29.4M17.6 19L13.4 16.4" fill="none" stroke="#7a4a1e" stroke-width="1.4" stroke-linecap="round"/></g>`,
   canne:`<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/>
       <line x1="24" y1="43" x2="24" y2="6" stroke="#7fb648" stroke-width="5" stroke-linecap="round"/>
       <line x1="35" y1="43" x2="32" y2="9" stroke="#8fbf4d" stroke-width="5" stroke-linecap="round"/>
