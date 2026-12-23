@@ -268,6 +268,7 @@ function fenetre({eleves, ids, appli = "defi-tables", droit = "proprietaire", an
      let vue = "appli", tableaux = {[appliAffichee]: listes.eleves}, ongletFiche = "ensemble", joursFiche = 6, seancesFiche = 6, generation = 0, jeton = "j";
      function ongletsDeLaFiche() { return ["ensemble", appliAffichee]; }
      function dessinerOngletsFiche() {}
+     function montrerOngletFiche() {}
      function moteurSuivi() { return {}; }
      function chargerApplis() { return Promise.resolve(); }
      function listesManquantes() { return []; }
