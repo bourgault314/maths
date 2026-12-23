@@ -133,6 +133,9 @@ async function tient(page, largeur, hauteur, quoi) {
     const cadre = document.querySelector(".panel").getBoundingClientRect();
     const sortent = [...document.querySelectorAll(".panel *")].filter(e => {
       if (!e.getClientRects().length || e.closest("[hidden]")) return false;
+      // (Lot « onglet Séries » : au téléphone, les ceintures sur un rang qui
+      // glisse — celles du bout du rang sont dehors, c'est voulu.)
+      if (e.closest("#carte-etages") && e.id !== "carte-etages") return false;
       const s = getComputedStyle(e);
       if (s.position === "fixed" || s.visibility === "hidden") return false;
       const b = e.getBoundingClientRect();

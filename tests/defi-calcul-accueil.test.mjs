@@ -119,7 +119,7 @@ test("la question « Effacer » s'ouvre dans la même case que les liens ; la li
 // (Lot « onglet Séries », 23/12/2026, planche S-1 : le lien du bas de page
 // monte dans l'onglet « Séries », « Pour la classe » : « Une étoile au tableau ».)
 test("« Mode professeur » : pour le visiteur sans code seulement, dans « Séries », « Pour la classe »", () => {
-  assert.match(PAGE, /<a id="acc-prof" class="ev-etoile ck-classe-ligne" href="\?prof=1"><span class="ev-nom"><b>Une étoile au tableau<\/b>/);
+  assert.match(PAGE, /<a id="acc-prof" class="ck-classe-ligne" href="\?prof=1"><span class="ev-nom"><b>Une étoile au tableau<\/b>/);
   const classe = PAGE.slice(PAGE.indexOf('<section id="series-classe"'), PAGE.indexOf("</section>", PAGE.indexOf('<section id="series-classe"')));
   assert.ok(classe.includes('id="acc-prof"'), "dans « Pour la classe »");
   assert.ok(!PAGE.slice(PAGE.indexOf('<div id="acc-bas"'), PAGE.indexOf('id="acc-confirm"')).includes('id="acc-prof"'), "plus sur la ligne du bas");

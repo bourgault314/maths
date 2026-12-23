@@ -2460,7 +2460,11 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .ck-classe[hidden] { display: none; }
 .ck-series > .ev-carte.lancee { margin-left: auto; margin-right: auto; }
 .ck-classe .ev-tete h2 { margin: 0; }
-.ck-classe-ligne { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: inherit; text-decoration: none; cursor: pointer; }
+/* (Comme une ligne de « Sur quoi ? » — .ev-etoile —, sans en porter la
+   classe : d'autres écrans comptent les .ev-etoile.) */
+.ck-classe-ligne { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 7px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.ck-classe-ligne:last-child { border-bottom: 0; }
+.ck-classe-ligne:hover, .ck-classe-ligne:focus-visible { background: #f3f8fc; }
 .ck-classe-ligne .ev-nom { flex: 1; display: flex; flex-direction: column; }
 .ck-classe-fleche { color: var(--blue); font-size: 1.5rem; font-weight: 900; line-height: 1; }
 .pt-sous { margin: 10px 0 4px; color: var(--ink); font-size: .95rem; font-weight: 900; }
