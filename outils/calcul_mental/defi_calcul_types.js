@@ -535,7 +535,7 @@
     if (!image) return "";
     if (image.nom) return image.nom;
     if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
-    if (image.outil === "litteral") return ["aire", "tuiles", "rectangle"].includes(image.sorte) ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "litteral") return ["aire", "tuiles", "rectangle", "produit"].includes(image.sorte) ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
     if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
     return "";
   };

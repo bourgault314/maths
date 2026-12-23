@@ -31139,7 +31139,7 @@
   // lettre (𝑥, 𝑎, 𝑦, 𝑛).
   const LX_FORMES = Object.freeze(["1", "2", "3", "4", "c", "u"]);
   const lxCode = (lettre, quoi) => LETTRES_DE_CASE.debut + LETTRES_DE_CASE.lettres.indexOf(lettre) * LX_FORMES.length + LX_FORMES.indexOf(quoi);
-  const mcTuiles = (nom, termes, grand = false) => Object.freeze({tuiles: Object.freeze({nom, termes: Object.freeze(termes), grand})});
+  const mcTuiles = (nom, termes, grand = false, u = 0) => Object.freeze({tuiles: Object.freeze(Object.assign({nom, termes: Object.freeze(termes), grand}, u ? {u} : {}))});
   const mcAire = (nom, a, b, cherche) => Object.freeze({aire: Object.freeze({nom, a, b, cherche, cache: 0})});
   function lxCalcul(forme, L, ecrit, quoi, {modele = forme, barre = 0, enleve = 0, carre = 0, parts = null, avec, dit, paire}) {
     const code = lxCode(L, quoi);
@@ -31215,8 +31215,10 @@
     const {a, b, c = 0, d = 0} = calcul.px;
     const s = a + b;
     const ligne = (termes, r, cache) => bL([mT(`${t3bPoly(termes)} = `), mcK(r, cache)], "bleu");
-    return [mcFrDessin(Object.freeze(Object.assign({masque: true}, calcul.forme === "rx-deux" ? {pointEnCours: true} : {trouves: 0}, t3bPile([mcTuiles(X2, [a, b]), ligne([[a, X2], [b, X2]], t3bTerme(s, X2), 0),
-      calcul.forme === "rx-deux" ? mcTuiles(X, [c, d]) : calcul.forme === "rx-mele" ? mcTuiles(X, [c]) : null,
+    // (La même taille pour les 𝑥² et les 𝑥 : plus petite quand il y a beaucoup de carrés sur une rangée.)
+    const u = Math.max(13, Math.min(18, Math.floor((330 / Math.max(a, Math.abs(b)) - 3) / 3.2)));
+    return [mcFrDessin(Object.freeze(Object.assign({masque: true}, calcul.forme === "rx-deux" ? {pointEnCours: true} : {trouves: 0}, t3bPile([mcTuiles(X2, [a, b], false, u), ligne([[a, X2], [b, X2]], t3bTerme(s, X2), 0),
+      calcul.forme === "rx-deux" ? mcTuiles(X, [c, d], false, u) : calcul.forme === "rx-mele" ? mcTuiles(X, [c], false, u) : null,
       calcul.forme === "rx-deux" ? ligne([[c, X], [d, X]], t3bTerme(c + d, X), 1) : calcul.forme === "rx-mele" ? bL([`Les ${X} restent à part : ${t3bPoly([[c, X]])}`], "gris") : null]))))];
   }
   function mcReduireVivier() {
@@ -31262,7 +31264,8 @@
   // Le rectangle de tuiles, quand il tient à l'écran.
   function mcFactoriserTuiles(calcul) {
     const {a, b, image, ligne} = calcul.px;
-    if (a * 34 + Math.abs(b) * 17 > 290) return [];
+    // (𝑥 vaut 3,2 tuiles 1 de long.)
+    if ((a * 3.2 + Math.abs(b)) * 14 > 330) return [];
     return [Object.freeze(Object.assign({masque: true, trouves: 0}, t3bPile([mcAire(X, a, b, calcul.reponse === a && image.blocs[0].image.cherche[0] === "h0" ? "x" : "un"), ligne])))];
   }
   function mcFactoriserVivier() {
@@ -39065,7 +39068,20 @@
   // trouver. `montre` : la réponse écrite. Seulement les nombres dont les
   // tuiles restent lisibles au téléphone.
   const TUILES_PAR_RANGEE = 14;
+  // (24/12, demande de Gwenaël) Développer deux parenthèses, L2-7 : 𝑥 et des
+  // 1 sur les deux bords. Seulement 𝑥 devant, dans les deux parenthèses, et un
+  // rectangle qui tient au téléphone (𝑥 vaut 3,2 tuiles 1 de long).
+  const PRODUIT_MAX = Object.freeze({haut: 11.5, gauche: 7.5});
+  const fTuilesProduit = (calcul, montre) => {
+    const bords = calcul.px && calcul.px.P && calcul.px.Q ? [calcul.px.Q, calcul.px.P] : null;
+    if (!bords || bords.some(b => b.length !== 2 || b[0][1] !== X || b[0][0] < 1 || b[1][1] !== "")) return null;
+    const [haut, gauche] = bords.map(b => Object.freeze([b[0][0], b[1][0]]));
+    const long = ([a, b]) => a * 3.2 + Math.abs(b);
+    if (long(haut) > PRODUIT_MAX.haut || long(gauche) > PRODUIT_MAX.gauche) return null;
+    return Object.freeze({outil: "litteral", sorte: "produit", haut, gauche, masque: !montre, donne: montre, plein: true});
+  };
   const fTuiles = (calcul, montre = false) => {
+    if (calcul.module === "L2" && calcul.niveau === 7) return fTuilesProduit(calcul, montre);
     const reduire = calcul.module === "L2" && (calcul.niveau === 1 || calcul.niveau === 6);
     const l = calcul.l2 || calcul.b2;
     if (!l) return null;
@@ -39291,7 +39307,7 @@
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "E4-1": "E4-1", "L5-2": "L5-2", "L5-3": "L5-3", "A5-1": "A5", "A5-5": "A5", "A5-6": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
-    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
+    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "L2-7": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
   });
   const FACONS_MAX = 3;
