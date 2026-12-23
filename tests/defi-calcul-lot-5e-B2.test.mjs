@@ -34,7 +34,7 @@ const tenter = (cle, g, essai = 0) => CORE.genererTentative(cle, {graine: g, ess
 const memeTexte = (a, b) => espaces(a) === espaces(b);
 
 test("M4-9, D11-2, D13, D15 : construits à leur taille réservée, rien ne change dans les données", () => {
-  const tailles = {M4: [9, 0], D11: [2, 0], D13: [1, 0], D15: [2, 0]};
+  const tailles = {M4: [10, 0], D11: [2, 0], D13: [1, 0], D15: [2, 0]};
   Object.entries(tailles).forEach(([id, [n, reserve]]) => {
     const fiche = CORE.moduleDe(id);
     assert.ok(fiche && fiche.construit, `${id} construit`);
