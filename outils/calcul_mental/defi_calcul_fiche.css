@@ -8,9 +8,7 @@
   html.imprime-fiche body::before, html.imprime-fiche body::after { display: none !important; }
   html.imprime-fiche #fiche-a-imprimer { position: static; visibility: visible; }
 }
-/* (Les fonds s'impriment même si « graphiques d'arrière-plan » est décoché :
-   sans eux, le numéro blanc de la pastille disparaîtrait.) */
-#fiche-a-imprimer, #fiche-a-imprimer * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#fiche-a-imprimer, #fiche-a-imprimer * { box-sizing: border-box; }
 .fi-page { width: 210mm; height: 296.8mm; overflow: hidden; background: #fff; color: #111; font-family: SignesNets, SplatLettres, Inter, sans-serif; break-after: page; }
 .fi-page:last-child { break-after: auto; }
 .fi-page[hidden] { display: none; }
@@ -29,8 +27,10 @@
 .fi-questions { flex: 1; min-height: 0; overflow: hidden; }
 .fi-ligne { display: grid; column-gap: 10mm; }
 .fi-q { display: flex; align-items: center; gap: 2mm; min-width: 0; border-bottom: 1px dotted #aaa; font-weight: 700; white-space: nowrap; }
-.fi-n { flex: none; display: inline-grid; place-items: center; width: 5.5mm; height: 5.5mm; border-radius: 50%; background: #111; color: #fff; font-size: 8.5pt; font-weight: 800; line-height: 1; }
-.fi-corr-q .fi-n { width: 3.5mm; height: 3.5mm; margin-right: 1.2mm; font-size: 5.8pt; vertical-align: middle; }
+/* Le repère : un petit numéro gris dans une bille blanche au trait fin (ni
+   encre, ni fond à imprimer). */
+.fi-n { flex: none; padding-top: .16em; display: inline-flex; align-items: center; justify-content: center; width: 5.4mm; height: 5.4mm; border: .25mm solid #777; border-radius: 50%; color: #444; font-size: 8pt; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.fi-corr-q .fi-n { width: 3.9mm; height: 3.9mm; margin-right: 1.2mm; border-width: .2mm; font-size: 6.2pt; vertical-align: middle; }
 .fi-t { flex: none; line-height: 1.25; }
 .fi-page .dcp-case { display: inline-block; width: 3.2em; min-width: 16mm; height: 1.6em; min-height: 6.6mm; margin: 0 .15em; border: 1.4px solid #111; border-radius: 5px; background: #fff; vertical-align: middle; }
 .fi-page .fi-large .dcp-case { width: 5em; }
@@ -67,7 +67,7 @@
 .fi-cours.fi-recto { flex: none; height: 80mm; margin: 0 0 2.5mm; }
 .fi-carte { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 1.6mm 2mm; border: 1.4px solid #111; border-radius: 8px; }
 .fi-carte h3 { display: flex; justify-content: space-between; gap: 3mm; margin: 0 0 1mm; font-size: 8.5pt; font-weight: 800; line-height: 1.2; }
-.fi-carte h3 i { flex: none; padding: 0 5px; border-radius: 4px; background: #111; color: #fff; font-style: normal; }
+.fi-carte h3 i { flex: none; padding: 0 5px; border: 1px solid #555; border-radius: 4px; font-style: normal; }
 .fi-carte-boite { position: relative; flex: 1; min-height: 0; }
 /* La carte « À retenir », aux tailles du téléphone, écrites en dur : à
    l'impression, la largeur de l'« écran » est celle du papier. */

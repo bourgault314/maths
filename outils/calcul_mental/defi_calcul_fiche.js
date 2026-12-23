@@ -14,8 +14,8 @@
 // refusée (`tient: false`) : la page propose alors la feuille entière.
 //
 // LE REPÈRE D'UN CALCUL (Gwenaël, 23/12) : « 2. » devant 3/5 se lit comme un
-// nombre, mais il faut pouvoir dire « le calcul 12 ». Le numéro est donc dans
-// une pastille noire, qui ne ressemble ni à un nombre du calcul ni à une case.
+// nombre, mais il faut pouvoir dire « le calcul 12 ». Le numéro est donc petit,
+// gris, dans une bille : ni un nombre du calcul, ni une case.
 // La correction garde la disposition de la fiche, ligne pour ligne : chaque
 // calcul corrigé est à la même place, avec le même repère.
 //
