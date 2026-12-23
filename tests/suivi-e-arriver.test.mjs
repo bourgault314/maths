@@ -64,7 +64,7 @@ test("le manifeste : « maths&go », ouvert dans le navigateur (les applis garde
 
 test(".htaccess : le manifeste part avec son vrai type et nosniff", () => {
   const h = lire("_serveur/public/.htaccess");
-  assert.match(h, /<IfModule mod_mime\.c>\s*AddType application\/manifest\+json \.webmanifest\s*<\/IfModule>/);
+  assert.match(h, /<IfModule mod_mime\.c>\s*AddType application\/manifest\+json \.webmanifest\s*(?:#[^\n]*\s*)?AddType image\/webp \.webp\s*<\/IfModule>/);
   assert.match(h, /<FilesMatch "\\\.\(js\|css\|webmanifest\)\$">\s*Header set X-Content-Type-Options "nosniff"/);
 });
 

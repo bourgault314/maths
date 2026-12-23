@@ -1,56 +1,52 @@
-// Le menu des élèves (23/12/2026, images validées par Gwenaël) : les dessins
-// calculés de la page, joués tels qu'ils sont écrits — le boulier d'Anzan qui
-// affiche les jours d'entraînement, la règle juste de Défi conversions, et les
-// dégradés qui ne se mélangent pas quand un dessin est deux fois dans la page.
+// Le menu des élèves (23/12/2026, images validées par Gwenaël) : des objets en
+// 3D, servis de images/menu. Ici : le boulier d'Anzan pose les bonnes bandes
+// pour afficher les jours, et chaque image nommée par la page existe.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync, statSync} from "node:fs";
 
-const page = readFileSync(new URL("../_serveur/public/index.php", import.meta.url), "utf8");
+const lire = chemin => readFileSync(new URL(`../${chemin}`, import.meta.url), "utf8");
+const page = lire("_serveur/public/index.php");
 const morceau = (de, a) => page.slice(page.indexOf(de), page.indexOf(a, page.indexOf(de)));
-const {icone, boulier} = new Function(`${morceau("  const ICONES = {", "  // Les neuf mondes de Solèy")}\nreturn {icone, boulier};`)();
+const {icone, boulier} = new Function("VERSION_IMAGES", `${morceau("  const IMAGES = [", "  const FLECHE = ").replace(/ {2}const VERSION_IMAGES = [^\n]*\n/, "")}\nreturn {icone, boulier};`)("abc");
+const DOSSIER = "../_serveur/public/images/menu/";
+const noms = html => [...html.matchAll(/src="images\/menu\/([a-z0-9-]+)\.webp\?v=abc"/g)].map(m => m[1]);
+const existe = nom => existsSync(new URL(`${DOSSIER}${nom}.webp`, import.meta.url));
 
-// Lit le nombre affiché : une bille compte quand elle touche la barre (y = 34,8).
-function lire(svg) {
-  const billes = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L[^"]*" fill="url\(#(v[23])\d+\)"/g)].map(m => ({x: Number(m[1]) + 10.5, y: Number(m[2]) + .4, rouge: m[3] === "v3"}));
-  assert.equal(billes.length, 15, "trois tiges de cinq billes : une en haut, quatre en bas");
-  const chiffres = [24, 48, 72].map(x => {
-    const tige = billes.filter(b => b.x === x).sort((a, b) => a.y - b.y);
-    const bas = tige.slice(1);
-    for (let i = 1; i < 5; i += 1) assert.ok(tige[i].y - tige[i - 1].y > 8, "les billes ne se chevauchent pas");
-    const levees = bas.filter((b, i) => Math.abs(b.y - (41.7 + i * 8.5)) < .1).length;
-    return (tige[0].y > 24 ? 5 : 0) + levees;
-  });
-  const rouges = billes.filter(b => b.rouge);
-  assert.equal(rouges.length, 1, "une seule bille rouge");
-  assert.equal(rouges[0].x, 72, "dans la colonne des unités");
-  assert.equal(rouges[0].y, Math.min(...billes.filter(b => b.x === 72 && b.y > 35).map(b => b.y)), "la première du bas");
-  return chiffres[0] * 100 + chiffres[1] * 10 + chiffres[2];
+// Le nombre affiché : l'image de base est à zéro, une bande par chiffre non nul.
+function lu(html) {
+  const [base, ...bandes] = noms(html);
+  assert.equal(base, "boulier");
+  const tiges = bandes.map(b => /^boulier-([cdu])([1-9])$/.exec(b));
+  assert.equal(new Set(tiges.map(m => m[1])).size, tiges.length, "une bande par tige au plus");
+  return tiges.reduce((n, m) => n + {c: 100, d: 10, u: 1}[m[1]] * Number(m[2]), 0);
 }
 
 test("le boulier affiche les jours d'entraînement, de 0 à 999", () => {
-  for (let n = 0; n <= 999; n += 1) assert.equal(lire(boulier(n)), n);
-  assert.equal(lire(boulier(1000)), 999, "au-delà, il reste plein");
-  for (const abime of [undefined, null, -3, "<img>", NaN, {}]) assert.equal(lire(boulier(abime)), 0, String(abime));
-  assert.equal(lire(icone("flash-anzan")), 0);
+  for (let n = 0; n <= 999; n += 1) assert.equal(lu(boulier(n)), n);
+  assert.equal(lu(boulier(1000)), 999, "au-delà, il reste plein");
+  for (const abime of [undefined, null, -3, "<img>", NaN, {}]) assert.equal(lu(boulier(abime)), 0, String(abime));
+  assert.equal(lu(icone("flash-anzan")), 0);
+  for (const tige of "cdu") for (let c = 1; c <= 9; c += 1) assert.ok(existe(`boulier-${tige}${c}`), `boulier-${tige}${c}`);
 });
 
-test("la règle de Défi conversions est juste : dix intervalles égaux, un grand trait tous les cinq", () => {
-  const traits = /<path d="((?:M[\d.]+ 16V\d+)+)"/.exec(icone("defi-conversions"));
-  assert.ok(traits, "les graduations");
-  const g = [...traits[1].matchAll(/M([\d.]+) 16V(\d+)/g)].map(m => [Number(m[1]), Number(m[2])]);
-  assert.equal(g.length, 11);
-  for (let i = 1; i < g.length; i += 1) assert.ok(Math.abs(g[i][0] - g[i - 1][0] - 7.2) < 1e-6, "le même écart partout");
-  const grand = Math.max(...g.map(x => x[1]));
-  assert.deepEqual(g.map(x => x[1] === grand), g.map((_, i) => i % 5 === 0));
+test("chaque image du menu existe, et le dossier n'a rien de trop", () => {
+  const ceintures = JSON.parse(/const CEINTURES_3D = (\[[^\]]*\]);/.exec(page)[1]);
+  const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"].map(cle => {
+    assert.deepEqual(noms(icone(cle)), [cle]);
+    return cle;
+  }).concat("boulier", "direct", "jour-fait", "jour-vide", "jour-avenir", ceintures.map(c => `ceinture-${c}`),
+    [..."cdu"].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `boulier-${t}${n}`)));
+  assert.deepEqual(readdirSync(new URL(DOSSIER, import.meta.url)).sort(), attendues.map(n => `${n}.webp`).sort());
+  const poids = attendues.reduce((t, n) => t + statSync(new URL(`${DOSSIER}${n}.webp`, import.meta.url)).size, 0);
+  assert.ok(poids < 700000, `${poids} octets : le menu doit rester léger sur un téléphone`);
+  for (const cle of ["inconnue", "constructor", "__proto__", "<img>"]) assert.match(icone(cle), /^<svg class="icone"/, `${cle} : le dessin par défaut`);
 });
 
-test("deux fois le même dessin dans la page : chacun ses dégradés, et aucun repère oublié", () => {
-  for (const cle of ["cours", "defi-tables", "coffres", "flash-anzan", "defi-calcul", "defi-conversions", "splat", "soley", "automatismes", "inconnue", "constructor"]) {
-    const [a, b] = [icone(cle), icone(cle)];
-    const ids = s => [...s.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
-    assert.doesNotMatch(a, /@/, cle);
-    assert.equal(ids(a).filter(x => ids(b).includes(x)).length, 0, cle);
-    for (const m of a.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids(a).includes(m[1]), `${cle} : ${m[1]}`);
-  }
+test("les ceintures de Défi calcul et de Défi conversions ont toutes leur image", () => {
+  const ceintures = JSON.parse(/const CEINTURES_3D = (\[[^\]]*\]);/.exec(page)[1]);
+  const calcul = [...lire("outils/calcul_mental/defi_calcul_core.js").matchAll(/ceintureDe\(\d+, "([^"]+)"/g)].map(m => m[1].split(",")[0]);
+  const conversions = [...lire("outils/conversions/conversions_carte.js").matchAll(/ceinture: "([^"]+)"/g)].map(m => m[1]);
+  assert.ok(calcul.length >= 10 && conversions.length >= 6);
+  for (const nom of [...calcul, ...conversions]) assert.ok(ceintures.includes(nom), nom);
 });

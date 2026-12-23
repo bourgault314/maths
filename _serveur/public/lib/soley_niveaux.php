@@ -30,6 +30,10 @@ const SOLEY_ATTENTE_INTERNET = 50;
 // aucun accepté n'est jamais caché.
 const SOLEY_NIVEAUX_SITE = 300;
 const SOLEY_NIVEAUX_PAR_PROF = 300;
+// Ce que ce serveur accepte, dit à l'atelier : 2 = plateaux jusqu'à 10 × 9, 14 pièces,
+// 3 soleils, pièces scellées, écritures « 0,5 » et « 50 % ». Sans cette annonce, l'atelier
+// retient les niveaux qui ne tenaient pas dans le format d'avant (ancienFormat).
+const SOLEY_NIVEAU_FORMAT = 2;
 const SOLEY_NIVEAU_OCTETS = 2250;      // 3 000 caractères une fois dans un lien
 const SOLEY_REFUS_GARDES_JOURS = 90;
 
@@ -79,7 +83,7 @@ function soley_liste(mixed $v, int $min, int $max): bool
 
 function soley_fraction(mixed $n, mixed $d): bool
 {
-    return soley_entier($n, 1, 36) && soley_entier($d, 1, 12) && $n <= 3 * $d;
+    return soley_entier($n, 1, 48) && soley_entier($d, 1, 24) && $n <= 3 * $d;
 }
 
 // Le code court d'une pièce (« b10 », « s2102 ») → la pièce, ou null.
@@ -119,20 +123,23 @@ function soley_texte_libre(mixed $texte, int $max): ?string
 // ou null s'il n'est pas valable. L'auteur est toujours effacé.
 function soley_niveau_propre(mixed $o): ?array
 {
-    if (!is_array($o) || array_diff(array_keys($o), ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i']) !== []) return null;
+    if (!is_array($o) || array_diff(array_keys($o), ['v', 't', 'a', 'd', 'e', 'w', 'c', 'r', 's', 'm', 'k', 'f', 'g', 'b', 'p', 'i', 'x', 'u']) !== []) return null;
     if (($o['v'] ?? null) !== 1 || !soley_titre_valide($o['t'] ?? null)) return null;
     if (!soley_entier($o['d'] ?? null, 0, 3) || !soley_entier($o['e'] ?? null, 0, 3)) return null;
     if (!in_array($o['w'] ?? null, SOLEY_NIVEAU_MONDES, true)) return null;
-    if (!soley_entier($o['c'] ?? null, 5, 9) || !soley_entier($o['r'] ?? null, 4, 8)) return null;
+    if (!soley_entier($o['c'] ?? null, 5, 10) || !soley_entier($o['r'] ?? null, 4, 9)) return null;
     $dessin = $o['i'] ?? 0;
     if (!soley_entier($dessin, 0, 11)) return null;
     [$c, $r] = [$o['c'], $o['r']];
     $k = $o['k'] ?? [];
     $f = $o['f'] ?? [];
     $g = $o['g'] ?? [];
+    $scellees = $o['x'] ?? [];
+    $ecritures = $o['u'] ?? [];
     [$s, $m, $b, $p] = [$o['s'] ?? null, $o['m'] ?? null, $o['b'] ?? null, $o['p'] ?? null];
-    if (!soley_liste($s, 1, 2) || !soley_liste($m, 1, 6) || !soley_liste($k, 0, $c * $r) || !soley_liste($f, 0, 6)
-        || !soley_liste($g, 0, 6) || !soley_liste($b, 1, 8) || !soley_liste($p, 1, 8) || count($p) > count($b)) return null;
+    if (!soley_liste($s, 1, 3) || !soley_liste($m, 1, 6) || !soley_liste($k, 0, $c * $r) || !soley_liste($f, 0, 6)
+        || !soley_liste($g, 0, 6) || !soley_liste($scellees, 0, 4) || !soley_liste($ecritures, 0, 12)
+        || !soley_liste($b, 1, 14) || !soley_liste($p, 1, 14) || count($p) > count($b)) return null;
 
     $occupe = [];
     $poser = function (mixed $e, array $tailles) use (&$occupe, $c, $r): bool {
@@ -155,6 +162,19 @@ function soley_niveau_propre(mixed $o): ?array
     foreach ($g as $x) {
         if (!$poser($x, [4, 5]) || !soley_fraction($x[2], $x[3]) || (count($x) === 5 && $x[4] !== 1)) return null;
     }
+    foreach ($scellees as $x) {
+        if (!is_array($x) || !array_is_list($x) || count($x) !== 3 || soley_piece($x[0]) === null || !$poser([$x[1], $x[2]], [2])) return null;
+    }
+    // Une écriture se pose sur une maison ou une passe, une seule fois, et seulement si la
+    // fraction a une écriture décimale exacte (trois chiffres après la virgule au plus).
+    $valeurs = [];
+    foreach ([...$m, ...$g] as $x) $valeurs[$x[0] . ',' . $x[1]] = [$x[2], $x[3]];
+    foreach ($ecritures as $x) {
+        if (!is_array($x) || !array_is_list($x) || count($x) !== 3 || !is_int($x[0]) || !is_int($x[1]) || !soley_entier($x[2], 1, 2)) return null;
+        $lieu = $x[0] . ',' . $x[1];
+        if (!isset($valeurs[$lieu]) || $valeurs[$lieu][0] * 1000 % $valeurs[$lieu][1] !== 0) return null;
+        unset($valeurs[$lieu]);
+    }
     foreach ($b as $x) {
         if (soley_piece($x) === null) return null;
     }
@@ -170,6 +190,8 @@ function soley_niveau_propre(mixed $o): ?array
     if ($k !== []) $propre['k'] = $k;
     if ($f !== []) $propre['f'] = $f;
     if ($g !== []) $propre['g'] = $g;
+    if ($scellees !== []) $propre['x'] = $scellees;
+    if ($ecritures !== []) $propre['u'] = $ecritures;
     return $propre;
 }
 
@@ -198,6 +220,7 @@ function soley_gagne(array $o, array $poses): ?bool
         $cases[$x[0] . ',' . $x[1]] = ['mur'];
         $file[] = [$x[0], $x[1], $x[2], soley_reduite($x[3] ?? 1, $x[4] ?? 1)];
     }
+    foreach ($o['x'] ?? [] as $x) $cases[$x[1] . ',' . $x[2]] = ['piece', soley_piece($x[0])];
     foreach ($poses as [$piece, $x, $y]) $cases[$x . ',' . $y] = ['piece', soley_piece($o['b'][$piece])];
     $recus = array_fill(0, count($o['m']), []);
     $vus = [];

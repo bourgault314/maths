@@ -108,7 +108,7 @@ test("le serveur : l'appli « cours » sans progression ; l'espace élève et Ma
   assert.match(espace, /const rang = a => \(a\.cle === "cours" \? 0 : a\.cle === "splat" \? 2 : 1\);/, "la porte, en tête de la liste");
   assert.match(espace, /const visibles = disponibles\.filter\(a => a\.cle !== "cours" \|\| nCours\);/, "pas de porte sans chapitre ouvert");
   assert.match(espace, /if \(appli\.cle === "cours"\) \{ porte\.id = "cours-lien"; porte\.href = "#cours"; \}/, "elle mène à la liste des chapitres, sans billet");
-  assert.match(espace, /"cours":\s*'<svg class="icone"/, "son dessin, dans ICONES");
+  assert.match(espace, /const IMAGES = \["cours",/, "son dessin, une image du menu");
   assert.match(espace, /const ADRESSE_COURS = \/\^https:\\\/\\\/mathsgo\\\.re\\\/cours\\\//, "une adresse de fiche vérifiée");
   const blocEspace = espace.slice(espace.indexOf("// ------------------------------------------- l'appli Cours"), espace.indexOf("// Lot 8 : à la première entrée"));
   assert.ok(blocEspace.length > 1000, "le bloc de l'appli Cours");

@@ -20,8 +20,8 @@ vm.runInContext(`var simuler = function(n, placements){
   placements.forEach(function(p){ state.placed[p[1] + ',' + p[2]] = { def: n.tools[p[0]], ti: p[0] }; });
   var sim = simulate(); state.placed = {}; LV.pop(); return sim; };`, ctx);
 const JEU = vm.runInContext(`({
-  solutions: LV.filter(function(l){ return !(l.fixed && l.fixed.length); }).map(function(l){ return simuler(l, l.sol).win; }),
-  niveaux: LV.filter(function(l){ return !(l.fixed && l.fixed.length); }).map(function(l){
+  solutions: LV.map(function(l){ return simuler(l, l.sol).win; }),
+  niveaux: LV.map(function(l){
     return PartageNiveau.versObjet(Object.assign({}, l, { gates: l.gates || [], sol: l.sol || [] }),
       { titre: 'Le lagon secret', auteur: '', difficulte: 0, estimation: 0 }); }),
   juger: function(o){ var v = PartageNiveau.valider(o);
@@ -53,25 +53,28 @@ for (const t of ["b", "s2", "s3", "m", "x2", "x3"]) {
     if (JEU.PN.pieceDeCode(c)) PIECES.push(c);
   }
 }
-const FRACTIONS = [[1, 1], [1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 6], [2, 4], [3, 2], [2, 1], [5, 6]];
+const FRACTIONS = [[1, 1], [1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 6], [2, 4], [3, 2], [2, 1], [5, 6], [5, 8], [1, 16], [3, 10], [7, 24]];
 
 function plateau() {
-  const c = 5 + alea(3), r = 4 + alea(3), libres = [];
+  const c = 5 + alea(6), r = 4 + alea(6), libres = [];
   for (let x = 0; x < c; x++) for (let y = 0; y < r; y++) libres.push([x, y]);
   const place = () => libres.splice(alea(libres.length), 1)[0];
   const o = { v: 1, t: "Le lagon secret", a: "", d: 0, e: 0, w: "lagon", c, r, s: [], m: [], b: [], p: [], k: [], g: [] };
-  for (let i = 1 + alea(2); i--;) o.s.push([...place(), alea(4), ...(alea(3) ? [] : parmi(FRACTIONS))]);
+  for (let i = 1 + alea(3); i--;) o.s.push([...place(), alea(4), ...(alea(3) ? [] : parmi(FRACTIONS))]);
   for (let i = 1 + alea(3); i--;) o.m.push([...place(), ...parmi(FRACTIONS), ...(alea(4) ? [] : [alea(4)])]);
   for (let i = alea(4); i--;) o.k.push(place());
   for (let i = alea(4); i--;) o.g.push([...place(), ...parmi(FRACTIONS), ...(alea(2) ? [] : [1])]);
-  for (let i = 0, n = 1 + alea(8); i < n; i++) { o.b.push(parmi(PIECES)); o.p.push([i, ...place()]); }
+  for (let i = 0, n = 1 + alea(alea(4) ? 8 : 14); i < n && libres.length; i++) { o.b.push(parmi(PIECES)); o.p.push([i, ...place()]); }
+  if (!alea(3)) o.x = Array.from({ length: Math.min(libres.length, 1 + alea(2)) }, () => [parmi(PIECES), ...place()]);
+  if (!alea(3)) o.u = parmi([o.m, o.m, o.g.length ? o.g : o.m]).slice(0, 1).map((t) => [t[0], t[1], 1 + alea(2)]);
   return o;
 }
 // Un plateau fait pour être gagné : on lit ce que les maisons reçoivent, et on le demande.
 function gagnable(o) {
   ctx.__o = o;
-  const recus = plat(vm.runInContext("(function(){ var v = PartageNiveau.valider(__o); return simuler(v.niveau, v.niveau.sol).tHits; })()", ctx));
-  recus.forEach((r, i) => { if (r.length && r[0][0] <= 36 && r[0][1] <= 12 && r[0][0] <= 3 * r[0][1]) o.m[i].splice(2, 2, ...r[0]); });
+  const recus = plat(vm.runInContext("(function(){ var v = PartageNiveau.valider(__o); return v.ok ? simuler(v.niveau, v.niveau.sol).tHits : []; })()", ctx));
+  if (!recus.length) return o;   // écriture impossible (1/3 en décimal) : les deux doivent refuser
+  recus.forEach((r, i) => { if (r.length && r[0][0] <= 48 && r[0][1] <= 24 && r[0][0] <= 3 * r[0][1]) o.m[i].splice(2, 2, ...r[0]); });
   const m = o.m.filter((_, i) => recus[i].length === 1);
   return m.length ? { ...o, m } : o;
 }
@@ -89,7 +92,6 @@ test("le serveur connaît les mêmes titres, les mêmes mondes et les mêmes pi�
 });
 
 test("sur tous les niveaux du jeu, le serveur trouve la solution gagnante, comme le jeu", { skip: sansPhp }, () => {
-  // (Le jeu a des plateaux plus grands qu'un lien : ici, seules les règles sont comparées.)
   const objets = plat(JEU.niveaux), jeu = plat(JEU.solutions);
   assert.ok(objets.length > 60 && jeu.every(Boolean), `${objets.length} niveaux`);
   assert.deepEqual(php(objets, "soley_gagne($o, $o['p'])"), jeu);
@@ -119,7 +121,8 @@ test("un envoi trafiqué est refusé par le serveur comme par le jeu", { skip: s
     { ...bon, s: [] }, { ...bon, s: [[0, 2, 4]] }, { ...bon, s: { 1: [0, 2, 1] } }, { ...bon, m: [[3, 0, 1, 0]] }, { ...bon, m: [[3, 0, 49, 24]] },
     { ...bon, k: [[3, 0]] }, { ...bon, k: [[-1, 0]] }, { ...bon, f: [[1, 2, 1]] }, { ...bon, b: ["zz"] }, { ...bon, b: Array(15).fill("b10") },
     { ...bon, p: [[0, 3, 2], [0, 5, 2]] }, { ...bon, p: [[2, 3, 2]] }, { ...bon, p: [[0, 4, 2]] }, { ...bon, i: 12 }, { ...bon, g: [[6, 4, 1, 2, 0]] },
-    { ...bon, w: "ailleurs" }, [], null, "texte", 3
+    { ...bon, w: "ailleurs" }, { ...bon, c: 11 }, { ...bon, x: [["b10", 4, 2]] }, { ...bon, x: [["b11", 5, 0]] }, { ...bon, u: [[3, 0, 3]] }, { ...bon, u: [[5, 0, 1]] },
+    { ...bon, u: [[3, 0, 1], [3, 0, 2]] }, { ...bon, u: [["3", 0, 1]] }, { ...bon, m: [[3, 0, 1, 3], [3, 4, 1, 2]], u: [[3, 0, 1]] }, [], null, "texte", 3
   ];
   assert.deepEqual(php([bon]), [{ valide: true, gagne: true, digne: true }]);
   faux.forEach((o) => assert.equal(JEU.juger(o).valide, false, JSON.stringify(o)));
