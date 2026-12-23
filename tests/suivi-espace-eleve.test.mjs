@@ -744,7 +744,7 @@ test("SPLAT! : la page lit le parcours par le moteur, jamais elle-même", () => 
   assert.doesNotMatch(lecteur, /\.etapes\b|\.fait\b|\.vues\b|\.idx\b/, "la page ne fouille pas le parcours elle-même");
 });
 
-test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, en bleu sur la porte blanche", async () => {
+test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, chacune à la couleur de son monde", async () => {
   const jeu = jouerHabillage({reponse: serveurDesParcours({splat: LEA()}), applis: ["defi-tables", "splat"]});
   await jeu.habiller;
   const tuile = jeu.tuiles.splat;
@@ -769,11 +769,11 @@ test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le mon
   const moitie = n => n.enfants.some(e => e.nom === "path");
   assert.deepEqual(mondes.enfants.map(moitie), [false, false, true, false, false, false], "seul le monde en cours a sa moitié colorée");
   const rond = n => n.enfants.find(e => e.nom === "circle").attributs.fill;
-  assert.equal(rond(mondes.enfants[0]), "#0b67b2", "fini : un rond plein");
-  assert.equal(rond(mondes.enfants[3]), "none", "vide : un anneau");
-  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#0b67b2");
+  assert.equal(rond(mondes.enfants[0]), "#d9690c", "fini : une boule pleine");
+  assert.equal(rond(mondes.enfants[3]), "#fff", "vide : un anneau");
+  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#92400e");
   const chiffreDe = n => n.enfants.find(e => e.nom === "text").attributs.fill;
-  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#fff", "#0b67b2", "#0b67b2"], "blanc sur le rond plein, bleu ailleurs");
+  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#fff", "#be185d", "#92400e"], "blanc sur la boule pleine, la couleur du monde ailleurs");
 });
 
 test("le moteur SPLAT! n'est chargé que si l'élève a un parcours SPLAT!", async () => {

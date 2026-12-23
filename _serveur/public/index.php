@@ -231,7 +231,6 @@ try {
   .semaine-jours .lettre { color: var(--muted); font-size: .74rem; font-weight: 700; line-height: 1; }
   .semaine-jours .case-jour { display: grid; place-items: center; width: 100%; aspect-ratio: 1;
                               border: 1.5px solid #cfdae6; border-radius: 9px; background: #fff; }
-  .semaine-jours .avenir .case-jour { border-style: dashed; border-color: #dbe3ec; background: transparent; }
   .semaine-jours .fait .case-jour { border-color: #147447; background: #147447; }
   .semaine-jours .case-jour svg { width: 58%; height: auto; }
   .semaine-jours .aujourdhui .case-jour { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
@@ -329,35 +328,48 @@ try {
   #ecran-espace h1, #ecran-cours h1 { font-family: var(--sans); font-weight: 900; letter-spacing: -.01em; }
 
   /* ======================================================================
-     Le menu des élèves (23/12/2026, refait avec Gwenaël) : le fond et les bleus de la
-     charte, des cartes blanches à grands arrondis, une ombre longue et légère,
-     un grand objet en 3D par activité. Le bleu ne sert qu'à agir.
+     Le menu des élèves (« version 3 », choisie par Gwenaël le 23/12/2026) : un
+     ciel en haut, dont le décor change chaque semaine ; Ma semaine en arc dans
+     ce ciel ; la carte « Aujourd'hui » ; puis un grand rond en 3D par
+     activité, posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
   #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
-    /* L'en-tête sans bandeau : le logo et « Se déconnecter », alignés sur les cartes. */
+  /* L'en-tête sans bandeau : le M de maths&go et « Se déconnecter », discrets. */
   body:not(.sur-code) .barre { display: none; }
-  body:not(.sur-code) .entete { width: 100%; max-width: 720px; min-height: 0; margin: 0 auto; padding: 8px 16px 0;
-                                background: none; border: 0; }
-  body:not(.sur-code) .entete img { height: 30px; }
-  body:not(.sur-code) .entete #changer { position: relative; isolation: isolate; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-    background: none; box-shadow: none; color: var(--blue-dark); font: 700 14px/1 var(--sans); }
-  body:not(.sur-code) .entete #changer::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 999px;
-                                                 background: rgba(6, 63, 134, .065); }
-  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover::before { background: rgba(6, 63, 134, .11); } }
+  body:not(.sur-code) .entete { position: relative; z-index: 1; width: 100%; max-width: 720px; min-height: 0; margin: 0 auto; padding: 8px 16px 0;
+                                align-items: center; background: none; border: 0; }
+  body:not(.sur-code) .entete img { width: 40px; height: 40px; }
+  body:not(.sur-code) .entete #changer { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 12px;
+    background: none; box-shadow: none; color: var(--blue-dark); font: 700 15px/1 var(--sans); }
+  body:not(.sur-code) .entete #changer svg { display: block; flex: none; }
+  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover span { text-decoration: underline; text-underline-offset: 3px; } }
   body:not(.sur-code) .entete #changer:focus-visible { box-shadow: var(--focus); }
   body:not(.sur-code) .pied { padding: 6px 0 22px; background: none; border: 0; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 6px; }
   #ecran-espace > h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
-  #ecran-espace > .classe { margin: 3px 0 0; text-align: center; font: 700 15px/1.3 var(--sans); color: var(--doux); }
+  #ecran-espace > .classe { margin: 3px 0 0; text-align: center; font: 700 15px/1.3 var(--sans); color: #0a3f7c; }
+
+  /* --- Le ciel : un dégradé et UN décor en 3D (images/menu/fond-*.webp), des
+     deux côtés du prénom ; il s'éteint dans le fond de la page. Le décor de la
+     semaine est choisi par poserFond. ----------------------------------- */
+  body:has(#ecran-espace:not([hidden])) { background: #f4f8fd; }
+  #ciel { position: absolute; z-index: -1; top: 0; left: 0; right: 0; height: 400px; overflow: hidden; pointer-events: none;
+          background: linear-gradient(180deg, #4aa6f6 0, #8fcbfb 38%, #cfe9fd 66%, #f4f8fd 100%); }
+  #ciel img { position: absolute; top: 46px; left: 50%; width: 460px; max-width: none; height: auto; transform: translateX(-50%); }
+  #ecran-espace:not(:has(> .semaine:not([hidden]))) #ciel { height: 250px; }
+  #ciel[data-fond="espace"] { background: linear-gradient(180deg, #101545 0, #252a78 40%, #6f6fc4 70%, #f4f8fd 100%); }
+  body:has(#ecran-espace:not([hidden]) #ciel[data-fond="espace"]) .entete #changer,
+  #ciel[data-fond="espace"] ~ h1, #ciel[data-fond="espace"] ~ .classe, #ciel[data-fond="espace"] ~ .semaine .lettre { color: #fff !important; }
 
   /* --- Le bloc « Aujourd'hui » : une seule chose à faire, en grand. Trois
      cartes possibles à la même place (séance en direct, évaluation, la
      journée) ; une seule se voit. Même hauteur dans tous ses états. ------ */
-  .jour-zone { margin: 18px 0 14px; }
+  .jour-zone { margin: 24px 0 14px; }
+  .semaine:not([hidden]) + .jour-zone { margin-top: 76px; }
   .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 204px;
-                padding: 16px 18px 18px; border-radius: 28px; background: #fff; color: var(--encre);
-                text-decoration: none; box-shadow: var(--ombre); }
+                padding: 16px 18px 18px; border-radius: 30px; background: #fff; color: var(--encre);
+                text-decoration: none; box-shadow: 0 22px 50px -20px rgba(5, 47, 103, .38); }
   .jour-zone > a:not([hidden]) ~ .jour-carte { display: none; }
   /* Lot B3 (21/11/2026, choix de Gwenaël : « Aucun ») : quand aucune des trois
      cartes ne se voit (la classe n'a pas de bloc « Aujourd'hui », ou aucune
@@ -402,119 +414,94 @@ try {
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
-  /* --- Ma semaine : sept coupelles en porcelaine, une perle verte les jours
-     de travail. Aujourd'hui : la lettre en encre et un petit point bleu
-     (pas de cercle doré, choix de Gwenaël). La même carte avec ou sans le
-     bloc « Aujourd'hui ». ------------------------------------------------ */
-  #ecran-espace > .semaine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
-    margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff; border: 0; border-radius: 28px; box-shadow: var(--ombre); }
+  /* --- Ma semaine : la course du soleil. Sept places en arc dans le ciel ;
+     un soleil s'allume chaque jour de travail. Les jours sans travail ont
+     TOUS le même rond vide, passés comme à venir (retour de Gwenaël,
+     23/12/2026) ; aujourd'hui : un petit point sous la lettre. ----------- */
+  #ecran-espace > .semaine { margin: 20px 0 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
   #ecran-espace > .semaine[hidden] { display: none; }
-  .jour-zone:has(> .jour-carte:not([hidden])) + .semaine:not([hidden]) { margin-top: 0; }
-  #ecran-espace > .semaine h2 { margin: 0; text-align: center; font: 800 17px/1.2 var(--sans); color: var(--encre); }
-  #ecran-espace .semaine-ligne { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 13px; }
-  #ecran-espace .semaine-jours { --entre: clamp(3px, 1.8vw, 8px); --rond: min(42px, calc((100vw - 60px - 6 * var(--entre)) / 7));
-    display: grid; flex: none; grid-template-columns: repeat(7, var(--rond)); gap: 0 var(--entre); margin: 0; padding: 0 0 6px; }
-  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; }
-  #ecran-espace .case-jour { position: relative; display: block; width: var(--rond); height: var(--rond); aspect-ratio: auto;
-                             border: 0; border-radius: 50%; background: none; box-shadow: none; }
-  /* La coupelle occupe 80 % de son image (le reste : son ombre). */
-  .case-jour img { position: absolute; left: -12.5%; top: -12.5%; display: block; width: 125%; height: 125%; max-width: none; }
-  #ecran-espace .semaine-jours .lettre { color: var(--doux); font-size: 12.5px; font-weight: 800; line-height: 1; }
-  #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
-  .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
-                                      margin-left: -2.5px; border-radius: 50%; background: var(--action); }
-  #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
-  #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
+  #ecran-espace .semaine-ligne { display: block; }
+  #ecran-espace .semaine-jours { --rond: min(40px, calc((100vw - 68px) / 7)); --arc: 46px; display: flex; justify-content: space-between; gap: 0; margin: 0 auto; padding: 0; width: 100%; max-width: 600px; }
+  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; width: var(--rond); }
+  .semaine-jours li:nth-child(3), .semaine-jours li:nth-child(5) { top: calc(var(--arc) * .11); }
+  .semaine-jours li:nth-child(2), .semaine-jours li:nth-child(6) { top: calc(var(--arc) * .44); }
+  .semaine-jours li:nth-child(1), .semaine-jours li:nth-child(7) { top: var(--arc); }
+  #ecran-espace .case-jour { position: relative; display: block; box-sizing: border-box; width: var(--rond); height: var(--rond); aspect-ratio: auto;
+                             border: 2.5px solid #fff; border-radius: 50%; box-shadow: none;
+                             background: linear-gradient(180deg, rgba(63, 134, 201, .42), rgba(255, 255, 255, .4) 45%, rgba(255, 255, 255, .75)); }
+  #ecran-espace .fait .case-jour { border: 0; background: none; box-shadow: 0 0 0 4px rgba(255, 226, 120, .35), 0 0 22px 7px rgba(255, 210, 60, .6); }
+  .case-jour img { display: block; width: 100%; height: 100%; max-width: none; }
+  /* L'image du soleil a un fin bord vide : on la grandit pour toucher sa lueur. */
+  #ecran-espace .fait .case-jour img { transform: scale(1.13); }
+  #ecran-espace .semaine-jours .lettre { color: #0a3568; font-size: 14px; font-weight: 800; line-height: 1; }
+  .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -10px; left: 50%; width: 6px; height: 6px;
+                                      margin-left: -3px; border-radius: 50%; background: currentColor; color: #0a3568; }
+  #ciel[data-fond="espace"] ~ .semaine .aujourdhui::after { color: #fff; }
 
   /* --- Les portes ------------------------------------------------------ */
-  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 0; }
-  #applis > li.long { grid-column: 1 / -1; }
-  /* Une porte : un grand objet, son nom et UNE information. Rien d'autre. */
+  /* Une porte : un grand rond en 3D, son nom et UNE information, posés sur le
+     fond. Toujours deux par rangée au téléphone ; la dernière, seule sur sa
+     rangée, est au milieu (« long »). */
+  #applis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; margin: 30px 0 0; }
+  #applis > li.long { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
+  .semaine:not([hidden]) + .jour-zone:not(:has(> .jour-carte:not([hidden]))) ~ #applis { margin-top: 84px; }
   .porte { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%;
-           padding: 8px 10px 17px; border-radius: 28px; text-decoration: none; background: #fff; color: var(--encre); box-shadow: var(--ombre);
-           transition: transform .18s ease; }
-  @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-2px); } }
+           padding: 0 0 4px; border-radius: 28px; text-decoration: none; background: none; color: var(--encre); transition: transform .18s ease; }
+  @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { .porte { transition: none; } a.porte:hover { transform: none; } }
-  .porte .icone { width: min(100%, 150px); height: auto; aspect-ratio: 1; flex: none; }
-  .porte svg.icone { padding: 22px; box-sizing: border-box; }
+  .porte .icone { width: min(100%, 166px); height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); }
+  .porte svg.icone { padding: 22px; box-sizing: border-box; border-radius: 50%; background: #fff; }
   .boulier { position: relative; }
   .boulier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-  .porte-textes { display: block; max-width: 100%; text-align: center; }
+  .porte-textes { display: block; max-width: 100%; margin-top: 8px; text-align: center; }
   .porte-nom { display: block; font-size: clamp(16px, 4.87vw, 19px); line-height: 1.2; font-weight: 800; letter-spacing: -.012em; color: var(--encre); }
   .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 25px;
                  font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
   .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
-  .porte-ligne .ceinture-3d { flex: none; width: 46px; height: auto; margin-top: 3px; }
+  .porte-ligne .ceinture-3d { flex: none; width: 50px; height: auto; margin-top: 3px; }
   .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
   .porte-ligne .medaille.bronze { background: #c98446; }
   .porte-ligne .medaille.argent { background: #c4ccd6; }
   .porte-ligne .medaille.platine { background: #a9dbe8; }
-  .porte-ligne .mondes { display: flex; gap: 4px; margin-top: 5px; }
-  .porte-ligne .monde-p { width: 20px; height: 20px; }
+  .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 4px; }
+  .porte-ligne .monde-p { width: clamp(20px, 6.4vw, 25px); height: clamp(20px, 6.4vw, 25px); }
   /* Un progrès cette semaine (lot S3) : une petite flèche, en haut à droite. */
-  .progres { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  .progres { position: absolute; top: 2px; right: calc(50% - min(50%, 83px)); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
              background: #e3f4ea; color: #147447; }
   .progres svg { display: block; }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
-  .porte.fermee { cursor: default; background: #fafafb; box-shadow: inset 0 0 0 1px #e4e7ec; }
+  .porte.fermee { cursor: default; }
   .porte.fermee .icone { opacity: .5; filter: grayscale(.75); }
-  /* Les portes longues, au téléphone : le dessin à gauche des mots. SPLAT! à
-     côté d'une autre porte (« en-paire ») est un carré comme elle. */
-  #applis > li.long.en-paire { grid-column: auto; }
-  @media (max-width: 899px) {
-    li.long:not(.en-paire) .porte { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 18px 6px 10px; }
-    li.long:not(.en-paire) .porte .icone { width: 122px; }
-    li.long:not(.en-paire) .porte-textes { min-width: 150px; }
-    li.long:not(.en-paire) .monde-p { width: 22px; height: 22px; }
-    /* Le livre est posé bas dans son image : remonté face aux mots. */
-    .porte[data-cle="cours"] .icone { transform: translateY(-7%); }
-  }
-  /* Petit téléphone (moins de 360 px) : une porte par ligne, en longueur. */
-  @media (max-width: 359px) {
-    #applis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    #applis .porte { flex-direction: row; justify-content: center; gap: 10px; padding: 6px 16px 6px 8px; }
-    #applis .porte .icone { width: 112px; }
-    #applis .porte-textes { flex: 0 1 150px; min-width: 0; }
-  }
-  /* --- Grand écran (900 px et plus) : une mise en page à lui. En haut, le
-     bloc « Aujourd'hui » et « Ma semaine » côte à côte, même hauteur ;
-     dessous, les portes, toutes de la même taille. ----------------------- */
+  /* --- Grand écran (900 px et plus) : la même page, plus large. --------- */
   @media (min-width: 900px) {
     body:not(.sur-code) .entete { max-width: 1040px; padding-top: 14px; }
-    body:not(.sur-code) .entete img { height: 34px; }
     main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 2px; }
-    #ecran-espace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 20px; align-items: stretch; }
-    #ecran-espace > h1, #ecran-espace > .classe { grid-column: 1 / -1; }
+    #ciel { height: 500px; }
+    #ecran-espace:not(:has(> .semaine:not([hidden]))) #ciel { height: 420px; }
+    #ciel img { top: auto; bottom: 62px; width: max(1500px, 100%); }
     #ecran-espace > h1 { font-size: 50px; letter-spacing: -.028em; }
     #ecran-espace > .classe { margin-top: 4px; font-size: 17px; }
-    #ecran-espace > .jour-zone { grid-column: 1; margin: 26px 0 0; display: flex; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
-    #ecran-espace > .semaine, #ecran-espace > .jour-zone + .semaine:not([hidden]) { grid-column: 2; margin: 26px 0 0; padding: 20px 18px; gap: 15px; }
-    #ecran-espace > .semaine .semaine-ligne { gap: 15px; }
-    #ecran-espace > .semaine h2 { font-size: 18px; }
-    #ecran-espace .semaine-jours { --rond: 40px; --entre: 6px; }
-    #ecran-espace .semaine-jours .lettre { font-size: 13px; }
-    #ecran-espace > .jour-zone:has(+ .semaine[hidden]) { grid-column: 1 / -1; }
-    /* Ma semaine seule (la classe n'a pas de bloc) : toute la largeur, en plus grand. */
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine:not([hidden]) { grid-column: 1 / -1; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --rond: 54px; --entre: 18px; }
+    #ecran-espace > .semaine { margin-top: 24px; }
+    #ecran-espace .semaine-jours { --rond: 50px; --arc: 62px; }
+    #ecran-espace .semaine-jours .lettre { font-size: 15px; }
+    #ecran-espace > .jour-zone { width: min(660px, 100%); margin: 30px auto 0; }
+    #ecran-espace > .semaine:not([hidden]) + .jour-zone { margin-top: 98px; }
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
-    #ecran-espace > #applis { grid-column: 1 / -1; margin-top: 20px; }
-    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 20px; }
-    #applis > li.long { grid-column: auto; }
-    .porte { padding: 14px 12px 26px; }
-    .porte .icone { width: min(100%, 216px); }
+    #applis { grid-template-columns: repeat(var(--portes, 4), minmax(0, 1fr)); gap: 34px 22px; margin-top: 38px; }
+    .semaine:not([hidden]) + .jour-zone:not(:has(> .jour-carte:not([hidden]))) ~ #applis { margin-top: 110px; }
+    #applis > li.long { grid-column: auto; justify-self: stretch; width: auto; }
+    .porte .icone { width: min(100%, 222px); filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
+    .porte .progres { top: 6px; right: calc(50% - min(50%, 105px)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
     .porte-ligne { font-size: 16px; min-height: 28px; }
-    .porte-ligne .monde-p { width: 23px; height: 23px; }
     @media (max-width: 1023px) { #applis[data-portes="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
-    .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    .jour-carte, .jour-carte.fini { min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
                                     grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
     .jour-icone { flex-basis: 112px; width: 112px; height: 112px; margin: -6px 0 -6px -8px; }
     .jour-icone .icone { width: 112px; height: 112px; }
@@ -547,9 +534,9 @@ try {
 <body class="sur-code">
 <div class="barre"></div>
 <header class="entete">
-  <img src="mathsgo-logo.png" alt="maths&go">
+  <img src="favicon.svg?v=<?= substr(md5_file(__DIR__ . '/favicon.svg'), 0, 10) ?>" width="40" height="40" alt="maths&go">
   <div class="droite" id="entete-droite" hidden>
-    <button type="button" class="secondaire" id="changer">Se déconnecter</button>
+    <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
   </div>
 </header>
 
@@ -580,20 +567,28 @@ try {
   </section>
 
   <section id="ecran-espace" hidden>
+    <div id="ciel" aria-hidden="true"></div>
     <h1 id="titre">Mon espace</h1>
     <p class="classe" id="classe" hidden></p>
+    <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
+      <h2 class="a-lire-seul" id="semaine-titre">Ma semaine</h2>
+      <div class="semaine-ligne">
+        <ol class="semaine-jours" id="semaine-jours"></ol>
+        <p class="semaine-compte a-lire-seul" id="semaine-compte"></p>
+      </div>
+    </section>
     <!-- Lot B1 : le bloc « Aujourd'hui ». Trois cartes à la même place ; la
          séance en direct et l'évaluation passent devant tout (règle CSS :
          une carte-lien visible cache la carte de la journée). -->
     <div class="jour-zone" id="jour-zone">
       <a class="jour-carte jour-direct" id="direct-lien" href="direct.php" hidden>
         <span class="jour-haut"><span class="jour-tete">En direct</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/direct.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/direct.webp?v=<?= $versionImages ?>" width="480" height="480" alt="" decoding="async"></span><span class="jour-textes"><strong>Séance en direct</strong><span>Ton professeur a lancé une séance.</span></span></span>
         <span class="jour-bouton">Rejoindre la classe</span>
       </a>
       <a class="jour-carte" id="evaluation-lien" href="#" hidden>
         <span class="jour-haut"><span class="jour-tete">Aujourd’hui</span></span>
-        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="400" height="400" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
+        <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="480" height="480" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
         <span class="jour-bouton">Commencer</span>
       </a>
       <section class="jour-carte" id="jour" aria-labelledby="jour-tete" hidden>
@@ -603,13 +598,6 @@ try {
         <p class="jour-faits" id="jour-faits" hidden></p>
       </section>
     </div>
-    <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
-      <h2 id="semaine-titre">Ma semaine</h2>
-      <div class="semaine-ligne">
-        <ol class="semaine-jours" id="semaine-jours"></ol>
-        <p class="semaine-compte" id="semaine-compte"></p>
-      </div>
-    </section>
     <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
   </section>
@@ -985,13 +973,13 @@ try {
   // rien de ce qui vient du serveur ne doit entrer dans la page autrement que
   // par textContent. La clé de l'appli (« defi-tables ») ne sert donc qu'à
   // choisir dans ce tableau ; une appli inconnue prend le dessin par défaut.
-  // Le 23/12/2026 (menu refait avec Gwenaël : « de la vraie 3D, sur des tuiles
-  // blanches ») : chaque appli a son objet, modelé et rendu une fois pour
-  // toutes (images/menu, 400 px, sources dans le dossier de travail). Une
+  // Le 23/12/2026 (menu refait avec Gwenaël, « version 3 ») : chaque appli a
+  // son objet dans un rond de couleur, modelé en 3D et rendu une fois pour
+  // toutes (images/menu, 480 px, sources dans le dossier de travail). Une
   // appli sans image garde un petit dessin.
   const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
-  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="400" height="400" alt="" decoding="async">`;
+  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="async">`;
   function noeudImage(nom, largeur, hauteur) {
     const img = document.createElement("img");
     img.src = `images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
@@ -1034,6 +1022,22 @@ try {
     const bandes = [["c", Math.floor(n / 100)], ["d", Math.floor(n / 10) % 10], ["u", n % 10]]
       .filter(([, chiffre]) => chiffre > 0).map(([tige, chiffre]) => image(`boulier-${tige}${chiffre}`)).join("");
     return `<span class="icone boulier">${image("boulier")}${bandes}</span>`;
+  }
+
+  // Le décor du ciel, comme un fond d'écran (idée de Gwenaël, 23/12/2026) : un
+  // par semaine, le même pour toute la classe, dans l'ordre de la liste. Pour
+  // en ajouter un : son image fond-<nom>.webp et son nom ici. Une seule image
+  // est chargée, celle de la semaine.
+  const FONDS = ["montgolfieres", "solides", "espace", "nuages"];
+  function fondDuJour(jour) {
+    const semaine = Math.floor((Date.parse(`${lundiDeJour(jour)}T00:00:00Z`) / 86400000) / 7);
+    return FONDS[((semaine % FONDS.length) + FONDS.length) % FONDS.length];
+  }
+  function poserFond() {
+    const nom = fondDuJour(jourDeLAppareil());
+    if ($("ciel").dataset.fond === nom) return;
+    $("ciel").dataset.fond = nom;
+    $("ciel").replaceChildren(noeudImage(`fond-${nom}`, 1600, 440));
   }
 
   const FLECHE = '<svg class="fleche" width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -1485,23 +1489,39 @@ try {
     return element;
   }
 
-  // Une pastille de monde : un rond — vide, à moitié (en cours) ou plein
-  // (fini) — et le numéro du monde au centre.
+  // Une pastille de monde : une petite boule à la couleur du monde dans le jeu
+  // (outils/splat_univers.html, comme Ma classe) et son numéro. L'état se lit
+  // sans la couleur : pleine et brillante (fini), à moitié remplie (en cours),
+  // vide (pas commencé), en pointillés gris (fermé).
   // Dessinée en SVG pour que le chiffre soit centré quelle que soit la police :
   // son pied est posé 0,35 em sous le centre, la moitié de la hauteur d'un
   // chiffre.
-  // (23/12/2026 : en bleu sur la porte blanche ; un monde fermé, en
-  // pointillés. Ma classe garde les couleurs des mondes.)
-  const BLEU_MONDE = "#0b67b2";
+  const COULEURS_MONDES = ["#d9690c", "#0b67b2", "#be185d", "#92400e", "#08857f", "#7b42b4"];
+  let numeroBoule = 0;
   function pastilleMonde(monde) {
     const etat = Object.prototype.hasOwnProperty.call(ETATS_MONDE, monde.etat) ? monde.etat : "vide";
+    const couleur = COULEURS_MONDES[Number(monde.numero) - 1] || "#0b67b2";
+    const id = `boule-${numeroBoule += 1}`;
     const dessin = elementSvg("svg", {class: `monde-p ${etat}`, width: "24", height: "24", viewBox: "0 0 24 24",
       "aria-hidden": "true", focusable: "false"});
-    dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "11", fill: etat === "fini" ? BLEU_MONDE : "none",
-      stroke: BLEU_MONDE, "stroke-width": "2"}, etat === "ferme" ? {"stroke-dasharray": "3.2 2.4", opacity: ".6"} : {})));
-    if (etat === "cours") dessin.append(elementSvg("path", {d: "M12 1A11 11 0 0 0 12 23Z", fill: BLEU_MONDE, opacity: ".3"}));
-    const chiffre = elementSvg("text", {x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
-      "font-weight": "900", fill: etat === "fini" ? "#fff" : BLEU_MONDE});
+    // La lumière vient d'en haut à gauche : un voile blanc, puis une ombre.
+    const lumiere = elementSvg("radialGradient", {id, cx: ".36", cy: ".28", r: ".85"});
+    [["0", "#fff", ".5"], [".5", "#fff", "0"], [".62", "#000", "0"], ["1", "#000", ".34"]].forEach(([offset, teinte, force]) =>
+      lumiere.append(elementSvg("stop", {offset, "stop-color": teinte, "stop-opacity": force})));
+    const defs = elementSvg("defs", {});
+    defs.append(lumiere);
+    dessin.append(defs);
+    if (etat === "fini") {
+      dessin.append(elementSvg("circle", {cx: "12", cy: "12", r: "11.5", fill: couleur}), elementSvg("circle", {cx: "12", cy: "12", r: "11.5", fill: `url(#${id})`}),
+        elementSvg("ellipse", {cx: "8.8", cy: "5.6", rx: "3.4", ry: "1.7", fill: "#fff", opacity: ".7", transform: "rotate(-28 8.8 5.6)"}));
+    } else {
+      dessin.append(elementSvg("circle", Object.assign({cx: "12", cy: "12", r: "10.7", fill: etat === "ferme" ? "none" : "#fff", stroke: etat === "ferme" ? "#5c6c82" : couleur, "stroke-width": "1.5"},
+        etat === "ferme" ? {"stroke-dasharray": "3.2 2.4"} : {})));
+      if (etat === "cours") dessin.append(elementSvg("path", {d: "M1.3 12.6Q6.6 10.8 12 12.6T22.7 12.6A10.7 10.7 0 0 1 1.3 12.6Z", fill: couleur}));
+    }
+    const chiffre = elementSvg("text", Object.assign({x: "12", y: "16.375", "text-anchor": "middle", "font-size": "12.5",
+      "font-weight": "900", fill: etat === "fini" ? "#fff" : etat === "ferme" ? "#5c6c82" : couleur},
+      etat === "cours" ? {stroke: "#fff", "stroke-width": "3", "stroke-linejoin": "round", "paint-order": "stroke"} : {}));
     chiffre.textContent = String(monde.numero);
     dessin.append(chiffre);
     return dessin;
@@ -1686,10 +1706,9 @@ try {
   // retrouve ses portes à la même place, et rien ne remonte quand une jauge
   // arrive après coup. Tout est écrit par textContent ou createElement : rien
   // du serveur ni de la copie de l'onglet ne devient du HTML.
-  // Le 23/12/2026 (menu refait avec Gwenaël) : des portes blanches, un grand
-  // objet en 3D, le nom et UNE seule information avec sa petite image — le
-  // rang, le niveau, la ceinture portée, le monde.
-  const PORTES_LONGUES = ["cours", "splat"];
+  // Le 23/12/2026 (menu refait avec Gwenaël) : un grand rond en 3D, le nom et
+  // UNE seule information avec sa petite image — le rang, le niveau, la
+  // ceinture portée, le monde.
   // La couronne de Défi tables (le dessin de l'appli, defi_tables.html).
   const COURONNE = "M2 6.5 7.2 11 12 3l4.8 8L22 6.5 19.6 17H4.4Z M4.4 18.5h15.2v1.5H4.4Z";
 
@@ -1843,7 +1862,6 @@ try {
 
   function porteDe(appli, jauge, donnees, code, nCours) {
     const li = document.createElement("li");
-    if (PORTES_LONGUES.includes(appli.cle)) li.className = "long";
     const fermee = phraseFermee(appli);
     // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
     // serveur ne donnerait pas de billet), elle dit seulement ce qui l'ouvre.
@@ -2222,14 +2240,14 @@ try {
       const fait = jour <= aujourdhui && espace.jours.includes(jour);
       if (fait) compte += 1;
       const li = document.createElement("li");
-      li.className = [fait ? "fait" : "", jour === aujourdhui ? "aujourdhui" : "", jour > aujourdhui ? "avenir" : ""].filter(Boolean).join(" ");
+      li.className = [fait ? "fait" : "", jour === aujourdhui ? "aujourdhui" : ""].filter(Boolean).join(" ");
       const haut = document.createElement("span");
       haut.className = "lettre";
       haut.setAttribute("aria-hidden", "true");
       haut.textContent = lettre;
       const boite = document.createElement("span");
       boite.className = "case-jour";
-      boite.append(noeudImage(fait ? "jour-fait" : jour > aujourdhui ? "jour-avenir" : "jour-vide", 400, 400));
+      if (fait) boite.append(noeudImage("jour-fait", 160, 160));
       li.setAttribute("aria-label", `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`);
       li.append(haut, boite);
       cases.append(li);
@@ -2275,6 +2293,7 @@ try {
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
     const ouvertes = espace ? espace.ouvertes : [];
+    poserFond();
     poserSemaine(espace);
     jauges = sansGainsPerimes(jauges, espace);
 
@@ -2289,16 +2308,11 @@ try {
     // longue) — fixe, quoi que disent les jauges.
     const rang = a => (a.cle === "cours" ? 0 : a.cle === "splat" ? 2 : 1);
     const portes = visibles.map((a, i) => [a, i]).sort((x, y) => rang(x[0]) - rang(y[0]) || x[1] - y[1]).map(x => x[0]);
-    // Un nombre impair de portes courtes : la dernière devient longue. Sauf
-    // quand SPLAT! est là (07/12/2026, retour de Gwenaël : « pourquoi deux
-    // bandes en long ? ») : au téléphone, SPLAT! se met alors en case à côté
-    // d'elle (« en-paire »), et les cases vont toutes par deux.
-    const courtes = portes.filter(a => !PORTES_LONGUES.includes(a.cle));
-    const splatEnPaire = courtes.length % 2 === 1 && portes.some(a => a.cle === "splat");
+    // Au téléphone, les portes vont par deux ; en nombre impair, la dernière
+    // est au milieu de sa rangée (« long »).
     portes.forEach(appli => {
       const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);
-      if (appli.cle === "splat" && splatEnPaire) li.classList.add("en-paire");
-      else if (!splatEnPaire && courtes.length % 2 && appli === courtes[courtes.length - 1]) li.classList.add("long");
+      if (portes.length % 2 && appli === portes[portes.length - 1]) li.classList.add("long");
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois

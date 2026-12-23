@@ -170,7 +170,7 @@ test("« Aujourd'hui » sans Défi tables : la première activité de la classe 
 
 test("« Aujourd'hui » : la séance en direct et l'évaluation passent devant ; même hauteur dans tous les états", () => {
   assert.match(style, /\.jour-zone > a:not\(\[hidden\]\) ~ \.jour-carte \{ display: none; \}/);
-  const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<section class="semaine"'));
+  const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<ul id="applis"'));
   const ordre = ['id="direct-lien"', 'id="evaluation-lien"', 'id="jour"'].map(x => zone.indexOf(x));
   assert.ok(ordre[0] > 0 && ordre[1] > ordre[0] && ordre[2] > ordre[1], "les deux cartes-liens AVANT la carte de la journée");
   assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;[\s\S]*?@media \(max-width: 359px\) \{[^@]*\.jour-carte \{ min-height: 226px; \}/,
@@ -250,12 +250,12 @@ test("un progrès cette semaine : une petite flèche, son sens dit et écrit au 
   assert.equal(laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: ""}).progres, null);
 });
 
-test("SPLAT! et Mes cours : portes longues ; SPLAT! garde ses six mondes", () => {
+test("SPLAT! et Mes cours : des portes comme les autres ; SPLAT! garde ses six mondes", () => {
   const splat = laPorte("splat", {fait: 13, total: 40, bonus: "✨ 1 bonus", mondes: [1, 2, 3, 4, 5, 6].map(n => ({numero: n, etat: n < 3 ? "fini" : "vide"}))});
-  assert.equal(splat.li.className, "long");
+  assert.ok(!splat.li.className, "un rond comme les autres (23/12/2026)");
   assert.equal(splat.porte.tous().filter(n => /monde-p/.test(n.attributs.class || "")).length, 6);
   const cours = laPorte("cours", null);
-  assert.deepEqual([cours.li.className, cours.porte.id, cours.porte.href, cours.vu], ["long", "cours-lien", "#cours", "3 chapitres"]);
+  assert.deepEqual([cours.porte.id, cours.porte.href, cours.vu], ["cours-lien", "#cours", "3 chapitres"]);
 });
 
 test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent sur le blanc", () => {
@@ -275,18 +275,15 @@ test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent s
   }
 });
 
-test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; une porte courte seule devient longue", () => {
+test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; au téléphone, la dernière d'un nombre impair est au milieu", () => {
   const espace = fonction("afficherEspace");
   assert.match(espace, /const rang = a => \(a\.cle === "cours" \? 0 : a\.cle === "splat" \? 2 : 1\);/);
-  // (07/12/2026 : avec SPLAT!, un nombre impair de cases met SPLAT! en case à côté de la dernière.)
-  assert.match(espace, /const splatEnPaire = courtes\.length % 2 === 1 && portes\.some\(a => a\.cle === "splat"\);/);
-  assert.match(espace, /if \(appli\.cle === "splat" && splatEnPaire\) li\.classList\.add\("en-paire"\);/);
-  assert.match(espace, /else if \(!splatEnPaire && courtes\.length % 2 && appli === courtes\[courtes\.length - 1\]\) li\.classList\.add\("long"\);/);
-  assert.match(style, /#applis > li\.long\.en-paire \{ grid-column: auto; \}/);
+  assert.match(espace, /if \(portes\.length % 2 && appli === portes\[portes\.length - 1\]\) li\.classList\.add\("long"\);/);
+  assert.match(style, /#applis > li\.long \{ grid-column: 1 \/ -1; justify-self: center; width: calc\(50% - 7px\); \}/);
   // Grand écran (retour de Gwenaël, 21/11 : « les gros espaces blancs, non ») : portes toutes égales.
   assert.match(espace, /liste\.style\.setProperty\("--portes", String\(n <= 5 \? Math\.max\(n, 1\) : n === 6 \? 3 : 4\)\);/);
-  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 20px; \}/);
-  assert.match(style, /@media \(max-width: 359px\) \{\n\s*#applis \{ grid-template-columns: minmax\(0, 1fr\); gap: 10px; \}/, "petit téléphone : une porte par ligne");
+  assert.match(style, /#applis \{ grid-template-columns: repeat\(var\(--portes, 4\), minmax\(0, 1fr\)\); gap: 34px 22px; margin-top: 38px; \}/);
+  assert.match(style, /\n {2}#applis \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, "au téléphone, deux par rangée");
 });
 
 test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et seulement pour des applis connues", () => {
@@ -303,14 +300,18 @@ test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et s
 
 // Menu du 23/12/2026 : sept coupelles, sans trait entre elles ni anneau autour
 // du jour (« pas de tour en or », Gwenaël) ; aujourd'hui = un point bleu.
-test("Ma semaine : sept coupelles qui tiennent à 320 px ; aujourd'hui, un petit point, pas d'anneau", () => {
+test("Ma semaine : sept places en arc qui tiennent à 320 px ; le même rond vide partout ; aujourd'hui, un petit point", () => {
   assert.doesNotMatch(style, /\.case-jour::before/, "plus de traits");
-  assert.match(style, /\.semaine-jours \.aujourdhui::after \{[^}]*background: var\(--action\);/);
-  const [, min, vw, max, rond, marges] = /--entre: clamp\((\d+)px, ([\d.]+)vw, (\d+)px\); --rond: min\((\d+)px, calc\(\(100vw - (\d+)px - 6 \* var\(--entre\)\) \/ 7\)\);/.exec(style).map(Number);
+  assert.match(style, /\.semaine-jours \.aujourdhui::after \{[^}]*border-radius: 50%;/);
+  const [, rond, marges] = /--rond: min\((\d+)px, calc\(\(100vw - (\d+)px\) \/ 7\)\);/.exec(style).map(Number);
   for (const l of [320, 360, 390, 430, 768]) {
-    const entre = Math.min(max, Math.max(min, l * vw / 100)), r = Math.min(rond, (l - marges - 6 * entre) / 7);
-    assert.ok(7 * r + 6 * entre <= l - marges + .01, `${l} px : ça déborde`);
-    assert.ok(r >= 30, `${l} px : des coupelles de ${r} px`);
+    const r = Math.min(rond, (l - marges) / 7);
+    assert.ok(7 * r <= l - 32, `${l} px : ça déborde`);
+    assert.ok(r >= 30, `${l} px : des ronds de ${r} px`);
   }
-  for (const nom of ["jour-fait", "jour-vide", "jour-avenir"]) assert.ok(page.includes(`"${nom}"`), nom);
+  // Retour de Gwenaël (23/12/2026) : un jour passé sans travail et un jour à
+  // venir avaient deux creux différents, « c'est bizarre ».
+  assert.ok(page.includes('if (fait) boite.append(noeudImage("jour-fait", 160, 160));'));
+  assert.doesNotMatch(page, /jour-vide|jour-avenir/, "une seule image : le soleil des jours travaillés");
+  assert.doesNotMatch(style, /\.avenir/, "rien ne distingue un jour à venir");
 });
