@@ -19,7 +19,6 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
-const {part} = require("./morceaux.cjs").morceaux(2); // (un fichier long : en CI, ses étoiles se partagent entre 2 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -112,7 +111,7 @@ test("les textes : le 𝑥 rond, aucun « ^chiffre », aucune barre oblique ; ch
 const PAUVRES = {"X5-1": {"n-dec": 29, "n-dix": 29, "n-frac": 11, "n-exp": 10, "n-zero": 9}};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle, rien de pareil, jamais la même réponse", () => {
   const lignes = [];
-  part(ETOILES).forEach(cle => {
+  ETOILES.forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const parModele = new Map();
     const parSorte = new Map();

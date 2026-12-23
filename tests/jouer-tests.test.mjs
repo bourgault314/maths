@@ -73,7 +73,7 @@ test("un fichier coupé : ses morceaux, ensemble, jouent chaque élément une se
 
 test("chaque fichier qui se sert de morceaux.cjs est bien coupé par le partage", () => {
   const coupes = TOUS.filter((f) => f !== "tests/jouer-tests.test.mjs" && /morceaux\.cjs/.test(lire(f)));
-  assert.ok(coupes.length >= 11, coupes.join(", "));
+  assert.ok(coupes.length >= 10, coupes.join(", "));
   for (const f of coupes) {
     const source = lire(f);
     const n = nombreDeMorceaux(source);

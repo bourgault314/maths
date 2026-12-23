@@ -16,6 +16,10 @@
 // 1/4, 2/4, 3/4 et 4/4 ; ensemble, ils jouent exactement la liste entière. Les tests
 // courts du fichier (sans part ni entier) sont rejoués dans chaque morceau.
 //
+// Avant de couper une boucle, regarder ce que le test vérifie APRÈS elle : un compte
+// ou un texte tiré de toutes les étoiles ne se coupe pas avec « part » (prendre
+// « entier », ou laisser la boucle telle quelle).
+//
 // Gardé par tests/jouer-tests.test.mjs.
 
 function morceaux(nombre, demande = process.env.TESTS_MORCEAU) {

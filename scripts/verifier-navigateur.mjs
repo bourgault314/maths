@@ -408,6 +408,7 @@ export const ECARTEES = [
   { fichier: "tests/automatismes-v2-reperage-planches.mjs", raison: "fabrique des planches de la V2, ne vérifie rien." },
   { fichier: "tests/automatismes-v2-reperage-statistiques.mjs", raison: "mesure statistique de la V2, sans assertion." },
   { fichier: "tests/helpers/moulin-harness.cjs", raison: "harnais importé par les tests du Moulin." },
+  { fichier: "tests/morceaux.cjs", raison: "la découpe en morceaux des tests très longs pour la CI : un module que ces tests chargent, pas une recette." },
   { fichier: "tests/coffres-suivi-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/defi-tables-faux-monde.mjs", raison: "simulateur importé par les tests." },
   { fichier: "tests/splat-faux-monde.mjs", raison: "simulateur importé par les tests." },
