@@ -290,7 +290,7 @@ test("« À retenir » : un calcul resté dans la phrase ne se coupe pas", () =>
   assert.equal(soude("Chaque parenthèse d’abord : (2 × 9) − (3 + 4) = 18 − 7 = 11."), "Chaque parenthèse d’abord : (2_×_9)_−_(3_+_4)_=_18_−_7_=_11.");
   assert.equal(soude("+ 9, c’est + 10 puis − 1."), "+ 9, c’est + 10 puis − 1.", "un signe sans nombre devant : rien ne change");
   const page = readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  return page.then(html => assert.match(html, /AIDES\.ecrireTexte\(\$\("retenir-phrase"\), AIDES\.souderCalculs\(serie\.apprends\.bilan\)\)/));
+  return page.then(html => assert.match(html, /AIDES\.ecrireTexte\(zone\.phrase, AIDES\.souderCalculs\(serie\.apprends\.bilan\)\)/));
 });
 
 test("Les perles : « d'un coup » seulement à partir de 2 perles", () => {
