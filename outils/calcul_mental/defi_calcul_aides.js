@@ -5858,10 +5858,13 @@
     const caseL = o.petit ? 64 : 48;
     const larg = m => (m.ici ? caseL + 4 : decLargeur(m.t, taille));
     const consigne = Array.isArray(o.consigne) ? o.consigne : [];
+    // (23/12, « rien ne bouge » : la phrase du haut s'efface à la 2e étape,
+    // `placeConsigne` garde sa place — le calcul ne remonte pas.)
+    const place = !consigne.length && Array.isArray(o.placeConsigne) ? o.placeConsigne : [];
     const gaucheL = decLargeur(`${o.lignes[0].gauche} `, taille) + 4;
     const egalL = decLargeur("= ", taille);
     const largeurs = o.lignes.map(l => (l.gauche ? gaucheL : 0) + egalL + l.droite.reduce((x, m) => x + larg(m), 0));
-    const W = Math.ceil(Math.max(...largeurs, ...consigne.concat(o.largeurPour || []).map(t => decLargeur(t, 15) + 4)) + 2 * marge);
+    const W = Math.ceil(Math.max(...largeurs, ...consigne.concat(place, o.largeurPour || []).map(t => decLargeur(t, 15) + 4)) + 2 * marge);
     const xEgal = marge + gaucheL;
     let y = 4;
     let s = "";
@@ -5870,6 +5873,7 @@
       s += `<text x="${(W / 2).toFixed(1)}" y="${y}" text-anchor="middle" font-size="15" font-weight="700" fill="${DEC_LIGNE.vert}">${alEchapper(t)}</text>`;
     });
     if (consigne.length) y += 8;
+    if (place.length) y += 20 * place.length + 8;
     // (Planche N13 : l'accolade orange sous « 10 − 3 » ; la case qu'elle
     // désigne, à la ligne du dessous, se met sous sa pointe.)
     let accolade = null;

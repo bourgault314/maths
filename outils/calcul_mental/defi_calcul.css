@@ -2759,3 +2759,13 @@ body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 0; padding-bo
   .erreur-revue > .erreur-calcul { justify-self: stretch; min-width: 0; }
   #result-suite:has(.erreur-revue > .dc-aide) > .erreur-revue > .dc-aide { grid-column: 2; grid-row: 1 / span 6; }
 }
+
+/* « Rien ne bouge » (23/12/2026) : un calcul dont les étapes ont deux sortes de
+   dessins (les tables, puis les flèches : F10-1, F10-2, F15-2) les montre tous
+   à la même taille. Au téléphone, le dessin prend déjà la place qui reste. */
+@media (min-width: 621px) {
+  .challenge-playing .question.question.aide-image .dc-aide svg.dc-gabarit.dc-gabarit { width: min(100%, 470px); max-height: 21dvh; }
+}
+@media (max-width: 620px) {
+  .challenge-playing .question.question.aide-image .dc-aide svg.dc-gabarit.dc-gabarit { max-height: none; }
+}

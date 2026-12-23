@@ -18070,7 +18070,7 @@
         : [Object.freeze({ici: true}), ...etape1.apres];
       const lignes = [{gauche: plan.depart, droite: plan.suite}, {droite: ligne1}];
       if (revele || k >= 1) lignes.push({droite: [revele || k >= 2 ? Object.freeze({t: f(calcul.reponse), c: revele || donne === 1 ? "" : "vert"}) : Object.freeze({ici: true})]});
-      return Object.freeze({outil: "decimaux-en-ligne", consigne: k === 0 && !revele ? plan.consigne : [], lignes: Object.freeze(lignes.map(l => Object.freeze(l))), petit: Boolean(plan.petit)});
+      return Object.freeze({outil: "decimaux-en-ligne", consigne: k === 0 && !revele ? plan.consigne : [], placeConsigne: k > 0 && !revele ? plan.consigne : [], lignes: Object.freeze(lignes.map(l => Object.freeze(l))), petit: Boolean(plan.petit)});
     };
     const dessins = Object.freeze([0, 1, 2].map(k => aTaper(image(k))));
     const premier = Object.freeze([0, 1, 2].map(k => aTaper(image(k, k - 1))));

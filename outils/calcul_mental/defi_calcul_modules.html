@@ -2112,6 +2112,7 @@
         // toutes les échelles) ; à la nouvelle échelle, elle les remesure, et
         // le cadre se recalcule une fois si la hauteur a changé.
         if (remesurerCarte()) ajusterEchelleSeule();
+        if (remesurerEtapes()) ajusterEchelleSeule();
       }
       function ajusterEchelleSeule() {
         const racine = document.documentElement;
@@ -5861,8 +5862,16 @@
         touches.classList.toggle("avec-signe", signe);
         touches.querySelector(".dc-touche-signe").hidden = !signe;
         touches.querySelector(".dc-touche-virgule").style.visibility = virgule ? "" : "hidden";
-        $("touches-sens").hidden = !CORE.avecCaseDeSens(texte);
+        // (23/12, « rien ne bouge » : quand une autre étape du même calcul a
+        // les touches < ⩽ > ⩾, leur place est gardée, invisible — le clavier
+        // ne descend pas quand elles arrivent.)
+        const sens = CORE.avecCaseDeSens(texte);
+        const question = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        const etapes = question && question.dessinEtapes ? question.dessinEtapes.etapes : [];
+        $("touches-sens").hidden = !sens && !etapes.some(e => CORE.avecCaseDeSens(e.texte));
+        $("touches-sens").style.visibility = sens ? "" : "hidden";
       }
+      const touchesSensVisibles = () => !$("touches-sens").hidden && $("touches-sens").style.visibility !== "hidden";
       // La virgule (ou le signe) se tape seulement quand sa touche se voit.
       const toucheVisible = classe => {
         const touches = $("touches");
@@ -5913,6 +5922,10 @@
         expression.querySelectorAll(".inline-answer:not([data-partie])").forEach(laCase => {
           if (!modeles.length) { laCase.style.minWidth = ""; delete laCase.dataset.modele; return; }
           if (laCase.dataset.modele === cle) return;
+          // (23/12, « rien ne bouge » : mesurée à la taille du calcul d'avant,
+          // rapetissé, la même case prenait une largeur un peu différente
+          // d'une fois à l'autre ; ajusterCalcul, juste après, remet la taille.)
+          expression.style.fontSize = "";
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
           // (23/12 : la réponse plus petite à côté d'une fraction — la case
@@ -8887,8 +8900,10 @@
           if (!etapes.enBas) carte.classList.add("ecrit");
           renderEtapesQuestion(question);
           montrerImage(pourQuestion(question, etapes.dessins[0]));
+          memeGabarit(question, $("aide").querySelector(":scope > svg"));
           majGesteQuestion(question);
           if (etapes.garderTapes) renderInlineAnswer();
+          garderPlaceDesEtapes(question);
         } else if (exposant) {
           question.exposantDabord = exposant;
           question.etape = 0;
@@ -9239,6 +9254,7 @@
           }
           consigne.classList.remove("dc-rappel");
           AIDES.ecrireTexte(consigne, phrase);
+          garderPlacePhrase(question);
         } else if (consigne && question.dessinEtapes.gestes) consigne.remove();
         question.touches = [];
         const attend = Boolean(etape && etape.geste);
@@ -9291,8 +9307,118 @@
         const dessin = document.createElement("div");
         const question = state.serie && state.serie.questions[state.serie.index];
         dessin.innerHTML = AIDES.dessinerImage(pourEcran(pourQuestion(question, image)));
+        memeGabarit(question, dessin.firstChild);
         ancien.replaceWith(dessin.firstChild);
       }
+      // « Rien ne bouge » (règle de Gwenaël, 23/12/2026) : les dessins d'un
+      // calcul, étape après étape, ont tous la place du plus grand. Une
+      // ligne de plus dans le dessin ne pousse plus le clavier, et le dessin
+      // ne change plus de taille. Le haut du dessin ne bouge pas.
+      function gabaritDessins(question) {
+        const dessinEtapes = question && question.dessinEtapes;
+        if (!dessinEtapes) return null;
+        if (question.gabarit && question.gabarit.de === dessinEtapes) return question.gabarit;
+        const sortes = new Set();
+        const cotes = [...dessinEtapes.dessins, ...dessinEtapes.etapes.map(e => e.geste && e.geste.image)].filter(Boolean).map(image => {
+          const dessin = AIDES.dessinerImage(pourEcran(pourQuestion(question, image)));
+          const boite = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(dessin);
+          sortes.add((/class="([\w-]+)/.exec(dessin) || [])[1]);
+          return boite ? [Number(boite[1]), Number(boite[2])] : null;
+        });
+        // (Deux sortes de dessins — les tables, puis les flèches — : chacune a
+        // sa largeur dans la feuille de style ; `dc-gabarit`, la même pour toutes.)
+        question.gabarit = {de: dessinEtapes, l: 0, h: 0, sortes: sortes.size};
+        if (cotes.length && cotes.every(Boolean)) Object.assign(question.gabarit, {l: Math.max(...cotes.map(c => c[0])), h: Math.max(...cotes.map(c => c[1]))});
+        return question.gabarit;
+      }
+      function memeGabarit(question, svg) {
+        const gabarit = gabaritDessins(question);
+        const boite = svg && /^0 0 ([\d.]+) ([\d.]+)$/.exec(svg.getAttribute("viewBox") || "");
+        if (!gabarit || !gabarit.l || !boite) return;
+        if (gabarit.sortes > 1) svg.classList.add("dc-gabarit");
+        const l = Math.max(gabarit.l, Number(boite[1]));
+        const h = Math.max(gabarit.h, Number(boite[2]));
+        if (l === Number(boite[1]) && h === Number(boite[2])) return;
+        svg.setAttribute("viewBox", `${(Number(boite[1]) - l) / 2} 0 ${l} ${h}`);
+        if (svg.hasAttribute("width")) svg.setAttribute("width", l);
+        if (svg.hasAttribute("height")) svg.setAttribute("height", h);
+      }
+      // Le calcul du bas et la phrase du haut, de même : la hauteur de leur
+      // étape la plus haute, dès la première. Chaque étape est écrite et
+      // mesurée avant que l'écran soit peint, comme une leçon (mesurerLecon).
+      function garderPlaceDesEtapes(question) {
+        const expression = $("expression");
+        expression.style.minHeight = "";
+        if (!question.dessinEtapes || question.dessinEtapes.etapes.length < 2 || telephoneCouche()) return;
+        const {answer, partie, casesDonnees} = state;
+        const consigne = () => $("aide").querySelector(":scope > p.consigne");
+        const hauteurs = [];
+        const phrases = [];
+        expression.style.flex = "0 0 auto";
+        question.dessinEtapes.etapes.forEach((etape, i) => {
+          question.etape = i;
+          renderEtapesQuestion(question);
+          if (question.dessinEtapes.garderTapes) renderInlineAnswer();
+          ajusterCalculCommeAuCadre();
+          hauteurs.push(expression.offsetHeight);
+          const p = consigne();
+          if (p && etape.question) { p.style.minHeight = ""; AIDES.ecrireTexte(p, etape.question); phrases.push(p.offsetHeight); }
+        });
+        question.etape = 0;
+        renderEtapesQuestion(question);
+        Object.assign(state, {answer, partie, casesDonnees});
+        majGesteQuestion(question);
+        if (question.dessinEtapes.garderTapes) renderInlineAnswer();
+        ajusterCalculCommeAuCadre();
+        expression.style.flex = "";
+        const haut = Math.max(...hauteurs);
+        // (Au téléphone, une étape peut encore passer d'une ligne à deux
+        // quand le cadre prend sa taille : la place est toujours gardée, et
+        // la plus grande mesurée reste.)
+        if (haut - Math.min(...hauteurs) > .5 || window.innerWidth <= ECHELLE.telephone) expression.style.minHeight = `${haut}px`;
+        question.phrase = Math.max(question.phrase || 0, ...phrases);
+        question.largeurDesEtapes = expression.clientWidth;
+        garderPlacePhrase(question);
+      }
+      // (Au téléphone, le calcul se coupe en deux lignes à la taille 1, avant que
+      // le cadre prenne la sienne — ajusterEchelleSeule — : ici de même.)
+      function ajusterCalculCommeAuCadre() {
+        if (window.innerWidth <= ECHELLE.telephone) {
+          const racine = document.documentElement;
+          const echelle = racine.style.getPropertyValue("--echelle");
+          racine.style.setProperty("--echelle", "1");
+          ajusterCalcul();
+          racine.style.setProperty("--echelle", echelle || "1");
+        }
+        ajusterCalcul();
+      }
+      // (Le cadre peut changer un peu de largeur en prenant sa taille : une
+      // phrase passe alors sur deux lignes. Mesuré de nouveau, tant que
+      // l'élève n'a rien fait.)
+      function remesurerEtapes() {
+        const question = state.running && state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        if (!question || !question.dessinEtapes || $("play").hidden || $("aide").hidden || state.waitingForContinue || state.answer) return false;
+        if (question.etape !== 0 || question.essaisEtape || (question.touches || []).length || !question.largeurDesEtapes) return false;
+        if (question.largeurDesEtapes === $("expression").clientWidth) return false;
+        garderPlaceDesEtapes(question);
+        return true;
+      }
+      function garderPlacePhrase(question) {
+        const p = $("aide").querySelector(":scope > p.consigne");
+        if (p && question.phrase) p.style.minHeight = `${question.phrase}px`;
+      }
+      // (Une autre largeur d'écran — la tablette tournée : la place mesurée ne
+      // vaut plus rien.)
+      let largeurMesuree = window.innerWidth;
+      window.addEventListener("resize", () => {
+        if (window.innerWidth === largeurMesuree) return;
+        largeurMesuree = window.innerWidth;
+        $("expression").style.minHeight = "";
+        const question = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        if (question) question.phrase = 0;
+        const p = $("aide").querySelector(":scope > p.consigne");
+        if (p) p.style.minHeight = "";
+      });
       // Une case d'avant le résultat : juste, la case suivante ; faux une
       // fois, la case rougit ; faux deux fois, la bonne valeur s'écrit (sans
       // vert) et on passe au résultat. Rend vrai quand la réponse est prise.
@@ -9529,6 +9655,7 @@
         const avecAide = !$("aide").hidden;
         retirerAide();
         $("question-card").classList.remove("dc-exemple", "sans-pave");
+        $("expression").style.minHeight = "";
         const zoneBulle = $("answer-feedback").parentElement;
         zoneBulle.style.minHeight = "";
         $("question-card").style.minHeight = "";
@@ -10443,7 +10570,7 @@
           const sensIci = Boolean(calculCases) && CORE.caseDeSens(calculCases.texte, rangPartie(state.partie));
           const code = CORE.SENS_DE_CASE.indexOf(digit);
           if (code > 0 || sensIci) {
-            if (code <= 0 || !sensIci || $("touches-sens").hidden) return;
+            if (code <= 0 || !sensIci || !touchesSensVisibles()) return;
             const n = casesFraction().length;
             const morceaux = CORE.morceauxCases(state.answer, n).slice(0, n);
             morceaux[rangPartie(state.partie)] = String(code);
@@ -10485,7 +10612,7 @@
         const caseSeule = calculDesCases();
         if (caseSeule && CORE.caseDeSens(caseSeule.texte, 0)) {
           const code = CORE.SENS_DE_CASE.indexOf(digit);
-          if (code > 0 && !$("touches-sens").hidden) {
+          if (code > 0 && touchesSensVisibles()) {
             state.answer = String(code);
             renderInlineAnswer();
             clearAnswerError();
@@ -11591,7 +11718,7 @@
         }
         else if (/^\d$/.test(event.key) && !manip) enterDigit(event.key);
         // (Lot « la seconde » : « < » et « > » au clavier, dans les inéquations.)
-        else if ((event.key === "<" || event.key === ">") && !manip && !$("touches-sens").hidden) enterDigit(event.key);
+        else if ((event.key === "<" || event.key === ">") && !manip && touchesSensVisibles()) enterDigit(event.key);
         else if ((event.key === "," || event.key === ".") && !manip && !$("touches").hidden) enterDigit(",");
         // (Lot 5e-A2 : « - » au clavier, dans les étoiles des relatifs.)
         else if ((event.key === "-" || event.key === "−") && !manip && toucheVisible(".dc-touche-signe")) enterDigit("−");
