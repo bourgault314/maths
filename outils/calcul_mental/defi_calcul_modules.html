@@ -3775,13 +3775,35 @@
         ligneCeinture.append(document.createTextNode("Ceinture "), choix);
         morceaux.push(ligneCeinture);
         const connues = new Set(ETOILES_EVAL.map(x => x.cle));
-        CARTE.lignes.filter(l => l.etage === c.etage).forEach(l => {
-          const cles = (l.cles || []).filter(cle => connues.has(cle));
-          if (!cles.length) return;
+        const lignes = CARTE.lignes.filter(l => l.etage === c.etage).map(l => ({l, cles: (l.cles || []).filter(cle => connues.has(cle))})).filter(x => x.cles.length);
+        // (Demande de Gwenaël du 23/12 : « tout le CE1 d'un coup ».) Toute la
+        // ceinture, ou toute une ligne, d'un geste ; le même geste décoche
+        // quand tout y est déjà coché. 60 étoiles au plus.
+        const basculer = cles => {
+          if (cles.every(cle => c.choisies.has(cle))) cles.forEach(cle => c.choisies.delete(cle));
+          else cles.forEach(cle => { if (c.choisies.size < 60) c.choisies.add(cle); });
+          redessiner();
+        };
+        const lienTout = (cles, oui, non, id) => {
+          const b = noeud("button", "pt-lien pj-tout", cles.every(cle => c.choisies.has(cle)) ? non : oui);
+          b.type = "button";
+          if (id) b.id = id;
+          b.addEventListener("click", () => basculer(cles));
+          return b;
+        };
+        const toute = lignes.flatMap(x => x.cles);
+        if (toute.length) {
+          const p = noeud("p", "pj-toute");
+          p.append(lienTout(toute, soude(/^C/.test(nomEtagePoint(c.etage)) ? `Cocher tout le ${nomEtagePoint(c.etage)}` : `Cocher toute la ${nomEtagePoint(c.etage)}`), soude(/^C/.test(nomEtagePoint(c.etage)) ? `Décocher tout le ${nomEtagePoint(c.etage)}` : `Décocher toute la ${nomEtagePoint(c.etage)}`), "pj-toute"));
+          morceaux.push(p);
+        }
+        lignes.forEach(({l, cles}) => {
           const ligne = noeud("div", "pj-ligne");
           ligne.setAttribute("role", "group");
           ligne.setAttribute("aria-label", l.nom);
-          ligne.append(noeud("b", "", soude(l.nom)));
+          const nom = noeud("b", "", soude(l.nom));
+          nom.append(document.createTextNode(" "), lienTout(cles, "toute la ligne", "décocher la ligne"));
+          ligne.append(nom);
           cles.forEach(cle => {
             const x = etoileDeCle(cle);
             const b = noeud("button", "");

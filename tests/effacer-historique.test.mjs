@@ -66,7 +66,9 @@ test("Défi calcul : ni élève à code, ni élève qui arrive de son espace, ni
   // (Lot « l'accueil, c'est la carte », 28/11/2026 : la ligne, sous
   // « Commencer », n'a plus que « Effacer mon historique » et « Mode
   // professeur », pour le visiteur sans code seulement.)
-  assert.match(CALCUL, /<div id="acc-bas" class="acc-bas">\s*<button id="acc-effacer" class="lien-effacer" type="button" hidden>Effacer mon historique<\/button>\s*<a id="acc-prof" class="lien-prof" href="\?prof=1" hidden>Mode professeur<\/a>/);
+  assert.match(CALCUL, /<div id="acc-bas" class="acc-bas">\s*<button id="acc-effacer" class="lien-effacer" type="button" hidden>Effacer mon historique<\/button>\s*<\/div>/);
+  // (Lot « onglet Séries », 23/12/2026 : « Mode professeur » est monté dans
+  // l'onglet « Séries », « Pour la classe » ; la ligne n'a plus qu'« Effacer ».)
   assert.match(corps(CALCUL, "renderCarte"), /\$\("acc-pied"\)\.hidden = !peutEffacer\(\);/);
   assert.match(corps(CALCUL, "marquerEffacer"), /pied\.classList\.toggle\("est-ouverte", !\$\("acc-confirm"\)\.hidden\);/);
   assert.match(CALCUL_CSS, /\.acc-pied > \* \{ grid-area: 1 \/ 1; min-width: 0; \}/, "la question et le pied dans la même case");
@@ -314,14 +316,14 @@ test("Défi calcul (ordinateur) : les liens sur la même ligne, centrés ensembl
       const mesurer = () => page.evaluate(() => {
         const r = s => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return {haut: b.top, bas: b.bottom, centre: (b.left + b.right) / 2, g: b.left, d: b.right}; };
         return {pied: document.getElementById("acc-pied").hidden, effacer: document.getElementById("acc-effacer").hidden ? null : r("#acc-effacer"),
-          prof: document.getElementById("acc-prof").hidden ? null : r("#acc-prof"), commencer: r("#carte-continuer"), onglets: r("#carte-etages"),
+          commencer: r("#carte-continuer"), onglets: r("#carte-etages"),
           echelle: getComputedStyle(document.documentElement).getPropertyValue("--echelle")};
       });
       const m = await mesurer();
       if (!eleve) {
         assert.equal(m.pied, false, "visiteur : la ligne est là");
-        assert.ok(m.effacer && m.prof && Math.abs(m.effacer.haut - m.prof.haut) < 2, "visiteur : « Effacer » et « Mode professeur » sur la même ligne");
-        assert.ok(Math.abs((m.effacer.g + m.prof.d) / 2 - m.commencer.centre) < 3, "les liens centrés ensemble sous « Commencer »");
+        assert.ok(m.effacer && m.effacer.haut > m.commencer.bas, "visiteur : « Effacer » sous « Commencer »");
+        assert.ok(Math.abs((m.effacer.g + m.effacer.d) / 2 - m.commencer.centre) < 3, "le lien centré sous « Commencer »");
         await page.click("#acc-effacer");
         const q = await mesurer();
         assert.equal(await page.isVisible("#acc-effacer"), false, "la question prend la place de la ligne");

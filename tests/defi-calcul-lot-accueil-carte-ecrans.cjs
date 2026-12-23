@@ -159,7 +159,7 @@ const arrivee = page => page.evaluate(() => {
     bouton: $("carte-continuer").firstChild.textContent,
     but: $("acc-but").hidden ? null : $("acc-but-texte").textContent,
     pied: !$("acc-pied").hidden,
-    effacer: !$("acc-effacer").hidden, prof: !$("acc-prof").hidden, pilule: !$("prof-pilule").hidden,
+    effacer: !$("acc-effacer").hidden, prof: !$("series-classe").hidden, pilule: !$("prof-pilule").hidden,
     aideDansPorteur: aide.parentElement === porteur,
     aideCentre: Math.abs((r(aide).top + r(aide).bottom) / 2 - (r(porteur).top + r(porteur).bottom) / 2),
     aideDroite: r(porteur).right - r(aide).right,

@@ -2579,3 +2579,7 @@ dialog.dcp-tableau:focus { outline: none; }
 .pt-lien { min-height: 44px; margin: 0; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--blue); font: inherit; font-size: .9rem; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pt-petit { margin: 4px 0 0; text-align: center; }
 @media (min-width: 1024px) { .ck-series > #series-projeter-choix { max-width: 760px; } }
+.pj-toute { margin: 0; }
+.pj-tout { min-height: 32px; font-size: .85rem; font-weight: 750; }
+.pj-ligne > b .pj-tout { min-height: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--blue); font-size: .85rem; font-weight: 750; }
+.pj-ligne > b .pj-tout::before { content: none; }

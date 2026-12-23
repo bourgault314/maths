@@ -251,6 +251,7 @@ const texte = (page, s) => page.evaluate(sel => { const e = document.querySelect
     const eleve = await ouvrir(nav, base, {parcours: NOAH});
     await attendreAccueil(eleve.page);
     assert.equal(await eleve.page.isVisible("#acc-prof"), false, "élève à code : pas de lien");
+    assert.equal(await eleve.page.isVisible("#dc-onglets"), false, "élève à code, réglage fermé : pas d'onglets");
     await eleve.ctx.close();
     const ctx = await nav.newContext({viewport: {width: 1366, height: 657}, deviceScaleFactor: 1, timezoneId: "Indian/Reunion"});
     const page = await ctx.newPage();
@@ -258,9 +259,11 @@ const texte = (page, s) => page.evaluate(sel => { const e = document.querySelect
     page.on("pageerror", e => erreurs.push(e.message));
     await page.goto(base + PAGE);
     await page.waitForTimeout(500);
-    assert.equal(await page.isVisible("#acc-prof"), true, "visiteur : le lien est là");
-    const liens = await page.evaluate(() => ["acc-notice-bouton", "acc-prof"].map(id => document.getElementById(id).getBoundingClientRect().top));
-    assert.ok(Math.abs(liens[0] - liens[1]) < 2, "sur la ligne de « Comment ça marche ? »");
+    // (Lot « onglet Séries » : le lien est dans l'onglet « Séries », « Pour la classe ».)
+    assert.equal(await page.isVisible("#acc-prof"), false, "visiteur : pas sur la carte");
+    await page.click("#onglet-series");
+    await page.waitForTimeout(300);
+    assert.equal(await page.isVisible("#acc-prof"), true, "visiteur : le lien est dans « Séries »");
     await page.click("#acc-prof");
     await page.waitForTimeout(600);
     assert.equal(await page.isVisible("#prof-pilule"), true, "le mode professeur s'ouvre");
