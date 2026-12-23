@@ -80,7 +80,7 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-6">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-7">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -376,12 +376,12 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-6"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-6"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-6"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-6"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-6"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-6"></script>
+  <script src="./defi_calcul_core.js?v=20261223-7"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-7"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-7"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-7"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-7"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-7"></script>
   <script>
     (() => {
       "use strict";
@@ -10322,7 +10322,9 @@
         // semaine ; sinon demain.
         const gain = (suivi.evenements || []).find(e => e.type === "gagnee" && e.module === serie.module && e.niveau === serie.niveau);
         const quand = gain && gain.duPremierCoup ? "Elle reviendra dans une semaine dans tes calculs du jour." : "Elle reviendra demain dans tes calculs du jour.";
-        const apprendre = () => lancerDepuisCarte(() => { marquerEtape("apprends", serie.module, serie.niveau); lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0}); });
+        const apprendre = () => apprendreApresTentative(serie);
+        // (Lot « revoir ses erreurs » : juste sous l'étoile.)
+        const erreurs = erreursDeTentative(serie, suivi, fin);
         if (suivi.reussi) {
           // (Lot « réparations de l'audit », point C3 : un seul nom et un seul
           // geste après une étoile gagnée — « Continuer », comme partout ;
@@ -10330,6 +10332,7 @@
           $("result").classList.add("is-fete");
           $("result-suite").replaceChildren(
             carteResultat({petitTitre: "Étoile gagnée", etat: "gagnee", titre: nom, texte: `${suivi.justes} justes sur ${suivi.total}. ${quand}`}),
+            ...erreurs,
             // (Relecture de Codex : un seul bouton ; la carte en lien discret.)
             ...basDeBilan(fin, ["Continuer", "primary", continuerSeance]),
             ...(fin ? [] : [lienDiscret("← La carte", () => ouvrirCarte())]));
@@ -10345,6 +10348,7 @@
           const retenter = () => lancerTentative(serie.module, serie.niveau);
           const facile = !MODE_PROF && suivi.plusFacile ? suivi.plusFacile : null;
           const morceaux = [carteResultat({etat: "aGagner", titre: "Pas encore.", texte: nom, vide: true}),
+            ...erreurs,
             paire(boutonsDeSuite(["J’apprends", "primary", apprendre], ["Je retente", "secondary", retenter]))];
           if (facile) {
             const rangee = boutonsDeSuite(["Revoir", "secondary", () => ouvrirEtoileSurLaCarte({etage: facile.etage, module: facile.module, niveau: facile.niveau})]);
@@ -10815,12 +10819,15 @@
       }
 
       // Les erreurs, en lignes courtes : le calcul avec sa bonne réponse, la
-      // réponse donnée barrée à droite.
+      // réponse donnée barrée à droite. (« Je tente » a les siennes sous
+      // l'étoile : erreursDeTentative.)
       function renderCorrections(serie) {
-        const zone = $("corrections");
-        zone.replaceChildren();
-        const erreurs = serie.reponses.filter(reponse => !reponse.juste);
-        if (!erreurs.length) return;
+        $("corrections").replaceChildren(...(serie.genre === "tente" ? [] : listeDesErreurs(serie.reponses)));
+      }
+      // Le titre et la liste ; rien s'il n'y a pas d'erreur.
+      function listeDesErreurs(reponses) {
+        const erreurs = reponses.filter(reponse => !reponse.juste);
+        if (!erreurs.length) return [];
         const h2 = document.createElement("h2");
         h2.textContent = erreurs.length > 1 ? `Mes ${erreurs.length} erreurs` : "Mon erreur";
         const ol = document.createElement("ol");
@@ -10891,7 +10898,115 @@
           item.append(donnee);
           return item;
         }));
-        zone.append(h2, ol);
+        return [h2, ol];
+      }
+
+      // Lot « revoir ses erreurs » (maquette validée par Gwenaël le
+      // 23/12/2026) : après « Je tente », « Mes N erreurs » monte sous
+      // l'étoile et chaque ligne s'ouvre (« Voir ») sur sa correction : le
+      // calcul corrigé, sa réponse barrée, le schéma rempli, une phrase.
+      // Facultatif, rien n'est enregistré.
+      function apprendreApresTentative(serie) {
+        lancerDepuisCarte(() => {
+          marquerEtape("apprends", serie.module, serie.niveau);
+          lancerApprends(serie.module, serie.niveau, "seance", {depart: etatEtoile(serie.module, serie.niveau).reprise || 0});
+        });
+      }
+      function erreursDeTentative(serie, suivi, fin) {
+        const [titre, liste] = listeDesErreurs(serie.reponses);
+        if (!liste) return [];
+        [...liste.children].forEach((li, i) => {
+          const ligne = document.createElement("button");
+          ligne.type = "button";
+          ligne.className = "erreur-ligne";
+          const voir = document.createElement("span");
+          voir.className = "erreur-voir";
+          voir.textContent = "Voir";
+          ligne.append(...li.childNodes, voir);
+          ligne.addEventListener("click", () => {
+            // Le bilan est gardé tel quel : « ← Mon résultat » le repose.
+            const suite = $("result-suite"), noeuds = [...suite.childNodes], classes = $("result").className;
+            montrerErreur(serie, suivi, fin, i, () => {
+              suite.replaceChildren(...noeuds);
+              $("result").className = classes;
+              state.titreResultat = "carte-resultat-titre";
+              show("result");
+              ligne.focus({preventScroll: true});
+            });
+          });
+          li.replaceChildren(ligne);
+        });
+        const zone = document.createElement("div");
+        zone.className = "corrections erreurs-tentative";
+        zone.append(titre, liste);
+        return [zone];
+      }
+      // Le schéma rempli et la phrase d'une erreur : les mêmes que la
+      // correction de J'apprends (montrerRetour). Une réponse à choisir n'a
+      // pas de schéma : sa phrase dit la méthode. Au CP, le schéma suffit.
+      function correctionDe(reponse, {module, niveau}) {
+        const calcul = reponse.calcul;
+        const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
+        if (Array.isArray(calcul.choix)) {
+          const phrase = cause ? cause.texte : CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "");
+          return {image: null, texte: phrase.charAt(0).toUpperCase() + phrase.slice(1)};
+        }
+        const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
+        const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);
+        const cle = cleDe(module, niveau);
+        const auCP = CORE.carte().lignes.some(ligne => ligne.etage === 1 && ligne.cles.includes(cle));
+        return {image, texte: auCP ? "" : cause ? cause.texte : CORE.rappelDe(calcul) || ""};
+      }
+      function montrerErreur(serie, suivi, fin, rang, retour) {
+        const erreurs = serie.reponses.filter(reponse => !reponse.juste);
+        const reponse = erreurs[rang];
+        poserVerdict({classe: "is-neutre", titre: ""});
+        const boite = document.createElement("div");
+        boite.className = "erreur-revue";
+        const titre = document.createElement("h2");
+        titre.className = "eyebrow";
+        titre.id = "carte-resultat-titre";
+        titre.tabIndex = -1;
+        titre.textContent = soude(erreurs.length > 1 ? `Erreur ${rang + 1} sur ${erreurs.length}` : "Mon erreur");
+        const calcul = document.createElement("div");
+        calcul.className = "erreur-calcul";
+        calcul.append(...listeDesErreurs([reponse])[1].firstChild.childNodes);
+        boite.append(titre, calcul);
+        const {image, texte} = correctionDe(reponse, serie);
+        if (image) {
+          const dessin = document.createElement("div");
+          dessin.className = "dc-aide";
+          dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
+          boite.append(dessin);
+        }
+        if (texte) {
+          const p = document.createElement("p");
+          p.className = "erreur-phrase";
+          AIDES.ecrireTexte(p, texte);
+          boite.append(p);
+        }
+        // La dernière erreur vue : on refait l'étoile, ou on continue si elle
+        // est gagnée (ou si la séance est finie).
+        let bas;
+        if (rang + 1 < erreurs.length) bas = [boutonsDeSuite(["Erreur suivante", "primary", () => montrerErreur(serie, suivi, fin, rang + 1, retour)])];
+        else if (fin || suivi.reussi) bas = basDeBilan(fin, ["Continuer", "primary", continuerSeance]);
+        else bas = [paire(boutonsDeSuite(["Je retente", "primary", () => lancerTentative(serie.module, serie.niveau)], ["J’apprends", "secondary", () => apprendreApresTentative(serie)]))];
+        $("result-suite").replaceChildren(boite, ...bas, lienDiscret("← Mon résultat", retour));
+        state.titreResultat = "carte-resultat-titre";
+        show("result");
+        // (Un calcul long rapetisse pour tenir sur sa ligne.)
+        const ecrit = calcul.querySelector(".correction-expression");
+        const place = Math.min(calcul.clientWidth, document.documentElement.clientWidth - 40);
+        const large = () => ecrit.getBoundingClientRect().width > place;
+        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+        if (large()) ecrit.classList.add("sur-deux-lignes");
+        // (Un grand schéma se serre, jusqu'aux deux tiers, pour laisser les
+        // boutons à l'écran.)
+        const dessin = boite.querySelector(".dc-aide");
+        const page = document.documentElement;
+        if (!dessin) return;
+        const pleine = dessin.clientWidth;
+        for (let part = 0.96; part > 0.64 && page.scrollHeight > page.clientHeight; part -= 0.04) dessin.style.maxWidth = `${Math.round(pleine * part)}px`;
       }
 
       // ------------------------------------------------- les gestes

@@ -327,12 +327,12 @@ async function cas(n, f) {
       // (Lot correctif du 29/11, choix de Gwenaël.)
       assert.match(bilan, /Pas encore\./);
       assert.doesNotMatch(bilan, /On cherche par où commencer|Ensuite :|Ce calcul, on l’apprend ensemble/);
-      const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button")].filter(b => b.offsetParent).map(b => `${b.textContent.trim()}:${b.className}`));
+      const boutons = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite button:not(.erreur-ligne)")].filter(b => b.offsetParent).map(b => `${b.textContent.trim()}:${b.className}`));
       assert.deepEqual(boutons.slice(0, 2), ["J’apprends:primary", "Je retente:secondary"]);
       assert.equal(boutons[boutons.length - 1], "← La carte:arreter");
       assert.ok(!boutons.some(b => b.startsWith("Continuer")), "plus de « Continuer » sur ce bilan");
-      assert.equal(await texte(s.page, "#corrections h2"), "Mes 2 erreurs");
-      const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#corrections li")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
+      assert.equal(await texte(s.page, ".erreurs-tentative h2"), "Mes 2 erreurs");
+      const lignes = await s.page.evaluate(() => [...document.querySelectorAll(".erreurs-tentative li")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
       assert.equal(lignes.length, 2);
       faux.filter(Boolean).forEach((calcul, i) => assert.ok(lignes[i].includes(CORE.reponseEcrite(calcul)) && lignes[i].includes("99 999"), lignes[i]));
       await tient(s.page, largeur, hauteur, "Je tente raté");
