@@ -242,7 +242,7 @@ try {
                 $repete = $champ('repete');
                 if ($phrase !== $repete) {
                     $message = "Les deux phrases saisies ne sont pas les mêmes.";
-                } elseif (strlen($phrase) < LONGUEUR_PHRASE) {
+                } elseif (mb_strlen($phrase, 'UTF-8') < LONGUEUR_PHRASE) {
                     $message = "La phrase de chiffrement doit faire au moins " . LONGUEUR_PHRASE . " caractères (quatre ou cinq mots au hasard) : c'est elle qui protège tout le fichier.";
                 } else {
                     $corps = chiffrer_comme_openssl(texte_de_la_sauvegarde($pdo), $phrase);

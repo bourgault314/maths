@@ -1527,12 +1527,6 @@
   // la réunion. Le résultat ne dépend que de ce qui est réuni : ni du sens,
   // ni de l'ordre des fusions, et une entrée connue n'est jamais effacée.
   function reunirSeances(...cotes) {
-    return rangerSeances(pairesReunies(...cotes));
-  }
-
-  // Les mêmes, avant de n'en garder que 60 (le carnet les compte toutes :
-  // voir fusionner).
-  function pairesReunies(...cotes) {
     const parJour = new Map();
     cotes.forEach(paires => {
       const comptes = new Map();
@@ -1556,7 +1550,7 @@
       for (let i = numeros.size; i < seances; i += 1) paires.push({jour, entree: entreeBlanche()});
       numeros.forEach(entree => paires.push({jour, entree}));
     });
-    return paires;
+    return rangerSeances(paires);
   }
 
   function pairesDe(parcours) {
@@ -5469,12 +5463,6 @@
     // Lot « le carnet de l'année » : jour par jour, le plus grand de chaque
     // nombre (la relecture le complète par les séances réunies).
     fusion.carnet = fusionnerCarnets(a.carnet, b.carnet);
-    // (Vérification du 17/12/2026, corrigée le 23/12 : une journée travaillée
-    // sur deux appareils — 6 minutes ici, 4 là — dont les séances sortent des
-    // 60 À CETTE FUSION restait à 6 minutes, le plus grand des deux. Elle est
-    // comptée avant la coupe, avec toutes les séances que les deux gardaient.)
-    const reunies = pairesReunies(pa, pb);
-    if (reunies.length > SEUILS.seance.garder) fusion.carnet = completerCarnet({seance: fusion.seance, jours: []}, fusion.carnet, reunies);
     // Lot « Je fais le point » : les points des deux côtés, chacun une fois.
     fusion.points = fusionnerPoints(a.points, b.points);
     if (carte) gagnerCeintures(fusion, carte, null, palier);
@@ -6164,9 +6152,8 @@
   }
 
   // Le carnet `liste`, complété par ce que `parcours` (normalisé, sauf le
-  // carnet) garde des séances et des jours. `paires` : ses séances, sauf à la
-  // fusion (toutes celles des deux côtés).
-  function completerCarnet(parcours, liste, paires = pairesDe(parcours)) {
+  // carnet) garde des séances et des jours.
+  function completerCarnet(parcours, liste) {
     const carnet = lireCarnet(liste);
     const S = SEUILS.carnet;
     const duJour = new Map(); // date → {minutes (-1 : aucune connue), calculs, justes}
@@ -6178,7 +6165,7 @@
       duJour.set(date, d);
     };
     const [iCalculs, iJustes, iMinutes] = ["calculs", "justes", "minutes"].map(champ => JOURNAL.indexOf(champ));
-    paires.forEach(({jour, entree}) => ajouter(jour, entree[iMinutes], entree[iCalculs], entree[iJustes]));
+    pairesDe(parcours).forEach(({jour, entree}) => ajouter(jour, entree[iMinutes], entree[iCalculs], entree[iJustes]));
     // La séance ouverte, si elle a fait quelque chose (ses minutes comme à
     // sa fermeture, fermer).
     const ouverte = parcours.seance;

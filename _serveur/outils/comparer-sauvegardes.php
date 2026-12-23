@@ -29,6 +29,8 @@ const TABLES_COMPAREES = [
 ];
 // Arrivée le 18/12/2026 : une sauvegarde d'avant ne l'a pas.
 const TABLES_FACULTATIVES = ['evaluations_calcul'];
+// Arrivée le même jour : absente d'une sauvegarde plus ancienne, elle vaut NULL.
+const COLONNES_FACULTATIVES = ['mdp_temporaire_le'];
 
 function echouer(string $message): never
 {
@@ -81,8 +83,8 @@ function lire_valeurs(string $texte, bool $antislash): ?array
 
 // Une sauvegarde : sa date, et les lignes des tables comparées. S'arrête si le
 // fichier n'est pas une sauvegarde, ou s'il lui manque des lignes (l'en-tête
-// en dit le nombre, table par table) : un fichier coupé ferait prendre une
-// perte pour un effacement.
+// en dit le nombre, table par table, comparées ou non) : un fichier coupé
+// ferait prendre une perte pour un effacement.
 function lire_sauvegarde(string $chemin): array
 {
     $nom = basename($chemin);
@@ -97,6 +99,7 @@ function lire_sauvegarde(string $chemin): array
     $annonces = [];
     $mysql = false;
     $tables = array_fill_keys(array_keys(TABLES_COMPAREES), []);
+    $trouvees = []; // les lignes de CHAQUE table du fichier
     $entete = true;
     while (($ligne = fgets($fichier)) !== false) {
         if ($entete) {
@@ -106,8 +109,9 @@ function lire_sauvegarde(string $chemin): array
             elseif (str_starts_with($ligne, 'DROP TABLE')) $entete = false;
             continue;
         }
-        if (preg_match('/^INSERT INTO `(\w+)` \(([^)]*)\) VALUES \(/', $ligne, $m) !== 1 || !isset($tables[$m[1]])) continue;
+        if (preg_match('/^INSERT INTO `(\w+)` \(([^)]*)\) VALUES \(/', $ligne, $m) !== 1) continue;
         $table = $m[1];
+        $trouvees[$table] = ($trouvees[$table] ?? 0) + 1;
         $colonnes = array_map(fn($c) => trim($c, ' `'), explode(',', $m[2]));
         $reste = substr($ligne, strlen($m[0]));
         while (($valeurs = lire_valeurs($reste, $mysql)) === null) {
@@ -116,23 +120,23 @@ function lire_sauvegarde(string $chemin): array
             $reste .= $suite;
         }
         if (count($valeurs) !== count($colonnes)) echouer("$nom : une ligne de la table $table est illisible.");
+        if (!isset($tables[$table])) continue; // (comptée seulement)
         $lue = array_combine($colonnes, $valeurs);
         foreach (TABLES_COMPAREES[$table] as $colonne) {
             // (Une colonne arrivée après une très vieille sauvegarde.)
+            if (in_array($colonne, COLONNES_FACULTATIVES, true)) $lue += [$colonne => null];
             if (!array_key_exists($colonne, $lue)) echouer("$nom : la table $table n'a pas la colonne « $colonne » (sauvegarde trop ancienne pour cet outil).");
         }
         $tables[$table][] = array_intersect_key($lue, array_flip(TABLES_COMPAREES[$table]));
     }
     fclose($fichier);
     if (preg_match('/^\d{4}-\d{2}-\d{2}T/', $date) !== 1) echouer("$nom ne dit pas sa date.");
-    foreach ($tables as $table => $lignes) {
-        if (!isset($annonces[$table])) {
-            if (in_array($table, TABLES_FACULTATIVES, true)) continue;
-            echouer("$nom ne contient pas la table $table.");
-        }
-        if ($annonces[$table] !== count($lignes)) {
-            echouer("$nom est incomplet : la table $table annonce {$annonces[$table]} ligne(s), " . count($lignes) . " trouvée(s). Ne compare rien avec ce fichier.");
-        }
+    foreach (array_keys($tables) as $table) {
+        if (!isset($annonces[$table]) && !in_array($table, TABLES_FACULTATIVES, true)) echouer("$nom ne contient pas la table $table.");
+    }
+    foreach ($annonces as $table => $nombre) {
+        $lues = $trouvees[$table] ?? 0;
+        if ($nombre !== $lues) echouer("$nom est incomplet : la table $table annonce $nombre ligne(s), $lues trouvée(s). Ne compare rien avec ce fichier.");
     }
     return ['nom' => $nom, 'date' => $date, 'tables' => $tables];
 }
@@ -191,17 +195,26 @@ function comparer(array $ancienne, array $recente): array
         if ($requete !== null) $sql[] = $requete;
     };
 
+    $classeSupprimee = fn(int|string $n) => $trace(['classes.supprimer', 'classes.supprimer_echues', 'classes.menage'], 'classe', $n);
+    // Ce qui dépendait d'une classe absente de la récente est parti avec elle :
+    // rien à dire de plus. SAUF si le journal ne dit pas que cette classe a été
+    // supprimée (elle a pu être perdue, et sera peut-être gardée) alors qu'il
+    // dit l'effacement de l'élève, de l'évaluation ou du partage : celui-là
+    // reste à refaire (relecture Codex du 23/12/2026).
+    $partiAvecSaClasse = fn(int|string $classe, ?string $efface) => !isset($classes[1][$classe]) && ($efface === null || $classeSupprimee($classe) !== null);
     foreach (array_diff_key($classes[0], $classes[1]) as $n => $_) {
-        $ranger($trace(['classes.supprimer', 'classes.supprimer_echues', 'classes.menage'], 'classe', $n),
+        $ranger($classeSupprimee($n),
             "La classe n° $n a été supprimée : la supprimer dans Ma classe (ses élèves partent avec elle)");
     }
     foreach (array_diff_key($eleves[0], $eleves[1]) as $n => $eleve) {
-        if (!isset($classes[1][$eleve['classe_id']])) continue; // (parti avec sa classe)
-        $ranger($trace(['eleves.supprimer'], 'eleve', $n), "L'élève n° $n (classe n° {$eleve['classe_id']}) a été supprimé : le supprimer dans Ma classe");
+        $efface = $trace(['eleves.supprimer'], 'eleve', $n);
+        if ($partiAvecSaClasse($eleve['classe_id'], $efface)) continue;
+        $ranger($efface, "L'élève n° $n (classe n° {$eleve['classe_id']}) a été supprimé : le supprimer dans Ma classe");
     }
     foreach (array_diff_key($evaluations[0], $evaluations[1]) as $n => $evaluation) {
-        if (!isset($classes[1][$evaluation['classe_id']])) continue;
-        $ranger($trace(['evalcalcul.effacer'], 'evaluation', $n),
+        $efface = $trace(['evalcalcul.effacer'], 'evaluation', $n);
+        if ($partiAvecSaClasse($evaluation['classe_id'], $efface)) continue;
+        $ranger($efface,
             "L'évaluation de Défi calcul n° $n (classe n° {$evaluation['classe_id']}) a été effacée : l'effacer (menage.php emporte ensuite ses listes, ses passages et ses réponses)",
             "DELETE FROM evaluations_calcul WHERE id = $n;");
     }
@@ -221,14 +234,16 @@ function comparer(array $ancienne, array $recente): array
     }
 
     // Un retrait écrit deux lignes au même instant : le collègue, et la classe.
-    // Avant le 18/12/2026, le collègue seul : la classe se déduit alors de la
-    // comparaison.
+    // Le journal ne dit donc sûrement QUELLE classe a perdu QUEL collègue que si
+    // cet instant n'a qu'un retrait. Deux retraits à la même seconde, ou le
+    // collègue seul (avant le 18/12/2026) : le partage reste « à vérifier », et
+    // son effacement n'est pas dans le SQL à coller (relecture Codex du
+    // 23/12/2026 : un partage perdu dans une panne y passait).
     $retraits = [];
     foreach ($journal as $l) if ($l['action'] === 'partages.supprimer') $retraits[(string)$l['quand']][$l['cible_type']][] = (string)$l['cible_id'];
     $retraitDe = function (string $classe, string $prof) use ($retraits): ?string {
         foreach (array_reverse($retraits, true) as $quand => $cibles) {
-            if (!in_array($prof, $cibles['partage'] ?? [], true)) continue;
-            if (!isset($cibles['classe']) || in_array($classe, $cibles['classe'], true)) return (string)$quand;
+            if (($cibles['partage'] ?? []) === [$prof] && ($cibles['classe'] ?? []) === [$classe]) return (string)$quand;
         }
         return null;
     };
@@ -236,9 +251,12 @@ function comparer(array $ancienne, array $recente): array
     // Les partages : retirés, ou d'un autre droit.
     foreach ($partages[0] as $cle => $partage) {
         ['classe_id' => $c, 'prof_id' => $p] = $partage;
-        if (!isset($classes[1][$c]) || !isset($profs[1][$p])) continue; // (parti avec la classe, ou le compte)
+        $retire = $retraitDe($c, $p);
+        if ($partiAvecSaClasse($c, $retire)) continue;
+        // (Parti avec le compte, de la même façon.)
+        if (!isset($profs[1][$p]) && ($retire === null || $trace(['profs.supprimer'], 'compte', $p) !== null)) continue;
         if (!isset($partages[1][$cle])) {
-            $ranger($retraitDe($c, $p), "Le partage de la classe n° $c avec le compte n° $p a été retiré",
+            $ranger($retire, "Le partage de la classe n° $c avec le compte n° $p a été retiré",
                 "DELETE FROM partages WHERE classe_id = $c AND prof_id = $p;");
         } elseif ($partages[1][$cle]['droit'] !== $partage['droit']) {
             $droit = (string)$partages[1][$cle]['droit'];
@@ -296,7 +314,7 @@ $ecrire();
 $ecrire("1. À REFAIRE dans la base restaurée : " . count($r['refaire']));
 $liste($r['refaire']);
 $ecrire();
-$ecrire("2. À VÉRIFIER d'abord, rien au journal ne l'explique : " . count($r['verifier']));
+$ecrire("2. À VÉRIFIER d'abord, le journal ne le dit pas sûrement : " . count($r['verifier']));
 $liste($r['verifier']);
 if ($r['verifier'] !== []) {
     $ecrire("  Si la base d'avant la restauration était abîmée, ce qui y manque a pu être PERDU et non");

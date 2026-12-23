@@ -3255,6 +3255,8 @@ verifier("sauvegarde.php rend un fichier chiffré qui se déchiffre par openssl 
     $r = sauvegarde_en_deux_etapes(str_repeat('a', 19));
     vrai(!str_starts_with($r['texte'], 'Salted__') && str_contains($r['texte'], 'au moins 20 caractères'), 'dix-neuf caractères : refusée');
     egal('Salted__', substr(sauvegarde_en_deux_etapes(str_repeat('a', 20))['texte'], 0, 8), 'vingt caractères : acceptée');
+    // (Des caractères, pas des octets : dix « é » en font vingt.)
+    vrai(str_contains(sauvegarde_en_deux_etapes(str_repeat('é', 10))['texte'], 'au moins 20 caractères'), 'dix « é » : refusée');
     $r = sauvegarde_en_deux_etapes('court');
     // … et la page redonne un jeton NEUF pour réessayer, sans le mot de passe.
     vrai(jeton_operation_sauvegarde($r['texte']) !== '', 'un jeton neuf pour réessayer');
@@ -3350,7 +3352,36 @@ verifier("comparer-sauvegardes.php — ce qui a été effacé ou changé depuis 
     file_put_contents("$dossier/vraie.sql", openssl_decrypt(substr($brut, 16), 'aes-256-cbc', substr($matiere, 0, 32), OPENSSL_RAW_DATA, substr($matiere, 32, 16)));
     [$code, $dit] = $jouer("$dossier/vraie.sql", "$dossier/vraie.sql");
     egal(0, $code, $dit);
-    vrai(str_contains($dit, 'À REFAIRE dans la base restaurée : 0') && str_contains($dit, "l'explique : 0"), 'la vraie sauvegarde, comparée à elle-même : rien');
+    vrai(str_contains($dit, 'À REFAIRE dans la base restaurée : 0') && str_contains($dit, 'pas sûrement : 0'), 'la vraie sauvegarde, comparée à elle-même : rien');
+    // Relecture Codex du 23/12/2026. La classe 1 a disparu SANS trace : l'élève et l'évaluation effacés par
+    // le professeur restent à refaire (il gardera peut-être la classe), les autres sont partis avec elle.
+    $avant = $fichier('a.sql', '2026-12-10T08:00:00Z', $faire(['classes' => [[1, 1, 'A'], [2, 1, 'B'], [3, 1, 'C']],
+        'eleves' => [[10, 1, 'AAAAAA', 'x'], [11, 1, 'BBBBBB', 'y']], 'evaluations_calcul' => [[5, 1, 'x'], [6, 1, 'y']],
+        'profs' => [[2, 'p', 'h', 0, 1, 0, null], [3, 'q', 'h', 0, 1, 0, null]],
+        'partages' => [[1, 2, 2, 'ecriture'], [2, 2, 3, 'ecriture'], [3, 3, 3, 'ecriture']]]));
+    $apres = $fichier('b.sql', '2026-12-20T08:00:00Z', $faire(['classes' => [[2, 1, 'B'], [3, 1, 'C']],
+        'profs' => [[2, 'p', 'h', 0, 1, 0, null], [3, 'q', 'h', 0, 1, 0, null]],
+        'journal' => [[1, '2026-12-11T10:00:00Z', 1, 'eleves.supprimer', 'eleve', 10, 'ok'], [2, '2026-12-11T10:00:00Z', 1, 'evalcalcul.effacer', 'evaluation', 5, 'ok'],
+            [3, '2026-12-12T10:00:00Z', 1, 'partages.supprimer', 'partage', 2, 'ok'], [4, '2026-12-12T10:00:00Z', 1, 'partages.supprimer', 'classe', 2, 'ok'],
+            [5, '2026-12-12T10:00:00Z', 1, 'partages.supprimer', 'partage', 3, 'ok'], [6, '2026-12-12T10:00:00Z', 1, 'partages.supprimer', 'classe', 3, 'ok']]]));
+    [$code, $rapport] = $jouer($avant, $apres);
+    egal(0, $code, $rapport);
+    [$refaire, $suite] = explode('2. À VÉRIFIER', $rapport);
+    [$aVerifier, $suite] = explode('3. À coller', $suite);
+    vrai(str_contains($refaire, ' : 2') && str_contains($refaire, "L'élève n° 10 ") && str_contains($refaire, 'Défi calcul n° 5 '), "classe perdue sans trace : les effacements du journal restent à refaire :\n$rapport");
+    vrai(!str_contains($rapport, "L'élève n° 11 ") && !str_contains($rapport, 'Défi calcul n° 6 '), 'les autres sont partis avec la classe');
+    // Deux retraits à la même seconde : qui a quitté quelle classe n'est pas sûr, aucun effacement à coller.
+    vrai(str_contains($aVerifier, 'classe n° 2 avec le compte n° 3') && !str_contains($suite, 'DELETE FROM partages'), "deux retraits à la même seconde : à vérifier, rien à coller :\n$rapport");
+    // Une sauvegarde d'avant le 18/12 n'a pas la colonne mdp_temporaire_le : comparée quand même.
+    $c['profs'] = 'id identifiant mdp_hash admin actif mdp_temporaire';
+    $faire = fn(array $t) => array_map(fn($table) => [$c[$table], $t[$table] ?? []], array_combine(array_keys($c), array_keys($c)));
+    $vieille = $fichier('vieille.sql', '2026-12-10T08:00:00Z', $faire(['classes' => [[2, 1, 'B'], [3, 1, 'C']], 'profs' => [[2, 'p', 'h', 0, 1, 0], [3, 'q', 'ancien', 0, 1, 0]]]));
+    [$code, $rapport] = $jouer($vieille, $apres);
+    vrai($code === 0 && str_contains($rapport, 'Le compte n° 3 a changé de mot de passe') && !str_contains($rapport, 'Le compte n° 2 '), "sans mdp_temporaire_le : comparée :\n$rapport");
+    // Coupée dans une table qu'on ne compare pas : refusée aussi.
+    file_put_contents("$dossier/coupee.sql", str_replace("SET NAMES", "-- eval_calcul_reponses : 3 ligne(s)\nSET NAMES", (string)file_get_contents($apres)));
+    [$code, $dit] = $jouer($avant, "$dossier/coupee.sql");
+    vrai($code === 1 && str_contains($dit, 'eval_calcul_reponses'), 'coupée dans une table non comparée : refusée');
     array_map('unlink', glob("$dossier/*"));
     rmdir($dossier);
 });

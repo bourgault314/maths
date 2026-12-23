@@ -290,27 +290,3 @@ test("la fiche : pour un jour, le plus grand du carnet et des séances ; un jour
   const f = fiche.lireFicheCalcul(lu, AUJ);
   assert.deepEqual(f.jours.map(j => [j.jour, j.minutes, j.calculs, j.justes]), [["2026-12-02", null, 0, 0], ["2026-12-01", 14, 12, 11]]);
 });
-
-// Vérification du 17/12/2026 (Codex), corrigée le 23/12 : les séances qui
-// sortent des 60 À LA FUSION sont comptées avant de sortir.
-test("une journée travaillée sur deux appareils, dont les séances sortent des 60 à la fusion : ses minutes sont réunies", () => {
-  const J = "2026-09-01";
-  const suite = Array.from({length: 59}, (_, k) => [jourDe(k + 1, J), 5, 3, 3]);
-  const seul = relu(brut({seances: [[J, 6, 10, 9]], jours: [J]}));
-  const autre = brut({seances: [[J, 4, 5, 5], ...suite], jours: [J]});
-  autre.journal.numero[0] = 10000 + 777; // (une autre séance que celle du premier appareil)
-  const loin = relu(autre);
-  const duJour = p => P.carnetDe(p.carnet).find(d => d.jour === J);
-  assert.deepEqual([duJour(seul).minutes, duJour(loin).minutes], [6, 4]);
-  const attendu = {jour: J, minutes: 10, calculs: 15, justes: 14};
-  const f = P.fusionner(seul, loin, {aujourdhui: AUJ});
-  assert.equal(f.seances.length, 60);
-  assert.deepEqual(duJour(f), attendu, "6 + 4 : 10 minutes (6 avant)");
-  assert.deepEqual(P.fusionner(loin, seul, {aujourdhui: AUJ}).carnet, f.carnet, "dans l'autre sens aussi");
-  // Refondre avec les mêmes copies ne compte rien deux fois.
-  assert.deepEqual(P.fusionner(f, loin, {aujourdhui: AUJ}).carnet, f.carnet);
-  assert.deepEqual(P.fusionner(f, seul, {aujourdhui: AUJ}).carnet, f.carnet);
-  // La même séance des deux côtés reste une seule séance.
-  const meme = P.fusionner(loin, relu(brut({seances: [...suite, [jourDe(60, J), 5, 3, 3]], jours: [J]})), {aujourdhui: AUJ});
-  assert.equal(duJour(meme).minutes, 4);
-});

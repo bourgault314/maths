@@ -14172,16 +14172,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (evalCalculEnCours() && $("dc-eval").open) {
       evalCalculMinuteur = window.setTimeout(() => {
         if (document.visibilityState === "hidden" || gesteEvalEnVol()) { recevoirEvalCalculPlusTard(); return; }
-        lireEvalCalcul().catch(erreur => { if (!erreur || !erreur.perimee) recevoirEvalCalculPlusTard(); });
+        lireEvalCalcul().catch(veilleEvalRatee);
       }, donnees.rythme || 4000);
     }
+  }
+  // La veille n'a pas pu lire : un refus vide la carte (apiEval), et se dit ;
+  // une panne se réessaie sans rien écrire, l'évaluation reste affichée.
+  function veilleEvalRatee(erreur) {
+    if (erreur && erreur.perimee) return;
+    if (refusEval(erreur)) {
+      surErreur(erreur, "message-dc-eval");
+      retenirPanneEval();
+      return;
+    }
+    recevoirEvalCalculPlusTard();
   }
   function recevoirEvalCalculPlusTard() {
     arreterVeilleEvalCalcul();
     if (!evalCalculEnCours() || !$("dc-eval").open) return;
     evalCalculMinuteur = window.setTimeout(() => {
       if (document.visibilityState === "hidden" || gesteEvalEnVol()) { recevoirEvalCalculPlusTard(); return; }
-      lireEvalCalcul().catch(erreur => { if (!erreur || !erreur.perimee) recevoirEvalCalculPlusTard(); });
+      lireEvalCalcul().catch(veilleEvalRatee);
     }, 8000);
   }
 
