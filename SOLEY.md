@@ -2752,4 +2752,16 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   Les millièmes entrent dans le cours des décimales. Les indices des pitons mettent sur la voie sans donner la réponse.
   NE PAS refaire : « Le tamis » reste ordinaire, les portes gauche et bas du « Rempart carré » restent (fausses pistes),
   le cours `avant-apres` garde son exemple ×3 (×2 donnerait la solution du niveau).
+- **23/12/2026 au soir, la carte « petite pépite de La Réunion »** (longue relecture de Gwenael). Volcan : cycle de
+  4 minutes. La coulée avance par LOBES (`LOBES` dans ui.js) : elle descend vite la pente, ralentit sur le plat, chaque
+  lobe gonfle, se couvre d'une peau noire fendue, puis refroidit (Gwenael : « ça va doucement, une coulée »). Randonneurs
+  jusqu'au bord du cratère. Forêt : papangue refait (vol en V, il rase la canopée), tec-tec qui change de branche,
+  eau de la cascade qui descend vraiment. Mafate : crêtes, plateaux au bord du vide, UN rôle par îlet (Marla et ses
+  bœufs, école, gîte, cultures, îlet perché, hélisurface). Tunnels : groupes en route en permanence dans les deux
+  sens ; en haut, toujours de GAUCHE À DROITE, lampes douces sans halo. Marché : taille selon la profondeur
+  (`prof(y)`), foule au fond, saut du kitesurf AU-DESSUS du panneau. Pitons : le VRAI relief de Cilaos vu du
+  village (`CIRQUE`, calculé sur les altitudes ; plus de grand piton isolé, ce n'était pas La Réunion), La Chapelle dans
+  son éperon, champs de lentilles à trois saisons. Plage : serviettes, nageurs, paddle. Scènes drôles rares (`HASARD`, une à
+  la fois). UN objet caché par monde (commentaires « à trouver » dans ui.js) ; l'endormi ne bouge pas de sa canne.
+  Le ciel n'est pas touché. Avant d'ajouter un détail péi : vérifier une source.
 - (à compléter à chaque session)
