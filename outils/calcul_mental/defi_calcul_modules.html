@@ -602,7 +602,7 @@
       // L'étoile d'essai du nouveau « J'apprends » (23/12/2026) : rien ne
       // change sans cette adresse.
       const ETOILE_ESSAI = (/^([A-Z]\d+)-(\d+)$/.exec(REQUETE.get("etoile") || "") || ["", "R3", "1"]).slice(1).map((v, i) => (i ? Number(v) : v));
-      const ESSAI_TYPES = Boolean(TYPES) && (REQUETE.get("essai-types") === "1" || window.MATHSGO_ESSAI_TYPES === true);
+      const ESSAI_TYPES = Boolean(TYPES) && window.MATHSGO_ESSAI_TYPES === true;
       const CLE_PROF = "mathsgo-defi-calcul-prof";
       function cleProfDansOnglet() {
         try { return stockageSession().getItem(CLE_PROF) === "1"; } catch (_) { return false; }
@@ -5943,6 +5943,7 @@
         if (tentative && !tentative.perimee && tentativeManquee(tentative) && !pagePlusAncienne()) {
           const suivi = compterTentative(tentative);
           if (!suivi.refuse) { parcours = suivi.parcours; sauverParcours(); }
+          noterTypesDeTentative(tentative);
         }
         // (Un entraînement quitté est clos : sa séance se ferme si ses minutes
         // sont passées. Le passage du jour de l'évaluation, lui, se reprend.
@@ -7503,37 +7504,66 @@
         ajusterEchelle();
       }
 
-      // ------------------------------------ J'apprends par types (étoile d'essai)
+      // ------------------------------------ J'apprends par types
       //
       // 23/12/2026, fonctionnement validé par Gwenaël : la liste des types,
       // « On te montre » une fois par type, puis un onglet par aide et « Sans
-      // aide », 2 justes sous chacun. Les règles des points sont dans
-      // defi_calcul_types.js. À l'essai : les marques restent sur l'appareil,
-      // rien ne part au serveur.
-      const CLE_TYPES = "mathsgo-defi-calcul-essai-types";
-      const aDesTypes = () => ESSAI_TYPES;
+      // aide », un point qui avance. Les règles des points sont dans
+      // defi_calcul_types.js ; les marques (✓, « à revoir ») sont dans la
+      // progression (`m`, version 34) : elles suivent l'élève.
+      const aDesTypes = () => Boolean(TYPES);
       let japEcran = null; // {nom: "liste" | "montre" | "cours", module, niveau}
-      let memoireTypes = null; // {marques: {clé: {numéro: compteur}}, montres: {clé: [numéros]}}
-      function typesGardes() {
-        if (memoireTypes) return memoireTypes;
-        let lu = null;
-        try { lu = JSON.parse(storage().getItem(CLE_TYPES) || "null"); } catch (_) { lu = null; }
-        const objet = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-        memoireTypes = {marques: objet(objet(lu).marques), montres: objet(objet(lu).montres)};
-        return memoireTypes;
+      // « On te montre » : une fois par visite et par type, sauf type réussi.
+      let montresIci = {code: null, types: new Set()};
+      function dejaMontre(cle, n) {
+        if (montresIci.code !== codeSuivi) montresIci = {code: codeSuivi, types: new Set()};
+        const place = `${cle} ${n}`;
+        const vu = montresIci.types.has(place) || TYPES.marqueDe(marquesDe(cle)[n]) === "ok";
+        montresIci.types.add(place);
+        return vu;
       }
-      const marquesDe = cle => typesGardes().marques[cle] || {};
-      function garderTypes() { try { storage().setItem(CLE_TYPES, JSON.stringify(memoireTypes)); } catch (_) {} }
-      function marquerType(cle, n, marque) {
-        const g = typesGardes();
-        g.marques[cle] = Object.assign({}, g.marques[cle], {[n]: TYPES.marquer(marquesDe(cle)[n], marque)});
-        garderTypes();
+      // Les marques d'une étoile, comme defi_calcul_types.js les lit : le
+      // numéro du type, puis 1 (réussi), 2 (à revoir) ou 0.
+      function marquesDe(cle) {
+        const [id, n] = cle.split("-");
+        return Object.fromEntries(PARCOURS.marquesDe(parcours, id, Number(n)).map((marque, i) => [i + 1, marque === "ok" ? 1 : marque === "revoir" ? 2 : 0]));
+      }
+      function poserMarques(cle, marques) {
+        const [id, n] = cle.split("-");
+        const suivi = PARCOURS.appliquerMarques(parcours, {module: id, niveau: Number(n), marques}, {aujourdhui: jourCourant()});
+        if (!suivi.change) return;
+        parcours = suivi.parcours;
+        sauverParcours();
       }
       function noterTypesDeTentative(serie) {
         const cle = cleDe(serie.module, serie.niveau);
-        if (!aDesTypes(cle)) return;
-        typesGardes().marques[cle] = TYPES.marquerTentative(cle, marquesDe(cle), serie.reponses.map(r => ({axes: CORE.axesDuJeTente(cle, r.calcul), juste: r.juste})));
-        garderTypes();
+        if (serie.perimee) return;
+        const apres = TYPES.marquerTentative(cle, {}, serie.reponses.map(r => ({axes: CORE.axesDuJeTente(cle, r.calcul), juste: r.juste})));
+        poserMarques(cle, Object.fromEntries(Object.entries(apres).map(([n, c]) => [n, TYPES.marqueDe(c)])));
+      }
+      // Un type fini (« ok ») ou arrêté (« revoir ») : sa marque, puis la
+      // série remise au moteur (le jour de travail, les comptes de la séance ;
+      // tous les types réussis : la leçon est faite). `suite` : l'écran d'après,
+      // qui reçoit celui de la fin de séance quand le temps est passé.
+      function remettreType(serie, marque, suite) {
+        if (!MODE_PROF && pagePlusAncienne()) { arreterActivite(); renderBilanPageAncienne(serie); return; }
+        if (serie.perimee) { quitterSerie(); return; }
+        const cle = cleDe(serie.module, serie.niveau);
+        verserTempsActif();
+        poserMarques(cle, {[serie.type.n]: marque});
+        const marques = marquesDe(cle);
+        const tous = TYPES.typesDe(cle).every(type => TYPES.marqueDe(marques[type.n]) === "ok");
+        const suivi = PARCOURS.appliquerSerie(parcours, {
+          module: serie.module, niveau: serie.niveau, genre: "apprends", types: marque === "revoir" ? "arret" : tous ? "faits" : "encore",
+          reponses: serie.reponses.map(reponse => ({juste: reponse.juste, outil: reponse.outil})), causes: serie.causes
+        }, optionsDeBilan());
+        if (!suivi.refuse) parcours = suivi.parcours;
+        sauverParcours();
+        const fin = enSeance() && suivi.finie ? renderFinDeSeance : null;
+        const ceintures = MODE_PROF ? [] : (suivi.ceintures || []);
+        noterCeintures(ceintures);
+        if (ceintures.length) { arreterActivite(); montrerCeintures(ceintures, () => suite(fin, tous)); return; }
+        suite(fin, tous);
       }
 
       // Le haut : une seule ligne, la flèche, les onglets (ou un titre), le livre.
@@ -7620,8 +7650,6 @@
         if (leType) boutons.push(japBouton(TYPES.aDesCartes(cle, CORE.niveauDe(cle).niveau.type === "F") ? "Refaire les cartes" : "Encore 2 calculs", "secondary", () => commencerType(id, n, leType, {seul: true})));
         if (suivant) boutons.push(japBouton(debut ? "Commencer" : "Continuer", "primary", () => commencerType(id, n, suivant)));
         else boutons.push(japBouton("Je tente", "primary", () => lancerTentative(id, n)));
-        // (À l'essai seulement : recommencer comme la première fois.)
-        if (!debut) liste.append(japBouton("Essai : tout effacer", "jap-effacer", () => { memoireTypes = {marques: {}, montres: {}}; garderTypes(); ouvrirTypes(id, n); }));
         montrerJap({nom: "liste", module: id, niveau: n}, "J’apprends", liste, boutons);
         // (Un exemple long rapetisse, puis passe à la ligne.)
         liste.querySelectorAll("small").forEach(e => {
@@ -7711,7 +7739,7 @@
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la
       // fin quand tous les types ont leur ✓.
-      function ouvrirCours({fin = false, module = null, niveau = null} = {}) {
+      function ouvrirCours({fin = false, module = null, niveau = null, finDeSeance = null} = {}) {
         if (japEcran && japEcran.nom === "cours" && !fin) return;
         const enCours = state.serie && state.serie.points ? state.serie : null;
         const id = module || (enCours || japEcran).module, n = niveau || (enCours || japEcran).niveau;
@@ -7719,7 +7747,7 @@
         const retour = enCours
           ? () => { japEcran = null; state.serie = enCours; state.running = true; show("play"); reposerQuestion(enCours); }
           : () => ouvrirTypes(id, n);
-        const boutons = fin
+        const boutons = finDeSeance ? [japBouton("Continuer", "primary", finDeSeance)] : fin
           ? [japBouton("La liste", "secondary", () => ouvrirTypes(id, n)), japBouton("Je tente", "primary", () => lancerTentative(id, n))]
           : [japBouton(avant ? "La liste" : "Revenir au calcul", "primary", retour)];
         // (Le calcul en attente d'une réponse reste le même au retour.)
@@ -7840,10 +7868,18 @@
 
       function commencerType(id, n, type, {seul = false} = {}) {
         const cle = cleDe(id, n);
-        const vus = typesGardes().montres[cle] || [];
-        if (!seul && !vus.includes(type.n)) {
-          typesGardes().montres[cle] = [...vus, type.n];
-          garderTypes();
+        if (bloqueParEvaluation()) return;
+        assurerSeance();
+        marquerEtape("apprends", id, n);
+        // (La leçon ouverte compte, même quittée aussitôt : gagnée ensuite,
+        // l'étoile n'est plus « du premier coup ».)
+        if (!MODE_PROF) {
+          const faite = p => Boolean(p.modules && p.modules[id] && p.modules[id].a && p.modules[id].a[n - 1]);
+          const avant = faite(parcours);
+          parcours = PARCOURS.noterLeconCommencee(parcours, {module: id, niveau: n}, {aujourdhui: jourCourant()});
+          if (!avant && faite(parcours)) sauverParcours();
+        }
+        if (!seul && !dejaMontre(cle, type.n)) {
           montrerExemple(id, n, type, "À moi", () => montrerPaires(id, n, () => commencerType(id, n, type)));
           return;
         }
@@ -7853,10 +7889,13 @@
         const exemple = calculDExemple(cle, type);
         const parCoeur = CORE.niveauDe(cle).niveau.type === "F" || Boolean(exemple && CORE.faitDeTentative(cle, exemple));
         const reserve = new Map();
+        const casRates = new Set();
+        const rates = ratesDeTentative(id, n);
         for (let tour = 0; tour < 4 || !reserve.size; tour += 1) {
           if (tour > 40) return;
-          CORE.casDApprendre(cle, {graine: nouvelleGraine()}).forEach(c => {
+          CORE.casDApprendre(cle, {graine: nouvelleGraine(), rates}).forEach(c => {
             if (!TYPES.estDuType(type, c.axes)) return;
+            if (c.rate) casRates.add(c.cle);
             if (!reserve.has(c.cle)) { if (tour > 0 && reserve.size) return; reserve.set(c.cle, new Map()); }
             const tas = reserve.get(c.cle);
             c.calculs.forEach(calcul => { if (!tas.has(calcul.texte)) tas.set(calcul.texte, calcul); });
@@ -7868,7 +7907,7 @@
         const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
         // (Les étoiles par cœur : « Sans aide » est une pile de cartes.)
         const cartes = TYPES.aDesCartes(cle, parCoeur);
-        const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].map(([c, t]) => [c, [...t.values()]])));
+        const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].sort((a, b) => casRates.has(b[0]) - casRates.has(a[0])).map(([c, t]) => [c, [...t.values()]])));
         const cas = Object.keys(tas);
         const serie = {genre: "apprends", module: id, niveau: n, lecon: CORE.niveauDe(cle).niveau.apprends, outil: "aucun", index: 0, reponses: [], questions: [],
           type, aides, reserve: tas, dejaPoses: new Set(),
@@ -7960,17 +7999,17 @@
         const juste = serie.reponses[serie.reponses.length - 1].juste;
         state.waitingForContinue = false;
         const suite = TYPES.repondre(etat, {juste, cas: q.casCle, aideVue: Boolean(q.aideVue), reprise: Boolean(q.reprise)});
-        const cle = cleDe(serie.module, serie.niveau);
         if (suite === "fini") {
-          marquerType(cle, serie.type.n, "ok");
-          const reste = TYPES.typesDe(cle).some(type => TYPES.marqueDe(marquesDe(cle)[type.n]) !== "ok");
-          if (reste || serie.encore) ouvrirTypes(serie.module, serie.niveau, {fait: serie.type.n});
-          else ouvrirCours({fin: true, module: serie.module, niveau: serie.niveau});
+          remettreType(serie, "ok", (fin, tous) => {
+            if (tous) ouvrirCours({fin: true, module: serie.module, niveau: serie.niveau, finDeSeance: fin});
+            else if (fin) fin();
+            else ouvrirTypes(serie.module, serie.niveau, {fait: serie.type.n});
+          });
           return;
         }
         if (suite === "arret") {
-          marquerType(cle, serie.type.n, "revoir");
-          montrerExemple(serie.module, serie.niveau, serie.type, "Continuer", () => ouvrirTypes(serie.module, serie.niveau, {rate: serie.type.n}), "On regarde encore");
+          remettreType(serie, "revoir", fin => montrerExemple(serie.module, serie.niveau, serie.type, "Continuer",
+            fin || (() => ouvrirTypes(serie.module, serie.niveau, {rate: serie.type.n})), "On regarde encore"));
           return;
         }
         if (suite === "aide") {
@@ -8487,7 +8526,7 @@
         const joues = (serie.questions || []).slice(0, Math.max(0, serie.index + 1)).map(q => q.calcul.texte);
         let rates = [];
         try {
-          rates = PARCOURS.ratesDe(parcours.rates).filter(r => r.module === serie.module && r.niveau === serie.niveau && r.activite === PARCOURS.ACTIVITES.tente).map(r => r.texte);
+          rates = ratesDeTentative(serie.module, serie.niveau);
         } catch (_) { rates = []; }
         const tous = CORE.casDApprendre(cle, {graine: nouvelleGraine(), exclure: [...(lecon.textes || []), ...joues], rates});
         // (2e relecture de Codex, point 4 : J'apprends repris aux cas — les
@@ -11126,9 +11165,15 @@
         const A = PARCOURS.ACTIVITES;
         if (serie.genre === "tente") return A.tente;
         if (serie.genre === "jour") return A.retour;
-        if (serie.genre === "apprends") return (question.outil || "aucun") === "aucun" ? A.apprends : A.apprendsAide;
+        if (serie.genre === "apprends") return outilDe(serie, question) === "aucun" ? A.apprends : A.apprendsAide;
         return A.encore;
       }
+      // Les calculs ratés à « Je tente » sur une étoile (J'apprends les prend d'abord).
+      function ratesDeTentative(id, n) {
+        return PARCOURS.ratesDe(parcours.rates).filter(r => r.module === id && r.niveau === n && r.activite === PARCOURS.ACTIVITES.tente).map(r => r.texte);
+      }
+      // (J'apprends par types : un calcul sous l'onglet d'une aide a son dessin.)
+      const outilDe = (serie, question) => (serie.points && question.role === "dessin" ? "image" : question.outil || "aucun");
       function noterCalculRate(serie, question, passe) {
         const calcul = question.calcul;
         if (!calcul) return;
@@ -11187,8 +11232,8 @@
           // sais pas » compris) est gardé pour le professeur — le calcul, la
           // réponse, la bonne, l'étoile, le jour, l'activité. Rien ne change
           // pour l'élève ; le mode professeur n'enregistre rien.
-          if (!juste && !MODE_PROF && serie.genre !== "evaluation" && serie.genre !== "choix" && !serie.points) noterCalculRate(serie, question, passe);
-          serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: question.outil || "aucun"},
+          if (!juste && !MODE_PROF && serie.genre !== "evaluation" && serie.genre !== "choix") noterCalculRate(serie, question, passe);
+          serie.reponses.push(Object.assign({juste, ms, valeur, passe, calcul: question.calcul, outil: outilDe(serie, question)},
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
             Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
@@ -11445,7 +11490,6 @@
           suivi = PARCOURS.terminerCalculsDuJour(parcours, options);
         } else if (serie.genre === "tente") {
           suivi = compterTentative(serie);
-          noterTypesDeTentative(serie);
         } else {
           // Correctif F4 (point 3) : les règles de l'écran (outil à
           // manipuler, formes vues, temps passé) partent avec la série : le
@@ -11476,6 +11520,7 @@
           else if (estEntrainement(serie)) suivi.verdict = PARCOURS.verdictEntrainement(serie.reponses, serie.regles || reglesEntrainement(serie));
         }
         sauverParcours();
+        if (serie.genre === "tente") noterTypesDeTentative(serie);
         noterGagnees(suivi.evenements);
         const gagnees = MODE_PROF ? [] : (suivi.ceintures || []);
         noterCeintures(gagnees);

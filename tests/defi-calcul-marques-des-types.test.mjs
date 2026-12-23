@@ -6,8 +6,7 @@ import {dirname, join} from "node:path";
 import {createRequire} from "node:module";
 
 // Défi calcul, lot « les types de J'apprends » (23/12/2026), version 34 :
-// `m`, les types de calculs réussis ou à revoir de chaque étoile. Moteur et
-// serveur seulement : aucun écran ne s'en sert encore.
+// `m`, les types de calculs réussis ou à revoir de chaque étoile.
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = chemin => readFileSync(join(racine, chemin), "utf8");
@@ -94,4 +93,26 @@ test("le serveur connaît `m`, avec les bornes du moteur", () => {
   const applis = lire("_serveur/public/lib/applis.php");
   assert.match(applis, new RegExp(`'modules\\.\\*\\.m' => \\['liste', \\['entier', 0, ${P.MARQUES.max}\\]\\]`));
   assert.match(applis, new RegExp(`'m' => \\['entier', 0, ${P.MARQUES.max}\\],`));
+});
+
+test("J'apprends par types : la leçon est faite quand tous les types le sont ; un type arrêté compte un arrêt", () => {
+  const C = createRequire(import.meta.url)(join(racine, "outils/calcul_mental/defi_calcul_core.js"));
+  const carte = C.carte();
+  const [module, niveau] = carte.ordre[0].split("-");
+  const options = {aujourdhui: AUJ, carte};
+  const serie = (types, reponses = [{juste: true, outil: "image"}, {juste: false, outil: "aucun"}]) => ({module, niveau: Number(niveau), genre: "apprends", types, reponses, causes: {}});
+  const i = Number(niveau) - 1;
+  const encore = P.appliquerSerie(P.creerParcours(), serie("encore"), options);
+  assert.ok(!encore.refuse);
+  assert.deepEqual(encore.evenements, []);
+  assert.equal(encore.parcours.modules[module].a[i], 0);
+  assert.deepEqual(encore.verdict, {justes: 1, total: 2, reussi: false, vu: false});
+  const arret = P.appliquerSerie(encore.parcours, serie("arret"), options);
+  assert.equal(arret.evenements[0].type, "arrete");
+  assert.equal(arret.evenements[0].bloque, true);
+  assert.equal(P.appliquerSerie(arret.parcours, serie("arret"), options).evenements[0].arrets, 2);
+  const faits = P.appliquerSerie(arret.parcours, serie("faits"), options);
+  assert.equal(faits.evenements[0].type, "vu");
+  assert.equal(faits.parcours.modules[module].a[i], 1);
+  assert.equal(faits.parcours.modules[module].b[i], 0, "l'étoile n'est pas gagnée");
 });

@@ -36,7 +36,7 @@ test("le format : version 14 (15 au lot « la 6e complète »), la version 13 se
   assert.deepEqual(Object.keys(P.creerParcours()), ["version", "epoque", "prenom", "modules", "seance", "seances", "journal", "jours", "ceintures", "paliers", "quarts", "rates", "gestes", "carnet", "points"]) /* (lot « Je fais le point » : `points`) */ /* (lot « journal des étoiles » : `gestes`) */; // (lot V3 : `rates`)
   const p = P.normaliserParcours(V13.temoins["trois-semaines"].parcours, {aujourdhui: V13.temoins["trois-semaines"].vu.jour});
   // (Lot « deux appareils » : `w`.)
-  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "g", "pe", "q", "r", "s", "vu", "w", "x"]));
+  Object.values(p.modules).forEach(l => assert.deepEqual(Object.keys(l).sort(), ["a", "ar", "b", "c", "d", "e", "g", "m", "pe", "q", "r", "s", "vu", "w", "x"]));
 });
 
 for (const [nom, t] of Object.entries(V13.temoins)) {

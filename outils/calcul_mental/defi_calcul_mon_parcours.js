@@ -3843,6 +3843,12 @@
     return {parcours: copie, change: true};
   }
 
+  function suivreTypes(reponses, types, reprise) {
+    const faits = types === "faits";
+    const arrete = types === "arret";
+    return {justes: reponses.filter(r => r.juste).length, total: reponses.length, reussi: faits, vu: faits, arrete, bloque: arrete, reprise};
+  }
+
   function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
@@ -3865,7 +3871,11 @@
     // fois, avec elles. (Lot correctif du 29/11 : `toutesFormesVues` n'est
     // plus lu.)
     const depart = apprends ? repriseDe(ligne, n - 1) : 0;
-    const suivi = suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
+    // (J'apprends par types, 23/12/2026 : la page dit où en est l'étoile —
+    // `types` : "faits" (tous réussis, la leçon est faite), "arret" (un type
+    // arrêté, à revoir) ou "encore".)
+    const suivi = apprends && serie.types ? suivreTypes(reponses, serie.types, depart)
+      : suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
       manip: serie.manip !== false, tempsFini: serie.tempsFini === true, cas: serie.cas, toursAvant: serie.toursAvant});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi, vu: Boolean(suivi.vu)};
     ajouterCauses(ligne, serie.causes, id);

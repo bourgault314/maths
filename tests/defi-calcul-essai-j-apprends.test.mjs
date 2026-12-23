@@ -104,7 +104,7 @@ test("les marques ne font que monter", () => {
   assert.deepEqual(apres, {1: 1, 3: 2, 4: 1});
 });
 
-test("sans l'adresse d'essai, la page ne change pas", () => {
+test("l'étoile d'essai ne s'ouvre que sur la page d'essai", () => {
   const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /const ESSAI_TYPES = Boolean\(TYPES\) && \(REQUETE\.get\("essai-types"\) === "1" \|\| window\.MATHSGO_ESSAI_TYPES === true\);/);
+  assert.match(page, /const ESSAI_TYPES = Boolean\(TYPES\) && window\.MATHSGO_ESSAI_TYPES === true;/);
 });
