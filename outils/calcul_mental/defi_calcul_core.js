@@ -22521,7 +22521,8 @@
     // (Le nombre du bas est la réponse : ses cases restent vides, et se
     // remplissent à la dernière ligne — relecture du 23/12/2026.)
     if (image.outil === "tableau-fleches" && image.cherche === "bas") {
-      return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => pxImage(calcul, {inconnue: true, remplir: k === n - 1 ? "bas" : ""})), fin]), revele: fin};
+      const ecrit = pxImage(calcul, {fini: true});
+      return {dessins: Object.freeze([...Array.from({length: n}, (_, k) => pxImage(calcul, {inconnue: true, remplir: k === n - 1 ? "bas" : ""})), ecrit]), revele: ecrit};
     }
     // (Le tableau à flèches masqué écrit un chiffre par case : la réponse
     // donnée garde ce tableau-là, à la même taille.)
