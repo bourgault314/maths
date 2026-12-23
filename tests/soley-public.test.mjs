@@ -331,7 +331,7 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
      forêt 10 · volcan 7 · soleils 8 · marché 6 · tunnels 8 · Mafate 7 */
   /* 17/12/2026 : les niveaux `defi` sortent du seuil — forêt 10 → 8 comptés (volcan à 5),
      tunnels 8 → 7 comptés (Mafate à 5, inchangé) */
-  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 6, 5, 5]);
+  assert.deepEqual([...r.seuils], [0, 7, 6, 6, 5, 5, 5, 5, 5]);
   assert.equal(r.parOk, true);
   assert.deepEqual([...r.avant], [true, false, false, false, false, false, false, false, false]);
   assert.equal(r.canneA5, false);
@@ -443,7 +443,7 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
     { ...course, missingLevels: [...course.missingLevels] },
     /* 63 cartes et 106 lignes depuis la refonte du volcan (23/12), 59 et 95 depuis celle de la forêt, 57 et 89 depuis celle des pitons. Avant : 55 cartes ; 82 lignes depuis le 23/12 (« Le grand marché » écrit 1 ÷ 2 = 1/2), 81 depuis le lot pitons-1 : « Le sentier des écritures »
        (2 lignes) et « La crête des passes » (3 lignes) entrent au coup de pouce. */
-    { cards: 76, lines: 145, missingLevels: [], rendered: true }
+    { cards: 76, lines: 146, missingLevels: [], rendered: true }
   );
   const additions = vm.runInContext(`({
     prisme: CALC["Il manque un prisme"],
@@ -453,7 +453,7 @@ test("le cours illustré couvre les nouveaux partages et les pièces scellées",
   })`, context);
   assert.deepEqual([...additions.prisme], ["1/2 + 1/4 = 2/4 + 1/4 = 3/4", "3/4 ÷ 3 = 1/4"]);
   assert.deepEqual([...additions.seizieme], ["1/8 ÷ 2 = 1/16", "1/8 + 1/16 = 2/16 + 1/16 = 3/16"]);
-  assert.deepEqual([...additions.cirque], ["1/2 + 1/12 = 6/12 + 1/12 = 7/12", "1/4 + 1/12 + 1/12 = 3/12 + 2/12 = 5/12"]);
+  assert.deepEqual([...additions.cirque], ["1/2 + 1/12 = 6/12 + 1/12 = 7/12", "1/12 + 1/12 = 2/12 = 1/6", "1/4 + 1/6 = 3/12 + 2/12 = 5/12"]);
   assert.deepEqual([...additions.quatre], ["1 ÷ 2 = 1/2", "1/2 ÷ 2 = 1/4"]);
   assert.match(html, /id="hintov" role="dialog" aria-modal="true"/);
   assert.match(js.engine, /class="frac"/);
@@ -964,8 +964,13 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
   const context = createGameContext();
   const mesures = vm.runInContext(`(() => {
     const out = {};
-    Object.keys(COURS).filter(id => COURS[id].scene && COURS[id].scene.parts).forEach(id => {
-      const html = construireCours(id);
+    /* une scène « parts » seule, ou plusieurs images dont des bandes (« Comparer deux
+       parts », 23/12/2026) : chaque image est mesurée à part, « id#2 » pour la deuxième */
+    Object.keys(COURS).filter(id => COURS[id].scene).flatMap(id => {
+      const sc = COURS[id].scene;
+      return (sc.images || [sc]).map((im, k) => [k ? id + "#" + (k + 1) : id, im]).filter(([, im]) => im.parts);
+    }).forEach(([id, im]) => {
+      const html = sceneParts(im, () => 0).svg;
       /* les parts pâles (opacity=".2") ne sont pas peintes ; on somme les autres */
       const rects = [...html.matchAll(/<rect class="bande" x="([\\d.]+)" y="(\\d+)" width="([\\d.]+)"[^>]*?>/g)]
         .map(m => ({ y: +m[2], w: +m[3], pale: /opacity="\\.2"/.test(m[0]) }));
@@ -977,14 +982,14 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
         parts: lignes.map(v => v.length),
         totales: lignes.map(v => v.reduce((s, r) => s + r.w, 0)),
         peintes: lignes.map(v => v.filter(r => !r.pale).reduce((s, r) => s + r.w, 0)),
-        annonces: COURS[id].scene.parts.map(p => p.f[1])
+        annonces: im.parts.map(p => p.f[1])
       };
     });
     return out;
   })()`, context);
 
   const ids = Object.keys(mesures);
-  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "loupe"],
+  assert.deepEqual(ids, ["equivalence", "ecritures", "comparaison", "comparaison#2", "loupe"],
     "les cours à scène `parts` connus ; en ajouter un ici est volontaire");
 
   for (const [id, m] of Object.entries(mesures)) {
@@ -1031,6 +1036,10 @@ test("les cours en bandes démontrent vraiment ce qu'ils affirment", () => {
     `comparaison : les longueurs peintes doivent DÉCROÎTRE strictement — ${cp.peintes}`);
   assert.ok(cp.parts.every((n, i) => i === 0 || n > cp.parts[i - 1]),
     `comparaison : le dénominateur doit monter — ${cp.parts}`);
+  /* la deuxième image compare 2/4 et 2/5 : le même nombre en haut, des parts plus courtes */
+  const cd = mesures["comparaison#2"];
+  assert.deepEqual([...cd.parts], [4, 5], "comparaison : des quarts puis des cinquièmes");
+  assert.ok(cd.peintes[1] < cd.peintes[0] - 0.5, `comparaison : 2/5 est plus court que 2/4 — ${cd.peintes}`);
 });
 
 test("la miniature Solèy respecte le format du catalogue", () => {
