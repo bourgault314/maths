@@ -183,6 +183,12 @@ async function demarrer() {
     assert.doesNotMatch(await ailleurs.innerText("body"), /Tikaf|piège/);
     await ailleurs.context().close();
 
+    // Le retour de l'atelier : sous l'eau, puis « Revenir à la surface » rend la carte.
+    await page.click(".elretour:visible");
+    await page.waitForSelector("#eaux.active", {timeout: 15000});
+    await page.click("#remonter");
+    assert.equal(await page.locator("#home.active").count(), 1);
+
     // 5. Le serveur ne répond pas.
     page = await fenetre("muet", {muet: true, depart: visiteur, donnees: {save, niveaux: plateau([6, 0])}});
     await page.goto(SITE + "soley.html");

@@ -22,8 +22,10 @@ var NiveauxEleves = (function(){
   var DELAI_MS = 10000;
   /* Dans l'onglet seulement : ce que l'atelier doit savoir de l'élève (sa case,
      les mondes qu'il a réussis) et le niveau qu'il veut proposer. */
-  var CLE_ELEVE = 'soley-atelier-eleve', CLE_ENVOI = 'soley-niveau-a-proposer', CLE_CODE = 'mathsgo-suivi-code', CLE_JOUE = 'soley-niveau-joue';
-  var PAR_PAGE = 24;
+  var CLE_ELEVE = 'soley-atelier-eleve', CLE_ENVOI = 'soley-niveau-a-proposer', CLE_CODE = 'mathsgo-suivi-code', CLE_JOUE = 'soley-niveau-joue', CLE_RETOUR = 'soley-sous-leau';
+  /* Sur l'appareil : les niveaux réussis par un visiteur sans code (avec un code, c'est le
+     serveur qui le sait) et, par élève, les essais de SES niveaux qu'il a déjà vus. */
+  var CLE_FAITS = 'soley-niveaux-eleves-faits', CLE_VUS = 'soley-mes-niveaux-vus';
   var PANNE = 'Le serveur ne répond pas. Réessaie dans un instant.';
 
   function onglet(){ try { return window.sessionStorage; } catch (e) { return null; } }
@@ -108,7 +110,7 @@ var NiveauxEleves = (function(){
 
   /* ---------- Côté jeu : la page sous l'eau ---------- */
   var charger = function(){}, lecture = 0;
-  var coin = null, code = '', niveaux = [], miens = null, places = null, montres = PAR_PAGE, message = null, enCours = false;
+  var coin = null, code = '', niveaux = [], miens = null, places = null, page = 0, message = null, enCours = false;
 
   function el(balise, classe, texte){
     var n = document.createElement(balise);
@@ -123,6 +125,24 @@ var NiveauxEleves = (function(){
   }
   function image(n){ var s = el('span', 'dessin'); s.innerHTML = dessin(n.dessin); return s; }
 
+  function garde(cle){ try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { return null; } }
+  function garder(cle, valeur){ try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) {} }
+  /* L'atelier l'appelle quand un niveau de la liste vient d'être gagné. */
+  function marquer(c){
+    var f = garde(CLE_FAITS); f = Array.isArray(f) ? f : [];
+    if (typeof c === 'string' && f.indexOf(c) < 0) garder(CLE_FAITS, f.concat(c).slice(-300));
+  }
+  function reussi(n){
+    if (code) return n.fait === true;
+    var f = garde(CLE_FAITS);
+    return Array.isArray(f) && f.indexOf(n.code) >= 0;
+  }
+  function nombre(x){ return Number.isInteger(x) && x > 0 ? x : 0; }
+  function maCase(){ var e = lire(CLE_ELEVE); return e && e.case || ''; }
+  function vus(){ var v = garde(CLE_VUS); v = v && typeof v === 'object' && v[maCase()]; return v && typeof v === 'object' ? v : {}; }
+  /* les essais arrivés sur ses niveaux depuis sa dernière visite de « Mes niveaux » */
+  function nouveaux(n){ return Math.max(0, nombre(n.essais) - nombre(vus()[n.id])); }
+
   /* Une bulle : le dessin, le titre, un mot dessous ; elle ouvre le niveau dans l'atelier. */
   function bulle(n, classe, mot){
     var a = el('a', 'niveau');
@@ -131,10 +151,93 @@ var NiveauxEleves = (function(){
     if (mot) a.append(el('small', classe, mot));
     return a;
   }
-  function carte(n){ return bulle(n, '', typeof n.auteur === 'string' && n.auteur ? 'de ' + n.auteur : ''); }
+  function carte(n){
+    var fait = reussi(n), a = bulle(n, '', n.mien === true ? 'ton niveau' : typeof n.auteur === 'string' && n.auteur ? 'de ' + n.auteur : '');
+    if (fait && n.mien !== true){ a.classList.add('fait'); a.firstChild.append(coche()); a.append(el('span', 'lu', ', réussi')); }
+    return a;
+  }
+  function coche(){ var c = el('i', 'coche', '✓'); c.setAttribute('aria-hidden', 'true'); return c; }
+
+  /* ---------- Les écrans que l'on balaye (Gwenael, 23/12/2026 : « comme sur un iPhone ») ----------
+     Le défilement est celui du navigateur (scroll-snap) : le doigt marche tout seul. Le bout des
+     bulles voisines dépasse au bord, les points disent où l'on est, les flèches servent à la
+     souris et au clavier. Les niveaux à essayer passent devant les niveaux réussis. */
+  var large = typeof matchMedia === 'function' ? matchMedia('(min-width:700px)') : null;
+  var piste = null;
+  /* deux rangées : bulles, sous-marin et bouton tiennent ensemble sur un téléphone */
+  function parEcran(){ return large && large.matches ? 12 : 6; }
+  function dessinerPages(liste){
+    var aFaire = [], faits = [], autres = 0;
+    niveaux.forEach(function(n){ var f = n.mien !== true && reussi(n); (f ? faits : aFaire).push(n); if (n.mien !== true) autres += 1; });
+    var tous = aFaire.concat(faits), k = parEcran(), nb = Math.ceil(tous.length / k);
+    page = Math.max(0, Math.min(page, nb - 1));
+    if (faits.length) liste.append(el('p', 'compte', faits.length === autres ? 'Bravo, tu les as tous réussis !' : '✓ ' + faits.length + (faits.length > 1 ? ' réussis' : ' réussi') + ' sur ' + autres));
+    var pages = el('div', 'pages');
+    for (var i = 0; i < nb; i += 1){
+      var r = el('div', 'rangee');
+      tous.slice(i * k, i * k + k).forEach(function(n){ r.append(carte(n)); });
+      pages.append(r);
+    }
+    piste = pages;
+    if (nb < 2){ pages.classList.add('seule'); liste.append(pages); return; }
+    var barre = el('div', 'barre'), points = el('span', 'points'), moins = fleche(-1), plus = fleche(1);
+    points.setAttribute('role', 'status');
+    barre.append(moins, points, plus);
+    var montrer = function(){
+      points.replaceChildren(el('span', 'lu', 'Écran ' + (page + 1) + ' sur ' + nb));
+      /* au-delà de dix écrans, des points ne se comptent plus */
+      if (nb > 10) { var c = el('b', '', (page + 1) + ' / ' + nb); c.setAttribute('aria-hidden', 'true'); points.append(c); }
+      else for (var j = 0; j < nb; j += 1) points.append(el('i', j === page ? 'ici' : ''));
+      moins.disabled = page === 0; plus.disabled = page === nb - 1;
+    };
+    var attente = 0;
+    pages.addEventListener('scroll', function(){
+      if (attente) return;
+      attente = requestAnimationFrame(function(){
+        attente = 0;
+        if (!pages.clientWidth) return;
+        var p = Math.max(0, Math.min(nb - 1, Math.round(pages.scrollLeft / pas(pages))));
+        if (p !== page){ page = p; montrer(); }
+      });
+    }, { passive: true });
+    montrer();
+    liste.append(barre, pages);
+    replacer();
+  }
+  function pas(pages){ var p = pages.children; return p.length > 1 ? p[1].offsetLeft - p[0].offsetLeft : pages.clientWidth; }
+  function replacer(){ if (piste && piste.isConnected && piste.clientWidth) piste.scrollLeft = page * pas(piste); }
+  function fleche(sens){
+    var b = el('button', 'fleche ' + (sens < 0 ? 'avant' : 'apres'));
+    b.type = 'button';
+    b.setAttribute('aria-label', sens < 0 ? 'Niveaux précédents' : 'Niveaux suivants');
+    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (sens < 0 ? 'M15 5L8 12L15 19' : 'M9 5L16 12L9 19') + '" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.addEventListener('click', function(){
+      piste.scrollTo({ left: (page + sens) * pas(piste), behavior: mouvementPermis() ? 'smooth' : 'auto' });
+    });
+    return b;
+  }
+  /* La page sous l'eau montre un onglet. À la plongée, les bulles glissent un peu : l'élève
+     voit qu'il y en a d'autres à côté. */
+  function vue(o, plongee){
+    if (o === 'miens'){
+      if (!code || !miens) return;
+      var v = garde(CLE_VUS), moi = {};
+      v = v && typeof v === 'object' ? v : {};
+      miens.forEach(function(n){ if (nombre(n.essais)) moi[n.id] = n.essais; });
+      if (JSON.stringify(v[maCase()] || {}) !== JSON.stringify(moi)){ v[maCase()] = moi; garder(CLE_VUS, v); }
+      return;
+    }
+    replacer();
+    if (plongee && piste && piste.children.length > 1 && piste.animate)
+      Array.prototype.forEach.call(piste.children, function(r){
+        r.animate([{ transform: 'none' }, { transform: 'translateX(-54px)' }, { transform: 'none' }], { duration: 1100, delay: 1500, easing: 'ease-in-out' });
+      });
+  }
   var ETATS = { attente: ['Ton prof va le regarder', 'attend'], classe: ['✓ Accepté', 'oui'], refuse: ['Pas retenu : change-le et renvoie-le', 'non'] };
   function mienne(n){
-    var e = ETATS[n.etat] || ETATS.attente, boite = el('div', 'place');
+    var e = ETATS[n.etat] || ETATS.attente, boite = el('div', 'place'), essais = nombre(n.essais), neufs = nouveaux(n);
+    if (n.etat === 'classe' && essais) e = [essais + (essais > 1 ? ' élèves l’ont essayé, ' : ' élève l’a essayé, ') +
+      (nombre(n.reussites) ? n.reussites + (n.reussites > 1 ? ' ont réussi' : ' a réussi') : 'personne n’a réussi'), 'oui'];
     var retirer = el('button', 'retirer', '✕');
     retirer.type = 'button';
     retirer.setAttribute('aria-label', 'Enlever « ' + n.titre + ' »');
@@ -143,6 +246,7 @@ var NiveauxEleves = (function(){
       agir({ action: 'enlever', id: n.id, code: code }, null);
     });
     boite.append(bulle(n, e[1], e[0]), retirer);
+    if (neufs) boite.append(el('span', 'plus', '+' + neufs));
     return boite;
   }
   function bouton(texte, action){
@@ -157,15 +261,7 @@ var NiveauxEleves = (function(){
     var liste = coin.querySelector('.liste'), boite = coin.querySelector('.miens');
     liste.replaceChildren(); boite.replaceChildren();
     if (niveaux.length){
-      var rangee = el('div', 'rangee');
-      niveaux.slice(0, montres).forEach(function(n){ rangee.append(carte(n)); });
-      liste.append(rangee);
-      if (niveaux.length > montres) liste.append(bouton('Voir la suite', function(){
-        var avant = montres;
-        montres += PAR_PAGE; dessiner();
-        var suite = coin.querySelectorAll('.liste .niveau')[avant];
-        if (suite) suite.focus({ preventScroll: true });
-      }));
+      dessinerPages(liste);
     } else liste.append(el('p', 'vide', 'Aucun niveau d’élève pour l’instant.'));
     if (message){
       var m = el('p', 'message ' + (message.ok ? 'oui' : 'non'), message.texte);
@@ -183,7 +279,7 @@ var NiveauxEleves = (function(){
     majCoin();
   }
   /* Le médaillon et les onglets : « Mes niveaux » seulement sous un code. */
-  function majCoin(){ if (coin) SousMarin.maj(niveaux.length, Boolean(code)); }
+  function majCoin(){ if (coin) SousMarin.maj(niveaux.length, Boolean(code), code && miens ? miens.reduce(function(s, n){ return s + nouveaux(n); }, 0) : 0); }
 
   function rangerMiens(r){
     if (r.code === 200 && r.json.ok){ miens = propres(r.json.niveaux); places = Number.isInteger(r.json.places) ? r.json.places : null; return true; }
@@ -213,6 +309,7 @@ var NiveauxEleves = (function(){
   function proposer(){
     var envoi = lire(CLE_ENVOI), moi = lire(CLE_ELEVE);
     if (enCours || !envoi) return;
+    ecrire(CLE_RETOUR, null);   /* l'envoi ouvre déjà « Mes niveaux », sous l'eau */
     if (!code || !moi || envoi.case !== moi.case){ ecrire(CLE_ENVOI, null); return; }
     message = { ok: true, texte: 'Ton niveau part…' };
     dessiner();
@@ -223,6 +320,14 @@ var NiveauxEleves = (function(){
     });
   }
 
+  /* Parti jouer ou créer depuis le monde sous-marin, l'élève y revient ; la carte, elle,
+     l'attend là où il l'avait laissée. */
+  function replonger(){
+    var oui = lire(CLE_RETOUR);
+    ecrire(CLE_RETOUR, null);
+    if (oui && /soley-atelier-eleve/.test(document.referrer)) SousMarin.ouvrir('liste');
+  }
+
   /* `options` : { suivi : l'habillage du suivi (ou null), mondes() : les mondes réussis } */
   function lancer(options){
     /* le monde sous-marin est toujours ouvert ; en mode classe (le professeur projette),
@@ -231,10 +336,13 @@ var NiveauxEleves = (function(){
     if (!coin) return;
     document.addEventListener('click', function(ev){
       var a = ev.target.closest && ev.target.closest('a[href*="#n="]');
+      if (ev.target.closest && ev.target.closest('#homecoin a')) ecrire(CLE_RETOUR, 1);
       var n = a && niveaux.filter(function(x){ return a.href.split('#n=')[1] === x.code; })[0];
       if (n) retenir(n);
     }, true);
     dessiner();
+    if (large && large.addEventListener) large.addEventListener('change', function(){ page = 0; dessiner(); });
+    window.addEventListener('resize', replacer);
     if (typeof modeClasse !== 'undefined' && modeClasse) return;
     var suivi = options.suivi;
     charger = function(){
@@ -247,14 +355,14 @@ var NiveauxEleves = (function(){
         dessiner();
       });
     };
-    if (!suivi || !suivi.eleve()){ charger(); return; }
+    if (!suivi || !suivi.eleve()){ charger(); replonger(); return; }
     suivi.apresEntree(function(){
       code = suivi.client.codeSuivi;
       var P = suivi.moteur;
       ecrire(CLE_ELEVE, { case: P.empreinteCode(code, P.selAppareil(window.localStorage)), mondes: options.mondes() });
       charger();
       if (lire(CLE_ENVOI)) proposer();
-      else lireMiens();
+      else { lireMiens(); replonger(); }
     });
   }
   /* L'accueil se redessine : les mondes réussis ont pu changer, l'élève a pu partir. */
@@ -270,5 +378,5 @@ var NiveauxEleves = (function(){
     majCoin();
   }
 
-  return { nomsDuNiveau: nomsDuNiveau, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
+  return { marquer: marquer, vue: vue, nomsDuNiveau: nomsDuNiveau, dessin: dessin, eleve: eleve, peutProposer: peutProposer, confier: confier, envoyerSansCode: envoyerSansCode, lancer: lancer, maj: maj };
 })();

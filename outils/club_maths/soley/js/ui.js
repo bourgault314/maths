@@ -218,7 +218,7 @@ function decorMontee(){
   const mel=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
   /* où passe le sentier à la hauteur y (repère du décor) : la même Catmull-Rom que
      `morceauxSentier`, pour ouvrir un chemin de cannes ou un tunnel exactement dessous */
-  const PS=[[250,CARTE.H-30-CIEL]].concat(WORLDS.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
+  const PS=[[250,CARTE.H+30-CIEL]].concat(WORLDS.map((w,i)=>[xMonde(i),yMonde(i)-CIEL]));
   const sentier=y=>{
     let k=1;while(k<PS.length-1&&PS[k+1][1]>y)k++;
     if(y>PS[1][1])k=0;
@@ -1574,7 +1574,7 @@ function decorMontee(){
 /* le sentier : une Catmull-Rom qui passe par chaque médaillon, coupée en morceaux
    (un par étape) pour peindre en or la partie déjà parcourue */
 function morceauxSentier(){
-  const P=[[250,CARTE.H-30]];
+  const P=[[250,CARTE.H+30]];   /* il descend jusqu'au médaillon sous-marin, posé juste sous la carte */
   WORLDS.forEach((w,i)=>P.push([xMonde(i),yMonde(i)]));   /* le sentier s'arrête à Mafate : au-dessus, il n'y a plus que le ciel */
   const m=[];
   for(let k=0;k<P.length-1;k++){
