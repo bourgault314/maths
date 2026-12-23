@@ -5916,6 +5916,8 @@
   const duJournal = (texte, etoile) => (LETTRES_QUI_CHANGENT.has(etoile)
     ? texte.replace(/(?<![\p{L}’'])[abn](?![\p{L}’'])/gu, l => Object.keys(LETTRES_RONDES).find(k => LETTRES_RONDES[k] === l)) : texte)
     .replace(/^à la (centaine|dizaine)/, "À la $1").replace(/^au dixième/, "Au dixième").replace(/^commun(?= de )/, "Le plus grand diviseur commun");
+  // (Les espaces d'une factorisation gardée serrée.)
+  const espacer = (texte, etoile) => (etoile === "L2-9" && !/[ \u00a0]/.test(texte) ? texte.replace(/([^(=+−×])([+−×=])/gu, "$1 $2 ").replace(/([^(\s])□/gu, "$1 □") : texte);
   const LETTRE = /[A-Za-zÀ-ÖØ-öø-ÿœŒ’']/;
 
   // Un petit problème (« Choisir l'opération ») : son énoncé est trop long
@@ -6055,12 +6057,17 @@
     // (Lot « la première », partie C : le produit scalaire, « ‖u⃗‖ = 4, ‖v⃗‖
     // = 5, (u⃗, v⃗) = π/3 : u⃗ · v⃗ = □ », se garde sans aucune espace ; lui
     // seul — un autre calcul trop long reste gardé sans texte, comme avant.)
+    const avecX = t => t.replace(/𝑦|(?<![\p{L}’'])[an](?![\p{L}’'])/gu, "𝑥");
     const colle = serre.replace(/[ \u00a0\u202f]/g, "");
     const calcul = emballer(enMorceaux(texte), RATES.calcul) || (court && emballer(enMorceaux(court), RATES.calcul)) || emballer(enMorceaux(serre), RATES.calcul)
       || (/[‖·]/u.test(texte) && emballer(enMorceaux(colle), RATES.calcul))
+      // (L2-9 : « (𝑥 + 3)(𝑥 + 4) + (𝑥 + 3)(𝑥 + 1) = (𝑥 + 3)(□𝑥 □) » se garde
+      // sans espaces ; elles reviennent à la lecture.)
+      || (`${module}-${n}` === "L2-9" && emballer(enMorceaux(colle), RATES.calcul))
       // (La lettre qui change : « 6/𝑦 − 2/(𝑦 + 2) = … » prend plus de place
       // qu'avec 𝑥 ; trop long, le calcul se garde avec 𝑥 plutôt que sans texte.)
-      || (LETTRES_QUI_CHANGENT.has(`${module}-${n}`) && !/[𝑥b]/u.test(texte) && emballer(enMorceaux(texte.replace(/𝑦|(?<![\p{L}’'])[an](?![\p{L}’'])/gu, "𝑥")), RATES.calcul)) || listeDe(RATES.calcul);
+      || (LETTRES_QUI_CHANGENT.has(`${module}-${n}`) && !/[𝑥b]/u.test(texte) && (emballer(enMorceaux(avecX(texte)), RATES.calcul)
+        || (`${module}-${n}` === "L2-9" && emballer(enMorceaux(avecX(colle)), RATES.calcul)))) || listeDe(RATES.calcul);
     const donnee = emballer(enMorceaux(reponseTapee(ecrit)), RATES.reponse);
     const bonne = emballer(enMorceaux(String(attendue == null ? "" : attendue)), RATES.reponse) || listeDe(RATES.reponse);
     if (!donnee) return null;
@@ -6232,7 +6239,7 @@
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
       const garde = duJournal(ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))), `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
-      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : /^H\d+;/.test(garde) ? duNoyau("dureeEntiere", garde) || "" : garde;
+      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : /^H\d+;/.test(garde) ? duNoyau("dureeEntiere", garde) || "" : espacer(garde, `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
       return {
         module: CODES[Math.floor(r[RATES.etoile] / 100)],
         niveau: r[RATES.etoile] % 100,

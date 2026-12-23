@@ -73,11 +73,12 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
     const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: /^O/.test(calcul.module) && calcul.choix ? "3" : "7", // (un choix parmi quatre : 1 à 4)
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
     const [lu] = P.ratesDe(p.rates);
-    // (Lot 3e-B : le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 +
-    // 1) = (𝑥 + 5)(□𝑥 □) », a plus de 39 morceaux : il est gardé sans son
-    // texte, comme prévu — l'étoile, la réponse donnée et la bonne restent.)
+    // (Le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 + 1) = (𝑥 + 5)(□𝑥 □) »,
+    // se garde sans espaces et se relit avec — relecture de la version 35 ; avant,
+    // l'énoncé se perdait. Encore trop long : avec 𝑥 à la place de sa lettre.)
     if (calcul.module === "L2" && calcul.forme === "fa-apparent") {
-      if (!lu || lu.texte !== "" || lu.attendue !== CORE.ecrireReponse(calcul, calcul.reponse)) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+      const commeX = t => String(t).replace(/[\u00a0\u202f]/g, " ").replace(/[𝑎𝑦𝑛]/gu, "𝑥");
+      if (!lu || commeX(lu.texte) !== commeX(calcul.texte) || commeX(lu.attendue) !== commeX(CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
     // (Lot « la seconde » : « Une formule, une inconnue » dépasse 39 morceaux — le journal garde la

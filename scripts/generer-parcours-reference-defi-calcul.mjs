@@ -299,7 +299,8 @@ export function majorantParChamp() {
     const fois = valeur => Array.from({length: PARCOURS.NIVEAUX[id]}, () => valeur);
     p.modules[id] = {vu: date, b: fois(S.revision.boites), e: fois(date), a: fois(1), x: fois(xMax), r: fois(S.tente.essais), q: fois(date),
       pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX), m: fois(PARCOURS.MARQUES.max),
-      c: Object.fromEntries(Array.from({length: S.causes}, (_, i) => [String(99 - i), S.compteur]))};
+      // (D14 et L2 gardent plus de causes que les autres : SEUILS.causesPar.)
+      c: Object.fromEntries(Array.from({length: Math.max(S.causes, S.causesPar[id] || 0)}, (_, i) => [String(99 - i), S.compteur]))};
   });
   p.ceintures = Array.from({length: S.ceintures.nombre}, () => date);
   p.paliers = Array.from({length: S.ceintures.nombre}, () => date);

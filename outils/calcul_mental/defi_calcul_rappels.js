@@ -2778,9 +2778,9 @@ const AJUSTER = {
     return m[2] === m[4] ? p : "Plus on coupe, plus les parts sont petites."; },
   "N1-6": (t, p) => { const m = t.match(/(\d+)\/(\d+) □ (\d+)\/(\d+)/); if (!m) return p;
     const grand = Math.max(+m[2], +m[4]), petit = Math.min(+m[2], +m[4]);
-    return grand % petit === 0 && m[1] * m[4] !== m[2] * m[3] ? `1 ${fs(petit)}, c’est ${H.pl(grand / petit, fs(grand), fp(grand))}.` : m[1] === m[3] ? "Autant de parts : je regarde lesquelles sont les plus grandes." : p; },
+    return grand % petit === 0 && m[1] * m[4] !== m[2] * m[3] ? `Je coupe chaque ${fs(petit)} pour avoir des ${fp(grand)}.` : m[1] === m[3] ? "Autant de parts : je regarde lesquelles sont les plus grandes." : p; },
   "N1-8": t => { const d = /1\/2/.test(t) ? Math.max(...[...t.matchAll(/\/(\d+)/g)].map(m => +m[1])) : +(/\/(\d+)/.exec(t) || [])[1];
-    return !d ? null : /1\/2/.test(t) ? `La moitié de ${d}, c’est ${d / 2} : 1/2 = ${d / 2}/${d}.` : `${d} ${partsDe(d)}, c’est 1.`; },
+    return !d ? null : /1\/2/.test(t) ? "1/2, c’est la moitié des parts." : "1 entier, c’est toutes les parts."; },
   "N2-3": t => `J’arrondis ${/÷/.test(t) ? fmt(lireNombres(t)[0]) : "chaque nombre"} à la ${/dizaine/.test(t) ? "dizaine" : "centaine"}, puis je calcule.`,
   "N2-4": (t, p) => (/dixième/.test(t) ? "Je garde les dixièmes, puis je prends le dixième d’après." : p),
   "E4-1": (t, p) => { let m;

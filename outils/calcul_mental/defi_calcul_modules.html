@@ -8261,7 +8261,7 @@
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         // (« 18, c'est le produit. La somme est le résultat… » : le mot confondu.)
-        const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponse(state.answer) : NaN) : "";
+        const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponseDe(calcul, state.answer) : NaN) : "";
         return lier(erreur === "sans aide" ? `Pas encore. ${confondu ? `${confondu} ` : ""}${phrase || "Cherche avec l’aide."}` : phrase);
       }
       // Toucher un onglet : le même calcul, présenté autrement.

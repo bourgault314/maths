@@ -11477,11 +11477,13 @@
       }
       paires.forEach(([i, vu]) => {
         const lu = nombreDe(String(vu).replace(/\u00a0/g, " "));
-        if (!marques.has(i) && lu && Math.abs(Math.abs(lu.n) - Math.abs(m.valeur)) < 1e-9 && !/^[\d,]/.test(lu.suite) && lu.suite.length <= 3) vus.push({i, exact: Math.abs(lu.n - m.valeur) < 1e-9, suite: lu.suite});
+        if (!marques.has(i) && lu && Math.abs(Math.abs(lu.n) - Math.abs(m.valeur)) < 1e-9 && !/^[\d,]/.test(lu.suite) && lu.suite.length <= 3) vus.push({i, exact: Math.abs(lu.n - m.valeur) < 1e-9, suite: lu.suite,
+          // (« 5𝑦² − 6𝑦 = 𝑦(5𝑦 − □) » : le tableau écrit « −6 », l'élève tape 6.)
+          avant: m.case === "seul" && m.valeur > 0 && lu.n < 0 ? "−" : ""});
       });
       // (« 1 ÷ 10³ = 10^? » : le « ? » qui vaut −3, pas celui qui vaut 3.)
       const justes = vus.some(v => v.exact) ? vus.filter(v => v.exact) : vus;
-      justes.forEach(v => marques.set(v.i, {case: m.case, suite: v.suite}));
+      justes.forEach(v => marques.set(v.i, {case: m.case, suite: v.suite, avant: v.avant}));
     });
     if (!marques.size) return svg;
     let fin = "";
@@ -11496,8 +11498,9 @@
       }
       const attrs = f[2].replace(/\sclass="[^"]*"/, "");
       const suite = mq.suite ? ` data-suite="${mq.suite.replace(/"/g, "&quot;")}"` : "";
+      const avant = mq.avant ? ` data-avant="${mq.avant}"` : "";
       const vide = caseVide[i] ? "" : f[3].trim() === "□" ? "□" : "?";
-      fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="${vide}"${suite}${attrs}>${vide}</${f[1]}>`;
+      fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="${vide}"${avant}${suite}${attrs}>${vide}</${f[1]}>`;
       depuis = f.index + f[0].length;
     });
     return fin + svg.slice(depuis);

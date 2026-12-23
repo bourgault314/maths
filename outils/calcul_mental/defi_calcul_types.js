@@ -235,7 +235,7 @@
     ],
     // (Lot « heures et durées », 23/12/2026.)
     "H1-2": [
-      {n: 1, nom: "J’ajoute des quarts d’heure", axes: ["sorte 0"], exemple: "un quart d’heure + une demi-heure = □ min", graine: 1},
+      {n: 1, nom: "J’ajoute ou j’enlève des quarts d’heure", axes: ["sorte 0"], exemple: "un quart d’heure + une demi-heure = □ min", graine: 1},
       {n: 2, nom: "Dans la même heure", axes: ["sorte 1"], exemple: "De 8 h 30 à 8 h 45 : □ min", graine: 1},
       {n: 3, nom: "Je passe par l’heure pile", axes: ["sorte 2"], exemple: "De 15 h 45 à 16 h 15 : □ min", graine: 1},
       {n: 4, nom: "Des heures entières", axes: ["sorte 3"], exemple: "De midi à 20 h : □ h", graine: 1}

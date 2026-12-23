@@ -29919,20 +29919,22 @@
     const ajoutes = (g, k) => (k >= (g.split(",")[1] || "").length ? 1 : 0);
     const deux = entiers.every(e => e.replace(/\D/g, "").length === 1);
     const haut = [[mT(deux ? "unités" : "entier")], ...MC_RANGS.slice(0, d).map(n => [mT(n)])];
-    const cases = [];
-    const orange = [];
-    [ga, gb].forEach((g, j) => {
-      cases.push([mT(entiers[j])]);
-      chiffres(g).forEach((c, k) => {
-        if (ajoutes(g, k)) orange.push(cases.length);
-        cases.push([mT(c)]);
-      });
-    });
-    const r = mcSigne(va, vb);
     // Le 1er rang qui change.
     const pa = [entiers[0], ...chiffres(ga)];
     const pb = [entiers[1], ...chiffres(gb)];
     const k = pa.findIndex((c, i) => c !== pb[i]);
+    const cases = [];
+    const orange = [];
+    // (Les deux chiffres que l'élève cherche ne sont pas écrits avant lui.)
+    const chiffre = (c, j, rang) => (rang === k ? mcK(c, j) : mT(c));
+    [ga, gb].forEach((g, j) => {
+      cases.push([chiffre(entiers[j], j, 0)]);
+      chiffres(g).forEach((c, i) => {
+        if (ajoutes(g, i)) orange.push(cases.length);
+        cases.push([chiffre(c, j, i + 1)]);
+      });
+    });
+    const r = mcSigne(va, vb);
     const nomRang = k === 0 ? (deux ? "les unités" : "les entiers") : `les ${MC_RANGS[k - 1]}`;
     const avecZeros = g => `${g}${"0".repeat(d - (g.split(",")[1] || "").length)}`.replace(/^(\d+)0+$/, "$1");
     const za = avecZeros(ga.includes(",") ? ga : `${ga},`).replace(/,$/, "");
@@ -30766,7 +30768,7 @@
       blocs.push(bF([mT(`${n0}/${d0} = `), mC(`${n0 * k}/${D}`, 0, {ensuite: true, den: D})]));
       blocs.push(mcFin(ga2, gb2, r, true, {signe: 1}));
       etapes = [[`${n0}/${d0} = ?/${D}`, n0 * k]];
-      consigne = `${mcNomParts(1, d0).replace(/^./, m => `1 ${m}`)}, c’est ${k} ${MC_NOMS_DEN[D]}.`;
+      consigne = `Je coupe chaque ${mcNomParts(1, d0)} pour avoir des ${MC_NOMS_DEN[D]}.`;
       phrase = `Regarde : 1 ${mcNomParts(1, d0)}, c’est ${k} ${MC_NOMS_DEN[D]}, donc ${n0}/${d0} = ${n0 * k}/${D}. ${ga2} ${mcLu(r)} ${gb2}, donc ${ga} ${mcLu(r)} ${gb}.`;
       donnees = {numerateurs: mcPiege(mcSigne(na, nb), r)};
     }
@@ -31212,7 +31214,7 @@
       bL([mT(carre === 3 ? `${L} × ${L} × ${L} = ` : `${ecrit} = `), mcK(lu, 0)], "bleu"),
       bL([`Avec ${L} = 5 : ${avec}.`], "controle-moyen")];
     const autre = {"2": "c", c: "2", "3": "u", u: "3", "1": "2", "4": "c"}[quoi];
-    return mcCalcul("L5", 1, forme, `${ecrit} = ${CASE}`, code, {lettre: L, image: t3bPile(blocs), phrase: fr(`Regarde : ${dit}. ${ecrit} = ${lu}.`), etapes: [], consigne: `Avec ${L} = 5 : ${avec}`},
+    return mcCalcul("L5", 1, forme, `${ecrit} = ${CASE}`, code, {lettre: L, image: t3bPile(blocs), avec, phrase: fr(`Regarde : ${dit}. ${ecrit} = ${lu}.`), etapes: [], consigne: `Avec ${L} = 5 : ${avec}`},
       {modele, rare: 0, paire, confondu: lxCode(L, autre)}, {choix: Object.freeze(LX_FORMES.map(q => lxCode(L, q)))});
   }
   function lxVivier() {
@@ -31322,7 +31324,7 @@
       cherche: Object.freeze([devant ? "h0" : "h1"]), sansLigne: true, ligne: Object.freeze([])}), cache: 0});
     const ligne = bL([mT(`${g} = ${X}(`), ...(devant ? [mcK(`${a}${X}`, 0), mT(` ${s} ${B}`)] : [mT(`${t3bTerme(a, X)} ${s} `), mcK(f(B), 0)]), mT(")")], "bleu");
     return mcCalcul("L5", 3, forme, `${g} = ${X}(${dedans})`, r, {a, b, ligne, image: t3bPile([tableau]), phrase: fr(`Regarde : ${X} est dans les deux termes. ${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)} et ${B === 1 ? X : `${B}${X}`} = ${X} × ${B}. Donc ${X}(${t3bTerme(a, X)} ${s} ${B}).`),
-      etapes: [], consigne: `${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)}`}, {modele, rare: 0, zero: forme === "fx-seul" ? 0 : -999});
+      etapes: [], consigne: `${t3bTerme(a, X2)} = ${X} × ${t3bTerme(a, X)}`}, {modele, rare: 0, zero: forme === "fx-seul" && r === 1 ? 0 : -999});
   }
   // Le rectangle de tuiles, quand il tient à l'écran.
   function mcFactoriserTuiles(calcul) {
@@ -31840,11 +31842,14 @@
   // `k` parts égales ; `haut` au-dessus de tout, `dans` dans chaque part (ou
   // dans la première), `bas` sous l'accolade du bas.
   function moParts(k, {haut, dans, premiere = false, bas = null, suite = false}, lu) {
-    const n = suite ? 4 : k;
+    // (« 24 œufs par 12 » : jamais plus de parts qu'il n'y en a ; « … » tient
+    // la place des autres.)
+    const n = suite ? Math.min(4, k) : k;
+    const cachee = suite ? Math.min(2, n - 1) : -1;
     const cw = 320 / n;
     const formes = [moT(180, 18, haut), moA(22, 338, 42, true)];
     entre(0, n - 1).forEach(i => {
-      const points = suite && i === 2;
+      const points = i === cachee;
       formes.push(moR(20 + i * cw, 46, cw, 42, points ? "blanc" : premiere && i ? "blanc" : "bleu"));
       if (points) formes.push(moT(20 + i * cw + cw / 2, 72, "…"));
       // (Une part étroite : le nombre sans son unité, puis en plus petit.)
@@ -32133,7 +32138,7 @@
     if (sorte === "parts") return moParts(a, {haut: cherche, dans: n1 ? moAvec(b, n1) : u(b)}, `${a} parts égales de ${f(b)}. On cherche le total.`);
     if (sorte === "litres") return moParts(4, {haut: cherche, dans: u(b), suite: true, bas: `${f(a)} fois`}, `${f(a)} parts égales de ${f(b)}. On cherche le total.`);
     if (sorte === "partage") return moParts(b, {haut: n1 ? moAvec(a, n1) : u(a), dans: cherche, premiere: true}, `${f(a)} partagé en ${b} parts égales. On cherche une part.`);
-    if (sorte === "combien") return moParts(4, {haut: moAvec(a, n1), dans: eb, suite: true, bas: [mcK(f(r), 0), " fois"]}, `Des parts de ${eb} dans ${ea}. On cherche combien.`);
+    if (sorte === "combien") return moParts(r, {haut: moAvec(a, n1), dans: eb, suite: true, bas: [mcK(f(r), 0), " fois"]}, `Des parts de ${eb} dans ${ea}. On cherche combien.`);
     // Le prix (ou la longueur) de 1, et de 0,5 ou de 1,5 : deux barres.
     // « unite » : 1 est connu ; « retour1 » : 1 est cherché.
     const L = 300;
@@ -32209,6 +32214,8 @@
   // Le mot (ou l'opération) confondu, dit dans la phrase après une erreur :
   // « 18, c'est le produit. »
   function motConfondu(calcul, reponse) {
+    // (« 1 h 70 min » : ce qui ne va pas, avant la méthode.)
+    if (Array.isArray(reponse)) return hdDepasse(calcul, reponse);
     const autres = calcul && calcul.px && calcul.px.autres;
     const trouve = autres && Object.entries(autres).find(([, v]) => memeNombre(v, reponse));
     return trouve ? fr(`${f(trouve[1])}, c’est ${MO_MOTS[trouve[0]].le.replace(/^L/, "l")}.`) : "";
@@ -32367,8 +32374,8 @@
     ["un quart d’heure", "min", 15, () => hdPart(15, {trou: 15})[0].blocs, "La grande aiguille fait un quart de tour."],
     ["trois quarts d’heure", "min", 45, () => hdPart(45, {trou: 45})[0].blocs, "15 + 15 + 15 : trois quarts d’heure."],
     ["1\u00a0h et demie", "min", 90, r => [hdPaquets("1\u00a0h", "60", 1, "30", [mcK(f(r), 0), "\u00a0min"])], "60 min et encore 30 min."],
-    ["1\u00a0h", "demi-heures", 2, r => [hdPaquets("", "30", 2, null, "1\u00a0h"), bL([mcK(f(r), 0), " demi-heures"], "bleu")], "30 min + 30 min : 1 h."],
-    ["1\u00a0h", "quarts d’heure", 4, r => [hdPaquets("", "15", 4, null, "1\u00a0h"), bL([mcK(f(r), 0), " quarts d’heure"], "bleu")], "15 min, 4 fois : 1 h."],
+    ["1\u00a0h", "demi-heures", 2, r => [hdPaquets("", "30", 2, null, "1\u00a0h"), bL([mcK(f(r), 0), " demi-heures"], "bleu")], "1 h, c’est 60 min : je compte de 30 en 30."],
+    ["1\u00a0h", "quarts d’heure", 4, r => [hdPaquets("", "15", 4, null, "1\u00a0h"), bL([mcK(f(r), 0), " quarts d’heure"], "bleu")], "1 h, c’est 60 min : je compte de 15 en 15."],
     ["1 jour", "h", 24, r => [Object.freeze(Object.assign({}, hdAxe(["minuit", "midi", "minuit"], [["12\u00a0h", 130], ["12\u00a0h", 130]]), {jour: true})), bL(["12\u00a0h + 12\u00a0h = ", mcK(f(r), 0), "\u00a0h"], "bleu")], "De minuit à midi, puis de midi à minuit."]
   ].map(x => Object.freeze(x)));
   // (La double droite : le quart d'heure par quart d'heure, un seul « ? ».)
@@ -32382,7 +32389,7 @@
     ["15\u00a0min", "h", 0.25, hdQuarts(25, true), "15 min, c’est un quart d’heure."],
     ["45\u00a0min", "h", 0.75, hdQuarts(75, true), "45 min, c’est trois quarts d’heure."],
     ["1 jour", "h", 24, r => [Object.freeze(Object.assign({}, hdAxe(["minuit", "midi", "minuit"], [["12\u00a0h", 130], ["12\u00a0h", 130]]), {jours: true})), bL(["12\u00a0h + 12\u00a0h = ", mcK(f(r), 0), "\u00a0h"], "bleu")], "De minuit à midi, puis de midi à minuit."],
-    ["1 année", "jours", 365, r => [bL(["52 semaines : 364 jours"]), bL(["364 + 1 = ", mcK(f(r), 0), " jours"], "bleu")], "52 semaines et 1 jour."],
+    ["1 année non bissextile", "jours", 365, r => [bL(["52 semaines : 364 jours"]), bL(["364 + 1 = ", mcK(f(r), 0), " jours"], "bleu")], "52 semaines et 1 jour."],
     ["1 année bissextile", "jours", 366, r => [bL(["365 + 1 = ", mcK(f(r), 0), " jours"], "bleu")], "Un jour de plus : le 29 février."],
     ["1 siècle", "ans", 100, r => [bL(["10 fois 10 ans : ", mcK(f(r), 0), " ans"], "bleu")], "Un siècle, c’est 10 fois 10 ans."],
     ["1 millénaire", "ans", 1000, r => [bL(["10 siècles : 10 × 100 = ", mcK(f(r), 0), " ans"], "bleu")], "Un millénaire, c’est 10 siècles."]
@@ -32500,7 +32507,7 @@
     const faux = (Math.floor(d / 60) - h) * 100 + d % 60 - m % 60;
     return hdCalcul(niveau, "du-recule", `${hdHeure(d)} − ${hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
       blocs: [hdAxe([hdDeuxCases(r), hdHeure(pile), ...(h ? [hdHeure(avant)] : []), hdHeure(d)], hdBonds([[hdMin(y), y], [hdMin(x), x], ...(h ? [[`${h}\u00a0h`, 60 * h]] : [])]), true)],
-      rappel: h ? "J’enlève l’heure, puis je repasse par l’heure pile." : `J’enlève ${x} min, puis encore ${y} min.`, phrase: `${hdHeure(avant)} − ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} − ${y} min = ${hdHeure(r)}.`,
+      rappel: h ? `J’enlève ${h === 1 ? "l’heure" : "les deux heures"}, puis je repasse par l’heure pile.` : `J’enlève ${x} min, puis encore ${y} min.`, phrase: `${hdHeure(avant)} − ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} − ${y} min = ${hdHeure(r)}.`,
       etapes: [[`${hdHeure(pile)} − ${y} min = ? h`, Math.floor(r / 60)], [`60 − ${y} = ?`, r % 60]], noms: HD_HMIN,
       cent: [Math.floor(faux / 100), faux % 100], code: [10, d, m], modele: h ? "je recule de plus d’une heure" : "je recule un peu"
     });
@@ -32531,13 +32538,14 @@
       etapes: [[`${n * h} + ${Math.floor(t / 60)} = ? h`, r[0]], [`${t} − ${60 * Math.floor(t / 60)} = ? min`, r[1]]], noms: HD_HMIN, brut: [n * h, t], code: [15, n, h, m]
     });
   };
-  const HD_PARTS = Object.freeze({10: ["0,1", 6, "60 min partagées en 10 : 6 min."], 25: ["0,25", 15, "0,25 h, c’est un quart d’heure : 15 min."], 50: ["0,5", 30, "0,5 h, c’est une demi-heure : 30 min."], 75: ["0,75", 45, "0,75 h, c’est trois quarts d’heure : 45 min."]});
+  const HD_PARTS = Object.freeze({10: ["0,1", 6, "0,1 h, c’est 1 h partagée en 10.", "60\u00a0min ÷ 10"], 25: ["0,25", 15, "0,25 h, c’est un quart d’heure.", "60\u00a0min ÷ 4"], 50: ["0,5", 30, "0,5 h, c’est une demi-heure.", "60\u00a0min ÷ 2"], 75: ["0,75", 45, "0,75 h, c’est trois quarts d’heure.", "3 × 15\u00a0min"]});
   // (`c` : les heures en centièmes, 225 pour 2,25 h.)
   const hdVirgule = (niveau, c) => {
     const [h, d] = [Math.floor(c / 100), c % 100];
-    const [ecrit, min, rappel] = HD_PARTS[d];
+    const [ecrit, min, rappel, calcul] = HD_PARTS[d];
     return hdCalcul(niveau, "dc-virgule", `${f(c / 100)}\u00a0h = ${CASE}\u00a0h ${CASE}\u00a0min`, [h, min], {
-      blocs: [...(d === 10 ? [bL(["0,1\u00a0h = 60\u00a0min ÷ 10"])] : []), bL([`${f(c / 100)}\u00a0h = ${h}\u00a0h + ${ecrit}\u00a0h`]), bL(["= ", mcK(f(h), 0), "\u00a0h ", mcK(f(min), 1), "\u00a0min"], "bleu")],
+      // (Les heures entières se cherchent : le dessin ne les écrit pas avant.)
+      blocs: [bL([`${ecrit}\u00a0h = ${calcul}`]), bL([`${f(c / 100)}\u00a0h = `, mcK(f(h), 0), "\u00a0h ", mcK(f(min), 1), "\u00a0min"], "bleu")],
       rappel, phrase: `${h} h et ${min} min.`, etapes: [[`${f(c / 100)} h : ? h entières`, h], [`${ecrit} h = ? min`, min]], noms: HD_HMIN,
       cent: [h, d % 10 ? d : d / 10], code: [16, c], modele: d === 10 ? "un dixième d’heure" : "des quarts d’heure"
     });
@@ -32732,6 +32740,15 @@
     "du-minutes", "du-heures", "du-recule", "ms-sec", "ms-min", "ms-plus", "ms-heure", "dc-ajoute", "dc-fois", "dc-virgule", "dc-jours"]);
   const hdMemes = (reponse, faux) => (Array.isArray(faux) ? Array.isArray(reponse) && faux.every((v, i) => memeNombre(reponse[i], v)) : faux !== null && faux !== undefined && !Array.isArray(reponse) && memeNombre(reponse, faux));
   const hdUnite = c => (/^ms-/.test(c.forme) ? "1 min, c’est 60 s" : "1 h, c’est 60 min");
+  // (Une heure de la journée, « 9 h 05 », pas une durée.)
+  const hdEstHeure = c => /h □$/.test(String(c.texte).replace(/\u00a0/g, " "));
+  const hdUnites = c => (c.forme === "dc-jours" ? ["j", "h", 24, "un jour"] : /^ms-/.test(c.forme) ? ["min", "s", 60, "une minute"] : ["h", "min", 60, "une heure"]);
+  // (« 130 min = 1 h 70 min » : la durée est la bonne, l'écriture non.)
+  function hdDepasse(calcul, reponse) {
+    if (!calcul || calcul.module !== "H1" || !Array.isArray(calcul.reponse) || !Array.isArray(reponse) || hdEstHeure(calcul)) return "";
+    const [, v, n, gros] = hdUnites(calcul);
+    return reponse[0] >= 0 && reponse[1] >= n && n * reponse[0] + reponse[1] === n * calcul.reponse[0] + calcul.reponse[1] ? fr(`${reponse[1]} ${v} dépasse ${gros}.`) : "";
+  }
   const HD_ERREURS = Object.freeze([Object.freeze({
     c: 1, nom: "1 h comptée comme 100 min", gras: 0,
     test: sauf((calcul, reponse) => hdMemes(reponse, calcul.donnees && calcul.donnees.cent)),
@@ -32740,6 +32757,13 @@
     c: 2, nom: "plus de 60 minutes laissées telles quelles", gras: 0,
     test: sauf((calcul, reponse) => hdMemes(reponse, calcul.donnees && calcul.donnees.brut)),
     retour: calcul => fr(`${calcul.donnees.brut[1]} ${/^ms-/.test(calcul.forme) ? "s" : "min"}, c’est ${(/^ms-/.test(calcul.forme) ? hdSec : hdDuree)(calcul.donnees.brut[1])}.`)
+  }), Object.freeze({
+    c: 3, nom: "la bonne durée, mais 60 min ou plus à la fin", gras: 0,
+    test: sauf((calcul, reponse) => Boolean(hdDepasse(calcul, reponse))),
+    retour: (calcul, reponse) => {
+      const [u, v, n] = hdUnites(calcul);
+      return fr(`${hdDepasse(calcul, reponse)} ${n} ${v}, c’est 1 ${u}. J’écris ${calcul.reponse[0]} ${u} ${calcul.reponse[1]} ${v}.`);
+    }
   })]);
   const H1 = {
     id: "H1", nom: "Heures et durées", exemple: "De 8 h 35 à 9 h", famille: "H", construit: true, aide_entraine: "t3-pile",
@@ -32806,7 +32830,7 @@
     imposes: ["0,1 h = □ min"],
     montre: "0,25 h = □ min", ecris: "0,5 h = □ min",
     consigne: "0,25 h, c’est un quart d’heure.",
-    bilan: "0,5 h = 30 min. 0,25 h = 15 min. 0,75 h = 45 min. 0,1 h = 6 min. 1 année = 365 jours, 366 si elle est bissextile. 1 siècle = 100 ans. 1 millénaire = 1 000 ans."
+    bilan: "0,5 h = 30 min. 0,25 h = 15 min. 0,75 h = 45 min. 0,1 h = 6 min. 1 année = 365 jours, ou 366 si elle est bissextile. 1 siècle = 100 ans. 1 millénaire = 1 000 ans."
   }), hdNiveau({
     n: 9, nom: "Calculer avec des durées", palier: 6, parts: [1, 1, 1, 1],
     imposes: ["4 × 1 h 20 min = □ h □ min"],
@@ -36591,7 +36615,7 @@
       ...retrouveDe([{liste: ["2\u00a0h = 60 + 60 = 120\u00a0min", "1\u00a0h et demie = 60 + 30 = 90\u00a0min"], colonnes: 1}])]},
     "H1-8": {titre: "Heures, jours, années", blocs: [
       ...coeurDe([{liste: ["0,5\u00a0h = 30\u00a0min", "0,25\u00a0h = 15\u00a0min", "0,75\u00a0h = 45\u00a0min", "0,1\u00a0h = 6\u00a0min"], colonnes: 2},
-        {liste: ["1 jour = 24\u00a0h", "1 année = 365 jours", "1 année bissextile = 366 jours", "1 siècle = 100 ans", `1 millénaire = ${nb(1000)} ans`], colonnes: 1}])]}
+        {liste: ["1 jour = 24\u00a0h", "1 année non bissextile = 365 jours", "1 année bissextile = 366 jours", "1 siècle = 100 ans", `1 millénaire = ${nb(1000)} ans`], colonnes: 1}])]}
   });
   // Lot 3b (demande de Gwenaël du 13/11/2026) : le petit schéma d'À retenir
   // d'un niveau « par cœur », au-dessus de sa carte — le dessin du calcul
@@ -39532,7 +39556,7 @@
     // gardent leurs numéros ; l'écriture neuve prend le sien après.
     "A1-3": ["0|difference", "1|complement", "2|complement-egal"],
     "A11-2": ["0|difference", "1|difference"],
-    "N1-3": ["0|cf-meme", "1|cf-egales", "2|cf-multiple", "3|cf-num"],
+    "N1-3": ["0|cf-meme", "1|cf-egales", "2|cf-multiple", "0|cf-num"],
     "L2-5": ["0|dn-un", "1|dn-ax", "2|dn-kpos", "3|dn-bx"],
     "X2-1": ["0|p-calcul", "1|p-exposant", "2|p-produit"],
     "A1-4": ["0|somme", "1|complement"],
@@ -40089,10 +40113,12 @@
     const egal = (a, b) => Math.abs(a - b) < 1e-9;
     const pris = new Set();
     const miroirs = [];
+    // (« 2 × 10⁻² », « (−7 ; 7) » : deux cases opposées ne s'échangent pas.)
+    const opposees = parts.some(p => p.valeur !== 0 && parts.some(q => q !== p && egal(q.valeur, -p.valeur)));
     parts.forEach(p => {
       // (Le « ? » qui vaut la case ; s'il y en a plusieurs, le dernier —
       // la fin du calcul.)
-      const k = p.texte !== undefined ? [...ecrits.keys()].find(c => !pris.has(c) && ecrits.get(c) === p.texte) : [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(Math.abs(v), Math.abs(p.valeur))))
+      const k = p.texte !== undefined ? [...ecrits.keys()].find(c => !pris.has(c) && ecrits.get(c) === p.texte) : [...valeurs.keys()].filter(c => !pris.has(c) && [...valeurs.get(c)].some(v => egal(opposees ? v : Math.abs(v), opposees ? p.valeur : Math.abs(p.valeur))))
         .sort((a, b) => b - a)[0];
       if (k === undefined) return;
       pris.add(k);
