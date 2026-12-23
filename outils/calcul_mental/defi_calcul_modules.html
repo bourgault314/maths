@@ -6420,7 +6420,8 @@
             const fausse = etaitFausse && etaitFausse[i] === false;
             // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » :
             // un nombre tapé sans signe s'affiche « + 7 ».)
-            const vu = calcul ? CORE.ecritureDeCase(calcul.texte, i, morceaux[i]) : morceaux[i];
+            // (Lot « heures et durées » : une heure corrigée s'écrit « 22 h 05 ».)
+            const vu = !calcul ? morceaux[i] : status && morceaux[i] ? CORE.lectureDeCase(calcul.texte, i, morceaux[i]) : CORE.ecritureDeCase(calcul.texte, i, morceaux[i]);
             laCase.textContent = vu || " ";
             laCase.className = `inline-answer${statut ? ` ${statut}` : ""}${fausse ? " est-fausse" : ""}${active && state.partie === partie ? " est-active" : ""}`;
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
@@ -6553,7 +6554,8 @@
           expression.style.fontSize = `${taille}px`;
         }
         if (petit && taille < uneLigne + 4) {
-          expression.querySelectorAll(".dc-ligne").forEach(l => l.replaceWith(...l.childNodes));
+          // (L'espace de la coupure revient : « 1 h = », pas « 1 h= ».)
+          expression.querySelectorAll(".dc-ligne").forEach((l, i) => l.replaceWith(...(i ? ["\u00a0"] : []), ...l.childNodes));
           expression.normalize();
           expression.className = classes;
           expression.style.fontSize = `${uneLigne}px`;
@@ -6572,6 +6574,10 @@
           // (Lot « les mots et le choix de l'opération » : « La somme de 14 »
           // puis « et du quotient de 36 par 9 = □ ».)
           [new RegExp(`${B}+(?=(?:et|par)${B}(?:du|le|la|de${B}la)${B})`), 0, false],
+          // (Lot « heures et durées » : « De 8 h 52 à 11 h 37 : » puis « □ h □ min ».)
+          [new RegExp(`(?<=^De${B}(?:\\d|mi).*):${B}+$`), 1, false],
+          // (« un quart d’heure » puis « + une demi-heure = □ min ».)
+          [new RegExp(`(?<=heure)${B}+(?=\\+${B}(?:une?|trois)${B})`), 0, false],
           [new RegExp(`\\.${B}+(?=\\S)`), 1, false],
           [new RegExp(`,${B}+(?=c’est)`), 1, false],
           // (Lot « les étoiles qui manquent » : « 3𝑥 = 7, » puis « donc 6𝑥 = □ ».)

@@ -3529,6 +3529,9 @@
     // (Lot 5e-B2 : « 56 = □ × □ » — deux nombres des tables.)
     const encadre = /^□ < \d+\/\d+ < □$/.test(propre) || /^\d+\/\d+ = □ \+ □\/\d+$/.test(propre) || /^\d+ = □ × \d+ \+ □$/.test(propre)
       || /^\d+ = □ × □$/.test(propre)
+      // (Lot « heures et durées » : « □ h □ min », « □ h □ », « □ min □ s »,
+      // « □ j □ h » — la première, puis la deuxième.)
+      || /□ (?:h|min|j) □(?: (?:min|s|h))?$/.test(propre)
       // (Lot 4e-B1 : « □ < √17 < □ » — l'entier d'avant, puis celui d'après.)
       || /^□ < √\d+ < □$/.test(propre)
       // (Lot « les étoiles qui manquent » : « Au dixième : □ < 4,37 < □ ».)
@@ -9426,6 +9429,183 @@
       }).join("");
     }};
   }
+  // Lot « heures et durées » (23/12/2026) : L'AXE DU TEMPS, celui de Défi
+  // conversion — des instants, et des bonds entre eux ; `retour` : je recule.
+  function t3pTemps(o, d) {
+    const larg = d.bonds.map(b => b.l);
+    const W = larg.reduce((a, b) => a + b, 0);
+    const n = v => v.toFixed(1);
+    return {w: W + 96, h: 116, draw: (cx, y0) => {
+      const xs = [cx - W / 2];
+      larg.forEach(l => xs.push(xs[xs.length - 1] + l));
+      const fin = xs[xs.length - 1];
+      const y = y0 + 72;
+      let s = `<line x1="${n(xs[0] - 22)}" y1="${n(y)}" x2="${n(fin + 26)}" y2="${n(y)}" stroke="${T3D.encre}" stroke-width="2.4"/>`
+        + `<path d="M ${n(fin + 18)} ${n(y - 6)} l 9 6 l -9 6" fill="none" stroke="${T3D.encre}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      d.bonds.forEach((b, i) => {
+        const [a, z] = d.retour ? [xs[i + 1] - 5, xs[i] + 5] : [xs[i] + 5, xs[i + 1] - 5];
+        const sens = z > a ? 1 : -1;
+        const m = (a + z) / 2;
+        s += `<path d="M ${n(a)} ${n(y - 10)} Q ${n(m)} ${n(y - 52)} ${n(z)} ${n(y - 12)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+          + `<path d="M ${n(z - sens * 12)} ${n(y - 13)} L ${n(z)} ${n(y - 10)} L ${n(z - sens * 4)} ${n(y - 22)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
+          + t3Morceaux(o, b.n, m, y - 42, {taille: 20, encre: T3D.orange}).s;
+      });
+      d.instants.forEach((t, i) => {
+        s += `<line x1="${n(xs[i])}" y1="${n(y - 9)}" x2="${n(xs[i])}" y2="${n(y + 9)}" stroke="${T3D.encre}" stroke-width="2.6"/>` + t3Morceaux(o, t, xs[i], y + 34, {taille: 20}).s;
+      });
+      return s;
+    }};
+  }
+  // L'HORLOGE, celle de Défi conversion : `min` minutes coloriées depuis 12.
+  function t3pHorloge(o, d) {
+    return {w: 200, h: 196, draw: (cx, y0) => {
+      const cy = y0 + 98;
+      const R = 88;
+      const P = (a, r) => [cx + r * Math.sin(a), cy - r * Math.cos(a)].map(v => v.toFixed(1)).join(" ");
+      const A = m => 2 * Math.PI * m / 60;
+      let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${d.min >= 60 ? "#fbdcb8" : "#fff"}" stroke="${T3D.encre}" stroke-width="4"/>`;
+      if (d.min < 60) s += `<path d="M ${cx} ${cy} L ${P(0, R - 3)} A ${R - 3} ${R - 3} 0 ${d.min > 30 ? 1 : 0} 1 ${P(A(d.min), R - 3)} Z" fill="#fbdcb8"/>`;
+      for (let m = 0; m < 60; m += 1) s += `<path d="M ${P(A(m), R - 3)} L ${P(A(m), m % 5 ? R - 8 : R - 14)}" stroke="${T3D.encre}" stroke-width="${m % 5 ? 1 : 2.6}"/>`;
+      for (let h = 1; h <= 12; h += 1) {
+        const [x, y] = P(A(h * 5), R - 27).split(" ").map(Number);
+        s += t3Texte(x, y + 7, String(h), {taille: 19});
+      }
+      return s + `<path d="M ${cx} ${cy} L ${P(A((8 + d.min / 60) * 5), R - 54)}" stroke="${T3D.encre}" stroke-width="7" stroke-linecap="round"/><path d="M ${cx} ${cy} L ${P(A(d.min), R - 40)}" stroke="${T3D.orange}" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="${T3D.encre}"/>`;
+    }};
+  }
+  // DES PAQUETS de 60 (ou de 24) et ce qui reste, l'accolade dessous.
+  function t3pPaquets(o, d) {
+    const l = Math.min(92, 330 / d.n);
+    const reste = d.reste ? Math.max(40, Math.min(l * .9, Number(d.reste.map(m => (m.vu !== undefined ? m.vu : m.t)).join("")) * l / Number(d.dedans))) : 0;
+    const cases = [...Array.from({length: d.n}, () => ({haut: d.haut, dedans: d.dedans, l})), ...(d.reste ? [{haut: "", dedans: d.reste, l: reste, bout: true}] : [])];
+    const W = cases.reduce((a, c) => a + c.l, 0);
+    return {w: W + 30, h: 116, draw: (cx, y0) => {
+      const y = y0 + 26;
+      let x = cx - W / 2;
+      const s = cases.map(c => {
+        const g = x;
+        x += c.l;
+        return `<rect x="${g.toFixed(1)}" y="${y}" width="${c.l.toFixed(1)}" height="40" fill="${c.bout ? "#fdecd9" : "#fff"}" stroke="${c.bout ? T3D.orange : T3D.encre}" stroke-width="2.2"/>`
+          + (c.bout ? t3Morceaux(o, c.dedans, g + c.l / 2, y + 28, {taille: 21, encre: T3D.orange}).s : t3Texte(g + c.l / 2, y + 28, c.dedans, {taille: 21})) + (c.haut ? t3Texte(g + c.l / 2, y - 8, c.haut, {taille: 18, encre: T3D.gris}) : "");
+      }).join("");
+      return s + t3sAccolade(cx - W / 2 + 3, cx + W / 2 - 3, y + 45, false) + t3Morceaux(o, d.accolade, cx, y + 84, {taille: 21, encre: T3D.orange}).s;
+    }};
+  }
+  // LE TOUR DU CADRAN QUI SE DÉROULE (Gwenaël, 23/12/2026 : le concret avant
+  // l'abstrait). Un seul dessin : `u` = 0, l'horloge ; `u` = 1, la droite
+  // graduée de 5 min en 5 min ; entre les deux, le tour s'ouvre. `deb` → `m` :
+  // la part coloriée, en minutes ; `total` : la longueur de la droite (120,
+  // quand on passe l'heure pile : `z` = 1 s'en approche) ; `tour` : ce qui
+  // s'écrit autour du cadran ; `reperes`, `haut` : sous et sur la droite ;
+  // `sauts` (visibles quand `s` = 1) ; `parts` : des couleurs ; `dix` : le tour
+  // partagé en 10. `film` : « On te montre », la même taille à chaque étape.
+  const T3P_PALE = "#fbdcb8";
+  const t3pMelange = (a, b, t) => a + (b - a) * t;
+  function t3pTour(o, d) {
+    const {total = 60, u = 0, m = 0, deb = 0, s = 0, z = 0, h = 8, tour = [], reperes = [], haut = [], sauts = [], dix = false, film = false} = d;
+    const R = 90;
+    const LARG = 318;
+    const seul = !film && u === 0;
+    const droite = !film && u === 1;
+    const n = v => v.toFixed(1);
+    const V = Math.max(0, (u - 0.25) / 0.75);
+    return {w: seul ? 260 : 390, h: droite ? 122 : 232, draw: (cx, y0) => {
+      const cy = y0 + 116;
+      const milieu = droite ? y0 + 80 : cy;
+      const voir = (dessin, a) => (a <= 0.02 ? "" : a >= 0.99 ? dessin : `<g opacity="${n(a)}">${dessin}</g>`);
+      const ecris = (x, y, morceaux, taille, encre) => t3Morceaux(o, morceaux, x, y, {taille, encre}).s;
+      // La courbe part du 12 vers la droite et s'ouvre, sans sortir du cadre.
+      const angle = (1 - V) * total / 60 * 2 * Math.PI;
+      const forme = (q, l) => (angle > 1e-4 ? [l / angle * Math.sin(angle * q), l / angle * (1 - Math.cos(angle * q))] : [l * q, 0]);
+      const points = Array.from({length: 121}, (_, i) => forme(i / 120, 1));
+      const [xs, ys] = [points.map(p => p[0]), points.map(p => p[1])];
+      const bords = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const pres = z && u === 1 ? 1 + z : 1;
+      const L = pres * Math.min(LARG / (bords[1] - bords[0]), t3pMelange(2 * R, 180, V) / Math.max(1e-6, bords[3] - bords[2]));
+      const gx = cx - L * (bords[0] + bords[1]) / 2;
+      const gy = milieu - L * (bords[2] + bords[3]) / 2;
+      const P = (min, dehors = 0) => {
+        const q = min / total;
+        const [x, y] = forme(q, L);
+        return [gx + x + dehors * Math.sin(angle * q), gy + y - dehors * Math.cos(angle * q)];
+      };
+      const trait = (a, b, dehors = 0) => {
+        const pas = Math.max(2, Math.ceil((b - a) / 1.5));
+        return Array.from({length: pas + 1}, (_, i) => `${i ? "L" : "M"} ${P(a + (b - a) * i / pas, dehors).map(n).join(" ")}`).join(" ");
+      };
+      const C = (min, r) => [cx + r * Math.sin(Math.PI * min / 30), cy - r * Math.cos(Math.PI * min / 30)];
+      const part = (a, b, couleur) => (b - a >= 60 ? `<circle cx="${cx}" cy="${n(cy)}" r="${R}" fill="${couleur}"/>`
+        : `<path d="M ${cx} ${n(cy)} L ${C(a, R).map(n).join(" ")} A ${R} ${R} 0 ${b - a > 30 ? 1 : 0} 1 ${C(b, R).map(n).join(" ")} Z" fill="${couleur}"/>`);
+      const parts = (d.parts || [[deb, m, T3P_PALE]]).map(([a, b, c]) => [a, Math.min(b, m), c]).filter(([a, b]) => b > a);
+      const cadran = Math.max(0, 1 - 5 * u);
+      const taille = (t, petite) => (t.some(k => k.cache !== undefined) ? 21 : petite);
+      let g = "";
+      if (cadran > 0) {
+        let c = `<circle cx="${cx}" cy="${n(cy)}" r="${R}" fill="#fff"/>` + parts.map(p => part(...p)).join("");
+        if (dix) for (let i = 0; i < 10; i += 1) c += `<path d="M ${cx} ${n(cy)} L ${C(6 * i, R).map(n).join(" ")}" stroke="${T3D.orange}" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+        for (let i = 0; i < 60; i += 1) if (i % 5) c += `<path d="M ${C(i, R - 1).map(n).join(" ")} L ${C(i, R - 6).map(n).join(" ")}" stroke="${T3D.encre}" stroke-width="1"/>`;
+        for (let i = 1; i <= 12; i += 1) { const [x, y] = C(5 * i, R - 26); c += t3Texte(x, y + 7, String(i), {taille: 19}); }
+        g += voir(c, cadran);
+      }
+      if (u > 0) g += parts.map(([a, b, c]) => `<path d="${trait(a, b, 9)}" fill="none" stroke="${c}" stroke-width="${n(13 * Math.min(1, 5 * u))}"/>`).join("");
+      const bout = pres > 1 ? 1.12 / pres : 1;
+      g += `<path d="${trait(total / 2 * (1 - bout), total / 2 * (1 + bout))}" fill="none" stroke="${T3D.encre}" stroke-width="${n(t3pMelange(4, 2.6, V))}"/>`;
+      for (let i = 0; i <= total; i += 5) {
+        const gros = i % 15 === 0;
+        const [x, y] = P(i, t3pMelange(0, gros ? -9 : -6, V));
+        if (pres === 1 || Math.abs(x - cx) < LARG / 2 + 18) g += `<path d="M ${n(x)} ${n(y)} L ${P(i, t3pMelange(-12, gros ? 9 : 6, V)).map(n).join(" ")}" stroke="${T3D.encre}" stroke-width="${gros ? 2.6 : 1.5}"/>`;
+      }
+      // Les nombres : autour du cadran, puis dans la courbe, puis sous la droite.
+      if (u < 0.25) tour.forEach(([min, t]) => { const [x, y] = C(min, R + (min % 30 ? 19 : 15)); g += voir(ecris(x, y + 7, t, taille(t, 19), T3D.gris), 1 - 8 * u); });
+      else {
+        const long = t => t.map(k => (k.vu !== undefined ? k.vu : k.t)).join("").length > 3;
+        const pose = u > 0.95;
+        reperes.forEach(([min, t], i) => {
+          const [x, y] = P(min, -27);
+          // (Pendant que le tour s'ouvre, deux instants tout proches n'en écrivent qu'un.)
+          if (!pose && min > 0 && reperes[i + 1] && Math.hypot(...P(reperes[i + 1][0], -27).map((v, k) => v - [x, y][k])) < 24) return;
+          // (Deux heures proches : celles des bords s'écartent.)
+          const pousse = [[reperes[i + 1], -1], [reperes[i - 1], 1]].map(([v, sens]) => (v && pose && long(t) && (sens < 0 ? i === 0 : i === reperes.length - 1) ? sens * Math.max(0, 57 - Math.abs(P(v[0])[0] - P(min)[0])) : 0));
+          g += voir(ecris(x + pousse[0] + pousse[1], y + 6, t, taille(t, !pose && long(t) ? 14 : 18), T3D.gris), Math.min(1, 7 * (u - 0.2)) * (min === 0 || min === total ? Math.min(1, 7 * V) : 1));
+        });
+      }
+      if (u > 0.9 && s > 0) {
+        haut.forEach(([min, t]) => { g += voir(ecris(P(min)[0], milieu - 28, t, taille(t, 18), T3D.gris), s); });
+        sauts.forEach(([a, b, t]) => {
+          const [x, X] = [P(a)[0] + 3, P(b)[0] - 3];
+          const y = milieu - 22;
+          const creux = Math.min(42, 20 + (X - x) / 2);
+          g += voir(`<path d="M ${n(x)} ${n(y)} Q ${n((x + X) / 2)} ${n(y - creux)} ${n(X)} ${n(y - 2)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`
+            + `<path d="M ${n(X - 10)} ${n(y - 6)} L ${n(X)} ${n(y)} L ${n(X - 1)} ${n(y - 13)}" fill="none" stroke="${T3D.orange}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`
+            + ecris((x + X) / 2, y - creux / 2 - 7, t, 19, T3D.orange), s);
+        });
+      }
+      if (cadran > 0) {
+        const aiguille = (min, r, couleur, l, plus = "") => `<path d="M ${cx} ${n(cy)} L ${C(min, r).map(n).join(" ")}" stroke="${couleur}" stroke-width="${l}" stroke-linecap="round"${plus}/>`;
+        g += voir((deb ? aiguille(deb, R - 22, T3D.orange, 3, ` stroke-dasharray="1 7"`) : "") + aiguille((h % 12 + m / 60) * 5, R - 46, T3D.encre, 7) + aiguille(m, R - 22, T3D.orange, 5)
+          + `<circle cx="${cx}" cy="${n(cy)}" r="6" fill="${T3D.encre}"/>`, cadran);
+      }
+      return g;
+    }};
+  }
+  // Un petit cadran par heure (« 2 h 20 min ») : `m`, les minutes déjà faites.
+  function t3pCadrans(o, d) {
+    const r = d.n > 2 ? 54 : 66;
+    const large = 2 * r + 16;
+    const n = v => v.toFixed(1);
+    return {w: d.n * large + 8, h: 2 * r + 16, draw: (milieu, y0) => Array.from({length: d.n}, (_, i) => {
+      const cx = milieu + (i - (d.n - 1) / 2) * large;
+      const cy = y0 + r + 6;
+      const m = Math.max(0, Math.min(60, d.m - 60 * i));
+      const C = (min, l) => [cx + l * Math.sin(Math.PI * min / 30), cy - l * Math.cos(Math.PI * min / 30)];
+      const lu = (min, l) => C(min, l).map(n).join(" ");
+      let g = `<circle cx="${n(cx)}" cy="${n(cy)}" r="${r}" fill="${m >= 60 ? T3P_PALE : "#fff"}" stroke="${T3D.encre}" stroke-width="3.4"/>`;
+      if (m > 0 && m < 60) g += `<path d="M ${n(cx)} ${n(cy)} L ${lu(0, r - 2)} A ${r - 2} ${r - 2} 0 ${m > 30 ? 1 : 0} 1 ${lu(m, r - 2)} Z" fill="${T3P_PALE}"/>`;
+      for (let k = 0; k < 12; k += 1) g += `<path d="M ${lu(5 * k, r - 2)} L ${lu(5 * k, r - 9)}" stroke="${T3D.encre}" stroke-width="2.2"/>`;
+      [12, 3, 6, 9].forEach(k => { const [x, y] = C(5 * k, r - 21); g += t3Texte(x, y + 6, String(k), {taille: 17}); });
+      return g + `<path d="M ${n(cx)} ${n(cy)} L ${lu(m, r - 15)}" stroke="${T3D.orange}" stroke-width="4.5" stroke-linecap="round"/><circle cx="${n(cx)}" cy="${n(cy)}" r="5" fill="${T3D.encre}"/>`;
+    }).join("")};
+  }
   function t3pBloc(o, bloc) {
     if (bloc.vide) {
       const place = t3pBloc(o, Object.assign({}, bloc, {vide: undefined}));
@@ -9461,6 +9641,11 @@
     if (bloc.cercle) return t3pCercle(o, bloc.cercle);
     if (bloc.schema) return t3pSchema(o, bloc.schema);
     if (bloc.accolade) return t3pAccolade(o, bloc.accolade);
+    if (bloc.temps) return t3pTemps(o, bloc.temps);
+    if (bloc.horloge) return t3pHorloge(o, bloc.horloge);
+    if (bloc.paquets) return t3pPaquets(o, bloc.paquets);
+    if (bloc.cadran || bloc.graduee) return t3pTour(o, bloc.cadran || bloc.graduee);
+    if (bloc.cadrans) return t3pCadrans(o, bloc.cadrans);
     return {w: 0, h: 0, draw: () => ""};
   }
   // (Lot « petits textes », 17/12/2026 : au téléphone, une longue phrase
@@ -9627,6 +9812,12 @@
       if (b.tuiles) return `Les tuiles : ${b.tuiles.termes.filter(Boolean).map(n => `${Math.abs(n)} tuile${Math.abs(n) > 1 ? "s" : ""} ${n < 0 ? "−" : ""}${b.tuiles.nom}`).join(" et ")}`;
       if (b.aire) return `Le rectangle de tuiles, ${b.aire.nom} à gauche : dedans, ${b.aire.a} tuile${b.aire.a > 1 ? "s" : ""} ${b.aire.nom}²${b.aire.b ? ` et ${Math.abs(b.aire.b)} tuile${Math.abs(b.aire.b) > 1 ? "s" : ""} ${b.aire.b < 0 ? "−" : ""}${b.aire.nom}` : ""}`;
       if (b.schema) return b.schema.lu.replace(/\.$/, "");
+      if (b.temps) return `L’axe du temps : ${b.temps.instants.map(t => ligne(t).trim()).filter(Boolean).join(", ")} ; ${b.temps.retour ? "je recule de" : "les bonds"} ${b.temps.bonds.map(x => ligne(x.n)).join(", ")}`;
+      if (b.horloge) return b.horloge.min >= 60 ? "Une horloge : la grande aiguille fait un tour" : `Une horloge : la grande aiguille va du 12 au ${b.horloge.min / 5}`;
+      if (b.cadran) return b.cadran.m - (b.cadran.deb || 0) >= 60 ? "Une horloge : la grande aiguille fait un tour" : `Une horloge : la grande aiguille ${b.cadran.deb ? `va du ${b.cadran.deb / 5} au` : "va du 12 au"} ${(b.cadran.m % 60 || 60) / 5}`.replace(".", ",");
+      if (b.graduee) return `Une droite graduée de 5 en 5 : ${b.graduee.reperes.map(([, t]) => ligne(t).trim()).filter(Boolean).join(", ")}${b.graduee.sauts.length ? ` ; les bonds ${b.graduee.sauts.map(([, , t]) => ligne(t)).join(", ")}` : ""}`;
+      if (b.cadrans) return `${b.cadrans.n} horloges : une par heure, la grande aiguille avance jusqu’à la dernière minute`;
+      if (b.paquets) return `Une barre : ${b.paquets.n} fois ${b.paquets.dedans}${b.paquets.reste ? `, et ${ligne(b.paquets.reste)}` : ""} ; dessous, ${ligne(b.paquets.accolade)}`;
       if (b.accolade) return `${ligne(b.accolade.morceaux)} ; ${b.accolade.dessous} : ${ligne(b.accolade.morceaux.filter(m => m.dabord)).trim()}`;
       if (b.cercle) return `Le cercle trigonométrique : ${(b.cercle.points || []).map(p => `${ligne(p.nom || [])}${p.projection ? `, son ${p.projection === "cos" ? "cosinus" : "sinus"} sur l’axe` : ""}`).join(" ; ")}`;
       if (b.tableau) return `Le tableau : ${b.tableau.colonnes.map(c => `${ligne(c.h)} donne ${ligne(c.b)}`).join(", ")}${(b.tableau.fleches || []).length ? ` ; les flèches ${b.tableau.fleches.map(f => ligne(f.op)).join(" et ")}` : ""}`;

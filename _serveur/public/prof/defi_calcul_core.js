@@ -726,6 +726,8 @@
   // (Une case qui reçoit un code, pas un nombre : un sens, un signe, une
   // valeur remarquable.)
   const caseACode = (texte, i) => caseDeSens(texte, i) || caseTrigo(texte, i) || caseOperation(texte, i);
+  // « 7 h 43 + 52 min = □ h □ » : la 2e case, les minutes d'une heure.
+  const caseDesMinutes = (texte, i) => i === 1 && /□[ \u00a0]h[ \u00a0]□$/.test(String(texte));
   const caseSignee = (texte, i) => {
     if (caseTrigo(texte, i) || caseOperation(texte, i)) return false;
     if (avecCaseDeSens(texte) && i >= rangDuSens(texte)) return false;
@@ -750,6 +752,8 @@
     if (caseOperation(texte, i)) return operationLue(texte, morceau) || "?";
     if (caseDeSens(texte, i)) return SENS_DE_CASE[Number(morceau)] || "?";
     const m = String(morceau == null ? "" : morceau).replace(/^-/, "−");
+    // (Lot « heures et durées » : une heure s'écrit « 9 h 05 », les minutes à deux chiffres.)
+    if (caseDesMinutes(texte, i) && /^\d$/.test(m)) return `0${m}`;
     if (!m || !caseSignee(texte, i)) return m;
     return m.startsWith("−") ? (m === "−" ? m : `− ${m.slice(1)}`) : `+ ${m}`;
   };
@@ -2557,11 +2561,15 @@
     // palier 2, le CE1 : 26 compétences (20 avant le lot V2).
     "A10-4", "A11-1", "A2-6", "A10-5", "A11-4", "A3-5", "M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "A2-2", "A5-5", "A5-6", "A6-1",
     "M1-3", "A2-3", "M4-7", "M4-8", "M2-3", "M4-2", "A3-2", "F8-1", "A7-1", "M1-9", "M1-14", "A4-3", "F8-2", "M8-1", "N1-5",
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-1", "H1-2",
     // palier 3, le CE2 : 23 compétences (19 avant le lot V2).
     "A10-3", "A11-3", "M1-7", "M2-1", "A5-2", "A6-2", "M1-8", "M3-1", "A7-2", "M1-5", "M1-11", "M1-12",
     "M5-1", "M5-2", "M6-1", "A8-1", "M1-6", "M1-13", "F6-1", "A5-3", "F9-1", "M6-2", "M8-2", "N1-6",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
     "O1-1", "O2-1",
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-3", "H1-4",
     // palier 4, le CM1 : 34 compétences (lot V2 : « Centièmes en décimal »,
     // après « Dixièmes en décimal » ; lot 6 « programmes 2 » : F6-2, les
     // fractions égales du CM1) (lot 7e-2 : F8-3 arrive du CM2 ; lot 7d :
@@ -2576,6 +2584,8 @@
     "N1-7", "N2-1", "N2-3",
     // (Lot « les mots et le choix de l'opération », 23/12/2026.)
     "O1-2", "O2-2",
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-5", "H1-6",
     // palier 5, le CM2 : 43 compétences (lot C2 : D8 en cinq niveaux, doubles puis
     // moitiés ; F3-3 arrive du CM1, juste après la moitié des impairs — la
     // moitié d'un impair est un objectif du CM2, choix de Gwenaël du 21/11)
@@ -2589,6 +2599,8 @@
     // (Lot « les étoiles qui manquent » : « Le plus petit multiple commun »
     // arrive de la 6e, le plus grand diviseur commun est neuf.)
     "M15-1", "M15-2",
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-7",
     // palier 6, la 6e : 23 compétences (lot V2 : « Pourcentages usuels en
     // fraction », après « Pourcentage, décimal, proportion » ; lot 7c : F4-2 passe au CM2 ; lot
     // « la 6e complète », 27/11/2026 : dix étoiles neuves, rangées dans leur
@@ -2611,6 +2623,8 @@
     // Gwenaël : + − × mélangés, au bout de la 6e, dans la place D14-3
     // réservée par le lot « compléter le cycle 4 ».)
     "D14-3",
+    // (Lot « heures et durées », 23/12/2026.)
+    "H1-8", "H1-9",
     // palier 7, la 5e (lot 5e-A2, 02/12/2026, carte v3 du collège) : la
     // ligne des relatifs, dans l'ordre de la carte.
     "R1-1", "R2-1", "N1-2", "R3-1", "R2-2", "R4-1", "R4-2",
@@ -2715,7 +2729,9 @@
       Object.freeze(["J’ajoute 9, je retire 9", Object.freeze(["A5-5", "A5-6", "A6-1"])]),
       Object.freeze(["Doubles et moitiés", Object.freeze(["M1-3", "M1-9", "M1-14"])]),
       Object.freeze(["Les tables", Object.freeze(["M4-3", "M4-4", "M4-5", "M4-6", "M4-1", "M4-7", "M4-8", "M2-3", "M4-2", "M8-1"])]),
-      Object.freeze(["Fractions", Object.freeze(["F8-1", "F8-2", "N1-5"])])
+      Object.freeze(["Fractions", Object.freeze(["F8-1", "F8-2", "N1-5"])]),
+      // (Lot « heures et durées ».)
+      Object.freeze(["Heures et durées", Object.freeze(["H1-1", "H1-2"])])
     ]),
     3: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A10-3", "A11-3", "A7-2", "A8-1"])]),
@@ -2725,7 +2741,9 @@
       Object.freeze(["Je multiplie", Object.freeze(["M6-1", "M6-2", "M8-2"])]),
       Object.freeze(["Fractions", Object.freeze(["F6-1", "F9-1", "N1-6"])]),
       // (Lot « les mots et le choix de l'opération ».)
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-1", "O2-1"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-1", "O2-1"])]),
+      // (Lot « heures et durées ».)
+      Object.freeze(["Heures et durées", Object.freeze(["H1-3", "H1-4"])])
     ]),
     4: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A6-3", "A3-3", "A7-3", "A4-4", "A8-2", "N2-3"])]),
@@ -2736,7 +2754,9 @@
       Object.freeze(["Fractions", Object.freeze(["F2-1", "F5-1", "F6-2", "F5-2"])]),
       Object.freeze(["Je calcule avec des fractions", Object.freeze(["F3-1", "F3-2", "F8-3", "F9-2"])]),
       Object.freeze(["Parenthèses et trous", Object.freeze(["C1-1", "C3-1", "C3-2"])]),
-      Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2"])])
+      Object.freeze(["Mots et problèmes", Object.freeze(["O1-2", "O2-2"])]),
+      // (Lot « heures et durées ».)
+      Object.freeze(["Heures et durées", Object.freeze(["H1-5", "H1-6"])])
     ]),
     5: Object.freeze([
       Object.freeze(["J’additionne, je soustrais", Object.freeze(["A5-4", "A6-4", "A3-4", "A9-1"])]),
@@ -2747,7 +2767,9 @@
       Object.freeze(["Décimaux\u00a0: doubles et moitiés", Object.freeze(["D8-1", "D8-2", "D8-3", "D8-4", "D8-5"])]),
       Object.freeze(["Fractions", Object.freeze(["F2-2", "F6-3", "F6-4", "F9-3"])]),
       Object.freeze(["Fraction d’une quantité", Object.freeze(["F3-3", "F4-1", "F11-1", "F4-2"])]),
-      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])])
+      Object.freeze(["Parenthèses et trous", Object.freeze(["C1-2", "C3-3", "C1-3", "C4-1", "C4-2"])]),
+      // (Lot « heures et durées ».)
+      Object.freeze(["Heures et durées", Object.freeze(["H1-7"])])
     ]),
     // Lot « la 6e complète » (27/11/2026, planche 1 validée par Gwenaël le
     // 26/11) : six lignes, 22 étoiles ; les 12 d'avant gardent leur nom et
@@ -2762,7 +2784,9 @@
       Object.freeze(["Décimaux\u00a0: × et ÷", Object.freeze(["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"])]),
       Object.freeze(["Je multiplie, je divise", Object.freeze(["M9-1", "M10-3", "M12-3", "M9-2", "M11-3"])]),
       Object.freeze(["Fractions", Object.freeze(["F1-3", "F11-2", "N1-8", "F11-3", "F11-4", "F10-1"])]),
-      Object.freeze(["Proportionnalité et pourcentages", Object.freeze(["P7-1", "P1-1", "P1-4", "P2-1"])])
+      Object.freeze(["Proportionnalité et pourcentages", Object.freeze(["P7-1", "P1-1", "P1-4", "P2-1"])]),
+      // (Lot « heures et durées ».)
+      Object.freeze(["Heures et durées", Object.freeze(["H1-8", "H1-9"])])
     ]),
     // Lot 5e-A2 (02/12/2026, carte v3 du collège) : « La 5e », sa première
     // ligne. Les autres lignes viennent aux lots 5e-B et 5e-C.
@@ -2876,6 +2900,8 @@
   // Lot « les mots et le choix de l'opération » (23/12/2026) : les sept
   // étoiles neuves ne ferment rien non plus.
   const NEUVES_MO = Object.freeze(["O1-1", "O2-1", "O1-2", "O2-2", "O1-3", "O2-3", "O1-4"]);
+  // Lot « heures et durées » (23/12/2026) : les neuf étoiles non plus.
+  const NEUVES_HD = Object.freeze(["H1-1", "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9"]);
   // Les liens « d'abord » entre deux lignes d'un même étage : l'étoile →
   // l'étoile à gagner avant elle (en plus de celle qui la précède dans sa
   // ligne). L'étoile fermée le dit : « Fermée. D'abord : Compléments à la
@@ -2931,8 +2957,10 @@
     "M6-1": ["M1-3"], "M6-2": ["M1-3"], "M8-2": ["M8-1"],
     "F6-1": ["F8-1"], "F9-1": ["F8-1"], "N1-6": ["N1-5"],
     "O1-1": ["A7-1", "M8-1"], "O2-1": ["A7-1"],
+    "H1-3": ["H1-1"], "H1-4": ["H1-2"],
     // CM1
     "O1-2": ["O1-1"], "O2-2": ["O2-1"],
+    "H1-5": ["H1-4"], "H1-6": ["H1-4", "H1-3"],
     "A6-3": ["A6-2"], "A3-3": ["A3-2"], "A7-3": ["A7-2", "A11-3"], "A4-4": ["A4-3"], "A8-2": ["A8-1"],
     "A2-4": ["A2-2"], "A2-5": ["A2-3"],
     "M2-2": ["M2-1"], "M7-1": ["M2-1"], "M3-2": ["M3-1"], "M7-2": ["M2-1"], "M8-3": ["M8-2"], "M10-1": ["M2-1"], "P7-3": ["M1-7", "M1-8"],
@@ -2950,6 +2978,7 @@
     "F2-2": ["F2-1"], "F6-3": ["F6-2"], "F6-4": ["F6-2"], "F9-3": ["F9-2"],
     "F3-3": ["F3-2"], "F4-1": ["F3-2"], "F11-1": ["F8-3"], "F4-2": ["F3-2"],
     "C1-2": ["C1-1"], "C3-3": ["C3-2"], "C1-3": ["C1-1"], "C4-1": ["C3-1"], "C4-2": ["C3-1"],
+    "H1-7": ["H1-3"],
     // 6e
     "N1-1": ["N1-7"], "N2-4": ["N1-7"], "N1-8": ["N1-6"], "N2-2": ["N2-1"], "D5-2": ["D5-1"], "D6-3": ["D6-2"], "A9-2": ["A9-1"], "D7-2": ["D7-1"], "D7-3": ["D7-1"],
     "D2-4": ["D2-3", "D3-3"], "D10-1": ["D3-2"], "D10-2": ["D3-2"],
@@ -2957,6 +2986,7 @@
     "M9-1": ["M2-2"], "M10-3": ["M10-2"], "M12-3": ["M12-2"], "M9-2": ["M2-2"], "M11-3": ["M11-2"],
     "F1-3": ["F1-2"], "F11-2": ["F3-3"], "F11-3": ["F4-1"], "F11-4": ["F4-1"], "F10-1": ["F9-3", "F6-3"],
     "P7-1": ["P7-4"], "P1-1": ["F1-2"], "P1-4": ["F2-2"], "P2-1": ["F4-1"],
+    "H1-8": ["H1-1"], "H1-9": ["H1-6", "H1-7"],
     // 5e
     "N1-2": ["N1-1"], "R2-2": ["D7-2"],
     "C2-4": ["C1-2"],
@@ -32156,6 +32186,513 @@
   })];
 
 
+  // ============================================ lot « heures et durées » (23/12/2026)
+  //
+  // Choix de Gwenaël du 23/12 : neuf étoiles H1, une ligne « Heures et
+  // durées » au bout du CE1, du CE2, du CM1, du CM2 et de la 6e.
+  //  - H1-1 (CE1) et H1-8 (6e) : par cœur (une demi-heure = 30 min ;
+  //    0,25 h = 15 min ; un siècle = 100 ans) ;
+  //  - les autres : passer des heures aux minutes, trouver une durée ou une
+  //    heure en passant par l'heure pile, sur l'axe du temps.
+  // L'erreur visée partout : « 1 h = 100 min ». Lire l'heure, les vitesses et
+  // les problèmes restent à Défi conversion.
+  // Un calcul est fabriqué par une écriture (HD_ECRITURES, un numéro FIXE) et
+  // quelques nombres : le journal des élèves le garde ainsi, « H6;532;697 »
+  // (dureeCourte, dureeEntiere). NE JAMAIS renuméroter une écriture.
+
+  // Un instant ou une durée, en minutes depuis minuit : « 8 h 05 », « 9 h » ;
+  // « 1 h 5 min », « 45 min ». Rien ne s'y coupe en fin de ligne.
+  const hdHeure = t => `${Math.floor(t / 60)}\u00a0h${t % 60 ? `\u00a0${String(t % 60).padStart(2, "0")}` : ""}`;
+  const hdDeux = (t, u, v) => [Math.floor(t / 60) ? `${Math.floor(t / 60)}\u00a0${u}` : "", t % 60 ? `${t % 60}\u00a0${v}` : ""].filter(Boolean).join("\u00a0");
+  const hdDuree = t => hdDeux(t, "h", "min");
+  const hdSec = t => hdDeux(t, "min", "s");
+  const hdMin = t => `${f(t)}\u00a0min`;
+
+  // Les dessins (defi_calcul_aides.js) : l'axe du temps, l'horloge, des
+  // paquets de 60 ou de 24.
+  const hdM = m => Object.freeze((Array.isArray(m) ? m : [m]).map(x => (typeof x === "string" ? mT(x) : x)));
+  const hdAxe = (instants, bonds, retour = false) => Object.freeze({temps: Object.freeze({instants: Object.freeze(instants.map(hdM)),
+    bonds: Object.freeze(bonds.map(([n, l]) => Object.freeze({n: hdM(n), l}))), retour})});
+  const hdHorloge = min => Object.freeze({horloge: Object.freeze({min})});
+  // [ce qui est écrit au-dessus, dedans, combien de fois] ; `reste` : la part
+  // orange du bout.
+  const hdPaquets = (haut, dedans, n, reste, accolade) => Object.freeze({paquets: Object.freeze({haut, dedans, n, reste: reste && hdM(reste), accolade: hdM(accolade)})});
+  // (Le reste cherché : sa part reste vide tant qu'il n'est pas trouvé — le dessin ne donne pas la réponse.)
+  const hdReste = n => Object.freeze([Object.freeze(Object.assign({}, mcK(f(n), 1), {vide: true}))]);
+  const hdDouble = points => Object.freeze({double: Object.freeze({haut: "h", bas: "min", points: Object.freeze(points.map(([v, h, b]) => Object.freeze({v, h: hdM(h), b: hdM(b)}))), fleches: Object.freeze([])})});
+
+  // Une réponse à une case, ou à deux (« 2 h 45 min », « 9 h 17 »).
+  // `cent` : ce que donnerait « 1 h = 100 min » ; `brut` : les minutes
+  // laissées telles quelles (« 3 min 75 s »).
+  function hdCalcul(niveau, forme, texte, reponse, {blocs, phrase, rappel, etapes = [], modele = forme, cent = null, brut = null, code, noms = null}) {
+    const image = mcFrDessin(t3bPile(blocs));
+    const px = {image, etapes: etapes.map(([t, v]) => [mcNbsp(t), v]), consigne: mcNbsp(rappel), phrase: mcNbsp(`Regarde : ${phrase}`), rappel: mcNbsp(rappel), code: Object.freeze(code), ...(noms ? {casesCache: Object.freeze([0, 1])} : {})};
+    const c = t3bCalcul("H1", niveau, forme, mcNbsp(texte), reponse, px, {modele, rare: 0, cent, brut}, noms ? {noms, ordre: "fixe", modele: mcNbsp(texte).slice(mcNbsp(texte).indexOf(CASE))} : null);
+    return Object.freeze(Object.assign({}, c, {cle: mcCle("H1", niveau, c.texte.replace(/[àéè]/g, "a")), mc: true}));
+  }
+  const HD_HMIN = Object.freeze(["les heures", "les minutes"]);
+  const HD_MINS = Object.freeze(["les minutes", "les secondes"]);
+  const HD_JH = Object.freeze(["les jours", "les heures"]);
+
+  // ------------------------------------------------- les faits par cœur
+  // [ce qui est à gauche, l'unité de la réponse, la réponse, dessin, phrase
+  // verte]. NE JAMAIS renuméroter (journal des élèves).
+  const HD_FAITS_CE1 = Object.freeze([
+    ["1\u00a0h", "min", 60, () => hdPart(60, {trou: 60})[0].blocs, "La grande aiguille fait un tour."],
+    ["2\u00a0h", "min", 120, r => [hdPaquets("1\u00a0h", "60", 2, null, [mcK(f(r), 0), "\u00a0min"])], "2 fois 60 min."],
+    ["une demi-heure", "min", 30, () => hdPart(30, {trou: 30})[0].blocs, "La grande aiguille fait un demi-tour."],
+    ["un quart d’heure", "min", 15, () => hdPart(15, {trou: 15})[0].blocs, "La grande aiguille fait un quart de tour."],
+    ["trois quarts d’heure", "min", 45, () => hdPart(45, {trou: 45})[0].blocs, "15 + 15 + 15 : trois quarts d’heure."],
+    ["1\u00a0h et demie", "min", 90, r => [hdPaquets("1\u00a0h", "60", 1, "30", [mcK(f(r), 0), "\u00a0min"])], "60 min et encore 30 min."],
+    ["1\u00a0h", "demi-heures", 2, r => [hdPaquets("", "30", 2, null, "1\u00a0h"), bL([mcK(f(r), 0), " demi-heures"], "bleu")], "30 min + 30 min : 1 h."],
+    ["1\u00a0h", "quarts d’heure", 4, r => [hdPaquets("", "15", 4, null, "1\u00a0h"), bL([mcK(f(r), 0), " quarts d’heure"], "bleu")], "15 min, 4 fois : 1 h."],
+    ["1 jour", "h", 24, r => [Object.freeze(Object.assign({}, hdAxe(["minuit", "midi", "minuit"], [["12\u00a0h", 130], ["12\u00a0h", 130]]), {jour: true})), bL(["12\u00a0h + 12\u00a0h = ", mcK(f(r), 0), "\u00a0h"], "bleu")], "De minuit à midi, puis de midi à minuit."]
+  ].map(x => Object.freeze(x)));
+  // (La double droite : le quart d'heure par quart d'heure, un seul « ? ».)
+  const hdQuarts = (cherche, enHeures) => r => [hdDouble([[25, "0,25", "15"], [50, "0,5", "30"], [75, "0,75", "45"], [100, "1", "60"]].map(([v, h, b]) => [v, enHeures && v === cherche ? [mcK(f(r), 0)] : h, !enHeures && v === cherche ? [mcK(f(r), 0)] : b]))];
+  const HD_FAITS_6E = Object.freeze([
+    ["0,5\u00a0h", "min", 30, hdQuarts(50, false), "0,5 h, c’est une demi-heure."],
+    ["0,25\u00a0h", "min", 15, hdQuarts(25, false), "0,25 h, c’est un quart d’heure."],
+    ["0,75\u00a0h", "min", 45, hdQuarts(75, false), "0,75 h, c’est trois quarts d’heure."],
+    ["0,1\u00a0h", "min", 6, r => [hdDouble([[10, "0,1", [mcK(f(r), 0)]], [50, "0,5", "30"], [100, "1", "60"]])], "60 min partagées en 10."],
+    ["30\u00a0min", "h", 0.5, hdQuarts(50, true), "30 min, c’est une demi-heure."],
+    ["15\u00a0min", "h", 0.25, hdQuarts(25, true), "15 min, c’est un quart d’heure."],
+    ["45\u00a0min", "h", 0.75, hdQuarts(75, true), "45 min, c’est trois quarts d’heure."],
+    ["1 jour", "h", 24, r => [Object.freeze(Object.assign({}, hdAxe(["minuit", "midi", "minuit"], [["12\u00a0h", 130], ["12\u00a0h", 130]]), {jours: true})), bL(["12\u00a0h + 12\u00a0h = ", mcK(f(r), 0), "\u00a0h"], "bleu")], "De minuit à midi, puis de midi à minuit."],
+    ["1 année", "jours", 365, r => [bL(["52 semaines : 364 jours"]), bL(["364 + 1 = ", mcK(f(r), 0), " jours"], "bleu")], "52 semaines et 1 jour."],
+    ["1 année bissextile", "jours", 366, r => [bL(["365 + 1 = ", mcK(f(r), 0), " jours"], "bleu")], "Un jour de plus : le 29 février."],
+    ["1 siècle", "ans", 100, r => [bL(["10 fois 10 ans : ", mcK(f(r), 0), " ans"], "bleu")], "Un siècle, c’est 10 fois 10 ans."],
+    ["1 millénaire", "ans", 1000, r => [bL(["10 siècles : 10 × 100 = ", mcK(f(r), 0), " ans"], "bleu")], "Un millénaire, c’est 10 siècles."]
+  ].map(x => Object.freeze(x)));
+  // Deux écritures : « 1 h = □ min », « Dans 1 h : □ min ».
+  function hdFait(niveau, n, dans) {
+    const [quoi, unite, r, dessin, rappel] = (niveau === 1 ? HD_FAITS_CE1 : HD_FAITS_6E)[n - 1];
+    const fin = `${CASE}\u00a0${unite}`;
+    return hdCalcul(niveau, dans ? "fh-dans" : "fh-egal", dans ? `Dans ${quoi} : ${fin}` : `${quoi} = ${fin}`, r, {
+      blocs: dessin(r), rappel, phrase: `${quoi} = ${f(r)}\u00a0${unite}.`, code: [niveau === 1 ? 1 : 2, n, dans ? 1 : 0], modele: `fait ${n}`,
+      cent: unite === "min" ? {1: {60: 100, 120: 200, 90: 130}, 8: {30: 5, 15: 25, 45: 75, 6: 10}}[niveau][r] ?? null : null
+    });
+  }
+  // (« 0,5 h = 5 min », « 0,25 h = 25 min » : l'erreur de la 6e.)
+
+  // ------------------------------------------------- les écritures
+  const HD_MOTS = Object.freeze({15: "un quart d’heure", 30: "une demi-heure", 45: "trois quarts d’heure", 60: "1\u00a0h"});
+  const HD_COURTS = Object.freeze({15: "Un quart d’heure, c’est 15 min.", 30: "Une demi-heure, c’est 30 min.", 45: "Trois quarts d’heure, c’est 45 min.", 60: "1 h, c’est 60 min."});
+  const hdPlus = (niveau, a, b, s = 1) => {
+    const r = a + s * b;
+    const op = s > 0 ? "+" : "−";
+    return hdCalcul(niveau, "qd-mots", `${HD_MOTS[a]} ${op} ${HD_MOTS[b]} = ${CASE}\u00a0min`, r, {
+      blocs: [s > 0 ? hdAxe(["", "", ""], [[`${a}\u00a0min`, 80 + a], [`${b}\u00a0min`, 80 + b]]) : hdAxe(["", ""], [[`${b}\u00a0min`, 130]], true),
+        bL([`${a}\u00a0min ${op} ${b}\u00a0min = `, mcK(f(r), 0), "\u00a0min"], "bleu")],
+      rappel: HD_COURTS[Math.max(a, b)], phrase: `${a} ${op} ${b} = ${r}.`,
+      modele: r >= 60 ? "1 h ou plus" : "moins de 1 h", cent: a === 60 ? 100 + s * b : null, code: [3, a, b, s > 0 ? 1 : 0]
+    });
+  };
+  const hdDe = (d, a) => `De ${hdHeure(d)} à ${hdHeure(a)}`;
+  // Une durée de moins d'une heure (ou d'une heure pile au CE1), en minutes.
+  const hdMinutes = (niveau, forme, d, a, modele = forme) => {
+    const r = a - d;
+    const [md, ma] = [d % 60, a % 60];
+    const pile = (Math.floor(d / 60) + 1) * 60;
+    const commun = {modele, code: [4, d, a], cent: Math.floor(a / 60) * 100 + ma - Math.floor(d / 60) * 100 - md};
+    const texte = `${hdDe(d, a)} : ${CASE}\u00a0min`;
+    if (a < pile) return hdCalcul(niveau, forme, texte, r, Object.assign({
+      blocs: [niveau === 2 ? hdGraduee(d, a) : hdAxe([hdHeure(d), hdHeure(a)], [[[mcK(f(r), 0), "\u00a0min"], 190]])],
+      rappel: `L’heure ne change pas : de ${md} à ${ma}.`, phrase: `de ${md} à ${ma}, il y a ${r}.`}, commun));
+    if (a === pile) return hdCalcul(niveau, forme, texte, r, Object.assign({
+      blocs: [niveau === 2 ? hdGraduee(d, a) : hdAxe([hdHeure(d), hdHeure(a)], [[[mcK(f(r), 0), "\u00a0min"], 190]])],
+      rappel: `Je compte de ${md} à 60.`, phrase: `de ${md} à 60, il y a ${r}.`}, commun));
+    const [x, y] = [pile - d, a - pile];
+    return hdCalcul(niveau, forme, texte, r, Object.assign({
+      blocs: [niveau === 2 ? hdGraduee(d, a) : hdAxe([hdHeure(d), hdHeure(pile), hdHeure(a)], [[hdMin(x), 135], [hdMin(y), 135]]), bL([`${x}\u00a0min + ${y}\u00a0min = `, mcK(f(r), 0), "\u00a0min"], "bleu")],
+      rappel: `Je vais d’abord à ${hdHeure(pile)}, puis à ${hdHeure(a)}.`, phrase: `${x} + ${y} = ${r}.`}, commun));
+  };
+  const hdRepere = h => (h === 0 ? "minuit" : h === 12 ? "midi" : `${h}\u00a0h`);
+  const hdHeures = (niveau, d, a) => {
+    const r = a - d;
+    const midi = d === 0 || d === 12 || a === 12;
+    return hdCalcul(niveau, "qd-heures", `De ${hdRepere(d)} à ${hdRepere(a)} : ${CASE}\u00a0h`, r, {
+      blocs: [hdAxe([`${d}\u00a0h`, `${a}\u00a0h`], [[[mcK(f(r), 0), "\u00a0h"], 200]])],
+      rappel: d === 0 ? "Minuit, c’est 0 h : le jour commence." : midi ? "Midi, c’est 12 h." : `Je compte de ${d} à ${a}.`, phrase: `de ${d} à ${a}, il y a ${r}.`,
+      modele: midi ? "midi ou minuit" : "des heures", code: [5, d, a]
+    });
+  };
+  const hdLongue = (niveau, d, a) => {
+    const [hd, ha] = [Math.floor(d / 60), Math.floor(a / 60)];
+    const pile = (hd + 1) * 60;
+    const [h, x, y] = [ha - hd - 1, pile - d, a % 60];
+    const r = [Math.floor((a - d) / 60), (a - d) % 60];
+    const faux = ha * 100 + y - hd * 100 - (d % 60);
+    return hdCalcul(niveau, "du-longue", `${hdDe(d, a)} : ${CASE}\u00a0h ${CASE}\u00a0min`, r, {
+      blocs: [hdAxe([hdHeure(d), hdHeure(pile), hdHeure(ha * 60), hdHeure(a)], [[hdMin(x), 108], [`${h}\u00a0h`, 118], [hdMin(y), 112]]),
+        bL([`${h}\u00a0h + ${x}\u00a0min + ${y}\u00a0min = `, mcK(f(r[0]), 0), "\u00a0h ", mcK(f(r[1]), 1), "\u00a0min"], "bleu")],
+      rappel: `Je vais à ${hdHeure(pile)}, puis à ${hdHeure(ha * 60)}, puis à ${hdHeure(a)}.`, phrase: `${x} + ${y} = ${x + y}, donc ${hdDuree(a - d)}.`,
+      etapes: [[`${hdHeure(pile)} → ${hdHeure(ha * 60)} : ? h`, r[0]], [`${x} + ${y} = ? min`, r[1]]], noms: HD_HMIN,
+      cent: [Math.floor(faux / 100), faux % 100], code: [6, d, a], modele: h === 1 ? "1 h et des minutes" : "2 h ou plus"
+    });
+  };
+  // Changer d'unité : des paquets de 60 (minutes, secondes) ou de 24 (heures).
+  const hdVersPetit = (niveau, forme, n, m, seconde = false) => {
+    const [u, v] = seconde ? ["min", "s"] : ["h", "min"];
+    const r = 60 * n + m;
+    return hdCalcul(niveau, forme, `${hdDeux(r, u, v)} = ${CASE}\u00a0${v}`, r, {
+      blocs: [hdPaquets(`1\u00a0${u}`, "60", n, m ? String(m) : null, [mcK(f(r), 0), `\u00a0${v}`])],
+      rappel: `1 ${u}, c’est 60 ${v}, pas 100.`, phrase: `${n > 1 ? `${n} × 60 = ${60 * n}` : "60"}${m ? `, et encore ${m} : ${f(r)}` : ""}.`,
+      cent: 100 * n + m, code: [seconde ? 11 : 7, n, m], modele: m ? "avec un reste" : "pile"
+    });
+  };
+  const hdVersGros = (niveau, forme, t, seconde = false) => {
+    const [u, v] = seconde ? ["min", "s"] : ["h", "min"];
+    const r = [Math.floor(t / 60), t % 60];
+    return hdCalcul(niveau, forme, `${f(t)}\u00a0${v} = ${CASE}\u00a0${u} ${CASE}\u00a0${v}`, r, {
+      blocs: [hdPaquets(`1\u00a0${u}`, "60", r[0], hdReste(r[1]), `${f(t)}\u00a0${v}`), bL([`${f(t)}\u00a0${v} = `, mcK(f(r[0]), 0), `\u00a0${u} `, mcK(f(r[1]), 1), `\u00a0${v}`], "bleu")],
+      rappel: `Je cherche combien de fois 60 ${v}.`, phrase: `${r[0]} × 60 = ${60 * r[0]}, et il reste ${r[1]}.`,
+      etapes: [[`${f(t)} ${v} : ? fois 60 ${v}`, r[0]], [`${f(t)} − ${60 * r[0]} = ?`, r[1]]], noms: seconde ? HD_MINS : HD_HMIN,
+      cent: [Math.floor(t / 100), t % 100], code: [seconde ? 12 : 8, t], modele: r[0] === 1 ? "une fois 60" : "plusieurs fois 60"
+    });
+  };
+  // Une heure et une durée : j'avance, ou je recule, par l'heure pile.
+  const HD_FIN = `${CASE}\u00a0h ${CASE}`;
+  const hdDeuxCases = t => [mcK(f(Math.floor(t / 60)), 0), "\u00a0h\u00a0", mcK(String(t % 60).padStart(2, "0"), 1)];
+  const hdArrivee = (niveau, forme, d, m, {enMinutes = false} = {}) => {
+    const h = Math.floor(m / 60);
+    const r = d + m;
+    const apres = d + h * 60;
+    const pile = (Math.floor(apres / 60) + 1) * 60;
+    const [x, y] = [pile - apres, r - pile];
+    const faux = [Math.floor(d / 60) + h, d % 60 + m % 60];
+    return hdCalcul(niveau, forme, `${hdHeure(d)} + ${enMinutes ? hdMin(m) : hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
+      blocs: [enMinutes && bL([`${m}\u00a0min = ${hdDuree(m)}`]), hdAxe([hdHeure(d), ...(h ? [hdHeure(apres)] : []), hdHeure(pile), hdDeuxCases(r)], [...(h ? [[`${h}\u00a0h`, 112]] : []), [hdMin(x), h ? 112 : 140], [hdMin(y), h ? 112 : 140]])],
+      rappel: enMinutes ? `${m} min, c’est ${hdDuree(m)}.` : h ? "Les heures d’abord, puis je passe par l’heure pile." : `${m} min, c’est ${x} min et ${y} min.`, phrase: `${hdHeure(apres)} + ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} + ${y} min = ${hdHeure(r)}.`,
+      etapes: [[`${hdHeure(apres)} + ${x} min = ? h`, Math.floor(r / 60)], [`${m % 60} − ${x} = ?`, r % 60]], noms: HD_HMIN,
+      brut: faux, code: [9, d, m, enMinutes ? 1 : 0]
+    });
+  };
+  const hdDepart = (niveau, d, m) => {
+    const h = Math.floor(m / 60);
+    const r = d - m;
+    const avant = d - h * 60;
+    const pile = Math.floor(avant / 60) * 60;
+    const [x, y] = [avant - pile, pile - r];
+    const faux = (Math.floor(d / 60) - h) * 100 + d % 60 - m % 60;
+    return hdCalcul(niveau, "du-recule", `${hdHeure(d)} − ${hdDuree(m)} = ${HD_FIN}`, [Math.floor(r / 60), r % 60], {
+      blocs: [hdAxe([hdDeuxCases(r), hdHeure(pile), ...(h ? [hdHeure(avant)] : []), hdHeure(d)], [[hdMin(y), h ? 112 : 130], [hdMin(x), h ? 112 : 130], ...(h ? [[`${h}\u00a0h`, 112]] : [])], true)],
+      rappel: h ? "J’enlève l’heure, puis je repasse par l’heure pile." : `J’enlève ${x} min, puis encore ${y} min.`, phrase: `${hdHeure(avant)} − ${x} min = ${hdHeure(pile)}, puis ${hdHeure(pile)} − ${y} min = ${hdHeure(r)}.`,
+      etapes: [[`${hdHeure(pile)} − ${y} min = ? h`, Math.floor(r / 60)], [`60 − ${y} = ?`, r % 60]], noms: HD_HMIN,
+      cent: [Math.floor(faux / 100), faux % 100], code: [10, d, m], modele: h ? "je recule de plus d’une heure" : "je recule un peu"
+    });
+  };
+  const HD_SECONDES = Object.freeze([["1\u00a0h", 60], ["2\u00a0h", 120], ["une demi-heure", 30], ["un quart d’heure", 15], ["10\u00a0min", 10], ["20\u00a0min", 20]].map(x => Object.freeze(x)));
+  const hdEnSecondes = (niveau, n) => {
+    const [quoi, min] = HD_SECONDES[n - 1];
+    return hdCalcul(niveau, "ms-heure", `${quoi} = ${CASE}\u00a0s`, min * 60, {
+      blocs: [/min/.test(quoi) ? null : bL([`${quoi} = ${min}\u00a0min`]), bL([`${min} × 60 = `, mcK(f(min * 60), 0), "\u00a0s"], "bleu")],
+      rappel: "1 min, c’est 60 s : je multiplie par 60.", phrase: `${min} × 60 = ${f(min * 60)}.`, cent: min * 100, code: [13, n]
+    });
+  };
+  const hdSomme = (niveau, a, s, b, u) => {
+    const t = s + u;
+    const r = [a + b + 1, t - 60];
+    return hdCalcul(niveau, "ms-plus", `${hdSec(60 * a + s)} + ${hdSec(60 * b + u)} = ${CASE}\u00a0min ${CASE}\u00a0s`, r, {
+      blocs: [bL([`${a}\u00a0min + ${b}\u00a0min = ${a + b}\u00a0min`]), bL([`${s}\u00a0s + ${u}\u00a0s = ${t}\u00a0s`]), bL([`${t}\u00a0s = ${hdSec(t)}`]), bL(["En tout : ", mcK(f(r[0]), 0), "\u00a0min ", mcK(f(r[1]), 1), "\u00a0s"], "bleu")],
+      rappel: `${t} s, c’est ${hdSec(t)}.`, phrase: `${a + b} min et ${hdSec(t)}, donc ${hdSec(60 * r[0] + r[1])}.`,
+      etapes: [[`${a} + ${b} + 1 = ? min`, r[0]], [`${t} − 60 = ? s`, r[1]]], noms: HD_MINS, brut: [a + b, t], code: [14, a, s, b, u]
+    });
+  };
+  const hdFois = (niveau, n, h, m) => {
+    const t = n * m;
+    const r = [n * h + Math.floor(t / 60), t % 60];
+    return hdCalcul(niveau, "dc-fois", `${n} × ${hdDuree(60 * h + m)} = ${CASE}\u00a0h ${CASE}\u00a0min`, r, {
+      blocs: [bL([`${n} × ${h}\u00a0h = ${n * h}\u00a0h`]), bL([`${n} × ${m}\u00a0min = ${t}\u00a0min`]), bL([`${t}\u00a0min = ${hdDuree(t)}`]), bL(["En tout : ", mcK(f(r[0]), 0), "\u00a0h ", mcK(f(r[1]), 1), "\u00a0min"], "bleu")],
+      rappel: "Les heures d’un côté, les minutes de l’autre.", phrase: `${n * h} h et ${hdDuree(t)}, donc ${hdDuree(60 * r[0] + r[1])}.`,
+      etapes: [[`${n * h} + ${Math.floor(t / 60)} = ? h`, r[0]], [`${t} − ${60 * Math.floor(t / 60)} = ? min`, r[1]]], noms: HD_HMIN, brut: [n * h, t], code: [15, n, h, m]
+    });
+  };
+  const HD_PARTS = Object.freeze({10: ["0,1", 6, "60 min partagées en 10 : 6 min."], 25: ["0,25", 15, "0,25 h, c’est un quart d’heure : 15 min."], 50: ["0,5", 30, "0,5 h, c’est une demi-heure : 30 min."], 75: ["0,75", 45, "0,75 h, c’est trois quarts d’heure : 45 min."]});
+  // (`c` : les heures en centièmes, 225 pour 2,25 h.)
+  const hdVirgule = (niveau, c) => {
+    const [h, d] = [Math.floor(c / 100), c % 100];
+    const [ecrit, min, rappel] = HD_PARTS[d];
+    return hdCalcul(niveau, "dc-virgule", `${f(c / 100)}\u00a0h = ${CASE}\u00a0h ${CASE}\u00a0min`, [h, min], {
+      blocs: [bL([`${f(c / 100)}\u00a0h = ${h}\u00a0h + ${ecrit}\u00a0h`]), bL(["= ", mcK(f(h), 0), "\u00a0h ", mcK(f(min), 1), "\u00a0min"], "bleu")],
+      rappel, phrase: `${h} h et ${min} min.`, etapes: [[`${f(c / 100)} h : ? h entières`, h], [`${ecrit} h = ? min`, min]], noms: HD_HMIN,
+      cent: [h, d % 10 ? d : d / 10], code: [16, c], modele: d === 10 ? "un dixième d’heure" : "des quarts d’heure"
+    });
+  };
+  const hdJours = (niveau, t) => {
+    const r = [Math.floor(t / 24), t % 24];
+    return hdCalcul(niveau, "dc-jours", `${t}\u00a0h = ${CASE}\u00a0j ${CASE}\u00a0h`, r, {
+      blocs: [hdPaquets("1\u00a0j", "24", r[0], hdReste(r[1]), `${t}\u00a0h`), bL([`${t}\u00a0h = `, mcK(f(r[0]), 0), "\u00a0j ", mcK(f(r[1]), 1), "\u00a0h"], "bleu")],
+      rappel: "Je cherche combien de fois 24 h.", phrase: `${r[0]} × 24 = ${24 * r[0]}, et il reste ${r[1]}.`,
+      etapes: [[`${t} h : ? fois 24 h`, r[0]], [`${t} − ${24 * r[0]} = ?`, r[1]]], noms: HD_JH, code: [17, t], modele: r[0] === 1 ? "un jour" : "plusieurs jours"
+    });
+  };
+
+  // ------------------------------------------------- les tirages
+  const hdCinq = (a, b) => entre(a / 5, b / 5).map(n => 5 * n);
+  const hdPropre = liste => liste.filter(c => t3bPropre(c, {permis: Boolean(c.cases)}));
+  const HD_VIVIERS = paresseux({
+    "H1-1": () => ({"fh-egal": HD_FAITS_CE1.map((_, i) => hdFait(1, i + 1, false)), "fh-dans": HD_FAITS_CE1.map((_, i) => hdFait(1, i + 1, true))}),
+    "H1-8": () => ({"fh-egal": HD_FAITS_6E.map((_, i) => hdFait(8, i + 1, false)), "fh-dans": HD_FAITS_6E.map((x, i) => [x, i]).filter(([x]) => !/min$/.test(x[0])).map(([, i]) => hdFait(8, i + 1, true))}),
+    "H1-2": () => mcVivier({
+      "qd-mots": [[15, 15], [15, 30], [30, 15], [30, 30], [45, 15], [15, 45], [45, 30], [30, 45], [60, 15], [60, 30], [60, 45], [60, 15, -1], [60, 30, -1], [60, 45, -1]].map(x => hdPlus(2, ...x)),
+      "qd-meme": hdPropre(entre(7, 20).flatMap(h => [[15, 45], [30, 45]].map(([a, b]) => hdMinutes(2, "qd-meme", 60 * h + a, 60 * h + b, `${b - a} min`)))),
+      "qd-pile": hdPropre(entre(7, 20).flatMap(h => [[15, 60], [45, 60], [30, 75], [45, 75], [30, 90]].map(([a, b]) => hdMinutes(2, "qd-pile", 60 * h + a, 60 * h + b, b === 60 ? "jusqu’à l’heure pile" : "après l’heure pile")))),
+      "qd-heures": hdPropre([...entre(6, 10).map(a => [0, a]), ...entre(15, 22).map(a => [12, a]), ...entre(7, 10).map(d => [d, 12]), ...entre(8, 16).flatMap(d => entre(2, 9).map(n => [d, d + n]))].filter(([d, a]) => a <= 22 && (d === 0 || a !== 12 || d < 12)).map(([d, a]) => hdHeures(2, d, a)))
+    }, 90, 401, ["De8h30à8h45:□min", "De15h45à16h15:□min", "Demidià20h:□h"]),
+    "H1-3": () => mcVivier({
+      "ha-min": entre(1, 3).flatMap(n => [...(n > 1 ? [0] : []), ...hdCinq(5, 55)].map(m => hdVersPetit(3, "ha-min", n, m))),
+      "ha-heure": entre(1, 3).flatMap(n => hdCinq(5, 55).map(m => hdVersGros(3, "ha-heure", 60 * n + m)))
+    }, 90, 411),
+    "H1-4": () => mcVivier({
+      "hp-meme": hdPropre(entre(7, 19).flatMap(h => hdCinq(5, 45).flatMap(a => hdCinq(a + 10, 55).map(b => hdMinutes(4, "hp-meme", 60 * h + a, 60 * h + b))))),
+      "hp-pile": hdPropre(entre(7, 19).flatMap(h => hdCinq(5, 55).map(a => hdMinutes(4, "hp-pile", 60 * h + a, 60 * h + 60)))),
+      "hp-passe": hdPropre(entre(7, 19).flatMap(h => hdCinq(20, 55).flatMap(a => hdCinq(5, 40).filter(b => b < a).map(b => hdMinutes(4, "hp-passe", 60 * h + a, 60 * h + 60 + b)))))
+    }, 100, 421, ["De8h30à8h50:□min", "De8h35à9h:□min", "De15h40à16h05:□min", "De9h45à10h20:□min"]),
+    "H1-5": () => mcVivier({
+      "du-courte": hdPropre(entre(7, 19).flatMap(h => entre(31, 57).flatMap(a => entre(3, 29).filter(b => b < a && (a % 5 || b % 5)).map(b => [h, a, b]))).filter(([h, a, b]) => (h * 7 + a * 3 + b) % 9 === 0 || (h === 7 && a === 47 && b === 16)).map(([h, a, b]) => hdMinutes(5, "du-courte", 60 * h + a, 60 * h + 60 + b))),
+      "du-longue": entre(7, 18).flatMap(h => entre(2, 4).flatMap(k => entre(35, 57).flatMap(a => entre(5, 44).filter(b => h + k <= 21 && b < a && (a % 5 || b % 5)).map(b => [h, k, a, b]))))
+        .filter(([h, k, a, b]) => (h * 5 + k * 11 + a * 3 + b) % 41 === 0 || (h === 8 && k === 3 && a === 52 && b === 37)).map(([h, k, a, b]) => hdLongue(5, 60 * h + a, 60 * (h + k) + b))
+    }, 110, 431, ["De7h47à8h16:□min", "De8h52à11h37:□h□min"]),
+    "H1-6": () => mcVivier({
+      "du-minutes": entre(7, 19).flatMap(h => entre(31, 57).flatMap(a => entre(15, 55).filter(m => a + m > 62 && (a % 5 || m % 5)).map(m => [h, a, m]))).filter(([h, a, m]) => (h * 7 + a * 3 + m) % 29 === 0 || (h === 7 && a === 43 && m === 52)).map(([h, a, m]) => hdArrivee(6, "du-minutes", 60 * h + a, m)),
+      "du-heures": entre(7, 17).flatMap(h => entre(1, 3).flatMap(k => entre(31, 57).flatMap(a => entre(15, 55).filter(m => a + m > 62 && (a % 5 || m % 5)).map(m => [h, k, a, m])))).filter(([h, k, a, m]) => (h * 7 + k * 5 + a * 3 + m) % 83 === 0 || (h === 7 && k === 1 && a === 43 && m === 34)).map(([h, k, a, m]) => hdArrivee(6, "du-heures", 60 * h + a, 60 * k + m)),
+      "du-recule": [...entre(8, 20).flatMap(h => hdCinq(5, 20).flatMap(a => hdCinq(10, 30).filter(m => m > a).map(m => hdDepart(6, 60 * h + a, m)))).filter((_, i) => i % 3 === 0),
+        ...entre(9, 20).flatMap(h => entre(1, 2).flatMap(k => entre(5, 29).flatMap(a => entre(15, 49).filter(m => m > a && (a % 5 || m % 5)).map(m => [h, k, a, m])))).filter(([h, k, a, m]) => (h * 7 + k * 5 + a * 3 + m) % 199 === 0 || (h === 12 && k === 1 && a === 10 && m === 17)).map(([h, k, a, m]) => hdDepart(6, 60 * h + a, 60 * k + m)),
+        hdDepart(6, 610, 15)]
+    }, 110, 441, ["7h43+52min=□h□", "7h43+1h34min=□h□", "10h10−15min=□h□", "12h10−1h17min=□h□"]),
+    "H1-7": () => mcVivier({
+      "ms-sec": entre(1, 5).flatMap(n => [...(n > 1 ? [0] : []), ...hdCinq(5, 55)].map(m => hdVersPetit(7, "ms-sec", n, m, true))),
+      "ms-min": entre(1, 5).flatMap(n => hdCinq(5, 55).map(m => hdVersGros(7, "ms-min", 60 * n + m, true))),
+      "ms-plus": entre(1, 3).flatMap(a => entre(1, 3).flatMap(b => hdCinq(15, 55).flatMap(s => hdCinq(15, 55).filter(u => s + u > 60).map(u => hdSomme(7, a, s, b, u))))),
+      "ms-heure": HD_SECONDES.map((_, i) => hdEnSecondes(7, i + 1))
+    }, 100, 451, ["2min45s+1min30s=□min□s"]),
+    "H1-9": () => mcVivier({
+      "dc-ajoute": entre(8, 20).flatMap(h => hdCinq(5, 55).flatMap(a => [70, 75, 80, 90, 100, 105, 110, 130, 150].filter(m => a + m % 60 > 60 && 60 * h + a + m < 1440).map(m => hdArrivee(9, "dc-ajoute", 60 * h + a, m, {enMinutes: true})))),
+      "dc-fois": entre(2, 5).flatMap(n => entre(1, 3).flatMap(h => [10, 15, 20, 25, 30, 40, 45, 50].filter(m => n * m > 60 && n * m <= 200 && n * m % 60).map(m => hdFois(9, n, h, m)))),
+      "dc-virgule": entre(1, 9).flatMap(h => [10, 25, 50, 75].map(d => hdVirgule(9, 100 * h + d))),
+      "dc-jours": entre(26, 95).filter(t => t % 24).map(t => hdJours(9, t))
+    }, 100, 461, ["17h40+110min=□h□", "4×1h20min=□h□min", "2,25h=□h□min", "50h=□j□h"])
+  });
+  // Le journal des calculs ratés : « De 8 h 52 à 11 h 37 : □ h □ min » s'y
+  // garde « H6;532;697 » (l'écriture et ses nombres).
+  const HD_ECRITURES = Object.freeze([null, (n, ...x) => hdFait(1, ...x), (n, ...x) => hdFait(8, ...x), (n, a, b, s) => hdPlus(n, a, b, s ? 1 : -1), (n, d, a) => hdMinutes(n, "hp-meme", d, a),
+    hdHeures, hdLongue, (n, h, m) => hdVersPetit(n, "ha-min", h, m), (n, t) => hdVersGros(n, "ha-heure", t), (n, d, m, e) => hdArrivee(n, "du-minutes", d, m, {enMinutes: Boolean(e)}), hdDepart,
+    (n, h, m) => hdVersPetit(n, "ms-sec", h, m, true), (n, t) => hdVersGros(n, "ms-min", t, true), hdEnSecondes, hdSomme, hdFois, hdVirgule, hdJours]);
+  const hdNet = t => String(t).replace(/[\s\u00a0\u202f]/g, "").replace(/\?/g, CASE);
+  const HD_COURTES = new Map();
+  function dureeCourte(texte) {
+    if (!HD_COURTES.size) Object.keys(HD_VIVIERS).forEach(cle => Object.values(HD_VIVIERS[cle]).flat().forEach(c => HD_COURTES.set(hdNet(c.texte), `H${c.px.code.join(";")}`)));
+    return HD_COURTES.get(hdNet(texte)) || null;
+  }
+  function dureeEntiere(court) {
+    const m = /^H(\d{1,2}(?:;\d{1,4}){1,4})$/.exec(String(court));
+    if (!m) return null;
+    const [n, ...nombres] = m[1].split(";").map(Number);
+    try { return HD_ECRITURES[n] ? HD_ECRITURES[n](0, ...nombres).texte : null; } catch (_) { return null; }
+  }
+
+  // ------------------------------------------------- le concret d'abord
+  // (Gwenaël, 23/12/2026 : « avant l'abstrait, passer par le concret ».)
+  // L'horloge, puis la droite graduée, en plus de l'aide du calcul ; dans « On
+  // te montre », le tour du cadran se déroule en droite. H1-1 à H1-4 et H1-8.
+  const hdMot = t => Object.freeze([Object.freeze({t: String(t)})]);
+  const hdTrou = (r, fin = "") => Object.freeze([mcK(f(r), 0), ...(fin ? [Object.freeze({t: fin})] : [])]);
+  const hdDessin = (blocs, plus = {}) => Object.freeze(Object.assign({outil: "t3-pile", masque: true, trouves: 0, blocs: Object.freeze(blocs.map(x => Object.freeze(x)))}, plus));
+  const HD_SOIXANTE = Object.freeze([0, 15, 30, 45, 60]);
+  const HD_ORANGES = Object.freeze(["#fbdcb8", "#f3b77a"]);
+  const HD_DEROULE = "Je déroule le tour : une droite de 0 à 60.";
+  const HD_DEPART = "La grande aiguille part du 12.";
+  const hdListe = liste => Object.freeze(liste.map(x => Object.freeze(x)));
+  // Le film : [ce qui change, la phrase], étape par étape. La réponse n'est
+  // écrite qu'à la dernière.
+  const hdFilm = (cadran, etapes) => {
+    let etat = Object.assign({}, cadran, {film: true, s: 0, z: 0, u: 0});
+    return Object.freeze(etapes.map(([change, phrase], i) => {
+      const dernier = i === etapes.length - 1;
+      etat = Object.assign({}, etat, change);
+      return Object.freeze({image: hdDessin([{cadran: Object.freeze(etat)}], dernier ? {fini: true} : {}), phrase, vus: dernier ? 9 : 0});
+    }));
+  };
+  const hdHorlogeDe = (base, dessous, film) => hdDessin([{cadran: Object.freeze(Object.assign({u: 0}, base))}, ...(dessous ? [bL(dessous, "bleu")] : [])], {film});
+  // Une durée, à partir de 12 : une demi-heure, 0,25 h, 1 h en 4 quarts…
+  const HD_TOURS = Object.freeze({60: "Elle fait un tour : 1 h.", 30: "Elle fait un demi-tour : une demi-heure.", 15: "Elle fait un quart de tour : un quart d’heure.", 45: "Elle fait trois quarts de tour : trois quarts d’heure."});
+  const HD_COMPTES = Object.freeze({60: "1 h, c’est 60 min.", 30: "La moitié de 60, c’est 30.", 15: "60 partagé en 4, c’est 15.", 45: "15 + 15 + 15 = 45."});
+  // Rend [l'horloge, la droite].
+  function hdPart(m, {trou = null, parts = null, sauts = [], tours = HD_TOURS[m], compte = HD_COMPTES[m], dessous = null, haut = null, dix = false} = {}) {
+    const nom = v => (v === trou ? hdTrou(v) : hdMot(v));
+    const valeurs = dix ? [0, m, 30, 60] : HD_SOIXANTE;
+    const base = Object.assign({m, tour: hdListe(valeurs.filter(v => v > 0).map(v => [v, nom(v)])), reperes: hdListe(valeurs.map(v => [v, nom(v)])), sauts: hdListe(sauts)},
+      parts ? {parts: hdListe(parts)} : {}, dix ? {dix: true} : {}, haut ? {haut: hdListe(haut)} : {});
+    const film = hdFilm(base, [[{m: 0}, dix ? "Je partage le tour en 10." : HD_DEPART], [{m}, tours], [{u: 1}, HD_DEROULE], [{s: 1}, compte]]);
+    return [hdHorlogeDe(base, dessous, film), hdDessin([{graduee: Object.freeze(Object.assign({u: 1, s: 1}, base))}], {film})];
+  }
+  // Deux instants : « De 8 h 30 à 8 h 45 », « De 15 h 45 à 16 h 15 ».
+  function hdEntre(d, a) {
+    const h = Math.floor(d / 60);
+    const [deb, m] = [d - 60 * h, a - 60 * h];
+    const passe = m > 60;
+    // (Loin de l'heure pile, la droite se voit en entier.)
+    const pres = passe && deb >= 30 && m <= 90 ? 1 : 0;
+    // (Un bout de la droite trop près de l'instant ne s'écrit pas.)
+    const bouts = [0, 60].filter(v => [deb, m].every(x => x === v || Math.abs(x - v) >= 12));
+    return {h, deb, m, passe, pres, base: Object.freeze({
+      total: passe ? 120 : 60, h, deb, m,
+      tour: hdListe([15, 30, 45, 60].map(v => [v, hdMot(v)])),
+      reperes: hdListe((passe ? [deb, 60, m] : [...new Set([...bouts, deb, m])].sort((x, y) => x - y)).map(v => [v, hdMot(hdHeure(60 * h + v))])),
+      sauts: hdListe(passe ? [[deb, 60, hdMot(m - deb < 40 ? 60 - deb : hdMin(60 - deb))], [60, m, hdMot(m - deb < 40 ? m - 60 : hdMin(m - 60))]] : [[deb, m, hdTrou(m - deb, "\u00a0min")]])
+    })};
+  }
+  // (L'axe des quarts d'heure, gradué de 5 min en 5 min.)
+  function hdGraduee(d, a) { const {pres, base} = hdEntre(d, a); return Object.freeze({graduee: Object.freeze(Object.assign({u: 1, s: 1, z: pres}, base))}); }
+  function hdHorlogeEntre(d, a) {
+    const {h, deb, m, passe, pres, base} = hdEntre(d, a);
+    const r = a - d;
+    const sur = v => (v % 60 === 0 ? 12 : v % 60 / 5);
+    return hdHorlogeDe(base, null, hdFilm(base, [
+      [{m: deb}, `Il est ${hdHeure(d)} : la grande aiguille est sur le ${sur(deb)}.`],
+      [{m}, passe ? `Elle passe le 12 : il est ${hdHeure(60 * (h + 1))}. Puis elle va au ${sur(m)}.` : `Elle va jusqu’au ${sur(m)} : il est ${hdHeure(a)}.`],
+      [{u: 1}, "Je déroule le tour de l’horloge."],
+      [{s: 1, z: pres}, passe ? `${60 - deb} + ${m - 60} = ${r}.` : `De ${deb} à ${m}, il y a ${r}.`]]));
+  }
+  // « un quart d'heure + une demi-heure » : deux parts du tour.
+  function hdDeuxParts(x, y) {
+    const r = x + y;
+    const mot = HD_MOTS[x];
+    const base = {m: r, parts: hdListe([[0, x, HD_ORANGES[0]], [x, r, HD_ORANGES[1]]]), tour: hdListe([15, 30, 45, 60].map(v => [v, v === r ? hdTrou(v) : hdMot(v)])),
+      reperes: hdListe(HD_SOIXANTE.map(v => [v, v === r ? hdTrou(v) : hdMot(v)])), sauts: hdListe([[0, x, hdMot(x)], [x, r, hdMot(y)]])};
+    return hdHorlogeDe(base, null, hdFilm(base, [[{m: 0}, HD_DEPART], [{m: x}, `${mot.charAt(0).toUpperCase()}${mot.slice(1)} : ${x} min.`], [{m: r}, `Et encore ${HD_MOTS[y]} : ${y} min.`], [{u: 1}, HD_DEROULE], [{s: 1}, `${x} + ${y} = ${r}.`]]));
+  }
+  // Un cadran par heure : « 2 h 20 min », « 130 min ».
+  function hdCadrans(t, fin, phrase) {
+    const n = Math.ceil(t / 60);
+    const reste = t % 60;
+    const etape = (m, dit) => Object.freeze({image: hdDessin([{cadrans: Object.freeze({n, m})}]), phrase: dit, vus: 0});
+    const film = Object.freeze([etape(0, "Une horloge pour chaque heure."),
+      ...entre(1, Math.floor(t / 60)).map(k => etape(60 * k, k === 1 ? "Un tour : 1 h, c’est 60 min." : `${k} tours : ${60 * k} min.`)),
+      ...(reste ? [etape(t, `Encore ${reste} min.`)] : []),
+      Object.freeze({image: Object.freeze(Object.assign({}, fin, {masque: true, fini: true})), phrase, vus: 9})]);
+    return hdDessin([{cadrans: Object.freeze({n, m: t})}], {film});
+  }
+  // En heures : 30, 15, 45 et 6 min, avec la part du tour.
+  const HD_VIRGULES = Object.freeze({30: ["0,5 h, c’est un demi-tour.", "60 ÷ 2 = 30."], 15: ["0,25 h, c’est un quart de tour.", "60 ÷ 4 = 15."], 45: ["0,75 h, c’est trois quarts de tour.", "3 × 15 = 45."], 6: ["0,1 h, c’est un dixième de tour.", "60 ÷ 10 = 6."]});
+  function hdFacons(calcul) {
+    const [sorte, x, y, z] = calcul.px.code;
+    const morceaux = (pas, fois) => ({parts: entre(0, fois - 1).map(i => [pas * i, pas * (i + 1), HD_ORANGES[i % 2]]), sauts: entre(0, fois - 1).map(i => [pas * i, pas * (i + 1), hdMot(pas)])});
+    if (sorte === 1) {
+      // (L'horloge est déjà l'aide de ces quatre-là : la droite en plus.)
+      const saut = {1: [60, "1\u00a0h"], 3: [30, "la moitié"], 4: [15, "un quart"]}[x];
+      if (saut) return hdPart(saut[0], {trou: saut[0], sauts: [[0, saut[0], hdMot(saut[1])]]}).slice(1);
+      if (x === 5) return hdPart(45, Object.assign({trou: 45}, morceaux(15, 3))).slice(1);
+      if (x === 2) return [hdCadrans(120, calcul.px.image, "60 + 60 = 120.")];
+      if (x === 6) return [hdCadrans(90, calcul.px.image, "60 + 30 = 90.")];
+      if (x === 7) return hdPart(60, Object.assign({compte: "30 + 30 = 60."}, morceaux(30, 2)));
+      return x === 8 ? hdPart(60, Object.assign({compte: "15 + 15 + 15 + 15 = 60."}, morceaux(15, 4))) : [];
+    }
+    if (sorte === 2) {
+      if (x > 7) return [];
+      const enHeures = x > 4;
+      const m = enHeures ? [30, 15, 45][x - 5] : calcul.reponse;
+      const haut = (m === 6 ? [[0, "0"], [6, "0,1"], [30, "0,5"], [60, "1\u00a0h"]] : [[0, "0"], [15, "0,25"], [30, "0,5"], [45, "0,75"], [60, "1\u00a0h"]]).map(([v, t]) => [v, enHeures && v === m ? hdTrou(calcul.reponse) : hdMot(t)]);
+      return hdPart(m, {trou: enHeures ? null : m, tours: HD_VIRGULES[m][0], compte: HD_VIRGULES[m][1], dix: m === 6, haut}).slice(0, 1);
+    }
+    if (sorte === 3) return z && x + y <= 60 ? [hdDeuxParts(x, y)] : [];
+    if (sorte === 4) return x % 60 ? [hdHorlogeEntre(x, y)] : [];
+    // (Jusqu'à trois cadrans : au-delà, ils seraient trop petits au téléphone.)
+    const minutes = sorte === 7 ? 60 * x + y : sorte === 8 ? x : 0;
+    if (!minutes || minutes > 180) return [];
+    return [hdCadrans(minutes, calcul.px.image, sorte === 7 ? `${[...Array(x).fill(60), ...(y ? [y] : [])].join(" + ")} = ${minutes}.` : `${minutes} min, c’est ${hdDuree(minutes)}.`)];
+  }
+
+  // ------------------------------------------------- les étoiles
+  const HD_FORMES = Object.freeze(["fh-egal", "fh-dans", "qd-mots", "qd-meme", "qd-pile", "qd-heures", "ha-min", "ha-heure", "hp-meme", "hp-pile", "hp-passe", "du-courte", "du-longue",
+    "du-minutes", "du-heures", "du-recule", "ms-sec", "ms-min", "ms-plus", "ms-heure", "dc-ajoute", "dc-fois", "dc-virgule", "dc-jours"]);
+  const hdMemes = (reponse, faux) => (Array.isArray(faux) ? Array.isArray(reponse) && faux.every((v, i) => memeNombre(reponse[i], v)) : faux !== null && faux !== undefined && !Array.isArray(reponse) && memeNombre(reponse, faux));
+  const hdUnite = c => (/^ms-/.test(c.forme) ? "1 min, c’est 60 s" : "1 h, c’est 60 min");
+  const HD_ERREURS = Object.freeze([Object.freeze({
+    c: 1, nom: "1 h comptée comme 100 min", gras: 0,
+    test: sauf((calcul, reponse) => hdMemes(reponse, calcul.donnees && calcul.donnees.cent)),
+    retour: calcul => fr(`${hdUnite(calcul)}, pas 100.`)
+  }), Object.freeze({
+    c: 2, nom: "plus de 60 minutes laissées telles quelles", gras: 0,
+    test: sauf((calcul, reponse) => hdMemes(reponse, calcul.donnees && calcul.donnees.brut)),
+    retour: calcul => fr(`${calcul.donnees.brut[1]} ${/^ms-/.test(calcul.forme) ? "s" : "min"}, c’est ${(/^ms-/.test(calcul.forme) ? hdSec : hdDuree)(calcul.donnees.brut[1])}.`)
+  })]);
+  const H1 = {
+    id: "H1", nom: "Heures et durées", exemple: "De 8 h 35 à 9 h", famille: "H", construit: true, aide_entraine: "t3-pile",
+    erreurs: HD_ERREURS, image: pxImage, aide: c => (c.cases ? pxAide(c) : mcAide(c)), phrase: pxPhrase, manipulation: () => null,
+    difficulte: calcul => HD_FORMES.indexOf(calcul.forme) * 10000 + Math.min(9999, Math.round(Math.abs(Array.isArray(calcul.reponse) ? 60 * calcul.reponse[0] + calcul.reponse[1] : Number(calcul.reponse) || 0)))
+  };
+  function hdDeCle(cle, texte) {
+    const trouve = Object.values(HD_VIVIERS[cle]).flat().find(c => hdNet(c.texte) === hdNet(texte));
+    if (!trouve) throw new Error(`${cle} : ${texte}`);
+    return trouve;
+  }
+  // (« On te montre » a une case : la première des deux, les heures.)
+  const hdLecon = (cle, texte, une) => { const c = hdDeCle(cle, texte); return pourApprendre(une && c.cases ? t3bUneCase(c, 0) : c); };
+  const hdNiveau = ({n, nom, palier, parts, imposes, montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
+    n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: [1, 8].includes(n) ? "F" : "P",
+    composer: vivierNiveau(() => HD_VIVIERS[`H1-${n}`], parts),
+    imposes: () => imposes.map(t => hdDeCle(`H1-${n}`, t)),
+    apprends: () => apprendsRecette({fiche: H1, recette: recetteMc, represente: hdLecon(`H1-${n}`, montre, true), ecris: hdLecon(`H1-${n}`, ecris, false), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)})
+  }, virgule ? {virgule: true} : {});
+  H1.niveaux = [hdNiveau({
+    n: 1, nom: "Heures et minutes à savoir", palier: 2, parts: [1, 1],
+    imposes: ["1 h = □ min"],
+    montre: "une demi-heure = □ min", ecris: "un quart d’heure = □ min",
+    consigne: "La grande aiguille fait un demi-tour.",
+    bilan: "1 h = 60 min. Une demi-heure = 30 min. Un quart d’heure = 15 min. Trois quarts d’heure = 45 min. 1 jour = 24 h."
+  }), hdNiveau({
+    n: 2, nom: "Quarts d’heure et demi-heures", palier: 2, parts: [1, 1, 1, 1],
+    imposes: ["De 15 h 45 à 16 h 15 : □ min"],
+    montre: "De 15 h 45 à 16 h 15 : □ min", ecris: "De 16 h 30 à 17 h 30 : □ min",
+    consigne: "Je vais d’abord à 16 h, puis à 16 h 15.",
+    bilan: "Un quart d’heure = 15 min. Une demi-heure = 30 min. De 15 h 45 à 16 h 15, je passe par 16 h : 15 min + 15 min = 30 min."
+  }), hdNiveau({
+    n: 3, nom: "Des heures aux minutes", palier: 3, parts: [1, 1],
+    imposes: ["130 min = □ h □ min"],
+    montre: "2 h 20 min = □ min", ecris: "130 min = □ h □ min",
+    consigne: "1 h, c’est 60 min, pas 100.",
+    bilan: "1 h = 60 min. 2 h 20 min = 60 + 60 + 20 = 140 min. 130 min : 2 fois 60 min, et il reste 10 min, donc 2 h 10 min."
+  }), hdNiveau({
+    n: 4, nom: "Durées autour de l’heure pile", palier: 3, parts: [1, 1, 1],
+    imposes: ["De 15 h 40 à 16 h 05 : □ min"],
+    montre: "De 15 h 40 à 16 h 05 : □ min", ecris: "De 8 h 35 à 9 h : □ min",
+    consigne: "Je vais d’abord à 16 h, puis à 16 h 05.",
+    bilan: "Dans la même heure, je compte les minutes. Sinon, je passe par l’heure pile : de 15 h 40 à 16 h, 20 min ; de 16 h à 16 h 05, 5 min. En tout, 25 min."
+  }), hdNiveau({
+    n: 5, nom: "Durée entre deux heures", palier: 4, parts: [1, 1],
+    imposes: ["De 8 h 52 à 11 h 37 : □ h □ min"],
+    montre: "De 7 h 47 à 8 h 16 : □ min", ecris: "De 8 h 52 à 11 h 37 : □ h □ min",
+    consigne: "Je passe par 8 h.",
+    bilan: "Je passe par l’heure pile. De 7 h 47 à 8 h 16 : 13 min + 16 min = 29 min. S’il y a des heures entre les deux, je les compte aussi. De 8 h 52 à 9 h, 8 min ; de 9 h à 11 h, 2 h ; de 11 h à 11 h 37, 37 min. En tout, 2 h 45 min."
+  }), hdNiveau({
+    n: 6, nom: "Trouver l’heure", palier: 4, parts: [1, 1, 1],
+    imposes: ["12 h 10 − 1 h 17 min = □ h □"],
+    montre: "7 h 43 + 52 min = □ h □", ecris: "7 h 43 + 1 h 34 min = □ h □",
+    consigne: "52 min, c’est 17 min et 35 min.",
+    bilan: "Je passe par l’heure pile. 7 h 43 + 52 min : + 17 min = 8 h ; + 35 min = 8 h 35. S’il y a des heures, je les ajoute d’abord. 7 h 43 + 1 h = 8 h 43 ; + 17 min = 9 h ; + 17 min = 9 h 17. Pour reculer, je fais pareil dans l’autre sens."
+  }), hdNiveau({
+    n: 7, nom: "Minutes et secondes", palier: 5, parts: [3, 3, 3, 1],
+    imposes: ["2 min 45 s + 1 min 30 s = □ min □ s"],
+    montre: "3 min 20 s = □ s", ecris: "200 s = □ min □ s",
+    consigne: "1 min, c’est 60 s, pas 100.",
+    bilan: "1 min = 60 s. 1 h = 60 × 60 s = 3 600 s. 200 s : 3 fois 60 s, et il reste 20 s, donc 3 min 20 s. 45 s + 30 s = 75 s = 1 min 15 s."
+  }), hdNiveau({
+    n: 8, nom: "Durées à savoir", palier: 6, parts: [3, 2], virgule: true,
+    imposes: ["0,1 h = □ min"],
+    montre: "0,25 h = □ min", ecris: "0,5 h = □ min",
+    consigne: "0,25 h, c’est un quart d’heure.",
+    bilan: "0,5 h = 30 min. 0,25 h = 15 min. 0,75 h = 45 min. 0,1 h = 6 min. 1 année = 365 jours, 366 si elle est bissextile. 1 siècle = 100 ans. 1 millénaire = 1 000 ans."
+  }), hdNiveau({
+    n: 9, nom: "Calculer avec des durées", palier: 6, parts: [1, 1, 1, 1],
+    imposes: ["4 × 1 h 20 min = □ h □ min"],
+    montre: "2,25 h = □ h □ min", ecris: "4 × 1 h 20 min = □ h □ min",
+    consigne: "0,25 h, c’est un quart d’heure : 15 min.",
+    bilan: "2,25 h = 2 h + 0,25 h = 2 h 15 min. 4 × 1 h 20 min : 4 h et 80 min, donc 5 h 20 min. 110 min = 1 h 50 min. 50 h : 2 fois 24 h, et il reste 2 h, donc 2 j 2 h."
+  })];
+
+
   // ============================================ lot « la seconde complète » (15/12/2026)
   //
   // Fil « Vérifier la seconde et concevoir la première » (15/12) : la
@@ -35214,7 +35751,9 @@
     // (E4), des 𝑥 et des 𝑥² (L5). Les autres étoiles neuves sont au bout de
     // M1, M2, A5, N1, N2 et M15.
     E4,
-    L5
+    L5,
+    // (Lot « heures et durées », 23/12/2026.)
+    H1
   ].map(fiche => Object.freeze(Object.assign({}, fiche, {
     // Lot K1 : chaque niveau porte sa ligne sur la carte (son nom d'élève),
     // lue dans la table `LIGNES` ; "" pour un niveau qui n'est pas dans la
@@ -35635,6 +36174,16 @@
     "O2-1": parFormes(["réunir ou enlever", "pb-reunir"], ["comparer", "pb-comparer"], ["des paquets égaux", "pb-paquets"], ["partager", "pb-partage"]),
     "O2-2": parFormes(["fois plus", "pb-foisplus"], ["fois moins", "pb-foismoins"], ["de plus", "pb-deplus"], ["de moins", "pb-demoins"]),
     "O2-3": parFormes(["réunir", "pb-ajouter"], ["enlever", "pb-enlever"], ["un prix et une quantité", "pb-prix"], ["partager", "pb-division"]),
+    // Lot « heures et durées » (23/12/2026).
+    "H1-1": parFormes(["une durée", "fh-egal"], ["dans une durée", "fh-dans"]),
+    "H1-2": parFormes(["des quarts d’heure à ajouter", "qd-mots"], ["dans la même heure", "qd-meme"], ["par l’heure pile", "qd-pile"], ["des heures entières", "qd-heures"]),
+    "H1-3": parFormes(["en minutes", "ha-min"], ["en heures et minutes", "ha-heure"]),
+    "H1-4": parFormes(["dans la même heure", "hp-meme"], ["jusqu’à l’heure pile", "hp-pile"], ["par l’heure pile", "hp-passe"]),
+    "H1-5": parFormes(["moins d’une heure", "du-courte"], ["plus d’une heure", "du-longue"]),
+    "H1-6": parFormes(["j’ajoute des minutes", "du-minutes"], ["j’ajoute des heures et des minutes", "du-heures"], ["je recule", "du-recule"]),
+    "H1-7": parFormes(["en secondes", "ms-sec"], ["en minutes et secondes", "ms-min"], ["j’ajoute deux durées", "ms-plus"], ["des heures en secondes", "ms-heure"]),
+    "H1-8": parFormes(["une durée", "fh-egal"], ["dans une durée", "fh-dans"]),
+    "H1-9": parFormes(["une durée en minutes", "dc-ajoute"], ["plusieurs fois une durée", "dc-fois"], ["des heures à virgule", "dc-virgule"], ["en jours et heures", "dc-jours"]),
     "P9-1": parFormes(["la valeur finale", "ev-finale"], ["la valeur de départ", "ev-depart"], ["le taux", "ev-taux"], ["deux évolutions", "ev-deux"]),
     "X8-1": parFormes(["des exposants positifs", "pp-pos"], ["un exposant négatif", "pp-neg"], ["l’exposant manquant", "pp-manque"], ["deux exposants négatifs", "pp-deux"]),
     "X8-2": parFormes(["une puissance de puissance dans un produit", "rg-prod"], ["deux règles dans une fraction", "rg-frac"], ["la puissance d’une fraction", "rg-fraction"]),
@@ -35910,7 +36459,14 @@
       ...retrouveDe([{chemin: "12² = 12 × 10 + 12 × 2 = 144", liste: ["11² = 121", "12² = 144"], colonnes: 2}])]},
     // (Lot 4e-B1 : les racines des carrés parfaits, de √9 à √144 — les
     // carrés de la 5e, lus à l'envers.)
-    "X3-1": {titre: "Sur chaque carré, sa racine", blocs: coeurDe([{table: [rangee(3, 12).map(n => n * n), rangee(3, 12)], ligneTete: true, racine: true}])}
+    "X3-1": {titre: "Sur chaque carré, sa racine", blocs: coeurDe([{table: [rangee(3, 12).map(n => n * n), rangee(3, 12)], ligneTete: true, racine: true}])},
+    // (Lot « heures et durées ».)
+    "H1-1": {titre: "Heures et minutes", blocs: [
+      ...coeurDe([{liste: ["1\u00a0h = 60\u00a0min", "une demi-heure = 30\u00a0min", "un quart d’heure = 15\u00a0min", "trois quarts d’heure = 45\u00a0min", "1\u00a0h = 2 demi-heures", "1\u00a0h = 4 quarts d’heure", "1 jour = 24\u00a0h"], colonnes: 1}]),
+      ...retrouveDe([{liste: ["2\u00a0h = 60 + 60 = 120\u00a0min", "1\u00a0h et demie = 60 + 30 = 90\u00a0min"], colonnes: 1}])]},
+    "H1-8": {titre: "Heures, jours, années", blocs: [
+      ...coeurDe([{liste: ["0,5\u00a0h = 30\u00a0min", "0,25\u00a0h = 15\u00a0min", "0,75\u00a0h = 45\u00a0min", "0,1\u00a0h = 6\u00a0min"], colonnes: 2},
+        {liste: ["1 jour = 24\u00a0h", "1 année = 365 jours", "1 année bissextile = 366 jours", "1 siècle = 100 ans", `1 millénaire = ${nb(1000)} ans`], colonnes: 1}])]}
   });
   // Lot 3b (demande de Gwenaël du 13/11/2026) : le petit schéma d'À retenir
   // d'un niveau « par cœur », au-dessus de sa carte — le dessin du calcul
@@ -36144,7 +36700,7 @@
       // (Lot « petits défauts d'écran » : les étoiles de DESSOUS sans repli dans leur ligne.)
       sansRepli: SANS_REPLI.slice(),
       // Lot V2 : les étoiles neuves, qui ne ferment rien.
-      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO, ...NEUVES_EM]
+      neuves: [...NEUVES_V2, ...NEUVES_CP20, ...NEUVES_MC, ...NEUVES_SC, ...NEUVES_MO, ...NEUVES_EM, ...NEUVES_HD]
     };
   }
 
@@ -36941,6 +37497,9 @@
     "F1-1": c => [String(c.donnees.v), String(c.texte).startsWith(CASE) ? "inverse" : "direct"],
     "F1-4": c => [String(c.donnees.v), String(c.texte).startsWith(CASE) ? "inverse" : "direct"],
     "P1-4": c => [String(c.p1.a), c.forme === "usuel-inverse" ? "inverse" : "direct"],
+    // (Lot « heures et durées » : une carte par fait, deux écritures.)
+    "H1-1": c => [c.donnees.modele, c.forme === "fh-dans" ? "inverse" : "direct"],
+    "H1-8": c => [c.donnees.modele, c.forme === "fh-dans" ? "inverse" : "direct"],
     "M1-7": c => [String(c.forme === "trou-double" ? c.donnees.r : c.donnees.n), sensTrou(c)],
     "M1-8": c => [String(c.forme === "moitie-de-trou" ? c.donnees.r : c.donnees.n), sensTrou(c)],
     "D8-1": c => [String(c.donnees.n), sensTrou(c)],
@@ -37060,7 +37619,9 @@
       // (Partie B.)
       "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1",
       // (Lot « les mots et le choix de l'opération » : le mot de l'énoncé, dans les deux sens.)
-      "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
+      "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
+      // (Lot « heures et durées ».)
+      "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9"].map(k => [k, c => (c.donnees && c.donnees.modele && !c.donnees.rare ? [`${c.forme} ${c.donnees.modele}`] : [])])),
     "L1-4": c => [`${c.forme} ${String(c.donnees.modele).startsWith("−𝑥²") ? "−𝑥²" : c.donnees.modele}`],
     "E1-6": c => [`${c.forme} ${c.forme === "pn-simple" ? (c.donnees.modele === "un + et un −" ? "signes contraires" : "même signe") : c.donnees.modele}`]
   });
@@ -37236,7 +37797,9 @@
     // cercle » : cinq et neuf valeurs, des faits — comme « Comparer ».)
     "T1-1", "W1-1", "W1-2", "W1-3", "P9-1",
     // (Lot « les mots et le choix de l'opération » : sans O1-3 ni O2, quatre réponses.)
-    "O1-1", "O1-2", "O1-4"]);
+    "O1-1", "O1-2", "O1-4",
+    // (Lot « heures et durées » : sans H1-2, trois réponses en minutes, 15, 30 et 45.)
+    "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9"]);
   // Les nombres d'un calcul et de sa réponse, sans les exposants écrits en
   // exposant ni le signe : deux calculs « à l'envers » ont les mêmes.
   const sacT3 = calcul => [...String(calcul.texte).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g), ...String(reponseEcrite(calcul)).matchAll(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)]
@@ -37304,6 +37867,8 @@
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     // Lot « les mots et le choix de l'opération ».
     "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
+    // Lot « heures et durées » (« 1 h = □ s » une fois).
+    "H1-2": {}, "H1-3": {}, "H1-4": {}, "H1-5": {}, "H1-6": {}, "H1-7": {rares: [3]}, "H1-9": {},
     "X8-1": {rares: [3]}, "X8-2": {}, "X9-1": {rares: [3]}, "X9-2": {rares: [3]}, "R7-1": {}, "R7-2": {}, "E2-1": {}, "E2-2": {}, "E2-3": {}, "E2-4": {}, "L3-1": {rares: [3]}, "L3-2": {}, "P6-1": {rares: [3]}, "P6-2": {fois: [3, 3]}, "P6-3": {}, "P6-4": {},
     // Lot « deux fois chaque sorte, du CE1 à la 6e » (04/12/2026, règle 32,
     // rapport de Codex trié, choix de Gwenaël du 04/12) : les 38 étoiles où
@@ -38136,7 +38701,8 @@
   // de 4e — la sorte de la leçon se fait aussi seule, une fois ; puis la 3e.)
   // (Lot « les mots et le choix de l'opération » : la sorte de la leçon se
   // refait aussi, un type de « J'apprends » entier en dépend.)
-  const LECON_A_REFAIRE = new Set(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
+  const LECON_A_REFAIRE = new Set(["H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9",
+    "O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3",
     "M1-14", "M2-3", "A5-6", "N1-5", "N1-6", "N1-7", "N1-8", "N2-3", "N2-4", "M15-2", "E4-1", "E4-2", "E4-3", "L5-1", "L5-2", "L5-3",
     "R5-1", "R5-2", "C2-2",
     "F7-1", "F12-1", "F12-2", "F13-1", "F13-2", "F13-3", "P3-1", "P3-2", "P3-3", "P4-1", "P4-2", "P4-3",
@@ -38179,7 +38745,9 @@
     "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5", "V1-1", "V1-2", "V1-3",
     "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1",
     // (Lot « les mots et le choix de l'opération » : sans O1-3 ni O2, quatre réponses.)
-    "O1-1", "O1-2", "O1-4"]);
+    "O1-1", "O1-2", "O1-4",
+    // (Lot « heures et durées ».)
+    "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-9"]);
   // (Même lot, planche 8c validée : dans « Diviser, le facteur manquant »,
   // J'apprends fait aussi « −28 ÷ (−7) » en entiers, avant le décimal —
   // un cas de J'apprends seulement : « Je tente » ne change pas.)
@@ -38700,6 +39268,7 @@
     // (Partie C : sept étoiles.)
     "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
     "O1-1": 3, "O1-2": 4, "O1-3": 6, "O1-4": 6, "O2-1": 6, "O2-2": 8, "O2-3": 8,
+    "H1-1": 9, "H1-2": 8, "H1-3": 4, "H1-4": 3, "H1-5": 3, "H1-6": 4, "H1-7": 6, "H1-8": 12, "H1-9": 6,
     // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
     // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
     "D14-3": 4,
@@ -39087,6 +39656,8 @@
   // dessin est plus grand au téléphone.)
   const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: Object.freeze([])}));
   const AUTRES_FACONS = {
+    // (Lot « heures et durées » : l'horloge, puis la droite graduée.)
+    "H1": c => hdFacons(c),
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
     // (Gwenaël, 23/12/2026 : le schéma en barres aussi, sauf quand la solution est négative.)
@@ -39203,6 +39774,7 @@
     return phraseAuCP ? phraseAuCP(cle, calcul.texte, outil) : null;
   }
   const CLES_FACONS = Object.freeze({
+    "H1-1": "H1", "H1-2": "H1", "H1-3": "H1", "H1-4": "H1", "H1-8": "H1",
     "A1-3": "A1-3", "E4-1": "E4-1", "L5-2": "L5-2", "L5-3": "L5-3", "A5-1": "A5", "A5-5": "A5", "A5-6": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
     "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
@@ -39240,6 +39812,7 @@
   function imageDeFacon(calcul, facon) {
     if (!calcul || !facon) return null;
     if (facon.outil === "litteral" && (facon.plein || facon.deuxRangs)) return fTuiles(calcul, true);
+    if (calcul.module === "H1") return Object.freeze(Object.assign({}, facon, {fini: true}));
     if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(calcul.e1 ? e1Splat(calcul, 2) : e1xSplat(calcul, 2, {donne: true}));
     if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
     if (facon.outil === "tableau-rang" && calcul.module === "D11") return Object.freeze(rangImage(calcul));
@@ -40492,7 +41065,7 @@
       // (Partie C.)
       ["T1", ["dr-petit", "dr-grand", "dr-rad", "dr-un", "cs-cos", "cs-sin", "cs-deg", "tc-quart", "tc-neg", "tc-bas"]],
       ["W1", ["ps-produit", "ps-norme", "ps-ortho", "sa-angle", "sa-bili", "sa-dev", "ce-lire", "ce-rayon", "ce-dev"]],
-      ["O1", MO_FORMES.filter(x => !x.startsWith("pb-"))], ["O2", MO_FORMES.filter(x => x.startsWith("pb-"))],
+      ["O1", MO_FORMES.filter(x => !x.startsWith("pb-"))], ["O2", MO_FORMES.filter(x => x.startsWith("pb-"))], ["H1", HD_FORMES],
       ["P9", ["ev-finale", "ev-depart", "ev-taux", "ev-deux"]]].flatMap(([m, formes]) => formes.map(f => [`${m}|${f}`, m === "S1" ? decMethode : prMethode]))),
     // (Lot 4e-B2 : les pourcentages, la lettre et les équations.)
     ...Object.fromEntries([["P3", ["co-diz", "co-cinq", "co-demi", "co-dec", "ch-case", "ch-prog", "ch-grand", "qp-mult", "qp-pas", "qp-haut"]],
@@ -41884,7 +42457,7 @@
     // le J'écris de l'étoile d'origine.)
     "T1-1": recetteMc, "T1-2": recetteMc, "T1-3": recetteMc, "P9-1": recetteP9,
     // Lot « les mots et le choix de l'opération ».
-    ...Object.fromEntries(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3"].map(k => [k, recetteMc])),
+    ...Object.fromEntries(["O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3", "H1-1", "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9"].map(k => [k, recetteMc])),
     // Lot « les manques du collège » : celui de la 3e ; à comparer, la
     // dernière ligne se choisit parmi les trois cases.
     ...Object.fromEntries(["N1-1", "N1-2", "N1-3", "N1-4", "N2-1", "N2-2", "P7-1", "P7-2", "P7-3", "P7-4", "F11-4", "M15-1",
@@ -42218,6 +42791,7 @@
     TRIGO_DE_CASE, caseTrigo, trigoLu, caseACode, caseOperation, operationLue, choixLu, moLire,
     // (Pour le journal des calculs ratés : {texte, code} → « 24 − 6 ».)
     operationDe: ({texte, code}) => (caseOperation(texte, 0) ? operationLue(texte, code) : null),
+    dureeCourte, dureeEntiere,
     MO_SITUATIONS, problemeCourt, problemeEntier, motConfondu,
     reponseEcrite,
     cachesEcris,
@@ -42256,6 +42830,7 @@
     NEUVES_SC,
     NEUVES_EM,
     NEUVES_MO,
+    NEUVES_HD,
     // Correctif V2 (relecture de Codex du 30/11, point 4) : la version de la
     // carte de ce noyau, celle de la progression qui va avec (17 : 169
     // étoiles). Le moteur de la progression la compare à la sienne : un
@@ -42272,7 +42847,7 @@
     // Lot CP « Jusqu'à 20 » : 20 (A1-9 « Passer 10 avec 7 et 6 », les places
     // réservées de la 3e et de la seconde, dix ceintures).
     // Lot « la proportionnalité au CM1 et au CM2 » : 28 (deux places neuves au bout de P7).
-    VERSION_CARTE: 35, // (lot « les mots et le choix de l'opération » : la version 35, sept étoiles neuves, O1 et O2 ; lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
+    VERSION_CARTE: 35, // (lot « les mots et le choix de l'opération » : la version 35, sept étoiles neuves, O1 et O2 ; lot « heures et durées » : les neuf de H1, dans la même version ; lot « les mots du programme » : la version 33, six mots neufs au journal des calculs ratés ; lot « Je fais le point » : la version 32 du parcours, les points que l’élève se lance ; 31 au lot « Décimaux : un peu de tout »)
     // (avant : 30, lot « le carnet de l'année » : la version 30 du parcours, le carnet de 300 jours ; 29 au lot « les mots des programmes »)
     // (avant : 27, lot « la première » : la version 27 du parcours, l'étage 11 « La première », les modules S1 et Q1 et cinq modules réservés, des mots neufs au journal)
     // (avant : 26, lot « la seconde complète » : la version 26 du parcours, sept étoiles neuves en seconde, le module « Dans un repère », des mots neufs au journal)

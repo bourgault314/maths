@@ -557,6 +557,11 @@
   // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le serveur,
   // déposé avant la page, garde « version_min » 29), et sa case de l'appareil
   // garde sa clé (CLE_STOCKAGE_34).
+  // Lot « heures et durées » (23/12/2026 ; choix de Gwenaël du 23/12), dans la
+  // MÊME version 35 : le module H1, neuf étoiles (deux au CE1, au CE2, au CM1
+  // et en 6e, une au CM2). Tout ce qui précède vaut aussi pour lui
+  // (viderNeuves34, NIVEAUX_34, garderQuartsAvant35). Au journal des calculs ratés, un calcul s'y garde
+  // par son écriture et ses nombres, « H6;532;697 ».
   const VERSION = 35;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
@@ -715,7 +720,9 @@
     O1: 4, O2: 3,
     // Lot « les étoiles qui manquent » (même version) : la même chose des deux
     // côtés, les 𝑥 et les 𝑥².
-    E4: 3, L5: 3
+    E4: 3, L5: 3,
+    // Lot « heures et durées » (même version 35).
+    H1: 9
   });
   // La table de la version 34, FIGÉE : elle ne sert qu'aux rangs (rangDe) et
   // à relire une copie d'avant le lot « les mots et le choix de
@@ -5977,6 +5984,9 @@
     if (rangModule < 0 || !Number.isInteger(n) || n < 1 || n > NIVEAUX[module]) return null;
     if (!Object.values(ACTIVITES).includes(activite)) return null;
     if (module === "O2") texte = duNoyau("problemeCourt", texte) || "";
+    // (Lot « heures et durées » : « De 8 h 52 à 11 h 37 : □ h □ min » ne tient
+    // pas dans une rangée ; le journal garde « H6;532;697 ».)
+    if (module === "H1") texte = duNoyau("dureeCourte", texte) || "";
     const jour = dateOuNull(aujourdhui);
     if (!jour) return null;
     if (!Number.isInteger(minute) || minute < 0 || minute > MINUTE_MAX) return null;
@@ -6158,6 +6168,8 @@
       const rang = i;
       const m = String(morceaux[i++] || "").replace(/^-/, "−");
       if (!m) return "?";
+      // (Lot « heures et durées » : « 9 h 05 », les minutes à deux chiffres.)
+      if (rang === 1 && modele.replace(/\u00a0/g, " ") === "□ h □") return m.padStart(2, "0");
       if (sens) return rang === 0 ? (["", "<", "⩽", ">", "⩾"][Number(m)] || "?") : m;
       if (!/[\d𝑥𝑎𝑦𝑛²³□)]\s+$/u.test(modele.slice(0, place))) return m;
       return m.startsWith("−") ? `− ${m.slice(1)}` : `+ ${m}`;
@@ -6166,7 +6178,7 @@
   function ratesDe(brut) {
     return rangeesDe(brut).reverse().map(r => {
       const garde = duJournal(ecrireMorceaux(deballer(r.slice(RATES.texte, RATES.donnee))), `${CODES[Math.floor(r[RATES.etoile] / 100)]}-${r[RATES.etoile] % 100}`);
-      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : garde;
+      const texte = /^P\d+;/.test(garde) ? duNoyau("problemeEntier", garde) || "" : /^H\d+;/.test(garde) ? duNoyau("dureeEntiere", garde) || "" : garde;
       return {
         module: CODES[Math.floor(r[RATES.etoile] / 100)],
         niveau: r[RATES.etoile] % 100,

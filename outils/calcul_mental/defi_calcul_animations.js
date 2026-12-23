@@ -83,10 +83,32 @@
   }
 
   function etapesDe(image) {
+    // (Heures et durées : le noyau dit les étapes, avec les nombres du calcul.)
+    if (image && image.film) return image.film;
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
     if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
     return null;
+  }
+
+  // Un dessin qui se transforme sans pièces à déplacer : l'aiguille tourne, le
+  // tour du cadran se déroule. Entre deux étapes, les mêmes nombres changent
+  // peu à peu. Rend {duree, image(q)}, ou null.
+  function passageDe(de, vers) {
+    const bloc = image => (image && Array.isArray(image.blocs) && image.blocs[0]) || {};
+    const [a, b] = [bloc(de), bloc(vers)];
+    const nom = ["cadran", "cadrans"].find(k => a[k] && b[k]);
+    if (!nom) return null;
+    const lire = (x, k) => x[nom][k] || 0;
+    const changent = ["m", "u", "s", "z"].filter(k => lire(a, k) !== lire(b, k));
+    if (!changent.length) return null;
+    const duree = changent.includes("u") ? 2200 : changent.includes("m") ? Math.max(1100, 26 * Math.abs(lire(a, "m") - lire(b, "m"))) : 600;
+    return {duree, image: q => {
+      const doux = q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q);
+      const milieu = Object.assign({}, b[nom]);
+      changent.forEach(k => { milieu[k] = lire(a, k) + (lire(b, k) - lire(a, k)) * doux; });
+      return Object.assign({}, de, {blocs: [{[nom]: milieu}]});
+    }};
   }
 
   // ------------------------------------------------------------ jouer
@@ -130,7 +152,8 @@
 
     let rang = -1;
     let mouvements = [];
-    const arreter = () => { mouvements.forEach(m => m.cancel()); mouvements = []; scene.querySelectorAll("[data-ancien]").forEach(e => e.remove()); };
+    let tour = 0;
+    const arreter = () => { if (tour) racine.cancelAnimationFrame(tour); tour = 0; mouvements.forEach(m => m.cancel()); mouvements = []; scene.querySelectorAll("[data-ancien]").forEach(e => e.remove()); };
     const animer = (e, images, options) => { mouvements.push(e.animate(images, Object.assign({duration: DUREE, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards"}, options))); };
     const places = g => new Map([...g.querySelectorAll("[data-piece]")].map(e => {
       const m = g.transform.baseVal.consolidate().matrix;
@@ -145,12 +168,24 @@
       const ancien = scene.querySelector("g");
       const neuf = poser(vues[vers]);
       const avant = ancien ? places(ancien) : new Map();
+      const passage = ancien && bouge && !calme && racine.requestAnimationFrame ? passageDe(etapes[rang].image, etapes[vers].image) : null;
       rang = vers;
       scene.setAttribute("aria-label", vues[vers].getAttribute("aria-label") || "");
       lignes.forEach((p, i) => { p.classList.toggle("est-la", i === vers); p.setAttribute("aria-hidden", String(i !== vers)); });
       // (`attente` : le temps du geste — la réponse s'écrit après.)
       const dire = attente => surEtape({rang, fini: rang === etapes.length - 1, vus: etapes[rang].vus, attente});
       if (!ancien || !bouge || calme || !scene.animate) { scene.replaceChildren(neuf); dire(0); return; }
+      if (passage) {
+        const depart = racine.performance.now();
+        const pas = t => {
+          const q = Math.min(1, Math.max(0, (t - depart) / passage.duree));
+          scene.replaceChildren(q < 1 ? poser(lire(dessiner(passage.image(q)))) : neuf);
+          tour = q < 1 && scene.isConnected ? racine.requestAnimationFrame(pas) : 0;
+        };
+        pas(depart);
+        dire(passage.duree);
+        return;
+      }
       const apres = places(neuf);
       scene.replaceChildren(neuf);
       // Les pièces neuves partent l'une après l'autre, de gauche à droite et
