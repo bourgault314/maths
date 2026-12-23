@@ -166,15 +166,6 @@ body.at #backlv, body.at #backhome{display:none !important;}
 .atpal button svg{width:38px; height:38px; display:block;}
 .atpal button[aria-pressed="true"]{border-color:var(--at-or); background:#3a2f6b;}
 #atboite .chip{cursor:pointer;}
-/* Les valeurs proposées (soleil, case, fruit, passe) : avant la pose et dans la fiche */
-#atreglage{margin-top:10px;}
-#atreglage .atexplic{margin:0 0 6px;}
-.atvals{display:grid; grid-template-columns:repeat(auto-fill,minmax(50px,1fr)); gap:6px; margin:0 0 10px;}
-.atvals button{min-height:48px; padding:2px; border-radius:10px; border:2px solid var(--at-bord);
-  background:#171136; color:var(--at-encre); font:800 14px/1 inherit; cursor:pointer;
-  display:flex; align-items:center; justify-content:center;}
-.atvals button[aria-pressed="true"]{background:var(--at-or); color:#3a2a05; border-color:var(--at-or);}
-.atvals .frac .fn{border-bottom-color:currentColor;}
 #atjeu > summary{min-height:44px; box-sizing:border-box; padding:12px 0; color:var(--at-doux); font-weight:700; cursor:pointer;}
 .atcoche{display:flex; align-items:center; gap:10px; min-height:44px; margin:0 0 8px; color:var(--at-encre); font-size:15px; cursor:pointer;}
 .atcoche input{width:22px; height:22px; flex:none; accent-color:var(--at-or);}
@@ -466,7 +457,6 @@ body.at.at-jouer #atwin{display:block; text-align:left; width:100%; max-width:42
   <div class="atbloc">
     <h2 class="attitre">Le décor <small>posé d'avance</small></h2>
     <div class="atpal" id="atpalette"></div>
-    <div id="atreglage" hidden></div>
     <div id="atmain" class="atok"></div>
   </div>
 

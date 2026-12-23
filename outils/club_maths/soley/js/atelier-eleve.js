@@ -53,6 +53,9 @@ const FRACTIONS = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[1,1]]
    rayon de leur valeur. Ils s'ouvrent avec le monde qui les montre — la canne —
    ou la forêt, pour l'élève qui a sauté la canne. `null` = fruit simple. */
 const VALEURS_FRUIT = [null].concat(P.canne || P.lentille ? FRACTIONS : []);
+/* Les palissades (23/12/2026) : une maison fermée sur trois côtés. Même ouverture
+   que les fruits marqués. `null` = maison ouverte partout. */
+const COTES = P.canne || P.lentille ? [[null, 'partout'], [0, '↑ haut'], [1, '→ droite'], [2, '↓ bas'], [3, '← gauche']] : [];
 const VALEURS_SOLEIL = [[1,1]].concat(P.soleils ? [[2,1],[1,2],[1,3]] : []);
 const FORMES = {
   b:  [b(1,0), b(1,2)],
@@ -77,7 +80,7 @@ function niveauVide(){
 let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
-let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null;
+let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null;
 let meta = { titre: '', auteur: '', estimation: null, anonyme: false, nom: null, adj: null, dessin: 0 };
 /* ce que l'on écrit dans un lien ou un brouillon : titre CHOISI, prénom ou rien */
 function metaLien(difficulte, estimation){
@@ -213,6 +216,11 @@ function sensSoleil(x, y){
 }
 
 function memeFruit(a, c){ return a && c ? feq(a, c) : !a && !c; }
+function maisonA(x, y){
+  const t = { x: x, y: y, need: fraction.slice() };
+  if (porte !== null) t.porte = porte;
+  return t;
+}
 function fruitA(x, y){ return valeurFruit ? [x, y, valeurFruit.slice()] : [x, y]; }
 
 function toucherCase(x, y){
@@ -228,7 +236,7 @@ function toucherCase(x, y){
       if (!(valeurSoleil[0] === 1 && valeurSoleil[1] === 1)) s.val = valeurSoleil.slice(); else delete s.val;
       return change();
     }
-    if (o.type === 'target' && outil === 'target'){ D.targets[o.i].need = fraction.slice(); return change(); }
+    if (o.type === 'target' && outil === 'target'){ D.targets[o.i] = maisonA(x, y); return change(); }
     if (o.type === 'gate' && outil === 'gate'){ D.gates[o.i].max = fraction.slice(); return change(); }
     if (o.type === 'fruit' && outil === 'fruit' && !memeFruit(D.fruits[o.i][2], valeurFruit)){
       D.fruits[o.i] = fruitA(x, y);   /* autre valeur choisie : on change, on n'enlève pas */
@@ -245,7 +253,7 @@ function toucherCase(x, y){
     D.suns.push(s);
   } else if (outil === 'target'){
     if (D.targets.length >= B.maisons) return alerte(['Six maisons au plus.'], 'elerr');
-    D.targets.push({ x: x, y: y, need: fraction.slice() });
+    D.targets.push(maisonA(x, y));
   } else if (outil === 'rock'){
     D.rocks.push([x, y]);
   } else if (outil === 'fruit'){
@@ -320,7 +328,7 @@ function dessinerPlateau(){
     s += '<g pointer-events="none" text-anchor="middle">' +
       '<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="' + fs + '" font-weight="800" fill="#8095bb">' +
       (D.suns.length ? 'Pose une maison' : 'Pose un soleil') + '</text>' +
-      '<text x="' + (W / 2) + '" y="' + (H / 2 + fs * 1.2) + '" font-size="' + (fs * .75) + '" font-weight="600" fill="#63769c">' +
+      '<text x="' + (W / 2) + '" y="' + (H / 2 + fs * 1.2) + '" font-size="' + (fs * .66) + '" font-weight="600" fill="#63769c">' +
       'choisis-le en dessous, puis touche une case</text></g>';
   }
   for (let y = 0; y < D.rows; y++) for (let x = 0; x < D.cols; x++){
@@ -357,7 +365,7 @@ function dessinerPaletteBrut(){
   const obj = ['sun', 'target', 'rock', 'fruit'].concat(P.passe ? ['gate'] : []).concat(['gomme']);
   const icone = function(t){
     if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: 1, val: valeurSoleil }));
-    if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction }, null, '', 0, D.w));
+    if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, porte: porte === null ? undefined : porte }, null, '', 0, D.w));
     if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
     if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
     if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction }));
@@ -374,7 +382,11 @@ function dessinerPaletteBrut(){
     r.innerHTML = '<p class="elaide">' + (outil === 'target' ? 'La part que la maison demande :' : 'La passe laisse passer les rayons jusqu’à :') + '</p>' +
       '<div class="elchoix">' + FRACTIONS.map(function(f){
         return '<button type="button" data-frac="' + f[0] + '/' + f[1] + '" aria-pressed="' + (f[0] === fraction[0] && f[1] === fraction[1]) + '">' + fracHtml(f) + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      (outil === 'target' && COTES.length ? '<p class="elaide" style="margin-top:10px">Le rayon peut entrer par\u00a0:</p><div class="elchoix cotes">' +
+        COTES.map(function(c){
+          return '<button type="button" data-porte="' + (c[0] === null ? '' : c[0]) + '" aria-pressed="' + (c[0] === porte) + '">' + c[1] + '</button>';
+        }).join('') + '</div>' : '');
   } else if (outil === 'sun'){
     r.hidden = false;
     r.innerHTML = '<p class="elaide">Touche une case pour poser le soleil ; touche-le encore pour le faire tourner.</p>' +
@@ -448,10 +460,19 @@ function dessinerTout(){
   rendreFocus(sel);
 }
 
+function etape(nom, numero, mot, faite){
+  const b = $('eltab' + nom);
+  b.textContent = faite ? '✓ ' + mot : numero + ' · ' + mot;
+  if (faite) b.setAttribute('aria-label', mot + ', étape faite'); else b.removeAttribute('aria-label');
+}
 function dessinerEtapes(){
-  const gagne = D.sol.length > 0;
+  const gagne = D.sol.length > 0, construit = jouable().length === 0;
+  /* une étape FAITE porte une coche à la place de son numéro. (Avant : l'étape
+     suivante s'entourait de vert, et personne ne savait pourquoi — 23/12/2026) */
+  etape('construire', '1', 'Construire', construit);
+  etape('jouer', '2', 'Gagner', gagne);
   $('eltabpartager').classList.toggle('pret', gagne);
-  $('eltabjouer').classList.toggle('pret', jouable().length === 0);
+  $('eltabjouer').classList.toggle('pret', construit);
 }
 
 /* ===================== Mémoire locale : soley-mes-niveaux =====================
@@ -897,7 +918,9 @@ $('elpalette').addEventListener('click', function(ev){
 });
 $('elreglage').addEventListener('click', function(ev){
   const bf = ev.target.closest('button[data-frac]'), bs = ev.target.closest('button[data-soleil]'),
-    bt = ev.target.closest('button[data-fruit]');
+    bt = ev.target.closest('button[data-fruit]'),
+    bp = ev.target.closest('button[data-porte]');
+  if (bp){ porte = bp.dataset.porte === '' ? null : +bp.dataset.porte; dessinerPalette(); return; }
   if (bf) fraction = bf.dataset.frac.split('/').map(Number);
   if (bs) valeurSoleil = bs.dataset.soleil.split('/').map(Number);
   if (bt) valeurFruit = bt.dataset.fruit ? bt.dataset.fruit.split('/').map(Number) : null;
@@ -1038,6 +1061,7 @@ $('elerreurmien').addEventListener('click', quitterPartage);
 window.addEventListener('hashchange', demarrer);
 
 /* ===================== Démarrage ===================== */
+if (modeClasse) document.querySelectorAll('.elretour').forEach(function(a){ a.href = 'soley.html?classe'; });
 function demarrer(){
   clearCeleb();
   $('winov').classList.remove('show');

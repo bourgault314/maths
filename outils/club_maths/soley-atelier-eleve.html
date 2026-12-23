@@ -69,11 +69,17 @@ body.el #home, body.el #lvscreen, body.el #backlv, body.el #backhome{display:non
 #eletapes button{flex:1 1 0; min-height:44px; border-radius:999px; border:2px solid var(--el-bord);
   background:#2a2159; color:var(--el-doux); font:800 15px/1.1 var(--el-police); cursor:pointer; padding:0 4px;}
 #eletapes button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
-#eletapes button.pret:not([aria-pressed="true"]){color:var(--el-encre); border-color:#2f8f6d;}
+#eletapes button.pret:not([aria-pressed="true"]){color:var(--el-encre);}
+/* Retour au jeu, à gauche des étapes et du bandeau d'un niveau reçu */
+.elretour{flex:0 0 44px; width:44px; height:44px; box-sizing:border-box; border-radius:50%; border:2px solid var(--el-bord);
+  background:#2a2159; color:var(--el-encre); display:flex; align-items:center; justify-content:center;
+  font:800 20px/1 var(--el-police); text-decoration:none;}
+@media (max-width:430px){ #eletapes{gap:4px; padding:8px 6px;} #eletapes button{font-size:13px; padding:0 2px;} }
+@media (max-width:350px){ #eletapes button{font-size:12px;} }
 #elbandeau{display:none; justify-content:space-between; color:var(--el-encre); font:700 15px/1.2 var(--el-police);}
 body.el-partage #eletapes, body.el-ferme #eletapes{display:none;}
 body.el-partage #elbandeau{display:flex;}
-#elbandeau .qui{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#elbandeau .qui{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 #elbandeau small{display:block; color:var(--el-doux); font-weight:600; font-size:12px;}
 #elbandeau .elbtn{flex:0 0 auto; min-height:44px;}
 
@@ -121,6 +127,7 @@ body.el-partage #elbandeau{display:flex;}
 .elchoix button{min-width:48px; min-height:52px; border-radius:12px; border:2px solid var(--el-bord);
   background:#171136; color:var(--el-encre); font:800 16px/1 var(--el-police); cursor:pointer;}
 .elchoix button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+.elchoix.cotes button{padding:0 10px; font-size:14px; min-height:44px;}
 .elfr{display:inline-flex; flex-direction:column; align-items:center; line-height:1;}
 .elfr b{border-bottom:2px solid currentColor; padding:0 3px 2px;} .elfr i{font-style:normal; padding-top:2px;}
 
@@ -233,11 +240,13 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
 </svg>
 
 <nav id="eletapes" aria-label="Les trois étapes">
+  <a class="elretour" href="soley.html" aria-label="Retour au jeu Solèy" title="Retour au jeu Solèy">←</a>
   <button type="button" id="eltabconstruire" aria-pressed="true">1 · Construire</button>
   <button type="button" id="eltabjouer" aria-pressed="false">2 · Gagner</button>
   <button type="button" id="eltabpartager" aria-pressed="false">3 · Partager</button>
 </nav>
 <div id="elbandeau">
+  <a class="elretour" href="soley.html" aria-label="Retour au jeu Solèy" title="Retour au jeu Solèy">←</a>
   <div class="qui"><span id="elqui"></span> · <span id="elcranpartage" class="elcran"></span><small id="elavis"></small></div>
   <button type="button" class="elbtn mini" id="elpartagemien">Créer le mien</button>
 </div>

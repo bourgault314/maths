@@ -102,6 +102,21 @@ test("fruits marqués d'une fraction : aller-retour par le lien, cueillis par le
   assert.deepEqual(pris, ["1,0", "3,0"]);
 });
 
+test("palissade d'une maison : aller-retour par le lien, côté borné, le rayon n'entre que par l'ouverture", () => {
+  const o = objetValide(), m = o.m[0].slice(0, 4);
+  for (const porte of [0, 1, 2, 3]) {
+    const r = plat(decoderObjet({ ...o, m: [[...m, porte], ...o.m.slice(1)] }));
+    assert.equal(r.ok, true, r.raison);
+    assert.equal(r.niveau.targets[0].porte, porte);
+    assert.deepEqual(plat(P(`PartageNiveau.versObjet(${JSON.stringify(r.niveau)}, {titre:"",auteur:"",difficulte:0,estimation:0}).m[0]`)), [...m, porte]);
+  }
+  for (const mauvais of [4, -1, 1.5, "1", null])
+    assert.equal(decoderObjet({ ...o, m: [[...m, mauvais]] }).ok, false, String(mauvais));
+  const gagne = (porte) => P(`simuler({cols:5,rows:4,suns:[{x:0,y:0,dir:1}],targets:[{x:3,y:0,need:[1,1],porte:${porte}}],
+    rocks:[],fruits:[],gates:[],fixed:[],tools:[]}, []).win`);
+  assert.deepEqual([0, 1, 2, 3].map(gagne), [false, false, false, true]);
+});
+
 test("toutes les formes de pièces font l'aller-retour, les pièces absurdes sont refusées", () => {
   for (const d of [{ t: "b", in: 0, out: 3 }, { t: "s2", in: 2, outs: [1, 2] }, { t: "s3", in: 1, outs: [0, 1, 2] },
     { t: "m", ins: [0, 2], out: 1 }, { t: "x2", in: 1, out: 1 }, { t: "x3", in: 0, out: 1 }]) {
