@@ -362,8 +362,11 @@ const CATALOGUE_APPLIS = [
         // Lot « les types de J'apprends » (23/12/2026), version 34 : une liste
         // de plus par module, `m` — les types de calculs réussis ou à revoir
         // de chaque étoile, des nombres seulement.
+        // Version 35 (24/12/2026), « mots et opérations », les étoiles du
+        // programme, « heures et durées » : 120 000 octets (100 000 avant),
+        // le majorant arrive à ≈ 98 000.
         'cles_max' => 4000,
-        'octets_max' => 100000,
+        'octets_max' => 120000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'points'],

@@ -55,7 +55,7 @@ test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serv
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
   assert.match(applis, /'version_min' => 29,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261223-30/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261223-31/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du professeur");
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du professeur");
 });
@@ -175,7 +175,7 @@ test("resumeProf rend le journal des étoiles, du plus récent au plus ancien", 
 test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'octets, la page « Ce qui est enregistré »", () => {
   const applis = lire("../_serveur/public/lib/applis.php");
   const progression = lire("../_serveur/public/lib/progression.php");
-  assert.match(applis, /'octets_max' => 100000,/);
+  assert.match(applis, /'octets_max' => 120000,/);
   assert.match(applis, /'quarts', 'rates', 'gestes'(?:, 'carnet')?(?:, 'points')?\]/); // (lot « le carnet de l’année » : `carnet` après ; lot « Je fais le point » : `points`)
   assert.match(applis, /'longueurs' => \['rates' => 2300, 'gestes' => 2000(?:, 'carnet' => 1200)?(?:, 'points' => 120)?\],/);
   assert.match(applis, /'seances' => \['liste', \['date'\]\],/, "les séances : la longueur d'avant");

@@ -271,9 +271,17 @@ const CAS = {
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("plein"); }; });
     await sansAide(p, ["A1", 1]);
     await finirType(p);
-    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
+    assert.match(await repere(), /Travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
+    // Le message et « Se déconnecter » tiennent en entier, jusqu'au petit téléphone.
+    const taille = p.viewportSize();
+    for (const width of [320, 360, 390]) {
+      await p.setViewportSize({width, height: 640});
+      const [gauche, droite] = await p.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("suivi-repere")); const c = r.getBoundingClientRect(); return [c.left, c.right]; });
+      assert.ok(gauche >= 0 && droite <= width, `${width} px : de ${gauche} à ${droite}`);
+    }
+    await p.setViewportSize(taille);
     await pause(p, 8000);
-    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/);
+    assert.match(await repere(), /Travail pas gardé : laisse la page ouverte/);
     serveur.coupe = false;
     for (let i = 0; i < 20; i += 1) await pause(p, 5000);
     assert.doesNotMatch(await repere(), /pas gardé/, "envoyé : plus rien à craindre");

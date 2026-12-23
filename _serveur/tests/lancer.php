@@ -7877,7 +7877,7 @@ verifier("defi-calcul — le parcours de référence ressort identique du filtre
     egal(99, $reference->seance->j[5], 'j : les nouveautés réussies, gardées par le filtre');
     egal(60, compter_elements_declares('defi-calcul', $attendu), '« Revenir à… » compte les séances (60 gardées)');
     // Version 24 : la référence passe les 40 ko par défaut ; Défi calcul a son plafond à 60 000 octets (octets_max).
-    vrai(strlen($attendu) < CATALOGUE_APPLIS['defi-calcul']['octets_max'], 'la référence tient sous le plafond de Défi calcul (100 000 octets depuis la version 25, 60 000 avant ; sous 40 ko jusqu’à la version 23)');
+    vrai(strlen($attendu) < CATALOGUE_APPLIS['defi-calcul']['octets_max'], 'la référence tient sous le plafond de Défi calcul (120 000 octets depuis la version 35, 100 000 depuis la version 25, 60 000 avant ; sous 40 ko jusqu’à la version 23)');
     // Correctif K1b (relecture de Codex du 26/11) : les tailles, mesurées. Ce fichier (huit causes par module), tel que le
     // serveur le garde — sans le prénom : 1 657 clés, 30 686 octets. Toutes les étoiles tenues et 12 causes : 1 954 clés,
     // 33 599 octets. Le pire cas (aucune tenue, quatre dates par étoile, 12 causes) : 1 954 clés, 35 972 octets.
@@ -11551,20 +11551,20 @@ function etat_en_base(int $eleveId, string $appli): array
     return ['ligne' => $ligne, 'versions' => $versions];
 }
 
-verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 100 000 octets pour Défi calcul (60 000 avant le lot « journal des étoiles »), 2 000 et 40 000 pour les autres ; le filtre ne coupe plus rien", function () {
+verifier("defi-calcul lot prof-serveur — les plafonds : 4 000 clés et 120 000 octets pour Défi calcul (60 000 avant le lot « journal des étoiles »), 2 000 et 40 000 pour les autres ; le filtre ne coupe plus rien", function () {
     require_once dirname(__DIR__) . '/public/lib/applis.php';
     require_once dirname(__DIR__) . '/public/lib/progression.php';
-    egal(['cles' => 4000, 'octets' => 100000], limites_progression('defi-calcul'), 'Défi calcul');
+    egal(['cles' => 4000, 'octets' => 120000], limites_progression('defi-calcul'), 'Défi calcul');
     foreach (['defi-tables', 'coffres', 'flash-anzan', 'splat', 'automatismes', 'inconnue'] as $appli) {
         egal(['cles' => 2000, 'octets' => 40000], limites_progression($appli), $appli);
     }
-    egal(100000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue');
+    egal(120000, octets_max_du_catalogue(), 'le plus grand plafond du catalogue');
     // Les deux côtés de chaque limite, sur ce que le serveur garde.
     foreach ([[3999, null], [4000, null], [4001, 'cles']] as [$cles, $attendu]) {
         $p = calcul_a_cles($cles);
         egal($attendu, limites_depassees('defi-calcul', $p, json_encode($p, JSON_UNESCAPED_UNICODE)), "$cles clés");
     }
-    foreach ([[99999, null], [100000, null], [100001, 'octets']] as [$octets, $attendu]) {
+    foreach ([[119999, null], [120000, null], [120001, 'octets']] as [$octets, $attendu]) {
         $p = calcul_a_octets($octets);
         egal($attendu, limites_depassees('defi-calcul', $p, json_encode($p, JSON_UNESCAPED_UNICODE)), "$octets octets");
     }
@@ -11633,23 +11633,23 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     $avant = etat_en_base($id, 'defi-calcul');
     $revision = (int)$avant['ligne']['revision'];
 
-    // Les octets : 100 001 refusé, 100 000 enregistré (60 001 et 60 000 avant le lot « journal des étoiles »).
-    $refus(ecrire($code, json_decode(json_encode(calcul_a_octets(100001)), true), $revision, 'defi-calcul'), '100 001 octets');
-    $p = json_decode(json_encode(calcul_a_octets(100000)), true);
+    // Les octets : 120 001 refusé, 120 000 enregistré (60 001 et 60 000 avant le lot « journal des étoiles »).
+    $refus(ecrire($code, json_decode(json_encode(calcul_a_octets(120001)), true), $revision, 'defi-calcul'), '120 001 octets');
+    $p = json_decode(json_encode(calcul_a_octets(120000)), true);
     $w = ecrire($code, $p, $revision, 'defi-calcul');
-    egal(200, $w['code'], '100 000 octets : enregistré — ' . $w['texte']);
+    egal(200, $w['code'], '120 000 octets : enregistré — ' . $w['texte']);
     $donnees = etat_en_base($id, 'defi-calcul')['ligne']['donnees'];
-    egal(100000, strlen($donnees), '100 000 octets en base');
-    egal($p, lire($code, 'defi-calcul')['json']['parcours'], '100 000 octets : relu à l’identique');
+    egal(120000, strlen($donnees), '120 000 octets en base');
+    egal($p, lire($code, 'defi-calcul')['json']['parcours'], '120 000 octets : relu à l’identique');
     egal(200, ecrire($code, $moins, $revision + 1, 'defi-calcul')['code'], 'retour à l’état d’avant');
     $avant = etat_en_base($id, 'defi-calcul');
     $revision = (int)$avant['ligne']['revision'];
 
-    // Un corps trop gros (plus de 104 000 octets depuis le lot « journal des étoiles » ; 64 000 avant) : refusé de même,
+    // Un corps trop gros (plus de 124 000 octets depuis le lot « journal des étoiles » ; 64 000 avant) : refusé de même,
     // avant même d'être lu.
     $gros = json_decode(json_encode(calcul_a_cles(2601)), true);
-    $gros['bourre'] = str_repeat('x', 104001);
-    $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 104 000 octets');
+    $gros['bourre'] = str_repeat('x', 124001);
+    $refus(ecrire($code, $gros, $revision, 'defi-calcul'), 'un corps de plus de 124 000 octets');
     // Entre les deux : une clé inconnue de 24 000 octets ne coûte rien (retirée), la progression passe. (La
     // référence pèse 41 232 octets en version 24 (39 871 en version 21, 38 847 en version 20) — la clé inconnue en fait 21 000,
     // 24 000 jusqu'à la version 23, 27 000 jusqu'à la version 19
@@ -11659,10 +11659,10 @@ verifier("defi-calcul lot prof-serveur — trop gros : refusé EN ENTIER (413, �
     // (Lot « la première » : la référence pèse 44 759 octets en version 29 ; la clé inconnue en fait 57 000.)
     // (Lot « le carnet de l'année » : 46 124 octets en version 30 ; la clé inconnue en fait 55 500.)
     // (Lot « les types de J'apprends » : 50 447 octets en version 34 ; la clé inconnue en fait 51 000.)
-    // (Version 35 : 52 928 octets ; la clé inconnue en fait 48 500.)
+    // (Version 35 : 52 928 octets ; la clé inconnue en fait 68 500.)
     $leger = $moins;
-    $leger['bourre'] = str_repeat('x', 48500);
-    vrai(strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) > 100000 && strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) < 103000, 'ensemble, au-dessus des 100 000 octets, sous les 104 000 du corps');
+    $leger['bourre'] = str_repeat('x', 68500);
+    vrai(strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) > 120000 && strlen(json_encode($leger, JSON_UNESCAPED_UNICODE)) < 123000, 'ensemble, au-dessus des 120 000 octets, sous les 124 000 du corps');
     $w = ecrire($code, $leger, $revision, 'defi-calcul');
     egal(200, $w['code'], 'une clé inconnue est retirée, elle ne compte pas dans la taille : ' . $w['texte']);
     egal($moins, lire($code, 'defi-calcul')['json']['parcours'], 'et elle n’est pas gardée');
