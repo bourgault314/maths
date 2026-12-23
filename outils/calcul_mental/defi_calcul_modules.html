@@ -2154,6 +2154,7 @@
           racine.style.setProperty("--echelle", bornes.longue.toFixed(3));
           return;
         }
+        if (cadreDuType()) $("expression").style.marginTop = "";
         const carte = $("question-card");
         const enJeu = corps.classList.contains("challenge-playing");
         // (Lot C3 : la place gardée au-dessus du pavé de « À toi » se remesure.)
@@ -2215,6 +2216,16 @@
           z = lecon;
           tient(z);
         }
+        // (Le nouveau « J'apprends » : une seule taille pour tous les onglets
+        // d'un type, celle de son écran le plus serré.)
+        const type = cadreDuType();
+        // (Un calcul plus serré que ceux mesurés : seulement s'il déborde.)
+        if (type) {
+          tient(type.z);
+          if (z < type.z && carte && carte.scrollHeight > carte.clientHeight) type.z = z;
+          z = type.z;
+          tient(z);
+        }
         // Lot C3 : « À toi » garde la taille de son exemple résolu (la
         // phrase de méthode prend un peu de place : rien ne bouge).
         // (Le pavé et la place de la phrase gardés : le même cadre, la même
@@ -2229,6 +2240,7 @@
         racine.style.setProperty("--echelle", z.toFixed(3));
         if (state.manip) state.manip.mesurer();
         ajusterCalcul();
+        poserCalculDuType();
         grandirDessin();
         alignerPaveAToi();
         plancherTextes();
@@ -2390,6 +2402,64 @@
         state.lecon = {serie, echelles, plus: Math.min(...echelles), fenetre: cleFenetre()};
       }
       const cleFenetre = () => `${window.innerWidth}x${window.innerHeight}`;
+      // Le nouveau « J'apprends » : quand on touche un onglet, rien ne bouge
+      // sauf le dessin. Au début d'un type, chaque onglet est dessiné puis
+      // mesuré (rien ne se voit) : le type garde la plus petite taille du
+      // cadre et le plus petit pavé, posé en bas de la carte.
+      const cadreDuType = () => (state.cadreType && state.serie && state.serie.points && state.cadreType.serie === state.serie && state.cadreType.fenetre === cleFenetre() ? state.cadreType : null);
+      function poserPaveDuType(hauteur) {
+        const carte = $("question-card");
+        if (hauteur) carte.style.setProperty("--pave-type", `${hauteur}px`); else carte.style.removeProperty("--pave-type");
+        carte.classList.toggle("pave-du-type", Boolean(hauteur));
+      }
+      // (Au téléphone, un outil à toucher prend la place du pavé : le calcul
+      // reste où il est « Sans aide », si l'outil tient dessous.)
+      function poserCalculDuType() {
+        const type = cadreDuType(), calcul = $("expression"), carte = $("question-card");
+        calcul.style.marginTop = "";
+        if (!type || !type.calcul || window.innerWidth > ECHELLE.telephone || telephoneCouche() || !state.manip || premierDuPave().offsetHeight) return;
+        calcul.style.setProperty("margin-top", "0", "important");
+        const marge = type.calcul - calcul.offsetTop;
+        const reste = carte.clientHeight - carte.scrollHeight;
+        if (marge <= 0 || reste < 0) { calcul.style.marginTop = ""; return; }
+        calcul.style.setProperty("margin-top", `${marge}px`, "important");
+        if (carte.scrollHeight > carte.clientHeight || state.manip.deborde) calcul.style.marginTop = "";
+      }
+      function mesurerType(serie) {
+        const etat = serie.points, garde = serie.questions[serie.index], ici = etat.ici;
+        const pave = document.querySelector("#question-card > .keypad");
+        const mesures = {serie, fenetre: cleFenetre(), z: Infinity, pave: Infinity, haut: 0};
+        state.cadreType = null;
+        poserPaveDuType(0);
+        const long = liste => liste.reduce((a, b) => (!a || b.texte.length > a.texte.length ? b : a), null);
+        const tous = Object.values(serie.reserve).flat();
+        const essayer = () => {
+          for (let onglet = 0; onglet <= etat.aides; onglet += 1) {
+            const siens = onglet === etat.aides ? tous : tous.filter(c => aideDansOnglet(serie, c, onglet));
+            etat.ici = onglet;
+            for (const calcul of new Set([garde.calcul, long(siens)])) {
+              if (!siens.includes(calcul)) continue;
+              serie.questions[serie.index] = questionDOnglet(serie, calcul, {casCle: garde.casCle});
+              renderQuestion();
+              ajusterEchelle();
+              mesures.z = Math.min(mesures.z, echelleCourante());
+              if (pave.offsetHeight) mesures.pave = Math.min(mesures.pave, pave.offsetHeight);
+              if (onglet === etat.aides && calcul === garde.calcul) mesures.calcul = $("expression").offsetTop;
+            }
+          }
+        };
+        essayer();
+        if (Number.isFinite(mesures.pave)) {
+          poserPaveDuType(mesures.pave);
+          // (Au téléphone, le pavé posé change la place du reste : 2e mesure.)
+          if (window.innerWidth <= ECHELLE.telephone) { mesures.z = Infinity; essayer(); }
+        }
+        etat.ici = ici;
+        serie.questions[serie.index] = garde;
+        renderQuestion();
+        state.cadreType = mesures;
+        ajusterEchelle();
+      }
       function echelleCourante() {
         return Number(document.documentElement.style.getPropertyValue("--echelle")) || 1;
       }
@@ -7569,9 +7639,14 @@
         const lecon = CORE.niveauDe(cle).niveau.apprends;
         // (Un schéma qui s'explique lui-même — des étapes écrites — n'a pas
         // besoin de la phrase de la leçon en plus.)
-        const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution ? lecon.represente.solution.phrase || "" : "";
+        const deLecon = !type.exemple && !(image && image.outil === "t3-pile") && lecon && lecon.represente && lecon.represente.solution && lecon.represente.texte === calcul.texte ? lecon.represente.solution.phrase || "" : "";
         const dit = auCP ? "" : type.phrase || texte || deLecon.replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(/(\/\d+)\.$/, "$1");
-        if (dit) {
+        // (Le dessin écrit déjà la méthode : elle ne se dit pas deux fois.)
+        const mots = t => (String(t).toLowerCase().match(/[a-zà-ÿ]{3,}/g) || []);
+        const ecrits = new Set(mots([...zone.querySelectorAll("svg text")].map(x => x.textContent).join(" ")));
+        const siens = mots(dit);
+        const dejaDit = !type.phrase && siens.length > 3 && siens.filter(m => ecrits.has(m)).length >= siens.length * .75;
+        if (dit && !dejaDit) {
           const phrase = document.createElement("p");
           phrase.className = "jap-phrase";
           AIDES.ecrireTexte(phrase, dit);
@@ -7618,33 +7693,43 @@
           ligne.style.whiteSpace = "normal";
         });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
-        for (let z = 0.96; z > 0.78 && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
+        for (let z = 0.96; z > (window.innerHeight <= 480 ? 0.58 : 0.78) && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
       }
 
       // Les onglets d'un type : ses aides (celles qui dessinent ses calculs),
       // de la plus concrète à la plus abstraite, puis « Sans aide ».
       function aidesDuCalcul(cle, calcul) {
         const aides = [];
-        const poser = (outil, etape, manip = false) => {
-          const nom = TYPES.nomDeLAide(cle, outil, {manip});
+        const poser = (outil, etape, manip = false, image = null) => {
+          const nom = TYPES.nomDeLAide(cle, outil, {manip, image});
           if (!aides.some(a => a.nom === nom && a.manip === manip)) aides.push({etape, manip, nom, outil});
         };
         const manip = CORE.manipulationDe(calcul);
         if (manip) poser(manip.outil, {type: "manip"}, true);
-        if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); poser(outil, {type: "image", outil}); }
-        CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); poser(outil, {type: "facon", facon, outil}); });
+        if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); poser(outil, {type: "image", outil}, false, CORE.imageDe(calcul)); }
+        CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); poser(outil, {type: "facon", facon, outil}, false, facon); });
         return aides;
       }
       // Les onglets d'un type. Un seul dessin par calcul : un seul onglet,
-      // même si l'outil change d'un calcul à l'autre (« Schéma » alors) ;
+      // même si l'outil change d'un calcul à l'autre (son nom suit le dessin) ;
       // deux dessins pour un même calcul : un onglet par dessin.
       function ongletsDuType(cle, calculs) {
         const listes = calculs.map(c => aidesDuCalcul(cle, c));
         const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip}));
         const noms = [...new Set(listes.flat().filter(a => !a.manip).map(a => a.nom))];
         const plusieurs = listes.some(l => l.filter(a => !a.manip).length > 1);
-        const dessins = plusieurs ? noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b)).map(nom => ({manip: false, nom, de: a => !a.manip && a.nom === nom}))
-          : noms.length ? [{manip: false, nom: noms.length > 1 ? "Schéma" : noms[0], de: a => !a.manip}] : [];
+        noms.sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b));
+        const ensemble = (x, y) => listes.some(l => l.some(a => a.nom === x) && l.some(a => a.nom === y));
+        const groupes = plusieurs ? noms.map(nom => [nom]) : noms.length ? [noms] : [];
+        // (Quatre dessins, c'est trop d'onglets : deux dessins qui ne servent
+        // jamais au même calcul partagent le leur.)
+        while (manips.length + groupes.length > 3) {
+          const dernier = groupes.pop();
+          const place = groupes.find(g => g.every(x => dernier.every(y => !ensemble(x, y))));
+          if (!place) { groupes.push(dernier); break; }
+          place.push(...dernier);
+        }
+        const dessins = groupes.map(g => ({manip: false, nom: g[0], suit: g.length > 1, de: a => !a.manip && g.includes(a.nom)}));
         return [...manips.slice(0, 1), ...dessins];
       }
       const aideDansOnglet = (serie, calcul, onglet) => aidesDuCalcul(cleDe(serie.module, serie.niveau), calcul).find(serie.aides[onglet].de) || null;
@@ -7689,6 +7774,7 @@
         serie.casListe = [];
         serie.questions.push(nouveauCalcul(serie));
         demarrerSerie(serie, state.origine === "intro" ? "seance" : state.origine);
+        mesurerType(state.serie);
       }
       // Un nouveau calcul pour l'onglet en cours : jamais un déjà posé tant
       // qu'il en reste, et que l'aide sait dessiner.
@@ -7699,7 +7785,11 @@
         let cas = TYPES.prochainCas(etat, dernier);
         // (Un cas que cette aide ne dessine pas : le suivant qu'elle dessine.)
         if (!bonsDe(cas).length) cas = [...etat.cas.slice(etat.cas.indexOf(cas)), ...etat.cas].find(c => bonsDe(c).length);
-        const bons = bonsDe(cas);
+        // (La bande construite depuis 0 : quatre à sept cases à remplir.)
+        const aConstruire = x => { const e = CORE.bandeDepuisZero(x); return Boolean(e) && e.etapes.length >= 5 && e.etapes.length <= 8 && aideDansOnglet(serie, x, etat.ici).outil === "bande"; };
+        const enBande = seul || etat.places[etat.ici] > 0 ? null : etat.cas.find(c => bonsDe(c).some(aConstruire));
+        if (enBande) cas = enBande;
+        const bons = enBande ? bonsDe(cas).filter(aConstruire) : bonsDe(cas);
         let restent = bons.filter(c => !serie.dejaPoses.has(c.texte));
         if (!restent.length) { bons.forEach(c => serie.dejaPoses.delete(c.texte)); restent = bons; }
         // (La première de plusieurs aides se fait à la main, un geste par
@@ -7717,7 +7807,10 @@
       function questionDOnglet(serie, calcul, plus) {
         const seul = TYPES.estSeul(serie.points);
         const aide = seul ? null : aideDansOnglet(serie, calcul, serie.points.ici);
-        return Object.assign({calcul, retour: false, cas: 0, role: seul ? "essai" : "dessin"}, aide ? {tour: [aide.etape], tourIndex: 0} : {}, plus);
+        // (Les tables : à la première place de la bande, il la construit
+        // depuis 0 ; ensuite il part du repère le plus proche.)
+        const bandeEntiere = Boolean(aide && aide.outil === "bande" && serie.points.places[serie.points.ici] === 0 && !(plus && plus.reprise) && CORE.bandeDepuisZero(calcul));
+        return Object.assign({calcul, retour: false, cas: 0, role: seul ? "essai" : "dessin"}, aide ? {tour: [aide.etape], tourIndex: 0} : {}, bandeEntiere ? {bandeEntiere} : {}, plus);
       }
       function reposerQuestion(serie) {
         const q = serie.questions[serie.index];
@@ -7729,10 +7822,14 @@
       // commencé à s'en servir (l'aide arrivée toute seule ne compte pas).
       const aEuUneAide = (serie, q) => Boolean(q.aideVue || q.reprise || (q.role === "dessin" && (q.etape > 0 || (q.tapes && q.tapes.length))));
       // La phrase de méthode (les 261 du 19/12) arrive quand il en a besoin :
-      // avec l'aide, après une erreur ou s'il la demande. Pas au CP.
-      function phraseDAide(calcul, erreur = false) {
-        const phrase = CORE.rappelDe(calcul) || "";
-        return erreur ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
+      // avec l'aide, après une erreur ou s'il la demande. Au CP, une phrase
+      // très courte, seulement après une erreur.
+      // `erreur` : "sans aide" (« Pas encore. »), "avec l'aide", ou rien.
+      function phraseDAide(calcul, erreur = null, aide = null) {
+        // (L'outil nommé seulement si c'est une autre façon de dessiner.)
+        const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : null;
+        const phrase = CORE.rappelDe(calcul, outil) || (erreur && CORE.phraseCPDe(calcul, outil)) || "";
+        return erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase;
       }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
@@ -7752,7 +7849,7 @@
         etat.ici = onglet;
         etat.deSuite = 0;
         serie.questions[serie.index] = questionDOnglet(serie, q.calcul, {casCle: q.casCle, aideVue: aide, reprise: q.reprise && onglet < etat.aides,
-          pasEncore: onglet < etat.aides ? (q.reprise ? q.pasEncore : phraseDAide(q.calcul)) : ""});
+          pasEncore: onglet < etat.aides ? (q.reprise ? q.pasEncore : phraseDAide(q.calcul, null, aideDansOnglet(serie, q.calcul, onglet))) : ""});
         renderQuestion();
         ajusterEchelle();
       }
@@ -7778,7 +7875,7 @@
           const onglet = aideProche(serie, q.calcul);
           etat.ici = onglet < 0 ? etat.aides : onglet;
           serie.questions.push(onglet < 0 ? nouveauCalcul(serie, q.casCle)
-            : questionDOnglet(serie, q.calcul, {casCle: q.casCle, reprise: true, pasEncore: phraseDAide(q.calcul, true)}));
+            : questionDOnglet(serie, q.calcul, {casCle: q.casCle, reprise: true, pasEncore: phraseDAide(q.calcul, "sans aide", aideDansOnglet(serie, q.calcul, onglet))}));
         } else {
           if (serie.ongletVoulu !== undefined) { etat.ici = serie.ongletVoulu; etat.deSuite = 0; delete serie.ongletVoulu; }
           serie.questions.push(nouveauCalcul(serie, q.casCle));
@@ -7794,7 +7891,7 @@
         tete.className = `jap-tete jap-onglets${serie.aides.length > 2 ? " serre" : ""}`;
         tete.setAttribute("role", "group");
         tete.setAttribute("aria-label", "Les aides");
-        tete.replaceChildren(...[...serie.aides.map(a => a.nom), "Sans aide"].map((nom, i) => {
+        tete.replaceChildren(...[...serie.aides.map((a, i) => (a.suit ? (aideDansOnglet(serie, calcul, i) || a).nom : a.nom)), "Sans aide"].map((nom, i) => {
           const b = document.createElement("button");
           b.type = "button";
           const places = TYPES.nombreDePlaces(etat, i), point = TYPES.placeDuPoint(etat, i);
@@ -7986,6 +8083,10 @@
         const courante = revelees ? lesEtapes.length - 1 : Math.min(etape, lesEtapes.length - 1);
         const premiereVue = finSeule ? courante : courante - 1;
         lignes.classList.toggle("dc-deux-lignes", deuxLignes);
+        // Avec un mot (« moitié de 452 ») ou deux calculs de longueurs
+        // différentes, les colonnes n'ont pas de sens : chaque ligne se centre.
+        const longueurs = new Set(etapes.map(e => enMorceaux(e.texte.split(" ")).length));
+        lignes.classList.toggle("dc-libre", etapes.length > 1 && etapes.every(e => lignesDe(e.texte).length === 1) && (Boolean(finSeule) || longueurs.size > 1 || etapes.some(e => /[a-zà-ÿ]{3}/i.test(e.texte))));
         lignes.classList.toggle("dc-avance", deuxLignes && !revelees && etape > 0 && etape < lesEtapes.length);
         etapes.forEach((etape, index) => {
           if (deuxLignes && !etape.finSeule && (index < premiereVue || index > courante)) return;
@@ -9368,7 +9469,7 @@
         const carte = $("question-card");
         // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
         // à étapes — où j'arrive après le premier saut, puis le résultat.
-        const etapes = facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
+        const etapes = question.bandeEntiere ? CORE.bandeDepuisZero(question.calcul) : facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
         // (Lot « les dernières aides », F, planche 22 : la notation
         // scientifique — l'exposant d'abord, dans la case du calcul.)
         const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);
@@ -10146,6 +10247,7 @@
         retirerAide();
         $("question-card").classList.remove("dc-exemple", "sans-pave");
         $("expression").style.minHeight = "";
+        $("expression").style.marginTop = "";
         const zoneBulle = $("answer-feedback").parentElement;
         zoneBulle.style.minHeight = "";
         $("question-card").style.minHeight = "";
@@ -10257,8 +10359,15 @@
           const manip = Boolean(question.tour && question.tour[0].type === "manip");
           if (question.role === "dessin" && (!manip || question.reprise)) {
             const methode = $("methode");
-            AIDES.ecrireTexte(methode, question.pasEncore || phraseDAide(question.calcul, true));
+            AIDES.ecrireTexte(methode, question.pasEncore || phraseDAide(question.calcul, "sans aide", aideDansOnglet(serie, question.calcul, serie.points.ici)));
             methode.classList.toggle("en-attente", !question.pasEncore);
+            methode.hidden = false;
+          }
+          // (Sans aide, une ligne vide à sa place : le calcul reste où il était.)
+          else if (serie.aides.some(x => !x.manip) && (question.role !== "dessin" || (window.innerWidth > ECHELLE.telephone && !telephoneCouche()))) {
+            const methode = $("methode");
+            methode.textContent = "\u00a0";
+            methode.classList.add("en-attente");
             methode.hidden = false;
           }
           montrerOutil(question);
@@ -10789,8 +10898,9 @@
             // (Nouveau « J'apprends » : il se trompe avec l'aide, sans erreur
             // reconnue — la phrase de méthode, à sa place déjà gardée.)
             const methode = $("methode");
-            if (!methode.hidden && phraseDAide(question.calcul)) {
-              AIDES.ecrireTexte(methode, phraseDAide(question.calcul));
+            const conseil = phraseDAide(question.calcul, "avec l’aide", serie.points && question.role === "dessin" ? aideDansOnglet(serie, question.calcul, serie.points.ici) : null);
+            if (!methode.hidden && question.role === "dessin" && conseil) {
+              AIDES.ecrireTexte(methode, conseil);
               methode.classList.remove("en-attente");
             }
           }
@@ -11935,7 +12045,9 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite);
+            // (« 𝑥² + 7𝑥 − 8 » : une case signée s'écrit comme une opération.)
+            if (/^−\S/.test(b.textContent) && CORE.caseSignee(reponse.calcul.texte, i)) b.textContent = `− ${b.textContent.slice(1)}`;
             // (« 9 × □ = −36 » : « 9 × (−4) », jamais deux signes de suite.)
             if (!partie && /^−/.test(b.textContent) && /[×÷+−]\s*□/.test(reponse.calcul.texte)) b.textContent = `(${b.textContent})`;
             return b;
@@ -12036,7 +12148,7 @@
         const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
         if (Array.isArray(calcul.choix)) {
           const phrase = cause ? cause.texte : CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "");
-          return {image: null, texte: phrase.charAt(0).toUpperCase() + phrase.slice(1)};
+          return {image: null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
         const image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);

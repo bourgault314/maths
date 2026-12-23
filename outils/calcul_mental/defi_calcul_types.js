@@ -395,7 +395,7 @@
   const NOMS = Object.freeze({
     "perles": "Perles", "glisse": "Glisser", "toucher": "Toucher", "bandes": "Bandes", "billes": "Billes", "jetons": "Jetons",
     "manip:carre": "Colorier", "manip:carre-op": "Colorier",
-    "jetons-relatifs": "Jetons", "points": "Points", "presque-double": "Perles", "carre": "Tableau", "carre-op": "Carrés",
+    "jetons-relatifs": "Jetons", "points": "Points", "presque-double": "Double", "carre": "Carré", "carre-op": "Carrés",
     "deux-barres": "Barres", "barres": "Barres", "barres-fois": "Barres", "bande": "Bande", "barre-droite": "Barre", "bandes-droite": "Barre",
     "tout-parts": "Barre", "parts": "Barre", "dix-fois": "Barre", "paquets": "Barre", "partage": "Barre", "fois-part": "Barre", "barre-cent": "Barre",
     "gabarit-pourcent": "Barre", "equation": "Barre", "rectangle": "Rectangle", "facteur-commun": "Rectangle", "carre-quadrille": "Carré",
@@ -406,17 +406,22 @@
     "fractions-chaine": "En ligne", "facteurs-relatifs": "Les signes", "relatifs-ranges": "Les signes", "parentheses": "Étapes",
     "escalier-puissances": "Escalier", "ligne-scientifique": "Étapes", "arrondis": "Arrondis", "litteral": "Tableau"
   });
-  const PILES = Object.freeze({
-    "Droites": ["P7-3", "P7-4"], "Droite": ["N2-1", "N2-2", "N1-2", "R7-1", "R7-2"], "Tableau": ["N1-1", "P7-1", "P7-2", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "X9-3"],
-    "Barre": ["F11-4", "E1-2"], "Barres": ["P4-4", "P5-1", "P6-2", "P6-3", "L3-2", "P9-1"], "Balance": ["E1-3"], "Flèches": ["E1-4", "E3-1", "E2-1", "E2-3", "E2-4"],
-    "Repère": ["G1-1", "G1-3", "G1-4"], "Cercle": ["T1-2", "T1-3"], "Carré": ["P6-4"], "Schéma": ["E1-5", "P8-1", "X9-2", "G1-2", "L3-1"]
-  });
-  const nomDeLAide = (cle, outil, {manip = false} = {}) => (outil === "t3-pile"
-    ? (Object.entries(PILES).find(([, etoiles]) => etoiles.includes(cle)) || ["Étapes"])[0]
-    : (manip && NOMS[`manip:${outil}`]) || (cle === "L2-1" || cle === "L2-6" || cle === "L2-4" ? NOMS[outil] === "Tableau" && "En ligne" : "") || NOMS[outil] || "Schéma");
+  // « t3-pile » : le nom de ce qui s'y voit d'abord, sinon des étapes écrites.
+  const PILES = Object.freeze([["double", "Droites"], ["repere", "Repère"], ["cercle", "Cercle"], ["tableau", "Tableau"], ["grille", "Tableau"], ["cote", "Tableau"],
+    ["uneBarre", "Barre"], ["barres", "Barres"], ["cent", "Carré"], ["fleches", "Flèches"], ["droite", "Droite"]]);
+  const nomDeLaPile = image => (PILES.find(([bloc]) => ((image && image.blocs) || []).some(b => b && (b.genre === bloc || b.type === bloc || b.t === bloc || bloc in b))) || ["", "Étapes"])[1];
+  // Le même outil peut dessiner autre chose : le nom suit le dessin.
+  const nomDuDessin = image => {
+    if (!image) return "";
+    if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
+    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
+    return "";
+  };
+  const nomDeLAide = (cle, outil, {manip = false, image = null} = {}) => (manip && NOMS[`manip:${outil}`]) || (outil === "t3-pile" ? nomDeLaPile(image) : nomDuDessin(image) || NOMS[outil] || "Schéma");
   // De la plus concrète à la plus abstraite : ce qui se compte, ce qui se
   // mesure, puis ce qui s'écrit.
-  const RANGS = ["Perles", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Balance", "Droites", "Droite", "Tableau"];
+  const RANGS = ["Perles", "Double", "Billes", "Points", "Jetons", "Colorier", "Bandes", "Glisser", "Toucher", "Carrés", "Carré", "Cube", "Barres", "Barre", "Bande", "Rectangle", "Paquets", "Droites", "Droite", "Tableau"];
   const rangDeLAide = nom => (RANGS.includes(nom) ? RANGS.indexOf(nom) : RANGS.length);
 
   // ------------------------------------------------- le point qui avance

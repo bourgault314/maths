@@ -6524,12 +6524,13 @@
   // Le dessin d'un calcul d'une base, ligne par ligne (« Avec le dessin »,
   // les cas aidés de J'apprends, Je m'entraîne) — le format de
   // dessinAEtapes. null : un × 1 ou un × 0 (un seul dessin, m4AideBase).
-  function m4BandeEtapes(calcul) {
+  // `depuisZero` : « Je construis la bande » — toutes les cases depuis 0.
+  function m4BandeEtapes(calcul, {depuisZero = false} = {}) {
     if (!m4EstBase(calcul)) return null;
     const {a, b, p, table} = calcul.donnees;
     if (a === 1 || b === 1 || p === 0) return null;
     const k = a === table ? b : a;
-    const remplir = m4Remplir(table, k, m4Depart(k), M4_REPERES);
+    const remplir = depuisZero ? m4Remplir(table, k, 0, [0]) : m4Remplir(table, k, m4Depart(k), M4_REPERES);
     const etapes = etapesEcris([...remplir.lignes, [calcul.texte, p, []]]);
     const dessins = Object.freeze([...remplir.dessins, remplir.dessins[remplir.dessins.length - 1]]);
     return Object.freeze({etapes, dessins, premier: dessins, revele: Object.freeze({outil: "bande", table, cherche: k})});
@@ -21610,7 +21611,7 @@
     Object.freeze({
       c: 8, nom: "simplifié au numérateur ou au dénominateur seulement",
       test: sauf((calcul, reponse) => [calcul.donnees.hautSeul, calcul.donnees.basSeul].some(v => v > 0 && memeNombre(reponse, v))),
-      retour: calcul => fr(`Je divise en haut ET en bas par le même nombre : ${calcul.fq.a} et ${calcul.fq.b} sont dans la table de ${calcul.fq.k}.`),
+      retour: calcul => fr(`Je divise le numérateur ET le dénominateur par le même nombre : ${calcul.fq.a} et ${calcul.fq.b} sont dans la table de ${calcul.fq.k}.`),
       gras: 0
     }),
     Object.freeze({
@@ -24318,7 +24319,7 @@
       titre = `Multiplier par ${E(a, -n)}, c’est diviser par ${E(a, n)}.`;
       if (deux) {
         lignes = [[pxMp(a, -m), pxM("×"), pxMp(a, -n), pxM("="), fqF([fqJ(1)], [fqJ(E(a, m)), fqJ("×"), fqJ(E(a, n))]), ...qFin(a, r)]];
-        phrase = fr(`Regarde : ${E(a, -m)} = 1/${E(a, m)} et ${E(a, -n)} = 1/${E(a, n)}. En bas, ${m} + ${n} = ${-r} facteurs ${a} : 1/${E(a, -r)} = ${E(a, r)}.`);
+        phrase = fr(`Regarde : ${E(a, -m)} = 1/${E(a, m)} et ${E(a, -n)} = 1/${E(a, n)}. Au dénominateur, ${m} + ${n} = ${-r} facteurs ${a} : 1/${E(a, -r)} = ${E(a, r)}.`);
       } else {
         lignes = [[pxMp(a, m), pxM("×"), pxMp(a, -n), pxM("="), qBarre(a, m, n), ...qFin(a, r)]];
         phrase = fr(r >= 0 ? `Regarde : ${E(a, m)} × ${E(a, -n)} = ${E(a, m)} ÷ ${E(a, n)}. J’en simplifie ${n} au numérateur et au dénominateur : il reste ${r} au numérateur. ${E(a, r)}.`
@@ -24405,7 +24406,7 @@
       lignes = [[pxMp(10, -m), pxM("×"), pxMp(10, -n), pxM("="), fqF([fqJ(1)], [fqJ(`10${t3Sup(m)}`), fqJ("×"), fqJ(`10${t3Sup(n)}`)])], [...pxChaineProduit(10, m), pxM("×"), ...pxChaineProduit(10, n)],
         [pxM("1"), pxM("÷"), pxM(10, {exp: "?", expCache: 0, expVu: String(m + n)}), pxM("="), pxM(10, {exp: "?", expCache: 0, expVu: t3Exp(r)})]];
       accolades = [{ligne: 1, de: 0, a: lignes[1].length - 1, texte: "? facteurs 10, au dénominateur", petit: true, cache: 0, vu: `${m + n} facteurs 10, au dénominateur`}];
-      phrase = fr(`Regarde : 10${t3Sup(-m)} × 10${t3Sup(-n)} = 1/(10${t3Sup(m)} × 10${t3Sup(n)}). En bas, ${m} + ${n} = ${m + n} facteurs 10 : 1/10${t3Sup(m + n)} = 10${t3Sup(r)}.`);
+      phrase = fr(`Regarde : 10${t3Sup(-m)} × 10${t3Sup(-n)} = 1/(10${t3Sup(m)} × 10${t3Sup(n)}). Au dénominateur, ${m} + ${n} = ${m + n} facteurs 10 : 1/10${t3Sup(m + n)} = 10${t3Sup(r)}.`);
     } else if (forme === "d-div-neg") {
       texte = `10${t3Sup(m)} ÷ 10${t3Sup(-n)} = 10${PX_CASE_EXP}`;
       r = m + n;
@@ -26845,7 +26846,7 @@
           Object.freeze({titre: "1re part", n: p, orange: Object.freeze(cherche === 0 ? entre(0, p - 1) : [])}),
           Object.freeze({titre: "2e part", n: q, orange: Object.freeze(cherche === 1 ? entre(0, q - 1) : [])})]), total: "le total"})}),
         bL([mT(`${p} + ${q} = `), mC(f(somme), 0), mT(` cases en tout. La ${RANGS_PART[cherche]} part en prend ${part}.`)], "gris"),
-        bL([mT(`La ${RANGS_PART[cherche]} part : ${part} cases sur `), mC(f(somme), 0)], "bleu")
+        bL([mT(`La ${RANGS_PART[cherche]} part : ${part} case${part > 1 ? "s" : ""} sur `), mC(f(somme), 0)], "bleu")
       ];
       etapes = [[`${p} + ${q} = ?`, somme]];
       phrase = fr(`Regarde : ${p} + ${q} = ${somme} cases en tout ; la ${RANGS_PART[cherche]} part en prend ${part}. En ${p} : ${q}, la ${RANGS_PART[cherche]} part = ${part}/${somme} du total.`);
@@ -27703,9 +27704,9 @@
     const e = haut - z;
     const texte = `(${s2Puiss(a, x)} × ${s2Puiss(a, y)})/${s2Puiss(a, z)} = ${a}${PX_CASE_EXP}`;
     const blocs = [...s2Carte(["fois", "div"]),
-      bL([mT(`En haut : ${t3bP(x)} + ${t3bP(y)} = `), mC(f(haut), 0)], "bleu"),
+      bL([mT(`Numérateur : ${t3bP(x)} + ${t3bP(y)} = `), mC(f(haut), 0)], "bleu"),
       bL([mT("Puis ÷ : "), mC(f(haut), 0), mT(` − ${t3bP(z)} = `), mC(f(e), 1)], "bleu")];
-    const phrase = fr(`Regarde : en haut, j’ajoute les exposants : ${t3bP(x)} + ${t3bP(y)} = ${f(haut)}. Puis je divise : ${f(haut)} − ${t3bP(z)} = ${f(e)}.`);
+    const phrase = fr(`Regarde : au numérateur, j’ajoute les exposants : ${t3bP(x)} + ${t3bP(y)} = ${f(haut)}. Puis je divise : ${f(haut)} − ${t3bP(z)} = ${f(e)}.`);
     return s2Calcul("X8", 2, forme, texte, e, {a, x, y, z, image: t3bPile(blocs), phrase, etapes: [[`${t3bP(x)} + ${t3bP(y)} = ?`, haut]], consigne: `${t3bP(x)} + ${t3bP(y)} − ${t3bP(z)}`},
       {modele, sansParenthese: haut + z, rare: 0});
   }
@@ -27734,8 +27735,8 @@
     const reponse = exact(num / den);
     const blocs = [
       ...(n < 0 ? [bL(["Exposant négatif : je retourne la fraction."], "orange"), bL([`(${p}/${q})${s2Exp(n)} = (${hp}/${hq})${s2Exp(k)}`])] : [bL([`(${p}/${q})${s2Exp(n)} : chaque nombre à la puissance ${k}.`], "orange")]),
-      bL([mT(`En haut : ${s2Puiss(hp, k)} = `), mC(f(num), 0)], "bleu"),
-      ...(entier ? [] : [bL([mT(`En bas : ${s2Puiss(hq, k)} = `), mC(f(den), 1)], "bleu")])
+      bL([mT(`Numérateur : ${s2Puiss(hp, k)} = `), mC(f(num), 0)], "bleu"),
+      ...(entier ? [] : [bL([mT(`Dénominateur : ${s2Puiss(hq, k)} = `), mC(f(den), 1)], "bleu")])
     ];
     const phrase = fr(n < 0 ? `Regarde : un exposant négatif retourne la fraction : (${p}/${q})${s2Exp(n)} = (${hp}/${hq})${s2Exp(k)}. ${s2Puiss(hp, k)} = ${f(num)}${entier ? "" : ` et ${s2Puiss(hq, k)} = ${f(den)}. Donc (${p}/${q})${s2Exp(n)} = ${num}/${den}`}.`
       : `Regarde : chaque nombre à la puissance ${k} : ${s2Puiss(p, k)} = ${f(num)} et ${s2Puiss(q, k)} = ${f(den)}. Donc (${p}/${q})${s2Exp(n)} = ${num}/${den}.`);
@@ -28351,7 +28352,7 @@
       Object.freeze({boites: Object.freeze({facteurs: Object.freeze([Object.freeze([mT(basNu)])]), fin: `: ${f(a)} divisé par la boîte = ${f(b)}`})}),
       bL([mT(`${t3bP(b)} × la boîte = ${f(a)}, la boîte = ${f(a)} ÷ ${t3bP(b)} = `), boiteM], "bleu"),
       ...(p !== 0 ? [s2Fleches([{g: [mT(basNu)], d: [boiteM]}, {g: [mT(X)], d: [mC(f(sol), 1)]}], [{g: p < 0 ? `+ ${f(-p)}` : `− ${f(p)}`, d: p < 0 ? `+ ${f(-p)}` : `− ${f(p)}`}])] : []),
-      bL(["En bas, jamais 0."], "controle")
+      bL(["Un dénominateur n’est jamais 0."], "controle")
     ];
     const phrase = fr(`Regarde : ${f(a)} divisé par ${p === 0 ? X : "la boîte"} fait ${f(b)}, donc ${t3bP(b)} × ${p === 0 ? X : "la boîte"} = ${f(a)} : ${p === 0 ? X : "la boîte"} = ${f(a)} ÷ ${t3bP(b)} = ${f(boite)}.${p !== 0 ? ` ${basNu} = ${f(boite)}, ${X} = ${f(sol)}.` : ""}`);
     const etapes = p === 0 ? [] : [[`${f(a)} ÷ ${t3bP(b)} = ?`, boite]];
@@ -29246,7 +29247,7 @@
     parts: [2, 2, 2],
     imposes: ["(5⁻¹)³ × 5⁵ = 5^□", "(2/3)⁻² = □/□"],
     montre: "(3⁵ × 3⁻²)/3⁴ = 3^□", ecris: "(2³)² × 2⁻¹ = 2^□",
-    consigne: "En haut, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
+    consigne: "Au numérateur, j’ajoute les exposants : 5 + (−2). Puis je divise : j’enlève 4.",
     bilan: "Même nombre, × : j’ajoute les exposants ; ÷ : je les soustrais ; puissance d’une puissance : je les multiplie. Une règle après l’autre : (3⁵ × 3⁻²)/3⁴, au numérateur 5 + (−2) = 3, puis 3 − 4 = −1. Un exposant négatif retourne la fraction : (2/3)⁻² = (3/2)² = 9/4."
   })];
   X9.niveaux = [s2Niveau({
@@ -29292,7 +29293,7 @@
     imposes: [`6/${X} = −4 ; ${X} = ${CASE}`, `18/(${X} + 2) = 3 ; ${X} = ${CASE}`],
     montre: `12/(${X} − 1) = 3 ; ${X} = ${CASE}`, ecris: `35/${X} = 7 ; ${X} = ${CASE}`,
     consigne: "12 divisé par la boîte fait 3 : 3 × la boîte = 12.",
-    bilan: `12 divisé par la boîte fait 3, donc 3 × la boîte = 12 : la boîte = 4. 12/(${X} − 1) = 3 : ${X} − 1 = 4, ${X} = 5. En bas, jamais 0.`
+    bilan: `12 divisé par la boîte fait 3, donc 3 × la boîte = 12 : la boîte = 4. 12/(${X} − 1) = 3 : ${X} − 1 = 4, ${X} = 5. Un dénominateur n’est jamais 0.`
   }), s2Niveau({
     cle: "E2-3", fiche: E2, n: 3, nom: "Inéquations", signe: true,
     parts: [2, 2, 2],
@@ -30703,7 +30704,7 @@
       bL([mT(`Les ${X} : ${p} ${op} ${q} = `), scK(f(res[0]), 0)], "bleu"),
       bL([mT(`Le nombre seul : ${p} × ${t3bP(c)} = `), scK(f(res[1]), 1)], "bleu"),
       bL([`Le ${q} devient ${q === 1 ? "" : q}${X} : pas de nombre seul.`], "controle")];
-    const phrase = fr(`Regarde : ${p}/${X} = ${p}${bas}/(${X}${bas}) et ${q}/${bas} = ${q === 1 ? "" : q}${X}/(${X}${bas}). En haut : ${p}${X} ${c < 0 ? "−" : "+"} ${Math.abs(p * c)} ${op} ${q === 1 ? "" : q}${X} = ${t3bPoly([[res[0], X], [res[1], ""]])}, donc (${res[0] === 1 ? "" : res[0] === -1 ? "−" : f(res[0])}${X} ${res[1] < 0 ? "−" : "+"} ${f(Math.abs(res[1]))})/(${X}${bas}).`);
+    const phrase = fr(`Regarde : ${p}/${X} = ${p}${bas}/(${X}${bas}) et ${q}/${bas} = ${q === 1 ? "" : q}${X}/(${X}${bas}). Au numérateur : ${p}${X} ${c < 0 ? "−" : "+"} ${Math.abs(p * c)} ${op} ${q === 1 ? "" : q}${X} = ${t3bPoly([[res[0], X], [res[1], ""]])}, donc (${res[0] === 1 ? "" : res[0] === -1 ? "−" : f(res[0])}${X} ${res[1] < 0 ? "−" : "+"} ${f(Math.abs(res[1]))})/(${X}${bas}).`);
     return s2Calcul("L3", 3, forme, texte, res, {p, q, c, signe, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
       etapes: [[`${p} ${op} ${q} = ?`, res[0]], [`${p} × ${t3bP(c)} = ?`, res[1]]], consigne: `${p}/${X} = ${p}${bas}/(${X}${bas})`},
     {modele, nombreEnTrop: Object.freeze([res[0], res[1] + signe * q * c]), rare: 0},
@@ -32077,7 +32078,7 @@
       const texte = `${vdPrime(`${f(k)}/${vdPuis(n)}`)} = ${CASE}/${vdPuis(n + 1)}`;
       const blocs = [bL([`${f(k)} ÷ ${vdPuis(n)}, c’est ${f(k)}${X}${s2Exp(-n)} : l’exposant ${f(-n)} descend.`], "vert"),
         bL([mT(`${f(-n)} × ${P_(k)} = `), scK(f(r), 0)], "bleu"),
-        bL([`Puis ${f(-n)} − 1 = ${f(-n - 1)} : ${vdPuis(n + 1)} en bas.`], "gris"),
+        bL([`Puis ${f(-n)} − 1 = ${f(-n - 1)} : ${vdPuis(n + 1)} au dénominateur.`], "gris"),
         // (Relecture Codex du 18/12 : « la dérivée est négative » était faux
         // pour un nombre négatif en haut, (−2/𝑥)′ = 2/𝑥². Le contrôle parle
         // du nombre en haut, pas du signe de la dérivée : 4/𝑥³ est négatif
@@ -32093,7 +32094,7 @@
       const texte = `${vdPrime(`${f(k)}√${X}`)} = ${CASE}/√${X}`;
       const blocs = [bL([`√${X} donne 1 ÷ (2√${X}) : ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}).`], "vert"),
         bL([mT(`${f(k)} ÷ 2 = `), scK(f(r), 0)], "bleu"),
-        bL(["Le 2 d’en bas divise le nombre devant."], "controle")];
+        bL(["Le 2 du dénominateur divise le nombre devant."], "controle")];
       const phrase = fr(`Regarde : la dérivée de √${X} est 1 ÷ (2√${X}). ${f(k)}√${X} donne ${f(k)} ÷ (2√${X}), et ${f(k)} ÷ 2 = ${f(r)}.`);
       return prV(2, forme, texte, r, {k, image: t3bPile(blocs), phrase, etapes: [[`${f(k)} ÷ 2 = ?`, r]], consigne: `√${X} → 1 ÷ (2√${X})`},
         {modele, sansDemi: k, rare: 1});
@@ -32277,7 +32278,7 @@
       const bas = `(${vdAff(c, d)})`;
       const texte = `${vdPrime(`(${vdAff(a, b)})/${bas}`)} = ${CASE}/${bas}²`;
       const blocs = [bL([`u = ${vdAff(a, b)}, u′ = ${f(a)} ; v = ${vdAff(c, d)}, v′ = ${f(c)}.`], "vert"),
-        bL([`En haut : u′v − uv′ = ${f(a)}(${vdAff(c, d)}) − ${f(c)}(${vdAff(a, b)})`], "gris"),
+        bL([`Numérateur : u′v − uv′ = ${f(a)}(${vdAff(c, d)}) − ${f(c)}(${vdAff(a, b)})`], "gris"),
         bL([mT(`Les ${X} s’en vont : ${f(a)} × ${P_(d)} − ${P_(b)} × ${P_(c)} = `), scK(f(r), 0)], "bleu"),
         bL(["u′v − uv′ : dans cet ordre, le signe compte."], "controle")];
       const phrase = fr(`Regarde : au numérateur, u′v − uv′. Les ${X} s’en vont : ${f(a)} × ${P_(d)} − ${P_(b)} × ${P_(c)} = ${f(r)}.`);
@@ -32405,7 +32406,7 @@
       const texte = `e${s2Exp(x)} ${op === "fois" ? "×" : "÷"} e${s2Exp(y)} = e${PX_CASE_EXP}`;
       const blocs = [...exCarte([op]),
         bL([mT(`${op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`} = `), scK(f(e), 0)], "bleu"),
-        bL([op === "fois" ? "× : j’ajoute les exposants." : "÷ : je soustrais l’exposant du bas, avec son signe."], "controle")];
+        bL([op === "fois" ? "× : j’ajoute les exposants." : "÷ : je soustrais l’exposant du dénominateur, avec son signe."], "controle")];
       const phrase = fr(`Regarde : ${op === "fois" ? `j’ajoute les exposants, ${P_(x)} + ${P_(y)}` : `je soustrais les exposants, ${P_(x)} − ${P_(y)}`} = ${f(e)}, donc ${texte.replace(PX_CASE_EXP, s2Exp(e))}.`);
       return prE(1, forme, texte, e, {x, y, op, image: t3bPile(blocs), phrase, etapes: [[`${op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`} = ?`, e]], consigne: op === "fois" ? `${P_(x)} + ${P_(y)}` : `${P_(x)} − ${P_(y)}`},
         {modele, mauvaiseRegle: op === "fois" ? x * y : x + y, rare: 0});
@@ -32432,7 +32433,7 @@
       const blocs = [...exCarte([op]),
         bL([mT(`Les ${X} : ${calc(a, c)} = `), scK(f(A), 0)], "bleu"),
         bL([mT(`Les nombres : ${calc(b, d)} = `), scK(f(B), 1)], "bleu"),
-        bL([op === "div" ? "÷ : toute la parenthèse du bas change de signe." : "Les 𝑥 avec les 𝑥, les nombres avec les nombres."], "controle")];
+        bL([op === "div" ? "÷ : toute la parenthèse du dénominateur change de signe." : "Les 𝑥 avec les 𝑥, les nombres avec les nombres."], "controle")];
       const phrase = fr(`Regarde : ${op === "puiss" ? "je multiplie l’exposant" : op === "fois" ? "j’ajoute les exposants" : "je soustrais les exposants"}. Les ${X} : ${calc(a, c)} = ${f(A)} ; les nombres : ${calc(b, d)} = ${f(B)}.`);
       return prE(1, forme, texte, [A, B], {a, b, c, d, n, op, image: t3bPile(blocs), phrase, casesCache: Object.freeze([0, 1]),
         etapes: [[`${calc(a, c)} = ?`, A], [`${calc(b, d)} = ?`, B]], consigne: calc(a, c)},
@@ -32622,7 +32623,7 @@
         retour: calcul => {
           const op = calcul.forme === "rg-puiss" ? "puiss" : (calcul.px && calcul.px.op) || "fois";
           return fr(op === "puiss" ? "Puissance d’une puissance : je multiplie les exposants."
-            : op === "div" ? (calcul.forme === "rg-x" ? "÷ : toute la parenthèse du bas change de signe." : "÷ : je soustrais l’exposant du bas, avec son signe.")
+            : op === "div" ? (calcul.forme === "rg-x" ? "÷ : toute la parenthèse du dénominateur change de signe." : "÷ : je soustrais l’exposant du dénominateur, avec son signe.")
               : op === "egal" ? "Mêmes e : les exposants sont égaux ; un nombre qui change de côté change de signe."
                 : calcul.forme === "rg-trou" ? `Pour trouver ${X}, j’enlève l’exposant connu : je soustrais.` : "× : j’ajoute les exposants.");
         },
@@ -37278,12 +37279,14 @@
   // fabriqué par le fil « tableau unique des aides » : chargé à côté du
   // moteur dans la page élève ; absent (page du professeur), pas de rappel.
   let rappelsCharges = null;
+  let phraseAuCP = null;
   const rappelsMethode = () => {
     if (rappelsCharges) return rappelsCharges;
     let api = null;
     try { api = typeof module === "object" && module.exports && typeof require === "function" ? require("./defi_calcul_rappels.js") : null; } catch (_) { api = null; }
     if (!api && typeof globalThis !== "undefined") api = globalThis.MATHSGO_DEFI_CALCUL_RAPPELS || null;
     rappelsCharges = api && api.RAPPELS_METHODE ? api.RAPPELS_METHODE : null;
+    phraseAuCP = api && api.phraseCP || null;
     return rappelsCharges || {};
   };
   // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
@@ -37291,7 +37294,8 @@
   function dessinAEtapesDe(calcul) {
     return (calcul ? avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
   }
-  function rappelDe(calcul) {
+  // (`outil` : l'aide regardée, si ce n'est pas la première du calcul.)
+  function rappelDe(calcul, outil = null) {
     if (!calcul || !calcul.module) return null;
     const cle = `${calcul.module}-${calcul.niveau}`;
     if (!LIGNE_DE[cle] || LIGNE_DE[cle].etage === 1) return null;
@@ -37301,8 +37305,18 @@
     const etapes = dessinAEtapesDe(calcul);
     const image = etapes ? etapes.dessins[0] : aideDe(calcul);
     let phrase = null;
-    try { phrase = f(calcul, image && (image.outil === "sachets" ? "facteurs" : image.outil)); } catch (_) { phrase = null; }
+    try { phrase = f(calcul, outil || (image && (image.outil === "sachets" ? "facteurs" : image.outil))); } catch (_) { phrase = null; }
     return typeof phrase === "string" && phrase.trim() ? phrase.trim() : null;
+  }
+  // Au CP : une phrase très courte, montrée seulement quand l'enfant se
+  // trompe dans « J'apprends » (accord de Gwenaël du 23/12/2026). Partout
+  // ailleurs, le dessin suffit : rappelDe reste muet au CP.
+  function phraseCPDe(calcul, outil = null) {
+    if (!calcul || !calcul.module) return null;
+    const cle = `${calcul.module}-${calcul.niveau}`;
+    if (!LIGNE_DE[cle] || LIGNE_DE[cle].etage !== 1) return null;
+    rappelsMethode();
+    return phraseAuCP ? phraseAuCP(cle, calcul.texte, outil) : null;
   }
   const CLES_FACONS = Object.freeze({
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
@@ -38287,12 +38301,12 @@
     "F6|diviser": calcul => {
       const [g, dr] = termesFraction(calcul).map(c => c[0]);
       const k = g.d / dr.d;
-      return `${exC3(g.d)} ÷ ${exC3(k)} = ${exC3(dr.d)} : je divise aussi en haut par ${exC3(k)}. ${exC3(g.n)} ÷ ${exC3(k)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+      return `${exC3(g.d)} ÷ ${exC3(k)} = ${exC3(dr.d)} : je divise aussi le numérateur par ${exC3(k)}. ${exC3(g.n)} ÷ ${exC3(k)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
     },
     "F6|diviser-den": calcul => {
       const [g, dr] = termesFraction(calcul).map(c => c[0]);
       const k = g.n / dr.n;
-      return `${exC3(g.n)} ÷ ${exC3(k)} = ${exC3(dr.n)} : je divise aussi en bas par ${exC3(k)}. ${exC3(g.d)} ÷ ${exC3(k)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
+      return `${exC3(g.n)} ÷ ${exC3(k)} = ${exC3(dr.n)} : je divise aussi le dénominateur par ${exC3(k)}. ${exC3(g.d)} ÷ ${exC3(k)} = ${exC3(calcul.reponse)} : ${resoluC3(calcul)}.`;
     },
     "F6|denominateur": calcul => {
       const [g, dr] = termesFraction(calcul).map(c => c[0]);
@@ -40258,11 +40272,14 @@
     // Lot « une autre façon » : les autres dessins d'un calcul, et l'outil d'un dessin.
     autresFaconsDe,
     rappelDe,
+    phraseCPDe,
     imageDeFacon,
     avecMiroirs,
     miroirsDEtape,
     outilDe,
     dessinAEtapesDe,
+    // (Le nouveau « J'apprends » : la bande remplie depuis 0.)
+    bandeDepuisZero: calcul => (calcul && calcul.module === "M4" ? m4BandeEtapes(calcul, {depuisZero: true}) : null),
     manipulationDe,
     annonceDe,
     // Lot C3 : les exemples résolus.

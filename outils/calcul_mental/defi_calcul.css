@@ -985,9 +985,9 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* Avec une image, le pavé redescend un peu pour que tout tienne sans
    défiler (la même mesure que « J'apprends » de Défi tables). */
-.question.aide-image, .question.ecrit { --touche-h: clamp(44px, 6.9dvh, 46px); }
+.question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(44px, 6.9dvh, 46px); }
 @media (min-width: 621px) {
-  .question.aide-image, .question.ecrit { --touche-h: clamp(46px, calc(10.5dvh - 30px), 56px); }
+  .question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(46px, calc(10.5dvh - 30px), 56px); }
   /* Le fil de « J'apprends » se pose sur la ligne du bouton de retour.
      Correctif du lot 6 « programmes 2 » (relecture de Codex) : posé à
      150 px du bord, il recouvrait « Calcul 3 » ; il prend sa place dans la
@@ -996,13 +996,13 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
   #play .status .seance-fil { position: static; min-height: 0; margin: 0; }
 }
 @media (min-width: 1040px) {
-  .question.aide-image, .question.ecrit { --touche-h: clamp(46px, calc(10.5dvh - 30px), 64px); }
+  .question.aide-image, .question.ecrit, .question.pave-du-type { --touche-h: clamp(46px, calc(10.5dvh - 30px), 64px); }
 }
 @media (min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait) {
   .challenge-playing .question.aide-image .dc-aide { width: min(100%, 470px); margin: 2px auto 0; }
   .challenge-playing .question.aide-image .answer-feedback { min-height: 34px; margin-top: 2px; }
   .challenge-playing .question.aide-image .dc-bulle { padding: 5px 12px; }
-  .challenge-playing .question.aide-image .expression { min-height: 64px; margin: 2px 0 4px; padding: 6px 10px; }
+  .challenge-playing .question:is(.aide-image, .pave-du-type) .expression { min-height: 64px; margin: 2px 0 4px; padding: 6px 10px; }
 }
 /* « Je représente » : pas de ligne de retour — la case passe au vert ou au
    rouge, la consigne tremble. La place va à l'image. */
@@ -1126,11 +1126,14 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .expression.dc-lignes .lg > span.apres .cel { color: #9fb6c6; }
 .expression.dc-lignes .lg > span.apres .inline-answer.est-vide { border-color: #d5e0e8; background: #f6f9fb; color: transparent; }
 /* Lot « aides de la recherche » V4, V5 : la ligne du calcul sous les questions, en pâle, sans case tant qu'elle n'est pas complétée. */
-.expression.dc-lignes .lg > span.dc-fin-seule .inline-answer.est-vide { visibility: hidden; }
+.expression.dc-lignes .lg > span.dc-fin-seule .cel:last-child .inline-answer.est-vide { visibility: hidden; }
 .expression.dc-lignes .lg > span.faite .cel { color: #4d6578; }
 /* Lot « une question à la fois » (23/12/2026) : la question en cours et la
    dernière trouvée, pâle, juste au-dessus ; à chaque réponse juste, elles
    montent d'un cran. Deux lignes du début à la fin : rien ne grandit. */
+.expression.dc-lignes .lg.dc-libre { display: flex; flex-direction: column; align-items: center; }
+.expression.dc-lignes .lg.dc-libre > span { display: flex; align-items: center; justify-content: center; column-gap: .28em; }
+.expression.dc-lignes .lg.dc-libre .cel:empty { display: none; }
 .expression.dc-lignes .dc-deux-lignes > span.dc-place .cel { visibility: hidden; }
 .expression.dc-lignes .dc-deux-lignes > span.faite:not(.dc-fin-seule) .cel { opacity: .62; }
 .expression.dc-lignes .dc-avance > span.faite .cel { animation: dc-monte .26s ease-out; }
@@ -2834,7 +2837,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.2rem; text-align: left; cursor: pointer; }
 .jap-type i { flex: none; width: 30px; font: inherit; font-weight: 900; font-size: 1.25rem; color: #177245; }
 .jap-type i.fleche { width: auto; margin-left: 10px; color: #8aa0b3; font-size: 1.5rem; }
-.jap-type span { flex: 1; min-width: 0; }
+.jap-type > span { flex: 1; min-width: 0; }
 .jap-type .nomme { padding: 8px 0; font-size: 1.05rem; line-height: 1.25; }
 .jap-type .nomme b { display: block; font: inherit; }
 .jap-type small { font: inherit; }
@@ -2847,16 +2850,40 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-calcul .correction-expression { display: inline-block; font-size: 2rem; white-space: nowrap; }
 .jap-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
 .jap-exemple .dc-aide { display: block; width: 100%; }
-.jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 34dvh; margin: 0 auto; }
+.jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
 .jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
-.jap-cours .dc-retenir { margin: 0; }
+.jap-cours .dc-retenir { margin: 0 auto; }
 /* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
 .jap-methode[hidden] { display: none; }
 .jap-methode.en-attente { visibility: hidden; }
+/* D'un onglet à l'autre, rien ne bouge sauf le dessin : le pavé garde la
+   hauteur du plus petit (mesurerType) et reste posé en bas de la carte. */
+body.jap-jeu .question.pave-du-type > .keypad, body.jap-jeu .question.pave-du-type > .dc-touches:not([hidden]), body.jap-jeu .question.pave-du-type > .dc-touches-sens:not([hidden]) { margin-top: auto; }
+body.jap-jeu .question.pave-du-type > :is(.dc-touches, .dc-touches-sens):not([hidden]) ~ :is(.keypad, .dc-touches) { margin-top: 6px; }
+body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 12px; margin-bottom: 0; }
+/* (Ordinateur, tablette : le calcul en haut, le dessin dessous, partout.) */
+@media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.ecrit.aide-image.pave-du-type > .dc-aide { order: 0; } }
+@media (max-width: 620px) {
+  body.jap-jeu.challenge-playing .question.pave-du-type > .keypad { flex: 0 0 var(--pave-type); min-height: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > :is(.keypad, .dc-touches, .dc-touches-sens) { margin-top: 6px !important; }
+  /* Le calcul, juste au-dessus du pavé, dans tous les onglets ; la place de
+     « ✓ Juste » entre les deux. */
+  body.jap-jeu.challenge-playing .question.pave-du-type > .expression { flex-shrink: 0; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
+  body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+}
 @media (max-width: 620px) {
   body.jap-jeu:not(.en-tete-cadre) .topbar { display: none; }
   body.jap-jeu:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
+}
+/* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
+@media (max-width: 350px) {
+  body.jap-jeu #play .status { gap: 5px; }
+  body.jap-jeu #play #game-menu, body.jap-jeu #play #bouton-lecon { width: 40px; min-width: 40px; }
+  .jap-onglets { padding: 2px; }
+  .jap-onglets.serre button { padding: 0 2px; font-size: .74rem; }
+  .jap-onglets.serre:has(> :nth-child(4)) button { font-size: .68rem; letter-spacing: -.02em; }
 }
 /* Le téléphone couché : les boutons côte à côte. */
 @media (max-height: 480px) {
@@ -2864,10 +2891,22 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
   .jap-bas button { min-height: 44px; }
   .jap-type { min-height: 44px; }
   .jap-exemple { gap: 6px; padding-top: 4px; }
+  /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
+  .jap.jap-cours { max-width: 800px; gap: 6px; }
+  .jap > .jap-cours { max-width: none; width: 100%; }
+  .jap-cours .dc-retenir { max-width: none; padding-top: 10px; padding-bottom: 8px; }
+  .jap-cours .jap-bas { position: sticky; bottom: -4px; padding-bottom: 4px; background: #fff; }
 }
 body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden; }
 @media (min-width: 900px) and (min-height: 600px) {
   .jap-type { min-height: 60px; font-size: 1.45rem; }
   .jap-calcul .correction-expression { font-size: 2.6rem; }
   .jap-phrase { font-size: 1.4rem; }
+}
+/* Téléphone couché, « J'apprends » : avec un dessin ou sans aide, le calcul est
+   au même endroit, en bas à gauche ; le dessin se pose au-dessus. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .expression { order: 1; margin-top: auto; margin-bottom: 0; }
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) { order: 1; margin-top: auto; }
+  body.jap-jeu.challenge-playing #question-card.pave-du-type:not(.aide-perles, .aide-glisse) > .dc-annonce-forme:not([hidden]) ~ .expression { margin-top: 0; }
 }
