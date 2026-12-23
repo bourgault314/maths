@@ -320,7 +320,9 @@ test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses répon
 test("lot V2b (C) : pendant une visite, retour à la ceinture où l'élève était ; à l'ouverture, la première pas complète", () => {
   assert.match(PAGE, /state\.etage = etage !== null \? etage : state\.etageVu;/);
   assert.match(PAGE, /if \(e && e\.etage\) state\.etageVu = e\.etage;/);
-  assert.match(PAGE, /state\.etage = e\.etage;\s*\n\s*state\.etageVu = e\.etage;/);
+  // (Lot « balayer les ceintures » : l'onglet et le balayage passent par la même fonction.)
+  assert.match(PAGE, /function choisirCeinture\(etage\) \{\s*\n\s*state\.etage = etage;\s*\n\s*state\.etageVu = etage;/);
+  assert.match(PAGE, /addEventListener\("click", \(\) => choisirCeinture\(e\.etage\)\)/);
   assert.match(PAGE, /etageVu: null,/);
   // « Recommencer à zéro » : la carte repart de la première ceinture.
   assert.match(PAGE, /state\.etage = null;\s*\n\s*state\.etageVu = null;/);
