@@ -2872,7 +2872,13 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
-  body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 3px 12px; font-size: .9rem; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .expression.dc-lignes { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.32rem; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 2px 8px; font-size: .8rem; margin-bottom: 4px; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .jap-methode { margin: 0 auto 3px; font-size: .86rem; line-height: 1.15; }
+  /* La consigne (« Devant × 10 : un seul chiffre… ») tient sur une ligne, à
+     la place de « ✓ Juste » : elle ne monte pas prendre celle du dessin. */
+  body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback .dc-bulle.is-consigne { padding: 2px 10px; font-size: clamp(.68rem, 3.3vw, .84rem); line-height: 1.2; }
+  body.jap-jeu.challenge-playing .question.calcul-serre > .answer-feedback { flex-basis: 26px; min-height: 0; }
 }
 /* Les étoiles par cœur, sans aide : le calcul est la carte du dessus d'une
    pile qui diminue. */
@@ -2895,7 +2901,12 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   body.jap-jeu:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
 }
 /* (« travail gardé ici, pas encore envoyé » : sur une ligne, rien ne descend.) */
-@media (max-width: 620px) { body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; } }
+@media (max-width: 620px) {
+  body.jap-jeu.en-tete-cadre .shell { padding-top: 4px; }
+  body.jap-jeu.en-tete-cadre .topbar { margin-bottom: 2px; }
+  body.jap-jeu.en-tete-cadre #play .status { margin: 5px 0 6px; }
+  body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
+}
 /* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
 @media (max-width: 350px) {
   body.jap-jeu #play .status { gap: 5px; }

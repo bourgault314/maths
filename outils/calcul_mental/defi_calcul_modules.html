@@ -2462,15 +2462,23 @@
         poser();
         // (Au téléphone, un dessin trop petit pour être lu : le calcul se serre,
         // dans tous les onglets, et lui laisse la place.)
-        if (mesures.petit && window.innerWidth <= ECHELLE.telephone) {
+        const revenir = () => {
+          etat.ici = ici;
+          serie.questions[serie.index] = garde;
+          renderQuestion();
+          state.cadreType = mesures;
+          ajusterEchelle();
+        };
+        const serrer = () => {
+          state.cadreType = null;
           $("question-card").classList.add("calcul-serre");
           poser();
-        }
-        etat.ici = ici;
-        serie.questions[serie.index] = garde;
-        renderQuestion();
-        state.cadreType = mesures;
-        ajusterEchelle();
+        };
+        const auTelephone = window.innerWidth <= ECHELLE.telephone;
+        if (mesures.petit && auTelephone) serrer();
+        revenir();
+        // (La consigne jaune n'arrive qu'ici : elle prend sa place au dessin.)
+        if (!mesures.petit && auTelephone && !$("aide").hidden && !state.manip && ecritTropPetit($("aide"))) { serrer(); revenir(); }
       }
       function echelleCourante() {
         return Number(document.documentElement.style.getPropertyValue("--echelle")) || 1;
