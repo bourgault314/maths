@@ -1857,6 +1857,8 @@
         const cadre = svg.getBoundingClientRect();
         if (!cadre.width) return;
         const serre = svg.hasAttribute("data-serre");
+        // (Les pièces : toutes la même taille, aucune ne grandit seule.)
+        const egal = svg.hasAttribute("data-egal");
         const infos = textes.map(t => {
           const m = t.getScreenCTM && t.getScreenCTM();
           const r = t.getBoundingClientRect();
@@ -1899,7 +1901,7 @@
             const g = Math.min(1, i.marge);
             let agrandie = null;
             if (i.case && !dans(b, i.case, -g)) {
-              if (!i.seule) continue;
+              if (!i.seule || egal) continue;
               const c = i.case;
               const nc = {l: Math.min(c.l, b.l - g), r: Math.max(c.r, b.r + g), h: Math.min(c.h, b.h - g), b: Math.max(c.b, b.b + g)};
               if (!dans(nc, {l: cadre.left, r: cadre.right, h: cadre.top, b: cadre.bottom}, 1)) continue;
