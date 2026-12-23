@@ -57,7 +57,7 @@ test("lot V1 : dans chaque « Je tente », tout tombe (169 étoiles depuis le lo
 
 test("lot V1 : les cas que la leçon nomme sont dans la cible", () => {
   const cas = cle => CORE.cibleTentative(cle).axes.filter(a => a.startsWith("cas ")).map(a => a.slice(4)).sort();
-  assert.deepEqual(cas("M2-2"), ["× 10", "× 100", "× 1000", "÷ 10", "÷ 100", "÷ 1000"].sort());
+  assert.deepEqual(cas("M2-2"), ["× 10", "× 100", "× 1000", "÷ 10"].sort());
   assert.deepEqual(cas("P2-1"), ["10 %", "20 %", "25 %", "50 %", "75 %"].sort());
   assert.deepEqual(cas("A3-4"), ["+ centaines", "+ dizaines", "+ milliers", "− centaines", "− dizaines", "− milliers"].sort());
   assert.deepEqual(cas("D4-2"), ["+ -1", "+ -2", "+ -3", "− -1", "− -2", "− -3"].sort());

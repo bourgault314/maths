@@ -1,7 +1,7 @@
 // Lot C4c (25/11/2026, choix de Gwenaël par questions, planches 1 à 6) :
 // « le CM1 » — les 9 aides du tri C4-0 et les restes de C4b.
 //  - « × 1 000, trous, divisions » : la leçon multiplie (250 × 1 000) ; la
-//    division a son exemple résolu (÷ 1 000 avant ÷ 1 000) ;
+//    division a son exemple résolu (÷ 10 avant ÷ 10) ;
 //  - « Demis et quarts » : Je représente est une addition ;
 //  - « Dixième, centième » : J'écris commence par le dixième (0,1 = 1/□) ;
 //  - « Compléter jusqu'à… » : À retenir dit « jusqu'au nombre à atteindre » ;
@@ -71,12 +71,12 @@ test("× 1 000, trous, divisions : la leçon multiplie, la division a son exempl
     }
   });
   assert.ok(divisions > 0);
-  // L'exemple d'une division ÷ 1 000 est une division ÷ 1 000.
+  // L'exemple d'une division est une division (÷ 10 seulement au CM1).
   const s = CORE.genererSerie("M2-2", {graine: 11, total: 25});
-  const aToi = [...s, ...s.reserve].find(c => c.forme === "division" && c.donnees.p === 1000 && c.donnees.m > 10000);
+  const aToi = [...s, ...s.reserve].find(c => c.forme === "division" && c.donnees.m > 1000);
   const ex = CORE.exempleAvant(aToi, {candidats: s.reserve, graine: 11});
   assert.equal(ex.forme, "division");
-  assert.equal(ex.donnees.p, 1000, `${ex.texte} avant ${aToi.texte}`);
+  assert.equal(ex.donnees.p, 10, `${ex.texte} avant ${aToi.texte}`);
 });
 
 // ---------------------------------------------------------- Demis et quarts

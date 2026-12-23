@@ -2156,7 +2156,9 @@
   }
 
   // Niveau 2 : 3 produits de nombres en 0 (30 × 100), 4 trous (2 sur la
-  // puissance, 2 sur le nombre), 3 divisions exactes.
+  // puissance, 2 sur le nombre), 3 divisions exactes — par 10 seulement :
+  // le programme du CM1 n'en demande pas d'autre (23/12/2026) ; ÷ 100 et
+  // ÷ 1 000 sont au CM2 (D3-2).
   function m2Niveau2(rng, total, imposes) {
     const [produits, trous, divisions] = repartir(total, [3, 4, 3]);
     const [facteurs, nombres] = repartir(trous, [1, 1]);
@@ -2171,7 +2173,7 @@
       ...tirer(produits - manque("produit"), r => produit("M2", 2, entierEntre(r, 1, 99) * 10, choisir(r, PUISSANCES))),
       ...tirer(facteurs - manque("trou-facteur"), r => trouFacteur("M2", 2, entierM2(r), choisir(r, PUISSANCES))),
       ...tirer(nombres - manque("trou-nombre"), r => trouNombre("M2", 2, entierM2(r), choisir(r, PUISSANCES))),
-      ...tirer(divisions - manque("division"), r => division("M2", 2, entierM2(r), choisir(r, PUISSANCES))),
+      ...tirer(divisions - manque("division"), r => division("M2", 2, entierM2(r), 10)),
       ...imposes
     ];
   }
