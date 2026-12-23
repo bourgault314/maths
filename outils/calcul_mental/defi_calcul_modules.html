@@ -402,6 +402,7 @@
   <script src="./defi_calcul_rappels.js?v=20261223-13"></script>
   <script src="./defi_calcul_fiche.js?v=20261223-13"></script>
   <script src="./defi_calcul_types.js?v=20261223-13"></script>
+  <script src="./defi_calcul_animations.js?v=20261223-13"></script>
   <script>
     (() => {
       "use strict";
@@ -414,6 +415,7 @@
       const RETENIR = window.MATHSGO_DEFI_CALCUL_RETENIR;
       const FICHE = window.MATHSGO_DEFI_CALCUL_FICHE;
       const TYPES = window.MATHSGO_DEFI_CALCUL_TYPES;
+      const ANIMATIONS = window.MATHSGO_DEFI_CALCUL_ANIMATIONS;
       if (!AIDES) throw new Error("Les aides de Défi calcul sont indisponibles.");
       // L'ordre, les paliers, ce qui est construit : la carte que le moteur
       // de la progression lit sans connaître les textes.
@@ -7743,6 +7745,10 @@
         // de l'élève, qui fait les gestes tout seul.)
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
+        // (Un dessin qui se construit, étape par étape.)
+        const facon = ANIMATIONS && !perles && CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).find(f => ANIMATIONS.etapesDe(f));
+        const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
+        if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
         lieu.className = `jap-boulier${perles && (perles.traces || []).length > 2 ? " trois-lignes" : ""}`;
         if (perles) zone.append(lieu);
@@ -7787,6 +7793,42 @@
         if (perles) jouerBoulier();
         const dessin = zone.querySelector(".dc-aide");
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
+      }
+
+      // « On te montre » qui bouge : l'élève touche « Suivant », le dessin
+      // fait un geste, et le calcul se remplit quand le dessin le dit.
+      function montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}) {
+        const dessin = document.createElement("div");
+        dessin.className = "dc-aide";
+        const phrases = document.createElement("div");
+        phrases.className = "jap-phrases";
+        phrases.setAttribute("aria-live", "polite");
+        zone.classList.add("en-etapes");
+        zone.append(dessin, phrases);
+        let film = null;
+        let minuterie = 0;
+        const gauche = japBouton("Revenir", "secondary", () => (film.rang() === etapes.length - 1 ? film.revoir() : film.revenir()));
+        const droite = japBouton("Suivant", "primary", () => (film.rang() === etapes.length - 1 ? action() : film.suivant()));
+        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [gauche, droite]);
+        const reponses = [...ligne.querySelectorAll(".expected-answer")];
+        film = ANIMATIONS.monter({
+          lieu: dessin, phrases, etapes,
+          dessiner: image => AIDES.dessinerImage(pourEcran(image)),
+          ecrire: (element, texte) => AIDES.ecrireTexte(element, lier(texte)),
+          surEtape: ({rang, fini, vus, attente}) => {
+            clearTimeout(minuterie);
+            const ecrire = () => reponses.forEach((r, i) => r.classList.toggle("a-venir", i >= vus));
+            if (attente) minuterie = setTimeout(ecrire, attente); else ecrire();
+            gauche.style.visibility = rang ? "" : "hidden";
+            gauche.textContent = fini ? "Revoir" : "Revenir";
+            droite.textContent = fini ? soude(bouton) : "Suivant";
+          }
+        });
+        const ecrit = ligne.firstChild;
+        const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
+        for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
+        if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la
