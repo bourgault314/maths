@@ -296,7 +296,7 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
     assert.equal(aide.outil, cle === "X5-1" && c.px && c.px.k ? "t3-pile" : OUTILS[cle], c.texte);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(textesDe(svg).some(t => /(^|\D)\?($|\D)/.test(t)), `${c.texte} : ce qui est cherché`);
+    assert.ok(textesDe(svg).some(t => /(^|\D)[?□]($|\D)/.test(t)), `${c.texte} : ce qui est cherché`); // (lot « les derniers ? » : ou « □ »)
     assert.ok(!/\d\s*\/\s*\d/.test(textesDe(svg).join(" ")), `${c.texte} : une barre oblique dans le dessin`);
     const fin = AIDES.dessinerImage(f.image(c));
     assert.ok(!textesDe(fin).some(t => /(^|\D)\?($|\D)/.test(t) && !/facteurs/.test(t) && t !== "?"), `${c.texte} : la correction écrit tout`);

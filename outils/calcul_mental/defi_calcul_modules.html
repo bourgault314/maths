@@ -6315,7 +6315,7 @@
         if (consigne) {
           const p = document.createElement("p");
           p.className = "consigne";
-          AIDES.ecrireTexte(p, consigne);
+          AIDES.ecrireTexte(p, AIDES.casesDansConsigne(consigne));
           morceaux.push(p);
         }
         const dessin = document.createElement("div");
@@ -6358,7 +6358,7 @@
       }
       function majDessinEcris(faites) {
         const consigne = $("aide").querySelector(":scope > p.consigne");
-        if (consigne && state.serie.apprends.ecris.consignes) AIDES.ecrireTexte(consigne, consigneEcris(faites));
+        if (consigne && state.serie.apprends.ecris.consignes) AIDES.ecrireTexte(consigne, AIDES.casesDansConsigne(consigneEcris(faites)));
         const ancien = $("aide").querySelector(":scope > svg");
         if (!ancien) return;
         const dessin = document.createElement("div");

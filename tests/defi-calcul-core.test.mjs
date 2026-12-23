@@ -2536,7 +2536,7 @@ test("modules lot 3 : M3 change de rang sans « ajouter de zéro » ; les images
   // La bande : « ?×7 » au rang cherché, la réponse nulle part ; les rangs
   // écrits n × table, comme Défi tables (lot 2b, 12/11).
   const bande = AIDES.dessinerImage({outil: "bande", table: 7, rang: 8, masque: true});
-  assert.ok(bande.includes(">?×7<") && !bande.includes(">8×7<"));
+  assert.ok(bande.includes(">□×7<") && !bande.includes(">8×7<")); // (lot « les derniers ? »)
   assert.ok(AIDES.dessinerImage({outil: "bande", table: 7, rang: 8}).includes(">8×7<"));
   // Le rectangle de points (M4, décision du 01/11) : 56 ÷ 7, 8 rangées de 7,
   // « ? fois » à trouver, le total dans un cadre (« 56 points en tout »).
@@ -3130,7 +3130,10 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   // la virgule (le trait rouge) entre les unités et les dixièmes.
   const t = {outil: "numeration", lignes: [{nombre: 712, unite: -2, texte: "712/100"}], resultat: {nombre: 7.12, unite: 0, texte: ""}, inconnue: true};
   const svg = AIDES.dessinerImage(t);
-  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2", "?", "?", "?"]);
+  // (Lot « les derniers ? », 23/12 : les chiffres à trouver, des cases vides.)
+  const cherchees = o => (AIDES.dessinerImage(o).match(/data-cherche=""/g) || []).length;
+  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2"]);
+  assert.equal(cherchees(t), 3);
   assert.match(svg, /stroke="#c62828" stroke-width="3.5"/, "la virgule");
   assert.equal(AIDES.decrireNumeration(t), "Tableau de numération. 712 centièmes : 7 aux unités, 1 aux dixièmes, 2 aux centièmes. En bas, le nombre à trouver.");
   // J'écris : ce que l'élève a trouvé s'écrit en vert, le reste « ? ».
@@ -3140,10 +3143,10 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   // retenue en petit 1 rouge (deux pour 3,96 + 0,05).
   const d4 = CORE.aideDe(lot5("D4-3").find(c => c.retenues.length === 2));
   assert.equal((AIDES.dessinerImage(d4).match(/<circle[^>]*stroke="#c62828"/g) || []).length, 2);
-  assert.ok(d4.garder.length >= 0 && textes(d4).filter(x => x === "?").length === 3, "trois chiffres changent : deux retenues et le rang ajouté");
+  assert.ok(d4.garder.length >= 0 && cherchees(d4) === 3, "trois chiffres changent : deux retenues et le rang ajouté");
   const d41 = CORE.aideDe(impose("D4-1", "5,24 + 0,5 = □"));
   assert.deepEqual(d41.garder.sort(), [-2, 0]);
-  assert.equal(textes(d41).filter(x => x === "?").length, 1);
+  assert.equal(cherchees(d41), 1);
   assert.ok(AIDES.dessinerImage(d41).includes('fill="#5b7286">5<') && AIDES.dessinerImage(d41).includes('fill="#5b7286">4<'), "5 et 4 restent, en gris");
   // Le carré de 100 : aucun chiffre ; l'unité est le grand carré (décision
   // du 04/11) : 245/100, deux carrés entiers DE LA MÊME TAILLE que le carré
