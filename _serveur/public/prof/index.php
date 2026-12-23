@@ -13843,17 +13843,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (cible) cible.scrollIntoView({block: "center"});
       }), geste("Enlever", serie.nom, async () => {
         if (seriesEval.occupe) return;
+        // (Enlevée : ni son nom proposé, ni « Gardée » à l'écran.)
+        const oublierReprise = () => {
+          if (!etat.serieReprise || etat.serieReprise.id !== serie.id) return;
+          etat.serieReprise = null;
+          if (etat.serieGarde !== "nom") etat.serieGarde = null;
+        };
         messager("message-dc-eval", "", "");
         try {
           const mienne = seriesEval;
           if (!await appelSeriesEval("enlever", {id: serie.id})) return;
           mienne.enlevee = serie;
-          if (etat.serieReprise && etat.serieReprise.id === serie.id) { etat.serieReprise = null; if (etat.serieGarde !== "nom") etat.serieGarde = null; }
+          oublierReprise();
           redessinerSiChoixEval();
         } catch (erreur) {
           surErreur(erreur, "message-dc-eval");
           // (Déjà enlevée d'un autre ordinateur : la liste se relit.)
-          if (erreur.statut === 404) { seriesEval = null; redessinerSiChoixEval(); }
+          if (erreur.statut === 404) { oublierReprise(); seriesEval = null; redessinerSiChoixEval(); }
         }
       }));
       boite.append(ligne);
@@ -13945,7 +13951,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       } catch (erreur) {
         if (erreur.statut === 401) { surErreur(erreur, "message-dc-eval"); return; }
         // (La série reprise a été enlevée d'un autre ordinateur : elle se garde comme une nouvelle.)
-        if (erreur.statut === 404) etat.serieReprise = null;
+        if (erreur.statut === 404 && etat.serieReprise === repriseAvant) etat.serieReprise = null;
         refus.textContent = erreur.statut === 404 ? "Cette série a été enlevée d’un autre ordinateur. Appuie encore sur « Garder » pour la remettre." : raisonDe(erreur);
         refus.hidden = false;
       }

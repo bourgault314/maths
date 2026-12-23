@@ -3890,9 +3890,10 @@
               if (quoi) quoi.scrollIntoView({block: "start"});
             }),
             lien("Enlever", () => {
-              // (Par son nom, unique : un autre onglet a pu changer les rangs.)
+              // (Par son contenu : un autre onglet a pu changer les rangs, ou
+              // garder une autre série sous le même nom.)
               const reste = seriesGardees();
-              const ou = reste.findIndex(x => x.nom === g.nom);
+              const ou = reste.findIndex(x => JSON.stringify(x) === JSON.stringify(g));
               if (ou < 0) gardeeEnlevee = null;
               else {
                 const [enlevee] = reste.splice(ou, 1);
@@ -4167,7 +4168,8 @@
             if (codeSuivi) {
               const avant = reponsesDuPoint;
               await Promise.race([rafraichirReglages(), new Promise(fini => window.setTimeout(fini, 2000))]);
-              if (!bloc.isConnected || state.running) return;
+              // (« Terminer » touché pendant l'attente : rien ne repart.)
+              if (!bloc.isConnected || $("result").hidden || state.running) return;
               if (reponsesDuPoint === avant || !ongletsAllumes()) { sortir(); return; }
             }
             lancerEntrainementChoisi(serie.cles, serie.total);
