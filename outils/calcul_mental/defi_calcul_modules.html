@@ -1828,6 +1828,7 @@
         });
         const cadre = svg.getBoundingClientRect();
         if (!cadre.width) return;
+        const serre = svg.hasAttribute("data-serre");
         const infos = textes.map(t => {
           const m = t.getScreenCTM && t.getScreenCTM();
           const r = t.getBoundingClientRect();
@@ -1879,6 +1880,10 @@
               agrandie = nc;
             }
             if (infos.some((j, m) => m !== n && pres(b, j.r) && !pres(avant[n], avant[m]))) continue;
+            // (Lot « quatre aides guidées » : un calcul en ligne, morceaux
+            // collés — au très petit téléphone, « 0,6 » grandi recouvrait
+            // le « = » qui le suit. `data-serre` : jamais l'un sur l'autre.)
+            if (serre && infos.some((j, m) => m !== n && coupe({l: b.l + 1, r: b.r - 1, h: b.h + 2, b: b.b - 2}, j.r))) continue;
             i.f = f;
             i.r = b;
             if (agrandie) { grandirCase(i.case, agrandie); i.case = Object.assign(i.case, agrandie); }
@@ -5781,7 +5786,8 @@
         // (Lot « la seconde » : la case seule du sens montre « < », pas son code.
         // Lot « la première », partie C : la valeur choisie, « √3/2 ».)
         const seul = calculDesCases();
-        const vuSeul = seul && CORE.caseACode(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer) : state.answer;
+        const vuSeul = seul && CORE.caseACode(seul.texte, 0) ? CORE.ecritureDeCase(seul.texte, 0, state.answer)
+          : slot.dataset.signe ? state.answer.replace(slot.dataset.signe, "") : state.answer;
         slot.textContent = vuSeul || " ";
         // (Lot 5e-D, idée d'un élève du 04/12 : la case où l'on tape a le
         // même bord bleu partout, aussi quand elle est seule — avant, une
@@ -8493,10 +8499,65 @@
         const calcul = question.calcul;
         const faite = question.etape >= etapes.length;
         const etape = revelees || faite ? etapes[etapes.length - 1] : etapes[question.etape];
-        renderExpression(etape.texte);
-        if (!revelees) renderTouches(calcul.module, etape.texte, calcul.niveau);
+        if (question.dessinEtapes.suite) renderSuite(question, revelees || faite);
+        else renderExpression(etape.texte, question.dessinEtapes.sansSigne ? "dc-long dc-guide" : "");
+        // (Lot « quatre aides guidées » : le « − » déjà écrit devant la case.)
+        const slot = $("inline-answer");
+        if (slot && etape.signeDevant) { slot.dataset.signe = "−"; renderInlineAnswer(); }
+        if (!revelees) {
+          renderTouches(calcul.module, etape.texte, calcul.niveau);
+          if (question.dessinEtapes.sansSigne) {
+            $("touches").querySelector(".dc-touche-signe").hidden = true;
+            $("touches").classList.remove("avec-signe");
+            const virgules = etapes.map(e => CORE.virguleDuTexte(calcul.module, e.texte, calcul.niveau));
+            $("touches").hidden = !virgules.some(Boolean);
+          }
+        }
         if (revelees || faite) renderInlineAnswer(revelees ? "is-corrected" : "is-correct");
         $("expression").classList.toggle("dc-geste-attend", !revelees && !faite && Boolean(etape.geste));
+      }
+      // Lot « quatre aides guidées » (23/12/2026) : le calcul écrit en
+      // entier, en grand, une ligne par étape — « 8 × 3 + 2 × 3 = □ × 3 »,
+      // l'accolade des priorités sous 10 × 3, puis « = □ ». Les « = » l'un
+      // sous l'autre ; la place de toutes les lignes est gardée dès le début.
+      function renderSuite(question, finie) {
+        const {suite, etapes} = question.dessinEtapes;
+        const expression = $("expression");
+        const donnees = question.donnees || [];
+        const grille = document.createElement("span");
+        grille.className = "dc-suite-lignes";
+        const cellule = (classe, i, noeuds) => {
+          const c = document.createElement("span");
+          const attend = !finie && i > question.etape;
+          c.className = `${classe}${attend ? " attend" : i < question.etape ? " faite" : ""}`;
+          if (attend) c.setAttribute("aria-hidden", "true");
+          c.append(...noeuds);
+          grille.append(c);
+          return c;
+        };
+        suite.forEach((ligne, i) => {
+          const ici = finie ? i === suite.length - 1 : i === question.etape;
+          const laCase = () => {
+            if (ici) return caseReponse();
+            const b = document.createElement("b");
+            const faite = finie || i < question.etape;
+            b.className = `inline-answer ${faite ? (donnees.includes(i) ? "is-corrected" : "is-correct") : "est-vide"}`;
+            b.textContent = faite ? CORE.reponseEcrite(etapes[i]) : " ";
+            return b;
+          };
+          if (ligne.gauche) cellule("g", i, AIDES.noeudsCalcul(ligne.gauche, {caseReponse: laCase, insecable}));
+          cellule("e", i, ["="]);
+          cellule("d", i, AIDES.noeudsCalcul(ligne.droite, {caseReponse: laCase, insecable}));
+          if (ligne.sous) {
+            const a = cellule("a", i + 1, []);
+            a.setAttribute("aria-hidden", "true");
+            a.innerHTML = AIDES.accoladeDeCalcul();
+          }
+        });
+        expression.className = `expression dc-suite${suite.some(l => l.sous) ? " en-escalier" : ""}`;
+        state.casesJustes = null;
+        expression.replaceChildren(grille);
+        renderInlineAnswer();
       }
       // Lot « taper dans le dessin » (11/12/2026, planches 9, 11 et 12 de
       // l'audit « visuel des aides », validées par Gwenaël) : l'escalier des
@@ -8665,10 +8726,13 @@
         if (!aide) return;
         marquerPointUnique(aide);
         aide.querySelectorAll('.dc-miroir[data-case="seul"]').forEach(texte => {
-          const valeur = state.answer || "";
+          // (Lot « quatre aides guidées » : le « − » déjà écrit devant la case,
+          // et `data-avant`, ce qui précède le nombre — « = 30 ».)
+          const slot = $("inline-answer");
+          const valeur = (state.answer || "").replace((slot && slot.dataset.signe) || "", "");
           const vide = texte.getAttribute("data-vide");
           // (V9 : `data-suite`, ce qui suit le nombre dans le dessin, « 𝑥² ».)
-          texte.textContent = valeur ? `${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
+          texte.textContent = valeur ? `${texte.dataset.avant || ""}${valeur}${texte.dataset.suite || ""}` : vide === null ? "?" : vide;
           texte.setAttribute("class", `dc-miroir${valeur ? " a-texte" : ""}${valeur && status ? ` ${status}` : ""}`);
         });
       }
@@ -9777,6 +9841,10 @@
         if (passe && question.dessinEtapes && !question.aideSuivante && donnerEtapeQuestion(question)) return;
         if (!passe && question.exposantDabord && repondreExposant(question)) return;
         if (!passe && completerFraction()) return;
+        // (Lot « quatre aides guidées » : « 7 × (−2) × 4 = −□ », il a tapé 56,
+        // sa réponse est −56.)
+        const enCours = etapeEnCours(question);
+        if (!passe && state.answer && enCours && enCours.signeDevant && !state.answer.startsWith("−")) state.answer = `−${state.answer}`;
         // (Lot « décomposition » : plusieurs cases — leur liste, [7, 2].)
         const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);
         if (!passe && valeur === null) { showAnswerError(); return; }
