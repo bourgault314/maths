@@ -33,7 +33,7 @@
   const PERLES = Object.freeze({
     rangees: 10, parRangee: 10,
     montant: .45, hauteurRangee: 1.49, largeurCadre: 20.9, hauteurCadre: 14.9,
-    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 6,
+    maxi: 55, mini: 14, miniTelephone: 12, miniFini: 5,
     ecart: 10, ecartSerre: 5, perleAuDoigt: 22
   });
 
@@ -307,7 +307,7 @@
 
     // La géométrie est RECALCULÉE pour chaque écran, pas zoomée : perle =
     // min(largeur / 20,9 ; hauteur / 14,9 ; 55 px), jamais moins de 14 (au
-    // téléphone 12, et 6 une fois le geste fait : il ne se manipule plus). Sous
+    // téléphone 12, et 5 une fois le geste fait : il ne se manipule plus). Sous
     // 22 px (téléphone), le vide se resserre à 5 perles si la perle y gagne.
     function mesurer(parLObservateur = false) {
       const largeur = scene.clientWidth || zone.clientWidth || 320;
@@ -618,7 +618,7 @@
       get deborde() { return cadre.offsetHeight > scene.clientHeight + 1 || cadre.offsetWidth > scene.clientWidth + 1 || chevauchement() > 1; },
       // Lot correctif du 29/11 : le geste fait, si le boulier passe encore sur
       // le pavé (à l'échelle que la page a trouvée), il rapetisse jusqu'à le
-      // dégager (6 px la perle au moins : il ne se manipule plus) ; toutes
+      // dégager (5 px la perle au moins : il ne se manipule plus) ; toutes
       // les touches restent visibles. `liberer` : à la rotation, la page lui
       // rend sa taille avant de remesurer.
       degager() {
@@ -8464,7 +8464,9 @@
           return m ? [m[0], m[1], m[2].replace(/^\((.*)\)$/, "$1"), m[3].replace(/^\((.*)\)$/, "$1")] : null;
         })() : /^(−?)(√?\d+)\/(\d+)$/.exec(t);
         const largeur = f ? Math.max(f[2].length, f[3].length) * tf * .62 + 10 + (f[1] ? tf * .7 : 0)
-          : chaineLargeur(t, ton.taille);
+          // (« = 7 ÷ 9 = 0,777… » est plus large que compté : il s'écrivait
+          // sur la fraction.)
+          : chaineLargeur(t, ton.taille) * 1.06 + (t.match(/…/g) || []).length * ton.taille * .5;
         bouts.push({t, f, encre, largeur});
       });
     });
@@ -8859,7 +8861,7 @@
     const hr = b.titresAGauche ? 56 : 80;
     const acc = b.accolade ? 54 : 0;
     const wbarres = nmax * cw;
-    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : chaineLargeur(r.titre, 17)))) + 20;
+    const W = Math.max(gauche + wbarres + droite, ...b.rangees.map(r => (b.titresAGauche ? 0 : 2 * chaineLargeur(r.titre, 17) - wbarres - droite))) + 20; // (le titre part du bord de la barre, elle-même au milieu)
     return {w: W, h: hr * b.rangees.length + acc + 6, draw: (cx, y) => {
       const x0 = cx - (gauche + wbarres + droite) / 2 + gauche;
       let s = "";
