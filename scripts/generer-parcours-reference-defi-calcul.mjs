@@ -175,6 +175,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       w: Array.from({length: k}, () => PARCOURS.W_MAX),
       // Version 34 : les marques des types, à leur plus grande valeur.
       m: Array.from({length: k}, () => PARCOURS.MARQUES.max),
+      // Version 36 : les paquets des petits problèmes, à leur plus grande valeur.
+      ...(PARCOURS.PAQUETS.modules.includes(id) ? {v: Array.from({length: k}, () => PARCOURS.PAQUETS.max)} : {}),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     } : {
       vu: jour,
@@ -199,6 +201,8 @@ export function parcoursComplet({causes = 8, entier = false, pire = false} = {})
       w: boites.map((_, i) => (PARCOURS.indexDuJour(jour) + 1) * PARCOURS.W_RANGS + ((index + i) % 2 ? 2 : 0)),
       // Version 34 : les types réussis (1), à revoir (2), pas faits (0).
       m: boites.map((_, i) => ((index + i) % 3) + 32 * ((index + i) % 2) + 32 * 32 * (i % 3)),
+      // Version 36 : les problèmes déjà donnés, type par type (base 1 024).
+      ...(PARCOURS.PAQUETS.modules.includes(id) ? {v: boites.map((_, i) => 5 + i + 1024 * 7 + 1024 ** 2 * (index % 20) + (i % 2 ? 0 : 3 * 1024 ** 3))} : {}),
       c: Object.fromEntries(Array.from({length: causes}, (_, c) => [String(c + 1), PARCOURS.SEUILS.compteur]))
     };
   });
@@ -299,6 +303,7 @@ export function majorantParChamp() {
     const fois = valeur => Array.from({length: PARCOURS.NIVEAUX[id]}, () => valeur);
     p.modules[id] = {vu: date, b: fois(S.revision.boites), e: fois(date), a: fois(1), x: fois(xMax), r: fois(S.tente.essais), q: fois(date),
       pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX), m: fois(PARCOURS.MARQUES.max),
+      ...(PARCOURS.PAQUETS.modules.includes(id) ? {v: fois(PARCOURS.PAQUETS.max)} : {}),
       c: Object.fromEntries(Array.from({length: S.causes}, (_, i) => [String(99 - i), S.compteur]))};
   });
   p.ceintures = Array.from({length: S.ceintures.nombre}, () => date);

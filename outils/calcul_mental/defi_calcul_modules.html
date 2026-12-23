@@ -2073,6 +2073,12 @@
       // laisser la place au pavé (CSS), mais pas sous la moitié de sa taille
       // ni sous 56 px de haut — en dessous, ses nombres ne se lisent plus :
       // c'est alors le cadre entier qui se réduit (jusqu'à ×0,85).
+      // Le schéma sous les yeux, comparé à sa taille dessinée (1 : entier).
+      function echelleDuSchema() {
+        const image = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
+        const boite = image && image.viewBox && image.viewBox.baseVal;
+        return boite && boite.width && boite.height ? Math.min(image.clientWidth / boite.width, image.clientHeight / boite.height) : 1;
+      }
       function imageTropPetite() {
         const image = $("aide").hidden ? null : $("aide").querySelector(":scope > svg");
         if (!image || !image.viewBox || !image.viewBox.baseVal || !image.viewBox.baseVal.width) return false;
@@ -2086,7 +2092,7 @@
         // 0,85) avant qu'ils passent sous les trois quarts de leur taille.
         // Modules lot 6 : le schéma en barres des fractions aussi (des parts
         // à compter).
-        const part = image.matches("svg.dc-numeration, svg.dc-carre, svg.dc-fractions") ? .75 : .5;
+        const part = image.matches("svg.dc-numeration, svg.dc-carre, svg.dc-fractions") ? .75 : $("expression").classList.contains("dc-enonce") ? .62 : .5;
         return image.clientHeight + 1 < Math.min(naturelle, Math.max(ECHELLE.imageTelephone, naturelle * part));
       }
       function bornesEchelle(largeur, pleinEcran) {
@@ -6460,7 +6466,10 @@
           const coupee = () => { const h = parseFloat(window.getComputedStyle(expression).fontSize) * 1.3; return lignes.some(l => l.offsetHeight > h * 1.5); };
           for (let taille = base - 1; taille >= 18 && coupee(); taille -= 1) expression.style.fontSize = `${taille}px`;
           if (coupee()) expression.style.fontSize = "";
-          for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 15 && $("question-card").scrollHeight > $("question-card").clientHeight + 1; taille -= 1) expression.style.fontSize = `${taille - 1}px`;
+          // (Et le schéma d'un petit problème garde de quoi se lire : un énoncé
+          // de cinq lignes ne lui laissait plus de place.)
+          const serre = () => $("question-card").scrollHeight > $("question-card").clientHeight + 1 || echelleDuSchema() < .66;
+          for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 15 && serre(); taille -= 1) expression.style.fontSize = `${Math.max(15, taille - 1)}px`;
           return;
         }
         // La largeur du texte contre la place dans la boîte, moins un peu
@@ -6721,6 +6730,7 @@
 
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
+        $("question-card").classList.toggle("dc-histoire", Boolean(CORE.problemeLu(texte)));
         const couples = proportionEnLignes(texte);
         if (couples && !choixDuMoment()) {
           expression.className = ["expression", classe, "dc-equation"].filter(Boolean).join(" ");

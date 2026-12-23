@@ -92,7 +92,9 @@
     const avecSigne = versions.some(v => v.some(c => /[𝑥²]\s□|□\s□/u.test(c.texte)));
     // (Lot « les mots et le choix de l'opération » : « 24 − 6 » pour un petit
     // problème, « une somme » pour « 7 + 3 × 5 est □ » — pas un résultat.)
-    const enonce = c => /[.?]\s.*\?\s□$/u.test(c.texte);
+    // (Un petit problème — `histoire` — se lit aussi comme un énoncé, et sa
+    // réponse est un nombre, ou « oui », « non ».)
+    const enonce = c => c.histoire || /[.?]\s.*\?\s□$/u.test(c.texte);
     const tous = versions.flat();
     const consigne = [
       tous.every(c => c.operation) ? "." : ", de tête : j’écris seulement le résultat.",
@@ -143,7 +145,7 @@
         const q = el("div", "fi-q");
         const t = el("div", "fi-t");
         ecrireCalcul(t, c);
-        if (c.operation && enonce(c)) t.classList.add("fi-enonce");
+        if ((c.operation || c.histoire) && enonce(c)) t.classList.add("fi-enonce");
         if (casesDe(c.texte) > 1) t.classList.add("fi-petites");
         else if (c.operation || String(c.reponse).length > 6) t.classList.add("fi-large");
         q.append(el("span", "fi-n", "30"), t);

@@ -23,6 +23,10 @@ $versionCoffres = version_moteur('coffres-parcours.js');
 $versionAnzan = version_moteur('flash_anzan_parcours.js');
 $versionCalculCore = version_moteur('defi_calcul_core.js');
 $versionCalcul = version_moteur('defi_calcul_mon_parcours.js');
+// Lot « les petits problèmes » (23/12/2026) : leurs énoncés et leur tirage,
+// que le noyau lit en se chargeant.
+$versionCalculEnonces = version_moteur('defi_calcul_enonces.js');
+$versionCalculProblemes = version_moteur('defi_calcul_problemes.js');
 // Défi conversions (lot 5, 06/12/2026) : la carte (paliers, étoiles) puis le
 // moteur de la progression.
 $versionConversionsCarte = version_moteur('conversions_carte.js');
@@ -1468,6 +1472,12 @@ try {
     // progression (resumeProf), le même fichier que la page du professeur.
     "defi-calcul": {
       avant: {url: "prof/defi_calcul_core.js?v=<?= htmlspecialchars($versionCalculCore, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_CORE"},
+      // Les petits problèmes, avant le noyau (sans eux, il marche : leurs
+      // étoiles manquent seulement au compte).
+      dabord: [
+        {url: "prof/defi_calcul_enonces.js?v=<?= htmlspecialchars($versionCalculEnonces, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_ENONCES"},
+        {url: "prof/defi_calcul_problemes.js?v=<?= htmlspecialchars($versionCalculProblemes, ENT_QUOTES) ?>", global: "MATHSGO_DEFI_CALCUL_PROBLEMES"}
+      ],
       url: "prof/defi_calcul_mon_parcours.js?v=<?= htmlspecialchars($versionCalcul, ENT_QUOTES) ?>",
       global: "MATHSGO_DEFI_CALCUL_MON_PARCOURS",
       // Correctif K1 : le format que lit ce moteur, annoncé à la lecture du
@@ -1639,7 +1649,8 @@ try {
     const jauge = JAUGES[cle];
     if (window[jauge.global] && (!jauge.avant || window[jauge.avant.global])) return Promise.resolve(window[jauge.global]);
     if (moteursEnCours[cle]) return moteursEnCours[cle];
-    moteursEnCours[cle] = (jauge.avant ? chargerScript(jauge.avant.url, jauge.avant.global) : Promise.resolve(true))
+    const dabord = (jauge.dabord || []).reduce((suite, script) => suite.then(() => chargerScript(script.url, script.global)), Promise.resolve(true));
+    moteursEnCours[cle] = dabord.then(() => jauge.avant ? chargerScript(jauge.avant.url, jauge.avant.global) : Promise.resolve(true))
       .then(prealable => (prealable ? chargerScript(jauge.url, jauge.global) : null));
     return moteursEnCours[cle];
   }

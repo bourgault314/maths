@@ -33,7 +33,7 @@
   "32": [2,"÷","Un vélo coûte {a} €. Un casque coûte {b} fois moins cher. Combien coûte le casque ?"],
   "33": [2,"÷","Le grand bassin mesure {a} m. Le petit est {b} fois moins long. Combien mesure le petit bassin ?"],
   "34": [2,"×","Un casque coûte {a} €. C’est {b} fois moins cher qu’un vélo. Combien coûte le vélo ?"],
-  "35": [2,"×","Léo a {a} cartes. C’est {b} fois moins que Zoé. Combien de cartes a Zoé ?"],
+  "36": [2,"×","Léo a {a} cartes. C’est {b} fois moins que Zoé. Combien de cartes a Zoé ?"],
   "36": [2,"×","Le seau contient {a} L. C’est {b} fois moins que le tonneau. Combien contient le tonneau ?"],
   "37": [2,"+","Léo a {a} billes. Zoé en a {b} de plus que lui. Combien de billes a Zoé ?"],
   "38": [2,"+","Le matin, il fait {a} degrés. À midi, il fait {b} degrés de plus. Quelle est la température à midi ?"],

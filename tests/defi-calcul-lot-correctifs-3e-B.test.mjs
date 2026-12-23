@@ -100,8 +100,8 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   const {readFileSync} = await import("node:fs");
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   const copie = x => JSON.parse(JSON.stringify(x));
-  assert.deepEqual([P.VERSION, CORE.VERSION_CARTE, P.VERSION_20], [35, 35, 20]); /* (lot « la première ») */ // (lot « les manques du collège » : 24) // (lot « la seconde » : version 23)
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-35");
+  assert.deepEqual([P.VERSION, CORE.VERSION_CARTE, P.VERSION_20], [36, 36, 20]); /* (lot « la première ») */ // (lot « les manques du collège » : 24) // (lot « la seconde » : version 23)
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-36");
   assert.equal(P.CLE_STOCKAGE_20, "mathsgo-defi-calcul-progression-20");
   assert.equal(P.tropRecente({version: 23}), false);
   assert.equal(P.tropRecente({version: 36}), true); // (lot « la première »)
@@ -116,11 +116,11 @@ test("version 21 : la case de la version 20 est relue et réunie, les calculs ra
   const sansPrenom = Object.assign(copie(v20), {prenom: ""});
   s.setItem(cle20, JSON.stringify(sansPrenom));
   const lue = P.charger(s, "");
-  assert.equal(lue.version, 35);
+  assert.equal(lue.version, 36);
   assert.deepEqual(lue.rates, v20.rates, "les calculs ratés de la version 20, tels quels");
   assert.deepEqual(Object.keys(lue.modules).sort(), Object.keys(v20.modules).sort(), "chaque module");
   assert.equal(P.sauver(s, lue, ""), true);
-  assert.equal(JSON.parse(s.getItem(P.cleStockage("", s))).version, 35, /* (lot « la première ») */ "rangée sous la clé de la version 25 (lot « la seconde » : 23 ; lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25)");
+  assert.equal(JSON.parse(s.getItem(P.cleStockage("", s))).version, 36, /* (lot « la première ») */ "rangée sous la clé de la version 25 (lot « la seconde » : 23 ; lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25)");
   // Une page de version 20 encore ouverte sur l'appareil récrit sa case avec un calcul raté EN MOINS (ce que
   // faisait le défaut : un calcul aux mots neufs jeté à la lecture). Une rangée = 23 nombres.
   const LARGEUR = 23;

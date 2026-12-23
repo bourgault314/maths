@@ -52,7 +52,7 @@ test("les marques reviennent après l'envoi, et une valeur abîmée vaut « jama
   sans.version = 33;
   delete sans.modules.R3.m;
   const relu = P.normaliserParcours(sans, o);
-  assert.deepEqual([relu.version, lues(relu)], [35, [null, null, null, null]], "une copie de version 33 n'a pas de marque");
+  assert.deepEqual([relu.version, lues(relu)], [36, [null, null, null, null]], "une copie de version 33 n'a pas de marque");
 });
 
 test("le compteur au bout : la marque reste juste et ne déborde pas sur le type d'à côté", () => {

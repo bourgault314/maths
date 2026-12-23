@@ -34,7 +34,7 @@ const NEUVES = ["D10-1", "D10-2", "D11-1", "D14-1", "D12-1", "D16-1", "F11-3", "
 test("le format : version 15 ; la 14 et la 13 se relisent, la 12 est reprise ; F11 a trois niveaux, D16 un, à la fin", () => {
   // (Lot « deux appareils » : 16 ; la 15 se relit aussi, telle quelle.)
   // (Lot V2 « les étoiles coupées » : 17 ; la 16 se relit aussi.)
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   assert.equal(P.VERSION_16, 16);
   assert.deepEqual([P.VERSION_15, P.VERSION_14, P.VERSION_13, P.VERSION_REPRISE], [15, 14, 13, 12]);
   assert.equal(V14.version, 14, "les témoins viennent d'un moteur de version 14");

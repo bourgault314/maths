@@ -362,13 +362,17 @@ const CATALOGUE_APPLIS = [
         // Lot « les types de J'apprends » (23/12/2026), version 34 : une liste
         // de plus par module, `m` — les types de calculs réussis ou à revoir
         // de chaque étoile, des nombres seulement.
+        // Lot « les petits problèmes » (23/12/2026), version 36 : la liste `v`,
+        // sept modules seulement — les problèmes déjà donnés, type par type.
+        // Le plafond d'octets passe de 100 000 à 120 000 : le majorant va à
+        // 96 267, et les étoiles ajoutées dans l'année n'y tiendraient plus.
         'cles_max' => 4000,
-        'octets_max' => 100000,
-        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'c',
+        'octets_max' => 120000,
+        'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'v', 'c',
             'seance', 'jour', 'etape', 'n', 'i', 'p', 'j', 'parts', 'seances', 'journal', 'calculs', 'justes', 'nouveautes', 'prouvees',
             'rouges', 'minutes', 'numero', 'seuls', 'seulsJustes', 'tests', 'testsRates', 'jours', 'ceintures', 'paliers', 'quarts', 'rates', 'gestes', 'carnet', 'points'],
         'mots' => [],
-        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9|O1|O2)\z/', '/^\d{1,2}\z/'],
+        'motifs' => ['/^(?:A1|A10|A11|A2|A3|A4|A5|A6|A7|A8|A9|M4|M1|M2|M3|M5|M6|M13|M7|M8|M9|M10|M11|M12|C1|C3|C4|D1|D2|D3|D4|D5|D6|D7|D8|D9|F2|F1|F3|F4|F5|F6|F8|F9|F11|D10|D11|D12|D13|D14|D15|F7|F10|F12|F13|P1|P2|P3|P4|R1|R2|R3|R4|R5|R6|X1|X2|X3|X4|X5|X6|X7|C2|C5|D16|E1|L1|L2|F15|M14|P5|X8|X9|R7|E2|L3|P6|L4|E3|P8|R8|N1|N2|P7|M15|G1|S1|Q1|V1|V2|T1|W1|P9|O1|O2|O3|O4|O5|O6|O7|O8|O9)\z/', '/^\d{1,2}\z/'],
         // « Revenir à… » nomme une version par ce compte : les séances finies
         // (une liste de dates, 60 au plus).
         'compteur' => 'seances',
@@ -624,8 +628,9 @@ const CATALOGUE_APPLIS = [
         // du moteur monte ce nombre AUSSI (un test compare les deux), et ce
         // fichier se dépose AVANT la fusion : sinon les élèves de la page
         // neuve ne peuvent plus enregistrer.
-        // (Lot « les mots et le choix de l'opération », 23/12/2026 : 35.)
-        'version_max' => 35,
+        // (Lot « les mots et le choix de l'opération », 23/12/2026 : 35 ; lot
+        // « les petits problèmes » : 36.)
+        'version_max' => 36,
         // Et la forme des listes, valeur par valeur. Une valeur hors format est
         // REMPLACÉE à sa place (null pour une date, le minimum pour un
         // entier), jamais retirée : retirée, les suivantes glissaient d'une
@@ -644,6 +649,9 @@ const CATALOGUE_APPLIS = [
             // Lot « les types de J'apprends » (version 34) : quatre compteurs
             // de 0 à 31 dans un nombre, en base 32.
             'm' => ['entier', 0, 1048575],
+            // Lot « les petits problèmes » (version 36) : quatre compteurs de
+            // 0 à 1 023 dans un nombre, en base 1 024.
+            'v' => ['entier', 0, 1099511627775],
             'e' => ['date'], 'q' => ['date'], 'd' => ['date'], 's' => ['date'],
             'p' => ['entier', 0, 99], 'j' => ['entier', 0, 5400], 'parts' => ['entier', 0, 9999],
             'ceintures' => ['date'], 'paliers' => ['date'], 'quarts' => ['entier', 0, 3],
@@ -718,6 +726,7 @@ const CATALOGUE_APPLIS = [
             'modules.*.g' => ['liste', ['entier', 0, 9999]],
             'modules.*.w' => ['liste', ['entier', 0, 39059]],
             'modules.*.m' => ['liste', ['entier', 0, 1048575]],
+            'modules.*.v' => ['liste', ['entier', 0, 1099511627775]],
             'modules.*.e' => ['liste', ['date']], 'modules.*.q' => ['liste', ['date']],
             'modules.*.d' => ['liste', ['date']], 'modules.*.s' => ['liste', ['date']],
             'modules.*.c' => ['motif', 1],

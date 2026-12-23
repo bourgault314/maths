@@ -35,6 +35,13 @@ $versionAnzan = is_file($moteurAnzan) ? substr(md5_file($moteurAnzan), 0, 10) : 
 // outils/calcul_mental/defi_calcul_core.js (la carte, les noms, les erreurs
 // connues et leurs exemples) et defi_calcul_mon_parcours.js (les boîtes,
 // resumeProf), chargés seulement quand on ouvre l'onglet Défi calcul.
+// Lot « les petits problèmes » (23/12/2026) : leurs énoncés, leur tirage et
+// leurs schémas (copies de outils/calcul_mental/), que le noyau lit en se
+// chargeant : ils viennent donc avant lui.
+$moteurCalculEnonces = __DIR__ . '/defi_calcul_enonces.js';
+$versionCalculEnonces = is_file($moteurCalculEnonces) ? substr(md5_file($moteurCalculEnonces), 0, 10) : '0';
+$moteurCalculProblemes = __DIR__ . '/defi_calcul_problemes.js';
+$versionCalculProblemes = is_file($moteurCalculProblemes) ? substr(md5_file($moteurCalculProblemes), 0, 10) : '0';
 $moteurCalculCore = __DIR__ . '/defi_calcul_core.js';
 $versionCalculCore = is_file($moteurCalculCore) ? substr(md5_file($moteurCalculCore), 0, 10) : '0';
 $moteurCalcul = __DIR__ . '/defi_calcul_mon_parcours.js';
@@ -2994,6 +3001,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Les deux moteurs de Défi calcul (lot 2b) : le noyau d'abord (la carte,
   // les noms, les erreurs connues), puis la progression ; chargés à la
   // première ouverture de l'onglet Défi calcul.
+  const MOTEUR_CALCUL_ENONCES = "defi_calcul_enonces.js?v=<?= htmlspecialchars($versionCalculEnonces, ENT_QUOTES) ?>";
+  const MOTEUR_CALCUL_PROBLEMES = "defi_calcul_problemes.js?v=<?= htmlspecialchars($versionCalculProblemes, ENT_QUOTES) ?>";
   const MOTEUR_CALCUL_CORE = "defi_calcul_core.js?v=<?= htmlspecialchars($versionCalculCore, ENT_QUOTES) ?>";
   const MOTEUR_CALCUL = "defi_calcul_mon_parcours.js?v=<?= htmlspecialchars($versionCalcul, ENT_QUOTES) ?>";
   const MOTEUR_CALCUL_EVALUATION = "defi_calcul_evaluation.js?v=<?= htmlspecialchars($versionCalculEvaluation, ENT_QUOTES) ?>";
@@ -11558,7 +11567,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         script.addEventListener("error", () => resolve(null));
         document.head.appendChild(script);
       });
-      chargementCalcul = charger(MOTEUR_CALCUL_CORE, "MATHSGO_DEFI_CALCUL_CORE")
+      // (Les petits problèmes avant le noyau, qui les lit en se chargeant ;
+      // sans eux, l'onglet marche : leurs étoiles manquent seulement.)
+      chargementCalcul = charger(MOTEUR_CALCUL_ENONCES, "MATHSGO_DEFI_CALCUL_ENONCES")
+        .then(() => charger(MOTEUR_CALCUL_PROBLEMES, "MATHSGO_DEFI_CALCUL_PROBLEMES"))
+        .then(() => charger(MOTEUR_CALCUL_CORE, "MATHSGO_DEFI_CALCUL_CORE"))
         .then(core => { CALCUL_CORE = core; return core ? charger(MOTEUR_CALCUL, "MATHSGO_DEFI_CALCUL_MON_PARCOURS") : null; })
         // (Évaluation personnalisée, lot 1 : la règle vient après, et son
         // absence ne retire rien à l'onglet.)
@@ -13469,7 +13482,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // fraction à la française.
   function ecrireCalculProf(parent, texte) {
     // (Un problème finit par sa question : pas de second « ? » après elle.)
-    const propre = String(texte || "").replace(/\?\s*□$/, "?").replace(/□/g, "?");
+    const propre = String(texte || "").replace(/\?\s*□.*$/, "?").replace(/□/g, "?");
     // (Relecture Codex du lot « outil de classe » : « 1/1 000 » — les milliers groupés font partie du nombre.)
     const motif = /(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)\/(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)/g;
     let debut = 0;
@@ -15299,7 +15312,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
       // (« Choisir l'opération » : une autre situation à chaque problème, tant
       // que l'étoile en a — le vélo ne revient pas avec d'autres nombres.)
-      const situation = c => { const lu = c && CALCUL_CORE.moLire ? CALCUL_CORE.moLire(c.texte) : null; return lu ? `situation ${lu.n}` : ""; };
+      const situation = c => { const lu = c && CALCUL_CORE.moLire ? CALCUL_CORE.moLire(c.texte) : null; const histoire = c && !lu && CALCUL_CORE.problemeLu ? CALCUL_CORE.problemeLu(c.texte) : null; return lu ? `situation ${lu.n}` : histoire ? `histoire ${histoire.n}` : ""; };
       for (let essai = 1; situation(calcul) && pris.has(situation(calcul)) && essai <= 80; essai += 1) {
         const autre = tirer(1000 + essai);
         if (autre && !pris.has(autre.texte) && !pris.has(situation(autre))) calcul = autre;

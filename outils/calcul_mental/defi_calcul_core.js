@@ -31183,7 +31183,7 @@
   const pbAide = calcul => pxImage(calcul, {masque: true, trouves: 0});
   const PB_FICHES = Object.freeze([...new Set(PB.cles.map(cle => cle.split("-")[0]))].map(id => {
     const fiche = {
-      id, nom: "Problèmes", exemple: "Combien en tout ?", famille: "O", construit: true, aide_entraine: "t3-pile", erreurs: undefined,
+      id, nom: "Problèmes", exemple: "Combien en tout ?", famille: "O", construit: true, aide_entraine: "t3-pile", erreurs: Object.freeze([]),
       image: pxImage, aide: pbAide, phrase: pxPhrase, manipulation: () => null,
       difficulte: calcul => PB_FORMES.indexOf(calcul.forme) * 1000 + Math.min(999, Math.abs(Number(calcul.px.probleme.resultat)) || 0)
     };

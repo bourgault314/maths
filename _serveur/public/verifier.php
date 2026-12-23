@@ -520,7 +520,7 @@ if ($autorise) {
     // progression. S'il en manque un, la tuile Défi calcul de l'espace élève
     // reste sans jauge et « Ma classe » ne saura pas lire les boîtes.
     verif($lignes, "Moteurs Défi calcul servis localement", function () {
-        $attendus = ['prof/defi_calcul_core.js' => 'MATHSGO_DEFI_CALCUL_CORE', 'prof/defi_calcul_mon_parcours.js' => 'MATHSGO_DEFI_CALCUL_MON_PARCOURS'];
+        $attendus = ['prof/defi_calcul_enonces.js' => 'MATHSGO_DEFI_CALCUL_ENONCES', 'prof/defi_calcul_problemes.js' => 'MATHSGO_DEFI_CALCUL_PROBLEMES', 'prof/defi_calcul_core.js' => 'MATHSGO_DEFI_CALCUL_CORE', 'prof/defi_calcul_mon_parcours.js' => 'MATHSGO_DEFI_CALCUL_MON_PARCOURS'];
         $morceaux = [];
         foreach ($attendus as $fichier => $marque) {
             $chemin = __DIR__ . '/' . $fichier;

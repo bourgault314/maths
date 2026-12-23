@@ -2871,6 +2871,12 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
 .jap-methode[hidden] { display: none; }
 .jap-methode.en-attente { visibility: hidden; }
+/* (Lot « les petits problèmes » : au téléphone, un énoncé de quatre lignes et
+   son schéma ont besoin de toute la place ; la phrase prend la sienne quand
+   elle arrive.) */
+@media (max-width: 620px) and (orientation: portrait) {
+  .question.dc-histoire > .jap-methode.en-attente { display: none; }
+}
 /* D'un onglet à l'autre, rien ne bouge sauf le dessin : le pavé garde la
    hauteur du plus petit (mesurerType) et reste posé en bas de la carte. */
 body.jap-jeu .question.pave-du-type > .keypad, body.jap-jeu .question.pave-du-type > .dc-touches:not([hidden]), body.jap-jeu .question.pave-du-type > .dc-touches-sens:not([hidden]) { margin-top: auto; }
