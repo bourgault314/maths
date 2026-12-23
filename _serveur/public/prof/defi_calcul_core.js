@@ -3933,16 +3933,6 @@
     return Object.freeze({outil: "perles", depart: m, entourerDix: false, texte: calcul.texte.replace(CASE, "?"), gestes: Object.freeze(sauts.slice()),
       consigne: `Enlève des perles jusqu’à ${n}.`, traces: Object.freeze(traces.map(t => Object.freeze(t)))});
   }
-  // Le boulier dessiné d'« On te montre » : 13 − 6, 13 − □ = 7.
-  function boulierMontre(calcul) {
-    if (!calcul || calcul.module !== "A1" || !(calcul.forme === "retire" || calcul.forme === "difference")) return null;
-    const {n, d, m} = calcul.donnees;
-    const [haut, moins] = calcul.forme === "retire" ? [m, d] : [n, -d];
-    const enleve = sautsDe(haut, -moins).sauts.map(Math.abs);
-    let reste = haut;
-    const lignes = enleve.map(e => { const avant = reste; reste -= e; return `${avant} − ${e} = ${reste}`; });
-    return Object.freeze({outil: "boulier-fixe", depart: haut, enleve: Object.freeze(enleve), lignes: Object.freeze(lignes)});
-  }
   const a1Perles = calcul => (calcul.forme === "retire" ? a1PerlesRetire(calcul) : presqueDouble(calcul) ? presqueDoublePerles(calcul) : a1Double(calcul) ? a1DoublePerles(calcul) : plusPerles(a1Retourne(calcul)));
   const PAIRES_DIX = Object.freeze([[1, 9], [2, 8], [3, 7], [4, 6], [5, 5]].map(p => Object.freeze(p)));
   function a1Niveau1Apprends(apprends) {
@@ -42074,7 +42064,6 @@
 
   const EXPORTS = {
     avecLeX,
-    boulierMontre,
     PALIERS,
     CEINTURES,
     dessinCeinture,

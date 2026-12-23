@@ -261,7 +261,7 @@
     // de l'indice de à a exclu), quand l'outil montre le geste.
     function perlesAMontrer() {
       const geste = gestes[boulier.etape];
-      if (!suivi.montre || geste === undefined || boulier.finie) return null;
+      if (!(suivi.montre || boulier.demo === "brille") || geste === undefined || boulier.finie) return null;
       let r = rangeeImposee !== null && !boulier.etape ? rangeeImposee : -1;
       let ecart = geste;
       if (r < 0) {
@@ -298,7 +298,7 @@
         rangee.perles.forEach((perle, i) => {
           perle.style.width = `${taille}px`;
           perle.style.height = `${taille}px`;
-          perle.style.transition = animer ? "left .18s ease-out" : "none";
+          perle.style.transition = animer ? `left ${boulier.demo ? ".7s ease-in-out" : ".18s ease-out"}` : "none";
           perle.style.left = `${positionPerle(i, i < boulier.etats[r])}px`;
           perle.classList.toggle("dc-montre", Boolean(montrees) && montrees.r === r && i >= montrees.de && i < montrees.a);
         });
@@ -431,8 +431,24 @@
       boulier.refus = setTimeout(leverRefus, 1800);
     }
 
+    // « On te montre » (Gwenaël, 23/12/2026) : le même boulier que l'élève,
+    // qui fait les gestes tout seul — les perles brillent, puis glissent.
+    function montrerSeul() {
+      const geste = gestes[boulier.etape];
+      const attendu = geste === undefined ? null : gesteAttendu(boulier.etats, geste);
+      if (!attendu || !attendu.rangees.length) return;
+      const rangee = rangeeImposee !== null && !boulier.etape ? rangeeImposee : attendu.rangees[0];
+      boulier.demo = "brille";
+      dessiner(true);
+      boulier.minuteur = setTimeout(() => {
+        boulier.demo = "glisse";
+        jouer(rangee, boulier.etats[rangee] + attendu.ecart);
+        boulier.minuteur = setTimeout(montrerSeul, 1300);
+      }, 1100);
+    }
+
     function pointerDown(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const rect = interieur.getBoundingClientRect();
       const hauteurRangee = rect.height / PERLES.rangees;
       const rangee = Math.min(PERLES.rangees - 1, Math.max(0, Math.floor((event.clientY - rect.top) / hauteurRangee)));
@@ -546,7 +562,7 @@
       boulier.curseur = {rangee, index: Math.min(PERLES.parRangee - 1, boulier.etats[rangee])};
     }
     function toucheClavier(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const fleches = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
       if (fleches[event.key]) {
         const nouveau = !boulier.curseur;
@@ -590,6 +606,12 @@
       });
       boulier.observer.observe(scene);
     }
+    if (options.demo) {
+      boulier.demo = "attend";
+      interieur.tabIndex = -1;
+      interieur.setAttribute("aria-label", "Boulier de 100 perles\u00a0: les gestes se font tout seuls.");
+      boulier.minuteur = setTimeout(montrerSeul, 700);
+    }
     ecrireTraces();
     mesurer();
     // Rien à pousser : fini tout de suite (après que la page a rangé l'outil).
@@ -601,6 +623,7 @@
     return {
       detruire() {
         clearTimeout(boulier.refus);
+        clearTimeout(boulier.minuteur);
         annonce.arreter();
         if (boulier.observer) boulier.observer.disconnect();
         if (boulier.image) cancelAnimationFrame(boulier.image);
@@ -11007,44 +11030,7 @@
     return fin + svg.slice(depuis);
   }
 
-  // Le boulier d'« On te montre » (Gwenaël, 23/12/2026) : les perles qui
-  // restent à gauche, celles que j'enlève en ronds vides, à leur place, et
-  // « − 3 » au bout de la rangée. Les étapes s'écrivent dessous.
-  //   o : {depart, enleve: [3, 3], lignes: ["13 − 3 = 10", …]}
-  function boulierFixe(o) {
-    const pas = 25;
-    const R = 11.5;
-    const hr = 34;
-    const reste = o.depart - o.enleve.reduce((a, b) => a + b, 0);
-    const rangees = Math.ceil(o.depart / 10);
-    const W = 340;
-    const x0 = 20;
-    const y0 = 10;
-    const H = rangees * hr;
-    const L = pas * 10 + 12;
-    let s = `<defs><radialGradient id="dc-perle-r" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#ff5f5f"/><stop offset="1" stop-color="#a00"/></radialGradient>`
-      + `<radialGradient id="dc-perle-b" cx=".3" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bbb"/></radialGradient></defs>`
-      + `<rect x="${x0 - 6}" y="${y0 - 4}" width="6" height="${H + 8}" rx="2" fill="#a98352"/><rect x="${x0 + L}" y="${y0 - 4}" width="6" height="${H + 8}" rx="2" fill="#a98352"/>`;
-    for (let r = 0; r < rangees; r += 1) {
-      const y = y0 + r * hr + hr / 2;
-      s += `<line x1="${x0}" y1="${y}" x2="${x0 + L}" y2="${y}" stroke="#a98352" stroke-width="2"/>`;
-      let enleves = 0;
-      for (let i = 0; i < 10 && r * 10 + i < o.depart; i += 1) {
-        const x = x0 + 6 + i * pas + pas / 2;
-        if (r * 10 + i < reste) s += `<circle cx="${x}" cy="${y}" r="${R}" fill="url(#dc-perle-${i < 5 ? "r" : "b"})" stroke="${i < 5 ? "#7d0000" : "#8a8a8a"}" stroke-width="1"/>`;
-        else {
-          enleves += 1;
-          s += `<circle cx="${x}" cy="${y}" r="${R - 1}" fill="#fff" stroke="#d9480f" stroke-width="2" stroke-dasharray="4 3"/><line x1="${x - 5}" y1="${y + 5}" x2="${x + 5}" y2="${y - 5}" stroke="#d9480f" stroke-width="2"/>`;
-        }
-      }
-      if (enleves) s += `<text x="${x0 + L + 14}" y="${y + 7}" font-size="21" font-weight="800" fill="#d9480f">− ${enleves}</text>`;
-    }
-    o.lignes.forEach((ligne, i) => { s += `<text x="${x0 + L / 2}" y="${y0 + H + 34 + i * 30}" text-anchor="middle" font-size="22" font-weight="800" fill="#143451">${ligne}</text>`; });
-    return `<svg class="dc-boulier-fixe" viewBox="0 0 ${W} ${y0 + H + 14 + o.lignes.length * 30}" role="img" aria-label="Le boulier : ${o.depart} perles, j’en enlève ${o.enleve.join(" puis ")}, il en reste ${reste}.">${s}</svg>`;
-  }
-
   function dessinerImageSeul(image) {
-    if (image.outil === "boulier-fixe") return boulierFixe(image);
     if (image.outil === "meme-ecart") return memeEcart(image);
     if (image.outil === "avec-lignes") return avecLignes(image);
     if (image.outil === "decimaux-en-ligne") return decimauxEnLigne(image);

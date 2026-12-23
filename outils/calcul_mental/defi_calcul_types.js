@@ -36,15 +36,18 @@
       {n: 4, nom: "", axes: ["écriture r-neg-moins-pos"], exemple: "−5 − (+3) = □", graine: 1, phrase: "− (+3), c’est − 3."}
     ],
     "A1-3": [
-      {n: 1, nom: "Soustraire", axes: ["sorte 0"], montre: "Perles"},
-      {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."},
-      {n: 3, nom: "Trouver ce qu’on enlève", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2, montre: "Perles"}
+      {n: 1, nom: "Soustraire", montre: "Perles", axes: ["sorte 0"]},
+      {n: 2, nom: "Trouver le nombre manquant", montre: "Perles", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."},
+      {n: 3, nom: "Trouver ce qu’on enlève", montre: "Perles", axes: ["sorte 3"], exemple: "13 − □ = 7", graine: 2}
     ],
     // Lot « les étoiles qui manquent » (23/12/2026) : noms et phrases de la
     // page validée par Gwenaël.
     "A11-2": [
-      {n: 1, nom: "Enlever à des dizaines", axes: ["sorte 0","sorte 1"]},
-      {n: 2, nom: "Enlever 1 ou 2", axes: ["sorte 2"], exemple: "17 − 2 = □", graine: 1}
+      {n: 1, nom: "Enlever à des dizaines", montre: "Perles", axes: ["sorte 0","sorte 1"]},
+      {n: 2, nom: "Enlever 1 ou 2", montre: "Perles", axes: ["sorte 2"], exemple: "17 − 2 = □", graine: 1}
+    ],
+    "A5-6": [
+      {n: 1, nom: "", axes: null, montre: "Perles"}
     ],
     "M1-14": [
       {n: 1, nom: "Doubles", axes: ["sorte 0","sorte 1"], exemple: "double de 15 = □", graine: 2},

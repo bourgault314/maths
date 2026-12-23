@@ -7681,7 +7681,9 @@
         b.addEventListener("click", action);
         return b;
       }
+      let boulierMontre = null; // le boulier d'« On te montre », qui joue seul
       function montrerJap(ecran, titre, contenu, boutons, livre = true) {
+        if (boulierMontre) { boulierMontre.detruire(); boulierMontre = null; }
         arreterActivite();
         japEcran = ecran;
         state.serie = null;
@@ -7798,8 +7800,13 @@
         const {image: rempli, texte} = correctionDe(corrige, {module: id, niveau: n});
         // (`montre` : le premier onglet, au lieu de l'aide de tous les jours.)
         const facon = type.montre ? CORE.autresFaconsDe(calcul).find(x => TYPES.nomDeLAide(cle, CORE.outilDe(x), {image: x}) === type.montre) : null;
-        const image = (type.montre === "Perles" && CORE.boulierMontre(calcul)) || (facon && CORE.imageDeFacon(calcul, facon)) || rempli || CORE.imageDe(calcul);
-        if (image) {
+        const image = (facon && CORE.imageDeFacon(calcul, facon)) || rempli || CORE.imageDe(calcul);
+        // (Les perles : le vrai boulier de l'élève, qui fait les gestes seul.)
+        const perles = type.montre === "Perles" ? CORE.manipulationDe(calcul) : null;
+        const lieu = document.createElement("div");
+        lieu.className = "jap-boulier";
+        if (perles) zone.append(lieu);
+        else if (image) {
           const dessin = document.createElement("div");
           dessin.className = "dc-aide";
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
@@ -7822,7 +7829,12 @@
           AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
-        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
+        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", () => jouerBoulier())] : []), japBouton(bouton, "primary", action)]);
+        const jouerBoulier = () => {
+          if (boulierMontre) boulierMontre.detruire();
+          boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true}));
+        };
+        if (perles) jouerBoulier();
         // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
         // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
         const ecrit = ligne.firstChild;
