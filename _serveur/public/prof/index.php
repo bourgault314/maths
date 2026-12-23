@@ -2260,8 +2260,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
         </details>
       </div>
-      <section class="carte lc-cours" id="lc-cours" aria-labelledby="lc-cours-titre" hidden>
-        <h2 id="lc-cours-titre">Pour le prochain cours <small>ce qui bloque plusieurs élèves en ce moment</small></h2>
+      <section class="carte lc-cours" id="lc-cours" aria-label="Pour le prochain cours" hidden>
+        <h2>Pour le prochain cours <small>ce qui bloque plusieurs élèves en ce moment</small></h2>
         <ul id="lc-cours-liste"></ul>
       </section>
       <div class="tableau-enveloppe">
