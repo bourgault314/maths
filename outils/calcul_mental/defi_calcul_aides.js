@@ -9841,6 +9841,9 @@
   // la leçon) ; sans `masque`, tout est trouvé (la correction, en vert) ;
   // `donne` : la réponse montrée (« Je ne sais pas »), à l'encre.
   // (Le vert des tuiles n'est pas le vert « trouvé », règle 26.)
+  // (24/12, choix de Gwenaël : la même tuile 𝑥 partout, celle de son site,
+  // 3,2 fois la tuile 1 — jamais 2 fois juste, 𝑥 aurait l'air de valoir 2.)
+  const TUILE_X = 3.2;
   const LITTERAL = Object.freeze({largeur: 380, tuileV: "#6cc070", tuileVB: "#2e7d32", tuileR: "#e8483e", tuileRB: "#a61b13", texteTuile: "#10261a"});
   const litTrouve = (o, id) => !o.masque || Boolean(o.donne) || (o.trouves || []).includes(id);
   // Une ligne : du texte et des {id, v} — « ? » tant que pas trouvé.
@@ -9973,7 +9976,7 @@
     const {bleu, orange} = EQUATION;
     const pas = 30;
     const tl = 26;
-    const hx = 74;
+    const hx = tl * TUILE_X;
     const tuiles = [];
     o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i, rang: tuiles.length}); });
     // (« On te montre », la 1re étape : les termes dans l'ordre du calcul,
@@ -10046,9 +10049,9 @@
   // cherche le bord du haut.
   function litRectangle(o) {
     const {encre, bleu} = EQUATION;
-    const ux = 56;
-    const u1 = 29;
-    const h = 29;
+    const u1 = 20;
+    const ux = u1 * TUILE_X;
+    const h = u1;
     const neg = o.b < 0;
     const nb = Math.abs(o.b);
     const L = o.a * ux + nb * u1;
@@ -10085,6 +10088,43 @@
     const yl = y0 + nk * h + 40;
     return litAvecLigne(o, s, W, yl, bleu);
   }
+  // Développer deux parenthèses (L2-7) : le même rectangle, avec 𝑥 et des 1
+  // sur les deux bords. Dedans : les 𝑥², les 𝑥 debout, les 𝑥 couchées, les 1.
+  // Une tuile est rouge quand ses deux bords n'ont pas la même couleur.
+  //   o : {outil: "litteral", sorte: "produit", haut: [a, b], gauche: [c, d]} pour
+  //   (c𝑥 + d)(a𝑥 + b) ; `vues` : 0, les bords ; 1, les 𝑥² ; 2, les 𝑥 ; 3, tout.
+  function litProduit(o) {
+    const {encre} = EQUATION;
+    const u = 20;
+    const ux = u * TUILE_X;
+    const vues = o.vues === undefined ? 3 : o.vues;
+    const bord = ([a, b]) => Array.from({length: a + Math.abs(b)}, (_, i) => ({x: i < a, neg: i >= a && b < 0, debut: i < a ? i * ux : a * ux + (i - a) * u, cote: i < a ? ux : u}));
+    const haut = bord(o.haut);
+    const gauche = bord(o.gauche);
+    const long = tuiles => tuiles.reduce((somme, t) => somme + t.cote, 0);
+    const L = long(haut);
+    const H = long(gauche);
+    // (Au moins 250 de large : un petit rectangle ne devient pas géant à l'ordinateur.)
+    const W = Math.max(250, L + u + 30);
+    const x0 = (W - L - u - 30) / 2 + u + 18;
+    const y0 = u + 12;
+    const nom = (lettre, neg) => (neg ? "−" : "") + lettre;
+    const fs = lettre => (lettre === "1" ? 12 : 16);
+    let s = "";
+    haut.forEach((t, i) => { const l = t.x ? LETTRE_X : "1"; s += litPiece(`h${i}`, litTuile(x0 + t.debut, y0 - u - 6, t.cote, u, nom(l, t.neg), t.neg, fs(l))); });
+    gauche.forEach((t, j) => { const l = t.x ? LETTRE_X : "1"; s += litPiece(`g${j}`, litTuile(x0 - u - 6, y0 + t.debut, u, t.cote, nom(l, t.neg), t.neg, fs(l))); });
+    gauche.forEach((g, j) => haut.forEach((h, i) => {
+      const [x, y] = [x0 + h.debut, y0 + g.debut];
+      const rang = h.x && g.x ? 1 : h.x || g.x ? 2 : 3;
+      if (rang > vues) { s += litVide(x, y, h.cote, g.cote); return; }
+      const neg = h.neg !== g.neg;
+      const l = rang === 2 ? LETTRE_X : "1";
+      s += litPiece(`c${j}-${i}`, rang === 1 ? litTuileCarre(x, y, h.cote, g.cote, `${LETTRE_X}²`) : litTuile(x, y, h.cote, g.cote, nom(l, neg), neg, fs(l)), rang === 2 && g.x ? `h${i}` : rang === 2 ? `g${j}` : `h${i}`);
+    }));
+    s += `<line x1="${x0 - u - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
+      + `<line x1="${x0 - 3}" y1="${y0 - u - 10}" x2="${x0 - 3}" y2="${y0 + H + 4}" stroke="${encre}" stroke-width="2"/>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${y0 + H + 8}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
   // Les mêmes tuiles avant d'être rangées : les 𝑥, puis les 1, en tas, dans
   // la place du rectangle.
   function litVrac(o, {W, H, ux, u1, h, nb, nk, neg}) {
@@ -10114,6 +10154,7 @@
     if (o.sorte === "tuiles") return litRangee(o);
     if (o.sorte === "rectangle") return litRectangle(o);
     if (o.sorte === "aire") return litAire(o);
+    if (o.sorte === "produit") return litProduit(o);
     return litFamilles(o);
   }
   function decrireLitteral(o) {
@@ -10128,6 +10169,13 @@
       return `Le tableau : sur le bord du haut, ${o.haut.map((t, i) => cellule(t, `h${i}`)).join(" et ")} ; sur le bord de gauche, ${cellule(o.k, "k")} ; dans les cases, ${o.cases.map((t, i) => cellule(t, `c${i}`)).join(" et ")}. ${ligne(o.ligne)}.`;
     }
     if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
+    if (o.sorte === "produit") {
+      const bord = ([a, b]) => `${a > 1 ? a : ""}𝑥 ${b < 0 ? "−" : "+"} ${Math.abs(b)}`;
+      const [a, b] = o.haut;
+      const [c, d] = o.gauche;
+      const sorte = (n, nom) => `${Math.abs(n)} tuiles ${n < 0 ? "−" : ""}${nom}`;
+      return `Le rectangle de tuiles : en haut, ${bord(o.haut)} ; à gauche, ${bord(o.gauche)}. Dedans : ${sorte(a * c, "𝑥²")}, ${sorte(b * c, "𝑥")} et ${sorte(a * d, "𝑥")}, ${sorte(b * d, "1")}.`;
+    }
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
     return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.xNeg ? "−" : ""}${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
@@ -10727,7 +10775,7 @@
   function litAire(o) {
     const {encre} = EQUATION;
     const ux = 52;
-    const u1 = 26;
+    const u1 = ux / TUILE_X;
     const gw = o.gaucheX ? ux : u1;
     const L = o.b * ux;
     const H = o.a * gw;
@@ -10736,8 +10784,8 @@
     const y0 = u1 + 12;
     const rempli = !o.masque || Boolean(o.donne) || (o.trouves || []).includes("c0");
     let s = "";
-    for (let i = 0; i < o.b; i += 1) s += litTuile(x0 + i * ux, y0 - u1 - 6, ux, u1, LETTRE_X, false, 16);
-    for (let j = 0; j < o.a; j += 1) s += o.gaucheX ? litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, LETTRE_X, false, 16) : litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, "1", false, 12);
+    for (let i = 0; i < o.b; i += 1) s += litTuile(x0 + i * ux, y0 - u1 - 6, ux, u1, LETTRE_X, false, 15);
+    for (let j = 0; j < o.a; j += 1) s += o.gaucheX ? litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, LETTRE_X, false, 15) : litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, "1", false, 12);
     for (let j = 0; j < o.a; j += 1) {
       for (let i = 0; i < o.b; i += 1) {
         const x = x0 + i * ux;

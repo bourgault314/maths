@@ -421,7 +421,7 @@
     if (!image) return "";
     if (image.nom) return image.nom;
     if (image.outil === "fractions-chaine") return image.carre ? "Carré" : image.barre || image.unite ? "Barre" : image.paquets ? "Paquets" : "";
-    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "tuiles" || image.sorte === "rectangle" ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
+    if (image.outil === "litteral") return image.sorte === "aire" ? "Carrés" : image.sorte === "tuiles" || image.sorte === "rectangle" || image.sorte === "produit" ? "Tuiles" : image.sorte === "familles" ? "En ligne" : "";
     if (image.outil === "equation") return image.sorte === "splat" ? "Flèches" : "";
     return "";
   };
