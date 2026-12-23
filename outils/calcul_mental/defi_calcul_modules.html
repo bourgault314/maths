@@ -5493,7 +5493,9 @@
           if (laCase.dataset.modele === cle) return;
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
-          const taille = parseFloat(window.getComputedStyle(laCase).fontSize) || 16;
+          // (23/12 : la réponse plus petite à côté d'une fraction — la case
+          // se mesure à la taille du calcul et garde sa largeur.)
+          laCase.classList.add("dc-mesure");
           // Chaque forme de réponse du niveau, mesurée : la plus large.
           // (En pixels du cadre : le cadre peut être zoomé.)
           const zoom = (expression.getBoundingClientRect().width / (expression.offsetWidth || 1)) || 1;
@@ -5506,7 +5508,9 @@
             largeur = Math.max(largeur, laCase.getBoundingClientRect().width / zoom);
           });
           laCase.textContent = texte;
+          laCase.classList.remove("dc-mesure");
           if (!largeur) return;
+          const taille = parseFloat(window.getComputedStyle(laCase).fontSize) || 16;
           // En « em » : la case suit le calcul quand il s'écrit plus petit.
           // (+ 1 px de marge : les mesures sont arrondies.)
           laCase.style.minWidth = `${((largeur + 1) / taille).toFixed(3)}em`;
@@ -5547,11 +5551,13 @@
           if (laCase.dataset.modele === modele) return;
           const texte = laCase.textContent;
           laCase.style.minWidth = "";
-          const taille = parseFloat(window.getComputedStyle(laCase).fontSize) || 16;
+          laCase.classList.add("dc-mesure");
           const zoom = (expression.getBoundingClientRect().width / (expression.offsetWidth || 1)) || 1;
           laCase.textContent = modele;
           const largeur = laCase.getBoundingClientRect().width / zoom;
           laCase.textContent = texte;
+          laCase.classList.remove("dc-mesure");
+          const taille = parseFloat(window.getComputedStyle(laCase).fontSize) || 16;
           if (!largeur) return;
           laCase.style.minWidth = `${((largeur + 1) / taille).toFixed(3)}em`;
           laCase.dataset.modele = modele;

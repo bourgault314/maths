@@ -1173,6 +1173,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    « 3/(𝑥 + 4) » : avant, elle n'avait que la largeur du haut.) */
 .dc-frac > .dc-frac-num, .dc-frac > .dc-frac-den { align-self: stretch; }
 .dc-frac .inline-answer { margin: 0 0 .08em; font-size: 1.2em; }
+/* (Demande de Gwenaël, 23/12, « 3/4 = 0,75 » : à côté d'une fraction,
+   la réponse tapée s'écrivait à la taille du calcul, bien plus grosse que
+   les chiffres de la fraction (62 %). Elle s'écrit à 75 % ; la case garde
+   exactement sa taille (les mesures en em sont divisées d'autant, et la
+   page mesure sa largeur à la taille du calcul, `dc-mesure`) : rien ne
+   bouge. Pas la case d'une fraction (numérateur, dénominateur).) */
+.expression:has(.dc-frac) .inline-answer:not([data-partie]):not(.dc-frac .inline-answer):not(.dc-mesure) {
+  font-size: .75em; min-width: calc(1.45em / .75); min-height: calc(1.18em / .75);
+  margin: 0 calc(.1em / .75); padding: 0 calc(.12em / .75); border-width: calc(.08em / .75); border-radius: calc(.18em / .75);
+}
 /* Lot 6 « fraction à deux cases » (18/11/2026) : « 6 × □/□ = 5 », la
    fraction est la réponse. Deux cases l'une sur l'autre, la barre entre
    elles ; on touche une case pour y taper. La case où l'on tape a le bord

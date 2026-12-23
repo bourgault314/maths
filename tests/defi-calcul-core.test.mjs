@@ -1450,7 +1450,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const attendu = c.forme === "somme" ? ["?", ...(n === 0 ? [d] : d === 0 ? [n] : [n, d]).map(String)]
           : c.forme === "difference" ? [String(n), String(-d), "?"] : [String(m), String(n), "?"];
         // (Lot « des cases, plus de ? », 19/12 : le nombre cherché, une case vide.)
-        assert.deepEqual(etiquettes, attendu.map(t => (t === "?" ? "" : t)), `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
+        // (Règle de Gwenaël, 23/12 : la case garde son « ? », qui se remplit à la frappe.)
+        assert.deepEqual(etiquettes, attendu, `${cle} : ${c.texte} — ${etiquettes.join(" ")}`);
         assert.ok(AIDES.dessinerImage(aide).includes("data-cherche"), `${cle} : ${c.texte} — la case`);
         assert.deepEqual([...aide.haut], [c.forme === "difference" ? n : m]);
       } else if (aide.outil === "presque-double") {
@@ -1470,7 +1471,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         // dixièmes, en centièmes — 272 dixièmes pour 27,2.)
         const enRang = c.module === "D8" ? 10 ** (avecEspaces(CORE.imageDe(c).cols[0].nom) === "dixièmes" ? 1 : 2) : 1;
         assert.ok(CORE.memeNombre(nombreDuTableau(CORE.imageDe(c)) / enRang, c.reponse), `${cle} : ${c.texte} — le tableau corrigé se lit`);
-        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && !textesSvg(AIDES.dessinerImage(aide)).includes("?"), `${cle} : la case dessinée, vide (lot « des cases, plus de ? »)`);
+        // (Lot « des cases, plus de ? » puis règle de Gwenaël du 23/12 : la case dessinée, avec un seul « ? ».)
+        assert.ok(AIDES.dessinerImage(aide).includes("data-cherche") && textesSvg(AIDES.dessinerImage(aide)).filter(t => t === "?").length === 1, `${cle} : la case dessinée, un seul « ? »`);
       } else if (aide.outil === "decimaux-en-ligne" && aide.ligneDizaine) {
         // Lot « calcul en ligne » (18/12/2026) : pile sur la dizaine, 71 + 9
         // = 70 + 1 + 9 = 70 + □ — la réponse n'est pas écrite.
@@ -2536,7 +2538,7 @@ test("modules lot 3 : M3 change de rang sans « ajouter de zéro » ; les images
   // La bande : « ?×7 » au rang cherché, la réponse nulle part ; les rangs
   // écrits n × table, comme Défi tables (lot 2b, 12/11).
   const bande = AIDES.dessinerImage({outil: "bande", table: 7, rang: 8, masque: true});
-  assert.ok(bande.includes(">□×7<") && !bande.includes(">8×7<")); // (lot « les derniers ? »)
+  assert.ok(bande.includes(">?×7<") && !bande.includes(">8×7<")); // (lot « les derniers ? » : « □×7 » dessiné, « ? » à l'écran, règle du 23/12)
   assert.ok(AIDES.dessinerImage({outil: "bande", table: 7, rang: 8}).includes(">8×7<"));
   // Le rectangle de points (M4, décision du 01/11) : 56 ÷ 7, 8 rangées de 7,
   // « ? fois » à trouver, le total dans un cadre (« 56 points en tout »).
@@ -2795,14 +2797,15 @@ test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
   // cherchée est vide, bord bleu, et recopie ce qui est tapé.)
   const dessinC1 = AIDES.dessinerImage(CORE.aideDe(c));
   const vide = sans(Object.assign(CORE.aideDe(c)));
-  assert.equal(vide.filter(t => t === "?").length, 0, "plus de « ? » dans l'escalier");
+  assert.equal(vide.filter(t => t === "?").length, 1, "un seul « ? » dans l'escalier, celui de la case qui recopie (règle du 23/12)");
   assert.equal((dessinC1.match(/class="dc-miroir" data-case="seul"/g) || []).length, 1, "une seule case recopie ce qui est tapé");
   // C3 : deux barres collées (la barre du bas commence où finit celle du haut).
   const barres = AIDES.dessinerImage({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true});
   const ys = [...barres.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="52"/g)].map(m => Number(m[1]));
   assert.deepEqual([...new Set(ys)].sort((a, b) => a - b), [46, 98], "collées : 46 + 52 = 98");
   // (Lot « des cases, plus de ? » : la case cherchée, vide, plus de « ? ».)
-  assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("?") && barres.includes("data-cherche"));
+  // (Règle de Gwenaël, 23/12 : la case cherchée garde un seul « ? ».)
+  assert.ok(sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).filter(t => t === "?").length === 1 && barres.includes("data-cherche"));
   assert.ok(!sans({outil: "deux-barres", sorte: "somme", haut: [144, 7], bas: [142, 9], cherche: ["bas", 1], masque: true}).includes("2"), "le décalage « ? » avant d'être écrit");
   // Le retrait, comme SPLAT! : hachuré, le nombre posé dessus, sans « − ».
   const ecart = AIDES.dessinerImage({outil: "deux-barres", sorte: "ecart", haut: [142, 14], bas: [145, 17], cherche: ["bas", 0], masque: true});
@@ -3132,7 +3135,7 @@ test("modules lot 5 : les dessins nouveaux tiennent leurs promesses", () => {
   const svg = AIDES.dessinerImage(t);
   // (Lot « les derniers ? », 23/12 : les chiffres à trouver, des cases vides.)
   const cherchees = o => (AIDES.dessinerImage(o).match(/data-cherche=""/g) || []).length;
-  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2"]);
+  assert.deepEqual(textes(t).filter(x => /^\d$|^\?$/.test(x)), ["7", "1", "2", "?", "?", "?"]); // (règle du 23/12 : chaque chiffre à trouver, « ? »)
   assert.equal(cherchees(t), 3);
   assert.match(svg, /stroke="#c62828" stroke-width="3.5"/, "la virgule");
   assert.equal(AIDES.decrireNumeration(t), "Tableau de numération. 712 centièmes : 7 aux unités, 1 aux dixièmes, 2 aux centièmes. En bas, le nombre à trouver.");
@@ -3747,7 +3750,8 @@ function verifierDessin6b(c, aide, image, ou) {
     assert.ok(aide.a >= aide.pris / aide.d && aide.a < aide.pris / aide.d + 1, `${ou} : ${aide.a} unités`);
     // (« 0,25 = 1/□ » : la même case, dans la part et sous la droite.)
     assert.equal((svg.match(/data-cherche/g) || []).length, c.forme === "denominateur" ? 2 : 1, `${ou} : une seule case à remplir`);
-    assert.doesNotMatch(svg, /\?/, `${ou} : une case, pas de « ? »`);
+    // (Règle de Gwenaël, 23/12 : la case cherchée montre « ? », un seul.)
+    assert.equal((svg.match(/>\?<\/(text|tspan)>/g) || []).length, c.forme === "denominateur" ? 2 : 1, `${ou} : un « ? » dans chaque case (la même)`);
     assert.doesNotMatch(svgImage, /data-cherche/, `${ou} : plus de case sur la correction`);
     assert.ok(textesSvg(svgImage).map(avecEspaces).includes(r), `${ou} : la correction écrit ${r}`);
     // (Les morceaux des fractions sont des textes à part : « 2 » de « 1/2 »
