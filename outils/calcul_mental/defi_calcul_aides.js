@@ -10255,7 +10255,12 @@
     // qui est tapé quand c'est la question ; vert une fois trouvé.
     const accolade = (x1, x2, yA, avant, valeur, e) => {
       const mx = (x1 + x2) / 2;
-      let a = `<path d="M${(x1 + 1).toFixed(1)} ${yA} Q${(x1 + 1).toFixed(1)} ${yA + 8} ${Math.min(x1 + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(x2 - 8, mx).toFixed(1)} ${yA + 8} Q${(x2 - 1).toFixed(1)} ${yA + 8} ${(x2 - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+      // (Le trait des autres dessins, `accolade` : foncé, la pointe ronde ;
+      // resserré sous une demi-case.)
+      const g = x1 + 1, d = x2 - 1;
+      const r = Math.min(10, (d - g) * 0.28), p = Math.min(8, (d - g) * 0.22);
+      const n = v => v.toFixed(1);
+      let a = `<path d="M${n(g)} ${yA} Q${n(g)} ${yA + 9} ${n(g + r)} ${yA + 9} L${n(mx - p)} ${yA + 9} Q${n(mx)} ${yA + 9} ${n(mx)} ${yA + 17} Q${n(mx)} ${yA + 9} ${n(mx + p)} ${yA + 9} L${n(d - r)} ${yA + 9} Q${n(d)} ${yA + 9} ${n(d)} ${yA}" fill="none" stroke="${encre}" stroke-width="2.5"/>`;
       const cherche = e === 0;
       const vu = cherche ? "?" : valeur;
       // (La case d'une question garde la place d'un nombre à virgule.)

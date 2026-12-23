@@ -68,11 +68,12 @@ test("le dessin garde sa hauteur d'une étape à l'autre", () => {
   }));
 });
 
-test("les pourcentages en une barre : une seule accolade, collée à la barre", () => {
+test("les pourcentages en une barre : une seule accolade, collée à la barre, comme dans les autres dessins", () => {
   ["P3-1", "P4-2", "P4-3"].forEach(cle => tirage(cle).forEach(c => ecrans(c).forEach(([bas, dessin]) => {
     [dessin, Object.assign({}, dessin, {calculEnBas: bas, calculEntier: c.texte})].forEach(d => {
       const svg = AIDES.dessinerImage(d);
-      const accolades = [...svg.matchAll(/<path d="M[\d.]+ ([\d.]+) Q[^"]*" fill="none" stroke="#c86a12"/g)];
+      const accolades = [...svg.matchAll(/<path d="M[\d.]+ ([\d.]+) Q[^"]*" fill="none" stroke="#143451" stroke-width="2.5"/g)];
+      assert.ok(!/<path d="[^"]* Q[^"]*" fill="none" stroke="#c86a12"/.test(svg), "le trait des autres dessins, pas l'orange");
       assert.ok(accolades.length <= 1, `${cle} : ${c.texte}, ${bas} : ${accolades.length} accolades`);
       accolades.forEach(a => assert.ok(Number(a[1]) < 100, `${c.texte} : l'accolade touche la barre`));
     });
