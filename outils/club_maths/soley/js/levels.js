@@ -767,7 +767,7 @@ const LV=[
 
  /* Une seule loupe ×3 pour faire 2 avec des tiers : (1/3 + 1/3) × 3. Additionner d'abord. */
  {w:'volcan',name:"Le cœur du volcan",defi:true,
-  sub:"Deux passes, et elles ne laissent entrer que des tiers. Derrière, une case veut 2 rayons entiers ! Et la mangue exige 2/3.",
+  sub:"Derrière le mur, un détour où seuls les tiers peuvent passer. En haut, une case veut 2 rayons entiers ! Et la mangue exige 2/3.",
   cols:10,rows:7,suns:[{x:9,y:4,dir:3}],
   targets:[{x:5,y:0,need:[2,1]},{x:7,y:6,need:[1,3]}],
   gates:[{x:4,y:2,max:[1,3]},{x:4,y:5,max:[1,3]}],
