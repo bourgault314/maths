@@ -26,6 +26,9 @@ $versionCoffres = is_file($moteurCoffres) ? substr(md5_file($moteurCoffres), 0, 
 // l'onglet Solèy d'une classe.
 $moteurSoley = __DIR__ . '/soley-parcours.js';
 $versionSoley = is_file($moteurSoley) ? substr(md5_file($moteurSoley), 0, 10) : '0';
+// Les images des applis (celles du menu des élèves, ../images/menu), pour les
+// colonnes de « La classe » : la même version que Mon espace (index.php).
+$versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/../images/menu/*.webp') ?: []))), 0, 10);
 // Lot « Qui voit quoi », lot 4b (24/10/2026) : le moteur d'Anzan (copie de
 // outils/calcul_mental/flash_anzan_parcours.js, déposée au lot 4a), chargé
 // seulement quand on ouvre l'onglet Anzan d'une classe.
@@ -1109,6 +1112,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-cartes { margin-bottom: 16px; }
   .lc-carte strong, .dc-tete strong { display: block; color: var(--blue-dark); font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
   .lc-carte p.sous { margin: 2px 0 8px; font-size: .88rem; }
+  /* « La classe » du 23/12/2026 (image validée par Gwenaël) : les deux cartes
+     tiennent sur une ligne et s'ouvrent quand on les touche. */
+  .lc-cartes { align-items: start; }
+  .lc-cartes > details.lc-carte { min-width: 0; padding: 0; }
+  .lc-carte > summary { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 16px 8px 10px; list-style: none; cursor: pointer; border-radius: inherit; }
+  .lc-carte > summary::-webkit-details-marker { display: none; }
+  .lc-carte > summary strong { flex: none; color: var(--blue-dark); font-family: inherit; font-size: 1rem; font-weight: 700; }
+  .lc-n { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 10px; font-size: 1.05rem; box-sizing: border-box; }
+  #lc-aider .lc-n { color: #b3261e; background: #fdeaea; }
+  #lc-feliciter .lc-n { color: #147447; background: #e3f5ea; }
+  .lc-carte .lc-n.zero { color: var(--muted); background: var(--gris-pale); }
+  .lc-noms { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
+  .lc-voir { flex: none; color: var(--blue); font-weight: 700; }
+  .lc-voir::after { content: "Voir ›"; }
+  .lc-carte[open] .lc-voir::after { content: "Fermer"; }
+  .lc-carte[open] .lc-noms { visibility: hidden; }
+  .lc-carte > .lc-liste { margin-left: 20px; margin-right: 20px; }
+  .lc-carte > p.sous { margin: 2px 24px 8px; }
+  .lc-carte > .lc-liste { margin-bottom: 14px; }
+  .lc-carte > .lc-plus { margin: -6px 20px 14px 24px; }
   .lc-liste, .fe-avoir { list-style: none; margin: 0; padding: 0; }
   .lc-liste li + li { border-top: 1px solid var(--filet-doux); }
   .lc-liste li.lc-vide { padding: 8px 0; color: var(--muted); }
@@ -1126,13 +1149,52 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-plus { margin: 6px 4px 0; color: var(--muted); font-size: .88rem; }
   .lc-lien { min-height: 0; padding: 0; color: var(--blue); background: none; border: 0; font: inherit; font-weight: 700; text-decoration: underline; }
   .lc-lien:hover { color: var(--blue-dark); background: none; border: 0; }
-  #lc-tableau td, #lc-tableau th { padding: 9px 10px; white-space: nowrap; }
-  #lc-tableau th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+  #lc-tableau { width: 100%; table-layout: fixed; }
+  #lc-tableau td, #lc-tableau th { padding: 8px; white-space: nowrap; }
+  #lc-tableau td { height: 52px; box-sizing: border-box; }
+  #lc-tableau th { line-height: 1.25; vertical-align: middle; }
+  #lc-tableau th:first-child, #lc-tableau td:first-child { padding-left: 14px; }
+  #lc-tableau th.lc-th-nom { width: 112px; }
+  #lc-tableau th.lc-th-date { width: 118px; }
+  #lc-tableau th.lc-th-semaine { width: 180px; }
+  #lc-tableau th.fin { width: 28px; padding: 0; }
+  #lc-tableau td.va { padding: 0; }
+  /* Les colonnes au choix : le titre est un bouton, son menu dit les applis. */
+  #lc-tableau th button.lc-choix { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--cible); padding: 3px 10px 3px 5px; color: var(--blue-dark);
+                                   background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; font-size: .93rem; font-weight: 700; line-height: 1.12; text-align: left; white-space: normal; }
+  #lc-tableau th button.lc-choix:hover, #lc-tableau th button.lc-choix[aria-expanded="true"] { border-color: var(--blue); }
+  .lc-choix span { flex: 1; min-width: 0; }
+  .lc-choix::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 0; border: solid var(--blue); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
+  .lc-image { flex: none; object-fit: contain; }
+  .lc-ou { display: flex; align-items: center; gap: 4px; }
+  .lc-ou b { min-width: 0; overflow: hidden; color: var(--ink); font-size: .88rem; text-overflow: ellipsis; }
+  .lc-ou small { margin-left: auto; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .lc-ou img { flex: none; width: auto; height: 12px; }
+  .lc-ou.ceinture b { font-size: .84rem; }
+  .lc-ou.ceinture small { font-size: .76rem; }
+  .lc-large { display: block; height: 7px; margin-top: 5px; border-radius: 999px; background: var(--filet-doux); overflow: hidden; }
+  .lc-large i { display: block; height: 100%; border-radius: 999px; }
+  .lc-rien { color: var(--muted); font-size: .88rem; }
+  .lc-quand { font-size: .93rem; }
+  .lc-quand.frais { color: #147447; font-weight: 700; }
+  .lc-quand.loin { color: #b3261e; font-weight: 700; }
+  .lc-quand.sous-nom { display: none; }
+  .pop-eleves.pop-colonne { width: 250px; padding: 8px; border-radius: 16px; }
+  .pop-colonne strong { margin: 4px 10px 6px; color: var(--muted); font-size: .84rem; font-weight: 400; }
+  .pop-colonne button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--cible); padding: 4px 10px; color: var(--ink); background: none; border: 0; border-radius: 10px; font-weight: 600; text-align: left; }
+  .pop-colonne button:hover { background: var(--survol); }
+  .pop-colonne button span { flex: 1; }
+  .pop-colonne button[aria-pressed="true"] { color: var(--blue-dark); background: #e9f2fb; }
+  .pop-colonne button[aria-pressed="true"]::after { content: "✓"; color: var(--blue); }
+  /* Sous 1100 px, les deux premières colonnes seulement. */
+  @media (max-width: 1099px) { #lc-tableau .lc-col-3, #lc-tableau .lc-col-4 { display: none; } }
+  /* Le nom de la ceinture entier (« Jaune-orange ») : ses étoiles sont dans la fiche. */
+  @media (max-width: 899px) { .lc-ou.ceinture small { display: none; } }
   #lc-tableau th button { min-height: 0; padding: 0; color: inherit; background: none; border: 0; font: inherit; }
   #lc-tableau th[aria-sort="ascending"] button::after { content: " ▲"; font-size: .7em; }
   #lc-tableau th[aria-sort="descending"] button::after { content: " ▼"; font-size: .7em; }
   #lc-tableau td.sans { color: var(--muted); }
-  #lc-tableau td.nom .lien-eleve { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lc-tableau td.nom .lien-eleve { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #lc-tableau td.va .fleche { display: inline-block; width: 20px; color: var(--blue); font-size: var(--titre-carte); text-align: right; }
   .lc-semaine { display: inline-flex; gap: 2px; vertical-align: middle; }
   .lc-jour { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 6px;
@@ -1152,8 +1214,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-jour.aujourdhui { box-shadow: inset 0 0 0 2px var(--blue); }
   .lc-jour.ok.aujourdhui { box-shadow: inset 0 0 0 2px var(--blue-dark), inset 0 0 0 3.5px #fff; }
   @media (min-width: 1000px) {
-    .lc-jour { width: 24px; height: 24px; font-size: 14px; }
-    .lc-semaine { gap: 5px; }
+    .lc-note .lc-jour { width: 16px; height: 16px; }
   }
   /* Lot « la semaine précédente » (14/11/2026) : ‹ titre › au-dessus des 7
      jours. Les flèches gardent leur place (grisées au bout) et le titre sa
@@ -1179,7 +1240,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     #lc-tableau th .lc-fleche-semaine { width: 26px; height: 34px; }
   }
   .lc-note .lc-jour { width: 16px; height: 16px; font-size: 10px; vertical-align: -3px; margin: 0 2px; }
-  .lc-note { margin-top: 10px; }
+  p.sous.lc-note { margin-top: 10px; }
   .lc-unite { color: var(--muted); font-weight: 400; font-size: .86rem; }
   .lc-barre { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
   .lc-barre.sans { color: var(--muted); }
@@ -1719,10 +1780,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     /* Correctif après Codex (point 9) : le prénom et les 7 jours tiennent
        dans la largeur, jusqu'à 320 px — le prénom prend ce qui reste, coupé
        « … » ; les cases et les marges rétrécissent. */
-    #lc-tableau { width: 100%; table-layout: fixed; }
-    #lc-tableau td, #lc-tableau th { padding: 8px 4px; }
-    #lc-tableau th:first-child, #lc-tableau td:first-child { padding-left: 8px; }
-    #lc-tableau th:nth-child(2) { width: 148px; }
+    #lc-tableau td, #lc-tableau th { padding: 7px 5px; }
+    #lc-tableau th:first-child, #lc-tableau td:first-child { padding-left: 10px; }
+    #lc-tableau th.lc-th-nom { width: 92px; }
+    #lc-tableau th button.lc-choix { gap: 5px; padding: 3px 7px 3px 3px; font-size: .84rem; }
+    .lc-choix .lc-image { width: 26px; height: 26px; }
+    .lc-ou b { font-size: .84rem; }
+    .lc-ou small { font-size: .74rem; }
+    .lc-quand.sous-nom { display: block; overflow: hidden; font-size: .78rem; text-overflow: ellipsis; }
+    .lc-note.large { display: none; }
+    .lc-voir::after { content: "›"; }
     #lc-tableau td.nom { overflow: hidden; }
     #lc-tableau td.nom .lien-eleve { max-width: 100%; }
     #lc-tableau th.fin, #lc-tableau td.va { display: none; }
@@ -1744,6 +1811,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .fe-ou li .lien-onglet { grid-column: 3; grid-row: 1 / span 2; }
     .fe-lignes li { flex-wrap: wrap; }
     .dc-cases-grille { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 359px) {
+    .lc-choix .lc-image { display: none; }
+    .lc-choix::after { width: 6px; height: 6px; margin-right: 0; }
+    #lc-tableau th button.lc-choix { gap: 3px; padding: 3px 5px; font-size: .78rem; }
+    #lc-tableau th.lc-th-nom { width: 84px; }
+    .lc-ou b, .lc-ou.ceinture b { font-size: .78rem; }
+    .lc-ou.ceinture img { display: none; }
+    .lc-rien { white-space: normal; font-size: .82rem; }
   }
   /* Lot S4c : jusqu'à 380 px de large (iPhone SE, petits Android), « Mon
      compte » devient un bouton carré à icône (le mot reste pour les lecteurs
@@ -2103,27 +2179,29 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     <!-- Lot S2 : la vue « La classe » (planches 1 et 3, choix de Gwenaël du
          07/11/2026). En haut « À aider » et « À féliciter » (6 lignes au
-         plus, les absents d'abord) ; puis une ligne par élève, toutes applis :
-         ses 7 jours de la semaine (✓ un jour de travail), ses 4 dernières
-         semaines en chiffres, où il en est dans chaque appli. Toucher une
+         plus, les absents d'abord), repliées sur une ligne depuis le
+         23/12/2026 ; puis une ligne par élève : la dernière fois qu'il est
+         venu, ses 7 jours de la semaine (✓ un jour de travail), et où il en
+         est dans les applis que le professeur choisit en touchant le titre
+         des colonnes (quatre sur ordinateur, deux ailleurs). Toucher une
          ligne ouvre sa fiche. Tout est lu dans les listes que la page lit déjà
          (resumeSuivi de chaque moteur) : aucune donnée de plus n'est demandée
          au serveur. Les prénoms sont posés par textContent. -->
     <div id="vue-classe" hidden>
       <p class="message" id="lc-message" hidden></p>
       <div class="grille-cartes lc-cartes">
-        <div class="carte lc-carte" id="lc-aider">
-          <strong>À aider</strong>
+        <details class="carte lc-carte" id="lc-aider">
+          <summary><b class="lc-n" id="lc-aider-compte">…</b><strong>À aider</strong><span class="lc-noms" id="lc-aider-noms"></span><span class="lc-voir" aria-hidden="true"></span></summary>
           <p class="sous">Qui ne vient plus, qui tourne en rond — et quoi faire.</p>
           <ul class="lc-liste" id="lc-aider-liste"></ul>
           <p class="lc-plus" id="lc-aider-plus" hidden></p>
-        </div>
-        <div class="carte lc-carte" id="lc-feliciter">
-          <strong>À féliciter</strong>
+        </details>
+        <details class="carte lc-carte" id="lc-feliciter">
+          <summary><b class="lc-n" id="lc-feliciter-compte">…</b><strong>À féliciter</strong><span class="lc-noms" id="lc-feliciter-noms"></span><span class="lc-voir" aria-hidden="true"></span></summary>
           <p class="sous" id="lc-feliciter-sous">Ce qui a été gagné cette semaine.</p>
           <ul class="lc-liste" id="lc-feliciter-liste"></ul>
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
-        </div>
+        </details>
       </div>
       <div class="tableau-enveloppe">
         <table id="lc-tableau">
@@ -2131,7 +2209,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <tbody id="lc-corps"></tbody>
         </table>
       </div>
-      <p class="sous lc-note"><span class="lc-jour ok" aria-hidden="true">✓</span> un jour de travail, dans au moins une appli
+      <p class="sous lc-note large"><span class="lc-jour ok" aria-hidden="true">✓</span> un jour de travail, dans au moins une appli
       · <span class="lc-jour aujourdhui" aria-hidden="true"></span> aujourd’hui. Le détail de chaque jour est dans la fiche de l’élève.</p>
     </div>
 
@@ -3032,8 +3110,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     {cle: "cours", nom: "Cours", unite: ["fiche", "fiches"], sansSuivi: true},
     // Solèy (étape 3, 18/12/2026) : en dernier, comme au catalogue. Le
     // serveur compte les niveaux joués (son compteur « n »). `sansSemaine` :
-    // son moteur n’a pas de resumeSuivi, il n’entre pas encore dans les
-    // colonnes de « La classe » ; son onglet et la fiche de l’élève, si.
+    // son moteur n’a pas de resumeSuivi : ses jours
+    // ne sont pas cochés dans « Cette semaine » (une récompense, pas du travail).
     // (Apostrophes courbes ici : les tests lisent ce tableau en sautant les
     // textes entre apostrophes droites.)
     {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"], sansSemaine: true}
@@ -3050,6 +3128,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le moteur de Solèy, de même (étape 3) : chargé à la première ouverture
   // de son onglet.
   const MOTEUR_SOLEY = "soley-parcours.js?v=<?= htmlspecialchars($versionSoley, ENT_QUOTES) ?>";
+  const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
   // Le moteur d'Anzan, de même (lot 4b) : chargé à la première ouverture de
   // son onglet.
   const MOTEUR_ANZAN = "flash_anzan_parcours.js?v=<?= htmlspecialchars($versionAnzan, ENT_QUOTES) ?>";
@@ -3346,6 +3425,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms",
     "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
@@ -6833,6 +6913,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (appliAffichee === "defi-calcul" && droitClasse !== "lecture" && eleve.maj_le) {
       gestes.push(boutonGeste("Recommencer Défi calcul à zéro", "danger", () => recommencerCalcul(eleve),
         "Ses étoiles, sa ceinture et ses séances repartent de zéro"));
+    }
+    // Solèy (demande de Gwenaël, 23/12/2026) : le même geste, dans son onglet.
+    // C'est le professeur qui le fait, jamais l'élève depuis le jeu : un
+    // enfant ne perd pas sa partie d'un toucher.
+    if (appliAffichee === "soley" && droitClasse !== "lecture" && eleve.maj_le) {
+      gestes.push(boutonGeste("Recommencer Solèy à zéro", "danger", () => recommencerSoley(eleve),
+        "Ses niveaux, ses soleils et ses points de cours repartent de zéro"));
     }
     menuGestes(geste, gestes);
     const va = document.createElement("td");
@@ -12322,7 +12409,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "coffres": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><path d="M9 20a14 9 0 0 1 28 0Z" fill="#a77b50" stroke="#62412d" stroke-width="1.8" stroke-linejoin="round"/><rect x="9" y="20" width="28" height="16" rx="2.5" fill="#a77b50" stroke="#62412d" stroke-width="1.8"/><rect x="9" y="18.5" width="28" height="4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><rect x="19.5" y="20.5" width="7" height="9" rx="1.6" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><path d="M23 23.4v3.2" stroke="#62412d" stroke-width="1.8" stroke-linecap="round"/></svg>',
     "flash-anzan": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="7.5" y="9.5" width="31" height="27" rx="3.5" fill="#fff" stroke="#10294a" stroke-width="2.4"/><g stroke="#9fb4c4" stroke-width="1.4"><path d="M15 11v24M23 11v24M31 11v24"/></g><rect x="12" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="28" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="12" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="14.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="27.2" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="30.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="7.5" y="18" width="31" height="2" fill="#10294a"/></svg>',
     "splat": '<svg viewBox="-2 -2 28 28" aria-hidden="true" focusable="false"><path d="M21.45 12c.529.493 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.916-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.64 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.932-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.267.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.445-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.185.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.805.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.088-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times, serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
-    "defi-conversions": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/><g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round"><path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g><g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 31h22M28 26l5 5-5 5"/></g></svg>'
+    "defi-conversions": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/><g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round"><path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g><g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 31h22M28 26l5 5-5 5"/></g></svg>',
+    // (Solèy : sa tuile est une image dans Mon espace ; ici, un petit soleil
+    // sur le violet de son ciel.)
+    "soley": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#241b4d"/><g stroke="#ffc94d" stroke-width="3.2" stroke-linecap="round"><path d="M23 7v5M23 34v5M7 23h5M34 23h5M11.7 11.7l3.5 3.5M30.8 30.8l3.5 3.5M34.3 11.7l-3.5 3.5M15.2 30.8l-3.5 3.5"/></g><circle cx="23" cy="23" r="7.5" fill="#ffc94d"/></svg>'
   };
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
@@ -12356,7 +12446,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Les zones de La classe et des cartes de Défi calcul qui portent des
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
-  const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps"];
+  const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms"];
   const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
@@ -12464,8 +12555,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // déjà du travail.
   function applisDeLaVue() {
     const ouvertes = applisAMontrer(elevesDeLaVue());
-    // (Solèy, étape 3 : pas de resumeSuivi, pas de colonne : sansSemaine.)
-    return applisDuBilan().filter(cle => !APPLIS.some(appli => appli.cle === cle && appli.sansSemaine))
+    // (Solèy, depuis le 23/12/2026, comme les autres : ses niveaux réussis.)
+    return applisDuBilan()
       .filter(cle => ouvertes.includes(cle) || (tableaux[cle] || []).some(aDuTravail));
   }
 
@@ -12915,6 +13006,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       plus.textContent = "";
       plus.hidden = true;
       garderPopEleves();
+      // La ligne de la carte repliée : combien, et les premiers prénoms (la
+      // feuille de style coupe ce qui ne tient pas).
+      const compte = $(`${id}-compte`);
+      if (compte) {
+        compte.textContent = enLecture ? "…" : String(lignes.length);
+        compte.className = `lc-n${lignes.length ? "" : " zero"}`;
+        $(`${id}-noms`).textContent = lignes.length ? lignes.map(({eleve}) => nomAffiche(eleve) || "sans prénom").join(", ") : enLecture ? "" : vide;
+      }
       if (enLecture) { ul.append(el("li", "lc-vide", "Lecture des applis…")); return; }
       if (!lignes.length) { ul.append(el("li", "lc-vide", vide)); return; }
       lignes.slice(0, LIGNES_CARTE).forEach(ligne => ul.append(dessinerLigne(ligne)));
@@ -13101,22 +13200,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return zone;
   }
 
-  // « 5 · 4 · 2 · 3 jours » : les jours de travail de chacune des 4 dernières
-  // semaines, la semaine en cours à droite, en gras.
-  function celluleQuatreSemaines(bilan) {
-    const zone = el("span", "semaines");
-    if (!bilan || !bilan.recu) { zone.classList.add("zero"); zone.textContent = "—"; return zone; }
-    bilan.semaines.forEach((semaine, index) => {
-      if (index) zone.append(el("span", "sep-semaine", " · "));
-      const nombre = el(index === 3 ? "b" : "span", semaine.incomplete ? "inconnu" : semaine.jours ? "" : "zero", compteSemaine(semaine));
-      zone.append(nombre);
-    });
-    zone.append(el("span", "lc-unite", " jours"));
-    zone.title = bilan.semaines.map((s, i) => `${i === 3 ? "cette semaine" : `semaine du ${jourCourtChiffres(s.lundi)}`} : ${enJoursSemaine(s)}`).join(" · ")
-      + (bilan.coupure ? ` — les jours d’avant le ${jourCourtChiffres(bilan.coupure)} ne sont pas tous connus` : "");
-    return zone;
-  }
-
   // Où en est l'élève dans une appli : {fait, total, unite} (total null :
   // pas de barre), ou null quand il n'y a rien commencé.
   function ouEnEst(cle, eleve) {
@@ -13130,6 +13213,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "flash-anzan") return lu.commence ? {fait: lu.calculs, total: null, unite: lu.calculs > 1 ? "calculs" : "calcul"} : null;
     // Défi conversions (lot 5) : les étoiles tenues, comme son onglet.
     if (cle === "defi-conversions") return lu.commence ? {fait: lu.tenues, total: lu.total, unite: "étoiles"} : null;
+    // Solèy : les niveaux réussis, comme son onglet (23/12/2026 : il manquait
+    // ici, et la fiche disait « pas commencé » à côté de 39 niveaux réussis).
+    if (cle === "soley") return lu.commence ? {fait: lu.reussis, total: lu.total, unite: "niveaux"} : null;
     return null;
   }
 
@@ -13149,14 +13235,148 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return zone;
   }
 
+  // ----- les colonnes au choix (23/12/2026, idée de Gwenaël : « je clique
+  // dessus et je choisis celui que je veux afficher »)
+
+  // Les applis choisies, dans l'ordre des colonnes, retenues sur CET appareil
+  // (des noms d'applis, rien d'un élève). La liste vaut pour toutes les
+  // classes ; une appli que la classe n'a pas laisse sa place à la suivante.
+  const CLE_COLONNES = "mathsgo-suivi-prof-colonnes";
+  const COLONNES_MAX = 4;
+  const COLONNES_DEPART = ["defi-tables", "defi-calcul", "coffres", "soley", "defi-conversions", "splat", "flash-anzan"];
+  let colonnesRetenues = null;
+  function lireColonnes() {
+    if (colonnesRetenues) return colonnesRetenues;
+    let lues = null;
+    try { lues = JSON.parse(localStorage.getItem(CLE_COLONNES) || "null"); } catch (_) {}
+    colonnesRetenues = Array.isArray(lues) ? lues.filter(cle => typeof cle === "string") : [];
+    return colonnesRetenues;
+  }
+  function colonnesDeLaVue(applis) {
+    return [...new Set(lireColonnes().concat(COLONNES_DEPART, applis))].filter(cle => applis.includes(cle)).slice(0, COLONNES_MAX);
+  }
+  // Choisir une appli déjà montrée ailleurs : les deux colonnes s'échangent.
+  function choisirColonne(rang, cle, applis) {
+    const colonnes = colonnesDeLaVue(applis);
+    const ailleurs = colonnes.indexOf(cle);
+    if (ailleurs >= 0) colonnes[ailleurs] = colonnes[rang];
+    colonnes[rang] = cle;
+    colonnesRetenues = [...new Set(colonnes.concat(lireColonnes()))];
+    try { localStorage.setItem(CLE_COLONNES, JSON.stringify(colonnesRetenues)); } catch (_) {}
+    fermerPopEleves();
+    focusColonne = rang;
+    redessin.demander();
+  }
+  let focusColonne = null;
+
+  function imageMenu(nom, taille) {
+    const img = document.createElement("img");
+    img.src = `../images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
+    img.alt = "";
+    img.decoding = "async";
+    if (taille) { img.width = taille; img.height = taille; img.className = "lc-image"; }
+    return img;
+  }
+  const imageAppli = (cle, taille) => imageMenu(cle === "flash-anzan" ? "boulier" : cle, taille);
+  const CEINTURES_IMAGES = ["blanche", "blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire"];
+
+  function titreColonne(cle, rang, applis) {
+    const th = el("th", `lc-col-${rang + 1}`);
+    const bouton = el("button", "lc-choix");
+    bouton.type = "button";
+    bouton.id = `lc-colonne-${rang}`;
+    bouton.title = "Choisir l’appli de cette colonne";
+    bouton.setAttribute("aria-expanded", "false");
+    bouton.append(imageAppli(cle, 30), el("span", "", nomDeLAppli(cle)));
+    bouton.addEventListener("click", evenement => {
+      evenement.stopPropagation();
+      ouvrirPopEleves(bouton, pop => {
+        pop.classList.add("pop-colonne");
+        pop.append(el("strong", "", "Afficher dans cette colonne"));
+        applis.forEach(autre => {
+          const choix = el("button", "");
+          choix.type = "button";
+          choix.setAttribute("aria-pressed", String(autre === cle));
+          choix.append(imageAppli(autre, 28), el("span", "", nomDeLAppli(autre)));
+          choix.addEventListener("click", () => choisirColonne(rang, autre, applis));
+          pop.append(choix);
+        });
+      });
+    });
+    th.append(bouton);
+    return th;
+  }
+
+  // Où en est l'élève, en un coup d'œil : le mot (sa ceinture, son monde, ses
+  // tables), le compte, et une barre quand il y a un total.
+  function celluleColonne(cle, rang, eleve) {
+    const td = el("td", `lc-col-${rang + 1}`);
+    const mesure = ouEnEst(cle, eleve);
+    if (!mesure) { td.append(el("span", "lc-rien", "pas commencé")); return td; }
+    const {fait, total} = mesure;
+    let mot = `${fait} ${mesure.unite}`;
+    let compte = total ? `sur ${total}` : "";
+    let ceinture = "";
+    if (cle === "defi-tables" || cle === "splat") mot = `${fait} ${fait > 1 ? mesure.unite : mesure.unite.slice(0, -1)}`;
+    else if (cle === "defi-calcul" && CALCUL_CORE && eleve.lu.ceintures) {
+      const porte = CALCUL_CORE.CEINTURES[ceinturePortee(eleve.lu.ceintures)];
+      if (porte) { ceinture = porte.court; compte = `${fait}\u00a0★`; }
+    } else if (cle === "defi-conversions") {
+      const gagnee = (eleve.lu.ceintures || []).filter(c => c.gagnee).pop();
+      ceinture = gagnee ? gagnee.nom : "blanche";
+      compte = `${fait}\u00a0★`;
+    } else if (cle === "soley") {
+      const monde = eleve.lu.dernierReussi && eleve.lu.dernierReussi.nomMonde;
+      if (typeof monde === "string" && monde) { mot = monde; compte = `${fait} / ${total}`; }
+    }
+    const haut = el("span", ceinture ? "lc-ou ceinture" : "lc-ou");
+    if (ceinture) {
+      mot = ceinture.charAt(0).toUpperCase() + ceinture.slice(1);
+      const image = ceinture.toLowerCase().split(",")[0].trim();
+      if (CEINTURES_IMAGES.includes(image)) haut.append(imageMenu(`ceinture-${image}`));
+    }
+    haut.append(el("b", "", mot));
+    if (compte) haut.append(el("small", "", compte));
+    td.append(haut);
+    td.title = `${nomDeLAppli(cle)} : ${ceinture ? `ceinture ${ceinture}, ` : cle === "soley" && mot !== `${fait} niveaux` ? `${mot}, ` : ""}${fait} ${mesure.unite}${total ? ` sur ${total}` : ""}`;
+    if (total) {
+      const jauge = el("span", "lc-large");
+      const plein = el("i", "");
+      plein.style.width = `${Math.round(Math.max(0, Math.min(1, fait / total)) * 100)}%`;
+      plein.style.background = cle === "soley" ? "#7a4fd0" : COULEURS_APPLIS[cle];
+      jauge.append(plein);
+      td.append(jauge);
+    }
+    return td;
+  }
+
+  // « aujourd'hui », « hier », « il y a 9 jours » (rouge à partir d'une
+  // semaine, le seuil des absents), « jamais ».
+  function quandClasse(bilan, aujourdhui, classeEnPlus) {
+    const zone = el("span", `lc-quand${classeEnPlus ? ` ${classeEnPlus}` : ""}`);
+    if (!bilan) { zone.textContent = "—"; return zone; }
+    if (!bilan.dernier) {
+      zone.textContent = bilan.recu ? "rien de fini" : "jamais";
+      zone.classList.add("loin");
+      return zone;
+    }
+    const n = joursEntre(bilan.dernier, aujourdhui);
+    zone.textContent = n <= 0 ? "aujourd’hui" : n === 1 ? "hier" : `il y a ${n} jours`;
+    if (n <= 1) zone.classList.add("frais");
+    else if (n >= JOURS_ABSENT) zone.classList.add("loin");
+    zone.title = jourCourtCalcul(bilan.dernier);
+    return zone;
+  }
+
   function dessinerTableauClasse(liste, bilans, applis, aujourdhui, enLecture, semaine) {
     // La semaine regardée (‹ ›) : sans elle, la semaine en cours.
     const vue7 = semaine || {lundi: lundiDuJour(aujourdhui), decalage: 0, bilans, avant: false};
     const tete = $("lc-entete");
     tete.textContent = "";
-    const titre = (texte, tri, large) => {
+    const colonnes = colonnesDeLaVue(applis);
+    const titre = (texte, tri, classeTitre) => {
       const th = document.createElement("th");
-      if (large) th.className = "large";
+      if (classeTitre) th.className = classeTitre;
       if (tri) {
         const bouton = el("button", "", texte);
         bouton.type = "button";
@@ -13170,11 +13390,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       } else th.textContent = texte;
       tete.append(th);
     };
-    titre("Élève", "prenom");
-    tete.append(titreSemaineClasse(vue7, enLecture));
-    titre("4 dernières semaines", "semaines", true);
-    applis.forEach(cle => titre(nomDeLAppli(cle), "", true));
-    titre("Dernière fois", "dernier", true);
+    titre("Élève", "prenom", "lc-th-nom");
+    titre("Dernière fois", "dernier", "lc-th-date large");
+    const thSemaine = titreSemaineClasse(vue7, enLecture);
+    thSemaine.classList.add("large");
+    tete.append(thSemaine);
+    colonnes.forEach((cle, rang) => tete.append(titreColonne(cle, rang, applis)));
     tete.append(el("th", "fin", ""));
     const corps = $("lc-corps");
     corps.textContent = "";
@@ -13183,7 +13404,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const valeur = eleve => {
         const b = bilans.get(eleve.id);
         if (!b) return -1;
-        if (triClasse.colonne === "semaines") return b.semaines.reduce((s, x) => s + x.jours, 0) * 10 + b.semaines[3].jours;
         return b.dernier ? Date.parse(`${b.dernier}T12:00:00Z`) : -1;
       };
       lignes = lignes.slice().sort((p, q) => (valeur(p) - valeur(q)) * triClasse.sens);
@@ -13198,26 +13418,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const cNom = el("td", "nom", nomAffiche(eleve) || "sans prénom");
       const cSemaine = document.createElement("td");
       cSemaine.append(celluleSemaineClasse(vue7.bilans.get(eleve.id), aujourdhui, vue7.lundi));
-      const cQuatre = document.createElement("td");
-      cQuatre.append(celluleQuatreSemaines(b));
-      large(cQuatre);
-      ligne.append(cNom, cSemaine, cQuatre);
-      applis.forEach(cle => {
-        const td = document.createElement("td");
-        td.append(barreAppli(cle, ouEnEst(cle, eleveDe(cle, eleve.id))));
-        large(td);
-        ligne.append(td);
-      });
-      const cDate = el("td", "", b && b.dernier ? jourCourtCalcul(b.dernier) : (b && !b.recu ? "jamais" : "—"));
-      if (!b || !b.dernier) cDate.classList.add("sans");
+      large(cSemaine);
+      const cDate = document.createElement("td");
+      cDate.append(quandClasse(b, aujourdhui));
       large(cDate);
-      ligne.append(cDate);
+      ligne.append(cNom, cDate, cSemaine);
+      colonnes.forEach((cle, rang) => ligne.append(enLecture ? el("td", `lc-col-${rang + 1}`) : celluleColonne(cle, rang, eleveDe(cle, eleve.id))));
       // La fin de ligne commune (flèche, ligne entière qui ouvre) ; sans
       // « Revenir à… » ici : c'est un geste d'une appli, dans son onglet.
       finirLigne(ligne, {id: eleve.id, prenom: eleve.prenom, initiale: eleve.initiale}, cNom);
       ligne.querySelector("td.geste").remove();
+      // Au téléphone, « Dernière fois » passe sous le prénom.
+      cNom.append(quandClasse(b, aujourdhui, "sous-nom"));
       corps.append(ligne);
     });
+    // Après un choix de colonne : le clavier reste sur son titre.
+    if (focusColonne !== null) {
+      const bouton = $(`lc-colonne-${focusColonne}`);
+      focusColonne = null;
+      if (bouton) bouton.focus({preventScroll: true});
+    }
     // Après ‹ ou › : le doigt (le clavier) reste sur la flèche touchée — ou
     // sur l'autre, quand celle-ci vient de se griser au bout.
     if (focusSemaine) {
@@ -13815,6 +14035,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!pop) return;
     pop.hidden = true;
     pop.textContent = "";
+    pop.className = "pop-eleves";
     if (ancrePopEleves) ancrePopEleves.setAttribute("aria-expanded", "false");
     ancrePopEleves = null;
   }
@@ -17650,6 +17871,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       await ouvrirClasse(classe.id);
       messager("message-appli",
         `Défi calcul repart de zéro pour ${nom || "l’élève"}. Son appareil prendra le parcours neuf à sa prochaine connexion ; «\u00a0Revenir à…\u00a0» le défait pendant 7\u00a0jours.`, "ok");
+    } catch (erreur) { surErreur(erreur, "message-appli"); }
+  }
+
+  // Solèy, de même (23/12/2026). Les niveaux que l'élève a inventés vivent
+  // dans une autre table : ils ne bougent pas.
+  async function recommencerSoley(eleve) {
+    const nom = nomAffiche(eleve);
+    const reponse = await demander(
+      `Recommencer Solèy à zéro pour ${nom || "l’élève"} ?`, null,
+      {oui: `Recommencer à zéro pour ${nom || "l’élève"}`, danger: true,
+       detail: "Ses niveaux réussis, ses soleils et ses points de cours repartent de zéro, sur tous ses appareils. Les niveaux inventés par l’élève restent. Pendant 7\u00a0jours, «\u00a0Revenir à…\u00a0» (dans le même menu «\u00a0⋯\u00a0») permet de faire marche arrière."});
+    if (!reponse) return;
+    try {
+      await api("eleves.recommencer", {eleve_id: eleve.id, appli: "soley"});
+      await ouvrirClasse(classe.id);
+      messager("message-appli",
+        `Solèy repart de zéro pour ${nom || "l’élève"}. Son appareil prendra la partie neuve à sa prochaine connexion ; «\u00a0Revenir à…\u00a0» le défait pendant 7\u00a0jours.`, "ok");
     } catch (erreur) { surErreur(erreur, "message-appli"); }
   }
 

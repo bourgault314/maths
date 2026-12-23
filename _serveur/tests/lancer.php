@@ -13751,6 +13751,26 @@ function seance_calcul(int $eleveId, array $jours, string $appli = 'defi-calcul'
         ->execute([$eleveId, $appli, json_encode(['version' => $appli === 'defi-calcul' ? 35 : 33, 'epoque' => 0, 'seances' => $jours]), gmdate('Y-m-d H:i:s')]);
 }
 
+verifier("soley — « Recommencer Solèy à zéro » (23/12/2026) : l'époque monte, l'appareil resté sur l'ancienne partie est refusé, « Revenir à… » la rend", function () use (&$jetonS1) {
+    vider_compteurs();
+    $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'zero-soley', 'applis' => ['soley']], ['jeton' => $jetonS1])['json']['id'];
+    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
+    $reference = json_decode(soley_reference(), true);
+    $epoque = $reference['epoque'] ?? 0;
+    egal(200, ecrire($eleve['code'], $reference, 0, 'soley')['code'], 'la partie de l’élève');
+    $geste = ['eleve_id' => $eleve['id'], 'appli' => 'soley'];
+    $r = appel('/api/prof.php', ['action' => 'eleves.recommencer'] + $geste, ['jeton' => $jetonS1]);
+    egal([200, 2], [$r['code'], $r['json']['revision'] ?? null], 'remis à zéro : ' . $r['texte']);
+    egal(['version' => 1, 'epoque' => $epoque + 1], lire($eleve['code'], 'soley')['json']['parcours'], 'la partie neuve');
+    egal(409, ecrire($eleve['code'], $reference, 1, 'soley')['code'], 'une page restée ouverte n’écrase pas la remise à zéro');
+    $r = appel('/api/prof.php', ['action' => 'eleves.restaurer', 'jour' => jour_local()] + $geste, ['jeton' => $jetonS1]);
+    egal(200, $r['code'], 'Revenir à… : ' . $r['texte']);
+    $rendu = lire($eleve['code'], 'soley')['json']['parcours'];
+    egal([$epoque + 2, count($reference['n'])], [$rendu['epoque'], count($rendu['n'])], 'l’ancienne partie revient, au-dessus de la neuve');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+    vider_compteurs();
+});
+
 function tuile_soley(string $code): ?array
 {
     foreach (identite($code)['json']['applis'] ?? [] as $tuile) if (($tuile['cle'] ?? '') === 'soley') return $tuile;

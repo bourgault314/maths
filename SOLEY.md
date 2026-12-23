@@ -1626,6 +1626,13 @@ n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i
 - **« À aider »** de La classe : comme Défi conversions (pas de `resumeSuivi`), la page lit
   « Bloque sur » : un « blocage » Solèy, et « Voir ce niveau ↗ » dans « À voir » de la fiche.
   Même règle que la colonne, sans limite de temps (comme Défi conversions).
+- **Remettre Solèy à zéro (23/12/2026)** : le professeur, élève par élève, dans l'onglet
+  Solèy de Ma classe (« ⋯ › Recommencer Solèy à zéro »), avec confirmation ; « Revenir à… »
+  le défait 7 jours. C'est `eleves.recommencer`, le mécanisme de Défi calcul : parcours vide,
+  époque + 1, donc l'ancienne partie ne revient d'aucun appareil. Un parcours vide d'une
+  époque montée ne compte plus comme « le serveur n'a rien » : la question « Ce téléphone a
+  déjà N niveaux » n'est pas reposée. Les niveaux inventés restent. L'élève ne peut pas le
+  faire lui-même depuis le jeu.
 - **`?classe` sur l'appareil du professeur** : aucun code d'élève (Ma classe est sur un autre
   domaine, lien `noopener`) : rien ne part au serveur de suivi, aucune clé `mathsgo-*`. Mais une
   victoire jouée s'écrit dans `soley-save-v5` DE L'APPAREIL, comme avant (question ouverte du
@@ -2780,6 +2787,10 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   visiteur). Petit téléphone simulé : 3,4 s → 2,2 s. Pastille sous un code : une grille, compteurs et sous-marin sur UNE ligne
   dès 320 px, un prénom long se coupe. Sous l'eau : plus de chiffres d'altitude, l'île et la mer ne sont pas à la même échelle.
   Au fond, trois étages qui ne se recouvrent jamais : sous-marin, baudroie qui traverse, coffre de La Buse.
+- 23/12/2026 (le sous-marin du haut déconnectait) : Gwenael visait le petit sous-marin et c'est « Se déconnecter » qui
+  partait. Sa zone de toucher invisible monte de 22 px au-dessus du mot : sur téléphone, elle couvrait 44 à 70 % du sous-marin.
+  `#hometotsub` est maintenant un bouton rond de 48 px (44 sous 380 px) HORS de la pastille, à droite, comme la flèche
+  à gauche. Règle : aucun bouton dans la pastille au-dessus de « Se déconnecter ».
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
