@@ -213,6 +213,22 @@ test("le tour déroulé reste dans le cadre, à tout moment", () => {
   }
 });
 
+// (Contrôle du 23/12 : le « ? » de l'horloge restait « ? » pendant la frappe.)
+test("horloge et droite : jamais plus d'un « ? », et il recopie ce que l'élève tape", () => {
+  let vus = 0;
+  Object.keys(ETOILES).forEach(cle => {
+    for (let graine = 1; graine <= 60; graine += 1) CORE.genererTentative(cle, {graine}).forEach(c => CORE.autresFaconsDe(c).forEach(facon => {
+      const svg = AIDES.dessinerImage(facon);
+      const points = (svg.match(/>\?</g) || []).length;
+      if (!points) return;
+      vus += 1;
+      assert.equal(points, 1, `${cle} ${net(c.texte)}`);
+      assert.match(svg, /class="dc-miroir"[^>]*data-case="seul"/, `${cle} ${net(c.texte)}`);
+    }));
+  });
+  assert.ok(vus > 100);
+});
+
 // Un élève ne doit jamais voir son travail refusé parce qu'il est trop lourd :
 // le plus gros parcours possible (chaque champ à sa plus grande largeur) garde
 // 10 000 octets et 400 clés de libres. Rouge ici : relever le plafond de

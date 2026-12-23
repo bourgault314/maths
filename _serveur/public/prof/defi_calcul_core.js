@@ -39656,8 +39656,9 @@
   // dessin est plus grand au téléphone.)
   const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: Object.freeze([])}));
   const AUTRES_FACONS = {
-    // (Lot « heures et durées » : l'horloge, puis la droite graduée.)
-    "H1": c => hdFacons(c),
+    // (Lot « heures et durées » : l'horloge, puis la droite graduée ;
+    // leur « ? » se remplit pendant la frappe.)
+    "H1": c => hdFacons(c).map(image => avecMiroirs(c, image)),
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
     // (Gwenaël, 23/12/2026 : le schéma en barres aussi, sauf quand la solution est négative.)
