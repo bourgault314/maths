@@ -2590,3 +2590,62 @@ dialog.dcp-tableau:focus { outline: none; }
 .pj-tout { min-height: 32px; font-size: .85rem; font-weight: 750; }
 .pj-ligne > b .pj-tout { min-height: 0; padding: 0 4px; border: 0; border-radius: 0; background: none; color: var(--blue); font-size: .85rem; font-weight: 750; }
 .pj-ligne > b .pj-tout::before { content: none; }
+
+/* Téléphone COUCHÉ (planche validée par Gwenaël le 23/12/2026) : le calcul et
+   son dessin à gauche, les touches et « Valider » à droite, tout dans la
+   hauteur de l'écran. Avant, « Valider » était 240 px sous le bas, pour toutes
+   les étoiles. Les tablettes sont plus hautes que 500 px, les ordinateurs
+   n'ont pas de doigt : rien n'y change. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body.challenge-playing .shell { width: 100%; max-width: none; margin: 0; padding: 0; }
+  body.challenge-playing .panel { min-height: 0; height: 100dvh; box-sizing: border-box; padding: 4px 12px 6px; border: 0; border-radius: 0; box-shadow: none; }
+  body.challenge-playing .topbar { display: none; }
+  body.challenge-playing #game-menu { display: inline-flex; }
+  body.challenge-playing #play .status { margin: 0; min-height: 40px; }
+  body.challenge-playing #play .progress-track { margin: 2px 0 4px; }
+  body.challenge-playing #question-card { position: relative; display: flex; flex-direction: column; margin: 0; padding: 4px 290px 4px 6px; min-height: 0; height: calc(100dvh - 60px); box-sizing: border-box; border: 0; overflow: visible; }
+  body.challenge-playing #question-card > .dc-aide { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  body.challenge-playing #question-card > .dc-aide:not([hidden]) { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; margin-top: 4px; }
+  body.challenge-playing #question-card > .dc-aide > * { flex: 0 0 auto; }
+  body.challenge-playing #question-card > .keypad, body.challenge-playing #question-card > .actions, body.challenge-playing #question-card > .dc-touches, body.challenge-playing #question-card > .dc-touches-sens { position: absolute; right: 0; width: 278px; max-width: none; margin: 0; box-sizing: border-box; }
+  body.challenge-playing #question-card > .actions { bottom: 0; }
+  body.challenge-playing #question-card > .keypad { bottom: 56px; gap: 4px; }
+  /* Les quatre rangées se partagent la hauteur (320 px sur le plus petit iPhone),
+     moins la ligne « − » et « , » quand elle est là. */
+  body.challenge-playing #question-card { --couche-haut: 110px; --couche-ligne: 0px; --couche-touche: clamp(30px, (100dvh - var(--couche-haut) - var(--couche-ligne) - 80px) / 4, 44px); }
+  body.challenge-playing #question-card:has(> .dc-touches:not([hidden]), > .dc-touches-sens:not([hidden])) { --couche-ligne: 42px; }
+  body.challenge-playing #question-card > .keypad > button { min-height: var(--couche-touche); height: var(--couche-touche); }
+  body.challenge-playing #question-card > .keypad { grid-template-rows: none; min-height: 0; padding: 4px; }
+  body.challenge-playing #question-card > :is(.dc-touches, .dc-touches-sens) button { min-height: 38px; height: 38px; }
+  body.challenge-playing #question-card > .dc-touches, body.challenge-playing #question-card > .dc-touches-sens { top: 0; }
+  body.challenge-playing #question-card > .dc-aide > svg { width: auto; max-width: 100%; height: auto; min-height: min(96px, 26dvh); max-height: 100%; margin: 0 auto; flex: 0 1 auto; }
+  /* Le geste (perles, glisse-nombres) : pas de touches, l'outil prend toute la
+     place à droite du calcul ; « Suivant » arrive sous le calcul. */
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) { --couche-gauche: 38%; display: block; padding: 4px 6px; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > :not(.dc-aide) { width: var(--couche-gauche); margin-left: 0; margin-right: 0; box-sizing: border-box; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > .dc-aide { position: absolute; inset: 4px 0 0 calc(var(--couche-gauche) + 14px); width: auto; margin: 0; }
+  body.challenge-playing #question-card:is(.aide-perles, .aide-glisse):not(.manip-entraine.est-finie) > .actions { left: 6px; right: auto; }
+  /* Le boulier garde toute la hauteur : sa consigne et sa droite passent sous
+     le calcul. */
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) > .dc-aide { inset: 4px 0 0 6px; pointer-events: none; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone { display: grid; grid-template-columns: var(--couche-gauche) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; width: 100%; height: 100%; padding-top: 0; box-sizing: border-box; pointer-events: auto; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > * { grid-column: 1; min-width: 0; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > .perles-scene { grid-column: 2; grid-row: 1 / -1; min-height: 0; max-height: none; height: 100%; }
+  body.challenge-playing #question-card.aide-perles:not(.manip-entraine.est-finie) .perles-zone > :first-child { margin-top: 66px; }
+  body.challenge-playing #question-card > .answer-feedback { min-height: 0; }
+  /* Un dessin sous le calcul : le calcul se serre pour lui laisser la place. */
+  body.challenge-playing #question-card:has(> .dc-aide:not([hidden]) > svg) > .expression { min-height: 0; padding-top: 2px; padding-bottom: 2px; font-size: min(1.9rem, 30px); }
+  /* La correction se pose toujours sur les touches, qui ne servent plus (comme
+     au téléphone debout) : le dessin garde sa place sous le calcul. */
+  body.challenge-playing #question-card.correction-sur-pave > .answer-feedback { position: absolute; top: 0; bottom: 56px; right: 0; width: 278px; margin: 0; z-index: 2; }
+  body.challenge-playing #question-card.correction-sur-pave > .answer-feedback > .dc-bulle.is-wrong { width: calc(100% - 24px); transform: none; }
+}
+/* Les plus petits (320 à 365 px de haut) : l'en-tête se serre pour garder des
+   touches d'au moins 30 px. */
+@media (orientation: landscape) and (max-height: 365px) and (pointer: coarse) {
+  body.challenge-playing .panel { padding-top: 2px; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #fil-seance { min-height: 34px; }
+  body.challenge-playing #play .status { min-height: 22px; }
+  body.challenge-playing #game-menu { min-height: 32px; height: 32px; }
+  body.challenge-playing #question-card { --couche-haut: 76px; }
+}
