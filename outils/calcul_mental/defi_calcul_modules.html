@@ -7605,6 +7605,14 @@
         montrerJap({nom: "cours", module: id, niveau: n}, "À retenir", zone, boutons, false);
         // (Une carte un peu trop haute ou trop large se serre, jusqu'aux
         // quatre cinquièmes ; au-delà, elle défile.)
+        // Un calcul trop long passe d'abord à la ligne, devant « = » ou après « , ».
+        zone.querySelectorAll(".dc-retenir-calcul").forEach(ligne => {
+          if (ligne.scrollWidth <= ligne.clientWidth + 1) return;
+          const noeuds = document.createTreeWalker(ligne, NodeFilter.SHOW_TEXT);
+          while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data
+            .replace(/[ \u202f]/g, "\u00a0").replace(/\u00a0(?==)/g, " ").replace(/([;,:])\u00a0/g, "$1 ");
+          ligne.style.whiteSpace = "normal";
+        });
         const deborde = () => $("jap").scrollHeight > $("jap").clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1;
         for (let z = 0.96; z > 0.78 && deborde(); z -= 0.04) zone.style.zoom = z.toFixed(2);
       }
