@@ -9256,7 +9256,7 @@
           // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
-          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";

@@ -10,8 +10,10 @@
 //   - le dessin de l'étoile est gardé quand il est bon ; `image` le remplace
 //     seulement pour les cartes montrées sur les planches (les équations
 //     résolues avec les flèches sur les côtés, le mur des fractions).
-// Les cartes du CP à la 6e ne changent pas, sauf F10-1 (planche 24) et
-// N1-1 (planche 29 du fil des aides).
+// Du CE1 à la 6e : F10-1 (planche 24), N1-1 (planche 29 du fil des aides) et,
+// depuis le lot « les cours » (planche validée par Gwenaël le 23/12/2026), les
+// cours trop longs, ceux qui n'avaient que des calculs, sans la règle, et le
+// mur des fractions de F6-3. Les autres gardent leur phrase et leur calcul.
 //
 // Ce fichier est la source des cartes qu'il nomme : la page l'écrit à la
 // place de `apprends.bilan` (qui reste dans defi_calcul_core.js pour les
@@ -80,7 +82,50 @@
   }
 
   const CARTES = {
-    // ------------------------------------------------------------- la 6e
+    // ------------------------------------------------- du CE1 à la 6e
+    // Lot « les cours » (23/12/2026). Une phrase de règle, le dessin gardé,
+    // les calculs en dessous.
+    "F8-2": {phrase: "J’écris 1 en tiers, puis je soustrais.", lignes: ["1 = 3/3", "1 − 2/3 = 3/3 − 2/3 = 1/3"]},
+    "M4-7": {phrase: "Je peux changer l’ordre des facteurs.", lignes: ["8 × 7 = 7 × 8 = 56", "9 × 6 = 6 × 9 = 54"]},
+    "M5-1": {phrase: "Ces produits sont à connaître par cœur.", lignes: ["60 = 2 × 30 = 3 × 20 = 4 × 15", "60 = 5 × 12 = 6 × 10", "100 = 2 × 50 = 4 × 25 = 5 × 20"]},
+    "M5-2": {phrase: "100, c’est 4 fois 25.", lignes: ["100 = 4 × 25", "3 × 25 = 75"]},
+    "F1-4": {phrase: "Un centième s’écrit 0,01.", lignes: ["1/100 = 0,01", "7/100 = 0,07"]},
+    "F2-1": {phrase: "Un demi, c’est deux quarts.", lignes: ["1/4 + 1/4 = 2/4 = 1/2"]},
+    "F1-1": {phrase: "Un dixième s’écrit 0,1.", lignes: ["1/10 = 0,1", "3/10 = 0,3", "9/10 = 0,9"]},
+    "F9-2": {phrase: "J’écris 2/3 en sixièmes, puis j’ajoute.", lignes: ["2/3 = 4/6", "2/3 + 5/6 = 4/6 + 5/6 = 9/6"]},
+    "F8-3": {phrase: "J’écris 2 en quarts, puis je soustrais.", lignes: ["2 = 8/4", "2 − 1/4 = 8/4 − 1/4 = 7/4"]},
+    "F5-2": {phrase: "J’écris l’entier en tiers, puis j’ajoute.", lignes: ["2 = 6/3", "2 + 2/3 = 6/3 + 2/3 = 8/3"]},
+    "F5-1": {phrase: "15 cinquièmes font 3 unités ; il reste 2 cinquièmes.", lignes: ["15/5 = 3", "17/5 = 15/5 + 2/5 = 3 + 2/5"]},
+    "F2-2": {phrase: "J’écris le demi en quarts.", lignes: ["1/2 = 2/4", "1/2 + 1/4 = 2/4 + 1/4 = 3/4"]},
+    "F1-2": {phrase: "J’écris la fraction en centièmes.", lignes: ["3/4 = 75/100 = 0,75"]},
+    "F9-3": {phrase: "J’écris 4/7 en vingt-et-unièmes, puis je soustrais.", lignes: ["4/7 − 2/21 = 12/21 − 2/21 = 10/21"]},
+    "M12-2": {phrase: "Je décompose 91 en deux multiples de 7.", lignes: ["91 ÷ 7 = 70 ÷ 7 + 21 ÷ 7 = 10 + 3 = 13"]},
+    "D10-2": {phrase: "Dix dixièmes font 1 ; un dixième de dixième, c’est un centième.", lignes: ["10 × 0,1 = 1 et 10 × 1/10 = 1", "0,1 × 0,1 = 0,01"]},
+    "F1-3": {phrase: "J’écris la fraction en dixièmes.", lignes: ["1/5 = 2/10 = 0,2", "2/5 = 4/10 = 0,4"]},
+    "M12-3": {phrase: "Je décompose 264 en deux multiples de 6.", lignes: ["264 ÷ 6 = 240 ÷ 6 + 24 ÷ 6 = 40 + 4 = 44"]},
+    "P1-4": {phrase: "50 %, c’est 50 centièmes.", lignes: ["50 % = 50/100 = 1/2", "75 % = 75/100 = 3/4"]},
+    // (Le mur du livret, puis les flèches : les mêmes deux fractions.)
+    "F6-3": {
+      phrase: "Je divise le numérateur et le dénominateur par le même nombre.",
+      image: {
+        svg: murSvg({rangs: [
+          {parts: 3, colories: 2, couleur: "#e9d5ff", nom: "tiers"},
+          {parts: 12, colories: 8, couleur: "#99ffff", nom: "douzièmes"}
+        ], coupe: [2 / 3]}),
+        puis: {outil: "fois-fraction", op: "÷", k: 4, gauche: [8, 12], droite: [2, 3], cache: "dn", montre: true, trouve: false, haut: true, bas: true, trouveHaut: false, trouveBas: false}
+      },
+      lignes: [petit("La même longueur sur le mur : elles sont égales.")]
+    },
+    // (Les cours trop longs : la règle seule, un exemple par ligne.)
+    "P7-3": {phrase: "Je multiplie, ou je divise, les deux grandeurs par le même nombre.", lignes: ["4 m → 7 € ; 12 m → 21 € (× 3)", "8 kg → 14 € ; 4 kg → 7 € (÷ 2)", petit("Je n’ajoute jamais le même écart.")]},
+    "P7-4": {phrase: "Je passe par 1 : ce que vaut une unité.", lignes: ["12 L → 30 € ; 4 L → 10 € (÷ 3)", petit("Je peux aussi ajouter deux colonnes : 2 L → 6 € et 5 L → 15 €."), "7 L → 6 + 15 = 21 €"]},
+    "N2-1": {phrase: "Je cherche l’unité la plus proche.", lignes: ["19,7 ≈ 20", petit("Pile au milieu, je prends l’unité du dessus."), "7,5 ≈ 8"]},
+    "P7-1": {phrase: "Je multiplie, ou je divise, les deux lignes par le même nombre.", lignes: ["3 kg → 12 € ; 9 kg → 36 € (× 3)", petit("Je n’ajoute jamais le même écart.")]},
+    "M15-1": {phrase: "C’est le premier nombre écrit dans les deux listes de multiples.", lignes: [petit("Ce n’est pas toujours le produit : 6 × 8 = 48.")]},
+    "D14-3": {phrase: "Je regarde d’abord l’opération.", lignes: ["4,8 + 2,7 = 7,5", "0,6 × 9 = 54 dixièmes = 5,4", "3,25 × 10 = 32,5"]},
+    "F11-4": {phrase: "Je cherche ce que vaut une part, puis le tout.", lignes: ["2/5 de □ = 12 ; □ = 30", petit("12, c’est la partie. 25 %, c’est 1/4 : le tout, c’est 4 fois la part.")]},
+    "N2-2": {phrase: "Au dixième, je garde un chiffre après la virgule : le nombre le plus proche.", lignes: ["12,96 ≈ 13,0", petit("Pile au milieu, je prends le nombre du dessus."), petit("Au centième, je garde deux chiffres."), "2/3 = 0,666… ≈ 0,67"]},
+
     // (Planche 24 : le mur des fractions, l'addition et la soustraction.)
     "F10-1": {
       phrase: "Je cherche des fractions égales qui ont le même dénominateur.",
