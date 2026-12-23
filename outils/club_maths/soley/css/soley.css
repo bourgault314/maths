@@ -203,6 +203,12 @@
   /* des reflets qui glissent d'un pas (--dx, --dy) par cycle : la lave qui coule */
   .mt-glisse{animation-name:mt-glisse;}
   @keyframes mt-glisse{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
+  /* la lave chaude qui descend le chenal, puis s'étale dans l'éventail en refroidissant */
+  .mt-pulse,.mt-etale{opacity:0;}
+  .anim.mt-pulse{animation-name:mt-pulse;animation-timing-function:linear;}
+  @keyframes mt-pulse{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+  .anim.mt-etale{animation-name:mt-etale;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
+  @keyframes mt-etale{0%{opacity:0;transform:translate(0,0) scale(.8)}12%{opacity:.9}70%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(2.2)}}
   /* le volcan : la lave descend par paquets, la fontaine jaillit, les bombes retombent
      (les paquets et les bombes n'existent qu'en mouvement, comme les braises du plateau) */
   .mt-jet{opacity:0;animation-timing-function:linear;}

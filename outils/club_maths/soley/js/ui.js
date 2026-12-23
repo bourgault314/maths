@@ -634,8 +634,8 @@ function decorMontee(){
       `<path d="M326 999L333 1003.4L338 1005L344 1009L349 1011.4L356 1016" fill="none" stroke="#ff8a2a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
     /* le « rideau de feu » : la lave jaillit tout le long de la fissure, en gerbes inégales */
     const rideau=(k,e)=>{let d='M327 1000.4';
-      for(const [x,y,h] of [[331,1002.6,9],[335,1004.2,6],[339,1005.6,12],[343,1008.6,15],[347,1010.4,8],[351,1012.6,11],[355,1015.2,5]])
-        d+=`Q${x-1.6} ${n(y-h*e*.9)} ${x} ${n(y-h*e)}Q${x+1.6} ${n(y-h*e*.9)} ${x+2} ${n(y+1)}`;
+      for(const [x,y,h] of [[332,1003.2,7],[338,1005.4,10],[344,1009,13],[350,1012.2,8],[355,1015.2,4]])
+        d+=`C${x-3.4} ${n(y-h*e*.7)} ${x-1.4} ${n(y-h*e)} ${x} ${n(y-h*e)}C${x+1.4} ${n(y-h*e)} ${x+3.4} ${n(y-h*e*.7)} ${x+2.4} ${n(y+1)}`;
       return d+'L357 1016.4L326 1000Z';};
     A+=`<g${an('mt-jaillit',3,0)}><path d="${rideau(0,1)}" fill="url(#mt-magma)"/><path d="${rideau(1,.55)}" fill="#fff6c8"/></g>`;
     /* deux petits cônes de projections, sombres, la bouche rougeoyante */
@@ -678,23 +678,24 @@ function decorMontee(){
       s+=`<path d="${pl}" fill="#3b1f1c" opacity=".8" clip-path="url(#mt-lavec)"/>`;
       /* dans l'éventail, la croûte gagne : presque noire au front, fendue de lave vive */
       plusDefs+=`<linearGradient id="mt-croute" gradientUnits="userSpaceOnUse" x1="0" y1="1066" x2="0" y2="1106"><stop offset="0" stop-color="#2a1716" stop-opacity="0"/><stop offset=".55" stop-color="#2a1716" stop-opacity=".72"/><stop offset="1" stop-color="#2a1716" stop-opacity=".92"/></linearGradient>`;
-      let fentes='';
-      for(let k=0;k<26;k++){const y=1074+q()*34,t=(y-1064)/44,x=354+(q()-.5)*(10+t*84),l=3+q()*5,a=q()*2.4-1.2;
-        fentes+=`M${n(x)} ${n(y)}l${n(l*Math.cos(a))} ${n(l*Math.sin(a)*.5)}l${n(q()*3-1.5)} ${n(1.5+q()*2)}`;}
-      s+=`<g clip-path="url(#mt-nappe)"><rect x="300" y="1060" width="110" height="60" fill="url(#mt-croute)"/><path d="${fentes}" fill="none" stroke="#ff7a2a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></g>`;}
+      /* (23/12/2026, Gwenael : la coulée « à améliorer ») la croûte n'est plus faite de petits traits
+         (on aurait dit des bâtonnets) : ce sont des PLAQUES noires jointives, de plus en plus serrées
+         vers le front, séparées par des fentes de lave vive, comme sur les photos de coulées */
+      let croute='';
+      for(let y=1066;y<1112;y+=5.2)for(let x=304;x<408;x+=7){const t=(y-1064)/44;
+        if(q()>.4+.75*t)continue;
+        const cx=x+(q()-.5)*3+(Math.round((y-1066)/5.2)%2)*3.5,cy=y+(q()-.5)*1.6,r=2.8+q()*.8+t*.5;let d='';
+        for(let k=0;k<6;k++){const a=k*Math.PI/3+q()*.5,rr=r*(.8+q()*.35);d+=(k?'L':'M')+n(cx+Math.cos(a)*rr*1.3)+' '+n(cy+Math.sin(a)*rr*.75);}
+        croute+=d+'Z';}
+      s+=`<g clip-path="url(#mt-nappe)"><rect x="300" y="1060" width="110" height="60" fill="url(#mt-croute)" opacity=".6"/><path d="${croute}" fill="#2a1716" stroke="#3a1f1c" stroke-width=".5" opacity=".9"/></g>`;}
     /* le front : un bourrelet de croûte sombre, bordé de rouge vif */
     s+=`<path d="${front}" fill="none" stroke="#231619" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
     A+=`<path d="${front}" fill="none" stroke="#ff8a3d" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2.6)"${an('a-lueur',3.2,1)}/>`;
-    /* la lave qui COULE : des paquets clairs qui descendent le chenal puis l'éventail (chaque
-       reflet a des copies tous les pas (vx, vy) : en glissant d'un pas par cycle, la boucle ne
-       se voit pas) */
-    const flot=(pts,vx,vy,g,c='#ffeaa6')=>{const q=tirage(g),l=Math.hypot(vx,vy),ux=vx/l,uy=vy/l;let d='';
-      for(const p of pts){const o=(q()-.5)*1.2*p[2],x=p[0]-uy*o,y=p[1]+ux*o,L=2+q()*2.6;
-        for(let m=-3;m<=3;m++)d+=`M${n(x+m*vx)} ${n(y+m*vy)}l${n(ux*L)} ${n(uy*L)}`;}
-      return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>`;};
-    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co)}"/></clipPath>`;
-    A+=`<g clip-path="url(#mt-chenal)"><g${an('mt-glisse',3.2,0,';--dx:4px;--dy:20px')}>${flot(co.filter((_,i)=>i%3==0),4,20,71)}</g></g>`+
-      `<g clip-path="url(#mt-nappe)"><g${an('mt-glisse',3.6,0,';--dx:1px;--dy:13px')}>${flot([[350,1072,4],[358,1074,4],[344,1084,6],[356,1086,7],[368,1084,6],[334,1096,6],[350,1098,8],[366,1098,8],[380,1094,6]],1,13,74,'#ff9d3c')}</g></g>`;
+    /* la lave qui COULE : des bouffées de lumière (lave plus chaude) descendent le chenal puis
+       s'étalent dans l'éventail en s'éteignant (`mt-pulse`, transform + opacité seulement) */
+    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co)}"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
+    A+=`<g clip-path="url(#mt-chenal)">${[0,1.2,2.4].map(r=>`<ellipse cx="350" cy="1014" rx="4" ry="6" fill="url(#mt-pouls)"${an('mt-pulse',3.6,r,';--dx:4px;--dy:54px')}/>`).join('')}</g>`+
+      `<g clip-path="url(#mt-nappe)">${[[-22,30,0],[0,36,1.5],[20,30,3],[-8,26,4.5],[12,34,6]].map(([dx,dy,r])=>`<ellipse cx="354" cy="1068" rx="6" ry="4" fill="url(#mt-pouls)"${an('mt-etale',7.5,r,`;--dx:${dx}px;--dy:${dy}px`)}/>`).join('')}</g>`;
     /* --- sur le champ de lave : cordes, blocs, fissures rouges, cônes de scories, fougères --- */
     const libre=(x,y)=>Math.abs(x-sentier(y))>24&&!(x>306&&x<414&&y>1052);
     let cordes='',blocs='',fentes=['',''],fou='';
