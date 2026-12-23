@@ -7140,11 +7140,17 @@
     const yh = 30;
     const yb = 72;
     const H = o.geste === "paires" ? 196 : 178;
+    // (« On te montre » qui bouge : `film`, ce qui est déjà là à cette étape,
+    // à sa place du dessin fini. "depart", les jetons du début ; "demande",
+    // ceux à retirer, en tirets quand il en manque ; "ajoute" ; "paires" ;
+    // "retire" ; sans `film`, le dessin fini.)
+    const film = o.film || "";
+    if (film === "depart" || film === "demande" || film === "ajoute") legende = "";
     let s = `<svg class="dc-relatifs dc-jetons-relatifs${o.geste ? " dc-geste" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireJetonsRelatifs(o)}">`;
     // Les paires, entourées de pointillés.
     let debut = -1;
     colonnes.forEach((c, i) => {
-      const paire = !c.seul && (c.paire || (c.haut && c.bas));
+      const paire = !c.seul && (c.paire || (c.haut && c.bas)) && !["depart", "demande", "ajoute"].includes(film);
       if (paire && debut < 0) debut = i;
       if ((!paire || i === colonnes.length - 1) && debut >= 0) {
         const fin = paire ? i : i - 1;
@@ -7154,15 +7160,27 @@
     });
     // (Lot « gestes et questions » : un jeton à toucher porte `data-geste`,
     // avec un halo bleu en tirets ; une zone de toucher plus large que lui.)
-    const jeton = (x, y, j, plus) => {
+    // (Pour « On te montre » : le jeton nommé, la croix à part.)
+    const jetonDuFilm = (x, y, j, plus, c, nom) => {
+      const venu = o.soustraire ? !c.paire : c.seul ? nom[0] === "h" : plus === (o.a > 0);
+      if (!venu && film === "depart") return "";
+      const demande = film === "demande" && j.barre;
+      if (!venu && film === "demande") return demande ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${plus ? REL.vert : REL.rouge}" stroke-width="2.4" stroke-dasharray="4 4"/>` : "";
+      const croix = j.barre && !["depart", "demande", "paires"].includes(film);
+      const [rond, trait] = [jetonRelatif(x, y, plus, {barre: croix, r}), croix ? jetonRelatif(x, y, plus, {barre: true, r}).match(/<path[^>]*>/)[0] : ""];
+      return `<g data-piece="${nom}">${rond.replace(trait, "")}</g>${trait}`
+        + (demande ? `<circle cx="${x}" cy="${y}" r="${r + 4}" fill="none" stroke="#165bc1" stroke-width="2.5"/>` : "");
+    };
+    const jeton = (x, y, j, plus, c, nom) => {
+      if (o.film !== undefined) return jetonDuFilm(x, y, j, plus, c, nom);
       if (!j.cible) return jetonRelatif(x, y, plus, {barre: j.barre, r});
       return `<g class="dc-geste-cible" data-geste="${j.id}"><circle cx="${x}" cy="${y}" r="${r + 9}" fill="#fff" fill-opacity="0"/>`
         + `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="none" stroke="#165bc1" stroke-width="2.5" stroke-dasharray="4 3"/>${jetonRelatif(x, y, plus, {r})}</g>`;
     };
     colonnes.forEach((c, i) => {
       const x = x0 + i * dx;
-      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true);
-      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false);
+      if (c.haut) s += jeton(x, yh, c.haut, c.seul ? c.haut.signe : true, c, `h${i}`);
+      if (c.bas) s += jeton(x, yb, c.bas, c.seul ? c.bas.signe : false, c, `b${i}`);
     });
     if (legende) s += `<text x="${W / 2}" y="${yb + r + 28}" text-anchor="middle" font-size="16" font-weight="800" fill="${REL.gris}">${legende}</text>`;
     // Le geste « paires » : le bouton « Ajouter une paire + − », pas de
@@ -7176,7 +7194,7 @@
         + `<text x="${W / 2 - 26}" y="${by + 31}" text-anchor="middle" font-size="19" font-weight="800" fill="#0755b8">Ajouter une paire</text>`
         + jetonRelatif(W / 2 + 88, by + 24, true, {r: 11}) + jetonRelatif(W / 2 + 114, by + 24, false, {r: 11}) + "</g></svg>";
     }
-    if (o.geste === "retirer" || o.sansReste) return s + "</svg>";
+    if (o.geste === "retirer" || o.sansReste || film) return s + "</svg>";
     // Ce qui reste.
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);

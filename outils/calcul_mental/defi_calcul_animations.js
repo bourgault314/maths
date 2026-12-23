@@ -82,7 +82,54 @@
     ];
   }
 
+  // Les jetons + et − (les phrases : contrôlées sur 6 400 calculs, dans les
+  // tests).
+  const signe = n => (n < 0 ? "−" : "+");
+  const jetons = n => `${Math.abs(n)} ${Math.abs(n) > 1 ? "jetons" : "jeton"} ${signe(n)}`;
+  const desPaires = n => (n > 1 ? `${n} paires` : "1 paire");
+  const reste = n => (n ? `Il reste ${jetons(n)}.` : "Il ne reste rien.");
+  const pose = (image, film) => Object.freeze(Object.assign({}, image, {film}));
+  function ajouterJetons(image) {
+    const {a, b} = image;
+    const debut = [{image: pose(image, "depart"), phrase: `J’ai ${jetons(a)}.`, vus: 0}];
+    if (a * b > 0) return debut.concat({image: pose(image, ""), phrase: `J’ajoute ${jetons(b)}. Que des ${signe(a)} : je les compte tous ensemble.`, vus: 1});
+    return debut.concat(
+      {image: pose(image, "ajoute"), phrase: `J’ajoute ${jetons(b)}.`, vus: 0},
+      {image: pose(image, "paires"), phrase: `Un + et un − font 0. ${desPaires(Math.min(Math.abs(a), Math.abs(b)))} : ça fait 0.`, vus: 0},
+      {image: pose(image, ""), phrase: reste(a + b), vus: 1});
+  }
+  function retirerJetons(image) {
+    const {depart, retire, paires} = image;
+    const n = Math.abs(retire);
+    const dispo = n - paires;
+    const suffit = !paires ? "J’en ai assez." : dispo ? `J’en ai seulement ${dispo} : il en manque ${paires}.` : "Je n’en ai pas !";
+    return [
+      {image: pose(image, "depart"), phrase: `J’ai ${jetons(depart)}.`, vus: 0},
+      {image: pose(image, "demande"), phrase: `Je veux retirer ${jetons(retire)}. ${suffit}`, vus: 0},
+      ...(paires ? [{image: pose(image, "paires"), phrase: `J’ajoute ${desPaires(paires)}. Une paire vaut 0 : rien ne change.`, vus: 0}] : []),
+      {image: pose(image, "retire"), phrase: `${paires ? "Maintenant, je peux retirer" : "Je retire"} ${n > 1 ? `les ${jetons(retire)}` : `le jeton ${signe(retire)}`}.`, vus: 0},
+      {image: pose(image, ""), phrase: `${reste(depart - retire)} Donc − (${signe(retire)}${n}), c’est ${signe(-retire)} ${n}.`, vus: 1}
+    ];
+  }
+  // Un produit de deux facteurs, un quotient : les signes d'abord.
+  function lesSignes(image) {
+    const quotient = Boolean(image.quotient);
+    if (image.paquets || (quotient ? false : image.facteurs.length !== 2 || image.facteurs.includes(null))) return null;
+    const nombres = quotient ? [image.produit, image.facteurs.find(v => v !== null)] : image.facteurs;
+    const n = nombres.filter(v => v < 0).length;
+    if (!n) return null;
+    const mot = quotient ? "nombre" : "facteur";
+    const etat = signes => Object.freeze(Object.assign({}, image, {masque: true, signes}));
+    return [
+      {image: etat(0), phrase: "Je regarde d’abord les signes.", vus: 0},
+      {image: etat(1), phrase: `${n} ${n > 1 ? `${mot}s négatifs` : `${mot} négatif`}, c’est ${n % 2 ? "impair" : "pair"} : le ${quotient ? "quotient" : "produit"} est ${n % 2 ? "négatif" : "positif"}.`, vus: 0},
+      {image, phrase: `Je calcule sans les signes : ${image.distance} = ${String(image.grandeur).replace(".", ",")}.${n % 2 ? " Je mets le − devant." : ""}`, vus: 1}
+    ];
+  }
+
   function etapesDe(image) {
+    if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
+    if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
     if (!image || image.outil !== "litteral") return null;
     if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
     if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
@@ -119,7 +166,7 @@
       const p = doc.createElement("p");
       p.className = "jap-phrase";
       // Une phrase par ligne ; un calcul ne se coupe pas.
-      etape.phrase.match(/[^.]+\./g).forEach(phrase => {
+      etape.phrase.match(/[^.!]+[.!]/g).forEach(phrase => {
         const span = doc.createElement("span");
         ecrire(span, phrase.trim().replace(/ (?=[+−×=])/g, "\u00a0").replace(/([+−×=]) (?=[\d(−𝑥])/gu, "$1\u00a0"));
         p.append(span, " ");
@@ -134,9 +181,9 @@
     const animer = (e, images, options) => { mouvements.push(e.animate(images, Object.assign({duration: DUREE, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards"}, options))); };
     const places = g => new Map([...g.querySelectorAll("[data-piece]")].map(e => {
       const m = g.transform.baseVal.consolidate().matrix;
-      const r = e.querySelector("rect");
-      const v = n => Number(r.getAttribute(n));
-      return [e.dataset.piece, {e, x: v("x") + m.e, y: v("y") + m.f, l: v("width"), h: v("height"), dit: e.textContent + r.getAttribute("fill")}];
+      const r = e.querySelector("rect, circle");
+      const v = n => Number(r.getAttribute(r.localName === "circle" ? `c${n}` : n));
+      return [e.dataset.piece, {e, x: v("x") + m.e, y: v("y") + m.f, dit: e.textContent + r.getAttribute("fill")}];
     }));
     const forme = e => e.outerHTML;
 
