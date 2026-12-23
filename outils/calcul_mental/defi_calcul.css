@@ -2775,3 +2775,23 @@ body:has(#result:not([hidden]) .erreur-revue) .panel { min-height: 0; padding-bo
 @media (max-width: 620px) {
   .dc-retenir .dc-aide svg.dc-chaine { max-height: calc(43dvh * var(--retenir-z, 1)); }
 }
+
+/* Lot « Je tente jusqu'au bout » (23/12/2026). Pendant les calculs, le logo
+   s'en va (demande de Gwenaël ; l'élève à code ne l'avait déjà plus) : au
+   téléphone, sa barre aussi — la place va au calcul. Il reste sur la carte.
+   (Jamais la barre de l'élève à code : « C'est toujours toi ? » est dedans.) */
+body.challenge-playing .topbar > .brand { visibility: hidden; }
+@media (max-width: 620px) {
+  body.challenge-playing:not(.en-tete-cadre) .topbar,
+  body:not(.en-tete-cadre):has(#result:not([hidden]) .ck-note) .topbar { display: none; }
+  body.challenge-playing:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
+  /* « J'arrête » se lit aussi au téléphone. */
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.tente-allege #game-menu { width: auto; min-width: 44px; padding: 0 12px 0 8px; border-radius: 999px; }
+  body.en-tete-cadre.ligne-sous-titre.challenge-playing #play.tente-allege #game-menu .game-menu-label { display: inline; }
+  /* Jusqu'au bout, il peut y avoir plus de trois erreurs : l'étoile se fait
+     petite sur la note ; cinq erreurs, « J'apprends » et « Je retente » se
+     voient sans faire défiler. */
+  body:has(#result:not([hidden]) .ck-note) .panel { min-height: 0; padding-bottom: 12px; }
+  .ck-carteg.ck-note { gap: 4px; padding: 10px 14px 12px; }
+  .ck-note svg { width: 52px; height: 52px; }
+}
