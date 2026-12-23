@@ -213,9 +213,32 @@
   .mt-gerbe{opacity:0;}
   .anim.mt-gerbe{animation-name:mt-gerbe;transform-box:fill-box;transform-origin:50% 100%;}
   @keyframes mt-gerbe{0%,32%{opacity:0;transform:scale(.6)}40%,64%{opacity:1;transform:scale(1)}74%{opacity:.8;transform:scale(1.15)}86%,100%{opacity:0;transform:scale(1.3)}}
+  /* les scènes tirées au sort (`HASARD`, ui.js) : au repos, aucune animation, donc aucun calque.
+     Une scène ' cache' est invisible au repos ; animations coupées ou monde fermé, chacune montre
+     son dessin immobile (les grimpeurs dans la paroi) ou rien (opacité 0). */
+  .mdecor .evt:not(.joue) .anim{animation:none !important;}
+  @media (prefers-reduced-motion:no-preference){
+    html:not(.sans-anim) .mdecor .zone:not(.endormi) .evt.cache:not(.joue){visibility:hidden;}
+  }
+  /* sur téléphone, l'hélicoptère et le camion ne traversent que la largeur de l'écran */
+  @media (max-width:640px){ .mdecor .evt[data-dt] .anim.mt-roule{animation-name:mt-roule-tel;animation-duration:var(--dt) !important;} }
+  @keyframes mt-roule-tel{0%{transform:translateX(780px)}100%{transform:translateX(1345px)}}
+  .evt.suite .anim.mt-cordee{animation-delay:-16.9s,0s;}
+  .evt.suite .anim.mt-corde,.evt.suite .anim.mt-prise{animation-delay:0s;}
+  .mt-passe,.mt-bouffee,.mt-envol,.mt-allume,.mt-ferre{opacity:0;}
+  .anim.mt-passe{animation-name:mt-passe;animation-timing-function:linear;}
+  @keyframes mt-passe{0%{opacity:0;transform:translate(0,0)}5%{opacity:1}30%{transform:translate(156px,-14px)}60%{transform:translate(312px,-6px)}95%{opacity:1}100%{opacity:0;transform:translate(520px,-24px)}}
+  .anim.mt-bouffee{animation-name:mt-bouffee;transform-box:fill-box;transform-origin:50% 100%;}
+  @keyframes mt-bouffee{0%{opacity:0;transform:scaleY(.3)}10%{opacity:1;transform:scaleY(.8)}22%{transform:scaleY(1.05)}34%{transform:scaleY(.8)}48%{transform:scaleY(1)}62%{transform:scaleY(.7)}80%{opacity:1;transform:scaleY(.5)}100%{opacity:0;transform:scaleY(.3)}}
+  .anim.mt-envol{animation-name:mt-envol;animation-timing-function:ease-in;}
+  @keyframes mt-envol{0%{opacity:0;transform:translate(0,0)}6%{opacity:1}55%{transform:translate(110px,-66px);animation-timing-function:linear}90%{opacity:1}100%{opacity:0;transform:translate(262px,-128px)}}
+  .anim.mt-allume{animation-name:mt-allume;animation-iteration-count:1;}
+  @keyframes mt-allume{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
+  .anim.mt-ferre{animation-name:mt-ferre;transform-box:fill-box;transform-origin:50% 0;}
+  @keyframes mt-ferre{0%,8%{opacity:0;transform:translateY(3px)}14%{opacity:1;transform:translateY(0) rotate(12deg)}24%{transform:translateY(-6px) rotate(-14deg)}34%{transform:translateY(-10px) rotate(12deg)}44%{transform:translateY(-12px) rotate(-9deg)}54%{transform:translateY(-12px) rotate(6deg)}66%{opacity:1;transform:translateY(-12px) rotate(0)}80%{opacity:1;transform:translateY(-2px) rotate(10deg)}88%,100%{opacity:0;transform:translateY(4px)}}
   .mt-parapente{opacity:0;}
   .anim.mt-parapente{animation-name:mt-parapente;animation-timing-function:linear;}
-  @keyframes mt-parapente{0%{opacity:0;transform:translate(0,0) rotate(-3deg)}6%{opacity:1}25%{transform:translate(110px,6px) rotate(3deg)}50%{transform:translate(220px,4px) rotate(-3deg)}75%{transform:translate(330px,12px) rotate(3deg)}94%{opacity:1}100%{opacity:0;transform:translate(440px,14px) rotate(-2deg)}}
+  @keyframes mt-parapente{0%{opacity:0;transform:translate(0,0) rotate(-3deg)}6%{opacity:1}24%{transform:translate(110px,6px) rotate(3deg)}46%{transform:translate(210px,4px) rotate(-3deg)}68%{transform:translate(310px,14px) rotate(3deg)}84%{transform:translate(376px,34px) rotate(6deg)}100%{opacity:1;transform:translate(442px,98px) rotate(4deg)}}
   .mt-egoutte{opacity:0;}
   .anim.mt-egoutte{animation-name:mt-egoutte;animation-timing-function:ease-in;}
   @keyframes mt-egoutte{0%{opacity:0;transform:translateY(0)}12%{opacity:1;transform:translateY(0)}70%{opacity:.9;transform:translateY(12px)}72%,100%{opacity:0;transform:translateY(12px)}}

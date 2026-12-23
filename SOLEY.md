@@ -2606,4 +2606,13 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   (ui.js) est son axe, `mt-lacets` (soley.css) est CALCULÉ sur le même axe, le car rapetisse en
   montant. Champs de lentilles (`lentilles`), aucune case dedans. La lumière des spéléos et des
   touristes part de leur lampe (`faisceau`).
+- 23/12/2026 (carte, décors vivants) : Gwenael veut que tout ne bouge pas en même temps, avec de vrais
+  moments de calme, et que les gens du marché restent toujours là. Les ambiances (mer, lave, étals, pêcheur,
+  tortue) restent permanentes ; les autres animations sont des SCÈNES tirées au sort (`evt` dans `decorMontee`,
+  moteur `HASARD`, ui.js ; classes `.evt/.joue/.cache/.large`, soley.css) : une seule à la fois sur tout
+  l'écran, puis 15 à 50 s de calme, repos plus long pour les grimpeurs. Scènes nouvelles : paille-en-queue
+  devant le soleil, bouffée de lave, envol d'oiseaux en forêt, fenêtres de Cilaos, endormi qui change de
+  couleur, poisson du pêcheur. Le parapente finit derrière le volcan. Au repos, une scène ne coûte aucun
+  calque (téléphone : Mafate 90 → 47, marché 123 → 79). Une nouvelle scène = un `evt(nom, durée, dessin)`,
+  dessin invisible (opacité 0) hors animation, retards d'animation à 0.
 - (à compléter à chaque session)
