@@ -54,6 +54,8 @@ test("P2-1 : 75 %, une part puis trois parts ; 50, 25, 20 et 10 % ne changent pa
     assert.ok(texteDe(e.dessins[1]).includes(`75 % de ${N} = |?`), texteDe(e.dessins[1]));
   });
   calculs.filter(c => c.p2.a !== 75).forEach(c => assert.ok(!(etapesDe(c) && etapesDe(c).suite), c.texte));
+  // (« 1 % d'un nombre » : 100 parts ne porteraient pas leur nombre — sa barre de 100 cases reste.)
+  tirage("P2-2").forEach(c => assert.ok(!(etapesDe(c) && etapesDe(c).suite), c.texte));
 });
 
 test("les produits de relatifs : toucher, compter, le signe, calculer ; pas de numéro avant le compte", () => {
