@@ -92,7 +92,7 @@ champ `dec` qui les relie à leur point de cours (table `COURS` de levels.js).
   suns:[{x,y,dir,val:[n,d]?}],        // dir: 0=haut 1=droite 2=bas 3=gauche ; val par défaut [1,1]
   targets:[{x,y,need:[n,d],disp:"0,75"?}], // disp = écriture affichée (décimal, %, 2/4…)
   rocks:[[x,y],…], fruits:[[x,y],…],
-  gates:[{x,y,max:[n,d]}]?,           // passes étroites
+  gates:[{x,y,max:[n,d],sens:'v'?}]?, // passes étroites ; sans `sens` : de gauche à droite (ou l'inverse), 'v' : de haut en bas
   fixed:[[def,x,y],…]?,               // pièces scellées
   tools:[b(in,out), s2(in,o1,o2), s3(in,o1,o2,o3), mg(in1,in2,out), x2(in,out), x3(in,out)],
   sol:[[toolIndex,x,y],…] }           // solution de référence — OBLIGATOIRE
@@ -2538,4 +2538,12 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   6 → 4, « Bouquet de neuvièmes » 7 → 5. « Défi du volcan » : la loupe ×3 sort de la boîte
   (1/4 × 3 = 3/4 évitait l'addition annoncée), minimum 9 → 7. Dépôt FTP : `prof/soley-parcours.js`
   et `VERSION`, avec le prochain lot de Défi calcul.
+- **23/12/2026 — une passe a un sens** (Gwenael : « Tu traverses les rochers, toi ? »). Le
+  moteur laissait passer un rayon vertical entre… les deux roches dessinées en haut et en bas.
+  Désormais une passe ne se traverse que dans son sens ; de travers, le rayon s'arrête sur la
+  roche. `sens:'v'` = traversée de haut en bas, roches à gauche et à droite, fraction empilée.
+  Dans les 12 niveaux à passes, aucune solution ne traversait les roches : plateaux, solutions
+  et minimums inchangés (« Le sommet » : vérifié sur sa seule solution de référence). Les deux
+  ateliers proposent le sens ; un lien d'élève d'avant le changement est redressé à la lecture
+  (`redresserPasses`) si sa solution en a besoin.
 - (à compléter à chaque session)

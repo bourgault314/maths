@@ -994,7 +994,9 @@ function simulate(){
         ex=cx+DX[bm.dir]*0.5;ey=cy+DY[bm.dir]*0.5;break;}
       const gt=(L.gates||[]).find(g=>g.x===nx&&g.y===ny);
       if(gt){
-        if(fle(bm.val,gt.max)){cx=nx;cy=ny;continue;}
+        /* une passe a un SENS (retour de Gwenael, 23/12/2026) : ses deux roches barrent
+           le rayon qui arrive de travers, quelle que soit sa valeur */
+        if((bm.dir%2===0)===(gt.sens==='v')&&fle(bm.val,gt.max)){cx=nx;cy=ny;continue;}
         ex=cx+DX[bm.dir]*0.5;ey=cy+DY[bm.dir]*0.5;break;
       }
       const ti=L.targets.findIndex(t=>t.x===nx&&t.y===ny);

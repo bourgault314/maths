@@ -1362,3 +1362,47 @@ test("essai « recherche » en forêt : le leurre ÷3 est dans la boîte, hors d
   }
 });
 
+
+/* Gwenael, 23/12/2026 : « Tu traverses les rochers, toi ? » — une passe ne se traverse
+   que dans le sens de son dessin. */
+test("une passe ne se traverse que dans son sens, jamais par ses roches", () => {
+  const context = createGameContext();
+  vm.runInContext(js.render.match(/const CS\s*=[^;]*;/)?.[0] ?? "", context);
+  vm.runInContext(js.render.slice(js.render.indexOf("function gateSVG(")).match(/^[\s\S]*?\n}\n/)[0], context);
+  const r = vm.runInContext(`(() => {
+    const joue = (dir, sens, val) => {
+      const g = { x: 2, y: 2, max: [1, 2] }; if (sens) g.sens = sens;
+      const L = { w: 'test', name: 't-passe', sub: '', cols: 5, rows: 5,
+        suns: [{ x: [2, 0, 2, 4][dir], y: [4, 2, 0, 2][dir], dir, val }],
+        targets: [{ x: [2, 4, 2, 0][dir], y: [0, 2, 4, 2][dir], need: val }],
+        rocks: [], fruits: [], gates: [g], tools: [], sol: [] };
+      LV.push(L); cur = LV.length - 1; state.placed = {};
+      const s = simulate(); LV.pop();
+      return [s.win, s.segs[0].x2, s.segs[0].y2].join(' ');
+    };
+    return {
+      couchee: [0, 1, 2, 3].map(d => joue(d, null, [1, 2])),
+      debout: [0, 1, 2, 3].map(d => joue(d, 'v', [1, 2])),
+      tropGros: [joue(1, null, [1, 1]), joue(2, 'v', [1, 1])],
+      dessins: [gateSVG({ x: 0, y: 0, max: [1, 4] }), gateSVG({ x: 0, y: 0, max: [1, 4], sens: 'v' })]
+    };
+  })()`, context);
+  assert.deepEqual([...r.couchee], ["false 2 2.5", "true 4 2", "false 2 1.5", "true 0 2"]);
+  assert.deepEqual([...r.debout], ["true 2 0", "false 1.5 2", "true 2 4", "false 2.5 2"]);
+  assert.deepEqual([...r.tropGros], ["false 1.5 2", "false 2 1.5"], "le sens ne dispense pas de la taille");
+  const roches = (svg) => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  const [[haut, bas], [gauche, droite]] = r.dessins.map(roches);
+  assert.ok(haut[1] + haut[3] < 50 && bas[1] > 50, "couchée : une roche en haut, une en bas");
+  assert.ok(gauche[0] + gauche[2] < 50 && droite[0] > 50, "debout : une roche à gauche, une à droite");
+});
+
+test("aucune solution du jeu ne traverse une passe par ses roches", () => {
+  const context = createGameContext();
+  const fautes = vm.runInContext(`(() => { const out = [];
+    LV.forEach((L, i) => { if (!L.gates) return;
+      ['sol', 'solMin', 'solB'].forEach(k => { if (!L[k]) return;
+        cur = i; state.placed = {}; L[k].forEach(([t, x, y]) => { state.placed[x + ',' + y] = { def: L.tools[t], ti: t }; });
+        if (!simulate().win) out.push(L.name + ' ' + k); }); });
+    return out; })()`, context);
+  assert.deepEqual([...fautes], []);
+});

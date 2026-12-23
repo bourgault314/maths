@@ -80,7 +80,7 @@ function niveauVide(){
 let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
-let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null;
+let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null, sensPasse = 'h';
 let meta = { titre: '', auteur: '', estimation: null, anonyme: false, nom: null, adj: null, dessin: 0 };
 /* ce que l'on écrit dans un lien ou un brouillon : titre CHOISI, prénom ou rien */
 function metaLien(difficulte, estimation){
@@ -216,6 +216,12 @@ function sensSoleil(x, y){
 }
 
 function memeFruit(a, c){ return a && c ? feq(a, c) : !a && !c; }
+/* la passe tenue en main : sa valeur et son sens (« h » est le sens par défaut, il ne s'écrit pas) */
+function passeA(x, y){
+  const g = { x: x, y: y, max: fraction.slice() };
+  if (sensPasse === 'v') g.sens = 'v';
+  return g;
+}
 function maisonA(x, y){
   const t = { x: x, y: y, need: fraction.slice() };
   if (porte !== null) t.porte = porte;
@@ -237,7 +243,7 @@ function toucherCase(x, y){
       return change();
     }
     if (o.type === 'target' && outil === 'target'){ D.targets[o.i] = maisonA(x, y); return change(); }
-    if (o.type === 'gate' && outil === 'gate'){ D.gates[o.i].max = fraction.slice(); return change(); }
+    if (o.type === 'gate' && outil === 'gate'){ D.gates[o.i] = passeA(x, y); return change(); }
     if (o.type === 'fruit' && outil === 'fruit' && !memeFruit(D.fruits[o.i][2], valeurFruit)){
       D.fruits[o.i] = fruitA(x, y);   /* autre valeur choisie : on change, on n'enlève pas */
       return change();
@@ -261,7 +267,7 @@ function toucherCase(x, y){
     D.fruits.push(fruitA(x, y));
   } else if (outil === 'gate'){
     if (D.gates.length >= B.passes) return alerte(['Six passes au plus.'], 'elerr');
-    D.gates.push({ x: x, y: y, max: fraction.slice() });
+    D.gates.push(passeA(x, y));
   }
   alerte([]);
   change();
@@ -368,7 +374,7 @@ function dessinerPaletteBrut(){
     if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, porte: porte === null ? undefined : porte }, null, '', 0, D.w));
     if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
     if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
-    if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction }));
+    if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, sens: sensPasse }));
     return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
   };
   $('elpalette').innerHTML = obj.map(function(t){
@@ -386,6 +392,10 @@ function dessinerPaletteBrut(){
       (outil === 'target' && COTES.length ? '<p class="elaide" style="margin-top:10px">Le rayon peut entrer par\u00a0:</p><div class="elchoix cotes">' +
         COTES.map(function(c){
           return '<button type="button" data-porte="' + (c[0] === null ? '' : c[0]) + '" aria-pressed="' + (c[0] === porte) + '">' + c[1] + '</button>';
+        }).join('') + '</div>' : '') +
+      (outil === 'gate' ? '<p class="elaide" style="margin-top:10px">Le rayon la traverse\u00a0:</p><div class="elchoix cotes">' +
+        [['h', '↔ de gauche à droite'], ['v', '↕ de haut en bas']].map(function(c){
+          return '<button type="button" data-sens="' + c[0] + '" aria-pressed="' + (c[0] === sensPasse) + '">' + c[1] + '</button>';
         }).join('') + '</div>' : '');
   } else if (outil === 'sun'){
     r.hidden = false;
@@ -836,6 +846,7 @@ function dessinerMesNiveaux(){
 /* ===================== Le niveau d'un camarade (#n=…) ===================== */
 function ouvrirPartage(code){
   const r = code === null ? { ok: false, raison: LIEN_ABIME } : PN.decoder(code);
+  if (r.ok) PN.redresserPasses(r.niveau, simuler);
   let pb = r.ok ? PN.digne(r.niveau, simuler) : [r.raison];
   /* PN.digne parle à l'AUTEUR (« rejoue ton niveau ») ; ici c'est un camarade
      qui reçoit le lien : on lui dit les faits, le conseil vient dessous (C3) */
@@ -920,6 +931,8 @@ $('elreglage').addEventListener('click', function(ev){
   const bf = ev.target.closest('button[data-frac]'), bs = ev.target.closest('button[data-soleil]'),
     bt = ev.target.closest('button[data-fruit]'),
     bp = ev.target.closest('button[data-porte]');
+  const bg = ev.target.closest('button[data-sens]');
+  if (bg){ sensPasse = bg.dataset.sens; dessinerPalette(); return; }
   if (bp){ porte = bp.dataset.porte === '' ? null : +bp.dataset.porte; dessinerPalette(); return; }
   if (bf) fraction = bf.dataset.frac.split('/').map(Number);
   if (bs) valeurSoleil = bs.dataset.soleil.split('/').map(Number);
@@ -1037,7 +1050,7 @@ $('elmes').addEventListener('click', function(ev){
   } else if (bt.dataset.mmodifier !== undefined){
     const r = PN.decoder(entree.code, true);
     if (!r.ok) return;
-    D = r.niveau; D.name = '§ mon niveau'; LV[SLOT] = D;
+    D = PN.redresserPasses(r.niveau, simuler); D.name = '§ mon niveau'; LV[SLOT] = D;
     const parts = PN.partiesDuTitre(r.titre);
     Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation, anonyme: !r.auteur && !r.ancien,
       dessin: r.dessin || 0, nom: parts ? parts[0] : null, adj: parts ? parts[1] : null });
@@ -1103,6 +1116,7 @@ if (memoire.brouillon){
     meta.estimation = g.estimation;
   }
   /* une solution relue ne vaut que si elle gagne encore pour de vrai */
+  PN.redresserPasses(D, simuler);
   if (D.sol.length){ const s = simuler(D, D.sol); if (!s || !s.win) D.sol = []; }
 }
 demarrer();
