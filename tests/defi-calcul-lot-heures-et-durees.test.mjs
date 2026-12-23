@@ -146,3 +146,69 @@ test("chaque dessin se dessine, avec et sans la réponse", () => {
     assert.doesNotMatch(svg, /NaN|undefined/, net(q.texte));
   })));
 });
+
+// L'horloge, puis la droite graduée (Gwenaël, 23/12/2026 : « avant
+// l'abstrait, passer par le concret », en plus des aides d'avant).
+const ANIMATIONS = require("../outils/calcul_mental/defi_calcul_animations.js");
+const lu = dessin => (dessin.match(/<text[^>]*>.*?<\/text>/g) || []).map(t => net(t.replace(/<[^>]+>/g, "")));
+const nomDe = image => TYPES.nomDeLAide("", CORE.outilDe(image), {image});
+const CONCRETES = ["H1-1", "H1-2", "H1-3", "H1-4", "H1-8"];
+
+test("l'aide d'avant reste, l'horloge vient en plus et passe la première", () => {
+  CLES.forEach(cle => TIRES[cle].forEach(q => {
+    const noms = [CORE.imageDe(q), ...CORE.autresFaconsDe(q)].map(nomDe);
+    assert.equal(new Set(noms).size, noms.length, `${q.texte} : ${noms}`);
+    if (!CONCRETES.includes(cle)) assert.equal(noms.length, 1, q.texte);
+    if (noms.includes("Horloge")) assert.equal([...noms].sort((a, b) => TYPES.rangDeLAide(a) - TYPES.rangDeLAide(b))[0], "Horloge");
+  }));
+  const aides = (cle, texte) => { const q = TIRES[cle].find(x => net(x.texte) === texte); return [CORE.imageDe(q), ...CORE.autresFaconsDe(q)].map(nomDe).sort().join(); };
+  assert.equal(aides("H1-1", "une demi-heure = □ min"), "Droite,Horloge");
+  assert.equal(aides("H1-1", "1 h = □ quarts d’heure"), "Barre,Droite,Horloge");
+  assert.equal(aides("H1-1", "1 jour = □ h"), "Droite");
+  assert.equal(aides("H1-2", "De 15 h 45 à 16 h 15 : □ min"), "Droite,Horloge");
+  assert.equal(aides("H1-3", "2 h 20 min = □ min"), "Barre,Horloge");
+  assert.equal(aides("H1-3", "3 h 20 min = □ min"), "Barre", "pas quatre horloges");
+  assert.equal(aides("H1-4", "De 15 h 40 à 16 h 05 : □ min"), "Axe,Horloge");
+  assert.equal(aides("H1-8", "0,25 h = □ min"), "Droites,Horloge");
+});
+
+test("l'horloge et la droite n'écrivent pas la réponse à trouver", () => {
+  CONCRETES.forEach(cle => TIRES[cle].forEach(q => CORE.autresFaconsDe(q).forEach(facon => {
+    const bloc = facon.blocs[0];
+    const cherche = bloc.graduee || (bloc.cadran && bloc.cadran.tour.some(([, t]) => t.some(m => m.cache !== undefined)));
+    const textes = lu(AIDES.dessinerImage(facon));
+    if (cherche) assert.ok(textes.some(t => /[?□]/.test(t)) || bloc.graduee && !JSON.stringify(facon.blocs).includes("cache"), `${q.texte} : ${textes}`);
+    if (cherche && !Array.isArray(q.reponse) && q.reponse > 12) assert.ok(!textes.includes(String(q.reponse)) && !textes.includes(`${q.reponse} min`), `${q.texte} : ${textes}`);
+  })));
+});
+
+test("« On te montre » : l'aiguille tourne, le tour se déroule, la réponse arrive à la fin", () => {
+  let vus = 0;
+  CONCRETES.forEach(cle => TIRES[cle].forEach(q => CORE.autresFaconsDe(q).forEach(facon => {
+    const etapes = ANIMATIONS.etapesDe(CORE.imageDeFacon(q, facon));
+    assert.ok(etapes && etapes.length >= 3, q.texte);
+    etapes.forEach((e, i) => {
+      assert.match(e.phrase, /^[A-ZÀ-Ý0-9].*\.$/u, e.phrase);
+      const dessin = AIDES.dessinerImage(e.image);
+      assert.ok(!/NaN|undefined/.test(dessin), `${q.texte}, étape ${i}`);
+      assert.equal(e.vus > 0, i === etapes.length - 1, `${q.texte} : la réponse seulement à la dernière étape`);
+    });
+    // La dernière phrase dit la réponse.
+    const fin = net(etapes[etapes.length - 1].phrase);
+    const attendus = [].concat(q.reponse).filter(r => r > 12);
+    if (cle !== "H1-8" && !/quarts|demi-heures/.test(q.texte)) attendus.forEach(r => assert.ok(fin.includes(String(r)), `${q.texte} : ${fin}`));
+    vus += 1;
+  })));
+  assert.ok(vus > 200, String(vus));
+});
+
+test("le tour déroulé reste dans le cadre, à tout moment", () => {
+  const q = TIRES["H1-4"].find(x => net(x.texte) === "De 15 h 40 à 16 h 05 : □ min");
+  const film = ANIMATIONS.etapesDe(CORE.autresFaconsDe(q)[0]);
+  for (let u = 0; u <= 1.0001; u += 0.05) {
+    const cadran = Object.assign({}, film[1].image.blocs[0].cadran, {u: Math.min(1, u)});
+    const dessin = AIDES.dessinerImage(Object.assign({}, film[1].image, {blocs: [{cadran}]}));
+    const [, , W, H] = /viewBox="([^"]+)"/.exec(dessin)[1].split(" ").map(Number);
+    [...dessin.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].forEach(([, x, y]) => assert.ok(x >= 0 && x <= W && y >= 0 && y <= H, `u = ${u} : ${x} ; ${y}`));
+  }
+});
