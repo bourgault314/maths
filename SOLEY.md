@@ -2625,6 +2625,9 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   randonneurs vers le Formica Leo, Pas de Bellecombe animé. SOLEILS : ULM au lieu du paille-en-queue.
   Les mouvements longs sont FABRIQUÉS par generer-films.py (bloc « films » de soley.css). Les deux scripts
   sont dans les fichiers du projet, soley-audit/retouches/decors-vivants/.
+  Retouche avant mise en ligne (Gwenael, 23/12) : la BANDE de la Voie lactée n'est pas dessinée (« une espèce de tache
+  grise, c'est pas joli ») ; restent les vraies étoiles et les constellations. Une bande plus belle est à lui montrer en
+  image avant de la remettre. Au Pas de Bellecombe, une barrière en bois DEVANT les visiteurs.
 - **23/12/2026 — refonte de la forêt** (tri de Gwenael). Inchangés : « Recoller les morceaux »,
   « Deux tiers », « Trois quarts », « Le tamis » ; « La clairière », facile, remonte au 3ᵉ rang. Refaits
   sous le même nom : « La passe étroite » (trois passes, dont une à 1/4 qui tente ; recoller deux fois

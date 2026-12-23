@@ -316,12 +316,10 @@ function decorMontee(){
     /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
     const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:[],etoiles:[]}:CIEL_AUSTRAL;
-    Z.voie.forEach((d,k)=>{c+=`<path d="${d}" fill="${['#8f86e0','#a79cf0','#b9adf5','#d9c8f4','#f6e2ee'][k]}" fill-rule="evenodd" opacity="${[.2,.2,.2,.26,.34][k]}"/>`;});
+    /* (la bande `Z.voie` n'est pas dessinée pour l'instant : Gwenael, 23/12, « une espèce de tache grise,
+       c'est pas joli » ; elle reviendra, plus belle, quand il l'aura validée) */
     Z.etoiles.forEach((d,k)=>{c+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[1.3,1.9,2.6,3.4,4.4][k]}" stroke-linecap="round" opacity="${[.5,.65,.8,.92,1][k]}"/>`;});
     for(let k=0;k<54;k++){const r=30+Math.sqrt(rnd())*440,a=rnd()*6.283;TW[k%3]+=`<circle cx="${n(r*Math.cos(a))}" cy="${n(r*Math.sin(a))}" r="${n(.9+rnd()*.8)}" fill="#fff6dc"/>`;}
-    /* les deux Nuages de Magellan, deux galaxies voisines qu'on ne voit guère qu'au sud de l'équateur */
-    plusDefs+=`<radialGradient id="mt-galaxie"><stop offset="0" stop-color="#eee9ff" stop-opacity=".6"/><stop offset=".5" stop-color="#d9d2ff" stop-opacity=".24"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></radialGradient>`;
-    for(const [ra,de,a,b,t] of [[5.39,-69.756,19,11,20],[.877,-72.8,11,7,-30]]){const [x,y]=voute(ra,de);c+=`<ellipse rx="${a}" ry="${b}" transform="translate(${n(x)} ${n(y)}) rotate(${t})" fill="url(#mt-galaxie)"/>`;}
     c+=figure(SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',-34,18);
     c+=figure(TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',2,24);
     /* à la place des quatre étoiles voisines du Centaure, rien (Gwenael, 18/12 : pas de croix, même au ciel) */
@@ -749,10 +747,14 @@ function decorMontee(){
       `<path d="M${X0} 1100L${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972L66 990L80 1030L96 1100Z" fill="#59424e"/><path d="M${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M-760 986v40M-690 982v46M-600 988v40M-530 980v48M-450 984v44M-380 982v46M-300 984v40M-210 980v42M-120 978v40M-30 976v38M40 974v30" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       /* clin d'œil (18/12/2026, relevé) : le Pas de Bellecombe, le belvédère au bord du rempart de
          l'Enclos, et ses promeneurs tout petits qui regardent le volcan */
-      `<path d="M8 968.6h30" stroke="#8a6a52" stroke-width="1.2"/><path d="M10 968.6v-3M22 968.2v-3M34 968.4v-3M10 966h24" fill="none" stroke="#8a6a52" stroke-width=".9"/>`+
+      
 /* (Gwenael, 23/12/2026 : « les touristes du Pas de Bellecombe, tu peux les faire bouger ») : l'une
          prend des photos, un enfant sautille, un visiteur va et vient le long de la barrière */
       [[13,'#e0483e','#f2c9a0','photo'],[18.500,'#ffffff','#8a5a3a',''],[25,'#ffd23a','#c98d5e','enfant'],[30,'#2f7fd0','#e9b58c','flane']].map(([x,c,p,g])=>`<g transform="translate(${x} 968.4) scale(${g==='enfant'?.42:.62})"><g${g==='flane'?an('mt-flane',16,3):g==='enfant'?an('mt-saute',14,0):''}><path d="M-1 0V-5M1 0V-5" stroke="#2f2a3a" stroke-width="1.700"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15" r="2.400" fill="${p}"/><path d="M-2.500-15.400a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>${g==='photo'?`<path d="M1.600-10.600L4.400-13.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><rect x="3.400" y="-15.600" width="3.200" height="2.400" rx=".4" fill="#22262c"/><circle cx="7.600" cy="-14.400" r="2.600" fill="#fff"${an('mt-flash',9,2)} opacity="0"/>`:''}</g></g>`).join('')+
+      /* (Gwenael, 23/12 : « il faut que tu mettes une barrière, devant eux ») la plateforme en bois et son
+         garde-corps, dessinés DEVANT les visiteurs : poteaux, main courante, deux lisses */
+      `<path d="M5 968.2H42V971H5Z" fill="#b98a5c" stroke="#3a1d12" stroke-width=".5"/><path d="M12 968.4v2.4M19 968.4v2.4M26 968.4v2.4M33 968.4v2.4" stroke="#7a5638" stroke-width=".4"/><path d="M9 971l-1 4M23 971v4M38 971l1 4" stroke="#7a5638" stroke-width="1.300"/>`+
+      `<path d="M6 965.600H41M6 967.200H41" stroke="#8a5f3a" stroke-width=".7"/><path d="M6.500 968.600V963.200M15 968.600V963.200M23.500 968.600V963.200M32 968.600V963.200M40.500 968.600V963.200" stroke="#6b452a" stroke-width="1.200"/><path d="M5.400 963.200H41.600" stroke="#d9a873" stroke-width="1.300" stroke-linecap="round"/>`+
       `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       '';
     /* --- Le sommet (refait le 18/12/2026, relevé de la carte) : la Fournaise n'est pas un cône
