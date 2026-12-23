@@ -31234,10 +31234,11 @@
     const {de, eleve} = pbPaquet(e.cle, 1);
     return {cle: e.cle, type: e.type, compteur: PB.apres(e.cle, e.n, de(e.type), eleve)};
   }
-  // L'exemple d'« On te montre » : la carte d'avant.
+  // L'exemple d'« On te montre » : une carte d'avant, qui se résout comme la
+  // prochaine.
   function exempleDeProbleme(cle, type) {
     const paquet = pbPaquet(cle, 1);
-    return pbCalcul(PB.carte(cle, type, paquet.de(type) - 1, paquet.eleve));
+    return pbCalcul(PB.exemple(cle, type, paquet.de(type), paquet.eleve));
   }
   // « Je tente » : huit problèmes, chaque type deux fois (trois types : trois,
   // trois et deux, à tour de rôle). Jamais deux du même type, ni deux mêmes

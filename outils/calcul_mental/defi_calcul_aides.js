@@ -9280,6 +9280,7 @@
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
         if (z.v) return t3sAccoladeDebout(x0 + z.v[0], y0 + z.v[1], y0 + z.v[2]);
+        if (z.c) return `<circle cx="${(x0 + z.c[0]).toFixed(1)}" cy="${(y0 + z.c[1]).toFixed(1)}" r="${z.c[2]}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"/>`;
         if (z.f) return t3sFleche(x0 + z.f[0], y0 + z.f[1], x0 + z.f[2], y0 + z.f[3]);
         if (z.e) return `<rect x="${(x0 + z.e[0]).toFixed(1)}" y="${(y0 + z.e[1]).toFixed(1)}" width="${z.e[2].toFixed(1)}" height="${z.e[3].toFixed(1)}" fill="#fff"/>`;
         if (z.p) return t3sPont(x0 + z.p[0], x0 + z.p[1], y0 + z.p[2], y0 + z.p[3]);

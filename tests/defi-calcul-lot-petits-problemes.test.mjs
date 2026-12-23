@@ -227,3 +227,58 @@ test("le « ? » du schéma : un seul par énoncé, et il écrit ce que l'élèv
     assert.ok(Math.abs(Number(nombre) - e.resultat) < 1e-9, `${e.court} : « ${vu} » pour ${e.resultat}`);
   })))));
 });
+
+// Relecture de Codex (23/12) : un schéma n'est pas toujours à l'échelle, mais
+// un petit nombre n'y est jamais plus long qu'un grand (4 kg plus longs que
+// 41 kg, 80 % sur 40 % de la barre).
+test("les longueurs des schémas : un petit nombre n'est jamais plus long qu'un grand", () => {
+  let mesurees = 0;
+  TOUS.forEach(({t, h, v, e}) => e.schemas.forEach((schema, k) => {
+    const aide = [].concat(h.versions[v].aide)[k];
+    schema.formes.forEach(f => (f.r || f.t || []).forEach(x => assert.ok(Number.isFinite(x), e.court)));
+    schema.longs.forEach(a => schema.longs.forEach(b => {
+      if (a.v < b.v - 1e-9) assert.ok(a.w <= b.w + .6, `${e.court}, ${aide.t} : ${a.v} (${a.w.toFixed()}) et ${b.v} (${b.w.toFixed()})`);
+      else if (Math.abs(a.v - b.v) < 1e-9) assert.ok(Math.abs(a.w - b.w) <= .6, `${e.court}, ${aide.t} : deux longueurs pour ${a.v}`);
+      mesurees += 1;
+    }));
+    // Tout ce qui se mesure est mesuré.
+    if (["parties", "comparer", "fois", "fraction", "pourcent", "barres"].includes(aide.t) || (aide.t === "parts" && !aide.boucle)) assert.ok(schema.longs.length > 0, `${e.court}, ${aide.t}`);
+    // Un pourcentage prend sa vraie part de la barre.
+    if (aide.t === "pourcent") {
+      const [prise, autre] = schema.formes.filter(f => f.r).map(f => f.r[2]);
+      const p = PB.resoudre(aide, Object.assign({}, Object.fromEntries(h.versions[v].nombres.split("").map((l, i) => [l, h.versions[v].tirages[e.j][i]])), {A: k ? PB.trouve(h.versions[v].aide[0], PB.resoudre(h.versions[v].aide[0], Object.fromEntries(h.versions[v].nombres.split("").map((l, i) => [l, h.versions[v].tirages[e.j][i]])))) : undefined})).k;
+      if (Number.isFinite(p) && p >= 5 && p <= 95) assert.ok(Math.abs(prise / (prise + autre) - p / 100) < .02, `${e.court} : ${p} % sur ${(100 * prise / (prise + autre)).toFixed()} % de la barre`);
+    }
+  }));
+  assert.ok(mesurees > 20000);
+});
+
+test("les corrections : chaque égalité est juste, les pourcentages aussi", () => {
+  const nombre = s => Number(s.replace(/[\s()]/g, "").replace("−", "-").replace(",", "."));
+  const N = "(\\(?−?\\d[\\d\\s]*(?:,\\d+)?\\)?)";
+  TOUS.forEach(({e}) => {
+    // « 16 × 5 = 80 % » est faux : un « % » ne suit qu'une fraction sur 100 ou « soit ».
+    assert.doesNotMatch(e.correction, /[+−×÷][^=]*= [\d,\s]+%/, `${e.court} : ${e.correction}`);
+    for (const m of e.correction.matchAll(new RegExp(`(\\d+)/(\\d+) = (\\d+)/100 = (\\d+)\\s%`, "g"))) {
+      assert.equal(Number(m[1]) * 100, Number(m[3]) * Number(m[2]), e.correction);
+      assert.equal(m[3], m[4], e.correction);
+    }
+    for (const m of e.correction.matchAll(new RegExp(`(?:^|puis )${N} ([+−×÷]) ${N} = ${N}(?=,\\s|\\.$|\\. | [^\\dh])`, "g"))) {
+      const [a, b, r] = [nombre(m[1]), nombre(m[3]), nombre(m[4])];
+      assert.ok(Math.abs({"+": a + b, "−": a - b, "×": a * b, "÷": a / b}[m[2]] - r) < 1e-6 || /\d h|min| s\b/.test(e.correction), `${e.court} : ${m[0]}`);
+    }
+  });
+});
+
+test("« On te montre » : l'exemple se résout comme le premier problème de la leçon, quand le type en a un", () => {
+  const ops = e => (PB.etoile(e.cle).types[e.type].histoires.find(h => h.n === e.n).versions[e.v].calcul.match(/[-+*/%]|sup|ent/g) || []).slice().sort().join("");
+  PB.cles.forEach(cle => PB.typesDe(cle).forEach((_, type) => {
+    for (let eleve = 1; eleve <= 12; eleve += 1) for (let c = 0; c < 16; c += 1) {
+      const [suite, montre] = [PB.carte(cle, type, c, eleve), PB.exemple(cle, type, c, eleve)];
+      const H = PB.combien(cle, type);
+      const possible = Array.from({length: H - 3}, (__, i) => PB.carte(cle, type, c - 1 - i, eleve)).some(e => ops(e) === ops(suite));
+      if (possible) assert.equal(ops(montre), ops(suite), `${cle}, type ${type + 1}`);
+      for (let i = 0; i < 3; i += 1) assert.notEqual(PB.carte(cle, type, c + i, eleve).n, montre.n, "pas l'histoire qui vient");
+    }
+  }));
+});
