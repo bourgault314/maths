@@ -2781,7 +2781,8 @@ test("modules lot 4 : les erreurs connues, reconnues avec leur phrase, sans la r
 });
 
 test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
-  const sans = o => textesSvg(AIDES.dessinerImage(o)).map(avecEspaces);
+  // (Le « ? » qui se remplit pendant la frappe est à part, dans un tspan.)
+  const sans = o => textesSvg(AIDES.dessinerImage(o).replace(/<\/?tspan[^>]*>/g, "")).map(avecEspaces);
   // M7 : 46 dix fois, « 46 × 10 = ? » en haut, la moitié « ? » dessous.
   const dix = sans({outil: "dix-fois", n: 46, p: 10, masque: true});
   assert.equal(dix.filter(t => t === "46").length, 10);

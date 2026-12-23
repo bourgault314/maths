@@ -1770,7 +1770,7 @@
       const ici = cherches.filter(m => m.cache === trouves);
       // (Rien ici : la question en cours est dans un dessin de la pile.)
       const unSeul = !dessin.unSeul && ici.every(m => vaut(m.vu, reponse)) && cherches.some(m => m.cache > trouves && !vaut(m.vu, reponse));
-      return trouves > dessin.trouves || unSeul ? Object.assign({}, dessin, {trouves}, unSeul ? {unSeul} : {}) : dessin;
+      return trouves > dessin.trouves || unSeul ? Object.assign({}, dessin, {trouves}, unSeul ? {unSeul: "ligne"} : {}) : dessin;
     }
     if (!dessin || dessin.outil !== "fractions-chaine" || !dessin.masque || dessin.fini || dessin.trouves) return dessin;
     const caches = (dessin.lignes || []).flat().filter(m => m && m.exp === "?" && m.expCache === 0 && m.expVu !== undefined);
@@ -2670,7 +2670,7 @@
 
   // Une étiquette arrondie (le « ? » cherché en bleu, le trouvé en vert).
   // « 18 + 82 = ? » : le résultat à part, pour qu'il se remplisse tout seul.
-  const resultatSeul = svg => svg.replace(/= ([^<]*)<\/text>/, "= <tspan>$1</tspan></text>");
+  const resultatSeul = svg => svg.replace(/= \?<\/text>/, "= <tspan>?</tspan></text>");
   function pastille(x, y, texte, etat = "", taille = 19) {
     const w = Math.max(40, texte.length * (taille * 0.6) + 18);
     const [fond, bord, encre, epais] = etat === "cherche" ? ["#fff", "#0755b8", "#0755b8", 3]
@@ -6387,7 +6387,9 @@
     const ligne = (yy, texte, couleur = FQ.encre) => `<text x="${tx}" y="${yy}" font-size="17" font-weight="800" fill="${couleur}">${texte}</text>`;
     const vu = (v, cache) => {
       const etat = chaineEtat(o, cache);
-      return `<tspan fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : v}</tspan>`;
+      return etat === "cherche" && o.seulPoint && cache === (o.trouves || 0)
+        ? `<tspan class="dc-miroir" data-case="seul" data-vide="?" fill="${chaineCouleur(etat)}">?</tspan>`
+        : `<tspan fill="${chaineCouleur(etat)}">${etat === "cherche" ? "?" : v}</tspan>`;
     };
     s += ligne(y0 + 22, `${q.a} bande${q.a > 1 ? "s" : ""} sur ${q.b}`);
     s += ligne(y0 + 48, `${q.c} rangée${q.c > 1 ? "s" : ""} sur ${q.d}`);
@@ -9501,7 +9503,11 @@
   const t3pAttend = (o, bloc) => {
     if (!o.unSeul || !o.masque || o.fini || !Number.isInteger(o.trouves)) return false;
     if (bloc.image) return Number.isInteger(bloc.cache) && bloc.cache > o.trouves;
-    return Boolean(bloc.ligne) && bloc.ligne.some(m => Number.isInteger(m.cache) && m.cache > o.trouves);
+    const porte = (b, ici) => Boolean(b.ligne) && b.ligne.some(m => Number.isInteger(m.cache) && (ici ? m.cache === o.trouves : m.cache > o.trouves));
+    // (Une ligne à deux « ? » : elle reste si c'est la seule qui porte celui
+    // de la question en cours ; l'autre attend, sans rien écrire.)
+    if (o.unSeul === "ligne" && porte(bloc, true) && !o.blocs.some(b => porte(b, true) && !porte(b, false))) return false;
+    return porte(bloc, false);
   };
   // Lot 9 « les quatre aides » (F11-4, planche Q5b) : une seule barre — le
   // tout coupé en d parts, les n parts connues en orange, l'accolade « le
@@ -9777,15 +9783,16 @@
     let y = 6;
     let s = "";
     blocs.forEach(b => { s += b.draw(W / 2, y); y += b.h; });
-    return `<svg class="dc-t3-pile" viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
+    return `<svg class="dc-t3-pile"${o.ligneEnCours ? ' data-ligne-en-cours=""' : ""} viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
   }
   function decrireT3Pile(o) {
     const lu = m => (chaineEtat(o, m.cache) === "cherche" ? " un nombre à trouver " : m.exp ? ` exposant ${m.vu !== undefined ? m.vu : m.t}` : m.vu !== undefined ? m.vu : m.t);
     const ligne = morceaux => morceaux.map(lu).join("");
     const bloc = b => {
+      // (Ce qui n'apparaît pas encore ne se lit pas non plus.)
+      if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";
       if (b.ligne) return ligne(b.ligne);
       if (b.image) return ((/aria-label="([^"]*)"/.exec(dessinerImageSeul(Object.assign({}, b.image, t3pEtatDe(o, b)))) || [])[1] || "");
-      if (b.apparait !== undefined && chaineEtat(o, b.apparait) === "cherche") return "";
       if (b.cote) return b.cote.map(bloc).filter(Boolean).join(" ; ");
       if (b.cotes) return `${ligne(b.cotes.gauche)} = ${ligne(b.cotes.droite)} : ${b.cotes.op} de chaque côté`;
       if (b.fleches) return b.fleches.lignes.map((l, i) => `${ligne(l.g)} ${l.s ? ligne(l.s) : b.fleches.signe || "="} ${ligne(l.d)}${b.fleches.ops && b.fleches.ops[i] && i + 1 < b.fleches.lignes.length ? (b.fleches.ops[i].note ? `, ${b.fleches.ops[i].note}` : `, puis ${b.fleches.ops[i].g} de chaque côté`) : ""}`).join(" ; ");
@@ -11255,7 +11262,9 @@
     image.miroirsDe.forEach(m => {
       // (Un « ? » connu par son numéro, `cache` ; sinon, le dessin tout
       // montré, `masque: false`.)
-      const montre = Number.isInteger(m.cache) ? Object.assign({}, sans, {connus: [...(image.connus || []), m.cache]}) : image.miroirsVu || Object.assign({}, sans, {masque: false});
+      const montre = Number.isInteger(m.cache) ? Object.assign({}, sans, {connus: [...(image.connus || []), m.cache]},
+        // (Une ligne qui n'apparaît qu'ensuite ne compte pas dans la comparaison.)
+        Array.isArray(image.blocs) && image.blocs.some(b => b.apparait === m.cache) ? {blocs: image.blocs.map(b => (b.apparait === m.cache ? Object.assign({}, b, {vide: true}) : b))} : {}) : image.miroirsVu || Object.assign({}, sans, {masque: false});
       const autre = [...dessinerImageSeul(montre).matchAll(FEUILLE)].map(f => f[3]);
       const vus = [];
       const paires = pointsDevenus(textes, autre);

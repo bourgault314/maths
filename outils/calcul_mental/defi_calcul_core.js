@@ -28815,11 +28815,13 @@
       const ecrit = t3bPoly([[a * a, `${X}²`], [2 * a * b, X], [b * b, ""]]);
       const texte = `${ecrit} = (${CASE}${X} ${CASE})²`;
       const blocs = [
-        bL([mT(`${t3bTerme(a * a, `${X}²`)} = (`), mC(f(a), 0), mT(`${X})² et ${f(b * b)} = `), mC(f(Math.abs(b)), 1), mT("²")], "bleu"),
-        bL([mT(`Je vérifie le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}`)], "vert"),
+        bL([mT(`${t3bTerme(a * a, `${X}²`)} = (`), mC(f(a), 0), mT(`${X})²`)], "bleu"),
+        bL([mT(`${f(b * b)} = `), mC(f(Math.abs(b)), 1), mT("²")], "bleu"),
+        // (Ces deux nombres-là ne s'écrivent qu'une fois trouvés.)
+        Object.freeze(Object.assign({}, bL([mT(`Je vérifie le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}`)], "vert"), {apparait: 1})),
         bL([`Le milieu est ${b < 0 ? "négatif" : "positif"} : le nombre de la parenthèse aussi.`], "controle")];
       const phrase = fr(`Regarde : ${t3bTerme(a * a, `${X}²`)} = (${t3bTerme(a, X)})² et ${f(b * b)} = ${Math.abs(b)}². Le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}, ${b < 0 ? "négatif" : "positif"}. Donc ${s2Plein(texte, [a, b])}.`);
-      return s2Calcul("L3", 1, forme, texte, [a, b], {a, b, image: t3bPile(blocs), phrase, etapes: [[`${t3bTerme(a * a, `${X}²`)} = (?${X})²`, a], [`${f(b * b)} = ?²`, Math.abs(b)], [`${t3bTerme(2 * a * b, X)} = 2 × ${t3bTerme(a, X)} × ?`, b]], casesCache: Object.freeze([0, 1]),
+      return s2Calcul("L3", 1, forme, texte, [a, b], {a, b, image: Object.freeze(Object.assign({}, t3bPile(blocs), {ligneEnCours: true})), phrase, etapes: [[`${t3bTerme(a * a, `${X}²`)} = (?${X})²`, a], [`${f(b * b)} = ?²`, Math.abs(b)], [`${t3bTerme(2 * a * b, X)} = 2 × ${t3bTerme(a, X)} × ?`, b]], casesCache: Object.freeze([0, 1]),
         consigne: `${t3bTerme(a * a, `${X}²`)} = (?${X})²`},
       {modele, oppose: -b, signeFaux: [a, -b], rare: 0},
       {noms: [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: `(${CASE}${X} ${CASE})²`, aussi: [[-a, -b]]});
