@@ -2811,9 +2811,9 @@ body.jap-jeu #play .status .game-menu-label { display: none; }
 body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hidden; }
 .jap-tete { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .jap-tete[hidden], .jap[hidden], #question-card[hidden] { display: none !important; }
-.jap-tete > b { outline: none; font: 900 1.05rem Inter, sans-serif; color: #12304f; }
+.jap-tete > b { outline: none; font: inherit; font-weight: 900; font-size: 1.05rem; color: #12304f; }
 .jap-onglets { background: #e6eef5; border-radius: 14px; padding: 3px; max-width: 620px; margin: 0 auto; }
-.jap-onglets button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 11px; padding: 0; background: none; font: 800 .92rem Inter, sans-serif; color: #40586d; white-space: nowrap; cursor: pointer; }
+.jap-onglets button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 11px; padding: 0; background: none; font: inherit; font-weight: 800; font-size: .92rem; color: #40586d; white-space: nowrap; cursor: pointer; }
 .jap-onglets.serre button { flex: 1 1 auto; padding: 0 3px; font-size: .82rem; }
 .jap-onglets button.ici { background: #fff; color: #0755b8; box-shadow: 0 1px 4px rgba(20, 60, 100, .22); }
 .jap-onglets button:disabled { opacity: .45; cursor: default; }
@@ -2825,22 +2825,22 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 
 .jap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0 auto; padding: 4px; overflow-y: auto; }
 .jap-bas { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-.jap-bas button { width: 100%; min-height: 54px; border-radius: 14px; font: 800 1.1rem Inter, sans-serif; cursor: pointer; }
+.jap-bas button { width: 100%; min-height: 54px; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
 .jap-bas .primary { background: #0755b8; color: #fff; border: 1.5px solid #0755b8; }
 .jap-bas .secondary { background: #fff; color: #0755b8; border: 1.5px solid #cfdee9; }
 .jap-types { display: flex; flex-direction: column; gap: 8px; }
-.jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: 800 1.2rem Inter, sans-serif; text-align: left; cursor: pointer; }
-.jap-type i { flex: none; width: 30px; font: 900 1.25rem Inter, sans-serif; color: #177245; }
+.jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.2rem; text-align: left; cursor: pointer; }
+.jap-type i { flex: none; width: 30px; font: inherit; font-weight: 900; font-size: 1.25rem; color: #177245; }
 .jap-type i.fleche { width: auto; margin-left: 10px; color: #8aa0b3; font-size: 1.5rem; }
 .jap-type span { flex: 1; }
-.jap-type em { font: 800 .95rem Inter, sans-serif; color: #a04a06; }
-.jap-effacer { align-self: center; min-height: 40px; padding: 0 12px; border: 0; background: none; font: 700 .85rem Inter, sans-serif; color: #5b7084; text-decoration: underline; cursor: pointer; }
+.jap-type em { font: inherit; font-weight: 800; font-size: .95rem; color: #a04a06; }
+.jap-effacer { align-self: center; min-height: 40px; padding: 0 12px; border: 0; background: none; font: inherit; font-weight: 700; font-size: .85rem; color: #5b7084; text-decoration: underline; cursor: pointer; }
 .jap-exemple { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 18px; }
 .jap-exemple p { margin: 0; text-align: center; }
-.jap-calcul { font: 900 2rem Inter, sans-serif; color: #12304f; }
+.jap-calcul { font: inherit; font-weight: 900; font-size: 2rem; color: #12304f; }
 .jap-exemple .dc-aide { display: block; width: 100%; }
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 34dvh; margin: 0 auto; }
-.jap-phrase { font: 800 1.15rem Inter, sans-serif; color: #177245; }
+.jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
 .jap-cours .dc-retenir { margin: 0; }
 @media (max-width: 620px) {
   body.jap-jeu:not(.en-tete-cadre) .topbar { display: none; }
