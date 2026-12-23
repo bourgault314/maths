@@ -1404,13 +1404,15 @@ const COURS={
  },
  pourcentages:{
   titre:"Les pourcentages",
-  scene:{echelle:{unites:1,lignes:[{cases:[[1,1]]},{cases:[{f:[1,2],txt:"50 %"},[1,2]],pales:1},{cases:[{f:[1,4],txt:"25 %"},[1,4],[1,4],[1,4]],pales:3}],
+  scene:{echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"100 %"}]},
+     {cases:[{f:[1,2],txt:"50 %"},{f:[1,2],txt:"50 %"}]},
+     {cases:[{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"},{f:[1,4],txt:"25 %"}]}],
    graduation:{pas:[1,4],etiquettes:{"0":"0 %","1/4":"25 %","1/2":"50 %","1":"100 %"}}},
-   alt:"En haut, le tout : le rayon entier ; dessous, 50 % peint, la moitié ; en bas, 25 % peint, le quart ; une droite graduée de 0 % à 100 %"},
+   alt:"En haut, le rayon entier : 100 % ; dessous, le même rayon en deux parts de 50 % ; en bas, en quatre parts de 25 % ; une droite graduée de 0 % à 100 %"},
   etapes:[
    {t:"Un pourcentage compte en centièmes : 1 % vaut un centième. Ici, 100 %, c'est le rayon entier.",eq:"100 % = 100/100 = 1"},
-   {t:"50 %, ce sont 50 centièmes du rayon : la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
-   {t:"25 %, ce sont 25 centièmes du rayon : le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
+   {t:"Partage le rayon en 2 parts égales : chacune fait 50 %. 50 centièmes du rayon, c'est la moitié du rayon.",eq:"50 % = 50/100 = 1/2"},
+   {t:"Partage-le en 4 parts égales : chacune fait 25 %. 25 centièmes du rayon, c'est le quart du rayon.",eq:"25 % = 25/100 = 1/4"}
   ],
   predire:{question:"Et 75 % ?",
    reponse:"Les trois quarts du rayon.",eq:"75 % = 75/100 = 3/4"},
@@ -1453,23 +1455,30 @@ const COURS={
   ],
   carte:{t:"Pour multiplier une part par un nombre entier, on multiplie le nombre du haut par cet entier et on garde le nombre du bas.",eq:"1/3 × 2 = 2/3"}
  },
- /* « Écritures décimales » (marché) : la 1re virgule. Les centièmes ne se dessinent
-    pas (100 cases de 2,5 px) : 1/4 = 25/100 vit seulement dans l'écriture.
-    Les multiplications sont écrites (×5, ×25) comme dans `equivalence`. */
+ /* « Écritures décimales » (marché) : la 1re virgule. REFAIT le 23/12/2026 : l'ancien
+    cours montrait 1/2 = 5/10 puis passait à 25/100 sans le montrer (Gwenael : « il n'a
+    rien à voir »). Deux droites graduées parallèles (sa demande), puis les centièmes par
+    la monnaie : 1 € partagé en 4, d'après son cours « Le porte-monnaie ». */
  decimales:{
   titre:"La même part, avec une virgule",
-  scene:{parts:[{f:[1,2],n:1},{f:[1,10],n:5}],
-   alt:"Deux bandes de même longueur : la première coupée en deux avec un demi peint, la deuxième coupée en dix avec cinq dixièmes peints — les deux longueurs peintes sont identiques"},
+  scene:{images:[
+   {droites:{reperes:[{f:[1,4],dec:"0,25"},{f:[1,2],dec:"0,5"}]},etapes:3,
+    alt:"Deux droites graduées de 0 à 1, l'une sous l'autre : les fractions en haut, les nombres à virgule en bas. Un demi est juste au-dessus de 0,5 ; un quart est juste au-dessus de 0,25, au milieu entre 0,2 et 0,3"},
+   {echelle:{unites:1,lignes:[{cases:[{f:[1,1],txt:"1 €"}]},
+     {cases:[{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"},{f:[1,4],txt:"25 c"}]},
+     {cases:[{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"},{f:[1,4],txt:"0,25 €"}]}]},etapes:2,
+    alt:"Une bande d'un euro ; dessous, la même longueur partagée en quatre parts égales de 25 centimes, soit 0,25 euro chacune"}
+  ]},
   etapes:[
-   {t:"Au marché, les parts s'écrivent avec une virgule. 0,5 se lit « cinq dixièmes » : 5 parts de rayon sur 10."},
-   {t:"Regarde la bande : cinq dixièmes de rayon peignent exactement le demi de rayon. On a multiplié le haut et le bas par 5.",mult:{de:"1/2",vers:"5/10",par:5}},
-   {t:"Cinq dixièmes, c'est ce qu'on écrit 0,5.",eq:"1/2 = 5/10 = 0,5"},
-   {t:"De même, en multipliant le haut et le bas par 25, un quart de rayon devient vingt-cinq centièmes de rayon.",mult:{de:"1/4",vers:"25/100",par:25}},
-   {t:"Vingt-cinq centièmes, c'est ce qu'on écrit 0,25.",eq:"1/4 = 25/100 = 0,25"}
+   {t:"En haut les fractions, en bas les nombres à virgule. Sur les deux droites, 1, c'est le rayon entier."},
+   {t:"Descends tout droit depuis 1/2 : tu tombes sur 0,5. C'est le même nombre. 0,5 se lit aussi « cinq dixièmes ».",eq:"1/2 = 5/10 = 0,5"},
+   {t:"1/4 tombe juste au milieu entre 0,2 et 0,3. Les dixièmes ne suffisent plus : il faut des centièmes."},
+   {t:"Les centièmes, tu les connais : au marché, 1 centime, c'est un centième d'euro. Partage 1 € en 4 parts égales : chaque part vaut 25 centimes.",eq:"1/4 € = 25/100 € = 0,25 €"},
+   {t:"Avec ton rayon, c'est pareil : un quart de rayon, c'est vingt-cinq centièmes de rayon."}
   ],
   predire:{question:"Et 3/4 de rayon, comment l'écrire avec une virgule ?",
-   reponse:"On multiplie le haut et le bas par 25 : 3/4 devient 75/100, qui s'écrit 0,75."},
-  carte:{t:"Une fraction de dénominateur 10, 100… s'écrit aussi avec une virgule.",eq:"1/2 = 5/10 = 0,5"}
+   reponse:"Pense à 3/4 d'euro : 3 fois 25 centimes, 75 centimes.",eq:"3/4 = 75/100 = 0,75"},
+  carte:{t:"Une fraction et un nombre à virgule peuvent être deux écritures du même nombre.",eq:"1/4 = 25/100 = 0,25"}
  },
  /* « L'addition du marché » : la 1re case « 100 % ». Le niveau force vraiment
     l'addition (sans lentille, sans ×2 ou sans ÷3 : aucune victoire). On part du
