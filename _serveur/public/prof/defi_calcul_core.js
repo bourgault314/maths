@@ -37472,12 +37472,32 @@
   // La dernière étape à deux cases : la première, déjà trouvée, y est écrite.
   const finAvecPremiere = calcul => Object.assign({}, calcul, {prerempli: formaterNombre(calcul.attendus[0])});
   const dessinsEnEtapes = (etapes, dessins, revele) => Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(dessins), revele});
+  // (24/12, page d'essai validée par Gwenaël) Réduire : l'élève range et
+  // annule lui-même les tuiles, avant les questions. Seulement quand il y en a
+  // peu : 9 par rangée, 4 paires à annuler (defi_calcul_tuiles.js).
+  const TUILES_A_TOUCHER = Object.freeze({rangee: 9, paires: 4});
+  function gesteTuiles(calcul) {
+    const image = fTuiles(calcul);
+    if (!image || image.sorte !== "tuiles") return null;
+    const compte = (x, neg) => image.termes.filter(t => t.x === x && Boolean(t.neg) === neg).reduce((somme, t) => somme + t.nombre, 0);
+    const [xs, uns] = [true, false].map(x => [compte(x, false), compte(x, true)]);
+    if (Math.max(...xs, ...uns) > TUILES_A_TOUCHER.rangee || Math.min(...xs) + Math.min(...uns) > TUILES_A_TOUCHER.paires) return null;
+    const reste = [[true, xs], [false, uns]].map(([x, [plus, moins]]) => Object.freeze({x, neg: moins > plus, nombre: Math.abs(plus - moins)})).filter(t => t.nombre);
+    return Object.freeze({total: 1, tuiles: image.termes, image, reste: Object.freeze(Object.assign({}, image, {termes: Object.freeze(reste)}))});
+  }
   // Les étapes d'une autre façon (« J'apprends ») : le dessin suit les
   // réponses. Le format de dessinAEtapes, ou null (un dessin sans étape).
   function etapesDeFacon(calcul, facon) {
     if (!calcul || !facon) return null;
     const fin = {texte: calcul.texte, reponse: calcul.reponse};
     const cle = `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`;
+    const geste = facon.outil === "litteral" && facon.masque && calcul.module === "L2" ? gesteTuiles(calcul) : null;
+    if (geste) {
+      const lignes = deuxCases(calcul) ? ecrisDuCalcul(cle, calcul) : null;
+      const suite = lignes && lignes.etapes.length === 2 ? [Object.assign({}, lignes.etapes[0]), finAvecPremiere(calcul)] : [fin];
+      const dessins = [geste.image, ...suite.map(() => geste.reste), geste.reste];
+      return Object.freeze(Object.assign({}, dessinsEnEtapes([{texte: calcul.texte, reponse: null, geste}, ...suite.map((e, i) => Object.assign({}, e, {question: fr(i ? "Compte aussi les 1 qui restent." : `Compte les tuiles ${suite.length > 1 ? `${X} ` : ""}qui restent.`)}))], dessins, fTuiles(calcul, true)), {enBas: true, gestes: true}));
+    }
     if (facon.outil === "litteral" && facon.masque && calcul.module === "L2" && deuxCases(calcul)) {
       const ecris = ecrisDuCalcul(cle, calcul);
       return ecris && ecris.etapes.length === 2
