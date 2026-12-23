@@ -13739,12 +13739,12 @@ verifier("soley-3 — Solèy s'enregistre et se relit par l'API ; la tuile, le b
 
 // Une séance de Défi calcul finie tel jour, écrite directement en base (la
 // liste `seances` est tout ce que Solèy en lit).
-function seance_calcul(int $eleveId, array $jours): void
+function seance_calcul(int $eleveId, array $jours, string $appli = 'defi-calcul'): void
 {
     $pdo = bd_test();
-    $pdo->prepare("DELETE FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([$eleveId]);
-    $pdo->prepare("INSERT INTO progressions (eleve_id, appli, donnees, maj_le, revision) VALUES (?, 'defi-calcul', ?, ?, 1)")
-        ->execute([$eleveId, json_encode(['version' => 33, 'epoque' => 0, 'seances' => $jours]), gmdate('Y-m-d H:i:s')]);
+    $pdo->prepare('DELETE FROM progressions WHERE eleve_id = ? AND appli = ?')->execute([$eleveId, $appli]);
+    $pdo->prepare('INSERT INTO progressions (eleve_id, appli, donnees, maj_le, revision) VALUES (?, ?, ?, ?, 1)')
+        ->execute([$eleveId, $appli, json_encode(['version' => 33, 'epoque' => 0, 'seances' => $jours]), gmdate('Y-m-d H:i:s')]);
 }
 
 function tuile_soley(string $code): ?array
@@ -13806,6 +13806,49 @@ verifier("soley-3 — « après une séance de Défi calcul » : fermé sans sé
     egal([200, 'entree'], [$x['code'], $x['json']['type'] ?? null], 'et son billet ouvre Solèy');
 });
 
+verifier("soley-travail — Défi tables, l'une ou l'autre, les deux : la règle sans base, et les choix déjà rangés inchangés", function () {
+    $j = '2026-12-23';
+    $fait = ['2026-12-22', $j];
+    $hier = ['2026-12-22'];
+    egal([0, 1, 2, 3, 4, 5, 6], [SOLEY_TOUJOURS, SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT, SOLEY_APRES_TABLES, SOLEY_APRES_UNE, SOLEY_APRES_DEUX], 'les valeurs rangées en base ne changent pas de sens');
+    egal(SOLEY_PHRASE_CALCUL, soley_fermeture_pour(SOLEY_APRES_CALCUL, $hier, $j, $fait), 'calcul demandé : les tables ne l’ouvrent pas');
+    egal(SOLEY_PHRASE_TABLES, soley_fermeture_pour(SOLEY_APRES_TABLES, $fait, $j, $hier), 'tables demandées : le calcul ne l’ouvre pas');
+    egal(null, soley_fermeture_pour(SOLEY_APRES_TABLES, null, $j, $fait));
+    egal(SOLEY_PHRASE_UNE, soley_fermeture_pour(SOLEY_APRES_UNE, $hier, $j, null), 'l’une ou l’autre : rien aujourd’hui');
+    egal(null, soley_fermeture_pour(SOLEY_APRES_UNE, $fait, $j, null));
+    egal(null, soley_fermeture_pour(SOLEY_APRES_UNE, null, $j, $fait));
+    egal(SOLEY_PHRASE_DEUX, soley_fermeture_pour(SOLEY_APRES_DEUX, null, $j, $hier));
+    egal(SOLEY_PHRASE_RESTE_TABLES, soley_fermeture_pour(SOLEY_APRES_DEUX, $fait, $j, $hier), 'il manque les tables');
+    egal(SOLEY_PHRASE_RESTE_CALCUL, soley_fermeture_pour(SOLEY_APRES_DEUX, null, $j, $fait), 'il manque le calcul');
+    egal(null, soley_fermeture_pour(SOLEY_APRES_DEUX, $fait, $j, $fait));
+    egal(SOLEY_PHRASE_DEUX, soley_fermeture_pour(SOLEY_APRES_DEUX, $j, $j, $j), 'des listes abîmées n’ouvrent rien');
+});
+
+verifier("soley-travail — sur le serveur : la séance de Défi tables du jour compte, tuile et écriture suivent", function () use (&$jetonS1, &$classeSoley) {
+    vider_compteurs();
+    [$sansSeance, $seanceHier, $seanceDuJour] = $classeSoley['eleves'];
+    $regler = fn(int $n) => appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $classeSoley['id'], 'reglages' => ['soley' => ['ouverture' => $n]]], ['jeton' => $jetonS1])['code'];
+    seance_calcul((int)$sansSeance['id'], [jour_reunion()], 'defi-tables');
+    seance_calcul((int)$seanceHier['id'], [jour_reunion_plus(-1)], 'defi-tables');
+    egal(200, $regler(SOLEY_APRES_TABLES));
+    egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code'])), 'tables aujourd’hui : ouvert');
+    egal(SOLEY_PHRASE_TABLES, tuile_soley($seanceHier['code'])['ferme'] ?? null);
+    egal(SOLEY_PHRASE_TABLES, tuile_soley($seanceDuJour['code'])['ferme'] ?? null, 'seulement le calcul : fermé');
+    egal(403, ecrire($seanceDuJour['code'], json_decode(soley_reference(), true), 0, 'soley')['code'], 'fermé : pas d’écriture');
+    egal(200, $regler(SOLEY_APRES_UNE));
+    egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code'])));
+    egal(false, array_key_exists('ferme', tuile_soley($seanceDuJour['code'])));
+    egal(SOLEY_PHRASE_UNE, tuile_soley($seanceHier['code'])['ferme'] ?? null);
+    egal(200, $regler(SOLEY_APRES_DEUX));
+    egal(SOLEY_PHRASE_RESTE_CALCUL, tuile_soley($sansSeance['code'])['ferme'] ?? null);
+    egal(SOLEY_PHRASE_RESTE_TABLES, tuile_soley($seanceDuJour['code'])['ferme'] ?? null);
+    seance_calcul((int)$sansSeance['id'], [jour_reunion()]);
+    egal(false, array_key_exists('ferme', tuile_soley($sansSeance['code'])), 'les deux finies : ouvert');
+    bd_test()->prepare("DELETE FROM progressions WHERE eleve_id = ? AND appli = 'defi-calcul'")->execute([$sansSeance['id']]);
+    bd_test()->prepare("DELETE FROM progressions WHERE eleve_id IN (?, ?) AND appli = 'defi-tables'")->execute([$sansSeance['id'], $seanceHier['id']]);
+    egal(200, $regler(SOLEY_APRES_CALCUL));
+});
+
 verifier("soley-3 — à la main : fermé même après une séance, puis ouvert pour tous ; « toujours » n'écrit rien", function () use (&$jetonS1, &$classeSoley) {
     vider_compteurs();
     [$sansSeance, , $seanceDuJour] = $classeSoley['eleves'];
@@ -13837,7 +13880,7 @@ verifier("soley-3 — un réglage d'ouverture malformé est refusé, rien n'est 
     vider_compteurs();
     $id = $classeSoley['id'];
     foreach ([
-        [['soley' => ['ouverture' => 4]], 'Valeur hors des choix.', 'un choix qui n’existe pas'],
+        [['soley' => ['ouverture' => 7]], 'Valeur hors des choix.', 'un choix qui n’existe pas'],
         [['soley' => ['ouverture' => -1]], 'Valeur hors des choix.', 'un nombre négatif'],
         [['soley' => ['ouverture' => '1']], 'Valeur hors des choix.', '« 1 » en texte'],
         [['soley' => ['ouverture' => 1.5]], 'Valeur hors des choix.', 'un nombre à virgule'],

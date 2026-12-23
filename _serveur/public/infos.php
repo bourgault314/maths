@@ -102,7 +102,7 @@ $versionCharte = is_file($charte) ? substr(md5_file($charte), 0, 10) : '0';
     <h2>Ce que Solèy garde</h2>
     <p>Dans Solèy, on garde pour chaque niveau : le jour où tu l’as ouvert, le jour où tu l’as réussi, ton meilleur nombre de fruits, ton plus petit nombre de pièces, le jour de ton dernier passage, les jours de jeu avant de le réussir (les dix premiers), et si tu as ouvert le coup de pouce. On garde aussi les points de cours que tu as vus (le jour de la première fois), chaque jour de jeu, avec le nombre de victoires et de nouveaux niveaux réussis, et le jour de ta dernière victoire.</p>
     <p>Rien d’autre : ni l’heure, ni le temps passé, ni la place de tes pièces, ni tes essais un par un, ni ce que tu écris. Pas de nom de famille non plus.</p>
-    <p>Ton professeur choisit quand Solèy s’ouvre : toujours, après ta séance de Défi calcul, ou quand il l’ouvre lui-même. Quand Solèy est fermé, ta tuile le dit, et rien n’est envoyé.</p>
+    <p>Ton professeur choisit quand Solèy s’ouvre : toujours, après ton travail dans Défi calcul ou Défi tables, ou quand il l’ouvre lui-même. Quand Solèy est fermé, ta tuile le dit, et rien n’est envoyé.</p>
   </section>
 
   <section class="carte">

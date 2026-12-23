@@ -480,6 +480,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Solèy (étape 3, 18/12/2026) : « Ouvert en ce moment », sous le choix
      « à la main », et l'avertissement d'une classe sans Défi calcul. */
   .regler .soley-maintenant { margin: 0 0 8px 28px; }
+  .regler .soley-travail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px 28px; font-weight: 700; }
+  .regler .soley-travail select { min-height: 44px; max-width: 100%; }
   .regler .aide.attention { color: #8a4b00; font-weight: 700; }
   /* Lot K2 : les six ceintures, l'une sous l'autre (planche K2-6). */
   .regler .choix-colonne { flex-direction: column; align-items: flex-start; }
@@ -5275,15 +5277,28 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // d'écriture). 0 « toujours ouvert » (le défaut : rien d'écrit) ; 1 « après
   // une séance de Défi calcul » (le jour où l'élève en a fini une, heure de
   // La Réunion) ; « à la main » : 2 fermé, 3 ouvert, jusqu'à ce que le
-  // professeur change.
-  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3;
+  // professeur change. Depuis le 23/12/2026, « après le travail » se précise
+  // dans une seule petite liste : Défi calcul (1, les classes déjà réglées
+  // n'ont pas bougé), Défi tables (4), l'un ou l'autre (5, proposé au départ),
+  // les deux (6).
+  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3, SOLEY_APRES_TABLES = 4, SOLEY_APRES_UNE = 5, SOLEY_APRES_DEUX = 6;
+  const SOLEY_TRAVAUX = [
+    {valeur: SOLEY_APRES_UNE, nom: "Défi calcul ou Défi tables", ligne: "s’ouvre après une séance de Défi calcul ou de Défi tables", applis: ["defi-calcul", "defi-tables"],
+      aide: "Une séance finie dans l’un des deux suffit."},
+    {valeur: SOLEY_APRES_CALCUL, nom: "Défi calcul", ligne: "s’ouvre après une séance de Défi calcul", applis: ["defi-calcul"], aide: "Il faut une séance finie de Défi calcul."},
+    {valeur: SOLEY_APRES_TABLES, nom: "Défi tables", ligne: "s’ouvre après une séance de Défi tables", applis: ["defi-tables"], aide: "Il faut une séance finie de Défi tables."},
+    {valeur: SOLEY_APRES_DEUX, nom: "Défi calcul et Défi tables", ligne: "s’ouvre après une séance de Défi calcul et une de Défi tables", applis: ["defi-calcul", "defi-tables"],
+      aide: "Il faut une séance finie dans chacun des deux."}
+  ];
+  const travailSoley = valeur => SOLEY_TRAVAUX.find(travail => travail.valeur === valeur) || null;
   function ouvertureDeLaClasse() {
     const r = (classe && classe.reglages && classe.reglages.soley) || {};
-    return [SOLEY_APRES_CALCUL, SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
+    return travailSoley(r.ouverture) || [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
   }
   // La ligne de l'onglet : en mots courts.
   function texteOuvertureSoley(valeur) {
-    if (valeur === SOLEY_APRES_CALCUL) return "s’ouvre après une séance de Défi calcul";
+    const travail = travailSoley(valeur);
+    if (travail) return travail.ligne;
     if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment";
     if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment";
     return "toujours ouvert";
@@ -5291,18 +5306,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function choixOuvertureSoley() {
     const b = reglage.brouillon;
     const manuel = b.soley === SOLEY_MANUEL_FERME || b.soley === SOLEY_MANUEL_OUVERT;
-    const aide = b.soley === SOLEY_APRES_CALCUL
-      ? "Le jour où l’élève a fini une séance de Défi calcul, Solèy s’ouvre jusqu’à minuit. Avant, sa tuile dit : « Solèy s’ouvre après ta séance de Défi calcul. »"
+    const travail = travailSoley(b.soley);
+    const aide = travail
+      ? `${travail.aide} Solèy s’ouvre alors jusqu’à minuit ; avant, la tuile de l’élève lui dit quoi faire.`
       : manuel
         ? "Solèy reste comme tu le laisses, jusqu’à ce que tu changes. Fermé, sa tuile dit : « Solèy est fermé pour l’instant. »"
         : "Solèy est dans l’espace des élèves à tout moment.";
     const morceaux = choixRonds("regler-soley-ouverture", "Quand Solèy s’ouvre",
-      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_CALCUL, "Après une séance de Défi calcul"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
-      manuel ? SOLEY_MANUEL_FERME : b.soley,
+      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_UNE, "Après le travail"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
+      manuel ? SOLEY_MANUEL_FERME : travail ? SOLEY_APRES_UNE : b.soley,
       n => {
         // Choisir « à la main » le laisse FERMÉ (le plus prudent), sauf s'il
-        // était déjà ouvert à la main.
-        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME) : n;
+        // était déjà ouvert à la main ; « après le travail » reprend le
+        // travail déjà réglé, sinon l'un ou l'autre.
+        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME)
+          : n === SOLEY_APRES_UNE && travailSoley(reglage.depart.soley) ? reglage.depart.soley : n;
         dessinerReglerEnGardant("regler-soley-ouverture");
       }, aide);
     enColonne(morceaux);
@@ -5313,9 +5331,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       interrupteur.classList.add("soley-maintenant");
       morceaux.splice(2, 0, interrupteur);
     }
-    // Une classe sans Défi calcul : personne ne finira de séance.
-    if (b.soley === SOLEY_APRES_CALCUL && !parLaClasse("defi-calcul")) {
-      morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas Défi calcul : Solèy restera fermé à ceux qui ne l’ont pas.`));
+    if (travail) {
+      const ligne = el("label", "soley-travail", "Quel travail ? ");
+      const liste = document.createElement("select");
+      liste.id = "regler-soley-travail";
+      SOLEY_TRAVAUX.forEach(({valeur, nom}) => liste.append(new Option(nom, String(valeur), false, valeur === b.soley)));
+      liste.addEventListener("change", () => {
+        b.soley = Number(liste.value);
+        dessinerReglerEnGardant("regler-soley-ouverture");
+        const neuve = $("regler-soley-travail");
+        if (neuve) neuve.focus();
+      });
+      ligne.append(liste);
+      // Juste sous « Après le travail », le choix qu'elle précise.
+      morceaux[1].children[1].after(ligne);
+      // Une appli demandée que la classe n'a pas : personne n'y finira de séance.
+      const manque = travail.applis.filter(cle => !parLaClasse(cle));
+      const bloque = b.soley === SOLEY_APRES_UNE ? manque.length === travail.applis.length : manque.length > 0;
+      if (bloque) {
+        const noms = manque.map(cle => cle === "defi-calcul" ? "Défi calcul" : "Défi tables").join(" ni ");
+        morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas ${noms} : Solèy restera fermé à ceux qui ne l’ont pas.`));
+      }
     }
     return morceaux;
   }

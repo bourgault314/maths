@@ -250,8 +250,9 @@ test("A10 (n°3) — le bilan : une victoire Solèy d'il y a 3 mois, suivie de 6
 });
 
 test("B8 (n°3) — Ma classe : « Visible par toute la 405 · fermé en ce moment » ; les trois réglages en mots", () => {
-  const texte = new Function(`${constante(scriptProf, "SOLEY_TOUJOURS")}\n${fonctionDe(scriptProf, "texteOuvertureSoley")}\nreturn texteOuvertureSoley;`)();
-  assert.deepEqual([0, 1, 2, 3].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment"]);
+  const texte = new Function(`${scriptProf.slice(scriptProf.indexOf("const SOLEY_TOUJOURS"), scriptProf.indexOf("function ouvertureDeLaClasse"))}\n${fonctionDe(scriptProf, "texteOuvertureSoley")}\nreturn texteOuvertureSoley;`)();
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(texte), ["toujours ouvert", "s’ouvre après une séance de Défi calcul", "fermé en ce moment", "ouvert en ce moment",
+    "s’ouvre après une séance de Défi tables", "s’ouvre après une séance de Défi calcul ou de Défi tables", "s’ouvre après une séance de Défi calcul et une de Défi tables"]);
   const poser = fonctionDe(scriptProf, "poserQuiVoit");
   assert.match(poser, /cle === "soley" \? `Visible par toute la \$\{classe\.libelle\}` : `Ouvert à toute la \$\{classe\.libelle\}`/);
   assert.doesNotMatch(scriptProf, /en ce moment \(à la main\)/);
