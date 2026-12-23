@@ -1449,3 +1449,16 @@ test("aucune solution du jeu ne traverse une passe par ses roches", () => {
     return out; })()`, context);
   assert.deepEqual([...fautes], []);
 });
+
+test("l'étiquette « Défi » du lagon et de la canne n'est qu'une étiquette (23/12/2026)", () => {
+  const ui = fs.readFileSync(new URL("../outils/club_maths/soley/js/ui.js", import.meta.url), "utf8");
+  const marques = JSON.parse("[" + /MARQUES_DEFI=new Set\(\[([\s\S]*?)\]\)/.exec(ui)[1] + "]");
+  const context = createGameContext();
+  const niveaux = vm.runInContext("LV.map(l => ({ cle: l.w + ':' + l.name, defi: !!l.defi }))", context);
+  assert.equal(marques.length, 5);
+  for (const m of marques) {
+    const n = niveaux.find(({ cle }) => cle === m);
+    assert.ok(n, m + " existe");
+    assert.equal(n.defi, false, m + " compte toujours dans le seuil de son monde");
+  }
+});

@@ -2571,4 +2571,8 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   l'enlève. Partout, l'ananas coûte 1 à 3 pièces de plus que la victoire et n'est sur aucune solution
   la plus courte. Seuil pour ouvrir la forêt : 5 → 6 (9 niveaux hors défis), atteignable avec les
   1 à 6. 77 niveaux, 145 fruits.
+- **23/12/2026 — l'étiquette « Défi » au lagon et à la canne** (Gwenael : « mets les défis
+  partout »). Cinq niveaux la portent (`MARQUES_DEFI`, ui.js) : « Le tiers de la moitié », « La
+  croisée des rayons », « Le tour du champ », « La chambre close », « Les deux chemins du
+  sixième ». Rien d'autre ne change : ordre, indices et seuils d'ouverture sont les mêmes.
 - (à compléter à chaque session)
