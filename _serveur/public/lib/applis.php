@@ -365,7 +365,7 @@ const CATALOGUE_APPLIS = [
         // Lot « les petits problèmes » (23/12/2026), version 36 : la liste `v`,
         // sept modules seulement — les problèmes déjà donnés, type par type.
         // Le plafond d'octets passe de 100 000 à 120 000 : le majorant va à
-        // 96 267, et les étoiles ajoutées dans l'année n'y tiendraient plus.
+        // 99 564 une fois la version 35 réunie : 436 octets de libres seulement.
         'cles_max' => 4000,
         'octets_max' => 120000,
         'cles' => ['version', 'epoque', 'modules', 'vu', 'b', 'e', 'a', 'x', 'r', 'q', 'pe', 'd', 's', 'ar', 'g', 'w', 'm', 'v', 'c',

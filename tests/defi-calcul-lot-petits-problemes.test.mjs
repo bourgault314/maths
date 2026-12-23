@@ -191,3 +191,16 @@ test("le serveur et le professeur : les mêmes fichiers, chargés avant le noyau
 test("sans les problèmes (un fichier oublié au dépôt), le noyau marche encore", () => {
   assert.match(lire("outils/calcul_mental/defi_calcul_core.js"), /MATHSGO_DEFI_CALCUL_PROBLEMES\) \|\| \{cles: Object\.freeze\(\[\]\)/);
 });
+
+// Un élève ne doit jamais voir son travail refusé parce qu'il est trop lourd :
+// le plus gros parcours possible (chaque champ à sa plus grande largeur) garde
+// 10 000 octets et 400 clés de libres. Rouge ici : relever le plafond de
+// lib/applis.php AVANT d'ajouter des étoiles, et le déposer avant la page.
+test("la place sur le serveur : le plus gros parcours possible garde une marge", async () => {
+  const {majorantParChamp} = await import("../scripts/generer-parcours-reference-defi-calcul.mjs");
+  const catalogue = lire("_serveur/public/lib/applis.php");
+  const plafond = nom => Math.max(...[...catalogue.matchAll(new RegExp(`'${nom}' => (\\d+),`, "g"))].map(m => Number(m[1])));
+  const {cles, octets} = P.mesurer(majorantParChamp());
+  assert.ok(octets <= plafond("octets_max") - 10000, `${octets} octets pour ${plafond("octets_max")}`);
+  assert.ok(cles <= plafond("cles_max") - 400, `${cles} clés pour ${plafond("cles_max")}`);
+});
