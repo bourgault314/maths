@@ -476,86 +476,133 @@
     "essais": 1371
    }
   },
-  "soleils:Quatre tiers": {
-   "min": 4,
+  "soleils:Le demi et le tiers": {
+   "min": 6,
    "prouve": true,
-   "empreinte": "0df1cdd590a6",
+   "empreinte": "4e29fb3c0f72",
    "court": {
-    "pieces": 4,
-    "essais": 102
+    "pieces": 3,
+    "essais": 1288
+   }
+  },
+  "soleils:Quatre tiers": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "593a8cdc07e3",
+   "court": {
+    "pieces": 6,
+    "essais": 6307
    }
   },
   "soleils:Les soleils jumeaux": {
-   "min": 4,
+   "min": 9,
    "prouve": true,
-   "empreinte": "004dc8fe1fcd",
+   "empreinte": "a7fcf572a777",
    "court": {
-    "pieces": 2,
-    "essais": 2451
+    "pieces": 6,
+    "essais": 56742
    }
   },
   "soleils:La passe des soleils": {
-   "min": 3,
+   "min": 7,
    "prouve": true,
-   "empreinte": "1f26c34ea53c",
+   "empreinte": "1d633d50ac39",
    "court": {
-    "pieces": 3,
-    "essais": 1746
+    "pieces": 6,
+    "essais": 44412
    }
   },
-  "marche:Écritures décimales": {
-   "min": 2,
+  "soleils:L'éclipse": {
+   "min": 10,
    "prouve": true,
-   "empreinte": "4c5bf89a403e",
+   "empreinte": "fd67372bddd4"
+  },
+  "soleils:Le rayon vert": {
+   "min": 9,
+   "prouve": true,
+   "empreinte": "5afde5080460"
+  },
+  "marche:Écritures décimales": {
+   "min": 5,
+   "prouve": true,
+   "empreinte": "0d4396ee435a",
    "court": {
     "pieces": 2,
-    "essais": 48
+    "essais": 322
    }
   },
   "marche:Les pourcentages": {
-   "min": 2,
+   "min": 5,
    "prouve": true,
-   "empreinte": "ea7e653b1ad8",
+   "empreinte": "0c409f3f42ac",
    "court": {
-    "pieces": 2,
-    "essais": 15
+    "pieces": 3,
+    "essais": 857
    }
   },
   "marche:L'étiquette 0,75": {
    "min": 6,
    "prouve": true,
-   "empreinte": "a6c6dc2866a9",
+   "empreinte": "76a288380b63",
    "court": {
-    "pieces": 6,
-    "essais": 912
+    "pieces": 5,
+    "essais": 412
    }
   },
   "marche:Remise de 25 %": {
    "min": 6,
    "prouve": true,
-   "empreinte": "8de78b838272",
+   "empreinte": "f7f0df0bd207",
    "court": {
-    "pieces": 6,
-    "essais": 1559
+    "pieces": 4,
+    "essais": 422
    }
   },
   "marche:L'addition du marché": {
-   "min": 8,
+   "min": 7,
    "prouve": true,
-   "empreinte": "cbfbe7131f29",
+   "empreinte": "490f07a4b679",
    "court": {
     "pieces": 5,
-    "essais": 22054
+    "essais": 23820
    }
   },
   "marche:Le grand marché": {
-   "min": 4,
+   "min": 7,
    "prouve": true,
-   "empreinte": "8d56cf3cd97f",
+   "empreinte": "c06443f0bbe9",
    "court": {
     "pieces": 4,
-    "essais": 205
+    "essais": 932
    }
+  },
+  "marche:La balance": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "3f2d09aef146",
+   "court": {
+    "pieces": 5,
+    "essais": 9970
+   }
+  },
+  "marche:Le marché rusé": {
+   "min": 7,
+   "prouve": true,
+   "empreinte": "95a735bb2aab",
+   "court": {
+    "pieces": 4,
+    "essais": 19931
+   }
+  },
+  "marche:Le marché de nuit": {
+   "min": 9,
+   "prouve": true,
+   "empreinte": "ee2941aa7a86"
+  },
+  "marche:Le compte juste": {
+   "min": 8,
+   "prouve": true,
+   "empreinte": "44f03b258a87"
   },
   "tunnels:Le serpent": {
    "min": 4,

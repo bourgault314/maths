@@ -190,7 +190,8 @@
     ["c21", "pourcentages"],
     ["c22", "petit-soleil"],
     ["c23", "pourcentage-tout"],
-    ["c24", "avant-apres"]
+    ["c24", "avant-apres"],
+    ["c25", "demi-et-tiers"]
     // </cours>
   ]);
 
@@ -261,15 +262,22 @@
     ["so03", "soleils", "Deux soleils", 2, 3, "", 0, 0],
     ["so04", "soleils", "Un et demi", 2, 6, "", 0, 0],
     ["so05", "soleils", "Trois petits soleils", 3, 4, "", 0, 0],
-    ["so06", "soleils", "Quatre tiers", 2, 4, "", 0, 0],
-    ["so07", "soleils", "Les soleils jumeaux", 3, 4, "", 0, 0],
-    ["so08", "soleils", "La passe des soleils", 3, 3, "", 0, 0],
-    ["ma01", "marche", "Écritures décimales", 1, 2, "", 0, 0],
-    ["ma02", "marche", "Les pourcentages", 2, 2, "", 0, 0],
-    ["ma03", "marche", "L'étiquette 0,75", 2, 6, "", 0, 0],
-    ["ma04", "marche", "Remise de 25 %", 3, 6, "", 0, 0],
-    ["ma05", "marche", "L'addition du marché", 3, 8, "", 0, 0],
-    ["ma06", "marche", "Le grand marché", 3, 4, "", 0, 0],
+    ["so09", "soleils", "Le demi et le tiers", 1, 6, "", 0, 0],
+    ["so06", "soleils", "Quatre tiers", 1, 8, "", 0, 0],
+    ["so07", "soleils", "Les soleils jumeaux", 1, 9, "", 0, 0],
+    ["so08", "soleils", "La passe des soleils", 1, 7, "", 0, 0],
+    ["so10", "soleils", "L'éclipse", 2, 10, "", 1, 0],
+    ["so11", "soleils", "Le rayon vert", 1, 9, "", 1, 0],
+    ["ma01", "marche", "Écritures décimales", 1, 5, "", 0, 0],
+    ["ma02", "marche", "Les pourcentages", 1, 5, "", 0, 0],
+    ["ma03", "marche", "L'étiquette 0,75", 1, 6, "", 0, 0],
+    ["ma04", "marche", "Remise de 25 %", 1, 6, "", 0, 0],
+    ["ma05", "marche", "L'addition du marché", 1, 7, "", 0, 0],
+    ["ma06", "marche", "Le grand marché", 1, 7, "", 0, 0],
+    ["ma07", "marche", "La balance", 1, 7, "", 0, 0],
+    ["ma08", "marche", "Le marché rusé", 1, 7, "", 0, 0],
+    ["ma09", "marche", "Le marché de nuit", 1, 9, "", 1, 0],
+    ["ma10", "marche", "Le compte juste", 2, 8, "", 1, 0],
     ["tu01", "tunnels", "Le serpent", 3, 4, "", 0, 0],
     ["tu02", "tunnels", "La fourche", 3, 5, "", 0, 0],
     ["tu03", "tunnels", "Le tourbillon", 4, 6, "", 0, 0],
@@ -342,7 +350,8 @@
     c21: "Les pourcentages",
     c22: "Un soleil plus petit que 1",
     c23: "Un pourcentage de quoi ?",
-    c24: "Multiplier avant ou après ?"
+    c24: "Multiplier avant ou après ?",
+    c25: "Un demi et un tiers"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));

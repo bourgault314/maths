@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 81 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 88 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -2607,4 +2607,13 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   déplacés. « Défi du volcan » devient « La Plaine des Sables » (même plateau, `vo07`). Trois défis : « Le Piton de la
   Fournaise » (×3 avant tout), « Le labyrinthe de lave » (faire grandir une seule part puis additionner), « Le cœur du
   volcan » (additionner avant de multiplier).
+- **23/12/2026, refonte des SOLEILS (8 → 11 niveaux, monde de 5e)** : 1 à 5 inchangés. « Le demi et le tiers » (neuf)
+  porte le cours `demi-et-tiers` : première somme dont aucun dénominateur n'est multiple de l'autre. « Quatre tiers »,
+  « Les soleils jumeaux » et « La passe des soleils » gardent leur calcul sur des plateaux neufs. Défis : « L'éclipse »
+  (7/6 = 1/2 + 2/3) et « Le rayon vert » (3/4 ne passe pas à 2/3 ; 3/4 ÷ 3 = 1/4 ; 11/12).
+- **23/12/2026, refonte du MARCHÉ (6 → 10 niveaux)** : un même nombre s'écrit avec une fraction, une virgule ou un
+  pourcentage, et les trois se mélangent. Les six noms d'origine restent (« Écritures décimales » garde son plateau).
+  Neufs : « La balance » (passes à 0,3 : 0,25 passe, 1/3 non), « Le marché rusé » (plateau validé par Gwenael) et les
+  défis « Le marché de nuit » (0,625 et 37,5 %) et « Le compte juste » (1,5 = 1,25 + 0,25). Une passe peut porter
+  `disp`, comme une case : `gates:[{x,y,max:[3,10],disp:"0,3"}]`.
 - (à compléter à chaque session)

@@ -286,50 +286,85 @@
    "incomplet": true,
    "empreinte": "6008dfc57bdb"
   },
-  "soleils:Quatre tiers": {
-   "R": 239,
+  "soleils:Le demi et le tiers": {
+   "R": 3052,
    "incomplet": false,
-   "empreinte": "0df1cdd590a6"
+   "empreinte": "4e29fb3c0f72"
+  },
+  "soleils:Quatre tiers": {
+   "R": 9264,
+   "incomplet": false,
+   "empreinte": "593a8cdc07e3"
   },
   "soleils:Les soleils jumeaux": {
-   "R": 1718,
-   "incomplet": false,
-   "empreinte": "004dc8fe1fcd"
+   "R": 22222,
+   "incomplet": true,
+   "empreinte": "a7fcf572a777"
   },
   "soleils:La passe des soleils": {
-   "R": 534,
-   "incomplet": false,
-   "empreinte": "1f26c34ea53c"
+   "R": null,
+   "incomplet": true,
+   "empreinte": "1d633d50ac39"
+  },
+  "soleils:L'éclipse": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "fd67372bddd4"
+  },
+  "soleils:Le rayon vert": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "5afde5080460"
   },
   "marche:Écritures décimales": {
-   "R": 11,
+   "R": 305,
    "incomplet": false,
-   "empreinte": "4c5bf89a403e"
+   "empreinte": "0d4396ee435a"
   },
   "marche:Les pourcentages": {
-   "R": 4,
+   "R": 872,
    "incomplet": false,
-   "empreinte": "ea7e653b1ad8"
+   "empreinte": "0c409f3f42ac"
   },
   "marche:L'étiquette 0,75": {
-   "R": 2306,
+   "R": 144,
    "incomplet": false,
-   "empreinte": "a6c6dc2866a9"
+   "empreinte": "76a288380b63"
   },
   "marche:Remise de 25 %": {
-   "R": 6050,
+   "R": 282,
    "incomplet": false,
-   "empreinte": "8de78b838272"
+   "empreinte": "f7f0df0bd207"
   },
   "marche:L'addition du marché": {
-   "R": 15385,
-   "incomplet": true,
-   "empreinte": "cbfbe7131f29"
+   "R": 1552,
+   "incomplet": false,
+   "empreinte": "490f07a4b679"
   },
   "marche:Le grand marché": {
-   "R": 235,
+   "R": 165,
    "incomplet": false,
-   "empreinte": "8d56cf3cd97f"
+   "empreinte": "c06443f0bbe9"
+  },
+  "marche:La balance": {
+   "R": 3505,
+   "incomplet": false,
+   "empreinte": "3f2d09aef146"
+  },
+  "marche:Le marché rusé": {
+   "R": 50000,
+   "incomplet": true,
+   "empreinte": "95a735bb2aab"
+  },
+  "marche:Le marché de nuit": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "ee2941aa7a86"
+  },
+  "marche:Le compte juste": {
+   "R": null,
+   "incomplet": true,
+   "empreinte": "44f03b258a87"
   },
   "tunnels:Le serpent": {
    "R": 3,
