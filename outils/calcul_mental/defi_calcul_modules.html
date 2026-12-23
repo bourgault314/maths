@@ -269,6 +269,7 @@
                le nom de l'étoile au-dessus de chaque calcul. -->
           <p id="nom-etoile" class="dc-nom-etoile" hidden></p>
           <div id="escalier" class="dc-escalier" hidden></div>
+          <p id="methode" class="jap-methode" hidden></p>
           <p id="annonce" class="dc-annonce-forme" hidden></p>
           <div id="expression" class="expression" tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></div>
           <div class="answer-feedback"><p id="answer-feedback" class="dc-bulle" role="status" aria-live="polite"></p></div>
@@ -5801,6 +5802,7 @@
         $("escalier").hidden = true;
         $("escalier").replaceChildren();
         $("annonce").hidden = true;
+        $("methode").hidden = true;
         state.consigneEnCours = "";
         $("nom-etoile").hidden = true;
         $("nom-etoile").replaceChildren();
@@ -10246,7 +10248,17 @@
           majMomentEncore(question);
         } else if (serie.points) {
           // (Le nouveau « J'apprends » : les onglets disent où il en est.)
-          if (question.pasEncore) { AIDES.ecrireTexte($("annonce"), question.pasEncore); $("annonce").hidden = false; }
+          // La phrase de méthode, en vert (jamais de bulle au-dessus du
+          // calcul). Avec une aide, sa place est gardée même quand elle n'est
+          // pas dite : le calcul ne bouge pas quand elle arrive. L'outil à
+          // manipuler a déjà sa consigne : la phrase n'y vient qu'après une erreur.
+          const manip = Boolean(question.tour && question.tour[0].type === "manip");
+          if (question.role === "dessin" && (!manip || question.reprise)) {
+            const methode = $("methode");
+            AIDES.ecrireTexte(methode, question.pasEncore || phraseDAide(question.calcul, true));
+            methode.classList.toggle("en-attente", !question.pasEncore);
+            methode.hidden = false;
+          }
           montrerOutil(question);
           majOnglets();
         } else if (estEntrainement(serie)) {

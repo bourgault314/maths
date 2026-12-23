@@ -1802,6 +1802,8 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
 @media (max-width: 620px) {
   .challenge-playing .question > .dc-annonce-forme:not([hidden]) { margin-top: auto; }
   .challenge-playing .question > .dc-annonce-forme:not([hidden]) + .expression { margin-top: 0; }
+  .challenge-playing .question > .jap-methode:not([hidden]) { margin-top: auto; }
+  .challenge-playing .question > .jap-methode:not([hidden]) ~ .expression { margin-top: 0; }
 }
 
 /* Modules lot 6 (04/11/2026) : les fractions. Le schéma en barres sur la
@@ -2848,6 +2850,10 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 34dvh; margin: 0 auto; }
 .jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
 .jap-cours .dc-retenir { margin: 0; }
+/* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
+.jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
+.jap-methode[hidden] { display: none; }
+.jap-methode.en-attente { visibility: hidden; }
 @media (max-width: 620px) {
   body.jap-jeu:not(.en-tete-cadre) .topbar { display: none; }
   body.jap-jeu:not(.en-tete-cadre) .shell { grid-template-rows: minmax(0, 1fr); }
