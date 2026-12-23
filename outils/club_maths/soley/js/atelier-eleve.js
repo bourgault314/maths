@@ -24,7 +24,10 @@
    ===================================================================== */
 (function(){
 
-const CLE = 'soley-mes-niveaux';
+/* L'élève à code (étape 6, 23/12/2026), tel que le jeu l'a posé dans l'onglet : SES mondes
+   réussis ouvrent l'atelier, et ses niveaux ont leur case à eux sur l'appareil. */
+const ELEVE = NiveauxEleves.eleve();
+const CLE = 'soley-mes-niveaux' + (ELEVE ? ':' + ELEVE.case : '');
 const PN = PartageNiveau, B = PN.BORNES;
 const $ = function(id){ return document.getElementById(id); };
 const MAX_MES_NIVEAUX = 30;
@@ -33,7 +36,7 @@ const BUDGET = 150000, DELAI = 12000;
 /* ===================== Progression (lecture seule) =====================
    Calculée AVANT de réserver la place du brouillon dans LV : celle-ci porte
    un monde, et compterait sinon dans les seuils (idxMonde lit tout LV). */
-const passe = function(wid){ return modeClasse || monteeFaite(wid); };
+const passe = function(wid){ return ELEVE ? ELEVE.mondes.indexOf(wid) >= 0 : modeClasse || monteeFaite(wid); };
 const OUVERT = passe('lagon');
 const P = {
   passe: passe('pitons'), lentille: passe('foret'), loupes: passe('volcan'),
@@ -66,7 +69,7 @@ const FORMES = {
   x3: [x3(1,1), x3(1,0), x3(1,2)]
 };
 const PIECES = ['b','s2','s3'].concat(P.lentille ? ['m'] : []).concat(P.loupes ? ['x2','x3'] : []);
-const MONDES_OUVERTS = WORLDS.filter(function(w){ return mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
+const MONDES_OUVERTS = WORLDS.filter(function(w){ return ELEVE ? !portesDeMonde(w.id).length || portesDeMonde(w.id).some(passe) : mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
 const PROCHAIN = !P.passe ? 'réussis les pitons : la passe étroite'
   : !P.lentille ? 'réussis la forêt : la lentille +'
   : !P.loupes ? 'réussis le volcan : les loupes ×2 et ×3'
@@ -81,35 +84,21 @@ let D = niveauVide();
 const SLOT = LV.length;
 LV.push(D);
 let outil = 'sun', fraction = [1,2], valeurSoleil = [1,1], valeurFruit = null, porte = null, sensPasse = 'h';
-let meta = { titre: '', auteur: '', estimation: null, anonyme: false, nom: null, adj: null, dessin: 0 };
+let meta = { titre: '', auteur: '', estimation: null, anonyme: Boolean(ELEVE), nom: null, adj: null, dessin: 0 };
 /* ce que l'on écrit dans un lien ou un brouillon : titre CHOISI, prénom ou rien */
 function metaLien(difficulte, estimation){
   return { titre: meta.titre, auteur: meta.anonyme ? '' : meta.auteur, dessin: meta.dessin,
     difficulte: difficulte, estimation: estimation };
 }
-/* Les petits dessins du titre : douze images du jeu (soleil, cases, fruits péi,
-   décors des mondes). */
-const DESSINS = [
-  function(){ return sunSVG({ x: 0, y: 0, dir: 1 }); },
-  function(){ return targetSVG({ x: 0, y: 0, need: [1, 1], disp: ' ' }, null, '', 0, 'lagon'); },
-  function(){ return targetSVG({ x: 0, y: 0, need: [1, 1], disp: ' ' }, null, '', 0, 'pitons'); },
-  function(){ return fruitSVG('letchi', 0, 0, false); },
-  function(){ return fruitSVG('goyavier', 0, 0, false); },
-  function(){ return fruitSVG('mangue', 0, 0, false); },
-  function(){ return fruitSVG('ananas', 0, 0, false); },
-  function(){ return obstacleSVG('lagon')(0, 0, 0); },
-  function(){ return obstacleSVG('canne')(0, 0, 0); },
-  function(){ return obstacleSVG('foret')(0, 0, 0); },
-  function(){ return obstacleSVG('pitons')(0, 0, 0); },
-  function(){ return obstacleSVG('soleils')(0, 0, 0); }
-];
-function dessinIco(i){ try { return ico(DESSINS[i] ? DESSINS[i]() : DESSINS[0]()); } catch (e) { return ico(''); } }
+/* Les petits dessins du titre : douze images du jeu (niveaux-eleves.js les partage avec l'accueil). */
+function dessinIco(i){ return NiveauxEleves.dessin(i); }
 /* « de Léa » ou « d’un auteur anonyme » (jamais « de un ») */
 function deAuteur(auteur){ return auteur ? 'de ' + auteur : 'd\u2019un auteur anonyme'; }
 /* le nom à donner à chaque dessin (lecteur d'écran) */
 const NOMS_DESSINS = ['Soleil', 'Case du lagon', 'Case rose de Cilaos', 'Letchis', 'Goyaves', 'Mangue', 'Ananas',
   'Corail', 'Cannes', 'Arbre de la forêt', 'Pitons', 'Nuage'];
 let mesure = null, mesureCle = null, travail = null;
+let peutProposer = null, envoiEnCours = false;   /* étape 6 : proposer son niveau */
 let mode = 'atelier';         /* 'atelier' | 'partage' */
 let partage = null;           /* le niveau partagé décodé */
 
@@ -729,6 +718,12 @@ function dessinerPartager(){
   if (!meta.anonyme && !PN.prenomValide(meta.auteur)) manque.push('ton prénom, en un mot (ou « Rester anonyme »)');
   if (!PN.titreValide(meta.titre)) manque.push('un titre (un lieu et comment il est)');
   $('elcreer').disabled = manque.length > 0;
+  /* proposer n'envoie jamais le prénom : il ne manque pas */
+  $('elproposer').disabled = envoiEnCours || !mesure || meta.estimation === null || !PN.titreValide(meta.titre);
+  if (peutProposer === null){
+    peutProposer = false;
+    NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; });
+  }
   $('elmanque').textContent = manque.length ? 'Il manque : ' + manque.join(', ') + '.' : '';
   dessinerMesNiveaux();
 }
@@ -749,13 +744,13 @@ function dessinerTitre(){
   adj.value = meta.adj === null ? '' : String(meta.adj);
   /* la grille est construite UNE fois ; ensuite seul son état change : la
      reconstruire faisait perdre le focus au clavier (contre-avis Codex, G6) */
-  if (!$('eldessins').children.length) $('eldessins').innerHTML = DESSINS.map(function(d, i){
+  if (!$('eldessins').children.length) $('eldessins').innerHTML = NOMS_DESSINS.map(function(d, i){
     return '<button type="button" data-dessin="' + i + '" aria-label="' + NOMS_DESSINS[i] + '">' + dessinIco(i) + '</button>';
   }).join('');
   Array.prototype.forEach.call($('eldessins').children, function(b, i){ b.setAttribute('aria-pressed', String(meta.dessin === i)); });
   $('elapercu').innerHTML = PN.titreValide(meta.titre)
     ? '<span class="elapercuico">' + dessinIco(meta.dessin) + '</span><span><b>' + echapper(meta.titre) + '</b><small>' +
-      echapper(deAuteur(meta.anonyme || !PN.prenomValide(meta.auteur) ? '' : meta.auteur)) + '</small></span>'
+      (ELEVE ? 'ton prof verra ton prénom' : echapper(deAuteur(meta.anonyme || !PN.prenomValide(meta.auteur) ? '' : meta.auteur))) + '</small></span>'
     : '';
 }
 function choisirTitre(){
@@ -765,6 +760,31 @@ function choisirTitre(){
   oublierLien();
   dessinerPartager();
   enregistrer();
+}
+
+/* Étape 6 : proposer son niveau. L'élève à code : à son professeur, par le jeu (lui seul
+   sait qui joue). Le visiteur : à maths&go, sans prénom. Rien n'est visible avant un oui. */
+const AIDE_PROPOSER = ELEVE ? 'Ton prof y joue. S’il l’accepte, les autres élèves pourront y jouer aussi.'
+  : 'Un prof de maths&go y joue. S’il l’accepte, tout le monde pourra y jouer. Ton prénom n’est pas envoyé.';
+$('elproposer').textContent = ELEVE ? 'Proposer à mon prof' : 'Proposer à maths&go';
+$('elproposeraide').textContent = AIDE_PROPOSER;
+$('elpseudobloc').hidden = $('elanonyme').hidden = Boolean(ELEVE);
+function proposer(){
+  const objet = PN.versObjet(D, metaLien(mesure.difficulte.cran, meta.estimation));
+  objet.a = '';
+  if (!PN.valider(objet).ok) return;
+  enregistrer();
+  if (ELEVE){
+    if (!NiveauxEleves.confier(objet)) alerte(['Reviens à Solèy par ton espace, puis réessaie.'], 'elerr');
+    return;
+  }
+  const bouton = $('elproposer');
+  envoiEnCours = bouton.disabled = true; bouton.textContent = 'Ton niveau part…';
+  NiveauxEleves.envoyerSansCode(objet).then(function(r){
+    envoiEnCours = false; bouton.textContent = 'Proposer à maths&go';
+    dessinerPartager();
+    alerte([r.ok ? 'Merci ! Ton niveau est envoyé. S’il est accepté, il apparaîtra sous le lagon.' : echapper(r.texte)], r.ok ? 'ok' : 'elerr');
+  });
 }
 
 function adresse(code){ return location.origin + location.pathname + '#n=' + code; }
@@ -1018,6 +1038,7 @@ $('elanonyme').addEventListener('click', function(){
   oublierLien(); dessinerPartager(); enregistrer();
 });
 $('elcreer').addEventListener('click', creerLien);
+$('elproposer').addEventListener('click', proposer);
 $('elcopier').addEventListener('click', function(){ copier($('elurl').value, $('elcopier')); });
 $('elessayer').addEventListener('click', function(){
   let code = null;
@@ -1052,7 +1073,7 @@ $('elmes').addEventListener('click', function(ev){
     if (!r.ok) return;
     D = PN.redresserPasses(r.niveau, simuler); D.name = '§ mon niveau'; LV[SLOT] = D;
     const parts = PN.partiesDuTitre(r.titre);
-    Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation, anonyme: !r.auteur && !r.ancien,
+    Object.assign(meta, { titre: r.titre, auteur: r.auteur, estimation: r.estimation, anonyme: Boolean(ELEVE) || (!r.auteur && !r.ancien),
       dessin: r.dessin || 0, nom: parts ? parts[0] : null, adj: parts ? parts[1] : null });
     mesure = null; mesureCle = null;
     /* le lien et le QR affichés étaient ceux du niveau d'avant : « Essayer » ou
@@ -1111,7 +1132,7 @@ if (memoire.brouillon){
   if (parts){ meta.nom = parts[0]; meta.adj = parts[1]; }
   const g = memoire.signe;
   if (g){
-    meta.anonyme = g.anonyme && !v.auteur;
+    meta.anonyme = Boolean(ELEVE) || (g.anonyme && !v.auteur);
     if (!parts){ meta.nom = g.nom; meta.adj = g.adj; }   /* un lieu choisi seul n'est pas perdu */
     meta.estimation = g.estimation;
   }

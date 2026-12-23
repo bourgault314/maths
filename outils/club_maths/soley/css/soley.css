@@ -967,6 +967,36 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
   html.suivi-eleve #topbar .name,html.suivi-eleve body.immersive #topbar .name{flex-basis:0;}
   html.suivi-eleve #topbar::after{content:"";order:-1;flex:0 0 100%;height:5px;}
 }
+/* Les niveaux des élèves (étape 6, 23/12/2026) : sous l'eau profonde, donc sous la baleine */
+#homecoin{background:#0a3558;padding:22px 14px 4px;color:#fff;text-align:center;}
+#homecoin[hidden],#homecoin .miens[hidden]{display:none;}
+#homecoin + footer.site-footer{border-top:0;}
+html.suivi-eleve #homecoin{padding-bottom:26px;}
+#homecoin h2{margin:0 0 2px;font-size:20px;color:#ffe3a6;}
+#homecoin h3{margin:0 0 2px;font-size:16px;color:#ffe3a6;}
+#homecoin p{margin:0 0 12px;font-size:14px;color:#cfe3f3;}
+#homecoin .rangee{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:800px;margin:0 auto 12px;}
+#homecoin .niveau{display:flex;flex-direction:column;align-items:center;width:150px;box-sizing:border-box;padding:10px 8px;
+  border:2px solid #2d6a98;border-radius:14px;background:#12466f;color:#fff;text-decoration:none;font-size:14.5px;line-height:1.2;}
+#homecoin .niveau:hover{border-color:#ffc94d;}
+#homecoin .niveau:focus-visible,#homecoin button:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+#homecoin .dessin svg{display:block;width:46px;height:46px;margin:0 auto 6px;}
+#homecoin .niveau small{margin-top:3px;font-size:12.5px;color:#cfe3f3;}
+#homecoin .niveau .cran{margin-top:auto;padding:2px 9px;border-radius:99px;color:#12243a;font-size:12px;font-weight:700;}
+#homecoin .niveau b{margin-bottom:6px;}
+#homecoin .niveau b + small{margin:-4px 0 6px;}
+#homecoin .c0{background:#39d98a;} #homecoin .c1{background:#8fd0ff;} #homecoin .c2{background:#ffb347;} #homecoin .c3{background:#ff8fa8;}
+#homecoin .tous{min-height:44px;margin:0 0 10px;padding:0 12px;border:0;background:none;color:#ffe3a6;font:inherit;font-weight:800;
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+#homecoin .miens{max-width:460px;margin:6px auto 16px;padding:14px;box-sizing:border-box;border-radius:14px;background:#0f3f66;}
+#homecoin .miens ul{list-style:none;margin:0;padding:0;text-align:left;}
+#homecoin .miens li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #2d6a98;}
+#homecoin .miens .dessin svg{width:38px;height:38px;margin:0;}
+#homecoin .miens .mots{flex:1;min-width:0;}
+#homecoin .miens small{display:block;font-size:13px;}
+#homecoin .attend{color:#ffd66b;} #homecoin small.oui,#homecoin .message.oui{color:#8ff0bd;} #homecoin small.non,#homecoin .message.non{color:#ffc2b8;}
+#homecoin .message{font-size:16px;font-weight:700;}
+#homecoin .retirer{width:44px;height:44px;border:0;border-radius:10px;background:#12466f;color:#cfe3f3;font:inherit;font-weight:800;cursor:pointer;}
 /* Bouton « Crée ton niveau » de l'accueil : ouvre l'atelier des élèves */
 #homecreer{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);
   margin:0 auto 14px;min-height:44px;padding:8px 18px;border-radius:999px;background:#ffc94d;color:#3a2a05;

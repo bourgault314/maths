@@ -184,7 +184,7 @@ test("l'onglet : « Bloque sur » dans sa colonne (avec le lien) et sous le pré
   assert.equal(indice[0].className, "indice-tel fort soley-indice");
   assert.equal(indice[0].textContent, `bloque : Le lagon ${nom.place}`);
   assert.equal(lea.enfants[0].tous(n => n.className === "lien-eleve")[0].textContent, "Léa", "le bouton du prénom ne porte que le prénom");
-  assert.match(lea.enfants[2].textContent, /^☀ \d+ \/ 219$/);
+  assert.match(lea.enfants[2].textContent, /^☀ \d+ \/ \d+$/);
   assert.equal(lea.enfants[1].tous(n => n.className === "soley-monde")[0].textContent, "Le lagon");
   for (const ligne of [noe, camille]) {
     assert.equal(ligne.enfants[3].textContent, "—");

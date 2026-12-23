@@ -408,6 +408,31 @@ function soley_niveaux_du_prof(PDO $pdo, int $profId, bool $admin): array
     return $rendu;
 }
 
+// Les mesures des niveaux (23/12/2026, « des mouchards internes ») : ce que
+// chaque élève de ce professeur a vécu sur chaque niveau — SANS prénom, sans
+// identifiant, sans classe, dans un ordre qui ne dit rien. Le moteur
+// (prof/soley-parcours.js, mesuresDesNiveaux) en fait les totaux.
+function soley_mesures_du_prof(PDO $pdo, int $profId): array
+{
+    $requete = $pdo->prepare(
+        "SELECT p.donnees FROM progressions p JOIN eleves e ON e.id = p.eleve_id JOIN classes c ON c.id = e.classe_id
+         WHERE p.appli = 'soley' AND " . SOLEY_SES_ELEVES
+    );
+    $requete->execute([$profId, $profId]);
+    $rendu = [];
+    while (($brut = $requete->fetchColumn()) !== false) {
+        $donnees = json_decode((string)$brut, true);
+        if (!is_array($donnees) || !is_array($donnees['n'] ?? null)) continue;
+        $niveaux = [];
+        foreach ($donnees['n'] as $cle => $niveau) {
+            if (is_array($niveau)) $niveaux[(string)$cle] = array_intersect_key($niveau, ['r' => 1, 'f' => 1, 'p' => 1, 'd' => 1, 'i' => 1, 'e' => 1, 't' => 1]);
+        }
+        if ($niveaux !== []) $rendu[] = $niveaux;
+    }
+    shuffle($rendu);
+    return $rendu;
+}
+
 // Accepter ou refuser (refuser un niveau accepté le retire). Rend faux si ce
 // niveau n'existe plus ou n'est pas à lui ; « plein » si le site a son compte.
 function soley_decider_niveau(PDO $pdo, int $profId, bool $admin, int $id, bool $accepter): bool|string

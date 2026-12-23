@@ -59,8 +59,11 @@
   //         dernier: 403, ordre: 57 }         le dernier niveau ouvert, en nombre
   //                                           (rang du monde × 100 + numéro d'arrivée),
   //                                           et son numéro d'ordre (voir la fusion)
+  //     Dans un niveau aussi (23/12/2026) : e = les pièces posées, t = les
+  //     secondes de jeu, jusqu'à la PREMIÈRE réussite, puis figés (fusion : le
+  //     plus grand). Ils servent à juger les NIVEAUX (mesuresDesNiveaux).
   //     Ce qu'on NE garde PAS : la position des pièces, les essais un par un,
-  //     le temps passé, l'heure, aucun texte. « Où il bloque » se lit avec `j`,
+  //     l'heure, aucun texte. « Où il bloque » se lit avec `j`,
   //     `i`, `o` et `d`. Les petits soleils ne sont pas stockés : ils se
   //     recalculent avec la carte.
   //     Pourquoi `dernier` est un nombre : une chaîne (« fo03 ») ne passerait
@@ -317,6 +320,8 @@
   const FRUITS_MAX = 20;
   const PIECES_MAX = 99;
   const ESSAIS_JOURS = 10;
+  const ESSAIS_MAX = 9999;     // pièces posées sur un niveau avant de le réussir
+  const SECONDES_MAX = 86400;  // 24 heures de jeu sur un seul niveau
   const EPOQUE_MAX = 1000000;
   // Un million d'ouvertures : des dizaines d'années de jeu quotidien. À la
   // borne, le compteur reste en place (le dernier niveau ne suit plus, rien ne
@@ -490,6 +495,12 @@
     if (d) n.d = d;
     if (j.length) n.j = j;
     if (brut.i === true) n.i = true;
+    // Les mesures du niveau (23/12/2026) : pièces posées et secondes de jeu
+    // jusqu'à la première réussite. Rien d'écrit tant que c'est zéro.
+    const e = entier(brut.e, 1, ESSAIS_MAX);
+    const t = entier(brut.t, 1, SECONDES_MAX);
+    if (e !== null) n.e = e;
+    if (t !== null) n.t = t;
     return Object.keys(n).length ? n : null;
   }
 
@@ -580,6 +591,10 @@
     n.d = plusRecent(a.d, b.d);
     n.j = (a.j || []).concat(b.j || []);
     n.i = Boolean(a.i || b.i);
+    // Au mieux, comme les victoires du journal : deux appareils gardent le plus
+    // grand des deux (additionner compterait deux fois la même copie).
+    n.e = Math.max(a.e || 0, b.e || 0);
+    n.t = Math.max(a.t || 0, b.t || 0);
     // Une réussite plus ancienne venue de l'autre copie : les scores d'une
     // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
     return normaliserNiveau(n);
@@ -691,6 +706,21 @@
     const lignes = passer(p, id, jour);
     p.n[id].i = true;
     poserJournal(p, lignes);
+    return normaliser(p);
+  }
+
+  // Le TRAVAIL sur un niveau pas encore réussi (23/12/2026, demande de
+  // Gwenael : savoir si les niveaux sont trop durs ou mal placés) : les pièces
+  // posées et les secondes de jeu s'ajoutent. À la première réussite, c'est
+  // FIGÉ : rejouer un niveau gagné ne change pas ce qu'il a coûté.
+  function noterTravail(parcours, id, travail) {
+    const p = normaliser(parcours);
+    const n = niveauConnu(id) ? p.n[id] : null;
+    if (!n || n.r) return p;
+    const e = Math.max(0, Math.floor(Number(travail && travail.essais) || 0));
+    const t = Math.max(0, Math.floor(Number(travail && travail.secondes) || 0));
+    n.e = Math.min(ESSAIS_MAX, (n.e || 0) + e);
+    n.t = Math.min(SECONDES_MAX, (n.t || 0) + t);
     return normaliser(p);
   }
 
@@ -932,6 +962,60 @@
     };
   }
 
+  // ------------------------------------------------------------ Les niveaux, mesurés
+  // Pour la console du professeur : ce que TOUS ses élèves ont vécu sur chaque
+  // niveau, sans prénom. `parcoursDesEleves` : un parcours par élève (seule la
+  // partie `n` est lue). « L'élève du milieu » = la médiane, sur les élèves
+  // qui ont réussi et dont le jeu a mesuré le travail. « Laissé » : pas
+  // réussi, et passé pour la dernière fois il y a plus de 7 jours.
+  const MESURES = Object.freeze({elevesMin: 8, laisseJours: 7});
+  function milieu(nombres) {
+    if (!nombres.length) return null;
+    const tri = nombres.slice().sort((a, b) => a - b);
+    const m = tri.length >> 1;
+    return tri.length % 2 ? tri[m] : (tri[m - 1] + tri[m]) / 2;
+  }
+  function mesuresDesNiveaux(parcoursDesEleves, options) {
+    const aujourdhui = dateOuNull(options && options.aujourdhui) || jourLocal();
+    const limite = new Date(aujourdhui + "T12:00:00Z");
+    limite.setUTCDate(limite.getUTCDate() - MESURES.laisseJours);
+    const ancien = limite.toISOString().slice(0, 10);
+    const tous = (Array.isArray(parcoursDesEleves) ? parcoursDesEleves : []).map(normaliser).filter(p => Object.keys(p.n).length);
+    const actifs = niveauxActifs(options && options.mondes);
+    const mondes = MONDES.filter(m => actifs.some(l => l[1] === m.id)).map(m => {
+      const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
+        const joues = tous.map(p => p.n[l[0]]).filter(Boolean);
+        const reussis = joues.filter(n => n.r);
+        const mesures = reussis.filter(n => n.t);
+        return Object.assign(nomDuNiveau(l[0]), {
+          eleves: joues.length,
+          reussis: reussis.length,
+          taux: joues.length ? reussis.length / joues.length : null,
+          poses: milieu(mesures.map(n => n.e || 0)),
+          secondes: milieu(mesures.map(n => n.t)),
+          aide: joues.length ? joues.filter(n => n.i).length / joues.length : null,
+          fruits: l[3] && reussis.length ? reussis.filter(n => (n.f || 0) >= l[3]).length / reussis.length : null,
+          minimum: reussis.length ? reussis.filter(n => n.p <= l[4]).length / reussis.length : null,
+          laisses: joues.filter(n => !n.r && n.d && n.d < ancien).length,
+          avis: null
+        });
+      }).sort((x, y) => x.place - y.place);
+      // Les avis : jamais sur une poignée d'élèves. « Trop dur ici » demande
+      // que le niveau suivant (pas un défi) passe nettement mieux : c'est la
+      // PLACE qui est en cause, pas seulement la difficulté.
+      niveaux.forEach((n, rang) => {
+        if (n.eleves < MESURES.elevesMin) return;
+        const suivant = niveaux.slice(rang + 1).find(s => !s.defi && s.eleves >= MESURES.elevesMin);
+        if (!n.defi && n.taux < 0.6 && (!suivant || suivant.taux >= n.taux + 0.2)) n.avis = "dur";
+        else if (n.defi && n.taux >= 0.85 && n.secondes !== null && n.secondes <= 180) n.avis = "facile";
+        else if (!n.defi && n.laisses / n.eleves >= 0.25) n.avis = "laisse";
+        if (n.avis === "dur") n.suivant = suivant ? suivant.taux : null;
+      });
+      return {id: m.id, nom: m.nom, niveaux};
+    });
+    return {eleves: tous.length, mondes};
+  }
+
   // La tuile de Mon espace. Règle commune : rien tant qu'aucune réussite. La
   // reprise n'est proposée que sur un niveau actif (monde ouvert, pas retiré).
   function resumeTuile(parcours, options) {
@@ -953,7 +1037,7 @@
   // Les clés que le filtre du serveur doit connaître (lib/applis.php, « cles »).
   // (Relecture Codex n°4, R3, 19/12/2026 : « v », le jour de la dernière victoire.)
   const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "j", "i", "c",
-    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v"]);
+    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v", "e", "t"]);
 
   // Les motifs PHP des clés d'identifiant (lib/applis.php, « motifs ») :
   // génériques, pour qu'un niveau ajouté n'exige aucun dépôt sur le serveur.
@@ -2215,6 +2299,7 @@
     function noterUneOuverture(id) { return geste((p, jour) => noterOuverture(p, id, jour)); }
     function noterUneVictoire(id, partie) { return geste((p, jour) => noterVictoire(p, id, partie, jour)); }
     function noterUnCoupDePouce(id) { return geste((p, jour) => noterCoupDePouce(p, id, jour)); }
+    function noterUnTravail(id, travail) { return geste(p => noterTravail(p, id, travail)); }
     function noterUnCours(cours) { return geste((p, jour) => noterCours(p, cours, jour)); }
     // « Oui, ce sont les miens » : la sauvegarde de l'appareil (sans dates)
     // entre dans la case de l'élève, datée d'aujourd'hui, par la fusion, DANS
@@ -3021,7 +3106,7 @@
       suiviActif, prenomAffiche, etatRepere,
       appelSuivi, echangerBillet, lireParcoursDuServeur, paquetParcours,
       envoyerParcours, envoyerMaintenant, envoyerAvantDeFermer,
-      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnCours, importerSauvegarde, noterQuestionRepondue,
+      sauverParcours, noterUneOuverture, noterUneVictoire, noterUnCoupDePouce, noterUnTravail, noterUnCours, importerSauvegarde, noterQuestionRepondue,
       demarrer, demarrerSuivi, entrerParBillet, adopterCode, quitterSuivi, brancher, reglagesOuverts,
       verifierGarde, noterActivite, repondreGarde, eteindre, envoisRetenus, caseChangeeAilleurs,
       questionDejaRepondue, questionRangee, oublierQuestionRepondue, oublierEntree, retenterEcriture, relire,
@@ -3069,6 +3154,9 @@
     noterOuverture,
     noterVictoire,
     noterCoupDePouce,
+    noterTravail,
+    mesuresDesNiveaux,
+    MESURES,
     noterCours,
     intituleDuCours,
     empreinteParcours,

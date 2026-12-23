@@ -699,6 +699,49 @@ test("la fiche du professeur (étape 4) : fruits et pièces des niveaux réussis
   assert.deepEqual([o.reussi, o.fruits, o.pieces], [false, null, null], "pas réussi : pas de score");
 });
 
+// ------------------------------------------------------------ Les mesures par niveau (23/12/2026)
+test("le travail s'ajoute jusqu'à la première réussite, puis il est figé ; bornes ; un niveau jamais ouvert ne reçoit rien", () => {
+  let p = M.noterTravail(M.creer(), "lg02", { essais: 3, secondes: 20 });
+  assert.deepEqual(p.n, {});
+  p = M.noterOuverture(p, "lg02", "2026-12-20");
+  assert.equal(M.noterTravail(p, "lg02", { essais: 0, secondes: 0 }).n.lg02.e, undefined, "zéro ne s'écrit pas");
+  p = M.noterTravail(p, "lg02", { essais: 3, secondes: 20 });
+  p = M.noterTravail(p, "lg02", { essais: 2, secondes: 15 });
+  assert.deepEqual([p.n.lg02.e, p.n.lg02.t], [5, 35]);
+  p = M.noterVictoire(p, "lg02", { fruits: 1, pieces: 3 }, "2026-12-20");
+  assert.deepEqual(M.noterTravail(p, "lg02", { essais: 9, secondes: 99 }), p, "figé");
+  let g = M.noterOuverture(M.creer(), "lg03", "2026-12-20");
+  g = M.noterTravail(g, "lg03", { essais: 1e9, secondes: 1e9 });
+  assert.deepEqual([g.n.lg03.e, g.n.lg03.t], [9999, 86400]);
+  assert.equal(M.normaliser({ n: { lg03: { o: "2026-12-20", e: -1, t: "8" } } }).n.lg03.e, undefined);
+});
+
+test("la fusion garde le plus grand travail, dans les deux sens, sans jamais le doubler", () => {
+  const base = M.noterOuverture(M.creer(), "lg02", "2026-12-20");
+  const a = M.noterTravail(base, "lg02", { essais: 8, secondes: 40 }), b = M.noterTravail(base, "lg02", { essais: 3, secondes: 90 });
+  const f = M.fusionner(a, b);
+  assert.deepEqual([f.n.lg02.e, f.n.lg02.t], [8, 90]);
+  assert.deepEqual(M.fusionner(b, a), f);
+  assert.deepEqual(M.fusionner(f, a), f);
+});
+
+test("mesuresDesNiveaux : l'élève du milieu, les avis seulement à partir de huit élèves, jamais un prénom", () => {
+  const eleve = (k, gagne) => {
+    let p = M.noterOuverture(M.creer(), "lg02", "2026-12-01");
+    p = M.noterTravail(p, "lg02", { essais: k, secondes: 10 * k });
+    if (gagne) p = M.noterVictoire(p, "lg02", { fruits: 0, pieces: 3 }, "2026-12-01");
+    p = M.noterVictoire(M.noterOuverture(p, "lg03", "2026-12-02"), "lg03", { fruits: 0, pieces: 3 }, "2026-12-02");
+    return { n: p.n };
+  };
+  const lire = (liste) => M.mesuresDesNiveaux(liste, { aujourdhui: "2026-12-23" }).mondes[0].niveaux.find((n) => n.id === "lg02");
+  const dix = Array.from({ length: 10 }, (_, k) => eleve(k + 1, k < 3));
+  const n = lire(dix);
+  assert.deepEqual([n.eleves, n.reussis, n.poses, n.secondes, n.laisses, n.avis, n.suivant], [10, 3, 2, 20, 7, "dur", 1]);
+  assert.equal(lire(dix.slice(0, 7)).avis, null, "sept élèves : pas d'avis");
+  assert.equal(M.mesuresDesNiveaux([], {}).eleves, 0);
+  assert.equal(M.mesuresDesNiveaux([null, "x", { n: {} }]).eleves, 0);
+});
+
 // ------------------------------------------------------------ Le motif du serveur
 test("les motifs PHP acceptent tous les identifiants et refusent le reste (preg_match du vrai PHP si présent)", (t) => {
   const motifs = M.motifsPhp();

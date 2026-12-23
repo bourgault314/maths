@@ -1611,6 +1611,25 @@ n'est récolté : la page lit ce que le parcours garde déjà (`o`, `d`, `j`, `i
 - FTP (sous `_serveur/public/`) : `prof/index.php`, `prof/soley-parcours.js`, `VERSION`. Aucune
   migration. Côté site : `outils/club_maths/soley/js/parcours.js`.
 
+**Étape 6 : les niveaux des élèves et d'internet (23/12/2026).** Décisions de Gwenael : dix
+places par élève, deux en attente au plus ; cinquante niveaux d'internet en attente AU TOTAL,
+puis plus personne ne peut envoyer ; rien n'est visible sans son accord ; le coin des niveaux
+est sous le lagon, sans cacher la baleine.
+- Le serveur ne croit rien : `lib/soley_niveaux.php` relit la forme (aucun texte libre), REJOUE la
+  solution (portage de `simulate()`, comparé au jeu par `tests/soley-niveaux-serveur.test.mjs`) et
+  range le niveau sans le prénom reçu. Toute règle de tir changée dans `engine.js` se change aussi là.
+- Un niveau accepté par un collègue vit dans SES classes ; seul l'administrateur ouvre au site.
+  Le prénom n'est montré qu'entre élèves du même professeur, jamais à un visiteur.
+- L'atelier ne charge jamais le suivi : le jeu lui confie `soley-atelier-eleve` (onglet) et envoie
+  lui-même ce que l'atelier a déposé dans `soley-niveau-a-proposer`. Un visiteur envoie sans nom.
+  Serveur pas encore déposé, ou en panne : ni coin, ni bouton « Proposer » (`peutProposer`).
+
+**Les mesures par niveau (23/12/2026).** Dans le parcours, `e` = pièces posées et `t` = secondes de
+jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `ui.js` compte page
+visible, deux minutes au plus entre deux gestes. Le serveur les donne sans prénom ni ordre
+(`soley.mesures`) ; `mesuresDesNiveaux()` en fait les totaux et les avis (« Trop dur ici », « Défi
+trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
+
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
 - [ ] Écran de démarrage / splash (image d'accueil du jeu).

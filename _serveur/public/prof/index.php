@@ -947,6 +947,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .soley-fe-bloque { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--rouge-bord); border-radius: 10px; background: #fff8f7; }
   .soley-fe-bloque p { margin: 0 0 6px; }
   .soley-fe-bloque .bouton { margin-top: 4px; white-space: normal; }
+  /* Étape 6 (23/12/2026) : la boîte « Niveaux à regarder » et le tableau des
+     niveaux, vus par tous les élèves (planches montrées à Gwenael le 23/12). */
+  details.soley-carte > summary { cursor: pointer; }
+  details.soley-carte { margin-bottom: 16px; }
+  #soley-boite { margin-top: 0; }
+  .soley-carte h3 { margin: 18px 0 2px; font-size: 1rem; }
+  .soley-carte h3 + .sous { margin: 0 0 6px; }
+  .soley-niveau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .soley-niveau .qui { flex: 1 1 200px; min-width: 0; }
+  .soley-niveau .qui strong, .soley-niveau .qui span { display: block; }
+  .soley-niveau .qui span { color: var(--muted); font-size: .88rem; }
+  .soley-niveau .avis { flex: 0 0 90px; }
+  .soley-niveau .gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .soley-mesures-cadre { overflow-x: auto; }
+  table.soley-mesures { width: 100%; border-collapse: collapse; }
+  table.soley-mesures th, table.soley-mesures td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; cursor: default; }
+  table.soley-mesures th:first-child, table.soley-mesures td:first-child { text-align: left; white-space: normal; min-width: 150px; }
+  table.soley-mesures td small { color: var(--muted); font-weight: 400; }
+  .soley-barre { display: inline-block; width: 80px; height: 7px; margin-right: 8px; border-radius: 4px; background: var(--line); vertical-align: middle; overflow: hidden; }
+  .soley-barre i { display: block; height: 100%; background: var(--blue); }
+  .soley-avis { color: var(--rouge); font-weight: 700; }
+  @media (max-width: 700px) { .soley-barre { display: none; } }
+  .soley-arevoir { margin: 0; padding: 0; list-style: none; }
+  .soley-arevoir li { padding: 8px 0; border-top: 1px solid var(--line); }
   /* Lot 4 « les ceintures » : le dessin et le nom en un mot. */
   .dc-ceinture { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
   .dc-ceinture-dessin { display: flex; }
@@ -2302,6 +2326,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div id="dc-eval-corps"></div>
     </details>
 
+    <!-- Solèy, étape 6 (23/12/2026) : les niveaux inventés par ses élèves (et,
+         pour l'administrateur, ceux venus d'internet), à jouer puis accepter ou
+         refuser. Cachée quand il n'y a rien. -->
+    <details class="carte soley-carte" id="soley-boite" hidden>
+      <summary class="dc-tete"><strong>Niveaux à regarder<span id="soley-boite-compte"></span></strong><span class="sous">rien n’est visible tant que tu n’as pas accepté</span></summary>
+      <p class="message" id="message-soley-boite" hidden></p>
+      <div id="soley-boite-corps"></div>
+    </details>
+
     <!-- Lot « Ma classe : élèves » (18/10/2026) : les boutons des élèves sont
          partis dans l'onglet Élèves ; ici, la progression seulement.
          Serveur pro, lot 5c : chercher un prénom au-dessus du tableau ; plus de
@@ -2446,6 +2479,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <p class="sous note-tableau" id="note-tableau">Ce tableau est un <strong>indicateur pédagogique, pas une preuve
     d’évaluation</strong> : la progression vient de l’appareil de l’élève, et quiconque connaît son code
     peut la modifier.</p>
+
+    <!-- Solèy (23/12/2026, « des mouchards internes ») : les niveaux, vus par
+         tous ses élèves ensemble. Sans prénom. Lu à l'ouverture. -->
+    <details class="carte soley-carte" id="soley-mesures" hidden>
+      <summary class="dc-tete"><strong>Les niveaux de Solèy, vus par tes élèves</strong><span class="sous">trop durs ? bien placés ? · toutes tes classes, sans prénom</span></summary>
+      <p class="message" id="message-soley-mesures" hidden></p>
+      <div id="soley-mesures-corps"></div>
+    </details>
 
     <!-- Lot « Les records » (09/10/2026, planche R5) : la ligue du professeur
          — toutes ses classes. Depuis le lot « qui est Mystère » (25/10/2026),
@@ -3273,6 +3314,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ZONES_TEXTE = [
     // Lot V3 « les calculs ratés » : la carte de la classe (des prénoms).
     "dc-rates-corps",
+    // Solèy, étape 6 : la boîte des niveaux (des prénoms) et leurs mesures.
+    "soley-boite-corps", "soley-boite-compte", "soley-mesures-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
     "jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte",
@@ -3311,11 +3354,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const ZONES_MESSAGE = ["erreur-connexion", "message-classes", "message-premiere-classe", "message-classe", "message-appli",
     "message-profs", "message-partage", "message-compte", "bandeau-droit", "bandeau-annee",
     "message-records", "message-evaluations", "em-message", "message-nom", "message-supprimer",
-    "regler-message", "fe-message", "lc-message", "message-jour", "message-dc-eval"];
+    "regler-message", "fe-message", "lc-message", "message-jour", "message-dc-eval",
+    "message-soley-boite", "message-soley-mesures"];
   // Correctif des lots 5 (point 12) : le nom de la classe, dans ses Réglages.
   const CHAMPS_A_VIDER = ["identifiant", "motdepasse",
     "mdp-ancien", "mdp-nouveau", "mdp-confirme", "em-nom", "chercher-eleve", "nom-classe"];
-  const BLOCS_A_CACHER = ["fiche", "bandelettes", "objectif", "fragiles", "bloc-profs",
+  const BLOCS_A_CACHER = ["soley-boite", "soley-mesures", "fiche", "bandelettes", "objectif", "fragiles", "bloc-profs",
     "bandeau-echues", "bloc-records", "bloc-evaluations", "vue-reglages", "onglet-reglages",
     "vue-eleves", "onglet-eleves", "menu-classes",
     // Lot S2 : la vue « La classe », les deux cartes de Défi calcul.
@@ -3334,6 +3378,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderZones() {
     // Correctif B3 (Codex, point 13) : la carte « Aujourd'hui » aussi.
     viderCarteJour();
+    if (typeof viderCartesSoley === "function") viderCartesSoley();
     ZONES_TEXTE.forEach(id => { const noeud = $(id); if (noeud) noeud.textContent = ""; });
     ZONES_MESSAGE.forEach(id => { const noeud = $(id); if (noeud) { noeud.textContent = ""; noeud.hidden = true; } });
     CHAMPS_A_VIDER.forEach(id => { const noeud = $(id); if (noeud) noeud.value = ""; });
@@ -7541,6 +7586,168 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     lien.addEventListener("click", evenement => { if (evenement && typeof evenement.stopPropagation === "function") evenement.stopPropagation(); });
     return lien;
   }
+
+  // ------------- Solèy, étape 6 (23/12/2026) : la boîte et le tableau des niveaux
+  //
+  // Les deux cartes parlent de TOUTES ses classes, pas de celle affichée. La
+  // boîte est lue à chaque arrivée dans l'onglet ; le tableau, à son ouverture.
+  const ATELIER_SOLEY = "https://mathsgo.re/outils/club_maths/soley-atelier-eleve.html#n=";
+  const DIFFICULTES_SOLEY = ["Facile", "Moyen", "Dur", "Redoutable"];
+  let demandeSoley = 0, ongletSoleyOuvert = false;
+  function viderCartesSoley() {
+    demandeSoley++;
+    ongletSoleyOuvert = false;
+    ["soley-boite", "soley-mesures"].forEach(id => { $(id).hidden = true; $(id).open = false; $(id + "-corps").textContent = ""; messager("message-" + id, ""); });
+  }
+  function poserCartesSoley() {
+    const visible = Boolean(jeton) && Boolean(classe) && appliAffichee === "soley" && vue === "appli";
+    if (!visible) { if (ongletSoleyOuvert) viderCartesSoley(); return; }
+    if (ongletSoleyOuvert) return;
+    ongletSoleyOuvert = true;
+    $("soley-mesures").hidden = false;
+    lireBoiteSoley();
+  }
+  async function lireBoiteSoley() {
+    const demande = ++demandeSoley;
+    let boite = null;
+    // (Serveur pas encore mis à niveau, ou panne : pas de carte, sans bruit.)
+    try { boite = await api("soley.niveaux"); } catch (_) {}
+    if (demande !== demandeSoley || !boite) return;
+    dessinerBoiteSoley(boite);
+    if (boite.classes.length || boite.internet.length) $("soley-boite").open = true;
+  }
+  function dessinerBoiteSoley(boite) {
+    const corps = $("soley-boite-corps");
+    corps.textContent = "";
+    const attente = boite.classes.length + boite.internet.length;
+    $("soley-boite-compte").textContent = attente ? ` · ${attente}` : "";
+    $("soley-boite").hidden = !attente && !boite.acceptes.length;
+    const groupe = (titre, aide, niveaux) => {
+      if (!niveaux.length) return;
+      corps.append(el("h3", "", titre));
+      if (aide) corps.append(el("p", "sous", aide));
+      niveaux.forEach(n => corps.append(ligneNiveauSoley(n)));
+    };
+    groupe(`De tes classes · ${boite.classes.length}`, "", boite.classes);
+    groupe(`D’internet · ${boite.internet.length} sur ${boite.maximum}`, `À ${boite.maximum}, plus personne ne peut envoyer : tu en regardes un, une place se libère.`, boite.internet);
+    groupe(`Acceptés · ${boite.acceptes.length}`, "Les élèves les voient sous le lagon.", boite.acceptes);
+  }
+  function ligneNiveauSoley(n) {
+    const ligne = el("div", "soley-niveau");
+    const qui = el("div", "qui");
+    const pieces = `${n.pieces} pièce${n.pieces > 1 ? "s" : ""}`;
+    const ou = n.etat === "site" ? " · pour tout le site" : "";
+    qui.append(el("strong", "", n.titre), el("span", "", `${n.auteur ? `${n.auteur}${n.classe ? `, ${n.classe}` : ""}` : "anonyme"} · ${pieces}${ou}`));
+    const gestes = el("div", "gestes");
+    const jouer = el("a", "bouton secondaire", "Jouer");
+    // Le code a été relu par le serveur ; ici, seulement ses lettres permises.
+    jouer.href = ATELIER_SOLEY + String(n.code).replace(/[^A-Za-z0-9_-]/g, "");
+    jouer.target = "_blank";
+    jouer.rel = "noopener";
+    jouer.setAttribute("aria-label", `Jouer « ${n.titre} » (nouvel onglet)`);
+    gestes.append(jouer);
+    const geste = (texte, action, classeBouton, confirmer) => {
+      const bouton = el("button", classeBouton, texte);
+      bouton.type = "button";
+      bouton.setAttribute("aria-label", `${texte} « ${n.titre} »`);
+      let sur = !confirmer;
+      bouton.addEventListener("click", async () => {
+        // Refuser ou retirer ne se rattrape pas : on touche deux fois.
+        if (!sur) { sur = true; bouton.textContent = "Sûr ?"; bouton.removeAttribute("aria-label"); return; }
+        ligne.querySelectorAll("button").forEach(b => { b.disabled = true; });
+        const demande = ++demandeSoley;
+        messager("message-soley-boite", "");
+        try {
+          const boite = await api(action, {id: n.id});
+          if (demande === demandeSoley) dessinerBoiteSoley(boite);
+        } catch (erreur) {
+          if (demande !== demandeSoley) return;
+          messager("message-soley-boite", erreur.message, "erreur");
+          ligne.querySelectorAll("button").forEach(b => { b.disabled = false; });
+          if (erreur.statut === 404) ligne.remove();
+        }
+      });
+      gestes.append(bouton);
+    };
+    if (n.etat === "attente") { geste("Accepter", "soley.accepter", "", false); geste("Refuser", "soley.refuser", "secondaire", true); }
+    else geste("Retirer", "soley.refuser", "secondaire", true);
+    ligne.append(qui, el("span", "avis", DIFFICULTES_SOLEY[n.difficulte] || ""), gestes);
+    return ligne;
+  }
+
+  const partSoley = x => x === null ? "—" : `${Math.round(x * 100)} %`;
+  const dureeSoley = s => s === null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
+  function phraseAvisSoley(n) {
+    if (n.avis === "dur") return `Trop dur à cette place : ${partSoley(n.taux)} réussissent${n.suivant !== null ? `, et le niveau suivant passe à ${partSoley(n.suivant)}` : ""}.`;
+    if (n.avis === "facile") return `C’est un défi, mais ${partSoley(n.taux)} le réussissent, en ${dureeSoley(n.secondes)}.`;
+    return `${n.laisses} élèves sur ${n.eleves} l’ont laissé et ne sont pas revenus.`;
+  }
+  const AVIS_SOLEY = {dur: "Trop dur ici", facile: "Défi trop facile", laisse: "Souvent laissé"};
+  async function ouvrirMesuresSoley() {
+    const corps = $("soley-mesures-corps");
+    if (!$("soley-mesures").open || corps.childElementCount) return;
+    messager("message-soley-mesures", "Lecture…");
+    const encore = () => ongletSoleyOuvert && $("soley-mesures").open;
+    try {
+      const [donnees] = await Promise.all([api("soley.mesures"), chargerMoteurSoley()]);
+      if (!encore()) { messager("message-soley-mesures", ""); return; }
+      if (!SOLEY || typeof SOLEY.mesuresDesNiveaux !== "function") throw new Error("Le moteur de Solèy (prof/soley-parcours.js) n’est pas à jour sur le serveur.");
+      messager("message-soley-mesures", "");
+      dessinerMesuresSoley(corps, SOLEY.mesuresDesNiveaux(donnees.eleves.map(n => ({n}))));
+    } catch (erreur) {
+      if (encore()) messager("message-soley-mesures", erreur.message, "erreur");
+    }
+  }
+  function dessinerMesuresSoley(corps, m) {
+    corps.textContent = "";
+    if (!m.eleves) { corps.append(el("p", "sous", "Aucun élève n’a encore joué.")); return; }
+    corps.append(el("p", "sous", `${m.eleves} élève${m.eleves > 1 ? "s ont" : " a"} joué, toutes tes classes ensemble. Un avis n’apparaît qu’à partir de ${SOLEY.MESURES.elevesMin} élèves sur un niveau.`));
+    const joues = m.mondes.map(monde => Object.assign({}, monde, {niveaux: monde.niveaux.filter(n => n.eleves)})).filter(monde => monde.niveaux.length);
+    const avis = joues.flatMap(monde => monde.niveaux.filter(n => n.avis));
+    if (avis.length) {
+      corps.append(el("h3", "", `À revoir · ${avis.length}`));
+      const liste = el("ul", "soley-arevoir");
+      avis.forEach(n => { const li = el("li"); li.append(el("strong", "", n.nom), document.createTextNode(" — " + phraseAvisSoley(n))); liste.append(li); });
+      corps.append(liste);
+    }
+    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Aide", "Fruits", "Minimum", ""];
+    joues.forEach(monde => {
+      corps.append(el("h3", "", monde.nom));
+      const cadre = el("div", "soley-mesures-cadre");
+      const table = el("table", "soley-mesures");
+      const tete = el("tr"), thead = el("thead"), tbody = el("tbody");
+      colonnes.forEach(c => tete.append(el("th", "", c)));
+      thead.append(tete);
+      monde.niveaux.forEach(n => {
+        const tr = el("tr"), nom = el("td"), reussi = el("td"), barre = el("span", "soley-barre"), plein = el("i");
+        nom.append(el("strong", "", n.nom));
+        if (n.defi) nom.append(document.createTextNode(" "), el("small", "", "défi"));
+        plein.style.width = `${Math.round(n.taux * 100)}%`;
+        barre.append(plein);
+        reussi.append(barre, document.createTextNode(partSoley(n.taux)));
+        tr.append(nom, el("td", "", String(n.eleves)), reussi, el("td", "", n.poses === null ? "—" : String(Math.round(n.poses))), el("td", "", dureeSoley(n.secondes)),
+          el("td", "", partSoley(n.aide)), el("td", "", partSoley(n.fruits)), el("td", "", partSoley(n.minimum)), el("td", "soley-avis", AVIS_SOLEY[n.avis] || ""));
+        tbody.append(tr);
+      });
+      table.append(thead, tbody);
+      cadre.append(table);
+      corps.append(cadre);
+    });
+    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
+    const copier = el("button", "secondaire", "Copier les chiffres");
+    copier.type = "button";
+    copier.addEventListener("click", async () => {
+      const lignes = [["Monde", ...colonnes.slice(0, 8), "Laissé", "Avis"].join("\t")];
+      joues.forEach(monde => monde.niveaux.forEach(n => lignes.push([monde.nom, n.nom, n.eleves, partSoley(n.taux), n.poses === null ? "" : Math.round(n.poses),
+        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, partSoley(n.aide), partSoley(n.fruits), partSoley(n.minimum), n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
+      let fait = false;
+      try { await navigator.clipboard.writeText(lignes.join("\n")); fait = true; } catch (_) {}
+      copier.textContent = fait ? "✓ Copié" : "La copie est refusée par ce navigateur";
+      setTimeout(() => { copier.textContent = "Copier les chiffres"; }, 2500);
+    });
+    corps.append(copier);
+  }
+  $("soley-mesures").addEventListener("toggle", ouvrirMesuresSoley);
 
   function dessinerTableauSoley(corps, ecriture, lignes = eleves) {
     $("fragiles").hidden = true;
@@ -11808,6 +12015,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     poserQuiVoit();
     // Lot « cours-appli » : l'onglet Cours (sa vue et son panneau).
     poserCours();
+    if (typeof poserCartesSoley === "function") poserCartesSoley();
     // Lot « Les records » : la carte, Défi tables seulement (relue à chaque
     // ouverture de la classe). Pas dans les Réglages : elle n'y est pas.
     chargerRecords();

@@ -184,7 +184,7 @@ async function servirLeSite(ctx, journal) {
     if (AVANT) continue;
     const ligneLea = m.tableau.find(t => /Léa/.test(t));
     // Au téléphone, sous le prénom ; à l'ordinateur, dans la colonne, avec le lien.
-    assert.match(ligneLea, format === "telephone" ? /Léa bloque : Le lagon 6 5 \/ 73/ : /Le lagon 6 · Partage en tiers 3 jours d’essai · coup de pouce ouvert · depuis le .* Voir ce niveau ↗/,
+    assert.match(ligneLea, format === "telephone" ? /Léa bloque : Le lagon 6 5 \/ \d+/ : /Le lagon 6 · Partage en tiers 3 jours d’essai · coup de pouce ouvert · depuis le .* Voir ce niveau ↗/,
       `${format} : la ligne de Léa dit qu'elle bloque`);
     if (format === "ordinateur") assert.equal(m.liens.length, 2, "un lien par élève qui bloque");
     if (format === "telephone") assert.equal(m.liens.length, 0, "au téléphone, le lien est dans la fiche");

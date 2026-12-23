@@ -1115,6 +1115,7 @@ function startCelebration(sim){
   save.done[lvId(cur)]=true;
   save.fruits[lvId(cur)]=Math.max(save.fruits[lvId(cur)]||0,sim.fruits.size);
   save.pieces[lvId(cur)]=Math.min(save.pieces[lvId(cur)]||Infinity,nbPieces);
+  if(typeof rangerTravail==='function')rangerTravail(true);   /* ce que la réussite a coûté, avant de la noter */
   persist();
   suiviNoter('victoire',lvId(cur),{fruits:sim.fruits.size,pieces:nbPieces});
   const bd=document.getElementById('board');

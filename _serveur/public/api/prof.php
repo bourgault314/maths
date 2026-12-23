@@ -2213,6 +2213,10 @@ try {
         // niveaux inventés par ses élèves ; pour l'administrateur, celle
         // d'internet aussi. Les trois rendent la boîte à jour.
 
+        // Les niveaux, vus par tous ses élèves ensemble : aucun prénom ne part.
+        case 'soley.mesures':
+            repondre(['ok' => true, 'eleves' => soley_mesures_du_prof($pdo, $profId)]);
+
         case 'soley.niveaux':
         case 'soley.accepter':
         case 'soley.refuser':

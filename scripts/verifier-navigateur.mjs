@@ -446,6 +446,10 @@ export const ECARTEES = [
       "(SQLite jetable), que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
       "(node tests/soley-ma-classe-ecrans.cjs) ; le moteur est couvert par soley-ma-classe-bloque.test.mjs, " +
       "le serveur par _serveur/tests/lancer.php (jobs « serveur »)." },
+  { fichier: "tests/soley-niveaux-eleves-ecrans.cjs",
+    raison: "Solèy, étape 6 et mesures par niveau (23/12/2026) : visiteur, élève et professeur sur une copie du " +
+      "VRAI serveur PHP, que cette suite ne sait pas lancer. À jouer à la main avant un dépôt FTP " +
+      "(node tests/soley-niveaux-eleves-ecrans.cjs) ; le serveur est couvert par _serveur/tests/lancer.php." },
   // Lot K1 de Défi calcul « la carte » (25/11/2026) : ces trois recettes jouent des écrans
   // partis avec l'ancien moteur. Ce qui reste vrai est rejoué par defi-calcul-lot-K1-ecrans.cjs.
   { fichier: "tests/defi-calcul-accueil-ecrans.cjs",

@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <!-- L'élève venu de son espace (suivi de classe, étape 2) : le billet #b=… sort de l'adresse avant tout -->
 <script src="soley/js/entree.js?v=20261218-3"></script>
-<link rel="stylesheet" href="soley/css/soley.css?v=20261223-9">
+<link rel="stylesheet" href="soley/css/soley.css?v=20261223-10">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -48,8 +48,13 @@
   <a class="retour-espace" id="lien-retour" href="https://suivi.mathsgo.re/" aria-label="Retour à mon espace" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>
   <p id="suivi-repere" class="suivi-repere" hidden></p>
   <div id="wlist"></div>
-  <footer class="site-footer">
+  <!-- Les niveaux des élèves (étape 6) : sous l'eau profonde, rempli par soley/js/niveaux-eleves.js -->
+  <section id="homecoin" aria-label="Les niveaux des élèves" hidden>
+    <div class="liste"></div>
+    <div class="miens" hidden></div>
     <a id="homecreer" href="soley-atelier-eleve.html" hidden><span aria-hidden="true">✏️</span> Crée ton niveau et partage-le</a>
+  </section>
+  <footer class="site-footer">
     <div>Solèy est librement adapté de Refraction (Center for Game Science, université de Washington, 2010).<br>Progression enregistrée sur cet appareil.</div>
     <div class="site-footer-links">
       <a class="brandmark" href="/" aria-label="Retour à l’accueil maths&go">
@@ -142,14 +147,15 @@
 
 <!-- Le suivi de classe (étape 2) : le moteur du parcours, le code en six cases, l'habillage —
      AVANT les modules du jeu (engine.js y prend la sauvegarde de l'élève à code) -->
-<script src="soley/js/parcours.js?v=20261223-7"></script>
+<script src="soley/js/parcours.js?v=20261223-8"></script>
 <script src="/assets/js/code-en-cases.js?v=20261111-2"></script>
-<script src="soley/js/suivi.js?v=20261218-4"></script>
+<script src="soley/js/suivi.js?v=20261223-1"></script>
 <script src="soley/js/levels.js"></script>
-<script src="soley/js/engine.js?v=20261223-4"></script>
+<script src="soley/js/engine.js?v=20261223-5"></script>
 <script src="soley/js/render.js?v=20261223-3"></script>
 <script src="soley/js/ciel-austral.js?v=20261223-1"></script>
-<script src="soley/js/ui.js?v=20261223-9"></script>
+<script src="soley/js/niveaux-eleves.js?v=20261223-1"></script>
+<script src="soley/js/ui.js?v=20261223-10"></script>
 <script src="soley/js/main-guide.js"></script>
 </body>
 </html>

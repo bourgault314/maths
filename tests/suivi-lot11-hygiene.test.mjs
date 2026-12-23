@@ -66,7 +66,7 @@ const SANS_CLASSE = ["connexion", "deconnexion", "moi", "profs.motdepasse",
   "seriecalcul.liste", "seriecalcul.garder", "seriecalcul.enlever",
   // Étape 6 de Solèy (23/12/2026) : la boîte réunit toutes les classes du compte ;
   // lib/soley_niveaux.php vérifie à chaque geste que l'élève est au professeur.
-  "soley.niveaux", "soley.accepter", "soley.refuser"];
+  "soley.mesures", "soley.niveaux", "soley.accepter", "soley.refuser"];
 
 test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
   assert.deepEqual(matriceDuCode(), {
