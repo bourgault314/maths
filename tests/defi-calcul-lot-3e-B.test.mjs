@@ -22,6 +22,7 @@ import {readFileSync} from "node:fs";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part, seul} = require("./morceaux.cjs").morceaux(5); // (un fichier long : en CI, il se partage entre 5 lancements)
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
@@ -152,7 +153,7 @@ const PAUVRES = {
 const RARES = {"E1-4": "une solution décimale"};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois, chaque modèle, rien de pareil, jamais la même réponse ; le tableau de la notice", () => {
   const lignes = [];
-  ETOILES.forEach(cle => {
+  part(ETOILES).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     const cible = CORE.cibleTentative(cle).axes;
     const parModele = new Map();
@@ -248,7 +249,7 @@ test("chaque calcul : juste (vérificateur indépendant), rien qui se devine, l'
   assert.equal(v("(2𝑥 − 3)² = □𝑥² □𝑥 □", [4, -6, 9]), false);
 });
 
-test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente », et tous sur 200", () => {
+test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente », et tous sur 200", seul(2, () => {
   const sur200 = new Map(ETOILES.map(cle => [cle, new Set()]));
   const vu = (cle, cas) => sur200.get(cle).add(cas);
   const signes = c => reponsesDe(c).map(Math.sign);
@@ -337,7 +338,7 @@ test("la couverture (COUVERTURE-3e) : les cas de signes dans chaque « Je tente 
   assert.deepEqual([...sur200.get("L2-8")].sort(), ["a² − b², a = 1", "a² − b², a ≥ 2"]);
   // (La touche « − » : là où une réponse peut être négative.)
   ETOILES.forEach(cle => tous(cle, 4).forEach(c => assert.equal(CORE.signeDuTexte(c.module, c.texte, c.niveau), SIGNEES.includes(cle), `${cle} : ${c.texte}`)));
-});
+}));
 
 test("les plages de la conception (LE-HASARD)", () => {
   // Identités avec des nombres : a + b = 100 ou a − b ∈ {2, 4, 6} ; n rond,
@@ -544,7 +545,7 @@ test("les clés des calculs : stables ; une clé, un calcul", () => {
   });
 });
 
-test("plusieurs cases : la réponse écrite (la correction), une case par « / », relue juste ; dans les calculs ratés, relue comme à l'écran", () => {
+test("plusieurs cases : la réponse écrite (la correction), une case par « / », relue juste ; dans les calculs ratés, relue comme à l'écran", seul(1, () => {
   ETOILES.forEach(cle => {
     for (let graine = 1; graine <= 200; graine += 1) {
       const serie = CORE.genererSerie(cle, {graine});
@@ -566,4 +567,4 @@ test("plusieurs cases : la réponse écrite (la correction), une case par « / �
   const p51 = imposé("P5-1", "60 partagé en 1 : 2 : 3 → □, □ et □");
   assert.equal(rate(p51, "10/20/30").attendue, "10, 20 et 30");
   assert.equal(rate(imposé("L2-8", "(2𝑥 − 3)² = □𝑥² □𝑥 □"), "4/12/9").donnee, "4𝑥² + 12𝑥 + 9");
-});
+}));

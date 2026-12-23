@@ -20,6 +20,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const {verifier} = require("./defi-calcul-verif-exact.cjs");
 const AVANT = require("./defi-calcul-lot-5e-D-avant.json");
 
@@ -89,7 +90,7 @@ test("les groupes : « un seul geste » et « deux familles » — les sortes d�
 });
 
 test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 « Je tente » par étoile, la longueur juste à chaque fois", () => {
-  Object.keys(LONGUEURS).forEach(cle => {
+  part(Object.keys(LONGUEURS)).forEach(cle => {
     const sortes = CORE.sortesTentative(cle);
     for (let g = 1; g <= TIRAGES; g += 1) {
       const t = tenter(cle, g);
@@ -105,7 +106,7 @@ test("règle 32 : chaque sorte deux fois, une sorte rare une fois — sur 600 «
 });
 
 test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais l'étoile (0 % sur 600 « Je tente »)", () => {
-  Object.keys(LONGUEURS).forEach(cle => {
+  part(Object.keys(LONGUEURS)).forEach(cle => {
     const permis = CORE.fauxPermisTentative(CORE.tailleTentative(cle));
     CORE.sortesTentative(cle).filter(s => !s.rare).forEach(s => {
       let gagne = 0;

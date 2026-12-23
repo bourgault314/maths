@@ -26,7 +26,7 @@
 #     concernent les fichiers changés (scripts/tests-cibles.mjs) ; si la pull
 #     request touche l'outillage des tests (ce workflow, package.json…), tout ;
 #   - à l'arrivée sur main, le dimanche et sur « Run workflow » : la batterie
-#     complète, partagée entre quatre machines qui tournent en même temps
+#     complète, partagée entre plusieurs machines qui tournent en même temps
 #     (job « batterie ») ;
 #   - la publication (publier.yml) ne rejoue plus rien : elle attend que CE
 #     workflow soit vert sur main, puis met le site en ligne. Ce qu'un ciblage
@@ -42,6 +42,15 @@
 # tirent des centaines de « Je tente » pour chaque étoile (≈ 95 min de calcul en
 # tout) ; sur une machine, la PR #1364 a attendu 30 min. Sur quatre, ≈ 15 min.
 # Ce qui est joué ne change pas : seulement le nombre de machines qui le jouent.
+#
+# Depuis le lot « vérifications en seize parts » (23/12/2026), seize machines, et
+# une répartition d'après les durées (scripts/jouer-tests.mjs). Les tests de Défi
+# calcul avaient grandi : 47 min d'attente par pull request (#1573). Le partage
+# « un fichier sur quatre » laissait une machine finir en 11 min et une autre en
+# 46, et un seul test durait 33 min : les fichiers les plus longs se coupent
+# maintenant en morceaux (tests/morceaux.cjs). Aucun test n'est retiré ni allégé.
+# Seize plutôt que huit : les machines prêtées n'ont pas toutes la même vitesse (du
+# simple au double, mesuré) ; une petite part sur une machine lente finit encore vite.
 
 name: Vérifications
 
@@ -228,23 +237,24 @@ jobs:
         run: node scripts/audit-mobile.mjs
         continue-on-error: true
 
-  # Les tests de « node --test », partagés en quatre parts qui tournent en même
-  # temps sur quatre machines (--test-shard), quatre fichiers à la fois sur
-  # chacune (la machine prêtée à un dépôt public a quatre processeurs) :
+  # Les tests de « node --test », partagés en seize parts qui tournent en même
+  # temps sur seize machines, quatre fichiers à la fois sur chacune (la machine
+  # prêtée à un dépôt public a quatre processeurs) :
   #   - la batterie complète à l'arrivée sur main, le dimanche, sur « Run
   #     workflow », et sur une pull request qui touche l'outillage des tests ;
   #   - sinon, sur une pull request, les seuls fichiers choisis par
   #     « changements », partagés de la même façon.
   # Une pull request qui ne concerne aucun fichier de test saute ce job.
+  # Qui joue quoi : scripts/jouer-tests.mjs, d'après scripts/tests-durees.json.
   batterie:
-    name: batterie (${{ matrix.part }}/4)
+    name: batterie (${{ matrix.part }}/16)
     needs: changements
     if: needs.changements.outputs.tests_tout == 'true' || needs.changements.outputs.tests_cibles != ''
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -254,22 +264,21 @@ jobs:
         with:
           node-version: 22
 
-      - name: Tests Node (une part sur quatre)
+      - name: Tests Node (une part sur seize)
         if: needs.changements.outputs.tests_tout == 'true'
-        run: node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4
+        run: node scripts/jouer-tests.mjs --part ${{ matrix.part }}/16
 
       # La liste vient de l'environnement (jamais écrite dans le script) ; vide,
-      # rien ne tourne — « node --test » sans fichier jouerait tout. Une part
-      # qui ne reçoit aucun fichier (moins de quatre fichiers choisis) finit
-      # verte sans rien jouer.
-      - name: Tests Node de la pull request (une part sur quatre)
+      # rien ne tourne — « jouer-tests.mjs » sans fichier jouerait tout. Une part
+      # qui ne reçoit aucun fichier (peu de fichiers choisis) finit verte sans
+      # rien jouer.
+      - name: Tests Node de la pull request (une part sur seize)
         if: needs.changements.outputs.tests_tout != 'true'
         env:
           CIBLES: ${{ needs.changements.outputs.tests_cibles }}
         run: |
           if [ -z "$CIBLES" ]; then echo "aucun fichier de test concerné"; exit 0; fi
-          echo "$CIBLES" | tr ' ' '\n'
-          node --test --test-concurrency=4 --test-shard=${{ matrix.part }}/4 $CIBLES
+          node scripts/jouer-tests.mjs --part ${{ matrix.part }}/16 $CIBLES
 
   # La coche « verifications », exigée par le ruleset : verte seulement si les
   # contrôles rapides ET les tests (ciblés ou complets) le sont. Elle tourne

@@ -10,6 +10,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {seul} = require("./morceaux.cjs").morceaux(3); // (un fichier long : en CI, il se partage entre 3 lancements)
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 
@@ -538,7 +539,7 @@ test("les modules construits : les quatre pilotes (lots 1a, 1b), A1, A10, A11, M
 const PETITES = { // (lot CP « Jusqu'à 20 » : A1-7 sans 7 + 4 ni 7 + 5, 12 calculs ; A1-9 « Passer 10 avec 7 et 6 », 8)
   "A1-1": 20, "A1-4": 33, "A1-5": 45, "A1-6": 27, "A1-2": 29, "A1-7": 12, "A1-8": 20, "A1-9": 8, "M1-1": 20, "M1-2": 20, "M1-10": 16, // (lot « réparations de l'audit » : A1-1 sans « + 0 », 20 calculs)
   "M4-3": 39, "M4-4": 17, "M4-5": 15, "M4-6": 13, "M4-7": 16, "M4-8": 9, "M1-5": 10, "M1-11": 12, "M1-12": 14, "M5-2": 24, "M1-6": 16, "M1-13": 15, "P1-4": 22};
-test("générateurs : nombre de calculs, réponse recalculée, clés, déterminisme", () => {
+test("générateurs : nombre de calculs, réponse recalculée, clés, déterminisme", seul(3, () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, niveau, cle}) => {
     const textes = new Map();
     ["valide", "entraine"].forEach(genre => {
@@ -640,9 +641,9 @@ test("générateurs : nombre de calculs, réponse recalculée, clés, détermini
   });
   assert.notDeepEqual(CORE.genererSerie("A5-2", {graine: 1}), CORE.genererSerie("A5-2", {graine: 2}));
   assert.equal(CORE.genererUn("A5-3", 4).module, "A5");
-});
+}));
 
-test("les imposés sont dans chaque validation, à une place qui change", () => {
+test("les imposés sont dans chaque validation, à une place qui change", seul(3, () => {
   NIVEAUX_CONSTRUITS.forEach(({niveau, cle}) => {
     assert.ok(niveau.imposes.length >= 1, `${cle} a des imposés`);
     const places = new Set();
@@ -675,7 +676,7 @@ test("les imposés sont dans chaque validation, à une place qui change", () => 
   assert.deepEqual(textes("D2-2"), ["7,54 × 100 = □", "4,107 × 1 000 = □"]);
   assert.deepEqual(textes("D2-3"), ["3,6 × 100 = □", "72,4 × 100 = □", "0,2 × 100 = □"]);
   assert.deepEqual(textes("D2-4"), ["3,6 × □ = 360", "□ × 100 = 45", "1 200 = 1,2 × □"]);
-});
+}));
 
 // ± 2 sur la proportion annoncée, comme le dit la fiche (§ 9).
 const environ = (obtenu, annonce, ou) => assert.ok(Math.abs(obtenu - annonce) <= 2, `${ou} : ${obtenu} au lieu de ${annonce}`);
@@ -953,7 +954,7 @@ test("A2 : les erreurs connues de la fiche sont reconnues, dans l'ordre 3, 1, 4,
 // (Lot C1 : la série rangée et sa réserve — ce que l'élève peut rencontrer,
 // un calcul « un cran plus facile » après une erreur compris.)
 const avecReserve = serie => [...serie, ...(serie.reserve || [])];
-test("aucune cause ne tombe sur la bonne réponse, et l'ordre de la fiche tranche les coïncidences", () => {
+test("aucune cause ne tombe sur la bonne réponse, et l'ordre de la fiche tranche les coïncidences", seul(2, () => {
   const coincidences = new Set();
   const examiner = calcul => {
     const fiche = CORE.moduleDe(calcul.module);
@@ -1039,7 +1040,7 @@ test("aucune cause ne tombe sur la bonne réponse, et l'ordre de la fiche tranch
   // lequel on multiplie) ; « 10/16 = □/8 → 2 » (F6 : 10 − 8, et aussi ÷ 2)
   // — la première cause de la fiche parle.
   assert.deepEqual([...coincidences].sort(), ["A11:1+2", "A1:1+4", "A2:4+2", "A3:1+3", "A4:1+5", "A4:2+3", "A7:1+2", "A7:1+3+4", "A7:1+4", "A7:2+6", "A7:3+4", "A8:2+3", "A8:2+3+5", "A8:2+5", "A8:3+5", "C1:1+2", "C1:1+3", "C1:2+3", "D1:3+1", "D1:4+1", "D2:1+2", "D3:1+2", "D4:1+2", "D4:3+4", "F2:1+2+3", "F2:1+3", "F6:1+3", "F6:2+3", "M10:1+3", "M3:1+3", "M4:1+3"], "les seules coïncidences connues (relecture 2b : M3:1+3 venait des produits d’un million, retirés ; lot C1 : il revient avec « 20 × 20 → 40 », 20 + 20 et un zéro oublié, que la série rangée tire désormais)");
-});
+}));
 
 // Les réponses fausses à essayer : toutes de 0 au double de la bonne pour
 // les modules du lot 1 ; pour ceux du lot 2, celles qui sont à quelques
@@ -1267,7 +1268,7 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
     "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90", "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires"]);
 });
 
-test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile au plus dur dans chaque écriture, puis le plus dur de chaque sorte, jamais ceux de J'apprends", () => {
+test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile au plus dur dans chaque écriture, puis le plus dur de chaque sorte, jamais ceux de J'apprends", seul(2, () => {
   const tardif = c => { const fiche = CORE.moduleDe(c.module); return Boolean(fiche.tardif && fiche.tardif(c)); };
   AVEC_LECON.forEach(({niveau, cle}) => {
     const lecon = niveau.apprends.calculs.montre.forme;
@@ -1335,7 +1336,7 @@ test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile
   assert.ok(new Set(uns).size > 5, "des difficultés variées");
   // Sans ordre : la série mélangée de la fiche.
   assert.notDeepEqual(CORE.genererSerie("A2-3", {graine: 3, ordonne: false}).map(c => c.cle), CORE.genererSerie("A2-3", {graine: 3}).map(c => c.cle));
-});
+}));
 
 test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipuler, la correction qui montre la réponse", () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, cle}) => {
@@ -1953,7 +1954,7 @@ test("le tableau à flèches : une flèche par chiffre, un « ? » par zéro à 
 // calculs et montre chaque écriture du niveau, même quand le vivier est
 // petit (A2-2 : 19 nombres) ou que l'exclusion de « J'apprends » a vidé une
 // écriture (A2-4, graine 107).
-test("les séries : toujours complètes, toutes les écritures, malgré les exclusions", () => {
+test("les séries : toujours complètes, toutes les écritures, malgré les exclusions", seul(1, () => {
   NIVEAUX_CONSTRUITS.forEach(({fiche, niveau, cle}) => {
     const exclure = niveau.apprends ? niveau.apprends.textes : [];
     const formes = new Set(CORE.genererSerie(cle, {graine: 5, total: 40}).map(c => c.forme));
@@ -1969,7 +1970,7 @@ test("les séries : toujours complètes, toutes les écritures, malgré les excl
   });
   assert.equal(CORE.genererSerie("A2-2", {graine: 1, exclure: CORE.moduleDe("A2").niveaux[1].apprends.textes}).length, 20);
   assert.ok(CORE.genererSerie("A2-4", {graine: 107, exclure: CORE.moduleDe("A2").niveaux[3].apprends.textes}).some(c => c.forme === "complement-gauche"));
-});
+}));
 
 // ------------------------------------------------ modules lot 1 (31/10/2026)
 
@@ -2988,7 +2989,7 @@ function verifierApprendsLot5(fiche, niveau, cle) {
   assert.equal(jouerJetons(a.manipule).valeur, a.exemple.reponse);
 }
 
-test("modules lot 5 : chaque niveau tient sa règle, et ses calculs ne sont pas ceux d'un autre niveau", () => {
+test("modules lot 5 : chaque niveau tient sa règle, et ses calculs ne sont pas ceux d'un autre niveau", seul(3, () => {
   const ks = c => (c.forme === "numerateur" ? [c.k, c.gauche.k] : c.termes.map(t => t.k));
   const enOrdre = c => c.termes.every((t, i) => !i || t.k > c.termes[i - 1].k);
   const regles = {
@@ -3076,7 +3077,7 @@ test("modules lot 5 : chaque niveau tient sa règle, et ses calculs ne sont pas 
   // Une seule case par calcul, deux écritures aux mêmes nombres n'ont pas la même clé.
   assert.notEqual(CORE.niveauDe("D1-1").niveau.imposes[0].cle, CORE.niveauDe("D1-1").niveau.imposes[1].cle);
   assert.match(CORE.niveauDe("D1-1").niveau.imposes[1].cle, /^D1-1-4-4d1-x-1$/);
-});
+}));
 
 test("modules lot 5 : les erreurs connues, reconnues avec leur phrase, sans la réponse", () => {
   const trouver = (cle, texte) => impose(cle, texte) || lot5(cle).find(c => avecEspaces(c.texte) === texte);

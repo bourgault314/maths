@@ -20,6 +20,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part, entier} = require("./morceaux.cjs").morceaux(6); // (un fichier long : en CI, il se partage entre 6 lancements)
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const PAGE = lire("../outils/calcul_mental/defi_calcul_modules.html");
@@ -70,7 +71,7 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
 test("retours : la date ne donne plus le calcul — 169 étoiles, 5 jours, 40 élèves au même compteur (avant : 85 étoiles, et les 34 faits par cœur)", () => {
   let sortesDevinees = 0;
   let faitsDevines = 0;
-  CARTE.ordre.forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     let memesPaires = 0;
     let memesFaits = 0;
     for (let d = 0; d < 5; d += 1) {
@@ -93,7 +94,7 @@ test("retours : la date ne donne plus le calcul — 169 étoiles, 5 jours, 40 é
 });
 
 test("retours : deux appareils du même élève, le même jour et le même compteur, posent le même calcul", () => {
-  CARTE.ordre.forEach(cle => {
+  entier(5, CARTE.ordre).forEach(cle => {
     const e = CORE.empreinteDeRetours("7K3M9P");
     const a = CORE.calculDeRetour(cle, {jour: "2026-12-03", empreinte: e, compteur: 7});
     const b = CORE.calculDeRetour(cle, {jour: "2026-12-03", empreinte: e, compteur: 7});
@@ -112,7 +113,7 @@ test("retours : chaque sorte + écriture, et chaque fait par cœur, passe à son
   // dans les grands nombres », « 0,1 et 1/10 ») : elles sont regardées à part.
   const RARES = new Set(["M1-11", "A3-4", "D10-2"]);
   const manques = [];
-  CARTE.ordre.forEach(cle => {
+  entier(3, CARTE.ordre).forEach(cle => {
     const t = CORE.tournantDeRetour(cle);
     const faits = PAR_COEUR.includes(cle) && t ? t.valeurs.map(v => v.valeur) : [];
     const posees = new Set();
@@ -159,7 +160,7 @@ test("retours : le 2e calcul qui attendait (la page fermée entre les deux) éca
 
 test("le 2e calcul après un faux n'a jamais la même réponse que le premier (169 étoiles × 60 ; avant : 3 409 sur 67 600, dans 104 étoiles)", () => {
   let autreSorte = 0;
-  CARTE.ordre.forEach(cle => {
+  entier(1, CARTE.ordre).forEach(cle => {
     for (let i = 0; i < 60; i += 1) {
       const premier = CORE.calculDeRetour(cle, {jour: jourDe(i % 9), empreinte: CORE.empreinteDeRetours(`E${i % 7}`), compteur: i});
       const second = CORE.genererUn(cle, graine(i + 1), {autreQue: premier, memeSorte: true});
@@ -193,7 +194,7 @@ test("J'apprends : le premier calcul est tiré parmi les plus faciles (avant : 2
   // la leçon prend cos(π/3) et sin(π/4) : le plus facile qui reste, cos(π/2), ouvre toujours.)
   const FIXE = new Set(["P1-4", "M4-8", "T1-2"]);
   const fixes = [];
-  CARTE.ordre.forEach(cle => {
+  entier(2, CARTE.ordre).forEach(cle => {
     const t = CORE.niveauDe(cle);
     if (!t || !t.niveau.apprends) return;
     const premiers = new Set();
@@ -231,7 +232,7 @@ test("« Je tente » d'une procédure : les exemples de la leçon n'y reviennent
   // paire de la leçon, 20 % et 25 %, revient forcément, dans un sens ou dans l'autre.)
   const PETITS = new Set(["A2-2", "P6-2"]);
   const revus = [];
-  CARTE.ordre.forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     const est = CORE.exempleDeLecon(cle);
     if (!est || PETITS.has(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
@@ -254,7 +255,7 @@ test("« Je tente » d'une procédure : jamais le même calcul à l'envers (choi
   // calculs — une paire revient forcément.)
   const PETITS = new Set(["A2-2"]);
   const envers = [];
-  CARTE.ordre.forEach(cle => {
+  part(CARTE.ordre).forEach(cle => {
     if (PAR_COEUR.includes(cle) || PETITS.has(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
       const t = CORE.genererTentative(cle, {graine: graine(g)});
@@ -272,7 +273,7 @@ test("« Je tente » d'une procédure : jamais le même calcul à l'envers (choi
 });
 
 test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans chaque tirage", () => {
-  CARTE.ordre.forEach(cle => {
+  entier(4, CARTE.ordre).forEach(cle => {
     const cible = CORE.cibleTentative(cle);
     for (let g = 1; g <= 12; g += 1) {
       const t = CORE.genererTentative(cle, {graine: graine(g)});

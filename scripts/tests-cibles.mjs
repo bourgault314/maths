@@ -46,6 +46,8 @@ export const OUTILLAGE = [
   /^package(-lock)?\.json$/,
   /^scripts\/tests-cibles\.mjs$/,
   /^tests\/tests-cibles\.test\.mjs$/,
+  /^scripts\/(jouer-tests\.mjs|tests-durees\.json)$/,
+  /^tests\/(morceaux\.cjs|jouer-tests\.test\.mjs)$/,
 ];
 export const TROP_DE_FICHIERS = 200;
 

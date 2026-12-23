@@ -13,6 +13,7 @@ import {createRequire} from "node:module";
 
 const require = createRequire(import.meta.url);
 const C = require("../outils/calcul_mental/defi_calcul_core.js");
+const {part} = require("./morceaux.cjs").morceaux(8); // (un fichier long : en CI, il se partage entre 8 lancements)
 
 const cles = [];
 for (const p of C.PALIERS) if (C.LIGNES[p.n]) for (const [, ks] of C.LIGNES[p.n]) for (const k of ks) cles.push(k);
@@ -24,7 +25,7 @@ const TOLERANCE = {"L2-1": 0.02};
 
 test("le tour complet : dans chaque tour, chaque sorte (ou chaque fait) passe", () => {
   const fautes = [];
-  (SEULES || cles).forEach(cle => {
+  part(SEULES || cles).forEach(cle => {
     const T = C.tourDeRetour(cle);
     const pf = C.parFaits(cle);
     const tournant = C.tournantDeRetour(cle);

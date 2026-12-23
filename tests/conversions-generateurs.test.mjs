@@ -40,11 +40,11 @@ const GRAINES = Number(process.env.BANC_GRAINES || 2000);
 const PRETES = CARTE.ORDRE.filter(c => CARTE.etape(c).pret);
 // Lot « vérifications plus rapides » (21/11/2026) : le banc d'essai par étape (2 000
 // graines × 7 usages, les trois quarts de la durée du fichier) est joué par trois voisins,
-// conversions-generateurs-banc-1.test.mjs, -banc-2 et -banc-3, chacun pour le tiers des
-// étapes, dans trois processus qui tournent en même temps : mêmes graines, mêmes
-// contrôles, le tiers de l'attente. Ce fichier-ci garde tous les autres tests.
+// conversions-generateurs-banc-1.test.mjs, jusqu'à -banc-6 (trois jusqu'au 23/12/2026), chacun pour le sixième des
+// étapes, dans six processus qui tournent en même temps : mêmes graines, mêmes
+// contrôles, une petite part de l'attente. Ce fichier-ci garde tous les autres tests.
 // BANC_PART=1 node --test tests/conversions-generateurs.test.mjs : la part 1 seule.
-const PARTS = 3;
+const PARTS = 6;
 const PART = Number(process.env.BANC_PART || 0);
 const test = PART ? () => {} : testDeNode;
 // Lot 3a : « retour » (Je me souviens, Avant de partir : 2 questions de degré 2).
