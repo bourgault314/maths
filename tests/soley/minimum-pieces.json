@@ -393,28 +393,43 @@
    }
   },
   "volcan:Le grand labyrinthe": {
-   "min": 6,
+   "min": 8,
    "prouve": true,
-   "empreinte": "a2cdf733a14a",
+   "empreinte": "5dd0b5113f59",
    "court": {
     "pieces": 5,
-    "essais": 2877
+    "essais": 7617
    }
   },
   "volcan:L'éruption": {
-   "min": 5,
+   "min": 8,
    "prouve": true,
-   "empreinte": "ebe852dbb91b",
+   "empreinte": "9538c0fcaace",
    "court": {
     "pieces": 5,
-    "essais": 2128
+    "essais": 14749
    }
   },
-  "volcan:Défi du volcan": {
+  "volcan:La Plaine des Sables": {
    "min": 7,
    "prouve": true,
    "empreinte": "60fdb052426f",
    "court": null
+  },
+  "volcan:Le Piton de la Fournaise": {
+   "min": 10,
+   "prouve": true,
+   "empreinte": "40f01272002d"
+  },
+  "volcan:Le labyrinthe de lave": {
+   "min": 10,
+   "prouve": true,
+   "empreinte": "3f4cbac7c91b"
+  },
+  "volcan:Le cœur du volcan": {
+   "min": 11,
+   "prouve": false,
+   "empreinte": "59e2c0e404ed"
   },
   "soleils:Un soleil qui vaut 2": {
    "min": 1,

@@ -701,15 +701,18 @@ const LV=[
   tools:[s3(1,0,1,2),s3(1,1,2,0),x2(1,1),x3(1,1),b(0,1),b(2,1)],
   sol:[[0,2,4],[1,4,1],[2,6,1],[3,6,4],[4,2,1],[5,4,2]]},
 
- {w:'volcan',name:"Le grand labyrinthe",
-  sub:"Un vrai labyrinthe ! Trouve les passages dans la muraille — et il y a des pièces en trop.",
-  hint:"Cherche les deux brèches dans la muraille : une en haut, une en bas.",
-  cols:10,rows:8,suns:[{x:0,y:3,dir:1}],
-  targets:[{x:8,y:0,need:[1,2]},{x:0,y:4,need:[1,4]},{x:9,y:6,need:[1,4]}],
-  rocks:[[3,0],[3,2],[3,3],[3,5],[3,6],[5,0],[7,0],[5,2],[6,2],[6,5],[5,7],[7,7],[1,6],[1,1]],
-  fruits:[[5,1],[3,4],[7,6]],
-  tools:[s2(1,0,2),s2(2,1,3),b(0,1),b(1,0),b(1,2),b(2,1),b(1,2),b(2,3)],
-  sol:[[0,2,3],[1,2,4],[2,2,1],[3,8,1],[4,4,4],[5,4,6]]},
+ /* Refait le 23/12 (Gwenael : « il n'utilise pas la loupe »). Idée du monde : multiplier AVANT
+    ou APRÈS avoir coupé. Une seule loupe pour deux cases à 1 : elle doit passer la première. */
+ {w:'volcan',name:"Le grand labyrinthe",cours:'avant-apres',
+  sub:"Un soleil qui vaut 1, et deux cases qui veulent chacune un rayon entier ! Une seule loupe pour les deux : où la poser ?",
+  hint:"1 × 2 = 2, puis 2 ÷ 2 = 1. Et si tu coupes d'abord, qui profite de la loupe ?",
+  cols:10,rows:8,suns:[{x:5,y:0,dir:2}],
+  targets:[{x:1,y:0,need:[1,1]},{x:7,y:4,need:[1,1]}],
+  rocks:[[2,0],[4,0],[6,0],[8,0],[4,2],[5,2],[6,2],[0,3],[0,4],[1,4],[9,4],[1,5],[3,5],[5,5],[8,5],[9,5],[0,6],[4,6],[7,6],[9,6],[4,7],[5,7]],
+  fruits:[[2,1]],
+  tools:[b(3,0),b(3,2),x2(1,1),b(2,3),b(1,2),s2(2,2,3),b(2,1),s3(2,1,2,3),b(2,1),s2(3,2,3),b(2,1)],
+  sol:[[1,0,1],[3,5,1],[6,0,2],[2,2,2],[4,3,2],[0,1,3],[5,3,3],[8,3,4]],
+  solMin:[[6,5,1],[2,6,1],[4,7,1],[0,1,3],[5,7,3]]},
 
  {w:'volcan',name:"L'éruption",
   sub:"Une case demande un rayon entier — mais tout ce que tu sais découper est bien plus petit…",
@@ -717,17 +720,20 @@ const LV=[
   cols:10,rows:7,suns:[{x:0,y:3,dir:1}],
   targets:[{x:9,y:1,need:[1,2]},{x:0,y:4,need:[1,6]},{x:9,y:4,need:[1,1]}],
   rocks:[[4,2],[6,2],[5,5],[3,6],[8,2],[6,6],[1,1]],
-  fruits:[[4,1],[3,4],[2,6]],
-  tools:[s2(1,0,2),s3(2,1,2,3),x2(1,1),x3(1,1),b(0,1),x2(1,1)],
-  sol:[[0,2,3],[1,2,4],[2,5,4],[3,7,4],[4,2,1]]},
+  /* 23/12/2026 (Gwenael : « fruits plus durs », plateau gardé) : le deuxième letchi oblige à
+     tout déplacer. Trois miroirs de plus dans la boîte, inutiles pour gagner. */
+  fruits:[[3,4],[1,5]],
+  tools:[s2(1,0,2),b(1,2),s3(2,1,2,3),x2(1,1),b(3,0),x3(1,1),b(0,3),b(0,1),x2(1,1)],
+  sol:[[7,0,0],[1,9,0],[4,0,2],[6,1,2],[0,1,3],[2,1,4],[3,2,4],[5,4,4]],
+  solMin:[[0,2,3],[2,2,4],[3,5,4],[5,7,4],[7,2,1]]},
 
  /* 23/12/2026 : la loupe ×3 sort de la boîte. Elle fabriquait 1/4 × 3 = 3/4 toute seule :
     le niveau se gagnait en 6 pièces, sans l'addition que la consigne annonce. Sans elle,
     la lentille est obligatoire (÷2 et ×2 ne donnent jamais 3/4) et la loupe ×2 aussi (les
     deux cases demandent 5/4 pour un soleil de 1). Minimum avec les trois fruits : 7 pièces
     (recherche épuisée). Il reste trois miroirs de trop. */
- {w:'volcan',name:"Défi du volcan",
-  sub:"Couper, recoller, multiplier — tout à la fois. Bonne chance !",
+ {w:'volcan',name:"La Plaine des Sables",
+  sub:"Couper, recoller, multiplier : tout à la fois. Bonne chance !",
   hint:"3/4 = 1/2 + 1/4. Et un quart passé à la loupe ×2 devient un demi.",
   cols:10,rows:8,suns:[{x:0,y:4,dir:1}],
   targets:[{x:9,y:2,need:[3,4]},{x:9,y:6,need:[1,2]}],
@@ -735,6 +741,41 @@ const LV=[
   fruits:[[4,2],[3,4],[7,6]],
   tools:[s2(1,0,2),s2(2,1,2),mg(1,0,1),x2(1,1),b(0,1),b(0,1),b(1,0),b(1,0),b(1,2),b(2,1)],
   sol:[[0,1,4],[4,1,2],[1,1,5],[2,3,2],[6,3,5],[9,1,6],[3,2,6]]},
+
+ /* ----- Les défis du volcan (Gwenael, 23/12). ----- */
+ /* 3/2 + 3/4 + 3/4 = 3 : la loupe ×3 doit prendre le soleil entier, avant toute coupe. */
+ {w:'volcan',name:"Le Piton de la Fournaise",defi:true,
+  sub:"Il faut 3/2, 3/4 et encore 3/4. Additionne : d'où peut venir autant de lumière ?",
+  cols:10,rows:7,suns:[{x:4,y:0,dir:2}],
+  targets:[{x:6,y:6,need:[3,2]},{x:9,y:2,need:[3,4]},{x:0,y:2,need:[3,4]}],
+  rocks:[[0,0],[6,0],[8,0],[9,0],[1,1],[2,1],[5,3],[1,4],[2,4],[4,4],[3,5],[4,5],[7,5],[8,5],[0,6],[4,6],[5,6]],
+  fruits:[[5,5]],
+  tools:[x2(2,2),b(2,1),b(1,2),b(2,3),s2(3,2,3),b(2,3),s2(1,0,2),x3(1,1),b(3,2),b(2,1),b(2,3),s2(0,1,3)],
+  sol:[[1,4,1],[7,5,1],[2,6,1],[11,7,2],[9,6,3],[6,7,3],[8,5,4],[4,6,4],[3,7,4],[0,6,5]],
+  solMin:[[8,3,1],[11,6,1],[2,9,1],[3,3,2],[1,4,2],[7,5,2],[6,6,2]]},
+
+ /* 5/4 = 1/2 + 3/4 : couper, multiplier UNE part, recoller, dans un vrai labyrinthe. */
+ {w:'volcan',name:"Le labyrinthe de lave",defi:true,
+  sub:"Dans la lave, une case veut 5/4 et l'autre 1/4. Quelle part vas-tu faire grandir ?",
+  cols:10,rows:8,suns:[{x:9,y:5,dir:3}],
+  targets:[{x:1,y:0,need:[5,4]},{x:6,y:7,need:[1,4]}],
+  rocks:[[0,0],[1,1],[3,1],[7,1],[0,2],[5,2],[6,2],[0,3],[2,3],[0,4],[2,4],[3,4],[4,4],[7,4],[9,4],[0,5],[2,5],[3,5],[5,5],[0,6],[1,6],[2,6],[5,6],[8,6],[9,6],[4,7],[7,7],[8,7]],
+  fruits:[[3,2]],
+  tools:[b(0,3),b(2,3),x3(3,3),s2(3,2,3),x2(0,0),mg(0,3,3),s2(0,0,3),b(3,2),b(3,0),s2(3,2,3),b(3,0)],
+  sol:[[5,2,0],[2,3,0],[3,4,0],[0,8,0],[4,2,1],[8,2,2],[1,4,2],[9,6,3],[6,8,3],[10,8,5]],
+  solMin:[[5,4,0],[0,8,0],[8,4,3],[2,5,3],[3,6,3],[6,8,3],[10,8,5]]},
+
+ /* Une seule loupe ×3 pour faire 2 avec des tiers : (1/3 + 1/3) × 3. Additionner d'abord. */
+ {w:'volcan',name:"Le cœur du volcan",defi:true,
+  sub:"Le mur ne laisse passer que des tiers, un par un. Et derrière, une case veut 2 rayons entiers !",
+  cols:10,rows:7,suns:[{x:0,y:2,dir:1}],
+  targets:[{x:5,y:5,need:[2,1]},{x:3,y:5,need:[1,3]}],
+  gates:[{x:2,y:0,max:[1,3]},{x:2,y:2,max:[1,3]},{x:2,y:3,max:[1,3]}],
+  rocks:[[0,0],[6,0],[7,0],[8,0],[0,1],[2,1],[8,1],[9,1],[7,2],[0,3],[8,3],[9,3],[0,4],[1,4],[2,4],[7,4],[8,4],[2,5],[9,5],[0,6],[1,6],[2,6],[3,6],[7,6],[9,6]],
+  fruits:[[5,6]],
+  tools:[b(3,0),mg(0,1,1),b(2,3),b(1,0),b(1,2),b(0,1),b(0,1),s2(1,1,2),b(2,1),b(1,2),s3(1,0,1,2),x3(1,1),s3(1,0,1,2)],
+  sol:[[5,1,0],[4,3,0],[10,1,2],[1,4,2],[11,5,2],[9,6,2],[8,1,3],[3,4,3],[6,4,5],[0,4,6],[2,6,6]],
+  solMin:[[5,1,0],[1,3,0],[11,4,0],[4,5,0],[10,1,2],[3,3,2],[8,1,3],[9,3,3]]},
 
  /* ---------- Les soleils (sources spéciales) ---------- */
  {w:'soleils',name:"Un soleil qui vaut 2",cours:'quantite',
@@ -1121,7 +1162,11 @@ const CALC={
  "Bouquet de neuvièmes":["1/3 ÷ 3 = 1/9","1/3 + 1/3 = 2/3"],
  "Deux neuvièmes":["1/9 × 2 = 2/9","1/3 × 3 = 3/3 = 1"],
  "L'éruption":["1/6 × 2 = 2/6 = 1/3","1/3 × 3 = 3/3 = 1"],
- "Défi du volcan":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","1/4 × 2 = 2/4 = 1/2"],
+ "Le grand labyrinthe":["1 × 2 = 2","2 ÷ 2 = 1"],
+ "Le Piton de la Fournaise":["1 × 3 = 3","3 ÷ 2 = 3/2","3/2 ÷ 2 = 3/4"],
+ "Le labyrinthe de lave":["1/4 × 3 = 3/4","3/4 + 1/2 = 3/4 + 2/4 = 5/4"],
+ "Le cœur du volcan":["1/3 + 1/3 = 2/3","2/3 × 3 = 6/3 = 2"],
+ "La Plaine des Sables":["1/2 + 1/4 = 2/4 + 1/4 = 3/4","1/4 × 2 = 2/4 = 1/2"],
  "C'est pareil !":["2/4 = 1/2"],
  "Trois écritures":["2/8 = 1/4","3/6 = 1/2"],
  "La passe étroite":["1/2 + 1/2 = 2/2 = 1"],
@@ -1401,6 +1446,20 @@ const COURS={
    {t:"Tu viens de faire ta première addition de fractions — personne ne t'y obligeait."}
   ],
   carte:{t:"Deux moitiés de rayon recollées refont le rayon entier.",eq:"1/2 + 1/2 = 2/2 = 1"} /* R1 : le total n/n toujours écrit (audit du 17/12/2026) */
+ },
+ /* 23/12/2026 (Gwenael) : « 1 × 3 ÷ 2 = 1/2 × 3 = 3/2 ». Montré après « Le grand labyrinthe »,
+    où la loupe ne sert les deux cases que si elle passe AVANT le prisme. */
+ 'avant-apres':{
+  titre:"Multiplier avant ou après ?",
+  scene:{echelle:{unites:3,lignes:[{cases:[[1,1],[1,1],[1,1]]},{cases:[[3,2],[3,2]],pales:1},{cases:[[1,2],[1,2],[1,2]]}],
+   graduation:{pas:[1,2],etiquettes:{"0":"0","1":"1","2":"2","3":"3"}},egales:[[1,2]]},
+   alt:"En haut, trois rayons entiers bout à bout ; au milieu, la même longueur coupée en deux parts de 3/2, dont une en pâle ; en bas, trois demis bout à bout : la même longueur qu'une part de 3/2"},
+  etapes:[
+   {t:"La loupe d'abord : le rayon devient trois fois plus épais. Ensuite, on le coupe en deux.",eq:"1 × 3 ÷ 2 = 3 ÷ 2 = 3/2"},
+   {t:"La coupe d'abord : on prend un demi. Ensuite, la loupe le rend trois fois plus épais. C'est la même épaisseur !",eq:"1 ÷ 2 × 3 = 1/2 × 3 = 3/2"},
+   {t:"Mais regarde l'autre moitié. Si la loupe passe d'abord, les deux parts sont grandes. Si tu coupes d'abord, une seule grandit.",eq:"3/2 + 3/2 = 6/2 = 3"}
+  ],
+  carte:{t:"Multiplier puis partager, ou partager puis multiplier : la part obtenue est la même. Seules les autres parts changent.",eq:"3 ÷ 2 = 1/2 × 3 = 3/2"}
  },
  /* ===== Lot 2a (18/12/2026) : les cours des mondes 5 à 9 qui n'ont pas besoin de
     scène nouvelle (spec-pedagogie-lot2 §A1, §A7, §A9). Champ `cours` : le cours

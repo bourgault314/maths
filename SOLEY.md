@@ -71,7 +71,7 @@ Paliers relus le 18/12/2026 sur les programmes en vigueur (cycle 3 : BO n° 16 d
 cycle 4 : BO n° 10 du 05/03/2026) : toutes les notions du lagon au marché sont de 6e (le volcan
 n'est pas de 4e, Gwenael). Les tunnels n'apportent aucune notion nouvelle : « Révisions ».
 
-Total : 78 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
+Total : 81 niveaux, chacun avec une solution de référence `sol` vérifiée automatiquement.
 Depuis la refonte (08/2026), les niveaux retouchés ou nouveaux portent AUSSI un champ
 `solMin` : un plan gagnant qui ne ramasse PAS tous les fruits — la batterie prouve
 ainsi que le fruit se mérite (règle d'or, idée 11 de la bibliothèque). Deux mécaniques
@@ -2602,4 +2602,9 @@ rougit quand on retire sa correction (vérifié point par point avant le dépôt
   non multiples. 78 niveaux, 139 fruits. MESURE NEUVE : `court` dans `minimum-pieces.json`, le nombre
   de montages à essayer pour une victoire la plus courte, sans les fruits. Elle suit les verdicts de Gwenael
   mieux que R (« La croisée des rayons » 29 064, « La clairière » 1 761, « Trois quarts » 973).
+- **23/12/2026, refonte du VOLCAN (7 → 10 niveaux)** : 1 à 4 inchangés. « Le grand labyrinthe » refait autour de
+  l'idée du monde, multiplier avant ou après avoir coupé (cours `avant-apres`). « L'éruption » : même plateau, fruits
+  déplacés. « Défi du volcan » devient « La Plaine des Sables » (même plateau, `vo07`). Trois défis : « Le Piton de la
+  Fournaise » (×3 avant tout), « Le labyrinthe de lave » (faire grandir une seule part puis additionner), « Le cœur du
+  volcan » (additionner avant de multiplier).
 - (à compléter à chaque session)

@@ -149,7 +149,7 @@ test("toutes les formes de pièces font l'aller-retour, les pièces absurdes son
   }
   for (const faux of ["b11", "b13", "s2133", "s2111", "s3012", "m001", "m022", "x213", "q10", "b1", "b100", "b14", 12, null])
     assert.equal(P(`PartageNiveau.pieceDeCode(${JSON.stringify(faux)})`), null, String(faux));
-  // Toutes les pièces des 78 niveaux du jeu passent le contrôle (aucune règle trop sévère).
+  // Toutes les pièces des 81 niveaux du jeu passent le contrôle (aucune règle trop sévère).
   assert.equal(P("LV.every(function(l){ return l.tools.every(function(d){ return PartageNiveau.pieceDeCode(PartageNiveau.codePiece(d)); }); })"), true);
 });
 

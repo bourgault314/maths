@@ -25,11 +25,17 @@ import { FICHIER_MIN } from "./soley/minimum-pieces.mjs";
 const PLAFOND = 2391; /* = R de « Trois quarts », remesuré le 19/12 (mesure réparée, R = Rth exact) */
 /* Niveaux admis SANS certificat, en attente d'une retouche nommée. Une ligne ici
    doit disparaître avec sa retouche : le dernier test rougit si elle ne sert plus.
-   « Défi du volcan » : sans lui, le volcan n'a que 4 niveaux admissibles pour un
+   « La Plaine des Sables » : sans lui, le volcan n'a que 4 niveaux admissibles pour un
    seuil de 5. Sa mesure est incomplète (2 579 à 400 000 configurations, 532 à
    800 000, λ = 2,0) : on ne peut pas certifier qu'il reste sous le plafond.
    Retouche prévue au lot 2c (spec pédagogie, B4-2). */
-const TOLERES = { "volcan:Défi du volcan": "lot 2c, spec pédagogie B4-2" };
+/* « Bouquet de neuvièmes » : mesure incomplète elle aussi, mais plateau joué et gardé tel
+   quel par Gwenael (23/12). Il compte depuis que « Le grand labyrinthe », refait, demande
+   de chercher : un élève ouvre la suite avec les quatre premiers niveaux et un cinquième. */
+const TOLERES = {
+  "volcan:La Plaine des Sables": "lot 2c, spec pédagogie B4-2",
+  "volcan:Bouquet de neuvièmes": "joué et gardé par Gwenael le 23/12",
+};
 
 const ctx = createGameContext();
 const LV = vm.runInContext("LV", ctx);
@@ -103,10 +109,10 @@ test("le 3e soleil demande le plus petit nombre de pièces possible", () => {
   assert.deepEqual(tropLongs, [], "écrire dans `sol` la solution la plus courte qui ramasse tout");
 });
 
-/* « Défi du volcan » annonce une addition : aucune pièce de la boîte ne doit fabriquer
+/* « La Plaine des Sables » annonce une addition : aucune pièce de la boîte ne doit fabriquer
    3/4 toute seule (la loupe ×3 le faisait : 1/4 × 3). */
-test("Défi du volcan : pas de loupe ×3, l'addition est obligatoire", () => {
-  const L = [...LV].find((l) => l.name === "Défi du volcan");
+test("La Plaine des Sables : pas de loupe ×3, l'addition est obligatoire", () => {
+  const L = [...LV].find((l) => l.name === "La Plaine des Sables");
   assert.deepEqual([...new Set([...L.tools].map((t) => t.t))].sort(), ["b", "m", "s2", "x2"]);
 });
 

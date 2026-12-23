@@ -189,7 +189,8 @@
     ["c20", "quotient"],
     ["c21", "pourcentages"],
     ["c22", "petit-soleil"],
-    ["c23", "pourcentage-tout"]
+    ["c23", "pourcentage-tout"],
+    ["c24", "avant-apres"]
     // </cours>
   ]);
 
@@ -249,9 +250,12 @@
     ["vo02", "volcan", "Trois demis", 2, 4, "", 0, 0],
     ["vo03", "volcan", "Bouquet de neuvièmes", 3, 5, "", 0, 0],
     ["vo04", "volcan", "Deux neuvièmes", 3, 6, "", 0, 0],
-    ["vo05", "volcan", "Le grand labyrinthe", 3, 6, "", 0, 0],
-    ["vo06", "volcan", "L'éruption", 3, 5, "", 0, 0],
-    ["vo07", "volcan", "Défi du volcan", 3, 7, "", 0, 0],
+    ["vo05", "volcan", "Le grand labyrinthe", 1, 8, "", 0, 0],
+    ["vo06", "volcan", "L'éruption", 2, 8, "", 0, 0],
+    ["vo07", "volcan", "La Plaine des Sables", 3, 7, "", 0, 0],
+    ["vo08", "volcan", "Le Piton de la Fournaise", 1, 10, "", 1, 0],
+    ["vo09", "volcan", "Le labyrinthe de lave", 1, 10, "", 1, 0],
+    ["vo10", "volcan", "Le cœur du volcan", 1, 11, "", 1, 0],
     ["so01", "soleils", "Un soleil qui vaut 2", 1, 1, "", 0, 0],
     ["so02", "soleils", "Deux tiers d'un coup", 1, 1, "", 0, 0],
     ["so03", "soleils", "Deux soleils", 2, 3, "", 0, 0],
@@ -289,6 +293,7 @@
   // clé entrée ici ne resservira jamais à un autre niveau (le script le refuse).
   const ANCIENS_NOMS = Object.freeze([
     // <anciens> — généré par scripts/soley-carte-parcours.mjs, ne pas retoucher à la main
+    ["vo07", "volcan:Défi du volcan"]
     // </anciens>
   ].map(l => Object.freeze(l)));
 
@@ -336,7 +341,8 @@
     c20: "Une fraction, c'est une division",
     c21: "Les pourcentages",
     c22: "Un soleil plus petit que 1",
-    c23: "Un pourcentage de quoi ?"
+    c23: "Un pourcentage de quoi ?",
+    c24: "Multiplier avant ou après ?"
   });
 
   const PAR_ID = new Map(CARTE_NIVEAUX.map(l => [l[0], l]));
