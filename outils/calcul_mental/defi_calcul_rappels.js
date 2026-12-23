@@ -976,7 +976,7 @@ const DONNEES = {
    "outil": "fois-fraction",
    "exemple": "5/2 = □/6",
    "modele": "De {n2} à {n3}, c’est × {n3/n2} : le numérateur aussi.",
-   "sansNombres": "Ce que je fais au dénominateur, je le fais au numérateur.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   },
   {
@@ -1035,7 +1035,7 @@ const DONNEES = {
    "outil": "fois-fraction",
    "exemple": "8/3 + 5/9 = □/9",
    "modele": "De {n2} à {n4}, c’est × {n4/n2} : le numérateur aussi.",
-   "sansNombres": "Ce que je fais au dénominateur, je le fais au numérateur.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   }
  ],
@@ -1268,7 +1268,7 @@ const DONNEES = {
   {
    "outil": "numeration",
    "exemple": "8 + 7,8 = □",
-   "modele": "J’ajoute les unités ; les dixièmes ne bougent pas.",
+   "modele": "J’ajoute les unités, puis les dixièmes.",
    "large": true
   }
  ],
@@ -1375,7 +1375,7 @@ const DONNEES = {
    "outil": "fois-fraction",
    "exemple": "18/21 = □/7",
    "modele": "De {n2} à {n3}, c’est ÷ {n2/n3} : le numérateur aussi.",
-   "sansNombres": "Ce que je fais au dénominateur, je le fais au numérateur.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   }
  ],
@@ -1393,7 +1393,7 @@ const DONNEES = {
    "outil": "fois-fraction",
    "exemple": "7/3 − 11/21 = □/21",
    "modele": "De {n2} à {n4}, c’est × {n4/n2} : le numérateur aussi.",
-   "sansNombres": "Ce que je fais au dénominateur, je le fais au numérateur.",
+   "sansNombres": "Je multiplie ou je divise le numérateur et le dénominateur par le même nombre.",
    "large": true
   },
   {
@@ -2156,8 +2156,8 @@ const DONNEES = {
   {
    "outil": "carre-quadrille",
    "exemple": "√81 = □",
-   "modele": "√{n1}, c’est le nombre qui, × lui-même, fait {n1}.",
-   "sansNombres": "La racine : le nombre qui, × lui-même, fait le nombre.",
+   "modele": "√{n1}, c’est le nombre positif dont le carré est {n1}.",
+   "sansNombres": "La racine : le nombre positif dont le carré est le nombre.",
    "large": false
   }
  ],
@@ -2595,7 +2595,7 @@ const AJUSTER = {
   "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
   "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
-  "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Dans ${n}, combien de fois ${d} ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
+  "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Je partage ${n} en ${d} : combien dans une part ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
   // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)
   "C5-2": (t, p) => { const m = t.match(/^(\d+)² − (\d+)²/); return m ? `Différence de deux carrés : (${m[1]} − ${m[2]}) × (${m[1]} + ${m[2]}).` : p; },
@@ -2627,12 +2627,13 @@ const AJUSTER = {
   "D7-3": (t, p) => p.replace(/ : \d+ centièmes?\.$/, "."),
   "D10-1": t => parDixieme(t), "D10-2": t => parDixieme(t),
   "D13-1": (t, p) => /0,25(?!\d)/.test(t) ? "× 0,25, c’est le quart." : /0,5(?!\d)/.test(t) ? p : null,
-  "D14-2": (t, p) => memeRang(t, p), "D14-3": (t, p) => memeRang(t, p),
+  "D14-2": (t, p, outil) => (outil === "carre-op" && unitesAPart(t)) || memeRang(t, p), "D14-3": (t, p) => memeRang(t, p),
   "D16-1": t => {
     const [a, b] = lireNombres(t).map(x => [x, unSeulChiffre(x)]), dits = [a, b].filter(([x, y]) => x !== y).map(([x, y]) => `${fmt(x)} ≈ ${fmt(y)}`);
     return dits.length ? `J’arrondis : ${dits.join(" et ")}.` : null;
   },
-  "F2-1": (t, p) => !/\/4|^1 = 4/.test(t) ? (/^1\/2 = /.test(t) ? p : "2 demis, c’est 1.") : /^1 |^4\/4|^1\/4 \+ 1\/4 \+ 1\/4 \+ 1\/4/.test(t) ? "4 quarts, c’est 1." : p,
+  // (Relecture du 23/12/2026 : la phrase dit quoi regarder, pas la réponse.)
+  "F2-1": t => /4/.test(t) && /[/]2/.test(t) ? "Je compare les longueurs : des quarts et des demis." : "Je compte les parts : combien pour faire 1 ?",
   // (Deux fractions : ce que vaut UNE part, comme le dessin — lot « aides du programme » du 23/12.)
   "F9-3": (t, p) => {
     const deux = t.match(/^\d+\/(\d+) [+−] \d+\/(\d+) = /);
@@ -2693,6 +2694,18 @@ function memeRang(texte, phrase) {
   if (/deux chiffres après la virgule|, c’est \d+,\d\d\.$/.test(phrase) && chiffresApresVirgule(a) === chiffresApresVirgule(b)) return null;
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
+}
+// Les carrés ne montrent que ce qui vient après la virgule : les unités se
+// calculent à part, écrites ici (« 2,7 + 1,4 », relecture du 23/12/2026).
+function unitesAPart(texte) {
+  const [a, b] = lireNombres(texte), moins = /\d − \d/.test(texte);
+  if (!(a >= 1) || !(b >= 0) || (!moins && b < 1)) return null;
+  const [ua, ub] = [Math.floor(a), Math.floor(b)], [ra, rb] = [a - ua, b - ub].map(x => Math.round(x * 1000) / 1000);
+  if (!ra || !rb) return null;
+  if (!moins) return `Les unités : ${ua} + ${ub} = ${ua + ub}. Sur les carrés : ${fmt(ra)} + ${fmt(rb)}.`;
+  if (ra >= rb) return ub ? `Les unités : ${ua} − ${ub} = ${ua - ub}. Sur les carrés : ${fmt(ra)} − ${fmt(rb)}.` : null;
+  const reste = ua - 1 - ub;
+  return reste > 0 ? `Sur les carrés : ${fmt(1 + ra)} − ${fmt(rb)}. Il reste ${ub ? `${ua - 1} − ${ub} = ${reste}` : reste} ${reste > 1 ? "unités" : "unité"} à côté.` : null;
 }
 const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1", "C2-2", "D11-1", "L1-1"]);
 // Quand aucune phrase d'exemple ne convient au dessin ou au calcul.

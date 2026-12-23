@@ -2844,7 +2844,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-onglets button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 11px; padding: 0; background: none; font: inherit; font-weight: 800; font-size: .92rem; color: #40586d; white-space: nowrap; cursor: pointer; }
 .jap-onglets.serre button { flex: 1 1 auto; padding: 0 3px; font-size: .82rem; }
 .jap-onglets button.ici { background: #fff; color: #0755b8; box-shadow: 0 1px 4px rgba(20, 60, 100, .22); }
-.jap-onglets button:disabled { opacity: .45; cursor: default; }
+.jap-onglets button[hidden] { display: none; }
 .jap-onglets button:focus-visible, .jap button:focus-visible { outline: 3px solid #f2b705; outline-offset: 1px; }
 .jap-onglets i { display: flex; gap: 5px; align-items: center; height: 9px; }
 .jap-onglets i { font: inherit; font-size: .72rem; line-height: 9px; }
@@ -2952,7 +2952,7 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   body.jap-jeu.en-tete-cadre .shell { padding-top: 4px; }
   body.jap-jeu.en-tete-cadre .topbar { margin-bottom: 2px; }
   body.jap-jeu.en-tete-cadre #play .status { margin: 5px 0 6px; }
-  body.jap-jeu.en-tete-cadre .suivi-repere { font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
+  body.jap-jeu.en-tete-cadre .suivi-repere { grid-column: 1 / -1; font-size: clamp(.6rem, 2.9vw, .75rem); white-space: nowrap; }
 }
 /* Petit téléphone : trois ou quatre noms tiennent sans se toucher. */
 @media (max-width: 350px) {

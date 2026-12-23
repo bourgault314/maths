@@ -253,7 +253,7 @@
     "V1-3": {phrase: "Un polynôme : je dérive terme à terme ; le nombre seul disparaît.", lignes: ["(2𝑥³ − 𝑥² + 7)′ = 6𝑥² − 2𝑥 + 0"]},
     "V1-4": {phrase: "f ′(a) : je dérive d’abord, puis je remplace 𝑥 par a.", lignes: ["f(𝑥) = 𝑥² − 5𝑥 : f ′(𝑥) = 2𝑥 − 5", "f ′(3) = 6 − 5 = 1"]},
     "V1-5": {phrase: "(uv)′ = u′v + uv′ ; (1/v)′ = −v′/v² ; (u/v)′ = (u′v − uv′)/v².", lignes: ["(𝑥(𝑥 + 2))′ = 1 × (𝑥 + 2) + 𝑥 × 1 = 2𝑥 + 2", petit("Le signe − du quotient : toujours devant uv′.")]},
-    "V1-6": {phrase: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a).", lignes: ["f(1) = 2, f ′(1) = 3 : 𝑦 = 3(𝑥 − 1) + 2 = 3𝑥 − 1", petit("Je développe : le nombre seul n’est pas f(a).")]},
+    "V1-6": {phrase: "La tangente en a : 𝑦 = f ′(a)(𝑥 − a) + f(a).", lignes: ["f(1) = 2, f ′(1) = 3 : 𝑦 = 3(𝑥 − 1) + 2 = 3𝑥 − 1", petit("Je développe : le nombre seul est f(a) − a × f ′(a).")]},
     "V2-1": {phrase: "× : j’ajoute les exposants ; ÷ : je les soustrais ; puissance : je multiplie.", lignes: ["e² × e⁴ = e⁶ ; e⁷ ÷ e² = e⁵", "(e³)² = e⁶", petit("e^a = e^b : a = b.")]},
     "V2-2": {phrase: "(e^(k𝑥))′ = k e^(k𝑥) : le nombre devant 𝑥 descend.", lignes: ["(4e^(3𝑥))′ = 12e^(3𝑥)", petit("(e^𝑥)′ = e^𝑥 : elle est sa propre dérivée.")]},
     // (Lot « la première », partie C.)

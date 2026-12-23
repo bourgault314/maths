@@ -80,8 +80,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-21">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-21">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261223-23">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261223-23">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -394,15 +394,15 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_core.js?v=20261223-21"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261223-21"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261223-21"></script>
-  <script src="./defi_calcul_aides.js?v=20261223-21"></script>
-  <script src="./defi_calcul_retenir.js?v=20261223-21"></script>
-  <script src="./defi_calcul_rappels.js?v=20261223-21"></script>
-  <script src="./defi_calcul_fiche.js?v=20261223-21"></script>
-  <script src="./defi_calcul_types.js?v=20261223-21"></script>
-  <script src="./defi_calcul_animations.js?v=20261223-21"></script>
+  <script src="./defi_calcul_core.js?v=20261223-23"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261223-23"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261223-23"></script>
+  <script src="./defi_calcul_aides.js?v=20261223-23"></script>
+  <script src="./defi_calcul_retenir.js?v=20261223-23"></script>
+  <script src="./defi_calcul_rappels.js?v=20261223-23"></script>
+  <script src="./defi_calcul_fiche.js?v=20261223-23"></script>
+  <script src="./defi_calcul_types.js?v=20261223-23"></script>
+  <script src="./defi_calcul_animations.js?v=20261223-23"></script>
   <script>
     (() => {
       "use strict";
@@ -1316,7 +1316,7 @@
         // professeur » devient « Suivi » — la ligne est courte, le mot reste.
         if (sync.detache) texte = "Ton code ne marche plus · demande le nouveau à ton professeur";
         else if (erreurDefinitive) texte = "Suivi · impossible d’envoyer ce travail";
-        else if (pasGarde) texte = "Suivi · travail pas gardé : laisse la page ouverte";
+        else if (pasGarde) texte = "Travail pas gardé : laisse la page ouverte";
         else if (suiviHorsLigne) texte = "Suivi · travail gardé ici, pas encore envoyé";
         else texte = `Suivi${qui}${ou}`;
         // « Suivi », le prénom, la classe, chacun dans son morceau insécable :
@@ -8136,6 +8136,10 @@
           const taille = c => Math.max(...(c.texte.match(/\d+/g) || [0]).map(Number));
           const milieu = restent.map(taille).sort((a, b) => a - b)[Math.floor(restent.length / 3)];
           restent = restent.filter(c => taille(c) <= milieu);
+          // (Et ceux que toutes les aides dessinent, s'il y en a : il voit
+          // d'abord tous les onglets.)
+          const partout = restent.filter(c => serie.aides.every((_, i) => aideDansOnglet(serie, c, i)));
+          if (partout.length) restent = partout;
         }
         const avant = serie.questions.length ? serie.questions[serie.questions.length - 1].calcul : null;
         const calcul = restent.find(c => !avant || (c.texte !== avant.texte && String(c.reponse) !== String(avant.reponse))) || restent[0];
@@ -8236,7 +8240,10 @@
           b.className = i === etat.ici ? "ici" : "";
           b.setAttribute("aria-pressed", String(i === etat.ici));
           b.setAttribute("aria-label", point < 0 ? nom : `${nom}, calcul ${point + 1} sur ${places}`);
-          b.disabled = i < etat.aides && !aideDansOnglet(serie, calcul, i);
+          // (Une aide qui ne dessine pas ce calcul n'est pas montrée : un
+          // onglet gris passait pour un bouton cassé — Gwenaël, 23/12. Elle
+          // revient avec les calculs qu'elle dessine.)
+          b.hidden = i < etat.aides && !aideDansOnglet(serie, calcul, i);
           const texte = document.createElement("span");
           texte.textContent = nom;
           const points = document.createElement("i");

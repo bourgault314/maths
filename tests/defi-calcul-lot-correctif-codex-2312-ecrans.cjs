@@ -271,13 +271,44 @@ const CAS = {
     await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("plein"); }; });
     await sansAide(p, ["A1", 1]);
     await finirType(p);
-    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
+    assert.match(await repere(), /Travail pas gardé : laisse la page ouverte/, "sans attendre l'échec du réseau");
+    // Le message et « Se déconnecter » tiennent en entier, jusqu'au petit téléphone.
+    const taille = p.viewportSize();
+    for (const width of [320, 360, 390]) {
+      await p.setViewportSize({width, height: 640});
+      const [gauche, droite] = await p.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("suivi-repere")); const c = r.getBoundingClientRect(); return [c.left, c.right]; });
+      assert.ok(gauche >= 0 && droite <= width, `${width} px : de ${gauche} à ${droite}`);
+    }
+    await p.setViewportSize(taille);
     await pause(p, 8000);
-    assert.match(await repere(), /travail pas gardé : laisse la page ouverte/);
+    assert.match(await repere(), /Travail pas gardé : laisse la page ouverte/);
     serveur.coupe = false;
     for (let i = 0; i < 20; i += 1) await pause(p, 5000);
     assert.doesNotMatch(await repere(), /pas gardé/, "envoyé : plus rien à craindre");
     assert.equal(marques(serveur.parcours, ["A1", 1]).filter(m => m === "ok").length, 1);
+  },
+  "aucun onglet gris : seulement les aides qui dessinent le calcul, et toujours celle qu'on lui demande": async ({p}) => {
+    // (A5-1, « 12 + 9 » : le boulier et la droite ; « En ligne » sert à d'autres calculs.)
+    await p.evaluate(() => window.__r.types("A5", 1));
+    await pause(p, 300);
+    await p.locator("#jap .jap-type").first().click();
+    await pause(p, 300);
+    for (let i = 0; i < 12 && !(await p.evaluate(() => { const s = window.__r.etat(); return Boolean(s.running && s.serie && s.serie.points); })); i += 1) { await p.locator("#jap .jap-bas .primary").click(); await pause(p, 300); }
+    const vus = new Set(), etats = new Set();
+    for (let i = 0; i < 14 && await p.evaluate(() => window.__r.etat().running); i += 1) {
+      const tete = await p.evaluate(() => [...document.querySelectorAll("#jap-tete button")].map(b => ({nom: b.querySelector("span").textContent, ici: b.className === "ici", visible: b.offsetWidth > 0, gris: b.disabled})));
+      assert.ok(tete.every(b => !b.gris), "aucun onglet gris");
+      const ici = tete.find(b => b.ici);
+      assert.ok(ici && ici.visible, "l'onglet demandé est montré");
+      vus.add(ici.nom);
+      etats.add(tete.filter(b => b.visible).map(b => b.nom).join());
+      // (Les gestes du boulier se jouent ailleurs : ici, il passe à la droite.)
+      if (ici.nom === "Perles") { await p.locator("#jap-tete button", {hasText: "Droite"}).click(); await pause(p, 300); continue; }
+      await repondre(p);
+      await pause(p, 1500);
+    }
+    assert.deepEqual([...vus], ["Perles", "Droite", "En ligne", "Sans aide"], "aucune aide perdue");
+    assert.ok(etats.has("Perles,Droite,Sans aide") && [...etats].some(e => e.includes("En ligne")), [...etats].join(" | "));
   },
   "un calcul fini après l'aide n'est pas noté « sans aide »": async ({p}) => {
     await sansAide(p, ETOILE);
