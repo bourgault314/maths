@@ -329,23 +329,22 @@ try {
   #ecran-espace h1, #ecran-cours h1 { font-family: var(--sans); font-weight: 900; letter-spacing: -.01em; }
 
   /* ======================================================================
-     Le menu des élèves (23/12/2026, refait avec Gwenaël) : un fond gris très
-     clair, des cartes blanches à grands arrondis, une ombre longue et légère,
+     Le menu des élèves (23/12/2026, refait avec Gwenaël) : le fond et les bleus de la
+     charte, des cartes blanches à grands arrondis, une ombre longue et légère,
      un grand objet en 3D par activité. Le bleu ne sert qu'à agir.
      ====================================================================== */
-  #ecran-espace { --encre: #1b2230; --doux: #5b6474; --action: #0b62cc;
-    --ombre: 0 1px 1px rgba(16, 24, 40, .03), 0 2px 6px rgba(16, 24, 40, .03), 0 14px 34px rgba(16, 24, 40, .07); }
-  body:not(.sur-code) { background: #f5f5f7; }
-  /* L'en-tête sans bandeau : le logo et « Se déconnecter », alignés sur les cartes. */
+  #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
+    --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
+    /* L'en-tête sans bandeau : le logo et « Se déconnecter », alignés sur les cartes. */
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .entete { width: 100%; max-width: 720px; min-height: 0; margin: 0 auto; padding: 8px 16px 0;
                                 background: none; border: 0; }
   body:not(.sur-code) .entete img { height: 30px; }
   body:not(.sur-code) .entete #changer { position: relative; isolation: isolate; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-    background: none; box-shadow: none; color: #414a5a; font: 700 14px/1 var(--sans); }
+    background: none; box-shadow: none; color: var(--blue-dark); font: 700 14px/1 var(--sans); }
   body:not(.sur-code) .entete #changer::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; border-radius: 999px;
-                                                 background: rgba(27, 34, 48, .065); }
-  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover::before { background: rgba(27, 34, 48, .11); } }
+                                                 background: rgba(6, 63, 134, .065); }
+  @media (hover: hover) { body:not(.sur-code) .entete #changer:hover::before { background: rgba(6, 63, 134, .11); } }
   body:not(.sur-code) .entete #changer:focus-visible { box-shadow: var(--focus); }
   body:not(.sur-code) .pied { padding: 6px 0 22px; background: none; border: 0; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 6px; }
@@ -365,7 +364,7 @@ try {
      activité), la zone ne prend aucune place — pas même sa marge. */
   .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
   .jour-haut { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 20px; }
-  .jour-tete { display: block; flex: none; margin: 0; color: #b65200; font: 800 16px/20px var(--sans); white-space: nowrap; }
+  .jour-tete { display: block; flex: none; margin: 0; color: var(--orange-texte); font: 800 16px/20px var(--sans); white-space: nowrap; }
   .jour-quoi { display: flex; align-items: center; gap: 12px; min-height: 76px; }
   .jour-icone { flex: 0 0 76px; width: 76px; height: 76px; display: grid; place-items: center; }
   .jour-icone .icone { width: 76px; height: 76px; }
@@ -375,13 +374,13 @@ try {
   .jour-textes span { display: block; margin-top: 2px; font-size: 15.5px; line-height: 1.3; font-weight: 600; color: var(--doux); }
   .jour-bouton { display: flex; align-items: center; justify-content: center; min-height: 50px; margin-top: auto;
                  padding: 0 16px; border-radius: 999px; background: var(--action); color: #fff;
-                 box-shadow: 0 8px 18px -8px rgba(11, 98, 204, .6); font: 800 19px/1.2 var(--sans); text-decoration: none; }
-  @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: #0954b0; color: #fff; } }
+                 box-shadow: 0 8px 18px -8px rgba(6, 63, 134, .55); font: 800 19px/1.2 var(--sans); text-decoration: none; }
+  @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: var(--blue-dark); color: #fff; } }
   .jour-ensuite { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; color: var(--doux);
                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .jour-ensuite b { color: var(--encre); font-weight: 800; }
   .jour-faits { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 50px; margin: auto 0 0; }
-  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: #eef1f6;
+  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: var(--bleu-pale);
                      color: var(--encre); font-size: 14.5px; font-weight: 800; white-space: nowrap; }
   /* Lot B2 : le chemin de la journée (« ✓ Défi tables → SPLAT! → Mes cours »),
      écrit avec la ligne « Ensuite » ; seul l'ordinateur le montre (plus bas). */
@@ -446,7 +445,7 @@ try {
                  font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
   .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
-  .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(27, 34, 48, .18); }
+  .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
   .porte-ligne .medaille.bronze { background: #c98446; }
   .porte-ligne .medaille.argent { background: #c4ccd6; }
   .porte-ligne .medaille.platine { background: #a9dbe8; }
@@ -531,7 +530,7 @@ try {
     .jour-carte.avec-chemin .jour-ensuite { display: none; }
     .jour-carte.avec-chemin .jour-chemin:not([hidden]) { display: flex; }
     .jour-chemin { align-items: baseline; gap: 7px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap;
-                   font-size: 16px; line-height: 20px; color: #6b7484; }
+                   font-size: 16px; line-height: 20px; color: var(--muted); }
     .jour-chemin > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .jour-chemin > .fleche { flex: none; color: #a3abb8; }
     .jour-chemin > .en-cours { flex-shrink: 0; color: var(--encre); font-weight: 800; }
@@ -1481,7 +1480,7 @@ try {
   // chiffre.
   // (23/12/2026 : en bleu sur la porte blanche ; un monde fermé, en
   // pointillés. Ma classe garde les couleurs des mondes.)
-  const BLEU_MONDE = "#1a58c4";
+  const BLEU_MONDE = "#0b67b2";
   function pastilleMonde(monde) {
     const etat = Object.prototype.hasOwnProperty.call(ETATS_MONDE, monde.etat) ? monde.etat : "vide";
     const dessin = elementSvg("svg", {class: `monde-p ${etat}`, width: "24", height: "24", viewBox: "0 0 24 24",
