@@ -258,7 +258,7 @@ test("les dessins : le tableau (et à l'envers), les familles ; l'aide cache la 
     const aide = AIDES.dessinerImage(fiche.aide(c));
     const correction = AIDES.dessinerImage(fiche.image(c));
     assert.match(aide, /<svg class="dc-equation dc-litteral"/);
-    assert.ok(aide.includes(">?<") || aide.includes("?𝑥") || aide.includes("= ?"), `${c.texte} : l'aide a son « ? »`);
+    assert.ok(/>[?□]<|[?□]𝑥|= [?□]/.test(aide), `${c.texte} : l'aide a son « ? »`);
     assert.ok(!aide.includes("#147447"), `${c.texte} : l'aide ne montre rien en vert`);
     assert.ok(correction.includes("#147447") && !correction.includes(">?<") && !/\?/.test(correction.replace(/aria-label="[^"]*"/, "")), `${c.texte} : la correction en vert`);
     reponses(c).forEach(r => assert.ok(correction.includes(CORE.formaterNombre(r)), `${c.texte} : ${r} dans la correction`));
@@ -282,7 +282,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261223-3"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261223-4"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

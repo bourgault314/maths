@@ -174,6 +174,18 @@ const signeVisible = p => p.evaluate(() => { const t = document.getElementById("
         await pause(s.p, 600);
         await photo(s.p, `${f}-${cle}-aide`);
         await tient(s.p, largeur, hauteur, "l'aide");
+        // (Lot « aides guidées », 23/12 : le facteur commun se joue en deux
+        // étapes — deux fautes sur la première, et elle est donnée.)
+        const etapes = cle === "C5-1" && CORE.dessinAEtapesDe(c);
+        if (etapes) {
+          for (let k = 0; k < 2; k += 1) { await taper(s.p, "1"); await valider(s.p); await pause(s.p, 300); }
+          await photo(s.p, `${f}-${cle}-aide-faux`);
+          assert.equal(await s.p.evaluate(() => [...document.querySelectorAll("#expression .is-corrected")].length), 1, `${c.texte} : l'étape est donnée`);
+          await tient(s.p, largeur, hauteur, "l'erreur");
+          assert.deepEqual(s.erreurs, []);
+          await s.ctx.close();
+          return;
+        }
         await taper(s.p, CORE.ecrireReponse(c, fausse(c)).replace(/[  ]/g, ""));
         await valider(s.p);
         await pause(s.p, 300);

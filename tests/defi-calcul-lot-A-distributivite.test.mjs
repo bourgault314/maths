@@ -20,7 +20,7 @@ const lire = chemin => readFileSync(new URL(chemin, import.meta.url), "utf8");
 const graine = g => Math.imul(g, 2654435761) >>> 0;
 const espaces = t => String(t).replace(/[  ]/g, " ");
 const sans = t => espaces(t).replace(/ = □$/, "");
-const miroirs = svg => (svg.match(/class="dc-miroir" data-case="seul" data-vide=""/g) || []).length;
+const miroirs = svg => (svg.match(/class="dc-miroir" data-case="seul" data-vide="\??"/g) || []).length; // (règle du 23/12 : la case vide montre « ? » ou rien)
 // Tous les calculs d'une étoile (entraînement, 12 tirages), uniques.
 function calculs(cle) {
   const vus = new Map();
@@ -74,7 +74,8 @@ test("le dessin : la même écriture, le morceau en cours en bleu, une seule cas
       assert.equal(r.dessins.length, 4);
       const svgs = r.dessins.map(x => AIDES.dessinerImage(x));
       const tous = [...svgs, ...r.premier.map(x => AIDES.dessinerImage(x)), AIDES.dessinerImage(r.revele)];
-      tous.forEach((svg, i) => assert.doesNotMatch(svg, /\?/, `${c.texte} (dessin ${i}) : aucun « ? »`));
+      // (Règle de Gwenaël, 23/12 : la case qui recopie la frappe porte « ? » — un seul, jamais plus.)
+      tous.forEach((svg, i) => assert.ok((svg.match(/>\?</g) || []).length <= 1, `${c.texte} (dessin ${i}) : au plus un « ? »`));
       // Chaque question du bas s'écrit aussi dans le dessin, telle quelle.
       r.etapes.forEach(e => assert.ok(espaces(svgs[0]).includes(`>${sans(e.texte)}`), `${c.texte} : « ${sans(e.texte)} » dans le dessin`));
       // La case en cours : une seule, qui recopie la frappe ; ensuite plus aucune.
@@ -114,9 +115,9 @@ test("la page : une seule question en bas, la case seule recopiée dans le dessi
   // (La case seule du dessin passe par majMiroirSeul, `data-case="seul"`,
   // venue du lot des fractions.)
   assert.match(page, /majMiroirSeul\(status\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-4/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page du professeur");
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$/m);
   assert.match(lire("../outils/calcul_mental/defi_calcul.css"), /\.dc-miroir\.is-wrong, \.dc-miroir\.is-invalid \{ fill: var\(--red\); \}/);
 });

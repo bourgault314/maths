@@ -77,7 +77,7 @@ test("l'escalier caché : un seul « ? », plus d'étiquette sous les accolades,
       const svg = AIDES.dessinerImage(image);
       const ts = textes(svg);
       // (Lot « des cases, plus de ? », 19/12 : la case cherchée est vide.)
-      assert.equal(ts.filter(t => t === "?").length, 0, `${cle} ${calcul.texte}`);
+      assert.equal(ts.filter(t => t === "?").length, 1, `${cle} ${calcul.texte}`); // (règle du 23/12 : la case garde son « ? », un seul)
       assert.equal((svg.match(/data-cherche=""/g) || []).length, 1, `${cle} ${calcul.texte}`);
       // (L'ancienne accolade portait une étiquette arrondie de 30 de haut.)
       assert.ok(!/height="30"/.test(svg), `${cle} ${calcul.texte} : une étiquette sous une accolade`);
@@ -167,9 +167,9 @@ test("le produit d'abord : deux accolades sur une ligne, le produit se demande e
 
 test("le cache et VERSION", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-3/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-4`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-4/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"));
 });
 
@@ -192,10 +192,10 @@ test("𝑥² = a : deux nombres ont le même carré, un seul « ? » à la fois,
     // Le carré trouvé : un seul « ? » (le positif) ; le positif trouvé : un
     // seul « ? » (le négatif) ; tout trouvé : aucun.
     const base = etape ? 1 : 0;
-    assert.equal((svg(base).match(/>\?</g) || []).length, 1, c.texte);
-    assert.equal((svg(base + 1).match(/>\?</g) || []).length, 1, c.texte);
+    assert.equal((svg(base).match(/>[?□]</g) || []).length, 1, c.texte);
+    assert.equal((svg(base + 1).match(/>[?□]</g) || []).length, 1, c.texte);
     assert.ok(svg(base + 1).includes(`>${n}<`) && !svg(base + 1).includes(`>−${n}<`), c.texte);
-    assert.equal((svg(base + 2).match(/>\?</g) || []).length, 0, c.texte);
+    assert.equal((svg(base + 2).match(/>[?□]</g) || []).length, 0, c.texte);
     // Les étapes : le positif, puis le négatif.
     const etapes = c.px.etapes;
     assert.deepEqual(etapes.slice(-2).map(e => e[1]), [n, -n], c.texte);
