@@ -4022,6 +4022,20 @@
         renderProjeterChoix();
         window.scrollTo(0, 0);
       }
+      // « Imprimer » dans Ma classe : « #imprimer=M7-3,D6-2&calculs=20 » ouvre
+      // la fiche de ces étoiles, dans un onglet sans code ni mode professeur.
+      function imprimerDepuisMaClasse() {
+        const demande = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        if (!demande.has("imprimer") || $("dc-onglets").hidden || !peutEffacer()) return;
+        const c = {usage: "projeter", etage: 1, choisies: new Set(), calculs: 20, secondes: 0, quand: "chaque"};
+        poserSerie(c, {choisies: demande.get("imprimer").split(","), calculs: Number(demande.get("calculs"))});
+        if (!c.choisies.size) return;
+        projeterChoix = c;
+        changerVue(true);
+        ouvrirImpression(c);
+        impression.maClasse = true;
+        renderProjeterChoix();
+      }
       function rangerImpression() {
         const {usage, taille, cours, correction, versions, graine} = impression;
         try { storage().setItem(CLE_IMPRIMER, JSON.stringify({usage, taille, cours, correction, versions, graine, serie: signatureDeSerie(impression)})); } catch (_) {}
@@ -4121,7 +4135,9 @@
         }
         const bas = noeud("p", "pt-petit");
         const lien = (mot, id, action) => { const b = noeud("button", "pt-lien", mot); b.type = "button"; b.id = id; b.addEventListener("click", action); return b; };
-        bas.append(lien("← Ma série", "pi-retour", () => { projeterChoix = i.retour || projeterChoix; fermerImpression(); renderProjeterChoix(); window.scrollTo(0, 0); }), lien("D’autres calculs", "pi-autres", () => { i.graine = nouvelleGraine(); redessiner(); }));
+        // (Venue de « Ma classe » : la série est là-bas, dans l'autre onglet.)
+        if (!i.maClasse) bas.append(lien("← Ma série", "pi-retour", () => { projeterChoix = i.retour || projeterChoix; fermerImpression(); renderProjeterChoix(); window.scrollTo(0, 0); }));
+        bas.append(lien("D’autres calculs", "pi-autres", () => { i.graine = nouvelleGraine(); redessiner(); }));
         morceaux.push(note, boutons, bas);
         zone.replaceChildren(...morceaux);
       }
@@ -12103,6 +12119,7 @@
       if (ENTREE.billet && ENTREE.vue !== "fiche") entrerParBillet(ENTREE.billet, versAccueil);
       else demarrerSuivi();
       // [aiguillage:fin]
+      imprimerDepuisMaClasse();
       // « ?prof=1&module=A2&niveau=3 » : le lien « ouvrir en classe » de la
       // page du professeur ouvre directement un niveau.
       // Le professeur ouvre une étoile par l'adresse (?prof=1&module=A4&niveau=4).
