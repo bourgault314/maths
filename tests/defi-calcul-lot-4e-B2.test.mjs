@@ -303,7 +303,7 @@ test("les aides : l'outil de la planche, ce qui est cherché en « ? », la corr
     if (OUTILS[cle]) assert.equal(aide.outil, OUTILS[cle], `${cle} : ${espaces(c.texte)}`);
     const svg = AIDES.dessinerImage(aide);
     assert.ok(svg.startsWith("<svg"), c.texte);
-    assert.ok(/[>\s ]\?[<\s ]|\?𝑥|data-cherche/.test(svg), `${espaces(c.texte)} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
+    assert.ok(/[>\s ][?□][<\s ]|[?□]𝑥|data-cherche/.test(svg), `${espaces(c.texte)} : ce qui est cherché`); // (lot « des cases, plus de ? » : ou une case vide)
     const fin = AIDES.dessinerImage(f.image(c));
     assert.ok(!/[>\s ]\?[<\s ]/.test(fin), `${espaces(c.texte)} : la correction écrit tout`);
   }));

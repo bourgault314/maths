@@ -258,7 +258,7 @@ test("les dessins : le tableau (et à l'envers), les familles ; l'aide cache la 
     const aide = AIDES.dessinerImage(fiche.aide(c));
     const correction = AIDES.dessinerImage(fiche.image(c));
     assert.match(aide, /<svg class="dc-equation dc-litteral"/);
-    assert.ok(aide.includes(">?<") || aide.includes("?𝑥") || aide.includes("= ?"), `${c.texte} : l'aide a son « ? »`);
+    assert.ok(/>[?□]<|[?□]𝑥|= [?□]/.test(aide), `${c.texte} : l'aide a son « ? »`);
     assert.ok(!aide.includes("#147447"), `${c.texte} : l'aide ne montre rien en vert`);
     assert.ok(correction.includes("#147447") && !correction.includes(">?<") && !/\?/.test(correction.replace(/aria-label="[^"]*"/, "")), `${c.texte} : la correction en vert`);
     reponses(c).forEach(r => assert.ok(correction.includes(CORE.formaterNombre(r)), `${c.texte} : ${r} dans la correction`));

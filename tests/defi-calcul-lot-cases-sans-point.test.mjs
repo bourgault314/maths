@@ -267,3 +267,67 @@ test("cases, plus de ? : la barre sur la droite graduée, J'écris et l'aide", (
     assert.ok(remplies > 0, `${cle} : une case se remplit`);
   }
 });
+
+// Lot « les derniers ? » (23/12/2026, point 4 du plan, planche P8 validée
+// par Gwenaël) : la consigne verte, les piles de calculs, la numération, la
+// bande de la table, le calcul littéral, les deux barres « écart ».
+const DERNIERS = {
+  "t3-pile": ["X8-1", "P6-1", "L2-8", "E1-4", "S1-1", "G1-1", "C5-2", "P7-1"],
+  numeration: ["D1-1", "D1-2", "D1-3", "D4-1", "D4-2", "D4-3", "F1-1", "F1-4"],
+  bande: ["M4-3", "M4-4", "M4-5", "M4-6", "M4-7", "M4-8"],
+  litteral: ["L2-1", "L2-2", "L2-3", "L2-4", "L2-5", "L2-6"],
+  "deux-barres": ["C3-1", "C3-2", "C3-3"],
+};
+const sousDessin = (x, outil) => {
+  if (!x || typeof x !== "object") return null;
+  if (x.outil === outil) return x;
+  for (const v of Object.values(x)) { const t = sousDessin(v, outil); if (t) return t; }
+  return null;
+};
+// Un « ? » seul (ou « ? » après un nombre ou un signe) : pas une question en mots.
+const pointSeul = svg => textes(svg.replace(/aria-label="[^"]*"/g, "")).filter(t => /\?/.test(t) && !/[a-zA-Zàéèêç]{3,}\s*\?/.test(t));
+
+test("les derniers ? : la consigne verte prend des cases, pas les questions en mots", () => {
+  assert.equal(AIDES.casesDansConsigne("817 + 6 = 814 + ?"), "817 + 6 = 814 + □");
+  assert.equal(AIDES.casesDansConsigne("?𝑥 − ?"), "□𝑥 − □");
+  assert.equal(AIDES.casesDansConsigne("10 ÷ ? = 5"), "10 ÷ □ = 5");
+  assert.equal(AIDES.casesDansConsigne("?/4"), "□/4");
+  assert.equal(AIDES.casesDansConsigne("Combien de dizaines ?"), "Combien de dizaines ?");
+  assert.equal(AIDES.casesDansConsigne("Le signe du quotient ?"), "Le signe du quotient ?");
+});
+
+test("les derniers ? : en J'écris, plus de « ? » et la case de la ligne écrit la frappe", () => {
+  for (const [outil, cles] of Object.entries(DERNIERS)) {
+    for (const cle of cles) {
+      let remplies = 0;
+      for (let g = 1; g <= 8; g += 1) {
+        const tire = CORE.ecrisTire(cle, {graine: g});
+        if (!tire) continue;
+        tire.ecris.etapes.forEach((etape, k) => {
+          const dessin = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+          if (!sousDessin(dessin, outil)) return;
+          const image = AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte);
+          const svg = AIDES.dessinerImage(image);
+          assert.deepEqual(pointSeul(svg), [], `${cle} ligne ${k} (${outil}) : plus de « ? »`);
+          if (/class="dc-(miroir|tf-a-remplir)/.test(svg)) remplies += 1;
+          // (Rien à remplir : le dessin d'origine, pour le repli V9.)
+          if (!/class="dc-(miroir|tf-a-remplir)/.test(svg)) assert.ok(image === dessin || !sousDessin(image, outil).remplir, `${cle} ligne ${k}`);
+        });
+      }
+      assert.ok(remplies > 0, `${cle} (${outil}) : au moins une case qui écrit la frappe`);
+    }
+  }
+});
+
+test("les derniers ? : la numération écrit chaque chiffre dans sa colonne", () => {
+  for (let g = 1; g <= 8; g += 1) {
+    const tire = CORE.ecrisTire("D1-1", {graine: g});
+    tire.ecris.etapes.forEach((etape, k) => {
+      const dessin = tire.ecris.dessins[Math.min(k, tire.ecris.dessins.length - 1)];
+      const svg = AIDES.dessinerImage(AIDES.avecCasesARemplir(dessin, etape.reponse, etape.texte));
+      const cases = [...svg.matchAll(/class="dc-tf-a-remplir" data-ordre="(\d+)"/g)];
+      const chiffres = String(etape.reponse).replace(/^0\./, ".").replace(/[^\d]/g, "");
+      assert.ok(cases.length <= chiffres.length, `D1-1 ligne ${k} : ${cases.length} cases pour ${etape.reponse}`);
+    });
+  }
+});
