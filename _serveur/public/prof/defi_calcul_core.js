@@ -31250,7 +31250,7 @@
     const choisis = entre(0, T - 1).flatMap(type => pbCartes(cle, type, Math.floor(PB_TENTATIVE / T) + ((type + depart) % T < PB_TENTATIVE % T ? 1 : 0), paquet));
     let suite = choisis;
     let gene = Infinity;
-    for (let essai = 0; essai < 60 && gene > 0; essai += 1) {
+    for (let essai = 0; essai < 600 && gene > 0; essai += 1) {
       const ordre = melanger(rng, choisis.slice());
       const note = ordre.reduce((n, c, i) => n + (i && c.forme === ordre[i - 1].forme ? 10 : 0) + (i && memeReponseV2b(c.reponse, ordre[i - 1].reponse) ? 1 : 0), 0);
       if (note < gene) { gene = note; suite = ordre; }
