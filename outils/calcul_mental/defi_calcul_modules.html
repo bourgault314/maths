@@ -6260,7 +6260,11 @@
           return null;
         }
         const question = serie.questions && serie.questions[serie.index];
-        return question && !question.exemple ? avec(question.calcul) : null;
+        if (!question || question.exemple) return null;
+        // (Les lignes à compléter avant un choix, « 1/6 = □/12 », puis
+        // « 2/12 □ 1/6 » : le pavé d'abord, les signes à la dernière.)
+        const etapes = question.dessinEtapes && question.dessinEtapes.etapes;
+        return avec((etapes && etapes[question.etape]) || question.calcul);
       }
       function majChoix(status = "") {
         const boite = $("choix");
@@ -7618,7 +7622,9 @@
         b.addEventListener("click", action);
         return b;
       }
+      let boulierMontre = null; // le boulier d'« On te montre », qui joue seul
       function montrerJap(ecran, titre, contenu, boutons, livre = true) {
+        if (boulierMontre) { boulierMontre.detruire(); boulierMontre = null; }
         arreterActivite();
         japEcran = ecran;
         state.serie = null;
@@ -7733,7 +7739,14 @@
         zone.append(ligne);
         const {image: rempli, texte} = correctionDe(corrige, {module: id, niveau: n});
         const image = rempli || CORE.imageDe(calcul);
-        if (image) {
+        // (Gwenaël, 23/12/2026 : les perles se montrent sur le vrai boulier
+        // de l'élève, qui fait les gestes tout seul.)
+        const manip = CORE.manipulationDe(calcul);
+        const perles = manip && manip.outil === "perles" ? manip : null;
+        const lieu = document.createElement("div");
+        lieu.className = `jap-boulier${perles && (perles.traces || []).length > 2 ? " trois-lignes" : ""}`;
+        if (perles) zone.append(lieu);
+        else if (image) {
           const dessin = document.createElement("div");
           dessin.className = "dc-aide";
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
@@ -7756,13 +7769,22 @@
           AIDES.ecrireTexte(phrase, lier(dit));
           zone.append(phrase);
         }
-        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [japBouton(bouton, "primary", action)]);
+        const jouerBoulier = () => {
+          if (boulierMontre) boulierMontre.detruire();
+          boulierMontre = AIDES.perles100(lieu, Object.assign({}, perles, {demo: true}));
+        };
+        montrerJap({nom: "montre", module: id, niveau: n}, titre, zone, [...(perles ? [japBouton("Revoir", "secondary", jouerBoulier)] : []), japBouton(bouton, "primary", action)]);
+        if (perles) jouerBoulier();
         // Un calcul long rapetisse pour tenir sur sa ligne, puis passe à la
         // ligne ; un grand dessin se serre pour laisser le bouton à l'écran.
         const ecrit = ligne.firstChild;
         const large = () => ecrit.getBoundingClientRect().width > ligne.clientWidth;
         for (let taille = parseFloat(getComputedStyle(ecrit).fontSize); taille > 17 && large(); taille -= 1) ecrit.style.fontSize = `${taille - 1}px`;
         if (large()) { ecrit.classList.add("sur-deux-lignes"); couperApres(ecrit); }
+        // (Le boulier se serre aussi ; la place de ses trois lignes, écrites
+        // une à une, est gardée dès le début.)
+        if (perles) for (let part = 0.95; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
+        if (perles) jouerBoulier();
         const dessin = zone.querySelector(".dc-aide");
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
@@ -7935,7 +7957,14 @@
         // (L'exemple qu'il vient de voir ne se redemande pas, sauf s'il est
         // seul dans son cas : un fait par cœur.)
         reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(t) === net(exemple.texte)).forEach(t => tas.delete(t)); });
-        const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => [...tas.values()].slice(0, 12)));
+        // (Des calculs pris partout dans la réserve, et tous ceux qui se
+        // jouent avec l'outil : sinon l'onglet du boulier manquait selon le
+        // tirage dans les étoiles où peu de calculs restent sous 100.)
+        const aides = ongletsDuType(cle, [...reserve.values()].flatMap(tas => {
+          const tous = [...tas.values()];
+          const pas = Math.max(1, Math.floor(tous.length / 60));
+          return tous.filter((calcul, i) => i % pas === 0 || CORE.manipulationDe(calcul));
+        }));
         // (Les étoiles par cœur : « Sans aide » est une pile de cartes.)
         const cartes = TYPES.aDesCartes(cle, parCoeur);
         const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].sort((a, b) => casRates.has(b[0]) - casRates.has(a[0])).map(([c, t]) => [c, [...t.values()]])));
@@ -9648,7 +9677,8 @@
         const carte = $("question-card");
         // Lot 7-0 (choix de Gwenaël) : la droite à plusieurs sauts se joue
         // à étapes — où j'arrive après le premier saut, puis le résultat.
-        const etapes = question.bandeEntiere ? CORE.bandeDepuisZero(question.calcul) : facon ? CORE.dessinAEtapes(facon, question.calcul.texte, question.calcul.reponse) : CORE.dessinAEtapesDe(question.calcul);
+        const etapes = question.bandeEntiere ? CORE.bandeDepuisZero(question.calcul) : facon ? CORE.etapesDeFacon(question.calcul, facon)
+          : CORE.dessinAEtapesDe(question.calcul) || (state.serie && state.serie.genre === "apprends" ? CORE.pasAPasDe(question.calcul) : null);
         // (Lot « les dernières aides », F, planche 22 : la notation
         // scientifique — l'exposant d'abord, dans la case du calcul.)
         const exposant = etapes || facon ? null : CORE.exposantDabord(question.calcul);

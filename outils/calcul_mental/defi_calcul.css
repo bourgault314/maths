@@ -2833,6 +2833,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-bas button { width: 100%; min-height: 54px; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
 .jap-bas .primary { background: #0755b8; color: #fff; border: 1.5px solid #0755b8; }
 .jap-bas .secondary { background: #fff; color: #0755b8; border: 1.5px solid #cfdee9; }
+@media (min-width: 621px) and (max-height: 760px) { .jap-bas { flex-direction: row; } }
 .jap-types { display: flex; flex-direction: column; gap: 8px; }
 .jap-type { min-height: 54px; display: flex; align-items: center; padding: 0 16px; border: 1.5px solid #cfdee9; border-radius: 14px; background: #fff; color: #12304f; font: inherit; font-weight: 800; font-size: 1.2rem; text-align: left; cursor: pointer; }
 .jap-type i { flex: none; width: 30px; font: inherit; font-weight: 900; font-size: 1.25rem; color: #177245; }
@@ -2849,6 +2850,13 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-calcul .correction-expression { display: inline-block; font-size: 2rem; white-space: nowrap; }
 .jap-calcul .correction-expression.sur-deux-lignes { white-space: normal; }
 .jap-exemple .dc-aide { display: block; width: 100%; }
+/* Le vrai boulier d'« On te montre » : il joue seul, sans consigne. */
+.jap-boulier { width: 100%; }
+.jap-boulier .perles-consigne { display: none; }
+.jap-boulier .perles-scene { height: calc(min(44dvh, 460px, max(180px, 100dvh - 400px)) * var(--part, 1)); }
+.jap-boulier .perles-interieur { cursor: default; }
+.jap-boulier .dc-trace { min-height: 42px; align-content: flex-start; }
+@media (max-width: 620px) { .jap-boulier.trois-lignes .dc-trace { min-height: 82px; } }
 .jap-exemple .dc-aide svg { display: block; width: 100%; max-height: 54dvh; margin: 0 auto; }
 .jap-phrase { font: inherit; font-weight: 800; font-size: 1.15rem; color: #177245; }
 .jap-cours .dc-retenir { margin: 0 auto; }
@@ -2933,8 +2941,14 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-exemple > .jap-calcul { grid-area: 1 / 1; align-self: end; }
   .jap-exemple > .jap-phrase { grid-area: 2 / 1; align-self: start; }
   .jap-exemple:not(:has(> .jap-phrase)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
-  .jap-exemple > .dc-aide { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
   .jap-exemple > .dc-aide svg { max-height: 62dvh; }
+  .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }
+  .jap-boulier .dc-trace { min-height: 28px; gap: 4px 6px; margin-top: 4px; }
+  .jap-boulier .dc-trace b { padding: 3px 8px; font-size: .9rem; }
+  .jap-boulier .dc-trace b.ici { padding: 0 5px; }
+  .jap-boulier.trois-lignes .perles-scene { height: calc((100dvh - 200px) * var(--part, 1)); }
+  .jap-boulier.trois-lignes .dc-trace { min-height: 56px; }
   /* Le cours prend la largeur ; s'il défile, son bouton reste à l'écran. */
   .jap.jap-cours { max-width: 800px; gap: 6px; }
   .jap > .jap-cours { max-width: none; width: 100%; }

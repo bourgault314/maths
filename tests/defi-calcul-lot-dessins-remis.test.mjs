@@ -34,7 +34,8 @@ test("réduire et développer : les tuiles dessinées comptent la réponse, sans
       const attendu = facon.xNeg ? [uns, xs] : [xs, uns];
       // (Quand le signe est écrit dans le calcul, « □𝑥 − □ », la case reçoit le nombre.)
       reponses(calcul).forEach((r, i) => assert.ok(attendu[i] === r || (["L2-1", "L2-2"].includes(cle) && Math.abs(attendu[i]) === r), `${calcul.texte} : ${attendu}`));
-      assert.ok(textes(facon).some(t => t.includes("?")), calcul.texte);
+      // (Le calcul est écrit au-dessus : sous les tuiles, il ne se répète pas.)
+      assert.ok(textes(facon).every(t => /^−?[𝑥1]$|^= 0$/u.test(t)), calcul.texte);
       assert.ok(!textes(CORE.imageDeFacon(calcul, facon)).some(t => t.includes("?")), calcul.texte);
       vus += 1;
     }
@@ -69,29 +70,4 @@ test("Entier et reste : les bandes se touchent, pour les fractions qui tiennent 
   const avec = calculs.filter(c => CORE.manipulationDe(c));
   assert.ok(avec.length > 5);
   for (const calcul of avec) assert.equal(CORE.manipulationDe(calcul).outil, "bandes");
-});
-
-test("la dizaine pile et la dizaine cassée : le tableau à côté du calcul en ligne, juste, et jamais « 7 | 10 » seul", () => {
-  const nombre = t => Number(String(t).replace(/[\s\u00a0\u202f]/g, ""));
-  const poids = {"unités": 1, "dizaines": 10, "centaines": 100, "milliers": 1000};
-  for (const cle of ["A5-1", "A5-3", "A5-5", "A10-1", "A10-3", "A10-4", "A11-2", "A11-3", "A11-4"]) {
-    let vus = 0;
-    for (const calcul of calculsDe(cle)) {
-      const premiere = CORE.aideDe(calcul);
-      if (!premiere || !premiere.ligneDizaine) continue;
-      const facon = CORE.autresFaconsDe(calcul).find(f => f.outil === "tableau-rang");
-      if (Math.abs(premiere.ligneDizaine.d) >= 10) { assert.equal(facon, undefined, calcul.texte); continue; }
-      assert.ok(facon, `${cle} ${calcul.texte}`);
-      const etapes = CORE.dessinAEtapes(facon, calcul.texte, calcul.reponse);
-      const corrige = CORE.imageDeFacon(calcul, facon);
-      const total = corrige.res.cells.reduce((s, c, i) => s + nombre(c.t) * poids[corrige.cols[i].nom], 0);
-      assert.equal(total, calcul.reponse, calcul.texte);
-      assert.equal(nombre(corrige.res.label), calcul.reponse, calcul.texte);
-      // La réponse n'est jamais écrite avant la fin.
-      for (const image of [facon, etapes.dessins[1], etapes.premier]) assert.equal(image.res.label, "", calcul.texte);
-      for (const image of [facon, ...etapes.dessins, corrige]) for (const ligne of [...image.lignes, image.res]) for (const c of ligne.cells) if (c && nombre(c.t) === 10 && image.cols[ligne.cells.indexOf(c)].nom === "unités") assert.equal(c.mot, "unités", calcul.texte);
-      vus += 1;
-    }
-    assert.ok(vus > 5, `${cle} : ${vus}`);
-  }
 });

@@ -50,15 +50,17 @@ function dessinsDesOnglets(cle, graines) {
   const cas = graines.flatMap(graine => CORE.casDApprendre(cle, {graine}));
   const noms = new Set();
   TYPES.typesDe(cle).forEach(type => {
-    const calculs = cas.filter(c => TYPES.estDuType(type, c.axes)).flatMap(c => c.calculs.slice(0, 12));
+    const calculs = cas.filter(c => TYPES.estDuType(type, c.axes)).flatMap(c => c.calculs.filter((calcul, i) => i < 12 || CORE.manipulationDe(calcul)));
     const onglets = ongletsDuType(cle, calculs);
     calculs.forEach(calcul => aidesDuCalcul(cle, calcul).forEach(aide => {
       if (!onglets.some(onglet => onglet.de(aide))) return;
       if (aide.manip) { noms.add(`manip:${CORE.manipulationDe(calcul).outil}`); return; }
       if (aide.etape.type === "facon") { nommer(aide.etape.facon, noms); return; }
-      nommer(CORE.aideDe(calcul), noms);
+      // (La page montre le dessin à étapes à la place de l'aide : l'aide ne
+      // compte que quand elle se voit — contrôle indépendant du 23/12.)
       const etapes = CORE.dessinAEtapesDe(calcul);
       if (etapes) etapes.dessins.forEach(d => nommer(d, noms));
+      else nommer(CORE.aideDe(calcul), noms);
     }));
   });
   return noms;
@@ -85,4 +87,53 @@ test("les outils à toucher : le vrai boulier et les autres, dans autant d'étoi
     const calculs = CORE.casDApprendre(cle, {graine: 1}).flatMap(c => c.calculs);
     assert.ok(calculs.some(c => (CORE.manipulationDe(c) || {}).outil === "perles"), cle);
   });
+});
+
+// Une aide qui bougeait avec les réponses et qui devient une image fixe est
+// perdue aussi (contrôle indépendant du 23/12/2026).
+test("les tuiles, les taches, la bande et les barres suivent les réponses", () => {
+  const attendus = {"L2-1": "litteral", "L2-2": "litteral", "L2-3": "litteral", "L2-5": "litteral", "L2-6": "litteral", "E1-1": "equation", "E1-2": "equation", "M4-8": "bande", "M1-2": null, "D8-1": null};
+  for (const [cle, outil] of Object.entries(attendus)) {
+    let vus = 0;
+    for (const calcul of [1, 2, 3].flatMap(graine => CORE.casDApprendre(cle, {graine})).flatMap(c => c.calculs)) {
+      const facon = outil && CORE.autresFaconsDe(calcul).find(f => CORE.outilDe(f) === outil);
+      const etapes = outil ? facon && CORE.etapesDeFacon(calcul, facon) : CORE.pasAPasDe(calcul);
+      if (!etapes) continue;
+      vus += 1;
+      assert.equal(etapes.dessins.length, etapes.etapes.length + 1, `${cle} ${calcul.texte}`);
+      assert.notDeepEqual(etapes.dessins[0], etapes.dessins[1], `${cle} ${calcul.texte} : le dessin change`);
+      const fin = etapes.etapes[etapes.etapes.length - 1];
+      assert.equal(fin.texte, calcul.texte);
+      if (calcul.attendus && calcul.attendus.length === 2) assert.equal(etapes.etapes[0].reponse, calcul.attendus[0], `${cle} ${calcul.texte} : la case déjà écrite`);
+    }
+    assert.ok(vus > 5, `${cle} : ${vus}`);
+  }
+});
+
+// Les lignes à compléter de l'ancien « J'écris », avec le dessin (demande de
+// Gwenaël du 23/12/2026) : seulement là où elles apprennent quelque chose.
+test("les lignes à compléter : 90 étoiles, jamais la réponse avant la dernière ligne", () => {
+  const avec = new Set();
+  for (const cle of CORE.carte().ordre) for (const calcul of CORE.casDApprendre(cle, {graine: 5}).flatMap(c => c.calculs)) {
+    const lignes = CORE.dessinAEtapesDe(calcul) ? null : CORE.pasAPasDe(calcul);
+    if (!lignes) continue;
+    avec.add(cle);
+    const n = lignes.etapes.length;
+    assert.ok(n >= 2 && n <= 5, `${cle} ${calcul.texte} : ${n}`);
+    assert.ok(lignes.dessins.length >= n, `${cle} ${calcul.texte}`);
+    if (!calcul.attendus && lignes.etapes[n - 1].texte === calcul.texte) assert.notEqual(Number(lignes.etapes[n - 2].reponse), Number(calcul.reponse), `${cle} ${calcul.texte} : la réponse demandée deux fois`);
+  }
+  for (const cle of ["D6-1", "R2-1", "F9-1", "M3-1", "N1-3"]) assert.ok(avec.has(cle), cle);
+  // (Leur dessin écrit déjà le milieu du calcul.)
+  for (const cle of ["S1-1", "Q1-1", "G1-3", "P4-4"]) assert.ok(!avec.has(cle), cle);
+  assert.ok(avec.size >= 88, String(avec.size));
+});
+
+// Le boulier d'« On te montre » : le même que celui de l'élève.
+test("« On te montre » joue le vrai boulier", () => {
+  assert.match(page, /AIDES\.perles100\(lieu, Object\.assign\(\{\}, perles, \{demo: true\}\)\)/);
+});
+
+test("l'onglet du boulier est là à chaque tirage", () => {
+  assert.match(page, /i % pas === 0 \|\| CORE\.manipulationDe\(calcul\)/);
 });

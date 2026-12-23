@@ -261,7 +261,7 @@
     // de l'indice de à a exclu), quand l'outil montre le geste.
     function perlesAMontrer() {
       const geste = gestes[boulier.etape];
-      if (!suivi.montre || geste === undefined || boulier.finie) return null;
+      if (!(suivi.montre || boulier.demo === "brille") || geste === undefined || boulier.finie) return null;
       let r = rangeeImposee !== null && !boulier.etape ? rangeeImposee : -1;
       let ecart = geste;
       if (r < 0) {
@@ -280,7 +280,7 @@
 
     function dessiner(animer) {
       if (!boulier.taille) return;
-      const montrees = perlesAMontrer();
+      const montrees = boulier.brille || [perlesAMontrer()].filter(Boolean);
       const taille = boulier.taille;
       const montant = Math.max(4, Math.round(taille * PERLES.montant));
       const hauteurRangee = Math.round(taille * PERLES.hauteurRangee);
@@ -298,9 +298,9 @@
         rangee.perles.forEach((perle, i) => {
           perle.style.width = `${taille}px`;
           perle.style.height = `${taille}px`;
-          perle.style.transition = animer ? "left .18s ease-out" : "none";
+          perle.style.transition = animer ? `left ${boulier.demo ? ".7s ease-in-out" : ".18s ease-out"}` : "none";
           perle.style.left = `${positionPerle(i, i < boulier.etats[r])}px`;
-          perle.classList.toggle("dc-montre", Boolean(montrees) && montrees.r === r && i >= montrees.de && i < montrees.a);
+          perle.classList.toggle("dc-montre", montrees.some(m => m.r === r && i >= m.de && i < m.a));
         });
       });
     }
@@ -340,7 +340,7 @@
       if (boulier.plafond) hauteur = Math.min(hauteur, (boulier.plafond + .5) * PERLES.hauteurCadre);
       // Le geste fait, le boulier ne se manipule plus : au téléphone, il peut
       // rapetisser sous la taille du doigt pour laisser la place au pavé.
-      const mini = boulier.finie && (telephone || boulier.plafond) ? PERLES.miniFini : !telephone ? PERLES.mini : PERLES.miniTelephone;
+      const mini = options.demo || boulier.finie && (telephone || boulier.plafond) ? PERLES.miniFini : !telephone ? PERLES.mini : PERLES.miniTelephone;
       const taillePour = largeurCadre => Math.max(mini, Math.floor(Math.min(
         largeur / largeurCadre, hauteur / PERLES.hauteurCadre, PERLES.maxi)));
       let ecart = PERLES.ecart;
@@ -431,8 +431,58 @@
       boulier.refus = setTimeout(leverRefus, 1800);
     }
 
+    // « On te montre » (Gwenaël, 23/12/2026) : le même boulier que l'élève,
+    // qui fait les gestes tout seul — les perles brillent, puis glissent.
+    function montrerSeul() {
+      const geste = gestes[boulier.etape];
+      const attendu = geste === undefined ? null : gesteAttendu(boulier.etats, geste);
+      if (!attendu || !attendu.rangees.length) return;
+      const rangee = rangeeImposee !== null && !boulier.etape ? rangeeImposee : attendu.rangees[0];
+      boulier.demo = "brille";
+      dessiner(true);
+      boulier.minuteur = setTimeout(() => {
+        boulier.demo = "glisse";
+        jouer(rangee, boulier.etats[rangee] + attendu.ecart);
+        boulier.minuteur = setTimeout(montrerSeul, 1300);
+      }, 1100);
+    }
+
+    // Les doubles n'ont pas de geste (l'élève lit le boulier) : on montre le
+    // premier nombre, puis le même se pose dessous ; un presque-double, la
+    // perle en plus à la fin.
+    const moitie = options.demo && !gestes.length && Array.isArray(options.rangees) ? options.rangees.length / 2 : 0;
+    const poses = [];
+    if (moitie) {
+      const haut = options.rangees.slice(0, moitie);
+      const bas = options.rangees.slice(moitie);
+      const pareil = haut.map((n, i) => Math.min(n, bas[i]));
+      const etats = (a, b) => boulier.etats.map((_, i) => a.concat(b)[i] || 0);
+      boulier.etats = etats(pareil, pareil.map(() => 0));
+      boulier.finie = false;
+      boulier.etape = -1;
+      poses.push(etats(pareil, pareil));
+      if (haut.concat(bas).some((n, i) => n !== pareil.concat(pareil)[i])) poses.push(etats(haut, bas));
+    }
+    function poserSeul() {
+      const suivant = poses.shift();
+      if (!suivant) {
+        boulier.finie = true;
+        boulier.etape = traces.length;
+        ecrireTraces();
+        return;
+      }
+      boulier.brille = suivant.map((a, r) => ({r, de: boulier.etats[r], a})).filter(m => m.a > m.de);
+      dessiner(true);
+      boulier.minuteur = setTimeout(() => {
+        boulier.brille = null;
+        boulier.etats = suivant;
+        dessiner(true);
+        boulier.minuteur = setTimeout(poserSeul, 1300);
+      }, 1100);
+    }
+
     function pointerDown(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const rect = interieur.getBoundingClientRect();
       const hauteurRangee = rect.height / PERLES.rangees;
       const rangee = Math.min(PERLES.rangees - 1, Math.max(0, Math.floor((event.clientY - rect.top) / hauteurRangee)));
@@ -546,7 +596,7 @@
       boulier.curseur = {rangee, index: Math.min(PERLES.parRangee - 1, boulier.etats[rangee])};
     }
     function toucheClavier(event) {
-      if (boulier.finie) return;
+      if (boulier.finie || boulier.demo) return;
       const fleches = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]};
       if (fleches[event.key]) {
         const nouveau = !boulier.curseur;
@@ -590,6 +640,12 @@
       });
       boulier.observer.observe(scene);
     }
+    if (options.demo) {
+      boulier.demo = "attend";
+      interieur.tabIndex = -1;
+      interieur.setAttribute("aria-label", "Boulier de 100 perles\u00a0: les gestes se font tout seuls.");
+      boulier.minuteur = setTimeout(moitie ? poserSeul : montrerSeul, 700);
+    }
     ecrireTraces();
     mesurer();
     // Rien à pousser : fini tout de suite (après que la page a rangé l'outil).
@@ -601,6 +657,7 @@
     return {
       detruire() {
         clearTimeout(boulier.refus);
+        clearTimeout(boulier.minuteur);
         annonce.arreter();
         if (boulier.observer) boulier.observer.disconnect();
         if (boulier.image) cancelAnimationFrame(boulier.image);
@@ -918,7 +975,7 @@
         + `<text x="${xs[i] + larg[i] / 2}" y="24" text-anchor="middle" font-size="${taille}" fill="${c.large ? "#0755b8" : "#2c4a63"}">${c.nom}</text>`;
     });
     const cellule = (i, y, cel) => {
-      const {t, e = "", mot = ""} = cel;
+      const {t, e = ""} = cel;
       const fond = e === "trouve" ? "#e5f7eb" : e === "garde" ? "#eef2f5" : "#fff";
       const bord = e === "cherche" ? "#0755b8" : e === "trouve" ? "#147447" : e === "garde" ? "#8a9caa" : "#143451";
       const encre = e === "trouve" ? "#147447" : e === "cherche" ? "#0755b8" : e === "garde" ? "#5b7286" : "#143451";
@@ -927,11 +984,8 @@
       const texte = String(t);
       const taille = texte.length > 4 ? 25 : 29;
       const rect = `<rect${texte === "?" ? ' data-cherche=""' : ""} x="${xs[i] + 1}" y="${y}" width="${larg[i] - 2}" height="${R}" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${e === "cherche" || e === "trouve" || texte === "?" ? 3 : 1.8}"/>`;
-      // (`mot` : « 10 unités » dans la case, pour ne pas lire 710 dans « 7 | 10 ».)
-      const cx = xs[i] + larg[i] * (mot ? .28 : .5);
-      const unite = mot ? `<text x="${xs[i] + larg[i] * .43}" y="${y + R / 2 + 8}" font-size="${larg[i] < 100 ? 14 : larg[i] < 160 ? 20 : 23}" fill="${encre}">${mot}</text>` : "";
-      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : mot ? `<text x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="29" font-weight="700" fill="#0755b8">?</text>` : "") + unite;
-      return rect + (texte !== "" ? `<text x="${cx}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "") + unite;
+      if (texte === "?") return rect + (o.remplir ? `<text class="dc-miroir" data-case="seul" data-vide="" x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${larg[i] < 90 ? 25 : 29}" font-weight="700" fill="#0755b8"></text>` : "");
+      return rect + (texte !== "" ? `<text x="${xs[i] + larg[i] / 2}" y="${y + R / 2 + 10}" text-anchor="middle" font-size="${taille}" fill="${encre}">${texte}</text>` : "");
     };
     const ligne = (l, y, couleur) => {
       if (l.label) s += `<text x="${x0 + LAB - 14}" y="${y + R / 2 + 9}" text-anchor="end" font-size="25" fill="${couleur}">${l.label}</text>`;
@@ -9774,28 +9828,34 @@
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
     return `<svg class="dc-equation dc-litteral" data-point-en-cours="" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
   }
+  // La ligne du calcul sous les tuiles. `sansLigne` (« J'apprends ») : le
+  // calcul est déjà écrit au-dessus, le dessin prend sa place.
+  const litAvecLigne = (o, s, W, yl, attente) => {
+    const ligne = o.sansLigne ? "" : `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne, attente)}">${litLigne(o, o.ligne)}</text>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${o.sansLigne ? yl - 26 : yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}${ligne}</svg>`;
+  };
   // « On te montre », réduire : une rangée de tuiles. Étape 0, dans l'ordre
   // de l'expression ; 1, les 𝑥 ensemble (encadrés en bleu) ; 2, les 1
   // ensemble, la paire nulle entourée (« = 0 »). La taille ne change pas.
   function litDeuxRangs(o, groupes, {pas, tl, hx, orange}) {
-    const W = Math.max(...groupes.map(g => g.length * pas + 30), litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const W = Math.max(...groupes.map(g => g.length * pas + 30), o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
     let y = 10;
     let s = "";
     groupes.forEach(g => {
-      const h = g[0].x ? hx : tl;
+      // (Rangées mélangées, avant le tri : les 1 posés au pied des 𝑥.)
+      const h = g.some(t => t.x) ? hx : tl;
       const debut = (W - g.length * pas + pas - tl) / 2;
       const nulles = g.some(t => t.debut);
       g.forEach((t, i) => {
         const x = debut + i * pas;
-        s += t.x ? litTuile(x, y, tl, h, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y, tl, h, t.neg ? "−1" : "1", t.neg, 13);
+        s += t.x ? litTuile(x, y, tl, h, t.neg ? `−${LETTRE_X}` : LETTRE_X, t.neg, 17) : litTuile(x, y + h - tl, tl, tl, t.neg ? "−1" : "1", t.neg, 13);
         if (t.debut) s += `<rect x="${x - 2}" y="${y - 4}" width="${pas + tl + 4}" height="${h + 8}" rx="9" fill="none" stroke="${orange}" stroke-width="3"/>`
           + `<text x="${x + (pas + tl) / 2}" y="${y + h + 22}" text-anchor="middle" font-size="16" font-weight="800" fill="${orange}">= 0</text>`;
       });
       y += h + (nulles ? 36 : 18);
     });
     const yl = y + 18;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return litAvecLigne(o, s, W, yl);
   }
   function litRangee(o) {
     const {bleu, orange} = EQUATION;
@@ -9827,12 +9887,13 @@
     const ecart = 22;
     // (`deuxRangs` : les 𝑥 sur une rangée, les 1 dessous — des tuiles plus
     // grandes au téléphone.)
+    if (o.deuxRangs && etape === 0) groupes = tuiles.length > 14 ? [tuiles.slice(0, Math.ceil(tuiles.length / 2)), tuiles.slice(Math.ceil(tuiles.length / 2))] : [tuiles];
     if (o.deuxRangs) return litDeuxRangs(o, groupes.filter(g => g.length), {pas, tl, hx, orange});
     const largeur = tuiles.length * pas + (groupes.length - 1) * ecart;
     // (La largeur au plus juste : au téléphone, le dessin prend la place.)
     // (La même largeur à chaque étape : l'écart des deux groupes compte
     // dès le début.)
-    const W = Math.max(tuiles.length * pas + ecart + 40, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const W = Math.max(tuiles.length * pas + ecart + 40, o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
     let x = (W - largeur) / 2;
     const y = 10;
     let s = "";
@@ -9853,8 +9914,7 @@
       if (etape >= 1 && gi === 0) s += `<rect x="${debut - 5}" y="${y - 5}" width="${x - debut - pas + tl + 10}" height="${hx + 10}" rx="8" fill="none" stroke="${bleu}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
     });
     const yl = y + hx + 58;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return litAvecLigne(o, s, W, yl);
   }
   // « On te montre », développer et factoriser : le rectangle de k
   // rangées, le bord du haut (a𝑥 ± b), le bord de gauche (k), la croix du
@@ -9871,12 +9931,12 @@
     const L = o.a * ux + nb * u1;
     // (La largeur au plus juste : au téléphone, le dessin prend la place ;
     // la ligne la plus longue est celle qui est finie.)
-    const W = Math.max(L + 84, litLargeur(litLigne({}, o.ligne), 21) + 24);
+    const W = Math.max(L + 84, o.sansLigne ? 0 : litLargeur(litLigne({}, o.ligne), 21) + 24);
     const x0 = (W - L) / 2 + 18;
     const y0 = h + 12;
     const dev = o.mode === "developper";
-    const xsVus = dev ? o.plein || litTrouve(o, "c0") : litTrouve(o, "h0");
-    const unsVus = dev ? o.plein || litTrouve(o, "c1") : litTrouve(o, "h1");
+    const xsVus = dev ? o.plein || litTrouve(o, o.xNeg ? "c1" : "c0") : litTrouve(o, "h0");
+    const unsVus = dev ? o.plein || litTrouve(o, o.xNeg ? "c0" : "c1") : litTrouve(o, "h1");
     let s = "";
     // Le bord du haut.
     let x = x0;
@@ -9898,8 +9958,7 @@
     s += `<line x1="${x0 - h - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
       + `<line x1="${x0 - 3}" y1="${y0 - h - 10}" x2="${x0 - 3}" y2="${y0 + nk * h + 4}" stroke="${encre}" stroke-width="2"/>`;
     const yl = y0 + nk * h + 40;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne, bleu)}">${litLigne(o, o.ligne)}</text>`;
-    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+    return litAvecLigne(o, s, W, yl, bleu);
   }
   function litteralImage(o) {
     if (o.sorte === "tableau") return litTableau(o);

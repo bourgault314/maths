@@ -826,31 +826,6 @@
       ligneDizaine: L, valeur: milieu, hauteurMin: 130
     };
   }
-  // Le même calcul au tableau des rangs, à côté du calcul en ligne (remis le
-  // 23/12/2026, demande de Gwenaël : aucune aide supprimée). La case dit
-  // « 10 unités » (`mot`) : « 7 | 10 » se lisait 710, c'est pour ça que le
-  // calcul en ligne l'avait remplacé (planches N10 et N12).
-  function tableauDizaine(L) {
-    const {n, u, d, moins} = L;
-    if (Math.abs(d) >= 10) return null;
-    const rs = moins ? [] : rangsJusqua(n);
-    const unites = x => Object.assign(celT(x), {mot: "unités"});
-    const cible = Object.freeze(Object.assign({}, celT("?", "cherche"), moins ? {} : {mot: "unités"}));
-    const reste = moins ? celT(formaterNombre(n / 10 - 1), "garde") : null;
-    const image = moins
-      ? {cols: [{nom: NOMS_RANGS_TABLEAU[10], large: true}, {nom: NOMS_RANGS_TABLEAU[1], large: true}],
-        lignes: [{label: formaterNombre(n), cells: [celT(formaterNombre(n / 10)), celT(0)]},
-          {label: "", cells: [reste, unites(10)]},
-          {label: `− ${-d}`, cells: [null, celT(-d)]}],
-        res: {label: "", cells: [reste, cible]}}
-      : {cols: colonnesTout(rs, 1), lab: labTout(rs),
-        lignes: [{label: formaterNombre(n), cells: rs.map(x => celT(chiffreTexte(n, x)))},
-          {label: `+ ${d}`, cells: rs.map(x => (x === 1 ? celT(d) : null))}],
-        res: {label: "", cells: rs.map(x => (x === 1 ? cible : celT(chiffreTexte(n, x), "garde")))}};
-    const valeur = moins ? 10 + d : u + d;
-    return Object.freeze(Object.assign({outil: "tableau-rang", valeur, masque: true, total: formaterNombre(n + d),
-      etape: Object.freeze({texte: moins ? `10 − ${-d} = ${CASE}` : `${u} + ${d} = ${CASE}`, reponse: valeur})}, image));
-  }
   function tableauEtat(spec, etat) {
     if (spec.enLigne) {
       if (etat === "aide") return Object.freeze(Object.assign(ligneDizaineImage(spec.enLigne, 0), {masque: true, etape: Object.freeze(Object.assign({}, spec.etape))}));
@@ -872,7 +847,7 @@
   // Le même tableau, sa case cherchée remplie (`etat` : « trouve », « donne »).
   function tableauRempli(image, etat) {
     if (image.ligneDizaine) return Object.freeze(etat === "trouve" ? ligneDizaineImage(image.ligneDizaine, 2) : ligneDizaineImage(image.ligneDizaine, 2, -1, true));
-    const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(Object.assign(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : ""), cel.mot ? {mot: cel.mot} : {})) : cel);
+    const remplir = cel => (cel && cel.e === "cherche" ? Object.freeze(celT(formaterNombre(image.valeur), etat === "trouve" ? "trouve" : "")) : cel);
     const copie = Object.assign({}, image, {
       lignes: image.lignes.map(l => Object.freeze({label: l.label, cells: Object.freeze(l.cells.map(remplir))})),
       res: Object.freeze({label: image.res.label, cells: Object.freeze(image.res.cells.map(remplir))})
@@ -1799,10 +1774,7 @@
       if (!image.etape || typeof texte !== "string" || !texte.includes(CASE) || !Number.isFinite(reponse)) return null;
       const {dessins, revele} = rangDessins(image);
       const etapes = [image.etape, {texte, reponse}].map(e => Object.freeze(Object.assign({}, e)));
-      // (`total` : à la fin, le nombre s'écrit devant sa ligne — 80, c'est
-      // 7 dizaines et 10 unités.)
-      const fini = dessin => (image.total ? Object.freeze(Object.assign({}, dessin, {res: Object.freeze(Object.assign({}, dessin.res, {label: image.total}))})) : dessin);
-      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([image, dessins[1], fini(dessins[2])]), premier: revele, revele: fini(revele)});
+      return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([image, dessins[1], dessins[2]]), premier: revele, revele});
     }
     // Lot « retouches » (v24, 10/12/2026 ; planche 3 de l'audit « visuel
     // des aides », validée le 09/12) : l'escalier des priorités et des
@@ -37383,7 +37355,6 @@
   // tableau d'un seul saut (92 + 8 : la droite ne montrerait que la
   // question). Les perles et les bandes à toucher gardent leur bouton.
   const fMasque = image => (image ? Object.freeze(Object.assign({}, image, {masque: true})) : null);
-  const fDizaine = c => { const ligne = aideDe(c); return ligne && ligne.ligneDizaine ? tableauDizaine(ligne.ligneDizaine) : null; };
   const fTableau = spec => (spec ? tableauEtat(spec, "aide") : null);
   const fRel = image => Object.freeze(Object.assign({}, image, {masque: true, etape: 1, aide: true}));
   const fEntier = x => Math.abs(x - Math.round(x)) < 1e-9;
@@ -37403,7 +37374,7 @@
     const l = calcul.l2 || calcul.b2;
     if (!l) return null;
     const ordre = calcul.l2 ? l2Ordre(calcul) : l.ordre;
-    const commun = {masque: !montre, trouves: Object.freeze(montre ? ordre.slice() : []), etape: 2, donne: montre};
+    const commun = {masque: !montre, trouves: Object.freeze(montre ? ordre.slice() : []), etape: 2, donne: montre, sansLigne: true};
     if (reduire) {
       const compte = famille => l.termes.filter(t => Boolean(t.x) === famille).reduce((somme, t) => somme + (t.x || t.n), 0);
       const xs = compte(true);
@@ -37418,13 +37389,92 @@
     if (![image.k, image.a, image.b].every(fEntier) || Math.abs(image.k) > 6 || image.a * 56 + Math.abs(image.b) * 29 > 430) return null;
     return Object.freeze(Object.assign({}, image, commun, {plein: true}, calcul.forme === "dn-bx" ? {xNeg: true} : {}));
   };
-  // (Sans la ligne grise « J'enlève 7 de chaque côté », dite par la phrase de
-  // méthode : le dessin est plus grand au téléphone.)
-  const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: image.lignes.filter(ligne => !ligne.gris)}));
+  // Les tuiles qui bougent avec les réponses, comme dans l'ancienne leçon :
+  // réduire à deux cases, les tuiles mélangées, puis les 𝑥 rangés, puis les 1
+  // (les paires entourées) ; développer, le rectangle vide qui se remplit ;
+  // factoriser, le bord du haut qui se trouve. Une seule case : les tuiles
+  // rangées, d'un coup.
+  const tuilesEtape = (calcul, k) => {
+    const pleine = fTuiles(calcul);
+    if (!pleine) return null;
+    const ordre = calcul.l2 ? l2Ordre(calcul) : calcul.b2.ordre;
+    return Object.freeze(Object.assign({}, pleine, {plein: false, etape: k, trouves: Object.freeze(ordre.slice(0, k))}));
+  };
+  const deuxCases = calcul => Array.isArray(calcul.attendus) && calcul.attendus.length === 2;
+  // La dernière étape à deux cases : la première, déjà trouvée, y est écrite.
+  const finAvecPremiere = calcul => Object.assign({}, calcul, {prerempli: formaterNombre(calcul.attendus[0])});
+  const dessinsEnEtapes = (etapes, dessins, revele) => Object.freeze({etapes: Object.freeze(etapes.map(e => Object.freeze(e))), dessins: Object.freeze(dessins), premier: Object.freeze(dessins), revele});
+  // Les étapes d'une autre façon (« J'apprends ») : le dessin suit les
+  // réponses. Le format de dessinAEtapes, ou null (un dessin sans étape).
+  function etapesDeFacon(calcul, facon) {
+    if (!calcul || !facon) return null;
+    const fin = {texte: calcul.texte, reponse: calcul.reponse};
+    const cle = `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`;
+    if (facon.outil === "litteral" && facon.masque && calcul.module === "L2" && deuxCases(calcul)) {
+      const ecris = ecrisDuCalcul(cle, calcul);
+      return ecris && ecris.etapes.length === 2
+        ? dessinsEnEtapes([Object.assign({}, ecris.etapes[0]), finAvecPremiere(calcul)], [0, 1, 2].map(k => tuilesEtape(calcul, k)), fTuiles(calcul, true)) : null;
+    }
+    if (facon.outil === "equation" && facon.sorte === "splat") {
+      if (cle === "E1-1") return dessinsEnEtapes([fin], [facon, fTaches(e1Splat(calcul, 2))], fTaches(e1Splat(calcul, 2)));
+      const ecris = ecrisDuCalcul(cle, calcul);
+      return ecris ? dessinsEnEtapes(ecris.etapes, ecris.dessins.map(fTaches), fTaches(e1xSplat(calcul, 2, {donne: true}))) : null;
+    }
+    if (facon.outil === "bande" && cle === "M4-8") {
+      const k = calcul.donnees.p / 10;
+      const {lignes, dessins} = m4Remplir(10, k, m4Depart(k), M4_REPERES);
+      return dessinsEnEtapes([...etapesEcris(lignes), fin], [...dessins, dessins[dessins.length - 1]], Object.freeze({outil: "bande", table: 10, cherche: k}));
+    }
+    return dessinAEtapes(facon, calcul.texte, calcul.reponse) || lignesAvecDessin(calcul, facon);
+  }
+  // Les lignes à compléter de l'ancien « J'écris », avec le dessin de
+  // l'onglet (demande de Gwenaël du 23/12/2026 : ni écran ni calcul en plus).
+  // Seulement là où elles apprennent quelque chose : une question du milieu
+  // qui n'est pas déjà la réponse (7 + 2, puis 7/10 + 2/10), et un dessin qui
+  // n'écrit pas la réponse avant la dernière ligne.
+  const memeDessin = (a, b) => a && b && outilDe(a) === outilDe(b) && (a.sorte || "") === (b.sorte || "");
+  const LIGNES_QUI_DEVOILENT = Object.freeze({
+    // Un seul morceau (« moitié de 8 », puis « moitié de 80 ») : la barre
+    // écrit la réponse dès la première question.
+    "M1-2": e => e.length < 3, "M1-10": e => e.length < 3,
+    // Le résultat entier s'écrit dans la chaîne avant d'être demandé.
+    "F12-2": (e, c) => fEntier(c.reponse), "F13-2": (e, c) => fEntier(c.reponse), "F13-3": (e, c) => fEntier(c.reponse)
+  });
+  // Les dessins qui écrivent eux-mêmes le milieu du calcul (« 10 × 3 = 30,
+  // puis 14 + 30 = ? ») : le demander en plus n'apprendrait rien.
+  const MILIEU_DEJA_ECRIT = Object.freeze(["P2-2", "P4-4", "X6-1", "X9-3", "E1-5", "E2-5", "G1-2", "G1-3", "G1-4", "S1-1", "S1-2", "S1-3", "S1-4",
+    "Q1-1", "Q1-2", "Q1-3", "Q1-4", "V1-1", "V1-4", "V1-5", "V1-6", "V2-1", "W1-1", "W1-2", "W1-3"]);
+  function lignesAvecDessin(calcul, image) {
+    if (!calcul || !image) return null;
+    const cle = `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`;
+    if (MILIEU_DEJA_ECRIT.includes(cle)) return null;
+    let ecris = null;
+    // (Une recette qui ne connaît pas cette écriture du calcul.)
+    try { ecris = ecrisDuCalcul(cle, calcul); } catch (_) { return null; }
+    if (!ecris || !ecris.dessins || !ecris.solution || ecris.etapes.length < 2 || !memeDessin(ecris.dessins[0], image)) return null;
+    const finales = Array.isArray(calcul.attendus) ? calcul.attendus : [calcul.reponse];
+    const estLaReponse = e => finales.some(r => memeNombre(Number(r), Number(e.reponse)));
+    // (L'avant-dernière ligne donne déjà la réponse, « 14 + 30 = □ », puis
+    // « u₁₀ = □ » : l'élève ne l'écrit qu'une fois, dans le calcul.)
+    const n = ecris.etapes.length;
+    const enTrop = !Array.isArray(calcul.attendus) && ecris.etapes[n - 1].texte === calcul.texte && estLaReponse(ecris.etapes[n - 2]) ? n - 2 : -1;
+    const lignes = ecris.etapes.filter((_, i) => i !== enTrop);
+    const dessins = enTrop < 0 ? ecris.dessins : ecris.dessins.filter((_, i) => i !== enTrop + 1);
+    if (lignes.slice(0, -1).every(estLaReponse)) return null;
+    if (LIGNES_QUI_DEVOILENT[cle] && LIGNES_QUI_DEVOILENT[cle](ecris.etapes, calcul)) return null;
+    // (Trois lignes et plus : la question et la dernière trouvée, le dessin
+    // garde le reste.)
+    return dessinsEnEtapes(lignes.map(e => Object.assign({}, e, lignes.length > 2 ? {fil: true} : {})), dessins, ecris.solution.image);
+  }
+  const pasAPasDe = calcul => lignesAvecDessin(calcul, aideDe(calcul));
+  // (Sans les lignes de calcul : la question les dit déjà, au-dessus, et le
+  // dessin est plus grand au téléphone.)
+  const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: Object.freeze([])}));
   const AUTRES_FACONS = {
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
     "E1-2": c => [fTaches(e1xSplat(c, 0))],
+    "E1-1": c => (c.e1 && !c.e1.frac ? [fTaches(e1Splat(c, 0))] : []),
     // La table de 10 : la bande, de 10 en 10, à côté des dizaines.
     "M4-8": c => (c.forme === "produit" && c.donnees.a !== 1 && c.donnees.b !== 1 && c.donnees.p > 0 && c.donnees.p <= 100
       ? [m4Remplir(10, c.donnees.p / 10, m4Depart(c.donnees.p / 10), M4_REPERES).dessins[0]] : []),
@@ -37442,12 +37492,10 @@
     // (51 + 9 : + 10, puis − 1). (Pas pour le tableau d'un seul saut — 92 + 8,
     // 340 − 8, 860 + □ = 900 : la droite d'un seul saut ne montrait que la
     // question, c'est pour ça que ces calculs ont leur tableau, lots C4b-C4c.)
-    "A5": c => [c.donnees.a === 9 && a5Tableau(c) ? (() => {
+    "A5": c => (c.donnees.a === 9 && a5Tableau(c) ? [(() => {
       const {n, a} = c.donnees; const r = a5Arrondi(a);
       return Object.freeze({outil: "droite-sauts", depart: n, sauts: [{val: r}, {val: a - r}], direct: a, inconnues: [1, 2]});
-    })() : null, fDizaine(c)],
-    // La dizaine pile (398 + 2, 40 − 3) : le calcul en ligne ⇄ le tableau.
-    "DIZAINE": c => [fDizaine(c)],
+    })()] : []),
     // Les doubles ronds : le tableau ⇄ les barres.
     "M1-5": c => (m1Rond(c) ? [{outil: "barres", sorte: "double", n: c.donnees.n, morceaux: morceauxDe(c.donnees.n), masque: true}] : []),
     // Les tables : la bande ⇄ le rectangle de points (a rangées de b).
@@ -37531,10 +37579,9 @@
     return phraseAuCP ? phraseAuCP(cle, calcul.texte, outil) : null;
   }
   const CLES_FACONS = Object.freeze({
-    "A1-3": "A1-3", "A5-1": "A5", "A5-3": "A5", "A5-5": "A5",
-    "A10-1": "DIZAINE", "A10-3": "DIZAINE", "A10-4": "DIZAINE", "A11-2": "DIZAINE", "A11-3": "DIZAINE", "A11-4": "DIZAINE",
+    "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
-    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
+    "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "D11-2": "D11-2", "P1-2": "P1-2",
     "F6-2": "F6-2", "F9-2": "F9", "F9-3": "F9", "F10-1": "F9", "R1-1": "R", "R2-1": "R", "R3-1": "R", "R6-1": "R"
   });
   const FACONS_MAX = 3;
@@ -37554,7 +37601,7 @@
     if (!premiere) return [];
     // (Le calcul littéral : le tableau et les tuiles ont le même outil, c'est
     // la sorte qui les distingue.)
-    const dessinDe = image => (image.outil === "litteral" ? `litteral:${image.sorte}` : outilDe(image));
+    const dessinDe = image => (["litteral", "equation"].includes(image.outil) ? `${image.outil}:${image.sorte}` : outilDe(image));
     const vus = new Set([m10Sachets(calcul) ? "sachets" : dessinDe(premiere)]);
     let autres;
     try { autres = AUTRES_FACONS[cle](calcul); } catch (e) { return []; }
@@ -37566,7 +37613,7 @@
   function imageDeFacon(calcul, facon) {
     if (!calcul || !facon) return null;
     if (facon.outil === "litteral" && (facon.plein || facon.deuxRangs)) return fTuiles(calcul, true);
-    if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(e1xSplat(calcul, 2, {donne: true}));
+    if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(calcul.e1 ? e1Splat(calcul, 2) : e1xSplat(calcul, 2, {donne: true}));
     if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
     if (facon.outil === "tableau-rang" && calcul.module === "D11") return Object.freeze(rangImage(calcul));
     if (facon.outil === "bande" && calcul.module === "M4") return Object.freeze({outil: "bande", table: facon.table, cherche: calcul.donnees.p / facon.table});
@@ -40505,6 +40552,8 @@
     miroirsDEtape,
     outilDe,
     dessinAEtapesDe,
+    etapesDeFacon,
+    pasAPasDe,
     // (Le nouveau « J'apprends » : la bande remplie depuis 0.)
     bandeDepuisZero: calcul => (calcul && calcul.module === "M4" ? m4BandeEtapes(calcul, {depuisZero: true}) : null),
     manipulationDe,

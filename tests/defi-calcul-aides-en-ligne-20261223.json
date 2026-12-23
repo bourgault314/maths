@@ -1,5 +1,6 @@
 {
 "origine": "main 9f269175, version en ligne le 23/12/2026 : tous les dessins de « J'apprends » (leçon, J'écris, aides, étapes, autres façons, outils à toucher), étoile par étoile",
+"retires": "Exprès, choix de Gwenaël : le tableau de 0,4 × 3 (D11-1) et le carré de 0,4 × 0,3 (D12-1, D14-2), remplacés par le calcul en ligne (23/12/2026). Jamais vus à l'écran, leurs étapes les remplaçaient déjà : deux-barres:ecart (C3-2), tableau-fleches (D11-2).",
 "etoiles": {
 "A1-1": [
 "deux-barres:tout",
@@ -380,7 +381,6 @@
 "pile:double"
 ],
 "C3-2": [
-"deux-barres:ecart",
 "deux-barres:somme",
 "meme-ecart"
 ],
@@ -607,8 +607,7 @@
 "sachets"
 ],
 "D11-1": [
-"decimaux-en-ligne",
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "A9-2": [
 "termes"
@@ -646,7 +645,6 @@
 "manip:carre-op"
 ],
 "D12-1": [
-"carre-produit",
 "decimaux-en-ligne"
 ],
 "F11-3": [
@@ -739,7 +737,6 @@
 ],
 "D11-2": [
 "decimaux-en-ligne",
-"tableau-fleches",
 "tableau-rang"
 ],
 "D13-1": [
@@ -753,7 +750,6 @@
 ],
 "D14-2": [
 "carre-op",
-"carre-produit",
 "decimaux-en-ligne",
 "manip:carre-op",
 "sauts-comptes",
