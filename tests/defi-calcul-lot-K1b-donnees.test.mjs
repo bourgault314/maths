@@ -468,8 +468,7 @@ test("G9 — la ceinture qui se remplit ne recule pas : le premier des trois ét
     // (Lot « les mots et le choix de l'opération » : le CE2 passe de 23 à 25 étoiles ; celui qui y avait déjà un quart
     // sur 23 le garde aussi, c'est le même souvenir, posé quand l'étage grandit.)
     const ce2 = P.carteEleve(parcours, CARTE, {aujourdhui: vu.jour, palier: 6}).etages[2].etoiles;
-    const grandi = i => i === 2 && Math.floor(4 * ce2 / 23) > Math.floor(4 * ce2 / 25);
-    garde.forEach((q, i) => assert.equal(q, i === c.prochaine - 1 ? vu.rempli.quarts : grandi(i) ? Math.floor(4 * ce2 / 23) : 0, `${nom} : quarts ${garde}`));
+    garde.forEach((q, i) => assert.equal(q, i === c.prochaine - 1 ? vu.rempli.quarts : i === 2 && ce2 < 25 ? Math.min(3, Math.floor(4 * ce2 / 23)) : 0, `${nom} : quarts ${garde}`));
     assert.equal(c.quarts, Math.max(vu.rempli.quarts, Math.min(3, Math.floor(4 * c.etoiles / c.total))), `${nom} : le compte reprend la main dès qu'il dépasse`);
     // Une ceinture ne se gagne que par ses étoiles : le souvenir n'en donne aucune.
     assert.equal(lu.ceintures[c.prochaine - 1], null, nom);
