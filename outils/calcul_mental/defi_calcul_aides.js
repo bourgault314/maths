@@ -1734,11 +1734,12 @@
   // (Lot « des cases, plus de ? », 19/12 : texte = {attendu, miroir} — une
   // case vide de la largeur de la réponse, qui ne bouge pas quand elle
   // s'écrit ; `miroir` : ce que l'élève tape s'y écrit.)
-  function accolade(x1, x2, y, texte, inconnue, trouve = false, bornes = null) {
+  // (`place` : l'étiquette d'un « ? » seul garde la place du nombre à taper.)
+  function accolade(x1, x2, y, texte, inconnue, trouve = false, bornes = null, place = "") {
     const vide = texte && typeof texte === "object" ? texte : null;
     if (vide) texte = "";
     const mx = (x1 + x2) / 2;
-    const lw = Math.max(46, (vide ? String(vide.attendu).length : texte.length) * 11 + 18);
+    const lw = Math.max(46, Math.max(vide ? String(vide.attendu).length : texte.length, place.length) * 11 + 18);
     const cx = bornes ? Math.min(Math.max(mx, bornes[0] + lw / 2), bornes[1] - lw / 2) : mx;
     const bord = inconnue ? "#0755b8" : trouve ? "#147447" : "#143451";
     return `<path d="M${x1} ${y} Q${x1} ${y + 9} ${x1 + 10} ${y + 9} L${mx - 8} ${y + 9} Q${mx} ${y + 9} ${mx} ${y + 17} Q${mx} ${y + 9} ${mx + 8} ${y + 9} L${x2 - 10} ${y + 9} Q${x2} ${y + 9} ${x2} ${y}" fill="none" stroke="#143451" stroke-width="2.5"/>`
@@ -1749,6 +1750,19 @@
   // (Lot « quatre aides guidées » : la même accolade, seule, sous un calcul
   // écrit dans la page ; elle s'étire à la largeur de ce qu'elle réunit.)
   const accoladeDeCalcul = () => '<svg viewBox="0 0 200 18" preserveAspectRatio="none" focusable="false"><path d="M1 1 Q1 9 8 9 L90 9 Q100 9 100 17 Q100 9 110 9 L192 9 Q199 9 199 1" fill="none" stroke="#143451" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>';
+
+  // Lot « le calcul écrit une seule fois » (23/12/2026, demande de Gwenaël) :
+  // quand l'élève tape dans l'encadré du bas, la page pose sur le dessin
+  // `calculEnBas`, le calcul écrit dans cet encadré (« 17 × 0,5 = □ ») ; le
+  // dessin ne le réécrit pas, il garde seulement son « ? ». `repete` : ce
+  // texte du dessin (« 17 × 0,5 », « 4(𝑥 − 2) = □𝑥 − □ ») est ce calcul.
+  const sansEspaces = t => String(t).replace(/[\s()]/g, "").replace(/\?/g, "□");
+  const repete = (o, texte) => {
+    if (!o.calculEnBas) return false;
+    const bas = sansEspaces(o.calculEnBas);
+    const t = sansEspaces(texte);
+    return t === bas || `${t}□` === bas || `${t}=□` === bas;
+  };
 
   // Une accolade au-dessus de [x1, x2] : le nombre de départ.
   function accoladeHaut(x1, x2, y, texte) {
@@ -1996,9 +2010,11 @@
   }
   // « 36 × 3 = □ » : le calcul puis sa case, centrés ensemble sur cx.
   function egaliteQuestion(cx, cy, gauche, valeur, etat, taille = 20) {
+    // (Sans calcul à gauche : la case seule, centrée.)
+    const bw = Math.max(nombre(valeur).length, 3) * (taille * 0.62) + 22;
+    if (!gauche) return boiteQuestion(cx, cy, valeur, etat, taille);
     const texte = `${gauche} =`;
     const tw = texte.length * taille * 0.56;
-    const bw = Math.max(nombre(valeur).length, 3) * (taille * 0.62) + 22;
     const debut = cx - (tw + 8 + bw) / 2;
     const encre = etat === "cherche" ? QUESTION.bleu : QUESTION.encre;
     return `<text x="${debut + tw}" y="${cy + 7}" text-anchor="end" font-size="${taille}" font-weight="${etat === "cherche" ? 800 : 700}" fill="${encre}">${texte}</text>`
@@ -2509,12 +2525,13 @@
     // vide et grise (pas encore), écrite en vert (trouvée) ou sans vert
     // (donnée).
     const egalite = (x, y, texte, valeur, etat) => {
-      const tw = texte.length * 13 + 14;
+      const seule = repete(o, texte);
+      const tw = seule ? 0 : texte.length * 13 + 14;
       const cw = Math.max(60, nombre(valeur).length * 15 + 22);
       const x0 = x - (tw + cw) / 2;
       const [fond, bord, ink, ep] = etat === "cherche" ? ["#eef5ff", bleu, bleu, 3] : etat === "trouve" ? ["#e5f7eb", vert, vert, 3] : etat === "donne" ? ["#f4f7fb", "#5b7286", encre, 2.5] : ["#fff", "#9fb6c6", encre, 2];
       const couleurTexte = etat === "cherche" ? bleu : etat === "trouve" ? vert : encre;
-      let t = `<text x="${x0 + tw - 6}" y="${y + 8}" text-anchor="end" font-size="23" font-weight="800" fill="${couleurTexte}">${texte} =</text>`
+      let t = `${seule ? "" : `<text x="${x0 + tw - 6}" y="${y + 8}" text-anchor="end" font-size="23" font-weight="800" fill="${couleurTexte}">${texte} =</text>`}`
         + `<rect x="${x0 + tw}" y="${y - 18}" width="${cw}" height="36" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${ep}"/>`;
       const cx = x0 + tw + cw / 2;
       if (etat === "cherche") t += `<text class="dc-miroir" data-case="seul" data-vide="" x="${cx}" y="${y + 8}" text-anchor="middle" font-size="23" font-weight="800" fill="${bleu}"></text>`;
@@ -2604,7 +2621,7 @@
     // 25 = ») s'écrit sur la ligne des facteurs, devant eux (« 28 × 25 = 7
     // × 4 × 25 ») ; seul au-dessus, son « = » restait sans suite.
     const y1 = 74;
-    const avantTexte = o.avant ? `${o.avant} =` : "";
+    const avantTexte = o.avant && !o.calculEnBas ? `${o.avant} =` : "";
     const avantLargeur = avantTexte ? avantTexte.length * 12.4 + 10 : 0;
     // Lot C4c : le nombre manquant (« 2 × 199 × 5 = 199 × ? », « 42 × 5 =
     // ? × 10 ») a son aide. `trou` : "groupe" (2 × 5 = ?) ou "reste" (le
@@ -2662,7 +2679,7 @@
         ? rangee([tuileGroupe, nombre(o.reste)], y2, [etatGroupe, ""], avantLargeur / 2)
         : rangee([nombre(o.reste), tuileGroupe], y2, ["", etatGroupe], avantLargeur / 2);
     s += bas.s;
-    if (!trou) s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 54, finiVu ? nombre(o.reste * o.groupe) : "?", !finiVu, ecrit && finiVu);
+    if (!trou) s += accolade(bas.gauche + 2, bas.droite - 2, y2 + 54, finiVu ? nombre(o.reste * o.groupe) : "?", !finiVu, ecrit && finiVu, null, o.calculEnBas ? nombre(o.reste * o.groupe) : "");
     return s + "</svg>";
   }
   function decrireFacteurs(o) {
@@ -2724,19 +2741,19 @@
           s += `<rect x="${x + w / 2 - tw / 2}" y="${y1 + 12}" width="${tw}" height="30" rx="6" fill="#fff"/>`
             + `<text x="${x + w / 2}" y="${y1 + 35}" text-anchor="middle" font-size="22" font-weight="700" fill="${QUESTION.bleu}">${t}</text>`;
         }
-        s += accoladeQuestion(x + 3, x + w - 3, y1 + R + 4, `${nombre(m)} ÷ ${d}`, m / d, q.etat);
+        s += accoladeQuestion(x + 3, x + w - 3, y1 + R + 4, repete(o, `${nombre(m)} ÷ ${d}`) ? "" : `${nombre(m)} ÷ ${d}`, m / d, q.etat);
         x += w;
         return;
       }
-      const calcul = `${nombre(m)} ÷ ${d} = ${vu(i) ? nombre(m / d) : "?"}`;
+      const calcul = `${repete(o, `${nombre(m)} ÷ ${d}`) ? "" : `${nombre(m)} ÷ ${d} = `}${vu(i) ? nombre(m / d) : "?"}`;
       s += accolade(x + 3, x + w - 3, y1 + R + 4, calcul, cache && !vu(i), ecrit && vu(i));
       x += w;
     });
     if (!unSeul) {
       s += `<line x1="${gauche + largeurs[0]}" y1="${y1 - 6}" x2="${gauche + largeurs[0]}" y2="${y1 + R + 6}" stroke="#143451" stroke-width="5"/>`;
-      if (o.question) return s + egaliteQuestion(gauche + L / 2, y1 + R + 86, `${nombre(o.n)} ÷ ${d}`, o.n / d, etatQuestion(o, "tout").etat, 21) + "</svg>";
+      if (o.question) return s + egaliteQuestion(gauche + L / 2, y1 + R + 86, repete(o, `${nombre(o.n)} ÷ ${d}`) ? "" : `${nombre(o.n)} ÷ ${d}`, o.n / d, etatQuestion(o, "tout").etat, 21) + "</svg>";
       const encre = !cache ? "#143451" : finiVu ? "#147447" : "#0755b8";
-      s += `<text x="${gauche + L / 2}" y="${y1 + R + 92}" text-anchor="middle" font-size="21" font-weight="700" fill="${encre}">${nombre(o.n)} ÷ ${d} = ${finiVu ? nombre(o.n / d) : "?"}</text>`;
+      s += `<text x="${gauche + L / 2}" y="${y1 + R + 92}" text-anchor="middle" font-size="21" font-weight="700" fill="${encre}">${repete(o, `${nombre(o.n)} ÷ ${d}`) ? "" : `${nombre(o.n)} ÷ ${d} = `}${finiVu ? nombre(o.n / d) : "?"}</text>`;
     }
     return s + "</svg>";
   }
@@ -5292,8 +5309,8 @@
       s += k0 ? texte(x + w / 2, y2, o.part.texte, k < pris ? trouve : encre) : texte(x + w / 2, y2, k ? "" : "?", cherche, k ? "" : "?");
     }
     s += `<rect x="${G + 1.6}" y="${y2 + 1.6}" width="${(w * pris - 3.2).toFixed(2)}" height="${R - 3.2}" fill="none" stroke="${k0 === 2 ? trouve : cherche}" stroke-width="3.5"/>`;
-    const nom = !k0 ? o.nomPart : `${o.accolade} = ${k0 === 2 ? o.trouve.texte : "?"}`;
-    let sous = accolade(G + 2, G + pris * w - 2, y2 + R + 4, nom, k0 === 1, k0 === 2, [2, FRACTIONS.largeur - 2]);
+    const nom = !k0 ? o.nomPart : `${o.calculEnBas ? "" : `${o.accolade} = `}${k0 === 2 ? o.trouve.texte : "?"}`;
+    let sous = accolade(G + 2, G + pris * w - 2, y2 + R + 4, nom, k0 === 1, k0 === 2, [2, FRACTIONS.largeur - 2], k0 && o.calculEnBas ? "000" : "");
     if (k0 === 1) sous = sous.replace(/\?<\/text>$/, '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan></text>');
     return `<svg class="dc-fractions dc-tout-parts" viewBox="0 0 ${FRACTIONS.largeur} ${y2 + R + 58}" role="img" aria-label="${decrireToutParts(k0 ? o : {tout: o.tout, d: o.d})}">${s}${sous}</svg>`;
   }
@@ -5344,7 +5361,7 @@
     let bas = y2 + R + 4;
     if (pris) {
       const valeur = o.trouve ? o.trouve.texte : o.attendTout ? "" : "?";
-      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade ? `${o.accolade}${valeur ? ` = ${valeur}` : ""}` : valeur, !o.trouve && !o.attendTout, Boolean(o.trouve && o.trouve.vert), [2, FRACTIONS.largeur - 2]);
+      s += accolade(G + 2, G + pris * w - 2, y2 + R + 4, o.accolade && !(valeur && repete(o, o.accolade)) ? `${o.accolade}${valeur ? ` = ${valeur}` : ""}` : valeur, !o.trouve && !o.attendTout, Boolean(o.trouve && o.trouve.vert), [2, FRACTIONS.largeur - 2], repete(o, o.accolade || "") ? "000" : "");
       bas = y2 + R + 4 + 54;
     }
     return `<svg class="dc-fractions dc-tout-parts" viewBox="0 0 ${FRACTIONS.largeur} ${bas}" role="img" aria-label="${decrireToutParts(o)}">${s}</svg>`;
@@ -7550,7 +7567,10 @@
     const cache = Boolean(o.masque);
     const fini = !cache || Boolean(o.fini);
     const part = nombre(o.n / d);
-    const H = y1 + R + 74;
+    // (Le calcul est écrit dans l'encadré du bas : pas d'étiquette dessous,
+    // le « ? » reste dans la barre.)
+    const seule = repete(o, o.texte);
+    const H = y1 + R + (seule ? (d === 4 && cache && o.trouves !== undefined ? 64 : 12) : 74);
     const taille = d === 4 ? 24 : 28;
     let s = `<svg class="dc-fois-part" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireFoisPart(o)}">`;
     // Le nombre entier, au-dessus de la barre.
@@ -7562,7 +7582,7 @@
       const premiere = k === 0;
       s += `<rect x="${x}" y="${y1}" width="${w}" height="${R}" fill="${premiere ? (fini ? "#e5f7eb" : "#dce7f7") : "#fff"}"/>`;
       if (fini) s += `<text x="${x + w / 2}" y="${y1 + R / 2 + taille / 3}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${premiere ? "#147447" : "#143451"}">${part}</text>`;
-      else if (premiere) s += `<text x="${x + w / 2}" y="${y1 + R / 2 + 10}" text-anchor="middle" font-size="28" font-weight="800" fill="#0755b8">?</text>`;
+      else if (premiere) s += `<text x="${x + w / 2}" y="${y1 + R / 2 + 10}" text-anchor="middle" font-size="28" font-weight="800" fill="#0755b8"${seule ? ' class="dc-miroir" data-case="seul" data-vide="?"' : ""}>?</text>`;
     }
     for (let k = 1; k < d; k += 1) {
       const epais = d === 4 && k === 2 ? 5 : 2.5;
@@ -7573,6 +7593,7 @@
     if (d === 4 && cache && !fini && Number(o.trouves) >= 1) {
       s += `<text x="${gauche + 2.75 * w}" y="${y1 + R + 52}" text-anchor="middle" font-size="21" font-weight="800" fill="#147447">la moitié : ${nombre(o.n / 2)}</text>`;
     }
+    if (seule) return s + "</svg>";
     // Sous la première part, le calcul.
     const x2 = gauche + w;
     const bx = (gauche + x2) / 2;
@@ -7853,13 +7874,13 @@
     // 1 % : la flèche vers la première case, et ce qu'elle vaut.
     const y2 = y1 + R1;
     const etiquette = (x, y, texte, etat) => {
-      const lw = Array.from(texte).length * 11 + 22;
+      const lw = Math.max(/^[?\d,\s]+$/.test(texte) ? Math.max(nombre(o.r).length, 3) * 11 + 22 : 0, Array.from(texte).length * 11 + 22);
       const [fond, bord, encre] = etat === "cherche" ? ["#fff", "#0755b8", "#0755b8"] : etat === "trouve" ? ["#e5f7eb", vert, vert] : ["#fff", "#143451", "#143451"];
       return `<rect x="${x}" y="${y}" width="${lw}" height="34" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${etat ? 3 : 2}"/>`
         + `<text x="${x + lw / 2}" y="${y + 24}" text-anchor="middle" font-size="19" font-weight="800" fill="${encre}">${texte}</text>`;
     };
     const unePart = o.a === 1;
-    const texteUn = `1 % ${unePart ? `de ${nombre(o.N)} ` : ""}= ${uneVue ? nombre(o.une) : "?"}`;
+    const texteUn = unePart && repete(o, `1 % de ${nombre(o.N)}`) ? (uneVue ? nombre(o.une) : "?") : `1 % ${unePart ? `de ${nombre(o.N)} ` : ""}= ${uneVue ? nombre(o.une) : "?"}`;
     const etatUn = !cache ? "" : uneVue ? "trouve" : "cherche";
     // (10 % et 50 %, le rappel de la 6e : la moitié, le dixième — pas de
     // 1 % à écrire.)
@@ -7878,7 +7899,7 @@
       const yA = avecUn ? y2 + 56 : y2 + 4;
       const x2 = gauche + pris * w;
       const mx = (gauche + x2) / 2;
-      const texte = `${nombre(o.a)} % de ${nombre(o.N)} = ${fini ? nombre(o.r) : "?"}`;
+      const texte = `${repete(o, `${nombre(o.a)} % de ${nombre(o.N)}`) ? "" : `${nombre(o.a)} % de ${nombre(o.N)} = `}${fini ? nombre(o.r) : "?"}`;
       s += `<path d="M${gauche + 1} ${yA} Q${gauche + 1} ${yA + 8} ${Math.min(gauche + 8, mx)} ${yA + 8} L${mx} ${yA + 8} L${mx} ${yA + 15} M${mx} ${yA + 8} L${Math.max(x2 - 8, mx)} ${yA + 8} Q${x2 - 1} ${yA + 8} ${x2 - 1} ${yA}" fill="none" stroke="#143451" stroke-width="2.4"/>`
         + etiquette(gauche, yA + 20, texte, !cache ? "" : fini ? "trouve" : "cherche");
       H = yA + 64;
@@ -9145,6 +9166,10 @@
     return `Une barre : le tout, ${u.d} parts${cherche(u.kTout) ? "" : `, ${u.tout}`} ; ${u.dessous}. ${u.lignes.filter(l => l.apres === undefined || !cherche(l.apres)).map(l => `${l.t}${cherche(l.cache) ? "un nombre à trouver" : l.vu}`).join(" ; ")}`;
   }
   function t3pBloc(o, bloc) {
+    if (bloc.vide) {
+      const place = t3pBloc(o, Object.assign({}, bloc, {vide: undefined}));
+      return {w: place.w, h: place.h, draw: () => ""};
+    }
     if (t3pAttend(o, bloc)) {
       const place = t3pBloc(Object.assign({}, o, {unSeul: false}), bloc);
       return {w: place.w, h: place.h, draw: () => ""};
@@ -9195,6 +9220,10 @@
     return bouts;
   }
   function t3pCouper(o, l, largeurMax) {
+    if (l.vide) {
+      const place = t3pCouper(o, Object.assign({}, l, {vide: undefined}), largeurMax);
+      return place && {w: place.w, h: place.h, draw: () => ""};
+    }
     if (t3pAttend(o, l)) {
       const place = t3pCouper(Object.assign({}, o, {unSeul: false}), l, largeurMax);
       return place && {w: place.w, h: place.h, draw: () => ""};
@@ -9246,7 +9275,42 @@
       return parts.map(b => { const r = b.draw(cx, yy); yy += b.h; return r; }).join("");
     }};
   }
+  // (« Une part = 45 ÷ 3 = ? » : « 45 ÷ 3 » est dans l'encadré du bas, la
+  // ligne devient « Une part = ? » ; « 2 × 5 = ? » toute seule attend, à sa
+  // place (`vide`), que sa réponse soit trouvée ; « 2 × 2 = ? et √3 × √3 = 3 »
+  // garde sa fin. Le calcul de départ, la seule question : sa ligne s'en va.)
+  function t3pSansCalcul(o) {
+    const bas = sansEspaces(o.calculEnBas);
+    const etapes = bas !== sansEspaces(o.calculEntier);
+    const blocs = [];
+    o.blocs.forEach(b => {
+      const trous = (b.ligne || []).filter(m => m.cache !== undefined).length;
+      if (!b.ligne || !trous) { blocs.push(b); return; }
+      // Les morceaux comme ils sont écrits ; ceux de la question, « □ ».
+      const cherche = m => m.cache !== undefined && (o.masque ? chaineEtat(o, m.cache) === "cherche" : true);
+      const lus = b.ligne.map(m => (cherche(m) ? "□" : m.vu !== undefined ? m.vu : m.t));
+      const tout = sansEspaces(lus.join(""));
+      const entier = sansEspaces(b.ligne.map(m => (m.cache !== undefined ? "□" : m.t)).join(""));
+      if (tout === bas || entier === bas) {
+        if (etapes) blocs.push(Object.assign({}, b, {vide: true}));
+        return;
+      }
+      const k = b.ligne.findIndex((m, i) => m.cache !== undefined && i > 0 && (() => {
+        const avant = sansEspaces(lus.slice(0, i).join(""));
+        return cherche(m) && bas.endsWith("=□") && avant.endsWith(bas.slice(0, -1)) && /(^|[=:])$/.test(avant.slice(0, -(bas.length - 1)));
+      })());
+      if (k < 0) { blocs.push(b); return; }
+      // Ce qui reste devant (« Une part = », « En haut : ») ; rien, et une
+      // suite : la suite seule, sans son « et ».
+      const avant = lus.slice(0, k).join("");
+      const reste = /^(.*[=:])[^=:]*=\s*$/.exec(avant);
+      if (reste) blocs.push(Object.assign({}, b, {ligne: [{t: `${reste[1]} `}, ...b.ligne.slice(k)]}));
+      else blocs.push(Object.assign({}, b, {ligne: b.ligne.slice(k + 1).map((m, i) => (i ? m : Object.assign({}, m, {t: String(m.t).replace(/^\s*et\s+/, "")})))}));
+    });
+    return Object.assign({}, o, {blocs});
+  }
   function t3Pile(o) {
+    if (o.calculEnBas) return t3Pile(Object.assign(t3pSansCalcul(o), {calculEnBas: undefined}));
     const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
     const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
     let coupe = false;
@@ -9602,6 +9666,8 @@
   }
   // Le tableau de ses fiches : « × », le bord du haut, le bord de gauche,
   // les cases ; dessous, la ligne du calcul.
+  // (La ligne du calcul, ses cases « □ » : pour la comparer à l'encadré.)
+  const litLigneNue = ligne => ligne.map(m => (typeof m === "object" ? "□" : m)).join("");
   function litTableau(o) {
     const {encre, bleu, clair, vertClair} = EQUATION;
     const W = LITTERAL.largeur;
@@ -9624,6 +9690,7 @@
     o.haut.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0, t, `h${i}`, true); });
     s += cellule(x0, y0 + ch, o.k, "k", true);
     o.cases.forEach((t, i) => { s += cellule(x0 + cw * (i + 1), y0 + ch, t, `c${i}`, false); });
+    if (repete(o, litLigneNue(o.ligne))) return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${y0 + 2 * ch + 6}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
     const yl = y0 + 2 * ch + 38;
     s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
     return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
@@ -9843,6 +9910,8 @@
       // = ? » devient « 60 + 15 = ? ».)
       const avantVu = !o.masque || o.fini || o.donne || (Number(o.etape) || 0) >= i;
       const texte = avantVu && l.texteVu ? l.texteVu : l.texte;
+      // (Le calcul de l'encadré du bas : sa place reste, sans le réécrire.)
+      if (l.valeur !== undefined && repete(o, texte)) { y += 32; return; }
       s += `<text x="${W / 2}" y="${y + 24}" text-anchor="middle" font-size="${l.gris ? 18 : 21}" font-weight="${l.gris ? 700 : 800}" fill="${couleur}">${texte}${valeur}</text>`;
       y += 32;
     });
@@ -10182,12 +10251,13 @@
       const vu = cherche ? "?" : valeur;
       // (La case d'une question garde la place d'un nombre à virgule.)
       const lb = Math.max(cherche ? 56 : 34, Array.from(vu).length * 10.5 + 16);
-      const la = Array.from(avant).length * 9.4;
+      const seule = repete(o, avant.replace(/ =$/, ""));
+      const la = seule ? -6 : Array.from(avant).length * 9.4;
       const L = la + 6 + lb;
       const cx = Math.min(Math.max(mx, G + L / 2), W - G - L / 2);
       const x0 = cx - L / 2;
       const [bord, couleur, fond] = cherche ? [bleu, bleu, "#fff"] : o.masque && !o.donne ? [GABARIT.vert, GABARIT.vert, GABARIT.vertClair] : [encre, encre, "#fff"];
-      a += `<text x="${(x0 + la).toFixed(1)}" y="${yA + 37}" text-anchor="end" font-size="17" font-weight="800" fill="${cherche ? bleu : encre}">${avant}</text>`
+      a += `${seule ? "" : `<text x="${(x0 + la).toFixed(1)}" y="${yA + 37}" text-anchor="end" font-size="17" font-weight="800" fill="${cherche ? bleu : encre}">${avant}</text>`}`
         + `<rect x="${(x0 + la + 6).toFixed(1)}" y="${yA + 18}" width="${lb.toFixed(1)}" height="28" rx="6" fill="${fond}" stroke="${bord}" stroke-width="${cherche ? 3 : 2}"/>`;
       const texte = `<text x="${(x0 + la + 6 + lb / 2).toFixed(1)}" y="${yA + 38}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${vu}</text>`;
       return a + (cherche ? miroirSvg(texte, 0) : texte);
@@ -10366,8 +10436,9 @@
     }
     s += `<line x1="${x0 - u1 - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
       + `<line x1="${x0 - 3}" y1="${y0 - u1 - 10}" x2="${x0 - 3}" y2="${y0 + H + 4}" stroke="${encre}" stroke-width="2"/>`;
-    const yl = y0 + H + 40;
-    s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
+    const seule = repete(o, litLigneNue(o.ligne));
+    const yl = y0 + H + (seule ? -4 : 40);
+    if (!seule) s += `<text x="${W / 2}" y="${yl}" text-anchor="middle" font-size="21" font-weight="800" fill="${litCouleurLigne(o, o.ligne)}">${litLigne(o, o.ligne)}</text>`;
     const aria = `Le rectangle de tuiles : en haut, ${o.b} tuiles ${LETTRE_X} ; à gauche, ${o.a} tuiles ${o.gaucheX ? LETTRE_X : "1"} ; dedans, ${rempli ? `${o.a * o.b} tuiles ${o.gaucheX ? `${LETTRE_X}²` : LETTRE_X}` : "les cases à remplir"}. ${litLigne(o, o.ligne).replace(/<[^>]+>/g, "").replace(/\?/g, "un nombre à trouver")}.`;
     return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${yl + 12}" role="img" aria-label="${aria}">${s}</svg>`;
   }
@@ -10487,6 +10558,7 @@
   }
   function dessinerImage(image) {
     if (!image) return "";
+    if (image.calculEnBas && image.miroirsVu && !image.miroirsVu.calculEnBas) image = Object.assign({}, image, {miroirsVu: Object.assign({}, image.miroirsVu, {calculEnBas: image.calculEnBas, calculEntier: image.calculEntier})});
     const svg = pointsDansLeDessin(dessinerCases(image));
     return (UN_POINT_SUR.has(image.outil) || image.unSeul) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
