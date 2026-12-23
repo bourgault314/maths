@@ -249,7 +249,7 @@ test("SPLAT! et Mes cours : portes longues ; SPLAT! garde ses six mondes", () =>
 
 test("rien du serveur ni de la copie ne devient du HTML ; les teintes sont celles des applis", () => {
   const code = page.slice(debutPortes, finJour);
-  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = icone(appli.cle);", "innerHTML = CHECK_BLANC;", "innerHTML = icone(appli.cle);"],
+  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = monde ? medaillonSoley(monde.id) : icone(appli.cle);", "innerHTML = CHECK_BLANC;", "innerHTML = icone(appli.cle);"],
     "seulement les dessins écrits dans la page");
   const piege = laPorte("defi-tables", {compte: "<img src=x onerror=alert(1)>", gain: ""});
   assert.equal(piege.texteLigne, "<img src=x onerror=alert(1)>", "écrit comme du texte");
@@ -257,7 +257,7 @@ test("rien du serveur ni de la copie ne devient du HTML ; les teintes sont celle
   const teintes = code.slice(code.indexOf("const TEINTES = {"), code.indexOf("};", code.indexOf("const TEINTES = {")));
   const couleurs = [...new Set(teintes.match(/#[0-9a-f]{6}/g))];
   const sources = lire("_serveur/public/suivi.css") + page.slice(page.indexOf("  const ICONES = {"), page.indexOf("  const ICONE_DEFAUT"))
-    + lire("outils/calcul_mental/flash_anzan.html") + page.slice(page.indexOf("const COULEURS_MONDES"), page.indexOf("const ETATS_MONDE"));
+    + lire("outils/club_maths/soley/css/soley.css") + lire("outils/calcul_mental/flash_anzan.html") + page.slice(page.indexOf("const COULEURS_MONDES"), page.indexOf("const ETATS_MONDE"));
   const court = c => (/^#(.)\1(.)\2(.)\3$/.test(c) ? `#${c[1]}${c[3]}${c[5]}` : c);
   for (const c of couleurs) assert.ok(sources.toLowerCase().includes(c) || sources.toLowerCase().includes(`${court(c)};`), `${c} doit venir de la charte ou d'une appli`);
 });

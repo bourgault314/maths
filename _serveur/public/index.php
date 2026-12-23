@@ -507,6 +507,25 @@ try {
   .porte.fermee .porte-nom { color: #4d5d72; }
   .porte-ligne.ferme { color: #4d5d72; font-weight: 800; -webkit-line-clamp: 3; }
   @media (hover: hover) { .porte.fermee:hover { border-color: rgba(16, 41, 74, .08); border-bottom-color: var(--porte-bord, var(--teal)); } }
+  /* Solèy (23/12/2026, retour de Gwenaël : « juste le petit soleil sur un grand
+     truc blanc, c'est pas joli ») : le ciel du soir et les montagnes de sa
+     vignette ; le médaillon est celui du monde où en est l'élève. */
+  .porte[data-cle="soley"] {
+    --montagnes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 90' preserveAspectRatio='none'%3E%3Cpath d='M0 62L34 34L58 50L96 14L128 44L150 32L186 58L226 20L252 42L276 28L320 60V90H0Z' fill='%23301a4c' fill-opacity='.5'/%3E%3Cpath d='M0 78Q60 52 130 70T250 66T320 58V90H0Z' fill='%23241b4d' fill-opacity='.62'/%3E%3C/svg%3E");
+    border-color: transparent; border-bottom-color: var(--porte-bord);
+    background: var(--montagnes) center bottom / 100% 62% no-repeat padding-box, linear-gradient(172deg, #241b4d 0%, #57296a 48%, #a8486a 82%, #d9705c 100%) border-box; }
+  @media (hover: hover) { .porte[data-cle="soley"]:hover { border-color: var(--porte-bord); } }
+  .porte[data-cle="soley"] .icone { width: 46px; height: 46px; }
+  .porte[data-cle="soley"] .porte-nom { color: #fff; }
+  .porte[data-cle="soley"] .porte-ligne { color: #fff; }
+  .porte[data-cle="soley"] .porte-ligne .monde-nom { display: block; color: #ffe08a; font-weight: 900; }
+  .soley-chemin { display: flex; align-items: center; gap: 5px; margin-top: 7px; height: 10px; }
+  .soley-chemin i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .38); }
+  .soley-chemin i.passe { background: #ffc94d; }
+  .soley-chemin i.ici { width: 10px; height: 10px; background: #ffc94d; box-shadow: 0 0 0 2px rgba(255, 201, 77, .35); }
+  .porte[data-cle="soley"] .insigne { background: linear-gradient(135deg, #fff1c2, #ffe08a); color: #6b4a00; border-color: #e6c25a; }
+  .porte.fermee[data-cle="soley"] { border-bottom-style: solid; border-bottom-color: #8f86a0; background: var(--montagnes) center bottom / 100% 62% no-repeat padding-box, linear-gradient(172deg, #3a3752 0%, #56506c 60%, #7b7088 100%) border-box; }
+  @media (hover: hover) { .porte.fermee[data-cle="soley"]:hover { border-color: transparent; border-bottom-color: #8f86a0; } }
   /* L'insigne : ce que l'élève a gagné, en haut à droite. Les quatre ont la
      même forme et la même taille ; pas d'insigne tant que rien n'est gagné. */
   .insigne { position: absolute; top: 9px; right: 9px; display: inline-flex; align-items: center; gap: 5px;
@@ -557,6 +576,10 @@ try {
     #applis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .porte { min-height: 0; }
   }
+  @media (max-width: 899px) {
+    li.long .porte[data-cle="soley"] { grid-template-columns: 46px minmax(0, 1fr) auto; }
+    li.long .porte[data-cle="soley"] .insigne { position: static; }
+  }
   @media (max-width: 380px) {
     li.long .porte { grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; }
     li.long .mondes { grid-column: 1 / -1; }
@@ -594,6 +617,7 @@ try {
     .porte, li.long .porte { display: flex; flex-direction: column; align-items: flex-start; min-height: 0;
                              padding: 14px 15px 12px; border-radius: 18px; }
     .porte .icone { width: 46px; height: 46px; }
+    .porte[data-cle="soley"] .icone { width: 54px; height: 54px; }
     .porte-nom, li.long .porte-nom { margin-top: 8px; font-size: 18px; }
     .porte-ligne { font-size: 14.5px; }
     li.long .mondes { margin-top: 10px; gap: 4px; }
@@ -1163,16 +1187,16 @@ try {
       + '88-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke'
       + '-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times,'
       + ' serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
-    // Solèy : le soleil doré sur ciel violet, les couleurs de sa vignette. La
-    // bibliothèque n'a qu'une icône « fractions » (des bandes) : elle irait à
-    // n'importe quel outil de fractions et ne dit pas Solèy.
+    // Solèy : le soleil qui sourit, celui de sa vignette (la porte porte le
+    // ciel). Dès que l'élève a joué, le médaillon de son monde le remplace
+    // (MONDES_SOLEY, medaillonSoley).
     "soley":
       '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false">'
-      + '<rect width="46" height="46" rx="12" fill="#241b4d"/>'
-      + '<circle cx="23" cy="23" r="7.5" fill="#ffc94d"/>'
-      + '<g stroke="#ffc94d" stroke-width="2.8" stroke-linecap="round">'
-      + '<path d="M23 8.5v3.5M23 34v3.5M8.5 23h3.5M34 23h3.5M12.8 12.8l2.5 2.5M30.7 30.7l2.5 2.5'
-      + 'M33.2 12.8l-2.5 2.5M15.3 30.7l-2.5 2.5"/></g></svg>',
+      + '<g stroke="#ffc94d" stroke-width="3" stroke-linecap="round">'
+      + '<path d="M23 2.5v4.5M23 39v4.5M2.5 23h4.5M39 23h4.5M8.5 8.5l3.2 3.2M34.3 34.3l3.2 3.2M37.5 8.5l-3.2 3.2M11.7 34.3l-3.2 3.2"/></g>'
+      + '<circle cx="23" cy="23" r="12.5" fill="#ffb53f"/><circle cx="21.5" cy="21" r="10" fill="#ffc94d"/>'
+      + '<circle cx="18.6" cy="21" r="1.7" fill="#6b3d10"/><circle cx="27.4" cy="21" r="1.7" fill="#6b3d10"/>'
+      + '<path d="M18 26.2q5 4.6 10 0" fill="none" stroke="#6b3d10" stroke-width="2" stroke-linecap="round"/></svg>',
     // L'appli Cours (lot « cours-appli », 08/11/2026) : un livre ouvert.
     "cours": '<svg class="icone" width="40" height="40" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#e6f6f5"/><path d="M23 14c-4-3-9-3.5-13-2.5v21c4-1 9-.5 13 2.5z" fill="#fff" stroke="#063f86" stroke-width="2.4" stroke-linejoin="round"/><path d="M23 14c4-3 9-3.5 13-2.5v21c-4-1-9-.5-13 2.5z" fill="#fff" stroke="#063f86" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 18c2.5-.5 4.5-.2 6 .6M14 23c2.5-.5 4.5-.2 6 .6" stroke="#08aaa5" stroke-width="2.2" stroke-linecap="round"/><path d="M26 18.6c1.5-.8 3.5-1.1 6-.6M26 23.6c1.5-.8 3.5-1.1 6-.6" stroke="#f58220" stroke-width="2.2" stroke-linecap="round"/></svg>'
   };
@@ -1184,6 +1208,29 @@ try {
 
   function icone(cle) {
     return Object.prototype.hasOwnProperty.call(ICONES, cle) ? ICONES[cle] : ICONE_DEFAUT;
+  }
+
+  // Les neuf mondes de Solèy, dans l'ordre du voyage : les dessins et les
+  // teintes de la carte du jeu (soley/js/ui.js, ICONES_MONDES et TEINTES),
+  // recopiés tels quels — un test compare les deux.
+  const MONDES_SOLEY = {
+    lagon: {teinte: "#bff3ef", dessin: '<path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 V46 H2Z" fill="#1b8fb0"/><path d="M2 27 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#eefcff" stroke-width="2.6" stroke-linecap="round"/><path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#3a1d12" stroke-width="6" stroke-linecap="round"/><path d="M17 38 C16 31 18 27 16 22 M17 32 C21 29 23 26 23 21 M17 30 C13 28 11 25 11 21" fill="none" stroke="#ff7b6b" stroke-width="3.2" stroke-linecap="round"/><path d="M27 14 q4 -6 8 0 q4 -6 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/><circle cx="33" cy="36" r="2.4" fill="#ffd36a"/>'},
+    canne: {teinte: "#e3f1bf", dessin: '<line x1="13" y1="43" x2="16" y2="9" stroke="#c9a83a" stroke-width="5" stroke-linecap="round"/><line x1="24" y1="43" x2="24" y2="6" stroke="#7fb648" stroke-width="5" stroke-linecap="round"/><line x1="35" y1="43" x2="32" y2="9" stroke="#8fbf4d" stroke-width="5" stroke-linecap="round"/><path d="M16 9 Q8 4 3 8 M16 9 Q22 2 28 4 M24 6 Q30 0 37 2 M32 9 Q39 3 44 7" fill="none" stroke="#4e8a34" stroke-width="3" stroke-linecap="round"/><path d="M14 33 h5 M24 29 h5 M33 31 h5 M15 21 h4 M24 17 h5 M33 19 h4" stroke="#5d4326" stroke-width="2.4"/>'},
+    pitons: {teinte: "#dfe3f7", dessin: '<path d="M2 42L9 24L14 20L19 10L27 8L31 13L35 12L40 26L44 42Z" fill="#59618a" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/><path d="M19 10L27 8L24 21L22 42H2L9 24L14 20Z" fill="#7c85b3"/><path d="M24 21l3 8M31 13l-1 12M14 20l2 9" fill="none" stroke="#2a2440" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><path d="M5 31q-3-1-1.6-3.6q1-2.6 4-1.8q1.6-3.4 5.2-2.2q3.6-.6 3.8 2.8q3 .8 1.4 4.8Z" fill="#fff" stroke="#8a86b8" stroke-width="1.3" stroke-linejoin="round"/><path d="M22 43Q27 27 32 23Q35 21 37.5 25Q42 33 45 43Z" fill="#3f8a55" stroke="#1e4a2c" stroke-width="1.8" stroke-linejoin="round"/><path d="M23.4 42Q28 28 32.4 24.2Q33.6 23.4 34.6 23.6Q31.6 31 31 42Z" fill="#6fb46a"/>'},
+    foret: {teinte: "#cdebc6", dessin: '<path d="M20 43 L21.4 24 L24.6 24 L26 43 Z" fill="#5a4327"/><g stroke="#1e4a25" stroke-width="5.5" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g><g stroke="#4faf4f" stroke-width="2.8" fill="none" stroke-linecap="round"><path d="M23 24 Q12 21 5 28"/><path d="M23 24 Q15 13 10 12"/><path d="M23 24 Q23 13 23 6"/><path d="M23 24 Q31 13 36 12"/><path d="M23 24 Q34 21 41 28"/></g>'},
+    volcan: {teinte: "#ffd9c2", dessin: '<path d="M15 9 q-4 -4 1 -7 q5 -2 6 3" fill="#d9cfd6" opacity=".9"/><polygon points="17,14 29,14 43,42 3,42" fill="#4a3236" stroke="#2a1a1c" stroke-width="2" stroke-linejoin="round"/><polygon points="17,14 29,14 23,42 3,42" fill="#5e4246"/><path d="M17 14 L29 14 L27 18 L19 18Z" fill="#ff7a2a"/><path d="M24 18 C22 25 28 30 25 42" fill="none" stroke="#ff6a1f" stroke-width="3" stroke-linecap="round"/>'},
+    soleils: {teinte: "#fff1c9", dessin: '<g stroke="#ff9d3c" stroke-width="2.8" stroke-linecap="round"><line x1="8.5" y1="24.0" x2="3.5" y2="24.0"/><line x1="9.6" y1="18.5" x2="6.6" y2="17.2"/><line x1="12.7" y1="13.7" x2="9.2" y2="10.2"/><line x1="17.5" y1="10.6" x2="16.2" y2="7.6"/><line x1="23.0" y1="9.5" x2="23.0" y2="4.5"/><line x1="28.5" y1="10.6" x2="29.8" y2="7.6"/><line x1="33.3" y1="13.7" x2="36.8" y2="10.2"/><line x1="36.4" y1="18.5" x2="39.4" y2="17.2"/><line x1="37.5" y1="24.0" x2="42.5" y2="24.0"/></g><circle cx="23" cy="24" r="11.5" fill="#ffc94d" stroke="#e8902c" stroke-width="1.8"/><circle cx="19.5" cy="20" r="4.2" fill="#ffe7a0"/><path d="M8 41A5 5 0 0 1 7.5 31A6.5 6.5 0 0 1 17 27.5A8 8 0 0 1 31 28A6 6 0 0 1 38.5 32A4.6 4.6 0 0 1 38 41Z" fill="#f6d6de" stroke="#a8708a" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 37.5Q13 33.5 17.5 34M24 33Q27.5 30.5 31 33" fill="none" stroke="#fff3f6" stroke-width="1.6" stroke-linecap="round"/>'},
+    marche: {teinte: "#ffe3d6", dessin: '<rect x="7" y="20" width="32" height="20" rx="2" fill="#f0e3cd" stroke="#3a1d12" stroke-width="1.8"/><path d="M4 20 L9 8 H37 L42 20Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 8 L11.5 20 M23 8 V20 M32.5 8 L34.5 20" stroke="#fff3c4" stroke-width="3.6"/><path d="M4 20 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0 q3.2 4 6.4 0" fill="#e0324b" stroke="#3a1d12" stroke-width="1.4"/><circle cx="15" cy="33" r="3.6" fill="#ffb02e"/><circle cx="23" cy="33" r="3.6" fill="#d8434f"/><circle cx="31" cy="33" r="3.6" fill="#8fbf4d"/>'},
+    tunnels: {teinte: "#e4dcef", dessin: '<path d="M3 43C2 28 6 15 14 9.5C20 5 31 5.6 36.5 11C42 16.4 44 30 43 43Z" fill="#6f6170" stroke="#2b2230" stroke-width="2" stroke-linejoin="round"/><path d="M14 9.5C20 5 31 5.6 36.5 11C30 8.6 22 9.6 16 14C10.4 18.6 8 28 7.4 36C4.4 27 7 14.4 14 9.5Z" fill="#9a8c9b"/><path d="M10.5 43C9.6 31 13.6 20.6 22 18.4C31 16.4 36.6 26.6 35.4 43Z" fill="#1a1220"/><path d="M14.6 43q2.4-6.4 8-6q6.4-.6 8.6 6Z" fill="#4a3f4c"/><path d="M21.4 33.6L33 29.4V38Z" fill="#fff1c9" opacity=".4"/><circle cx="20.6" cy="33.8" r="1.9" fill="#ffd23c"/><path d="M14.6 25.6l1.7 6.6l1.7-7.4ZM20.6 19.6l1.9 9l1.9-9.4ZM27.6 20.6l1.6 6.4l1.6-5Z" fill="#6f6170"/><path d="M40 43q-.6-5-4-6M40 43q1-6 4-7M40 43q-2.6-2.6-5.4-2" fill="none" stroke="#4faf4f" stroke-width="2" stroke-linecap="round"/>'},
+    mafate: {teinte: "#d6efdc", dessin: '<path d="M1 41V10L6 4.6L10 12L13 10L18.6 27L22 41Z" fill="#4b5a86" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M45 41V12L40 6L36 13.6L33 12L27.6 27L24.6 41Z" fill="#3b466e" stroke="#241d3a" stroke-width="1.6" stroke-linejoin="round"/><path d="M1 41V10L6 4.6L8 22L6 41Z" fill="#6b7aa8"/><path d="M1 45.4C6 35 16 32 23 34C30 32 40 35 45 45.4Z" fill="#4f9a5a" stroke="#245a34" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 45.4C9 42.4 14 41.4 19.6 40.4" fill="none" stroke="#f6e7b4" stroke-width="2" stroke-dasharray="2.2 2.2" stroke-linecap="round"/><rect x="14.6" y="27.6" width="17" height="11.4" fill="#fbf1dc" stroke="#3a1d12" stroke-width="1.4"/><path d="M11.6 28.2L23.1 18.6L34.6 28.2Z" fill="#d8434f" stroke="#3a1d12" stroke-width="1.4" stroke-linejoin="round"/><path d="M14.6 29.2l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.4-1.8l1.4 1.8l1.6-1.8" fill="none" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><rect x="21.2" y="32.4" width="3.8" height="6.6" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".9"/><rect x="16.4" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/><rect x="26.8" y="32.6" width="3" height="3.4" fill="#2f7fd0" stroke="#3a1d12" stroke-width=".8"/>'}
+  };
+  // Le médaillon d'un monde ; un monde inconnu garde le soleil.
+  function medaillonSoley(monde) {
+    if (typeof monde !== "string" || !Object.prototype.hasOwnProperty.call(MONDES_SOLEY, monde)) return icone("soley");
+    const m = MONDES_SOLEY[monde];
+    return '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+      + `<circle cx="32" cy="32" r="30" fill="${m.teinte}" stroke="#ffc94d" stroke-width="3.5"/>`
+      + `<svg x="11" y="10" width="42" height="42" viewBox="0 0 46 46">${m.dessin}</svg></svg>`;
   }
 
   const FLECHE = '<svg class="fleche" width="22" height="22" viewBox="0 0 24 24" fill="none" '
@@ -1491,7 +1538,7 @@ try {
           ceintureConv: ici && (fait || c.portee) ? {nom: ici.nom, couleur: couleurDe(ici.n), rempli: ici.gagnee ? 1 : (ici.total ? ici.tenues / ici.total : 0)} : null};
       }
     },
-    // Solèy (étape 3, 18/12/2026) : « 4 niveaux réussis sur 81 » et, en
+    // Solèy (étape 3, 18/12/2026) : son monde, ses niveaux réussis et, en
     // insigne, les petits soleils gagnés (« ☀ 9 »). Rien tant qu'aucun
     // niveau n'est réussi (la règle commune). Les mots du compte sont ceux du
     // moteur (resumeTuile), le même fichier que l'appli.
@@ -1501,7 +1548,14 @@ try {
       lecteur: (P, brut) => {
         const resume = P.resumeTuile(brut);
         if (!resume || resume.vide || !Number.isInteger(resume.reussis) || resume.reussis < 1) return null;
+        // (23/12/2026 : le monde où il en est, le plus loin où il a joué, avec
+        // ses niveaux à lui — « 3 niveaux sur 9 » dit plus que « 31 sur 81 ».)
+        const mondes = P.resumeProf(brut).mondes;
+        let rang = -1;
+        mondes.forEach((m, i) => { if (m.niveaux.some(n => n.reussi || n.dernierPassage)) rang = i; });
+        const ici = mondes[rang];
         return {
+          monde: ici ? {id: ici.id, nom: ici.nom, fait: ici.reussis, total: ici.niveaux.length, rang: rang + 1, sur: mondes.length} : null,
           fait: resume.reussis, total: resume.total,
           compte: typeof resume.lignes[0] === "string" ? resume.lignes[0] : "",
           soleils: Number.isInteger(resume.soleils) && resume.soleils > 0 ? resume.soleils : 0
@@ -1896,7 +1950,7 @@ try {
     "defi-conversions": {fond: "#eaf1fa", bord: "#f9bf3b"},
     "splat":        {fond: "#ffffff", bord: "#be185d"},
     "automatismes": {fond: "#eff6ff", bord: "#f58220"},
-    "soley":        {fond: "#ffffff", bord: "#241b4d"}
+    "soley":        {fond: "#241b4d", bord: "#ffc94d"}
   };
   const TEINTE_DEFAUT = {fond: "#ffffff", bord: "#08aaa5"};
   const PORTES_LONGUES = ["cours", "splat"];
@@ -2037,11 +2091,36 @@ try {
     return null;
   }
 
+  // Le monde de Solèy d'une jauge (elle peut venir de la copie de l'onglet :
+  // tout est revérifié), ou null.
+  function mondeSoley(jauge) {
+    const m = jauge && typeof jauge === "object" ? jauge.monde : null;
+    if (!m || typeof m !== "object" || typeof m.nom !== "string" || !m.nom) return null;
+    if (![m.fait, m.total, m.rang, m.sur].every(n => Number.isInteger(n) && n >= 0 && n <= 200)) return null;
+    return {id: m.id, nom: texteCourt(m.nom), fait: m.fait, total: m.total, rang: m.rang, sur: Math.min(m.sur, 12)};
+  }
+  // Le voyage : un point par monde, allumés jusqu'à celui où il en est.
+  function cheminSoley(monde) {
+    const chemin = document.createElement("span");
+    chemin.className = "soley-chemin";
+    chemin.setAttribute("role", "img");
+    chemin.setAttribute("aria-label", `Monde ${monde.rang} sur ${monde.sur}`);
+    for (let i = 1; i <= monde.sur; i += 1) {
+      const point = document.createElement("i");
+      if (i <= monde.rang) point.className = i === monde.rang ? "ici" : "passe";
+      chemin.append(point);
+    }
+    return chemin;
+  }
+
   // La ligne du bas : où l'élève en est, jamais une répétition de l'insigne.
   // Une porte jamais ouverte n'a pas de ligne (choix de Gwenaël, 21/11).
   function ligneDe(cle, jauge, nCours) {
     const ligne = document.createElement("span");
     ligne.className = "porte-ligne";
+    // (Solèy jamais joué : la porte dit ce qu'on y fait — un jeu en
+    // récompense donne envie, les autres portes restent sans ligne.)
+    if (cle === "soley" && (!jauge || typeof jauge !== "object")) { ligne.textContent = "Partage les rayons du soleil"; return ligne; }
     if (cle === "cours") { ligne.textContent = nCours > 1 ? `${nCours} chapitres` : "1 chapitre"; return ligne; }
     if (!jauge || typeof jauge !== "object") return ligne;
     // La semaine d'un gain (lot S3) : le gain, en vert, à la place de la ligne.
@@ -2077,6 +2156,16 @@ try {
       ligne.textContent = `${jauge.fait} étape${jauge.fait > 1 ? "s" : ""} sur ${jauge.total}` + (jauge.bonus ? ` · ${texteCourt(jauge.bonus)}` : "");
       return ligne;
     }
+    const monde = cle === "soley" ? mondeSoley(jauge) : null;
+    if (monde) {
+      const nom = document.createElement("span");
+      nom.className = "monde-nom";
+      nom.textContent = monde.nom;
+      const compte = document.createElement("span");
+      compte.textContent = `${monde.fait} niveau${monde.fait > 1 ? "x" : ""} sur ${monde.total}`;
+      ligne.append(nom, compte);
+      return ligne;
+    }
     if (typeof jauge.compte === "string") ligne.textContent = jauge.compte;
     return ligne;
   }
@@ -2110,7 +2199,8 @@ try {
       porte.href = adresseAppli(appli, donnees.billet || "");
       porte.addEventListener("click", event => ouvrirAppli(event, porte, appli, code, donnees.billet || ""));
     }
-    porte.innerHTML = icone(appli.cle);
+    const monde = appli.cle === "soley" ? mondeSoley(jauge) : null;
+    porte.innerHTML = monde ? medaillonSoley(monde.id) : icone(appli.cle);
     const textes = document.createElement("span");
     textes.className = "porte-textes";
     const nom = document.createElement("strong");
@@ -2123,7 +2213,10 @@ try {
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
       textes.append(nom, ligne);
-    } else textes.append(nom, ligneDe(appli.cle, jauge, nCours));
+    } else {
+      textes.append(nom, ligneDe(appli.cle, jauge, nCours));
+      if (monde) textes.append(cheminSoley(monde));
+    }
     porte.append(textes);
     if (appli.cle === "splat" && jauge && Array.isArray(jauge.mondes)) {
       const mondes = document.createElement("span");

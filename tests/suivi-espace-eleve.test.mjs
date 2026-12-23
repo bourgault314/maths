@@ -480,7 +480,7 @@ test("la jauge se construit par textContent, jamais en HTML", () => {
   const debut = page.indexOf("// ======================================================== lot B1 : les portes");
   const bloc = page.slice(debut, page.indexOf("// ===================================================== lot B1 : « Aujourd'hui »", debut));
   assert.ok(debut > 0, "les portes ont leur section");
-  assert.deepEqual(bloc.match(/innerHTML[^;]*;/g), ["innerHTML = icone(appli.cle);"],
+  assert.deepEqual(bloc.match(/innerHTML[^;]*;/g), ["innerHTML = monde ? medaillonSoley(monde.id) : icone(appli.cle);"],
     "un parcours est fabriqué par l'appareil d'un élève : seul le dessin de l'appli (écrit dans la page) passe en HTML");
   assert.match(bloc, /ligne\.textContent = jauge\.compte;/);
   assert.match(bloc, /ligne\.textContent = jauge\.gain;/);
