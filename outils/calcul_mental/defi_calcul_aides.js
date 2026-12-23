@@ -7809,7 +7809,7 @@
     // Les nombres : 0, la fin, et les entiers entre les deux quand ils
     // tombent sur un saut (÷ 0,5, ÷ 0,25).
     const ecrits = new Set([0, o.fin]);
-    if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) ecrits.add(v);
+    if (Number.isInteger(Math.round(1 / o.pas * 1000) / 1000)) for (let v = 1; v < o.fin; v += 1) if (X(o.fin) - X(v) > 34) ecrits.add(v);
     ecrits.forEach(v => { s += `<text x="${X(v)}" y="${y + 32}" text-anchor="middle" font-size="22" font-weight="700" fill="#143451">${nombre(v)}</text>`; });
     const parUnite = Math.round(1 / o.pas * 1000) / 1000;
     const enTout = Number.isInteger(parUnite) && parUnite > 1 ? parUnite : 5;
@@ -8080,7 +8080,9 @@
     const W = 420;
     const gauche = 30;
     const droite = 376;
-    const X = v => gauche + (v / 2) * (droite - gauche);
+    // (Lot « aides concrètes » : `max: 1`, de 0 à 1 seulement.)
+    const max = o.max || 2;
+    const X = v => gauche + (v / max) * (droite - gauche);
     const cache = Boolean(o.masque);
     const vert = o.donne ? "#143451" : "#147447";
     const ecart = 118;
@@ -8091,7 +8093,7 @@
       + `<text x="${cx}" y="${y + 6 + taille + 2}" text-anchor="middle" font-size="${taille}" font-weight="800" fill="${couleur}">${den}</text>`;
     // (Avant 1, les écritures du nombre couvraient les noms : ils passent à
     // droite.)
-    const nomADroite = o.v < 1;
+    const nomADroite = o.v < max / 2;
     let s = `<line x1="${x}" y1="${y0 - 52}" x2="${x}" y2="${y0 + 2 * ecart + 6}" stroke="#0755b8" stroke-width="2" stroke-dasharray="5 4"/>`;
 
     TROIS_DROITES.forEach(([sorte, nom], i) => {
@@ -8100,13 +8102,13 @@
       s += `<text x="${nomADroite ? droite + 22 : gauche - 4}" y="${y - 44}"${nomADroite ? ' text-anchor="end"' : ""} font-size="18" font-weight="700" fill="#5b7286">${nom}</text>`
         + `<line x1="${gauche - 6}" y1="${y}" x2="${droite + 14}" y2="${y}" stroke="#143451" stroke-width="2.2"/>`
         + `<path d="M${droite + 14} ${y - 5} L${droite + 23} ${y} L${droite + 14} ${y + 5} Z" fill="#143451"/>`;
-      const n = Math.round(2 / pas);
+      const n = Math.round(max / pas);
       for (let k = 0; k <= n; k += 1) {
         const v = k * pas;
         const entier = Math.abs(v - Math.round(v)) < 1e-9;
         s += `<line x1="${X(v)}" y1="${y - (entier ? 9 : 5)}" x2="${X(v)}" y2="${y + (entier ? 9 : 5)}" stroke="#143451" stroke-width="${entier ? 2.4 : 1.3}"/>`;
       }
-      [0, 1, 2].forEach(e => {
+      [0, 1, 2].filter(e => e <= max).forEach(e => {
         const t = sorte === "pourcent" ? `${e * 100} %` : String(e);
         // (Sous la croix, rien : l'écriture du nombre est au-dessus.)
         s += `<text x="${X(e)}" y="${y + 30}" text-anchor="middle" font-size="21" font-weight="700" fill="#143451">${t}</text>`;
@@ -8999,7 +9001,13 @@
       s += `<defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${T3D.gris}" stroke-width="2"/></pattern></defs>`;
       b.rangees.forEach((r, j) => {
         const yr = y + j * hr + (b.titresAGauche ? 8 : 30);
-        if (b.titresAGauche) s += t3Texte(x0 - 12, yr + 27, r.titre, {taille: 18, ancre: "end"});
+        // (Lot « aides concrètes » : une fraction s'écrit avec sa barre.)
+        const frac = b.titresAGauche && /^(\d+)\/(\d+)$/.exec(r.titre);
+        if (frac) {
+          const wf = Math.max(chaineLargeur(frac[1], 18), chaineLargeur(frac[2], 18)) + 6;
+          const xf = x0 - 12 - wf / 2;
+          s += t3Texte(xf, yr + 15, frac[1], {taille: 18}) + `<line x1="${(xf - wf / 2).toFixed(1)}" y1="${yr + 21}" x2="${(xf + wf / 2).toFixed(1)}" y2="${yr + 21}" stroke="${T3D.encre}" stroke-width="2"/>` + t3Texte(xf, yr + 38, frac[2], {taille: 18});
+        } else if (b.titresAGauche) s += t3Texte(x0 - 12, yr + 27, r.titre, {taille: 18, ancre: "end"});
         else s += t3Morceaux(o, [{t: r.titre}], x0 + chaineLargeur(r.titre, 17) / 2, yr - 8, {taille: 17}).s;
         const cr = cwDe(r);
         for (let i = 0; i < r.n; i += 1) {
@@ -9202,8 +9210,9 @@
       const n1 = v => v.toFixed(1);
       let s = `<line x1="${n1(ox - R - 22)}" y1="${n1(oy)}" x2="${n1(ox + R + 22)}" y2="${n1(oy)}" stroke="${T3D.gris}" stroke-width="2"/>`
         + `<line x1="${n1(ox)}" y1="${n1(oy - R - 22)}" x2="${n1(ox)}" y2="${n1(oy + R + 22)}" stroke="${T3D.gris}" stroke-width="2"/>`
-        + `<circle cx="${n1(ox)}" cy="${n1(oy)}" r="${R}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`
-        + t3Texte(ox + R + 8, oy + 17, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
+        + `<circle cx="${n1(ox)}" cy="${n1(oy)}" r="${R}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
+      // (`nu` : l'angle seul, sans les repères du cosinus et du sinus.)
+      if (!c.nu) s += t3Texte(ox + R + 8, oy + 17, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
         + t3Texte(ox - R - 8, oy + 17, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "end"})
         + t3Texte(ox + 7, oy - R - 6, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
         + t3Texte(ox + 7, oy + R + 18, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
@@ -9224,7 +9233,7 @@
         s += `<path d="M ${n1(x - 7)} ${n1(y - 7)} L ${n1(x + 7)} ${n1(y + 7)} M ${n1(x - 7)} ${n1(y + 7)} L ${n1(x + 7)} ${n1(y - 7)}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`;
         if (p.nom) {
           const w = t3Morceaux(o, p.nom, 0, 0, {taille, encre}).largeur || 40;
-          const lx = x + Math.cos(p.a) * (w / 2 + 14);
+          const lx = x + Math.cos(p.a) * (w / 2 + (c.nu ? 20 : 14));
           const ly = y - Math.sin(p.a) * 22 + 6;
           s += t3Morceaux(o, p.nom, lx, ly, {taille, encre}).s;
         }

@@ -14571,14 +14571,17 @@
   // Le dessin à étapes des deux conversions : « 1/3 = □/24 » (8), « 1/6 =
   // □/24 » (4), puis le calcul. `premier[k]` : le dessin quand l'étape k a
   // été donnée (deux fautes) — sa valeur écrite sans vert.
-  function f9Etapes(calcul) {
+  function f9Etapes(calcul, onglet = false) {
     // (Relecture Codex du lot « plages de tête » : « Dénominateurs plus
     // grands » garde son aide, les multiples et les flèches, pour toutes ses
     // sommes — jamais le pas à pas de « Dénominateurs différents » pour une
     // partie d'entre elles seulement.)
-    if (!calcul || calcul.f102 || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || !f9Grand(calcul)) return null;
+    if (!calcul || calcul.f102 || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || (!f9Grand(calcul) && !onglet)) return null;
+    // (Lot « aides concrètes », 23/12/2026, « on remplit au fur et à
+    // mesure » : une seule fraction à réécrire — 4/5 + 1/50 —, les deux mêmes
+    // questions ; et les flèches du second onglet se remplissent aussi.)
     const conv = f9Conversion(calcul);
-    if (conv.length < 2) return null;
+    if (!conv.length) return null;
     const etapes = [...conv.map(x => ({texte: `${x.n}/${x.d} = ${CASE}/${x.D}`, reponse: x.N})), {texte: calcul.texte, reponse: calcul.reponse}];
     const n = conv.length;
     const dessins = [];
@@ -22144,13 +22147,34 @@
     const accolades = [];
     for (let k = 0; k + 1 < n; k += 2) accolades.push({ligne: 0, de: 2 + 2 * k, a: 4 + 2 * k, texte: f(a * a), petit: true});
     let reste = Array(n).fill(a);
+    // (Les « 9 » sont écrits sous les accolades ; ensuite, chaque produit se
+    // trouve à son tour, une case par valeur.)
+    reste = reste.reduce((l, v, i) => (i % 2 ? [...l.slice(0, -1), l[l.length - 1] * v] : [...l, v]), []);
+    lignes.push(chaine(reste));
+    const pas = [];
     while (reste.length > 2) {
-      reste = reste.reduce((l, v, i) => (i % 2 ? [...l.slice(0, -1), l[l.length - 1] * v] : [...l, v]), []);
-      lignes.push(chaine(reste));
+      const debut = pas.length;
+      const suite = [];
+      for (let i = 0; i < reste.length; i += 2) {
+        if (i + 1 === reste.length) { suite.push({v: reste[i]}); continue; }
+        const v = reste[i] * reste[i + 1];
+        const deja = pas.slice(debut).findIndex(z => z.reponse === v);
+        if (deja < 0) pas.push({texte: `${f(reste[i])} × ${f(reste[i + 1])} = ${CASE}`, reponse: v});
+        suite.push({v, cache: deja < 0 ? pas.length - 1 : debut + deja});
+      }
+      lignes.push(suite.flatMap((z, i) => [...(i ? [pxM("×")] : []), z.cache === undefined ? pxM(f(z.v)) : pxM(f(z.v), {cache: z.cache})]));
+      reste = suite.map(z => z.v);
     }
-    lignes.push([pxM(f(a ** n), {cache: 0})]);
-    return {outil: "fractions-chaine", serre: true, lignes, accolades};
+    pas.push({texte: `${reste.map(f).join(" × ")} = ${CASE}`, reponse: a ** n});
+    lignes.push([pxM(f(a ** n), {cache: pas.length - 1})]);
+    return {outil: "fractions-chaine", serre: true, lignes, accolades, groupee: pas};
   }
+  const groupeeEtapes = (calcul, image) => {
+    if (!image || !image.groupee) return null;
+    const n = image.groupee.length;
+    const etapes = image.groupee.map((e, k) => Object.freeze(k === n - 1 ? {texte: n > 1 ? e.texte : calcul.texte, reponse: calcul.reponse} : e));
+    return dessinsEnEtapes(etapes, Array.from({length: n + 1}, (_, k) => Object.freeze(Object.assign({}, image, {masque: true, unSeul: true, trouves: k, fini: k >= n}))), Object.freeze(Object.assign({}, image, {masque: false})));
+  };
   function px1Calcul(forme, a, n) {
     const v = a ** n;
     if (forme === "p-calcul") {
@@ -31593,7 +31617,7 @@
       : forme === "rc-moitie" ? `${t3bP(termes[m])} ÷ 2 ${prPlus(b)}` : `${f(a)} × ${t3bP(termes[m])} ${prPlus(b)}`);
     const opDe = m => (forme === "rc-indice" ? signePlus(k * (d0 + m)) : forme === "rc-moitie" ? `÷ 2 ${prPlus(b)}` : `× ${t3bP(a)} ${prPlus(b)}`);
     const image = suitePile(suiteChaine(termes.map((t, m) => suiteCase(prU(d0 + m), t, m ? m - 1 : null)), Array.from({length: n}, (_, m) => opDe(m))),
-      bL([forme === "rc-indice" ? "n est l’indice du terme d’avant." : forme === "rc-moitie" ? "× 0,5, c’est la moitié." : "Un terme fabrique le suivant."], "vert"));
+      ...(forme === "rc-indice" || forme === "rc-moitie" ? [bL([forme === "rc-indice" ? "n est l’indice du terme d’avant." : "× 0,5, c’est la moitié."], "vert")] : []));
     const phrase = fr(`Regarde : ${termes.slice(1).map((t, m) => `${prU(d0 + m + 1)} = ${calculDe(m)} = ${f(t)}`).join(", ")}.`);
     const etapes = termes.slice(1).map((t, m) => [`${calculDe(m)} = ?`, t]);
     return prS(3, forme, texte, termes[n], {u0, a, b, k, n, d0, termes: Object.freeze(termes.slice()), image, phrase, etapes, consigne: `${prU(d0 + 1)} = ${calculDe(0)}`},
@@ -37511,6 +37535,8 @@
       return ecris ? dessinsEnEtapes(ecris.etapes, ecris.dessins.map(fTaches), fTaches(e1xSplat(calcul, 2, {donne: true}))) : null;
     }
     if (facon.outil === "jetons-relatifs" && facon.regroupe) return acJetonsEtapes(calcul, facon);
+    if ((facon.outil === "fois-fractions" || facon.outil === "fois-fraction") && (calcul.module === "F9" || calcul.module === "F10")) return f9Etapes(calcul, true);
+    if (facon.groupee) return groupeeEtapes(calcul, facon);
     if (facon.sorte === "concret" && ["C2-2", "L1-1", "P6-1"].includes(cle)) return acEtapes(calcul, facon);
     if (facon.outil === "bande" && cle === "M4-8") {
       const k = calcul.donnees.p / 10;
@@ -37609,7 +37635,7 @@
       const x0 = seulDabord ? g + ws : g;
       const xs = seulDabord ? g : g + wp;
       if (haut) { for (let i = 0; i < fois; i += 1) formes.push(...acPart(x0 + i * larg, 6, larg, "orange", haut)); formes.push(...acPart(xs, 6, ws, "blanc", f(seul)), {t: [x0 + wp + (seulDabord ? 0 : ws) + 8, 34], taille: 17, ancre: "start", m: [{t: x}]}); }
-      const y = haut ? 90 : 36;
+      const y = haut ? 102 : 36;
       for (let i = 0; i < fois; i += 1) formes.push(...acPart(x0 + i * larg, y, larg, "orange", mot));
       formes.push(...acPart(xs, y, ws, "blanc", f(seul)), {a: [x0, x0 + wp, y - 4], haut: true}, {b: [x0 + wp / 2, y - 23], m: [acCase(f(produit), 0)]},
         {a: [g, g + wp + ws, y + 46]}, {b: [g + (wp + ws) / 2, y + 80], m: [acCase(f(total), 1)]});
@@ -37644,7 +37670,7 @@
     if (l < 62) return null;
     const formes = [];
     for (let i = 0; i < a; i += 1) formes.push(...acPart(10 + i * l, 48, l * 0.55 - 3, "orange", f(x)), ...acPart(10 + i * l + l * 0.55 - 3, 48, l * 0.45 - 3, "blanc", f(b)));
-    formes.push({a: [10, 10 + l - 6, 44], haut: true}, {b: [10 + (l - 6) / 2 + 6, 24], m: [acCase(f(x + b), 0)]}, {a: [10, 10 + a * l - 6, 94]}, {b: [10 + (a * l - 6) / 2, 128], m: [acCase(f(c.reponse), 1)]});
+    formes.push({a: [10, 10 + l - 6, 44], haut: true}, {b: [10 + (l - 6) / 2, 24], m: [acCase(f(x + b), 0)]}, {a: [10, 10 + a * l - 6, 94]}, {b: [10 + (a * l - 6) / 2, 128], m: [acCase(f(c.reponse), 1)]});
     return acPile("Barre", acSchema(a * l + 14, 152, `${a} fois le même groupe, ${f(x)} et ${f(b)}`, formes));
   }
   // Deux évolutions : 100, puis après la première, puis après la deuxième.
@@ -37675,6 +37701,7 @@
   // Comparer deux fractions : deux barres de même longueur, coupées en
   // parts — jusqu'à douze parts, et des fractions plus petites que 1.
   function acFractions(c) {
+    if (c.forme === "cf-num") return null; // (ses barres sont déjà son aide)
     const m = c.texte.replace(/[\s\u00a0\u202f]/g, "").match(/^(\d+)\/(\d+)□(\d+)\/(\d+)$/);
     if (!m) return null;
     const [a, b, x, y] = m.slice(1).map(Number);
@@ -37722,7 +37749,7 @@
     const d = m ? Number(m[2]) : 100;
     const grad = d === 100 || d > 20 ? 10 : d;
     const [donnee, cherchee] = m ? ["fraction", "pourcent"] : /%/.test(c.texte.split("=")[0]) ? ["pourcent", "decimal"] : ["decimal", "pourcent"];
-    return {outil: "trois-droites", v: exact(a / 100), n: m ? Number(m[1]) : a, d, grad, donnee, cherchee, masque: true};
+    return {outil: "trois-droites", max: 1, v: exact(a / 100), n: m ? Number(m[1]) : a, d, grad, donnee, cherchee, masque: true};
   }
   // Un décimal ÷ un décimal : 5,4/0,3 = 54/3, puis on divise.
   function acQuotient(c) {
@@ -37745,7 +37772,7 @@
     if (!deg && !rad) return null;
     const angle = deg ? Number(deg[1]) * Math.PI / 180 : (Number(rad[1]) || 1) * Math.PI / Number(rad[2]);
     if (Math.abs(angle - Math.PI) < 0.2 || angle > 2 * Math.PI) return null;
-    return acPile("Cercle", {cercle: Object.freeze({points: Object.freeze([Object.freeze({a: angle, ton: "orange", nom: [{t: deg ? `${deg[1]}°` : t.split(" = ")[0]}], rayon: true}), Object.freeze({a: Math.PI, ton: "bleu", nom: [{t: "π"}], rayon: true})])})},
+    return acPile("Cercle", {cercle: Object.freeze({nu: true, points: Object.freeze([Object.freeze({a: angle, ton: "orange", nom: [{t: deg ? `${deg[1]}°` : t.split(" = ")[0]}], rayon: true}), Object.freeze({a: Math.PI, ton: "bleu", nom: [{t: "π"}], rayon: true})])})},
       acLigne("vert", "Un demi-tour, c’est 180° et c’est π."));
   }
   // Le cube : 5³ = 5 × 5 × 5, deux facteurs d'abord.
@@ -37868,7 +37895,7 @@
   // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
   // nommé ici pour que rappelDe s'en serve aussi.)
   function dessinAEtapesDe(calcul) {
-    return (calcul ? avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+    return (calcul ? groupeeEtapes(calcul, aideDe(calcul)) || avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
   }
   // (`outil` : l'aide regardée, si ce n'est pas la première du calcul.)
   function rappelDe(calcul, outil = null) {

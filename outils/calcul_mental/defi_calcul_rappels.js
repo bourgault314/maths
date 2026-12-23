@@ -860,7 +860,7 @@ const DONNEES = {
  ],
  "M12-1": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "90 ÷ 3 = □",
    "modele": "{n1}, c’est {nd(n1)} dizaines : {nd(n1)} dizaines ÷ {n2}.",
    "sansNombres": "Je compte en dizaines.",
@@ -1336,7 +1336,7 @@ const DONNEES = {
  ],
  "D8-3": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "moitié de 4,4 = □",
    "modele": "{n1}, c’est {dec(n1)} : la moitié de {dec(n1)}.",
    "sansNombres": "Je compte en dixièmes.",
@@ -1354,7 +1354,7 @@ const DONNEES = {
  ],
  "D8-5": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "4,02 ÷ 2 = □",
    "modele": "{n1}, c’est {dec(n1)} : la moitié de {dec(n1)}.",
    "sansNombres": "Je compte en centièmes.",
@@ -1573,7 +1573,7 @@ const DONNEES = {
  ],
  "D14-1": [
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "2,6 ÷ 2 = □",
    "modele": "{n1}, c’est {dec(n1)} : {dec(n1)} ÷ {n2}.",
    "sansNombres": "Je compte en dixièmes.",
@@ -1918,7 +1918,7 @@ const DONNEES = {
    "large": true
   },
   {
-   "outil": "tableau-rang",
+   "outil": "decimaux-en-ligne",
    "exemple": "6,4 ÷ 4 = □",
    "modele": "{n1}, c’est {dec(n1)} : {dec(n1)} ÷ {n2}.",
    "sansNombres": "Je compte en dixièmes.",
@@ -2694,14 +2694,28 @@ function memeRang(texte, phrase) {
   if (/^[×÷] 10 /.test(phrase)) return parRangs(texte);
   return phrase;
 }
-const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1"]);
+const SELON_LE_CALCUL = new Set(["F1-4", "A5-2", "A5-3", "A5-4", "A6-1", "A6-2", "A6-3", "A6-4", "M4-8", "E1-2", "D11-2", "F1-1", "C2-2", "D11-1", "L1-1"]);
 // Quand aucune phrase d'exemple ne convient au dessin ou au calcul.
-const SINON = {"P1-2": "Pour cent, c’est sur 100 : je compte les centièmes."};
+const SINON = {"P1-2": "Pour cent, c’est sur 100 : je compte les centièmes.",
+  // (Lot « aides concrètes », 23/12/2026.)
+  "S1-1": "Je compte les sauts entre les deux termes.", "S1-2": "Je compte les sauts entre les deux termes.", "S1-3": "Chaque terme se calcule avec celui d’avant.",
+  "P6-1": "La deuxième évolution se calcule sur le nouveau nombre."};
+// Les aides ajoutées par ce lot : leur phrase, d'après le dessin regardé.
+const EN_PLUS = {
+  "P1-1 fois-fraction": () => "Je multiplie en haut et en bas par le même nombre.",
+  "P1-1 trois-droites": () => "Les trois écritures sont l’une sous l’autre.",
+  "D15-2 fois-fraction": () => "Je multiplie en haut et en bas par le même nombre.",
+  "R4-1 jetons-relatifs": () => "Je range les + ensemble, et les − ensemble.",
+  "R4-1 droite-relatifs": () => "Je pars du premier nombre et je saute.",
+  "M4-7 points": t => { const [a, b] = lireNombres(t); return `${a} fois ${b} : je compte les rouges, puis les blanches.`; },
+  "X1-3 fractions-chaine": () => "Je multiplie les deux premiers, puis par le dernier."
+};
 const RAPPELS_METHODE = {};
-for (const cle of Object.keys(DONNEES)) RAPPELS_METHODE[cle] = (calcul, outil) => {
+for (const cle of new Set([...Object.keys(DONNEES), ...Object.keys(SINON)])) RAPPELS_METHODE[cle] = (calcul, outil) => {
+  if (outil && EN_PLUS[`${cle} ${outil}`]) return EN_PLUS[`${cle} ${outil}`](String(calcul && calcul.texte != null ? calcul.texte : calcul));
   // (Un calcul peut avoir un autre dessin que l'exemple : 358 − 8 au tableau.
   // La phrase de son étoile est alors reprise d'après le calcul.)
-  const phrase = choisir(DONNEES[cle], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null) || SINON[cle] || null;
+  const phrase = choisir(DONNEES[cle] || [], calcul, outil) || (SELON_LE_CALCUL.has(cle) ? choisir(DONNEES[cle], calcul) : null) || SINON[cle] || null;
   return phrase && AJUSTER[cle] ? AJUSTER[cle](String(calcul && calcul.texte != null ? calcul.texte : calcul), phrase, outil) : phrase;
 };
 // Au CP (accord de Gwenaël du 23/12/2026) : des phrases très courtes, avec

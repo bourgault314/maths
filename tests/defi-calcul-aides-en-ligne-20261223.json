@@ -1,6 +1,6 @@
 {
 "origine": "main 9f269175, version en ligne le 23/12/2026 : tous les dessins de « J'apprends » (leçon, J'écris, aides, étapes, autres façons, outils à toucher), étoile par étoile",
-"retires": "Exprès, choix de Gwenaël : le tableau de 0,4 × 3 (D11-1) et de 300 × 0,7 (D11-2, même famille, montré seulement dans la leçon écrite), et le carré de 0,4 × 0,3 (D12-1, D14-2), remplacés par le calcul en ligne (23/12/2026). Jamais vus à l'écran, leurs étapes les remplaçaient déjà : deux-barres:ecart (C3-2), tableau-fleches (D11-2).",
+"retires": "Exprès, choix de Gwenaël : le tableau de 0,4 × 3 (D11-1) et de 300 × 0,7 (D11-2, même famille, montré seulement dans la leçon écrite), et le carré de 0,4 × 0,3 (D12-1, D14-2), remplacés par le calcul en ligne (23/12/2026). Jamais vus à l'écran, leurs étapes les remplaçaient déjà : deux-barres:ecart (C3-2), tableau-fleches (D11-2). Le 23/12 au soir : le tableau d'un nombre divisé par un chiffre (M12-1, D8-3, D8-5, D14-1, D14-2, D14-3), remplacé par le calcul en ligne ; F9-3, une seule fraction à réécrire, les mêmes flèches remplies à mesure (fois-fractions).",
 "etoiles": {
 "A1-1": [
 "deux-barres:tout",
@@ -399,7 +399,7 @@
 "barre-droite"
 ],
 "M12-1": [
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "M11-2": [
 "paquets"
@@ -491,7 +491,7 @@
 "tableau-rang"
 ],
 "D8-3": [
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "F6-3": [
 "fois-fraction"
@@ -524,7 +524,7 @@
 "tableau-rang"
 ],
 "D8-5": [
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "D9-1": [
 "dix-fois",
@@ -560,7 +560,7 @@
 ],
 "F9-3": [
 "barre-droite",
-"fois-fraction",
+
 "fois-fractions"
 ],
 "C4-2": [
@@ -623,7 +623,7 @@
 "partage"
 ],
 "D14-1": [
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "F11-2": [
 "tout-parts"
@@ -676,7 +676,7 @@
 "manip:carre-op",
 "manip:glisse",
 "tableau-fleches",
-"tableau-rang"
+"decimaux-en-ligne"
 ],
 "R1-1": [
 "droite-relatifs",
