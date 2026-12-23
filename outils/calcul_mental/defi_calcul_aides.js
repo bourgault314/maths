@@ -1560,7 +1560,7 @@
         const [ha, hb] = x.haut;
         const [bc, bd] = x.bas;
         const ecart = x.sorte === "somme" ? Math.abs(ha - bc) : Math.abs(bd - hb);
-        const remplir = meme(valeur) && !x.fini ? "case" : x.sorte === "somme" && meme(ecart) ? "ecart" : "";
+        const remplir = meme(valeur) && !x.fini ? "case" : (x.sorte === "somme" || x.sorte === "ecart") && meme(ecart) ? "ecart" : "";
         return Object.assign({}, x, {remplir});
       }
       if (x.outil === "barre-droite") {
@@ -1573,6 +1573,38 @@
         const deux = x.bas && !x.bas.trouve && !x.bas.masque && String(x.bas.texte) === "?/?" && String(texte || "").includes("□/□");
         const remplir = caches.find(k => meme(k)) !== undefined ? caches.find(k => meme(k)) : bas ? "bas" : deux ? "bas2" : "";
         return Object.assign({}, x, {remplir});
+      }
+      if (x.outil === "t3-pile" && Array.isArray(x.blocs)) {
+        // (Aucun morceau cherché ne vaut la réponse : la pile reste telle
+        // quelle — les miroirs V9 de la page gardent la main.)
+        const y = Object.assign({}, x, {remplir: r});
+        return t3Pile(y).includes('data-case="seul"') ? y : x;
+      }
+      if (x.outil === "numeration" && Array.isArray(x.lignes)) {
+        const ligne = x.lignes.findIndex(l => l.cherche && !l.trouvee && meme(l.nombre));
+        if (ligne >= 0) return Object.assign({}, x, {remplir: `l${ligne}`});
+        // Le résultat : les cellules cherchées dont le chiffre est celui de
+        // la réponse de la ligne, au même rang (« 5/10 = 0,5 » : les dixièmes).
+        if (!x.inconnue || !x.resultat) return x;
+        const attendus = rangsDe(r);
+        const res = rangsDe(x.resultat.nombre, x.resultat.unite || 0);
+        const pris = new Set([...(x.trouves || []), ...(x.garder || [])]);
+        const cherches = [...res.keys()].filter(rang => !pris.has(rang));
+        const vont = cherches.filter(rang => attendus.get(rang) === res.get(rang));
+        return vont.length ? Object.assign({}, x, {remplir: "res", remplirNombre: r}) : x;
+      }
+      if (x.outil === "bande" && !x.trous && x.masque && !x.fini && Number.isInteger(x.cherche)) {
+        return meme(x.cherche * x.table) ? Object.assign({}, x, {remplir: true}) : x;
+      }
+      if (x.outil === "bande" && x.trous && !x.fini) {
+        const k = Array.from({length: 11}, (_, j) => j).find(j => etatTrou(x, j) === "cherche" && meme(j * x.table));
+        return k !== undefined ? Object.assign({}, x, {remplir: true}) : x;
+      }
+      if (x.outil === "litteral" && x.masque && !x.fini && !x.donne) {
+        const lu = v => Number(String(v).replace(/^[+\s]+/, "").replace(/\s/g, "").replace("−", "-").replace(",", "."));
+        const jetons = [x.ligne, ...(x.lignes || [])].filter(Array.isArray).flat().filter(m => m && typeof m === "object" && !(x.trouves || []).includes(m.id));
+        const m = jetons.find(j => meme(lu(j.v))) || jetons.find(j => Math.abs(Math.abs(lu(j.v)) - Math.abs(r)) < 1e-9);
+        return m ? Object.assign({}, x, {remplir: m.id}) : x;
       }
       if (x.outil === "tableau-rang" && x.res) {
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
@@ -2194,7 +2226,8 @@
   // Une case de la bande à trous : {etat, texte, fond, bord, encre, epais}.
   function caseTrou(o, k) {
     const etat = etatTrou(o, k);
-    const texte = etat === "vide" ? "—" : etat === "cherche" ? "?" : nombre(k * o.table);
+    // (Lot « les derniers ? », 23/12 : la case cherchée est vide.)
+    const texte = etat === "vide" ? "—" : etat === "cherche" ? "" : nombre(k * o.table);
     return {etat, texte, fond: TROU_FOND[etat], bord: TROU_BORD[etat], encre: TROU_ENCRE[etat], epais: etat !== "vide" && etat !== "ecrite"};
   }
   // Le saut de k à k + 1 : « fait » (deux cases écrites), « suivant » (à
@@ -2226,12 +2259,12 @@
       const etatCase = estCherche ? (cache ? (vu ? "trouve" : "cherche") : "repere") : estRang ? "repere" : "";
       const fond = etatCase === "trouve" ? "#e5f7eb" : etatCase === "repere" ? "#eaf2ff" : "#fff";
       const bord = etatCase === "trouve" ? "#147447" : etatCase === "cherche" || etatCase === "repere" ? "#0755b8" : "#143451";
-      const rangTexte = estRang && cache && !vu ? `?×${o.table}` : `${k}×${o.table}`;
+      const rangTexte = estRang && cache && !vu ? `□×${o.table}` : `${k}×${o.table}`; // (lot « les derniers ? »)
       const rangCouleur = estRang ? (cache && vu ? "#147447" : "#0755b8") : "#5b7286";
       s += `<text x="${cx}" y="${haut - 10}" text-anchor="middle" font-size="${estRang ? 15 : 14}"${estRang ? ' font-weight="700"' : ""} fill="${rangCouleur}">${rangTexte}</text>`;
-      s += `<rect x="${x}" y="${haut}" width="${w}" height="${R}" fill="${fond}" stroke="${bord}" stroke-width="${etatCase ? 3 : 2}"/>`;
-      const texte = estCherche && cache && !vu ? "?" : nombre(k * o.table);
-      s += `<text x="${cx}" y="${haut + 30}" text-anchor="middle" font-size="${texte.length > 2 ? 17 : 20}"${etatCase ? ' font-weight="700"' : ""} fill="${etatCase === "trouve" ? "#147447" : etatCase === "cherche" ? "#0755b8" : "#143451"}">${texte}</text>`;
+      s += `<rect${estCherche && cache && !vu ? ' data-cherche=""' : ""} x="${x}" y="${haut}" width="${w}" height="${R}" fill="${fond}" stroke="${bord}" stroke-width="${etatCase ? 3 : 2}"/>`;
+      const texte = estCherche && cache && !vu ? "" : nombre(k * o.table); // (lot « les derniers ? » : case vide)
+      s += `<text${estCherche && cache && !vu && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${haut + 30}" text-anchor="middle" font-size="${texte.length > 2 ? 17 : 20}"${etatCase ? ' font-weight="700"' : ""} fill="${etatCase === "trouve" ? "#147447" : etatCase === "cherche" ? "#0755b8" : "#143451"}">${texte}</text>`;
       if (k < 10) {
         const xa = cx + 4;
         const xb = cx + w - 4;
@@ -2256,8 +2289,9 @@
       const c = caseTrou(o, k);
       const ici = c.etat === "cherche";
       s += `<text x="${cx}" y="${haut - 10}" text-anchor="middle" font-size="${ici ? 15 : 14}"${ici ? ' font-weight="700"' : ""} fill="${ici ? "#0755b8" : "#5b7286"}">${k}×${o.table}</text>`;
-      s += `<rect x="${x}" y="${haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 3.5 : c.epais ? 3 : 2}"/>`;
-      s += `<text x="${cx}" y="${haut + 30}" text-anchor="middle" font-size="${c.texte.length > 2 ? 17 : 20}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
+      s += `<rect${ici ? ' data-cherche=""' : ""} x="${x}" y="${haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 3.5 : c.epais ? 3 : 2}"/>`;
+      // (En J'écris, la case de la ligne — `o.remplir` — écrit ce que l'élève tape.)
+      s += `<text${ici && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${haut + 30}" text-anchor="middle" font-size="${c.texte.length > 2 ? 17 : 20}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
       const saut = k < 10 ? sautTrou(o, k) : null;
       if (saut) {
         const xa = cx + 4;
@@ -2295,12 +2329,12 @@
       const etatCase = estCherche ? (cache ? (vu ? "trouve" : "cherche") : "repere") : estRang ? "repere" : "";
       const fond = etatCase === "trouve" ? "#e5f7eb" : etatCase === "repere" ? "#eaf2ff" : "#fff";
       const bord = etatCase === "trouve" ? "#147447" : etatCase === "cherche" || etatCase === "repere" ? "#0755b8" : "#143451";
-      const rangTexte = estRang && cache && !vu ? `?×${o.table}` : `${k}×${o.table}`;
+      const rangTexte = estRang && cache && !vu ? `□×${o.table}` : `${k}×${o.table}`; // (lot « les derniers ? »)
       const rangCouleur = estRang ? (cache && vu ? "#147447" : "#0755b8") : "#5b7286";
       s += `<text x="${cx}" y="${y0 + haut - 8}" text-anchor="middle" font-size="${estRang ? 24 : 22}"${estRang ? ' font-weight="700"' : ""} fill="${rangCouleur}">${rangTexte}</text>`;
-      s += `<rect x="${x}" y="${y0 + haut}" width="${w}" height="${R}" fill="${fond}" stroke="${bord}" stroke-width="${etatCase ? 4 : 2.5}"/>`;
-      const texte = estCherche && cache && !vu ? "?" : nombre(k * o.table);
-      s += `<text x="${cx}" y="${y0 + haut + 42}" text-anchor="middle" font-size="${texte.length > 2 ? 30 : 34}"${etatCase ? ' font-weight="700"' : ""} fill="${etatCase === "trouve" ? "#147447" : etatCase === "cherche" ? "#0755b8" : "#143451"}">${texte}</text>`;
+      s += `<rect${estCherche && cache && !vu ? ' data-cherche=""' : ""} x="${x}" y="${y0 + haut}" width="${w}" height="${R}" fill="${fond}" stroke="${bord}" stroke-width="${etatCase ? 4 : 2.5}"/>`;
+      const texte = estCherche && cache && !vu ? "" : nombre(k * o.table); // (lot « les derniers ? » : case vide)
+      s += `<text${estCherche && cache && !vu && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${y0 + haut + 42}" text-anchor="middle" font-size="${texte.length > 2 ? 30 : 34}"${etatCase ? ' font-weight="700"' : ""} fill="${etatCase === "trouve" ? "#147447" : etatCase === "cherche" ? "#0755b8" : "#143451"}">${texte}</text>`;
       // Les sauts « + 7 » sous la ligne (le dernier de la 1re ligne mène à
       // la 2e : pas d'arc, la ligne suivante continue).
       if (k < 10 && rangDansLigne < parLigne - 1) {
@@ -2336,8 +2370,8 @@
       const c = caseTrou(o, k);
       const ici = c.etat === "cherche";
       s += `<text x="${cx}" y="${y0 + haut - 8}" text-anchor="middle" font-size="${ici ? 24 : 22}"${ici ? ' font-weight="700"' : ""} fill="${ici ? "#0755b8" : "#5b7286"}">${k}×${o.table}</text>`;
-      s += `<rect x="${x}" y="${y0 + haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 5 : c.epais ? 4 : 2.5}"/>`;
-      s += `<text x="${cx}" y="${y0 + haut + 42}" text-anchor="middle" font-size="${c.texte.length > 2 ? 30 : 34}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
+      s += `<rect${ici ? ' data-cherche=""' : ""} x="${x}" y="${y0 + haut}" width="${w}" height="${R}" fill="${c.fond}" stroke="${c.bord}" stroke-width="${ici ? 5 : c.epais ? 4 : 2.5}"/>`;
+      s += `<text${ici && o.remplir ? ' class="dc-miroir" data-case="seul" data-vide=""' : ""} x="${cx}" y="${y0 + haut + 42}" text-anchor="middle" font-size="${c.texte.length > 2 ? 30 : 34}" font-weight="700" fill="${c.encre}">${c.texte}</text>`;
       const saut = k < 10 ? sautTrou(o, k) : null;
       if (!saut) continue;
       const bleu = saut === "suivant";
@@ -3040,7 +3074,7 @@
     const [x1, x2] = [Math.min(xFinHaut, xFinBas), Math.max(xFinHaut, xFinBas)];
     s += `<line x1="${x1}" y1="${plusLong ? y2 : y1}" x2="${x1}" y2="${plusLong ? y2 + R : y1 + R}" stroke="#143451" stroke-width="2" stroke-dasharray="5 4"/>`;
     s += `<path d="M${x1 + 2} ${y2 - 4} Q${x1 + 2} ${y2 - 12} ${x1 + 8} ${y2 - 12} L${x2 - 8} ${y2 - 12} Q${x2 - 2} ${y2 - 12} ${x2 - 2} ${y2 - 4}" fill="none" stroke="#143451" stroke-width="2"/>`
-      + `<text x="${(x1 + x2) / 2}" y="${y2 - 18}" text-anchor="middle" font-size="19" font-weight="700" fill="${etapeVue ? (cache ? "#147447" : "#143451") : "#0755b8"}">${etapeVue ? nombre(ecart) : "?"}</text>`;
+      + `<text x="${(x1 + x2) / 2}" y="${y2 - 18}" text-anchor="middle" font-size="19" font-weight="700" fill="${etapeVue ? (cache ? "#147447" : "#143451") : "#0755b8"}"${!etapeVue && remplir === "ecart" ? ' class="dc-miroir" data-case="seul" data-vide="□"' : ""}>${etapeVue ? nombre(ecart) : "□"}</text>`; // (lot « les derniers ? », 23/12 : « □ »)
     s += accoladeHaut(gauche + 2, xFinHaut - 2, y1 - 3, texteDe("haut", 0, a));
     s += accolade(gauche + 2, xFinBas - 2, y2 + R + 4, texteDe("bas", 0, c), etatDe("bas", 0) === "cherche", etatDe("bas", 0) === "trouve");
     return s + "</svg>";
@@ -3608,6 +3642,16 @@
     return morceaux;
   }
   // Un texte écrit dans un élément, ses fractions dessinées.
+  // (Lot « les derniers ? », 23/12 : dans une consigne, le « ? » d'un calcul
+  // — « 817 + 6 = 814 + ? », « ?𝑥 − ? », « 1/? » — devient une case, « □ » ;
+  // le « ? » d'une question en mots — « Combien ? » — reste.)
+  function casesDansConsigne(texte) {
+    return String(texte == null ? "" : texte).replace(/\?/g, (q, i, tout) => {
+      const avant = tout.slice(0, i).replace(/[\s\u00a0\u202f]+$/, "");
+      const precedent = avant.slice(-1);
+      return !precedent || /[\d=+\-−×÷/(;:,·<>≤≥≈]|[⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(precedent) ? "□" : q;
+    });
+  }
   function ecrireTexte(element, texte, options = {}) {
     element.replaceChildren(...noeudsCalcul(texte, options));
     return element;
@@ -3717,7 +3761,15 @@
         ? `<text x="${cx}" y="10" text-anchor="middle" font-size="9" fill="#2c4a63">${nom.slice(0, coupure)}</text><text x="${cx}" y="19" text-anchor="middle" font-size="9" fill="#2c4a63">${nom.slice(coupure + 1)}</text>`
         : `<text x="${cx}" y="15.5" text-anchor="middle" font-size="${nom.length > 8 ? 10.5 : 11.5}" fill="#2c4a63">${nom}</text>`;
     });
-    const cellule = (rang, y, chiffre, etat) => {
+    // (Lot « les derniers ? », 23/12 : la cellule cherchée est vide ; en
+    // J'écris, la ligne qui vaut la réponse — `o.remplir`, « l0 » ou « res »
+    // — se remplit chiffre après chiffre pendant la frappe, comme le
+    // tableau à flèches.)
+    const cellule = (rang, y, chiffre, etat, ordre = null) => {
+      if (chiffre === "?") {
+        return `<rect data-cherche="" x="${x(rang) + 1}" y="${y}" width="${C - 2}" height="${R}" rx="8" fill="#fff" stroke="#0755b8" stroke-width="2.5"/>`
+          + (ordre !== null ? `<text class="dc-tf-a-remplir" data-ordre="${ordre}" x="${x(rang) + C / 2}" y="${y + R / 2 + 9}" text-anchor="middle" font-size="26" font-weight="700" fill="#0755b8"></text>` : "");
+      }
       const fond = etat === "trouve" ? "#e5f7eb" : etat === "garde" ? "#eef2f5" : "#fff";
       const bord = etat === "cherche" ? "#0755b8" : etat === "trouve" ? "#147447" : etat === "garde" ? "#8a9caa" : "#143451";
       const encre = etat === "trouve" ? "#147447" : etat === "cherche" ? "#0755b8" : etat === "garde" ? "#5b7286" : "#143451";
@@ -3730,18 +3782,23 @@
       plan.colonnes.forEach(rang => {
         if (!l.rangs.has(rang)) return;
         const etat = l.trouvee ? "trouve" : l.cherche ? "cherche" : "";
-        s += cellule(rang, y, l.cherche && !l.trouvee ? "?" : l.rangs.get(rang), etat);
+        const ordre = o.remplir === `l${i}` ? [...l.rangs.keys()].sort((p, q) => q - p).indexOf(rang) : null;
+        s += cellule(rang, y, l.cherche && !l.trouvee ? "?" : l.rangs.get(rang), etat, ordre);
       });
     });
     s += `<line x1="${x0 - 10}" y1="${yTrait}" x2="${W - B}" y2="${yTrait}" stroke="#143451" stroke-width="3" stroke-linecap="round"/>`;
     // (F1, lot 6b : « 3/? » devient « 3/100 », en vert, quand l'élève l'a trouvé.)
-    if (plan.resultat.texte) s += morceauSvg(B + TX / 2 + 2, yRes + R / 2 - 1, plan.resultat.texte, Object.assign({taille: 16, cherche: true}, o.resultat.trouve ? {encre: "#147447"} : {}));
+    if (plan.resultat.texte) s += morceauSvg(B + TX / 2 + 2, yRes + R / 2 - 1, casesDansConsigne(plan.resultat.texte), Object.assign({taille: 16, cherche: true}, o.resultat.trouve ? {encre: "#147447"} : {}));
     const garder = new Set(o.garder || []);
     const trouves = new Set(o.trouves || []);
     plan.resultat.rangs.forEach((chiffre, rang) => {
       if (!plan.colonnes.includes(rang)) return;
       const etat = !o.inconnue ? "" : trouves.has(rang) ? "trouve" : garder.has(rang) ? "garde" : "cherche";
-      s += cellule(rang, yRes, etat === "cherche" ? "?" : chiffre, etat);
+      // (Les chiffres tapés vont à leur rang : « 0,5 » écrit son 5 dans les
+      // dixièmes — l'ordre est celui du chiffre dans le nombre attendu.)
+      const attendus = o.remplir === "res" ? rangsDe(o.remplirNombre !== undefined ? o.remplirNombre : o.resultat.nombre) : null;
+      const ordre = attendus && attendus.get(rang) === chiffre ? [...attendus.keys()].sort((p, q) => q - p).indexOf(rang) : null;
+      s += cellule(rang, yRes, etat === "cherche" ? "?" : chiffre, etat, ordre);
     });
     // La retenue : un petit « 1 » rouge, en haut à droite de sa colonne,
     // juste au-dessus du trait.
@@ -7737,6 +7794,10 @@
   // (V9, 19/12 : `unSeul`, une question à la fois — tout « ? » d'après
   // attend, sans rien écrire.)
   const t3Ensuite = (o, m) => Boolean((m.ensuite || (o.unSeul && o.masque && !o.fini)) && Number.isInteger(o.trouves) && m.cache > o.trouves);
+  const t3MemeValeur = (texte, reponse) => {
+    const v = Number(String(texte).replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", "."));
+    return String(texte).trim() !== "" && Number.isFinite(v) && Math.abs(v - Number(reponse)) < 1e-9;
+  };
   function t3Morceaux(o, morceaux, cx, y, {taille = 24, encre = T3D.encre} = {}) {
     const haut = Math.round(taille * .42);
     const petit = Math.round(taille * .62);
@@ -7752,7 +7813,15 @@
     };
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
-      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
+      // (Lot « les derniers ? », 23/12 : le nombre cherché, une case « □ » ;
+      // en J'écris, celle qui vaut la réponse de la ligne — `o.remplir` —
+      // écrit ce que l'élève tape.)
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
+      if (etat === "cherche" && texte === "□" && o.remplir !== undefined && t3MemeValeur(m.vu !== undefined ? m.vu : m.t, o.remplir)) {
+        spans += `<tspan class="dc-miroir" data-case="seul" data-vide="□"${m.exp ? ` font-size="${petit}"` : ""} fill="${chaineCouleur(etat)}">□</tspan>`;
+        largeur += chaineLargeur("□", m.exp ? petit : taille);
+        return;
+      }
       // (Lot 3e-B : `orange`, ce qui va ensemble — la parenthèse commune.)
       const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
       // (V9 : une case vide qui vaut une case de la réponse — « un
@@ -8076,7 +8145,7 @@
     const bouts = [];
     morceaux.forEach(m => {
       const etat = chaineEtat(o, m.cache);
-      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "?") : (m.vu !== undefined ? m.vu : m.t);
+      const texte = m.cache === undefined ? m.t : etat === "cherche" ? (t3Ensuite(o, m) || m.vide ? "" : "□") : (m.vu !== undefined ? m.vu : m.t);
       const encre = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : ton.encre;
       String(texte).split(sorte === "x" ? T3P_FRAC_X : /(−?√?\d+\/\d+)/).filter(t => t !== "").forEach(t => {
         const f = sorte === "x" ? (() => {
@@ -9154,9 +9223,14 @@
   // Une ligne : du texte et des {id, v} — « ? » tant que pas trouvé.
   // (V9 : `miroirsLit`, le « ? » de chaque case — il recopie ce que
   // l'élève tape.)
-  const litMiroir = (o, id, suite = "") => (o.miroirsLit && o.miroirsLit[id] !== undefined
-    ? ` class="dc-miroir" data-case="${o.miroirsLit[id]}" data-vide="?"${suite ? ` data-suite="${suite}"` : ""}` : "");
-  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : litMiroir(o, m.id) ? `<tspan${litMiroir(o, m.id)}>?</tspan>` : "?")).join("");
+  // (Lot « les derniers ? », 23/12 : « □ » à la place du « ? » ; en
+  // J'écris, `remplir` = la case de la ligne en cours, elle écrit ce que
+  // l'élève tape.)
+  const litMiroir = (o, id, suite = "", vide = "□") => (o.remplir === id
+    ? ` class="dc-miroir" data-case="seul" data-vide="${vide}"${suite ? ` data-suite="${suite}"` : ""}`
+    : o.miroirsLit && o.miroirsLit[id] !== undefined
+      ? ` class="dc-miroir" data-case="${o.miroirsLit[id]}" data-vide="${vide}"${suite ? ` data-suite="${suite}"` : ""}` : "");
+  const litLigne = (o, ligne) => ligne.map(m => (typeof m === "string" ? m : litTrouve(o, m.id) ? m.v : litMiroir(o, m.id) ? `<tspan${litMiroir(o, m.id)}>□</tspan>` : "□")).join("");
   const litLigneFinie = (o, ligne) => ligne.every(m => typeof m === "string" || litTrouve(o, m.id));
   const litCouleurLigne = (o, ligne, attente = EQUATION.bleu) => (!litLigneFinie(o, ligne) ? attente : o.donne ? EQUATION.encre : EQUATION.vert);
   // (La largeur d'un texte, à peu près : pour placer les cadres des familles.)
@@ -9216,9 +9290,9 @@
       const cherche = (o.cherche || []).includes(id);
       const trouve = cherche && litTrouve(o, id);
       const vert = o.donne ? encre : EQUATION.vert;
-      const [ecrit, couleur, fond] = !cherche ? [texte, encre, "#fff"] : trouve ? [texte, vert, o.donne ? "#fff" : vertClair] : ["?", bleu, clair];
-      let r = `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fond}" stroke="${encre}" stroke-width="2"/>`
-        + `<text${cherche && !trouve ? litMiroir(o, id, (nombreDe(texte) || {suite: ""}).suite) : ""} x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
+      const [ecrit, couleur, fond] = !cherche ? [texte, encre, "#fff"] : trouve ? [texte, vert, o.donne ? "#fff" : vertClair] : ["", bleu, clair];
+      let r = `<rect${cherche && !trouve ? ' data-cherche=""' : ""} x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${fond}" stroke="${encre}" stroke-width="2"/>`
+        + `<text${cherche && !trouve ? litMiroir(o, id, (nombreDe(texte) || {suite: ""}).suite, "") : ""} x="${x + cw / 2}" y="${y + 31}" text-anchor="middle" font-size="22" font-weight="${gras ? 800 : 700}" fill="${couleur}">${ecrit}</text>`;
       if (cherche) r += `<rect x="${x + 1.7}" y="${y + 1.7}" width="${cw - 3.4}" height="${ch - 3.4}" fill="none" stroke="${trouve ? vert : bleu}" stroke-width="3.5"/>`;
       return r;
     };
@@ -9343,7 +9417,7 @@
     return litFamilles(o);
   }
   function decrireLitteral(o) {
-    const ligne = l => litLigne(o, l).replace(/<[^>]+>/g, "").replace(/\?/g, "un nombre à trouver");
+    const ligne = l => litLigne(o, l).replace(/<[^>]+>/g, "").replace(/[?□]/g, "un nombre à trouver");
     if (o.sorte === "familles") {
       const xs = o.termes.filter(t => t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
       const ns = o.termes.filter(t => !t.x).map(t => (t.op === "−" ? `− ${t.t}` : t.t)).join(", ");
@@ -10298,6 +10372,7 @@
     barrePartagee,
     parenthesesEscalier,
     avecCasesARemplir,
+    casesDansConsigne,
     tableProduits,
     foisPart,
     sautsComptes,
