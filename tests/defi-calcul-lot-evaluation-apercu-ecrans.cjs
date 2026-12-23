@@ -1,7 +1,7 @@
 // Défi calcul, évaluation personnalisée, lot 1 « l'aperçu du professeur »
 // (17/12/2026) : la VRAIE page « Ma classe », au navigateur, sur une copie du
 // VRAI serveur (PHP, SQLite), avec une classe inventée — six élèves fabriqués
-// par le VRAI moteur (246, 150, 105, 60, 21 étoiles, et une élève sans rien) —
+// par le VRAI moteur (246, 166, 105, 60, 21 étoiles, et une élève sans rien) —
 // à l'ordinateur (1366 × 657) et au téléphone (390 × 844).
 //
 // Hors CI : ni « npm run verifier » ni « node --test » ne lancent ce fichier.
@@ -67,7 +67,7 @@ function eleveAvec(n) {
   assert.equal(gagnees.length, n, `${n} étoiles gagnées`);
   return {parcours, gagnees: new Set(gagnees)};
 }
-const CLASSE = {"Inès": eleveAvec(246), "Paul": eleveAvec(150), "Léa": eleveAvec(105), "Noah": eleveAvec(60), "Kévin": eleveAvec(21), "Zoé": {parcours: null, gagnees: new Set()}};
+const CLASSE = {"Inès": eleveAvec(246), "Paul": eleveAvec(166), "Léa": eleveAvec(105), "Noah": eleveAvec(60), "Kévin": eleveAvec(21), "Zoé": {parcours: null, gagnees: new Set()}};
 
 async function demarrer(etats) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-classe-"));

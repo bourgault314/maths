@@ -6274,7 +6274,7 @@
           consigneEcris: "moitié de 26 = 20 ÷ 2 + 6 ÷ 2",
           etapes: [["20 ÷ 2 = ?", 10], ["6 ÷ 2 = ?", 3], ["moitié de 26 = ?", 13]],
           bilan: "Ces doubles et ces moitiés, je les sais par cœur\u00a0: double de 15 = 30, moitié de 30 = 15.",
-          autre: {phrase: "Avec 25\u00a0:", calcul: "2 × 25 = 50\u00a0; 3 × 25 = 75\u00a0; 4 × 25 = 100"}
+          autre: {phrase: "Avec 25\u00a0:", calcul: "3\u00a0×\u00a025\u00a0=\u00a075\u00a0; 4\u00a0×\u00a025\u00a0=\u00a0100"}
         })
       }
     ]

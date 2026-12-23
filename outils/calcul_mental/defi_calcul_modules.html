@@ -9143,6 +9143,10 @@
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
           if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          else if (enLignes.dessinSeul && !coeur) {
+            const image = serie.apprends.image;
+            zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
+          }
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";

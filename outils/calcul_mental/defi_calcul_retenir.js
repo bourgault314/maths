@@ -159,7 +159,7 @@
     // (Lot « les étoiles qui manquent », 23/12/2026.)
     "E4-1": {
       phrase: "Je fais l’opération inverse, des deux côtés.",
-      image: equations(equation([["𝑥 − 8", "15"], ["𝑥", "23"]], ["+ 8"]), equation([["𝑥/3", "5"], ["𝑥", "15"]], ["× 3"])),
+      image: equations(equation([["𝑥 − 8", "15"], ["𝑥", "23"]], ["+ 8"]), equation([["𝑥 ÷ 3", "5"], ["𝑥", "15"]], ["× 3"])),
       lignes: []
     },
     "E4-2": {
@@ -219,7 +219,7 @@
     "L2-5": {phrase: "Le facteur multiplie chaque terme, avec son signe.", lignes: ["−3(2𝑥 − 5) = −6𝑥 + 15", petit("Un − devant la parenthèse change tous les signes :"), "−(4𝑥 − 9) = −4𝑥 + 9"]},
 
     // (Lot « les étoiles qui manquent », 23/12/2026.)
-    "L5-1": {phrase: "𝑥 + 𝑥, je compte les 𝑥 ; 𝑥 × 𝑥, c’est un carré.", lignes: ["𝑥 + 𝑥 = 2𝑥", "𝑥 × 𝑥 = 𝑥²", petit("Avec 𝑥 = 5 : 5 + 5 = 10, mais 5 × 5 = 25.")]},
+    "L5-1": {phrase: "𝑥 + 𝑥, je compte les 𝑥 ; 𝑥 × 𝑥, c’est un carré.", dessinSeul: true, lignes: ["𝑥 + 𝑥 = 2𝑥", "𝑥 × 𝑥 = 𝑥²", petit("Avec 𝑥 = 5 : 5 + 5 = 10, mais 5 × 5 = 25.")]},
     "L5-2": {phrase: "Les 𝑥² ensemble, les 𝑥 ensemble.", lignes: ["2𝑥² − 3𝑥 + 𝑥² = 3𝑥² − 3𝑥", petit("𝑥², c’est 1𝑥².")]},
     "L5-3": {phrase: "𝑥 est dans les deux termes : je le mets en facteur.", lignes: ["𝑥² − 5𝑥 = 𝑥 × 𝑥 − 5 × 𝑥 = 𝑥(𝑥 − 5)", petit("Un 𝑥 tout seul laisse 1 :"), "𝑥² − 𝑥 = 𝑥(𝑥 − 1)"]},
 
@@ -240,7 +240,8 @@
       lignes: [petit("Positif ÷ négatif : négatif.")]
     },
     "E3-1": {phrase: "Je fais la même chose des deux côtés.", lignes: [petit("𝑥 des deux côtés : je développe d’abord."), "2(𝑥 + 5) = 𝑥 + 14", "2𝑥 + 10 = 𝑥 + 14", "𝑥 = 4"]},
-    "E4-3": {phrase: "Je divise par un nombre négatif : le sens change.", lignes: ["5𝑥 ⩾ 35 : 𝑥 ⩾ 7", "−3𝑥 > 12 : 𝑥 < −4"]},
+    // (dessinSeul : la ligne sous le dessin redit la phrase, le cours la laisse.)
+    "E4-3": {phrase: "Je divise par un nombre négatif : le sens change.", dessinSeul: true, lignes: [petit("Par un nombre positif, il ne change pas :"), "5𝑥 ⩾ 35 : 𝑥 ⩾ 7"]},
     "E1-6": {phrase: "Un produit est nul quand un de ses facteurs est nul.", lignes: ["(𝑥 + 5)(𝑥 − 2) = 0 : 𝑥 = −5 ou 𝑥 = 2"]},
     "E1-5": {phrase: "Deux nombres ont le même carré : 𝑥² = a donne 𝑥 = √a ou 𝑥 = −√a.", lignes: ["𝑥² = 49 : 𝑥 = 7 ou 𝑥 = −7", petit("Pourquoi deux ? Je factorise :"), "𝑥² − 49 = (𝑥 − 7)(𝑥 + 7) = 0"]},
     "L1-4": {phrase: "Je remplace 𝑥 par le nombre, entre parenthèses.", lignes: ["(−3)² − (−3) = 9 + 3 = 12", "(−2)³ = (−2) × (−2) × (−2) = −8"]},

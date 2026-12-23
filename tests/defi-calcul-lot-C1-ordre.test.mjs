@@ -162,7 +162,9 @@ test("J'écris n'est jamais plus facile que l'exemple de « On te montre » (sau
     // (Lot « la seconde complète » : dans un repère, la leçon montre une sorte, J'écris une autre — le milieu puis le vecteur, la somme puis le déterminant, la pente puis p.)
     "G1-1", "G1-2", "G1-4",
     // (Lot « la première », C : de même, notées dans AUTRE_SORTE — un cosinus puis un sinus, l'angle puis ‖u⃗ + v⃗‖², une hausse puis deux évolutions.)
-    "T1-2", "W1-2", "P9-1"]);
+    "T1-2", "W1-2", "P9-1",
+    // (Lots « mots et opérations » et « les étoiles qui manquent » : de même, notées dans AUTRE_SORTE.)
+    "O1-4", "O2-1", "O2-3", "N2-3", "E4-3"]);
   // (Lot V2 : les bases des tables n'ont pas de leçon ici — Défi tables.)
   CORE.ORDRE.filter(cle => CORE.niveauDe(cle).niveau.apprends).forEach(cle => {
     const montre = CORE.niveauDe(cle).niveau.apprends.calculs.montre;
@@ -223,5 +225,5 @@ test("les données ne changent pas : progression en version 10 (11 au lot C2, 12
   const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
   assert.equal(CORE.ORDRE.length, 340) /* (lot « Décimaux : un peu de tout » : D14-3) */; // (lot « la première », C : sept de plus) // (lot CP « Jusqu’à 20 » : A1-9) // (lot « compléter le cycle 4 » : trois de plus) // (lot 4e-B1 : huit de plus) // (lot 4e-A2 : sept de plus) // (lot 4e-A1 : cinq de plus) // (lot 5e-C1 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-B2 : cinq de plus ; lot 5e-A2 : six relatifs) // (lot K1b : neuf étoiles de plus, 132 avant ; lot V2 : dix-huit de plus, 151 avant) // (lot 5e-C2b : trois de plus) // (lot 3e-A : sept de plus) // (lot 3e-B : treize de plus) // (lot « ajouts de la 3e » : quatre de plus) // (lot « les manques du collège » : dix de plus) // (lot « la première » : neuf de plus)
-  assert.ok(CORE.ORDRE.every(cle => CORE.sortesDe(cle).length >= 2 && CORE.sortesDe(cle).length <= (cle === "X7-3" || cle === "E1-4" || cle === "N2-2" ? 5 : 4))); // (lot « les manques du collège » : N2-2, quatre sortes et le cas rare « pile au milieu ») // (lot 3e-A : quatre sortes et le cas rare) // (lot « ajouts de la 3e » : E1-4, quatre sortes et le cas rare)
+  assert.ok(CORE.ORDRE.every(cle => CORE.sortesDe(cle).length >= 2 && CORE.sortesDe(cle).length <= (cle === "X7-3" || cle === "E1-4" || cle === "N2-2" || cle === "X1-3" || cle === "L2-5" ? 5 : 4))); // (lot « les manques du collège » : N2-2, quatre sortes et le cas rare « pile au milieu ») // (lot 3e-A : quatre sortes et le cas rare) // (lot « ajouts de la 3e » : E1-4, quatre sortes et le cas rare)
 });

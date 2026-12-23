@@ -78,7 +78,7 @@ test("la 5e reste cachée par défaut ; « jusqu'à la 5e » la montre, avec ses
 test("bancs de tirage : tout tombe (sortes et écritures), un 10³ au plus, pas de recopie, pas deux réponses égales à la suite", () => {
   ETOILES.forEach(cle => {
     const sortes = CORE.sortesDe(cle).map(s => s.n);
-    assert.ok(sortes.length >= 2 && sortes.length <= 4, `${cle} : ${sortes.length} sortes`);
+    assert.ok(sortes.length >= 2 && sortes.length <= (cle === "X1-3" ? 5 : 4) /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 », la sorte rare) */, `${cle} : ${sortes.length} sortes`);
     const formes = new Set(Object.values(CORE.niveauDe(cle).niveau.apprends ? {} : {}));
     const premiers = new Map();
     for (let g = 1; g <= TIRAGES; g += 1) {
@@ -104,7 +104,7 @@ test("bancs de tirage : tout tombe (sortes et écritures), un 10³ au plus, pas 
   // parenthèse ; le carré, le nombre au carré, en français) dans chaque
   // « Je tente ».
   // (10³ est un cube parmi les autres : il ne vient qu'un « Je tente » sur trois.)
-  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 6, "C5-1": 4, "X1-3": 5};
+  const ecritures = {"C2-2": 4, "C2-3": 4, "C2-4": 6, "C5-1": 4, "X1-3": 6} /* (lot « les étoiles qui manquent » : « 3 × 5² − 7 ») */;
   Object.entries(ecritures).forEach(([cle, n]) => {
     for (let g = 1; g <= 100; g += 1) {
       const t = tenter(cle, g);
@@ -144,7 +144,7 @@ test("« Carrés et cubes dans un calcul » : un nombre au plus deux fois, deux 
   for (let g = 1; g <= TIRAGES; g += 1) {
     const t = tenter("X1-3", g);
     const bases = t.flatMap(c => [...c.donnees.bases]);
-    assert.ok(bases.length - new Set(bases).size <= 2, `graine ${g} : ${bases.join(" ")}`);
+    assert.ok(bases.length - new Set(bases).size <= 3 /* (onze nombres pour neuf valeurs, depuis la sorte rare « 3 × 5² − 7 ») */, `graine ${g} : ${bases.join(" ")}`);
     assert.ok(bases.every(b => bases.filter(x => x === b).length <= 2), `graine ${g} : ${bases.join(" ")}`);
     const cubes = t.filter(c => c.forme === "cube").map(c => c.donnees.bases[0]);
     assert.ok(!t.some(c => c.forme === "racine-cube" && cubes.includes(c.donnees.bases[0])), `graine ${g} : un cube et sa racine`);

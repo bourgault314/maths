@@ -40,12 +40,12 @@ test("la carte : 169 compétences en six étages (lot V2 ; 151 avant) ; M1 en tr
   // moitiés en découpant avec une dizaine impaire, CE1).
   // (Lot V2 : quatre de plus, à la fin du module — les dizaines (CP), les centaines,
   // 150… 2 500, les moitiés de 120 à 180 et des centaines impaires (CE2).)
-  assert.deepEqual([P.NIVEAUX.M1, P.NIVEAUX.D8], [13, 5]);
+  assert.deepEqual([P.NIVEAUX.M1, P.NIVEAUX.D8], [14, 5]);
   assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => espaces(n.nom)), ["Doubles jusqu’à 10", "Moitiés jusqu’à 20",
     "Doubles en découpant", "Moitiés en découpant", "Doubles de 25 à 90", "Moitiés des centaines paires et des milliers",
     "Doubles de 11 à 20", "Moitiés de 22 à 40", "Moitiés en découpant : avec 50, 70, 90",
-    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires"]);
-  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => n.palier), [1, 1, 2, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3]);
+    "Doubles et moitiés des dizaines", "Doubles des centaines", "Doubles de 150, 250… 2 500", "Moitiés de 120 à 180 et des centaines impaires", "Doubles et moitiés à savoir"]); // (lot « les étoiles qui manquent »)
+  assert.deepEqual(CORE.moduleDe("M1").niveaux.map(n => n.palier), [1, 1, 2, 1, 3, 3, 3, 3, 2, 1, 3, 3, 3, 2]);
   assert.deepEqual(CORE.moduleDe("D8").niveaux.map(n => espaces(n.nom)), ["Moitié des impairs jusqu’à 15", "Doubles : dixièmes", "Moitiés : dixièmes",
     "Doubles : centièmes", "Moitiés : centièmes"]);
   // Chaque niveau : seulement des doubles, ou seulement des moitiés
