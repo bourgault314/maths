@@ -1012,15 +1012,17 @@ html.suivi-attente #wlist::before{content:"Chargement…";visibility:visible;pos
    des compteurs (fond #1a1438), en couleurs claires, sous un trait fin #ffffff22 ; la flèche
    ronde vers Mon espace est à gauche de la pastille. Gardé par tests/en-tete-commun.test.mjs. */
 html.suivi-eleve #hometot{max-width:calc(100% - 68px);transform:translateX(26px);}
+/* la flèche à gauche, le sous-marin à droite : la pastille reste au milieu */
+html.suivi-eleve #hometot:has(#hometotsub){max-width:calc(100% - 116px);transform:none;}
 /* Gwenael (23/12/2026) : « le sous-marin est passé en dessous des soleils et des fruits ». À cause de la flèche, il reste
-   68 px de moins : les compteurs et le sous-marin tiennent sur UNE ligne (une grille, qui ne passe jamais à la ligne) ;
+   68 px de moins : les compteurs tiennent sur UNE ligne (une grille, qui ne passe jamais à la ligne) ;
    seule la ligne du suivi va dessous. */
-html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;align-items:center;}
+html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;align-items:center;}
 #hometot .suivi-repere{grid-column:1/-1;}
 @media(max-width:620px){html.suivi-eleve #hometot{column-gap:9px;padding-left:12px;padding-right:12px;}
   html.suivi-eleve #hometot .mot-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
 @media(max-width:379px){html.suivi-eleve #hometot{column-gap:6px;padding-left:9px;padding-right:9px;font-size:11.5px;}
-  html.suivi-eleve #hometot span{gap:3px;} html.suivi-eleve #hometotsub{padding-left:6px;margin-right:-5px;}}
+  html.suivi-eleve #hometot span{gap:3px;}}
 #hometot .suivi-repere{flex:1 1 100%;box-sizing:border-box;margin:3px 0 0;padding:5px 0 0;border:0;border-top:1px solid #ffffff22;
   border-radius:0;background:none;color:#d9cff5;font-weight:500;font-size:.86rem;line-height:1.35;text-align:center;white-space:normal;}
 #hometot .suivi-repere[hidden]{display:none;}
@@ -1036,7 +1038,9 @@ html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(4,auto);just
 #hometot .suivi-repere .repere-prenom{font-weight:700;color:#fff;}
 #hometot .suivi-repere .sortie{position:relative;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;
   text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
-/* la zone de toucher de « Se déconnecter » : 44 px de haut, surtout AU-DESSUS du mot (les compteurs) */
+/* la zone de toucher de « Se déconnecter » : 44 px de haut, surtout AU-DESSUS du mot (les compteurs, qui ne se
+   touchent pas). Ne JAMAIS mettre un bouton dans la pastille au-dessus de lui : le sous-marin y était, et le
+   viser déconnectait l'élève (Gwenael, 23/12/2026). */
 #hometot .suivi-repere .sortie::after{content:"";position:absolute;left:-8px;right:-8px;top:-22px;height:44px;}
 #hometot .suivi-repere .sortie:hover,#hometot .suivi-repere .sortie:focus-visible{color:#fff;}
 #hometot .suivi-repere .repere-lien a{color:inherit;text-underline-offset:2px;}
@@ -1045,6 +1049,7 @@ html.suivi-eleve #hometot{display:grid;grid-template-columns:repeat(4,auto);just
 #hometot .suivi-repere.detache{color:#c4bdd8;}
 #hometot .suivi-repere.detache .puce{display:none;}
 @media(max-width:620px){#hometot .suivi-repere{font-size:.8rem;}}
+@media(max-width:359px){#hometot .suivi-repere{font-size:.72rem;}}
 #lien-retour{display:none;}
 html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);
   width:44px;height:44px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:50%;
@@ -1121,10 +1126,19 @@ html.suivi-eleve #hometot > #lien-retour:not([hidden]){display:flex;position:abs
 #plonger:focus-visible .medaille,#plonger:focus-visible .plaque{outline:3px solid #fff;outline-offset:3px;}
 #plonger .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
 #plongermot{font-size:12.5px;font-weight:700;color:#ffe3a6;}
-#hometotsub{position:relative;display:flex;align-items:center;margin:-5px -8px -5px 0;padding:3px 4px 3px 10px;border:0;border-left:1.5px solid #ffc94d55;background:none;cursor:pointer;}
-#hometotsub::after{content:"";position:absolute;inset:-9px -8px;}
-#hometotsub:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px;}
-#hometotsub svg{display:block;}
+/* Gwenael (23/12/2026) : trop petit, et le viser déconnectait. Un bouton rond HORS de la pastille, à droite, comme la
+   flèche de Mon espace à gauche. Sans code, la pastille se décale d'autant pour que l'ensemble reste centré. */
+#hometot:has(#hometotsub){max-width:calc(100% - 72px);transform:translateX(-28px);}
+/* le bouton dépasse la pastille d'une seule ligne : elle se colle un peu plus bas, pour qu'il reste entier */
+html:not(.suivi-eleve) #hometot:has(#hometotsub){top:max(14px,calc(env(safe-area-inset-top) + 8px));}
+#hometotsub{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:48px;height:48px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;padding:0;border:2px solid #ffc94d;border-radius:50%;
+  background:linear-gradient(#2a9dbb,#0f4f86);box-shadow:0 6px 18px #0007;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+@media(max-width:379px){#hometotsub{width:44px;height:44px;left:calc(100% + 6px);} html.suivi-eleve #hometot > #lien-retour:not([hidden]){right:calc(100% + 6px);}
+  html.suivi-eleve #hometot:has(#hometotsub){max-width:calc(100% - 108px);}}
+#hometotsub:hover{filter:brightness(1.12);}
+#hometotsub:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+#hometotsub svg{display:block;width:36px;height:auto;}
 .voile-monde.eau{background:radial-gradient(circle,#d9f6ff 0,#2cb5c4 45%,#0f5289 100%);}
 #eaux{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#091a3d;color:#fff;}
 #eaux .fond{position:absolute;left:0;top:0;display:block;}

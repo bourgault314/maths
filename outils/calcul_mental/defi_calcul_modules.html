@@ -403,6 +403,7 @@
   <script src="./defi_calcul_fiche.js?v=20261223-23"></script>
   <script src="./defi_calcul_types.js?v=20261223-23"></script>
   <script src="./defi_calcul_animations.js?v=20261223-23"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261223-23"></script>
   <script>
     (() => {
       "use strict";
@@ -3204,6 +3205,56 @@
         const ici = rang.querySelector(".ck-onglet.ici") || rang.firstElementChild;
         if (ici) rang.scrollLeft = ici.offsetLeft - rang.offsetLeft - (rang.clientWidth - ici.offsetWidth) / 2;
       }
+      function choisirCeinture(etage) {
+        state.etage = etage;
+        state.etageVu = etage;
+        renderCarte();
+        ajusterEchelle();
+      }
+
+      // Lot « balayer les ceintures » (demande de Gwenaël, 23/12/2026) : sur
+      // la carte, un doigt qui balaie de côté passe à la ceinture voisine, en
+      // plus des onglets. Des « touch » passifs : le défilement et les
+      // touchers sur une étoile restent au navigateur. Ne comptent pas :
+      // un geste parti du bord (le « retour » du téléphone), à deux doigts,
+      // plutôt vertical, trop lent, sur le rang des ceintures (il glisse déjà).
+      const BALAYAGE = {bord: 30, course: 50, pente: 1.7, duree: 800, versLaGauche: 1};
+      let balayage = null;
+      function carteSeBalaie() {
+        const ecran = $("ecran-carte");
+        return Boolean(lignesPosees) && !ecran.hidden && $("carte-panneau").hidden && $("carte-lignes").offsetParent !== null
+          && !(window.visualViewport && window.visualViewport.scale > 1.05);
+      }
+      function debutBalayage(event) {
+        balayage = null;
+        if (event.touches.length !== 1 || !carteSeBalaie() || event.target.closest("#carte-etages")) return;
+        const {clientX: x, clientY: y} = event.touches[0];
+        if (x < BALAYAGE.bord || x > window.innerWidth - BALAYAGE.bord) return;
+        balayage = {x, y, t: event.timeStamp, haut: window.scrollY};
+      }
+      function finBalayage(event) {
+        const debut = balayage;
+        balayage = null;
+        if (!debut || event.touches.length || !carteSeBalaie()) return;
+        const doigt = event.changedTouches[0];
+        const dx = doigt.clientX - debut.x, dy = doigt.clientY - debut.y;
+        if (Math.abs(dx) < BALAYAGE.course || Math.abs(dx) < BALAYAGE.pente * Math.abs(dy)) return;
+        if (event.timeStamp - debut.t > BALAYAGE.duree || Math.abs(window.scrollY - debut.haut) > 10) return;
+        const {carte, etage} = lignesPosees;
+        const pas = dx < 0 ? BALAYAGE.versLaGauche : -BALAYAGE.versLaGauche;
+        const voisine = carte.etages[carte.etages.findIndex(e => e.etage === etage.etage) + pas];
+        if (!voisine) return;
+        choisirCeinture(voisine.etage);
+        if (window.scrollY > 0) window.scrollTo(0, 0);
+        // La nouvelle ceinture arrive dans le sens du doigt.
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        [$("carte-porteur"), $("carte-lignes")].forEach(zone => zone.animate?.(
+          [{opacity: 0, transform: `translateX(${dx < 0 ? 12 : -12}px)`}, {opacity: 1, transform: "none"}], {duration: 180, easing: "ease-out"}));
+      }
+      $("ecran-carte").addEventListener("touchstart", debutBalayage, {passive: true});
+      $("ecran-carte").addEventListener("touchend", finBalayage, {passive: true});
+      $("ecran-carte").addEventListener("touchcancel", () => { balayage = null; }, {passive: true});
+
       function renderCarte() {
         // Tant que le serveur n'a pas dit qui est l'élève, la carte attend
         // (ce qu'attendait l'accueil, avant ce lot).
@@ -3255,12 +3306,7 @@
           bouton.append(ceintureDeLEtage(e, 34), classe, mot);
           bouton.setAttribute("aria-pressed", String(ici));
           bouton.setAttribute("aria-label", `${nomCeinture(e.etage)} (${CORE.PALIERS[e.etage - 1].classes}) : ${e.ceinture ? "gagnée" : `${e.etoiles} ${motEtoiles(e.etoiles)} sur ${e.total}`}`);
-          bouton.addEventListener("click", () => {
-            state.etage = e.etage;
-            state.etageVu = e.etage;
-            renderCarte();
-            ajusterEchelle();
-          });
+          bouton.addEventListener("click", () => choisirCeinture(e.etage));
           return bouton;
         }));
         centrerCeintures();
@@ -3301,7 +3347,10 @@
           const gagnees = ligne.etoiles.filter(e => e.etat === "gagnee").length;
           const nomLigne = document.createElement("span");
           nomLigne.textContent = soude(ligne.nom);
+          // (Demande de Gwenaël, 23/12/2026 : le compte de la ligne ne se voit
+          // plus, les étoiles le montrent ; lu par les lecteurs d'écran.)
           const combien = document.createElement("small");
+          combien.className = "ck-cache";
           combien.textContent = soude(`${gagnees} sur ${ligne.etoiles.length}`);
           titre.append(nomLigne, combien);
           const cases = document.createElement("div");
@@ -9263,7 +9312,7 @@
           // 0,25 » — ni un « ; » ou un « : » en début de ligne.)
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
-          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg || AIDES.dessinerImage(enLignes.image);
+          if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
@@ -9870,6 +9919,7 @@
 
       // Lot 7-0 : les lignes d'une question « Avec le dessin » à étapes.
       function renderEtapesQuestion(question, {revelees = false} = {}) {
+        if (revelees) retirerTuiles();
         if (question.dessinEtapes.tape) { renderTapeQuestion(question, {revelees}); return; }
         if (question.dessinEtapes.enBas) { renderEnBasQuestion(question, {revelees}); return; }
         if (question.dessinEtapes.uneALaFois) { renderUneQuestion(question, {revelees}); return; }
@@ -10212,7 +10262,60 @@
         question.touches = [];
         const attend = Boolean(etape && etape.geste);
         $("question-card").classList.toggle("dc-attend-geste", attend);
+        monterTuiles(question, attend && etape.geste.tuiles ? etape : null);
         if (attend) brancherGestes();
+      }
+      // Les tuiles à toucher (24/12/2026) : elles prennent la place du pavé
+      // pendant le geste, assez grandes pour le doigt ; le pavé revient
+      // ensuite au même endroit. Rien d'autre ne bouge.
+      let tuilesMontees = null;
+      function retirerTuiles() {
+        if (!tuilesMontees) return;
+        tuilesMontees.jeu.arreter();
+        window.removeEventListener("resize", tuilesMontees.placer);
+        if (tuilesMontees.suivi) tuilesMontees.suivi.disconnect();
+        tuilesMontees.lieu.remove();
+        tuilesMontees = null;
+        $("question-card").classList.remove("dc-touche-tuiles");
+      }
+      function monterTuiles(question, etape) {
+        retirerTuiles();
+        if (!etape || typeof MATHSGO_DEFI_CALCUL_TUILES === "undefined") return;
+        const carte = $("question-card");
+        const aide = $("aide");
+        const lieu = document.createElement("div");
+        lieu.className = "dc-tuiles";
+        carte.append(lieu);
+        carte.classList.add("dc-touche-tuiles");
+        const placer = () => {
+          const zones = [$("touches"), carte.querySelector(":scope > .keypad")].map(e => e.getBoundingClientRect()).filter(r => r.height);
+          if (!zones.length) return;
+          const pave = zones[zones.length - 1];
+          const haut = Math.min(...zones.map(r => r.top));
+          const bas = Math.max(...zones.map(r => r.bottom));
+          // La carte peut être réduite (zoom) : 100 px posés disent l'échelle.
+          Object.assign(lieu.style, {left: "0px", top: "0px", width: "100px", height: "1px"});
+          const repere = lieu.getBoundingClientRect();
+          const echelle = repere.width / 100 || 1;
+          Object.assign(lieu.style, {left: `${(pave.left - repere.left) / echelle}px`, top: `${(haut - repere.top) / echelle}px`, width: `${pave.width / echelle}px`, height: `${(bas - haut) / echelle}px`});
+        };
+        const dire = (phrase, rappel) => {
+          let consigne = aide.querySelector(":scope > p.consigne");
+          if (!consigne) { consigne = document.createElement("p"); consigne.className = "consigne"; aide.prepend(consigne); }
+          AIDES.ecrireTexte(consigne, phrase);
+          consigne.classList.remove("dc-rappel");
+          if (rappel) rappelerGeste();
+        };
+        const jeu = MATHSGO_DEFI_CALCUL_TUILES.monter({lieu, termes: etape.geste.tuiles, dire, fini: () => {
+          if (etapeEnCours(question) === etape && state.serie && state.serie.questions[state.serie.index] === question && !state.waitingForContinue) avancerEtapeQuestion(question, true);
+        }});
+        // La page règle ses tailles juste après l'affichage : le dessin suit.
+        const suivi = typeof ResizeObserver === "function" ? new ResizeObserver(placer) : null;
+        if (suivi) [carte, ...[...carte.children].filter(e => e !== lieu)].forEach(e => suivi.observe(e));
+        tuilesMontees = {jeu, lieu, placer, suivi};
+        placer();
+        requestAnimationFrame(placer);
+        window.addEventListener("resize", placer);
       }
       function avecGestes(question, dessin) {
         // (Lot 9, E1-3 : les taches qu'il a touchées restent hachurées.)
@@ -10611,6 +10714,7 @@
       }
 
       function renderQuestion() {
+        retirerTuiles();
         const serie = state.serie;
         // Lot C3 : une écriture jamais montrée — d'abord son exemple résolu.
         if (!serie.points) poserExemple(serie);
@@ -11209,6 +11313,7 @@
         const serie = state.serie;
         const auTest = serie.genre === "tente" || serie.genre === "evaluation";
         state.waitingForContinue = true;
+        retirerTuiles();
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
