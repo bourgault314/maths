@@ -1725,6 +1725,16 @@
     });
     return s + bords;
   }
+  // Le trait d'une accolade sous [x1, x2] : foncé, la pointe ronde, comme
+  // `accolade` ; il se resserre quand la place manque (une demi-case, un
+  // seul chiffre) au lieu de se croiser.
+  function traitAccolade(x1, x2, y, couleur = "#143451", epaisseur = 2.5) {
+    const n = v => Number(v).toFixed(1);
+    const mx = (x1 + x2) / 2;
+    const r = Math.min(10, (x2 - x1) * 0.28);
+    const p = Math.min(8, (x2 - x1) * 0.22);
+    return `<path d="M${n(x1)} ${y} Q${n(x1)} ${y + 9} ${n(x1 + r)} ${y + 9} L${n(mx - p)} ${y + 9} Q${n(mx)} ${y + 9} ${n(mx)} ${y + 17} Q${n(mx)} ${y + 9} ${n(mx + p)} ${y + 9} L${n(x2 - r)} ${y + 9} Q${n(x2)} ${y + 9} ${n(x2)} ${y}" fill="none" stroke="${couleur}" stroke-width="${epaisseur}"/>`;
+  }
 
   // Une accolade horizontale sous [x1, x2], et son étiquette.
   // (Lot correctif 28-11, vu par Gwenaël en 6e : « 25 % de 48 = ? » sous
@@ -7907,9 +7917,8 @@
     else if (o.a > 1) {
       const yA = avecUn ? y2 + 56 : y2 + 4;
       const x2 = gauche + pris * w;
-      const mx = (gauche + x2) / 2;
       const texte = `${repete(o, `${nombre(o.a)} % de ${nombre(o.N)}`) ? "" : `${nombre(o.a)} % de ${nombre(o.N)} = `}${fini ? nombre(o.r) : "?"}`;
-      s += `<path d="M${gauche + 1} ${yA} Q${gauche + 1} ${yA + 8} ${Math.min(gauche + 8, mx)} ${yA + 8} L${mx} ${yA + 8} L${mx} ${yA + 15} M${mx} ${yA + 8} L${Math.max(x2 - 8, mx)} ${yA + 8} Q${x2 - 1} ${yA + 8} ${x2 - 1} ${yA}" fill="none" stroke="#143451" stroke-width="2.4"/>`
+      s += traitAccolade(gauche + 1, x2 - 1, yA)
         + etiquette(gauche, yA + 20, texte, !cache ? "" : fini ? "trouve" : "cherche");
       H = yA + 64;
     }
@@ -8174,11 +8183,13 @@
     // l'étiquette qui toucherait la précédente descend d'un rang.)
     let droite = -Infinity;
     accolades.forEach(({de, a, g}) => {
-      const x1 = bords[de][0] + 2;
-      const x2 = bords[a][1] - 2;
+      // (Sous un seul nombre, « 5 » : un peu plus large que lui.)
+      const bord = de === a ? -2 : 2;
+      const x1 = bords[de][0] + bord;
+      const x2 = bords[a][1] - bord;
       const mx = (x1 + x2) / 2;
       const ya = y + 8;
-      s += `<path d="M${x1.toFixed(1)} ${ya} Q${x1.toFixed(1)} ${ya + 8} ${(x1 + 9).toFixed(1)} ${ya + 8} L${(mx - 7).toFixed(1)} ${ya + 8} Q${mx.toFixed(1)} ${ya + 8} ${mx.toFixed(1)} ${ya + 15} Q${mx.toFixed(1)} ${ya + 8} ${(mx + 7).toFixed(1)} ${ya + 8} L${(x2 - 9).toFixed(1)} ${ya + 8} Q${x2.toFixed(1)} ${ya + 8} ${x2.toFixed(1)} ${ya}" fill="none" stroke="${T3D.orange}" stroke-width="2.4"/>`;
+      s += traitAccolade(x1, x2, ya, T3D.orange, 2.4);
       const etat = chaineEtat(o, g.cache);
       const combien = etat === "cherche" ? "?" : String(g.k);
       const etiquette = `${combien} facteur${g.k > 1 || etat === "cherche" ? "s" : ""} ${g.p}`;
@@ -9951,7 +9962,7 @@
     // (Le cadre du texte reste dans le dessin, même sous une demi-case au bord.)
     const {largeur: W, gauche: G} = GABARIT;
     const cx = Math.min(Math.max(mx, G + lw / 2), W - G - lw / 2);
-    return `<path d="M${x1 + 1} ${y} Q${x1 + 1} ${y + 8} ${Math.min(x1 + 8, mx)} ${y + 8} L${mx} ${y + 8} L${mx} ${y + 15} M${mx} ${y + 8} L${Math.max(x2 - 8, mx)} ${y + 8} Q${x2 - 1} ${y + 8} ${x2 - 1} ${y}" fill="none" stroke="${encre}" stroke-width="2.4"/>`
+    return traitAccolade(x1 + 1, x2 - 1, y)
       + `<rect x="${(cx - lw / 2).toFixed(1)}" y="${y + 18}" width="${lw.toFixed(1)}" height="32" rx="9" fill="${fond}" stroke="${bord}" stroke-width="${etat ? 3 : 2}"/>`
       + `<text x="${cx.toFixed(1)}" y="${y + 40}" text-anchor="middle" font-size="18" font-weight="800" fill="${couleur}">${miroir === undefined ? texte : texte.replace("?", `<tspan class="dc-miroir" data-case="${miroir}">?</tspan>`)}</text>`;
   }
@@ -10255,12 +10266,7 @@
     // qui est tapé quand c'est la question ; vert une fois trouvé.
     const accolade = (x1, x2, yA, avant, valeur, e) => {
       const mx = (x1 + x2) / 2;
-      // (Le trait des autres dessins, `accolade` : foncé, la pointe ronde ;
-      // resserré sous une demi-case.)
-      const g = x1 + 1, d = x2 - 1;
-      const r = Math.min(10, (d - g) * 0.28), p = Math.min(8, (d - g) * 0.22);
-      const n = v => v.toFixed(1);
-      let a = `<path d="M${n(g)} ${yA} Q${n(g)} ${yA + 9} ${n(g + r)} ${yA + 9} L${n(mx - p)} ${yA + 9} Q${n(mx)} ${yA + 9} ${n(mx)} ${yA + 17} Q${n(mx)} ${yA + 9} ${n(mx + p)} ${yA + 9} L${n(d - r)} ${yA + 9} Q${n(d)} ${yA + 9} ${n(d)} ${yA}" fill="none" stroke="${encre}" stroke-width="2.5"/>`;
+      let a = traitAccolade(x1 + 1, x2 - 1, yA);
       const cherche = e === 0;
       const vu = cherche ? "?" : valeur;
       // (La case d'une question garde la place d'un nombre à virgule.)
@@ -10294,11 +10300,11 @@
         const [a, b] = bornes(comptees);
         const yA = y + 18;
         const mx = (a + b) / 2;
-        s += `<path d="M${(a + 1).toFixed(1)} ${yA} Q${(a + 1).toFixed(1)} ${yA + 8} ${Math.min(a + 8, mx).toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 8} L${mx.toFixed(1)} ${yA + 14} M${mx.toFixed(1)} ${yA + 8} L${Math.max(b - 8, mx).toFixed(1)} ${yA + 8} Q${(b - 1).toFixed(1)} ${yA + 8} ${(b - 1).toFixed(1)} ${yA}" fill="none" stroke="${prisBord}" stroke-width="2.4"/>`;
+        s += traitAccolade(a + 1, b - 1, yA);
         const phrase = `${nombre(o.r)}, c’est ${casesEnMots(t / 10)}`;
         const demiLarge = phrase.length * 4.6;
         const cx = Math.min(Math.max(mx, G + demiLarge), W - G - demiLarge);
-        s += `<text x="${cx.toFixed(1)}" y="${yA + 32}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${phrase}</text>`;
+        s += `<text x="${cx.toFixed(1)}" y="${yA + 35}" text-anchor="middle" font-size="16" font-weight="800" fill="${prisBord}">${phrase}</text>`;
         // « 3 cases : □ % » : la question (ou sa réponse).
         const e = etat("fin");
         const avant = `${majusculeMot(casesEnMots(t / 10))} :`;

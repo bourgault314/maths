@@ -90,3 +90,19 @@ test("comparer deux fractions, regrouper : la ligne du calcul s'en va aussi", ()
   compter("N1-3", c => deux(c).length === 2 && deux(c)[0].split("/")[1] === deux(c)[1].split("/")[1]);
   compter("M10-1", c => /= □ × 10$/.test(c.texte.replace(/\s/g, " ")));
 });
+
+test("les accolades des barres de pourcentages sont celles des autres dessins ; aucune ne se croise", () => {
+  // (La pointe ronde : « M Q L Q Q L Q ».)
+  const traits = svg => [...svg.matchAll(/<path d="(M[\d.]+ [\d.]+ Q[^"]*)" fill="none" stroke="([^"]+)"/g)].filter(m => (m[1].match(/L/g) || []).length === 2);
+  ["P2-2", "P3-1", "P3-2", "P4-1", "P4-2", "P4-3", "M14-1"].forEach(cle => {
+    let vues = 0;
+    tirage(cle).forEach(c => ecrans(c).forEach(([, dessin]) => traits(AIDES.dessinerImage(dessin)).forEach(([, d, couleur]) => {
+      vues += 1;
+      assert.equal(d.replace(/[^A-Z]/g, ""), "MQLQQLQ", `${cle} : ${c.texte}`);
+      if (cle !== "M14-1") assert.equal(couleur, "#143451", c.texte);
+      const x = [...d.matchAll(/([\d.]+) [\d.]+/g)].map(m => Number(m[1]));
+      assert.ok(x.every((v, i) => !i || v >= x[i - 1] - 0.11), `${cle} : ${c.texte}, le trait revient en arrière`);
+    })));
+    assert.ok(vues > 0, `${cle} : une accolade`);
+  });
+});
