@@ -1203,7 +1203,7 @@ async function scenarioJArrete(navigateur, base, taille) {
   await arreter();
   await page.waitForTimeout(900);
   assert.match(await page.locator(".titre-fin").innerText(), new RegExp(`Tu t'arrêtes là\\.\\s+1\\sjuste sur\\s2 · ${total - 2}\\squestions pas faites`), `${ou} : ce qu'il a fait`);
-  assert.equal(await page.locator(".corr .err").count(), 1, `${ou} : son erreur corrigée`);
+  assert.equal(await page.locator(".corr.erreurs > *").count(), 1, `${ou} : son erreur corrigée`);
   assert.ok(!(await rates()), `${ou} : pas compté comme raté`);
   await tientEntier(page, ou);
   await capture(page, taille, "92-j-arrete");
@@ -1285,7 +1285,7 @@ async function scenarioJArreteAilleurs(navigateur, base, taille) {
   assert.match(await chip(), /^2sur/, `${ou} : l'entraînement reprend aussi la page rechargée`);
   await repondre(page, false);
   await arreter();
-  assert.equal(await page.locator(".corr .err").count(), 1, `${ou} : l'erreur est là`);
+  assert.equal(await page.locator(".corr.erreurs > *").count(), 1, `${ou} : l'erreur est là`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
 }
