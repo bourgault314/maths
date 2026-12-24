@@ -55,14 +55,14 @@ test("la géométrie présente six rubriques remplies sans Pythagore ni Thalès 
   assert.equal(notions.get("thales").parent, "triangles");
 });
 
-test("les vingt-deux ressources géométriques ont exactement une place dans les six rubriques", () => {
+test("les vingt-trois ressources géométriques ont exactement une place dans les six rubriques", () => {
   const expectedCounts = new Map([
     ["construction-geometrique", 2],
     ["angles", 3],
     ["triangles", 11],
     ["reperage", 2],
     ["mesures-geometriques", 1],
-    ["espace-constructions", 3] // + Le volume du pavé droit et du cube (26/11/2026), rangé dans Volumes
+    ["espace-constructions", 4] // + Trois pyramides, un cube (23/12/2026), + Le volume du pavé droit et du cube (26/11/2026), rangé dans Volumes
   ]);
   const placements = new Map(publishedGeometry.map((resource) => [resource.path, []]));
 
@@ -72,7 +72,7 @@ test("les vingt-deux ressources géométriques ont exactement une place dans les
     resources.forEach((resource) => placements.get(resource.path).push(rootId));
   }
 
-  assert.equal(publishedGeometry.length, 22);
+  assert.equal(publishedGeometry.length, 23);
   for (const [path, roots] of placements) {
     assert.equal(roots.length, 1, `${path} doit avoir une seule rubrique géométrique, reçu : ${roots.join(", ")}`);
   }
