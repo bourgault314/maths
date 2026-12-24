@@ -63,13 +63,14 @@ function servir() {
 // seulement depuis le lot « police » (25/11/2026) : la page apporte Nunito
 // sur tous les appareils, et la recette vérifie qu'elle s'écrit en Nunito.
 const POLICE = (process.env.DEFI_CONVERSIONS_POLICE || "").replace(/[^\w \-]/g, "");
-async function ouvrir(navigateur, base, taille, {prof = false, parcours = null} = {}) {
-  const contexte = await navigateur.newContext({viewport: {width: taille.largeur, height: taille.hauteur}});
+async function ouvrir(navigateur, base, taille, {prof = false, parcours = null, mouvement = false} = {}) {
+  // (Sans les glissades de la carte, sauf pour les essayer : l'horloge figée les arrêterait.)
+  const contexte = await navigateur.newContext({viewport: {width: taille.largeur, height: taille.hauteur}, reducedMotion: mouvement ? "no-preference" : "reduce"});
   const page = await contexte.newPage();
   const erreurs = [];
   page.on("pageerror", e => erreurs.push(String(e)));
   page.on("console", m => { if (m.type() === "error") erreurs.push(m.text()); });
-  await page.clock.setFixedTime(new Date(`${JOUR}T10:00:00`));
+  if (!mouvement) await page.clock.setFixedTime(new Date(`${JOUR}T10:00:00`));
   await page.addInitScript(([p, police]) => {
     Math.random = () => 0.5;
     if (p && !sessionStorage.getItem("pose")) { localStorage.setItem("mathsgo-defi-conversions-parcours", p); sessionStorage.setItem("pose", "1"); }
@@ -491,7 +492,7 @@ async function scenarioLendemain(navigateur, base, taille) {
   assert.equal(await page.locator(".ce-onglet.revient").count(), 1, `${ou} : un point sur l'onglet de la ceinture`);
   await capture(page, taille, "20-carte-conversions-du-jour");
   await bouton(page, "Continuer");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 1);
   const avant = await places(page);
   await tientEntier(page, `${ou}, retour 1`);
   await capture(page, taille, "21-conversions-du-jour");
@@ -722,13 +723,13 @@ async function scenarioNeuveParJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, la carte après le paquet`);
   await bouton(page, "Continuer");
   await page.waitForSelector(".bseance");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 0, `${ou} : une étoile neuve, pas les retours`);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 0, `${ou} : une étoile neuve, pas les retours`);
   // Revenu sur la carte : les retours qui attendent passent de nouveau d'abord.
   await page.reload();
   await page.waitForSelector("#cadre > *");
   assert.equal(await petit(), "D'abord : 2 étoiles à revoir", `${ou} : après une étoile neuve, les retours d'abord`);
   await bouton(page, "Continuer");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 1);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
 }
@@ -1118,6 +1119,177 @@ async function scenarioEntraine(navigateur, base, taille) {
   await contexte.close();
 }
 
+// Le haut et la carte (24/12/2026, comme Défi calcul) : la case de l'étoile
+// qui a tenu, la ligne du panneau, la classe sous les ceintures, plus de
+// compte par ligne ; balayer d'une ceinture à l'autre ; le voile sur tout.
+async function scenarioCarteBalayee(navigateur, base, taille) {
+  const ou = `${taille.nom} la carte`;
+  const auj = P.jourLocal();
+  // Une étoile montée jusqu'à la boîte `but`, par de vrais retours justes.
+  const monter = (p, code, but) => {
+    let j = P.ajouterJours(auj, -200);
+    let q = P.gagner(p, code, j, {parTente: true}).parcours;
+    while (P.etoileDe(q, code)[P.E.boite] < but) { j = P.etoileDe(q, code)[P.E.echeance]; q = P.noterRetour(q, code, "juste", j); }
+    return q;
+  };
+  const jaunes = CARTE.etoilesDuPalier(1).filter(e => !e.parCoeur).map(e => e.code).slice(0, 4);
+  const p = jaunes.reduce((q, code, i) => monter(q, code, 4 + i), P.creer());
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p, mouvement: true});
+  await page.waitForTimeout(100);
+  await page.locator(".ce-onglet").first().click();
+  await page.waitForTimeout(450);
+  const fond = code => page.locator(`.ce-case[data-code="${code}"]`).evaluate(e => getComputedStyle(e).backgroundColor);
+  assert.deepEqual([await fond(jaunes[0]), await fond(jaunes[1]), await fond(jaunes[2]), await fond(jaunes[3])],
+    ["rgb(255, 255, 255)", "rgb(255, 237, 176)", "rgb(255, 237, 176)", "rgb(255, 223, 133)"], `${ou} : la case se remplit`);
+  assert.deepEqual(await page.locator(".ce-onglet .classe").allTextContents(), ["CE1-2", "CM1", "CM2", "6e", "5e", "4e-3e"], `${ou} : la classe sous chaque ceinture`);
+  assert.equal(await page.locator(".ce-ligne small").count(), 0, `${ou} : plus de compte par ligne`);
+  await tientEntier(page, ou);
+  for (const [i, duree] of [[0, null], [1, "une semaine"], [2, "deux semaines"], [3, "un mois"]]) {
+    await page.locator(`.ce-case[data-code="${jaunes[i]}"]`).click();
+    const tenu = await page.locator("#voile .tenu").allTextContents();
+    assert.equal(tenu.length, duree ? 1 : 0, `${ou} : « Elle a tenu » en boîte ${4 + i}`);
+    if (duree) assert.ok(tenu[0].includes(`retrouvée ${duree} après`), tenu[0]);
+    const v = await page.locator("#voile").boundingBox();
+    assert.deepEqual([v.x, v.y, v.width, v.height], [0, 0, taille.largeur, taille.hauteur], `${ou} : le voile couvre toute la page`);
+    if (i === 3) await capture(page, taille, "90-etoile-tenue");
+    await page.locator(".ce-fermer").click();
+  }
+  const ceinture = async () => (await page.locator(".ce-onglet.ici .classe").textContent());
+  const z = await page.locator(".ce-lignes").boundingBox();
+  const pousser = async (de, a) => {
+    await page.mouse.move(z.x + z.width * de, z.y + 24);
+    await page.mouse.down();
+    await page.mouse.move(z.x + z.width * a, z.y + 26, {steps: 8});
+    await page.mouse.up();
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator(".ce-acote").count(), 0, `${ou} : la glissade est finie`);
+    await tientEntier(page, `${ou}, balayée`);
+  };
+  await pousser(.8, .2);
+  assert.equal(await ceinture(), "CM1", `${ou} : poussée à gauche, la ceinture suivante`);
+  await pousser(.2, .8);
+  assert.equal(await ceinture(), "CE1-2", `${ou} : poussée à droite, celle d'avant`);
+  await pousser(.02, .8);
+  assert.equal(await ceinture(), "CE1-2", `${ou} : la première résiste`);
+  assert.equal(await page.locator("#voile").isVisible(), false, `${ou} : balayer n'ouvre pas l'étoile`);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(450);
+  assert.equal(await ceinture(), "CM1", `${ou} : la flèche du clavier`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
+// « J'arrête » pendant « Je tente » (24/12/2026, comme Défi calcul).
+async function scenarioJArrete(navigateur, base, taille) {
+  const ou = `${taille.nom} j'arrête`;
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille);
+  const code = CARTE.ETOILES.find(e => e.palier === 1 && e.fauxPermis === 1 && !e.parCoeur).code;
+  const premiere = await page.locator(".ce-case.aGagner").evaluateAll(l => l.map(e => e.dataset.code));
+  assert.ok(premiere.includes(code), `${ou} : ${code} est à gagner`);
+  const tenter = async () => { await toucherEtoile(page, code); await bouton(page, "Je tente"); };
+  const rates = async () => { const p = await stocke(page); return P.etoileDe(P.normaliser(typeof p === "string" ? JSON.parse(p) : p), code)[P.E.tentes]; };
+  const arreter = () => page.locator(".bseance .jarrete").click();
+  const {questions: total, fauxPermis} = CARTE.etoile(code);
+  // Aucune réponse : la carte.
+  await tenter();
+  assert.equal(await page.locator(".bseance .rond").count(), 0, `${ou} : plus de flèche`);
+  await capture(page, taille, "91-je-tente");
+  await arreter();
+  assert.equal(await page.locator(".ce-lignes").count(), 1, `${ou} : sans réponse, la carte`);
+  // Une juste, une fausse : la correction, rien n'est compté.
+  await tenter();
+  await repondre(page);
+  await repondre(page, false);
+  await arreter();
+  await page.waitForTimeout(900);
+  assert.match(await page.locator(".titre-fin").innerText(), new RegExp(`Tu t'arrêtes là\\.\\s+1\\sjuste sur\\s2 · ${total - 2}\\squestions pas faites`), `${ou} : ce qu'il a fait`);
+  assert.equal(await page.locator(".corr.erreurs > *").count(), 1, `${ou} : son erreur corrigée`);
+  assert.ok(!(await rates()), `${ou} : pas compté comme raté`);
+  await tientEntier(page, ou);
+  await capture(page, taille, "92-j-arrete");
+  // Trop d'erreurs pour gagner : un « Je tente » raté.
+  await bouton(page, "Je retente");
+  for (let k = 0; k <= fauxPermis; k += 1) { await repondre(page, false); await page.waitForTimeout(900); }
+  await arreter();
+  assert.equal(await rates(), 1, `${ou} : trop d'erreurs, compté comme raté`);
+  // Assez de justes : l'étoile est à lui.
+  await bouton(page, "Je retente");
+  for (let k = 0; k < total - fauxPermis; k += 1) await repondre(page);
+  await arreter();
+  assert.equal(await page.locator(".titre-fin").getByText("Étoile gagnée").count(), 1, `${ou} : assez de justes, l'étoile gagnée`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
+// Le même bouton pendant les conversions du jour et « Je m'entraîne » : le
+// bilan de ce qui est fait ; les conversions du jour reprennent où elles
+// en étaient (« 2 sur 3 » après « 1 sur 3 »).
+async function scenarioJArreteAilleurs(navigateur, base, taille) {
+  const ou = `${taille.nom} j'arrête, le jour`;
+  const codes = CARTE.etoilesDuPalier(1).filter(e => !e.parCoeur).map(e => e.code).slice(0, 3);
+  const p = codes.reduce((q, c) => P.gagner(q, c, P.ajouterJours(JOUR, -1), {parTente: true}).parcours, P.creer());
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: p});
+  const chip = async () => (await page.locator(".bseance .chip").textContent()).replace(/\s/g, "");
+  const arreter = () => page.locator(".bseance .jarrete").click();
+  await page.locator("#carte-continuer").click();
+  await page.waitForTimeout(60);
+  const total = Number((await chip()).split("sur")[1]);
+  assert.equal(total, 3, `${ou} : trois étoiles reviennent`);
+  await arreter();
+  assert.equal(await page.locator(".ce-lignes").count(), 1, `${ou} : sans réponse, la carte`);
+  await page.locator("#carte-continuer").click();
+  await page.waitForTimeout(60);
+  for (let k = 0; k < 6 && (await chip()) === "1sur3"; k += 1) await repondre(page);
+  assert.equal(await chip(), "2sur3", ou);
+  await arreter();
+  assert.match(await page.locator(".titre-fin").innerText(), /Tu t'arrêtes là\.\s+1\sétoile gardée sur\s1 · 2\squestions pas faites/, `${ou} : le bilan`);
+  await tientEntier(page, ou);
+  await capture(page, taille, "93-j-arrete-le-jour");
+  await bouton(page, "Je reprends");
+  assert.equal(await chip(), "2sur3", `${ou} : reprend où il en était`);
+  // L'appli fermée au milieu, rouverte le même jour (un nouvel onglet) : le
+  // compteur continue aussi. Un autre parcours sur l'appareil : non.
+  const rouvrir = async parcoursDUnAutre => {
+    const p2 = await contexte.newPage();
+    p2.on("pageerror", e => erreurs.push(String(e)));
+    await p2.clock.setFixedTime(new Date(`${JOUR}T11:00:00`));
+    if (parcoursDUnAutre) await p2.addInitScript(([cle, v]) => localStorage.setItem(cle, v), [CLE, JSON.stringify(parcoursDUnAutre)]);
+    await p2.goto(`${base}${PAGE}`);
+    await p2.locator("#carte-continuer").click();
+    await p2.waitForTimeout(60);
+    const texte = (await p2.locator(".bseance .chip").textContent()).replace(/\s/g, "");
+    await p2.close();
+    return texte;
+  };
+  const sien = await stocke(page);
+  assert.equal(await rouvrir(null), "2sur3", `${ou} : l'appli rouverte, le compteur continue`);
+  assert.equal(await rouvrir(p), "1sur3", `${ou} : un autre élève sur l'appareil commence à 1`);
+  await page.evaluate(([cle, v]) => localStorage.setItem(cle, JSON.stringify(v)), [CLE, sien]);
+  for (let k = 0; k < 12 && !(await page.locator(".titre-fin").count()); k += 1) await repondre(page);
+  assert.equal(await page.getByText("3 étoiles gardées sur 3").count(), 1, `${ou} : le bilan de tout le paquet`);
+  await bouton(page, "La carte");
+  const parti = await page.getByText("Séance terminée").count();
+  assert.equal(parti, 0);
+  await toucherEtoile(page, codes[0]);
+  await bouton(page, "Je m'entraîne");
+  await repondre(page);
+  await arreter();
+  assert.match(await page.locator(".titre-fin").innerText(), /Tu t'arrêtes là\.\s+1\sjuste du premier coup sur\s1 · \d+\squestions pas faites/, `${ou} : l'entraînement arrêté`);
+  assert.equal(await page.getByText("Ton étoile ne change pas.").count(), 1);
+  await bouton(page, "Je reprends");
+  assert.match(await chip(), /^2sur/, `${ou} : l'entraînement reprend à la question 2`);
+  await page.reload();
+  await page.waitForSelector(".ce-case");
+  await toucherEtoile(page, codes[0]);
+  await bouton(page, "Je m'entraîne");
+  assert.match(await chip(), /^2sur/, `${ou} : l'entraînement reprend aussi la page rechargée`);
+  await repondre(page, false);
+  await arreter();
+  assert.equal(await page.locator(".corr.erreurs > *").count(), 1, `${ou} : l'erreur est là`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
@@ -1138,6 +1310,9 @@ async function scenarioEntraine(navigateur, base, taille) {
       await scenarioEntraine(navigateur, base, taille);
       await scenarioNeuveParJour(navigateur, base, taille);
       await scenarioBrevet(navigateur, base, taille);
+      await scenarioCarteBalayee(navigateur, base, taille);
+      await scenarioJArrete(navigateur, base, taille);
+      await scenarioJArreteAilleurs(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {
