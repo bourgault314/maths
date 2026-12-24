@@ -2,7 +2,7 @@
 
 Sans elles, l'écran reste blanc entre le toucher de l'icône et la première
 page. Apple veut UN PNG exact par taille d'écran ; la liste est aussi dans
-_serveur/public/index.php (LANCEMENT) : un nouveau téléphone = une ligne ici,
+_serveur/public/lib/lancement.php : un nouveau téléphone = une ligne ici,
 la même là-bas, puis `python3 _serveur/outils/images-lancement.py`.
 """
 from pathlib import Path
