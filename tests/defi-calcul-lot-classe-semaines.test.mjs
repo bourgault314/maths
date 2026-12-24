@@ -84,12 +84,14 @@ const fabrique = new Function("CALCUL_CORE", "CALCUL", `
   ${fonction("compteEtoiles")}
   ${ligne("CLASSE_SEMAINES")}
   ${ligne("RANGS_CLASSE")}
+  const aujourdhuiSuivi = () => "2026-12-23";
+  ${fonction("joursDeTravailCalcul")}
   ${fonction("lundisClasseCalcul")}
   ${fonction("nomsClasseCalcul")}
   ${fonction("ligneClasseCalcul")}
   ${fonction("lignesClasseCalcul")}
   const nomCompetenceCalcul = (module, niveau) => module + "-" + niveau;
-  return {lignesClasseCalcul, lundisClasseCalcul, CLASSE_SEMAINES,etoilesDuPlan, bloqueCalcul, pourquoiBloqueCalcul, retenirCalcul, lireFicheCalcul, periodeDeCalcul, bilanPeriodeCalcul, dureeFicheCalcul, motEtoileCalcul,
+  return {joursDeTravailCalcul, lignesClasseCalcul, lundisClasseCalcul, CLASSE_SEMAINES,etoilesDuPlan, bloqueCalcul, pourquoiBloqueCalcul, retenirCalcul, lireFicheCalcul, periodeDeCalcul, bilanPeriodeCalcul, dureeFicheCalcul, motEtoileCalcul,
     FICHE_CALCUL, regler: p => { periodeCalcul = p; }};
 `);
 const o = fabrique(CALCUL_CORE, CALCUL);
@@ -157,6 +159,19 @@ test("les colonnes : une par semaine de la période ; dans chaque case, les jour
   o.regler({sorte: "annee", depuis: ""});
   assert.deepEqual(o.lignesClasseCalcul(CLASSE, AUJ).lundis, ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"]);
   o.regler({sorte: "4", depuis: ""});
+});
+
+test("le tableau et « Notre classe, ensemble » comptent les mêmes jours que cette liste, séance finie ou pas (24/12/2026)", () => {
+  o.regler({sorte: "4", depuis: ""});
+  const c = o.lignesClasseCalcul(CLASSE, AUJ);
+  c.lignes.forEach(l => {
+    const j = o.joursDeTravailCalcul(l.eleve.lu, AUJ);
+    assert.deepEqual([j.quatreSemaines, j.semaine], [l.travail, l.jours.get("2026-12-21") || 0], l.eleve.prenom);
+  });
+  // Une étoile gagnée en touchant la carte, sans aucune séance : ce jour compte.
+  const seule = lu({etoiles: {[E1.cle]: {etat: "gagnee", entree: "2026-12-22"}}, gestes: [["2026-12-22", E1, "gagneeTente"]]});
+  assert.deepEqual(o.joursDeTravailCalcul(seule), {semaine: 1, quatreSemaines: 1});
+  assert.match(fonction("objectifCalcul"), /joursDeTravailCalcul\(lu\)\.semaine > 0/);
 });
 
 test("« Rien depuis… » : rien dans la période, ou plus rien depuis deux semaines pleines ; le lundi de « Cette semaine », personne n'est en retard", () => {

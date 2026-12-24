@@ -185,8 +185,8 @@ function phpPresent() {
     // (Lot correctif 28-11 : la classe simulée ne finit plus à la même ceinture.)
     assert.ok(lu.cases > 0 && lu.cases % 24 === 0, `une ligne d’étoiles par élève (${lu.cases})`);
     assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*une sorte à revoir[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
-    assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Séances · 4 semaines", "Dernière activité"]);
-    assert.ok(lu.resume.includes(`${TOTAL} étoiles ouvertes dans l’appli, sur les ${TOTAL} de la carte`), lu.resume);
+    assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Jours · 4 semaines", "Dernière fois"]);
+    assert.ok(!lu.resume.includes("ouvertes dans l’appli"), `tout est ouvert : rien à préciser (${lu.resume})`);
     await sansDebord(page, "l'onglet");
     await capture(page, `${format}-onglet`, {fullPage: true});
     // 2. Une case de la grille : son détail par-dessus, rien ne descend.
