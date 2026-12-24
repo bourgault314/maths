@@ -46,9 +46,10 @@ fichiers modifiés → tests → reste à vérifier.
   quand on a réussi ⌈5/8 des niveaux du monde précédent⌉ (jamais 100 %) ; condition affichée
   sur la carte du monde fermé, avec cadenas. Récompenses par niveau : les PETITS SOLEILS
   (pictogramme doré à rayons dessiné maison — jamais le caractère ★) : 1 = réussi ·
-  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = + défi de maîtrise
-  = réussir avec au plus autant de pièces que la solution de référence (annoncé après la
-  première réussite, rappelé en rejouant). Mini-légende des trois soleils sur l'écran des
+  2 = + tous les fruits (acquis d'office si le niveau n'en a pas) · 3 = + réussir avec au plus
+  autant de pièces que la solution de référence. `soleilSuivant` (engine.js) dit seulement
+  ce qui manque, à la victoire et en rejouant ; rien quand les trois sont gagnés
+  (24/12/2026 : l'expression « défi de maîtrise » a disparu de l'écran). Mini-légende des trois soleils sur l'écran des
   niveaux d'un monde. Mode classe pour le professeur : `soley.html?classe` déverrouille
   tout (badge visible). Attention : une victoire jouée en mode classe s'enregistre
   sur l'appareil comme ailleurs (constat Codex 18/12, choix à trancher par Gwenael).
@@ -2673,6 +2674,10 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
   tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
   rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
+  **24/12/2026** (Gwenael : « laisse peut-être le truc vert clignoter autour de la maison, en
+  plus, parce que c'est peut-être pas assez visible ») : le cercle vert ne s'efface plus, il
+  clignote doucement (1,6 s) tant que la case est servie, toutes les cases ensemble ; un peu
+  plus franc, comme le rouge. « Animations : non » : il reste, fixe. Toujours rien à la cérémonie.
 - **23/12/2026 — deux grimpeurs au rempart de Mafate** (clin d'œil demandé par Gwenael). Une
   fois, ils arrivent des tunnels de lave et entrent dans la case de gauche ; puis en boucle
   (48 s) ils en sortent, marchent jusqu'au pied de la falaise, la montent en relais (l'un

@@ -152,6 +152,10 @@ h2 { margin: .125rem 0 .375rem; font-size: 1.4375rem; line-height: 1.15; }
 .bseance .t b { font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .bseance .chip { justify-self: end; background: #fff; border: .09375rem solid #b9dcd8; border-radius: 62.4375rem; padding: .25rem .5625rem; font-weight: 900; font-size: .84375rem; white-space: nowrap; }
 .bseance .chip:empty { visibility: hidden; }
+/* « Je tente » : « J'arrête » à la place de la flèche (24/12/2026). */
+.bseance.avec-arret { grid-template-columns: 4.75rem minmax(0, 1fr) minmax(4.75rem, auto); }
+.bseance .jarrete { position: relative; height: 2.5rem; padding: 0 .25rem; border: .09375rem solid #c9dbe7; border-radius: 1.25rem; background: #fff; color: var(--blue); font-size: .875rem; font-weight: 850; white-space: nowrap; cursor: pointer; }
+.bseance .jarrete:focus-visible { outline: .1875rem solid #f2c94c; outline-offset: .125rem; }
 .chemin { display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
 .chemin i { font-style: normal; font-size: .78125rem; font-weight: 900; border: .125rem solid #c3d4e0; border-radius: 62.4375rem; padding: .1875rem .5625rem; color: #8ea1af; background: #fff; white-space: nowrap; }
 .chemin i.fait { background: var(--teal); border-color: var(--teal); color: #fff; }
@@ -341,13 +345,19 @@ table.gn.dec .virg { position: absolute; right: -.25rem; bottom: .125rem; font: 
 .corr { display: flex; flex-direction: column; gap: .375rem; flex: 0 0 auto; }
 .corr div { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border: .09375rem solid #f0c6c6; background: #fffafa; border-radius: .625rem; padding: .4375rem .625rem; font-size: .9375rem; font-weight: 800; }
 .corr div small { font-size: .78125rem; color: var(--red); font-weight: 800; white-space: nowrap; }
-/* (Retour de Code du 07/12, « Je m'entraîne » de « Mes premiers repères » :
-   « tu as choisi La hauteur de la poignée » tenait sur une ligne et serrait
-   la question sur 5 lignes étroites. Trop long, ce que l'élève a choisi
-   passe dessous, à droite.) */
-.corr.erreurs div { flex-wrap: wrap; row-gap: .125rem; }
-.corr.erreurs div > span { flex: 1 1 9rem; min-width: 0; }
-.corr.erreurs div small { margin-left: auto; text-align: right; }
+/* « Mes erreurs, corrigées » (24/12/2026) : la bonne réponse, celle de
+   l'élève barrée, la raison ; « Voir » ouvre la correction dessinée. */
+.corr.erreurs .err { display: flex; align-items: center; gap: .625rem; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; border: .09375rem solid #f0c6c6; background: #fffafa; border-radius: .75rem; padding: .3125rem .625rem; }
+.corr.erreurs .tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .0625rem; }
+.corr.erreurs .tx b { font-size: 1rem; font-weight: 800; line-height: 1.3; }
+.corr.erreurs .sienne { font-size: .875rem; font-weight: 700; color: var(--muted); }
+.corr.erreurs .sienne s { color: var(--red); font-weight: 800; text-decoration-thickness: .09375rem; }
+.corr.erreurs .raison { font-size: .9375rem; font-weight: 800; line-height: 1.3; }
+.corr.erreurs .voir { flex: 0 0 auto; border: .09375rem solid #cbd9e6; border-radius: 999px; background: #fff; padding: .3125rem .75rem; font-size: .875rem; font-weight: 800; color: var(--blue, #0b55b8); }
+/* « Voir » : la raison juste sous la correction (pas la place du pavé). */
+#cadre.voir-erreur .bas { height: auto; min-height: 0; flex: 0 0 auto; }
+#cadre.voir-erreur .bas .zone { height: auto; min-height: 0; }
+.calcul-voir { font-size: .9375rem; font-weight: 800; text-align: center; line-height: 1.3; }
 .corr .v { color: var(--green); }
 .listev { display: flex; flex-direction: column; gap: .25rem; flex: 0 0 auto; }
 .listev div { display: flex; align-items: center; gap: .5rem; border: .09375rem solid #dbe7ef; border-radius: .625rem; padding: .375rem .5625rem; font-weight: 800; font-size: .875rem; }
@@ -400,9 +410,9 @@ button.li2 { cursor: pointer; }
 .palier-titre { font-weight: 900; font-size: 1.0625rem; }
 
 /* le voile (Effacer mon historique) : posé par-dessus, rien ne bouge derrière */
-.voile { position: absolute; inset: 0; background: rgba(20, 52, 81, .45); display: flex; align-items: flex-end; padding: 0 .875rem .875rem; z-index: 5; border-radius: 0; }
+.voile { position: fixed; inset: 0; background: rgba(20, 52, 81, .45); display: flex; align-items: flex-end; padding: 0 .875rem .875rem; z-index: 40; border-radius: 0; }
 .voile[hidden] { display: none; }
-.voile .boite { background: #fff; border-radius: 1.25rem; padding: 1.125rem 1rem; width: 100%; box-shadow: 0 .5rem 1.875rem rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: .5rem; }
+.voile .boite { max-width: 35rem; margin: 0 auto; background: #fff; border-radius: 1.25rem; padding: 1.125rem 1rem; width: 100%; box-shadow: 0 .5rem 1.875rem rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: .5rem; }
 .voile .boite b { font-size: 1.3125rem; }
 
 /* mode professeur */
@@ -1746,7 +1756,9 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-onglet span { font-size: .6875rem; font-weight: 900; color: var(--muted); line-height: 1.1; white-space: nowrap; }
 .ce-onglet svg { display: block; width: 2.125rem; height: auto; }
 .ce-onglet.ici { border-color: var(--blue); border-width: .1875rem; background: #f1f6ff; padding: .125rem 0 .0625rem; }
-.ce-onglet.ici span { color: var(--ink); }
+.ce-onglet.ici span, .ce-onglet .classe { color: var(--ink); }
+.ce-onglet .classe { font-size: .75rem; }
+.ce-onglet .classe + span { font-weight: 800; }
 .ce-porteur { display: flex; align-items: center; gap: .625rem; }
 .ce-porteur > svg { flex: 0 0 auto; width: 3.5rem; height: auto; }
 .ce-porteur .txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
@@ -1754,12 +1766,22 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-porteur .txt span { font-size: .875rem; font-weight: 800; color: var(--muted); }
 .ce-aide { flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: .125rem solid #c9dbe7; background: #fff; color: var(--blue); font-weight: 900; font-size: 1.125rem; cursor: pointer; }
 .ce-lignes { flex: 1 1 auto; min-height: 4.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: .4375rem; margin: 0 -.25rem; padding: .125rem .25rem .25rem; }
-.ce-ligne h3 { margin: 0 0 .1875rem; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .9375rem; font-weight: 900; line-height: 1.2; }
-.ce-ligne h3 small { font-size: .75rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.ce-ligne h3 { margin: 0 0 .1875rem; font-size: .9375rem; font-weight: 900; line-height: 1.2; }
+/* Balayer les ceintures (24/12/2026) : le haut-bas reste au navigateur. */
+.ce-porteur, .ce-lignes, .ce-lignes * { touch-action: pan-y; }
+.ce-porteur, .ce-lignes { user-select: none; -webkit-user-select: none; }
+.ce-acote { position: absolute; margin: 0; pointer-events: none; }
 .ce-cases { display: flex; flex-wrap: wrap; gap: .375rem; }
 .ce-case { width: 2.875rem; height: 2.875rem; display: grid; place-items: center; padding: 0; border-radius: .75rem; cursor: pointer; background: #fff; border: .125rem solid #c9dbe7; }
 .ce-case .ce-etoile { display: block; width: 1.875rem; height: auto; }
-.ce-case.gagnee { background: #fff8e1; border-color: #e0a100; }
+/* L'étoile garde sa couleur, c'est sa case qui se remplit (24/12/2026, comme
+   Défi calcul) : gagnée, tenue une semaine, tenue un mois. La petite case du
+   panneau et de Mes boîtes a les mêmes couleurs. */
+.ce-case.gagnee, .ce-casier { background: #fff; border-color: #e6e2d6; }
+.ce-case.semaine, .ce-casier.semaine { background: #ffedb0; border-color: #ffedb0; }
+.ce-case.mois, .ce-casier.mois { background: #ffdf85; border-color: #b87f00; }
+.ce-casier { flex: 0 0 auto; width: 1.875rem; height: 1.875rem; display: grid; place-items: center; border-width: .125rem; border-style: solid; border-radius: .5rem; }
+.ce-casier.grand { width: 2.75rem; height: 2.75rem; border-radius: .75rem; }
 .ce-case.aGagner { border-color: var(--blue); }
 .ce-case.partie { border-color: #b97f00; border-style: dashed; background: #fffdf5; }
 .ce-case.fermee { background: #f3f7fa; border-style: dashed; border-color: #b9c9d6; }
@@ -1791,6 +1813,7 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .ce-fermer::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .ce-exemple { border: .125rem solid #d4e3ed; border-radius: .75rem; background: #f7fafc; padding: .5rem .625rem; text-align: center; font-weight: 900; font-size: 1.1875rem; }
 .ce-phrase { margin: 0; font-weight: 800; font-size: 1rem; color: var(--muted); line-height: 1.3; }
+.voile .ce-phrase.tenu b { font-size: 1rem; color: #147447; }
 .ce-choix { display: grid; gap: .5rem; }
 .ce-choix.n2 { grid-template-columns: 1fr 1fr; }
 .ce-choix > div { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
@@ -1857,7 +1880,7 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 .bo-tete span { font-size: .75rem; font-weight: 700; color: var(--muted); }
 .bo-corps { display: flex; flex-direction: column; gap: .25rem; }
 .bo-rang:not(.vide) .bo-corps { margin-top: .3125rem; }
-.bo-etoile { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.625rem; border: .09375rem solid #d9e7f0; border-left: .375rem solid #f9bf3b; border-radius: .5rem; background: #fffdf5; padding: .25rem .5rem; cursor: pointer; text-align: left; font: inherit; }
+.bo-etoile { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.625rem; border: .09375rem solid #d9e7f0; border-left: .375rem solid #f9bf3b; border-radius: .5rem; background: #fff; padding: .25rem .5rem; cursor: pointer; text-align: left; font: inherit; }
 .bo-etoile .tx { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex: 1 1 auto; min-width: 0; }
 .bo-etoile b { font-size: .875rem; font-weight: 800; color: var(--ink); line-height: 1.2; }
 .bo-etoile em { font-style: normal; font-size: .75rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
@@ -1891,13 +1914,20 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
 @media (min-width: 56.25rem) { .carnet-ret.ecran-defile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; } }
 
 /* Lot 5 (06/12/2026) : l'élève suivi par son professeur (venu de Mon
-   espace). Ni logo ni lien vers le site : la flèche du haut, seule à gauche,
-   mène à Mon espace (« ← Mon espace ») ; sur la carte, la ligne de suivi
+   espace). Ni logo ni lien vers le site. Depuis le 24/12/2026, le cadre est
+   en haut de l'écran, et la carte porte le titre de l'appli, la flèche vers
+   Mon espace à sa gauche (comme Défi calcul) ; dessous, la ligne de suivi
    « ● Suivi · Léa · 405 · Se déconnecter » (habillage
    defi_conversions_suivi.js), un trait fin gris dessous (modèle commun). */
-html.suivi-eleve .hautv > a:first-child { display: none; }
-.cadre > .suivi-repere { flex: 0 0 auto; margin: 0 0 .5rem; padding: 0 0 .375rem; border-bottom: 1px solid #e3ebf0; }
-.ce-attente { margin: 3rem 0; text-align: center; color: #506b7d; font-weight: 700; }
+html.suivi-eleve .hautv { display: none; }
+html.suivi-eleve .cadre { margin-top: .625rem; }
+.ec-tete { flex: 0 0 auto; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; grid-template-areas: "g t d" "l l l"; align-items: center; border-bottom: 1px solid #e3ebf0; padding-bottom: .375rem; }
+.ec-tete .rond { grid-area: g; width: 2.75rem; height: 2.75rem; border: 1px solid #d4e3ed; }
+.ec-titre { grid-area: t; min-width: 0; text-align: center; }
+.ec-titre .eyebrow { margin: 0; font-size: .72rem; line-height: 1.2; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.ec-titre .ec-nom { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
+.ec-tete .suivi-repere { grid-area: l; margin: .125rem 0 0; }
+@media (min-width: 900px) { .ec-titre .ec-nom { font-size: 1.75rem; } }
 
 /* Relie, plus d'écart entre les objets et leurs mesures (08/12/2026,
    Gwenaël au téléphone : les traits se croisaient dans une bande trop
@@ -2046,3 +2076,31 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
   /* (En séance, la carte garde son bord : son haut est vert pâle.) */
   html.dans-mon-espace .cadre:not([data-forme="seance"], [data-forme="fin"]) { border-color: transparent; border-radius: 0; }
 }
+
+/* L'écran de chargement (24/12/2026, comme Défi calcul) : le fond de l'appli
+   et son icône, scripts puis réponse du serveur. L'icône n'arrive qu'au bout
+   de 0,3 s : une ouverture rapide ne montre que le fond. */
+#ouverture { display: none; }
+html.js-attente .app, body.accueil-en-attente .app { visibility: hidden; }
+html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; opacity: 0; animation: ouverture-parait .25s ease-out .3s forwards; }
+#ouverture img { display: block; width: 8.25rem; height: 8.25rem; animation: ouverture-respire 1.8s ease-in-out .55s infinite; }
+#ouverture p { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
+@keyframes ouverture-parait { to { opacity: 1; } }
+@keyframes ouverture-respire { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #ouverture img { animation: none; } }
+@media print { #ouverture { display: none !important; } }
+
+/* « Pas encore » (24/12/2026) : la raison de l'erreur juste au-dessus de la
+   question, à la place du nom de la sorte ; l'élève recommence. */
+.etiq.pas-encore { background: #ffe6cc; color: #7a3f00; font-size: .875rem; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.raison-pas-encore { font-size: .9375rem; font-weight: 800; color: #7a3f00; text-align: center; }
+.zone > .raison-pas-encore.a-cote { position: absolute; top: .4375rem; font-size: .8125rem; line-height: 1.25rem; white-space: nowrap; }
+@media (max-width: 899px) { .zone > .raison-pas-encore.a-cote .frac { font-size: .625rem; line-height: 1; margin-block: -.25em; } .zone > .raison-pas-encore.a-cote:has(.frac) { top: .1875rem; } }
+@media (max-width: 899px) and (max-height: 600px) { .zone > .raison-pas-encore.a-cote { font-size: .75rem; } .zone > .raison-pas-encore.a-cote:has(.frac) { top: 0; } }
+@media (min-width: 900px) { .zone > .raison-pas-encore.a-cote { font-size: 1rem; top: .5rem; } }
+.sortes.dit .nom, .sortes.dit .pts { display: none; }
+.sortes .raison-pas-encore { height: 1.25rem; }
+.sortes .raison-pas-encore { flex: 1 1 auto; min-width: 0; font-size: .875rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px), (max-width: 899px) and (max-height: 600px) { .sortes .raison-pas-encore { font-size: .8125rem; } }
+@media (max-width: 899px) and (max-height: 600px) { .etiq.pas-encore { font-size: .75rem; } .sortes .raison-pas-encore { height: .875rem; line-height: .875rem; } }
+@media (min-width: 900px) { .sortes .raison-pas-encore { font-size: 1rem; } }

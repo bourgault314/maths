@@ -319,12 +319,12 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     const k = 'lagon:Zigzag dans le corail';
     const fruitManquant = etoiles(zi);
     save.fruits[k] = 1; const fruitsComplets = etoiles(zi);
-    save.pieces[k] = 3; const maitrise = etoiles(zi); /* sol de référence à 3 pièces depuis la refonte */
-    save.pieces[k] = 4; const tropDePieces = etoiles(zi);
+    save.pieces[k] = 3; const maitrise = etoiles(zi), ditFini = soleilSuivant(zi); /* sol de référence à 3 pièces depuis la refonte */
+    save.pieces[k] = 4; const tropDePieces = etoiles(zi), ditPieces = soleilSuivant(zi);
     const sansFruits = etoiles(0);
     return { seuils, parOk, avant, canneA5, canneSansDec, canneComplete,
       pitonsParEcole, foretFermee, foretParPitons, pitonsParChamp, volcanFerme, portes, ecoles,
-      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits };
+      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits, ditFini, ditPieces };
   })()`, context);
 
   /* lot pitons-2 : l'ordre des mondes devient lagon 11 · canne 9 · pitons 7 ·
@@ -353,6 +353,9 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.equal(r.fruitsComplets, 2);
   assert.equal(r.maitrise, 3);
   assert.equal(r.tropDePieces, 2);
+  /* 24/12/2026 : on dit ce qui manque, jamais « réussis » quand les trois soleils sont gagnés */
+  assert.equal(r.ditPieces, "3e soleil : 3 pièces au plus, avec ou sans le fruit.");
+  assert.equal(r.ditFini, "");
   assert.equal(r.sansFruits, 2);
   assert.match(js.engine, /save\.pieces\[lvId\(cur\)\]=Math\.min/);
   assert.match(js.ui, /classList\.contains\('locked'\)/);
@@ -727,26 +730,28 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   }
   /* le texte libre de l'atelier est échappé (un « & » ne casse plus le dessin) */
   assert.ok(vm.runInContext(`targetSVG({x:0,y:0,need:[1,2],disp:"a&b"},null,'','','lagon')`, context).includes('a&amp;b'));
-  /* case sombre / claire, cercle rouge qui reste, cercle vert passager (23/12/2026, choix de Gwenael) */
+  /* case sombre / claire, cercle rouge qui reste, cercle vert qui clignote (23 et 24/12/2026, choix de Gwenael) */
   const etats = vm.runInContext(`(() => WORLDS.map(w => { const t = {x:0, y:0, need:[1,2]}; return { id: w.id,
     sans: targetSVG(t, {st:'none'}, '', 0, w.id), refus: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id, {ok:false, age:300}),
     refusApres: targetSVG(t, {st:'wrong', got:[1,1]}, '', 0, w.id),
-    bon: targetSVG(t, {st:'ok'}, '', 0, w.id, {ok:true, age:0}), apres: targetSVG(t, {st:'ok'}, '', 0, w.id) }; }))()`, context);
+    bon: targetSVG(t, {st:'ok'}, '', 0, w.id, {ok:true, age:5000}), fete: targetSVG(t, {st:'ok'}, '', 0, w.id) }; }))()`, context);
   for (const e of etats) {
     assert.ok(e.sans.includes('class="nuit"') && !e.sans.includes('class="jour"') && !e.sans.includes('class="cercle'), `${e.id} : sans rayon, sombre et sans cercle`);
     assert.ok(!e.refus.includes('class="jour"') && e.refus.includes('class="maison non"') && e.refus.includes('class="cercle-non"')
       && e.refus.includes('animation-delay:-300ms'), `${e.id} : mauvais rayon, sombre, cercle rouge, elle fait non`);
     assert.ok(e.refusApres.includes('class="cercle-non"') && !e.refusApres.includes('maison non'), `${e.id} : le cercle rouge reste, le mouvement s'arrête`);
-    assert.ok(/class="tlit"/.test(e.bon) && e.bon.includes('class="jour"') && e.bon.includes('class="cercle-ok"'), `${e.id} : bon rayon, claire, cercle vert`);
-    assert.ok(e.apres.includes('class="jour"') && !e.apres.includes('class="cercle'), `${e.id} : le cercle vert parti, la case reste claire`);
+    assert.ok(/class="tlit"/.test(e.bon) && e.bon.includes('class="jour"') && e.bon.includes('class="cercle-ok"') && e.bon.includes('animation-delay:-5000ms'), `${e.id} : bon rayon, claire, cercle vert`);
+    assert.ok(e.fete.includes('class="jour"') && !e.fete.includes('class="cercle'), `${e.id} : à la victoire, claire et sans cercle`);
   }
   const signes = vm.runInContext(`(() => { signesVus = null; const f = {win:false, stats:[{st:'wrong',got:[1,1]},{st:'none'}]};
     const un = signesCases(f), deux = signesCases(f); signesVus.forEach(v => { v.t -= SIGNE_MS + 1; });
     const tard = signesCases(f), change = signesCases({win:false, stats:[{st:'wrong',got:[1,2]},{st:'ok'}]});
+    signesVus.forEach(v => { v.t -= SIGNE_MS + 1; });
+    const reste = signesCases({win:false, stats:[{st:'wrong',got:[1,2]},{st:'ok'}]}), deuxOk = signesCases({win:false, stats:[{st:'ok'},{st:'ok'}]});
     const gagne = signesCases({win:true, stats:[{st:'ok'},{st:'ok'}]}); signesVus = null;
-    return JSON.stringify([un, deux, tard, change, gagne].map(l => l.map(x => x && x.ok))); })()`, context);
-  assert.equal(signes, JSON.stringify([[false,null],[false,null],[null,null],[false,true],[null,null]]),
-    'le cercle vert et le « non » paraissent au changement, ne reviennent pas sans changement, jamais à la victoire');
+    return JSON.stringify([un, deux, tard, change, reste, deuxOk, gagne].map(l => l.map(x => x && x.ok)).concat(deuxOk[0].age === deuxOk[1].age)); })()`, context);
+  assert.equal(signes, JSON.stringify([[false,null],[false,null],[null,null],[false,true],[null,true],[true,true],[null,null],true]),
+    'le « non » passe, le cercle vert reste, tous battent ensemble, rien à la victoire');
   assert.equal(new Set(cases.map(c => c.f.replace(/<g class="tneed">[\s\S]*$/, ''))).size, cases.length,
     'les neuf mondes ont neuf cases différentes');
   assert.match(plateau.disp, /<text class="tneed"[^>]*>0,5<\/text>/,

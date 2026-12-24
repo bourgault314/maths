@@ -666,9 +666,9 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
   // (Lot C, 12/12/2026 : juste et faux plus clairs, la feuille seule.)
   // (14/12/2026 : le fait dessiné se réduit au petit iPhone, même sans « donc… ».)
-  assert.ok(html.includes("defi_conversions.css?v=20261224-icone"), "defi_conversions.css rechargé");
+  assert.ok(html.includes("defi_conversions.css?v=20261224-erreurs"), "defi_conversions.css rechargé");
   // (Lot F, 12/12/2026 : le moteur en version 4, son propre cachet.)
   assert.ok(html.includes("defi_conversions_parcours.js?v=20261218-codex"), "defi_conversions_parcours.js rechargé (lot F)");
   // (14/12/2026 : l'autre sens une fois dans « Les relations des bases ».)
-  assert.ok(html.includes("conversions_generateurs.js?v=20261224-icone"), "conversions_generateurs.js rechargé (sens des relations)");
+  assert.ok(html.includes("conversions_generateurs.js?v=20261224-erreurs"), "conversions_generateurs.js rechargé (sens des relations)");
 });
