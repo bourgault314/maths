@@ -2087,12 +2087,20 @@
   function imageReperes(zone, question) {
     const d = question.donnees || {};
     if (question.forme === "associer") {
-      zone.appendChild(lignes("rel petite libre", carte().typo("Je range les objets du plus petit au plus grand.\nLe plus petit a la plus petite mesure.")));
+      // (Un objet plus petit n'est pas toujours plus léger : la phrase suit la
+      // grandeur.)
+      const [ordre, premier] = {
+        masse: ["du plus léger au plus lourd", "Le plus léger"],
+        contenance: ["du plus petit récipient au plus grand", "Le plus petit"],
+        aire: ["de la plus petite surface à la plus grande", "La plus petite"],
+        volume: ["du plus petit volume au plus grand", "Le plus petit"]
+      }[question.grandeur] || ["du plus court au plus long", "Le plus court"];
+      zone.appendChild(lignes("rel petite libre", carte().typo(`Je range les objets ${ordre}.\n${premier} a la plus petite mesure.`)));
       return;
     }
     if (question.forme === "ranger") {
       zone.appendChild(lignes("rel", carte().typo(question.image.join("\n"))));
-      zone.appendChild(el("div", "note", "J'écris les aires dans la même unité."));
+      zone.appendChild(el("div", "note", "D'abord l'unité, puis le nombre."));
       return;
     }
     // « Quelle unité choisir ? » : la phrase de la correction ; les durées,

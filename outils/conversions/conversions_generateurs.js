@@ -2945,7 +2945,7 @@
     ["Une brosse à dents mesure environ", ["18", "cm"], [["18", "mm"], ["18", "m"], ["1,8", "m"]], "de long", 2],
     ["Une girafe mesure environ", ["5", "m"], [["5", "cm"], ["50", "cm"], ["50", "m"]], "de haut", 2],
     ["Une baleine à bosse mesure environ", ["14", "m"], [["14", "cm"], ["14", "km"], ["140", "m"]], "de long", 3, true],
-    ["La Réunion mesure environ", ["70", "km"], [["70", "m"], ["700", "km"], ["7", "km"]], "de long", 3, true],
+    ["Le tour de La Réunion mesure environ", ["210", "km"], [["210", "m"], ["21", "km"], ["2 100", "km"]], "", 3, true],
     ["Un cahier a une épaisseur d'environ", ["8", "mm"], [["8", "cm"], ["8", "m"], ["80", "cm"]], "", 3],
     // Masses
     ["Un chat pèse", ["4", "kg"], [["4", "g"], ["4", "t"], ["40", "kg"]], "", 1],
@@ -3122,8 +3122,8 @@
     ["Une ardoise mesure environ…", "L'ardoise", "l12", "15 cm", 2, 8, "30 cm", ["3 cm", "30 cm", "3 m"], "2 empans : environ 30 cm", 1],
     ["Un tapis de gymnastique mesure environ…", "Le tapis", "l11", "1 m", 2, 8, "2 m", ["20 cm", "2 m", "20 m"], "2 grands pas : environ 2 m", 1],
     ["Une assiette mesure environ…", "L'assiette", "l15", "10 cm", 2, 8, "20 cm", ["2 cm", "20 cm", "2 m"], "2 mains : environ 20 cm", 1],
-    ["Un voilier mesure environ…", "Le voilier", "l4", "4 m", 4, 16, "16 m", ["1,6 m", "16 m", "160 m"], "4 voitures : environ 16 m", 1],
-    ["Le bureau du maître mesure environ…", "Le bureau", "l15", "10 cm", 12, 48, "120 cm", ["12 cm", "120 cm", "12 m"], "12 mains : environ 120 cm", 2],
+    ["Un grand voilier mesure environ…", "Le voilier", "l4", "4 m", 4, 16, "16 m", ["1,6 m", "16 m", "160 m"], "4 voitures : environ 16 m", 1],
+    ["Le bureau du professeur mesure environ…", "Le bureau", "l15", "10 cm", 12, 48, "120 cm", ["12 cm", "120 cm", "12 m"], "12 mains : environ 120 cm", 2],
     ["La porte du garage mesure environ…", "La porte", "l11", "1 m", 5, 20, "5 m", ["50 cm", "5 m", "50 m"], "5 grands pas : environ 5 m", 2],
     ["Le gymnase mesure environ…", "Le gymnase", "l4", "4 m", 10, 40, "40 m", ["4 m", "40 m", "400 m"], "10 voitures : environ 40 m", 2],
     ["La plage mesure environ…", "La plage", "l14", "100 m", 3, 12, "300 m", ["30 m", "300 m", "3 km"], "3 terrains de foot : environ 300 m", 2],
@@ -3164,9 +3164,9 @@
     ["La varangue mesure 7 grands pas. La varangue mesure environ…", "l11", 7, "7 m", ["70 cm", "7 m", "70 m"], "7 × 1 m = 7 m", 1],
     ["Un bateau porte 3 petites voitures. Les voitures pèsent environ…", "m6", 3, "3 t", ["300 kg", "3 t", "30 t"], "3 × 1 t = 3 t", 1],
     ["Un saladier se remplit avec 9 verres. Le saladier contient environ…", "c5", 9, "180 cL", ["18 cL", "180 cL", "18 L"], "9 × 20 cL = 180 cL", 2],
-    ["Un train fait 25 voitures de long. Le train mesure environ…", "l4", 25, "100 m", ["10 m", "100 m", "1 km"], "25 × 4 m = 100 m", 2],
+    ["Le quai du port fait 25 voitures de long. Le quai mesure environ…", "l4", 25, "100 m", ["10 m", "100 m", "1 km"], "25 × 4 m = 100 m", 2],
     ["Une glacière se remplit avec 8 bouteilles d'eau. La glacière contient environ…", "c7", 8, "12 L", ["120 cL", "12 L", "120 L"], "8 × 1,5 L = 12 L", 2],
-    ["Un élève fait 10 tours de piste dans la semaine. L'élève court environ…", "l5", 10, "4 km", ["400 m", "4 km", "40 km"], "10 × 400 m = 4 000 m = 4 km", 3],
+    ["En une semaine, je fais 10 tours de piste. Je cours environ…", "l5", 10, "4 km", ["400 m", "4 km", "40 km"], "10 × 400 m = 4 000 m = 4 km", 3],
     ["Un colis pèse autant que 8 ramettes de papier. Le colis pèse environ…", "m9", 8, "20 kg", ["2 kg", "20 kg", "200 kg"], "8 × 2,5 kg = 20 kg", 3],
     ["Un bac se remplit avec 20 bouteilles d'eau. Le bac contient environ…", "c7", 20, "30 L", ["3 L", "30 L", "300 L"], "20 × 1,5 L = 30 L", 3]
   ];
@@ -3396,22 +3396,9 @@
   // en cm², de 20 à 90 ; en dm², de 2 à 40 ; en m², de 2 à 90 (moins de
   // 1 dm², moins de 1 m² : jamais d'ambiguïté).
   const BORNES_R8 = {"cm²": [20, 90], "dm²": [2, 40], "m²": [2, 90]};
-  // (24/12/2026 : les unités seules donnaient l'ordre. Une fois sur deux, à
-  // partir du degré 2, une aire en cm² dépasse une aire en dm² : « 350 cm² »
-  // et « 2 dm² ». Je m'appuie sur 1 dm² = 100 cm².)
-  function rangerCroiseR8(degre, rng) {
-    for (let essai = 0; essai < 60; essai += 1) {
-      const d = entre(rng, 1, 7);
-      const grand = 100 * (d + entre(rng, 0, 2)) + 50;
-      const autre = rng() < 0.5 ? [entre(rng, 2, 9), "m²"] : [5 * entre(rng, 4, 18), "cm²"];
-      const quatre = rng() < 0.5 ? [d + entre(rng, 4, 9), "dm²"] : [entre(rng, 2, 9), "m²"];
-      const liste = melanger(rng, [[d, "dm²"], [grand, "cm²"], autre, quatre]);
-      const x = finirRangerR8(degre, liste, [d, grand]);
-      if (x) return x;
-    }
-    return null;
-  }
-  function finirRangerR8(degre, liste, croise = null) {
+  // (24/12/2026 : essayé, puis retiré : « 350 cm² » contre « 2 dm² ». Il faut
+  // 1 dm² = 100 cm², que l'étoile suivante, A1, apprend.)
+  function finirRangerR8(degre, liste) {
     const val = ([n, u]) => n * {"cm²": 1, "dm²": 100, "m²": 10000}[u];
     const vals = liste.map(val);
     if (new Set(vals).size !== 4) return null;
@@ -3423,20 +3410,19 @@
     const mesures = liste.map(([n, u]) => CARTE.typo(`${n} ${u}`));
     const rangees = ordre.map(k => mesures[k]);
     const consigne = "Range ces aires de la plus petite à la plus grande.";
-    const regle = croise ? `1 dm² = 100 cm², donc ${croise[0]} dm² = ${croise[0] * 100} cm² : moins que ${croise[1]} cm².` : "D'abord l'unité : cm² < dm² < m² ; puis le nombre.";
+    const regle = "D'abord l'unité : cm² < dm² < m² ; puis le nombre.";
     return q({
       code: "R8", degre, forme: "ranger", texte: `${consigne} ${mesures.join(" ; ")}`,
       morceaux: {phrase: consigne, consigne: "Touche-les dans l'ordre : 1, 2, 3, 4."},
       mesures, ordre, reponse: ordre.join(","), reponseTexte: rangees.join(" < "), unite: null,
       resume: rangees.join(" < "), outil: "reperes-unites", grandeur: "aire", unites: ["cm²", "dm²", "m²"], reperes: [],
-      image: [CARTE.typo(croise ? "1 dm² = 100 cm²" : "cm² < dm² < m²")],
+      image: [CARTE.typo("cm² < dm² < m²")],
       correction: [rangees.join(" < "), CARTE.typo(regle)], uniteCommune: null,
       donnees: {type: "ranger-aires", mesures: liste.map(([n, u]) => [String(n), u])},
       cle: `R8:ranger:${rangees.join("<").replace(/[\s\u00a0\u202f]/g, "")}`
     });
   }
   function questionRangerR8(degre, rng) {
-    if (degre >= 2 && rng() < 0.5) return rangerCroiseR8(degre, rng);
     for (let essai = 0; essai < 60; essai += 1) {
       const us = melanger(rng, ["cm²", "dm²", "m²", choisir(rng, ["cm²", "dm²", "m²"])]);
       const liste = us.map(u => {
@@ -3583,19 +3569,19 @@
       ["Le pack d'eau : environ 9 kg.", "Le paquet de riz : 1 kg."], "masse", 2],
     ["Un sac de ciment est plus gros qu'un dictionnaire.", "Lequel est le plus lourd ?", ["le sac de ciment", "le dictionnaire"], 0,
       ["Le sac de ciment : environ 25 kg.", "Le dictionnaire : environ 2 kg."], "masse", 3],
-    ["Une bouteille de 1,5 L est plus haute qu'une brique de lait.", "Laquelle contient le plus ?", ["la bouteille", "la brique de lait"], 0,
-      ["La bouteille : 1,5 L.", "La brique de lait : 1 L."], "contenance", 2],
+    ["Une grande bouteille d'eau est plus haute qu'une brique de lait.", "Laquelle contient le plus ?", ["la bouteille", "la brique de lait"], 0,
+      ["La grande bouteille : 1,5 L.", "La brique de lait : 1 L."], "contenance", 2],
     ["Un seau est plus haut qu'une casserole.", "Lequel contient le plus ?", ["le seau", "la casserole"], 0,
       ["Le seau : environ 10 L.", "La casserole : environ 2 L."], "contenance", 2],
-    ["Une bouteille d'eau de 1,5 L est plus haute qu'une canette.", "Laquelle contient le plus ?", ["la bouteille d'eau", "la canette"], 0,
-      ["La bouteille d'eau : 1,5 L.", "La canette : 33 cL."], "contenance", 3]
+    ["Une carafe est plus haute qu'un verre.", "Lequel contient le plus ?", ["la carafe", "le verre"], 0,
+      ["La carafe : environ 1 L.", "Le verre : environ 20 cL."], "contenance", 3]
   ];
   const PIEGE_RAISON = {masse: "Plus gros ne veut pas dire plus lourd.", contenance: "Plus haut ne veut pas dire contenir plus."};
   // (Lot B3-1c : le pourquoi sur une ligne ; la règle reste dans l'outil.)
   const PIEGE_POURQUOI = {masse: "Plus gros, mais plus léger.", contenance: "Plus haut, mais plus étroit."};
   // (Quand le plus gros est bien le plus lourd ; l'outil ne penche d'aucun
   // côté.)
-  const PIEGE_POURQUOI_0 = {masse: "Celui-ci est plus léger.", contenance: "Celui-ci contient moins."};
+  const PIEGE_POURQUOI_0 = {masse: "Plus petit, et plus léger.", contenance: "Plus bas, et contient moins."};
   const PIEGE_OUTIL = {masse: "Je cherche la masse de chacun, pas sa taille.", contenance: "Je cherche la contenance, pas la hauteur."};
   function questionPiegeR9(degre, rng, i) {
     const [phrase, question, objets, b, lignesC, g] = PIEGES_R9[i];
@@ -3700,8 +3686,10 @@
     return {grandeur: grandeurDe(g), marque: [g, p], note};
   }
   // (24/12/2026 : l'image, une aide de moins que l'outil : le geste à faire
-  // pour CETTE question, sans le nombre de pas.)
+  // pour CETTE question, sans le nombre de pas ; deux unités voisines : rien
+  // à compter, la règle de l'échelle.)
   function noteEchelle(g, p) {
+    if (exposant(g) - exposant(p) === 1) return null;
     return `10 fois à chaque pas : je compte les pas de ${g} à ${p}.`;
   }
   // Une relation posée au pavé (« 1 hm = … m ») ou en phrase (« 1 hectomètre,
@@ -3858,9 +3846,8 @@
         morceaux: {phrase: consigne}, objets: gauches.map(t => ({texte: t})), mesures, bonnes,
         reponse: bonnes.join(","), reponseTexte: lignes.join(" ; "), resume: lignes.join(" ; "),
         relation: lignes.join(" ; "), outil: null, outilSansRelation: true, relationCle: "relier",
-        // (24/12/2026 : une seule échelle, celle de la première relation ;
-        // les trois ensemble ne se lisaient pas au téléphone.)
-        echelle: {grandeur: grandeurDe(trois[0][0]), marque: [trois[0][0]], note: `Je commence par 1 ${trois[0][0]}. 10 fois à chaque pas.`},
+        // (L'échelle sans unité marquée : trois relations en marqueraient six.)
+        echelle: grandeur ? {grandeur, marque: []} : {grandeurs: [...grandeurs], marque: []},
         image: grandeur ? lignesEchelle(grandeur) : [REGLE_ECHELLE],
         correction: lignes, grandeur,
         donnees: {type: "associer-rel", paires: trois.map(x => x.slice()), mesures: mesures.slice()},
@@ -6633,10 +6620,11 @@
   }
   // (24/12/2026, S002 : « le périmètre d'un polygone » et le problème
   // inverse, le périmètre donné et un côté à trouver : il n'y avait que des
-  // rectangles.) Un triangle ou un quadrilatère, un ou deux côtés en mètres.
+  // rectangles.) Un triangle ou un quadrilatère, un côté en mètres
+  // (quatre côtés : des dizaines de cm).
   function polygoneQ2(degre, rng, n) {
     const vers = degre >= 3 ? "m" : "cm";
-    const cotes = Array.from({length: n}, (_, i) => tireQ2(rng, i === 0 || (n === 4 && i === 2) ? ["m", 1, 1.6, 0.1] : ["cm", 65, 95, 5]));
+    const cotes = Array.from({length: n}, (_, i) => tireQ2(rng, i === 0 ? ["m", 1, 1.6, 0.1] : n === 3 ? ["cm", 65, 95, 5] : ["cm", 60, 90, 10]));
     const cm = cotes.map(([m, u]) => Number(convertir(m, u, "cm")));
     // (Un triangle qui se dessine : chaque côté bien plus court que les deux autres.)
     if (n === 3 && cm.some((c, i) => c > (cm[(i + 1) % 3] + cm[(i + 2) % 3]) * 0.92)) return null;
@@ -6651,26 +6639,16 @@
       correction: r => [convs.join(" ; "), `${v.join(" + ")} = ${r}`]};
   }
   function coteQ2(degre, rng) {
-    const rect = rng() < 0.5;
-    const [P, uP] = tireQ2(rng, rect ? ["m", 1, 3, 0.5] : ["m", 1.8, 2.8, 0.1]);
+    // (Des dizaines de cm. La largeur d'un rectangle, essayée le 24/12, est
+    // retirée : convertir, doubler, enlever et partager, trop pour un CM1.)
+    const [P, uP] = tireQ2(rng, ["m", 1.8, 2.6, 0.1]);
     const Pc = convertir(P, uP, "cm");
     const vers = "cm";
-    if (rect) {
-      const [L, uL] = tireQ2(rng, ["cm", 30, 95, 5]);
-      const reste = Pc - 2n * L;
-      if (reste < 20n * MILLE || reste >= 2n * L) return null;
-      return {sorte: "perimetre", sens: "largeur", modele: "largeur", degre, enonce: `Ce rectangle a un périmètre de ${mes(P, uP)}. Quelle est sa largeur ?`, avant: "", vers, trouve: "",
-        termes: [[P, uP, 1], [L, uL, -2]], n: 2, figure: {type: "rectangle", longueur: mes(L, uL), largeur: "?"},
-        note: "Deux longueurs et deux largeurs font le tour.",
-        schema: () => ({tout: ecritQ2(P, uP, vers), parts: [mes(L, uL), "?", mes(L, uL), "?"], poids: [3, 2, 3, 2]}),
-        image: [ecritQ2(P, uP, vers), "J'enlève les deux longueurs, puis je partage en 2."],
-        correction: r => [ecritQ2(P, uP, vers), `${mes(Pc, vers)} − 2 × ${mes(L, uL)} = ${mes(reste, vers)}`, `${mes(reste, vers)} ÷ 2 = ${r}`]};
-    }
-    const [A, uA] = tireQ2(rng, ["cm", 60, 95, 5]);
-    const [B, uB] = tireQ2(rng, ["cm", 60, 95, 5]);
+    const [A, uA] = tireQ2(rng, ["cm", 60, 90, 10]);
+    const [B, uB] = tireQ2(rng, ["cm", 60, 90, 10]);
     const C = Pc - A - B;
     if (A === B || C < 40n * MILLE || C * 100n > (A + B) * 92n) return null;
-    return {sorte: "perimetre", sens: "cote", modele: "cote", degre, enonce: `Ce triangle a un périmètre de ${mes(P, uP)}. Combien mesure le 3e côté ?`, avant: "", vers, trouve: "",
+    return {sorte: "perimetre", sens: "cote", modele: "cote", degre, enonce: `Ce triangle a un périmètre de ${mes(P, uP)}. Combien mesure le troisième côté ?`, avant: "", vers, trouve: "",
       termes: [[P, uP, 1], [A, uA, -1], [B, uB, -1]], figure: {type: "polygone", cotes: ["?", mes(A, uA), mes(B, uB)]},
       note: "Les trois côtés font le tour.",
       schema: () => ({tout: ecritQ2(P, uP, vers), parts: [mes(A, uA), mes(B, uB), `?${NB}${vers}`], poids: [Number(A), Number(B), Number(C)]}),
@@ -6801,10 +6779,6 @@
     if (termes.some(([, u]) => u !== d.vers) && (lu === brutSomme / n || lu * n === brutSomme)) return {erreur: 5, retour: `J'écris d'abord tout en ${d.vers}.`};
     const s = d.sorte;
     if (s === "perimetre" && !d.sens && lu === somme(() => 1)) return {erreur: 10, retour: "Le tour a quatre côtés."};
-    if (d.sens === "largeur") {
-      if (lu === rep * 2n) return {erreur: 10, retour: "Il y a deux largeurs."};
-      if (lu === somme(k => (k < 0 ? -1 : k)) || lu * 2n === somme(k => (k < 0 ? -1 : k))) return {erreur: 10, retour: "Il y a deux longueurs."};
-    }
     if (d.sens === "cote" && lu === -somme(k => (k < 0 ? k : 0))) return {erreur: 10, retour: "J'enlève cela du périmètre."};
     if (s === "izmir" && lu === somme(() => 1)) return {erreur: 10, retour: "Je compte chaque objet."};
     if (s === "balance") {
@@ -9093,10 +9067,7 @@
       [["Distance", "Essence"], ["100 km", "340 km"], ["6,5 L", null]]],
     ["robinet", "Un robinet donne 9 L par minute.", "Quel calcul pour 2 h 15 min, en litres ?",
       "9 × 135", "9 × 2,15", "2 h 15 min, c'est 135 min.", "135 ÷ 9", "Le nombre doit grandir.",
-      [["Durée", "Volume"], ["1 min", "135 min"], ["9 L", null]]],
-    ["train", "Un train roule à 240 km/h.", "Quel calcul pour 25 min, en km ?",
-      "240 ÷ 60 × 25", "240 × 25", "25 min, ce n'est pas 25 h.", "240 ÷ 25", "D'abord en 1 min : ÷ 60.",
-      [["Durée", "Distance"], ["60 min", "25 min"], ["240 km", null]]]
+      [["Durée", "Volume"], ["1 min", "135 min"], ["9 L", null]]]
   ];
   // (Une ligne de calcul ne se coupe pas : « 112 ÷ 4 ».)
   const tyQ9 = s => remplirQ9(s, {a: "", b: ""}).replace(/ ([×÷]) /g, `${NB}$1${NB}`).replace(/(\d) h (?=\d)/, `$1${NB}h${NB}`);
@@ -9135,7 +9106,7 @@
       ["cafes", "Le café moulu", ["3", "€"], ["250", "g"], "Le café en grains", ["12", "€"], ["1", "kg"]],
       ["jus", "Le jus d'ananas", ["2", "€"], ["50", "cL"], "Le jus d'orange", ["3", "€"], ["1", "L"]],
       ["sirops", "Le sirop de menthe", ["1,5", "€"], ["25", "cL"], "Le sirop de citron", ["7", "€"], ["1", "L"]],
-      ["savons", "Le savon bleu", ["2", "€"], ["50", "cL"], "Le savon vert", ["4", "€"], ["1", "L"]],
+      ["lessives", "La lessive bleue", ["2", "€"], ["50", "cL"], "La lessive verte", ["4", "€"], ["1", "L"]],
       ["rubans", "Le ruban rouge", ["1", "€"], ["20", "cm"], "Le ruban bleu", ["4", "€"], ["1", "m"]],
       ["cordes", "La corde fine", ["1", "€"], ["50", "cm"], "La corde épaisse", ["3", "€"], ["1", "m"]],
       ["tissus", "Le tissu uni", ["3", "€"], ["25", "cm"], "Le tissu fleuri", ["12", "€"], ["1", "m"]],
@@ -9146,9 +9117,9 @@
       ["laits", "Le lait de coco", ["1", "€"], ["25", "cL"], "Le lait d'amande", ["3", "€"], ["1", "L"]],
       ["huiles", "L'huile de tournesol", ["2", "€"], ["50", "cL"], "L'huile de colza", ["5", "€"], ["1", "L"]],
       ["colles", "La colle blanche", ["3", "€"], ["20", "cL"], "La colle bleue", ["12", "€"], ["1", "L"]],
-      ["fils", "Le fil rouge", ["1", "€"], ["25", "cm"], "Le fil vert", ["4", "€"], ["1", "m"]],
+      ["galons", "Le galon rouge", ["1", "€"], ["25", "cm"], "Le galon vert", ["4", "€"], ["1", "m"]],
       ["chaines", "La chaîne dorée", ["4", "€"], ["50", "cm"], "La chaîne argentée", ["9", "€"], ["1", "m"]],
-      ["bois", "La baguette ronde", ["2", "€"], ["20", "cm"], "La baguette plate", ["8", "€"], ["1", "m"]]
+      ["cuirs", "Le cordon de cuir", ["2", "€"], ["20", "cm"], "Le cordon de soie", ["8", "€"], ["1", "m"]]
     ]
   };
   // Une mesure dans l'unité de base de sa grandeur (en millièmes).
@@ -9313,11 +9284,11 @@
         [[3, "1,5", 1], [4, 2, 5], [5, 2, 3], [6, 3, 2], [2, "1,2", 5]], ([a, b, c]) => ({taux: [[b, "m"], [a, "colliers"]], x: [c, "colliers"], cherche: "cm", noms: ["Colliers", "Fil"]})]
     ],
     "k-budget": [
-      ["k-fruits", ([a, b], P) => `Les mangues coûtent ${eB(a)} € le kilo. ${P} a ${eB(b)} €. Combien de grammes ?`, "", "g", [[4, 3], [5, 2], [6, 3], [4, 1], [5, 4]],
+      ["k-fruits", ([a, b], P) => `Les mangues coûtent ${eB(a)} € le kilo. ${P} en achète pour ${eB(b)} €. Combien de grammes ?`, "", "g", [[4, 3], [5, 2], [6, 3], [4, 1], [5, 4]],
         ([a, b]) => ({taux: [[1, "kg"], [a, "€"]], x: [b, "€"], cherche: "g"})],
-      ["k-tissu", ([a, b], P) => `Le tissu coûte ${eB(a)} € le mètre. ${P} a ${eB(b)} €. Combien de centimètres ?`, "", "cm", [[8, 6], [10, 7], [12, 6], [5, 3]],
+      ["k-tissu", ([a, b], P) => `Le tissu coûte ${eB(a)} € le mètre. ${P} en achète pour ${eB(b)} €. Combien de centimètres ?`, "", "cm", [[8, 6], [10, 7], [12, 6], [5, 3]],
         ([a, b]) => ({taux: [[1, "m"], [a, "€"]], x: [b, "€"], cherche: "cm", noms: ["Prix", "Tissu"]})],
-      ["k-sirop", ([a, b], P) => `Le sirop coûte ${eB(a)} € le litre. ${P} a ${eB(b)} €. Combien de centilitres ?`, "", "cL", [[4, 3], [5, 2], [8, 2], [10, 4]],
+      ["k-sirop", ([a, b], P) => `Le sirop coûte ${eB(a)} € le litre. ${P} en achète pour ${eB(b)} €. Combien de centilitres ?`, "", "cL", [[4, 3], [5, 2], [8, 2], [10, 4]],
         ([a, b]) => ({taux: [[1, "L"], [a, "€"]], x: [b, "€"], cherche: "cL"})]
     ],
     "b-fuite": [
@@ -14882,7 +14853,7 @@
     ["cuvette", "Un bac à fleurs", [["70", "cm"], ["20", "cm"], ["20", "cm"]], "dm", "L", 1],
     ["cuve2", "Une cuve", [["1,5", "m"], ["80", "cm"], ["1", "m"]], "dm", "L", 2],
     ["silo", "Un bac à compost", [["1", "m"], ["1", "m"], ["70", "cm"]], "m", "m³", 2],
-    ["tiroir", "Un tiroir", [["50", "cm"], ["30", "cm"], ["12", "cm"]], "cm", "L", 3],
+    ["glaciere", "Une glacière", [["50", "cm"], ["30", "cm"], ["20", "cm"]], "cm", "L", 3],
     ["piscine4", "Une piscine", [["8", "m"], ["4", "m"], ["150", "cm"]], "m", "m³", 3]
   ];
   const VOL_B52 = {cm: "cm³", dm: "dm³", m: "m³"};
@@ -14972,7 +14943,7 @@
     ["Un abreuvoir plein d'eau", [["1", "m"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
     ["Un bassin plein d'eau", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "t", 3],
     ["Une jardinière pleine d'eau", [["60", "cm"], ["20", "cm"], ["20", "cm"]], "dm", "kg", 2],
-    ["Une caisse pleine d'eau", [["50", "cm"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
+    ["Une auge pleine d'eau", [["50", "cm"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
     ["Une citerne pleine d'eau", [["2", "m"], ["1", "m"], ["80", "cm"]], "m", "t", 3],
     ["Une piscine pleine d'eau", [["5", "m"], ["4", "m"], ["120", "cm"]], "m", "t", 3]
   ];
