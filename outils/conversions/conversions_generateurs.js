@@ -16599,8 +16599,11 @@
     // (« 3,25 m = 3 m + 0,25 m » ; ou, de m³ à cL, les deux relations.)
     if (q.forme === "deux-cases" || !memes) egalites.forEach(t => { if (!lignes.includes(t) && /^(1\D|\d+,|\d+\D)/.test(t) && !t.startsWith("donc") && !/^1[ \u00a0\u202f]000/.test(t)) lignes.push(t); });
     if (calcul) lignes.push(`${mesure} = ${calcul}${NB}${vers}`);
+    // (Rien de plus que la relation, « 735 cL = 7 L + 3 dL + … mL » : le
+    // tableau reste avec elle, comme avant.)
     const seule = !q.plus && !q.puis && q.forme !== "deux-cases" && !q.choix && !Array.isArray(q.reponse);
     const trou = seule && q.reponseTexte && String(q.reponseTexte).endsWith(`${NB}${vers}`) && !SANS_DONC.has(sorte(q).id) ? {avant: `${mesure} =`, apres: vers} : null;
+    if (lignes.length === 1 && !trou && !q.plus && !q.puis) return null;
     return {lignes, trou, note: q.plus ? `Puis j'ajoute ${q.plus}.` : q.puis || null, calcul};
   }
   // « Je ne sais pas », sans aide : l'étape qui bloque, la relation, « 1 L =
