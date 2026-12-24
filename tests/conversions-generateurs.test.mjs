@@ -3456,7 +3456,7 @@ test("lot B5-2 : V4, Q7, Q8, Q11 — recalculés à part, l'outil sans la répon
   assert.ok(G.verifier(a, a.donnees.valeur).retour, "le nombre recopié");
   // On te montre et À retenir montrent ce que Je valide demande (prise de recul du 22/11).
   const montre = c => sp(JSON.stringify(CARTE.etape(c)));
-  ["1 L = 1 dm³", "1 mL = 1 cm³", "1 m³ = 1 000 L", "tableau", "trois cases", "× 1 000", "mL"].forEach(t => assert.ok(montre("V4").includes(t), `V4 montre ${t}`));
+  ["1 L = 1 dm³", "1 mL = 1 cm³", "1 m³ = 1 000 L", "Tableau : trois cases par unité", "× 1 000", "mL"].forEach(t => assert.ok(montre("V4").includes(t), `V4 montre ${t}`));
   ["base × hauteur", "÷ 2", "découpe", "1 ha", "carré"].forEach(t => assert.ok(montre("Q7").includes(t), `Q7 montre ${t}`));
   ["longueur × largeur × hauteur", "1 m³ = 1 000 L", "seaux", "1 kg", "1 t"].forEach(t => assert.ok(montre("Q8").includes(t), `Q8 montre ${t}`));
   ["1 cm représente", "÷", "1/200", "carreaux"].forEach(t => assert.ok(montre("Q11").includes(t), `Q11 montre ${t}`));

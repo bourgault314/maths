@@ -16527,7 +16527,17 @@
     ids.forEach(id => {
       if (par[id].length) return;
       const x = chercherSorte(etoile.etape, id, graine, vues);
-      if (x) par[id].push(x);
+      if (x) { vues.add(baseDe(x)); par[id].push(x); }
+    });
+    // (24/12/2026 : le cas rare d'une autre étape, « A1.grand » dans A2 :
+    // deux questions de « Je tente », jamais essayées dans « À toi ».)
+    etoile.rares.filter(r => r.includes(".")).forEach(r => {
+      const [autre, id] = r.split(".");
+      const x = chercherSorte(autre, id, graine, vues);
+      if (!x) return;
+      vues.add(baseDe(x));
+      ids.push(r);
+      par[r] = [x];
     });
     const pleines = ids.filter(id => par[id].length);
     pleines.forEach(id => { par[id].forEach((x, i) => { x.place0 = i; }); par[id].sort((a, b) => a.degre - b.degre || a.place0 - b.place0); });
@@ -16554,7 +16564,7 @@
     ids.forEach(id => { parCas[id] = new Map(); });
     for (let k = 1; k <= TENTES_LECON; k += 1) {
       tente(etoile.code, {graine: (graine ^ Math.imul(k, 0x9e3779b1)) >>> 0}).forEach(x => {
-        const id = sorte(x).id;
+        const id = x.code === etoile.etape ? sorte(x).id : `${x.code}.${sorte(x).id}`;
         if (!parCas[id]) return;
         const cas = casDe(x);
         const c = parCas[id].get(cas) || {fois: 0, questions: []};

@@ -16,8 +16,10 @@ const C = require("../outils/conversions/conversions_carte.js");
 const G = require("../outils/conversions/conversions_generateurs.js");
 const P = require("../outils/conversions/defi_conversions_parcours.js");
 
-const sortesApprises = e => [...new Set([...e.sortes.flat(), ...e.rares.filter(r => !r.includes(".")), ...e.hors])]
-  .filter(id => G.sortes(e.etape, {toutes: true}).some(s => s.id === id && (!s.fait || !e.parCoeur)));
+// (24/12/2026 : le cas rare d'une autre étape, « A1.grand » dans A2, a sa
+// place dans la leçon : il tombe à « Je tente ».)
+const sortesApprises = e => [...new Set([...e.sortes.flat(), ...e.rares, ...e.hors])]
+  .filter(id => id.includes(".") || G.sortes(e.etape, {toutes: true}).some(s => s.id === id && (!s.fait || !e.parCoeur)));
 // Un élève qui répond tout juste : la suite des questions posées.
 function toutJuste(sortes) {
   const reponses = [];
@@ -38,8 +40,11 @@ test("la leçon de chaque étoile : toutes ses sortes, trois questions au moins 
       assert.deepEqual(l.sortes.slice().sort(), sortesApprises(e).sort(), `${e.code} : toutes les sortes de l'étoile`);
       l.sortes.forEach(id => {
         const q = l.questions.filter(x => x.sorteLecon === id);
-        assert.ok(q.length >= 3, `${e.code}, ${id} : ${q.length} questions`);
-        assert.ok(q.every(x => G.sorte(x).id === id), `${e.code}, ${id} : la bonne sorte`);
+        // (Une question de cours n'a parfois que deux formes : « Un carré de
+        // 1 km de côté a une aire de… », ou 1 mm.)
+        const cours = G.sortes(e.etape, {toutes: true}).some(x => x.id === id && x.fait);
+        assert.ok(q.length >= (cours ? 2 : 3), `${e.code}, ${id} : ${q.length} questions`);
+        assert.ok(q.every(x => G.sorte(x).id === id.split(".").pop()), `${e.code}, ${id} : la bonne sorte`);
         assert.equal(new Set(q.map(x => x.cleBase || x.cle)).size, q.length, `${e.code}, ${id} : pas de doublon`);
       });
       assert.ok(l.questions.every(x => x.etoile === e.code), `${e.code} : les questions portent l'étoile`);
@@ -121,7 +126,7 @@ test("les étoiles coupées ont leur leçon", () => {
   coupees.forEach(e => {
     e.montre.forEach(k => assert.ok(C.etape(e.etape).apprends[k], `${e.code} : le temps ${k + 1} existe`));
     // Une sorte que les temps gardés ne montrent pas a son exemple déjà fait.
-    sortesApprises(e).forEach(id => assert.ok(G.exemple(e.etape, id, {graine: 5}), `${e.code}, ${id} : un exemple`));
+    sortesApprises(e).filter(id => !id.includes(".")).forEach(id => assert.ok(G.exemple(e.etape, id, {graine: 5}), `${e.code}, ${id} : un exemple`));
   });
   assert.ok(C.etoile("C9b").retenir.includes("2,007"));
   assert.ok(C.etoile("Q9b").retenir.includes("pouce"));
