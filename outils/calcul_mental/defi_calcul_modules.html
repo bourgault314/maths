@@ -2878,7 +2878,8 @@
         if (surEntreeInterne() || ecranCourant === ACCUEIL) return;
         // « C'est toujours toi ? » ouvert : on y reste, rien ne part.
         if (gardeVisible || sortieAttente) { suivreHistorique(ecranCourant); return; }
-        if (ecranCourant === "play" || ecranCourant === "result") quitterSerie();
+        if (ecranCourant === "play" && !state.running && japEcran && japEcran.revenir) japEcran.revenir();
+        else if (ecranCourant === "play" || ecranCourant === "result") quitterSerie();
         else versAccueil();
       }
 
@@ -6373,6 +6374,20 @@
             corps.push(rangee);
           }
         }
+        // Le cours, à portée de main : avant de commencer, pour réviser, et
+        // surtout l'étoile gagnée, qui n'a plus « J'apprends ».
+        if (MODE_PROF || e.etat === "gagnee" || (e.etat !== "fermee" && (!s.obligatoire || dansEvaluation))) corps.push(lienRetenir(id, n, () => {
+          const {depuis: laCase, liste} = state.panneau;
+          const etage = state.etageVu, haut = window.scrollY;
+          fermerPanneau(false);
+          return () => {
+            ouvrirCarte(etage);
+            window.scrollTo({top: haut, behavior: "auto"});
+            ouvrirPanneau(id, n, laCase && document.querySelector(`#carte-lignes [data-cle="${cleDe(id, n)}"]`));
+            if (liste) state.panneau.liste = true;
+            $("panneau-corps").querySelector(".lien-retenir")?.focus({preventScroll: true});
+          };
+        }));
         // Le mode d'essai : gagner l'étoile sans jouer (pour voir ses
         // retours les jours suivants).
         if (essaiActif && e.etat !== "gagnee" && e.etat !== "fermee") {
@@ -6685,6 +6700,7 @@
           ouvrirTypes(serie.module, serie.niveau);
           return;
         }
+        if (japEcran && japEcran.revenir) { japEcran.revenir(); return; }
         if (japEcran && japEcran.nom !== "liste") { ouvrirTypes(japEcran.module, japEcran.niveau); return; }
         if (!serie || serie.genre !== "tente" || !serie.reponses.length) { quitterSerie(); return; }
         serie.arretee = serie.reponses.length < serie.questions.length;
@@ -8619,7 +8635,11 @@
         $("jap").className = `jap jap-${ecran.nom}`;
         $("jap").replaceChildren(contenu, bas);
         $("bouton-lecon").hidden = !livre;
-        $("bouton-lecon").setAttribute("aria-label", "Le cours");
+        $("bouton-lecon").setAttribute("aria-label", ecran.nom === "liste" ? "À retenir" : "Le cours");
+        // (Sur la liste, le livre dit son nom ; ailleurs, les onglets ont
+        // besoin de la place.)
+        $("bouton-lecon").querySelector(".game-menu-label").textContent = "À\u00a0retenir";
+        $("play").classList.toggle("livre-nomme", livre && ecran.nom === "liste");
         // Après un « Je tente » arrêté : sa mise en page (la rangée du haut
         // sans hauteur, « J'arrête » écrit) ne reste pas sur cet écran, le
         // titre y passait sur le calcul.
@@ -8833,9 +8853,9 @@
 
       // Le cours : la carte « À retenir », à tout moment (le livre), et à la
       // fin quand tous les types ont leur ✓.
-      function ouvrirCours({fin = false, module = null, niveau = null, finDeSeance = null} = {}) {
-        if (japEcran && japEcran.nom === "cours" && !fin) return;
-        const enCours = state.serie && state.serie.points ? state.serie : null;
+      function ouvrirCours({fin = false, module = null, niveau = null, finDeSeance = null, revenir = null} = {}) {
+        if (japEcran && japEcran.nom === "cours" && !fin && !revenir) return;
+        const enCours = !revenir && state.serie && state.serie.points ? state.serie : null;
         const id = module || (enCours || japEcran).module, n = niveau || (enCours || japEcran).niveau;
         const avant = $("jap").contains(document.activeElement) || !enCours;
         const lecture = {eleve: changementsDEleve, epoque: epoqueDuParcours()};
@@ -8851,7 +8871,8 @@
             japEcran = null; state.serie = enCours; state.running = true; show("play"); reposerQuestion(enCours);
           }
           : () => ouvrirTypes(id, n);
-        const boutons = finDeSeance ? [japBouton("Continuer", "primary", finDeSeance)] : fin
+        const revient = revenir ? siLeMeme(() => { japEcran = null; revenir(); }) : null;
+        const boutons = revient ? [japBouton("Revenir", "primary", revient)] : finDeSeance ? [japBouton("Continuer", "primary", finDeSeance)] : fin
           ? [japBouton("La liste", "secondary", siLeMeme(() => ouvrirTypes(id, n))), japBouton("Je tente", "primary", siLeMeme(() => lancerTentative(id, n)))]
           : [japBouton(avant ? "La liste" : "Revenir au calcul", "primary", siLeMeme(retour))];
         // (Le calcul en attente d'une réponse reste le même au retour.)
@@ -8859,7 +8880,8 @@
         const zone = document.createElement("div");
         zone.className = "jap-cours";
         zone.append(carteDeLaFiche(cleDe(id, n)));
-        montrerJap({nom: "cours", module: id, niveau: n}, "À retenir", zone, boutons, false);
+        montrerJap({nom: "cours", module: id, niveau: n, revenir: revient}, "À retenir", zone, boutons, false);
+        if (revient) $("game-menu").setAttribute("aria-label", "Revenir");
         // (Une carte un peu trop haute ou trop large se serre, jusqu'aux
         // quatre cinquièmes ; au-delà, elle défile.)
         // Un calcul trop long passe d'abord à la ligne, devant « = » ou après « , ».
@@ -10077,6 +10099,34 @@
         bouton.addEventListener("click", action);
         return bouton;
       }
+
+      // « À retenir » : la carte du cours s'ouvre, et « Revenir » ramène d'où
+      // l'on vient. `partir` range l'écran quitté et rend le geste du retour.
+      function lienRetenir(id, n, partir) {
+        const lien = lienDiscret("", () => {
+          if (bloqueParEvaluation()) return;
+          ouvrirCours({module: id, niveau: n, revenir: partir()});
+        });
+        lien.classList.add("lien-retenir");
+        lien.append($("bouton-lecon").querySelector("svg").cloneNode(true), "À\u00a0retenir");
+        return lien;
+      }
+      // Deux liens sur une ligne : l'écran garde sa hauteur.
+      function deuxLiens(...liens) {
+        const rangee = document.createElement("div");
+        rangee.className = "deux-liens";
+        rangee.append(...liens);
+        return rangee;
+      }
+      // Depuis un « Je tente » raté : son écran est resté en place.
+      const lienRetenirDuBilan = (id, n) => lienRetenir(id, n, () => {
+        const haut = window.scrollY;
+        return () => {
+          show("result");
+          window.scrollTo({top: haut, behavior: "auto"});
+          $("result-suite").querySelector(".lien-retenir")?.focus({preventScroll: true});
+        };
+      });
 
       // Ce qui suit un bilan d'étape (lot K1) : « Continuer », avec ce qu'il
       // propose dessous (« Ensuite : … », « D'abord : … » pour une étoile à
@@ -11780,6 +11830,8 @@
         const voir = Boolean(trouve && trouve.niveau.apprends && question && !question.exemple
           && ((serie.genre === "apprends" && question.role) || serie.genre === "entraine"));
         $("bouton-lecon").hidden = !voir;
+        $("bouton-lecon").querySelector(".game-menu-label").textContent = "Leçon";
+        $("play").classList.remove("livre-nomme");
         $("play").classList.toggle("avec-lecon", voir);
       }
       function revoirToutLaLecon() {
@@ -13144,8 +13196,9 @@
             rangee.append(petit);
             morceaux.push(rangee);
           }
-          if (fin) morceaux.push(...basDeBilan(fin));
-          else morceaux.push(lienDiscret("← La carte", () => ouvrirCarte()));
+          const cours = lienRetenirDuBilan(serie.module, serie.niveau);
+          if (fin) morceaux.push(cours, ...basDeBilan(fin));
+          else morceaux.push(deuxLiens(cours, lienDiscret("← La carte", () => ouvrirCarte())));
           $("result-suite").replaceChildren(...morceaux);
         }
         state.titreResultat = "carte-resultat-titre";
@@ -13818,11 +13871,13 @@
         }
         // La dernière erreur vue : on refait l'étoile, ou on continue si elle
         // est gagnée (ou si la séance est finie).
-        let bas;
+        let bas, liens = lienDiscret("← Mon résultat", retour);
         if (rang + 1 < erreurs.length) bas = [boutonsDeSuite(["Erreur suivante", "primary", () => montrerErreur(serie, suivi, fin, rang + 1, retour)])];
         else if (fin || suivi.reussi) bas = basDeBilan(fin, ["Continuer", "primary", continuerSeance]);
         else bas = [paire(boutonsDeSuite(["Je retente", "primary", () => lancerTentative(serie.module, serie.niveau)], ["J’apprends", "secondary", () => apprendreApresTentative(serie)]))];
-        $("result-suite").replaceChildren(boite, ...bas, lienDiscret("← Mon résultat", retour));
+        // (Pas gagnée : le cours, à chaque erreur.)
+        if (!suivi.reussi) liens = deuxLiens(lienRetenirDuBilan(serie.module, serie.niveau), liens);
+        $("result-suite").replaceChildren(boite, ...bas, liens);
         state.titreResultat = "carte-resultat-titre";
         show("result");
         // (Un calcul long rapetisse pour tenir sur sa ligne.)
