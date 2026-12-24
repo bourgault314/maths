@@ -354,7 +354,7 @@ test("le plateau ne bouge plus : ni en touchant une case ou une touche, ni quand
   const regle = b.plateau.style.height;
   b.toucherCase(1);
   b.touche("4");
-  b.touche("Effacer");
+  b.touche("⌫");
   b.mise.plus = 18 + 48; // message sur deux lignes + « Voir la réponse »
   b.touche("Valider");
   b.cliquerPanneau();
