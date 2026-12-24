@@ -125,6 +125,20 @@ const servir = () => new Promise(ok => {
     assert.ok(comptes.length && comptes.every(([t, l]) => /\d+\s+sur\s+\d+/.test(t) && l <= 1), "comptes cachés");
     assert.match(await p.evaluate(() => document.getElementById("carte-porteur").innerText), /sur\s+\d+/);
     assert.deepEqual(p.erreurs, []);
+    // Les onglets vont jusqu'à « Plein écran » (ou au bord, s'il n'y est pas).
+    for (const [w, h] of [[320, 568], [390, 844], [600, 900], [820, 1180], [1366, 657]]) {
+      const o = await ouvrir({width: w, height: h});
+      const m = await o.evaluate(() => {
+        const bord = id => document.querySelector(id).getBoundingClientRect();
+        const plein = bord(".fullscreen-toggle"), barre = bord(".topbar"), onglets = bord("#dc-onglets");
+        return {vide: (plein.width ? plein.left : barre.right) - onglets.right, large: document.documentElement.scrollWidth};
+      });
+      assert.ok(m.vide >= 0 && m.vide <= 16, `${w} px : ${m.vide} px de vide après les onglets`);
+      assert.equal(m.large, w);
+      assert.ok(await o.evaluate(() => [...document.querySelectorAll("#dc-onglets button")].every(b => b.scrollWidth <= b.clientWidth + 1)), `${w} px : chaque nom tient dans son onglet`);
+      if (SORTIE) await o.screenshot({path: path.join(SORTIE, `onglets-${w}.png`)});
+      await o.context().close();
+    }
     // Tablette, et mode professeur.
     for (const suite of ["", "?prof=1"]) {
       const t = await ouvrir({width: 820, height: 1180}, suite);
