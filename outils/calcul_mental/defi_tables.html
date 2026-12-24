@@ -2783,6 +2783,15 @@
        navigateur le faisait défiler en donnant le focus à la case réponse :
        la ligne de suivi était rognée en haut. */
     body.en-tete-cadre.challenge-playing .panel { display: flex; flex-direction: column; }
+    /* Pendant les calculs, la ligne ne garde que « ● Rania », comme dans Anzan
+       et SPLAT! : « Se déconnecter » est à une flèche, sur l'accueil de l'appli
+       (et sur les bilans). Un message (travail pas envoyé, code qui ne marche
+       plus) garde la ligne entière : la classe « avec-prenom » n'y est pas. */
+    body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-texte { font-size: 0; }
+    body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .86rem; line-height: 0; }
+    body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-suivi,
+    body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-classe,
+    body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .sortie-bloc { display: none; }
     body.en-tete-cadre.challenge-playing .panel > .topbar { flex: 0 0 auto; }
     body.en-tete-cadre.challenge-playing #play { flex: 1 1 auto; min-height: 0; height: auto; }
     /* Le titre de l'écran d'abord, la ligne dessous (31/10/2026) : la barre
@@ -2808,6 +2817,7 @@
       body.en-tete-cadre .suivi-repere { font-size: .8rem; }
       body.en-tete-cadre.challenge-playing .topbar { padding: 0; margin-bottom: 2px; }
       body.en-tete-cadre.challenge-playing .suivi-repere { margin: 0; padding: 0; font-size: .74rem; border-radius: 0; }
+      body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .8rem; }
       body.en-tete-cadre.ligne-sous-titre.challenge-playing #seance-fil { padding: 0 52px; }
       body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
       body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu .game-menu-label { display: none; }
@@ -4142,9 +4152,11 @@
         // « Suivi · Léa · 6e B »).
         const morceaux = document.createElement("span");
         morceaux.className = "repere-texte";
-        if (!sync.detache && !erreurDefinitive && !suiviHorsLigne && (qui || ou)) {
+        const nomme = Boolean(!sync.detache && !erreurDefinitive && !suiviHorsLigne && (qui || ou));
+        repere.classList.toggle("avec-prenom", Boolean(nomme && qui));
+        if (nomme) {
           const suivi = document.createElement("span");
-          suivi.className = "morceau";
+          suivi.className = "morceau repere-suivi";
           suivi.textContent = "Suivi";
           morceaux.append(suivi);
           [["repere-prenom", qui], ["repere-classe", ou]].filter(([, valeur]) => valeur).forEach(([classe, valeur]) => {
