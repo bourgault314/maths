@@ -38734,7 +38734,13 @@
       traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
   }
   // Les outils à manipuler d'un calcul, un onglet chacun.
-  const manipulationsDe = calcul => [piecesDe(calcul), manipulationDe(calcul), jetonsEnPlus(calcul)].filter(Boolean);
+  // (« Ajouter 9 » : + 10 puis − 1 se voit au boulier ; les jetons n'y restent
+  // que pour les calculs sans boulier, 11 + 9. Gwenaël, 24/12/2026.)
+  const manipulationsDe = calcul => {
+    const outil = manipulationDe(calcul);
+    const neuf = calcul && calcul.module === "A5" && outil;
+    return [piecesDe(calcul), outil, neuf ? null : jetonsEnPlus(calcul)].filter(Boolean);
+  };
 
   // Quand l'écriture change dans l'entraînement (« ? + 56 = 100 » après des
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
