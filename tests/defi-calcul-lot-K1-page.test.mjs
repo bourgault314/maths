@@ -119,7 +119,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
   ].join(" "));
   // Un nombre et son unité ne se séparent jamais : les textes de la page passent par soude.
   // (Lot « l'accueil, c'est la carte » : la durée est dans le bouton, « Commencer · 10 minutes ».)
-  assert.ok(SCRIPT.includes('const mot = s.ouverte ? "Continuer" : reviser ? "Commencer" : `${s.finies ? "Encore une séance" : "Commencer"} · ${s.minutes}\\u00a0minutes`;'));
+  assert.ok(SCRIPT.includes('const mot = s.ouverte ? "Continuer" : `${s.finies ? "Encore une séance" : "Commencer"} · ${s.minutes}\\u00a0minutes`;'));
   // « Séance terminée » sans la ligne des jours (25/11, 20 h 50) ; aucun mot genré.
   assert.ok(!/texteSoirs|cette semaine/.test(corps("renderFinDeSeance")), "pas de ligne des jours");
   const sansNotes = PAGE_PLATE.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -176,7 +176,7 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.match(corps("renderCarte"), /fermerSeanceFinie\(\);/);
   assert.match(corps("fermerSeanceFinie"), /if \(MODE_PROF \|\| suiviAttendu \|\| pageAncienne\) return;/);
   // (Lot « finir la séance », 24/12/2026 : ses minutes faites, elle compte aussi.)
-  assert.match(corps("fermerSeanceFinie"), /if \(!s\.aFermer && !s\.tempsEcoule\) return;/);
+  assert.match(corps("fermerSeanceFinie"), /if \(s\.aFermer \|\| s\.tempsEcoule\)/);
 });
 
 // ------------------------------------------------------------------ 5.

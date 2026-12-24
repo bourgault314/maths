@@ -1160,12 +1160,7 @@
       // que la séance n'a pas atteint sa durée — 1 minute, comme « Je tente »,
       // avec la minute de tolérance. Il s'arrête entre deux cas et reprend le
       // lendemain à son étape, lot « la leçon reprend ».)
-      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11,
-      // Lot « finir la séance » (24/12/2026, choix de Gwenaël) : la révision
-      // d'un jour où tout est gagné et où rien ne revient — longue comme un
-      // paquet du jour (`jour.paquet` points), dans les étoiles gagnées des
-      // `revision` dernières classes.
-      revision: 3}),
+      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -3344,9 +3339,6 @@
   //        les deux). Lot correctif du 29/11 : une étoile « à voir en
   //        classe » n'attend plus, mais « Continuer » ne la repropose
   //        qu'après toutes les autres (raison "aVoir") ;
-  //   {type: "revision", calculs, toutGagne, prochainRetour}   lot « finir la
-  //        séance » : tout est gagné, rien ne revient aujourd'hui et la
-  //        séance du jour n'est pas faite — une petite révision ;
   //   {type: "rien", toutGagne, prochainRetour}   plus rien à gagner (ou
   //        tout attend) : `prochainRetour`, dans combien de jours revient la
   //        prochaine étoile (« Tout est gagné. Tes étoiles reviennent dans 3
@@ -3468,20 +3460,11 @@
       if (etoile.etage > reglage || !ligne || !tenue(ligne, etoile.index) || !ligne.e[etoile.index]) return;
       if (!prochain || ligne.e[etoile.index] < prochain) prochain = ligne.e[etoile.index];
     });
-    const toutGagne = visibles > 0 && aGagner === 0;
-    const prochainRetour = prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null;
-    // Lot « finir la séance » (24/12/2026) : un élève qui a tout gagné et que
-    // rien n'attend n'avait plus de bouton : sa séance du jour ne pouvait
-    // plus se faire. Il révise des étoiles gagnées, une fois par jour, tant
-    // que rien n'a été joué dans la séance (`etape`).
-    if (toutGagne && !sansPaquet && !aujourdhuiFinie(parcours, aujourdhui)
-      && !(seanceOuverte(parcours, aujourdhui) && (parcours.seance.etape > 0 || tempsPasse(parcours, aujourdhui)))) {
-      // (Un 2e calcul attend depuis hier : lui d'abord ; il ne coûte rien,
-      // le paquet ne le comptait pas.)
-      if (secondEnAttente(parcours, plan, aujourdhui, reglage)) return {type: "paquet", calculs: 1, raison: "encours"};
-      return {type: "revision", calculs: listeDeRevision(parcours, plan, aujourdhui, reglage).length, toutGagne, prochainRetour};
-    }
-    return {type: "rien", toutGagne, tempsFini: jouables > 0, prochainRetour};
+    // (Lot « finir la séance », 24/12/2026 : tout est gagné, mais un 2e calcul
+    // attend depuis hier — le paquet ne le comptait pas, il ne coûte rien.)
+    if (visibles > 0 && aGagner === 0 && !sansPaquet && !aujourdhuiFinie(parcours, aujourdhui)
+      && secondEnAttente(parcours, plan, aujourdhui, reglage)) return {type: "paquet", calculs: 1, raison: "encours"};
+    return {type: "rien", toutGagne: visibles > 0 && aGagner === 0, tempsFini: jouables > 0, prochainRetour: prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null};
   }
 
   function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, sansPaquet = false, sauf = null} = {}) {
@@ -3499,10 +3482,9 @@
     if (resteDuPaquet(parcours, plan, aujourdhui, reglage)) return true;
     const suite = continuerSur(parcours, plan, aujourdhui, reglage);
     if (suite.type !== "rien") return true;
-    // (Lot « finir la séance » : tout est gagné et une étape est faite — le
-    // paquet du jour ou la révision. Les calculs « encore » restent au choix
-    // de l'élève ; avant, ils gardaient la séance ouverte, sans bouton pour
-    // la finir.)
+    // (Lot « finir la séance » : tout est gagné et le paquet du jour est fait.
+    // Les calculs « encore » restent au choix de l'élève ; avant, ils
+    // gardaient la séance ouverte, sans bouton pour la finir.)
     if (suite.toutGagne && parcours.seance.etape > 0) return false;
     if (!tientDansLeTemps(parcours, "tente", aujourdhui)) return false;
     return Boolean(compterDues(parcours, plan, aujourdhui, reglage).points) && !tempsPasse(parcours, aujourdhui);
@@ -3548,7 +3530,9 @@
       tempsPasse: ouverte && !tientDansLeTemps(p, "tente", aujourdhui),
       // Le temps prévu est passé : plus de paquet proposé en plus.
       tempsEcoule: tempsPasse(p, aujourdhui),
-      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage)
+      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage),
+      // Ouverte, mais rien n'y est fait (un écran ouvert puis quitté).
+      vide: ouverte && !seanceAFaitQuelqueChose(p.seance)
     };
   }
 
@@ -3668,61 +3652,28 @@
     return copie;
   }
 
-  // Lot « finir la séance » : les étoiles de la révision — des étoiles
-  // gagnées des trois dernières classes, mélangées, un paquet du jour en
-  // points. L'ordre ne dépend que du jour : une révision laissée en route
-  // reprend où elle en était.
-  // Rien n'est lu des échéances : une révision ne fait ni monter, ni
-  // descendre, ni partir une étoile.
-  function listeDeRevision(parcours, plan, aujourdhui, reglage) {
-    const gagnees = plan.ordre.filter(e => e.etage <= reglage && parcours.modules[e.module] && tenue(parcours.modules[e.module], e.index));
-    const classes = [...new Set(gagnees.map(e => e.etage))].sort((a, b) => b - a).slice(0, SEUILS.seance.revision);
-    const etoiles = gagnees.filter(e => classes.includes(e.etage));
-    let etat = indexDuJour(aujourdhui) % 2147483646 + 1;
-    const hasard = () => { etat = etat * 48271 % 2147483647; return etat / 2147483647; };
-    hasard();
-    hasard();
-    for (let i = etoiles.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(hasard() * (i + 1));
-      [etoiles[i], etoiles[j]] = [etoiles[j], etoiles[i]];
-    }
-    // (Moins d'étoiles que de calculs : on refait un tour.)
-    const liste = [];
-    let budget = SEUILS.jour.paquet;
-    for (let pris = true; pris && budget > 0;) {
-      pris = false;
-      etoiles.forEach(e => {
-        const points = pointsDe(e);
-        if (points > budget) return;
-        budget -= points;
-        pris = true;
-        liste.push({module: e.module, niveau: e.niveau, points});
-      });
-    }
-    // Les calculs déjà faits dans la séance ne se refont pas ; il en reste au
-    // moins un, dont la réponse finit l'étape.
-    const faits = seanceOuverte(parcours, aujourdhui) ? parcours.seance.j[EN_COURS.calculs] : 0;
-    return liste.slice(Math.min(faits, liste.length - 1));
-  }
-  function tirerRevision(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
-    return listeDeRevision(normaliserParcours(parcours, {aujourdhui}), planDeCarte(carte), aujourdhui, palierDeSeance(palier));
-  }
-  // Un calcul de la révision : il compte dans la séance (ses calculs, ses
-  // justes), jamais dans l'étoile. Le dernier : l'étape est faite, même si
-  // la page se ferme avant le bilan.
-  function noterRevision(parcours, {juste = false, dernier = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
+  // Lot « finir la séance » (24/12/2026, choix de Gwenaël : on laisse
+  // tranquille l'élève qui a tout gagné et n'a rien à revoir). Le jour où il
+  // ouvre l'appli compte quand même, une fois : une séance « blanche » (rien
+  // n'est connu d'elle : ni calculs ni minutes inventés pour le professeur),
+  // que la réunion de deux appareils ne double pas. Rend le parcours, et
+  // `compte` : vrai quand le jour vient d'être compté.
+  function compterJourSansRien(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
-    if (!seanceOuverte(copie, aujourdhui)) return copie;
-    noterJour(copie, aujourdhui);
-    compterEnCours(copie, EN_COURS.calculs, 1, source);
-    if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
-    marquerSeance(copie);
-    return dernier ? noterPaquetFini(copie, {aujourdhui}) : copie;
+    if (seanceOuverte(copie, aujourdhui) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
+    const plan = planDeCarte(carte);
+    const reglage = palierDeSeance(palier);
+    const suite = continuerSur(copie, plan, aujourdhui, reglage);
+    if (suite.type !== "rien" || !suite.toutGagne || compterDues(copie, plan, aujourdhui, reglage).points) return {parcours: copie, compte: false};
+    // (Une séance laissée ouverte un autre jour : elle compte pour son jour.)
+    if (copie.seance.p[PLAN.ouverte] === 1 && seanceAFaitQuelqueChose(copie.seance)) fermer(copie, copie.seance.jour);
+    const rangees = rangerSeances([...pairesDe(copie), {jour: aujourdhui, entree: entreeBlanche()}]);
+    copie.seances = rangees.seances;
+    copie.journal = rangees.journal;
+    return {parcours: copie, compte: true};
   }
-  // La dernière réponse d'un paquet (ou de la révision) est donnée : l'étape
-  // est faite, même si la page se ferme avant le bilan — l'élève qui a tout
-  // gagné ne se voit pas proposer une série de plus. (Relecture Codex du
-  // 24/12.)
+  // La dernière réponse d'un paquet est donnée : l'étape est faite, même si la
+  // page se ferme avant le bilan. (Relecture Codex du 24/12.)
   function noterPaquetFini(parcours, {aujourdhui = jourLocal()} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     if (!seanceOuverte(copie, aujourdhui) || copie.seance.etape) return copie;
@@ -7189,8 +7140,7 @@
     estPremierRetour,
     deuxiemeEnAttente,
     commencerPaquet,
-    tirerRevision,
-    noterRevision,
+    compterJourSansRien,
     noterPaquetFini,
     terminerCalculsDuJour,
     // La séance.
