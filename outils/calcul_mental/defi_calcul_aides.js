@@ -8575,7 +8575,7 @@
   // s'écrit pas non plus tant qu'elle est cherchée : jamais un 2e « ? ».)
   // (V9, 19/12 : `unSeul`, une question à la fois — tout « ? » d'après
   // attend, sans rien écrire.)
-  const t3Ensuite = (o, m) => Boolean((m.ensuite || (o.unSeul && o.masque && !o.fini)) && Number.isInteger(o.trouves) && m.cache > o.trouves);
+  const t3Ensuite = (o, m) => !(o.une && o.une.ici === m.cache) && Boolean((m.ensuite || (o.unSeul && o.masque && !o.fini)) && Number.isInteger(o.trouves) && m.cache > o.trouves);
   const t3MemeValeur = (texte, reponse) => {
     const v = Number(String(texte).replace(/[\s\u00a0\u202f]/g, "").replace("−", "-").replace(",", "."));
     return String(texte).trim() !== "" && Number.isFinite(v) && Math.abs(v - Number(reponse)) < 1e-9;
@@ -8608,9 +8608,10 @@
       const couleur = etat ? chaineCouleur(etat) : m.orange ? T3D.orange : m.bleu ? T3D.bleu : m.vert ? T3D.vert : encre;
       // (V9 : une case vide qui vaut une case de la réponse — « un
       // positif », « un négatif » — recopie ce que l'élève tape.)
-      const miroir = etat === "cherche" && texte === "" && Array.isArray(o.miroirsDe) ? o.miroirsDe.find(x => x.cache === m.cache) : null;
+      const seule = Boolean(o.une) && o.une.ici === m.cache;
+      const miroir = etat === "cherche" && (texte === "" || seule) && Array.isArray(o.miroirsDe) ? o.miroirsDe.find(x => x.cache === m.cache) : null;
       if (miroir) {
-        spans += `<tspan class="dc-miroir" data-case="${miroir.case}" data-vide=""${m.exp ? ` font-size="${petit}"` : ""} fill="${couleur}"></tspan>`;
+        spans += `<tspan class="dc-miroir" data-case="${miroir.case}"${seule ? "" : ' data-vide=""'}${m.exp ? ` font-size="${petit}"` : ""} fill="${couleur}">${seule ? "?" : ""}</tspan>`;
         return;
       }
       if (m.exp) { span(texte, couleur, true); return; }
@@ -9411,10 +9412,10 @@
   const T3P_ENCRES = Object.freeze({fort: T3D.encre, orange: T3D.orange, bleu: T3D.bleu, gris: T3D.gris, vert: T3D.vert, rouge: "#c62828"});
   function t3pDroite(o, d) {
     const n = Math.max(1, d.a - d.de);
-    const u = Math.max(16, Math.min(44, Math.floor(620 / n)));
+    const u = o.une ? Math.max(14, Math.min(44, Math.floor(400 / n))) : Math.max(16, Math.min(44, Math.floor(620 / n)));
     // (Lot « les dernières aides », planche 28 : `gros`, une droite graduée
     // de demi en demi, écrite en gros — 14 px au moins sur un téléphone.)
-    const taille = d.gros ? 27 : u < 26 ? 16 : 19;
+    const taille = d.gros ? 27 : u < 26 && !o.une ? 16 : 19;
     const ponts = d.ponts || [];
     const enHaut = (d.croix || []).some(c => c.haut);
     const deuxEnHaut = (d.croix || []).filter(c => c.haut).length > 1;
@@ -9494,14 +9495,14 @@
     const [x2, y2] = r.a;
     // (Lot « aides concrètes » : `serre`, un petit quadrillage aux noms plus
     // gros, lisible au téléphone ; `ky`, une hauteur d'unité réduite.)
-    const u = r.serre ? Math.max(15, Math.min(30, Math.floor(190 / (y2 - y1) / (r.ky || 1)))) : Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
+    const u = r.serre ? Math.max(15, Math.min(30, Math.floor(190 / (y2 - y1) / (r.ky || 1)))) : o.une ? Math.max(11, Math.min(28, Math.floor((o.une.cote ? 210 : 130) / (y2 - y1)), Math.floor((o.une.cote ? 170 : 250) / (x2 - x1)))) : Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
     const uy = u * (r.ky || 1);
     const W = (x2 - x1) * u;
     const H = (y2 - y1) * uy;
     const marge = 18;
     const taille = r.serre ? 21 : 17;
-    return {w: W + 2 * marge + 140, h: H + 2 * marge + 14, draw: (cx, y0) => {
-      const ox = cx - W / 2;
+    return {w: W + 2 * marge + (o.une && o.une.cote ? 74 : 140), h: H + 2 * marge + 14, draw: (cx, y0) => {
+      const ox = cx - W / 2 - (o.une && o.une.cote ? 26 : 0);
       const oy = y0 + marge;
       const X = v => ox + (v - x1) * u;
       const Y = v => oy + (y2 - v) * uy;
@@ -9513,9 +9514,9 @@
       if (axes && y1 <= 0 && y2 >= 0) s += `<line x1="${n1(X(x1))}" y1="${n1(Y(0))}" x2="${n1(X(x2))}" y2="${n1(Y(0))}" stroke="${T3D.gris}" stroke-width="2"/>`;
       if (axes && x1 <= 0 && x2 >= 0) s += `<line x1="${n1(X(0))}" y1="${n1(Y(y1))}" x2="${n1(X(0))}" y2="${n1(Y(y2))}" stroke="${T3D.gris}" stroke-width="2"/>`;
       if (axes && x1 <= 0 && x2 >= 0 && y1 <= 0 && y2 >= 0) {
-        s += t3Texte(X(0) - 8, Y(0) + 16, "0", {taille: 14, encre: T3D.gris, poids: 700});
-        if (x2 >= 1) s += t3Texte(X(1), Y(0) + 16, "1", {taille: 14, encre: T3D.gris, poids: 700});
-        if (y2 >= 1) s += t3Texte(X(0) - 9, Y(1) + 5, "1", {taille: 14, encre: T3D.gris, poids: 700});
+        s += t3Texte(X(0) - 8, Y(0) + 16, "0", {taille: o.une ? 16 : 14, encre: T3D.gris, poids: 700});
+        if (x2 >= 1) s += t3Texte(X(1), Y(0) + 16, "1", {taille: o.une ? 16 : 14, encre: T3D.gris, poids: 700});
+        if (y2 >= 1) s += t3Texte(X(0) - 9, Y(1) + 5, "1", {taille: o.une ? 16 : 14, encre: T3D.gris, poids: 700});
       }
       // (Lot « aides concrètes » : `trace`, une courbe point par point ;
       // `fleche`, un vecteur.)
@@ -9551,7 +9552,15 @@
         // (Petit quadrillage : un fond blanc sous le nombre, la courbe ou l'axe
         // ne passent pas dessus.)
         const fond = (cx0, y00, L) => (r.serre ? `<rect x="${n1(cx0 - L / 2 - 1)}" y="${n1(y00 - taille * .8)}" width="${n1(L + 2)}" height="${n1(taille * .9)}" rx="4" fill="#fff"/>` : "");
-        if (m.avance) s += fond((X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), t3Morceaux(o, m.avance, 0, 0, {taille}).largeur) + t3Morceaux(o, m.avance, (X(a[0]) + X(coin[0])) / 2, Y(coin[1]) + (bas ? 20 : -8), {taille, encre: T3D.orange}).s;
+        if (m.avance) {
+          // (Un petit repère : le mot commence sous A, plus loin de sa croix.)
+          const L = t3Morceaux(o, m.avance, 0, 0, {taille}).largeur;
+          const sens = coin[0] >= a[0] ? 1 : -1;
+          const milieu = (X(a[0]) + X(coin[0])) / 2;
+          const xm = o.une ? sens * Math.max(sens * milieu, sens * X(a[0]) + L / 2 - 6) : milieu;
+          const ym = Y(coin[1]) + (bas ? (o.une ? 24 : 20) : (o.une ? -13 : -8));
+          s += fond(xm, ym, L) + t3Morceaux(o, m.avance, xm, ym, {taille, encre: T3D.orange}).s;
+        }
         if (m.monte) {
           const largeur = t3Morceaux(o, m.monte, 0, 0, {taille, encre: T3D.orange});
           const dx = (b[0] >= a[0] ? 1 : -1) * ((largeur.largeur || 70) / 2 + 8);
@@ -9565,9 +9574,14 @@
         s += `<path d="M ${n1(x - 7)} ${n1(y - 7)} L ${n1(x + 7)} ${n1(y + 7)} M ${n1(x - 7)} ${n1(y + 7)} L ${n1(x + 7)} ${n1(y - 7)}" stroke="${encre}" stroke-width="3.4" stroke-linecap="round"/>`;
         if (p.nom) {
           const t = t3Morceaux(o, p.nom, 0, 0, {taille, encre});
-          const gauche = p.droite === false || (p.droite === undefined && x > ox + W * .6);
+          // (Une étape à la fois, un repère plus petit : A et B du côté où
+          // rien d'autre n'est écrit.)
+          const marche = o.une && (r.marches || []).find(m => [m.de, m.a].some(q => q[0] === p.x && q[1] === p.y));
+          const depart = marche && marche.de[0] === p.x && marche.de[1] === p.y;
+          const gauche = marche ? depart === marche.a[0] >= marche.de[0] : p.droite === false || (p.droite === undefined && x > ox + W * .6);
+          const dessous = marche ? !depart && marche.a[1] < marche.de[1] : p.bas;
           const w = t.largeur || 60;
-          s += t3Morceaux(o, p.nom, gauche ? x - 10 - w / 2 : x + 10 + w / 2, p.bas ? y + 22 : y - 9, {taille, encre}).s;
+          s += t3Morceaux(o, p.nom, gauche ? x - 10 - w / 2 : x + 10 + w / 2, marche && depart ? y + 6 : dessous ? y + 22 : y - 9, {taille, encre}).s;
         }
       });
       return s;
@@ -9582,9 +9596,13 @@
   // trait du centre au point.
   //   {points: [{a (en radians), ton, nom: [morceaux], projection: "cos" | "sin", rayon}]}
   function t3pCercle(o, c) {
-    const R = 92;
-    const marge = 52;
+    // (Une étape à la fois, au téléphone : le cercle un peu plus petit, ses
+    // noms plus gros.)
+    const R = o.une ? 74 : 92;
+    const marge = o.une ? 34 : 52;
     const taille = 17;
+    const petite = o.une ? 17 : 14;
+    const axe = o.une ? 17 : 13;
     return {w: 2 * R + 2 * marge + 40, h: 2 * R + 2 * marge, draw: (cx, y0) => {
       const ox = cx;
       const oy = y0 + marge + R;
@@ -9593,12 +9611,12 @@
         + `<line x1="${n1(ox)}" y1="${n1(oy - R - 22)}" x2="${n1(ox)}" y2="${n1(oy + R + 22)}" stroke="${T3D.gris}" stroke-width="2"/>`
         + `<circle cx="${n1(ox)}" cy="${n1(oy)}" r="${R}" fill="none" stroke="${T3D.encre}" stroke-width="2.4"/>`;
       // (`nu` : l'angle seul, sans les repères du cosinus et du sinus.)
-      if (!c.nu) s += t3Texte(ox + R + 8, oy + 17, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
-        + t3Texte(ox - R - 8, oy + 17, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "end"})
-        + t3Texte(ox + 7, oy - R - 6, "1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
-        + t3Texte(ox + 7, oy + R + 18, "−1", {taille: 14, encre: T3D.gris, poids: 700, ancre: "start"})
-        + t3Texte(ox + R + 14, oy - 6, "cos", {taille: 13, encre: T3D.gris, poids: 700, ancre: "start"})
-        + t3Texte(ox - 9, oy - R - 6, "sin", {taille: 13, encre: T3D.gris, poids: 700, ancre: "end"});
+      if (!c.nu) s += t3Texte(ox + R + 8, oy + 17, "1", {taille: petite, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox - R - 8, oy + 17, "−1", {taille: petite, encre: T3D.gris, poids: 700, ancre: "end"})
+        + t3Texte(ox + 7, oy - R - 6, "1", {taille: petite, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox + 7, oy + R + 18, "−1", {taille: petite, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox + R + 14, oy - 6, "cos", {taille: axe, encre: T3D.gris, poids: 700, ancre: "start"})
+        + t3Texte(ox - 9, oy - R - 6, "sin", {taille: axe, encre: T3D.gris, poids: 700, ancre: "end"});
       (c.points || []).forEach(p => {
         const x = ox + R * Math.cos(p.a);
         const y = oy - R * Math.sin(p.a);
@@ -10301,17 +10319,124 @@
   function t3Pile(o) {
     if (o.calculEnBas) return t3Pile(Object.assign(t3pSansCalcul(o), {calculEnBas: undefined}));
     const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
-    const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
+    // (`une`, une étape à la fois : la largeur de phrase choisie par la page.)
+    // À côté du dessin, un calcul (en bleu) ne se coupe pas.
+    const largeurMax = o.une && o.une.cote ? Math.max(o.une.largeur, ...o.blocs.filter(b => b.ligne && b.ton === "bleu" && !/[a-zé]{4}.*[a-zé]{4}/u.test(texteDeLigne(b))).map(b => t3pLigne(o, b).w))
+      : Math.max(o.une ? o.une.largeur : T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
     let coupe = false;
     const blocs = o.blocs.map((b, k) => dessins[k] || (b.ligne && (() => { const c = t3pCouper(o, b, largeurMax); if (c) coupe = true; return c; })()) || t3pBloc(o, b));
     // (Une pile coupée garde la largeur de coupe : la même à chaque étape de
     // « J'écris », quoi que montrent ses « ? ».)
-    const W = Math.ceil(Math.max(300, coupe ? largeurMax : 0, ...blocs.map(b => b.w)));
+    const W = o.une && o.une.cote ? 0 : Math.ceil(Math.max(300, coupe && !o.une ? largeurMax : 0, ...blocs.map(b => b.w)));
     let y = 6;
     let s = "";
+    if (!W) {
+      const [dessin, ecrits] = [true, false].map(d => blocs.filter((_, k) => Boolean(dessins[k]) === d));
+      const large = Math.max(...dessin.map(b => b.w));
+      const droite = Math.max(...ecrits.map(b => b.w));
+      const haut = liste => liste.reduce((a, b) => a + b.h, 0);
+      const H = Math.max(haut(dessin), haut(ecrits));
+      [[dessin, large / 2], [ecrits, large + 10 + droite / 2]].forEach(([liste, x]) => {
+        let yy = y + (H - haut(liste)) / 2;
+        liste.forEach(b => { s += b.draw(x, yy); yy += b.h; });
+      });
+      return `<svg class="dc-t3-pile" viewBox="0 0 ${Math.ceil(large + 10 + droite)} ${Math.ceil(H + 12)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
+    }
     // (`vide` : la place d'une ligne qui viendra à la dernière étape.)
     blocs.forEach((b, k) => { if (!o.blocs[k].vide) s += b.draw(W / 2, y); y += b.h; });
     return `<svg class="dc-t3-pile"${o.ligneEnCours ? ' data-ligne-en-cours=""' : ""} viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
+  }
+  // Les aides de la 3e à la 1re au téléphone (choix de Gwenaël, 24/12/2026 :
+  // « une étape à la fois ») : le dessin reste, et sous lui seulement ce qui
+  // sert à l'étape en cours ; la suivante prend sa place.
+  //  - une ligne à trouver emmène les lignes écrites juste avant elle ; les
+  //    lignes de la fin vont avec la dernière étape ;
+  //  - des flèches s'arrêtent à la ligne cherchée, et ce qui est écrit
+  //    dessous parle de la dernière ;
+  //  - une étape montrée seule doit se comprendre seule : ETAPE_DITE.
+  // `ici` : le cache cherché ; `controle` faux : sans les lignes « 🔎 » ;
+  // `largeur` : celle des phrases (moins de lignes, un dessin moins haut) ;
+  // `cote` : le dessin à gauche, ce qui est écrit à droite.
+  function cachesDe(v, liste = new Set()) {
+    if (v && typeof v === "object") {
+      if (Number.isInteger(v.cache)) liste.add(v.cache);
+      Object.values(v).forEach(x => cachesDe(x, liste));
+    }
+    return liste;
+  }
+  // `reste` : la règle, la formule sert à chaque étape ; `jamais` : une
+  // ligne « 🔎 » de la fin qui parle d'une étape d'avant ; `dit` : ce qui manque à une
+  // étape sans la ligne d'avant ; `court` : la même phrase, en moins long.
+  const ETAPE_DITE = Object.freeze({
+    reste: /=.*‖|les exposants\.$|la somme, \+ le produit\.$|= 0\.$|le signe du (produit|quotient) \?$|^Un morceau à la fois|le rayon r\.$/u,
+    jamais: /^Le nombre devant 𝑥 : l’opposé/u,
+    dit: [[/^p = /u, "Je pars de A, je reviens à 𝑥 = 0."]],
+    court: [["Le coefficient directeur, la pente : ce qui monte ÷ ce qui avance.", "La pente : ce qui monte ÷ ce qui avance."]]
+  });
+  const texteDeLigne = b => (b.ligne || []).map(m => m.t).join("").replace(/[\s\u00a0\u202f\u2060]+/g, " ").trim();
+  const enCourt = b => {
+    const court = b.ligne && ETAPE_DITE.court.find(([long]) => sansEspaces(texteDeLigne(b)) === sansEspaces(long));
+    return court ? Object.assign({}, b, {ligne: [{t: court[1]}]}) : b;
+  };
+  const cachesDePile = o => [...cachesDe(o.blocs)].sort((x, y) => x - y);
+  function uneEtape(o, ici, {controle = true, largeur = T3P_LARGEUR_PHRASE, cote = false} = {}) {
+    const une = {largeur, cote, ici};
+    if (!o || o.outil !== "t3-pile" || !o.masque || o.fini) return o;
+    const caches = cachesDePile(o);
+    if (!caches.length) return Object.assign({}, o, {une, blocs: controle ? o.blocs : o.blocs.filter(b => b.ton !== "controle")});
+    const derniere = caches[caches.length - 1];
+    const flecheA = o.blocs.findIndex(b => b.fleches);
+    const groupes = [];
+    let avant = [];
+    o.blocs.forEach((b, k) => {
+      if (flecheA >= 0) {
+        if (k > flecheA) avant.push(k);
+        return;
+      }
+      if (!b.ligne && !b.image) return;
+      const siens = [...cachesDe(b)];
+      const max = Math.max(-1, ...siens);
+      const finis = groupes.length ? groupes[groupes.length - 1].max : -1;
+      avant.push(k);
+      if (max <= finis) return;
+      groupes.push({max, blocs: avant, ligne: k});
+      avant = [];
+    });
+    if (flecheA >= 0) groupes.push({max: derniere, blocs: avant, fleches: true});
+    else if (groupes.length) groupes[groupes.length - 1].blocs.push(...avant);
+    else return Object.assign({}, o, {une, blocs: controle ? o.blocs : o.blocs.filter(b => b.ton !== "controle")});
+    const groupe = groupes.find(g => g.max >= ici) || groupes[groupes.length - 1];
+    const blocs = [];
+    o.blocs.forEach((b, k) => {
+      if (b.ton === "controle" && ((!controle && (groupe.blocs.includes(k) || !ETAPE_DITE.reste.test(texteDeLigne(b)))) || (groupes.length > 1 && ETAPE_DITE.jamais.test(texteDeLigne(b))))) return;
+      if (flecheA >= 0) {
+        if (k < flecheA) { if (ici === caches[0]) blocs.push(b); return; }
+        if (k > flecheA) { if (ici >= flechesFin(b, o.blocs[flecheA].fleches, caches)) blocs.push(b); return; }
+        const f = b.fleches;
+        const fin = f.lignes.findIndex(l => Math.max(-1, ...cachesDe(l)) >= ici);
+        blocs.push(fin < 0 ? b : Object.assign({}, b, {fleches: Object.assign({}, f, {lignes: f.lignes.slice(0, fin + 1), ops: (f.ops || []).slice(0, fin)})}));
+        return;
+      }
+      if (!b.ligne && !b.image) { blocs.push(b); return; }
+      if (!groupe.blocs.includes(k)) {
+        if (k < groupe.ligne && ETAPE_DITE.reste.test(texteDeLigne(b)) && !cachesDe(b).size) blocs.push(b);
+        return;
+      }
+      const dit = k === groupe.ligne && groupe.blocs[0] === k && groupe !== groupes[0] && ETAPE_DITE.dit.find(([debut]) => debut.test(texteDeLigne(b)));
+      if (dit) blocs.push({ligne: [{t: dit[1]}], ton: "vert"});
+      blocs.push(enCourt(b));
+    });
+    // (Le calcul de l'étape est dans l'encadré du bas, et rien d'autre ne
+    // l'accompagne : la phrase du début reste.)
+    const montre = blocs.length && (o.calculEnBas ? t3pSansCalcul(Object.assign({}, o, {blocs})).blocs : blocs).some(b => !b.vide);
+    const debut = montre || !groupes[0].blocs ? [] : o.blocs.filter((b, k) => groupes[0].blocs.includes(k) && !blocs.includes(b) && !cachesDe(b).size && b.ton !== "controle");
+    return Object.assign({}, o, {une, blocs: [...debut, ...blocs]});
+  }
+  // Ce qui suit les flèches parle de leur dernière ligne : le premier nombre
+  // cherché sur elle.
+  function flechesFin(b, f, caches) {
+    const fin = [...cachesDe(f.lignes[f.lignes.length - 1])].filter(c => !f.lignes.slice(0, -1).some(l => cachesDe(l).has(c)));
+    return fin.length ? Math.min(...fin) : caches[caches.length - 1];
   }
   function decrireT3Pile(o) {
     const lu = m => (chaineEtat(o, m.cache) === "cherche" ? " un nombre à trouver " : m.exp ? ` exposant ${m.vu !== undefined ? m.vu : m.t}` : m.vu !== undefined ? m.vu : m.t);
@@ -12212,6 +12337,9 @@
     accoladeDeCalcul,
     avecCasesARemplir,
     dessinQuiSeRemplit,
+    uneEtape,
+    cachesDePile,
+    aCote: o => o.blocs.filter(b => !b.ligne).length === 1 && o.blocs.some(b => b.repere || b.cercle || b.cent) && o.blocs.some(b => b.ligne),
     tableProduits,
     foisPart,
     sautsComptes,
