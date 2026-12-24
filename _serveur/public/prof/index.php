@@ -1209,7 +1209,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-travail:not([hidden]) + .lc-cours li > .bouton-nombre { grid-column: 2; justify-self: start; }
   .lc-travail:not([hidden]) + .lc-cours li > a { grid-column: 3; }
   /* Un calcul dans sa petite étiquette : jamais de point entre deux calculs. */
-  .calcul-seul { padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bleu-pale);
+  .calcul-seul { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bleu-pale);
                  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .lc-cours-quoi b .calcul-seul { display: inline-block; margin: 0 4px 3px 0; white-space: nowrap; }
   .lc-cours-quoi b { display: block; color: var(--ink); }
