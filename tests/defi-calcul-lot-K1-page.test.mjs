@@ -119,7 +119,7 @@ test("2. les textes validés (conception § 12.3, § 12.7, § 12.8), mot pour mo
   ].join(" "));
   // Un nombre et son unité ne se séparent jamais : les textes de la page passent par soude.
   // (Lot « l'accueil, c'est la carte » : la durée est dans le bouton, « Commencer · 10 minutes ».)
-  assert.ok(SCRIPT.includes('const mot = s.ouverte ? "Continuer" : `${s.finies ? "Encore une séance" : "Commencer"} · ${s.minutes}\\u00a0minutes`;'));
+  assert.ok(SCRIPT.includes('const mot = s.ouverte ? "Continuer" : reviser ? "Commencer" : `${s.finies ? "Encore une séance" : "Commencer"} · ${s.minutes}\\u00a0minutes`;'));
   // « Séance terminée » sans la ligne des jours (25/11, 20 h 50) ; aucun mot genré.
   assert.ok(!/texteSoirs|cette semaine/.test(corps("renderFinDeSeance")), "pas de ligne des jours");
   const sansNotes = PAGE_PLATE.replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");

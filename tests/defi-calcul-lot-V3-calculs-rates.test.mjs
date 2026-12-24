@@ -266,7 +266,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   assert.match(PAGE, /ecrit: passe \? "" : state\.answer/);
   assert.match(PAGE, /attendue: CORE\.ecrireReponse\(calcul, calcul\.reponse\)/);
   assert.match(PAGE, /if \(serie\.genre === "tente"\) return A\.tente;/);
-  assert.match(PAGE, /if \(serie\.genre === "jour"\) return A\.retour;/);
+  assert.match(PAGE, /if \(serie\.genre === "jour"\) return serie\.revision \? A\.encore : A\.retour;/);
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));

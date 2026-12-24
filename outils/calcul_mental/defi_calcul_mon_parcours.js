@@ -1160,7 +1160,10 @@
       // que la séance n'a pas atteint sa durée — 1 minute, comme « Je tente »,
       // avec la minute de tolérance. Il s'arrête entre deux cas et reprend le
       // lendemain à son étape, lot « la leçon reprend ».)
-      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11}),
+      durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11,
+      // Lot « finir la séance » (24/12/2026) : la révision d'un jour où tout
+      // est gagné et où rien ne revient, en calculs.
+      revision: 10}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -3339,6 +3342,9 @@
   //        les deux). Lot correctif du 29/11 : une étoile « à voir en
   //        classe » n'attend plus, mais « Continuer » ne la repropose
   //        qu'après toutes les autres (raison "aVoir") ;
+  //   {type: "revision", calculs, toutGagne, prochainRetour}   lot « finir la
+  //        séance » : tout est gagné, rien ne revient aujourd'hui et la
+  //        séance du jour n'est pas faite — une petite révision ;
   //   {type: "rien", toutGagne, prochainRetour}   plus rien à gagner (ou
   //        tout attend) : `prochainRetour`, dans combien de jours revient la
   //        prochaine étoile (« Tout est gagné. Tes étoiles reviennent dans 3
@@ -3460,7 +3466,20 @@
       if (etoile.etage > reglage || !ligne || !tenue(ligne, etoile.index) || !ligne.e[etoile.index]) return;
       if (!prochain || ligne.e[etoile.index] < prochain) prochain = ligne.e[etoile.index];
     });
-    return {type: "rien", toutGagne: visibles > 0 && aGagner === 0, tempsFini: jouables > 0, prochainRetour: prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null};
+    const toutGagne = visibles > 0 && aGagner === 0;
+    const prochainRetour = prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null;
+    // Lot « finir la séance » (24/12/2026) : un élève qui a tout gagné et que
+    // rien n'attend n'avait plus de bouton : sa séance du jour ne pouvait
+    // plus se faire. Il révise des étoiles gagnées, une fois par jour, tant
+    // que rien n'a été joué dans la séance (`etape`).
+    if (toutGagne && !sansPaquet && !aujourdhuiFinie(parcours, aujourdhui)
+      && !(seanceOuverte(parcours, aujourdhui) && (parcours.seance.etape > 0 || tempsPasse(parcours, aujourdhui)))) {
+      // (Un 2e calcul attend depuis hier : lui d'abord ; il ne coûte rien,
+      // le paquet ne le comptait pas.)
+      if (secondEnAttente(parcours, plan, aujourdhui, reglage)) return {type: "paquet", calculs: 1, raison: "encours"};
+      return {type: "revision", calculs: SEUILS.seance.revision, toutGagne, prochainRetour};
+    }
+    return {type: "rien", toutGagne, tempsFini: jouables > 0, prochainRetour};
   }
 
   function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, sansPaquet = false, sauf = null} = {}) {
@@ -3476,7 +3495,13 @@
   // la même sélection, continuerSur.)
   function resteAFaire(parcours, plan, aujourdhui, reglage) {
     if (resteDuPaquet(parcours, plan, aujourdhui, reglage)) return true;
-    if (continuerSur(parcours, plan, aujourdhui, reglage).type !== "rien") return true;
+    const suite = continuerSur(parcours, plan, aujourdhui, reglage);
+    if (suite.type !== "rien") return true;
+    // (Lot « finir la séance » : tout est gagné et une étape est faite — le
+    // paquet du jour ou la révision. Les calculs « encore » restent au choix
+    // de l'élève ; avant, ils gardaient la séance ouverte, sans bouton pour
+    // la finir.)
+    if (suite.toutGagne && parcours.seance.etape > 0) return false;
     if (!tientDansLeTemps(parcours, "tente", aujourdhui)) return false;
     return Boolean(compterDues(parcours, plan, aujourdhui, reglage).points) && !tempsPasse(parcours, aujourdhui);
   }
@@ -3637,6 +3662,36 @@
     if (resteDuPaquet(copie, plan, aujourdhui, reglage)) return copie;
     copie.seance.p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, compterDues(copie, plan, aujourdhui, reglage).paquet);
     copie.seance.p[PLAN.obligatoire] = 0;
+    marquerSeance(copie);
+    return copie;
+  }
+
+  // Lot « finir la séance » : les étoiles de la révision — `calculs` étoiles
+  // gagnées, au hasard (`graine`), une seule fois chacune tant qu'il y en a
+  // assez. Rien n'est lu des échéances : une révision ne fait ni monter, ni
+  // descendre, ni partir une étoile.
+  function tirerRevision(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, graine = 1} = {}) {
+    const p = normaliserParcours(parcours, {aujourdhui});
+    const reglage = palierDeSeance(palier);
+    const gagnees = planDeCarte(carte).ordre.filter(e => e.etage <= reglage && p.modules[e.module] && tenue(p.modules[e.module], e.index));
+    let etat = entier(graine, 1, 2147483646, 1);
+    const hasard = () => { etat = etat * 48271 % 2147483647; return etat / 2147483647; };
+    hasard();
+    for (let i = gagnees.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(hasard() * (i + 1));
+      [gagnees[i], gagnees[j]] = [gagnees[j], gagnees[i]];
+    }
+    return Array.from({length: gagnees.length ? SEUILS.seance.revision : 0}, (_, i) => gagnees[i % gagnees.length])
+      .map(e => ({module: e.module, niveau: e.niveau}));
+  }
+  // Un calcul de la révision : il compte dans la séance (ses calculs, ses
+  // justes), jamais dans l'étoile.
+  function noterRevision(parcours, {juste = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    if (!seanceOuverte(copie, aujourdhui)) return copie;
+    noterJour(copie, aujourdhui);
+    compterEnCours(copie, EN_COURS.calculs, 1, source);
+    if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
     marquerSeance(copie);
     return copie;
   }
@@ -7099,6 +7154,8 @@
     estPremierRetour,
     deuxiemeEnAttente,
     commencerPaquet,
+    tirerRevision,
+    noterRevision,
     terminerCalculsDuJour,
     // La séance.
     ouvrirSeance,

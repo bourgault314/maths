@@ -488,7 +488,7 @@ test("le réglage du professeur : rien au-delà ; une étoile gagnée au-dessus 
   assert.equal(p.modules[de(cm1[0]).module].b[de(cm1[0]).niveau - 1], 3, "elle garde son étoile");
   assert.equal(tenter(p, cm1[3], justes(), J, false).reussi, true);
   assert.equal(P.appliquerTentative(p, Object.assign(de(cm1[3]), {reponses: justes()}), {aujourdhui: J, carte: CARTE, palier: 1}).refuse, "fermee", "au-dessus du réglage : fermé");
-  assert.equal(P.continuer(tenir(bases, {b: 3, e: plus(4)}), CARTE, regle).type, "rien");
+  assert.equal(P.continuer(tenir(bases, {b: 3, e: plus(4)}), CARTE, regle).type, "revision", "tout gagné sous le réglage : la révision (lot « finir la séance »)");
   // Jamais de ceinture au-delà du réglage.
   const tout = tenir([...bases, ...cm1], {b: 3, e: plus(4)});
   const r = P.appliquerSerie(tout, Object.assign(de(bases[0]), {genre: "encore", reponses: lecon()}), {aujourdhui: J, carte: CARTE, palier: 1});
@@ -537,7 +537,7 @@ test("« Continuer » : le J'apprends commencé, puis l'étoile à regagner, pui
   // Tout est gagné, rien n'est dû.
   const tout = tenir(CARTE.ordre, {b: 5, e: plus(3)});
   // (Correctif K1 : `tempsFini` dit quand il reste des étoiles mais que plus rien ne tient dans la séance.)
-  assert.deepEqual(P.continuer(tout, CARTE, {aujourdhui: J}), {type: "rien", toutGagne: true, tempsFini: false, prochainRetour: 3}, "« Tout est gagné. Tes étoiles reviennent dans 3 jours. »");
+  assert.deepEqual(P.continuer(tout, CARTE, {aujourdhui: J}), {type: "revision", calculs: 10, toutGagne: true, prochainRetour: 3}, "« Tout est gagné. Tes étoiles reviennent dans 3 jours. »");
 });
 
 test("G6 — rien de ce que la séance propose n'est lu dans un plan : un plan trafiqué ne désigne aucune étoile", () => {
