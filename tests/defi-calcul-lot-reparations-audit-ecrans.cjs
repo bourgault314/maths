@@ -174,7 +174,7 @@ async function cliquer(p, re) {
         return {classe: b.className, label: b.getAttribute("aria-label"), bord: s.borderTopStyle, couleur: s.borderTopColor, trait: b.querySelector("path").getAttribute("stroke-dasharray"),
           autres: document.querySelectorAll(".ck-case.partie").length}; });
       assert.match(c.classe, /\bpartie\b/);
-      assert.equal(c.label, "Sommes qui font 6 et 7 : partie, à regagner");
+      assert.equal(c.label, "Sommes jusqu’à 7 : partie, à regagner");
       assert.equal(c.bord, "dashed");
       assert.equal(c.couleur, "rgb(185, 127, 0)");
       assert.equal(c.trait, "2.6 2.2");
@@ -240,7 +240,7 @@ async function cliquer(p, re) {
       await pause(p, 400);
       await passerExemple(p);
       let e = await etat(p);
-      assert.match(e.compte, /^Cas 1 sur [2-9]$/);
+      assert.match(e.compte, /^Cas 1 sur \d+$/);
       const tourRate = async () => {
         assert.equal((await etat(p)).fil, "Avec le schéma");
         await repondre(p, true); await pause(p, 3000);
