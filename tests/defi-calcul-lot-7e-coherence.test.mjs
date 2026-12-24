@@ -51,7 +51,10 @@ test("lot 7e : × 1 000 au CM1, et son annonce", () => {
   // (Lot C4c : la leçon montre × 1 000 ; le produit n'est plus annoncé.)
   mille.forEach(c => (c.forme === "produit" ? assert.equal(CORE.nouveauteDe(c), null, c.texte)
     : assert.match(net(CORE.nouveauteDe(c).texte), /^Nouveau : [×÷] 1 000, chaque chiffre glisse de 3 colonnes\.$/)));
-  assert.ok(mille.some(c => c.forme === "division") && mille.some(c => c.forme === "produit"));
+  // Programme du CM1 (23/12/2026) : on divise par 10 seulement ; ÷ 100 et ÷ 1 000 sont au CM2 (D3-2).
+  assert.ok(mille.some(c => c.forme === "produit") && mille.every(c => c.forme !== "division"));
+  const divisions = tirage("M2-2").filter(c => c.forme === "division");
+  assert.ok(divisions.length > 20 && divisions.every(c => c.donnees.p === 10), "M2-2 : ÷ 10 seulement");
 });
 
 test("lot 7e : les décimaux du CM1, deux chiffres après la virgule à l'entrée comme à la sortie", () => {

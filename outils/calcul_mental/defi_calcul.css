@@ -501,6 +501,7 @@ body.challenge-playing .question { touch-action: manipulation; }
 /* (Planche B6, 19/12/2026 : au téléphone, une correction qui mordrait sur
    le clavier se pose dessus, dans un cadre ; le clavier, qui ne sert plus,
    pâlit. Rien ne change de place : la bulle est seulement décalée.) */
+.question.correction-serree > .answer-feedback > .dc-bulle.is-wrong { align-self: flex-start; padding: 2px 10px; font-size: .88rem; line-height: 1.15; }
 .question.correction-sur-pave > .keypad,
 .question.correction-sur-pave > .dc-touches,
 .question.correction-sur-pave > .dc-touches-sens { opacity: .18; }
@@ -2268,6 +2269,19 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 /* (Les deux lignes tiennent dans la hauteur d'un calcul d'une ligne : le pavé
    garde sa taille d'un calcul à l'autre, à l'ordinateur aussi.) */
 .expression.dc-choix-expression { flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 0; line-height: 1; }
+/* Lot « les mots et le choix de l'opération » (23/12/2026, planche 2) : quatre
+   calculs (« 24 − 6 ») ou quatre noms (« une somme »), deux par ligne ; un
+   petit problème, une phrase par ligne, qui passe à la ligne entre deux mots. */
+.dc-choix.dc-choix-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.keypad .dc-choix-quatre .dc-choix-case { font-size: calc(var(--touche-police) * .92); }
+.keypad .dc-choix-quatre.dc-choix-longs .dc-choix-case { font-size: calc(var(--touche-police) * .68); }
+.challenge-playing .question:not(.aide-perles) > .expression.dc-enonce, .expression.dc-enonce { flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: .1em; height: auto; min-height: 84px; padding: 10px 12px; font-size: clamp(1.15rem, min(5.4vw, 3.4dvh), 1.9rem); line-height: 1.3; white-space: normal; text-align: center; text-wrap: balance; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .challenge-playing .question:not(.aide-perles) > .expression.dc-enonce, .expression.dc-enonce { font-size: 1.55rem; }
+  .keypad .dc-choix-quatre.dc-choix-longs .dc-choix-case { padding: 0 2px; font-size: calc(var(--touche-police) * .58); }
+}
+.dc-enonce-ligne { display: block; }
+.dc-enonce-ligne.est-juste { color: var(--green); }
 .dc-choix-calcul { display: block; white-space: nowrap; font-size: .8em; }
 .dc-choix-ligne { display: block; margin-top: .14em; white-space: nowrap; font-size: .46em; font-weight: 700; }
 
@@ -2945,6 +2959,8 @@ body.jap-jeu.challenge-playing .question.pave-du-type > .actions { margin-top: 1
   body.jap-jeu.challenge-playing .question.pave-du-type.manip-entraine:not(.est-finie) > .dc-aide { margin-bottom: auto; }
   body.jap-jeu.challenge-playing .question.pave-du-type.aide-image > .expression { margin-top: 0; }
   body.jap-jeu.challenge-playing .question.pave-du-type > .answer-feedback { flex: 0 0 34px; }
+  /* (Gwenaël, 23/12/2026 : la taille d’une équation ne change plus d’un calcul à l’autre, et le dessin garde sa place.) */
+  body.jap-jeu.challenge-playing .question.aide-image > .expression.dc-equation { min-height: 0; padding-top: 6px; padding-bottom: 6px; font-size: 1.55rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression:not(.dc-lignes) { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.45rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .expression.dc-lignes { min-height: 0; padding-top: 4px; padding-bottom: 4px; font-size: 1.32rem; }
   body.jap-jeu.challenge-playing .question.calcul-serre > .dc-annonce-forme { padding: 2px 8px; font-size: .8rem; margin-bottom: 4px; }
@@ -3005,6 +3021,7 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-exemple > .jap-phrase, .jap-exemple > .jap-phrases { grid-area: 2 / 1; align-self: start; }
   .jap-exemple:not(:has(> .jap-phrase, > .jap-phrases)) > .jap-calcul { grid-row: 1 / span 2; align-self: center; }
   .jap-exemple > .dc-aide, .jap-exemple > .jap-boulier { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; }
+  .jap-boulier .perles-scene { flex: 0 0 auto; height: calc(max(212px, 52dvh) * var(--part, 1)); }
   .jap-exemple > .dc-aide svg { max-height: 62dvh; }
   .jap-boulier .perles-scene { flex: 0 0 auto; height: calc((100dvh - 172px) * var(--part, 1)); }
   .jap-boulier .dc-trace { min-height: 28px; gap: 4px 6px; margin-top: 4px; }

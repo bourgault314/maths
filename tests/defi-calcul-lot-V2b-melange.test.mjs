@@ -198,6 +198,11 @@ test("lot V2b : aucune écriture dont la réponse ne change jamais quand les nom
       if (cle === "P6-1" && k.startsWith("evo-zero|")) return;
       // (Lot « les manques du collège » : comparer n'a que trois réponses, < = > — une sorte peut n'en donner qu'une, « des 0 qui ne changent rien » toujours « = ».)
       if (/^N1-/.test(cle)) return;
+      // (Lot « les étoiles qui manquent » : « 6𝑥² + 𝑥 = 𝑥(6𝑥 + □) », le 1 caché — au plus un ou deux par « Je tente », l’autre calcul de la sorte demande le nombre devant 𝑥.)
+      if (cle === "L5-3" && k.startsWith("fx-seul|")) return;
+      // (Lot « les mots et le choix de l'opération » : la réponse est l'opération, que la situation fixe ; « Je tente » ne
+      // redonne jamais la même situation.)
+      if (/^O2-|^O1-3$/.test(cle)) return;
       // (Lot « la seconde complète » : deux vecteurs colinéaires ont toujours un déterminant nul — le cas rare de la conception,
       // au plus un par « Je tente » ; une pente ±0,5 vaut toujours 0,5 au signe près — rare aussi ; « AB sur un triplet » rend
       // 5, 10, 13, 15 ou 17 selon les écarts, que le squelette ne voit pas — 5 une fois sur deux.)
@@ -303,7 +308,7 @@ test("lot V2b (B) : encadrer une fraction, « □ < 30/9 < □ » — deux cases
 test("lot V2b (B) : les calculs ratés savent écrire l'encadrement ; ses réponses se lisent « 3 et 4 »", () => {
   // (Lot 5e-A2 : « l’opposé » au bout, après « < ».)
   assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.indexOf("<") + 1], "l’opposé"); // (lots 5e-A2 et 5e-B1 : des mots neufs après lui)
-  assert.equal(PARCOURS.MORCEAUX[PARCOURS.MORCEAUX.length - 41], "carré"); // (lot 3e-A : « ⁻ » au bout) // (lot 4e-B2 : six morceaux de plus au bout) (lot 4e-B1 : dix morceaux de plus au bout) (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
+  assert.equal(PARCOURS.MORCEAUX[94 - 41], "carré"); // (lot 3e-A : « ⁻ » au bout) // (lot 4e-B2 : six morceaux de plus au bout) (lot 4e-B1 : dix morceaux de plus au bout) (lot 4e-A2 : « l’inverse » au bout) (lot 5e-C1 : « Pour » et 𝑥 après ; lot 5e-C2a : « ; ») // (lot 5e-B1 : « ² », « ³ », « le », « carré » au bout) // (lot 3e-B : seize morceaux de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   assert.ok(PARCOURS.MORCEAUX.length <= 100);
   const p = PARCOURS.noterRate(PARCOURS.creerParcours(), {module: "F5", niveau: 2, texte: "□ < 30/9 < □", ecrit: "3/5", attendue: "3/4", activite: PARCOURS.ACTIVITES.tente},
     {aujourdhui: "2026-12-01", minute: 10});
@@ -486,17 +491,18 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
     // (Lot 5e-A : une étoile neuve — M11-3 — n'a pas de numéros d'avant.)
     if (!AVANT[cle]) return;
     // (Lot « faisable de tête » : le « ÷ 2 » de M1-9 garde son numéro, vide.)
-    const avant = AVANT[cle].filter(x => !(cle === "M1-9" && x === "3|division"));
+    // (Lot « Diviser avec les tables » : de même pour le « ÷ » de M4-1 et M4-2, passé au CE2.)
+    const avant = AVANT[cle].filter(x => !(cle === "M1-9" && x === "3|division") && !(["M4-1", "M4-2"].includes(cle) && x === "2|division"));
     const apres = CORE.sortesNumerotees(cle).map(p => `${p.sorte}|${p.forme}`);
     assert.deepEqual(apres.slice(0, avant.length), avant, cle);
   });
   // Une sorte vide retombe sur un calcul de l'étoile.
-  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1], ["M1-9", 3]].forEach(([cle, sorte]) => {
+  [["F1-1", 2], ["F5-2", 4], ["P1-1", 1], ["M10-2", 4], ["A1-6", 1], ["M1-9", 3], ["M4-1", 2], ["M4-2", 2]].forEach(([cle, sorte]) => {
     const c = CORE.genererUn(cle, 31337, {tour: 3, sorte});
     assert.ok(c && c.module === cle.split("-")[0], `${cle} : ${c && c.texte}`);
   });
   // Aucune donnée d'élève ne change : la carte reste en version 18 (19 depuis le lot 5e-A).
-  assert.equal(CORE.VERSION_CARTE, 34);
+  assert.equal(CORE.VERSION_CARTE, 35);
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {

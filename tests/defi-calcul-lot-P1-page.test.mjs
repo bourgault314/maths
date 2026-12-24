@@ -263,11 +263,11 @@ test("10. Mes calculs du jour : la sorte numérotée par le noyau et donnée au 
       // (Lot 4e-A2 : de même, a/b × b/a fait toujours 1 — un calcul rare.)
       if (premier.forme === "fa-un") continue;
       // (Lot 3e-A : de même, a⁰ = 1 et a⁵ ÷ a⁵ = a⁰ — une seule réponse, les cas rares.)
-      if (premier.forme === "n-zero" || premier.forme === "q-zero") continue;
+      if (premier.forme === "fois-25" /* (lot « les étoiles qui manquent » : 3 × 25, le seul de sa sorte) */ || premier.forme === "n-zero" || premier.forme === "q-zero") continue;
       // (Lot « la seconde » : de même, « le retour à 0 » de « Deux évolutions » fait toujours 0 % — un calcul rare.)
       if (premier.forme === "evo-zero") continue;
       // (Lot « les manques du collège » : de même, « des 0 qui ne changent rien » et « deux fractions égales » font toujours « = ».)
-      if (premier.forme === "cd-zero" || premier.forme === "cf-egales") continue;
+      if (premier.forme === "cd-zero" || premier.forme === "cf-egales" || premier.forme === "cv-egale" || premier.forme === "cm-zero") continue;
       // (Lot « la seconde complète » : de même, deux vecteurs colinéaires ont toujours un déterminant nul — un calcul rare.)
       if (premier.forme === "vs-nul") continue;
       // (Lot 5e-B1 : 10³, le seul cube de 10, un cube comme les autres : rien à exclure.)

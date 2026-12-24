@@ -1,7 +1,7 @@
 // Lot C4c (25/11/2026, choix de Gwenaël par questions, planches 1 à 6) :
 // « le CM1 » — les 9 aides du tri C4-0 et les restes de C4b.
 //  - « × 1 000, trous, divisions » : la leçon multiplie (250 × 1 000) ; la
-//    division a son exemple résolu (÷ 1 000 avant ÷ 1 000) ;
+//    division a son exemple résolu (÷ 10 avant ÷ 10) ;
 //  - « Demis et quarts » : Je représente est une addition ;
 //  - « Dixième, centième » : J'écris commence par le dixième (0,1 = 1/□) ;
 //  - « Compléter jusqu'à… » : À retenir dit « jusqu'au nombre à atteindre » ;
@@ -71,12 +71,12 @@ test("× 1 000, trous, divisions : la leçon multiplie, la division a son exempl
     }
   });
   assert.ok(divisions > 0);
-  // L'exemple d'une division ÷ 1 000 est une division ÷ 1 000.
+  // L'exemple d'une division est une division (÷ 10 seulement au CM1).
   const s = CORE.genererSerie("M2-2", {graine: 11, total: 25});
-  const aToi = [...s, ...s.reserve].find(c => c.forme === "division" && c.donnees.p === 1000 && c.donnees.m > 10000);
+  const aToi = [...s, ...s.reserve].find(c => c.forme === "division" && c.donnees.m > 1000);
   const ex = CORE.exempleAvant(aToi, {candidats: s.reserve, graine: 11});
   assert.equal(ex.forme, "division");
-  assert.equal(ex.donnees.p, 1000, `${ex.texte} avant ${aToi.texte}`);
+  assert.equal(ex.donnees.p, 10, `${ex.texte} avant ${aToi.texte}`);
 });
 
 // ---------------------------------------------------------- Demis et quarts
@@ -271,7 +271,7 @@ test("Mon module : après les perles, le vrai dessin de la leçon", async () => 
 test("les données ne changent pas : progression en version 11, clés des calculs, copie serveur, cache", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   // (Lot K1 « la carte chez l'élève » : la progression passe en version 12.)
-  assert.match(parcours, /VERSION\s*=\s*34\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
+  assert.match(parcours, /VERSION\s*=\s*35\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
   // Les clés des calculs imposés (relevées sur le main 67c92e0a) : les mêmes.
   const CLES = {
     "M2-2": ["M2-2-30-100", "M2-2-35-x-3500", "M2-2-480-q-10"],

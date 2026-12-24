@@ -9799,7 +9799,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             // « 7 + 3/7 », « 3 et 3 » pour un encadrement, jamais « 3/3 ».)
             const ecrite = CALCUL_CORE.ecrireReponse ? CALCUL_CORE.ecrireReponse(calcul, reponse) : CALCUL_CORE.formaterNombre(reponse);
             // (Lot « les manques du collège » : comparer, le code 1, 5 ou 3 se lit < = >.)
-            const lisible = CALCUL_CORE.reponseLisible && ((CALCUL_CORE.aPlusieursCases && CALCUL_CORE.aPlusieursCases(calcul)) || (CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)));
+            const lisible = CALCUL_CORE.reponseLisible && ((CALCUL_CORE.aPlusieursCases && CALCUL_CORE.aPlusieursCases(calcul)) || (CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)) || (CALCUL_CORE.caseOperation && CALCUL_CORE.caseOperation(calcul.texte, 0)));
             trouve = {texte: calcul.texte, reponse: lisible ? CALCUL_CORE.reponseLisible(calcul, ecrite) : ecrite,
               dit: retourDeLErreur(fiche, cause, calcul, reponse)};
             break boucle;
@@ -14443,7 +14443,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Un texte de calcul dans `parent` : « □ » devient « ? », « 3/4 » une
   // fraction à la française.
   function ecrireCalculProf(parent, texte) {
-    const propre = String(texte || "").replace(/□/g, "?");
+    // (Un problème finit par sa question : pas de second « ? » après elle.)
+    const propre = String(texte || "").replace(/\?\s*□$/, "?").replace(/□/g, "?");
     // (Relecture Codex du lot « outil de classe » : « 1/1 000 » — les milliers groupés font partie du nombre.)
     const motif = /(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)\/(\d{1,3}(?:[\u00a0\u202f]\d{3})+|\d+|\?)/g;
     let debut = 0;
@@ -16251,7 +16252,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const ecrit = C.ecrireReponse ? C.ecrireReponse(calcul, calcul.reponse) : C.formaterNombre(calcul.reponse);
     if (Array.isArray(calcul.choix)) {
       if (C.caseDeComparaison && C.caseDeComparaison(calcul.texte, 0)) return (C.SENS_DE_CASE && C.SENS_DE_CASE[Number(ecrit)]) || String(ecrit);
-      if (C.caseTrigo && C.caseTrigo(calcul.texte, 0)) return (C.trigoLu && C.trigoLu(ecrit)) || String(ecrit);
+      // (« cos 30° », « 24 − 6 », « une somme » : le choix écrit comme sur son bouton.)
+      if (C.choixLu && C.choixLu(calcul.texte, ecrit)) return C.choixLu(calcul.texte, ecrit);
     }
     if (calcul.cases && C.reponseLisible) return C.reponseLisible(calcul, ecrit) || String(ecrit);
     return String(ecrit);
@@ -16270,6 +16272,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       let calcul = tirer(0);
       for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 400 && !epuisees.has(pose.cle); essai += 1) calcul = tirer(essai) || calcul;
       if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
+      // (« Choisir l'opération » : une autre situation à chaque problème, tant
+      // que l'étoile en a — le vélo ne revient pas avec d'autres nombres.)
+      const situation = c => { const lu = c && CALCUL_CORE.moLire ? CALCUL_CORE.moLire(c.texte) : null; return lu ? `situation ${lu.n}` : ""; };
+      for (let essai = 1; situation(calcul) && pris.has(situation(calcul)) && essai <= 80; essai += 1) {
+        const autre = tirer(1000 + essai);
+        if (autre && !pris.has(autre.texte) && !pris.has(situation(autre))) calcul = autre;
+      }
+      if (situation(calcul)) pris.add(situation(calcul));
       if (!calcul || typeof calcul.texte !== "string") return null;
       pris.add(calcul.texte);
       let reponse = "";
@@ -16283,7 +16293,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
       // (Une réponse à choisir parmi trois nombres : « 0,24 × 5,5 est proche de □ » — les trois sont montrés.)
       const aChoisir = Array.isArray(calcul.choix) && !(CALCUL_CORE.caseDeComparaison && CALCUL_CORE.caseDeComparaison(calcul.texte, 0)) && !(CALCUL_CORE.caseTrigo && CALCUL_CORE.caseTrigo(calcul.texte, 0));
-      const propositions = aChoisir ? calcul.choix.map(v => CALCUL_CORE.formaterNombre(v)) : null;
+      const propositions = aChoisir ? calcul.choix.map(v => (CALCUL_CORE.choixLu && CALCUL_CORE.choixLu(calcul.texte, v)) || CALCUL_CORE.formaterNombre(v)) : null;
       return {cle: pose.cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
     }).filter(Boolean);
   }
@@ -16294,7 +16304,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // en vert), ou null pour la laisser vide.
   const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
   const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
-  const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦π√${EXPOSANTS_PROJETES}])+`;
+  const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦𝑎𝑛π√${EXPOSANTS_PROJETES}])+`;
   const FRACTION_PROJETEE = `(${TERME_PROJETE})\\/(${TERME_PROJETE})`;
   const sansParenthesesProjete = t => (/^\((?:[^()]|\([^()]*\))*\)$/u.test(t) ? t.slice(1, -1) : t);
   function ecrireMathsProjete(parent, texte, remplir = null) {

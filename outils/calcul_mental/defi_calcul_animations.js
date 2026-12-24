@@ -96,6 +96,50 @@
     ];
   }
 
+  // Les tuiles dans une pile (𝑥 + 𝑥 ou 𝑥 × 𝑥, réduire des 𝑥², factoriser
+  // avec 𝑥) : les mêmes gestes, avec des 𝑥² carrés. La dernière étape garde
+  // les lignes du dessin que le calcul du haut n'écrit pas déjà.
+  function pile(image) {
+    const familles = image.blocs.filter(b => b.tuiles).map(b => b.tuiles);
+    const {aire} = image.blocs.find(b => b.aire) || {};
+    if (!familles.length && !aire) return null;
+    const lignes = image.blocs.filter(b => b.ligne && b.ton === "bleu");
+    const combien = lignes.length;
+    const reste = image.blocs.filter(b => b.ligne && b.ton !== "bleu");
+    const fin = image.blocs.filter(b => !lignes.includes(b));
+    const avecBlocs = blocs => Object.freeze(Object.assign({}, image, {blocs}));
+    const pendant = blocs => avecBlocs(blocs.concat(reste.map(b => Object.assign({}, b, {vide: true}))));
+    const terme = (n, nom) => `${n < 0 ? "−" : ""}${Math.abs(n) === 1 ? "" : Math.abs(n)}${nom}`;
+    const tuiles = (n, nom) => `${n} tuile${n > 1 ? "s" : ""} ${nom}`;
+    if (aire) {
+      const {a, b, nom} = aire;
+      if (!b) return [
+        {image: pendant([{aire: Object.assign({}, aire, {cache: 0, cherche: "dedans"})}]), phrase: `${nom} en haut, ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `Dedans, il y a un carré : c’est ${nom}².`, vus: combien}
+      ];
+      return [
+        {image: pendant([{aire: Object.assign({}, aire, {vrac: true})}]), phrase: `J’ai ${tuiles(a, `${nom}²`)} et ${tuiles(Math.abs(b), terme(Math.sign(b), nom))}.`, vus: 0},
+        {image: pendant([{aire: Object.assign({}, aire, {cherche: "haut"})}]), phrase: `Je les range en rectangle, avec ${nom} à gauche.`, vus: 0, cherche: true},
+        {image: avecBlocs(fin), phrase: `En haut, je lis ${terme(a, nom)} ${suite(b)}.`, vus: combien}
+      ];
+    }
+    const total = f => f.termes.reduce((n, t) => n + (t || 0), 0);
+    const nombreDe = f => f.termes.reduce((n, t) => n + Math.abs(t || 0), 0);
+    if (familles.length === 1 && nombreDe(familles[0]) < 2) return null;
+    const paires = familles.filter(f => f.termes.some(t => t > 0) && f.termes.some(t => t < 0));
+    const noms = familles.map(f => f.nom);
+    const resultat = familles.map((f, i) => (i ? `${total(f) < 0 ? "−" : "+"} ${terme(Math.abs(total(f)), f.nom)}` : terme(total(f), f.nom))).join(" ");
+    const unParUn = familles.length === 1 && familles[0].termes.filter(Boolean).length === 1;
+    const etapes = [{image: pendant([{enOrdre: {familles, unParUn}}]), phrase: unParUn ? `Je pose ${tuiles(nombreDe(familles[0]), noms[0])}.` : "Je pose les tuiles, dans l’ordre du calcul.", vus: 0}];
+    const ensemble = `Je mets les ${noms.join(" ensemble, et les ")} ensemble.`;
+    // (« ensemble » : plus d'écart entre 𝑥 et 3𝑥.)
+    const serres = blocs => blocs.map(b => (b.tuiles ? {tuiles: Object.assign({}, b.tuiles, {serre: true})} : b));
+    if (!paires.length) return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${ensemble} Il y a ${resultat}.`, vus: combien});
+    if (familles.length > 1) etapes.push({image: pendant(familles.map(f => ({tuiles: Object.assign({}, f, {sansPaires: true, serre: true})}))), phrase: ensemble, vus: 0});
+    const zero = paires.map(f => (paires.length > 1 ? `${f.nom} et −${f.nom} font 0.` : `Une tuile ${f.nom} et une tuile −${f.nom} font 0.`)).join(" ");
+    return etapes.concat({image: avecBlocs(serres(fin)), phrase: `${zero} Il reste ${resultat}.`, vus: combien});
+  }
+
   // Les jetons + et − (les phrases : contrôlées sur 6 400 calculs, dans les
   // tests).
   const signe = n => (n < 0 ? "−" : "+");
@@ -141,7 +185,12 @@
     ];
   }
 
-  function etapesDe(image) {
+  function enEtapes(image) {
+    if (image && image.outil === "t3-pile" && Array.isArray(image.blocs)) {
+      const etapes = pile(image);
+      // (`cherche` : une place reste vide, à trouver à l'étape d'après.)
+      return etapes && etapes.map(({cherche, ...etape}) => Object.assign(etape, {image: Object.freeze(Object.assign({}, etape.image, cherche ? {masque: true, donne: false, trouves: 0} : {masque: false, donne: true}))}));
+    }
     if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
     if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
     if (!image || image.outil !== "litteral") return null;
@@ -149,6 +198,34 @@
     if (image.sorte === "produit") return developperDeux(image);
     if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
     return null;
+  }
+  // (Le calcul écrit avec 𝑎, 𝑦 ou 𝑛 : les phrases aussi, comme le dessin.)
+  function etapesDe(image) {
+    // (Heures et durées : le noyau dit les étapes, avec les nombres du calcul.)
+    if (image && image.film) return image.film;
+    const etapes = enEtapes(image);
+    if (!etapes || !image.lettre) return etapes;
+    return etapes.map(etape => Object.assign({}, etape, {phrase: etape.phrase.split(X).join(image.lettre)}));
+  }
+
+  // Un dessin qui se transforme sans pièces à déplacer : l'aiguille tourne, le
+  // tour du cadran se déroule. Entre deux étapes, les mêmes nombres changent
+  // peu à peu. Rend {duree, image(q)}, ou null.
+  function passageDe(de, vers) {
+    const bloc = image => (image && Array.isArray(image.blocs) && image.blocs[0]) || {};
+    const [a, b] = [bloc(de), bloc(vers)];
+    const nom = ["cadran", "cadrans"].find(k => a[k] && b[k]);
+    if (!nom) return null;
+    const lire = (x, k) => x[nom][k] || 0;
+    const changent = ["m", "u", "s", "z"].filter(k => lire(a, k) !== lire(b, k));
+    if (!changent.length) return null;
+    const duree = changent.includes("u") ? 2200 : changent.includes("m") ? Math.max(1100, 26 * Math.abs(lire(a, "m") - lire(b, "m"))) : 600;
+    return {duree, image: q => {
+      const doux = q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q);
+      const milieu = Object.assign({}, b[nom]);
+      changent.forEach(k => { milieu[k] = lire(a, k) + (lire(b, k) - lire(a, k)) * doux; });
+      return Object.assign({}, de, {blocs: [{[nom]: milieu}]});
+    }};
   }
 
   // ------------------------------------------------------------ jouer
@@ -192,7 +269,8 @@
 
     let rang = -1;
     let mouvements = [];
-    const arreter = () => { mouvements.forEach(m => m.cancel()); mouvements = []; scene.querySelectorAll("[data-ancien]").forEach(e => e.remove()); };
+    let tour = 0;
+    const arreter = () => { if (tour) racine.cancelAnimationFrame(tour); tour = 0; mouvements.forEach(m => m.cancel()); mouvements = []; scene.querySelectorAll("[data-ancien]").forEach(e => e.remove()); };
     const animer = (e, images, options) => { mouvements.push(e.animate(images, Object.assign({duration: DUREE, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards"}, options))); };
     const places = g => new Map([...g.querySelectorAll("[data-piece]")].map(e => {
       const m = g.transform.baseVal.consolidate().matrix;
@@ -207,12 +285,24 @@
       const ancien = scene.querySelector("g");
       const neuf = poser(vues[vers]);
       const avant = ancien ? places(ancien) : new Map();
+      const passage = ancien && bouge && !calme && racine.requestAnimationFrame ? passageDe(etapes[rang].image, etapes[vers].image) : null;
       rang = vers;
       scene.setAttribute("aria-label", vues[vers].getAttribute("aria-label") || "");
       lignes.forEach((p, i) => { p.classList.toggle("est-la", i === vers); p.setAttribute("aria-hidden", String(i !== vers)); });
       // (`attente` : le temps du geste — la réponse s'écrit après.)
       const dire = attente => surEtape({rang, fini: rang === etapes.length - 1, vus: etapes[rang].vus, attente});
       if (!ancien || !bouge || calme || !scene.animate) { scene.replaceChildren(neuf); dire(0); return; }
+      if (passage) {
+        const depart = racine.performance.now();
+        const pas = t => {
+          const q = Math.min(1, Math.max(0, (t - depart) / passage.duree));
+          scene.replaceChildren(q < 1 ? poser(lire(dessiner(passage.image(q)))) : neuf);
+          tour = q < 1 && scene.isConnected ? racine.requestAnimationFrame(pas) : 0;
+        };
+        pas(depart);
+        dire(passage.duree);
+        return;
+      }
       const apres = places(neuf);
       scene.replaceChildren(neuf);
       // Les pièces neuves partent l'une après l'autre, de gauche à droite et

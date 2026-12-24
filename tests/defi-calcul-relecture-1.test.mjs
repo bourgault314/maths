@@ -41,7 +41,7 @@ const espaces = texte => String(texte).replace(/[  ]/g, " ");
 // (Lot K1b : A3-5 et A2-6, les moitiés du CE1 d'A3-1 et d'A2-1, gardent leur phrase — « Dans 234, le chiffre des dizaines est 3. »)
 // (Lot 5e-C2a, retouche du 03/12 : « Équations » annonce l'équation seule,
 // « 4𝑥 = 28 » — la page écrit dessous « 𝑥 = □ », les « = » alignés.)
-const GARDEES = new Set([/* (lot « la première », C : de même — « 135/180 », « cos(π/3) », « u′… », le calcul à faire) */ "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1", /* (lot « la première », B : de même — « f(2) − f(0) », « 5 × 3 », « u′v − uv′ », « 2 − (−4) ») */ "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", /* (lot « la première » : la ligne annonce le calcul à faire, comme la seconde — « 21 − 9 », « 12 ÷ 4 », « a = −1, b = 4, c = −4 ») */ "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5", /* (lot « la seconde » : la ligne annonce le calcul à faire, pas le calcul cherché, comme la 3e — « 2 × 3 », « 9 − 2 », « [7 − 4 ; 7 + 4] », « 100 × 1,1 × 1,2 », « 7 × 𝑥 = 35 », « ? × 3/5 = 90 », l’inéquation « 2𝑥 ⩽ 10 », la formule avec ses lettres « 12 = R × 3 » ; le test du lot vérifie chaque ligne) */ "X8-1", "P6-3", "P6-2", "L3-2", "L3-1", "E2-2", "E2-1", "X8-2", "X9-2", "R7-1", "R7-2", "E2-3", "E2-4", "P6-1", "P6-4", /* (lot « ajouts de la 3e » : l’expression à développer et réduire, l’équation avec parenthèses, recopiées, comme E1-4 ; le ratio en phrase, comme P5-1) */ "L4-1", "E3-1", "P8-1", /* (lot 3e-B : comme leurs pareilles de la 4e — « Pour 𝑥 = … », le taux, le ratio ; « 16 = ?² » d'abord pour le carré à factoriser) */ "L1-4", "L2-8", "P4-4", "P5-1", /* (lot 3e-B : l’équation recopiée, comme E1-1) */ "E1-4", "E1-5", "E1-6", "E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
+const GARDEES = new Set([/* (lot « heures et durées » : une phrase, « Je compte de 35 à 60. ») */ "H1-1", "H1-2", "H1-3", "H1-4", "H1-5", "H1-6", "H1-7", "H1-8", "H1-9", "O1-1", "O1-2", "O1-3", "O1-4", "O2-1", "O2-2", "O2-3", "N1-5", "N1-6", "N1-7", "N1-8", "N2-3", "N2-4", "M15-2", "E4-1", "E4-2", "E4-3", "L5-1", "L5-2", "L5-3", /* (lot « la première », C : de même — « 135/180 », « cos(π/3) », « u′… », le calcul à faire) */ "T1-1", "T1-2", "T1-3", "W1-1", "W1-2", "W1-3", "P9-1", /* (lot « la première », B : de même — « f(2) − f(0) », « 5 × 3 », « u′v − uv′ », « 2 − (−4) ») */ "V1-1", "V1-2", "V1-3", "V1-4", "V1-5", "V1-6", "V2-1", "V2-2", /* (lot « la première » : la ligne annonce le calcul à faire, comme la seconde — « 21 − 9 », « 12 ÷ 4 », « a = −1, b = 4, c = −4 ») */ "S1-1", "S1-2", "S1-3", "S1-4", "Q1-1", "Q1-2", "Q1-3", "Q1-4", "Q1-5", /* (lot « la seconde » : la ligne annonce le calcul à faire, pas le calcul cherché, comme la 3e — « 2 × 3 », « 9 − 2 », « [7 − 4 ; 7 + 4] », « 100 × 1,1 × 1,2 », « 7 × 𝑥 = 35 », « ? × 3/5 = 90 », l’inéquation « 2𝑥 ⩽ 10 », la formule avec ses lettres « 12 = R × 3 » ; le test du lot vérifie chaque ligne) */ "X8-1", "P6-3", "P6-2", "L3-2", "L3-1", "E2-2", "E2-1", "X8-2", "X9-2", "R7-1", "R7-2", "E2-3", "E2-4", "P6-1", "P6-4", /* (lot « ajouts de la 3e » : l’expression à développer et réduire, l’équation avec parenthèses, recopiées, comme E1-4 ; le ratio en phrase, comme P5-1) */ "L4-1", "E3-1", "P8-1", /* (lot 3e-B : comme leurs pareilles de la 4e — « Pour 𝑥 = … », le taux, le ratio ; « 16 = ?² » d'abord pour le carré à factoriser) */ "L1-4", "L2-8", "P4-4", "P5-1", /* (lot 3e-B : l’équation recopiée, comme E1-1) */ "E1-4", "E1-5", "E1-6", "E1-1", "A3-1", "A3-5", "A3-2", "A3-3", "A3-4", "A2-1", "A2-6", "A2-2", "M12-1", "M4-1", "M4-10", "M4-2", "D1-1", "D1-2", "D1-3", "C1-1", "C1-2", "C1-3", "F3-1", "F3-2", "F3-3", "F4-1", "F4-2",
   // (Lot C4d : je compte dans le rang, comme C4a — « 5,73 + 0,6 : 7 dixièmes
   // + 6 dixièmes », « moitié de 15,8 = 158 dixièmes ÷ 2 ».)
   "D4-3", "D8-2", "D8-3", "D8-4", "D8-5",
@@ -94,7 +94,7 @@ const GARDEES = new Set([/* (lot « la première », C : de même — « 135/180
   // (Lot « la proportionnalité au CM1 et au CM2 » : « 4 × ? = 12 », « 15 ÷ 3 = 1 »… la
   // méthode, comme P7-1 et P7-2 ; contrôlée dans defi-calcul-lot-proportionnalite-cm1-cm2.test.mjs.)
   "P7-3", "P7-4"]);
-const SANS_LIGNE = new Set(["M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
+const SANS_LIGNE = new Set(["M2-3", "M2-1", "M2-2", "D2-1", "D2-2", "D2-3", "D2-4", "D3-1", "D3-2", "D3-3",
   // (Lot « la 6e complète » : × 0,1, une seule étape, comme D2 et D3.)
   "D10-1"]);
 
@@ -161,7 +161,7 @@ function cherche(apprends) {
 }
 
 test("J'écris annonce le but : une ligne pour chaque niveau construit, en égalité, sans mot", () => {
-  assert.equal(NIVEAUX.length, 317, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « les manques du collège » : dix de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)"); // (lot 3e-B : treize de plus) // (lot « la première » : neuf de plus)
+  assert.equal(NIVEAUX.length, 350, "lot « Décimaux : un peu de tout » : D14-3 ; lot « la première », C : sept de plus ; lot « la première », B : huit de plus ; lot « les manques du collège » : dix de plus ; lot « ajouts de la 3e » : quatre de plus ; lot 3e-A : sept de plus ; lot CP « Jusqu’à 20 » : A1-9 ; " + "lot « J'apprends des tables » : les six bases des tables ont leur leçon ; lot « compléter le cycle 4 » : trois de plus ; lot 4e-B2 : onze de plus ; lot 4e-B1 : huit de plus ; lot 4e-A2 : sept de plus ; lot 4e-A1 : cinq de plus ; lot 5e-C2b : trois de plus ; lot 5e-C2a : une de plus ; lot 5e-C1 : cinq de plus ; lot 5e-B2 : cinq de plus ; lot 5e-B1 : huit de plus ; lot 5e-A2 : six de plus ; 163 niveaux construits avec leur leçon (lot V2 : 169, dont six bases des tables ; lot « la 6e complète » : dix de plus ; lot K1b : neuf de plus ; 132 avant — lot 6 « programmes 2 » : F9-1, F6-2 ; lot « couverture » : A2-5 en plus, A8-3 et F5-3 réunis ; lot 7a : D5, D6, D7 ; lot 7b : D8, D9, M13 ; lot 7c : F4, F9, F11 ; lot 7d : M11, A9, C4, M9)"); // (lot 3e-B : treize de plus) // (lot « la première » : neuf de plus)
   NIVEAUX.forEach(({niveau, cle}) => {
     const apprends = niveau.apprends;
     const consigne = apprends.ecris.consigne ? espaces(apprends.ecris.consigne) : "";
@@ -172,7 +172,8 @@ test("J'écris annonce le but : une ligne pour chaque niveau construit, en égal
       return;
     }
     assert.ok(consigne, `${cle} : J'écris annonce le but`);
-    assert.doesNotMatch(consigne, /coup/i, `${cle} : « couper » n'est pas le mot officiel`);
+    if (!/^N1-[5-8]$/.test(cle)) assert.doesNotMatch(consigne, /coup/i, // (lot « les étoiles qui manquent » : « plus on coupe, plus les parts sont petites », planche validée)
+      `${cle} : « couper » n'est pas le mot officiel`);
     if (GARDEES.has(cle)) return;
     assert.match(consigne, /=/, `${cle} : une égalité`);
     assert.doesNotMatch(consigne.replace(/moitié de|double de|\bde\b|\b(g|€|L)\b/g, ""), /[A-Za-zÀ-ÖØ-öø-ÿ]/, `${cle} : sans mot (« ${consigne} »)`);
@@ -265,7 +266,7 @@ test("« À retenir » : la règle en phrase, puis le calcul seul (le bilan ne c
   // (Lot V2 : 93 — les leçons neuves des sommes du CP, des doubles et moitiés, des centièmes.)
   // (Lot 5e-A2 : 94 — « Passer sous zéro » finit par son calcul.)
   // (Lot 5e-C2b : 96 — « Développer » et « Factoriser » finissent par leur calcul.)
-  assert.equal(coupes, 98, "lot 3e-B : un bilan de la 3e finit par son calcul ; lot CP « Jusqu’à 20 » : + Passer 10 avec 7 et 6 ; " + "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
+  assert.equal(coupes, 102, "lot 3e-B : un bilan de la 3e finit par son calcul ; lot CP « Jusqu’à 20 » : + Passer 10 avec 7 et 6 ; " + "les bilans qui finissent par « : calcul. », et ceux qui ne sont qu'un calcul");
   ["A3-2", "A3-3", "M12-1"].forEach(cle => {
     const lignes = espaces(CORE.niveauDe(cle).niveau.apprends.bilan).split(/(?<=\.)\s+(?=[A-ZÀ-ÖØ-Þ\d])/).map(t => AIDES.bilanEnDeux(t));
     assert.equal(lignes.length, 2, cle);

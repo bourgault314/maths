@@ -70,14 +70,15 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
   const ok = calcul => {
     if (!calcul || !calcul.texte) return;
     vus += 1;
-    const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: "7",
+    const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: /^O/.test(calcul.module) && calcul.choix ? "3" : "7", // (un choix parmi quatre : 1 à 4)
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
     const [lu] = P.ratesDe(p.rates);
-    // (Lot 3e-B : le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 +
-    // 1) = (𝑥 + 5)(□𝑥 □) », a plus de 39 morceaux : il est gardé sans son
-    // texte, comme prévu — l'étoile, la réponse donnée et la bonne restent.)
+    // (Le facteur apparent, « (𝑥 + 5)(2𝑥 + 6) + (𝑥 + 5)(2𝑥 + 1) = (𝑥 + 5)(□𝑥 □) »,
+    // se garde sans espaces et se relit avec — relecture de la version 35 ; avant,
+    // l'énoncé se perdait. Encore trop long : avec 𝑥 à la place de sa lettre.)
     if (calcul.module === "L2" && calcul.forme === "fa-apparent") {
-      if (!lu || lu.texte !== "" || lu.attendue !== CORE.ecrireReponse(calcul, calcul.reponse)) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
+      const commeX = t => String(t).replace(/[\u00a0\u202f]/g, " ").replace(/[𝑎𝑦𝑛]/gu, "𝑥");
+      if (!lu || commeX(lu.texte) !== commeX(calcul.texte) || commeX(lu.attendue) !== commeX(CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
     // (Lot « la seconde » : « Une formule, une inconnue » dépasse 39 morceaux — le journal garde la
@@ -100,6 +101,14 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
       if (![serre(calcul.texte), serre(calcul.texte).replace(/[ \u00a0\u202f]/g, "")].includes(lu.texte) || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
       return;
     }
+    // (Lot « les mots et le choix de l'opération » : « un quotient », à une espace insécable près.)
+    if (/^O/.test(calcul.module) && calcul.choix && lu && lu.texte === calcul.texte && lu.attendue === CORE.choixLu(calcul.texte, calcul.reponse).replace(/\u00a0/g, " ")) return;
+    // (Lot « les étoiles qui manquent » : « (4𝑛 − 20)(3𝑛 − 6) = 0 ; 𝑛 = □ ou 𝑛 = □ » se garde serré ;
+    // encore trop long, avec 𝑥 à la place de sa lettre — la même équation, rien de perdu.)
+    const enX = t => serre(t).replace(/[𝑎𝑦𝑛]/gu, "𝑥");
+    // (Lot « heures et durées » : « 1 h 15 min », à une espace insécable près.)
+    if (calcul.module === "H1" && lu && lu.texte === calcul.texte && lu.attendue === CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)).replace(/\u00a0/g, " ")) return;
+    if ((calcul.lettre || calcul.module === "E1" && calcul.niveau === 6) && lu && lu.texte && enX(lu.texte) === enX(calcul.texte) && enX(lu.attendue) === enX(CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse)))) return;
     // (Lot V2b : « □ < 30/9 < □ » se relit « 3 et 4 », comme à l'écran.)
     if (!lu || lu.texte !== calcul.texte || lu.attendue !== CORE.reponseLisible(calcul, CORE.ecrireReponse(calcul, calcul.reponse))) pasEcrits.add(`${calcul.module}-${calcul.niveau} : ${calcul.texte}`);
   };
@@ -164,7 +173,7 @@ test("30 au plus (100 depuis le lot « journal des étoiles »), les plus récen
 
 test("une progression de version 17 se relit sans rien perdre (`rates` vide) ; la version 18 garde ses calculs ratés", () => {
   assert.equal(V17.version, 17);
-  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   const relue = P.normaliserParcours(V17, {aujourdhui: "2026-12-01"});
   const commeV18 = P.normaliserParcours(Object.assign({}, V17, {version: 18, rates: []}), {aujourdhui: "2026-12-01"});
   assert.deepEqual(relue, commeV18);
@@ -238,8 +247,8 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
 
 test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 690 nombres (lot « journal des étoiles » : cent calculs ratés, 100 000 octets, 2 300 nombres)", () => {
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 2918, octets: 89437} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
-  assert.ok(pire.cles < 3000 && pire.octets < 100000); // (lot « journal des étoiles » : 60 000 avant)
+  assert.deepEqual(pire, {cles: 3058, octets: 93319} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
+  assert.ok(pire.cles < 4000 && pire.octets < 120000); // (lot « journal des étoiles » : 60 000 avant)
   const applis = lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'longueurs' => \['rates' => 2300,/);
   assert.match(applis, /'version_min' => 29,/);

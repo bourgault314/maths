@@ -16,7 +16,7 @@ const net = t => String(t).replace(/[\s\u00a0\u202f]/g, " ");
 function calculDe(cle, texte) {
   for (let graine = 1; graine <= 80; graine += 1) {
     const serie = CORE.genererSerie(cle, {graine, genre: "entraine", total: 25});
-    const c = [...serie, ...(serie.reserve || [])].find(x => net(x.texte) === net(texte));
+    const c = [...serie, ...(serie.reserve || [])].find(x => net(x.texte).replace(/[𝑎𝑦𝑛]/gu, "𝑥") === net(texte)); // (la lettre change d’un calcul à l’autre)
     if (c) return c;
   }
   return null;

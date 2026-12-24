@@ -2064,7 +2064,7 @@
       // les remplace, comme au cahier). Le « √ » de la police reste à sa
       // place, transparent (il garde la place du signe) ; le trait se refait
       // à chaque mesure (après le plancher des petits textes).
-      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|[abΔ?](?![A-Za-zà-ÿ]))/gu;
+      const RADICANDE = /√(\((?:[^()]|\([^()]*\))*\)|\d[\d\u202f\u00a0,]*\d|\d|𝑥|𝑎|𝑦|𝑛|[abΔ?](?![A-Za-zà-ÿ]))/gu;
       function barresRacines(svg) {
         svg.querySelectorAll("path.dc-rac-trait").forEach(p => p.remove());
         const NS = "http://www.w3.org/2000/svg";
@@ -4377,7 +4377,7 @@
           versions: calculs, usage: i.usage, taille: i.taille, cours: i.cours === "avec", dos: i.correction === "dos",
           etoiles: etoiles.map(x => { const [m, n] = x.cle.split("-"); return {cle: x.cle, nom: nomCompetence(m, Number(n))}; }),
           niveau: niveaux.length > 3 ? `${niveaux[0]} à ${niveaux[niveaux.length - 1]}` : niveaux.join(", "),
-          ecrire: ecrireMathsProjete, ecrireCalcul: (dans, k) => ecrireCalculProjete(dans, k, false), carte: carteDeLaFiche, zone: $("fiche-a-imprimer")
+          ecrire: ecrireMathsProjete, ecrireCalcul: (dans, k) => ecrireCalculProjete(dans, k.operation ? {...k, propositions: null} : k, false), carte: carteDeLaFiche, zone: $("fiche-a-imprimer")
         });
       }
       let fichePrete = null; // la dernière fiche composée et ce qu'elle montre
@@ -4667,7 +4667,8 @@
         const ecrit = C.ecrireReponse ? C.ecrireReponse(calcul, calcul.reponse) : C.formaterNombre(calcul.reponse);
         if (Array.isArray(calcul.choix)) {
           if (C.caseDeComparaison && C.caseDeComparaison(calcul.texte, 0)) return (C.SENS_DE_CASE && C.SENS_DE_CASE[Number(ecrit)]) || String(ecrit);
-          if (C.caseTrigo && C.caseTrigo(calcul.texte, 0)) return (C.trigoLu && C.trigoLu(ecrit)) || String(ecrit);
+          // (« cos 30° », « 24 − 6 », « une somme » : le choix écrit comme sur son bouton.)
+          if (C.choixLu && C.choixLu(calcul.texte, ecrit)) return C.choixLu(calcul.texte, ecrit);
         }
         if (calcul.cases && C.reponseLisible) return C.reponseLisible(calcul, ecrit) || String(ecrit);
         return String(ecrit);
@@ -4684,6 +4685,14 @@
           let calcul = tirer(0);
           for (let essai = 1; calcul && pris.has(calcul.texte) && essai <= 400 && !epuisees.has(pose.cle); essai += 1) calcul = tirer(essai) || calcul;
           if (calcul && pris.has(calcul.texte)) epuisees.add(pose.cle);
+          // (« Choisir l'opération » : une autre situation à chaque problème, tant
+          // que l'étoile en a — le vélo ne revient pas avec d'autres nombres.)
+          const situation = c => { const lu = c && CORE.moLire ? CORE.moLire(c.texte) : null; return lu ? `situation ${lu.n}` : ""; };
+          for (let essai = 1; situation(calcul) && pris.has(situation(calcul)) && essai <= 80; essai += 1) {
+            const autre = tirer(1000 + essai);
+            if (autre && !pris.has(autre.texte) && !pris.has(situation(autre))) calcul = autre;
+          }
+          if (situation(calcul)) pris.add(situation(calcul));
           if (!calcul || typeof calcul.texte !== "string") return null;
           pris.add(calcul.texte);
           return {cle: pose.cle, calcul};
@@ -4702,13 +4711,13 @@
           // (« −2 − □ = 8 » : deux signes ne se suivent pas, −2 − (−10) = 8.)
           const dansCase = !signee && /^−/.test(lue) && /[+−×÷]\s*□/.test(calcul.texte) ? `(${lue})` : lue;
           const aChoisir = Array.isArray(calcul.choix) && !(CORE.caseDeComparaison && CORE.caseDeComparaison(calcul.texte, 0)) && !(CORE.caseTrigo && CORE.caseTrigo(calcul.texte, 0));
-          const propositions = aChoisir ? calcul.choix.map(v => CORE.formaterNombre(v)) : null;
-          return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions};
+          const propositions = aChoisir ? calcul.choix.map(v => CORE.choixLu(calcul.texte, v) || CORE.formaterNombre(v)) : null;
+          return {cle, texte: calcul.texte, reponse, dansLaCase, dansCase, propositions, operation: Boolean(CORE.caseOperation(calcul.texte, 0))};
         });
       }
       const NOMBRE_PROJETE = "\\d{1,3}(?:[\\u00a0\\u202f]\\d{3})+|\\d+(?:,\\d+)?";
       const EXPOSANTS_PROJETES = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
-      const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦π√${EXPOSANTS_PROJETES}])+`;
+      const TERME_PROJETE = `\\((?:[^()]|\\([^()]*\\))*\\)[${EXPOSANTS_PROJETES}]*|(?:${NOMBRE_PROJETE}|[□?𝑥𝑦𝑎𝑛π√${EXPOSANTS_PROJETES}])+`;
       const FRACTION_PROJETEE = `(${TERME_PROJETE})\\/(${TERME_PROJETE})`;
       const sansParenthesesProjete = t => (/^\((?:[^()]|\([^()]*\))*\)$/u.test(t) ? t.slice(1, -1) : t);
       function ecrireMathsProjete(parent, texte, remplir = null) {
@@ -5131,7 +5140,7 @@
             const nom = document.createElement("b");
             ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
             const petit = elementEvaluation("span", "ev-exemple");
-            AIDES.ecrireTexte(petit, calcul.texte);
+            AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
             texte.append(nom, petit);
             ligne.append(dessinEtoile("gagnee", 22), texte, elementEvaluation("span", "ev-lien", "Je m’entraîne"));
             ligne.addEventListener("click", () => { state.bilanEvaluation = null; ouvrirEtoileDeLaListe(x); });
@@ -5552,7 +5561,7 @@
       function ecritEvaluation(calcul, ecrit) {
         if (Array.isArray(calcul.choix)) {
           if (CORE.caseDeComparaison(calcul.texte, 0)) return CORE.SENS_DE_CASE[Number(ecrit)] || String(ecrit);
-          if (CORE.caseTrigo(calcul.texte, 0)) return CORE.trigoLu(ecrit) || String(ecrit);
+          if (CORE.choixLu(calcul.texte, ecrit)) return CORE.choixLu(calcul.texte, ecrit);
         }
         // (Troisième relecture Codex : plusieurs cases se lisent dans leur
         // modèle — « 7 × 18 + 0 », jamais « 7/0 », qui se dessine en fraction.)
@@ -5778,7 +5787,7 @@
               const nom = document.createElement("b");
               ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
               const petit = elementEvaluation("span", "ev-exemple");
-              AIDES.ecrireTexte(petit, calcul.texte);
+              AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
               texte.append(nom, petit);
               ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
               ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
@@ -6307,8 +6316,13 @@
       // « − » ne bouge pas d'une étoile des relatifs à l'autre). Sans « − »,
       // la virgule seule, sur toute la largeur, comme avant.
       function renderTouches(id, texte = "", niveau = null) {
-        const virgule = CORE.virguleDuTexte(id, texte, niveau);
-        const signe = CORE.signeDuTexte(id, texte, niveau);
+        // (« Choisir l'opération », 23/12 : la réponse se touche parmi quatre
+        // boutons ; la ligne de la virgule, vide derrière eux, prenait la
+        // place du schéma.)
+        const enCours = state.serie && Array.isArray(state.serie.questions) ? state.serie.questions[state.serie.index] : null;
+        const parChoix = Boolean(enCours && enCours.calcul && enCours.calcul.choix);
+        const virgule = !parChoix && CORE.virguleDuTexte(id, texte, niveau);
+        const signe = !parChoix && CORE.signeDuTexte(id, texte, niveau);
         const touches = $("touches");
         touches.hidden = !virgule && !signe;
         touches.style.visibility = "";
@@ -6535,7 +6549,9 @@
         // trois cases disent < = >, la valeur est un code, 1, 5 ou 3.)
         // (Lot « la première », partie C : « cos(π/3) = □ » — les cases disent
         // 0, 1/2, √2/2, √3/2, 1, la valeur est un code, CORE.TRIGO_DE_CASE.)
-        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse, signes: CORE.caseDeComparaison(attendu.texte, 0), trigo: CORE.caseTrigo(attendu.texte, 0)} : null);
+        const avec = attendu => (attendu && Array.isArray(attendu.choix) ? {liste: attendu.choix, bonne: attendu.reponse, signes: CORE.caseDeComparaison(attendu.texte, 0), trigo: CORE.caseTrigo(attendu.texte, 0), operation: CORE.caseOperation(attendu.texte, 0) ? attendu.texte : ""} : null);
+        // (Lot « les mots et le choix de l'opération » : « 24 − 6 », « une
+        // somme », quatre cases, deux par ligne ; la valeur est un code, 1 à 4.)
         if (estTemps(serie)) {
           const nom = serie.temps[serie.index];
           if (nom === "ecris") return avec(serie.apprends.ecris.etapes[serie.etape]);
@@ -6561,7 +6577,9 @@
         }
         boite.hidden = false;
         if (!state.answer && !status) state.choixTape = null;
-        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : insecable(CORE.formaterNombre(v))));
+        const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : choix.operation ? insecable(CORE.operationLue(choix.operation, v)) : insecable(CORE.formaterNombre(v))));
+        boite.classList.toggle("dc-choix-quatre", Boolean(choix.operation));
+        boite.classList.toggle("dc-choix-longs", Boolean(choix.operation) && textes.some(t => t.length > 11));
         if (boite.dataset.cles !== textes.join("|")) {
           boite.replaceChildren(...choix.liste.map((v, i) => {
             const bouton = document.createElement("button");
@@ -6581,6 +6599,10 @@
         const choisie = state.answer ? CORE.lireReponse(state.answer) : null;
         const tapee = state.choixTape ? CORE.lireReponse(state.choixTape) : null;
         const fini = Boolean(status) && status !== "is-invalid";
+        if (choix.operation && (status === "is-correct" || status === "is-corrected")) {
+          const derniere = [...$("expression").querySelectorAll(".dc-enonce-ligne")].pop();
+          if (derniere) { derniere.textContent = insecable(finEnonce(choix.operation, choix.bonne)); derniere.classList.add("est-juste"); }
+        }
         [...boite.children].forEach((bouton, i) => {
           const v = choix.liste[i];
           const estChoisie = choisie !== null && CORE.memeNombre(v, choisie);
@@ -6592,7 +6614,7 @@
           bouton.className = `dc-choix-case${choix.signes ? " dc-choix-signe" : ""}${choix.trigo ? " dc-choix-trigo" : ""}${etat ? ` ${etat}` : ""}`;
           bouton.setAttribute("aria-checked", estChoisie ? "true" : "false");
           const lu = choix.signes ? {"<": "plus petit que", "=": "égal à", ">": "plus grand que"}[textes[i]]
-            : choix.trigo ? textes[i].replace("−", "moins ").replace("√", "racine de ").replace("/", " sur ") : textes[i];
+            : choix.trigo ? textes[i].replace("−", "moins ").replace("√", "racine de ").replace("/", " sur ") : choix.operation ? textes[i].replace(" − ", " moins ").replace(" × ", " fois ").replace(" ÷ ", " divisé par ").replace(" + ", " plus ") : textes[i];
           bouton.setAttribute("aria-label", `${lu}${etat === "est-juste" ? ", juste" : etat === "est-faux" ? ", pas juste" : ""}`);
           bouton.disabled = fini || state.waitingForContinue;
         });
@@ -6619,14 +6641,37 @@
       // « est proche de… » dessous ; « 37 × 29 = 1 073, donc » au-dessus de
       // « 3,7 × 2,9 = » en grand. Pas de case : la réponse est dans les
       // trois cases.
+      const phrasesDeLEnonce = texte => String(texte).replace(` ${CORE.CASE}`, "").split(/(?<=[.?!])[ \u00a0](?=[A-ZÀ-Ý\d])/u);
+      // « 24 − 6 = 18 billes », « 7 + 3 × 5 est une somme ».
+      function finEnonce(texte, code) {
+        const lu = CORE.moLire(texte);
+        if (!lu) return String(texte).replace(CORE.CASE, CORE.operationLue(texte, code));
+        const resultat = lu.unite === "€" && !Number.isInteger(lu.resultat) ? lu.resultat.toFixed(2).replace(".", ",") : CORE.formaterNombre(lu.resultat);
+        return `${CORE.operationLue(texte, code)} = ${resultat}\u00a0${lu.unite}`;
+      }
+      // (« Regarde : la dernière opération est +. » sans « Regarde », avec sa majuscule.)
+      const methodeSeule = calcul => CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "").replace(/^[a-zà-ÿ](?=[a-zà-ÿ’])/, l => l.toUpperCase());
+      // (Une phrase passe à la ligne entre deux mots, jamais entre un nombre
+      // et son unité, devant « ? » ou dans « reste-t-il ».)
+      const insecablePhrase = t => String(t).replace(/(\d) (?=\S)/g, "$1\u00a0").replace(/ (?=[?!:;€])/g, "\u00a0").replace(/-/g, "\u2060-\u2060").replace(/ (= ?)$/, (_, egal) => `\u00a0${egal.trimEnd()}\u00a0`);
+      // (« La somme de 14 et du quotient de 36 par 9 = 18 », dans une liste.)
+      const estUnePhrase = texte => Boolean(CORE.moLire(texte)) || /^L[ae] (somme|différence|produit|quotient) (de|entre) /u.test(String(texte).replace(/\u00a0/g, " ")) && String(texte).length > 30;
+      // Un problème cité dans une liste : la question, sans la case d'après.
+      const exempleDErreur = texte => CORE.moLire(texte) ? String(texte).replace(/\s*□$/, "") : texte;
       function noeudsChoix(texte) {
         const t = String(texte);
         const ligne = (contenu, classe) => {
           const span = document.createElement("span");
           span.className = classe;
-          span.append(...AIDES.noeudsCalcul(contenu, {insecable, signes: true}));
+          span.append(...AIDES.noeudsCalcul(contenu, {insecable: classe === "dc-enonce-ligne" && CORE.moLire(t) ? insecablePhrase : insecable, signes: true}));
           return span;
         };
+        // (Lot « les mots et le choix de l'opération » : un petit problème,
+        // une phrase par ligne ; « 7 + 3 × 5 est… ». La réponse donnée, le
+        // calcul et son résultat remplacent la question — finEnonce.)
+        if (CORE.caseOperation(t, 0)) return CORE.moLire(t)
+          ? phrasesDeLEnonce(t).map(p => ligne(p, "dc-enonce-ligne"))
+          : [ligne(t.replace(` ${CORE.CASE}`, "…"), "dc-enonce-ligne")];
         const proche = t.indexOf(" est proche de ");
         if (proche > 0) return [ligne(t.slice(0, proche), "dc-choix-calcul"), ligne("est proche de…", "dc-choix-ligne")];
         const donc = t.indexOf(", donc ");
@@ -6656,13 +6701,15 @@
             const fausse = etaitFausse && etaitFausse[i] === false;
             // (Lot « plages de tête » : le signe dans la case — « □𝑥 □ » :
             // un nombre tapé sans signe s'affiche « + 7 ».)
-            const vu = calcul ? CORE.ecritureDeCase(calcul.texte, i, morceaux[i]) : morceaux[i];
+            // (Lot « heures et durées » : une heure corrigée s'écrit « 22 h 05 ».)
+            const vu = !calcul ? morceaux[i] : status && morceaux[i] ? CORE.lectureDeCase(calcul.texte, i, morceaux[i]) : CORE.ecritureDeCase(calcul.texte, i, morceaux[i]);
             laCase.textContent = vu || " ";
             laCase.className = `inline-answer${statut ? ` ${statut}` : ""}${fausse ? " est-fausse" : ""}${active && state.partie === partie ? " est-active" : ""}`;
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${vu}${etat}` : `${nom} à saisir`);
           });
-          majMiroirs(morceaux, status);
+          // (Le sens d'une inéquation : le signe, pas son code.)
+          majMiroirs(calcul ? morceaux.map((m, i) => (CORE.caseACode(calcul.texte, i) ? CORE.ecritureDeCase(calcul.texte, i, m) : m)) : morceaux, status);
           majCaseTape(status);
           ajusterCalcul();
           return;
@@ -6699,6 +6746,18 @@
         const expression = $("expression");
         if (!expression) return;
         expression.style.fontSize = "";
+        // (Un petit problème passe à la ligne entre deux mots : seule sa
+        // hauteur compte.)
+        if (expression.classList.contains("dc-enonce")) {
+          // Chaque phrase sur sa ligne, tant qu'elle s'y lit bien (18 px).
+          const base = parseFloat(window.getComputedStyle(expression).fontSize);
+          const lignes = [...expression.querySelectorAll(".dc-enonce-ligne")];
+          const coupee = () => { const h = parseFloat(window.getComputedStyle(expression).fontSize) * 1.3; return lignes.some(l => l.offsetHeight > h * 1.5); };
+          for (let taille = base - 1; taille >= 18 && coupee(); taille -= 1) expression.style.fontSize = `${taille}px`;
+          if (coupee()) expression.style.fontSize = "";
+          for (let taille = parseFloat(window.getComputedStyle(expression).fontSize); taille > 15 && $("question-card").scrollHeight > $("question-card").clientHeight + 1; taille -= 1) expression.style.fontSize = `${taille - 1}px`;
+          return;
+        }
         // La largeur du texte contre la place dans la boîte, moins un peu
         // d'air de chaque côté (en pixels d'écran : le cadre peut être zoomé).
         const boite = expression.getBoundingClientRect();
@@ -6777,7 +6836,8 @@
           expression.style.fontSize = `${taille}px`;
         }
         if (petit && taille < uneLigne + 4) {
-          expression.querySelectorAll(".dc-ligne").forEach(l => l.replaceWith(...l.childNodes));
+          // (La coupure avait mangé l'espace : « 2𝑥²= □ » — il revient.)
+          expression.querySelectorAll(".dc-ligne").forEach((l, i, lignes) => l.replaceWith(...l.childNodes, ...(i < lignes.length - 1 && !/[ \u00a0\u202f]$/.test(l.textContent) ? ["\u00a0"] : [])));
           expression.normalize();
           expression.className = classes;
           expression.style.fontSize = `${uneLigne}px`;
@@ -6793,8 +6853,17 @@
         // [motif, garder avant (caractères du motif laissés en fin de
         // ligne), pris de la fin ?]
         const FACONS = [
+          // (Lot « les mots et le choix de l'opération » : « La somme de 14 »
+          // puis « et du quotient de 36 par 9 = □ ».)
+          [new RegExp(`${B}+(?=(?:et|par)${B}(?:du|le|la|de${B}la)${B})`), 0, false],
+          // (Lot « heures et durées » : « De 8 h 52 à 11 h 37 : » puis « □ h □ min ».)
+          [new RegExp(`(?<=^De${B}(?:\\d|mi).*):${B}+$`), 1, false],
+          // (« un quart d’heure » puis « + une demi-heure = □ min ».)
+          [new RegExp(`(?<=heure)${B}+(?=\\+${B}(?:une?|trois)${B})`), 0, false],
           [new RegExp(`\\.${B}+(?=\\S)`), 1, false],
           [new RegExp(`,${B}+(?=c’est)`), 1, false],
+          // (Lot « les étoiles qui manquent » : « 3𝑥 = 7, » puis « donc 6𝑥 = □ ».)
+          [new RegExp(`,${B}+(?=donc${B})`), 1, false],
           // (Lot « la seconde » : « Hausse de 60 %, pour revenir : baisse de □ % ».)
           [new RegExp(`,${B}+(?=pour${B}revenir)`), 1, false],
           [new RegExp(`${B}+(?=→)`), 0, false],
@@ -6917,7 +6986,7 @@
       // Le texte du calcul garde son « ; » (les données, les calculs ratés) :
       // seul l'affichage change. null : pas une équation.
       function equationEnDeuxLignes(texte) {
-        const m = /^(.+?) = (.+?)\u00a0; (𝑥) = (.+)$/u.exec(String(texte || ""));
+        const m = /^(.+?) = (.+?)\u00a0; ([𝑥𝑎𝑦𝑛]) = (.+)$/u.exec(String(texte || ""));
         return m ? [[m[1], m[2]], [m[3], m[4]]] : null;
       }
       // Lot « la proportionnalité au CM1 et au CM2 » (15/12/2026, choix de
@@ -6952,6 +7021,17 @@
         return [bloc];
       }
 
+      // (Gwenaël, 23/12/2026 : « la police grossit, c'est normal ? » — d'un
+      // calcul à l'autre, la taille ne change plus : celle du plus long de la
+      // série. Une équation sur deux lignes, un énoncé, une proportion ont
+      // leur taille à eux.)
+      function plusLongDeLaSerie(texte) {
+        const serie = state.serie;
+        const propre = String(texte).length;
+        if (!serie || !(serie.questions || []).some(q => q && q.calcul && q.calcul.texte === texte)) return propre;
+        const tous = [...serie.questions.map(q => q && q.calcul), ...(serie.casListe || []).flatMap(c => c.calculs || [])];
+        return Math.max(propre, ...tous.filter(c => c && c.texte && !c.choix && !CORE.caseOperation(c.texte, 0) && !CORE.moLire(c.texte) && !equationEnDeuxLignes(c.texte) && !proportionEnLignes(c.texte)).map(c => c.texte.length));
+      }
       function renderExpression(texte, classe = "") {
         const expression = $("expression");
         const couples = proportionEnLignes(texte);
@@ -6972,12 +7052,12 @@
         }
         // Sur un téléphone, un calcul long s'écrit plus petit pour tenir sur
         // une ligne (« 1 000 − 470 = 530 »).
-        const longueur = String(texte).length;
+        const longueur = plusLongDeLaSerie(texte);
         const taille = longueur > 13 ? "dc-tres-long" : longueur > 9 ? "dc-long" : "";
         // (Lot « la 6e complète » : un calcul à choisir s'écrit sur deux
         // lignes, sans case.)
         const aChoisir = choixDuMoment() ? noeudsChoix(texte) : null;
-        expression.className = ["expression", classe, aChoisir ? "dc-choix-expression" : taille].filter(Boolean).join(" ");
+        expression.className = ["expression", classe, aChoisir ? (CORE.caseOperation(texte, 0) ? "dc-enonce" : "dc-choix-expression") : taille].filter(Boolean).join(" ");
         state.casesJustes = null;
         expression.replaceChildren(...(aChoisir || avecCase(texte)));
         renderInlineAnswer();
@@ -7071,7 +7151,7 @@
       // sa place, rien ne change. Rien ne bouge : la bulle passe par-dessus,
       // chaque chose garde sa place.
       function retirerCorrectionSurPave() {
-        $("question-card").classList.remove("correction-sur-pave");
+        $("question-card").classList.remove("correction-sur-pave", "correction-serree");
         $("answer-feedback").style.removeProperty("--correction-y");
         $("answer-feedback").style.removeProperty("--correction-l");
       }
@@ -7087,9 +7167,16 @@
         // (Téléphone couché : toujours sur les touches, placée par la feuille de style.)
         if (couche) { carte.classList.add("correction-sur-pave"); return; }
         const haut = Math.min(...[pave, $("touches"), $("touches-sens")].filter(visible).map(e => e.getBoundingClientRect().top));
-        const avant = bulle.getBoundingClientRect();
         const calcul = $("expression").getBoundingClientRect();
-        if (avant.bottom <= haut + 0.5 && avant.top >= calcul.bottom - 0.5) return;
+        const tient = () => { const b = bulle.getBoundingClientRect(); return b.bottom <= haut + 0.5 && b.top >= calcul.bottom - 0.5; };
+        if (tient()) return;
+        // (Une réponse choisie parmi des boutons, 23/12 : la bonne et la sienne
+        // restent à voir. La phrase sur deux lignes se serre d'abord.)
+        if (pave.classList.contains("est-choix")) {
+          carte.classList.add("correction-serree");
+          if (tient()) return;
+          carte.classList.remove("correction-serree");
+        }
         const p = pave.getBoundingClientRect();
         carte.classList.add("correction-sur-pave");
         bulle.style.setProperty("--correction-l", `${Math.max(0, Math.round(p.width - 24))}px`);
@@ -7966,7 +8053,7 @@
       const lier = texte => String(texte).replace(/ ([:;?!»])/g, "\u00a0$1").replace(/ ([<>]) /g, "\u00a0$1\u00a0");
       function couperApres(element) {
         const noeuds = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=/g, " =");
+        while (noeuds.nextNode()) noeuds.currentNode.data = noeuds.currentNode.data.replace(/([;,:]|[a-zà-ÿ]{2,})[\u00a0\u202f]/g, "$1 ").replace(/\)\(/g, ")\u2060(").replace(/\u00a0=\s*$/, " =\u00a0").replace(/\u00a0=/g, " =");
         element.style.whiteSpace = "normal";
       }
 
@@ -8035,15 +8122,16 @@
         for (let graine = type.graine || 1; graine <= (type.graine || 1) + 40; graine += 1) {
           for (const c of CORE.casDApprendre(cle, {graine})) {
             if (!TYPES.estDuType(type, c.axes)) continue;
-            const trouve = c.calculs.find(x => net(x.texte) === net(type.exemple || ""));
+            const trouve = c.calculs.map(CORE.avecLeX).find(x => net(x.texte) === net(type.exemple || ""));
             if (trouve) return trouve;
-            sinon = sinon || c.calculs[0];
+            sinon = sinon || CORE.avecLeX(c.calculs[0]);
           }
           if (sinon && !type.exemple) break;
         }
         return sinon;
       }
-      const exempleEcrit = calcul => (calcul ? calcul.texte.replace(/(\s*;\s*𝑥)?\s*=\s*□$/, "") : "");
+      const exempleEcrit = calcul => (!calcul ? "" : CORE.moLire(calcul.texte) ? phrasesDeLEnonce(calcul.texte).slice(0, -1).join(" ") || phrasesDeLEnonce(calcul.texte)[0]
+        : CORE.caseOperation(calcul.texte, 0) ? calcul.texte.replace(/ est □$/, "") : calcul.texte.replace(/(\s*;\s*[𝑥𝑎𝑦𝑛])?\s*[=≈]\s*□$/u, ""));
       function montrerExemple(id, n, type, bouton, action, titre = "On te montre") {
         const cle = cleDe(id, n);
         const calcul = calculDExemple(cle, type);
@@ -8058,13 +8146,15 @@
         ligne.append(listeDesErreurs([corrige])[1].querySelector(".correction-expression"));
         zone.append(ligne);
         const {image: rempli, texte} = correctionDe(corrige, {module: id, niveau: n});
-        const image = rempli || CORE.imageDe(calcul);
+        // (`montre` : le premier onglet, au lieu de l'aide de tous les jours.)
+        const choisie = type.montre ? CORE.autresFaconsDe(calcul).find(x => TYPES.nomDeLAide(cle, CORE.outilDe(x), {image: x}) === type.montre) : null;
+        const image = (choisie && CORE.imageDeFacon(calcul, choisie)) || rempli || CORE.imageDe(calcul);
         // (Gwenaël, 23/12/2026 : les perles se montrent sur le vrai boulier
         // de l'élève, qui fait les gestes tout seul.)
         const manip = CORE.manipulationDe(calcul);
         const perles = manip && manip.outil === "perles" ? manip : null;
         // (Un dessin qui se construit, étape par étape.)
-        const facon = ANIMATIONS && !perles && CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image).find(f => ANIMATIONS.etapesDe(f));
+        const facon = ANIMATIONS && !perles && (choisie ? [image] : CORE.autresFaconsDe(calcul).map(f => CORE.imageDeFacon(calcul, f)).concat(image)).find(f => ANIMATIONS.etapesDe(f));
         const etapes = facon ? ANIMATIONS.etapesDe(facon) : null;
         if (etapes) { montrerEnEtapes({id, n, titre, zone, ligne, etapes, bouton, action}); return; }
         const lieu = document.createElement("div");
@@ -8110,6 +8200,12 @@
         if (perles) for (let part = 0.95; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.05) lieu.style.setProperty("--part", part.toFixed(2));
         if (perles) jouerBoulier();
         const dessin = zone.querySelector(".dc-aide");
+        // (Le dessin n'écrit pas plus gros que le calcul, au-dessus.)
+        const textes = dessin ? [...dessin.querySelectorAll("svg text")].map(t => (parseFloat(getComputedStyle(t).fontSize) || 0) * (t.getScreenCTM() ? t.getScreenCTM().a : 1)) : [];
+        // (Sans jamais descendre son plus petit texte sous 15 px : une phrase
+        // longue est écrite petit, « Calculer une phrase ».)
+        const trop = Math.min(Math.max(0, ...textes) / parseFloat(getComputedStyle(ecrit).fontSize), Math.min(...textes) / 15);
+        if (trop > 1.02) { const svg = dessin.querySelector("svg"); const large0 = svg.getBoundingClientRect().height * svg.viewBox.baseVal.width / svg.viewBox.baseVal.height; svg.style.width = `${Math.floor(Math.min(dessin.clientWidth, large0) / trop)}px`; }
         if (dessin) for (let part = 0.94; part > 0.5 && $("jap").scrollHeight > $("jap").clientHeight; part -= 0.06) dessin.style.maxWidth = `${Math.round(part * 100)}%`;
       }
 
@@ -8333,7 +8429,7 @@
         }
         // (L'exemple qu'il vient de voir ne se redemande pas, sauf s'il est
         // seul dans son cas : un fait par cœur.)
-        reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(t) === net(exemple.texte)).forEach(t => tas.delete(t)); });
+        reserve.forEach(tas => { if (exemple && tas.size > 1) [...tas.keys()].filter(t => net(CORE.avecLeX(tas.get(t)).texte) === net(exemple.texte)).forEach(t => tas.delete(t)); });
         // (Des calculs pris partout dans la réserve, et tous ceux qui se
         // jouent avec l'outil : sinon l'onglet du boulier manquait selon le
         // tirage dans les étoiles où peu de calculs restent sous 100.)
@@ -8411,7 +8507,9 @@
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
         const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : aide && aide.etape && aide.etape.manipulation ? (aide.etape.manipulation.pieces ? "pieces" : aide.etape.manipulation.outil === "jetons" ? "jetons" : null) : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
-        return lier(erreur === "sans aide" ? `Pas encore. ${phrase || "Cherche avec l’aide."}` : phrase);
+        // (« 18, c'est le produit. La somme est le résultat… » : le mot confondu.)
+        const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponseDe(calcul, state.answer) : NaN) : "";
+        return lier(erreur === "sans aide" ? `Pas encore. ${confondu ? `${confondu} ` : ""}${phrase || "Cherche avec l’aide."}` : phrase);
       }
       // Toucher un onglet : le même calcul, présenté autrement.
       function toucherOnglet(onglet) {
@@ -8709,7 +8807,7 @@
             // (Lot 6 : une case de la fraction à deux cases, son morceau.)
             const ecrite = CORE.reponseEcrite(etape);
             // (Lot « les manques du collège » : comparer — la case dit « < ».)
-            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : CORE.caseDeComparaison(etape.texte, 0) || CORE.caseTrigo(etape.texte, 0) ? CORE.ecritureDeCase(etape.texte, 0, ecrite) : ecrite) : " ";
+            reponse.textContent = index < serie.etape || revelees ? (partie ? CORE.ecritureDeCase(etape.texte, rangPartie(partie), CORE.morceauxCases(ecrite)[rangPartie(partie)]) : CORE.caseDeComparaison(etape.texte, 0) || CORE.caseTrigo(etape.texte, 0) || CORE.caseOperation(etape.texte, 0) ? CORE.ecritureDeCase(etape.texte, 0, ecrite) : ecrite) : " ";
             return reponse;
           };
           // (Lot « décomposition » : une étape en phrase — « Dans la table de
@@ -9504,6 +9602,10 @@
           const lisible = texte => soude(AIDES.souderCalculs(texte)).replace(/ ([+−×÷])(?=[\s.,;:]|$)/g, "\u00a0$1").replace(/([+−×÷]) (?=[\d(])/g, "$1\u00a0").replace(/ ([;:!?])/g, "\u00a0$1");
           AIDES.ecrireTexte(zone.phrase, lisible(enLignes.phrase));
           if (enLignes.image && !coeur) zone.image.innerHTML = enLignes.image.svg ? enLignes.image.svg + (enLignes.image.puis ? AIDES.dessinerImage(enLignes.image.puis) : "") : AIDES.dessinerImage(enLignes.image);
+          else if (enLignes.dessinSeul && !coeur) {
+            const image = serie.apprends.image;
+            zone.image.innerHTML = AIDES.dessinerImage({...image, blocs: image.blocs.filter(bloc => !bloc.ligne)});
+          }
           enLignes.lignes.forEach(ligne => {
             const el = document.createElement("span");
             el.className = ligne.petit ? "dc-retenir-petit" : "dc-retenir-calcul";
@@ -10497,7 +10599,7 @@
           consigne.classList.remove("dc-rappel");
           if (rappel) rappelerGeste();
         };
-        const jeu = MATHSGO_DEFI_CALCUL_TUILES.monter({lieu, termes: etape.geste.tuiles, dire, fini: () => {
+        const jeu = MATHSGO_DEFI_CALCUL_TUILES.monter({lieu, termes: etape.geste.tuiles, lettre: question.calcul.lettre, dire, fini: () => {
           if (etapeEnCours(question) === etape && state.serie && state.serie.questions[state.serie.index] === question && !state.waitingForContinue) avancerEtapeQuestion(question, true);
         }});
         // La page règle ses tailles juste après l'affichage : le dessin suit.
@@ -11521,7 +11623,7 @@
         const attendue = CORE.reponseEcritePour ? CORE.reponseEcritePour(question.calcul, state.answer) : CORE.reponseEcrite(question.calcul);
         // (Lot 6 : la fraction tapée, telle quelle — « 6/5 », « 10/12 ».
         // Lot V2b : un encadrement se lit « 3 et 4 ».)
-        const tapee = saisieFraction() || CORE.caseTrigo(question.calcul.texte, 0) ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
+        const tapee = saisieFraction() || CORE.caseTrigo(question.calcul.texte, 0) || CORE.caseOperation(question.calcul.texte, 0) ? CORE.reponseLisible(question.calcul, state.answer) : CORE.formaterNombre(valeur);
         const attendueLue = CORE.reponseLisible(question.calcul, attendue);
         if (juste) {
           renderInlineAnswer("is-correct");
@@ -11552,7 +11654,7 @@
           // dessin du diagnostic — son texte reste.)
           const faconRevelee = question.faconMontree ? CORE.imageDeFacon(question.calcul, question.faconMontree) : null;
           const image = aChoisir ? null : faconRevelee || (cause ? cause.image : (question.dessinEtapes && question.dessinEtapes.corrige) || (question.exposantDabord && question.exposantDabord.revele) || CORE.imageDe(question.calcul));
-          if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.phraseDe(question.calcul).replace(/^Regarde\s*:\s*/, ""));
+          if (aChoisir) AIDES.ecrireTexte(feedback, cause ? cause.texte : CORE.moLire(question.calcul.texte) ? CORE.rappelDe(question.calcul) : methodeSeule(question.calcul));
           else if (cause) AIDES.ecrireTexte(feedback, cause.texte);
           // (Lot « décomposition », choix de Gwenaël du 02/12 : ce qui est
           // juste, puis la case fausse.)
@@ -12730,14 +12832,14 @@
             const b = document.createElement("b");
             const i = rangPartie(partie);
             b.className = `expected-answer${partie && justes && justes[i] === false ? " est-fausse" : ""}`;
-            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite);
+            b.textContent = partie ? CORE.ecritureDeCase(reponse.calcul.texte, i, CORE.morceauxCases(ecrite)[i]) : CORE.caseDeComparaison(reponse.calcul.texte, 0) || CORE.caseTrigo(reponse.calcul.texte, 0) || CORE.caseOperation(reponse.calcul.texte, 0) ? CORE.ecritureDeCase(reponse.calcul.texte, 0, ecrite) : ecrite;
             // (« 𝑥² + 7𝑥 − 8 » : une case signée s'écrit comme une opération.)
             if (/^−\S/.test(b.textContent) && CORE.caseSignee(reponse.calcul.texte, i)) b.textContent = `− ${b.textContent.slice(1)}`;
             // (« 9 × □ = −36 » : « 9 × (−4) », jamais deux signes de suite.)
             if (!partie && /^−/.test(b.textContent) && /[×÷+−]\s*□/.test(reponse.calcul.texte)) b.textContent = `(${b.textContent})`;
             return b;
           };
-          expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable}));
+          expression.append(...AIDES.noeudsCalcul(reponse.calcul.texte, {caseReponse: attendue, insecable: estUnePhrase(reponse.calcul.texte) ? insecablePhrase : insecable}));
           question.append(expression);
           item.append(question);
           const donnee = document.createElement("span");
@@ -12748,7 +12850,7 @@
           } else {
             // (Lot « décomposition » : une réponse en fraction s'écrit à la
             // française — « 6/5 », « 7 + 3/7 » —, jamais avec une barre oblique.)
-            const lue = typeof reponse.ecrit === "string" ? CORE.reponseLisible(reponse.calcul, reponse.ecrit) : CORE.formaterNombre(reponse.valeur);
+            const lue = typeof reponse.ecrit === "string" ? CORE.reponseLisible(reponse.calcul, reponse.ecrit) : CORE.choixLu(reponse.calcul.texte, reponse.valeur) || CORE.formaterNombre(reponse.valeur);
             if (typeof reponse.ecrit === "string") AIDES.ecrireTexte(donnee, lue, {signes: true});
             else donnee.textContent = lue;
             // (Une réponse en fraction : chaque nombre est barré, le « + » non
@@ -12832,8 +12934,10 @@
         const calcul = reponse.calcul;
         const cause = reponse.passe ? null : CORE.diagnostiquer(calcul, reponse.valeur, reponse.ecrit === undefined ? String(reponse.valeur) : reponse.ecrit);
         if (Array.isArray(calcul.choix)) {
-          const phrase = cause ? cause.texte : CORE.phraseDe(calcul).replace(/^Regarde\s*:\s*/, "");
-          return {image: null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase())};
+          const phrase = cause ? cause.texte : methodeSeule(calcul);
+          // (Sauf le choix d'une opération : son schéma, rempli, à chaque fois ;
+          // et « 24 − 4 = 20 œufs » ne se coupe pas en fin de ligne.)
+          return {image: CORE.caseOperation(calcul.texte, 0) ? CORE.imageDe(calcul) : null, texte: phrase.replace(/^[a-zà-ÿ]/, l => l.toUpperCase()).replace(CORE.moLire(calcul.texte) ? / ([+−×÷=]) /g : /$^/, "\u00a0$1\u00a0")};
         }
         const etapes = CORE.dessinAEtapesDe(calcul), exposant = etapes ? null : CORE.exposantDabord(calcul);
         let image = cause && cause.image || etapes && etapes.corrige || exposant && exposant.revele || CORE.imageDe(calcul);

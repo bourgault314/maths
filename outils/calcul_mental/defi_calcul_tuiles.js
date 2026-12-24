@@ -9,12 +9,13 @@
  *   monter({lieu, termes, dire, fini})
  *     termes  [{x, neg, nombre}], dans l'ordre du calcul
  *     dire    (phrase, rappel) : la consigne ; `rappel`, un toucher à côté
+ *     lettre  celle du calcul, 𝑥 par défaut
  *     fini    quand il ne reste plus rien à annuler
  *   → {arreter}
  */
 (function (racine) {
   "use strict";
-  const X = "𝑥";
+  let X = "𝑥"; // (la lettre du calcul : 𝑎, 𝑦, 𝑛)
   const PAS = 34, T = 30, HX = 96, BLOC = 16; // 𝑥 : 3,2 fois la tuile 1, comme partout
   // (La largeur suit la plus longue rangée : de grandes tuiles, faciles à
   // toucher, quand il y en a peu.)
@@ -75,7 +76,8 @@
     return {places, h: Math.max(y - 12, 6)};
   }
 
-  function monter({lieu, termes, dire, fini}) {
+  function monter({lieu, termes, dire, fini, lettre}) {
+    X = lettre || "𝑥";
     const tuiles = tuilesDe(termes);
     L = Math.max(300, ...termes.map(t => t.nombre * PAS + 8),
       ...[true, false].flatMap(x => [true, false].map(neg => tuiles.filter(t => t.x === x && t.neg === neg).length * PAS + 8)));
