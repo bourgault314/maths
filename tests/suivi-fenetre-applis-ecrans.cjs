@@ -87,11 +87,9 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
       ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
-      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre).
+      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre) : le haut clair de l'accueil.
       const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
-      ok(appli.cle === "soley" ? boite === "rgb(36, 27, 77)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
-      const couleurDite = () => p.evaluate(() => (document.querySelector('meta[name="theme-color"]') || {}).content || "");
-      ok(await couleurDite() === (appli.cle === "soley" ? "#241b4d" : ""), `${appli.cle} : la couleur dite au téléphone`);
+      ok(appli.cle === "soley" ? boite === await p.evaluate(() => { const e = document.body.appendChild(document.createElement("i")); e.style.color = "var(--haut)"; const c = getComputedStyle(e).color; e.remove(); return c; }) && boite !== haut : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
       if (appli.cle === "coffres") {
         const bas = await cadre.evaluate(() => { const b = [...document.querySelectorAll("#chemin .chemin-actions button")].filter(e => e.offsetParent).pop().getBoundingClientRect(); return {reste: innerHeight - b.bottom, defile: document.documentElement.scrollHeight - innerHeight}; });
         ok(bas.reste >= 0 && bas.reste < 60 && bas.defile <= 0, `coffres : l'accueil remplit l'écran (${JSON.stringify(bas)})`);
@@ -99,7 +97,6 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       const avant = p.appels.length;
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
-      ok(await couleurDite() === "", `${appli.cle} : refermée, plus de couleur dite`);
       ok(await p.isVisible("#ecran-espace") && !(await p.isVisible("#garde")), `${appli.cle} : l'accueil revient, sans code redemandé`);
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
@@ -164,6 +161,58 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await (await appliDe(p)).waitForLoadState("load");
       await p.waitForTimeout(6600);
       ok(await p.evaluate(() => document.querySelector(".fenetre-appli").classList.contains("finie")), `${cle} : tout arrivé, le bouton s'en va`);
+      await p.context().close();
+    });
+    // Page restée ouverte dans le téléphone : après une heure, elle se recharge au retour, l'élève toujours là ; pas avant, pas sous une appli, pas sans réseau.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      const revenir = async (heures, dernier) => {
+        await p.evaluate(([h, dernier]) => {
+          window.__avant = true;
+          const vrai = window.__vrai || (window.__vrai = Date.now.bind(Date));
+          Date.now = () => vrai() + h * 3600000;
+          sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now()));
+          for (const etat of ["hidden", "visible"]) { Object.defineProperty(document, "visibilityState", {configurable: true, get: () => etat}); document.dispatchEvent(new Event("visibilitychange")); }
+          // (Rechargée, la page retrouve la vraie heure.)
+          if (dernier) sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(vrai()));
+        }, [heures, dernier]);
+        await p.waitForTimeout(1500);
+        return p.evaluate(() => !window.__avant);
+      };
+      ok(!(await revenir(.5)), "une demi-heure : la page reste");
+      await p.click(".porte[data-cle='flash-anzan']");
+      await (await appliDe(p)).waitForLoadState("load");
+      ok(!(await revenir(2)) && await p.isVisible(".fenetre-appli"), "sous une appli : rien ne se recharge");
+      await p.goBack();
+      await p.waitForSelector("iframe", {state: "detached"});
+      const coupe = route => (route.request().method() === "HEAD" ? route.abort() : route.fallback());
+      await p.route("**/*", coupe);
+      ok(!(await revenir(2)), "sans réseau : la page reste");
+      await p.unroute("**/*", coupe);
+      // Une appli qui finit de se fermer (deux secondes).
+      await p.click(".porte[data-cle='flash-anzan']");
+      await (await appliDe(p)).waitForLoadState("load");
+      await p.goBack();
+      ok(!(await revenir(2)), "une appli finit de se fermer : la page reste");
+      await p.waitForSelector("iframe", {state: "detached"});
+      // Une porte touchée, son billet pas encore là.
+      let attente = 3000;
+      await p.route("**/api/eleve.php*", async route => { const ms = attente; attente = 0; await new Promise(r => setTimeout(r, ms)); return route.fallback(); });
+      await p.click(".porte[data-cle='flash-anzan']");
+      ok(!(await revenir(2)), "une porte touchée : la page reste");
+      await (await appliDe(p)).waitForLoadState("load");
+      ok(true, "une porte touchée : l'appli s'ouvre");
+      await p.goBack();
+      await p.waitForSelector("iframe", {state: "detached"});
+      ok(await revenir(2, true), "deux heures : la page se recharge");
+      await p.waitForSelector("#applis li a");
+      ok(await p.evaluate(() => sessionStorage.getItem("mathsgo-suivi-code")) === "ABC234", "rechargée : l'élève est toujours là");
+      // Une déconnexion que mathsgo.re n'a pas reçue (huit secondes sans réponse) : elle reste à refaire.
+      await p.route("**/*sortie=1*", () => {});
+      await p.click("#changer");
+      await p.waitForTimeout(8600);
+      ok(!(await p.$("iframe")) && !(await revenir(2)), "une déconnexion à refaire : la page reste");
       await p.context().close();
     });
     // Trois touchers rapides, Anzan, Coffres, Anzan : Anzan s'ouvre.
