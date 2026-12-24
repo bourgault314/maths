@@ -1105,6 +1105,10 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
 - Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
   couperait le geste sur téléphone.
+- L'objet déplacé saute de case en case, sans copie volante, qui le montrait en double et cachait
+  le plateau (24/12/2026, Gwenael). Il garde sa taille, au doigt comme à
+  la souris, et un cadre entoure la case visée : vert, ou rouge si elle est prise. Tiré de la palette, il vole jusqu'au plateau,
+  puis entre dans la case visée (`essayer`). Batterie : E32.
 - Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
   vit le temps de la page et s'arrête à « Modifier » un autre niveau.
 - Outils en trois volets (Décor, Pièces, Plateau) ; debout, le plateau et la barre restent collés en
@@ -2882,8 +2886,11 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   remarquables pareilles (« il faut pas qu'il y ait des choses de Matrix où il y a deux trucs pareils »), ni deux scènes en même
   temps à gauche et à droite. Classes `grand-ecran` (caché sous 641 px) et `petit-ecran` (l'inverse) : le téléphone, jugé parfait,
   garde ses scènes. Marché : `choisir` donne à chaque étal les produits vendus le plus loin, `pres` le toit le plus loin de son
-  semblable. Plage : `COINS`. Ciel : sur les côtés, les étoiles du nord seules, sans
-  traits ni noms (le bord de l'écran les coupait), sans le Cygne (c'est une croix) ; ne pas agrandir la voûte, elle coupait le Scorpion.
+  semblable. Plage : `COINS`. Ciel : deux dessins. Téléphone (jugé parfait) : la voûte autour du pôle. Grand
+  écran (« est-ce que les étoiles pouvaient pas être sur tout l'écran ? ») : la Voie lactée déroulée d'un bord à l'autre
+  (`deroule`, ui.js ; `CIEL_AUSTRAL.large`), vraies étoiles, constellations qui la bordent, un tour en 25 minutes ; ni Croix, ni Cygne,
+  ni Aigle (des croix). Il monte jusqu'en haut de la page, derrière le soleil et le titre (`HAUT`). Fluidité : jamais d'opacité
+  animée en continu au-dessus d'un grand dessin qui bouge.
   La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
   barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
   ressemblait à une main), écume calée sur le large, rive du bassin, pieds des arbres.

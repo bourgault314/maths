@@ -175,6 +175,10 @@
   @keyframes mt-fanions{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
   .mt-tourne{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:50% 50%;}
   @keyframes mt-tourne{to{transform:rotate(360deg)}}
+  /* grand écran : le ciel dépasse du dessin vers le haut, derrière l'en-tête */
+  @media (min-width:641px){ #wlist{overflow:visible;overflow-x:clip;} .mdecor{overflow:visible;clip-path:inset(-600px 0 0 0);} #home>header{z-index:1;} #wlist .classebadge{position:relative;z-index:1;}
+    #home>header::before{content:"";position:absolute;z-index:-1;left:50%;top:0;bottom:-70px;width:620px;transform:translateX(-50%);pointer-events:none;background:radial-gradient(closest-side,#241b4de6 45%,#241b4d00);} }      /* les étoiles s'effacent derrière le titre, qui reste facile à lire */
+  .anim.mt-ruban{animation-name:mt-ruban;animation-timing-function:steps(6000);} .grand-ecran .anim.mt-scintille{animation-timing-function:steps(4);} @keyframes mt-ruban{to{transform:translateX(2700px)}}      /* le ciel du grand écran glisse vers la droite, un tour en 25 minutes, par pas d'un demi-pixel : le navigateur ne le redessine que quatre fois par seconde */
   .anim.mt-voute{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:0 0;}      /* le ciel, autour du pôle Sud (0,0 de son groupe) */
   .mt-fumee{animation-name:mt-fumee;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-fumee{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:.75}100%{transform:translate(22px,-70px) scale(1.7);opacity:0}}

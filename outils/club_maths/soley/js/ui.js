@@ -318,9 +318,14 @@ function decorMontee(){
      à l'heure sidérale HS (le Scorpion est alors haut dans le ciel). */
   const AP=[200,96],HS=15.4,BORD=1020;
   const voute=(ra,de)=>{const h=(HS-ra)*15*D,r=Math.min(BORD,355*Math.tan((90+de)*D/2));return [r*Math.sin(h),-r*Math.cos(h)];};
+  /* le ciel du grand écran : la Voie lactée déroulée à plat (coordonnées galactiques), 7,5 unités par degré ; les mêmes nombres que
+     generer-ciel-large.js, qui fabrique `CIEL_AUSTRAL.large` */
+  const TOUR=2700,deroule=(ra,de)=>{const a=(ra*15-192.85948)*D,d=de*D,p=27.12825*D,b=Math.asin(Math.sin(d)*Math.sin(p)+Math.cos(d)*Math.cos(p)*Math.cos(a)),
+    l=122.93192-Math.atan2(Math.cos(d)*Math.sin(a),Math.sin(d)*Math.cos(p)-Math.cos(d)*Math.sin(p)*Math.cos(a))/D;return [-(((l-285)%360+540)%360-180)*7.5,-b/D*7.5];};
+  let place=voute;                                   /* où `figure` pose ses étoiles : la voûte (téléphone) ou le ciel déroulé (grand écran) */
   const NOMS=[];
   const figure=(et,liens,nom,lx,ly)=>{
-    const p=et.map(e=>[...voute(e[0],e[1]),Math.min(3,Math.max(1,2.9-.55*e[2])),e[3]||'#fff6dc']);
+    const p=et.map(e=>[...place(e[0],e[1]),Math.min(3,Math.max(1,2.9-.55*e[2])),e[3]||'#fff6dc']);
     let d='';
     for(const [a,b] of liens){                       /* un trait ne touche pas ses étoiles */
       const dx=p[b][0]-p[a][0], dy=p[b][1]-p[a][1], l=Math.hypot(dx,dy), ua=(p[a][2]+2.4)/l, ub=(p[b][2]+2.4)/l;
@@ -356,8 +361,6 @@ function decorMontee(){
   const dessinCiel=()=>{
     const rnd=tirage(431);
     let c='';
-    /* sur grand écran, le haut du ciel se fond dans la page au lieu de s'arrêter net */
-    plusDefs+='<linearGradient id="mt-ciel-haut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241b4d"/><stop offset="1" stop-color="#241b4d" stop-opacity="0"/></linearGradient>';
     /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
     const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:'',etoiles:[]}:CIEL_AUSTRAL;
@@ -375,24 +378,44 @@ function decorMontee(){
     c+=figure(ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',20,-60);
     c+=figure(SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',0,36);
     c+=figure([[1.6286,-57.237,.5,BLEU]],[],'ACHERNAR',0,24)+figure([[20.4275,-56.735,1.9,BLEU],[22.9608,-29.622,1.2]],[],'',0,0);
-    /* LES CÔTÉS DU CIEL (Gwenael, 24/12/2026 : « sur ordinateur, il pourrait prendre toute la largeur ») : les constellations du
-       nord, qui tournent plus loin du pôle, donc jamais dans la vue d'un téléphone ; vraies coordonnées. Leurs étoiles seulement : ni traits
-       ni noms, le bord de l'écran les coupait en tournant. */
-    let nord=figure([[10.1395,11.967,1.4],[10.1222,16.763,3.5],[10.3329,19.842,2],[10.2782,23.417,3.4],[9.8794,26.007,3.9],[9.7642,23.774,3],[11.2351,20.524,2.56],[11.8177,14.572,2.1],[11.2373,15.43,3.3]],[],'',0,0)+
-      figure([[7.5766,31.888,1.6],[7.7553,28.026,1.15,ORANGE],[7.335,21.982,3.5],[6.6285,16.399,1.9],[6.7322,25.131,3],[6.3827,22.514,2.9]],[],'',0,0)+
-      figure([[4.5987,16.509,.87,ORANGE],[4.4769,19.18,3.5],[4.3299,15.628,3.6],[5.4382,28.607,1.65],[5.6274,21.143,3]],[],'',0,0)+
-      figure([[23.0794,15.205,2.5],[23.0629,28.083,2.4],[.1398,29.09,2.06],[.2206,15.184,2.8],[22.691,10.831,3.4],[21.7364,9.875,2.4,ORANGE]],[],'',0,0)+
-      figure([[20.6606,15.912,3.8],[20.6258,14.595,3.6],[20.7776,16.124,3.9],[20.724,15.074,4],[20.5535,11.303,4]],[],'',0,0)+
-      figure([[18.6156,38.784,.03,BLEU],[18.746,37.605,4],[18.8347,33.363,3.5],[18.9824,32.69,3.25],[18.9084,36.899,4]],[],'',0,0)+
-      figure([[14.261,19.182,-.05,ORANGE],[14.7498,27.074,2.4],[15.2584,33.315,3.5],[15.0324,40.39,3.5],[14.5346,38.308,3],[14.5305,30.371,3.6],[13.9114,18.398,2.7]],[],'',0,0);
-    {const q=tirage(97);let d='',e='';for(let k=0;k<1000;k++){const r=445+q()*575,a=q()*6.283,t=`M${n(r*Math.cos(a))} ${n(r*Math.sin(a))}h.01`;if(k%4)d+=t;else e+=t;}
-      nord+=`<g fill="none" stroke="#fff6dc" stroke-linecap="round"><path d="${d}" stroke-width="1.300" opacity=".6"/><path d="${e}" stroke-width="2" opacity=".8"/></g>`;}
-    c+=`<g class="grand-ecran">${nord}</g>`;
     /* un tour en 10 minutes (Gwenael : « plus doucement ») ; le vrai ciel met 24 h ; les noms tournent à l'envers pour rester droits */
     const T=600;
     c+=scintille()+NOMS.map(([x,y,t])=>`<g transform="translate(${n(x)} ${n(y)})"><g${an('mt-tourne',T,0,';animation-direction:reverse;animation-timing-function:linear')}><text text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text></g></g>`).join('');
+    /* LE GRAND ÉCRAN (Gwenael, 24/12/2026 : « est-ce que les étoiles pouvaient pas être sur tout l'écran ? ») : autour du pôle, tout
+       se tassait au milieu. Ici la Voie lactée traverse l'écran d'un bord à l'autre, comme dans le vrai ciel, avec les constellations qui
+       la bordent vraiment ; elle glisse très lentement, sans fin (le ruban est posé deux fois, à un tour d'écart, plus large que l'écran).
+       Pas de Cygne ni d'Aigle : ils dessinent des croix. */
+    const T2=1500,PENTE=-5,Z2=Z.large||{voie:'',etoiles:[]};
+    place=deroule;TW.fill('');NOMS.length=0;
+    let r=Z2.voie;
+    Z2.etoiles.forEach((d,k)=>{r+=`<path d="${d}" fill="none" stroke="#fff6dc" stroke-width="${[1.2,1.7,2.3,3,3.8][k]}" stroke-linecap="round" opacity="${[.55,.7,.82,.92,1][k]}"/>`;});
+    r+=figure(SCORPION,[[0,1],[1,2],[1,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14]],'LE SCORPION',62,-8)+
+      figure(TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',4,-30)+
+      figure(CENTAURE,[[0,2],[1,2],[2,3],[3,6],[6,4],[6,5],[6,7],[2,8],[8,9]],'LE CENTAURE',100,24)+
+      figure(CARENE,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],'LA CARÈNE',10,-62)+
+      figure(ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',0,-60)+
+      figure(SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',-74,14)+
+      figure([[7.5766,31.888,1.6],[7.7553,28.026,1.15,ORANGE],[7.335,21.982,3.5],[6.6285,16.399,1.9],[6.7322,25.131,3],[6.3827,22.514,2.9]],[[0,1],[1,2],[2,3],[0,4],[4,5]],'LES GÉMEAUX',0,0)+
+      figure([[4.5987,16.509,.87,ORANGE],[4.4769,19.18,3.5],[4.3299,15.628,3.6],[5.4382,28.607,1.65],[5.6274,21.143,3]],[[0,2],[2,1],[1,3],[0,4]],'LE TAUREAU',4,-20)+
+      figure([[5.2782,45.998,.08],[5.9921,44.947,1.9],[5.9954,37.213,2.6],[5.4382,28.607,1.65],[4.9499,33.166,2.7],[5.033,43.823,3]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],'LE COCHER',0,0)+
+      figure([[3.4054,49.861,1.8,BLEU],[3.0799,53.506,2.9],[3.7154,47.788,3],[3.9642,40.01,2.9],[3.9022,31.884,2.85],[3.1361,40.956,2.1],[2.845,55.896,3.8]],[[6,1],[1,0],[0,2],[2,3],[3,4],[0,5]],'PERSÉE',44,6)+
+      figure([[.153,59.15,2.28],[.6751,56.537,2.24,ORANGE],[.9451,60.717,2.47],[1.4303,60.235,2.68],[1.9066,63.67,3.38]],[[0,1],[1,2],[2,3],[3,4]],'CASSIOPÉE',0,52)+
+      figure([[20.6606,15.912,3.8],[20.6258,14.595,3.6],[20.7776,16.124,3.9],[20.724,15.074,4],[20.5535,11.303,4]],[[0,1],[0,2],[2,3],[3,1],[1,4]],'LE DAUPHIN',0,34)+
+      figure([[18.6156,38.784,.03,BLEU],[18.746,37.605,4],[18.8347,33.363,3.5],[18.9824,32.69,3.25],[18.9084,36.899,4]],[[0,1],[1,2],[2,3],[3,4],[4,1]],'LA LYRE',0,44);
+    /* les lueurs des étoiles vives ne clignotent pas : une opacité animée DANS un groupe qui bouge coûtait un tiers de la fluidité.
+       Le scintillement vient de petites étoiles posées à part, immobiles, en un seul groupe qui change par paliers (soley.css) */
+    r+=TW.join('');TW.fill('');
+    let fixes='';
+    {const q=tirage(97);for(let k=0;k<48;k++)fixes+=`<circle cx="${n(X0+q()*W)}" cy="${n(q()*560-420)}" r="${n(1+q()*.9)}" fill="#fff6dc"/>`;}
+    fixes=`<g${an('mt-scintille',5,0)}>${fixes}</g>`;
+    r+=NOMS.map(([x,y,t])=>`<text transform="translate(${n(x)} ${n(y)}) rotate(${-PENTE})" text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text>`).join('');
+    place=voute;
+    /* sur grand écran, le ciel monte jusqu'en haut de la page, derrière le soleil et le titre (Gwenael, 24/12/2026 : « ça fait une
+       grande bande violette là-haut ») : HAUT unités de plus, qui débordent du dessin (soley.css, `#wlist`) */
+    const HAUT=440,vue=(d,h=0)=>`<svg x="${X0}" y="${-CIEL-h}" width="${W}" height="${CIEL+200+h}" viewBox="${X0} ${-CIEL-h} ${W} ${CIEL+200+h}" overflow="hidden">${d}</svg>`;
     let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`+
-      `<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden"><g transform="translate(${AP})"><g${an('mt-voute',T,0)}>${c}</g></g></svg><rect class="grand-ecran" x="${X0}" y="${-CIEL-1}" width="${W}" height="26" fill="url(#mt-ciel-haut)"/>`;
+      `<g class="petit-ecran">${vue(`<g transform="translate(${AP})"><g${an('mt-voute',T,0)}>${c}</g></g>`)}</g>`+
+      `<g class="grand-ecran">${vue(`<g transform="translate(200 -62) rotate(${PENTE})"><g${an('mt-ruban',T2,0)}><g transform="translate(250)"><g id="mt-ciel-large">${r}</g><use href="#mt-ciel-large" x="${-TOUR}"/></g></g></g>${fixes}`,HAUT)}</g>`;
     /* une étoile filante passe de temps en temps */
     FIL=`<g${an('mt-filante',13,4)}><path d="M236 -128l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="-128" r="1.7" fill="#fff"/></g>`;
     FIL+=`<g${an('mt-filante',19,11,'',aile(-500,-440))}><path d="M-500 -96l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="-500" cy="-96" r="1.7" fill="#fff"/></g>`;
