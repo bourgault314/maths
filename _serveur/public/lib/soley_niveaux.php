@@ -543,6 +543,9 @@ function soley_niveaux_du_prof(PDO $pdo, int $profId, bool $admin): array
 // ni prénom, ni parcours d'un élève, ni date ; rien ne relie deux niveaux. Les
 // essais et le temps (l'élève du milieu) ne partent qu'à partir de trois élèves
 // mesurés. Le moteur (mesuresDesNiveaux) y joint les noms et donne les avis.
+// « apres » : la suite de la réussite, par nombre de fruits (le moteur sait
+// combien le niveau en porte) : ceux qui n'y ont pas rejoué (directs), ceux qui y
+// sont revenus, et ce que ce retour a coûté.
 const SOLEY_MESURES_MIN = 3;
 const SOLEY_LAISSE_JOURS = 7;
 function soley_milieu(array $nombres): int|float|null
@@ -568,7 +571,7 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
         $eleves++;
         foreach ($n as $id => $v) {
             if (!is_array($v)) continue;
-            $brut[$id] ??= ['eleves' => 0, 'reussis' => 0, 'aide' => 0, 'laisses' => 0, 'fruits' => [], 'pieces' => [], 'e' => [], 't' => []];
+            $brut[$id] ??= ['eleves' => 0, 'reussis' => 0, 'aide' => 0, 'laisses' => 0, 'fruits' => [], 'pieces' => [], 'e' => [], 't' => [], 'suite' => []];
             $l = &$brut[$id];
             $l['eleves']++;
             if (($v['i'] ?? false) === true) $l['aide']++;
@@ -580,6 +583,7 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
                     $l['t'][] = $v['t'];
                     $l['e'][] = (int)($v['e'] ?? 0);
                 }
+                if (is_int($v['s'] ?? null)) $l['suite'][(int)($v['f'] ?? 0)][] = [(int)($v['g'] ?? 0), $v['s']];
             } elseif (is_string($v['d'] ?? null) && $v['d'] < $ancien) {
                 $l['laisses']++;
             }
@@ -590,8 +594,14 @@ function soley_mesures_du_prof(PDO $pdo, int $profId, string $jour): array
     foreach ($brut as $id => $l) {
         sort($l['fruits']);
         sort($l['pieces']);
-        $niveaux[$id] = ['mesures' => count($l['t']), 'poses' => soley_milieu($l['e']), 'secondes' => soley_milieu($l['t'])]
-            + array_diff_key($l, ['e' => 1, 't' => 1]);
+        $apres = [];
+        foreach ($l['suite'] as $fruits => $suite) {
+            $revenus = array_values(array_filter($suite, fn(array $x): bool => $x !== [0, 0]));
+            $apres[$fruits] = ['directs' => count($suite) - count($revenus), 'revenus' => count($revenus),
+                'poses' => soley_milieu(array_column($revenus, 0)), 'secondes' => soley_milieu(array_column($revenus, 1))];
+        }
+        $niveaux[$id] = ['apres' => (object)$apres, 'mesures' => count($l['t']), 'poses' => soley_milieu($l['e']), 'secondes' => soley_milieu($l['t'])]
+            + array_diff_key($l, ['e' => 1, 't' => 1, 'suite' => 1]);
     }
     return ['eleves' => $eleves, 'niveaux' => (object)$niveaux];
 }

@@ -2393,16 +2393,24 @@ const MARQUES_DEFI=new Set(["lagon:Le tiers de la moitié","canne:La croisée de
 /* LE TRAVAIL SUR UN NIVEAU (23/12/2026, demande de Gwenael : savoir si les niveaux sont trop
    durs ou mal placés) : les pièces posées et le temps de JEU, page visible. Deux gestes
    séparés de plus de 2 minutes ne comptent que 2 minutes : une tablette oubliée sur la table
-   ne joue pas. Sans code d'élève, suiviNoter ne note rien ; rien n'est affiché à l'élève. */
+   ne joue pas. Sans code d'élève, suiviNoter ne note rien ; rien n'est affiché à l'élève.
+   Un niveau réussi se compte encore tant qu'il lui manque des fruits (24/12/2026) : parcours.js
+   range cette suite à part. `attend` : l'écran de victoire est ouvert, le temps repart à
+   « Rester » ou à la pièce suivante. */
 const PAUSE_MAX=120;
 let travail={i:null,essais:0,ms:0,vu:0};
 function compterTemps(){
-  if(travail.i===null)return;
+  if(travail.i===null||travail.attend)return;
   const t=performance.now();
   if(travail.vu&&!document.hidden)travail.ms+=Math.min(PAUSE_MAX*1000,t-travail.vu);
   travail.vu=t;
 }
-function compterEssai(){if(travail.i!==null)travail.essais++;}
+function compterEssai(){if(travail.i!==null){repartir();travail.essais++;}}
+function repartir(){if(travail.attend){travail.attend=false;travail.vu=performance.now();}}
+function resteDesFruits(i){return !save.done[lvId(i)]||(save.fruits[lvId(i)]||0)<LV[i].fruits.length;}
+function attendreLaSuite(i){   /* il vient de gagner */
+  travail={i:resteDesFruits(i)?i:null,essais:0,ms:0,vu:0,attend:true};
+}
 function rangerTravail(fini){
   if(travail.i===null)return;
   compterTemps();
@@ -2413,13 +2421,13 @@ function rangerTravail(fini){
 }
 function commencerTravail(i){
   rangerTravail(true);
-  travail={i:save.done[lvId(i)]?null:i,essais:0,ms:0,vu:performance.now()};
+  travail={i:resteDesFruits(i)?i:null,essais:0,ms:0,vu:performance.now()};
 }
 ['pointerdown','keydown'].forEach(e=>document.addEventListener(e,compterTemps,true));
 /* en capture : le travail est noté AVANT que le suivi n'envoie en quittant la page */
 window.addEventListener('pagehide',()=>rangerTravail(false),true);
 document.addEventListener('visibilitychange',()=>{
-  if(travail.i===null)return;
+  if(travail.i===null||travail.attend)return;
   if(document.hidden){   /* la page vient d'être cachée : ce qui précède était du jeu */
     travail.ms+=travail.vu?Math.min(PAUSE_MAX*1000,performance.now()-travail.vu):0;
     travail.vu=0;rangerTravail(false);travail.vu=0;
@@ -2912,7 +2920,7 @@ document.getElementById('nextbtn').addEventListener('click',()=>{
   }
   else openLevel(suiv);
 });
-document.getElementById('staybtn').addEventListener('click',()=>{document.getElementById('winov').classList.remove('show');});
+document.getElementById('staybtn').addEventListener('click',()=>{document.getElementById('winov').classList.remove('show');repartir();});
 document.getElementById('backhome').addEventListener('click',()=>{renderHome();show('home');});
 document.getElementById('backlv').addEventListener('click',()=>{clearCeleb();openWorld(LV[cur].w);});
 /* en paysage, la barre du haut et la consigne rejoignent la colonne de droite */

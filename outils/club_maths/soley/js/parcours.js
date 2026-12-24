@@ -62,6 +62,11 @@
   //     Dans un niveau aussi (23/12/2026) : e = les pièces posées, t = les
   //     secondes de jeu, jusqu'à la PREMIÈRE réussite, puis figés (fusion : le
   //     plus grand). Ils servent à juger les NIVEAUX (mesuresDesNiveaux).
+  //     Et la SUITE (24/12/2026) : g = les pièces posées, s = les secondes de
+  //     jeu entre la première réussite et le jour où il a TOUS les fruits,
+  //     puis figés (même fusion). `s` naît à zéro à la première réussite :
+  //     « s: 0 » avec tous les fruits = pris du premier coup ; pas de `s` =
+  //     niveau réussi avant cette mesure, ou sans fruits : on ne sait rien.
   //     Ce qu'on NE garde PAS : la position des pièces, les essais un par un,
   //     l'heure, aucun texte. « Où il bloque » se lit avec `j`,
   //     `i`, `o` et `d`. Les petits soleils ne sont pas stockés : ils se
@@ -519,6 +524,11 @@
     const t = entier(brut.t, 1, SECONDES_MAX);
     if (e !== null) n.e = e;
     if (t !== null) n.t = t;
+    // Après la réussite, jusqu'à tous les fruits : le zéro de `s` s'écrit.
+    const s = r ? entier(brut.s, 0, SECONDES_MAX) : null;
+    const g = s !== null ? entier(brut.g, 1, ESSAIS_MAX) : null;
+    if (g !== null) n.g = g;
+    if (s !== null) n.s = s;
     return Object.keys(n).length ? n : null;
   }
 
@@ -613,6 +623,10 @@
     // grand des deux (additionner compterait deux fois la même copie).
     n.e = Math.max(a.e || 0, b.e || 0);
     n.t = Math.max(a.t || 0, b.t || 0);
+    if (a.s !== undefined || b.s !== undefined) {
+      n.g = Math.max(a.g || 0, b.g || 0);
+      n.s = Math.max(a.s || 0, b.s || 0);
+    }
     // Une réussite plus ancienne venue de l'autre copie : les scores d'une
     // copie sans réussite n'existent pas (normaliserNiveau les a retirés).
     return normaliserNiveau(n);
@@ -704,6 +718,8 @@
     const fruits = Math.max(0, Math.min(FRUITS_MAX, Math.floor(Number(partie && partie.fruits) || 0)));
     const pieces = Math.max(1, Math.min(PIECES_MAX, Math.floor(Number(partie && partie.pieces) || PIECES_MAX)));
     const n = p.n[id] || {};
+    // La première réussite ouvre le compte de la suite (noterTravail).
+    if (!n.r && fruitsDuNiveau(id)) n.s = 0;
     n.r = plusAncien(n.r, jour);
     n.f = Math.max(n.f || 0, fruits);
     n.p = Math.min(n.p || PIECES_MAX, pieces);
@@ -727,18 +743,27 @@
     return normaliser(p);
   }
 
-  // Le TRAVAIL sur un niveau pas encore réussi (23/12/2026, demande de
-  // Gwenael : savoir si les niveaux sont trop durs ou mal placés) : les pièces
-  // posées et les secondes de jeu s'ajoutent. À la première réussite, c'est
-  // FIGÉ : rejouer un niveau gagné ne change pas ce qu'il a coûté.
+  // Combien de fruits porte ce niveau ? (0 : aucun, ou niveau inconnu ici)
+  function fruitsDuNiveau(id) {
+    const ligne = PAR_ID.get(id);
+    return ligne ? ligne[3] : 0;
+  }
+
+  // Le TRAVAIL sur un niveau (23/12/2026, demande de Gwenael : savoir si les
+  // niveaux sont trop durs ou mal placés) : les pièces posées et les secondes
+  // de jeu s'ajoutent. À la première réussite, `e` et `t` sont FIGÉS : rejouer
+  // un niveau gagné ne change pas ce qu'il a coûté. Ce qui suit va dans `g` et
+  // `s` (24/12/2026 : les fruits sont-ils plus durs que finir ?), figés à leur
+  // tour quand il a tous les fruits.
   function noterTravail(parcours, id, travail) {
     const p = normaliser(parcours);
     const n = niveauConnu(id) ? p.n[id] : null;
-    if (!n || n.r) return p;
+    if (!n || (n.r && (n.s === undefined || n.f >= fruitsDuNiveau(id)))) return p;
     const e = Math.max(0, Math.floor(Number(travail && travail.essais) || 0));
     const t = Math.max(0, Math.floor(Number(travail && travail.secondes) || 0));
-    n.e = Math.min(ESSAIS_MAX, (n.e || 0) + e);
-    n.t = Math.min(SECONDES_MAX, (n.t || 0) + t);
+    const [poses, secondes] = n.r ? ["g", "s"] : ["e", "t"];
+    n[poses] = Math.min(ESSAIS_MAX, (n[poses] || 0) + e);
+    n[secondes] = Math.min(SECONDES_MAX, (n[secondes] || 0) + t);
     return normaliser(p);
   }
 
@@ -1020,7 +1045,12 @@
   // niveau. Le serveur (lib/soley_niveaux.php, soley_mesures_du_prof) n'envoie
   // que des totaux : ni prénom, ni parcours d'un élève. Ici : les noms, les
   // places, les parts et les avis. `poses` et `secondes` : l'élève du milieu,
-  // jusqu'à sa première réussite ; `mesures` : sur combien d'élèves.
+  // jusqu'à sa première réussite ; `mesures` : sur combien d'élèves. La suite
+  // (« apres », rangée par nombre de fruits) dit les fruits : `suivis` = les
+  // réussites suivies jusqu'aux fruits, `duPremierCoup` = la part qui les a eus
+  // en réussissant, `ensuite` = ceux qui les ont eus en y revenant, avec
+  // l'élève du milieu (`fruitsPoses`, `fruitsSecondes` : EN PLUS de la
+  // réussite), `cherchent` = ceux qui y sont revenus sans les avoir tous.
   const MESURES = Object.freeze({elevesMin: 8});
   function mesuresDesNiveaux(totaux, options) {
     const recu = estObjet(totaux) && estObjet(totaux.niveaux) ? totaux.niveaux : {};
@@ -1031,6 +1061,10 @@
       const niveaux = actifs.filter(l => l[1] === m.id).map(l => {
         const t = estObjet(recu[l[0]]) ? recu[l[0]] : {};
         const eleves = nombre(t.eleves), reussis = nombre(t.reussis);
+        const apres = estObjet(t.apres) ? t.apres : {};
+        const groupe = f => (estObjet(apres[f]) ? apres[f] : {});
+        const tous = groupe(l[3]);
+        const suivis = l[3] ? Object.keys(apres).reduce((s, f) => s + nombre(groupe(f).directs) + nombre(groupe(f).revenus), 0) : 0;
         return Object.assign(nomDuNiveau(l[0]), {
           eleves,
           reussis,
@@ -1040,6 +1074,12 @@
           secondes: typeof t.secondes === "number" ? t.secondes : null,
           aide: eleves ? nombre(t.aide) / eleves : null,
           fruits: l[3] && reussis ? liste(t.fruits).filter(f => f >= l[3]).length / reussis : null,
+          suivis,
+          duPremierCoup: suivis ? nombre(tous.directs) / suivis : null,
+          ensuite: suivis ? nombre(tous.revenus) : 0,
+          fruitsPoses: suivis && typeof tous.poses === "number" ? tous.poses : null,
+          fruitsSecondes: suivis && typeof tous.secondes === "number" ? tous.secondes : null,
+          cherchent: suivis ? Object.keys(apres).filter(f => Number(f) < l[3]).reduce((s, f) => s + nombre(groupe(f).revenus), 0) : 0,
           minimum: reussis ? liste(t.pieces).filter(p => p <= l[4]).length / reussis : null,
           laisses: nombre(t.laisses),
           avis: null
@@ -1082,7 +1122,7 @@
   // Les clés que le filtre du serveur doit connaître (lib/applis.php, « cles »).
   // (Relecture Codex n°4, R3, 19/12/2026 : « v », le jour de la dernière victoire.)
   const CLES_SERVEUR = Object.freeze(["version", "epoque", "n", "r", "f", "p", "o", "d", "j", "i", "c",
-    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v", "e", "t"]);
+    "jours", "journal", "victoires", "nouveaux", "dernier", "ordre", "v", "e", "t", "g", "s"]);
 
   // Les motifs PHP des clés d'identifiant (lib/applis.php, « motifs ») :
   // génériques, pour qu'un niveau ajouté n'exige aucun dépôt sur le serveur.

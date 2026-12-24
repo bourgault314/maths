@@ -8257,7 +8257,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       avis.forEach(n => { const li = el("li"); li.append(el("strong", "", n.nom), document.createTextNode(" — " + phraseAvisSoley(n))); liste.append(li); });
       corps.append(liste);
     }
-    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Mesurés", "Aide", "Fruits", "Minimum", ""];
+    const colonnes = ["Niveau", "Élèves", "Réussi", "Essais", "Temps", "Mesurés", "Aide", "Fruits", "Du 1er coup", "En plus", "Minimum", ""];
     joues.forEach(monde => {
       corps.append(el("h3", "", monde.nom));
       const cadre = el("div", "soley-mesures-cadre");
@@ -8273,20 +8273,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         barre.append(plein);
         reussi.append(barre, document.createTextNode(partSoley(n.taux)));
         tr.append(nom, el("td", "", String(n.eleves)), reussi, el("td", "", n.poses === null ? "—" : String(Math.round(n.poses))), el("td", "", dureeSoley(n.secondes)), el("td", "", String(n.mesures)),
-          el("td", "", partSoley(n.aide)), el("td", "", partSoley(n.fruits)), el("td", "", partSoley(n.minimum)), el("td", "soley-avis", AVIS_SOLEY[n.avis] || ""));
+          el("td", "", partSoley(n.aide)), el("td", "", partSoley(n.fruits)), el("td", "", partSoley(n.duPremierCoup)), el("td", "", n.fruitsSecondes === null ? "—" : `+ ${dureeSoley(n.fruitsSecondes)}`), el("td", "", partSoley(n.minimum)), el("td", "soley-avis", AVIS_SOLEY[n.avis] || ""));
         tbody.append(tr);
       });
       table.append(thead, tbody);
       cadre.append(table);
       corps.append(cadre);
     });
-    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves. Mesurés : sur combien d’élèves. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible."));
+    corps.append(el("p", "sous", "Un essai = une pièce posée. Essais et temps : jusqu’à la première réussite, l’élève du milieu, à partir de 3 élèves. Mesurés : sur combien d’élèves. Fruits et Minimum : parmi ceux qui ont réussi, combien ont tous les fruits, combien le moins de pièces possible. Du 1er coup : combien ont eu tous les fruits dès leur première réussite. En plus : le temps rejoué ensuite pour les avoir, l’élève du milieu, à partir de 3 élèves."));
     const copier = el("button", "secondaire", "Copier les chiffres");
     copier.type = "button";
     copier.addEventListener("click", async () => {
-      const lignes = [["Monde", ...colonnes.slice(0, 9), "Laissé", "Avis"].join("\t")];
+      const lignes = [["Monde", ...colonnes.slice(0, 11), "Suivis jusqu’aux fruits", "Fruits en y revenant", "Pièces en plus", "Revenus sans tous les fruits", "Laissé", "Avis"].join("\t")];
       joues.forEach(monde => monde.niveaux.forEach(n => lignes.push([monde.nom, n.nom, n.eleves, partSoley(n.taux), n.poses === null ? "" : Math.round(n.poses),
-        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, n.mesures, partSoley(n.aide), partSoley(n.fruits), partSoley(n.minimum), n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
+        n.secondes === null ? "" : `${Math.round(n.secondes)} s`, n.mesures, partSoley(n.aide), partSoley(n.fruits), partSoley(n.duPremierCoup), n.fruitsSecondes === null ? "" : `${Math.round(n.fruitsSecondes)} s`, partSoley(n.minimum),
+        n.suivis, n.ensuite, n.fruitsPoses === null ? "" : Math.round(n.fruitsPoses), n.cherchent, n.laisses, AVIS_SOLEY[n.avis] || ""].join("\t"))));
       let fait = false;
       try { await navigator.clipboard.writeText(lignes.join("\n")); fait = true; } catch (_) {}
       copier.textContent = fait ? "✓ Copié" : "La copie est refusée par ce navigateur";

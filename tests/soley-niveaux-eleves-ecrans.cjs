@@ -116,6 +116,29 @@ async function demarrer() {
     await page.evaluate(() => show("home"));
     n = await travail();
     assert.deepEqual([n.e, n.t], cout, "rejouer ne change plus rien");
+    // Le temps des fruits : un niveau gagné sans tous les fruits se compte à part.
+    const lire = cle => page.evaluate(c => { const k = Object.keys(localStorage).find(x => x.startsWith("mathsgo-soley-parcours:")); return JSON.parse(localStorage.getItem(k)).n[SUIVI_ID(c)]; }, cle);
+    await page.evaluate(() => { window.SUIVI_ID = c => window.MathsGoSoleyParcours.idDuNiveau(c); });
+    const [sansFruit, avec] = await page.evaluate(() => {
+      const i = LV.findIndex(l => l.w === "lagon" && l.fruits.length && !save.done[lvId(LV.indexOf(l))]);
+      return [i, lvId(i)];
+    });
+    await page.evaluate(i => { openLevel(i); window.vraisFruits = LV[i].fruits; startCelebration({fruits: new Set(), segs: []}); }, sansFruit);
+    await page.waitForSelector("#winov.show", {timeout: 15000});
+    await page.waitForTimeout(1500);
+    n = await lire(avec);
+    assert.deepEqual([n.f, n.s, n.g], [0, 0, undefined], `gagné sans fruits : la suite part de zéro (${JSON.stringify(n)})`);
+    await page.evaluate(() => document.getElementById("staybtn").click());
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => { const [t, x, y] = LV[cur].sol[0]; poserPiece(x, y, t); show("home"); });
+    n = await lire(avec);
+    assert.ok(n.g === 1 && n.s >= 1 && n.s <= 2, `il reste sur le niveau : le temps repart, sans l'écran de victoire (${JSON.stringify(n)})`);
+    await page.evaluate(i => { openLevel(i); startCelebration({fruits: new Set(LV[i].fruits.map(String)), segs: []}); clearCeleb(); openLevel(i); }, sansFruit);
+    const fige = await lire(avec);
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => show("home"));
+    n = await lire(avec);
+    assert.deepEqual([n.f > 0, n.g, n.s], [true, fige.g, fige.s], "tous les fruits : figé");
     await page.evaluate(() => { idxMonde("lagon").forEach(i => SUIVI.noter("victoire", lvId(i), {fruits: 0, pieces: 3})); rechargerSauvegarde(); });
     await page.waitForTimeout(1500);
     await page.click("#hometotsub");

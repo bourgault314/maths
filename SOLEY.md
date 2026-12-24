@@ -1692,6 +1692,9 @@ jeu, jusqu'à la première réussite, puis figés ; fusion par le plus grand. `u
 visible, deux minutes au plus entre deux gestes. Le serveur n'en donne que des totaux, l'élève
 du milieu à partir de trois mesurés (`soley.mesures`) ; `mesuresDesNiveaux()` y joint les noms et les avis (« Trop dur ici », « Défi
 trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est montré aux élèves.
+La suite (24/12/2026) : `g` et `s` = les mêmes, de la première réussite jusqu'à TOUS les fruits. `s`
+naît à 0 à cette réussite : 0 avec tous les fruits = « du 1er coup » ; absent = réussi avant cette
+mesure, pas compté. Rejouer pour le minimum de pièces, fruits manquants, compte aussi dedans.
 
 ## 8. Feuille de route (idées validées ou proposées, à prioriser avec Gwenael)
 
