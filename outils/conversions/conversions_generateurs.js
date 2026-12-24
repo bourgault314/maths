@@ -8433,7 +8433,9 @@
     s: [1n, 1n, "duree"], min: [60n, 1n, "duree"], h: [3600n, 1n, "duree"], j: [86400n, 1n, "duree"],
     mL: [1n, 1n, "volume"], cL: [10n, 1n, "volume"], L: [1000n, 1n, "volume"], "cm³": [1n, 1n, "volume"], "dm³": [1000n, 1n, "volume"],
     "m³": [1000000n, 1n, "volume"],
-    balles: [1n, 1n, "nombre"],
+    // (« Prix et quantités » : une recette pour des personnes, du fil pour
+    // des colliers.)
+    balles: [1n, 1n, "nombre"], pers: [1n, 1n, "nombre"], colliers: [1n, 1n, "nombre"],
     g: [1n, 1n, "masse"], kg: [1000n, 1n, "masse"], t: [1000000n, 1n, "masse"],
     mm: [1n, 1n, "longueur"], cm: [10n, 1n, "longueur"], m: [1000n, 1n, "longueur"], km: [1000000n, 1n, "longueur"],
     pouce: [254n, 10n, "longueur"], mille: [1852000n, 1n, "longueur"],
@@ -8443,7 +8445,8 @@
     kg: "kilogrammes", t: "tonnes", cm: "centimètres", km: "kilomètres", m: "mètres", "€": "euros"};
   const NOMS_LIGNE_Q9 = {duree: "Durée", volume: "Volume", masse: "Masse", longueur: "Distance", prix: "Prix", nombre: "Nombre"};
   // L'unité écrite (« 1 pouce », « 50 pouces »).
-  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u === "balles" ? (m > MILLE ? "balles" : "balle") : u);
+  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u === "balles" ? (m > MILLE ? "balles" : "balle")
+    : u === "colliers" ? (m > MILLE ? "colliers" : "collier") : u === "pers" ? "pers." : u);
   const mesQ9 = (m, u) => `${ecrire(m)}${NB}${symQ9(u, m)}`;
   // m (en u) vers v : exact, ou null.
   function convQ9(m, u, v) {
@@ -8976,6 +8979,47 @@
       ["b-alu", ([a]) => `Une pièce en aluminium : ${eB(a)} cm³, à 2,7 g par cm³.`, "Masse :", "kg", [[4000], [2000], [3000], [500]],
         ([a]) => ({taux: [["2,7", "g"], [1, "cm³"]], x: [a, "cm³"], cherche: "kg"})]
     ],
+    // (24/12/2026, demande de Gwenaël : une étoile de plus sur les problèmes,
+    // « Problèmes : prix et quantités », en 6e. Les sortes « k- », à elle
+    // seule : le prix d'une quantité et l'inverse ; une recette, puis la
+    // conversion ; « j'ai 3 €, combien de grammes ? ».)
+    "k-prix": [
+      ["k-fromage", ([a, b]) => `Un fromage coûte ${eB(a)} € le kilo. Combien pour ${eB(b)} g ?`, "", "€", [[16, 250], [20, 250], [18, 500], [15, 200], [20, 100]],
+        ([a, b]) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      // (L'autre sens : le prix du kilo, du litre, du mètre.)
+      ["k-kilo", ([a, b]) => `${eB(b)} g de café coûtent ${eB(a)} €. Quel est le prix du kilo ?`, "", "€", [[3, 250], [4, 200], [7, 500], ["2,5", 250], [2, 100]],
+        ([a, b]) => ({taux: [[a, "€"], [b, "g"]], x: [1, "kg"], cherche: "€"})],
+      ["k-litre", ([a, b]) => `${eB(b)} cL de sirop coûtent ${eB(a)} €. Quel est le prix du litre ?`, "", "€", [[3, 50], [2, 25], [4, 50], ["1,5", 25], [1, 20]],
+        ([a, b]) => ({taux: [[a, "€"], [b, "cL"]], x: [1, "L"], cherche: "€"})],
+      ["k-metre", ([a, b]) => `${eB(b)} cm de ruban coûtent ${eB(a)} €. Quel est le prix du mètre ?`, "", "€", [[1, 20], [2, 50], ["1,5", 25], [2, 25]],
+        ([a, b]) => ({taux: [[a, "€"], [b, "cm"]], x: [1, "m"], cherche: "€", noms: ["Longueur", "Prix"]})],
+      ["k-tomates", ([a, b]) => `Les tomates coûtent ${eB(a)} € le kilo. Combien pour ${eB(b)} g ?`, "", "€", [[3, 700], [4, 300], [5, 300], [2, 350], [6, 400]],
+        ([a, b]) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      ["k-corde", ([a, b]) => `La corde coûte ${eB(a)} € le mètre. Combien pour ${eB(b)} cm ?`, "", "€", [[2, 60], [3, 70], [4, 75], [5, 80]],
+        ([a, b]) => ({taux: [[a, "€"], [1, "m"]], x: [b, "cm"], cherche: "€", noms: ["Longueur", "Prix"]})],
+      ["k-lait", ([a, b]) => `Le lait coûte ${eB(a)} € le litre. Combien pour ${eB(b)} cL ?`, "", "€", [[2, 75], ["1,2", 75], [1, 30], [2, 30]],
+        ([a, b]) => ({taux: [[a, "€"], [1, "L"]], x: [b, "cL"], cherche: "€"})]
+    ],
+    "k-recette": [
+      ["k-riz", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} g de riz. Combien de kilogrammes pour ${c} personnes ?`, "", "kg",
+        [[4, 500, 8], [4, 400, 12], [6, 600, 15], [4, 300, 20], [2, 150, 10], [5, 600, 20]], ([a, b, c]) => ({taux: [[b, "g"], [a, "pers"]], x: [c, "pers"], cherche: "kg", noms: ["Personnes", "Riz"]})],
+      ["k-coco", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} cL de lait de coco. Combien de litres pour ${c} personnes ?`, "", "L",
+        [[4, 50, 12], [6, 75, 12], [4, 25, 20], [6, 50, 9], [4, 60, 10]], ([a, b, c]) => ({taux: [[b, "cL"], [a, "pers"]], x: [c, "pers"], cherche: "L", noms: ["Personnes", "Lait de coco"]})],
+      ["k-patate", ([a, b, c]) => `Un gâteau patate pour ${a} personnes : ${eB(b)} kg de patates douces. Combien de grammes pour ${c} personnes ?`, "", "g",
+        [[8, "1,2", 4], [6, "1,5", 2], [10, 2, 4], [8, 1, 6], [12, "1,8", 4]], ([a, b, c]) => ({taux: [[b, "kg"], [a, "pers"]], x: [c, "pers"], cherche: "g", noms: ["Personnes", "Patates"]})],
+      ["k-jus", ([a, b, c]) => `Il faut ${eB(b)} L de jus pour ${a} personnes. Combien de centilitres pour ${c} personnes ?`, "", "cL",
+        [[6, "1,5", 2], [8, 2, 2], [10, "1,5", 2], [4, 1, 3], [10, 3, 5]], ([a, b, c]) => ({taux: [[b, "L"], [a, "pers"]], x: [c, "pers"], cherche: "cL", noms: ["Personnes", "Jus"]})],
+      ["k-fil", ([a, b, c]) => `Il faut ${eB(b)} m de fil pour ${a} colliers. Combien de centimètres pour ${c === 1 ? "1 collier" : `${c} colliers`} ?`, "", "cm",
+        [[3, "1,5", 1], [4, 2, 5], [5, 2, 3], [6, 3, 2], [2, "1,2", 5]], ([a, b, c]) => ({taux: [[b, "m"], [a, "colliers"]], x: [c, "colliers"], cherche: "cm", noms: ["Colliers", "Fil"]})]
+    ],
+    "k-budget": [
+      ["k-fruits", ([a, b], P) => `Les mangues coûtent ${eB(a)} € le kilo. ${P} en achète pour ${eB(b)} €. Combien de grammes ?`, "", "g", [[4, 3], [5, 2], [6, 3], [4, 1], [5, 4]],
+        ([a, b]) => ({taux: [[1, "kg"], [a, "€"]], x: [b, "€"], cherche: "g"})],
+      ["k-tissu", ([a, b], P) => `Le tissu coûte ${eB(a)} € le mètre. ${P} en achète pour ${eB(b)} €. Combien de centimètres ?`, "", "cm", [[8, 6], [10, 7], [12, 6], [5, 3]],
+        ([a, b]) => ({taux: [[1, "m"], [a, "€"]], x: [b, "€"], cherche: "cm", noms: ["Prix", "Tissu"]})],
+      ["k-sirop", ([a, b], P) => `Le sirop coûte ${eB(a)} € le litre. ${P} en achète pour ${eB(b)} €. Combien de centilitres ?`, "", "cL", [[4, 3], [5, 2], [8, 2], [10, 4]],
+        ([a, b]) => ({taux: [[1, "L"], [a, "€"]], x: [b, "€"], cherche: "cL"})]
+    ],
     "b-fuite": [
       ["b-gouttes", ([g, d, u]) => `Un robinet : ${g === 1 ? "1 goutte" : `${g} gouttes`} par seconde. 20 gouttes font 1 mL. En ${eB(d)} ${u} ?`, "Perte :", "mL",
         [[1, 1, "h"], [2, 1, "h"], [1, 3, "h"], [1, 30, "min"], [2, 2, "h"]],
@@ -8984,13 +9028,17 @@
   };
   // (Un nombre et son unité ne se coupent pas, « 24 m² » et « 50 dm³ »
   // non plus.)
-  const tyB = s => remplirQ9(s, {a: "", b: ""}).replace(/(\d) (?=m²|cm²|dm³|km\/h|balles)/g, `$1${NB}`);
+  const tyB = s => remplirQ9(s, {a: "", b: ""}).replace(/(\d) (?=m²|cm²|dm³|km\/h|balles|personnes|colliers?)/g, `$1${NB}`);
   function brevetQ9(degre, rng, sorte) {
     if (degre < 3) return null;
     const [modele, enonceDe, avant, apres, valeurs, faire] = choisir(rng, BREVET_Q9[sorte]);
     const v = choisir(rng, valeurs);
     const av = typeof avant === "function" ? avant(v) : avant;
-    return finirQ9(Object.assign({sorte, degre, modele, enonce: tyB(enonceDe(v, choisir(rng, PRENOMS))), avant: av ? tyB(av) : "", apres}, faire(v)));
+    const x = finirQ9(Object.assign({sorte, degre, modele, enonce: tyB(enonceDe(v, choisir(rng, PRENOMS))), avant: av ? tyB(av) : "", apres}, faire(v)));
+    // (« Prix et quantités » : quand la ligne du bas part de 1, « 1 € » ou
+    // « 1 L », le nombre de la flèche est la réponse. L'aide écrit « × … ».)
+    if (x && /^k-/.test(sorte) && x.tableauP.fleches.length === 1 && /^1\s/.test(x.tableauP.lignes[1][0])) x.tableauP.flecheMuette = true;
+    return x;
   }
   // « Qui est le plus rapide ? » : l'un en mètres et en secondes, l'autre en
   // km/h ; trois choix (l'un, l'autre, la même vitesse).
@@ -9027,7 +9075,75 @@
     });
   }
 
+  // « Le moins cher au kilo ? », « au litre ? », « au mètre ? », pour « Prix
+  // et quantités » (24/12/2026). Deux produits, deux quantités ; souvent le
+  // piège du plus petit prix écrit.
+  // [modèle, A, prix, quantité, B, prix, quantité].
+  const PRIX_Q9 = [
+    ["fruits", "Les letchis", ["3", "€"], ["500", "g"], "Les mangues", ["5", "€"], ["1", "kg"]],
+    ["riz", "Le riz blanc", ["2", "€"], ["1", "kg"], "Le riz rouge", ["1,5", "€"], ["500", "g"]],
+    ["epices", "Le curcuma", ["4", "€"], ["250", "g"], "Le massalé", ["15", "€"], ["1", "kg"]],
+    ["fromages", "Le chèvre", ["4", "€"], ["200", "g"], "Le comté", ["22", "€"], ["1", "kg"]],
+    ["legumes", "Les carottes", ["1", "€"], ["500", "g"], "Les tomates", ["3", "€"], ["1", "kg"]],
+    ["cafes", "Le café moulu", ["3", "€"], ["250", "g"], "Le café en grains", ["12", "€"], ["1", "kg"]],
+    ["jus", "Le jus d'ananas", ["2", "€"], ["50", "cL"], "Le jus d'orange", ["3", "€"], ["1", "L"]],
+    ["sirops", "Le sirop de menthe", ["1,5", "€"], ["25", "cL"], "Le sirop de citron", ["7", "€"], ["1", "L"]],
+    ["lessives", "La lessive bleue", ["2", "€"], ["50", "cL"], "La lessive verte", ["4", "€"], ["1", "L"]],
+    ["rubans", "Le ruban rouge", ["1", "€"], ["20", "cm"], "Le ruban bleu", ["4", "€"], ["1", "m"]],
+    ["cordes", "La corde fine", ["1", "€"], ["50", "cm"], "La corde épaisse", ["3", "€"], ["1", "m"]],
+    ["tissus", "Le tissu uni", ["3", "€"], ["25", "cm"], "Le tissu fleuri", ["12", "€"], ["1", "m"]],
+    ["miels", "Le miel de letchi", ["5", "€"], ["250", "g"], "Le miel de forêt", ["18", "€"], ["1", "kg"]],
+    ["noix", "Les noix", ["3", "€"], ["200", "g"], "Les amandes", ["16", "€"], ["1", "kg"]],
+    ["farines", "La farine de blé", ["0,5", "€"], ["500", "g"], "La farine de maïs", ["1", "€"], ["1", "kg"]],
+    ["poissons", "Le thon", ["6", "€"], ["500", "g"], "La dorade", ["14", "€"], ["1", "kg"]],
+    ["laits", "Le lait de coco", ["1", "€"], ["25", "cL"], "Le lait d'amande", ["3", "€"], ["1", "L"]],
+    ["huiles", "L'huile de tournesol", ["2", "€"], ["50", "cL"], "L'huile de colza", ["5", "€"], ["1", "L"]],
+    ["colles", "La colle blanche", ["3", "€"], ["20", "cL"], "La colle bleue", ["12", "€"], ["1", "L"]],
+    ["galons", "Le galon rouge", ["1", "€"], ["25", "cm"], "Le galon vert", ["4", "€"], ["1", "m"]],
+    ["chaines", "La chaîne dorée", ["4", "€"], ["50", "cm"], "La chaîne argentée", ["9", "€"], ["1", "m"]],
+    ["cuirs", "Le cordon de cuir", ["2", "€"], ["20", "cm"], "Le cordon de soie", ["8", "€"], ["1", "m"]]
+  ];
+  // L'unité de référence, celle du tableau, le nom dit, le nom de la ligne.
+  const REFS_PRIX_Q9 = {masse: ["kg", "g", "kilo", "Masse"], volume: ["L", "cL", "litre", "Volume"], longueur: ["m", "cm", "mètre", "Longueur"]};
+  function moinsCherQ9(degre, rng) {
+    if (degre < 3) return null;
+    const [modele, A, [ma], [va, uva], B, [mb], [vb, uvb]] = choisir(rng, PRIX_Q9);
+    const [uRef, unC, nomRef, nomLigne] = REFS_PRIX_Q9[U9[uva][2]];
+    const ref = baseQ9(1, uRef);
+    const par = (m, v, u) => (milli(m) * ref) / baseQ9(v, u);
+    const pa = par(ma, va, uva);
+    const pb = par(mb, vb, uvb);
+    const egal = "Même prix";
+    const gagnant = pa === pb ? egal : pa < pb ? A : B;
+    const choix = rng() < 0.5 ? [A, B, egal] : [B, A, egal];
+    const bon = choix.indexOf(gagnant);
+    const m = (v, u) => `${ecrire(milli(v))}${NB}${u}`;
+    const pour = (v, u) => (milli(v) === MILLE && u === uRef ? `le ${nomRef}` : `les ${m(v, u)}`);
+    const enonce = `${A}${NB}: ${m(ma, "€")} ${pour(va, uva)}. ${B}${NB}: ${m(mb, "€")} ${pour(vb, uvb)}.`;
+    const consigne = `Le moins cher au ${nomRef}${NB}?`;
+    const court = t => t.replace(/^(Le |La |Les |L')/, "");
+    const ligne = `Le ${nomRef}${NB}: ${court(A)} ${mesQ9(pa, "€")}, ${court(B)} ${mesQ9(pb, "€")}`;
+    const pourquoi = {};
+    choix.forEach((c, k) => { if (k !== bon) pourquoi[k] = `Compare le prix de 1${NB}${uRef}.`; });
+    // L'outil : le produit qui n'est pas déjà vendu au kilo, au litre ou au
+    // mètre, ramené à 1.
+    const [m0, v0, uv0] = baseQ9(va, uva) === ref ? [mb, vb, uvb] : [ma, va, uva];
+    const vc = convQ9(milli(v0), uv0, unC);
+    const refC = convQ9(MILLE, uRef, unC);
+    if (vc === null || refC % vc !== 0n) return null;
+    const fleche = `×${NB}${ecrire((refC / vc) * MILLE)}`;
+    const tabl = {noms: [nomLigne, "Prix"], lignes: [[mesQ9(vc, unC), mesQ9(refC, unC)], [m(m0, "€"), null]], fleches: [fleche], rep: null};
+    return q({
+      code: "Q9", degre, forme: "qcm", texte: `${enonce} ${consigne}`, morceaux: {enonce, consigne, serre: true, sorte: "k-cher"},
+      choix, bon, pourquoi, reponse: gagnant, reponseTexte: gagnant, unite: null, resume: ligne, resumeVert: ligne, grandeur: null,
+      outil: "tableau-p", tableauP: tabl, relation: relQ9(uRef, unC),
+      image: [], correction: [ligne], ligneQ9: ligne, vertQ9: null,
+      sorteQ9: "k-cher", modeleQ9: `k-cher:${modele}`, donnees: {type: "q9-k-cher", a: [ma, "€", va, uva], b: [mb, "€", vb, uvb]}, cle: `Q9:k-cher:${modele}`
+    });
+  }
+
   function tirerQ9Brut(rng, degre, sorte) {
+    if (sorte === "k-cher") return moinsCherQ9(degre, rng);
     if (sorte === "b-rapide") return rapideQ9(degre, rng);
     if (BREVET_Q9[sorte]) return brevetQ9(degre, rng, sorte);
     if (sorte === "graphe") return grapheQ9(degre, rng);
@@ -9076,9 +9192,10 @@
       return tirerQ9(rng, degre, forme);
     },
     // (06/12 : une question d'une sorte « b- », pour le vivier des étoiles
-    // de 3e ; null pour les autres sortes, qui viennent des séries.)
+    // de 3e, ou « k- », pour « Prix et quantités » ; null pour les autres
+    // sortes, qui viennent des séries.)
     tirerSorte(rng, id) {
-      return BREVET_Q9[id] || id === "b-rapide" ? tirerQ9(rng, 3, id) : null;
+      return BREVET_Q9[id] || id === "b-rapide" || id === "k-cher" ? tirerQ9(rng, 3, id) : null;
     },
     formes(usage, rng) {
       const p = PLACES_Q9[usage];
@@ -15012,6 +15129,8 @@
     Q9: [R("b-kmmin", "des km par minute aux m/s", false, /\|q9\|b-kmmin\|/), R("b-rapide", "comparer deux vitesses", false, /\|q9-rapide\|/), R("b-vitesse", "une vitesse en km/h", false, /\|q9\|b-vitesse\|/), R("b-duree", "une durée en minutes", false, /\|q9\|b-duree\|/),
       R("b-objets", "combien d'objets", false, /\|q9\|b-objets\|/), R("b-m3", "des m³ aux litres, aux euros", false, /\|q9\|b-m3\|/), R("b-cm3", "des cm³ aux litres", false, /\|q9\|b-cm3\|/), R("b-meme", "les longueurs dans la même unité", false, /\|q9\|b-meme\|/),
       R("b-fuite", "une fuite goutte à goutte", false, /\|q9\|b-fuite\|/), R("b-mvmasse", "masse volumique : la masse à convertir", false, /\|q9\|b-mvmasse\|/), R("b-mvvol", "masse volumique : le volume à convertir", false, /\|q9\|b-mvvol\|/), R("b-conso", "une consommation", false, /\|q9\|b-conso\|/),
+      // (24/12 : « Problèmes : prix et quantités », en 6e.)
+      R("k-budget", "combien avec cet argent", false, /\|q9\|k-budget\|/), R("k-cher", "le moins cher", false, /\|q9-k-cher\|/), R("k-recette", "une recette pour plus ou moins de personnes", false, /\|q9\|k-recette\|/), R("k-prix", "un prix au kilo, au litre, au mètre", false, /\|q9\|k-prix\|/),
       R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|prix\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
       R("vitesse", "une vitesse", true, /\|(q9-piege\||q9\|(vitesse|vmoy|temps)\|)/), R("debit", "un débit", true, /\|q9\|/)],
     E1: [R("pieces", "compter les pièces", false, /\|argent\|pieces\|/), R("etiquette", "lire une étiquette", true, /\|argent\|prix\|/), R("c-euro", "des centimes aux euros", true, /\|argent\|(versE|versEdec|deux|plus)\|/), R("euro-c", "des euros aux centimes", true, /\|argent\|/)],
@@ -15032,8 +15151,9 @@
   }
   // Les sortes d'une étape. (06/12 : les sortes « b- » de Q9, les
   // « Problèmes de brevet », ne sont jamais dans une série de l'étape :
-  // elles ne sont données qu'avec `toutes`, pour les étoiles.)
-  const horsSerie = id => /^b-/.test(id);
+  // elles ne sont données qu'avec `toutes`, pour les étoiles. 24/12 : de même
+  // les sortes « k- » de « Prix et quantités ».)
+  const horsSerie = id => /^[bk]-/.test(id);
   function sortes(code, {toutes = false} = {}) {
     return (SORTES[code] || []).filter(r => toutes || !horsSerie(r.id)).map(({id, nom, montree, fait}) => ({id, nom, montree, fait}));
   }

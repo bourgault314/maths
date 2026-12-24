@@ -93,10 +93,10 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261208-retouches"></script>
-  <script src="./conversions_generateurs.js?v=20261224-icone"></script>
-  <script src="./defi_conversions_parcours.js?v=20261218-codex"></script>
-  <script src="./defi_conversions_aides.js?v=20261208-retouches"></script>
+  <script src="./conversions_carte.js?v=20261224-prix"></script>
+  <script src="./conversions_generateurs.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_parcours.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
@@ -1595,7 +1595,7 @@
         // WebKit, lot A2 bis).
         // (Lot 3b-3 : des réponses en mots, « sept heures moins le quart » :
         // « mots », elles passent sur plusieurs lignes dans leur bouton.)
-        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" ? " mots" : ""}`);
+        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" || m.sorte === "k-cher" ? " mots" : ""}`);
         if (m.sorte === "objets") choixEl.classList.add("objets");
         question.choix.forEach((texte, i) => {
           const b = el("button", "", question.forme === "vrai-faux" ? texte : (m.sorte === "valeur" ? T(`${texte} ${m.apres}`) : texte));

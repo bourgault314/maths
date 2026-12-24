@@ -4,7 +4,7 @@
 //     suite de « Masses volumiques, prix, pouces » ;
 //   - chaque « Je tente » pose toutes ses sortes, avec des nombres de tête ;
 //   - les séries de l'étape Q9 (« À toi », « Je valide », l'exerciseur) et
-//     les étoiles Q9 et Q9b ne reçoivent jamais ces questions ;
+//     les étoiles Q9, Q9b et Q9f ne reçoivent jamais ces questions ;
 //   - « Heures et minutes » et « Combien de temps entre deux heures ? »
 //     sont du CE2 (programme du cycle 2 de 2025).
 //   node --test tests/defi-conversions-3e-brevet.test.mjs
@@ -98,13 +98,13 @@ test("« Qui est le plus rapide ? » : les trois choix gagnent chacun, la répon
   ["premier", "second", "egal"].forEach(k => assert.ok(gagnants[k] / total >= 0.15, `${k} : ${gagnants[k]} sur ${total}`));
 });
 
-test("les séries de l'étape et les étoiles Q9, Q9b ne reçoivent jamais une question de brevet", () => {
+test("les séries de l'étape et les étoiles Q9, Q9b, Q9f ne reçoivent jamais une question de brevet", () => {
   assert.ok(G.sortes("Q9").every(s => !s.id.startsWith("b-")), "les sortes de l'étape");
   assert.equal(G.sortes("Q9", {toutes: true}).filter(s => s.id.startsWith("b-")).length, 12);
   for (let g = 1; g <= 40; g += 1) {
     ["valide", "entraine", "retour", "test"].forEach(usage => G.serie("Q9", {usage, graine: g * 101}).forEach(q => assert.ok(!G.sorte(q).id.startsWith("b-"), `${usage} : ${q.texte}`)));
     G.serie("Q9", {usage: "exerciseur", nombre: 12, graine: g * 101}).forEach(q => assert.ok(!G.sorte(q).id.startsWith("b-"), `exerciseur : ${q.texte}`));
-    ["Q9", "Q9b"].forEach(code => G.tente(code, {graine: g * 101}).forEach(q => assert.ok(!G.sorte(q).id.startsWith("b-"), `${code} : ${q.texte}`)));
+    ["Q9", "Q9b", "Q9f"].forEach(code => G.tente(code, {graine: g * 101}).forEach(q => assert.ok(!G.sorte(q).id.startsWith("b-"), `${code} : ${q.texte}`)));
   }
 });
 
