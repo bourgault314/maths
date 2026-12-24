@@ -588,7 +588,7 @@
       aide: {outil: "schema", image: "calcul"},
       apprends: [
         {etiquette: "Je vois", question: {enonce: "Un ruban mesure 2 m. Léa en coupe 50 cm. Quelle longueur de ruban reste-t-il, en cm ?", avant: "Il reste", reponse: "150", apres: "cm"},
-          consigne: "Le ruban entier en haut.\nDessous : le morceau coupé, le reste.",
+          consigne: "Le ruban entier en haut.\nDessous : le morceau coupé et le reste.",
           aide: {type: "schema", tout: "2 m", parts: ["50 cm", "? cm"], cherchee: 1, proportions: [1, 3]},
           apres: ["Tout en cm : 2 m = 200 cm", "200 cm − 50 cm = 150 cm"]},
         {etiquette: "Je représente", question: {enonce: "Noa achète 1 kg de riz et 500 g de lentilles. Quelle est la masse en tout, en g ?", avant: "En tout,", reponse: "1 500", apres: "g"},
@@ -843,7 +843,7 @@
           apres: ["Plus près de 4 m que de 3 m :", "3,584 m ≈ 4 m"],
           legende: "Au milieu, au-dessus : 3,5 m ≈ 4 m."}
       ],
-      retenir: "1 kg = 1 000 g, donc 2,375 kg = 2,375 × 1 000 g = 2 375 g.\n1 m = 1 000 mm : 1 mm est un millième de m, donc 18 mm = 0,018 m.\nArrondir au mètre : prendre le mètre entier le plus proche. 3,584 m ≈ 4 m.",
+      retenir: "Avec des millièmes, je convertis de la même façon : 2,375 kg = 2 375 g ; 18 mm = 0,018 m.\nArrondir au mètre, c'est prendre le nombre entier de mètres le plus proche : 3,584 m ≈ 4 m.",
       titreRelations: "Des exemples à connaître",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["2,375 kg = 2 375 g", "18 mm = 0,018 m", "2 070 g = 2,07 kg", "0,005 kg = 5 g", "3,584 m ≈ 4 m", "3,5 m ≈ 4 m"],
@@ -1193,7 +1193,7 @@
           apres: ["Dans le tableau, ha est sous hm².", "2,5 ha = 25 000 m²"],
           legende: "Un terrain de foot : environ 0,7 ha."}
       ],
-      retenir: "Deux unités d'aire voisines : × 100 ou ÷ 100 (un carré de 10 × 10).\nQuand je saute une unité : 1 m² = 100 dm² = 10 000 cm².\nPour ranger des aires, je les écris dans la même unité.",
+      retenir: "Deux unités d'aire voisines : × 100 ou ÷ 100 (un carré de 10 × 10).\nQuand je saute une unité : le tableau des aires, deux cases par unité.\nPour ranger des aires, je les écris dans la même unité.",
       titreRelations: "À connaître par cœur",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 cm² = 100 mm²", "1 m² = 10 000 cm²", "1 a = 100 m²", "1 ha = 10 000 m²", "1 km² = 100 ha", "4 cm² = 400 mm²"],
@@ -1302,7 +1302,7 @@
           aide: {type: "calcul-a3", gauche: "57,6 m³", nombre: "57,6", op: "×", facteur: "1 000", unite: "L"},
           apres: ["57,6 × 1 000 = 57 600", "= 57 600 L"]}
       ],
-      retenir: "1 L = 1 dm³ ; 1 mL = 1 cm³ ; 1 m³ = 1 000 L.\nPar le pont, puis × 1 000 : 2,5 L = 2,5 dm³ = 2 500 cm³.\nOn saute des unités : je passe par le litre. 0,045 m³ = 45 L = 4 500 cL.\nPour ranger, tout en mL.",
+      retenir: "1 L = 1 dm³ ; 1 mL = 1 cm³ ; 1 m³ = 1 000 L.\nPar le pont, puis × 1 000 : 2,5 L = 2,5 dm³ = 2 500 cm³.\nOn saute des unités : le tableau des volumes, trois cases par unité.\nPour ranger, tout en mL.",
       titreRelations: "À connaître par cœur",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 L = 1 dm³", "1 mL = 1 cm³", "1 m³ = 1 000 L", "1 cL = 10 cm³", "2,5 L = 2 500 cm³", "1 hL = 100 L"],
@@ -1544,18 +1544,18 @@
         {etiquette: "Je vois", question: {avant: "12,3 hm =", reponse: "1 230", apres: "m"},
           relation: ["1 hm = 100 m", "donc 12,3 hm = 12,3 × 100 m"],
           aide: {type: "glisse-unite", grandeur: "longueur", nombre: "12,3", de: "hm", vers: "m", pale: false},
-          apres: ["100 fois plus de m que de hm :", "12,3 hm = 1 230 m."]},
+          apres: ["Le nombre est 100 fois plus grand :", "12,3 hm = 1 230 m."]},
         {etiquette: "Je représente", question: {avant: "41 dg =", reponse: "4,1", apres: "g"},
           relation: ["1 g = 10 dg", "donc 41 dg = 41 ÷ 10 g"],
           aide: {type: "glisse-unite", grandeur: "masse", nombre: "41", de: "dg", vers: "g", pale: false, colonnes: ["kg", "hg", "dag", "g", "dg", "cg", "mg"]},
-          apres: ["10 fois moins de g que de dg :", "41 dg = 4,1 g."]},
+          apres: ["Le nombre est 10 fois plus petit :", "41 dg = 4,1 g."]},
         {etiquette: "Je vérifie", question: {avant: "75 L =", reponse: "7 500", apres: "cL"},
           relation: ["1 L = 100 cL", "donc 75 L = 75 × 100 cL"],
           aide: {type: "glisse-unite", grandeur: "contenance", nombre: "75", de: "L", vers: "cL", pale: false},
-          apres: ["100 fois plus de cL que de L :", "75 L = 7 500 cL."],
+          apres: ["Le nombre est 100 fois plus grand :", "75 L = 7 500 cL."],
           legende: "Pas 750 : ce serait des dL."}
       ],
-      retenir: "Je cherche la relation entre les deux unités, puis je multiplie ou divise.\n1 hm = 100 m, donc 12,3 hm = 12,3 × 100 m = 1 230 m.\n1 g = 10 dg, donc 41 dg = 41 ÷ 10 g = 4,1 g.\nJe vérifie au tableau.",
+      retenir: "Je place le chiffre des unités sous l'unité de la mesure, puis je glisse jusqu'à l'unité demandée.\n12,3 hm = 1 230 m\n41 dg = 4,1 g\n75 L = 7 500 cL",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 hm = 100 m", "1 dm = 0,1 m", "1 dag = 10 g", "1 dg = 0,1 g", "1 hL = 100 L", "1 cL = 0,01 L"],
       reperes: []
@@ -1835,7 +1835,7 @@
           aide: {type: "etapes-v", s2: 40, depuis: 0, vers: 1},
           apres: ["72 000 m ÷ 60", "= 1 200 m en 1 min"]}
       ],
-      retenir: "72 km/h : 72 000 m en 1 h, 1 200 m en 1 min, 20 m en 1 s.\nPlus vite : 1 m en 1 s, c'est 3 600 m en 1 h, donc 1 m/s = 3,6 km/h.\nDe m/s à km/h : × 3,6. Dans l'autre sens : ÷ 3,6.",
+      retenir: "72 km/h : 72 000 m en 1 h, 1 200 m en 1 min, 20 m en 1 s.\nDonc 72 km/h = 20 m/s.\nPlus vite : de km/h à m/s, je divise par 3,6 ; de m/s à km/h, je multiplie par 3,6.",
       titreRelations: "Des exemples à connaître",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 m/s = 3,6 km/h", "5 m/s = 18 km/h", "10 m/s = 36 km/h", "20 m/s = 72 km/h", "25 m/s = 90 km/h", "1 h = 3 600 s"],
@@ -1871,7 +1871,7 @@
           apres: ["1 500 Mo ÷ 4 Mo = 375", "= 375 chansons au plus"]},
         // Lot « cohérence » (25/11) : ce que « Je valide » demande et que la leçon ne montrait pas.
         {etiquette: "Dans l'autre sens", question: {avant: "1 000 Mo =", reponse: "1", apres: "Go"},
-          relation: ["1 Go = 1 000 Mo", "donc 1 000 Mo = 1 000 ÷ 1 000 Go"],
+          relation: ["1 Go = 1 000 Mo", "donc 1 000 Mo = 1 Go"],
           aide: {type: "glisse-unite", grandeur: "octet", nombre: "1000", de: "Mo", vers: "Go", pale: false, colonnes: ["Go", "", "", "Mo"]},
           apres: ["Vers l'unité plus grande,", "le nombre est 1 000 fois plus petit."]}
       ],
