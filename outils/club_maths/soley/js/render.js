@@ -699,23 +699,20 @@ function soleilRang(pleins,total=3,taille=13){
   for(let i=0;i<total;i++)s+=soleilIco(i<pleins,taille);
   return s;
 }
-/* Badge « découverte » (chantier « Comprendre ») : un rayon qui se partage — le geste
-   fondateur du jeu — dans une pastille sobre. Jamais une étoile. */
-function decouverteIco(taille=15){
-  return `<svg class="decico" width="${taille}" height="${taille}" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10.4" fill="#101a33" stroke="#ffc94d" stroke-width="1.7"/>
-    <line x1="4.6" y1="12" x2="11" y2="12" stroke="#ffc94d" stroke-width="3.1" stroke-linecap="round"/>
-    <line x1="11" y1="12" x2="18.4" y2="7.6" stroke="#ffb347" stroke-width="2" stroke-linecap="round"/>
-    <line x1="11" y1="12" x2="18.4" y2="16.4" stroke="#ffb347" stroke-width="2" stroke-linecap="round"/>
-  </svg>`;
-}
-/* Petit logo livre : « revoir le cours » dans la liste des niveaux (18/12). */
-function coursIco(taille=22){
-  return `<svg class="coursico" width="${taille}" height="${taille}" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10.6" fill="#101a33" stroke="#ffc94d" stroke-width="1.6"/>
-    <path d="M5.6 8.2c2.3-.6 4.4-.3 6.4 1v7.4c-2-1.3-4.1-1.6-6.4-1z" fill="#ffc94d"/>
-    <path d="M18.4 8.2c-2.3-.6-4.4-.3-6.4 1v7.4c2-1.3 4.1-1.6 6.4-1z" fill="#ffb347"/>
-  </svg>`;
+/* LE LIVRE DES COURS (24/12/2026, Gwenael : « on dirait un dossier, pas un livre » ; « le
+   livre était vide et après le livre est plein … c'est bizarre que dans tous les autres
+   niveaux il n'y ait pas ça »). Un seul dessin, dans tous les mondes, sur tout niveau qui
+   apporte un cours : pages vides et pâles tant que le cours n'est pas gagné, livre en
+   or, le même or que les petits soleils, dès qu'on peut le relire (un premier livre bleu et
+   blanc « n'allait pas avec le thème »). Il remplace le badge « découverte » et l'ancien logo rond. */
+function coursIco(plein=true,taille=28){
+  const g='M16 6C12.8 3.4 7.6 2.7 3.4 3.6V19.6C7.6 18.7 12.8 19.4 16 22Z',
+    d='M16 6C19.200 3.4 24.400 2.7 28.600 3.6V19.6C24.400 18.7 19.200 19.4 16 22Z';
+  const cadre=`<svg class="coursico ${plein?'plein':'vide'}" width="${taille}" height="${(taille*.8125).toFixed(1)}" viewBox="0 0 32 26" aria-hidden="true">`;
+  if(!plein)return cadre+`<path d="${g}${d}" fill="#ffc94d12" stroke="#ffe4c9a6" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+  return cadre+`<path d="M3.400 22.600C7.600 21.700 12.800 22.400 16 25C19.200 22.400 24.400 21.700 28.600 22.600" fill="none" stroke="#ffc94d" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${g}" fill="#ffc94d"/><path d="${d}" fill="#ffb347"/><path d="${g}${d}" fill="none" stroke="#ffc94d" stroke-width="1.200" stroke-linejoin="round"/>
+    <path d="M16 6V22" stroke="#4a2358" stroke-width="1.500"/><path d="M6.800 8.500Q10 8.100 12.800 9.400M6.800 12Q10 11.600 12.800 12.900M6.800 15.500Q10 15.100 12.800 16.400M25.200 8.500Q22 8.100 19.200 9.400M25.200 12Q22 11.600 19.200 12.900M25.200 15.500Q22 15.100 19.200 16.400" fill="none" stroke="#4a2358" stroke-width="1.500" stroke-linecap="round"/></svg>`;
 }
 /* Espacement revu le 14/08 (œil de Gwenael) : la barre touchait le dénominateur —
    numérateur remonté, barre remontée et affinée, dénominateur descendu, sans
