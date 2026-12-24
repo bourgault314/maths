@@ -62,7 +62,7 @@ const LV=[
  /* ---------- Le lagon (6e) ---------- */
  {w:'lagon',name:"Premier rayon",
   /* Une seule phrase (Gwenael, 24/12/2026 : « c'est lourd, non ? ») : la petite main
-     (main-guide.js) montre déjà le geste. Reprendre ou déplacer une pièce POSÉE se dit au
+     (main-guide.js) montre déjà le geste. Reprendre une pièce POSÉE se dit au
      niveau 2, où l'on peut se tromper. Vocabulaire : « touche » / « tire », jamais « clique ». */
   sub:"Tire le miroir sur la grille pour amener le rayon jusqu’à la case créole.",
   cols:7,rows:5,suns:[{x:0,y:2,dir:1}],
@@ -76,7 +76,7 @@ const LV=[
     `monde:nom`, ce niveau perd donc ses petits soleils chez les joueurs actuels
     (2ᵉ du lagon, rejouable en une minute). Aucune ligne CALC — vérifié. */
  {w:'lagon',name:"Zigzag dans le corail",
-  sub:"Les patates de corail bloquent la lumière : par où passer ? Le fruit est un bonus : le chemin qui gagne n'est pas forcément celui qui le ramasse. Une pièce mal placée ? Tire-la ailleurs, ou touche-la pour la reprendre.",
+  sub:"Les patates de corail bloquent la lumière : par où passer ? Le fruit est un bonus, pas forcément sur le chemin qui gagne. Pour reprendre une pièce posée, touche-la.",
   cols:8,rows:6,suns:[{x:0,y:5,dir:0}],
   targets:[{x:7,y:5,need:[1,1]}],
   rocks:[[4,0],[2,1],[2,2],[2,3],[4,4],[2,5]],fruits:[[3,2]],
