@@ -63,7 +63,7 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
   assert.match(PAGE, /if \(MODE_PROF\) return tiree;/, "le mode professeur n'écrit rien sur l'appareil");
   const jour = corps("lancerCalculsDuJour");
   assert.match(jour, /const empreinte = empreinteDesRetours\(\);\s*const graine = CORE\.graineDe\(`\$\{aujourdhui\}:\$\{empreinte\}`\);/, "l'ordre du paquet : le jour et l'empreinte");
-  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/);
+  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0, sauf: problemesPoses\}\)/);
   assert.match(jour, /const compteur = compteurDEtoile\(tire\.module, tire\.niveau\);/);
   assert.match(corps("compteurDEtoile"), /ligne\.g\[niveau - 1\]/, "le compteur de l'étoile, celui de la progression (rien de neuf n'est gardé)");
 });
