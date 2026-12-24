@@ -2608,7 +2608,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
    droite) ou du titre « Défi calcul » (élève à code). Sur les autres
    écrans, la barre d'avant. */
 .dc-onglets { display: none; }
-body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
+body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
 .dc-onglets button { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; margin: 0; padding: 8px 6px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 1rem; font-weight: 900; white-space: nowrap; cursor: pointer; }
 .dc-onglets button.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(20, 52, 81, .18); }
 .dc-pastille { position: absolute; top: -4px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; box-sizing: border-box; background: #d92d20; box-shadow: 0 0 0 2px #fff; color: #fff; font-size: .75rem; font-weight: 900; line-height: 20px; text-align: center; }
