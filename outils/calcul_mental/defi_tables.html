@@ -9547,7 +9547,9 @@
         }
         // L'écran de lancement, comme pour un test : la série attend
         // « C'est parti ! », et dit la règle des 6 secondes.
-        $("launch-summary").textContent = `Mes calculs du jour\u00a0· ${pluriel(TOTAL, "calcul").replace(" ", "\u00a0")}`;
+        // Le nom, puis le nombre à la ligne : sans « · », qui restait seul au
+        // bout de la première ligne (24/12/2026).
+        $("launch-summary").replaceChildren("Mes calculs du jour", document.createElement("br"), pluriel(TOTAL, "calcul").replace(" ", "\u00a0"));
         const regle = document.createElement("p");
         const vite = document.createElement("b");
         vite.textContent = `en ${PARCOURS.SEUILS.revision.lentApres}\u00a0secondes ou moins`;
