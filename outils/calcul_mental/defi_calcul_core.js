@@ -40980,19 +40980,24 @@
   function phraseDesJetons(calcul) {
     const m = [jetonsEnPlus(calcul), manipulationDe(calcul)].find(x => x && x.outil === "jetons");
     if (!m) return null;
-    const noms = [["unité", "unités"], ["dizaine", "dizaines"], ["centaine", "centaines"], ["millier", "milliers"]];
-    let reste = m.depart;
+    // (Les rangs des décimaux aussi : D4-1 à D4-3. Le compte se fait en
+    // millièmes, donc en entiers.)
+    const noms = {"-3": ["millième", "millièmes"], "-2": ["centième", "centièmes"], "-1": ["dixième", "dixièmes"],
+      0: ["unité", "unités"], 1: ["dizaine", "dizaines"], 2: ["centaine", "centaines"], 3: ["millier", "milliers"]};
+    const un = rang => `${rang >= 0 && rang < 3 ? "une" : "un"} ${noms[rang][0]}`;
+    let reste = Math.round(m.depart * 1000);
     let echange = null;
     const pas = m.pas || [m];
+    if (pas.some(p => !noms[p.rang])) return null;
     pas.forEach(p => {
-      const ici = Math.floor(reste / 10 ** p.rang) % 10;
-      if (!echange && noms[p.rang + 1] && (m.signe > 0 ? ici + p.chiffre > 9 : ici < p.chiffre)) echange = p.rang;
-      reste += m.signe * p.chiffre * 10 ** p.rang;
+      const ici = Math.floor(reste / 10 ** (p.rang + 3)) % 10;
+      if (echange === null && noms[p.rang + 1] && (m.signe > 0 ? ici + p.chiffre > 9 : ici < p.chiffre)) echange = p.rang;
+      reste += m.signe * p.chiffre * 10 ** (p.rang + 3);
     });
     const dit = pas.map(p => `${p.chiffre} ${noms[p.rang][p.chiffre > 1 ? 1 : 0]}`).join(", puis ");
     if (echange === null) return fr(`${m.signe > 0 ? "J’ajoute" : "J’enlève"} ${dit}.`);
-    const un = `${echange === 2 ? "un" : "une"} ${noms[echange + 1][0]}`, dix = `dix ${noms[echange][1]}`;
-    return fr(m.signe > 0 ? `J’ajoute ${dit}. J’échange ${dix} contre ${un}.` : `J’enlève ${dit}. Il en manque : j’échange ${un} contre ${dix}.`);
+    const grand = un(echange + 1), dix = `dix ${noms[echange][1]}`;
+    return fr(m.signe > 0 ? `J’ajoute ${dit}. J’échange ${dix} contre ${grand}.` : `J’enlève ${dit}. Il en manque : j’échange ${grand} contre ${dix}.`);
   }
   // (`outil` : l'aide regardée, si ce n'est pas la première du calcul.)
   function rappelDe(calcul, outil = null) {

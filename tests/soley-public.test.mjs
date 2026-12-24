@@ -684,7 +684,7 @@ test("le chantier « Comprendre » : découvertes, points de cours et règle R1"
   /* les deux portes s'annoncent toutes les deux sur la carte du monde fermé */
   assert.match(js.ui, /portesDeMonde\(w\.id\)\.map\(porte\)\.join\(' — ou '\)/);
   assert.match(js.ui, /Revoir le cours/);
-  assert.match(js.render, /function decouverteIco/);
+  assert.match(js.render, /function coursIco/);
   assert.match(js.ui, /cours:construireCours,montrerCours,fermerCours/);
   assert.match(css, /#coursov\.show\{display:flex;\}/);
   assert.match(css, /\.csavoir\{/);
