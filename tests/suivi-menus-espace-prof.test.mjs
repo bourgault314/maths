@@ -36,8 +36,9 @@ test("la colonne à la déconnexion : ni prénom ni page ouverte ; elle ne s'imp
 });
 
 test("« Séries et évaluations » : sa page, vidée en la quittant ; un bouton y mène depuis Défi calcul", () => {
-  assert.match(fonction("ouvrirSeries"), /vue = "appli";\s*pageSeries = true;\s*afficherAppli\("defi-calcul"\);/);
-  for (const nom of ["allerAAppli", "ouvrirApplis", "ouvrirEleves", "ouvrirLaClasse", "ouvrirReglages"]) assert.match(fonction(nom), /pageSeries = false;/, nom);
+  assert.match(fonction("ouvrirSeries"), /afficherAppli\("defi-calcul", \{vue: "appli", pageSeries: true\}\);/);
+  assert.match(fonction("allerAAppli"), /afficherAppli\(cle, \{vue: "appli", pageSeries: false\}\);/);
+  for (const nom of ["ouvrirApplis", "ouvrirEleves", "ouvrirLaClasse", "ouvrirReglages"]) assert.match(fonction(nom), /pageSeries = false;/, nom);
   assert.match(fonction("poserVue"), /if \(\$\("dc-eval"\)\.open !== surSeries\(\)\) \$\("dc-eval"\)\.open = surSeries\(\);/);
   assert.match(page, /<button type="button" class="secondaire vers-series" id="vers-series" hidden>Séries et évaluations ›<\/button>/);
 });
@@ -128,6 +129,8 @@ test("« La classe au travail » : huit semaines qui se suivent ; 3 jours ou plu
   const ids = genre => s.map(x => x[genre].map(e => e.id).join());
   assert.deepEqual(ids("plus"), ["2", "", "", "1", "1", "1", "1", "3"]);
   assert.deepEqual(ids("peu"), ["", "1", "1", "", "", "", "3", "1"]);
+  const partielle = auTravail({1: [2, 0, 0, 0, 0, 0, 0, 0], 2: [4, 0, 0, 0, 0, 0, 0, 0]}, ["1-0", "2-0"]);
+  assert.deepEqual([partielle[0].inconnu, partielle[0].plus].map(l => l.map(e => e.id).join()), ["1", "2"], "2 jours connus d'une semaine coupée : on ne sait pas ; 4 : 3 jours ou plus");
   assert.deepEqual(ids("inconnu"), ["", "2", "", "", "", "", "", ""], "remis à zéro : on ne sait pas");
   assert.deepEqual(ids("rien"), ["1,3", "3", "2,3", "2,3", "2,3", "2,3", "2", "2"]);
 });
@@ -138,4 +141,116 @@ test("« La classe au travail » : rien de plus demandé au serveur ; vidé avec
   assert.match(source, /\$\("lc-travail"\)\.hidden = !semaines\.some\(/);
   assert.ok(constante("ZONES_LA_CLASSE").includes('"lc-travail-barres"'));
   assert.match(fonction("viderZonesClasse"), /"lc-travail"/);
+});
+
+// Relecture Codex (24/12/2026), défaut B : ce que la page sait ne plus savoir.
+const oublie = new Function(`
+  const jourPlus = (jour, n) => { const d = new Date(jour + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  ${fonction("oublieAvant")}
+  return oublieAvant;`)();
+
+test("graphique : 60 entraînements gardés dans Défi tables, le reste n'est pas « rien » ; la borne est celle du moteur", async () => {
+  const jours = n => Array.from({length: n}, (_, i) => `2026-12-${String(1 + Math.floor(i / 4)).padStart(2, "0")}`);
+  const eleve = n => ({parcours: {epoque: 0, horsSeance: {jours: jours(n)}}});
+  assert.equal(oublie("defi-tables", eleve(60)), "2026-12-01");
+  assert.equal(oublie("defi-tables", eleve(59)), null);
+  const moteur = await import("../_serveur/public/prof/defi_tables_mon_parcours.js");
+  assert.equal((moteur.default || moteur).SEUILS.seance.garder, 60);
+  assert.match(fonction("oublieAvant"), /HORS_SEANCE_GARDES = 60;/);
+});
+
+test("graphique : recommencé à zéro, on ne sait rien d'avant la première trace, ni d'avant la dernière activité reçue", () => {
+  const maj_le = "2026-12-17T21:00:00.000000Z";   // le 18 à La Réunion
+  assert.equal(oublie("defi-calcul", {maj_le, parcours: {version: 35, epoque: 1}}), "2026-12-19");
+  assert.equal(oublie("defi-calcul", {maj_le, parcours: {version: 35, epoque: 1, seances: ["2026-12-16", "2026-12-18"]}}), "2026-12-16");
+  assert.equal(oublie("defi-calcul", {maj_le, parcours: {version: 35, epoque: 0}}), null, "jamais remis à zéro : « rien » veut dire rien");
+  assert.equal(oublie("defi-calcul", {maj_le: null, parcours: null}), null);
+  assert.match(fonction("dessinerClasseAuTravail"), /\["On ne sait pas", s\.inconnu\]/, "aucune cause donnée");
+  assert.match(fonction("bilanEleve"), /oubliee: Boolean\(oublie && oublie > debutSemaine\)/);
+});
+
+// Défaut A : une classe vide, sans l'appli regardée, montre ses élèves à elle
+// AVANT la seconde lecture. Défaut C : la page ne change qu'une fois l'appli lue.
+const navigation = ({reponse}) => new Function("reponse", `
+  const journal = [], messages = [];
+  let classe = {id: 1, applis: ["defi-calcul"]}, vue = "applis", pageSeries = false, demandeAppli = 0, jeton = "j";
+  let tableaux = {}, appliAffichee = "defi-tables", eleves = [];
+  const APPLIS = [{cle: "defi-tables"}, {cle: "defi-calcul"}], window = {scrollTo() {}};
+  const chargerMoteurDe = async () => {}, elevesLus = (cle, l) => l, api = () => reponse();
+  const reprendreLaClasse = () => {}, reporterAccesDeLaListe = () => {}, retenirChoixAppli = () => {};
+  const poserAppli = () => journal.push(vue + "/" + pageSeries + "/" + appliAffichee), redessin = {demander() {}};
+  const messager = (zone, texte) => { if (texte) messages.push([zone, texte]); };
+  const zoneVisible = () => true;
+  ${constante("ZONES_PAR_VUE")}
+  ${fonction("zoneAppli")}
+  ${fonction("surErreur")}
+  ${fonction("afficherAppli")}
+  ${fonction("allerAAppli")}
+  ${fonction("ouvrirSeries")}
+  return {allerAAppli, ouvrirSeries, journal, messages, etat: () => ({vue, pageSeries, appliAffichee}), poser: v => { vue = v; }};`)(reponse);
+const attendre = async () => { for (let i = 0; i < 5; i += 1) await new Promise(r => setImmediate(r)); };
+
+test("« Résultats › » et « Séries » sans réseau : on reste sur la page, qui le dit en français", async () => {
+  for (const geste of ["allerAAppli", "ouvrirSeries"]) for (const anglais of ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."]) {
+    const b = navigation({reponse: async () => { throw new TypeError(anglais); }});
+    b[geste]("defi-calcul");
+    await attendre();
+    assert.deepEqual(b.etat(), {vue: "applis", pageSeries: false, appliAffichee: "defi-tables"});
+    assert.deepEqual(b.messages, [["message-applis", "Le serveur ne répond pas. Vérifie la connexion, puis réessaie."]]);
+  }
+});
+
+test("« Résultats › » et « Séries » : la page change quand l'appli est lue ; une autre page choisie entre-temps reste", async () => {
+  const b = navigation({reponse: async () => ({eleves: []})});
+  b.ouvrirSeries();
+  assert.equal(b.etat().vue, "applis");
+  await attendre();
+  assert.deepEqual(b.journal, ["appli/true/defi-calcul"]);
+  const c = navigation({reponse: async () => ({eleves: []})});
+  c.allerAAppli("defi-calcul");
+  c.poser("eleves");
+  await attendre();
+  assert.equal(c.etat().vue, "eleves");
+});
+
+test("une classe vide ouverte depuis « Séries » : son tableau est dessiné avant la seconde lecture", () => {
+  assert.match(fonction("ouvrirClasse"), /!presentes\.includes\(voulue\)\) \{\s*poserAppli\(\);[\s\S]*?dessinerTableau\(\);\s*await afficherAppli\(presentes\[0\]\);/);
+});
+
+// Défaut D.
+test("« Régler » : changé ailleurs et relecture en panne, « Enregistrer » relit d'abord et n'efface rien", async () => {
+  const b = banc();
+  b.f.poser({appli: "splat"});
+  b.f.ouvrirRegler("splat");
+  b.f.etat().reglage.brouillon.listes.mondes.delete(2);
+  b.serveur.changerLaClasseAilleurs({reglages: {splat: {mondes: [1, 2, 3]}}});
+  b.serveur.relecture("panne");
+  await b.f.enregistrerRegler();
+  await b.f.enregistrerRegler();
+  assert.deepEqual(b.serveur.etat.classe.reglages.splat, {mondes: [1, 2, 3]});
+  assert.equal(b.serveur.appels.filter(a => a.action === "classes.modifier").length, 1, "le second appui n'envoie rien");
+  assert.match(texte(b.$("regler-message")), /^Rien n’est enregistré : le réglage a changé ailleurs/);
+  b.serveur.relecture("ok");
+  await b.f.enregistrerRegler();
+  assert.deepEqual([...b.f.etat().reglage.brouillon.listes.mondes], [1, 2, 3], "la fenêtre montre l'état actuel");
+  b.f.etat().reglage.brouillon.listes.mondes.delete(2);
+  await b.f.enregistrerRegler();
+  assert.deepEqual(b.serveur.etat.classe.reglages.splat, {mondes: [1, 3]}, "le réglage refait passe");
+});
+
+test("l'interrupteur : enregistré et relecture en panne, il montre le nouvel état ; une autre classe choisie n'est pas annulée", async () => {
+  const b = banc({reponses: [true]});
+  b.serveur.relecture("panne");
+  await b.f.ouvrirATouteLaClasse("coffres");
+  assert.ok(b.f.etat().classe.applis.includes("coffres"));
+  await b.f.fermerATouteLaClasse("splat");
+  assert.equal(b.f.etat().classe.applis.includes("splat"), false);
+  const c = banc();
+  c.serveur.tenir(true);
+  const envoi = c.f.ouvrirATouteLaClasse("coffres");
+  c.f.poser({naviguer: true});
+  c.serveur.lacher();
+  await envoi;
+  assert.deepEqual(c.journal, [], "pas de relecture par-dessus");
+  assert.equal(c.f.etat().reglageEnCours, false);
 });

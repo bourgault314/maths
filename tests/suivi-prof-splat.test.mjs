@@ -420,7 +420,7 @@ test("l'activité montrée : le dernier choix si la classe l'a, sinon la premiè
   assert.match(fonction("ouvrirClasse"), /api\("tableau", \{classe_id: id, appli: voulue\}, \{signal\}\)/, "le tableau lu est celui de l'activité montrée (borné par le signal de l'appelant, correctif 5b)");
   assert.match(fonction("ouvrirClasse"), /const voulue = memeClasse && APPLIS\.some\(appli => appli\.cle === appliAffichee\)\s*\? appliAffichee\s*\/\/[^\n]*\n\s*: surSeries\(\) \? "defi-calcul"\s*: appliAMontrer\(lesApplisConnues\(connue \? connue\.applis : \["defi-tables"\]\), lireChoixAppli\(\)\);/,
     "rouvrir la même classe garde l'onglet, même s'il vient d'être grisé (lot 5b) ; une autre classe : le dernier choix si elle l'a");
-  assert.match(fonction("ouvrirClasse"), /if \(!memeClasse && presentes\.length && !presentes\.includes\(voulue\)\) \{ poserAppli\(\); await afficherAppli\(presentes\[0\]\); return true; \}/,
+  assert.match(fonction("ouvrirClasse"), /if \(!memeClasse && presentes\.length && !presentes\.includes\(voulue\)\) \{\s*poserAppli\(\);[\s\S]*?dessinerTableau\(\);\s*await afficherAppli\(presentes\[0\]\);\s*return true;\s*\}/,
     "une AUTRE classe s'ouvre sur une appli qu'elle a vraiment");
   assert.match(fonction("afficherAppli"), /retenirChoixAppli\(cle\);/);
   assert.match(script, /const CLE_APPLI = "mathsgo-suivi-prof-appli";/);
@@ -526,7 +526,7 @@ test("lot « Ma classe : réglages » : la vue Réglages remplace celle de l'act
   assert.match(fonction("ouvrirReglages"), /if \(!classe \|\| droitClasse !== "proprietaire"\) return;\s*pageSeries = false;\s*vue = "reglages";/);
   assert.match(script, /bouton\.addEventListener\("click", \(\) => allerAAppli\(bouton\.dataset\.appli\)\);/,
     "un onglet d'activité sort des Réglages (et des Élèves)");
-  assert.doesNotMatch(fonction("afficherAppli"), /\bvue\b/, "après un changement d'activités, on reste dans les Réglages");
+  assert.match(fonction("afficherAppli"), /if \(vers && vue === depart\.vue && pageSeries === depart\.pageSeries\) \{\s*\(\{vue, pageSeries\} = vers\);/, "après un changement d'activités, on reste dans les Réglages");
   assert.match(fonction("ouvrirClasse"), /if \(!memeClasse\) \{\s*\/\/[^\n]*\n\s*oublierRecherche\(\);\s*fermerFenetreEleve\(\);[\s\S]{0,220}?vue = /, "une autre classe s'ouvre sur son tableau");
   assert.match(fonction("evalVisible"), /vue === "appli" && eleves\.length > 0 &&/, "ni veille d'évaluation hors de la vue de l'activité, ni carte sans élève");
   assert.match(fonction("chargerRecords"), /\|\| vue !== "appli"\) \{ dessinerRecords\(\); return; \}/);
@@ -554,7 +554,7 @@ test("passer d'un onglet à l'autre : une liste déjà lue est reprise, sinon un
   // passe par chargerMoteurDe(cle), qui choisit le moteur à charger.
   const monde = new Function("api", "retenirChoixAppli", "redessin", "classe", "chargerMoteurSplat", "chargerMoteurCoffres", "chargerMoteurAnzan", "elevesLus",
     "messager", "poserAppli", "surErreur", "APPLIS", "jeton", "lireSplat", "poserOnglets",
-    `let appliAffichee = "defi-tables", eleves = [], tableaux = {"defi-tables": [{id: 1, prenom: "cache"}]}, demandeAppli = 0;\n`
+    `let appliAffichee = "defi-tables", eleves = [], tableaux = {"defi-tables": [{id: 1, prenom: "cache"}]}, demandeAppli = 0, vue = "appli", pageSeries = false;\n`
     + `${["lesApplisConnues", "applisDeLaClasse", "applisAMontrer", "chargerMoteurDe", "reporterAccesDeLaListe", "afficherAppli"].map(fonction).join("\n")}\n`
     + "return {afficherAppli, etat: () => ({appliAffichee, eleves, tableaux})};")(
     api, cle => retenus.push(cle), {demander: () => { dessins += 1; }}, {id: 7, applis: ["defi-tables", "splat"]},

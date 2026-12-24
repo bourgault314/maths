@@ -275,7 +275,7 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
 // ------------------------------------------------------------ le bilan, l'historique (points 4, 6, 7)
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
-  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
+  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "oublieAvant", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
   "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",

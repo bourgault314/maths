@@ -1187,6 +1187,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lct-cles i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; }
   .lct-plus { background: #1c7a3a; }
   .lct-peu { background: #8fc9a0; }
+  .lct-inconnu { background: repeating-linear-gradient(135deg, #b4bfce 0 2px, #eef1f6 2px 5px); }
   .lct-barres { display: grid; align-items: start; grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 640px; }
   .lct-semaine { display: block; width: 100%; min-width: 0; margin: 0; padding: 4px 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 400; line-height: 1.15; text-align: center; white-space: normal; box-shadow: none; }
   .lct-semaine:hover, .lct-semaine[aria-expanded="true"] { background: #e6edf7; color: var(--muted); }
@@ -2339,7 +2340,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div class="lc-deux">
         <section class="carte lc-travail" id="lc-travail" aria-label="La classe au travail" hidden>
           <h2>La classe au travail <small id="lc-travail-sur"></small></h2>
-          <p class="lct-cles"><span><i class="lct-plus" aria-hidden="true"></i>3 jours ou plus</span><span><i class="lct-peu" aria-hidden="true"></i>1 ou 2 jours</span></p>
+          <p class="lct-cles"><span><i class="lct-plus" aria-hidden="true"></i>3 jours ou plus</span><span><i class="lct-peu" aria-hidden="true"></i>1 ou 2 jours</span><span id="lct-cle-inconnu" hidden><i class="lct-inconnu" aria-hidden="true"></i>on ne sait pas</span></p>
           <div class="lct-barres" id="lc-travail-barres"></div>
         </section>
         <section class="carte lc-cours" id="lc-cours" aria-label="Ce qui bloque la classe" hidden>
@@ -3574,7 +3575,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres", "lc-travail-sur", "cours-prof",
     "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
@@ -3785,7 +3786,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function surErreur(erreur, zone) {
     if (erreur.statut === 401) { deconnecter({message: "Session terminée, reconnecte-toi."}); return; }
-    messager(zoneVisible(zone) ? zone : zoneDeLEcranAffiche(), erreur.message, "erreur");
+    // Sans réseau, le navigateur parle anglais (« Failed to fetch », « Load failed »).
+    const coupe = !erreur.statut && /fetch|load failed|network/i.test(String(erreur.message || ""));
+    messager(zoneVisible(zone) ? zone : zoneDeLEcranAffiche(),
+      coupe ? "Le serveur ne répond pas. Vérifie la connexion, puis réessaie." : erreur.message, "erreur");
   }
 
   // La raison d'une panne, dite au professeur : le message du serveur, ou —
@@ -5669,7 +5673,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const ligne = $("qui-voit");
     const fermee = $("appli-fermee");
     const bouton = $("regler-appli");
-    if (!classe || vue !== "appli") { ligne.hidden = true; fermee.hidden = true; $("cours-prof").hidden = true; return; }
+    if (!classe || vue !== "appli") { ligne.hidden = true; fermee.hidden = true; $("cours-prof").hidden = true; $("qui-voit-etat").textContent = ""; return; }
     const cle = appliAffichee;
     // Lot S2 : « Ouvrir Défi calcul en mode professeur » (rien n'y est
     // enregistré : tous les droits l'ont).
@@ -6578,8 +6582,36 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Le mot de la fin, quand la relecture n'a pas pu se faire (point 4).
   const SANS_VERIFICATION = "La vérification n’a pas pu se faire : recharge la page pour voir l’état.";
 
+  // Changée ailleurs, et la relecture n'est pas passée : la fenêtre montre
+  // encore l'ancien choix. L'enregistrer effacerait ce qui a été fait ailleurs
+  // sans qu'on l'ait vu (relecture Codex, 24/12/2026). « Enregistrer » relit
+  // donc d'abord, et n'envoie rien.
+  async function relireLeReglage() {
+    const {brouillon: b, classeId, deplies} = reglage;
+    const session = generation;
+    const encoreLa = () => generation === session && Boolean(jeton);
+    reglageEnCours = true;
+    occuperRegler(true);
+    messager("regler-message", "Relecture…", "info");
+    try {
+      const relu = await relireBornee(classeId);
+      if (!encoreLa() || !classe || classe.id !== classeId || !reglage || reglage.brouillon !== b) return;
+      if (relu) {
+        const neuf = etatReglage(b.cle);
+        reglage = {depart: neuf, brouillon: copierEtat(neuf), classeId, deplies};
+        dessinerRegler();
+      }
+      occuperRegler(false);
+      messager("regler-message", relu ? "La fenêtre montre l’état actuel : refais ton réglage, puis enregistre."
+        : "Rien n’est enregistré : le réglage a changé ailleurs, et le serveur ne répond pas. Réessaie dans un instant.", relu ? "info" : "erreur");
+    } finally {
+      if (encoreLa()) { reglageEnCours = false; rafraichirApresVerrou(); }
+    }
+  }
+
   async function enregistrerRegler() {
     if (!reglage || reglageEnCours || !classe || droitClasse !== "proprietaire") return;
+    if (reglage.aRelire) { await relireLeReglage(); return; }
     const {depart, brouillon: b, classeId} = reglage;
     const nom = nomDeLAppli(b.cle);
     const libelle = classe.libelle;
@@ -6758,6 +6790,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           const depliees = reglage.deplies;
           reglage = {depart: neuf, brouillon: copierEtat(neuf), classeId, deplies: depliees};
           dessinerRegler();
+        } else if ((erreurClasse && erreurClasse.statut === 409) || rates.some(({erreur, reglages}) => reglages && erreur.statut === 409)) {
+          // (Une appli « en plus » d'un élève repart de son état vrai, geste par geste : rien à relire.)
+          reglage.aRelire = true;
         }
         occuperRegler(false);
         const morceaux = [];
@@ -6791,6 +6826,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const session = generation;
     const encoreLa = () => generation === session && Boolean(jeton);
     const memeClasse = () => Boolean(classe) && classe.id === classeId;
+    const navigation = demandeAppli;
     reglageEnCours = true;
     ["af-toute", "af-quelques"].forEach(id => { $(id).disabled = true; });
     if (vue === "applis") dessinerApplis();
@@ -6799,6 +6835,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       let erreur = null;
       try {
         await appelBorne("classes.modifier", {classe_id: classeId, applis, avant: {applis: ((classe.applis) || []).slice()}});
+        // Enregistré : la page le montre, même si la relecture échoue.
+        if (encoreLa() && memeClasse()) classe.applis = applis;
       } catch (e) {
         erreur = e;
       }
@@ -6806,8 +6844,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (erreur && erreur.statut === 401) { surErreur(erreur, zoneAppli()); return; }
       if (!memeClasse()) return;
       if (erreur && erreur.statut === 409) poserEtatDeClasse(erreur.donnees);
-      const relu = await relireBornee(classeId);
+      // Une autre classe ou une autre appli demandée pendant l'envoi a la
+      // priorité (comme enregistrerJour) : relire ici l'annulerait.
+      if (!erreur && demandeAppli !== navigation) return;
+      const relu = demandeAppli === navigation && await relireBornee(classeId);
       if (!encoreLa() || !memeClasse()) return;
+      if (!relu && !erreur) poserAppli();   // la colonne aussi
       const ouverte = ((classe.applis) || []).includes(cle);
       if (relu && ouverte) {
         messager(zoneAppli(), cle === "cours"
@@ -6824,7 +6866,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           ? `${nom} : pas enregistré pour la ${classe.libelle}. ${raisonDe(erreur)}`
           : `${nom} : peut-être ouvert à la ${classe.libelle} (le serveur n’a pas répondu). ${SANS_VERIFICATION}`, "erreur");
       } else {
-        messager(zoneAppli(), `${nom} ouvert à toute la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+        messager(zoneAppli(), relu
+          ? `${nom} vient d’être refermé ailleurs : la page montre l’état actuel.`
+          : `${nom} ouvert à toute la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
       }
     } finally {
       // Les boutons se libèrent toujours (poserQuiVoit les suit aussi) ; le
@@ -6834,9 +6878,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
   }
 
-  // Où se dit ce qu'on vient d'ouvrir, de fermer ou de régler : dans la page
-  // « Applis », ou dans la page de l'appli.
-  function zoneAppli() { return vue === "applis" ? "message-applis" : "message-appli"; }
+  // Où se dit ce qu'on vient d'ouvrir, de fermer ou de régler, ou une lecture
+  // qui échoue : toujours dans la page qu'on regarde.
+  const ZONES_PAR_VUE = {applis: "message-applis", eleves: "message-classe", classe: "lc-message", reglages: "message-nom"};
+  function zoneAppli() { return ZONES_PAR_VUE[vue] || "message-appli"; }
 
   // Fermer à toute la classe depuis la page « Applis » (24/12/2026) : la même
   // question, le même envoi et le même verrou que la case décochée dans
@@ -6861,20 +6906,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       null, {oui: "Retirer de la classe"})) return;
     // La classe a pu changer pendant la question.
     if (!encoreLa() || !memeClasse() || droitClasse !== "proprietaire" || reglageEnCours) return;
+    const navigation = demandeAppli;
     reglageEnCours = true;
     if (vue === "applis") dessinerApplis();
     try {
       let erreur = null;
       try {
         const reponse = await appelBorne("classes.modifier", {classe_id: classeId, applis: reste(classe.applis), avant: {applis: (classe.applis || []).slice()}});
-        if (encoreLa() && memeClasse()) poserPortesDeClasse(reponse);
+        if (encoreLa() && memeClasse()) { classe.applis = reste(classe.applis); poserPortesDeClasse(reponse); }
       } catch (e) { erreur = e; }
       if (!encoreLa()) return;
       if (erreur && erreur.statut === 401) { surErreur(erreur, zoneAppli()); return; }
       if (!memeClasse()) return;
       if (erreur && erreur.statut === 409) poserEtatDeClasse(erreur.donnees);
-      const relu = await relireBornee(classeId);
+      if (!erreur && demandeAppli !== navigation) return;
+      const relu = demandeAppli === navigation && await relireBornee(classeId);
       if (!encoreLa() || !memeClasse()) return;
+      if (!relu && !erreur) poserAppli();
       if (relu && !parLaClasse(cle)) {
         const qui = applisAMontrer().includes(cle) ? " Les élèves qui l’ont en plus la gardent." : "";
         messager(zoneAppli(), `${nom} retiré de la ${classe.libelle}.${qui}`, "ok");
@@ -6885,9 +6933,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       } else if (erreur && erreur.statut) {
         messager(zoneAppli(), erreur.message, "erreur");
       } else if (relu) {
-        messager(zoneAppli(), `${nom} : pas enregistré pour la ${classe.libelle}.${erreur ? ` ${raisonDe(erreur)}` : ""}`, "erreur");
+        messager(zoneAppli(), erreur ? `${nom} : pas enregistré pour la ${classe.libelle}. ${raisonDe(erreur)}`
+          : `${nom} vient d’être rouvert ailleurs : la page montre l’état actuel.`, "erreur");
       } else {
-        messager(zoneAppli(), `${nom} : peut-être retiré de la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+        messager(zoneAppli(), `${nom} ${erreur ? ": peut-être " : ""}retiré de la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
       }
     } finally {
       if (encoreLa()) { reglageEnCours = false; rafraichirApresVerrou(); }
@@ -6951,20 +7000,21 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // « Régler » : la fenêtre de toujours. Le tableau et le moteur de CETTE
   // appli sont lus d'abord, comme quand on la règle depuis sa page.
+  let demandeRegler = 0;   // deux « Régler » rapprochés : le dernier gagne
   async function reglerDepuisApplis(cle) {
     if (!classe || droitClasse !== "proprietaire" || reglageEnCours) return;
     const classeId = classe.id;
+    const numero = ++demandeRegler;
     messager("message-applis", "", "");
     if (appliAffichee !== cle) await afficherAppli(cle);
+    if (numero !== demandeRegler || $("regler").open) return;
     if (vue !== "applis" || !classe || classe.id !== classeId || appliAffichee !== cle) return;
     ouvrirRegler(cle);
   }
 
   function allerAAppli(cle) {
-    pageSeries = false;
-    vue = "appli";
-    afficherAppli(cle);
-    window.scrollTo(0, 0);
+    messager(zoneAppli(), "", "");
+    afficherAppli(cle, {vue: "appli", pageSeries: false});
   }
 
   function dessinerTableau() {
@@ -12055,7 +12105,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // une AUTRE classe s'ouvre sur une activité qu'elle a vraiment. La même
       // classe garde son onglet (grisé s'il le faut, lot 5b).
       const presentes = applisAMontrer();
-      if (!memeClasse && presentes.length && !presentes.includes(voulue)) { poserAppli(); await afficherAppli(presentes[0]); return true; }
+      if (!memeClasse && presentes.length && !presentes.includes(voulue)) {
+        poserAppli();
+        // Relecture Codex (24/12/2026) : les élèves de CETTE classe tout de
+        // suite — ceux de la précédente, et leurs codes, restaient sous le
+        // nouveau nom le temps de la lecture qui suit, ou pour de bon si elle échoue.
+        dessinerTableau();
+        await afficherAppli(presentes[0]);
+        return true;
+      }
       poserAppli();
       dessinerTableau();
       return true;
@@ -12528,9 +12586,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // l'aperçu, sans rien pouvoir ouvrir ni lancer.)
   function ouvrirSeries() {
     if (!classe) return;
-    vue = "appli";
-    pageSeries = true;
-    afficherAppli("defi-calcul");
+    messager(zoneAppli(), "", "");
+    afficherAppli("defi-calcul", {vue: "appli", pageSeries: true});
   }
 
   function ouvrirEleves() {
@@ -12573,10 +12630,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // clics rapprochés : c'est le dernier qui gagne. Ne touche pas à la vue :
   // après un changement d'activités dans les Réglages, on y reste ; c'est le
   // clic sur un onglet d'activité qui en sort.
-  async function afficherAppli(cle) {
+  // (`vers` : la page à montrer, une fois la lecture réussie. Avant, la page
+  // changeait d'abord : sans réseau, le message partait dans une page cachée.
+  // Une autre page choisie pendant la lecture reste.)
+  async function afficherAppli(cle, vers = null) {
     // Lot 5b : chaque appli a son onglet, même fermée (grisée).
     if (!classe || !APPLIS.some(appli => appli.cle === cle)) return;
     const numero = ++demandeAppli;
+    const depart = {vue, pageSeries};
     try {
       await chargerMoteurDe(cle);
       const fraiche = !tableaux[cle];
@@ -12602,6 +12663,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Lot 5b : une appli que plus personne n'a s'affiche quand même — son
       // onglet est grisé, et dedans la carte « … est fermé à la 405 ».
       tableaux[cle] = liste;
+      if (vers && vue === depart.vue && pageSeries === depart.pageSeries) {
+        ({vue, pageSeries} = vers);
+        window.scrollTo(0, 0);
+      }
       appliAffichee = cle;
       eleves = liste;
       retenirChoixAppli(cle);
@@ -12715,7 +12780,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres"];
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres", "lc-travail-sur"];
   const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
@@ -12980,6 +13045,30 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return depuis;
   }
 
+  // Pour le graphique « La classe au travail » (relecture Codex, 24/12/2026) :
+  // le jour avant lequel du travail a pu exister et n'est plus gardé, au-delà
+  // de coupureDe (le tableau et la fiche, eux, ne changent pas).
+  //  — Défi tables : les entraînements hors séance, 60 entrées gardées ;
+  //  — une progression recommencée à zéro (époque) : rien n'est connu avant la
+  //    première trace d'après ; sans aucune trace, jusqu'à la dernière activité
+  //    reçue comprise (maj_le, que la remise à zéro ne change pas).
+  function oublieAvant(cle, eleve) {
+    const brut = eleve && eleve.parcours;
+    if (!brut || typeof brut !== "object") return null;
+    const HORS_SEANCE_GARDES = 60;
+    let depuis = null;
+    const hors = brut.horsSeance && Array.isArray(brut.horsSeance.jours) ? brut.horsSeance.jours : [];
+    if (cle === "defi-tables" && hors.length >= HORS_SEANCE_GARDES) depuis = hors.reduce((a, b) => (b < a ? b : a));
+    if (Number(brut.epoque) > 0) {
+      const traces = JSON.stringify(brut).match(/"20\d\d-\d\d-\d\d/g) || [];
+      const recu = eleve.maj_le ? new Date(eleve.maj_le) : null;
+      const neuf = traces.length ? traces.reduce((a, b) => (b < a ? b : a)).slice(1)
+        : recu && !isNaN(recu) ? jourPlus(recu.toLocaleDateString("en-CA", {timeZone: "Indian/Reunion"}), 1) : null;
+      if (neuf && (!depuis || neuf > depuis)) depuis = neuf;
+    }
+    return depuis;
+  }
+
   // « 3 », « ≥ 3 » (au moins 3), « ? » : les jours d'une semaine, connue en
   // entier ou non.
   function compteSemaine(semaine) {
@@ -13003,6 +13092,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     let dernier = null;
     let recu = false;
     let coupure = null;
+    let oublie = null;
     // Solèy, étape 4 (19/12/2026) : le niveau où l'élève bloque (« Bloque
     // sur » du moteur, déjà lu pour l'onglet), pour « À aider ».
     let soleyBloque = null;
@@ -13030,6 +13120,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       parApp[cle] = {eleve, suivi};
       const depuis = coupureDe(cle, eleve, aujourdhui);
       if (depuis && (!coupure || depuis > coupure)) coupure = depuis;
+      const perdu = oublieAvant(cle, eleve);
+      if (perdu && (!oublie || perdu > oublie)) oublie = perdu;
       suivi.jours.forEach(j => {
         if (!jours.has(j.jour)) jours.set(j.jour, []);
         jours.get(j.jour).push(cle);
@@ -13042,7 +13134,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       for (let d = 0; d < 7; d += 1) if (jours.has(jourPlus(debutSemaine, d))) n += 1;
       // Correctif après Codex (point 7) : une semaine qui commence avant la
       // coupure n'est pas connue en entier — son nombre est « au moins ».
-      return {lundi: debutSemaine, jours: n, incomplete: Boolean(coupure && coupure > debutSemaine)};
+      return {lundi: debutSemaine, jours: n, incomplete: Boolean(coupure && coupure > debutSemaine),
+        oubliee: Boolean(oublie && oublie > debutSemaine)};
     });
     let absent = null;
     if (!recu) absent = {jamais: true};
@@ -13254,8 +13347,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // les élèves qui ont travaillé 3 jours ou plus, 1 ou 2 jours, pas du tout.
   // Les jours sont ceux du bilan de chaque élève (bilanEleve, quatre semaines
   // à la fois), déjà dans la page : rien de plus n'est demandé au serveur.
-  // Un élève dont on ne connaît pas toute la semaine (progression remise à
-  // zéro depuis) est nommé à part, jamais rangé dans « rien fait ».
+  // Un élève dont on ne connaît pas toute la semaine (ses jours les plus
+  // anciens ne sont plus gardés, ou sa progression est repartie de zéro) est
+  // nommé à part : jamais « rien », ni « 1 ou 2 jours ». Trois jours connus
+  // suffisent toujours pour « 3 jours ou plus ».
   function semainesDeLaClasse(liste, bilans, aujourdhui) {
     const avant = jourPlus(lundiDuJour(aujourdhui), -22);
     const semaines = Array.from({length: 8}, () => ({lundi: "", plus: [], peu: [], rien: [], inconnu: []}));
@@ -13264,7 +13359,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (!bilan) return;
       [...bilanEleve(eleve.id, avant).semaines, ...bilan.semaines].forEach((s, k) => {
         semaines[k].lundi = s.lundi;
-        semaines[k][s.jours >= 3 ? "plus" : s.jours > 0 ? "peu" : s.incomplete ? "inconnu" : "rien"].push(eleve);
+        semaines[k][s.jours >= 3 ? "plus" : s.incomplete || s.oubliee ? "inconnu" : s.jours > 0 ? "peu" : "rien"].push(eleve);
       });
     });
     return semaines;
@@ -13277,17 +13372,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Personne n'a encore travaillé en huit semaines : pas de graphique vide.
     $("lc-travail").hidden = !semaines.some(s => s.plus.length + s.peu.length);
     if ($("lc-travail").hidden) return;
+    $("lct-cle-inconnu").hidden = !semaines.some(s => s.inconnu.length);
     $("lc-travail-sur").textContent = `élèves qui ont travaillé, sur ${liste.length}`;
     semaines.forEach((s, k) => {
       const enCours = k === semaines.length - 1;
       const total = s.plus.length + s.peu.length;
       const quand = enCours ? "Cette semaine" : `Semaine du ${jourCourtChiffres(s.lundi)}`;
       const bouton = boutonNombre("", popPrenoms(quand, [["3 jours ou plus", s.plus], ["1 ou 2 jours", s.peu],
-        [enCours ? "Rien pour l’instant" : "Rien", s.rien], ["On ne sait pas, progression remise à zéro", s.inconnu]]));
+        [enCours ? "Rien pour l’instant" : "Rien de noté", s.rien], ["On ne sait pas", s.inconnu]]));
       bouton.className = `lct-semaine${enCours ? " ici" : ""}`;
-      bouton.setAttribute("aria-label", `${quand} : ${pluriel(total, "élève")} au travail, dont ${s.plus.length} pendant 3 jours ou plus. Voir les prénoms.`);
+      bouton.setAttribute("aria-label", `${quand} : ${pluriel(total, "élève")} au travail, dont ${s.plus.length} pendant 3 jours ou plus${s.inconnu.length ? `, et ${s.inconnu.length} dont on ne sait pas` : ""}. Voir les prénoms.`);
       const barre = el("span", "lct-barre");
-      [["lct-peu", s.peu.length], ["lct-plus", s.plus.length]].forEach(([genre, n]) => {
+      [["lct-inconnu", s.inconnu.length], ["lct-peu", s.peu.length], ["lct-plus", s.plus.length]].forEach(([genre, n]) => {
         if (!n) return;
         const part = el("i", genre, genre === "lct-plus" && n / liste.length >= 0.17 ? String(n) : "");
         part.style.height = `${100 * n / liste.length}%`;
@@ -13309,6 +13405,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classe (avant, celle de la dernière appli ouverte y restait). Tant que
   // toutes les applis ne sont pas lues, le nombre d'élèves seulement.
   function resumeHorsAppli() {
+    $("series-vide").textContent = `Il n’y a pas encore d’élève${droitClasse === "lecture" ? "" : "\u00a0: ajoute-les d’abord dans «\u00a0Élèves\u00a0»"}.`;
     $("series-vide").hidden = !(classe && surSeries() && parLaClasse("defi-calcul") && !elevesDeLOnglet().length);
     if (!classe) return;
     if (surSeries()) { $("resume-classe").textContent = "Défi calcul : projeter au tableau, imprimer, donner à travailler, évaluer. Avec les prénoms : à ne pas projeter."; return; }
@@ -18346,9 +18443,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       {oui: `Recommencer à zéro pour ${nom || "l’élève"}`, danger: true,
        detail: "Ses étoiles, sa ceinture et ses séances repartent de zéro, sur tous ses appareils. Pendant 7\u00a0jours, «\u00a0Revenir à…\u00a0» (dans le même menu «\u00a0⋯\u00a0») permet de faire marche arrière."});
     if (!reponse) return;
+    if (!classe) return;
+    const classeId = classe.id, navigation = demandeAppli;
     try {
       await api("eleves.recommencer", {eleve_id: eleve.id, appli: "defi-calcul"});
-      await ouvrirClasse(classe.id);
+      // Une autre classe choisie pendant l'envoi : ni relecture, ni prénom là-bas.
+      if (demandeAppli !== navigation) return;
+      await ouvrirClasse(classeId);
+      if (!classe || classe.id !== classeId) return;
       messager("message-appli",
         `Défi calcul repart de zéro pour ${nom || "l’élève"}. Son appareil prendra le parcours neuf à sa prochaine connexion ; «\u00a0Revenir à…\u00a0» le défait pendant 7\u00a0jours.`, "ok");
     } catch (erreur) { surErreur(erreur, "message-appli"); }
@@ -18363,9 +18465,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       {oui: `Recommencer à zéro pour ${nom || "l’élève"}`, danger: true,
        detail: "Ses niveaux réussis, ses soleils et ses points de cours repartent de zéro, sur tous ses appareils. Les niveaux inventés par l’élève restent. Pendant 7\u00a0jours, «\u00a0Revenir à…\u00a0» (dans le même menu «\u00a0⋯\u00a0») permet de faire marche arrière."});
     if (!reponse) return;
+    if (!classe) return;
+    const classeId = classe.id, navigation = demandeAppli;
     try {
       await api("eleves.recommencer", {eleve_id: eleve.id, appli: "soley"});
-      await ouvrirClasse(classe.id);
+      // Une autre classe choisie pendant l'envoi : ni relecture, ni prénom là-bas.
+      if (demandeAppli !== navigation) return;
+      await ouvrirClasse(classeId);
+      if (!classe || classe.id !== classeId) return;
       messager("message-appli",
         `Solèy repart de zéro pour ${nom || "l’élève"}. Son appareil prendra la partie neuve à sa prochaine connexion ; «\u00a0Revenir à…\u00a0» le défait pendant 7\u00a0jours.`, "ok");
     } catch (erreur) { surErreur(erreur, "message-appli"); }
@@ -18569,7 +18676,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   $("onglet-classe").addEventListener("click", ouvrirLaClasse);
   $("onglet-applis").addEventListener("click", ouvrirApplis);
   $("onglet-series").addEventListener("click", ouvrirSeries);
-  $("vers-series").addEventListener("click", () => { ouvrirSeries(); window.scrollTo(0, 0); });
+  $("vers-series").addEventListener("click", ouvrirSeries);
   // La liste des élèves d'une barre de « Où en est la classe » se ferme d'un
   // clic ailleurs, d'Échap, ou quand la page défile.
   // Lot S4b : un clic DANS la fiche ne la ferme pas (on revient à la liste

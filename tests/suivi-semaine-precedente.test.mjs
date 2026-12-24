@@ -85,7 +85,7 @@ function noeud(balise) {
 const documentDePoche = {createElement: noeud, createElementNS: (_, b) => noeud(b), createTextNode: t => ({textContent: t})};
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
-  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
+  "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "oublieAvant", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
   "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   "plancherDeLAnnee", "lundiEnClair", "travailAvant", "semaineDeLaVue", "changerSemaineClasse", "titreSemaineClasse",
   "caseSemaine", "celluleSemaineClasse", "el"].map(n => fonction(n)).join("\n");

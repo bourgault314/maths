@@ -566,7 +566,7 @@ test("lot 4b-bis, revu au lot 5b — afficherAppli : la liste fraîche sans pers
   const messages = [];
   const tableaux = {"defi-tables": [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables", "flash-anzan"], reglages: {}}, lu: {}}]};
   const f = new Function("tableaux", "poses", "messages", "APPLIS",
-    `let classe = {id: 7, applis: ["defi-tables"]}, eleves = tableaux["defi-tables"], appliAffichee = "defi-tables", demandeAppli = 0, jeton = "x";
+    `let classe = {id: 7, applis: ["defi-tables"]}, eleves = tableaux["defi-tables"], appliAffichee = "defi-tables", demandeAppli = 0, jeton = "x", vue = "appli", pageSeries = false;
      function chargerMoteurDe() { return Promise.resolve(null); }
      async function api() { return {eleves: [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables"], reglages: {}}}]}; }
      function elevesLus(cle, liste) { return liste.map(e => Object.assign({}, e, {lu: {}})); }

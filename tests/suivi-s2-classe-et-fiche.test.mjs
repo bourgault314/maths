@@ -82,7 +82,7 @@ function constante(nom, source = script) {
 // ------------------------------------------------------------ la page, rejouée
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
-  "bilanEleve", "coupureDe", "jourCourtChiffres", "aiderDe", "feliciterDe", "texteLigne", "joursDeLaFiche",
+  "bilanEleve", "coupureDe", "oublieAvant", "jourCourtChiffres", "aiderDe", "feliciterDe", "texteLigne", "joursDeLaFiche",
   "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
 const CONSTANTES = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",
@@ -256,10 +256,10 @@ test("la ligne d'un jour de Solèy : niveaux réussis, niveaux refaits", () => {
 test("Élèves et Réglages : la phrase de La classe, jamais celle de la dernière appli ouverte", () => {
   const dire = (vue, manquantes) => {
     const zone = {textContent: "24 élèves · rien reçu pour 24"};
-    new Function("vue", "$", "manquantes", `const classe = {id: 1}, surSeries = () => false; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
+    new Function("vue", "$", "manquantes", `const classe = {id: 1}, droitClasse = "proprietaire", surSeries = () => false; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
       const elevesDeLaVue = () => [{id: 1}, {id: 2}, {id: 3}], aujourdhuiSuivi = () => "2026-11-12", lundiDuJour = () => "2026-11-09";
       const listesManquantes = () => manquantes, bilanEleve = id => ({semaines: [{}, {}, {}, {jours: id > 1 ? 2 : 0}]});
-      resumeHorsAppli();`)(vue, () => zone, manquantes);
+      resumeHorsAppli();`)(vue, id => (id === "resume-classe" ? zone : {}), manquantes);
     return zone.textContent;
   };
   assert.equal(dire("eleves", []), "3 élèves · 2 au travail cette semaine");

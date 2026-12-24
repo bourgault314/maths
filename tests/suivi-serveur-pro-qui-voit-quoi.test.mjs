@@ -710,7 +710,7 @@ test("relecture bornée (point 4) — le tableau qui ne répond pas après l'éc
   assert.match(fonction("relireBornee"), /setTimeout\(\(\) => garde\.abort\(\), DELAI_ACCES_MS\)/);
   assert.match(fonction("enregistrerRegler"), /const relu = await relireBornee\(classeId\);/);
   assert.match(fonction("enregistrerRegler"), /\} finally \{\s*if \(encoreLa\(\)\) \{\s*reglageEnCours = false;/, "le verrou rendu dans un finally gardé par la génération");
-  assert.match(fonction("ouvrirATouteLaClasse"), /const relu = await relireBornee\(classeId\);/);
+  assert.match(fonction("ouvrirATouteLaClasse"), /const relu = demandeAppli === navigation && await relireBornee\(classeId\);/);
   // Le banc simple : la relecture pendante.
   const r = banc({delai: 60});
   r.serveur.relecture("attente");

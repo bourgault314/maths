@@ -101,7 +101,7 @@ test("B1 — la copie de Mon espace garde la tuile Solèy FERMÉE : au retour (o
 // ------------------------------------------------------------ B3 : le bilan de Ma classe
 
 const SOURCES_BILAN = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe",
-  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  "applisDuBilan", "bilanEleve", "coupureDe", "oublieAvant", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   // (Étape 4, 19/12/2026 : « À aider » nomme le niveau où l'élève bloque dans Solèy.)
   "dateLisible", "jourSoley", "nomNiveauSoley", "joursBloqueSoley"]
   .map(n => fonctionDe(scriptProf, n)).join("\n");
