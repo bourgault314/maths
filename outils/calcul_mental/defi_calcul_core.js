@@ -30416,14 +30416,16 @@
 
   // ------------------------------------------------- N2 : arrondir
   // « Arrondi à l’unité : 4,6 ≈ □ » (CM2) ; « Arrondi au dixième : 12,96 ≈
-  // □ », « … au centième : 2/3 ≈ □ » (6e). Une case, le clavier habituel.
+  // □ », « … au centième : 0,876 ≈ □ » (6e). Une case, le clavier habituel.
+  // (24/12/2026, remarque de Gwenaël : plus de fraction à arrondir ; 5/9
+  // demande de poser une division, ce n'est pas du calcul de tête.)
   // L'aide : la droite zoomée, les deux nombres ronds en rouge, le milieu
   // en pointillé, une croix pour le nombre ; « plus proche de quel… ? ».
   // Le cas du milieu (pile au milieu : on prend le nombre du dessus) une fois
   // par « Je tente » (une sorte rare). Au dixième, 13 est accepté à côté
   // de 13,0 ; la correction écrit 13,0.
   const MC_PAS = {unite: {p: 0, nom: "l’unité", un: "unité", des: "unités"}, dixieme: {p: 1, nom: "au dixième", un: "dixième", des: "dixièmes"}, centieme: {p: 2, nom: "au centième", un: "centième", des: "centièmes"}};
-  function mcArrondi(niveau, forme, x, rang, {modele = forme, frac = null, rare = 0} = {}) {
+  function mcArrondi(niveau, forme, x, rang, {modele = forme, rare = 0} = {}) {
     const R = MC_PAS[rang];
     const p = R.p;
     const u = 10 ** -p;
@@ -30431,31 +30433,29 @@
     const lo = t3N(Math.floor(t3N(x / u)) * u);
     const hi = t3N(lo + u);
     const r = t3N(Math.round(t3N(x / u) + 1e-9) * u);
-    const gx = frac ? `${frac[0]}/${frac[1]}` : f(x);
+    const gx = f(x);
     const ecritLo = mcFixe(lo, p);
     const ecritHi = mcFixe(hi, p);
     const ecritR = mcFixe(r, p);
     const titre = rang === "unite" ? "Arrondi à l’unité" : `Arrondi ${R.nom}`;
     const texte = `${titre} : ${gx} ≈ ${CASE}`;
-    const vu = frac ? `${mcFixe(x, p + 2).replace(/\d$/, "")}…` : gx;
     const milieu = t3N(lo + u / 2);
-    const droite = mcDroite({de: Math.round(lo * k), a: Math.round(hi * k), croix: [{v: x * k, ton: "bleu", nom: [mT(vu)], haut: true}],
+    const droite = mcDroite({de: Math.round(lo * k), a: Math.round(hi * k), croix: [{v: x * k, ton: "bleu", nom: [mT(gx)], haut: true}],
       // (Dans J'écris, le nombre du dessus est la case à trouver : un « ? ».)
       reperes: [{v: Math.round(lo * k), nom: [mT(ecritLo)], ton: "rouge"}, {v: Math.round(hi * k), nom: [mcK(ecritHi, 0)], ton: "rouge"}],
       pointilles: [{v: Math.round(milieu * k), nom: [mT(mcFixe(milieu, p + 1))]}]});
     const blocs = [];
-    if (frac) blocs.push(bF([mT(`${gx} = ${frac[0]} ÷ ${frac[1]} = ${vu}`)], "gris"));
     // (Des lignes courtes : une longue phrase rapetisse toute la droite.)
     blocs.push(droite);
     blocs.push(forme.endsWith("milieu") ? bL(["Pile au milieu : le nombre du dessus."], "orange") : bL([mT(`${ecritLo} ou `), mcK(ecritHi, 0), mT(" : le plus près ?")], "bleu"));
-    blocs.push((frac ? bF : bL)([mT(`${gx} ≈ `), mcK(ecritR, 1)], "bleu"));
-    const etapes = [[`${ecritLo} < ${frac ? vu : gx} < ?`, hi]];
-    const phrase = fr(`Regarde : ${vu} est entre ${ecritLo} et ${ecritHi}${forme.endsWith("milieu") ? ", pile au milieu : on prend le nombre du dessus" : `, plus près de ${ecritR}`}. ${gx} ≈ ${ecritR}.`);
+    blocs.push(bL([mT(`${gx} ≈ `), mcK(ecritR, 1)], "bleu"));
+    const etapes = [[`${ecritLo} < ${gx} < ?`, hi]];
+    const phrase = fr(`Regarde : ${gx} est entre ${ecritLo} et ${ecritHi}${forme.endsWith("milieu") ? ", pile au milieu : on prend le nombre du dessus" : `, plus près de ${ecritR}`}. ${gx} ≈ ${ecritR}.`);
     const tronque = memeNombre(lo, r) ? -999 : lo;
     // (Arrondi au mauvais rang : au centième au lieu du dixième, ou
     // l'inverse.)
     const autre = rang === "unite" ? -999 : t3N(Math.round(t3N(x * 10 ** (p === 1 ? 2 : 1)) + 1e-9) / 10 ** (p === 1 ? 2 : 1));
-    return mcCalcul("N2", niveau, forme, texte, r, {x, rang, lo, hi, image: t3bPile(blocs), phrase, etapes, consigne: `${vu} est entre deux ${R.des}.`},
+    return mcCalcul("N2", niveau, forme, texte, r, {x, rang, lo, hi, image: t3bPile(blocs), phrase, etapes, consigne: `${gx} est entre deux ${R.des}.`},
       {modele, rare, tronque, autreRang: memeNombre(autre, r) || memeNombre(autre, x) ? -999 : autre}, ecritR !== f(r) ? {ecrite: ecritR} : {});
   }
   function mcUniteVivier() {
@@ -30476,9 +30476,11 @@
     pousse(mcArrondi(1, "ar-milieu", 7.5, "unite", {rare: 1}));
     return mcVivier(v, 120, 211, ["Arrondiàl’unité:4,6≈□", "Arrondiàl’unité:12,3≈□", "Arrondiàl’unité:7,5≈□", "Arrondiàl’unité:19,7≈□"]);
   }
-  const MC_FRACTIONS = [[1, 3], [2, 3], [1, 6], [5, 6], [1, 9], [2, 9], [4, 9], [5, 9], [7, 9], [8, 9]];
+  // Le dernier chiffre tire de l'autre côté : 5,247 est plus près de 5,2, et
+  // 5,283 plus près de 5,3. C'est le chiffre des centièmes qui décide.
+  const mcDernierTrompe = (h, m) => (h < 5 ? m > 5 : m < 5);
   function mcDixiemeVivier() {
-    const v = {"ad-dixieme": [], "ad-centieme": [], "ad-retenue": [], "ad-fraction": [], "ad-milieu": []};
+    const v = {"ad-dixieme": [], "ad-centieme": [], "ad-retenue": [], "ad-trompe": [], "ad-milieu": []};
     const pousse = c => {
       if (/69/.test(c.texte) || t3bNombres(c.texte).some(n => memeNombre(n, c.reponse))) return;
       v[c.forme].push(c);
@@ -30494,17 +30496,21 @@
       if (m === 5 || (n + t + h + m) % 7) return;
       if (t === 9 && h === 9 && m > 5) { pousse(mcArrondi(2, "ad-retenue", x, "centieme", {modele: "au centième"})); return; }
       if (h === 9 && m > 5) return;
-      if (n < 20 && (t + m) % 3 === 0) pousse(mcArrondi(2, "ad-dixieme", x, "dixieme", {modele: t3N(x * 10 % 1) >= 0.5 ? "au-dessus" : "au-dessous"}));
+      if ((t + m) % 3 === 0 && !mcDernierTrompe(h, m)) pousse(mcArrondi(2, "ad-dixieme", x, "dixieme", {modele: t3N(x * 10 % 1) >= 0.5 ? "au-dessus" : "au-dessous"}));
       pousse(mcArrondi(2, "ad-centieme", x, "centieme", {modele: m > 5 ? "au-dessus" : "au-dessous"}));
     }))));
-    MC_FRACTIONS.forEach(([a, b]) => ["dixieme", "centieme"].forEach(rang => pousse(mcArrondi(2, "ad-fraction", a / b, rang, {frac: [a, b], modele: rang === "dixieme" ? "au dixième" : "au centième"}))));
+    entre(0, 19).forEach(n => entre(0, 9).forEach(t => entre(0, 9).forEach(h => entre(1, 9).forEach(m => {
+      if (m === 5 || !mcDernierTrompe(h, m) || (t === 9 && h > 4) || (n + 2 * t + h + m) % 5) return;
+      pousse(mcArrondi(2, "ad-trompe", t3N(n + t / 10 + h / 100 + m / 1000), "dixieme", {modele: h > 4 ? "au-dessus" : "au-dessous"}));
+    }))));
     entre(0, 19).forEach(n => entre(0, 9).forEach(t => {
       if ((n + t) % 2) pousse(mcArrondi(2, "ad-milieu", t3N(n + t / 10 + 0.05), "dixieme", {rare: 1}));
       else pousse(mcArrondi(2, "ad-milieu", t3N(n + t / 10 + ((n + t) % 10) / 100 + 0.005), "centieme", {rare: 1}));
     }));
     // (Les calculs des leçons et les imposés, toujours là.)
     pousse(mcArrondi(2, "ad-dixieme", 3.147, "dixieme", {modele: "au-dessous"}));
-    return mcVivier(v, 120, 221, ["Arrondiaudixième:3,147≈□", "Arrondiaucentième:0,876≈□", "Arrondiaudixième:12,96≈□", "Arrondiaucentième:2/3≈□", "Arrondiaudixième:12,95≈□"]);
+    pousse(mcArrondi(2, "ad-trompe", 5.283, "dixieme", {modele: "au-dessus"}));
+    return mcVivier(v, 120, 221, ["Arrondiaudixième:3,147≈□", "Arrondiaucentième:0,876≈□", "Arrondiaudixième:12,96≈□", "Arrondiaudixième:5,283≈□", "Arrondiaudixième:12,95≈□"]);
   }
 
   // ------------------------------------------------- P7 : la proportionnalité de tête
@@ -31536,7 +31542,7 @@
     "cf-meme": 0, "cf-egales": 1, "cf-multiple": 2, "cf-num": 3,
     "cq-puiss": 0, "cq-entier": 1, "cq-quelc": 2, "cq-neg": 3,
     "ar-bas": 0, "ar-haut": 1, "ar-dizaine": 2, "ar-milieu": 3,
-    "ad-dixieme": 0, "ad-centieme": 1, "ad-retenue": 2, "ad-fraction": 3, "ad-milieu": 4,
+    "ad-dixieme": 0, "ad-centieme": 1, "ad-retenue": 2, "ad-trompe": 3, "ad-milieu": 4,
     "pf-fois": 0, "pf-div": 1, "pf-moitie": 2, "pf-somme": 3,
     "pu-entier": 0, "pu-decimal": 1, "pu-coef": 2, "pu-depart": 3,
     "pc-double": 0, "pc-fois": 1, "pc-dix": 2, "pc-moitie": 3, "pa-unite": 0, "pa-moins": 1, "pa-somme": 2, "pa-par1": 3,
@@ -31813,10 +31819,10 @@
   }), mcNiveau({
     cle: "N2-2", fiche: N2, n: 2, nom: "Arrondir au dixième, au centième", palier: 6, virgule: true,
     parts: [2, 2, 2, 2, 1],
-    imposes: ["Arrondi au centième : 0,876 ≈ □", "Arrondi au centième : 2/3 ≈ □"],
+    imposes: ["Arrondi au centième : 0,876 ≈ □", "Arrondi au dixième : 5,283 ≈ □"],
     montre: "Arrondi au dixième : 3,147 ≈ □", ecris: "Arrondi au dixième : 12,96 ≈ □",
     consigne: "3,147 est entre 3,1 et 3,2 : duquel est-il le plus près ?",
-    bilan: "Au dixième : un chiffre après la virgule. 3,147 est entre 3,1 et 3,2, plus près de 3,1 : 3,147 ≈ 3,1. 12,96 est entre 12,9 et 13,0 : 12,96 ≈ 13,0. Pile au milieu, on prend le nombre du dessus. 2/3 = 0,666… ≈ 0,67 au centième."
+    bilan: "Au dixième : un chiffre après la virgule. 3,147 est entre 3,1 et 3,2, plus près de 3,1 : 3,147 ≈ 3,1. 12,96 est entre 12,9 et 13,0 : 12,96 ≈ 13,0. Au centième, deux chiffres : 0,876 ≈ 0,88. Pile au milieu, on prend le nombre du dessus."
   }), mcNiveau({
     cle: "N2-3", fiche: N2, n: 3, nom: "Estimer un résultat", palier: 4,
     parts: [1, 1, 1, 1],
@@ -36466,7 +36472,7 @@
     "L5-3": parFormes([`${X}² ± b${X}`, "fx-un"], [`a${X}² ± b${X}`, "fx-coef"], [`a${X}² ± ${X}`, "fx-seul"]),
     "N1-4": parFormes(["deux puissances de 10", "cq-puiss"], ["un entier et une fraction", "cq-entier"], ["deux dénominateurs quelconques", "cq-quelc"], ["deux fractions négatives", "cq-neg"]),
     "N2-1": parFormes(["vers l’unité du dessous", "ar-bas"], ["vers l’unité du dessus", "ar-haut"], ["vers une dizaine", "ar-dizaine"], ["pile au milieu", "ar-milieu"]),
-    "N2-2": parFormes(["au dixième", "ad-dixieme"], ["au centième", "ad-centieme"], ["le 9 qui passe au rang d’avant", "ad-retenue"], ["une fraction", "ad-fraction"], ["pile au milieu", "ad-milieu"]),
+    "N2-2": parFormes(["au dixième", "ad-dixieme"], ["au centième", "ad-centieme"], ["le 9 qui passe au rang d’avant", "ad-retenue"], ["trois chiffres après la virgule", "ad-trompe"], ["pile au milieu", "ad-milieu"]),
     "P7-1": parFormes(["× 2 à × 5", "pf-fois"], ["÷ 2 à ÷ 6", "pf-div"], ["la moitié en plus", "pf-moitie"], ["la somme de deux colonnes", "pf-somme"]),
     "P7-2": parFormes(["passer par 1, un entier", "pu-entier"], ["passer par 1, un décimal", "pu-decimal"], ["un coefficient décimal", "pu-coef"], ["le nombre de départ", "pu-depart"]),
     "P7-3": parFormes(["le double", "pc-double"], ["× 3, × 4, × 5", "pc-fois"], ["× 10", "pc-dix"], ["la moitié", "pc-moitie"]),
@@ -42217,7 +42223,7 @@
       ["P6", ["evo-hausses", "evo-baisses", "evo-mixte", "evo-zero", "rv-hausse", "rv-baisse", "vd-hausse", "vd-baisse", "vd-coef", "pt-tout", "pt-pp"]],
       // (Lot « les manques du collège ».)
       ["N1", ["cd-zero", "cd-long", "cd-cent", "cd-entiers", "cr-zero", "cr-signes", "cr-entiers", "cr-decimaux", "cf-meme", "cf-egales", "cf-multiple", "cf-num", "cf-un", "cf-demi", "cu-meme", "cu-part", "cu-un", "cv-num", "cv-double", "cv-triple", "cv-egale", "cm-court", "cm-long", "cm-entiers", "cm-zero", "cs-un", "cs-demi", "cq-puiss", "cq-entier", "cq-quelc", "cq-neg"]],
-      ["N2", ["ar-bas", "ar-haut", "ar-dizaine", "ar-milieu", "ad-dixieme", "ad-centieme", "ad-retenue", "ad-fraction", "ad-milieu", "es-somme", "es-diff", "es-prod", "es-quot", "in-entre", "in-cadre"]],
+      ["N2", ["ar-bas", "ar-haut", "ar-dizaine", "ar-milieu", "ad-dixieme", "ad-centieme", "ad-retenue", "ad-trompe", "ad-milieu", "es-somme", "es-diff", "es-prod", "es-quot", "in-entre", "in-cadre"]],
       ["P7", ["pf-fois", "pf-div", "pf-moitie", "pf-somme", "pu-entier", "pu-decimal", "pu-coef", "pu-depart", "pc-double", "pc-fois", "pc-dix", "pc-moitie", "pa-unite", "pa-moins", "pa-somme", "pa-par1"]],
       ["F11", ["rt-unite", "rt-fraction", "rt-grande", "rt-pourcent"]], ["M15", ["mc-petits", "mc-premiers", "mc-commun", "mc-dix", "dc-petit", "dc-grand"]],
       ["E4", ["eu-moins", "eu-div", "eu-dplus", "eu-dfois", "an-fois", "an-plus", "an-deux", "an-lettres", "is-pos", "is-neg"]],
