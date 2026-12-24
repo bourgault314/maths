@@ -101,3 +101,41 @@ test("un même verrou : deux touches rapprochées n'envoient qu'une demande", as
 test("les recettes d'écran du lot sont inscrites", () => {
   assert.match(readFileSync(new URL("../scripts/verifier-navigateur.mjs", import.meta.url), "utf8"), /suivi-menus-espace-prof-ecrans\.cjs/);
 });
+
+// ------------------------------------------------- « La classe au travail »
+
+const auTravail = (jours, incompletes = []) => {
+  // jours[id] : le nombre de jours travaillés, de la plus ancienne semaine (0) à celle en cours (7).
+  const f = new Function("bilanEleve", `
+    const jourPlus = (jour, n) => { const d = new Date(jour + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const lundiDuJour = jour => { const d = new Date(jour + "T12:00:00Z"); return jourPlus(jour, -((d.getUTCDay() + 6) % 7)); };
+    ${fonction("semainesDeLaClasse")}
+    return {semainesDeLaClasse, jourPlus, lundiDuJour};`);
+  const lundi0 = "2026-11-02";
+  const bilanEleve = (id, jour) => {
+    const fin = Math.floor((new Date(`${jour}T12:00:00Z`) - new Date(`${lundi0}T12:00:00Z`)) / 86400000 / 7);
+    return {semaines: [3, 2, 1, 0].map(k => fin - k).map(k => ({lundi: outils.jourPlus(lundi0, 7 * k), jours: jours[id][k], incomplete: incompletes.includes(`${id}-${k}`)}))};
+  };
+  const outils = f(bilanEleve);
+  const liste = Object.keys(jours).map(id => ({id: Number(id)}));
+  const bilans = new Map(liste.map(e => [e.id, bilanEleve(e.id, "2026-12-24")]));
+  return outils.semainesDeLaClasse(liste, bilans, "2026-12-24");
+};
+
+test("« La classe au travail » : huit semaines qui se suivent ; 3 jours ou plus, 1 ou 2 jours, rien ; une semaine mal connue n'est jamais « rien »", () => {
+  const s = auTravail({1: [0, 1, 2, 3, 4, 5, 7, 1], 2: [3, 0, 0, 0, 0, 0, 0, 0], 3: [0, 0, 0, 0, 0, 0, 2, 3]}, ["2-1", "3-7"]);
+  assert.deepEqual(s.map(x => x.lundi), ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"]);
+  const ids = genre => s.map(x => x[genre].map(e => e.id).join());
+  assert.deepEqual(ids("plus"), ["2", "", "", "1", "1", "1", "1", "3"]);
+  assert.deepEqual(ids("peu"), ["", "1", "1", "", "", "", "3", "1"]);
+  assert.deepEqual(ids("inconnu"), ["", "2", "", "", "", "", "", ""], "remis à zéro : on ne sait pas");
+  assert.deepEqual(ids("rien"), ["1,3", "3", "2,3", "2,3", "2,3", "2,3", "2", "2"]);
+});
+
+test("« La classe au travail » : rien de plus demandé au serveur ; vidé avec La classe ; pas de graphique vide", () => {
+  const source = fonction("dessinerClasseAuTravail") + fonction("semainesDeLaClasse");
+  assert.doesNotMatch(source, /appel\(|fetch\(/);
+  assert.match(source, /\$\("lc-travail"\)\.hidden = !semaines\.some\(/);
+  assert.ok(constante("ZONES_LA_CLASSE").includes('"lc-travail-barres"'));
+  assert.match(fonction("viderZonesClasse"), /"lc-travail"/);
+});

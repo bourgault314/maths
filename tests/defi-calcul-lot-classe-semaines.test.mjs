@@ -132,7 +132,7 @@ test("l'ordre : qui bloque (le plus d'étoiles d'abord), qui n'a rien fait (le p
   o.regler({sorte: "4", depuis: ""});
   const c = o.lignesClasseCalcul(CLASSE, AUJ);
   assert.deepEqual(mots(c), [
-    `Bob : Bloque : ${E1.cle} · ${E2.cle}`,
+    `Bob : Bloque : ${E1.cle}\u00a0; ${E2.cle}`,
     `Cléo : Bloque : ${E3.cle}`,
     "Fred : Pas encore commencé",
     "Dan : Rien depuis mar. 01/12",
@@ -191,7 +191,7 @@ test("« à féliciter » : 3 jours de travail par semaine finie de la période,
 test("au-delà de deux étoiles, « et N autres » ; un élève sans prénom garde sa ligne", () => {
   const trois = eleve(8, "", {etoiles: {[E1.cle]: {etat: "essai", tentes: 2}, [E2.cle]: {etat: "essai", tentes: 2}, [E3.cle]: {etat: "essai", tentes: 2}, [E4.cle]: {etat: "essai", tentes: 2}}, journal: [jour("2026-12-22")]});
   const c = o.lignesClasseCalcul([trois], AUJ);
-  assert.equal(c.lignes[0].mots, `Bloque : ${E1.cle} · ${E2.cle} et 2 autres`);
+  assert.equal(c.lignes[0].mots, `Bloque : ${E1.cle}\u00a0; ${E2.cle} et 2 autres`);
 });
 
 test("la page : la carte en haut de l'onglet, la même période que la fiche, rien par innerHTML, aucun mot genré, le téléphone", () => {

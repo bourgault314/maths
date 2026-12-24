@@ -1176,12 +1176,38 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-carte > p.sous { margin: 2px 24px 8px; }
   .lc-carte > .lc-liste { margin-bottom: 14px; }
   .lc-carte > .lc-plus { margin: -6px 20px 14px 24px; }
+  /* « La classe au travail » (24/12/2026) : huit semaines, une barre par semaine, à côté de « Ce qui
+     bloque la classe » ; l'un sous l'autre dès que la place manque, et toute la largeur s'il est seul. */
+  .lc-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 16px; }
+  .lc-deux > .carte { margin-top: 0; }
+  .lc-travail { margin: 0 0 16px; padding: 12px 20px 10px; }
+  .lc-travail h2 { margin: 0; font-family: inherit; font-size: 1rem; font-weight: 700; }
+  .lc-travail h2 small { margin-left: 6px; color: var(--muted); font-size: .88rem; font-weight: 400; }
+  .lct-cles { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 4px 0 6px; color: var(--muted); font-size: .88rem; }
+  .lct-cles i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; }
+  .lct-plus { background: #1c7a3a; }
+  .lct-peu { background: #8fc9a0; }
+  .lct-barres { display: grid; align-items: start; grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 640px; }
+  .lct-semaine { display: block; width: 100%; min-width: 0; margin: 0; padding: 4px 0; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 400; line-height: 1.15; text-align: center; white-space: normal; box-shadow: none; }
+  .lct-semaine:hover, .lct-semaine[aria-expanded="true"] { background: #e6edf7; color: var(--muted); }
+  .lct-semaine b { display: block; margin-bottom: 3px; color: var(--ink); font-size: .85rem; }
+  .lct-barre { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; box-sizing: border-box; width: min(30px, 80%); height: 104px; margin: 0 auto 4px; overflow: hidden; border-bottom: 1px solid #b9c4d2; border-radius: 4px 4px 0 0; background: #eef1f6; }
+  .lct-barre i { display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; min-height: 3px; color: #fff; font-size: .8rem; font-style: normal; font-weight: 700; line-height: 1.3; }
+  .lct-semaine.ici .lct-date { color: var(--blue-dark); font-weight: 700; }
+  /* Très petit téléphone : une date sur deux, sinon elles se touchent. */
+  @media (max-width: 370px) { .lct-semaine:nth-child(odd) .lct-date { visibility: hidden; } }
+  @media print { .lct-barre, .lct-barre i, .lct-cles i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   .lc-cours { margin: 0 0 16px; padding: 12px 20px 6px; }
   .lc-cours h2 { margin: 0 0 4px; font-family: inherit; font-size: 1rem; font-weight: 700; }
   .lc-cours h2 small { margin-left: 6px; color: var(--muted); font-size: .88rem; font-weight: 400; }
   .lc-cours ul { list-style: none; margin: 0; padding: 0; }
   .lc-cours li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 156px; align-items: center; gap: 2px 14px; min-height: 58px; padding: 6px 0; }
   .lc-cours li + li { border-top: 1px solid var(--filet-doux); }
+  /* À côté du graphique, la carte n'a que la moitié de la page : deux lignes, comme au téléphone. */
+  .lc-travail:not([hidden]) + .lc-cours li { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .lc-travail:not([hidden]) + .lc-cours li > .lc-cours-quoi { grid-column: 2 / 4; }
+  .lc-travail:not([hidden]) + .lc-cours li > .bouton-nombre { grid-column: 2; justify-self: start; }
+  .lc-travail:not([hidden]) + .lc-cours li > a { grid-column: 3; }
   /* Un calcul dans sa petite étiquette : jamais de point entre deux calculs. */
   .calcul-seul { padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bleu-pale);
                  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -2310,10 +2336,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
         </details>
       </div>
-      <section class="carte lc-cours" id="lc-cours" aria-label="Ce qui bloque la classe" hidden>
-        <h2>Ce qui bloque la classe <small>calculé d’après le travail des élèves</small></h2>
-        <ul id="lc-cours-liste"></ul>
-      </section>
+      <div class="lc-deux">
+        <section class="carte lc-travail" id="lc-travail" aria-label="La classe au travail" hidden>
+          <h2>La classe au travail <small id="lc-travail-sur"></small></h2>
+          <p class="lct-cles"><span><i class="lct-plus" aria-hidden="true"></i>3 jours ou plus</span><span><i class="lct-peu" aria-hidden="true"></i>1 ou 2 jours</span></p>
+          <div class="lct-barres" id="lc-travail-barres"></div>
+        </section>
+        <section class="carte lc-cours" id="lc-cours" aria-label="Ce qui bloque la classe" hidden>
+          <h2>Ce qui bloque la classe <small>calculé d’après le travail des élèves</small></h2>
+          <ul id="lc-cours-liste"></ul>
+        </section>
+      </div>
       <div class="tableau-enveloppe">
         <table id="lc-tableau">
           <thead><tr id="lc-entete"></tr></thead>
@@ -3541,7 +3574,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres",
     "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
@@ -6909,7 +6942,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         inter.setAttribute("aria-label", `${nom}, pour toute la ${classe.libelle}`);
         bouton("secondaire regler", "Régler", () => reglerDepuisApplis(cle)).setAttribute("aria-label", `Régler ${nom}`);
       }
-      bouton("secondaire voir", "Résultats ›", () => allerAAppli(cle)).setAttribute("aria-label", `Résultats de ${nom}`);
+      bouton("secondaire voir", "Résultats ›", () => allerAAppli(cle)).setAttribute("aria-label", `Résultats ${deNom(nom)}`);
       liste.append(li);
     });
     const encore = avant && $(avant);
@@ -12682,14 +12715,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste"];
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste", "lc-travail-barres"];
   const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
   function viderZonesClasse() {
     viderZonesIds(ZONES_LA_CLASSE);
-    ["lc-aider-plus", "lc-feliciter-plus", "lc-cours"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    ["lc-aider-plus", "lc-feliciter-plus", "lc-cours", "lc-travail"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
   // Défi conversions, lot A : hors de son onglet, ses cartes sont vidées
   // (aucun prénom ne reste caché dans la page) et cachées.
@@ -13210,9 +13243,59 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!enLecture) liste.forEach(eleve => bilans.set(eleve.id, bilanEleve(eleve.id, aujourdhui)));
     const applis = applisDeLaVue();
     dessinerCartesClasse(liste, bilans, enLecture);
+    dessinerClasseAuTravail(liste, bilans, aujourdhui);
     dessinerPourLeCours(bilans);
     dessinerTableauClasse(liste, bilans, applis, aujourdhui, enLecture, semaineDeLaVue(liste, bilans, aujourdhui, enLecture));
     $("resume-classe").textContent = phraseDeLaClasse(liste, bilans, aujourdhui, enLecture);
+  }
+
+  // Le graphique « La classe au travail » (choisi par Gwenaël, 24/12/2026) :
+  // est-ce que la classe s'y met ? Huit semaines, toutes applis ensemble :
+  // les élèves qui ont travaillé 3 jours ou plus, 1 ou 2 jours, pas du tout.
+  // Les jours sont ceux du bilan de chaque élève (bilanEleve, quatre semaines
+  // à la fois), déjà dans la page : rien de plus n'est demandé au serveur.
+  // Un élève dont on ne connaît pas toute la semaine (progression remise à
+  // zéro depuis) est nommé à part, jamais rangé dans « rien fait ».
+  function semainesDeLaClasse(liste, bilans, aujourdhui) {
+    const avant = jourPlus(lundiDuJour(aujourdhui), -22);
+    const semaines = Array.from({length: 8}, () => ({lundi: "", plus: [], peu: [], rien: [], inconnu: []}));
+    liste.forEach(eleve => {
+      const bilan = bilans.get(eleve.id);
+      if (!bilan) return;
+      [...bilanEleve(eleve.id, avant).semaines, ...bilan.semaines].forEach((s, k) => {
+        semaines[k].lundi = s.lundi;
+        semaines[k][s.jours >= 3 ? "plus" : s.jours > 0 ? "peu" : s.incomplete ? "inconnu" : "rien"].push(eleve);
+      });
+    });
+    return semaines;
+  }
+
+  function dessinerClasseAuTravail(liste, bilans, aujourdhui) {
+    const zone = $("lc-travail-barres");
+    zone.textContent = "";
+    const semaines = bilans.size ? semainesDeLaClasse(liste, bilans, aujourdhui) : [];
+    // Personne n'a encore travaillé en huit semaines : pas de graphique vide.
+    $("lc-travail").hidden = !semaines.some(s => s.plus.length + s.peu.length);
+    if ($("lc-travail").hidden) return;
+    $("lc-travail-sur").textContent = `élèves qui ont travaillé, sur ${liste.length}`;
+    semaines.forEach((s, k) => {
+      const enCours = k === semaines.length - 1;
+      const total = s.plus.length + s.peu.length;
+      const quand = enCours ? "Cette semaine" : `Semaine du ${jourCourtChiffres(s.lundi)}`;
+      const bouton = boutonNombre("", popPrenoms(quand, [["3 jours ou plus", s.plus], ["1 ou 2 jours", s.peu],
+        [enCours ? "Rien pour l’instant" : "Rien", s.rien], ["On ne sait pas, progression remise à zéro", s.inconnu]]));
+      bouton.className = `lct-semaine${enCours ? " ici" : ""}`;
+      bouton.setAttribute("aria-label", `${quand} : ${pluriel(total, "élève")} au travail, dont ${s.plus.length} pendant 3 jours ou plus. Voir les prénoms.`);
+      const barre = el("span", "lct-barre");
+      [["lct-peu", s.peu.length], ["lct-plus", s.plus.length]].forEach(([genre, n]) => {
+        if (!n) return;
+        const part = el("i", genre, genre === "lct-plus" && n / liste.length >= 0.17 ? String(n) : "");
+        part.style.height = `${100 * n / liste.length}%`;
+        barre.append(part);
+      });
+      bouton.append(el("b", "", String(total)), barre, el("span", "lct-date", enCours ? "en cours" : jourCourtChiffres(s.lundi)));
+      zone.append(bouton);
+    });
   }
 
   // « 24 élèves · 16 au travail cette semaine », toutes applis ensemble.
