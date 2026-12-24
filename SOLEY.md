@@ -2878,4 +2878,12 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   il n'est dessiné que de près (`vuDePres`, ui.js ; variable `--dt`, qui passe aussi dans les `<use>`). De loin, rien ne change
   et la carte reste fluide. Ne jamais ajouter de tirage au sort pour un détail : les places bougeraient. Erreurs corrigées :
   pointes du puits, arc-en-ciel, falaise, Trois Salazes, serviette dans l'eau (`eauY`), ombre des spéléologues.
+- **24/12 : grand écran sans doubles, et Gwenael caché dans chaque monde.** RÈGLE : sur ordinateur, jamais deux choses
+  remarquables pareilles (« il faut pas qu'il y ait des choses de Matrix où il y a deux trucs pareils »), ni deux scènes en même
+  temps à gauche et à droite. Classes `grand-ecran` (caché sous 641 px) et `petit-ecran` (l'inverse) : le téléphone, jugé parfait,
+  garde ses scènes. Marché : `choisir` donne à chaque étal les produits vendus le plus loin, `pres` le toit le plus loin de son
+  semblable. Plage : `COINS`. Ciel : `voute-large`, constellations du nord sur les côtés, sans le Cygne (c'est une croix).
+  La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
+  barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
+  ressemblait à une main), herbe qui suit le sentier des cannes, écume calée sur le large, rive du bassin, pieds des arbres.
 - (à compléter à chaque session)

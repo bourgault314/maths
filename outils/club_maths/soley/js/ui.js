@@ -225,7 +225,7 @@ function decorMontee(){
         (g==='c'?`<rect x="-5.2" y="-12" width="3.6" height="5.8" rx="1.3" fill="#4b5a8c" stroke="#26305a" stroke-width=".5"/>`:'')+
         (g==='r'?`<path d="M-1.6-12.6H1.6L3.8-4H-3.8Z" fill="${c}" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/>`:`<rect x="-2.6" y="-12.6" width="5.2" height="8.2" rx="1.8" fill="${c}" stroke="#3a1d12" stroke-width=".5"/>`)+
         (pres?`<use href="#mt-${g==='r'?'robe'+Math.abs(dx+c.charCodeAt(2)+c.charCodeAt(3))%6:'chemise'+Math.abs(dx+c.charCodeAt(2)+c.charCodeAt(3))%7}"/>`:'')+
-        (g==='s'?SAC:'')+(g==='b'?`<path d="M-2.500-11.400L-4.300-8.800L-3.900-6.200M2.500-11.400L4.200-9.800L3.200-8.600" fill="none" stroke="${p}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>`:bras(g==='r'?1.600:2.500,p,g==='s'))+`<circle cy="-15" r="2.4" fill="${p}"/>${g==='c'?'':cheveux(g==='r',p)}<circle cx="1.2" cy="-14.7" r=".35" fill="#2b2230"/>`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:'')+(lui?`<g data-lui="" transform="translate(0 -15)">${barbe}</g>`:'')+'</g>';}
+        (g==='s'?SAC:'')+(g==='b'?`<path d="M-2.500-11.400L-4.300-8.800L-3.900-6.200M2.500-11.400L4.200-9.800L3.200-8.600" fill="none" stroke="${p}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/>`:bras(g==='r'?1.600:2.500,p,g==='s'))+`<circle cy="-15" r="2.4" fill="${p}"/>${g==='c'?'':cheveux(g==='r',p)}`+(g==='c'?`<path d="M-2.8-15.4a2.8 2.8 0 0 1 5.6 0Z" fill="#ffd23c"/><circle cx="2.7" cy="-15.6" r=".8" fill="#fff"/>`:'')+(lui?`<g data-lui="" transform="translate(0 -15)">${barbe}</g>`:'')+'</g>';}
     if(nom==='mt-coulee-h')lum=L.map(([dx,e])=>`<ellipse cx="${dx}" cy=".7" rx="${n(5*e)}" ry="1.100" fill="#0b090d" opacity=".55"/>`).join('')+lum;   /* leur ombre sur la lave */
     return `<g transform="translate(${x} ${y})"><g${an(nom,dur,ret,'',cl)}><g transform="scale(${m} 1)">${lum}${pas}${corps}</g></g></g>`;
   };
@@ -356,6 +356,8 @@ function decorMontee(){
   const dessinCiel=()=>{
     const rnd=tirage(431);
     let c='';
+    /* sur grand écran, le haut du ciel se fond dans la page au lieu de s'arrêter net */
+    plusDefs+='<linearGradient id="mt-ciel-haut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241b4d"/><stop offset="1" stop-color="#241b4d" stop-opacity="0"/></linearGradient>';
     /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
     const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:'',etoiles:[]}:CIEL_AUSTRAL;
@@ -368,7 +370,7 @@ function decorMontee(){
     c+=figure(TRIANGLE,[[0,1],[1,2],[2,0]],'LE TRIANGLE AUSTRAL',2,24);
     /* à la place des quatre étoiles voisines du Centaure, rien (Gwenael, 18/12 : pas de croix, même au ciel) */
     c+=figure(CENTAURE,[[0,2],[1,2],[2,3],[3,6],[6,4],[6,5],[6,7],[2,8],[8,9]],'LE CENTAURE',52,-34);
-    c+=figure(CARENE,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],'LA CARÈNE',0,0);
+    c+=figure(CARENE,[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],'LA CARÈNE',10,-17);
     c+=figure(GRUE,[[0,1],[1,2],[2,3],[3,4],[1,5]],'LA GRUE',0,-34);
     c+=figure(ORION,[[0,2],[0,6],[2,4],[4,5],[5,6],[4,1],[6,3],[1,3],[7,0],[7,2],[8,9],[8,10],[10,11],[10,12]],'ORION',20,-60);
     c+=figure(SAGITTAIRE,[[1,0],[0,4],[4,5],[5,1],[1,2],[2,5],[5,3],[3,6],[6,4],[7,1],[7,0]],'LE SAGITTAIRE',0,36);
@@ -390,7 +392,7 @@ function decorMontee(){
     const T=600;
     c+=scintille()+NOMS.map(([x,y,t])=>`<g transform="translate(${n(x)} ${n(y)})"><g${an('mt-tourne',T,0,';animation-direction:reverse;animation-timing-function:linear')}><text text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text></g></g>`).join('');
     let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`+
-      `<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden"><g transform="translate(${AP})"><g class="voute-large"><g${an('mt-voute',T,0)}>${c}</g></g></g></svg>`;
+      `<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden"><g transform="translate(${AP})"><g class="voute-large"><g${an('mt-voute',T,0)}>${c}</g></g></g></svg><rect class="grand-ecran" x="${X0}" y="${-CIEL-1}" width="${W}" height="26" fill="url(#mt-ciel-haut)"/>`;
     /* une étoile filante passe de temps en temps */
     FIL=`<g${an('mt-filante',13,4)}><path d="M236 -128l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="-128" r="1.7" fill="#fff"/></g>`;
     FIL+=`<g${an('mt-filante',19,11,'',aile(-500,-440))}><path d="M-500 -96l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="-500" cy="-96" r="1.7" fill="#fff"/></g>`;
@@ -491,7 +493,7 @@ function decorMontee(){
     /* un îlet minuscule, tout seul sur son piton (704) */
     hauts+=replat(704,240,44,19)+`<g transform="translate(694 230) scale(.72)">${caseTole(0,0,...COUL[3])}</g>`+bananier(688,240,.66)+filaoH(722,239,.6);
     /* les champs en terrasses et les cabris (-334) */
-    hauts+=replat(-334,256,98,27)+`<path d="M-352 255H-296M-356 259.400H-300" stroke="#9a7a4c" stroke-width="1.600"/>`+mais(-350,-318,255)+mais(-352,-324,259.600)+cabri(-306,257)+cabri(-298,259,-1,'#5a4636')+cabri(-292,256.400,1,'#cdb79a')+`<g transform="translate(-378 246) scale(.72)">${caseTole(0,0,...COUL[1])}</g>`;
+    hauts+=replat(-334,256,98,27)+`<path d="M-351 255H-317M-353 258.800H-323" stroke="#9a7a4c" stroke-width="1.600"/>`+mais(-350,-318,255)+mais(-352,-324,259)+cabri(-306,257)+cabri(-298,259,-1,'#5a4636')+cabri(-292,256.400,1,'#cdb79a')+`<g transform="translate(-378 246) scale(.72)">${caseTole(0,0,...COUL[1])}</g>`;
     /* un hameau sous les filaos (-530) et le plateau de la citerne (1010) */
     hauts+=replat(-530,246,70,33)+filaoH(-556,244,.9)+filaoH(-548,243,.7)+filaoH(-503,244,.8)+`<g transform="translate(-540 236) scale(.7)">${caseTole(0,0,...COUL[2])}</g>`+
       replat(1010,252,84,41)+`<path d="M976 252v-6h10v6Z" fill="#8fa0ae" stroke="${N}" stroke-width=".6"/><ellipse cx="981" cy="246" rx="5" ry="1.300" fill="#c9d6de" stroke="${N}" stroke-width=".5"/>`+gite(996,252,'#a8d5d8','#b5573a',.6)+bananier(1026,252,.7)+bananier(1034,253,.56)+bananier(1042,252,.66);
@@ -504,7 +506,7 @@ function decorMontee(){
     s+=pres(858,294,44)+`<ellipse cx="846" cy="294" rx="19" ry="3.600" fill="#cfc6b4" stroke="#fff" stroke-width=".9"/><path d="M841 292.400v3.200M851 292.400v3.200M841 294h10" stroke="#e0324b" stroke-width="1.200"/><path d="M872 293h6v-5h-6ZM879 294h7v-6h-7ZM874 288h5v-4h-5Z" fill="#d9b27a" stroke="${N}" stroke-width=".6"/>`+caseTole(888,281,...COUL[4],.8);
     s+=panneau(100,281.500,['‹ ROCHE PLATE','MARLA ›'],.9)+panneau(85,274.500,['GÎTE'],.8);
     /* à trouver : le facteur de Mafate, qui fait sa tournée à pied, la sacoche jaune en travers */
-    s+=`<path d="M88 281Q104 291 122 288.600T152 287" fill="none" stroke="#c9a877" stroke-width="1.800" stroke-linecap="round" opacity=".6"/><g transform="translate(115 288.800) scale(.62)"><path d="M-1-5L-3 0M1-5L3-.4" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="#2f5fa8" stroke="${N}" stroke-width=".5"/><path d="M-2.400-12L3-6.400" stroke="#ffd23a" stroke-width=".9"/><rect x="1.600" y="-8" width="5" height="4.200" rx=".8" fill="#ffd23a" stroke="${N}" stroke-width=".5"/>${ecrit(4.100,-5.400,'LA POSTE',.95,'#1c3f94')}<circle cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0H4.400" fill="#2f5fa8" stroke="#2f5fa8" stroke-width=".5"/></g>`;
+    s+=`<path d="M88 281Q104 291 122 288.600T143 287.500" fill="none" stroke="#c9a877" stroke-width="1.800" stroke-linecap="round" opacity=".6"/><g transform="translate(115 288.800) scale(.62)"><path d="M-1-5L-3 0M1-5L3-.4" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="#2f5fa8" stroke="${N}" stroke-width=".5"/><path d="M-2.400-12L3-6.400" stroke="#ffd23a" stroke-width=".9"/><rect x="1.600" y="-8" width="5" height="4.200" rx=".8" fill="#ffd23a" stroke="${N}" stroke-width=".5"/>${ecrit(4.100,-5.400,'LA POSTE',.95,'#1c3f94')}<circle cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0H4.400" fill="#2f5fa8" stroke="#2f5fa8" stroke-width=".5"/></g>`;
     /* rare et drôle : la poule s'est sauvée, il lui court après, elle l'embrouille */
     s+=evt('poule',24,`<g${an('mt-poule',24,0)} opacity="0"><g${an('mt-poule-r',24,0)}><g${an('mt-trotte',.5,0)}><path d="M-.6 0V-1.400M.8 0V-1.400" stroke="#e0a021" stroke-width=".5"/><path d="M-3.600-4.800Q-2.600-2.600 0-3.200Q1.600-3.600 2-5.600L3.200-5L2.600-2.400Q1-.8-1-1.200Q-3.200-1.600-3.600-4.800Z" fill="#c8643a" stroke="${N}" stroke-width=".35"/><path d="M1.900-5.800q.2-1.200 1-.6q.6-.6.6.6Z" fill="#e0324b"/><path d="M3.200-5.200l1 .4-1 .3Z" fill="#ffc94d"/></g></g></g>`+
       `<g${an('mt-fermier',24,0)} opacity="0"><g${an('mt-fermier-r',24,0)}><g transform="scale(.52)">${jambes('#2f2a3a',1.7,1,0,'',['fermier',24])}<path d="M-2.600-12.600L3.400-12.200L2-4.600H-2.200Z" fill="#ffd23a" stroke="${N}" stroke-width=".5"/><path d="M2-11.400L7-9.400M1-11L6.600-7.400" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/><circle cx="1" cy="-15" r="2.400" fill="#8a5a3a"/><path d="M-3.600-15.800h8.800l-1.900-1q-2.500-3.200-5 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/></g></g></g>`,' cache');
@@ -613,7 +615,7 @@ function decorMontee(){
     const puits=(g,x,l)=>{const y0=ys(x);let k=0;g.haut.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(g.haut[k][0]-x))k=i;});
       const yt=g.haut[k][1]+3, yb=g.bas[k][1], h=yt-y0;
       return `<path d="M${n(x-l)} ${n(y0-1)}L${n(x-l*1.25)} ${n(y0+h*.4)}L${n(x-l*.95)} ${n(y0+h*.7)}L${n(x-l*1.5)} ${n(yt)}H${n(x+l*1.6)}L${n(x+l*1.05)} ${n(y0+h*.66)}L${n(x+l*1.3)} ${n(y0+h*.3)}L${n(x+l)} ${n(y0-1)}Z" fill="#1b0f12" stroke="#7b5048" stroke-width="3" stroke-linejoin="round"/>`+
-        ((A+=`<path d="M${n(x-l+2)} ${n(y0)}L${n(x-l*2.3)} ${n(yb)}H${n(x+l*2.4)}L${n(x+l-2)} ${n(y0)}Z" fill="url(#mt-puits)" opacity=".3"${an('mt-halo',5,n(rnd()*3),'',aile(x-l*2.3,x+l*2.4))}/>`),'')+
+        ((A+=`<path d="M${n(x-l+2)} ${n(y0)}L${n(x-l*.9)} ${n(y0+(yb-y0)*.55)}L${n(x-l*1.500)} ${n(yb)}H${n(x+l*1.600)}L${n(x+l*.9)} ${n(y0+(yb-y0)*.55)}L${n(x+l-2)} ${n(y0)}Z" fill="url(#mt-puits)" opacity=".3"${an('mt-halo',5,n(rnd()*3),'',aile(x-l*2.3,x+l*2.4))}/>`),'')+
         `<path d="M${n(x-l*.5)} ${n(y0+2)}q-2 12 1 ${n(h*.8)}M${n(x+l*.3)} ${n(y0+2)}q3 14-1 ${n(h)}M${n(x)} ${n(y0+2)}q1 8 0 ${n(h*.6)}" fill="none" stroke="#6b5a48" stroke-width="1" stroke-linecap="round"/>`+
         `<path d="M${n(x-l-3)} ${n(y0-2)}q-4-6-8-4M${n(x-l-3)} ${n(y0-2)}q0-8-3-10M${n(x+l+3)} ${n(y0-2)}q4-6 8-4M${n(x+l+3)} ${n(y0-2)}q1-8 4-9M${n(x-l+3)} ${n(y0+1)}q2 6 5 7M${n(x+l-3)} ${n(y0+1)}q-2 7-6 8" fill="none" stroke="#62ad55" stroke-width="1.3" stroke-linecap="round"/>`+
         eboulis(x,n(yb-1),1.15);};
@@ -766,7 +768,7 @@ function decorMontee(){
       `<g id="mt-v7">${[[-5,'#e0a021'],[0,'#b8392a'],[5,'#6f8f3a']].map(([d,c])=>`<path d="M${d-2.4}-2.4Q${d}-7.4 ${d+2.4}-2.4Z" fill="${c}"/><path d="M${d-2.8}-2.6h5.6l-.8 2.6h-4Z" fill="#c9a877" stroke="#7a5a34" stroke-width=".4"/><path class="dt" d="M${n(d-2.500)}-1.800h5M${n(d-2.300)}-.9h4.600" stroke="#9a783c" stroke-width=".22"/><path d="M${n(d-.8)}-4h.01M${n(d+.6)}-3.400h.01M${n(d+.1)}-4.400h.01M${n(d-1.300)}-3h.01M${n(d+1.300)}-3h.01" class="dt" stroke="#fff" stroke-width=".28" stroke-linecap="round" opacity=".55"/>`).join('')}<g class="dt" transform="translate(0 4.300)"><path d="M-7.500 0h15v1.700h-15Z" fill="#fff6df" stroke="#8a6a3a" stroke-width=".2"/><text y="1.180" font-size=".95" font-weight="700" fill="#3a1d12" text-anchor="middle"><tspan x="-5">curcuma</tspan><tspan x="0">piment</tspan><tspan x="5">massalé</tspan></text></g></g>`+
       `<g id="mt-v8"><path d="M-6-14H-1V-1H-6Z" fill="#ff7ab0"/><path d="M-5-11q2-2 3 0M-5-6q2-2 3 0" stroke="#fff" stroke-width="1" fill="none"/><path d="M0-14H5V-2H0Z" fill="#2fb3b0"/><path d="M1-10h3M1-6h3" stroke="#ffd23a" stroke-width="1.2"/><path d="M-7-14H6" stroke="#5a4230" stroke-width=".8"/><g class="dt"><path d="M-5.700-1V-.3M-4.900-1V-.3M-4.100-1V-.3M-3.300-1V-.3M-2.500-1V-.3M-1.700-1V-.3" stroke="#ff7ab0" stroke-width=".3"/><path d="M.5-2V-1.300M1.300-2V-1.300M2.100-2V-1.300M2.900-2V-1.300M3.700-2V-1.300M4.500-2V-1.300" stroke="#2fb3b0" stroke-width=".3"/><path d="M-5.700-2h4.400M-5.700-13h4.400M.3-3h4.400M.3-13h4.400" stroke="#fff" stroke-width=".25" opacity=".7"/><g fill="none" stroke="#fff" opacity=".8">${FLEUR(-3.500,-8.300,.9)}${FLEUR(-3.500,-3.600,.9)}${FLEUR(2.500,-8,.9)}${FLEUR(2.500,-4.200,.9)}</g><path d="M-5.300-14.300v.9M-1.700-14.300v.9M.7-14.300v.9M4.300-14.300v.9" stroke="#c9a060" stroke-width=".5"/></g></g>`;
     /* (samoussas 6, épices 7, paréos pendus 8 ; ananas 0, mangues 1, letchis 2, chapeau 3, sac en vacoa 4, confitures 5) */
-    const VENTE=[[0,1,2],[2,0,1],[3,4,3],[1,2,0],[5,7,5],[6,7,6],[8,3,8]];
+    const VENTE=[[0,1,2],[2,0,1],[3,4,3],[1,2,0],[5,'miel','gateaux'],[6,7,'bouchons'],[8,3,4]];
     /* À GAUCHE ET À DROITE DU TÉLÉPHONE, CHAQUE ÉTAL EST UNIQUE (Gwenael, 24/12/2026 : « réfléchir à des fruits de La Réunion, des
        trucs de La Réunion, pour être original ; il faut pas qu'il y ait des choses de Matrix ») : produits de l'île, fruits de l'été
        austral. Un dessin par produit, jamais deux étals avec le même assortiment, ni deux toits voisins pareils. */
@@ -794,12 +796,15 @@ function decorMontee(){
       cafe:`<path d="M-6 0L-6.600-6.600Q-4-8-1.400-6.600L-2 0Z" fill="#c9a877" stroke="#7a5a34" stroke-width=".4"/><path d="M1.400 0L.8-6.600Q3.400-8 6-6.600L5.400 0Z" fill="#c9a877" stroke="#7a5a34" stroke-width=".4"/><path d="M-6-6.600Q-4-8.400-2-6.600ZM1.400-6.600Q3.400-8.400 5.400-6.600Z" fill="#4a2a1a"/>${etiq('CAFÉ BOURBON','pointu',4.700)}`,
     };
     for(const k in PLUS)plusDefs+=`<g id="mt-w-${k}">${PLUS[k]}</g>`;
-    /* les assortiments, dans l'ordre où on les rencontre ; un nombre = un produit déjà dessiné plus haut */
-    const COTES=[['pitayas',2,'bananes'],['vanille','cafe','huiles'],['pasteques',1,'papayes'],[4,'kayambs',3],['anthuriums','bananes','avocats'],['bouchons',6,'piments'],['miel',5,'vanille'],['grenadelles','combavas','pitayas'],['gateaux','cocos','miel'],['bredes','piments','avocats'],
-      ['cocos',0,'pasteques'],[7,'combavas','cafe'],[8,4,'anthuriums'],['papayes','grenadelles',2],['kayambs','huiles',8],['bananes','bredes',1],['cafe','gateaux',5],['avocats','pitayas',0],[3,'vanille','anthuriums'],['piments',7,'bredes'],['papayes','cocos','bananes'],['combavas',2,'grenadelles'],['huiles','miel','gateaux'],[1,'pasteques','avocats'],['anthuriums',3,'cocos'],['cafe','vanille',7]];
+    /* Sur grand écran, chaque étal prend les trois produits vendus le plus loin de lui : jamais deux étals pareils, et le même
+       fruit ne revient qu'à l'autre bout du marché. Sur téléphone, sept étals choisis un à un. */
+    const PRODUITS=['pitayas','vanille','pasteques',4,'anthuriums',7,'miel','combavas','cocos','bananes',5,'cafe','piments',8,'papayes','kayambs','huiles','grenadelles',0,'gateaux','avocats',3,'bredes','bouchons',1,6,2];
+    const ICI=[1,2,0,5,'miel','gateaux',6,7,'bouchons',8,3,4,'vanille','cafe','huiles','pitayas','papayes','bananes'],vendus=PRODUITS.map(p=>ICI.includes(p)?[165]:[]);
+    const choisir=x=>{const L=PRODUITS.map((p,i)=>[p,i,Math.min(900,...vendus[i].map(v=>Math.abs(v-x)))]).sort((a,b)=>b[2]-a[2]||a[1]-b[1]).slice(0,3);L.forEach(l=>vendus[l[1]].push(+x));
+      const H=['cocos','pasteques','anthuriums',2,'papayes'];return L.map(l=>l[0]).sort((a,b)=>H.includes(b)-H.includes(a));};
     let cote=0;const poses=[],pres=(t,x)=>Math.min(1200,...poses.filter(p=>p[1]===t).map(p=>Math.abs(p[0]-x)));   /* le toit le plus loin de son semblable */
     /* un barnum : toit en pointe, BLANC le plus souvent, lambrequin festonné, pieds sombres */
-    const TOITS=['#ffffff','#2f7fd0','#ff8a2a','#e0324b','#ec5f9e','#ffd23a','#39a85a','#2fb3b0','#7a4ab8'],RAYES=[['#ffffff','#e0324b'],['#ffd23a','#2f7fd0'],['#ffffff','#39a85a'],['#ff8a2a','#ffffff']], NAPPES=['#f0e3cd','#c9423e','#2f7fd0','#39a85a'];
+    const TOITS=['#ffffff','#2f7fd0','#ff8a2a','#e0324b','#ec5f9e','#ffd23a','#39a85a','#2fb3b0','#7a4ab8'],RAYES=[['#ffffff','#e0324b'],['#ffd23a','#2f7fd0'],['#ffffff','#39a85a'],['#ff8a2a','#ffffff'],['#7a4ab8','#ffffff'],['#2fb3b0','#ffd23a'],['#ec5f9e','#ffffff'],['#39a85a','#ffd23a'],['#2f7fd0','#ffffff'],['#e0324b','#ffd23a']], NAPPES=['#f0e3cd','#c9423e','#2f7fd0','#39a85a'];
     TOITS.forEach((c,i)=>{plusDefs+=`<g id="mt-toit${i}"><path d="M2 0V34M58 0V34" stroke="#4d525c" stroke-width="1.8"/><path d="M-4 0L30-14L64 0Z" fill="${c}" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M30-14L64 0H30Z" fill="${i?'#00000033':'#d9dbe0'}"/><g class="dt"><path d="M30-14L13 0M30-14L47 0" stroke="#2b1a1a" stroke-width=".25" opacity=".4"/></g>`+
       `<path d="M-4 0h68v3.4${'q-3.4 3-6.8 0'.repeat(10)}Z" fill="${c}" stroke="#3a1d12" stroke-width="1" stroke-linejoin="round"/><g class="dt"><path d="M-3 2.600H63" stroke="#fff" stroke-width=".25" stroke-dasharray=".9 .7" opacity=".75"/></g></g>`;});
     RAYES.forEach(([a,b],i)=>{plusDefs+=`<g id="mt-toit${9+i}"><path d="M2 0V34M58 0V34" stroke="#4d525c" stroke-width="1.8"/><path d="M-4 0L30-14L64 0Z" fill="${a}" stroke="#3a1d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M30-14L6 0H16ZM30-14L25 0H35ZM30-14L44 0H54Z" fill="${b}"/><path d="M30-14L64 0H30Z" fill="#00000022"/><path d="M-4 0h68v3.4${'q-3.4 3-6.8 0'.repeat(10)}Z" fill="${b}" stroke="#3a1d12" stroke-width="1" stroke-linejoin="round"/></g>`;});
@@ -808,7 +813,7 @@ function decorMontee(){
     const vendeur=k=>{const x=[21,39,30][k%3],c=['#ffd23a','#ffffff','#5ab4e0','#ff8a5c','#8fd08a'][k%5],p=['#8a5a3a','#5e3a24','#c98d5e','#e0aa7a'][k%4];
       return `<path d="M${x-3.4} 21Q${x-3.6} 10.4 ${x} 10.2Q${x+3.6} 10.4 ${x+3.4} 21Z" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><path d="M${x-2.7} 13L${x-5} 16.500L${x-4.200} 19M${x+2.7} 13L${x+5} 16.500L${x+4.200} 19" fill="none" stroke="${p}" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M${x-1.300} 10.500L${x-2.200} 14V20.500M${x+1.300} 10.500L${x+2.200} 14V20.500M${x-2.200} 14h4.400M${x-1} 16h2v1.600h-2Z" fill="none" stroke="#2b1a1a" stroke-width=".25" stroke-linejoin="round" opacity=".7" class="dt"/><circle cx="${x}" cy="7.6" r="2.5" fill="${p}"/>`+(k%2?`<path d="M${x-4.4} 7h8.8l-1.9-1q-2.5-3.2-5 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/>`:`<path d="M${x-2.5} 7.4a2.5 2.5 0 0 1 5 0Z" fill="#2a1a16"/>`);};
     const barnum=(x,y,k,e=1)=>{
-      const c=x<-70||x>400?cote++:-1,L=c<0?VENTE[k%VENTE.length]:COTES[c%COTES.length],t=c<0?[3,1,0,2,4,5,1,3,6,2][k%10]:[9,7,2,6,11,8,5,10,3,0,12,4,1].map((_,i,l)=>l[(i+c*5)%13]).sort((a,b)=>pres(b,x)-pres(a,x))[0],v=c<0?k:c*7+3;
+      const c=x<-70||x>400?cote++:-1,L=c<0?(y>690?{6:['vanille','cafe','huiles'],7:['pitayas','papayes','bananes']}[k]:0)||VENTE[k%VENTE.length]:choisir(x+30*e),t=c<0?[3,1,0,2,4,5,1,3,6,2][k%10]:[9,7,2,6,11,13,8,16,5,10,3,14,0,17,12,4,18,1,15].map((_,i,l)=>l[(i+c*5)%19]).sort((a,b)=>pres(b,x)-pres(a,x))[0],v=c<0?k:[4,1,7,10,13,16,19][c%7]*1+(c>>1)*3;
       poses.push([+x,t]);
       return `<g transform="translate(${x} ${y})${e===1?'':` scale(${e})`}"><use href="#mt-toit${t}"/>${vendeur(v)}<use href="#mt-table${v%4}"/>`+
       L.map((v,i)=>`<use href="#mt-${typeof v==='number'?'v':'w-'}${v}" x="${12+i*18}" y="19"/>`).join('')+'</g>';};
@@ -846,7 +851,7 @@ function decorMontee(){
       /* (Gwenael, 23/12) le crêpier : de temps en temps, il fait sauter une crêpe */
       `<path d="M14 21Q14 15.6 17.4 15.4Q20.8 15.6 20.8 21Z" fill="#fff" stroke="#3a1d12" stroke-width=".4"/>${crane(17.400,14,.86)}<path d="M20 17.4L25 18.8M14.900 17.400L12.800 19.600" stroke="${PEAU_G}" stroke-width="1.2" stroke-linecap="round"/><path d="M24.6 19.6h9.4" stroke="#8b8f96" stroke-width="1.6" stroke-linecap="round"/><g class="anim mt-scene" style="animation-name:mt-crepe"><ellipse cx="29.6" cy="18.2" rx="4" ry=".9" fill="#f0c26a" stroke="#a8702a" stroke-width=".4"/></g>`+
       `<path d="M6 8.4h38v4H6Z" fill="#ffd23a"/><text x="25" y="11.8" text-anchor="middle" font-size="3.6" font-weight="900" letter-spacing=".9" fill="#a3262a">CRÊPES</text>`+
-      `<path d="M3 4L0-4H50L47 4Z" fill="#e0324b" stroke="#3a1d12" stroke-width="1"/><path d="M10-4L12 4M22-4L23 4M34-4L34 4M45-4L44 4" stroke="#fff" stroke-width="3"/>`+
+      `<path d="M0 4L4-4H46L50 4Z" fill="#e0324b"/><path d="M10-4h4.600L12.800 4H7.200ZM19-4h4.300L22.800 4H18ZM27.700-4H32L33 4H28.200ZM36.400-4H41L43.800 4H38.200Z" fill="#fff"/><path d="M0 4L4-4H46L50 4Z" fill="none" stroke="#3a1d12" stroke-width="1" stroke-linejoin="round"/>`+
       `<rect x="4" y="20" width="42" height="3" fill="#cfae6c"/><circle cx="14" cy="29" r="4" fill="#211a1a"/><circle cx="14" cy="29" r="1.6" fill="#bbb"/><circle cx="58" cy="29" r="4" fill="#211a1a"/><circle cx="58" cy="29" r="1.6" fill="#bbb"/><g class="dt"><g class="dt">${[14,58].map(x=>`<path d="M${x-.8} 28.200h.01M${x+.8} 28.200h.01M${x-.8} 29.800h.01M${x+.8} 29.800h.01M${x} 29h.01" stroke="#55585e" stroke-width=".45" stroke-linecap="round"/><circle cx="${x}" cy="29" r="3.200" fill="none" stroke="#4a4444" stroke-width=".3"/>`).join('')}</g></g></g>`;
     for(let x=-716,k=0;x<1120;x+=136,k++){
       const y=n((k%2?706:698)+(q()-.5)*8),dx=n(x+(q()-.5)*24);
@@ -868,19 +873,19 @@ function decorMontee(){
     gens+=foule.sort((a,b)=>a[0]-b[0]).map(f=>f[1]).join('');          /* le plus proche passe devant */
     const maloya=(x,y,cl='')=>`<g transform="translate(${x} ${y})"><path d="M-7-.6Q-8.6-4-7-7.4H5Q6.6-4 5-.6Z" fill="#a8632e" stroke="#3a1d12" stroke-width=".8" stroke-linejoin="round"/><path d="M-6.6-6.6Q-8-4-6.6-1.4" fill="none" stroke="#f0e3cd" stroke-width="1.6"/>`+
       `<path d="M-2.6-7.4V-14.6Q0-16 2.6-14.6V-7.4Z" fill="#ffffff" stroke="#3a1d12" stroke-width=".5"/><path d="M-1.6-7.2L-3.6-.4M1.8-7.2L3.4-.4" stroke="#c9423e" stroke-width="2" stroke-linecap="round"/><path d="M-2-13L-5.4-8M2-13L-3-7.6" stroke="#5e3a24" stroke-width="1.3" stroke-linecap="round"/><circle cy="-17.4" r="2.4" fill="#5e3a24"/><g class="dt"><path d="M-4.600-7V-1M-2.600-7.200V-.8M4.800-7Q6-4 4.800-1" fill="none" stroke="#7a4218" stroke-width=".3"/><path d="M-6.300-6.200h.01M-6.900-4.800h.01M-7-3.300h.01M-6.400-1.900h.01" stroke="#6a4a22" stroke-width=".5" stroke-linecap="round"/><path d="M-1-14.900L0-13.400L1-14.900M0-13.400V-8" fill="none" stroke="#8a7a6a" stroke-width=".22"/><path d="M-4.300 .3h1.500M2.700 .3h1.500" stroke="#5e3a24" stroke-width=".9" stroke-linecap="round"/></g><path d="M-3.8-18.2h7.6l-1.6-.8q-2.2-2.8-4.4 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/>`+
-      `<g transform="translate(17 0)"><path d="M-1.6 0V-5M1.6 0V-5" stroke="#f0e3cd" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.8-13H1.8L3.8-3.6H-3.8Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/><path d="M-3.6-4.6H3.6" stroke="#ffd23a" stroke-width="1"/><circle cy="-15.4" r="2.4" fill="#8a5a3a"/><path d="M-2.4-15.6a2.4 2.4 0 0 1 4.8 0Z" fill="#2a1a16"/>`+
+      `<g transform="translate(17 0)"><path d="M-1.6 0V-5M1.6 0V-5" stroke="#f0e3cd" stroke-width="1.8" stroke-linecap="round"/><path d="M-1.8-13H1.8L3.8-3.6H-3.8Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".5" stroke-linejoin="round"/><path d="M-3.6-4.6H3.6" stroke="#ffd23a" stroke-width="1"/><path d="M-2.800 .5a1 .8 0 0 1 2 0ZM.8 .5a1 .8 0 0 1 2 0Z" fill="#8a5a3a"/><circle cy="-15.4" r="2.4" fill="#8a5a3a"/><path d="M-2.4-15.6a2.4 2.4 0 0 1 4.8 0Z" fill="#2a1a16"/>`+
       `<g${an('mt-kayamb',3.2,0,'',cl)}><path d="M-1.600-12.400L-4.800-11.600L-5.400-9.400M1.600-12.400L4.800-11.600L5.400-9.400" fill="none" stroke="#8a5a3a" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><rect x="-5.6" y="-11.4" width="11.2" height="4.4" rx=".6" fill="#e2c078" stroke="#6a4a22" stroke-width=".7"/><path d="M-3.6-11V-7.4M-1.2-11V-7.4M1.2-11V-7.4M3.6-11V-7.4" stroke="#a8803e" stroke-width=".7"/><g class="dt"><path d="M-4.800-11V-7.400M-2.400-11V-7.400M0-11V-7.400M2.400-11V-7.400M4.800-11V-7.400" stroke="#b89048" stroke-width=".25"/><path d="M-5.200-10.300H5.200M-5.200-8.100H5.200" stroke="#6a4a22" stroke-width=".25"/></g><path d="M-5.4-9.4h.1M5.4-9.4h.1" stroke="#8a5a3a" stroke-width="2" stroke-linecap="round"/></g></g></g>`;
     gens+=maloya(158,746);                       /* un seul groupe de maloya : à gauche une tresseuse de vacoa, à droite un accordéoniste */
-    gens+=`<g transform="translate(-140 747)" stroke-linejoin="round"><path d="M-20 1.500L-16-1.500H22L18 1.500Z" fill="#b8423a" stroke="#3a1d12" stroke-width=".5"/><path d="M-17 .8H17" stroke="#ffd23a" stroke-width=".6" stroke-dasharray="2 1.400"/><use href="#mt-v4" x="13" y=".4"/><use href="#mt-v3" x="-12" y=".4"/><path d="M-3.400 0V-3.600H3V0" fill="none" stroke="#7a4a2a" stroke-width="1.300"/><path d="M0-4L5-3.600L5.600 0" fill="none" stroke="#2fb3b0" stroke-width="3" stroke-linecap="round"/><path d="M-2.600-3.600Q-3-10.800 0-11Q3-10.800 2.600-3.600Z" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><circle cy="-13.400" r="2.400" fill="#8a5a3a"/><path d="M-4.600-14h9.200l-2-1q-2.600-3.200-5.200 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/><path d="M3.600-6.400h5l-.7 3.200h-3.600Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/><path d="M4-6.400L2.800-9.600M6-6.400L6.400-10M8-6.400L9.800-9" stroke="#cfae6c" stroke-width=".5" stroke-linecap="round"/><g${an('mt-tresse',3.600,0,'',' aile')}><path d="M2-9.400L5.400-7.200" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/></g><path d="M-2-9.200L1-6.600L4-6" fill="none" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/></g>`;
-    gens+=`<g transform="translate(500 747)" stroke-linecap="round" stroke-linejoin="round"><path d="M-1.600-5V0M1.600-5V0" stroke="#2f2a3a" stroke-width="1.800"/><rect x="-2.900" y="-12.800" width="5.800" height="8.400" rx="1.800" fill="#ff8a2a" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15.200" r="2.400" fill="#c98d5e"/><path d="M-4.200-15.800h8.400l-1.800-.9q-2.400-3-4.800 0Z" fill="#fff" stroke="#8a6a3a" stroke-width=".4"/><path d="M-3.400-11.200h2.200v5h-2.200Z" fill="#c2262e" stroke="#3a1d12" stroke-width=".5"/><g transform="translate(-1.200 -8.700)"><g${an('mt-soufflet',2.800,0,'',' aile')}><path d="M0-2.400L1.200-2L2.400-2.400L3.600-2L4.800-2.400V2.400L3.600 2L2.400 2.400L1.200 2L0 2.400Z" fill="#f4ead2" stroke="#3a1d12" stroke-width=".4"/><path d="M4.800-2.500H7V2.500H4.800Z" fill="#c2262e" stroke="#3a1d12" stroke-width=".5"/></g></g><path d="M-2.400-11.400L-4-8.600M2.500-11.400L4.600-9" stroke="#c98d5e" stroke-width="1.200"/><path d="M9 .4Q12-2.400 15 .4Q12 1.600 9 .4Z" fill="#2f2a3a"/><path d="M10.800-.6h.01M12.800-.4h.01" stroke="#ffd23a" stroke-width=".8"/></g>`;
+    gens+=`<g transform="translate(-140 747)" stroke-linejoin="round"><path d="M-20 1.500L-16-1.500H22L18 1.500Z" fill="#b8423a" stroke="#3a1d12" stroke-width=".5"/><path d="M-17 .8H17" stroke="#ffd23a" stroke-width=".6" stroke-dasharray="2 1.400"/><path d="M9.400 .4l-1-7h9.200l-1 7Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/><path d="M8.800-4.200h8.400" stroke="#e0324b" stroke-width="1"/><path d="M10.600-6.600q2.400-4 4.800 0" fill="none" stroke="#8a6a3a" stroke-width=".7"/><path d="M-17 .2Q-12-1.800-7 .2Q-12 1.800-17 .2ZM-14.400-.6Q-14-3.600-12-3.600T-9.600-.6Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".5"/><path class="dt" d="M10-1.800h6.200M9.700-3h6.800M11 .2l-.6-6.600M13 .2v-6.800M15 .2l.6-6.600" stroke="#9a783c" stroke-width=".25"/><path d="M-3.400 0V-3.600H3V0" fill="none" stroke="#7a4a2a" stroke-width="1.300"/><path d="M0-4L5-3.600L5.600 0" fill="none" stroke="#2fb3b0" stroke-width="3" stroke-linecap="round"/><path d="M-2.600-3.600Q-3-10.800 0-11Q3-10.800 2.600-3.600Z" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><circle cy="-13.400" r="2.400" fill="#8a5a3a"/><path d="M-4.600-14h9.200l-2-1q-2.600-3.200-5.200 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/><path d="M3.600-6.400h5l-.7 3.200h-3.600Z" fill="#cfae6c" stroke="#8a6a3a" stroke-width=".5"/><path d="M4-6.400L2.800-9.600M6-6.400L6.400-10M8-6.400L9.800-9" stroke="#cfae6c" stroke-width=".5" stroke-linecap="round"/><g${an('mt-tresse',3.600,0,'',' aile')}><path d="M2-9.400L5.400-7.200" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/></g><path d="M-2-9.200L1-6.600L4-6" fill="none" stroke="#8a5a3a" stroke-width="1.200" stroke-linecap="round"/></g>`;
+    gens+=`<g transform="translate(500 747)" stroke-linecap="round" stroke-linejoin="round"><path d="M-1.600-5V0M1.600-5V0" stroke="#2f2a3a" stroke-width="1.800"/><rect x="-2.900" y="-12.800" width="5.800" height="8.400" rx="1.800" fill="#ff8a2a" stroke="#3a1d12" stroke-width=".5"/><circle cy="-15.200" r="2.400" fill="#c98d5e"/><path d="M-4.200-15.800h8.400l-1.800-.9q-2.400-3-4.800 0Z" fill="#fff" stroke="#8a6a3a" stroke-width=".4"/><path d="M-3.400-11.200h2.200v5h-2.200Z" fill="#c2262e" stroke="#3a1d12" stroke-width=".5"/><g transform="translate(-1.200 -8.700)"><g${an('mt-soufflet',2.800,0,'',' aile')}><path d="M0-2.400L1.200-2L2.400-2.400L3.600-2L4.800-2.400V2.400L3.600 2L2.400 2.400L1.200 2L0 2.400Z" fill="#f4ead2" stroke="#3a1d12" stroke-width=".4"/><path d="M4.800-2.500H7V2.500H4.800Z" fill="#c2262e" stroke="#3a1d12" stroke-width=".5"/></g></g><path d="M-2.400-11.400L-4-8.600M2.500-11.400L4.600-9" stroke="#c98d5e" stroke-width="1.200"/><path d="M7.600 0Q12-1.800 16.400 0Q12 1.800 7.600 0Z" fill="#e6c886" stroke="#8a6a3a" stroke-width=".4"/><ellipse cx="12" cy="-.2" rx="2.200" ry=".8" fill="#6a4a22"/><path d="M11.400-.3h.01M12.600-.1h.01" stroke="#ffd23a" stroke-width=".7"/></g>`;
     /* LE PETIT FILM DU MARCHÉ (Gwenael, 23/12/2026 : « des vraies animations qui durent 2 minutes, puis ça
        revient au début… des gens qui viennent danser, des crêpes, des vendeurs de glace »). Les scènes se
        suivent sans se chevaucher : le glacier et son triporteur (0-58 s), les danseurs de maloya (52-99 s),
        un kitesurf dans la baie (92-116 s) ; mouvements : soley.css, bloc « films ». */
     const sc=(nom,cl='')=>`class="anim mt-scene${cl}" style="animation-name:mt-${nom}"`;
     const roue=(x,r)=>`<circle cx="${x}" cy="${-r}" r="${r}" fill="none" stroke="#2b2230" stroke-width="1.1"/><path d="M${x-r} ${-r}h${2*r}M${x} ${-2*r}v${2*r}" stroke="#8b8f96" stroke-width=".5"/>`;
-    gens+=`<g transform="translate(0 751)"><g ${sc('glacier')} opacity="0">${roue(-13,4)}${roue(12,4)}<path d="M-13-4L-6-10L3-7" fill="none" stroke="#2f7fd0" stroke-width="1.3"/>`+
-      `<path d="M-9-11.4L-7-6L-4.4-2.6" fill="none" stroke="#3d4a63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-12-20Q-9-21.4-6.4-20L-7-11H-11.4Z" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><path d="M-7-18L-1-14.6" stroke="#8a5a3a" stroke-width="1.3" stroke-linecap="round"/><circle cx="-9" cy="-22.6" r="2.4" fill="#8a5a3a"/><path d="M-11.6-23.2h6.4l-1-1.6h-4.4Z" fill="#fff" stroke="#7a7a80" stroke-width=".4"/>`+
+    gens+=`<g transform="translate(0 751)"><g ${sc('glacier')} opacity="0">${roue(-13,4)}${roue(12,4)}<path d="M-13-4L-9-8.600L-4.400-3.400H-13M-9-8.600L3-7M-4.400-3.400L3-7" fill="none" stroke="#2f7fd0" stroke-width="1.1" stroke-linejoin="round"/><path d="M-9-8.400V-10.600" stroke="#4d525c" stroke-width=".9"/><path d="M-12.200-11.300H-6.600Q-7-9.900-9-9.900T-12.200-11.300Z" fill="#3a2a24"/><path d="M1.400-13.600L-1.400-14.900" stroke="#4d525c" stroke-width="1" stroke-linecap="round"/>`+
+      `<path d="M-9-11.4L-5.400-8L-4.8-3.400" fill="none" stroke="#3d4a63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6-2.400h3.400" stroke="#3a2a24" stroke-width="1.300" stroke-linecap="round"/><path d="M-12-20Q-9-21.4-6.4-20L-7-11H-11.4Z" fill="#fff" stroke="#3a1d12" stroke-width=".5"/><path d="M-7-18L-1-14.6" stroke="#8a5a3a" stroke-width="1.3" stroke-linecap="round"/><circle cx="-9" cy="-22.6" r="2.4" fill="#8a5a3a"/><path d="M-11.6-23.2h6.4l-1-1.6h-4.4Z" fill="#fff" stroke="#7a7a80" stroke-width=".4"/>`+
       `<path d="M10-15V-33" stroke="#4d525c" stroke-width="1.1"/><path d="M-3-31Q10-43 23-31Q19.600-29 16.500-31Q13.200-29 10-31Q6.800-29 3.500-31Q.4-29-3-31Z" fill="#ff7ab0" stroke="#3a1d12" stroke-width=".7" stroke-linejoin="round"/><path d="M3.500-31Q5-38 10-37.600Q15-38 16.500-31Q13.200-29 10-31Q6.800-29 3.500-31Z" fill="#fff"/>`+
       `<rect x="1" y="-15.600" width="20" height="11" rx="1.600" fill="#fff7ea" stroke="#3a1d12" stroke-width=".8"/><path d="M1-6.600h20" stroke="#5ab4e0" stroke-width="2"/><text x="11" y="-9.800" text-anchor="middle" font-size="3.400" font-weight="900" letter-spacing=".3" fill="#c2306a">GLACES</text><path d="M5-15.600l1.400 -1.8 1.400 1.8ZM14-15.600l1.400-1.800 1.400 1.800Z" fill="#dc9a3e"/><circle cx="6.400" cy="-18.200" r="1.500" fill="#ff8ab4"/><circle cx="15.400" cy="-18.200" r="1.500" fill="#8fd08a"/></g></g>`;
     gens+=[['#39a85a','#c98d5e'],['#ff8a2a','#5e3a24']].map(([c,p],i)=>`<g transform="translate(0 ${751-i})"><g ${sc('gamin'+i)} opacity="0"><g ${sc('gamin'+i+'r')}><g transform="scale(.7)">${jambes('#2f2a3a',1.7,1.1,i*.3,'',['gamin'+i,120])}<rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><use href="#mt-chemise${(c.charCodeAt(2)+c.charCodeAt(3))%7}"/><circle cy="-15" r="2.700" fill="${p}"/><path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><path d="M1.800-9.600L5.400-11.400M-2.500-11L-4.200-8.600L-3.800-6.200" fill="none" stroke="${p}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><g ${sc('cornet'+i)} opacity="0"><path d="M4.200-13L6-8.600L7.600-13Z" fill="#dc9a3e"/><circle cx="5.900" cy="-14.400" r="2" fill="${i?'#ff8ab4':'#fff3c8'}" stroke="#a8702a" stroke-width=".3"/></g></g></g></g></g>`).join('');
@@ -971,8 +976,8 @@ function decorMontee(){
       `<radialGradient id="mt-volute" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5d4854" stop-opacity=".95"/><stop offset=".6" stop-color="#6f5a66" stop-opacity=".7"/><stop offset="1" stop-color="#8a7480" stop-opacity="0"/></radialGradient>`+
       `<g id="mt-bloc2"><path d="M-10 0L-8-7L-2-12L7-10L11-4L10 0Z" fill="#40313a"/><path d="M-8-7L-2-12L7-10L2-6Z" fill="#786470"/><path d="M7-10L11-4L10 0H3L2-6Z" fill="#211820"/><g class="dt" stroke-linecap="round"><path d="M-6-5h.01M-3-3h.01M-5-1.500h.01M0-2h.01M5-4h.01M8-2.500h.01M-1-8h.01" stroke="#9fb34a" stroke-width=".5"/><path d="M-4-5.500h.01M-1.500-4.500h.01M-7-2h.01M4-1.500h.01M7-6h.01M2-8.500h.01" stroke="#191218" stroke-width=".6"/></g></g>`+
       `<g id="mt-bloc"><path d="M-7 0L-6-6L-1-9L5-7L8 0Z" fill="#3a2c32"/><path d="M-6-6L-1-9L5-7L1-4Z" fill="#6b5560"/><path d="M5-7L8 0H2L1-4Z" fill="#231a1e"/><g class="dt" stroke-linecap="round"><path d="M-4.500-4h.01M-2-2h.01M-5-1.200h.01M4-3h.01M6-1h.01M-1-6.500h.01" stroke="#9fb34a" stroke-width=".45"/><path d="M-3-3.200h.01M-.5-1h.01M4.500-4.800h.01M-3-5.700h.01" stroke="#191218" stroke-width=".5"/></g></g>`+
-      `<g id="mt-formica"><path d="M-30 0Q-12-22-6-26Q0-29 6-26Q14-20 32 0Z" fill="#a8432c"/><path d="M-30 0Q-12-22-6-26Q-2-28 0-28Q-8-16-12 0Z" fill="#d0643e"/><ellipse cx="0" cy="-26.4" rx="6" ry="1.7" fill="#5a2018"/><path d="M6-20q6 8 12 18M-2-22q-2 10-3 20M-14-12q2 6 1 12" fill="none" stroke="#7a2e20" stroke-width="1.1" opacity=".6"/></g>`+
-      `<g id="mt-scorie"><path d="M-30 0Q-12-22-6-26Q0-29 6-26Q14-20 32 0Z" fill="#5e332b"/><path d="M-30 0Q-12-22-6-26Q-2-28 0-28Q-8-16-12 0Z" fill="#80483a"/><ellipse cx="0" cy="-26.4" rx="6" ry="1.7" fill="#2a1518"/><path d="M6-20q6 8 12 18M-2-22q-2 10-3 20" fill="none" stroke="#3e211d" stroke-width="1" opacity=".5"/></g>`;
+      `<g id="mt-formica"><path d="M-30 0Q-12-22-6-26Q0-29 6-26Q14-20 32 0Q34 2 30 2.600Q26 5 21 3Q15 6 9 3.600Q2 6.400-5 3.400Q-12 6-18 3.200Q-25 4.600-28 2.400Q-33 2-30 0Z" fill="#a8432c"/><path d="M-30 0Q-12-22-6-26Q-2-28 0-28Q-8-16-12 0Z" fill="#d0643e"/><ellipse cx="0" cy="-26.4" rx="6" ry="1.7" fill="#5a2018"/><path d="M6-20q6 8 12 18M-2-22q-2 10-3 20M-14-12q2 6 1 12" fill="none" stroke="#7a2e20" stroke-width="1.1" opacity=".6"/></g>`+
+      `<g id="mt-scorie"><path d="M-30 0Q-12-22-6-26Q0-29 6-26Q14-20 32 0Q34 2 30 2.600Q26 5 21 3Q15 6 9 3.600Q2 6.400-5 3.400Q-12 6-18 3.200Q-25 4.600-28 2.400Q-33 2-30 0Z" fill="#5e332b"/><path d="M-30 0Q-12-22-6-26Q-2-28 0-28Q-8-16-12 0Z" fill="#80483a"/><ellipse cx="0" cy="-26.4" rx="6" ry="1.7" fill="#2a1518"/><path d="M6-20q6 8 12 18M-2-22q-2 10-3 20" fill="none" stroke="#3e211d" stroke-width="1" opacity=".5"/></g>`;
     /* --- derrière : la mer de nuages moutonne (trois rangs de plus), et sur les côtés le
        rempart de l'Enclos, la grande muraille qui entoure le volcan --- */
     const moutons=(y,pas,fill,g)=>{const q=tirage(g);let d=`M${X0} ${y}`;for(let x=X0;x<X1;x+=pas)d+=`a${pas/2} ${n(7+q()*13)} 0 0 1 ${pas} 0`;return `<path d="${d}L${X1} 1110L${X0} 1110Z" fill="${fill}" data-ciel=""/>`;};
@@ -988,7 +993,7 @@ function decorMontee(){
          garde-corps, dessinés DEVANT les visiteurs : poteaux, main courante, deux lisses */
       `<path d="M5 968.2H42V971H5Z" fill="#b98a5c" stroke="#3a1d12" stroke-width=".5"/><path d="M12 968.4v2.4M19 968.4v2.4M26 968.4v2.4M33 968.4v2.4" stroke="#7a5638" stroke-width=".4"/><path d="M9 971l-1 4M23 971v4M38 971l1 4" stroke="#7a5638" stroke-width="1.300"/><path class="dt" d="M10.500 968.600H36.500V970.700H10.500Z" fill="#c9a070"/>${ecrit(23.500,970.300,'PAS DE BELLECOMBE',1.900,'#3a1d12','letter-spacing=".25"')}`+
       `<path d="M6 965.600H41M6 967.200H41" stroke="#8a5f3a" stroke-width=".7"/><path d="M6.500 968.600V963.200M15 968.600V963.200M23.500 968.600V963.200M32 968.600V963.200M40.500 968.600V963.200" stroke="#6b452a" stroke-width="1.200"/><path d="M5.400 963.200H41.600" stroke="#d9a873" stroke-width="1.300" stroke-linecap="round"/>`+
-      `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
+      `<path d="M${X1} 1100L${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030L610 1100Z" fill="#59424e"/><path d="M${X1} 978L1120 972L1010 980L960 974L890 982L820 978L760 990L700 1006L650 1030" fill="none" stroke="#c99a8e" stroke-width="1.3" stroke-linejoin="round"/><path d="M1160 982v44M1080 978v46M970 980v44M920 980v46M850 982v44M780 988v40M720 1002v34" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       '';
     /* --- Le sommet (refait le 18/12/2026, relevé de la carte) : la Fournaise n'est pas un cône
        pointu qui crache par le haut. C'est un BOUCLIER large et bombé ; au sommet, le grand
@@ -1034,7 +1039,7 @@ function decorMontee(){
     let jets=`<g${an('mt-jaillit',3,0)}><path d="${rideau(0,1)}" fill="url(#mt-magma)"/><path d="${rideau(1,.55)}" fill="#fff6c8"/></g>`;
     /* deux petits cônes de projections, sombres, la bouche rougeoyante */
     let cones='';
-    for(const [x,y] of [[331,1004.4],[352,1015.4]])cones+=`<path d="M${x-6} ${y+3.6}Q${x} ${y-4.4} ${x+6} ${y+3.6}Z" fill="#3a2226"/><ellipse cx="${x}" cy="${y}" rx="1.8" ry=".8" fill="#ff9d3c"/>`;
+    for(const [x,y] of [[331,1004.4],[352,1015.4]])cones+=`<path d="M${x-6.500} ${n(y+1)}Q${x-2} ${n(y-3)} ${x+1.600} ${n(y-1.600)}Q${x+6} ${n(y+2)} ${x+7.500} ${n(y+6)}Q${x+3} ${n(y+5.600)} ${x} ${n(y+3.800)}Q${x-3} ${n(y+3)} ${x-6.500} ${n(y+1)}Z" fill="#3a2226"/><ellipse cx="${x}" cy="${y}" rx="1.8" ry=".8" fill="#ff9d3c"/>`;
     /* le panache de gaz blanc qui monte de la fissure et part avec le vent */
     for(const [x,y,r,dur,ret] of [[343,996,10,7.4,0],[336,998,8,7.4,2.5],[350,1000,9,7.4,4.9]])
       A+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-gaz)"${an('mt-fumee',dur,ret)}/>`;
@@ -1047,7 +1052,7 @@ function decorMontee(){
     const y1=x=>1066+6*Math.sin(x*.013+1)+4*Math.sin(x*.041), y2=x=>1094+5*Math.sin(x*.017+2)+3*Math.sin(x*.05+.5);
     const coteau=(f,fill,lis)=>{let d=`M${X0} ${n(f(X0))}`;for(let x=X0+25;x<=X1;x+=25)d+=`L${x} ${n(f(x))}`;return `<path d="${d}L${X1} 1170L${X0} 1170Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${lis}" stroke-width="1.3" stroke-linejoin="round" opacity=".7"/>`;};
     /* des nuées roses accrochées au pied du cône, sur les côtés : il sort de la mer de nuages */
-    const nuee=(x,y,e,dur,ret)=>`<g data-ciel=""><g transform="translate(${x} ${y}) scale(${e})"><path d="M-90 14a26 15 0 0 1 40-13a34 22 0 0 1 62-6a30 18 0 0 1 52 6a22 12 0 0 1 26 13Z" fill="#fbe6de"/><path d="M-84 14a40 9 0 0 1 80-2a50 10 0 0 1 92 2Z" fill="#e7b9b8" opacity=".7"/></g></g>`;
+    const nuee=(x,y,e,dur,ret)=>`<g data-ciel=""><g transform="translate(${x} ${y}) scale(${e})"><path d="M-90 14a26 15 0 0 1 40-13a34 22 0 0 1 62-6a30 18 0 0 1 52 6a22 12 0 0 1 26 13v16H-90Z" fill="#fbe6de"/><path d="M-84 14a40 9 0 0 1 80-2a50 10 0 0 1 92 2v16H-84Z" fill="#e7b9b8" opacity=".7"/></g></g>`;
     s+=nuee(-380,1052,1.5,58,10)+nuee(640,1048,1.6,64,33)+nuee(-640,1060,1.2,70,50)+nuee(930,1058,1.3,61,5);
     s+=coteau(y1,'#33252b','#5c454d')+coteau(y2,'#2a1f24','#4b3940');
     /* --- la coulée (refaite le 18/12/2026 : Gwenael la voulait « plus réussie » ; l'ancienne
@@ -1091,7 +1096,7 @@ function decorMontee(){
     s+=`<path d="${ruban(co,1.5)}" fill="#1d1317"/><path d="${ruban(co)}" fill="#2b1f24"/><path d="${rides0}" fill="none" stroke="#4d3d46" stroke-width=".9" stroke-linecap="round"/>${froids}`;
     s+=`<g${an('mt-lueur-c',240,12)}><ellipse cx="356" cy="1088" rx="74" ry="28" fill="url(#mt-rougeoie)" opacity=".5"/></g>`+vifs;
     /* le chenal ouvert entre ses levées : la lave y file au milieu, des plaques de croûte dérivent */
-    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co,.8)}"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
+    plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co,.8)}"/><circle cx="354.200" cy="1068" r="4.900"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
     /* le rouge et le jaune glissent d'un pas par cycle dans le lit, plus vite au milieu (des langues en V) : la coulée garde sa
        forme, on la voit pourtant filer (Gwenael, 24/12/2026 : « c'est immobile, mais ça bouge ») */
     const langues=(y0,e)=>{let d='';for(let y=998+y0;y<1078;y+=16)d+=`M340 ${y-7}Q349 ${y-3} 352 ${y+6}Q355 ${y-3} 366 ${y-7}V${n(y-7+e)}Q356 ${n(y-3+e)} 352 ${n(y+6+e*1.5)}Q348 ${n(y-3+e)} 340 ${n(y-7+e)}Z`;return d;};
@@ -1213,7 +1218,7 @@ function decorMontee(){
         x+=w+6+q()*12;}
       for(let i=0;i<22;i++){const x=12+q()*306,y=6+q()*q()*118,r=3.6+q()*4.4;touffes+=`M${n(x-r)} ${n(y)}a${n(r)} ${n(r*.55)} 0 0 1 ${n(2*r)} 0q${n(-r)} ${n(r*.6)} ${n(-2*r)} 0Z`;}
       plusDefs+=`<linearGradient id="mt-rempart" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="150"><stop offset="0" stop-color="#36302f"/><stop offset=".55" stop-color="#262223"/><stop offset="1" stop-color="#2c3036"/></linearGradient>`+
-        `<pattern id="mt-falaise" patternUnits="userSpaceOnUse" width="331" height="150" patternTransform="translate(0 1290)"><rect width="331" height="150" fill="url(#mt-rempart)"/><path d="${plis}" fill="#4a4446" opacity=".42"/><path d="${ravines}" fill="none" stroke="#0e0c0e" stroke-width="2.2" stroke-linecap="round" opacity=".7"/><path d="${touffes}" fill="#3f8a4a" opacity=".85"/></pattern>`;}
+        `<pattern id="mt-falaise" patternUnits="userSpaceOnUse" y="-14" width="331" height="164" patternTransform="translate(0 1290)"><rect y="-14" width="331" height="164" fill="url(#mt-rempart)"/><path d="${plis}" fill="#4a4446" opacity=".42"/><path d="${ravines}" fill="none" stroke="#0e0c0e" stroke-width="2.2" stroke-linecap="round" opacity=".7"/><path d="${touffes}" fill="#3f8a4a" opacity=".85"/></pattern>`;}
     s+=rang('mt-canopee1',22,1228,1.16)+`<path d="${f}" fill="url(#mt-falaise)"/>`;
     /* la fin de la rivière, par-dessus le dernier rang d'arbres, et ses galets */
     A+=`<path d="M27 1240l1.6 4.6M33 1255l3 4.4M43 1270l2.2 5M48 1281l.7 4" fill="none" stroke="#f1fdff" stroke-width="1.3" stroke-linecap="round"${an('a-lueur',3.8,1)}/>`;
@@ -1225,7 +1230,7 @@ function decorMontee(){
        dessine plus ; le tirage reste fait pour ne pas déplacer le reste de la forêt) */
     /* le bord du plateau : la végétation déborde et retombe sur la falaise */
     let frange=`M${X0} ${n(bord(X0)-6)}`, retombe='';
-    for(let x=X0;x<X1;x+=13){frange+=`q6.5 ${n(7+rnd()*6)} 13 ${n(bord(x+13)-bord(x))}`;if(rnd()<.45)retombe+=`M${n(x+rnd()*13)} ${n(bord(x)+2)}q${n(rnd()*3-1.5)} 4 ${n(rnd()*4-2)} ${n(6+rnd()*7)}`;}
+    for(let x=X0;x<X1;x+=13){frange+=`q6.5 ${n(7+rnd()*6)} 13 ${n(bord(x+13)-bord(x))}`;if(rnd()<.45)retombe+=`M${n(x+rnd()*13)} ${n(bord(x)-5)}q${n(rnd()*3-1.5)} 4 ${n(rnd()*4-2)} ${n(6+rnd()*7)}`;}
     s+=`<path d="${frange}L${X1} 1284L${X0} 1284Z" fill="#215a33"/><path d="${retombe}" fill="none" stroke="#3f8a4a" stroke-width="1.7" stroke-linecap="round"/>`;
     /* --- la cascade : la roche mouillée, deux sauts, la vasque du milieu, l'eau qui file, l'embrun --- */
     /* (18/12/2026, relevé de la carte) comme au Trou de Fer : plusieurs FILETS d'eau séparés qui
@@ -1286,7 +1291,9 @@ function decorMontee(){
     A+=[[30,1398,-7,0],[42,1397,-4,.35],[46,1398,5,.8],[56,1397,-5,.55],[60,1398,6,.15],[71,1398,8,.7]].map(([x,y,dx,r])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff"${an('mt-eclat',1.1,r,`;--dx:${dx}px`)}/>`).join('')+
       `<g fill="#fff">${FILETS.map(([t,b,w0,w1],i)=>`<ellipse cx="${b}" cy="1398" rx="${n(w1*.8+1.6)}" ry="2.1"${an('mt-bout',1.3,i*.35)}/>`).join('')}</g>`;
     s+=
-      `<path d="M41 1280Q42 1286 32 1291H68Q58 1286 58 1280Z" fill="#6fc0de"/><path d="M46 1281Q46 1287 40 1291M53 1281Q54 1287 60 1291" fill="none" stroke="#dff4fb" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="50" cy="1290.4" rx="18" ry="2.2" fill="#8fd0ea"/>`+FILETS.map(([t,b,w0])=>`<ellipse cx="${t}" cy="1291.4" rx="${n(w0*.8)}" ry="1.2" fill="#f4fcff"/>`).join('')+FILETS.map(([t,b,w0,w1])=>`<ellipse cx="${b}" cy="1398.6" rx="${n(w1*.9+2)}" ry="1.8" fill="#f4fcff"/>`).join('')+
+      `<path d="M41 1279L41.300 1293H58.700L59 1279Z" fill="#6fc0de"/><path d="M45 1281Q44.600 1287 45 1293M50 1282V1292M55 1281Q55.400 1287 55 1293" fill="none" stroke="#dff4fb" stroke-width="1.300" stroke-linecap="round"/><path d="M41.500 1290.600Q50 1293.800 58.500 1290.600" fill="none" stroke="#f4fcff" stroke-width="1.500" stroke-linecap="round"/>`+
+      /* deux rochers mouillés serrent l'eau au bord du vide */
+      `<path d="M29 1295Q29 1287 35 1286Q41 1285.500 42.600 1290L43 1296Z" fill="#2f2b2c"/><path d="M31 1289.500Q33 1286.800 38 1287" fill="none" stroke="#6b7a80" stroke-width="1.100" stroke-linecap="round"/><path d="M57 1296L57.400 1289.500Q60 1284.500 65.500 1286.500Q70.500 1288.500 70 1295Z" fill="#2f2b2c"/><path d="M60.500 1288Q63 1286.200 66 1287.600" fill="none" stroke="#6b7a80" stroke-width="1.100" stroke-linecap="round"/>`+FILETS.map(([t,b,w0,w1])=>`<ellipse cx="${b}" cy="1398.6" rx="${n(w1*.9+2)}" ry="1.8" fill="#f4fcff"/>`).join('')+
       `<path d="M22 1342q3-5 7-2q-1 4-7 2ZM72 1340q5-3 7 1q-3 3-7-1ZM28 1312q2-4 5-2q-1 3-5 2Z" fill="#4f9c58"/>`;
     s+=`<ellipse cx="50" cy="1404" rx="40" ry="13" fill="url(#mt-vap)"/>`;
     const bouf=L=>L.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#mt-vap)"/>`).join('');
@@ -1302,6 +1309,7 @@ function decorMontee(){
       else{const ar=q()<.5?[n(4+q()*3),n(q()*4)]:null, t=`<g transform="translate(${n(x)} ${y}) scale(${n(k*.92)})">`;
         if(ar&&bouge++%2===0){arbres+=t+'<use href="#mt-fjt"/></g>';A+=t+`<g transform="translate(0 -35)"><g${an('a-ondule',ar[0],ar[1],'',aile(x-30,x+30))}><use href="#mt-fjc"/></g></g></g>`;}
         else arbres+=t+'<use href="#mt-fjt"/><g transform="translate(0 -35)"><use href="#mt-fjc"/></g></g>';}
+      arbres+=`<path d="M${n(x-7*k)} ${n(+y+3)}q${n(1.600*k)}-6 ${n(4.600*k)}-5q${n(1.600*k)}-3 ${n(4*k)}-.4q${n(3.600*k)}-1 ${n(5.400*k)} 5.400q${n(-7*k)} 2.600 ${n(-14*k)} 0Z" fill="#2a6a3a"/>`;   /* le pied dans la verdure */
     }
     s+=arbres;
     /* la brume qui traîne dans la forêt, et un papangue (le busard de l'île) qui plane en rond */
@@ -1314,11 +1322,11 @@ function decorMontee(){
     plusDefs+=`<g id="mt-tamg"><path d="M-3 0Q-5-5-1-9Q7-15 17-17Q10-22 9-30Q8-35 4-39L6-40Q11-36 12.500-30Q14-22 22-20Q30-22 34-31L36-30.500Q33-19 25-15Q12-12 5-6Q3-3 4 0Z" fill="#a5927c" stroke="#4b3a30" stroke-width=".9" stroke-linejoin="round"/><path d="M12.500-29Q17-34 22-36M10-26Q4-29-1-28M24-19Q32-19 38-22" fill="none" stroke="#8a7763" stroke-width="2" stroke-linecap="round"/>`+
       `<path d="M-1-8.600Q7-15 17-17Q22-19 25-19" fill="none" stroke="#6fa04a" stroke-width="2.200" stroke-linecap="round"/><path d="M9.400-28Q9.600-22 14-18.600" fill="none" stroke="#7fb255" stroke-width="1.200" stroke-linecap="round"/><path d="M8-12q.6 3-.4 5M13-14.500q.8 3-.2 5.600M19-15.600q1 3 0 5M28-17.400q.8 3 0 4.600M2-28q.6 2.600-.4 4.600M32-20q.6 2 0 4" fill="none" stroke="#c9d8a8" stroke-width="1.200" stroke-linecap="round"/>`+
       `<g fill="#3f7360"><ellipse cx="3" cy="-41" rx="12" ry="4.600"/><ellipse cx="22" cy="-38" rx="11" ry="4.400"/><ellipse cx="37" cy="-33" rx="11" ry="4.400"/><ellipse cx="-4" cy="-30" rx="8" ry="3.200"/><ellipse cx="41" cy="-23" rx="7.600" ry="3"/><ellipse cx="13" cy="-46" rx="9" ry="3.600"/></g><g fill="#7fae8a"><ellipse cx="1" cy="-42.600" rx="8.600" ry="2.400"/><ellipse cx="20" cy="-39.600" rx="7.800" ry="2.300"/><ellipse cx="35" cy="-34.600" rx="7.800" ry="2.300"/><ellipse cx="-5" cy="-31" rx="5.400" ry="1.600"/><ellipse cx="40" cy="-24" rx="5" ry="1.500"/><ellipse cx="12" cy="-47.200" rx="6" ry="1.800"/></g>`+
-      `<path d="M-4-42h.1M4-44h.1M16-40h.1M24-41h.1M32-35h.1M40-34h.1M10-48h.1M-7-31h.1M43-24h.1M28-37h.1" stroke="#f6e58a" stroke-width="1.900" stroke-linecap="round"/><path d="M-13 3a6 5 0 0 1 9-4a7 6 0 0 1 12 0a6 5 0 0 1 9 4Z" fill="#2c6b3a"/><path d="M-10 .6a5 3 0 0 1 7-1.600M1-2a5 3 0 0 1 7 1.400" fill="none" stroke="#5aa552" stroke-width="1.600" stroke-linecap="round"/></g>`;
-    const fanjan=(x,y,e,a,cl)=>`<g transform="translate(${x} ${y}) scale(${e})"><use href="#mt-fjt"/><path d="M-11 3a5 5 0 0 1 8-4a6 5 0 0 1 9 1a5 4 0 0 1 6 3Z" fill="#2c6b3a"/><g transform="translate(0 -35)"><g${an('a-ondule',5.5,a,'',cl)}><use href="#mt-fjc"/></g></g></g>`;
+      `<path d="M-4-42h.1M4-44h.1M16-40h.1M24-41h.1M32-35h.1M40-34h.1M10-48h.1M-7-31h.1M43-24h.1M28-37h.1" stroke="#f6e58a" stroke-width="1.900" stroke-linecap="round"/><path d="M-13 3a6 5 0 0 1 9-4a7 6 0 0 1 12 0a6 5 0 0 1 9 4q-3 3-7 1.200q-4 2.600-8 .6q-4 2.200-8 .2q-4 1.400-7-2Z" fill="#2c6b3a"/><path d="M-10 .6a5 3 0 0 1 7-1.600M1-2a5 3 0 0 1 7 1.400" fill="none" stroke="#5aa552" stroke-width="1.600" stroke-linecap="round"/></g>`;
+    const fanjan=(x,y,e,a,cl)=>`<g transform="translate(${x} ${y}) scale(${e})"><use href="#mt-fjt"/><path d="M-11 3a5 5 0 0 1 8-4a6 5 0 0 1 9 1a5 4 0 0 1 6 3q-3 2.600-6 1.200q-4 2.200-8 .4q-5 1.600-9-1.600Z" fill="#2c6b3a"/><g transform="translate(0 -35)"><g${an('a-ondule',5.5,a,'',cl)}><use href="#mt-fjc"/></g></g></g>`;
     const T=(x,y,e,m)=>`<use href="#mt-tamg" transform="translate(${x} ${y}) scale(${n(e*m)} ${e})"/>`;
-    s+=T(112,1212,.8,1)+T(338,1288,1.15,1)+T(-170,1290,1.1,1)+T(-420,1240,1,-1)+T(-640,1290,1.2,1)+T(500,1240,1,-1)+T(640,1288,1.2,1)+T(850,1250,1,1)+T(1080,1290,1.1,-1);
-    A+=fanjan(92,1236,.72,0,'')+fanjan(322,1236,.8,2,'')+fanjan(-90,1238,.9,1,' aile')+fanjan(560,1292,1,3,' aile');
+    s+=T(112,1212,.8,1)+T(338,1288,1.15,1)+T(-170,1290,1.1,1)+T(-640,1290,1.2,1)+T(500,1240,1,-1)+T(850,1250,1,1)+T(1080,1290,1.1,-1);
+    A+=fanjan(92,1236,.72,0,'')+fanjan(322,1236,.8,2,'')+fanjan(-90,1238,.9,1,' aile')+fanjan(560,1292,1,3,' aile')+fanjan(634,1290,1.250,1.500,' aile')+fanjan(655,1293,.86,2.600,' aile');
     /* le tec-tec, tout rond, perché en haut du tamarin, qui hoche la queue ; l'oiseau la vierge, tête bleue et dos roux, sur le fanjan */
     /* (Gwenael, 23/12/2026 : « il est posé ; à un moment donné il s'envole de l'autre côté ») : perché 14 s, il file
        par petits bonds jusqu'au tamarin de gauche, y reste, puis revient */
@@ -1433,7 +1441,7 @@ function decorMontee(){
     let s=`<rect x="${X0}" y="1356" width="${W}" height="200" fill="url(#mt-brume-p)"/>`;
     /* le bassin vert-bleu au pied de la cascade de la forêt (relevé de la carte, 18/12) : dessiné
        ici, PAR-DESSUS la brume du cirque, sinon elle l'effaçait (contre-avis Codex) */
-    s+=`<g opacity=".7"><ellipse cx="50" cy="1401" rx="34" ry="5" fill="#2f8c8a"/><ellipse cx="46" cy="1401.8" rx="20" ry="2.4" fill="#4fb3ac" opacity=".7"/><path d="M24 1399.4h12M38 1399.6h12M52 1399.6h12M66 1399.4h10" stroke="#f4fcff" stroke-width="2.2" stroke-linecap="round"/></g>`;
+    s+=`<g opacity=".7"><ellipse cx="50" cy="1401" rx="34" ry="5" fill="#2f8c8a"/><ellipse cx="46" cy="1401.8" rx="20" ry="2.4" fill="#4fb3ac" opacity=".7"/></g>`;
     /* tout au fond, derrière le col du Taïbit : le rempart de Mafate, pâle ; la cascade tombe devant */
     {const S=[[X0,1404]];let y=1404;
       for(let x=X0;x<X1;){x+=26+rnd()*44;y=Math.max(1390,Math.min(1410,y+(rnd()-.5)*26));const g=Math.abs(x-48);S.push([Math.min(x,X1),g<92?1414+3*Math.sin(x*.09):y]);}
@@ -1489,6 +1497,8 @@ function decorMontee(){
     /* la rivière qui descend de la cascade, par la gorge */
     {const r=lisse([[50,1407,1.6],[44,1424,1.8],[53,1440,2],[41,1457,2.2],[31,1474,2.4],[13,1492,2.7],[-9,1512,3],[-38,1536,3.4],[-64,1558,3.8]],3);
       s+=`<path d="${ruban(r,1.7)}" fill="#7f95b9" opacity=".6"/><path d="${ruban(r)}" fill="#9fd6ec"/><path d="M${r.map(P).join('L')}" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 10"${an('mt-file',1.5,0,';--pas:-16px')}/>`;
+      /* des rochers font la rive du bassin ; la rivière sort entre les deux du milieu */
+      s+=`<path d="M46 1404.500Q50 1406 54 1404.500L53 1410H47Z" fill="#9fd6ec"/><path d="M13 1402.6q0.4-3.6 3.2-4.0q3.6-.2 4.8 4.0Z" fill="#4c5a62"/><path d="M14.6 1400.2q1.6-1.4 3.6-0.6" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M19 1405.2q0.5-4.5 4.0-5.0q4.5-.2 6.0 5.0Z" fill="#3f4b52"/><path d="M21.0 1402.2q2.0-1.8 4.5-0.8" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M28.6 1407q0.4-4.0 3.5-4.4q4.0-.2 5.3 4.4Z" fill="#55656d"/><path d="M30.4 1404.4q1.8-1.5 4.0-0.7" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M37.6 1408q0.3-3.1 2.7-3.4q3.1-.2 4.1 3.4Z" fill="#46545b"/><path d="M39.0 1406.0q1.4-1.2 3.1-0.5" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M56.4 1408q0.4-3.2 2.9-3.6q3.2-.2 4.3 3.6Z" fill="#46545b"/><path d="M57.8 1405.8q1.4-1.3 3.2-0.5" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M62.2 1407q0.5-4.3 3.8-4.8q4.3-.2 5.8 4.8Z" fill="#55656d"/><path d="M64.1 1404.1q1.9-1.7 4.3-0.7" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M71.4 1405.2q0.5-4.1 3.7-4.6q4.1-.2 5.5 4.6Z" fill="#3f4b52"/><path d="M73.2 1402.4q1.8-1.6 4.1-0.7" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/><path d="M79.60000000000001 1402.6q0.4-3.4 3.0-3.8q3.4-.2 4.6 3.8Z" fill="#4c5a62"/><path d="M81.1 1400.3q1.5-1.3 3.4-0.6" fill="none" stroke="#a9bcc4" stroke-width=".7" stroke-linecap="round"/>`;
       A=`<path d="${r.filter((p,i)=>i%3==1&&p[1]<1532).map(p=>`M${P(p)}l-1.6 2.6`).join('')}" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"${an('a-lueur',3.6,1)}/>`+A;}
     /* le village de Cilaos sur son plateau : les cases, les arbres, les carreaux de lentilles */
     s+=`<path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536Q352 1541.500 297 1540.500T196 1536Z" fill="#5b9c58"/><path d="M196 1536Q218 1513 268 1511H340Q380 1513 398 1536" fill="none" stroke="#8cc36f" stroke-width="1.4" opacity=".7"/>`;
@@ -1616,8 +1626,8 @@ function decorMontee(){
     plusDefs+=grappe('mt-cn0',11)+grappe('mt-cn1',29)+grappe('mt-cn2',47)+grappe('mt-cn3',83)+grappe('mt-cf0',61,true)+grappe('mt-cf1',97,true);
     /* un flamboyant en fleur (décembre !) : tronc court, grand parasol rouge */
     const flamboyant=(x,y,e)=>{
-      let t=`<path d="M${n(x-1.6*e)} ${y}L${n(x-e)} ${n(y-9*e)}L${n(x-9*e)} ${n(y-17*e)}M${n(x+1.2*e)} ${y}L${n(x+e)} ${n(y-10*e)}L${n(x+10*e)} ${n(y-17*e)}M${n(x)} ${n(y-8*e)}L${n(x)} ${n(y-19*e)}" fill="none" stroke="#4f3524" stroke-width="${n(2.6*e)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-      t+=`<ellipse cx="${n(x)}" cy="${n(y-18*e)}" rx="${n(22*e)}" ry="${n(6*e)}" fill="#3f7a2c"/>`;
+      let t=`<ellipse cx="${n(x)}" cy="${n(y-18*e)}" rx="${n(22*e)}" ry="${n(4.600*e)}" fill="#3f7a2c"/>`;
+      t+=`<path d="M${n(x-1.6*e)} ${y}L${n(x-e)} ${n(y-9*e)}L${n(x-9*e)} ${n(y-17*e)}M${n(x+1.2*e)} ${y}L${n(x+e)} ${n(y-10*e)}L${n(x+10*e)} ${n(y-17*e)}M${n(x)} ${n(y-8*e)}L${n(x)} ${n(y-19*e)}" fill="none" stroke="#4f3524" stroke-width="${n(2.6*e)}" stroke-linecap="round" stroke-linejoin="round"/>`;
       for(const [dx,dy,rx,ry,c] of [[-13,-21,11,6.5,'#c9301c'],[12,-21,12,6.5,'#c9301c'],[0,-24,14,7.5,'#e04422'],[-7,-25,8,5,'#f0602c'],[8,-26,7,4.5,'#f0602c'],[-1,-28,6,3.5,'#ff8a3d']])
         t+=`<ellipse cx="${n(x+dx*e)}" cy="${n(y+dy*e)}" rx="${n(rx*e)}" ry="${n(ry*e)}" fill="${c}"/>`;
       t+=`<g class="dt" transform="translate(${n(x)} ${n(y)}) scale(${n(e)})" stroke-linecap="round"><path d="M-20-20h.01M-16-23h.01M-12-19h.01M-9-24h.01M-5-28h.01M-3-23h.01M1-20h.01M3-29h.01M7-24h.01M11-27h.01M14-21h.01M18-23h.01M20-19h.01" stroke="#ffd9a0" stroke-width=".9"/><path d="M-18-21l1.200 .5M-13-25l1.200 .3M-7-21l1.200 .4M0-26l1.200 .3M5-21l1.200 .4M9-28l1.200 .3M16-19l1.200 .4" stroke="#8f1c10" stroke-width=".6"/><path d="M-6-16q-.600 3 .300 5M5-16q.600 2.600-.200 4.600" fill="none" stroke="#5a3a1e" stroke-width=".8"/></g>`;
@@ -1635,7 +1645,7 @@ function decorMontee(){
     };
     /* le sol : un talus d'herbe sous les pitons, puis la terre rouge des chemins */
     let s=bande(tirage(53),HAUT,7,64,false,1580,'#6f9c4c')+`<rect x="${X0}" y="${HAUT}" width="${W}" height="${1770-HAUT}" fill="${TERRE}"/>`;
-    const deco={0:[['a',-610,.5],['f',-232,.5],['a',96,.46],['f',548,.5],['a',930,.5]],
+    const deco={0:[['a',-610,.5],['a',-52,.42],['a',-40,.52],['a',-27,.4],['f',-232,.5],['a',96,.46],['a',548,.44],['a',930,.5]],
       1:[['f',372,.62],['a',-470,.6],['c',-338,.74],['f',-306,.6],['a',704,.62],['f',1040,.6]],
       2:[['f',18,.74],['a',-150,.74],['f',612,.76],['a',860,.74],['f',-690,.74]],
       3:[['a',470,.9],['f',-520,.92],['f',820,.9]]};
@@ -1644,8 +1654,10 @@ function decorMontee(){
       /* le chemin de cannes du sentier : une allée d'herbe, la terre battue au milieu */
       const xs=[0,.25,.5,.75,1].map(t=>sentier(yb+(yh-yb)*t)), lt=12+7*e, m=lt+3+4*e;
       const g=Math.min(...xs)-m, d=Math.max(...xs)+m;
-      s+=`<rect x="${n(g)}" y="${yh-2}" width="${n(d-g)}" height="${yb-yh+4}" fill="url(#mt-herbe${r})"/>`+
-        `<path d="M${xs.map((x,i)=>`${n(x-lt)} ${n(yb+2+(yh-yb-4)*i/4)}`).join('L')}L${xs.map((x,i)=>`${n(x+lt)} ${n(yb+2+(yh-yb-4)*i/4)}`).reverse().join('L')}Z" fill="#b98a5c"/>`;
+      /* l'herbe suit le sentier (elle faisait un escalier de carrés), sa largeur passe d'une rangée à l'autre sans cran */
+      const e0=(r?rangs[r-1].h:13)/46, L=(i,plus)=>{const ei=e+(e0-e)*i/4;return 12+7*ei+(plus?17+13*ei:0);};
+      const allee=(plus,coul)=>`<path d="M${xs.map((x,i)=>`${n(x-L(i,plus))} ${n(yb+(yh-yb)*i/4)}`).join('L')}L${xs.map((x,i)=>`${n(x+L(i,plus))} ${n(yb+(yh-yb)*i/4)}`).reverse().join('L')}Z" fill="${coul}" stroke="${coul}" stroke-width=".6"/>`;
+      s+=allee(1,`url(#mt-herbe${r})`)+allee(0,'#b98a5c');
       /* arbres et cheminée plantés sur le chemin, derrière cette rangée */
       for(const [q,x,ee] of (deco[r]||[]))s+=(q==='f'?flamboyant:q==='c'?cheminee:arbre)(x,yb-rg.h-rg.c+2,ee);
       /* Gwenael marche au loin, tout petit, entre deux rangées */
@@ -1657,7 +1669,7 @@ function decorMontee(){
       for(let x=g;x>X0;){const w=larg();P.unshift([Math.max(X0-10,x-w),x]);x-=w+trou();}
       const ig=P.findIndex(p=>p[0]>=d-.01)-1;       /* le carreau juste à gauche de l'allée */
       const T={h:'',v:'',f:''}, M={h:'',v:''}, S={jeune:'',chaume:''}, {h,c}=rg, hm=n(h*52/46);
-      let prec='', ombre='', tas1='', tas2='';
+      let prec='', ombre='', tas1='', tas2='', liens='';
       /* la frange de la rangée en trois groupes : des bandes de 60 de large, chacune un tiers
          de cycle en retard sur sa voisine de gauche : une risée traverse le champ */
       const FR=['','',''], e3=n(e);
@@ -1674,6 +1686,7 @@ function decorMontee(){
             for(let k=0;k<nt;k++){
               const tx=x+w*(k+.3+rnd()*.4)/nt, ty=yb-(h+c)*(.2+rnd()*.5), l=9+12*e;
               for(let j=0;j<4;j++){const q=`M${n(tx-l/2+j*e)} ${n(ty-j*(1+1.5*e))}h${n(l-j*2*e)}`;if(j%2)tas1+=q;else tas2+=q;}
+              liens+=`M${n(tx-l*.24)} ${n(ty+.6*e)}v${n(-3.600-4.600*e)}M${n(tx+l*.24)} ${n(ty+.6*e)}v${n(-3.600-4.600*e)}`;
             }
           }
           return;
@@ -1694,7 +1707,7 @@ function decorMontee(){
       for(const k of ['jeune','chaume'])if(S[k])s+=`<path d="${S[k]}" fill="url(#mt-${k}${r})"/>`;
       for(const k of ['h','v'])if(M[k])s+=`<path d="${M[k]}" fill="url(#mt-mur-${k}${r})"/>`;
       s+=`<path d="${ombre}" fill="#14240f" opacity=".3"/>`;
-      if(tas1)s+=`<path d="${tas1}" stroke="#b8923e" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/><path d="${tas2}" stroke="#8e6f4a" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/>`;
+      if(tas1)s+=`<path d="${tas1}" stroke="#b8923e" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/><path d="${tas2}" stroke="#8e6f4a" stroke-width="${n(1+1.5*e)}" stroke-linecap="round"/><path class="dt" d="${liens}" stroke="#5a3f22" stroke-width="${n(.5+.5*e)}" stroke-linecap="round"/>`;
       if(r>=3)s+=`<g transform="translate(0 ${n(yb-h+3*e)}) scale(${e3})">`+FR.map((f,i)=>f?`<g${an('mt-vent',5.2,n([3.4667,1.7333,0][i]))}>${f}</g>`:'').join('')+
         (r===4?Object.entries(COUPES).map(([k,o],i)=>evt('coupe-'+k,100,`<g${an('mt-vent',5.2,[1.7333,3.4667][i])}>${o.f}</g>`,' inverse')).join(''):'')+'</g>';
       /* la brume des lointains : un voile de plus sur tout ce qui est derrière */
@@ -1729,8 +1742,8 @@ function decorMontee(){
           const xx=x+px+(q()-.5)*12, yy=33-h*(.48+q()*.52), L=2.6+q()*2.6, sx=(xx>x+px?1:-1)*(1.6+q()*1.4), d=`M${n(xx)} ${n(yy)}q${n(sx)} ${n(L*.1)} ${n(sx*1.4)} ${n(L)}`;
           if(j%2)b+=d;else a+=d;}
       }
-      plusDefs+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${larg}" height="36"><path d="${t}" fill="none" stroke="${tr}" stroke-width="1.5" stroke-linecap="round"/><g fill="${masse}" opacity=".92">${m}</g>
-        <path d="${a}" fill="none" stroke="${sombre}" stroke-width="1.4" stroke-linecap="round"/><path d="${b}" fill="none" stroke="${clair}" stroke-width="1.1" stroke-linecap="round"/></pattern>`;
+      plusDefs+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${larg}" height="36"><g id="${id}-g"><path d="${t}" fill="none" stroke="${tr}" stroke-width="1.5" stroke-linecap="round"/><g fill="${masse}" opacity=".92">${m}</g>
+        <path d="${a}" fill="none" stroke="${sombre}" stroke-width="1.4" stroke-linecap="round"/><path d="${b}" fill="none" stroke="${clair}" stroke-width="1.1" stroke-linecap="round"/></g><use href="#${id}-g" x="${larg}"/><use href="#${id}-g" x="${-larg}"/></pattern>`;   /* un arbre à cheval sur le bord du motif n'est plus tranché */
     };
     frise('mt-bois1',71,3,'#86ab78','#6f9866','#a9c78f','#a99a84');
     frise('mt-bois2',53,9,'#5f8f5c','#4d7d4f','#8db979','#94826c');
@@ -1784,7 +1797,7 @@ function decorMontee(){
     plusDefs+=`<g id="mt-liane"><path d="M0 0q5-3 10-.4q5 2.6 10-.2q4-2 8 .4" fill="none" stroke="#5f9a48" stroke-width="1.3" stroke-linecap="round"/>
       <g fill="#6fae52"><ellipse cx="4" cy="-2.4" rx="2.4" ry="1.7"/><ellipse cx="12" cy="1.6" rx="2.4" ry="1.7"/><ellipse cx="19" cy="-2" rx="2.4" ry="1.7"/><ellipse cx="26" cy="1.6" rx="2.2" ry="1.6"/></g>
       <circle cx="8.6" cy="-1.4" r="1.9" fill="#c07ad6"/><circle cx="8.6" cy="-1.4" r=".7" fill="#f6dcff"/><circle cx="22.6" cy=".6" r="1.9" fill="#c07ad6"/><circle cx="22.6" cy=".6" r=".7" fill="#f6dcff"/></g>`;
-    for(const [x,y,m] of [[76,1812,1],[214,1816,-1],[356,1810,1],[-96,1822,1],[-330,1822,-1],[-420,1816,1],[-610,1828,-1],[520,1824,1],[690,1814,-1],[880,1830,1],[1060,1818,-1]])
+    for(const [x,y,m] of [[76,1812,1],[214,1816,-1],[356,1810,1],[-96,1822,1],[-420,1816,1],[-610,1828,-1],[520,1824,1],[880,1830,1],[1060,1818,-1]])
       s+=`<use href="#mt-liane" transform="translate(${x} ${y}) scale(${m} 1)"/>`;
     /* Gwenael (18/12) : « sur les plages, il n'y a pas d'arbres sur le sable ; ils sont au
        bord, à la liaison entre les champs de canne et la plage ». Les filaos de la plage sont
@@ -1819,7 +1832,7 @@ function decorMontee(){
     const COINS=[
       (x,y)=>assis(x-9,y+2,'#7a4ab8','#5e3a24')+assis(x+9,y+2.400,'#39a85a','#c98d5e',-1)+glaciere(x+18,y+2.600,'#2f7fd0'),
       (x,y)=>bronze(x+14,y+2.600,'#ec5f9e','#ffd23a','#8a5a3a')+planche(x-13,y+2,'#2fb3b0'),
-      (x,y)=>enfant(x-9,y+3,'#ff5a4d','#c98d5e')+enfant(x+13,y+3.200,'#2f7fd0','#5e3a24')+`<path d="M${x-4} ${y+3}q2-3 4 0q2.400-4 5 0Z" fill="#dcc283" stroke="#a88a4e" stroke-width=".4"/><path d="M${x+18} ${y+3}l-.8-3h4l-.8 3Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".35"/><path d="M${x+17.400} ${y-.2}q1.800-2.400 3.600 0" fill="none" stroke="#3a1d12" stroke-width=".35"/>`,
+      (x,y)=>enfant(x-9,y+3,'#ff5a4d','#c98d5e')+enfant(x-22,y+3.200,'#2f7fd0','#5e3a24')+`<path d="M${x-4} ${y+3}q2-3 4 0q2.400-4 5 0Z" fill="#dcc283" stroke="#a88a4e" stroke-width=".4"/><path d="M${x-15} ${y+3}l-.8-3h4l-.8 3Z" fill="#e0324b" stroke="#3a1d12" stroke-width=".35"/><path d="M${x-15.600} ${y-.2}q1.800-2.400 3.600 0" fill="none" stroke="#3a1d12" stroke-width=".35"/>`,
       (x,y)=>bouee(x+13,y+3,'#ff5a8c')+debout(x-10,y+2.600,'#ff8a2a','#e9b58c',1,1),
       (x,y)=>bronze(x-15,y+2.400,'#8fd35e','#e0324b','#c98d5e',-1)+assis(x+9,y+2,'#ffd23a','#8a5a3a',-1)+glaciere(x+18,y+2.400,'#e0324b'),
       (x,y)=>debout(x+10,y+2.400,'#2f5fa8','#5e3a24',-1)+planche(x+17,y+2.200,'#ffb84a')+planche(x+22,y+2.400,'#ec5f9e'),
@@ -1838,15 +1851,19 @@ function decorMontee(){
     s+=`<g fill="#1f8fa8" opacity=".22">${fonds}</g>`;
     /* (18/12/2026, relevé) des patates de corail plus vraies : un fond sombre et des coraux
        branchus beige-rose, comme dans le lagon de l'Hermitage, au lieu de ronds roses */
-    plusDefs+=`<g id="mt-corail"><ellipse cx="0" cy="1" rx="14" ry="6.4" fill="#1d7f93" opacity=".35"/><ellipse cx="0" cy=".6" rx="11" ry="4.6" fill="#c9a27e" opacity=".55"/>
-      <path d="M-8 2q-1-4-5-6M-8 2q1-5-1-8M-2 3q-2-5 0-9M-2 3q2-4 6-6M4 2q1-5 4-7M4 2q3-2 8-2M6-2.6q0-2.6 2-3.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M-13-4.2h.1M-9-6.2h.1M-2-6.2h.1M4-3.6h.1M8-5.4h.1M12 0h.1" stroke="#fff1e6" stroke-width="2.4" stroke-linecap="round"/><path class="dt" d="M-11-1.200h.01M-10-3h.01M-8.200-.4h.01M-8-3h.01M-2.700-1.500h.01M-2.300-4h.01M-1.700 .8h.01M.800-.8h.01M2.400-2.300h.01M4.600-1h.01M6-3h.01M7.500 .3h.01M9.800 .1h.01M6.800-4.300h.01" stroke="#fff1e6" stroke-width=".55" stroke-linecap="round" opacity=".85"/></g>`;
-    for(const [x,y,r,c] of [[40,1934,9,'#e8a08c'],[320,1920,7,'#d98c94'],[250,1956,11,'#e8a08c'],[180,1904,6,'#ecc29a'],[-120,1930,10,'#d98c94'],[520,1940,9,'#e8a08c'],[-330,1910,8,'#ecc29a'],[700,1920,10,'#d98c94'],
-      [-520,1946,10,'#e8a08c'],[-700,1918,8,'#d98c94'],[900,1950,10,'#ecc29a'],[1080,1924,9,'#e8a08c'],[388,1968,8,'#ecc29a'],[-40,1972,7,'#d98c94']])
-      s+=`<g transform="translate(${x} ${y}) scale(${n(r/9)})" color="${c}"><use href="#mt-corail"/></g>`;
+    /* (24/12/2026, relecture) trois coraux différents : l'ancien, cinq branches à bouts blancs, ressemblait à une main */
+    plusDefs+=`<g id="mt-corail0"><ellipse cx="0" cy="1" rx="14" ry="6" fill="#1d7f93" opacity=".35"/><path d="M-11 2.500Q-12-3-7-4Q-5-8.500 0-7.500Q5-9 7-4.500Q12-3.500 11 2.500Q0 5.500-11 2.500Z" fill="currentColor"/><path d="M-11 2.500Q0 5.500 11 2.500Q11.300 .8 10.600-.8Q0 3-10.700-.6Q-11.300 .8-11 2.500Z" fill="#7a3f4a" opacity=".28"/><path d="M-8.500-1.600q2-2 3.600-.4t3.600-.6 3.600 .4 3.600-.6 2.600 .6M-5.500-4.600q1.600-1.400 3 0t3-.2 3 .2 2.600 .2M-6.500 1.300q2-1 3.400 .2t3.600 .2 3.400-.2 3-.4" fill="none" stroke="#fff1e6" stroke-width=".8" stroke-linecap="round" opacity=".7"/></g>`+
+      `<g id="mt-corail1"><ellipse cx="0" cy="1" rx="14" ry="6" fill="#1d7f93" opacity=".35"/><path d="M-3 3Q-2-1-4-3H4Q2-1 3 3Z" fill="#8a5a4a"/><ellipse cx="0" cy="-3.600" rx="12" ry="3.200" fill="currentColor"/><path d="M-12-3.600A12 3.200 0 0 0 12-3.600Q12-2 9.500-1Q0 1.600-9.500-1Q-12-2-12-3.600Z" fill="#7a3f4a" opacity=".32"/><path d="M-9-4h.01M-6.400-5h.01M-5.500-3h.01M-3-4.200h.01M-1-5.600h.01M.5-3h.01M3-4.600h.01M5.500-3.200h.01M7-5h.01M9.400-3.900h.01" stroke="#fff1e6" stroke-width="1.100" stroke-linecap="round" opacity=".8"/></g>`+
+      `<g id="mt-corail2"><ellipse cx="0" cy="1" rx="14" ry="6" fill="#1d7f93" opacity=".35"/><path d="M0 3.500V0M0 1L-5-2.500M0 .5L5-3M0 0V-6M-2.500-.8L-3-6.500M2.500-1.200L3-7M-5-2.500L-9.500-3M-5-2.500L-6.800-6.600M5-3L9.500-3.200M5-3L7-7M0-4L-1.400-8.400M0-4L1.600-8.600M-3-4L-4.600-8M-9.500-3L-11-5M9.500-3.200L11-5.400" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/><path class="dt" d="M0 .5V-5.600M-2.600-1.200L-3-6M2.600-1.600L3-6.500M-5.300-3.200L-6.700-6.200M5.300-3.600L6.900-6.600" stroke="#fff1e6" stroke-width=".35" stroke-linecap="round" opacity=".6"/></g>`;
+    [[40,1934,9,'#e8a08c'],[320,1920,7,'#d98c94'],[250,1956,11,'#e8a08c'],[180,1904,6,'#ecc29a'],[-120,1930,10,'#d98c94'],[520,1940,9,'#e8a08c'],[-330,1910,8,'#ecc29a'],[700,1920,10,'#d98c94'],
+      [-520,1946,10,'#e8a08c'],[-700,1918,8,'#d98c94'],[900,1950,10,'#ecc29a'],[1080,1924,9,'#e8a08c'],[388,1968,8,'#ecc29a'],[-40,1972,7,'#d98c94']].forEach(([x,y,r,c],i)=>{
+      s+=`<g transform="translate(${x} ${y}) scale(${n(r/9*(i%2?-1:1))} ${n(r/9)})" color="${c}"><use href="#mt-corail${[0,1,2,0,1,0,2,1,1,2,0,1,2,1][i]}"/></g>`;});
     {const R=['','',''];
       [[352,1890],[60,1962],[300,1940],[-180,1900],[-400,1950],[560,1896],[800,1960],[-640,1890],[1000,1902]].forEach(([x,y],i)=>{R[i%3]+=`M${x} ${y}q4-2.6 8 0M${x+12} ${y+5}q3-2 6 0`;});
       s+=R.map((d,i)=>`<path d="${d}" fill="none" stroke="#f4ffff" stroke-width="1.6" stroke-linecap="round"${an('mt-scintille',[3.2,3.9,4.6][i],[0,1.3,2.6][i])}/>`).join('');}
+    let vague='';for(let x=X0-60;x<X1+60;x+=40)vague+='q10-7 20 0t20 0';
+    plusDefs+=`<path id="mt-houle" d="M${X0-60} 0${vague}" fill="none" stroke-linecap="round"/>`;
+    s+=`<g${an('mt-vague',8,3)}><use href="#mt-houle" y="1862" stroke="#f2ffff" stroke-width="3" opacity=".55"/></g>`;   /* derrière les nageurs */
     /* les baigneurs, près du bord : la tête et les épaules sortent de l'eau, ils bougent avec elle ; un
        nageur au tuba, et une bouée d'enfant */
     const baigneur=(x,y,p,mail,k)=>`<g transform="translate(${x} ${y})"><ellipse cy="1.2" rx="6.4" ry="1.5" fill="#f4ffff" opacity=".55"/><g>`+
@@ -1864,7 +1881,7 @@ function decorMontee(){
         `<g opacity="0"${t('mt-bain-pas')}><g transform="scale(.8)"><g stroke="${p}" stroke-width="1.500" stroke-linecap="round" transform="translate(0 -.6)"><path d="M0-5.600V-.2"${an('mt-pas',1.4,0,'',cl)}/><path d="M0-5.600V-.2"${an('mt-pas',1.4,.7,'',cl)}/></g><path d="M-2.200-12.200H2.200L1.900-7H-1.900Z" fill="${k%3===1?mail:p}"/><path d="M-2-7.600H2V-4.800H-2Z" fill="${mail}"/><path d="M-2-11.600L-3.600-7M2-11.600L3.600-7.200" stroke="${p}" stroke-width="1.100" stroke-linecap="round"/><circle cy="-14.400" r="2.200" fill="${p}"/><path d="M-2.300-14.600a2.300 2.300 0 0 1 4.600 0Z" fill="#2a1a16"/></g></g>`+
         `<g opacity="0"${t('mt-bain-couche')}><path d="M-3.600-1.400H7.600M4-1.600L6-3.600L8-1.200" fill="none" stroke="${p}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3.400-1.500H1.600" stroke="${mail}" stroke-width="2.200" stroke-linecap="round"/><circle cx="-6.200" cy="-2" r="1.700" fill="${p}"/><path d="M-7.800-2.300a1.700 1.700 0 0 1 2.600-1.300Z" fill="#2b2230"/></g></g></g>`;});
     /* (Gwenael, 23/12/2026 : « des petites histoires, des gens qui nagent ») un nageur fait des longueurs, en crawl */
-    for(const [x,cl,ret] of [[232,'',4],[-420,' aile',20],[560,' aile',33]])s+=`<g transform="translate(${x} 1859)"><g${an('mt-nage',52,ret,'',cl)}><g${an('mt-nage-r',52,ret,'',cl)}><path d="M-13 1.4q-4-1.400-8 .4M-12 2.800q-5 0-8 1.400" fill="none" stroke="#f4ffff" stroke-width="1.100" stroke-linecap="round"/><g transform="translate(1 -.6)"><g${an('mt-crawl',2.2,0,'',cl)}><path d="M0 0L5.600-1.200" stroke="#c98d5e" stroke-width="1.500" stroke-linecap="round"/></g></g><path d="M-10 .8Q-4-1.400 2 0" fill="none" stroke="#c98d5e" stroke-width="2.200" stroke-linecap="round"/><path d="M-6.400-.2L-3.600-.5" stroke="#e0324b" stroke-width="2.400" stroke-linecap="round"/><circle cx="4" cy="-.9" r="1.900" fill="#c98d5e"/><path d="M2.200-1.300a1.900 1.900 0 0 1 3.700-.2Z" fill="#ffd23a"/></g></g></g>`;
+    for(const [x,cl,ret,pn='#c98d5e',mn='#e0324b',bn='#ffd23a',dn=52] of [[232,'',4],[-420,' aile',20,'#8a5a3a','#39a85a','#ffffff',64],[560,' aile',33,'#e9b58c','#2f5fa8','#ff5a8c',47]])s+=`<g transform="translate(${x} 1859)"><g${an('mt-nage',dn,ret,'',cl)}><g${an('mt-nage-r',dn,ret,'',cl)}><path d="M-13 1.4q-4-1.400-8 .4M-12 2.800q-5 0-8 1.400" fill="none" stroke="#f4ffff" stroke-width="1.100" stroke-linecap="round"/><g transform="translate(1 -.6)"><g${an('mt-crawl',2.2,0,'',cl)}><path d="M0 0L5.600-1.200" stroke="${pn}" stroke-width="1.500" stroke-linecap="round"/></g></g><path d="M-10 .8Q-4-1.400 2 0" fill="none" stroke="${pn}" stroke-width="2.200" stroke-linecap="round"/><path d="M-6.400-.2L-3.600-.5" stroke="${mn}" stroke-width="2.400" stroke-linecap="round"/><circle cx="4" cy="-.9" r="1.900" fill="${pn}"/><path d="M2.200-1.300a1.900 1.900 0 0 1 3.700-.2Z" fill="${bn}"/></g></g></g>`;
     s+=serviettes+bains+panneau(112,1826,['RÉSERVE MARINE','NE MARCHEZ PAS','SUR LE CORAIL'],1,'#2f6f9f','#ffffff');
     /* LES PETITES HISTOIRES DE LA PLAGE (Gwenael, 23/12/2026 : « ils installent leurs serviettes », « du paddle »).
        1. Un couple descend du bois de filaos, déroule sa serviette ; l'un bronze, l'autre court se baigner, puis ils
@@ -1914,11 +1931,8 @@ function decorMontee(){
       `<g transform="translate(${X1+60} 1946)"><g class="anim mt-peche" style="animation-name:mt-barque-seule;animation-duration:240s;animation-delay:-80s">${barque(0,0,1.05,'#d8434f','#ffd23a',0)}</g></g></g>`;
     s+=surLeau;
     /* --- le récif et l'océan --- */
-    s+=`<path d="M${X0} 1995 C-300 1985 0 2000 200 1990 S800 1985 ${X1} 1995 L${X1} 2080 L${X0} 2080Z" fill="url(#mt-ocean)"/>`;
-    let vague='';for(let x=X0-60;x<X1+60;x+=40)vague+='q10-7 20 0t20 0';
-    plusDefs+=`<path id="mt-houle" d="M${X0-60} 0${vague}" fill="none" stroke-linecap="round"/>`;
-    s+=`<g${an('mt-vague',6.5,0)}><use href="#mt-houle" y="1994" stroke="#f2ffff" stroke-width="5" opacity=".9"/></g>`;
-    s+=`<g${an('mt-vague',8,3)}><use href="#mt-houle" y="1862" stroke="#f2ffff" stroke-width="3" opacity=".55"/></g>`;
+    /* le bleu du large suit l'écume et bouge avec elle */
+    s+=`<rect x="${X0}" y="2002" width="${W}" height="78" fill="url(#mt-ocean)"/><g${an('mt-vague',6.5,0)}><path d="M${X0-60} 1994${vague}V2004H${X0-60}Z" fill="#12659c"/><use href="#mt-houle" y="1994" stroke="#f2ffff" stroke-width="5" opacity=".9"/></g>`;
     s+=`<g${an('mt-vague',9,5)}><use href="#mt-houle" y="2040" stroke="#bfe4ff" stroke-width="3" opacity=".35"/></g>`;
     /* la queue d'une baleine à bosse, qui sort de l'eau puis replonge (l'hiver austral) */
     plusDefs+=`<g id="mt-queue"><path d="M-2.4 3L-2-7C-8-9-15-12-20-18C-13-18.6-6-17-1.6-14.6L0-12.6L1.6-14.6C6-17 13-18.6 20-18C15-12 8-9 2-7L2.4 3Z" fill="#1b3a57" stroke="#0c2238" stroke-width=".8" stroke-linejoin="round"/>
