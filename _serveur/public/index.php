@@ -356,17 +356,14 @@ try {
   body:has(#ecran-espace:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
   body:has(#ecran-espace:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }
 
-  /* --- Le bloc « Aujourd'hui » : une seule chose à faire, en grand. Trois
-     cartes possibles à la même place (séance en direct, évaluation, la
-     journée) ; une seule se voit. Même hauteur dans tous ses états. ------ */
+  /* --- En haut, quand il y en a une : la séance en direct ou l'évaluation
+     (deux cartes à la même place, une seule se voit). -------------------- */
   .jour-zone { margin: 24px 0 14px; }
   .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 204px;
                 padding: 16px 18px 18px; border-radius: 30px; background: #fff; color: var(--encre);
                 text-decoration: none; box-shadow: var(--ombre); }
   .jour-zone > a:not([hidden]) ~ .jour-carte { display: none; }
-  /* Lot B3 (21/11/2026, choix de Gwenaël : « Aucun ») : quand aucune des trois
-     cartes ne se voit (la classe n'a pas de bloc « Aujourd'hui », ou aucune
-     activité), la zone ne prend aucune place — pas même sa marge. */
+  /* Aucune des deux : la zone ne prend aucune place, pas même sa marge. */
   .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
   .jour-haut { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 20px; }
   .jour-tete { display: block; flex: none; margin: 0; color: var(--orange-texte); font: 800 16px/20px var(--sans); white-space: nowrap; }
@@ -381,29 +378,9 @@ try {
                  padding: 0 16px; border-radius: 999px; background: var(--action); color: #fff;
                  box-shadow: 0 8px 18px -8px rgba(6, 63, 134, .55); font: 800 19px/1.2 var(--sans); text-decoration: none; }
   @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: var(--blue-dark); color: #fff; } }
-  .jour-ensuite { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; color: var(--doux);
-                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .jour-ensuite b { color: var(--encre); font-weight: 800; }
-  .jour-faits { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 50px; margin: auto 0 0; }
-  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: var(--bleu-pale);
-                     color: var(--encre); font-size: 14.5px; font-weight: 800; white-space: nowrap; }
-  /* Lot B2 : le chemin de la journée (« ✓ Défi tables → SPLAT! → Mes cours »),
-     écrit avec la ligne « Ensuite » ; seul l'ordinateur le montre (plus bas). */
-  .jour-chemin { display: none; }
-  /* Correctif (Codex, point 10) : trois étapes faites, en texte (deux lignes
-     au plus) ; au petit téléphone, le compte au lieu des noms cochés. */
-  .jour-faits.compact { gap: 2px 12px; }
-  .jour-faits.compact span { padding: 0; background: none; font-size: 14px; font-weight: 700; }
-  .jour-ensuite .compte { display: none; }
-  @media (max-width: 359px) {
-    .jour-ensuite .noms { display: none; }
-    .jour-ensuite .compte { display: inline; }
-    .jour-carte { min-height: 226px; }
-  }
+  @media (max-width: 359px) { .jour-carte { min-height: 226px; } }
   .jour-carte .jour-bouton:focus-visible, a.jour-carte:focus-visible, .porte:focus-visible {
     outline: 3px solid var(--action); outline-offset: 3px; }
-  .jour-carte.fini .jour-icone { flex-basis: 60px; width: 60px; height: 60px; margin: 8px; border-radius: 50%; background: #0a958c; }
-  .jour-carte.fini .jour-icone svg { width: 36px; height: 36px; }
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
@@ -576,33 +553,15 @@ try {
     .porte-ligne { font-size: 16px; min-height: 28px; }
     @media (max-width: 1023px) { #applis#applis[data-portes="5"] { --colonnes: 3; } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
-    .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    .jour-carte { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
                                     grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
     .jour-icone { flex-basis: 112px; width: 112px; height: 112px; margin: -6px 0 -6px -8px; }
     .jour-icone .icone { width: 112px; height: 112px; }
     .jour-icone svg.icone { width: 80px; height: 80px; }
-    .jour-carte.fini .jour-icone { margin: 8px 12px 8px 0; }
     .jour-textes strong { font-size: 28px; letter-spacing: -.02em; }
     .jour-textes span { font-size: 16.5px; }
-    .jour-ensuite { font-size: 16px; }
     .jour-haut { grid-column: 1 / -1; align-self: start; }
-    .jour-bouton, .jour-faits { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
-    .jour-faits { justify-content: center; }
-    /* Lot B2 (choix de Gwenaël, planche B2-7) : dès que la journée a deux
-       étapes, le chemin remplace « Ensuite ». Fait = coché ; en cours = gras,
-       encre ; à venir = gris. Une seule ligne : un nom trop long se coupe
-       d'une ellipse, « Aujourd'hui » jamais. */
-    .jour-carte.avec-chemin .jour-ensuite { display: none; }
-    .jour-carte.avec-chemin .jour-chemin:not([hidden]) { display: flex; }
-    .jour-chemin { align-items: baseline; gap: 7px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap;
-                   font-size: 16px; line-height: 20px; color: var(--muted); }
-    .jour-chemin > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .jour-chemin > .fleche { flex: none; color: #a3abb8; }
-    .jour-chemin > .en-cours { flex-shrink: 0; color: var(--encre); font-weight: 800; }
-    /* Correctif (Codex, point 10) : les étapes faites ne prennent jamais la
-       place du titre — deux lignes au plus, à droite. */
-    .jour-faits { max-width: 300px; }
-    .jour-faits.compact { max-width: 260px; justify-content: flex-end; text-align: right; }
+    .jour-bouton { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
   }
   /* --- Téléphone : tout sur un écran (Gwenaël, 23/12/2026). « Ma semaine »
      tient en deux lignes et les ronds prennent la hauteur VISIBLE qui reste
@@ -673,9 +632,8 @@ try {
       <span class="classe" id="classe" hidden></span>
       <button type="button" class="secondaire" id="changer"><span>Se déconnecter</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg></button>
     </div>
-    <!-- Lot B1 : le bloc « Aujourd'hui ». Trois cartes à la même place ; la
-         séance en direct et l'évaluation passent devant tout (règle CSS :
-         une carte-lien visible cache la carte de la journée). -->
+    <!-- La séance en direct et l'évaluation : la première visible cache
+         l'autre (règle CSS). -->
     <div class="jour-zone" id="jour-zone">
       <a class="jour-carte jour-direct" id="direct-lien" href="direct.php" hidden>
         <span class="jour-haut"><span class="jour-tete">En direct</span></span>
@@ -687,12 +645,6 @@ try {
         <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="480" height="480" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
         <span class="jour-bouton">Commencer</span>
       </a>
-      <section class="jour-carte" id="jour" aria-labelledby="jour-tete" hidden>
-        <div class="jour-haut"><h2 class="jour-tete" id="jour-tete">Aujourd’hui</h2><p class="jour-ensuite" id="jour-ensuite"></p><p class="jour-chemin" id="jour-chemin" hidden></p></div>
-        <div class="jour-quoi"><span class="jour-icone" id="jour-icone"></span><span class="jour-textes"><strong id="jour-nom"></strong><span id="jour-sous"></span></span></div>
-        <a class="jour-bouton" id="jour-bouton" href="#">Commencer</a>
-        <p class="jour-faits" id="jour-faits" hidden></p>
-      </section>
     </div>
     <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
       <h2 id="semaine-titre">Ma semaine</h2>
@@ -836,34 +788,21 @@ try {
     });
     if (!copie.jauges || typeof copie.jauges !== "object" || Array.isArray(copie.jauges)) copie.jauges = {};
     if (!copie.haut || typeof copie.haut !== "object") copie.haut = null;
-    // Lot B2 : la liste du jour de la classe, gardée avec le reste — sinon,
-    // au retour d'une appli, le bloc « Aujourd'hui » montrerait d'abord le
-    // mode automatique, puis sauterait à la liste à la réponse du serveur.
-    // Relue comme ce qui vient du serveur : trois clés au plus, parmi les
-    // portes de la copie elle-même (correctif Codex, point 13 : pas la liste
-    // des moteurs de jauge — une appli ouverte sans jauge reste dans la liste).
-    const portesCopie = copie.applis.map(appli => appli.cle);
-    // Lot B3 : « Aucun » (pas de bloc pour la classe : exactement ["@aucun"],
-    // la clé réservée de JOUR_AUCUN, plus bas) se garde tel quel — une copie
-    // qui le perdrait remontrerait le bloc au retour d'une appli.
-    const copieSansBloc = Array.isArray(copie.jour) && copie.jour.length === 1 && copie.jour[0] === "@aucun";
-    copie.jour = copieSansBloc ? ["@aucun"]
-      : Array.isArray(copie.jour) ? copie.jour.filter(cle => typeof cle === "string"
-      && portesCopie.includes(cle)).slice(0, 12) : [];
     return copie;
   }
   function ecrireCopie(copie) {
     try { stockage()?.setItem(CLE_COPIE, JSON.stringify(copie)); } catch (_) {}
   }
-  // Correctif B3 (relecture Codex, point 10) : la liste du jour d'une réponse
-  // du serveur telle que la copie la garderait (lireCopie la relit ainsi) —
-  // pour savoir, au retour dans l'onglet, si la réponse change ce que la copie
-  // vient de dessiner. « Aucun » se garde tel quel.
-  function jourPourLaCopie(donnees) {
-    const portes = (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => appli.cle);
-    const jour = Array.isArray(donnees.jour) ? donnees.jour : [];
-    if (jour.length === 1 && jour[0] === "@aucun") return ["@aucun"];
-    return jour.filter(cle => typeof cle === "string" && portes.includes(cle)).slice(0, 12);
+  // « Le travail du jour » (24/12/2026) : les séances cochées par le professeur
+  // que l'élève n'a pas encore finies. Le SERVEUR le dit (api/eleve.php,
+  // « aFaire » : {jour, cles} ; lib/applis.php, seance_finie, la règle qui
+  // ouvre aussi Solèy). Relu ici, réponse ou copie de l'onglet : seulement des
+  // applis de l'élève, et seulement le jour même (une copie d'hier n'allume
+  // rien).
+  function seancesAFaire(donnees) {
+    const lu = donnees.aFaire;
+    if (!lu || typeof lu !== "object" || lu.jour !== jourDeLAppareil() || !Array.isArray(lu.cles)) return [];
+    return (donnees.applis || []).filter(appli => appli.disponible && appli.url && lu.cles.includes(appli.cle)).map(appli => appli.cle);
   }
   function garderCopie(code, donnees, jauges) {
     if (lireCode() !== code) return;
@@ -878,8 +817,8 @@ try {
         typeof appli.ferme === "string" && appli.ferme.trim() ? {ferme: appli.ferme.trim().slice(0, 120)} : {})),
       jauges: jauges || {},
       haut: hautCourant || (ancienne ? ancienne.haut : null),
-      // Lot B2 : la liste du jour (relue par lireCopie).
-      jour: Array.isArray(donnees.jour) ? donnees.jour.filter(cle => typeof cle === "string").slice(0, 12) : []
+      // (Relu par seancesAFaire à chaque dessin.)
+      aFaire: donnees.aFaire || null
     };
     // L'appli Cours (lot « cours-appli ») : ses chapitres, seulement si la
     // classe l'a — au retour d'une fiche, l'écran du chapitre se dessine tout
@@ -1701,7 +1640,7 @@ try {
   }
 
   // Ce qu'une appli dit de la semaine : ses jours de travail depuis lundi,
-  // s'il a déjà travaillé une fois, et ce qu'elle félicite. null : le moteur
+  // et s'il a déjà travaillé une fois. null : le moteur
   // ne sait pas le dire (une copie d'avant le lot S1).
   function semaineDe(P, brut, aujourdhui) {
     if (!P || typeof P.resumeSuivi !== "function") return null;
@@ -1713,8 +1652,7 @@ try {
       // (23/12/2026 : le détail de ces jours-là, pour la feuille du jour.)
       details: resume.jours.filter(j => j && jourValide(j.jour) && j.jour >= lundi && j.jour <= aujourdhui)
         .map(j => ({jour: j.jour, lignes: Array.isArray(j.lignes) ? j.lignes.filter(l => l && typeof l === "object") : []})),
-      travail: Boolean(resume.dernier),
-      feliciter: Array.isArray(resume.feliciter) ? resume.feliciter : []
+      travail: Boolean(resume.dernier)
     };
   }
 
@@ -1839,79 +1777,6 @@ try {
     return "";
   }
 
-  // Le travail du jour d'une appli est-il fait ? (24/12/2026, choix de
-  // Gwenaël.) Défi calcul et Défi tables : une séance FINIE aujourd'hui (la
-  // liste `seances`, celle qui ouvre Solèy « après le travail »). Défi
-  // conversions ne note pas la fin : ses 10 minutes de travail. Un élève qui
-  // n'a plus rien à y faire ce jour-là a fini aussi, sinon sa pastille
-  // resterait allumée. Les autres : le jour vert de « Ma semaine » (Solèy : un
-  // niveau gagné).
-  function faitDuJour(cle, P, brut, reglages, aujourdhui) {
-    if (cle === "defi-tables") {
-      const parcours = P.normaliserParcours(brut);
-      return P.bilanSeances(parcours, aujourdhui).aujourdhui > 0
-        || !P.etapeDeSeance(parcours, P.ouvrirSeance(parcours, {aujourdhui}), aujourdhui);
-    }
-    if (cle === "defi-calcul") {
-      const {minutes, palier} = P.reglagesDeSeance(reglages);
-      const seance = P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, minutes, palier});
-      return seance.finies > 0 || (!seance.ouverte && seance.continuer.type === "rien");
-    }
-    if (cle === "defi-conversions") {
-      const carte = P.carteEleve(brut, window.MATHSGO_CONVERSIONS_CARTE);
-      return P.secondesDuJour(brut, aujourdhui) >= P.SEUILS.minutes * 60
-        || (!P.paquetDuJour(brut, aujourdhui).total && carte.ceintures.every(c => c.tenues >= c.total));
-    }
-    return P.resumeSuivi(brut, {aujourdhui}).jours.some(j => j.jour === aujourdhui);
-  }
-
-  // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
-  function gainDe(cle, P, brut, semaine, aujourdhui) {
-    const f = semaine ? semaine.feliciter : [];
-    const nombres = (type, champ) => f.filter(x => x && x.type === type && Number.isInteger(x[champ]))
-      .map(x => x[champ]).sort((a, b) => a - b);
-    if (cle === "defi-tables") {
-      const tables = nombres("table", "table");
-      if (!tables.length) return "";
-      return tables.length > 1 ? `↑ tables de ${tables.slice(0, -1).join(", ")} et de ${tables[tables.length - 1]} passées cette semaine` : `↑ table de ${tables[0]} passée cette semaine`;
-    }
-    if (cle === "splat") {
-      const mondes = nombres("monde", "monde");
-      if (!mondes.length) return "";
-      return mondes.length > 1 ? `↑ mondes ${enListe(mondes)} finis cette semaine` : `↑ monde ${mondes[0]} fini cette semaine`;
-    }
-    if (cle === "flash-anzan") {
-      const grades = nombres("grade", "grade");
-      const nom = grades.length && typeof P.nomGrade === "function" ? P.nomGrade(grades[grades.length - 1]) : "";
-      return nom ? `↑ ${nom} réussi cette semaine` : "";
-    }
-    if (cle === "defi-calcul") {
-      // Lot K1 (choix de Gwenaël, 25/11, planche K1-4) : les ÉTOILES gagnées
-      // depuis lundi (resumeProf : le jour où chacune a été gagnée la
-      // première fois) — « ↑ +3 étoiles cette semaine ».
-      const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
-      if (!CORE || typeof P.resumeProf !== "function") return "";
-      const lundi = lundiDeJour(aujourdhui);
-      const resume = P.resumeProf(brut, CORE.carte(), aujourdhui);
-      let n = 0;
-      (resume.modules || []).forEach(m => (m.entrees || []).forEach(jour => {
-        if (typeof jour === "string" && jour >= lundi && jour <= aujourdhui) n += 1;
-      }));
-      return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
-    }
-    if (cle === "defi-conversions") {
-      // Lot 5 (06/12/2026) : une ceinture gagnée depuis lundi, sinon les
-      // étoiles gagnées pour la première fois (resumeSuivi.feliciter).
-      const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
-      const ceintures = nombres("ceinture", "ceinture");
-      const palier = ceintures.length && CARTE ? (CARTE.PALIERS || []).find(x => x.n === ceintures[ceintures.length - 1]) : null;
-      if (palier) return `↑ ceinture ${palier.ceinture} gagnée cette semaine`;
-      const n = f.filter(x => x && x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
-      return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
-    }
-    return "";
-  }
-
   // Retouches du 08/12/2026 : Défi conversions montre ses six ceintures même
   // à un élève qui n'a encore rien fait — SEULEMENT quand le serveur a dit
   // « pas de parcours » (une lecture en panne ne montre pas « 0 étoile »), et
@@ -1931,10 +1796,6 @@ try {
     }).catch(() => {});
   }
 
-  // Ce qui reste à faire aujourd'hui, rangé avec les jauges (une clé que nulle
-  // appli ne porte).
-  const CLE_A_FAIRE = "@a-faire";
-
   async function lireJauges(donnees, code, auNeuf) {
     const jauges = {};
     const aLire = (donnees.applis || [])
@@ -1944,15 +1805,12 @@ try {
     const absents = new Set();
     const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
-    // Une appli jamais ouverte est à faire ; une lecture en panne n'allume rien.
-    const aFaire = aLire.filter(cle => absents.has(cle));
-    jauges[CLE_A_FAIRE] = {jour: jourDeLAppareil(), cles: aFaire};
     if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
-    // Lot S3 : la semaine, toutes applis ensemble, et les applis ouvertes.
+    // Lot S3 : la semaine, toutes applis ensemble.
     const aujourdhui = jourDeLAppareil();
-    const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i])),
+    const espace = {aujourdhui, jours: [], travail: false,
       // (23/12/2026 : la feuille d'un jour, {jour: [{cle, fait, gagne}]}, et « À retravailler ».)
       details: {}, revoir: []};
     aLire.forEach((cle, i) => {
@@ -1965,8 +1823,6 @@ try {
       if (semaine) {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
         if (semaine.travail) espace.travail = true;
-        // Lot B1 : le jour vert d'aujourd'hui, pour le bloc « Aujourd'hui ».
-        if (semaine.jours.includes(aujourdhui)) espace.faits.push(cle);
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
           try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
@@ -1976,10 +1832,6 @@ try {
       let revoir = "";
       try { revoir = aRevoirDe(cle, P, parcours[i], donnees.reglages || {}, aujourdhui); } catch (_) { revoir = ""; }
       if (revoir && espace.revoir.length < 3) espace.revoir.push({cle, quoi: revoir});
-      let gain = "";
-      try { gain = gainDe(cle, P, parcours[i], semaine, aujourdhui); } catch (_) { gain = ""; }
-      if (gain) jauge = Object.assign({}, jauge || {}, {gain});
-      try { if (!faitDuJour(cle, P, parcours[i], donnees.reglages || {}, aujourdhui)) aFaire.push(cle); } catch (_) { /* pas su : pas de pastille */ }
       if (jauge) jauges[cle] = jauge;
     });
     espace.jours.sort();
@@ -2128,21 +1980,14 @@ try {
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 
-  // Le travail du jour attend encore (24/12/2026, choix de Gwenaël) : une
-  // pastille sur le rond des applis que le professeur a choisies (Ma classe ›
-  // Réglages), tant que leur travail du jour n'est pas fait. Elle remplace le
-  // grand bloc « Aujourd'hui ». Rien de choisi : aucune pastille. Une copie de
-  // la veille n'en allume aucune.
-  function resteAFaire(appli, jauges, jour) {
-    const lu = jauges && jauges[CLE_A_FAIRE];
-    return Array.isArray(jour) && jour.includes(appli.cle) && Boolean(lu) && lu.jour === jourDeLAppareil()
-      && Array.isArray(lu.cles) && lu.cles.includes(appli.cle) && !termineePourDeBon(appli, jauges[appli.cle] || null);
-  }
+  // Une séance du jour attend encore (24/12/2026, choix de Gwenaël) : une
+  // pastille sur le rond de l'appli (seancesAFaire), à la place du grand bloc
+  // « Aujourd'hui ».
   function pastille() {
     const rond = document.createElement("span");
     rond.className = "a-faire";
     rond.setAttribute("role", "img");
-    rond.setAttribute("aria-label", "à faire aujourd’hui");
+    rond.setAttribute("aria-label", "séance à faire aujourd’hui");
     return rond;
   }
 
@@ -2190,172 +2035,6 @@ try {
     if (aFaire && !fermee) porte.append(pastille());
     li.append(porte);
     return li;
-  }
-
-  // ===================================================== lot B1 : « Aujourd'hui »
-  //
-  // Une seule chose à faire, en grand. On montre la première étape pas encore
-  // faite AUJOURD'HUI — « faite » = le jour vert de l'appli (resumeSuivi de son
-  // moteur, la même règle que « Ma semaine ») ; une activité finie pour de bon
-  // est sautée ; Mes cours n'est jamais « faite » (on ne peut pas savoir si une
-  // leçon a été lue) : quand c'est son tour, elle reste pour la journée. Rien
-  // n'est verrouillé : toutes les portes restent ouvertes. La séance en direct
-  // et l'évaluation passent devant (règle CSS : leur carte, visible, cache
-  // celle-ci). Le bloc garde la même hauteur dans tous ses états.
-  //
-  // Les étapes : la LISTE choisie par le professeur pour la classe (lot B2,
-  // « Ma classe › Réglages » : d'abord, puis, puis — reçue avec les données de
-  // l'élève, « jour ») quand elle donne au moins une de ses portes ; sinon le
-  // mode AUTOMATIQUE du lot B1 : Défi tables quand la classe l'a, sinon la
-  // première activité de la classe, puis Mes cours (l'idée de Gwenaël).
-  //
-  // Lot B3 (21/11/2026, choix de Gwenaël) : « AUCUN » — le professeur peut
-  // choisir que sa classe n'ait pas de bloc. La liste est alors ["@aucun"]
-  // (lib/applis.php, JOUR_AUCUN : une clé réservée, qui n'est pas une appli) :
-  // aucune étape, la carte reste cachée, et la feuille de style fait de « Ma
-  // semaine » la tête de la page. Et une liste peut nommer une porte que seuls
-  // quelques élèves ont : le serveur n'envoie à chacun que SES portes, et la
-  // règle d'ici (ignorer ce qui n'est pas une de ses portes) fait le reste.
-  const CHECK_BLANC = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const JOUR_AUCUN = "@aucun";
-  function sansBloc(jour) {
-    return Array.isArray(jour) && jour.length === 1 && jour[0] === JOUR_AUCUN;
-  }
-  // Relecture Codex n°2 de Solèy (B2, décision du chef de chantier, 18/12/2026) :
-  // Solèy est une RÉCOMPENSE, pas une tâche du jour — jamais une étape, ni de
-  // la liste du professeur (le serveur ne l'y met plus ; une liste ancienne
-  // qui le nommerait est ignorée ici aussi), ni du mode automatique.
-  const HORS_DU_JOUR = ["soley"];
-  function etapesDuJour(visiblesTous, jour) {
-    if (sansBloc(jour)) return [];
-    const visibles = visiblesTous.filter(appli => !HORS_DU_JOUR.includes(appli.cle));
-    if (Array.isArray(jour) && jour.length) {
-      const choisies = [];
-      jour.forEach(cle => {
-        const appli = visibles.find(a => a.cle === cle);
-        if (appli && !choisies.includes(appli) && choisies.length < 3) choisies.push(appli);
-      });
-      // Mes cours seulement au bout (le serveur le garantit ; une copie
-      // trafiquée ne fait pas mieux).
-      const place = choisies.findIndex(a => a.cle === "cours");
-      if (place >= 0 && place !== choisies.length - 1) choisies.splice(place, 1);
-      if (choisies.length) return choisies;
-    }
-    const activites = visibles.filter(appli => appli.cle !== "cours");
-    const liste = [];
-    const tables = activites.find(appli => appli.cle === "defi-tables");
-    if (tables) liste.push(tables); else if (activites.length) liste.push(activites[0]);
-    const cours = visibles.find(appli => appli.cle === "cours");
-    if (cours) liste.push(cours);
-    return liste.slice(0, 3);
-  }
-  function termineePourDeBon(appli, jauge) {
-    return appli.cle === "splat" && Boolean(jauge) && jauge.total > 0 && jauge.fait >= jauge.total;
-  }
-  function sousTitre(appli, jauge, nCours) {
-    if (appli.cle === "cours") return nCours > 1 ? `${nCours} chapitres` : "1 chapitre";
-    if (!jauge || jauge.neuve) return "Ta première séance";
-    if (appli.cle === "defi-tables" && jauge.aujourdhui && typeof jauge.aujourdhui.quoi === "string" && jauge.aujourdhui.quoi) return jauge.aujourdhui.quoi;
-    return "Reprends où tu en es";
-  }
-  // Lot B2 : en haut à droite, deux lignes écrites ensemble, et la feuille de
-  // style choisit (rien ne saute quand la fenêtre change de taille) :
-  //  - au téléphone, « Ensuite : X » tant qu'il reste une étape après celle du
-  //    bouton ; sinon ce qui est fait aujourd'hui (« ✓ Défi tables ») ;
-  //  - sur ordinateur (900 px et plus), dès que la journée a deux étapes ou
-  //    plus, le CHEMIN de la journée : « ✓ Défi tables → SPLAT! → Mes cours »
-  //    (fait = coché, en cours = gras, à venir = gris). À « C'est fait ! »,
-  //    rien en haut à droite.
-  function poserChemin(chemin, liste, estFaite, enCours) {
-    chemin.textContent = "";
-    liste.forEach((appli, i) => {
-      if (i) {
-        const fleche = document.createElement("span");
-        fleche.className = "fleche";
-        fleche.setAttribute("aria-hidden", "true");
-        fleche.textContent = "→";
-        chemin.append(fleche);
-      }
-      const etape = document.createElement("span");
-      etape.className = estFaite(appli) ? "fait" : appli === enCours ? "en-cours" : "a-venir";
-      etape.textContent = estFaite(appli) ? `✓ ${appli.nom}` : appli.nom;
-      chemin.append(etape);
-    });
-  }
-  function poserJour(visibles, jauges, espace, donnees, code, nCours) {
-    const carte = $("jour");
-    const bouton = $("jour-bouton");
-    const ensuite = $("jour-ensuite");
-    const chemin = $("jour-chemin");
-    const faitsDuJour = $("jour-faits");
-    // (Solèy fermé, étape 3 : une porte fermée n'est jamais l'étape du jour.)
-    const liste = etapesDuJour(visibles.filter(appli => !(typeof appli.ferme === "string" && appli.ferme.trim())), donnees.jour);
-    if (!liste.length) { carte.hidden = true; return; }
-    const faits = espace ? espace.faits : [];
-    const estFaite = appli => appli.cle !== "cours"
-      && (faits.includes(appli.cle) || termineePourDeBon(appli, jauges[appli.cle] || null));
-    const reste = liste.filter(appli => !estFaite(appli));
-    const faites = liste.filter(appli => estFaite(appli) && faits.includes(appli.cle));
-    carte.hidden = false;
-    ensuite.textContent = "";
-    chemin.textContent = "";
-    faitsDuJour.textContent = "";
-    if (!reste.length) {
-      carte.classList.add("fini");
-      carte.classList.remove("avec-chemin");
-      chemin.hidden = true;
-      $("jour-icone").innerHTML = CHECK_BLANC;
-      $("jour-nom").textContent = "C’est fait !";
-      $("jour-sous").textContent = "Pour aujourd’hui, à toi de choisir.";
-      bouton.hidden = true;
-      // Correctif (Codex, point 10) : trois étapes faites — une ligne de texte
-      // qui peut passer sur deux lignes, au lieu de trois pastilles : le bloc
-      // garde sa hauteur.
-      if (faites.length >= 3) faitsDuJour.classList.add("compact"); else faitsDuJour.classList.remove("compact");
-      faites.forEach(appli => {
-        const fait = document.createElement("span");
-        fait.textContent = `✓ ${appli.nom}`;
-        faitsDuJour.append(fait);
-      });
-      faitsDuJour.hidden = false;
-      return;
-    }
-    carte.classList.remove("fini");
-    faitsDuJour.hidden = true;
-    bouton.hidden = false;
-    const appli = reste[0];
-    $("jour-icone").innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);
-    $("jour-nom").textContent = appli.nom;
-    $("jour-sous").textContent = sousTitre(appli, jauges[appli.cle] || null, nCours);
-    if (appli.cle === "cours") {
-      bouton.textContent = "Ouvrir mes cours";
-      bouton.href = "#cours";
-      bouton.onclick = null;
-    } else {
-      bouton.textContent = "Commencer";
-      bouton.href = adresseAppli(appli, donnees.billet || "");
-      bouton.onclick = event => ouvrirAppli(event, bouton, appli, code, donnees.billet || "");
-    }
-    if (reste[1]) {
-      const nom = document.createElement("b");
-      nom.textContent = reste[1].nom;
-      ensuite.append("Ensuite : ", nom);
-    } else if (faites.length > 1) {
-      // Correctif (Codex, point 10) : au petit téléphone, deux noms cochés ne
-      // tiennent pas à côté d'« Aujourd'hui » — le compte, la feuille de style
-      // choisit (moins de 360 px).
-      const noms = document.createElement("span");
-      noms.className = "noms";
-      noms.textContent = faites.map(fait => `✓ ${fait.nom}`).join("  ");
-      const compte = document.createElement("span");
-      compte.className = "compte";
-      compte.textContent = `✓ ${faites.length} étapes faites`;
-      ensuite.append(noms, compte);
-    } else if (faites.length) ensuite.textContent = `✓ ${faites[0].nom}`;
-    const avecChemin = liste.length >= 2;
-    chemin.hidden = !avecChemin;
-    if (avecChemin) poserChemin(chemin, liste, estFaite, appli);
-    if (avecChemin) carte.classList.add("avec-chemin"); else carte.classList.remove("avec-chemin");
   }
 
   // ------------------------------------------------------- la séance en direct
@@ -2495,34 +2174,8 @@ try {
       revoir: connues(brut.revoir).map(x => ({cle: x.cle, quoi: court(x.quoi)})).filter(x => x.quoi).slice(0, 3),
       aujourdhui: jourValide(brut.aujourdhui) ? brut.aujourdhui : "",
       jours: Array.isArray(brut.jours) ? brut.jours.filter(jourValide) : [],
-      travail: brut.travail === true,
-      // Lot B1 : les applis faites AUJOURD'HUI (leur jour vert), lues le jour même.
-      faits: Array.isArray(brut.faits) && jourValide(brut.aujourdhui) && brut.aujourdhui === jourDeLAppareil()
-        ? brut.faits.filter(c => typeof c === "string" && Object.prototype.hasOwnProperty.call(JAUGES, c)) : [],
-      ouvertes: Array.isArray(brut.ouvertes)
-        ? brut.ouvertes.filter(c => typeof c === "string" && Object.prototype.hasOwnProperty.call(JAUGES, c)) : []
+      travail: brut.travail === true
     };
-  }
-
-  // Correctif S3 (Codex, nº 2) : les gains sont ceux de la semaine de la
-  // LECTURE. Lus une autre semaine (une copie de dimanche relue lundi, une
-  // copie sans date), ils ne se montrent plus, même hors ligne : le lundi,
-  // les tuiles repartent à neuf dès le premier dessin. Une jauge qui n'était
-  // qu'un gain disparaît avec lui (la tuile ne remonte pas pour rien).
-  function sansGainsPerimes(jauges, espace) {
-    if (!jauges || typeof jauges !== "object") return {};
-    const aujourdhui = jourDeLAppareil();
-    const lu = espace ? espace.aujourdhui : "";
-    if (lu && lu <= aujourdhui && lundiDeJour(lu) === lundiDeJour(aujourdhui)) return jauges;
-    const propres = {};
-    Object.keys(jauges).forEach(cle => {
-      const jauge = jauges[cle];
-      if (!jauge || typeof jauge !== "object" || Array.isArray(jauge) || !("gain" in jauge)) { propres[cle] = jauge; return; }
-      const reste = Object.assign({}, jauge);
-      delete reste.gain;
-      if (Object.keys(reste).length) propres[cle] = reste;
-    });
-    return propres;
   }
 
   const JOURS_LETTRES = [["L", "lundi"], ["M", "mardi"], ["M", "mercredi"], ["J", "jeudi"], ["V", "vendredi"], ["S", "samedi"], ["D", "dimanche"]];
@@ -2792,13 +2445,12 @@ try {
     $("classe").textContent = donnees.classe || "";
     $("classe").hidden = !donnees.classe;
 
-    // Lot S3 : « Ma semaine » et les applis déjà ouvertes, lues avec les
+    // Lot S3 : « Ma semaine », lue avec les
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
-    const ouvertes = espace ? espace.ouvertes : [];
+    const aFaire = seancesAFaire(donnees);
     document.body.dataset.teinte = teinteDuJour(jourAffiche);
     poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""});
-    jauges = sansGainsPerimes(jauges, espace);
 
     const liste = $("applis");
     liste.textContent = "";
@@ -2815,7 +2467,7 @@ try {
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
-      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, resteAFaire(appli, jauges, donnees.jour));
+      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
@@ -3148,19 +2800,12 @@ try {
         garderCopie(code, donnees, dessinees);
       };
       const lecture = lireJauges(donnees, code, auNeuf).catch(() => ({}));
-      // Correctif B3 (relecture Codex, point 10) : au retour dans l'onglet, une
-      // réponse qui CHANGE la liste du jour de la copie (« Aucun » reçu, une
-      // autre liste) s'applique et se garde tout de suite, avec les jauges de
-      // la copie — avant, le bouton de la copie restait affiché tant qu'une
-      // jauge lente n'était pas lue. Les jauges fraîches complètent ensuite.
-      // Une réponse qui ne change pas la liste : un seul redessin, comme avant.
-      if (copie && JSON.stringify(jourPourLaCopie(donnees)) !== JSON.stringify(copie.jour || [])) {
-        afficherEspace(donnees, code, copie.jauges);
-        garderCopie(code, donnees, copie.jauges);
-      } else if (copie && fermes(donnees.applis) !== fermes(copie.applis)) {
-        // Relecture Codex n°2 de Solèy (B1) : de même quand une porte s'ouvre
-        // ou se ferme — la tuile fermée de la copie ne reste pas un lien, ni
-        // l'inverse.
+      // Au retour dans l'onglet, une réponse qui CHANGE ce que la copie vient de
+      // dessiner — une séance finie (sa pastille s'éteint), une porte qui
+      // s'ouvre ou se ferme (Solèy) — s'applique et se garde tout de suite,
+      // avec les jauges de la copie, sans attendre une jauge lente. Sinon : un
+      // seul redessin.
+      if (copie && (seancesAFaire(donnees).join() !== seancesAFaire(copie).join() || fermes(donnees.applis) !== fermes(copie.applis))) {
         afficherEspace(donnees, code, copie.jauges);
         garderCopie(code, donnees, copie.jauges);
       }

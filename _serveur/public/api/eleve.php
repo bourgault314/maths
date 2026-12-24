@@ -73,7 +73,7 @@ function soley_ferme_pour_l_eleve(PDO $pdo, array $eleve): ?string
     $acces = acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null,
         isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
     if (!in_array('soley', $acces['applis'], true)) return null;
-    return soley_fermeture($pdo, (int)$eleve['id'], $acces, jour_local());
+    return soley_fermeture($pdo, (int)$eleve['id'], $eleve, $acces, jour_local());
 }
 
 try {
@@ -200,19 +200,21 @@ try {
     ] + acces_affichable($eleve);
     $acces = acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null,
         isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
-    // Lot B2 « Ta liste dans Ma classe » (21/11/2026) : la liste du jour choisie
-    // par le professeur pour la classe (vide = le mode automatique).
-    // Lot B3 : réduite aux portes de CET élève (ses applis ; Mes cours s'il a
-    // un chapitre) — la liste peut nommer une porte que seuls quelques élèves
-    // ont, et lui n'a pas à apprendre ce que les autres ont. « Aucun »
-    // (["@aucun"] : pas de bloc pour la classe) passe tel quel.
+    // « Le travail du jour » (24/12/2026) : les séances cochées par le
+    // professeur pour la classe, réduites aux applis de CET élève (« jour » ;
+    // « Aucun », ["@aucun"], passe tel quel), et celles qu'il n'a pas encore
+    // finies aujourd'hui (« aFaire », avec le jour : la copie d'hier gardée
+    // par l'appareil n'allume rien ce matin).
+    $aujourdhui = jour_local();
     $reponse['jour'] = jour_de_l_eleve($eleve, $acces);
+    $reponse['aFaire'] = ['jour' => $aujourdhui,
+        'cles' => seances_qui_restent($pdo, (int)$eleve['id'], seances_du_jour_de_l_eleve($eleve, $acces), $aujourdhui)];
     // Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant (le réglage
     // « ouverture » de sa classe), sa tuile le dit — « ferme », la phrase
     // que l'élève lit (« Solèy s'ouvre après ta séance de Défi calcul. ») —
     // et Mon espace la dessine sans lien. Pas de billet pour lui (plus bas),
     // pas d'écriture (api/parcours.php).
-    $soleyFerme = in_array('soley', $acces['applis'], true) ? soley_fermeture($pdo, (int)$eleve['id'], $acces, jour_local()) : null;
+    $soleyFerme = in_array('soley', $acces['applis'], true) ? soley_fermeture($pdo, (int)$eleve['id'], $eleve, $acces, $aujourdhui) : null;
     if ($soleyFerme !== null) {
         foreach ($reponse['applis'] as $i => $appli) {
             if (($appli['cle'] ?? '') === 'soley') $reponse['applis'][$i]['ferme'] = $soleyFerme;

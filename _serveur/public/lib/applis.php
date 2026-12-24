@@ -11,6 +11,7 @@ require_once __DIR__ . '/cours.php';
 const CATALOGUE_APPLIS = [
     'defi-tables' => [
         'nom' => 'Défi tables',
+        'seance_du_jour' => true,
         'description' => 'Apprendre et valider ses tables de multiplication.',
         'url' => 'https://mathsgo.re/outils/calcul_mental/defi_tables.html',
         'ancre' => 'parcours',
@@ -269,6 +270,7 @@ const CATALOGUE_APPLIS = [
     // scripts/generer-parcours-reference-defi-calcul.mjs --ecrire.
     'defi-calcul' => [
         'nom' => 'Défi calcul',
+        'seance_du_jour' => true,
         'description' => 'Tout le calcul mental du collège.',
         'url' => 'https://mathsgo.re/outils/calcul_mental/defi_calcul_modules.html',
         'ancre' => null,
@@ -859,6 +861,7 @@ const CATALOGUE_APPLIS = [
     // renvoie au rechargement (vérifié par Codex).
     'defi-conversions' => [
         'nom' => 'Défi conversions',
+        'seance_du_jour' => true,
         'description' => 'Convertir des mesures, ceinture après ceinture.',
         'url' => 'https://mathsgo.re/outils/conversions/defi_conversions.html',
         'ancre' => null,
@@ -952,9 +955,6 @@ const CATALOGUE_APPLIS = [
     // coché. L'espace élève la montre à part, en haut (pas une activité).
     'cours' => [
         'nom' => 'Mes cours',
-        // (24/12/2026 : jamais « à faire aujourd'hui », rien ne dit qu'une
-        // leçon a été lue.)
-        'dans_le_jour' => false,
         'description' => '',
         'url' => 'https://mathsgo.re/cours/',
         'ancre' => null,
@@ -1009,7 +1009,11 @@ const CATALOGUE_APPLIS = [
     // La Réunion), 2 « ouverture manuelle, fermé », 3 « ouverture manuelle,
     // ouvert ». Depuis le 23/12/2026 (demande de Gwenaël), le travail peut
     // aussi être Défi tables : 4 « après une séance de Défi tables », 5
-    // « après l'une ou l'autre », 6 « après les deux ». La règle est appliquée par le SERVEUR (soley_fermeture) :
+    // « après l'une ou l'autre », 6 « après les deux ». Le 24/12/2026, le
+    // réglage devient « Le travail du jour » : 7 « quand les séances cochées
+    // sont finies » (la liste « jour » de la classe) ; la page n'écrit plus
+    // que 0, 2 et 7, mais 1, 3, 4, 5 et 6 déjà rangés gardent leur règle
+    // jusqu'au prochain enregistrement. La règle est appliquée par le SERVEUR (soley_fermeture) :
     // tuile fermée dans Mon espace avec une phrase, pas de billet, pas
     // d'écriture tant que c'est fermé.
     'soley' => [
@@ -1025,7 +1029,7 @@ const CATALOGUE_APPLIS = [
         // « Revenir à… » nomme une version par ce compte : les niveaux joués
         // (ouverts au moins une fois).
         'compteur' => 'n',
-        'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3, 4, 5, 6]]],
+        'reglages' => ['ouverture' => ['choix' => [0, 1, 2, 3, 4, 5, 6, 7]]],
         // Relecture Codex n°2 (B4, 18/12/2026) : « ouverture » est un réglage
         // de la CLASSE seulement — jamais donné à un élève (reglages_eleve_recus
         // le refuse) ; s'il en traîne un en base, il est ignoré
@@ -1073,17 +1077,12 @@ const SOLEY_MANUEL_OUVERT = 3;
 const SOLEY_APRES_TABLES = 4;
 const SOLEY_APRES_UNE = 5;
 const SOLEY_APRES_DEUX = 6;
+const SOLEY_APRES_JOUR = 7;
 // Les choix « après le travail » (la base n'est lue que pour eux).
-const SOLEY_APRES_TRAVAIL = [SOLEY_APRES_CALCUL, SOLEY_APRES_TABLES, SOLEY_APRES_UNE, SOLEY_APRES_DEUX];
+const SOLEY_APRES_TRAVAIL = [SOLEY_APRES_CALCUL, SOLEY_APRES_TABLES, SOLEY_APRES_UNE, SOLEY_APRES_DEUX, SOLEY_APRES_JOUR];
 // Les phrases que lit l'élève (sa tuile, la carte du jeu) : courtes, sans
 // reproche, et elles disent ce qui ouvre.
-const SOLEY_PHRASE_CALCUL = "Solèy s’ouvre après ta séance de Défi calcul.";
-const SOLEY_PHRASE_TABLES = "Solèy s’ouvre après ta séance de Défi tables.";
 const SOLEY_PHRASE_UNE = "Solèy s’ouvre après une séance de Défi calcul ou de Défi tables.";
-const SOLEY_PHRASE_DEUX = "Solèy s’ouvre après une séance de Défi calcul et une de Défi tables.";
-// « Les deux », l'une déjà finie aujourd'hui : ce qui manque encore.
-const SOLEY_PHRASE_RESTE_CALCUL = "Encore ta séance de Défi calcul, et Solèy s’ouvre.";
-const SOLEY_PHRASE_RESTE_TABLES = "Encore ta séance de Défi tables, et Solèy s’ouvre.";
 const SOLEY_PHRASE_FERME = "Solèy est fermé pour l’instant.";
 
 // Le choix qui vaut pour cet élève (0 quand rien n'est écrit).
@@ -1093,39 +1092,78 @@ function soley_ouverture(array $acces): int
     return in_array($valeur, [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT, ...SOLEY_APRES_TRAVAIL], true) ? $valeur : SOLEY_TOUJOURS;
 }
 
-// La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
-// $seancesCalcul et $seancesTables : la liste `seances` de sa progression
-// dans chaque appli (les jours des séances FINIES : les deux moteurs notent
-// le jour où la séance finit — dans Défi tables, un élève qui a passé ses 9
-// tables a encore une séance chaque jour, avec une étoile), null s'il n'en a
-// pas ; $jour : aujourd'hui à La Réunion (jour_local). Une séance d'hier
-// n'ouvre rien aujourd'hui.
-function soley_fermeture_pour(int $ouverture, mixed $seancesCalcul, string $jour, mixed $seancesTables = null): ?string
+// Les séances que l'ouverture attend ($duJour : les séances cochées pour la
+// classe, celles que CET élève a).
+function soley_seances_attendues(int $ouverture, array $duJour): array
 {
-    if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
-    if (!in_array($ouverture, SOLEY_APRES_TRAVAIL, true)) return null;
-    $calcul = is_array($seancesCalcul) && in_array($jour, $seancesCalcul, true);
-    $tables = is_array($seancesTables) && in_array($jour, $seancesTables, true);
-    if ($ouverture === SOLEY_APRES_CALCUL) return $calcul ? null : SOLEY_PHRASE_CALCUL;
-    if ($ouverture === SOLEY_APRES_TABLES) return $tables ? null : SOLEY_PHRASE_TABLES;
-    if ($ouverture === SOLEY_APRES_UNE) return $calcul || $tables ? null : SOLEY_PHRASE_UNE;
-    if ($calcul && $tables) return null;
-    if ($calcul) return SOLEY_PHRASE_RESTE_TABLES;
-    return $tables ? SOLEY_PHRASE_RESTE_CALCUL : SOLEY_PHRASE_DEUX;
+    return match ($ouverture) {
+        SOLEY_APRES_CALCUL => ['defi-calcul'],
+        SOLEY_APRES_TABLES => ['defi-tables'],
+        SOLEY_APRES_UNE, SOLEY_APRES_DEUX => ['defi-calcul', 'defi-tables'],
+        SOLEY_APRES_JOUR => $duJour,
+        default => [],
+    };
 }
 
-// Les séances finies d'un élève dans Défi calcul ou Défi tables, LUES
-// SEULEMENT (ces applis n'en savent rien) : la liste `seances` de sa
-// progression, ou null.
-function seances_finies_de(PDO $pdo, int $eleveId, string $appli): mixed
+// La règle, sans base : null = ouvert ; sinon la phrase pour l'élève.
+// $attendues : soley_seances_attendues ; $restent : celles qui ne sont pas
+// finies aujourd'hui (seances_qui_restent). Rien à attendre : ouvert.
+function soley_fermeture_pour(int $ouverture, array $attendues, array $restent): ?string
 {
-    $requete = $pdo->prepare('SELECT donnees FROM progressions WHERE eleve_id = ? AND appli = ?');
-    $requete->execute([$eleveId, $appli]);
-    $donnees = $requete->fetchColumn();
-    $requete->closeCursor();
-    if (!is_string($donnees)) return null;
-    $objet = json_decode($donnees, false);
-    return is_object($objet) && is_array($objet->seances ?? null) ? $objet->seances : null;
+    if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
+    if ($restent === []) return null;
+    if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
+    $noms = array_map(fn($cle) => 'de ' . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
+    $dernier = array_pop($noms);
+    $seances = $noms === [] ? "ta séance $dernier" : 'tes séances ' . implode(', ', $noms) . " et $dernier";
+    return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
+}
+
+// ------------------------------------------------- « Le travail du jour »
+//
+// La séance du jour de cette appli est-elle finie ? (24/12/2026, choix de
+// Gwenaël.) UNE règle, pour la pastille orange de Mon espace, la feuille du
+// jour et l'ouverture de Solèy. $parcours : la progression décodée en objets,
+// lue seulement ; $jour : aujourd'hui à La Réunion (jour_local).
+//  - Défi tables et Défi calcul : `seances`, les jours des séances finies (un
+//    élève qui a passé ses 9 tables a encore une séance chaque jour) ;
+//  - Défi calcul, en plus : la séance ouverte a duré ses 10 ou 15 minutes,
+//    même si l'élève est parti sans toucher « Continuer » (`seance.p` : ouverte,
+//    minutes ; `seance.j[4]` : les secondes de travail — PLAN et EN_COURS du
+//    moteur) ;
+//  - Défi conversions : 10 minutes de travail dans la journée (chaque séance
+//    est une liste : [0] son jour, [8] ses secondes).
+// Seules ces applis ont une séance avec une vraie fin (« seance_du_jour » au
+// catalogue).
+function seance_finie(string $appli, mixed $parcours, string $jour): bool
+{
+    if (!is_object($parcours)) return false;
+    $seances = $parcours->seances ?? null;
+    if ($appli === 'defi-conversions') {
+        $secondes = 0;
+        foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
+            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[8] ?? null)) $secondes += $seance[8];
+        }
+        return $secondes >= 600;
+    }
+    if (is_array($seances) && in_array($jour, $seances, true)) return true;
+    $ouverte = $parcours->seance ?? null;
+    if ($appli !== 'defi-calcul' || !is_object($ouverte) || ($ouverte->jour ?? null) !== $jour) return false;
+    [$plan, $fait] = [$ouverte->p ?? null, $ouverte->j ?? null];
+    return is_array($plan) && is_array($fait) && ($plan[0] ?? null) === 1
+        && is_int($fait[4] ?? null) && $fait[4] >= (($plan[1] ?? null) === 15 ? 15 : 10) * 60;
+}
+
+// Parmi ces applis, celles dont la séance du jour n'est pas finie (l'ordre est
+// gardé) ; une appli jamais ouverte reste à faire.
+function seances_qui_restent(PDO $pdo, int $eleveId, array $applis, string $jour): array
+{
+    if ($applis === []) return [];
+    $requete = $pdo->prepare('SELECT appli, donnees FROM progressions WHERE eleve_id = ? AND appli IN (' . implode(', ', array_fill(0, count($applis), '?')) . ')');
+    $requete->execute([$eleveId, ...array_values($applis)]);
+    $parcours = $requete->fetchAll(PDO::FETCH_KEY_PAIR);
+    return array_values(array_filter($applis,
+        fn($cle) => !seance_finie($cle, json_decode((string)($parcours[$cle] ?? ''), false), $jour)));
 }
 
 // Les mesures d'un niveau (« e » : pièces posées, « t » : secondes de jeu)
@@ -1186,14 +1224,13 @@ function soley_refuse_a_l_eleve(PDO $pdo, int $eleveId, string $jour): ?string
 // le ferme, comme toute appli retirée — le modèle commun garde le travail et
 // laisse l'appli enregistrer (choix prudent de l'étape 3 : la fermeture ne
 // vient QUE du réglage du professeur).
-function soley_fermeture(PDO $pdo, int $eleveId, array $acces, string $jour): ?string
+// $classe : la ligne lue (sa colonne « reglages » porte la liste du jour).
+function soley_fermeture(PDO $pdo, int $eleveId, array $classe, array $acces, string $jour): ?string
 {
     if (!in_array('soley', $acces['applis'] ?? [], true)) return null;
     $ouverture = soley_ouverture($acces);
-    if (!in_array($ouverture, SOLEY_APRES_TRAVAIL, true)) return soley_fermeture_pour($ouverture, null, $jour);
-    return soley_fermeture_pour($ouverture,
-        $ouverture === SOLEY_APRES_TABLES ? null : seances_finies_de($pdo, $eleveId, 'defi-calcul'), $jour,
-        $ouverture === SOLEY_APRES_CALCUL ? null : seances_finies_de($pdo, $eleveId, 'defi-tables'));
+    $attendues = soley_seances_attendues($ouverture, seances_du_jour_de_l_eleve($classe, $acces));
+    return soley_fermeture_pour($ouverture, $attendues, seances_qui_restent($pdo, $eleveId, $attendues, $jour));
 }
 
 // Même question, l'élève lu depuis la base par son identifiant (étape 3,
@@ -1215,7 +1252,7 @@ function soley_fermeture_de_l_eleve(PDO $pdo, int $eleveId, string $jour): ?stri
     if ($eleve === false) return null;
     $acces = acces_de_l_eleve($eleve, isset($eleve['ajouts']) ? (string)$eleve['ajouts'] : null,
         isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
-    return soley_fermeture($pdo, $eleveId, $acces, $jour);
+    return soley_fermeture($pdo, $eleveId, $eleve, $acces, $jour);
 }
 
 function appli_connue(string $cle): bool
@@ -1734,7 +1771,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 12;
+const JOUR_MAX = 3;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool
@@ -1881,11 +1918,6 @@ function jour_canonique(?string $json): array
         if (!is_string($cle) || !appli_du_jour($cle) || in_array($cle, $liste, true)) continue;
         $liste[] = $cle;
     }
-    $place = array_search('cours', $liste, true);
-    if ($place !== false && $place !== count($liste) - 1) {
-        unset($liste[$place]);
-        $liste = array_values($liste);
-    }
     return $liste;
 }
 
@@ -1921,6 +1953,13 @@ function jour_de_l_eleve(array $classe, array $acces): array
     return jour_lu(isset($classe['reglages']) ? (string)$classe['reglages'] : null, portes_de_l_eleve($acces));
 }
 
+// Les séances cochées qui valent pour cet élève : rien pour « Aucun ».
+function seances_du_jour_de_l_eleve(array $classe, array $acces): array
+{
+    $jour = jour_de_l_eleve($classe, $acces);
+    return jour_sans_bloc($jour) ? [] : $jour;
+}
+
 // Correctif B3 (Codex, point 3) : une page professeur d'AVANT ce lot (pas de
 // « avant.portes ») ne sait montrer ni « Aucun » ni une étape que seuls
 // quelques élèves ont : elle les retire de son brouillon sans le dire, et
@@ -1951,8 +1990,6 @@ function jour_recu(mixed $recu, ?array $portes): array
         if (in_array($cle, $liste, true)) throw new InvalidArgumentException("Activité en double.");
         $liste[] = $cle;
     }
-    $place = array_search('cours', $liste, true);
-    if ($place !== false && $place !== count($liste) - 1) throw new InvalidArgumentException("Mes cours se met en dernier.");
     return $liste;
 }
 
@@ -2122,12 +2159,14 @@ function appli_ouverte(string $cle): bool
     return appli_connue($cle) && (CATALOGUE_APPLIS[$cle]['disponible'] ?? false) && (bool)CATALOGUE_APPLIS[$cle]['url'];
 }
 
-// Une appli ouverte qui peut être une ÉTAPE de la liste du jour : toutes,
-// sauf celles que le catalogue en tient à l'écart (« dans_le_jour » : false —
-// Mes cours, 24/12/2026).
+// Une appli ouverte qui peut être cochée dans « Le travail du jour » : celles
+// qui ont chaque jour une séance avec une vraie fin (« seance_du_jour » au
+// catalogue, 24/12/2026, choix de Gwenaël ; la fin : seance_finie). SPLAT!,
+// Coffres, Anzan, Solèy et Mes cours n'en ont pas : une liste déjà rangée qui
+// les nomme les saute à la lecture.
 function appli_du_jour(string $cle): bool
 {
-    return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['dans_le_jour'] ?? true) !== false;
+    return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['seance_du_jour'] ?? false) === true;
 }
 
 // Ce qui sort de la base : lecture INDULGENTE, mais jamais dans le sens de
