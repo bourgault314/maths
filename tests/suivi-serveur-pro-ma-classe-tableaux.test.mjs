@@ -573,10 +573,10 @@ test("et un pirate ? La fenêtre n'écrit aucun HTML ni aucun code d'élève ; l
   assert.doesNotMatch(parcours, /allow-top-navigation|allow-forms|allow-storage-access/);
   assert.match(parcours, /vue\.src = `https:\/\/mathsgo\.re\/outils\/calcul_mental\/defi_tables\.html#b=\$\{encodeURIComponent\(reponse\.billet\)\}&vue=fiche`;/);
   // La politique de contenu de cette page laisse entrer mathsgo.re dans un cadre, et rien d'autre ;
-  // aucune page ne se laisse, elle, mettre dans un cadre (lib/entetes.php, testé par le serveur).
+  // aucune page ne se laisse, elle, mettre dans un cadre (sauf Mon espace, par lui-même) (lib/entetes.php, testé par le serveur).
   assert.match(page, /\$nonce = entetes_page\('https:\/\/mathsgo\.re'\);/);
   const entetes = lire("_serveur/public/lib/entetes.php");
-  assert.match(entetes, /"form-action 'self'; frame-ancestors 'none'"\s*\. \(\$cadres !== '' \? "; frame-src \$cadres" : ''\)\);/);
+  assert.match(entetes, /"form-action 'self'; frame-ancestors " \. \(\$parSoiMeme \? "'self'" : "'none'"\)\s*\. \(\$cadres !== '' \? "; frame-src \$cadres" : ''\)\);/);
   // « Ouvrir dans un onglet » : le billet de lecture d'avant (voirFiche), au clic.
   assert.match(script, /\$\("fe-parcours"\)\.addEventListener\("click", \(\) => \{\s*const eleve = eleveDeLaFenetre\(\);\s*if \(eleve\) voirFiche\(eleve, \$\("fe-parcours"\)\);\s*\}\);/);
   assert.match(fonction("voirFiche"), /api\("eleves\.fiche", \{eleve_id: eleve\.id\}\)/);

@@ -199,21 +199,22 @@ async function demarrerServeur(etats) {
     });
     await cas(`${f} M11-3 J'apprends avec le dessin : le multiple, le quotient, le reste ; pas d'échelle sous la barre`, async () => {
       const s = await ouvrir(nav, base, largeur, hauteur);
-      assert.ok(await appel(s.p, "poser", "M11", 3, "83 = □ × 13 + □", "image"));
+      // (Lot « faisable de tête », 24/12 : plus de table de 13 ; 12, 15, 20…)
+      assert.ok(await appel(s.p, "poser", "M11", 3, "82 = □ × 12 + □", "image"));
       await pause(s.p, 600);
       const c = await appel(s.p, "calcul");
-      assert.deepEqual(c.attendus, [6, 5]);
+      assert.deepEqual(c.attendus, [6, 10]);
       await photo(s.p, `${f}-M11-3-etapes-1`);
-      assert.match(espaces(await s.p.evaluate(() => document.querySelector(".dc-phrase").textContent)), /^Dans la table de 13, juste avant 83 :/);
+      assert.match(espaces(await s.p.evaluate(() => document.querySelector(".dc-phrase").textContent)), /^Dans la table de 12, juste avant 82 :/);
       await tient(s.p, largeur, hauteur, "étape 1");
-      await taper(s.p, 78); await valider(s.p); await pause(s.p, 300);
+      await taper(s.p, 72); await valider(s.p); await pause(s.p, 300);
       await taper(s.p, 6); await valider(s.p); await pause(s.p, 300);
       await photo(s.p, `${f}-M11-3-etapes-3`);
       const textes = await s.p.evaluate(() => [...document.querySelectorAll("svg.dc-paquets text")].map(t => t.textContent.trim()));
       // (Correctif 5e-A, choix de Gwenaël : plus d'échelle des multiples sous la barre.)
-      if (!AVANT) ["26", "39", "52", "65"].forEach(m => assert.ok(!textes.includes(m), `${m} n'est plus sous la barre : ${textes.join(" ")}`));
+      if (!AVANT) ["24", "36", "48", "60"].forEach(m => assert.ok(!textes.includes(m), `${m} n'est plus sous la barre : ${textes.join(" ")}`));
       await tient(s.p, largeur, hauteur, "étape 3");
-      await taper(s.p, 5); await valider(s.p); await pause(s.p, 600);
+      await taper(s.p, 10); await valider(s.p); await pause(s.p, 600);
       await photo(s.p, `${f}-M11-3-etapes-fin`);
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
@@ -241,7 +242,7 @@ async function demarrerServeur(etats) {
         page.on("pageerror", e => erreurs.push(String(e)));
         await page.goto(s.url + "/prof/index.php");
         await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 1, null, {timeout: 30000});
-        await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+        await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
         await page.waitForTimeout(1200);
         await page.evaluate(() => document.getElementById("regler-appli").click());
         await page.waitForTimeout(600);

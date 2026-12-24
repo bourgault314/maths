@@ -928,7 +928,7 @@ test("nettoyage (point 7) — « Ouvrir à toute la 405 » et « Régler SPLAT! 
   r.f.poser({appli: "splat"});
   r.f.poserQuiVoit();
   assert.equal(r.$("regler-appli-mot").textContent, "Régler SPLAT!");
-  // (Lot B3, correctif Codex point 13 : la carte « Aujourd'hui » a son propre ménage, viderCarteJour, joué par tests/suivi-b3-aujourdhui.)
+  // (Lot B3, correctif Codex point 13 : la carte « Aujourd'hui » a son propre ménage, viderCarteJour, joué par tests/suivi-travail-du-jour.)
   const outils = new Function("$", "quitterImpressions", "viderCarteJour", `${constantes}\n${fonction("viderZones")}\n${fonction("viderLaClasse")}\nreturn {viderZones, viderLaClasse, ZONES_TEXTE, ZONES_DE_LA_CLASSE};`)(r.$, () => {}, () => {});
   for (const id of ["af-toute", "regler-appli-mot"]) {
     assert.ok(outils.ZONES_TEXTE.includes(id), `${id} dans ZONES_TEXTE`);

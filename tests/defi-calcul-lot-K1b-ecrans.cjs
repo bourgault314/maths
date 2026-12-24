@@ -24,7 +24,7 @@
 //   ceintures  (retiré au lot P1) « Tente toute la ceinture » réussi aux six étages, l'un après
 //              l'autre : « Tu as gagné les N étoiles. La ceinture … s'ouvre. »
 //              (14, 20, 19, 33, 43, 12) ;
-//   professeur « Ceinture blanche-jaune · CP », toutes les étoiles ouvertes ;
+//   professeur « Ceinture blanche-jaune, le CP », toutes les étoiles ouvertes ;
 //   notice     « Comment ça marche ? » : six ceintures.
 
 const assert = require("node:assert/strict");
@@ -43,8 +43,12 @@ const JOUR = "2026-11-26";
 const SORTIE = process.env.SORTIE ? path.resolve(process.env.SORTIE) : null;
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".webp": "image/webp", ".json": "application/json"};
-const ETOILES = [14, 20, 19, 33, 43, 22];
-const NOMS = ["blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue"];
+// Les ceintures, une par classe ; leurs comptes d'étoiles et de lignes se
+// lisent sur la carte du moteur (les étoiles ajoutées depuis comptent).
+const CLASSES = ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re spé"];
+const NOMS = ["blanche-jaune", "jaune", "jaune-orange", "orange", "verte", "bleue", "violette", "marron", "noire", "noire, 1er dan", "noire, 2e dan"];
+const ETAGES = P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: JOUR}).etages;
+const ETOILES = ETAGES.map(e => e.total);
 
 function servir() {
   const serveur = http.createServer((requete, reponse) => {
@@ -102,6 +106,9 @@ async function tient(page, largeur, hauteur, quoi) {
     const cadre = document.querySelector(".panel").getBoundingClientRect();
     const sortent = [...document.querySelectorAll(".panel *")].filter(e => {
       if (!e.getClientRects().length || e.closest("[hidden]")) return false;
+      // (Lot « onglet Séries » : au téléphone, les ceintures sur un rang qui
+      // glisse ; celles du bout du rang sont dehors, c'est voulu.)
+      if (innerWidth <= 620 && e.closest("#carte-etages") && e.id !== "carte-etages") return false;
       const s = getComputedStyle(e);
       if (s.position === "fixed" || s.visibility === "hidden") return false;
       const b = e.getBoundingClientRect();
@@ -114,7 +121,10 @@ async function tient(page, largeur, hauteur, quoi) {
   if (largeur > 620) assert.ok(m.bas <= hauteur + 0.5, `${quoi} : le cadre tient entier (${Math.round(m.bas)} / ${hauteur})`);
 }
 
-// Les six onglets : une seule rangée ; chaque mot dans son onglet, sur une ligne.
+// (Depuis le 24/12/2026, une ceinture touchée glisse un quart de seconde, à
+// l'horloge du navigateur : on mesure une fois la page posée.)
+const posee = page => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => null))));
+// Les onglets : une seule rangée ; chaque mot dans son onglet, sur une ligne.
 async function onglets(page) {
   return page.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(b => {
     const r = b.getBoundingClientRect();
@@ -158,23 +168,22 @@ async function cas(nom, f) {
   // ------------------------------------------------ les onglets, la carte neuve
   for (const [largeur, hauteur, plein] of [[320, 640, false], [360, 740, false], [390, 844, false], [1366, 768, false], [1366, 768, true], [1366, 657, false], [1920, 1080, false]]) {
     const f = `${largeur}x${hauteur}${plein ? "-plein" : ""}`;
-    await cas(`${f} : la carte d'un élève neuf — six onglets sur une rangée, la ceinture du CP`, async () => {
+    await cas(`${f} : la carte d'un élève neuf — les onglets sur une rangée, la ceinture du CP`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, plein});
       // (Lot « l'accueil, c'est la carte » : la ceinture et son compte, dans la ligne de la ceinture.)
-      assert.match(await texte(s.page, "#carte-porteur"), /Ceinture blanche-jaune 0 étoile sur 14/);
+      assert.match(await texte(s.page, "#carte-porteur"), new RegExp(`^Ceinture blanche-jaune Le CP · 0 étoile sur ${ETOILES[0]} \\?$`));
       await photo(s.page, `${f}-accueil`);
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 300);
       const o = await onglets(s.page);
-      assert.equal(o.length, 6, "six onglets");
+      assert.equal(o.length, CLASSES.length, "un onglet par classe");
       assert.equal(new Set(o.map(x => x.haut)).size, 1, `une seule rangée (${o.map(x => x.haut)})`);
       o.forEach((x, i) => {
         assert.equal(x.lignes, 1, `onglet ${i + 1} : « ${x.mot} » sur une ligne`);
         assert.ok(x.mg >= x.g + 1 && x.md <= x.d - 1, `onglet ${i + 1} : « ${x.mot} » dans son onglet (${Math.round(x.mg)}-${Math.round(x.md)} dans ${Math.round(x.g)}-${Math.round(x.d)})`);
       });
       // (Lot P1, planche P1-1 A : le compte sous chaque ceinture ; tout est ouvert.)
-      assert.deepEqual(o.map(x => x.mot), ["0/14", "0/20", "0/19", "0/33", "0/43", "0/12"]);
-      assert.match(await texte(s.page, "#carte-porteur"), /^Ceinture blanche-jaune 0 étoile sur 14$/);
+      assert.deepEqual(o.map(x => x.mot), ETOILES.map(n => `0/${n}`));
       const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-ligne")].length);
       assert.equal(lignes, P.carteEleve(P.creerParcours(), CARTE, {aujourdhui: JOUR}).etages[0].lignes.length, "les lignes du CP");
       assert.equal(lignes, 4, "quatre lignes au CP (planche K1b-1)");
@@ -184,7 +193,8 @@ async function cas(nom, f) {
       // Un autre étage : son onglet, puis sa carte (lot P1 : ouvert, comme tous).
       await s.page.click("#carte-etages .ck-onglet:nth-child(3)");
       await pause(s.page, 300);
-      assert.match(await texte(s.page, "#carte-porteur"), /^Ceinture jaune-orange/);
+      assert.match(await texte(s.page, "#carte-porteur"), /^Ceinture jaune-orange Le CE2 · /);
+      await posee(s.page);
       await tient(s.page, largeur, hauteur, "carte du CE2");
       await photo(s.page, `${f}-carte-ce2-fermee`);
       assert.deepEqual(s.erreurs, []);
@@ -195,7 +205,7 @@ async function cas(nom, f) {
   // ------------------------------------------------ les progressions de version 12
   for (const [nom, t] of Object.entries(V12.temoins)) {
     for (const [largeur, hauteur] of [[390, 844], [1366, 768]]) {
-      await cas(`${largeur}x${hauteur} : version 12 « ${nom} » — relue, la bonne ceinture, écrite en 14 (lot P1)`, async () => {
+      await cas(`${largeur}x${hauteur} : version 12 « ${nom} » — relue, la bonne ceinture, gardée à la version du jour`, async () => {
         const jour = t.vu.jour || JOUR;
         const s = await ouvrir(nav, base, {largeur, hauteur, parcours: t.parcours, jour});
         const attendu = P.carteEleve(P.normaliserParcours(t.parcours, {aujourdhui: jour}), CARTE, {aujourdhui: jour});
@@ -203,15 +213,15 @@ async function cas(nom, f) {
         await pause(s.page, 300);
         const c = await T(s.page, "carte");
         assert.equal(c.courant, attendu.courant, "l'étage ouvert");
-        assert.equal((await onglets(s.page)).length, 6);
+        assert.equal((await onglets(s.page)).length, CLASSES.length);
         const porteur = await texte(s.page, "#carte-porteur");
         // (Lot « l'accueil, c'est la carte » : le « ? » de « Comment ça marche ? » est au bout de la ligne.)
-        assert.match(porteur, /^Ceinture [a-z-]+ \d+ étoiles? sur \d+ \?$/);
+        assert.match(porteur, new RegExp(`^Ceinture ${NOMS[attendu.courant - 1]} ${CORE.PALIERS[attendu.courant - 1].nom} · \\d+ étoiles? sur \\d+ \\?$`));
         const n = attendu.etages.find(e => e.etage === attendu.courant);
         assert.ok(porteur.includes(`sur ${ETOILES[attendu.courant - 1]}`), `${porteur} : l'étage ${attendu.courant}`);
         assert.ok(n, "l'étage existe");
         const p = await T(s.page, "parcours");
-        assert.equal(p.version, 14, "la page relit et garde la version 14 (lot P1)");
+        assert.equal(p.version, P.VERSION, "la page relit et garde la version du jour");
         await tient(s.page, largeur, hauteur, "carte reprise");
         await photo(s.page, `${largeur}x${hauteur}-v12-${nom}`);
         assert.deepEqual(s.erreurs, []);
@@ -221,7 +231,7 @@ async function cas(nom, f) {
   }
 
   // ------------------------------------------------ le réglage du professeur, étage par étage
-  for (let etage = 1; etage <= 6; etage += 1) {
+  for (let etage = 1; etage <= CLASSES.length; etage += 1) {
     await cas(`390x844 : réglage « jusqu'à l'étage ${etage} » — au-delà, pas montré ; l'étage du réglage fini : « Tout est gagné »`, async () => {
       // L'élève a gagné tous les étages jusqu'à celui du réglage (aujourd'hui).
       let p = P.creerParcours();
@@ -237,7 +247,7 @@ async function cas(nom, f) {
         }
       }
       const s = await ouvrir(nav, base, {largeur: 390, hauteur: 844, parcours: p, reglages: {"defi-calcul": {etage}}});
-      assert.match(await texte(s.page, "#ecran-carte"), /Tout est gagné/, "la carte (l'accueil) le dit");
+      assert.match(await texte(s.page, "#ecran-carte"), /toutes tes étoiles sont gagnées/, "la carte (l'accueil) le dit");
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 300);
       const o = await onglets(s.page);
@@ -257,16 +267,16 @@ async function cas(nom, f) {
 
   // ------------------------------------------------ le professeur, la notice
   for (const [largeur, hauteur] of [[390, 844], [1366, 768]]) {
-    await cas(`${largeur}x${hauteur} : le professeur — « Ceinture blanche-jaune · CP », tout ouvert, rien d'enregistré`, async () => {
+    await cas(`${largeur}x${hauteur} : le professeur — « Ceinture blanche-jaune, le CP », tout ouvert, rien d'enregistré`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, prof: true});
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 300);
-      assert.match(await texte(s.page, "#carte-porteur"), /^Ceinture blanche-jaune · CP/);
+      assert.match(await texte(s.page, "#carte-porteur"), /^Ceinture blanche-jaune Le CP · /);
       assert.equal(await s.page.evaluate(() => document.querySelectorAll("#carte-lignes .ck-case.fermee").length), 0, "toutes les étoiles ouvertes");
-      for (let n = 2; n <= 6; n += 1) {
+      for (let n = 2; n <= CLASSES.length; n += 1) {
         await s.page.click(`#carte-etages .ck-onglet:nth-child(${n})`);
         await pause(s.page, 200);
-        assert.match(await texte(s.page, "#carte-porteur"), new RegExp(`^Ceinture ${NOMS[n - 1]} · ${["", "CE1", "CE2", "CM1", "CM2", "6e"][n - 1]}`));
+        assert.match(await texte(s.page, "#carte-porteur"), new RegExp(`^Ceinture ${NOMS[n - 1]} ${CORE.PALIERS[n - 1].nom} · `));
         // L'ordre des étoiles d'une ligne : celui de la carte (une moitié du haut,
         // numérotée à la fin de son module, est à sa place).
         const vues = await s.page.evaluate(() => [...document.querySelectorAll("#carte-lignes .ck-case")].map(b => b.dataset.cle));
@@ -275,6 +285,7 @@ async function cas(nom, f) {
         lignes.forEach(l => assert.deepEqual(l, [...l].sort((a, b) => rang(a) - rang(b)), `étage ${n} : dans l'ordre de la carte`));
         assert.ok(vues.length > 0);
       }
+      await posee(s.page);
       await tient(s.page, largeur, hauteur, "carte du professeur");
       await photo(s.page, `${largeur}x${hauteur}-prof`);
       assert.equal(await s.page.evaluate(() => Object.keys(localStorage).filter(k => /defi-calcul/.test(k)).length), 0, "rien d'enregistré");
@@ -282,11 +293,11 @@ async function cas(nom, f) {
       await s.ctx.close();
     });
 
-    await cas(`${largeur}x${hauteur} : « Comment ça marche ? » — six ceintures`, async () => {
+    await cas(`${largeur}x${hauteur} : « Comment ça marche ? » — le bon nombre de ceintures`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur});
       await s.page.click("#acc-notice-bouton");
       await pause(s.page, 300);
-      assert.match(await texte(s.page, "#notice"), /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. .*Six ceintures, de la blanche-jaune à la bleue, à gagner dans l’ordre que je veux\./); // (lot P1 : tout est ouvert, plus de « la suivante s’ouvre »)
+      assert.match(await texte(s.page, "#notice"), /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. .*11 ceintures, de la blanche-jaune à la noire, 2e dan, à gagner dans l’ordre que je veux\./); // (lot P1 : tout est ouvert, plus de « la suivante s’ouvre »)
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");
       await photo(s.page, `${largeur}x${hauteur}-notice`);
       assert.deepEqual(s.erreurs, []);

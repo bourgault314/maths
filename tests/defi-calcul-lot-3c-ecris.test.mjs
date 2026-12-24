@@ -114,6 +114,13 @@ const etapeMemeCarre = (etape, calcul) => {
   const v = Number(etape.reponse);
   return (m[1] === "positif" ? v > 0 : v < 0) && calcul.attendus.some(a => CORE.memeNombre(a, v));
 };
+// (« Le signe du produit : □ » : + ou −, recompté sur le calcul, où chaque
+// « − » d'une multiplication ou d'une division est celui d'un facteur.)
+const etapeSigne = (etape, calcul) => {
+  if (!/^Le signe du (?:produit|quotient) : □$/.test(blanc(etape.texte))) return null;
+  const negatif = (String(calcul.texte).split("=")[0].match(/−/g) || []).length % 2 === 1;
+  return etape.choix.length === 2 && etape.choix.includes(etape.reponse) && CORE.choixLu(etape.texte, etape.reponse) === (negatif ? "−" : "+");
+};
 // (Lot « la première » : une étape des suites ou du second degré — « u₁ = 2 × 1 + 3 = □ », « □ × ? × ? = 64 »
 // (les « ? » valent la case), « Δ = (−2)² − 4 × 1 × (−15) = □ » — devient « expression = □ », recalculée par le
 // vérificateur indépendant.)
@@ -377,10 +384,12 @@ function verifierDessins(cle, calcul, ecris) {
   // en vert sur la droite, ses bornes en « ? ».)
   // (Lot « la seconde complète » : G1 aussi ; un en-tête avec un exposant, « 𝑥² = 18 : … » de E2-5, tous ses morceaux en vert.)
   const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9|E4)-/.test(cle) /* (lot « la première » ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+  // (T1 : « π, c'est 180° ; π/4, c'est ? °. », la ligne d'en-tête garde son « ? » jusqu'à la première étape.)
+  const enTeteAngle = /^T1-/.test(cle) ? (svgs[0].match(/<text [^>]*>(?:<tspan[^>]*>[^<]*<\/tspan>)+<\/text>/g) || []).filter(t => /180°/.test(t) && />\?</.test(t)).reduce((n, t) => n + vertsDe(t), 0) : 0;
   const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
   // (Lot « soustraction en ligne », planche N12 : « 80, c’est 70 + 10. », la consigne du calcul en ligne, en vert.)
   const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
-  assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
+  assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - enTeteAngle - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
   svgs.forEach((svg, k) => {
     if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} ${calcul.texte} : le dessin ${k} perd un morceau trouvé`);
@@ -392,7 +401,9 @@ function verifierDessins(cle, calcul, ecris) {
   // « Dénominateurs plus grands » écrit ses flèches « × 2 » dès le début, comme les fractions.)
   if (!FRACTIONS.has(id) && cle !== "F10-2" && !["droite-relatifs", "table-produits", "multiples-communs", "trois-droites", "droite-carres"].includes(ecris.dessins[0].outil)) {
     // (Comparer : le 1, 5 ou 3 de la dernière étape est le code de <, = ou >, pas un nombre écrit.)
-    const reponses = ecris.etapes.map(etape => (CORE.caseDeComparaison(etape.texte, 0) ? NaN : Number(etape.reponse)));
+    // (Une réponse à choisir : « Où va la virgule ? » montre les trois choix dès le début, sans dire le bon.)
+    const choisies = new Set(ecris.etapes.flatMap(etape => etape.choix || []));
+    const reponses = ecris.etapes.map(etape => (CORE.caseDeComparaison(etape.texte, 0) || choisies.has(Number(etape.reponse)) ? NaN : Number(etape.reponse)));
     // (Les nombres du calcul et de la consigne sont écrits dès le début :
     // double de 15 = 10 + 10 + 5 + 5, le 10 du dessin n'est pas « 5 + 5 ».)
     // Les chiffres du calcul aussi : dans le tableau de numération, 800 ÷ 100
@@ -462,7 +473,7 @@ function verifierEcris(cle, tire, lecon) {
     // 20 ; 𝑥 = □ » — vraie quand sa réponse est celle du calcul, que le
     // vérificateur indépendant du test du lot recalcule.)
     if (etape.texte === calcul.texte && CORE.memeNombre(etape.reponse, calcul.reponse)) return;
-    assert.equal(etapeManquante(etape, `${calcul.module}-${calcul.niveau}`, calcul) ?? ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeManquante(etape, `${calcul.module}-${calcul.niveau}`, calcul) ?? etapeMemeCarre(etape, calcul) ?? etapeDesManques(etape, `${calcul.module}-${calcul.niveau}`) ?? etapePremiere(etape, `${calcul.module}-${calcul.niveau}`) ?? etapePremiereB(etape, `${calcul.module}-${calcul.niveau}`, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
+    assert.equal(etapeSigne(etape, calcul) ?? etapeManquante(etape, `${calcul.module}-${calcul.niveau}`, calcul) ?? ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeManquante(etape, `${calcul.module}-${calcul.niveau}`, calcul) ?? etapeMemeCarre(etape, calcul) ?? etapeDesManques(etape, `${calcul.module}-${calcul.niveau}`) ?? etapePremiere(etape, `${calcul.module}-${calcul.niveau}`) ?? etapePremiereB(etape, `${calcul.module}-${calcul.niveau}`, calcul), true, `${nom} : l'étape « ${etape.texte} » → ${etape.reponse} est vraie`);
   });
   // (Lot « décomposition » : un calcul à deux cases — les étapes trouvent
   // l'entier, puis le reste ; la dernière donne la dernière case.)
@@ -539,7 +550,7 @@ test("lot 3c : la leçon elle-même passe les mêmes contrôles", () => {
     // (Lot « la seconde » : comme dans les tirages, une étape qui est le calcul lui-même, « |−9 − (−2)| = □ »,
     // est vraie quand sa réponse est celle du calcul — le vérificateur indépendant du test du lot la recalcule.)
     if (!(ecris.etapes[0].texte === calcul.texte && CORE.memeNombre(ecris.etapes[0].reponse, calcul.reponse)))
-      assert.equal(etapeManquante(ecris.etapes[0], cle, calcul) ?? ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeDesManques(ecris.etapes[0], cle) ?? etapePremiere(ecris.etapes[0], cle) ?? etapePremiereB(ecris.etapes[0], cle, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
+      assert.equal(etapeSigne(ecris.etapes[0], calcul) ?? etapeManquante(ecris.etapes[0], cle, calcul) ?? ecritureB2(ecrite, calcul) ?? egaliteVraie(ecrite) ?? phraseVraie(ecrite, calcul) ?? etapeDesManques(ecris.etapes[0], cle) ?? etapePremiere(ecris.etapes[0], cle) ?? etapePremiereB(ecris.etapes[0], cle, calcul), true, `${cle} : ${ecris.etapes[0].texte}`);
     verifierDessins(cle, Object.assign({}, calcul, {module: calcul.module, niveau: 0}), ecris);
   });
 });

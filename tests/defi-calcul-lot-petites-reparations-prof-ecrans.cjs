@@ -43,7 +43,7 @@ const {WEBKIT, CLASSE, demarrer, servirLeSite, phpPresent} = require("./defi-cal
 
     // 1. Une panne à l'arrivée : elle se dit, et la carte réessaie toute seule.
     panne = 500;
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await ouvrir(true);
     await attendre(async () => (await message()) === "Le serveur a eu un problème.", "la panne est dite");

@@ -131,7 +131,7 @@ async function servirLeSite(ctx, journal) {
       m.aider = await page.evaluate(() => document.getElementById("lc-aider").innerText.replace(/\u00a0/g, " "));
       if (SORTIE) await page.locator("#lc-aider").screenshot({path: path.join(SORTIE, `${prefixe}${format}-la-classe-a-aider.png`)});
       // 1. L'onglet Solèy.
-      await page.evaluate(() => document.querySelector('[data-appli="soley"]').click());
+      await page.evaluate(() => document.querySelector('#choix-appli [data-appli="soley"]').click());
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("entete-soley").hidden
         && document.querySelectorAll("#corps tr").length >= 4 && /Léa/.test(document.getElementById("corps").textContent), null, {timeout: 30000});
       await page.waitForTimeout(600);

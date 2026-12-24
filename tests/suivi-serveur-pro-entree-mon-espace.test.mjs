@@ -44,7 +44,7 @@ test("Mon espace : les classes de la charte (prénom, classe et déconnexion, me
   // Menu épuré (Gwenaël, 23/12/2026) : plus d'en-tête ; la classe et « Se
   // déconnecter » sous le prénom, le M de maths&go au pied.
   assert.doesNotMatch(page, /<header|class="entete"/);
-  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<div class="identite">\s*<span class="classe" id="classe" hidden><\/span>\s*<button type="button" class="secondaire" id="changer"><span>Se déconnecter<\/span><svg .*<\/svg><\/button>\s*<\/div>/);
+  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<div class="identite">\s*<span class="classe" id="classe" hidden><\/span>\s*<button type="button" class="secondaire" id="changer"><svg .*<\/svg><span>Se déconnecter<\/span><\/button>\s*<\/div>/);
   assert.match(page, /<main class="etroit">/);
   assert.match(page, /<p class="message erreur" id="erreur" hidden><\/p>/);
   assert.match(page, /<footer class="pied">\s*<img src="favicon\.svg\?v=.*" width="26" height="26" alt="maths&amp;go">\s*<a href="infos\.php">Infos et confidentialité<\/a>\s*<\/footer>/);
@@ -63,6 +63,20 @@ test("Mon espace : un nom de classe long passe à la ligne, « Se déconnecter �
   assert.match(style, /\.identite \{ display: flex;[^}]*flex-wrap: wrap;/);
   assert.match(style, /#classe \{ white-space: normal; overflow-wrap: anywhere; \}/);
   assert.match(style, /#changer \{ flex: none; \}/);
+});
+
+test("Mon espace au téléphone : le prénom, la classe et « Se déconnecter » au centre, comme « Ma semaine »", () => {
+  // Proposition 1 « Tout au centre » (Gwenaël, 24/12/2026) : le téléphone suit
+  // la tablette et l'ordinateur au lieu de ranger le bouton à droite.
+  const telephone = style.slice(style.indexOf("/* --- Téléphone : tout sur un écran"));
+  assert.match(style, /#ecran-espace h1 \{ margin: 0; text-align: center;/);
+  assert.match(style, /\.identite \{ display: flex; align-items: center; justify-content: center;/);
+  assert.match(style, /#ecran-espace \.semaine h2 \{ margin: 0; text-align: center;/);
+  assert.doesNotMatch(telephone, /\.entete-espace \{|#ecran-espace h1 \{[^}]*text-align|\.semaine h2 \{[^}]*text-align|\.identite \{[^}]*auto/);
+  // Sur une ligne étroite, la classe finit par « … » : le bouton reste entier.
+  // (« #classe » : la règle générale, écrite avec l'identifiant, l'emporterait.)
+  assert.match(telephone, /\.identite \{ flex-wrap: nowrap;/);
+  assert.match(telephone, /#classe \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/);
 });
 
 test("la porte Défi tables : « Légende » et la couronne de l'appli, « Mon rang : » dit au lecteur d'écran", () => {

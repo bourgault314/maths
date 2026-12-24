@@ -175,6 +175,11 @@
   @keyframes mt-fanions{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
   .mt-tourne{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:50% 50%;}
   @keyframes mt-tourne{to{transform:rotate(360deg)}}
+  #wlist::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#0a3558;pointer-events:none;}      /* cache le trait clair d'un pixel qui restait sous la mer, au bas du dessin */
+  /* grand écran : le ciel dépasse du dessin vers le haut, derrière l'en-tête */
+  @media (min-width:641px){ #wlist{overflow:visible;overflow-x:clip;} .mdecor{overflow:visible;clip-path:inset(-600px 0 0 0);} #home>header{z-index:1;} #wlist .classebadge{position:relative;z-index:1;}
+    #home>header::before{content:"";position:absolute;z-index:-1;left:50%;top:0;bottom:-70px;width:620px;transform:translateX(-50%);pointer-events:none;background:radial-gradient(closest-side,#241b4de6 45%,#241b4d00);} }      /* les étoiles s'effacent derrière le titre, qui reste facile à lire */
+  .anim.mt-ruban{animation-name:mt-ruban;animation-timing-function:steps(6000);} .grand-ecran .anim.mt-scintille{animation-timing-function:steps(4);} @keyframes mt-ruban{to{transform:translateX(2700px)}}      /* le ciel du grand écran glisse vers la droite, un tour en 25 minutes, par pas d'un demi-pixel : le navigateur ne le redessine que quatre fois par seconde */
   .anim.mt-voute{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:0 0;}      /* le ciel, autour du pôle Sud (0,0 de son groupe) */
   .mt-fumee{animation-name:mt-fumee;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:50% 50%;}
   @keyframes mt-fumee{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:.75}100%{transform:translate(22px,-70px) scale(1.7);opacity:0}}
@@ -184,7 +189,10 @@
   .mt-filante{opacity:0;animation-name:mt-filante;animation-timing-function:linear;}
   /* les zones du paysage : endormies tant que l'élève n'est pas arrivé à leur monde, en
      pause dès qu'elles sortent de l'écran (ui.js : eveillerZones) */
+  .dt{display:var(--dt,none);} html.de-pres{--dt:inline;}   /* détails du décor vus de près : vuDePres, ui.js */
   .mdecor .zone.endormi .anim{animation:none !important;}
+  /* monde fermé : ceux qui se promènent sont rentrés (`dehors`), on les devine parfois chez eux (`chez-soi`) */
+  .mdecor .zone.endormi .dehors,.mdecor .zone:not(.endormi) .chez-soi{visibility:hidden;}
   .mdecor .zone.hors-vue .anim{animation:none !important;}
   /* hors de l'écran, une zone n'a AUCUNE animation (et pas seulement en pause) : Chrome ne
      lui garde alors aucun calque. Sur un téléphone en portrait, les ailes du décor (hors de
@@ -335,7 +343,7 @@
   @keyframes mt-lent-a{0%{opacity:0.4}5%{opacity:1}28.33%{opacity:1}36.67%{opacity:0}93.33%{opacity:0}100%{opacity:0.4}}
   @keyframes mt-lent-b{0%{opacity:0}26.67%{opacity:0}36.67%{opacity:1}55%{opacity:1}61.67%{opacity:0}100%{opacity:0}}
   @keyframes mt-lent-c{0%{opacity:0}55%{opacity:0}61.67%{opacity:1}81.67%{opacity:1}90%{opacity:0}100%{opacity:0}}
-  @keyframes mt-belv1{0%{transform:translate(0px,0px)}10.91%{transform:translate(0px,0px)}15.45%{transform:translate(9px,0px)}36.36%{transform:translate(9px,0px)}41.82%{transform:translate(3px,0px)}72.73%{transform:translate(3px,0px)}80%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+  @keyframes mt-belv1{0%{transform:translate(0px,0px)}10.91%{transform:translate(0px,0px)}15.45%{transform:translate(4px,0px)}36.36%{transform:translate(4px,0px)}41.82%{transform:translate(1.5px,0px)}72.73%{transform:translate(1.5px,0px)}80%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
   @keyframes mt-belv2{0%{opacity:0;animation-timing-function:step-end}16.36%{opacity:1;animation-timing-function:step-end}60%{opacity:0;animation-timing-function:step-end}100%{opacity:0}}
   @keyframes mt-gravit{0%{opacity:0;transform:translate(168px,1014.4px);animation-timing-function:linear}8.18%{opacity:0;transform:translate(168px,1014.4px);animation-timing-function:linear}10%{opacity:1;transform:translate(172px,1013px);animation-timing-function:linear}36.36%{opacity:1;transform:translate(246px,983.6px)}69.09%{opacity:1;transform:translate(246px,983.6px);animation-timing-function:linear}93.64%{opacity:1;transform:translate(174px,1012.2px);animation-timing-function:linear}95.45%{opacity:0;transform:translate(168px,1014.4px)}100%{opacity:0;transform:translate(168px,1014.4px)}}
   @keyframes mt-gravit-r{0%{transform:scaleX(1);animation-timing-function:step-end}68.91%{transform:scaleX(-1);animation-timing-function:step-end}100%{transform:scaleX(-1)}}
@@ -401,6 +409,37 @@
   @keyframes mt-danseur2{0%{opacity:0;transform:translate(-40px,0px)}45.33%{opacity:0;transform:translate(-40px,0px)}47%{opacity:1;transform:translate(-20px,0px)}53.67%{opacity:1;transform:translate(96px,0px)}56.67%{opacity:1;transform:translate(96px,0px)}59.17%{opacity:1;transform:translate(89px,0px)}61.67%{opacity:1;transform:translate(99px,0px)}64.17%{opacity:1;transform:translate(89px,0px)}66.67%{opacity:1;transform:translate(99px,0px)}70%{opacity:1;transform:translate(96px,0px)}71.33%{opacity:1;transform:translate(96px,0px)}78.83%{opacity:1;transform:translate(-20px,0px)}80.5%{opacity:0;transform:translate(-40px,0px)}100%{opacity:0;transform:translate(-40px,0px)}}
   @keyframes mt-crepe{0%{transform:translate(0px,0px)}6.67%{transform:translate(0px,0px) rotate(0)}7.42%{transform:translate(0px,-9px) rotate(180deg)}8.17%{transform:translate(0px,0px) rotate(360deg)}8.21%{transform:translate(0px,0px) rotate(0)}25%{transform:translate(0px,0px) rotate(0)}25.75%{transform:translate(0px,-9px) rotate(180deg)}26.5%{transform:translate(0px,0px) rotate(360deg)}26.54%{transform:translate(0px,0px) rotate(0)}40%{transform:translate(0px,0px) rotate(0)}40.75%{transform:translate(0px,-9px) rotate(180deg)}41.5%{transform:translate(0px,0px) rotate(360deg)}41.54%{transform:translate(0px,0px) rotate(0)}55%{transform:translate(0px,0px) rotate(0)}55.75%{transform:translate(0px,-9px) rotate(180deg)}56.5%{transform:translate(0px,0px) rotate(360deg)}56.54%{transform:translate(0px,0px) rotate(0)}75%{transform:translate(0px,0px) rotate(0)}75.75%{transform:translate(0px,-9px) rotate(180deg)}76.5%{transform:translate(0px,0px) rotate(360deg)}76.54%{transform:translate(0px,0px) rotate(0)}86.67%{transform:translate(0px,0px) rotate(0)}87.42%{transform:translate(0px,-9px) rotate(180deg)}88.17%{transform:translate(0px,0px) rotate(360deg)}88.21%{transform:translate(0px,0px) rotate(0)}100%{transform:translate(0px,0px)}}
   @keyframes mt-rando{0%{opacity:0;transform:translate(98px,1083px)}3.75%{opacity:1;transform:translate(94px,1084px)}20%{opacity:1;transform:translate(72px,1091px)}30%{opacity:1;transform:translate(66px,1099.5px)}35%{opacity:1;transform:translate(60px,1097.4px)}57.5%{opacity:1;transform:translate(60px,1097.4px)}62.5%{opacity:1;transform:translate(52px,1101px)}70%{opacity:1;transform:translate(40px,1107px)}95%{opacity:1;transform:translate(-34px,1112px)}100%{opacity:0;transform:translate(-46px,1112px)}}
+  /* les baigneurs : l'eau, la serviette, puis l'eau de nouveau (--tx, --ty : de leur place dans l'eau à leur serviette) */
+  .anim.mt-bain{animation-name:mt-bain;animation-timing-function:linear;} .anim.mt-bain-eau{animation-name:mt-bain-eau;animation-timing-function:step-end;} .anim.mt-bain-pas{animation-name:mt-bain-pas;animation-timing-function:step-end;} .anim.mt-bain-couche{animation-name:mt-bain-couche;animation-timing-function:step-end;}
+  @keyframes mt-bain{0%,36%{transform:translate(0px,0px)}43%{transform:translate(calc(var(--tx)*.6),calc(var(--ty)*.6))}46%,77%{transform:translate(var(--tx),var(--ty))}80%{transform:translate(calc(var(--tx)*.6),calc(var(--ty)*.6))}87%,100%{transform:translate(0px,0px)}}
+  @keyframes mt-bain-eau{0%{opacity:1}43%{opacity:0}80%{opacity:1}100%{opacity:1}}
+  @keyframes mt-bain-pas{0%{opacity:0}43%{opacity:1}46%{opacity:0}77%{opacity:1}80%{opacity:0}100%{opacity:0}}
+  @keyframes mt-bain-couche{0%{opacity:0}46%{opacity:1}77%{opacity:0}100%{opacity:0}}
+  .anim.mt-dame{animation-name:mt-dame;animation-timing-function:linear;} .anim.mt-va-dame{animation-name:mt-va-dame;animation-timing-function:step-end;} .anim.mt-la-dame{animation-name:mt-la-dame;animation-timing-function:step-end;}
+  .anim.mt-broute{animation-name:mt-broute;transform-origin:4px -4.8px;} .anim.mt-ramasse{animation-name:mt-ramasse;transform-origin:0 -6px;}
+  @keyframes mt-broute{0%,62%{transform:rotate(42deg)}66%,82%{transform:rotate(0)}86%,100%{transform:rotate(42deg)}}
+  @keyframes mt-ramasse{0%,18%{transform:rotate(0)}22%,30%{transform:rotate(68deg)}34%,38%{transform:rotate(48deg)}42%,52%{transform:rotate(70deg)}57%,100%{transform:rotate(0)}}
+  /* ce qui ne se voit que sur grand écran, et ce qui n'est fait que pour le téléphone (Gwenael, 24/12/2026 : « deux trucs pareils » sur ordinateur) */
+  .grand-ecran{display:none;} @media (min-width:641px){ .grand-ecran{display:inline;} .petit-ecran{display:none;} }
+  .anim.mt-lui-va{animation-name:mt-lui-va;animation-timing-function:linear;} .anim.mt-lui-tourne{animation-name:mt-lui-tourne;animation-timing-function:step-end;}
+  @keyframes mt-lui-va{0%{transform:translateX(0)}50%{transform:translateX(-96px)}100%{transform:translateX(0)}}
+  @keyframes mt-lui-tourne{0%{transform:scaleX(-1)}50%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+  .anim.mt-kayak{animation-name:mt-kayak;animation-timing-function:linear;} .anim.mt-voilier{animation-name:mt-voilier;animation-timing-function:linear;}
+  @keyframes mt-kayak{0%{transform:translate(0,0)}50%{transform:translate(1060px,-8px)}100%{transform:translate(2120px,0)}}
+  @keyframes mt-voilier{0%{transform:translate(0,0)}50%{transform:translate(-1060px,9px)}100%{transform:translate(-2120px,0)}}
+  .anim.mt-pagaie{animation-name:mt-pagaie;transform-origin:0 0;} .anim.mt-tresse{animation-name:mt-tresse;transform-origin:2px -9.4px;} .anim.mt-soufflet{animation-name:mt-soufflet;transform-origin:0 0;}
+  @keyframes mt-pagaie{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(52deg)}}
+  @keyframes mt-tresse{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(-22deg)}60%{transform:rotate(-16deg)}}
+  @keyframes mt-soufflet{0%,100%{transform:scaleX(.7)}50%{transform:scaleX(1.25)}}
+  .anim.mt-arrive{animation-name:mt-arrive;} .anim.mt-raquette{animation-name:mt-raquette;transform-origin:0 0;} .anim.mt-balle-x{animation-name:mt-balle-x;animation-timing-function:linear;} .anim.mt-balle-y{animation-name:mt-balle-y;}
+  @keyframes mt-arrive{0%{opacity:0;transform:translateY(-6px)}5%,95%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+  @keyframes mt-raquette{0%,100%{transform:rotate(-30deg)}10%,70%{transform:rotate(14deg)}}
+  @keyframes mt-balle-x{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
+  @keyframes mt-balle-y{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes mt-barque-seule{0.00%{transform:translateX(0px);animation-timing-function:linear}8.33%{transform:translateX(-270px);animation-timing-function:ease-out}10.83%{transform:translateX(-318px)}20.83%{transform:translateX(-318px);animation-timing-function:ease-in}23.33%{transform:translateX(-366px);animation-timing-function:linear}33.33%{transform:translateX(-707px);animation-timing-function:linear}41.67%{transform:translateX(-977px);animation-timing-function:ease-out}44.17%{transform:translateX(-1025px)}54.17%{transform:translateX(-1025px);animation-timing-function:ease-in}56.67%{transform:translateX(-1073px);animation-timing-function:linear}66.67%{transform:translateX(-1414px);animation-timing-function:linear}75.00%{transform:translateX(-1684px);animation-timing-function:ease-out}77.50%{transform:translateX(-1732px)}87.50%{transform:translateX(-1732px);animation-timing-function:ease-in}90.00%{transform:translateX(-1780px);animation-timing-function:linear}100%{transform:translateX(-2121px)}}
+  @keyframes mt-dame{0%,28%{transform:translateX(-26px)}58%,64%{transform:translateX(42px)}94%,100%{transform:translateX(-26px)}}
+  @keyframes mt-va-dame{0%{opacity:0}28%{opacity:1}58%{opacity:0}64%{opacity:1}94%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-dame{0%{opacity:1}28%{opacity:0}58%{opacity:1}64%{opacity:0}94%{opacity:1}100%{opacity:1}}
   @keyframes mt-flane{0%{transform:translateX(0)}31.25%{transform:translateX(9px)}56.25%{transform:translateX(9px)}87.5%{transform:translateX(0)}100%{transform:translateX(0)}}
   @keyframes mt-saute{0%{transform:translate(0px,0px)}71.43%{transform:translate(0px,0px)}74.29%{transform:translate(0px,-3px)}77.14%{transform:translate(0px,0px)}80%{transform:translate(0px,-3px)}82.86%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
   @keyframes mt-flash{0%{opacity:0}66.67%{opacity:0}67.78%{opacity:1}71.11%{opacity:0}100%{opacity:0}}

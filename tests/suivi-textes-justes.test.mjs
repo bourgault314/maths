@@ -117,17 +117,18 @@ test("côté élève (choix de Gwenaël du 24/10) : la tuile dit ce qui démarre
   assert.ok(!espace.includes("Clique pour commencer") && !espace.includes("Clique pour continuer"));
   assert.match(espace, /etat\.commence \? "Continuer l’évaluation\." : "Commencer l’évaluation\.";/);
   assert.ok(!infos.includes("pas d’horaire"));
-  assert.match(infos, /<p>Pendant une évaluation des tables ou une séance en direct, tes réponses et l’heure où tu commences sont gardées le temps que ton professeur les récupère, puis effacées au plus tard le lendemain\.<\/p>/);
-  // Lot 2 de l'évaluation personnalisée de Défi calcul (18/12/2026) : les scores et les erreurs sont gardés, et c'est dit.
-  assert.match(infos, /<p>Dans Défi calcul, quand ton professeur ouvre une évaluation, on garde tes scores, ceux de tes entraînements comme celui de l’évaluation, et pour chaque calcul : le calcul, ta réponse, la bonne réponse et le temps que tu as mis\. [^<]*Tout part quand ton professeur efface l’évaluation, et au plus tard à la fin de l’année scolaire\.<\/p>/);
-  // Choix de Gwenaël : « Tout est effacé à la fin de l'année scolaire » ne
-  // change pas. « Qui peut le voir » nomme aussi, depuis sa décision du
-  // 07/12/2026 (audit Codex, constat 13), les collègues à qui la classe est
-  // ouverte et le classement des records ; les copies de secours (trois mois,
-  // constat 5) sont dites aussi.
-  assert.match(infos, /<p>Ton professeur, et les collègues à qui ton professeur ouvre ta classe\.<\/p>/);
-  assert.match(infos, /<p>Et toute personne qui connaît ton code/);
-  assert.match(infos, /« Mystère », sauf si tu choisis d’afficher ton prénom/);
+  // 24/12/2026 : le détail est dit aux parents ; l'élève a quatre lignes.
+  assert.match(infos, /<p>Pendant une évaluation des tables ou une séance en direct, les réponses et l’heure où l’élève commence sont gardées le temps que le professeur les récupère, puis effacées au plus tard le lendemain\.<\/p>/);
+  assert.match(infos, /<p>Pour une évaluation de Défi calcul, on garde les scores, ceux des entraînements comme celui de l’évaluation, et pour chaque calcul : le calcul, la réponse, la bonne réponse et le temps mis\. [^<]*Tout part quand le professeur efface l’évaluation, et au plus tard à la fin de l’année scolaire\.<\/p>/);
+  // « Qui peut le voir » : les collègues, le code, le classement des records (décision du 07/12/2026).
+  assert.match(infos, /<small>Ton professeur, et les collègues à qui il ouvre ta classe\.<\/small>/);
+  assert.match(infos, /<p>Le professeur de mathématiques, et les collègues à qui ce professeur ouvre la classe\.<\/p>/);
+  assert.match(infos, /<p>Et toute personne qui connaît le code/);
+  assert.match(infos, /« Mystère », sauf si votre enfant choisit d’afficher son prénom/);
   assert.match(infos, /trois mois au plus/);
-  assert.match(infos, /<p>Tout est effacé à la fin de l’année scolaire\./);
+  assert.match(infos, /<p>Tout est effacé à partir du 1er août qui suit l’année scolaire/);
+  assert.match(infos, /l’état de la progression des sept derniers jours/);
+  assert.match(infos, /Une copie de la progression reste aussi sur l’appareil utilisé, sans le code ni le prénom\./);
+  assert.match(infos, /Cet espace ne pose aucun cookie/);
+  assert.ok(!infos.includes("ne mesure rien"), "le temps de travail est gardé");
 });

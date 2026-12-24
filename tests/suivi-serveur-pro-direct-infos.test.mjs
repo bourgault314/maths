@@ -46,7 +46,8 @@ test("les trois pages ne recopient plus ce que la charte fait", () => {
       ".bouton {", ".retour { display: block"]) {
       assert.ok(!style.includes("\n  " + regle), `${nom} recopie la charte : ${regle}`);
     }
-    assert.match(page, /<header class="entete">/, `${nom} : l'en-tête de la charte`);
+    // Infos (24/12/2026) a l'en-tête de Mon espace : une flèche et un titre.
+    if (nom !== "infos.php") assert.match(page, /<header class="entete">/, `${nom} : l'en-tête de la charte`);
   }
 });
 
@@ -104,16 +105,16 @@ test("l'écran de l'élève : « ← Mon espace » bleu, titres gras, grosses to
   assert.match(eleve, /<p class="message attention reseau" id="reseau" hidden>Connexion perdue\. Nouvel essai…<\/p>/);
 });
 
-test("Infos : la charte, titres des cartes en Georgia GRAS, toujours aucun lien qui sort", () => {
+test("Infos (24/12/2026) : quatre lignes pour l'élève, le détail une seule fois pour les parents, toujours aucun lien qui sort", () => {
   const style = styleDe(infos);
   assert.match(infos, /<main class="etroit">/);
-  assert.match(style, /\n  h1 \{ font-weight: 700;/);
-  assert.match(style, /\.carte > h2:first-child \{ margin: 0 0 8px; font-weight: 700; \}/);
-  assert.match(style, /\.parents \{ border-left: 5px solid var\(--teal\); background: var\(--teal-pale\); \}/);
-  assert.match(style, /\.administratif \{ color: var\(--muted\); font-size: var\(--texte-secondaire\); \}/);
-  assert.match(infos, /<a class="bouton retour" href="\.\/">← Retour à mon espace<\/a>/);
+  assert.match(style, /body \{ --sans: "Nunito"/, "la police de Mon espace");
+  const lignes = infos.slice(infos.indexOf('<ul class="bloc lignes">'), infos.indexOf("</ul>"));
+  assert.deepEqual([...lignes.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m => m[1]), ["Ton code", "Ce qu’on garde", "Qui le voit", "Pas de pub, pas de cookie"]);
+  assert.match(infos, /<details class="bloc" id="parents">/, "le détail s'ouvre sans script");
   const liens = [...infos.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(liens, ["mailto:gwenael@mathsgo.re?subject=Espace%20%C3%A9l%C3%A8ves%20maths%26go", "./"]);
+  assert.deepEqual(liens, ["./", "./#installer", "mailto:gwenael@mathsgo.re?subject=Espace%20%C3%A9l%C3%A8ves%20maths%26go"]);
+  assert.match(style, /@media \(hover: hover\) and \(pointer: fine\), \(display-mode: standalone\) \{ \.installer \{ display: none; \} \}/, "pas sur les ordinateurs");
 });
 
 test("KaTeX 0.18.2 : plus aucune trace de 0.16.47, mêmes options de rendu", () => {

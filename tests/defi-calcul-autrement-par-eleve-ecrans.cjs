@@ -81,7 +81,7 @@ function phpPresent() {
       page.on("pageerror", e => erreurs.push(String(e)));
       await page.goto(s.url + "/prof/index.php");
       await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 21, null, {timeout: 30000});
-      await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+      await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("regler-appli").hidden, null, {timeout: 30000});
       const capture = async nom => { if (SORTIE) await page.screenshot({path: path.join(SORTIE, `autrement-${format}-${nom}.png`)}); };
       const ouvrirRegler = async () => {

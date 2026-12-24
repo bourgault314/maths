@@ -47,7 +47,7 @@ test("chaque écriture jamais montrée a son exemple résolu, avec une phrase fa
     const parForme = new Map();
     vivier(cle, 4).forEach(c => { if (!parForme.has(c.forme)) parForme.set(c.forme, []); parForme.get(c.forme).push(c); });
     parForme.forEach((calculs, forme) => {
-      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(cle === "A1-6" && forme === "somme") && !(cle === "M1-14" && forme === "fois-25") /* (lot « les étoiles qui manquent » : « 3 × 25 », un fait à savoir) */; // (lot V2 : les amis de 10, A1-6)
+      const demande = !montrees.has(forme) && !CORE.ECRITURES_MIROIR.has(forme) && !(["A1-4", "A1-5", "A1-6"].includes(cle) && forme === "somme") && !(cle === "M1-14" && forme === "fois-25") /* (lot « les étoiles qui manquent » : « 3 × 25 », un fait à savoir) */; // (lot V2 : les amis de 10, A1-6)
       calculs.forEach(c => assert.equal(CORE.demandeExemple(c, cle), demande, `${cle} ${c.texte}`));
       if (!demande) {
         calculs.forEach(c => assert.equal(CORE.methodeExemple(c, cle), null, `${cle} ${c.texte} : pas d'exemple`));

@@ -162,6 +162,12 @@ body.ecran-interne #lien-retour { display: none; }
   .suivi-garde { align-items: flex-start; padding-top: max(16px, min(9vh, 80px)); overflow-y: auto; }
 }
 
+/* « Se déconnecter » alors que des réponses de l'évaluation attendent encore :
+   la même carte, une phrase et deux choix. */
+.cec-garde .cec-garde-titre { text-wrap: balance; }
+.sortie-attente-texte { margin: 0 0 18px; color: var(--ink); font-size: 1.05rem; line-height: 1.45; text-align: center; }
+.cec-garde-titre:focus { outline: none; }
+
 .brand img { display: block; width: 105px; height: auto; aspect-ratio: 1338 / 622; }
 .back-icon { display: grid; place-items: center; flex: 0 0 auto; }
 .back-icon svg { display: block; width: 20px; height: 20px; }
@@ -920,6 +926,19 @@ body.fullscreen-active .shell { min-height: calc((100dvh - var(--bas-cadre, 0px)
 /* Le serveur n'a pas encore dit qui est l'élève (une fraction de seconde au
    chargement) : le cadre attend, puis paraît d'un coup à sa taille. */
 body.accueil-en-attente .shell { visibility: hidden; }
+/* L'écran de chargement (le fond de l'appli et son icône) tient d'un bout
+   à l'autre de l'attente, scripts puis réponse du serveur. L'icône
+   n'arrive qu'au bout de 0,3 s, une ouverture rapide ne montre que le
+   fond. Rien n'attend l'icône, la carte paraît dès qu'elle est prête. */
+#ouverture { display: none; }
+html.js-attente .shell { visibility: hidden; }
+html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; opacity: 0; animation: ouverture-parait .25s ease-out .3s forwards; }
+#ouverture img { display: block; width: 132px; height: 132px; animation: ouverture-respire 1.8s ease-in-out .55s infinite; }
+#ouverture p { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
+@keyframes ouverture-parait { to { opacity: 1; } }
+@keyframes ouverture-respire { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #ouverture img { animation: none; } }
+@media print { #ouverture { display: none !important; } }
 @media (min-width: 621px) { .etape { min-height: 60px; } .etape strong { font-size: 1.12rem; } }
 @media (max-width: 620px) { .matable-head h1 { font-size: 1.32rem; } }
 @media (max-width: 520px) {
@@ -2280,6 +2299,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
 .dc-choix.dc-choix-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .keypad .dc-choix-quatre .dc-choix-case { font-size: calc(var(--touche-police) * .92); }
 .keypad .dc-choix-quatre.dc-choix-longs .dc-choix-case { font-size: calc(var(--touche-police) * .68); }
+.keypad .dc-choix-deux .dc-choix-case { font-size: calc(var(--touche-police) * 1.5); }
 .challenge-playing .question:not(.aide-perles) > .expression.dc-enonce, .expression.dc-enonce { flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: .1em; height: auto; min-height: 84px; padding: 10px 12px; font-size: clamp(1.15rem, min(5.4vw, 3.4dvh), 1.9rem); line-height: 1.3; white-space: normal; text-align: center; text-wrap: balance; }
 @media (orientation: landscape) and (max-height: 500px) {
   .challenge-playing .question:not(.aide-perles) > .expression.dc-enonce, .expression.dc-enonce { font-size: 1.55rem; }
@@ -2621,7 +2641,7 @@ body.challenge-playing #play.tente-allege .expression { margin-top: 14px; }
    droite) ou du titre « Défi calcul » (élève à code). Sur les autres
    écrans, la barre d'avant. */
 .dc-onglets { display: none; }
-body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
+body.avec-onglets:not(.ecran-interne) .dc-onglets { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, .6); box-sizing: border-box; }
 .dc-onglets button { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; margin: 0; padding: 8px 6px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--muted); font: inherit; font-size: 1rem; font-weight: 900; white-space: nowrap; cursor: pointer; }
 .dc-onglets button.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(20, 52, 81, .18); }
 .dc-pastille { position: absolute; top: -4px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; box-sizing: border-box; background: #d92d20; box-shadow: 0 0 0 2px #fff; color: #fff; font-size: .75rem; font-weight: 900; line-height: 20px; text-align: center; }
@@ -2642,12 +2662,29 @@ body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-area: t; 
   body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
   body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle [data-fullscreen-label] { display: none; }
 }
+/* Au téléphone, « Mon parcours » sortait de sa pastille : chaque onglet part
+   de la place de son nom. Pas de plein écran : les onglets de l'élève à code
+   prennent aussi sa place. */
+@media (max-width: 620px) {
+  .dc-onglets button { flex-basis: auto; }
+  body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-column: 2 / -1; }
+}
 /* Au téléphone, les ceintures sur UN rang qui glisse (choix D, planche
    M-2) : celle qu'on regarde au milieu (centrerCeintures). */
 @media (max-width: 699px) {
   .ck-etages, .ck-etages.deux-rangs { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .ck-etages::-webkit-scrollbar { display: none; }
   .ck-etages > .ck-onglet { flex: 0 0 66px; }
+}
+
+/* Lot « la page suit le doigt » (24/12/2026) : la carte et sa voisine, côte à
+   côte, coupées au bord du cadre ; « Commencer » reste devant, sur du blanc. */
+.ck-ecran:not(.vue-series) { touch-action: pan-y pinch-zoom; }
+.panel.ck-glisse { overflow: clip; -webkit-user-select: none; user-select: none; }
+.ck-glisse :is(.ck-porteur, .ck-lignes) { will-change: transform; }
+.ck-ecran > .ck-a-cote { position: absolute; z-index: 1; margin: 0; pointer-events: none; }
+@media (max-width: 1023px) {
+  .ck-glisse .ck-bas::before { content: ""; position: absolute; z-index: -1; inset: 0 -60px -100vh; background: #fff; }
 }
 
 /* Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon » en haut à
@@ -3087,3 +3124,20 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
    boulier reste lisible au-dessus du pavé. */
 body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none; }
 @media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.manip-entraine.est-finie .perles-droite svg { max-height: 78px; } }
+
+/* Petit portable, fenêtre pas en plein écran (1366 × 657) : trois écrans
+   dépassaient un peu en bas. Ils se rangent mieux en largeur ; les textes
+   gardent leur taille, et rien ne change dans une fenêtre plus haute. */
+@media (min-width: 1024px) and (max-height: 700px) {
+  /* La carte du professeur : son bandeau sur une seule ligne. */
+  #prof-pilule { max-width: max-content; }
+  /* « Comment ça marche ? » : des lignes plus longues, donc moins de lignes. */
+  #notice { max-width: 760px; }
+  /* « Séance terminée » bien remplie : ses deux premières lignes côte à côte,
+     le but du jour sur toute la largeur. */
+  #result-suite:has(> .ck-liste.large) { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
+  #result-suite:has(> .ck-liste.large) > * { grid-column: 1 / -1; }
+  #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne:has(+ .ck-fin-ligne) { grid-column: 1; }
+  #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne + .ck-fin-ligne { grid-column: 2; }
+  #result-suite:has(> .ck-liste.large) > .ck-but { max-width: 660px; }
+}

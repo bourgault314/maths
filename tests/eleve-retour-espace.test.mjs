@@ -237,6 +237,39 @@ test("?sortie=1 vide la mémoire de l'onglet AVANT de partir, vers exactement ht
   }
 });
 
+test("?sortie=1 garde les réponses d'évaluation pas encore arrivées, sans le code ; tout le reste s'en va", () => {
+  const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+  const dansLaPage = page.slice(page.indexOf("function empreinteDuCode"), page.indexOf("// (Ce qui est à l'élève connecté"));
+  const empreinte = new Function(`${dansLaPage} return empreinteDuCode;`)();
+  const boite = new Map();
+  const onglet = {
+    get length() { return boite.size; }, key: (k) => [...boite.keys()][k] ?? null,
+    getItem: (c) => boite.get(c) ?? null, setItem: (c, v) => { boite.set(c, String(v)); }, clear: () => boite.clear(),
+  };
+  const cle = "mathsgo-defi-calcul-evaluation-file:";
+  const file = [{ passage: 7, numero: 4, cle: "A1-1", juste: true }];
+  const jour = 24 * 3600 * 1000;
+  boite.set("mathsgo-suivi-code", "UDQRGG");
+  boite.set("mathsgo-defi-calcul-identite", "Inès");
+  boite.set(cle + "7", JSON.stringify({ code: "UDQRGG", passage: 7, file }));
+  boite.set(cle + "8", JSON.stringify({ empreinte: 12, depuis: Date.now() - jour / 2, passage: 8, file }));
+  boite.set(cle + "9", JSON.stringify({ empreinte: 12, depuis: Date.now() - 2 * jour, passage: 9, file }));
+  boite.set(cle + "10", "{cassé");
+  boite.set(cle + "11", JSON.stringify({ code: "UDQRGG", passage: 11, file: [] }));
+  const partir = () => vm.runInNewContext(source, { window: { sessionStorage: onglet, location: { search: "?sortie=1", replace() {} }, addEventListener() {} },
+    document: { documentElement: { style: {} } }, URLSearchParams });
+  partir();
+  assert.deepEqual([...boite.keys()], [cle + "7", cle + "8"]);
+  assert.ok(![...boite.values()].join().includes("UDQRGG"), "le code n'est plus nulle part");
+  const gardee = JSON.parse(boite.get(cle + "7"));
+  assert.equal(gardee.empreinte, empreinte("UDQRGG"), "la même empreinte que la page de Défi calcul");
+  assert.deepEqual(gardee.file, file);
+  // L'élève suivant se déconnecte à son tour : rien ne bouge.
+  const avant = [...boite];
+  partir();
+  assert.deepEqual([...boite], avant);
+});
+
 test("?sortie=1 ne reprend rien de l'adresse reçue : la destination reste fixe", () => {
   for (const recherche of ["?sortie=1&vers=https://exemple.org", "?vers=//exemple.org&sortie=1", "?sortie=1&oublier=0"]) {
     assert.deepEqual(jouer({ code: "UDQRGG", recherche }).departs(), ["partir https://suivi.mathsgo.re/?oublier=1"], recherche);
@@ -276,7 +309,7 @@ test("« Se déconnecter » de Mon espace fait son ménage puis mène à https:/
   assert.ok(debut > 0);
   const bloc = espace.slice(debut, espace.indexOf("\n  }", debut));
   const menage = bloc.indexOf("revenirAuCode();");
-  const depart = bloc.indexOf("window.location.replace(SORTIE_PAR_LE_SITE)");
+  const depart = bloc.indexOf("(window.MATHSGO_FENETRE || window.location).replace(SORTIE_PAR_LE_SITE)");
   assert.ok(menage >= 0, "le ménage de la page reste fait sur place, d'abord (même si le site ne répond pas)");
   assert.ok(depart > menage, "puis l'onglet part vider la mémoire du site, sans entrée d'historique (replace)");
   // La politique de contenu de la page ne bride pas la navigation (pas de

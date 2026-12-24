@@ -112,15 +112,16 @@ test("le pied de l'espace ne propose qu'une chose, et elle reste dans l'espace",
   // (assets/js/eleve-retour-espace.js, tests/eleve-retour-espace.test.mjs).
   const passage = /^ *const SORTIE_PAR_LE_SITE = "https:\/\/mathsgo\.re\/\?sortie=1";\r?$/m;
   assert.equal(page.split("https://mathsgo.re/?sortie=1").length - 1, 1, "l'adresse de passage n'est écrite qu'une fois");
-  assert.doesNotMatch(page.replace(passage, ""), /https?:\/\/mathsgo\.re/,
+  // (24/12/2026 : et le droit de montrer les applis dans la même fenêtre, dans l'en-tête, pas un lien.)
+  assert.doesNotMatch(page.replace(passage, "").replace("$nonce = entetes_page(\"'self' https://mathsgo.re\", true);", ""), /https?:\/\/mathsgo\.re/,
     "plus aucune adresse du site dans la page de l'espace élève");
 });
 
 test("la page Infos ne fait sortir personne", () => {
   assert.doesNotMatch(infos, /href="https?:\/\//,
     "aucun lien vers un autre domaine : les adresses du site sont écrites en texte");
-  assert.match(infos, /href="\.\/"[^>]*>← Retour à mon espace/,
-    "le seul bouton ramène à l'espace");
+  assert.match(infos, /<a class="retour" href="\.\/" aria-label="Retour à mon espace">/,
+    "la flèche ramène à l'espace");
   assert.match(infos, /href="mailto:gwenael@mathsgo\.re/,
     "l'adresse de l'éditeur (obligation légale) ouvre la messagerie de l'appareil, sans quitter la page");
   assert.match(infos, /entetes_page\(\);/,
@@ -140,7 +141,7 @@ test("la page Infos dit « espace », jamais « compte »", () => {
   assert.equal(occurrences.length, 1, `« compte » apparaît ${occurrences.length} fois au lieu d'une`);
   assert.match(corps, /Ce n’est pas un compte : il n’y a pas d’identifiant/,
     "la seule occurrence est celle qui dit que ce n'en est pas un");
-  assert.ok(corps.includes("ton espace"), "le mot employé partout ailleurs est « espace »");
+  assert.ok(corps.includes("Ton espace, en clair"), "le mot employé partout ailleurs est « espace »");
 });
 
 // Le « précédent » du navigateur après une déconnexion. Chrome ressort une
@@ -225,7 +226,7 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
 test("« Se déconnecter » fait le même ménage que le retour de cache", () => {
   const {$, classesCorps, classesHtml, dessins, directs, semaines} = executerPageshow({persisted: false, codeEnMemoire: "ABC123"});
   $("changer").ecouteurs.click();
-  assert.deepEqual(semaines, [null, ["contrôle", null]], "« Ma semaine » est vidée (lot S3)");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "« Ma semaine » et le contrôle sont vidés");
   assert.ok(!classesHtml.has("retour"), "l'écran du code n'est plus caché par la classe du retour (lot 8)");
   assert.equal(directs.arrets, 1, "la surveillance de la séance en direct s'arrête, sa tuile part");
   assert.ok(classesCorps.has("sur-code"), "l'écran du code retrouve sa mise en page (sans en-tête)");
@@ -271,7 +272,7 @@ test("le retour d'un cache avec le code d'un AUTRE élève : l'écran de l'ancie
   assert.equal($("titre").textContent, "Mon espace", "le prénom de l'ancien est parti");
   assert.equal($("classe").textContent, "");
   assert.equal($("applis").textContent, "", "ses activités (et leurs liens) aussi");
-  assert.deepEqual(semaines, [null, ["contrôle", null]], "sa semaine aussi");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "sa semaine et son contrôle aussi");
   assert.equal(directs.arrets, 1, "sa surveillance de la séance en direct s'arrête");
   assert.equal($("evaluation-lien").href, "#", "la tuile de l'évaluation ne mène plus nulle part");
   assert.deepEqual(codesEcrits, [], "le code du nouvel élève n'est PAS effacé");
@@ -439,12 +440,10 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
   // Lot 8 : la lecture des jauges est dans lireJauges (la pose, à part).
   const bloc = page.slice(page.indexOf("  async function lireJauges"));
   const lecture = bloc.indexOf("lireParcours(code, cle");
-  const chargement = bloc.indexOf("chargerMoteur(cle)");
+  const chargement = bloc.indexOf("chargerMoteur(aLire[i])");
   assert.ok(lecture > 0 && chargement > lecture,
-    "70 ko de moteur ne se téléchargent qu'après avoir su qu'il y a quelque chose à afficher");
-  assert.match(bloc, /if \(!parcours\.some\(Boolean\)\) return jauges;/,
-    "aucun parcours : on s'arrête avant le moteur");
-  assert.match(bloc, /parcours\[i\] \? chargerMoteur\(cle\) : null/,
+    "un moteur ne se lance qu'après avoir su qu'il y a quelque chose à afficher");
+  assert.match(bloc, /lecture\.then\(lu => \(lu \? chargerMoteur\(aLire\[i\]\) : null\)\)/,
     "un moteur par activité, et seulement pour celle qui a un parcours");
   // Retouches du 08/12/2026 (relecture Codex de #1404) : l'élève neuf de Défi
   // conversions, seulement sur un VRAI « pas de parcours », et à part.
@@ -460,12 +459,10 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
 // nº 1 tient toujours : une jauge qui ne vient pas n'empêche rien.
 test("la grille se montre d'un coup, jauges posées ; elle ne les attend qu'un instant (lot 8)", () => {
   const espace = page.slice(page.indexOf("  function afficherEspace("), page.indexOf("\n  }\n", page.indexOf("  function afficherEspace(")));
-  // Lot B1 : chaque porte est construite avec sa jauge (porteDe), et le bloc
-  // « Aujourd'hui » aussi, AVANT que la grille se montre.
-  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);");
-  const jour = espace.indexOf("poserJour(visibles, jauges || {}, espace, donnees, code, nCours);");
+  // Lot B1 : chaque porte est construite avec sa jauge (porteDe) et son
+  // point « À faire », AVANT que la grille se montre.
+  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle), attend);");
   assert.ok(pose > 0 && pose < espace.indexOf('$("ecran-espace").hidden = false;'), "les jauges sont posées avant que la grille se montre");
-  assert.ok(jour > 0 && jour < espace.indexOf('$("ecran-espace").hidden = false;'), "le bloc « Aujourd'hui » aussi");
   assert.doesNotMatch(espace, /await/, "afficherEspace n'attend rien : elle dessine ce qu'on lui donne");
   assert.match(page, /const ATTENTE_JAUGES = 1000;/);
   assert.match(page, /const lecture = lireJauges\(donnees, code, auNeuf\)\.catch\(\(\) => \(\{\}\)\);/, "une lecture qui échoue rend « aucune jauge »");
@@ -475,7 +472,7 @@ test("la grille se montre d'un coup, jauges posées ; elle ne les attend qu'un i
 test("la jauge se construit par textContent, jamais en HTML", () => {
   // Lot B1 : la jauge est dans la porte (son insigne et sa ligne).
   const debut = page.indexOf("// ======================================================== lot B1 : les portes");
-  const bloc = page.slice(debut, page.indexOf("// ===================================================== lot B1 : « Aujourd'hui »", debut));
+  const bloc = page.slice(debut, page.indexOf("// ------------------------------------------------------- la séance en direct", debut));
   assert.ok(debut > 0, "les portes ont leur section");
   assert.deepEqual(bloc.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);"],
     "un parcours est fabriqué par l'appareil d'un élève : seul le dessin de l'appli (écrit dans la page) passe en HTML");
@@ -533,7 +530,7 @@ function jouerHabillage({reponse, moteurCharge = true, applis = ["defi-tables"],
   assert.ok(ancre > debut, "la lecture des jauges suit les moteurs");
   const finLecture = page.indexOf("\n  }\n", ancre) + "\n  }".length;
   const debutPortes = page.indexOf("  // ======================================================== lot B1 : les portes");
-  const finPortes = page.indexOf("  // ===================================================== lot B1 : « Aujourd'hui »");
+  const finPortes = page.indexOf("  // ------------------------------------------------------- la séance en direct");
   assert.ok(debutPortes > 0 && finPortes > debutPortes, "les portes ont leur section");
   const source = (page.slice(debut, finLecture) + "\n" + page.slice(debutPortes, finPortes))
     .replace(/<\?=[\s\S]*?\?>/g, "0123456789")

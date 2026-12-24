@@ -262,6 +262,10 @@ export const RECETTES = [
   // effacer (PHP absent : rien n'est joué).
   { fichier: "tests/defi-calcul-lot-evaluation-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php", "_serveur/public/api/prof.php"] },
+  // Évaluation de Défi calcul, « Se déconnecter » alors que des réponses attendent encore (24/12/2026) : le message,
+  // la file gardée sans le code, l'élève suivant sur le même appareil, le retour (PHP absent : rien n'est joué).
+  { fichier: "tests/defi-calcul-evaluation-deconnexion-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: [...DEFI_CALCUL, "_serveur/public/lib/evaluation_calcul.php", "_serveur/public/api/evaluation-calcul.php"] },
   { fichier: "tests/defi-calcul-lot-petites-reparations-prof-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php"] },
   { fichier: "tests/defi-calcul-lot-outil-unique.cjs", appli: "suivi", besoin: ["playwright"],
@@ -282,6 +286,7 @@ export const RECETTES = [
     garde: [...DEFI_CALCUL, "_serveur/public/prof/", "_serveur/public/api/prof.php", "_serveur/public/lib/series_calcul.php", "_serveur/public/lib/applis.php"] },
   // Lot « balayer les ceintures » (23/12/2026) : un doigt de côté sur la carte change de ceinture ; plus de compte par ligne.
   { fichier: "tests/defi-calcul-lot-balayer-les-ceintures-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  { fichier: "tests/defi-calcul-lot-ecran-de-chargement-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « fiches à imprimer » (23/12/2026) : chaque étoile en fiche, feuille et demi-feuille, et sa correction.
   { fichier: "tests/defi-calcul-lot-fiches-a-imprimer-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « Imprimer dans Ma classe » (23/12/2026) : le geste, l'onglet de la fiche, la série gardée.
@@ -414,6 +419,12 @@ export const RECETTES = [
   // Solèy sous un code d'élève (étape 2, 18/12/2026) : le visiteur inchangé (aucun appel, le bouton « Je suis
   // élève »), la question d'import (« Non » laisse soley-save-v5 à l'octet), la victoire, le cours et l'ouverture
   // envoyés à un faux serveur du suivi, « ?classe » ignoré, la pastille « ● Léa » sans casser la barre du jeu.
+  { fichier: "tests/suivi-accueil-d-un-coup-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/suivi.css"] },
+  { fichier: "tests/suivi-installer-appli-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/infos.php", "_serveur/public/app.webmanifest", "_serveur/public/app-android.webmanifest"] },
+  { fichier: "tests/suivi-fenetre-applis-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/fenetre-applis.js", "_serveur/public/lib/entetes.php"] },
   { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
     garde: [...SOLEY, "assets/js/code-en-cases"] },
 

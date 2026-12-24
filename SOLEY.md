@@ -1105,6 +1105,10 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
 - Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
   couperait le geste sur téléphone.
+- L'objet déplacé saute de case en case, sans copie volante, qui le montrait en double et cachait
+  le plateau (24/12/2026, Gwenael). Il garde sa taille, au doigt comme à
+  la souris, et un cadre entoure la case visée : vert, ou rouge si elle est prise. Tiré de la palette, il vole jusqu'au plateau,
+  puis entre dans la case visée (`essayer`). Batterie : E32.
 - Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
   vit le temps de la page et s'arrête à « Modifier » un autre niveau.
 - Outils en trois volets (Décor, Pièces, Plateau) ; debout, le plateau et la barre restent collés en
@@ -1436,7 +1440,9 @@ client), `tests/soley-serveur-codex2.test.mjs` (Mon espace et Ma classe exécut�
   jamais une étape de « Aujourd'hui » : pas proposé dans « Ma liste » de Ma classe, refusé à
   l'écriture du professeur (« Activité pas ouverte à la classe. »), sauté s'il est déjà dans
   une liste rangée, absent de l'ordre automatique (`dans_le_jour` : false, `appli_du_jour`,
-  `HORS_DU_JOUR` des deux pages). Les autres applis : rien ne change.
+  `HORS_DU_JOUR` des deux pages). Les autres applis : rien ne change. **Remplacé le 24/12/2026**
+  par « Le travail du jour » (Gwenaël) : Solèy se coche au choix (un niveau gagné), et peut
+  attendre que les séances cochées soient finies (`ouverture` 7) ; voir `_serveur/README.md`.
 - **Ma classe** (B3, C6) : une victoire Solèy du jour compte dans le dernier jour d'activité du
   bilan général (`derniereVictoire` de `resumeProf`) ; toujours pas de colonne de semaine. La
   fiche dit les points de cours par leur titre (`INTITULES_COURS` du moteur : « Le sixième »).
@@ -2811,6 +2817,14 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   les huit de la carte et le coffre sont vérifiés de 320 à 1920 px (ni chemin, ni étiquette, ni médaillon).
 - 24/12/2026 : anneau des médaillons = doré pour les niveaux réussis, gris clair pour le reste (choix de Gwenael entre
   trois images ; « une part par niveau » non retenu). Le petit soleil de la carte a ses rayons tout autour.
+- **24/12/2026, deuxième tour de retouches de la carte** (Gwenael). Classe `dehors` : ce qui n'est pas là tant que le monde est
+  fermé (grimpeurs, spéléologues, marcheurs du volcan) ; `chez-soi` : l'inverse (les deux grimpeurs à leur fenêtre). Le facteur
+  reste dehors, à sa demande. Marla : l'herbe monte derrière les cases du fond. Belvédère : personne ne dépasse la barrière.
+  Volcan : plus de fissures orange, l'astronaute minuscule sur l'arête droite. Lagon : chaque nageur a sa serviette (`mt-bain`,
+  100 s : nage, sort, s'allonge, repart) ; bouteille minuscule coincée dans le corail. Marché : une petite peinture sur le mur
+  du front de mer (`fresque`), visible en zoomant ; aucune mention dans « D'où vient Solèy ? », à sa demande. Les gens du marché et les
+  marcheurs de toute la carte ont des bras et des cheveux (`bras`, `cheveux`) ; personne au fond n'est coupé par un toit, et le ciel
+  d'aube commence sous les pieds du premier plan.
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
@@ -2860,4 +2874,28 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   (`ALERTES`, suivi.js) ; ce qui ne tient pas disparaît en entier. Carte, sur téléphone : « ● Léa · 405 · Se déconnecter »,
   sans « Suivi », la classe entière ou absente (`ajusterClasse`). La coche des compteurs est DESSINÉE (`cocheIco`) : le
   caractère ✔ sort en emoji gris foncé sur iPhone. RÈGLE : pas de ✔ (U+2714) dans un texte affiché.
+- **24/12 : la carte vue de près** (Gwenael : « un peu comme si on se rapprochait d'un vrai monde »). PAS DE VISAGES sur les
+  personnages (refusés le 24/12 : « tous pareils »). Partout : tissus, savates, clous de la tôle, bois du kiosque, olivine des blocs,
+  et des écritures qu'on découvre en zoomant (`panneau`, `ecrit`) : seulement des mots et des lieux qui existent à La Réunion.
+  Une vache de Marla relève la tête (`mt-broute`), une personne ramasse les lentilles (`mt-ramasse`). La dame en rouge se promène
+  et ne s'arrête JAMAIS devant la fresque : c'est une chose à trouver, rien ne doit la signaler. Marché : prix des étals (relevé DAAF du 19/12/2025), pierres du mur. RÈGLE : un détail fait pour le zoom porte la classe `dt` ;
+  il n'est dessiné que de près (`vuDePres`, ui.js ; variable `--dt`, qui passe aussi dans les `<use>`). De loin, rien ne change
+  et la carte reste fluide. Ne jamais ajouter de tirage au sort pour un détail : les places bougeraient. Erreurs corrigées :
+  pointes du puits, arc-en-ciel, falaise, Trois Salazes, serviette dans l'eau (`eauY`), ombre des spéléologues.
+- **24/12 : grand écran sans doubles, et Gwenael caché dans chaque monde.** RÈGLE : sur ordinateur, jamais deux choses
+  remarquables pareilles (« il faut pas qu'il y ait des choses de Matrix où il y a deux trucs pareils »), ni deux scènes en même
+  temps à gauche et à droite. Classes `grand-ecran` (caché sous 641 px) et `petit-ecran` (l'inverse) : le téléphone, jugé parfait,
+  garde ses scènes. Marché : `choisir` donne à chaque étal les produits vendus le plus loin, `pres` le toit le plus loin de son
+  semblable. Plage : `COINS`. Ciel : deux dessins. Téléphone (jugé parfait) : la voûte autour du pôle. Grand
+  écran (« est-ce que les étoiles pouvaient pas être sur tout l'écran ? ») : la Voie lactée déroulée d'un bord à l'autre
+  (`deroule`, ui.js ; `CIEL_AUSTRAL.large`), vraies étoiles, constellations qui la bordent, un tour en 25 minutes ; ni Croix, ni Cygne,
+  ni Aigle (des croix). Il monte jusqu'en haut de la page, derrière le soleil et le titre (`HAUT`). Fluidité : jamais d'opacité
+  animée en continu au-dessus d'un grand dessin qui bouge.
+  La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
+  barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
+  ressemblait à une main), écume calée sur le large, rive du bassin, pieds des arbres.
+  RÈGLE : jamais de bras tendu en l'air chez un personnage arrêté (« on a l'impression qu'ils font tous des saluts nazis », au Pas
+  de Bellecombe) : bras le long du corps, ou occupés. Sa barbe : mâchoire et menton, sous le nez. Escalade : sur la paroi il est
+  de dos, casqué, sans barbe ; on ne le reconnaît que quand il marche en bas. ULM : il est dans la cabine, derrière la vitre.
+  Champs de canne : l'allée d'origine est préférée, ne pas la refaire. Cascade : l'eau bascule en courbe (`mt-bascule`, `mt-file`).
 - (à compléter à chaque session)

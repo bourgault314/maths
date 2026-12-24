@@ -446,8 +446,8 @@ test("G5 — la carte de la classe ne prend que les 7 derniers jours, jusqu'à a
 
 test("G6 — la page « Infos et confidentialité » dit ce qui est gardé des calculs ratés", () => {
   const infos = lire("../_serveur/public/infos.php");
-  const phrase = "<p>Dans Défi calcul, on garde jusqu’à 100 de tes derniers calculs ratés : ton professeur peut voir le calcul, ta réponse et la bonne réponse, quand l’appli sait les écrire. On garde aussi le journal de tes étoiles, pour t’aider à progresser : le jour où tu gagnes, perds ou regagnes une étoile, où tu rates un « Je tente » ou un retour, et où tu arrêtes « J’apprends ». Quand le journal est plein, les jours les plus anciens partent.</p>"; // (lot « journal des étoiles » : 30 avant)
-  assert.ok(infos.includes(phrase));
-  assert.ok(infos.indexOf(phrase) > infos.indexOf("<p>Dans chaque activité, ta progression"), "juste après « Dans chaque activité… »");
-  assert.ok(infos.indexOf(phrase) < infos.indexOf("<p>Dans « Mes cours »"));
+  // (24/12/2026 : dit une seule fois, dans le détail pour les parents.)
+  const erreurs = "<p>Pour Défi calcul et Défi conversions, sont conservées au plus les 100 dernières erreurs de chaque appli, avec la réponse de l’élève et la bonne réponse, afin que le professeur voie ce qu’il faut retravailler.</p>";
+  assert.ok(infos.indexOf(erreurs) > infos.indexOf("<p>Dans chaque activité : les jours de travail"), "juste après « Dans chaque activité… »");
+  assert.ok(infos.indexOf(erreurs) < infos.indexOf("<p>Pour les cours, seul le jour"));
 });

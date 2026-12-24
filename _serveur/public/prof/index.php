@@ -420,18 +420,23 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Lot B2 « Ta liste dans Ma classe » (planches B2-1 et B2-2, mots choisis
      par Gwenaël) : la carte « Aujourd'hui, dans Mon espace », en tête. */
   .carte-jour .jour-intro { margin: 0 0 10px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
-  .jour-modes > label { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 5px 0; font-size: .93rem; font-weight: 400; line-height: 1.4; cursor: pointer; }
-  .jour-modes input[type=radio] { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); }
-  .jour-modes b { color: var(--ink); font-weight: 700; }
-  .jour-modes span { color: var(--muted); }
-  .jour-etapes { display: grid; grid-template-columns: auto minmax(0, 260px); justify-content: start; align-items: center; gap: 8px 16px; margin: 6px 0 2px 18px; }
-  .jour-etapes[hidden] { display: none; }
-  .jour-etapes label { margin: 0; font-weight: 700; font-size: .9rem; color: var(--ink); }
-  .jour-etapes select { width: 100%; }
+  .jour-choix { margin: 0; padding: 0; list-style: none; }
+  .jour-choix li + li { border-top: 1px solid var(--line); }
+  .jour-choix label { display: flex; align-items: center; gap: 12px; min-height: 58px; margin: 0; padding: 6px 0; font-weight: 400; cursor: pointer; }
+  .jour-choix input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+  .jour-choix img { flex: none; display: block; width: 40px; height: 40px; }
+  .jour-choix b { display: block; color: var(--ink); font-size: 1rem; line-height: 1.3; }
+  .jour-choix small { display: block; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+  .jour-choix .fermee { cursor: default; }
+  .jour-choix .fermee img { opacity: .4; filter: grayscale(1); }
+  .jour-choix .fermee b { color: var(--muted); }
+  .jour-soley { margin: 12px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
+  .jour-soley legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; color: var(--ink); font-weight: 700; }
+  .jour-soley label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; font-weight: 400; cursor: pointer; }
+  .jour-soley input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
   .jour-apercu { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bleu-pale); color: var(--ink); font-size: .9rem; line-height: 1.45; }
+  .jour-apercu:empty { display: none; }
   .jour-apercu b { color: var(--blue-dark); }
-  /* Lot B3 : sous l'aperçu, les étapes que seuls quelques élèves ont. */
-  .jour-apercu .jour-saut { display: block; margin-top: 5px; }
   .carte.danger-zone p { margin: 0 0 12px; color: var(--ink); font-size: .92rem; }
   /* L'onglet « Élèves » (lot « Ma classe : élèves », 18/10/2026) : les
      boutons de la classe, puis la feuille prénom ↔ code à l'écran — mêmes
@@ -492,9 +497,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .regler .choix-nombre + .aide { margin-top: 2px; }
   /* Solèy (étape 3, 18/12/2026) : « Ouvert en ce moment », sous le choix
      « à la main », et l'avertissement d'une classe sans Défi calcul. */
-  .regler .soley-maintenant { margin: 0 0 8px 28px; }
-  .regler .soley-travail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px 28px; font-weight: 700; }
-  .regler .soley-travail select { min-height: 44px; max-width: 100%; }
   .regler .aide.attention { color: #8a4b00; font-weight: 700; }
   /* Lot K2 : les six ceintures, l'une sous l'autre (planche K2-6). */
   .regler .choix-colonne { flex-direction: column; align-items: flex-start; }
@@ -1349,7 +1351,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .fe-avoir .lc-faire { grid-column: 2; }
   .fe-ou { list-style: none; margin: 0; padding: 0; }
   .fe-ou li { display: grid; grid-template-columns: 30px minmax(110px, auto) 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
-  .fe-icone svg { display: block; width: 28px; height: 28px; }
+  .fe-icone img { display: block; width: 30px; height: 30px; }
   .fe-ou .lien-onglet { margin: 0; font-size: .88rem; font-weight: 700; text-decoration: none; color: var(--blue); }
   .fe-jour-bloc { padding: 8px 0; border-top: 1px solid var(--filet-doux); }
   .fe-jour-titre { margin: 0 0 4px; font-weight: 700; }
@@ -1887,6 +1889,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .lc-ou b, .lc-ou.ceinture b { font-size: .78rem; }
     .lc-ou.ceinture img { display: none; }
     .lc-rien { white-space: normal; font-size: .82rem; }
+  }
+  /* La petite porte devant « Se déconnecter », comme dans l'espace des élèves
+     (24/12/2026, choix de Gwenaël). Au téléphone, l'en-tête n'a la place que
+     du mot. */
+  @media (min-width: 600px) {
+    #deconnexion::before { content: ""; display: inline-block; width: 18px; height: 18px; background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10'/%3E%3C/svg%3E") center / contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10'/%3E%3C/svg%3E") center / contain no-repeat; }
   }
   /* Lot S4c : jusqu'à 380 px de large (iPhone SE, petits Android), « Mon
      compte » devient un bouton carré à icône (le mot reste pour les lecteurs
@@ -2725,29 +2735,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
            appli se règle dans son onglet (« Régler … »). -->
       <p class="sous note-regler">Les applis de la classe se règlent dans leur onglet : « Régler Défi tables », « Régler SPLAT! »…</p>
 
-      <!-- Lot B2 « Ta liste dans Ma classe » (21/11/2026, planches B2-1 et
-           B2-2) : ce que le grand bouton de Mon espace propose aujourd'hui.
-           Automatique (le lot B1) ou sa liste, dans l'ordre. Rien n'est
-           envoyé avant « Enregistrer » ; propriétaire seulement, comme le
-           reste des Réglages. Dessinée par poserJourClasse (textContent). -->
+      <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël) : les séances
+           à finir chaque jour (le point « À faire » dans l’espace des élèves)
+           et quand Solèy s’ouvre. Rien n'est envoyé avant
+           « Enregistrer » ; propriétaire seulement, comme le reste des
+           Réglages. Dessinée par poserJourClasse (textContent). -->
       <div id="bloc-jour">
-        <h2>Aujourd’hui, dans Mon espace</h2>
+        <h2>Le travail du jour</h2>
         <div class="carte carte-jour">
-          <p class="jour-intro">Le grand bouton en haut de l’espace des élèves. Il propose la première étape pas encore faite aujourd’hui, puis la suivante. Toutes les applis restent ouvertes.</p>
-          <div class="jour-modes" role="radiogroup" aria-label="Le grand bouton de Mon espace">
-            <label><input type="radio" name="jour-mode" id="jour-auto" value="auto"><span><b>Automatique :</b> <span id="jour-auto-texte"></span></span></label>
-            <label><input type="radio" name="jour-mode" id="jour-liste" value="liste"><b>Ma liste, dans l’ordre</b></label>
-            <div class="jour-etapes" id="jour-etapes" hidden>
-              <label for="jour-1">D’abord</label><select id="jour-1"></select>
-              <label for="jour-2">Puis</label><select id="jour-2"></select>
-              <label for="jour-3">Puis</label><select id="jour-3"></select>
-            </div>
-            <!-- Lot B3 (21/11/2026, choix de Gwenaël, planche B3-6) : « Aucun »
-                 — pas de bloc « Aujourd'hui » pour cette classe. Troisième
-                 choix du même groupe, sous la liste : ses étapes restent
-                 collées à « Ma liste ». -->
-            <label><input type="radio" name="jour-mode" id="jour-aucun" value="aucun"><span><b>Aucun :</b> pas de grand bouton, les élèves choisissent.</span></label>
-          </div>
+          <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Dans leur espace, un point orange le montre sur l’appli.</p>
+          <ul class="jour-choix" id="jour-choix"></ul>
+          <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
           <p class="jour-apercu" id="jour-apercu"></p>
           <div class="actions">
             <button type="button" id="jour-enregistrer">Enregistrer</button>
@@ -3484,7 +3482,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "soley-boite-corps", "soley-boite-compte", "soley-mesures-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
-    "jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte",
+    "jour-choix", "jour-soley", "jour-apercu",
     "corps", "corps-eleves", "fiche-corps", "fiche-titre", "bandelettes-liste",
     "bandelettes-titre", "liste-profs", "liste-partages", "fragiles-liste",
     "fragiles-sous", "titre-classe", "resume-classe", "objectif-compte", "objectif-lignes",
@@ -4528,19 +4526,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // --------------------------------- « Aujourd'hui, dans Mon espace » (lot B2, 21/11/2026)
   //
-  // Choix de Gwenaël (planches B2-1 et B2-2, questions à choix du 21/11) : en
-  // tête des Réglages, ce que le grand bouton de Mon espace propose. Deux
-  // choix : « Automatique » (le lot B1 : Défi tables, sinon la première
-  // activité, puis Mes cours) ou « Ma liste, dans l'ordre » — D'abord / Puis /
-  // Puis, parmi les portes ouvertes à la classe, avec les noms que voit
-  // l'élève (« Mes cours »). Mes cours toujours en dernier : la choisir vide
-  // et grise les listes qui suivent (le serveur refuse le reste). Rien n'est
-  // envoyé avant « Enregistrer » : la carte travaille sur un brouillon. À
-  // l'enregistrement, classes.modifier avec la liste et « avant » (la liste
-  // rangée telle que la page la connaît : si un autre onglet l'a changée, 409
+  // « Le travail du jour » (24/12/2026, choix de Gwenaël ; à la place de la
+  // liste ordonnée du lot B2) : il coche, parmi six applis
+  // (Anzan, SPLAT! et Solèy : au choix), celles que ses élèves doivent finir chaque
+  // jour, et dit quand Solèy s'ouvre. La fin d'une séance, sa coche et l'ouverture : une
+  // seule règle, au serveur (lib/applis.php, seance_finie). Rien n'est envoyé
+  // avant « Enregistrer » : la carte travaille sur un brouillon. À
+  // l'enregistrement, un seul classes.modifier avec la liste, l'ouverture et
+  // « avant » (ce que la page croit rangé : si un autre onglet l'a changé, 409
   // et la carte se remet sur l'état vrai). Même verrou que « Régler … ».
   // Tout est construit par createElement et textContent.
-  let jourBrouillon = null;   // {classeId, depart, mode: "auto" | "liste" | "aucun", liste}
+  let jourBrouillon = null;   // {classeId, depart, departSoley, liste, soley}
 
   function nomPourLEleve(cle) {
     return cle === "cours" ? "Mes cours" : nomDeLAppli(cle);
@@ -4595,13 +4591,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Un nombre et son nom ne se séparent pas en fin de ligne (espaces insécables).
     return `${part.avec} élève${part.avec > 1 ? "s" : ""} sur ${part.total}`;
   }
-  // (Relecture Codex n°2 de Solèy, B2, 18/12/2026 : Solèy est une
-  // récompense, jamais une étape — le serveur ne le propose plus, et la page
-  // ne le montre pas même si une réponse ancienne le nommait.)
-  const HORS_DU_JOUR = ["soley"];
   function portesDuJour() {
     const portes = classe ? clesLues(classe.portes) : [];
-    return APPLIS.filter(appli => portes.includes(appli.cle) && !HORS_DU_JOUR.includes(appli.cle)).map(appli => appli.cle);
+    return APPLIS.filter(appli => portes.includes(appli.cle) && appli.cle !== "cours").map(appli => appli.cle);
   }
   // Les portes d'une réponse du serveur (tableau, classes.modifier, le
   // « classe_portes » de eleves.acces), posées sur la classe de la page.
@@ -4610,42 +4602,40 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (Array.isArray(donnees.portes)) classe.portes = clesLues(donnees.portes);
     if (Array.isArray(donnees.portes_classe)) classe.portes_classe = clesLues(donnees.portes_classe);
   }
-  // Le mode automatique, comme Mon espace le calcule (etapesDuJour, lot B1).
-  function jourAutomatique(portes) {
-    // Lot B3 : l'activité est une porte de TOUTE la classe ; Mes cours suit
-    // pour les élèves qui l'ont.
-    const activites = portes.filter(cle => cle !== "cours" && porteDeLaClasse(cle));
-    const liste = [];
-    if (activites.includes("defi-tables")) liste.push("defi-tables");
-    else if (activites.length) liste.push(activites[0]);
-    if (portes.includes("cours")) liste.push("cours");
-    return liste;
-  }
   function jourDeLaClasse() {
     return classe && Array.isArray(classe.jour) ? classe.jour.filter(cle => typeof cle === "string") : [];
   }
   function memeListe(a, b) {
     return a.length === b.length && a.every((cle, i) => cle === b[i]);
   }
-  // Une liste possible : des portes de la classe, sans doublon, trois au
-  // plus ; rien après Mes cours.
-  function listeDuJourPropre(liste, portes) {
-    const propre = [];
-    for (const cle of liste) {
-      if (propre.length >= 3 || propre.includes("cours")) break;
-      if (portes.includes(cle) && !propre.includes(cle)) propre.push(cle);
-    }
-    return propre;
+  // Les applis qui se cochent (« seance_du_jour » au catalogue du serveur), et ce
+  // qu'il faut finir dans la journée (la règle : lib/applis.php, seance_finie).
+  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley"];
+  function texteSeance(cle) {
+    if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
+    if (cle === "soley") return "Un niveau gagné";
+    if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
+    const minutes = cle === "defi-calcul" ? minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes) : 10;
+    return `Sa séance : ${minutes}\u00a0minutes`;
+  }
+  // L'ouverture de Solèy telle que la carte la montre (0, 2 ou 7), et les
+  // séances cochées au départ. Une classe réglée avant le 24/12/2026 (« après
+  // Défi calcul », « l'un ou l'autre »…) garde sa règle tant qu'on n'enregistre
+  // pas : la carte propose ses applis déjà cochées.
+  function jourPropose(liste, ouverture) {
+    const travail = travailSoley(ouverture);
+    const cochees = jourSansBloc(liste) ? [] : liste.slice();
+    if (!travail) return {liste: cochees, soley: ouverture === SOLEY_MANUEL_OUVERT ? SOLEY_TOUJOURS : ouverture};
+    return {liste: cochees.concat(travail.applis.filter(cle => !cochees.includes(cle))), soley: SOLEY_APRES_JOUR};
   }
 
   function poserJourClasse(force) {
     if (!classe) return;
     const depart = jourDeLaClasse();
-    const meme = jourBrouillon && jourBrouillon.classeId === classe.id && memeListe(jourBrouillon.depart, depart);
+    const departSoley = ouvertureDeLaClasse();
+    const meme = jourBrouillon && jourBrouillon.classeId === classe.id && memeListe(jourBrouillon.depart, depart) && jourBrouillon.departSoley === departSoley;
     if (force || !meme) {
-      const aucun = jourSansBloc(depart);
-      jourBrouillon = {classeId: classe.id, depart: depart.slice(), mode: aucun ? "aucun" : depart.length ? "liste" : "auto",
-        liste: depart.length && !aucun ? depart.slice() : jourAutomatique(portesDuJour())};
+      jourBrouillon = {classeId: classe.id, depart: depart.slice(), departSoley, ...jourPropose(depart, departSoley)};
       messager("message-jour", "", "");
     }
     dessinerJourClasse();
@@ -4660,10 +4650,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderCarteJour() {
     jourBrouillon = null;
     viderControle();
-    ["jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte"].forEach(id => { $(id).textContent = ""; });
-    ["jour-1", "jour-2", "jour-3"].forEach(id => { $(id).value = ""; });
-    ["jour-auto", "jour-liste", "jour-aucun"].forEach(id => { $(id).checked = false; });
-    $("jour-etapes").hidden = true;
+    ["jour-choix", "jour-soley", "jour-apercu"].forEach(id => { $(id).textContent = ""; });
     messager("message-jour", "", "");
   }
 
@@ -4680,125 +4667,85 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const b = jourBrouillon;
     if (!b || !classe || b.classeId !== classe.id) return;
     const portes = portesDuJour();
-    b.liste = listeDuJourPropre(b.liste, portes);
-    const occupe = reglageEnCours;
-    $("jour-auto").checked = b.mode === "auto";
-    $("jour-liste").checked = b.mode === "liste";
-    $("jour-aucun").checked = b.mode === "aucun";
-    const auto = jourAutomatique(portes);
-    const nomEtPart = cle => { const part = partDeLaPorte(cle); return part ? `${nomPourLEleve(cle)} (${texteDeLaPart(part)})` : nomPourLEleve(cle); };
-    $("jour-auto-texte").textContent = auto.length ? `${auto.map(nomEtPart).join(", puis ")}.` : "aucune activité.";
-    $("jour-etapes").hidden = b.mode !== "liste";
-    [1, 2, 3].forEach(n => {
-      const i = n - 1;
-      const liste = $(`jour-${n}`);
-      liste.textContent = "";
-      if (i > 0) {
-        const rien = document.createElement("option");
-        rien.value = "";
-        rien.textContent = "— rien —";
-        liste.append(rien);
-      }
-      portes.forEach(cle => {
-        const option = document.createElement("option");
-        option.value = cle;
-        const part = partDeLaPorte(cle);
-        option.textContent = part ? `${nomPourLEleve(cle)} · ${texteDeLaPart(part)}` : nomPourLEleve(cle);
-        option.disabled = b.liste.slice(0, i).includes(cle);
-        liste.append(option);
-      });
-      liste.value = b.liste[i] || "";
-      // Après « — rien — » ou après Mes cours : rien à choisir.
-      liste.disabled = occupe || (i > 0 && (b.liste.length < i || b.liste[i - 1] === "cours"));
+    b.liste = portes.filter(cle => b.liste.includes(cle));
+    const choix = $("jour-choix");
+    choix.textContent = "";
+    // Celles que la classe n'a pas restent en gris.
+    SEANCES_DU_JOUR.forEach(cle => {
+      const ouverte = portes.includes(cle);
+      const part = ouverte ? partDeLaPorte(cle) : null;
+      const ligne = el("li");
+      const label = el("label", ouverte ? "" : "fermee");
+      const coche = el("input");
+      coche.type = "checkbox";
+      coche.value = cle;
+      coche.checked = b.liste.includes(cle);
+      coche.disabled = reglageEnCours || !ouverte;
+      coche.addEventListener("change", () => choisirAppliDuJour(cle, coche.checked));
+      const image = el("img");
+      image.src = `../images/menu/${cle === "flash-anzan" ? "boulier" : cle}.webp`;
+      image.alt = "";
+      const textes = el("span");
+      textes.append(el("b", "", nomPourLEleve(cle)),
+        el("small", "", ouverte ? `${texteSeance(cle)}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à la ${classe.libelle}`));
+      label.append(coche, image, textes);
+      ligne.append(label);
+      choix.append(ligne);
     });
-    // Ce que voient les élèves.
-    const voulue = b.mode === "liste" && b.liste.length ? b.liste : auto;
-    const apercu = $("jour-apercu");
-    apercu.textContent = "";
-    if (b.mode === "aucun") apercu.append("Ce que voient les élèves : pas de grand bouton. Leur espace commence par Ma semaine et leurs activités.");
-    else if (!voulue.length) apercu.append("Ce que voient les élèves : rien en haut de leur espace (aucune activité ouverte).");
-    else {
-      // Une liste vide : les élèves ont le choix automatique, et on le dit.
-      apercu.append(b.mode === "liste" && !b.liste.length ? "Liste vide, donc automatique : " : "Ce que voient les élèves : ");
-      voulue.forEach((cle, i) => {
-        if (i) apercu.append(" → ");
-        const nom = document.createElement("b");
-        nom.textContent = nomPourLEleve(cle);
-        apercu.append(nom);
+    dessinerOuvertureSoley(b);
+    // Ce qui vaut en ce moment, quand la carte propose déjà la nouvelle règle.
+    const ancienne = travailSoley(b.departSoley);
+    $("jour-apercu").textContent = ancienne && parLaClasse("soley") ? `Pour l’instant, Solèy ${ancienne.ligne}. Enregistre pour passer à ce réglage.`
+      : b.soley === SOLEY_MANUEL_FERME && b.liste.includes("soley") && parLaClasse("soley") ? "Solèy est fermé : tes élèves ne le verront pas dans leur travail du jour."
+      : b.liste.length ? "" : b.soley === SOLEY_APRES_JOUR && parLaClasse("soley") ? "Rien de coché : rien à faire, et Solèy est ouvert." : "Rien de coché : tes élèves ne voient rien de plus.";
+    $("jour-enregistrer").disabled = reglageEnCours;
+  }
+
+  // Quand Solèy s'ouvre : seulement si la classe l'a.
+  function dessinerOuvertureSoley(b) {
+    const bloc = $("jour-soley");
+    bloc.textContent = "";
+    bloc.hidden = !parLaClasse("soley");
+    if (bloc.hidden) return;
+    bloc.append(el("legend", "", "Solèy s’ouvre"));
+    [[SOLEY_TOUJOURS, "À tout moment"], [SOLEY_APRES_JOUR, b.liste.includes("soley") ? "Quand le reste est fini" : "Quand les séances cochées sont finies"], [SOLEY_MANUEL_FERME, "Fermé pour l’instant"]].forEach(([valeur, nom]) => {
+      const label = el("label");
+      const rond = el("input");
+      rond.type = "radio";
+      rond.name = "jour-soley";
+      rond.value = String(valeur);
+      rond.checked = b.soley === valeur;
+      rond.disabled = reglageEnCours;
+      rond.addEventListener("change", () => {
+        if (jourBrouillon !== b || reglageEnCours) return;
+        b.soley = valeur;
+        messager("message-jour", "", "");
+        dessinerJourClasse();
+        $("jour-soley").querySelector(`input[value="${valeur}"]`)?.focus();
       });
-      apercu.append(voulue[voulue.length - 1] === "cours" ? " (Mes cours reste jusqu’au soir)." : ", puis « C’est fait ! ».");
-      // Lot B3 : dit honnêtement les étapes que seuls quelques élèves ont.
-      const partielles = voulue.map(cle => [cle, partDeLaPorte(cle)]).filter(([, part]) => part);
-      if (partielles.length) {
-        const saut = document.createElement("span");
-        saut.className = "jour-saut";
-        saut.textContent = `${partielles.map(([cle, part]) => `${nomPourLEleve(cle)} : pour ${texteDeLaPart(part)} seulement`).join(" ; ")}. `
-          + (partielles.length > 1 ? "Les autres sautent ces étapes." : "Les autres sautent cette étape.");
-        apercu.append(saut);
-        if (b.mode === "liste" && !classe.effectifsPerimes) {
-          const sans = (eleves || []).filter(eleve => !voulue.some(cle => eleveALaPorte(eleve, cle))).length;
-          if (sans) {
-            const reste = document.createElement("span");
-            reste.className = "jour-saut";
-            reste.textContent = `${sans} élève${sans > 1 ? "s n’ont" : " n’a"} aucune de ces étapes : le mode automatique à la place.`;
-            apercu.append(reste);
-          }
-        }
-        // Correctif (Codex, point 1) : les élèves n'ont pas pu être relus.
-        if (classe.effectifsPerimes) {
-          const relire = document.createElement("span");
-          relire.className = "jour-saut";
-          relire.textContent = "Le nombre d’élèves n’a pas pu être relu : recharge la page pour le voir.";
-          apercu.append(relire);
-        }
-      }
-    }
-    ["jour-auto", "jour-liste", "jour-aucun", "jour-enregistrer"].forEach(id => { $(id).disabled = occupe; });
+      label.append(rond, el("span", "", nom));
+      bloc.append(label);
+    });
   }
 
-  // Une liste déroulante changée : la suite se recolle derrière (sans
-  // doublon) ; « — rien — » ou Mes cours ferment la liste à cet endroit.
-  function choisirEtapeDuJour(i, valeur) {
+  function choisirAppliDuJour(cle, cochee) {
     const b = jourBrouillon;
     if (!b || reglageEnCours) return;
-    const ancienne = b.liste.slice();
-    let liste = ancienne.slice(0, i);
-    if (valeur) {
-      liste.push(valeur);
-      if (valeur !== "cours") liste = liste.concat(ancienne.slice(i + 1).filter(cle => cle !== valeur));
-    }
-    b.liste = listeDuJourPropre(liste, portesDuJour());
+    b.liste = SEANCES_DU_JOUR.filter(x => (x === cle ? cochee : b.liste.includes(x)));
     messager("message-jour", "", "");
     dessinerJourClasse();
-  }
-
-  function choisirModeDuJour(mode) {
-    const b = jourBrouillon;
-    if (!b || reglageEnCours) return;
-    b.mode = mode;
-    if (mode === "liste" && !b.liste.length) b.liste = jourAutomatique(portesDuJour());
-    messager("message-jour", "", "");
-    dessinerJourClasse();
-  }
-
-  // Correctif après la relecture Codex (point 7) : la confirmation dit le
-  // CHOIX enregistré, sans promettre une étape à toute la classe (Anzan pour
-  // Noa seul) ; l'aperçu, juste au-dessus, dit qui voit quoi — relu après
-  // l'envoi.
-  function texteJourEnregistre(libelle, liste) {
-    if (jourSansBloc(liste)) return `Enregistré : pas de grand bouton pour les élèves de la ${libelle}.`;
-    if (!liste.length) return `Enregistré : la ${libelle} est en automatique.`;
-    return `Enregistré : la liste de la ${libelle}.`;
+    $("jour-choix").querySelector(`input[value="${cle}"]`)?.focus();
   }
 
   async function enregistrerJour() {
     if (!classe || droitClasse !== "proprietaire" || !jourBrouillon || jourBrouillon.classeId !== classe.id) return;
     if (reglageEnCours) { messager("message-jour", "Un autre enregistrement est en route : réessaie dans un instant.", "info"); return; }
     const b = jourBrouillon;
-    const voulue = b.mode === "liste" ? b.liste.slice() : b.mode === "aucun" ? [JOUR_AUCUN] : [];
+    const voulue = b.liste.length ? b.liste.slice() : jourSansBloc(b.depart) ? [JOUR_AUCUN] : [];
     const classeId = classe.id;
     const libelle = classe.libelle;
-    if (memeListe(voulue, b.depart)) { messager("message-jour", "Aucune modification dans cet onglet.", "info"); return; }
+    const changeSoley = parLaClasse("soley") && b.soley !== b.departSoley && !(b.soley === SOLEY_TOUJOURS && b.departSoley === SOLEY_MANUEL_OUVERT);
+    if (memeListe(voulue, b.depart) && !changeSoley) { messager("message-jour", "Aucune modification dans cet onglet.", "info"); return; }
     const applisConnues = Array.isArray(classe.applis) ? classe.applis.slice() : [];
     const portesProposees = portesDuJour();
     const session = generation;
@@ -4826,7 +4773,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // la carte se remet sur l'état vrai. Lot B3 : et celles qu'elle
         // PROPOSE (portes : la classe et quelques élèves) — une porte retirée
         // ailleurs au dernier élève qui l'avait donne 409 aussi.
-        reponse = await appelBorne("classes.modifier", {classe_id: classeId, jour: voulue, avant: {jour: b.depart.slice(), applis: applisConnues, portes: portesProposees}});
+        const avant = {jour: b.depart.slice(), applis: applisConnues, portes: portesProposees};
+        const envoi = {classe_id: classeId, jour: voulue, avant};
+        if (changeSoley) {
+          envoi.reglages = {soley: {ouverture: b.soley}};
+          avant.reglages = avantDeLaClasse("soley").reglages;
+        }
+        reponse = await appelBorne("classes.modifier", envoi);
       } catch (e) {
         erreur = e;
       }
@@ -4836,6 +4789,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (!erreur) {
         const ecrite = reponse && Array.isArray(reponse.jour) ? clesLues(reponse.jour) : voulue;
         classe.jour = ecrite;
+        if (reponse && reponse.reglages && typeof reponse.reglages === "object" && !Array.isArray(reponse.reglages)) classe.reglages = reponse.reglages;
         poserPortesDeClasse(reponse);
         // Correctif (Codex, point 7) : un autre onglet a pu donner Anzan à un
         // deuxième élève pendant l'envoi — les comptes sont relus avant d'être
@@ -4845,7 +4799,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         if (!memeListe(jourDeLaClasse(), ecrite)) classe.jour = ecrite;
         reglageEnCours = false;
         poserJourClasse(true);
-        messager("message-jour", texteJourEnregistre(libelle, ecrite), "ok");
+        messager("message-jour", `Enregistré pour la ${libelle}.`, "ok");
         return;
       }
       if (erreur.statut === 409) {
@@ -4873,9 +4827,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const relu = await relireSiPermis();
       if (!encoreLa() || !memeClasse()) return;
       reglageEnCours = false;
-      if (relu && memeListe(jourDeLaClasse(), voulue)) {
+      if (relu && memeListe(jourDeLaClasse(), voulue) && (!changeSoley || ouvertureDeLaClasse() === b.soley)) {
         poserJourClasse(true);
-        messager("message-jour", texteJourEnregistre(libelle, voulue), "ok");
+        messager("message-jour", `Enregistré pour la ${libelle}.`, "ok");
       } else if (relu) {
         poserJourClasse(true);
         messager("message-jour", "Pas enregistré : le serveur ne répond pas. La carte montre ce qui est en place : réessaie.", "erreur");
@@ -5597,97 +5551,37 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       calcul: cle === "defi-calcul" ? calculDeLaClasse() : null,
       cours: cle === "cours" ? coursDeLaClasse() : null,
       coursPlus: cle === "cours" ? coursPlusDesEleves() : null,
-      // Solèy (étape 3, 18/12/2026) : quand il s'ouvre (0 à 3, voir
-      // OUVERTURES_SOLEY).
-      soley: cle === "soley" ? ouvertureDeLaClasse() : null,
       listes, entiers, parNumero
     };
   }
 
-  // Solèy (étape 3, 18/12/2026, idée de Gwenaël) : QUAND le jeu s'ouvre aux
-  // élèves de la classe — une seule question, trois choix. Rangé dans
+  // Solèy : QUAND le jeu s'ouvre aux élèves de la classe. Rangé dans
   // classes.reglages.soley.ouverture (lib/applis.php, soley_fermeture : c'est
   // le SERVEUR qui applique la règle — tuile fermée, pas de billet, pas
-  // d'écriture). 0 « toujours ouvert » (le défaut : rien d'écrit) ; 1 « après
-  // une séance de Défi calcul » (le jour où l'élève en a fini une, heure de
-  // La Réunion) ; « à la main » : 2 fermé, 3 ouvert, jusqu'à ce que le
-  // professeur change. Depuis le 23/12/2026, « après le travail » se précise
-  // dans une seule petite liste : Défi calcul (1, les classes déjà réglées
-  // n'ont pas bougé), Défi tables (4), l'un ou l'autre (5, proposé au départ),
-  // les deux (6).
-  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3, SOLEY_APRES_TABLES = 4, SOLEY_APRES_UNE = 5, SOLEY_APRES_DEUX = 6;
+  // d'écriture). Réglé dans « Le travail du jour » (onglet Réglages) depuis le
+  // 24/12/2026 : 0 à tout moment (rien d'écrit), 7 quand les séances cochées
+  // sont finies, 2 fermé. Les anciennes valeurs (1, 3 à 6) gardent leur règle
+  // jusqu'au prochain enregistrement (jourPropose).
+  const SOLEY_TOUJOURS = 0, SOLEY_APRES_CALCUL = 1, SOLEY_MANUEL_FERME = 2, SOLEY_MANUEL_OUVERT = 3, SOLEY_APRES_TABLES = 4, SOLEY_APRES_UNE = 5, SOLEY_APRES_DEUX = 6, SOLEY_APRES_JOUR = 7;
   const SOLEY_TRAVAUX = [
-    {valeur: SOLEY_APRES_UNE, nom: "Défi calcul ou Défi tables", ligne: "s’ouvre après une séance de Défi calcul ou de Défi tables", applis: ["defi-calcul", "defi-tables"],
-      aide: "Une séance finie dans l’un des deux suffit."},
-    {valeur: SOLEY_APRES_CALCUL, nom: "Défi calcul", ligne: "s’ouvre après une séance de Défi calcul", applis: ["defi-calcul"], aide: "Il faut une séance finie de Défi calcul."},
-    {valeur: SOLEY_APRES_TABLES, nom: "Défi tables", ligne: "s’ouvre après une séance de Défi tables", applis: ["defi-tables"], aide: "Il faut une séance finie de Défi tables."},
-    {valeur: SOLEY_APRES_DEUX, nom: "Défi calcul et Défi tables", ligne: "s’ouvre après une séance de Défi calcul et une de Défi tables", applis: ["defi-calcul", "defi-tables"],
-      aide: "Il faut une séance finie dans chacun des deux."}
+    {valeur: SOLEY_APRES_UNE, ligne: "s’ouvre après une séance de Défi calcul ou de Défi tables", applis: ["defi-calcul", "defi-tables"]},
+    {valeur: SOLEY_APRES_CALCUL, ligne: "s’ouvre après une séance de Défi calcul", applis: ["defi-calcul"]},
+    {valeur: SOLEY_APRES_TABLES, ligne: "s’ouvre après une séance de Défi tables", applis: ["defi-tables"]},
+    {valeur: SOLEY_APRES_DEUX, ligne: "s’ouvre après une séance de Défi calcul et une de Défi tables", applis: ["defi-calcul", "defi-tables"]}
   ];
   const travailSoley = valeur => SOLEY_TRAVAUX.find(travail => travail.valeur === valeur) || null;
   function ouvertureDeLaClasse() {
     const r = (classe && classe.reglages && classe.reglages.soley) || {};
-    return travailSoley(r.ouverture) || [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
+    return travailSoley(r.ouverture) || [SOLEY_MANUEL_FERME, SOLEY_MANUEL_OUVERT, SOLEY_APRES_JOUR].includes(r.ouverture) ? r.ouverture : SOLEY_TOUJOURS;
   }
   // La ligne de l'onglet : en mots courts.
   function texteOuvertureSoley(valeur) {
     const travail = travailSoley(valeur);
     if (travail) return travail.ligne;
+    if (valeur === SOLEY_APRES_JOUR) return "s’ouvre quand les séances du jour sont finies";
     if (valeur === SOLEY_MANUEL_FERME) return "fermé en ce moment";
     if (valeur === SOLEY_MANUEL_OUVERT) return "ouvert en ce moment";
     return "toujours ouvert";
-  }
-  function choixOuvertureSoley() {
-    const b = reglage.brouillon;
-    const manuel = b.soley === SOLEY_MANUEL_FERME || b.soley === SOLEY_MANUEL_OUVERT;
-    const travail = travailSoley(b.soley);
-    const aide = travail
-      ? `${travail.aide} Solèy s’ouvre alors jusqu’à minuit ; avant, la tuile de l’élève lui dit quoi faire.`
-      : manuel
-        ? "Solèy reste comme tu le laisses, jusqu’à ce que tu changes. Fermé, sa tuile dit : « Solèy est fermé pour l’instant. »"
-        : "Solèy est dans l’espace des élèves à tout moment.";
-    const morceaux = choixRonds("regler-soley-ouverture", "Quand Solèy s’ouvre",
-      [[SOLEY_TOUJOURS, "Toujours ouvert"], [SOLEY_APRES_UNE, "Après le travail"], [SOLEY_MANUEL_FERME, "Je l’ouvre et je le ferme moi-même"]],
-      manuel ? SOLEY_MANUEL_FERME : travail ? SOLEY_APRES_UNE : b.soley,
-      n => {
-        // Choisir « à la main » le laisse FERMÉ (le plus prudent), sauf s'il
-        // était déjà ouvert à la main ; « après le travail » reprend le
-        // travail déjà réglé, sinon l'un ou l'autre.
-        b.soley = n === SOLEY_MANUEL_FERME ? (reglage.depart.soley === SOLEY_MANUEL_OUVERT ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME)
-          : n === SOLEY_APRES_UNE && travailSoley(reglage.depart.soley) ? reglage.depart.soley : n;
-        dessinerReglerEnGardant("regler-soley-ouverture");
-      }, aide);
-    enColonne(morceaux);
-    if (manuel) {
-      const interrupteur = caseACocher("Ouvert en ce moment", b.soley === SOLEY_MANUEL_OUVERT, coche => {
-        b.soley = coche ? SOLEY_MANUEL_OUVERT : SOLEY_MANUEL_FERME;
-      }, "Décoché : la tuile reste grisée dans l’espace des élèves.");
-      interrupteur.classList.add("soley-maintenant");
-      morceaux.splice(2, 0, interrupteur);
-    }
-    if (travail) {
-      const ligne = el("label", "soley-travail", "Quel travail ? ");
-      const liste = document.createElement("select");
-      liste.id = "regler-soley-travail";
-      SOLEY_TRAVAUX.forEach(({valeur, nom}) => liste.append(new Option(nom, String(valeur), false, valeur === b.soley)));
-      liste.addEventListener("change", () => {
-        b.soley = Number(liste.value);
-        dessinerReglerEnGardant("regler-soley-ouverture");
-        const neuve = $("regler-soley-travail");
-        if (neuve) neuve.focus();
-      });
-      ligne.append(liste);
-      // Juste sous « Après le travail », le choix qu'elle précise.
-      morceaux[1].children[1].after(ligne);
-      // Une appli demandée que la classe n'a pas : personne n'y finira de séance.
-      const manque = travail.applis.filter(cle => !parLaClasse(cle));
-      const bloque = b.soley === SOLEY_APRES_UNE ? manque.length === travail.applis.length : manque.length > 0;
-      if (bloque) {
-        const noms = manque.map(cle => cle === "defi-calcul" ? "Défi calcul" : "Défi tables").join(" ni ");
-        morceaux.push(el("p", "aide attention", `La ${classe.libelle} n’a pas ${noms} : Solèy restera fermé à ceux qui ne l’ont pas.`));
-      }
-    }
-    return morceaux;
   }
 
   function copierEtat(etat) {
@@ -5696,7 +5590,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const parNumero = {};
     Object.keys(etat.parNumero).forEach(cle => { parNumero[cle] = new Set(etat.parNumero[cle]); });
     return {cle: etat.cle, classeOuverte: etat.classeOuverte, records: etat.records, calcul: etat.calcul ? copierCalcul(etat.calcul) : null,
-            cours: etat.cours ? copierCours(etat.cours) : null, soley: etat.soley,
+            cours: etat.cours ? copierCours(etat.cours) : null,
             coursPlus: etat.coursPlus ? new Map([...etat.coursPlus].map(([id, qui]) => [id, new Set(qui)])) : null,
             listes, entiers: new Set(etat.entiers), parNumero};
   }
@@ -5930,8 +5824,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // La classe l'a : ses réglages pour la classe, puis ce qui est fermé à la
     // classe, à ouvrir en plus à quelques élèves.
     if (cle === "defi-tables" || cle === "defi-calcul" || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
-    // Solèy (étape 3) : une seule question, quand il s'ouvre.
-    if (cle === "soley") { corps.append(...choixOuvertureSoley()); return; }
+    // Solèy : l'ouverture se règle avec « Le travail du jour ».
+    if (cle === "soley") {
+      corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Pour changer : onglet Réglages, « Le travail du jour ».`));
+      return;
+    }
     if (cle === "defi-tables") {
       corps.append(caseACocher("🏆 Les records", b.records, coche => { b.records = coche; },
         `Le concours de temps des Légendes des tables. Décoché : la ${classe.libelle} ne le voit pas et n’y apparaît pas.`));
@@ -6416,7 +6313,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (b.cle === "defi-calcul" && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
       if (b.cle === "defi-calcul" && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
       if (b.cle === "defi-calcul" && b.calcul.point !== depart.calcul.point) pourLAppli.point = b.calcul.point;
-      if (b.cle === "soley" && b.soley !== depart.soley) pourLAppli.ouverture = b.soley;
       // L'appli Cours : les trois listes partent ensemble dès que l'une change.
       if (b.cle === "cours" && !memesCours(b.cours, depart.cours)) Object.assign(pourLAppli, coursEnvoye(b.cours));
       (LISTES_PAR_ELEVE[b.cle] || []).forEach(liste => {
@@ -6516,10 +6412,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if ("minutes" in voulu && neuf.calcul.minutes !== b.calcul.minutes) return false;
     if ("etage" in voulu && neuf.calcul.palier !== b.calcul.palier) return false;
     if ("point" in voulu && neuf.calcul.point !== b.calcul.point) return false;
-    if ("ouverture" in voulu && neuf.soley !== b.soley) return false;
     if (("chapitres" in voulu || "sans" in voulu || "avec" in voulu) && !memesCours(neuf.cours, b.cours)) return false;
     return Object.keys(voulu).every(nom => {
-      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "point" || nom === "ouverture" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
+      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "point" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
       const a = [...b.listes[nom]].sort((x, y) => x - y).join(",");
       const c = [...(neuf.listes[nom] || [])].sort((x, y) => x - y).join(",");
       return a === c;
@@ -12634,20 +12529,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const COULEURS_APPLIS = {"defi-tables": "#08aaa5", "defi-calcul": "#0b67b2", "splat": "#f58220", "coffres": "#f9bf3b", "flash-anzan": "#7b42b4", "defi-conversions": "#d99a00",
     // (Solèy, étape 3 : le violet de son ciel.)
     "soley": "#241b4d"};
-  // Les dessins des applis, ceux des tuiles de Mon espace (index.php du
-  // serveur, ICONES), recopiés tels quels : des constantes de la page, jamais
-  // une donnée reçue.
-  const ICONES_APPLIS = {
-    "defi-tables": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><g transform="translate(9,9)"><rect x="0" y="0" width="13" height="13" rx="3" fill="#063f86"/><rect x="15" y="0" width="13" height="13" rx="3" fill="#063f86"/><rect x="0" y="15" width="13" height="13" rx="3" fill="#063f86"/><rect x="15" y="15" width="13" height="13" rx="3" fill="#08aaa5"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l5 5M9 4l-5 5"/></g></g></svg>',
-    "defi-calcul": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><g stroke="#0755b8" stroke-width="3.6" stroke-linecap="round"><path d="M15 9.5v9M10.5 14h9"/><path d="M26.5 14h9"/></g><g stroke="#d95f02" stroke-width="3.6" stroke-linecap="round"><path d="M11 27.5l8 8M19 27.5l-8 8"/><path d="M26.5 31.5h9"/></g><g fill="#d95f02"><circle cx="31" cy="26.5" r="2.2"/><circle cx="31" cy="36.5" r="2.2"/></g></svg>',
-    "coffres": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><path d="M9 20a14 9 0 0 1 28 0Z" fill="#a77b50" stroke="#62412d" stroke-width="1.8" stroke-linejoin="round"/><rect x="9" y="20" width="28" height="16" rx="2.5" fill="#a77b50" stroke="#62412d" stroke-width="1.8"/><rect x="9" y="18.5" width="28" height="4" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><rect x="19.5" y="20.5" width="7" height="9" rx="1.6" fill="#f9bf3b" stroke="#a85b08" stroke-width="1.4"/><path d="M23 23.4v3.2" stroke="#62412d" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    "flash-anzan": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="7.5" y="9.5" width="31" height="27" rx="3.5" fill="#fff" stroke="#10294a" stroke-width="2.4"/><g stroke="#9fb4c4" stroke-width="1.4"><path d="M15 11v24M23 11v24M31 11v24"/></g><rect x="12" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="31.8" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="20" y="28.4" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="28" y="11.6" width="6" height="3" rx="1.5" fill="#c9d8e4"/><rect x="12" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="12" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="14.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="20" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="20.4" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="23.8" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="27.2" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="28" y="30.6" width="6" height="3" rx="1.5" fill="#087a71"/><rect x="7.5" y="18" width="31" height="2" fill="#10294a"/></svg>',
-    "splat": '<svg viewBox="-2 -2 28 28" aria-hidden="true" focusable="false"><path d="M21.45 12c.529.493 1.283 1.157 1.472 1.73.189.573-.034 1.225-.337 1.709-.303.485-.991.847-1.481 1.2-.49.352-.965.666-1.459.916-.494.25-.993.462-1.506.584-.513.122-1.142.006-1.572.147-.43.141-.732.251-1.007.701-.274.451-.335 1.345-.64 2-.305.656-.703 1.578-1.19 1.935-.487.357-1.175.346-1.73.208-.555-.138-1.112-.681-1.598-1.038-.487-.357-.932-.712-1.322-1.105-.391-.392-.747-.801-1.022-1.251-.274-.45-.358-1.085-.625-1.45-.267-.365-.465-.619-.978-.741-.513-.122-1.382.097-2.1.01-.718-.088-1.718-.182-2.208-.535-.49-.352-.692-1.01-.732-1.581-.04-.57.304-1.267.493-1.841.189-.573.389-1.105.642-1.598.253-.493.531-.958.875-1.358.343-.4.921-.676 1.185-1.043.265-.367.445-.634.403-1.159-.043-.526-.52-1.285-.658-1.995-.139-.709-.358-1.689-.174-2.264.184-.575.747-.971 1.277-1.185.53-.215 1.3-.103 1.903-.1.604.003 1.172.028 1.719.117.547.088 1.075.209 1.562.412.487.203.927.667 1.358.805.431.138.74.227 1.227.024.486-.202 1.061-.89 1.693-1.241.632-.352 1.497-.863 2.1-.866.604-.003 1.155.411 1.522.849.368.438.499 1.204.683 1.779.184.575.335 1.123.42 1.67.085.548.133 1.088.091 1.613-.043.526-.348 1.088-.346 1.541.001.452.012.774.356 1.174.343.4 1.175.734 1.704 1.227Z" fill="#0b67b2" stroke="#052f67" stroke-width="1.05"/><text x="12.4" y="14.2" text-anchor="middle" fill="#fff" font-family="Times New Roman, Times, serif" font-size="10" font-weight="700" font-style="italic">x</text></svg>',
-    "defi-conversions": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#eaf1fa"/><rect x="8" y="10" width="30" height="10" rx="2" fill="#f9bf3b" stroke="#9a6a00" stroke-width="1.6"/><g stroke="#9a6a00" stroke-width="1.6" stroke-linecap="round"><path d="M14 10v5M20 10v3M26 10v5M32 10v3"/></g><g stroke="#0755b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M11 31h22M28 26l5 5-5 5"/></g></svg>',
-    // (Solèy : sa tuile est une image dans Mon espace ; ici, un petit soleil
-    // sur le violet de son ciel.)
-    "soley": '<svg viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" rx="12" fill="#241b4d"/><g stroke="#ffc94d" stroke-width="3.2" stroke-linecap="round"><path d="M23 7v5M23 34v5M7 23h5M34 23h5M11.7 11.7l3.5 3.5M30.8 30.8l3.5 3.5M34.3 11.7l-3.5 3.5M15.2 30.8l-3.5 3.5"/></g><circle cx="23" cy="23" r="7.5" fill="#ffc94d"/></svg>'
-  };
   const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   // « À aider », « À féliciter » : 6 lignes au plus (décision du 07/11).
   const LIGNES_CARTE = 6;
@@ -13164,6 +13045,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
           .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.tresors) && l.tresors > 0 ? l.tresors : 0), 0), 0);
         if (n >= FELICITER_TRESORS) liste.push({appli: cle, texte: `${n} trésors ouverts cette semaine`, rang: 4, nombre: n});
+      } else if (cle === "soley") {
+        // Solèy (24/12/2026, oui de Gwenaël) : il manquait ici. Comme Coffres,
+        // lu dans resumeSuivi : les niveaux réussis pour la PREMIÈRE fois
+        // (`nouveaux`) — rejouer un niveau déjà gagné ne compte pas.
+        const FELICITER_NIVEAUX = 5;
+        const depuis = lundi ? jourPlus(bilan.lundi, -7) : bilan.lundi;
+        const n = (morceau.suivi.jours || []).filter(j => j.jour >= depuis && j.jour <= bilan.aujourdhui)
+          .reduce((somme, j) => somme + (j.lignes || []).reduce((t, l) => t + (Number.isInteger(l.nouveaux) && l.nouveaux > 0 ? l.nouveaux : 0), 0), 0);
+        if (n >= FELICITER_NIVEAUX) liste.push({appli: cle, texte: `${n} nouveaux niveaux réussis cette semaine`, rang: 4, nombre: n});
       }
     });
     return liste.sort((p, q) => p.rang - q.rang);
@@ -13966,7 +13856,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       onglets.forEach(cle => {
         const li = document.createElement("li");
         const icone = el("span", "fe-icone");
-        icone.innerHTML = ICONES_APPLIS[cle] || "";
+        icone.append(imageAppli(cle, 30));
         const nom = el("b", "", nomDeLAppli(cle));
         const mesure = ouEnEst(cle, eleveDe(cle, id));
         const barre = barreAppli(cle, mesure);
@@ -18506,10 +18396,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   });
   $("onglet-reglages").addEventListener("click", ouvrirReglages);
   // Lot B2 : la carte « Aujourd'hui, dans Mon espace ».
-  $("jour-auto").addEventListener("change", () => choisirModeDuJour("auto"));
-  $("jour-liste").addEventListener("change", () => choisirModeDuJour("liste"));
-  $("jour-aucun").addEventListener("change", () => choisirModeDuJour("aucun"));
-  [1, 2, 3].forEach(n => $(`jour-${n}`).addEventListener("change", evenement => choisirEtapeDuJour(n - 1, evenement.target.value)));
   $("jour-enregistrer").addEventListener("click", enregistrerJour);
   // Renommer la classe (lot « Ma classe : réglages ») : classes.modifier avec
   // le seul nom — les activités et leurs réglages ne bougent pas. Le serveur

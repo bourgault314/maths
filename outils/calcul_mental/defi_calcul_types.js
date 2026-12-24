@@ -35,6 +35,16 @@
       {n: 3, nom: "", axes: ["écriture r-neg-moins-neg", "écriture r-res-neg"], exemple: "−4 − (−7) = □", graine: 1, phrase: "− (−7), c’est + 7."},
       {n: 4, nom: "", axes: ["écriture r-neg-moins-pos"], exemple: "−5 − (+3) = □", graine: 1, phrase: "− (+3), c’est − 3."}
     ],
+    // (24/12/2026 : la somme arrive en premier dans la liste, mais prend le
+    // numéro 2 — le 1 reste aux trous, avec les ✓ déjà gagnés.)
+    "A1-4": [
+      {n: 2, nom: "Trouver la somme", axes: ["sorte 0"], exemple: "4 + 2 = □", graine: 1, phrase: "4 et 2 ensemble, ça fait 6."},
+      {n: 1, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"]}
+    ],
+    "A1-5": [
+      {n: 2, nom: "Trouver la somme", axes: ["sorte 0"], exemple: "5 + 3 = □", graine: 1, phrase: "5 et 3 ensemble, ça fait 8."},
+      {n: 1, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"]}
+    ],
     "A1-3": [
       {n: 1, nom: "Soustraire", axes: ["sorte 0"]},
       {n: 2, nom: "Trouver le nombre manquant", axes: ["sorte 1","sorte 2"], exemple: "□ + 7 = 13", graine: 3, phrase: "De 7 à 13 : 3 + 3, ça fait 6."},
