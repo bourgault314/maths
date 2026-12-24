@@ -2674,8 +2674,24 @@
       const unite = typeof m.apres === "string" ? m.apres : (q.unite || "");
       return `${tapes.join(" ")}${unite ? ` ${unite}` : ""}`;
     }
+    // « Le moins cher ? » de « Prix et quantités » (correctif après Codex,
+    // 24/12) : les noms des produits ne sont pas dans l'alphabet du moteur.
+    // Pour le professeur, le premier produit de l'énoncé devient A, le second
+    // B, avec leurs prix : « A: 3€/500 g; B: 4€/1 kg » (24 morceaux au plus),
+    // réponse « A », « B » ou « A = B » (même prix).
+    function moinsCherCourt(qn, v) {
+      const [a, b] = [qn.donnees.a, qn.donnees.b];
+      const nomA = String(qn.texte).split(/\s:/)[0];
+      const lettre = c => (c === "Même prix" ? "A = B" : c === nomA ? "A" : "B");
+      const produit = ([prix, , quantite, unite]) => `${prix}€/${quantite} ${unite}`;
+      return {texte: `A: ${produit(a)}; B: ${produit(b)}`, donnee: v.jnsp || !v.tape ? "" : lettre(String(v.tape)), attendue: lettre(qn.reponse)};
+    }
     function noterErreur(code, activite, qn, v) {
       if (v.juste || !code || typeof P.noterRate !== "function" || !P.RANG || !P.RANG[code]) return;
+      if (code === "Q9f" && qn.donnees && qn.donnees.type === "q9-k-cher") {
+        changer(p => P.noterRate(p, {code, activite, ...moinsCherCourt(qn, v), jnsp: Boolean(v.jnsp)}, etat.jour));
+        return;
+      }
       changer(p => P.noterRate(p, {code, activite, texte: ecritureCourte(qn), donnee: reponseDonnee(qn, v), jnsp: Boolean(v.jnsp),
         attendue: qn.forme === "exposant" ? puissanceAPlat(qn.reponseTexte) : String(qn.reponseTexte || "")}, etat.jour));
     }

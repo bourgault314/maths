@@ -8993,16 +8993,18 @@
         ([a, b]) => ({taux: [[a, "€"], [b, "cL"]], x: [1, "L"], cherche: "€"})],
       ["k-metre", ([a, b]) => `${eB(b)} cm de ruban coûtent ${eB(a)} €. Quel est le prix du mètre ?`, "", "€", [[1, 20], [2, 50], ["1,5", 25], [2, 25]],
         ([a, b]) => ({taux: [[a, "€"], [b, "cm"]], x: [1, "m"], cherche: "€", noms: ["Longueur", "Prix"]})],
-      ["k-tomates", ([a, b]) => `Les tomates coûtent ${eB(a)} € le kilo. Combien pour ${eB(b)} g ?`, "", "€", [[3, 700], [4, 300], [5, 300], [2, 350], [6, 400]],
+      ["k-tomates", ([a, b]) => `Les tomates coûtent ${eB(a)} € le kilo. Combien pour ${eB(b)} g ?`, "", "€", [[3, 700], [4, 300], [5, 300], [2, 600], [6, 400]],
         ([a, b]) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
       ["k-corde", ([a, b]) => `La corde coûte ${eB(a)} € le mètre. Combien pour ${eB(b)} cm ?`, "", "€", [[2, 60], [3, 70], [4, 75], [5, 80]],
         ([a, b]) => ({taux: [[a, "€"], [1, "m"]], x: [b, "cm"], cherche: "€", noms: ["Longueur", "Prix"]})],
       ["k-lait", ([a, b]) => `Le lait coûte ${eB(a)} € le litre. Combien pour ${eB(b)} cL ?`, "", "€", [[2, 75], ["1,2", 75], [1, 30], [2, 30]],
         ([a, b]) => ({taux: [[a, "€"], [1, "L"]], x: [b, "cL"], cherche: "€"})]
     ],
+    // (Correctif après Codex, 24/12 : jamais « 1 kg » ni « 100 cm » pour
+    // réponse, l'aide les écrit dans « 1 kg = 1 000 g » et « 1 m = 100 cm ».)
     "k-recette": [
       ["k-riz", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} g de riz. Combien de kilogrammes pour ${c} personnes ?`, "", "kg",
-        [[4, 500, 8], [4, 400, 12], [6, 600, 15], [4, 300, 20], [2, 150, 10], [5, 600, 20]], ([a, b, c]) => ({taux: [[b, "g"], [a, "pers"]], x: [c, "pers"], cherche: "kg", noms: ["Personnes", "Riz"]})],
+        [[4, 500, 12], [4, 400, 12], [6, 600, 15], [4, 300, 20], [2, 150, 10], [5, 600, 20]], ([a, b, c]) => ({taux: [[b, "g"], [a, "pers"]], x: [c, "pers"], cherche: "kg", noms: ["Personnes", "Riz"]})],
       ["k-coco", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} cL de lait de coco. Combien de litres pour ${c} personnes ?`, "", "L",
         [[4, 50, 12], [6, 75, 12], [4, 25, 20], [6, 50, 9], [4, 60, 10]], ([a, b, c]) => ({taux: [[b, "cL"], [a, "pers"]], x: [c, "pers"], cherche: "L", noms: ["Personnes", "Lait de coco"]})],
       ["k-patate", ([a, b, c]) => `Un gâteau patate pour ${a} personnes : ${eB(b)} kg de patates douces. Combien de grammes pour ${c} personnes ?`, "", "g",
@@ -9010,7 +9012,7 @@
       ["k-jus", ([a, b, c]) => `Il faut ${eB(b)} L de jus pour ${a} personnes. Combien de centilitres pour ${c} personnes ?`, "", "cL",
         [[6, "1,5", 2], [8, 2, 2], [10, "1,5", 2], [4, 1, 3], [10, 3, 5]], ([a, b, c]) => ({taux: [[b, "L"], [a, "pers"]], x: [c, "pers"], cherche: "cL", noms: ["Personnes", "Jus"]})],
       ["k-fil", ([a, b, c]) => `Il faut ${eB(b)} m de fil pour ${a} colliers. Combien de centimètres pour ${c === 1 ? "1 collier" : `${c} colliers`} ?`, "", "cm",
-        [[3, "1,5", 1], [4, 2, 5], [5, 2, 3], [6, 3, 2], [2, "1,2", 5]], ([a, b, c]) => ({taux: [[b, "m"], [a, "colliers"]], x: [c, "colliers"], cherche: "cm", noms: ["Colliers", "Fil"]})]
+        [[3, "1,5", 1], [4, 2, 5], [5, 2, 3], [6, 3, 4], [2, "1,2", 5]], ([a, b, c]) => ({taux: [[b, "m"], [a, "colliers"]], x: [c, "colliers"], cherche: "cm", noms: ["Colliers", "Fil"]})]
     ],
     "k-budget": [
       ["k-fruits", ([a, b], P) => `Les mangues coûtent ${eB(a)} € le kilo. ${P} en achète pour ${eB(b)} €. Combien de grammes ?`, "", "g", [[4, 3], [5, 2], [6, 3], [4, 1], [5, 4]],
