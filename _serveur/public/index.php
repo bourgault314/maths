@@ -6,7 +6,10 @@ require_once __DIR__ . '/lib/entetes.php';
 header('Content-Type: text/html; charset=utf-8');
 // Politique de contenu (voir lib/entetes.php) : seul le script portant ce
 // nonce s'exécute dans la page.
-$nonce = entetes_page();
+// (Le cadre des applis, page ouverte par l'icône : fenetre-applis.js.)
+$nonce = entetes_page("'self' https://mathsgo.re", true);
+$fenetre = __DIR__ . '/fenetre-applis.js';
+$versionFenetre = is_file($fenetre) ? substr(md5_file($fenetre), 0, 10) : '0';
 // Les moteurs des activites, copies du depot servies d'ici (prof/), sont
 // charges par la page pour lire un parcours : eux seuls connaissent les regles
 // (tables acquises, rang ; etapes reussies, mondes finis). Leur version dans
@@ -82,6 +85,7 @@ $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/i
      dès le premier rendu ; la page le remontre si le code ne vaut plus rien.
      Il porte un nom (« avant-tout ») : le grand script de la page reste le
      seul sans nom, celui que lisent les tests. -->
+<script src="fenetre-applis.js?v=<?= htmlspecialchars($versionFenetre, ENT_QUOTES) ?>"></script>
 <script id="avant-tout" nonce="<?= htmlspecialchars($nonce, ENT_QUOTES) ?>">
 try {
   if (/^[A-Z0-9]{6}$/.test(window.sessionStorage.getItem("mathsgo-suivi-code") || "")
@@ -339,6 +343,14 @@ try {
      haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
      (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
   .haut-net { display: none; }
+  /* L'appli dans la même fenêtre (fenetre-applis.js). */
+  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background: #edf5fb; }
+  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; background: #edf5fb; opacity: 0; pointer-events: none; }
+  .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
+  .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
+  .fenetre-attente img { border-radius: 20px; }
+  .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }
+  .fenetre-attente p:empty { display: none; }
   @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: var(--haut, var(--page)); } .barre { margin-top: 12px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
@@ -848,6 +860,8 @@ try {
 <script nonce="<?= htmlspecialchars($nonce, ENT_QUOTES) ?>">
 (() => {
   "use strict";
+  // Revenue dans le cadre d'une appli : la page qui l'entoure s'en occupe.
+  if (window.MATHSGO_DANS_FENETRE) return;
   const CLE = "mathsgo-suivi-code";
   // « Se déconnecter » vide aussi la mémoire de l'onglet côté mathsgo.re
   // (08/11/2026) : l'accueil du site, avec ?sortie=1, la vide et renvoie ici
@@ -1089,6 +1103,8 @@ try {
   }
 
   function verifierGarde() {
+    // Une appli ouverte par-dessus : c'est elle qui pose la question.
+    if (window.MATHSGO_FENETRE && window.MATHSGO_FENETRE.ouverte()) return false;
     if (!gardeVisible && absenceTropLongue()) montrerGarde();
     return gardeVisible;
   }
@@ -1263,7 +1279,7 @@ try {
       ouvrir(code, true);
       return;
     }
-    window.location.assign(adresseAppli(appli, billet || billetEntree));
+    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree));
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
 
@@ -2985,6 +3001,10 @@ try {
   window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); inviteInstaller = event; });
   window.addEventListener("appinstalled", () => { inviteInstaller = null; noterInstaller("oui"); fermerInstaller(); });
   const CLE_INSTALLER = "mathsgo-suivi-installer";
+  // La question toute seule, à l'entrée du code : ÉTEINTE tant que Gwenaël n'a
+  // pas essayé l'icône sur son iPhone (24/12/2026). « Installer l'appli », dans
+  // la page Infos, marche déjà. L'allumer : true, dans le lot suivant.
+  const INSTALLER_AUTO = false;
   const INSTALLER_JOURS = 14;
   function lireInstaller() {
     try {
@@ -3045,6 +3065,7 @@ try {
   // chaque fois). « Plus tard » est noté dès que la question se montre : la
   // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
   function proposerInstaller(code, jauges) {
+    if (!INSTALLER_AUTO) return;
     const espace = jauges && jauges[CLE_ESPACE];
     if (!espace || espace.avant !== true || !cetAppareil()) return;
     if (typeof $("feuille-installer").showModal !== "function") return;
@@ -3163,7 +3184,7 @@ try {
     if (gardeVisible) cacherGarde();
     revenirAuCode();
     $("code").focus();
-    try { window.location.replace(SORTIE_PAR_LE_SITE); } catch (_) {}
+    try { (window.MATHSGO_FENETRE || window.location).replace(SORTIE_PAR_LE_SITE); } catch (_) {}
   }
   $("changer").addEventListener("click", seDeconnecter);
 
@@ -3195,6 +3216,28 @@ try {
     }
     // ouvrir() pose la question au lieu de rouvrir si l'absence a duré.
     ouvrir(memorise, true);
+  });
+
+  // L'appli ouverte dans la même fenêtre (fenetre-applis.js) : Mon espace se
+  // tait dessous ; au retour, les mêmes règles qu'au chargement — ?retour=1
+  // compte comme un geste, ?oublier=1 déconnecte, #cours=… rend le chapitre —
+  // puis l'espace est relu (étoiles, « Ma semaine »).
+  document.addEventListener("mathsgo-fenetre-ouverte", () => {
+    fermerFeuille();
+    fermerInstaller();
+    arreterDirect();
+    poserInerte(true);
+  });
+  document.addEventListener("mathsgo-fenetre-fermee", event => {
+    poserInerte(false);
+    const adresse = new URL(event.detail.adresse, window.location.origin + window.location.pathname);
+    if (adresse.searchParams.get("oublier") === "1") { revenirAuCode(); $("code").focus(); return; }
+    const code = nettoyer(lireCode());
+    if (code.length !== 6) { revenirAuCode(); return; }
+    if (adresse.searchParams.get("retour") === "1") noterGeste(Date.now());
+    if (adresse.hash && adresse.hash !== window.location.hash) window.location.hash = adresse.hash;
+    document.querySelectorAll("[data-en-cours]").forEach(lien => { delete lien.dataset.enCours; });
+    ouvrir(code, true);
   });
 
   dessinerCases();

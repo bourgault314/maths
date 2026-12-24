@@ -420,6 +420,8 @@ export const RECETTES = [
   // envoyés à un faux serveur du suivi, « ?classe » ignoré, la pastille « ● Léa » sans casser la barre du jeu.
   { fichier: "tests/suivi-installer-appli-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/index.php", "_serveur/public/infos.php", "_serveur/public/app.webmanifest", "_serveur/public/app-android.webmanifest"] },
+  { fichier: "tests/suivi-fenetre-applis-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/fenetre-applis.js", "_serveur/public/lib/entetes.php"] },
   { fichier: "tests/soley-suivi-ecrans.cjs", appli: "soley", besoin: ["playwright"], serveur: true,
     garde: [...SOLEY, "assets/js/code-en-cases"] },
 

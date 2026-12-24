@@ -112,7 +112,8 @@ test("le pied de l'espace ne propose qu'une chose, et elle reste dans l'espace",
   // (assets/js/eleve-retour-espace.js, tests/eleve-retour-espace.test.mjs).
   const passage = /^ *const SORTIE_PAR_LE_SITE = "https:\/\/mathsgo\.re\/\?sortie=1";\r?$/m;
   assert.equal(page.split("https://mathsgo.re/?sortie=1").length - 1, 1, "l'adresse de passage n'est écrite qu'une fois");
-  assert.doesNotMatch(page.replace(passage, ""), /https?:\/\/mathsgo\.re/,
+  // (24/12/2026 : et le droit de montrer les applis dans la même fenêtre, dans l'en-tête, pas un lien.)
+  assert.doesNotMatch(page.replace(passage, "").replace("$nonce = entetes_page(\"'self' https://mathsgo.re\", true);", ""), /https?:\/\/mathsgo\.re/,
     "plus aucune adresse du site dans la page de l'espace élève");
 });
 

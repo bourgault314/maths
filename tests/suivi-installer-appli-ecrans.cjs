@@ -26,7 +26,7 @@ function parcours(jours) {
   jours.forEach((j, i) => { p = Anzan.fusionner(p, {...Anzan.creer(), seances: {1: [j, "flash", "plus", 1, 1, 5, 10, 10, 10, 9, 1000 + i, i + 1]}}); });
   return p;
 }
-async function ouvrirPage(nav, {ua, l = 390, h = 844, tactile = true, jours = [il_y_a(1), il_y_a(0)], direct = false, avant = null}) {
+async function ouvrirPage(nav, {ua, l = 390, h = 844, tactile = true, jours = [il_y_a(1), il_y_a(0)], direct = false, avant = null, auto = true}) {
   const c = await nav.newContext({viewport: {width: l, height: h}, userAgent: UA[ua], hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, locale: "fr-FR"});
   if (ua === "ipad") await c.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", {get: () => 5}));
   const p = await c.newPage();
@@ -40,6 +40,8 @@ async function ouvrirPage(nav, {ua, l = 390, h = 844, tactile = true, jours = [i
     if (q.url().includes("parcours.php")) return rendre({ok: true, existe: jours.length > 0, version: 1, parcours: jours.length ? parcours(jours) : null});
     return rendre({ok: true});
   });
+  // La question automatique est éteinte en ligne (INSTALLER_AUTO) : allumée ici.
+  if (auto) await p.route(URL_, async r => { const x = await r.fetch(); const t = await x.text(); assert.ok(/INSTALLER_AUTO = (false|true);/.test(t)); await r.fulfill({response: x, body: t.replace("INSTALLER_AUTO = false;", "INSTALLER_AUTO = true;")}); });
   await p.goto(URL_ + "infos.php");
   if (avant) await p.evaluate(v => localStorage.setItem("mathsgo-suivi-installer", JSON.stringify(v)), avant);
   return p;
@@ -112,6 +114,13 @@ async function recette(nom, nav) {
     await p.click("#installer-oui");
     await p.waitForTimeout(200);
     ok(await p.evaluate(() => window.demandes) === 1 && !(await ouverte(p)) && (await garde(p)).reponse === reponse, `Android en une touche, ${choix} : ${reponse}`);
+    await p.context().close();
+  });
+  // Telle qu'en ligne : pas de question tant qu'elle est éteinte.
+  jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "iphone", auto: false});
+    await entrer(p);
+    ok(await ouverte(p) === await p.evaluate(() => document.documentElement.outerHTML.includes("INSTALLER_AUTO = true;")), "la question suit son interrupteur");
     await p.context().close();
   });
   // Jamais : premier jour, ordinateur, séance en direct.
