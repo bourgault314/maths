@@ -244,9 +244,9 @@ test("3 — « Et 12 autres » : un nombre à toucher ; la liste complète des a
   const pop = r.$("pop-eleves");
   assert.equal(pop.enfants[0].textContent, "À aider · 2 autres");
   const lignes = pop.tous("li");
-  assert.deepEqual(lignes.map(li => li.textContent), ["É7absenceraison 7", "É8blocageDéfi tables · raison 8"]);
+  assert.deepEqual(lignes.map(li => li.textContent), ["É5absenceraison 5", "É7absenceraison 7"], "ceux qui bloquent sont passés devant");
   lignes[1].parClasse("lc-lien")[0].click();
-  assert.deepEqual(ouvertures, [["É8", "ensemble"]], "la fiche, sur la vue d'ensemble");
+  assert.deepEqual(ouvertures, [["É7", "ensemble"]], "la fiche, sur la vue d'ensemble");
   assert.equal(r.$("lc-feliciter-plus").hidden, true, "2 à féliciter : pas de « Et … autres »");
   assert.match(style, /\.pop-eleves ul \{ list-style: none; max-height: min\(60vh, 460px\); margin: 0; padding: 0; overflow: auto; \}/, "une longue liste défile dans la sienne, la page ne bouge pas");
 });
