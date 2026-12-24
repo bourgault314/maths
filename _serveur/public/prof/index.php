@@ -13350,16 +13350,22 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Un élève dont on ne connaît pas toute la semaine (ses jours les plus
   // anciens ne sont plus gardés, ou sa progression est repartie de zéro) est
   // nommé à part : jamais « rien », ni « 1 ou 2 jours ». Trois jours connus
-  // suffisent toujours pour « 3 jours ou plus ».
+  // suffisent toujours pour « 3 jours ou plus ». De même quand une appli n'a
+  // pas pu être lue (pour tous), ou la progression d'un élève (pour lui).
   function semainesDeLaClasse(liste, bilans, aujourdhui) {
     const avant = jourPlus(lundiDuJour(aujourdhui), -22);
     const semaines = Array.from({length: 8}, () => ({lundi: "", plus: [], peu: [], rien: [], inconnu: []}));
     liste.forEach(eleve => {
       const bilan = bilans.get(eleve.id);
       if (!bilan) return;
+      const malLu = applisDuBilan().some(cle => {
+        if (!tableaux[cle]) return true;
+        const lu = eleveDe(cle, eleve.id);
+        return Boolean(lu && (lu.parcours || lu.maj_le) && !suiviApp(cle, lu, aujourdhui));
+      });
       [...bilanEleve(eleve.id, avant).semaines, ...bilan.semaines].forEach((s, k) => {
         semaines[k].lundi = s.lundi;
-        semaines[k][s.jours >= 3 ? "plus" : s.incomplete || s.oubliee ? "inconnu" : s.jours > 0 ? "peu" : "rien"].push(eleve);
+        semaines[k][s.jours >= 3 ? "plus" : malLu || s.incomplete || s.oubliee ? "inconnu" : s.jours > 0 ? "peu" : "rien"].push(eleve);
       });
     });
     return semaines;

@@ -105,9 +105,11 @@ test("les recettes d'écran du lot sont inscrites", () => {
 
 // ------------------------------------------------- « La classe au travail »
 
-const auTravail = (jours, incompletes = []) => {
+const auTravail = (jours, incompletes = [], tableaux = {"defi-tables": [], splat: []}) => {
   // jours[id] : le nombre de jours travaillés, de la plus ancienne semaine (0) à celle en cours (7).
-  const f = new Function("bilanEleve", `
+  const f = new Function("bilanEleve", "tableaux", `
+    const applisDuBilan = () => ["defi-tables", "splat"], suiviApp = (cle, eleve) => (eleve.parcours && eleve.parcours.bon ? {jours: []} : null);
+    ${fonction("eleveDe")}
     const jourPlus = (jour, n) => { const d = new Date(jour + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const lundiDuJour = jour => { const d = new Date(jour + "T12:00:00Z"); return jourPlus(jour, -((d.getUTCDay() + 6) % 7)); };
     ${fonction("semainesDeLaClasse")}
@@ -117,7 +119,7 @@ const auTravail = (jours, incompletes = []) => {
     const fin = Math.floor((new Date(`${jour}T12:00:00Z`) - new Date(`${lundi0}T12:00:00Z`)) / 86400000 / 7);
     return {semaines: [3, 2, 1, 0].map(k => fin - k).map(k => ({lundi: outils.jourPlus(lundi0, 7 * k), jours: jours[id][k], incomplete: incompletes.includes(`${id}-${k}`)}))};
   };
-  const outils = f(bilanEleve);
+  const outils = f(bilanEleve, tableaux);
   const liste = Object.keys(jours).map(id => ({id: Number(id)}));
   const bilans = new Map(liste.map(e => [e.id, bilanEleve(e.id, "2026-12-24")]));
   return outils.semainesDeLaClasse(liste, bilans, "2026-12-24");
@@ -133,6 +135,17 @@ test("« La classe au travail » : huit semaines qui se suivent ; 3 jours ou plu
   assert.deepEqual([partielle[0].inconnu, partielle[0].plus].map(l => l.map(e => e.id).join()), ["1", "2"], "2 jours connus d'une semaine coupée : on ne sait pas ; 4 : 3 jours ou plus");
   assert.deepEqual(ids("inconnu"), ["", "2", "", "", "", "", "", ""], "remis à zéro : on ne sait pas");
   assert.deepEqual(ids("rien"), ["1,3", "3", "2,3", "2,3", "2,3", "2,3", "2", "2"]);
+});
+
+test("« La classe au travail » : une appli pas lue (tous les élèves) ou une progression illisible (cet élève) : « on ne sait pas », jamais « rien » ni « 1 ou 2 jours »", () => {
+  const jours = {1: [0, 0, 0, 0, 0, 0, 0, 3], 2: [0, 0, 0, 0, 0, 0, 0, 1], 3: [0, 0, 0, 0, 0, 0, 0, 0]};
+  const cetteSemaine = tableaux => { const s = auTravail(jours, [], tableaux)[7]; return ["plus", "peu", "rien", "inconnu"].map(g => s[g].map(e => e.id).join()); };
+  const bon = id => ({id, parcours: {bon: true}, maj_le: "2026-12-20"}), vide = id => ({id, parcours: null, maj_le: null});
+  assert.deepEqual(cetteSemaine({"defi-tables": [bon(1), bon(2), vide(3)], splat: [vide(1), vide(2), vide(3)]}), ["1", "2", "3", ""], "tout est lu ; une appli jamais commencée ne compte pas");
+  assert.deepEqual(cetteSemaine({"defi-tables": [bon(1), bon(2), bon(3)]}), ["1", "", "", "2,3"], "SPLAT! n'a pas pu être lu");
+  for (const abime of [{parcours: {bon: false}, maj_le: "2026-12-20"}, {parcours: null, maj_le: "2026-12-20"}]) {
+    assert.deepEqual(cetteSemaine({"defi-tables": [bon(1), bon(2), {id: 3, ...abime}], splat: []}), ["1", "2", "", "3"], "l'élève 3 seulement");
+  }
 });
 
 test("« La classe au travail » : rien de plus demandé au serveur ; vidé avec La classe ; pas de graphique vide", () => {
