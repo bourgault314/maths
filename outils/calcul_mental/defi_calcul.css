@@ -2644,6 +2644,16 @@ body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-area: t; 
   .ck-etages > .ck-onglet { flex: 0 0 66px; }
 }
 
+/* Lot « la page suit le doigt » (24/12/2026) : la carte et sa voisine, côte à
+   côte, coupées au bord du cadre ; « Commencer » reste devant, sur du blanc. */
+.ck-ecran:not(.vue-series) { touch-action: pan-y pinch-zoom; }
+.panel.ck-glisse { overflow: clip; -webkit-user-select: none; user-select: none; }
+.ck-glisse :is(.ck-porteur, .ck-lignes) { will-change: transform; }
+.ck-ecran > .ck-a-cote { position: absolute; z-index: 1; margin: 0; pointer-events: none; }
+@media (max-width: 1023px) {
+  .ck-glisse .ck-bas::before { content: ""; position: absolute; z-index: -1; inset: 0 -60px -100vh; background: #fff; }
+}
+
 /* Planche N15 (choix de Gwenaël du 19/12/2026, A) : « Leçon » en haut à
    droite, en face de la flèche ; un rond au téléphone, comme elle. */
 .bouton-lecon[hidden] { display: none; }
