@@ -296,7 +296,7 @@ test("api/direct.php répond « code inconnu » (404) : tout part tout de suite 
 });
 
 test("un clic d'activité quand le serveur ne connaît plus le code : pas de départ avec l'ancien billet, le ménage", async () => {
-  const source = `${fonction("billetFrais")}\n${fonction("adresseAppli")}\n${fonction("ouvrirAppli")}\nreturn ouvrirAppli;`;
+  const source = `let derniereDemande = 0;\n${fonction("billetFrais")}\n${fonction("adresseAppli")}\n${fonction("ouvrirAppli")}\nreturn ouvrirAppli;`;
   const essayer = async statut => {
     const departs = [];
     const menages = [];
