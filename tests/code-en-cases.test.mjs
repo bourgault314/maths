@@ -205,6 +205,47 @@ test("monter : ← au clavier choisit la dernière case, une lettre la remplace"
   assert.equal(champ.value, "ABCDEZ");
 });
 
+// Le clavier de l'iPhone ne s'ouvre que sur un toucher (25/12/2026) : au doigt,
+// jamais le trait sans le clavier ; à l'ordinateur, le trait tout de suite.
+function monterDansLeCadre(auDoigt) {
+  const doc = fauxDocument();
+  const cadre = doc.createElement("div");
+  cadre.classList.add("carte");
+  const champ = doc.createElement("input");
+  champ.closest = () => cadre;
+  champ.blur = () => champ.declencher("blur");
+  cadre.appendChild(champ);
+  globalThis.window = {matchMedia: () => ({matches: auDoigt})};
+  CEC.monter(champ);
+  return {doc, champ, cadre, boite: champ.parentNode};
+}
+const surLeFond = {target: {closest: () => null}};
+const surUnBouton = {target: {closest: () => ({})}};
+
+test("au doigt : la page ne montre pas le trait toute seule, toucher le cadre le fait venir", t => {
+  t.after(() => { delete globalThis.window; });
+  const {doc, champ, cadre, boite} = monterDansLeCadre(true);
+  champ.focus({preventScroll: true});
+  assert.ok(!boite.classList.contains("actif"), "pas de trait sans clavier");
+  cadre.declencher("click", surUnBouton);
+  assert.ok(!boite.classList.contains("actif"), "« Entrer » n'ouvre pas le clavier");
+  cadre.declencher("click", surLeFond);
+  assert.ok(boite.classList.contains("actif"), "toucher le cadre : le trait, et le clavier avec");
+  champ.value = "AB";
+  champ.declencher("input");
+  doc.visibilityState = "hidden";
+  doc.declencher("visibilitychange");
+  assert.ok(!boite.classList.contains("actif"), "l'appli quittée : le trait part avec le clavier");
+  assert.equal(champ.value, "AB", "ce qui est tapé reste");
+});
+
+test("à l'ordinateur : le trait est là tout de suite, comme avant", t => {
+  t.after(() => { delete globalThis.window; });
+  const {champ, boite} = monterDansLeCadre(false);
+  champ.focus();
+  assert.ok(boite.classList.contains("actif"));
+});
+
 // ----------------------------------------------------- la copie et les pages
 
 test("la copie du serveur est identique, octet pour octet", () => {

@@ -21,6 +21,12 @@
 // double-tap, flèches), sinon la lettre suivante entrerait au milieu du code.
 // C'est la case active du module qui dit où va la lettre, jamais le curseur.
 //
+// Au doigt (téléphone, tablette), l'iPhone refuse d'ouvrir le clavier tant que
+// l'élève n'a pas touché l'écran : le trait clignotait sans clavier (remarque
+// de Gwenaël, 25/12/2026). La page ne peut donc plus y choisir la case toute
+// seule ; toucher le cadre fait venir le trait ET le clavier ensemble. Au
+// clavier d'ordinateur, le trait est là tout de suite, comme avant.
+//
 // Le module ne sait rien du serveur ni des codes valides : la page lui donne
 // sa règle de nettoyage (l'alphabet des codes vit dans les moteurs). Il ne
 // stocke rien.
@@ -184,6 +190,34 @@
     if (parent) parent.appendChild(style);
   }
 
+  function auDoigt() {
+    try { return window.matchMedia("(hover: none) and (pointer: coarse)").matches; } catch (_) { return false; }
+  }
+
+  // Au doigt, seul un toucher de l'élève choisit la case : le « focus() » d'une
+  // page est ignoré (il montrerait le trait sans le clavier). Tout le cadre
+  // blanc répond au toucher, sauf ses boutons et ses liens.
+  function clavierAuToucher(champ, doc) {
+    const choisirLaCase = champ.focus;
+    champ.focus = function (options) {
+      if (!auDoigt()) choisirLaCase.call(champ, options);
+    };
+    const cadre = typeof champ.closest === "function" ? champ.closest(".cec-garde-cadre, .carte") : null;
+    if (cadre) {
+      cadre.addEventListener("click", evenement => {
+        if (!auDoigt() || evenement.target === champ || evenement.target.closest("button, a")) return;
+        choisirLaCase.call(champ, {preventScroll: true});
+      });
+    }
+    // L'élève quitte l'appli puis revient : le clavier s'est refermé, le trait
+    // s'en va aussi. Ce qui est déjà tapé reste.
+    if (doc && typeof doc.addEventListener === "function") {
+      doc.addEventListener("visibilitychange", () => {
+        if (doc.visibilityState === "hidden" && doc.activeElement === champ && auDoigt()) champ.blur();
+      });
+    }
+  }
+
   // Pose les six cases autour d'un <input> existant (ou reprend celles que la
   // page a déjà écrites autour de lui : Mon espace les écrit dans son HTML,
   // pour qu'elles soient là dès le premier dessin). Rend {dessiner, vider,
@@ -324,6 +358,7 @@
       });
     }
 
+    clavierAuToucher(champ, doc);
     dessinerCases();
     const api = {dessiner, vider, choisir, valeur: () => valeur, get selection() { return selection; }};
     champ.__codeEnCases = api;
