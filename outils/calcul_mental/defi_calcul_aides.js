@@ -10347,11 +10347,11 @@
     return Object.assign({}, o, {blocs});
   }
   // (`tour` : des dessins qui prennent la même place l'un après l'autre, un
-  // par étape ; le dernier reste ensuite. La correction n'en garde aucun.)
+  // par étape ; le dernier reste ensuite : le dessin garde sa taille.)
   function t3pDesTours(o) {
     const tours = (o.blocs || []).filter(b => b.tour !== undefined).map(b => b.tour);
     if (!tours.length) return o;
-    const k = o.masque && !o.fini ? Math.min(o.trouves || 0, Math.max(...tours)) : -1;
+    const k = !o.masque || o.fini ? Math.max(...tours) : Math.min(o.trouves || 0, Math.max(...tours));
     return Object.assign({}, o, {blocs: o.blocs.filter(b => b.tour === undefined || b.tour === k)});
   }
   function t3Pile(o) {
