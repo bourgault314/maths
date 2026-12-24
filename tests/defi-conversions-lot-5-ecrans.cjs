@@ -3,7 +3,8 @@
 //  1. « Ma classe » (ordinateur 1366 × 657, téléphone 390 × 844) : l'onglet
 //     Défi conversions — depuis le lot A du 12/12/2026, la grille élèves ×
 //     étoiles à la place du tableau (le nom de chaque étoile au-dessus de
-//     sa case), « Qui bloque » — et la fiche d'un élève ;
+//     sa case) ; depuis le 24/12/2026, « Ma classe, semaine par semaine » à
+//     la place de « Qui bloque » — et la fiche d'un élève, par période ;
 //  2. Mon espace d'un élève : la porte Défi conversions, sa ceinture et sa
 //     ligne ;
 //  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
@@ -190,13 +191,18 @@ async function detourner(page, url, journal) {
       m.largeur = await page.evaluate(() => document.documentElement.scrollWidth);
       m.tableau = await page.evaluate(() => document.getElementById("cv-grille").innerText);
       m.tableauCache = await page.evaluate(() => document.getElementById("enveloppe-tableau").hidden);
-      m.bloque = await page.evaluate(() => document.getElementById("cv-haut").innerText);
+      m.bloque = await page.evaluate(() => document.getElementById("cv-haut").innerText.replace(/\u00a0/g, " "));
       // Le nom de chaque étoile, tourné, centré au-dessus de SA case (remarque de Gwenaël du 12/12).
       m.alignement = await page.evaluate(() => {
         const noms = [...document.querySelectorAll("#cv-grille .cv-nom-tourne")].map(n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
         const cases = [...document.querySelector("#cv-grille tbody tr").querySelectorAll(".cv-case")].map(c => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; });
         return {noms: noms.length, cases: cases.length, ecart: Math.max(...noms.map((x, i) => Math.abs(x - cases[i])))};
       });
+      // La période : un bouton change la liste ET « À reprendre en classe ».
+      const periode = mots => page.evaluate(x => [...document.querySelectorAll("#cv-semaines-corps .dcf-per button")].find(b => b.textContent === x).click(), mots);
+      await periode("Toute l’année");
+      m.annee = await page.evaluate(() => ({texte: document.getElementById("cv-haut").innerText.replace(/\u00a0/g, " "), colonnes: document.querySelectorAll("#cv-semaines-corps thead .dcs-bande span").length, largeur: document.documentElement.scrollWidth}));
+      await periode("4 semaines");
       m.classe = await page.evaluate(() => document.getElementById("resume-classe").innerText);
       m.reprendre = await page.evaluate(() => {
         const zone = document.getElementById("cv-reprendre-corps");
@@ -210,12 +216,30 @@ async function detourner(page, url, journal) {
         // prénom restait sur une ligne et débordait sur les cases — mesurer le
         // TEXTE, pas la cellule.)
         const droite = n => { const r = document.createRange(); r.selectNodeContents(n); return Math.max(...[...r.getClientRects()].map(x => x.right)); };
-        const li = [...document.querySelectorAll("#cv-bloque-liste li")].find(x => /Marie-Charlotte/.test(x.textContent));
+        const li = [...document.querySelectorAll("#cv-semaines-corps tbody tr")].find(x => /Marie-Charlotte/.test(x.textContent));
         return {nom: th.getBoundingClientRect().width, zone: document.getElementById("cv-grille").getBoundingClientRect().width,
           texte: droite(th), premiereCase: th.parentElement.querySelector(".cv-case").getBoundingClientRect().left,
-          texteBloque: droite(li.firstElementChild), suiteBloque: li.children[1].getBoundingClientRect().left};
+          texteBloque: droite(li.querySelector(".dcs-nom")), suiteBloque: innerWidth < 640 ? li.querySelector(".dcs-e").getBoundingClientRect().left : li.querySelector(".dcs-sems").getBoundingClientRect().left};
       });
       if (SORTIE) await page.screenshot({path: path.join(SORTIE, `${format}-ma-classe.png`), fullPage: true});
+      // La bulle des prénoms (« 2 élèves ») part quand la période change, même
+      // depuis la fiche ouverte par un de ses prénoms (relecture Codex du 24/12).
+      m.bulle = await page.evaluate(() => {
+        const pop = document.getElementById("pop-eleves");
+        const nombre = document.querySelector("#cv-reprendre-corps .bouton-nombre");
+        nombre.click();
+        const avant = pop.textContent;
+        pop.querySelector(".lc-lien").click();
+        return {avant, ouverte: !pop.hidden};
+      });
+      await page.waitForTimeout(800);
+      await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dcf-per button")].find(b => b.textContent === "Cette semaine").click());
+      m.bulle.apres = await page.evaluate(() => { const pop = document.getElementById("pop-eleves"); return {cachee: pop.hidden, texte: pop.textContent}; });
+      await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dcf-per button")].find(b => b.textContent === "4 semaines").click());
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
       await page.evaluate(() => [...document.querySelectorAll("#cv-grille .lc-lien")].find(x => x.textContent === "Noé").click());
       await page.waitForTimeout(800);
       await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi conversions"); t && t.click(); });
@@ -231,11 +255,17 @@ async function detourner(page, url, journal) {
       await page.waitForTimeout(600);
       m.ficheBryan = await page.evaluate(() => document.getElementById("fe-contenu").innerText.replace(/\u00a0/g, " "));
       m.ficheBryanLarge = await page.evaluate(() => { const z = document.getElementById("fe-contenu"); return z.scrollWidth - z.clientWidth; });
-      m.ficheProjeter = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .cv-fe-alerte a.cv-projeter")].map(a => a.getAttribute("href")));
+      m.ficheProjeter = await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dcf-carte a.cv-projeter")].map(a => a.getAttribute("href")));
       m.ficheBryanAvant = await page.evaluate(() => { const d = document.querySelector("#fe-contenu .cv-fe-avant"); return d ? d.open : null; });
+      // « Toute l'année » dans la fiche : la liste de la classe, dessous, suit.
+      await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dcf-per button")].find(b => b.textContent === "Toute l’année").click());
+      m.ficheAnnee = await page.evaluate(() => ({texte: document.querySelector("#fe-contenu .dcf-bref").innerText, semaines: document.querySelectorAll("#fe-contenu details.dcf-sem").length,
+        dessous: document.querySelector("#cv-semaines-corps .dcf-bref").innerText}));
+      await page.evaluate(() => [...document.querySelectorAll("#fe-contenu .dcf-per button")].find(b => b.textContent === "4 semaines").click());
+      await page.evaluate(() => { document.querySelector("#fe-contenu .cv-fe-avant").open = true; });
       // Lot F : « Ses erreurs », et chaque ligne d'erreur tient dans la fiche.
       m.ficheErreurs = await page.evaluate(() => { const b = document.querySelector("#fe-contenu .cv-fe-erreurs"); return b ? b.innerText.replace(/\u00a0|\u202f/g, " ") : ""; });
-      m.ficheErreursLarge = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("#fe-contenu .cv-fe-erreurs li, #fe-contenu .cv-fe-derniere")].map(x => x.scrollWidth - x.clientWidth)));
+      m.ficheErreursLarge = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("#fe-contenu .cv-fe-erreurs li, #fe-contenu .dcf-carte li")].map(x => x.scrollWidth - x.clientWidth)));
       if (SORTIE) {
         await page.screenshot({path: path.join(SORTIE, `${format}-fiche-Bryan.png`)});
         // La fiche entière, sur une seule image (pour la relire).
@@ -363,30 +393,40 @@ async function detourner(page, url, journal) {
     assert.match(m.tableau, /Rania\s+7 sur 10/, `${format} : Rania, 7 étoiles de la jaune`);
     assert.match(m.tableau, /Camille\s+rien reçu/, `${format} : Camille, rien reçu`);
     assert.match(m.tableau, /L’ont gagnée/, `${format} : le total par étoile`);
-    assert.match(m.bloque, /Qui bloque[\s\S]*Bryan\s+« Je tente » raté 3 fois\s+Les relations des bases/, `${format} : Bryan bloque`);
-    assert.doesNotMatch(m.bloque, /Rania|Noé|Lou|Inès|Camille/, `${format} : les autres ne bloquent pas`);
+    assert.match(m.bloque, /Ma classe, semaine par semaine[\s\S]*Sur les 4 dernières semaines : 6 élèves sur 7 ont travaillé[\s\S]*Bryan[\s\S]*Bloque : Les relations des bases\s+« Je tente » raté 3 fois/, `${format} : Bryan bloque`);
+    assert.equal((m.bloque.match(/Bloque :/g) || []).length, 2, `${format} : deux élèves bloquent, pas les autres`);
+    assert.match(m.bloque, /Camille[\s\S]*Pas encore commencé/, `${format} : Camille, pas encore commencé`);
+    assert.match(m.reprendre.texte, /Les erreurs qui reviennent · sur les 4 dernières semaines[\s\S]*Les étoiles où plusieurs élèves bloquent/, `${format} : À reprendre, ses deux parties`);
+    assert.ok(m.bulle.avant.length > 3, `${format} : la bulle montre des prénoms`);
+    assert.deepEqual(m.bulle.apres, {cachee: true, texte: ""}, `${format} : la période change, la bulle des prénoms part`);
+    assert.match(m.annee.texte, /Depuis le début : [\s\S]*Les erreurs qui reviennent · depuis le début/, `${format} : la période change toute la page`);
+    assert.ok(m.annee.colonnes > 4, `${format} : toute l'année, plus de semaines (${m.annee.colonnes})`);
+    assert.equal(m.annee.largeur, vu, `${format} : toute l'année, rien ne sort sur le côté`);
+    assert.match(m.ficheAnnee.texte, /^Depuis le début/, `${format} : la fiche suit la période`);
+    assert.match(m.ficheAnnee.dessous, /^Depuis le début/, `${format} : la liste dessous aussi`);
+    assert.ok(m.ficheAnnee.semaines >= 6, `${format} : les semaines de l'année (${m.ficheAnnee.semaines})`);
     assert.match(m.tableau, /Bryan\s+!?\s*2 sur 10/, `${format} : la ligne de Bryan`);
     assert.match(m.reprendre.texte, /Les relations des bases[\s\S]*2 élèves[\s\S]*Projeter/, `${format} : À reprendre en classe, 2 élèves et Projeter`);
     assert.match(m.reprendre.href, /defi_conversions\.html\?prof=1&etoile=P1$/, `${format} : Projeter ouvre l'étoile en mode professeur`);
     assert.ok(m.colonneNom.nom <= m.colonneNom.zone / 2, `${format} : un prénom long ne cache pas les cases (${JSON.stringify(m.colonneNom)})`);
     assert.ok(m.colonneNom.texte <= m.colonneNom.premiereCase, `${format} : le prénom long reste avant la première case (${JSON.stringify(m.colonneNom)})`);
-    assert.ok(m.colonneNom.texteBloque <= m.colonneNom.suiteBloque, `${format} : « Qui bloque », le prénom long ne passe pas sous la raison (${JSON.stringify(m.colonneNom)})`);
+    assert.ok(m.colonneNom.texteBloque <= m.colonneNom.suiteBloque, `${format} : la liste, le prénom long ne passe pas sous la suite (${JSON.stringify(m.colonneNom)})`);
     assert.doesNotMatch(m.apresClasse, /Bryan|Noé|Rania|Marie/, `${format} : aucun prénom de la grille en quittant l'onglet`);
     assert.ok(m.alignement.noms === 10 && m.alignement.cases === 10 && m.alignement.ecart < 0.5, `${format} : chaque nom au-dessus de sa case (${JSON.stringify(m.alignement)})`);
     assert.doesNotMatch(m.tableau, /\b[A-Z][0-9]{1,2}b?\b/, `${format} : aucun code d'étoile`);
     assert.match(m.fiche, /Ses étoiles[\s\S]*Ceinture jaune[\s\S]*10 sur 10 · gagnée/, `${format} : la fiche de Noé`);
     assert.doesNotMatch(m.fiche, /Où ça bloque/, `${format} : Noé ne bloque pas`);
-    assert.match(m.ficheBryan, /Ceinture\s+jaune · 2 sur 10[\s\S]*Bloque sur\s+1 étoile/, `${format} : Bryan, les chiffres`);
-    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*« Je tente » raté 3 fois[\s\S]*À faire : Reprendre les relations avec le matériel/, `${format} : Bryan, où il bloque et quoi faire`);
+    assert.match(m.ficheBryan, /Ceinture\s+jaune\s+2 sur 10[\s\S]*Bloque sur\s+1 étoile/, `${format} : Bryan, les chiffres`);
+    assert.match(m.ficheBryan, /Où ça bloque[\s\S]*Les relations des bases[\s\S]*« Je tente » raté 3 fois[\s\S]*À faire : Reprendre les relations avec le matériel/, `${format} : Bryan, où il bloque et quoi faire`);
     assert.match(m.ficheBryan, /Vers une unité plus petite[\s\S]*puis partie au retour/, `${format} : Bryan, l'étoile partie`);
-    assert.match(m.ficheBryan, /Sa façon de travailler[\s\S]*Par séance[\s\S]*Jours de travail[\s\S]*« Je tente »/, `${format} : Bryan, sa façon de travailler`);
+    assert.match(m.ficheBryan, /Sa façon de travailler[\s\S]*Par séance[\s\S]*« Je tente »[\s\S]*Réponses fausses/, `${format} : Bryan, sa façon de travailler`);
     assert.match(m.ficheBryan, /Ses étoiles[\s\S]*Les relations des bases\s+« Je tente » raté 3 fois/, `${format} : Bryan, ses étoiles par leur nom`);
-    assert.match(m.ficheBryan, /Ses 14 derniers jours[\s\S]*jours\s+de travail[\s\S]*Avant\s*·\s*5\s+jours de travail/, `${format} : Bryan, ses jours, l'avant replié`);
+    assert.match(m.ficheBryan, /Son année[\s\S]*Ses semaines[\s\S]*cette semaine/, `${format} : Bryan, son année et ses semaines`);
     assert.ok(m.ficheProjeter.length === 2 && /\?prof=1&etoile=P1$/.test(m.ficheProjeter[0]) && /etoile=C1$/.test(m.ficheProjeter[1]), `${format} : « Projeter » sur chaque carte (${m.ficheProjeter})`);
-    assert.equal(m.ficheBryanAvant, false, `${format} : les jours d'avant sont repliés`);
+    assert.equal(m.ficheBryanAvant, false, `${format} : toutes ses erreurs sont repliées`);
     assert.ok(m.ficheBryanLarge <= 0, `${format} : rien ne sort de la fiche sur le côté (${m.ficheBryanLarge})`);
-    assert.match(m.ficheBryan, /Où ça bloque\s+Les relations des bases[\s\S]*Dernière erreur : 1 m = … cm a répondu 10 cm\s; bonne réponse 100 cm/, `${format} : Bryan, la dernière erreur de l'étoile qui bloque`);
-    assert.match(m.ficheErreurs, /Ses erreurs\s*· 9 réponses fausses depuis le/, `${format} : Bryan, « Ses erreurs »`);
+    assert.match(m.ficheBryan, /Où ça bloque[\s\S]*Les relations des bases[\s\S]*Ses erreurs sur cette étoile[\s\S]*1 m = … cm a répondu 10 cm\s; bonne réponse 100 cm/, `${format} : Bryan, les erreurs de l'étoile qui bloque`);
+    assert.match(m.ficheErreurs, /Ce qui revient dans ses erreurs\s*· 9 réponses fausses depuis le/, `${format} : Bryan, ce qui revient`);
     assert.match(m.ficheErreurs, /Surtout : les longueurs : 5 sur 8, puis les contenances \(2\)\./, `${format} : Bryan, surtout les longueurs`);
     assert.match(m.ficheErreurs, /Décalage de virgule : 6 réponses sur 7 valent la bonne/, `${format} : Bryan, les décalages de virgule`);
     assert.match(m.ficheErreurs, /Étoiles : Les relations des bases \(4\)\s; Vers une unité plus petite \(3\)/, `${format} : Bryan, les étoiles`);

@@ -451,14 +451,14 @@ test("lot F : le serveur accepte `rates` et la version 4 seulement", () => {
   assert.equal(lire("../_serveur/public/prof/defi_conversions_parcours.js"), lire("../outils/conversions/defi_conversions_parcours.js"), "le moteur copié octet pour octet");
 });
 
-test("lot F : la fiche de l'élève montre « Ses erreurs », la dernière erreur de chaque étoile qui bloque", () => {
+test("lot F : la fiche de l'élève montre ses erreurs, les 3 dernières de chaque étoile qui bloque", () => {
   assert.match(prof, /const rates = typeof CONV\.rates === "function" \? CONV\.rates\(parcours\)\.filter\(r => r\.jour <= aujourdhui\) : \[\];/);
   assert.match(prof, /if \(\(lu\.rates \|\| \[\]\)\.length\) cellule\.append\(blocErreursConv\(lu\)\);/);
-  assert.match(prof, /const derniere = \(lu\.rates \|\| \[\]\)\.find\(r => r\.etoile === etoile\.cle\);/);
+  assert.match(prof, /const rates = \(lu\.rates \|\| \[\]\)\.filter\(r => r\.etoile === etoile\.cle\);[\s\S]*rates\.slice\(0, FICHE_CALCUL\.erreursParEtoile\)/);
   const debut = prof.indexOf("  // ----- Défi conversions, lot F « ses erreurs »");
   const bloc = prof.slice(debut, prof.indexOf("  // « 23 oct. » — l'année en plus", debut));
   assert.ok(bloc.length > 1000);
   assert.doesNotMatch(bloc, /innerHTML|insertAdjacentHTML/, "tout par createElement et textContent");
   assert.doesNotMatch(bloc, /\b(il|elle) (rate|a répondu|bloque)\b|avec lui|avec elle/, "des mots sans genre");
-  assert.match(bloc, /const RATES_CONV_VISIBLES = 12;/);
+  assert.match(bloc, /"Toutes ses erreurs"[\s\S]*listeRatesConv\(rates, parCode\)/);
 });

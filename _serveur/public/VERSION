@@ -1,10 +1,10 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-incoherences-applis
+lot defi-conversions-suivi-classe
 genere_le 2026-12-24
 fichiers 170
-manifeste 73d10b7f3e8cd7fea8f1f4bb3d4950064948f15410e475844025d1cdf668078f
+manifeste 8fe0f5e4d82f04fb9a057445f205df5ab65fee4a2e434aef0f4180141cde91a4
 210b17577d814c2830522825676e37807db8716b3edb7cfe2a2dfcae3a69b9b9  .htaccess
 9f6ac52e0b4210cb45a2c06b67751a9a7d1c75e3e0ca0356311109818f854fd0  api/cours.php
 9cd1a23b41de0af1865daf73448575f12217f0af5dfbcfac39f9b97db6b7e0d2  api/direct.php
@@ -147,7 +147,7 @@ a01b704a8c970d9258b06b49494893ff366738acdaa3256121bbe2b9f053dbf1  prof/defi_tabl
 7ab1799a069a2eda6967cb2fcd9a543d7474a7a13723530af6ca2141959ba5c6  prof/defi_tables_mon_parcours.js
 264644745109275644af155cc8c32c306a38c97d9b2f1e77b2ade9818172e3e0  prof/direct.php
 6e3dfcf83bbf330fa3c0960265a6b070fceb170060a10235a8468a1fd05a0aa9  prof/flash_anzan_parcours.js
-cd0012a55fcf369ddf378c6cc0e93fecf856490ab4c2216872d0c56e2c0a6907  prof/index.php
+ddb6edb0ab43e188efad81481a0a1c22abb30d51014cb6a96e96485958efd4dd  prof/index.php
 ba33d317ad596cccb6c1eb1026c46fc9fd4183dbda4b2a06ebd44f23306eb1b5  prof/questionnaire.js
 4592d32bc6bbb9325f6411a74b795912ed6cf1f8872f68c3ee0db3116e4ede90  prof/soley-parcours.js
 f3de9050065385c16323b78a0e4a9040f3e3d5973f831e8fe3ed151c84070596  prof/splat-parcours.js
