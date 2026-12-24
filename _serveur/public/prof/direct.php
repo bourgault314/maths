@@ -1040,7 +1040,8 @@ Vérifie que le JSON est valide avant de répondre.</textarea>
       etapes.className = "etapes";
       etapes.append("Entre ton code, puis clique sur ");
       const gras = document.createElement("b");
-      gras.textContent = "Séance en direct";
+      // Le mot écrit sur le bouton de l'élève (Mon espace, « En direct »).
+      gras.textContent = "Rejoindre la classe";
       etapes.append(gras, ".");
       scene.append(titre("Rejoins la séance"), ligne("adresse", "suivi.mathsgo.re"), etapes);
       const presents = document.createElement("p");
