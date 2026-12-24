@@ -9744,7 +9744,9 @@
         if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         // (`o`, un rond : une bille.)
-        if (z.o) return `<circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`;
+        if (z.o) return `<circle cx="${(x0 + z.o[0]).toFixed(1)}" cy="${(y0 + z.o[1]).toFixed(1)}" r="${z.o[2]}" fill="${T3P_ENCRES[z.ton] || T3D.bleu}"/>`
+          // (`nom` : ce que vaut le jeton.)
+          + (z.nom ? `<text x="${(x0 + z.o[0]).toFixed(1)}" y="${(y0 + z.o[1] + 4.5).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">${z.nom}</text>` : "");
         if (z.a) return t3sAccolade(x0 + z.a[0], x0 + z.a[1], y0 + z.a[2], z.haut);
         if (z.t) return t3Morceaux(q, z.m, x0 + z.t[0], y0 + z.t[1], {taille: z.taille || 20}).s.replace('text-anchor="middle"', `text-anchor="${z.ancre || "middle"}"`);
         const cherche = z.m.some(m => chaineEtat(o, m.cache) === "cherche");
@@ -11581,6 +11583,7 @@
     100: Object.freeze({r: 14.5, nom: "1\u00a0€", fond: "#f2cf63", bord: "#7a6a3a", coeur: "#dfe4e8"}),
     50: Object.freeze({r: 15.5, nom: "50c", fond: "#f2cf63", bord: "#a57d12"}),
     10: Object.freeze({r: 14, nom: "10c", fond: "#f2cf63", bord: "#a57d12"}),
+    5: Object.freeze({r: 14, nom: "5c", fond: "#e5a878", bord: "#8a4a1f"}),
     1: Object.freeze({r: 13, nom: "1c", fond: "#e5a878", bord: "#8a4a1f"})
   });
   function piecesDessinees({groupes, cadres = false, titre = "", dit = ""}) {
@@ -11608,9 +11611,11 @@
         let yy = y + (g.titre ? 24 : 6);
         if (g.titre) corps += ecrit(x0 + large / 2, y + 14, g.titre);
         const debut = yy;
-        g.pieces.forEach(p => {
-          for (let k = 0; k < p.n; k += 1) corps += piece(x0 + 7 + PAS / 2 + (k % 5) * PAS, yy + 20 + Math.floor(k / 5) * HAUT, p);
-          yy += Math.ceil(p.n / 5) * HAUT;
+        // (50 c sur la ligne des 10 c, 5 c sur celle des 1 c.)
+        [[100], [50, 10], [5, 1]].forEach(sorte => {
+          const rang = g.pieces.filter(p => sorte.includes(p.v)).flatMap(p => Array.from({length: p.n}, () => p));
+          rang.forEach((p, k) => { corps += piece(x0 + 7 + PAS / 2 + (k % 5) * PAS, yy + 20 + Math.floor(k / 5) * HAUT, p); });
+          yy += Math.ceil(rang.length / 5) * HAUT;
         });
         bas = Math.max(bas, yy + 8);
         corps += `<!--cadre ${x0} ${debut}-->`;
@@ -11618,18 +11623,21 @@
       corps = corps.replace(/<!--cadre (\d+) (\d+)-->/g, (_, x0, debut) => `<rect x="${Number(x0) + 1}" y="${debut}" width="${large - 2}" height="${bas - debut}" rx="10" fill="none" stroke="#9fb6c6" stroke-width="1.8"/>`);
       y = bas + 4;
     } else {
-      // Une rangée par groupe, un petit écart après la 5e pièce.
+      // Une rangée par groupe, un petit écart après la 5e pièce ; `titre` :
+      // ce qu'on partage, une rangée par part.
       const marge = groupes.some(g => g.titre && !g.large) ? 44 : 6;
       const plus = Math.max(...groupes.map(g => ligne(g).length));
-      W = Math.max(marge + plus * PAS + (plus > 5 ? 10 : 0) + 6, groupes.some(g => g.large) ? 210 : 0);
+      W = Math.max(marge + plus * PAS + (plus > 5 ? 10 : 0) + 6, groupes.some(g => g.large) ? 210 : titre ? 270 : 0);
       groupes.forEach(g => {
         const l = ligne(g);
         if (g.large) { corps += ecrit(W / 2, y + 14, g.titre); y += 22; }
         else if (g.titre) corps += ecrit(marge - 8, y + HAUT / 2 + 5, g.titre, "end");
         const x0 = g.large ? (W - l.length * PAS - (l.length > 5 ? 10 : 0)) / 2 : marge;
         l.forEach((p, k) => { corps += piece(x0 + PAS / 2 + k * PAS + (k >= 5 ? 10 : 0), y + HAUT / 2, p); });
-        y += HAUT + 3;
+        if (titre) corps += `<rect x="1" y="${y - 1}" width="${W - 2}" height="${HAUT + 2}" rx="9" fill="none" stroke="#9fb6c6" stroke-width="1.8"/>`;
+        y += HAUT + (titre ? 7 : 3);
       });
+      if (titre) corps = ecrit(W / 2, 17, titre) + corps;
     }
     return `<svg data-egal="" viewBox="0 0 ${W} ${y + 3}" role="img" aria-label="Des pièces : ${dit.replace(/"/g, "")}">${corps}</svg>`;
   }
