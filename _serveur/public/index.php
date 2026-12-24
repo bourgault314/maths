@@ -378,7 +378,7 @@ try {
   /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
   .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
   .fenetre-appli:is([data-cle^="defi-"], [data-cle="flash-anzan"], [data-cle="coffres"]) .fenetre-attente { background-image: radial-gradient(circle at 8% 5%, rgba(8, 168, 159, .14), transparent 26rem), radial-gradient(circle at 92% 7%, rgba(250, 204, 21, .18), transparent 24rem), linear-gradient(#fbfdff, #edf5fb); }
-  @media (max-width: 700px) { .fenetre-appli:is([data-cle="defi-calcul"], [data-cle="defi-tables"], [data-cle="flash-anzan"]) .fenetre-attente { background-image: none; } }
+  @media (max-width: 700px) { .fenetre-appli:not([data-cle="soley"]) .fenetre-attente { background-image: none; } }
   .fenetre-appli[data-cle="soley"]:not(.panne) .fenetre-attente { background-image: linear-gradient(180deg, #241b4d 0%, #4a2560 40%, #a34a66 74%, #e0785a 100%); }
   .fenetre-attente img { width: 132px; height: 132px; opacity: 0; animation: attente-parait .25s ease-out .3s forwards; }
   .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }

@@ -52,9 +52,9 @@
   // prend la couleur unie de la boîte (.fenetre-appli). Elle reste claire pour
   // Solèy, dont le ciel est sombre : l'heure y est écrite en noir.
   const TEINTES = {"defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
-  // (Au téléphone, ces trois-là sont blanches jusqu'en haut : voir
+  // (Au téléphone, ces cinq-là sont blanches jusqu'en haut : voir
   // « dans-mon-espace » dans leur style.)
-  const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan"];
+  const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
   const teinteDe = cle => (BLANCHES.includes(cle) && window.matchMedia("(max-width: 700px)").matches ? "#fff" : TEINTES[cle]);
   // Un seul écran d'attente (Gwenaël, 24/12/2026). Ces deux applis ont le leur,
   // écrit dans leur page : on le découvre dès qu'il arrive. Pour les autres,

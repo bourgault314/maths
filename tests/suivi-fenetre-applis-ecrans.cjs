@@ -87,6 +87,9 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
       ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
+      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre).
+      const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
+      ok(appli.cle === "soley" ? boite === "rgb(246, 248, 251)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
       const avant = p.appels.length;
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
