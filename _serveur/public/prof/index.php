@@ -3975,12 +3975,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // boîtes. Le moteur renormalise tout ce qu'il relit (un x à 9 redevient 0,
   // une liste trop longue est coupée) : rien de ce qu'un appareil bricolé
   // enverrait ne déforme la page. Un élève sans parcours : rien de commencé.
-  function lireCalcul(brut) {
+  // (Lot « ceinture de départ » : la ceinture que l'élève remplit est celle
+  // d'où il part — son réglage et celui de sa classe déjà réunis, acces.)
+  function lireCalcul(brut, eleve = null) {
     const vide = {lisible: false, commence: false, sues: 0, entrees: 0, total: 0, paliers: [], modules: [], revoir: [],
       aVoir: 0, rouges: 0, causes: [], seances: {semaine: 0, quatreSemaines: 0, total: 0, jours: []}, dernier: null};
     if (!CALCUL || !CALCUL_CORE) return vide;
     try {
-      return CALCUL.resumeProf(brut || null, CALCUL_CORE.carte(), CALCUL.jourLocal());
+      const regles = CALCUL.reglagesDeSeance((eleve && eleve.acces && eleve.acces.reglages) || {});
+      return CALCUL.resumeProf(brut || null, CALCUL_CORE.carte(), CALCUL.jourLocal(), {depart: Math.min(regles.depart || 1, regles.palier), palier: regles.palier});
     } catch (_) { return vide; }
   }
 
@@ -5898,8 +5901,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // ceux du départ (les lignes se lisent par rapport à eux).
         c.minutes = reglage.depart.calcul.minutes;
         c.palier = reglage.depart.calcul.palier;
+        c.depart = reglage.depart.calcul.depart;
         corps.append(...autrementPourQuelquesEleves());
-        corps.append(el("p", "aide", `Les autres : ${c.minutes} minutes, ${PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")}.`));
+        corps.append(el("p", "aide", `Les autres : ${c.minutes} minutes, ${c.depart > 1 ? `départ ${classeCourte(c.depart)}, ` : ""}${PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")}.`));
       }
       return;
     }
@@ -6039,29 +6043,53 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const PALIER_CALCUL_HAUT = PALIERS_CALCUL.length;
   const PALIER_CALCUL_DEFAUT = Math.max(...PALIERS_CALCUL.filter(ligne => !ligne[3]).map(([n]) => n));
   const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : PALIER_CALCUL_DEFAUT);
+  const departValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : 1);
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
-  // élève → valeur. Un élève dont le choix est celui de la classe la suit.
+  // élève → valeur. Relecture Codex du 24/12/2026 (point 1) : la classe qui
+  // rejoint le choix d'un élève ne l'efface pas — remise ailleurs, elle le
+  // laisse où son professeur l'a mis. Il ne suit de nouveau la classe que si
+  // on le dit : « Comme la classe », ou la ligne « (la classe) » de sa liste.
   function calculDeLaClasse() {
     const r = (classe && classe.reglages && classe.reglages["defi-calcul"]) || {};
     const minutes = minutesValable(r.minutes);
     const palier = palierValable(r.etage);
+    // Lot « ceinture de départ » (24/12/2026) : d'où part « Continuer » ;
+    // rien d'écrit = 1, le CP. Jamais au-dessus de « Jusqu'à quelle ceinture ».
+    const depart = Math.min(departValable(r.depart), palier);
     const eleveMinutes = new Map();
     const elevePalier = new Map();
+    const eleveDepart = new Map();
     (eleves || []).forEach(eleve => {
       const propre = (eleve.reglages && eleve.reglages["defi-calcul"]) || {};
-      if (MINUTES_CALCUL.includes(propre.minutes) && propre.minutes !== minutes) eleveMinutes.set(eleve.id, propre.minutes);
-      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT && propre.etage !== palier) elevePalier.set(eleve.id, propre.etage);
+      if (MINUTES_CALCUL.includes(propre.minutes)) eleveMinutes.set(eleve.id, propre.minutes);
+      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT) elevePalier.set(eleve.id, propre.etage);
+      if (Number.isInteger(propre.depart) && propre.depart >= 1 && propre.depart <= PALIER_CALCUL_HAUT) eleveDepart.set(eleve.id, propre.depart);
     });
     // Lot « Je fais le point, sur réglage » (20/12/2026) : 1 ouvert, sinon
     // fermé (le défaut, rien d'écrit) — pour toute la classe seulement.
     const point = r.point === 1 ? 1 : 0;
-    return {minutes, palier, point, eleveMinutes, elevePalier};
+    return {minutes, palier, depart, point, eleveMinutes, elevePalier, eleveDepart};
   }
 
   function copierCalcul(c) {
-    return {minutes: c.minutes, palier: c.palier, point: c.point, eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier)};
+    return {minutes: c.minutes, palier: c.palier, depart: c.depart, point: c.point,
+      eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier), eleveDepart: new Map(c.eleveDepart)};
+  }
+
+  // Les élèves qui ont un réglage à eux, même devenu celui de la classe : la
+  // fenêtre les montre tous.
+  function elevesRegles(c) {
+    return new Set([...c.eleveMinutes.keys(), ...c.elevePalier.keys(), ...c.eleveDepart.keys()]);
+  }
+
+  // « Jusqu'à quelle ceinture » baissée (la classe, ou un élève) : le départ
+  // d'un élève descend avec, jamais au-dessus de sa dernière ceinture
+  // (relecture Codex du 24/12/2026, point 3).
+  function ramenerLesDeparts(c) {
+    c.depart = Math.min(c.depart, c.palier);
+    c.eleveDepart.forEach((valeur, id) => c.eleveDepart.set(id, Math.min(valeur, c.elevePalier.get(id) ?? c.palier)));
   }
 
   // Les élèves réglés autrement que la classe (dans un état de la fenêtre).
@@ -6069,12 +6097,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const ids = new Set();
     c.eleveMinutes.forEach((valeur, id) => { if (valeur !== c.minutes) ids.add(id); });
     c.elevePalier.forEach((valeur, id) => { if (valeur !== c.palier) ids.add(id); });
+    c.eleveDepart.forEach((valeur, id) => { if (valeur !== c.depart) ids.add(id); });
     return ids;
   }
 
   // La ligne de l'onglet : « 10 minutes · jusqu'à la 6e · autrement pour 2 élèves ».
   function texteCalcul(c) {
-    const morceaux = [`${c.minutes} minutes`, PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")];
+    const morceaux = [`${c.minutes} minutes`, ...(c.depart > 1 ? [`part ${duClasse(c.depart)}`] : []), PALIERS_CALCUL[c.palier - 1][2].replace(/^J/, "j")];
     if (c.point === 1) morceaux.push("« Je fais le point » ouvert");
     const autrement = autrementQueLaClasse(c).size;
     if (autrement) morceaux.push(`autrement pour ${autrement} élève${autrement > 1 ? "s" : ""}`);
@@ -6108,6 +6137,35 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return morceaux;
   }
 
+  // Lot « ceinture de départ » (24/12/2026, planche validée par Gwenaël) :
+  // une liste, les ceintures jusqu'à `haut` (« Jusqu'à quelle ceinture ») ;
+  // `laClasse` : la ligne marquée « (la classe) », 0 pour la classe même.
+  function listeDepart(marque, valeur, haut, laClasse, quandChange) {
+    const liste = document.createElement("select");
+    liste.dataset.focus = marque;
+    PALIERS_CALCUL.filter(([n]) => n <= haut).forEach(([n, libelle]) => {
+      const option = document.createElement("option");
+      option.value = String(n);
+      option.textContent = `${libelle.replace(/^Ceinture /, "")}${n === laClasse ? " (la classe)" : ""}`;
+      option.selected = n === Math.min(valeur, haut);
+      liste.append(option);
+    });
+    liste.addEventListener("change", () => { quandChange(Number(liste.value)); dessinerReglerPuisFocus(marque); });
+    return liste;
+  }
+
+  function choixDepartClasse(c) {
+    const titre = el("p", "titre-liste", "Ceinture de départ");
+    titre.id = "regler-defi-calcul-depart";
+    const cadre = el("label", "choix-eleve");
+    const liste = listeDepart("depart", c.depart, c.palier, 0, n => { c.depart = n; });
+    liste.setAttribute("aria-labelledby", titre.id);
+    cadre.append(liste);
+    return [titre, cadre, el("p", "aide", c.depart === 1
+      ? "« Commencer » et « Continuer » partent du CP, puis montent."
+      : `« Commencer » et « Continuer » partent ${duClasse(c.depart)}, puis montent. Les ceintures d’avant restent ouvertes, et les étoiles gagnées restent gagnées.`)];
+  }
+
   function choixCalcul() {
     const c = reglage.brouillon.calcul;
     // Changer la valeur de la classe redessine : les lignes « autrement »
@@ -6116,8 +6174,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       ...choixRonds("regler-defi-calcul-minutes", "Durée d’une séance", MINUTES_CALCUL.map(n => [n, `${n} minutes`]), c.minutes,
         n => { c.minutes = n; dessinerReglerEnGardant("regler-defi-calcul-minutes"); },
         "15 minutes : plus de temps pour apprendre, pour une classe qui en a besoin."),
+      ...choixDepartClasse(c),
       ...enColonne(choixRonds("regler-defi-calcul-palier", "Jusqu’à quelle ceinture", PALIERS_CALCUL.map(([n, libelle]) => [n, libelle]), c.palier,
-        n => { c.palier = n; dessinerReglerEnGardant("regler-defi-calcul-palier"); },
+        n => { c.palier = n; ramenerLesDeparts(c); dessinerReglerEnGardant("regler-defi-calcul-palier"); },
         "Tout est ouvert jusqu’à cette ceinture. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour.")),
       ...choixRonds("regler-defi-calcul-point", "« Je fais le point »", [[0, "Fermé"], [1, "Ouvert"]], c.point,
         n => { c.point = n; dessinerReglerEnGardant("regler-defi-calcul-point"); },
@@ -6149,14 +6208,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const classeCourte = n => PALIERS_CALCUL[n - 1][1].split(" · ")[1];
   const auClasse = n => (/^C/.test(classeCourte(n)) ? `au ${classeCourte(n)}` : `à la ${classeCourte(n)}`);
 
-  // « jusqu’à la 4e · 15 minutes » : ce que l'élève a de différent.
+  const duClasse = n => (/^C/.test(classeCourte(n)) ? `du ${classeCourte(n)}` : `de la ${classeCourte(n)}`);
+
+  // « part du CE1, jusqu’à la 4e, 15 minutes » (jamais de point entre deux nombres) : ce que l'élève a de différent.
   function resumeEleve(c, id) {
     const morceaux = [];
     const palier = valeurPropre(c, "palier", id);
     const minutes = valeurPropre(c, "minutes", id);
+    const depart = valeurPropre(c, "depart", id);
+    if (depart !== undefined) morceaux.push(`part ${duClasse(Math.min(depart, palier ?? c.palier))}`);
     if (palier !== undefined) morceaux.push(`jusqu’${auClasse(palier)}`);
     if (minutes !== undefined) morceaux.push(`${minutes} minutes`);
-    return morceaux.length ? morceaux.join(" · ") : "comme la classe";
+    return morceaux.length ? morceaux.join(", ") : "comme la classe";
   }
 
   // Redessine, puis rend le focus à ce qui portait la même marque.
@@ -6183,9 +6246,19 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     liste.addEventListener("change", () => {
       const n = Number(liste.value);
       if (n === c.palier) c.elevePalier.delete(eleve.id); else c.elevePalier.set(eleve.id, n);
+      ramenerLesDeparts(c);
       dessinerReglerPuisFocus(`palier-${eleve.id}`);
     });
     etiquette.append(liste);
+    return etiquette;
+  }
+
+  // La ceinture de départ d'un élève (jamais au-dessus de sa dernière).
+  function choixDepartEleve(c, eleve) {
+    const etiquette = el("label", "choix-eleve");
+    etiquette.append(el("span", "titre-choix", "Ceinture de départ"),
+      listeDepart(`depart-${eleve.id}`, valeurPropre(c, "depart", eleve.id) ?? c.depart, valeurPropre(c, "palier", eleve.id) ?? c.palier, c.depart,
+        n => { if (n === c.depart) c.eleveDepart.delete(eleve.id); else c.eleveDepart.set(eleve.id, n); }));
     return etiquette;
   }
 
@@ -6221,7 +6294,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!reglage.ouvertsEleves) reglage.ouvertsEleves = new Set();
     // Les élèves réglés autrement, et ceux qu'on vient d'ajouter (encore
     // « comme la classe » tant qu'on n'a rien changé).
-    const ids = autrementQueLaClasse(c);
+    const ids = elevesRegles(c);
     reglage.ouvertsEleves.forEach(id => ids.add(id));
     const lignes = ordreDeLaFeuille(eleves || []).filter(eleve => ids.has(eleve.id)).map(eleve => {
       const cleLigne = `eleve:${eleve.id}`;
@@ -6240,12 +6313,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       rendre.addEventListener("click", () => {
         c.eleveMinutes.delete(eleve.id);
         c.elevePalier.delete(eleve.id);
+        c.eleveDepart.delete(eleve.id);
         reglage.ouvertsEleves.delete(eleve.id);
         reglage.deplies.delete(cleLigne);
         dessinerReglerPuisFocus("ajouter");
       });
       const corps = el("div", "choix-d-un-eleve");
-      corps.append(choixCeintureEleve(c, eleve), ...choixDureeEleve(c, eleve), rendre);
+      corps.append(choixDepartEleve(c, eleve), choixCeintureEleve(c, eleve), ...choixDureeEleve(c, eleve), rendre);
       ligne.append(resume, corps);
       return ligne;
     });
@@ -6267,7 +6341,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         reglage.ouvertsEleves.add(eleve.id);
         reglage.deplies.add(`eleve:${eleve.id}`);
         reglage.deplies.delete("ajouter");
-        dessinerReglerPuisFocus(`palier-${eleve.id}`);
+        dessinerReglerPuisFocus(`depart-${eleve.id}`);
       });
       prenoms.append(bouton);
     });
@@ -6280,8 +6354,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // La valeur propre d'un élève dans un état de la fenêtre (undefined : il
   // suit la classe).
   function valeurPropre(c, nom, id) {
-    const table = nom === "minutes" ? c.eleveMinutes : c.elevePalier;
-    return table.has(id) && table.get(id) !== c[nom] ? table.get(id) : undefined;
+    const table = nom === "minutes" ? c.eleveMinutes : nom === "depart" ? c.eleveDepart : c.elevePalier;
+    return table.get(id);
   }
 
   // Ce que la fenêtre envoie pour un élève : le paquet complet de sa colonne.
@@ -6293,7 +6367,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const actuels = eleve.reglages && typeof eleve.reglages === "object" && !Array.isArray(eleve.reglages) ? eleve.reglages : {};
     const propre = Object.assign({}, actuels["defi-calcul"] && typeof actuels["defi-calcul"] === "object" ? actuels["defi-calcul"] : {});
     // (Lot K1b : l'étage part sous le nom « etage ».)
-    [["minutes", "minutes"], ["palier", "etage"]].forEach(([nom, envoye]) => {
+    [["minutes", "minutes"], ["palier", "etage"], ["depart", "depart"]].forEach(([nom, envoye]) => {
       const voulu = valeurPropre(c, nom, eleve.id);
       if (voulu === valeurPropre(d, nom, eleve.id)) return;
       if (voulu === undefined) delete propre[envoye]; else propre[envoye] = voulu;
@@ -6395,6 +6469,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (b.cle === "defi-tables" && b.records !== depart.records) pourLAppli.records = b.records;
       if (b.cle === "defi-calcul" && b.calcul.minutes !== depart.calcul.minutes) pourLAppli.minutes = b.calcul.minutes;
       if (b.cle === "defi-calcul" && b.calcul.palier !== depart.calcul.palier) pourLAppli.etage = b.calcul.palier;
+      if (b.cle === "defi-calcul" && b.calcul.depart !== depart.calcul.depart) pourLAppli.depart = b.calcul.depart;
       if (b.cle === "defi-calcul" && b.calcul.point !== depart.calcul.point) pourLAppli.point = b.calcul.point;
       // L'appli Cours : les trois listes partent ensemble dès que l'une change.
       if (b.cle === "cours" && !memesCours(b.cours, depart.cours)) Object.assign(pourLAppli, coursEnvoye(b.cours));
@@ -6494,10 +6569,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if ("records" in voulu && neuf.records !== b.records) return false;
     if ("minutes" in voulu && neuf.calcul.minutes !== b.calcul.minutes) return false;
     if ("etage" in voulu && neuf.calcul.palier !== b.calcul.palier) return false;
+    if ("depart" in voulu && neuf.calcul.depart !== b.calcul.depart) return false;
     if ("point" in voulu && neuf.calcul.point !== b.calcul.point) return false;
     if (("chapitres" in voulu || "sans" in voulu || "avec" in voulu) && !memesCours(neuf.cours, b.cours)) return false;
     return Object.keys(voulu).every(nom => {
-      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "point" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
+      if (nom === "records" || nom === "minutes" || nom === "etage" || nom === "depart" || nom === "point" || nom === "chapitres" || nom === "sans" || nom === "avec") return true;
       const a = [...b.listes[nom]].sort((x, y) => x - y).join(",");
       const c = [...(neuf.listes[nom] || [])].sort((x, y) => x - y).join(",");
       return a === c;
@@ -6542,8 +6618,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function occuperRegler(occupe) {
     const corps = $("regler-corps");
     corps.setAttribute("aria-busy", String(occupe));
-    corps.querySelectorAll("input, summary").forEach(champ => {
-      if (champ.tagName === "INPUT") champ.disabled = occupe;
+    corps.querySelectorAll("input, select, summary").forEach(champ => {
+      if (champ.tagName !== "SUMMARY") champ.disabled = occupe;
       else champ.tabIndex = occupe ? -1 : 0;
     });
     ["regler-enregistrer", "regler-annuler", "regler-croix"].forEach(id => { $(id).disabled = occupe; });

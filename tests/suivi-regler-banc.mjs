@@ -107,7 +107,7 @@ export class Noeud {
   premier(predicat) { return this.tous(predicat)[0] || null; }
   // Les seuls sélecteurs dont la page a besoin ici.
   querySelectorAll(sel) {
-    if (sel === "input, summary") return this.tous(n => n.tag === "input" || n.tag === "summary");
+    if (sel === "input, select, summary") return this.tous(n => n.tag === "input" || n.tag === "select" || n.tag === "summary");
     if (sel === "input") return this.tous(n => n.tag === "input");
     if (sel === ".compte-plus") return this.tous(n => n.classList.contains("compte-plus"));
     const m = /^input\[data-liste="(\w+)"\]\[data-numero="(\d+)"\]$/.exec(sel);

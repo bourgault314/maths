@@ -233,6 +233,10 @@ export const RECETTES = [
   // vrai serveur, à 360, 390 et à l'ordinateur (PHP absent : rien n'est joué, la recette le dit).
   { fichier: "tests/defi-calcul-autrement-par-eleve-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php", "_serveur/public/lib/applis.php"] },
+  // Lot « ceinture de départ » de Défi calcul (24/12/2026) : le professeur la règle pour la classe et pour un
+  // élève, la carte et « Commencer » de l'élève en partent — vrai serveur, 360, 390 et ordinateur.
+  { fichier: "tests/defi-calcul-ceinture-de-depart-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/prof/index.php", "_serveur/public/api/prof.php", "_serveur/public/lib/applis.php"] },
   // Lot « le prof et le serveur » de Défi calcul (29/11/2026) : « À aider » jusqu'à la ceinture ouverte, « À
   // reprendre » sans promesse de projection, « Exemple d'erreur », les parcours reçus, les textes de la fiche
   // et de la bulle — sur le vrai serveur (PHP absent : rien n'est joué, la recette le dit).
