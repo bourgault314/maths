@@ -28,13 +28,28 @@ var SousMarin=(function(){
   const traverse=(d,W,x,y,e,v,hors,sens=1)=>{
     const a=-hors,b=W+hors,T=(b-a)/v/.48,u=(x-a)/(b-a),p=sens>0?.48*u:.5+.48*(1-u);
     return `<g transform="translate(0 ${n(y)})"><g class="anim sm-traverse" style="--a:${n(a)}px;--b:${n(b)}px;transform:translateX(${n(x)}px) scaleX(${sens});animation-duration:${n(T)}s;animation-delay:-${n(T*p)}s"><g transform="scale(${e})">${d}</g></g></g>`;};
+  /* à tour de rôle : l'un traverse pendant que l'autre attend hors de l'écran. Dans la même eau, la baleine et la tortue ne se
+     croisent donc jamais (Gwenael, 24/12/2026 : « elle rentre en percussion avec la baleine »). `T` : la durée des deux traversées ;
+     `depuis` : où il en est de la sienne quand on arrive (0 à 1 ; 1 à 2 : il attend) */
+  const relais=(d,W,x,y,e,T,hors,sens,depuis)=>
+    `<g transform="translate(0 ${n(y)})"><g class="anim sm-relais" style="--a:${n(sens>0?-hors:W+hors)}px;--b:${n(sens>0?W+hors:-hors)}px;--s:${sens};transform:translateX(${n(x)}px) scaleX(${sens});animation-duration:${n(T)}s;animation-delay:-${n(T*depuis/2)}s"><g transform="scale(${e})">${d}</g></g></g>`;
   const pose=(d,x,y,e,miroir)=>`<g transform="translate(${n(x)} ${n(y)}) scale(${miroir?-e:e} ${e})">${d}</g>`;
 
   /* ---------- Les dessins ---------- */
   const coque=helice=>`<g stroke="#3a2205" stroke-width="1.6" stroke-linejoin="round"><path d="M-27 0L-38-9V11L-27 3Z" fill="#e8902a"/>${helice('<path d="M-39-7Q-44 1-39 9" fill="none" stroke="#cfd8e6" stroke-width="3" stroke-linecap="round"/>')}<path d="M-6-14V-24H8V-14Z" fill="#f2a62f"/><path d="M2-24V-32H9" fill="none" stroke-width="5"/><path d="M2-24V-32H9" fill="none" stroke="#cfd8e6" stroke-width="2.6"/><path d="M-30 1C-30-11-16-16 2-16C20-16 32-9 32 1S20 17 2 17C-16 17-30 13-30 1Z" fill="#ffc94d"/><path d="M-29 5C-24 14-12 17 2 17S30 12 31.500 4C18 10-14 11-29 5Z" fill="#e8902a" stroke="none"/><path d="M-22-6C-14-12-4-13 6-13" fill="none" stroke="#fff3c4" stroke-width="2.400" stroke-linecap="round"/>${[[-14,5],[2,5],[18,6.2]].map(([x,r])=>`<circle cx="${x}" cy="0" r="${r}" fill="#9fe6ff"/><path d="M${n(x-r*.5)} ${n(-r*.3)}q${n(r*.3)} ${n(-r*.4)} ${n(r*.7)} ${n(-r*.35)}" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round"/>`).join('')}</g>`,COQUE=coque(h=>h);
   const icone=`<rect width="46" height="46" fill="#bfeaf8"/><path d="M10 14.500L14 10L17 5.500L19.500 8L22 5L25 9L28 9.500L31 6.500H33L37 14.500Z" fill="#4f9a4a" stroke="#1f4a35" stroke-width=".9" stroke-linejoin="round"/><path d="M29 8.500L31 6.500H33L37 14.500H31.500Z" fill="#5a3f48"/><path d="M32 6.500L34 14" stroke="#ff7a2e" stroke-width="1.300"/><rect y="14" width="46" height="32" fill="#1a86b4"/><rect y="27" width="46" height="19" fill="#0f5a90"/><path d="M10 14H37L38.500 19L46 24V46H0V32L6 25L8.500 19Z" fill="#2c4a78" stroke="#152c54" stroke-width=".8"/><path d="M0 42Q12 38 24 42T46 41V46H0Z" fill="#101f45"/><path d="M0 14q2.900-2.600 5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0t5.750 0" fill="none" stroke="#fff" stroke-width="1.700"/><g transform="translate(23.500 30) scale(.44)">${COQUE}</g><g fill="none" stroke="#d9f6ff"><circle cx="7" cy="26" r="1.500"/><circle cx="9.500" cy="21" r="1"/></g>`;
   const petit=`<svg width="31" height="23" viewBox="-46 -36 82 58" aria-hidden="true">${COQUE}</svg>`;
-  const tortue=`<g stroke="#12303a">${bat('sm-rame',3.6,11,-1,'<path d="M9-3C16-14 24-16 28-13C24-8 18-3 12 1Z" fill="#6fa36a"/>')}${bat('sm-godille',3.6,-11,2,'<path d="M-10 3C-16 8-20 9-22 7C-20 3-15 0-11 0Z" fill="#6fa36a"/>')}<path d="M15-1C20-5 27-5 28-1S21 5 15 4Z" fill="#83b87b"/><path d="M-15 2C-13-9 10-12 17 1C9 8-9 8-15 2Z" fill="#8a6a3c"/><path d="M-8-3L-3-6L3-6L7-2L2 2L-5 2Z" fill="#b08b52" stroke="#6b4f2a"/>${bat('sm-rame2',3.6,4,5,'<path d="M6 5C6 12 2 17-2 17C-3 12 0 7 3 4Z" fill="#6fa36a"/>')}</g><circle cx="24" cy="-1.500" r="1.100" fill="#12303a"/>`;
+/* tortue verte, vue de trois quarts au-dessus (d'après une photo du lagon, cartedelareunion.fr) : quatre nageoires, deux longues
+     et fines devant, qui rament, deux courtes et rondes derrière, qui dirigent ; carapace brun-orange en écailles */
+  const ec=(d)=>`<path d="${d}" fill="none" stroke="#dfe8b4" stroke-width=".9" stroke-linecap="round" opacity=".75"/>`;
+  const tortue=`<g stroke="#12303a" stroke-width="1" stroke-linejoin="round">`+
+    bat('sm-rame2',5,9,-6,`<path d="M6-6C5-12 0-18-7-21C-9-22-10-20-8.500-18.500C-4-14 0-9 11-5Z" fill="#5f9562"/>${ec('M5-9L1-13M-1-15L-4-17.500')}`)+
+    bat('sm-godille2',5,-12,-4,`<path d="M-10-5C-14-10-19-12-22-10.500C-23-8-19-4-13-2Z" fill="#5f9562"/>`)+
+    bat('sm-rame',5,9,6,`<path d="M5 6C5 14-1 21-9 25C-11.500 26-12 23.500-10.500 22C-5 16-2 11 1 6Z" fill="#74aa70"/><path d="M5 6C5 14-1 21-9 25C-11.500 26-12 23.500-10.500 22C-5 16-2 11 1 6L11 4Z" fill="#74aa70"/>${ec('M5 9.500L1 9M2.500 14L-1.500 12.500M-2 18.500L-5 16.500')}`)+
+    bat('sm-godille',5,-12,4,`<path d="M-10 6C-14 12-19 15-23 13.500C-24.500 10.500-20 5-13 2Z" fill="#74aa70"/>${ec('M-14 8.500L-17 6.500M-18 11.500L-20.500 9.500')}`)+
+    `<path d="M12-3.500C17-6 25-5.500 27.500-1.500C28.500 1 27 3.500 23 4.200C19 5 15 5 12 4Z" fill="#83b87b"/>${ec('M17-3.500L19 0L17 3M22-4L22.500-1')}
+    <path d="M-18 0C-17-8-6-11 5-9.500C12-8.500 16-4 16 0S12 8.500 5 9.500C-6 11-17 8-18 0Z" fill="#9a5a2c"/>
+    <g fill="#c97a35" stroke="#efc98a" stroke-width=".8"><path d="M9-3.500L13 0L9 3.500H3L.500 0L3-3.500Z"/><path d="M3-3.500L.500 0L3 3.500H-3.500L-6 0L-3.500-3.500Z"/><path d="M-3.500-3.500L-6 0L-3.500 3.500H-10L-13 0L-10-3.500Z"/><path d="M3-3.500H9L11-6L5.500-8.200L0-8L-.500-3.500Z"/><path d="M-.500-3.500L0-8L-8-7.300L-10-3.500Z"/><path d="M3 3.500H9L11 6L5.500 8.200L0 8L-.500 3.500Z"/><path d="M-.500 3.500L0 8L-8 7.300L-10 3.500Z"/></g></g><circle cx="23.500" cy="1.200" r="1.300" fill="#12303a"/><circle cx="23.900" cy=".8" r=".4" fill="#fff"/>`;
   /* baleine à bosse : longues nageoires blanches, ventre plissé */
   const baleine=`${bat('sm-queue',6.4,-50,-3,'<path d="M-46-7.500C-58-10-68-18-78-15C-74-10-71-6-66-4C-72-1-76 4-77 9C-68 9-58 5-46 3Z" fill="#1d3e63" stroke="#0a2038" stroke-width="1.400" stroke-linejoin="round"/>')}<path d="M62 2C56-13 30-20 4-17C-20-14-34-7.500-50-7.200Q-52-2-50 1.500C-36 8-14 17 14 17C40 17 60 12 62 2Z" fill="#1d3e63" stroke="#0a2038" stroke-width="1.400" stroke-linejoin="round"/><path d="M62 3C58 13 40 17 14 17C-2 17-16 14-29 10C-8 9 34 12 62 3Z" fill="#dbe8f2"/><path d="M56 8C40 14 14 14-8 12M50 11.500C36 16 16 16 2 15" fill="none" stroke="#9db4c9"/>${bat('sm-aileron',6.4,17,8,'<path d="M22 9C16 20 4 32-8 37C-8 27 2 14 12 8Z" fill="#e8f1f8" stroke="#0a2038" stroke-width="1.200"/>')}<path d="M-14-14L-20-20L-22-12Z" fill="#1d3e63"/><circle cx="43" cy="2" r="1.700" fill="#0a2038"/><path d="M61 1C54 5 48 6 42 6" fill="none" stroke="#0a2038"/>`;
   const marteau=`${bat('sm-fouet',2.6,-20,0,'<path d="M-18 3.500L-36 10L-31 1L-40-10L-18-3.500Z" fill="#5f7f9e" stroke="#122b45" stroke-width="1.200" stroke-linejoin="round"/>')}<path d="M34-7L39-7L40 8L35 8L33 4C16 8-4 7-22 3V-3C-10-7 0-8 6-8L6-19L16-8C24-7 30-6 33-3Z" fill="#5f7f9e" stroke="#122b45" stroke-width="1.200" stroke-linejoin="round"/><path d="M33 4C16 8-4 7-22 3C-4 3 16 3 33 1Z" fill="#c5d6e4"/><path d="M12 5L4 15L2 6Z" fill="#5f7f9e" stroke="#122b45"/><circle cx="37.500" cy="-6" r="1" fill="#122b45"/>`;
@@ -66,8 +81,14 @@ var SousMarin=(function(){
     const T=['#d8503c','#3f86b8','#e08a3a','#4f9a6a'];
     let s=vie('sm-fumee',9,0,`<g fill="#f3f0f5" opacity=".9">${[[0,5,5],[5,14,8],[13,26,11]].map(([x,y,r])=>`<circle cx="${n(cx+.61*il+x*e)}" cy="${n(mer-.74*h-y*e)}" r="${n(r*e)}"/>`).join('')}</g>`);
     s+=`<g transform="translate(${n(cx)} ${n(mer+1)}) scale(${il/1000} ${h/1000})"><path d="${RELIEF.ile}" fill="none" stroke="#1f4a35" stroke-width="2.600" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${TEINTES_ILE.map(([k,c,o])=>`<path d="${RELIEF[k]}" fill="${c}"${o<1?` opacity="${o}"`:''} fill-rule="evenodd"/>`).join('')}</g>`;
-    /* la coulée : du Dolomieu à la mer par les Grandes Pentes */
-    s+=`<path d="${ligne([[.62,.7],[.7,.55],[.751,.395],[.82,.25],[.863,.144],[.88,0]])}" fill="none" stroke="url(#sm-lave)" stroke-width="${n(3.8*e)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    /* la coulée : du Dolomieu à la mer par les Grandes Pentes. Elle ne change pas de forme ; dedans, des bandes claires et rouges
+       descendent d'un pas par cycle : on la sent couler (Gwenael, 24/12/2026 : « c'est immobile, mais ça bouge ») */
+    const axe=lisser([[.62,.7],[.7,.55],[.751,.395],[.82,.25],[.863,.144],[.88,0]]).map(([x,y])=>[cx+x*il,mer-y*h]),G=[],D=[];
+    axe.forEach((q,i)=>{const a=axe[Math.max(0,i-1)],b=axe[Math.min(axe.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),w=(1.7+1.5*i/axe.length)*e;
+      G.push([q[0]-(b[1]-a[1])/l*w,q[1]+(b[0]-a[0])/l*w]);D.unshift([q[0]+(b[1]-a[1])/l*w,q[1]-(b[0]-a[0])/l*w]);});
+    const lit='M'+G.concat(D).map(q=>n(q[0])+' '+n(q[1])).join('L')+'Z',pasL=20*e,x0=cx+.6*il,x1=cx+.92*il;let clair='',rouge='';
+    for(let y=mer-.72*h-pasL;y<mer+2;y+=pasL){clair+=`M${n(x0)} ${n(y)}L${n(x1)} ${n(y+4*e)}v${n(6*e)}L${n(x0)} ${n(y+4*e)}Z`;rouge+=`M${n(x0)} ${n(y+9*e)}L${n(x1)} ${n(y+13*e)}v${n(6*e)}L${n(x0)} ${n(y+17*e)}Z`;}
+    s+=`<clipPath id="sm-lit"><path d="${lit}"/></clipPath><path d="${lit}" fill="url(#sm-lave)" stroke="#7a1f14" stroke-width="${n(1.4*e)}" stroke-linejoin="round"/><g clip-path="url(#sm-lit)"><g class="anim sm-coule" style="--pas:${n(pasL)}px;animation-duration:5s"><path d="${clair}" fill="#ffe98a" opacity=".7"/><path d="${rouge}" fill="#d92f14" opacity=".6"/></g></g>`;
     /* la plage de l'Ouest ; la route du littoral ; celle du Tampon qui monte à la Plaine des Cafres */
     s+=`<path d="M${[[-.99,-.02],[-.97,.03],[-.56,.025],[-.52,-.02]].map(p).join('L')}Z" fill="#f3dfa6"/>`;
     const plaine=ligne([[-.154,.06],[-.06,.13],[-.1,.18],[-.029,.24],[.05,.3],[.02,.36],[.1,.42],[.07,.47],[.148,.54]]),cote=ligne([[-.93,.06],[-.6,.07],[-.372,.066],[-.154,.055],[.286,.05],[.767,.055]]);
@@ -134,7 +155,7 @@ var SousMarin=(function(){
     /* la coulée entre dans la mer : laves en coussins sur la pente raide de l'est */
     let px=cx+.88*il,py=mer+4;
     s+=vie('sm-braises',8,0,`<circle cx="${n(px+4)}" cy="${n(mer+22)}" r="${tel?32:64}" fill="url(#sm-braise)"/>`);
-    for(let i=0,k=tel?11:14;i<k;i++){const r=(tel?4.4:7.6)*(1-.03*i);s+=`<ellipse cx="${n(px)}" cy="${n(py)}" rx="${n(r*1.25)}" ry="${n(r)}" fill="${i<3?'#ff7a2e':i<6?'#c4452a':'#5b3040'}" stroke="#2a1420"/>`;px+=(tel?1.2:2.4)+(R()-.5)*4;py+=r*1.5;}
+    for(let i=0,k=tel?11:14;i<k;i++){const r=(tel?4.4:7.6)*(1-.03*i);s+=`<ellipse cx="${n(px)}" cy="${n(py)}" rx="${n(r*1.25)}" ry="${n(r)}" fill="${i<3?'#ff7a2e':i<6?'#c4452a':'#5b3040'}" stroke="#2a1420"/>`+(i<6?vie("sm-braises",6,n(6-i*.9),`<ellipse cx="${n(px)}" cy="${n(py-r*.1)}" rx="${n(r*.8)}" ry="${n(r*.55)}" fill="${i<3?'#ffd95c':'#ff7a2e'}" opacity="${n(.75-i*.09)}"/>`):'');px+=(tel?1.2:2.4)+(R()-.5)*4;py+=r*1.5;}
     /* le récif de corail, à l'ouest seulement */
     for(let i=0;i<(tel?6:11);i++)s+=`<path transform="translate(${n(cx-il*(.97-i*(tel?.085:.05)))} ${n(mer+(tel?13:20)+R()*(tel?9:18))}) scale(${tel?.72:1.15})" d="M0 0V-7M0-3L-5-8M0-3L5-9M-5-8V-11M5-9L7-12" fill="none" stroke="${['#ff8f7a','#ffb3c6','#ffd27a'][i%3]}" stroke-width="2.600" stroke-linecap="round"/>`;
     /* la surface, qui glisse d'une vague */
@@ -152,8 +173,9 @@ var SousMarin=(function(){
     const famille=bouge(baleine,13,3)+(tel?'':`<g transform="translate(-86 46) scale(.46)">${bouge(baleine,9,5)}</g>`);
     s+=traverse(nage(banc('#ffd45e',tel?9:16),24,3,0,0,1),W,W*(tel?.3:.78),mer+pr*(tel?.3:.17),tel?.62:1,tel?15:22,50,-1);
     if(place)s+=traverse(nage(banc('#ff9d6e',12),27,14,0,0,1),W,W*.1,mer+pr*.4,1,18,60)+traverse(bouge(marteau,11,4),W,W*.9,mer+pr*.27,1.2,24,70,-1);
-    s+=traverse(famille,W,W*(tel?.16:.12),mer+(tel?34:92),tel?.56:place?1.2:.8,tel?12:20,tel?60:place?220:150);
-    s+=traverse(bouge(tortue,8,2),W,W*(tel?.88:.9),mer+(tel?42:Math.max(58,pr*.09)),tel?.85:1.2,tel?9:14,45,-1);
+    const tour=tel?90:2*(W+300)/18;
+    s+=relais(famille,W,W*(tel?.16:.12),mer+(tel?34:92),tel?.56:place?1.2:.8,tour,tel?60:place?220:150,1,.5);
+    s+=relais(bouge(tortue,8,2),W,W*(tel?.88:.9),mer+(tel?42:Math.max(64,pr*.09)),tel?.95:1.35,tour,50,-1,1.5);
     /* de temps en temps, un petit chapelet de bulles monte du fond */
     (tel?[[.1,.62,31,4],[.93,.86,43,20],[.62,.93,37,30]]:[[.07,.8,31,4],[.36,.97,47,22],[.66,.95,41,33],[.94,.7,37,14]]).forEach(([u,v,d,q])=>{
       s+=`<g transform="translate(${n(W*u)} ${n(mer+(fond-mer)*v)})">${[[0,2.600],[4,1.700],[-3,2.100],[2,1.300]].map(([x,k],i)=>vie('sm-montee',d,q-i*.9,`<circle cx="${x}" r="${tel?k:k*1.3}" fill="#d9f6ff22" stroke="#d9f6ff" stroke-width="1"/>`)).join('')}</g>`;});

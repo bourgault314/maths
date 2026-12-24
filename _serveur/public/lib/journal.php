@@ -35,7 +35,7 @@ const JOURS_CONSERVATION_JOURNAL = 365;
 // ne peut pas devenir, par accident, l'endroit où l'on range du texte libre.
 const ACTIONS_JOURNAL = [
     'connexion', 'deconnexion', 'motdepasse',
-    'classes.creer', 'classes.modifier', 'classes.supprimer', 'classes.supprimer_echues',
+    'classes.creer', 'classes.modifier', 'classes.controle', 'classes.supprimer', 'classes.supprimer_echues',
     'classes.menage',
     'eleves.ajouter', 'eleves.nommer', 'eleves.regenerer', 'eleves.restaurer', 'eleves.recommencer', 'eleves.supprimer',
     // Lot « Qui voit quoi » (22/10/2026) : qui a ouvert quoi en plus à quel

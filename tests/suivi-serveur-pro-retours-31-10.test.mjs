@@ -276,7 +276,7 @@ for (const moment of ["api/eleve.php", "lireJauges"]) test(`ouvrir — « Se dé
   let codeGarde = "ABC234";
   let repondre;
   let rendreJauges;
-  const source = `${constante("ATTENTE_JAUGES")}\nlet ouverture = 0;\n${fonction("attendre")}\n${fonction("ouvrir")}\n${fonction("revenirAuCode")}\nreturn {ouvrir, revenirAuCode};`;
+  const source = `${constante("ATTENTE_JAUGES")}\nlet ouverture = 0;\n${fonction("attendre")}\n${fonction("ouvrir")}\n${fonction("revenirAuCode")}\nreturn {ouvrir, revenirAuCode};`.replace("let ouverture", "const poserControle = () => {};\nlet ouverture");
   const {ouvrir, revenirAuCode} = new Function("window", "document", "fetch", "$", "lireCopie", "afficherEspace", "garderCopie", "ecrireCode", "lireCode",
     "lireJauges", "surveillerDirect", "afficherErreur", "dessinerCases", "arreterDirect", "oublierCopie", "poserSemaine",
     "verifierGarde", "noterGeste", source)(

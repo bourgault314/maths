@@ -2795,6 +2795,17 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   `#lien-retour`, mène aux « Jeux de stratégie » du site ; cachée sous un code (l'élève n'a aucun lien vers le site).
   Sans code, la pastille a deux étages (mots en haut, nombres dessous, même couleur crème).
   Avec ou sans code, flèche, pastille et sous-marin ont la même hauteur (`--h` : 50 px, 46 sous 380 px).
+- **24/12/2026, retouches de la carte et du monde sous-marin** (Gwenael). Mondes fermés : l'étiquette ne montre que le NOM, la
+  condition s'ouvre quand on touche le monde (`.montre`, une seule à la fois ; toucher de nouveau ou ailleurs la referme),
+  « ça cache tout le décor ». Leur décor est GRIS (`GRIS` dans ui.js : les couleurs sont réécrites une fois, pas de filtre ni de
+  voile, donc rien à recalculer pendant le défilement) et reprend ses couleurs quand le monde s'ouvre. Le ciel et les nuages
+  gardent toujours les leurs : poser `data-ciel` sur tout ciel nouveau. Sous l'eau : tortue à quatre nageoires ; baleine et
+  tortue se relaient (`relais`), jamais ensemble à l'écran ; coulée en bandes claires qui descendent sur place ; retour à la
+  surface (rond) et onglets sur une seule ligne tout en haut. Forêt : pique-nique dans la clairière à droite du chemin, gecko
+  deux fois plus petit que l'oiseau. Objets cachés : le chat était derrière le chemin et la bouteille sous l'étiquette du lagon ;
+  les huit de la carte et le coffre sont vérifiés de 320 à 1920 px (ni chemin, ni étiquette, ni médaillon).
+- 24/12/2026 : anneau des médaillons = doré pour les niveaux réussis, gris clair pour le reste (choix de Gwenael entre
+  trois images ; « une part par niveau » non retenu). Le petit soleil de la carte a ses rayons tout autour.
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit

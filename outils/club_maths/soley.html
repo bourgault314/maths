@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <!-- L'élève venu de son espace (suivi de classe, étape 2) : le billet #b=… sort de l'adresse avant tout -->
 <script src="soley/js/entree.js?v=20261223-1"></script>
-<link rel="stylesheet" href="soley/css/soley.css?v=20261223-23">
+<link rel="stylesheet" href="soley/css/soley.css?v=20261224-2">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 </head>
 <body>
@@ -93,12 +93,12 @@
 <div id="eaux" class="screen">
   <svg class="fond" aria-hidden="true"></svg>
   <div class="topnav">
-    <button id="remonter" type="button"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5l5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 20q2.500-3 5 0t5 0t5 0t5 0" fill="none" stroke="#5fd3ea" stroke-width="2.600" stroke-linecap="round"/></svg>Revenir à la surface</button>
+    <button id="remonter" type="button" aria-label="Revenir à la surface" title="Revenir à la surface"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5l5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 20q2.500-3 5 0t5 0t5 0t5 0" fill="none" stroke="#5fd3ea" stroke-width="2.600" stroke-linecap="round"/></svg><span>Revenir à la surface</span></button>
+    <h2 class="titre-seul">Les niveaux des élèves</h2>
+    <div class="onglets" hidden><button type="button" data-o="liste"><span class="les">Les </span>niveaux des élèves</button><button type="button" data-o="miens">Mes niveaux</button></div>
   </div>
   <!-- .liste et .miens : remplis par soley/js/niveaux-eleves.js -->
   <section id="homecoin" aria-label="Les niveaux des élèves">
-    <h2 class="titre-seul">Les niveaux des élèves</h2>
-    <div class="onglets" hidden><button type="button" data-o="liste">Les niveaux des élèves</button><button type="button" data-o="miens">Mes niveaux</button></div>
     <div class="liste"></div>
     <div class="miens" hidden></div>
     <p id="creerplustard" hidden>Réussis le lagon pour créer ton niveau.</p>
@@ -183,9 +183,9 @@
 <script src="soley/js/engine.js?v=20261223-12"></script>
 <script src="soley/js/render.js?v=20261223-10"></script>
 <script src="soley/js/ciel-austral.js?v=20261223-1"></script>
-<script src="soley/js/sous-marin.js?v=20261223-5"></script>
+<script src="soley/js/sous-marin.js?v=20261224-1"></script>
 <script src="soley/js/niveaux-eleves.js?v=20261223-9"></script>
-<script src="soley/js/ui.js?v=20261223-21"></script>
+<script src="soley/js/ui.js?v=20261224-2"></script>
 <script src="soley/js/main-guide.js"></script>
 </body>
 </html>

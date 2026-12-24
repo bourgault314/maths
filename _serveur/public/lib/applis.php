@@ -2007,11 +2007,75 @@ function jour_brut(?string $json): mixed
 }
 
 // La valeur de la colonne : les réglages des applis, et la liste du jour
-// devant (rien quand les deux sont vides).
-function reglages_pour_la_base(array $reglages, array $jour): ?string
+// devant (rien quand les deux sont vides). $controle : le prochain contrôle de
+// la classe (controle_lu), rangé dans la même colonne ; qui réécrit la
+// colonne le redonne ici, sinon il se perd.
+function reglages_pour_la_base(array $reglages, array $jour, ?array $controle = null): ?string
 {
-    $tout = ($jour === [] ? [] : ['jour' => array_values($jour)]) + $reglages;
+    $tout = ($jour === [] ? [] : ['jour' => array_values($jour)])
+        + ($controle === null ? [] : ['controle' => $controle]) + $reglages;
     return $tout === [] ? null : json_encode($tout, JSON_UNESCAPED_UNICODE);
+}
+
+// ---------------------------------------------------- le prochain contrôle
+//
+// « Mon prochain contrôle » (24/12/2026, choix de Gwenaël) : une date et les
+// chapitres à revoir, UN contrôle par classe, choisis par le propriétaire
+// (classes.controle). Rangé dans classes.reglages sous « controle » :
+//
+//     {"controle": {"jour": "2027-01-12", "chapitres": ["4e-TRI", "4e-PUI"]}}
+//
+// Rien à effacer le lendemain : passé son jour (heure de La Réunion), il n'est
+// plus rendu à personne. L'élève ne reçoit que les chapitres qu'il voit ; s'il
+// n'en voit aucun (un groupe mixte 4e/3e), le contrôle n'est pas pour lui.
+const CONTROLE_CHAPITRES_MAX = 12;
+
+function controle_jour_valide(mixed $jour): bool
+{
+    if (!is_string($jour) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $jour, $m)) return false;
+    return checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+}
+
+// Lecture INDULGENTE (la base) : null si la date est fausse ou si plus aucun
+// chapitre n'existe au catalogue.
+function controle_lu(?string $json): ?array
+{
+    if ($json === null || $json === '') return null;
+    $brut = json_decode($json, true);
+    $controle = is_array($brut) ? ($brut['controle'] ?? null) : null;
+    if (!is_array($controle) || !controle_jour_valide($controle['jour'] ?? null)) return null;
+    $chapitres = cours_liste_lue('chapitres', $controle['chapitres'] ?? null);
+    return $chapitres === null ? null : ['jour' => $controle['jour'], 'chapitres' => array_slice($chapitres, 0, CONTROLE_CHAPITRES_MAX)];
+}
+
+// Celui de la classe, tant que son jour n'est pas passé.
+function controle_de_classe(array $classe, string $aujourdhui): ?array
+{
+    $controle = controle_lu(isset($classe['reglages']) ? (string)$classe['reglages'] : null);
+    return $controle === null || $controle['jour'] < $aujourdhui ? null : $controle;
+}
+
+// Celui d'UN élève : seulement ses chapitres ($cours : cours_de_l_eleve).
+function controle_de_l_eleve(array $classe, array $cours, string $aujourdhui): ?array
+{
+    $controle = controle_de_classe($classe, $aujourdhui);
+    if ($controle === null) return null;
+    $siens = array_values(array_intersect($controle['chapitres'], array_column($cours, 'id')));
+    return $siens === [] ? null : ['jour' => $controle['jour'], 'chapitres' => $siens];
+}
+
+// Ce que le professeur envoie : lecture STRICTE. null : retirer le contrôle.
+function controle_recu(mixed $recu, string $aujourdhui): ?array
+{
+    if ($recu === null) return null;
+    if (!is_array($recu)) throw new InvalidArgumentException("Contrôle illisible.");
+    if (!controle_jour_valide($recu['jour'] ?? null)) throw new InvalidArgumentException("Choisis la date du contrôle.");
+    if ($recu['jour'] < $aujourdhui) throw new InvalidArgumentException("Cette date est déjà passée.");
+    if ($recu['jour'] > date('Y-m-d', strtotime($aujourdhui . ' +1 year'))) throw new InvalidArgumentException("Cette date est trop loin.");
+    $chapitres = cours_liste_recue('chapitres', $recu['chapitres'] ?? null);
+    if ($chapitres === []) throw new InvalidArgumentException("Choisis au moins un chapitre à revoir.");
+    if (count($chapitres) > CONTROLE_CHAPITRES_MAX) throw new InvalidArgumentException("Douze chapitres au plus.");
+    return ['jour' => $recu['jour'], 'chapitres' => $chapitres];
 }
 
 // ---------------------------------------------------- ce qu'un élève a EN PLUS
