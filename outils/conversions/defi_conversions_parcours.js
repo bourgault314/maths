@@ -2018,7 +2018,8 @@
       // (Une case d'avant déjà vide, à l'époque juste, n'apporte rien ; à une
       // époque plus haute que la nôtre, elle a été effacée depuis.)
       const depassee = Boolean(ici) && ici.epoque < parcours.epoque;
-      if (depassee || casesAnciennes(stockage, code).some(a => a.brut !== caseTenue(a.version, parcours.epoque))) ecrire(stockage, parcours, code);
+      const illisible = !ici && Boolean(stockage.getItem(cleStockage(code, stockage)));
+      if (depassee || illisible || casesAnciennes(stockage, code).some(a => a.brut !== caseTenue(a.version, parcours.epoque))) ecrire(stockage, parcours, code);
     } catch (_) { /* la case d'avant reste, elle sera relue */ }
     return parcours;
   }
@@ -2061,7 +2062,11 @@
       if (lues.some(a => a.parcours.epoque > range.epoque)) return false;
       stockage.setItem(cle, JSON.stringify(range));
       lues.forEach(a => {
-        if (anciennesRelues.get(a.cle) !== a.brut) return;
+        // (Jamais relue, mais d'une époque plus basse que ce qui est rangé :
+        // cet historique a été effacé ou remplacé depuis, elle est vidée
+        // aussi. Sinon une case d'aujourd'hui abîmée le ferait revenir ;
+        // 3e relecture Codex du 24/12/2026.)
+        if (anciennesRelues.get(a.cle) !== a.brut && a.parcours.epoque >= range.epoque) return;
         const copie = a.cle + ":v" + a.version;
         if (stockage.getItem(copie) === null) stockage.setItem(copie, a.brut);
         const tenue = caseTenue(a.version, range.epoque);

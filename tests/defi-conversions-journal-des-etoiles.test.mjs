@@ -352,6 +352,27 @@ test("2e relecture Codex : une écriture refusée ne fait pas perdre le travail 
   }
 });
 
+test("3e relecture Codex : un historique effacé ne revient pas d'une case d'avant jamais relue ; une case abîmée est réparée même sans rien à reprendre", () => {
+  const cle4 = "mathsgo-defi-conversions-parcours-4";
+  for (const code of ["", "ABCDEF"]) {
+    const st = memoire();
+    P.selAppareil(st);
+    const [case5, case4] = [P.cleStockage(code, st), P.cleStockage(code, st, cle4)];
+    const page = P.ouvrir(st, code);
+    // L'onglet de version 4 range R2 ; la page, elle, reçoit une restauration.
+    const vieux = gagner(P.creer(), "R2");
+    st.setItem(case4, v4({etoiles: vieux.etoiles, rates: vieux.rates}));
+    page.epoque = 1;
+    assert.ok(P.sauver(st, page, code));
+    st.setItem(case5, "{");
+    const relu = P.ouvrir(st, code);
+    assert.deepEqual(gardees(relu), [], "R2 ne revient pas");
+    assert.equal(relu.epoque, 1);
+    assert.equal(JSON.parse(st.getItem(case5)).epoque, 1, "la case est réparée");
+    assert.ok(![...Array(st.length).keys()].map(i => st.getItem(st.key(i))).some(v => v === v4({etoiles: vieux.etoiles, rates: vieux.rates})), "ni case ni copie de l'ancien");
+  }
+});
+
 test("effacer et purger : le journal, le carnet et les trois cases partent", () => {
   const st = memoire();
   st.setItem("mathsgo-defi-conversions-parcours-4", v4({etoiles: gagner(P.creer(), "R2").etoiles}));
