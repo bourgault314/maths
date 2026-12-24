@@ -46,7 +46,7 @@
   // correction écrit alors la réponse entière, après le calcul).
   function valeursDesCases(calcul) {
     const n = casesDe(calcul.texte);
-    if (n < 2 || /[𝑥√^]/u.test(calcul.reponse)) return null;
+    if (n < 2 || /[𝑥𝑎𝑦𝑛√^]/u.test(calcul.reponse)) return null;
     const lus = String(calcul.reponse).match(/−?\d[\d\u202f\u00a0]*(?:,\d+)?/g) || [];
     return lus.length === n ? lus.map(v => v.trim()) : null;
   }
@@ -89,7 +89,17 @@
     const rangCours = new Map(etoiles.map((x, i) => [x.cle, i + 1]));
     const avecCours = !evaluation && cours;
     // (« 𝑥 □ » : l'énoncé ne donne pas le signe, il est dans la réponse.)
-    const avecSigne = versions.some(v => v.some(c => /[𝑥²]\s□|□\s□/u.test(c.texte)));
+    const avecSigne = versions.some(v => v.some(c => /[𝑥𝑎𝑦𝑛²]\s□|□\s□/u.test(c.texte)));
+    // (Lot « les mots et le choix de l'opération » : « 24 − 6 » pour un petit
+    // problème, « une somme » pour « 7 + 3 × 5 est □ » — pas un résultat.)
+    const enonce = c => /[.?]\s.*\?\s□$/u.test(c.texte);
+    const tous = versions.flat();
+    const consigne = [
+      tous.every(c => c.operation) ? "." : ", de tête : j’écris seulement le résultat.",
+      avecSigne ? " Le signe s’écrit dans la case." : "",
+      tous.some(c => c.operation && enonce(c)) ? " Problème : j’écris l’opération, sans la calculer." : "",
+      tous.some(c => c.operation && !enonce(c)) ? " J’écris « une somme », « une différence », « un produit » ou « un quotient »." : ""
+    ].join("");
     zone.replaceChildren();
 
     const tete = (titre, lettre, droite) => {
@@ -133,8 +143,9 @@
         const q = el("div", "fi-q");
         const t = el("div", "fi-t");
         ecrireCalcul(t, c);
+        if (c.operation && enonce(c)) t.classList.add("fi-enonce");
         if (casesDe(c.texte) > 1) t.classList.add("fi-petites");
-        else if (String(c.reponse).length > 6) t.classList.add("fi-large");
+        else if (c.operation || String(c.reponse).length > 6) t.classList.add("fi-large");
         q.append(el("span", "fi-n", "30"), t);
         q.calcul = c;
         return q;
@@ -146,7 +157,7 @@
       const f = el("div", "fi-face");
       const t = tete(evaluation ? "Évaluation" : "Calcul mental", nom(i), identite());
       const sous = el("div", "fi-sous");
-      sous.append(el("span", "", `${niveau} · ${N} calculs, de tête : j’écris seulement le résultat.${avecSigne ? " Le signe s’écrit dans la case." : ""}`));
+      sous.append(el("span", "", `${niveau} · ${N} calculs${consigne}`));
       if (evaluation) sous.append(el("span", "fi-score", `/ ${N}`));
       f.append(t, sous);
       if (coursIci === "recto") {

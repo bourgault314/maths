@@ -84,7 +84,10 @@ test("l'étoile proposée : celle de la table quand elle se joue ; rien quand el
   const p = g.parcours;
   assert.equal(P.plusFacile(p, CARTE, "E1", 5, {aujourdhui: J, palier: 11}), null);
   // Comparer des fractions : « Additionner, soustraire : dénominateurs différents ».
-  assert.equal(cle(rater("N1-3", true).plusFacile), "F10-1");
+  // (Lot « les étoiles qui manquent » : « Comparer à 1, à 1/2 » d’abord ; déjà tenue
+  // et « Additionner… » fermée : rien, « J’apprends » suffit.)
+  assert.deepEqual(CORE.DESSOUS["N1-3"], ["N1-8", "F10-1"]);
+  assert.equal(cle(rater("N1-3", true).plusFacile), null);
   // Rien ne prépare les relatifs en dessous : pas de bouton, « J'apprends » suffit.
   assert.equal(rater("R3-1", false).plusFacile, null);
 });

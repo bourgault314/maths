@@ -197,10 +197,15 @@ test("Codex 3 — le premier calcul d'un retour raté en version 16 se retrouve 
   // mots — « Le quart de 344 = □ », « 3 au cube = □ »… — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
   const CHANGEES_MOTS = new Set(["M13-1", "X1-3", "X3-1", "L1-4", "E1-4"]);
+  // (Lot « les étoiles qui manquent », 23/12 : A1-3 a « 13 − □ = 7 », A11-2
+  // « 17 − 2 » : de même.)
+  const CHANGEES_MANQUES = new Set(["A1-3", "A11-2"]);
   // (Lot « faisable de tête », 23/12 : des nombres plus petits — un retour d'avant
   // retombe sur un autre calcul de la même étoile.)
   const CHANGEES_DE_TETE = new Set(["M1-9", "A3-2", "M13-2", "C4-2", "M8-3", "M12-3", "M11-3", "D7-3", "M9-1"]);
-  premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
+  // (Version 35, 23/12 : M4-1 et M4-2 sans « ÷ », passé au CE2 ; M2-2, ÷ 10 seulement.)
+  const CHANGEES_V35 = new Set(["M2-2", "M4-1", "M4-2"]);
+  premiers.filter(([cle]) => !CHANGEES_DE_TETE.has(cle) && !CHANGEES_V35.has(cle)).filter(([cle]) => !CHANGEES_V2B.has(cle) && !CHANGEES_VARIETE.has(cle) && !CHANGEES_RECHERCHE.has(cle) && !CHANGEES_MOTS.has(cle) && !CHANGEES_MANQUES.has(cle)).forEach(([cle, jour, code, sorte, texte]) => {
     const c = premier(cle, jour, code, sorte);
     assert.equal(c && c.texte, texte, `${cle}, ${jour}, « ${code} » : le même premier calcul qu'en version 16`);
   });
@@ -260,7 +265,7 @@ function moteurAvec(noyau) {
 }
 
 test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CARTE) avec la progression de version 17 — la page annonce 16, et rien ne s'écrit", () => {
-  assert.equal(CORE.VERSION_CARTE, 34, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
+  assert.equal(CORE.VERSION_CARTE, 35, "le noyau dit sa version de carte (17 au lot V2, 18 au lot V3 « les calculs ratés »)");
   assert.equal(CORE.VERSION_CARTE, P.VERSION, "la même que la progression");
   const sansMarque = Object.freeze(Object.fromEntries(Object.entries(CORE).filter(([k]) => k !== "VERSION_CARTE")));
   const melange = moteurAvec(sansMarque);
@@ -277,12 +282,12 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   // Un noyau qui dirait 16 : pareil. Le bon noyau, ou pas de noyau : 21 (lot « correctifs de la relecture 3e-B » ; 20 au lot CP « Jusqu’à 20 » ; 19 au lot 5e-A).
   assert.equal(moteurAvec(Object.assign({}, sansMarque, {VERSION_CARTE: 16})).VERSION, 16);
   const juste = moteurAvec(CORE);
-  assert.equal(juste.VERSION, 34);
+  assert.equal(juste.VERSION, 35);
   const s = stockage();
   assert.equal(juste.versionEnAvance(s, CODE), false);
   assert.equal(juste.sauver(s, juste.creerParcours(), CODE), true);
-  assert.equal(moteurAvec(null).VERSION, 34, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
-  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(moteurAvec(null).VERSION, 35, "sans noyau chargé (Node, une page qui ne s'en sert pas) : rien à comparer");
+  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   // La page lit au serveur avec la version annoncée ; le serveur refuse 16
   // (« version_min » 18 depuis le lot V3) : « Page ancienne : recharge la page. ».
   // (Lot V3 : un noyau resté en cache qui dirait 17, avec la progression de
@@ -291,5 +296,5 @@ test("Codex 4 — scripts mélangés : un noyau de version 16 (sans VERSION_CART
   assert.match(corps("lireParcoursDuServeur"), /version: PARCOURS\.VERSION/);
   assert.match(lire("../_serveur/public/lib/applis.php"), /'version_min' => 29/);
   // Le texte du moteur garde « const VERSION = 21; » (le serveur le lit).
-  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 34;\n/);
+  assert.match(SOURCE_MOTEUR, /\n  const VERSION = 35;\n/);
 });

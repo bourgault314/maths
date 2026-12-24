@@ -57,7 +57,8 @@ test("toutes les étoiles, du CP à la 3e : le 2e calcul n'est jamais le même c
       if (!premier) continue;
       const second = deuxieme(cle, premier, (i * 40503 + 7) >>> 0);
       if (second.texte === premier.texte) fautes.push(`${cle} : le même calcul, ${premier.texte}`);
-      else if (memeReponse(second, premier)) fautes.push(`${cle} : la même réponse, ${premier.texte} puis ${second.texte}`);
+      // (Lot « les mots et le choix de l'opération » : un choix parmi quatre, la même opération dans une autre situation convient.)
+      else if (memeReponse(second, premier) && !(/^O/.test(cle) && premier.choix)) fautes.push(`${cle} : la même réponse, ${premier.texte} puis ${second.texte}`);
       else if (nombres(second) === nombres(premier)) fautes.push(`${cle} : les mêmes nombres, ${premier.texte} puis ${second.texte}`);
     }
   }

@@ -175,10 +175,10 @@ test("le dessin à étapes : chaque droite à plusieurs sauts, sur des milliers 
   // 7 + 5) et « Passer 10 avec 9 et 8 », A1-7 et A1-8.)
   // (Lot CP « Jusqu'à 20 » : 7 + 4 et 7 + 5 passent dans « Passer 10 avec 7 et 6 », A1-9 ;
   // les presque-doubles, A1-7, n'ont plus de dessin à deux sauts.)
-  assert.equal(niveaux.size, 29, [...niveaux].join(" "));
+  assert.equal(niveaux.size, 31, [...niveaux].join(" "));
   assert.ok(!niveaux.has("A1-2") && !niveaux.has("A1-7") && niveaux.has("A1-8") && niveaux.has("A1-9"));
   assert.deepEqual(["A10-5", "A11-4", "A5-5"].filter(cle => !niveaux.has(cle)), []);
-  assert.ok(!niveaux.has("A11-2") && !niveaux.has("A10-1") && !niveaux.has("A10-4"));
+  assert.ok(niveaux.has("A11-2") /* (lot « les étoiles qui manquent » : « 17 − 2 ») */ && !niveaux.has("A10-1") && !niveaux.has("A10-4"));
 });
 
 test("« On te montre » sur la droite à plusieurs sauts (sans outil à manipuler) : à étapes, comme les doubles", () => {

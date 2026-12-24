@@ -63,30 +63,31 @@ test("dix étoiles, leurs noms, leurs paliers ; les lignes de la carte ; la vers
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
-    assert.equal(niveau.palier, PALIERS[i], cle);
+    // (Lot « les étoiles qui manquent » : N2-1 au CM1, M15-1 au CM2 — la même clé, rien de perdu.)
+    assert.equal(niveau.palier, {"N2-1": 4, "M15-1": 5}[cle] || PALIERS[i], cle);
     assert.equal(espaces(CORE.nomCompetence(module.id, niveau.n)), NOMS[i], cle);
     assert.ok(CARTE.ordre.includes(cle), cle);
     assert.ok(P.CODES.includes(module.id), cle);
   });
   const ligne = (e, nom) => CARTE.lignes.find(l => l.etage === e && espaces(l.nom) === nom).cles;
-  assert.deepEqual(ligne(5, "Décimaux : + et −").slice(-1), ["N2-1"]);
-  assert.deepEqual(ligne(6, "Décimaux : + et −").slice(0, 2), ["N1-1", "N2-2"]);
-  assert.deepEqual(ligne(6, "Fractions"), ["F1-3", "F11-2", "F11-3", "F11-4", "M15-1", "F10-1"]);
+  assert.deepEqual(ligne(5, "Décimaux : + et −").slice(-1), ["D7-1"]);
+  assert.deepEqual(ligne(6, "Décimaux : + et −").slice(0, 3), ["N1-1", "N2-4", "N2-2"]);
+  assert.deepEqual(ligne(6, "Fractions"), ["F1-3", "F11-2", "N1-8", "F11-3", "F11-4", "F10-1"]);
   assert.deepEqual(ligne(6, "Proportionnalité et pourcentages"), ["P7-1", "P1-1", "P1-4", "P2-1"]);
   assert.deepEqual(ligne(7, "Relatifs : + et −").slice(0, 3), ["R1-1", "R2-1", "N1-2"]);
   assert.deepEqual(ligne(7, "Fractions et pourcentages"), ["N1-3", "F10-2", "P1-2", "P2-2", "P7-2"]);
   assert.deepEqual(ligne(8, "Fractions : × et ÷").slice(-1), ["N1-4"]);
   // (Quatre étages gagnent des étoiles ; aucune autre n'a bougé d'étage.)
-  assert.deepEqual([5, 6, 7, 8].map(e => etage(e).length), [45, 30, 32, 35]); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
+  assert.deepEqual([5, 6, 7, 8].map(e => etage(e).length), [47, 33, 36, 39]); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) /* (lot « Décimaux : un peu de tout » : 30 en 6e) */
   [5, 6, 7, 8].forEach(e => {
-    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && c !== "P7-4" && c !== "D14-3"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) (lot « Décimaux : un peu de tout » : D14-3 en 6e)
+    assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_HD.includes(c) && c !== "P7-4" && c !== "D14-3"), V23.etages[e], `étage ${e}`); // (lot « la proportionnalité au CM1 et au CM2 » : P7-4 au CM2) (lot « Décimaux : un peu de tout » : D14-3 en 6e)
     assert.deepEqual([...P.ETAGES_23[e]].sort(), [...V23.etages[e]].sort(), `ETAGES_23, étage ${e}`);
   });
-  assert.equal(P.VERSION, 34) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
-  assert.equal(CORE.VERSION_CARTE, 34);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-34");
+  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */;
+  assert.equal(CORE.VERSION_CARTE, 35);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-35");
   assert.equal(P.CLE_STOCKAGE_23, V23.cleStockage, "la case de la version 23 garde sa clé");
-  assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 4, 2, 4, 1]); // lot « la proportionnalité au CM1 et au CM2 » : P7 4
+  assert.deepEqual([P.NIVEAUX.F11, P.NIVEAUX.N1, P.NIVEAUX.N2, P.NIVEAUX.P7, P.NIVEAUX.M15], [4, 8, 4, 4, 2]); // lot « la proportionnalité au CM1 et au CM2 » : P7 4
   assert.equal(P.NIVEAUX_23.F11, 3);
 });
 
@@ -120,7 +121,7 @@ test("la page : les copies du professeur identiques ; le serveur accepte les mod
 });
 
 test("le tour des retours : figé pour les dix étoiles", () => {
-  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), TOURS);
+  assert.deepEqual(ETOILES.map(cle => CORE.tourDeRetour(cle)), TOURS.map((n, i) => (ETOILES[i] === "N1-3" ? 8 : n)));
   ETOILES.forEach(cle => assert.equal(CORE.tourDeRetour(cle), CORE.tourDeRetourCalcule(cle), cle));
 });
 
@@ -143,7 +144,7 @@ Object.entries(V23.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 23);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 34);
+    assert.equal(p.version, 35);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {
@@ -175,7 +176,7 @@ test("comparer : trois cases < = >, un code dans la réponse ; jamais pour un au
     assert.match(lisible, /^[<=>]$/, `${c.texte} : ${lisible}`);
   }));
   // (Aucun calcul des autres étoiles n'a la forme « a □ b ».)
-  CARTE.ordre.filter(cle => !COMPARER.includes(cle)).forEach(cle => {
+  CARTE.ordre.filter(cle => !COMPARER.includes(cle) && !/^N1-[5-8]$/.test(cle)).forEach(cle => {
     const s = CORE.genererTentative(cle, {graine: 7});
     s.forEach(c => assert.equal(CORE.caseDeComparaison(c.texte, 0), false, `${cle} : ${c.texte}`));
   });
@@ -209,7 +210,7 @@ test("2 000 « Je tente » par étoile : chaque sorte deux fois (le milieu une f
         assert.equal(n, (FOIS[cle] || {})[s.n] || 2, `${cle} #${g} : « ${s.nom} » ${n} fois`);
       });
       const axes = new Set(t.flatMap(c => CORE.axesTentative(cle, c)));
-      cible.forEach(a => assert.ok(axes.has(a), `${cle} #${g} : ${a}`));
+      cible.filter(a => cle !== "N1-3" || !a.startsWith("cas ") /* (lot « les étoiles qui manquent » : 12 cas pour 8 calculs) */).forEach(a => assert.ok(axes.has(a), `${cle} #${g} : ${a}`));
       assert.equal(new Set(t.map(c => c.texte)).size, t.length, `${cle} #${g} : deux fois le même calcul`);
       if (COMPARER.includes(cle)) {
         // (Trois réponses possibles : « = » deux fois au plus, chaque signe

@@ -49,9 +49,13 @@ function sorteA(c) {
 }
 const TIRAGES = Object.fromEntries(NIVEAUX.map(cle => [cle, tirage(cle)]));
 
+// (Lot « les étoiles qui manquent », 23/12/2026, validé par Gwenaël : au CP, « 17 − 2 », « 38 − 1 » — on recule d'un ou de deux petits sauts sur la droite.)
+const petitRecul = (cle, c) => cle === "A11-2" && c.donnees.n % 10 !== 0;
+
 test("aucune droite à un seul saut dans les 9 niveaux, ni à l'aide ni à la correction", () => {
   NIVEAUX.forEach(cle => TIRAGES[cle].forEach(c => {
     [CORE.aideDe(c), CORE.imageDe(c)].forEach(image => {
+      if (petitRecul(cle, c)) return assert.ok(image.outil === "droite-sauts" && image.sauts.length === -c.donnees.d && image.sauts.every(x => x.val === -1), `${c.texte} : un ou deux petits sauts en arrière`);
       if (image && image.outil === "droite-sauts") assert.ok(image.sauts.length >= 2, `${cle} : ${c.texte} — un seul saut`);
     });
   }));
@@ -59,7 +63,7 @@ test("aucune droite à un seul saut dans les 9 niveaux, ni à l'aide ni à la co
 
 test("A10, A11 : le tableau d'un seul saut — une case « ? », jamais la réponse, la première ligne", () => {
   const vus = {unites: 0, pile: 0, casser: 0, "deux-sauts": 0};
-  ["A10-1", "A11-1", "A10-2", "A11-2", "A11-3", "A10-3"].filter(cle => TIRAGES[cle]).forEach(cle => TIRAGES[cle].forEach(c => {
+  ["A10-1", "A11-1", "A10-2", "A11-2", "A11-3", "A10-3"].filter(cle => TIRAGES[cle]).forEach(cle => TIRAGES[cle].filter(c => !petitRecul(cle, c)).forEach(c => {
     const {n, d, m} = c.donnees;
     const s = sorteA(c);
     const aide = CORE.aideDe(c);
@@ -180,6 +184,10 @@ test("les sommes et les petites différences en deux barres ; les trous qui pass
       assert.deepEqual(aide.cherche, ["bas", 1], `${c.texte} : ce qui reste est cherché`);
       return;
     }
+    if (c.forme === "retire") { // (lot « les étoiles qui manquent » : « 13 − □ = 7 », en barres — choix de Gwenaël)
+      assert.equal(aide.outil, "deux-barres", c.texte);
+      return;
+    }
     if (c.forme !== "difference") trous += 1;
     assert.equal(aide.outil, "droite-sauts", c.texte);
     assert.equal(aide.sauts.length, 2, `${c.texte} : la droite à 2 sauts`);
@@ -215,10 +223,10 @@ test("les annonces « Nouveau » : pile sur la dizaine, depuis une dizaine enti�
   const a114 = Array.from({length: 12}, (_, g) => CORE.niveauDe("A11-4").niveau.composer(CORE.mulberry32((g + 1) * 7919), 40, [])).flat();
   assert.equal(CORE.nouveauteDe(a114.find(c => c.donnees.n % 10 === 0), "A11-4").texte, "Nouveau\u00a0: on part d’une dizaine entière\u00a0: je casse une dizaine.");
   assert.equal(CORE.nouveauteDe(a114.find(c => c.donnees.n % 10 !== 0), "A11-4"), null);
-  assert.ok(TIRAGES["A11-2"].every(c => c.donnees.n % 10 === 0 && CORE.nouveauteDe(c, "A11-2") === null), "au CP : toujours depuis une dizaine entière, sans annonce");
+  assert.ok(TIRAGES["A11-2"].every(c => (c.donnees.n % 10 === 0 || petitRecul("A11-2", c) && c.donnees.d >= -2) && CORE.nouveauteDe(c, "A11-2") === null), "au CP : toujours depuis une dizaine entière, sans annonce");
   assert.equal(annonce("A11-3", c => c.donnees.n % 100 === 0).texte, "Nouveau\u00a0: on part d’une centaine ronde\u00a0: je casse une dizaine.");
   // Le calcul ordinaire du niveau n'a pas d'annonce.
-  assert.equal(annonce("A11-2", c => c.donnees.n % 10 !== 0), undefined, "au CP, aucun calcul ne part d'ailleurs que d'une dizaine");
+  assert.equal(annonce("A11-2", c => c.donnees.n % 10 !== 0) || undefined, undefined, "au CP, reculer d'un ou de deux : sans annonce");
 });
 
 test("les phrases des leçons : insécables (règle du 13/11), « Seul le chiffre des … change : x + y »", () => {
@@ -265,7 +273,7 @@ test("les fractions : le Je représente de la leçon est une addition (F8-1, F9-
 test("les données ne changent pas : progression en version 11, clés des calculs, copie serveur, cache", async () => {
   const parcours = await lire("../outils/calcul_mental/defi_calcul_mon_parcours.js");
   // (Lot K1 « la carte chez l'élève » : la progression passe en version 12 ; lot K1b : 13.)
-  assert.match(parcours, /VERSION\s*=\s*34\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
+  assert.match(parcours, /VERSION\s*=\s*35\b/ /* (lot « les manques du collège » : 24 ; lot « journal des étoiles » : 25) */, "ce lot n'a pas changé la version (11 alors, 12 depuis le lot K1, 13 depuis le lot K1b, 14 depuis le lot P1, 15 depuis le lot « la 6e complète », 16 depuis le lot « deux appareils », 18 depuis le lot V2)");
   // Les clés des calculs (les boîtes de Mes calculs du jour) : inchangées.
   // (Relevées sur le main ea9ab921 : les séries tirées, 40 graines, sont
   // aussi les mêmes, calcul pour calcul.)
@@ -283,8 +291,8 @@ test("les données ne changent pas : progression en version 11, clés des calcul
   Object.entries(CLES).forEach(([cle, cles]) => assert.deepEqual(CORE.niveauDe(cle).niveau.imposes.map(x => x.cle), cles, cle));
   assert.ok(await lire("../_serveur/public/prof/defi_calcul_core.js") === await lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie pour la page prof, octet pour octet");
   const html = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(html, /defi_calcul_core\.js\?v=20261223-23/);
-  assert.match(html, /defi_calcul_aides\.js\?v=20261223-23/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
+  assert.match(html, /defi_calcul_core\.js\?v=20261223-34/);
+  assert.match(html, /defi_calcul_aides\.js\?v=20261223-34/, "le fichier des dessins (lot C4c : les blocs, le tableau des rangs lu)");
   assert.match(await lire("../_serveur/public/VERSION"), /^lot \S+$/m);
 });
 

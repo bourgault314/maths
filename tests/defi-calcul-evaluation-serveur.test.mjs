@@ -151,7 +151,13 @@ test("évaluation personnalisée, lot 2 : la règle, le moteur et le serveur de 
       await passer(s, "Léa", passage, calculs, fausses);
     }
     assert.notDeepEqual(vus[0], vus[1], "deux entraînements : deux tirages");
-    assert.ok(new Set([...vus[0], ...vus[1]]).size >= 35, "deux entraînements font voir presque toute la liste");
+    // (La graine de chaque passage est tirée au hasard par le serveur : deux tirages de 30 parmi 40
+    // en voient moins de 35 environ une fois sur 140. Ici, seulement ce qui est toujours vrai ;
+    // « presque toute la liste » se mesure sur 400 paires de graines fixes.)
+    assert.ok(new Set([...vus[0], ...vus[1]]).size > 30, "le deuxième entraînement montre des étoiles que le premier n’avait pas");
+    const liste = ETOILES.filter(x => commune.includes(x.cle));
+    const ensemble = Array.from({length: 400}, (_, i) => new Set([2 * i + 1, 2 * i + 2].flatMap(g => EVAL.passageDe(liste, EVAL.hacher(`essai|${g}`), 30).map(x => x.cle))).size);
+    assert.ok(ensemble.filter(n => n >= 35).length >= 380, "deux entraînements font voir presque toute la liste");
     r = await s.eleve("Léa");
     assert.deepEqual(r.json.evaluation.passages.map(p => [p.sorte, p.etat, p.justes, p.total]), [["entrainement", "fini", 26, 30], ["entrainement", "fini", 29, 30]], "ses deux scores sont gardés");
     assert.equal(r.json.evaluation.erreurs.length, 5, "ses cinq erreurs, avec le calcul");
