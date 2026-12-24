@@ -9020,8 +9020,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           o.lignes.push({etoile: parCle.get(cle), sorte: liste.some(q => GAINS_GESTES.includes(q)) ? "gain" : liste.includes("partie") ? "perte" : "rate",
             mots: ORDRE_GESTES_FICHE.filter(n).map(quoi => MOTS_GESTES_FICHE[quoi] + (n(quoi) > 1 ? ` ${n(quoi)} fois` : "")).join(", puis ")});
         });
-        const doubles = tousLesGestes.filter(g => g.jour === jour && doublon(g)).length;
-        if (doubles) enPlus.push(gainsDejaConv(doubles));
+        const duJour = tousLesGestes.filter(g => g.jour === jour);
+        const doubles = duJour.filter(doublon).length;
+        // (Le jour où le journal commence, le matin a pu se passer sans lui :
+        // ce que la séance compte de plus que les gestes n'a pas de nom.
+        // Relecture Codex du 25/12.)
+        if (jour === depuis) o.sansNom = {
+          gains: Math.max(0, s.gagnees - o.premieres.length - duJour.filter(g => GAINS_GESTES.includes(g.quoi)).length),
+          parties: Math.max(0, s.perdues - duJour.filter(g => g.quoi === "partie").length),
+        };
+        const {gains, parties} = o.sansNom || {gains: 0, parties: 0};
+        if (doubles + gains) enPlus.push(gainsDejaConv(doubles + gains));
+        if (parties) enPlus.push(`${pluriel(parties, "étoile partie", "étoiles parties")} au retour`);
         const rang = {perte: 0, rate: 1, gain: 2};
         o.lignes.sort((p, q) => rang[p.sorte] - rang[q.sorte]);
         o.faux = [...new Set(gestes.filter(g => g.jour === jour && g.quoi === "rateRetour").map(g => g.etoile))].filter(cle => !parEtoile.has(cle)).map(cle => parCle.get(cle));

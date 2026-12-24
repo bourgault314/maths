@@ -110,6 +110,19 @@ test("2e relecture Codex : regagnée sans journal, pas de « +0 » ni de « aucu
   assert.match(page, /if \(c\.periode\.debut && \(l\.gagnees \|\| !l\.incertain\)\)/);
 });
 
+test("3e relecture Codex : regagnée le matin du jour où le journal commence", () => {
+  const p = CONV.gagner(CONV.creer(), "C1", "2026-12-14", {parTente: true}).parcours;
+  const cas = (seance, gestes) => R.lireFicheConv(lu(p, {seances: [s("2026-12-23", seance)], journalDepuis: "2026-12-23", gestes}), AUJ);
+  const f = cas({tentes: 2, reussis: 1, gagnees: 1, perdues: 1}, [g("2026-12-23", "Q9f", "tenteRate")]);
+  assert.deepEqual(R.sansNomConv(f, "2026-12-22"), {gains: 1, parties: 1});
+  assert.equal(R.bilanPeriodeCalcul(f, "2026-12-22").gagnees, 0, "sans nom, jamais ajoutée aux étoiles");
+  assert.match(f.jours[0].enPlus.replace(/\u00a0/g, " "), /1 gain sur une étoile déjà gagnée, 1 étoile partie au retour/);
+  // Tout est nommé : rien n'est dit une seconde fois.
+  const nomme = cas({tentes: 1, reussis: 1, gagnees: 1, perdues: 1}, [g("2026-12-23", "C1", "partie"), g("2026-12-23", "C1", "regagnee")]);
+  assert.deepEqual(R.sansNomConv(nomme, "2026-12-22"), {gains: 0, parties: 0});
+  assert.equal(R.bilanPeriodeCalcul(nomme, "2026-12-22").gagnees, 1);
+});
+
 test("relecture Codex : un premier gain sans séance gardée compte ce jour-là", () => {
   const p = CONV.gagner(CONV.creer(), "C1", "2026-12-15", {parTente: true}).parcours;
   const f = R.lireFicheConv(lu(p), AUJ);
