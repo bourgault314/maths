@@ -414,6 +414,25 @@
   .anim.mt-broute{animation-name:mt-broute;transform-origin:4px -4.8px;} .anim.mt-ramasse{animation-name:mt-ramasse;transform-origin:0 -6px;}
   @keyframes mt-broute{0%,62%{transform:rotate(42deg)}66%,82%{transform:rotate(0)}86%,100%{transform:rotate(42deg)}}
   @keyframes mt-ramasse{0%,18%{transform:rotate(0)}22%,30%{transform:rotate(68deg)}34%,38%{transform:rotate(48deg)}42%,52%{transform:rotate(70deg)}57%,100%{transform:rotate(0)}}
+  /* ce qui ne se voit que sur grand écran, et ce qui n'est fait que pour le téléphone (Gwenael, 24/12/2026 : « deux trucs pareils » sur ordinateur) */
+  @media (min-width:641px){ .voute-large{transform:scale(1.3);} }
+  .grand-ecran{display:none;} @media (min-width:641px){ .grand-ecran{display:inline;} .petit-ecran{display:none;} }
+  .anim.mt-lui-va{animation-name:mt-lui-va;animation-timing-function:linear;} .anim.mt-lui-tourne{animation-name:mt-lui-tourne;animation-timing-function:step-end;}
+  @keyframes mt-lui-va{0%{transform:translateX(0)}50%{transform:translateX(-96px)}100%{transform:translateX(0)}}
+  @keyframes mt-lui-tourne{0%{transform:scaleX(-1)}50%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+  .anim.mt-kayak{animation-name:mt-kayak;animation-timing-function:linear;} .anim.mt-voilier{animation-name:mt-voilier;animation-timing-function:linear;}
+  @keyframes mt-kayak{0%{transform:translate(0,0)}50%{transform:translate(1060px,-8px)}100%{transform:translate(2120px,0)}}
+  @keyframes mt-voilier{0%{transform:translate(0,0)}50%{transform:translate(-1060px,9px)}100%{transform:translate(-2120px,0)}}
+  .anim.mt-pagaie{animation-name:mt-pagaie;transform-origin:0 0;} .anim.mt-tresse{animation-name:mt-tresse;transform-origin:2px -9.4px;} .anim.mt-soufflet{animation-name:mt-soufflet;transform-origin:0 0;}
+  @keyframes mt-pagaie{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(52deg)}}
+  @keyframes mt-tresse{0%,40%,100%{transform:rotate(0)}20%{transform:rotate(-22deg)}60%{transform:rotate(-16deg)}}
+  @keyframes mt-soufflet{0%,100%{transform:scaleX(.7)}50%{transform:scaleX(1.25)}}
+  .anim.mt-arrive{animation-name:mt-arrive;} .anim.mt-raquette{animation-name:mt-raquette;transform-origin:0 0;} .anim.mt-balle-x{animation-name:mt-balle-x;animation-timing-function:linear;} .anim.mt-balle-y{animation-name:mt-balle-y;}
+  @keyframes mt-arrive{0%{opacity:0;transform:translateY(-6px)}5%,95%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+  @keyframes mt-raquette{0%,100%{transform:rotate(-30deg)}10%,70%{transform:rotate(14deg)}}
+  @keyframes mt-balle-x{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
+  @keyframes mt-balle-y{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes mt-barque-seule{0.00%{transform:translateX(0px);animation-timing-function:linear}8.33%{transform:translateX(-270px);animation-timing-function:ease-out}10.83%{transform:translateX(-318px)}20.83%{transform:translateX(-318px);animation-timing-function:ease-in}23.33%{transform:translateX(-366px);animation-timing-function:linear}33.33%{transform:translateX(-707px);animation-timing-function:linear}41.67%{transform:translateX(-977px);animation-timing-function:ease-out}44.17%{transform:translateX(-1025px)}54.17%{transform:translateX(-1025px);animation-timing-function:ease-in}56.67%{transform:translateX(-1073px);animation-timing-function:linear}66.67%{transform:translateX(-1414px);animation-timing-function:linear}75.00%{transform:translateX(-1684px);animation-timing-function:ease-out}77.50%{transform:translateX(-1732px)}87.50%{transform:translateX(-1732px);animation-timing-function:ease-in}90.00%{transform:translateX(-1780px);animation-timing-function:linear}100%{transform:translateX(-2121px)}}
   @keyframes mt-dame{0%,28%{transform:translateX(-26px)}58%,64%{transform:translateX(42px)}94%,100%{transform:translateX(-26px)}}
   @keyframes mt-va-dame{0%{opacity:0}28%{opacity:1}58%{opacity:0}64%{opacity:1}94%{opacity:0}100%{opacity:0}}
   @keyframes mt-la-dame{0%{opacity:1}28%{opacity:0}58%{opacity:1}64%{opacity:0}94%{opacity:1}100%{opacity:1}}
