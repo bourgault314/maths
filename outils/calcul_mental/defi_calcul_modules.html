@@ -12515,8 +12515,8 @@
             !passe && saisieFraction() ? {ecrit: state.answer} : {},
             question.rappel ? {rappel: true} : {}, question.deuxieme ? {deuxieme: true} : {},
             Number.isInteger(question.cas) ? {cas: question.cas, role: question.role} : {}));
-          noterQuestionVue(serie, question.calcul);
           compterCalculDeSeance();
+          noterQuestionVue(serie, question.calcul);
           // (L'évaluation personnalisée : la réponse part au serveur.)
           if (serie.genre === "evaluation") noterReponseEvaluation(serie, question, juste, passe, ms);
           if (serie.genre === "jour" && !serie.perimee && question.premier) {

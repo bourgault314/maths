@@ -39530,7 +39530,7 @@
     // pour connaître son cas.)
     const manquants = new Set([...textesRates].filter(t => ![...groupes.values()].some(g => g.calculs.some(c => net(c.texte) === t))));
     const rngRates = mulberry32((graine ^ 0x68e31da4) >>> 0);
-    for (let tour = 0; tour < 20 && manquants.size; tour += 1) {
+    for (let tour = 0; tour < 60 && manquants.size; tour += 1) {
       trouve.niveau.composer(rngRates, 40, []).forEach(calcul => {
         if (!manquants.has(net(calcul.texte))) return;
         manquants.delete(net(calcul.texte));
