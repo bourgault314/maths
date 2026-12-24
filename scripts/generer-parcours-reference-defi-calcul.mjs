@@ -69,7 +69,9 @@ export function ratesComplets({pire = false} = {}) {
   let p = PARCOURS.creerParcours();
   if (pire) {
     const neufs = "9".repeat(PARCOURS.RATES.calcul * PARCOURS.RATES.parNombre);
-    const dernier = PARCOURS.CODES[PARCOURS.CODES.length - 1];
+    // (Lots « mots et opérations », « heures et durées » : les étoiles O et H
+    // gardent leur calcul en quelques nombres, jamais à la plus grande largeur.)
+    const dernier = PARCOURS.CODES.filter(code => !/^[OH]\d/.test(code)).pop();
     for (let i = 0; i < PARCOURS.RATES.garder; i += 1) {
       p = PARCOURS.noterRate(p, {module: dernier, niveau: PARCOURS.NIVEAUX[dernier], texte: neufs, ecrit: "9".repeat(9), attendue: "9".repeat(8) + String(i % 10),
         activite: PARCOURS.ACTIVITES.retour}, {aujourdhui: "2047-05-20", minute: 1439});
@@ -297,7 +299,8 @@ export function majorantParChamp() {
     const fois = valeur => Array.from({length: PARCOURS.NIVEAUX[id]}, () => valeur);
     p.modules[id] = {vu: date, b: fois(S.revision.boites), e: fois(date), a: fois(1), x: fois(xMax), r: fois(S.tente.essais), q: fois(date),
       pe: fois(S.retour.perdues), d: fois(date), s: fois(date), ar: fois(arMax), g: fois(S.compteur), w: fois(PARCOURS.W_MAX), m: fois(PARCOURS.MARQUES.max),
-      c: Object.fromEntries(Array.from({length: S.causes}, (_, i) => [String(99 - i), S.compteur]))};
+      // (D14 et L2 gardent plus de causes que les autres : SEUILS.causesPar.)
+      c: Object.fromEntries(Array.from({length: Math.max(S.causes, S.causesPar[id] || 0)}, (_, i) => [String(99 - i), S.compteur]))};
   });
   p.ceintures = Array.from({length: S.ceintures.nombre}, () => date);
   p.paliers = Array.from({length: S.ceintures.nombre}, () => date);

@@ -305,7 +305,7 @@ const principal = async () => {
     // L'onglet « Séries » : sur quoi, combien, tout de suite ; « Mon parcours » revient.
     await ines.ouvrirPoint();
     const choix = await ines.encadre();
-    assert.match(choix.texte, /^📝 Je fais le point Sur quoi \? ◉ Toutes mes étoiles 60 étoiles gagnées choisi ○ Mes étoiles du CP 21 étoiles · ta ceinture gagnée ○ Mes étoiles du CE1 26 étoiles · ta ceinture gagnée ○ Mes étoiles du CE2 13 étoiles gagnées sur 23 /);
+    assert.match(choix.texte, /^📝 Je fais le point Sur quoi \? ◉ Toutes mes étoiles 60 étoiles gagnées choisi ○ Mes étoiles du CP 21 étoiles · ta ceinture gagnée ○ Mes étoiles du CE1 30 étoiles · ta ceinture gagnée ○ Mes étoiles du CE2 9 étoiles gagnées sur 26 /);
     assert.match(choix.texte, /Combien de calculs \? 10 20 30 Sans aide\. À la fin : ton score et tes erreurs\. Tes étoiles restent à toi\. Je commence · 20 calculs$/);
     assert.equal(await ines.p.evaluate(() => getComputedStyle(document.querySelector("#ecran-carte .ck-lignes") || document.body).display === "none" || !document.querySelector("#ecran-carte .ck-lignes")), true, "pendant « Sur quoi ? Combien ? », la carte s’efface");
     await ines.sansDebord("sur quoi, combien");

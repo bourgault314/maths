@@ -98,9 +98,11 @@ test("taille : un élève qui a tout rempli tient sous les bornes du serveur", a
   const pire = P.mesurer(parcoursComplet({causes: P.SEUILS.causes, entier: true}));
   // (Lot « le prof et le serveur » : Défi calcul a 3 000 clés et 60 000
   // octets ; le lot « deux appareils » passe au-dessus des 2 000 d'avant.)
-  assert.ok(pire.cles < 3000, `${pire.cles} clés`);
+  // (4 000 clés depuis le lot « la première », partie B ; 3 030 avec les
+  // étoiles neuves de la version 35.)
+  assert.ok(pire.cles < 4000, `${pire.cles} clés`);
   // (Lot « journal des étoiles » : 100 000 octets.)
-  assert.ok(pire.octets < 100000, `${pire.octets} octets`);
+  assert.ok(pire.octets < 120000, `${pire.octets} octets`);
   // Le journal plein (60 séances aux plus grands nombres) et les dates de
   // toutes les compétences y sont.
   const complet = parcoursComplet();
@@ -112,8 +114,8 @@ test("taille : un élève qui a tout rempli tient sous les bornes du serveur", a
 
 test("la page élève : le temps actif donné au moteur", async () => {
   const page = await lire("../outils/calcul_mental/defi_calcul_modules.html");
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-23/);
-  assert.match(page, /defi_calcul\.css\?v=20261223-23/, "la feuille a changé au lot 3b « Chaque sorte annoncée »");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261223-34/);
+  assert.match(page, /defi_calcul\.css\?v=20261223-34/, "la feuille a changé au lot 3b « Chaque sorte annoncée »");
   // (Lot K1 : l'accueil ne montre plus la semaine — la ligne des jours est
   // sur Mon espace.)
   assert.ok(!page.includes('id="acc-semaine"'));

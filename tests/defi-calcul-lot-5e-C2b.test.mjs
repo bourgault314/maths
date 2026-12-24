@@ -20,7 +20,7 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const MANQUES = new Set(["N2-1", "N1-1", "N2-2", "P7-1", "F11-4", "M15-1", "N1-2", "N1-3", "P7-2", "N1-4"]);
 // (Lot « la seconde complète » : les sept étoiles neuves de la seconde, au bout, se lisent à part.)
 const NEUVES_2DE = new Set(["X9-3", "E2-5", "L3-3", "G1-1", "G1-2", "G1-3", "G1-4"]);
-const sansManques = ordre => ordre.filter(cle => !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
+const sansManques = ordre => ordre.filter(cle => !CORE.NEUVES_EM.includes(cle) && !CORE.NEUVES_MO.includes(cle) && !MANQUES.has(cle) && !NEUVES_2DE.has(cle));
 const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const P = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 
@@ -63,19 +63,19 @@ test("L2-1, L2-2, L2-3 construites dans les trois premières places réservées 
     assert.equal(niveau.palier, 7, `${cle} : la 5e`);
     assert.equal(niveau.type, "P");
   });
-  assert.equal(CORE.VERSION_CARTE, 34, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
-  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 34;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
-  assert.deepEqual(P.CODES.slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
+  assert.equal(CORE.VERSION_CARTE, 35, /* (lot « les manques du collège ») */ "VERSION_CARTE ne bouge pas");
+  assert.match(lireFichier("outils/calcul_mental/defi_calcul_mon_parcours.js"), /const VERSION = 35;/ /* (lot « les manques du collège ») */, "la version de la progression ne bouge pas");
+  assert.deepEqual(P.CODES.slice(0, 103).slice(-29, -23) /* (lot « la première » : sept codes de plus au bout) */, ["D16", "E1", "L1", "L2", "F15", "M14"], "l’ordre des modules ne bouge pas"); /* (lot « la seconde complète » : G1 au bout) */ // (lot « les manques du collège » : N1, N2, P7, M15 au bout) // (lot CP « Jusqu’à 20 » : sept modules neufs après M14 ; lot « corrections de la 3e » : quatre de plus)
 });
 
 test("au bout de « La lettre et les équations » ; la 5e a vingt-huit étoiles sur vingt-huit, cachée par défaut", () => {
   const lignes = CORE.LIGNES[7];
-  assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", ...CLES]);
+  assert.deepEqual([...lignes[5][1]], ["L1-1", "L1-2", "E1-1", "E4-1", "E4-2", ...CLES]);
   assert.deepEqual(sansManques(CORE.ORDRE).slice(-101, -97) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première », B : huit de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde » : seize de plus au bout) */, ["E1-1", ...CLES]); /* (lot 4e-B2 : onze étoiles et six morceaux de plus au bout) */ // (lot 4e-B1 : huit étoiles et dix morceaux de plus au bout) // (lot 4e-A1 : la 4e après ; lot 4e-A2 : sept de plus) // (lot 3e-A : sept étoiles et un morceau de plus au bout) // (lot 3e-B : treize étoiles de plus au bout) // (lot « ajouts de la 3e » : quatre étoiles et trois morceaux de plus au bout)
   const carte = CORE.carte();
   const etages = palier => P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-04", palier}).etages;
   assert.ok(!etages(6).some(e => e.etage === 7), "réglé sur la 6e : pas de 5e");
-  assert.equal(etages(7).find(e => e.etage === 7).total, 32); // (lot « les manques du collège » : trois de plus)
+  assert.equal(etages(7).find(e => e.etage === 7).total, 36); // (lot « les manques du collège » : trois de plus)
   assert.equal(P.reglagesParDefaut().palier, 11, "lot « le jour validé » : le défaut est la 5e ; lot « ouvrir la 4e » : la 4e"); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
 });
 
@@ -282,7 +282,7 @@ test("les calculs ratés : tous les textes s'écrivent dans l'alphabet fermé, s
 
 test("la page : les écritures à deux cases du calcul littéral sont des cases à toucher ; le cache de la page monté", () => {
   const html = lireFichier("outils/calcul_mental/defi_calcul_modules.html");
-  assert.ok(html.includes("defi_calcul_core.js?v=20261223-23"));
+  assert.ok(html.includes("defi_calcul_core.js?v=20261223-34"));
   const aides = lireFichier("outils/calcul_mental/defi_calcul_aides.js");
   assert.match(aides, /\/𝑥\/u\.test\(propre\) && !\/□\\\/□\/\.test\(propre\)/);
   assert.equal(lireFichier("outils/calcul_mental/defi_calcul_core.js"), lireFichier("_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

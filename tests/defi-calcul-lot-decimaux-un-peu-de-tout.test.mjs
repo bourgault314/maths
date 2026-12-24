@@ -24,8 +24,8 @@ test("D14-3 : en 6e, au bout de « Décimaux : × et ÷ », dans la place réser
   assert.deepEqual([...ligne], ["D11-1", "D14-1", "D12-1", "D16-1", "D14-3"]);
   assert.equal(CORE.ORDRE.indexOf("D14-3"), CORE.ORDRE.indexOf("M11-3") + 1, "au bout de la 6e");
   assert.equal(CORE.moduleDe("D14").enReserve || 0, 0, "plus de place réservée");
-  assert.equal(CORE.VERSION_CARTE, 34);
-  assert.equal(P.VERSION, 34);
+  assert.equal(CORE.VERSION_CARTE, 35);
+  assert.equal(P.VERSION, 35);
 });
 
 test("Je tente : deux +, deux −, deux ×, jamais de ÷ ; chaque calcul vient de son étoile", () => {
@@ -75,11 +75,15 @@ test("la 6e ne recule pas : une ceinture de 6e en cours garde son remplissage", 
     ["b", "d", "e"].forEach(champ => { while (m[champ].length <= k) m[champ].push(champ === "b" ? 0 : null); });
     m.b[k] = 7; m.d[k] = J; m.e[k] = J;
   };
-  carte.ordre.filter(cle => CORE.niveauDe(cle).niveau.palier < 6).forEach(tenir);
+  carte.ordre.filter(cle => CORE.niveauDe(cle).niveau.palier < 6 && !P.ETAGES_30[6].includes(cle)).forEach(tenir); // (« Le nombre d’avant » M15-1 est passée de la 6e au CM2)
   P.ETAGES_30[6].slice(0, 22).forEach(tenir);
   for (let i = 0; i < 5; i += 1) brut.ceintures[i] = J;
   const relu = version => P.etatCeintures(P.normaliserParcours(Object.assign(JSON.parse(JSON.stringify(brut)), {version}), {aujourdhui: J}), carte);
   const v30 = relu(30);
-  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 30, 3], "relue de la version 30 : 3 quarts gardés");
-  assert.equal(relu(31).quarts, 2, "une copie déjà en version 31 compte sur 30 étoiles");
+  assert.deepEqual([v30.prochaine, v30.etoiles, v30.total, v30.quarts], [6, 22, 33, 3], "relue de la version 30 : 3 quarts gardés");
+  // (Version 35 : M15-1 est passée au CM2 ; une copie d'avant qui l'a voyait 23 étoiles sur 30, ses 3 quarts, et les garde.)
+  assert.equal(relu(34).quarts, 2, "une copie de version 34 garde ce qu'elle voyait : 22 sur 30");
+  assert.equal(relu(35).quarts, 2, "une copie déjà en version 35 compte sur les étoiles d'aujourd'hui");
+  tenir("M15-1");
+  assert.equal(relu(34).quarts, 3, "une copie de version 34 garde ce qu'elle voyait : 23 sur 30");
 });

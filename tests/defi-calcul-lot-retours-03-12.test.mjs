@@ -99,9 +99,9 @@ test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la frac
     const parties = [];
     globalThis.document = {
       createTextNode: t => ({nodeType: 3, textContent: t}),
-      createElement: () => ({classList: {add() {}}, setAttribute() {}, append() {}, nodeType: 1})
+      createElement: () => ({classList: {add() {}}, setAttribute() {}, append() {}, nodeType: 1, childNodes: []})
     };
-    AIDES.noeudsCalcul(texte, {caseReponse: partie => { parties.push(partie); return {nodeType: 1}; }});
+    AIDES.noeudsCalcul(texte, {caseReponse: partie => { parties.push(partie); return {nodeType: 1, childNodes: []}; }});
     delete globalThis.document;
     assert.ok(parties.length >= 2 && parties.every(Boolean), `${texte} : chaque case a sa partie (${JSON.stringify(parties)})`);
     assert.equal(new Set(parties).size, parties.length, `${texte} : des parties différentes`);
@@ -113,8 +113,8 @@ test("les cases à toucher : le bord bleu sur toutes, pas seulement dans la frac
 
 test("la page : le cache monté ; les copies du professeur identiques", () => {
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-23`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-23/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-34`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-34/);
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {
     assert.equal(lire(`../outils/calcul_mental/${f}`), lire(`../_serveur/public/prof/${f}`), f);
   }

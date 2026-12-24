@@ -32,6 +32,8 @@
 .fi-n { flex: none; padding-top: .16em; display: inline-flex; align-items: center; justify-content: center; width: 5.4mm; height: 5.4mm; border: .25mm solid #777; border-radius: 50%; color: #444; font-size: 8pt; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .fi-corr-q .fi-n { width: 3.9mm; height: 3.9mm; margin-right: 1.2mm; border-width: .2mm; font-size: 6.2pt; vertical-align: middle; }
 .fi-t { flex: none; line-height: 1.25; }
+/* Un petit problème prend la largeur et passe à la ligne entre deux mots. */
+.fi-t.fi-enonce { width: calc(100% - 8.2mm); white-space: normal; }
 .fi-page .dcp-case { display: inline-block; width: 3.2em; min-width: 16mm; height: 1.6em; min-height: 6.6mm; margin: 0 .15em; border: 1.4px solid #111; border-radius: 5px; background: #fff; vertical-align: middle; }
 .fi-page .fi-large .dcp-case { width: 5em; }
 .fi-page .fi-petites .dcp-case { width: 2.3em; min-width: 11mm; }

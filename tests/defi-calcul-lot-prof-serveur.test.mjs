@@ -31,7 +31,7 @@ test("le plus gros parcours d'aujourd'hui (_serveur/tests/parcours-pire-defi-cal
   assert.equal(fichier, JSON.stringify(envoye), "le fichier est le pire cas du générateur (le régénérer : ci-dessus)");
   // (Lot « deux appareils », version 16 : `w` dans chaque module ; 1 979 clés et 34 479 octets avant.)
   // (Lot V2 « les étoiles coupées », version 17 : dix-huit étoiles, aucune clé de plus ; 36 303 octets avant.)
-  assert.deepEqual(P.mesurer(envoye), {cles: 2917, octets: 89425} /* (lot « les types de J’apprends », version 34 : 2 814 et 83 671 avant) */ /* (lot « Je fais le point » : 2 813 et 83 100 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l’année » : 2 812 et 77 389 avant) */ /* (lot « la proportionnalité au CM1 et au CM2 » : 77 253 avant) */ /* (lot « la première » : 2 623 et 73 997 avant) */); // (lot « la seconde complète » : 2 596 et 73 305 avant) // (lot « journal des étoiles », version 25 : 100 calculs ratés, le journal des étoiles ; 2 595 clés et 49 794 octets avant) // (lot « les manques du collège », version 24 : N1, N2, P7, M15 et F11-4 ; 2 487 clés et 48 249 octets avant) // (lot V3 : `rates` ; lot « le jour validé » : 60 jours de travail, 43 495 avant)
+  assert.deepEqual(P.mesurer(envoye), {cles: 3057, octets: 93307} /* (lot « les types de J’apprends », version 34 : 2 814 et 83 671 avant) */ /* (lot « Je fais le point » : 2 813 et 83 100 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot « le carnet de l’année » : 2 812 et 77 389 avant) */ /* (lot « la proportionnalité au CM1 et au CM2 » : 77 253 avant) */ /* (lot « la première » : 2 623 et 73 997 avant) */); // (lot « la seconde complète » : 2 596 et 73 305 avant) // (lot « journal des étoiles », version 25 : 100 calculs ratés, le journal des étoiles ; 2 595 clés et 49 794 octets avant) // (lot « les manques du collège », version 24 : N1, N2, P7, M15 et F11-4 ; 2 487 clés et 48 249 octets avant) // (lot V3 : `rates` ; lot « le jour validé » : 60 jours de travail, 43 495 avant)
   assert.ok(2055 < 3000 && 42037 < 60000, "sous les plafonds de Défi calcul, avec de la marge pour le collège");
 });
 
@@ -45,7 +45,7 @@ test("le serveur : plus de coupure dans le filtre, des plafonds par appli, un re
   assert.match(progression, /const PROGRESSION_CLES_MAX = 2000;\nconst PROGRESSION_OCTETS_MAX = 40000;/, "les plafonds par défaut ne changent pas");
   const applis = lire("_serveur/public/lib/applis.php");
   const calcul = applis.slice(applis.indexOf("    'defi-calcul' => ["), applis.indexOf("    'automatismes' => ["));
-  assert.match(calcul, /'cles_max' => 4000,\n\s*'octets_max' => 100000,/, "Défi calcul : 4 000 clés (3 000 avant le lot B de la première), 100 000 octets (60 000 avant le lot « journal des étoiles »)");
+  assert.match(calcul, /'cles_max' => 4000,\n\s*'octets_max' => 120000,/, "Défi calcul : 4 000 clés (3 000 avant le lot B de la première), 100 000 octets (60 000 avant le lot « journal des étoiles »)");
   assert.equal((applis.match(/'cles_max' =>/g) || []).length, 1, "seul Défi calcul change de plafond");
   const api = lire("_serveur/public/api/parcours.php");
   assert.doesNotMatch(api, /TAILLE_MAX_PROGRESSION/, "plus de taille unique pour toutes les applis");

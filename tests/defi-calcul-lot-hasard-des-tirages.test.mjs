@@ -94,7 +94,7 @@ test("X8-2 : la puissance négative d'une fraction quelconque tombe aussi, « (1
 test("la page charge le moteur neuf, le serveur a la même copie", async () => {
   const fs = await import("node:fs");
   const page = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-23/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-34/);
   const a = fs.readFileSync(new URL("../outils/calcul_mental/defi_calcul_core.js", import.meta.url));
   const b = fs.readFileSync(new URL("../_serveur/public/prof/defi_calcul_core.js", import.meta.url));
   assert.ok(a.equals(b));
