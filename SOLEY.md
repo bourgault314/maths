@@ -1105,6 +1105,10 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   rien poser. Pas de mode « main », pas de sélection multiple (écartés avec lui). La gomme reste.
 - Pendant un glissement, seul `#eldessin` est refait : retirer la case d'où part le doigt
   couperait le geste sur téléphone.
+- L'objet déplacé saute de case en case, sans copie volante, qui le montrait en double et cachait
+  le plateau (24/12/2026, Gwenael). Il garde sa taille, au doigt comme à
+  la souris, et un cadre entoure la case visée : vert, ou rouge si elle est prise. Tiré de la palette, il vole jusqu'au plateau,
+  puis entre dans la case visée (`essayer`). Batterie : E32.
 - Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
   vit le temps de la page et s'arrête à « Modifier » un autre niveau.
 - Outils en trois volets (Décor, Pièces, Plateau) ; debout, le plateau et la barre restent collés en

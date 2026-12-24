@@ -384,11 +384,12 @@ function leverObjet(){
     if (!vu) fermerFiche();
     g.objet = objetEn(g.depuis[0], g.depuis[1]);
   }
-  const f = document.createElement('div');
-  f.className = 'fantome elfantome';
-  f.innerHTML = g.neuf ? icone(g.neuf) : iconeObjet(g.objet);
-  document.body.appendChild(f);
-  g.fantome = f;
+  if (g.neuf){
+    g.fantome = document.createElement('div');
+    g.fantome.className = 'fantome elfantome';
+    g.fantome.innerHTML = icone(g.neuf);
+    document.body.appendChild(g.fantome);
+  }
   document.body.classList.add('entirage');
 }
 function suivreGlisse(ev){
@@ -398,19 +399,31 @@ function suivreGlisse(ev){
     if (Math.hypot(ev.clientX - g.x0, ev.clientY - g.y0) < SEUIL) return;
     leverObjet();
   }
-  g.fantome.style.left = ev.clientX + 'px';
-  g.fantome.style.top = ev.clientY + 'px';
+  if (g.fantome){ g.fantome.style.left = ev.clientX + 'px'; g.fantome.style.top = ev.clientY + 'px'; }
   const c = caseSousDoigt(ev.clientX, ev.clientY), cle = String(c);
   if (cle === g.cle) return;
   g.cle = cle;
-  if (g.objet) mettre(g.objet, g.depuis[0], g.depuis[1]);
+  if (g.neuf) retirerEssai(g); else mettre(g.objet, g.depuis[0], g.depuis[1]);
   const libre = c && (!objetEn(c[0], c[1]) || (g.depuis && c[0] === g.depuis[0] && c[1] === g.depuis[1]));
   g.cible = libre ? c : null;
   g.refus = c && !libre ? c : null;
-  if (g.objet && g.cible) mettre(g.objet, c[0], c[1]);
-  /* à la souris, l'objet se voit déjà dans sa case : le fantôme ne ferait que le doubler */
-  g.fantome.hidden = Boolean(g.objet && g.cible && ev.pointerType === 'mouse');
+  /* un seul objet, à sa taille, dans la case visée : une copie volante le montrait en double et
+     cachait le plateau (24/12/2026, remarque de Gwenael) ; le cadre suffit à dire où il va */
+  if (g.neuf && g.cible) essayer(g, c); else if (g.cible) mettre(g.objet, c[0], c[1]);
+  if (g.fantome) g.fantome.hidden = Boolean(g.essai);
   redessiner();
+}
+/* L'objet tiré de la palette entre pour de vrai dans la case visée, le temps du geste. */
+function essayer(g, c){
+  const l = D[TAB[g.neuf]];
+  if (l.length >= PLEIN[g.neuf][0]) return;
+  g.essai = objetTenu(c[0], c[1]);
+  l.push(g.essai);
+}
+function retirerEssai(g){
+  const l = D[TAB[g.neuf]], i = l.indexOf(g.essai);
+  if (i >= 0) l.splice(i, 1);
+  g.essai = null;
 }
 function finGlisse(ev, abandon){
   const g = glisse;
@@ -418,7 +431,7 @@ function finGlisse(ev, abandon){
   glisse = null;
   if (!g.actif) return;                     /* simple toucher : le clic fait son travail */
   apresGlisse = !abandon;
-  g.fantome.remove();
+  if (g.neuf){ g.fantome.remove(); retirerEssai(g); }
   document.body.classList.remove('entirage');
   const c = abandon ? null : g.cible;
   if (g.neuf){ if (c) poser(c[0], c[1]); else dessinerTout(); return; }
@@ -565,16 +578,6 @@ function icone(t){
   if (t === 'fixe') return ico(pieceStatic(piece) + fixedFrame());
   if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, disp: dispTenu(), sens: sensPasse }));
   return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
-}
-/* un objet déjà posé, en petit (le fantôme d'un glissement) */
-function iconeObjet(o){
-  const e = D[TAB[o.type]][o.i], ici = { x: 0, y: 0 };
-  if (o.type === 'sun') return ico(sunSVG(Object.assign({}, e, ici)));
-  if (o.type === 'target') return ico(targetSVG(Object.assign({}, e, ici), null, '', 0, D.w));
-  if (o.type === 'fixe') return ico(pieceStatic(e[0]) + fixedFrame());
-  if (o.type === 'gate') return ico(gateSVG(Object.assign({}, e, ici)));
-  if (o.type === 'rock') return ico(obstacleSVG(D.w)(0, 0, o.i));
-  return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, e[2]));
 }
 /* une rangée de boutons : [valeur écrite dans data-…, contenu, choisi ?] */
 function choix(cle, l, classe){
