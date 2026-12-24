@@ -185,14 +185,16 @@ test("les cas de J'apprends couvrent toutes les variations du « Je tente » (95
     const N = 20;
     for (let g = 1; g <= N; g += 1) {
       const cas = CORE.casDApprendre(cle, {graine: G(g), exclure: lecon.textes || []});
-      assert.ok(cas.length >= 2 && cas.length <= P.SEUILS.apprends.casMax, `${cle} : ${cas.length} cas`);
+      // (24/12/2026 : « Sommes jusqu'à 7 », « jusqu'à 9 », la somme et le trou, un type à la fois.)
+      const parType = ["A1-4", "A1-5"].includes(cle) ? [cas.filter(c => c.axes.includes("sorte 0")), cas.filter(c => c.axes.includes("sorte 1"))] : [cas];
+      parType.forEach(liste => assert.ok(liste.length >= 2 && liste.length <= P.SEUILS.apprends.casMax, `${cle} : ${liste.length} cas`));
       assert.ok(cas.every(c => c.calculs.length >= 3));
       const vus = new Set(cas.flatMap(c => c.axes));
       let manque;
-      if (cas[0].axes[0].startsWith("fait ")) {
+      if (/^(?:fait|somme) /.test(cas[0].axes[0])) {
         // (Par cœur : le fait de « On te montre » est vu dans la leçon.)
         [lecon.calculs && lecon.calculs.montre].filter(Boolean).forEach(c => vus.add(`fait ${CORE.faitDeTentative(cle, c)[0]}`));
-        manque = (cible.faits || []).filter(fait => !vus.has(`fait ${fait}`));
+        manque = (cible.faits || []).filter(fait => (fait === "petite somme" ? ![...vus].some(v => v.startsWith("somme qui fait ")) : !vus.has(`fait ${fait}`)));
       } else {
         if (lecon.calculs && lecon.calculs.montre) CORE.axesTentative(cle, lecon.calculs.montre).forEach(axe => vus.add(axe));
         manque = cible.axes.filter(axe => !vus.has(axe));
