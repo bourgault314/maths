@@ -278,6 +278,23 @@ def principal():
             propre = page.evaluate("() => scrollY === 0 && !document.querySelector('.fantome') && !document.body.classList.contains('entirage') && document.getElementById('elfiche').hidden")
             section(f"E20 {nom} : un corail glisse ; case prise ou dehors, il rentre chez lui ; la page ne défile pas",
                     un == [[4, 2], [1, 1]] and deux == un and propre, f"{un} {deux} {propre}")
+            # pendant le geste : jamais de copie volante, un cadre plus grand que le doigt, une seule fois l'objet
+            lire32 = """() => { const f = document.querySelector('.elfantome'), c = document.querySelector('#elplateau .elcible');
+                return { vole: Boolean(f && !f.hidden), cadre: c ? Math.round(c.getBoundingClientRect().width) : 0,
+                    tenu: document.querySelectorAll('.eltenu').length, k: ATELIER_ELEVE.niveau().rocks.length }; }"""
+            vus = []
+            for tire, but in ((False, (5, 5)), (False, (1, 1)), (True, (6, 5))):
+                fin = geste(page, doigt, [centre("#elpalette [data-outil='rock']") if tire else c20(4, 2), c20(*but)])
+                page.wait_for_timeout(80)                                      # le dernier mouvement est traité
+                vus.append(page.evaluate(lire32))
+                fin()
+                page.evaluate("n => ATELIER_ELEVE.charger(n)", {**niv20, "rocks": [[4, 2], [1, 1]]})
+            section(f"E32 {nom} : l'objet déplacé est dans la case visée, jamais aussi en l'air ; au doigt, son cadre déborde",
+                    not any(v["vole"] for v in vus) and [v["k"] for v in vus] == [2, 2, 3]
+                    and [v["tenu"] for v in vus] == ([1, 0, 1] if tactile else [0, 0, 0])
+                    and all((v["cadre"] >= 80) == tactile for v in vus), str(vus))
+            page.evaluate("n => ATELIER_ELEVE.charger(n)", {**niv20, "rocks": [[5, 3], [1, 1]]})
+            geste(page, doigt, [c20(5, 3), c20(4, 2)])()
             geste(page, doigt, [centre("#elpalette [data-outil='rock']"), c20(6, 5)])()
             tire = page.evaluate(lire20)["k"]
             page.click("#elannuler"); page.click("#elannuler")
