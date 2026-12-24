@@ -581,9 +581,12 @@ test("lot K2, correctif — une série ouverte quand le professeur remet l'élè
   assert.equal(state.serie.perimee, undefined, "même époque : la série continue");
   f(state, parcours)({epoque: 5});
   assert.equal(state.serie.perimee, true, "époque plus haute : la série est périmée");
+  // (Relecture de Codex du 23/12 : la série juste finie aussi — la première
+  // sauvegarde de son résultat peut apprendre la remise à zéro.)
   const autre = {running: false, serie: {}};
   f(autre, parcours)({epoque: 9});
-  assert.equal(autre.serie.perimee, undefined, "pas de série en cours : rien");
+  assert.equal(autre.serie.perimee, true, "série finie, pas encore quittée : périmée aussi");
+  assert.doesNotThrow(() => f({running: false, serie: null}, parcours)({epoque: 9}), "pas de série : rien");
   // À la fin, la série périmée se referme comme quand on la quitte ; les retours ne se notent plus.
   assert.match(modules, /function finish\(\) \{\s*if \(!state\.running\) return;\s*const serie = state\.serie;\s*if \(serie && serie\.perimee\) \{ quitterSerie\(\); return; \}/);
   assert.match(modules, /if \(serie\.genre === "jour" && !serie\.perimee\) \{\s*const mouvement = question\.autre\s*\? noterAutre\(/);

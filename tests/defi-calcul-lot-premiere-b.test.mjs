@@ -75,8 +75,8 @@ test("« La première » : quatre lignes, dix-sept étoiles ; « Dérivation » 
   Object.entries(RESERVES).forEach(([id, places]) => {
     assert.equal(P.NIVEAUX[id], places, `${id} : ${places} places`);
   });
-  assert.equal(P.VERSION, 33);
-  assert.equal(CORE.VERSION_CARTE, 33);
+  assert.equal(P.VERSION, 34);
+  assert.equal(CORE.VERSION_CARTE, 34);
   // (Fable P21 : « Dériver avec l'exponentielle » attend « Produit et quotient ».)
   assert.equal(CORE.carte().dabord["V2-2"], "V1-5");
 });
@@ -93,8 +93,8 @@ test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, «
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; le serveur : plus de place pour les clés", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-13`)));
-  assert.match(page, /defi_calcul\.css\?v=20261223-13/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-20`)));
+  assert.match(page, /defi_calcul\.css\?v=20261223-20/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
   const applis = lire("_serveur/public/lib/applis.php");

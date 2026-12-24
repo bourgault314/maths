@@ -226,7 +226,7 @@
     "G1-3": {phrase: "AB² = (écart des 𝑥)² + (écart des 𝑦)², comme Pythagore.", lignes: ["A(1 ; 2), B(4 ; 6) : AB² = 3² + 4² = 25", "AB = √25 = 5"]},
     "G1-4": {phrase: "Le coefficient directeur (la pente) : ce que 𝑦 monte quand 𝑥 avance de 1.", lignes: ["A(1 ; 2), B(3 ; 12) : m = (12 − 2)/(3 − 1) = 5", petit("Puis p : 2 = 5 × 1 + p, donc p = −3."), "(AB) : 𝑦 = 5𝑥 − 3"]},
     "E2-1": {phrase: "Je garde les 𝑥 du côté où il y en a le plus.", lignes: [petit("Quand la division ne tombe pas juste, la fraction est la réponse :"), "3𝑥 = 4 : 𝑥 = 4/3", "2𝑥 = −3 : 𝑥 = −3/2"]},
-    "E2-2": {phrase: "La lettre en bas : je retourne la division en multiplication.", lignes: []},
+    "E2-2": {phrase: "La lettre au dénominateur : je retourne la division en multiplication.", lignes: []},
     "E2-3": {phrase: "Je divise par un négatif : le sens se retourne.", lignes: []},
     "E2-4": {phrase: "Je remplace ce que je connais, puis c’est une équation.", lignes: []},
     "E2-5": {phrase: "𝑥² = a : 𝑥 = −√a ou 𝑥 = √a, puis je sors le carré.", lignes: ["𝑥² = 12 : 𝑥 = −2√3 ou 𝑥 = 2√3", petit("𝑥² − 5 = 3 : d’abord 𝑥² = 8.")]},

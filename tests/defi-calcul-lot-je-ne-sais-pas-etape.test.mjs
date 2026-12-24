@@ -24,5 +24,5 @@ test("la page : « Je ne sais pas » au milieu des étapes donne l'étape seule"
   const j = PAGE.indexOf("const valeur = passe ? null : CORE.lireReponseDe(question.calcul, state.answer);");
   assert.ok(i > 0 && j > i, "l'étape donnée passe avant la correction");
   // « Montre-moi » des cas (pas « Avec le dessin ») ne change pas.
-  assert.match(PAGE, /if \(passe && !state\.waitingForContinue && enCas && enCas\.role !== "dessin" && !estTemps\(state\.serie\)\) \{ montreMoi\(state\.serie\); return; \}/);
+  assert.match(PAGE, /if \(passe && !state\.waitingForContinue && enCas && enCas\.role !== "dessin" && !estTemps\(state\.serie\)\) \{ if \(state\.serie\.points\) toucherOnglet\(aideProche\(state\.serie, enCas\.calcul\)\); else montreMoi\(state\.serie\); return; \}/);
 });

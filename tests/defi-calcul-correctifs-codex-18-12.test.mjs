@@ -69,7 +69,7 @@ test("1. V1-4 : J'écris met le nombre négatif entre parenthèses avant de l'é
   }
 });
 
-test("1. V2-1 : la mauvaise règle dit la règle du calcul — (e^(…))² : je multiplie ; ÷ : la parenthèse du bas change de signe", () => {
+test("1. V2-1 : la mauvaise règle dit la règle du calcul — (e^(…))² : je multiplie ; ÷ : la parenthèse du dénominateur change de signe", () => {
   const cs = tous("V2-1");
   const attendu = c => {
     const op = c.forme === "rg-puiss" ? "puiss" : c.px.op;

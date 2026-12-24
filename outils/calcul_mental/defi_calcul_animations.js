@@ -1,0 +1,262 @@
+/* Défi calcul — « On te montre » qui bouge (23/12/2026).
+ *
+ * Gwenaël : le dessin se construit devant l'élève, au lieu d'arriver fini.
+ * Une seule mécanique pour toutes les étoiles :
+ *
+ *   etapesDe(image)  les étapes d'un dessin : [{image, phrase, vus}], ou null
+ *                    (le dessin reste alors fixe, comme avant). La dernière
+ *                    étape est le dessin fini. `vus` : combien de cases du
+ *                    calcul, en haut, sont déjà écrites.
+ *   monter(...)      montre une étape, avance, revient, rejoue.
+ *
+ * Les dessins viennent tous de defi_calcul_aides.js : ici, rien ne se
+ * dessine. Une pièce nommée (`data-piece`) glisse de sa place d'avant à sa
+ * nouvelle place ; une pièce neuve part de la pièce `data-de`, ou apparaît ;
+ * une pièce qui change de couleur se retourne sur place.
+ */
+(function (racine) {
+  "use strict";
+  const X = "𝑥";
+  const enX = n => (Math.abs(n) === 1 ? `${n < 0 ? "−" : ""}${X}` : `${n < 0 ? "−" : ""}${Math.abs(n)}${X}`);
+  const ecrit = n => `${n < 0 ? "−" : ""}${Math.abs(n)}`;
+  const suite = n => `${n < 0 ? "−" : "+"} ${Math.abs(n)}`;
+  const par = n => (n < 0 ? `(${ecrit(n)})` : ecrit(n));
+  const avec = (image, plus) => Object.freeze(Object.assign({}, image, {sansLigne: true}, plus));
+
+  // Réduire : les termes dans l'ordre, puis les 𝑥 ensemble et les nombres
+  // ensemble, puis les paires qui font 0.
+  function reduire(image) {
+    const compte = (x, neg) => image.termes.filter(t => t.x === x && t.neg === neg).reduce((n, t) => n + t.nombre, 0);
+    const xs = compte(true, false) - compte(true, true);
+    const uns = compte(false, false) - compte(false, true);
+    const pairesX = Math.min(compte(true, false), compte(true, true));
+    const paires1 = Math.min(compte(false, false), compte(false, true));
+    const nombres = image.termes.some(t => !t.x);
+    const resultat = `${xs ? enX(xs) : ""}${nombres && uns ? (xs ? ` ${suite(uns)}` : ecrit(uns)) : ""}` || "0";
+    const combien = nombres ? 2 : 1;
+    const zero = pairesX && paires1 ? `${X} et −${X} font 0. 1 et −1 font 0.` : pairesX ? `Une tuile ${X} et une tuile −${X} font 0.` : "Une tuile 1 et une tuile −1 font 0.";
+    const etapes = [{image: avec(image, {enOrdre: true}), phrase: "Je pose les tuiles, dans l’ordre du calcul.", vus: 0}];
+    const ensemble = nombres ? `Je mets les ${X} ensemble, et les nombres ensemble.` : `Je mets les ${X} ensemble.`;
+    if (!pairesX && !paires1) return etapes.concat({image: avec(image), phrase: `${ensemble} Il y a ${resultat}.`, vus: combien});
+    return etapes.concat(
+      {image: avec(image, {sansPaires: true}), phrase: ensemble, vus: 0},
+      {image: avec(image), phrase: `${zero} Il reste ${resultat}.`, vus: combien});
+  }
+
+  // Développer : les rangées se remplissent, les 𝑥 puis les nombres. Avec
+  // un « − » devant : les rangées d'abord, puis toutes les tuiles se
+  // retournent.
+  function developper(image) {
+    const {a, b, xNeg} = image;
+    const k = Math.abs(image.k);
+    const sa = xNeg ? -a : a;
+    // (`xNeg`, 5(4 − 3𝑥) : les nombres d'abord, comme dans le calcul.)
+    const dedans = xNeg ? `${ecrit(b)} − ${enX(a)}` : `${enX(sa)} ${suite(b)}`;
+    const rangees = k > 1 ? `${k} rangées de ${dedans}` : `1 rangée de ${dedans}`;
+    const vide = {masque: true, donne: false, plein: false};
+    if (image.k < 0) {
+      const droit = Object.assign({}, vide, {k});
+      return [
+        {image: avec(image, Object.assign({}, droit, {trouves: []})), phrase: `D’abord sans le − : ${rangees}.`, vus: 0},
+        {image: avec(image, Object.assign({}, droit, {trouves: ["c0", "c1"]})), phrase: `Je remplis : ${enX(k * sa)} ${suite(k * b)}.`, vus: 0},
+        {image: avec(image), phrase: `Le − change tous les signes : ${enX(-k * sa)} ${suite(-k * b)}.`, vus: 2}
+      ];
+    }
+    const lettres = `avec les ${X} : ${k} × ${xNeg ? `(${enX(sa)})` : enX(sa)} = ${enX(k * sa)}.`;
+    const nombres = `avec les nombres : ${k} × ${par(b)} = ${ecrit(k * b)}.`;
+    return [
+      {image: avec(image, Object.assign({}, vide, {trouves: []})), phrase: `${rangees}.`, vus: 0},
+      {image: avec(image, Object.assign({}, vide, {trouves: ["c0"]})), phrase: `Je remplis ${xNeg ? nombres : lettres}`, vus: 1},
+      {image: avec(image), phrase: `Puis ${xNeg ? lettres : nombres}`, vus: 2}
+    ];
+  }
+
+  // Factoriser : les tuiles en vrac, rangées en k rangées pareilles, puis
+  // une rangée se lit en haut.
+  function factoriser(image) {
+    const {a, b, k} = image;
+    return [
+      {image: avec(image, {vrac: true}), phrase: `J’ai ${k * a} tuiles ${X} et ${k * Math.abs(b)} tuiles ${b < 0 ? "−1" : "1"}.`, vus: 0},
+      {image: avec(image, {masque: true, donne: false, trouves: []}), phrase: `Je les range en ${k} rangées pareilles.`, vus: 0},
+      {image: avec(image), phrase: `Dans chaque rangée : ${enX(a)} ${suite(b)}.`, vus: 2}
+    ];
+  }
+
+  // Les jetons + et − (les phrases : contrôlées sur 6 400 calculs, dans les
+  // tests).
+  const signe = n => (n < 0 ? "−" : "+");
+  const jetons = n => `${Math.abs(n)} ${Math.abs(n) > 1 ? "jetons" : "jeton"} ${signe(n)}`;
+  const desPaires = n => (n > 1 ? `${n} paires` : "1 paire");
+  const reste = n => (n ? `Il reste ${jetons(n)}.` : "Il ne reste rien.");
+  const pose = (image, film) => Object.freeze(Object.assign({}, image, {film}));
+  function ajouterJetons(image) {
+    const {a, b} = image;
+    const debut = [{image: pose(image, "depart"), phrase: `J’ai ${jetons(a)}.`, vus: 0}];
+    if (a * b > 0) return debut.concat({image: pose(image, ""), phrase: `J’ajoute ${jetons(b)}. Que des ${signe(a)} : je les compte tous ensemble.`, vus: 1});
+    return debut.concat(
+      {image: pose(image, "ajoute"), phrase: `J’ajoute ${jetons(b)}.`, vus: 0},
+      {image: pose(image, "paires"), phrase: `Un + et un − font 0. ${desPaires(Math.min(Math.abs(a), Math.abs(b)))} : ça fait 0.`, vus: 0},
+      {image: pose(image, ""), phrase: reste(a + b), vus: 1});
+  }
+  function retirerJetons(image) {
+    const {depart, retire, paires} = image;
+    const n = Math.abs(retire);
+    const dispo = n - paires;
+    const suffit = !paires ? "J’en ai assez." : dispo ? `J’en ai seulement ${dispo} : il en manque ${paires}.` : "Je n’en ai pas !";
+    return [
+      {image: pose(image, "depart"), phrase: `J’ai ${jetons(depart)}.`, vus: 0},
+      {image: pose(image, "demande"), phrase: `Je veux retirer ${jetons(retire)}. ${suffit}`, vus: 0},
+      ...(paires ? [{image: pose(image, "paires"), phrase: `J’ajoute ${desPaires(paires)}. Une paire vaut 0 : rien ne change.`, vus: 0}] : []),
+      {image: pose(image, "retire"), phrase: `${paires ? "Maintenant, je peux retirer" : "Je retire"} ${n > 1 ? `les ${jetons(retire)}` : `le jeton ${signe(retire)}`}.`, vus: 0},
+      {image: pose(image, ""), phrase: `${reste(depart - retire)} Donc − (${signe(retire)}${n}), c’est ${signe(-retire)} ${n}.`, vus: 1}
+    ];
+  }
+  // Un produit de deux facteurs, un quotient : les signes d'abord.
+  function lesSignes(image) {
+    const quotient = Boolean(image.quotient);
+    if (image.paquets || (quotient ? false : image.facteurs.length !== 2 || image.facteurs.includes(null))) return null;
+    const nombres = quotient ? [image.produit, image.facteurs.find(v => v !== null)] : image.facteurs;
+    const n = nombres.filter(v => v < 0).length;
+    if (!n) return null;
+    const mot = quotient ? "nombre" : "facteur";
+    const etat = signes => Object.freeze(Object.assign({}, image, {masque: true, signes}));
+    return [
+      {image: etat(0), phrase: "Je regarde d’abord les signes.", vus: 0},
+      {image: etat(1), phrase: `${n} ${n > 1 ? `${mot}s négatifs` : `${mot} négatif`}, c’est ${n % 2 ? "impair" : "pair"} : le ${quotient ? "quotient" : "produit"} est ${n % 2 ? "négatif" : "positif"}.`, vus: 0},
+      {image, phrase: `Je calcule sans les signes : ${image.distance} = ${String(image.grandeur).replace(".", ",")}.${n % 2 ? " Je mets le − devant." : ""}`, vus: 1}
+    ];
+  }
+
+  function etapesDe(image) {
+    if (image && !image.masque && image.outil === "jetons-relatifs") return image.soustraire ? retirerJetons(image) : ajouterJetons(image);
+    if (image && !image.masque && image.outil === "facteurs-relatifs") return lesSignes(image);
+    if (!image || image.outil !== "litteral") return null;
+    if (image.sorte === "tuiles" && image.deuxRangs) return reduire(image);
+    if (image.sorte === "rectangle") return image.mode === "developper" ? developper(image) : image.k > 1 ? factoriser(image) : null;
+    return null;
+  }
+
+  // ------------------------------------------------------------ jouer
+  const DUREE = 650;
+  const DECALAGE = 700;
+  const SVG = "http://www.w3.org/2000/svg";
+
+  // `lieu` : l'élément du dessin ; `phrases` : celui des phrases ; `dessiner`
+  // (image → texte SVG) ; `ecrire(element, texte)` ; `surEtape({rang, fini,
+  // vus})` : la page y accorde ses boutons et le calcul du haut.
+  function monter({lieu, phrases, etapes, dessiner, ecrire, surEtape}) {
+    const doc = lieu.ownerDocument;
+    const calme = racine.matchMedia && racine.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lire = texte => { const boite = doc.createElement("div"); boite.innerHTML = texte; return boite.querySelector("svg"); };
+    const vues = etapes.map(etape => lire(dessiner(etape.image)));
+    // Une seule taille pour toutes les étapes : rien ne saute.
+    const cote = (svg, i) => svg.viewBox.baseVal[i] || Number(svg.getAttribute("viewBox").split(/\s+/)[i === "width" ? 2 : 3]);
+    const W = Math.max(...vues.map(v => cote(v, "width")));
+    const H = Math.max(...vues.map(v => cote(v, "height")));
+    const scene = vues[vues.length - 1].cloneNode(false);
+    scene.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const poser = v => {
+      const g = doc.createElementNS(SVG, "g");
+      g.setAttribute("transform", `translate(${(W - cote(v, "width")) / 2} ${(H - cote(v, "height")) / 2})`);
+      [...v.childNodes].forEach(n => g.append(n.cloneNode(true)));
+      return g;
+    };
+    lieu.replaceChildren(scene);
+    const lignes = etapes.map(etape => {
+      const p = doc.createElement("p");
+      p.className = "jap-phrase";
+      // Une phrase par ligne ; un calcul ne se coupe pas.
+      etape.phrase.match(/[^.!]+[.!]/g).forEach(phrase => {
+        const span = doc.createElement("span");
+        ecrire(span, phrase.trim().replace(/ (?=[+−×=])/g, "\u00a0").replace(/([+−×=]) (?=[\d(−𝑥])/gu, "$1\u00a0"));
+        p.append(span, " ");
+      });
+      return p;
+    });
+    phrases.replaceChildren(...lignes);
+
+    let rang = -1;
+    let mouvements = [];
+    const arreter = () => { mouvements.forEach(m => m.cancel()); mouvements = []; scene.querySelectorAll("[data-ancien]").forEach(e => e.remove()); };
+    const animer = (e, images, options) => { mouvements.push(e.animate(images, Object.assign({duration: DUREE, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards"}, options))); };
+    const places = g => new Map([...g.querySelectorAll("[data-piece]")].map(e => {
+      const m = g.transform.baseVal.consolidate().matrix;
+      const r = e.querySelector("rect, circle");
+      const v = n => Number(r.getAttribute(r.localName === "circle" ? `c${n}` : n));
+      return [e.dataset.piece, {e, x: v("x") + m.e, y: v("y") + m.f, dit: e.textContent + r.getAttribute("fill")}];
+    }));
+    const forme = e => e.outerHTML;
+
+    function aller(vers, {bouge = true} = {}) {
+      arreter();
+      const ancien = scene.querySelector("g");
+      const neuf = poser(vues[vers]);
+      const avant = ancien ? places(ancien) : new Map();
+      rang = vers;
+      scene.setAttribute("aria-label", vues[vers].getAttribute("aria-label") || "");
+      lignes.forEach((p, i) => { p.classList.toggle("est-la", i === vers); p.setAttribute("aria-hidden", String(i !== vers)); });
+      // (`attente` : le temps du geste — la réponse s'écrit après.)
+      const dire = attente => surEtape({rang, fini: rang === etapes.length - 1, vus: etapes[rang].vus, attente});
+      if (!ancien || !bouge || calme || !scene.animate) { scene.replaceChildren(neuf); dire(0); return; }
+      const apres = places(neuf);
+      scene.replaceChildren(neuf);
+      // Les pièces neuves partent l'une après l'autre, de gauche à droite et
+      // de haut en bas ; en tout, jamais plus de DECALAGE.
+      const venues = [...apres].filter(([nom]) => !avant.has(nom)).map(([, p]) => p).sort((p, q) => p.y - q.y || p.x - q.x);
+      const pas = Math.min(90, DECALAGE / Math.max(1, venues.length));
+      let fin = 0;
+      apres.forEach((p, nom) => {
+        const de = avant.get(nom);
+        const source = de || avant.get(p.e.dataset.de);
+        const delai = de ? 0 : venues.indexOf(p) * pas;
+        fin = Math.max(fin, delai);
+        if (de && de.dit !== p.dit) {
+          // Elle se retourne : l'ancienne face se ferme, la nouvelle s'ouvre.
+          const face = de.e.cloneNode(true);
+          face.removeAttribute("data-piece");
+          face.classList.add("dc-face");
+          p.e.classList.add("dc-face");
+          const place = doc.createElementNS(SVG, "g");
+          place.setAttribute("data-ancien", "");
+          place.setAttribute("transform", ancien.getAttribute("transform"));
+          place.append(face);
+          scene.append(place);
+          animer(face, [{transform: "scaleY(1)"}, {transform: "scaleY(0)"}], {duration: DUREE / 2, easing: "ease-in", fill: "both"});
+          animer(p.e, [{transform: "scaleY(0)"}, {transform: "scaleY(1)"}], {duration: DUREE / 2, delay: DUREE / 2, easing: "ease-out"});
+        } else if (source) {
+          if (source.x === p.x && source.y === p.y) return;
+          const depart = {transform: `translate(${source.x - p.x}px, ${source.y - p.y}px)`};
+          if (!de) depart.opacity = 0.2;
+          animer(p.e, [depart, {transform: "translate(0px, 0px)", opacity: 1}], {delay: delai});
+        } else animer(p.e, [{opacity: 0}, {opacity: 1}], {delay: delai, duration: DUREE / 2});
+      });
+      // Le reste du dessin (cadres, « = 0 », cases vides) : ce qui est neuf
+      // apparaît quand les pièces sont arrivées, ce qui part s'efface.
+      const autres = g => [...g.children].filter(e => !e.matches("[data-piece]"));
+      const deja = new Set(autres(ancien).map(forme));
+      const restent = new Set(autres(neuf).map(forme));
+      autres(neuf).filter(e => !deja.has(forme(e))).forEach(e => animer(e, [{opacity: 0}, {opacity: 1}], {delay: fin + DUREE * 0.8, duration: 300}));
+      const partis = doc.createElementNS(SVG, "g");
+      partis.setAttribute("data-ancien", "");
+      partis.setAttribute("transform", ancien.getAttribute("transform"));
+      autres(ancien).filter(e => !restent.has(forme(e))).forEach(e => partis.append(e.cloneNode(true)));
+      if (partis.childNodes.length) { scene.prepend(partis); animer(partis, [{opacity: 1}, {opacity: 1, offset: 0.7}, {opacity: 0}], {duration: fin + DUREE, easing: "linear", fill: "both"}); }
+      // (Le mouvement fini, ce qui servait à le faire s'en va.)
+      mouvements.forEach(m => { const reste = m.effect.target.closest("[data-ancien]"); if (reste) m.onfinish = () => reste.remove(); });
+      dire(fin + DUREE);
+    }
+    aller(0, {bouge: false});
+    return Object.freeze({
+      suivant: () => { if (rang < etapes.length - 1) aller(rang + 1); },
+      revenir: () => { if (rang > 0) aller(rang - 1, {bouge: false}); },
+      revoir: () => aller(0, {bouge: false}),
+      rang: () => rang,
+      nombre: etapes.length,
+      arreter
+    });
+  }
+
+  const API = Object.freeze({etapesDe, monter});
+  if (typeof module === "object" && module.exports) module.exports = API;
+  else racine.MATHSGO_DEFI_CALCUL_ANIMATIONS = API;
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -42,7 +42,10 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
   NIVEAUX.forEach(({niveau, cle}) => {
     const ecris = niveau.apprends.ecris;
     assert.equal(ecris.dessins.length, ecris.etapes.length + 1, `${cle} : un dessin avant la première étape, puis un par étape`);
-    const svgs = ecris.dessins.map(AIDES.dessinerImage);
+    // (La flèche d'un vecteur, dessinée au-dessus de sa lettre : deux tspan
+    // sans couleur dans le morceau, ils ne comptent pas.)
+    const sansFleches = svg => svg.replace(/<tspan dx="[^"]*" dy="[^"]*" font-size="[^"]*">→<\/tspan>/g, "").replace(/<tspan dx="[^"]*" dy="[^"]*">([^<]*)<\/tspan>/g, "$1");
+    const svgs = ecris.dessins.map(image => sansFleches(AIDES.dessinerImage(image)));
     const taille = viewBox(svgs[0]);
     svgs.forEach((svg, k) => assert.equal(viewBox(svg), taille, `${cle} : le dessin ${k} a la taille du premier (rien ne bouge)`));
     assert.equal(viewBox(AIDES.dessinerImage(ecris.solution.image)), taille, `${cle} : la réponse donnée au 2e essai faux est le même dessin`);
@@ -60,7 +63,7 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
     assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
-    const solution = AIDES.dessinerImage(ecris.solution.image);
+    const solution = sansFleches(AIDES.dessinerImage(ecris.solution.image));
     // (Lot « petits textes » : une phrase d'en-tête trop longue se coupe en
     // plusieurs lignes vertes, déjà là au premier dessin — pas une réponse.)
     const enTeteCoupee = (premier, fin) => {
@@ -297,12 +300,12 @@ test("la droite du boulier, modules lot 2 : le petit saut d'un détour (A6 : −
   }
 });
 
-test("J'apprends : le boulier de « Je manipule » a sa droite, celui de l'entraînement non", async () => {
+test("J'apprends : le boulier de « Je manipule » a sa droite, celui de l'entraînement seulement dans l'onglet Perles", async () => {
   const {readFile} = await import("node:fs/promises");
   const page = await readFile(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
   const manipule = page.slice(page.indexOf("if (nom === \"manipule\") {"), page.indexOf("} else if (nom === \"represente\") {"));
-  assert.match(manipule, /droite: !glisse/, "Je manipule : le boulier reporte ses gestes sur une droite");
-  assert.equal((page.match(/droite: !glisse/g) || []).length, 1, "seulement dans Je manipule");
+  assert.match(manipule, /droite: avecDroite\(apprends\.manipule\)/, "Je manipule : le boulier reporte ses gestes sur une droite");
+  assert.match(page, /droite: Boolean\(serie\.points\) && avecDroite\(manipulation\)/, "ailleurs, seulement dans l'onglet Perles");
   // J'écris montre son dessin, et le remplit à chaque étape juste.
   // (Correctif « programmes 2 » : la consigne peut changer à chaque ligne faite.)
   assert.match(page, /montrerImage\(dessinEcris\(0\), consigneEcris\(0\)\)/);

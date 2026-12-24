@@ -519,7 +519,16 @@
   // remplace (« Page ancienne » ; le serveur, déposé avant la page, garde
   // « version_min » 29), et sa case de l'appareil garde sa clé
   // (CLE_STOCKAGE_32).
-  const VERSION = 33;
+  // Lot « les types de J'apprends » (23/12/2026, demande de Gwenaël : savoir,
+  // type par type, ce qui est réussi et ce qui est à revoir) : version 34.
+  // Une liste de plus par module, `m` : les marques des types de chaque
+  // étoile (voir « Les marques des types »). Une progression de version 33
+  // se relit SANS RIEN PERDRE : elle n'a pas de marque. Une page de version
+  // 33 restée ouverte jetterait les marques : dès qu'une copie de version 34
+  // existe, elle ne la lit ni ne la remplace (« Page ancienne » ; le
+  // serveur, déposé avant la page, garde « version_min » 29), et sa case de
+  // l'appareil garde sa clé (CLE_STOCKAGE_33).
+  const VERSION = 34;
   // Les versions d'avant qui se relisent (les autres repartent de zéro) : la
   // 12 est reprise (reprendreVersion12), la 13, la 14 et la 15 se relisent
   // telles quelles.
@@ -549,7 +558,7 @@
   // une version 26 relira les journaux de la 25.)
   const VERSION_GESTES = 25;
   // Les versions relues telles quelles (12 passe d'abord par sa reprise).
-  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
+  const RELUES = new Set([13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
   // Correctif 5e-A (relecture de Codex du 02/12, point bloquant) : la case
   // de l'appareil change de clé à la version 19. Une page de version 18
   // restée ouverte écrit sa case sous l'ancienne clé, celle-ci sous la neuve :
@@ -589,7 +598,10 @@
   // version 31 garde sa clé, CLE_STOCKAGE_31.)
   // (Lot « les mots du programme » : la version 33 change de clé ; celle de
   // la version 32 garde sa clé, CLE_STOCKAGE_32.)
-  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-33";
+  // (Lot « les types de J'apprends », version 34 : la même chose ; celle de
+  // la version 33 garde sa clé, CLE_STOCKAGE_33.)
+  const CLE_STOCKAGE = "mathsgo-defi-calcul-progression-34";
+  const CLE_STOCKAGE_33 = "mathsgo-defi-calcul-progression-33";
   const CLE_STOCKAGE_32 = "mathsgo-defi-calcul-progression-32";
   const CLE_STOCKAGE_31 = "mathsgo-defi-calcul-progression-31";
   const CLE_STOCKAGE_30 = "mathsgo-defi-calcul-progression-30";
@@ -606,7 +618,7 @@
   const CLE_STOCKAGE_19 = "mathsgo-defi-calcul-progression";
   const CLE_STOCKAGE_18 = "mathsgo-defi-calcul-parcours";
   // Les anciennes cases, de la plus récente à la plus ancienne.
-  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
+  const CLES_ANCIENNES = Object.freeze([CLE_STOCKAGE_33, CLE_STOCKAGE_32, CLE_STOCKAGE_31, CLE_STOCKAGE_30, CLE_STOCKAGE_29, CLE_STOCKAGE_28, CLE_STOCKAGE_27, CLE_STOCKAGE_26, CLE_STOCKAGE_25, CLE_STOCKAGE_24, CLE_STOCKAGE_23, CLE_STOCKAGE_22, CLE_STOCKAGE_21, CLE_STOCKAGE_20, CLE_STOCKAGE_19, CLE_STOCKAGE_18]);
   const PRENOM_MAX = 20;
   // Le code de suivi et l'identité vivent dans l'ONGLET, sous les mêmes clés
   // que Défi tables : c'est le même élève, entré par le même espace.
@@ -1617,7 +1629,52 @@
   function moduleVide(id, niveaux = NIVEAUX[id]) {
     const k = niveaux;
     return {vu: null, b: listeDe(k), e: listeDe(k, null), a: listeDe(k), x: listeDe(k), r: listeDe(k), q: listeDe(k, null),
-      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), c: {}};
+      pe: listeDe(k), d: listeDe(k, null), s: listeDe(k, null), ar: listeDe(k), g: listeDe(k), w: listeDe(k), m: listeDe(k), c: {}};
+  }
+
+  // Les marques des types (version 34) : une étoile a de 1 à 4 types de
+  // calculs (defi_calcul_types.js, numérotés à partir de 1). La règle entière
+  // (écrite après deux relectures de Codex, 23/12/2026) :
+  //
+  //  1. CE QUI EST GARDÉ, dans un seul nombre par étoile : quatre compteurs
+  //     de 0 à 999, un par type, qui ne font que monter, et au-dessus le
+  //     nombre de fois où l'étoile a été perdue. 2 004 001 se lit : perdue
+  //     jamais ; type 1 à 1, type 2 à 4, type 3 à 2.
+  //  2. CE QUE DIT UN COMPTEUR : 0, jamais fait ; sinon son reste par 3 —
+  //     1 : ✓ par « Je tente » ; 2 : ✓ par « J'apprends » ; 0 : à revoir.
+  //  3. QUI LE CHANGE : un type fini dans « J'apprends » (✓ appris, ou à
+  //     revoir), un « Je tente » compté ou arrêté (✓, ou à revoir). Le
+  //     compteur monte au prochain nombre qui dit la nouvelle marque ; la
+  //     même marque ne le bouge pas, et « Je tente » ne retire pas « appris ».
+  //     Rien d'autre ne bouge : ni la boîte, ni la date de retour.
+  //  4. CE QUI ANNULE TOUT : l'étoile perdue (les quatre à 0, le nombre de
+  //     pertes monte) et la remise à zéro (l'époque du parcours).
+  //  5. DEUX COPIES : la plus grande des deux, type par type, chacun à part.
+  //     Une copie qui a vu moins de pertes n'a plus de marques à donner.
+  //     (Faits en même temps depuis la même copie : « à revoir » l'emporte
+  //     sur ✓, et ✓ appris sur ✓ par « Je tente ».)
+  //  6. UNE PAGE D'AVANT (version 33) ne connaît pas les marques, mais compte
+  //     les pertes dans `pe` (3 au plus) : le nombre de pertes d'ici n'est
+  //     jamais au-dessous, et une perte notée là-bas les annule aussi.
+  const MARQUES = Object.freeze({types: 4, base: 1000, pertes: 999, max: 10 ** 15 - 1, ok: "ok", revoir: "revoir", appris: "appris"});
+  const RESTES = Object.freeze({ok: 1, appris: 2, revoir: 0});
+  const UNE_PERTE = MARQUES.base ** MARQUES.types;
+  const pertesDe = nombre => Math.floor(nombre / UNE_PERTE);
+  const compteursDe = nombre => Array.from({length: MARQUES.types}, (_, t) => Math.floor(nombre / MARQUES.base ** t) % MARQUES.base);
+  const nombreDe = (pertes, compteurs) => compteurs.reduce((somme, c, t) => somme + c * MARQUES.base ** t, Math.min(MARQUES.pertes, pertes) * UNE_PERTE);
+  const lireMarque = compteur => (!compteur ? null : compteur % 3 ? MARQUES.ok : MARQUES.revoir);
+  const estAppris = compteur => compteur % 3 === RESTES.appris;
+  function compteurMarque(compteur, marque) {
+    if (lireMarque(compteur) === marque || (marque === MARQUES.appris && estAppris(compteur))) return compteur;
+    const suivant = compteur + ((RESTES[marque] - compteur % 3 + 3) % 3 || 3);
+    // (Au bout, après des centaines de changements : la marque reste juste.)
+    return suivant < MARQUES.base ? suivant : suivant - 3;
+  }
+  // Les marques d'une étoile : quatre places (type 1 à 4), "ok", "revoir" ou
+  // null (jamais fait).
+  function marquesDe(parcours, id, niveau) {
+    const ligne = parcours && parcours.modules && parcours.modules[id];
+    return compteursDe((ligne && ligne.m && ligne.m[niveau - 1]) || 0).map(lireMarque);
   }
 
   // Lot F4 : lire et écrire `ar` (29 au plus). Correctif du 30/11 (relecture
@@ -1735,6 +1792,7 @@
     ligne.ar = normaliserListe(brut.ar, k, ARRETS_MAX * 3 + REPRISE.seul);
     ligne.g = normaliserListe(brut.g, k, SEUILS.compteur);
     ligne.w = normaliserListe(brut.w, k, W_MAX);
+    ligne.m = normaliserListe(brut.m, k, MARQUES.max).map((nombre, i) => (pertesDe(nombre) < ligne.pe[i] ? nombreDe(ligne.pe[i], []) : nombre));
     ligne.d = normaliserDates(brut.d, k);
     ligne.s = normaliserDates(brut.s, k);
     const echeances = Array.isArray(brut.e) ? brut.e : [];
@@ -1748,7 +1806,7 @@
       // gagnait à compteur égal, et l'étoile partait).
       if (entier(boites[i], 0, SEUILS.revision.boites, -1) < 0) {
         ligne.x[i] = 0; ligne.ar[i] = 0; ligne.r[i] = 0; ligne.g[i] = 0;
-        ligne.w[i] = 0;
+        ligne.w[i] = 0; ligne.m[i] = nombreDe(ligne.pe[i], []);
       }
       if (ligne.b[i]) {
         // Gagnée : une échéance (abîmée ou absente : le jour de la
@@ -3754,6 +3812,8 @@
     ligne.r[index] = 0;
     ligne.q[index] = null;
     ligne.pe[index] = Math.min(SEUILS.retour.perdues, ligne.pe[index] + 1);
+    // Ses types sont à refaire : les marques d'avant ne valent plus.
+    ligne.m[index] = nombreDe(pertesDe(ligne.m[index]) + 1, []);
     poserW(ligne, index, aujourdhui, RANG.perdue);
     marquer(id, ligne, index);
   }
@@ -3783,6 +3843,31 @@
   //    effet sur les boîtes — s'entraîner ne fait perdre aucune étoile.
   //    (« entraine » et « rattrape », les anciens noms, sont lus « encore ».)
   // Une erreur ne fait JAMAIS rien perdre ici.
+  // Les types réussis ou à revoir d'une étoile (`marques` : {1: "ok", 3:
+  // "revoir"} ; "appris" : le ✓ d'un type fini dans J'apprends), à la fin d'un
+  // type de J'apprends ou d'un « Je tente ». Rien
+  // d'autre ne bouge : ni la boîte, ni les essais, ni le journal.
+  function appliquerMarques(parcours, {module: id, niveau, marques} = {}, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const n = Object.prototype.hasOwnProperty.call(NIVEAUX, id) ? entier(niveau, 1, NIVEAUX[id], 0) : 0;
+    if (!n || !marques || typeof marques !== "object") return refus(copie, "inconnue");
+    const avant = (copie.modules[id] && copie.modules[id].m[n - 1]) || 0;
+    const apres = nombreDe(pertesDe(avant), compteursDe(avant).map((c, t) => (Object.prototype.hasOwnProperty.call(RESTES, marques[t + 1]) ? compteurMarque(c, marques[t + 1]) : c)));
+    if (apres === avant) return {parcours: copie, change: false};
+    // (Le compteur `g` ne bouge pas : il est la carte du paquet de retours ;
+    // un cran de plus faisait revenir l'étoile gagnée dès le lendemain —
+    // relecture de Codex du 23/12.)
+    const ligne = ligneAChanger(copie, id, aujourdhui);
+    ligne.m[n - 1] = apres;
+    return {parcours: copie, change: true};
+  }
+
+  function suivreTypes(reponses, types, reprise) {
+    const faits = types === "faits";
+    const arrete = types === "arret";
+    return {justes: reponses.filter(r => r.juste).length, total: reponses.length, reussi: faits, vu: faits, arrete, bloque: arrete, reprise};
+  }
+
   function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
@@ -3805,9 +3890,15 @@
     // fois, avec elles. (Lot correctif du 29/11 : `toutesFormesVues` n'est
     // plus lu.)
     const depart = apprends ? repriseDe(ligne, n - 1) : 0;
-    const suivi = suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
+    // (J'apprends par types, 23/12/2026 : la page dit où en est l'étoile —
+    // `types` : "faits" (tous finis ici, la leçon est faite), "revus" (tous
+    // réussis, certains à « Je tente » : le raté est repris, la leçon n'est
+    // pas dite faite), "arret" (un type arrêté, à revoir) ou "encore".)
+    const suivi = apprends && serie.types ? suivreTypes(reponses, serie.types, depart)
+      : suivreEntrainement(reponses, {genre: apprends ? "apprends" : "rattrape", depart,
       manip: serie.manip !== false, tempsFini: serie.tempsFini === true, cas: serie.cas, toursAvant: serie.toursAvant});
     const verdict = {justes: suivi.justes, total: suivi.total, reussi: suivi.reussi, vu: Boolean(suivi.vu)};
+    if (apprends && serie.types === "revus") reprendreRate(id, ligne, n - 1);
     ajouterCauses(ligne, serie.causes, id);
     // (Lot « le jour validé » : une série remise sans un seul calcul fait —
     // J'apprends ouvert puis refermé — ne fait pas un jour de travail.)
@@ -3827,15 +3918,7 @@
         // passe aux cas (`seul`) : J'apprends rouvert va droit aux cas
         // (« Je m'entraîne encore ») ; le compte des arrêts ne change pas.
         // Le format ne change pas (version 19).
-        const avant = ligne.ar[n - 1];
-        poserArret(ligne, n - 1, arretsDe(ligne, n - 1), REPRISE.seul);
-        ligne.ar[n - 1] = Math.max(avant, ligne.ar[n - 1]);
-        ligne.a[n - 1] = 1;
-        // Le « Je tente » raté d'avant est repris par la leçon : « Continuer »
-        // propose maintenant « Je tente » (plus J'apprends, plus « Plus facile »).
-        ligne.r[n - 1] = 0;
-        ligne.q[n - 1] = null;
-        marquer(id, ligne, n - 1);
+        poserLeconFaite(id, ligne, n - 1);
         evenements.push({type: "vu", module: id, niveau: n});
       } else if (suivi.arrete && repriseDe(ligne, n - 1) === REPRISE.seul) {
         // Lot « parcours d'une étoile » (relecture de Codex, 1a) : un élève
@@ -3884,6 +3967,44 @@
     const ligne = ligneAChanger(copie, module, aujourdhui);
     ligne.a[index] = 1;
     return copie;
+  }
+
+  // Les `types` premiers types de l'étoile viennent-ils tous de J'apprends ?
+  function typesAppris(parcours, {module, niveau, types} = {}) {
+    const index = Object.prototype.hasOwnProperty.call(NIVEAUX, module) ? entier(niveau, 1, NIVEAUX[module], 0) - 1 : -1;
+    const combien = entier(types, 1, MARQUES.types, 0);
+    const ligne = index >= 0 && parcours ? ligneDe(parcours, module) : null;
+    return Boolean(ligne && combien) && compteursDe(ligne.m[index]).slice(0, combien).every(estAppris);
+  }
+
+  // Tous les types (`types` : combien) finis dans J'apprends, chacun sur un
+  // appareil : aucun des deux n'a pu dire « la leçon est faite ». La page le
+  // dit ici quand elle les voit réunis (relectures de Codex du 23/12). Un ✓
+  // gagné par « Je tente » ne compte pas. Rien si la leçon n'a jamais été
+  // ouverte, si l'étoile est gagnée ou si c'est déjà noté.
+  function noterLeconFaite(parcours, {module, niveau, types} = {}, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    const index = Object.prototype.hasOwnProperty.call(NIVEAUX, module) ? entier(niveau, 1, NIVEAUX[module], 0) - 1 : -1;
+    const avant = index >= 0 ? ligneDe(copie, module) : null;
+    const combien = entier(types, 1, MARQUES.types, 0);
+    if (!avant || !combien || avant.b[index] || !avant.a[index] || repriseDe(avant, index) === REPRISE.seul
+      || !typesAppris(copie, {module, niveau, types})) return {parcours: copie, change: false};
+    poserLeconFaite(module, ligneAChanger(copie, module, aujourdhui), index);
+    return {parcours: copie, change: true};
+  }
+  function poserLeconFaite(id, ligne, index) {
+    const avant = ligne.ar[index];
+    poserArret(ligne, index, arretsDe(ligne, index), REPRISE.seul);
+    ligne.ar[index] = Math.max(avant, ligne.ar[index]);
+    ligne.a[index] = 1;
+    reprendreRate(id, ligne, index);
+  }
+  // Le « Je tente » raté d'avant est repris par la leçon : « Continuer »
+  // propose maintenant « Je tente » (plus J'apprends, plus « Plus facile »).
+  function reprendreRate(id, ligne, index) {
+    ligne.r[index] = 0;
+    ligne.q[index] = null;
+    marquer(id, ligne, index);
   }
 
   // ------------------------------------------------------------------ « Je tente »
@@ -5332,6 +5453,15 @@
     return undefined;
   }
 
+  // Les marques des types (règle 5) : la copie qui a vu le plus de pertes ; à
+  // pertes égales, le plus grand compteur, type par type.
+  function fusionnerMarques(a, b, i) {
+    const [pa, pb] = [pertesDe(a.m[i]), pertesDe(b.m[i])];
+    if (pa !== pb) return (pa > pb ? a : b).m[i];
+    const autres = compteursDe(b.m[i]);
+    return nombreDe(pa, compteursDe(a.m[i]).map((c, t) => Math.max(c, autres[t])));
+  }
+
   function fusionnerModule(id, a, b) {
     if (!a) return cloner(b);
     if (!b) return cloner(a);
@@ -5342,6 +5472,7 @@
       fusionnerEtoile(ligne, a, b, i);
       ligne.g[i] = Math.max(a.g[i], b.g[i]);
       ligne.w[i] = Math.max(a.w[i], b.w[i]);
+      ligne.m[i] = fusionnerMarques(a, b, i);
       ligne.a[i] = Math.max(a.a[i], b.a[i]);
       ligne.pe[i] = Math.max(a.pe[i], b.pe[i]);
       ligne.d[i] = dateLaPlusAncienne(a.d[i], b.d[i]);
@@ -6407,6 +6538,8 @@
         tentes: ligne.r.slice(),
         tenteLe: ligne.r.map((r, index) => (r && !ligne.b[index] ? ligne.q[index] : null)),
         arrets: ligne.ar.map((_, index) => arretsDe(ligne, index)),
+        // `types` : les marques de ses types ("ok", "revoir", null).
+        types: ligne.m.map(nombre => compteursDe(nombre).map(lireMarque)),
         rate: ligne.x.map(x => (x & X_RATE ? 1 : 0)),
         retours: ligne.b.map((_, index) => (retourReussi(ligne, index) ? 1 : 0)),
         grille: ligne.b.map((_, index) => etatGrille(ligne, index)),
@@ -6676,6 +6809,7 @@
     CLE_STOCKAGE_30,
     CLE_STOCKAGE_31,
     CLE_STOCKAGE_32,
+    CLE_STOCKAGE_33,
     // Lot V2 : les places neuves de la version 17.
     NEUVES_16,
     COUPE_K1B,
@@ -6702,6 +6836,11 @@
     SEUILS,
     PLAN,
     REPRISE,
+    MARQUES,
+    marquesDe,
+    appliquerMarques,
+    noterLeconFaite,
+    typesAppris,
     JOURNAL,
     creerParcours,
     normaliserParcours,
