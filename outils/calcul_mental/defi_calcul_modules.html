@@ -7196,10 +7196,11 @@
         let choix = null;
         for (const controle of [true, false]) {
           const sortes = [340, 400, 460, 520].map(largeur => ({controle, largeur}));
+          if (!controle && image.blocs.some(b => b.fleches)) sortes.push(...[340, 460].map(largeur => ({controle, largeur, deux: true})));
           if (AIDES.aCote(image)) sortes.unshift(...[170, 200, 240, 300].map(largeur => ({controle, largeur, cote: true})));
           for (const sorte of sortes) {
             const taille = essayer(sorte);
-            const mieux = !choix || (choix.sorte.controle !== controle ? -.1 : choix.sorte.cote && !sorte.cote ? 1.5 : .1);
+            const mieux = !choix || (choix.sorte.controle !== controle ? -.1 : sorte.deux || (choix.sorte.cote && !sorte.cote) ? 1.5 : .1);
             if (mieux === true || taille > choix.taille + mieux) choix = {taille, sorte};
           }
           if (choix.taille >= TROP_PETIT) break;

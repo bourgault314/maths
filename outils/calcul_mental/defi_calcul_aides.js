@@ -8896,6 +8896,7 @@
     "vert-fort": {taille: 26, encre: T3D.vert, haut: 42},
     "vert-moyen": {taille: 22, encre: T3D.vert, haut: 36},
     formule: {taille: 34, encre: T3D.bleu, haut: 52},
+    "gris-moyen": {taille: 19, encre: T3D.gris, haut: 32},
     "controle-moyen": {taille: 19, encre: T3D.gris, haut: 32},
     orange: {taille: 19, encre: T3D.orange, haut: 32},
     phrase: {taille: 18, encre: T3D.encre, haut: 30},
@@ -9495,7 +9496,7 @@
     const [x2, y2] = r.a;
     // (Lot « aides concrètes » : `serre`, un petit quadrillage aux noms plus
     // gros, lisible au téléphone ; `ky`, une hauteur d'unité réduite.)
-    const u = r.serre ? Math.max(15, Math.min(30, Math.floor(190 / (y2 - y1) / (r.ky || 1)))) : o.une ? Math.max(11, Math.min(28, Math.floor((o.une.cote ? 210 : 130) / (y2 - y1)), Math.floor((o.une.cote ? 170 : 250) / (x2 - x1)))) : Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
+    const u = r.serre ? Math.max(15, Math.min(30, Math.floor(190 / (y2 - y1) / (r.ky || 1)))) : o.une ? Math.max(10, Math.min(28, Math.floor((o.une.cote ? 180 : 130) / (y2 - y1)), Math.floor((o.une.cote ? 170 : 250) / (x2 - x1)))) : Math.max(18, Math.min(34, Math.floor(330 / Math.max(x2 - x1, y2 - y1))));
     const uy = u * (r.ky || 1);
     const W = (x2 - x1) * u;
     const H = (y2 - y1) * uy;
@@ -10356,7 +10357,8 @@
   //  - une étape montrée seule doit se comprendre seule : ETAPE_DITE.
   // `ici` : le cache cherché ; `controle` faux : sans les lignes « 🔎 » ;
   // `largeur` : celle des phrases (moins de lignes, un dessin moins haut) ;
-  // `cote` : le dessin à gauche, ce qui est écrit à droite.
+  // `cote` : le dessin à gauche, ce qui est écrit à droite ; `deux` : des
+  // flèches, seulement la ligne cherchée et celle d'avant.
   function cachesDe(v, liste = new Set()) {
     if (v && typeof v === "object") {
       if (Number.isInteger(v.cache)) liste.add(v.cache);
@@ -10379,7 +10381,7 @@
     return court ? Object.assign({}, b, {ligne: [{t: court[1]}]}) : b;
   };
   const cachesDePile = o => [...cachesDe(o.blocs)].sort((x, y) => x - y);
-  function uneEtape(o, ici, {controle = true, largeur = T3P_LARGEUR_PHRASE, cote = false} = {}) {
+  function uneEtape(o, ici, {controle = true, largeur = T3P_LARGEUR_PHRASE, cote = false, deux = false} = {}) {
     const une = {largeur, cote, ici};
     if (!o || o.outil !== "t3-pile" || !o.masque || o.fini) return o;
     const caches = cachesDePile(o);
@@ -10411,10 +10413,14 @@
       if (b.ton === "controle" && ((!controle && (groupe.blocs.includes(k) || !ETAPE_DITE.reste.test(texteDeLigne(b)))) || (groupes.length > 1 && ETAPE_DITE.jamais.test(texteDeLigne(b))))) return;
       if (flecheA >= 0) {
         if (k < flecheA) { if (ici === caches[0]) blocs.push(b); return; }
-        if (k > flecheA) { if (ici >= flechesFin(b, o.blocs[flecheA].fleches, caches)) blocs.push(b); return; }
+        // (La droite qui prouve la règle : dans « On te montre » et la
+        // correction ; ici, la règle seule.)
+        if (k > flecheA) { if (!b.droite && ici >= flechesFin(b, o.blocs[flecheA].fleches, caches)) blocs.push(b); return; }
         const f = b.fleches;
-        const fin = f.lignes.findIndex(l => Math.max(-1, ...cachesDe(l)) >= ici);
-        blocs.push(fin < 0 ? b : Object.assign({}, b, {fleches: Object.assign({}, f, {lignes: f.lignes.slice(0, fin + 1), ops: (f.ops || []).slice(0, fin)})}));
+        const trouvee = f.lignes.findIndex(l => Math.max(-1, ...cachesDe(l)) >= ici);
+        const fin = trouvee < 0 ? f.lignes.length - 1 : trouvee;
+        const de = deux ? Math.max(0, fin - 1) : 0;
+        blocs.push(Object.assign({}, b, {fleches: Object.assign({}, f, {lignes: f.lignes.slice(de, fin + 1), ops: (f.ops || []).slice(de, fin)})}));
         return;
       }
       if (!b.ligne && !b.image) { blocs.push(b); return; }
@@ -10430,7 +10436,9 @@
     // l'accompagne : la phrase du début reste.)
     const montre = blocs.length && (o.calculEnBas ? t3pSansCalcul(Object.assign({}, o, {blocs})).blocs : blocs).some(b => !b.vide);
     const debut = montre || !groupes[0].blocs ? [] : o.blocs.filter((b, k) => groupes[0].blocs.includes(k) && !blocs.includes(b) && !cachesDe(b).size && b.ton !== "controle");
-    return Object.assign({}, o, {une, blocs: [...debut, ...blocs]});
+    // (Les petites lignes, à la taille des autres.)
+    const lisible = b => (b.ligne && !b.frac && (b.ton === "gris" || b.ton === "controle") ? Object.assign({}, b, {ton: `${b.ton}-moyen`}) : b);
+    return Object.assign({}, o, {une, blocs: [...debut, ...blocs].map(lisible)});
   }
   // Ce qui suit les flèches parle de leur dernière ligne : le premier nombre
   // cherché sur elle.
