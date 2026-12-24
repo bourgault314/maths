@@ -114,7 +114,7 @@ test("Infos (24/12/2026) : quatre lignes pour l'élève, le détail une seule fo
   assert.match(infos, /<details class="bloc" id="parents">/, "le détail s'ouvre sans script");
   const liens = [...infos.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(liens, ["./", "./#installer", "mailto:gwenael@mathsgo.re?subject=Espace%20%C3%A9l%C3%A8ves%20maths%26go"]);
-  assert.match(style, /@media \(hover: hover\) and \(pointer: fine\) \{ \.installer \{ display: none; \} \}/, "pas sur les ordinateurs");
+  assert.match(style, /@media \(hover: hover\) and \(pointer: fine\), \(display-mode: standalone\) \{ \.installer \{ display: none; \} \}/, "pas sur les ordinateurs");
 });
 
 test("KaTeX 0.18.2 : plus aucune trace de 0.16.47, mêmes options de rendu", () => {

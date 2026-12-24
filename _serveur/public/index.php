@@ -99,12 +99,15 @@ try {
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Lot E « Arriver » (21/11/2026) : l'icône sur l'écran d'accueil du téléphone.
      Le nom sous l'icône (choix de Gwenaël : « maths&go »), et pour Android le
-     manifeste (app.webmanifest) avec les images du M. Il dit « display:
-     browser » : l'icône ouvre Mon espace dans Chrome, comme un onglet, et les
-     applis de mathsgo.re gardent le même onglet. Pas de theme-color : la barre
-     du navigateur ne change pas de couleur. -->
+     manifeste avec les images du M. Pas de theme-color : la barre du navigateur
+     ne change pas de couleur.
+     24/12/2026 : sur ANDROID, app-android.webmanifest (« standalone ») — le seul
+     moyen que le téléphone propose lui-même « Installer » ; Mon espace s'ouvre
+     alors en plein écran, et les applis de mathsgo.re dans la même fenêtre, sous
+     une barre d'adresse. Partout ailleurs, app.webmanifest reste en « browser » :
+     un iPhone ouvrirait les applis à part, sans la mémoire de l'onglet. -->
 <meta name="apple-mobile-web-app-title" content="maths&amp;go">
-<link rel="manifest" href="app.webmanifest">
+<link rel="manifest" href="<?= str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? 'app-android.webmanifest' : 'app.webmanifest' ?>">
 <title>Mon espace | maths&amp;go</title>
 <link rel="stylesheet" href="suivi.css?v=<?= htmlspecialchars($versionCharte, ENT_QUOTES) ?>">
 <link rel="preload" href="polices/nunito-latin-wght-normal.woff2?v=<?= htmlspecialchars($versionNunito, ENT_QUOTES) ?>" as="font" type="font/woff2" crossorigin>
@@ -390,7 +393,7 @@ try {
      Gwenaël). Aujourd'hui : un petit point bleu
      (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
      la même coupelle, passés comme à venir. La même carte avec ou sans
-     « À faire ». ------------------------------------------------ */
+     travail à faire. ------------------------------------------------ */
   /* Une seule bande (24/12/2026, choix de Gwenaël) : la semaine et, quand il y
      en a un, le prochain contrôle ; sans contrôle, la semaine prend tout. */
   .bande { display: flex; align-items: center; gap: 14px 20px; box-sizing: border-box; margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff;
@@ -433,7 +436,6 @@ try {
     cursor: pointer; touch-action: manipulation; }
   .bande .controle[hidden] { display: none; }
   .bande .controle:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
-  .bande .semaine[hidden] + .controle { flex: 1; max-width: none; } /* l'élève n'a pas encore travaillé */
   @media (hover: hover) { .bande .controle:hover { background: #fbe0e4; color: #a3182c; transform: none; } }
   .calendrier { --l: 46px; position: relative; flex: none; width: var(--l); height: calc(var(--l) * 1.074); text-align: center; filter: drop-shadow(0 2px 2.5px rgba(8, 40, 90, .22)); }
   .calendrier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -477,9 +479,18 @@ try {
   .inst-tete img { flex: none; width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 4px 10px rgba(8, 40, 90, .22); }
   .inst-tete h2 { margin: 0; font: 800 22px/1.25 var(--sans); letter-spacing: -.012em; color: var(--encre); }
   .feuille .inst-mot { margin: 12px 0 0; font: 600 16px/1.4 var(--sans); color: var(--doux); }
-  .inst-gestes { list-style: none; margin: 16px 0 0; padding: 0; }
-  .feuille .inst-gestes li { gap: 14px; padding: 6px 0; border: 0; font: 600 16.5px/1.35 var(--sans); color: var(--encre); }
-  .inst-gestes i { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: #eef3f9; color: var(--action); }
+  /* Les gestes : les boutons du téléphone, dessinés comme là-bas, numérotés. */
+  .inst-gestes { list-style: none; counter-reset: geste; margin: 18px 0 0; padding: 0; }
+  .feuille .inst-gestes li { counter-increment: geste; gap: 12px; padding: 5px 0; border: 0; }
+  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #c2570c; color: #fff; font: 800 16px/1 var(--sans); }
+  .inst-gestes b { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; border: 1px solid #dcdfe6; border-radius: 14px; background: #eef0f4; color: #111; font: 500 17px/1.2 system-ui, -apple-system, Roboto, sans-serif; }
+  .inst-gestes b svg { flex: none; }
+  .inst-gestes .signe { justify-content: center; width: 50px; padding: 0; border-radius: 50%; }
+  /* La barre d'adresse de l'iPhone (iOS 27), son bouton entouré. */
+  .inst-gestes .adresse-ios { gap: 8px; padding: 0 14px 0 6px; border-radius: 99px; font-size: 16px; }
+  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #c2570c; }
+  .inst-gestes .plein { border-color: #0a6ae0; border-radius: 99px; background: #0a6ae0; color: #fff; font-weight: 600; }
+  .inst-gestes small { font: 600 15px/1.3 var(--sans); color: var(--doux); }
   .inst-boutons { display: flex; gap: 12px; margin-top: 20px; }
   .feuille .inst-boutons button { flex: 1; min-height: 52px; border: 0; border-radius: 99px; background: var(--action); color: #fff; font: 800 17px/1 var(--sans); }
   .feuille .inst-boutons .non { background: #eef3f9; color: var(--encre); }
@@ -528,11 +539,10 @@ try {
   .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 4px; }
   .porte-ligne .monde-p { width: clamp(20px, 6.4vw, 25px); height: clamp(20px, 6.4vw, 25px); }
   /* Une séance du jour pas encore finie (24/12/2026, choix de Gwenaël) : un
-     point orange posé sur le bord du rond, en haut à droite, et « À faire » à
-     la place de la ligne. */
+     point orange posé sur le bord du rond, en haut à droite. La ligne dit
+     toujours où l'élève en est ; le point seul dit « à faire ». */
   .point-a-faire { position: absolute; top: 14.6%; right: 14.6%; box-sizing: border-box; width: clamp(17px, 17%, 26px); aspect-ratio: 1; transform: translate(50%, -50%);
     border: 2.5px solid #fff; border-radius: 50%; background: #f26a1b; box-shadow: 0 2px 5px rgba(8, 40, 90, .28); }
-  .porte-ligne.a-faire { color: #b4470a; font-weight: 800; }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
@@ -672,7 +682,7 @@ try {
     <h1 id="titre">Mon espace</h1>
     <div class="identite">
       <span class="classe" id="classe" hidden></span>
-      <button type="button" class="secondaire" id="changer"><span>Se déconnecter</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg></button>
+      <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
     </div>
     </div>
     <!-- La séance en direct et l'évaluation : la première visible cache
@@ -749,22 +759,47 @@ try {
       <div class="inst-boutons"><button type="button" class="non" id="installer-non"></button><button type="button" id="installer-oui">Oui</button></div>
     </div>
     <div id="installer-gestes" hidden>
-        <ol class="inst-gestes" data-appareil="apple" hidden>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></i><span>Touche <b>Partager</b>. S’il n’est pas là, ouvre d’abord le menu à côté de l’adresse.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche <b>Sur l’écran d’accueil</b>. Si tu ne le vois pas, touche d’abord <b>En voir plus</b>.</span></li>
-          <li><i><svg width="36" height="22" viewBox="0 0 36 22" aria-hidden="true" focusable="false"><rect width="36" height="22" rx="11" fill="#b9c4d2"/><circle cx="11" cy="11" r="9" fill="#fff"/></svg></i><span>Si tu vois <b>Ouvrir comme app web</b>, éteins-le.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Ajouter</b>.</span></li>
-        </ol>
-        <ol class="inst-gestes" data-appareil="android" hidden>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></i><span>Touche les <b>trois points</b>, en haut à droite.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche <b>Ajouter à l’écran d’accueil</b>.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Créer un raccourci</b> si on te le demande, puis <b>Ajouter</b>.</span></li>
-        </ol>
-        <ol class="inst-gestes" data-appareil="samsung" hidden>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></i><span>Touche les <b>trois traits</b>, en bas à droite.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche la ligne qui commence par <b>Ajouter</b>, puis <b>Écran d’accueil</b>.</span></li>
-          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Ajouter</b>.</span></li>
-        </ol>
+      <ol class="inst-gestes" data-appareil="iphone-27" hidden>
+        <li><b class="adresse-ios" role="img" aria-label="Les trois lignes, à gauche de l’adresse, en bas"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg></i><span>suivi.mathsgo.re</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12a7 7 0 1 1-2.5-5.4M17 3v4h-4"/></svg></b></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager</b></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="iphone-26" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois points"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></g></svg></b><small>en bas, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager</b></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="iphone" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en bas, au milieu</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="haut-26" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en haut, à droite</small></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="haut" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en haut, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="android" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois points"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></g></svg></b><small>en haut, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Ajouter à l’écran d’accueil</b></li>
+        <li><b class="plein">Installer</b></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="samsung" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois traits"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></b><small>en bas, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Ajouter la page à</b></li>
+        <li><b>Écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b></li>
+      </ol>
       <div class="inst-boutons"><button type="button" id="installer-fait">C’est fait</button></div>
     </div>
   </dialog>
@@ -1884,12 +1919,14 @@ try {
     const absents = new Set();
     const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
-    if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
-    // Lot S3 : la semaine, toutes applis ensemble.
+    // Lot S3 : la semaine, toutes applis ensemble. « connue » : du
+    // travail lu, ou aucune lecture en panne. Sinon la page ne dit pas « pas de
+    // travail » d'un jour qu'elle n'a pas pu lire.
     const aujourdhui = jourDeLAppareil();
-    const espace = {aujourdhui, jours: [], travail: false,
+    const lues = new Set(absents);
+    const espace = {aujourdhui, jours: [], connue: false,
       // (23/12/2026 : la feuille d'un jour, {jour: [{cle, fait, gagne}]}, et « À retravailler ».)
       details: {}, revoir: []};
     aLire.forEach((cle, i) => {
@@ -1901,7 +1938,8 @@ try {
       try { semaine = semaineDe(P, parcours[i], aujourdhui); } catch (_) { semaine = null; }
       if (semaine) {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
-        if (semaine.travail) espace.travail = true;
+        lues.add(cle);
+        if (semaine.travail) espace.connue = true;
         if (semaine.avant) espace.avant = true;
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
@@ -1914,6 +1952,7 @@ try {
       if (revoir && espace.revoir.length < 3) espace.revoir.push({cle, quoi: revoir});
       if (jauge) jauges[cle] = jauge;
     });
+    if (aLire.every(cle => lues.has(cle))) espace.connue = true;
     espace.jours.sort();
     jauges[CLE_ESPACE] = espace;
     return jauges;
@@ -2100,15 +2139,20 @@ try {
       ligne = document.createElement("span");
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
-    } else if (aFaire) {
-      const point = document.createElement("span");
-      point.className = "point-a-faire";
-      point.setAttribute("aria-hidden", "true");
-      rond.append(point);
-      ligne = document.createElement("span");
-      ligne.className = "porte-ligne a-faire";
-      ligne.textContent = "À faire";
-    } else ligne = ligneDe(appli.cle, jauge, nCours);
+    } else {
+      ligne = ligneDe(appli.cle, jauge, nCours);
+      if (aFaire) {
+        const point = document.createElement("span");
+        point.className = "point-a-faire";
+        point.setAttribute("aria-hidden", "true");
+        rond.append(point);
+        // Le point ne se voit pas au lecteur d'écran : les mots, pour lui seul.
+        const mots = document.createElement("span");
+        mots.className = "a-lire-seul";
+        mots.textContent = " À faire aujourd’hui";
+        ligne.append(mots);
+      }
+    }
     textes.append(nom, ligne);
     porte.append(rond, textes);
     li.append(porte);
@@ -2252,7 +2296,7 @@ try {
       revoir: connues(brut.revoir).map(x => ({cle: x.cle, quoi: court(x.quoi)})).filter(x => x.quoi).slice(0, 3),
       aujourdhui: jourValide(brut.aujourdhui) ? brut.aujourdhui : "",
       jours: Array.isArray(brut.jours) ? brut.jours.filter(jourValide) : [],
-      travail: brut.travail === true
+      connue: brut.connue === true
     };
   }
 
@@ -2260,9 +2304,10 @@ try {
 
   // « Ma semaine » : sept cases du lundi au dimanche de la semaine EN COURS
   // (la date de l'appareil au moment du dessin : une copie de la veille se
-  // redessine juste), ✓ les jours de travail, toutes applis ensemble. Rien
-  // tant que l'élève n'a jamais travaillé. Tout est construit par
-  // createElement et textContent.
+  // redessine juste), ✓ les jours de travail, toutes applis ensemble. TOUJOURS
+  // là quand un élève est affiché (24/12/2026, choix de Gwenaël) : qu'il ait
+  // déjà travaillé ou non, et même avant que son travail soit lu — les jours
+  // sont alors sans ✓. Tout est construit par createElement et textContent.
   // `portes` : {applis, code, billet}, pour la feuille d'un jour (23/12/2026) :
   // un jour travaillé dont la page sait dire quelque chose devient un bouton.
   function poserSemaine(espace, portes) {
@@ -2271,13 +2316,15 @@ try {
     const cases = $("semaine-jours");
     cases.textContent = "";
     $("semaine-compte").textContent = "";
-    if (!espace || !espace.travail) { carte.hidden = true; fermerFeuille(); return; }
+    if (!portes) { carte.hidden = true; fermerFeuille(); return; }
+    const joursFaits = espace ? espace.jours : [];
+    const connue = !!espace && espace.connue;
     const aujourdhui = jourDeLAppareil();
     const lundi = lundiDeJour(aujourdhui);
     let compte = 0;
     JOURS_LETTRES.forEach(([lettre, nom], i) => {
       const jour = jourDecale(lundi, i);
-      const fait = jour <= aujourdhui && espace.jours.includes(jour);
+      const fait = jour <= aujourdhui && joursFaits.includes(jour);
       if (fait) compte += 1;
       const li = document.createElement("li");
       li.className = [fait ? "fait" : "", jour === aujourdhui ? "aujourdhui" : ""].filter(Boolean).join(" ");
@@ -2288,7 +2335,7 @@ try {
       const boite = document.createElement("span");
       boite.className = "case-jour";
       boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));
-      const mots = `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`;
+      const mots = `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""}${fait ? " : travaillé" : jour > aujourdhui ? " : à venir" : connue ? " : pas de travail" : ""}`;
       if (fait && feuille && lignesDuJour(jour).length) {
         const bouton = document.createElement("button");
         bouton.type = "button";
@@ -2923,8 +2970,14 @@ try {
   // seul rangement durable de cette page, un mot et un jour, rien de l'élève.
   // Un iPhone peut l'oublier après une semaine sans visite : la question
   // revient alors (dit à Gwenaël, qui garde « aucun cookie »).
-  // Le navigateur ne dit pas si l'icône est posée, et n'offre pas de la poser
-  // lui-même ici (manifeste en « browser », exprès) : on montre les gestes.
+  // « Oui » : sur Android, le téléphone demande lui-même « Installer ? »
+  // (beforeinstallprompt, gardé ici : sans cela Chrome montrerait sa propre
+  // barre). Sur iPhone, Apple ne le permet pas : on montre les boutons à
+  // toucher, numérotés, sans « si » (Gwenaël : « j'ai rien compris »), et
+  // seulement ceux de CET appareil. De même si le navigateur ne propose rien.
+  let inviteInstaller = null;
+  window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); inviteInstaller = event; });
+  window.addEventListener("appinstalled", () => { inviteInstaller = null; noterInstaller("oui"); fermerInstaller(); });
   const CLE_INSTALLER = "mathsgo-suivi-installer";
   const INSTALLER_JOURS = 14;
   function lireInstaller() {
@@ -2939,14 +2992,28 @@ try {
     const lu = lireInstaller();
     return Boolean(lu) && lu.reponse === reponse;
   }
-  // « apple », « samsung », « android », ou rien (ordinateur, ou déjà en appli).
-  // L'iPad se présente comme un Mac : ses doigts le trahissent.
-  function appareilInstaller(nav) {
+  // Les gestes à montrer, ou rien (ordinateur, ou déjà ouverte par l'icône).
+  // iPhone : Safari a rangé Partager sous « ··· » avec iOS 26, puis sous les trois
+  // lignes à gauche de l'adresse avec iOS 27 (vu sur l'iPhone de Gwenaël) ; sur
+  // iPad et dans Chrome, Partager est en haut. L'iPad se dit Mac : ses doigts le trahissent.
+  function appareilInstaller(nav, enAppli) {
     const ua = String(nav.userAgent || "");
-    if (nav.standalone === true) return "";
-    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return "apple";
+    if (enAppli || nav.standalone === true) return "";
+    if (/iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) {
+      const version = /(?:Version\/| OS )(\d+)/g;
+      let v = 0;
+      for (let m = version.exec(ua); m; m = version.exec(ua)) v = Math.max(v, /Version/.test(m[0]) || /iPhone|iPod|iPad/.test(ua) ? Number(m[1]) : 0);
+      const enHaut = !/iPhone|iPod/.test(ua) || /CriOS|FxiOS|EdgiOS/.test(ua);
+      if (enHaut) return v >= 26 ? "haut-26" : "haut";
+      return v >= 27 ? "iphone-27" : v >= 26 ? "iphone-26" : "iphone";
+    }
     if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? "samsung" : "android";
     return "";
+  }
+  function cetAppareil() {
+    let enAppli = false;
+    try { enAppli = window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
+    return appareilInstaller(window.navigator, enAppli);
   }
   // La question se pose-t-elle ? Rien de répondu, ou « plus tard » il y a deux semaines.
   function installerADemander(lu, aujourdhui) {
@@ -2954,10 +3021,10 @@ try {
   }
   function ouvrirInstaller(gestes) {
     const boite = $("feuille-installer");
-    $("installer-titre").textContent = gestes ? "Mettre maths&go sur ton écran d’accueil" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
+    $("installer-titre").textContent = gestes ? "Touche ces boutons dans l’ordre" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
     $("installer-question").hidden = gestes;
     $("installer-gestes").hidden = !gestes;
-    const appareil = appareilInstaller(window.navigator);
+    const appareil = cetAppareil();
     document.querySelectorAll("#installer-gestes ol").forEach(ol => { ol.hidden = ol.dataset.appareil !== appareil; });
     if (!boite.open) boite.showModal();
     boite.scrollTop = 0;
@@ -2973,7 +3040,7 @@ try {
   // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
   function proposerInstaller(code, jauges) {
     const espace = jauges && jauges[CLE_ESPACE];
-    if (!espace || espace.avant !== true || !appareilInstaller(window.navigator)) return;
+    if (!espace || espace.avant !== true || !cetAppareil()) return;
     if (typeof $("feuille-installer").showModal !== "function") return;
     if (codeAffiche !== code || gardeVisible || $("ecran-espace").hidden || document.visibilityState === "hidden") return;
     if (!hautCourant || !$("direct-lien").hidden || !$("evaluation-lien").hidden || document.querySelector("dialog[open]")) return;
@@ -2984,8 +3051,23 @@ try {
     $("installer-non").dataset.reponse = deuxieme ? "non" : "plus-tard";
     ouvrirInstaller(false);
   }
-  $("installer-non").addEventListener("click", () => { noterInstaller($("installer-non").dataset.reponse || "plus-tard"); fermerInstaller(); });
-  $("installer-oui").addEventListener("click", () => { noterInstaller("oui"); ouvrirInstaller(true); });
+  // (« Annuler », venu de la page Infos : la réponse d'avant ne change pas.)
+  $("installer-non").addEventListener("click", () => {
+    if ($("installer-non").dataset.reponse) noterInstaller($("installer-non").dataset.reponse);
+    fermerInstaller();
+  });
+  $("installer-oui").addEventListener("click", async () => {
+    const invite = inviteInstaller;
+    if (!invite) { noterInstaller("oui"); ouvrirInstaller(true); return; }
+    // Elle ne sert qu'une fois ; refusée au dernier moment : « plus tard ».
+    inviteInstaller = null;
+    fermerInstaller();
+    try {
+      await invite.prompt();
+      const choix = await invite.userChoice;
+      noterInstaller(choix && choix.outcome === "accepted" ? "oui" : "plus-tard");
+    } catch (_) { noterInstaller("oui"); ouvrirInstaller(true); }
+  });
   $("installer-fait").addEventListener("click", () => { noterInstaller("oui"); fermerInstaller(); });
   $("feuille-installer").addEventListener("click", event => {
     // Le voile : un clic hors du cadre (un clic au clavier n'a pas de place).
@@ -2993,12 +3075,17 @@ try {
     const cadre = $("feuille-installer").getBoundingClientRect();
     if (event.clientY < cadre.top || event.clientY > cadre.bottom || event.clientX < cadre.left || event.clientX > cadre.right) fermerInstaller();
   });
-  // Depuis la page Infos : les gestes tout de suite. L'adresse est nettoyée
-  // d'abord : c'est elle que le téléphone garde dans l'icône.
+  // Depuis la page Infos : tout de suite. L'adresse est nettoyée d'abord :
+  // c'est elle que l'iPhone garde dans l'icône. Sur Android, le téléphone ne
+  // demande « Installer ? » qu'après une touche SUR CETTE PAGE : la question.
   function installerDemande() {
     if (window.location.hash !== "#installer") return;
     try { window.history.replaceState(null, "", window.location.pathname); } catch (_) {}
-    if (!gardeVisible && appareilInstaller(window.navigator) && typeof $("feuille-installer").showModal === "function") ouvrirInstaller(true);
+    const appareil = cetAppareil();
+    if (gardeVisible || !appareil || typeof $("feuille-installer").showModal !== "function") return;
+    $("installer-non").textContent = "Annuler";
+    $("installer-non").dataset.reponse = "";
+    ouvrirInstaller(!/^(?:android|samsung)$/.test(appareil));
   }
 
   // La saisie elle-même (lettres, ⌫, collage, flèches, curseur de l'iPhone)

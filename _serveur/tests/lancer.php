@@ -694,11 +694,12 @@ verifier("le manifeste connaît la page Infos", function () {
     // prof/soley-parcours.js.
     // 87 depuis les niveaux de Solèy inventés par des élèves (étape 6, 23/12/2026) :
     // lib/soley_niveaux.php et api/niveaux.php.
+    // Et app-android.webmanifest (24/12/2026) : « Installer » en une touche sur Android.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 136$/m', $manifeste),
-        "le serveur compte 136 fichiers depuis le prochain contrôle dans la bande des élèves (24/12/2026)");
-    foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
+    vrai((bool)preg_match('/^fichiers 137$/m', $manifeste),
+        "le serveur compte 137 fichiers depuis l'icône en une touche sur Android (24/12/2026)");
+    foreach (['app.webmanifest', 'app-android.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
@@ -2097,6 +2098,8 @@ verifier("arriver-E — le manifeste de l'icône et ses images sont servis ; Mon
         egal("\x89PNG", substr($r['texte'], 0, 4), "/{$icone['src']} est un PNG");
     }
     egal(3, count($json['icons'] ?? []), 'trois images');
+    $android = json_decode(page('/app-android.webmanifest')['texte'], true);
+    egal('standalone', $android['display'] ?? null, 'Android : installable en une touche');
     $eleve = page('/')['texte'];
     vrai(str_contains($eleve, '<link rel="manifest" href="app.webmanifest">'), 'Mon espace annonce le manifeste');
     vrai(str_contains($eleve, '<meta name="apple-mobile-web-app-title" content="maths&amp;go">'), "le nom sous l'icône de l'iPhone");

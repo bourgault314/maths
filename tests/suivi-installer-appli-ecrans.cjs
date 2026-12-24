@@ -9,7 +9,9 @@ const PUBLIC = path.join(__dirname, "..", "_serveur", "public");
 const PORT = 8123, URL_ = `http://127.0.0.1:${PORT}/`;
 const images = process.argv[2] || "";
 const UA = {
-  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+  iphone26: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+  iphone18: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+  iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1",
   ipad: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
   android: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36",
   samsung: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36",
@@ -89,16 +91,27 @@ async function recette(nom, nav) {
     await p.context().close();
   });
   // Oui : les gestes de l'appareil.
-  for (const [ua, appareil, l, h] of [["iphone", "apple"], ["android", "android"], ["samsung", "samsung"], ["ipad", "apple", 820, 1180]]) jouer(async () => {
+  for (const [ua, appareil, l, h] of [["iphone", "iphone-27"], ["iphone26", "iphone-26"], ["iphone18", "iphone"], ["android", "android"], ["samsung", "samsung"], ["ipad", "haut-26", 820, 1180]]) jouer(async () => {
     const p = await ouvrirPage(nav, {ua, l, h});
     await entrer(p);
     ok(await ouverte(p), `${ua} : la question`);
     if (ua === "ipad") await photo(p, `${nom}-question-tablette`);
     await p.click("#installer-oui");
     ok(await p.evaluate(a => [...document.querySelectorAll("#installer-gestes ol")].filter(o => o.offsetHeight).map(o => o.dataset.appareil).join() === a, appareil), `${ua} : ses gestes seulement`);
+    ok(await p.evaluate(() => { const f = document.querySelector("#feuille-installer"), r = f.getBoundingClientRect(); return [...f.querySelectorAll("#installer-gestes ol:not([hidden]) li > *")].every(e => { const x = e.getBoundingClientRect(); return x.width > 0 && x.right <= r.right; }); }), `${ua} : chaque bouton se voit, aucun ne dépasse`);
     await photo(p, `${nom}-gestes-${ua}`);
     await p.click("#installer-fait");
     ok(!(await ouverte(p)) && (await garde(p)).reponse === "oui", `${ua} : C'est fait`);
+    await p.context().close();
+  });
+  // Android, quand le téléphone propose : « Oui » lui passe la main, sans gestes.
+  for (const [choix, reponse] of [["accepted", "oui"], ["dismissed", "plus-tard"]]) jouer(async () => {
+    const p = await ouvrirPage(nav, {ua: "android"});
+    await entrer(p);
+    await p.evaluate(c => { const e = new Event("beforeinstallprompt", {cancelable: true}); e.prompt = async () => { window.demandes = (window.demandes || 0) + 1; }; e.userChoice = Promise.resolve({outcome: c}); window.dispatchEvent(e); }, choix);
+    await p.click("#installer-oui");
+    await p.waitForTimeout(200);
+    ok(await p.evaluate(() => window.demandes) === 1 && !(await ouverte(p)) && (await garde(p)).reponse === reponse, `Android en une touche, ${choix} : ${reponse}`);
     await p.context().close();
   });
   // Jamais : premier jour, ordinateur, séance en direct.

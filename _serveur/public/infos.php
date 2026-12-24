@@ -78,8 +78,8 @@ $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : 
   .installer span { flex: 1; min-width: 0; }
   .installer a { flex: none; display: grid; place-items: center; min-height: 46px; padding: 0 18px; border-radius: 99px; background: var(--blue); color: #fff; font: 800 16px/1 var(--sans); text-decoration: none; }
   @media (max-width: 359px) { .installer small { display: none; } }
-  /* Téléphone et tablette seulement. */
-  @media (hover: hover) and (pointer: fine) { .installer { display: none; } }
+  /* Téléphone et tablette seulement, et pas une fois l’icône posée. */
+  @media (hover: hover) and (pointer: fine), (display-mode: standalone) { .installer { display: none; } }
   .lignes { list-style: none; margin: 0; padding: 0; }
   .lignes li, summary { display: flex; align-items: center; gap: 14px; padding: 13px 16px; }
   .lignes li + li { border-top: 1px solid var(--filet-doux); }
