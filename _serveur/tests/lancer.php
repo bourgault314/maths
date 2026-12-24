@@ -697,9 +697,9 @@ verifier("le manifeste connaît la page Infos", function () {
     // Et app-android.webmanifest (24/12/2026) : « Installer » en une touche sur Android.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 140$/m', $manifeste),
-        "le serveur compte 140 fichiers depuis les petits problèmes de Défi calcul (deux de plus : leurs énoncés et leur tirage) (24/12/2026)");
-    foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
+    vrai((bool)preg_match('/^fichiers 170$/m', $manifeste),
+        "le serveur compte 170 fichiers depuis l'image de lancement par l'icône (trente de plus : 29 images et lib/lancement.php) (24/12/2026)");
+    foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'lib/lancement.php', 'images/lancement/1206x2622.png', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
