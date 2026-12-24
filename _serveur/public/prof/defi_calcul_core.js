@@ -28866,8 +28866,9 @@
     // (En fraction : la division s'écrit, elle ne tombe pas juste — « 𝑥 =
     // 4 ÷ 3 » ; le signe va en haut.)
     const divise = `${reste < 0 ? `(${f(reste)})` : f(reste)} ÷ ${k}`;
-    // (Le nombre du haut de la fraction est à trouver, là aussi.)
-    const diviseM = [mC(reste < 0 ? `(${f(reste)})` : f(reste), 0), mT(` ÷ ${k}`)];
+    // (La division, c'est la réponse : l'élève la trouve avec la ligne d'avant
+    // et la flèche « ÷ 6 ». La correction l'écrit.)
+    const diviseM = [Object.freeze(Object.assign({}, mC(divise, nb !== 0 ? 1 : 0), nb !== 0 ? {ensuite: true} : {}))];
     const l3 = frac ? (gauche ? {g: [mT(X)], d: diviseM} : {g: diviseM, d: [mT(X)]})
       : gauche ? {g: [mT(X)], d: [mC(f(sol), 1)]} : {g: [mC(f(sol), 1)], d: [mT(X)]};
     // (Il reste un seul 𝑥 : pas d'étape « ÷ 1 », la ligne d'avant est la réponse.)
@@ -28879,9 +28880,7 @@
     const ecrite = frac ? `${reste < 0 ? "−" : ""}${Math.abs(reste)}/${k}` : "";
     const phrase = fr(`Regarde : il y a plus de ${X} ${gauche ? "à gauche" : "à droite"}. ${opX} des deux côtés : ${gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`}. ${nb !== 0 ? `${opN} des deux côtés : ${gauche ? `${kx} = ${f(reste)}` : `${f(reste)} = ${kx}`}. ` : ""}${k === 1 && nb !== 0 ? "" : frac ? `÷ ${k} : ${X} = ${divise}, qui ne tombe pas juste : ${X} = ${ecrite}.` : `÷ ${k} : ${X} = ${f(sol)}.`}`.trim());
     const etapes = nb !== 0 ? [[`${f(autre)} ${nb > 0 ? "−" : "+"} ${f(Math.abs(nb))} = ?`, reste]] : [];
-    return s2Calcul("E2", 1, forme, texte, sol, {a, b, c, d, k, reste, image: t3bPile(blocs), phrase, etapes, consigne: gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`,
-      // (Le reste trouvé s'écrit dans les flèches avant la fraction.)
-      ...(frac && etapes.length ? {ecrisCaches: Object.freeze([0, 1])} : {})},
+    return s2Calcul("E2", 1, forme, texte, sol, {a, b, c, d, k, reste, image: t3bPile(blocs), phrase, etapes, consigne: gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`},
       frac ? {modele, oubliSigne: -sol, partage: reste, renverse: exact(k / reste), rare: 0}
         : {modele, oubliSigne: -sol, partage: reste !== sol ? reste : -999, rare: Number.isInteger(sol) ? 0 : 1}, null, ecrite);
   }
