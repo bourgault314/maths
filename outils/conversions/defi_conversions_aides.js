@@ -6016,6 +6016,108 @@
     zone.appendChild(liste);
   }
 
+  // ------------------------------------------- l'écran d'« À toi » (24/12/2026)
+  // La case d'une aide où s'écrit ce que l'élève tape : `place` est la case
+  // de la question qu'elle recopie.
+  function caseAide(place = 0) {
+    const c = el("span", "case-aide", "?");
+    c.dataset.place = String(place);
+    return c;
+  }
+  // La relation d'abord (gen().relationAide) : la relation, le calcul, la
+  // réponse à écrire.
+  function relationDabord(zone, aide) {
+    const b = el("div", "etapes-aide");
+    aide.lignes.forEach((t, i) => b.appendChild(el("div", i ? "" : "r", carte().typo(t))));
+    if (aide.trou) {
+      const l = el("div");
+      l.append(document.createTextNode(`${carte().typo(aide.trou.avant)} `), caseAide(), document.createTextNode(`${NB}${aide.trou.apres}`));
+      b.appendChild(l);
+    }
+    zone.appendChild(b);
+    if (aide.note) zone.appendChild(el("div", "note", carte().typo(aide.note)));
+  }
+  // Le tableau, pour vérifier : le glisse-unité seul, le calcul dessous.
+  function tableauPourVerifier(zone, question, aide) {
+    const g = question.glisse;
+    glisseUnite(zone, {grandeur: g.grandeur, valeur: g.valeur, de: g.de, vers: g.vers, pale: g.pale !== false, colonnes: g.colonnes || null, aires: Boolean(g.aires), sous: g.sous || null, cases: g.cases || 0, litres: Boolean(g.litres)}, () => {});
+    const note = aide.note || (aide.calcul ? `Je vérifie : ${aide.calcul}.` : "");
+    if (note) zone.appendChild(el("div", "note", carte().typo(note)));
+  }
+  // D1, des minutes aux heures : les paquets de 60 min sont faits, le reste
+  // s'écrit dans la barre.
+  function paquetsD1(zone, h) {
+    const boite = el("div", "paquets-d1");
+    boite.appendChild(el("div", "tout", `${h.h * 60 + h.m}${NB}min`));
+    const l = el("div", "parts");
+    for (let k = 0; k < h.h; k += 1) {
+      const b = el("div", "p");
+      b.style.flex = "60";
+      b.append(el("b", "", `1${NB}h`), el("small", "", `60${NB}min`));
+      l.appendChild(b);
+    }
+    if (h.m) {
+      const r = el("div", "p reste");
+      r.style.flex = String(Math.max(h.m, 24));
+      r.appendChild(caseAide(1));
+      l.appendChild(r);
+    }
+    boite.appendChild(l);
+    zone.append(boite, el("div", "note", carte().typo(h.m ? "Je fais des paquets de 60 min. Il reste… ?" : "Je fais des paquets de 60 min.")));
+  }
+  // La frappe dans l'aide : les cases déjà posées (caseAide), et le « ? »
+  // d'un schéma, d'une barre ou d'un arc quand il est LA réponse cherchée
+  // (un seul « ? », dans l'unité de la question ; jamais une étape du
+  // calcul). Renvoie la fonction qui recopie les cases.
+  const FRAPPE = new Set(["schema", "barre-q3", "axe-arcs", "axe-sec"]);
+  const PAQUETS = new Set(["barre-minute", "barre-jour", "chaine-d4", "droite-h", "lignes"]);
+  function brancherFrappe(zone, question) {
+    const morceaux = question.morceaux || {};
+    const unite = morceaux.apres || "";
+    const nombre = !question.choix && ["nombre", "phrase"].includes(question.forme);
+    const deux = !question.choix && question.forme === "deux-cases";
+    const sp = t => String(t).replace(/[\u00a0\u202f]/g, " ").trim();
+    const suivis = [];
+    const textes = [];
+    const m = document.createTreeWalker(zone, 4);
+    while (m.nextNode()) textes.push(m.currentNode);
+    if (nombre && unite && FRAPPE.has(question.outil)) {
+      const trouves = textes.filter(n => sp(n.textContent) === "?" || sp(n.textContent) === `? ${sp(unite)}`);
+      const autres = textes.filter(n => n.textContent.includes("?") && !trouves.includes(n) && !n.parentElement.closest(".note, .etiq, button"));
+      if (trouves.length === 1 && !autres.length) {
+        const n = trouves[0];
+        const e = n.parentElement;
+        if (e.namespaceURI === "http://www.w3.org/2000/svg") {
+          const taille = parseFloat(getComputedStyle(e).fontSize) || 16;
+          suivis.push(v => {
+            n.textContent = v[0] ? `${v[0]}${NB}${unite}` : "?";
+            e.style.fontSize = n.textContent.length > 7 ? `${(taille * Math.max(0.6, 7 / n.textContent.length)).toFixed(1)}px` : "";
+            e.classList.toggle("frappe-svg", Boolean(v[0]));
+          });
+        } else {
+          const c = caseAide();
+          const avecUnite = sp(n.textContent) !== "?";
+          n.replaceWith(c, ...(avecUnite ? [document.createTextNode(`${NB}${unite}`)] : []));
+        }
+      }
+    }
+    // « 240 s = … × 60 s » ; « 1 450 s = … × 60 s + … s ».
+    if ((nombre || deux) && PAQUETS.has(question.outil)) {
+      const n = textes.find(x => /…[ \u00a0\u202f]×/.test(x.textContent));
+      const bouts = n ? n.textContent.split("…") : [];
+      if (n && bouts.length === (nombre ? 2 : 3)) {
+        const f = document.createDocumentFragment();
+        bouts.forEach((t, k) => { if (k) f.appendChild(caseAide(k - 1)); f.appendChild(document.createTextNode(t)); });
+        n.replaceWith(f);
+      }
+    }
+    zone.querySelectorAll(".case-aide").forEach(c => {
+      const k = Number(c.dataset.place);
+      suivis.push(v => { c.textContent = v[k] || "?"; c.classList.toggle("ecrite", Boolean(v[k])); });
+    });
+    return valeurs => suivis.forEach(f => f(valeurs));
+  }
+
   function outil(zone, question, {fini = () => {}} = {}) {
     // Lot « cohérence » (P1) : l'objet de la leçon, à toucher.
     if (question.outil === "objet" && question.objet) {
@@ -6184,6 +6286,8 @@
 
   function image(zone, question) {
     if (question.aire) { imageAire(zone, question); return; }
+    // (24/12/2026, D1 : la barre des paquets de 60 min.)
+    if (question.outil === "barre-heure" && question.heure && question.heure.versHeures && question.forme === "deux-cases" && question.heure.h <= 5) { paquetsD1(zone, question.heure); return; }
     // Lot B2-2a (C6) : la barre partagée, et le calcul posé dessous.
     if (question.barre) {
       barrePartagee(zone, question.barre);
@@ -6352,7 +6456,7 @@
   }
 
   return Object.freeze({droiteEchelle, carteReunion, figQ7, paveQ8, chaineD4, calendrierD4, friseQ6, droiteQuartsD5, horlogeQ6, tableauProp, bandePuissances, droiteHeures, etapesVitesse, axeArcs, supportQ10, deuxBarres, figurePb, figureA5, aireTache, correctionAire, doubleDroite, barrePartagee, texteFractions, echelle, numeration, montrer, outil, image, correctionGlisse, carteRepere, referencesUnites2, voisinsDe, icone, imageRepere, regle, horlogeHeure, schema, glisseUnite, glisseNombre, barreHeure, verre, balance, horloge, paquets, lignes, REFERENCES,
-    rangeePieces, etiquette, monnaie, horloges, horlogesImage, axe, axeTemps, tableauHeures, grandeurs, ceinture, reporte, arrondis, perimAire, carreA1, decoupeA2, calculA2, droiteC9, exempleC9,
+    rangeePieces, etiquette, monnaie, horloges, horlogesImage, relationDabord, tableauPourVerifier, brancherFrappe, caseAide, axe, axeTemps, tableauHeures, grandeurs, ceinture, reporte, arrondis, perimAire, carreA1, decoupeA2, calculA2, droiteC9, exempleC9,
     trotteuse, horlogeSec, barreMinute, axeSec, barreQ3, plancheQ3, barreQ4, correctionB33,
     regroupeA3, calculA3, cubesV1, cubesQuestion, deuxV1, rectQ5,
     svgDm3, dm3V2, pontsV3, svgRemplir, remplirV3});

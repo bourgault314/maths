@@ -434,7 +434,7 @@ test("lot F : la question en court de la page est celle de ce test ; elle s'écr
 test("lot F : la page note chaque réponse fausse de « Je tente », J'apprends, « Je m'entraîne » et Mes conversions du jour", () => {
   assert.match(html, /function noterErreur\(code, activite, qn, v\) \{\n\s+if \(v\.juste \|\| !code \|\| typeof P\.noterRate !== "function"/);
   assert.match(html, /changer\(p => P\.noterRate\(p, \{code, activite, texte: ecritureCourte\(qn\), donnee: reponseDonnee\(qn, v\), jnsp: Boolean\(v\.jnsp\)/);
-  assert.match(html, /if \(!deuxieme\) noterErreur\(etoile \|\| code, "apprends", qn, v\);/);
+  assert.match(html, /if \(!deuxieme\) noterErreur\(etoile \|\| code, "apprends", qn, compte\);/);
   assert.match(html, /fait\(v\) \{\n\s+noterErreur\(code, "tente", qn, v\);/);
   assert.match(html, /fait\(v\) \{\n\s+noterErreur\(code, "entraine", qn, v\);/);
   assert.equal(html.match(/noterErreur\(it\.code, "retour", qn, v\);/g).length, 2, "les retours et les faits par cœur");

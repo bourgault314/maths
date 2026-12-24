@@ -866,6 +866,67 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   assert.deepEqual(eleve.erreurs, [], `${ou} : aucune erreur de page`);
   await eleve.contexte.close();
 }
+// L'écran d'« À toi » (24/12/2026) : la frappe dans la relation, le tableau,
+// le livre, l'étape qui aide, la leçon qui reprend après un rechargement.
+async function scenarioEcranAToi(navigateur, base, taille) {
+  const ou = `${taille.nom} l'écran d'À toi`;
+  const {page, contexte, erreurs} = await ouvrir(navigateur, base, taille, {parcours: [1, 2, 3].flatMap(n => CARTE.etoilesDuPalier(n).map(e => e.code)).filter(c => c !== "C4")
+    .reduce((p, c) => P.noterRetour(P.gagner(p, c, P.ajouterJours(JOUR, -2), {parTente: true}).parcours, c, "juste", P.ajouterJours(JOUR, -1)), P.creer())});
+  const ouvrirC4 = async () => { await toucherEtoile(page, "C4"); await bouton(page, "J'apprends"); await page.waitForTimeout(60); };
+  await ouvrirC4();
+  // Rechargée pendant « On te montre » : la leçon reprend au même temps.
+  for (let k = 0; k < 2; k += 1) { await bouton(page, "Suivant"); await page.waitForTimeout(1500); }
+  const temps = (await page.locator(".bseance .chip").textContent()).replace(/\s/g, "");
+  assert.notEqual(temps, "1/3", `${ou} : on a avancé dans la leçon`);
+  await page.reload();
+  await ouvrirC4();
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), temps, `${ou} : la leçon reprend à son temps`);
+  for (let k = 0; k < 12 && !(await page.locator(".sortes").count()); k += 1) { await bouton(page, "Suivant"); await page.waitForTimeout(1500); }
+  await passerExemple(page);
+  assert.equal(await page.locator(".sortes .pts i").count(), 3, `${ou} : un rond par sorte`);
+  const q1 = await ici(page);
+  await page.locator(".pave4 button").filter({hasText: /^7$/}).click();
+  assert.equal(await page.locator(".zone .case-aide").textContent(), "7", `${ou} : la frappe s'écrit dans la relation`);
+  const avant = await places(page);
+  await page.locator(".zone .autre-aide").click();
+  assert.equal(await page.locator(".zone .gu2").count(), 1, `${ou} : le tableau`);
+  memesPlaces(avant, await places(page), `${ou}, le tableau`);
+  await page.locator(".zone .autre-aide").click();
+  assert.equal(await page.locator(".zone .case-aide").textContent(), "7", `${ou} : la frappe est toujours là`);
+  // Le livre rouvre la leçon ; la flèche ramène à la même question.
+  await page.locator(".bseance .livre").click();
+  assert.equal((await page.locator(".bseance .chip").textContent()).replace(/\s/g, ""), "1/3", `${ou} : le livre rouvre la leçon`);
+  await page.locator(".bseance .rond").click();
+  assert.equal((await ici(page)).cle, q1.cle, `${ou} : la même question après la leçon`);
+  await repondre(page, true);
+  await passerExemple(page);
+  // Rechargée pendant « À toi » : la même question, les mêmes ronds.
+  const q2 = await ici(page);
+  await page.reload();
+  await ouvrirC4();
+  await passerExemple(page);
+  assert.equal((await ici(page)).cle, q2.cle, `${ou} : « À toi » reprend à sa question`);
+  for (let k = 0; k < 12 && (await phaseAToi(page)) !== "aucun"; k += 1) { await repondre(page, true); await passerExemple(page); }
+  for (let k = 0; k < 6 && !(await ici(page)).etape; k += 1) { await repondre(page, true); await passerExemple(page); }
+  // « Je ne sais pas », sans aide : la relation d'abord, puis la question ;
+  // elle n'est pas comptée juste tout seul, l'aide revient.
+  const q3 = await ici(page);
+  assert.ok(q3.etape, `${ou} : une question avec son étape`);
+  await page.locator("#cadre .jnsp").click();
+  assert.equal(await page.locator(".zone .etiq").textContent(), "L'étape qui aide");
+  assert.equal(await page.locator("#cadre .verd").count(), 0, `${ou} : pas encore de correction`);
+  await capture(page, taille, "80-etape-qui-aide");
+  for (const c of q3.etape.reponse) await page.locator(".pave4 button").filter({hasText: new RegExp(`^${c}$`)}).click();
+  await page.locator("#cadre .action").click();
+  assert.equal(await page.locator(".zone .etapes-aide .g").count(), 1, `${ou} : la relation trouvée`);
+  assert.equal(await page.locator(".q .case").first().textContent(), "", `${ou} : la question reste à faire`);
+  await repondre(page, true);
+  await passerExemple(page);
+  assert.equal(await phaseAToi(page), "outil", `${ou} : l'aide revient`);
+  assert.equal((await ici(page)).sorte, q3.sorte, `${ou} : sur la même sorte`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
 // Les trois étoiles de 3e (06/12/2026), « Problèmes de brevet » : « Je
 // tente » en entier, puis « J'apprends » (un exemple déjà fait par sorte,
 // l'outil, « À retenir »), chaque écran tient au téléphone.
@@ -1132,6 +1193,7 @@ async function scenarioEntraine(navigateur, base, taille) {
       await scenarioConcret(navigateur, base, taille);
       await scenarioTonnes(navigateur, base, taille);
       await scenarioAideParSorte(navigateur, base, taille);
+      await scenarioEcranAToi(navigateur, base, taille);
       await scenarioRetourComplet(navigateur, base, taille);
       await scenarioParCoeur(navigateur, base, taille);
       await scenarioEssai(navigateur, base, taille);

@@ -790,6 +790,24 @@ async function retourCarte(page) {
   else await appuyer(page, page.locator(".bseance .rond").first());
   await attendre(page, 50);
 }
+// Une longue réponse tapée, puis effacée : elle s'écrit aussi dans l'aide.
+// null : cette aide n'a pas de case.
+async function tapeDansAide(page) {
+  if (!(await page.locator(".pave4").count()) || !(await page.locator(".zone .case-aide, .zone svg text").count())) return null;
+  const q = await page.evaluate(() => window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question());
+  const avant = await page.locator(".zone").textContent();
+  const r = String([].concat(q.reponse)[0]).replace(/\s/g, "");
+  const touche = c => page.locator(".pave4 button").filter({hasText: new RegExp(`^${c}$`)}).first();
+  for (const c of r) await appuyer(page, touche(c));
+  if ((await page.locator(".zone").textContent()) === avant) {
+    for (let k = 0; k < r.length; k += 1) await appuyer(page, page.locator(".pave4 button.gris"));
+    return (await page.locator(".zone .case-aide").count()) && !(q.forme === "deux-cases") ? ["la frappe ne s'écrit pas dans l'aide"] : null;
+  }
+  return [];
+}
+async function effacerTout(page) {
+  for (let k = 0; k < 12 && (await page.evaluate(() => { const c = document.querySelector(".q .case.focus"); return c && c.textContent; })); k += 1) await appuyer(page, page.locator(".pave4 button.gris"));
+}
 async function jouerAToi(page, carnet, nom) {
   const reference = await places(page);
   const vus = new Set();
@@ -810,6 +828,27 @@ async function jouerAToi(page, carnet, nom) {
       }
       await carnet.photo(page, `${nom} · ${phase === "outil" ? "l'outil" : phase === "image" ? "l'image" : "sans aide"}`, bouge);
       bouge = [];
+      // (24/12/2026 : ce que l'élève tape s'écrit dans l'aide ; une
+      // conversion a la relation, puis le tableau ; sans aide, « Je ne sais
+      // pas » demande d'abord la relation. Rien ne bouge.)
+      if (phase === "outil") {
+        const tape = await tapeDansAide(page);
+        if (tape) await carnet.photo(page, `${nom} · la frappe dans l'aide`, tape.concat(ecarts(reference, await places(page))));
+        if (await page.locator(".zone .autre-aide").count()) {
+          await appuyer(page, page.locator(".zone .autre-aide"));
+          await effacerTout(page);
+          await carnet.photo(page, `${nom} · le tableau`, ecarts(reference, await places(page)).concat((await page.locator(".zone .gu2").count()) ? [] : ["pas de tableau"]));
+        }
+        await effacerTout(page);
+      }
+      const etape = phase === "seul" && await page.evaluate(() => (window.MATHSGO_DEFI_CONVERSIONS_ECRAN.question() || {}).etape);
+      if (etape) {
+        await appuyer(page, page.locator("#cadre .jnsp"));
+        await carnet.photo(page, `${nom} · l'étape qui aide`, ecarts(reference, await places(page)).concat((await page.locator(".zone .case-aide").count()) ? [] : ["pas d'étape"]));
+        for (const c of etape.reponse) await appuyer(page, page.locator(".pave4 button").filter({hasText: new RegExp(`^${c}$`)}).first());
+        await appuyer(page, page.locator("#cadre .action"));
+        await carnet.photo(page, `${nom} · l'étape trouvée`, ecarts(reference, await places(page)).concat((await page.locator(".zone .etapes-aide .g").count()) ? [] : ["la relation trouvée n'est pas dite"]));
+      }
     }
     if (i === 0) {
       await repondre(page, null, false);

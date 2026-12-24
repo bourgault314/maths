@@ -15458,6 +15458,17 @@
     return [q.forme, d.type || "", d.sorte || "", d.cherche || "", d.sens || "", S, q.somme ? "somme" : "", zero ? "zero" : "", dec ? "dec" : ""].join("|");
   }
   const R = (id, nom, montree, motif, fait = false) => Object.freeze({id, nom, montree, motif, fait});
+  // Le nom court d'une sorte, au-dessus de la question d'« À toi » : sur une
+  // seule ligne au petit téléphone, à côté des ronds (24/12/2026).
+  const SORTES_COURTES = {
+    C5: {decomp: "compléter la somme", somme: "vers une seule unité", plusieurs: "écritures égales", deux: "en deux unités"},
+    C7: {cocher: "plus grandes, plus petites"},
+    Q3: {planches: "les morceaux des planches"},
+    A3: {grand: "vers une aire plus grande"},
+    D6: {"h-min": "de h à min", "min-h": "de min à h", "h-hmin": "de h à h et min", "hmin-h": "de h et min à h", secondes: "minutes et secondes"},
+    G1: {"m-min": "les mètres en 1 min"},
+    Q9: {"b-meme": "tout dans la même unité", "b-mvvol": "convertir le volume", "b-mvmasse": "convertir la masse", "k-recette": "une recette"}
+  };
   const REPERE = R("repere", "retrouver un repère", true, /\|(repere|repere-quoi|associer)\|/);
   const REPERE_COMPARER = R("comparer", "comparer deux repères", false, /\|repere-comparer\|/);
   const SORTES = {
@@ -15549,7 +15560,7 @@
   // (« k- » : de même, les recettes et les budgets de « Prix et quantités ».)
   const horsSerie = id => /^[bk]-/.test(id);
   function sortes(code, {toutes = false} = {}) {
-    return (SORTES[code] || []).filter(r => toutes || !horsSerie(r.id)).map(({id, nom, montree, fait}) => ({id, nom, montree, fait}));
+    return (SORTES[code] || []).filter(r => toutes || !horsSerie(r.id)).map(({id, nom, montree, fait}) => ({id, nom, montree, fait, court: ((SORTES_COURTES[code] || {})[id]) || nom}));
   }
   // Lot « la multiplication » (25/11/2026, choix de Gwenaël) : dans « À
   // toi », sous la relation de l'outil (« 1 L = 10 dL »), la ligne que la
@@ -16557,6 +16568,59 @@
     return {sortes: pleines, legeres, tours: toursLecon(pleines, legeres, auNiveau.frequences), questions: marquer(questions, etoile)};
   }
 
+  // ------------------------------------------- l'écran d'« À toi » (24/12/2026)
+  // « 1 L = 100 cL » en morceaux : la grande unité, le nombre, la petite.
+  function lireRelation(texte) {
+    const m = /^1[ \u00a0\u202f]+(\S+)[ \u00a0\u202f]+=[ \u00a0\u202f]+(\d{1,3}(?:[ \u00a0\u202f]\d{3})*)[ \u00a0\u202f]+(\S+)$/.exec(String(texte || ""));
+    return m ? {grande: m[1], nombre: m[2], petite: m[3]} : null;
+  }
+  // La première aide d'une conversion, avant le tableau : la relation, le
+  // calcul (sans son résultat), puis la réponse à écrire (`trou` : les
+  // textes de part et d'autre de la case où s'écrit la frappe). null quand
+  // la relation est la question elle-même, ou qu'il n'y a pas de tableau.
+  function relationAide(question) {
+    const q = question;
+    const g = q && q.outil === "glisse-unite" && q.glisse;
+    if (!g || !g.de || !g.vers || !q.relation || q.outilSansRelation || !["nombre", "phrase", "deux-cases", "qcm"].includes(q.forme)) return null;
+    const v = milli(String(g.valeur));
+    const r = lireRelation(q.relation);
+    // (Le tableau écrit hm² pour l'hectare : l'aide garde l'unité de
+    // l'énoncé.)
+    const u = x => MEME_UNITE[x] || x;
+    const nom = x => (r && u(r.grande) === u(x) ? r.grande : r && u(r.petite) === u(x) ? r.petite : x);
+    const [de, vers] = [nom(g.de), nom(g.vers)];
+    const mesure = `${ecrire(v)}${NB}${de}`;
+    const memes = r && ((de === r.grande && vers === r.petite) || (de === r.petite && vers === r.grande));
+    if (memes && v === MILLE && de === r.grande) return null;
+    const calculable = memes && q.forme !== "deux-cases" && !SANS_DONC.has(sorte(q).id);
+    const calcul = calculable ? `${ecrire(v)}${NB}${de === r.grande ? "×" : "÷"}${NB}${r.nombre}` : null;
+    const egalites = (q.image || []).filter(t => t.includes(" = ") && !t.includes(CASE));
+    const lignes = [q.relation];
+    // (« 3,25 m = 3 m + 0,25 m » ; ou, de m³ à cL, les deux relations.)
+    if (q.forme === "deux-cases" || !memes) egalites.forEach(t => { if (!lignes.includes(t) && /^(1\D|\d+,|\d+\D)/.test(t) && !t.startsWith("donc") && !/^1[ \u00a0\u202f]000/.test(t)) lignes.push(t); });
+    if (calcul) lignes.push(`${mesure} = ${calcul}${NB}${vers}`);
+    const seule = !q.plus && !q.puis && q.forme !== "deux-cases" && !q.choix && !Array.isArray(q.reponse);
+    const trou = seule && q.reponseTexte && String(q.reponseTexte).endsWith(`${NB}${vers}`) && !SANS_DONC.has(sorte(q).id) ? {avant: `${mesure} =`, apres: vers} : null;
+    return {lignes, trou, note: q.plus ? `Puis j'ajoute ${q.plus}.` : q.puis || null, calcul};
+  }
+  // « Je ne sais pas », sans aide : l'étape qui bloque, la relation, « 1 L =
+  // … cL », avant la question. null : la relation est la question, ou elle
+  // ne se tape pas au pavé.
+  function etapeQuiAide(question) {
+    const q = question;
+    if (!q || q.choix || !["nombre", "phrase", "deux-cases"].includes(q.forme)) return null;
+    const r = lireRelation(q.relation);
+    if (!r) return null;
+    const reponse = r.nombre.replace(/\D/g, "");
+    const d = q.donnees || {};
+    const v = q.glisse ? q.glisse.valeur : d.valeur !== undefined ? d.valeur : d.n;
+    if (reponse.length > 6 || (!Array.isArray(q.reponse) && String(q.reponse).replace(/\s/g, "") === reponse && String(v === undefined ? 1 : v) === "1")) return null;
+    const petites = MOTS[r.petite];
+    const grande = MOTS[r.grande] ? MOTS[r.grande].replace(/s(?= |$)/g, "") : r.grande;
+    const phrase = petites && reponse !== "1" ? `Combien ${/^[aeiouhé]/.test(petites) ? "d'" : "de "}${petites} dans 1${NB}${grande} ?` : null;
+    return {avant: `1${NB}${r.grande} =`, apres: r.petite, reponse, relation: q.relation, phrase};
+  }
+
   // Les questions « seul » d'une leçon : `nombre` au plus par sorte.
   const TENTES_LECON = 16;
   function leconSeules(etoile, ids, graine, vues, nombre) {
@@ -16877,6 +16941,8 @@
     apprends,
     lecon,
     casDe,
+    relationAide,
+    etapeQuiAide,
     choisirLecon,
     choixDe,
     regleDe,

@@ -843,7 +843,7 @@
           apres: ["Plus près de 4 m que de 3 m :", "3,584 m ≈ 4 m"],
           legende: "Au milieu, au-dessus : 3,5 m ≈ 4 m."}
       ],
-      retenir: "1 kg = 1 000 g, donc 2,375 kg = 2,375 × 1 000 g = 2 375 g.\n1 m = 1 000 mm : 1 mm est un millième de m, donc 18 mm = 0,018 m.\nArrondir au mètre, c'est prendre le nombre entier de mètres le plus proche : 3,584 m ≈ 4 m.",
+      retenir: "1 kg = 1 000 g, donc 2,375 kg = 2,375 × 1 000 g = 2 375 g.\n1 m = 1 000 mm : 1 mm est un millième de m, donc 18 mm = 0,018 m.\nArrondir au mètre : prendre le mètre entier le plus proche. 3,584 m ≈ 4 m.",
       titreRelations: "Des exemples à connaître",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["2,375 kg = 2 375 g", "18 mm = 0,018 m", "2 070 g = 2,07 kg", "0,005 kg = 5 g", "3,584 m ≈ 4 m", "3,5 m ≈ 4 m"],
@@ -1555,7 +1555,7 @@
           apres: ["100 fois plus de cL que de L :", "75 L = 7 500 cL."],
           legende: "Pas 750 : ce serait des dL."}
       ],
-      retenir: "Je cherche la relation entre les deux unités, puis je multiplie ou je divise.\n1 hm = 100 m, donc 12,3 hm = 12,3 × 100 m = 1 230 m.\n1 g = 10 dg, donc 41 dg = 41 ÷ 10 g = 4,1 g.\nLe tableau sert à vérifier.",
+      retenir: "Je cherche la relation entre les deux unités, puis je multiplie ou divise.\n1 hm = 100 m, donc 12,3 hm = 12,3 × 100 m = 1 230 m.\n1 g = 10 dg, donc 41 dg = 41 ÷ 10 g = 4,1 g.\nJe vérifie au tableau.",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 hm = 100 m", "1 dm = 0,1 m", "1 dag = 10 g", "1 dg = 0,1 g", "1 hL = 100 L", "1 cL = 0,01 L"],
       reperes: []

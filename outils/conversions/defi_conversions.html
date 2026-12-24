@@ -759,6 +759,8 @@
         etat.seance = null;
         etat.etage = null;
         etat.paquetFait = null;
+        etat.aToiEnCours = null;
+        oublierLecon();
         accueil();
       });
       const non = bouton("Non, je garde tout", "cl", () => { voile.hidden = true; voile.textContent = ""; });
@@ -1020,7 +1022,7 @@
         if (touche() && zone.querySelector(".tab-prop")) rel.classList.add("serree");
         if (touche()) { rel.classList.remove("serree"); rel.classList.add("libre"); }
       }
-      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in")
+      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in") || n.classList.contains("autre-aide")
         || (n === zone.querySelector(":scope > .rel.petite:not(.libre)") && getComputedStyle(n).position === "absolute"));
       let dedans = zone.querySelector(":scope > .zone-in");
       if (!dedans) { dedans = el("div", "zone-in"); zone.appendChild(dedans); }
@@ -1059,6 +1061,33 @@
       zone.textContent = "";
       zone.className = `zone ${classe}`;
       if (etiquette) zone.appendChild(el("span", `etiq ${etiquette[0]}`, etiquette[1]));
+    }
+
+    // (24/12/2026) L'outil d'« À toi ». Une conversion : la relation
+    // d'abord, et un bouton qui montre le tableau, pour vérifier. Les autres
+    // questions gardent leur outil. `vue` : « relation » ou « tableau ».
+    function remplirOutil(zone, qn, vue = "relation", surChange = null) {
+      const aide = G.relationAide(qn);
+      if (!aide) { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); return; }
+      const tableau = vue === "tableau";
+      remplirZone(zone, "outil", ["outil", tableau ? "Le tableau" : "La relation"]);
+      const b = el("button", "autre-aide", tableau ? "← La relation" : "Le tableau →");
+      b.type = "button";
+      b.addEventListener("click", () => { remplirOutil(zone, qn, tableau ? "relation" : "tableau", surChange); if (surChange) surChange(); });
+      zone.appendChild(b);
+      if (tableau) AIDES.tableauPourVerifier(zone, qn, aide); else AIDES.relationDabord(zone, aide);
+    }
+    // L'étape qui aide : la relation à compléter ; puis, trouvée, la question.
+    function remplirEtape(zone, etape, trouvee = false) {
+      remplirZone(zone, "image", ["image", "L'étape qui aide"]);
+      const b = el("div", "etapes-aide");
+      if (trouvee) b.append(el("div", "g", etape.relation));
+      else {
+        const l = el("div");
+        l.append(document.createTextNode(`${etape.avant} `), AIDES.caseAide(), document.createTextNode(` ${etape.apres}`));
+        b.appendChild(l);
+      }
+      zone.append(b, el("div", "note", T(trouvee ? "Oui ! Maintenant, réponds à la question." : etape.phrase || "Écris d'abord cette relation.")));
     }
 
     // Une ligne « avant = case unité » trop large pour l'écran (« 1 h 20 min
@@ -1375,7 +1404,7 @@
     const sensPourRobot = x => { const f = G.fauxDeSens(x); return f ? Object.assign({grandit: G.sensDe(x).grandit}, f) : null; };
     window.MATHSGO_DEFI_CONVERSIONS_ECRAN = Object.freeze({
       question: () => (ici ? {forme: ici.forme, reponse: ici.reponse, choix: ici.choix || null, bon: ici.bon, bonnes: ici.bonnes || null,
-        ordre: ici.ordre || null, bons: ici.bons || null, code: ici.code, sorte: ici.sorteLecon || null, sorteEtoile: ici.sorteEtoile || null, fait: ici.fait || null, cle: cleDe(ici), sens: sensPourRobot(ici), resume: ici.resume, exemple: iciExemple} : null)
+        ordre: ici.ordre || null, bons: ici.bons || null, code: ici.code, sorte: ici.sorteLecon || null, sorteEtoile: ici.sorteEtoile || null, fait: ici.fait || null, cle: cleDe(ici), sens: sensPourRobot(ici), resume: ici.resume, exemple: iciExemple, etape: G.etapeQuiAide(ici)} : null)
     });
 
     // Le nom d'un objet à relier (lot 3b-2) : au téléphone peu haut, son
@@ -1389,12 +1418,14 @@
     }
     // `exemple` (lot « cohérence ») : la question s'affiche déjà faite, la
     // bonne réponse en vert (voir montrerExemple).
-    function interroger(ui, question, {avant, apres, exemple = false}) {
+    // `etape` (G.etapeQuiAide) : l'étape que « Je ne sais pas » demande
+    // d'abord, au lieu de la correction.
+    function interroger(ui, question, {avant, apres, exemple = false, etape = null}) {
       const saisie = {cases: ["", "", ""], focus: 0, fige: false};
       const nbCases = question.forme === "deux-cases" ? (Array.isArray(question.reponse) ? question.reponse.length : 2) : 1;
       const exposantQ = question.forme === "exposant";
       const m = question.morceaux;
-      const casesEl = poserQuestion(ui.q, question, i => { if (!saisie.fige) { if (aCorriger !== null) finVraiMais(); saisie.focus = i; peindre(); } });
+      const casesEl = poserQuestion(ui.q, question, i => { if (!saisie.fige && !etapeEnCours) { if (aCorriger !== null) finVraiMais(); saisie.focus = i; peindre(); } });
       ici = question;
       iciExemple = exemple;
       voir(question);
@@ -1404,6 +1435,38 @@
           if (!saisie.fige) c.className = `case${nbCases >= 2 ? " petite" : ""}${exposantQ ? " exp" : ""}${i === saisie.focus ? " focus" : ""}`;
           dansLaCase(c);
         });
+        // (24/12/2026 : ce que l'élève tape s'écrit aussi dans l'aide.)
+        frappe(casesEl.map(c => c.textContent));
+      }
+      // L'aide qui recopie la frappe : rebranchée quand la zone change (de la
+      // relation au tableau).
+      let frappe = () => {};
+      function brancher() {
+        frappe = exemple ? () => {} : AIDES.brancherFrappe(ui.zone, question);
+      }
+      // « L'étape qui aide » (24/12/2026, comme Défi calcul) : « Je ne sais
+      // pas », sans aide, ne donne plus la réponse tout de suite. L'élève
+      // écrit la relation (« 1 L = … cL ») au pavé, puis retrouve sa question.
+      let etapeEnCours = null;
+      let etapeVue = false;
+      function peindreEtape() {
+        ui.zone.querySelector(".case-aide").textContent = etapeEnCours.saisie.replace(/\B(?=(\d{3})+(?!\d))/g, " ") || "?";
+      }
+      function ouvrirEtape() {
+        etapeVue = true;
+        etapeEnCours = {saisie: ""};
+        casesEl.forEach(c => c.classList.remove("focus"));
+        remplirEtape(ui.zone, etape);
+        ajusterZone(ui.zone);
+        peindreEtape();
+      }
+      function validerEtape() {
+        if (!etapeEnCours.saisie) return;
+        if (etapeEnCours.saisie !== etape.reponse) { etapeEnCours = null; repondre(null, true); return; }
+        etapeEnCours = null;
+        remplirEtape(ui.zone, etape, true);
+        ajusterZone(ui.zone);
+        peindre();
       }
       // « C'est vrai, mais… » (24/12/2026, comme Défi calcul) : l'égalité est
       // vraie, il manque la bonne forme. La phrase prend, en orange, la place
@@ -1433,6 +1496,13 @@
       }
       function taper(touche) {
         if (saisie.fige) return;
+        if (etapeEnCours) {
+          const s = etapeEnCours.saisie;
+          if (touche === "⌫") etapeEnCours.saisie = s.slice(0, -1);
+          else if (/^\d$/.test(touche) && s.length < 7) etapeEnCours.saisie = s === "0" ? touche : s + touche;
+          peindreEtape();
+          return;
+        }
         if (aCorriger !== null) {
           if (saisie.focus === aCorriger && touche !== "⌫") saisie.cases[aCorriger] = "";
           finVraiMais();
@@ -1696,9 +1766,10 @@
       // « Je ne sais pas » (lot 3a) : la correction, comptée comme une erreur.
       if (ui.jnsp) {
         ui.jnsp.style.visibility = "";
-        ui.jnsp.onclick = () => repondre(null, true);
+        ui.jnsp.onclick = () => { if (etape && !etapeVue && !etapeEnCours) ouvrirEtape(); else { etapeEnCours = null; repondre(null, true); } };
       }
-      avant(ui.zone);
+      avant(ui.zone, () => { brancher(); ajusterZone(ui.zone); peindre(); });
+      brancher();
       ajusterZone(ui.zone);
 
       function repondre(choix, jeNeSaisPas = false) {
@@ -1707,6 +1778,7 @@
           if (!jeNeSaisPas) return;
           finVraiMais();
         }
+        if (etapeEnCours) { validerEtape(); return; }
         let reponse = null;
         if (jeNeSaisPas) { reponse = null; if (question.forme === "plusieurs") cochesDe.set(question, []); }
         else if (gesteEl) {
@@ -1727,6 +1799,7 @@
         saisie.fige = true;
         if (ui.jnsp) ui.jnsp.style.visibility = "hidden";
         const verdict = jeNeSaisPas ? {juste: false, erreur: null, retour: null, jnsp: true} : G.verifier(question, reponse);
+        if (etapeVue) verdict.aidee = true;
         verdict.tape = jeNeSaisPas || gesteEl ? "" : question.choix ? question.choix[choix] : (nbCases >= 2 ? saisie.cases.slice(0, nbCases).join(" ; ") : saisie.cases[0]);
         if (gesteEl) {
           // Chaque objet relié (ou chaque mesure rangée) : juste ou faux.
@@ -2040,12 +2113,14 @@
     // toi (`suite` : le texte de son bouton).
     // `seuls` (05/12) : pour une étoile coupée, les temps de la leçon de
     // l'étape qui sont à elle (CARTE.etoile(...).montre).
-    function onTeMontre(code, ensuite, {retour, suite = "À toi →", seuls = null} = {}) {
+    function onTeMontre(code, ensuite, {retour, suite = "À toi →", seuls = null, depuis = 0, surTemps = null} = {}) {
       const etape = seuls ? Object.assign({}, CARTE.etape(code), {apprends: seuls.map(k => CARTE.etape(code).apprends[k]).filter(Boolean)}) : CARTE.etape(code);
       const n = etape.apprends.length;
       if (!n) { ensuite(); return; }
-      let i = 0;
+      // (24/12/2026 : `depuis`, le temps où la leçon s'était arrêtée.)
+      let i = Math.min(Math.max(0, depuis), n - 1);
       const temps = () => {
+        if (surTemps) surTemps(i);
         const ex = etape.apprends[i];
         const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `${i + 1} / ${n}`,
           retour, hauteur: ex.question.support ? 176 : ex.question.enonce ? 160 : ex.question.cases || (ex.question.avant || "").length > 14 ? 112 : 70, zone: "montre"});
@@ -2258,7 +2333,8 @@
       // La hauteur de l'aide la plus haute de la série (l'outil, l'image,
       // une erreur, un exemple), pour que rien ne bouge ensuite.
       const hauteurZone = mesurerZone(ui.zone, serie.flatMap(qn => [
-        z => { remplirZone(z, "outil", ["outil", "L'outil"]); AIDES.outil(z, qn); },
+        z => remplirOutil(z, qn),
+        z => (G.relationAide(qn) ? remplirOutil(z, qn, "tableau") : null),
         z => { remplirZone(z, "image", ["image", "L'image"]); AIDES.image(z, qn); },
         z => remplirErreurZone(z, qn, {phrase: true}),
         // (Lot B3-2c : « Je prévois », répondu, compte aussi dans la
@@ -2266,19 +2342,103 @@
         // sont basses, il tombait à 79 % au petit iPhone, 69 % au petit
         // Android avec une police large.)
         z => (PREVOIS_MESURE.has(code) ? prevoisMesure(z, qn) : null)
-      ]).concat(z => { remplirZone(z, "vide", ["sans", "Tout seul"]); z.append(cEstAToi(), suiteRonds(4, Math.max(5, new Set(serie.map(q => q.sorteLecon || "")).size), true, true)); })
+      ]).concat(z => { remplirZone(z, "vide", ["sans", "Sans aide"]); z.append(cEstAToi()); })
         .concat(exemplesListe.map(x => z => remplirExempleZone(z, x))));
       cadre.style.setProperty("--z-h", `${hauteurZone}px`);
       return {hauteurQ, hauteurZone};
     }
-    function aToi(code, {retour, fin, etoile = null} = {}) {
+    // Le livre, à la place de « Question 3 » : « Revoir la leçon ».
+    function poserLivre(ui, ouvrir) {
+      const b = el("button", "livre");
+      b.type = "button";
+      b.setAttribute("aria-label", "Revoir la leçon");
+      b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>';
+      b.addEventListener("click", ouvrir);
+      ui.chip.replaceWith(b);
+    }
+    // La leçon rouverte pendant « À toi » : au bout, ou par la flèche, l'élève
+    // retrouve la question où il en était.
+    function rouvrirLecon(code, {retour, fin, etoile, enCours}) {
+      const e = etoile ? CARTE.etoile(etoile) : null;
+      const reprendre = () => aToi(code, {retour, fin, etoile, reprise: enCours});
+      onTeMontre(code, reprendre, {seuls: e ? e.montre : null, retour: reprendre, suite: "Reprendre →"});
+    }
+    // Le nom d'une sorte, et un rond par sorte : ✓ quand elle est réussie,
+    // cerclé de bleu pour celle de la question.
+    function nomSorte(etape, id) {
+      const [autre, s] = id.includes(".") ? id.split(".") : [etape, id];
+      const x = G.sortes(autre, {toutes: true}).find(y => y.id === s);
+      const nom = (x && (x.court || x.nom)) || "";
+      return nom.charAt(0).toUpperCase() + nom.slice(1);
+    }
+    function poserSortes(ui, enCours, qn) {
+      if (!enCours.sortes) return;
+      const l = el("div", "sortes");
+      l.append(el("span", "nom", T(nomSorte(enCours.code, qn.sorteLecon))), el("span", "pts"));
+      ui.q.before(l);
+      ui.sortes = l;
+      peindreSortes(ui, enCours, qn);
+    }
+    function peindreSortes(ui, enCours, qn) {
+      if (!ui.sortes) return;
+      const faites = P.sortesReussies(enCours.reponses, enCours.sortes, enCours.tours);
+      const pts = ui.sortes.querySelector(".pts");
+      pts.textContent = "";
+      enCours.sortes.forEach(id => {
+        const ok = faites.includes(id);
+        pts.appendChild(el("i", `${ok ? "ok" : ""}${id === qn.sorteLecon ? " ici" : ""}`.trim(), ok ? "✓" : ""));
+      });
+      pts.setAttribute("role", "img");
+      pts.setAttribute("aria-label", `${faites.length} réussie${faites.length > 1 ? "s" : ""} sur ${enCours.sortes.length}`);
+    }
+    // La leçon commencée survit à un rechargement de la page (24/12/2026) :
+    // gardée dans l'onglet, pour la journée ; rien ne part au serveur.
+    const CLE_LECON = "mathsgo-defi-conversions-lecon";
+    // (Deux élèves sur le même appareil : la leçon de l'un ne s'ouvre pas
+    // chez l'autre.)
+    function cleEleve() {
+      let c = "";
+      try { c = window.sessionStorage.getItem("mathsgo-suivi-code") || ""; } catch (e) { /* rien */ }
+      return [...c].reduce((h, x) => (Math.imul(h, 31) + x.charCodeAt(0)) >>> 0, 7);
+    }
+    function garderLecon(enCours) {
+      if (PROF || !enCours.etoile) return;
+      try { window.sessionStorage.setItem(CLE_LECON, JSON.stringify({v: 1, jour: etat.jour, eleve: cleEleve(), enCours})); } catch (e) { /* rien */ }
+    }
+    function oublierLecon() {
+      try { window.sessionStorage.removeItem(CLE_LECON); } catch (e) { /* rien */ }
+    }
+    // Avant « À toi » : le temps d'« On te montre » où l'élève en est.
+    function garderTemps(etoile, temps) {
+      if (PROF) return;
+      try { window.sessionStorage.setItem(CLE_LECON, JSON.stringify({v: 1, jour: etat.jour, eleve: cleEleve(), etoile, temps})); } catch (e) { /* rien */ }
+    }
+    function lireTemps(etoile) {
+      if (PROF) return 0;
+      try {
+        const g = JSON.parse(window.sessionStorage.getItem(CLE_LECON) || "null");
+        return g && g.v === 1 && g.jour === etat.jour && g.eleve === cleEleve() && g.etoile === etoile && Number.isInteger(g.temps) ? g.temps : 0;
+      } catch (e) { return 0; }
+    }
+    function lireLecon() {
+      if (PROF) return null;
+      try {
+        const g = JSON.parse(window.sessionStorage.getItem(CLE_LECON) || "null");
+        if (!g || g.v !== 1 || g.jour !== etat.jour || g.eleve !== cleEleve()) return null;
+        const x = g.enCours;
+        const juste = x && CARTE.etoile(x.etoile) && x.jour === etat.jour && [x.serie, x.sortes, x.posees, x.reponses].every(Array.isArray) && x.serie.length > 0
+          && x.posees.concat(x.courante === null ? [] : [x.courante]).every(k => Number.isInteger(k) && k >= 0 && k < x.serie.length);
+        return juste ? x : null;
+      } catch (e) { return null; }
+    }
+    function aToi(code, {retour, fin, etoile = null, reprise = null} = {}) {
       const etape = CARTE.etape(code);
       // Lot R1-refonte (Gwenaël, 18/11 : « Précédent change la question ») :
       // l'élève qui sort de À toi par la flèche et y revient le même jour
       // retrouve sa série là où il l'avait laissée (avant, une nouvelle
       // série était tirée, sans les questions déjà vues : ce n'était pas
       // voulu). Gardée en mémoire le temps de l'onglet.
-      const garde = !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.etoile === etoile && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
+      const garde = reprise ? reprise : !PROF && etat.aToiEnCours && etat.aToiEnCours.code === code && etat.aToiEnCours.etoile === etoile && etat.aToiEnCours.jour === etat.jour ? etat.aToiEnCours : null;
       // Lot 3 de la reprise : les questions de l'étoile (G.apprends), toutes
       // ses sortes dans les premières.
       // (05/12, « l'outil une fois par sorte » : les questions de l'étoile
@@ -2313,6 +2473,7 @@
         const i = suivi.reussi || suivi.fini ? enCours.i : choisirQuestion(suivi);
         if (suivi.reussi) {
           etat.aToiEnCours = null;
+          oublierLecon();
           // La leçon est finie. Elle ne donne plus l'étoile (choix de
           // Gwenaël du 06/12/2026, comme Défi calcul) : l'étoile se gagne
           // à « Je tente », que « À retenir » propose juste après.
@@ -2323,6 +2484,7 @@
         }
         if (suivi.fini || i >= serie.length) {
           etat.aToiEnCours = null;
+          oublierLecon();
           // (Lot R1-refonte : les repères ratés, à revoir.)
           const rates = [...new Set(reponses.filter(r => !r.juste).flatMap(r => r.reperes || []))];
           if (etoile) changer(p => P.noterLecon(p, etoile, "arretee", etat.jour));
@@ -2331,8 +2493,13 @@
           return;
         }
         const qn = serie[i];
-        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: `Question ${reponses.length + 1}`,
+        const ui = ecranQuestion({petit: nomLecon(code), titre: "J'apprends", chip: "",
           retour, hauteurPx: hauteurQ, hauteurZone, jnsp: true});
+        // (24/12/2026 : le livre rouvre la leçon ; au-dessus de la question,
+        // la sorte et un rond par sorte.)
+        poserLivre(ui, () => rouvrirLecon(code, {retour, fin, etoile, enCours}));
+        poserSortes(ui, enCours, qn);
+        garderLecon(enCours);
         if (!hauteurQ) ({hauteurQ, hauteurZone} = mesurerAToi(ui, code, serie, exemplesListe));
         const so = G.sorte(qn).id;
         if (enCours.exemples[so] && !enCours.exemplesVus[so]) {
@@ -2343,22 +2510,26 @@
         // `deuxieme` : la question reposée après « Je prévois » (lot 3b-2) ;
         // elle ne compte pas une deuxième fois (l'erreur est déjà comptée).
         const poser = deuxieme => interroger(ui, qn, {
-          avant(zone) {
-            if (phase === "outil") { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); }
+          etape: phase === "aucun" && !deuxieme ? G.etapeQuiAide(qn) : null,
+          avant(zone, rafraichir) {
+            if (phase === "outil") remplirOutil(zone, qn, "relation", rafraichir);
             else if (phase === "image") { remplirZone(zone, "image", ["image", "L'image"]); AIDES.image(zone, qn); }
-            else { remplirZone(zone, "vide", ["sans", "Tout seul"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, suivi.objectif, true, true)); }
+            else { remplirZone(zone, "vide", ["sans", "Sans aide"]); zone.append(cEstAToi()); }
           },
           apres: {fait(v) {
-            if (!deuxieme) noterErreur(etoile || code, "apprends", qn, v);
+            // (24/12/2026 : trouvée après « l'étape qui aide », la question
+            // n'est pas comptée juste tout seul : l'aide revient.)
+            const compte = v.aidee ? Object.assign({}, v, {juste: false, jnsp: true}) : v;
+            if (!deuxieme) noterErreur(etoile || code, "apprends", qn, compte);
             if (!deuxieme) {
-              reponses.push({juste: v.juste, outil: phase, jnsp: Boolean(v.jnsp), sorte: qn.sorteLecon || "",
+              reponses.push({juste: compte.juste, outil: phase, jnsp: Boolean(compte.jnsp), sorte: qn.sorteLecon || "",
                 reperes: qn.forme === "associer" ? qn.reperes : qn.repere ? [qn.repere] : []});
               enCours.i += 1;
-              if (enCours.sortes) { enCours.posees.push(i); enCours.courante = null; enCours.ratee = v.juste ? null : i; }
+              if (enCours.sortes) { enCours.posees.push(i); enCours.courante = null; enCours.ratee = compte.juste ? null : i; }
               noterSeance();
             }
             if (v.juste) {
-              if (phase === "aucun" && !deuxieme) { const s = ui.zone.querySelector(".suite"); if (s) s.replaceWith(suiteRonds(suivre().justes, suivi.objectif, true, true)); }
+              if (!deuxieme) peindreSortes(ui, enCours, qn);
               apresDelai(question);
               return;
             }
@@ -3014,9 +3185,10 @@
       if (!tenue) changer(p => P.noterLecon(p, code, "commencee", etat.jour));
       if (!PROF && !tenue) noterEtoileNeuve();
       noterSeance();
+      if (!PROF && !etat.aToiEnCours) etat.aToiEnCours = lireLecon();
       const enCours = etat.aToiEnCours;
       if (!PROF && enCours && enCours.etoile === code && enCours.jour === etat.jour) { aToi(e.etape, {etoile: code}); return; }
-      onTeMontre(e.etape, () => aToi(e.etape, {etoile: code}), {seuls: e.montre});
+      onTeMontre(e.etape, () => aToi(e.etape, {etoile: code}), {seuls: e.montre, depuis: lireTemps(code), surTemps: i => garderTemps(code, i)});
     }
 
     // ---------------------------------------------- Mes conversions du jour

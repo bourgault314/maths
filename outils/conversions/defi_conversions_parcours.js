@@ -843,6 +843,19 @@
   // deux réponses au choix, que « Je tente » ne pose jamais, gardent leur
   // outil et une question sans aide. Avant, elles faisaient la moitié de
   // « À toi » dans R3 à R6.)
+  // Les ronds d'« À toi » (24/12/2026) : une sorte est réussie quand sa part
+  // des questions sans aide est juste, et sa dernière réponse aussi. Une
+  // sorte qui ne vient qu'avec l'outil : sa dernière réponse est juste.
+  function sortesReussies(reponses, sortes, tours = null) {
+    const seul = tours && tours.seul && tours.seul.length ? tours.seul : sortes;
+    return sortes.filter(id => {
+      const siennes = (reponses || []).filter(r => r && r.sorte === id);
+      const derniere = siennes[siennes.length - 1];
+      if (!derniere || !derniere.juste || derniere.jnsp) return false;
+      const part = seul.filter(x => x === id).length;
+      return siennes.filter(r => r.juste && !r.jnsp && r.outil === "aucun").length >= part;
+    });
+  }
   function suivreLecon(reponses, sortes, {tours = null} = {}) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
     const ids = Array.isArray(sortes) && sortes.length ? sortes.slice() : ["?"];
@@ -2621,6 +2634,7 @@
     suivreTente,
     suivreEntrainement,
     suivreLecon,
+    sortesReussies,
     tenues,
     mesurer,
     resumeProf,
