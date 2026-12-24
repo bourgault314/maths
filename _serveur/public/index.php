@@ -440,6 +440,29 @@ try {
   #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
   #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
 
+  /* --- « Mon prochain contrôle » (24/12/2026) : une ligne sous Ma semaine,
+     seulement quand un contrôle est prévu. ------------------------------- */
+  #ecran-espace > .controle { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 0; margin: 12px 0 0; padding: 12px 16px 12px 14px;
+    border: 0; border-radius: 24px; background: #fff; box-shadow: var(--ombre); color: var(--encre); font-family: var(--sans); text-align: left; cursor: pointer; touch-action: manipulation; }
+  #ecran-espace > .controle[hidden] { display: none; }
+  #ecran-espace > .semaine:not([hidden]):has(+ .controle:not([hidden])) { margin-bottom: 0; }
+  #ecran-espace > .controle:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+  @media (hover: hover) { #ecran-espace > .controle:hover { background: #fff; color: var(--encre); transform: translateY(-1px); } }
+  .controle-date { flex: none; width: 52px; overflow: hidden; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #d5dfeb; text-align: center; }
+  .controle-date small { display: block; padding: 3px 0 2px; background: #cf3a26; color: #fff; font: 800 11.5px/1.2 var(--sans); }
+  .controle-date b { display: block; padding: 2px 0 4px; font: 800 24px/1.2 var(--sans); }
+  .controle-textes { flex: 1; min-width: 0; }
+  .controle-textes strong { display: block; font: 800 17px/1.25 var(--sans); }
+  .controle-textes { white-space: normal; overflow-wrap: break-word; } /* un bouton du site ne va pas à la ligne */
+  .controle-textes span { display: block; margin-top: 2px; font: 600 14.5px/1.3 var(--sans); color: var(--doux); }
+  .controle > svg { flex: none; color: var(--doux); }
+  .feuille-quand { margin: -2px 0 6px; font: 600 16px/1.35 var(--sans); color: var(--doux); }
+  @media (min-width: 900px) {
+    #ecran-espace > .controle { grid-column: 1 / -1; margin: 16px 0 0; padding: 15px 22px; }
+    .controle-textes strong { font-size: 20px; }
+    .controle-textes span { font-size: 16px; }
+  }
+
   /* --- La feuille d'un jour (23/12/2026) : elle monte du bas au téléphone,
      elle se pose au milieu sur un grand écran. --------------------------- */
   .feuille { box-sizing: border-box; width: 100%; max-width: 560px; max-height: min(86dvh, 720px); margin: auto auto 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
@@ -676,6 +699,11 @@ try {
         <p class="semaine-compte" id="semaine-compte"></p>
       </div>
     </section>
+    <button type="button" class="controle" id="controle" aria-haspopup="dialog" hidden>
+      <span class="controle-date" aria-hidden="true"><small id="controle-mois"></small><b id="controle-numero"></b></span>
+      <span class="controle-textes"><strong id="controle-titre"></strong><span id="controle-chapitres"></span></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
     <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
     <!-- Toucher un jour de « Ma semaine » (choix de Gwenaël, 23/12/2026) : ce
@@ -687,6 +715,13 @@ try {
       <ul id="feuille-faits"></ul>
       <h3 id="feuille-revoir-titre" hidden>À retravailler</h3>
       <ul id="feuille-revoir" aria-labelledby="feuille-revoir-titre" hidden></ul>
+    </dialog>
+    <!-- Le prochain contrôle : ses chapitres à revoir, chacun avec sa porte. -->
+    <dialog class="feuille" id="feuille-controle" aria-labelledby="feuille-controle-titre">
+      <div class="feuille-tete"><h2 id="feuille-controle-titre" tabindex="-1"></h2>
+        <button type="button" class="feuille-fermer" id="feuille-controle-fermer" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="feuille-quand" id="feuille-controle-quand"></p>
+      <ul id="feuille-controle-chapitres"></ul>
     </dialog>
   </section>
 
@@ -849,6 +884,8 @@ try {
     // de suite, sans passer par Mon espace. Relus par coursLus, comme ce qui
     // vient du serveur.
     if (Array.isArray(donnees.cours)) copie.cours = donnees.cours;
+    // (Le prochain contrôle, relu par controleLu à chaque dessin.)
+    if (donnees.controle && typeof donnees.controle === "object") copie.controle = donnees.controle;
     ecrireCopie(copie);
   }
   // Les tuiles du haut, notées à chaque lecture de api/direct.php : elles
@@ -2591,6 +2628,7 @@ try {
   // Fermée par le bouton, le voile, Échap, la question « C'est toujours toi ? »
   // ou le départ de l'élève : rien de lui n'y reste.
   function fermerFeuille() {
+    fermerControle();
     if (!jourOuvertFeuille) return;
     const boite = $("feuille-jour");
     if (typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");
@@ -2606,12 +2644,89 @@ try {
   }
   $("feuille-fermer").addEventListener("click", fermerFeuille);
   $("feuille-jour").addEventListener("close", () => { if (jourOuvertFeuille && !$("feuille-jour").open) viderFeuille(); });
-  $("feuille-jour").addEventListener("click", event => {
+  ["feuille-jour", "feuille-controle"].forEach(id => $(id).addEventListener("click", event => {
     // Le voile : un clic sur la boîte elle-même, hors de son cadre.
-    if (event.target !== $("feuille-jour")) return;
-    const cadre = $("feuille-jour").getBoundingClientRect();
+    if (event.target !== $(id)) return;
+    const cadre = $(id).getBoundingClientRect();
     if (event.clientY < cadre.top || event.clientY > cadre.bottom || event.clientX < cadre.left || event.clientX > cadre.right) fermerFeuille();
+  }));
+
+  // ------------------------------------------- « Mon prochain contrôle » (24/12/2026)
+  //
+  // Une date et des chapitres choisis par le professeur (api/eleve.php,
+  // « controle »). L'élève voit une ligne sous Ma semaine, jusqu'au jour du
+  // contrôle compris ; la toucher montre les cours à revoir. Rien d'autre :
+  // ni rappel, ni compte de ce qu'il n'a pas ouvert.
+  let controleCourant = null;
+  const MOIS_COURTS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+  // Relu (réponse du serveur ou copie de l'onglet) : une vraie date, pas
+  // passée, et des chapitres que l'élève a. null : pas de ligne.
+  function controleLu(brut, cours) {
+    if (!brut || typeof brut !== "object" || !jourValide(brut.jour) || !Array.isArray(brut.chapitres)) return null;
+    if (brut.jour < jourDeLAppareil()) return null;
+    const chapitres = (cours || []).filter(c => brut.chapitres.includes(c.id));
+    return chapitres.length ? {jour: brut.jour, chapitres} : null;
+  }
+  // {titre, quand} : « Contrôle mardi », « 24 novembre, dans 5 jours. ».
+  function motsDuControle(jour) {
+    const d = new Date(`${jour}T12:00:00`);
+    const dans = Math.round((d - new Date(`${jourDeLAppareil()}T12:00:00`)) / 86400000);
+    const date = `${d.getDate() === 1 ? "1er" : d.getDate()} ${MOIS[d.getMonth()]}`;
+    const nom = JOURS_LETTRES[(d.getDay() + 6) % 7][1];
+    if (dans === 0) return {titre: "Contrôle aujourd’hui", quand: `${majuscule(nom)} ${date}.`};
+    if (dans === 1) return {titre: "Contrôle demain", quand: `${majuscule(nom)} ${date}.`};
+    return {titre: `Contrôle ${nom}${dans > 6 ? ` ${date}` : ""}`, quand: `${dans > 6 ? "Dans" : `${majuscule(date)}, dans`} ${dans} jours.`};
+  }
+  function poserControle(brut, cours) {
+    controleCourant = controleLu(brut, cours);
+    const c = controleCourant;
+    $("controle").hidden = !c;
+    if (!c) {
+      ["controle-mois", "controle-numero", "controle-titre", "controle-chapitres"].forEach(id => { $(id).textContent = ""; });
+      fermerControle();
+      return;
+    }
+    const d = new Date(`${c.jour}T12:00:00`);
+    $("controle-mois").textContent = MOIS_COURTS[d.getMonth()];
+    $("controle-numero").textContent = String(d.getDate());
+    $("controle-titre").textContent = motsDuControle(c.jour).titre;
+    $("controle-chapitres").textContent = c.chapitres.map(x => x.chapitre || x.titre).join(", ");
+    if ($("feuille-controle").open) remplirControle();
+  }
+  function remplirControle() {
+    const {titre, quand} = motsDuControle(controleCourant.jour);
+    $("feuille-controle-titre").textContent = titre;
+    $("feuille-controle-quand").textContent = `${quand} À revoir :`;
+    const liste = $("feuille-controle-chapitres");
+    liste.textContent = "";
+    controleCourant.chapitres.forEach(chapitre => {
+      const nom = chapitre.chapitre || chapitre.titre;
+      const n = chapitre.fiches.length;
+      const li = ligneFeuille("cours", nom, [[[n ? pluriel(n, "fiche") : "", chapitre.brevet ? nomBrevet(chapitre).toLowerCase() : ""].filter(Boolean).join(", "), ""]]);
+      const lien = document.createElement("a");
+      lien.className = "revoir";
+      lien.href = `#cours=${chapitre.id}`;
+      lien.textContent = "Ouvrir";
+      lien.setAttribute("aria-label", `Ouvrir le cours : ${nom}`);
+      lien.addEventListener("click", () => fermerControle());
+      li.append(lien);
+      liste.append(li);
+    });
+  }
+  function fermerControle() {
+    const boite = $("feuille-controle");
+    if (boite.open && typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");
+    ["feuille-controle-titre", "feuille-controle-quand", "feuille-controle-chapitres"].forEach(id => { $(id).textContent = ""; });
+  }
+  $("controle").addEventListener("click", () => {
+    if (verifierGarde() || !controleCourant) return;
+    const boite = $("feuille-controle");
+    remplirControle();
+    if (typeof boite.showModal === "function") boite.showModal(); else boite.setAttribute("open", "");
+    $("feuille-controle-titre").focus({preventScroll: true});
   });
+  $("feuille-controle-fermer").addEventListener("click", fermerControle);
 
   // Correctif S3 (Codex, nº 1 et 3) : le code de l'élève dont l'écran montre
   // l'espace (vide : l'écran du code), et le jour de l'appareil à ce dessin.
@@ -2654,6 +2769,7 @@ try {
     const disponibles = (donnees.applis || []).filter(a => a.disponible && a.url);
     const cours = coursLus(donnees.cours);
     coursOuverts = cours;
+    poserControle(donnees.controle, cours);
     const nCours = cours ? cours.length : 0;
     const visibles = disponibles.filter(a => a.cle !== "cours" || nCours);
     // L'ordre : Mes cours, puis les activités de la classe, puis SPLAT! (porte
@@ -3074,6 +3190,7 @@ try {
     appliEvaluation = null;
     // Lot S3 : la semaine du précédent élève part aussi.
     poserSemaine(null);
+    poserControle(null, null);
     // L'appli Cours : son écran part aussi (sa tuile est partie avec la liste).
     $("cours-corps").textContent = "";
     $("ecran-cours").hidden = true;

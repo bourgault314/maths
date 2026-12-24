@@ -1970,7 +1970,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Lot « cours-appli » (08/11/2026) : l'onglet Cours n'a pas de tableau. Tout
      ce qui sert aux applis suivies (cartes, outils, tableau) s'efface ; restent
      la ligne « qui voit », la carte d'un onglet grisé, le message et le panneau. */
-  #vue-appli.vue-cours > :not(#qui-voit):not(#appli-fermee):not(#message-appli):not(#cours-prof) { display: none !important; }
+  #vue-appli.vue-cours > :not(#qui-voit):not(#appli-fermee):not(#message-appli):not(#cours-prof):not(#cours-controle) { display: none !important; }
+  /* « Prochain contrôle » (24/12/2026) : une date, des chapitres. */
+  .cours-controle h2 { margin: 0 0 2px; }
+  .cours-controle > .sous { margin: 0; }
+  .controle-champs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 34px; margin-top: 14px; }
+  .controle-champs label.titre, .controle-champs p.titre { display: block; margin: 0 0 6px; font-weight: 700; color: var(--ink); }
+  .controle-champs input[type=date] { width: 190px; max-width: 100%; min-height: var(--cible); padding: 8px 12px; font: var(--texte)/1.4 var(--sans); color: var(--ink);
+                                      background: #fff; border: 2px solid var(--line); border-radius: var(--arrondi); }
+  .controle-chapitres { flex: 1 1 260px; min-width: 0; }
+  .controle-chapitres > div { display: flex; flex-wrap: wrap; gap: 0 22px; }
   .cours-prof h2 { margin: 0 0 2px; }
   .cours-prof > .sous { margin: 0 0 10px; }
   .cours-chap { margin: 14px 0 0; }
@@ -2282,6 +2291,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          chapitre par chapitre (dessinerCoursProf), et depuis le lot
          « cours-ouvertures » (10/11/2026) le jour où chaque élève a ouvert
          chaque fiche pour la dernière fois. -->
+    <!-- « Mon prochain contrôle » (24/12/2026, choix de Gwenaël) : la date et
+         les chapitres que les élèves voient dans leur espace. Construite par
+         dessinerControle (textContent) ; rien ne part avant « Enregistrer ». -->
+    <div class="carte cours-controle" id="cours-controle" hidden></div>
     <div class="carte cours-prof" id="cours-prof" hidden></div>
 
     <!-- Serveur pro, lot 5c (choix de Gwenaël, maquette 8 du 25/10/2026) : les
@@ -4608,6 +4621,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // viderLaClasse et viderZones.
   function viderCarteJour() {
     jourBrouillon = null;
+    viderControle();
     ["jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte"].forEach(id => { $(id).textContent = ""; });
     ["jour-1", "jour-2", "jour-3"].forEach(id => { $(id).value = ""; });
     ["jour-auto", "jour-liste", "jour-aucun"].forEach(id => { $(id).checked = false; });
@@ -4940,7 +4954,128 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // la feuille de style, classe « vue-cours »).
   function poserCours() {
     $("vue-appli").classList.toggle("vue-cours", appliAffichee === "cours");
+    dessinerControle();
     dessinerCoursProf();
+  }
+
+  // ------------------------------- le prochain contrôle (24/12/2026)
+  //
+  // Un contrôle par classe : une date et les chapitres à revoir, parmi ceux
+  // que ses élèves voient (la classe, ou quelques-uns en plus : chacun ne
+  // reçoit que les siens). Le propriétaire le règle ; un collègue le lit. Le
+  // lendemain, le serveur ne le rend plus : rien à retirer. Un brouillon, comme
+  // « Aujourd'hui » : gardé tant que la classe et son contrôle ne changent pas.
+  let controleBrouillon = null;   // {classeId, depart, jour, chapitres, message, type, envoi}
+
+  function controleDeLaClasse() {
+    const c = classe && classe.controle;
+    return c && typeof c.jour === "string" && JOUR_ISO.test(c.jour) && Array.isArray(c.chapitres)
+      ? {jour: c.jour, chapitres: c.chapitres.filter(id => typeof id === "string")} : null;
+  }
+  function viderControle() {
+    controleBrouillon = null;
+    $("cours-controle").textContent = "";
+    $("cours-controle").hidden = true;
+  }
+  function dessinerControle() {
+    const carte = $("cours-controle");
+    const c = coursDeLaClasse();
+    const liste = classe && appliAffichee === "cours" ? elevesDuCours() : [];
+    const actuel = controleDeLaClasse();
+    const possibles = classe ? COURS.filter(ch => (parLaClasse("cours") && c.chapitres.has(ch.id))
+      || liste.some(eleve => chapitresVusPar(eleve).has(ch.id)) || Boolean(actuel && actuel.chapitres.includes(ch.id))) : [];
+    const proprietaire = droitClasse === "proprietaire";
+    const montrer = Boolean(classe) && vue === "appli" && appliAffichee === "cours" && possibles.length > 0 && (proprietaire || Boolean(actuel));
+    carte.hidden = !montrer;
+    carte.textContent = "";
+    if (!montrer) return;
+    // Deux chapitres du même nom (4e et 3e) : le niveau les distingue.
+    const niveaux = new Set(possibles.map(ch => ch.niveau)).size > 1;
+    const nomDe = ch => `${ch.chapitre || ch.titre}${niveaux ? ` (${ch.niveau})` : ""}`;
+    carte.append(el("h2", "", "Prochain contrôle"));
+    if (!proprietaire) {
+      carte.append(el("p", "sous", `${majuscule(jourLisible(actuel.jour))} : ${possibles.filter(ch => actuel.chapitres.includes(ch.id)).map(nomDe).join(", ")}.`));
+      return;
+    }
+    const cleActuel = JSON.stringify(actuel);
+    if (!controleBrouillon || controleBrouillon.classeId !== classe.id || JSON.stringify(controleBrouillon.depart) !== cleActuel) {
+      controleBrouillon = {classeId: classe.id, depart: actuel, jour: actuel ? actuel.jour : "", chapitres: new Set(actuel ? actuel.chapitres : []), message: "", type: "", envoi: false};
+    }
+    const b = controleBrouillon;
+    carte.append(el("p", "sous", "Les élèves voient la date et les cours à revoir dans leur espace. La ligne disparaît toute seule le lendemain."));
+    const champs = el("div", "controle-champs");
+    const bloc = el("div", "");
+    const etiquette = el("label", "titre", "Date");
+    etiquette.htmlFor = "controle-jour";
+    const date = document.createElement("input");
+    date.type = "date";
+    date.id = "controle-jour";
+    date.min = aujourdhuiSuivi();
+    date.value = b.jour;
+    date.disabled = b.envoi;
+    date.addEventListener("input", () => { b.jour = date.value; });
+    bloc.append(etiquette, date);
+    const choix = el("div", "controle-chapitres");
+    choix.setAttribute("role", "group");
+    choix.setAttribute("aria-label", "Chapitres à revoir");
+    const cases = el("div", "");
+    possibles.forEach(ch => {
+      const une = caseACocher(nomDe(ch), b.chapitres.has(ch.id), coche => { if (coche) b.chapitres.add(ch.id); else b.chapitres.delete(ch.id); });
+      une.querySelector("input").disabled = b.envoi;
+      cases.append(une);
+    });
+    choix.append(el("p", "titre", "Chapitres à revoir"), cases);
+    champs.append(bloc, choix);
+    const actions = el("div", "actions");
+    const garder = el("button", "", "Enregistrer");
+    garder.type = "button";
+    garder.disabled = b.envoi;
+    garder.addEventListener("click", () => enregistrerControle(false));
+    if (actuel) {
+      const retirer = el("button", "secondaire", "Retirer");
+      retirer.type = "button";
+      retirer.disabled = b.envoi;
+      retirer.addEventListener("click", () => enregistrerControle(true));
+      actions.append(retirer);
+    }
+    actions.append(garder);
+    const message = el("p", `message ${b.type}`, b.message);
+    message.hidden = !b.message;
+    message.setAttribute("role", "status");
+    carte.append(champs, actions, message);
+  }
+  async function enregistrerControle(retirer) {
+    const b = controleBrouillon;
+    if (!b || !classe || b.classeId !== classe.id || b.envoi || droitClasse !== "proprietaire") return;
+    const dire = (texte, type) => { b.message = texte; b.type = type; dessinerControle(); };
+    // Dans l'ordre du catalogue, comme le serveur les range.
+    const voulu = retirer ? null : {jour: b.jour, chapitres: COURS.filter(ch => b.chapitres.has(ch.id)).map(ch => ch.id)};
+    if (voulu && !voulu.jour) { dire("Choisis la date du contrôle.", "erreur"); return; }
+    if (voulu && !voulu.chapitres.length) { dire("Choisis au moins un chapitre à revoir.", "erreur"); return; }
+    const session = generation;
+    const encoreLa = () => generation === session && Boolean(jeton) && Boolean(classe) && classe.id === b.classeId && controleBrouillon === b;
+    b.envoi = true;
+    dire("Enregistrement…", "info");
+    // Ce qui est écrit devient l'état de la page ; la carte repart de lui.
+    const poser = (controle, texte, type) => {
+      classe.controle = controle;
+      controleBrouillon = null;
+      dessinerControle();
+      if (controleBrouillon) { controleBrouillon.message = texte; controleBrouillon.type = type; dessinerControle(); }
+    };
+    try {
+      const reponse = await appelBorne("classes.controle", {classe_id: b.classeId, controle: voulu, avant: b.depart});
+      if (!encoreLa()) return;
+      const ecrit = reponse.controle || null;
+      poser(ecrit, ecrit ? `Enregistré : les élèves voient le contrôle du ${jourLisible(ecrit.jour)}.` : "Retiré : les élèves ne le voient plus.", "ok");
+    } catch (erreur) {
+      if (generation !== session) return;
+      if (erreur.statut === 401) { surErreur(erreur, "message-appli"); return; }
+      if (!encoreLa()) return;
+      b.envoi = false;
+      if (erreur.statut === 409 && erreur.donnees) { poser(erreur.donnees.controle || null, erreur.message, "erreur"); return; }
+      dire(erreur.statut && erreur.donnees ? erreur.message : "Pas de réponse du serveur : recharge la page pour voir si c’est enregistré.", "erreur");
+    }
   }
 
   // L'onglet Cours : ce que voient les élèves, chapitre par chapitre (les

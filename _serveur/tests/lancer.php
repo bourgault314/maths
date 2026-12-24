@@ -3458,6 +3458,7 @@ const MATRICE_ATTENDUE = [
     // défait par « Revenir à… » : un dépannage, écriture.
     'eleves.recommencer' => 'ecriture',
     'classes.modifier' => 'proprietaire',
+    'classes.controle' => 'proprietaire',
     'classes.supprimer' => 'proprietaire',
     'classes.supprimer_echues' => 'proprietaire',
     'eleves.supprimer' => 'proprietaire',
@@ -3619,6 +3620,11 @@ function jouer_action_lot11(string $action, array $lot11, string $jeton): int
         case 'classes.modifier':
             $corps['classe_id'] = $lot11['classe'];
             $corps['libelle'] = 'lot11';
+            break;
+        case 'classes.controle':
+            $corps['classe_id'] = $lot11['classe'];
+            $corps['controle'] = null;
+            $corps['avant'] = null;
             break;
         case 'eleves.ajouter':
             $corps['classe_id'] = $lot11['classe'];
@@ -9653,6 +9659,60 @@ verifier("cours-ouvertures, correctif Codex 2 — l'écriture reprend l'élève 
     $bloc = substr($cours, strpos($cours, 'function noter_ouverture_cours'), 1200);
     vrai(str_contains($bloc, 'transaction_ouvrir($pdo)') && str_contains($bloc, "SELECT id FROM eleves WHERE id = ?' . pour_mise_a_jour(\$pdo)"), 'l’élève est repris sous verrou dans la transaction');
     vider_compteurs();
+});
+
+// « Mon prochain contrôle » (24/12/2026) : une date et des chapitres, dans la
+// colonne classes.reglages.
+verifier("controle — écrit par le propriétaire, rendu à l'élève avec SES chapitres, gardé par les autres réglages, disparu le lendemain", function () use (&$jetonS1) {
+    vider_compteurs();
+    $id = (int)appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'CTRL-4B', 'applis' => ['defi-tables', 'splat', 'cours']], ['jeton' => $jetonS1])['json']['id'];
+    $code = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0]['code'];
+    $modifier = fn(array $quoi) => appel('/api/prof.php', ['action' => 'classes.modifier', 'classe_id' => $id] + $quoi, ['jeton' => $jetonS1]);
+    egal(200, $modifier(['reglages' => ['cours' => ['chapitres' => ['4e-TRI', '4e-FRA']]]])['code'], 'deux chapitres ouverts');
+    $poser = fn(mixed $controle, mixed $avant = null) => appel('/api/prof.php', ['action' => 'classes.controle', 'classe_id' => $id, 'controle' => $controle, 'avant' => $avant], ['jeton' => $jetonS1]);
+    $eleve = fn() => appel('/api/eleve.php', ['code' => $code])['json'];
+    $tableau = fn() => appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'cours'], ['jeton' => $jetonS1])['json']['classe']['controle'];
+    vrai(!array_key_exists('controle', $eleve()), 'au départ : rien');
+    $demain = date('Y-m-d', strtotime(jour_local() . ' +1 day'));
+    $hier = date('Y-m-d', strtotime(jour_local() . ' -1 day'));
+    foreach ([
+        ['x', 'Contrôle illisible.'], [['jour' => '2027-02-30', 'chapitres' => ['4e-TRI']], 'Choisis la date du contrôle.'],
+        [['jour' => $hier, 'chapitres' => ['4e-TRI']], 'Cette date est déjà passée.'], [['jour' => '2099-01-01', 'chapitres' => ['4e-TRI']], 'Cette date est trop loin.'],
+        [['jour' => $demain, 'chapitres' => []], 'Choisis au moins un chapitre à revoir.'], [['jour' => $demain, 'chapitres' => ['<b>']], 'Chapitre inconnu.'],
+        [['jour' => $demain, 'chapitres' => 'x'], 'Liste de cours illisible.'],
+    ] as [$faux, $message]) {
+        $r = $poser($faux);
+        egal([400, $message], [$r['code'], $r['json']['erreur'] ?? null], $message);
+    }
+    // 4e-PUI n'est pas ouvert à la classe : l'élève ne le voit pas.
+    $voulu = ['jour' => $demain, 'chapitres' => ['4e-TRI', '4e-PUI']];
+    egal($voulu, $poser($voulu)['json']['controle'] ?? null, 'écrit');
+    egal(['jour' => $demain, 'chapitres' => ['4e-TRI']], $eleve()['controle'] ?? null, "l'élève : ses chapitres seulement");
+    egal($voulu, $tableau(), 'le professeur : le contrôle entier');
+    // Un autre onglet qui croit qu'il n'y en a pas : rien d'écrit.
+    $r = $poser(null);
+    egal([409, $voulu], [$r['code'], $r['json']['controle'] ?? null], 'changé ailleurs : 409 et état vrai');
+    // Les autres réglages de la classe et la liste du jour ne l'effacent pas, et lui non plus.
+    egal(200, $modifier(['reglages' => ['splat' => ['mondes' => [1, 2]]]])['code'], 'SPLAT! réglé');
+    egal(200, ecrire_jour($id, ['jour' => ['splat', 'cours']], $jetonS1)['code'], 'la liste du jour');
+    egal($voulu, $tableau(), 'toujours là');
+    $jourJ = ['jour' => jour_local(), 'chapitres' => ['4e-FRA']];
+    egal(200, $poser($jourJ, $voulu)['code'], 'changé');
+    egal($jourJ, $eleve()['controle'] ?? null, 'le jour même : encore là');
+    $rangee = json_decode((string)classe_en_base($id)['reglages'], true);
+    egal([['splat', 'cours'], [1, 2], ['4e-TRI', '4e-FRA']], [$rangee['jour'], $rangee['splat']['mondes'], $rangee['cours']['chapitres']], 'le reste de la colonne est intact');
+    // Le lendemain : plus rendu à personne, sans rien effacer.
+    $rangee['controle']['jour'] = $hier;
+    bd_test()->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute([json_encode($rangee), $id]);
+    vrai(!array_key_exists('controle', $eleve()), 'passé : rien pour l’élève');
+    egal(null, $tableau(), 'passé : rien pour le professeur');
+    egal(200, $poser($voulu, null)['code'], 'un nouveau contrôle');
+    egal(200, $poser(null, $voulu)['code'], 'retiré');
+    vrai(!isset(json_decode((string)classe_en_base($id)['reglages'], true)['controle']), 'plus rien en base');
+    // Plus aucun chapitre à lui : le contrôle n'est pas pour lui.
+    egal(200, $poser(['jour' => $demain, 'chapitres' => ['3e-PYT']])['code'], 'un chapitre de 3e');
+    vrai(!array_key_exists('controle', $eleve()), 'pas pour un élève de 4e');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
 });
 
 // Lot B2 « Ta liste dans Ma classe » (21/11/2026) : la liste du jour de Mon
