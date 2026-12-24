@@ -175,6 +175,7 @@
   @keyframes mt-fanions{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
   .mt-tourne{animation-name:mt-tourne;animation-timing-function:linear;transform-origin:50% 50%;}
   @keyframes mt-tourne{to{transform:rotate(360deg)}}
+  #wlist::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#0a3558;pointer-events:none;}      /* cache le trait clair d'un pixel qui restait sous la mer, au bas du dessin */
   /* grand écran : le ciel dépasse du dessin vers le haut, derrière l'en-tête */
   @media (min-width:641px){ #wlist{overflow:visible;overflow-x:clip;} .mdecor{overflow:visible;clip-path:inset(-600px 0 0 0);} #home>header{z-index:1;} #wlist .classebadge{position:relative;z-index:1;}
     #home>header::before{content:"";position:absolute;z-index:-1;left:50%;top:0;bottom:-70px;width:620px;transform:translateX(-50%);pointer-events:none;background:radial-gradient(closest-side,#241b4de6 45%,#241b4d00);} }      /* les étoiles s'effacent derrière le titre, qui reste facile à lire */
