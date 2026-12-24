@@ -335,6 +335,11 @@ try {
      ====================================================================== */
   #ecran-espace, #feuille-installer { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
+  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
+     haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
+     (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
+  .haut-net { display: none; }
+  @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: var(--haut, var(--page)); } .barre { margin-top: 12px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied img { display: none; }
@@ -650,6 +655,7 @@ try {
 </style>
 </head>
 <body class="sur-code">
+<div class="haut-net" aria-hidden="true"></div>
 <div class="barre"></div>
 <main class="etroit">
   <section id="ecran-code">

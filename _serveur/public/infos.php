@@ -62,6 +62,11 @@ $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : 
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
   body { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-family: var(--sans); font-weight: 600;
          background: #fbfcfe linear-gradient(180deg, #d3eaff 0, #fbfcfe 560px) no-repeat; }
+  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
+     haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
+     (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
+  .haut-net { display: none; }
+  @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: #d3eaff; } }
   main.etroit { max-width: 652px; padding: 14px 16px 36px; }
   .haut { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
   .retour { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--blue); box-shadow: 0 2px 8px rgba(5, 47, 103, .1); }
@@ -108,6 +113,7 @@ $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : 
 </style>
 </head>
 <body>
+<div class="haut-net" aria-hidden="true"></div>
 <main class="etroit">
   <div class="haut">
     <a class="retour" href="./" aria-label="Retour à mon espace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></a>
