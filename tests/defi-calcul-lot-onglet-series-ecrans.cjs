@@ -198,7 +198,7 @@ const principal = async () => {
       const page = await ctx.newPage();
       await page.goto(s.url + "/prof/index.php");
       await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
-      await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+      await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
       await page.waitForTimeout(800);
       await page.evaluate(() => { const c = document.getElementById("dc-eval"); c.open = true; c.dispatchEvent(new Event("toggle")); });

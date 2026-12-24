@@ -183,7 +183,7 @@ async function detourner(page, url, journal) {
       page.on("pageerror", e => m.erreurs.push("prof : " + String(e)));
       await page.goto(s.url + "/prof/index.php");
       await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 5, null, {timeout: 30000});
-      await page.evaluate(() => document.querySelector('[data-appli="defi-conversions"]').click());
+      await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-conversions"]').click());
       await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("cv-grille-carte").hidden
         && document.querySelectorAll("#cv-grille tbody tr").length >= 5, null, {timeout: 30000});
       await page.waitForTimeout(600);

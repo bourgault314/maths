@@ -301,7 +301,7 @@ function fabriquerClasse() {
         page.on("pageerror", e => erreurs.push(String(e)));
         await page.goto(s.url + "/prof/index.php");
         await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 30000});
-        await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+        await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
         await page.waitForTimeout(1200);
         await page.evaluate(p => [...document.querySelectorAll("#tableau button.lien-eleve")].find(x => x.textContent === p).click(), "Inès");
         await page.waitForTimeout(800);

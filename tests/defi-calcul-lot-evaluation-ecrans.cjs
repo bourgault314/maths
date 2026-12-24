@@ -200,7 +200,7 @@ const principal = async () => {
     page.on("request", r => { if (r.method() !== "GET") { let action = ""; try { action = JSON.parse(r.postData() || "{}").action || ""; } catch (_) { action = "?"; } envois.push(action); } });
     await page.goto(s.url + "/prof/index.php");
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 4, null, {timeout: 60000});
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await page.waitForTimeout(800);
     const carte = async () => net(await page.evaluate(() => document.getElementById("dc-eval").innerText));
@@ -519,11 +519,11 @@ const principal = async () => {
     await page.waitForFunction(() => Boolean(document.querySelector("#dc-eval-resultats .dcv-grille")), null, {timeout: 20000});
     await page.click("#dcv-projeter");
     await page.click("#dcv-tab-8");
-    await page.evaluate(() => document.querySelector('[data-appli="defi-tables"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-tables"]').click());
     await page.waitForFunction(() => document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0, "résultats partis avec l'onglet");
     assert.equal(await page.evaluate(() => document.getElementById("dcv-tableau").open || document.getElementById("dcv-tableau").childElementCount > 0), false, "tableau fermé et vidé");
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await page.evaluate(() => { const c = document.getElementById("dc-eval"); c.open = true; c.dispatchEvent(new Event("toggle")); });
     await page.waitForFunction(() => Boolean(document.getElementById("dcv-fichier")), null, {timeout: 20000});
@@ -534,7 +534,7 @@ const principal = async () => {
     await page.evaluate(() => document.getElementById("onglet-eleves").click());
     await page.waitForFunction(() => !document.getElementById("vue-eleves").hidden, null, {timeout: 20000});
     assert.equal(await page.evaluate(() => document.getElementById("dc-eval-resultats").childElementCount), 0, "résultats partis avec la vue Élèves");
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await page.evaluate(() => { const c = document.getElementById("dc-eval"); c.open = true; c.dispatchEvent(new Event("toggle")); });
     await page.waitForFunction(() => Boolean(document.getElementById("dcv-fichier")), null, {timeout: 20000});
