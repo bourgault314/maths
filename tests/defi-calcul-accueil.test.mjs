@@ -100,7 +100,8 @@ test("en bas : le but du jour, Mes calculs du jour, « Commencer · 10 minutes �
   assert.ok(rc.includes('$("acc-but").hidden = toutGagne || !texteBut(s.but);'));
   // « ? » : dans la ligne de la ceinture, remis à sa place à chaque dessin.
   assert.match(PAGE, /<div id="carte-porteur" class="ck-porteur"><button id="acc-notice-bouton" class="ck-aide" type="button" aria-label="Comment ça marche \?" title="Comment ça marche \?">\?<\/button><\/div>/);
-  assert.ok(rc.includes('porteur.replaceChildren(ceintureDeLEtage(etage, 76), texte, $("acc-notice-bouton"));'));
+  assert.ok(rc.includes('porteur.replaceChildren(...dessinDuPorteur(etage), $("acc-notice-bouton"));'));
+  assert.ok(PAGE.includes("return [ceintureDeLEtage(etage, 76), texte];"));
   assert.match(CSS, /\.ck-aide \{[^}]*margin-left: auto;/);
   // À l'ordinateur, le nom de la ceinture ne passe pas à la ligne (le « ? » ne le pousse pas).
   assert.match(CSS, /@media \(min-width: 621px\) \{ \.ck-porteur:not\(\.prof\) \.txt b \{ white-space: nowrap; \} \}/);
