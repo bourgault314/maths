@@ -1179,6 +1179,9 @@ try {
     if (code.length === 6 && casesGarde.valeur() === code) {
       noterGeste(Date.now());
       cacherGarde();
+      // La question a arrêté cette lecture : la séance en direct et
+      // l'évaluation qui commencent s'annoncent de nouveau.
+      if (directCode) surveillerDirect(directCode);
       ouvrir(code, true);
       return;
     }

@@ -36,7 +36,7 @@ async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
         if (corps.code) billet = reseau.mode === "sans-billet" ? "" : BILLETS[corps.code];
         return rendre({ok: true, type: corps.code ? "espace" : "entree", code, prenom: ELEVES[code] || "?", classe: "5e B", reglages: {}, billet, applis: APPLIS.concat({cle: "cours", nom: "Mes cours", description: "", url: `${SITE}/cours/`, ancre: null, disponible: true}), cours: COURS});
       }
-      if (u.pathname.includes("direct.php")) return rendre({ok: true, direct: false, evaluation: null, rythme: 60000});
+      if (u.pathname.includes("direct.php")) return rendre({ok: true, direct: Boolean(reseau.direct), evaluation: null, rythme: reseau.rythme || 60000});
       return rendre({ok: true, existe: false, version: 0, parcours: null, reglages: {}, prenom: ELEVES[corps.code] || "", classe: "5e B"});
     }
     if (u.hostname === "suivi.mathsgo.re") {
@@ -526,6 +526,32 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.goBack();
       await p.waitForSelector("#ecran-cours:not([hidden])");
       ok(!(await bloque()), "message ouvert, puis « précédent » : fermé");
+      await p.context().close();
+    });
+    // Après « C'est toujours toi ? » : la séance en direct qui commence est annoncée.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone: false});
+      p.reseau.rythme = 2000;
+      await entrer(p);
+      await p.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
+      await p.click("#titre");
+      await p.waitForSelector("#garde:not([hidden])");
+      const lues = () => p.appels.filter(([a]) => a.includes("direct.php")).length;
+      await p.waitForTimeout(500);
+      const pendant = lues();
+      await p.waitForTimeout(5000);
+      ok(lues() === pendant, "la question posée : plus aucune lecture");
+      await p.fill("#garde-code", "ABC234");
+      await p.evaluate(() => document.querySelector("#garde-form").requestSubmit());
+      await p.waitForSelector("#garde", {state: "hidden"});
+      await p.waitForTimeout(1000);
+      const apres = lues();
+      await p.waitForTimeout(8500);
+      const n8 = lues() - apres;
+      ok(n8 >= 1 && n8 <= 5, `le bon code : la lecture reprend, une seule à la fois (${n8} en 8 s)`);
+      p.reseau.direct = true;
+      await p.waitForSelector("#direct-lien:not([hidden])", {timeout: 12000});
+      ok(true, "la séance en direct s'annonce");
       await p.context().close();
     });
     // Dans un navigateur ordinaire : rien ne change.
