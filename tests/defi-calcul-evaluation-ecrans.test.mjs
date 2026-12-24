@@ -154,7 +154,7 @@ test("Codex lot 3, 3 — les réponses pas encore parties restent dans l'onglet 
   assert.ok(!/localStorage/.test(ranger), "jamais dans l'appareil");
   assert.match(ranger, /!codeSuivi \|\| serie\.code !== codeSuivi\) return;/, "la série d'un élève parti ne range plus rien");
   // Une réponse refusée pour de bon n'est plus retirée en silence.
-  assert.match(pompe, /if \(serie\.file\[0\]\.numero\) serie\.perdue = true;\s*serie\.file\.shift\(\);/);
+  assert.match(pompe, /if \(serie\.file\[0\]\.numero\) \{ serie\.perdue = true; serie\.perdues = \(serie\.perdues \|\| 0\) \+ 1; \}\s*serie\.file\.shift\(\);/);
   // Sans réponse du serveur, la file n'est plus vidée.
   assert.ok(!/serie\.essais > ESSAIS_EVALUATION\) \{ serie\.file\.length = 0/.test(pompe));
   // Déconnecté, ou un autre code : plus rien ne part.
@@ -448,7 +448,124 @@ test("déconnexion : la file reste sans le code, pour son élève seulement, un 
 
 test("« Se déconnecter » passe par la question tant que des réponses attendent ; toute autre sortie ferme la question", () => {
   assert.match(PAGE, /sortie\.addEventListener\("click", demanderSortie\);/);
-  assert.match(PAGE, /function demanderSortie\(\) \{\s*if \(sortieAttente\) return;\s*if \(!reponsesEnAttente\(\)\) \{ quitterSuivi\(\); return; \}/, "rien en attente : comme avant, un seul geste");
+  assert.match(PAGE, /function demanderSortie\(\) \{\s*if \(sortieAttente\) return;\s*if \(!reponsesEnAttente\(\) && !reponsesRefusees\(\)\) \{ quitterSuivi\(\); return; \}/, "rien en attente : comme avant, un seul geste");
   assert.match(PAGE, /function quitterSuivi\(\) \{\s*fermerSortie\(\);/);
   assert.match(PAGE, /if \(gardeVisible \|\| sortieAttente\) return;/, "le clavier ne répond pas au calcul derrière la question");
+});
+
+// La relecture du 24/12, au vrai code de la page et sur un faux réseau.
+function monterEnvois({evaluation = null, lue = false, passageVu = null} = {}) {
+  const boite = new Map();
+  const stockage = {
+    get length() { return boite.size; }, key: k => [...boite.keys()][k] ?? null,
+    getItem: cle => (boite.has(cle) ? boite.get(cle) : null), setItem: (cle, v) => { boite.set(cle, String(v)); }, removeItem: cle => { boite.delete(cle); }
+  };
+  const extrait = (de, a) => { const i = PAGE.indexOf(de), j = PAGE.indexOf(a, i); assert.ok(i > 0 && j > i, de); return PAGE.slice(i, j); };
+  const m = {boite, horloge: {t: 1e12, now() { return this.t; }}, appels: [], minuteurs: [], departs: 0, boites: {}, lectures: 0, passageVu};
+  const document = {getElementById: id => (m.boites[id] ||= {hidden: false, textContent: "", focus() {}, addEventListener() {}})};
+  const window = {setInterval: () => 1, clearInterval() {}, clearTimeout: id => { m.minuteurs = m.minuteurs.filter(x => x.id !== id); },
+    setTimeout: (f, ms) => { const id = m.minuteurs.length + 1 + m.appels.length * 100; m.minuteurs.push({id, f, ms}); return id; }};
+  Object.assign(m, new Function("m", "stockageSession", "document", "window", "Date", "$", `
+    let codeSuivi = "AB2CD3", evaluation = m.evaluation0, evaluationLue = m.lue0, messageEvaluation = "", numeroEvaluation = 0, quitte = 0;
+    const state = {running: false}, MODE_PROF = false, actif = {}, performance = {now: () => 0};
+    const envoisRetenus = () => false, renderParcours = () => {}, fermerPanneau = () => {}, assurerSeance = () => {}, finish = () => {};
+    const fermerSeanceEchueApresPassage = () => false, lireEvaluation = () => { m.lectures += 1; }, renderBilanEvaluation = () => {};
+    const calculsEvaluation = () => [1, 2, 3, 4, 5, 6].map(n => ({cle: "x", calcul: {}}));
+    const appelEvaluation = corps => new Promise(rendre => { m.appels.push({corps, rendre}); });
+    const recevoirEvaluation = () => true;
+    const demarrerSerie = serie => { state.serie = {...serie}; state.running = true; };
+    const quitterSuivi = () => { fermerSortie(); m.departs += 1; };
+    ${extrait("const SORTIE_ATTENTE_MS", 'document.getElementById("sortie-attente-rester")')}
+    ${extrait("const CLE_FILE_EVALUATION =", "function tempsRestantEvaluation")}
+    ${extrait("const ESSAIS_EVALUATION", "// Le passage se clôt avant son dernier calcul")}
+    function clorePassageEvaluation() {}
+    function fermerSerieEvaluation() {}
+    return {demanderSortie, suivreSortie, demarrerEvaluation, pomperEvaluation, rangerFileEvaluation, reponsesEnAttente, state,
+      etat: (e, lu) => { evaluation = e; evaluationLue = lu; }};`)(Object.assign(m, {evaluation0: evaluation, lue0: lue}), () => stockage, document, window, m.horloge, () => ({})));
+  m.repondre = async (statut, donnees = {ok: true}, reessai = null) => { m.appels.shift().rendre({statut, donnees, reessai}); await new Promise(r => setImmediate(r)); };
+  m.serie = (passage, numeros) => ({genre: "evaluation", sorte: "officielle", passage, code: "AB2CD3", questions: [], reponses: [], essais: 0, envoi: false,
+    file: numeros.map(numero => ({passage, numero, cle: "x"}))});
+  m.range = passage => { const lu = JSON.parse(boite.get(`mathsgo-defi-calcul-evaluation-file:${passage}`) || "null"); return lu ? lu.file.map(x => x.numero) : []; };
+  m.titre = () => (document.getElementById("sortie-attente").hidden ? "" : document.getElementById("sortie-attente-titre").textContent.replace(/\u00a0/g, " "));
+  return m;
+}
+const EN_COURS = {id: 1, minutes: 0, passages: [], enCours: {id: 7, sorte: "officielle", ecoule: 0, reponses: [{juste: true}, {juste: true}, {juste: true}]}};
+
+test("« La carte » puis « Je reprends » pendant l'attente : l'ancienne série n'efface plus la file de la nouvelle", async () => {
+  const m = monterEnvois({evaluation: EN_COURS, lue: true});
+  const ancienne = m.serie(7, [4]);
+  m.rangerFileEvaluation(ancienne);
+  m.pomperEvaluation(ancienne);
+  m.demarrerEvaluation(EN_COURS, EN_COURS.enCours);
+  const neuve = m.state.serie;
+  assert.deepEqual(neuve.file.map(x => x.numero), [4]);
+  neuve.file.push({passage: 7, numero: 5, cle: "x"});
+  m.rangerFileEvaluation(neuve);
+  await m.repondre(200);
+  assert.deepEqual(m.range(7), [4, 5], "la réponse tardive de l'ancienne ne touche à rien");
+  assert.equal(m.reponsesEnAttente(), 2);
+  m.demanderSortie();
+  assert.equal(m.departs, 0);
+});
+
+test("réponses refusées pendant l'attente : la page le dit au lieu de partir comme si tout était arrivé", async () => {
+  for (const [raison, n, titre] of [["ferme", 2, "2 réponses ne sont pas arrivées"], ["etoile", 1, "Une réponse n’est pas arrivée"]]) {
+    const m = monterEnvois({evaluation: EN_COURS, lue: true});
+    const serie = m.serie(7, n === 2 ? [4, 5] : [4]);
+    m.rangerFileEvaluation(serie);
+    m.pomperEvaluation(serie);
+    m.demanderSortie();
+    await m.repondre(409, {ok: false, raison});
+    m.suivreSortie();
+    assert.equal(m.departs, 0, raison);
+    assert.equal(m.titre(), titre);
+    assert.match(m.boites["sortie-attente-texte"].textContent, raison === "ferme" ? /^C’est trop tard pour les envoyer\. Préviens ton professeur avant de partir\.$/ : /^Préviens ton professeur avant de partir\.$/);
+    assert.equal(m.boites["sortie-attente-partir"].hidden, false);
+    assert.equal(m.boites["sortie-attente-partir"].textContent, "Me déconnecter");
+  }
+});
+
+test("page rechargée sans réseau : les réponses de l'onglet comptent, puis partent dès que le serveur répond", async () => {
+  const m = monterEnvois();
+  m.boite.set("mathsgo-defi-calcul-evaluation-file:7", JSON.stringify({code: "AB2CD3", passage: 7, file: m.serie(7, [4, 5]).file}));
+  m.boite.set("mathsgo-defi-calcul-evaluation-file:9", JSON.stringify({empreinte: 1, depuis: m.horloge.t, passage: 9, file: m.serie(9, [1]).file}));
+  assert.equal(m.reponsesEnAttente(), 2, "celles d'un autre élève ne comptent pas");
+  m.demanderSortie();
+  assert.equal(m.departs, 0);
+  assert.ok(m.lectures > 0, "la page redemande l'état");
+  m.etat(EN_COURS, true);
+  m.horloge.t += 3000;
+  m.suivreSortie();
+  assert.deepEqual(m.appels.map(x => [x.corps.passage, x.corps.numero]), [[7, 4]]);
+  await m.repondre(200);
+  await m.repondre(200);
+  m.suivreSortie();
+  assert.equal(m.departs, 1);
+  assert.equal(m.boite.size, 1, "la file de l'autre n'a pas bougé");
+  // Le passage s'est clos entre-temps : dit, sauf ce que le serveur avait déjà.
+  const n = monterEnvois();
+  n.boite.set("mathsgo-defi-calcul-evaluation-file:7", JSON.stringify({code: "AB2CD3", passage: 7, file: n.serie(7, [4, 5]).file}));
+  n.demanderSortie();
+  n.etat({...EN_COURS, enCours: null, passages: [{id: 7, repondues: 4}]}, true);
+  n.suivreSortie();
+  assert.equal(n.titre(), "Une réponse n’est pas arrivée");
+  assert.equal(n.departs, 0);
+});
+
+test("deux passages de suite comptent tous les deux ; le serveur qui demande d'attendre est écouté", async () => {
+  const m = monterEnvois({evaluation: EN_COURS, lue: true});
+  const un = m.serie(6, [30]), deux = m.serie(7, [4]);
+  [un, deux].forEach(x => { m.rangerFileEvaluation(x); m.pomperEvaluation(x); });
+  assert.equal(m.reponsesEnAttente(), 2);
+  m.appels.reverse();
+  await m.repondre(200);
+  assert.equal(m.reponsesEnAttente(), 1, "le premier passage attend encore");
+  m.demanderSortie();
+  assert.equal(m.departs, 0);
+  await m.repondre(429, {}, 60);
+  for (let s = 0; s < 58; s += 1) { m.horloge.t += 1000; m.suivreSortie(); }
+  assert.equal(m.appels.length, 0, "rien ne part avant la minute demandée");
+  m.horloge.t += 8000;
+  m.suivreSortie();
+  assert.equal(m.appels.length, 1);
 });

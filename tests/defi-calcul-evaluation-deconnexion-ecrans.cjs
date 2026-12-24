@@ -9,6 +9,10 @@
 //   revient   le réseau revient pendant l'attente : tout part, puis il est déconnecté ;
 //   partage   réseau coupé, « Me déconnecter quand même » ; l'élève suivant ne voit
 //             et n'envoie rien du premier ; le premier revient et reprend au bon calcul ;
+//   espace    réseau coupé, il part par « Se déconnecter » de Mon espace (?sortie=1) : pareil ;
+//   reprend   « La carte » puis « Je reprends » pendant l'attente : rien ne se perd ;
+//   refus     le temps finit pendant l'attente : la page le dit, elle ne part pas seule ;
+//   recharge  page rechargée sans réseau : la question vient quand même, puis tout part ;
 //   fin       pareil sur l'écran de fin : au retour, tout part sans rien toucher.
 "use strict";
 const assert = require("node:assert/strict");
@@ -23,6 +27,7 @@ const principal = async () => {
   const nav = WEBKIT ? await playwright.webkit.launch() : await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   const cles = ETOILES.filter(x => x.etage <= 5).slice(0, 30).map(x => x.cle);
   const jouerCas = async (nom, scenario) => {
+    if (process.env.CAS && !process.env.CAS.split(",").includes(nom)) return;
     const s = await demarrer({"Inès": CLASSE["Inès"].parcours, "Noah": CLASSE["Noah"].parcours}, origine);
     let ctx = null;
     try {
@@ -60,6 +65,7 @@ const principal = async () => {
     } finally { if (ctx) await ctx.close(); s.arreter(); }
   };
   try {
+    // (CAS=<nom> : un seul cas.)
     await jouerCas("rien", async o => {
       await o.e.jouer(() => true, 3);
       await o.toucher("#suivi-repere .sortie");
@@ -127,6 +133,90 @@ const principal = async () => {
       await o.e.commencer();
       await o.attendre(3);
       assert.match(await o.e.visible(), /Calcul 6 sur 30/);
+      assert.deepEqual(o.passage("Inès"), {repondues: 5, justes: 5, clos: false});
+      assert.deepEqual(await o.files(), []);
+    });
+
+    await jouerCas("espace", async o => {
+      await o.e.jouer(() => true, 3);
+      o.e.reseau.coupe = true;
+      await o.e.jouer(() => true, 2);
+      const parMonEspace = async () => { await o.p.goto(`${origine}/index.html?sortie=1`).catch(() => {}); await o.p.waitForTimeout(500); };
+      await parMonEspace();
+      assert.equal(await o.code(), "");
+      const gardee = await o.files();
+      assert.equal(gardee.length, 1);
+      assert.ok(!gardee[0].includes(o.s.eleves["Inès"].code), "le code n'est plus là");
+      assert.deepEqual(await o.p.evaluate(() => Object.keys(sessionStorage).filter(k => !k.startsWith("mathsgo-defi-calcul-evaluation-file") && !k.startsWith("essai-"))), [], "tout le reste est parti");
+      o.e.reseau.coupe = false;
+      await o.entrer("Noah");
+      assert.doesNotMatch(await o.e.visible(), /Inès|ne sont pas arrivées/);
+      await o.e.commencer();
+      assert.match(await o.e.visible(), /Calcul 1 sur 30/);
+      await o.e.jouer(() => true, 1);
+      assert.deepEqual(o.passage("Inès"), {repondues: 3, justes: 3, clos: false}, "rien n'est parti pour Inès");
+      await o.attendre(2);
+      await parMonEspace();
+      assert.deepEqual(await o.files(), gardee);
+      await o.entrer("Inès");
+      await o.e.commencer();
+      await o.attendre(3);
+      assert.match(await o.e.visible(), /Calcul 6 sur 30/);
+      assert.deepEqual(o.passage("Inès"), {repondues: 5, justes: 5, clos: false});
+    });
+
+    await jouerCas("reprend", async o => {
+      await o.e.jouer(() => true, 3);
+      o.e.reseau.coupe = true;
+      await o.e.jouer(() => true, 2);
+      await o.toucher("#game-menu");
+      await o.attendre(1);
+      o.e.reseau.coupe = false;
+      await o.e.commencer();
+      await o.attendre(1);
+      o.e.reseau.coupe = true;
+      const deja = o.passage("Inès").repondues;
+      await o.e.jouer(() => true, 2);
+      await o.toucher("#suivi-repere .sortie");
+      await o.attendre(1);
+      assert.match(await o.boite(), /^Attends un instant/);
+      assert.equal(JSON.parse((await o.files())[0]).file.length, 7 - deja);
+      o.e.reseau.coupe = false;
+      await o.attendre(8);
+      assert.equal(await o.code(), "");
+      assert.deepEqual(o.passage("Inès"), {repondues: 7, justes: 7, clos: false});
+    });
+
+    await jouerCas("refus", async o => {
+      await o.e.jouer(() => true, 3);
+      o.e.reseau.coupe = true;
+      await o.e.jouer(() => true, 2);
+      o.s.lire(`UPDATE evaluations_calcul_passages SET debut = debut - 1260 WHERE rang = 0 AND eleve_id = ${o.s.eleves["Inès"].id}`);
+      await o.toucher("#suivi-repere .sortie");
+      await o.attendre(1);
+      o.e.reseau.coupe = false;
+      await o.attendre(6);
+      assert.equal(await o.boite(), "2 réponses ne sont pas arrivées C’est trop tard pour les envoyer. Préviens ton professeur avant de partir. Je reste Me déconnecter");
+      assert.notEqual(await o.code(), "", "elle ne part pas seule");
+      await o.photo("refus");
+      await o.toucher("#sortie-attente-partir");
+      await o.attendre(1);
+      assert.equal(await o.code(), "");
+    });
+
+    await jouerCas("recharge", async o => {
+      await o.e.jouer(() => true, 3);
+      o.e.reseau.coupe = true;
+      await o.e.jouer(() => true, 2);
+      await o.e.recharger();
+      await o.toucher("#suivi-repere .sortie");
+      await o.attendre(1);
+      assert.match(await o.boite(), /^Attends un instant 2 réponses partent encore…/);
+      await o.attendre(9);
+      assert.match(await o.boite(), /^2 réponses ne sont pas parties/);
+      o.e.reseau.coupe = false;
+      await o.attendre(8);
+      assert.equal(await o.code(), "", "le réseau revenu, tout part sans rien toucher");
       assert.deepEqual(o.passage("Inès"), {repondues: 5, justes: 5, clos: false});
       assert.deepEqual(await o.files(), []);
     });

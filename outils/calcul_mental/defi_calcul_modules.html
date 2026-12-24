@@ -439,6 +439,7 @@
       const ETOILES_EVAL = EVAL.etoilesDeLaCarte(CARTE);
       const ETOILE_EVAL = new Map(ETOILES_EVAL.map(x => [x.cle, x]));
       let evaluation = null;
+      let evaluationLue = false; // le serveur a dit où elle en est (sinon, on ne sait pas)
       // Le corrigé de la dernière évaluation, une fois fermée par le professeur.
       let corrigeEvaluation = null;
       let rythmeEvaluation = 20000;
@@ -1462,15 +1463,48 @@
       // même, ses réponses restent dans l'onglet (voir oublierFileEvaluation).
       const SORTIE_ATTENTE_MS = 8000;
       let sortieAttente = null;
-      function reponsesEnAttente() {
-        const serie = serieQuiEnvoie;
-        if (!serie || serie.remplacee || !codeSuivi || serie.code !== codeSuivi) return 0;
-        return serie.file.filter(x => x && x.numero).length;
+      const numerotees = file => (Array.isArray(file) ? file : []).filter(x => x && Number.isInteger(x.numero) && x.numero > 0);
+      // Les séries encore vivantes de cet élève (deux passages de suite : deux séries).
+      const seriesVivantes = () => (codeSuivi ? seriesQuiEnvoient.filter(x => !x.remplacee && x.code === codeSuivi) : []);
+      // Une page rechargée n'a plus sa série, mais l'onglet garde ses réponses
+      // (relecture du 24/12) : elles attendent tant que le serveur n'a pas dit
+      // que leur passage est clos ; `perdues`, celles qu'il ne prendra plus.
+      function reponsesRangees() {
+        const total = {attente: 0, perdues: 0, passages: []};
+        const enCours = evaluation && evaluation.enCours;
+        filesAMoiEvaluation().forEach(({passage, file}) => {
+          // (Sa série les compte déjà, en attente ou refusées.)
+          if (seriesVivantes().some(x => x.passage === passage && (x.file.length || x.fermee))) return;
+          let n = 0;
+          if (!evaluationLue) n = numerotees(file).length;
+          else if (enCours && enCours.id === passage) {
+            const questions = calculsEvaluation(evaluation, enCours);
+            n = fileEvaluationGardee(passage, Math.min(enCours.reponses.length, questions.length), questions).length;
+          } else {
+            const p = evaluation && evaluation.passages.find(x => x.id === passage);
+            total.perdues += sortieAttente && sortieAttente.passages.includes(passage) ? numerotees(file).filter(x => !p || x.numero > p.repondues).length : 0;
+          }
+          total.attente += n;
+          if (n) total.passages.push(passage);
+        });
+        return total;
+      }
+      const reponsesEnAttente = () => seriesVivantes().reduce((n, x) => n + numerotees(x.file).length, reponsesRangees().attente);
+      // Refusées pour de bon, et pas encore dites à l'élève (l'écran de fin le dit aussi).
+      const reponsesRefusees = () => seriesVivantes().reduce((n, x) => n + (x.perteDite ? 0 : x.perdues || 0), reponsesRangees().perdues);
+      // Une page rechargée, dès que l'état est relu : ce que l'onglet garde repart.
+      function renvoyerFileRangee() {
+        const p = evaluationLue && evaluation && evaluation.enCours;
+        if (!p || !reponsesRangees().attente) return;
+        const questions = calculsEvaluation(evaluation, p);
+        const file = fileEvaluationGardee(p.id, Math.min(p.reponses.length, questions.length), questions);
+        if (file.length) pomperEvaluation({genre: "evaluation", sorte: p.sorte, passage: p.id, evaluation: evaluation.id, code: codeSuivi, total: questions.length, questions,
+          reponses: [], file, envoi: false, essais: 0, fermee: false, close: false});
       }
       function demanderSortie() {
         if (sortieAttente) return;
-        if (!reponsesEnAttente()) { quitterSuivi(); return; }
-        sortieAttente = {depuis: Date.now(), relance: 0, minuteur: window.setInterval(suivreSortie, 500)};
+        if (!reponsesEnAttente() && !reponsesRefusees()) { quitterSuivi(); return; }
+        sortieAttente = {depuis: Date.now(), relance: 0, passages: reponsesRangees().passages, minuteur: window.setInterval(suivreSortie, 500)};
         suivreSortie();
         const titre = document.getElementById("sortie-attente-titre");
         try { titre.focus({preventScroll: true}); } catch (_) {}
@@ -1479,14 +1513,17 @@
         if (!sortieAttente) return;
         // (« C'est toujours toi ? » passe devant : rien ne part pendant la question.)
         if (envoisRetenus()) { fermerSortie(); return; }
-        if (!reponsesEnAttente()) { quitterSuivi(); return; }
+        // (Le serveur a refusé des réponses pendant l'attente — temps écoulé,
+        // évaluation fermée : la page ne part pas comme si tout était arrivé.)
+        if (!reponsesEnAttente()) { if (reponsesRefusees()) renderSortie(true); else quitterSuivi(); return; }
         const maintenant = Date.now();
         const coince = maintenant - sortieAttente.depuis >= SORTIE_ATTENTE_MS;
         if (maintenant - sortieAttente.relance >= (coince ? 5000 : 2000)) {
           sortieAttente.relance = maintenant;
-          serieQuiEnvoie.essais = 0;
-          pomperEvaluation(serieQuiEnvoie);
+          seriesVivantes().forEach(x => { x.essais = 0; pomperEvaluation(x); });
+          if (!evaluationLue && reponsesRangees().attente) lireEvaluation();
         }
+        renvoyerFileRangee();
         renderSortie(coince);
       }
       function renderSortie(coince = false) {
@@ -1494,14 +1531,22 @@
         if (!boite) return;
         boite.hidden = !sortieAttente;
         if (!sortieAttente) return;
-        const n = reponsesEnAttente();
+        const attente = reponsesEnAttente();
+        const n = attente || reponsesRefusees();
         const dire = (id, texte) => { const el = document.getElementById(id); if (el.textContent !== texte) el.textContent = texte; };
-        const quoi = serieQuiEnvoie.sorte === "officielle" ? "ton évaluation" : "ton entraînement";
+        const sorte = (seriesVivantes().find(x => x.file.length || x.perdues) || (evaluation && evaluation.enCours) || {}).sorte;
+        const quoi = sorte ? (sorte === "officielle" ? " de ton évaluation" : " de ton entraînement") : "";
+        dire("sortie-attente-partir", attente ? "Me déconnecter quand même" : "Me déconnecter");
+        document.getElementById("sortie-attente-partir").hidden = !coince;
+        if (!attente) {
+          dire("sortie-attente-titre", n > 1 ? `${n}\u00a0réponses ne sont pas arrivées` : "Une réponse n’est pas arrivée");
+          dire("sortie-attente-texte", `${reponsesRangees().perdues || seriesVivantes().some(x => x.fermee && x.perdues) ? `C’est trop tard pour ${n > 1 ? "les " : "l’"}envoyer. ` : ""}Préviens ton professeur avant de partir.`);
+          return;
+        }
         dire("sortie-attente-titre", coince ? (n > 1 ? `${n}\u00a0réponses ne sont pas parties` : "Une réponse n’est pas partie") : "Attends un instant");
         dire("sortie-attente-texte", coince
-          ? `Ton professeur n’a pas encore ${n > 1 ? "ces réponses" : "cette réponse"} de ${quoi}. Attends un peu, ou préviens-le avant de partir.`
-          : (n > 1 ? `${n}\u00a0réponses de ${quoi} partent encore…` : `Une réponse de ${quoi} part encore…`));
-        document.getElementById("sortie-attente-partir").hidden = !coince;
+          ? `Ton professeur n’a pas encore ${n > 1 ? "ces réponses" : "cette réponse"}${quoi}. Attends un peu, ou préviens-le avant de partir.`
+          : (n > 1 ? `${n}\u00a0réponses${quoi} partent encore…` : `Une réponse${quoi} part encore…`));
       }
       function fermerSortie() {
         if (!sortieAttente) return;
@@ -3645,6 +3690,7 @@
         if (ok && Number.isInteger(reponse.donnees.rythme) && reponse.donnees.rythme >= 5000) rythmeEvaluation = reponse.donnees.rythme;
         const avant = empreinteEvaluation();
         evaluation = ok ? lireEtatEvaluation(reponse.donnees.evaluation) : null;
+        evaluationLue = ok;
         corrigeEvaluation = ok && !evaluation ? lireCorrigeEvaluation(reponse.donnees.corrige) : null;
         if (empreinteEvaluation() !== avant) evaluationChangee();
         if (ok) { rangerCloturesArrivees(); rejouerClotureEvaluation(); }
@@ -3678,6 +3724,7 @@
       function oublierEvaluation(garder = null) {
         oublierFileEvaluation(garder);
         evaluation = null;
+        evaluationLue = false;
         corrigeEvaluation = null;
         messageEvaluation = "";
         evaluationOccupee = false;
@@ -5297,6 +5344,21 @@
       }
       const fileGardeeFraiche = lu => Boolean(lu) && lu.code === undefined && Number.isInteger(lu.empreinte)
         && Number.isFinite(lu.depuis) && Math.abs(Date.now() - lu.depuis) < GARDE_FILE_MS;
+      // (Ce qui est à l'élève connecté dans l'onglet, un passage par clé.)
+      function filesAMoiEvaluation() {
+        const files = [];
+        const s = stockageSession();
+        try {
+          for (let k = 0; s && codeSuivi && k < s.length; k += 1) {
+            const cle = s.key(k);
+            if (!cle || !cle.startsWith(`${CLE_FILE_EVALUATION}:`)) continue;
+            let lu = null;
+            try { lu = JSON.parse(s.getItem(cle) || "null"); } catch (_) { lu = null; }
+            if (lu && (lu.code === codeSuivi || fileGardeeAMoi(lu)) && Array.isArray(lu.file)) files.push(lu);
+          }
+        } catch (_) {}
+        return files;
+      }
       const fileGardeeAMoi = lu => Boolean(codeSuivi) && fileGardeeFraiche(lu) && lu.empreinte === empreinteDuCode(codeSuivi);
       function oublierFileEvaluation(garder = null) {
         const s = stockageSession();
@@ -5393,14 +5455,14 @@
         // fin. Ses dernières réponses finissent le passage : elles partent
         // sans qu'il touche « Je reprends ». La série encore vivante les
         // envoie elle-même.)
-        const vivante = serieQuiEnvoie && serieQuiEnvoie.passage === p.id && serieQuiEnvoie.code === codeSuivi && !serieQuiEnvoie.remplacee && serieQuiEnvoie.file.length > 0;
+        const vivante = seriesVivantes().some(x => x.passage === p.id && x.file.length > 0);
         const demandee = clotureEnAttenteEvaluation(p.id);
         if (!demandee && vivante) return;
         const questions = calculsEvaluation(e, p);
         const recues = Math.min(p.reponses.length, questions.length);
         const attente = fileEvaluationGardee(p.id, recues, questions);
         if (!demandee && (!attente.length || recues + attente.length < questions.length)) return;
-        if (serieDeCloture && serieDeCloture.passage === p.id) serieDeCloture.remplacee = true;
+        remplacerSeries(p.id);
         const serie = {genre: "evaluation", sorte: p.sorte, passage: p.id, evaluation: e.id, code: codeSuivi, total: questions.length, questions, reponses: [],
           file: attente.concat([{passage: p.id, finir: true}]), envoi: false, essais: 0, fermee: false, close: true};
         serieDeCloture = serie;
@@ -5430,6 +5492,14 @@
         return suite;
       }
 
+      // (Relecture du 24/12 : « La carte » puis « Je reprends » pendant que des
+      // réponses attendent. La nouvelle série reprend tout ce qui est rangé ;
+      // l'ancienne ne range ni n'envoie plus rien, sinon elle effacerait la
+      // file de la nouvelle.)
+      function remplacerSeries(passage) {
+        [...seriesVivantes(), serieDeCloture].forEach(x => { if (x && x.passage === passage) x.remplacee = true; });
+      }
+
       function demarrerEvaluation(e, passage) {
         const questions = calculsEvaluation(e, passage);
         const recues = Math.min(passage.reponses.length, questions.length);
@@ -5442,6 +5512,7 @@
           reponses: passage.reponses.slice(0, recues).map((r, k) => reprise(r.juste, k)).concat(attente.map((x, k) => reprise(x.juste, recues + k))),
           limite: passage.sorte === "officielle" && e.minutes > 0 ? e.recu + (e.minutes * 60 - passage.ecoule) * 1000 : null};
         if (!questions.length) { messageEvaluation = "Cette évaluation n’a pas de calcul à poser."; renderParcours(); return; }
+        remplacerSeries(passage.id);
         // Tout est déjà répondu (une liste courte, une reprise au dernier
         // calcul) : ce qui attendait part, et le passage se clôt.
         // (Relecture Codex, B3 : sa séance, si ses minutes sont passées, se ferme aussi.)
@@ -5509,16 +5580,19 @@
       // prend que le calcul suivant). Sans réponse du serveur, le même envoi
       // repart un peu plus tard ; refusé pour de bon, il est laissé.
       const ESSAIS_EVALUATION = 30;
-      // (La série qui envoie : « Se déconnecter » regarde ce qui lui reste.)
-      let serieQuiEnvoie = null;
+      // (Les séries qui envoient : « Se déconnecter » regarde ce qui leur reste.)
+      let seriesQuiEnvoient = [];
       function pomperEvaluation(serie) {
         if (serie.envoi || serie.remplacee || !serie.file.length) return;
-        serieQuiEnvoie = serie;
+        seriesQuiEnvoient = seriesQuiEnvoient.filter(x => x !== serie && !x.remplacee && x.code === codeSuivi && (x.file.length || x.fermee || (x.perdues && !x.perteDite))).concat(serie);
         // (Un seul essai prévu à la fois, même relancé avant l'heure.)
         if (serie.prochain) { window.clearTimeout(serie.prochain); serie.prochain = null; }
         // (Déconnecté, ou un autre élève dans l'onglet : plus rien ne part.)
         if (!codeSuivi || serie.code !== codeSuivi) { serie.file.length = 0; return; }
         if (envoisRetenus()) { serie.prochain = window.setTimeout(() => pomperEvaluation(serie), 2000); return; }
+        // (Le serveur a demandé d'attendre : rien ne part avant, même relancé.)
+        const patience = (serie.pasAvant || 0) - Date.now();
+        if (patience > 0 && patience <= 60000) { serie.prochain = window.setTimeout(() => pomperEvaluation(serie), patience); return; }
         serie.envoi = true;
         // (Quatrième relecture Codex : une série qui renvoie n'est plus
         // « arrêtée » — rien n'est rejoué à côté d'elle, pas de double envoi.)
@@ -5541,7 +5615,7 @@
             // Fermé (le temps, le professeur) : plus rien ne sera pris.
             // (Des réponses perdues restent comptées dans l'onglet : l'encadré le dira encore après un rechargement.)
             const perdues = serie.file.some(x => x.numero);
-            if (perdues) serie.perdue = true;
+            if (perdues) { serie.perdue = true; serie.perdues = (serie.perdues || 0) + numerotees(serie.file).length; }
             serie.file.length = 0;
             serie.fermee = true;
             if (!perdues) rangerFileEvaluation(serie);
@@ -5550,7 +5624,7 @@
             return;
           } else if (reponse.statut === 409 || reponse.statut === 400 || reponse.statut === 403 || reponse.statut === 404) {
             // Refusée pour de bon : elle n'est pas chez le professeur, et l'élève le saura.
-            if (serie.file[0].numero) serie.perdue = true;
+            if (serie.file[0].numero) { serie.perdue = true; serie.perdues = (serie.perdues || 0) + 1; }
             serie.file.shift();
             rangerFileEvaluation(serie);
           } else {
@@ -5562,7 +5636,8 @@
               if (state.bilanEvaluation === serie && !$("result").hidden) renderBilanEvaluation(serie);
               return;
             }
-            serie.prochain = window.setTimeout(() => pomperEvaluation(serie), Math.min(15, reponse.reessai || 2 + serie.essais) * 1000);
+            if (reponse.reessai) serie.pasAvant = Date.now() + Math.min(60, reponse.reessai) * 1000;
+            serie.prochain = window.setTimeout(() => pomperEvaluation(serie), Math.min(15, 2 + serie.essais) * 1000);
             return;
           }
           if (serie.file.length) pomperEvaluation(serie);
@@ -5661,6 +5736,7 @@
         const recues = p ? p.repondues : 0;
         const manque = serie.perdue || (!enRoute && p !== null && recues < serie.reponses.length);
         if (manque) {
+          if (!sortieAttente) serie.perteDite = true;
           const alerte = elementEvaluation("p", "ev-message", `Toutes tes réponses ne sont pas arrivées${p ? ` (${recues} sur ${serie.reponses.length})` : ""}. Préviens ton professeur.`);
           alerte.setAttribute("role", "alert");
           bloc.append(alerte);
