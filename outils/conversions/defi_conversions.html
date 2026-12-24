@@ -1408,24 +1408,26 @@
       // « C'est vrai, mais… » (24/12/2026, comme Défi calcul) : l'égalité est
       // vraie, il manque la bonne forme. La phrase prend, en orange, la place
       // de « Valider » (l'écran ne bouge pas) ; rien n'est compté ; la touche
-      // suivante efface la case à corriger.
+      // suivante efface la case à corriger ; « Je ne sais pas » reste
+      // utilisable à côté (relecture Codex du 24/12).
       let aCorriger = null;
       function direVraiMais(avis) {
         aCorriger = avis.place;
         saisie.focus = avis.place;
         peindre();
         casesEl[avis.place].classList.add("vrai-mais");
+        // (La hauteur de « Valider » est gardée : rien ne bouge.)
+        ui.action.style.minHeight = `${ui.action.offsetHeight}px`;
         ui.action.textContent = avis.phrase;
         ui.action.disabled = true;
         ui.action.classList.add("vrai-mais");
         ui.action.setAttribute("role", "status");
-        if (ui.jnsp) { ui.jnsp.parentElement.classList.add("dit-juste"); ui.jnsp.style.visibility = "hidden"; }
       }
       function finVraiMais() {
         aCorriger = null;
+        ui.action.style.minHeight = "";
         ui.action.classList.remove("vrai-mais");
         ui.action.removeAttribute("role");
-        if (ui.jnsp) { ui.jnsp.parentElement.classList.remove("dit-juste"); ui.jnsp.style.visibility = ""; }
         ui.action.textContent = "Valider";
         ui.action.disabled = false;
       }
@@ -1700,7 +1702,11 @@
       ajusterZone(ui.zone);
 
       function repondre(choix, jeNeSaisPas = false) {
-        if (saisie.fige || aCorriger !== null) return;
+        if (saisie.fige) return;
+        if (aCorriger !== null) {
+          if (!jeNeSaisPas) return;
+          finVraiMais();
+        }
         let reponse = null;
         if (jeNeSaisPas) { reponse = null; if (question.forme === "plusieurs") cochesDe.set(question, []); }
         else if (gesteEl) {

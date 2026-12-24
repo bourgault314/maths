@@ -2047,8 +2047,9 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
 
 /* « C'est vrai, mais… » (24/12/2026, les couleurs de Défi calcul) : une
    égalité vraie qui n'a pas la forme demandée n'est pas une faute. */
-.duo-jnsp.dit-juste > .action.vrai-mais { grid-row: 1; grid-column: 1 / -1; }
-.btn.action.vrai-mais, .btn.action.vrai-mais:disabled { background: #fff1d6; color: #7a4100; opacity: 1; font-size: 1rem; line-height: 1.15; padding-inline: .375rem; box-shadow: none; }
+/* (« Je ne sais pas » garde sa place à gauche ; la phrase tient sur deux
+   lignes dans celle de « Valider ».) */
+.btn.action.vrai-mais, .btn.action.vrai-mais:disabled { background: #fff1d6; color: #7a4100; opacity: 1; font-size: clamp(.8125rem, 4vw, .9375rem); line-height: 1.15; white-space: normal; padding: .125rem .25rem; box-shadow: none; }
 .case.vrai-mais { border-color: #d9822b; background: #fff1d6; color: #7a4100; box-shadow: none; }
 
 /* P2, l'image d'un préfixe (24/12/2026) : les préfixes rangés, celui de la
