@@ -257,7 +257,7 @@ test("la politique de confidentialité explique les meilleurs scores locaux des 
   assert.match(privacy, /mathsgo-defi-tables-best-v1/);
   assert.match(privacy, /mathsgo-defi-calcul-best-v1/);
   assert.match(privacy, /ne sont ni des cookies publicitaires ni des données d’audience/);
-  assert.match(privacy, /supprimant les données du site dans les réglages de votre navigateur/);
+  assert.match(privacy, /supprimez les données du site dans les réglages du navigateur/);
 });
 
 test("l’ancien index Club maths renvoie vers le domaine Jeux du catalogue", () => {
