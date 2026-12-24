@@ -1227,6 +1227,15 @@ window.MATHSGO_CATALOGUE = {
       "thumbnail": "assets/img/thumbnails/volumes/volume-pave.png?v=1",
       "cardDescription": "Remplir un pavé ou un cube de cubes unités, rangée par rangée puis couche par couche, pour comprendre V = L × ℓ × h."
     },
+    "outils/volumes/pyramides_cube.html": {
+      "primaryNotion": "volumes",
+      "alsoInNotions": ["espace-constructions"],
+      "primaryGroup": "manipuler",
+      "collections": [],
+      "tags": ["volume", "pyramide", "cube", "tiers", "assemblage", "formule"],
+      "thumbnail": "assets/img/thumbnails/volumes/pyramides-cube.png?v=1",
+      "cardDescription": "Assembler trois pyramides identiques pour reformer un cube : le volume d’une pyramide est le tiers de celui du cube."
+    },
     "outils/plateaux_manipulation/moulin_pythagore.html": {
       "primaryNotion": "pythagore",
       "primaryGroup": "manipuler",
@@ -5158,6 +5167,39 @@ window.MATHSGO_CATALOGUE = {
         "longueur × largeur × hauteur",
         "côté au cube",
         "aire de la base × hauteur"
+      ],
+      "kind": "tool",
+      "status": "published",
+      "featured": false,
+      "recent": true
+    },
+    {
+      "id": "outils-volumes-pyramides-cube-html",
+      "title": "Trois pyramides, un cube",
+      "description": "Déplacer et tourner trois pyramides identiques qui s’aimantent pour reformer un cube : le volume d’une pyramide est le tiers de celui du cube.",
+      "path": "outils/volumes/pyramides_cube.html",
+      "domains": [
+        "proportionnalite-mesures",
+        "geometrie"
+      ],
+      "notions": [
+        "volumes",
+        "espace-constructions"
+      ],
+      "uses": [
+        "projeter",
+        "manipuler"
+      ],
+      "types": [
+        "plateau"
+      ],
+      "filters": [],
+      "keywords": [
+        "volume de la pyramide",
+        "tiers du cube",
+        "aire de la base × hauteur ÷ 3",
+        "pyramide",
+        "puzzle 3D"
       ],
       "kind": "tool",
       "status": "published",
