@@ -294,7 +294,7 @@ test("les corrections : chaque égalité est juste, les pourcentages aussi", () 
       assert.equal(Number(m[1]) * 100, Number(m[3]) * Number(m[2]), e.correction);
       assert.equal(m[3], m[4], e.correction);
     }
-    for (const m of e.correction.matchAll(new RegExp(`(?:^|puis )${N} ([+−×÷]) ${N} = ${N}(?=,\\s|\\.$|\\. | [^\\dh])`, "g"))) {
+    for (const m of e.correction.matchAll(new RegExp(`(?:^|puis )${N} ([+−×÷]) ${N} = ${N}(?=,\\s|\\.$|\\.\\s|\\s[^\\dh])`, "g"))) {
       const [a, b, r] = [nombre(m[1]), nombre(m[3]), nombre(m[4])];
       assert.ok(Math.abs({"+": a + b, "−": a - b, "×": a * b, "÷": a / b}[m[2]] - r) < 1e-6 || /\d h|min| s\b/.test(e.correction), `${e.court} : ${m[0]}`);
     }
@@ -418,4 +418,190 @@ test("la page déroule la correction, « Suivant » après « Suivant »", () =>
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
   assert.match(page, /if \(etapesDeCorrection\(image\)\) deroulerCorrection\(/);
   assert.match(page, /if \(state\.correctionEnEtapes\) \{ state\.correctionEnEtapes\(\); return; \}/);
+});
+
+// Gwenaël (24/12, 11 h) : « il faudra vérifier partout s'il n'y a pas des
+// erreurs mathématiques ». Deux trous dans les contrôles d'avant : une égalité
+// suivie d'une espace insécable (« 4 − 3 = 5 km ») n'était pas lue ; et un
+// partage du mauvais total (45 au lieu de 15) ne contient que des égalités
+// justes. Ici, le schéma est résolu une DEUXIÈME fois, par des relations
+// écrites à part (sans PB.resoudre), et tout nombre dessiné doit en venir.
+function calculer(texte, lettres) {
+  const jetons = String(texte).replace(/\s/g, "").match(/\d+(?:\.\d+)?|[a-zA-Z]|[-+*/~%^()]/g) || [];
+  let i = 0;
+  const atome = () => {
+    const t = jetons[i]; i += 1;
+    if (t === "-") return -atome();
+    if (t === "(") { const v = somme(); i += 1; return v; }
+    if (/^\d/.test(t)) return Number(t);
+    assert.ok(t in lettres, `lettre ${t} dans ${texte}`);
+    return lettres[t];
+  };
+  const FAIRE = {"*": (a, b) => a * b, "/": (a, b) => a / b, "~": (a, b) => Math.floor(a / b + 1e-9), "%": (a, b) => a - b * Math.floor(a / b + 1e-9), "^": (a, b) => Math.ceil(a / b - 1e-9), "+": (a, b) => a + b, "-": (a, b) => a - b};
+  const suite = (signes, dessous) => () => { let v = dessous(); while (signes.includes(jetons[i])) { const op = jetons[i]; i += 1; v = FAIRE[op](v, dessous()); } return v; };
+  const produit = suite(["*", "/", "~", "%", "^"], atome);
+  const somme = suite(["+", "-"], produit);
+  return somme();
+}
+// Les cases d'un schéma et les relations entre elles.
+function relations(aide) {
+  const cases = {}, liens = [];
+  const c = (nom, ecrit) => { if (ecrit !== undefined && ecrit !== null) cases[nom] = String(ecrit); return nom; };
+  const lien = (noms, f) => liens.push({noms, f});
+  const total = (noms, tout) => lien([...noms, tout], (...v) => v.slice(0, -1).reduce((a, b) => a + b, 0) - v[v.length - 1]);
+  let cherche = null;
+  if (aide.t === "parties") total(aide.parties.map((x, i) => c(`p${i}`, x)), c("tout", aide.tout));
+  else if (["comparer", "fois", "fraction", "pourcent", "paquets", "grille"].includes(aide.t)) {
+    Object.keys(aide).filter(k => !["t", "noms", "boucle", "double"].includes(k)).forEach(k => c(k, aide[k]));
+    if (aide.t === "comparer") lien(["petit", "ecart", "grand"], (p, e, g) => p + e - g);
+    if (aide.t === "fois") { lien(["petit", "k", "grand"], (p, k, g) => p * k - g); lien(["petit", "ecart", "grand"], (p, e, g) => p + e - g); lien(["petit", "k", "ecart"], (p, k, e) => p * (k - 1) - e); lien(["petit", "k", "tout"], (p, k, t) => p * (k + 1) - t); }
+    if (["comparer", "fois"].includes(aide.t)) lien(["petit", "grand", "tout"], (p, g, t) => p + g - t);
+    if (aide.t === "comparer") lien(["petit", "ecart", "tout"], (p, e, t) => 2 * p + e - t);
+    if (aide.t === "fraction") { lien(["une", "sur", "tout"], (u, n, t) => u * n - t); lien(["une", "prises", "prise"], (u, k, p) => u * k - p); lien(["prise", "autre", "tout"], (p, a, t) => p + a - t); lien(["une", "sur", "prises", "autre"], (u, n, k, a) => u * (n - k) - a); }
+    if (aide.t === "pourcent") { lien(["tout", "p", "prise"], (t, p, x) => t * p / 100 - x); lien(["prise", "autre", "tout"], (p, a, t) => p + a - t); lien(["tout", "p", "autre"], (t, p, a) => t * (100 - p) / 100 - a); }
+    if (aide.t === "grille") lien(["lignes", "colonnes", "total"], (l, k, t) => l * k - t);
+    if (aide.t === "paquets") { lien(["tout", "de", "pleins"], (t, n, x) => Math.floor(t / n) - x); lien(["tout", "de", "paquets"], (t, n, x) => Math.ceil(t / n) - x); lien(["tout", "de", "reste"], (t, n, x) => t % n - x); lien(["tout", "de", "manque"], (t, n, x) => (n - t % n) % n - x); lien(["tout", "parts", "part"], (t, n, x) => Math.floor(t / n) - x); lien(["tout", "parts", "reste"], (t, n, x) => t % n - x); }
+  } else if (aide.t === "arbre") { const b = aide.branches.map((x, i) => c(`b${i}`, x)); lien([...b, c("total", aide.total)], (...v) => v.slice(0, -1).reduce((a, x) => a * x, 1) - v[v.length - 1]); }
+  else if (aide.t === "parts") {
+    c("k", aide.k); c("tout", aide.tout); c("reste", aide.reste === undefined ? "0" : aide.reste);
+    const m = /^(.+)\+\?$/.exec(aide.part || "");
+    if (m) { c("base", m[1]); c("plus", "?"); lien(["k", "base", "plus", "reste", "tout"], (k, b, p, r, t) => k * (b + p) + r - t); }
+    else { c("part", aide.part); lien(["k", "part", "reste", "tout"], (k, p, r, t) => k * p + r - t); }
+  } else if (["droite", "fleches"].includes(aide.t)) aide.suite.forEach((x, i) => {
+    if (i % 2 === 0) { c(`e${i}`, x); return; }
+    c(`s${i}`, x.slice(1));
+    lien([`e${i - 1}`, `s${i}`, `e${i + 1}`], {"+": (a, s, b) => a + s - b, "-": (a, s, b) => a - s - b, "*": (a, s, b) => a * s - b, "/": (a, s, b) => a - b * s}[x[0].replace("−", "-")]);
+  });
+  else if (aide.t === "egalite") { c("k", "?"); aide.pas.forEach((x, i) => { c(`pas${i}`, x); c(`d${i}`, aide.debuts[i] || "0"); }); lien(["k", "pas0", "d0", "pas1", "d1"], (k, p, d, q, e) => k * p + d - k * q - e); }
+  else if (aide.t === "tableau") {
+    aide.colonnes.forEach((col, i) => col.forEach((x, j) => c(`c${i}${j}`, x)));
+    const n = aide.colonnes.length;
+    for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) lien([`c${i}0`, `c${j}1`, `c${j}0`, `c${i}1`], (a, b, x, y) => a * b - x * y);
+  } else if (aide.t === "barres") {
+    c("part", aide.part);
+    aide.barres.forEach((b, i) => { c(`n${i}`, b.parts); c(`plus${i}`, b.plus === undefined ? "0" : b.plus); c(`moins${i}`, b.moins === undefined ? "0" : b.moins); c(`l${i}`, b.vaut === undefined ? "_" : b.vaut); lien([`l${i}`, `n${i}`, "part", `plus${i}`, `moins${i}`], (l, n, p, a, m) => n * p + a - m - l); });
+    const tous = aide.barres.flatMap((b, i) => [`n${i}`, `plus${i}`, `moins${i}`]);
+    if (aide.tout !== undefined) { c("tout", aide.tout); lien([...tous, "part", "tout"], (...v) => { const [p, t] = v.slice(-2); let s = 0; for (let i = 0; i < v.length - 2; i += 3) s += v[i] * p + v[i + 1] - v[i + 2]; return s - t; }); }
+    if (aide.egales) lien([...tous, "part"], (...v) => { const p = v[v.length - 1]; return v[0] * p + v[1] - v[2] - v[3] * p - v[4] + v[5]; });
+    if (aide.cherche) cherche = `l${aide.barres.findIndex(b => b.nom === aide.cherche)}`;
+  }
+  return {cases, liens, cherche: cherche || Object.keys(cases).find(k => cases[k] === "?")};
+}
+function resoudreAPart(aide, lettres) {
+  const {cases, liens, cherche} = relations(aide);
+  const ecritA = Object.values(cases).some(x => /A/.test(x));
+  const v = {};
+  Object.entries(cases).forEach(([k, x]) => { if (x === "?" || (x === "_" && (ecritA || lettres.A === undefined || (aide.t === "barres" && k !== "part") || (aide.t === "barres" && aide.cherche)))) return; v[k] = calculer(x === "_" ? "A" : x, lettres); });
+  // Une seule inconnue dans une relation : elle s'en déduit (tout est droit,
+  // sauf les paquets, dont l'inconnue est seule à la fin).
+  for (let tour = 0; tour < 12; tour += 1) liens.forEach(({noms, f}) => {
+    const trous = noms.filter(n => !(n in v));
+    if (trous.length !== 1 || noms.some(n => !(n in cases) && !["une", "grand", "petit", "prise", "autre", "tout"].includes(n))) return;
+    const [f0, f1] = [0, 1].map(x => f(...noms.map(n => (n === trous[0] ? x : v[n]))));
+    if (Math.abs(f1 - f0) > 1e-12 && Number.isFinite(f0) && Number.isFinite(f1)) v[trous[0]] = -f0 / (f1 - f0);
+  });
+  liens.forEach(({noms, f}) => { if (noms.every(n => n in v)) assert.ok(Math.abs(f(...noms.map(n => v[n]))) < 1e-6, `${JSON.stringify(aide)} : ${noms} = ${noms.map(n => v[n])}`); });
+  return {v, trouve: v[cherche]};
+}
+const SOLUTIONS = TOUS.filter(({h, v}) => ![].concat(h.versions[v].aide).some(a => a.t === "dit")).map(t => {
+  const version = t.h.versions[t.v], aides = [].concat(version.aide);
+  const lettres = Object.fromEntries(version.nombres.split("").map((l, i) => [l, version.tirages[t.e.j][i]]));
+  const solutions = [];
+  aides.forEach((aide, i) => { const s = resoudreAPart(aide, lettres); solutions.push(s); if (!i && aides.length > 1) lettres.A = s.trouve; });
+  return {...t, version, aides, lettres, solutions};
+});
+
+test("chaque schéma, résolu une seconde fois par un autre chemin, donne la réponse du problème", () => {
+  assert.ok(SOLUTIONS.length > 8700, String(SOLUTIONS.length));
+  SOLUTIONS.forEach(({e, version, lettres, solutions}) => {
+    const calcul = version.calcul.replace(/sup|ent/g, "");
+    if (/^[\w+\-*/().~%^]+$/.test(calcul)) assert.ok(Math.abs(calculer(calcul, lettres) - e.resultat) < 1e-6, `${e.court} : ${version.calcul}`);
+    const {trouve} = solutions[solutions.length - 1];
+    assert.ok(Math.abs(trouve - e.resultat) < 1e-6, `${e.court} : le schéma trouve ${trouve}, la réponse est ${e.resultat}`);
+  });
+});
+
+test("un partage dessiné : le total, le nombre de parts et ce qu'on retire viennent de l'histoire", () => {
+  const nombre = t => Number(t.replace(/[^\d,−]/g, "").replace("−", "-").replace(",", "."));
+  let vus = 0;
+  SOLUTIONS.filter(({e}) => e.schemas.some(s => s.regroupe)).forEach(({e, aides, lettres, solutions}) => {
+    const aide = aides[aides.length - 1], {v} = solutions[solutions.length - 1];
+    const val = x => (x === undefined ? 0 : calculer(x, lettres));
+    const tout = val(aide.tout);
+    // Les barres de l'histoire : parts, en plus, en moins.
+    const barres = aide.t === "barres" ? aide.barres.map(b => [val(b.parts), val(b.plus), val(b.moins)])
+      : aide.t === "fois" ? [[1, 0, 0], [val(aide.k), 0, 0]] : [[1, 0, 0], aide.grand === "?" ? [1, 0, val(aide.ecart)] : [1, val(aide.ecart), 0]];
+    const [n, plus, moins] = [0, 1, 2].map(i => barres.reduce((s, b) => s + b[i], 0));
+    const part = (tout - plus + moins) / n;
+    const etape = debut => e.film.find(({phrase}) => phrase.startsWith(debut));
+    const lus = ({schemas}) => schemas[schemas.length - 1].formes.flatMap(f => f.m || []).map(m => m.t || "").filter(t => /\d/.test(t) && !/^[^\d]*[:=]/.test(t)).map(nombre);
+    assert.match(etape("Je regroupe tout").phrase, new RegExp(`^Je regroupe tout : ${n} parts`), e.court);
+    assert.ok(lus(etape("Je regroupe tout")).some(x => Math.abs(x - tout) < 1e-6), `${e.court} : le total ${tout}`);
+    const partage = etape("Je partage en");
+    const m = /en (\d+) : ([\d\s,]+) ÷ (\d+) = ([\d\s,]+)\./.exec(partage.phrase);
+    assert.deepEqual([m[1], m[2], m[3], m[4]].map(nombre).map(x => x.toFixed(4)), [n, tout - plus + moins, n, part].map(x => x.toFixed(4)), `${e.court} : ${partage.phrase}`);
+    const hachures = partage.schemas[partage.schemas.length - 1].formes.filter(f => f.r && f.fond === "hache");
+    assert.equal(hachures.length > 0, plus > 0, `${e.court} : ce qu'on retire`);
+    // « Je vérifie » : les barres de l'histoire, et le total de l'histoire.
+    const longueurs = barres.map(([k, a, b]) => k * part + a - b);
+    const fin = /Je vérifie : (.+) = ([\d\s,]+)\.$/.exec(e.film[e.film.length - 1].phrase);
+    const trie = l => l.map(x => x.toFixed(4)).sort();
+    assert.deepEqual(trie(fin[1].split(" + ").map(nombre)), trie(longueurs), e.court);
+    assert.ok(Math.abs(nombre(fin[2]) - tout) < 1e-6, `${e.court} : ${fin[0]}`);
+    vus += 1;
+  });
+  assert.ok(vus > 500, String(vus));
+});
+
+test("tout nombre dessiné, à chaque étape, vient de l'histoire ou du schéma résolu à part", () => {
+  let lus = 0, sauts = 0;
+  SOLUTIONS.forEach(({e, version, aides, lettres, solutions}) => {
+    const permis = [0, 1, 100, e.resultat, ...Object.values(lettres), ...solutions.flatMap(s => Object.values(s.v))];
+    const dans = x => permis.some(y => Math.abs(y - x) < 5e-3);
+    // Les nombres écrits dans une phrase, heures comprises (9 h 05 = 545).
+    const nombres = t => {
+      const net = t.replace(/[\s\u00a0\u202f]/g, " ").replace(/−/g, "-");
+      if (/\d h/.test(net)) return [...net.matchAll(/(\d+) h(?: (\d+))?/g)].map(m => 60 * m[1] + Number(m[2] || 0));
+      if (/\d min \d/.test(net)) return [...net.matchAll(/(\d+) min (\d+)/g)].map(m => 60 * m[1] + Number(m[2]));
+      return [...net.matchAll(/\d+(?: \d{3})*(?:,\d+)?(?:\/\d+)?/g)].map(m => { const [a, b] = m[0].replace(/ /g, "").replace(",", ".").split("/").map(Number); return b ? a / b : a; });
+    };
+    nombres(version.enonce.join(" ").replace(/\{\w\}/g, "")).forEach(x => permis.push(x));
+    nombres(e.correction).forEach(x => permis.push(x));
+    (JSON.stringify(aides).match(/\d+/g) || []).map(Number).forEach(x => permis.push(x, 1 / x));
+    // « a sur b » ; le tout sans son reste ; toutes les parts ensemble.
+    Object.values(lettres).forEach(x => Object.values(lettres).forEach(y => permis.push(x / y)));
+    solutions.forEach(({v}, i) => { if (aides[i].t === "parts") permis.push(v.tout - v.reste); if (aides[i].t === "barres") permis.push(aides[i].barres.reduce((n, _, k) => n + v[`n${k}`], 0)); });
+    const noms = aides.flatMap(a => [...(a.noms || []), ...(a.barres || []).map(b => b.nom)]).join(" ").split(/\s/);
+    const secondes = /\bs\b|seconde/.test(version.unite) || /\d min \d/.test(e.correction);
+    // Les bonds d'une droite et les flèches d'un tableau sont ajoutés par la
+    // correction : d'un repère au suivant, le compte doit y être.
+    const lu = f => [].concat(f.m).map(m => m.vu || m.t || "").join("");
+    const suivre = formes => {
+      const textes = formes.filter(f => f.m && f.t && /\d/.test(lu(f)));
+      const pres = (x, liste) => liste.slice().sort((g, d) => Math.abs(g.t[0] - x) - Math.abs(d.t[0] - x))[0];
+      formes.filter(f => f.p).forEach(({p: [de, a, , haut]}) => {
+        const milieu = (de + a) / 2;
+        const signe = pres(milieu, textes.filter(f => /^[+−×÷]\s/.test(lu(f)) && Math.abs(f.t[0] - milieu) < 12 && Math.abs(f.t[1] - haut) < 22));
+        if (!signe || !/^[+−×÷]\s?\d/.test(lu(signe))) return;
+        const op = lu(signe)[0], [k] = nombres(lu(signe));
+        const rangs = Object.groupBy(textes.filter(f => /^−?\d/.test(lu(f))), f => f.t[1]);
+        Object.values(rangs).forEach(rang => {
+          const [g, d] = [de, a].map(x => pres(x, rang));
+          if (g === d || Math.abs(g.t[0] - de) > 14 || Math.abs(d.t[0] - a) > 14) return;
+          const [x, y] = [g, d].map(f => nombres(lu(f))[0] * (/^−/.test(lu(f)) ? -1 : 1));
+          const attendu = {"+": x + k, "−": x - k, "×": x * k, "÷": x / k}[op];
+          assert.ok([0, 1440].some(jour => Math.abs(attendu - y - jour) < 5e-3) || Math.abs(attendu + 1440 - y) < 5e-3, `${e.court} : ${lu(g)} ${lu(signe)} → ${lu(d)}`);
+          sauts += 1;
+          permis.push(x, y, k);
+        });
+      });
+    };
+    if (e.film) e.film.slice().reverse().forEach(({schemas}) => schemas.forEach(s => suivre(s.formes)));
+    (e.film || [{schemas: e.schemas}]).forEach(({schemas}, i) => schemas.forEach(s => s.formes.filter(f => f.m).forEach(f => {
+      const texte = lu(f);
+      if (texte.split(/\s/).every(m => noms.includes(m))) return;
+      nombres(texte).forEach(x => { lus += 1; assert.ok(dans(x) || dans(-x) || (secondes && dans(x * 60)) || dans(x / 60) || dans(x + 1440), `${e.court}, étape ${i + 1}, « ${texte} » : ${x} (${aides.map(a => a.t)})`); });
+    })));
+  });
+  assert.ok(lus > 50000 && sauts > 1000, `${lus} nombres, ${sauts} bonds et flèches`);
 });
