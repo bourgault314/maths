@@ -32640,7 +32640,8 @@
   const hdEnSecondes = (niveau, n) => {
     const [quoi, min] = HD_SECONDES[n - 1];
     return hdCalcul(niveau, "ms-heure", `${quoi} = ${CASE}\u00a0s`, min * 60, {
-      blocs: [/min/.test(quoi) ? null : bL([`${quoi} = ${min}\u00a0min`]), bL([`${min} × 60 = `, mcK(f(min * 60), 0), "\u00a0s"], "bleu")],
+      // (« trois quarts d’heure » prend sa ligne : jamais un « = » tout seul au bout.)
+      blocs: [...(/min/.test(quoi) ? [] : quoi.length > 18 ? [bL([quoi]), bL([`= ${min}\u00a0min`])] : [bL([`${quoi} = ${min}\u00a0min`])]), bL([`${min} × 60 = `, mcK(f(min * 60), 0), "\u00a0s"], "bleu")],
       rappel: "1 min, c’est 60 s : je multiplie par 60.", phrase: `${min} × 60 = ${f(min * 60)}.`, cent: min * 100, code: [13, n]
     });
   };
