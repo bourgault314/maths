@@ -46,7 +46,9 @@ const EXCEPTIONS = {
   "A2-2": [87, "cinq paires de dizaines seulement (avant : « 60 + □ = 100 » dans chaque « Je tente »)"],
   "M1-4": [81, "le CP : douze nombres aux deux chiffres pairs de 42 à 88 (22 à 28 sont au CE2)"],
   "M10-3": [79, "les multiples de 4 jusqu'à 50 : huit nombres"],
-  "M4-2": [70, "les grandes tables ont dix produits ; 49, 64, 81 n'ont que quatre écritures"],
+  "M4-2": [78, "les grandes tables ont dix produits ; 49, 64, 81 n'ont que trois écritures au CE1, depuis que « ÷ » commence au CE2 (version 35)"],
+  "M4-10": [50, "« Diviser avec les tables » : la moitié des calculs vient des tables de 6 à 9, seize divisions en tout"],
+  "H1-3": [36, "« Des heures aux minutes » : onze durées entre 65 et 115 min, aux nombres ronds"],
   "M8-1": [65, "× 11 avec 3, 6, 7, 9 : les autres chiffres ont leur étoile (× 2, × 4, × 5)"],
   "A5-1": [61, "les nombres qui finissent par 1, de 11 à 81 : huit calculs"],
   "P1-2": [57, "les cinquièmes, quarts et demis dont la réponse ne se lit pas sur l'aide (règle 29) : onze calculs"],
@@ -165,7 +167,9 @@ test("les étoiles par cœur : les mêmes « Je tente » qu'avant le lot", () =>
     // (Lot CP « Jusqu'à 20 » : « Passer 10 avec 7 et 6 », neuve ; « Doubles et presque-doubles » sans 7 + 4 ni 7 + 5.)
     "A1-9":"f94d43c33a7c9a1c",
     // (Lot « les étoiles qui manquent » : « Doubles et moitiés à savoir », neuve.)
-    "M1-14":"bf0403152dcfdc15"};
+    "M1-14":"bf0403152dcfdc15",
+    // (Lot « heures et durées » : deux étoiles par cœur, neuves.)
+    "H1-1":"2fbf42a6717cce30", "H1-8":"38bb23f599856fc0"};
   const coeur = etoiles("F");
   assert.equal(coeur.length, Object.keys(AVANT).length);
   coeur.forEach(cle => {

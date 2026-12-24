@@ -14,21 +14,18 @@ const catalogue = readFileSync(CATALOGUE, "utf8");
 // plusieurs activités, puis des liens vers des cours. Trois choses doivent
 // tenir dans le temps, et c'est ce que ce fichier garde.
 
-test("« Se déconnecter » est dans l'en-tête, pas au fil de la page", () => {
-  const entete = page.match(/<header class="entete">[\s\S]*?<\/header>/);
-  assert.ok(entete, "la page doit avoir un <header>");
-  assert.match(entete[0], /id="changer"[\s\S]*?Se déconnecter/,
-    "le bouton doit être dans l'en-tête : plus bas, il passe sous la ligne de flottaison dès qu'il y a plusieurs activités");
+test("« Se déconnecter » est sous le prénom, avant les activités", () => {
+  // Menu épuré (Gwenaël, 23/12/2026) : seul dans un coin, il avait l'air perdu.
+  const espace = page.slice(page.indexOf('<section id="ecran-espace"'));
+  const bouton = espace.indexOf('id="changer"');
+  assert.ok(bouton > espace.indexOf('id="titre"') && bouton < espace.indexOf('id="jour-zone"'),
+    "plus bas, il passe sous la ligne de flottaison dès qu'il y a plusieurs activités");
   assert.equal((page.match(/id="changer"/g) || []).length, 1, "un seul bouton de déconnexion");
-  const principal = page.match(/<main class="etroit">[\s\S]*?<\/main>/);
-  assert.doesNotMatch(principal[0], /id="changer"/, "et nulle part ailleurs");
 });
 
-test("l'en-tête ne montre la classe et la sortie qu'à un élève entré", () => {
-  assert.match(page, /<div class="droite" id="entete-droite" hidden>/,
-    "avant l'entrée du code, il n'y a rien à montrer");
-  assert.match(page, /\$\("entete-droite"\)\.hidden = false;/, "l'entrée le montre");
-  assert.match(page, /\$\("entete-droite"\)\.hidden = true;/, "la déconnexion le cache");
+test("la classe et la sortie ne se montrent qu'à un élève entré", () => {
+  assert.match(page, /<section id="ecran-espace" hidden>/, "avant l'entrée du code, il n'y a rien à montrer");
+  assert.match(page, /<span class="classe" id="classe" hidden><\/span>/);
 });
 
 test("la liste des activités est une grille qui s'adapte au nombre d'applis", () => {
@@ -175,7 +172,6 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
   $("titre").textContent = "Bonjour Léa";
   $("classe").textContent = "405";
   $("classe").hidden = false;
-  $("entete-droite").hidden = false;
   $("applis").textContent = "Défi tables";
   $("code").value = "ABC123";
   $("ecran-code").hidden = true;
@@ -238,7 +234,6 @@ test("« Se déconnecter » fait le même ménage que le retour de cache", () =>
   assert.equal($("ecran-espace").hidden, true);
   assert.equal($("titre").textContent, "Mon espace");
   assert.equal($("classe").textContent, "");
-  assert.equal($("entete-droite").hidden, true);
   assert.equal($("applis").textContent, "");
   assert.equal($("code").value, "");
 });
@@ -254,7 +249,6 @@ test("après « Se déconnecter », le bouton « précédent » ne rouvre pas l'
   assert.equal($("titre").textContent, "Mon espace", "le prénom du précédent élève a disparu");
   assert.equal($("classe").textContent, "", "sa classe aussi");
   assert.equal($("classe").hidden, true);
-  assert.equal($("entete-droite").hidden, true, "et la sortie n'a plus lieu d'être");
   assert.equal($("applis").textContent, "", "ses activités aussi");
   assert.equal($("code").value, "", "le champ est vide");
 });
@@ -454,7 +448,7 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
     "un moteur par activité, et seulement pour celle qui a un parcours");
   // Retouches du 08/12/2026 (relecture Codex de #1404) : l'élève neuf de Défi
   // conversions, seulement sur un VRAI « pas de parcours », et à part.
-  assert.match(page, /const NEUVES = \["defi-conversions"\];/, "l'exception ne vaut que pour Défi conversions");
+  assert.match(page, /const NEUVES = \["defi-conversions", "defi-calcul", "soley"\];/, "les trois applis qui montrent leur point de départ");
   assert.match(page, /donnees\.ok === true && donnees\.existe === false && absents/, "une lecture en panne n'est pas un élève neuf");
   assert.match(bloc, /NEUVES\.includes\(cle\) && absents\.has\(cle\)\) jaugeNeuve\(/, "le moteur de l'élève neuf se charge à part, sans être attendu");
 });
@@ -744,7 +738,7 @@ test("SPLAT! : la page lit le parcours par le moteur, jamais elle-même", () => 
   assert.doesNotMatch(lecteur, /\.etapes\b|\.fait\b|\.vues\b|\.idx\b/, "la page ne fouille pas le parcours elle-même");
 });
 
-test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, en bleu sur la porte blanche", async () => {
+test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le monde en cours, chacune à la couleur de son monde", async () => {
   const jeu = jouerHabillage({reponse: serveurDesParcours({splat: LEA()}), applis: ["defi-tables", "splat"]});
   await jeu.habiller;
   const tuile = jeu.tuiles.splat;
@@ -769,11 +763,11 @@ test("parcours SPLAT! reçu : six pastilles numérotées, la moitié pour le mon
   const moitie = n => n.enfants.some(e => e.nom === "path");
   assert.deepEqual(mondes.enfants.map(moitie), [false, false, true, false, false, false], "seul le monde en cours a sa moitié colorée");
   const rond = n => n.enfants.find(e => e.nom === "circle").attributs.fill;
-  assert.equal(rond(mondes.enfants[0]), "#0b67b2", "fini : un rond plein");
-  assert.equal(rond(mondes.enfants[3]), "none", "vide : un anneau");
-  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#0b67b2");
+  assert.equal(rond(mondes.enfants[0]), "#d9690c", "fini : une boule pleine");
+  assert.equal(rond(mondes.enfants[3]), "#fff", "vide : un anneau");
+  assert.equal(mondes.enfants[3].enfants.find(e => e.nom === "circle").attributs.stroke, "#92400e");
   const chiffreDe = n => n.enfants.find(e => e.nom === "text").attributs.fill;
-  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#fff", "#0b67b2", "#0b67b2"], "blanc sur le rond plein, bleu ailleurs");
+  assert.deepEqual([0, 2, 3].map(i => chiffreDe(mondes.enfants[i])), ["#fff", "#be185d", "#92400e"], "blanc sur la boule pleine, la couleur du monde ailleurs");
 });
 
 test("le moteur SPLAT! n'est chargé que si l'élève a un parcours SPLAT!", async () => {

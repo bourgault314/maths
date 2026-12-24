@@ -1310,7 +1310,8 @@ test("l'entraînement (lot C1, la règle unique) : les 9 premiers du plus facile
       }
       // Les calculs aidés (2 avec l'outil, 2 avec le dessin ; sans outil à
       // manipuler, les 2 du dessin) : l'écriture de la leçon.
-      const aides = vivier.some(c => CORE.manipulationDe(c)) ? 4 : 2;
+      // (M1-2 : ses billes, ajoutées après, ne changent pas l'ordre.)
+      const aides = cle !== "M1-2" && vivier.some(c => CORE.manipulationDe(c)) ? 4 : 2;
       if (vivier.filter(c => c.forme === lecon && !tardif(c)).length >= aides) assert.ok(tete.slice(0, aides).every(c => c.forme === lecon), `${cle} graine ${graine} : les ${aides} aidés dans l'écriture de la leçon`);
       // L'élève rapide voit chaque écriture (formes.length ≤ 6 partout).
       const formes = [...new Set(serie.map(c => c.forme))];
@@ -1415,6 +1416,8 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         const textes = textesSvg(AIDES.dessinerImage(aide)).map(avecEspaces);
         if (aide.outil === "bande" && Number.isInteger(aide.rang)) assert.ok(textes.includes("× ?") && !textes.includes(`× ${reponse}`), `${cle} : ${c.texte} — le rang cherché est « × ? »`);
         // Le rectangle de points (M4, ÷ et nombre manquant) : « ? fois ».
+        // (Aides concrètes, 23/12 : « 2 × 1 », les points se comptent, « ? points en tout ».)
+        else if (aide.outil === "points" && aide.produit) assert.ok(textes.includes("? points en tout"), `${cle} : ${c.texte} — on compte les points`);
         else if (aide.outil === "points") assert.ok(textes.includes("? fois") && !textes.includes(`${reponse} fois`), `${cle} : ${c.texte} — on cherche « ? fois »`);
         else assert.ok(!textes.some(t => t.replace(/^× /, "") === avecEspaces(reponse)), `${cle} : ${c.texte} — la réponse n'est pas sur l'aide`);
         assert.ok(textesSvg(AIDES.dessinerImage(CORE.imageDe(c))).some(t => avecEspaces(t).replace(/^× /, "").replace(/ (parts|fois)$/, "") === avecEspaces(reponse)), `${cle} : ${c.texte} — la correction montre la réponse`);
@@ -1539,7 +1542,9 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
           assert.deepEqual([...m.gestes], [], `${cle} : ${c.texte} — rien à pousser`);
           assert.equal(m.rangees.reduce((a, b) => a + b, 0), c.reponse, `${cle} : ${c.texte} — les perles font le double`);
           assert.ok(m.rangees.every(r => r >= 1 && r <= 10), `${cle} : ${c.texte}`);
-        } else assert.equal(m, null, `${cle} : ${c.texte} — pas d'outil à manipuler`);
+        // (Aides concrètes, 23/12 : M1-2, on partage des billes en 2.)
+        } else if (cle === "M1-2" && m) assert.equal(m.outil, "billes", `${cle} : ${c.texte}`);
+        else assert.equal(m, null, `${cle} : ${c.texte} — pas d'outil à manipuler`);
       } else if (fiche.id === "A5" && c.donnees.a === 9 && c.donnees.n % 10 <= 1 && !(c.donnees.n % 10 === 1 && Math.floor(c.donnees.n / 10) % 10 === 9)) {
         // Lot K1b (choix de Gwenaël du 26/11) : « + 9 » sur un nombre qui finit
         // par 0 ou par 1 — le tableau, pas le détour : pas de perles à pousser.
@@ -1565,7 +1570,10 @@ test("l'outil de l'entraînement : l'image avec ses « ? », l'outil à manipule
         });
         assert.equal(etats.reduce((s, v) => s + v, 0), ["A5", "A6"].includes(fiche.id) ? c.reponse : fiche.id === "A2" ? c.donnees.cible : avance || c.forme === "retire" /* (13 − □ = 7 : 13 perles, j'en retire jusqu'à 7) */ ? c.donnees.n : c.donnees.m, `${cle} : ${c.texte} — les perles arrivent au bon total`);
       } else {
-        assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
+        // (Lot « aides concrètes », Gwenaël, 23/12 : des jetons de 100, 10 et 1
+        // au-delà de 100 dans A10-4, A10-5 et A11-1.)
+        if (m && /^(A3-[235]|A4-[34]|A7-[23]|A10-[345]|A11-[134])$/.test(cle)) assert.equal(m.outil, "jetons", `${cle} : ${c.texte}`);
+        else assert.equal(m, null, `${cle} : ${c.texte} — pas de perles au-delà de 100`);
       }
     });
   });
@@ -2808,7 +2816,8 @@ test("modules lot 4 : les erreurs connues, reconnues avec leur phrase, sans la r
 });
 
 test("modules lot 4 : les dessins nouveaux tiennent leurs promesses", () => {
-  const sans = o => textesSvg(AIDES.dessinerImage(o)).map(avecEspaces);
+  // (Le « ? » qui se remplit pendant la frappe est à part, dans un tspan.)
+  const sans = o => textesSvg(AIDES.dessinerImage(o).replace(/<\/?tspan[^>]*>/g, "")).map(avecEspaces);
   // M7 : 46 dix fois, « 46 × 10 = ? » en haut, la moitié « ? » dessous.
   const dix = sans({outil: "dix-fois", n: 46, p: 10, masque: true});
   assert.equal(dix.filter(t => t === "46").length, 10);
@@ -4477,3 +4486,63 @@ function verifierApprendsLot6e(fiche, niveau, cle) {
   assert.match(AIDES.dessinerImage(a.image), /^<svg/, `${cle} : À retenir se dessine`);
   assert.ok(a.bilan.length > 10, `${cle} : la phrase d'À retenir`);
 }
+
+// Les jetons, dans l'autre sens : pas assez de jetons de 1 pour en retirer 9,
+// on échange 1 jeton contre 10 (307 − 9 : d'abord un 100, puis un 10).
+test("jetons : 307 − 9, deux échanges d'un jeton contre dix, puis 298", () => {
+  const regle = {depart: 307, colonnes: [2, 1, 0], rang: 0, chiffre: 9, signe: -1};
+  let etat = AIDES.jetonsDepart(regle);
+  const casses = [];
+  while (etat.phase === "casse") {
+    assert.equal(AIDES.jetonsGeste(etat, {reserve: 0}, regle), null, "avant l'échange, on ne retire rien");
+    const rang = [2, 1].find(r => AIDES.jetonsGeste(etat, {casse: r}, regle));
+    casses.push(rang);
+    etat = AIDES.jetonsGeste(etat, {casse: rang}, regle);
+    assert.equal(Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** Number(r), 0), 307, "un échange ne change pas le nombre");
+  }
+  assert.deepEqual(casses, [2, 1]);
+  etat = AIDES.jetonsGeste(etat, {reserve: 0}, regle);
+  assert.equal(etat.phase, "fini");
+  assert.equal(Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** Number(r), 0), 298);
+});
+
+// Deux chiffres : les dizaines, puis les unités, un échange à chaque pas.
+test("jetons à deux chiffres : A4-3, A4-4, A7-2 et A7-3 arrivent au bon résultat", () => {
+  ["A4-3", "A4-4", "A7-2", "A7-3"].forEach(cle => {
+    let joues = 0;
+    [1, 2, 3, 4, 5].forEach(graine => CORE.genererSerie(cle, {graine}).forEach(c => {
+      const m = CORE.manipulationDe(c);
+      if (!m || m.outil !== "jetons") return;
+      joues += 1;
+      let etat = AIDES.jetonsDepart(m);
+      for (let i = 0; etat.phase !== "fini" && i < 12; i += 1) {
+        const geste = etat.phase === "reserve" ? {reserve: m.pas[etat.pas].rang} : etat.phase === "casse" ? {casse: etat.echange} : {echange: etat.echange};
+        etat = AIDES.jetonsGeste(etat, geste, m);
+        assert.ok(etat, `${cle} : ${c.texte} — le geste demandé est accepté`);
+      }
+      assert.equal(etat.phase, "fini", `${cle} : ${c.texte}`);
+      assert.equal(Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** Number(r), 0), c.reponse, `${cle} : ${c.texte}`);
+      assert.ok(Object.values(etat.comptes).every(n => n >= 0 && n <= 9), `${cle} : ${c.texte} — au plus 9 jetons par colonne`);
+    }));
+    assert.ok(joues > 0, `${cle} : des jetons`);
+  });
+});
+
+// Les pièces (Gwenaël, 23/12/2026) : 1 €, 10 c et 1 c dans les colonnes des
+// unités, dixièmes et centièmes ; un outil de plus, les carrés restent.
+test("les pièces : D6-2, D6-3, D7-2 et D7-3, échanges compris, à côté des carrés", () => {
+  ["D6-2", "D6-3", "D7-2", "D7-3"].forEach(cle => [1, 2, 3].forEach(graine => CORE.genererSerie(cle, {graine}).forEach(c => {
+    const outils = CORE.manipulationsDe(c);
+    const m = outils.find(o => o.pieces);
+    assert.ok(m, `${cle} : ${c.texte} — des pièces`);
+    assert.deepEqual(outils.filter(o => !o.pieces), [CORE.manipulationDe(c)], `${cle} : ${c.texte} — les carrés restent`);
+    let etat = AIDES.jetonsDepart(m);
+    for (let i = 0; etat.phase !== "fini" && i < 16; i += 1) {
+      etat = AIDES.jetonsGeste(etat, etat.phase === "reserve" ? {reserve: m.pas[etat.pas].rang} : etat.phase === "casse" ? {casse: etat.echange} : {echange: etat.echange}, m);
+      assert.ok(etat, `${cle} : ${c.texte} — le geste demandé est accepté`);
+    }
+    const centimes = Object.entries(etat.comptes).reduce((s, [r, n]) => s + n * 10 ** (Number(r) + 2), 0);
+    assert.equal(Math.round(centimes), Math.round(c.reponse * 100), `${cle} : ${c.texte}`);
+    assert.ok(Object.values(etat.comptes).every(n => n >= 0 && n <= 9), `${cle} : ${c.texte}`);
+  })));
+});

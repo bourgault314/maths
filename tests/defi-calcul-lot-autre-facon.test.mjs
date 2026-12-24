@@ -26,6 +26,10 @@ const calculsDe = cle => {
   return tous;
 };
 
+// (Les pièces et les barres de D11-1, ajoutées le 23/12 avec l'accord de
+// Gwenaël, ne sont pas le tableau qu'il a fait enlever.)
+const autresQueConcretes = c => CORE.autresFaconsDe(c).filter(f => f.sorte !== "concret" && !JSON.stringify(f).includes('"pieces"'));
+
 test("les 20 étoiles ont des calculs avec une autre façon, jamais le même dessin, 2 façons au plus", () => {
   for (const cle of ETOILES) {
     const calculs = calculsDe(cle);
@@ -43,7 +47,7 @@ test("les 20 étoiles ont des calculs avec une autre façon, jamais le même des
 
 test("pas d'autre façon ailleurs, ni pour le tableau d'un seul saut (la droite ne montrerait que la question)", () => {
   for (const cle of ["A2-4", "A8-2", "A10-3", "A11-3", "A11-4", "A6-3", "D15-1"]) {
-    assert.equal(calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length).length, 0, cle);
+    assert.equal(calculsDe(cle).filter(c => autresQueConcretes(c).length).length, 0, cle);
   }
 });
 
@@ -99,7 +103,7 @@ test("l'autre aide n'est jamais le dessin déjà montré (dessin à étapes comp
       assert.ok(CORE.autresFaconsDe(c).some(f => CORE.outilDe(f) !== rendu(c)), `${cle} ${c.texte}`);
     }
   }
-  for (const cle of ["D11-1", "D12-1"]) assert.equal(calculsDe(cle).filter(c => CORE.autresFaconsDe(c).length).length, 0, cle);
+  for (const cle of ["D11-1", "D12-1"]) assert.equal(calculsDe(cle).filter(c => autresQueConcretes(c).length).length, 0, cle);
 });
 
 test("la correction dans le tableau de D1 écrit la réponse, plus de « ? »", () => {

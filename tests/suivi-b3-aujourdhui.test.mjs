@@ -197,7 +197,7 @@ test("sans carte à montrer, la zone du bloc ne prend aucune place ; « Ma semai
 });
 
 test("« Ma semaine » seule, sur ordinateur : toute la largeur, coupelles de 54 px ; jamais sans le bloc caché", () => {
-  const grand = blocDepuis(style, style.indexOf("  @media (min-width: 900px) {\n    body:not(.sur-code) .entete"));
+  const grand = blocDepuis(style, style.indexOf("  @media (min-width: 900px) {\n    main.etroit:has(#ecran-espace"));
   assert.ok(grand.includes(`${SEULE}:not([hidden]) { grid-column: 1 / -1; }`), "toute la largeur");
   assert.ok(grand.includes(`${SEULE} .semaine-jours { --rond: 54px; --entre: 18px; }`), "en plus grand");
   assert.equal(style.split("--rond: 54px").length, 2, "nulle part ailleurs");

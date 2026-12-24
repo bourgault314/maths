@@ -696,8 +696,8 @@ verifier("le manifeste connaît la page Infos", function () {
     // lib/soley_niveaux.php et api/niveaux.php.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 138$/m', $manifeste),
-        "le serveur compte 138 fichiers depuis les petits problèmes de Défi calcul (deux de plus : leurs énoncés et leur tirage)");
+    vrai((bool)preg_match('/^fichiers 137$/m', $manifeste),
+        "le serveur compte 137 fichiers depuis les petits problèmes de Défi calcul (deux de plus : leurs énoncés et leur tirage)");
     foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
@@ -11694,7 +11694,7 @@ verifier("defi-calcul lot prof-serveur — le plus gros parcours d'aujourd'hui (
     egal($texte, json_encode(filtrer_progression('defi-calcul', json_decode($texte, false)), JSON_UNESCAPED_UNICODE), 'le filtre la rend à l’identique');
     // Correctif 5e-A (relecture de Codex) : le majorant, chaque champ de chaque place à sa plus grande largeur.
     $majorant = trim((string)file_get_contents(__DIR__ . '/parcours-majorant-defi-calcul.json'));
-    egal([3260, 102140], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 3 260 clés, 102 140 octets (2 917 et 92 144 avant la version 35 ; 2 814 et 88 958 avant la version 34 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
+    egal([3271, 102250], [compter_cles(json_decode($majorant, false)), strlen($majorant)], 'le majorant : 3 271 clés, 102 250 octets (2 917 et 92 144 avant la version 35 ; 2 814 et 88 958 avant la version 34 ; 2 813 et 88 387 avant la version 32 ; 2 812 et 82 676 avant la version 30 ; 2 812 et 82 520 avant la version 28 ; 2 623 et 78 945 avant la version 27 ; 2 596 et 78 174 avant la version 26 ; 2 595 et 53 663 avant la version 25 ; 2 487 et 51 982 avant la version 24 ; 2 379 et 50 770 avant la version 21 ; 2 190 et 47 451 avant la version 20 ; lot « le jour validé » : 60 jours de travail)');
     egal($majorant, json_encode(filtrer_progression('defi-calcul', json_decode($majorant, false)), JSON_UNESCAPED_UNICODE), 'le filtre garde le majorant entier');
     vider_compteurs();
     $classe = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'test-pire', 'applis' => ['defi-calcul']], ['jeton' => $jetonS1])['json']['id'];

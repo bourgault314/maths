@@ -364,7 +364,7 @@ const CATALOGUE_APPLIS = [
         // de chaque étoile, des nombres seulement.
         // Version 35 (24/12/2026), « mots et opérations », les étoiles du
         // programme, « heures et durées » : 120 000 octets (100 000 avant),
-        // le majorant arrive à ≈ 99 000, puis à 102 140 en version 36.
+        // le majorant arrive à ≈ 99 000, puis à 102 250 en version 36.
         // Version 36, « les petits problèmes » : la liste `v`, sept modules
         // seulement — les problèmes déjà donnés, type par type.
         'cles_max' => 4000,

@@ -391,7 +391,8 @@ function verifierDessins(cle, calcul, ecris) {
   // (Lot 5e-C1 : les lignes de multiples et les trois droites écrivent leurs nombres — c'est l'outil ;
   // « Dénominateurs plus grands » écrit ses flèches « × 2 » dès le début, comme les fractions.)
   if (!FRACTIONS.has(id) && cle !== "F10-2" && !["droite-relatifs", "table-produits", "multiples-communs", "trois-droites", "droite-carres"].includes(ecris.dessins[0].outil)) {
-    const reponses = ecris.etapes.map(etape => Number(etape.reponse));
+    // (Comparer : le 1, 5 ou 3 de la dernière étape est le code de <, = ou >, pas un nombre écrit.)
+    const reponses = ecris.etapes.map(etape => (CORE.caseDeComparaison(etape.texte, 0) ? NaN : Number(etape.reponse)));
     // (Les nombres du calcul et de la consigne sont écrits dès le début :
     // double de 15 = 10 + 10 + 5 + 5, le 10 du dessin n'est pas « 5 + 5 ».)
     // Les chiffres du calcul aussi : dans le tableau de numération, 800 ÷ 100

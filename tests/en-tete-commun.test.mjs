@@ -218,13 +218,17 @@ test("sans code, rien ne change : pas de ligne, la barre du site au-dessus du ca
         ligne: (() => { const l = document.getElementById("suivi-repere"); return Boolean(l && !l.hidden && l.getClientRects().length); })(),
         classes: ["en-tete-cadre", "ec-dans-carte"].filter(c => document.body.classList.contains(c)),
         barreHorsCadre: (() => { const b = document.querySelector(".topbar"); return b ? !b.closest(".panel, .dialog-card") : null; })(),
+        onglets: (() => { const o = document.querySelector(".topbar .dc-onglets"); return Boolean(o && o.getClientRects().length); })(),
         logo: (() => { const l = document.querySelector(".topbar > .brand, header .brand"); return l ? l.getClientRects().length > 0 : null; })()
       }));
       assert.deepEqual(erreurs, [], `${nom} : aucune erreur`);
       assert.equal(m.ligne, false, `${nom} : pas de ligne de suivi`);
       assert.deepEqual(m.classes, [], `${nom} : aucune classe de l'en-tête commun`);
       if (m.barreHorsCadre !== null) assert.equal(m.barreHorsCadre, true, `${nom} : la barre du site reste au-dessus du cadre`);
-      if (m.logo !== null) assert.equal(m.logo, true, `${nom} : le logo du site est là`);
+      // (Lot « onglet Séries », planches validées par Gwenaël le 20/12/2026 : sur la carte de Défi calcul,
+      // « Mon parcours | Séries » est à la place du logo.)
+      assert.equal(m.onglets, nom === "Défi calcul", `${nom} : les onglets, seulement dans Défi calcul`);
+      if (m.logo !== null) assert.equal(m.logo, !m.onglets, `${nom} : le logo du site, ou les onglets à sa place`);
       await ctx.close();
     }
   } finally {
@@ -372,7 +376,8 @@ async function verifierSousTitre(page, ou, titreSel, suiteSel) {
 
 // La flèche toujours en haut à gauche (planche 16 du 31/10/2026) : pendant la séance, le
 // bouton de retour monte sur la ligne des étapes, au-dessus de la ligne de suivi.
-async function verifierFlecheEnHaut(page, ou, filSel, telephone) {
+// `mot` : ce que la flèche dit même au téléphone (« J'arrête », pendant Je tente).
+async function verifierFlecheEnHaut(page, ou, filSel, telephone, mot = null) {
   const m = await page.evaluate(sel => {
     const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return {haut: b.top, bas: b.bottom, gauche: b.left, droite: b.right, l: b.width}; };
     const label = document.querySelector("#game-menu .game-menu-label");
@@ -382,7 +387,7 @@ async function verifierFlecheEnHaut(page, ou, filSel, telephone) {
       const texte = document.createRange(); texte.selectNodeContents(e); return [...texte.getClientRects()];
     }).filter(x => x.width);
     return {fleche: r("#game-menu"), fil: r(sel), ligne: r("#suivi-repere"), jeu: r("#play"),
-      filGauche: Math.min(...morceaux.map(x => x.left)), label: label ? getComputedStyle(label).display : "none"};
+      filGauche: Math.min(...morceaux.map(x => x.left)), label: label ? getComputedStyle(label).display : "none", mot: label ? label.textContent.trim() : ""};
   }, filSel);
   const milieu = b => (b.haut + b.bas) / 2;
   // (au téléphone, un nom d'activité long passe sous les étapes : la flèche reste à la hauteur du fil)
@@ -390,7 +395,10 @@ async function verifierFlecheEnHaut(page, ou, filSel, telephone) {
   assert.ok(m.fleche.bas <= m.ligne.haut + 1, `${ou} : la flèche est au-dessus de la ligne de suivi`);
   assert.ok(Math.abs(m.fleche.gauche - m.jeu.gauche) < 2, `${ou} : la flèche est à gauche`);
   assert.ok(m.fleche.droite <= m.filGauche + 1, `${ou} : la flèche ne mord pas sur les étapes (${Math.round(m.fleche.droite)} ≤ ${Math.round(m.filGauche)})`);
-  if (telephone) assert.equal(m.label, "none", `${ou} : au téléphone, la flèche est ronde, sans mot`);
+  if (mot) {
+    assert.notEqual(m.label, "none", `${ou} : le mot de la flèche se lit`);
+    assert.equal(m.mot, mot, `${ou} : le mot de la flèche`);
+  } else if (telephone) assert.equal(m.label, "none", `${ou} : au téléphone, la flèche est ronde, sans mot`);
 }
 
 test("le titre de l'écran d'abord, la ligne dessous : Défi tables (Mon parcours, Ma séance) et Défi calcul (La carte, Ma séance, Comment ça marche ?)", {skip: ignorer, timeout: PLAFOND}, async () => {
@@ -435,7 +443,8 @@ test("le titre de l'écran d'abord, la ligne dessous : Défi tables (Mon parcour
       await o.page.click("#carte-continuer");
       await o.page.waitForTimeout(1200);
       await verifierSousTitre(o.page, `Défi calcul, Ma séance (${taille})`, "#fil-seance", "#play .status");
-      await verifierFlecheEnHaut(o.page, `Défi calcul, Ma séance (${taille})`, "#fil-seance", telephone);
+      // (Lot « Je tente jusqu'au bout », 23/12/2026 : « J'arrête » se lit aussi au téléphone.)
+      await verifierFlecheEnHaut(o.page, `Défi calcul, Ma séance (${taille})`, "#fil-seance", telephone, "J’arrête");
       await o.page.click("#game-menu");
       await o.page.waitForTimeout(500);
       // (Lot « l'accueil, c'est la carte » : « Comment ça marche ? » est le « ? » de la ceinture.)
@@ -515,7 +524,7 @@ test("Solèy, l'exception écrite : la MÊME ligne, en seconde ligne de la pasti
       assert.ok(m.ligne.haut >= m.pastille.haut && m.ligne.bas <= m.pastille.bas + 0.5, `${ou} : dans la pastille`);
       assert.equal(m.flecheVue, true, `${ou} : la flèche est là`);
       assert.equal(m.flecheHref, "https://suivi.mathsgo.re/?retour=1", `${ou} : la flèche mène à Mon espace (?retour=1)`);
-      assert.ok(Math.abs(m.fleche.l - 44) < 0.5 && Math.abs(m.fleche.h - 44) < 0.5, `${ou} : flèche de 44 px (${m.fleche.l} × ${m.fleche.h})`);
+      assert.ok(Math.abs(m.fleche.l - 50) < 0.5 && Math.abs(m.fleche.h - m.pastille.h) < 0.5, `${ou} : flèche ronde de 50 px, à la hauteur de la pastille (${m.fleche.l} × ${m.fleche.h})`);
       assert.equal(m.flecheRond, "50%", `${ou} : flèche ronde`);
       assert.equal(m.flecheFond, "rgb(26, 20, 56)", `${ou} : flèche sur fond #1a1438`);
       assert.equal(m.flecheCouleur, "rgb(255, 227, 194)", `${ou} : flèche #ffe3c2`);
