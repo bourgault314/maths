@@ -1249,7 +1249,8 @@
   // `plus` : des minutes après les heures. Interactif si `touche`.
   // `total` : la ligne « 80 min en tout » (jamais dans l'outil de « À toi » :
   // ce serait la réponse).
-  function barreHeure(zone, {heures = 1, parts = 4, verte = false, compte = 0, plus = 0, touche = false, total: avecTotal = true}, fini) {
+  function barreHeure(zone, {heures = 1, parts = 4, verte = false, compte = 0, plus = 0, touche = false, total: avecTotal = true, cache = null}, fini) {
+    // (24/12/2026 : cache = "tout" ou "parts", le nombre demandé devient « … ».)
     const boite = el("div", "heure");
     zone.appendChild(boite);
     let coupee = !touche;
@@ -1261,10 +1262,10 @@
       for (let i = 0; i < heures; i += 1) {
         const b = el("div", "heure-bloc");
         b.style.flex = "60";
-        b.appendChild(el("div", "heure-tout", `1${NB}h = 60${NB}min`));
+        b.appendChild(el("div", "heure-tout", `1${NB}h = ${cache === "tout" ? "…" : "60"}${NB}min`));
         const bas = el("div", "heure-parts");
         if (i === 0 && coupee && parts > 1) {
-          for (let k = 0; k < parts; k += 1) bas.appendChild(el("div", `heure-part${verte && k === 0 ? " verte" : ""}`, `${60 / parts}${NB}min`));
+          for (let k = 0; k < parts; k += 1) bas.appendChild(el("div", `heure-part${verte && k === 0 ? " verte" : ""}`, `${cache === "parts" ? "…" : 60 / parts}${NB}min`));
         } else bas.appendChild(el("div", "heure-part", `60${NB}min`));
         b.appendChild(bas);
         ligne.appendChild(b);
@@ -1359,6 +1360,16 @@
   // largeur à droite, un angle droit marqué).
   function figurePb(fig) {
     if (fig.type === "graphe") return grapheQ9(fig);
+    // (24/12/2026, Q2b : un triangle ou un quadrilatère, chaque côté écrit.)
+    if (fig.type === "polygone") {
+      const tri = fig.cotes.length === 3;
+      const [pts, places] = tri ? ["52,76 168,76 100,12", [[110, 95, "middle"], [66, 40, "end"], [144, 40, "start"]]]
+        : ["56,80 160,80 146,26 72,22", [[108, 99, "middle"], [58, 56, "end"], [109, 15, "middle"], [160, 56, "start"]]];
+      const s = svg("svg", {viewBox: "0 0 220 102", class: "dessin pb-rect", role: "img", "aria-label": carte().typo(`Un ${tri ? "triangle" : "quadrilatère"} : ${fig.cotes.join(", ")}`)});
+      s.appendChild(svg("polygon", {points: pts, fill: "#eaf2fd", stroke: N, "stroke-width": 2.5, "stroke-linejoin": "round"}));
+      fig.cotes.forEach((t, i) => s.appendChild(svg("text", {x: places[i][0], y: places[i][1], "text-anchor": places[i][2], "font-size": 17, "font-weight": 900, fill: N}, t)));
+      return s;
+    }
     if (fig.type === "rectangle") {
       // (B4-1c : `compact` (Q5) — un rectangle plus petit, des cotes plus
       // grandes, la largeur du dessin qui suit la cote de droite : « 850 cm »
@@ -1367,7 +1378,7 @@
       const [lr, hr, fs] = fig.compact ? [104, 50, 20] : [140, 56, 17];
       const H = fig.compact ? 6 + hr + fs + 8 : 92;
       const W = fig.compact ? Math.ceil(6 + lr + 8 + 0.7 * fs * String(fig.largeur).length + 4) : 212;
-      const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "dessin pb-rect", role: "img",
+      const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: `dessin pb-rect${fig.plat ? " plat" : ""}`, role: "img",
         "aria-label": `Un rectangle de ${fig.longueur} sur ${fig.largeur}`});
       s.appendChild(svg("rect", {x: 6, y: 6, width: lr, height: hr, fill: "#eaf2fd", stroke: N, "stroke-width": 2.5}));
       s.appendChild(svg("path", {d: "M6 18 L18 18 L18 6", fill: "none", stroke: N, "stroke-width": 1.5}));
@@ -1914,7 +1925,30 @@
   };
   const ORDRE_2 = {longueur: ["mm", "cm", "dm", "m", "km"], masse: ["mg", "g", "kg", "t"], contenance: ["mL", "cL", "dL", "L"], aire: ["cm²", "dm²", "m²"],
     volume: ["cm³", "dm³", "m³"]};
-  // Les lignes de la liste des unités au palier 2 : [{unite, repere, texte}].
+  // (Audit du contenu, 24/12/2026.) Dans « Relie », les trois objets à relier
+  // sont cachés : il pouvait ne rien rester pour une unité, et l'aide était
+  // vide. Il reste toujours la définition de l'unité, un carré ou un cube
+  // coté.
+  const DEFINITIONS_2 = {
+    "cm²": "1 cm² : un carré de 1 cm de côté",
+    "dm²": "1 dm² : un carré de 10 cm de côté",
+    "m²": "1 m² : un carré de 1 m de côté",
+    "cm³": "1 cm³ : un cube de 1 cm d'arête",
+    "dm³": "1 dm³ : un cube de 10 cm d'arête",
+    "m³": "1 m³ : un cube de 1 m d'arête"
+  };
+  function dessinDefinition(unite) {
+    const s = svg("svg", {class: "ill", viewBox: "0 0 48 48", "aria-hidden": "true"});
+    const trait = {stroke: "#5b3fa6", "stroke-width": 2, "stroke-linejoin": "round"};
+    if (/³$/.test(unite)) {
+      s.appendChild(svg("path", {...trait, d: "M8 18 L18 8 H42 L32 18 Z", fill: "#efe9ff"}));
+      s.appendChild(svg("path", {...trait, d: "M32 18 L42 8 V32 L32 42 Z", fill: "#c9b8f5"}));
+      s.appendChild(svg("rect", {...trait, x: 8, y: 18, width: 24, height: 24, fill: "#ddd2fb"}));
+    } else s.appendChild(svg("rect", {...trait, x: 8, y: 8, width: 32, height: 32, fill: "#ddd2fb"}));
+    return s;
+  }
+  // Les lignes de la liste des unités au palier 2 : [{unite, repere, texte}]
+  // (repere null : la définition de l'unité, dessinée).
   function referencesUnites2(question) {
     const C = carte();
     const G = gen();
@@ -1936,16 +1970,17 @@
         const x = C.repere(code);
         return !interdits.includes(code) && !cachees.includes(`${x.nombre}${x.unite}`);
       });
-      return ref ? {unite: u, repere: ref[0], texte: C.typo(ref[1])} : null;
+      if (ref) return {unite: u, repere: ref[0], texte: C.typo(ref[1])};
+      return DEFINITIONS_2[u] ? {unite: u, repere: null, texte: C.typo(DEFINITIONS_2[u])} : null;
     }).filter(Boolean);
   }
   function reperesUnites(zone, question) {
     const G = gen();
     if ((carte().etape(question.code) || {}).palier >= 2) {
       const liste2 = el("div", "refs");
-      referencesUnites2(question).forEach(({repere, texte}) => {
+      referencesUnites2(question).forEach(({unite, repere, texte}) => {
         const ligne = el("div", "ref");
-        ligne.appendChild(visuel(repere));
+        ligne.appendChild(repere ? visuel(repere) : dessinDefinition(unite));
         ligne.appendChild(el("span", "", texte));
         liste2.appendChild(ligne);
       });
@@ -1972,6 +2007,123 @@
       const ligne = el("div", "ref");
       ligne.appendChild(visuel(vu));
       ligne.appendChild(el("span", "", carte().typo(texte)));
+      liste.appendChild(ligne);
+    });
+    zone.appendChild(liste);
+  }
+
+  // --------------------------------- entre deux repères (24/12/2026)
+  // L'image d'une question de repère était la même liste que l'outil. Elle
+  // place maintenant l'objet entre ses voisins : « plus que mon empan, moins
+  // qu'une voiture ». Jamais la mesure demandée. [le voisin, la phrase] ; le
+  // premier voisin est le plus parlant ; « c » : seulement pour comparer deux
+  // objets, quand le premier voisin est l'autre objet.
+  const VOISINS_2 = {
+    l1: [["l10", "bien moins que mon petit doigt : 1 cm"], ["l15", "bien moins que ma main : 1 dm", "c"]],
+    l2: [["l10", "un peu plus que mon petit doigt : 1 cm"], ["l15", "bien moins que ma main : 1 dm"]],
+    l3: [["l12", "plus que mon empan : 15 cm"], ["l11", "bien moins qu'un très grand pas : 1 m"]],
+    l4: [["l11", "plus qu'un très grand pas : 1 m"], ["l5", "bien moins qu'un tour de piste : 400 m"]],
+    l5: [["l4", "bien plus qu'une voiture : 4 m"], ["l14", "moins que 10 terrains de foot : 1 km"]],
+    l6: [["l8", "plus que la hauteur du Piton des Neiges : 3 km"], ["l7", "bien moins que Saint‑Pierre à Saint‑Denis : 80 km"]],
+    l7: [["l6", "bien plus que le viaduc du Littoral : 5,4 km"], ["l9", "moins que la Diagonale des Fous : 170 km"]],
+    l8: [["l14", "plus que 10 terrains de foot : 1 km"], ["l6", "moins que le viaduc du Littoral : 5,4 km"]],
+    l9: [["l7", "plus que Saint‑Pierre à Saint‑Denis : 80 km"], ["l6", "bien plus que le viaduc du Littoral : 5,4 km", "c"]],
+    l10: [["l15", "bien moins que ma main : 1 dm"], ["l12", "bien moins que mon empan : 15 cm", "c"]],
+    l11: [["l12", "plus que mon empan : 15 cm"], ["l4", "moins qu'une voiture : 4 m"]],
+    l12: [["l15", "plus que la largeur de ma main : 1 dm"], ["l3", "moins qu'une feuille A4 : 21 cm de large"]],
+    l13: [["l12", "plus que mon empan : 15 cm"], ["l4", "moins qu'une voiture : 4 m"]],
+    l14: [["l5", "plus qu'un tour de piste : 400 m"], ["l8", "moins que le Piton des Neiges : 3 km"]],
+    l15: [["l10", "plus que mon petit doigt : 1 cm"], ["l12", "moins que mon empan : 15 cm"]],
+    m1: [["m7", "bien plus léger qu'un trombone : 1 g"], ["m2", "bien plus léger qu'une feuille A4 : 5 g", "c"]],
+    m2: [["m7", "plus lourd qu'un trombone : 1 g"], ["m3", "plus léger qu'une pièce de 1 € : 7,5 g"]],
+    m3: [["m2", "plus lourd qu'une feuille A4 : 5 g"], ["m4", "bien plus léger qu'un paquet de riz : 1 kg"]],
+    m4: [["m3", "bien plus lourd qu'une pièce de 1 € : 7,5 g"], ["m9", "plus léger qu'une ramette de papier : 2,5 kg"]],
+    m5: [["m9", "plus lourd qu'une ramette de papier : 2,5 kg"], ["m6", "bien plus léger qu'une petite voiture : 1 t"]],
+    m6: [["m5", "bien plus lourd qu'un pack d'eau : 9 kg"], ["m9", "bien plus lourd qu'une ramette de papier : 2,5 kg", "c"]],
+    m7: [["m2", "plus léger qu'une feuille A4 : 5 g"], ["m1", "bien plus lourd qu'un grain de riz : 25 mg"]],
+    m8: [["m3", "bien plus lourd qu'une pièce de 1 € : 7,5 g"], ["m9", "plus léger qu'une ramette de papier : 2,5 kg"]],
+    m9: [["m4", "plus lourd qu'un paquet de riz : 1 kg"], ["m5", "plus léger qu'un pack d'eau : 9 kg"]],
+    c1: [["c8", "bien moins qu'un petit gobelet : 1 dL"], ["c5", "bien moins qu'un verre : 20 cL", "c"]],
+    c2: [["c5", "plus qu'un verre : 20 cL"], ["c3", "moins qu'une brique de lait : 1 L"]],
+    c3: [["c2", "plus qu'une canette : 33 cL"], ["c7", "moins qu'une bouteille d'eau : 1,5 L"]],
+    c4: [["c6", "bien plus qu'un grand arrosoir : 10 L"], ["c7", "bien plus qu'une bouteille d'eau : 1,5 L", "c"]],
+    c5: [["c8", "plus qu'un petit gobelet : 1 dL"], ["c2", "moins qu'une canette : 33 cL"]],
+    c6: [["c7", "plus qu'une bouteille d'eau : 1,5 L"], ["c4", "bien moins qu'un chauffe-eau : 200 L"]],
+    c7: [["c3", "plus qu'une brique de lait : 1 L"], ["c6", "bien moins qu'un grand arrosoir : 10 L"]],
+    c8: [["c5", "moins qu'un verre : 20 cL"], ["c1", "bien plus qu'une cuillère à café : 5 mL"]],
+    a1: [["a7", "bien moins que la paume de ma main : 1 dm²"], ["a2", "bien moins qu'une feuille A4 : 6 dm²", "c"]],
+    a2: [["a7", "plus que la paume de ma main : 1 dm²"], ["a3", "moins qu'une affiche A0 : 1 m²"]],
+    a3: [["a2", "plus qu'une feuille A4 : 6 dm²"], ["a4", "bien moins qu'un terrain de foot : 7 000 m²"]],
+    a4: [["a3", "bien plus qu'une affiche A0 : 1 m²"], ["a2", "bien plus qu'une feuille A4 : 6 dm²", "c"]],
+    a6: [["a7", "bien moins que la paume de ma main : 1 dm²"], ["a2", "bien moins qu'une feuille A4 : 6 dm²", "c"]],
+    a7: [["a6", "plus que l'ongle de mon pouce : 1 cm²"], ["a2", "moins qu'une feuille A4 : 6 dm²"]],
+    v1: [["v5", "moins qu'un dé à jouer : 4 cm³"], ["v2", "bien moins qu'une brique de lait : 1 dm³", "c"]],
+    v2: [["v5", "bien plus qu'un dé à jouer : 4 cm³"], ["v3", "bien moins qu'une cuve : 1 m³"]],
+    v3: [["v2", "bien plus qu'une brique de lait : 1 dm³"], ["v4", "bien moins qu'une piscine : 2 500 m³"]],
+    v4: [["v3", "bien plus qu'une cuve d'eau de pluie : 1 m³"], ["v2", "bien plus qu'une brique de lait : 1 dm³", "c"]],
+    // « Un carton a un volume d'environ 50 … » : un objet sans repère.
+    "cm³": [["v2", "bien moins qu'une brique de lait : 1 dm³"]],
+    "dm³": [["v1", "bien plus que le petit cube : 1 cm³"], ["v3", "moins qu'une cuve d'eau de pluie : 1 m³"]],
+    "m³": [["v2", "bien plus qu'une brique de lait : 1 dm³"]]
+  };
+  // Les lignes « entre deux repères » d'une question : [{code, texte}].
+  function voisinsDe(question) {
+    const C = carte();
+    const d = question.donnees || {};
+    if (question.morceaux.sorte === "objets" && question.morceaux.reperes) {
+      // (« Lequel mesure le plus ? » : chaque objet et son voisin, sans
+      // comparer l'un à l'autre.)
+      const deux = question.morceaux.reperes;
+      return deux.map((c, i) => {
+        const v = (VOISINS_2[c] || []).find(([code]) => !deux.includes(code));
+        return v ? {code: c, texte: C.typo(`${question.choix[i]} : ${v[1].replace(/ : /, ", ")}`)} : null;
+      }).filter(Boolean);
+    }
+    const cle = question.repere || (d.type === "objet" || question.code === "R10" ? question.unite : null);
+    const cachee = question.repere ? C.repere(question.repere) : null;
+    return (VOISINS_2[cle] || []).filter(([code, , pour]) => !pour && (!cachee || code === question.repere || C.repere(code).nombre !== cachee.nombre || C.repere(code).unite !== cachee.unite))
+      .map(([code, texte]) => ({code, texte: C.typo(`${texte[0].toUpperCase()}${texte.slice(1)}`)}));
+  }
+  function imageReperes(zone, question) {
+    const d = question.donnees || {};
+    if (question.forme === "associer") {
+      // (Un objet plus petit n'est pas toujours plus léger : la phrase suit la
+      // grandeur.)
+      const [ordre, premier] = {
+        masse: ["du plus léger au plus lourd", "Le plus léger"],
+        contenance: ["du plus petit récipient au plus grand", "Le plus petit"],
+        aire: ["de la plus petite surface à la plus grande", "La plus petite"],
+        volume: ["du plus petit volume au plus grand", "Le plus petit"]
+      }[question.grandeur] || ["du plus court au plus long", "Le plus court"];
+      zone.appendChild(lignes("rel petite libre", carte().typo(`Je range les objets ${ordre}.\n${premier} a la plus petite mesure.`)));
+      return;
+    }
+    if (question.forme === "ranger") {
+      zone.appendChild(lignes("rel", carte().typo(question.image.join("\n"))));
+      zone.appendChild(el("div", "note", "D'abord l'unité, puis le nombre."));
+      return;
+    }
+    // « Quelle unité choisir ? » : la phrase de la correction ; les durées,
+    // les trois réponses à imaginer.
+    if (d.type === "unite" || d.type === "nombre") {
+      const entre = (question.correction || [])[1];
+      if (entre) { zone.appendChild(lignes("rel petite libre", entre.replace(/, /, ",\n"))); return; }
+    }
+    if (d.type === "unite-duree" && question.choix) {
+      const n = (String(question.texte).match(/(\d[\d\s,]*)…/) || [])[1];
+      if (n) {
+        zone.appendChild(lignes("rel petite libre", question.choix.slice().sort((a, b) => ["min", "h", "jours"].indexOf(a) - ["min", "h", "jours"].indexOf(b)).map(u => carte().typo(`${n.trim()} ${u} ?`)).join("\n")));
+        zone.appendChild(el("div", "note", "J'imagine chaque réponse."));
+        return;
+      }
+    }
+    const voisins = voisinsDe(question);
+    if (!voisins.length) { reperesUnites(zone, question); return; }
+    const liste = el("div", "refs");
+    voisins.forEach(({code, texte}) => {
+      const ligne = el("div", "ref");
+      ligne.appendChild(imageRepere(code));
+      ligne.appendChild(el("span", "", texte));
       liste.appendChild(ligne);
     });
     zone.appendChild(liste);
@@ -2572,7 +2724,9 @@
         dessin.appendChild(svg("rect", {x, y: 26, width: l, height: 42, rx: 9, fill: connue ? "#eef3f7" : montree && fin ? "#e7f6ee" : "#fff",
           stroke: horsChemin ? "#c9d6df" : connue ? ENCRE : montree && fin ? VERT : BLEU, "stroke-width": 2, "stroke-dasharray": horsChemin ? "5 4" : "none"}));
         if (horsChemin) return;
-        const t = connue || montree ? `${gen().ecrire(metres[k])}${NB}m` : "?";
+        // (24/12/2026 : un seul « ? » dans l'outil, la case cherchée ; la case
+        // du milieu reste vide.)
+        const t = connue || montree ? `${gen().ecrire(metres[k])}${NB}m` : mode === "outil" && k !== vers ? "" : "?";
         const taille = Math.min(17, (l - 10) / (t.length * 0.56));
         const couleur = t === "?" ? ROUGE : connue ? ENCRE : fin ? VERT : BLEU;
         // (Vers les km/h, la case de l'heure trouvée dit aussi les
@@ -2629,6 +2783,10 @@
     const fleches = aide.fleches || [];
     const etapes = fleches.length * 2;
     let vus = mode === "montre" ? 0 : etapes;
+    // (24/12/2026 : quand la ligne du bas part de 1 (« 1 min », « 1 L »),
+    // le nombre de la flèche est la réponse : l'aide écrit « × … ».)
+    const partDeUn = mode === "outil" && fleches.length === 1 && /^1\s/.test(aide.lignes[1][0] || "");
+    const texteFleche = f => carte().typo(partDeUn ? f.replace(/[\d\s,]+$/, " …") : f);
     const avecArcs = mode !== "image" && mode !== "correction" && fleches.length;
     let cellules = [];
     function dessiner() {
@@ -2662,8 +2820,8 @@
         [true, false].forEach(dessus => {
           const a = place(el("div", `tp-arc ${dessus ? "dessus" : "dessous"}${visible ? "" : " cache"}`), dessus ? 1 : L0 + 2, k + 2, k + 4);
           a.dataset.k = String(k);
-          a.dataset.texte = carte().typo(f);
-          a.setAttribute("aria-label", carte().typo(f));
+          a.dataset.texte = texteFleche(f);
+          a.setAttribute("aria-label", texteFleche(f));
           if (mode === "montre" && !visible && vus === 2 * k) a.classList.add("a-toucher");
         });
       });
@@ -2911,6 +3069,22 @@
       zone.appendChild(ligne);
     });
     zone.appendChild(el("div", "note", carte().typo(note || "Chaque unité vaut 10 fois celle de droite.")));
+  }
+
+  // Les six préfixes rangés, du plus grand au plus petit, leur sens
+  // dessous ; `cache` : celui (ou ceux) de la question, « … » à la place du
+  // sens (`sens` : à la place du nom).
+  function rangsPrefixes(zone, {cache, sens = false}) {
+    const caches = [].concat(cache);
+    const t = el("div", "rangs-prefixes");
+    [["kilo", "mille"], ["hecto", "cent"], ["déca", "dix"], ["", "un"], ["déci", "dixième"], ["centi", "centième"], ["milli", "millième"]].forEach(([nom, dit]) => {
+      const c = el("div", caches.includes(nom) ? "on" : "");
+      const b = el("b", "", caches.includes(nom) && sens ? "…" : nom || "unité");
+      c.append(b, el("span", "", caches.includes(nom) && !sens ? "…" : dit));
+      t.appendChild(c);
+    });
+    zone.appendChild(t);
+    zone.appendChild(el("div", "note", "Du plus grand au plus petit."));
   }
 
   // ------------------------------- les préfixes et la numération (lot B1-2)
@@ -3908,7 +4082,7 @@
   // Le cadran à trois aiguilles : la petite (encre), la grande (bleue), la
   // trotteuse (orange, fine, avec sa queue). `balaye` : les secondes
   // parcourues depuis le 12, en bleu pâle, « 15 s », « 30 s »… dehors.
-  function cadranSec(parent, cx, cy, R, {h = 10, m = 14, s = 0, balaye = 0, etiquettes = true, taille = 15, ticks = true, trotteuse = true} = {}) {
+  function cadranSec(parent, cx, cy, R, {h = 10, m = 14, s = 0, balaye = 0, etiquettes = true, taille = 15, ticks = true, trotteuse = true, aiguilles = true} = {}) {
     const pt = (a, r) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
     parent.appendChild(svg("circle", {cx, cy, r: R, fill: "#fff", stroke: ENCRE, "stroke-width": 3.5}));
     if (balaye) {
@@ -3939,6 +4113,7 @@
         parent.appendChild(svg("text", {x: x.toFixed(1), y: (y + 7).toFixed(1), "text-anchor": "middle", "font-size": 21, "font-weight": 900, fill: BLEU}, `${k}${NB}s`));
       }
     }
+    if (!aiguilles) return;
     const [hx, hy] = pt((2 * Math.PI * ((h % 12) + m / 60)) / 12, R * 0.48);
     parent.appendChild(svg("line", {x1: cx, y1: cy, x2: hx.toFixed(2), y2: hy.toFixed(2), stroke: ENCRE, "stroke-width": 6.5, "stroke-linecap": "round"}));
     const [mx, my] = pt((2 * Math.PI * (m + s / 60)) / 60, R * 0.8);
@@ -4001,6 +4176,20 @@
     const d = svg("svg", {viewBox: "0 0 160 160", class: "dessin d3-lire q6-horloge", role: "img", "aria-label": titre});
     cadranSec(d, 80, 80, 76, {h, m, s: 0, etiquettes: false, taille: 23, trotteuse: false});
     return d;
+  }
+  // L'outil de « Quelle heure est-il ? » de Q10 (24/12/2026) : le cadran
+  // sans aiguilles, les minutes écrites autour de 5 en 5 (jamais l'heure).
+  function cadranQ10(zone) {
+    const boite = el("div", "dessin-boite");
+    const s = svg("svg", {viewBox: "0 0 240 196", class: "dessin q10-cadran", role: "img", "aria-label": "Un cadran : les heures dedans, les minutes de 5 en 5 autour"});
+    const [cx, cy, R] = [120, 98, 72];
+    cadranSec(s, cx, cy, R, {taille: 19, etiquettes: false, trotteuse: false, aiguilles: false});
+    for (let k = 0; k < 12; k += 1) {
+      const a = (2 * Math.PI * k) / 12;
+      s.appendChild(svg("text", {x: (cx + (R + 15) * Math.sin(a)).toFixed(1), y: (cy - (R + 13) * Math.cos(a) + 6).toFixed(1), "text-anchor": "middle", "font-size": 17, "font-weight": 900, fill: BLEU}, String(k * 5)));
+    }
+    boite.appendChild(s);
+    zone.appendChild(boite);
   }
   // L'outil de « Quelle heure est-il ? » : les trois aiguilles et leur rôle
   // (jamais l'heure).
@@ -4405,7 +4594,8 @@
     else if (c && c.type === "horloge") {
       // (Correctif B3-3 : la même grande horloge que la question, l'heure lue
       // à sa droite — la correction reste basse.)
-      const d = horlogeSec(c.h, c.m, c.s, "L'horloge de la question");
+      // (Q10, lire l'heure à la minute : sans trotteuse.)
+      const d = c.s === undefined ? horlogeQ6(c.h, c.m, "L'horloge de la question") : horlogeSec(c.h, c.m, c.s, "L'horloge de la question");
       d.classList.add("d3-lire-corr");
       const l = el("div", "d3-corr-l");
       l.appendChild(d);
@@ -5314,6 +5504,13 @@
     }
     if (question.outil === "ponts-v3") pontsV3(zone);
     else if (question.outil === "remplir-v3") remplirV3(zone, {});
+    else if (question.outil === "repere-v3") {
+      const b = el("div", "carte-rep seul-dessin");
+      b.appendChild(imageRepere(question.repereV3));
+      b.appendChild(el("div", "t", carte().typo(question.noteOutil)));
+      zone.appendChild(b);
+      return;
+    }
     if (question.noteOutil) zone.appendChild(note);
   }
 
@@ -5887,7 +6084,8 @@
     if (question.outil === "barre-heure" && question.heure) {
       const h = question.heure;
       if (h.quarts !== undefined || h.demis !== undefined) {
-        barreHeure(zone, {heures: 1, parts: 4, verte: true});
+        const duree = (question.donnees || {}).type === "duree-mots" ? `${h.h}-${h.demis}-${h.quarts}` : "";
+        barreHeure(zone, {heures: 1, parts: 4, verte: true, cache: duree === "1-0-0" ? "tout" : duree === "0-0-1" ? "parts" : null});
         zone.appendChild(el("div", "note", carte().typo("une demi-heure = 2 quarts d'heure")));
       } else if (h.versHeures) {
         // Des minutes vers les heures : la barre d'une heure, pour compter
@@ -5911,7 +6109,7 @@
     // Lot B4-2 (D4, Q6).
     if (["chaine-d4", "frise-q6"].includes(question.outil)) { outilB42(zone, question); return; }
     // Lot B5-1 (V2, V3).
-    if (["dm3-v2", "ponts-v3", "remplir-v3"].includes(question.outil)) { outilB51(zone, question); return; }
+    if (["dm3-v2", "ponts-v3", "remplir-v3", "repere-v3"].includes(question.outil)) { outilB51(zone, question); return; }
     // Lot B5-2 (Q7, Q8, Q11).
     if (["droite-echelle", "carte-reunion", "fig-q7", "pave-q8"].includes(question.outil)) { outilB52(zone, question); return; }
     // Lot B4-1 (A3, V1, Q5).
@@ -5943,6 +6141,7 @@
     if (question.outil === "familles") { familles(zone); return; }
     if (question.outil === "regle") { regleOutil(zone); return; }
     if (question.outil === "horloge-quarts") { horlogeQuarts(zone); return; }
+    if (question.outil === "cadran-q10") { cadranQ10(zone); zone.appendChild(el("div", "note", carte().typo(question.noteOutil))); return; }
     // Lot A2 bis
     if (question.outil === "monnaie") {
       monnaie(zone);
@@ -5999,6 +6198,9 @@
       if (question.image && question.image.length) zone.appendChild(lignes("rel petite libre", question.image.join("\n")));
       return;
     }
+    // (24/12/2026, P2 : le sens d'un préfixe ; l'image répétait l'outil.
+    // Les autres préfixes et les nombres, celui de la question caché.)
+    if (question.prefixesP2) { rangsPrefixes(zone, question.prefixesP2); return; }
     // Lot B1-2 : les préfixes et les relations — l'échelle des unités.
     if (question.echelle) { echelle(zone, question.echelle); return; }
     // Lot B6-3 (Q9) : le tableau sans « × k » (l'élève trouve le rapport).
@@ -6042,10 +6244,13 @@
       zone.appendChild(el("div", "note", carte().typo(question.image[0])));
       return;
     }
-    if (question.outil === "reperes-unites") { reperesUnites(zone, question); return; }
+    if (question.outil === "reperes-unites") { imageReperes(zone, question); return; }
     // Lot R1-refonte
     if (question.outil === "carte-repere" || question.outil === "nom-unite") { imageDessinRepere(zone, question); return; }
     // Lot A2 bis
+    // (24/12/2026 : « Je mesure une masse, en kg » : après la grandeur,
+    // l'unité ; l'image était la même liste que l'outil.)
+    if (question.donnees && question.donnees.type === "grandeur-unite") { familles(zone); zone.appendChild(el("div", "note", "D'abord la grandeur, puis l'unité.")); return; }
     if (question.outil === "grandeurs" || question.outil === "familles") { grandeurs(zone, {aire: question.avecAire}); zone.appendChild(el("div", "note", "Avec quoi je le mesure ?")); return; }
     if (question.tableau) {
       tableauHeures(zone, question.tableau);
@@ -6154,7 +6359,7 @@
     return s;
   }
 
-  return Object.freeze({droiteEchelle, carteReunion, figQ7, paveQ8, chaineD4, calendrierD4, friseQ6, droiteQuartsD5, horlogeQ6, tableauProp, bandePuissances, droiteHeures, etapesVitesse, axeArcs, supportQ10, deuxBarres, figurePb, figureA5, aireTache, correctionAire, doubleDroite, barrePartagee, texteFractions, echelle, numeration, montrer, outil, image, correctionGlisse, carteRepere, referencesUnites2, icone, imageRepere, regle, horlogeHeure, schema, glisseUnite, glisseNombre, barreHeure, verre, balance, horloge, paquets, lignes, REFERENCES,
+  return Object.freeze({droiteEchelle, carteReunion, figQ7, paveQ8, chaineD4, calendrierD4, friseQ6, droiteQuartsD5, horlogeQ6, tableauProp, bandePuissances, droiteHeures, etapesVitesse, axeArcs, supportQ10, deuxBarres, figurePb, figureA5, aireTache, correctionAire, doubleDroite, barrePartagee, texteFractions, echelle, numeration, montrer, outil, image, correctionGlisse, carteRepere, referencesUnites2, voisinsDe, icone, imageRepere, regle, horlogeHeure, schema, glisseUnite, glisseNombre, barreHeure, verre, balance, horloge, paquets, lignes, REFERENCES,
     rangeePieces, etiquette, monnaie, horloges, horlogesImage, axe, axeTemps, tableauHeures, grandeurs, ceinture, reporte, arrondis, perimAire, carreA1, decoupeA2, calculA2, droiteC9, exempleC9,
     trotteuse, horlogeSec, barreMinute, axeSec, barreQ3, plancheQ3, barreQ4, correctionB33,
     regroupeA3, calculA3, cubesV1, cubesQuestion, deuxV1, rectQ5,

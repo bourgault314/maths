@@ -832,7 +832,7 @@ const CATALOGUE_APPLIS = [
     //   { version, epoque,
     //     etoiles:   { "R1": [boîte, échéance, gagnée, ratés, perdue, leçon,
     //                arrêts, retours, sorte, attente, dernier geste], … } — les
-    //                63 codes de la carte (le motif ci-dessous, gardé d'accord
+    //                64 codes de la carte (le motif ci-dessous, gardé d'accord
     //                avec CODES du moteur par un test) ;
     //     faits:     { "R1": { "r:l13": [boîte, échéance, dernier geste], … } }
     //                — une boîte par fait pour les 10 étoiles par cœur (139
@@ -853,8 +853,8 @@ const CATALOGUE_APPLIS = [
     // NOMBRES, des « morceaux » d'un alphabet fermé (des chiffres, des signes,
     // des unités, une liste de mots courts de l'appli) ; c'est le moteur qui
     // les récrit sur la page du professeur (ratesDe) et qui écarte une rangée
-    // abîmée. Le pire cas (63 étoiles, 139 faits, 150 séances, 100 réponses
-    // fausses, chaque champ à sa plus grande largeur) : 33 590 octets (19 074
+    // abîmée. Le pire cas (64 étoiles, 139 faits, 150 séances, 100 réponses
+    // fausses, chaque champ à sa plus grande largeur) : 33 659 octets (19 074
     // avant le lot F), sous les plafonds par défaut (2 000 / 40 000 ;
     // _serveur/tests/parcours-pire-defi-conversions.json, mesuré par
     // tests/defi-conversions-lot-5-serveur.test.mjs et relu par
@@ -885,8 +885,8 @@ const CATALOGUE_APPLIS = [
         'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates'],
         'mots' => [],
         'motifs' => [
-            // Les 63 étoiles (CODES du moteur).
-            '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-e]|Q11b)\z/',
+            // Les 64 étoiles (CODES du moteur ; Q9f, la 64e, le 24/12/2026).
+            '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-f]|Q11b)\z/',
             // Les faits des étoiles par cœur.
             '/^(?:r:[a-z][0-9]{1,2}(?::nom)?|u:[mgLkcdaht]{1,3}-[mgLkcdaht]{1,3}|p:(?:milli|centi|déci|déca|hecto|kilo)|s:(?:regle|ranger|objet))\z/u',
             // Les places des séances (1 à 150) et des réponses fausses (1 à
@@ -903,13 +903,13 @@ const CATALOGUE_APPLIS = [
         // Correctif après Codex du lot F (13/12/2026, bloquant 3) : la forme
         // des réponses fausses (lib/progression.php, rangees_conformes) —
         // places 1 à 100, 21 entiers : identifiant (1 à 999 999), ordre (1 à
-        // 1 000 000), étoile (1 à 63), jour (0 à 99 999), activité + 10 ×
+        // 1 000 000), étoile (1 à 64), jour (0 à 99 999), activité + 10 ×
         // sorte (1 à 4, puis 0 à 2), seize nombres de morceaux (0 à 999 999).
         // Les bornes sont celles du moteur (RATES, rangeeValide).
         'rangees' => [
             'rates' => [
                 'places' => 100,
-                'bornes' => [[1, 999999], [1, 1000000], [1, 63], [0, 99999], [1, 24],
+                'bornes' => [[1, 999999], [1, 1000000], [1, 64], [0, 99999], [1, 24],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],

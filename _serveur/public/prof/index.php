@@ -4005,7 +4005,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Correctif après Codex : un compteur ou une date que le moteur a dû
       // redresser (hors bornes, illisible) ne compte pas dans « Qui bloque ».
       const bruts = brut && typeof brut === "object" && brut.etoiles && typeof brut.etoiles === "object" ? brut.etoiles : {};
-      // (2e relecture Codex du lot F : les 63 étoiles lues en une fois.)
+      // (2e relecture Codex du lot F : les 64 étoiles lues en une fois.)
       const lues = typeof CONV.etoilesDe === "function" ? CONV.etoilesDe(parcours) : null;
       CONV.CODES.forEach(code => {
         const cru = Object.prototype.hasOwnProperty.call(bruts, code) ? bruts[code] : null;
@@ -9359,7 +9359,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     Q9b: "faire le tableau à deux lignes dans les mêmes unités : 1 m³ de béton pèse 2,4 t, donc 0,5 m³ pèse 1,2 t = 1 200 kg",
     Q9c: "sur un énoncé de brevet, lui faire souligner la conversion cachée (des m en km, des min en h) avant tout calcul",
     Q9d: "lui faire mettre les longueurs dans la même unité avant de calculer le volume, puis passer aux litres : 1 dm³ = 1 L, 1 m³ = 1 000 L",
-    Q9e: "faire le tableau de proportionnalité dans les mêmes unités : 6 L pour 100 km, donc 24 L pour 400 km ; puis pareil avec des kg par m³"
+    Q9e: "faire le tableau de proportionnalité dans les mêmes unités : 6 L pour 100 km, donc 24 L pour 400 km ; puis pareil avec des kg par m³",
+    Q9f: "faire le tableau à deux lignes, la quantité et le prix, dans la même unité : 6 € le kilo, c'est 6 € pour 1 000 g, donc 3 € pour 500 g"
   });
   // La fin de « À faire », selon ce qui bloque.
   function finAFaireConv(x) {

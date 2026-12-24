@@ -11990,7 +11990,7 @@ verifier("defi-calcul lot « correctifs de la relecture 3e-B » — une progress
 //
 // La clé « defi-conversions », juste après Défi calcul au catalogue ; ses clés
 // (version, epoque, etoiles, faits, ceintures, seances : des listes de
-// scalaires), ses motifs (les 63 codes d'étoile, les noms des faits par cœur,
+// scalaires), ses motifs (les 64 codes d'étoile, les noms des faits par cœur,
 // les numéros de séance), aucun mot, son compteur (les séances), la copie de
 // ses deux fichiers dans prof/, aucun réglage de classe. La page dit sa
 // version 3 ; une page qui ne dit rien (celle d'avant le lot) ne lit ni
@@ -12010,7 +12010,7 @@ verifier("defi-conversions — les parcours de référence (ordinaire et le plus
         vrai(strlen($attendu) < (CATALOGUE_APPLIS['defi-conversions']['octets_max'] ?? 40000), "$nom : sous la borne d'octets (" . strlen($attendu) . ')');
     }
     $pire = json_decode((string)file_get_contents(__DIR__ . '/parcours-pire-defi-conversions.json'), false);
-    egal(63, count(get_object_vars($pire->etoiles)), 'le plus gros parcours tient les 63 étoiles');
+    egal(64, count(get_object_vars($pire->etoiles)), 'le plus gros parcours tient les 64 étoiles');
     egal(4, $pire->version, 'version 4');
     egal(100, count(get_object_vars($pire->rates)), 'et ses 100 réponses fausses (lot F)');
     $reference = json_decode((string)file_get_contents(__DIR__ . '/parcours-reference-defi-conversions.json'), false);
@@ -12065,7 +12065,7 @@ verifier("defi-conversions — correctif après Codex du lot F : une réponse fa
     $sale->rates->{'94'} = $mauvaise;
     $mauvaise = $une; $mauvaise[4] = 5;                              // une activité qui n'existe pas
     $sale->rates->{'95'} = $mauvaise;
-    $mauvaise = $une; $mauvaise[2] = 64;                             // une 64e étoile
+    $mauvaise = $une; $mauvaise[2] = 65;                             // une 65e étoile
     $sale->rates->{'96'} = $mauvaise;
     $sale->rates->{'97'} = (object)['a' => 1];                       // un objet
     $mauvaise = $une; array_splice($mauvaise, 6, 0, ['x']);          // 22 valeurs dont un texte (2e relecture

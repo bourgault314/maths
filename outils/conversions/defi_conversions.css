@@ -297,6 +297,10 @@ table.gn.dec .virg { position: absolute; right: -.25rem; bottom: .125rem; font: 
 .heure { width: 100%; display: flex; flex-direction: column; gap: .375rem; align-items: stretch; }
 .heure-ligne { display: flex; gap: 0; }
 .heure-bloc { display: flex; flex-direction: column; min-width: 0; }
+/* (24/12/2026 : le bloc des minutes en plus n'est jamais plus étroit que son
+   texte : « 20 min » était coupé en « 20 m » à 375 px.) */
+.heure-bloc.plus, .heure-bloc.plus .heure-part { min-width: max-content; }
+.heure-bloc.plus .heure-part { padding-left: .25rem; padding-right: .25rem; }
 .heure-bloc + .heure-bloc { margin-left: -.125rem; }
 .heure-bloc.a-toucher { cursor: pointer; }
 .heure-tout { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .875rem; padding: .375rem .125rem; background: #fff; }
@@ -311,7 +315,7 @@ table.gn.dec .virg { position: absolute; right: -.25rem; bottom: .125rem; font: 
 .schema { width: 100%; display: flex; flex-direction: column; }
 .schema-tout { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .9375rem; padding: .5rem .125rem; background: #fff; }
 .schema-parts { display: flex; margin-top: -.125rem; }
-.schema-part { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .875rem; padding: .5rem .125rem; background: #fff; min-width: 0; white-space: nowrap; overflow: hidden; }
+.schema-part { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .875rem; padding: .5rem .125rem; background: #fff; min-width: max-content; white-space: nowrap; }
 .schema-part + .schema-part { margin-left: -.125rem; }
 .schema-part.verte { background: #2f9e57; color: #fff; }
 /* Lot B2-3b-1 (Q2) : le tout en vert dans la correction ; deux barres
@@ -322,7 +326,7 @@ table.gn.dec .virg { position: absolute; right: -.25rem; bottom: .125rem; font: 
 .schema2 .nom { font-weight: 900; font-size: .875rem; text-align: right; align-self: center; white-space: nowrap; }
 .schema2 .barre { display: flex; min-width: 0; }
 .schema2 .barre ~ .barre { margin-top: -.125rem; }
-.schema2 .b { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .875rem; padding: .5rem .125rem; background: #fff; white-space: nowrap; overflow: hidden; min-width: 0; }
+.schema2 .b { border: .125rem solid var(--ink); text-align: center; font-weight: 900; font-size: .875rem; padding: .5rem .125rem; background: #fff; white-space: nowrap; min-width: max-content; }
 .schema2 .b.ecart { border-style: dashed; border-top-color: transparent; background-clip: padding-box; margin-left: -.125rem; color: #8a5a00; background-color: #fff8e6; }
 .schema2 .b.verte { background-color: #2f9e57; color: #fff; }
 .schema2 .total { grid-column: 1 / -1; text-align: center; font-weight: 900; font-size: .9375rem; margin-top: .25rem; }
@@ -867,6 +871,8 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
   .cadre[data-forme="seance"] .zone .dessin.droite-h, .cadre[data-forme="seance"] .zone .dessin.etapes-v { max-width: 30rem; max-height: 11rem; }
   .cadre[data-forme="seance"] .q .horaire { font-size: 1.375rem; }
   .cadre[data-forme="seance"] .q .pb-fig .dessin { height: 8.5rem; }
+  /* (24/12/2026, A1 : plus bas, pour que « 1 m² = … dm² », qui garde la hauteur de la série, ne laisse pas un grand vide.) */
+  .cadre[data-forme="seance"] .q .pb-fig .dessin.plat { height: 5.75rem; }
   .cadre[data-forme="seance"] .schema2 .b, .cadre[data-forme="seance"] .schema2 .nom { font-size: 1.0625rem; }
   .cadre[data-forme="seance"] .zone .calcul-pb { font-size: 1.3125rem; }
   /* Les dessins de l'image (lot A2 bis) : à la taille du reste, pas plus. */
@@ -2038,3 +2044,16 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
 .zone.panneau.pourquoi .note { font-size: .9375rem; }
 .souv-nom .eti { text-transform: none; letter-spacing: 0; font-size: .9375rem; }
 .btn.action.juste .coche { display: inline-block; height: 1em; line-height: 1; vertical-align: -.1em; overflow: visible; }
+
+/* « C'est vrai, mais… » (24/12/2026, les couleurs de Défi calcul) : une
+   égalité vraie qui n'a pas la forme demandée n'est pas une faute. */
+/* (« Je ne sais pas » garde sa place à gauche ; la phrase tient sur deux
+   lignes dans celle de « Valider ».) */
+.btn.action.vrai-mais, .btn.action.vrai-mais:disabled { background: #fff1d6; color: #7a4100; opacity: 1; font-size: clamp(.8125rem, 4vw, .9375rem); line-height: 1.15; white-space: normal; padding: .125rem .25rem; box-shadow: none; }
+.case.vrai-mais { border-color: #d9822b; background: #fff1d6; color: #7a4100; box-shadow: none; }
+
+/* P2, l'image d'un préfixe (24/12/2026) : les préfixes rangés, celui de la
+   question caché. Quatre par ligne au téléphone. */
+.rangs-prefixes { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; align-self: stretch; }
+.rangs-prefixes > div { display: flex; flex-direction: column; align-items: center; padding: .1875rem .125rem; border-radius: .5rem; background: #fffdf6; border: .09375rem solid #ead9a5; font-size: .875rem; line-height: 1.2; }
+.rangs-prefixes > div.on { background: #d5e5fb; border-color: var(--blue); }

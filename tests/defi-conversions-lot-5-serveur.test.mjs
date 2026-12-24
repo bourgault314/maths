@@ -2,7 +2,7 @@
 //  - les deux parcours de référence du serveur sont à jour (le moteur les
 //    fabrique, _serveur/tests/lancer.php les passe au filtre) ;
 //  - tout ce que le moteur écrit passe les motifs du catalogue
-//    (lib/applis.php) : les 63 codes d'étoile, tous les noms de faits ;
+//    (lib/applis.php) : les 64 codes d'étoile, tous les noms de faits ;
 //  - l'appareil ne garde jamais un code d'élève en clair ;
 //  - la tuile de Mon espace, le résumé de « Ma classe » ;
 //  - le client : la lecture dit sa version (4 depuis le lot F), il n'envoie rien tant que le
@@ -51,10 +51,10 @@ test("les parcours de référence du serveur sont à jour", () => {
   assert.ok(pire.length < 40000, `le pire cas tient sous 40 000 octets (${pire.length})`);
 });
 
-test("les 63 codes d'étoile et tous les noms de faits passent les motifs du catalogue ; le reste non", () => {
+test("les 64 codes d'étoile et tous les noms de faits passent les motifs du catalogue ; le reste non", () => {
   const m = motifs();
   const passe = cle => m.some(r => r.test(cle));
-  assert.equal(P.CODES.length, 63);
+  assert.equal(P.CODES.length, 64);
   for (const code of P.CODES) assert.ok(passe(code), `étoile ${code}`);
   let n = 0;
   for (const e of CARTE.ETOILES) for (const f of G.faitsEtoile(e.code)) { n += 1; assert.ok(passe(f), `fait ${f} (${e.code})`); }

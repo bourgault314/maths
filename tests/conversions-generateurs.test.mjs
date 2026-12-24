@@ -264,7 +264,7 @@ const INTERDITS = [/\d\.\d/, /e[+-]\d/, /000000/, /NaN|undefined|null|\[object/,
 const PERSONNE = /\b(il|elle|ils|elles)\b/gi;
 // (Lot 3b-3 : « Quelle heure est-il ? », « Il est huit heures » : l'heure,
 // pas une personne.)
-const IMPERSONNEL = /(il en faut|il reste|reste-t-il|il faut|il manque|il y a|y a-t-il|faut-il|heure est-il|il est (?:midi|[a-zé]+ heures?))/gi;
+const IMPERSONNEL = /(il en faut|il reste|reste-t-il|il faut|il manque|il y a|y a-t-il|faut-il|heure est-il|il est (?:midi|[a-zé]+ heures?|\d+\s*h\b))/gi;
 // La même chose qu'assert.doesNotMatch, mais le message n'est écrit que si la règle
 // casse (lot « vérifications plus rapides », 21/11/2026 : l'écrire d'avance, pour
 // chaque texte de chaque graine, prenait le septième du banc d'essai). Les motifs
@@ -343,7 +343,9 @@ function controlerQuestion(q, ou) {
   }
   // Lot 3b : les questions sans recalcul numérique.
   if (q.donnees.type === "fois") {
-    const f = versUnite(1000n, q.donnees.grande, q.donnees.petite) / 1000n;
+    // (24/12/2026 : `voisine`, « 1 daL, c'est combien de fois 1 L ? », P4.)
+    const [grande, petite] = q.donnees.voisine || [q.donnees.grande, q.donnees.petite];
+    const f = versUnite(1000n, grande, petite) / 1000n;
     assert.equal(q.choix[q.bon].replace(/\u202f/g, ""), `${f} fois`, `${ou} : combien de fois`);
     // (Lot B1-2 : au palier 2, quatre réponses, comme l'évaluation de 6e.)
     assert.deepEqual(q.choix.map(c => c.replace(/\u202f/g, "")), CARTE.etape(q.code).palier >= 2 ? ["10 fois", "100 fois", "1000 fois", "10000 fois"] : ["10 fois", "100 fois", "1000 fois"]);
@@ -1836,7 +1838,10 @@ test("lot B2-3b-1 : Q2 — les sortes, la réponse, l'aide, la correction, les p
         if (q.forme === "nombre") assert.ok(q.resumeVert.endsWith(r), `${ou} : le calcul ${q.resumeVert}`);
         // La balance et le rectangle : dessinés dans la question.
         if (d.sorte === "balance" || d.sorte === "perimetre") {
-          assert.equal(q.morceaux.figure.type, d.sorte === "balance" ? "balance" : "rectangle", ou);
+          // (24/12/2026 : un triangle, un quadrilatère, ou un côté à trouver
+          // quand le périmètre est donné, à côté du rectangle.)
+          if (d.sorte === "balance") assert.equal(q.morceaux.figure.type, "balance", ou);
+          else assert.ok(["rectangle", "polygone"].includes(q.morceaux.figure.type), `${ou} : ${q.morceaux.figure.type}`);
           if (d.sorte === "balance") {
             assert.ok(d.n >= 2 && d.n <= 4 && (d.n < 4 || d.termes.length === 1), `${ou} : ${d.n} boîtes`);
             const boite = lire(q.reponse);
@@ -1906,6 +1911,13 @@ test("lot B2-3b-2 : Q10 — les sortes, les places, l'axe, la correction, le Car
         sortes[sorte] = (sortes[sorte] || 0) + 1;
         modeles.add(q.modeleQ10);
         const duree = d.arrivee - d.depart;
+        // (24/12/2026 : lire une horloge à aiguilles, à la minute près. Pas
+        // d'axe : l'aide montre le grand tour, jamais l'heure ni les minutes.)
+        if (q.sorteQ10 === "lire") {
+          assert.equal(q.forme, "deux-cases", ou);
+          [q.noteOutil || "", ...(q.image || [])].forEach(t => assert.ok(!t.includes(q.reponseTexte), `${ou} : l'aide « ${t} » donne l'heure`));
+          return;
+        }
         // On passe toujours une heure pile ; degré 1 : moins d'une heure.
         assert.ok(Math.floor(d.arrivee / 60) > Math.floor(d.depart / 60), `${ou} : pas d'heure pile entre les deux`);
         if (q.degre === 1 && !["car", "maree", "deux"].includes(d.sorte)) assert.ok(duree < 60, `${ou} : degré 1, ${duree} min`);
@@ -2347,6 +2359,7 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
   const vus = {R7: {}, R8: {}, R9: {}};
   // (La bonne réponse d'un calcul à toutes les places : elle était toujours au milieu.)
   const placesCalcul = new Set();
+  const pieges = {petit: 0, gros: 0};
   const exemples = {R7: ["R7:r:0", "R7:f:0", "R7:c:212+298+496m"], R9: ["R9:pa:0", "R9:pa:1", "R9:p:0"]};
   // R9 : la grandeur et le périmètre ou l'aire, d'après les mots de la phrase.
   const grandeurDe = t => (/carreaux|surface|recouvre|place prend|couvrent|couvrir/.test(t) ? "aire" : /règle|longueur|grillage|ruban|toise|distance/.test(t) ? "longueur"
@@ -2457,7 +2470,9 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
             assert.equal(d.type, "piege", ou);
             const m = sp(q.texte).match(/est plus (?:gros|grosse|haut|haute) qu'(?:un|une) ([^ .]+)/);
             assert.ok(m, ou);
-            assert.equal(sp(q.choix[q.bon]).split(" ")[1], m[1], `${ou} : la bonne réponse n'est pas le plus petit objet`);
+            // (24/12/2026 : le plus petit objet gagnait toujours, il suffisait de
+            // répondre contre l'intuition. Les deux tombent maintenant.)
+            pieges[sp(q.choix[q.bon]).split(" ").includes(m[1]) ? "petit" : "gros"] += 1;
           }
         }
       });
@@ -2466,6 +2481,7 @@ test("lot B3-1 : R7, R8, R9 — recalculés à part, les choix, l'outil sans la 
   ["estimer:reporte", "estimer:fois", "estimer-calcul"].forEach(k => assert.ok(vus.R7[k] > 100, `R7 : ${k} ${vus.R7[k] || 0}`));
   ["ranger-aires"].forEach(k => assert.ok(vus.R8[k] > 100, `R8 : ${k} ${vus.R8[k] || 0}`));
   ["grandeur5", "perim-aire", "piege"].forEach(k => assert.ok(vus.R9[k] > 100, `R9 : ${k} ${vus.R9[k] || 0}`));
+  assert.ok(pieges.petit > 50 && pieges.gros > 50, `R9 : le piège, ${pieges.petit} fois le petit objet, ${pieges.gros} fois le gros`);
   assert.deepEqual([...placesCalcul].sort(), [0, 1, 2], "R7 : la bonne réponse d'un calcul pas à toutes les places");
   // Les cinq opérations de R7 : sommes, différences, produits, partages.
   const ops = new Set();

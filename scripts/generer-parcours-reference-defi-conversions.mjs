@@ -5,7 +5,7 @@
 //    par les gestes du moteur (étoiles gagnées par « Je tente », une étoile
 //    par cœur et ses faits, un retour raté puis retrouvé, une étoile partie,
 //    une ceinture, des séances) ;
-//  - parcours-pire-defi-conversions.json : le pire cas — les 63 étoiles, les
+//  - parcours-pire-defi-conversions.json : le pire cas — les 64 étoiles, les
 //    139 faits, les six ceintures, 150 séances, chaque champ à sa plus grande
 //    largeur — pour mesurer les plafonds (2 000 clés, 40 000 octets).
 // Lot F (12/12/2026, version 4) : l'ordinaire a quatre réponses fausses
