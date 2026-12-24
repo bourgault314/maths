@@ -100,6 +100,9 @@ function fabriquerClasse() {
   return sortie;
 }
 
+// Toutes les ceintures sont ouvertes : les étoiles de la carte entière.
+const TOTAL = CORE.carte().ordre.length;
+
 // ----- une copie du serveur, la classe 405
 async function demarrer(etats) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-k2-"));
@@ -164,30 +167,26 @@ function phpPresent() {
     let {ctx, page, erreurs} = await ouvrir();
     const lu = await page.evaluate(() => {
       const r = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return {x: b.left, y: b.top + scrollY, w: b.width, h: b.height}; };
-      return {aider: r("dc-aider"), objectif: r("objectif"), reprendre: r("dc-reprendre"), ouest: r("dc-ouest"), qui: r("dc-qui"),
-        prenomsAider: [...document.querySelectorAll("#dc-aider-liste li .lc-lien")].map(b => b.textContent),
+      return {semaines: r("dc-semaines"), objectif: r("objectif"), reprendre: r("dc-reprendre"), ouest: r("dc-ouest"),
+        prenoms: [...document.querySelectorAll("#dc-semaines table.dcs tbody .dcs-nom")].map(x => x.innerText.trim()),
         lignes: document.querySelectorAll("#dc-grille tbody tr").length, cases: document.querySelectorAll("#dc-grille button.dc-g-case").length,
-        legende: document.getElementById("dc-grille-legende").innerText, peu: document.getElementById("dc-qui-peu").innerText,
+        legende: document.getElementById("dc-grille-legende").innerText,
         entete: [...document.querySelectorAll("#entete-defi-calcul th")].map(t => t.textContent.trim()).filter(Boolean),
         resume: document.getElementById("resume-classe").textContent};
     });
-    // (Lot correctif 28-11 : la classe simulée suit les nouvelles règles — « Je tente » toujours
-    // là, un retour raté fait partir l'étoile — et ne finit plus pareil.)
-    assert.deepEqual(lu.prenomsAider, ["Anaïs", "Dylan", "Maël", "Rania", "Wendy", "Zoé"], `${format} : À aider`);
-    if (format === "ordinateur") {
-      assert.ok(lu.aider.x < lu.reprendre.x && Math.abs(lu.aider.y - lu.reprendre.y) < 2, `À aider à gauche, À reprendre à droite, en haut (${JSON.stringify([lu.aider, lu.reprendre])})`);
-      assert.ok(Math.abs(lu.objectif.x - lu.aider.x) < 2 && lu.objectif.y > lu.aider.y + lu.aider.h - 1 && lu.objectif.y < lu.aider.y + lu.aider.h + 40, "Notre classe sous À aider, collée");
-    } else {
-      assert.ok(lu.aider.y < lu.objectif.y && lu.objectif.y < lu.reprendre.y, `au téléphone : À aider, Notre classe, À reprendre, l’une sous l’autre (${JSON.stringify([lu.aider, lu.objectif, lu.reprendre])})`);
-    }
-    assert.ok(lu.ouest.y > Math.max(lu.reprendre.y + lu.reprendre.h, lu.objectif.y + lu.objectif.h) && lu.qui.y > lu.ouest.y, "puis Où en est chacun, puis Qui s'entraîne");
+    // (Lot « la classe, semaine par semaine » : une seule liste à la place de « À aider » et de « Qui s'entraîne ».)
+    assert.equal(new Set(lu.prenoms).size, 24, `${format} : les 24 élèves, une ligne chacun`);
+    const bas = x => x.y + x.h;
+    assert.ok(lu.semaines.y < lu.reprendre.y && bas(lu.semaines) <= Math.min(lu.reprendre.y, lu.objectif.y) + 1, `${format} : la classe, semaine par semaine, tout en haut`);
+    if (format === "ordinateur") assert.ok(Math.abs(lu.objectif.x - lu.reprendre.x) > 100, "Notre classe et Ce qui résiste côte à côte");
+    else assert.ok(bas(lu.objectif) <= lu.reprendre.y + 1 || bas(lu.reprendre) <= lu.objectif.y + 1, "au téléphone, l'une sous l'autre");
+    assert.ok(lu.ouest.y >= Math.max(bas(lu.reprendre), bas(lu.objectif)) - 1, "puis Où en est chacun");
     assert.equal(lu.lignes, 25, "24 élèves et « Gagnée par »");
     // (Lot correctif 28-11 : la classe simulée ne finit plus à la même ceinture.)
     assert.ok(lu.cases > 0 && lu.cases % 24 === 0, `une ligne d’étoiles par élève (${lu.cases})`);
     assert.match(lu.legende, /a réussi un retour[\s\S]*gagnée[\s\S]*une sorte à revoir[\s\S]*perdue, à regagner[\s\S]*essayée, pas encore gagnée[\s\S]*à voir en classe[\s\S]*pas encore/);
-    assert.match(lu.peu, /^Moins de 3 séances cette semaine : /);
     assert.deepEqual(lu.entete, ["Élève", "Ceinture", "Étoiles", "À surveiller", "Séances · 4 semaines", "Dernière activité"]);
-    assert.match(lu.resume, /151 étoiles ouvertes dans l’appli, sur les 151 de la carte/);
+    assert.ok(lu.resume.includes(`${TOTAL} étoiles ouvertes dans l’appli, sur les ${TOTAL} de la carte`), lu.resume);
     await sansDebord(page, "l'onglet");
     await capture(page, `${format}-onglet`, {fullPage: true});
     // 2. Une case de la grille : son détail par-dessus, rien ne descend.
@@ -204,7 +203,7 @@ function phpPresent() {
     await page.mouse.click(2, 2);
     await page.evaluate(() => { const b = document.querySelector("#dc-reprendre .bouton-nombre"); b.scrollIntoView({block: "center"}); b.click(); });
     await page.waitForTimeout(300);
-    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^Double et moitié confondus[\s\S]*[A-ZÉ][a-zéèëï]+, [A-ZÉ][a-zéèëï]+[\s\S]*Copier la liste$/);
+    assert.match(await page.evaluate(() => document.getElementById("pop-eleves").innerText), /^[A-ZÉ][^\n]+\n+Avec un accroc, ou pas encore gagnée \(\d+\) : [\s\S]*[A-ZÉ][a-zéèëï]+, [A-ZÉ][a-zéèëï]+[\s\S]*Copier la liste$/);
     await capture(page, `${format}-prenoms`);
     assert.deepEqual(erreurs, [], `${format} : aucune erreur de page`);
     await ctx.close();
@@ -215,8 +214,9 @@ function phpPresent() {
     await page.waitForTimeout(800);
     await page.evaluate(() => { const t = [...document.querySelectorAll("#fe-onglets button")].find(x => x.textContent.trim() === "Défi calcul"); t && t.click(); });
     await page.waitForTimeout(500);
-    const fiche = await page.evaluate(() => document.getElementById("fe-contenu").innerText);
-    assert.match(fiche, /Étoiles\s+\d+ \/ 151[\s\S]*À surveiller\s+\d+[\s\S]*À voir en classe[\s\S]*Ses séances[\s\S]*Ses étoiles[\s\S]*L’appli lui dit : «/);
+    const fiche = (await page.evaluate(() => document.getElementById("fe-contenu").innerText)).replace(/[\u00a0\u202f]/g, " ");
+    assert.match(fiche, new RegExp(`Étoiles\\s+\\d+ / ${TOTAL}`));
+    assert.match(fiche, /Bloque sur\s+\d+ étoiles[\s\S]*Où ça bloque[\s\S]*ouvrir en classe[\s\S]*J’apprends arrêté 3 fois[\s\S]*À faire : ouvrir l’étoile en classe[\s\S]*Ses semaines[\s\S]*Ses étoiles[\s\S]*Pas encore commencé/);
     assert.doesNotMatch(fiche, /prouvée|nouveauté|Compétences sues|mise de côté/);
     await capture(page, `${format}-fiche`);
     await page.evaluate(() => document.getElementById("dc-imprimer").click());
@@ -232,9 +232,9 @@ function phpPresent() {
     await page.evaluate(() => document.getElementById("regler-appli").click());
     await page.waitForTimeout(500);
     const reglage = await page.evaluate(() => document.getElementById("regler-corps").innerText);
-    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e\s+Ceinture violette · 5e\s+Tout est ouvert jusqu’à cette ceinture\./); // (lot 5e-A : la 5e ; lot « le jour validé » : ouverte, le défaut)
+    assert.match(reglage, /Jusqu’à quelle ceinture\s+Ceinture blanche-jaune · CP\s+Ceinture jaune · CE1\s+Ceinture jaune-orange · CE2\s+Ceinture orange · CM1\s+Ceinture verte · CM2\s+Ceinture bleue · 6e\s+Ceinture violette · 5e\s+Ceinture marron · 4e\s+Ceinture noire · 3e\s+Ceinture noire, 1er dan · seconde\s+Ceinture noire, 2e dan · première spé\s+Tout est ouvert jusqu’à cette ceinture\./); // (lot 5e-A : la 5e ; lot « le jour validé » : ouverte, le défaut)
     const xs = await page.evaluate(() => [...document.querySelectorAll('input[name="regler-defi-calcul-palier"]')].map(i => Math.round(i.getBoundingClientRect().left)));
-    assert.equal(new Set(xs).size, 1, "les six ceintures l'une sous l'autre");
+    assert.equal(new Set(xs).size, 1, "les ceintures l'une sous l'autre");
     await page.evaluate(() => document.getElementById("regler-defi-calcul-palier").scrollIntoView({block: "start"}));
     await capture(page, `${format}-reglage`);
     // « Autrement pour quelques élèves » : les ceintures ont des noms longs
@@ -259,7 +259,7 @@ function phpPresent() {
       const ouvrirMenu = async l => { await l.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await l.locator("details.plus summary").click(); };
       const ligne = page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')});
       // (Lot correctif 28-11 : ses étoiles avant la remise à zéro, lues — la classe simulée a changé.)
-      const etoilesDeRania = ((await ligne.innerText()).match(/(\d+) \/ 151/) || [])[1];
+      const etoilesDeRania = ((await ligne.innerText()).match(new RegExp(`(\\d+) / ${TOTAL}`)) || [])[1];
       assert.ok(etoilesDeRania, "les étoiles de Rania dans le tableau");
       await ouvrirMenu(ligne);
       await page.waitForTimeout(300);
@@ -288,7 +288,7 @@ function phpPresent() {
       await page.waitForTimeout(300);
       await page.click("#boite-oui");
       await page.waitForTimeout(2500);
-      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), new RegExp(`${etoilesDeRania} / 151`), "Revenir à… : ses étoiles reviennent");
+      assert.match(await page.locator("#tableau tbody tr", {has: page.locator('button.lien-eleve:text-is("Rania")')}).innerText(), new RegExp(`${etoilesDeRania} / ${TOTAL}`), "Revenir à… : ses étoiles reviennent");
       assert.deepEqual(erreurs, [], "le ⋯ : aucune erreur");
       await ctx.close();
     }
