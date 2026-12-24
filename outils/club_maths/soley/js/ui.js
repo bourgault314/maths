@@ -2189,6 +2189,7 @@ function openLevel(i){
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   commencerTravail(i);
+  document.getElementById('boardbox').classList.remove('shake');   /* niveau quitté en pleine secousse */
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -2385,6 +2386,12 @@ function refuser(){
   const bb=document.getElementById('boardbox');
   bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');
 }
+/* La secousse finie, la classe s'en va : sinon le navigateur la rejouait à chaque fois que
+   l'écran de jeu réapparaissait, et le plateau tremblait à l'ouverture de tous les niveaux
+   suivants (Gwenael, 24/12/2026). Les confettis passent aussi par ici : seul le cadre compte. */
+document.getElementById('boardbox').addEventListener('animationend',ev=>{
+  if(ev.target===ev.currentTarget)ev.currentTarget.classList.remove('shake');
+});
 function poserPiece(x,y,ti){
   if(caseOccupee(x,y)){refuser();return false;}
   /* une pièce ne se pose qu'une fois (audit Codex G12 : au clavier, Tab puis Entrée

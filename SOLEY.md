@@ -2838,4 +2838,8 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   son éperon, champs de lentilles à trois saisons. Plage : serviettes, nageurs, paddle. Scènes drôles rares (`HASARD`, une à
   la fois). UN objet caché par monde (commentaires « à trouver » dans ui.js) ; l'endormi ne bouge pas de sa canne.
   Le ciel n'est pas touché. Avant d'ajouter un détail péi : vérifier une source.
+- **24/12 : le plateau tremblait à l'ouverture des niveaux.** Vidéo de Gwenael (iPhone) : la secousse de refus
+  (`refuser`, classe `shake` sur `#boardbox`) n'était jamais retirée ; une animation CSS se REJOUE quand son élément
+  repasse de `display:none` à visible, donc à chaque niveau ouvert après une pose refusée. La classe part maintenant à
+  `animationend` et dans `openLevel`. RÈGLE : une classe qui lance une animation d'un coup se retire quand elle finit.
 - (à compléter à chaque session)
