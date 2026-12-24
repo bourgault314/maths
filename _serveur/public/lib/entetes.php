@@ -46,7 +46,10 @@ function entetes_securite(): void
 //   professeurs, y compris avant la connexion.
 // - connect-src 'self' : les appels d'API restent sur suivi.mathsgo.re.
 // - frame-ancestors 'none' : la version moderne de X-Frame-Options: DENY.
-//   Aucune page d'ici ne se laisse mettre dans un cadre, sans exception.
+//   Une seule exception (24/12/2026) : Mon espace, par LUI-MÊME seulement
+//   ('self', SAMEORIGIN), jamais par un autre site — voir fenetre-applis.js.
+//   Il demande aussi à mathsgo.re (connect-src) si la page d'une appli répond,
+//   pour ne pas laisser l'élève devant un cadre vide.
 // - frame-src : l'inverse — ce que la page peut, ELLE, montrer dans un cadre.
 //   Par défaut rien d'autre qu'elle-même (default-src 'self'). Serveur pro,
 //   lot 5f (28/10/2026) : « Ma classe » seule passe 'https://mathsgo.re', pour
@@ -54,9 +57,10 @@ function entetes_securite(): void
 //   (sandbox, sans allow-top-navigation) et c'est un autre site pour le
 //   navigateur : il ne lit pas la page, ne change pas son adresse, et
 //   n'exécute rien dans la session du professeur (script-src reste 'self').
-function entetes_page(string $cadres = ''): string
+function entetes_page(string $cadres = '', bool $parSoiMeme = false): string
 {
     entetes_securite();
+    if ($parSoiMeme) header('X-Frame-Options: SAMEORIGIN');
     $nonce = base64_encode(random_bytes(16));
     // Une page du suivi n'a rien à faire dans le cache disque du navigateur :
     // elle ne contient pas de donnée d'élève (l'API répond déjà en no-store),
@@ -65,8 +69,8 @@ function entetes_page(string $cadres = ''): string
     header('Cache-Control: no-store');
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$nonce'; "
         . "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-        . "connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; "
-        . "form-action 'self'; frame-ancestors 'none'"
+        . "connect-src 'self'" . ($parSoiMeme ? ' https://mathsgo.re' : '') . "; font-src 'self'; object-src 'none'; base-uri 'self'; "
+        . "form-action 'self'; frame-ancestors " . ($parSoiMeme ? "'self'" : "'none'")
         . ($cadres !== '' ? "; frame-src $cadres" : ''));
     return $nonce;
 }

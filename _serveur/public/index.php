@@ -6,7 +6,10 @@ require_once __DIR__ . '/lib/entetes.php';
 header('Content-Type: text/html; charset=utf-8');
 // Politique de contenu (voir lib/entetes.php) : seul le script portant ce
 // nonce s'exécute dans la page.
-$nonce = entetes_page();
+// (Le cadre des applis, page ouverte par l'icône : fenetre-applis.js.)
+$nonce = entetes_page("'self' https://mathsgo.re", true);
+$fenetre = __DIR__ . '/fenetre-applis.js';
+$versionFenetre = is_file($fenetre) ? substr(md5_file($fenetre), 0, 10) : '0';
 // Les moteurs des activites, copies du depot servies d'ici (prof/), sont
 // charges par la page pour lire un parcours : eux seuls connaissent les regles
 // (tables acquises, rang ; etapes reussies, mondes finis). Leur version dans
@@ -82,6 +85,7 @@ $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/i
      dès le premier rendu ; la page le remontre si le code ne vaut plus rien.
      Il porte un nom (« avant-tout ») : le grand script de la page reste le
      seul sans nom, celui que lisent les tests. -->
+<script src="fenetre-applis.js?v=<?= htmlspecialchars($versionFenetre, ENT_QUOTES) ?>"></script>
 <script id="avant-tout" nonce="<?= htmlspecialchars($nonce, ENT_QUOTES) ?>">
 try {
   if (/^[A-Z0-9]{6}$/.test(window.sessionStorage.getItem("mathsgo-suivi-code") || "")
@@ -99,12 +103,15 @@ try {
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Lot E « Arriver » (21/11/2026) : l'icône sur l'écran d'accueil du téléphone.
      Le nom sous l'icône (choix de Gwenaël : « maths&go »), et pour Android le
-     manifeste (app.webmanifest) avec les images du M. Il dit « display:
-     browser » : l'icône ouvre Mon espace dans Chrome, comme un onglet, et les
-     applis de mathsgo.re gardent le même onglet. Pas de theme-color : la barre
-     du navigateur ne change pas de couleur. -->
+     manifeste avec les images du M. Pas de theme-color : la barre du navigateur
+     ne change pas de couleur.
+     24/12/2026 : sur ANDROID, app-android.webmanifest (« standalone ») — le seul
+     moyen que le téléphone propose lui-même « Installer » ; Mon espace s'ouvre
+     alors en plein écran, et les applis de mathsgo.re dans la même fenêtre, sous
+     une barre d'adresse. Partout ailleurs, app.webmanifest reste en « browser » :
+     un iPhone ouvrirait les applis à part, sans la mémoire de l'onglet. -->
 <meta name="apple-mobile-web-app-title" content="maths&amp;go">
-<link rel="manifest" href="app.webmanifest">
+<link rel="manifest" href="<?= str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? 'app-android.webmanifest' : 'app.webmanifest' ?>">
 <title>Mon espace | maths&amp;go</title>
 <link rel="stylesheet" href="suivi.css?v=<?= htmlspecialchars($versionCharte, ENT_QUOTES) ?>">
 <link rel="preload" href="polices/nunito-latin-wght-normal.woff2?v=<?= htmlspecialchars($versionNunito, ENT_QUOTES) ?>" as="font" type="font/woff2" crossorigin>
@@ -314,7 +321,7 @@ try {
   @font-face { font-family: "Nunito"; font-style: normal; font-display: swap; font-weight: 200 1000;
     src: url(polices/nunito-latin-ext-wght-normal.woff2?v=<?= htmlspecialchars($versionNunitoExt, ENT_QUOTES) ?>) format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  #ecran-espace, #ecran-cours { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  #ecran-espace, #ecran-cours, #feuille-installer { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --serif: var(--sans); font-family: var(--sans); }
   /* Lot E « Arriver » (21/11/2026, choix de Gwenaël, planche E-4) : l'écran
      du code passe en Nunito, comme Mon espace juste derrière — au téléphone
@@ -330,8 +337,21 @@ try {
      semaine » et le prochain contrôle ; puis un rond en 3D par activité,
      posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
-  #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
+  #ecran-espace, #feuille-installer { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
+  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
+     haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
+     (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
+  .haut-net { display: none; }
+  /* L'appli dans la même fenêtre (fenetre-applis.js). */
+  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background: #edf5fb; }
+  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; background: #edf5fb; opacity: 0; pointer-events: none; }
+  .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
+  .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
+  .fenetre-attente img { border-radius: 20px; }
+  .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }
+  .fenetre-attente p:empty { display: none; }
+  @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: var(--haut, var(--page)); } .barre { margin-top: 12px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied img { display: none; }
@@ -452,7 +472,9 @@ try {
   body:has(.feuille[open]) { overflow: hidden; }
   .feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
   .feuille-tete h2 { margin: 0; font: 800 23px/1.2 var(--sans); letter-spacing: -.012em; color: var(--encre); }
-  .feuille-tete h2:focus { outline: none; }
+  /* Le titre reçoit le focus pour les lecteurs d'écran ; il n'est pas un
+     bouton : ni contour, ni le halo de la charte (24/12/2026). */
+  .feuille-tete h2:focus, .feuille .inst-tete h2:focus { outline: none; box-shadow: none; }
   .feuille .feuille-fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%;
                     background: #eef3f9; box-shadow: none; color: var(--encre); cursor: pointer; }
   .feuille h3 { margin: 20px 0 2px; font: 800 17px/1.3 var(--sans); color: var(--encre); }
@@ -469,6 +491,27 @@ try {
   .feuille-textes .gagne { color: #0a6b43; font-weight: 700; }
   .feuille .revoir { flex: none; display: grid; place-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; background: var(--action); color: #fff; font: 800 15px/1.2 var(--sans); text-decoration: none; }
   .feuille .revoir:focus-visible, .feuille .feuille-fermer:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+  /* « Mettre maths&go sur ton écran d'accueil ? » et ses gestes (24/12/2026). */
+  .inst-tete { display: flex; align-items: center; gap: 16px; }
+  .inst-tete img { flex: none; width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 4px 10px rgba(8, 40, 90, .22); }
+  .inst-tete h2 { margin: 0; font: 800 22px/1.25 var(--sans); letter-spacing: -.012em; color: var(--encre); }
+  .feuille .inst-mot { margin: 12px 0 0; font: 600 16px/1.4 var(--sans); color: var(--doux); }
+  /* Les gestes : les boutons du téléphone, dessinés comme là-bas, numérotés. */
+  .inst-gestes { list-style: none; counter-reset: geste; margin: 18px 0 0; padding: 0; }
+  .feuille .inst-gestes li { counter-increment: geste; gap: 12px; padding: 5px 0; border: 0; }
+  .inst-gestes li::before { content: counter(geste); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #c2570c; color: #fff; font: 800 16px/1 var(--sans); }
+  .inst-gestes b { display: inline-flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 18px; border: 1px solid #dcdfe6; border-radius: 14px; background: #eef0f4; color: #111; font: 500 17px/1.2 system-ui, -apple-system, Roboto, sans-serif; }
+  .inst-gestes b svg { flex: none; }
+  .inst-gestes .signe { justify-content: center; width: 50px; padding: 0; border-radius: 50%; }
+  /* La barre d'adresse de l'iPhone (iOS 27), son bouton entouré. */
+  .inst-gestes .adresse-ios { gap: 8px; padding: 0 14px 0 6px; border-radius: 99px; font-size: 16px; }
+  .inst-gestes .adresse-ios i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #c2570c; }
+  .inst-gestes .plein { border-color: #0a6ae0; border-radius: 99px; background: #0a6ae0; color: #fff; font-weight: 600; }
+  .inst-gestes small { font: 600 15px/1.3 var(--sans); color: var(--doux); }
+  .inst-boutons { display: flex; gap: 12px; margin-top: 20px; }
+  .feuille .inst-boutons button { flex: 1; min-height: 52px; border: 0; border-radius: 99px; background: var(--action); color: #fff; font: 800 17px/1 var(--sans); }
+  .feuille .inst-boutons .non { background: #eef3f9; color: var(--encre); }
+  .feuille .inst-boutons button:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
   @media (min-width: 600px) { .feuille { margin: auto; padding: 26px 28px; border-radius: 28px; } }
   /* Téléphone couché : ce qui est fait à gauche, « À retravailler » à droite. */
   @media (min-width: 600px) and (max-height: 520px) {
@@ -504,6 +547,21 @@ try {
   .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 25px;
                  font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
+  /* L'accueil s'affiche d'un coup (24/12/2026) : une progression PAS ENCORE LUE
+     n'est pas « rien fait ». Sa place est gardée par un trait gris, et la
+     semaine est pâle ; quand tout est lu, rien ne bouge. */
+  .porte-ligne.attend::before { content: ""; width: min(58%, 74px); height: 10px; border-radius: 5px; background: #dfe7ef; }
+  .semaine.attend .semaine-jours { opacity: .4; }
+  #valider.en-cours { position: relative; }
+  @media (prefers-reduced-motion: no-preference) {
+    .semaine-jours { transition: opacity .2s; }
+    #applis.arrive .porte-ligne { animation: arrive .2s ease-out; }
+    @keyframes arrive { from { opacity: 0; } }
+  }
+  /* Entre « Entrer » et l'espace : trois points dans le bouton, après 0,3 s. */
+  #valider.en-cours::after { content: "● ● ●"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+    background: inherit; font-size: .7em; letter-spacing: .15em; opacity: 0; animation: patiente 0s .3s forwards; }
+  @keyframes patiente { to { opacity: 1; } }
   .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
   .porte-ligne .ceinture-3d { flex: none; width: 50px; height: auto; margin-top: 3px; }
   .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
@@ -525,6 +583,10 @@ try {
      quel que soit le nombre d'activités. */
   @media (min-width: 600px) {
     #applis:has(> li:nth-child(5)) { --colonnes: 3; }
+    .porte-ligne { min-height: 32px; } /* la hauteur d'une ceinture */
+    /* « 2 jours cette semaine » : sa ligne est gardée, vide ou pas encore lue,
+       pour que rien ne descende quand elle arrive (24/12/2026). */
+    #ecran-espace .semaine-compte:empty { display: block; min-height: 1.25em; }
   }
   @media (min-width: 740px) { #applis:has(> li:nth-child(7)) { --colonnes: 4; } }
   @media (min-width: 600px) and (max-width: 899px) { #applis:has(> li:nth-child(7)) .porte-nom { font-size: 17px; } #applis:has(> li:nth-child(7)) .monde-p { width: 23px; height: 23px; } }
@@ -561,7 +623,7 @@ try {
     .porte .icone { filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
-    .porte-ligne { font-size: 16px; min-height: 28px; }
+    .porte-ligne { font-size: 16px; min-height: 32px; }
     @media (max-width: 1023px) { #applis#applis[data-portes="5"] { --colonnes: 3; } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
     .jour-carte { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -574,27 +636,29 @@ try {
     .jour-haut { grid-column: 1 / -1; align-self: start; }
     .jour-bouton { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
   }
-  /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom et
-     « Se déconnecter » sur une ligne, la bande dessous, et les ronds prennent la hauteur VISIBLE qui reste
-     (100svh : barres du navigateur affichées). Trois par rangée dès cinq
+  /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom,
+     puis la classe et « Se déconnecter », la bande dessous, et les ronds
+     prennent la hauteur VISIBLE qui reste (100svh : barres du navigateur affichées). Trois par rangée dès cinq
      activités, comme l'écran d'accueil d'un téléphone, deux en dessous ; la
      dernière rangée est centrée. Les ronds gardent une taille minimale : sur
      un tout petit téléphone, la page défile un peu plutôt que de devenir
      illisible. ---------------------------------------------------------- */
   @media (max-width: 599px) {
     main.etroit:has(#ecran-espace:not([hidden])) { padding-top: 10px; }
-    /* Un prénom trop long : la classe et « Se déconnecter » vont à la ligne. */
-    .entete-espace { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; padding-left: 4px; }
-    #ecran-espace h1 { font-size: 25px; line-height: 32px; text-align: left; }
-    .identite { flex-wrap: nowrap; gap: 0 4px; margin: -4px 0 -4px auto; }
-    .identite .classe, .identite #changer { font-size: 13px; }
+    /* Tout au centre, comme sur tablette et ordinateur, aligné sur les ronds
+       (24/12/2026, choix de Gwenaël). Un prénom trop long passe à la ligne ;
+       une classe trop longue finit par « … », « Se déconnecter » reste entier. */
+    #ecran-espace h1 { font-size: 28px; line-height: 34px; overflow-wrap: anywhere; }
+    .identite { flex-wrap: nowrap; gap: 0 4px; margin: -6px 0 -2px; }
+    .identite .classe, .identite #changer { font-size: 14.5px; }
+    #classe { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .identite #changer { gap: 5px; padding: 0 2px; white-space: nowrap; }
     .identite #changer svg { width: 16px; height: 16px; }
     .bande { gap: 8px 12px; margin: 6px 0 0; padding: 11px 14px 12px; border-radius: 24px; }
     .jour-zone { margin: 8px 0 12px; }
     #ecran-espace .semaine-ligne { gap: 0; width: 100%; }
     #ecran-espace .semaine { align-items: stretch; gap: 9px; }
-    #ecran-espace .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
+    #ecran-espace .semaine h2 { font-size: 16px; line-height: 20px; }
     #ecran-espace .semaine-compte { display: none; }
     #ecran-espace .semaine-jours { --rond: min(34px, calc((100vw - 64px - 6 * var(--entre)) / 7)); width: 100%; justify-content: space-between; }
     /* À côté de la semaine, le calendrier et « Contrôle » ; le jour et les
@@ -622,6 +686,7 @@ try {
 </style>
 </head>
 <body class="sur-code">
+<div class="haut-net" aria-hidden="true"></div>
 <div class="barre"></div>
 <main class="etroit">
   <section id="ecran-code">
@@ -720,6 +785,61 @@ try {
     </div>
     <div id="cours-corps"></div>
   </section>
+
+  <!-- Mettre maths&go sur l'écran d'accueil (24/12/2026, choix de Gwenaël) : la
+       question, une fois, puis les gestes ; hors des écrans, pour s'ouvrir
+       aussi depuis Infos (#installer) sur l'écran du code. -->
+  <dialog class="feuille" id="feuille-installer" aria-labelledby="installer-titre">
+    <div class="inst-tete"><img src="apple-touch-icon.png" width="68" height="68" alt=""><h2 id="installer-titre" tabindex="-1"></h2></div>
+    <div id="installer-question">
+      <p class="inst-mot">Tu touches l’icône, tu tapes ton code, et tu y es.</p>
+      <div class="inst-boutons"><button type="button" class="non" id="installer-non"></button><button type="button" id="installer-oui">Oui</button></div>
+    </div>
+    <div id="installer-gestes" hidden>
+      <ol class="inst-gestes" data-appareil="iphone-27" hidden>
+        <li><b class="adresse-ios" role="img" aria-label="Les trois lignes, à gauche de l’adresse, en bas"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg></i><span>suivi.mathsgo.re</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12a7 7 0 1 1-2.5-5.4M17 3v4h-4"/></svg></b></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager</b></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="iphone-26" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois points"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></g></svg></b><small>en bas, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg>Partager</b></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="iphone" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en bas, au milieu</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="haut-26" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en haut, à droite</small></li>
+        <li><b class="signe" role="img" aria-label="En voir plus"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></b><small>En voir plus</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="haut" hidden>
+        <li><b class="signe" role="img" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></b><small>en haut, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Sur l’écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b><small>en haut, à droite</small></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="android" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois points"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></g></svg></b><small>en haut, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Ajouter à l’écran d’accueil</b></li>
+        <li><b class="plein">Installer</b></li>
+      </ol>
+      <ol class="inst-gestes" data-appareil="samsung" hidden>
+        <li><b class="signe" role="img" aria-label="Les trois traits"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></b><small>en bas, à droite</small></li>
+        <li><b><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>Ajouter la page à</b></li>
+        <li><b>Écran d’accueil</b></li>
+        <li><b class="plein">Ajouter</b></li>
+      </ol>
+      <div class="inst-boutons"><button type="button" id="installer-fait">C’est fait</button></div>
+    </div>
+  </dialog>
 </main>
 
 <!-- 08/09/2026 : le pied ne propose plus qu'une seule chose, et elle reste
@@ -759,6 +879,8 @@ try {
 <script nonce="<?= htmlspecialchars($nonce, ENT_QUOTES) ?>">
 (() => {
   "use strict";
+  // Revenue dans le cadre d'une appli : la page qui l'entoure s'en occupe.
+  if (window.MATHSGO_DANS_FENETRE) return;
   const CLE = "mathsgo-suivi-code";
   // « Se déconnecter » vide aussi la mémoire de l'onglet côté mathsgo.re
   // (08/11/2026) : l'accueil du site, avec ?sortie=1, la vide et renvoie ici
@@ -980,6 +1102,7 @@ try {
     poserInerte(true);
     // (La feuille d'un jour est au-dessus de tout : elle se ferme d'abord.)
     fermerFeuille();
+    fermerInstaller();
     const copie = lireCopie(nettoyer(lireCode()));
     const prenom = copie && typeof copie.prenom === "string" ? copie.prenom : "";
     $("garde-titre").textContent = prenom ? `C’est toujours toi, ${prenom} ?` : "C’est toujours toi ?";
@@ -998,7 +1121,12 @@ try {
     poserInerte(false);
   }
 
+  // Une appli ouverte par-dessus : c'est elle qui pose la question. Ici, elle
+  // s'ouvrirait DERRIÈRE et retiendrait tous les gestes.
+  function sousUneAppli() { return Boolean(window.MATHSGO_FENETRE && window.MATHSGO_FENETRE.ouverte()); }
+
   function verifierGarde() {
+    if (sousUneAppli()) return false;
     if (!gardeVisible && absenceTropLongue()) montrerGarde();
     return gardeVisible;
   }
@@ -1040,6 +1168,8 @@ try {
   function noterActivite(event) {
     const cible = event.target;
     const dansLaGarde = cible && typeof cible.closest === "function" && cible.closest("#garde");
+    // (« ← Mon espace » referme ; ouvrir() pose alors la question s'il le faut.)
+    if (sousUneAppli()) return;
     if (gardeVisible) { if (!dansLaGarde) retenir(event); return; }
     if (absenceTropLongue()) { retenir(event); montrerGarde(); return; }
     if (nettoyer(lireCode()).length === 6) noterGeste(Date.now());
@@ -1076,15 +1206,51 @@ try {
   // appli sans image garde un petit dessin.
   const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
-  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="async">`;
+  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="sync">`;
   function noeudImage(nom, largeur, hauteur) {
     const img = document.createElement("img");
     img.src = `images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
     img.width = largeur;
     img.height = hauteur;
     img.alt = "";
-    img.decoding = "async";
+    img.decoding = "sync";
     return img;
+  }
+  // L'accueil s'affiche d'un coup (24/12/2026). Un redessin reprend les images
+  // déjà à l'écran (même adresse) au lieu d'en refaire : une image neuve,
+  // même gardée par le téléphone, laisse un blanc le temps d'être décodée.
+  function reprendreImages(anciennes, boite) {
+    const reste = Array.from(anciennes);
+    boite.querySelectorAll("img").forEach(neuve => {
+      const i = reste.findIndex(img => img.getAttribute("src") === neuve.getAttribute("src"));
+      if (i < 0) return;
+      const [gardee] = reste.splice(i, 1);
+      gardee.className = neuve.className;
+      neuve.replaceWith(gardee);
+    });
+  }
+  // Pendant que l'élève tape son code : les images des portes, puis les
+  // moteurs (téléchargés, pas encore lancés : la saisie ne doit pas ramer).
+  // Rien de l'élève ici, les mêmes fichiers pour tous, gardés un an.
+  const imagesPretes = [];
+  function imagePrete(nom) {
+    const img = noeudImage(nom, 480, 480);
+    imagesPretes.push(img);
+    return typeof img.decode === "function" ? img.decode().catch(() => {}) : null;
+  }
+  function preparerEspace() {
+    if (imagesPretes.length) return;
+    const noms = [...IMAGES, "boulier", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
+    Promise.all(noms.map(imagePrete)).then(() => {
+      Object.values(JAUGES).flatMap(jauge => [jauge.avant, jauge]).filter(Boolean).forEach(({url, global}) => {
+        if (window[global]) return;
+        const lien = document.createElement("link");
+        lien.rel = "preload";
+        lien.as = "script";
+        lien.href = url;
+        document.head.append(lien);
+      });
+    });
   }
   const ICONES = {
     "automatismes":
@@ -1173,7 +1339,7 @@ try {
       ouvrir(code, true);
       return;
     }
-    window.location.assign(adresseAppli(appli, billet || billetEntree));
+    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree));
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
 
@@ -1396,11 +1562,15 @@ try {
         // (Un étage qui vient de s'ouvrir : on garde la ceinture
         // gagnée juste avant, pleine, plutôt qu'une ceinture vide.)
         const avant = !n && carte.etages.find(e => e.etage === etage.etage - 1 && e.ceinture);
+        const portee = carte.etages.reduce((haut, e) => (e.ceinture && e.etage > haut ? e.etage : haut), 0);
         return {
           fait: n, total: etage.total,
           // (23/12/2026 : la porte montre la ceinture PORTÉE, la plus haute
           // gagnée ; 0, la blanche du départ, comme au judo.)
-          portee: carte.etages.reduce((haut, e) => (e.ceinture && e.etage > haut ? e.etage : haut), 0),
+          portee,
+          // (24/12/2026 : son nom aussi, pour la dessiner au retour d'une
+          // appli, depuis la copie, avant que le noyau soit chargé.)
+          nomPortee: CORE.CEINTURES && CORE.CEINTURES[portee] ? CORE.CEINTURES[portee].court : "",
           compte: `${ceinture ? `${ceinture.nom} · ` : ""}${n} étoile${n > 1 ? "s" : ""} sur ${etage.total}`,
           ceinture: ceinture && typeof CORE.elementCeinture === "function" ? (avant ? {n: avant.etage, rempli: 1} : {n: etage.etage, rempli: etage.ceinture ? 1 : etage.quarts / 4}) : null,
           bonus: ""
@@ -1680,7 +1850,9 @@ try {
       // (23/12/2026 : le détail de ces jours-là, pour la feuille du jour.)
       details: resume.jours.filter(j => j && jourValide(j.jour) && j.jour >= lundi && j.jour <= aujourdhui)
         .map(j => ({jour: j.jour, lignes: Array.isArray(j.lignes) ? j.lignes.filter(l => l && typeof l === "object") : []})),
-      travail: Boolean(resume.dernier)
+      travail: Boolean(resume.dernier),
+      // (24/12/2026 : déjà venu travailler un autre jour ? Voir proposerInstaller.)
+      avant: resume.jours.some(j => j && jourValide(j.jour) && j.jour < aujourdhui) || (jourValide(resume.dernier) && resume.dernier < aujourdhui)
     };
   }
 
@@ -1831,10 +2003,13 @@ try {
       .map(appli => appli.cle);
     if (!aLire.length) return jauges;
     const absents = new Set();
-    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
+    // Un moteur par activité, et seulement pour celles qui ont un parcours ; il
+    // part dès que SON parcours est lu, sans attendre les autres.
+    const lectures = aLire.map(cle => lireParcours(code, cle, absents));
+    const enRoute = lectures.map((lecture, i) => lecture.then(lu => (lu ? chargerMoteur(aLire[i]) : null)));
+    const parcours = await Promise.all(lectures);
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
-    // Un moteur par activité, et seulement pour celles qui ont un parcours.
-    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
+    const moteurs = await Promise.all(enRoute);
     // Lot S3 : la semaine, toutes applis ensemble. « connue » : du
     // travail lu, ou aucune lecture en panne. Sinon la page ne dit pas « pas de
     // travail » d'un jour qu'elle n'a pas pu lire.
@@ -1854,6 +2029,7 @@ try {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
         lues.add(cle);
         if (semaine.travail) espace.connue = true;
+        if (semaine.avant) espace.avant = true;
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
           try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
@@ -1868,6 +2044,8 @@ try {
     if (aLire.every(cle => lues.has(cle))) espace.connue = true;
     espace.jours.sort();
     jauges[CLE_ESPACE] = espace;
+    // Les chiffres du boulier de CET élève, prêts avant le dessin.
+    if (jauges["flash-anzan"]) await Promise.all((boulier(jauges["flash-anzan"].jours).match(/boulier-[cdu][1-9]/g) || []).map(imagePrete));
     return jauges;
   }
 
@@ -1977,6 +2155,9 @@ try {
       const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
       const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
       if (n === 0) { ligne.append(imageCeinture("blanche")); return ecrire("Blanche", "Ceinture "); }
+      const nom = n > 0 ? texteCourt(jauge.nomPortee) : "";
+      const connue = imageCeinture(nom);
+      if (connue) { ligne.append(connue); return ecrire(majuscule(nom), "Ceinture "); }
       const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
       ligne.append(imageCeinture(ceinture.court) || CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
@@ -2019,7 +2200,7 @@ try {
     return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
   }
 
-  function porteDe(appli, jauge, donnees, code, nCours, aFaire) {
+  function porteDe(appli, jauge, donnees, code, nCours, aFaire, attend) {
     const li = document.createElement("li");
     const fermee = phraseFermee(appli);
     // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
@@ -2053,7 +2234,10 @@ try {
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
     } else {
-      ligne = ligneDe(appli.cle, jauge, nCours);
+      // Pas encore lue : une place gardée, jamais « rien fait ».
+      const pasLue = attend && !jauge && Object.prototype.hasOwnProperty.call(JAUGES, appli.cle);
+      ligne = pasLue ? document.createElement("span") : ligneDe(appli.cle, jauge, nCours);
+      if (pasLue) ligne.className = "porte-ligne attend";
       if (aFaire) {
         const point = document.createElement("span");
         point.className = "point-a-faire";
@@ -2223,10 +2407,12 @@ try {
   // sont alors sans ✓. Tout est construit par createElement et textContent.
   // `portes` : {applis, code, billet}, pour la feuille d'un jour (23/12/2026) :
   // un jour travaillé dont la page sait dire quelque chose devient un bouton.
-  function poserSemaine(espace, portes) {
+  function poserSemaine(espace, portes, attend) {
     feuille = espace && portes ? {espace, portes} : null;
     const carte = $("semaine");
     const cases = $("semaine-jours");
+    const anciennes = cases.querySelectorAll("img");
+    carte.classList.toggle("attend", Boolean(attend));
     cases.textContent = "";
     $("semaine-compte").textContent = "";
     if (!portes) { carte.hidden = true; fermerFeuille(); return; }
@@ -2264,6 +2450,7 @@ try {
       }
       cases.append(li);
     });
+    reprendreImages(anciennes, cases);
     if (compte) {
       const nombre = document.createElement("strong");
       nombre.textContent = `${compte} jour${compte > 1 ? "s" : ""}`;
@@ -2474,7 +2661,7 @@ try {
   // l'onglet (au retour), puis avec la réponse du serveur : quand rien n'a
   // changé, la seconde redessine la même chose — rien ne bouge à l'écran.
   // La surveillance de la séance en direct n'est lancée qu'une fois.
-  function afficherEspace(donnees, code, jauges, haut) {
+  function afficherEspace(donnees, code, jauges, haut, attend) {
     const dejaSuivi = directCode === code;
     // Correctif S3 (Codex, nº 1 et 3) : à qui est l'écran, et pour quel jour.
     codeAffiche = code;
@@ -2487,9 +2674,11 @@ try {
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
     document.body.dataset.teinte = teinteDuJour(jourAffiche);
-    poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""});
+    poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""}, attend);
 
     const liste = $("applis");
+    const anciennes = liste.querySelectorAll("img");
+    liste.classList.toggle("arrive", Boolean(liste.querySelector(".attend")));
     liste.textContent = "";
     const disponibles = (donnees.applis || []).filter(a => a.disponible && a.url);
     const cours = coursLus(donnees.cours);
@@ -2505,9 +2694,10 @@ try {
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
-      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));
+      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle), attend);
       liste.append(li);
     });
+    reprendreImages(anciennes, liste);
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
     // colonnes pour six (deux rangées pleines), quatre au-delà.
     const n = liste.children.length;
@@ -2856,19 +3046,154 @@ try {
         : Promise.all([lecture, surveillerDirect(code)]).then(([lues]) => lues);
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {});
-      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); return; }
+      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {}, undefined, !jauges);
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
       dessinees = avecNeuves(tardives);
       afficherEspace(donnees, code, dessinees);
       garderCopie(code, donnees, dessinees);
+      if (!silencieux) proposerInstaller(code, tardives);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");
       if (silencieux) { $("code").value = code; dessinerCases(); }
       afficherErreur("Pas de connexion. Réessaie dans un instant.");
     }
+  }
+
+  // ------------------------------------------- l'icône sur l'écran d'accueil (24/12/2026)
+  //
+  // Choix de Gwenaël : pas de bouton qui reste (« c'est moche »). La question
+  // est posée une fois, sur téléphone et tablette, quand l'élève tape son code
+  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient deux
+  // semaines après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
+  // change d'avis la trouve en haut de la page Infos (./#installer).
+  // La réponse est gardée PAR APPAREIL (l'icône y est aussi), sans cookie : le
+  // seul rangement durable de cette page, un mot et un jour, rien de l'élève.
+  // Un iPhone peut l'oublier après une semaine sans visite : la question
+  // revient alors (dit à Gwenaël, qui garde « aucun cookie »).
+  // « Oui » : sur Android, le téléphone demande lui-même « Installer ? »
+  // (beforeinstallprompt, gardé ici : sans cela Chrome montrerait sa propre
+  // barre). Sur iPhone, Apple ne le permet pas : on montre les boutons à
+  // toucher, numérotés, sans « si » (Gwenaël : « j'ai rien compris »), et
+  // seulement ceux de CET appareil. De même si le navigateur ne propose rien.
+  let inviteInstaller = null;
+  window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); inviteInstaller = event; });
+  window.addEventListener("appinstalled", () => { inviteInstaller = null; noterInstaller("oui"); fermerInstaller(); });
+  const CLE_INSTALLER = "mathsgo-suivi-installer";
+  // La question toute seule, à l'entrée du code : ÉTEINTE tant que Gwenaël n'a
+  // pas essayé l'icône sur son iPhone (24/12/2026). « Installer l'appli », dans
+  // la page Infos, marche déjà. L'allumer : true, dans le lot suivant.
+  const INSTALLER_AUTO = false;
+  const INSTALLER_JOURS = 14;
+  function lireInstaller() {
+    try {
+      const lu = JSON.parse(window.localStorage.getItem(CLE_INSTALLER) || "null");
+      return lu && typeof lu === "object" && ["oui", "non", "plus-tard"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
+    } catch (_) { return null; }
+  }
+  // Vrai si la réponse est bien gardée (navigation privée, mémoire pleine : non).
+  function noterInstaller(reponse) {
+    try { window.localStorage.setItem(CLE_INSTALLER, JSON.stringify({reponse, jour: jourDeLAppareil()})); } catch (_) { return false; }
+    const lu = lireInstaller();
+    return Boolean(lu) && lu.reponse === reponse;
+  }
+  // Les gestes à montrer, ou rien (ordinateur, ou déjà ouverte par l'icône).
+  // iPhone : Safari a rangé Partager sous « ··· » avec iOS 26, puis sous les trois
+  // lignes à gauche de l'adresse avec iOS 27 (vu sur l'iPhone de Gwenaël) ; sur
+  // iPad et dans Chrome, Partager est en haut. L'iPad se dit Mac : ses doigts le trahissent.
+  function appareilInstaller(nav, enAppli) {
+    const ua = String(nav.userAgent || "");
+    if (enAppli || nav.standalone === true) return "";
+    if (/iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) {
+      const version = /(?:Version\/| OS )(\d+)/g;
+      let v = 0;
+      for (let m = version.exec(ua); m; m = version.exec(ua)) v = Math.max(v, /Version/.test(m[0]) || /iPhone|iPod|iPad/.test(ua) ? Number(m[1]) : 0);
+      const enHaut = !/iPhone|iPod/.test(ua) || /CriOS|FxiOS|EdgiOS/.test(ua);
+      if (enHaut) return v >= 26 ? "haut-26" : "haut";
+      return v >= 27 ? "iphone-27" : v >= 26 ? "iphone-26" : "iphone";
+    }
+    if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? "samsung" : "android";
+    return "";
+  }
+  function cetAppareil() {
+    let enAppli = false;
+    try { enAppli = window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
+    return appareilInstaller(window.navigator, enAppli);
+  }
+  // La question se pose-t-elle ? Rien de répondu, ou « plus tard » il y a deux semaines.
+  function installerADemander(lu, aujourdhui) {
+    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui);
+  }
+  function ouvrirInstaller(gestes) {
+    const boite = $("feuille-installer");
+    $("installer-titre").textContent = gestes ? "Touche ces boutons dans l’ordre" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
+    $("installer-question").hidden = gestes;
+    $("installer-gestes").hidden = !gestes;
+    const appareil = cetAppareil();
+    document.querySelectorAll("#installer-gestes ol").forEach(ol => { ol.hidden = ol.dataset.appareil !== appareil; });
+    if (!boite.open) boite.showModal();
+    boite.scrollTop = 0;
+    $("installer-titre").focus({preventScroll: true});
+  }
+  function fermerInstaller() {
+    if ($("feuille-installer").open) $("feuille-installer").close();
+  }
+  // Après l'entrée du code, l'espace une fois dessiné. Rien pendant une séance
+  // en direct ou une évaluation, ni par-dessus autre chose ; et rien si
+  // l'appareil ne peut pas retenir la réponse (la question reviendrait à
+  // chaque fois). « Plus tard » est noté dès que la question se montre : la
+  // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
+  function proposerInstaller(code, jauges) {
+    if (!INSTALLER_AUTO) return;
+    const espace = jauges && jauges[CLE_ESPACE];
+    if (!espace || espace.avant !== true || !cetAppareil()) return;
+    if (typeof $("feuille-installer").showModal !== "function") return;
+    if (codeAffiche !== code || gardeVisible || $("ecran-espace").hidden || document.visibilityState === "hidden") return;
+    if (!hautCourant || !$("direct-lien").hidden || !$("evaluation-lien").hidden || document.querySelector("dialog[open]")) return;
+    const lu = lireInstaller();
+    if (!installerADemander(lu, jourDeLAppareil()) || !noterInstaller("plus-tard")) return;
+    const deuxieme = Boolean(lu);
+    $("installer-non").textContent = deuxieme ? "Non" : "Plus tard";
+    $("installer-non").dataset.reponse = deuxieme ? "non" : "plus-tard";
+    ouvrirInstaller(false);
+  }
+  // (« Annuler », venu de la page Infos : la réponse d'avant ne change pas.)
+  $("installer-non").addEventListener("click", () => {
+    if ($("installer-non").dataset.reponse) noterInstaller($("installer-non").dataset.reponse);
+    fermerInstaller();
+  });
+  $("installer-oui").addEventListener("click", async () => {
+    const invite = inviteInstaller;
+    if (!invite) { noterInstaller("oui"); ouvrirInstaller(true); return; }
+    // Elle ne sert qu'une fois ; refusée au dernier moment : « plus tard ».
+    inviteInstaller = null;
+    fermerInstaller();
+    try {
+      await invite.prompt();
+      const choix = await invite.userChoice;
+      noterInstaller(choix && choix.outcome === "accepted" ? "oui" : "plus-tard");
+    } catch (_) { noterInstaller("oui"); ouvrirInstaller(true); }
+  });
+  $("installer-fait").addEventListener("click", () => { noterInstaller("oui"); fermerInstaller(); });
+  $("feuille-installer").addEventListener("click", event => {
+    // Le voile : un clic hors du cadre (un clic au clavier n'a pas de place).
+    if (event.target !== $("feuille-installer")) return;
+    const cadre = $("feuille-installer").getBoundingClientRect();
+    if (event.clientY < cadre.top || event.clientY > cadre.bottom || event.clientX < cadre.left || event.clientX > cadre.right) fermerInstaller();
+  });
+  // Depuis la page Infos : tout de suite. L'adresse est nettoyée d'abord :
+  // c'est elle que l'iPhone garde dans l'icône. Sur Android, le téléphone ne
+  // demande « Installer ? » qu'après une touche SUR CETTE PAGE : la question.
+  function installerDemande() {
+    if (window.location.hash !== "#installer") return;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch (_) {}
+    const appareil = cetAppareil();
+    if (gardeVisible || !appareil || typeof $("feuille-installer").showModal !== "function") return;
+    $("installer-non").textContent = "Annuler";
+    $("installer-non").dataset.reponse = "";
+    ouvrirInstaller(!/^(?:android|samsung)$/.test(appareil));
   }
 
   // La saisie elle-même (lettres, ⌫, collage, flèches, curseur de l'iPhone)
@@ -2878,7 +3203,9 @@ try {
     event.preventDefault();
     const code = nettoyer($("code").value);
     if (code.length !== 6) { afficherErreur("Le code compte exactement 6 caractères."); return; }
-    ouvrir(code, false);
+    const bouton = $("valider");
+    bouton.classList.add("en-cours");
+    ouvrir(code, false).finally(() => bouton.classList.remove("en-cours"));
   });
 
   // Le retour à l'écran du code. Le code est oublié, et RIEN du précédent
@@ -2895,6 +3222,8 @@ try {
     // Une ouverture encore en route ne compte plus : elle remettrait le code.
     ouverture += 1;
     if (garderCode !== true) ecrireCode("");
+    // Le chapitre de cours resté dans l'adresse est celui de l'élève d'avant.
+    try { if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname); } catch (_) {}
     codeAffiche = "";
     jourAffiche = "";
     arreterDirect();
@@ -2940,7 +3269,7 @@ try {
     if (gardeVisible) cacherGarde();
     revenirAuCode();
     $("code").focus();
-    try { window.location.replace(SORTIE_PAR_LE_SITE); } catch (_) {}
+    try { (window.MATHSGO_FENETRE || window.location).replace(SORTIE_PAR_LE_SITE); } catch (_) {}
   }
   $("changer").addEventListener("click", seDeconnecter);
 
@@ -2974,6 +3303,28 @@ try {
     ouvrir(memorise, true);
   });
 
+  // L'appli ouverte dans la même fenêtre (fenetre-applis.js) : Mon espace se
+  // tait dessous ; au retour, les mêmes règles qu'au chargement — ?retour=1
+  // compte comme un geste, ?oublier=1 déconnecte, #cours=… rend le chapitre —
+  // puis l'espace est relu (étoiles, « Ma semaine »).
+  document.addEventListener("mathsgo-fenetre-ouverte", () => {
+    fermerFeuille();
+    fermerInstaller();
+    arreterDirect();
+    poserInerte(true);
+  });
+  document.addEventListener("mathsgo-fenetre-fermee", event => {
+    if (!gardeVisible) poserInerte(false);
+    const adresse = new URL(event.detail.adresse, window.location.origin + window.location.pathname);
+    if (adresse.searchParams.get("oublier") === "1") { seDeconnecter(); return; }
+    const code = nettoyer(lireCode());
+    if (code.length !== 6) { revenirAuCode(); return; }
+    if (adresse.searchParams.get("retour") === "1") noterGeste(Date.now());
+    if (adresse.hash && adresse.hash !== window.location.hash) window.location.hash = adresse.hash;
+    document.querySelectorAll("[data-en-cours]").forEach(lien => { delete lien.dataset.enCours; });
+    ouvrir(code, true);
+  });
+
   dessinerCases();
   const revenuDUneAppli = retourDepuisAppli();
   if (oublierSiDemande()) {
@@ -2988,6 +3339,8 @@ try {
       ouvrir(memorise, true);
     } else document.documentElement.classList.remove("retour");
   }
+  installerDemande();
+  if (!lireCode()) preparerEspace();
 })();
 </script>
 </body>

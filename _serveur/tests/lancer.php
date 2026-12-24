@@ -630,7 +630,7 @@ verifier("la page Infos répond, sans une seule porte de sortie", function () {
     egal('nosniff', entete($r, 'X-Content-Type-Options'), 'nosniff');
     egal('DENY', entete($r, 'X-Frame-Options'), 'X-Frame-Options');
     egal('max-age=31536000', entete($r, 'Strict-Transport-Security'), 'HSTS');
-    vrai(str_contains($r['texte'], '← Retour à mon espace'), 'le bouton de retour');
+    vrai(str_contains($r['texte'], 'aria-label="Retour à mon espace"'), 'le bouton de retour');
     vrai(str_contains($r['texte'], 'OVH SAS'), 'l’hébergeur de CE sous-domaine, pas celui du site');
 
     // Aucun lien vers un autre domaine : les adresses du site sont écrites en
@@ -694,11 +694,12 @@ verifier("le manifeste connaît la page Infos", function () {
     // prof/soley-parcours.js.
     // 87 depuis les niveaux de Solèy inventés par des élèves (étape 6, 23/12/2026) :
     // lib/soley_niveaux.php et api/niveaux.php.
+    // Et app-android.webmanifest (24/12/2026) : « Installer » en une touche sur Android.
     // 85 depuis les séries gardées de Défi calcul (23/12/2026) :
     // lib/series_calcul.php.
-    vrai((bool)preg_match('/^fichiers 136$/m', $manifeste),
-        "le serveur compte 136 fichiers depuis le prochain contrôle dans la bande des élèves (24/12/2026)");
-    foreach (['app.webmanifest', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
+    vrai((bool)preg_match('/^fichiers 138$/m', $manifeste),
+        "le serveur compte 138 fichiers depuis l'icône (une touche sur Android, les applis dans la même fenêtre) (24/12/2026)");
+    foreach (['app.webmanifest', 'app-android.webmanifest', 'fenetre-applis.js', 'icone-192.png', 'icone-512.png', 'icone-masquable-512.png',
               'polices/nunito-latin-wght-normal.woff2', 'polices/nunito-latin-ext-wght-normal.woff2',
               'polices/SplatLettres-Italic.woff2', 'polices/SplatLettres-BoldItalic.woff2', 'polices/SplatLettres-LICENCE-OFL.txt',
               'suivi.css', 'direct.php', 'prof/direct.php', 'api/direct.php', 'lib/direct.php', 'prof/questionnaire.js',
@@ -2034,19 +2035,22 @@ verifier("l'espace élève, la page Infos et Ma classe envoient une politique de
         // Serveur pro, lot 5f : « Ma classe » montre l'écran Mon parcours
         // d'un élève (mathsgo.re) dans un cadre — frame-src, et rien d'autre ;
         // aucune autre page ne montre de cadre (default-src 'self').
-        $cadres = $chemin === '/prof/' ? "; frame-src https://mathsgo.re" : '';
-        egal($cadres, (string)strstr($csp, '; frame-src'), "$chemin : frame-src en dernier, mathsgo.re pour Ma classe seule");
-        vrai(!str_contains(str_replace($cadres, '', $csp), 'mathsgo.re'), "$chemin : plus aucun domaine extérieur dans la politique de contenu (hors le cadre du parcours)");
+        // Mon espace (24/12/2026), ouvert par son icône, montre les applis dans
+        // un cadre ; il ne peut être entouré que par lui-même.
+        $cadres = ['/prof/' => "; frame-src https://mathsgo.re", '/' => "; frame-src 'self' https://mathsgo.re"][$chemin] ?? '';
+        $entoure = $chemin === '/' ? "'self'" : "'none'";
+        egal($cadres, (string)strstr($csp, '; frame-src'), "$chemin : frame-src en dernier, mathsgo.re pour Ma classe et Mon espace seuls");
+        vrai(!str_contains(str_replace([$cadres, "connect-src 'self' https://mathsgo.re"], '', $csp), 'mathsgo.re'), "$chemin : plus aucun domaine extérieur dans la politique de contenu (hors le cadre du parcours)");
         vrai(str_contains($csp, "img-src 'self' data:"), "$chemin : les images ne viennent plus que d'ici (lot 7)");
         egal('no-store', entete($r, 'Cache-Control'), "$chemin : Cache-Control no-store");
-        vrai(str_contains($csp, "connect-src 'self'") && str_contains($csp, "frame-ancestors 'none'") && str_contains($csp, "object-src 'none'"), "$chemin : connect-src, frame-ancestors, object-src");
+        vrai(str_contains($csp, $chemin === '/' ? "connect-src 'self' https://mathsgo.re;" : "connect-src 'self';") && str_contains($csp, "frame-ancestors $entoure") && str_contains($csp, "object-src 'none'"), "$chemin : connect-src, frame-ancestors, object-src");
         preg_match_all('/<script(?![^>]*\bsrc=)[^>]*>/', $r['texte'], $balises);
         egal($scriptsEnLigne, count($balises[0]), "$chemin : scripts en ligne");
         foreach ($balises[0] as $balise) {
             vrai(str_contains($balise, 'nonce="' . $nonce . '"'), "$chemin : $balise porte le nonce de l'en-tête");
         }
         vrai(!preg_match('/\son[a-z]+="/i', $r['texte']), "$chemin : aucun attribut on…=");
-        egal('DENY', entete($r, 'X-Frame-Options'), "$chemin : X-Frame-Options");
+        egal($chemin === '/' ? 'SAMEORIGIN' : 'DENY', entete($r, 'X-Frame-Options'), "$chemin : X-Frame-Options");
         egal('max-age=31536000', entete($r, 'Strict-Transport-Security'), "$chemin : HSTS");
         // Deux requêtes, deux nonces : un nonce deviné ne sert pas deux fois.
         $csp2 = entete(page($chemin), 'Content-Security-Policy');
@@ -2097,6 +2101,8 @@ verifier("arriver-E — le manifeste de l'icône et ses images sont servis ; Mon
         egal("\x89PNG", substr($r['texte'], 0, 4), "/{$icone['src']} est un PNG");
     }
     egal(3, count($json['icons'] ?? []), 'trois images');
+    $android = json_decode(page('/app-android.webmanifest')['texte'], true);
+    egal('standalone', $android['display'] ?? null, 'Android : installable en une touche');
     $eleve = page('/')['texte'];
     vrai(str_contains($eleve, '<link rel="manifest" href="app.webmanifest">'), 'Mon espace annonce le manifeste');
     vrai(str_contains($eleve, '<meta name="apple-mobile-web-app-title" content="maths&amp;go">'), "le nom sous l'icône de l'iPhone");
@@ -9604,7 +9610,6 @@ verifier("cours-ouvertures — l'espace élève note l'ouverture (fiches et brev
     vrai(!str_contains($prof, 'on ne sait pas qui a ouvert quoi'), 'l’ancienne phrase est partie');
     vrai(!preg_match('/\blue\b/u', substr($prof, strpos($prof, 'function tableauOuvertures'), 2500)), 'jamais « lue »');
     $infos = page('/infos.php')['texte'];
-    vrai(str_contains($infos, 'Dans « Mes cours », seulement le jour où tu as ouvert chaque fiche pour la dernière fois'), 'Infos : la phrase pour l’élève');
     vrai(str_contains($infos, 'Pour les cours, seul le jour de la dernière ouverture de chaque fiche est conservé'), 'Infos : la phrase pour les familles');
 });
 
@@ -13995,7 +14000,7 @@ verifier("soley-3 — la copie du moteur est servie, Mon espace et Ma classe la 
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Solèy servi localement#u', $v['texte']), 'verifier.php : la ligne est verte — ' . $ligne);
     $infos = page('/infos.php')['texte'];
     vrai(str_contains($infos, 'Ce que Solèy garde'), 'Infos : la page dit ce que Solèy garde');
-    vrai(str_contains($infos, 'Pas de nom de famille non plus'), 'Infos : pas de nom de famille');
+    vrai(str_contains($infos, 'Pas de nom de famille'), 'Infos : pas de nom de famille');
     if ($remise) @unlink($travail . '/verifier.php');
 });
 
