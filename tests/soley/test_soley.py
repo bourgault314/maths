@@ -656,6 +656,35 @@ def principal():
                 cond9.strip())
         ctx6.close()
 
+        # T9.5 bis — le livre (24/12/2026) : tout niveau à cours le montre, dans tous les
+        # mondes ; vide avant, et le toucher ouvre alors le niveau
+        ctxl, page = nouvelle_page(390, 844)
+        page.goto(url, wait_until="load")
+        page.wait_for_function("() => window.SOLEY && window.SOLEY.LV")
+        livres = page.evaluate("""() => {
+          LV.forEach((l, i) => { save.done[lvId(i)] = false; });
+          const faux = [];
+          WORLDS.forEach((w, k) => {
+            WORLDS.slice(0, k).forEach(x => idxMonde(x.id).forEach(i => { save.done[lvId(i)] = true; }));
+            openWorld(w.id);
+            idxMonde(w.id).forEach(i => {
+              const l = LV[i];
+              const attendu = !!(l.dec || l.cours || l.intro || l.coursFruits || l.coursSiAbsent);
+              const c = document.querySelector(`.lvcard[data-i="${i}"]`).parentElement;
+              if (!!c.querySelector('.lvlivre .coursico.vide') !== attendu || c.querySelector('.lvcours')) faux.push(l.name);
+            });
+          });
+          idxMonde('canne').forEach(i => { save.done[lvId(i)] = false; });
+          openWorld('canne');
+          const c = document.querySelector('.lvlivre'), r = c.getBoundingClientRect();
+          return { faux, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }""")
+        section("T9 livre vide sur chaque niveau à cours, dans tous les mondes", not livres["faux"], str(livres["faux"]))
+        page.mouse.click(livres["x"], livres["y"])
+        section("T9 livre vide : le toucher ouvre le niveau",
+                page.evaluate("() => document.getElementById('play').classList.contains('active')"), "")
+        ctxl.close()
+
         # T9.6 — mode classe : badges découverte + cours ouverts sans aucune réussite
         ctx7, page = nouvelle_page(390, 844)
         page.goto(url + sep + "classe", wait_until="load")
@@ -663,7 +692,7 @@ def principal():
         page.click(".wrow[data-w='lagon']")
         classe9 = page.evaluate("""() => {
           const bts = [...document.querySelectorAll('.lvcours')].map(b => b.dataset.cours);
-          const badges = document.querySelectorAll('.lvcard .lvdec').length;
+          const badges = document.querySelectorAll('.lvcours .coursico.plein').length;
           const hCartes = new Set([...document.querySelectorAll('#lvgrid .lvcard')]
             .map(c => Math.round(c.getBoundingClientRect().height))).size;
           const hCellules = new Set([...document.querySelectorAll('#lvgrid .lvcell')]
@@ -679,8 +708,8 @@ def principal():
                 classe9["bts"] == ["demi", "tiers", "quart", "sixieme", "recouper"]
                 and classe9["badges"] == 5
                 and classe9["ouvert"] and classe9["titre"] == "Le demi", "")
-        section("T9 cartes uniformes : toutes les cases du lagon ont la même taille (pied réservé)",
-                classe9["hCartes"] == 1 and classe9["hCellules"] == 1 and classe9["pieds"] == 11,
+        section("T9 cartes uniformes : toutes les cases du lagon ont la même taille, avec ou sans livre",
+                classe9["hCartes"] == 1 and classe9["hCellules"] == 1 and classe9["pieds"] == 5,
                 f"hauteurs cartes={classe9['hCartes']}, cellules={classe9['hCellules']}, pieds={classe9['pieds']}")
         ctx7.close()
 

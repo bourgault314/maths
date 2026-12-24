@@ -2840,4 +2840,9 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   son éperon, champs de lentilles à trois saisons. Plage : serviettes, nageurs, paddle. Scènes drôles rares (`HASARD`, une à
   la fois). UN objet caché par monde (commentaires « à trouver » dans ui.js) ; l'endormi ne bouge pas de sa canne.
   Le ciel n'est pas touché. Avant d'ajouter un détail péi : vérifier une source.
+- **24/12 — le livre des cours, le même dans tous les mondes.** Gwenael croyait les cours disparus de la canne et des
+  pitons : ils marchaient, mais rien ne les annonçait avant la réussite hors du lagon et de la forêt (badge
+  « découverte », réservé à `dec`). Désormais tout niveau à cours (`dec`, `cours`, `intro`, `coursFruits`,
+  `coursSiAbsent`) montre un livre dès le départ (`coursIco`) : vide = à découvrir, plein = à relire (il se touche).
+  Livre vide : le toucher ouvre le niveau. Badge découverte et logo rond retirés ; légende complétée.
 - (à compléter à chaque session)

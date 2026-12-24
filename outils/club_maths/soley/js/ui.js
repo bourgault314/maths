@@ -2071,6 +2071,8 @@ function jeuBloque(){
   return Boolean(document.getElementById('suivi-ferme'))||document.documentElement.classList.contains('suivi-attente')
     ||Boolean(garde&&!garde.hidden);
 }
+/* Le niveau apporte-t-il un cours, vu ou pas ? */
+const apporteCours=i=>[LV[i].dec,LV[i].cours,LV[i].intro,LV[i].coursFruits,...(LV[i].coursSiAbsent||[])].some(id=>id&&COURS[id]);
 function openWorld(wid){
   if(jeuBloque())return;
   if(!mondeDeverrouille(wid)){renderHome();show('home');return;}
@@ -2079,7 +2081,8 @@ function openWorld(wid){
   document.getElementById('lvwname').textContent=`${w.label} · ${w.pal}`;
   document.getElementById('lvwblurb').textContent=w.blurb;
   document.getElementById('stlegende').innerHTML=
-    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`;
+    `<span>${soleilRang(1,1,11)} réussi</span><span>${soleilRang(2,2,11)} tous les fruits</span><span>${soleilRang(3,3,11)} nombre de pièces minimal</span>`
+    +(idxMonde(wid).some(apporteCours)?`<span>${coursIco(false,20)} cours à découvrir <i></i>${coursIco(true,20)} à relire</span>`:'');
   const idxs=LV.map((l,i)=>i).filter(i=>LV[i].w===wid);
   const ftype=FRW[wid];
   /* Dès qu'un « Revoir le cours » existe dans le monde, l'espace du bouton est
@@ -2101,11 +2104,11 @@ function openWorld(wid){
   /* la liste des cours que le bouton « Revoir » d'une carte rejoue, dans l'ordre */
   const coursDeCarte=i=>{
     const idc=LV[i].dec||LV[i].cours||LV[i].intro||(cueilli(i)?LV[i].coursFruits:null);
-    const l=idc&&(save.done[lvId(i)]||modeClasse)?[idc]:[];
+    /* une explication d'entrée est lue dès l'arrivée : elle se relit sans attendre la réussite */
+    const l=idc&&(save.done[lvId(i)]||modeClasse||(idc===LV[i].intro&&save.cours[idc]))?[idc]:[];
     coursRattrapes(i).forEach(id=>{if(!l.includes(id))l.push(id);});
     return l;
   };
-  const piedCours=idxs.some(i=>coursDeCarte(i).length);
   /* les niveaux défis ferment la grille, sous leur propre titre ; les autres gardent
      leur numéro dans l'ordre du monde */
   const ordinaires=idxs.filter(i=>!LV[i].defi), defis=idxs.filter(i=>LV[i].defi);
@@ -2113,20 +2116,19 @@ function openWorld(wid){
     const done=save.done[lvId(gi)];
     const e=etoiles(gi);
     const nf=LV[gi].fruits.length, gf=save.fruits[lvId(gi)]||0;
-    const dec=LV[gi].dec, lc=coursDeCarte(gi);
-    /* niveau-découverte : badge sur la carte, et « Revoir le cours » une fois le
-       niveau réussi (le mode classe ouvre aussi les cours — chantier « Comprendre »).
-       LOT B : un niveau à `cours` porte le bouton mais PAS le badge — le badge annonce
-       un jalon du monde, et celui-là n'en est pas un. */
+    const lc=coursDeCarte(gi);
+    /* LE LIVRE (24/12/2026) : tout niveau qui apporte un cours le montre dès le départ,
+       vide ; il devient plein, et se touche, quand le cours peut se relire. Vide, il
+       laisse passer le toucher : c'est la carte qui s'ouvre. */
     return `<div class="lvcell">
       <button class="lvcard ${done?'done':''}" data-i="${gi}">
-        ${dec?`<span class="lvdec" title="Niveau-découverte">${decouverteIco(15)}</span>`:''}
+        ${apporteCours(gi)&&!lc.length?`<span class="lvlivre" role="img" aria-label="Cours à découvrir">${coursIco(false)}</span>`:''}
         ${LV[gi].defi||MARQUES_DEFI.has(lvId(gi))?'<span class="lvdefi">Défi</span>':''}
         <div class="num">${numeroDansMonde(gi)}</div>
-        <div class="lvinfo"><div class="lvnom">${LV[gi].name}</div>
+        <div class="lvinfo"><div class="lvnom">${LV[gi].name.replace(/ ([?!])/g,'\u00a0$1')}</div>
         <div class="st">${soleilRang(e,3,17)}${nf?`<span class="stf">${fruitMini(ftype)}${gf}/${nf}</span>`:''}</div></div>
       </button>
-      ${piedCours?`<div class="lvpied">${lc.length?`<button class="lvcours" data-cours="${lc.join(' ')}" data-niveau="${gi}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(20)}</button>`:''}</div>`:''}
+      ${lc.length?`<div class="lvpied"><button class="lvcours" data-cours="${lc.join(' ')}" data-niveau="${gi}" type="button" aria-label="Revoir le cours du niveau ${numeroDansMonde(gi)}, ${LV[gi].name}" title="Revoir le cours">${coursIco(true)}</button></div>`:''}
     </div>`;
   };
   document.getElementById('lvgrid').innerHTML=ordinaires.map(carte).join('');
