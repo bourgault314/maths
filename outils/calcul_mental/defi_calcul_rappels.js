@@ -137,7 +137,7 @@ const EXPR = {
   "n1-bloc(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (n1-bloc(n1,n2)); },
   "qt(n1,n2)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n1,n2)); },
   "qt(n3,n4)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(n3,n4)); },
-  "si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')); },
+  "si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je compte les bandes et les petits carrés.')": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je compte les bandes et les petits carrés.')); },
   "qt(dx(n1),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n1),10)); },
   "qt(dx(n2),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n2),10)); },
   "qt(dx(n1)+dx(n2),10)": (v) => { const {n1,n2,n3,n4,n5,n6,n7,n8,n9,nb,nl,plus,par} = v; const {fmt,floor,abs,sqrt,sup,inf,diz,u,nd,nc,cent,pl,s,qt,fs,fp,si,grand,petit,autre,entier,decim,court,dec,f2,cts,dx,arrondi,p10,exp,rep,bloc,pgcd,simp,carreMax,rangNom,pcNom} = H; return (qt(dx(n1)+dx(n2),10)); },
@@ -1420,7 +1420,7 @@ const DONNEES = {
   {
    "outil": "carre",
    "exemple": "1/4 = □/100",
-   "modele": "{si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je passe d’une droite à l’autre.')}",
+   "modele": "{si(n3==100&&n1<n2, fmt(n1)+'/'+fmt(n2)+' du grand carré : je compte les petits carrés.', 'Je compte les bandes et les petits carrés.')}",
    "sansNombres": "Je compte les petits carrés.",
    "large": true
   }
@@ -2807,6 +2807,8 @@ const AJUSTER = {
     return new RegExp(`${l}(?!²)`, "u").test(t) ? `Les ${l}² ensemble, les ${l} à part.` : / − /.test(t) ? `Je compte combien il reste de ${l}².` : `J’ajoute les ${l}² entre eux.`; },
   "L2-5": (t, p) => (/^−\(/.test(t) ? "Le − devant la parenthèse, c’est −1 : il multiplie chaque terme." : p),
   "X1-3": (t, p) => (/×.*² [+−] \d/.test(t) ? `La puissance d’abord, puis le ×, puis le ${/ − /.test(t) ? "−" : "+"}.` : p),
+  // (32 + 94 : on part du plus grand, 94 + 30 + 2, comme le dessin.)
+  "A4-3": (t, p) => { const [n, d] = lireNombres(t); return d > n && n % 10 ? `Je pars du plus grand : ${d} + ${n - n % 10}, puis ${n % 10}.` : p; },
   "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false), "A5-6": t => neuf(false)(t, null),
   "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
   // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
@@ -2834,7 +2836,7 @@ const AJUSTER = {
   "C3-1": (t, p) => /[×÷]/.test(t) ? "Je calcule d’abord le côté complet." : /^□ −/.test(t) ? "Je cherche le tout." : p,
   "C3-2": (t, p) => t.includes("+") ? sommeEgale(t) : p,
   "C3-3": (t, p) => t.includes("+") ? sommeEgale(t) : p,
-  "D1-1": (t, p, outil) => auTableau(t, p, outil).replace("ce sont 1 dixième", "c’est 1 dixième"),
+  "D1-1": (t, p, outil) => auTableau(t, p, outil).replace("ce sont 1 dixième", "c’est 1 dixième").replace("ce sont 1 bandes", "c’est 1 bande"),
   "D1-2": (t, p, outil) => auTableau(t, p, outil).replace("ce sont 1 centième", "c’est 1 centième"),
   "D2-1": t => parRangs(t), "D2-2": t => parRangs(t), "D2-3": t => parRangs(t), "D2-4": t => parRangs(t),
   "D3-1": t => parRangs(t), "D3-2": t => parRangs(t), "M2-1": t => parRangs(t), "M2-2": t => parRangs(t),
@@ -2954,6 +2956,15 @@ const EN_PLUS = {
   "F6-4 t3-pile": () => "C’est la même longueur coloriée : je compte les parts.",
   "F13-3 t3-pile": () => "Je compte les cases bleues, puis toutes les cases.",
   "M11-1 t3-pile": () => "Je compte les paquets, puis les billes qui restent.",
+  "M12-1 t3-pile": () => "Je compte les jetons d’une seule part.",
+  "F7-1 t3-pile": () => "C’est la même longueur coloriée : je compte les grandes parts.",
+  "E1-3 t3-pile": t => (/^\d+𝑥\s*=/u.test(t) ? "J’enlève les mêmes 𝑥 en haut et en bas." : "J’enlève les mêmes morceaux en haut et en bas."),
+  "C4-1 t3-pile": () => "Les morceaux orange sont pareils : je cherche combien ils font ensemble.",
+  "C4-2 t3-pile": () => "Les morceaux orange sont pareils : je cherche combien ils font ensemble.",
+  "M15-1 t3-pile": () => "Je compte les bandes d’une rangée, jusqu’au trait.",
+  "D14-1 pieces": () => "Je compte les pièces d’une seule part.",
+  "D8-3 pieces": () => "Je compte les pièces d’une seule part.",
+  "D8-5 pieces": () => "Je compte les pièces d’une seule part.",
   // Les pièces de monnaie (idée de Gwenaël, 23/12/2026).
   "D5-1 pieces": () => "Je compte les pièces qui manquent pour faire 1 €.",
   "D5-2 pieces": () => "Je compte les pièces qui manquent : celles de 10 c, puis celles de 1 c.",
@@ -2993,7 +3004,8 @@ const PHRASES_CP = {
     return b > 10 ? `J’ai ${a}, j’enlève ${b}.` : `${a} − ${a % 10}, puis j’enlève encore ${b - a % 10}.`;
   },
   unites: (a, b) => `Dans ${a}, il y a ${a % 10} unités. J’en ajoute ${b}.`,
-  chemin: (a, b) => `${a} + ${b - b % 10}, puis encore ${b % 10}.`,
+  // (15 + 68 : on part du plus grand, 68 + 10 + 5, comme le dessin.)
+  chemin: (a, b) => (b > a && a % 10 ? PHRASES_CP.chemin(b, a) : `${a} + ${b - b % 10}, puis encore ${b % 10}.`),
   neuf: (a, b, outil) => (a % 10 < 2 && outil !== "droite-sauts" ? `${a}, c’est ${a - a % 10} + ${a % 10}.` : "+ 10, puis − 1."),
   casse: a => `${a}, c’est ${a - 10} + 10.`,
   rangees: (a, b) => `${dizaines(a - a % 10)}, et encore ${b / 10}.`,
@@ -3017,6 +3029,8 @@ function phraseCP(cle, texte, outil = null) {
   const a = Number(m[1]), b = Number(m[3]);
   if (m[2] === "−") return cle === "A3-1" ? P.rangeesMoins(a, b) : cle === "A11-2" ? (a % 10 ? `Je recule de ${b}.` : P.casse(a)) : P.moins(a, b, outil);
   const sorte = {"A1-2": "dix", "A1-7": "presque", "A1-8": "passer", "A1-9": "passer", "A10-1": "unites", "A10-2": "passer", "A4-1": "chemin", "A4-2": "chemin", "A5-1": "neuf", "A3-1": "rangees"}[cle] || "somme";
+  // (1 + 4 : les perles partent de 4.)
+  if (cle === "A1-1" && b > a && a > 0) return P.somme(b, a);
   return P[sorte](a, b, outil);
 }
 const API = { RAPPELS_METHODE, phraseCP, remplirModele: remplir, formeDe: forme, DONNEES };

@@ -234,9 +234,10 @@ Défi tables est la référence.
   `#ffc94d55`, flèche `#ffe3c2`), vers `https://suivi.mathsgo.re/?retour=1`.
   C'est le MÊME élément `#suivi-repere` (mêmes morceaux, même bouton, même
   garde) ; seuls la place et les couleurs changent. Pas de titre ni de plein
-  écran à ajouter : la pastille en tient lieu. Dans l'écran de jeu, la
-  pastille « ● Léa » se range dans `#topbar` sans faire passer la barre sur
-  une ligne de plus ni réduire le plateau. Gardé par les tests « Solèy » de
+  écran à ajouter : la pastille en tient lieu. Sur téléphone, « Suivi » ne
+  se voit pas et la classe s'affiche entière ou pas du tout (24/12/2026).
+  Dans l'écran de jeu, un simple point vert devant le sous-titre, le prénom
+  entier au toucher, sans changer la barre ni réduire le plateau. Gardé par les tests « Solèy » de
   `tests/en-tete-commun.test.mjs` (ses valeurs à lui, pas celles des cinq
   applis à cadre blanc) et par `tests/soley-suivi-ecrans.cjs`. Détails du
   branchement : SOLEY.md §7. Seul de son espèce (étape 3, 18/12/2026) :

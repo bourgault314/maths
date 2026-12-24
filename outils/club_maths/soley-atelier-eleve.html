@@ -131,7 +131,10 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
 
 /* Annuler, refaire, essayer ; puis les trois volets d'outils */
 #elbarre{display:flex; gap:6px; padding:2px 0 8px; background:var(--el-fond); z-index:20;}
-#elbarre .elbtn{flex:1 1 0; padding:0 4px; font-size:15px; min-height:46px;}
+#elbarre .elbtn{flex:1 1 0; display:flex; align-items:center; justify-content:center; white-space:nowrap; padding:0 4px; font-size:15px; min-height:46px;}
+/* Flèches dessinées (celle d'EquaSPLAT) : en caractères, l'iPhone les rend minces et anguleuses. */
+#elbarre svg, .elfl{width:20px; height:20px; margin-right:5px; vertical-align:-4px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;}
+#elrefaire svg{transform:scaleX(-1);}
 #elvolets{display:flex; gap:4px; padding:4px; margin:0 0 10px; background:#171136; border-radius:12px;}
 #elvolets button{flex:1 1 0; min-height:44px; border:0; border-radius:9px; background:none; color:var(--el-doux);
   font:800 15px/1 var(--el-police); cursor:pointer;}
@@ -142,12 +145,12 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
 #elfiche b{flex:1 1 auto;}
 #elfiche .elbtn{min-width:44px;}
 @media (max-width:430px), (orientation:landscape) and (max-height:480px){ #elfiche{flex-wrap:nowrap;} #elfiche svg{display:none;} }
-@media (max-width:350px){ #elfiche{gap:4px;} #elfiche .elbtn{padding:0 6px; font-size:13px;} #elpalette button{font-size:10.5px;} }
+@media (max-width:350px){ #elbarre svg{width:16px; height:16px; margin-right:3px;} #elbarre .elbtn{font-size:14px;} #elfiche{gap:4px;} #elfiche .elbtn{padding:0 6px; font-size:13px;} #elpalette button{font-size:10.5px;} }
 .elcopie{margin:0 0 8px; padding:8px 10px; border-radius:10px; background:#193f34; color:#b8f5da; font:700 14px/1.4 var(--el-police);}
 #elreglage .elaide b{color:var(--el-encre);}
 #elreglage .elchoix + .elaide{margin-top:10px;}
 #eletat{min-height:20px; margin:0 0 8px; text-align:center; font:600 13.5px/1.4 var(--el-police);}
-#eletat .bad{color:#ffb3a8;} #eletat .doux{color:var(--el-doux);}
+#eletat .bad{color:#ffb3a8;} #eletat .doux{color:var(--el-doux);} #eletat .aposer{color:#ffd9a1; font-size:15px; line-height:19px;}
 
 /* Grands boutons de la palette : 6 sur une ligne à 390 px */
 .elpal{display:grid; grid-template-columns:repeat(auto-fill,minmax(54px,1fr)); gap:6px;}
@@ -155,8 +158,8 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
   border-radius:12px; border:2px solid var(--el-bord); background:#2a2159; color:var(--el-encre);
   font:700 12px/1.1 var(--el-police); cursor:pointer;}
 .elpal button svg{width:40px; height:40px;}
-#elpalette{grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;}
-#elpalette button{touch-action:none; padding:4px 0;}
+#elpalette, #elajout{grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;}
+#elpalette button, #elajout button{padding:4px 0;} #elpalette button{touch-action:none;}
 .elpal button[aria-pressed="true"]{border-color:var(--el-or); background:#4a3c12; box-shadow:0 0 0 2px var(--el-or) inset;}
 .elpal button[disabled]{opacity:.4;}
 #elreglage{margin-top:8px;}
@@ -173,6 +176,11 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
 .elfr{display:inline-flex; flex-direction:column; align-items:center; line-height:1;}
 .elfr b{border-bottom:2px solid currentColor; padding:0 3px 2px;} .elfr i{font-style:normal; padding-top:2px;}
 
+#elsens{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; max-width:420px; margin-top:10px;}
+#elsens.six{grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px;}
+#elsens button{min-height:58px; padding:3px; border-radius:12px; border:2px solid var(--el-bord); background:#2a2159; cursor:pointer;}
+#elsens button:active{border-color:var(--el-or);} #elsens button[disabled]{opacity:.4;}
+#elsens svg{display:block; width:100%; max-width:56px; margin:auto; aspect-ratio:1;}
 #elboite{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:8px;
   background:#171136; border:2px dashed #4a3f85; border-radius:12px; padding:8px;}
 #elboite .elaide{grid-column:1/-1; margin:0;}
@@ -337,14 +345,14 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
   </div>
   <div class="elcoloutils">
     <div id="elbarre">
-      <button type="button" class="elbtn" id="elannuler" title="Annuler (Ctrl+Z)">↶ Annuler</button>
-      <button type="button" class="elbtn" id="elrefaire" title="Refaire (Ctrl+Y)">↷ Refaire</button>
+      <button type="button" class="elbtn" id="elannuler" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+      <button type="button" class="elbtn" id="elrefaire" title="Refaire (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Refaire</button>
       <button type="button" class="elbtn primaire" id="eljouer">Essayer ▶</button>
     </div>
     <div class="elbloc">
       <div id="elvolets" role="group" aria-label="Les outils">
         <button type="button" id="elvoletdecor" data-volet="decor" aria-pressed="true">Décor</button>
-        <button type="button" id="elvoletboite" data-volet="boite" aria-pressed="false">Boîte (0)</button>
+        <button type="button" id="elvoletboite" data-volet="boite" aria-pressed="false">Pièces (0)</button>
         <button type="button" id="elvoletplateau" data-volet="plateau" aria-pressed="false">Plateau</button>
       </div>
       <div id="elpandecor">
@@ -355,6 +363,7 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
       <div id="elpanboite" hidden>
         <p class="elaide" id="elboiteaide">Ajoute les pièces que le joueur pourra poser :</p>
         <div class="elpal" id="elajout"></div>
+        <div id="elsens"></div>
         <div id="elboite"></div>
         <p id="elprochain"></p>
       </div>

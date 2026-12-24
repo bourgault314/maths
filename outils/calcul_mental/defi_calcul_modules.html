@@ -8113,7 +8113,12 @@
         CORE.manipulationsDe(calcul).forEach(m => poser(m.outil, {type: "manip", manipulation: m}, true, m.nom ? m : null));
         if (CORE.aideDe(calcul)) { const outil = outilRendu(calcul); poser(outil, {type: "image", outil}, false, CORE.imageDe(calcul)); }
         CORE.autresFaconsDe(calcul).forEach(facon => { const outil = CORE.outilDe(facon); poser(outil, {type: "facon", facon, outil}, false, facon); });
-        return aides;
+        // (Trois aides au plus sur un calcul, choix de Gwenaël du 24/12/2026 :
+        // le carré déjà colorié ne double pas « Colorier », ni la barre des
+        // demis. Il reste pour les calculs qui n'ont que lui.)
+        const doublon = cle === "F1-2" ? aides.some(a => a.outil === "barre-droite" || a.outil === "bandes-droite")
+          : (cle === "D1-1" || cle === "D1-2") && aides.some(a => a.manip && a.outil === "carre");
+        return doublon ? aides.filter(a => a.manip || a.outil !== "carre") : aides;
       }
       // Les onglets d'un type. Un seul dessin par calcul : un seul onglet,
       // même si l'outil change d'un calcul à l'autre (son nom suit le dessin) ;
