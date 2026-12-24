@@ -4566,7 +4566,7 @@
   const VALEURS_JETONS = Object.freeze({3: "1000", 2: "100", 1: "10", 0: "1", "-1": "0,1", "-2": "0,01", "-3": "0,001"});
   // Les mêmes colonnes en monnaie (idée de Gwenaël, 23/12/2026) : 1 €, puis
   // 10 c (un dixième d'euro) et 1 c (un centième). Pas de millièmes.
-  const VALEURS_PIECES = Object.freeze({1: "10\u00a0€", 0: "1\u00a0€", "-1": "10\u00a0c", "-2": "1\u00a0c"});
+  const VALEURS_PIECES = Object.freeze({1: "10\u00a0€", 0: "1\u00a0€", "-1": "10c", "-2": "1c"});
   const CLASSES_PIECES = Object.freeze({1: "billet", 0: "euro", "-1": "or", "-2": "cuivre"});
   // La règle du tableau à jetons, sans page (testée par node --test).
   // L'état : {comptes {rang: nombre de jetons}, phase (« reserve »,
@@ -11578,12 +11578,13 @@
   }
 
   // Les pièces de monnaie (Gwenaël, 23/12/2026), dessinées comme dans Défi
-  // conversion : or et argent, or, cuivre. Voir `acPieces` dans le cœur.
+  // conversion : or et argent, or, cuivre ; le « c » collé au nombre. Voir `acPieces` dans le cœur.
   const PIECES = Object.freeze({
     100: Object.freeze({r: 14.5, nom: "1\u00a0€", fond: "#f2cf63", bord: "#7a6a3a", coeur: "#dfe4e8"}),
-    50: Object.freeze({r: 15.5, nom: "50\u00a0c", fond: "#f2cf63", bord: "#a57d12"}),
-    10: Object.freeze({r: 14, nom: "10\u00a0c", fond: "#f2cf63", bord: "#a57d12"}),
-    1: Object.freeze({r: 13, nom: "1\u00a0c", fond: "#e5a878", bord: "#8a4a1f"})
+    50: Object.freeze({r: 15.5, nom: "50c", fond: "#f2cf63", bord: "#a57d12"}),
+    10: Object.freeze({r: 14, nom: "10c", fond: "#f2cf63", bord: "#a57d12"}),
+    5: Object.freeze({r: 14, nom: "5c", fond: "#e5a878", bord: "#8a4a1f"}),
+    1: Object.freeze({r: 13, nom: "1c", fond: "#e5a878", bord: "#8a4a1f"})
   });
   function piecesDessinees({groupes, cadres = false, titre = "", dit = ""}) {
     const PAS = 32;
@@ -11610,9 +11611,11 @@
         let yy = y + (g.titre ? 24 : 6);
         if (g.titre) corps += ecrit(x0 + large / 2, y + 14, g.titre);
         const debut = yy;
-        g.pieces.forEach(p => {
-          for (let k = 0; k < p.n; k += 1) corps += piece(x0 + 7 + PAS / 2 + (k % 5) * PAS, yy + 20 + Math.floor(k / 5) * HAUT, p);
-          yy += Math.ceil(p.n / 5) * HAUT;
+        // (50 c sur la ligne des 10 c, 5 c sur celle des 1 c.)
+        [[100], [50, 10], [5, 1]].forEach(sorte => {
+          const rang = g.pieces.filter(p => sorte.includes(p.v)).flatMap(p => Array.from({length: p.n}, () => p));
+          rang.forEach((p, k) => { corps += piece(x0 + 7 + PAS / 2 + (k % 5) * PAS, yy + 20 + Math.floor(k / 5) * HAUT, p); });
+          yy += Math.ceil(rang.length / 5) * HAUT;
         });
         bas = Math.max(bas, yy + 8);
         corps += `<!--cadre ${x0} ${debut}-->`;

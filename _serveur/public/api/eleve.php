@@ -224,6 +224,10 @@ try {
     // lot « cours-ouvertures », 10/11/2026), pas ici.
     if (in_array('cours', $acces['applis'], true)) {
         $reponse['cours'] = cours_de_l_eleve($acces['reglages']['cours'] ?? []);
+        // « Mon prochain contrôle » (24/12/2026) : la date et SES chapitres à
+        // revoir ; rien quand il n'y en a pas (lib/applis.php).
+        $controle = controle_de_l_eleve($eleve, $reponse['cours'], jour_local());
+        if ($controle !== null) $reponse['controle'] = $controle;
     }
     // Le billet n'est tiré que si on le demande : l'appli relit l'identité à
     // chaque ouverture sans en avoir besoin, et un billet que personne

@@ -242,7 +242,7 @@ async function demarrer() {
     await page.click("#hometotsub");
     assert.equal(await page.locator("#homecoin .liste .niveau").count(), 0);
     assert.equal(await page.locator("#homecoin .vide").first().isVisible(), true, "serveur muet : la page s'ouvre quand même");
-    assert.equal(await page.locator("#homecoin .onglets").isVisible(), false, "sans code, pas de « Mes niveaux »");
+    assert.equal(await page.locator("#eaux .onglets").isVisible(), false, "sans code, pas de « Mes niveaux »");
     assert.equal(await page.locator("#homecreer").isVisible(), true);
     await page.click("#remonter");
     assert.equal(await page.locator("#plonger").isVisible(), true);
