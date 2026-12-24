@@ -654,7 +654,7 @@ try {
     <h1 id="titre">Mon espace</h1>
     <div class="identite">
       <span class="classe" id="classe" hidden></span>
-      <button type="button" class="secondaire" id="changer"><span>Se déconnecter</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg></button>
+      <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
     </div>
     </div>
     <!-- La séance en direct et l'évaluation : la première visible cache

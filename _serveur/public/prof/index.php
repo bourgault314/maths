@@ -1879,6 +1879,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .lc-ou.ceinture img { display: none; }
     .lc-rien { white-space: normal; font-size: .82rem; }
   }
+  /* La petite porte devant « Se déconnecter », comme dans l'espace des élèves
+     (24/12/2026, choix de Gwenaël). Au téléphone, l'en-tête n'a la place que
+     du mot. */
+  @media (min-width: 600px) {
+    #deconnexion::before { content: ""; display: inline-block; width: 18px; height: 18px; background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10'/%3E%3C/svg%3E") center / contain no-repeat;
+              mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10'/%3E%3C/svg%3E") center / contain no-repeat; }
+  }
   /* Lot S4c : jusqu'à 380 px de large (iPhone SE, petits Android), « Mon
      compte » devient un bouton carré à icône (le mot reste pour les lecteurs
      d'écran) : avec « Se déconnecter » en entier, l'en-tête tient sur une
