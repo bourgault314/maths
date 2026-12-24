@@ -1107,15 +1107,20 @@ Décisions prises pour ce lot (à valider par Gwenael) :
   couperait le geste sur téléphone.
 - Annuler / refaire (80 pas, Ctrl+Z, Ctrl+Y) : l'état d'avant revient AVEC sa victoire. L'historique
   vit le temps de la page et s'arrête à « Modifier » un autre niveau.
-- Outils en trois volets (Décor, Boîte, Plateau) ; debout, le plateau et la barre restent collés en
+- Outils en trois volets (Décor, Pièces, Plateau) ; debout, le plateau et la barre restent collés en
   haut quand il reste 150 px dessous (`coller`). Batterie : E20 à E26, à la souris ET au doigt.
 - **L'atelier élève sait refaire les niveaux du jeu (23/12/2026 soir)** : 10 × 9, 14 pièces,
-  3 soleils, 4 pièces scellées (🔒 dans la boîte), toute fraction jusqu'aux 24es (« Autre… »), écritures
+  3 soleils, 4 pièces scellées (🔒 dans « Pièces »), toute fraction jusqu'aux 24es (« Autre… »), écritures
   2/4, 0,5, 50 %, prisme ÷3 qui renvoie un rayon en arrière, « Décaler tout ». E27 reconstruit les niveaux du jeu
   bouton par bouton : tout ajout au jeu qui manque à l'atelier la fait échouer. Seul « Le grand
   marché » n'y est pas (50 % d'un soleil qui vaut 2 : il lui faut sa phrase) ; un % n'est offert
   que si tous les soleils valent 1. Ouverture : 2/4 après les pitons, « Autre… » après la forêt,
   virgule, % et pièces scellées après le marché.
+- **Tous les sens d'une pièce d'un coup (24/12/2026, Gwenael)** : volet « Pièces » (ex « Boîte ») ; on
+  choisit la pièce, puis un toucher sur un sens l'ajoute (8 miroirs, 8 prismes ÷3, 12 des autres, `SENS`).
+  Plus de boutons ↻ ⇄ sous chaque pièce. Les pièces continuent de s'ouvrir monde par monde, SANS phrase
+  d'explication ajoutée (tout ouvrir d'emblée : proposé, écarté par lui). L'aide « Pose une maison » se lit
+  sous le plateau ; Annuler / Refaire portent la flèche dessinée d'EquaSPLAT. Batterie : E30, E31.
 - Lien : clés facultatives `x` (scellées) et `u` (écritures, jamais du texte libre : l'écriture se
   calcule). 2/4 voyage comme fraction. Le serveur doit suivre (`lib/soley_niveaux.php`) et annoncer
   `format: 2` ; tant qu'il ne le dit pas, l'atelier retient les niveaux hors `ancienFormat()` et
@@ -1276,8 +1281,8 @@ magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
 - **L'accueil de l'élève** : exception écrite au modèle commun (AGENTS.md, « Applis
   suivies — modèle commun ») : la ligne `#suivi-repere` en seconde ligne de `#hometot`,
   la flèche ronde à gauche (`?retour=1` sous un code actif). Pas de pied du tout, aucun
-  lien vers le site. Dans l'écran de jeu, la pastille « ● Léa » dans `#topbar` (en
-  téléphone couché, la barre garde ses deux lignes).
+  lien vers le site. Dans l'écran de jeu, un point vert devant le sous-titre (24/12/2026,
+  voir le journal) ; la barre et le plateau gardent la taille du visiteur.
 - **Les deux ateliers** ne chargent jamais le suivi ; leur rideau bloque aussi en
   écriture les clés `mathsgo-soley-*` et les clés communes d'identité
   (`mathsgo-suivi-code`, `-identite`, `-dernier-geste`) — `getItem` passe.
@@ -2845,4 +2850,14 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   « découverte », réservé à `dec`). Désormais tout niveau à cours (`dec`, `cours`, `intro`, `coursFruits`,
   `coursSiAbsent`) montre un livre dès le départ (`coursIco`) : vide = à découvrir, plein = à relire (il se touche).
   Livre vide : le toucher ouvre le niveau. Badge découverte et logo rond retirés ; légende complétée.
+- **24/12 : le plateau tremblait à l'ouverture des niveaux.** Vidéo de Gwenael (iPhone) : la secousse de refus
+  (`refuser`, classe `shake` sur `#boardbox`) n'était jamais retirée ; une animation CSS se REJOUE quand son élément
+  repasse de `display:none` à visible, donc à chaque niveau ouvert après une pose refusée. La classe part maintenant à
+  `animationend` et dans `openLevel`. RÈGLE : une classe qui lance une animation d'un coup se retire quand elle finit.
+- **24/12 : le prénom de l'élève, jamais coupé** (Gwenael : « c'est coupé et tout… comme ça, il sert à rien »). Écran de
+  jeu : `.suivi-pastille` est un bouton transparent posé sur le titre (`.suivi-titre` enveloppe `#pname`), avec un point
+  vert ; au toucher, `.suivi-bulle` dit prénom, classe et état. Panne : phrase courte orange à la place du sous-titre
+  (`ALERTES`, suivi.js) ; ce qui ne tient pas disparaît en entier. Carte, sur téléphone : « ● Léa · 405 · Se déconnecter »,
+  sans « Suivi », la classe entière ou absente (`ajusterClasse`). La coche des compteurs est DESSINÉE (`cocheIco`) : le
+  caractère ✔ sort en emoji gris foncé sur iPhone. RÈGLE : pas de ✔ (U+2714) dans un texte affiché.
 - (à compléter à chaque session)

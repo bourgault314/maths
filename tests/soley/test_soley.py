@@ -878,6 +878,19 @@ def principal():
         neuf15(); poser15(A15); tirer15(A15, ROC15)
         section("T15 lâchée sur une roche : refusée, et REMISE d'où elle vient",
                 posees15() == [kA15], f"{posees15()}")
+        # la secousse du refus ne se rejoue pas à l'ouverture des niveaux suivants
+        # (Gwenael, 24/12/2026 : « quand on lance, le plateau bouge »)
+        secousse15 = pg15.evaluate("""async () => {
+          const bb = document.getElementById('boardbox'), S = window.SOLEY;
+          const rouvrir = async () => {
+            openWorld('lagon'); await new Promise(r => setTimeout(r, 50));
+            S.openLevel(1); return bb.getAnimations().length; };
+          refuser(); const refus = bb.getAnimations().length;
+          const coupee = await rouvrir();                    // quitté en pleine secousse
+          refuser(); await new Promise(r => setTimeout(r, 500));
+          return { refus, coupee, finie: await rouvrir() }; }""")
+        section("T15 le plateau tremble au refus, puis plus jamais à l'ouverture d'un niveau",
+                secousse15 == {"refus": 1, "coupee": 0, "finie": 0}, str(secousse15))
         neuf15(); poser15(A15); tirer15(A15, {"x": 8, "y": 8})
         section("T15 lâchée hors du plateau : elle rentre chez elle, rien n'est perdu",
                 posees15() == [kA15], f"{posees15()}")
