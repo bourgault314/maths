@@ -1376,6 +1376,14 @@
     return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : SEUILS.seance.paliers;
   }
 
+  // Lot « ceinture de départ » (24/12/2026, choix de Gwenaël) : l'étage d'où
+  // « Commencer » et « Continuer » partent, réglé par le professeur (la
+  // classe, ou un élève) ; tout le reste vaut 1, le CP — comme avant le lot.
+  // Il ne ferme rien et ne donne rien : seul l'ordre change (ordreDesEtages).
+  function departDeSeance(valeur) {
+    return Number.isInteger(valeur) && valeur >= 1 && valeur <= SEUILS.seance.etagesMax ? valeur : 1;
+  }
+
   // Lot K1b : ce que règle le professeur, « jusqu'où va l'appli ». Le réglage
   // s'appelle `etage` (1 le CP … 6 vers la 6e : tout). L'ancien, `palier` (1
   // les bases, 2 CM1, 3 CM2, 4 tout — lot 1 « la séance »), arrive encore
@@ -2868,10 +2876,15 @@
   // Lot P1 — l'ordre dans lequel « Continuer » parcourt les étages : du bas
   // vers le haut, pour tous (choix de Gwenaël du 27/11 : pas de classe de
   // l'élève ; « D'où part « Continuer » », un réglage du professeur : lot K2).
-  function ordreDesEtages(reglage) {
+  // Lot « ceinture de départ » (24/12/2026) : ce réglage — du départ vers le
+  // haut, puis les étages d'avant, du bas vers le départ. Un départ au-delà
+  // du dernier étage montré vaut ce dernier étage.
+  function ordreDesEtages(reglage, depart = 1) {
     const haut = Math.min(SEUILS.ceintures.nombre, reglage);
+    const premier = Math.min(departDeSeance(depart), haut);
     const liste = [];
-    for (let etage = 1; etage <= haut; etage += 1) liste.push(etage);
+    for (let etage = premier; etage <= haut; etage += 1) liste.push(etage);
+    for (let etage = 1; etage < premier; etage += 1) liste.push(etage);
     return liste;
   }
 
@@ -3100,7 +3113,7 @@
   // ceinture gagnée (0 : aucune) ; `gagnees` : combien ; `prochaine` : la
   // ceinture que l'élève remplit — la première pas gagnée dans l'ordre de
   // « Continuer » (ordreDesEtages : du bas vers le haut).
-  function etatCeintures(parcours, carte, palierMax = SEUILS.seance.paliers) {
+  function etatCeintures(parcours, carte, palierMax = SEUILS.seance.paliers, depart = 1) {
     const p = normaliserParcours(parcours);
     const plan = planDeCarte(carte);
     const dates = p.ceintures.slice();
@@ -3108,7 +3121,7 @@
     let porte = 0;
     dates.forEach((date, index) => { if (date && index < jusqua) porte = index + 1; });
     const gagnees = dates.filter((date, index) => date && index < jusqua).length;
-    const suivante = ordreDesEtages(jusqua).find(etage => !dates[etage - 1] && etoilesDeLEtage(plan, etage).length) || 0;
+    const suivante = ordreDesEtages(jusqua, depart).find(etage => !dates[etage - 1] && etoilesDeLEtage(plan, etage).length) || 0;
     const liste = suivante ? etoilesDeLEtage(plan, suivante) : [];
     if (!liste.length) {
       return {porte, gagnees, dates, prochaine: null, etoiles: 0, quarts: 0, barrettes: 0, solides: 0, unJour: 0, total: 0,
@@ -3133,7 +3146,7 @@
   // ouvert et tout est rendu).
   // Lot P1 : `courant` : l'étage où l'élève travaille (le premier, du bas,
   // qui a encore une étoile à gagner).
-  function carteEleve(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, prof = false, ouvertes = null} = {}) {
+  function carteEleve(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, depart = 1, prof = false, ouvertes = null} = {}) {
     const forcees = clesOuvertes(ouvertes);
     const p = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
@@ -3155,7 +3168,7 @@
     // (Retours d'élèves du 03/12/2026 : quand tout est gagné, le DERNIER
     // étage — avant, le premier : Mon espace montrait la ceinture
     // blanche-jaune à un élève qui avait fini la 6e.)
-    const ordre = ordreDesEtages(reglage).map(n => etages.find(e => e.etage === n)).filter(Boolean);
+    const ordre = ordreDesEtages(reglage, depart).map(n => etages.find(e => e.etage === n)).filter(Boolean);
     const courant = ordre.find(e => e.etoiles < e.total) || ordre[ordre.length - 1] || null;
     return {etages, courant: courant ? courant.etage : 0,
       etoiles: etages.reduce((s, e) => s + e.etoiles, 0), total: etages.reduce((s, e) => s + e.total, 0),
@@ -3486,7 +3499,7 @@
   // Rendu en plus pour une étoile : `etage`, `ligne` (son nom) et
   // `resteLigne` (les étoiles encore à gagner dans cette ligne, elle
   // comprise) — « Aujourd'hui : 8 calculs du jour, puis la ligne Fractions ».
-  function continuerSur(parcours, plan, aujourdhui, reglage, sansPaquet = false, sauf = null) {
+  function continuerSur(parcours, plan, aujourdhui, reglage, sansPaquet = false, sauf = null, depart = 1) {
     const exclues = new Set(Array.isArray(sauf) ? sauf : []);
     if (!sansPaquet) {
       const reste = resteDuPaquet(parcours, plan, aujourdhui, reglage);
@@ -3513,7 +3526,7 @@
     const actionDe = etat => (etat.enCours || etat.rate || !etat.actions.tente ? "apprends" : "tente");
     const tient = etat => sansPaquet || tientDansLeTemps(parcours, actionDe(etat), aujourdhui);
     const restes = new Map();
-    for (const etage of ordreDesEtages(reglage)) {
+    for (const etage of ordreDesEtages(reglage, depart)) {
       for (const ligneCarte of plan.etages[etage - 1].lignes) {
         for (const etoile of ligneCarte.etoiles) {
           visibles += 1;
@@ -3548,7 +3561,7 @@
         // rien en dessous : la première étoile qui se joue dans l'étage d'en
         // dessous le plus proche. Un élève très fragile redescend ainsi
         // jusqu'à ce qu'il sait faire, au lieu de buter sur une leçon.)
-        const facile = etoilePlusFacile(parcours, plan, etoile, aujourdhui, reglage) || premiereEnDessous(parcours, plan, etoile, aujourdhui, reglage);
+        const facile = etoilePlusFacile(parcours, plan, etoile, aujourdhui, reglage) || premiereEnDessous(parcours, plan, etoile, aujourdhui, reglage, depart);
         if (!facile || exclues.has(`${facile.module}-${facile.niveau}`)) break;
         const autre = plan.etoiles.get(`${facile.module}-${facile.niveau}`);
         const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
@@ -3584,9 +3597,9 @@
     return {type: "rien", toutGagne: visibles > 0 && aGagner === 0, tempsFini: jouables > 0, prochainRetour: prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null};
   }
 
-  function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, sansPaquet = false, sauf = null} = {}) {
+  function continuer(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, depart = 1, sansPaquet = false, sauf = null} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
-    return continuerSur(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), sansPaquet, sauf);
+    return continuerSur(p, planDeCarte(carte), aujourdhui, palierDeSeance(palier), sansPaquet, sauf, depart);
   }
 
   // Reste-t-il quelque chose à faire dans la séance ouverte ? Du temps pour
@@ -3595,9 +3608,9 @@
   // à gagner, ou un test de ceinture proposé.
   // (Correctif K1 : ce que « Continuer » propose est ce qui tient encore —
   // la même sélection, continuerSur.)
-  function resteAFaire(parcours, plan, aujourdhui, reglage) {
+  function resteAFaire(parcours, plan, aujourdhui, reglage, depart = 1) {
     if (resteDuPaquet(parcours, plan, aujourdhui, reglage)) return true;
-    if (continuerSur(parcours, plan, aujourdhui, reglage).type !== "rien") return true;
+    if (continuerSur(parcours, plan, aujourdhui, reglage, false, null, depart).type !== "rien") return true;
     if (!tientDansLeTemps(parcours, "tente", aujourdhui)) return false;
     return Boolean(compterDues(parcours, plan, aujourdhui, reglage).points) && !tempsPasse(parcours, aujourdhui);
   }
@@ -3615,7 +3628,7 @@
   //   aFermer       une séance ouverte qui n'a plus rien à jouer (le temps
   //                 est passé pendant une étape quittée au milieu) : la page
   //                 appelle fermerSeance.
-  function etatSeance(parcours, carte, {aujourdhui = jourLocal(), minutes = SEUILS.seance.defaut, palier = SEUILS.seance.paliers, sauf = null} = {}) {
+  function etatSeance(parcours, carte, {aujourdhui = jourLocal(), minutes = SEUILS.seance.defaut, palier = SEUILS.seance.paliers, depart = 1, sauf = null} = {}) {
     const p = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -3637,12 +3650,12 @@
       // après le paquet ; `reviennent` : les étoiles qui reviennent.)
       encore: Math.max(0, compte.points - paquet),
       reviennent: compte.dues,
-      continuer: continuerSur(p, plan, aujourdhui, reglage, false, sauf),
-      but: continuerSur(p, plan, aujourdhui, reglage, true, sauf),
+      continuer: continuerSur(p, plan, aujourdhui, reglage, false, sauf, depart),
+      but: continuerSur(p, plan, aujourdhui, reglage, true, sauf, depart),
       tempsPasse: ouverte && !tientDansLeTemps(p, "tente", aujourdhui),
       // Le temps prévu est passé : plus de paquet proposé en plus.
       tempsEcoule: tempsPasse(p, aujourdhui),
-      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage)
+      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage, depart)
     };
   }
 
@@ -3653,14 +3666,14 @@
   // s'ouvre (la page appelle « Commencer » d'abord ; ceci est un filet).
   // `deCarte` : une étape de la carte (« Je tente », J'apprends, un test de
   // ceinture), qui compte pour « la première est toujours permise ».
-  function avancerSeance(copie, plan, aujourdhui, reglage, deCarte) {
+  function avancerSeance(copie, plan, aujourdhui, reglage, deCarte, depart = 1) {
     if (copie.seance.p[PLAN.ouverte] !== 1) ouvrir(copie, plan, aujourdhui, SEUILS.seance.defaut, reglage, null);
     const s = copie.seance;
     s.jour = aujourdhui;
     s.etape = Math.min(SEUILS.seance.etapes, s.etape + 1);
     if (deCarte) s.p[PLAN.commences] = Math.min(PLAN_MAX[PLAN.commences], s.p[PLAN.commences] + 1);
     marquerSeance(copie);
-    if (resteAFaire(copie, plan, aujourdhui, reglage)) return false;
+    if (resteAFaire(copie, plan, aujourdhui, reglage, depart)) return false;
     fermer(copie, aujourdhui);
     return true;
   }
@@ -3704,10 +3717,10 @@
   // Une séance ouverte qui n'a plus rien à jouer (`aFermer`), ou que l'élève
   // arrête lui-même (`force` : « Séance terminée » demandé par la page) : elle se
   // ferme et compte. Rien d'autre ne change.
-  function fermerSeance(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, force = false} = {}) {
+  function fermerSeance(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, depart = 1, force = false} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     if (!seanceOuverte(copie, aujourdhui)) return {parcours: copie, fermee: false};
-    if (!force && resteAFaire(copie, planDeCarte(carte), aujourdhui, palierDeSeance(palier))) return {parcours: copie, fermee: false};
+    if (!force && resteAFaire(copie, planDeCarte(carte), aujourdhui, palierDeSeance(palier), depart)) return {parcours: copie, fermee: false};
     fermer(copie, aujourdhui);
     return {parcours: copie, fermee: true};
   }
@@ -3766,7 +3779,7 @@
   // calcul à poser) : l'étape est faite. Ce qui n'a pas été joué reste dû —
   // rien ne se perd, rien n'est sanctionné. Rend `encore` : les étoiles
   // encore dues.
-  function terminerCalculsDuJour(parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers} = {}) {
+  function terminerCalculsDuJour(parcours, {aujourdhui = jourLocal(), carte = null, palier = SEUILS.seance.paliers, depart = 1} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -3775,7 +3788,7 @@
     if (copie.seance.p[PLAN.ouverte] !== 1) return {parcours: copie, finie: false, encore: compterDues(copie, plan, aujourdhui, reglage).points, ceintures};
     copie.seance.p[PLAN.paquet] = 0;
     copie.seance.p[PLAN.obligatoire] = 0;
-    const finie = avancerSeance(copie, plan, aujourdhui, reglage, false);
+    const finie = avancerSeance(copie, plan, aujourdhui, reglage, false, depart);
     return {parcours: copie, finie, encore: compterDues(copie, plan, aujourdhui, reglage).points, ceintures};
   }
 
@@ -4123,7 +4136,7 @@
     return {justes: reponses.filter(r => r.juste).length, total: reponses.length, reussi: faits, vu: faits, arrete, bloque: arrete, reprise};
   }
 
-  function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
+  function appliquerSerie(parcours, serie, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, depart: ceintureDeDepart = 1, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -4202,7 +4215,7 @@
       }
     }
     const ceintures = gagnerCeintures(copie, carte, aujourdhui, reglage);
-    const finie = seance ? avancerSeance(copie, plan, aujourdhui, reglage, true) : false;
+    const finie = seance ? avancerSeance(copie, plan, aujourdhui, reglage, true, ceintureDeDepart) : false;
     return {parcours: copie, verdict, evenements, finie, ceintures};
   }
 
@@ -4277,7 +4290,7 @@
   // Lot P1 : la vitesse ne refuse plus rien — `lents` compte seulement les
   // réponses justes mais lentes d'un niveau « par cœur » (une information).
   // Ratée : `plusFacile`, l'étoile à proposer juste en dessous (ou null).
-  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, source = 0, ouvertes = null} = {}) {
+  function appliquerTentative(parcours, tentative, {aujourdhui = jourLocal(), carte = null, seance = false, palier = SEUILS.seance.paliers, depart = 1, source = 0, ouvertes = null} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     const plan = planDeCarte(carte);
     const reglage = palierDeSeance(palier);
@@ -4342,7 +4355,7 @@
       evenements.push({type: "tenteRate", module: id, niveau: n, ferme: false});
     }
     const ceintures = gagnerCeintures(copie, carte, aujourdhui, reglage);
-    const finie = seance ? avancerSeance(copie, plan, aujourdhui, reglage, true) : false;
+    const finie = seance ? avancerSeance(copie, plan, aujourdhui, reglage, true, depart) : false;
     return {parcours: copie, reussi, justes, faux, lents, total: reponses.length, evenements, finie, ceintures,
       plusFacile: reussi ? null : etoilePlusFacile(copie, plan, etoile, aujourdhui, reglage)};
   }
@@ -4399,12 +4412,19 @@
   // (ligne après ligne) : le repli de « Continuer » quand rien de plus facile
   // n'existe dans la famille de l'étoile ratée ET que l'élève tient moins de
   // la moitié des étoiles de l'étage juste en dessous.
-  function premiereEnDessous(parcours, plan, etoile, aujourdhui, reglage) {
+  // Lot « ceinture de départ » : un élève que son professeur fait partir du
+  // CM1 n'a rien gagné au CE2 — ce compte ne dit plus rien de lui. Ce repli
+  // reste donc au-dessus du départ, sauf quand la leçon elle-même a été
+  // arrêtée deux fois (« pas prêt ») : là, il descend comme avant. (L'étoile
+  // plus facile de la même famille, elle, se propose toujours.)
+  function premiereEnDessous(parcours, plan, etoile, aujourdhui, reglage, depart = 1) {
     const dessous = etoilesDeLEtage(plan, etoile.etage - 1);
     const tenues = dessous.filter(e => tenue(ligneDe(parcours, e.module), e.index)).length;
     const pasPret = arretsDe(ligneDe(parcours, etoile.module), etoile.index) >= SEUILS.continuer.arrets;
+    const premier = Math.min(departDeSeance(depart), reglage);
+    if (!pasPret && etoile.etage === premier) return null;
     if (!dessous.length || (!pasPret && tenues * SEUILS.continuer.partDessous >= dessous.length)) return null;
-    for (let etage = Math.min(etoile.etage - 1, reglage); etage >= 1; etage -= 1) {
+    for (let etage = Math.min(etoile.etage - 1, reglage); etage >= (!pasPret && etoile.etage > premier ? premier : 1); etage -= 1) {
       for (const l of plan.etages[etage - 1].lignes) {
         for (const autre of l.etoiles) {
           const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
@@ -5518,10 +5538,17 @@
     return {minutes: SEUILS.seance.defaut, palier: SEUILS.seance.paliers};
   }
 
+  // Lot « ceinture de départ » : `depart` n'est là que s'il n'est pas le CP
+  // (le défaut ne s'écrit pas, ici comme au serveur).
+  function reglagesLus(lu) {
+    const depart = departDeSeance(lu.depart);
+    return Object.assign({minutes: minutesDeSeance(lu.minutes), palier: etageRegle(lu)}, depart > 1 ? {depart} : {});
+  }
+
   function reglagesDeSeance(reglages) {
     const r = reglages && typeof reglages === "object" && !Array.isArray(reglages) ? reglages["defi-calcul"] : null;
     const lu = r && typeof r === "object" && !Array.isArray(r) ? r : {};
-    return {minutes: minutesDeSeance(lu.minutes), palier: etageRegle(lu)};
+    return reglagesLus(lu);
   }
 
   function chargerReglagesOnglet(stockage, code) {
@@ -5531,7 +5558,7 @@
       if (!brut) return reglagesParDefaut();
       const lu = JSON.parse(brut);
       if (!lu || typeof lu !== "object" || lu.code !== propre) return reglagesParDefaut();
-      return {minutes: minutesDeSeance(lu.minutes), palier: etageRegle(lu)};
+      return reglagesLus(lu);
     } catch (_) {
       return reglagesParDefaut();
     }
@@ -5545,8 +5572,8 @@
       if (!stockage || !codeValide(propre) || !reglages || typeof reglages !== "object" || Array.isArray(reglages)) return false;
       const lus = reglagesDeSeance(reglages);
       const defaut = reglagesParDefaut();
-      if (lus.minutes === defaut.minutes && lus.palier === defaut.palier) stockage.removeItem(CLE_REGLAGES);
-      else stockage.setItem(CLE_REGLAGES, JSON.stringify({code: propre, minutes: lus.minutes, etage: lus.palier}));
+      if (lus.minutes === defaut.minutes && lus.palier === defaut.palier && !lus.depart) stockage.removeItem(CLE_REGLAGES);
+      else stockage.setItem(CLE_REGLAGES, JSON.stringify(Object.assign({code: propre, minutes: lus.minutes, etage: lus.palier}, lus.depart ? {depart: lus.depart} : {})));
       return true;
     } catch (_) {
       return false;
@@ -6819,7 +6846,7 @@
     return boite > (duPremierCoup ? SEUILS.revision.duPremierCoup : SEUILS.revision.entree);
   }
 
-  function resumeProf(brut, carte, aujourdhui = jourLocal()) {
+  function resumeProf(brut, carte, aujourdhui = jourLocal(), {depart = 1} = {}) {
     const parcours = normaliserParcours(brut, {aujourdhui});
     const lisible = Boolean(brut && typeof brut === "object") && !tropRecente(brut);
     const compte = compter(parcours, carte);
@@ -6934,7 +6961,8 @@
       // remplissage de la suivante (tous les étages : la page du professeur
       // ne lit pas le réglage de l'élève ici).
       ceintures: (() => {
-        const etat = etatCeintures(parcours, carte);
+        // (Lot « ceinture de départ » : la suivante est celle d'où il part.)
+        const etat = etatCeintures(parcours, carte, SEUILS.seance.paliers, depart);
         return {porte: etat.porte, dates: etat.dates, barrettes: etat.barrettes, prochaine: etat.prochaine, solides: etat.solides, total: etat.total,
           etoiles: etat.etoiles, quarts: etat.quarts};
       })(),
@@ -7322,6 +7350,7 @@
     moitieDeSeancePassee,
     secondesDuPaquet,
     palierDeSeance,
+    departDeSeance,
     reglagesParDefaut,
     reglagesDeSeance,
     chargerReglagesOnglet,
