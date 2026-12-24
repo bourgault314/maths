@@ -130,13 +130,14 @@ function monter(options = {}) {
 // ---------------------------------------------------------------------------
 // 1. Le pavé, joué au doigt.
 // ---------------------------------------------------------------------------
-test("le pavé porte les dix chiffres, Effacer sur 2/5 et Valider sur 3/5", () => {
+test("le pavé porte les dix chiffres, ⌫ sur 2/5 et Valider sur 3/5", () => {
   const b = monter();
   assert.deepEqual(b.touches.slice(0, 10).map((t) => t.textContent), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
   assert.equal(b.touches.length, 12);
   assert.equal(b.touches[10].className, "mg-pave__effacer");
   assert.equal(b.touches[11].className, "mg-pave__valider");
-  assert.match(b.touches[10].textContent, /Effacer$/);
+  assert.equal(b.touches[10].textContent, "⌫", "sans le mot « Effacer », qui vide tout ailleurs sur le site");
+  assert.equal(b.touches[10].getAttribute("aria-label"), "Effacer le dernier chiffre");
   assert.match(b.touches[11].textContent, /Valider$/);
   const css = b.doc.head.enfants[0].textContent;
   assert.match(css, /\.mg-pave button\.mg-pave__effacer\{grid-column:span 2;/);
@@ -180,7 +181,7 @@ test("la première case VIDE est active à l'ouverture d'une carte", () => {
   assert.deepEqual(cases.map((c) => c.boite.classList.contains(PAVE.CLASSE_ACTIVE)), [false, true, false]);
 });
 
-test("« Effacer » retire le dernier chiffre, et la longueur reste celle du champ", () => {
+test("« ⌫ » retire le dernier chiffre, et la longueur reste celle du champ", () => {
   const b = monter();
   b.pave.activerPremierVide();
   b.touche("1");
@@ -188,11 +189,11 @@ test("« Effacer » retire le dernier chiffre, et la longueur reste celle du cha
   b.touche("3");
   b.touche("4"); // maxlength 3 : la touche de trop ne fait rien
   assert.equal(b.cases[0].champ.value, "123");
-  b.touche("Effacer");
+  b.touche("⌫");
   assert.equal(b.cases[0].champ.value, "12");
-  b.touche("Effacer");
-  b.touche("Effacer");
-  b.touche("Effacer");
+  b.touche("⌫");
+  b.touche("⌫");
+  b.touche("⌫");
   assert.equal(b.cases[0].champ.value, "", "effacer une case déjà vide ne casse rien");
 });
 
@@ -216,12 +217,12 @@ test("case rouge + chiffre : le premier chiffre remplace le nombre faux, les sui
   assert.equal(b.cases[0].champ.value, "45", "la suite s'ajoute, comme dans une case normale");
 });
 
-test("case rouge + Effacer : Effacer garde son comportement (un chiffre à la fois)", () => {
+test("case rouge + ⌫ : ⌫ garde son comportement (un chiffre à la fois)", () => {
   const b = monter();
   b.cases[1].champ.value = "12";
   b.cases[1].boite.classList.add("eleve-ko");
   b.toucherCase(1);
-  b.touche("Effacer");
+  b.touche("⌫");
   assert.equal(b.cases[1].champ.value, "1");
 });
 
@@ -256,7 +257,7 @@ test("une case en lecture seule (correction affichée) n'accepte plus rien", () 
   b.pave.activerPremierVide();
   b.cases.forEach((c) => { c.champ.readOnly = true; });
   b.touche("5");
-  b.touche("Effacer");
+  b.touche("⌫");
   assert.deepEqual(b.cases.map((c) => c.champ.value), ["", "", ""]);
 });
 
@@ -472,7 +473,7 @@ test("touche facultative : absente par défaut et après touche(null) — le pav
   assert.equal(b.pave.element.enfants[0].enfants.length, 12, "touche(null) ne crée rien");
 });
 
-test("touche « ▶ » : entre Effacer et Valider, elle passe à la case suivante (et revient à la première)", () => {
+test("touche « ▶ » : entre ⌫ et Valider, elle passe à la case suivante (et revient à la première)", () => {
   const b = monter();
   b.pave.touche("suivante");
   const t = b.pave.element.enfants[0].enfants;

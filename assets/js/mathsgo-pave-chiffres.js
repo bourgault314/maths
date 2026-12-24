@@ -12,7 +12,7 @@
    mêmes touches blanches arrondies, même fond teinté, mêmes couleurs, même
    police, même retour visuel à l'appui — l'élève retrouve le même objet d'un
    jeu à l'autre. La disposition, elle, est différente : trois rangées
-   (1-5, 6-0, puis Effacer et Valider) au lieu de la calculatrice sur quatre
+   (1-5, 6-0, puis ⌫ et Valider) au lieu de la calculatrice sur quatre
    rangées, trop haute quand il faut aussi montrer un plateau.
 
    Défi tables n'est pas modifié : ce fichier est la version partagée, utilisée
@@ -83,10 +83,12 @@
     ".mg-pave button:focus-visible{outline:none}",
     ".mg-pave button:focus-visible::before{outline:3px solid #0f6cf9;outline-offset:1px}",
     ".mg-pave button:disabled{opacity:.45;cursor:default}",
-    /* Effacer sur 2/5 de la largeur, Valider sur 3/5. Le sélecteur porte la
+    /* ⌫ sur 2/5 de la largeur, Valider sur 3/5. ⌫ est seul, sans le mot « Effacer »
+       (24/12/2026) : ailleurs sur le site, « Effacer » vide tout ; ici la touche n'enlève
+       qu'un chiffre. Le sélecteur porte la
        balise ET la classe : sinon .mg-pave button (une classe + une balise)
        l'emporte et les deux touches restent blanches, comme les chiffres. */
-    ".mg-pave button.mg-pave__effacer{grid-column:span 2;color:#2c4a63;font-size:1.05rem}",
+    ".mg-pave button.mg-pave__effacer{grid-column:span 2;color:#2c4a63;font-size:1.5rem}",
     ".mg-pave button.mg-pave__effacer::before{background:#cbdae5}",
     ".mg-pave button.mg-pave__effacer:active::before,.mg-pave button.mg-pave__effacer.est-appuyee::before{background:#bacfdd;box-shadow:none}",
     ".mg-pave button.mg-pave__valider{grid-column:span 3;color:#fff;font-size:1.15rem}",
@@ -94,7 +96,7 @@
     ".mg-pave button.mg-pave__valider:active::before,.mg-pave button.mg-pave__valider.est-appuyee::before{background:#064a9f;box-shadow:none}",
     /* Touche facultative (lot F2 de SPLAT!, 15/10/2026) : « ▶ case suivante » ou « , », posée par la
        page avec pave.touche(...) ; sans cet appel le pavé reste celui de toujours (12 touches).
-       Effacer garde 2/5, la touche prend 1/5, Valider passe à 2/5. */
+       ⌫ garde 2/5, la touche prend 1/5, Valider passe à 2/5. */
     ".mg-pave button.mg-pave__valider.mg-pave__valider--deux{grid-column:span 2}",
     ".mg-pave button.mg-pave__touche{grid-column:span 1;color:#143451;font-size:1.3rem}",
     ".mg-pave button.mg-pave__touche[hidden]{display:none}",
@@ -183,7 +185,7 @@
     "1234567890".split("").forEach(function (chiffre) {
       ajouterTouche(chiffre, "chiffre", chiffre, null, null);
     });
-    ajouterTouche("⌫ " + (reglages.libelleEffacer || "Effacer"), "effacer", null,
+    ajouterTouche("⌫", "effacer", null,
       "mg-pave__effacer", "Effacer le dernier chiffre");
     ajouterTouche("✓ " + (reglages.libelleValider || "Valider"), "valider", null,
       "mg-pave__valider", null);

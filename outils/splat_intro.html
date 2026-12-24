@@ -3307,10 +3307,10 @@ function defs(svg){const d=E('defs',{},svg);
 /* un triangle ◀ ou ▶ dessiné : pointe à gauche (sens -1) ou à droite (sens 1), centré sur (cx,cy) */
 function triangle(p,cx,cy,h,sens,fill){const l=h*.88;
   return E('path',{d:`M${(cx-sens*l/2).toFixed(2)},${(cy-h/2).toFixed(2)}L${(cx+sens*l/2).toFixed(2)},${cy}L${(cx-sens*l/2).toFixed(2)},${(cy+h/2).toFixed(2)}Z`,fill},p);}
-/* un texte précédé d'une icône dessinée (⌫ ou ✓ du pavé), l'ensemble centré sur (cx,cy), mesuré quand les polices sont là */
+/* un texte précédé d'une icône dessinée (✓ du pavé), ou l'icône seule (⌫, texte vide), l'ensemble centré sur (cx,cy), mesuré quand les polices sont là */
 function etiquetteIcone(p,cx,cy,fs,icone,texte,fill,fond,police){const g=E('g',{},p);
   const t=E('text',{x:cx,y:cy+fs*.355,'font-size':fs,'font-weight':900,fill,'font-family':police},g);t.textContent=texte;
-  const ic=E('g',{},g);const h=fs*.72,iw=icone==='effacer'?fs*1.02:fs*.78,ecart=fs*.32;
+  const ic=E('g',{},g);const h=fs*.72,iw=icone==='effacer'?fs*1.02:fs*.78,ecart=texte?fs*.32:0;
   if(icone==='effacer'){E('path',{d:`M${iw*.3},0H${iw}V${h}H${iw*.3}L0,${h/2}Z`,fill},ic);
     const m=iw*.62,c=h/2,r=h*.2;E('path',{d:`M${m-r},${c-r}L${m+r},${c+r}M${m+r},${c-r}L${m-r},${c+r}`,stroke:fond,'stroke-width':fs*.12,'stroke-linecap':'round'},ic);}
   else E('path',{d:`M${iw*.06},${h*.56}L${iw*.38},${h*.9}L${iw*.96},${h*.12}`,fill:'none',stroke:fill,'stroke-width':fs*.16,'stroke-linecap':'round','stroke-linejoin':'round'},ic);
@@ -3391,7 +3391,7 @@ function boutons(Y,S){const r={};
   const M=Y.msg;r.msg=E('g',{},S);
   M.lignes.forEach((l,k)=>{ECRAN_EQ.txt(r.msg,M.x,M.ys[k],M.fs,{'text-anchor':'middle','font-weight':900,fill:C.okTxt}).textContent=l;});
   return r;}
-/* le pavé de chiffres du téléphone (assets/js/mathsgo-pave-chiffres.js) : 1-5, 6-0, Effacer, Valider */
+/* le pavé de chiffres du téléphone (assets/js/mathsgo-pave-chiffres.js) : 1-5, 6-0, ⌫, Valider */
 function pave(Y,S){const V=Y.pave;if(!V)return null;const g=E('g',{},S),res={g,cles:{},faces:{}};
   E('rect',{x:Y.x0,y:V.y-9,width:Y.w,height:9,fill:'url(#psPaveOmbre)'},g);
   E('rect',{x:Y.x0,y:V.y,width:Y.w,height:V.h,fill:C.pave},g);E('line',{x1:Y.x0,y1:V.y+.5,x2:Y.x0+Y.w,y2:V.y+.5,stroke:C.paveBord,'stroke-width':1},g);
@@ -3401,7 +3401,7 @@ function pave(Y,S){const V=Y.pave;if(!V)return null;const g=E('g',{},S),res={g,c
     return {f,c:[x+w/2,y+h/2],fond};};
   '1234567890'.split('').forEach((ch,i)=>{const t=touche(i%5,Math.floor(i/5),1,C.touche,[C.paveBord,1]);
     chiffre(g,t.c[0],t.c[1],24,C.toucheTxt,{'font-family':POLICE_PAVE}).textContent=ch;res.cles[ch]=t.c;res.faces[ch]=t;});
-  const ef=touche(0,2,2,C.effacer,[C.paveBord,1]);etiquetteIcone(g,ef.c[0],ef.c[1],16.8,'effacer','Effacer',C.effacerTxt,C.effacer,POLICE_PAVE);
+  const ef=touche(0,2,2,C.effacer,[C.paveBord,1]);etiquetteIcone(g,ef.c[0],ef.c[1],24,'effacer','',C.effacerTxt,C.effacer,POLICE_PAVE);
   const va=touche(2,2,3,C.paveValider,[C.paveValiderOmbre,3]);etiquetteIcone(g,va.c[0],va.c[1],18.4,'valider','Valider','#ffffff',C.paveValider,POLICE_PAVE);
   res.valider=va.c;res.faces.valider=va;return res;}
 /* carton de titre (logo maths&go seul) et carton de fin, avec la tache du monde 1 (sans lettre) */
