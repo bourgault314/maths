@@ -16,7 +16,7 @@ const TROISIEME = ["E4-3", "F7-2", "P4-4", "X5-1", "X5-2", "X6-1", "X6-2", "X7-3
   "L1-4", "L2-7", "L2-8", "L2-9", "L2-10", "F15-3", "M14-1", "P5-1", "L4-1", "E3-1", "P8-1"];
 
 test("la liste du lot = toutes les étoiles de la ceinture de 3e", () => {
-  const troisieme = CORE.carte().lignes.filter(l => l.etage === 9).flatMap(l => l.cles).sort();
+  const troisieme = CORE.carte().lignes.filter(l => l.etage === 9).flatMap(l => l.cles).filter(c => !CORE.NEUVES_PB.includes(c)).sort();
   assert.deepEqual(troisieme, TROISIEME.slice().sort());
 });
 

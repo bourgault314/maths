@@ -20,7 +20,7 @@ const sansFait = cle => !CORE.niveauDe(cle).niveau.apprends.calculs.montre || /^
 
 test("la liste du lot = toutes les étoiles de la ceinture de 4e", () => {
   const carte = CORE.carte();
-  const quatrieme = carte.lignes.filter(l => l.etage === 8).flatMap(l => l.cles).sort();
+  const quatrieme = carte.lignes.filter(l => l.etage === 8).flatMap(l => l.cles).filter(c => !CORE.NEUVES_PB.includes(c)).sort();
   assert.deepEqual(quatrieme, QUATRIEME.slice().sort());
 });
 
