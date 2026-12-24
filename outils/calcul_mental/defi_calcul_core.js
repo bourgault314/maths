@@ -39121,10 +39121,12 @@
     const enPlus = CAS_EN_PLUS_APPRENDRE[cleNiveau] || null;
     // (« Sommes jusqu'à 7 », « jusqu'à 9 » : deux types, la somme et le
     // nombre qui manque ; chaque fait a son cas, sa carte, dans chacun — et
-    // chaque petite somme la sienne.)
+    // une carte par petit total : une somme qui fait 6, une qui fait 7.)
+    const petiteSomme = total => `qui fait ${total}`;
     const deuxTypes = SOMMES_ET_TROUS.has(cleNiveau);
     const axesDuFait = calcul => {
-      const fait = (deuxTypes ? a1FaitTrou : lireFait)(calcul)[0];
+      const lu = lireFait(calcul)[0];
+      const fait = lu === PETITE_SOMME ? petiteSomme(calcul.donnees.n + calcul.donnees.d) : lu;
       return !deuxTypes ? [`fait ${fait}`] : calcul.forme === "somme" ? [`somme ${fait}`, "sorte 0"] : [`fait ${fait}`, "sorte 1"];
     };
     const axesDe = calcul => (lireFait ? axesDuFait(calcul) : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
@@ -39142,7 +39144,7 @@
     }
     const cible = cibleTentative(cleNiveau);
     const reste = new Set(lireFait ? (cible.faits || []).filter(fait => fait !== PETITE_SOMME).flatMap(fait => (deuxTypes ? [`somme ${fait}`, `fait ${fait}`] : [`fait ${fait}`]))
-      .concat(deuxTypes ? A1_PETITES_SOMMES[trouve.niveau.n].filter(([n, d]) => n >= d).map(([n, d]) => `somme ${d} + ${n}`) : []) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
+      .concat(deuxTypes ? [...new Set(A1_PETITES_SOMMES[trouve.niveau.n].map(([n, d]) => `somme ${petiteSomme(n + d)}`))] : []) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
     const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
     // (Lot « taper dans le dessin », 11/12/2026, étude des J'apprends —
     // choix de Gwenaël étoile par étoile, planches 8b, 8c, 8d : dans ces

@@ -11,8 +11,8 @@ const CORE = require("../outils/calcul_mental/defi_calcul_core.js");
 const PARCOURS = require("../outils/calcul_mental/defi_calcul_mon_parcours.js");
 const TYPES = require("../outils/calcul_mental/defi_calcul_types.js");
 const ETOILES = {
-  "A1-4": {nom: "Sommes jusqu’à 7", faits: 6, sommes: 8, totaux: [5, 6, 7], trous: [6, 7], ecritures: 48},
-  "A1-5": {nom: "Sommes jusqu’à 9", faits: 8, sommes: 14, totaux: [6, 7, 8, 9], trous: [8, 9], ecritures: 71}
+  "A1-4": {nom: "Sommes jusqu’à 7", faits: 6, sommes: 7, totaux: [5, 6, 7], trous: [6, 7], ecritures: 48},
+  "A1-5": {nom: "Sommes jusqu’à 9", faits: 8, sommes: 10, totaux: [6, 7, 8, 9], trous: [8, 9], ecritures: 71}
 };
 const estSomme = c => c.forme === "somme";
 
@@ -29,7 +29,7 @@ test("la somme arrive en premier dans la liste ; les trous gardent le numéro 1,
   }
 });
 
-test("J'apprends : un cas par fait dans chaque type, sans « + 0 »", () => {
+test("J'apprends : une carte par fait dans chaque type, plus une par petit total, sans « + 0 »", () => {
   for (const [cle, {nom, faits, sommes, totaux, trous}] of Object.entries(ETOILES)) for (let graine = 1; graine <= 40; graine += 1) {
     assert.equal(CORE.niveauDe(cle).niveau.nom, nom);
     const cas = CORE.casDApprendre(cle, {graine});
