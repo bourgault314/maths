@@ -162,7 +162,7 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\)/);
   assert.equal(SCRIPT.split("PARCOURS.noterTemps(").length - 1, 1, "un seul endroit verse le temps");
   // Le mode professeur : la carte toute ouverte, rien d'enregistré.
-  assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);
+  assert.match(SCRIPT, /const optionsCarte = \(\) => \(\{aujourdhui: jourCourant\(\), palier: palierRegle\(\), depart: departRegle\(\), prof: MODE_PROF, ouvertes: clesEvaluation\(\)\}\);/);
   assert.match(corps("sauverCase"), /if \(MODE_PROF\) return;/);
   assert.match(corps("sauverParcours"), /sauverCase\(\);\s*if \(pageAncienne\) return;/);
   // Une page plus ancienne que la progression : lecture seule, rien n'est envoyé.

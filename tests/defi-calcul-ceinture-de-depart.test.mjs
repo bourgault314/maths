@@ -97,6 +97,39 @@ test("« Je tente » raté au départ : l'étoile plus facile de la même famill
   assert.ok(descendus > 0);
 });
 
+test("deux ratés de suite, sous le départ : pas de saut au CP (relecture Codex, point 2)", () => {
+  let vus = 0;
+  for (let depart = 3; depart <= 11; depart += 1) {
+    // À chaque étoile proposée dans la ceinture de départ : la rater, puis
+    // rater l'étoile plus facile ; sinon la gagner, et passer à la suivante.
+    let p = neuf();
+    for (let tour = 0; tour < 12; tour += 1) {
+      const c = suite(p, {depart, palier: depart});
+      if (c.type !== "etoile" || c.etage !== depart) break;
+      const unRate = essai(p, `${c.module}-${c.niveau}`, false);
+      const facile = suite(unRate, {depart, palier: depart});
+      if (facile.raison === "plusFacile" && facile.etage < depart) {
+        vus += 1;
+        const deuxRates = essai(unRate, `${facile.module}-${facile.niveau}`, false);
+        const apres = suite(deuxRates, {depart, palier: depart});
+        const encore = P.plusFacile(deuxRates, CARTE, facile.module, facile.niveau, {aujourdhui: J});
+        const permises = [c, facile, encore].filter(Boolean).map(e => `${e.module}-${e.niveau}`);
+        assert.ok(apres.etage >= depart || permises.includes(`${apres.module}-${apres.niveau}`),
+          `départ ${depart} : ${c.module}-${c.niveau} puis ${facile.module}-${facile.niveau} ratées → ${apres.module}-${apres.niveau} (étage ${apres.etage})`);
+      }
+      p = essai(p, `${c.module}-${c.niveau}`, true);
+    }
+  }
+  assert.ok(vus > 10, `${vus} cas joués`);
+});
+
+test("la page du professeur : la prochaine ceinture jamais au-delà de « Jusqu'à » (relecture Codex, point 4)", () => {
+  const p = gagnerEtage(neuf(), 4);
+  const c = P.resumeProf(p, CARTE, J, {depart: 4, palier: 4}).ceintures;
+  assert.equal(c.prochaine, 1);
+  assert.equal(c.porte, 4, "la ceinture gagnée reste portée");
+});
+
 test("le serveur : un choix de 1 à 11, le CP d'abord ; l'élève l'emporte sur sa classe, même pour le CP", t => {
   const php = spawnSync("php", ["-v"]);
   if (php.status !== 0) { t.skip("PHP absent"); return; }

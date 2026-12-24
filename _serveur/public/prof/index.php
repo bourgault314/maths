@@ -3865,7 +3865,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!CALCUL || !CALCUL_CORE) return vide;
     try {
       const regles = CALCUL.reglagesDeSeance((eleve && eleve.acces && eleve.acces.reglages) || {});
-      return CALCUL.resumeProf(brut || null, CALCUL_CORE.carte(), CALCUL.jourLocal(), {depart: Math.min(regles.depart || 1, regles.palier)});
+      return CALCUL.resumeProf(brut || null, CALCUL_CORE.carte(), CALCUL.jourLocal(), {depart: Math.min(regles.depart || 1, regles.palier), palier: regles.palier});
     } catch (_) { return vide; }
   }
 
@@ -5907,7 +5907,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
-  // élève → valeur. Un élève dont le choix est celui de la classe la suit.
+  // élève → valeur. Relecture Codex du 24/12/2026 (point 1) : la classe qui
+  // rejoint le choix d'un élève ne l'efface pas — remise ailleurs, elle le
+  // laisse où son professeur l'a mis. Il ne suit de nouveau la classe que si
+  // on le dit : « Comme la classe », ou la ligne « (la classe) » de sa liste.
   function calculDeLaClasse() {
     const r = (classe && classe.reglages && classe.reglages["defi-calcul"]) || {};
     const minutes = minutesValable(r.minutes);
@@ -5920,9 +5923,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const eleveDepart = new Map();
     (eleves || []).forEach(eleve => {
       const propre = (eleve.reglages && eleve.reglages["defi-calcul"]) || {};
-      if (MINUTES_CALCUL.includes(propre.minutes) && propre.minutes !== minutes) eleveMinutes.set(eleve.id, propre.minutes);
-      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT && propre.etage !== palier) elevePalier.set(eleve.id, propre.etage);
-      if (Number.isInteger(propre.depart) && propre.depart >= 1 && propre.depart <= PALIER_CALCUL_HAUT && propre.depart !== depart) eleveDepart.set(eleve.id, propre.depart);
+      if (MINUTES_CALCUL.includes(propre.minutes)) eleveMinutes.set(eleve.id, propre.minutes);
+      if (Number.isInteger(propre.etage) && propre.etage >= 1 && propre.etage <= PALIER_CALCUL_HAUT) elevePalier.set(eleve.id, propre.etage);
+      if (Number.isInteger(propre.depart) && propre.depart >= 1 && propre.depart <= PALIER_CALCUL_HAUT) eleveDepart.set(eleve.id, propre.depart);
     });
     // Lot « Je fais le point, sur réglage » (20/12/2026) : 1 ouvert, sinon
     // fermé (le défaut, rien d'écrit) — pour toute la classe seulement.
@@ -5933,6 +5936,20 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function copierCalcul(c) {
     return {minutes: c.minutes, palier: c.palier, depart: c.depart, point: c.point,
       eleveMinutes: new Map(c.eleveMinutes), elevePalier: new Map(c.elevePalier), eleveDepart: new Map(c.eleveDepart)};
+  }
+
+  // Les élèves qui ont un réglage à eux, même devenu celui de la classe : la
+  // fenêtre les montre tous.
+  function elevesRegles(c) {
+    return new Set([...c.eleveMinutes.keys(), ...c.elevePalier.keys(), ...c.eleveDepart.keys()]);
+  }
+
+  // « Jusqu'à quelle ceinture » baissée (la classe, ou un élève) : le départ
+  // d'un élève descend avec, jamais au-dessus de sa dernière ceinture
+  // (relecture Codex du 24/12/2026, point 3).
+  function ramenerLesDeparts(c) {
+    c.depart = Math.min(c.depart, c.palier);
+    c.eleveDepart.forEach((valeur, id) => c.eleveDepart.set(id, Math.min(valeur, c.elevePalier.get(id) ?? c.palier)));
   }
 
   // Les élèves réglés autrement que la classe (dans un état de la fenêtre).
@@ -6019,7 +6036,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         "15 minutes : plus de temps pour apprendre, pour une classe qui en a besoin."),
       ...choixDepartClasse(c),
       ...enColonne(choixRonds("regler-defi-calcul-palier", "Jusqu’à quelle ceinture", PALIERS_CALCUL.map(([n, libelle]) => [n, libelle]), c.palier,
-        n => { c.palier = n; c.depart = Math.min(c.depart, n); dessinerReglerEnGardant("regler-defi-calcul-palier"); },
+        n => { c.palier = n; ramenerLesDeparts(c); dessinerReglerEnGardant("regler-defi-calcul-palier"); },
         "Tout est ouvert jusqu’à cette ceinture. Au-delà, l’élève ne voit pas les étages, et ce qu’il y a déjà gagné ne revient pas dans ses calculs du jour.")),
       ...choixRonds("regler-defi-calcul-point", "« Je fais le point »", [[0, "Fermé"], [1, "Ouvert"]], c.point,
         n => { c.point = n; dessinerReglerEnGardant("regler-defi-calcul-point"); },
@@ -6089,6 +6106,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     liste.addEventListener("change", () => {
       const n = Number(liste.value);
       if (n === c.palier) c.elevePalier.delete(eleve.id); else c.elevePalier.set(eleve.id, n);
+      ramenerLesDeparts(c);
       dessinerReglerPuisFocus(`palier-${eleve.id}`);
     });
     etiquette.append(liste);
@@ -6136,7 +6154,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!reglage.ouvertsEleves) reglage.ouvertsEleves = new Set();
     // Les élèves réglés autrement, et ceux qu'on vient d'ajouter (encore
     // « comme la classe » tant qu'on n'a rien changé).
-    const ids = autrementQueLaClasse(c);
+    const ids = elevesRegles(c);
     reglage.ouvertsEleves.forEach(id => ids.add(id));
     const lignes = ordreDeLaFeuille(eleves || []).filter(eleve => ids.has(eleve.id)).map(eleve => {
       const cleLigne = `eleve:${eleve.id}`;
@@ -6197,7 +6215,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // suit la classe).
   function valeurPropre(c, nom, id) {
     const table = nom === "minutes" ? c.eleveMinutes : nom === "depart" ? c.eleveDepart : c.elevePalier;
-    return table.has(id) && table.get(id) !== c[nom] ? table.get(id) : undefined;
+    return table.get(id);
   }
 
   // Ce que la fenêtre envoie pour un élève : le paquet complet de sa colonne.

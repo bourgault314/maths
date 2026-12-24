@@ -15,6 +15,7 @@
 //   - Emma (la classe) : sa carte s'ouvre au CM1, les ceintures d'avant se
 //     touchent toujours, « Commencer » pose un calcul du CM1 ; Dylan : CE1 ;
 //   - « Jusqu'à » plus bas que le départ : le départ descend avec ;
+//   - la classe rejoint le réglage de Dylan puis repart : il garde le sien ;
 //   - « Comme la classe », puis le CP : plus rien d'écrit.
 
 "use strict";
@@ -186,7 +187,34 @@ function servirPages() {
       assert.equal(await depart.locator("option").count(), 3);
       await page.locator('input[name="regler-defi-calcul-palier"][value="11"]').check();
 
-      // 5. Dylan rendu à la classe, la classe rendue au CP : rien d'écrit.
+      // 5. La classe rejoint le CE1 de Dylan, puis repart au CM1 : il garde son
+      //    CE1 (relecture Codex, point 1).
+      await depart.selectOption("2");
+      assert.match(await texte(), /Dylan part du CE1 Changer…/, `${format} : Dylan reste montré`);
+      await enregistrer();
+      await attendreEtat("part du CE1");
+      await ouvrirRegler();
+      assert.match(await texte(), /Dylan part du CE1 Changer…/, `${format} : Dylan garde son réglage`);
+      await depart.selectOption("4");
+      await enregistrer();
+      await attendreEtat("part du CM1.*autrement pour 1 élève");
+      r = await reglages();
+      assert.equal(r.Dylan, 2, `${format} : la classe repartie, Dylan est resté au CE1`);
+      assert.equal(r.Emma, 4);
+
+      // 6. Dylan au CM2, puis « jusqu'au CE2 » : son départ descend avec, et
+      //    ne remonte pas tout seul (point 3).
+      await ouvrirRegler();
+      await page.locator("#regler-corps .ligne-eleve summary").click();
+      await sien.selectOption("5");
+      await page.locator('#regler-corps select[data-focus^="palier-"]').selectOption("3");
+      assert.equal(await sien.inputValue(), "3");
+      await enregistrer();
+      await page.waitForFunction(() => /autrement pour 1 élève/.test(document.getElementById("qui-voit-etat").textContent), null, {timeout: 15000});
+      assert.equal((await reglages()).Dylan, 3, `${format} : le départ enregistré ne dépasse pas sa dernière ceinture`);
+
+      // 7. Dylan rendu à la classe, la classe rendue au CP : rien d'écrit.
+      await ouvrirRegler();
       await page.locator("#regler-corps .ligne-eleve summary").click();
       await page.locator("#regler-corps .lien-rendre").click();
       await depart.selectOption("1");

@@ -4422,9 +4422,11 @@
     const tenues = dessous.filter(e => tenue(ligneDe(parcours, e.module), e.index)).length;
     const pasPret = arretsDe(ligneDe(parcours, etoile.module), etoile.index) >= SEUILS.continuer.arrets;
     const premier = Math.min(departDeSeance(depart), reglage);
-    if (!pasPret && etoile.etage === premier) return null;
+    // (« <= » : ratée sous le départ, où l'étoile plus facile l'a menée,
+    // elle ne renvoie pas non plus au CP — relecture Codex, point 2.)
+    if (!pasPret && etoile.etage <= premier) return null;
     if (!dessous.length || (!pasPret && tenues * SEUILS.continuer.partDessous >= dessous.length)) return null;
-    for (let etage = Math.min(etoile.etage - 1, reglage); etage >= (!pasPret && etoile.etage > premier ? premier : 1); etage -= 1) {
+    for (let etage = Math.min(etoile.etage - 1, reglage); etage >= (pasPret ? 1 : premier); etage -= 1) {
       for (const l of plan.etages[etage - 1].lignes) {
         for (const autre of l.etoiles) {
           const etat = etatDe(parcours, plan, autre, aujourdhui, reglage);
@@ -6846,7 +6848,7 @@
     return boite > (duPremierCoup ? SEUILS.revision.duPremierCoup : SEUILS.revision.entree);
   }
 
-  function resumeProf(brut, carte, aujourdhui = jourLocal(), {depart = 1} = {}) {
+  function resumeProf(brut, carte, aujourdhui = jourLocal(), {depart = 1, palier = SEUILS.seance.paliers} = {}) {
     const parcours = normaliserParcours(brut, {aujourdhui});
     const lisible = Boolean(brut && typeof brut === "object") && !tropRecente(brut);
     const compte = compter(parcours, carte);
@@ -6961,9 +6963,12 @@
       // remplissage de la suivante (tous les étages : la page du professeur
       // ne lit pas le réglage de l'élève ici).
       ceintures: (() => {
-        // (Lot « ceinture de départ » : la suivante est celle d'où il part.)
-        const etat = etatCeintures(parcours, carte, SEUILS.seance.paliers, depart);
-        return {porte: etat.porte, dates: etat.dates, barrettes: etat.barrettes, prochaine: etat.prochaine, solides: etat.solides, total: etat.total,
+        // (Lot « ceinture de départ » : la suivante est celle d'où il part,
+        // jamais au-delà de « Jusqu'à quelle ceinture » ; sans départ réglé,
+        // rien ne change. La ceinture portée, elle, reste lue en entier.)
+        const tout = etatCeintures(parcours, carte);
+        const etat = departDeSeance(depart) > 1 ? etatCeintures(parcours, carte, palier, depart) : tout;
+        return {porte: tout.porte, dates: tout.dates, barrettes: etat.barrettes, prochaine: etat.prochaine, solides: etat.solides, total: etat.total,
           etoiles: etat.etoiles, quarts: etat.quarts};
       })(),
       // (Correctif V3 après Codex, G2 : un calcul raté est une activité — le

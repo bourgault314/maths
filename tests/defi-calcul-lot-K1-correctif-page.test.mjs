@@ -69,7 +69,7 @@ test("Codex 12 — le temps est versé avant chaque réponse de Mes calculs du j
   assert.match(corps("noterRetour"), /\{aujourdhui: jourCourant\(\), carte: CARTE, source: SOURCE\}/);
   // (Lot « Je tente jusqu'au bout », 23/12/2026 : les options sont dans optionsDeBilan, partagées avec « Je tente » quitté.)
   assert.match(corps("finish"), /const options = optionsDeBilan\(\);/);
-  assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\}/);
+  assert.match(SCRIPT, /seance: enSeance\(\) && !MODE_PROF, palier: palierRegle\(\), depart: departRegle\(\), source: SOURCE, ouvertes: clesEvaluation\(\)\}/);
 });
 
 test("Codex 13 — la page ne renvoie que ce qu'elle apporte ; la fusion reçoit la carte (une ceinture complétée)", () => {
