@@ -1978,7 +1978,9 @@ function renderHome(){
     const condTexte=ouvert?'':portesDeMonde(w.id).map(porte).join(' — ou ');
     /* anneau de progression autour du médaillon (fraction des niveaux réussis) */
     const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
-    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="#00000055" stroke-width="5"/>${ouvert&&f>0?`<circle cx="46" cy="46" r="${R}" fill="none" stroke="#ffc94d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"/>`:''}</svg>`;
+    /* monde ouvert : ce qui reste à réussir est gris CLAIR, cerné de brun (Gwenael, 24/12/2026 : l'ancien doré foncé passait pour une ombre) */
+    const cercle=(t,l,plus='')=>`<circle cx="46" cy="46" r="${R}" fill="none" stroke="${t}" stroke-width="${l}"${plus}/>`;
+    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true">${ouvert?cercle('#7a4a1a',7)+cercle('#e3e6ec',5):cercle('#00000055',5)}${ouvert&&f>0?cercle('#ffb61f',5,`${f<1?' stroke-linecap="round"':''} stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"`):''}</svg>`;
     const cote=wi%2?'cote-d':'cote-g';
     const etat=[cote,w.id==='volcan'?'sous':'',ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
     const label=ouvert
@@ -2002,7 +2004,7 @@ function renderHome(){
     const haut=wi===WORLDS.length-1?0:yMonde(wi)-140, bas=wi===0?CARTE.H:yMonde(wi)+140;
     return `<i class="vigie" data-z="${w.id}" style="top:${pc(haut/CARTE.H)};height:${pc((bas-haut)/CARTE.H)}"></i>`;
   }).join('');
-  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
+  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/><line x1="50" y1="91" x2="50" y2="104"/><line x1="18" y1="86" x2="27" y2="77"/><line x1="82" y1="86" x2="73" y2="77"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
   document.getElementById('wlist').innerHTML=
     (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
     `<div class="montee" style="--carte-h:${CARTE.H}">
