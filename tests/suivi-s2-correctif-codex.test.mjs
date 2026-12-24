@@ -276,8 +276,11 @@ test("point 1 — hors de La classe, ses zones sont vidées ; la liste d'une bar
 
 const SOURCES = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe", "elevesDeLaVue",
   "applisDuBilan", "listesManquantes", "bilanEleve", "coupureDe", "compteSemaine", "enJoursSemaine", "jourCourtChiffres",
-  "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul"].map(n => fonction(n)).join("\n");
-const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(constante).join("\n");
+  "aiderDe", "feliciterDe", "joursDeLaFiche", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  "planCalcul", "grilleDe", "etoilesBloquees", "bloqueCalcul", "raisonBloqueCalcul"].map(n => fonction(n)).join("\n");
+const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi",
+  "AIDES_VUES", "ETATS_GRILLE", "ETOILE_VIDE", "grillesLues", "etoilesDuPlan", "etoileDe", "FICHE_CALCUL", "foisFiche"].map(n => constante(n)).join("\n")
+  + "\nlet planGrilleCalcul = null, planGrilleEtage = 0;";
 function pageRejouee(listes, aujourdhui, applisDeLaClasse = ["defi-tables"]) {
   return new Function("PARCOURS", "CALCUL", "CALCUL_CORE", "SPLAT", "COFFRES", "ANZAN", "tableaux", "AUJ", "classe",
     `let eleves = [];\n${CONSTANTES_BILAN}\n${SOURCES}\nfunction aujourdhuiSuivi() { return AUJ; }\n`

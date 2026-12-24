@@ -791,8 +791,8 @@ function decorMontee(){
     const coursier=(c,p)=>`${jambes('#2f2a3a',1.7,.7,0,'',['coureur',26])}<path d="M-2.400-12.600H3L2.200-4.600H-2.400Z" fill="${c}" stroke="#3a1d12" stroke-width=".5"/><path d="M2-11.600L6.600-12.600M1-11L6-9.600" stroke="${p}" stroke-width="1.200" stroke-linecap="round"/><circle cx=".6" cy="-15" r="2.400" fill="${p}"/><path d="M-1.900-15.200a2.500 2.500 0 0 1 5 0Z" fill="#2a1a16"/>`;
     const drole=evt('chapeau',26,`<g transform="translate(0 752)"><g${an('mt-coureur',26,0)} opacity="0">${coursier('#5ab4e0','#e9b58c')}</g><g${an('mt-chapeau',26,0)} opacity="0"><path d="M-5 .6Q0-1 5 .6L2.400-.2Q2-3.600 0-3.600T-2.400-.2Z" fill="#fff3c8" stroke="#8a6a3a" stroke-width=".5" stroke-linejoin="round"/><path d="M-2.400-.6h4.800" stroke="#e0324b" stroke-width=".8"/></g></g>`,' cache')+
       evt('chien',18,`<g transform="translate(0 752)"><g${an('mt-chien',18,0)} opacity="0"><g${an('mt-trotte',.5,0)}><path d="M-4.600-2.600L-6.400 0M-3.600-2.600L-2.400 0M2.600-2.600L1.400 0M3.400-2.600L5 0" stroke="#7a4a2a" stroke-width="1.100" stroke-linecap="round"/><path d="M-5-5.600Q0-6.400 4-5.800L4.200-2.600Q0-2-4.800-2.400Z" fill="#b8783e" stroke="#3a1d12" stroke-width=".4"/><path d="M-5-5.400Q-8-7-8-9.400" fill="none" stroke="#b8783e" stroke-width="1.300" stroke-linecap="round"/><path d="M3.400-6L5-9L8-7.600L9.400-6.200L6.800-5L4.400-4.400Z" fill="#b8783e" stroke="#3a1d12" stroke-width=".4"/><path d="M5-9L3.600-6.200L5.400-7Z" fill="#7a4a2a"/><circle cx="6.600" cy="-7.200" r=".4" fill="#2b2230"/><path d="M8.600-5.600Q9.600-2.400 6.600-1.600M6.400-1.600Q3-1 1.600-1.400M8.800-5.600Q11.400-3 13-3.200" fill="none" stroke="#c23a2a" stroke-width="1.500" stroke-linecap="round" stroke-dasharray="2.600 1.600"/></g></g><g${an('mt-saucissier',18,0)} opacity="0">${coursier('#ffffff','#8a5a3a')}<path d="M-2-9.800H2.800L2-4H-2Z" fill="#e0324b"/></g></g>`,' cache');
-    /* à trouver : un chat qui dort sous une table */
-    const chat=`<g transform="translate(226 736)"><path d="M-4 0Q-4.600-3.400 0-3.600Q4.400-3.400 4 0Z" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><circle cx="-3.400" cy="-1.600" r="1.700" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M-4.800-2.800l.2-1.600 1 .9M-2.800-3.300l.9-1.100.3 1.500" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M4 0Q5.400-1.800 3-1.800M-1.500-3.300l.5 1.500M.5-3.500l.4 1.600" fill="none" stroke="#a85a1e" stroke-width=".6"/></g>`;
+    /* à trouver : un chat qui dort au pied de l'étal, à droite du chemin (Gwenael, 24/12/2026 : il était derrière le chemin) */
+    const chat=`<g transform="translate(284 744)"><path d="M-4 0Q-4.600-3.400 0-3.600Q4.400-3.400 4 0Z" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><circle cx="-3.400" cy="-1.600" r="1.700" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M-4.800-2.800l.2-1.600 1 .9M-2.800-3.300l.9-1.100.3 1.500" fill="#e08a3c" stroke="#3a1d12" stroke-width=".4"/><path d="M4 0Q5.400-1.800 3-1.800M-1.500-3.300l.5 1.500M.5-3.500l.4 1.600" fill="none" stroke="#a85a1e" stroke-width=".6"/></g>`;
     s+=loin+fond+clients+allee+devant+chat+gens+ballons+promeneurs+fumets+drole;
     return s;
   };
@@ -809,7 +809,7 @@ function decorMontee(){
     plusDefs+=`<linearGradient id="mt-aube" gradientUnits="userSpaceOnUse" x1="0" y1="744" x2="0" y2="830"><stop offset="0" stop-color="#f6b9a6"/><stop offset=".5" stop-color="#ffd0a8"/><stop offset="1" stop-color="#ffe3c4"/></linearGradient>`+
       `<clipPath id="mt-ciel-aube"><rect x="${X0}" y="746" width="${W}" height="200"/></clipPath>`;
     let ciel=`M${X0} 752`;for(let x=X0;x<X1;x+=40)ciel+=`q20 -7 40 0`;
-    let pre=`<path d="${ciel}L${X1} 900L${X0} 900Z" fill="url(#mt-aube)"/>`+
+    let pre=`<path d="${ciel}L${X1} 900L${X0} 900Z" fill="url(#mt-aube)" data-ciel=""/>`+
       /* le Piton des Neiges au loin : un long sommet presque plat, une épaule à gauche */
       [[0,1]].map(([dx,e])=>`<g transform="translate(${560+dx} 830) scale(${e})"><path d="M-170 0L-130-34L-104-48L-80-54L-58-58L-40-55L-26-46L-4-36L36-20L80 0Z" fill="#a98aa6"/><path d="M-80-54L-58-58L-40-55L-26-46L-44-42L-62-46Z" fill="#c9a8bc"/></g>`).join('');
     let s=pre+`<g clip-path="url(#mt-ciel-aube)"><g transform="translate(176 808) scale(.7)"><circle r="82" fill="url(#mt-aura)"/>
@@ -817,10 +817,10 @@ function decorMontee(){
       <circle r="54" fill="url(#mt-astre)" stroke="#e8902c" stroke-width="3"/></g></g>`;
     let nuages=`M${X0} 980 L${X0} 800`;
     for(let x=X0;x<X1;x+=56){const h=(Math.abs(x+28-176)<90?6+rnd()*6:14+rnd()*26).toFixed(0);nuages+=` a28 ${h} 0 0 1 56 0`;}
-    s+=`<path d="${nuages} L${X1} 1100L${X0} 1100Z" fill="url(#mt-nuages)"/>`;
+    s+=`<path d="${nuages} L${X1} 1100L${X0} 1100Z" fill="url(#mt-nuages)" data-ciel=""/>`;
     let nuages2=`M${X0} 990 L${X0} 860`;
     for(let x=X0;x<X1;x+=78){const h=(16+rnd()*22).toFixed(0);nuages2+=` a39 ${h} 0 0 1 78 0`;}
-    s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9"/>`;
+    s+=`<path d="${nuages2} L${X1} 1100L${X0} 1100Z" fill="#f7d8cf" opacity=".9" data-ciel=""/>`;
 /* de temps en temps : un ULM (l'autogire des tours de l'île) passe au-dessus de la mer de nuages.
        (Gwenael : le paille-en-queue, « on l'a déjà fait ») */
     /* à trouver : un nuage en forme de tortue, qui passe de temps en temps */
@@ -850,7 +850,7 @@ function decorMontee(){
       `<g id="mt-scorie"><path d="M-30 0Q-12-22-6-26Q0-29 6-26Q14-20 32 0Z" fill="#5e332b"/><path d="M-30 0Q-12-22-6-26Q-2-28 0-28Q-8-16-12 0Z" fill="#80483a"/><ellipse cx="0" cy="-26.4" rx="6" ry="1.7" fill="#2a1518"/><path d="M6-20q6 8 12 18M-2-22q-2 10-3 20" fill="none" stroke="#3e211d" stroke-width="1" opacity=".5"/></g>`;
     /* --- derrière : la mer de nuages moutonne (trois rangs de plus), et sur les côtés le
        rempart de l'Enclos, la grande muraille qui entoure le volcan --- */
-    const moutons=(y,pas,fill,g)=>{const q=tirage(g);let d=`M${X0} ${y}`;for(let x=X0;x<X1;x+=pas)d+=`a${pas/2} ${n(7+q()*13)} 0 0 1 ${pas} 0`;return `<path d="${d}L${X1} 1110L${X0} 1110Z" fill="${fill}"/>`;};
+    const moutons=(y,pas,fill,g)=>{const q=tirage(g);let d=`M${X0} ${y}`;for(let x=X0;x<X1;x+=pas)d+=`a${pas/2} ${n(7+q()*13)} 0 0 1 ${pas} 0`;return `<path d="${d}L${X1} 1110L${X0} 1110Z" fill="${fill}" data-ciel=""/>`;};
     let s=moutons(912,92,'#f9ddd3',11)+moutons(962,68,'#f3cfc7',12)+moutons(1014,104,'#eec4c0',13)+
       `<path d="M${X0} 1100L${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972L66 990L80 1030L96 1100Z" fill="#59424e"/><path d="M${X0} 982L-700 976L-610 982L-520 974L-470 980L-400 976L-330 980L-200 974L-80 972L20 968L52 972" fill="none" stroke="#c99a8e" stroke-width="1.3"/><path d="M-760 986v40M-690 982v46M-600 988v40M-530 980v48M-450 984v44M-380 982v46M-300 984v40M-210 980v42M-120 978v40M-30 976v38M40 974v30" stroke="#3f2d38" stroke-width="2" opacity=".5"/>`+
       /* clin d'œil (18/12/2026, relevé) : le Pas de Bellecombe, le belvédère au bord du rempart de
@@ -922,7 +922,7 @@ function decorMontee(){
     const y1=x=>1066+6*Math.sin(x*.013+1)+4*Math.sin(x*.041), y2=x=>1094+5*Math.sin(x*.017+2)+3*Math.sin(x*.05+.5);
     const coteau=(f,fill,lis)=>{let d=`M${X0} ${n(f(X0))}`;for(let x=X0+25;x<=X1;x+=25)d+=`L${x} ${n(f(x))}`;return `<path d="${d}L${X1} 1170L${X0} 1170Z" fill="${fill}"/><path d="${d}" fill="none" stroke="${lis}" stroke-width="1.3" stroke-linejoin="round" opacity=".7"/>`;};
     /* des nuées roses accrochées au pied du cône, sur les côtés : il sort de la mer de nuages */
-    const nuee=(x,y,e,dur,ret)=>`<g><g transform="translate(${x} ${y}) scale(${e})"><path d="M-90 14a26 15 0 0 1 40-13a34 22 0 0 1 62-6a30 18 0 0 1 52 6a22 12 0 0 1 26 13Z" fill="#fbe6de"/><path d="M-84 14a40 9 0 0 1 80-2a50 10 0 0 1 92 2Z" fill="#e7b9b8" opacity=".7"/></g></g>`;
+    const nuee=(x,y,e,dur,ret)=>`<g data-ciel=""><g transform="translate(${x} ${y}) scale(${e})"><path d="M-90 14a26 15 0 0 1 40-13a34 22 0 0 1 62-6a30 18 0 0 1 52 6a22 12 0 0 1 26 13Z" fill="#fbe6de"/><path d="M-84 14a40 9 0 0 1 80-2a50 10 0 0 1 92 2Z" fill="#e7b9b8" opacity=".7"/></g></g>`;
     s+=nuee(-380,1052,1.5,58,10)+nuee(640,1048,1.6,64,33)+nuee(-640,1060,1.2,70,50)+nuee(930,1058,1.3,61,5);
     s+=coteau(y1,'#33252b','#5c454d')+coteau(y2,'#2a1f24','#4b3940');
     /* --- la coulée (refaite le 18/12/2026 : Gwenael la voulait « plus réussie » ; l'ancienne
@@ -967,8 +967,12 @@ function decorMontee(){
     s+=`<g${an('mt-lueur-c',240,12)}><ellipse cx="356" cy="1088" rx="74" ry="28" fill="url(#mt-rougeoie)" opacity=".5"/></g>`+vifs;
     /* le chenal ouvert entre ses levées : la lave y file au milieu, des plaques de croûte dérivent */
     plusDefs+=`<clipPath id="mt-chenal"><path d="${ruban(co,.8)}"/></clipPath><radialGradient id="mt-pouls"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset=".5" stop-color="#ffc24a" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>`;
-    A+=`<g${an('mt-chenal-v',240,12)}><path d="M349 1066Q349.500 1072.500 354 1073Q358.600 1072.500 359.200 1066Z" fill="#e8501c"/><path d="${ruban(co,.8)}" fill="url(#mt-lave)"/><path d="${ruban(co.filter((_,i)=>i%2==0),.3)}" fill="#ffe08a" opacity=".85"/>`+
-      `<g clip-path="url(#mt-chenal)">${[0,4.5].map(t=>`<ellipse cx="350" cy="1014" rx="4" ry="7" fill="url(#mt-pouls)"${an('mt-pulse',9,t,';--dx:4px;--dy:54px')}/>`).join('')}${[[-1.6,1],[1.8,5.6],[.2,10]].map(([dx,t])=>`<path d="M${n(348.6+dx)} 1014l1.800-1l1.700 .6l.6 1.500l-1.500 1.100l-2.200-.5Z" fill="#4a1f16"${an('mt-pulse',14,t,';--dx:3px;--dy:52px')}/>`).join('')}</g></g>`;
+    /* le rouge et le jaune glissent d'un pas par cycle dans le lit, plus vite au milieu (des langues en V) : la coulée garde sa
+       forme, on la voit pourtant filer (Gwenael, 24/12/2026 : « c'est immobile, mais ça bouge ») */
+    const langues=(y0,e)=>{let d='';for(let y=998+y0;y<1078;y+=16)d+=`M340 ${y-7}Q349 ${y-3} 352 ${y+6}Q355 ${y-3} 366 ${y-7}V${n(y-7+e)}Q356 ${n(y-3+e)} 352 ${n(y+6+e*1.5)}Q348 ${n(y-3+e)} 340 ${n(y-7+e)}Z`;return d;};
+    const file=`<g${an('mt-glisse',6,0,';--dx:0px;--dy:16px;animation-timing-function:linear')}><path d="${langues(0,5)}" fill="#e2350f" opacity=".45"/><path d="${langues(8,3.5)}" fill="#ffe98a" opacity=".55"/></g>`;
+    A+=`<g${an('mt-chenal-v',240,12)}><path d="M349 1066Q349.500 1072.500 354 1073Q358.600 1072.500 359.200 1066Z" fill="#e8501c"/><path d="${ruban(co,.8)}" fill="url(#mt-lave)"/><path d="${ruban(co.filter((_,i)=>i%2==0),.3)}" fill="#ffe08a" opacity=".4"/>`+
+      `<g clip-path="url(#mt-chenal)">${file}${[0,4.5].map(t=>`<ellipse cx="350" cy="1014" rx="4" ry="7" fill="url(#mt-pouls)"${an('mt-pulse',9,t,';--dx:4px;--dy:54px')}/>`).join('')}${[[-1.6,1],[1.8,5.6],[.2,10]].map(([dx,t])=>`<path d="M${n(348.6+dx)} 1014l1.800-1l1.700 .6l.6 1.500l-1.500 1.100l-2.200-.5Z" fill="#4a1f16"${an('mt-pulse',14,t,';--dx:3px;--dy:52px')}/>`).join('')}</g></g>`;
     /* --- sur le champ de lave : cordes, blocs, fissures rouges, cônes de scories, fougères --- */
     const libre=(x,y)=>Math.abs(x-sentier(y))>24&&!(x>306&&x<414&&y>1052);
     let cordes='',blocs='',fentes=['',''],fou='';
@@ -1207,15 +1211,18 @@ function decorMontee(){
         `<path d="M-9-1.800Q-3-4.600 4-3.800Q8.800-3.200 9.600-.8Q8.600 2.400 3 3.400Q-4 4-9 2.200Z" fill="#fdfcf8" stroke="#2b2523" stroke-width=".7" stroke-linejoin="round"/><path d="M-6.200-2.900Q-1-4.700 4-3.900L6-2.600Q0-3-6.200-1.700Z" fill="#231f1f"/>`+
         `<path d="M4.400-3.800Q7-6 10-5Q12.400-4 12.800-2Q11.400.6 8.400 1.200Q6 .6 4.400-3.800Z" fill="#231f1f"/><path d="M6.600.6l.8 1.600M4.800-.4l.6 1.800M8.400 1l.4 1.300" stroke="#231f1f" stroke-width=".7" stroke-linecap="round"/><path d="M12.300-3.400Q14.600-3 14.600-.9Q13.400-1.600 12.500-1.500Z" fill="#33383f"/><path d="M12-3.600L13.200-3.200L12.900-1.700L12.100-1.700Z" fill="#f2c23a"/><circle cx="10.600" cy="-3.200" r=".7" fill="#ffd75a"/><circle cx="10.700" cy="-3.200" r=".3" fill="#111"/>`+
         `<path d="M-3 3.300l-3 1M-1.600 3.500l-3 1.200" stroke="#f2c23a" stroke-width=".8" stroke-linecap="round"/><g${an('mt-aile-p',11.5,8)}>${aileP}</g></g></g></g></g>`;}
-    /* à trouver : un gecko vert des Hauts, de profil sur sa branche, la queue en crosse (Gwenael, 23/12/2026 : « pas plus gros, plus joli ») */
-    s+=`<g transform="translate(130.400 1196.800) rotate(-15) scale(.44)" stroke-linecap="round" stroke-linejoin="round"><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#0f3a1c" stroke-width="4.400"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#0f3a1c" stroke-width="3.600"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#43b03a" stroke-width="2.200"/><path d="M-11-3.600Q-7-9.400 0-9.600Q6-9.600 9-11.600Q12-15.400 17-14.600Q22.400-13.400 24.400-9.400Q24.600-6.200 18-5.600Q12-5.200 8.600-3.400Q0-.8-11-3.600Z" fill="#6ddc46" stroke="#0f3a1c" stroke-width="1.300"/><path d="M-8-3.500Q0-1.500 8-4Q12-6 18-6.200Q22.600-6.600 23.800-8.400Q19-7 13.600-7.400Q5-4-8-3.500Z" fill="#d9f7a0"/><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#2fc4b4" stroke-width="2.800"/><path d="M-12-4.400Q-9-5.800-6.600-6.600L-6-4Q-9-3.400-12-3Z" fill="#6ddc46"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#0f3a1c" stroke-width="3.800"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#6ddc46" stroke-width="2.400"/><g fill="#d9f7a0" stroke="#0f3a1c" stroke-width=".5"><circle cx="17.200" cy="-1.800" r="1.200"/><circle cx="17.400" cy=".4" r="1.200"/><circle cx="15.400" cy="1.200" r="1.200"/><circle cx="-3.800" cy="-1" r="1.100"/><circle cx="-2.800" cy=".8" r="1.200"/><circle cx="-.6" cy="1" r="1.100"/></g><g fill="#e2303a"><ellipse cx="-5.600" cy="-6.900" rx="1.100" ry=".8"/><ellipse cx="-2" cy="-8" rx="1.300" ry=".8"/><ellipse cx="2" cy="-7.900" rx="1.300" ry=".8"/><ellipse cx="5.800" cy="-8.300" rx="1.200" ry=".8"/><circle cx="3.800" cy="-6" r=".7"/><circle cx="9.400" cy="-9.400" r=".9"/></g><circle cx="17" cy="-11" r="3" fill="#ffe27a" stroke="#0f3a1c" stroke-width=".8"/><circle cx="17.400" cy="-10.900" r="1.900" fill="#141018"/><circle cx="18.100" cy="-11.700" r=".75" fill="#fff"/><path d="M17.600-7.300Q21-6.600 23.400-8.600" fill="none" stroke="#0f3a1c" stroke-width=".9"/></g>`;
+    /* à trouver : un gecko vert des Hauts, de profil sur sa branche, la queue en crosse (Gwenael, 23/12/2026 : « pas plus gros, plus joli » ;
+       24/12 : « il est aussi gros que l'oiseau, fais-le plus petit » : deux fois moins long que l'oiseau la vierge) */
+    s+=`<g transform="translate(130.400 1196.800) rotate(-15) scale(.24)" stroke-linecap="round" stroke-linejoin="round"><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#0f3a1c" stroke-width="4.400"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#0f3a1c" stroke-width="3.600"/><path d="M6-4L4.600-1.200L1.800-.6M-7-4L-4.800-1.600L-8-.6" fill="none" stroke="#43b03a" stroke-width="2.200"/><path d="M-11-3.600Q-7-9.400 0-9.600Q6-9.600 9-11.600Q12-15.400 17-14.600Q22.400-13.400 24.400-9.400Q24.600-6.200 18-5.600Q12-5.200 8.600-3.400Q0-.8-11-3.600Z" fill="#6ddc46" stroke="#0f3a1c" stroke-width="1.300"/><path d="M-8-3.500Q0-1.500 8-4Q12-6 18-6.200Q22.600-6.600 23.800-8.400Q19-7 13.600-7.400Q5-4-8-3.500Z" fill="#d9f7a0"/><path d="M-7-4.200C-14-1.800-21-1.600-23.400-6.200C-25-10.400-20.400-13-18.400-10.200C-17.200-8-19.600-6.600-20.600-8" fill="none" stroke="#2fc4b4" stroke-width="2.800"/><path d="M-12-4.400Q-9-5.800-6.600-6.600L-6-4Q-9-3.400-12-3Z" fill="#6ddc46"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#0f3a1c" stroke-width="3.800"/><path d="M9.600-4.600L12.400-2.600L15.400-1M-4-4.400L-1.400-6L.2-2.800L-2-1" fill="none" stroke="#6ddc46" stroke-width="2.400"/><g fill="#d9f7a0" stroke="#0f3a1c" stroke-width=".5"><circle cx="17.200" cy="-1.800" r="1.200"/><circle cx="17.400" cy=".4" r="1.200"/><circle cx="15.400" cy="1.200" r="1.200"/><circle cx="-3.800" cy="-1" r="1.100"/><circle cx="-2.800" cy=".8" r="1.200"/><circle cx="-.6" cy="1" r="1.100"/></g><g fill="#e2303a"><ellipse cx="-5.600" cy="-6.900" rx="1.100" ry=".8"/><ellipse cx="-2" cy="-8" rx="1.300" ry=".8"/><ellipse cx="2" cy="-7.900" rx="1.300" ry=".8"/><ellipse cx="5.800" cy="-8.300" rx="1.200" ry=".8"/><circle cx="3.800" cy="-6" r=".7"/><circle cx="9.400" cy="-9.400" r=".9"/></g><circle cx="17" cy="-11" r="3" fill="#ffe27a" stroke="#0f3a1c" stroke-width=".8"/><circle cx="17.400" cy="-10.900" r="1.900" fill="#141018"/><circle cx="18.100" cy="-11.700" r=".75" fill="#fff"/><path d="M17.600-7.300Q21-6.600 23.400-8.600" fill="none" stroke="#0f3a1c" stroke-width=".9"/></g>`;
     /* LE PIQUE-NIQUE CRÉOLE du dimanche (Gwenael, 23/12/2026) : le kiosque en bois à six pans, toit de bardeaux à deux étages, table et
-       bancs ; à côté, le foyer en pierre de lave, sa grille et ses deux marmites en alu (photos : cartedelareunion.fr, « Le pique-nique créole ») */
+       bancs ; à côté, le foyer en pierre de lave, sa grille et ses deux marmites en alu (photos : cartedelareunion.fr, « Le pique-nique créole »). 24/12 : « il est au milieu de tout, mets-le plus à droite » : dans la
+       clairière de l'autre côté du chemin, loin du gecko et des oiseaux */
     {
       const N='#2a1a12',gens=(x,y,e,c,p,plus='')=>`<g transform="translate(${x} ${y}) scale(${e})"><path d="M-1.100-5V0M1.100-5V0" stroke="#2f2a3a" stroke-width="1.700" stroke-linecap="round"/><rect x="-2.600" y="-12.600" width="5.200" height="8.200" rx="1.800" fill="${c}" stroke="${N}" stroke-width=".5"/><circle cy="-15" r="2.500" fill="${p}"/>${plus}</g>`,
         assis=(x,c,p,h)=>`<circle cx="${x}" cy="-15.400" r="2" fill="${p}"/><path d="M${n(x-2)}-15.600a2 2 0 0 1 4 0Z" fill="${h}"/><rect x="${n(x-2.200)}" y="-13.400" width="4.400" height="6.600" rx="1.600" fill="${c}" stroke="${N}" stroke-width=".4"/>`,
         marmite=(x,e)=>`<g transform="translate(${x} -9.600) scale(${e})"><path d="M-3.600-4H3.600L3.200-.6Q0 .4-3.200-.6Z" fill="#c9ced6" stroke="${N}" stroke-width=".6"/><path d="M-3-3.200L-2.700-1" stroke="#fff" stroke-width=".8" stroke-linecap="round"/><path d="M-4.300-4H4.300" stroke="#eef1f5" stroke-width="1.200" stroke-linecap="round"/><path d="M-3.400-4.500Q0-6.400 3.400-4.500Z" fill="#aab1bc" stroke="${N}" stroke-width=".5"/><circle cy="-5.900" r=".7" fill="${N}"/></g>`;
-      s+=`<g transform="translate(194 1204) scale(.72)" stroke-linejoin="round"><path d="M-44 1Q-40-5-22-5.600Q4-7.600 24-4.600Q32-2 27 2.600Q8 7-16 5.600Q-40 5.600-44 1Z" fill="#8a5a3c"/><path d="M-38 2Q-20-1-4 3M4 4Q14 2 24 1.600" fill="none" stroke="#6d432b" stroke-width=".9" stroke-linecap="round"/>`+
+      const ICI='<g transform="translate(150 -19)">';
+      s+=ICI+`<g transform="translate(194 1204) scale(.72)" stroke-linejoin="round"><path d="M-44 1Q-40-5-22-5.600Q4-7.600 24-4.600Q32-2 27 2.600Q8 7-16 5.600Q-40 5.600-44 1Z" fill="#8a5a3c"/><path d="M-38 2Q-20-1-4 3M4 4Q14 2 24 1.600" fill="none" stroke="#6d432b" stroke-width=".9" stroke-linecap="round"/>`+
         /* le kiosque : dalle, poteaux du fond, la table et ceux qui mangent, garde-corps, poteaux de devant, toit */
         `<path d="M-15-1.600L-9-4.400H15L21-1.600L16 2H-10Z" fill="#b08a62" stroke="${N}" stroke-width=".6"/><path d="M-7-4.400V-20M13-4.400V-20" stroke="#5a3822" stroke-width="1.700"/>`+
         assis(-1.500,'#ff8a2a','#8a5a3a','#2a1a16')+assis(8,'#2fb3b0','#e9b58c','#5a3420')+
@@ -1226,8 +1233,8 @@ function decorMontee(){
         /* le foyer en pierre de lave et la cuisinière */
         `<g transform="translate(170.500 1204.600) scale(.72)" stroke-linejoin="round"><path d="M-9.500 1V-10.500L-6.500-12.500H8L10.500-10V1Z" fill="#4c4650" stroke="${N}" stroke-width=".7"/><path d="M-6-3V-9.500H7.500V-3Z" fill="#1c141a"/><path d="M-5-3Q-4-6.600-2.800-4.600Q-1.600-8.600 0-5Q1.400-8 2.600-4.800Q4.400-7.600 6.400-3Z" fill="#ff7a1e"/><path d="M-3.400-3Q-2.400-5 -1.400-3.600Q0-6 1.200-3.600Q2.800-5.400 4.400-3Z" fill="#ffd84a"${an('mt-scintille',1.700,0)}/><path d="M-6.600-2.600L6.800-3.400M-5-3.600L5.600-2.200" stroke="#7a4a2a" stroke-width="1.200" stroke-linecap="round"/><path d="M-8-9.500H9" stroke="#8d8791" stroke-width=".9"/><path d="M-9.300-2.200H10.300M-5-2V.8M1-2V.8M6-2V.8" fill="none" stroke="#2f2a34" stroke-width=".7"/>`+
         marmite(-3.400,.95)+marmite(4.800,.8)+`</g>`+
-        gens(158.500,1205.400,.66,'#e0324b','#c98d5e',`<path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><circle cx="-2.600" cy="-16.200" r="1.300" fill="#2a1a16"/><path d="M1.600-11L6-9.600L9.600-13.400" fill="none" stroke="#c98d5e" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.600-13.400L12.600-15.600" stroke="#d9a35e" stroke-width=".9" stroke-linecap="round"/><path d="M-1.600-10H1.800L2.200-4.600H-1.600Z" fill="#fff3d8"/>`);
-      for(const [x,ret] of [[168,0],[174,2]])A+=`<circle cx="${x}" cy="1192" r="2.200" fill="#fff" opacity="0"${an('mt-fumet',4.2,ret)}/>`;
+        gens(158.500,1205.400,.66,'#e0324b','#c98d5e',`<path d="M-2.700-15.400a2.700 2.700 0 0 1 5.400 0Z" fill="#2a1a16"/><circle cx="-2.600" cy="-16.200" r="1.300" fill="#2a1a16"/><path d="M1.600-11L6-9.600L9.600-13.400" fill="none" stroke="#c98d5e" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.600-13.400L12.600-15.600" stroke="#d9a35e" stroke-width=".9" stroke-linecap="round"/><path d="M-1.600-10H1.800L2.200-4.600H-1.600Z" fill="#fff3d8"/>`)+`</g>`;
+      for(const [x,ret] of [[168,0],[174,2]])A+=ICI+`<circle cx="${x}" cy="1192" r="2.200" fill="#fff" opacity="0"${an('mt-fumet',4.2,ret)}/></g>`;
     }
     return s+A;
   };
@@ -1703,8 +1710,8 @@ function decorMontee(){
     /* 3. La famille de tangues (les hérissons de l'île) traverse le chemin à la file ; le dernier traîne, puis court */
     const tangue=(x,e,r)=>`<g transform="translate(${x} 0) scale(${e})"><g${an('mt-trotte',.7,r)}><path d="M-3 0V-1.400M2.400 0V-1.400" stroke="#4a3624" stroke-width="1"/><path d="M-6-1Q-6-6.400 0-6.600Q5-6.400 7-3.200L9.600-1.600Q7-.6 5-.8Z" fill="#8a6a44" stroke="#3a2818" stroke-width=".5" stroke-linejoin="round"/><path d="M-5-2.400l-1.600-1.400M-4-4l-1.400-2M-2-5.400l-1-2.200M.4-5.800l-.6-2.200M2.800-5.200l0-2.200M-2.400-3l-1.200-1.600M.4-3.400l-.8-1.800M3-3l-.4-1.800" stroke="#f0dfb8" stroke-width=".7" stroke-linecap="round"/><circle cx="6.200" cy="-2.900" r=".5" fill="#111"/><circle cx="9.500" cy="-1.700" r=".6" fill="#2b1a14"/></g></g>`;
     const tangues=evt('tangues',34,`<g transform="translate(0 1771)"><g${an('mt-tangues',34,0)} opacity="0">${tangue(0,.95,0)}${[-13,-21,-29,-37].map((x,i)=>tangue(x,.46,i*.17)).join('')}<g transform="translate(-46 0)"><g${an('mt-dernier',34,0)}>${tangue(0,.44,.3)}</g></g></g></g>`,' cache');
-    /* à trouver : une bouteille à la mer */
-    s+=`<g transform="translate(262 1914)"><g${an('mt-tangue',4.6,0)}><g transform="rotate(-24) scale(.7)"><path d="M-9-2.600Q-9.600-3-10 0Q-9.600 3-9 2.600H2Q4.600 2.400 6 1.100H9.400V-1.100H6Q4.600-2.400 2-2.600Z" fill="#7fd0a4" stroke="#2b6a50" stroke-width=".7" stroke-linejoin="round" opacity=".95"/><path d="M-7-.9H1V1.100H-7Z" fill="#fff7ea" stroke="#c9a877" stroke-width=".4"/><path d="M-2.500-.9v2" stroke="#e0324b" stroke-width=".8"/><rect x="9.200" y="-1.500" width="2.600" height="3" rx=".5" fill="#b98a5c" stroke="#6b452a" stroke-width=".4"/></g></g><path d="M-7 3q3-1.600 6 0t6 0" fill="none" stroke="#f4ffff" stroke-width="1.200" stroke-linecap="round" opacity=".8"/></g>`;
+    /* à trouver : une bouteille à la mer (24/12/2026 : à droite, l'étiquette du lagon la couvrait) */
+    s+=`<g transform="translate(350 1926)"><g${an('mt-tangue',4.6,0)}><g transform="rotate(-24) scale(.7)"><path d="M-9-2.600Q-9.600-3-10 0Q-9.600 3-9 2.600H2Q4.600 2.400 6 1.100H9.400V-1.100H6Q4.600-2.400 2-2.600Z" fill="#7fd0a4" stroke="#2b6a50" stroke-width=".7" stroke-linejoin="round" opacity=".95"/><path d="M-7-.9H1V1.100H-7Z" fill="#fff7ea" stroke="#c9a877" stroke-width=".4"/><path d="M-2.500-.9v2" stroke="#e0324b" stroke-width=".8"/><rect x="9.200" y="-1.500" width="2.600" height="3" rx=".5" fill="#b98a5c" stroke="#6b452a" stroke-width=".4"/></g></g><path d="M-7 3q3-1.600 6 0t6 0" fill="none" stroke="#f4ffff" stroke-width="1.200" stroke-linecap="round" opacity=".8"/></g>`;
     /* LES BARQUES (Gwenael, 23/12/2026 : « est-ce que les pêcheurs pourraient avancer, remonter un poisson
        quelque part, disparaître à gauche et réapparaître à droite ? »). Une file de barques espacées de
        707, tirées ensemble : en 80 s elles avancent d'un cran, donc la boucle ne se voit pas. À mi-chemin
@@ -1750,7 +1757,7 @@ function decorMontee(){
     s+=tangues+paille(1880,46,6)+paille(1790,61,34);
     return s;
   };
-  const corps=zone('mafate',dessinCiel()+FIL+dessinMafate())+zone('tunnels',dessinTunnels())+zone('marche',dessinMarche())+
+  const corps=zone('mafate',`<g data-ciel>${dessinCiel()+FIL}</g>`+dessinMafate())+zone('tunnels',dessinTunnels())+zone('marche',dessinMarche())+
     zone('soleils',dessinSoleils())+zone('volcan',dessinVolcan())+zone('foret',dessinForet())+
     zone('pitons',dessinPitons())+zone('canne',dessinCanne())+zone('lagon',dessinLagon());
   decorMonteeCache=defs.replace('@@DEFS@@',plusDefs)+`<g transform="translate(0 ${CIEL})">${corps}</g>`;
@@ -1859,13 +1866,49 @@ const HASARD={etats:{},calme:0,
   },
   arreter(id){const e=this.etats[id];if(!e)return;clearTimeout(e.minuterie);if(e.scenes)this.finir(e);}
 };
+/* LES MONDES FERMÉS EN GRIS (Gwenael, 24/12/2026) : seul le décor du monde perd ses couleurs, sans voile ni filtre par-dessus
+   (le voile du 17/12 ternissait jusqu'au ciel ; un filtre serait recalculé à chaque image). On change une fois les couleurs
+   écrites dans le dessin, et on les rend quand le monde s'ouvre. Le ciel (`data-ciel`) garde les siennes, l'aube et la mer de nuages des Soleils aussi. */
+const GRIS={zones:{},
+  ton(c){
+    const m=/^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);if(!m)return c;
+    const h=m[1].length===3?m[1].replace(/./g,'$&$&'):m[1],[a,b,d]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)),l=.3*a+.59*b+.11*d;
+    return '#'+[a,b,d].map((v,i)=>Math.round(l+(v-l)*.1+[-3,0,6][i]).toString(16)).map(v=>v.length>2?(v[0]==='-'?'00':'ff'):v.padStart(2,'0')).join('')+(m[2]||'');
+  },
+  /* un dégradé, un motif ou une forme partagés : la copie grise, faite une seule fois */
+  copie(id){
+    const g=id+'-gris';if(this.faites.has(id))return g;
+    const o=this.racine.querySelector('#'+CSS.escape(id));if(!o)return id;
+    this.faites.add(id);
+    const c=o.cloneNode(true);c.id=g;this.relever(c).forEach(([e,a,,v])=>e.setAttribute(a,v));o.after(c);
+    return g;
+  },
+  /* tout ce qui porte une couleur dans ce dessin : [élément, attribut, couleur, gris] */
+  relever(z){
+    const R=[],voir=e=>{
+      for(const a of ['fill','stroke','stop-color','href']){
+        const c=e.getAttribute(a);if(!c||c==='none')continue;
+        const u=a==='href'?/^#(.+)$/.exec(c):/^url\(#(.+)\)$/.exec(c);
+        const v=u?(a==='href'?'#'+this.copie(u[1]):`url(#${this.copie(u[1])})`):a==='href'?c:this.ton(c);
+        if(v!==c)R.push([e,a,c,v]);
+      }};
+    voir(z);
+    z.querySelectorAll('*').forEach(e=>{if(!e.closest('[data-ciel]'))voir(e);});
+    return R;
+  },
+  mettre(z,oui){
+    const id=z.dataset.z;if(!!z.dataset.gris===oui)return;
+    if(!this.racine){this.racine=z.closest('.decor');this.faites=new Set();}
+    (this.zones[id]=this.zones[id]||this.relever(z)).forEach(([e,a,c,g])=>e.setAttribute(a,oui?g:c));
+    if(oui)z.dataset.gris='1';else delete z.dataset.gris;
+  }};
 function eveillerZones(ouverts){
   const place=document.querySelector('#wlist .mdecor .decor');
   if(!place)return;
   if(decorNoeud)place.replaceWith(decorNoeud);else decorNoeud=place;
   const zones={};
   decorNoeud.querySelectorAll('.zone').forEach(z=>{zones[z.dataset.z]=z;});
-  WORLDS.forEach((w,i)=>{if(zones[w.id])zones[w.id].classList.toggle('endormi',!ouverts[i]);});
+  WORLDS.forEach((w,i)=>{if(zones[w.id]){zones[w.id].classList.toggle('endormi',!ouverts[i]);GRIS.mettre(zones[w.id],!ouverts[i]);}});
   if(veilleurZones)veilleurZones.disconnect();
   Object.keys(HASARD.etats).forEach(id=>HASARD.arreter(id));
   if(!('IntersectionObserver' in window)){Object.values(zones).forEach(z=>z.classList.remove('hors-vue'));return;}
@@ -1935,20 +1978,22 @@ function renderHome(){
     const condTexte=ouvert?'':portesDeMonde(w.id).map(porte).join(' — ou ');
     /* anneau de progression autour du médaillon (fraction des niveaux réussis) */
     const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
-    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="#00000055" stroke-width="5"/>${ouvert&&f>0?`<circle cx="46" cy="46" r="${R}" fill="none" stroke="#ffc94d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"/>`:''}</svg>`;
+    /* monde ouvert : ce qui reste à réussir est gris CLAIR, cerné de brun (Gwenael, 24/12/2026 : l'ancien doré foncé passait pour une ombre) */
+    const cercle=(t,l,plus='')=>`<circle cx="46" cy="46" r="${R}" fill="none" stroke="${t}" stroke-width="${l}"${plus}/>`;
+    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true">${ouvert?cercle('#7a4a1a',7)+cercle('#e3e6ec',5):cercle('#00000055',5)}${ouvert&&f>0?cercle('#ffb61f',5,`${f<1?' stroke-linecap="round"':''} stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"`):''}</svg>`;
     const cote=wi%2?'cote-d':'cote-g';
     const etat=[cote,w.id==='volcan'?'sous':'',ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
     const label=ouvert
       ?`${w.label}, ${w.pal} : ${nd2} niveau${nd2>1?'x':''} réussi${nd2>1?'s':''} sur ${idxs.length}, ${e2} petit${e2>1?'s':''} soleil${e2>1?'s':''} sur ${idxs.length*3}`
       :`${w.label}, fermé. ${condTexte}`;
     return `<div class="etape ${etat}" style="top:${pc(yMonde(wi)/CARTE.H)};--x:${pc(xMonde(wi)/CARTE.L)}">
-      <button type="button" class="wrow ${ouvert?'':'locked'}" data-w="${w.id}" ${ouvert?'':'aria-disabled="true"'} aria-label="${label.replace(/"/g,'&quot;')}">
+      <button type="button" class="wrow ${ouvert?'':'locked'}" data-w="${w.id}" ${ouvert?'':'aria-expanded="false"'} aria-label="${label.replace(/"/g,'&quot;')}">
         <span class="medaille" style="--teinte:${TEINTES[w.id]||'#fff3c4'}">${anneau}<span class="mdisque"><svg class="wico" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">${icons[w.id]||''}</svg></span>${ouvert?'':`<span class="mcadenas">${cadenas}</span>`}</span>
         <span class="plaque">
           <span class="wname">${w.label}</span>
           ${ouvert
             ?`<span class="wmeta"><span class="wcount">✔ ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
-            :`<span class="wcond">${cadenas} <span>${condTexte}</span></span>`}
+            :`<span class="wcond">${cadenas} <span>${condTexte.replace(' — ou ',' <span class="ou">ou</span> ')}</span></span>`}
         </span>
       </button>
     </div>`;
@@ -1959,7 +2004,7 @@ function renderHome(){
     const haut=wi===WORLDS.length-1?0:yMonde(wi)-140, bas=wi===0?CARTE.H:yMonde(wi)+140;
     return `<i class="vigie" data-z="${w.id}" style="top:${pc(haut/CARTE.H)};height:${pc((bas-haut)/CARTE.H)}"></i>`;
   }).join('');
-  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
+  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/><line x1="50" y1="91" x2="50" y2="104"/><line x1="18" y1="86" x2="27" y2="77"/><line x1="82" y1="86" x2="73" y2="77"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
   document.getElementById('wlist').innerHTML=
     (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
     `<div class="montee" style="--carte-h:${CARTE.H}">
@@ -1967,9 +2012,14 @@ function renderHome(){
       ${etapes}${vigies}${joueur}
     </div>`;
   eveillerZones(ouverts);
+  /* un monde fermé ne montre que son nom ; ce qu'il faut réussir s'ouvre quand on le touche, un seul à la fois, et se referme
+     au toucher suivant (Gwenael, 24/12/2026 : « c'est trop lourd, ça cache tout le décor ») */
+  const montrer=bt=>document.querySelectorAll('.wrow.locked').forEach(b=>{
+    const oui=b===bt&&!b.classList.contains('montre');b.classList.toggle('montre',oui);b.setAttribute('aria-expanded',String(oui));});
+  document.getElementById('wlist').onclick=ev=>{if(!ev.target.closest('.wrow'))montrer(null);};
   document.querySelectorAll('.wrow').forEach(bt=>bt.addEventListener('click',()=>{
     if(bt.classList.contains('locked')){
-      bt.classList.remove('shake');void bt.offsetWidth;bt.classList.add('shake');return;
+      montrer(bt);bt.classList.remove('shake');void bt.offsetWidth;if(bt.classList.contains('montre'))bt.classList.add('shake');return;
     }
     entreeMonde(bt);
     openWorld(bt.dataset.w);
