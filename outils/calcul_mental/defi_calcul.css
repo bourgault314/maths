@@ -1803,6 +1803,15 @@ body.en-tete-cadre.challenge-playing .topbar { min-height: 0; padding: 0; margin
    navigateur le faisait défiler en donnant le focus à la case réponse :
    la ligne de suivi était rognée en haut. */
 body.en-tete-cadre.challenge-playing .panel { display: flex; flex-direction: column; }
+/* Pendant les calculs, la ligne ne garde que « ● Rania », comme dans Anzan
+   et SPLAT! : « Se déconnecter » est à une flèche, sur l'accueil de l'appli
+   (et sur les bilans). Un message (travail pas envoyé, code qui ne marche
+   plus) garde la ligne entière : la classe « avec-prenom » n'y est pas. */
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-texte { font-size: 0; }
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .86rem; line-height: 0; }
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-suivi,
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-classe,
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .sortie-bloc { display: none; }
 body.en-tete-cadre.challenge-playing .panel > .topbar { flex: 0 0 auto; }
 body.en-tete-cadre.challenge-playing #play { flex: 1 1 auto; min-height: 0; height: auto; }
 /* Le titre de l'écran d'abord, la ligne dessous (31/10/2026) : la barre
@@ -1849,6 +1858,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
   body.en-tete-cadre .suivi-repere { font-size: .8rem; }
   body.en-tete-cadre.challenge-playing .topbar { padding: 0; margin-bottom: 2px; }
   body.en-tete-cadre.challenge-playing .suivi-repere { margin: 0; padding: 0; font-size: .74rem; border-radius: 0; }
+  body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .8rem; }
 }
 
 /* ------------------------------------------------- téléphone : tout tient (audit du 31/10)

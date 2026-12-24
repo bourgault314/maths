@@ -1367,9 +1367,11 @@
         // « Suivi · Léa · 6e B »).
         const morceaux = document.createElement("span");
         morceaux.className = "repere-texte";
-        if (!sync.detache && !erreurDefinitive && !suiviHorsLigne && !pasGarde && (qui || ou)) {
+        const nomme = Boolean(!sync.detache && !erreurDefinitive && !suiviHorsLigne && !pasGarde && (qui || ou));
+        repere.classList.toggle("avec-prenom", Boolean(nomme && qui));
+        if (nomme) {
           const suivi = document.createElement("span");
-          suivi.className = "morceau";
+          suivi.className = "morceau repere-suivi";
           suivi.textContent = "Suivi";
           morceaux.append(suivi);
           [["repere-prenom", qui], ["repere-classe", ou]].filter(([, valeur]) => valeur).forEach(([classe, valeur]) => {
@@ -8547,6 +8549,10 @@
         $("jap").replaceChildren(contenu, bas);
         $("bouton-lecon").hidden = !livre;
         $("bouton-lecon").setAttribute("aria-label", "Le cours");
+        // Après un « Je tente » arrêté : sa mise en page (la rangée du haut
+        // sans hauteur, « J'arrête » écrit) ne reste pas sur cet écran, le
+        // titre y passait sur le calcul.
+        $("play").classList.remove("tente-allege");
         show("play");
         $("jap").scrollTop = 0;
         $("jap-tete").querySelector("b").focus?.({preventScroll: true});

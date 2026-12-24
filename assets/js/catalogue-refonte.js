@@ -143,7 +143,7 @@
     }
     const cardWidth = number >= 1000 ? 172 : 150;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="title description">
-  <title id="title">Flash Anzan</title>
+  <title id="title">Anzan</title>
   <desc id="description">Un soroban qui affiche ${number}, à côté d’un nombre qui apparaît en éclair.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
@@ -159,7 +159,7 @@
   <circle cx="686" cy="28" r="98" fill="#fff0b8" opacity=".7"/>
   <g font-family="Inter, system-ui, sans-serif">
     <text x="42" y="67" fill="#087a71" font-size="15" font-weight="850" letter-spacing="2.6">CALCUL MENTAL</text>
-    <text x="40" y="119" fill="#10294a" font-size="41" font-weight="850">Flash Anzan</text>
+    <text x="40" y="119" fill="#10294a" font-size="41" font-weight="850">Anzan</text>
     <text x="42" y="158" fill="#4f687b" font-size="19" font-weight="680">Des nombres en éclair,</text>
     <text x="42" y="183" fill="#4f687b" font-size="19" font-weight="680">à ajouter de tête</text>
     <g transform="translate(42 214)">

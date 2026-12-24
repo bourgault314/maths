@@ -380,7 +380,7 @@ test("élève à code : la barre du haut DANS le cadre — flèche, titre, plein
   const morceaux = repere.enfants.find(n => n && n.className === "repere-texte");
   assert.ok(morceaux, "le texte en morceaux");
   assert.deepEqual(morceaux.enfants.map(n => typeof n === "string" ? n : [n.className, n.textContent]),
-    [["morceau", "Suivi"], " · ", ["morceau repere-prenom", "Léa"], " · ", ["morceau repere-classe", "405"]],
+    [["morceau repere-suivi", "Suivi"], " · ", ["morceau repere-prenom", "Léa"], " · ", ["morceau repere-classe", "405"]],
     "chaque morceau insécable : la ligne ne se coupe qu’aux « · »");
   assert.equal(eleveSuivi.boutonRepere("Se déconnecter")?.textContent, "Se déconnecter", "la sortie est dans la ligne");
   eleveSuivi.api.quitterSuivi();
