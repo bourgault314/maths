@@ -1377,7 +1377,7 @@
       const [lr, hr, fs] = fig.compact ? [104, 50, 20] : [140, 56, 17];
       const H = fig.compact ? 6 + hr + fs + 8 : 92;
       const W = fig.compact ? Math.ceil(6 + lr + 8 + 0.7 * fs * String(fig.largeur).length + 4) : 212;
-      const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "dessin pb-rect", role: "img",
+      const s = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: `dessin pb-rect${fig.plat ? " plat" : ""}`, role: "img",
         "aria-label": `Un rectangle de ${fig.longueur} sur ${fig.largeur}`});
       s.appendChild(svg("rect", {x: 6, y: 6, width: lr, height: hr, fill: "#eaf2fd", stroke: N, "stroke-width": 2.5}));
       s.appendChild(svg("path", {d: "M6 18 L18 18 L18 6", fill: "none", stroke: N, "stroke-width": 1.5}));

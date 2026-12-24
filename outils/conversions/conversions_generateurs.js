@@ -10014,7 +10014,7 @@
     const enonce = `Quelle est l'aire de ce rectangle${NB}?`;
     const ligne = [`${u(Lc)} × ${u(l)} = `, R, ""];
     return q({
-      code: "A1", degre, forme: "nombre", texte: `${enonce} ${CASE}${NB}cm²`, morceaux: {enonce, avant: "", apres: "cm²", figure: {type: "rectangle", longueur, largeur: u(l)}, serre: true},
+      code: "A1", degre, forme: "nombre", texte: `${enonce} ${CASE}${NB}cm²`, morceaux: {enonce, avant: "", apres: "cm²", figure: {type: "rectangle", longueur, largeur: u(l), plat: true}, serre: true},
       reponse: String(Lc * l), reponseTexte: R, unite: "cm²", grandeur: "aire", resume: ligne.join(""),
       outil: "rect-q5", rectQ5: {longueur: dm ? `${longueur} = …${NB}cm` : longueur, largeur: u(l)}, noteOutil: `Combien de carreaux de 1${NB}cm² dans une rangée${NB}?`,
       relation: dm ? `1${NB}dm = 10${NB}cm` : null,

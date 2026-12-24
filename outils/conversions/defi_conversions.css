@@ -871,6 +871,8 @@ table.tab-hm td.trou { color: #a93030; background: #fffafa; }
   .cadre[data-forme="seance"] .zone .dessin.droite-h, .cadre[data-forme="seance"] .zone .dessin.etapes-v { max-width: 30rem; max-height: 11rem; }
   .cadre[data-forme="seance"] .q .horaire { font-size: 1.375rem; }
   .cadre[data-forme="seance"] .q .pb-fig .dessin { height: 8.5rem; }
+  /* (24/12/2026, A1 : plus bas, pour que « 1 m² = … dm² », qui garde la hauteur de la série, ne laisse pas un grand vide.) */
+  .cadre[data-forme="seance"] .q .pb-fig .dessin.plat { height: 5.75rem; }
   .cadre[data-forme="seance"] .schema2 .b, .cadre[data-forme="seance"] .schema2 .nom { font-size: 1.0625rem; }
   .cadre[data-forme="seance"] .zone .calcul-pb { font-size: 1.3125rem; }
   /* Les dessins de l'image (lot A2 bis) : à la taille du reste, pas plus. */
