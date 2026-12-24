@@ -3108,6 +3108,10 @@ try {
     if (chapitre) dessinerChapitre(chapitre); else dessinerListeCours();
   }
   window.addEventListener("hashchange", () => {
+    // On change d'écran : une porte encore en route ne s'ouvre plus, et rien
+    // ne reste ouvert dans l'écran caché (invisible, il bloquerait tout).
+    derniereDemande = null;
+    fermerFeuille();
     suivreAdresse();
     window.scrollTo(0, 0);
   });

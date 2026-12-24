@@ -32,6 +32,7 @@ async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
       const rendre = o => route.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": SITE}, body: JSON.stringify(o)});
       if (u.pathname.includes("eleve.php")) {
         const code = corps.code || Object.keys(BILLETS).find(k => BILLETS[k] === corps.billet);
+        if (corps.appli && reseau.retenir) { await reseau.retenir; return route.fulfill({status: 503, contentType: "application/json", body: "{}"}); }
         if (corps.code) billet = reseau.mode === "sans-billet" ? "" : BILLETS[corps.code];
         return rendre({ok: true, type: corps.code ? "espace" : "entree", code, prenom: ELEVES[code] || "?", classe: "5e B", reglages: {}, billet, applis: APPLIS.concat({cle: "cours", nom: "Mes cours", description: "", url: `${SITE}/cours/`, ancre: null, disponible: true}), cours: COURS});
       }
@@ -498,6 +499,33 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.click(".porte[data-cle='flash-anzan']");
       if (icone) ok(await codeDe(await appliDe(p)) === "DEF567", "le billet revenu : au nom de l'élève présent");
       else { await p.waitForURL(/flash_anzan/); await p.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "DEF567"); ok(true, "le billet revenu"); }
+      await p.context().close();
+    });
+    // Une porte en route, ou le message ouvert, puis « Mes cours » : rien d'invisible ne bloque l'écran.
+    for (const icone of [true, false]) cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone});
+      p.reseau.mode = "sans-billet";
+      await entrer(p);
+      let lacher;
+      p.reseau.retenir = new Promise(r => { lacher = r; });
+      const bloque = () => p.evaluate(() => Boolean(document.querySelector("dialog[open]")));
+      const reponse = p.waitForResponse(r => r.url().includes("eleve.php") && r.status() === 503);
+      await p.click(".porte[data-cle='defi-tables']");
+      await p.click("#cours-lien");
+      await p.waitForSelector("#ecran-cours:not([hidden])");
+      lacher();
+      await reponse;
+      await p.waitForTimeout(300);
+      ok(!(await bloque()), "vers les cours, porte en route : pas de message caché");
+      await p.click("#cours-corps a >> nth=0", {timeout: 3000});
+      ok(/#cours=/.test(p.url()), "vers les cours : la page se touche");
+      await p.evaluate(() => { location.hash = ""; });
+      await p.waitForSelector("#ecran-espace:not([hidden])");
+      await p.click(".porte[data-cle='defi-tables']");
+      await p.waitForSelector("#feuille-panne[open]");
+      await p.goBack();
+      await p.waitForSelector("#ecran-cours:not([hidden])");
+      ok(!(await bloque()), "message ouvert, puis « précédent » : fermé");
       await p.context().close();
     });
     // Dans un navigateur ordinaire : rien ne change.
