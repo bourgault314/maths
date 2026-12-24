@@ -76,7 +76,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
     await new Promise(r => setTimeout(r, 700));
     nav = await chromium.launch();
     const cas = [];
-    const HAUTS = {"defi-calcul": "rgb(255, 227, 199)", "defi-tables": "rgb(211, 228, 255)", "flash-anzan": "rgb(255, 224, 222)", coffres: "rgb(228, 218, 255)", "defi-conversions": "rgb(255, 255, 255)"};
+    const HAUTS = {"defi-calcul": "rgb(255, 244, 208)", "defi-tables": "rgb(211, 228, 255)", "flash-anzan": "rgb(255, 224, 222)", coffres: "rgb(228, 218, 255)", "defi-conversions": "rgb(255, 255, 255)"};
     // Chaque appli : s'ouvre au nom de l'élève, la flèche la referme, l'accueil est relu.
     for (const appli of APPLIS) cas.push(async () => {
       const p = await ouvrirPage(nav);
@@ -156,6 +156,28 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
         await devient(HAUTS[cle], "de retour à l'accueil de l'appli, la couleur revient");
       }
       ok(!p.erreurs.length, `${cle} : ${p.erreurs.join()}`);
+      await p.context().close();
+    });
+    // Défi calcul : le haut suit la ceinture montrée, et l'heure avec lui ; les petits textes se lisent sur chacune.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(".porte[data-cle='defi-calcul']");
+      const cadre = await appliDe(p), onglets = cadre.locator(".ck-etages .ck-onglet"), vues = [];
+      await onglets.first().waitFor({timeout: 25000});
+      for (let k = 0; k < await onglets.count(); k += 1) {
+        await onglets.nth(k).click();
+        await p.waitForTimeout(350);
+        const heure = await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor);
+        const lu = await cadre.evaluate(() => {
+          const L = a => { const f = a.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+          const t = getComputedStyle(document.documentElement).getPropertyValue("--haut-menu").trim(), rvb = [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16));
+          return {haut: `rgb(${rvb.join(", ")})`, lisible: Math.min(...[...document.querySelectorAll(".suivi-repere, .ec-titre .eyebrow")].map(e => (L(rvb) + .05) / (L(getComputedStyle(e).color.match(/[0-9]+/g).slice(0, 3).map(Number)) + .05)))};
+        });
+        ok(heure === lu.haut && lu.lisible >= 4.5, `ceinture ${k + 1} : ${heure}, ${JSON.stringify(lu)}`);
+        vues.push(heure);
+      }
+      ok(new Set(vues).size === Math.min(9, vues.length), `une couleur par ceinture, les noires ensemble (${vues})`);
       await p.context().close();
     });
     // La page du code : le bleu de l'accueil, jusqu'en haut.

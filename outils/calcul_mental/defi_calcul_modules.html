@@ -3817,6 +3817,8 @@
           return bouton;
         }));
         centrerCeintures();
+        // La couleur du haut suit la ceinture montrée (les trois noires ont la même).
+        for (let n = 1; n <= 9; n += 1) document.body.classList.toggle(`haut-ceinture-${n}`, n === Math.min(9, etage.etage));
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");
