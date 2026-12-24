@@ -2043,5 +2043,6 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
    l'heure du téléphone, qui prend cette couleur (fenetre-applis.js). */
 @media (max-width: 700px) {
   html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
-  html.dans-mon-espace .cadre { border-color: transparent; border-radius: 0; }
+  /* (En séance, la carte garde son bord : son haut est vert pâle.) */
+  html.dans-mon-espace .cadre:not([data-forme="seance"], [data-forme="fin"]) { border-color: transparent; border-radius: 0; }
 }
