@@ -37955,11 +37955,10 @@
       return acTas([{titre: m[1], pieces: enPieces(a)}, {titre: m[2], pieces: enPieces(b)}], {cadres: true, dit: `${m[1]} € et ${m[2]} €`});
     }
     if (c.module === "D8") {
-      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait dix pièces de
-      // 10 c (Gwenaël, 24/12/2026 : ni 5 c, ni 50 c).
+      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait deux pièces de 50 c.
       const e = Math.floor(d.n / 2);
       if (cents(d.n) % 100 || d.n % 2 === 0) return null;
-      const part = [...(e ? [{v: 100, n: e}] : []), {v: 10, n: 5}];
+      const part = [...(e ? [{v: 100, n: e}] : []), {v: 50, n: 1}];
       return acTas([{pieces: part}, {pieces: part}], {cadres: true, titre: `${f(d.n)} € en deux parts`, dit: `${f(d.n)} € en deux parts égales`});
     }
     if (c.module === "D11") {

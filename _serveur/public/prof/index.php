@@ -1135,6 +1135,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-carte > p.sous { margin: 2px 24px 8px; }
   .lc-carte > .lc-liste { margin-bottom: 14px; }
   .lc-carte > .lc-plus { margin: -6px 20px 14px 24px; }
+  .lc-cours { margin: 0 0 16px; padding: 12px 20px 6px; }
+  .lc-cours h2 { margin: 0 0 4px; font-family: inherit; font-size: 1rem; font-weight: 700; }
+  .lc-cours h2 small { margin-left: 6px; color: var(--muted); font-size: .88rem; font-weight: 400; }
+  .lc-cours ul { list-style: none; margin: 0; padding: 0; }
+  .lc-cours li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 156px; align-items: center; gap: 2px 14px; min-height: 58px; padding: 6px 0; }
+  .lc-cours li + li { border-top: 1px solid var(--filet-doux); }
+  .lc-cours-quoi b { display: block; color: var(--ink); }
+  .lc-cours-quoi small { display: block; color: var(--muted); font-size: .88rem; }
+  .lc-cours-quoi .dc-rate-calcul, .lc-cours-quoi .dc-rate-bon { color: var(--ink); font-weight: 700; }
+  .lc-cours-quoi .dc-rate-faux { color: var(--rouge); font-weight: 700; }
+  .lc-cours-quoi .dc-rate-groupe { white-space: nowrap; }
+  .lc-cours li > a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: var(--cible); font-weight: 700; white-space: nowrap; }
+  @media (max-width: 699px) {
+    .lc-cours { padding: 12px 14px 6px; }
+    .lc-cours h2 small { display: block; margin: 0; }
+    .lc-cours li { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 0 10px; }
+    .lc-cours li > .lc-cours-quoi { grid-column: 2 / 4; }
+    .lc-cours li > .bouton-nombre { grid-column: 2; justify-self: start; }
+    .lc-cours li > a { grid-column: 3; }
+  }
   .lc-liste, .fe-avoir { list-style: none; margin: 0; padding: 0; }
   .lc-liste li + li { border-top: 1px solid var(--filet-doux); }
   .lc-liste li.lc-vide { padding: 8px 0; color: var(--muted); }
@@ -1970,7 +1990,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Lot « cours-appli » (08/11/2026) : l'onglet Cours n'a pas de tableau. Tout
      ce qui sert aux applis suivies (cartes, outils, tableau) s'efface ; restent
      la ligne « qui voit », la carte d'un onglet grisé, le message et le panneau. */
-  #vue-appli.vue-cours > :not(#qui-voit):not(#appli-fermee):not(#message-appli):not(#cours-prof) { display: none !important; }
+  #vue-appli.vue-cours > :not(#qui-voit):not(#appli-fermee):not(#message-appli):not(#cours-prof):not(#cours-controle) { display: none !important; }
+  /* « Prochain contrôle » (24/12/2026) : une date, des chapitres. */
+  .cours-controle h2 { margin: 0 0 2px; }
+  .cours-controle > .sous { margin: 0; }
+  .controle-champs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 34px; margin-top: 14px; }
+  .controle-champs label.titre, .controle-champs p.titre { display: block; margin: 0 0 6px; font-weight: 700; color: var(--ink); }
+  .controle-champs input[type=date] { width: 190px; max-width: 100%; min-height: var(--cible); padding: 8px 12px; font: var(--texte)/1.4 var(--sans); color: var(--ink);
+                                      background: #fff; border: 2px solid var(--line); border-radius: var(--arrondi); }
+  .controle-chapitres { flex: 1 1 260px; min-width: 0; }
+  .controle-chapitres > div { display: flex; flex-wrap: wrap; gap: 0 22px; }
   .cours-prof h2 { margin: 0 0 2px; }
   .cours-prof > .sous { margin: 0 0 10px; }
   .cours-chap { margin: 14px 0 0; }
@@ -2215,8 +2244,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
     <!-- Lot S2 : la vue « La classe » (planches 1 et 3, choix de Gwenaël du
          07/11/2026). En haut « À aider » et « À féliciter » (6 lignes au
-         plus, les absents d'abord), repliées sur une ligne depuis le
-         23/12/2026 ; puis une ligne par élève : la dernière fois qu'il est
+         plus, ceux qui bloquent d'abord), repliées sur une ligne depuis le
+         23/12/2026 ; « Ce qui bloque la classe » (24/12/2026) : ce qui
+         bloque plusieurs élèves ; puis une ligne par élève : la dernière fois qu'il est
          venu, ses 7 jours de la semaine (✓ un jour de travail), et où il en
          est dans les applis que le professeur choisit en touchant le titre
          des colonnes (quatre sur ordinateur, deux ailleurs). Toucher une
@@ -2228,7 +2258,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div class="grille-cartes lc-cartes">
         <details class="carte lc-carte" id="lc-aider">
           <summary><b class="lc-n" id="lc-aider-compte">…</b><strong>À aider</strong><span class="lc-noms" id="lc-aider-noms"></span><span class="lc-voir" aria-hidden="true"></span></summary>
-          <p class="sous">Qui ne vient plus, qui tourne en rond — et quoi faire.</p>
+          <p class="sous">Qui bloque, qui ne vient plus, et quoi faire.</p>
           <ul class="lc-liste" id="lc-aider-liste"></ul>
           <p class="lc-plus" id="lc-aider-plus" hidden></p>
         </details>
@@ -2239,6 +2269,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
         </details>
       </div>
+      <section class="carte lc-cours" id="lc-cours" aria-label="Ce qui bloque la classe" hidden>
+        <h2>Ce qui bloque la classe <small>calculé d’après le travail des élèves</small></h2>
+        <ul id="lc-cours-liste"></ul>
+      </section>
       <div class="tableau-enveloppe">
         <table id="lc-tableau">
           <thead><tr id="lc-entete"></tr></thead>
@@ -2282,6 +2316,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          chapitre par chapitre (dessinerCoursProf), et depuis le lot
          « cours-ouvertures » (10/11/2026) le jour où chaque élève a ouvert
          chaque fiche pour la dernière fois. -->
+    <!-- « Mon prochain contrôle » (24/12/2026, choix de Gwenaël) : la date et
+         les chapitres que les élèves voient dans leur espace. Construite par
+         dessinerControle (textContent) ; rien ne part avant « Enregistrer ». -->
+    <div class="carte cours-controle" id="cours-controle" hidden></div>
     <div class="carte cours-prof" id="cours-prof" hidden></div>
 
     <!-- Serveur pro, lot 5c (choix de Gwenaël, maquette 8 du 25/10/2026) : les
@@ -3145,12 +3183,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // voient les élèves ; « Régler les cours » ouvre chapitres et fiches.
     {cle: "cours", nom: "Cours", unite: ["fiche", "fiches"], sansSuivi: true},
     // Solèy (étape 3, 18/12/2026) : en dernier, comme au catalogue. Le
-    // serveur compte les niveaux joués (son compteur « n »). `sansSemaine` :
-    // son moteur n’a pas de resumeSuivi : ses jours
-    // ne sont pas cochés dans « Cette semaine » (une récompense, pas du travail).
+    // serveur compte les niveaux joués (son compteur « n »). Depuis le
+    // 24/12/2026 (oui de Gwenaël), un jour où un niveau est réussi est coché
+    // comme un jour de travail (resumeSuivi de son moteur).
     // (Apostrophes courbes ici : les tests lisent ce tableau en sautant les
     // textes entre apostrophes droites.)
-    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"], sansSemaine: true}
+    {cle: "soley", nom: "Solèy", unite: ["niveau joué", "niveaux joués"]}
   ];
   // Le dernier choix, retenu le temps de l'onglet.
   const CLE_APPLI = "mathsgo-suivi-prof-appli";
@@ -3461,7 +3499,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Lot S2 : « La classe » (cartes et tableau), la fiche (ses onglets), et
     // les deux cartes de Défi calcul (des prénoms).
     "lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms",
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste",
     "fe-onglets", "dc-grille", "dc-grille-legende", "dc-ouest-paliers",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes-liste", "splat-mondes-vues",
@@ -4608,6 +4646,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // viderLaClasse et viderZones.
   function viderCarteJour() {
     jourBrouillon = null;
+    viderControle();
     ["jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte"].forEach(id => { $(id).textContent = ""; });
     ["jour-1", "jour-2", "jour-3"].forEach(id => { $(id).value = ""; });
     ["jour-auto", "jour-liste", "jour-aucun"].forEach(id => { $(id).checked = false; });
@@ -4940,7 +4979,128 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // la feuille de style, classe « vue-cours »).
   function poserCours() {
     $("vue-appli").classList.toggle("vue-cours", appliAffichee === "cours");
+    dessinerControle();
     dessinerCoursProf();
+  }
+
+  // ------------------------------- le prochain contrôle (24/12/2026)
+  //
+  // Un contrôle par classe : une date et les chapitres à revoir, parmi ceux
+  // que ses élèves voient (la classe, ou quelques-uns en plus : chacun ne
+  // reçoit que les siens). Le propriétaire le règle ; un collègue le lit. Le
+  // lendemain, le serveur ne le rend plus : rien à retirer. Un brouillon, comme
+  // « Aujourd'hui » : gardé tant que la classe et son contrôle ne changent pas.
+  let controleBrouillon = null;   // {classeId, depart, jour, chapitres, message, type, envoi}
+
+  function controleDeLaClasse() {
+    const c = classe && classe.controle;
+    return c && typeof c.jour === "string" && JOUR_ISO.test(c.jour) && Array.isArray(c.chapitres)
+      ? {jour: c.jour, chapitres: c.chapitres.filter(id => typeof id === "string")} : null;
+  }
+  function viderControle() {
+    controleBrouillon = null;
+    $("cours-controle").textContent = "";
+    $("cours-controle").hidden = true;
+  }
+  function dessinerControle() {
+    const carte = $("cours-controle");
+    const c = coursDeLaClasse();
+    const liste = classe && appliAffichee === "cours" ? elevesDuCours() : [];
+    const actuel = controleDeLaClasse();
+    const possibles = classe ? COURS.filter(ch => (parLaClasse("cours") && c.chapitres.has(ch.id))
+      || liste.some(eleve => chapitresVusPar(eleve).has(ch.id)) || Boolean(actuel && actuel.chapitres.includes(ch.id))) : [];
+    const proprietaire = droitClasse === "proprietaire";
+    const montrer = Boolean(classe) && vue === "appli" && appliAffichee === "cours" && possibles.length > 0 && (proprietaire || Boolean(actuel));
+    carte.hidden = !montrer;
+    carte.textContent = "";
+    if (!montrer) return;
+    // Deux chapitres du même nom (4e et 3e) : le niveau les distingue.
+    const niveaux = new Set(possibles.map(ch => ch.niveau)).size > 1;
+    const nomDe = ch => `${ch.chapitre || ch.titre}${niveaux ? ` (${ch.niveau})` : ""}`;
+    carte.append(el("h2", "", "Prochain contrôle"));
+    if (!proprietaire) {
+      carte.append(el("p", "sous", `${majuscule(jourLisible(actuel.jour))} : ${possibles.filter(ch => actuel.chapitres.includes(ch.id)).map(nomDe).join(", ")}.`));
+      return;
+    }
+    const cleActuel = JSON.stringify(actuel);
+    if (!controleBrouillon || controleBrouillon.classeId !== classe.id || JSON.stringify(controleBrouillon.depart) !== cleActuel) {
+      controleBrouillon = {classeId: classe.id, depart: actuel, jour: actuel ? actuel.jour : "", chapitres: new Set(actuel ? actuel.chapitres : []), message: "", type: "", envoi: false};
+    }
+    const b = controleBrouillon;
+    carte.append(el("p", "sous", "Les élèves voient la date et les cours à revoir dans leur espace. La ligne disparaît toute seule le lendemain."));
+    const champs = el("div", "controle-champs");
+    const bloc = el("div", "");
+    const etiquette = el("label", "titre", "Date");
+    etiquette.htmlFor = "controle-jour";
+    const date = document.createElement("input");
+    date.type = "date";
+    date.id = "controle-jour";
+    date.min = aujourdhuiSuivi();
+    date.value = b.jour;
+    date.disabled = b.envoi;
+    date.addEventListener("input", () => { b.jour = date.value; });
+    bloc.append(etiquette, date);
+    const choix = el("div", "controle-chapitres");
+    choix.setAttribute("role", "group");
+    choix.setAttribute("aria-label", "Chapitres à revoir");
+    const cases = el("div", "");
+    possibles.forEach(ch => {
+      const une = caseACocher(nomDe(ch), b.chapitres.has(ch.id), coche => { if (coche) b.chapitres.add(ch.id); else b.chapitres.delete(ch.id); });
+      une.querySelector("input").disabled = b.envoi;
+      cases.append(une);
+    });
+    choix.append(el("p", "titre", "Chapitres à revoir"), cases);
+    champs.append(bloc, choix);
+    const actions = el("div", "actions");
+    const garder = el("button", "", "Enregistrer");
+    garder.type = "button";
+    garder.disabled = b.envoi;
+    garder.addEventListener("click", () => enregistrerControle(false));
+    if (actuel) {
+      const retirer = el("button", "secondaire", "Retirer");
+      retirer.type = "button";
+      retirer.disabled = b.envoi;
+      retirer.addEventListener("click", () => enregistrerControle(true));
+      actions.append(retirer);
+    }
+    actions.append(garder);
+    const message = el("p", `message ${b.type}`, b.message);
+    message.hidden = !b.message;
+    message.setAttribute("role", "status");
+    carte.append(champs, actions, message);
+  }
+  async function enregistrerControle(retirer) {
+    const b = controleBrouillon;
+    if (!b || !classe || b.classeId !== classe.id || b.envoi || droitClasse !== "proprietaire") return;
+    const dire = (texte, type) => { b.message = texte; b.type = type; dessinerControle(); };
+    // Dans l'ordre du catalogue, comme le serveur les range.
+    const voulu = retirer ? null : {jour: b.jour, chapitres: COURS.filter(ch => b.chapitres.has(ch.id)).map(ch => ch.id)};
+    if (voulu && !voulu.jour) { dire("Choisis la date du contrôle.", "erreur"); return; }
+    if (voulu && !voulu.chapitres.length) { dire("Choisis au moins un chapitre à revoir.", "erreur"); return; }
+    const session = generation;
+    const encoreLa = () => generation === session && Boolean(jeton) && Boolean(classe) && classe.id === b.classeId && controleBrouillon === b;
+    b.envoi = true;
+    dire("Enregistrement…", "info");
+    // Ce qui est écrit devient l'état de la page ; la carte repart de lui.
+    const poser = (controle, texte, type) => {
+      classe.controle = controle;
+      controleBrouillon = null;
+      dessinerControle();
+      if (controleBrouillon) { controleBrouillon.message = texte; controleBrouillon.type = type; dessinerControle(); }
+    };
+    try {
+      const reponse = await appelBorne("classes.controle", {classe_id: b.classeId, controle: voulu, avant: b.depart});
+      if (!encoreLa()) return;
+      const ecrit = reponse.controle || null;
+      poser(ecrit, ecrit ? `Enregistré : les élèves voient le contrôle du ${jourLisible(ecrit.jour)}.` : "Retiré : les élèves ne le voient plus.", "ok");
+    } catch (erreur) {
+      if (generation !== session) return;
+      if (erreur.statut === 401) { surErreur(erreur, "message-appli"); return; }
+      if (!encoreLa()) return;
+      b.envoi = false;
+      if (erreur.statut === 409 && erreur.donnees) { poser(erreur.donnees.controle || null, erreur.message, "erreur"); return; }
+      dire(erreur.statut && erreur.donnees ? erreur.message : "Pas de réponse du serveur : recharge la page pour voir si c’est enregistré.", "erreur");
+    }
   }
 
   // L'onglet Cours : ce que voient les élèves, chapitre par chapitre (les
@@ -6729,6 +6889,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (vue === "classe") dessinerLaClasse();
       else viderZonesClasse();
       if (appliAffichee !== "defi-calcul") viderZonesCalcul();
+      resumeHorsAppli();
       // Correctif après Codex (bloquant) : la grille et « Qui bloque » ne
       // gardent leurs prénoms que dans l'onglet Défi conversions lui-même ;
       // « La classe », « Élèves », « Réglages » les vident.
@@ -10504,6 +10665,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return e.etat === "classe" || (e.etat === "essai" && e.tentes >= FICHE_CALCUL.tentes) || (e.etat === "perdue" && e.perdues >= FICHE_CALCUL.perdues);
   }
 
+  // Les étoiles où un élève bloque, dans l'ordre de la carte.
+  function etoilesBloquees(lu) {
+    return etoilesDuPlan().filter(x => bloqueCalcul(etoileDe(lu, x.cle)));
+  }
+
+  // La raison, en quelques mots (La classe) : « Je tente » raté 2 fois.
+  function raisonBloqueCalcul(e) {
+    if (e.etat === "classe" && e.arrets >= FICHE_CALCUL.arrets) return `J’apprends arrêté ${foisFiche(e.arrets)}`;
+    if (e.etat === "classe" || e.etat === "perdue") return `partie au retour ${foisFiche(e.perdues || FICHE_CALCUL.perdues)}`;
+    return `« Je tente » raté ${FICHE_CALCUL.tentes} fois`;
+  }
+
   // « J’apprends arrêté 3 fois, la dernière fois jeu. 10/12. » — pourquoi
   // une étoile est dans « Où ça bloque ».
   function pourquoiBloqueCalcul(e, dernierGeste, regagner) {
@@ -12301,6 +12474,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!classe || droitClasse === "lecture") return;
     vue = "eleves";
     poserAppli();
+    resumeHorsAppli();
   }
 
   function ouvrirReglages() {
@@ -12313,6 +12487,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // garde le brouillon tant que la liste rangée n'a pas changé.
     poserJourClasse(false);
     poserAppli();
+    resumeHorsAppli();
   }
 
   // Serveur pro, lot 5c : plus de menu « Trier par ». Une colonne que l'appli
@@ -12489,14 +12664,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // prénoms : vidées dès qu'elles ne sont plus redessinées (correctif après
   // Codex, point 1).
   const ZONES_LA_CLASSE = ["lc-aider-liste", "lc-aider-plus", "lc-feliciter-liste", "lc-feliciter-plus", "lc-entete", "lc-corps",
-    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms"];
+    "lc-aider-compte", "lc-aider-noms", "lc-feliciter-compte", "lc-feliciter-noms", "lc-cours-liste"];
   const ZONES_CALCUL_CLASSE = ["dc-eval-corps", "dc-ouest-paliers", "dc-grille", "dc-grille-legende", "dc-semaines-corps", "dc-reprendre-corps", "dc-rates-corps"];
   function viderZonesIds(ids) {
     ids.forEach(id => { const zone = $(id); if (zone) zone.textContent = ""; });
   }
   function viderZonesClasse() {
     viderZonesIds(ZONES_LA_CLASSE);
-    ["lc-aider-plus", "lc-feliciter-plus"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
+    ["lc-aider-plus", "lc-feliciter-plus", "lc-cours"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
   }
   // Défi conversions, lot A : hors de son onglet, ses cartes sont vidées
   // (aucun prénom ne reste caché dans la page) et cachées.
@@ -12559,7 +12734,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function moteurSuivi(cle) {
     // (Défi conversions, lot 5 : son moteur, s'il est déjà chargé.)
     const conv = typeof CONV === "undefined" ? null : CONV;
-    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv}[cle];
+    const soley = typeof SOLEY === "undefined" ? null : SOLEY;
+    const moteur = {"defi-tables": PARCOURS, "defi-calcul": CALCUL, "splat": SPLAT, "coffres": COFFRES, "flash-anzan": ANZAN, "defi-conversions": conv, "soley": soley}[cle];
     return moteur && typeof moteur.resumeSuivi === "function" ? moteur : null;
   }
 
@@ -12608,8 +12784,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lue || eleves || [];
   }
 
-  // Solèy (étape 3, 18/12/2026) : son moteur ne raconte pas encore sa
-  // semaine (pas de resumeSuivi) ; sa liste est complète dès que ce moteur
+  // Solèy (étape 3, 18/12/2026) : même avec un moteur d'avant le
+  // 24/12/2026 (sans resumeSuivi), sa liste est complète dès que ce moteur
   // est chargé. (Écrit ici, sans fonction à part : les tests rejouent
   // cette fonction seule.)
   function listesManquantes() {
@@ -12783,8 +12959,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const eleve = eleveDe(cle, id);
       if (!eleve) return;
       if (eleve.maj_le) recu = true;
-      // Solèy (relecture Codex n°2, B3, 18/12/2026) : pas de semaine ni de
-      // colonne, mais une victoire est un jour de travail — le dernier jour
+      // Solèy (relecture Codex n°2, B3, 18/12/2026) : une victoire est un jour de travail — le dernier jour
       // où l'élève a gagné un niveau compte pour « le dernier jour » du
       // bilan (pas d'« absent » à tort). Relecture Codex n°3 (A10) : parmi
       // TOUS ses jours de victoire (resumeProf : joursVictoire, le journal
@@ -12832,6 +13007,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // ordre, chacun avec une phrase « que faire ». Tout est lu dans resumeSuivi
   // (les nombres) et resumeProf (le nom d'une compétence de Défi calcul).
   const RANGS_AIDER = {absent: 0, bloque: 1, revoir: 2, aide: 3};
+  // Regarder une solution (Coffres) ou une réponse (SPLAT!) une fois ou deux
+  // est normal : « à aider » à partir de 3 dans la semaine (24/12/2026,
+  // audit du suivi — à 1, un tiers de la classe y était).
+  const AIDES_VUES = 3;
   function aiderDe(bilan) {
     const liste = [];
     const ajouter = (genre, appli, texte, faire, lien) => liste.push({genre, appli, texte, faire, lien, rang: RANGS_AIDER[genre]});
@@ -12844,29 +13023,36 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     }
     Object.keys(bilan.parApp).forEach(cle => {
       const {eleve, suivi} = bilan.parApp[cle];
+      // Défi calcul (24/12/2026) : UNE règle pour « Bloque », celle de son
+      // onglet et de la fiche (bloqueCalcul) — avant, La classe oubliait un
+      // élève en rouge dans l'onglet (« Je tente » raté 2 fois).
+      const bloquees = cle === "defi-calcul" && CALCUL_CORE ? etoilesBloquees(eleve.lu) : [];
+      if (bloquees.length) {
+        const {module, niveau, cle: etoile} = bloquees[0];
+        const plus = bloquees.length > 1 ? ` et ${bloquees.length - 1} autre${bloquees.length > 2 ? "s" : ""}` : "";
+        ajouter("bloque", cle, `« ${nomCompetenceCalcul(module, niveau)} »${plus} : ${raisonBloqueCalcul(etoileDe(eleve.lu, etoile))}`,
+          "La reprendre en classe, ensemble.", {module, niveau});
+      }
       (suivi.aider || []).forEach(a => {
         if (cle === "defi-tables" && a.type === "seances-longues") {
           ajouter("bloque", cle, `table de ${a.table} : ${a.seances} séances dessus`, "La reprendre ensemble : la bande, puis 5 calculs.");
-        } else if (cle === "defi-calcul" && (a.type === "a-reprendre" || a.type === "rouges")) {
-          const etat = a.type === "a-reprendre" ? "classe" : "revoir";
-          const comps = ((eleve.lu && eleve.lu.revoir) || []).filter(c => c.etat === etat);
+        } else if (cle === "defi-calcul" && a.type === "rouges") {
+          const comps = ((eleve.lu && eleve.lu.revoir) || []).filter(c => c.etat === "revoir"
+            && !bloquees.some(x => x.module === c.module && x.niveau === c.niveau));
+          if (!comps.length && bloquees.length) return;
           const premiere = comps[0];
           // (Lot K2 : les mots des étoiles — « à voir en classe », « ratée
           // au retour ou perdue » — comme la grille de l'onglet Défi calcul.)
           const nom = premiere && CALCUL_CORE ? `« ${nomCompetenceCalcul(premiere.module, premiere.niveau)} »` : pluriel(a.competences, "étoile");
           const plus = comps.length > 1 ? ` et ${comps.length - 1} autre${comps.length > 2 ? "s" : ""}` : "";
-          if (etat === "classe") {
-            ajouter("bloque", cle, `${nom}${plus} à voir en classe`, "La reprendre en classe, ensemble.", premiere ? {module: premiere.module, niveau: premiere.niveau} : null);
-          } else {
-            // (Lot « deux appareils », choix de Gwenaël du 29/11 : la règle
-            // du lot correctif du 29/11 — un retour raté, l'étoile part
-            // aussitôt et se regagne le jour même.)
-            ajouter("revoir", cle, `${nom}${plus} ratée${comps.length > 1 ? "s" : ""} au retour ou perdue${comps.length > 1 ? "s" : ""}`,
-              "Ratée au retour, elle est partie : l’élève peut la regagner tout de suite à « Je tente », ou revoir d’abord J’apprends.");
-          }
-        } else if (cle === "splat" && a.type === "reponses-vues") {
+          // (Lot « deux appareils », choix de Gwenaël du 29/11 : la règle
+          // du lot correctif du 29/11 — un retour raté, l'étoile part
+          // aussitôt et se regagne le jour même.)
+          ajouter("revoir", cle, `${nom}${plus} ratée${comps.length > 1 ? "s" : ""} au retour ou perdue${comps.length > 1 ? "s" : ""}`,
+            "Ratée au retour, elle est partie : l’élève peut la regagner tout de suite à « Je tente », ou revoir d’abord J’apprends.");
+        } else if (cle === "splat" && a.type === "reponses-vues" && a.vues >= AIDES_VUES) {
           ajouter("aide", cle, `${pluriel(a.vues, "réponse vue", "réponses vues")} cette semaine`, "Refaire l’étape ensemble, sans regarder la réponse.");
-        } else if (cle === "coffres" && a.type === "solutions-vues") {
+        } else if (cle === "coffres" && a.type === "solutions-vues" && a.solutions >= AIDES_VUES) {
           ajouter("aide", cle, `${pluriel(a.solutions, "solution vue", "solutions vues")} cette semaine`, "Ouvrir un trésor ensemble, pas à pas.");
         }
       });
@@ -12884,8 +13070,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         }
       }
     });
-    // Solèy, étape 4 (19/12/2026) : pas de resumeSuivi (pas dans parApp) ;
-    // comme Défi conversions, la page lit le blocage dans ce que l'onglet a
+    // Solèy, étape 4 (19/12/2026) : comme Défi conversions, la page lit le blocage dans ce que l'onglet a
     // déjà lu — « Bloque sur » du moteur (un niveau joué au moins deux jours
     // sans le réussir, ou avec le Coup de pouce), la même règle que la
     // colonne. Un « blocage », avec « Voir ce niveau ↗ » dans la fiche.
@@ -12997,10 +13182,29 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (!enLecture) liste.forEach(eleve => bilans.set(eleve.id, bilanEleve(eleve.id, aujourdhui)));
     const applis = applisDeLaVue();
     dessinerCartesClasse(liste, bilans, enLecture);
+    dessinerPourLeCours(bilans);
     dessinerTableauClasse(liste, bilans, applis, aujourdhui, enLecture, semaineDeLaVue(liste, bilans, aujourdhui, enLecture));
+    $("resume-classe").textContent = phraseDeLaClasse(liste, bilans, aujourdhui, enLecture);
+  }
+
+  // « 24 élèves · 16 au travail cette semaine », toutes applis ensemble.
+  function phraseDeLaClasse(liste, bilans, aujourdhui, enLecture) {
     const auTravail = [...bilans.values()].filter(b => b.semaines[3].jours > 0).length;
-    $("resume-classe").textContent = enLecture ? `${pluriel(liste.length, "élève")}`
+    return enLecture ? `${pluriel(liste.length, "élève")}`
       : `${pluriel(liste.length, "élève")} · ${auTravail || aujourdhui !== lundiDuJour(aujourdhui) ? `${auTravail} au travail cette semaine` : "la semaine commence"}`;
+  }
+
+  // Élèves et Réglages ne parlent d'aucune appli : la même phrase que La
+  // classe (avant, celle de la dernière appli ouverte y restait). Tant que
+  // toutes les applis ne sont pas lues, le nombre d'élèves seulement.
+  function resumeHorsAppli() {
+    if (!classe || (vue !== "eleves" && vue !== "reglages")) return;
+    const liste = elevesDeLaVue();
+    const aujourdhui = aujourdhuiSuivi();
+    const enLecture = listesManquantes().length > 0;
+    const bilans = new Map();
+    if (!enLecture) liste.forEach(eleve => bilans.set(eleve.id, bilanEleve(eleve.id, aujourdhui)));
+    $("resume-classe").textContent = liste.length ? phraseDeLaClasse(liste, bilans, aujourdhui, enLecture) : "Aucun élève. Commence par en ajouter.";
   }
 
   function puceAppli(cle) {
@@ -13011,8 +13215,96 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return puce;
   }
 
+  // « Ce qui bloque la classe » (24/12/2026, demande de Gwenaël) : ce qui
+  // bloque PLUSIEURS élèves en ce moment, toutes applis ensemble, pour savoir
+  // quoi reprendre au tableau. Les règles sont celles des onglets
+  // (etoilesBloquees, blocagesConv, bloqueSur, SEUIL_FRAGILES) : rien de plus
+  // n'est enregistré ni compté autrement. Aucun prénom écrit dans la carte :
+  // « 4 élèves » les ouvre par-dessus la page.
+  const POUR_LE_COURS = Object.freeze({eleves: 2, montres: 3});
+
+  // Les points communs, le plus partagé d'abord : [{appli, nom, eleves, …}].
+  // `rate` : un vrai calcul raté sur cette étoile, le plus récent.
+  function pointsDuCours(bilans) {
+    const points = new Map();
+    const noter = (appli, cle, eleve, quoi) => {
+      const id = `${appli}:${cle}`;
+      if (!points.has(id)) points.set(id, {appli, eleves: [], ...quoi});
+      points.get(id).eleves.push(eleve);
+    };
+    const tables = [];
+    [...bilans.values()].forEach(bilan => {
+      const lu = cle => (bilan.parApp[cle] || {}).eleve;
+      const calcul = lu("defi-calcul");
+      if (calcul && CALCUL_CORE) etoilesBloquees(calcul.lu).forEach(x => noter("defi-calcul", x.cle, calcul, {etoile: x}));
+      const conv = lu("defi-conversions");
+      if (conv && CONV && CONV_CARTE) blocagesConv(conv.lu).forEach(({etoile}) => noter("defi-conversions", etoile.cle, conv, {etoile}));
+      const soley = lu("soley");
+      const niveau = soley && soley.lu && soley.lu.lisible ? soley.lu.bloqueSur : null;
+      if (niveau && niveau.id) noter("soley", niveau.id, soley, {niveau});
+      const table = lu("defi-tables");
+      if (table && table.parcours && PARCOURS && PARCOURS.fragilesDeLaClasse) {
+        tables.push({eleve: table, faits: PARCOURS.fragilesDeLaClasse([table.parcours], {max: Infinity})});
+      }
+    });
+    const liste = [...points.values()].filter(p => p.eleves.length >= POUR_LE_COURS.eleves);
+    // Défi tables : une seule ligne, ses trois calculs les plus ratés.
+    const faits = new Map();
+    tables.forEach(({eleve, faits: siens}) => siens.forEach(f => {
+      if (!faits.has(f.cle)) faits.set(f.cle, {libelle: f.libelle, eleves: []});
+      faits.get(f.cle).eleves.push(eleve);
+    }));
+    const pires = [...faits.values()].filter(f => f.eleves.length >= SEUIL_FRAGILES)
+      .sort((p, q) => q.eleves.length - p.eleves.length).slice(0, 3);
+    if (pires.length) liste.push({appli: "defi-tables", faits: pires, eleves: [...new Set(pires.flatMap(f => f.eleves))]});
+    liste.forEach(p => {
+      if (!p.etoile) return;
+      const sienne = r => (p.appli === "defi-calcul" ? `${r.module}-${r.niveau}` : r.etoile) === p.etoile.cle;
+      p.rate = p.eleves.flatMap(eleve => (eleve.lu.rates || []).filter(r => r && sienne(r)))
+        .sort((a, b) => (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0))[0] || null;
+    });
+    // Une ligne de tables réunit trois calculs : elle se range d'après le plus
+    // raté, pour ne pas passer devant une étoile qui bloque plus d'élèves.
+    const poids = p => (p.faits ? p.faits[0].eleves.length : p.eleves.length);
+    return liste.sort((p, q) => poids(q) - poids(p));
+  }
+
+  function dessinerPourLeCours(bilans) {
+    const carte = $("lc-cours");
+    const ul = $("lc-cours-liste");
+    ul.textContent = "";
+    garderPopEleves();
+    const points = pointsDuCours(bilans).slice(0, POUR_LE_COURS.montres);
+    carte.hidden = !points.length;
+    points.forEach(p => {
+      const nom = p.faits ? p.faits.map(f => f.libelle).join(" · ")
+        : p.niveau ? nomNiveauSoley(p.niveau)
+          : p.appli === "defi-calcul" ? majuscule(nomCompetenceCalcul(p.etoile.module, p.etoile.niveau)) : nomEtoileConv(p.etoile);
+      const quoi = el("div", "lc-cours-quoi");
+      const sous = el("small", "", nomDeLAppli(p.appli));
+      if (p.rate) {
+        sous.append(document.createTextNode(" · "));
+        if (p.appli === "defi-calcul") {
+          const ligne = ligneRate(p.rate, {etoile: false});
+          ligne.querySelector("small").remove();
+          sous.append(...ligne.childNodes);
+        } else sous.append(contenuRateConv(p.rate));
+      }
+      quoi.append(el("b", "", nom), sous);
+      const lien = p.niveau ? lienVoirNiveauSoley(p.niveau)
+        : p.appli === "defi-calcul" ? lienOuvrirEnClasse(p.etoile.module, p.etoile.niveau)
+          : p.etoile ? lienProjeterConv(p.etoile) : null;
+      if (lien) { lien.className = ""; lien.textContent = "Ouvrir en classe ↗"; }
+      const groupes = p.faits ? p.faits.map(f => [f.libelle, f.eleves]) : [["", p.eleves]];
+      const li = el("li", "");
+      li.append(imageAppli(p.appli, 34), quoi, boutonNombre(pluriel(p.eleves.length, "élève"), popPrenoms(nom, groupes)));
+      if (lien) li.append(lien);
+      ul.append(li);
+    });
+  }
+
   // « À aider » et « À féliciter » : une ligne par élève (la raison la plus
-  // forte), 6 au plus, les absents d'abord ; les autres en une phrase.
+  // forte), 6 au plus, ceux qui bloquent d'abord ; les autres en une phrase.
   // Toucher une ligne ouvre la fiche de l'élève.
   function dessinerCartesClasse(liste, bilans, enLecture) {
     const ordre = ordreDeLaFeuille(liste);
@@ -13029,7 +13321,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (raisons.length) aider.push({eleve, raison: raisons[0]});
       if (b.feliciter.length) feliciter.push({eleve, raison: b.feliciter[0]});
     });
-    aider.sort((p, q) => p.raison.rang - q.raison.rang);
+    // Qui bloque d'abord (on peut l'aider en classe), puis les absents
+    // (24/12/2026). Un élève absent qui bloquait reste avec les absents.
+    const place = {bloque: 0, absent: 1, aide: 2};
+    aider.sort((p, q) => place[p.raison.genre] - place[q.raison.genre]);
     feliciter.sort((p, q) => p.raison.rang - q.raison.rang || (q.raison.nombre || 0) - (p.raison.nombre || 0));
     const etiquettes = {absent: ["absence", "rouge"], bloque: ["blocage", "orange"], revoir: ["à revoir", "orange"], aide: ["aide", ""]};
     const texteRaison = raison => {
@@ -13918,6 +14213,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (refaites > 0) morceaux.push(pluriel(refaites, "étape refaite", "étapes refaites"));
       if (!morceaux.length && connu(l.series)) morceaux.push(`${pluriel(l.series, "série")} · pas encore réussie`);
       if (connu(l.vues) && l.vues > 0) chiffres = pluriel(l.vues, "réponse vue", "réponses vues");
+    } else if (cle === "soley") {
+      // Les niveaux réussis pour la première fois ce jour-là ; les autres
+      // victoires du jour sont des niveaux refaits.
+      const nouveaux = connu(l.nouveaux) ? l.nouveaux : 0;
+      const refaits = connu(l.victoires) ? Math.max(0, l.victoires - nouveaux) : 0;
+      if (nouveaux > 0) morceaux.push(pluriel(nouveaux, "niveau réussi", "niveaux réussis"));
+      if (refaits > 0) morceaux.push(pluriel(refaits, "niveau refait", "niveaux refaits"));
     } else if (cle === "cours") {
       // Lot « cours-appli-2 » : « Pourcentages : ouverture des fiches 2 et 5 »
       // (le nom, pas le participe : aucun accord à faire, et jamais « lue »).

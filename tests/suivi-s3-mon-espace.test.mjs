@@ -288,13 +288,13 @@ test("la copie de l'onglet : une semaine abîmée ou trafiquée ne passe pas (de
   assert.equal(espaceLu({}), null);
   assert.equal(espaceLu({"@espace": "texte"}), null);
   assert.deepEqual(espaceLu({"@espace": {jours: ["2026-11-10", "<img src=x>", 3], travail: "oui", ouvertes: ["splat", {}]}}),
-    {aujourdhui: "", jours: ["2026-11-10"], travail: false, faits: [], ouvertes: ["splat"]});
+    {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], travail: false, faits: [], ouvertes: ["splat"]});
   // Correctif S3 (Codex, nº 5) : la copie trafiquée du relecteur.
   assert.deepEqual(espaceLu({"@espace": {
     aujourdhui: "2026-02-30", travail: true,
     jours: ["2026-02-31", "2026-99-99", "<img src=x>", "2026-11-10"],
     ouvertes: ["splat", "<img src=x>", "inconnue", "__proto__", "constructor", "toString", {}]
-  }}), {aujourdhui: "", jours: ["2026-11-10"], travail: true, faits: [], ouvertes: ["splat"]},
+  }}), {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], travail: true, faits: [], ouvertes: ["splat"]},
   "des dates du calendrier et les applis que la page connaît, rien d'autre");
   assert.equal(espaceLu({"@espace": {aujourdhui: "2026-11-12"}}).aujourdhui, "2026-11-12", "le jour de la lecture est gardé");
 });
@@ -392,7 +392,7 @@ test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; «
   assert.doesNotMatch(fonction("porteDe") + fonction("ligneDe"), /description/, "la phrase de présentation n'est plus sur la porte");
   assert.match(espace, /const espace = espaceLu\(jauges\);/);
   assert.match(fonction("revenirAuCode"), /poserSemaine\(null\);/);
-  assert.match(fonction("poserSemaine"), /if \(!espace \|\| !espace\.travail\) \{ carte\.hidden = true; return; \}/);
+  assert.match(fonction("poserSemaine"), /if \(!espace \|\| !espace\.travail\) \{ carte\.hidden = true; fermerFeuille\(\); return; \}/);
 });
 
 test("la carte « Ma semaine » est entre les tuiles du haut et les activités, cachée au départ", () => {
@@ -400,4 +400,77 @@ test("la carte « Ma semaine » est entre les tuiles du haut et les activités, 
   const ordre = ["id=\"direct-lien\"", "id=\"evaluation-lien\"", "id=\"jour\"", "id=\"semaine\"", "id=\"applis\""].map(x => html.indexOf(x));
   assert.ok(ordre.every((x, i) => x > 0 && (i === 0 || x > ordre[i - 1])), "le bloc « Aujourd'hui » (séance en direct, évaluation, la journée), Ma semaine, activités");
   assert.match(html, /<section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>/);
+});
+
+// ------------------------------------------- la feuille d'un jour (23/12/2026)
+//
+// Choix de Gwenaël (« Toucher un jour ») : un jour travaillé s'ouvre sur ce
+// que l'élève a fait ce jour-là, puis « À retravailler », trois choses au plus.
+
+test("la feuille d'un jour : ce qui a été fait et gagné, appli par appli, avec les vrais moteurs", async () => {
+  const {espace} = await lireLaSemaine({
+    // table, étapes, calculs, justes, test (1 : réussi, 2 : raté)
+    "defi-tables": seancesT([["2026-11-04", [3, 2, 10, 9, 1]], ["2026-11-10", [7, 2, 20, 18, 1]], ["2026-11-11", [8, 2, 20, 4, 2]]]),
+    "coffres": coffresTresor("2026-11-10"),
+    "splat": splatMonde1(["2026-11-10"])
+  }, JEUDI);
+  assert.deepEqual(Object.keys(espace.details).sort(), ["2026-11-10", "2026-11-11"], "cette semaine seulement");
+  const mardi = Object.fromEntries(espace.details["2026-11-10"].map(x => [x.cle, x]));
+  assert.deepEqual(mardi["defi-tables"], {cle: "defi-tables", fait: "Table de 7 · 18 justes sur 20", gagne: "Test de la table de 7 réussi"});
+  assert.deepEqual(mardi.coffres, {cle: "coffres", fait: "10 clés gagnées", gagne: "1 trésor ouvert"});
+  assert.match(mardi.splat.gagne, /^Étapes 1, 2, .* et \d+ réussies$/);
+  // Jamais un reproche : ni le score sous la moitié, ni le test raté.
+  assert.deepEqual(espace.details["2026-11-11"], [{cle: "defi-tables", fait: "Table de 8 · 20 calculs", gagne: ""}]);
+});
+
+test("la feuille d'un jour : les jours rendus par chaque moteur ont tous leur détail", async () => {
+  const ref = nom => JSON.parse(lire(`_serveur/tests/${nom}`));
+  for (const [cle, P, fichier] of [["defi-tables", T, "parcours-reference.json"], ["flash-anzan", A, "parcours-reference-anzan.json"],
+    ["defi-calcul", D, "parcours-reference-defi-calcul.json"], ["splat", S, "parcours-reference-splat.json"], ["coffres", C, "parcours-reference-coffres.json"]]) {
+    const {dernier} = P.resumeSuivi(ref(fichier), {aujourdhui: "2026-12-31"});
+    const {espace} = await lireLaSemaine({[cle]: ref(fichier)}, new Date(`${dernier}T16:00:00`));
+    assert.deepEqual(Object.keys(espace.details).sort(), espace.jours, cle);
+    Object.values(espace.details).flat().forEach(x => {
+      assert.ok(x.fait || x.gagne, `${cle} : une phrase`);
+      assert.doesNotMatch(x.fait + x.gagne, /undefined|NaN|null|minute|pas encore|raté/i, cle);
+    });
+  }
+});
+
+test("« À retravailler » : les calculs que Défi tables fera revoir, une ligne par appli ; rien quand il n'y a rien", async () => {
+  const ref = JSON.parse(lire("_serveur/tests/parcours-reference.json"));
+  const attendus = T.calculsATravailler(T.normaliserParcours(ref)).slice(0, 2).map(c => c.replace("-", " × ")).join(" et ");
+  const {espace} = await lireLaSemaine({"defi-tables": ref, "coffres": coffresTresor("2026-11-10")}, JEUDI);
+  assert.deepEqual(espace.revoir, [{cle: "defi-tables", quoi: attendus}]);
+  assert.match(attendus, /^\d+ × \d+ et \d+ × \d+$/);
+  const {espace: propre} = await lireLaSemaine({"coffres": coffresTresor("2026-11-10")}, JEUDI);
+  assert.deepEqual(propre.revoir, []);
+  // Défi calcul : une étoile perdue, par le nom que l'appli lui donne.
+  const calcul = JSON.parse(lire("_serveur/tests/parcours-reference-defi-calcul.json"));
+  const {espace: etoile} = await lireLaSemaine({"defi-calcul": calcul}, new Date("2026-12-13T16:00:00"));
+  const noms = D.carteEleve(calcul, DCORE.carte(), {aujourdhui: "2026-12-13"}).etages.flatMap(e => e.lignes.flatMap(l => l.etoiles))
+    .filter(e => e.etat === "aGagner" && (e.aRegagner || e.rate)).map(e => DCORE.nomCompetence(e.module, e.niveau));
+  assert.ok(etoile.revoir.length === 1 && noms.includes(etoile.revoir[0].quoi));
+});
+
+test("la feuille relue de la copie de l'onglet : applis connues, une fois chacune, phrases courtes, trois choses au plus", () => {
+  const {espaceLu} = lesJours(JEUDI, ["espaceLu"]);
+  const lu = espaceLu({"@espace": {
+    details: {"2026-11-10": [{cle: "splat", fait: "x".repeat(900), gagne: {}}, {cle: "splat", fait: "deux"}, {cle: "__proto__"}, null, 3], "2026-02-31": [{cle: "splat"}], "<b>": [], "2026-11-11": "rien"},
+    revoir: [{cle: "defi-tables", quoi: "7 × 8"}, {cle: "inconnue", quoi: "x"}, {cle: "splat", quoi: ""}, {cle: "coffres", quoi: 5}]
+  }});
+  assert.deepEqual(lu.details, {"2026-11-10": [{cle: "splat", fait: "x".repeat(160), gagne: ""}]});
+  assert.deepEqual(lu.revoir, [{cle: "defi-tables", quoi: "7 × 8"}]);
+  assert.deepEqual(espaceLu({"@espace": {details: [], revoir: "x"}}).details, {});
+});
+
+test("la feuille : textes en textContent, fermée par la question de garde et le départ, « Revoir » prend un billet frais", () => {
+  assert.doesNotMatch(fonction("remplirFeuille"), /innerHTML|insertAdjacentHTML/);
+  assert.equal(fonction("ligneFeuille").match(/innerHTML/g).length, 1, "seulement le dessin de la page");
+  assert.match(fonction("ligneFeuille"), /dessin\.innerHTML = icone\(cle\);/);
+  assert.match(fonction("montrerGarde"), /fermerFeuille\(\);/);
+  assert.match(fonction("ouvrirFeuille"), /if \(verifierGarde\(\)/);
+  assert.match(fonction("remplirFeuille"), /ouvrirAppli\(event, lien, appli, portes\.code, portes\.billet\)/);
+  assert.match(fonction("porteOuverte"), /!appli\.ferme/);
+  assert.match(page, /<dialog class="feuille" id="feuille-jour" aria-labelledby="feuille-titre">/);
 });

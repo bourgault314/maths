@@ -980,6 +980,41 @@
     };
   }
 
+  // ------------------------------------------------------------ La semaine
+  // Pour « Ma semaine » (Mon espace) et le bilan de Ma classe : la même forme
+  // que resumeSuivi des autres moteurs. Un jour de travail = au moins une
+  // victoire ce jour-là, même sur un niveau déjà réussi ; un niveau seulement
+  // ouvert n'en est pas un (la règle de `joursVictoire`, resumeProf).
+  //   jours : [{jour, lignes: [{victoires, nouveaux}]}] des 4 dernières
+  //   semaines ; connuDepuis : le journal ne garde que 60 jours joués, une
+  //   fois plein le plus ancien dit d'où il part (null : rien n'est coupé).
+  function resumeSuivi(parcours, options) {
+    const p = normaliser(parcours);
+    const aujourdhui = dateOuNull(options && options.aujourdhui) || jourLocal();
+    const d = new Date(aujourdhui + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 21);
+    const debut = d.toISOString().slice(0, 10);
+    const lignes = new Map();
+    const noter = (jour, victoires, nouveaux) => {
+      const l = lignes.get(jour) || {victoires: 0, nouveaux: 0};
+      l.nouveaux += nouveaux;
+      l.victoires = Math.max(l.victoires, victoires, l.nouveaux);
+      lignes.set(jour, l);
+    };
+    Object.keys(p.n).forEach(id => { if (p.n[id].r) noter(p.n[id].r, 1, 1); });
+    p.jours.forEach((jour, rang) => { if (p.journal.victoires[rang] > 0) noter(jour, p.journal.victoires[rang], 0); });
+    if (p.v) noter(p.v, 1, 0);
+    const connus = Array.from(lignes.keys()).filter(jour => jour <= aujourdhui).sort();
+    return {
+      appli: APPLI, aujourdhui, debut,
+      connuDepuis: p.jours.length >= JOURNAL_JOURS ? p.jours[0] : null,
+      dernier: connus.length ? connus[connus.length - 1] : null,
+      jours: connus.filter(jour => jour >= debut).map(jour => ({jour, lignes: [Object.assign({}, lignes.get(jour))]})),
+      aider: [],
+      feliciter: []
+    };
+  }
+
   // ------------------------------------------------------------ Les niveaux, mesurés
   // Pour la console du professeur : ce que TOUS ses élèves ont vécu sur chaque
   // niveau. Le serveur (lib/soley_niveaux.php, soley_mesures_du_prof) n'envoie
@@ -3186,6 +3221,7 @@
     lienDuNiveau,
     bloqueSur,
     resumeProf,
+    resumeSuivi,
     resumeTuile,
     pourServeur,
     motifsPhp,

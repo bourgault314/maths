@@ -81,6 +81,8 @@ test("la matrice décrit exactement les droits décidés le 05/09/2026", () => {
     // défait par « Revenir à… » : un dépannage, écriture.
     "eleves.recommencer": "ecriture",
     "classes.modifier": "proprietaire",
+    // « Mon prochain contrôle » (24/12/2026) : ce que voit toute la classe.
+    "classes.controle": "proprietaire",
     "classes.supprimer": "proprietaire",
     // Lot serveur A (06/09/2026) : supprimer les classes de l'année écoulée,
     // à la demande du professeur. Elle efface : propriétaire.
