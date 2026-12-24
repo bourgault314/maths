@@ -2021,8 +2021,8 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // presque-doubles, passer 10 avec 9 et 8.)
     "A1-1": c => ["somme", "complement"].includes(c.forme) && c.donnees.m <= 5 && (c.forme === "somme" || c.donnees.n > 0),
     // (Lot V2b, retouche A et point 1 : seulement des trous.)
-    "A1-4": c => (c.forme === "somme" ? [5, 6, 7] /* (24/12/2026 : la somme aussi, plus variée) */ : [6, 7]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
-    "A1-5": c => (c.forme === "somme" ? [6, 7, 8, 9] : [8, 9]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
+    "A1-4": c => ["somme", "complement", "complement-egal"].includes(c.forme) && (c.forme === "somme" ? [5, 6, 7] /* (24/12/2026 : la somme aussi, plus variée) */ : [6, 7]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
+    "A1-5": c => ["somme", "complement", "complement-egal"].includes(c.forme) && (c.forme === "somme" ? [6, 7, 8, 9] : [8, 9]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
     "A1-6": c => ["complement", "complement-egal"].includes(c.forme) && c.donnees.m === 10 && c.donnees.n > 0 && c.donnees.d > 0,
     "A1-2": c => ["somme", "complement"].includes(c.forme) && (c.donnees.n === 10 || c.donnees.d === 10) && c.donnees.m >= 11 && (c.forme === "somme" || c.donnees.n === 10),
     "A1-7": c => c.forme === "somme" && (Math.abs(c.donnees.n - c.donnees.d) <= 1 || [4, 5].includes(Math.min(c.donnees.n, c.donnees.d)) && Math.max(c.donnees.n, c.donnees.d) === 7) && c.donnees.m >= 11 && c.donnees.m <= 18,
