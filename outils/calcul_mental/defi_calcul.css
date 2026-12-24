@@ -1347,6 +1347,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-piece.or, .dc-reserve .dc-piece.or:hover { border-color: #a57d12; background: #f2cf63; }
 .dc-piece.cuivre, .dc-reserve .dc-piece.cuivre:hover { border-color: #8a4a1f; background: #e5a878; }
 .dc-piece.billet, .dc-reserve .dc-piece.billet:hover { width: calc(var(--pion) * 1.45); height: calc(var(--pion) * .8); border-color: #9a4b3a; border-radius: 4px; background: #f3c3b4; }
+.dc-paquet .dc-pion.dc-piece, .dc-pion.dc-piece.dc-pion-volant { color: #143451; } /* (en blanc, « 1 € » ne se lisait pas) */
 .dc-piece.est-venu { border-color: var(--green); color: #143451; }
 .dc-piece.est-parti { border: 2px dashed #8a9caa; background: repeating-linear-gradient(45deg, #fff 0 3px, #e6ecf1 3px 6px); }
 .dc-monnaie .dc-jetons-col[data-rang="1"] .pile { grid-template-columns: repeat(2, auto); }
