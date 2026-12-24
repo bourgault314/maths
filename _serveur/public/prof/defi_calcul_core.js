@@ -32485,7 +32485,9 @@
       : Number.isInteger(sorte) && sorte > 0 && sorte <= T ? sorte - 1
         : typeof tourDeRole === "function" ? tourDeRole("paire", T, tour || 0) : (((tour || 0) % T) + T) % T;
     const paquet = pbPaquet(cle, graine);
-    return pbCartes(cle, type, 1, paquet, pris)[0] || pbCartes(cle, type, 1, paquet, pbHistoires(autres))[0] || pbCartes(cle, type, 1, paquet)[0] || null;
+    // (Après un raté, jamais la même réponse : elle vient d'être montrée. L'histoire sautée revient au tour suivant.)
+    const suivantes = pbCartes(cle, type, autres.length ? 4 : 1, paquet, pris);
+    return suivantes.find(c => !autres.some(a => memeReponseV2b(a.reponse, c.reponse))) || suivantes[0] || pbCartes(cle, type, 1, paquet, pbHistoires(autres))[0] || pbCartes(cle, type, 1, paquet)[0] || null;
   }
 
 

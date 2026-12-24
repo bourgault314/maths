@@ -235,7 +235,8 @@ test("« Je tente » d'une procédure : les exemples de la leçon n'y reviennent
   const revus = [];
   part(CARTE.ordre).forEach(cle => {
     const est = CORE.exempleDeLecon(cle);
-    if (!est || PETITS.has(cle)) return;
+    // (Lot « petits problèmes » : l'exemple montré est une carte déjà passée du paquet de l'élève — defi-calcul-lot-petits-problemes.)
+    if (!est || PETITS.has(cle) || CORE.estProblemes(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
       const vu = CORE.genererTentative(cle, {graine: graine(g)}).find(est);
       if (vu) { revus.push(`${cle} : ${vu.texte}`); break; }
@@ -257,7 +258,8 @@ test("« Je tente » d'une procédure : jamais le même calcul à l'envers (choi
   const PETITS = new Set(["A2-2"]);
   const envers = [];
   part(CARTE.ordre).forEach(cle => {
-    if (PAR_COEUR.includes(cle) || PETITS.has(cle)) return;
+    // (Lot « petits problèmes » : deux histoires différentes peuvent tomber sur les mêmes nombres.)
+    if (PAR_COEUR.includes(cle) || PETITS.has(cle) || CORE.estProblemes(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
       const t = CORE.genererTentative(cle, {graine: graine(g)});
       const vus = new Map();
