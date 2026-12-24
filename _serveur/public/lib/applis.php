@@ -1137,10 +1137,9 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    est une liste : [0] son jour, [8] ses secondes).
 //  - SPLAT! : une série finie avec son étoile dans la journée, même sur une
 //    étape déjà réussie (`journal.reussies`) ;
-//  - Solèy : trois niveaux gagnés dans la journée, même déjà réussis
-//    (`journal.victoires`) ; un seul irait trop vite.
+//  - Solèy : un niveau gagné dans la journée, même déjà réussi
+//    (`journal.victoires`).
 // Seules ces applis se cochent (« seance_du_jour » au catalogue).
-const SOLEY_NIVEAUX_DU_JOUR = 3;
 function seance_finie(string $appli, mixed $parcours, string $jour): bool
 {
     if (!is_object($parcours)) return false;
@@ -1153,7 +1152,7 @@ function seance_finie(string $appli, mixed $parcours, string $jour): bool
         return $secondes >= 600;
     }
     if ($appli === 'splat') return compte_du_jour($parcours, 'reussies', $jour) >= 1;
-    if ($appli === 'soley') return compte_du_jour($parcours, 'victoires', $jour) >= SOLEY_NIVEAUX_DU_JOUR;
+    if ($appli === 'soley') return compte_du_jour($parcours, 'victoires', $jour) >= 1;
     if (is_array($seances) && in_array($jour, $seances, true)) return true;
     $ouverte = $parcours->seance ?? null;
     if ($appli !== 'defi-calcul' || !is_object($ouverte) || ($ouverte->jour ?? null) !== $jour) return false;

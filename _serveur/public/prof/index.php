@@ -428,6 +428,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .jour-soley label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0; font-weight: 400; cursor: pointer; }
   .jour-soley input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
   .jour-apercu { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bleu-pale); color: var(--ink); font-size: .9rem; line-height: 1.45; }
+  .jour-apercu:empty { display: none; }
   .jour-apercu b { color: var(--blue-dark); }
   .carte.danger-zone p { margin: 0 0 12px; color: var(--ink); font-size: .92rem; }
   /* L'onglet « Élèves » (lot « Ma classe : élèves », 18/10/2026) : les
@@ -4591,7 +4592,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "splat", "soley"];
   function texteSeance(cle) {
     if (cle === "splat") return "Une série finie";
-    if (cle === "soley") return "Trois niveaux gagnés";
+    if (cle === "soley") return "Un niveau gagné";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
     const minutes = cle === "defi-calcul" ? minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes) : 10;
     return `Sa séance : ${minutes}\u00a0minutes`;

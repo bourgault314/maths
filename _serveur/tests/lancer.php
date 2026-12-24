@@ -5383,7 +5383,7 @@ verifier("qui-voit-quoi — par défaut rien en plus : le tableau rend « ajouts
     foreach ($t['json']['eleves'] as $ligne) {
         egal([], $ligne['ajouts'], 'tableau : aucun ajout');
         // (Correctif B3 : avec ses portes de la liste du jour.)
-        egal(['applis' => ['defi-tables', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2]]], 'portes' => ['defi-tables']], $ligne['acces'], 'tableau : il voit ce que voit sa classe');
+        egal(['applis' => ['defi-tables', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2]]], 'portes' => ['defi-tables', 'splat']], $ligne['acces'], 'tableau : il voit ce que voit sa classe');
     }
     vrai(substr_count($t['texte'], '"ajouts":{}') === 3, 'un objet JSON « {} » par élève, pas une liste « [] »');
     $e = identite($qvq['lea']['code']);
@@ -5402,7 +5402,7 @@ verifier("qui-voit-quoi — eleves.acces range les ajouts, répond le rangé et 
     egal(200, $r['code'], $r['texte']);
     egal(['coffres' => [], 'splat' => ['mondes' => [2, 3]]], $r['json']['ajouts'], 'le rangé : trié, sans doublon');
     vrai(str_contains($r['texte'], '"ajouts":{"coffres":{},"splat":{"mondes":[2,3]}}'), 'Coffres entière s’écrit « {} »');
-    egal(['applis' => ['defi-tables', 'coffres', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2, 3]]], 'portes' => ['defi-tables']], $r['json']['acces'], 'le calculé : classe + ajouts');
+    egal(['applis' => ['defi-tables', 'coffres', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2, 3]]], 'portes' => ['defi-tables', 'splat']], $r['json']['acces'], 'le calculé : classe + ajouts');
     vrai(!str_contains($r['texte'], $qvq['lea']['code']), 'jamais le code');
     egal('{"coffres":{},"splat":{"mondes":[2,3]}}', ajouts_en_base($lea), 'en base');
     egal(null, ajouts_en_base((int)$qvq['lucas']['id']), 'Lucas n’a rien');
@@ -5425,7 +5425,7 @@ verifier("qui-voit-quoi — eleves.acces range les ajouts, répond le rangé et 
     $parId = [];
     foreach ($t['json']['eleves'] as $ligne) $parId[(int)$ligne['id']] = $ligne;
     egal(['coffres' => [], 'splat' => ['mondes' => [2, 3]]], $parId[$lea]['ajouts']);
-    egal(['applis' => ['defi-tables', 'coffres', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2, 3]]], 'portes' => ['defi-tables']], $parId[$lea]['acces']);
+    egal(['applis' => ['defi-tables', 'coffres', 'splat'], 'reglages' => ['splat' => ['mondes' => [1, 2, 3]]], 'portes' => ['defi-tables', 'splat']], $parId[$lea]['acces']);
     egal([], $parId[(int)$qvq['lucas']['id']]['ajouts']);
     // L'onglet Coffres de la classe s'ouvre, même si la classe n'a pas Coffres : Léa y est.
     $tc = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $qvq['id'], 'appli' => 'coffres'], ['jeton' => $jetonS1]);
@@ -5510,7 +5510,7 @@ verifier("qui-voit-quoi 3c — « avant » égal : écrit ; égal dans un autre 
     egal("Ce que voit Léa a changé ailleurs : la fenêtre est à jour, refais ton clic.", $r['json']['erreur'] ?? null, 'le message, avec le prénom');
     egal(['coffres' => ['niveaux' => [2], 'operations' => [1]], 'splat' => ['mondes' => [4]]], $r['json']['ajouts'], 'l’état rangé part avec le refus');
     egal(['applis' => ['defi-tables', 'coffres', 'splat'], 'reglages' => ['coffres' => ['niveaux' => [2], 'operations' => [1]], 'splat' => ['mondes' => [1, 2, 4]]],
-        'portes' => ['defi-tables']], $r['json']['acces'], 'et le calculé');
+        'portes' => ['defi-tables', 'splat']], $r['json']['acces'], 'et le calculé');
     vrai(!str_contains($r['texte'], $qvq['lea']['code']), 'jamais le code');
     egal('{"coffres":{"niveaux":[2],"operations":[1]},"splat":{"mondes":[4]}}', ajouts_en_base($lea), 'rien n’est écrit');
     egal(0, (int)bd_test()->query("SELECT COUNT(*) FROM journal WHERE action = 'eleves.acces'")->fetchColumn(), 'un 409 n’écrit pas au journal : rien n’a été fait');
@@ -7702,7 +7702,7 @@ verifier("anzan-suivi — Anzan s'enregistre et se relit par l'API élève, à s
     $r = donner((int)$eleves[0]['id'], ['flash-anzan' => new stdClass()], $jetonS1);
     egal(200, $r['code'], 'eleves.acces accepte « flash-anzan » : ' . $r['texte']);
     egal(['flash-anzan' => []], $r['json']['ajouts'], 'le rangé');
-    egal(['applis' => ['defi-tables', 'coffres', 'flash-anzan', 'splat'], 'reglages' => [], 'portes' => ['defi-tables']], $r['json']['acces'], 'le calculé : la classe + Anzan');
+    egal(['applis' => ['defi-tables', 'coffres', 'flash-anzan', 'splat'], 'reglages' => [], 'portes' => ['defi-tables', 'splat']], $r['json']['acces'], 'le calculé : la classe + Anzan');
     egal(['defi-tables', 'coffres', 'flash-anzan', 'splat'], array_column(identite($code)['json']['applis'], 'cle'), 'Rania voit Anzan, à sa place du catalogue');
     egal(['defi-tables', 'coffres', 'splat'], array_column(identite($eleves[1]['code'])['json']['applis'], 'cle'), 'sa camarade ne voit rien de plus');
     // Un réglage « liste » pour Anzan n'existe pas : refusé.
@@ -9768,11 +9768,11 @@ verifier("ma-liste-B2 — jour_recu refuse chaque mauvaise forme (400, message c
         [['a' => 'defi-conversions'], "Liste du jour illisible.", 'un objet'],
         [[1], "Liste du jour illisible.", 'un nombre'],
         [[['defi-conversions']], "Liste du jour illisible.", 'une liste dans la liste'],
-        [['defi-tables', 'defi-conversions', 'defi-calcul', 'cours'], "Trop d’applis dans la liste du jour.", 'quatre applis'],
+        [['defi-tables', 'defi-conversions', 'defi-calcul', 'splat', 'soley', 'cours'], "Trop d’applis dans la liste du jour.", 'six applis'],
         [['inconnue'], "Activité pas ouverte à la classe.", 'une clé inconnue'],
         [['soley'], "Activité pas ouverte à la classe.", 'une appli que la classe n’a pas (Solèy)'],
         [['automatismes'], "Activité pas ouverte à la classe.", 'une appli pas encore ouverte'],
-        [['splat'], "Activité pas ouverte à la classe.", 'une appli sans séance (SPLAT!), même ouverte à la classe'],
+        [['coffres'], "Activité pas ouverte à la classe.", 'une appli qui ne se coche pas (Coffres)'],
         [['cours'], "Activité pas ouverte à la classe.", 'Mes cours n’est pas une séance'],
         [['defi-conversions', 'defi-conversions'], "Activité en double.", 'un doublon'],
     ] as [$jour, $message, $quoi]) {
@@ -9832,7 +9832,7 @@ verifier("ma-liste-B2 — régler une appli GARDE la liste (le piège de reglage
     // L'ordre compte : ce n'est pas la même liste.
     egal(409, modifier_classe($id, ['jour' => ['defi-calcul']], $jetonS1, ['jour' => ['defi-conversions', 'defi-tables']])['code'], 'dans l’autre ordre : ce n’est pas la même liste');
     // Un « avant » de liste illisible : 400.
-    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd']]] as $avant) {
+    foreach ([['jour' => 'defi-conversions'], ['jour' => [1]], ['jour' => ['a' => 'b']], ['jour' => ['a', 'b', 'c', 'd', 'e', 'f']]] as $avant) {
         egal(400, modifier_classe($id, ['jour' => []], $jetonS1, $avant)['code'], '« avant » illisible : ' . json_encode($avant));
     }
     egal(200, modifier_classe($id, ['jour' => ['defi-conversions', 'defi-calcul']], $jetonS1, ['jour' => ['defi-tables', 'defi-conversions']])['code'], 'avec le bon « avant » : écrit');
@@ -10052,7 +10052,7 @@ verifier("aujourdhui-B3 — les portes de quelques élèves : acceptées dans la
     vider_compteurs();
     $id = $b3['id'];
     [$e1, $e2, $e3, $e4] = $b3['eleves'];
-    egal(200, modifier_classe($id, ['applis' => ['defi-tables', 'splat']], $jetonS1)['code']);
+    egal(200, modifier_classe($id, ['applis' => ['defi-tables', 'coffres']], $jetonS1)['code']);
     // Personne ne l'a : refusé, comme au B2.
     foreach ([['defi-calcul'], ['defi-tables', 'defi-conversions']] as $jour) {
         $r = ecrire_jour($id, ['jour' => $jour], $jetonS1);
@@ -10062,7 +10062,7 @@ verifier("aujourdhui-B3 — les portes de quelques élèves : acceptées dans la
     egal(200, donner((int)$e1['id'], ['defi-calcul' => new stdClass()], $jetonS1)['code']);
     egal(200, donner((int)$e2['id'], ['defi-conversions' => new stdClass(), 'cours' => ['chapitres' => ['4e-TRI']]], $jetonS1)['code']);
     egal(200, donner((int)$e3['id'], ['defi-conversions' => new stdClass()], $jetonS1)['code']);
-    egal(['defi-tables', 'defi-calcul', 'defi-conversions'], portes_de_classe(classe_en_base($id), ajouts_classe_en_base($id)), 'les séances possibles, dans l’ordre du catalogue : ni SPLAT!, ni Mes cours');
+    egal(['defi-tables', 'defi-calcul', 'defi-conversions'], portes_de_classe(classe_en_base($id), ajouts_classe_en_base($id)), 'les séances possibles, dans l’ordre du catalogue : ni Coffres, ni Mes cours');
     $r = ecrire_jour($id, ['jour' => ['defi-calcul', 'defi-tables', 'defi-conversions']], $jetonS1);
     egal(200, $r['code'], 'la liste avec deux séances de quelques élèves — ' . $r['texte']);
     egal(['defi-calcul', 'defi-tables', 'defi-conversions'], $r['json']['jour']);
@@ -10084,7 +10084,7 @@ verifier("aujourdhui-B3 — les portes de quelques élèves : acceptées dans la
     egal(200, ecrire_jour($id, ['jour' => ['@aucun']], $jetonS1)['code']);
     foreach ([$e1, $e2, $e4] as $e) egal(['@aucun'], identite($e['code'])['json']['jour'], '« Aucun » pour toute la classe');
     // Les règles, sans passer par l'API.
-    egal(['defi-tables'], portes_de_l_eleve(['applis' => ['defi-tables', 'splat', 'coffres', 'flash-anzan', 'soley', 'cours'], 'reglages' => ['cours' => ['chapitres' => ['4e-TRI']]]]), 'seules les applis à séance');
+    egal(['defi-tables', 'splat', 'soley'], portes_de_l_eleve(['applis' => ['defi-tables', 'splat', 'coffres', 'flash-anzan', 'soley', 'cours'], 'reglages' => ['cours' => ['chapitres' => ['4e-TRI']]]]), 'ni Coffres, ni Anzan, ni Mes cours');
     egal(['defi-calcul', 'cours'], portes_des_ajouts(['{"defi-calcul":{}}', null, '', 'abîmé', '{"cours":{"chapitres":["4e-TRI"]}}', '{"automatismes":{}}', '{"cours":{"chapitres":[]}}', '{"cours":{}}'], ['applis' => 'defi-tables']),
         'une appli fermée, un ajout abîmé, des chapitres vides ne comptent pas');
     egal(['defi-tables', 'defi-conversions'], portes_du_jour(['defi-conversions', ' defi-tables', 'cours', 'automatismes', 'inconnue'], [], []), 'ordre du catalogue ; appli fermée ou inconnue : non');
@@ -10330,7 +10330,7 @@ verifier("aujourdhui-B3, correctif (Codex 8) — une liste abîmée : la liste d
     foreach ([
         // [la ligne restaurée, ce que voit la classe, Noa (Défi calcul en plus), un élève sans Défi calcul]
         ['{"jour":["cours","defi-calcul"]}', ['defi-calcul'], ['defi-calcul'], []],
-        ['{"jour":["splat","coffres","defi-tables","defi-calcul"]}', ['defi-tables', 'defi-calcul'], ['defi-tables', 'defi-calcul'], ['defi-tables']],
+        ['{"jour":["flash-anzan","coffres","defi-tables","defi-calcul"]}', ['defi-tables', 'defi-calcul'], ['defi-tables', 'defi-calcul'], ['defi-tables']],
         ['{"jour":["defi-calcul","defi-calcul","automatismes","soley","defi-conversions","defi-tables","flash-anzan"]}', ['defi-calcul', 'defi-conversions', 'defi-tables'], ['defi-calcul', 'defi-conversions', 'defi-tables'], ['defi-conversions', 'defi-tables']],
     ] as [$brut, $classe, $noa, $autre]) {
         $ecrire->execute([$brut, $id]);
@@ -14015,35 +14015,40 @@ function seance_calcul_par_l_api(string $code, array $deuxJours): array
     return ecrire($code, $p, (int)($avant['revision'] ?? 0), 'defi-calcul');
 }
 
-verifier("soley-codex2 B2 — Solèy n'est jamais une étape du jour : refusé dans la liste, sauté s'il y est déjà, absent des portes", function () use (&$jetonS1) {
+verifier("travail-du-jour — SPLAT! et Solèy se cochent aussi ; Solèy ne s'attend jamais lui-même, et fermé à la main il n'est pas à faire", function () use (&$jetonS1) {
     vider_compteurs();
-    $r = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-jour', 'applis' => ['defi-tables', 'soley']], ['jeton' => $jetonS1]);
-    $id = $r['json']['id'];
-    $eleve = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 1], ['jeton' => $jetonS1])['json']['eleves'][0];
-    egal(false, appli_du_jour('soley'), 'le catalogue tient Solèy à l’écart de la liste du jour');
-    foreach (['defi-tables', 'coffres', 'flash-anzan', 'defi-calcul', 'defi-conversions', 'splat', 'cours'] as $cle) {
-        egal(in_array($cle, ['defi-tables', 'defi-calcul', 'defi-conversions'], true), appli_du_jour($cle), "$cle : seules les trois applis à vraie séance se cochent");
+    foreach (['defi-tables' => true, 'defi-calcul' => true, 'defi-conversions' => true, 'splat' => true, 'soley' => true, 'coffres' => false, 'flash-anzan' => false, 'cours' => false, 'automatismes' => false] as $cle => $attendu) {
+        egal($attendu, appli_du_jour($cle), $cle);
     }
-    $t = appel('/api/prof.php', ['action' => 'tableau', 'classe_id' => $id, 'appli' => 'defi-tables'], ['jeton' => $jetonS1]);
-    egal(['defi-tables'], $t['json']['classe']['portes'] ?? $t['json']['portes'] ?? null, 'la page du professeur ne reçoit pas Solèy dans les portes du jour');
-    // Relecture Codex n°3 (C7) : des requêtes VALIDES (avec leur « avant », comme la page),
-    // refusées pour la bonne raison ; le témoin Défi tables, lui, passe.
-    $r = ecrire_jour($id, ['jour' => ['soley']], $jetonS1);
-    egal([400, 'Activité pas ouverte à la classe.'], [$r['code'], $r['json']['erreur'] ?? null], 'Solèy dans la liste : refusé (le motif)');
-    $r = ecrire_jour($id, ['jour' => ['defi-tables', 'soley']], $jetonS1);
-    egal([400, 'Activité pas ouverte à la classe.'], [$r['code'], $r['json']['erreur'] ?? null], 'Solèy en deuxième étape : refusé aussi (le motif)');
-    egal(null, jour_en_base($id), 'rien d’écrit');
-    $r = ecrire_jour($id, ['jour' => ['defi-tables']], $jetonS1);
-    egal(200, $r['code'], 'le témoin : la même requête avec Défi tables seul est acceptée — ' . $r['texte']);
-    egal(['defi-tables'], jour_en_base($id), 'et rangée');
-    // Une liste rangée AVANT (la base) : Solèy y est sauté, pour la classe et pour l'élève.
-    bd_test()->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute(['{"jour":["soley","defi-tables"]}', $id]);
-    egal(['defi-tables'], identite($eleve['code'])['json']['jour'] ?? null, 'l’élève : Solèy sauté');
-    egal(['defi-tables'], jour_de_classe(classe_en_base($id) + ['applis' => 'defi-tables,soley'], []), 'la classe : Solèy sauté');
-    egal([], jour_lu('{"jour":["soley"]}', ['soley', 'defi-tables']), 'même si une porte « soley » arrivait, jamais une étape');
-    egal(['defi-tables'], portes_de_l_eleve(['applis' => ['defi-tables', 'soley'], 'reglages' => []]), 'les portes de l’élève (acces_json) : sans Solèy');
-    bd_test()->prepare('UPDATE classes SET reglages = NULL WHERE id = ?')->execute([$id]);
-    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $id], ['jeton' => $jetonS1]);
+    $j = '2026-12-24';
+    $lire = fn(array $p) => json_decode(json_encode($p), false);
+    $journal = fn(string $colonne, array $nombres, array $jours) => $lire(['jours' => $jours, 'journal' => [$colonne => $nombres]]);
+    foreach (['splat' => 'reussies', 'soley' => 'victoires'] as $cle => $colonne) {
+        egal(true, seance_finie($cle, $journal($colonne, [0, 1], ['2026-12-23', $j]), $j), "$cle : une fois aujourd’hui suffit");
+        egal(false, seance_finie($cle, $journal($colonne, [3, 0], ['2026-12-23', $j]), $j), "$cle : celle d’hier ne compte pas");
+        egal(false, seance_finie($cle, $journal($colonne, [3], ['2026-12-23']), $j), "$cle : rien aujourd’hui");
+        egal(true, seance_finie($cle, $journal($colonne, [1], ['2026-12-23', $j]), $j), "$cle : une colonne plus courte s’aligne sur les plus récents");
+        egal(false, seance_finie($cle, $journal($colonne, [-1], [$j]), $j), "$cle : -1, pas connu");
+        foreach ([null, $lire(['jours' => [$j]]), $lire(['jours' => $j, 'journal' => [$colonne => 1]]), $lire(['jours' => [$j], 'journal' => [$colonne => ['x']]])] as $abime) egal(false, seance_finie($cle, $abime, $j), "$cle : abîmé");
+    }
+    egal(['defi-calcul', 'splat'], soley_seances_attendues(SOLEY_APRES_JOUR, ['defi-calcul', 'splat', 'soley']), 'Solèy ne s’attend pas lui-même');
+    egal('Solèy s’ouvre après ta série de SPLAT!.', soley_fermeture_pour(SOLEY_APRES_JOUR, ['splat'], ['splat']));
+    $c = b3c_classe('soley-jour', ['defi-tables', 'soley'], 1, $jetonS1);
+    [$lea] = $c['eleves'];
+    egal(['defi-tables', 'soley'], tableau_b3($c['id'], $jetonS1)['classe']['portes'], 'la page du professeur propose Solèy');
+    egal(200, ecrire_jour($c['id'], ['jour' => ['soley'], 'reglages' => ['soley' => ['ouverture' => SOLEY_APRES_JOUR]]], $jetonS1)['code'], 'Solèy seul');
+    egal(false, array_key_exists('ferme', tuile_soley($lea['code'])), 'rien d’autre à attendre : ouvert');
+    egal(['soley'], identite($lea['code'])['json']['aFaire']['cles']);
+    egal(200, ecrire_jour($c['id'], ['jour' => ['defi-tables', 'soley']], $jetonS1)['code']);
+    egal(PHRASE_TEST_TABLES, tuile_soley($lea['code'])['ferme'] ?? null, 'il attend Défi tables');
+    seance_calcul((int)$lea['id'], [jour_reunion()], 'defi-tables');
+    egal(false, array_key_exists('ferme', tuile_soley($lea['code'])), 'Défi tables fini : ouvert');
+    egal(['defi-tables', 'soley'], identite($lea['code'])['json']['aFaire']['seances']);
+    egal(['soley'], identite($lea['code'])['json']['aFaire']['cles'], 'Solèy reste à faire');
+    egal(200, modifier_classe($c['id'], ['reglages' => ['soley' => ['ouverture' => SOLEY_MANUEL_FERME]]], $jetonS1)['code']);
+    egal(['defi-tables'], identite($lea['code'])['json']['aFaire']['seances'], 'fermé à la main : pas demandé à l’élève');
+    appel('/api/prof.php', ['action' => 'classes.supprimer', 'classe_id' => $c['id']], ['jeton' => $jetonS1]);
+    vider_compteurs();
 });
 
 verifier("defi-calcul « Je fais le point » sur réglage (20/12) — « point » : réglage de CLASSE, absent par défaut, 0 ou 1, refusé pour un élève", function () use (&$jetonS1) {

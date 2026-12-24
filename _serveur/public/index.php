@@ -384,8 +384,10 @@ try {
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
-  /* --- Ma semaine : sept coupelles en porcelaine, une perle verte les jours
-     de travail. Aujourd'hui : la lettre en encre et un petit point bleu
+  /* --- Ma semaine : sept coupelles en porcelaine, la lettre du jour dedans.
+     Un jour de travail s'allume : une perle verte, lettre blanche ; pas de
+     coche, elle est gardée aux séances finies (24/12/2026, choix de
+     Gwenaël). Aujourd'hui : un petit point bleu
      (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
      la même coupelle, passés comme à venir. La même carte avec ou sans le
      bloc « Aujourd'hui ». ------------------------------------------------ */
@@ -397,18 +399,19 @@ try {
   #ecran-espace .semaine-ligne { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 13px; }
   #ecran-espace .semaine-jours { --entre: clamp(3px, 1.8vw, 8px); --rond: min(42px, calc((100vw - 60px - 6 * var(--entre)) / 7));
     display: grid; flex: none; grid-template-columns: repeat(7, var(--rond)); gap: 0 var(--entre); margin: 0; padding: 0 0 6px; }
-  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; }
+  #ecran-espace .semaine-jours li { position: relative; }
   #ecran-espace .case-jour { position: relative; display: block; width: var(--rond); height: var(--rond); aspect-ratio: auto;
                              border: 0; border-radius: 50%; background: none; box-shadow: none; }
   /* La coupelle occupe 80 % de son image (le reste : son ombre). */
   .case-jour img { position: absolute; left: -12.5%; top: -12.5%; display: block; width: 125%; height: 125%; max-width: none; }
-  #ecran-espace .semaine-jours .lettre { color: var(--doux); font-size: 12.5px; font-weight: 800; line-height: 1; }
-  #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
+  #ecran-espace .semaine-jours .lettre { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; color: #55667b;
+    font-size: calc(var(--rond) * .43); font-weight: 800; line-height: 1; }
+  #ecran-espace .semaine-jours .fait .lettre { color: #fff; text-shadow: 0 1px 1px rgba(0, 60, 50, .4); }
   .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
                                       margin-left: -2.5px; border-radius: 50%; background: var(--action); }
   /* Un jour travaillé se touche : il ouvre la feuille de ce jour. */
-  #ecran-espace .semaine-jours button { display: flex; flex-direction: inherit; align-items: center; gap: inherit; margin: 0; padding: 0; min-height: 0;
-    border: 0; border-radius: 22px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease;
+  #ecran-espace .semaine-jours button { position: relative; display: block; margin: 0; padding: 0; min-height: 0;
+    border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #ecran-espace .semaine-jours button:active { transform: scale(.92); }
   #ecran-espace .semaine-jours button:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
@@ -430,21 +433,26 @@ try {
   .attend .attend-ligne[hidden] { display: none; }
   .attend-ligne:not([hidden]) + .attend-ligne { border-top: 1px solid #e6ecf3; }
   .attend button.attend-ligne { cursor: pointer; touch-action: manipulation; }
-  .attend button.attend-ligne:focus-visible, .attend-seances a:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 10px; }
-  @media (hover: hover) { .attend button.attend-ligne:hover { background: none; color: var(--action); transform: none; } .attend-seances a:hover { text-decoration: underline; } }
-  .attend-date { flex: none; width: 44px; overflow: hidden; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #d5dfeb; text-align: center; color: var(--encre); }
-  .attend-date small { display: block; padding: 2px 0 1px; background: #cf3a26; color: #fff; font: 800 10px/1.2 var(--sans); }
-  .attend-jour .attend-date small { background: var(--action); }
-  .attend-date b { display: block; padding: 1px 0 3px; font: 800 19px/1.2 var(--sans); }
+  .attend button.attend-ligne:focus-visible, .attend-seances a:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  @media (hover: hover) { .attend button.attend-ligne:hover { background: none; color: var(--action); transform: none; } .attend-seances a:hover { filter: brightness(.96); } }
+  /* Le petit calendrier : une image 3D vierge (bleue : aujourd'hui ; rouge :
+     une date à venir), le mois et le jour écrits dessus. */
+  .attend-date { --l: 46px; position: relative; flex: none; width: var(--l); height: calc(var(--l) * 1.074); text-align: center; filter: drop-shadow(0 2px 2.5px rgba(8, 40, 90, .22)); }
+  .attend-date img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .attend-date small, .attend-date b { position: absolute; left: 0; width: 100%; font-family: var(--sans); font-weight: 800; }
+  .attend-date small { top: calc(var(--l) * .185); color: #fff; font-size: calc(var(--l) * .207); line-height: 1.16; }
+  .attend-date b { top: calc(var(--l) * .49); color: var(--encre); font-size: calc(var(--l) * .413); line-height: 1.16; }
   .attend-textes { flex: 1; min-width: 0; white-space: normal; overflow-wrap: break-word; } /* un bouton du site ne va pas à la ligne */
   .attend-textes strong { display: block; font: 800 16px/1.2 var(--sans); }
   .attend-textes > span { display: block; margin-top: 2px; font: 600 14px/1.25 var(--sans); color: var(--doux); }
   .attend-ligne > svg { flex: none; color: var(--doux); }
-  .attend-seances { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 1px 0 -5px; padding: 0; list-style: none; }
-  .attend-seances [data-seance] { display: flex; align-items: center; gap: 6px; min-height: 34px; color: var(--action); font: 700 14.5px/22px var(--sans); text-decoration: none; white-space: nowrap; }
-  .attend-seances .rond { box-sizing: border-box; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid #b4c2d3; border-radius: 50%; }
-  .attend-seances .finie, .attend-seances .attente { color: var(--doux); }
-  .attend-seances .finie .rond { border: 0; background: #147447; color: #fff; }
+  /* Une séance : un bouton ; la coche n'apparaît que finie. */
+  .attend-seances { display: flex; flex-wrap: wrap; gap: 5px 7px; margin: 4px 0 0; padding: 0; list-style: none; }
+  .attend-seances [data-seance] { display: flex; align-items: center; gap: 5px; box-sizing: border-box; min-height: 30px; padding: 0 11px; border-radius: 15px; background: #e6effc;
+    color: var(--action); font: 700 14.5px/22px var(--sans); text-decoration: none; white-space: nowrap; }
+  .attend-seances .finie { padding-left: 8px; background: #e3f5ee; color: #14664a; }
+  .attend-seances .attente { background: #eef1f5; color: var(--doux); }
+  .attend-seances svg { flex: none; }
   .feuille-quand { margin: -2px 0 6px; font: 600 16px/1.35 var(--sans); color: var(--doux); }
 
   /* --- La feuille d'un jour (23/12/2026) : elle monte du bas au téléphone,
@@ -538,7 +546,6 @@ try {
     #ecran-espace > .semaine .semaine-ligne { gap: 15px; }
     #ecran-espace > .semaine h2 { font-size: 18px; }
     #ecran-espace .semaine-jours { --rond: 40px; --entre: 6px; }
-    #ecran-espace .semaine-jours .lettre { font-size: 13px; }
     #ecran-espace > .jour-zone:has(+ .semaine[hidden]) { grid-column: 1 / -1; }
     /* Ma semaine seule (la classe n'a pas de bloc) : toute la largeur, en plus grand. */
     #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine:not([hidden]) { grid-column: 1 / -1; }
@@ -551,9 +558,7 @@ try {
     #ecran-espace:not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .semaine:not([hidden]):has(+ .attend:not([hidden])) .semaine-jours { --rond: 46px; --entre: 12px; }
     #ecran-espace:not(:has(> .jour-zone > .jour-carte:not([hidden]))) > .semaine:not([hidden]) + .attend:not([hidden]) { grid-column: 2; margin-top: 26px; display: flex; flex-direction: column; justify-content: center; }
     .attend .attend-ligne { padding: 11px 0; gap: 16px; }
-    .attend-date { width: 52px; }
-    .attend-date small { font-size: 11.5px; }
-    .attend-date b { font-size: 23px; }
+    .attend-date { --l: 54px; }
     .attend-textes strong { font-size: 19px; }
     .attend-textes > span, .attend-seances [data-seance] { font-size: 16.5px; }
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
@@ -595,10 +600,14 @@ try {
     #ecran-espace > .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
     #ecran-espace .semaine-compte { position: absolute; top: 11px; right: 16px; font-size: 14px; line-height: 20px; }
     #ecran-espace .semaine-jours { --rond: min(34px, calc((100vw - 64px - 6 * var(--entre)) / 7)); width: 100%; justify-content: space-between; }
-    #ecran-espace .semaine-jours li { gap: 5px; }
     /* --carte : la hauteur de « À faire », posée par la page (0 sans carte). */
     #ecran-espace > .attend { margin-top: 10px; }
-    @media (max-width: 389px) { .attend .attend-ligne { gap: 10px; } .attend-seances { gap: 0 9px; } .attend-seances [data-seance] { gap: 4px; font-size: 13px; } .attend-seances .rond { width: 17px; height: 17px; } }
+    /* Trois séances finies (avec leurs coches) tiennent sur une ligne. */
+    .attend-seances { gap: 5px; }
+    .attend-seances [data-seance] { gap: 3px; padding: 0 8px; font-size: 13.5px; }
+    .attend-seances .finie { padding-left: 6px; }
+    .attend-seances svg { width: 13px; height: 13px; }
+    @media (max-width: 389px) { .attend .attend-ligne { gap: 10px; } .attend-seances { gap: 4px; } .attend-seances [data-seance] { gap: 2px; padding: 0 7px; font-size: 13px; } .attend-seances .finie { padding-left: 5px; } .attend-seances svg { width: 12px; height: 12px; } }
     #applis { --rangees: 2; --reste: calc(364px + var(--carte, 0px)); row-gap: 16px; margin-top: 18px; }
     #applis > li.aide { margin-top: 4px; }
     .porte { --icone: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
@@ -674,11 +683,11 @@ try {
          prochain contrôle. Remplie par la page, en textContent. -->
     <section class="attend" id="attend" aria-label="À faire" hidden>
       <div class="attend-ligne attend-jour" id="attend-jour" hidden>
-        <span class="attend-date" aria-hidden="true"><small id="attend-mois"></small><b id="attend-numero"></b></span>
+        <span class="attend-date" aria-hidden="true"><img src="images/menu/calendrier-bleu.webp?v=<?= $versionImages ?>" width="176" height="189" alt="" decoding="async"><small id="attend-mois"></small><b id="attend-numero"></b></span>
         <div class="attend-textes"><strong id="attend-titre">Aujourd’hui</strong><ul class="attend-seances" id="attend-seances" aria-labelledby="attend-titre"></ul></div>
       </div>
       <button type="button" class="attend-ligne" id="controle" aria-haspopup="dialog" hidden>
-        <span class="attend-date" aria-hidden="true"><small id="controle-mois"></small><b id="controle-numero"></b></span>
+        <span class="attend-date" aria-hidden="true"><img src="images/menu/calendrier-rouge.webp?v=<?= $versionImages ?>" width="176" height="189" alt="" decoding="async"><small id="controle-mois"></small><b id="controle-numero"></b></span>
         <span class="attend-textes"><strong id="controle-titre"></strong><span id="controle-chapitres"></span></span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
       </button>
@@ -2378,21 +2387,18 @@ try {
         lien.href = adresseAppli(appli, billet);
         lien.addEventListener("click", event => ouvrirAppli(event, lien, appli, code, billet));
       }
-      const rond = document.createElement("span");
-      rond.className = "rond";
-      rond.setAttribute("aria-hidden", "true");
-      if (finie) rond.innerHTML = COCHE_SEANCE;
+      if (finie) lien.innerHTML = COCHE_SEANCE;
       const etat = document.createElement("span");
       etat.className = "a-lire-seul";
       etat.textContent = finie ? " : séance finie" : " : séance à faire";
       // « Défi calcul » : « Calcul », pour tenir sur une ligne.
-      lien.append(rond, majuscule(appli.nom.replace(/^Défi /, "")), etat);
+      lien.append(majuscule(appli.nom.replace(/^Défi /, "")), etat);
       li.append(lien);
       liste.append(li);
     });
     montrerAttend();
   }
-  const COCHE_SEANCE = '<svg width="11" height="11" viewBox="0 0 24 24" focusable="false"><path d="M4 12.5l5.5 5.5L20 6.5" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const COCHE_SEANCE = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12.5l5.5 5.5L20 6.5" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function montrerAttend() {
     $("attend").hidden = $("attend-jour").hidden && $("controle").hidden;
   }
