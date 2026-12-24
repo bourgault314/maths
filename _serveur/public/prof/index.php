@@ -245,7 +245,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* La fenêtre de l'élève : la même dans les quatre applis (charte :
      .fenetre). ‹ › en haut à droite pour passer au précédent, au suivant,
      puis ✕ pour la fermer (lot 5f). */
-  .fenetre-eleve .fenetre-tete { position: relative; padding-right: 166px; }
+  /* La place de ‹ › ✕ se réserve à droite du prénom et de la classe
+     seulement : les onglets gardent toute la largeur (23/12/2026). */
+  .fenetre-eleve .fenetre-tete { position: relative; }
+  .fenetre-eleve #fe-titre, .fenetre-eleve #fe-sous { padding-right: 146px; }
   .fenetre-eleve .naviguer { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
   .fenetre-eleve .naviguer button { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
   .fenetre-eleve .fenetre-tete h2 { overflow-wrap: anywhere; }
@@ -1253,8 +1256,41 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   dialog.fenetre-eleve.avec-parcours { max-width: 1080px; }
   .fenetre-eleve.sans-pied .fenetre-pied { display: none; }
   .fenetre-eleve .fenetre-tete { padding-bottom: 0; border-bottom: 1px solid var(--filet-doux); }
-  .fe-onglets { margin: 10px 0 0; border-bottom: 0; }
-  .fe-onglets > button { padding: 0 14px; }
+  /* Jamais de barre de défilement : quand tout ne tient pas, la rangée glisse
+     au doigt et s'efface du côté où il reste des onglets. */
+  .fe-onglets { margin: 10px 0 0; border-bottom: 0; scrollbar-width: none; --gauche: #000; --droite: #000; }
+  .fe-onglets::-webkit-scrollbar { display: none; }
+  .fe-onglets.avant { --gauche: transparent; }
+  .fe-onglets.suite { --droite: transparent; }
+  .fe-onglets.avant, .fe-onglets.suite { -webkit-mask-image: linear-gradient(90deg, var(--gauche), #000 44px calc(100% - 44px), var(--droite));
+                                         mask-image: linear-gradient(90deg, var(--gauche), #000 44px calc(100% - 44px), var(--droite)); }
+  .fe-onglets > button { margin-bottom: 0; padding: 0 14px; }
+  /* L'onglet choisi, rempli de la couleur de son appli, avec son dessin du
+     menu des élèves (demande de Gwenaël, 23/12/2026 : « le colorer pour dire
+     qu'on est dans ce menu-là »). Les couleurs sont celles des ronds du menu,
+     assez foncées pour un texte blanc (SPLAT! : jaune, texte foncé). La
+     classe, Élèves, Réglages et Vue d'ensemble : le bleu du site. */
+  [data-appli="defi-tables"], [data-onglet="defi-tables"] { --appli: #1f5fc6; --dessin: url("../images/menu/defi-tables.webp?v=<?= $versionImages ?>"); }
+  [data-appli="coffres"], [data-onglet="coffres"] { --appli: #6a3bc4; --dessin: url("../images/menu/coffres.webp?v=<?= $versionImages ?>"); }
+  [data-appli="flash-anzan"], [data-onglet="flash-anzan"] { --appli: #c5303a; --dessin: url("../images/menu/boulier.webp?v=<?= $versionImages ?>"); }
+  [data-appli="defi-calcul"], [data-onglet="defi-calcul"] { --appli: #b9530a; --dessin: url("../images/menu/defi-calcul.webp?v=<?= $versionImages ?>"); }
+  [data-appli="defi-conversions"], [data-onglet="defi-conversions"] { --appli: #0a7a6a; --dessin: url("../images/menu/defi-conversions.webp?v=<?= $versionImages ?>"); }
+  [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
+  [data-appli="cours"], [data-onglet="cours"] { --appli: #0b72b8; --dessin: url("../images/menu/cours.webp?v=<?= $versionImages ?>"); }
+  [data-appli="soley"], [data-onglet="soley"] { --appli: #3d25a3; --dessin: url("../images/menu/soley.webp?v=<?= $versionImages ?>"); }
+  .barre-onglets > .onglets > button[aria-pressed="true"], .barre-onglets > .onglets > button[aria-pressed="true"]:hover,
+  .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover,
+  .appli-selecteur.actif, .appli-selecteur.actif:hover {
+    color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); border-bottom-color: var(--appli, var(--blue-dark));
+    border-radius: 12px 12px 0 0; }
+  .appli-selecteur.actif svg { color: inherit; }
+  #choix-appli > button[aria-pressed="true"], .fe-onglets > button[data-onglet]:not([data-onglet="ensemble"])[aria-selected="true"] { display: inline-flex; align-items: center; gap: 7px; }
+  #choix-appli > button[hidden] { display: none; }
+  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button:not([data-onglet="ensemble"])[aria-selected="true"]::before,
+  .appli-selecteur.actif::before, #menu-applis-liste button::before {
+    content: ""; flex: none; width: 24px; height: 24px; background: var(--dessin) center / contain no-repeat; border-radius: 50%; }
+  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button[aria-selected="true"]::before, .appli-selecteur.actif::before { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+  #menu-applis-liste button { gap: 10px; }
   .fe-ensemble { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 36px; padding-top: 6px; }
   .fe-col > h3 { margin: 18px 0 8px; }
   .fe-col > h3:first-child { margin-top: 6px; }
@@ -6999,7 +7035,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     messager("fe-message", "", "");
     dessinerFenetreEleve();
     const boite = $("fenetre-eleve");
-    if (fenetreEleveId !== null && !boite.open) boite.showModal();
+    if (fenetreEleveId !== null && !boite.open) {
+      boite.showModal();
+      montrerOngletFiche();
+    }
   }
 
   // Fermée (bouton, Échap, une autre classe, la déconnexion), elle oublie
@@ -7958,9 +7997,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       joues.forEach(n => {
         const morceaux = [Number.isInteger(n.place) ? `${n.place}. ${n.nom || n.id}` : (n.nom || n.id)];
         morceaux.push(n.reussi ? `réussi${n.soleils ? ` · ${"☀".repeat(Math.max(0, Math.min(3, n.soleils)))}` : ""}` : "pas encore réussi");
-        // (Étape 4 : les fruits sur ceux du niveau, les pièces sur la solution.)
+        // (Étape 4 : les fruits sur ceux du niveau, les pièces sur la
+        // solution, qui prend tous les fruits : sans eux, on peut gagner en moins.)
         if (n.reussi && Number.isInteger(n.fruitsMax) && n.fruitsMax > 0 && Number.isInteger(n.fruits)) morceaux.push(`${n.fruits}\u00a0/\u00a0${n.fruitsMax}\u00a0fruit${n.fruitsMax > 1 ? "s" : ""}`);
-        if (n.reussi && Number.isInteger(n.pieces)) morceaux.push(`${n.pieces}\u00a0pièce${n.pieces > 1 ? "s" : ""}${Number.isInteger(n.par) ? ` (solution\u00a0: ${n.par})` : ""}`);
+        if (n.reussi && Number.isInteger(n.pieces)) morceaux.push(`${n.pieces}\u00a0pièce${n.pieces > 1 ? "s" : ""}${Number.isInteger(n.par) ? ` (${n.fruitsMax > 0 ? "avec tous les fruits" : "solution"}\u00a0: ${n.par})` : ""}`);
         if (!n.reussi && Number.isInteger(n.jours) && n.jours > 0) morceaux.push(n.jours >= 10 ? "10 jours d’essai ou plus" : `${n.jours} jour${n.jours > 1 ? "s" : ""} d’essai`);
         if (n.coupDePouce) morceaux.push("coup de pouce");
         if (n.dernierPassage) morceaux.push(`dernier passage ${jourSoley(n.dernierPassage)}`);
@@ -12173,6 +12213,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (deborde) {
       const appli = APPLIS.find(une => une.cle === appliAffichee) || APPLIS[0];
       $("nom-appli").textContent = appli.nom;
+      $("bouton-applis").setAttribute("data-appli", appli.cle);
       $("bouton-applis").classList.toggle("actif", vue === "appli");
     } else {
       fermerMenuApplis();
@@ -12192,6 +12233,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const li = document.createElement("li");
       // Lot 5b : le nom et le gris, comme l'onglet (lot 8 : plus de pastille).
       const bouton = el("button", onglet.classList.contains("eteint") ? "eteint" : "", nomDeLAppli(onglet.dataset.appli));
+      bouton.setAttribute("data-appli", onglet.dataset.appli);
       if (onglet.hasAttribute("aria-label")) bouton.setAttribute("aria-label", onglet.getAttribute("aria-label"));
       bouton.type = "button";
       if (vue === "appli" && onglet.dataset.appli === appliAffichee) bouton.setAttribute("aria-current", "true");
@@ -13477,13 +13519,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bouton.addEventListener("click", () => changerOngletFiche(cle));
       rangee.append(bouton);
     });
+    montrerOngletFiche();
+  }
+
+  // L'onglet choisi, toujours entier à l'écran (au milieu de la rangée quand
+  // elle déborde). Appelée aussi une fois la fenêtre ouverte : avant, elle
+  // n'a pas de largeur et rien ne se mesure (23/12/2026, vu par Gwenaël sur
+  // l'onglet Solèy, le dernier). Une fenêtre fermée ne bouge pas.
+  function montrerOngletFiche() {
+    const rangee = $("fe-onglets");
     const actif = rangee.querySelector('[aria-selected="true"]');
-    if (actif && rangee.scrollWidth > rangee.clientWidth) {
-      const r = rangee.getBoundingClientRect();
-      const a = actif.getBoundingClientRect();
-      if (a.right > r.right - 16) rangee.scrollLeft += a.right - r.right + 32;
-      else if (a.left < r.left) rangee.scrollLeft -= r.left - a.left + 8;
-    }
+    if (!actif || !rangee.clientWidth) return;
+    const r = rangee.getBoundingClientRect();
+    const a = actif.getBoundingClientRect();
+    rangee.scrollLeft += (a.left + a.right - r.left - r.right) / 2;
+    marquerSuiteFiche();
+  }
+
+  function marquerSuiteFiche() {
+    const rangee = $("fe-onglets");
+    rangee.classList.toggle("avant", rangee.scrollLeft > 2);
+    rangee.classList.toggle("suite", rangee.scrollLeft + rangee.clientWidth < rangee.scrollWidth - 2);
   }
 
   function changerOngletFiche(cle) {
@@ -17997,6 +18053,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // de la ligne).
   $("fe-precedent").addEventListener("click", () => changerEleveDeLaFenetre(-1));
   $("fe-suivant").addEventListener("click", () => changerEleveDeLaFenetre(1));
+  $("fe-onglets").addEventListener("scroll", marquerSuiteFiche, {passive: true});
+  window.addEventListener("resize", montrerOngletFiche);
   $("fe-croix").addEventListener("click", fermerFenetreEleve);
   $("fe-fermer").addEventListener("click", fermerFenetreEleve);
   $("fenetre-eleve").addEventListener("close", surFermetureFenetre);

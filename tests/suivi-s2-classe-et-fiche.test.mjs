@@ -294,6 +294,11 @@ test("la fiche : la même taille pour tous ses onglets ; ses onglets ; elle s'ou
   assert.match(style, /dialog\.fenetre-eleve \{ max-width: 1080px; height: calc\(100vh - 32px\); \}/);
   assert.match(page, /<div class="onglets fe-onglets" id="fe-onglets" role="tablist" aria-label="La fiche"><\/div>/);
   assert.match(fonction("ouvrirFenetreEleve"), /ongletFiche = onglet \|\| \(vue === "classe" \? "ensemble" : appliAffichee\);/);
+  // 23/12/2026 : l'onglet choisi est montré aussi une fois la fenêtre ouverte
+  // (avant, elle n'a pas de largeur), et la rangée n'a jamais de barre.
+  assert.match(fonction("ouvrirFenetreEleve"), /boite\.showModal\(\);\s*montrerOngletFiche\(\);/);
+  assert.match(page, /\.fe-onglets \{[^}]*scrollbar-width: none;/);
+  assert.match(page, /\.fenetre-eleve \.fenetre-tete \{ position: relative; \}/);
   assert.match(fonction("dessinerOngletsFiche"), /bouton\.setAttribute\("role", "tab"\);\s*bouton\.setAttribute\("aria-selected", String\(cle === ongletFiche\)\);/);
   assert.match(fonction("ongletsDeLaFiche"), /return \["ensemble"\]\.concat/);
 });
