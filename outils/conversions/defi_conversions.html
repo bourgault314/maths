@@ -186,7 +186,6 @@
       etage: null,
       lecon: null,
       paquetFait: null,
-      paquetCommence: null,
       profSerie: {code: "R1", usage: "tente", graine: 0},
       // Les questions déjà vues aujourd'hui (leurs clés).
       vues: new Set()
@@ -993,7 +992,8 @@
         etat.seance = null;
         etat.etage = null;
         etat.paquetFait = null;
-        etat.paquetCommence = null;
+        oublierReprise("jour");
+        oublierReprise("entraine");
         accueil();
       });
       const non = bouton("Non, je garde tout", "cl", () => { voile.hidden = true; voile.textContent = ""; });
@@ -3109,12 +3109,15 @@
     // les étoiles ni dans les boîtes ; le temps compte dans la séance.
     function jeMEntraine(code) {
       const e = CARTE.etoile(code);
-      const questions = questionsTente(code);
+      // (Commencé et pas fini aujourd'hui : il reprend où il en était.)
+      const commence = entraineCommence(code);
+      const questions = commence ? commence.questions : questionsTente(code);
       const total = questions.length;
       if (!total) { accueil(); return; }
       const prises = [...etat.vues].concat(questions.flatMap(q => [q.cle, cleDe(q)]));
-      const resultats = [];
-      const erreurs = [];
+      const resultats = commence ? commence.resultats : [];
+      const erreurs = commence ? commence.erreurs.map(x => Object.assign({}, x, {question: questions[x.i]})) : [];
+      const deja = resultats.length;
       let hauteurQ = 0;
       let hauteurZone = 0;
       etat.lecon = null;
@@ -3130,7 +3133,7 @@
       const arreter = () => {
         arrete = true;
         noterSeance();
-        if (resultats.length) finEntraine(code, resultats, erreurs, total);
+        if (resultats.length > deja) finEntraine(code, resultats, erreurs, total);
         else accueil();
       };
       const poser = (qn, pareille) => {
@@ -3148,8 +3151,9 @@
           apres: {montrerBon: true, fait(v) {
             noterErreur(code, "entraine", qn, v);
             noterSeance();
+            if (!v.juste && !pareille) erreurs.push({i: resultats.length, question: qn, tape: v.tape, jnsp: Boolean(v.jnsp), retour: v.retour || null});
             if (!pareille) resultats.push(v.juste);
-            if (!v.juste && !pareille) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
+            garderReprise("entraine", {code, questions, resultats, erreurs: erreurs.map(({i, tape, jnsp, retour}) => ({i, tape, jnsp, retour}))});
             if (v.juste) {
               consigne(ui.zone, pareille);
               ui.action.disabled = true;
@@ -3181,6 +3185,7 @@
       const justes = resultats.filter(Boolean).length;
       ecranQuestionFin(e.nom, "Je m'entraîne");
       if (restent) cadre.querySelector(".bseance .chip").textContent = `${resultats.length} sur ${total}`;
+      else oublierReprise("entraine");
       const t = el("div", "titre-fin", restent ? "Tu t'arrêtes là." : "Entraînement fini.");
       t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} du premier coup sur ${resultats.length}${pasFaites(restent)}`)));
       ajouter(t, casesSerie(resultats, total, -1));
@@ -3191,7 +3196,7 @@
       }
       ajouter(el("div", "verd neutre", "Ton étoile ne change pas."));
       const duo = el("div", "duo");
-      duo.append(bouton("Je m'entraîne encore", "cl", suiteOuFin(() => jeMEntraine(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      duo.append(bouton(restent ? "Je reprends" : "Je m'entraîne encore", "cl", suiteOuFin(() => jeMEntraine(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       ajouter(duo);
     }
 
@@ -3275,6 +3280,41 @@
     // - Fausse : la correction tout de suite, puis une 2e question de la
     //   même sorte. Juste : c'était un accident, rien ne bouge, l'étoile
     //   revient demain. Fausse aussi : l'étoile part, elle se regagne.
+    // Reprendre où il en était (24/12/2026, demande de Gwenaël) : les
+    // conversions du jour et « Je m'entraîne » commencés se gardent sur
+    // l'appareil, pour la journée, même l'appli fermée ; rien ne part au
+    // serveur. À qui c'est ? L'enregistrement porte le numéro de sa séance :
+    // il ne sert que si le parcours ouvert contient cette séance (un autre
+    // élève sur le même appareil ne l'a pas). Aucun code n'y est écrit.
+    const CLE_REPRISE = "mathsgo-defi-conversions-reprise-"; // + « jour » ou « entraine »
+    function lireReprise(sorte) {
+      if (PROF) return null;
+      try {
+        const g = JSON.parse(stockage().getItem(CLE_REPRISE + sorte) || "null");
+        if (!g || g.v !== 1 || g.jour !== etat.jour) return null;
+        if (!P.listes(etat.parcours).some(l => l[P.I.id] === g.seance && l[P.I.jour] === etat.jour)) return null;
+        return Array.isArray(g.resultats) && g.resultats.length < 200 && g.resultats.every(x => typeof x === "boolean") ? g : null;
+      } catch (e) { return null; }
+    }
+    function garderReprise(sorte, contenu) {
+      if (PROF || !etat.seance) return;
+      try { stockage().setItem(CLE_REPRISE + sorte, JSON.stringify(Object.assign({v: 1, jour: etat.jour, seance: etat.seance.id}, contenu))); } catch (e) { /* rien */ }
+    }
+    function oublierReprise(sorte) {
+      try { if (!PROF) stockage().removeItem(CLE_REPRISE + sorte); } catch (e) { /* rien */ }
+    }
+    function paquetCommence() {
+      const g = lireReprise("jour");
+      const juste = g && Number.isInteger(g.points) && g.points > 0 && Array.isArray(g.bilan) && g.bilan.length === g.resultats.length && g.bilan.every(b => b && CARTE.etoile(b.code));
+      return juste ? g : {points: 0, resultats: [], bilan: []};
+    }
+    function entraineCommence(code) {
+      const g = lireReprise("entraine");
+      const juste = g && g.code === code && Array.isArray(g.questions) && g.resultats.length < g.questions.length && g.questions.every(q => q && q.forme)
+        && Array.isArray(g.erreurs) && g.erreurs.every(x => x && g.questions[x.i]);
+      return juste ? g : null;
+    }
+
     const CLE_PAQUET = "mathsgo-defi-conversions-paquet";
     function noterPaquetFait() {
       etat.paquetFait = etat.jour;
@@ -3302,7 +3342,12 @@
       // Les questions de chaque étoile, tirées une fois (la 2e question de
       // chacune aussi : elle compte dans les hauteurs, rien ne bouge).
       const prises = [...etat.vues];
-      const items = du.paquet.map(it => {
+      // (24/12/2026 : arrêté puis repris le même jour, le paquet CONTINUE, à sa
+      // taille de départ : « 6 sur 30 » suit « 5 sur 30 ».)
+      const commence = paquetCommence();
+      const encore = new Set(du.paquet.map(it => it.code));
+      const finies = new Set(commence.bilan.map(b => b.code).filter(c => !encore.has(c))).size;
+      const items = du.paquet.slice(0, Math.max(0, P.SEUILS.paquet - finies)).map(it => {
         const noms = sortesEtoile(it.code);
         // (Une étoile par cœur repose toujours ses faits, même après un raté.)
         const ratee = it.sorte && !CARTE.etoile(it.code).parCoeur ? noms[it.sorte - 1] || null : null;
@@ -3343,14 +3388,11 @@
       // (06/12/2026 : le paquet dure quelques minutes. Une question de fait
       // se répond en quelques secondes : elle compte pour 1 ; une question
       // de méthode compte pour 2 — 30 faits, ou 15 questions de méthode.)
-      // (24/12/2026 : arrêté puis repris le même jour, le paquet CONTINUE — ses
-      // questions faites comptent, et « 6 sur 30 » suit « 5 sur 30 ».)
-      const commence = etat.paquetCommence && etat.paquetCommence.jour === etat.jour ? etat.paquetCommence : {points: 0, resultats: [], bilan: []};
       const points = it => (it.fait ? 1 : 2 * it.qs.length);
       let compte = commence.points;
       const tient = items.findIndex(it => { compte += points(it); return compte > P.SEUILS.questions; });
-      if (tient > 0) items.length = tient;
-      if (!items.length) { noterPaquetFait(); continuer(); return; }
+      if (tient > 0 || (tient === 0 && commence.points)) items.length = tient;
+      if (!items.length) { noterPaquetFait(); oublierReprise("jour"); continuer(); return; }
       const deja = commence.resultats.length;
       const total = deja + items.length;
       const resultats = commence.resultats.slice();
@@ -3372,12 +3414,12 @@
       const aller = k => poser(k, 0, k < items.length && items[k].deuxieme);
       // « J'arrête » (24/12/2026) : ce que deviennent les étoiles déjà revues
       // (chaque réponse est gardée aussitôt) ; « Je reprends » continue.
+      const garder = () => garderReprise("jour", {points: items.slice(0, resultats.length - deja).reduce((n, it) => n + points(it), commence.points), resultats, bilan});
       let arrete = false;
       const arreter = () => {
         arrete = true;
         noterSeance();
         if (resultats.length === deja) { accueil(); return; }
-        etat.paquetCommence = {jour: etat.jour, points: items.slice(0, resultats.length - deja).reduce((n, it) => n + points(it), commence.points), resultats, bilan};
         finConversions(bilan, total - resultats.length, total);
       };
       const poser = (k, j, deuxieme) => {
@@ -3403,6 +3445,7 @@
               resultats.push(v.juste);
               bilan.push({code: it.code, fait: it.fait, juste: v.juste});
               noterSeance({posees: 1, justes: v.juste ? 1 : 0});
+              garder();
               if (v.juste) { tete(ui.zone, it.code, false, PHRASE); apresDelai(() => aller(k + 1), 650); return; }
               remplirErreur(ui, qn, v.retour, choisi(qn, v) || "Tu la reverras demain.", casesSerie(resultats, total, -1), {neutre: v.jnsp});
               ui.action.style.visibility = "";
@@ -3421,6 +3464,7 @@
           resultats.push(gardee);
           bilan.push({code: it.code, issue, juste: gardee, texte: T(issue === "juste" ? nomEtoile(it.code) : issue === "retrouve" ? `${nomEtoile(it.code)} : elle revient demain` : `${nomEtoile(it.code)} : l'étoile est partie`)});
           noterSeance({posees: 1, justes: issue === "juste" ? 1 : 0, perdues: gardee ? 0 : 1});
+          garder();
         };
         interroger(ui, qn, {
           avant(zone) { tete(zone, it.code, deuxieme, deuxieme ? PHRASE_2 : PHRASE); },
@@ -3460,7 +3504,7 @@
     // `restent` : arrêté au milieu, le nombre de questions pas faites.
     function finConversions(lignes, restent = 0, total = 0) {
       let bilan = lignes;
-      if (!restent) { noterPaquetFait(); etat.paquetCommence = null; }
+      if (!restent) { noterPaquetFait(); oublierReprise("jour"); }
       ecranQuestionFin("Ma séance", "Mes conversions du jour");
       if (restent) cadre.querySelector(".bseance .chip").textContent = `${total - restent} sur ${total}`;
       // (Les faits d'une étoile par cœur : une ligne par étoile, « 8 sur

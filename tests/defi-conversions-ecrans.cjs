@@ -492,7 +492,7 @@ async function scenarioLendemain(navigateur, base, taille) {
   assert.equal(await page.locator(".ce-onglet.revient").count(), 1, `${ou} : un point sur l'onglet de la ceinture`);
   await capture(page, taille, "20-carte-conversions-du-jour");
   await bouton(page, "Continuer");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 1);
   const avant = await places(page);
   await tientEntier(page, `${ou}, retour 1`);
   await capture(page, taille, "21-conversions-du-jour");
@@ -723,13 +723,13 @@ async function scenarioNeuveParJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, la carte après le paquet`);
   await bouton(page, "Continuer");
   await page.waitForSelector(".bseance");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 0, `${ou} : une étoile neuve, pas les retours`);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 0, `${ou} : une étoile neuve, pas les retours`);
   // Revenu sur la carte : les retours qui attendent passent de nouveau d'abord.
   await page.reload();
   await page.waitForSelector("#cadre > *");
   assert.equal(await petit(), "D'abord : 2 étoiles à revoir", `${ou} : après une étoile neuve, les retours d'abord`);
   await bouton(page, "Continuer");
-  assert.equal(await page.locator(".bseance").getByText("Mes conversions du jour").count(), 1);
+  assert.equal(await page.locator(".bseance").getByText(/conversions du jour/i).count(), 1);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
 }
@@ -1247,6 +1247,24 @@ async function scenarioJArreteAilleurs(navigateur, base, taille) {
   await capture(page, taille, "93-j-arrete-le-jour");
   await bouton(page, "Je reprends");
   assert.equal(await chip(), "2sur3", `${ou} : reprend où il en était`);
+  // L'appli fermée au milieu, rouverte le même jour (un nouvel onglet) : le
+  // compteur continue aussi. Un autre parcours sur l'appareil : non.
+  const rouvrir = async parcoursDUnAutre => {
+    const p2 = await contexte.newPage();
+    p2.on("pageerror", e => erreurs.push(String(e)));
+    await p2.clock.setFixedTime(new Date(`${JOUR}T11:00:00`));
+    if (parcoursDUnAutre) await p2.addInitScript(([cle, v]) => localStorage.setItem(cle, v), [CLE, JSON.stringify(parcoursDUnAutre)]);
+    await p2.goto(`${base}${PAGE}`);
+    await p2.locator("#carte-continuer").click();
+    await p2.waitForTimeout(60);
+    const texte = (await p2.locator(".bseance .chip").textContent()).replace(/\s/g, "");
+    await p2.close();
+    return texte;
+  };
+  const sien = await stocke(page);
+  assert.equal(await rouvrir(null), "2sur3", `${ou} : l'appli rouverte, le compteur continue`);
+  assert.equal(await rouvrir(p), "1sur3", `${ou} : un autre élève sur l'appareil commence à 1`);
+  await page.evaluate(([cle, v]) => localStorage.setItem(cle, JSON.stringify(v)), [CLE, sien]);
   for (let k = 0; k < 12 && !(await page.locator(".titre-fin").count()); k += 1) await repondre(page);
   assert.equal(await page.getByText("3 étoiles gardées sur 3").count(), 1, `${ou} : le bilan de tout le paquet`);
   await bouton(page, "La carte");
@@ -1258,6 +1276,16 @@ async function scenarioJArreteAilleurs(navigateur, base, taille) {
   await arreter();
   assert.match(await page.locator(".titre-fin").innerText(), /Tu t'arrêtes là\.\s+1\sjuste du premier coup sur\s1 · \d+\squestions pas faites/, `${ou} : l'entraînement arrêté`);
   assert.equal(await page.getByText("Ton étoile ne change pas.").count(), 1);
+  await bouton(page, "Je reprends");
+  assert.match(await chip(), /^2sur/, `${ou} : l'entraînement reprend à la question 2`);
+  await page.reload();
+  await page.waitForSelector(".ce-case");
+  await toucherEtoile(page, codes[0]);
+  await bouton(page, "Je m'entraîne");
+  assert.match(await chip(), /^2sur/, `${ou} : l'entraînement reprend aussi la page rechargée`);
+  await repondre(page, false);
+  await arreter();
+  assert.equal(await page.locator(".corr .err").count(), 1, `${ou} : l'erreur est là`);
   assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
   await contexte.close();
 }

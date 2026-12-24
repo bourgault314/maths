@@ -29,3 +29,9 @@ test("le voile couvre toute la page ; plus de compte à droite des lignes", () =
   assert.match(css, /\.voile \{ position: fixed; inset: 0;/);
   assert.doesNotMatch(css + html, /ce-ligne h3 small/);
 });
+
+test("reprendre où il en était : sur l'appareil, lié à la séance, sans le code de l'élève", () => {
+  const bloc = html.slice(html.indexOf("const CLE_REPRISE"), html.indexOf("const CLE_PAQUET"));
+  assert.match(bloc, /P\.listes\(etat\.parcours\)\.some\(l => l\[P\.I\.id\] === g\.seance/);
+  assert.doesNotMatch(bloc, /suivi-code|cleEleve/);
+});
