@@ -2813,6 +2813,14 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   les huit de la carte et le coffre sont vérifiés de 320 à 1920 px (ni chemin, ni étiquette, ni médaillon).
 - 24/12/2026 : anneau des médaillons = doré pour les niveaux réussis, gris clair pour le reste (choix de Gwenael entre
   trois images ; « une part par niveau » non retenu). Le petit soleil de la carte a ses rayons tout autour.
+- **24/12/2026, deuxième tour de retouches de la carte** (Gwenael). Classe `dehors` : ce qui n'est pas là tant que le monde est
+  fermé (grimpeurs, spéléologues, marcheurs du volcan) ; `chez-soi` : l'inverse (les deux grimpeurs à leur fenêtre). Le facteur
+  reste dehors, à sa demande. Marla : l'herbe monte derrière les cases du fond. Belvédère : personne ne dépasse la barrière.
+  Volcan : plus de fissures orange, l'astronaute minuscule sur l'arête droite. Lagon : chaque nageur a sa serviette (`mt-bain`,
+  100 s : nage, sort, s'allonge, repart) ; bouteille minuscule coincée dans le corail. Marché : une petite peinture sur le mur
+  du front de mer (`fresque`), visible en zoomant ; aucune mention dans « D'où vient Solèy ? », à sa demande. Les gens du marché et les
+  marcheurs de toute la carte ont des bras et des cheveux (`bras`, `cheveux`) ; personne au fond n'est coupé par un toit, et le ciel
+  d'aube commence sous les pieds du premier plan.
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
