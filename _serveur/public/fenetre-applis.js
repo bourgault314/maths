@@ -32,6 +32,9 @@
   // seule. Une page qui s'en va perd son identité, pas son canal : le retour
   // arrive même si le navigateur a déjà jeté la page.
   const TYPE_LA = "mathsgo-fenetre-la", TYPE_CANAL = "mathsgo-fenetre-canal";
+  // « Se déconnecter » touché, mais l'appli finit d'envoyer la dernière réponse
+  // (deux secondes au plus) : quoi qu'il arrive au cadre d'ici là, l'élève part.
+  const TYPE_DEPART = "mathsgo-fenetre-depart";
 
   // --- 2. Mon espace, revenu dans le cadre --------------------------------
   if (window.parent && window.parent !== window) {
@@ -91,8 +94,9 @@
   // « précédent » du téléphone, ou le bouton de la page d'attente.
   function refermer(adresse) {
     if (!ouverte) return;
-    const {boite, cadre} = ouverte;
+    const {boite, cadre, depart} = ouverte;
     ouverte = null;
+    if (depart) adresse = "?oublier=1";
     // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
     // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
     boite.hidden = true;
@@ -180,7 +184,9 @@
     if (!(await premiere) && !moi.vue) { enPanne(); return; }
     await chargee;
     if (ouverte !== moi || !cadre.isConnected) return;
-    boite.classList.add("prete");
+    // (« finie » : tout est arrivé. Avant, si l'attente dure, « ← Mon espace »
+    // reste au-dessus de l'appli : elle peut s'être montrée sans être prête.)
+    boite.classList.add("prete", "finie");
     try { cadre.focus(); } catch (_) {}
   }
 
@@ -208,6 +214,7 @@
       event.source.postMessage({type: TYPE_CANAL}, event.origin, [moi.canal.port2]);
       return;
     }
+    if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) { moi.depart = true; return; }
     if (type !== TYPE || event.origin !== window.location.origin) return;
     if (sortie && event.source === sortie.cadre.contentWindow) { sortie.finir(); return; }
     if (duCadre) refermer(String(event.data.adresse || ""));

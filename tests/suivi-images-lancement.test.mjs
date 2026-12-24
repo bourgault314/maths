@@ -25,8 +25,8 @@ test("iOS 26 et plus, ou page ouverte par l'icône : une image par écran, chacu
   }
 });
 
-test("iPhone d'avant iOS 26, Android, ordinateur : rien ne change", () => {
-  for (const navigateur of [IPHONE("18.5"), "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
+test("iPhone d'avant iOS 26, Chrome sur iPhone, Android, ordinateur : rien ne change", () => {
+  for (const navigateur of [IPHONE("18.5"), IPHONE("").replace("Mobile/", "CriOS/123.0 Mobile/"), "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"]) {
     assert.doesNotMatch(page(navigateur), /apple-mobile-web-app-capable"|startup-image/, navigateur);

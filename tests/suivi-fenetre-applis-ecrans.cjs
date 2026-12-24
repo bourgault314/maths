@@ -132,6 +132,57 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(!(await p.$(".fenetre-appli:not([hidden])")), "attente trop longue : « ← Mon espace » apparaît et ramène");
       await p.context().close();
     });
+    // Relecture Codex (24/12/2026) : l'appli s'est montrée mais un de ses scripts traîne ; après 6 s, « ← Mon espace » se touche, au-dessus d'elle.
+    for (const [cle, script] of [["defi-calcul", "**/defi_calcul_core.js*"], ["soley", "**/soley/js/main-guide.js*"]]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.route(script, () => {});
+      await p.click(`.porte[data-cle='${cle}']`);
+      await p.click(".fenetre-appli .fenetre-attente button", {timeout: 12000});
+      ok(!(await p.$(".fenetre-appli:not([hidden])")), `${cle} : un script qui traîne n'enferme pas l'élève`);
+      ok(await p.locator("#ecran-espace").isVisible(), `${cle} : Mon espace est rendu`);
+      await p.unroute(script);
+      await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      await p.click(`.porte[data-cle='${cle}']`);
+      await (await appliDe(p)).waitForLoadState("load");
+      await p.waitForTimeout(6600);
+      ok(await p.evaluate(() => { const b = document.querySelector(".fenetre-appli .fenetre-attente button"), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== b; }), `${cle} : appli arrivée, le bouton ne la couvre pas`);
+      await p.context().close();
+    });
+    // Deux portes touchées vite, la première réponse arrive en dernier : seule la dernière touchée s'ouvre.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.waitForTimeout(500);
+      let demandes = 0;
+      await p.route("**/api/eleve.php*", async route => { demandes += 1; if (demandes === 1) await new Promise(r => setTimeout(r, 3500)); return route.fallback(); });
+      await p.click(".porte[data-cle='flash-anzan']");
+      await p.click(".porte[data-cle='coffres']");
+      await (await appliDe(p)).waitForLoadState("load");
+      ok(await p.evaluate(() => document.querySelector(".fenetre-appli").dataset.cle) === "coffres", "deux portes : la dernière touchée s'ouvre");
+      await p.goBack();
+      await p.waitForTimeout(4000);
+      ok(!(await p.$(".fenetre-appli")), "deux portes : l'autre ne s'ouvre pas toute seule après");
+      await p.context().close();
+    });
+    // « Se déconnecter » pendant l'envoi de la dernière réponse, puis « précédent » aussitôt : l'espace de l'élève ne revient pas.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(".porte[data-cle='defi-tables']");
+      const cadre = await appliDe(p);
+      await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
+      await cadre.evaluate(() => {
+        addEventListener("click", () => { sessionStorage.removeItem("mathsgo-suivi-code"); window.mathsgoDepartEnCours = true; }, {once: true});
+        document.body.click();
+      });
+      await p.waitForTimeout(300);
+      ok(await p.$(".fenetre-appli.prete"), "départ en cours : le cadre reste, l'envoi se finit");
+      await p.goBack();
+      await p.waitForSelector("#ecran-code:visible");
+      ok(!(await p.locator("#ecran-espace").isVisible()) && await p.evaluate(() => !sessionStorage.getItem("mathsgo-suivi-code")), "déconnexion puis « précédent » : l'écran du code, plus d'élève");
+      await p.context().close();
+    });
     // Défi calcul et Défi tables par l'icône : la feuille va jusqu'en bas, rien ne touche l'en-tête, « Commencer » reste au-dessus de la barre de geste.
     for (const cle of ["defi-calcul", "defi-tables"]) cas.push(async () => {
       const p = await ouvrirPage(nav);

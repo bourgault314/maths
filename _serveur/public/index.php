@@ -367,9 +367,13 @@ try {
   .fenetre-attente img { width: 132px; height: 132px; opacity: 0; animation: attente-parait .25s ease-out .3s forwards; }
   .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }
   .fenetre-attente p:empty, .fenetre-appli:not(.longue, .panne) .fenetre-attente button { display: none; }
+  /* Réseau lent : l'appli est montrée mais n'a pas fini d'arriver. La sortie
+     passe au-dessus d'elle, à la place de sa flèche (relecture Codex, 24/12). */
+  .fenetre-appli.prete.longue:not(.finie) .fenetre-attente button { position: absolute; z-index: 1; top: 12px; left: 12px; }
   /* (Au pixel près la place de l'image dans Défi calcul, au-dessus de son nom.) */
   .fenetre-appli[data-cle="defi-calcul"]:not(.longue, .panne) .fenetre-attente img { margin-bottom: 42.4px; }
   @keyframes attente-parait { to { opacity: 1; } }
+  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; } }
   /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
      haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
      (24/12/2026) : le titre descend juste assez pour rester net. */
@@ -1375,6 +1379,7 @@ try {
   // Un clic ordinaire sur une tuile : un billet frais, puis l'appli. Le clic
   // du milieu ou « ouvrir dans un nouvel onglet » prennent l'adresse de la
   // tuile, avec le billet de l'entrée.
+  let derniereDemande = 0;
   async function ouvrirAppli(event, lien, appli, code, billetEntree) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -1382,6 +1387,7 @@ try {
     if (verifierGarde()) return;
     if (lien.dataset.enCours) return;
     lien.dataset.enCours = "1";
+    const demande = ++derniereDemande;
     const billet = await billetFrais(code, appli);
     // La question a pu être posée, ou l'élève a pu partir, pendant l'attente :
     // on ne part pas.
@@ -1401,6 +1407,8 @@ try {
       ouvrir(code, true);
       return;
     }
+    // Une autre porte touchée depuis : seule la dernière s'ouvre.
+    if (demande !== derniereDemande) { delete lien.dataset.enCours; return; }
     (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree), appli.cle);
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
@@ -3436,6 +3444,7 @@ try {
   // compte comme un geste, ?oublier=1 déconnecte, #cours=… rend le chapitre —
   // puis l'espace est relu (étoiles, « Ma semaine »).
   document.addEventListener("mathsgo-fenetre-ouverte", () => {
+    derniereDemande += 1;
     fermerFeuille();
     fermerInstaller();
     arreterDirect();

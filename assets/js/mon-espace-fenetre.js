@@ -34,9 +34,15 @@
   // L'appli avait un code et n'en a plus : l'élève s'est déconnecté.
   // (Une appli qui finit d'envoyer la dernière réponse lève
   // mathsgoDepartEnCours, puis lance « mathsgo-depart » : prévenir avant
-  // fermerait le cadre, et l'envoi avec.)
+  // fermerait le cadre, et l'envoi avec. On dit seulement que l'élève s'en va :
+  // un « précédent » pendant ces deux secondes ne rouvre pas son espace.)
   function verifier() {
-    if (window.mathsgoDepartEnCours) return;
+    if (window.mathsgoDepartEnCours) {
+      if (connecte && !aUnCode()) {
+        try { window.parent.postMessage({type: "mathsgo-fenetre-depart"}, ESPACE); } catch (_) {}
+      }
+      return;
+    }
     if (aUnCode()) { connecte = true; return; }
     if (!connecte) return;
     connecte = false;
