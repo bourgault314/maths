@@ -696,12 +696,16 @@
         return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;
+      // Le code et le jour de la dernière lecture des réglages au serveur (lot
+      // « finir la séance »).
+      let reglagesLus = "";
       // Le réglage reçu vaut tout de suite, même si l'onglet ne peut pas le
       // ranger (stockage plein ou refusé : relecture de Codex, lot F1). Une
       // réponse sans « reglages » ne touche à rien.
       function noterReglages(code, reglages) {
         if (!reglages || typeof reglages !== "object" || Array.isArray(reglages)) return;
         reglagesDeLEleve = PARCOURS.reglagesDeSeance(reglages);
+        reglagesLus = `${code} ${jourCourant()}`;
         PARCOURS.sauverReglagesOnglet(stockageSession(), code, reglages);
         noterPointDeLaClasse(code, reglages);
       }
@@ -3253,9 +3257,24 @@
 
       // Une séance ouverte qui n'a plus rien à jouer se ferme et compte, à
       // l'accueil (jamais en mode professeur, jamais en page ancienne).
+      // (Lot « finir la séance », règle de Gwenaël du 24/12 : l'élève qui a
+      // fait ses 10 minutes a fait sa séance, même sans étoile gagnée et avec
+      // une leçon ou des calculs du jour laissés en route — ils se reprennent
+      // comme avant. Et celui qui a tout gagné et n'a rien à revoir : son jour
+      // compte, sans rien lui demander.)
       function fermerSeanceFinie() {
-        if (MODE_PROF || suiviAttendu || pageAncienne || !etatDuJour().aFermer) return;
-        parcours = PARCOURS.fermerSeance(parcours, CARTE, optionsSeance()).parcours;
+        if (MODE_PROF || suiviAttendu || pageAncienne) return;
+        const s = etatDuJour();
+        // (Rien ne se compte tout seul tant que « C'est toujours toi ? » attend,
+        // ni avant les réglages du jour : la ceinture permise a pu changer.)
+        const sur = !envoisRetenus();
+        const jour = sur && (!codeSuivi || suiviHorsLigne || reglagesLus === `${codeSuivi} ${jourCourant()}`)
+          ? PARCOURS.compterJourSansRien(parcours, CARTE, {aujourdhui: jourCourant(), palier: palierRegle()}) : null;
+        if (jour && jour.compte) parcours = jour.parcours;
+        // (« Je m'entraîne » ouvert puis quitté, sans rien faire : rien.)
+        else if (s.vide && (s.finies || s.continuer.toutGagne)) return;
+        else if (s.aFermer || (sur && s.tempsEcoule)) parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
+        else return;
         sauverParcours();
       }
 
@@ -3263,6 +3282,15 @@
       function texteRetour(jours) {
         if (jours === null || jours === undefined) return "";
         return soude(`Tes étoiles reviennent ${jours <= 1 ? "demain" : `dans ${jours} jours`}, pour voir si elles tiennent.`);
+      }
+
+      // Tout est gagné (lot « finir la séance ») : un bravo, et c'est fini pour
+      // aujourd'hui — l'élève qui est allé au bout n'attend plus rien.
+      function texteToutGagne(s, suite) {
+        const j = suite.prochainRetour;
+        const quand = j === null || j === undefined ? "" : ` Elles reviennent ${j <= 1 ? "demain" : `dans ${j} jours`}.`;
+        if (MODE_PROF || !s.finies) return soude(`Tout est gagné. ${texteRetour(j)}`);
+        return soude(`Bravo, toutes tes étoiles sont gagnées ! ${s.encore ? "C’est fini pour aujourd’hui." : "Plus rien à revoir aujourd’hui, c’est fini."}${quand}`);
       }
 
       // « Effacer mon historique » (06/11/2026, choix de Gwenaël) : le
@@ -3532,7 +3560,7 @@
         $("carte-reviennent").hidden = !reviennent;
         $("carte-reviennent").textContent = reviennent ? texteDuJour(duJour.calculs, reviennent) : "";
         $("carte-tout").hidden = !fin || !suite.toutGagne;
-        $("carte-tout").textContent = fin && suite.toutGagne ? soude(`Tout est gagné. ${texteRetour(suite.prochainRetour)}`) : "";
+        $("carte-tout").textContent = fin && suite.toutGagne ? texteToutGagne(s, suite) : "";
         if (!fin) {
           if (suite.type === "paquet") petit.textContent = s.obligatoire ? texteAvant(s.obligatoire) : "Mes calculs du jour";
           else if (suite.type === "etoile") ecrireAvecFractions(petit, `${suite.raison === "aRegagner" ? "D’abord" : "Ensuite"} : ${nomCompetence(suite.module, suite.niveau)}`);
@@ -9625,7 +9653,9 @@
         return bouton;
       }
       function suiteDeSeance() {
-        if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return [];
+        // (Lot « finir la séance » : la séance s'est fermée pendant la série,
+        // sur un autre appareil : le bilan garde une sortie.)
+        if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return !MODE_PROF && enSeance() ? [boutonsDeSuite(["Continuer", "primary", () => renderFinDeSeance()])] : [];
         return [boutonContinuer(), lienDiscret("← Revenir à la carte", quitterSeance)];
       }
 
@@ -10116,7 +10146,9 @@
         // (`plafond` : la pause de la moitié de la séance — seulement si elle
         // n'est pas déjà passée.)
         demarrerSerie({genre: "jour", total: questions.filter(question => !question.deuxieme).length || 1, questions, perdues: [], encore: 0,
-          plafond: plafond && !MODE_PROF && !PARCOURS.moitieDeSeancePassee(parcours, {aujourdhui, enPlus: actif.ms / 1000})}, "seance");
+          // (Lot « finir la séance » : tout gagné, il n'y a pas d'étoile où
+          // « continuer » — pas de pause.)
+          plafond: plafond && !MODE_PROF && suiteSansPaquet().type === "etoile" && !PARCOURS.moitieDeSeancePassee(parcours, {aujourdhui, enPlus: actif.ms / 1000})}, "seance");
       }
 
       // Lot 2 : J'apprends en une étape. Ses temps (« on te montre », puis
@@ -12018,6 +12050,12 @@
           }
           if (serie.genre === "tente") renderPoints();
         }
+        // (Lot « finir la séance » : la dernière réponse du paquet, le 2e
+        // calcul après un faux compris.)
+        if (!question.retour && serie.genre === "jour" && !serie.perimee && !MODE_PROF && serie.index + 1 >= serie.questions.length) {
+          parcours = PARCOURS.noterPaquetFini(parcours, {aujourdhui: jourCourant()});
+          sauverParcours();
+        }
         // Lot T1 : un fait par cœur raté à l'essai — pas de correction, le
         // dessin tout de suite.
         if (dessinSansReponse(serie, question, juste, passe)) {
@@ -12902,7 +12940,12 @@
         // (Gwenaël, 25/11 : la ligne des jours de la semaine n'y est plus — elle
         // est sur Mon espace ; l'écran reste court au téléphone.)
         const relancer = () => { state.seance = null; lancerSeance(); };
-        morceaux.push(paire(boutonsDeSuite(["Encore une séance", "primary", relancer], ["À demain", "secondary", () => { state.seance = null; versAccueil(); }])));
+        // (Lot « finir la séance » : tout gagné, une autre séance n'aurait
+        // rien à jouer. C'est fini pour aujourd'hui.)
+        const toutGagne = Boolean(etatDuJour().continuer.toutGagne);
+        const demain = ["À demain", toutGagne ? "primary" : "secondary", () => { state.seance = null; versAccueil(); }];
+        if (toutGagne) morceaux.push(phrase(soude("Bravo, c’est fini pour aujourd’hui.")), boutonsDeSuite(demain));
+        else morceaux.push(paire(boutonsDeSuite(["Encore une séance", "primary", relancer], demain)));
         $("result-suite").replaceChildren(...morceaux);
         $("corrections").replaceChildren();
         majFilDeBilan();
@@ -13288,6 +13331,13 @@
       // fermé ne compte pas deux fois : le compteur est déjà à zéro.
       function fermerLaPage() {
         if (verserTempsActif()) sauverParcours();
+        // (Lot « finir la séance » : ses minutes faites, le jour compte, même
+        // s'il ferme la page sans repasser par la carte. S'il revient, il
+        // continue la même séance.)
+        if (seanceCompte() && !pageAncienne && !envoisRetenus()) {
+          const jour = PARCOURS.validerJour(parcours, {aujourdhui: jourCourant()});
+          if (jour.compte) { parcours = jour.parcours; sauverParcours(); }
+        }
         envoyerAvantDeFermer();
       }
       window.addEventListener("pagehide", fermerLaPage);
