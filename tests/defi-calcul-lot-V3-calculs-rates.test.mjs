@@ -430,7 +430,7 @@ test("G2 — des calculs ratés seuls (un « Je tente » abandonné après un pr
   const lu = P.resumeProf(p, CARTE, "2026-12-01");
   assert.equal(lu.commence, true);
   assert.equal(lu.rates.length, 1);
-  assert.equal(lu.dernier, "2026-12-01", "« Dernière activité » : le jour du calcul raté");
+  assert.equal(lu.dernier, "2026-12-01", "« Dernière fois » : le jour du calcul raté");
   assert.equal(P.resumeProf(P.creerParcours(), CARTE, "2026-12-01").commence, false);
   // Un calcul raté daté de demain (horloge en avance) n'est pas « la dernière activité ».
   const demain = noter(p, rate("45 + □ = 100", "65", "55"), "2026-12-02");

@@ -2622,7 +2622,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th class="large"><button type="button" data-tri="encours">En cours</button></th>
             <th class="large"><button type="button" data-tri="semaine">Séances · 4 semaines</button></th>
             <th class="large"><button type="button" data-tri="retard">En retard</button></th>
-            <th><button type="button" data-tri="date">Dernière activité</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2664,7 +2664,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="flash">Flash</button></th>
             <th><button type="button" data-tri="colonne">Colonne</button></th>
             <th class="large"><button type="button" data-tri="jours">Jours</button></th>
-            <th class="large"><button type="button" data-tri="date">Dernière séance</button></th>
+            <th class="large"><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2677,8 +2677,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th class="large"><button type="button" data-tri="ceinture">Ceinture</button></th>
             <th><button type="button" data-tri="etoiles">Étoiles</button></th>
             <th class="large"><button type="button" data-tri="surveiller">À surveiller</button></th>
-            <th class="large"><button type="button" data-tri="seances">Séances · 4 semaines</button></th>
-            <th><button type="button" data-tri="date">Dernière activité</button></th>
+            <th class="large"><button type="button" data-tri="seances">Jours · 4 semaines</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2690,7 +2690,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="c-ceinture">Ceinture</button></th>
             <th><button type="button" data-tri="c-etoiles">Étoiles</button></th>
             <th class="large"><button type="button" data-tri="c-revoir">Revient aujourd’hui</button></th>
-            <th class="large"><button type="button" data-tri="date">Dernier jour</button></th>
+            <th class="large"><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2699,7 +2699,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="prenom">Élève</button></th>
             <th class="large">Mondes</th>
             <th><button type="button" data-tri="etapes">Étapes réussies</button></th>
-            <th><button type="button" data-tri="date">Dernière activité</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -2710,7 +2710,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
             <th><button type="button" data-tri="soley-reussis">Niveaux réussis</button></th>
             <th class="large"><button type="button" data-tri="soley-soleils">Soleils</button></th>
             <th class="large"><button type="button" data-tri="soley-bloque">Bloque sur</button></th>
-            <th><button type="button" data-tri="date">Dernier jour</button></th>
+            <th><button type="button" data-tri="date">Dernière fois</button></th>
             <th></th>
             <th class="fin"></th>
           </tr>
@@ -4267,7 +4267,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         return semaine ? semaine[tri.colonne.slice(2)] : -1;
       }
       // Anzan (lot 4b) : les calculs faits, puis les jours d'entraînement ;
-      // « Dernière séance » : le jour de la dernière séance.
+      // « Dernière fois » : le jour de la dernière séance.
       if (tri.colonne === "calculs") return (eleve.lu.calculs || 0) * 1000 + (eleve.lu.jours || 0);
       // Lot S4c : Flash, Colonne — le plus haut grade du mode, puis ses calculs.
       if (tri.colonne === "flash" || tri.colonne === "colonne") {
@@ -4277,7 +4277,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (tri.colonne === "date" && appliAffichee === "flash-anzan") return eleve.lu.dernier || "";
       // Défi calcul (lot 2b) : les compétences sues, puis les entrées ; « À
       // revoir » : à voir en classe d'abord, puis les rouges ; les séances
-      // des 4 dernières semaines ; « Dernière activité » : le dernier jour
+      // des 4 dernières semaines ; « Dernière fois » : le dernier jour
       // de travail lu dans le parcours.
       if (tri.colonne === "ceinture") return eleve.lu.ceintures ? eleve.lu.ceintures.porte * 10 + eleve.lu.ceintures.barrettes : -1;
       // Lot K2 : « Étoiles » — les étoiles gagnées, puis celles qui ont
@@ -4285,7 +4285,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // d'« À aider », celles à voir en classe d'abord.
       if (tri.colonne === "etoiles") { const c = compteEtoiles(eleve.lu); return c.gagnees * 1000 + c.tenues; }
       if (tri.colonne === "surveiller") { const r = raisonsAider(eleve.lu).filter(x => x.etoile); return r.filter(x => x.rang === 1).length * 1000 + r.length; }
-      if (tri.colonne === "seances") return ((eleve.lu.seances && eleve.lu.seances.quatreSemaines) || 0) * 1000 + ((eleve.lu.seances && eleve.lu.seances.total) || 0);
+      if (tri.colonne === "seances") return joursDeTravailCalcul(eleve.lu).quatreSemaines;
       if (tri.colonne === "date" && appliAffichee === "defi-calcul") return eleve.lu.dernier || "";
       // Défi conversions (lot 5) : la ceinture en cours, puis ses étoiles ;
       // les étoiles tenues ; ce qui revient aujourd'hui ; le dernier jour.
@@ -7956,7 +7956,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     cellule.append(ficheChiffres([
       ["Étapes réussies", `${lu.faits} / ${lu.total}`],
       ["Bonus", lu.bonus ? `✨ ${lu.bonus}` : "—"],
-      ["Dernière activité", dateLisible(eleve.maj_le) || "rien reçu"]
+      ["Dernière fois", dateLisible(eleve.maj_le) || "rien reçu"]
     ]));
     const titre = document.createElement("h3");
     titre.textContent = "Ses étapes";
@@ -8377,7 +8377,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     cellule.append(ficheChiffres([
       ["Niveaux réussis", `${lu.reussis} / ${lu.total}`],
       ["Soleils", `☀ ${lu.soleils} / ${lu.soleilsMax}`],
-      ["Dernier jour", jourSoley(lu.derniereActivite) || "rien reçu"]
+      ["Dernière fois", jourSoley(lu.derniereActivite) || "rien reçu"]
     ].concat(mondeEnCours ? [["Monde en cours", mondeEnCours]] : [])));
     const b = lu.bloqueSur;
     if (b && typeof b === "object") {
@@ -8567,13 +8567,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // que renvoie le serveur ne devient du HTML. C'est le moteur qui lit le
   // parcours (lireCoffres).
 
-  // « 20 oct. 2026 » : le jour du dernier trésor, une date du parcours (jamais
-  // une heure), telle que la maquette l'écrit.
+  // « mar. 20/10 » : le jour du dernier trésor, une date du parcours (jamais
+  // une heure), écrite comme dans les autres applis (24/12/2026).
   function jourCourt(jour) {
     if (!jour) return "";
     const date = new Date(String(jour) + "T12:00:00Z");
     if (isNaN(date)) return "";
-    return date.toLocaleDateString("fr-FR", {timeZone: "Indian/Reunion", day: "numeric", month: "short", year: "numeric"});
+    return date.toLocaleDateString("fr-FR", {timeZone: "Indian/Reunion", weekday: "short", day: "2-digit", month: "2-digit"});
   }
 
   // Lot « le chemin des coffres et le cadeau Gloubi » (09/11/2026, choix A
@@ -8844,7 +8844,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       large(cDate);
       ligne.append(cNom, cFlash, cColonne, cJours, cDate);
       finirLigne(ligne, eleve, cNom);
-      if (lu.commence && lu.dernier) indiceTelephone(cNom, jourAnzan(lu.dernier), "");
+      if (lu.commence && lu.dernier) indiceTelephone(cNom, jourCourt(lu.dernier), "");
       corps.appendChild(ligne);
     });
 
@@ -9985,7 +9985,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // nom du module.
   function nomCompetenceCalcul(id, niveau) {
     const nom = CALCUL_CORE ? CALCUL_CORE.nomCompetence(id, niveau) : "";
-    return nom || `${nomModuleCalcul(id)} · niveau ${niveau}`;
+    // La majuscule, comme sur la carte de l'élève (« ajouter 9 » dans le noyau).
+    return nom ? nom.charAt(0).toUpperCase() + nom.slice(1) : `${nomModuleCalcul(id)} · niveau ${niveau}`;
   }
 
   function nomModuleCalcul(id) {
@@ -10324,6 +10325,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   const CLASSE_SEMAINES = Object.freeze({noms: 2, feliciter: 3, silence: 2, semainesMax: 53});
   const RANGS_CLASSE = Object.freeze({bloque: 0, rien: 1, regagner: 2, bien: 3});
 
+  // Les jours de travail d'un élève (24/12/2026) : cette semaine, et sur « 4
+  // semaines » (elle et les trois d'avant). Les mêmes que dans la liste
+  // « semaine par semaine » : une étoile travaillée hors d'une séance compte.
+  function joursDeTravailCalcul(lu, aujourdhui = aujourdhuiSuivi()) {
+    if (!lu || !lu.commence) return {semaine: 0, quatreSemaines: 0};
+    const f = lireFicheCalcul(lu, aujourdhui);
+    const lundi = lundiDuJour(aujourdhui);
+    const depuis = debut => f.jours.filter(j => j.jour >= debut).length;
+    return {semaine: depuis(lundi), quatreSemaines: depuis(jourPlus(lundi, -21))};
+  }
+
   // Les lundis des colonnes : de la première semaine de la période (ou, sur
   // toute l'année, de la première semaine où quelqu'un a travaillé) à
   // celle-ci.
@@ -10557,7 +10569,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   // ----- le tableau : une ligne par élève — sa ceinture, ses étoiles
   // gagnées (en tout, et par classe dessous), combien sont « à surveiller »
-  // (les étoiles qui ont une raison d'« À aider »), ses séances des 4
+  // (les étoiles qui ont une raison d'« À aider »), ses jours de travail des 4
   // dernières semaines, son dernier jour de travail.
   function dessinerTableauCalcul(corps, ecriture, lignes = eleves) {
     $("fragiles").hidden = true;
@@ -10588,13 +10600,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       }
 
       const cSeances = document.createElement("td");
-      const seances = lu.seances || {quatreSemaines: 0, semaine: 0};
+      const travail = joursDeTravailCalcul(lu);
       if (!lu.commence) { cSeances.textContent = "—"; cSeances.className = "sans"; }
       else {
-        cSeances.append(el("b", "", String(seances.quatreSemaines)));
-        if (seances.semaine) cSeances.append(document.createTextNode(` · ${seances.semaine} cette semaine`));
+        cSeances.append(el("b", "", String(travail.quatreSemaines)));
+        if (travail.semaine) cSeances.append(document.createTextNode(` · ${travail.semaine} cette semaine`));
         // Le lundi, la semaine commence : rien en rouge (décision du 07/11).
-        else if (seances.quatreSemaines && aujourdhuiSuivi() !== lundiDuJour(aujourdhuiSuivi())) cSeances.append(el("span", "alerte", "rien cette semaine"));
+        else if (travail.quatreSemaines && aujourdhuiSuivi() !== lundiDuJour(aujourdhuiSuivi())) cSeances.append(el("span", "alerte", "rien cette semaine"));
       }
 
       const cDate = document.createElement("td");
@@ -10605,7 +10617,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Lot 4 « les ceintures » : la ceinture qu'il porte.
       const cCeinture = celluleCeinture(lu);
 
-      // Au téléphone, « Ceinture », « À surveiller » et « Séances » se
+      // Au téléphone, « Ceinture », « À surveiller » et « Jours » se
       // cachent (le tableau tient en 356 px) : « N à surveiller » passe
       // sous le prénom.
       [cCeinture, cSurveiller, cSeances].forEach(large);
@@ -10627,7 +10639,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const ouvertes = lignes.length && lignes[0].lu && lignes[0].lu.ouvert ? lignes[0].lu.ouvert.total : 0;
     const total = lignes.length && lignes[0].lu ? lignes[0].lu.total : 0;
     $("resume-classe").textContent = resumeDeLaClasse(eleves, aDuTravail)
-      + (ouvertes && total ? ` · ${ouvertes} étoile${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""} dans l’appli, sur les ${total} de la carte` : "");
+      + (ouvertes && ouvertes < total ? ` · ${ouvertes} étoile${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""} dans l’appli, sur les ${total} de la carte` : "");
     if (!CALCUL || !CALCUL_CORE) {
       messager("message-appli",
         "La progression ne peut pas être détaillée : les moteurs de Défi calcul (prof/defi_calcul_core.js et prof/defi_calcul_mon_parcours.js) n’ont pas pu être chargés — vérifie qu’ils sont bien déposés sur le serveur.",
@@ -10679,7 +10691,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
 
   // ----- « Notre classe, ensemble » : les étoiles gagnées de tout le monde,
-  // sur toutes les étoiles de la carte, et combien ont fait une séance cette
+  // sur toutes les étoiles de la carte, et combien ont travaillé cette
   // semaine. Aucun nom ; CACHÉE tant qu'aucune étoile n'est gagnée dans la
   // classe (une barre vide n'est pas un objectif).
   function objectifCalcul() {
@@ -10689,8 +10701,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return {
       fait: lus.reduce((somme, lu) => somme + compteEtoiles(lu).gagnees, 0),
       total: eleves.length * parEleve,
-      semaine: lus.filter(lu => lu.seances.semaine > 0).length,
-      seances: lus.reduce((somme, lu) => somme + lu.seances.semaine, 0)
+      semaine: lus.filter(lu => joursDeTravailCalcul(lu).semaine > 0).length
     };
   }
 
@@ -10706,17 +10717,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("objectif-barre").style.width = `${Math.round(part * 100)}%`;
     $("objectif-compte").textContent = `Ensemble : ${nombreFr(objectif.fait)} étoile${objectif.fait > 1 ? "s" : ""} sur ${nombreFr(objectif.total)}`;
     const li = document.createElement("li");
-    const morceau = (texte, fort) => {
-      const span = document.createElement("span");
-      span.className = "insecable";
-      span.append(document.createTextNode(texte));
-      const b = document.createElement("b");
-      b.textContent = fort;
-      span.append(b);
-      return span;
-    };
-    li.append(morceau("Cette semaine : ", `${objectif.semaine} élève${objectif.semaine > 1 ? "s" : ""} sur ${eleves.length}`),
-      document.createTextNode(" · "), morceau("", `${objectif.seances} séance${objectif.seances > 1 ? "s" : ""}`));
+    li.append(el("b", "", `${pluriel(objectif.semaine, "élève")} sur ${eleves.length}`),
+      document.createTextNode(objectif.semaine > 1 ? " ont travaillé cette semaine" : " a travaillé cette semaine"));
     lignes.appendChild(li);
     bloc.hidden = false;
   }
@@ -11503,7 +11505,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const nom = nomAffiche(eleve) || "Élève sans prénom";
     $("fd-titre").textContent = `${nom} — Défi calcul`;
     const compte = compteEtoiles(lu);
-    $("fd-sous").textContent = `${classe ? classe.libelle : ""} · ${jourLisible(CALCUL.jourLocal())} · ${compte.gagnees} étoile${compte.gagnees > 1 ? "s" : ""} sur ${compte.total} · ${lu.seances.quatreSemaines} séance${lu.seances.quatreSemaines > 1 ? "s" : ""} sur 4 semaines`;
+    $("fd-sous").textContent = `${classe ? classe.libelle : ""} · ${jourLisible(CALCUL.jourLocal())} · ${compte.gagnees} étoile${compte.gagnees > 1 ? "s" : ""} sur ${compte.total} · ${pluriel(joursDeTravailCalcul(lu).quatreSemaines, "jour")} de travail sur 4 semaines`;
     const corps = $("fd-corps");
     corps.textContent = "";
     const section = titre => corps.append(el("h3", "", titre));
@@ -11597,7 +11599,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const tr = document.createElement("tr");
     tr.append(el("th", "", "Élève"));
     colonnes.forEach(c => tr.append(el("th", "fd-mod", `${CLASSES_ETAGES[c.etage] || ""} · ${c.nom}`)));
-    ["Étoiles", "Séances · 4 sem."].forEach(t => tr.append(el("th", "fd-mod", t)));
+    ["Étoiles", "Jours · 4 sem."].forEach(t => tr.append(el("th", "fd-mod", t)));
     thead.append(tr);
     table.append(thead);
     const tbody = document.createElement("tbody");
@@ -11618,7 +11620,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       });
       const compte = compteEtoiles(lu);
       ligne.append(el("td", "fd-mod", lu.commence ? `${compte.gagnees} / ${compte.total}` : "—"),
-        el("td", "fd-mod", lu.commence ? String(lu.seances.quatreSemaines) : "—"));
+        el("td", "fd-mod", lu.commence ? String(joursDeTravailCalcul(lu).quatreSemaines) : "—"));
       tbody.append(ligne);
     });
     table.append(tbody);
@@ -13508,6 +13510,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     $("series-vide").hidden = !(classe && surSeries() && parLaClasse("defi-calcul") && !elevesDeLOnglet().length);
     if (!classe) return;
     if (surSeries()) { $("resume-classe").textContent = "Défi calcul : projeter au tableau, imprimer, donner à travailler, évaluer. Avec les prénoms : à ne pas projeter."; return; }
+    // Cours n'a pas de progression : le nombre d'élèves, sans « rien reçu ».
+    if (vue === "appli" && appliAffichee === "cours" && eleves.length) { $("resume-classe").textContent = pluriel(eleves.length, "élève"); return; }
     if (vue === "applis") { $("resume-classe").textContent = `Ce que les élèves de la ${classe.libelle} ont dans leur espace.`; return; }
     if (vue !== "eleves" && vue !== "reglages") return;
     const liste = elevesDeLaVue();

@@ -155,7 +155,7 @@ test("APPLIS, l'onglet, l'en-tête, les tris, le lecteur, le chargement des deux
   assert.deepEqual([...entete.matchAll(/<th(?: class="([\w-]+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
     // Lot 4 « les ceintures » : la colonne « Ceinture », cachée au téléphone.
     // Lot K2 : « Étoiles » et « À surveiller ».
-    ["Élève:prenom", "Ceinture:ceinture (large)", "Étoiles:etoiles", "À surveiller:surveiller (large)", "Séances · 4 semaines:seances (large)", "Dernière activité:date", "", " (fin)"],
+    ["Élève:prenom", "Ceinture:ceinture (large)", "Étoiles:etoiles", "À surveiller:surveiller (large)", "Jours · 4 semaines:seances (large)", "Dernière fois:date", "", " (fin)"],
     "au téléphone : l'élève, les étoiles, le dernier jour");
   const TRIS = new Function(`${constante("TRIS")}\nreturn TRIS;`)();
   assert.deepEqual(TRIS["defi-calcul"], ["prenom", "ceinture", "etoiles", "surveiller", "seances", "date"]);
@@ -245,7 +245,7 @@ test("Mon espace : la tuile Défi calcul charge le noyau puis le moteur, et dit 
 test("les noms viennent du noyau : compétence, module, palier, cause ; « ouvrir en classe » mène au niveau en mode professeur", () => {
   const o = outils([]);
   assert.equal(o.nomCompetenceCalcul("A2", 3), "Compléments à 100");
-  assert.equal(o.nomCompetenceCalcul("A5", 1), "ajouter 9");
+  assert.equal(o.nomCompetenceCalcul("A5", 1), "Ajouter 9", "avec la majuscule, comme sur la carte de l'élève");
   assert.equal(o.nomModuleCalcul("M2"), "× 10, × 100, × 1 000 (entiers)");
   // (Lot K1b : six étages, un par classe — plus de « Les bases (CP · CE1 · CE2) ».)
   assert.equal(o.nomPalierCalcul(1), "Le CP");

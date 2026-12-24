@@ -254,18 +254,19 @@ test("la ligne d'un jour de Solèy : niveaux réussis, niveaux refaits", () => {
 });
 
 test("Élèves et Réglages : la phrase de La classe, jamais celle de la dernière appli ouverte", () => {
-  const dire = (vue, manquantes) => {
+  const dire = (vue, manquantes, appliAffichee = "splat") => {
     const zone = {textContent: "24 élèves · rien reçu pour 24"};
-    new Function("vue", "$", "manquantes", `const classe = {id: 1}, droitClasse = "proprietaire", surSeries = () => false; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
+    new Function("vue", "$", "manquantes", "appliAffichee", `const eleves = [{id: 1}, {id: 2}, {id: 3}], classe = {id: 1}, droitClasse = "proprietaire", surSeries = () => false; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
       const elevesDeLaVue = () => [{id: 1}, {id: 2}, {id: 3}], aujourdhuiSuivi = () => "2026-11-12", lundiDuJour = () => "2026-11-09";
       const listesManquantes = () => manquantes, bilanEleve = id => ({semaines: [{}, {}, {}, {jours: id > 1 ? 2 : 0}]});
-      resumeHorsAppli();`)(vue, id => (id === "resume-classe" ? zone : {}), manquantes);
+      resumeHorsAppli();`)(vue, id => (id === "resume-classe" ? zone : {}), manquantes, appliAffichee);
     return zone.textContent;
   };
   assert.equal(dire("eleves", []), "3 élèves · 2 au travail cette semaine");
   assert.equal(dire("reglages", []), "3 élèves · 2 au travail cette semaine");
   assert.equal(dire("eleves", ["splat"]), "3 élèves", "pas tout lu : le nombre seulement");
   assert.equal(dire("appli", []), "24 élèves · rien reçu pour 24", "l'onglet d'une appli garde sa phrase");
+  assert.equal(dire("appli", [], "cours"), "3\u00a0élèves", "Cours : pas de progression, donc pas de « rien reçu »");
 });
 
 test("à féliciter : une table passée cette semaine ; le lundi, aussi celles de la semaine d'avant (question 2)", () => {
@@ -369,7 +370,7 @@ test("Défi calcul : le bouton « mode professeur », en haut de son onglet, à 
   assert.match(page, /<div class="carte dcs-carte" id="dc-semaines" hidden>/); // (lot « la classe, semaine par semaine » : à la place de « Qui s'entraîne »)
   assert.match(fonction("dessinerTableauCalcul"), /dessinerSemainesClasse\(\);[\s\S]*dessinerOuEnEst\(\);\s*dessinerRatesClasse\(\);/); // (lot V3 : « Les calculs ratés » entre les deux)
   assert.match(fonction("ligneClasseCalcul"), /\(!bilan\.jours && !debutDeSemaine\)/, "le lundi, sur « Cette semaine », pas de « Rien depuis »");
-  assert.match(fonction("dessinerTableauCalcul"), /else if \(seances\.quatreSemaines && aujourdhuiSuivi\(\) !== lundiDuJour\(aujourdhuiSuivi\(\)\)\)/, "le lundi, pas de « rien cette semaine » en rouge");
+  assert.match(fonction("dessinerTableauCalcul"), /else if \(travail\.quatreSemaines && aujourdhuiSuivi\(\) !== lundiDuJour\(aujourdhuiSuivi\(\)\)\)/, "le lundi, pas de « rien cette semaine » en rouge");
   // (Lot K2 : le détail d'une case s'ouvre PAR-DESSUS, comme « 5 élèves » : rien ne descend.)
   assert.match(style, /\.pop-eleves \{ position: absolute;/);
   assert.match(fonction("dessinerOuEnEst"), /ouvrirPopEleves\(c, detailCase\(eleve, x\)\)/);

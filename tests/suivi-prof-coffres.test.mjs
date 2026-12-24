@@ -207,9 +207,9 @@ test("l'onglet Coffres magiques : un niveau par colonne, « dont N parfaits » s
   assert.deepEqual([C_N1, C_N2, C_N3].map(c => coffresLus(cellules(lea)[c])), ["3 coffres sur 3", "2 coffres sur 3", null]);
   assert.equal(coffresLus(cellules(lucas)[C_N1]), "1 coffre sur 3");
   assert.equal(cellules(lea)[C_N1].children[0].children.filter(n => n.tag === "svg").length, 3);
-  assert.equal(cellules(lea)[C_DATE].textContent, "20 oct. 2026", "le jour du dernier trésor, pas de la dernière activité");
+  assert.equal(cellules(lea)[C_DATE].textContent, "mar. 20/10", "le jour du dernier trésor, pas de la dernière activité");
   assert.deepEqual(niveauLu(cellules(lucas)[C_N1]), {b: "1 trésor", small: null, texte: "1 trésor"}, "au singulier, sans « dont 0 parfait »");
-  assert.equal(cellules(lucas)[C_DATE].textContent, "19 oct. 2026");
+  assert.equal(cellules(lucas)[C_DATE].textContent, "lun. 19/10");
   assert.deepEqual(cellules(malo).slice(C_N1, C_DATE + 1).map(td => td.textContent), ["—", "—", "—", "—"]);
   assert.deepEqual(cellules(tom).slice(C_N1, C_DATE + 1).map(td => td.textContent), ["—", "—", "—", "—"], "une partie à 0 clé : rien à montrer");
   assert.deepEqual(niveauLu(cellules(zoe)[C_N3]), {b: "1 trésor", small: null, texte: "1 trésor"});
@@ -236,7 +236,7 @@ test("la fenêtre de l'élève (lot 5c) : ses trésors et ses niveaux, la partie
   const cellule = f.contenuCoffres(eleves[0]);
   const chiffres = cellule.premier(n => n.tag === "dl").children.map(div => div.children.map(x => x.textContent));
   assert.deepEqual(chiffres, [["Trésors", "7 trésorsdont 4 parfaits"], ["Niveau 1", "5 trésorsdont 3 parfaits"], ["Niveau 2", "2 trésorsdont 1 parfait"],
-    ["Niveau 3", "—"], ["Dernier trésor", "20 oct. 2026"]]);
+    ["Niveau 3", "—"], ["Dernier trésor", "mar. 20/10"]]);
   assert.deepEqual(cellule.premier(n => n.tag === "dl").children.map(div => div.children[1].premier(n => aClasse(n, "coffres-niveau"))?.attributs["aria-label"] || null),
     [null, "3 coffres sur 3", "2 coffres sur 3", null, null], "les coffres dans les cartes des niveaux commencés, rien de Gloubi");
   assert.equal(cellule.textContent.includes("Gloubi"), false);

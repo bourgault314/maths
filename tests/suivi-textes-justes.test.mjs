@@ -70,8 +70,8 @@ test("point 5 · les colonnes et la fenêtre de l'élève gardent leur période 
   assert.match(page, /<th class="large"><button type="button" data-tri="semaine">Séances · 4 semaines<\/button><\/th>/);
   assert.ok(!page.includes('"Séances"') && !page.includes('["Activité"'));
   // Serveur pro, lot 5f : la fenêtre de Défi tables montre son écran Mon parcours
-  // (ses jours de travail y sont datés) ; SPLAT! garde « Dernière activité ».
-  assert.equal(page.split('["Dernière activité", dateLisible(eleve.maj_le) || "rien reçu"]').length - 1, 1, "SPLAT!");
+  // (ses jours de travail y sont datés) ; SPLAT! dit « Dernière fois », comme les autres applis.
+  assert.equal(page.split('["Dernière fois", dateLisible(eleve.maj_le) || "rien reçu"]').length - 1, 1, "SPLAT!");
 });
 
 test("point 6 · chaque fenêtre nomme son geste ; une suppression est en rouge", () => {
