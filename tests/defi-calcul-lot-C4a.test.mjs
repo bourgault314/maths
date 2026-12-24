@@ -227,7 +227,10 @@ test("les doubles des nombres ronds, ÷ un chiffre, les compléments à un seul 
 
 test("A4, A7 : deux sauts, la dizaine passée en repère qui garde sa place ; les perles ne changent pas", () => {
   ["A4-1", "A4-2", "A4-3", "A4-4", "A7-1", "A7-2", "A7-3"].forEach(cle => tirage(cle).forEach(c => {
-    const {n, d, m} = c.donnees;
+    let {n, d} = c.donnees;
+    const {m} = c.donnees;
+    // (Gwenaël, 24/12/2026 : 23 + 31 part du plus grand, 31 + 20 + 3.)
+    if (d > n && n % 10) [n, d] = [d, n];
     const aide = CORE.aideDe(c);
     assert.equal(aide.sauts.length, 2, c.texte);
     // (Lot « aides de la recherche » V3, 18/12 : en A7-2, quand l'écart est

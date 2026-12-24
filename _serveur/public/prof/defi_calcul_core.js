@@ -3264,7 +3264,13 @@
   function depuisLePlusGrand(calcul) {
     const {n, d} = calcul.donnees;
     const niveau = calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau;
-    if (calcul.module !== "A1" || (niveau !== 8 && niveau !== 9) || estTrou(calcul) || !(d > n)) return calcul;
+    // (24/12/2026, Gwenaël : « si tu as d'autres endroits où faire partir
+    // l'aide du plus grand nombre, on le fait ». 1 + 4 aux perles : 4, puis 1.
+    // 15 + 68 : 68 + 10 + 5. 30 + 57 reste tel quel : les dizaines d'abord.)
+    if (calcul.module === "A4" && niveau >= 1 && d > n && n % 10) {
+      return Object.assign({}, calcul, {donnees: Object.assign({}, calcul.donnees, {n: d, d: n, sauts: sautsDizainesUnites(d, n)})});
+    }
+    if (calcul.module !== "A1" || ![1, 8, 9].includes(niveau) || estTrou(calcul) || !(d > n) || n <= 0) return calcul;
     return Object.assign({}, calcul, {donnees: Object.assign({}, calcul.donnees, {n: d, d: n})});
   }
   function plusImage(donne, gras = 0) {
@@ -4433,14 +4439,14 @@
   // (`sauts`, trois sauts par la dizaine) ne changent pas : les perles, la
   // difficulté et les tirages s'en servent.
   function sautsDessin(calcul) {
-    const {d, sauts} = calcul.donnees;
+    const {d, sauts} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     if (calcul.module === "A3" || !dz || dz === d) return sauts.slice();
     return [dz, d - dz];
   }
   function repereDe(calcul) {
     if (calcul.module === "A3") return null;
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     if (!dz || dz === d) return null;
     const x = n + dz;
@@ -4453,7 +4459,7 @@
   // en a plusieurs, l'arrivée en vert. (Lot C4a : A3, le tableau.)
   function cheminImage(calcul, gras = 0) {
     if (calcul.module === "A3") return a3Image(calcul);
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const sauts = sautsDessin(calcul);
     const image = {outil: "droite-sauts", depart: n, sauts: sauts.map(val => ({val})), acquis: [sauts.length], gras: sauts.length > 1 ? gras : 0};
     if (sauts.length > 1) image.direct = d;
@@ -4483,7 +4489,7 @@
 
   function cheminPhrase(calcul) {
     if (calcul.module === "A3") return a3Phrase(calcul);
-    let x = calcul.donnees.n;
+    let x = depuisLePlusGrand(calcul).donnees.n;
     const morceaux = sautsDessin(calcul).map(s => {
       x += s;
       return `${signe(s)} ${formaterNombre(Math.abs(s))}, ça fait ${formaterNombre(x)}`;
@@ -4495,7 +4501,7 @@
   // puis les unités (finir ou vider la rangée quand elles passent la
   // dizaine). La consigne d'un passage ne donne pas le découpage.
   function cheminPerles(calcul) {
-    const {n, d, m, sauts} = calcul.donnees;
+    const {n, d, m, sauts} = depuisLePlusGrand(calcul).donnees;
     if (Math.max(n, m) > 100) return null;
     // (Lot « faisable de tête » (23/12/2026) : 93 − 79 — les perles avancent de 79 à 93,
     // comme la droite ; avant, elles reculaient de 93.)
@@ -4559,7 +4565,7 @@
   function cheminDessins(calcul, etapes) {
     // (Lot C4a : A3, le tableau, en deux étapes.)
     if (calcul.module === "A3") return rangDessins(a3Aide(calcul));
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const sauts = sautsDessin(calcul);
     const direct = sauts.length > 1 ? d : undefined;
     const avant = etapes - (direct === undefined ? 0 : 1);
@@ -4646,13 +4652,13 @@
     centaine: Object.freeze({
       nom: "la centaine pas changée",
       test: (calcul, reponse) => franchit(calcul.donnees.n, calcul.donnees.d, 100) && memeNombre(reponse, calcul.donnees.m - 100 * Math.sign(calcul.donnees.d)),
-      retour: (calcul, reponse) => `${formaterNombre(reponse)} : la centaine n’a pas changé. Pars de ${formaterNombre(calcul.donnees.n)} et fais les sauts\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
+      retour: (calcul, reponse) => `${formaterNombre(reponse)} : la centaine n’a pas changé. Pars de ${formaterNombre(depuisLePlusGrand(calcul).donnees.n)} et fais les sauts\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
       gras: 0
     }),
     unPres: Object.freeze({
       nom: "à 1 près",
       test: (calcul, reponse) => Math.abs(reponse - calcul.reponse) === 1,
-      retour: calcul => `C’est à 1 près. Pars de ${formaterNombre(calcul.donnees.n)} et fais les sauts sans compter le départ\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
+      retour: calcul => `C’est à 1 près. Pars de ${formaterNombre(depuisLePlusGrand(calcul).donnees.n)} et fais les sauts sans compter le départ\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
       gras: 0
     })
   });
@@ -37938,7 +37944,7 @@
       return acTas([
         ...(d.e > 0 ? [{pieces: [{v: 100, n: d.e}]}] : []),
         {titre: "1 €", pieces: [{v: 10, n: dix}, ...(un ? [{v: 10, n: 1, ouverte: true}] : []), {v: 10, n: manque, vide: true}].filter(p => p.n > 0)},
-        ...(un ? [{titre: "10 c", pieces: [{v: 1, n: un}, {v: 1, n: 10 - un, vide: true}]}] : [])
+        ...(un ? [{titre: "10c", pieces: [{v: 1, n: un}, {v: 1, n: 10 - un, vide: true}]}] : [])
       ], {dit: `${f(d.n)} : combien pour aller à ${f(d.cible)} ?`});
     }
     if (c.module === "N1") {
@@ -37949,10 +37955,11 @@
       return acTas([{titre: m[1], pieces: enPieces(a)}, {titre: m[2], pieces: enPieces(b)}], {cadres: true, dit: `${m[1]} € et ${m[2]} €`});
     }
     if (c.module === "D8") {
-      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait deux pièces de 50 c.
+      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait dix pièces de
+      // 10 c (Gwenaël, 24/12/2026 : ni 5 c, ni 50 c).
       const e = Math.floor(d.n / 2);
       if (cents(d.n) % 100 || d.n % 2 === 0) return null;
-      const part = [...(e ? [{v: 100, n: e}] : []), {v: 50, n: 1}];
+      const part = [...(e ? [{v: 100, n: e}] : []), {v: 10, n: 5}];
       return acTas([{pieces: part}, {pieces: part}], {cadres: true, titre: `${f(d.n)} € en deux parts`, dit: `${f(d.n)} € en deux parts égales`});
     }
     if (c.module === "D11") {
@@ -38214,7 +38221,7 @@
     // unités, comme les sauts de la droite ; au-delà de 100, là où le boulier
     // s'arrête.)
     if (/^(A4-[34]|A7-[23])$/.test(cle) && !estTrou(calcul)) {
-      const {n, d, m} = calcul.donnees;
+      const {n, d, m} = depuisLePlusGrand(calcul).donnees;
       const a = Math.abs(d);
       if (a < 10 || a > 99 || Math.max(n, m) > 999) return null;
       const calc = sansCase(calcul.texte);
@@ -38608,7 +38615,7 @@
   function jetonsEnPlus(calcul) {
     if (!calcul || !calcul.donnees || estTrou(calcul) || !ETOILES_JETONS_ET_BOULIER.test(`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`)) return null;
     // (+ 9 et − 9 rangent leurs nombres autrement : `a`, ce qu'on ajoute ou retire.)
-    const {n, d = calcul.forme === "difference" ? -calcul.donnees.a : calcul.donnees.a, m = calcul.reponse} = calcul.donnees;
+    const {n, d = calcul.forme === "difference" ? -calcul.donnees.a : calcul.donnees.a, m = calcul.reponse} = depuisLePlusGrand(calcul).donnees;
     const a = Math.abs(d);
     if (![n, d, m].every(Number.isInteger) || a < 1 || a > 99 || Math.min(n, m) < 1 || Math.max(n, m) < 10 || Math.max(n, m) > 100) return null;
     const mot = d > 0 ? "Ajoute" : "Retire";
@@ -40033,7 +40040,7 @@
   }
   // Garder le premier nombre (A4, A7) : les dizaines, puis les unités.
   function recetteChemin(calcul) {
-    const {n, d, m} = calcul.donnees;
+    const {n, d, m} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     const u = d - dz;
     if (!dz || !u) return null;

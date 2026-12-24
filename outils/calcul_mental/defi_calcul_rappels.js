@@ -2589,6 +2589,8 @@ const neuf = moins => (t, p) => {
   return moins && n - a === a - v ? "J’enlève les dizaines, puis les unités." : `${verbe} ${a - v}, puis ${v}.`;
 };
 const AJUSTER = {
+  // (32 + 94 : on part du plus grand, 94 + 30 + 2, comme le dessin.)
+  "A4-3": (t, p) => { const [n, d] = lireNombres(t); return d > n && n % 10 ? `Je pars du plus grand : ${d} + ${n - n % 10}, puis ${n % 10}.` : p; },
   "A5-2": neuf(false), "A5-3": neuf(false), "A5-4": neuf(false),
   "A6-1": neuf(true), "A6-2": neuf(true), "A6-3": neuf(true), "A6-4": neuf(true),
   // (On avance quand ce qui reste est le plus petit ; sinon, le dessin recule.)
@@ -2775,7 +2777,8 @@ const PHRASES_CP = {
     return b > 10 ? `J’ai ${a}, j’enlève ${b}.` : `${a} − ${a % 10}, puis j’enlève encore ${b - a % 10}.`;
   },
   unites: (a, b) => `Dans ${a}, il y a ${a % 10} unités. J’en ajoute ${b}.`,
-  chemin: (a, b) => `${a} + ${b - b % 10}, puis encore ${b % 10}.`,
+  // (15 + 68 : on part du plus grand, 68 + 10 + 5, comme le dessin.)
+  chemin: (a, b) => (b > a && a % 10 ? PHRASES_CP.chemin(b, a) : `${a} + ${b - b % 10}, puis encore ${b % 10}.`),
   neuf: (a, b, outil) => (a % 10 < 2 && outil !== "droite-sauts" ? `${a}, c’est ${a - a % 10} + ${a % 10}.` : "+ 10, puis − 1."),
   casse: a => `${a}, c’est ${a - 10} + 10.`,
   rangees: (a, b) => `${dizaines(a - a % 10)}, et encore ${b / 10}.`,
@@ -2797,6 +2800,8 @@ function phraseCP(cle, texte, outil = null) {
   const a = Number(m[1]), b = Number(m[3]);
   if (m[2] === "−") return cle === "A3-1" ? P.rangeesMoins(a, b) : cle === "A11-2" ? P.casse(a) : P.moins(a, b, outil);
   const sorte = {"A1-2": "dix", "A1-7": "presque", "A1-8": "passer", "A1-9": "passer", "A10-1": "unites", "A10-2": "passer", "A4-1": "chemin", "A4-2": "chemin", "A5-1": "neuf", "A3-1": "rangees"}[cle] || "somme";
+  // (1 + 4 : les perles partent de 4.)
+  if (cle === "A1-1" && b > a && a > 0) return P.somme(b, a);
   return P[sorte](a, b, outil);
 }
 const API = { RAPPELS_METHODE, phraseCP, remplirModele: remplir, formeDe: forme, DONNEES };
