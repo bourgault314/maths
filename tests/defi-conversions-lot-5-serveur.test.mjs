@@ -5,7 +5,7 @@
 //    (lib/applis.php) : les 63 codes d'étoile, tous les noms de faits ;
 //  - l'appareil ne garde jamais un code d'élève en clair ;
 //  - la tuile de Mon espace, le résumé de « Ma classe » ;
-//  - le client : la lecture dit sa version (4 depuis le lot F), il n'envoie rien tant que le
+//  - le client : la lecture dit sa version (5 depuis le journal des étoiles), il n'envoie rien tant que le
 //    serveur ne protège pas cette version, puis envoie ; un conflit (409)
 //    fusionne sans rien perdre.
 import test from "node:test";
@@ -48,21 +48,21 @@ test("les parcours de référence du serveur sont à jour", () => {
   assert.deepEqual(JSON.parse(readFileSync(CHEMIN_PIRE, "utf8")), parcoursPire(),
     "relancer : node scripts/generer-parcours-reference-defi-conversions.mjs");
   const pire = JSON.stringify(parcoursPire());
-  assert.ok(pire.length < 40000, `le pire cas tient sous 40 000 octets (${pire.length})`);
+  assert.ok(pire.length < 60000, `le pire cas tient sous 60 000 octets (${pire.length})`);
 });
 
 test("les 63 codes d'étoile et tous les noms de faits passent les motifs du catalogue ; le reste non", () => {
   const m = motifs();
   const passe = cle => m.some(r => r.test(cle));
   assert.equal(P.CODES.length, 63);
-  for (const code of P.CODES) assert.ok(passe(code), `étoile ${code}`);
+  for (const code of P.CODES_GARDES) assert.ok(passe(code), `étoile ${code}`);
   let n = 0;
   for (const e of CARTE.ETOILES) for (const f of G.faitsEtoile(e.code)) { n += 1; assert.ok(passe(f), `fait ${f} (${e.code})`); }
   assert.ok(n > 100, `des faits (${n})`);
   for (const sale of ["Rania", "ZZ9", "r:c2:prenom", "r:c2\n", "u:kg-t ", "s:mardi", "0", "1000"]) assert.ok(!passe(sale), `« ${sale} » refusé`);
-  assert.match(blocCatalogue(), /'version_min' => 4,/);
-  assert.match(blocCatalogue(), /'version_max' => 4,/);
-  assert.match(readFileSync(new URL("../outils/conversions/defi_conversions_parcours.js", import.meta.url), "utf8"), /^\s*const VERSION = 4;/m,
+  assert.match(blocCatalogue(), /'version_min' => 5,/);
+  assert.match(blocCatalogue(), /'version_max' => 5,/);
+  assert.match(readFileSync(new URL("../outils/conversions/defi_conversions_parcours.js", import.meta.url), "utf8"), /^\s*const VERSION = 5;/m,
     "Mon espace lit ce format dans le fichier (format_moteur)");
 });
 
@@ -103,7 +103,7 @@ function client(st, {distant = null, aJour = true, conflit = null} = {}) {
     assert.equal(corps.appli, "defi-conversions");
     if (corps.lire) {
       serveur.lectures.push(corps);
-      const annonce = aJour ? {version_min: 4} : {};
+      const annonce = aJour ? {version_min: 5} : {};
       return reponse(200, serveur.distant ? {ok: true, existe: true, parcours: serveur.distant, revision: serveur.revision, ...annonce} : {ok: true, existe: false, revision: 0, ...annonce});
     }
     serveur.envois.push(corps);
@@ -122,12 +122,12 @@ function client(st, {distant = null, aJour = true, conflit = null} = {}) {
   return {c, serveur};
 }
 
-test("serveur d'avant le FTP : la page lit en disant sa version 4, et n'envoie RIEN ; serveur à jour : l'envoi part", async () => {
+test("serveur d'avant le FTP : la page lit en disant sa version 5, et n'envoie RIEN ; serveur à jour : l'envoi part", async () => {
   const st = memoire();
   const {c, serveur} = client(st, {aJour: false});
   await c.demarrer();
   await attendre(20);
-  assert.deepEqual(serveur.lectures.map(l => l.version), [4], "la lecture dit la version 4");
+  assert.deepEqual(serveur.lectures.map(l => l.version), [5], "la lecture dit la version 5");
   c.sauverParcours(P.gagner(c.parcours, "R2", "2026-12-06", {parTente: true}).parcours);
   await attendre(900);
   assert.equal(serveur.envois.length, 0, "rien n'est parti");
@@ -138,7 +138,7 @@ test("serveur d'avant le FTP : la page lit en disant sa version 4, et n'envoie R
   b.c.sauverParcours(P.gagner(b.c.parcours, "R2", "2026-12-06", {parTente: true}).parcours);
   await attendre(900);
   assert.equal(b.serveur.envois.length, 1);
-  assert.equal(b.serveur.envois[0].parcours.version, 4);
+  assert.equal(b.serveur.envois[0].parcours.version, 5);
   assert.ok(b.serveur.envois[0].parcours.etoiles.R2);
   assert.equal(b.serveur.envois[0].base_revision, 0);
 });

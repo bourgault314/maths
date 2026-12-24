@@ -8,7 +8,7 @@
 //     ligne ;
 //  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
 //     haut de la carte, « ← Mon espace », les étoiles du serveur sur la
-//     carte ; un geste part au serveur, en version 4, et se relit ; une
+//     carte ; un geste part au serveur, en version 5, et se relit ; une
 //     réponse fausse (« Je ne sais pas » à « Je tente ») part dans `rates`
 //     (lot F du 12/12/2026).
 // Aucune erreur de page, rien ne sort sur le côté.
@@ -134,7 +134,7 @@ async function demarrer() {
   const prenoms = [...Object.keys(ETATS), ...SANS_RIEN];
   const ajoutes = (await api({action: "eleves.ajouter", classe_id: classe, nombre: prenoms.length}, jeton)).eleves.sort((a, b) => a.id - b.id);
   for (let i = 0; i < prenoms.length; i += 1) await api({action: "eleves.nommer", eleve_id: ajoutes[i].id, prenom: prenoms[i], initiale: ""}, jeton);
-  // Les parcours, écrits par l'API élève (comme l'appli), en version 4.
+  // Les parcours, écrits par l'API élève (comme l'appli), en version 5.
   for (let i = 0; i < Object.keys(ETATS).length; i += 1) {
     const r = await (await fetch(url + "/api/parcours.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: ajoutes[i].code, appli: "defi-conversions", parcours: ETATS[prenoms[i]], base_revision: 0})})).json();
     assert.ok(r.ok, `parcours de ${prenoms[i]} : ${JSON.stringify(r)}`);
@@ -409,11 +409,11 @@ async function detourner(page, url, journal) {
     assert.doesNotMatch(m.adresse, /#b=/, `${format} : le billet a quitté l'adresse`);
     assert.equal(m.gagnees, 2, `${format} : les 2 étoiles de Lou, lues au serveur`);
     assert.ok(!m.cles.includes(m.codeLou), `${format} : aucune clé ne dit le code`);
-    assert.ok(m.envois.some(e => e.lire && e.version === 4), `${format} : la lecture dit la version 4`);
-    assert.ok(m.envois.some(e => e.version === 4 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 4 (${JSON.stringify(m.envois)})`);
+    assert.ok(m.envois.some(e => e.lire && e.version === 5), `${format} : la lecture dit la version 5`);
+    assert.ok(m.envois.some(e => e.version === 5 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 5 (${JSON.stringify(m.envois)})`);
     // Lou garde ses erreurs d'une taille d'écran à l'autre : l'envoi en
     // porte une de plus que la lecture d'avant.
-    assert.ok(m.envois.some(e => e.version === 4 && e.rates === m.ratesAvant + 1), `${format} : « Je ne sais pas » est parti dans les réponses fausses (avant ${m.ratesAvant} ; ${JSON.stringify(m.envois)})`);
+    assert.ok(m.envois.some(e => e.version === 5 && e.rates === m.ratesAvant + 1), `${format} : « Je ne sais pas » est parti dans les réponses fausses (avant ${m.ratesAvant} ; ${JSON.stringify(m.envois)})`);
   }
   console.log(`Défi conversions, lot 5 : recette des écrans réussie (${MOTEUR}, ${FORMATS.map(f => f[0]).join(", ")}).`);
 })().catch(e => { console.error(e); process.exit(1); });

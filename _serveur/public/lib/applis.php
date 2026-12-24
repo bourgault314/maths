@@ -832,8 +832,9 @@ const CATALOGUE_APPLIS = [
     //   { version, epoque,
     //     etoiles:   { "R1": [boîte, échéance, gagnée, ratés, perdue, leçon,
     //                arrêts, retours, sorte, attente, dernier geste], … } — les
-    //                63 codes de la carte (le motif ci-dessous, gardé d'accord
-    //                avec CODES du moteur par un test) ;
+    //                64 codes gardés par le moteur (le motif ci-dessous, gardé
+    //                d'accord avec CODES_GARDES par un test) ; le 64e, Q9f,
+    //                n'est pas encore sur la carte ;
     //     faits:     { "R1": { "r:l13": [boîte, échéance, dernier geste], … } }
     //                — une boîte par fait pour les 10 étoiles par cœur (139
     //                faits, 40 au plus par étoile) ; un nom de fait n'est
@@ -853,7 +854,7 @@ const CATALOGUE_APPLIS = [
     // NOMBRES, des « morceaux » d'un alphabet fermé (des chiffres, des signes,
     // des unités, une liste de mots courts de l'appli) ; c'est le moteur qui
     // les récrit sur la page du professeur (ratesDe) et qui écarte une rangée
-    // abîmée. Le pire cas (63 étoiles, 139 faits, 150 séances, 100 réponses
+    // abîmée. Le pire cas (64 étoiles, 139 faits, 150 séances, 100 réponses
     // fausses, chaque champ à sa plus grande largeur) : 33 590 octets (19 074
     // avant le lot F), sous les plafonds par défaut (2 000 / 40 000 ;
     // _serveur/tests/parcours-pire-defi-conversions.json, mesuré par
@@ -875,6 +876,11 @@ const CATALOGUE_APPLIS = [
     // FTP tout de suite après. Entre les deux, une page de version 4 devant
     // ce serveur de version 3 garde son travail dans l'appareil et le
     // renvoie au rechargement (vérifié par Codex).
+    // 24/12/2026 : la version 5 (le journal des étoiles, `gestes`, le
+    // carnet de l'année, `carnet`, et les types de « J'apprends », `types`).
+    // La même règle : une page de version 4 les
+    // effacerait, elle ne lit plus ni n'écrit ; le même ordre de mise en
+    // ligne ; une ligne de version 3 ou 4 en base se relit sans rien perdre.
     'defi-conversions' => [
         'nom' => 'Défi conversions',
         'seance_du_jour' => true,
@@ -882,11 +888,27 @@ const CATALOGUE_APPLIS = [
         'url' => 'https://mathsgo.re/outils/conversions/defi_conversions.html',
         'ancre' => null,
         'disponible' => true,
-        'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates'],
+        'cles' => ['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates', 'gestes', 'carnet', 'types'],
+        // Version 5 : le pire cas passe 40 000 octets (51 270, mesuré par
+        // tests/defi-conversions-journal-des-etoiles.test.mjs).
+        'octets_max' => 60000,
+        // Version 5, le format de Défi calcul : `gestes`, un jour (900 000 +
+        // son numéro) devant ses gestes (étoile × 8 + code) — une valeur
+        // trop grande devient un jour illisible (907 811), une valeur abîmée
+        // 0 ; `carnet`, quatre nombres par jour — une valeur abîmée devient
+        // -2, hors des bornes du moteur, qui écarte la rangée. Chaque valeur
+        // garde sa place : rien ne glisse sur le jour voisin. `types`, les
+        // types de questions réussis ou à revoir dans « J'apprends » : un
+        // nombre par étoile, à la place de son rang (1 à 64) ; quatre
+        // compteurs de 0 à 999 et, au-dessus, les pertes de l'étoile (999 au
+        // plus) — le `m` de Défi calcul ; une valeur abîmée devient 0.
+        'listes' => ['gestes' => ['entier', 0, 999999, 907811], 'carnet' => ['entier', -2, 9999],
+            'types' => ['entier', 0, 999999999999999]],
+        'longueurs' => ['gestes' => 2000, 'carnet' => 1200, 'types' => 64],
         'mots' => [],
         'motifs' => [
-            // Les 63 étoiles (CODES du moteur).
-            '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-e]|Q11b)\z/',
+            // Les 64 étoiles (CODES_GARDES du moteur ; Q9f, réservée, 24/12/2026).
+            '/^(?:R(?:[1-9]|10)|P[1-6]|C[1-9]|A[1-5]|V[1-4]|D[1-7]|G1|Q(?:[1-9]|1[01])|E1|Q2b|C9b|D3b|P6b|Q9[b-f]|Q11b)\z/',
             // Les faits des étoiles par cœur.
             '/^(?:r:[a-z][0-9]{1,2}(?::nom)?|u:[mgLkcdaht]{1,3}-[mgLkcdaht]{1,3}|p:(?:milli|centi|déci|déca|hecto|kilo)|s:(?:regle|ranger|objet))\z/u',
             // Les places des séances (1 à 150) et des réponses fausses (1 à
@@ -897,19 +919,19 @@ const CATALOGUE_APPLIS = [
         'compteur' => 'seances',
         // Pas de réglage de classe au lot 5a (la ceinture de départ selon la
         // classe viendra au lot 5b).
-        'version_min' => 4,
+        'version_min' => 5,
         'version_sans_declaration' => 2,
-        'version_max' => 4,
+        'version_max' => 5,
         // Correctif après Codex du lot F (13/12/2026, bloquant 3) : la forme
         // des réponses fausses (lib/progression.php, rangees_conformes) —
         // places 1 à 100, 21 entiers : identifiant (1 à 999 999), ordre (1 à
-        // 1 000 000), étoile (1 à 63), jour (0 à 99 999), activité + 10 ×
+        // 1 000 000), étoile (1 à 64), jour (0 à 99 999), activité + 10 ×
         // sorte (1 à 4, puis 0 à 2), seize nombres de morceaux (0 à 999 999).
         // Les bornes sont celles du moteur (RATES, rangeeValide).
         'rangees' => [
             'rates' => [
                 'places' => 100,
-                'bornes' => [[1, 999999], [1, 1000000], [1, 63], [0, 99999], [1, 24],
+                'bornes' => [[1, 999999], [1, 1000000], [1, 64], [0, 99999], [1, 24],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],
                     [0, 999999], [0, 999999], [0, 999999], [0, 999999],

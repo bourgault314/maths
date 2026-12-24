@@ -7,10 +7,12 @@
 //    une ceinture, des séances) ;
 //  - parcours-pire-defi-conversions.json : le pire cas — les 63 étoiles, les
 //    139 faits, les six ceintures, 150 séances, chaque champ à sa plus grande
-//    largeur — pour mesurer les plafonds (2 000 clés, 40 000 octets).
+//    largeur — pour mesurer les plafonds (2 000 clés, 60 000 octets).
 // Lot F (12/12/2026, version 4) : l'ordinaire a quatre réponses fausses
 // (une écrite, un « Je ne sais pas », une relier, un problème sans texte) ;
 // le pire cas en a 100 (la borne), chaque nombre à sa plus grande largeur.
+// Version 5 (24/12/2026) : le journal des étoiles et le carnet de l'année,
+// notés par les gestes de l'ordinaire ; pleins dans le pire cas.
 // tests/defi-conversions-lot-5-serveur.test.mjs vérifie que les deux fichiers
 // sont à jour.
 //
@@ -46,6 +48,8 @@ export function parcoursOrdinaire() {
   gagner("C1", 1);
   p = P.noterSeance(p, {id: 777, posees: 11, justes: 10, tentes: 2, reussis: 2, lecons: 0, gagnees: 2, perdues: 0, secondes: 600}, jour(1)).parcours;
   // Le jour d'après : C1 ratée deux fois, elle part ; un retour retrouvé.
+  // Version 5 : les types de « J'apprends » (C1 perd les siens en partant).
+  p = P.noterTypes(p, "C1", {1: "appris", 2: "ok"});
   p = P.noterRetour(p, "C1", "attend", jour(2), 2);
   p = P.noterRetour(p, "C1", "perdue", jour(2), 2);
   p = P.noterRetour(p, "P1", "attend", jour(2), 1);
@@ -53,6 +57,8 @@ export function parcoursOrdinaire() {
   p = P.noterSeance(p, {id: 99001, posees: 14, justes: 11, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 1, secondes: 540}, jour(2)).parcours;
   // La ceinture jaune, gagnée plus tard (toutes ses étoiles tenues).
   ["C1", "C2", "D1", "Q1", "D2", "E1", "D7"].forEach(c => gagner(c, 3));
+  p = P.noterTypes(p, "C1", {1: "appris", 2: "revoir"});
+  p = P.noterTypes(p, "C2", {1: "ok", 2: "ok", 3: "revoir"});
   const paliers = {1: CARTE.etoilesDuPalier(1).map(e => e.code)};
   p = P.majCeintures(p, paliers, jour(3)).parcours;
   p = P.noterSeance(p, {id: 5, posees: 6, justes: 6, tentes: 9, reussis: 7, lecons: 2, gagnees: 7, perdues: 0, secondes: 1500}, jour(3)).parcours;
@@ -68,7 +74,7 @@ export function parcoursPire() {
   const p = P.creer();
   p.epoque = P.ORDRE_MAX;
   const D = "2026-12-31";
-  P.CODES.forEach(c => { p.etoiles[c] = [7, D, D, 9, 9, 2, 9, 999, 60, 1, D]; });
+  P.CODES_GARDES.forEach(c => { p.etoiles[c] = [7, D, D, 9, 9, 2, 9, 999, 60, 1, D]; });
   CARTE.ETOILES.filter(e => e.parCoeur).forEach(e => {
     const f = {};
     G.faitsEtoile(e.code).forEach(k => { f[k] = [7, D, D]; });
@@ -84,11 +90,21 @@ export function parcoursPire() {
   // écarte les morceaux recollés).
   const R = P.RATES;
   const plein = n => Array.from({length: n * R.parNombre}, (_, k) => (k % 2 ? "…" : P.MORCEAUX[P.MORCEAUX.length - 1])).join("");
-  const rangee = P.noterRate(P.creer(), {code: P.CODES[P.CODES.length - 1], activite: "retour", texte: plein(R.question), donnee: plein(R.reponse), attendue: plein(R.reponse)}, "2026-12-12", {tirage: 1}).rates["1"];
+  const rangee = P.noterRate(P.creer(), {code: P.CODES_GARDES[P.CODES_GARDES.length - 1], activite: "retour", texte: plein(R.question), donnee: plein(R.reponse), attendue: plein(R.reponse)}, "2026-12-12", {tirage: 1}).rates["1"];
   if (!rangee || rangee.slice(R.texte).some(n => n < 100000)) throw new Error("le pire cas ne s'écrit pas");
   for (let i = 1; i <= R.garder; i += 1) {
-    p.rates[String(i)] = [P.ID_MAX - R.garder + i, P.ORDRE_MAX - R.garder + i, P.CODES.length, 99999, 4, ...rangee.slice(R.texte)];
+    p.rates[String(i)] = [P.ID_MAX - R.garder + i, P.ORDRE_MAX - R.garder + i, P.CODES_GARDES.length, 99999, 4, ...rangee.slice(R.texte)];
   }
+  // Version 5 : 2 000 nombres au journal (la marque, puis un geste par jour :
+  // les jours, sept caractères avec leur virgule, y sont le plus nombreux
+  // possible) ; 300 jours au carnet, tous à quatre chiffres.
+  const T = P.GESTES;
+  p.gestes = [T.coupe + T.jourMax - 1000];
+  for (let i = 999; i >= 1; i -= 1) p.gestes.push(T.jour + T.jourMax - i, P.CODES_GARDES.length * T.base + T.regagnee);
+  const C = P.SEUILS.carnet;
+  for (let i = C.garder; i >= 1; i -= 1) p.carnet.push(T.jourMax + 1 - i, C.minutes, C.questions, C.questions);
+  // Et les types de « J'apprends » : chaque nombre à sa plus grande largeur.
+  p.types = P.CODES_GARDES.map(() => P.TYPES.max);
   return P.pourServeur(p);
 }
 
