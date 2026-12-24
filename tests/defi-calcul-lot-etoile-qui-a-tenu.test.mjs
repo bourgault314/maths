@@ -121,9 +121,10 @@ test("4. la carte : la case se remplit, le fond (une semaine), le fond et la bor
   assert.ok(corps("etoileEnCase").includes('petite.append(dessinEtoile("gagnee", taille));'), "la même étoile dorée partout");
   assert.ok(corps("ouvrirPanneau").includes("etoileEnCase(30, e.aTenu)"));
   assert.match(PAGE, /const niveauTenu = jours => \(jours >= 30 \? "mois" : jours >= 7 \? "semaine" : ""\);/);
+  assert.ok(CSS.includes("--case-gagnee: #e6e2d6; --case-semaine: #ffedb0; --case-mois: #ffdf85; --case-mois-bord: #b87f00;"), "les couleurs, au même endroit");
   for (const c of [".ck-case.gagnee", ".ck-petite-case"]) {
-    assert.ok(CSS.includes(`${c}.a-tenu { border-color: #ffedb0; background: #ffedb0; }`), `${c} : le fond`);
-    assert.ok(CSS.includes(`${c}.a-tenu.mois { border-color: #b87f00; background: #ffdf85; }`), `${c} : le fond et la bordure`);
+    assert.ok(CSS.includes(`${c}.a-tenu { border-color: var(--case-semaine); background: var(--case-semaine); }`), `${c} : le fond`);
+    assert.ok(CSS.includes(`${c}.a-tenu.mois { border-color: var(--case-mois-bord); background: var(--case-mois); }`), `${c} : le fond et la bordure`);
   }
   assert.ok(PAGE.includes('corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));'));
 });
