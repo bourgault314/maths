@@ -1849,18 +1849,22 @@
     // trace ; celles d'avant pâlissent ; le saut direct se trace à la fin
     // (sans saut direct, la fin montre tous les sauts, comme avant).
     const suite = points.slice(1);
-    const fin = image.direct ? {directEnCours: true} : {};
+    // (Relecture du 24/12/2026 : dans un trou, « 71 + □ = 100 », la dernière
+    // question cherche tout le saut, + 29, pas le dernier petit saut, + 20 :
+    // le grand saut se dessine dessous, avec le seul « ? ».)
+    const total = Number(image.sauts.reduce((s, saut) => s + saut.val, 0).toFixed(6));
+    const fin = image.direct || trou ? {directEnCours: true} : {};
     // Lot T1 (choix de Gwenaël du 19/12) : un seul « ? » à la fois, celui de
     // la question en cours ; les autres arrivées à trouver restent un trait
     // vide (`vides`) jusqu'à leur question.
     const seul = (rang, trouves = []) => ({inconnues: inconnues.filter(i => i === rang), vides: inconnues.filter(i => i !== rang && !trouves.includes(i))});
     const dessins = trou
-      ? [avec({enCours: [1]}),
+      ? [avec({enCours: [1], direct: total, directCache: true}),
         // (Relecture Codex du lot T1 : un trou à trois sauts, « 3 159 + □ =
         // 4 000 » — seul le dernier saut garde son « + ? » ; ceux du milieu,
         // jamais demandés, ont une étiquette vide.)
-        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut.masque && i < n - 1 ? {val: saut.val, vide: true} : saut)), enCours: suite}),
-        avec(Object.assign({sauts: image.sauts.map(saut => ({val: saut.val}))}, fin))]
+        avec({sauts: image.sauts.map((saut, i) => (i === 0 ? {val: saut.val} : saut.masque ? {val: saut.val, vide: true} : saut)), directEnCours: true, direct: total, directMasque: true}),
+        avec(Object.assign({sauts: image.sauts.map(saut => ({val: saut.val})), direct: total}, fin))]
       : [avec(Object.assign(seul(1), {enCours: [1]})),
         avec(Object.assign(seul(n, [1]), {acquis: [1], enCours: suite})),
         avec(Object.assign({inconnues: [], acquis: [1, n]}, fin))];
@@ -3254,7 +3258,23 @@
   }
 
   // L'image d'un calcul, réponse montrée (la correction, « À retenir »).
-  function plusImage(calcul, gras = 0) {
+  // (Lot « aides concrètes », 23/12/2026, réponse de Gwenaël à l'audit :
+  // « Passer 10 », 3 + 8 — la droite part du plus grand, 8 + 2 + 1 ; le
+  // calcul, lui, reste écrit « 3 + 8 ».)
+  function depuisLePlusGrand(calcul) {
+    const {n, d} = calcul.donnees;
+    const niveau = calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau;
+    // (24/12/2026, Gwenaël : « si tu as d'autres endroits où faire partir
+    // l'aide du plus grand nombre, on le fait ». 1 + 4 aux perles : 4, puis 1.
+    // 15 + 68 : 68 + 10 + 5. 30 + 57 reste tel quel : les dizaines d'abord.)
+    if (calcul.module === "A4" && niveau >= 1 && d > n && n % 10) {
+      return Object.assign({}, calcul, {donnees: Object.assign({}, calcul.donnees, {n: d, d: n, sauts: sautsDizainesUnites(d, n)})});
+    }
+    if (calcul.module !== "A1" || ![1, 8, 9].includes(niveau) || estTrou(calcul) || !(d > n) || n <= 0) return calcul;
+    return Object.assign({}, calcul, {donnees: Object.assign({}, calcul.donnees, {n: d, d: n})});
+  }
+  function plusImage(donne, gras = 0) {
+    const calcul = depuisLePlusGrand(donne);
     const {n, d} = calcul.donnees;
     const {sauts} = sautsDuCalcul(calcul);
     const image = {outil: "droite-sauts", depart: n, sauts: sauts.map(val => ({val})), gras: sauts.length > 1 ? gras : 0};
@@ -3278,7 +3298,8 @@
   // Le dessin de « J'écris » (lot « relier ») : la droite du calcul, qui se
   // remplit étape par étape ; un trou en deux sauts a aussi son saut direct
   // (6 + □ = 13 : + 4, + 3, puis + 7 dessous).
-  function plusDessins(calcul, etapes) {
+  function plusDessins(donne, etapes) {
+    const calcul = depuisLePlusGrand(donne);
     const {n, d} = calcul.donnees;
     const {sauts} = sautsDuCalcul(calcul);
     return droiteDessins({depart: n, sauts, direct: sauts.length > 1 ? d : undefined, trou: estTrou(calcul), etapes});
@@ -3286,7 +3307,8 @@
 
   const signe = d => (d < 0 ? "−" : "+");
 
-  function plusPhrase(calcul) {
+  function plusPhrase(donne) {
+    const calcul = depuisLePlusGrand(donne);
     const {n, d, m} = calcul.donnees;
     const {palier, sauts} = sautsDuCalcul(calcul);
     if (estTrou(calcul)) {
@@ -3300,7 +3322,8 @@
   // Le rekenrek d'un calcul (jusqu'à 100) : la rangée finie (ou vidée) d'un
   // coup, puis le reste. La consigne d'un trou ne donne jamais le nombre
   // cherché ; celle d'un passage ne donne pas le découpage.
-  function plusPerles(calcul) {
+  function plusPerles(donne) {
+    const calcul = depuisLePlusGrand(donne);
     const {n, d, m} = calcul.donnees;
     if (Math.max(n, m) > 100 || d === 0) return null;
     const {palier, sauts} = sautsDuCalcul(calcul);
@@ -4416,14 +4439,14 @@
   // (`sauts`, trois sauts par la dizaine) ne changent pas : les perles, la
   // difficulté et les tirages s'en servent.
   function sautsDessin(calcul) {
-    const {d, sauts} = calcul.donnees;
+    const {d, sauts} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     if (calcul.module === "A3" || !dz || dz === d) return sauts.slice();
     return [dz, d - dz];
   }
   function repereDe(calcul) {
     if (calcul.module === "A3") return null;
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     if (!dz || dz === d) return null;
     const x = n + dz;
@@ -4436,7 +4459,7 @@
   // en a plusieurs, l'arrivée en vert. (Lot C4a : A3, le tableau.)
   function cheminImage(calcul, gras = 0) {
     if (calcul.module === "A3") return a3Image(calcul);
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const sauts = sautsDessin(calcul);
     const image = {outil: "droite-sauts", depart: n, sauts: sauts.map(val => ({val})), acquis: [sauts.length], gras: sauts.length > 1 ? gras : 0};
     if (sauts.length > 1) image.direct = d;
@@ -4466,7 +4489,7 @@
 
   function cheminPhrase(calcul) {
     if (calcul.module === "A3") return a3Phrase(calcul);
-    let x = calcul.donnees.n;
+    let x = depuisLePlusGrand(calcul).donnees.n;
     const morceaux = sautsDessin(calcul).map(s => {
       x += s;
       return `${signe(s)} ${formaterNombre(Math.abs(s))}, ça fait ${formaterNombre(x)}`;
@@ -4478,7 +4501,7 @@
   // puis les unités (finir ou vider la rangée quand elles passent la
   // dizaine). La consigne d'un passage ne donne pas le découpage.
   function cheminPerles(calcul) {
-    const {n, d, m, sauts} = calcul.donnees;
+    const {n, d, m, sauts} = depuisLePlusGrand(calcul).donnees;
     if (Math.max(n, m) > 100) return null;
     // (Lot « faisable de tête » (23/12/2026) : 93 − 79 — les perles avancent de 79 à 93,
     // comme la droite ; avant, elles reculaient de 93.)
@@ -4542,7 +4565,7 @@
   function cheminDessins(calcul, etapes) {
     // (Lot C4a : A3, le tableau, en deux étapes.)
     if (calcul.module === "A3") return rangDessins(a3Aide(calcul));
-    const {n, d} = calcul.donnees;
+    const {n, d} = depuisLePlusGrand(calcul).donnees;
     const sauts = sautsDessin(calcul);
     const direct = sauts.length > 1 ? d : undefined;
     const avant = etapes - (direct === undefined ? 0 : 1);
@@ -4629,13 +4652,13 @@
     centaine: Object.freeze({
       nom: "la centaine pas changée",
       test: (calcul, reponse) => franchit(calcul.donnees.n, calcul.donnees.d, 100) && memeNombre(reponse, calcul.donnees.m - 100 * Math.sign(calcul.donnees.d)),
-      retour: (calcul, reponse) => `${formaterNombre(reponse)} : la centaine n’a pas changé. Pars de ${formaterNombre(calcul.donnees.n)} et fais les sauts\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
+      retour: (calcul, reponse) => `${formaterNombre(reponse)} : la centaine n’a pas changé. Pars de ${formaterNombre(depuisLePlusGrand(calcul).donnees.n)} et fais les sauts\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
       gras: 0
     }),
     unPres: Object.freeze({
       nom: "à 1 près",
       test: (calcul, reponse) => Math.abs(reponse - calcul.reponse) === 1,
-      retour: calcul => `C’est à 1 près. Pars de ${formaterNombre(calcul.donnees.n)} et fais les sauts sans compter le départ\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
+      retour: calcul => `C’est à 1 près. Pars de ${formaterNombre(depuisLePlusGrand(calcul).donnees.n)} et fais les sauts sans compter le départ\u00a0: ${sautsTexte(sautsDessin(calcul))}.`,
       gras: 0
     })
   });
@@ -5612,10 +5635,19 @@
       ligne: fois ? {label: "× 2", cells: []} : {label: `+ ${formaterNombre(n)}`, cells: [celT(c)]},
       etape: {texte: fois ? `2 × ${c} = ${CASE}` : `${c} + ${c} = ${CASE}`, reponse: 2 * c}});
   }
+  // (Lot « aides concrètes », 23/12/2026, accord de Gwenaël : la moitié de
+  // 90, 700, 5 000 — un seul chiffre, impair — se coupe comme la phrase le
+  // dit, 80 et 10 ; avant, la barre restait en un seul morceau.)
+  function m1Morceaux(calcul) {
+    const morceaux = morceauxDe(calcul.donnees.n);
+    if ((calcul.forme !== "moitie" && calcul.forme !== "division") || morceaux.length !== 1) return morceaux;
+    const rang = 10 ** (String(morceaux[0]).length - 1);
+    return rang > 1 && morceaux[0] / rang > 1 && (morceaux[0] / rang) % 2 ? [morceaux[0] - rang, rang] : morceaux;
+  }
   function m1Image(calcul) {
     if (m1Rond(calcul)) return tableauEtat(m1Tableau(calcul), "trouve");
     const {n} = calcul.donnees;
-    return {outil: "barres", sorte: estMoitie(calcul) ? "moitie" : "double", n, morceaux: morceauxDe(n)};
+    return {outil: "barres", sorte: estMoitie(calcul) ? "moitie" : "double", n, morceaux: m1Morceaux(calcul)};
   }
   function m1Aide(calcul) {
     if (m1Rond(calcul)) return tableauEtat(m1Tableau(calcul), "aide");
@@ -5624,7 +5656,7 @@
 
   function m1Phrase(calcul) {
     const {n, r} = calcul.donnees;
-    const morceaux = morceauxDe(n);
+    const morceaux = m1Morceaux(calcul);
     const f = formaterNombre;
     if (estMoitie(calcul)) {
       if (morceaux.length < 2) return `Regarde : ${f(n)} coupé en deux, ça fait ${f(r)} et ${f(r)}.`;
@@ -6399,7 +6431,7 @@
     }
     // × 1 (lot « couverture ») : une colonne de points — la bande de la
     // table écrirait la réponse (« 4 × 1 », « + 1 »).
-    if (calcul.forme === "produit" && (a === 1 || b === 1)) return {outil: "points", rangees: p, parRangee: 1};
+    if (calcul.forme === "produit" && (a === 1 || b === 1)) return {outil: "points", produit: true, rangees: a, parRangee: b};
     if (m4EnDizaines(calcul)) return m4Dizaines(p);
     return calcul.forme === "produit"
       ? {outil: "bande", table: b, cherche: a}
@@ -11135,7 +11167,7 @@
     const dessin = etape => Object.freeze(Object.assign({}, image, {masque: true, etape}, juste ? {} : {construit: true}));
     const dessins = juste ? [dessin(0), dessin(2)] : [dessin(0), dessin(1), dessin(2)];
     return Object.freeze({etapes: Object.freeze(etapes), dessins: Object.freeze([...dessins, Object.freeze(Object.assign({}, image))]),
-      premier: dessin(0), revele: Object.freeze(Object.assign({}, image))});
+      premier: Object.freeze(dessins), revele: Object.freeze(Object.assign({}, image))});
   }
   // J'apprends sans manipulation (comme M4, M12) : le dessin, puis J'écris.
   function apprendsRecette({fiche, represente, ecris, consigne, bilan, recette}) {
@@ -14598,14 +14630,17 @@
   // Le dessin à étapes des deux conversions : « 1/3 = □/24 » (8), « 1/6 =
   // □/24 » (4), puis le calcul. `premier[k]` : le dessin quand l'étape k a
   // été donnée (deux fautes) — sa valeur écrite sans vert.
-  function f9Etapes(calcul) {
+  function f9Etapes(calcul, onglet = false) {
     // (Relecture Codex du lot « plages de tête » : « Dénominateurs plus
     // grands » garde son aide, les multiples et les flèches, pour toutes ses
     // sommes — jamais le pas à pas de « Dénominateurs différents » pour une
     // partie d'entre elles seulement.)
-    if (!calcul || calcul.f102 || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || !f9Grand(calcul)) return null;
+    if (!calcul || calcul.f102 || (calcul.module !== "F9" && calcul.module !== "F10") || calcul.forme === "mixtes" || (!f9Grand(calcul) && !onglet)) return null;
+    // (Lot « aides concrètes », 23/12/2026, « on remplit au fur et à
+    // mesure » : une seule fraction à réécrire — 4/5 + 1/50 —, les deux mêmes
+    // questions ; et les flèches du second onglet se remplissent aussi.)
     const conv = f9Conversion(calcul);
-    if (conv.length < 2) return null;
+    if (!conv.length) return null;
     const etapes = [...conv.map(x => ({texte: `${x.n}/${x.d} = ${CASE}/${x.D}`, reponse: x.N})), {texte: calcul.texte, reponse: calcul.reponse}];
     const n = conv.length;
     const dessins = [];
@@ -17649,7 +17684,7 @@
       const direct = calcul.forme === "carre" || calcul.forme === "fr-carre";
       return {outil: "carre-quadrille", n: d.n, mode: direct ? (d.n >= 11 ? "decomposition" : "aire") : "cote"};
     }
-    if (estCube(calcul)) return {outil: "cube", n: d.n, cote: calcul.forme === "racine-cube"};
+    if (estCube(calcul)) return {outil: "cube", n: d.n, cote: calcul.forme === "racine-cube", deuxTemps: calcul.forme === "cube"};
     return prioImage(calcul);
   }
   const x1Aide = calcul => Object.assign(x1Image(calcul), {masque: true});
@@ -18160,8 +18195,43 @@
   // flèches « 600 dixièmes = 600 ÷ 10 » (D11-2), le carré de 100 (D12-1,
   // qui reste dans « On te montre »).
   const UNITE_DEC = Object.freeze({1: "0,1", 2: "0,01", 3: "0,001"});
+  // (Lot « aides concrètes », 23/12/2026, choix de Gwenaël : « on enlève les
+  // tableaux dès qu'il y a ça » — un décimal ÷ un chiffre, 630 ÷ 7, la
+  // moitié d'un décimal s'écrivent en ligne, comme 0,4 × 3 :
+  // « 7,2 ÷ 9 = 72 dixièmes ÷ 9 », « = □ dixièmes », puis « = □ ».)
+  function divEnLigne(calcul) {
+    const d = calcul.donnees;
+    const poser = (ecrit, N, nom, k, R) => ({
+      consigne: [`${ecrit}, c’est ${f(N)} ${nom}.`],
+      depart: `${ecrit} ÷ ${k}`, suite: [Object.freeze({t: `${f(N)} ${nom}`, c: "bleu"}), Object.freeze({t: ` ÷ ${k}`})],
+      etape1: {texte: `${f(N)} ÷ ${k} = ${CASE}`, reponse: R, apres: [Object.freeze({t: ` ${nom}`, c: "bleu"})], nom}
+    });
+    // (2e série : « double de 14,9 », « 2 × 14,9 » en ligne aussi, comme 0,4 × 3.)
+    if (calcul.module === "D8" && (calcul.forme === "double" || calcul.forme === "double-fois") && d.dec) {
+      const rang = Number.isInteger(exact(d.n * 10)) ? 1 : 2;
+      const N = exact(d.n * 10 ** rang);
+      const nom = NOMS_DEC[rang];
+      return {
+        consigne: [`${f(d.n)}, c’est ${f(N)} ${nom}.`], depart: `2 × ${f(d.n)}`,
+        suite: [Object.freeze({t: "2 × "}), Object.freeze({t: `${f(N)} ${nom}`, c: "bleu"})],
+        etape1: {texte: `2 × ${f(N)} = ${CASE}`, reponse: 2 * N, apres: [Object.freeze({t: ` ${nom}`, c: "bleu"})], nom}
+      };
+    }
+    const origine = calcul.origine ? calcul.origine.module : calcul.module;
+    if (calcul.module === "D14" && (calcul.forme === "division" || calcul.forme === "trou" || calcul.forme === "dm-div") && origine === "D14" && Number.isFinite(d.N) && Number.isFinite(d.k)) return poser(f(d.a), d.N, NOMS_DEC[d.rang], d.k, d.R);
+    if (calcul.module === "M12" && m12Rang(calcul)) return poser(f(d.n), d.t, d.unite === 10 ? "dizaines" : "centaines", d.d, d.t / d.d);
+    if (calcul.module === "D8" && d8Moitie(calcul) && d8Compte(calcul)) {
+      const {N, nom} = d8Rang(calcul);
+      return poser(d8Ecrit(calcul), N, nom, 2, N / 2);
+    }
+    return null;
+  }
   function decEnLigne(calcul) {
     if (!calcul || !calcul.donnees) return null;
+    const division = divEnLigne(calcul);
+    if (division) return division;
+    // (D14-2, « 0,4 × 7 » : l'aide en ligne de D11-1, comme là-bas.)
+    if (calcul.module === "D14" && calcul.forme === "dm-fois" && calcul.origine && calcul.origine.module === "D11") return decEnLigne(Object.assign({}, calcul, {module: "D11", niveau: 1, origine: null, forme: /^\s*\d+\s*×/.test(calcul.texte) ? "produit-gauche" : "produit"}));
     const d = calcul.donnees;
     const T = (t, c = "") => Object.freeze(c ? {t, c} : {t});
     if (calcul.module === "D11" && (calcul.forme === "produit" || calcul.forme === "produit-gauche") && Number.isFinite(d.N) && Number.isFinite(d.k)) {
@@ -22148,10 +22218,51 @@
   // (la 5e) ni un cube dans le calcul (« 4³ = □ » est en 5e) ; seulement les
   // puissances de la liste de tête (pxDeTete) ; « 3^□ = 27 » : l'exposant
   // n'est jamais la base.
+  // « 3⁵ = 3 × 3 × 3 × 3 × 3 », une accolade « 9 » sous chaque paire, puis
+  // « 9 × 9 × 3 », « 81 × 3 », et le résultat à trouver.
+  function puissanceGroupee(a, n) {
+    const chaine = l => l.flatMap((v, i) => (i ? [pxM("×"), pxM(f(v))] : [pxM(f(v))]));
+    const lignes = [[pxM(a, {exp: String(n)}), pxM("="), ...chaine(Array(n).fill(a))]];
+    const accolades = [];
+    for (let k = 0; k + 1 < n; k += 2) accolades.push({ligne: 0, de: 2 + 2 * k, a: 4 + 2 * k, texte: f(a * a), petit: true});
+    let reste = Array(n).fill(a);
+    // (Les « 9 » sont écrits sous les accolades ; ensuite, chaque produit se
+    // trouve à son tour, une case par valeur.)
+    reste = reste.reduce((l, v, i) => (i % 2 ? [...l.slice(0, -1), l[l.length - 1] * v] : [...l, v]), []);
+    lignes.push(chaine(reste));
+    const pas = [];
+    while (reste.length > 2) {
+      const debut = pas.length;
+      const suite = [];
+      for (let i = 0; i < reste.length; i += 2) {
+        if (i + 1 === reste.length) { suite.push({v: reste[i]}); continue; }
+        const v = reste[i] * reste[i + 1];
+        const deja = pas.slice(debut).findIndex(z => z.reponse === v);
+        if (deja < 0) pas.push({texte: `${f(reste[i])} × ${f(reste[i + 1])} = ${CASE}`, reponse: v});
+        suite.push({v, cache: deja < 0 ? pas.length - 1 : debut + deja});
+      }
+      lignes.push(suite.flatMap((z, i) => [...(i ? [pxM("×")] : []), z.cache === undefined ? pxM(f(z.v)) : pxM(f(z.v), {cache: z.cache})]));
+      reste = suite.map(z => z.v);
+    }
+    pas.push({texte: `${reste.map(f).join(" × ")} = ${CASE}`, reponse: a ** n});
+    lignes.push([pxM(f(a ** n), {cache: pas.length - 1})]);
+    return {outil: "fractions-chaine", serre: true, lignes, accolades, groupee: pas};
+  }
+  const groupeeEtapes = (calcul, image) => {
+    if (!image || !image.groupee) return null;
+    const n = image.groupee.length;
+    const etapes = image.groupee.map((e, k) => Object.freeze(k === n - 1 ? {texte: n > 1 ? e.texte : calcul.texte, reponse: calcul.reponse} : e));
+    return dessinsEnEtapes(etapes, Array.from({length: n + 1}, (_, k) => Object.freeze(Object.assign({}, image, {masque: true, unSeul: true, trouves: k, fini: k >= n}))), Object.freeze(Object.assign({}, image, {masque: false})));
+  };
   function px1Calcul(forme, a, n) {
     const v = a ** n;
     if (forme === "p-calcul") {
       const texte = `${pxPuiss(a, n)} = ${CASE}`;
+      // (Lot « aides concrètes », 23/12/2026, « c'est mieux ce que tu
+      // proposes » : les facteurs se regroupent deux par deux, 3⁵ = 9 × 9 × 3.)
+      if (a !== 10) return pxCalcul("X2", 1, forme, texte, v, {a, n, v, image: puissanceGroupee(a, n),
+        phrase: fr(`Regarde : ${pxPuiss(a, n)}, c’est ${n} facteurs ${a} : ${pxProduit(a, n)} = ${f(v)}.`)},
+      {a, n, foisExp: pxPas(a * n, v), autre: n !== a && n ** a <= 100000 ? pxPas(n ** a, v) : -1, longue: pxLongue(a, n) ? 1 : 0});
       const lignes = [[pxM(a, {exp: String(n)}), pxM("="), ...pxChaineProduit(a, n)], [pxM(f(v), {cache: 0})]];
       const phrase = fr(`Regarde : ${pxPuiss(a, n)}, c’est ${n} facteurs ${a} : ${pxProduit(a, n)} = ${f(v)}.`);
       return pxCalcul("X2", 1, forme, texte, v, {a, n, v, image: {outil: "fractions-chaine", serre: true, lignes, accolades: [{ligne: 0, de: 2, a: lignes[0].length - 1, texte: `${n} facteurs`, petit: true}]}, phrase},
@@ -28780,11 +28891,13 @@
       const ecrit = t3bPoly([[a * a, `${X}²`], [2 * a * b, X], [b * b, ""]]);
       const texte = `${ecrit} = (${CASE}${X} ${CASE})²`;
       const blocs = [
-        bL([mT(`${t3bTerme(a * a, `${X}²`)} = (`), mC(f(a), 0), mT(`${X})² et ${f(b * b)} = `), mC(f(Math.abs(b)), 1), mT("²")], "bleu"),
-        bL([mT(`Je vérifie le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}`)], "vert"),
+        bL([mT(`${t3bTerme(a * a, `${X}²`)} = (`), mC(f(a), 0), mT(`${X})²`)], "bleu"),
+        bL([mT(`${f(b * b)} = `), mC(f(Math.abs(b)), 1), mT("²")], "bleu"),
+        // (Ces deux nombres-là ne s'écrivent qu'une fois trouvés.)
+        Object.freeze(Object.assign({}, bL([mT(`Je vérifie le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}`)], "vert"), {apparait: 1})),
         bL([`Le milieu est ${b < 0 ? "négatif" : "positif"} : le nombre de la parenthèse aussi.`], "controle")];
       const phrase = fr(`Regarde : ${t3bTerme(a * a, `${X}²`)} = (${t3bTerme(a, X)})² et ${f(b * b)} = ${Math.abs(b)}². Le milieu : 2 × ${t3bTerme(a, X)} × ${Math.abs(b)} = ${t3bTerme(2 * a * Math.abs(b), X)}, ${b < 0 ? "négatif" : "positif"}. Donc ${s2Plein(texte, [a, b])}.`);
-      return s2Calcul("L3", 1, forme, texte, [a, b], {a, b, image: t3bPile(blocs), phrase, etapes: [[`${t3bTerme(a * a, `${X}²`)} = (?${X})²`, a], [`${f(b * b)} = ?²`, Math.abs(b)], [`${t3bTerme(2 * a * b, X)} = 2 × ${t3bTerme(a, X)} × ?`, b]], casesCache: Object.freeze([0, 1]),
+      return s2Calcul("L3", 1, forme, texte, [a, b], {a, b, image: Object.freeze(Object.assign({}, t3bPile(blocs), {ligneEnCours: true})), phrase, etapes: [[`${t3bTerme(a * a, `${X}²`)} = (?${X})²`, a], [`${f(b * b)} = ?²`, Math.abs(b)], [`${t3bTerme(2 * a * b, X)} = 2 × ${t3bTerme(a, X)} × ?`, b]], casesCache: Object.freeze([0, 1]),
         consigne: `${t3bTerme(a * a, `${X}²`)} = (?${X})²`},
       {modele, oppose: -b, signeFaux: [a, -b], rare: 0},
       {noms: [`le nombre devant ${X}`, "le nombre seul"], ordre: "fixe", modele: `(${CASE}${X} ${CASE})²`, aussi: [[-a, -b]]});
@@ -28846,9 +28959,9 @@
     const reponse = exact(num / D);
     const blocs = [
       bL([`${X} coupé en ${D} parts égales :`], "vert"),
-      Object.freeze({barres: Object.freeze({largeurCase: D > 10 ? 22 : 40, rangees: Object.freeze([
+      Object.freeze({barres: Object.freeze({largeurCase: p1 > 24 ? 528 / p1 : D > 10 ? 22 : 40, rangees: Object.freeze([
         Object.freeze({titre: X, n: D}),
-        Object.freeze({titre: d1 === 1 ? t3bTerme(n1, X) : `${f(n1)} sur ${d1}`, n: Math.min(p1, 24), orange: Object.freeze(Array.from({length: Math.min(p1, 24)}, (_, i) => i))}),
+        Object.freeze({titre: d1 === 1 ? t3bTerme(n1, X) : `${f(n1)} sur ${d1}`, n: p1, orange: Object.freeze(Array.from({length: p1}, (_, i) => i))}),
         Object.freeze({titre: `${f(n2)} sur ${d2}`, n: p2, orange: Object.freeze(Array.from({length: p2}, (_, i) => i))})
       ])})}),
       bL([mT(`${s2Parts(p1)} ${signe > 0 ? "+" : "−"} ${s2Parts(p2)} = `), mC(f(num), 0), mT(` parts sur ${D}`)], "bleu"),
@@ -31438,6 +31551,27 @@
   // retrouver u₀. La raison négative est un modèle normal. De tête : n ⩽ 20,
   // |r| ⩽ 9. L'aide : « de u₃ à u₁₀ : 7 sauts de 4 », puis 7 × 4, puis
   // l'ajout.
+  // La chaîne d'une suite (lot « aides concrètes », 23/12/2026, choix de
+  // Gwenaël : « c'est toi qui as raison, on change le mien ») : une case par
+  // terme, son nom au-dessus, la flèche et ce qu'elle fait entre deux cases.
+  //   cases : [{nom, m: [morceau]}] ; ops : ce que fait chaque flèche, ou un
+  //   seul grand saut (`grand`).
+  function suiteChaine(cases, ops, {grand = false} = {}) {
+    const large = texte => String(texte).length * 9 + 8;
+    const wc = Math.max(56, ...cases.map(c => c.m.reduce((a, m) => a + String(m.vu !== undefined ? m.vu : m.t).length * 12, 0) + 18));
+    const wf = Math.max(grand ? 110 : 34, ...ops.map(large));
+    const formes = [];
+    cases.forEach((c, i) => {
+      const x = 4 + i * (wc + wf);
+      formes.push({r: [x, 34, wc, 42], fond: c.fond || "blanc"}, {t: [x + wc / 2, 62], m: c.m}, {t: [x + wc / 2, 24], taille: 17, m: [mT(c.nom)]});
+      if (i < ops.length) formes.push({fl: [x + wc + 4, x + wc + wf - 4, 58]}, {t: [x + wc + wf / 2, 48], taille: 17, m: [mT(ops[i])]});
+    });
+    return Object.freeze({schema: Object.freeze({w: 8 + cases.length * wc + ops.length * wf, h: 84, formes: Object.freeze(formes.map(z => Object.freeze(z))),
+      lu: `${cases.map(c => c.nom).join(", puis ")} : ${[...new Set(ops)].join(", ")} à chaque flèche`})});
+  }
+  const suiteCase = (nom, v, k = null) => Object.freeze({nom, fond: k === null ? "blanc" : "orange", m: Object.freeze([k === null ? mT(f(v)) : scK(f(v), k)])});
+  const suitePile = (...blocs) => Object.freeze(Object.assign({}, t3bPile(blocs), {nom: "Flèches"}));
+  const signePlus = v => `${v < 0 ? "−" : "+"} ${f(Math.abs(v))}`;
   function prArCalcul(forme, {u, i, r, j, modele = forme}) {
     // u : le terme connu, d'indice i ; r : la raison ; j : l'indice cherché
     // (ou le second terme connu, pour la raison).
@@ -31445,32 +31579,29 @@
     if (forme === "ar-raison") {
       const v = u + sauts * r;
       const texte = `${prU(i)} = ${f(u)} ; ${prU(j)} = ${f(v)} ; r = ${CASE}`;
-      const blocs = [bL([`De ${prU(i)} à ${prU(j)} : ${sauts} sauts.`], "vert"),
-        bL([mT(`${f(v)} − ${t3bP(u)} = ${f(v - u)}, puis ${t3bP(v - u)} ÷ ${sauts} = `), scK(f(r), 0)], "bleu"),
-        bL([`Les ${sauts} sauts se partagent l’écart.`], "controle")];
+      const image = suitePile(suiteChaine([suiteCase(prU(i), u), suiteCase(prU(j), v)], [`${sauts} fois + r`], {grand: true}),
+        bL([mT(`${f(v)} − ${t3bP(u)} = `), scK(f(v - u), 0)], "bleu"), bL([scK(f(v - u), 0), mT(` ÷ ${sauts} = `), scK(f(r), 1)], "bleu"));
       const phrase = fr(`Regarde : de ${prU(i)} à ${prU(j)}, ${sauts} sauts. ${f(v)} − ${t3bP(u)} = ${f(v - u)} et ${t3bP(v - u)} ÷ ${sauts} = ${f(r)}.`);
-      return prS(1, forme, texte, r, {u, i, r, j, v, image: t3bPile(blocs), phrase, etapes: [[`${f(v)} − ${t3bP(u)} = ?`, v - u], [`${t3bP(v - u)} ÷ ${sauts} = ?`, r]], consigne: `${f(v)} − ${t3bP(u)}`},
+      return prS(1, forme, texte, r, {u, i, r, j, v, image, phrase, etapes: [[`${f(v)} − ${t3bP(u)} = ?`, v - u], [`${t3bP(v - u)} ÷ ${sauts} = ?`, r]], consigne: `${f(v)} − ${t3bP(u)}`},
         {modele, ecart: v - u !== r ? v - u : -999, rare: 0});
     }
     if (forme === "ar-zero") {
       // u : le terme d'indice i ; on cherche u₀.
       const u0 = u - i * r;
       const texte = `${prU(i)} = ${f(u)} ; r = ${f(r)} ; ${prU(0)} = ${CASE}`;
-      const blocs = [bL([`De ${prU(0)} à ${prU(i)} : ${i} sauts de ${t3bP(r)}. Je recule.`], "vert"),
-        bL([mT(`${i} × ${t3bP(r)} = ${f(i * r)}, puis ${f(u)} − ${t3bP(i * r)} = `), scK(f(u0), 0)], "bleu"),
-        bL(["Pour reculer, j’enlève les sauts."], "controle")];
+      const image = suitePile(suiteChaine([suiteCase(prU(0), u0, 1), suiteCase(prU(i), u)], [`${i} fois ${signePlus(r)}`], {grand: true}),
+        bL([mT(`${i} × ${t3bP(r)} = `), scK(f(i * r), 0)], "bleu"), bL(["Pour reculer, j’enlève les sauts."], "vert"));
       const phrase = fr(`Regarde : de ${prU(0)} à ${prU(i)}, ${i} sauts de ${t3bP(r)}, ${f(i * r)}. ${f(u)} − ${t3bP(i * r)} = ${f(u0)}.`);
-      return prS(1, forme, texte, u0, {u, i, r, image: t3bPile(blocs), phrase, etapes: [[`${i} × ${t3bP(r)} = ?`, i * r], [`${f(u)} − ${t3bP(i * r)} = ?`, u0]], consigne: `${i} × ${t3bP(r)}`},
+      return prS(1, forme, texte, u0, {u, i, r, image, phrase, etapes: [[`${i} × ${t3bP(r)} = ?`, i * r], [`${f(u)} − ${t3bP(i * r)} = ?`, u0]], consigne: `${i} × ${t3bP(r)}`},
         {modele, avance: u + i * r, rare: 1});
     }
     // ar-terme, ar-autre : le terme d'indice j.
     const v = u + sauts * r;
     const texte = `${prU(i)} = ${f(u)} ; r = ${f(r)} ; ${prU(j)} = ${CASE}`;
-    const blocs = [bL([`De ${prU(i)} à ${prU(j)} : ${sauts} sauts de ${t3bP(r)}.`], "vert"),
-      bL([mT(`${sauts} × ${t3bP(r)} = ${f(sauts * r)}, puis ${f(u)} + ${t3bP(sauts * r)} = `), scK(f(v), 0)], "bleu"),
-      bL([i === 0 ? `${j} sauts : l’indice dit combien.` : `${j} − ${i} = ${sauts} sauts, pas ${j}.`], "controle")];
+    const image = suitePile(suiteChaine([suiteCase(prU(i), u), suiteCase(prU(j), v, 1)], [`${sauts} fois ${signePlus(r)}`], {grand: true}),
+      bL([mT(`${sauts} × ${t3bP(r)} = `), scK(f(sauts * r), 0)], "bleu"), bL([i === 0 ? `De 0 à ${j} : ${j} sauts.` : `De ${i} à ${j} : ${sauts} sauts.`], "vert"));
     const phrase = fr(`Regarde : de ${prU(i)} à ${prU(j)}, ${sauts} sauts de ${t3bP(r)}. ${sauts} × ${t3bP(r)} = ${f(sauts * r)} et ${f(u)} + ${t3bP(sauts * r)} = ${f(v)}.`);
-    return prS(1, forme, texte, v, {u, i, r, j, image: t3bPile(blocs), phrase, etapes: [[`${sauts} × ${t3bP(r)} = ?`, sauts * r], [`${f(u)} + ${t3bP(sauts * r)} = ?`, v]], consigne: `${sauts} × ${t3bP(r)}`},
+    return prS(1, forme, texte, v, {u, i, r, j, image, phrase, etapes: [[`${sauts} × ${t3bP(r)} = ?`, sauts * r], [`${f(u)} + ${t3bP(sauts * r)} = ?`, v]], consigne: `${sauts} × ${t3bP(r)}`},
       {modele, unDeTrop: i > 0 ? u + j * r : -999, rare: 0});
   }
   function prArVivier() {
@@ -31505,11 +31636,12 @@
     if (forme === "ge-raison") {
       const v = u * q ** n;
       const texte = `${prU(i)} = ${f(u)} ; ${prU(j)} = ${f(v)} ; q = ${CASE}`;
-      const blocs = [bL([n === 1 ? `De ${prU(i)} à ${prU(j)} : une fois × q.` : `De ${prU(i)} à ${prU(j)} : ${n} fois × q, × q${s2Exp(n)}.`], "vert"),
+      // (La raison : les cases des bouts, « × q » sur chaque flèche.)
+      const blocs = [suiteChaine(Array.from({length: n + 1}, (_, k) => (k === 0 ? suiteCase(prU(i), u) : k === n ? suiteCase(prU(j), v) : Object.freeze({nom: prU(i + k), m: Object.freeze([mT(" ")])}))), Array(n).fill("× q")),
         bL(n === 1 ? [mT(`${f(v)} ÷ ${t3bP(u)} = `), scK(f(q), 0)] : [mT(`${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = q${s2Exp(n)}, q = `), scK(f(q), 0)], "bleu"),
         bL(["Géométrique : on divise, on ne soustrait pas."], "controle")];
       const phrase = fr(n === 1 ? `Regarde : d’un terme au suivant, × q ; ${f(v)} ÷ ${t3bP(u)} = ${f(q)}.` : `Regarde : ${f(v)} ÷ ${t3bP(u)} = ${f(v / u)} = ${f(q)}${s2Exp(n)}.`);
-      return prS(2, forme, texte, q, {u, i, q, j, v, image: t3bPile(blocs), phrase, etapes: n === 1 ? [[`${f(v)} ÷ ${t3bP(u)} = ?`, q]] : [[`${f(v)} ÷ ${t3bP(u)} = ?`, v / u], [`${Array(n).fill("?").join(" × ")} = ${f(v / u)}`, q]], consigne: `${f(v)} ÷ ${t3bP(u)}`},
+      return prS(2, forme, texte, q, {u, i, q, j, v, image: suitePile(...blocs), phrase, etapes: n === 1 ? [[`${f(v)} ÷ ${t3bP(u)} = ?`, q]] : [[`${f(v)} ÷ ${t3bP(u)} = ?`, v / u], [`${Array(n).fill("?").join(" × ")} = ${f(v / u)}`, q]], consigne: `${f(v)} ÷ ${t3bP(u)}`},
         {modele, ecart: v - u !== q ? v - u : -999, rare: 0});
     }
     // ge-terme, ge-frac : le terme d'indice j ; q peut être 1/2.
@@ -31522,8 +31654,15 @@
       bL(demi ? [mT(`÷ 2 ${n} fois : ÷ ${f(qn)}, ${f(u)} ÷ ${f(qn)} = `), scK(f(v), 0)] : [mT(`${t3bP(q)}${s2Exp(n)} = ${f(qn)}, puis ${f(u)} × ${t3bP(qn)} = `), scK(f(v), 0)], "bleu"),
       bL([q < 0 ? "Un nombre impair de fois × (−) : négatif." : `${n} fois, pas ${n + 1} : l’indice compte les flèches.`], "controle")];
     const phrase = fr(demi ? `Regarde : ${n} fois ÷ 2, c’est ÷ ${f(qn)}. ${f(u)} ÷ ${f(qn)} = ${f(v)}.` : `Regarde : ${n} fois × ${t3bP(q)}, c’est × ${t3bP(qn)}. ${f(u)} × ${t3bP(qn)} = ${f(v)}.`);
-    const etapes = demi ? [[`2${s2Exp(n)} = ?`, qn], [`${f(u)} ÷ ${f(qn)} = ?`, v]] : [[`${t3bP(q)}${s2Exp(n)} = ?`, qn], [`${f(u)} × ${t3bP(qn)} = ?`, v]];
-    return prS(2, forme, texte, v, {u, i, q, j, qn, image: t3bPile(blocs), phrase, etapes, consigne: demi ? `2${s2Exp(n)}` : `${t3bP(q)}${s2Exp(n)}`},
+    // (Jusqu'à quatre flèches : terme après terme, chacun se trouve à son
+    // tour. Au-delà — 2⁵, 2⁶ — les cases ne tiennent plus : le calcul écrit.)
+    const termes = [u];
+    for (let k = 0; k < n; k += 1) termes.push(demi ? termes[k] / 2 : termes[k] * q);
+    const enChaine = n <= 4;
+    const image = enChaine ? suitePile(suiteChaine(termes.map((t, k) => suiteCase(prU(i + k), t, k ? k - 1 : null)), Array(n).fill(demi ? "÷ 2" : `× ${t3bP(q)}`))) : t3bPile(blocs);
+    const etapes = enChaine ? termes.slice(1).map((t, k) => [demi ? `${f(termes[k])} ÷ 2 = ?` : `${t3bP(termes[k])} × ${t3bP(q)} = ?`, t])
+      : demi ? [[`2${s2Exp(n)} = ?`, qn], [`${f(u)} ÷ ${f(qn)} = ?`, v]] : [[`${t3bP(q)}${s2Exp(n)} = ?`, qn], [`${f(u)} × ${t3bP(qn)} = ?`, v]];
+    return prS(2, forme, texte, v, {u, i, q, j, qn, image, phrase, etapes, consigne: enChaine ? etapes[0][0].replace(" = ?", "") : demi ? `2${s2Exp(n)}` : `${t3bP(q)}${s2Exp(n)}`},
       {modele, arith: demi ? -999 : u + n * q, rare: 0});
   }
   function prGeVivier() {
@@ -31575,14 +31714,12 @@
     const texte = `${prU(d0)} = ${f(u0)} ; ${regle} ; ${prU(d0 + n)} = ${CASE}`;
     const calculDe = m => (forme === "rc-indice" ? `${t3bP(termes[m])} ${k > 0 ? "+" : "−"} ${Math.abs(k) === 1 ? "" : `${Math.abs(k)} × `}${d0 + m}`
       : forme === "rc-moitie" ? `${t3bP(termes[m])} ÷ 2 ${prPlus(b)}` : `${f(a)} × ${t3bP(termes[m])} ${prPlus(b)}`);
-    const blocs = [bL([forme === "rc-indice" ? "Un terme fabrique le suivant ; n est l’indice du terme d’avant."
-      : forme === "rc-moitie" ? "Un terme fabrique le suivant ; × 0,5, c’est la moitié." : "Un terme fabrique le suivant."], "vert"),
-      ...termes.slice(1, -1).map((t, m) => bL([`${prU(d0 + m + 1)} = ${calculDe(m)} = ${f(t)}`], "gris")),
-      bL([mT(`${prU(d0 + n)} = ${calculDe(n - 1)} = `), scK(f(termes[n]), 0)], "bleu"),
-      bL([`${termes.slice(1).map((t, m) => prU(d0 + m + 1)).join(", puis ")} : un terme à la fois.`], "controle")];
+    const opDe = m => (forme === "rc-indice" ? signePlus(k * (d0 + m)) : forme === "rc-moitie" ? `÷ 2 ${prPlus(b)}` : `× ${t3bP(a)} ${prPlus(b)}`);
+    const image = suitePile(suiteChaine(termes.map((t, m) => suiteCase(prU(d0 + m), t, m ? m - 1 : null)), Array.from({length: n}, (_, m) => opDe(m))),
+      ...(forme === "rc-indice" || forme === "rc-moitie" ? [bL([forme === "rc-indice" ? "n est l’indice du terme d’avant." : "× 0,5, c’est la moitié."], "vert")] : []));
     const phrase = fr(`Regarde : ${termes.slice(1).map((t, m) => `${prU(d0 + m + 1)} = ${calculDe(m)} = ${f(t)}`).join(", ")}.`);
-    const etapes = termes.slice(1).map((t, m) => [`${prU(d0 + m + 1)} = ${calculDe(m)} = ?`, t]);
-    return prS(3, forme, texte, termes[n], {u0, a, b, k, n, d0, termes: Object.freeze(termes.slice()), image: t3bPile(blocs), phrase, etapes, consigne: `${prU(d0 + 1)} = ${calculDe(0)}`},
+    const etapes = termes.slice(1).map((t, m) => [`${calculDe(m)} = ?`, t]);
+    return prS(3, forme, texte, termes[n], {u0, a, b, k, n, d0, termes: Object.freeze(termes.slice()), image, phrase, etapes, consigne: `${prU(d0 + 1)} = ${calculDe(0)}`},
       {modele, unPasDeMoins: termes[n - 1] !== termes[n] ? termes[n - 1] : -999, rare: 0});
   }
   function prRcVivier() {
@@ -33141,7 +33278,8 @@
     const N = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
     N.forEach(a => N.forEach(b => N.forEach(c => [-5, -3, -2, 1, 2, 4, 6].forEach(d => {
       if ((a + 2 * b + 3 * c + d + 60) % 7 === 0) pousse(wPsCalcul("ps-produit", {a, b, c, d, modele: (a < 0) + (b < 0) + (c < 0) + (d < 0) >= 2 ? "plusieurs négatifs" : "un négatif au plus"}));
-      if (Math.abs(c) >= 2 && (a + b + c + d + 60) % 3 === 0) pousse(wPsCalcul("ps-ortho", {a, c, d, modele: d < 0 ? "en bas, un négatif" : "en bas, un positif"}));
+      // (« k × 1 » : rien à diviser, l'étape dirait déjà k.)
+      if (Math.abs(c) >= 2 && Math.abs(d) >= 2 && (a + b + c + d + 60) % 3 === 0) pousse(wPsCalcul("ps-ortho", {a, c, d, modele: d < 0 ? "en bas, un négatif" : "en bas, un positif"}));
     }))));
     entre(-9, 9).forEach(a => entre(-9, 9).forEach(b => { if (a && b) pousse(wPsCalcul("ps-norme", {a, b, modele: a < 0 || b < 0 ? "un négatif" : "deux positifs"})); }));
     return mcVivier(v, 150, 711, [`${U_}(2;−3)·${V_}(4;1)=□`, `${U_}(3;−4):‖${U_}‖²=□`, `${U_}(3;k)·${V_}(2;−6)=0:k=□`, `${U_}(−1;5)·${V_}(3;2)=□`]);
@@ -34959,7 +35097,7 @@
     // (Un niveau sans outil à manipuler commence au dessin : 2 calculs
     // aidés, pas 4 — comme la page.)
     const aides = Number.isInteger(aidesVoulus) ? Math.max(0, Math.min(ORDRE_SERIE.aides, aidesVoulus))
-      : calculs.some(calcul => manipulationDe(calcul)) ? ORDRE_SERIE.aides : ORDRE_SERIE.aides - ORDRE_SERIE.outil;
+      : calculs.some(calcul => outilPourRanger(calcul)) ? ORDRE_SERIE.aides : ORDRE_SERIE.aides - ORDRE_SERIE.outil;
     const avecOutil = Math.max(0, aides - (ORDRE_SERIE.aides - ORDRE_SERIE.outil));
     // L'écriture de la leçon garde au moins 2 places en tête (à la reprise
     // sans aide, le rappel au dessin, puis un calcul pareil, sans dessin) :
@@ -34988,7 +35126,7 @@
       // n'en a pas), et pour les 2 premiers son outil à manipuler (les billes
       // ne vont pas au-delà de 100).
       if (place < aides && candidats.some(calcul => aideDe(calcul))) candidats = candidats.filter(calcul => aideDe(calcul));
-      if (place < avecOutil && candidats.some(calcul => manipulationDe(calcul))) candidats = candidats.filter(calcul => manipulationDe(calcul));
+      if (place < avecOutil && candidats.some(calcul => outilPourRanger(calcul))) candidats = candidats.filter(calcul => outilPourRanger(calcul));
       // Les sortes pas encore vues sans aide, et le calcul le plus dur de
       // chacune : on ne monte jamais au-dessus du plus bas de ces « plus
       // durs », sinon cette sorte ne pourrait plus venir sans redescendre.
@@ -37535,6 +37673,11 @@
       const ecris = ecrisDuCalcul(cle, calcul);
       return ecris ? dessinsEnEtapes(ecris.etapes, ecris.dessins.map(fTaches), fTaches(e1xSplat(calcul, 2, {donne: true}))) : null;
     }
+    if (facon.outil === "jetons-relatifs" && facon.regroupe) return acJetonsEtapes(calcul, facon);
+    if ((facon.outil === "fois-fractions" || facon.outil === "fois-fraction") && (calcul.module === "F9" || calcul.module === "F10")) return f9Etapes(calcul, true);
+    if (facon.groupee) return groupeeEtapes(calcul, facon);
+    if (facon.sorte === "concret" && ["C2-2", "L1-1", "P6-1", "L1-2"].includes(cle)) return acEtapes(calcul, facon);
+    if (facon.questions) return acQuestions(calcul, facon);
     if (facon.outil === "bande" && cle === "M4-8") {
       const k = calcul.donnees.p / 10;
       const {lignes, dessins} = m4Remplir(10, k, m4Depart(k), M4_REPERES);
@@ -37588,7 +37731,643 @@
   // (Sans les lignes de calcul : la question les dit déjà, au-dessus, et le
   // dessin est plus grand au téléphone.)
   const fTaches = image => Object.freeze(Object.assign({}, image, {nom: "Taches", lignes: Object.freeze([])}));
+  // ------------------------- lot « aides concrètes » (23/12/2026)
+  // Les aides demandées par Gwenaël après l'audit étoile par étoile : EN PLUS
+  // de celles d'avant, jamais à leur place, le concret d'abord. `sorte:
+  // "concret"` : ce dessin n'est pas celui de l'ancien « J'écris ».
+  const acPile = (nom, ...blocs) => ({outil: "t3-pile", sorte: "concret", nom, blocs: Object.freeze(blocs.map(b => Object.freeze(b))), masque: true, trouves: 0});
+  const acCase = (vu, cache = 0) => Object.freeze({t: "?", vu: String(vu), cache, ensuite: true});
+  const acLigne = (ton, ...morceaux) => ({ligne: Object.freeze(morceaux.map(m => (typeof m === "string" ? Object.freeze({t: m}) : m))), ton});
+  const acSchema = (w, h, lu, formes) => ({schema: Object.freeze({w, h, lu, formes: Object.freeze(formes.map(z => Object.freeze(z)))})});
+  const acPart = (x, y, w, fond, m) => [{r: [x, y, w, 42], fond}, {t: [x + w / 2, y + 28], m: Object.freeze(Array.isArray(m) ? m : [Object.freeze({t: String(m)})])}];
+  // Un dessin qui se remplit avec les questions du calcul (celles de son
+  // aide d'aujourd'hui) : le « ? » k se trouve à la question k.
+  const acEtapes = (calcul, facon) => {
+    const base = dessinAEtapesDe(calcul);
+    if (!base || !base.etapes || base.etapes.some(e => e.geste)) return null;
+    const n = base.etapes.length;
+    const dessin = k => Object.freeze(Object.assign({}, facon, {unSeul: true, trouves: k, fini: k >= n}));
+    // (La dernière question redit le calcul : sans cela, il ne se verrait plus.)
+    const etapes = base.etapes.map((e, k) => Object.assign({}, e, k === n - 1 && !e.fil ? {texte: calcul.texte, reponse: calcul.reponse, caches: Object.freeze([])} : {}));
+    return dessinsEnEtapes(etapes, Array.from({length: n + 1}, (_, k) => dessin(k)), Object.freeze(Object.assign({}, facon, {masque: false})));
+  };
+  // Le même, avec ses propres questions (`finie` : la dernière donne déjà la
+  // réponse ; sinon, le calcul lui-même vient à la fin).
+  const acQuestions = (calcul, facon) => {
+    const etapes = facon.finie ? facon.questions.map((e, k) => (k === facon.questions.length - 1 ? {texte: calcul.texte, reponse: calcul.reponse} : e)) : [...facon.questions, {texte: calcul.texte, reponse: calcul.reponse}];
+    const n = etapes.length;
+    return dessinsEnEtapes(etapes, Array.from({length: n + 1}, (_, k) => Object.freeze(Object.assign({}, facon, {unSeul: true, trouves: k, fini: k >= n}))), Object.freeze(Object.assign({}, facon, {masque: false})));
+  };
+  // Priorités : « 4 + 6 × 4 », la barre — 4, puis six parts de 4 ; « 70 − 3
+  // × 5 » : 70 en haut, trois 5 dessous et ce qui reste.
+  function acPriorites(c) {
+    const m = /^(\d+) ([+−×]) (\d+) ([+−×]) (\d+) = /.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m) return null;
+    const [x, y, z] = [m[1], m[3], m[5]].map(Number);
+    const aDroite = m[4] === "×";
+    const [fois, part, seul, op] = aDroite ? [y, z, x, m[2]] : [x, y, z, m[4]];
+    // (70 − 5 × 7 : le produit, 35, serait aussi la réponse, déjà écrite.)
+    if (fois * part === c.reponse) return null;
+    return acBarre({fois, part: String(part), produit: fois * part, seul, op, total: c.reponse, seulDabord: aDroite && op === "+"});
+  }
+  // La barre d'un produit et d'un nombre : `fois` parts « part », l'accolade
+  // du produit, le nombre seul ; + : tout bout à bout ; − : le tout en haut.
+  // Les longueurs sont vraies : un 5 est plus court qu'un 7 (relecture du
+  // 24/12/2026). Trop étroit pour s'y lire : pas de barre.
+  function acBarre({fois, part, produit, seul, op, total, seulDabord = false, haut = null, x = null}) {
+    const tout = op === "+" ? total : Math.max(produit, seul);
+    const k = Math.min(330, 44 * tout / (produit / fois)) / tout;
+    const larg = produit / fois * k;
+    const wp = produit * k;
+    const formes = [];
+    const g = 14;
+    const lisible = (t, w) => String(t).length * 9 + 5 <= w;
+    if (!lisible(part, larg)) return null;
+    const mot = part;
+    const petit = m => (larg < part.length * 11 + 8 ? m.map(z => (z.t && Array.isArray(z.m) ? Object.assign({}, z, {taille: 16}) : z)) : m);
+    if (op === "+") {
+      const ws = seul * k;
+      if (!lisible(f(seul), ws)) return null;
+      const x0 = seulDabord ? g + ws : g;
+      const xs = seulDabord ? g : g + wp;
+      if (haut) { for (let i = 0; i < fois; i += 1) formes.push(...acPart(x0 + i * larg, 6, larg, "orange", haut)); formes.push(...petit(acPart(xs, 6, ws, "blanc", f(seul))), {t: [x0 + wp + (seulDabord ? 0 : ws) + 8, 34], taille: 17, ancre: "start", m: [{t: x}]}); }
+      const y = haut ? 102 : 36;
+      for (let i = 0; i < fois; i += 1) formes.push(...petit(acPart(x0 + i * larg, y, larg, "orange", mot)));
+      formes.push(...petit(acPart(xs, y, ws, "blanc", f(seul))), {a: [x0, x0 + wp, y - 4], haut: true}, {b: [x0 + wp / 2, y - 23], m: [acCase(f(produit), 0)]},
+        {a: [g, g + wp + ws, y + 46]}, {b: [g + (wp + ws) / 2, y + 80], m: [acCase(f(total), 1)]});
+      return acPile("Barre", acSchema(Math.max(wp + ws + 2 * g, 200) + (haut ? 60 : 0), y + 104, `Une barre : ${fois} parts de ${part}, et ${f(seul)}`, formes));
+    }
+    // (Le produit moins un nombre, « 8 × 3 − 13 » : les parts en haut ; un
+    // nombre moins le produit, « 70 − 3 × 5 » : le nombre en haut.)
+    const partsEnHaut = produit === total + seul;
+    const W = tout * k;
+    const wr = total * k; // (ce qui reste, à trouver : la place d'un « ? », puis du nombre)
+    if (wr < f(total).length * 11 + 8) return null;
+    if (partsEnHaut) {
+      if (!lisible(`− ${f(seul)}`, W - wr)) return null;
+      for (let i = 0; i < fois; i += 1) formes.push(...petit(acPart(g + i * larg, 48, larg, "orange", mot)));
+      formes.push({a: [g, g + W, 44], haut: true}, {b: [g + W / 2, 24], m: [acCase(f(produit), 0)]}, ...acPart(g, 90, wr, "blanc", [acCase(f(total), 1)]), ...acPart(g + wr, 90, W - wr, "tirets", `− ${f(seul)}`).map(z => (z.t && W - wr < 60 ? Object.assign({}, z, {taille: 16}) : z)));
+      return acPile("Barre", acSchema(W + 2 * g, 138, `En haut, ${fois} parts de ${part} ; dessous, on enlève ${f(seul)}, il reste un nombre à trouver`, formes));
+    }
+    formes.push(...acPart(g, 6, W, "blanc", f(seul)), ...acPart(g, 48, W - wp, "blanc", [acCase(f(total), 1)]));
+    for (let i = 0; i < fois; i += 1) formes.push(...petit(acPart(g + W - wp + i * larg, 48, larg, "orange", mot)));
+    formes.push({a: [g + W - wp, g + W, 94]}, {b: [g + W - wp / 2, 128], m: [acCase(f(produit), 0)]});
+    return acPile("Barre", acSchema(W + 2 * g, 152, `En haut, ${f(seul)} ; dessous, on enlève ${fois} parts de ${part}, il reste un nombre à trouver`, formes));
+  }
+  // Remplacer la lettre : 6𝑥 + 5, six parts 𝑥 et 5 ; puis la même barre, 7 à
+  // la place de chaque 𝑥.
+  function acLettre(c) {
+    const {a, b, x} = c.donnees;
+    if (c.forme === "l-b-ax" && a * x === c.reponse) return null; // (le produit serait aussi la réponse)
+    if (c.forme === "l-ax-b") return acBarre({fois: a, part: f(x), produit: a * x, seul: b, op: "+", total: c.reponse, haut: X, x: ""});
+    if (c.forme === "l-b-ax") return acBarre({fois: a, part: f(x), produit: a * x, seul: b, op: "−", total: c.reponse});
+    if (c.forme === "l-x-ax") return acBarre({fois: a, part: f(x), produit: a * x, seul: x, op: "+", total: c.reponse, seulDabord: true});
+    if (c.forme !== "l-a-par") return null;
+    // a(𝑥 + b) : a groupes de 𝑥 et b.
+    const l = Math.min(78, Math.floor(400 / a));
+    if (l < 62) return null;
+    const formes = [];
+    const wx = (l - 6) * x / (x + b);
+    if (Math.min(wx - f(x).length * 9, l - 6 - wx - f(b).length * 9) < 5) return null;
+    const moins = m => m.map(z => (z.t ? Object.assign({}, z, {taille: 17}) : z));
+    for (let i = 0; i < a; i += 1) formes.push(...moins(acPart(10 + i * l, 48, wx, "orange", f(x))), ...moins(acPart(10 + i * l + wx, 48, l - 6 - wx, "blanc", f(b))));
+    formes.push({a: [10, 10 + l - 6, 44], haut: true}, {b: [10 + (l - 6) / 2, 24], m: [acCase(f(x + b), 0)]}, {a: [10, 10 + a * l - 6, 94]}, {b: [10 + (a * l - 6) / 2, 128], m: [acCase(f(c.reponse), 1)]});
+    return acPile("Barre", acSchema(a * l + 14, 152, `${a} fois le même groupe, ${f(x)} et ${f(b)}`, formes));
+  }
+  // Deux évolutions : 100, puis après la première, puis après la deuxième.
+  function acEvolutions(c) {
+    const p = (c.texte.match(/[+−]\s*[\d\s\u00a0\u202f]+(?=[\s\u00a0\u202f]*%)/g) || []).map(t => Number(t.replace(/[^\d]/g, "")) * (t.includes("−") ? -1 : 1));
+    if (p.length !== 2) return null;
+    const a = exact(100 + p[0]);
+    const b = exact(a * (100 + p[1]) / 100);
+    const k = 230 / Math.max(100, a, b);
+    if (a * k < 34 || b * k < 34) return null;
+    const dit = (v, de) => `${v < 0 ? "−" : "+"} ${f(Math.abs(v))} % de ${f(de)}`;
+    const nom = (w, y, t) => ({t: [8 + w * k + 8, y], ancre: "start", taille: 16, m: [{t}]});
+    return acPile("Barres", acSchema(400, 158, "Trois barres : le départ, 100 ; après la première évolution ; après la deuxième",
+      [...acPart(8, 4, 100 * k, "blanc", "100"), nom(100, 31, "au départ"), ...acPart(8, 56, a * k, "bleu", f(a)), nom(a, 83, dit(p[0], 100)),
+        ...acPart(8, 108, b * k, "orange", [acCase(f(b), 0)]), nom(b, 135, dit(p[1], a))]),
+    acLigne("bleu", "De 100 à ", acCase(f(b), 0), " : ", acCase(`${b < 100 ? "−" : "+"}${f(Math.abs(exact(b - 100)))}`, 1), " %"));
+  }
+  // Comparer deux décimaux : la partie entière est la même, les deux carrés
+  // de 100 montrent ce qui vient après la virgule.
+  function acCarres(c) {
+    const l = c.texte.replace(/[\s\u00a0\u202f]/g, "").split("□");
+    if (l.length !== 2 || l.some(t => !/^\d+(,\d{1,2})?$/.test(t))) return null;
+    const [ea, eb] = l.map(t => t.split(",")[0]);
+    if (ea !== eb) return null;
+    const carre = t => { const d = ((t.split(",")[1] || "") + "00").slice(0, 2); return {titre: t, image: Object.freeze({outil: "carre", unites: 0, dixiemes: Number(d[0]), centiemes: Number(d[1]), nu: true})}; };
+    return Object.assign(acPile("Carrés", {cote: Object.freeze(l.map(t => Object.freeze(carre(t))))}, ...(ea === "0" ? [] : [acLigne("vert", `${f(Number(ea))} unité${Number(ea) > 1 ? "s" : ""} des deux côtés.`)])), {masque: false});
+  }
+  // Comparer deux fractions : deux barres de même longueur, coupées en
+  // parts — jusqu'à douze parts, et des fractions plus petites que 1.
+  function acFractions(c) {
+    if (c.forme === "cf-num") return null; // (ses barres sont déjà son aide)
+    const m = c.texte.replace(/[\s\u00a0\u202f]/g, "").match(/^(\d+)\/(\d+)□(\d+)\/(\d+)$/);
+    if (!m) return null;
+    const [a, b, x, y] = m.slice(1).map(Number);
+    if (b > 12 || y > 12 || a > b || x > y) return null;
+    const barre = (n, d) => ({titre: `${n}/${d}`, n: d, orange: Object.freeze(entre(0, n - 1))});
+    return Object.assign(acPile("Barres", {barres: Object.freeze({titresAGauche: true, egales: true, largeurCase: 300 / Math.max(b, y), rangees: Object.freeze([barre(a, b), barre(x, y)])})}), {masque: false});
+  }
+  // Plusieurs relatifs : les jetons dans l'ordre du calcul, puis les positifs
+  // ensemble, les négatifs ensemble, puis les paires qui font 0.
+  const acRelatifs = c => (c.donnees && Array.isArray(c.donnees.apports) && c.donnees.apports.length === 3 ? relRanges(c) : null);
+  function acJetons(c) {
+    const r = acRelatifs(c);
+    if (!r || !r.apports.every(Number.isInteger) || !r.plus.length || !r.moins.length || Math.max(r.sp, -r.sm) > 20) return null;
+    return Object.freeze({outil: "jetons-relatifs", a: r.sp, b: r.sm, reste: c.reponse, regroupe: Object.freeze(r.apports.slice()), masque: true, aide: true});
+  }
+  function acDroite(c) {
+    const r = acRelatifs(c);
+    if (!r) return null;
+    const [a, b, d] = r.apports;
+    const milieu = exact(a + b);
+    return Object.freeze({outil: "droite-relatifs", sauts: Object.freeze([Object.freeze([a, milieu]), Object.freeze([milieu, c.reponse])]), cherche: c.reponse, depart: a, arrivee: c.reponse, masque: true, etape: 1, aide: true, d});
+  }
+  function acJetonsEtapes(c, facon) {
+    const r = relRanges(c);
+    const deux = r.plus.length > 1 ? r.plus : r.moins;
+    const somme = r.plus.length > 1 ? r.sp : r.sm;
+    const texte = `${deux.map((v, i) => (i ? `${v < 0 ? "−" : "+"} ${f(Math.abs(v))}` : relS(v))).join(" ")} = ${CASE}`;
+    const ranges = Object.freeze(Object.assign({}, facon, {regroupe: null}));
+    return dessinsEnEtapes([{texte, reponse: somme}, {texte: c.texte, reponse: c.reponse}],
+      [facon, ranges, Object.freeze(Object.assign({}, ranges, {fini: true}))], Object.freeze({outil: "jetons-relatifs", a: r.sp, b: r.sm, reste: c.reponse}));
+  }
+  // « 2 sur 25 » : × 4 en haut et en bas, jusqu'à 100.
+  function acVersCent(c) {
+    const m = /^(\d+) sur (\d+)/.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m) return null;
+    const [n, d] = m.slice(1).map(Number);
+    if (d === 100 || 100 % d) return null;
+    return {outil: "fois-fraction", op: "×", k: 100 / d, gauche: Object.freeze([n, d]), droite: Object.freeze([n * 100 / d, 100]), cache: "dn", montre: false, trouve: false, haut: true, bas: true, trouveHaut: false, trouveBas: false, masque: true};
+  }
+  // Les droites graduées, l'une sous l'autre (celles de P1-2).
+  function acDroites(c) {
+    const a = c.p1.a;
+    if (a > 100 || a <= 0) return null;
+    const m = /^(\d+) sur (\d+)/.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    const d = m ? Number(m[2]) : 100;
+    const grad = d === 100 || d > 20 ? 10 : d;
+    const [donnee, cherchee] = m ? ["fraction", "pourcent"] : /%/.test(c.texte.split("=")[0]) ? ["pourcent", "decimal"] : ["decimal", "pourcent"];
+    return {outil: "trois-droites", max: 1, v: exact(a / 100), n: m ? Number(m[1]) : a, d, grad, donnee, cherchee, masque: true};
+  }
+  // Un décimal ÷ un décimal : 5,4/0,3 = 54/3, puis on divise.
+  function acQuotient(c) {
+    const d = c.donnees;
+    if (!Number.isFinite(d.X) || !Number.isFinite(d.M)) return null;
+    return {outil: "fois-fraction", op: "×", k: 10 ** d.rang, gauche: Object.freeze([f(d.x), f(d.m)]), droite: Object.freeze([f(d.X), f(d.M)]), cache: null, montre: true, trouve: false, haut: true, bas: true, trouveHaut: false, trouveBas: false,
+      apres: Object.freeze({texte: f(c.reponse), cache: true}), masque: true};
+  }
+  // 4 × 0,8 : quatre barres de dix dixièmes, huit coloriés dans chacune.
+  function acBandes(c) {
+    const {a, k, N, rang} = c.donnees;
+    if (rang !== 1 || !(a < 1) || k > 5 || (c.forme !== "produit" && c.forme !== "produit-gauche")) return null;
+    return acPile("Barres", {barres: Object.freeze({titresAGauche: true, largeurCase: 26, rangees: Object.freeze(Array.from({length: k}, () => Object.freeze({titre: f(a), n: 10, orange: Object.freeze(entre(0, N - 1))})))})});
+  }
+  // Les pièces dessinées (Gwenaël, 23/12/2026) : 1 € l'unité, 10 c le
+  // dixième, 1 c le centième. L'élève compte, rien n'est écrit. `cadres` :
+  // des groupes côte à côte ; `rangees` : une rangée par groupe. Un groupe :
+  // [{v: centimes, n, vide}], `vide` = les pièces qui manquent, en pointillés.
+  const enPieces = centimes => [[100, Math.floor(centimes / 100)], [10, Math.floor(centimes / 10) % 10], [1, centimes % 10]]
+    .filter(([, n]) => n > 0).map(([v, n]) => Object.freeze({v, n}));
+  const enPiecesVraies = centimes => [100, 50, 10, 5, 1].reduce(({reste, tas}, v) => {
+    const n = Math.floor(reste / v);
+    return {reste: reste - n * v, tas: n ? [...tas, Object.freeze({v, n})] : tas};
+  }, {reste: centimes, tas: []}).tas;
+  const acTas = (groupes, plus = {}) => Object.freeze(Object.assign({outil: "pieces", nom: "Pièces", masque: true, groupes: Object.freeze(groupes.map(g => Object.freeze(g)))}, plus));
+  function acPieces(c) {
+    const d = c.donnees;
+    const cents = x => Math.round(x * 100);
+    if (c.module === "D5") {
+      // Compléter jusqu'à 1 € : les pièces qui manquent, en pointillés.
+      const reste = cents(d.n) % 100;
+      const dix = Math.floor(reste / 10);
+      const un = reste % 10;
+      const manque = 10 - dix - (un ? 1 : 0);
+      return acTas([
+        ...(d.e > 0 ? [{pieces: [{v: 100, n: d.e}]}] : []),
+        {titre: "1 €", pieces: [{v: 10, n: dix}, ...(un ? [{v: 10, n: 1, ouverte: true}] : []), {v: 10, n: manque, vide: true}].filter(p => p.n > 0)},
+        ...(un ? [{titre: "10c", pieces: [{v: 1, n: un}, {v: 1, n: 10 - un, vide: true}]}] : [])
+      ], {dit: `${f(d.n)} : combien pour aller à ${f(d.cible)} ?`});
+    }
+    if (c.module === "N1") {
+      const m = /^(\d+(?:,\d{1,2})?) □ (\d+(?:,\d{1,2})?)$/.exec(sansEspace(c.texte).replace(/□/, " □ ").replace(/\s+/g, " "));
+      if (!m) return null;
+      const [a, b] = [m[1], m[2]].map(t => cents(Number(t.replace(",", "."))));
+      if (Math.max(a, b) >= 1000) return null;
+      return acTas([{titre: m[1], pieces: enPieces(a)}, {titre: m[2], pieces: enPieces(b)}], {cadres: true, dit: `${m[1]} € et ${m[2]} €`});
+    }
+    if (c.module === "D8") {
+      // 3 ÷ 2 : 3 € pour deux ; le dernier euro fait deux pièces de 50 c.
+      const e = Math.floor(d.n / 2);
+      if (cents(d.n) % 100 || d.n % 2 === 0) return null;
+      const part = [...(e ? [{v: 100, n: e}] : []), {v: 50, n: 1}];
+      return acTas([{pieces: part}, {pieces: part}], {cadres: true, titre: `${f(d.n)} € en deux parts`, dit: `${f(d.n)} € en deux parts égales`});
+    }
+    if (c.module === "D11") {
+      if (d.k > 6 || d.a >= 10 || (c.forme !== "produit" && c.forme !== "produit-gauche") || Math.abs(d.a * 100 - cents(d.a)) > 1e-6) return null;
+      const pieces = enPieces(cents(d.a));
+      if (pieces.reduce((t, p) => t + p.n, 0) > 10) return null;
+      return acTas(Array.from({length: d.k}, () => ({pieces})), {dit: `${d.k} fois ${f(d.a)} €`});
+    }
+    if (c.module === "D1") {
+      if (c.forme === "numerateur") {
+        const v = cents(d.v);
+        if (v >= 1000) return null;
+        // (« 0,5 = □/10 » : les pièces de 10 c ; « 6 = □/10 » : ce que vaut 1 €.)
+        // (« 1 = □/10 » : le titre donnerait la réponse.)
+        if (v === 100) return null;
+        if (v % 100 === 0) return acTas([{titre: d.k === 1 ? "1 € = 10 pièces de 10 c" : "1 € = 100 c", large: true, pieces: [{v: 100, n: v / 100}]}], {dit: `${f(d.v)} €`});
+        return d.k === 1 && v < 100 ? acTas([{pieces: enPieces(v)}], {dit: `${f(d.v)} €`}) : null;
+      }
+      if (c.forme === "fraction") {
+        // 37/10 : 37 pièces de 10 c, dix par rangée.
+        const n = Math.round(d.r * 10 ** d.kmax);
+        if (n > 60 || d.kmax > 2) return null;
+        const v = d.kmax === 1 ? 10 : 1;
+        return acTas(Array.from({length: Math.ceil(n / 10)}, (_, i) => ({pieces: [{v, n: Math.min(10, n - 10 * i)}]})), {dit: `${n} pièces de ${v} c`});
+      }
+      if (d.kmax > 2 || cents(d.r) >= 1000 || (c.forme !== "entier-fraction" && c.forme !== "fractions")) return null;
+      // (3 + 51/100 : 51 pièces, trop pour une rangée.)
+      const morceaux = [...String(c.texte).replace(/[\u00a0\u202f]/g, " ").matchAll(/(\d+)(?:\/(100?))?(?= [+=])/g)].map(m => ({v: m[2] ? 100 / Number(m[2]) : 100, n: Number(m[1])}));
+      if (morceaux.some(p => p.n > 10 || p.n < 1)) return null;
+      return acTas(morceaux.map(p => ({pieces: [p]})), {dit: morceaux.map(p => `${p.n} pièces de ${p.v === 100 ? "1 €" : `${p.v} c`}`).join(", ")});
+    }
+    return null;
+  }
+  // Le cercle : l'angle, et π au bout du demi-tour.
+  function acCercle(c) {
+    const t = sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " ");
+    const deg = /^(\d+)° = /.exec(t);
+    const rad = /^(\d*)π\/(\d+) = /.exec(t);
+    if (!deg && !rad) return null;
+    const angle = deg ? Number(deg[1]) * Math.PI / 180 : (Number(rad[1]) || 1) * Math.PI / Number(rad[2]);
+    if (Math.abs(angle - Math.PI) < 0.2 || angle > 2 * Math.PI) return null;
+    return acPile("Cercle", {cercle: Object.freeze({nu: true, points: Object.freeze([Object.freeze({a: angle, ton: "orange", nom: [{t: deg ? `${deg[1]}°` : t.split(" = ")[0]}], rayon: true}), Object.freeze({a: Math.PI, ton: "bleu", nom: [{t: "π"}], rayon: true})])})},
+      acLigne("vert", "Un demi-tour, c’est 180° et c’est π."));
+  }
+  // ------------------------- 2e série (« il faut continuer à le faire »)
+  // Le complément sur la droite : 688, un saut, 690.
+  const acSaut = c => {
+    const {a, cible} = c.donnees;
+    return Number.isFinite(a) && Number.isFinite(cible) && cible > a ? Object.freeze({outil: "droite-sauts", depart: a, sauts: Object.freeze([Object.freeze({val: cible - a, masque: true})]), gras: 0, masque: true}) : null;
+  };
+  // Le double : deux morceaux pareils, et le tout.
+  function acDouble(c) {
+    const n = Number((sansEspace(c.texte).replace(/[\s\u00a0\u202f]/g, "").match(/[1-9]\d?00/) || [])[0]);
+    if (!n || c.reponse !== 2 * n) return null;
+    return acPile("Barre", acSchema(290, 104, `Deux morceaux de ${f(n)} : combien en tout ?`, [...acPart(5, 6, 140, "orange", f(n)), ...acPart(145, 6, 140, "orange", f(n)),
+      {a: [5, 285, 52]}, {b: [145, 86], m: [acCase(f(2 * n), 0)]}]));
+  }
+  // Le double d'un décimal, morceau par morceau : 14 + 14, puis 0,9 + 0,9.
+  function acDoubleDecimal(c) {
+    const {n, e, dec} = c.donnees;
+    if (!e || !dec || c.reponse !== exact(2 * n)) return null;
+    // Les vraies longueurs quand le petit morceau se lit ; sinon le grand est
+    // coupé (deux zigzags), et c'est dit.
+    const vrai = 340 * dec / n;
+    const coupe = vrai < f(dec).length * 11 + 8;
+    const wd = coupe ? 64 : vrai, we = coupe ? 276 : 340 - vrai;
+    const rangee = y => [...acPart(6, y, we, "orange", f(e)), ...(coupe ? [{coupe: [6 + we * .78, y, 42]}] : []), ...acPart(6 + we, y, wd, "bleu", f(dec))];
+    return Object.assign(acPile("Barres", acSchema(352, 146, `${f(n)}, c’est ${f(e)} et ${f(dec)} : deux fois chaque morceau`, [...rangee(4), ...rangee(50),
+      {b: [6 + we / 2, 124], m: [acCase(f(2 * e), 0)]}, {b: [6 + we + wd / 2, 124], m: [acCase(f(exact(2 * dec)), 1)]}]), ...(coupe ? [acLigne("gris", `Barre coupée : ${f(e)} est bien plus long.`)] : [])), {questions: Object.freeze([
+      Object.freeze({texte: `2 × ${f(e)} = ${CASE}`, reponse: 2 * e}), Object.freeze({texte: `2 × ${f(dec)} = ${CASE}`, reponse: exact(2 * dec)})])});
+  }
+  // Deux grandeurs proportionnelles : deux droites graduées l'une sous
+  // l'autre, le 0 en face du 0.
+  function acDoubleDroite(c) {
+    const t = sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " ");
+    const nb = x => (x === CASE ? null : Number(x.replace(/ /g, "").replace(",", ".")));
+    const couples = t.split(" ; ").map(z => /^([\d ,]+|□) (\S+) → ([\d ,]+|□) (\S+)$/.exec(z.trim()));
+    if (couples.length < 2 || couples.some(m => !m)) return null;
+    const [uh, ub] = [couples[0][2], couples[0][4]];
+    const taux = nb(couples[0][3]) / nb(couples[0][1]);
+    const parUn = c.module === "P7" && c.niveau === 2;
+    const points = couples.map(m => { const h = nb(m[1]), b = nb(m[3]); return {h: h === null ? c.reponse : h, b: b === null ? c.reponse : b, ch: h === null, cb: b === null}; });
+    if (parUn && !points.some(p => p.h === 1)) points.push({h: 1, b: exact(taux), un: true});
+    points.sort((p, q) => p.h - q.h);
+    const max = points[points.length - 1].h;
+    const L = max > 7 ? 360 : 300; // (au-delà de 7, plus de place entre 0 et 1)
+    const X = v => 26 + v / max * L;
+    const xs = [0, ...points.map(p => p.h)].map(X);
+    const large = [false, ...points.map(p => p.ch || p.cb || !!p.un)];
+    if (xs.some((x, i) => i && x - xs[i - 1] < (large[i] && large[i - 1] ? 60 : 40))) return null;
+    const formes = [{l: [20, 44, L + 72, 44], fort: true}, {l: [20, 100, L + 72, 100], fort: true}, {t: [26, 30], m: [{t: "0"}]}, {t: [26, 126], m: [{t: "0"}]}, {l: [26, 38, 26, 106]},
+      {t: [L + 84, 50], taille: 18, ancre: "start", m: [{t: uh}]}, {t: [L + 84, 106], taille: 18, ancre: "start", m: [{t: ub}]}];
+    points.forEach(p => {
+      const x = X(p.h);
+      formes.push({l: [x, 38, x, 106]});
+      formes.push(p.ch ? {b: [x, 20], m: [acCase(f(p.h), parUn ? 1 : 0)]} : {t: [x, 30], m: [{t: f(p.h)}]});
+      formes.push(p.un ? {b: [x, 122], m: [acCase(f(p.b), 0)]} : p.cb ? {b: [x, 122], m: [acCase(f(p.b), parUn ? 1 : 0)]} : {t: [x, 126], m: [{t: f(p.b)}]});
+    });
+    const pile = acPile("Droites", acSchema(L + 124, 144, `Deux droites graduées l’une sous l’autre : ${uh} en haut, ${ub} en bas`, formes));
+    if (!parUn || !points.some(p => p.un)) return parUn ? null : pile;
+    const [h0, b0] = [couples[0][1], couples[0][3]].map(nb);
+    const r1 = exact(b0 / h0);
+    const autre = points.find(p => p.ch || p.cb);
+    if (exact(r1 * h0) !== b0) return null;
+    return Object.assign(pile, {questions: Object.freeze([Object.freeze({texte: `${f(b0)} ÷ ${f(h0)} = ${CASE}`, reponse: r1}),
+      Object.freeze(autre.cb ? {texte: `${f(autre.h)} × ${f(r1)} = ${CASE}`, reponse: c.reponse} : {texte: `${f(autre.b)} ÷ ${f(r1)} = ${CASE}`, reponse: c.reponse})]), finie: true});
+  }
+  // 𝑥² + 12, 4𝑥² et (2𝑥)² : de vrais carrés. Le côté est écrit au bord
+  // (« 𝑥 = 4 ») ; ce que l'élève trouve s'écrit dans le carré ; puis le tout.
+  function acCarresLettre(c) {
+    const {a, b, x} = c.donnees;
+    const grille = (x0, y0, n, cote, fond) => Array.from({length: n * n}, (_, i) => ({r: [x0 + (i % n) * cote, y0 + Math.floor(i / n) * cote, cote, cote], fond}));
+    const cote = (g, haut, w) => [{t: [g + w / 2, haut - 9], m: [{t: `𝑥 = ${x}`, bleu: true}]}, {t: [g - 14, haut + w / 2 + 7], m: [{t: f(x), bleu: true}]}];
+    if (c.forme === "l-x2-b" && x <= 8 && x > 1 && b > 0) {
+      const w = 116, W = w + 122, g = (300 - W) / 2 + 8, haut = 30;
+      return acPile("Carré", acSchema(300, w + 104, `Un carré de côté ${x}, et ${b} à côté`, [...grille(g, haut, x, w / x, "orange"), ...cote(g, haut, w), {b: [g + w / 2, haut + w / 2 + 1], fond: true, m: [acCase(f(x * x), 0)]},
+        ...acPart(g + w + 46, haut + w / 2 - 21, 76, "blanc", f(b)), {t: [g + w + 23, haut + w / 2 + 7], m: [{t: "+"}]}, {a: [g, g + W, haut + w + 8]}, {b: [g + W / 2, haut + w + 46], m: [acCase(f(c.reponse), 1)]}]));
+    }
+    if (c.forme === "l-ax2" && x > 1) {
+      const w = Math.min(100, (370 - 12 * (a - 1)) / a);
+      if (w / x < 7 || w < 44) return null;
+      const W = a * w + (a - 1) * 12, g = (400 - W) / 2 + 8, haut = 30;
+      return acPile("Carrés", acSchema(410, w + 104, `${a} carrés de côté ${x}`, [...Array.from({length: a}, (_, i) => [...grille(g + i * (w + 12), haut, x, w / x, "orange"), {b: [g + i * (w + 12) + w / 2, haut + w / 2 + 1], fond: true, m: [i ? Object.freeze(Object.assign({}, acCase(f(x * x), 0), {vide: true})) : acCase(f(x * x), 0)]}]).flat(), ...cote(g, haut, w),
+        {a: [g, g + W, haut + w + 8]}, {b: [g + W / 2, haut + w + 46], m: [acCase(f(c.reponse), 1)]}]));
+    }
+    if (c.forme === "l-ax-2" && a * x <= 12 && x > 1) {
+      const n = a * x, w = 132, k = w / n, g = 80, haut = 60;
+      const traits = Array.from({length: a - 1}, (_, i) => [{r: [g + (i + 1) * x * k - 1, haut, 2, w], fond: "blanc"}, {r: [g, haut + (i + 1) * x * k - 1, w, 2], fond: "blanc"}]).flat();
+      return acPile("Carré", acSchema(300, haut + w + 6, `Un grand carré : son côté, c’est ${a} fois ${x}`, [...grille(g, haut, n, k, "orange"), ...traits, ...Array.from({length: a}, (_, i) => ({t: [g + (i + .5) * x * k, haut - 8], taille: 17, m: [{t: f(x), bleu: true}]})),
+        {a: [g, g + w, haut - 26], haut: true}, {b: [g + w / 2, 14], m: [acCase(f(n), 0)]}, {b: [g + w / 2, haut + w / 2 + 1], fond: true, m: [acCase(f(c.reponse), 1)]}]));
+    }
+    return null;
+  }
+  // 1 + 2 + … + 11, écrite deux fois, la seconde à l'envers : chaque colonne
+  // fait 12.
+  function acSommeDouble(c) {
+    if (c.forme !== "sm-entiers" && c.forme !== "sm-arith") return null;
+    const l = c.texte.replace(/[\s\u00a0\u202f]/g, "").replace(/=.*/, "").split("+");
+    const nombres = l.filter(z => z !== "…").map(Number);
+    if (nombres.some(z => !Number.isInteger(z)) || nombres.length < 3) return null;
+    const pas = nombres[1] - nombres[0], de = nombres[0], fin = nombres[nombres.length - 1], n = (fin - de) / pas + 1;
+    if (!Number.isInteger(n) || c.reponse !== n * (de + fin) / 2) return null;
+    const cols = n <= 6 ? Array.from({length: n}, (_, i) => i) : [0, 1, 2, null, n - 2, n - 1];
+    const w = Math.min(58, 380 / cols.length), W = cols.length * w;
+    const formes = [];
+    cols.forEach((i, k) => {
+      const x = 5 + k * w;
+      if (i === null) { [34, 78, 126].forEach(y => formes.push({t: [x + w / 2, y], m: [{t: "…"}]})); return; }
+      formes.push(...acPart(x, 6, w, "orange", f(de + i * pas)), ...acPart(x, 50, w, "blanc", f(fin - i * pas)), {t: [x + w / 2, 126], m: [{t: f(de + fin), vert: true}]});
+    });
+    return Object.assign(acPile("Colonnes", acSchema(W + 10, 134, `La somme écrite deux fois, la seconde à l’envers : ${n} colonnes de ${de + fin}`, formes),
+      acLigne("bleu", `${n} colonnes : ${n} × ${f(de + fin)} = `, acCase(f(2 * c.reponse), 0)), acLigne("bleu", "La moitié : ", acCase(f(c.reponse), 1))), {questions: Object.freeze([
+      Object.freeze({texte: `${n} × ${f(de + fin)} = ${CASE}`, reponse: 2 * c.reponse}), Object.freeze({texte: `${f(2 * c.reponse)} ÷ 2 = ${CASE}`, reponse: c.reponse})]), finie: true});
+  }
+  const acRepere = (xs, ys, o) => {
+    const [x1, x2, y1, y2] = [Math.min(...xs) - 1, Math.max(...xs) + 1, Math.min(...ys) - 1, Math.max(...ys) + 1];
+    return Math.max(x2 - x1, y2 - y1) > 15 ? null : {repere: Object.freeze(Object.assign({de: Object.freeze([x1, y1]), a: Object.freeze([x2, y2]), serre: true}, o))};
+  };
+  // Le rayon d'un cercle : du centre au point, en largeur puis en hauteur.
+  function acRayon(c) {
+    const m = c.forme === "ce-rayon" && /centre \((\S+) ; (\S+)\), passe par A\((\S+) ; (\S+)\)/.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m) return null;
+    const [a, b, x, y] = m.slice(1).map(z => Number(z.replace("−", "-")));
+    if (a === x || b === y) return null;
+    const r = acRepere([a, x], [b, y], {sansAxes: true, points: [{x: a, y: b, nom: [{t: "C"}], ton: "bleu", droite: a > x, bas: b < y}, {x, y, nom: [{t: "A"}], ton: "bleu", droite: x > a, bas: y < b}], traits: [{de: [a, b], a: [x, y], ton: "bleu"}],
+      marches: [{de: [a, b], a: [x, y], avance: [{t: f(Math.abs(x - a))}], monte: [{t: f(Math.abs(y - b))}]}]});
+    return r && Object.assign(acPile("Quadrillage", r), {masque: false});
+  }
+  // Le taux de variation : la pente entre les deux points de la courbe.
+  function acTaux(c) {
+    const m = c.forme === "tx-carre" && /entre (−?\d+) et (−?\d+) = /.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m || !/= 𝑥² ;/.test(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "))) return null;
+    const [a, b] = [m[1], m[2]].map(z => Number(z.replace("−", "-")));
+    if (Math.max(Math.abs(a), Math.abs(b)) > 3) return null;
+    const r = acRepere([-3, 3], [0, 9], {ky: .5, trace: Array.from({length: 61}, (_, i) => { const x = -3.05 + i * 6.1 / 60; return [x, x * x]; }), points: [{x: a, y: a * a, ton: "bleu"}, {x: b, y: b * b, ton: "bleu"}],
+      traits: [{de: [a, a * a], a: [b, b * b], ton: "bleu", droite: true}], marches: a * a === b * b ? [] : [{de: [a, a * a], a: [b, b * b], avance: [{t: `+ ${f(b - a)}`}], monte: [b - a === 1 ? Object.freeze({t: "?", vu: signePlus(b * b - a * a), cache: 0}) : {t: signePlus(b * b - a * a)}]}]});
+    // (Un écart de 1 : la marche serait la réponse, elle reste à trouver.)
+    return r && (b - a === 1 && a * a !== b * b ? acPile("Courbe", r) : Object.assign(acPile("Courbe", r), {masque: false}));
+  }
+  // La somme de deux vecteurs : l'un au bout de l'autre.
+  function acVecteurs(c) {
+    const m = c.forme === "vs-comb" && /^u⃗\((\S+) ; (\S+)\), v⃗\((\S+) ; (\S+)\) ; u⃗ ([+−]) v⃗/.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m) return null;
+    const [a, b, p, q] = m.slice(1, 5).map(z => Number(z.replace("−", "-")));
+    const s = m[5] === "+" ? 1 : -1;
+    const [x, y] = [a + s * p, b + s * q];
+    if (!x && !y) return null;
+    const tour = a * y - b * x > 0 ? -1 : 1; // (les noms, à l'extérieur du triangle)
+    const r = acRepere([0, a, x], [0, b, y], {traits: [{de: [0, 0], a: [a, b], ton: "bleu", fleche: true, cote: tour, nom: [{t: "u⃗"}]}, {de: [a, b], a: [x, y], ton: "vert", fleche: true, cote: tour, nom: [{t: s > 0 ? "v⃗" : "−v⃗"}]}, {de: [0, 0], a: [x, y], ton: "orange", fleche: true, pointille: true}]});
+    return r && Object.assign(acPile("Repère", r), {masque: false});
+  }
+  // ------------------------- 3e série
+  const acFrac = (x, y, n, d) => [
+    Array.isArray(n) ? {b: [x, y - 15], m: n} : {t: [x, y - 5], m: [{t: String(n)}]},
+    {l: [x - 17, y + 3, x + 17, y + 3], fort: true},
+    Array.isArray(d) ? {b: [x, y + 24], m: d} : {t: [x, y + 25], m: [{t: String(d)}]}];
+  // Deux fractions égales : la même longueur, coupée en petites parts ;
+  // l'élève compte les parts.
+  function acFractionsEgales(c) {
+    const m = /^(\d+)\/(\d+|□)=(\d+|□)\/(\d+|□)$/.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    if (!m) return null;
+    const v = m.slice(1).map(z => (z === CASE ? c.reponse : Number(z)));
+    const [petit, grand] = [Math.min(v[1], v[3]), Math.max(v[1], v[3])];
+    if (grand > 30 || grand % petit || v[0] * v[3] !== v[2] * v[1] || v[0] > v[1]) return null;
+    const L = 330, x0 = 74;
+    const formes = [0, 1].map(j => {
+      const [n, d] = [v[2 * j], v[2 * j + 1]], y = 12 + j * 92, k = L / d;
+      return [...acFrac(33, y + 20, m[1 + 2 * j] === CASE ? [acCase(n, 0)] : n, m[2 + 2 * j] === CASE ? [acCase(d, 0)] : d),
+        ...Array.from({length: d}, (_, i) => ({r: [x0 + i * k, y, k, 42], fond: i < n ? "orange" : "blanc"})),
+        ...(d > petit ? Array.from({length: petit + 1}, (_, i) => ({l: [x0 + i * L / petit, y - 7, x0 + i * L / petit, y + 49], fort: true})) : [])];
+    }).flat();
+    return acPile("Barres", acSchema(L + x0 + 8, 160, "Deux barres de même longueur : la même partie coloriée", formes));
+  }
+  // ------------------------- 3e série (« tu fais ce qui est au mieux »)
+  // 900 ÷ 3 : neuf jetons de 100, partagés en trois. L'élève compte les
+  // jetons d'une part.
+  function acPartJetons(c) {
+    const {n, d, t, unite} = c.donnees;
+    const q = t / d;
+    if (!Number.isInteger(q) || d > 9 || q > 9 || Math.min(d, q) > 6) return null;
+    const nom = f(unite), pas = nom.length > 3 ? 40 : 34, rayon = pas / 2 - 2;
+    const debout = q <= d; // (les parts côte à côte, ou l'une sous l'autre)
+    const [cols, ligs] = debout ? [d, q] : [q, d];
+    const [ecartX, ecartY] = debout ? [8, 0] : [0, 6];
+    const W = cols * (pas + ecartX) + 8, H = ligs * (pas + ecartY) + 8;
+    if (W > 440 || H > 250) return null;
+    const cadres = Array.from({length: d}, (_, i) => ({fond: "blanc", r: debout ? [4 + i * (pas + ecartX), 3, pas + 2, H - 6] : [3, 3 + i * (pas + ecartY), W - 6, pas + 2]}));
+    const jetons = Array.from({length: d * q}, (_, i) => {
+      const [part, rang] = [Math.floor(i / q), i % q];
+      const [col, lig] = debout ? [part, rang] : [rang, part];
+      return {o: [5 + col * (pas + ecartX) + pas / 2, 4 + lig * (pas + ecartY) + pas / 2, rayon], ton: "bleu", nom};
+    });
+    return Object.assign(acPile("Jetons", acSchema(W, H, `${f(n)} en jetons de ${nom}, partagés en ${d} parts égales`, [...cadres, ...jetons])), {masque: false});
+  }
+  // 3,4 ÷ 2 ; 1 ÷ 5 : les pièces de chaque part, une rangée ou un cadre par part.
+  function acPiecesPartagees(c) {
+    const d = c.donnees;
+    const [tout, k, part] = c.module === "D8" ? [d.n, 2, d.r] : [d.a, d.k, d.r];
+    const cents = Math.round(part * 100);
+    if (Math.abs(part * 100 - cents) > 1e-6 || cents <= 0 || cents >= 1000 || k > 6 || Math.abs(tout - part * k) > 1e-9) return null;
+    // (Ici on partage un prix, on ne compte pas les rangs : les vraies pièces
+    // de 50 c et de 5 c, 1,70 € = 1 € + 50 c + 10 c + 10 c. Gwenaël, 24/12/2026.)
+    const pieces = enPiecesVraies(cents);
+    if (k > 2 && pieces.reduce((s, p) => s + p.n, 0) > 10) return null;
+    const mots = ["", "", "deux", "trois", "quatre", "cinq", "six"][k];
+    const prix = Number.isInteger(tout) ? f(tout) : tout.toFixed(2).replace(".", ","); // (un prix : 3,40 €)
+    return acTas(Array.from({length: k}, () => ({pieces})), {cadres: k === 2, titre: `${prix} € en ${mots} parts`, dit: `${prix} € en ${mots} parts égales`});
+  }
+  // 20/36 = □/□ : la même longueur, en petites parts, puis en grandes.
+  function acFractionSimple(c) {
+    const avant = /^(\d+)\/(\d+)=/.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    const apres = /^(\d+)\/(\d+)$/.exec(String(c.ecrite || ""));
+    if (!avant || !apres) return null;
+    const [n, d] = avant.slice(1).map(Number), [p, q] = apres.slice(1).map(Number);
+    if (d > 36 || n > d || n * q !== p * d) return null;
+    const L = 330, x0 = 74;
+    const barre = (y, a, b) => Array.from({length: b}, (_, i) => ({r: [x0 + i * L / b, y, L / b, 42], fond: i < a ? "orange" : "blanc"}));
+    return acPile("Barres", acSchema(L + x0 + 8, 160, "Deux barres de même longueur : la même partie coloriée", [
+      ...acFrac(33, 32, n, d), ...barre(12, n, d),
+      ...Array.from({length: q + 1}, (_, i) => ({l: [x0 + i * L / q, 5, x0 + i * L / q, 61], fort: true})),
+      ...acFrac(33, 124, [acCase(p, 0)], [acCase(q, 1)]), ...barre(104, p, q)]));
+  }
+  // Une barre dont les morceaux ont leur vraie longueur ; un petit morceau
+  // garde la place de son nombre.
+  function acMorceaux(y, L, morceaux) {
+    const total = morceaux.reduce((s, m) => s + m.v, 0);
+    let x = 5;
+    return morceaux.flatMap(m => {
+      const w = m.v / total * L;
+      const morceau = [{r: [x, y, w, 42], fond: m.ton}, {t: [x + w / 2, y + 28], m: Array.isArray(m.t) ? m.t : [{t: m.t}], taille: Math.min(m.t === "𝑥" ? 27 : 20, w * .62)}];
+      x += w;
+      return morceau;
+    });
+  }
+  // 4𝑥 = 𝑥 + 9 : deux barres de même longueur ; les 𝑥 sous les 𝑥.
+  function acEquilibre(c) {
+    const m = /^(\d+)𝑥(?:\+(\d+))?=(\d*)𝑥\+(\d+);/u.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    if (!m) return null;
+    const [a, b, k, e] = [Number(m[1]), Number(m[2] || 0), Number(m[3] || 1), Number(m[4])];
+    const x = c.reponse, total = a * x + b, L = 330;
+    if (!(x > 0) || total !== k * x + e || a <= k || L * x / total < 22 || (b && L * b / total < 16)) return null;
+    const xs = nb => Array.from({length: nb}, () => ({v: x, t: "𝑥", ton: "orange"}));
+    return Object.assign(acPile("Barres", acSchema(L + 10, 104, "Deux barres de même longueur : un côté au-dessus, l’autre au-dessous", [
+      ...acMorceaux(5, L, [...xs(a), ...(b ? [{v: b, t: f(b), ton: "bleu"}] : [])]),
+      ...acMorceaux(55, L, [...xs(k), {v: e, t: f(e), ton: "bleu"}])])), {masque: false});
+  }
+  // (5 × □) − 6 = 24 : cinq morceaux pareils, au-dessus de 24 et 6.
+  function acBarresTrou(c) {
+    const {x, a, b, fin} = c.donnees;
+    const part = t => ({v: x, t, ton: "orange"});
+    const parts = Array.from({length: a}, () => part([acCase(f(x), 0)]));
+    const L = 330;
+    const lignes = {
+      "fois-moins": () => [parts, [{v: fin, t: f(fin), ton: "bleu"}, {v: b, t: f(b), ton: "blanc"}]],
+      "plus-fois": () => [[{v: fin, t: f(fin), ton: "bleu"}], [{v: b, t: f(b), ton: "blanc"}, ...parts]],
+      "fois-par": () => [[{v: fin, t: f(fin), ton: "bleu"}], Array.from({length: a}, (_, i) => [{v: b, t: f(b), ton: "blanc"}, parts[i]]).flat()]
+    }[c.forme];
+    if (!lignes || !(x > 0)) return null;
+    const [haut, bas] = lignes();
+    const total = haut.reduce((s, m) => s + m.v, 0);
+    if ([...haut, ...bas].some(m => m.v / total * L < (typeof m.t === "string" && m.t.length > 1 ? 24 : 17))) return null;
+    return acPile("Barres", acSchema(L + 10, 104, "Deux barres de même longueur", [...acMorceaux(5, L, haut), ...acMorceaux(55, L, bas)]));
+  }
+  // Le plus petit multiple commun : des bandes de 3 et des bandes de 5, qui
+  // finissent ensemble.
+  function acBandesMultiples(c) {
+    const m = /commun de (\d+) et (\d+) /.exec(sansEspace(c.texte).replace(/[\u00a0\u202f]/g, " "));
+    if (!m) return null;
+    const [a, b] = m.slice(1).map(Number), L = 330;
+    if (L * Math.min(a, b) / c.reponse < 15) return null;
+    const rangee = (y, v, ton) => acMorceaux(y, L, Array.from({length: c.reponse / v}, () => ({v, t: f(v), ton})));
+    return acPile("Bandes", acSchema(L + 40, 134, `Des bandes de ${a} et des bandes de ${b}, qui finissent ensemble`, [
+      ...rangee(5, a, "orange"), ...rangee(53, b, "bleu"), {l: [5 + L, 0, 5 + L, 104], fort: true}, {t: [5 + L, 126], m: [acCase(c.reponse, 0)]}]));
+  }
+  // 2/5 ÷ 3 : les deux cinquièmes, partagés en trois rangées.
+  function acPartFraction(c) {
+    const m = c.forme === "fd-par-entier" && /^(\d+)\/(\d+)÷(\d+)=/.exec(c.texte.replace(/[\s\u00a0\u202f]/g, ""));
+    if (!m) return null;
+    const [a, b, n] = m.slice(1).map(Number);
+    if (a > b || b > 9 || n > 9) return null;
+    const w = 252 / b, h = 150 / n;
+    return Object.assign(acPile("Rectangle", acSchema(262, 160, `${a}/${b} d’un rectangle, partagé en ${n} rangées`, Array.from({length: b * n}, (_, i) => {
+      const [col, lig] = [i % b, Math.floor(i / b)];
+      return {r: [5 + col * w, 5 + lig * h, w, h], fond: col < a ? (lig === 0 ? "bleu" : "orange") : "blanc"};
+    })), acLigne("gris", `Je partage ${a}/${b} en ${n}. Je garde une rangée.`)), {masque: false});
+  }
+  // 21 = □ × 5 + □ : les paquets de 5 billes, et celles qui restent.
+  function acPaquets(c) {
+    const {n, q, d, r} = c.donnees;
+    if (!(n <= 50) || !(q <= 10) || !(d <= 5)) return null;
+    const pas = 34, W = (q + (r ? 1 : 0)) * pas + 10, H = d * 24 + 12;
+    const colonne = (i, k, ton) => Array.from({length: k}, (_, j) => ({o: [5 + i * pas + 15, 18 + j * 24, 8.5], ton}));
+    return Object.assign(acPile("Billes", acSchema(W, H, `${n} billes, par paquets de ${d}`, [...Array.from({length: q}, (_, i) => [{r: [5 + i * pas, 4, 30, H - 8], fond: "blanc"}, ...colonne(i, d, "bleu")]).flat(), ...colonne(q, r, "orange")]),
+      acLigne("gris", `${n} billes, par paquets de ${d}`)), {masque: false});
+  }
+  // La parabole et son sommet.
+  function acSommet(c) {
+    if (c.forme !== "fc-sommet" && c.forme !== "fc-alpha") return null;
+    const m = /𝑦 = (−?\d*)(?:\(|𝑥²)/.exec(sansEspace(c.texte));
+    if (!m) return null;
+    const k = m[1] === "" ? 1 : m[1] === "−" ? -1 : Number(m[1].replace("−", "-")), [h, s] = c.reponse;
+    const l = Math.sqrt(4.5 / Math.abs(k));
+    const r = acRepere([0, h - l, h + l].map(Math.round), [0, s, s + 4 * Math.sign(k)], {trace: Array.from({length: 41}, (_, i) => { const x = -l + i * l / 20; return [h + x, s + k * x * x]; }), points: [{x: h, y: s, ton: "orange"}]});
+    return r && Object.assign(acPile("Parabole", r), {masque: false});
+  }
+  // Le cube : 5³ = 5 × 5 × 5, deux facteurs d'abord.
+  const acCube = c => (c.forme === "cube" && c.donnees.n !== 10 ? Object.assign(puissanceGroupee(c.donnees.n, 3), {masque: true, trouves: 0}) : null);
+  // « Je manipule » en plus : le tableau à jetons (100, 10, 1) des dizaines,
+  // des centaines, des unités ; les billes à partager en deux.
+  function acManipulation(calcul) {
+    if (!calcul || !calcul.donnees) return null;
+    const cle = `${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`;
+    if (cle === "M1-2" && (calcul.forme === "moitie" || calcul.forme === "division") && calcul.donnees.n <= 20) {
+      const {n, r} = calcul.donnees;
+      const calc = sansCase(calcul.texte);
+      return Object.freeze({outil: "billes", n, d: 2, tout: String(n), texte: calc, consigne: fr("Partage en 2 parts égales : touche le tas."), consigneFin: "", refus: null,
+        traces: Object.freeze([Object.freeze({apres: r, attente: `${calc} = …`, texte: `${calc} = ${f(r)}`})])});
+    }
+    // (Deux chiffres à ajouter ou à retirer, 850 − 96 : les dizaines, puis les
+    // unités, comme les sauts de la droite ; au-delà de 100, là où le boulier
+    // s'arrête.)
+    if (/^(A4-[34]|A7-[23])$/.test(cle) && !estTrou(calcul)) {
+      const {n, d, m} = depuisLePlusGrand(calcul).donnees;
+      const a = Math.abs(d);
+      if (a < 10 || a > 99 || Math.max(n, m) > 999) return null;
+      const calc = sansCase(calcul.texte);
+      const mot = d > 0 ? "Ajoute" : "Retire";
+      const pas = [[1, Math.floor(a / 10)], [0, a % 10]].filter(([, k]) => k > 0)
+        .map(([rang, chiffre]) => Object.freeze({rang, chiffre, consigne: fr(`${mot} ${f(chiffre * 10 ** rang)} : touche le bon jeton.`)}));
+      return Object.freeze({outil: "jetons", depart: n, rang: pas[0].rang, chiffre: pas[0].chiffre, signe: Math.sign(d), colonnes: Object.freeze([2, 1, 0]), texte: calc,
+        pas: Object.freeze(pas), consigne: pas[0].consigne, refus: null,
+        traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+    }
+    if (!["A3-5", "A3-2", "A10-4", "A10-5", "A11-1", "A3-3", "A10-3", "A11-3", "A11-4"].includes(cle) || estTrou(calcul)) return null;
+    const {n, d, m} = calcul.donnees;
+    const rang = Math.abs(d) >= 1000 ? 3 : Math.abs(d) >= 100 ? 2 : Math.abs(d) >= 10 ? 1 : 0;
+    const mille = cle === "A3-3" || (/^A1[01]-3$/.test(cle) && Math.max(n, m) >= 1000);
+    const chiffre = Math.abs(d) / 10 ** rang;
+    if (!Number.isInteger(chiffre) || chiffre > 9 || Math.max(n, m) >= (mille ? 10000 : 1000) || n < (/^A11|^A10-3/.test(cle) ? 101 : 10)) return null;
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({outil: "jetons", depart: n, rang, chiffre, signe: Math.sign(d), colonnes: Object.freeze(mille ? [3, 2, 1, 0] : [2, 1, 0]), texte: calc,
+      consigne: fr(`${d > 0 ? "Ajoute" : "Retire"} ${f(Math.abs(d))} : touche le bon jeton.`), refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+  }
   const AUTRES_FACONS = {
+    // Lot « aides concrètes » (23/12/2026) : voir plus haut.
+    "P1-1": c => [acDroites(c), acVersCent(c)],
+    "R4-1": c => [acJetons(c), acDroite(c)],
+    "C2-2": c => [acPriorites(c)],
+    "L1-1": c => [acLettre(c)],
+    "P6-1": c => [acEvolutions(c)],
+    "N1-1": c => [acPieces(c), acCarres(c)],
+    "N1-3": c => [acFractions(c)],
+    "D11-1": c => [acPieces(c), acBandes(c)],
+    "D15-2": c => [acQuotient(c)],
+    "T1-1": c => [acCercle(c)],
+    "X1-3": c => [acCube(c)],
+    "A2-6": c => [acSaut(c)], "M1-11": c => [acDouble(c)], "D8-2": c => [acDoubleDecimal(c)], "P7": c => [acDoubleDroite(c)], "L1-2": c => [acCarresLettre(c)],
+    "F6": c => [acFractionsEgales(c)], "F13-3": c => [acPartFraction(c)], "M11-1": c => [acPaquets(c)], "Q1-5": c => [acSommet(c)],
+    "M12-1": c => [acPartJetons(c)], "D14-1": c => [acPiecesPartagees(c)], "D8-3": c => [acPiecesPartagees(c)], "F7-1": c => [acFractionSimple(c)],
+    "E1-3": c => [acEquilibre(c)], "C4": c => [acBarresTrou(c)], "M15-1": c => [acBandesMultiples(c)],
+    "S1-4": c => [acSommeDouble(c)], "W1-3": c => [acRayon(c)], "V1-1": c => [acTaux(c)], "G1-2": c => [acVecteurs(c)],
+    // (Aux couleurs du boulier : cinq rouges, puis les blanches.)
+    "M4-7": c => (c.forme === "produit" && c.donnees.p > 0
+      ? [Object.freeze({outil: "points", produit: true, rangees: c.donnees.a, parRangee: c.donnees.b, perles: true, masque: true})] : []),
     "L2": c => [fTuiles(c)],
     // Les taches : la même quantité de chaque côté.
     "E1-2": c => [fTaches(e1xSplat(c, 0))],
@@ -37618,7 +38397,8 @@
     "M4": c => (m4AideBase(c) && c.forme === "produit" && c.donnees.p > 0
       ? [Object.freeze({outil: "points", produit: true, rangees: c.donnees.p / m4AideBase(c).table, parRangee: m4AideBase(c).table, masque: true})] : []),
     // Les décimaux : le carré de 100 ⇄ le tableau des rangs.
-    "D1": c => (!c.decompose && !d1SansCarre(c) ? [d1Tableau(c, {inconnue: true})] : []),
+    "D1": c => [...(c.decompose ? [] : [acPieces(c)]), ...(!c.decompose && !d1SansCarre(c) ? [d1Tableau(c, {inconnue: true})] : [])],
+    "D5": c => [acPieces(c)], "D8-1": c => [acPieces(c)],
     "D6-1": c => (!avecUnEntier(c) ? [deuxTableau(c, true)] : []),
     // Demis, quarts : les bandes ⇄ le carré de 100 (3/4 = 0,75).
     "F1-2": c => {
@@ -37668,7 +38448,31 @@
   // (Le dessin à étapes d'un calcul « Avec le dessin », s'il en a un —
   // nommé ici pour que rappelDe s'en serve aussi.)
   function dessinAEtapesDe(calcul) {
-    return (calcul ? avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+    return (calcul ? groupeeEtapes(calcul, aideDe(calcul)) || avanceEtapes(calcul) || mcToutEtapes(calcul) || m10Sachets(calcul) || e13Etapes(calcul) || decEtapesDessin(calcul) || d14ProduitEtapes(calcul) || c5EtapesDessin(calcul) || p2EtapesDessin(calcul) || mulEtapesDessin(calcul) || relJetonsEtapes(calcul) || pctEtapesDessin(calcul) || ratioEtapes(calcul) || m7EtapesDessin(calcul) || s2ScEtapesDessin(calcul) || c4EtapesDessin(calcul) || m10EtapesDessin(calcul) || f15EtapesDessin(calcul) || l4Etapes(calcul) || flechesEtapes(calcul) || fqEtapesDessin(calcul) || f102EtapesDessin(calcul) || murEtapesDessin(calcul) || f9Etapes(calcul) || f5Etapes(calcul) || m11EtapesDessin(calcul) || m4BandeEtapes(calcul) || m8EtapesDessin(calcul) || m12EtapesDessin(calcul) || m6EtapesDessin(calcul) || m1EtapesDessin(calcul) || m13EtapesDessin(calcul) || m9EtapesDessin(calcul) || fPartEtapes(calcul) || x1EtapesDessin(calcul) || c3EcartEtapes(calcul) || v9Etapes(calcul) || v9Retouches(calcul) || dessinAEtapes(aideDe(calcul), calcul.texte, calcul.reponse) : null);
+  }
+  // « 37 − 9 » aux jetons : on casse une dizaine, puis on retire 9 (et pas
+  // « − 10, puis + 1 », le geste de la droite).
+  function phraseDesJetons(calcul) {
+    const m = [jetonsEnPlus(calcul), manipulationDe(calcul)].find(x => x && x.outil === "jetons");
+    if (!m) return null;
+    // (Les rangs des décimaux aussi : D4-1 à D4-3. Le compte se fait en
+    // millièmes, donc en entiers.)
+    const noms = {"-3": ["millième", "millièmes"], "-2": ["centième", "centièmes"], "-1": ["dixième", "dixièmes"],
+      0: ["unité", "unités"], 1: ["dizaine", "dizaines"], 2: ["centaine", "centaines"], 3: ["millier", "milliers"]};
+    const un = rang => `${rang >= 0 && rang < 3 ? "une" : "un"} ${noms[rang][0]}`;
+    let reste = Math.round(m.depart * 1000);
+    let echange = null;
+    const pas = m.pas || [m];
+    if (pas.some(p => !noms[p.rang])) return null;
+    pas.forEach(p => {
+      const ici = Math.floor(reste / 10 ** (p.rang + 3)) % 10;
+      if (echange === null && noms[p.rang + 1] && (m.signe > 0 ? ici + p.chiffre > 9 : ici < p.chiffre)) echange = p.rang;
+      reste += m.signe * p.chiffre * 10 ** (p.rang + 3);
+    });
+    const dit = pas.map(p => `${p.chiffre} ${noms[p.rang][p.chiffre > 1 ? 1 : 0]}`).join(", puis ");
+    if (echange === null) return fr(`${m.signe > 0 ? "J’ajoute" : "J’enlève"} ${dit}.`);
+    const grand = un(echange + 1), dix = `dix ${noms[echange][1]}`;
+    return fr(m.signe > 0 ? `J’ajoute ${dit}. J’échange ${dix} contre ${grand}.` : `J’enlève ${dit}. Il en manque : j’échange ${grand} contre ${dix}.`);
   }
   // (`outil` : l'aide regardée, si ce n'est pas la première du calcul.)
   function rappelDe(calcul, outil = null) {
@@ -37681,7 +38485,9 @@
     const etapes = dessinAEtapesDe(calcul);
     const image = etapes ? etapes.dessins[0] : aideDe(calcul);
     let phrase = null;
-    try { phrase = f(calcul, outil || (image && (image.outil === "sachets" ? "facteurs" : image.outil))); } catch (_) { phrase = null; }
+    // (Les jetons : le geste qu'ils font faire, échanges compris.)
+    if (outil === "jetons") return phraseDesJetons(calcul);
+    try { phrase = f(calcul, outil || (image && (image.outil === "sachets" ? "facteurs" : image.outil === "fois-fractions" ? "fois-fraction" : image.outil))); } catch (_) { phrase = null; }
     return typeof phrase === "string" && phrase.trim() ? phrase.trim() : null;
   }
   // Au CP : une phrase très courte, montrée seulement quand l'enfant se
@@ -37695,6 +38501,10 @@
     return phraseAuCP ? phraseAuCP(cle, calcul.texte, outil) : null;
   }
   const CLES_FACONS = Object.freeze({
+    "P1-1": "P1-1", "R4-1": "R4-1", "C2-2": "C2-2", "L1-1": "L1-1", "P6-1": "P6-1", "N1-1": "N1-1", "N1-3": "N1-3", "D11-1": "D11-1", "D15-2": "D15-2", "T1-1": "T1-1", "X1-3": "X1-3", "M4-7": "M4-7",
+    "F6-3": "F6", "F6-4": "F6", "F13-3": "F13-3", "M11-1": "M11-1", "Q1-5": "Q1-5",
+    "M12-1": "M12-1", "D14-1": "D14-1", "D8-3": "D8-3", "D8-5": "D8-3", "F7-1": "F7-1", "E1-3": "E1-3", "C4-1": "C4", "C4-2": "C4", "M15-1": "M15-1",
+    "D5-1": "D5", "D5-2": "D5", "D8-1": "D8-1", "A2-6": "A2-6", "M1-11": "M1-11", "D8-2": "D8-2", "D8-4": "D8-2", "P7-1": "P7", "P7-2": "P7", "L1-2": "L1-2", "S1-4": "S1-4", "W1-3": "W1-3", "V1-1": "V1-1", "G1-2": "G1-2",
     "A1-3": "A1-3", "A5-1": "A5", "A5-5": "A5",
     "M1-5": "M1-5", "M4-3": "M4", "M4-4": "M4", "M4-5": "M4", "M4-6": "M4", "D1-1": "D1", "D1-2": "D1", "D6-1": "D6-1", "F1-2": "F1-2", "M10-3": "M10-3",
     "L2-1": "L2", "L2-2": "L2", "L2-3": "L2", "L2-5": "L2", "L2-6": "L2", "L2-7": "L2", "E1-1": "E1-1", "E1-2": "E1-2", "M4-8": "M4-8", "F1-1": "F1-1", "F1-4": "F1-1", "P1-2": "P1-2",
@@ -37717,7 +38527,7 @@
     if (!premiere) return [];
     // (Le calcul littéral : le tableau et les tuiles ont le même outil, c'est
     // la sorte qui les distingue.)
-    const dessinDe = image => (["litteral", "equation"].includes(image.outil) ? `${image.outil}:${image.sorte}` : outilDe(image));
+    const dessinDe = image => (["litteral", "equation", "t3-pile"].includes(image.outil) ? `${image.outil}:${image.sorte || ""}` : outilDe(image));
     const vus = new Set([m10Sachets(calcul) ? "sachets" : dessinDe(premiere)]);
     let autres;
     try { autres = AUTRES_FACONS[cle](calcul); } catch (e) { return []; }
@@ -37732,6 +38542,10 @@
     if (facon.outil === "equation" && facon.sorte === "splat") return fTaches(calcul.e1 ? e1Splat(calcul, 2) : e1xSplat(calcul, 2, {donne: true}));
     if (facon.outil === "numeration" && calcul.module === "F1") return Object.freeze(f1Tableau(calcul, true));
     if (facon.outil === "bande" && calcul.module === "M4") return Object.freeze({outil: "bande", table: facon.table, cherche: calcul.donnees.p / facon.table});
+    if (facon.sorte === "concret" || facon.outil === "trois-droites") return Object.freeze(Object.assign({}, facon, {masque: false}));
+    if (facon.outil === "jetons-relatifs" && facon.regroupe) return acJetonsEtapes(calcul, facon).revele;
+    if (calcul.module === "P1" && facon.outil === "fois-fraction") return Object.freeze(Object.assign({}, facon, {montre: true, masque: false}));
+    if (calcul.module === "D15" && facon.outil === "fois-fraction") return Object.freeze(Object.assign({}, facon, {apres: Object.freeze({texte: facon.apres.texte}), masque: false}));
     const etapes = dessinAEtapes(facon, calcul.texte, calcul.reponse);
     if (etapes && etapes.revele) return etapes.revele;
     if (facon.outil === "fois-fraction" && calcul.module === "F6") return Object.freeze(f6Schema(calcul, {revele: true}));
@@ -37873,8 +38687,65 @@
   function manipulationDe(calcul) {
     const fiche = calcul ? moduleDe(calcul.module) : null;
     const manipulation = fiche && typeof fiche.manipulation === "function" ? fiche.manipulation(calcul) : null;
-    return manipulation || null;
+    return manipulation || acManipulation(calcul);
   }
+  // (Pour ranger les calculs de l'entraînement : les billes de M1-2, ajoutées
+  // après, ne comptent pas. Il n'a que 10 moitiés : quatre moitiés en tête
+  // donneraient trop souvent la même suite.)
+  const outilPourRanger = calcul => (`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}` === "M1-2" ? null : manipulationDe(calcul));
+
+  // Un deuxième outil à manipuler pour le même calcul (Gwenaël, 23/12/2026 :
+  // « pour 1,3, tu peux utiliser 1 € et 30 centimes ») : les pièces, à côté
+  // des carrés à colorier. Les mêmes gestes que les jetons, échanges compris.
+  const ETOILES_A_PIECES = /^(D6-[23]|D7-[23])$/;
+  function piecesDe(calcul) {
+    if (!calcul || !calcul.donnees || estTrou(calcul) || !ETOILES_A_PIECES.test(`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`)) return null;
+    const {a, b, r} = calcul.donnees;
+    const signe = r < a ? -1 : 1; // (l’emprunt a sa propre forme)
+    const [ca, cb, cr] = [a, b, r].map(x => Math.round(x * 100));
+    if ([[a, ca], [b, cb], [r, cr]].some(([x, c]) => Math.abs(x * 100 - c) > 1e-6) || cb <= 0 || Math.max(ca, cr) >= 10000) return null;
+    const dixiemes = ca % 10 === 0 && cb % 10 === 0;
+    const colonnes = [...(Math.max(ca, cr) >= 1000 ? [1] : []), 0, -1, ...(dixiemes ? [] : [-2])];
+    const chiffreDe = rang => Math.floor(cb / 10 ** (rang + 2)) % 10;
+    const mot = signe > 0 ? "Ajoute" : "Retire";
+    const pas = [1, 0, -1, -2].filter(rang => chiffreDe(rang) > 0).map(rang => {
+      const chiffre = chiffreDe(rang);
+      const valeur = rang >= 0 ? `${chiffre * 10 ** rang} €` : `${chiffre * 10 ** (rang + 2)} c`;
+      return Object.freeze({rang, chiffre, consigne: fr(`${mot} ${valeur} : touche ${rang === 1 ? "le bon billet" : "la bonne pièce"}.`)});
+    });
+    if (pas.some(p => !colonnes.includes(p.rang))) return null;
+    const enPrix = c => [c >= 100 ? `${Math.floor(c / 100)} €` : "", c % 100 ? `${c % 100} c` : ""].filter(Boolean).join(" ");
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({outil: "jetons", nom: "Pièces", pieces: true, prix: fr(`${enPrix(ca)} ${signe > 0 ? "+" : "−"} ${enPrix(cb)}`), depart: a, rang: pas[0].rang, chiffre: pas[0].chiffre, signe,
+      colonnes: Object.freeze(colonnes), pas: Object.freeze(pas), consigne: pas[0].consigne, texte: calc, refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${formaterNombre(r)}`})])});
+  }
+  // Les jetons de 10 et de 1 après le boulier (Gwenaël, 23/12/2026 :
+  // « 32 plus 9, ça peut se faire avec des dizaines aussi ») : dix jetons de
+  // 1 s'échangent contre un jeton de 10, et l'inverse pour retirer.
+  const ETOILES_JETONS_ET_BOULIER = /^(A10-[12]|A4-[12]|A5-1|A6-1|A11-[24])$/;
+  function jetonsEnPlus(calcul) {
+    if (!calcul || !calcul.donnees || estTrou(calcul) || !ETOILES_JETONS_ET_BOULIER.test(`${calcul.module}-${calcul.niveau > 0 ? calcul.niveau : calcul.deNiveau}`)) return null;
+    // (+ 9 et − 9 rangent leurs nombres autrement : `a`, ce qu'on ajoute ou retire.)
+    const {n, d = calcul.forme === "difference" ? -calcul.donnees.a : calcul.donnees.a, m = calcul.reponse} = depuisLePlusGrand(calcul).donnees;
+    const a = Math.abs(d);
+    if (![n, d, m].every(Number.isInteger) || a < 1 || a > 99 || Math.min(n, m) < 1 || Math.max(n, m) < 10 || Math.max(n, m) > 100) return null;
+    const mot = d > 0 ? "Ajoute" : "Retire";
+    const pas = [[1, Math.floor(a / 10)], [0, a % 10]].filter(([, k]) => k > 0)
+      .map(([rang, chiffre]) => Object.freeze({rang, chiffre, consigne: fr(`${mot} ${f(chiffre * 10 ** rang)} : touche le bon jeton.`)}));
+    const calc = sansCase(calcul.texte);
+    return Object.freeze({outil: "jetons", depart: n, rang: pas[0].rang, chiffre: pas[0].chiffre, signe: Math.sign(d), colonnes: Object.freeze(Math.max(n, m) > 99 ? [2, 1, 0] : [1, 0]), texte: calc,
+      pas: Object.freeze(pas), consigne: pas[0].consigne, refus: null,
+      traces: Object.freeze([Object.freeze({apres: 1, attente: `${calc} = …`, texte: `${calc} = ${f(m)}`})])});
+  }
+  // Les outils à manipuler d'un calcul, un onglet chacun.
+  // (« Ajouter 9 » : + 10 puis − 1 se voit au boulier ; les jetons n'y restent
+  // que pour les calculs sans boulier, 11 + 9. Gwenaël, 24/12/2026.)
+  const manipulationsDe = calcul => {
+    const outil = manipulationDe(calcul);
+    const neuf = calcul && calcul.module === "A5" && outil;
+    return [piecesDe(calcul), outil, neuf ? null : jetonsEnPlus(calcul)].filter(Boolean);
+  };
 
   // Quand l'écriture change dans l'entraînement (« ? + 56 = 100 » après des
   // « 56 + ? = 100 ») : la famille d'écriture d'un calcul, et ce qu'on
@@ -39287,7 +40158,7 @@
   }
   // Garder le premier nombre (A4, A7) : les dizaines, puis les unités.
   function recetteChemin(calcul) {
-    const {n, d, m} = calcul.donnees;
+    const {n, d, m} = depuisLePlusGrand(calcul).donnees;
     const dz = dizainesDe(d);
     const u = d - dz;
     if (!dz || !u) return null;
@@ -39502,7 +40373,7 @@
   function m1EtapesDessin(calcul) {
     if (!calcul || calcul.module !== "M1" || !M1_EN_LIGNE.includes(calcul.forme) || m1Rond(calcul)) return null;
     const {n, r} = calcul.donnees;
-    const morceaux = morceauxDe(n);
+    const morceaux = m1Morceaux(calcul);
     if (morceaux.length < 2) return null;
     const moitie = estMoitie(calcul);
     const parts = morceaux.map(m => (moitie ? m / 2 : 2 * m));
@@ -40677,6 +41548,7 @@
     // (Le nouveau « J'apprends » : la bande remplie depuis 0.)
     bandeDepuisZero: calcul => (calcul && calcul.module === "M4" ? m4BandeEtapes(calcul, {depuisZero: true}) : null),
     manipulationDe,
+    manipulationsDe,
     annonceDe,
     // Lot C3 : les exemples résolus.
     ECRITURES_MIROIR,

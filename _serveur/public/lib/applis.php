@@ -914,6 +914,7 @@ const CATALOGUE_APPLIS = [
     // Échauffement du monde 6 (14/10/2026) : ech1, ech2, ech3, avant m4e1.
     'splat' => [
         'nom' => 'SPLAT!',
+        'seance_du_jour' => true,
         'description' => 'Six mondes de taches et de jetons, étape par étape.',
         'url' => 'https://mathsgo.re/outils/splat_univers.html',
         'ancre' => null,
@@ -1018,6 +1019,7 @@ const CATALOGUE_APPLIS = [
     // d'écriture tant que c'est fermé.
     'soley' => [
         'nom' => 'Solèy',
+        'seance_du_jour' => true,
         'description' => 'Les fractions avec des rayons de soleil.',
         'url' => 'https://mathsgo.re/outils/club_maths/soley.html',
         'ancre' => null,
@@ -1093,14 +1095,14 @@ function soley_ouverture(array $acces): int
 }
 
 // Les séances que l'ouverture attend ($duJour : les séances cochées pour la
-// classe, celles que CET élève a).
+// classe, celles que CET élève a ; Solèy coché ne s'attend jamais lui-même).
 function soley_seances_attendues(int $ouverture, array $duJour): array
 {
     return match ($ouverture) {
         SOLEY_APRES_CALCUL => ['defi-calcul'],
         SOLEY_APRES_TABLES => ['defi-tables'],
         SOLEY_APRES_UNE, SOLEY_APRES_DEUX => ['defi-calcul', 'defi-tables'],
-        SOLEY_APRES_JOUR => $duJour,
+        SOLEY_APRES_JOUR => array_values(array_diff($duJour, ['soley'])),
         default => [],
     };
 }
@@ -1115,7 +1117,7 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
     $noms = array_map(fn($cle) => 'de ' . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
     $dernier = array_pop($noms);
-    $seances = $noms === [] ? "ta séance $dernier" : 'tes séances ' . implode(', ', $noms) . " et $dernier";
+    $seances = $noms === [] ? ($dernier === 'de SPLAT!' ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
 }
 
@@ -1133,8 +1135,12 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    moteur) ;
 //  - Défi conversions : 10 minutes de travail dans la journée (chaque séance
 //    est une liste : [0] son jour, [8] ses secondes).
-// Seules ces applis ont une séance avec une vraie fin (« seance_du_jour » au
-// catalogue).
+//  - SPLAT! : une série finie avec son étoile dans la journée, même sur une
+//    étape déjà réussie (`journal.reussies`) ;
+//  - Solèy : trois niveaux gagnés dans la journée, même déjà réussis
+//    (`journal.victoires`) ; un seul irait trop vite.
+// Seules ces applis se cochent (« seance_du_jour » au catalogue).
+const SOLEY_NIVEAUX_DU_JOUR = 3;
 function seance_finie(string $appli, mixed $parcours, string $jour): bool
 {
     if (!is_object($parcours)) return false;
@@ -1146,12 +1152,29 @@ function seance_finie(string $appli, mixed $parcours, string $jour): bool
         }
         return $secondes >= 600;
     }
+    if ($appli === 'splat') return compte_du_jour($parcours, 'reussies', $jour) >= 1;
+    if ($appli === 'soley') return compte_du_jour($parcours, 'victoires', $jour) >= SOLEY_NIVEAUX_DU_JOUR;
     if (is_array($seances) && in_array($jour, $seances, true)) return true;
     $ouverte = $parcours->seance ?? null;
     if ($appli !== 'defi-calcul' || !is_object($ouverte) || ($ouverte->jour ?? null) !== $jour) return false;
     [$plan, $fait] = [$ouverte->p ?? null, $ouverte->j ?? null];
     return is_array($plan) && is_array($fait) && ($plan[0] ?? null) === 1
         && is_int($fait[4] ?? null) && $fait[4] >= (($plan[1] ?? null) === 15 ? 15 : 10) * 60;
+}
+
+// Le nombre qu'une colonne du journal donne à ce jour (0 : rien, ou abîmé). Une
+// colonne plus courte que `jours` s'aligne sur les plus récents, comme dans les
+// moteurs (lignesDuJournal).
+function compte_du_jour(object $parcours, string $colonne, string $jour): int
+{
+    $jours = $parcours->jours ?? null;
+    $journal = $parcours->journal ?? null;
+    $valeurs = is_object($journal) ? ($journal->$colonne ?? null) : null;
+    if (!is_array($jours) || !is_array($valeurs)) return 0;
+    $rang = array_search($jour, $jours, true);
+    if ($rang === false) return 0;
+    $valeur = $valeurs[$rang - (count($jours) - count($valeurs))] ?? 0;
+    return is_int($valeur) ? $valeur : 0;
 }
 
 // Parmi ces applis, celles dont la séance du jour n'est pas finie (l'ordre est
@@ -1771,7 +1794,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 3;
+const JOUR_MAX = 5;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool
@@ -1953,11 +1976,13 @@ function jour_de_l_eleve(array $classe, array $acces): array
     return jour_lu(isset($classe['reglages']) ? (string)$classe['reglages'] : null, portes_de_l_eleve($acces));
 }
 
-// Les séances cochées qui valent pour cet élève : rien pour « Aucun ».
+// Les séances cochées qui valent pour cet élève : rien pour « Aucun » ; Solèy
+// fermé à la main n'est pas à faire (l'élève ne peut pas l'ouvrir).
 function seances_du_jour_de_l_eleve(array $classe, array $acces): array
 {
     $jour = jour_de_l_eleve($classe, $acces);
-    return jour_sans_bloc($jour) ? [] : $jour;
+    if (jour_sans_bloc($jour)) return [];
+    return soley_ouverture($acces) === SOLEY_MANUEL_FERME ? array_values(array_diff($jour, ['soley'])) : $jour;
 }
 
 // Correctif B3 (Codex, point 3) : une page professeur d'AVANT ce lot (pas de
@@ -2160,10 +2185,10 @@ function appli_ouverte(string $cle): bool
 }
 
 // Une appli ouverte qui peut être cochée dans « Le travail du jour » : celles
-// qui ont chaque jour une séance avec une vraie fin (« seance_du_jour » au
-// catalogue, 24/12/2026, choix de Gwenaël ; la fin : seance_finie). SPLAT!,
-// Coffres, Anzan, Solèy et Mes cours n'en ont pas : une liste déjà rangée qui
-// les nomme les saute à la lecture.
+// dont on sait dire « fini pour aujourd'hui » (« seance_du_jour » au catalogue,
+// 24/12/2026, choix de Gwenaël ; la fin : seance_finie). Coffres, Anzan et Mes
+// cours n'en sont pas : une liste déjà rangée qui les nomme les saute à la
+// lecture.
 function appli_du_jour(string $cle): bool
 {
     return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['seance_du_jour'] ?? false) === true;

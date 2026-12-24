@@ -309,6 +309,8 @@ export const RECETTES = [
   // Lot « ouverture rapide » de Défi calcul (14/12/2026) : « Commencer » prêt en moins de 4 s sans aucun vivier
   // fabriqué, la séance démarre, le « Je tente » de trois étoiles lourdes, à 390×844 et 1440×900.
   { fichier: "tests/defi-calcul-lot-ouverture-rapide-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Tous les onglets d’aide de « J’apprends », toutes les étoiles : y aller, revenir, se tromper (24/12/2026).
+  { fichier: "tests/defi-calcul-tous-les-onglets-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], plafond: 45, garde: DEFI_CALCUL },
   // Lot A « la distributivité, question en bas » (14/12/2026) : « Avec le dessin » de M8-1, M8-2, M8-3 et
   // M12-2, une seule question en bas à la fois, la frappe recopiée dans le dessin, aucun « ? ».
   { fichier: "tests/defi-calcul-lot-A-distributivite-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },

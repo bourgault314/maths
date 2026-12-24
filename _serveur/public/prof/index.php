@@ -2723,7 +2723,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div id="bloc-jour">
         <h2>Le travail du jour</h2>
         <div class="carte carte-jour">
-          <p class="jour-intro">Coche les séances que tes élèves doivent finir chaque jour. Ils les voient dans leur espace, sous Ma semaine.</p>
+          <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Ils le voient dans leur espace, sous Ma semaine.</p>
           <ul class="jour-choix" id="jour-choix"></ul>
           <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
           <p class="jour-apercu" id="jour-apercu"></p>
@@ -4586,10 +4586,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function memeListe(a, b) {
     return a.length === b.length && a.every((cle, i) => cle === b[i]);
   }
-  // Les applis qui ont chaque jour une séance avec une vraie fin (« seance_du_jour »
-  // au catalogue du serveur), et ce que cette séance demande.
-  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions"];
+  // Les applis qui se cochent (« seance_du_jour » au catalogue du serveur), et ce
+  // qu'il faut finir dans la journée (la règle : lib/applis.php, seance_finie).
+  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "splat", "soley"];
   function texteSeance(cle) {
+    if (cle === "splat") return "Une série finie";
+    if (cle === "soley") return "Trois niveaux gagnés";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
     const minutes = cle === "defi-calcul" ? minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes) : 10;
     return `Sa séance : ${minutes}\u00a0minutes`;
@@ -4672,6 +4674,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Ce qui vaut en ce moment, quand la carte propose déjà la nouvelle règle.
     const ancienne = travailSoley(b.departSoley);
     $("jour-apercu").textContent = ancienne && parLaClasse("soley") ? `Pour l’instant, Solèy ${ancienne.ligne}. Enregistre pour passer à ce réglage.`
+      : b.soley === SOLEY_MANUEL_FERME && b.liste.includes("soley") && parLaClasse("soley") ? "Solèy est fermé : tes élèves ne le verront pas dans leur travail du jour."
       : b.liste.length ? "" : b.soley === SOLEY_APRES_JOUR && parLaClasse("soley") ? "Rien de coché : rien à faire, et Solèy est ouvert." : "Rien de coché : tes élèves ne voient rien de plus.";
     $("jour-enregistrer").disabled = reglageEnCours;
   }
@@ -4683,7 +4686,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     bloc.hidden = !parLaClasse("soley");
     if (bloc.hidden) return;
     bloc.append(el("legend", "", "Solèy s’ouvre"));
-    [[SOLEY_TOUJOURS, "À tout moment"], [SOLEY_APRES_JOUR, "Quand les séances cochées sont finies"], [SOLEY_MANUEL_FERME, "Fermé pour l’instant"]].forEach(([valeur, nom]) => {
+    [[SOLEY_TOUJOURS, "À tout moment"], [SOLEY_APRES_JOUR, b.liste.includes("soley") ? "Quand le reste est fini" : "Quand les séances cochées sont finies"], [SOLEY_MANUEL_FERME, "Fermé pour l’instant"]].forEach(([valeur, nom]) => {
       const label = el("label");
       const rond = el("input");
       rond.type = "radio";

@@ -154,9 +154,12 @@ test("au-delà de 20 : deux fractions à réécrire, deux flèches ; la correcti
   assert.ok(!textes(svgAide).includes("8") && !textes(svgAide).includes("4") && !textes(svgAide).includes("13"), "l'aide ne dit ni 8, ni 4, ni 13");
   assert.ok(textes(svgAide).includes("× 8") && textes(svgAide).includes("× 4"));
   assert.match(aria(svgAide), /1 vingt-quatrième plus combien de vingt-quatrièmes plus combien de vingt-quatrièmes égale combien de vingt-quatrièmes\./);
-  // Une seule fraction à réécrire : pas d'étapes (la flèche seule, comme avant).
+  // Une seule fraction à réécrire : deux étapes, elle puis le calcul (lot
+  // « aides concrètes » du 23/12, oui de Gwenaël pour F9-3 et F10-1).
   const une = TIRAGES["F9-3"].find(x => CORE.aideDe(x).outil === "fois-fraction");
-  assert.equal(CORE.dessinAEtapesDe(une), null);
+  const deux = CORE.dessinAEtapesDe(une);
+  assert.equal(deux.etapes.length, 2);
+  assert.equal(espaces(deux.etapes[1].texte), espaces(une.texte));
 });
 
 test("entier et reste : les grandes fractions ont le dessin de l'étoile, en blocs pleins", () => {
@@ -237,6 +240,6 @@ test("le boulier mesure à l'image suivante ; la copie du noyau pour la page pro
   assert.match(page, /Array\.isArray\(premier\) \? premier\[question\.etape\] : premier/);
   assert.match(page, /corrigees: question\.donnees \|\| \(question\.premierDonne \? \[0\] : \[\]\)/);
   assert.match(page, /"fois-fractions": "fleches"/);
-  assert.match(page, /defi_calcul_core\.js\?v=20261223-22/);
-  assert.match(page, /defi_calcul_aides\.js\?v=20261223-22/);
+  assert.match(page, /defi_calcul_core\.js\?v=20261223-23/);
+  assert.match(page, /defi_calcul_aides\.js\?v=20261223-23/);
 });

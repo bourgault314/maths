@@ -54,7 +54,7 @@ function dessinsDesOnglets(cle, graines) {
     const onglets = ongletsDuType(cle, calculs);
     calculs.forEach(calcul => aidesDuCalcul(cle, calcul).forEach(aide => {
       if (!onglets.some(onglet => onglet.de(aide))) return;
-      if (aide.manip) { noms.add(`manip:${CORE.manipulationDe(calcul).outil}`); return; }
+      if (aide.manip) { noms.add(`manip:${aide.outil}`); return; } // (pièces, jetons : un calcul peut avoir deux outils)
       if (aide.etape.type === "facon") { nommer(aide.etape.facon, noms); return; }
       // (La page montre le dessin à étapes à la place de l'aide : l'aide ne
       // compte que quand elle se voit — contrôle indépendant du 23/12.)

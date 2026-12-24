@@ -441,9 +441,9 @@ try {
   .attend-textes > span { display: block; margin-top: 2px; font: 600 14px/1.25 var(--sans); color: var(--doux); }
   .attend-ligne > svg { flex: none; color: var(--doux); }
   .attend-seances { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 1px 0 -5px; padding: 0; list-style: none; }
-  .attend-seances a { display: flex; align-items: center; gap: 6px; min-height: 34px; color: var(--action); font: 700 14.5px/22px var(--sans); text-decoration: none; white-space: nowrap; }
+  .attend-seances [data-seance] { display: flex; align-items: center; gap: 6px; min-height: 34px; color: var(--action); font: 700 14.5px/22px var(--sans); text-decoration: none; white-space: nowrap; }
   .attend-seances .rond { box-sizing: border-box; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid #b4c2d3; border-radius: 50%; }
-  .attend-seances .finie { color: var(--doux); }
+  .attend-seances .finie, .attend-seances .attente { color: var(--doux); }
   .attend-seances .finie .rond { border: 0; background: #147447; color: #fff; }
   .feuille-quand { margin: -2px 0 6px; font: 600 16px/1.35 var(--sans); color: var(--doux); }
 
@@ -555,7 +555,7 @@ try {
     .attend-date small { font-size: 11.5px; }
     .attend-date b { font-size: 23px; }
     .attend-textes strong { font-size: 19px; }
-    .attend-textes > span, .attend-seances a { font-size: 16.5px; }
+    .attend-textes > span, .attend-seances [data-seance] { font-size: 16.5px; }
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
@@ -598,7 +598,7 @@ try {
     #ecran-espace .semaine-jours li { gap: 5px; }
     /* --carte : la hauteur de « À faire », posée par la page (0 sans carte). */
     #ecran-espace > .attend { margin-top: 10px; }
-    @media (max-width: 389px) { .attend .attend-ligne { gap: 10px; } .attend-seances { gap: 0 9px; } .attend-seances a { gap: 4px; font-size: 13px; } .attend-seances .rond { width: 17px; height: 17px; } }
+    @media (max-width: 389px) { .attend .attend-ligne { gap: 10px; } .attend-seances { gap: 0 9px; } .attend-seances [data-seance] { gap: 4px; font-size: 13px; } .attend-seances .rond { width: 17px; height: 17px; } }
     #applis { --rangees: 2; --reste: calc(364px + var(--carte, 0px)); row-gap: 16px; margin-top: 18px; }
     #applis > li.aide { margin-top: 4px; }
     .porte { --icone: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
@@ -2368,11 +2368,16 @@ try {
     $("attend-numero").textContent = String(d.getDate());
     seances.forEach(({appli, finie}) => {
       const li = document.createElement("li");
-      const lien = document.createElement("a");
+      // Solèy qui attend le reste (réglage d'ouverture) : pas de lien, comme
+      // sa porte.
+      const fermee = Boolean(phraseFermee(appli));
+      const lien = document.createElement(fermee ? "span" : "a");
       lien.dataset.seance = appli.cle;
-      lien.className = finie ? "finie" : "";
-      lien.href = adresseAppli(appli, billet);
-      lien.addEventListener("click", event => ouvrirAppli(event, lien, appli, code, billet));
+      lien.className = finie ? "finie" : fermee ? "attente" : "";
+      if (!fermee) {
+        lien.href = adresseAppli(appli, billet);
+        lien.addEventListener("click", event => ouvrirAppli(event, lien, appli, code, billet));
+      }
       const rond = document.createElement("span");
       rond.className = "rond";
       rond.setAttribute("aria-hidden", "true");
