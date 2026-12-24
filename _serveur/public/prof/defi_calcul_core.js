@@ -32907,12 +32907,12 @@
   }
   // (« On te montre » a une case : la première des deux, les heures.)
   const hdLecon = (cle, texte, une) => { const c = hdDeCle(cle, texte); return pourApprendre(une && c.cases ? t3bUneCase(c, 0) : c); };
-  const hdNiveau = ({n, nom, palier, parts, imposes, montre, ecris, consigne, bilan, virgule = false}) => Object.assign({
+  const hdNiveau = ({n, nom, palier, parts, imposes, montre, ecris, consigne, bilan, virgule = false, plusLongues = null}) => Object.assign({
     n, titre: mcNbsp(nom.charAt(0).toLowerCase() + nom.slice(1)), nom: mcNbsp(nom), palier, type: [1, 8].includes(n) ? "F" : "P",
     composer: vivierNiveau(() => HD_VIVIERS[`H1-${n}`], parts),
     imposes: () => imposes.map(t => hdDeCle(`H1-${n}`, t)),
     apprends: () => apprendsRecette({fiche: H1, recette: recetteMc, represente: hdLecon(`H1-${n}`, montre, true), ecris: hdLecon(`H1-${n}`, ecris, false), consigne: mcNbsp(consigne), bilan: mcNbsp(bilan)})
-  }, virgule ? {virgule: true} : {});
+  }, virgule ? {virgule: true} : {}, plusLongues ? {plusLongues} : {});
   H1.niveaux = [hdNiveau({
     n: 1, nom: "Heures et minutes à savoir", palier: 2, parts: [1, 1],
     imposes: ["1 h = □ min"],
@@ -32950,7 +32950,7 @@
     consigne: "52 min, c’est 17 min et 35 min.",
     bilan: "Je passe par l’heure pile. 7 h 43 + 52 min : + 17 min = 8 h ; + 35 min = 8 h 35. S’il y a des heures, je les ajoute d’abord. 7 h 43 + 1 h = 8 h 43 ; + 17 min = 9 h ; + 17 min = 9 h 17. Pour reculer, je fais pareil dans l’autre sens."
   }), hdNiveau({
-    n: 7, nom: "Minutes et secondes", palier: 5, parts: [3, 3, 3, 1],
+    n: 7, nom: "Minutes et secondes", palier: 5, parts: [3, 3, 3, 1], plusLongues: [10800], // « 3 h = □ s »
     imposes: ["2 min 45 s + 1 min 30 s = □ min □ s"],
     montre: "3 min 20 s = □ s", ecris: "200 s = □ min □ s",
     consigne: "1 min, c’est 60 s, pas 100.",
@@ -39589,7 +39589,7 @@
     // (Partie C : sept étoiles.)
     "T1-1": 6, "T1-2": 6, "T1-3": 6, "W1-1": 6, "W1-2": 6, "W1-3": 6, "P9-1": 8,
     "O1-1": 3, "O1-2": 4, "O1-3": 6, "O1-4": 6, "O2-1": 6, "O2-2": 8, "O2-3": 8,
-    "H1-1": 9, "H1-2": 8, "H1-3": 4, "H1-4": 3, "H1-5": 3, "H1-6": 4, "H1-7": 6, "H1-8": 12, "H1-9": 6,
+    "H1-1": 9, "H1-2": 8, "H1-3": 2, "H1-4": 3, "H1-5": 3, "H1-6": 4, "H1-7": 6, "H1-8": 12, "H1-9": 6,
     // (Relecture Codex du 18/12/2026 : D14-3, oublié au lot « décimaux : un
     // peu de tout » — le calculer prenait ≈ 1 s à l'ouverture des calculs du jour.)
     "D14-3": 4,
@@ -39830,6 +39830,8 @@
         const prendre = calcul => { if (aDeuxCases(calcul.texte)) fractions.push(calcul.ecrite); else reponses.push(calcul.reponse); };
         for (let graine = 1; graine <= 5; graine += 1) trouve.niveau.composer(mulberry32(graine * 7919), 60, []).forEach(prendre);
         (trouve.niveau.imposes || []).forEach(prendre);
+        // (La plus longue réponse, quand ces tirages-là peuvent la manquer.)
+        reponses.push(...(trouve.niveau.plusLongues || []));
       }
       REPONSES_DU_NIVEAU.set(cleNiveau, reponses);
       FRACTIONS_DU_NIVEAU.set(cleNiveau, fractions);
