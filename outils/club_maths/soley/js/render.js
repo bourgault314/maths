@@ -880,8 +880,9 @@ const LETTRES_CASES='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
    Son choix, après deux essais : la case est un peu SOMBRE tant qu'elle n'a pas SON rayon et
    S'ÉCLAIRCIT quand elle l'a, « et c'est tout » (ni halo, ni pastille ✓ ✕ : « c'est pas
    joli »). Derrière elle, un cercle ROUGE qui reste tant que le mauvais rayon est là, ou un
-   cercle VERT qui s'efface. Au mauvais rayon, la maison fait non une fois. Pour un élève
-   daltonien : claire = servie ; sombre et cerclée = refusée ; sombre sans cercle = rien reçu. */
+   cercle VERT qui clignote doucement tant que la case est servie (24/12/2026 : il
+   s'effaçait, « c'est peut-être pas assez visible »). Au mauvais rayon, la maison fait non une fois. Pour un élève
+   daltonien : claire, cercle qui clignote = servie ; sombre et cerclée = refusée ; sombre sans cercle = rien reçu. */
 const versHex=n=>Math.round(n).toString(16).padStart(2,'0');
 function eteindre(svg){
   return svg.replace(/<[^>]+>/g,b=>{
@@ -890,10 +891,10 @@ function eteindre(svg){
       versHex(parseInt(h.slice(2*i,2*i+2),16)*(1-k)+n*k)).join(''));
   });
 }
-/* Le cercle vert et le « non » ne paraissent que si la réponse d'une case CHANGE. Le plateau
+/* Le « non » ne paraît que si la réponse d'une case CHANGE ; le cercle vert reste. Le plateau
    se redessine à chaque geste : leur âge est repris (retard négatif), ils ne recommencent
-   pas. Jamais à la victoire : la cérémonie se raconte par les seules maisons qui s'éclairent. */
-const SIGNE_MS=2200;               /* la même durée que l'animation .cercle-ok (soley.css) */
+   pas. Les cercles verts battent ensemble, depuis la dernière case servie. Jamais à la victoire : la cérémonie se raconte par les seules maisons qui s'éclairent. */
+const SIGNE_MS=2200;               /* temps pendant lequel le « non » peut être repris */
 let signesVus=null;                /* remis à null par openLevel */
 function signesCases(sim){
   const avant=signesVus, t=Date.now();
@@ -901,9 +902,10 @@ function signesCases(sim){
     const cle=st.st+(st.got?st.got.join('/'):''), v=avant&&avant[i];
     return v&&v.cle===cle?v:{cle,t};
   });
+  const servie=Math.max(...sim.stats.map((st,i)=>st.st==='ok'?signesVus[i].t:0));
   return sim.stats.map((st,i)=>{
-    const age=Math.max(0,t-signesVus[i].t);
-    return sim.win||st.st==='none'||age>=SIGNE_MS?null:{ok:st.st==='ok',age};
+    const ok=st.st==='ok', age=Math.max(0,t-(ok?servie:signesVus[i].t));
+    return sim.win||st.st==='none'||(!ok&&age>=SIGNE_MS)?null:{ok,age};
   });
 }
 function targetSVG(t,stat,label='',index='',monde='',signe=null){
@@ -975,7 +977,7 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
     `<g class="nuit">${eteindre(dessin(false))}</g>`+(lit?`<g class="jour">${dessin(true)}</g>`:'');
   const retard=signe?` style="animation-delay:-${signe.age}ms"`:'', bouge=refus&&signe;
   const cercle=refus?`<circle class="cercle-non" cx="50" cy="54" r="53" fill="#ff3b2b" fill-opacity=".45" stroke="#ff4a38" stroke-width="7"/>`
-    :signe?`<circle class="cercle-ok"${retard} cx="50" cy="54" r="53" fill="#39d98a" fill-opacity=".3" stroke="#39d98a" stroke-width="6"/>`:'';
+    :signe?`<circle class="cercle-ok"${retard} cx="50" cy="54" r="53" fill="#39d98a" fill-opacity=".45" stroke="#39d98a" stroke-width="7"/>`:'';
   /* Lagon : la case pose sur un petit banc de sable entouré d'écume, pas sur l'eau
      (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
   const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
