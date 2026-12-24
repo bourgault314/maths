@@ -135,6 +135,7 @@ test("règle 32 : un élève qui rate toute une sorte (non rare) ne gagne jamais
 // (Lot « faisable de tête », 23/12 : neuf étoiles ont de plus petits nombres —
 // A3-2, M1-9, M8-3, M9-1, M11-3, M12-3, M13-2, C4-2, D7-3 — : empreintes
 // reprises ; M1-9 passe de 8 à 6 calculs, D7-3 de 8 à 7.)
+// (24/12 : « Sommes jusqu'à 7 », « jusqu'à 9 », avec les sommes, 7 et 9 calculs : reprises.)
 // (Version 35, 23/12 : M4-1 et M4-2 sans « ÷ », passé au CE2 ; M2-2, ÷ 10 seulement : empreintes reprises.)
 test("les ceintures d'avant la 5e ne changent pas : mêmes longueurs, mêmes « Je tente »", () => {
   assert.equal(Object.keys(AVANT).length, 170);

@@ -84,6 +84,28 @@ const servir = () => new Promise(ok => {
     await p.waitForFunction(() => !document.getElementById("carte-panneau").hidden);
     await p.glisser(300, 200, -200, 0); assert.equal(await p.ici(), "CE1", "panneau ouvert");
     await p.locator("#panneau-fermer").tap();
+    // Synchro : le rang des ceintures glisse d'un cran, dans l'ordre, sans saut,
+    // en même temps que la carte arrive.
+    const images = await p.evaluate(async () => {
+      const place = nom => [...document.querySelectorAll(".ck-onglet")].find(o => o.querySelector("b").textContent === nom).getBoundingClientRect().left;
+      const toucher = nom => [...document.querySelectorAll(".ck-onglet")].find(o => o.querySelector("b").textContent === nom).click();
+      toucher("CM2");
+      await new Promise(ok => setTimeout(ok, 400));
+      const x = [place("6e")], opacites = [];
+      toucher("6e");
+      const animations = document.getElementById("carte-etages").getAnimations({subtree: true}).concat(document.getElementById("carte-lignes").getAnimations());
+      animations.forEach(a => a.pause());
+      for (let t = 0; t <= 250; t += 50) { animations.forEach(a => { a.currentTime = t; }); x.push(place("6e")); opacites.push(Number(getComputedStyle(document.getElementById("carte-lignes")).opacity)); }
+      animations.forEach(a => a.finish());
+      x.push(place("6e"));
+      return {x, opacites, large: document.documentElement.scrollWidth, retour: toucher("CE1")};
+    });
+    assert.ok(Math.abs(images.x[1] - images.x[0]) < 1.5, `départ sans saut : ${images.x}`);
+    images.x.slice(2).forEach((x, i) => assert.ok(x <= images.x[i + 1] + .5, `toujours dans le même sens : ${images.x}`));
+    assert.ok(images.x[0] - images.x.at(-1) > 60, "un cran");
+    assert.ok(images.opacites[0] < .05 && images.opacites.at(-1) > .9, "la carte arrive pendant ce temps");
+    await p.waitForTimeout(350);
+    assert.equal(await p.ici(), "CE1");
     // La carte défilée : la nouvelle ceinture se lit depuis le haut.
     await p.evaluate(() => window.scrollTo(0, 9999));
     await p.glisser(300, 300, -200, 0);
@@ -103,6 +125,20 @@ const servir = () => new Promise(ok => {
     assert.ok(comptes.length && comptes.every(([t, l]) => /\d+\s+sur\s+\d+/.test(t) && l <= 1), "comptes cachés");
     assert.match(await p.evaluate(() => document.getElementById("carte-porteur").innerText), /sur\s+\d+/);
     assert.deepEqual(p.erreurs, []);
+    // Les onglets vont jusqu'à « Plein écran » (ou au bord, s'il n'y est pas).
+    for (const [w, h] of [[320, 568], [390, 844], [600, 900], [820, 1180], [1366, 657]]) {
+      const o = await ouvrir({width: w, height: h});
+      const m = await o.evaluate(() => {
+        const bord = id => document.querySelector(id).getBoundingClientRect();
+        const plein = bord(".fullscreen-toggle"), barre = bord(".topbar"), onglets = bord("#dc-onglets");
+        return {vide: (plein.width ? plein.left : barre.right) - onglets.right, large: document.documentElement.scrollWidth};
+      });
+      assert.ok(m.vide >= 0 && m.vide <= 16, `${w} px : ${m.vide} px de vide après les onglets`);
+      assert.equal(m.large, w);
+      assert.ok(await o.evaluate(() => [...document.querySelectorAll("#dc-onglets button")].every(b => b.scrollWidth <= b.clientWidth + 1)), `${w} px : chaque nom tient dans son onglet`);
+      if (SORTIE) await o.screenshot({path: path.join(SORTIE, `onglets-${w}.png`)});
+      await o.context().close();
+    }
     // Tablette, et mode professeur.
     for (const suite of ["", "?prof=1"]) {
       const t = await ouvrir({width: 820, height: 1180}, suite);

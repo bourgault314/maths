@@ -697,11 +697,18 @@
   // 𝑥², 𝑥³ ; les codes 6 et plus, six par lettre (𝑥, 𝑎, 𝑦, 𝑛).
   const LETTRES_DE_CASE = Object.freeze({debut: 6, lettres: Object.freeze(["𝑥", "𝑎", "𝑦", "𝑛"])});
   const TRIGO_DE_CASE = Object.freeze(["", "0", "1/2", "√2/2", "√3/2", "1",
-    ...LETTRES_DE_CASE.lettres.flatMap(l => [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`])]);
+    ...LETTRES_DE_CASE.lettres.flatMap(l => [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`]), "+", "−"]);
+  // Lot « les phrases de méthode » (24/12/2026, validé par Gwenaël) : dans
+  // les produits et les quotients de fractions, le signe se demande d'abord,
+  // « Le signe du produit : □ », deux boutons, + ou − ; l'aide ne le donne
+  // plus. (Les deux derniers codes de la liste.)
+  const SIGNES_DU_RESULTAT = Object.freeze([TRIGO_DE_CASE.length - 2, TRIGO_DE_CASE.length - 1]);
+  const CASE_DU_SIGNE = /^Le signe du (?:produit|quotient) : [□?]$/;
+  const etapeDuSigne = (operation, negatif) => [`Le signe du ${operation === "×" ? "produit" : "quotient"} : ?`, SIGNES_DU_RESULTAT[negatif ? 1 : 0], null, {choix: SIGNES_DU_RESULTAT}];
   // (Une somme, une différence ou un produit d'une seule lettre, ou « Le
   // double de 𝑥 » ; aucun autre calcul de l'appli ne s'écrit comme ça.)
   const CASE_EN_LETTRES = /^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = [□?]$/u;
-  const caseTrigo = (texte, i) => i === 0 && (/^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte)) || CASE_EN_LETTRES.test(String(texte)));
+  const caseTrigo = (texte, i) => i === 0 && (/^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte)) || CASE_EN_LETTRES.test(String(texte)) || CASE_DU_SIGNE.test(String(texte).replace(/[\u00a0\u202f]/g, " ")));
   const trigoLu = code => {
     const n = Number(String(code == null ? "" : code).replace(/^[−-]/, "-"));
     if (!Number.isInteger(n) || !n || Math.abs(n) >= TRIGO_DE_CASE.length) return "";
@@ -3714,6 +3721,13 @@
     {forme: "complement-gauche", liste},
     {forme: "complement-egal", liste}
   ];
+  // (24/12/2026, demande de Gwenaël : ces deux étoiles posent aussi la somme,
+  // 5 + 3 = □, avant le nombre qui manque, et s'appellent « Sommes jusqu'à
+  // 7 » et « Sommes jusqu'à 9 ». Leurs sommes font 5, 6 ou 7, puis 6, 7, 8 ou
+  // 9 : la réponse ne se devine pas au titre. Les trous restent sur 6 et 7,
+  // 8 et 9 ; les amis de 10, des trous seuls.)
+  const A1_PETITES_SOMMES = Object.freeze({4: lesDeuxOrdres([[4, 1], [3, 2]]), 5: A1_SIX_SEPT});
+  const A1_SOMMES_ET_TROUS = (niveau, liste) => [{forme: "somme", liste: [...A1_PETITES_SOMMES[niveau], ...liste]}, ...A1_TROUS_FAITS(liste)];
   // A1-2 : 10 + un chiffre (7 + 10, 10 + 7), et 10 + 10.
   const A1_DIX_PLUS = lesDeuxOrdres([...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => [10, x]), [10, 10]]);
   // A1-7 : les doubles de 6 à 9, les presque-doubles ; A1-8 : passer 10
@@ -3926,7 +3940,7 @@
     return null;
   }
   // Lot « aides de la recherche » V2 (planche du 18/12/2026, validée par
-  // Gwenaël) : jusqu'à 10 (« Sommes jusqu'à 5 », « qui font 6 et 7 », « 8 et
+  // Gwenaël) : jusqu'à 10 (« Sommes jusqu'à 5 », « jusqu'à 7 », « jusqu'à
   // 9 », « Les amis de 10 »), la barre n'a plus des nombres seuls — une perle
   // par unité, aux couleurs du boulier (5 rouges, puis blanches), des ronds
   // vides pour ce qui manque, les nombres sous la barre. Dans l'aide et dans
@@ -4215,11 +4229,11 @@
       {
         // Lot V2 : les niveaux neufs, à la fin du module (les identifiants
         // ne bougent pas) — sur la carte, juste après « Sommes jusqu'à 5 ».
-        n: 4, titre: "les sommes qui font 6 et 7", nom: "Sommes qui font 6 et 7", palier: 1, type: "F",
-        // Lot V2b (point 1, choix de Gwenaël du 30/11) : seulement des trous
-        // — « 6 + 1 = □ » se devinait (6 ou 7, le titre le dit) : 5 + □ = 7,
-        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait.
-        composer: a1Faits(4, A1_TROUS_FAITS(A1_SIX_SEPT), [1, 1, 1]),
+        n: 4, titre: "les sommes jusqu’à 7", nom: "Sommes jusqu’à 7", palier: 1, type: "F",
+        // Lot V2b (point 1, choix de Gwenaël du 30/11) : des trous — 5 + □ = 7,
+        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait. (24/12/2026 : la somme
+        // aussi, sous un titre qui ne la donne plus, voir A1_SOMMES_ET_TROUS.)
+        composer: a1Faits(4, A1_SOMMES_ET_TROUS(4, A1_SIX_SEPT), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 4, "complement", 4, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 5, 2), represente: lignePlus("A1", 0, "complement", 4, 3),
@@ -4229,10 +4243,9 @@
         })
       },
       {
-        n: 5, titre: "les sommes qui font 8 et 9", nom: "Sommes qui font 8 et 9", palier: 1, type: "F",
-        // (Lot V2b, point 1 : seulement des trous, comme « Sommes qui font 6
-        // et 7 ».)
-        composer: a1Faits(5, A1_TROUS_FAITS(A1_HUIT_NEUF), [1, 1, 1]),
+        n: 5, titre: "les sommes jusqu’à 9", nom: "Sommes jusqu’à 9", palier: 1, type: "F",
+        // (Comme « Sommes jusqu'à 7 » : la somme, puis les trous.)
+        composer: a1Faits(5, A1_SOMMES_ET_TROUS(5, A1_HUIT_NEUF), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 5, "complement", 6, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 7, 2), represente: lignePlus("A1", 0, "complement", 6, 3),
@@ -16099,7 +16112,7 @@
   // planche 3, l'esquisse les dessinait à côté du produit — à l'écran, elles
   // auraient été deux fois). `revele` : le même dessin (rien n'y est caché).
   const d16Dessin = calcul => Object.freeze({outil: "arrondis", a: calcul.donnees.a, b: calcul.donnees.b, ra: calcul.donnees.ra, rb: calcul.donnees.rb,
-    e: calcul.donnees.e, sansChoix: true});
+    e: calcul.donnees.e, sansChoix: true, ...(calcul.choix ? {choix: calcul.choix} : {})});
   const d16Image = calcul => d16Dessin(calcul);
   const d16Aide = calcul => d16Dessin(calcul);
   function d16Phrase(calcul) {
@@ -16145,12 +16158,14 @@
     ];
     // (Les dessins : les arrondis s'écrivent un à un, en vert.)
     const vu = montre => Object.freeze(Object.assign({}, d16Aide(calcul), {montre}));
+    // (La réponse donnée garde la taille du dessin, trois réponses comprises.)
+    const entier = Object.freeze(Object.assign({}, d16Image(calcul), {gardePlace: true}));
     const arrondir = calcul.donnees.a < 1 ? "J’arrondis chaque nombre : à l’unité, ou au dixième sous 1." : "J’arrondis chaque nombre à l’unité.";
     return ecrisAvecDessins({
       consigne: fr(virgule ? `${calcul.texte.split(", donc")[0]}. ${arrondir}` : arrondir),
       etapes: Object.freeze(etapes), reponse: calcul.reponse,
-      solution: Object.freeze({image: d16Image(calcul), phrase: d16Phrase(calcul)})
-    }, {dessins: Object.freeze([vu(0), vu(1), vu(2), vu(3), vu(3)]), revele: d16Image(calcul)});
+      solution: Object.freeze({image: entier, phrase: d16Phrase(calcul)})
+    }, {dessins: Object.freeze([vu(0), vu(1), vu(2), vu(3), vu(3)]), revele: entier});
   }
   function d16Apprends({represente, ecris, consigne, bilan, autre = null}) {
     return Object.freeze({
@@ -21440,7 +21455,9 @@
     const haut = Math.abs(x[0] * y[0]);
     const bas = x[1] * y[1];
     const produit = entier ? fqF([fqJ(n), fqJ("×"), fqJ(fr0[0])], [fqJ(fr0[1])]) : fqF([fqJ(Math.abs(x[0])), fqJ("×"), fqJ(Math.abs(y[0]))], [fqJ(x[1]), fqJ("×"), fqJ(y[1])]);
-    const signeM = signe ? [fqT("−")] : [];
+    // (Avec un signe : la case 0 est le signe, les nombres viennent après.)
+    const s0 = signe ? 1 : 0;
+    const signeM = signe ? [fqT("−", {cache: 0})] : [];
     const debut = [...fqMembresDans(xs), fqX(), ...fqMembresDans(ys)];
     // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du 19/12 :
     // un facteur commun en haut et en bas — j'écris une seule fraction, je
@@ -21450,13 +21467,13 @@
     const bx = fqBarres([Math.abs(x[0]), x[1]], [Math.abs(y[0]), y[1]]);
     const barre = bx.g1 * bx.g2 > 1;
     const lignes = barre
-      ? [[...debut, fqT("="), ...signeM, bx.membre, fqT("="), ...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([bx.haut, bx.bas], {caches: [0, 1]})]]
-      : [[...debut, fqT("="), ...signeM, produit, fqT("="), ...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([haut, bas], {caches: entier ? [0, 1] : [0, 1]}).map(m => m)]];
+      ? [[...debut, fqT("="), ...signeM, bx.membre, fqT("="), ...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([bx.haut, bx.bas], {caches: [s0, s0 + 1]})]]
+      : [[...debut, fqT("="), ...signeM, produit, fqT("="), ...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([haut, bas], {caches: [s0, s0 + 1]})]];
     const image = barre
-      ? {lignes, titre: signe ? "Un facteur négatif : le produit est négatif." : "Je simplifie, puis je multiplie."}
+      ? {lignes, titre: signe ? "Un facteur négatif : le produit est négatif." : "Je simplifie, puis je multiplie.", ...(signe ? {titreAvant: "Un seul facteur négatif."} : {})}
       : entier
       ? {paquets: Object.freeze({n, c: fr0[0], d: fr0[1]}), lignes}
-      : Object.assign({carre: Object.freeze({a: Math.abs(x[0]), b: x[1], c: Math.abs(y[0]), d: y[1]}), lignes}, signe ? {titre: "Un facteur négatif : le produit est négatif."} : {});
+      : Object.assign({carre: Object.freeze({a: Math.abs(x[0]), b: x[1], c: Math.abs(y[0]), d: y[1]}), lignes}, signe ? {titre: "Un facteur négatif : le produit est négatif.", titreAvant: "Un seul facteur négatif."} : {});
     // (Une fraction encore simplifiable : la phrase finit sur l'irréductible,
     // « 6/7 × 1/2 = 6/14 = 3/7 ».)
     const puis = Math.abs(r[0]) !== haut || r[1] !== bas ? ` = ${fqEcrit(r)}` : "";
@@ -21469,7 +21486,7 @@
         : fr(`Regarde : ${Math.abs(x[0])} bande${Math.abs(x[0]) > 1 ? "s" : ""} sur ${x[1]} et ${Math.abs(y[0])} rangée${Math.abs(y[0]) > 1 ? "s" : ""} sur ${y[1]} : ${haut} case${haut > 1 ? "s" : ""} sur ${bas}. ${fqEcrit(x)} × ${fqEcrit(y)} = ${haut}/${bas}${puis}.`);
     const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
     return fqCalcul("F12", 1, forme, texte, r, {x: xs, y: ys, n, haut: barre ? bx.haut : haut, bas: barre ? bx.bas : bas, signe, barre: barre ? Object.freeze({haut: bx.haut, bas: bx.bas}) : null, image: Object.freeze(image), phrase,
-      consigne: entier ? `${fqEcrit(x)} × ${fqEcrit(y)} = (${n} × ${fr0[0]})/${fr0[1]}` : `${texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${signe ? "−" : ""}(${Math.abs(x[0])} × ${Math.abs(y[0])})/(${x[1]} × ${y[1]})`},
+      consigne: entier ? `${fqEcrit(x)} × ${fqEcrit(y)} = (${n} × ${fr0[0]})/${fr0[1]}` : `${signe ? "Le signe d’abord, puis " : `${texte.replace(` = ${FRACTION_A_CASES}`, "")} = `}(${Math.abs(x[0])} × ${Math.abs(y[0])})/(${x[1]} × ${y[1]})`},
     {signe: signe ? 1 : 0, haut, bas, enHautEtEnBas: entier ? pas(fqVal(fr0)) : -1, additionnes: entier ? -1 : pas((Math.abs(x[0]) + Math.abs(y[0])) / (x[1] + y[1]))});
   }
   function fx1Vivier() {
@@ -21664,10 +21681,11 @@
     const texte = `${fqDans(xs)} ÷ ${fqDans(ys)} = ${r[1] === 1 && forme === "fd-entier" ? CASE : FRACTION_A_CASES}`;
     const inv = fqInv(y);
     const b = fqBarres(x, inv);
-    const signeM = signe ? [fqT("−")] : [];
-    const fin = forme === "fd-entier" ? [fqT(r[0], {cache: 0})] : [...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([Math.abs(r[0]), r[1]], {caches: [0, 1]})];
+    const s0 = signe ? 1 : 0;
+    const signeM = signe ? [fqT("−", {cache: 0})] : [];
+    const fin = forme === "fd-entier" ? [fqT(r[0], {cache: s0})] : [...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([Math.abs(r[0]), r[1]], {caches: [s0, s0 + 1]})];
     const lignes = [[...fqMembresDans(xs), fqT("÷"), ...fqMembresDans(ys), fqT("="), ...signeM, ...fqMembres(x), fqX(), ...fqMembres(inv, {note: "l’inverse"})], [...signeM, b.membre, fqT("="), ...fin]];
-    const image = Object.assign({lignes}, signe ? {titre: "Un nombre négatif : le quotient est négatif."} : {});
+    const image = Object.assign({lignes}, signe ? {titre: "Un nombre négatif : le quotient est négatif.", titreAvant: "Un seul nombre négatif."} : {});
     const phrase = fr(`Regarde : diviser par ${fqEcrit(y)}, c’est multiplier par son inverse, ${fqEcrit(inv)}. ${signe ? "Un nombre négatif : le quotient est négatif. " : ""}${texte.replace(/ = □(\/□)?$/, "")} = ${fqEcrit(r)}.`);
     const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
     return fqCalcul("F13", 3, forme, texte, r, {x: xs, y: ys, haut: b.haut, bas: b.bas, signe, image: Object.freeze(image), phrase,
@@ -21941,12 +21959,13 @@
     const i = ligne.findIndex(m => m.f && m.f[0].length > 1);
     const membre = ligne[i];
     const partie = js => (js.length > 1 ? `(${js.map(j => j.v).join(" ")})` : js.map(j => j.v).join(""));
-    return `${calcul.texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${calcul.fq.signe ? "−" : ""}${partie(membre.f[0])}/${partie(membre.f[1])}`;
+    return `${calcul.texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${calcul.fq.signe ? "□ " : ""}${partie(membre.f[0])}/${partie(membre.f[1])}`;
   }
   function recetteFq(calcul) {
     if (!calcul || !calcul.fq || calcul.jumeau) return null;
     const q = calcul.fq;
     const x = q.x;
+    const signe = q.signe ? [etapeDuSigne(/^fd-/.test(calcul.forme) ? "÷" : "×", true)] : [];
     switch (calcul.forme) {
       case "fs-table": case "fs-grand": case "fs-dix":
         return fqRecette(calcul, `${q.a}/${q.b} = (□ × ${q.k})/(□ × ${q.k})`, [[`${q.a} = ? × ${q.k}`, q.p], [`${q.b} = ? × ${q.k}`, q.q]]);
@@ -21957,9 +21976,9 @@
         // qui reste en haut et en bas, fois les communs barrés.)
         return fqRecette(calcul, `${q.signe ? "−" : ""}${q.a}/${q.b} = ${q.signe ? "−" : ""}(${t3Premiers(q.a).join(" × ")})/(${t3Premiers(q.b).join(" × ")})`, [[`${q.a} = ? × ${q.a / q.p}`, q.p], [`${q.b} = ? × ${q.b / q.q}`, q.q]]);
       case "fx-unitaire": case "fx-quelconque": case "fx-entier":
-        if (q.barre) return fqRecette(calcul, fqBarreConsigne(calcul), [["Au numérateur, il reste : ?", q.barre.haut], ["Au dénominateur, il reste : ?", q.barre.bas]]);
-        if (calcul.forme === "fx-entier") return fqRecette(calcul, q.consigne, [[`${q.n} × ${x[1] === 1 ? q.y[0] : x[0]} = ?`, q.haut]]);
-        return fqRecette(calcul, q.consigne, [[`${Math.abs(x[0])} × ${Math.abs(q.y[0])} = ?`, q.haut], [`${x[1]} × ${q.y[1]} = ?`, q.bas]]);
+        if (q.barre) return fqRecette(calcul, fqBarreConsigne(calcul), [...signe, ["Au numérateur, il reste : ?", q.barre.haut], ["Au dénominateur, il reste : ?", q.barre.bas]]);
+        if (calcul.forme === "fx-entier") return fqRecette(calcul, q.consigne, [...signe, [`${q.n} × ${x[1] === 1 ? q.y[0] : x[0]} = ?`, q.haut]]);
+        return fqRecette(calcul, q.consigne, [...signe, [`${Math.abs(x[0])} × ${Math.abs(q.y[0])} = ?`, q.haut], [`${x[1]} × ${q.y[1]} = ?`, q.bas]]);
       case "fa-avant": case "fa-de":
         return fqRecette(calcul, q.consigne, [["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
       case "fa-un":
@@ -21979,9 +21998,9 @@
       case "fc-fraction":
         return fqRecette(calcul, `${fqEcrit(x)} = ?/${q.d}`, [[`${fqEcrit(x)} = ?/${q.d}`, calcul.reponse]]);
       case "fd-frac": case "fd-par-entier":
-        return fqRecette(calcul, q.consigne, [["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
+        return fqRecette(calcul, q.consigne, [...signe, ["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
       case "fd-entier":
-        return fqRecette(calcul, q.consigne, [[`${x[0]} ÷ ${q.y[0]} = ?`, x[0] / q.y[0]]]);
+        return fqRecette(calcul, q.consigne, [...signe, [`${x[0]} ÷ ${q.y[0]} = ?`, x[0] / q.y[0]]]);
       case "fo-prod": case "fo-par-fois": case "fo-quot": case "fo-par-quot": {
         const p = q.p;
         const premiere = Object.freeze(Object.assign({texte: q.etapes[0], reponse: (fqVal(p))}, p[1] === 1 ? {} : {ecrite: fqEcrit(p)}));
@@ -26812,17 +26831,18 @@
       const b = fqBarres(fsAbs(x), y2);
       const sansSigne = op === "÷" ? [...fqMembres(fsAbs(x)), fqT("÷"), ...fqMembres(fsAbs(y))] : [...fqMembres(fsAbs(x)), fqX(), ...fqMembres(fsAbs(y))];
       const l1 = op === "÷" ? [...fqMembres(fsAbs(x)), fqX(), ...fqMembres(y2, {note: "l’inverse"})] : null;
-      lignes = [sansSigne, ...(l1 ? [l1] : []), [b.membre], [fqF([fqJ(b.haut, {cache: 0})], [fqJ(b.bas, {cache: 1})])]];
-      blocs.push(bL([`${n === 2 ? "Deux nombres négatifs" : "Un nombre négatif"} : le signe ${op === "×" ? "du produit" : "du quotient"} ?`], "controle"));
+      lignes = [sansSigne, ...(l1 ? [l1] : []), [b.membre], [fqF([fqJ(b.haut, {cache: 1})], [fqJ(b.bas, {cache: 2})])]];
+      // (Le signe se demande en premier, deux boutons : l'aide compte les
+      // nombres négatifs, l'élève conclut.)
+      blocs.push(bL([mT(`${n === 2 ? "Deux négatifs" : "Un seul négatif"} : le ${op === "×" ? "produit" : "quotient"} est `), mC(neg ? "négatif" : "positif", 0), mT(".")], "bleu"));
       blocs.push(bL([`Sans les signes${op === "÷" ? ", × l’inverse" : ""} :`], "gris"));
       blocs.push(Object.freeze({image: Object.freeze({outil: "fractions-chaine", sansEgal: false, lignes: Object.freeze(lignes.map(l => Object.freeze(l)))})}));
-      blocs.push(bL([mT("Le signe du résultat : "), mC(neg ? "−" : "+", 2)], "bleu"));
       // (Des égalités sans mot : je divise en haut et en bas par ce qui est
       // barré — « (15 × 8) ÷ 4 = ? ».)
       const yy = fsAbs(y2);
       const [ha, ba, hc, bc] = [Math.abs(x[0]), x[1], yy[0], yy[1]];
       const ligneDe = (u, v, g) => (g > 1 ? `(${u} × ${v}) ÷ ${g} = ?` : `${u} × ${v} = ?`);
-      etapes = [[ligneDe(ha, hc, b.g1 * b.g2), b.haut], [ligneDe(ba, bc, b.g1 * b.g2), b.bas]];
+      etapes = [etapeDuSigne(op, neg), [ligneDe(ha, hc, b.g1 * b.g2), b.haut], [ligneDe(ba, bc, b.g1 * b.g2), b.bas]];
       phrase = fr(`Regarde : ${n === 2 ? "deux nombres négatifs, le résultat est positif" : "un nombre négatif, le résultat est négatif"}. ${op === "÷" ? `Diviser par ${fqEcrit(fsAbs(y))}, c’est multiplier par ${fqEcrit(y2)}. ` : ""}Je simplifie avant de multiplier : ${fqEcrit(x)} ${op} ${fqDans(y)} = ${fqEcrit(r)}.`);
       donnees.colles = -999;
       donnees.moinsMoins = -999;
@@ -26832,7 +26852,7 @@
     const pile = t3bPile(blocs);
     return fqCalcul("F15", 3, forme, texte, r, {x, y, op, pile, image: pile, phrase, etapes,
       consigne: op === "+" || op === "−" ? `${premier} ${op} ${fqDans(y)} = ?`
-        : `${premier} ${op} ${fqDans(y)} = ${fqVal(r) < 0 ? `−(${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})` : `${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))}`}`},
+        : `${premier} ${op} ${fqDans(y)} = ${fqVal(r) < 0 ? `□ (${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})` : `□ (${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})`}`},
     donnees, {t3f: true, cle: `F15-3-${FS_CODES[forme]}-${x[0] < 0 ? "m" : ""}${Math.abs(x[0])}_${x[1]}_${y[0] < 0 ? "m" : ""}${Math.abs(y[0])}_${y[1]}`});
   }
   const estT3f = calcul => Boolean(calcul && calcul.t3f);
@@ -26889,7 +26909,8 @@
   function recetteFs(calcul) {
     const q = calcul.fq;
     const lignes = [...etapesEcris(q.etapes), fqFin(calcul)];
-    const dessin = extra => Object.freeze(Object.assign({}, q.pile, extra));
+    // (× et ÷ : le signe d'abord, le numérateur ne vient qu'après.)
+    const dessin = extra => Object.freeze(Object.assign({}, q.pile, extra, extra.masque && !extra.trouves && CASE_DU_SIGNE.test(lignes[0].texte) ? {unSeulDedans: true} : {}));
     return ecrisAvecDessins({
       consigne: fr(q.consigne),
       etapes: Object.freeze(lignes), reponse: calcul.reponse, ...(calcul.ecrite ? {ecrite: calcul.ecrite} : {}),
@@ -28847,8 +28868,9 @@
     // (En fraction : la division s'écrit, elle ne tombe pas juste — « 𝑥 =
     // 4 ÷ 3 » ; le signe va en haut.)
     const divise = `${reste < 0 ? `(${f(reste)})` : f(reste)} ÷ ${k}`;
-    // (Le nombre du haut de la fraction est à trouver, là aussi.)
-    const diviseM = [mC(reste < 0 ? `(${f(reste)})` : f(reste), 0), mT(` ÷ ${k}`)];
+    // (La division, c'est la réponse : l'élève la trouve avec la ligne d'avant
+    // et la flèche « ÷ 6 ». La correction l'écrit.)
+    const diviseM = [Object.freeze(Object.assign({}, mC(divise, nb !== 0 ? 1 : 0), nb !== 0 ? {ensuite: true} : {}))];
     const l3 = frac ? (gauche ? {g: [mT(X)], d: diviseM} : {g: diviseM, d: [mT(X)]})
       : gauche ? {g: [mT(X)], d: [mC(f(sol), 1)]} : {g: [mC(f(sol), 1)], d: [mT(X)]};
     // (Il reste un seul 𝑥 : pas d'étape « ÷ 1 », la ligne d'avant est la réponse.)
@@ -31086,8 +31108,16 @@
     // le résultat est caché. Une ligne vient à son tour ; « 900 − 300 = » ne vient qu'une fois les nombres
     // ronds trouvés : avant, la ligne les disait.)
     const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")).map((l, i) => (i ? Object.freeze(Object.assign({}, l, {apparait: i - 1})) : l)), Object.freeze(Object.assign({}, blocs[blocs.length - 1], {apparait: proches.length - 1}))];
+    // (La droite graduée des arrondis, une par nombre, à son étape : l'élève
+    // voit entre quels nombres ronds il est, et lequel est le plus près.)
+    const droites = proches.map(([x], i) => {
+      const bas = Math.floor(x / pas) * pas;
+      return Object.freeze(Object.assign({}, mcDroite({de: 0, a: 10, croix: [{v: t3N((x - bas) * 10 / pas), ton: "bleu", nom: [mT(f(x))], haut: true}],
+        reperes: [{v: 0, nom: [mT(f(bas))], ton: "rouge"}, {v: 10, nom: [mT(f(bas + pas))], ton: "rouge"}],
+        pointilles: [{v: 5, nom: [mT(f(bas + pas / 2))]}]}), {tour: i}));
+    });
     const phrase = fr(`Regarde : ${proches.map(([x, X]) => `${f(x)} est proche de ${f(X)}`).join(", ")}. ${f(A)} ${signe} ${f(B)} = ${f(r)}.`);
-    return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile(lignes), phrase,
+    return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile([...droites, ...lignes]), phrase,
       etapes: proches.map(([x, X]) => [`${f(x)} ≈ ?`, X]), consigne: "J’arrondis d’abord, puis je calcule."}, {modele, rare: 0});
   }
   function mcEstimerVivier() {
@@ -31309,8 +31339,7 @@
     const sol = t3N(c / a);
     const sensFin = a < 0 ? s2Retourne(sens) : sens;
     const ax = t3bTerme(a, X);
-    const blocs = [mcFl([[ax, f(c), s2SensLu(sens)], [X, mcK(f(sol), 1), mC(s2SensLu(sensFin), 0)]], [`÷ ${t3bP(a)}`], s2SensLu(sens)),
-      a < 0 ? bL([`÷ ${t3bP(a)} : un négatif, le sens change.`], "orange") : bL([`÷ ${a} : un positif, le sens ne change pas.`], "vert")];
+    const blocs = [mcFl([[ax, f(c), s2SensLu(sens)], [X, mcK(f(sol), 1), mC(s2SensLu(sensFin), 0)]], [`÷ ${t3bP(a)}`], s2SensLu(sens))];
     const texte = `${ax} ${s2SensLu(sens)} ${f(c)} ; ${X} ${CASE} ${CASE}`;
     const phrase = fr(`Regarde : je divise par ${t3bP(a)}, un nombre ${a < 0 ? "négatif : le sens change" : "positif : le sens ne change pas"}. ${X} ${s2SensLu(sensFin)} ${f(sol)}.`);
     return mcCalcul("E4", 3, forme, texte, [sensFin, sol], {a, c, sens, sensCase: 0, casesCache: Object.freeze([0, 1]), ecrisCaches: Object.freeze([1]), image: t3bPile(blocs), phrase,
@@ -35328,10 +35357,12 @@
     const code = trCode(valeur);
     const lu = trigoLu(code);
     const axe = fn === "cos" ? "horizontal" : "vertical";
-    const blocs = [degres || !d ? null : bL([`${angle}, c’est ${f(d)}°.`], "vert"),
+    // (Les degrés sont la première case de l'élève : l'aide part de π.)
+    const enDegres = !degres && Boolean(d);
+    const blocs = [enDegres ? bL([mT(d === 180 ? `${PI}, c’est ` : `${PI}, c’est 180° ; ${angle}, c’est `), mC(f(d), 0), mT("°.")], "vert") : null,
       trCercle([{a: trRad(d), ton: "orange", nom: d || degres ? angle : "", projection: fn, rayon: true}]),
       bL([`Le ${fn === "cos" ? "cosinus" : "sinus"} : jusqu’où va l’ombre sur l’axe ${axe}.`], "gris"),
-      bF([mT(`${fn}(${angle}) = `), scK(lu, 0)], "bleu")];
+      bF([mT(`${fn}(${angle}) = `), enDegres ? Object.freeze(Object.assign({}, scK(lu, 1), {ensuite: true})) : scK(lu, 0)], "bleu")];
     const phrase = fr(`Regarde : ${degres || !d ? "" : `${angle}, c’est ${f(d)}°. `}Sur le cercle, l’ombre du point sur l’axe ${axe} : ${fn}(${angle}) = ${lu}.`);
     const etapes = degres || !d ? [] : [[`${angle} = ?°`, d]];
     return trCalcul("T1", niveau, forme, texte, code, {d, fn, angle, image: t3bPile(blocs), phrase, etapes, consigne: degres || !d ? `${fn}(${angle})` : `${angle} = ?°`},
@@ -36637,8 +36668,8 @@
     // seulement ses faits.)
     "A1-1": {titre: "Les sommes jusqu’à 5", blocs: coeurDe([
       {table: tablePlus(rangee(1, 4), rangee(1, 4)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 5 ? "" : v)))}])},
-    "A1-4": {titre: "Les sommes qui font 6 et 7", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
-    "A1-5": {titre: "Les sommes qui font 8 et 9", blocs: coeurDe([{liste: ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
+    "A1-4": {titre: "Les sommes jusqu’à 7", blocs: coeurDe([{liste: ["5 = 4 + 1 = 3 + 2", "6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
+    "A1-5": {titre: "Les sommes jusqu’à 9", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3", "8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
     "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
     "A1-2": {titre: "10 + un chiffre", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
     // (Lot « Jusqu'à 20 » : 7 + 4 et 7 + 5, « à retrouver par 6 + 6 », sont
@@ -37747,8 +37778,17 @@
   // la case : « 5 + □ = 7 », ou bien « □ + 2 = 7 », « 7 = 5 + □ ».)
   const a1FaitTrou = c => {
     const {n, d} = c.donnees;
-    const direct = c.forme === "complement" && !String(c.texte).trim().startsWith(CASE);
+    // (La somme, 5 + 3 = □, compte dans le sens direct.)
+    const direct = c.forme === "somme" || (c.forme === "complement" && !String(c.texte).trim().startsWith(CASE));
     return [`${Math.min(n, d)} + ${Math.max(n, d)}`, direct ? "direct" : "inverse"];
+  };
+  // (« Sommes jusqu'à 7 », « jusqu'à 9 » : les sommes plus petites que leurs
+  // trous — 3 + 2, puis 4 + 3 — comptent pour UN fait : une par « Je tente »,
+  // et tous les faits de l'étoile tombent encore.)
+  const PETITE_SOMME = "petite somme";
+  const a1FaitJusqua = de => c => {
+    const {n, d} = c.donnees;
+    return c.forme === "somme" && n + d < de ? [PETITE_SOMME, n >= d ? "direct" : "inverse"] : a1FaitTrou(c);
   };
   const a1FaitDe = (parTrou = false) => c => {
     const {n, d} = c.donnees;
@@ -37790,7 +37830,7 @@
     return Math.max(...[a, b, c.reponse].filter(n => typeof n === "number"));
   };
   const FAITS_TENTATIVE = Object.freeze({
-    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitTrou, "A1-5": a1FaitTrou, "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(), "A1-9": a1FaitOrdonne,
+    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitJusqua(6), "A1-5": a1FaitJusqua(8), "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(), "A1-9": a1FaitOrdonne,
     "M1-1": m1DoubleDe, "M1-5": m1DoubleDe, "M1-11": m1DoubleDe, "M1-12": m1DoubleDe,
     "M1-2": m1MoitieDe, "M1-6": m1MoitieDe, "M1-13": m1MoitieDe, "M1-10": m1DixDe,
     "M4-3": m4FaitBase, "M4-4": m4FaitBase, "M4-5": m4FaitBase, "M4-6": m4FaitBase, "M4-7": m4FaitBase, "M4-8": m4FaitBase,
@@ -38185,6 +38225,9 @@
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     // Lot « les mots et le choix de l'opération ».
     "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
+    // « Sommes jusqu'à 7 », « jusqu'à 9 » : la somme (dont une petite) et
+    // les trous, un calcul par fait (24/12/2026).
+    "A1-4": {fois: [3, 2, 2], max: [3, 3, 3]}, "A1-5": {fois: [3, 4, 2], max: [3, 4, 4]},
     // Lot « diviser avec les tables » (23/12/2026).
     "M4-10": {},
     // Lot « heures et durées » (« 1 h = □ s » une fois).
@@ -38728,7 +38771,9 @@
     };
     // (Lot V2c : un tirage de plus quand des exemples sont mis à part — le
     // vivier garde sa variété.)
-    for (let tour = 0; tour < 60 && (tour < (misAPart.length ? 3 : 2) || manque()); tour += 1) {
+    // (Six pour « Sommes jusqu'à 7 », « jusqu'à 9 » : chaque fait a sa somme
+    // et ses trous sous la main, aucun ne manque à la fin.)
+    for (let tour = 0; tour < 60 && (tour < (SOMMES_ET_TROUS.has(cleNiveau) ? 6 : misAPart.length ? 3 : 2) || manque()); tour += 1) {
       trouve.niveau.composer(rng, 40, []).forEach(calcul => {
         if (textes.has(calcul.texte)) return;
         textes.add(calcul.texte);
@@ -38879,6 +38924,9 @@
           if (pris.filter(p => signeTentative(p.calcul) === s).length < SIGNES_TENTATIVE[cleNiveau]) points += 5000;
         }
         c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) { points += 1000; ressemble(-600 * plusRare / presences.get(a)); } });
+        // (La petite somme de « Sommes jusqu'à 7 », « jusqu'à 9 » d'abord :
+        // elle n'a pas de trou, sa place est parmi les sommes.)
+        if (c.fait && c.fait[0] === PETITE_SOMME) points += 3000;
         if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
         const siens = new Set(nombresChangeants(c));
         pris.forEach(p => {
@@ -38899,7 +38947,9 @@
             if ([...siens].some(a => a >= 10 && leurs.some(b => b >= 10 && (b === a * 10 || a === b * 10)))) points -= 400;
           }
           if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) doux -= 25; });
-          p.operandes.forEach(op => { if (c.operandes.includes(op)) ressemble(60); });
+          // (« Sommes jusqu'à 7 », « jusqu'à 9 » : de si petits nombres se
+          // répètent toujours ; les écarter faisait tomber 3 + 3 une fois sur deux.)
+          if (!SOMMES_ET_TROUS.has(cleNiveau)) p.operandes.forEach(op => { if (c.operandes.includes(op)) ressemble(60); });
           if (c.tourne !== null && c.tourne === p.tourne) points -= 300;
           // (Lot V2b : une procédure ne donne pas deux fois la même réponse
           // dans un « Je tente » quand le vivier le permet.)
@@ -39086,6 +39136,7 @@
     "F12-1": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fx-quelconque" && !/−/.test(c.texte))}),
     "F13-3": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fd-frac" && !/−/.test(c.texte))})
   });
+  const SOMMES_ET_TROUS = new Set(["A1-4", "A1-5"]);
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || typeof trouve.niveau.composer !== "function") return [];
@@ -39093,7 +39144,17 @@
     const interdits = new Set(exclure);
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
     const enPlus = CAS_EN_PLUS_APPRENDRE[cleNiveau] || null;
-    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
+    // (« Sommes jusqu'à 7 », « jusqu'à 9 » : deux types, la somme et le
+    // nombre qui manque ; chaque fait a son cas, sa carte, dans chacun — et
+    // une carte par petit total : une somme qui fait 6, une qui fait 7.)
+    const petiteSomme = total => `qui fait ${total}`;
+    const deuxTypes = SOMMES_ET_TROUS.has(cleNiveau);
+    const axesDuFait = calcul => {
+      const lu = lireFait(calcul)[0];
+      const fait = lu === PETITE_SOMME ? petiteSomme(calcul.donnees.n + calcul.donnees.d) : lu;
+      return !deuxTypes ? [`fait ${fait}`] : calcul.forme === "somme" ? [`somme ${fait}`, "sorte 0"] : [`fait ${fait}`, "sorte 1"];
+    };
+    const axesDe = calcul => (lireFait ? axesDuFait(calcul) : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
     const signature = calcul => axesDe(calcul).slice().sort().join("|");
     const groupes = new Map();
     const textes = new Set();
@@ -39107,7 +39168,8 @@
       });
     }
     const cible = cibleTentative(cleNiveau);
-    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
+    const reste = new Set(lireFait ? (cible.faits || []).filter(fait => fait !== PETITE_SOMME).flatMap(fait => (deuxTypes ? [`somme ${fait}`, `fait ${fait}`] : [`fait ${fait}`]))
+      .concat(deuxTypes ? [...new Set(A1_PETITES_SOMMES[trouve.niveau.n].map(([n, d]) => `somme ${petiteSomme(n + d)}`))] : []) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
     const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
     // (Lot « taper dans le dessin », 11/12/2026, étude des J'apprends —
     // choix de Gwenaël étoile par étoile, planches 8b, 8c, 8d : dans ces
@@ -39545,7 +39607,7 @@
   // (Lot « plages de tête », 07/12 : « Dénominateurs plus grands » passe
   // de 4 à 8 — chaque sorte avec et sans le dénominateur donné.)
   const TOURS_RETOUR = Object.freeze({
-    "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 8, "A1-8": 10, "A1-9": 8, "A1-3": 4,
+    "A1-1": 6, "A1-4": 7, "A1-5": 9, "A1-6": 5, "A1-2": 10, "A1-7": 8, "A1-8": 10, "A1-9": 8, "A1-3": 4,
     "A10-1": 9, "M1-1": 10, "A2-1": 2, "A10-2": 2, "A11-2": 3, "M1-2": 10, "M1-10": 8, "A3-1": 2,
     "A4-1": 2, "A4-2": 2, "A5-1": 2, "M1-4": 2, "A10-4": 2, "A11-1": 9, "A2-6": 2, "A10-5": 2,
     "A11-4": 3, "A3-5": 4, "M4-3": 11, "M4-4": 9, "M4-5": 8, "M4-6": 7, "M4-1": 4, "A2-2": 3,
@@ -41459,7 +41521,7 @@
   // (« Sommes jusqu'à 10 » : l'addition est plus simple que la leçon, un
   // complément à 10.)
   // (Lot V2 : les amis de 10 sont « Les amis de 10 », A1-6.)
-  const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme", "M1-14|fois-25"]));
+  const SANS_EXEMPLE = Object.freeze(new Set(["A1-4|somme", "A1-5|somme", "A1-6|somme", "M1-14|fois-25"]));
   const exC3 = nombre => f(Math.round(Number(nombre) * 1e6) / 1e6);
   // Le calcul écrit avec sa réponse (« 7/12 − 5/12 = 2/12 »).
   // (Lot « décomposition » : une paire remplit ses deux cases, dans l'ordre.)

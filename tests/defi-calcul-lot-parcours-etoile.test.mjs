@@ -185,14 +185,16 @@ test("les cas de J'apprends couvrent toutes les variations du « Je tente » (95
     const N = 20;
     for (let g = 1; g <= N; g += 1) {
       const cas = CORE.casDApprendre(cle, {graine: G(g), exclure: lecon.textes || []});
-      assert.ok(cas.length >= 2 && cas.length <= P.SEUILS.apprends.casMax, `${cle} : ${cas.length} cas`);
+      // (24/12/2026 : « Sommes jusqu'à 7 », « jusqu'à 9 », la somme et le trou, un type à la fois.)
+      const parType = ["A1-4", "A1-5"].includes(cle) ? [cas.filter(c => c.axes.includes("sorte 0")), cas.filter(c => c.axes.includes("sorte 1"))] : [cas];
+      parType.forEach(liste => assert.ok(liste.length >= 2 && liste.length <= P.SEUILS.apprends.casMax, `${cle} : ${liste.length} cas`));
       assert.ok(cas.every(c => c.calculs.length >= 3));
       const vus = new Set(cas.flatMap(c => c.axes));
       let manque;
-      if (cas[0].axes[0].startsWith("fait ")) {
+      if (/^(?:fait|somme) /.test(cas[0].axes[0])) {
         // (Par cœur : le fait de « On te montre » est vu dans la leçon.)
         [lecon.calculs && lecon.calculs.montre].filter(Boolean).forEach(c => vus.add(`fait ${CORE.faitDeTentative(cle, c)[0]}`));
-        manque = (cible.faits || []).filter(fait => !vus.has(`fait ${fait}`));
+        manque = (cible.faits || []).filter(fait => (fait === "petite somme" ? ![...vus].some(v => v.startsWith("somme qui fait ")) : !vus.has(`fait ${fait}`)));
       } else {
         if (lecon.calculs && lecon.calculs.montre) CORE.axesTentative(cle, lecon.calculs.montre).forEach(axe => vus.add(axe));
         manque = cible.axes.filter(axe => !vus.has(axe));
@@ -306,8 +308,8 @@ test("la page : « Montre-moi », « Cas k sur N », la fin « Tu as vu tous les
   assert.match(PAGE, /PARCOURS\.estPremierRetour\(/);
   assert.match(PAGE, /On te montre, puis tu essaies chaque cas\./);
   assert.doesNotMatch(PAGE, /On te montre, puis tu t’entraînes\./);
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-1/);
-  assert.match(PAGE, /defi_calcul\.css\?v=20261224-1/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-2/);
+  assert.match(PAGE, /defi_calcul\.css\?v=20261224-2/);
   assert.match(readFileSync(new URL("../_serveur/public/VERSION", import.meta.url), "utf8"), /^lot defi-calcul-lot-(?:corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m, "VERSION du lot");
   // Les copies du professeur.
   for (const f of ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"]) {

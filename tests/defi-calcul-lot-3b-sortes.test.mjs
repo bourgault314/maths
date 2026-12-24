@@ -171,8 +171,8 @@ test("les cartes « par cœur » : tout ce que le niveau demande s'y lit", () =>
   assert.equal(a11[1][1], 2, "1 + 1");
   assert.equal(a11[3][2], 5, "3 + 2");
   assert.equal(a11[4][3], "", "4 + 3 n'est pas jusqu'à 5");
-  assert.deepEqual(lignes("A1-4"), ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"]);
-  assert.deepEqual(lignes("A1-5"), ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"]);
+  assert.deepEqual(lignes("A1-4"), ["5 = 4 + 1 = 3 + 2", "6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"]);
+  assert.deepEqual(lignes("A1-5"), ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3", "8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"]);
   assert.ok(lignes("A1-6").includes("3 + 7 = 10"));
   assert.deepEqual(lignes("A1-2").slice(-1), ["10 + 10 = 20"]);
   assert.ok(lignes("A1-7").includes("8 + 7 = 15") && lignes("A1-7").includes("7 + 6 = 13"));
