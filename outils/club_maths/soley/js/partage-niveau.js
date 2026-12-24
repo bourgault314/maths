@@ -240,7 +240,7 @@ var PartageNiveau = (function(){
     var pb = compte(o.s, mini, BORNES.soleils, 'soleils') || compte(o.m, mini, BORNES.maisons, 'maisons') ||
       compte(k, 0, C * R, 'roches') || compte(f, 0, BORNES.fruits, 'fruits') ||
       compte(g, 0, BORNES.passes, 'passes étroites') || compte(fx, 0, BORNES.scellees, 'pièces scellées') ||
-      compte(u, 0, BORNES.maisons + BORNES.passes, 'écritures') || compte(o.b, mini, BORNES.pieces, 'pièces dans la boîte') ||
+      compte(u, 0, BORNES.maisons + BORNES.passes, 'écritures') || compte(o.b, mini, BORNES.pieces, 'pièces') ||
       compte(o.p, mini, BORNES.pieces, 'pièces de la solution');
     if (pb) return refus(pb);
 
@@ -304,7 +304,7 @@ var PartageNiveau = (function(){
     }
     for (i = 0; i < o.b.length; i++){
       var d = pieceDeCode(o.b[i]);
-      if (!d) return refus('Une pièce de la boîte n’est pas valable.');
+      if (!d) return refus('Une pièce n’est pas valable.');
       tools.push(d);
     }
     if (o.p.length > tools.length) return refus('La solution n’est pas valable.');

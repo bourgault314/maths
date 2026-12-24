@@ -103,10 +103,10 @@ REFAIRE = r"""() => {
   const ecrit = d => { if (!d) return; const e = d.includes('/') ? d : d.includes('%') ? 2 : 1;
     const b = q(`#elreglage [data-ecrit="${e}"]`); if (b) b.click(); else if (d.includes('/')) valeur('frac', d.split('/').map(Number)); else throw new Error('écriture absente : ' + d); };
   const norme = d => JSON.stringify([d.t, d.in, d.ins && [...d.ins].sort(), d.outs && [...d.outs].sort(), d.out]);
-  const former = (d, lire, tourne, forme) => {
-    for (let f = 0; f < 3; f++){ for (let r = 0; r < 4; r++){ if (norme(lire()) === norme(d)) return; tape(tourne); } if (q(forme)) tape(forme); }
-    throw new Error('forme absente : ' + norme(d));
-  };
+  const prendre = d => { tape(`#elajout [data-famille="${d.t}"]`);
+    const i = A.SENS[d.t].findIndex(s => norme(s) === norme(d));
+    if (i < 0) throw new Error('sens absent : ' + norme(d));
+    tape(`#elsens [data-piece="${i}"]`); };
   const objet = n => { const o = PN.versObjet(n, { titre: 'Le lagon secret', auteur: '', difficulte: 0, estimation: 0 });
     o.b = n.tools.map(norme); if (o.x) o.x = n.fixed.map(f => [norme(f[0]), f[1], f[2]]); delete o.p;
     ['s', 'm', 'k', 'f', 'g', 'u'].forEach(c => { if (o[c]) o[c] = o[c].map(String).sort(); });
@@ -125,8 +125,8 @@ REFAIRE = r"""() => {
     l.rocks.forEach(r => { tape('[data-outil=rock]'); clic(r[0], r[1]); });
     l.fruits.forEach(f => { tape('[data-outil=fruit]'); if (f[2]) valeur('fruit', f[2]); else tape('#elreglage [data-fruit=""]'); clic(f[0], f[1]); });
     (l.gates || []).forEach(g => { tape('[data-outil=gate]'); valeur('frac', g.max); const b = q(`#elreglage [data-ecrit="${red(g.max).join('/')}"]`); if (b) b.click(); ecrit(g.disp); tape(`#elreglage [data-sens="${g.sens || 'h'}"]`); clic(g.x, g.y); });
-    (l.fixed || []).forEach(f => { tape(`[data-piece="${f[0].t}"]`); former(f[0], () => A.niveau().tools[0], '[data-tourner="0"]', '[data-forme="0"]'); tape('[data-sceller="0"]'); clic(f[1], f[2]); });
-    l.tools.forEach((d, i) => { tape(`#elajout [data-piece="${d.t}"]`); former(d, () => A.niveau().tools[i], `[data-tourner="${i}"]`, `[data-forme="${i}"]`); });
+    (l.fixed || []).forEach(f => { prendre(f[0]); tape('[data-sceller="0"]'); clic(f[1], f[2]); });
+    l.tools.forEach(prendre);
     const n = A.niveau();
     if (objet(n) !== objet(but)) throw new Error('différent ' + objet(n) + ' ≠ ' + objet(but));
     /* l'aller-retour par le lien garde tout, et la solution du jeu y gagne */
@@ -387,6 +387,27 @@ def principal():
             section(f"E29 serveur {'à jour' if fmt else 'ancien'} : grand niveau {'proposé' if fmt else 'retenu, et expliqué'}", e29 == attendu, str(e29))
             ctx.close()
 
+        # ------------------------------------------------- E30, E31 : tous les sens, aide lisible
+        ctx = navig.new_context(viewport={"width": 390, "height": 760})
+        ctx.add_init_script(init(None))
+        page = nouvelle_page(ctx)
+        page.goto(base + CHEMIN_PAGE + "?classe", wait_until="networkidle")
+        page.click("#elpalette [data-outil='sun']"); page.click("#elplateau .elcase[data-x='1'][data-y='3']")
+        e30 = page.evaluate("""() => ({ aide: document.getElementById('eletat').textContent, dessus: document.querySelectorAll('#eldessin text').length })""")
+        section("E30 l'aide se lit sous le plateau, jamais sur le soleil", "Pose une maison" in e30["aide"] and "choisis-la" in e30["aide"] and e30["dessus"] == 0, str(e30))
+        page.click("#elvoletboite")
+        e31 = {}
+        for t in ("b", "s2", "s3", "m", "x2", "x3"):
+            page.click(f"#elajout [data-famille='{t}']")
+            e31[t] = page.evaluate("""() => { const l = [...document.querySelectorAll('#elsens button')];
+              return [l.length, new Set(l.map(b => b.innerHTML)).size, Math.min(...l.map(b => Math.min(b.offsetWidth, b.offsetHeight))) >= 44]; }""")
+        section("E31 tous les sens d'une pièce d'un coup, tous différents, assez grands pour le doigt",
+                e31 == {"b": [8, 8, True], "s2": [12, 12, True], "s3": [8, 8, True], "m": [12, 12, True], "x2": [12, 12, True], "x3": [12, 12, True]}, str(e31))
+        page.click("#elajout [data-famille='b']"); page.click("#elsens [data-piece='5']")
+        e31b = page.evaluate("() => JSON.stringify(ATELIER_ELEVE.niveau().tools) === JSON.stringify([ATELIER_ELEVE.SENS.b[5]])")
+        section("E31 un toucher ajoute la pièce dans ce sens", e31b)
+        ctx.close()
+
         # ------------------------------------------------- E3… parcours complet
         save = sauvegarde(LAGON)
         ctx = navig.new_context(viewport={"width": 390, "height": 844})
@@ -408,7 +429,7 @@ def principal():
         outil("sun"); case(0, 3)
         outil("target"); page.click("#elreglage button[data-frac='1/1']"); case(4, 3)
         page.click("#elvoletboite")
-        page.click("#elajout button[data-piece='b']")
+        page.click("#elajout button[data-famille='b']"); page.click("#elsens button[data-piece='0']")
         page.click("#eljouer")
         refus = page.evaluate("() => ({ txt: document.getElementById('elalerte').textContent, jeu: document.getElementById('play').classList.contains('active') })")
         section("E4 un niveau gagné plateau vide ne se joue pas (message clair)",
@@ -421,9 +442,9 @@ def principal():
         outil("rock"); case(5, 3); case(1, 1)
         outil("fruit"); case(2, 3)
         page.click("#elvoletboite")
-        page.click("#elajout button[data-piece='s2']")
+        page.click("#elajout button[data-famille='s2']"); page.click("#elsens button[data-piece='0']")
         page.click("#elvoletboite")
-        page.click("#elajout button[data-piece='b']")
+        page.click("#elajout button[data-famille='b']"); page.click("#elsens button[data-piece='0']")
         n = page.evaluate("() => { const n = ATELIER_ELEVE.niveau(); return { s: n.suns.length, m: n.targets.map(t => t.need.join('/')), k: n.rocks.length, b: n.tools.map(d => d.t) }; }")
         section("E5 construction au toucher : soleil, deux maisons 1/2, corail, fruit, boîte",
                 n == {"s": 1, "m": ["1/2", "1/2"], "k": 2, "b": ["s2", "b"]}, str(n))
@@ -519,7 +540,7 @@ def principal():
                  "rocks": [], "fruits": [], "gates": [], "fixed": [], "tools": [], "sol": []}
         page.evaluate("n => ATELIER_ELEVE.charger(n)", niv15)
         page.click("#elvoletboite")
-        page.click("#elajout button[data-piece='s2']")
+        page.click("#elajout button[data-famille='s2']"); page.click("#elsens button[data-piece='0']")
         page.evaluate("() => { ATELIER_ELEVE.jouer(); state.placed = {}; poserPiece(3, 3, 0); redraw(); }")
         en_fete = page.evaluate("() => celebrating")
         page.reload(wait_until="networkidle")
