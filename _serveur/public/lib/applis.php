@@ -203,6 +203,7 @@ const CATALOGUE_APPLIS = [
         'url' => 'https://mathsgo.re/outils/calcul_mental/flash_anzan.html',
         'ancre' => null,
         'disponible' => true,
+        'seance_du_jour' => true,
         'cles' => ['version', 'epoque', 'reglages', 'rang', 'mode', 'flash', 'colonne',
             'operations', 'chiffresMin', 'chiffresMax', 'nombres', 'temps', 'limite', 'calculs', 'son', 'seances', 'etapeFlash', 'etapeColonne'],
         // « grade » et « entrainement » : les séances des grades. Barème
@@ -1115,9 +1116,9 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
     if ($ouverture === SOLEY_MANUEL_FERME) return SOLEY_PHRASE_FERME;
     if ($restent === []) return null;
     if ($ouverture === SOLEY_APRES_UNE) return count($restent) < count($attendues) ? null : SOLEY_PHRASE_UNE;
-    $noms = array_map(fn($cle) => 'de ' . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
+    $noms = array_map(fn($cle) => ($cle === 'flash-anzan' ? 'd’' : 'de ') . CATALOGUE_APPLIS[$cle]['nom'], array_values($restent));
     $dernier = array_pop($noms);
-    $seances = $noms === [] ? ($dernier === 'de SPLAT!' ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
+    $seances = $noms === [] ? (in_array($dernier, ['de SPLAT!', 'd’Anzan'], true) ? "ta série $dernier" : "ta séance $dernier") : 'tes séances ' . implode(', ', $noms) . " et $dernier";
     return count($restent) < count($attendues) ? "Encore $seances, et Solèy s’ouvre." : "Solèy s’ouvre après $seances.";
 }
 
@@ -1135,6 +1136,9 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 //    moteur) ;
 //  - Défi conversions : 10 minutes de travail dans la journée (chaque séance
 //    est une liste : [0] son jour, [8] ses secondes).
+//  - Anzan : une série de la journée menée au bout, quel que soit son score
+//    (chaque séance est une liste : [0] son jour, [7] les calculs prévus, [8]
+//    les calculs faits — SEANCE_CHAMPS du moteur) ;
 //  - SPLAT! : une série finie avec son étoile dans la journée, même sur une
 //    étape déjà réussie (`journal.reussies`) ;
 //  - Solèy : un niveau gagné dans la journée, même déjà réussi
@@ -1150,6 +1154,13 @@ function seance_finie(string $appli, mixed $parcours, string $jour): bool
             if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[8] ?? null)) $secondes += $seance[8];
         }
         return $secondes >= 600;
+    }
+    if ($appli === 'flash-anzan') {
+        foreach (is_object($seances) || is_array($seances) ? $seances : [] as $seance) {
+            if (is_array($seance) && ($seance[0] ?? null) === $jour && is_int($seance[7] ?? null) && is_int($seance[8] ?? null)
+                && $seance[7] > 0 && $seance[8] >= $seance[7]) return true;
+        }
+        return false;
     }
     if ($appli === 'splat') return compte_du_jour($parcours, 'reussies', $jour) >= 1;
     if ($appli === 'soley') return compte_du_jour($parcours, 'victoires', $jour) >= 1;
@@ -1749,7 +1760,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 // DEPUIS LE 24/12/2026 (choix de Gwenaël) : « Le travail du jour ». La liste
 // n'a plus d'ordre ni de porte Mes cours : ce sont les applis qu'il COCHE dans
 // Ma classe › Réglages, parmi celles que le catalogue marque « seance_du_jour »
-// (cinq). L'élève les voit dans la carte « À faire », cochées quand elles sont
+// (six). L'élève les voit dans la carte « À faire », cochées quand elles sont
 // finies (seance_finie, plus haut), et Solèy peut attendre qu'elles le soient
 // (ouverture 7). Liste vide, ou « @aucun » d'une classe réglée avant : pas de
 // carte ; il n'y a plus de mode automatique. Ce qui suit raconte le bloc
@@ -1803,7 +1814,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 5;
+const JOUR_MAX = 6;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool

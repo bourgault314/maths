@@ -4506,8 +4506,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // --------------------------------- « Aujourd'hui, dans Mon espace » (lot B2, 21/11/2026)
   //
   // « Le travail du jour » (24/12/2026, choix de Gwenaël ; à la place de la
-  // liste ordonnée du lot B2) : il coche, parmi cinq applis
-  // (SPLAT! et Solèy : au choix), celles que ses élèves doivent finir chaque
+  // liste ordonnée du lot B2) : il coche, parmi six applis
+  // (Anzan, SPLAT! et Solèy : au choix), celles que ses élèves doivent finir chaque
   // jour, et dit quand Solèy s'ouvre. La fin d'une séance, sa coche et l'ouverture : une
   // seule règle, au serveur (lib/applis.php, seance_finie). Rien n'est envoyé
   // avant « Enregistrer » : la carte travaille sur un brouillon. À
@@ -4589,9 +4589,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   }
   // Les applis qui se cochent (« seance_du_jour » au catalogue du serveur), et ce
   // qu'il faut finir dans la journée (la règle : lib/applis.php, seance_finie).
-  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "splat", "soley"];
+  const SEANCES_DU_JOUR = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley"];
   function texteSeance(cle) {
-    if (cle === "splat") return "Une série finie";
+    if (cle === "splat" || cle === "flash-anzan") return "Une série finie";
     if (cle === "soley") return "Un niveau gagné";
     if (cle === "defi-tables") return "Sa séance : environ 5\u00a0minutes";
     const minutes = cle === "defi-calcul" ? minutesValable(((classe.reglages || {})["defi-calcul"] || {}).minutes) : 10;
@@ -4662,7 +4662,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       coche.disabled = reglageEnCours || !ouverte;
       coche.addEventListener("change", () => choisirAppliDuJour(cle, coche.checked));
       const image = el("img");
-      image.src = `../images/menu/${cle}.webp`;
+      image.src = `../images/menu/${cle === "flash-anzan" ? "boulier" : cle}.webp`;
       image.alt = "";
       const textes = el("span");
       textes.append(el("b", "", nomPourLEleve(cle)),

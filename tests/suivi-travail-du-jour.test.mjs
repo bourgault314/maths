@@ -1,7 +1,7 @@
 // « Le travail du jour » (suivi.mathsgo.re, 24/12/2026, choix de Gwenaël). Remplace
 // le bloc « Aujourd'hui » des lots B1, B2 et B3 (et leurs deux fichiers de tests) :
-//  - Ma classe › Réglages : cinq cases (Défi tables, Défi calcul, Défi
-//    conversions, et au choix SPLAT! et Solèy), sans ordre, et quand Solèy
+//  - Ma classe › Réglages : six cases (Défi tables, Défi calcul, Défi
+//    conversions, et au choix Anzan, SPLAT! et Solèy), sans ordre, et quand Solèy
 //    s'ouvre ; un seul envoi, rien avant « Enregistrer » ;
 //  - Mon espace : la carte « À faire », sous « Ma semaine » : les séances du
 //    jour, cochées quand elles sont finies. Le SERVEUR dit lesquelles
@@ -173,7 +173,7 @@ const debutCarte = prof.indexOf("  // --------------------------------- « Aujou
 const finCarte = prof.indexOf("  // ------------------------------------------- « Régler … » (serveur pro, lot 5b)");
 assert.ok(debutCarte > 0 && finCarte > debutCarte, "la section de la carte");
 const SECTION_CARTE = prof.slice(debutCarte, finCarte);
-const TOUTES = ["defi-tables", "defi-calcul", "defi-conversions", "splat", "soley"];
+const TOUTES = ["defi-tables", "defi-calcul", "defi-conversions", "flash-anzan", "splat", "soley"];
 const classeDe = (extra = {}) => ({id: 9, libelle: "405", applis: TOUTES.concat("coffres"), portes: TOUTES.concat("coffres"), portes_classe: TOUTES.concat("coffres"),
   reglages: {}, jour: [], ...extra});
 
@@ -201,11 +201,11 @@ function laCarte(classe, repondre = null, eleves = []) {
     choisirRond: valeur => ronds().find(r => r.value === String(valeur)).ecouteurs.change()};
 }
 
-test("la carte : cinq cases décochées, ce qu'il faut finir pour chacune ; une appli fermée à la classe est grisée", () => {
+test("la carte : six cases décochées, ce qu'il faut finir pour chacune ; une appli fermée à la classe est grisée", () => {
   const c = laCarte(classeDe({reglages: {"defi-calcul": {minutes: 15}}}));
   assert.deepEqual(c.cases().map(x => [x.value, x.checked, x.disabled]), TOUTES.map(cle => [cle, false, false]));
   assert.deepEqual(c.$("jour-choix").tous().filter(n => n.nom === "small").map(n => n.textContent),
-    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Un niveau gagné"]);
+    ["Sa séance : environ 5\u00a0minutes", "Sa séance : 15\u00a0minutes", "Sa séance : 10\u00a0minutes", "Une série finie", "Une série finie", "Un niveau gagné"]);
   assert.equal(c.$("jour-apercu").textContent, "Rien de coché : tes élèves ne voient rien de plus.");
   const sans = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables"], portes_classe: ["defi-tables"]}));
   assert.deepEqual(sans.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables"]);
@@ -261,7 +261,7 @@ test("refusé parce que la classe a changé ailleurs (409) : l'état vrai, même
   await c.enregistrerJour();
   assert.equal(c.etat.relues, 1);
   assert.deepEqual([c.cochees(), c.classe().effectifsPerimes], [["splat"], true]);
-  assert.deepEqual(c.messages["message-jour"], ["La 405 a été changée ailleurs : la carte montre l’état actuel, refais ton choix.", "erreur"]);
+  assert.deepEqual(c.messages["message-jour"], ["La 405 a été changée ailleurs\u00a0: la carte montre l’état actuel, refais ton choix.", "erreur"]);
   await c.enregistrerJour();
   assert.equal(c.appels.length, 1, "la liste vraie est déjà en place : rien ne part");
 });
@@ -286,9 +286,10 @@ test("une réponse illisible n'est pas un refus ; une autre classe demandée pen
 
 test("une appli donnée à quelques élèves : proposée, et la carte dit à combien", () => {
   const acces = portes => ({acces: {portes}});
-  const c = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables", "defi-calcul"], portes_classe: ["defi-tables"]}), null,
-    [acces(["defi-tables", "defi-calcul"]), acces(["defi-tables"]), acces(["defi-tables"])]);
-  assert.match(c.$("jour-choix").textContent, /Sa séance : 10\u00a0minutes · ouverte à 1 élève sur 3/);
+  const c = laCarte(classeDe({applis: ["defi-tables"], portes: ["defi-tables", "flash-anzan"], portes_classe: ["defi-tables"]}), null,
+    [acces(["defi-tables", "flash-anzan"]), acces(["defi-tables"]), acces(["defi-tables"])]);
+  assert.match(c.$("jour-choix").textContent, /AnzanUne série finie · ouverte à 1\u00a0élève sur\u00a03/);
+  assert.deepEqual(c.cases().filter(x => !x.disabled).map(x => x.value), ["defi-tables", "flash-anzan"], "Anzan se coche même quand une seule élève l'a");
 });
 
 test("quitter la classe ou se déconnecter range la carte ; un second clic sur Réglages garde le brouillon ; le propriétaire seul enregistre", () => {
@@ -304,12 +305,12 @@ test("quitter la classe ou se déconnecter range la carte ; un second clic sur R
   assert.doesNotMatch(SECTION_CARTE, /innerHTML/);
 });
 
-test("les cases de la page sont celles que le serveur accepte (seance_du_jour, cinq au plus)", () => {
+test("les cases de la page sont celles que le serveur accepte (seance_du_jour, six au plus)", () => {
   const catalogue = applisPhp.slice(applisPhp.indexOf("const CATALOGUE_APPLIS = ["), applisPhp.indexOf("\n];", applisPhp.indexOf("const CATALOGUE_APPLIS = [")));
   const cles = catalogue.split(/\n {4}(?=')/).slice(1).filter(bloc => /'seance_du_jour' => true/.test(bloc)).map(bloc => /^'([^']+)'/.exec(bloc)[1]);
   assert.deepEqual(cles.sort(), TOUTES.slice().sort());
   assert.match(prof, new RegExp(`const SEANCES_DU_JOUR = ${JSON.stringify(TOUTES).replace(/[[\]]/g, "\\$&").replace(/,/g, ", ")};`));
-  assert.match(applisPhp, /\nconst JOUR_MAX = 5;/);
+  assert.match(applisPhp, /\nconst JOUR_MAX = 6;/);
 });
 
 test("correctif Codex 4 et 6 — la page ne refait pas la règle des portes ; les réponses de l'écriture et d'un tableau frais sont appliquées à la classe concernée", () => {
