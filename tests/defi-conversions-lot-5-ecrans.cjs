@@ -9,7 +9,7 @@
 //     ligne ;
 //  3. l'appli, ouverte depuis Mon espace (le billet) : la ligne de suivi en
 //     haut de la carte, « ← Mon espace », les étoiles du serveur sur la
-//     carte ; un geste part au serveur, en version 4, et se relit ; une
+//     carte ; un geste part au serveur, en version 5, et se relit ; une
 //     réponse fausse (« Je ne sais pas » à « Je tente ») part dans `rates`
 //     (lot F du 12/12/2026).
 // Aucune erreur de page, rien ne sort sur le côté.
@@ -135,7 +135,7 @@ async function demarrer() {
   const prenoms = [...Object.keys(ETATS), ...SANS_RIEN];
   const ajoutes = (await api({action: "eleves.ajouter", classe_id: classe, nombre: prenoms.length}, jeton)).eleves.sort((a, b) => a.id - b.id);
   for (let i = 0; i < prenoms.length; i += 1) await api({action: "eleves.nommer", eleve_id: ajoutes[i].id, prenom: prenoms[i], initiale: ""}, jeton);
-  // Les parcours, écrits par l'API élève (comme l'appli), en version 4.
+  // Les parcours, écrits par l'API élève (comme l'appli), en version 5.
   for (let i = 0; i < Object.keys(ETATS).length; i += 1) {
     const r = await (await fetch(url + "/api/parcours.php", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: ajoutes[i].code, appli: "defi-conversions", parcours: ETATS[prenoms[i]], base_revision: 0})})).json();
     assert.ok(r.ok, `parcours de ${prenoms[i]} : ${JSON.stringify(r)}`);
@@ -347,6 +347,7 @@ async function detourner(page, url, journal) {
       await appli.waitForTimeout(800);
       m.repere = await appli.evaluate(() => document.getElementById("suivi-repere").innerText);
       m.retour = await appli.evaluate(() => { const r = document.getElementById("retour-site"); return [r.getAttribute("href"), r.textContent.trim()]; });
+      m.tete = await appli.evaluate(() => { const t = document.querySelector(".cadre > .ec-tete"), a = t.querySelector("a.rond"); return {texte: t.querySelector(".ec-titre").innerText, href: a.getAttribute("href"), nom: a.getAttribute("aria-label"), repere: t.contains(document.getElementById("suivi-repere")), haut: document.getElementById("cadre").getBoundingClientRect().top}; });
       m.logo = await appli.evaluate(() => { const a = document.querySelector(".hautv > a"); return a ? a.offsetParent !== null : false; });
       m.adresse = appli.url();
       m.gagnees = await appli.evaluate(() => document.querySelectorAll(".ce-case.gagnee").length);
@@ -445,15 +446,18 @@ async function detourner(page, url, journal) {
     assert.match(m.repere, /Lou/, `${format} : la ligne de suivi dit le prénom`);
     assert.match(m.retour[1], /Mon espace$/, `${format} : la flèche dit « Mon espace »`);
     assert.equal(m.retour[0], "https://suivi.mathsgo.re/?retour=1", `${format} : elle mène à Mon espace (?retour=1 sous un code)`);
+    assert.match(m.tete.texte, /mesures\s+défi conversions/i, `${format} : le titre dans le cadre`);
+    assert.deepEqual([m.tete.href, m.tete.nom, m.tete.repere], ["https://suivi.mathsgo.re/?retour=1", "Retour à Mon espace", true], `${format} : la flèche et la ligne de suivi dans le cadre`);
+    assert.ok(m.tete.haut <= 12, `${format} : le cadre en haut de l'écran (${m.tete.haut})`);
     assert.equal(m.logo, false, `${format} : le logo du site est caché`);
     assert.doesNotMatch(m.adresse, /#b=/, `${format} : le billet a quitté l'adresse`);
     assert.equal(m.gagnees, 2, `${format} : les 2 étoiles de Lou, lues au serveur`);
     assert.ok(!m.cles.includes(m.codeLou), `${format} : aucune clé ne dit le code`);
-    assert.ok(m.envois.some(e => e.lire && e.version === 4), `${format} : la lecture dit la version 4`);
-    assert.ok(m.envois.some(e => e.version === 4 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 4 (${JSON.stringify(m.envois)})`);
+    assert.ok(m.envois.some(e => e.lire && e.version === 5), `${format} : la lecture dit la version 5`);
+    assert.ok(m.envois.some(e => e.version === 5 && Number.isInteger(e.base_revision)), `${format} : le geste est parti, en version 5 (${JSON.stringify(m.envois)})`);
     // Lou garde ses erreurs d'une taille d'écran à l'autre : l'envoi en
     // porte une de plus que la lecture d'avant.
-    assert.ok(m.envois.some(e => e.version === 4 && e.rates === m.ratesAvant + 1), `${format} : « Je ne sais pas » est parti dans les réponses fausses (avant ${m.ratesAvant} ; ${JSON.stringify(m.envois)})`);
+    assert.ok(m.envois.some(e => e.version === 5 && e.rates === m.ratesAvant + 1), `${format} : « Je ne sais pas » est parti dans les réponses fausses (avant ${m.ratesAvant} ; ${JSON.stringify(m.envois)})`);
   }
   console.log(`Défi conversions, lot 5 : recette des écrans réussie (${MOTEUR}, ${FORMATS.map(f => f[0]).join(", ")}).`);
 })().catch(e => { console.error(e); process.exit(1); });

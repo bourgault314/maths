@@ -1004,6 +1004,17 @@ function etoiles(i){
   if(LV[i].fruits.length&&(save.fruits[k]||0)<LV[i].fruits.length)return 1;
   return (save.pieces[k]||Infinity)<=parNiveau(i)?3:2;
 }
+/* CE QUI MANQUE POUR LE PETIT SOLEIL SUIVANT, dit à la victoire et en rejouant ('' : rien à dire).
+   Gwenael, 24/12/2026 : « réussis avec au plus 1 pièce » n'a pas de sens quand la boîte n'en
+   contient qu'une, et « 3 pièces » laissait croire qu'il fallait renoncer au fruit. La solution de
+   référence ramasse TOUS les fruits (test T3) : le nombre annoncé suffit donc aussi en les prenant. */
+function soleilSuivant(i){
+  const e=etoiles(i),par=parNiveau(i),nf=LV[i].fruits.length;
+  if(e===1&&nf)return nf>1?'Pour le 2e soleil, ramasse tous les fruits.':'Pour le 2e soleil, ramasse le fruit.';
+  /* sans solution de référence (brouillon d'atelier), pas de 3e soleil à viser (G3) */
+  if(e!==2||!par)return '';
+  return `3e soleil : ${par} pièce${par>1?'s':''} au plus${nf?`, avec ou sans ${nf>1?'les fruits':'le fruit'}`:''}.`;
+}
 
 /* ===== État ===== */
 const CS=100;
@@ -1233,16 +1244,12 @@ function startCelebration(sim){
     const isLastOfWorld=niveauSuivant(cur)===null;
     const wSuiv=WORLDS[WORLDS.findIndex(w=>w.id===L.w)+1];
     document.getElementById('splash').classList.remove('show');
-    const e=etoiles(cur), par=parNiveau(cur);
+    const e=etoiles(cur);
     document.getElementById('winstars').innerHTML=soleilRang(e,3,26);
     document.getElementById('winmsg').textContent=
-      (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length} — `:'')+
-      `la lumière est bien partagée. `+
-      (e>=3?'Défi de maîtrise réussi !':
-        /* il manque des fruits : c'est le 2e soleil qui attend, pas le défi (audit Codex D06) */
-        e===1&&L.fruits.length?'Pour le 2e soleil, ramasse tous les fruits.':
-        /* sans solution de référence (brouillon d'atelier), pas de défi (G3) */
-        par>0?`Défi de maîtrise : réussis avec au plus ${par} pièce${par>1?'s':''}.`:'');
+      (L.targets.length>1?'La lumière est bien partagée. ':'La case a sa lumière. ')+
+      (L.fruits.length?`Fruits ramassés : ${sim.fruits.size}/${L.fruits.length}. `:'')+
+      (e>=3?'Tu as les trois soleils !':soleilSuivant(cur));
     const nextLocked=isLastOfWorld&&wSuiv&&!mondeDeverrouille(wSuiv.id);
     const ici=mondeDeverrouille(L.w);   /* arrivé par un lien dans un monde fermé : c'est la carte qui suit */
     /* « Tu as fini Solèy » seulement quand TOUT est réussi (audit Codex D08 : en mode

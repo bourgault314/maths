@@ -26,7 +26,7 @@ const code = morceau("  const A_FAIRE_CONV = Object.freeze(", "  // Une étoile 
 const R = new Function(`const BLOQUE_CONV = {tentes: 2, arrets: 3, perdues: 2};
   ${code}\nreturn {A_FAIRE_CONV, texteAFaireConv, insecablesConv, dureeConv, joursConv};`)();
 
-test("une phrase « À faire » pour chacune des 63 étoiles, et rien d'autre", () => {
+test("une phrase « À faire » pour chacune des 64 étoiles, et rien d'autre", () => {
   assert.deepEqual(Object.keys(R.A_FAIRE_CONV).sort(), CONV.CODES.slice().sort());
   Object.entries(R.A_FAIRE_CONV).forEach(([c, t]) => {
     assert.match(t, /^[a-zé]/, `${c} : commence en minuscule (la page met la majuscule)`);

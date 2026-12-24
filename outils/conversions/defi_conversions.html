@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-icone">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-etoiles">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -64,6 +64,15 @@
         try { codeOnglet = window.sessionStorage.getItem("mathsgo-suivi-code") || ""; } catch (e) {}
         if (!horsSuivi && (entree.billet || codeOnglet)) window.document.documentElement.className += " suivi-eleve";
       } catch (e) {}
+      // L'écran de chargement (24/12/2026, comme Défi calcul) : « js-attente »
+      // cache la page et montre l'icône de l'appli (#ouverture) tant que les
+      // scripts, puis le serveur, n'ont pas répondu. Si un script a manqué,
+      // « load » l'enlève aussi : la flèche de retour reste à portée.
+      try {
+        var racine = window.document.documentElement;
+        racine.className += " js-attente";
+        window.addEventListener("load", function () { racine.classList.remove("js-attente"); });
+      } catch (e) {}
       if (aEffacer) {
         try {
           window.history.replaceState(null, "", window.location.pathname
@@ -84,6 +93,12 @@
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
 </head>
 <body>
+  <!-- L'écran de chargement (24/12/2026) : l'icône de la tuile de Mon espace,
+       écrite dans la page pour paraître sans attendre une image. -->
+  <div id="ouverture" role="status" aria-label="Défi conversions se charge">
+    <img src="data:image/webp;base64,UklGRjAcAABXRUJQVlA4WAoAAAAQAAAABwEABwEAQUxQSLwJAAABoMb//yE3XtdvsLHtelPbZmrbZ+Saq6272u3Zrs9mjdSI7WzT7V234XLm/2x2dvD/PbqImAD4n1SGDwiLSWrVsWevIaMnTpgyaczg/j07GROjQ31ZBkcM7xvbvt+spa+/eeL39My8kqrqR5ba2vpai9lUWVqYeePP44dee3Fq33ZxPpjxCes4Zuk7p68UPqh3EY/a60yF6cf2p45uF+6NDja43YSlH58taRCIgoUn+Rc+WzLaGMJhgQnsMOX1n/MsTqJKx6Osn7ZNbRfEUB+fMHTpt6V1AlG1qz7n5IrBcQaK4xInH7j6yEY00VFz+eCkZgYqMzSbcPj6E5FoqFh79+1pLQyUxYSP3HPbIhLNFetuH5oYTlFeyS/9/a9ANFp88tcrRm86Chx5+L6NaLo9482RQQztsPGLvqkRieaLD76b34KhGbZl2pUmopNN119tztIK02rdLSvRUVv62jYcjXCtlt10Ep113F/TjqMNJvGVG3aiw457aXEMVUQsONdEdNp6fl44PQRM+qmO6Hjt92P96IDr+P5jovPmT3twFBC9NFMgui/krY7SO8OoXxsJFVq/Geyla3Gbywk1VmxrzeiWIeVvK6FI+5kRvE5FrSsTCV0WLY/QI7br6SZCnU2nurG647cwh9ComDHfX2fi9v5HKPXxgXhd6faNjVCr/cce+uE18ZZAKFa8PdtXJ/xXVRPKfbghQBfiDtYS6q3fHakDxpNOQsH2L4ya1/NvF6Fi1z+9NG7oDULN6f0ZDePGZBCKzhjDahY7IY9Qdf4kg0bxc/IJZRfN4zWJm11CqLt8Jq9BzIxyQuGl83nNYVMKCJWXTWK1JiWLUHrBGG1hBt0h1H5rBKMlXdMJxV/vqSEd/hZpjpxN1oyYb0RC9cLxOI0IOuAglO84EKwJ3msbCfU3bvbVAHZuFUFgzWxGfYMLCAozBqrO+BdB4q/NVBb8sQsLzncCVcW+3EDQaEnl1TSshCCyPEVFiX8RVP6ZoBqfPQ5cOLYYVMLMNRNkVk9RSfOLBJ1X26rC/7ADH8KbfmqYZiYIrZmigpZXCEr/TFCcYZcLJ9ZNvNIGVRCklgxQWPAJgtbTkYpi5j3GS/0zioq7SBB7KUFB3CobZhwrGeV0zSCozeisGMNuATfCPm+l9MgjyC3orhD+MEHvmz7K6JaPn7JeiuB3CPgRXuOV0CmHIDi7kwK4nSKGhF2859reISi+a/QYs8KOI+sSxlORvxMk/xXlqfl1WHo8xUN+pwmav/T3zMBqPFX08wi3U8STsI33RKs7BNHXEzwxpwlTloke4D8iqP7CW76ke7gqSJZvcQOubM/J5v8FQfYxf7k65mIrq51cixuw1bBQJt8vCbo/95GndSG+7iTJM7kOX5bxsnA7RXyJe3k5Iv8hCD8bJUfvCoxV9pHjaSvGrItkMBwmKD9icC/iD5ydCXOvYzHOijq4N7kBZ7Yp7m0VcEZec8vnKEH66UB3km5hLT3RnZ6VWCvt7M6Y/7BmmeDOMhfWXEvdYPcRtB9gpfmdwNvXAdLibuHtRoy0jsV4K2gtrX8N3moGSpvagLfG2dJSXXhzviiJ2UYQ/zorxfAu5o7wUnyOYe5LXymBv2Pul2ApEZcwdylMSsJtzN2MltI8E3NZLaS0K8Bcflsp3UoxV9pdSt8qzFX0klSNucreUoaaMVczSMqgGsyZh0oZZsbco+FSBpgw93CwlH7VmDP1lzLAhLmaIVK6FGGuopeUlvcxV9BOSuJdzN2JlxKdjrkbsVJCzmLuXJik3zD3W6AUv6OYO+knxfAO5t40SGF3YG4bKwXSRLyJaSB5RiPe6qdK62vCm6mPtFa5eMtrLS02HW83Y6UFfoO30/7SDEfwdoCVBitcWBNWgZsTLVirm+pO1zKsVfdyJ/461m4nueP3Dda+9XcHXsfa6+D29CacOWa516UYZ+Wd3Ys8g7OzEe4ZDokoO8C5B7MaMdYwD2TsWICx0h5yRJzB2D+RcrC7RXyJe3k5YEYdviyTQdbm2fi631Ien8/x9ZGPPLCgAVsNc0Bm431sFXaUy+czbH0TKBe84MBV0wsge/sCXGW3ks/rQ1y9xckHM+sx1TATPJh0A1PpzTzBbRfwJL7GeAL6lOOpvB941P8rPB318wzMrMNS3QzwcPQZLJ2L8RSz1IYj26uMpyA5A0d3jeBxbrMLQ+J2znPQIQ9DBV1BgV77BPwIewxKgB7F+CnsCYr0OoAeYTevDOhaiJ3sjqBQww4BN85NnFKgWzZubhtBsdxSG2Ya01jlQOx5zJxPBCXPfoyX/2aDooOP4eXjQGXB4GKslPYChfMbHThxbjMoDVpfxcmF5qD8GWaMVI0HFfrsceJD2OulBmh1CR8X2oA6p5mxYZ4CKg3aY8WF/UCAWiD+Z1ycaQHqHVSCiYoUUDG3pA4P9ct4NUHAWy4suN4LAXUb/0GC+HcrUDkzOAcHuf1B9ezUagyYZrPqA+/NVvprWO0NWhj+voP2bEeCQBujvhToTjwaCVqZ/IdIdZe6gHZ2v0lzV3uBhjKjs+nt/mDQVGZMNq1lpTDaAsz4QjormsCA1nLTSmgsbxoH2svOLKGv/KksaDE3u4y2ciayoM2GMRl0lTOGBa1mRmbQ1L1hLGj4iJv0dLE/aHvv8y46cp3pBlpv/NRKQ7aj7UD7I157RD+Nh2NAD31Sq2jHtCIQ9NFr8m2BZsQ7071AL9lu3znpxfptXwZ0tOUhM638uzse9NVv7j2RSjIW+IHesp1PWOnD+n0PBnQ4enUZbZSsjAB95kf8aqcJ25kUHnQ7cWcpPZSuSwA99xr+q5UOGk8N4EDnY5bdFfTPeSctDPSfbX/YrHfmI0YWqNB3yu8Nelb77ThvoMbo569a9cp2+ekQoEk26aWLVj2y30hrzgJlMkkrMwS9cd5baWSBQrlOW2406ont6iYjC5TKJb10vl4v6i+mJnFAsUzsgl8eCNonPjw+I5YBymWCh76VY9M2R/bBcYFAxd7tXvrhoahVYs3vacleQM9Bw7ddrtUiS/r+EWFA2VzixN3pFlFLxCfpuyfEG4DG2dgxu66aXdrgNF06ND6OBXrnEkasOZ1f51KXYCk6vnJQnBfQPhNgnLzpx/sWpzocj3N/3jo22Z8BJLJBbcYt+fBsaZ1LSc66vD8+eHF0+xAWsOkd0X5U6uGTFwqr65weEe21pvwr37zx/Ki2IQbAK+sd2a731CWvv330pwuZRWWVJtO/ltpay6MHlZXFebcu/Xb07S2pU/omx/ixgGOG9w0Mb27s1K1372Hjxk9MGdyvR9e2LeOjQnx5Bv4nFVZQOCBOEgAA0GAAnQEqCAEIAT6RQJxLJaOmJ6UQuzjwEglkGJTxgDsISuhR/y+3a+P4z+/fst7aNk/vf4M6GRC3cv/X/wPnaezL84/7/+9fv/9AH6q/r1/hPaX/W73++YP+ff4H9sfeL/2Pqb/uX+f9gD+59RT6AH8t/3Hp0+yp/Vf+1+5/tcf//NgPoAg1LC3OPWOo+OYO97K84tmZsqDEHdRSxScbUe9YmItkuNm/OMWw/dfrV+gEPpR/xxY3xMcReKN1meXI+riMjytlQ7+MGVu51tnR5JxGUuI0t1d/ywhzqx3ARsjW9qyhlflV0eddVPPM0jWRLtyQzotu+iFQ7wsxIWwWdqZO9qktlIpYkOZw3eksE6pPxyTEMiX/doIrG9LAeQ19s5b8Wy3oaa7i9Katg9e1pGUoNfHWpbkEsi4zFuscvf0TATdc5qviTQJAFiMQja50EdLkp7lDm5iPYH6/xY6IJKyloZ/bn991lSVBtphdwD866DomLeWCUufdJUL7v0sEGEcxhlJSIZsnL8ilhdyQ54TrhF/gY4030FA9DI4rXjC2pQDgEqMo3iOjGfPKNpKBYpZPydkdsaCxrrqZRpd2C7wH+v7yynGsBOec6nwA9Ma6XF85Fol25meoKCj0hyrM1VU/Gj50o3WrEmx59Xvcp3zQ2ryZPl3ZQxwr/fsnSdh4roZsYRl+wSD9iTp7GwT52Nn8X/+P2BM0CJ9qL1GKbpDycyU5lwxUf8/Mm/KLvFFTBw1nDPp/SeJ+voi2yhd/9uLblz9WwLZzcpc+a/UEPkok1jYOM8G0T8SmBGli/30HfzNW1EEYaMG19CHz0T6rpsF+sv1ysaBej8WUQ6v+437FeH50LUbluI1tGOG74B351exOa/o0nFSP/l3esCR1+Jr3a4khn+7IYe6j9zw+1yp7SeJKC/h8BudiEeZTXkoVOnbkZXfvVvm+GyslGoWPJYjDddsNoT8//wGPQAGWsTpJf6QcwFF7Qa7fyaEylRKhfLTA0EDbRLHxYBVU3l8lwThJf6SJRLN5efRFS/OAAP7DTAEQ8Im//wYtGvvTd3MNFySbUXjXfHbFIWcPZylkguh+G0SDmDWcHzArB64QQ1C79YhnjakfZ1WhiMiz1nGlBdGz/j52T+VVkWB9/pwLM+aY+ilYSeGC0iYy3t3b7oaDUREbwClQUo0Eraznj3ZnYXQEPoBCG6umvYRB3Y+yqsTqjqlak54odKyFSzs+X9FD0hvOYSkadMTUP+XIv/+BFzics++de3EM6rziSap1GH/g3SHAOFaWoFbMGLI5REM7gBMgFux/6VWNEud8k1YnRm2xkkaktz3aU1rCDE05F4eozlwLbk3h8tKfrkCU/iZpmKqcHrnFgLPUz5fA2FVkcQX9NBgg5kVA1aK+xjdmJseib/BFGBs5kDwGEwqHN9AAAZt81tUAPF10u5EQSp4uWGw1cK41r1zLhlUv7VLpU7biXFbaHEGVlEy1v6X6YZAmPJhGo7edLRbL+A+jeMlqDEWKGp8duAORT5dcjiNrrCvKqYgT4r0ocn7TN2/FJCxyfpcABpZaFVr6uF4AP4f7gBT6cfsjeJxq8WZIBXyq1CE7Gj1a7BV/Z8k5/ZLZM5iTkHBSU2VfUnjAQVoM8X1snTCe27MprONTJ0XlHDZl3ydJNBvo7cbN16rWFrGY94yxQh99wXkFWx7NI/PDhKJPwb19/ZomBN9e+1wwmkmjGtz5thi3r4hyT6wB1J2dWawrKeeMe1nSRZ78Rk91xkVB2DKE2cPFmPPMw+LzTTfx+DvetAiftwziBPfpgFC/YlyiSeEptJbhiTzsCswbLkRWqE8VKsQrnB9yuTCtwZJgpXrrtM5H/keAVgn86wSsyLJ2+Exa32XbJupz0unB4M43nbzNbBGzQjMg5DvfMHJ8qOZ0YkkLXTe7hozxoscC7IW1/+nBVMhoS4VoL6FNX3GCq0iMVbaB/GAQbBl+epNoKbfhT42tlkagjyBgixBmLNdXn+TqjsX4RIMj0lUnNuSwI5DDC7xw9Me5YeLAyalbW5gvvky51nBNabTwar8LVMO9K8m9vnmGmbBDz88PZVM/4c84Hdy5xC+TwuoFviXrBt4yi+c/H+xFWCCzwpky2qresqRfJR2ztt+ZUCgy0FV8vu4IsQaepfV47XPQJIMdD8RDJOpuomvtIiaQM5pqXRcN8Cdr6InuO/7OL4sYf7nfXsssrQ7SBIwV8JeEMnJcF63iYiWl3RBhT/fc7VrmdPut/AeeJBGNhwG6qjrDQUzdaPKvP0eUnby39AtKMZ9pfoYONxrbllZ9FU35KMiEM1KlgfUz8we7nrvht/vVS6pfYZFbCHkqSm3yuW4WYQVFUO8UaIHwQ/dMcqACurV2BqAC6KBB17pjYlU0E9erE3QU3Nan7hZOJgs8LHaoF/s1m/Cf49+C9OAXVWYIL7Ag6+fnhyNUGPDUgOkk05NQH438qRFy6mhWUjUtWByc7QdBr5oQJp7Ske/ogp9Rub0d0WlV3KQ7CvahRuP+bNcHQ+hs18LAlRouxg/V3ox/OGkUEBGeec+1eY79PZyNq6i9+J7w5mcVREhEBbSnopLUZqp0dPO8FhzFTaYTNgDeMms9epVdk+ViEcLM3T4PwaEG5W2DYsugpfR1Txnub0hSVbNuBV2RVdKcHMd1/CQD4vm4+BKuP6KXltHwAhXsHcNygzoQbbTF5dofN9z87qoiJs7YDpnmX4C5wTWuHxlXWCb4FeKjf1lorJQ60w4iQ5U8/ug8GABpxSKD/FDuUoRu/kF3d51ybr6QJP8Rmqw69e28qkcxIM4ZV69zDdwiGtaXuYBZxW00WvFk/H8lvlJ49W7TLPEZ7oHStUyKt/SvCx6t+TguwFrRMHywkzpzjrjIcszHEinc8SJb+Hy/jE3LUyXSZoohUFJ4e3fK65F9np83JL1ciRK3X842sBhsxZL+Qgtu7Ofa3XxRjQB2oVQgBoTGzOfiiMewvkt1PrqJyR4CL4dW4KPb173YKS0o7+Jfa4Tw1QpbHdu2VQPaoDvXlLCxIxKTjsC4e3fh6YSfEVkohUfkdFM5CytlFCRHfKICo60gTfBpgXNOc/D3OcdIrvUnNNRlme6YTa/cUbaYECpVw6CFl+oq4MXl97vSBl5/Lf9yLURf0j2zsogP4Ja3ESVwIAmIPzjpuezL86LdXTzwZv7Onr13YA7vngc9qceGzKKhphc/HVW0Xzx1C0owu56y//48MXBAe+igNrhFDuGPPoAejvTxuSX6HDjTPPYODrHfCZXayCrkrVofxXDRqEZSQ2oahXzg8SeNWdAakX0C4GzNgNaotUc8+zlbJ5DLsl3BUDcfB+1axhyNxo6FwRJeoscQIDEa4B8GAtUBIQi2Q+6WkFQGs6rg6814QqupLhzbmnE2kGhVyizHzOQNajUpE1e1rO/Uo0unuNOxOYOn+Ny9TQ05nryiX+UrEmnDGtvS/k23XMpJGPMRMZ6gkxK73UXtwU4aU0Kom/ZCLSu5lsQcihuLATxcmg0CtpArITVQKHyKXB34rU4AgEitbCRw5o6cMpotKk07hfAyAv/xjyHAsH5X14JsfXWfdpmIznK66q057hCYpJtVtXnuPeGaqZsWxAj16/8nJpx+etNJzWGjoKVr/lxcpy/FAPq7NIljOPNhkTzr0TUR9tfb5E3zdOwUgTI5c0aMeED/3qHJPUWm2Sx7k3x+ZkxTgA+eq0f6pcpxHjJuAVxJ5l9wUfGsSCByf35Lvd9ZLnOq0tudZrV04MbN5nj5TfLcB71yfmRrJwLSYyfPgitHyA758fqMkqrG90EB6KqWsHvKbH0eqD18uG4Kh8dKFEHtoFg/Wm8HryuSMFblaKr2+c3kYxm8r3D8XmsNKObcXt8nuWADvDm5R7tHabW8UsKoAHG8ojgyhdl5j5JmG7fCB6Izne7vqQxdIFxjZONBvNYbtAMsSA+fbCL1MM8xfBn/PJzwM7XU9yMfBYQFKMfvZpy9sHzU4jwu25EFGYh1+c/84ydu2dVoeCVhgIb2eYhZQG+n/2tZazlVfcJHo928vf6PfcILzvD8Ljec320FHSokftNgb5UB31aoEPu43GRg45Vz4khnOYBvpWZGtsWtdmvWnbEuBYsgipWnqOKg0f5bFJ98wU15oRNrwoXi2jO/e3eQDj1Q8FiWmy09WEWNTohY6WPsuj8EzPzkimQ2QfdRscejA6F2ZFi4ydGiIf8jYt5S/jBeW0IYm7v2ABmK4LJcbhwkYxR06zxnO6yLSjvKHHFNNQTJ6BroBt8GQBXzpZcJnfZ/RoJb+9RpJScsLLOxw0Ok2JccJh0vb9zVpYAc9gzUpMORZFau0hgcV6rYTV/GXbrbHcjvgBD+gvV4m4RRtcxKwyy931P4OY/J7Nv910TInjpMLhAGCHtNH8Xoksm7EUNONThlZt4vrKymesOwBxKOdHGeeZSyhtQCdTQIYDC0JxBdaOUihwRNARjwvJZMUyTeJF+xIn0dOHn8+cNkJ0KlG4wLTGRTMzPV/xB8Xh/F4A2diDFI0bVfgBxv7tmsB8i2m2ulkmopw6jJfox/JXZqELMYRuXwXA/kONTg/wBz4BUEaeQnAP9L3Evo/GZbAFm9bS4jfqpc2tV4tk+SZ7F53ri84xFNevo+xmyIB/e99ZGgMILlD/FYIKLDNMPmrX//6PHUNF6oIySY7xFAZ7gkzphPR8Ssp2laKgu4WjPjy8wxb/neIiBM96d+u0DEUARxhJ6pV34o2OOserOoD9C7aObsK+CgaPhubiysAKCi8m/+gQG+jMonPE3JJUEUb4OdwlBtQuYbOeCEt3QzeBMjb94x1aDomZZDyQL8SYkE7lVxRsr2MqyjGzfoQ80w8E+wD3JUkTtDtl0dKR8QJFfUxBYXSZEpL1MWXHZ2FE099CTp51o5/O94NYF0D+J/f+LJFYj3/LKGCYF7GTJYqx15HYrWF+K/LQJqqIAnVTN1Z9Gx3MokRjtC7B0MR8XaaG0vNK+nNvFykeWV/HV8GALboVCyfl8Sa2lLSbyGhUcYl5kMxmg3vHwScStQ9WK9KcMQNcDOpfr9CJ8p6Y1AA0V/Y4frVeyhg3vaes/cLto8rqbol0JrLgfwfjUxfYjn85aBum8dW3XVm1Up3YmxIaCkhFFO5xCWo5OW2+4okZ14MNCeNUgNlmQ0LxlRm+IUPZx3f8ZJHmeM6ELkVpR6IMrVI1At0VOxXicOEdg3R9WPdGk/BqImlKbVrKafuEgnWvvJIJooT9XjHf+/qoxyVUN1WGpJAE3CUohLNLhk8lin5WblyRQ8W00sl3uCr15J/usJt0hO3CqMHjupcJkNLgvsKO1RPRKQ2pax+S9eJYE5VE8meiGbvn2HlteuyXNAikjom0i72sQVhcLGc92ccpCn8NJ55u+HDYmzsKOlAWTfFwo3BAqF+IQUbLYYXEN2HSDms9P8V67kCwCStH8B8Efwb/71xDU4RhB7tfB7mjVMVL7onfUljNzpuqd+LUP//WCnVBe2MxyNs9cxw3hbShJHpK03XJZ4+eV0O4sA3GhE1uuMgMraE4WOaOy5wU4b0R8IVNpaN3mQLwq7i2u8W16B96TrUIMeo2SdJ1LfKVuXg85w17a5KanaamtEOhIV2ijorh7KmeTf5S+vi369ZI0IjnS63Tfw1Q31X/ZBk5DP7m3PS21owajYTxsH5wDv3YM93IlQPIp0M1i46PwqEPUc7f2XIE3lpPPXCmv2SYvkYgWiW/sOf1Z+GsCDozHdlwsnVhBovsCPHgv5yo6p27WtFs9+as7Obp5ckto9f/0JN+gXLpzVAxE6/qzLvkG0Hheb2lHgAAu4ZvE3sDvunJRcomCipTLCULMKs2p/GOt7ylY1gE9yIh/V859mlBhAXcQX0fGL0Pr6JnY2ibeTD7NF/Wz4WG/n4nkXZcoLNBqI+0jwvnsTV+niQOr2ZkNE2Xe/3d9rkBCf+t4xPWAAAEE+KPoAVANtlyWVBiG+yAFFNH0l0TzfJUITKR9MZjytrDEDlzwgPsq+1p6A4CgNVzmZDr2Obg92nkQpbJKe1kHmkNkTXaF30CJCZPczLxbbBxBZ9AEmD3MOLvD2NA62u4N1zPrnmGNFlCLV1ow+1ABE/vRbTlgztXDds9XQ1sFzNgAAAOXzL//pjk8MoNVi0+K5W5SKDm9v9kgA0ZVdYAUFGeQIp2GTWhzRFtjmK9kv/oN1Fvf5fO29E6gAAAAA" width="132" height="132" alt="">
+    <p aria-hidden="true">Défi conversions</p>
+  </div>
   <div class="app" id="app">
     <header class="hautv">
       <a href="/" aria-label="Accueil maths&amp;go"><img src="/assets/img/mathsgo-logo.png" alt="maths&amp;go" width="1338" height="622"></a>
@@ -93,10 +108,10 @@
     <div class="voile" id="voile" hidden></div>
   </div>
 
-  <script src="./conversions_carte.js?v=20261208-retouches"></script>
-  <script src="./conversions_generateurs.js?v=20261224-icone"></script>
-  <script src="./defi_conversions_parcours.js?v=20261218-codex"></script>
-  <script src="./defi_conversions_aides.js?v=20261208-retouches"></script>
+  <script src="./conversions_carte.js?v=20261224-prix"></script>
+  <script src="./conversions_generateurs.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
+  <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
@@ -164,7 +179,7 @@
 
     const etat = {
       jour: ESSAI ? P.ajouterJours(P.jourLocal(), joursEssai()) : P.jourLocal(),
-      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.charger(stockage()),
+      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.ouvrir(stockage()),
       seance: null,
       // La carte : la ceinture regardée, l'étoile dont on suit la leçon, le
       // paquet du jour (fait une fois par jour), la série du mode professeur.
@@ -189,6 +204,8 @@
 
     const app = document.getElementById("app");
     const cadre = document.getElementById("cadre");
+    // La ceinture dessinée sur la carte (null : un autre écran), voir accueil().
+    let carteVue = null;
     let relieSerie = false; // (Relie, 08/12 : voir hauteurSerie.)
     const voile = document.getElementById("voile");
     const retourSite = document.getElementById("retour-site");
@@ -261,6 +278,7 @@
     // carnet, Comment ça marche ?, le mode professeur), « fin » (un écran
     // court : on le centre).
     function ecran({rond = false, serre = false, forme = "liste"} = {}) {
+      oublierBalayage();
       cadre.textContent = "";
       cadre.className = `cadre${serre ? " serre" : ""}`;
       cadre.dataset.forme = forme;
@@ -316,6 +334,19 @@
       r.addEventListener("click", retour);
       t.appendChild(r);
       t.appendChild(el("b", "", titre));
+      return t;
+    }
+
+    // Le haut de la carte de l'élève suivi : la flèche, le titre, sa ligne.
+    function teteEspace() {
+      const t = el("div", "ec-tete");
+      const r = el("a", "rond");
+      r.href = SUIVI.adresseEspace();
+      r.setAttribute("aria-label", "Retour à Mon espace");
+      r.appendChild(fleche());
+      const titre = el("div", "ec-titre");
+      titre.append(el("p", "eyebrow", "Mesures"), el("h1", "ec-nom", "Défi conversions"));
+      t.append(r, titre, repere);
       return t;
     }
 
@@ -481,6 +512,27 @@
       s.append(forme);
       return s;
     }
+    // L'étoile qui a tenu (24/12/2026, le dessin validé par Gwenaël dans Défi
+    // calcul) : elle garde toujours la même couleur, c'est sa CASE qui se
+    // remplit. Blanche : gagnée ; jaune : retrouvée une semaine après ou plus
+    // (boîtes 5 et 6) ; jaune bordée : un mois ou plus (boîte 7). Le niveau
+    // se lit dans les boîtes. Par cœur : la boîte atteinte par les trois
+    // quarts des choses à savoir. Une sorte ratée qui attend : pas de niveau.
+    function boiteTenue(code) {
+      if (PROF) return 0;
+      const e = P.etoileDe(etat.parcours, code);
+      if (!e[P.E.boite] || e[P.E.sorte]) return 0;
+      const boites = P.faitsDeLEtoile(etat.parcours, code).map(f => f.boite).sort((a, b) => b - a);
+      return boites.length ? boites[Math.ceil(boites.length * .75) - 1] : e[P.E.boite];
+    }
+    const niveauDeBoite = boite => (boite >= 7 ? "mois" : boite >= 5 ? "semaine" : "");
+    const DUREE_TENUE = {5: "une semaine", 6: "deux semaines", 7: "un mois"};
+    // L'étoile gagnée dans sa petite case (le panneau, Mes boîtes).
+    function etoileEnCase(boite, taille, classe = "") {
+      const c = el("span", `ce-casier ${niveauDeBoite(boite)} ${classe}`.trim().replace(/ +/g, " "));
+      c.appendChild(dessinEtoile("gagnee", taille));
+      return c;
+    }
     // La marque d'une étoile qui revient aujourd'hui : une flèche qui tourne
     // dans un rond bleu.
     function marqueRevient() {
@@ -519,14 +571,14 @@
       LIGNES.forEach(l => l.codes.forEach(c => { palierDe[c] = l.palier; }));
       const paliersQuiReviennent = new Set([...reviennent].map(c => palierDe[c]));
       const lesCeintures = ceintures();
-      const ici = lesCeintures.find(c => c.n === n);
-      const pal = CARTE.palier(n);
       if (PROF) ajouter(bandeauProf());
       if (ESSAI) ajouter(bandeauEssai());
       // (Lot 5 : la ligne de suivi, « ● Suivi · Léa · 405 · Se
       // déconnecter », en haut de la carte.)
       // (Un visiteur sans code ni billet : pas de ligne, rien dans le cadre.)
-      if (SUIVI) { dessinerRepere(); if (suivi() || SUIVI.attente() || SUIVI.client.entreeRefusee) ajouter(repere); }
+      // (24/12/2026, comme Défi calcul : le titre de l'appli est DANS le cadre,
+      // la flèche vers Mon espace à sa gauche, la ligne de suivi dessous.)
+      if (SUIVI) { dessinerRepere(); if (suivi() || SUIVI.attente() || SUIVI.client.entreeRefusee) ajouter(teteEspace()); }
 
       // Les six ceintures : un onglet chacune.
       const haut = el("div", "ce-haut");
@@ -536,59 +588,71 @@
       lesCeintures.forEach(c => {
         const b = el("button", `ce-onglet${c.n === n ? " ici" : ""}`);
         b.type = "button";
-        b.setAttribute("aria-label", T(`Ceinture ${CARTE.palier(c.n).ceinture} : ${c.gagnee ? "gagnée" : `${c.tenues} ${motEtoiles(c.tenues)} sur ${c.total}`}`));
+        b.setAttribute("aria-label", T(`Ceinture ${CARTE.palier(c.n).ceinture}, ${CARTE.palier(c.n).classes} : ${c.gagnee ? "gagnée" : `${c.tenues} ${motEtoiles(c.tenues)} sur ${c.total}`}`));
         if (c.n === n) b.setAttribute("aria-current", "true");
         // (La ceinture à sa couleur, pour la reconnaître ; pâle tant qu'elle
         // n'est pas gagnée, et le mot « gagnée » le dit en noir et blanc.)
         const dessinC = AIDES.ceinture(c.n, {etat: "gagnee", taille: 40, titre: ""});
         if (!c.gagnee) dessinC.classList.add("pale");
-        b.append(dessinC, el("span", "", c.gagnee ? "gagnée" : `${c.tenues}/${c.total}`));
+        // (24/12/2026, comme Défi calcul : la classe sous chaque ceinture.)
+        b.append(dessinC, el("span", "classe", classeCourte(c.n)), el("span", "", c.gagnee ? "gagnée" : `${c.tenues}/${c.total}`));
         if (paliersQuiReviennent.has(c.n)) {
           b.classList.add("revient");
           b.appendChild(el("i", "ce-point"));
           b.setAttribute("aria-label", T(`${b.getAttribute("aria-label")} · des étoiles reviennent aujourd'hui`));
         }
-        b.addEventListener("click", () => accueil(c.n));
+        b.addEventListener("click", () => allerCeinture(c.n));
         onglets.appendChild(b);
       });
-      const porteur = el("div", "ce-porteur");
-      const txt = el("div", "txt");
-      txt.append(el("b", "", `Ceinture ${pal.ceinture}`), el("span", "", T(`${pal.classes} · ${ici.tenues} ${motEtoiles(ici.tenues)} sur ${ici.total}`)));
-      const aide = el("button", "ce-aide", "?");
-      aide.type = "button";
-      aide.setAttribute("aria-label", T("Comment ça marche ?"));
-      aide.addEventListener("click", commentCaMarche);
-      porteur.append(ceintureEl(n, {gagnee: ici.gagnee, taille: 64}), txt, aide);
-      haut.append(onglets, porteur);
-      ajouter(haut);
-
-      // Les lignes de la ceinture.
-      const lignes = el("div", "ce-lignes");
-      LIGNES.filter(l => l.palier === n).forEach(l => {
-        const etats = etatsLigne(l);
-        const bloc = el("div", "ce-ligne");
-        const h = el("h3");
-        h.append(el("span", "", l.nom), el("small", "", T(`${etats.filter(x => x.etat === "gagnee").length} sur ${etats.length}`)));
-        const cases = el("div", "ce-cases");
-        etats.forEach(x => {
-          const partie = x.etat === "aGagner" && x.perdue;
-          const b = el("button", `ce-case ${x.etat}${partie ? " partie" : ""}${suite && suite.code === x.code ? " suivante" : ""}`);
-          b.type = "button";
-          b.dataset.code = x.code;
-          b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${partie ? "partie, à regagner" : MOTS_ETAT[x.etat]}`));
-          b.appendChild(dessinEtoile(partie ? "perdue" : x.etat));
-          if (reviennent.has(x.code)) {
-            b.classList.add("revient");
-            b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée, elle revient aujourd'hui`));
-            b.appendChild(marqueRevient());
-          }
-          b.addEventListener("click", () => ouvrirPanneau(x.code));
-          cases.appendChild(b);
+      // Une ceinture : son nom et son compte, ses lignes d'étoiles. (Une
+      // fonction : le balayage dessine aussi celle d'à côté.)
+      const page = k => {
+        const ici = lesCeintures.find(c => c.n === k);
+        const pal = CARTE.palier(k);
+        const porteur = el("div", "ce-porteur");
+        const txt = el("div", "txt");
+        txt.append(el("b", "", `Ceinture ${pal.ceinture}`), el("span", "", T(`${pal.classes} · ${ici.tenues} ${motEtoiles(ici.tenues)} sur ${ici.total}`)));
+        const aide = el("button", "ce-aide", "?");
+        aide.type = "button";
+        aide.setAttribute("aria-label", T("Comment ça marche ?"));
+        aide.addEventListener("click", commentCaMarche);
+        porteur.append(ceintureEl(k, {gagnee: ici.gagnee, taille: 64}), txt, aide);
+        // Les lignes de la ceinture.
+        const lignes = el("div", "ce-lignes");
+        LIGNES.filter(l => l.palier === k).forEach(l => {
+          const etats = etatsLigne(l);
+          const bloc = el("div", "ce-ligne");
+          const h = el("h3", "", l.nom);
+          const cases = el("div", "ce-cases");
+          etats.forEach(x => {
+            const partie = x.etat === "aGagner" && x.perdue;
+            const b = el("button", `ce-case ${x.etat}${partie ? " partie" : ""}${suite && suite.code === x.code ? " suivante" : ""}`);
+            b.type = "button";
+            b.dataset.code = x.code;
+            b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : ${partie ? "partie, à regagner" : MOTS_ETAT[x.etat]}`));
+            b.appendChild(dessinEtoile(partie ? "perdue" : x.etat));
+            const tenue = x.etat === "gagnee" ? boiteTenue(x.code) : 0;
+            const tenu = DUREE_TENUE[tenue] ? `, retrouvée ${DUREE_TENUE[tenue]} après` : "";
+            if (tenu) b.classList.add(niveauDeBoite(tenue));
+            if (tenu) b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée${tenu}`));
+            if (reviennent.has(x.code)) {
+              b.classList.add("revient");
+              b.setAttribute("aria-label", T(`${nomEtoile(x.code)} : gagnée${tenu}, elle revient aujourd'hui`));
+              b.appendChild(marqueRevient());
+            }
+            b.addEventListener("click", () => ouvrirPanneau(x.code));
+            cases.appendChild(b);
+          });
+          bloc.append(h, cases);
+          lignes.appendChild(bloc);
         });
-        bloc.append(h, cases);
-        lignes.appendChild(bloc);
-      });
-      ajouter(lignes);
+        return {n: k, porteur, lignes};
+      };
+      carteVue = page(n);
+      carteVue.page = page;
+      const lignes = carteVue.lignes;
+      haut.append(onglets, carteVue.porteur);
+      ajouter(haut, lignes);
 
       // Le bas : Mes conversions du jour, puis le bouton de la séance.
       const bas = el("div", "ce-bas");
@@ -663,6 +727,166 @@
       if (visee && visee.scrollIntoView) visee.scrollIntoView({block: "nearest"});
     }
 
+    // La classe sous l'onglet d'une ceinture : « CE1-2 », « 6e », « 4e-3e ».
+    function classeCourte(n) {
+      return CARTE.palier(n).classes.replace(/\s*·\s*/g, "-").replace(/^CE1-CE2$/, "CE1-2");
+    }
+
+    // ------------------------------------------ balayer les ceintures
+    // (24/12/2026, comme Défi calcul.) Le doigt, ou la souris bouton tenu,
+    // pousse la ceinture vers la gauche ou la droite : celle d'à côté suit.
+    // Le défilement de haut en bas reste au navigateur (touch-action: pan-y).
+    // Ne compte pas un geste parti du bord de l'écran (le « retour » du
+    // téléphone). La première et la dernière résistent et reviennent.
+    const BALAYAGE = {bord: 30, depart: 8, pente: 1.2, duree: 280, dureeMin: 130, part: .25, course: 140, vitesse: .25, frein: .25};
+    let geste = null;
+    let glisse = null;
+    let finDuGeste = -1000;
+    function oublierBalayage() {
+      geste = null;
+      glisse = null;
+      carteVue = null;
+    }
+    const mouvementReduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function carteSeBalaie() {
+      return Boolean(carteVue) && app.dataset.forme === "carte" && voile.hidden && !(window.visualViewport && window.visualViewport.scale > 1.05);
+    }
+    const ceintureACote = pas => PALIERS_OUVERTS[PALIERS_OUVERTS.indexOf(carteVue.n) + pas] || null;
+    // Une autre ceinture, posée exactement sur celle qu'on voit.
+    function poserACote(autre) {
+      [[autre.porteur, carteVue.porteur], [autre.lignes, carteVue.lignes]].forEach(([zone, modele]) => {
+        zone.classList.add("ce-acote");
+        zone.setAttribute("aria-hidden", "true");
+        zone.inert = true;
+        zone.style.cssText = `top:${modele.offsetTop}px;left:${modele.offsetLeft}px;width:${modele.offsetWidth}px`;
+        cadre.appendChild(zone);
+      });
+      autre.hauteur = autre.lignes.offsetHeight;
+      return autre;
+    }
+    function ouvrirGlisse() {
+      return {x: 0, largeur: cadre.clientWidth, hauteur: carteVue.lignes.scrollHeight, voisines: new Map()};
+    }
+    function voisineDe(g, pas) {
+      if (!g.voisines.has(pas)) {
+        const n = ceintureACote(pas);
+        g.voisines.set(pas, n ? poserACote(carteVue.page(n)) : null);
+      }
+      return g.voisines.get(pas);
+    }
+    // La ceinture à x pixels de sa place (moins : vers la gauche). La hauteur
+    // du cadre passe peu à peu de l'une à l'autre.
+    function placerGlisse(g, x) {
+      const pas = x < 0 ? 1 : -1;
+      const v = x ? voisineDe(g, pas) : null;
+      g.x = v ? Math.max(-g.largeur, Math.min(g.largeur, x)) : x * BALAYAGE.frein;
+      [carteVue.porteur, carteVue.lignes].forEach(z => { z.style.transform = g.x ? `translateX(${g.x}px)` : ""; });
+      if (v) carteVue.lignes.style.flexBasis = `${g.hauteur + (v.hauteur - g.hauteur) * Math.abs(g.x) / g.largeur}px`;
+      const h = carteVue.lignes.offsetHeight;
+      g.voisines.forEach(autre => {
+        if (!autre) return;
+        autre.lignes.style.height = `${h}px`;
+        [autre.porteur, autre.lignes].forEach(z => {
+          z.style.visibility = autre === v ? "" : "hidden";
+          z.style.transform = `translateX(${g.x + pas * g.largeur}px)`;
+        });
+      });
+    }
+    // La ceinture revient à sa place, puis les pages d'à côté s'en vont.
+    function ramenerGlisse(g) {
+      const depart = g.x;
+      const ranger = () => {
+        if (glisse !== g) return;
+        glisse = null;
+        g.voisines.forEach(v => { if (v) { v.porteur.remove(); v.lignes.remove(); } });
+        [carteVue.porteur, carteVue.lignes].forEach(z => { z.style.transform = ""; z.style.flexBasis = ""; });
+      };
+      if (!depart || mouvementReduit()) { ranger(); return; }
+      const duree = Math.max(BALAYAGE.dureeMin, BALAYAGE.duree * Math.min(1, Math.abs(depart) / g.largeur * 1.3));
+      let debut = null;
+      const pas = t => {
+        if (glisse !== g) return;
+        if (debut === null) debut = t;
+        const reste = 1 - Math.min(1, (t - debut) / duree);
+        if (!reste) { ranger(); return; }
+        const x = depart * reste ** 3;
+        // (À la première ou à la dernière, le frein est déjà dans x.)
+        placerGlisse(g, voisineDe(g, depart < 0 ? 1 : -1) ? x : x / BALAYAGE.frein);
+        requestAnimationFrame(pas);
+      };
+      requestAnimationFrame(pas);
+    }
+    // Une autre ceinture : elle est dessinée tout de suite, et l'ancienne sort
+    // d'un côté pendant qu'elle entre de l'autre. `x` : où le doigt l'a lâchée.
+    function allerCeinture(n, x = 0) {
+      const ancienne = carteVue;
+      const defile = ancienne ? ancienne.lignes.scrollTop : 0;
+      const sens = ancienne ? Math.sign(PALIERS_OUVERTS.indexOf(n) - PALIERS_OUVERTS.indexOf(ancienne.n)) : 0;
+      accueil(n);
+      if (!sens || mouvementReduit()) return;
+      const g = ouvrirGlisse();
+      glisse = g;
+      ancienne.lignes.style.flexBasis = "";
+      g.voisines.set(-sens, poserACote(ancienne));
+      placerGlisse(g, x + sens * g.largeur);
+      ancienne.lignes.scrollTop = defile;
+      ramenerGlisse(g);
+    }
+    cadre.addEventListener("pointerdown", ev => {
+      if (geste || !ev.isPrimary || ev.button || !carteSeBalaie() || !ev.target.closest(".ce-porteur, .ce-lignes")) return;
+      if (ev.pointerType !== "mouse" && (ev.clientX < BALAYAGE.bord || ev.clientX > window.innerWidth - BALAYAGE.bord)) return;
+      geste = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, parti: false, traces: [{x: ev.clientX, t: ev.timeStamp}]};
+    });
+    window.addEventListener("pointermove", ev => {
+      const b = geste;
+      if (!b || ev.pointerId !== b.id) return;
+      if (!b.parti) {
+        const dx = Math.abs(ev.clientX - b.x);
+        const dy = Math.abs(ev.clientY - b.y);
+        if (Math.max(dx, dy) < BALAYAGE.depart) return;
+        if (dx < BALAYAGE.pente * dy || !carteSeBalaie()) { geste = null; return; }
+        b.parti = true;
+        b.x += Math.sign(ev.clientX - b.x) * BALAYAGE.depart;
+        // (Une course pas finie : ses pages s'en vont.)
+        if (glisse) { glisse.x = 0; ramenerGlisse(glisse); }
+        glisse = ouvrirGlisse();
+        window.getSelection().removeAllRanges();
+      }
+      b.traces = b.traces.filter(p => ev.timeStamp - p.t < 100).concat({x: ev.clientX, t: ev.timeStamp});
+      placerGlisse(glisse, ev.clientX - b.x);
+    });
+    const finBalayage = ev => {
+      const b = geste;
+      if (!b || ev.pointerId !== b.id) return;
+      geste = null;
+      if (!b.parti || !glisse) return;
+      finDuGeste = ev.timeStamp;
+      const g = glisse;
+      const premier = b.traces.find(p => ev.timeStamp - p.t < 100);
+      const dernier = b.traces[b.traces.length - 1];
+      const vitesse = premier && dernier.t > premier.t ? (dernier.x - premier.x) / (dernier.t - premier.t) : 0;
+      const assez = Math.abs(vitesse) > BALAYAGE.vitesse ? Math.sign(vitesse) === Math.sign(g.x) : Math.abs(g.x) > Math.min(BALAYAGE.course, g.largeur * BALAYAGE.part);
+      const n = g.x ? ceintureACote(g.x < 0 ? 1 : -1) : null;
+      if (ev.type === "pointerup" && assez && n) allerCeinture(n, g.x);
+      else ramenerGlisse(g);
+    };
+    window.addEventListener("pointerup", finBalayage);
+    window.addEventListener("pointercancel", finBalayage);
+    // (La carte poussée à la souris depuis une étoile n'ouvre pas l'étoile.)
+    cadre.addEventListener("click", ev => {
+      if (ev.timeStamp - finDuGeste < 60) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+    window.addEventListener("resize", () => { geste = null; if (glisse) { glisse.x = 0; ramenerGlisse(glisse); } });
+    document.addEventListener("keydown", ev => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      if (ev.defaultPrevented || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || geste || !carteSeBalaie()) return;
+      if (ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable]")) return;
+      const n = ceintureACote(ev.key === "ArrowRight" ? 1 : -1);
+      if (!n) return;
+      ev.preventDefault();
+      allerCeinture(n);
+    });
+
     // Le panneau d'une étoile, par-dessus la carte : rien ne bouge dessous.
     function fermerPanneau() {
       voile.hidden = true;
@@ -685,7 +909,8 @@
       fermer.setAttribute("aria-label", "Fermer");
       fermer.addEventListener("click", fermerPanneau);
       const h = el("h2");
-      h.append(dessinEtoile(x.etat === "aGagner" && x.perdue ? "perdue" : x.etat, 36), el("span", "", e.nom));
+      const tenue = x.etat === "gagnee" ? boiteTenue(code) : 0;
+      h.append(x.etat === "gagnee" ? etoileEnCase(tenue, 30, "grand") : dessinEtoile(x.perdue && x.etat === "aGagner" ? "perdue" : x.etat, 36), el("span", "", e.nom));
       boite.append(fermer, h);
       if (e.exemple) boite.appendChild(el("div", "ce-exemple", e.exemple));
       const choix = (...paires) => {
@@ -705,6 +930,11 @@
         boite.appendChild(el("p", "ce-phrase", T(`D'abord : « ${nomEtoile(avant.code)} ».`)));
         boite.appendChild(choix(["Voir cette étoile", "", () => ouvrirPanneau(avant.code)]));
       } else if (x.etat === "gagnee") {
+        if (DUREE_TENUE[tenue]) {
+          const p = el("p", "ce-phrase tenu");
+          p.append(el("b", "", T("Elle a tenu :")), document.createTextNode(T(` tu l'as retrouvée ${DUREE_TENUE[tenue]} après.`)));
+          boite.appendChild(p);
+        }
         boite.appendChild(el("p", "ce-phrase", T(`Étoile gagnée. Elle revient ${dansCombien(x.echeance)} dans tes conversions du jour.`)));
         // (07/12/2026 : « Je m'entraîne », une série au hasard, comme Défi
         // calcul ; « Revoir la leçon », J'apprends en entier.)
@@ -762,6 +992,8 @@
         etat.seance = null;
         etat.etage = null;
         etat.paquetFait = null;
+        oublierReprise("jour");
+        oublierReprise("entraine");
         accueil();
       });
       const non = bouton("Non, je garde tout", "cl", () => { voile.hidden = true; voile.textContent = ""; });
@@ -1595,7 +1827,7 @@
         // WebKit, lot A2 bis).
         // (Lot 3b-3 : des réponses en mots, « sept heures moins le quart » :
         // « mots », elles passent sur plusieurs lignes dans leur bouton.)
-        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" ? " mots" : ""}`);
+        choixEl = el("div", `choix${question.choix.length === 2 ? " deux" : ""}${question.choix.length === 4 ? " quatre" : ""}${m.sorte === "horloge" || m.sorte === "mots" || m.sorte === "nom" || m.sorte === "b-rapide" || m.sorte === "k-cher" ? " mots" : ""}`);
         if (m.sorte === "objets") choixEl.classList.add("objets");
         question.choix.forEach((texte, i) => {
           const b = el("button", "", question.forme === "vrai-faux" ? texte : (m.sorte === "valeur" ? T(`${texte} ${m.apres}`) : texte));
@@ -2674,8 +2906,24 @@
       const unite = typeof m.apres === "string" ? m.apres : (q.unite || "");
       return `${tapes.join(" ")}${unite ? ` ${unite}` : ""}`;
     }
+    // « Le moins cher ? » de « Prix et quantités » (correctif après Codex,
+    // 24/12) : les noms des produits ne sont pas dans l'alphabet du moteur.
+    // Pour le professeur, le premier produit de l'énoncé devient A, le second
+    // B, avec leurs prix : « A: 3€/500 g; B: 4€/1 kg » (24 morceaux au plus),
+    // réponse « A », « B » ou « A = B » (même prix).
+    function moinsCherCourt(qn, v) {
+      const [a, b] = [qn.donnees.a, qn.donnees.b];
+      const nomA = String(qn.texte).split(/\s:/)[0];
+      const lettre = c => (c === "Même prix" ? "A = B" : c === nomA ? "A" : "B");
+      const produit = ([prix, , quantite, unite]) => `${prix}€/${quantite} ${unite}`;
+      return {texte: `A: ${produit(a)}; B: ${produit(b)}`, donnee: v.jnsp || !v.tape ? "" : lettre(String(v.tape)), attendue: lettre(qn.reponse)};
+    }
     function noterErreur(code, activite, qn, v) {
       if (v.juste || !code || typeof P.noterRate !== "function" || !P.RANG || !P.RANG[code]) return;
+      if (code === "Q9f" && qn.donnees && qn.donnees.type === "q9-k-cher") {
+        changer(p => P.noterRate(p, {code, activite, ...moinsCherCourt(qn, v), jnsp: Boolean(v.jnsp)}, etat.jour));
+        return;
+      }
       changer(p => P.noterRate(p, {code, activite, texte: ecritureCourte(qn), donnee: reponseDonnee(qn, v), jnsp: Boolean(v.jnsp),
         attendue: qn.forme === "exposant" ? puissanceAPlat(qn.reponseTexte) : String(qn.reponseTexte || "")}, etat.jour));
     }
@@ -2774,12 +3022,23 @@
         zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
         zone.appendChild(texteLignes("calme", T(phrase)));
       };
+      // « J'arrête » (24/12/2026, comme Défi calcul) : la correction de ce
+      // qu'il a fait. La question à l'écran, sans réponse, ne compte pas ;
+      // aucune réponse encore : la carte.
+      let arrete = false;
+      const arreter = () => {
+        arrete = true;
+        if (resultats.length) finTente(code, resultats, erreurs, total);
+        else accueil();
+      };
       const question = () => {
+        if (arrete) return;
         const i = resultats.length;
-        if (i >= total) { finTente(code, resultats, erreurs); return; }
+        if (i >= total) { finTente(code, resultats, erreurs, total); return; }
         const qn = questions[i];
         const ui = ecranQuestion({petit: e.nom, titre: "Je tente", chip: `${i + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
+        boutonJArrete(arreter);
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
           hauteurZone = mesurerZone(ui.zone, [consigne].concat(CORRIGER_TOUT_DE_SUITE ? questions.map(x => z => remplirErreurZone(z, x)) : []));
@@ -2808,24 +3067,49 @@
       };
       question();
     }
-    function finTente(code, resultats, erreurs) {
+    // La flèche du bandeau devient « J'arrête ».
+    function boutonJArrete(action, nom = "J'arrête et je vois mes réponses") {
+      const bandeau = cadre.querySelector(".bseance");
+      const b = el("button", "jarrete", "J'arrête");
+      b.type = "button";
+      b.setAttribute("aria-label", nom);
+      b.addEventListener("click", action);
+      bandeau.querySelector(".rond").replaceWith(b);
+      bandeau.classList.add("avec-arret");
+      // (Au téléphone, le titre le plus long y perd son « Mes ».)
+      const titre = bandeau.querySelector(".t b");
+      if (titre.scrollWidth > titre.clientWidth + 1) titre.textContent = titre.textContent.replace(/^Mes c/, "C");
+    }
+    const pasFaites = n => (n ? ` · ${n} ${n > 1 ? "questions pas faites" : "question pas faite"}` : "");
+    // Arrêté avant la fin (« J'arrête ») : l'étoile est à lui s'il a déjà
+    // assez de réponses justes ; c'est un « Je tente » raté seulement s'il a
+    // déjà trop d'erreurs pour la gagner ; sinon, rien n'est compté.
+    function finTente(code, resultats, erreurs, total) {
       const e = CARTE.etoile(code);
-      const total = resultats.length;
       const suivi = P.suivreTente(resultats, total, e.fauxPermis);
-      if (suivi.reussi) {
+      if (suivi.justes >= suivi.pourGagner) {
         const gain = gagnerEtoile(code, true);
         noterSeance({tentes: 1, reussis: 1, gagnees: gain.neuve ? 1 : 0});
         ecranEtoileGagnee(code, gain, {resultats, erreurs});
         return;
       }
-      changer(p => P.noterTenteRate(p, code, etat.jour));
-      noterSeance({tentes: 1});
+      const arret = !suivi.fini;
+      if (!arret || suivi.perdu) {
+        changer(p => P.noterTenteRate(p, code, etat.jour));
+        noterSeance({tentes: 1});
+      } else noterSeance();
       ecranQuestionFin(e.nom, "Je tente");
-      const t = el("div", "titre-fin", "Pas encore.");
-      t.appendChild(el("small", "", T(`${suivi.justes} ${suivi.justes > 1 ? "justes" : "juste"} sur ${total} · il en faut ${suivi.pourGagner}`)));
-      const defile = el("div", "ecran-defile");
-      defile.append(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
-      ajouter(t, casesSerie(resultats, total, -1), defile, el("div", "verd neutre", "Ton étoile t'attend. Apprends, puis retente."));
+      if (arret) cadre.querySelector(".bseance .chip").textContent = `${resultats.length} sur ${total}`;
+      const t = el("div", "titre-fin", arret ? "Tu t'arrêtes là." : "Pas encore.");
+      const justes = `${suivi.justes} ${suivi.justes > 1 ? "justes" : "juste"} sur ${resultats.length}`;
+      t.appendChild(el("small", "", T(arret ? `${justes}${pasFaites(total - resultats.length)}` : `${justes} · il en faut ${suivi.pourGagner}`)));
+      ajouter(t, casesSerie(resultats, total, -1));
+      if (erreurs.length) {
+        const defile = el("div", "ecran-defile");
+        defile.append(el("div", "eti", erreurs.length > 1 ? "Mes erreurs, corrigées" : "Mon erreur, corrigée"), blocCorrection(erreurs));
+        ajouter(defile);
+      }
+      ajouter(el("div", "verd neutre", arret ? "L'étoile n'est pas encore à toi. Tu peux retenter quand tu veux." : "Ton étoile t'attend. Apprends, puis retente."));
       ajouter(bouton("J'apprends →", "", suiteOuFin(() => jApprends(code))));
       const duo = el("div", "duo");
       duo.append(bouton("Je retente", "cl", suiteOuFin(() => jeTente(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
@@ -2841,12 +3125,15 @@
     // les étoiles ni dans les boîtes ; le temps compte dans la séance.
     function jeMEntraine(code) {
       const e = CARTE.etoile(code);
-      const questions = questionsTente(code);
+      // (Commencé et pas fini aujourd'hui : il reprend où il en était.)
+      const commence = entraineCommence(code);
+      const questions = commence ? commence.questions : questionsTente(code);
       const total = questions.length;
       if (!total) { accueil(); return; }
       const prises = [...etat.vues].concat(questions.flatMap(q => [q.cle, cleDe(q)]));
-      const resultats = [];
-      const erreurs = [];
+      const resultats = commence ? commence.resultats : [];
+      const erreurs = commence ? commence.erreurs.map(x => Object.assign({}, x, {question: questions[x.i]})) : [];
+      const deja = resultats.length;
       let hauteurQ = 0;
       let hauteurZone = 0;
       etat.lecon = null;
@@ -2856,10 +3143,20 @@
         zone.appendChild(casesSerie(resultats, total, resultats.length < total ? resultats.length : -1));
         zone.appendChild(texteLignes("calme", T(pareille ? "Une pareille, seul." : "Tout seul. Ton étoile reste à toi.")));
       };
+      // « J'arrête » (24/12/2026) : comme à « Je tente », la correction de ce
+      // qu'il a fait ; aucune réponse encore : la carte.
+      let arrete = false;
+      const arreter = () => {
+        arrete = true;
+        noterSeance();
+        if (resultats.length > deja) finEntraine(code, resultats, erreurs, total);
+        else accueil();
+      };
       const poser = (qn, pareille) => {
         const i = resultats.length;
         const ui = ecranQuestion({petit: e.nom, titre: "Je m'entraîne", chip: pareille ? "Une pareille" : `${i + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
+        boutonJArrete(arreter);
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, questions.map(() => e.etape), questions); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
           hauteurZone = mesurerZone(ui.zone, [z => consigne(z, false)].concat(questions.map(x => z => remplirErreurZone(z, x))));
@@ -2870,8 +3167,9 @@
           apres: {montrerBon: true, fait(v) {
             noterErreur(code, "entraine", qn, v);
             noterSeance();
+            if (!v.juste && !pareille) erreurs.push({i: resultats.length, question: qn, tape: v.tape, jnsp: Boolean(v.jnsp), retour: v.retour || null});
             if (!pareille) resultats.push(v.juste);
-            if (!v.juste && !pareille) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
+            garderReprise("entraine", {code, questions, resultats, erreurs: erreurs.map(({i, tape, jnsp, retour}) => ({i, tape, jnsp, retour}))});
             if (v.juste) {
               consigne(ui.zone, pareille);
               ui.action.disabled = true;
@@ -2891,18 +3189,21 @@
         });
       };
       const suivante = () => {
-        if (resultats.length >= total) { finEntraine(code, resultats, erreurs); return; }
+        if (arrete) return;
+        if (resultats.length >= total) { finEntraine(code, resultats, erreurs, total); return; }
         poser(questions[resultats.length], false);
       };
       suivante();
     }
-    function finEntraine(code, resultats, erreurs) {
+    function finEntraine(code, resultats, erreurs, total) {
       const e = CARTE.etoile(code);
-      const total = resultats.length;
+      const restent = total - resultats.length;
       const justes = resultats.filter(Boolean).length;
       ecranQuestionFin(e.nom, "Je m'entraîne");
-      const t = el("div", "titre-fin", "Entraînement fini.");
-      t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} du premier coup sur ${total}`)));
+      if (restent) cadre.querySelector(".bseance .chip").textContent = `${resultats.length} sur ${total}`;
+      else oublierReprise("entraine");
+      const t = el("div", "titre-fin", restent ? "Tu t'arrêtes là." : "Entraînement fini.");
+      t.appendChild(el("small", "", T(`${justes} ${justes > 1 ? "justes" : "juste"} du premier coup sur ${resultats.length}${pasFaites(restent)}`)));
       ajouter(t, casesSerie(resultats, total, -1));
       if (erreurs.length) {
         const defile = el("div", "ecran-defile");
@@ -2911,7 +3212,7 @@
       }
       ajouter(el("div", "verd neutre", "Ton étoile ne change pas."));
       const duo = el("div", "duo");
-      duo.append(bouton("Je m'entraîne encore", "cl", suiteOuFin(() => jeMEntraine(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      duo.append(bouton(restent ? "Je reprends" : "Je m'entraîne encore", "cl", suiteOuFin(() => jeMEntraine(code))), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       ajouter(duo);
     }
 
@@ -2995,6 +3296,41 @@
     // - Fausse : la correction tout de suite, puis une 2e question de la
     //   même sorte. Juste : c'était un accident, rien ne bouge, l'étoile
     //   revient demain. Fausse aussi : l'étoile part, elle se regagne.
+    // Reprendre où il en était (24/12/2026, demande de Gwenaël) : les
+    // conversions du jour et « Je m'entraîne » commencés se gardent sur
+    // l'appareil, pour la journée, même l'appli fermée ; rien ne part au
+    // serveur. À qui c'est ? L'enregistrement porte le numéro de sa séance :
+    // il ne sert que si le parcours ouvert contient cette séance (un autre
+    // élève sur le même appareil ne l'a pas). Aucun code n'y est écrit.
+    const CLE_REPRISE = "mathsgo-defi-conversions-reprise-"; // + « jour » ou « entraine »
+    function lireReprise(sorte) {
+      if (PROF) return null;
+      try {
+        const g = JSON.parse(stockage().getItem(CLE_REPRISE + sorte) || "null");
+        if (!g || g.v !== 1 || g.jour !== etat.jour) return null;
+        if (!P.listes(etat.parcours).some(l => l[P.I.id] === g.seance && l[P.I.jour] === etat.jour)) return null;
+        return Array.isArray(g.resultats) && g.resultats.length < 200 && g.resultats.every(x => typeof x === "boolean") ? g : null;
+      } catch (e) { return null; }
+    }
+    function garderReprise(sorte, contenu) {
+      if (PROF || !etat.seance) return;
+      try { stockage().setItem(CLE_REPRISE + sorte, JSON.stringify(Object.assign({v: 1, jour: etat.jour, seance: etat.seance.id}, contenu))); } catch (e) { /* rien */ }
+    }
+    function oublierReprise(sorte) {
+      try { if (!PROF) stockage().removeItem(CLE_REPRISE + sorte); } catch (e) { /* rien */ }
+    }
+    function paquetCommence() {
+      const g = lireReprise("jour");
+      const juste = g && Number.isInteger(g.points) && g.points > 0 && Array.isArray(g.bilan) && g.bilan.length === g.resultats.length && g.bilan.every(b => b && CARTE.etoile(b.code));
+      return juste ? g : {points: 0, resultats: [], bilan: []};
+    }
+    function entraineCommence(code) {
+      const g = lireReprise("entraine");
+      const juste = g && g.code === code && Array.isArray(g.questions) && g.resultats.length < g.questions.length && g.questions.every(q => q && q.forme)
+        && Array.isArray(g.erreurs) && g.erreurs.every(x => x && g.questions[x.i]);
+      return juste ? g : null;
+    }
+
     const CLE_PAQUET = "mathsgo-defi-conversions-paquet";
     function noterPaquetFait() {
       etat.paquetFait = etat.jour;
@@ -3022,7 +3358,12 @@
       // Les questions de chaque étoile, tirées une fois (la 2e question de
       // chacune aussi : elle compte dans les hauteurs, rien ne bouge).
       const prises = [...etat.vues];
-      const items = du.paquet.map(it => {
+      // (24/12/2026 : arrêté puis repris le même jour, le paquet CONTINUE, à sa
+      // taille de départ : « 6 sur 30 » suit « 5 sur 30 ».)
+      const commence = paquetCommence();
+      const encore = new Set(du.paquet.map(it => it.code));
+      const finies = new Set(commence.bilan.map(b => b.code).filter(c => !encore.has(c))).size;
+      const items = du.paquet.slice(0, Math.max(0, P.SEUILS.paquet - finies)).map(it => {
         const noms = sortesEtoile(it.code);
         // (Une étoile par cœur repose toujours ses faits, même après un raté.)
         const ratee = it.sorte && !CARTE.etoile(it.code).parCoeur ? noms[it.sorte - 1] || null : null;
@@ -3063,13 +3404,15 @@
       // (06/12/2026 : le paquet dure quelques minutes. Une question de fait
       // se répond en quelques secondes : elle compte pour 1 ; une question
       // de méthode compte pour 2 — 30 faits, ou 15 questions de méthode.)
-      let compte = 0;
-      const tient = items.findIndex(it => { compte += it.fait ? 1 : 2 * it.qs.length; return compte > P.SEUILS.questions; });
-      if (tient > 0) { du.reste += items.length - tient; items.length = tient; }
-      if (!items.length) { noterPaquetFait(); continuer(); return; }
-      const total = items.length;
-      const resultats = [];
-      const bilan = [];
+      const points = it => (it.fait ? 1 : 2 * it.qs.length);
+      let compte = commence.points;
+      const tient = items.findIndex(it => { compte += points(it); return compte > P.SEUILS.questions; });
+      if (tient > 0 || (tient === 0 && commence.points)) items.length = tient;
+      if (!items.length) { noterPaquetFait(); oublierReprise("jour"); continuer(); return; }
+      const deja = commence.resultats.length;
+      const total = deja + items.length;
+      const resultats = commence.resultats.slice();
+      const bilan = commence.bilan.slice();
       const toutes = items.flatMap(it => it.qs.concat(it.secondes.filter(Boolean)));
       const codesToutes = items.flatMap(it => it.qs.concat(it.secondes.filter(Boolean)).map(() => CARTE.etoile(it.code).etape));
       let hauteurQ = 0;
@@ -3084,13 +3427,25 @@
       const PHRASE_2 = "Juste : tu gardes ton étoile.";
       // `k` : l'étoile ; `j` : sa question ; `deuxieme` : la 2e chance (une
       // étoile dont la 2e question attendait déjà commence par elle).
-      const aller = k => poser(k, 0, k < total && items[k].deuxieme);
+      const aller = k => poser(k, 0, k < items.length && items[k].deuxieme);
+      // « J'arrête » (24/12/2026) : ce que deviennent les étoiles déjà revues
+      // (chaque réponse est gardée aussitôt) ; « Je reprends » continue.
+      const garder = () => garderReprise("jour", {points: items.slice(0, resultats.length - deja).reduce((n, it) => n + points(it), commence.points), resultats, bilan});
+      let arrete = false;
+      const arreter = () => {
+        arrete = true;
+        noterSeance();
+        if (resultats.length === deja) { accueil(); return; }
+        finConversions(bilan, total - resultats.length, total);
+      };
       const poser = (k, j, deuxieme) => {
-        if (k >= total) { finConversions(bilan, du); return; }
+        if (arrete) return;
+        if (k >= items.length) { finConversions(bilan); return; }
         const it = items[k];
         const qn = deuxieme ? (it.deuxieme ? it.qs[0] : it.secondes[j]) : it.qs[j];
-        const ui = ecranQuestion({petit: "Ma séance", titre: "Mes conversions du jour", chip: `${k + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
+        const ui = ecranQuestion({petit: "Ma séance", titre: "Mes conversions du jour", chip: `${deja + k + 1} sur ${total}`, hauteurPx: hauteurQ, zone: "info", hauteurZone, jnsp: true});
         cadre.classList.add("bas-court");
+        boutonJArrete(arreter, "J'arrête et je vois mes étoiles");
         if (!hauteurQ) { hauteurQ = hauteurSerie(ui.q, codesToutes, toutes); cadre.style.setProperty("--q-h", `${hauteurQ}px`); }
         if (!hauteurZone) {
           hauteurZone = mesurerZone(ui.zone, items.map(x => z => tete(z, x.code, true, PHRASE_2)).concat(toutes.map(x => z => remplirErreurZone(z, x))));
@@ -3106,6 +3461,7 @@
               resultats.push(v.juste);
               bilan.push({code: it.code, fait: it.fait, juste: v.juste});
               noterSeance({posees: 1, justes: v.juste ? 1 : 0});
+              garder();
               if (v.juste) { tete(ui.zone, it.code, false, PHRASE); apresDelai(() => aller(k + 1), 650); return; }
               remplirErreur(ui, qn, v.retour, choisi(qn, v) || "Tu la reverras demain.", casesSerie(resultats, total, -1), {neutre: v.jnsp});
               ui.action.style.visibility = "";
@@ -3124,6 +3480,7 @@
           resultats.push(gardee);
           bilan.push({code: it.code, issue, juste: gardee, texte: T(issue === "juste" ? nomEtoile(it.code) : issue === "retrouve" ? `${nomEtoile(it.code)} : elle revient demain` : `${nomEtoile(it.code)} : l'étoile est partie`)});
           noterSeance({posees: 1, justes: issue === "juste" ? 1 : 0, perdues: gardee ? 0 : 1});
+          garder();
         };
         interroger(ui, qn, {
           avant(zone) { tete(zone, it.code, deuxieme, deuxieme ? PHRASE_2 : PHRASE); },
@@ -3160,10 +3517,12 @@
       };
       aller(0);
     }
-    function finConversions(lignes, du) {
+    // `restent` : arrêté au milieu, le nombre de questions pas faites.
+    function finConversions(lignes, restent = 0, total = 0) {
       let bilan = lignes;
-      noterPaquetFait();
+      if (!restent) { noterPaquetFait(); oublierReprise("jour"); }
       ecranQuestionFin("Ma séance", "Mes conversions du jour");
+      if (restent) cadre.querySelector(".bseance .chip").textContent = `${total - restent} sur ${total}`;
       // (Les faits d'une étoile par cœur : une ligne par étoile, « 8 sur
       // 10 » ; l'étoile reste, ses faits ratés reviennent demain.)
       const parEtoile = [];
@@ -3192,14 +3551,15 @@
       bilan = parEtoile;
       const gardees = lesEtoiles.length - perdues;
       const toutSu = bilan.every(b => b.juste);
-      const t = el("div", "titre-fin", toutSu ? `Toutes tes étoiles sont là${NB}!` : "Mes conversions du jour");
-      if (lesEtoiles.length) t.appendChild(el("small", "", T(`${gardees} ${motEtoiles(gardees)} ${gardees > 1 ? "gardées" : "gardée"} sur ${lesEtoiles.length}`)));
+      const t = el("div", "titre-fin", restent ? "Tu t'arrêtes là." : toutSu ? `Toutes tes étoiles sont là${NB}!` : "Mes conversions du jour");
+      if (lesEtoiles.length) t.appendChild(el("small", "", T(`${gardees} ${motEtoiles(gardees)} ${gardees > 1 ? "gardées" : "gardée"} sur ${lesEtoiles.length}${pasFaites(restent)}`)));
       const defile = el("div", "ecran-defile");
       defile.appendChild(listeBilan(bilan));
       ajouter(t, defile);
       if (gardees < lesEtoiles.length) ajouter(el("div", "verd neutre", "Une étoile partie se regagne sur la carte."));
       const s = P.etoileSuivante(etat.parcours, LIGNES);
-      if (s) ajouter(bouton("Continuer →", "", suiteOuFin(() => continuer())), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      if (restent) ajouter(bouton("Je reprends →", "", () => conversionsDuJour()), bouton("La carte", "cl", suiteOuFin(() => accueil())));
+      else if (s) ajouter(bouton("Continuer →", "", suiteOuFin(() => continuer())), bouton("La carte", "cl", suiteOuFin(() => accueil())));
       else ajouter(bouton("La carte", "", suiteOuFin(() => accueil())));
     }
 
@@ -3253,7 +3613,7 @@
           const quand = dansCombien(e.echeance);
           const tx = el("span", "tx");
           tx.append(el("b", "", T(e.nb ? `${et.nom} · ${e.nb} à savoir` : et.nom)), el("em", quand === "aujourd'hui" ? "du" : "", quand));
-          c.append(dessinEtoile("gagnee", 22), tx);
+          c.append(etoileEnCase(n, 20), tx);
           c.addEventListener("click", () => { accueil(et.palier); ouvrirPanneau(e.code); });
           corps.appendChild(c);
         });
@@ -3500,19 +3860,23 @@
     const partir = () => {
       if (parti) return;
       parti = true;
+      ouvrirAppli();
+      document.documentElement.classList.remove("js-attente");
+    };
+    const ouvrirAppli = () => {
       if (!SUIVI) { harmoniserFaits(); accueil(); etoileDemandee(); return; }
       // Un billet arrive : on ne sait pas encore QUI entre — rien de la case
       // de l'appareil ne se montre (peut-être celle d'un autre élève).
       const attendre = SUIVI.attente();
-      if (attendre) {
-        ecran({forme: "fin"});
-        ajouter(el("p", "ce-attente", "Un instant…"));
-      } else { harmoniserFaits(); accueil(); }
+      // (L'écran de chargement reste jusque-là.)
+      document.body.classList.toggle("accueil-en-attente", Boolean(attendre));
+      if (!attendre) { harmoniserFaits(); accueil(); }
       Promise.resolve(SUIVI.lancer()).then(() => {
         if (!attendre) return;
         etat.parcours = suivi() ? P.normaliser(SUIVI.lire()) : P.charger(stockage());
         harmoniserFaits();
         accueil();
+        document.body.classList.remove("accueil-en-attente");
       });
     };
     if (document.fonts && document.fonts.load) {
