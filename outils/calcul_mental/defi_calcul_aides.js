@@ -11627,7 +11627,7 @@
       // ce qu'on partage, une rangée par part.
       const marge = groupes.some(g => g.titre && !g.large) ? 44 : 6;
       const plus = Math.max(...groupes.map(g => ligne(g).length));
-      W = Math.max(marge + plus * PAS + (plus > 5 ? 10 : 0) + 6, groupes.some(g => g.large) ? 210 : titre ? 170 : 0);
+      W = Math.max(marge + plus * PAS + (plus > 5 ? 10 : 0) + 6, groupes.some(g => g.large) ? 210 : titre ? 270 : 0);
       groupes.forEach(g => {
         const l = ligne(g);
         if (g.large) { corps += ecrit(W / 2, y + 14, g.titre); y += 22; }
