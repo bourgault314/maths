@@ -1630,6 +1630,12 @@ html.retenir-ouvert .shell > .panel:has(.dc-retenir.a-cote) { padding-top: 24px;
 .essai-bandeau { border-radius: 16px; }
 .ck-date-retour { color: #0755b8; }
 .ck-essai-gagner { display: block; margin: 10px auto 0; }
+/* « À retenir » : un lien discret, avec le livre de « J'apprends ». */
+.arreter.lien-retenir { display: inline-flex; align-items: center; justify-content: center; justify-self: center; gap: 7px; min-height: 44px; margin: 0; padding: 0 12px; border: 0; background: none; color: var(--blue); font: inherit; font-size: .95rem; font-weight: 850; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lien-retenir svg { flex: none; }
+.deux-liens { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 26px; }
+.seance-suite .deux-liens { margin-top: -8px; }
+.seance-suite .deux-liens .arreter { margin-top: 0; }
 .essai-bandeau .eb-ligne { flex-basis: 100%; height: 0; }
 .essai-bandeau button { padding: 6px 1px; white-space: nowrap; }
 /* Relecture 2 (08/11/2026) : au téléphone, la bande passait sur deux lignes
@@ -2969,6 +2975,11 @@ body.jap-jeu #play #bouton-lecon { order: 3; margin: 0; }
 body.jap-jeu #play #game-menu, body.jap-jeu #play #bouton-lecon { position: static; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
 body.jap-jeu #play .status .game-menu-label { display: none; }
 body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hidden; }
+/* Sur la liste, « À retenir » est écrit à côté du livre. Le titre reste au
+   milieu de l'écran quand il y a la place. */
+body.jap-jeu #play.livre-nomme #bouton-lecon { width: auto; padding: 0 13px; border-radius: 22px; gap: 6px; }
+body.jap-jeu #play.livre-nomme .status #bouton-lecon .game-menu-label { display: inline; font-size: .92rem; }
+body.jap-jeu #play.livre-nomme .jap-tete { margin-left: clamp(0px, 100vw - 310px, 78px); }
 .jap-tete { flex: 1; min-width: 0; height: 46px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 .jap-tete[hidden], .jap[hidden], #question-card[hidden] { display: none !important; }
 .jap-tete > b { outline: none; font: inherit; font-weight: 900; font-size: 1.05rem; color: #12304f; }
@@ -3024,6 +3035,7 @@ body.jap-jeu #play #bouton-lecon[hidden] { display: inline-flex; visibility: hid
 .jap-exemple.en-etapes .dc-aide svg { overflow: visible; }
 .dc-face { transform-box: fill-box; transform-origin: center; }
 .jap-cours .dc-retenir { margin: 0 auto; }
+.jap:has(> .jap-cours .dc-retenir.a-cote) { max-width: 800px; }
 /* La phrase de méthode, au-dessus du calcul : du texte vert, sans cadre. */
 .jap-methode { max-width: 32em; margin: 2px auto 6px; padding: 0 6px; color: #147447; font-size: 1.05rem; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
 .jap-methode[hidden] { display: none; }
@@ -3178,4 +3190,13 @@ body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none
   #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne:has(+ .ck-fin-ligne) { grid-column: 1; }
   #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne + .ck-fin-ligne { grid-column: 2; }
   #result-suite:has(> .ck-liste.large) > .ck-but { max-width: 660px; }
+}
+/* À l'ordinateur : l'écriture des boutons à la taille des boutons (« larges,
+   avec une petite écriture dedans », Gwenaël, 24/12/2026). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .jap-bas { justify-content: center; align-items: center; }
+  .jap-bas button { max-width: 360px; font-size: 1.3rem; }
+  .ck-panneau .ck-choix button { min-height: 58px; font-size: 1.25rem; }
+  .ck-panneau .ck-choix .petit { font-size: .95rem; }
+  .ck-panneau .arreter.lien-retenir { font-size: 1.05rem; }
 }
