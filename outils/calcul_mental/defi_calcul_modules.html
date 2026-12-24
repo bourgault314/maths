@@ -3205,11 +3205,29 @@
         const ici = rang.querySelector(".ck-onglet.ici") || rang.firstElementChild;
         if (ici) rang.scrollLeft = ici.offsetLeft - rang.offsetLeft - (rang.clientWidth - ici.offsetWidth) / 2;
       }
+      // (Synchro, demande de Gwenaël, 24/12/2026 : le rang des ceintures glisse
+      // et le cadre bleu passe à la voisine PENDANT que la carte arrive — les
+      // mêmes images, la même durée, au doigt comme sur un onglet touché.)
       function choisirCeinture(etage) {
+        const rang = $("carte-etages");
+        const avant = rang.scrollLeft;
+        const quittee = [...rang.children].findIndex(o => o.classList.contains("ici"));
         state.etage = etage;
         state.etageVu = etage;
         renderCarte();
         ajusterEchelle();
+        const onglets = [...rang.children];
+        const arrivee = onglets.findIndex(o => o.classList.contains("ici"));
+        if (quittee < 0 || arrivee === quittee || !rang.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const duree = {duration: 260, easing: "ease-out"};
+        const glisse = rang.scrollLeft - avant;
+        if (glisse) onglets.forEach(o => o.animate([{transform: `translateX(${glisse}px)`}, {transform: "none"}], duree));
+        const cadre = o => { const {borderColor, boxShadow, backgroundColor} = getComputedStyle(o); return {borderColor, boxShadow, backgroundColor}; };
+        const allume = cadre(onglets[arrivee]), eteint = cadre(onglets[quittee]);
+        onglets[arrivee].animate([eteint, allume], duree);
+        onglets[quittee].animate([allume, eteint], duree);
+        [$("carte-porteur"), $("carte-lignes")].forEach(zone => zone.animate(
+          [{opacity: 0, transform: `translateX(${arrivee > quittee ? 12 : -12}px)`}, {opacity: 1, transform: "none"}], duree));
       }
 
       // Lot « balayer les ceintures » (demande de Gwenaël, 23/12/2026) : sur
@@ -3246,10 +3264,6 @@
         if (!voisine) return;
         choisirCeinture(voisine.etage);
         if (window.scrollY > 0) window.scrollTo(0, 0);
-        // La nouvelle ceinture arrive dans le sens du doigt.
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        [$("carte-porteur"), $("carte-lignes")].forEach(zone => zone.animate?.(
-          [{opacity: 0, transform: `translateX(${dx < 0 ? 12 : -12}px)`}, {opacity: 1, transform: "none"}], {duration: 180, easing: "ease-out"}));
       }
       $("ecran-carte").addEventListener("touchstart", debutBalayage, {passive: true});
       $("ecran-carte").addEventListener("touchend", finBalayage, {passive: true});
