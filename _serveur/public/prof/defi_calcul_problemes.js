@@ -189,11 +189,16 @@
       const [c, t] = [val(part), val(tout)];
       if (entier(c) && entier(t) && c > 0) {
         const k = pgcd(c, t);
+        // Un pourcentage connu, on cherche le tout : « 90 €, c'est 75 % » =
+        // 3/4, donc 90 ÷ 3 = 30, puis 30 × 4 = 120. (« 100 ÷ 5 × 6 » tombe
+        // juste aussi, mais ne part plus des 90 € de l'histoire.)
+        const connu = tout.l === "p" || (tout.op === "-" && cent(tout.g));
+        const f = simple(t);
+        if (connu && f && entier(c / f[0])) return fois(sur(part, f[0]), f[1]);
         // (« 9 € sur 50 € » : combien pour 100 ; « 20 sur 80 » : un quart.)
         if (entier(100 / t)) return fois(part, 100 / t);
         if (entier(t / c)) return O("/", N(100), O("/", tout, part));
         if (entier(100 / (t / k))) return fois(O("/", N(100), N(t / k)), c / k);
-        const f = simple(t);
         if (f && entier(c / f[0])) return fois(sur(part, f[0]), f[1]);
       }
     }
@@ -213,6 +218,7 @@
       const [x, y, z] = [g.g, g.d, d];
       if (entier(val(z) / val(y))) return O("*", x, O("/", z, y));
       if (entier(val(y) / val(x))) return O("/", z, O("/", y, x));
+      if (entier(val(y) / val(z)) && val(z) !== 1) return O("/", x, O("/", y, z));
       const k = pgcd(val(y), val(z));
       if (k > 1 && entier(val(x) / (val(y) / k))) return O("*", O("/", x, N(val(y) / k)), N(val(z) / k));
       return O("/", O("*", x, z), y);
@@ -1342,7 +1348,7 @@
       const calculees = etapesDe(version, nombres).lignes;
       const lignes = version.unite !== "%" ? calculees : bouts.map(texte => calculees.find(l => l.texte === texte || l.texte === `${texte.charAt(0).toLowerCase()}${texte.slice(1)}`) || {v: Number(texte.split(" = ")[1].replace(/\s/g, "").replace(",", ".").replace(/[^\d.].*$/, ""))});
       if (dessins.length > 1 && attendu === null && lignes.some(l => cleDe(l.v) === cleDe(premier))) attendu = cleDe(premier);
-      if (enonce) poser(dessins, `${rappelDe(version)}`);
+      if (enonce) poser(dessins, `${rappelDe(version, nombres)}`);
       const conversions = [...new Set(JSON.stringify(dessins).match(/(?<=")\w\*1000?(?=[+"])/g) || [])].map(x => [x, conversionDe(version, x)]).filter(([x, c]) => c && !lignes.some(l => Math.abs(l.v - evalue(x, nombres)) < 1e-9));
       if (bouts.length < 2 && dessins.length < 2 && !conversions.length) { etapes.length = 0; return; }
       if (conversions.length) {
@@ -1511,7 +1517,7 @@
       if (heures && aide.suite.length === 3 && soir < 1440 && matin > 1440) {
         const [avant, apres] = [1440 - soir, matin - 1440];
         const cherche = aide.suite[0] === "?";
-        poser([aide], rappelDe(version));
+        poser([aide], rappelDe(version, nombres));
         const tout = Object.assign({}, aide, {entier: aide.suite[1], suite: [aide.suite[0], `+${lit(avant)}`, "1440", `+${lit(apres)}`, String(matin)]});
         if (cherche) {
           poser([tout], `Je recule jusqu’à minuit : ${ecrireHeure(apres)}. Il reste ${ecrireHeure(matin - soir)} − ${ecrireHeure(apres)} = ${ecrireHeure(avant)}.`);
@@ -1544,7 +1550,7 @@
         if (sauts.length < 2) return false;
         const points = sauts.reduce((l, s) => [...l, l[l.length - 1] + s], [d]);
         const suiteDe = (cache, bonds = lit) => points.flatMap((x, i) => (i ? [`+${bonds(sauts[i - 1])}`, cache(x, i)] : [cache(x, 0)]));
-        poser([aide], rappelDe(version));
+        poser([aide], rappelDe(version, nombres));
         if (rang === 1) {
           const tout = Object.assign({}, aide, {mesure: "h", entier: aide.suite[1], suite: suiteDe((x, i) => (i && i < sauts.length ? lit(x) : String(x)))});
           poser([tout], `Je passe par ${points.length > 3 ? "les heures piles" : "l’heure pile"} : ${sauts.map((s, i) => `${saut(s)} jusqu’à ${etat(points[i + 1])}`).join(", ")}.`);
@@ -1557,7 +1563,7 @@
         poser([Object.assign({}, aide, {suite: ecrits.slice()})], `${rang === 2 ? "J’avance" : "Je recule"} de ${saut(m)} en ${sauts.length} fois : ${ordre.map(saut).join(", puis ")}.`);
       } else {
         const lignes = calculs(ecrits.map((s, i) => (i % 2 ? s.slice(1) : s)));
-        poser([aide], rappelDe(version));
+        poser([aide], rappelDe(version, nombres));
         if (lignes.length) {
           ecrits = ecrits.map((s, i) => { const [signe, x] = i % 2 ? [s[0], s.slice(1)] : ["", s]; return /[a-zA-Z\d)][-+*/][a-zA-Z\d(]/.test(x) ? `${signe}${lit(i % 2 ? v.pas[i].v : v.etats[i])}` : s; });
           poser([Object.assign({}, aide, {suite: ecrits.slice()})], dabord(lignes));
@@ -1666,7 +1672,7 @@
       const {lignes} = etapesDe(version, nombres);
       const deja = lignes.findIndex(l => Math.abs(l.v - premier) < 1e-9) + 1;
       if (deja) {
-        poser(aides.map(a => partageDe(a) || a), rappelDe(version));
+        poser(aides.map(a => partageDe(a) || a), rappelDe(version, nombres));
         const seconde = JSON.parse(JSON.stringify(partage).replace(/"([A_])"/g, (tout, x) => (x === "A" ? `"${lit(premier)}"` : tout)));
         lignes.slice(0, deja).forEach(l => { savoir(cleDe(l.v)); poser(aides.map(a => partageDe(a) || a), `Je calcule : ${l.texte}.`); });
         partager(seconde, ensuite);
@@ -1683,7 +1689,7 @@
       const enParts = v.tout === 1;
       const dit = enParts ? ecrireFraction : nb;
       const pris = arrondi(autres.reduce((a, b) => a + b, 0));
-      poser(dessins, rappelDe(version));
+      poser(dessins, rappelDe(version, nombres));
       savoir(cleDe(premier));
       attendu = cleDe(premier);
       poser(dessins, enParts ? `${autres.map(dit).join(" + ")} = ${dit(pris)}. Il reste ${dit(premier)}.` : `Je calcule : ${[v.tout, ...autres].map(dit).join(" − ")} = ${dit(premier)}${v.tout === 100 && /%/.test(version.enonce.join(" ")) ? `. Il reste ${dit(premier)}${NB}%` : ""}.`);
@@ -1705,7 +1711,7 @@
         const points = sauts.reduce((l, x) => [...l, l[l.length - 1] + x], [d]);
         const minutes = x => (x >= 60 ? ecrireHeure(x) : `${x}${NB}min`);
         const droite = Object.assign({}, une, {mesure: "h", entier: une.suite[1], suite: points.flatMap((x, i) => (i ? [`+${lit(sauts[i - 1])}`, i < sauts.length ? lit(x) : String(x)] : [String(x)]))});
-        poser(dessins, rappelDe(version));
+        poser(dessins, rappelDe(version, nombres));
         poser([droite, aides[1]], `Je passe par ${sauts.length > 2 ? "les heures piles" : "l’heure pile"} : ${sauts.map((x, i) => `${minutes(x)} jusqu’à ${ecrireHeure(points[i + 1])}`).join(", ")}.`, {}, ensuite);
         attendu = cleDe(premier);
         savoir(attendu);
@@ -1835,15 +1841,15 @@
     parties: a => (a.tout === "?" ? "Je connais les parties. Je cherche le total." : "Je connais le total. Je cherche la partie qui manque."),
     comparer: a => (a.ecart === "?" ? "Je cherche l’écart entre les deux." : a.tout === "?" ? "Je trouve d’abord l’autre barre, puis le total."
       : a.tout !== undefined ? (a.grand === "?" ? "J’ajoute l’écart : j’ai deux grandes barres égales." : "J’enlève l’écart : il reste deux barres égales.") : a.grand === "?" ? "Je cherche la barre la plus longue." : "Je cherche la barre la plus courte."),
-    fois: a => (a.k === "?" ? "Je cherche combien de petites barres dans la grande." : a.tout === "?" ? "Je compte toutes les petites barres."
+    fois: a => (a.k === "?" ? "Je cherche combien il y a de petites barres dans la grande." : a.tout === "?" ? "Je compte toutes les petites barres."
       : a.tout !== undefined || a.ecart !== undefined && a.ecart !== "?" ? "Je cherche d’abord ce que vaut une petite barre."
         : a.grand === "?" ? "La grande barre vaut plusieurs fois la petite." : a.ecart === "?" ? "L’écart, c’est les petites barres en plus." : "Je partage la grande barre en parts égales."),
     fleches: a => (a.suite[0] === "?" ? "Je remonte les flèches : je fais le contraire." : a.suite[a.suite.length - 1] === "?" ? "Je suis les flèches, dans l’ordre." : "Je cherche ce qui manque entre le début et la fin."),
-    droite: a => (a.suite[0] === "?" ? "Je recule sur la droite depuis la fin." : a.suite[a.suite.length - 1] === "?" ? "J’avance sur la droite, un pont à la fois." : "Je cherche la longueur du pont."),
-    parts: a => (a.k === "?" ? "Je cherche combien de parts dans le tout." : a.reste !== undefined && a.reste !== "?" && a.tout !== "?" ? "J’enlève d’abord le reste, puis je partage."
+    droite: (a, o) => (a.suite[0] === "?" ? "Je recule sur la droite depuis la fin." : a.suite[a.suite.length - 1] === "?" ? `${sensDe(a, o)} sur la droite, un pont à la fois.` : "Je cherche la longueur du pont."),
+    parts: a => (a.k === "?" ? "Je cherche combien il y a de parts dans le tout." : a.reste !== undefined && a.reste !== "?" && a.tout !== "?" ? "J’enlève d’abord le reste, puis je partage."
       : a.tout === "?" ? "Les parts sont égales. Je cherche le tout." : a.reste === "?" ? "Je calcule toutes les parts, puis ce qui reste." : "Je partage le tout en parts égales."),
     fraction: a => (a.prises === "?" ? "Je cherche combien vaut une part, puis combien de parts." : "Je cherche d’abord combien vaut une part."),
-    pourcent: () => "100 %, c’est le tout.",
+    pourcent: (a, o, direct) => `100 %, c’est le tout.${direct ? "" : partDuTout(a, o)}`,
     tableau: a => (a.colonnes.some(c => c[0] === "1") ? "Je cherche d’abord pour 1." : a.somme ? (a.colonnes[2].includes("?") ? "J’ajoute les deux premières colonnes." : "J’enlève une colonne à l’autre.") : "Je multiplie, ou je divise, les deux lignes par le même nombre."),
     grille: a => (a.total === "?" ? "Je compte des lignes toutes pareilles." : "Je partage en lignes égales."),
     arbre: () => "Pour chaque choix, je compte tous les choix suivants.",
@@ -1852,11 +1858,31 @@
     egalite: () => "Je retire la même chose des deux côtés.",
     dit: () => ""
   });
-  const rappelDe = version => {
+  // (Tous les ponts vont à droite, tous à gauche, ou des deux côtés.)
+  const sensDe = (a, o) => {
+    // (Un pont fait de A, le nombre trouvé au premier schéma : son signe suffit.)
+    const l = /A/.test(a.suite.join("")) ? null : resoudre(a, o).etats.filter((_, i) => i % 2 === 0);
+    const pas = l ? l.slice(1).map((x, i) => x - l[i]) : a.suite.filter((_, i) => i % 2).map(x => (x[0] === "-" ? -1 : 1));
+    return pas.every(x => x >= 0) ? "J’avance" : pas.every(x => x <= 0) ? "Je recule" : "Je me déplace";
+  };
+  // « 75 %, c'est 3/4 du tout » : quand le tout est à trouver, on part de là.
+  const partDuTout = (a, o) => {
+    if (a.p === undefined || a.p === "?" || /A/.test(`${a.p}${a.prise}${a.autre}`)) return "";
+    const [donne, p] = a.prise !== undefined && a.prise !== "?" ? [a.prise, evalue(a.p, o)] : a.autre !== undefined && a.autre !== "?" ? [a.autre, 100 - evalue(a.p, o)] : [];
+    // (Le tout connu : 25 % de 80, c'est 80 ÷ 4.)
+    const dePart = Number(evalue(a.p, o));
+    const [k, m] = Number.isInteger(dePart) && dePart > 0 ? enFraction(dePart / 100) : [];
+    if (a.tout !== undefined && a.tout !== "?") return m <= 10 && !/A/.test(a.tout) && Number.isInteger(evalue(a.tout, o) / m) ? ` ${ecrire(dePart)}${NB}%, c’est ${k}/${m} du tout.` : "";
+    if (donne === undefined || !Number.isInteger(p) || p <= 0) return "";
+    const [n, d] = enFraction(p / 100);
+    if (!Number.isInteger(evalue(donne, o) / n)) return "";
+    return donne === a.prise ? ` ${ecrire(p)}${NB}%, c’est ${n}/${d} du tout.` : ` Il reste ${ecrire(p)}${NB}%, c’est ${n}/${d} du tout.`;
+  };
+  const rappelDe = (version, nombres) => {
     const a = [].concat(version.aide);
     // (Un ratio, une quantité connue : une part, puis les parts cherchées.)
     if (a.length === 2 && a.every(x => x.t === "parts") && a[0].part === "?" && a[1].part === "A" && a[1].reste === undefined) return "Je cherche d’abord ce que vaut une part.";
-    return RAPPELS[a[a.length - 1].t](a[a.length - 1]);
+    return RAPPELS[a[a.length - 1].t](a[a.length - 1], nombres, version.direct);
   };
 
   // ------------------------------------------------- un énoncé prêt
@@ -1917,7 +1943,7 @@
       nomsDesCases: u === "s" ? ["les minutes", "les secondes"] : ["les heures", "les minutes"],
       ecrite: oui !== null ? "" : u === "fraction" ? ecrireFraction(r) : u === "€" && !Number.isInteger(r) ? prixEcrit(r) : "",
       lue: oui !== null ? (oui ? "oui" : "non") : reponseLue(version, r),
-      correction: correctionDe(version, nombres, r, oui), rappel: rappelDe(version)
+      correction: correctionDe(version, nombres, r, oui), rappel: rappelDe(version, nombres)
     };
     // (Les schémas ne se dessinent que quand on les regarde.)
     let schemas = null;

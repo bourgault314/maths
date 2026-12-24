@@ -19,7 +19,7 @@ const AIDES = require("../outils/calcul_mental/defi_calcul_aides.js");
 const PAGE = lire("outils/calcul_mental/defi_calcul_modules.html");
 
 const HISTOIRES = PB.cles.flatMap(cle => PB.etoile(cle).types.flatMap((type, t) => type.histoires.map(h => ({cle, t, h}))));
-const TOUS = HISTOIRES.flatMap(({cle, t, h}) => h.versions.flatMap((version, v) => version.tirages.map((_, j) => ({cle, t, h, v, e: PB.enonce(h.n, v, j)}))));
+const TOUS = HISTOIRES.flatMap(({cle, t, h}) => h.versions.flatMap((version, v) => version.tirages.map((_, j) => ({cle, t, h, v, j, e: PB.enonce(h.n, v, j)}))));
 const rejouer = v => JSON.parse(JSON.stringify(v));
 
 test("quatorze étoiles, trois ou quatre types, seize histoires par type au moins, deux versions chacune", () => {
@@ -746,4 +746,41 @@ test("aucun texte ne déborde de sa case, à aucune étape", () => {
     schema.serres.forEach(({t, trop}) => assert.ok(trop <= 7, `${e.court}, étape ${i + 1} : « ${t} » dépasse de ${trop}`));
   })));
   assert.ok(vus > 20000);
+});
+
+// « Après une baisse de 25 %, une tente coûte 90 € » : « 100 ÷ 5 = 20, puis
+// 20 × 6 = 120 » tombait juste sans jamais partir des 90 €. Chaque nombre de
+// l'énoncé dont le calcul a besoin se retrouve dans les étapes. (À part : un
+// pourcentage, dit par sa fraction, voir plus bas ; un ratio, compté en parts
+// sur le schéma ; les heures et les durées, écrites autrement ; 1.)
+test("les étapes partent des nombres de l'histoire, à chaque tirage", () => {
+  const nombresDe = t => new Set((t.replace(/[\u00a0\u202f\s](?=\d{3}(?!\d))/g, "").match(/\d+(?:,\d+)?/g) || []).map(x => Number(x.replace(",", "."))));
+  let vus = 0;
+  TOUS.forEach(({h, v, j, e}) => {
+    const version = h.versions[v];
+    const phrases = (e.film || []).map(f => f.phrase).join(" ");
+    if (!phrases || /regroupe tout/.test(phrases)) return;
+    const dits = nombresDe(phrases);
+    const texte = version.enonce.join(" ");
+    const minutes = version.unite === "h" || version.unite === "heure" || version.unite === "s";
+    [...version.nombres].forEach((lettre, k) => {
+      const x = version.tirages[j][k];
+      if (x === 1 || !new RegExp(lettre).test(version.calcul) || new RegExp(`\\{${lettre}(:|\\}[\\s\\u00a0]*%)`).test(texte) || (minutes && x >= 60)) return;
+      vus += 1;
+      assert.ok(dits.has(Math.abs(x)), `${e.court} : ${x} n'est dans aucune étape (${phrases})`);
+    });
+  });
+  assert.ok(vus > 8000, String(vus));
+});
+
+test("un pourcentage connu, le tout cherché : les étapes disent la fraction et partent de la quantité", () => {
+  let vus = 0;
+  TOUS.forEach(({h, v, e}) => {
+    const aide = h.versions[v].aide;
+    if (Array.isArray(aide) || aide.t !== "pourcent" || (aide.tout !== undefined && aide.tout !== "?") || h.versions[v].direct || aide.p === "?") return;
+    vus += 1;
+    assert.match(e.rappel, /%, c’est \d+\/\d+ du tout\./, `${e.court} : ${e.rappel}`);
+    assert.doesNotMatch(e.correction, /^100 ÷/, `${e.court} : ${e.correction}`);
+  });
+  assert.ok(vus >= 60, String(vus));
 });
