@@ -2148,6 +2148,8 @@
         // le cadre se recalcule une fois si la hauteur a changé.
         if (remesurerCarte()) ajusterEchelleSeule();
         if (remesurerEtapes()) ajusterEchelleSeule();
+        // (Le cadre posé, une aide devenue trop petite : une étape à la fois.)
+        if (grossirDessin()) ajusterEchelleSeule();
       }
       function ajusterEchelleSeule() {
         const racine = document.documentElement;
@@ -6539,6 +6541,7 @@
             const etat = parCase ? (parCase[i] ? ", juste" : ", pas juste") : fausse ? ", c’était faux" : "";
             laCase.setAttribute("aria-label", morceaux[i] ? `${nom} ${vu}${etat}` : `${nom} à saisir`);
           });
+          suivreLaCase();
           // (Le sens d'une inéquation : le signe, pas son code.)
           majMiroirs(calcul ? morceaux.map((m, i) => (CORE.caseACode(calcul.texte, i) ? CORE.ecritureDeCase(calcul.texte, i, m) : m)) : morceaux, status);
           majCaseTape(status);
@@ -7136,6 +7139,33 @@
         "M7-1", "M7-2", "M7-3", "P2-1", "P2-2", "P3-3", "P6-3", "P9-1", "T1-1", "T1-2", "T1-3", "W1-1", "W1-3", "X8-2", "X9-1",
         "M10-1", "N1-1", "N1-2", "N1-3", "P3-1", "P4-2", "P4-3", "C5-2", "L2-8", "S1-4", "Q1-4", "W1-2", "M14-1"]);
       function pourQuestion(question, image) {
+        return etapeSeule(question, ecritPourQuestion(question, image));
+      }
+      // « Une étape à la fois » (choix de Gwenaël, 24/12/2026) : au téléphone,
+      // une aide qui s'écrit trop petit ne montre que l'étape de la case à
+      // remplir (`question.etapeSeule`, décidé par `montrerImage`).
+      function etapeSeule(question, image) {
+        const sorte = question && question.etapeSeule;
+        if (question) question.dessinVu = image;
+        if (!sorte || state.waitingForContinue || !image || image.outil !== "t3-pile") return image;
+        return Object.assign({}, AIDES.uneEtape(image, cacheEnCours(question, image), sorte), {entiere: image});
+      }
+      // Le nombre cherché maintenant : celui de l'étape, ou celui de la case où
+      // l'élève tape (les dernières cases du dessin sont celles du calcul).
+      function cacheEnCours(question, image) {
+        const caches = AIDES.cachesDePile(image);
+        const cases = question.dessinEtapes ? 0 : casesFraction().length;
+        return cases > 1 ? caches[Math.max(0, caches.length - cases + rangPartie(state.partie))] : image.trouves || 0;
+      }
+      // (Une autre case choisie : son étape prend la place.)
+      function suivreLaCase() {
+        const question = state.serie && state.serie.questions && state.serie.questions[state.serie.index];
+        const vue = question && question.etapeSeule && !question.dessinEtapes && !state.waitingForContinue && question.etapeSeule.image;
+        if (!vue || !$("aide").querySelector(":scope > svg") || cacheEnCours(question, vue) === question.etapeSeule.vu) return;
+        question.etapeSeule.vu = cacheEnCours(question, vue);
+        majDessinQuestion(vue);
+      }
+      function ecritPourQuestion(question, image) {
         const etapes = question && question.dessinEtapes;
         if (!image || !question || !question.calcul || (etapes && etapes.tape)) return image;
         const {module, niveau, deNiveau} = question.calcul;
@@ -7157,12 +7187,58 @@
         if (Array.isArray(image.apres)) return {...image, apres: reste(image.apres), avant: reste(image.avant || [])};
         return image;
       }
-      const ecritTropPetit = svg => [...svg.querySelectorAll("text")].some(t => {
+      const plusPetitEcrit = svg => Math.min(...[...svg.querySelectorAll("text")].map(t => {
         const trait = t.textContent.trim() && t.getScreenCTM && t.getScreenCTM();
-        return trait && parseFloat(getComputedStyle(t).fontSize) * trait.a / echelleCourante() < 8.5;
-      });
+        return trait ? parseFloat(getComputedStyle(t).fontSize) * trait.a / echelleCourante() : Infinity;
+      }));
+      const ecritTropPetit = (svg, min = 8.5) => plusPetitEcrit(svg) < min;
+      // (En dessous de 11 px, un texte d'aide se lit mal au téléphone.)
+      const TROP_PETIT = 11;
+      function montrerUneEtape(question, image) {
+        const aide = $("aide");
+        const ancien = aide.querySelector(":scope > svg");
+        if (!state.serie || !state.serie.points || !state.running || state.waitingForContinue || window.innerWidth > ECHELLE.telephone || telephoneCouche()) return false;
+        if (!question || !question.calcul || !ancien || !image || image.outil !== "t3-pile" || !image.masque || image.fini || !ecritTropPetit(ancien, TROP_PETIT)) return false;
+        const dessin = document.createElement("div");
+        const essayer = sorte => {
+          question.etapeSeule = Object.assign({image, vu: cacheEnCours(question, image)}, sorte);
+          dessin.innerHTML = AIDES.dessinerImage(etapeSeule(question, image));
+          memeGabarit(question, dessin.firstChild);
+          aide.querySelector(":scope > svg").replaceWith(dessin.firstChild);
+          return plusPetitEcrit(aide.querySelector(":scope > svg"));
+        };
+        // (Des phrases plus larges font moins de lignes : la largeur qui
+        // s'écrit le plus gros. Un repère, un cercle : ce qui est écrit va
+        // plutôt à côté. Les lignes « 🔎 » restent si elles tiennent.)
+        let choix = null;
+        for (const controle of [true, false]) {
+          const sortes = [340, 400, 460, 520].map(largeur => ({controle, largeur}));
+          if (!controle && image.blocs.some(b => b.fleches)) sortes.push(...[340, 460].map(largeur => ({controle, largeur, deux: true})));
+          if (AIDES.aCote(image)) sortes.unshift(...[170, 200, 240, 300].map(largeur => ({controle, largeur, cote: true})));
+          for (const sorte of sortes) {
+            const taille = essayer(sorte);
+            const mieux = !choix || (choix.sorte.controle !== controle ? -.1 : sorte.deux || (choix.sorte.cote && !sorte.cote) ? 1.5 : .1);
+            if (mieux === true || taille > choix.taille + mieux) choix = {taille, sorte};
+          }
+          if (choix.taille >= TROP_PETIT) break;
+        }
+        essayer(choix.sorte);
+        return true;
+      }
+      function grossirDessin() {
+        const question = state.serie && state.serie.questions && state.serie.questions[state.serie.index];
+        // (Une seule reprise par calcul : le dessin ne change plus de taille
+        // pendant que l'élève répond.)
+        if (!question || question.dessinRepris || !question.dessinVu || $("aide").hidden || !montrerUneEtape(question, question.dessinVu)) return false;
+        question.dessinRepris = true;
+        renderInlineAnswer();
+        return true;
+      }
       function montrerImage(image, consigne = "") {
         const aide = $("aide");
+        const question = state.serie && state.serie.questions && state.serie.questions[state.serie.index];
+        if (question) question.etapeSeule = null;
+        if (image && image.entiere) image = image.entiere;
         const morceaux = [];
         if (consigne) {
           const p = document.createElement("p");
@@ -7176,7 +7252,9 @@
         aide.replaceChildren(...morceaux);
         aide.hidden = false;
         $("question-card").classList.add("aide-image");
-        const court = state.serie && state.serie.points && state.running && !state.waitingForContinue && window.innerWidth <= ECHELLE.telephone ? sansControle(image) : image;
+        if (montrerUneEtape(question, image)) return;
+        const auTelephone = state.serie && state.serie.points && state.running && !state.waitingForContinue && window.innerWidth <= ECHELLE.telephone;
+        const court = auTelephone ? sansControle(image) : image;
         if (court !== image && ecritTropPetit(aide.querySelector("svg"))) {
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(court));
           aide.lastChild.replaceWith(dessin.firstChild);
@@ -10510,19 +10588,28 @@
       // ligne de plus dans le dessin ne pousse plus le clavier, et le dessin
       // ne change plus de taille. Le haut du dessin ne bouge pas.
       function gabaritDessins(question) {
-        const dessinEtapes = question && question.dessinEtapes;
+        const seule = question && question.etapeSeule;
+        const dessinEtapes = question && (question.dessinEtapes || (seule && {dessins: [seule.image], etapes: []}));
         if (!dessinEtapes) return null;
-        if (question.gabarit && question.gabarit.de === dessinEtapes) return question.gabarit;
+        if (question.gabarit && question.gabarit.de === question.dessinEtapes && question.gabarit.seule === seule) return question.gabarit;
         const sortes = new Set();
-        const cotes = [...dessinEtapes.dessins, ...dessinEtapes.etapes.map(e => e.geste && e.geste.image)].filter(Boolean).map(image => {
-          const dessin = AIDES.dessinerImage(pourEcran(pourQuestion(question, image)));
+        const cotes = [...dessinEtapes.dessins, ...dessinEtapes.etapes.map(e => e.geste && e.geste.image)].filter(Boolean)
+          // (Une étape à la fois : chacune à son tour, telle qu'elle sera.)
+          .flatMap(image => {
+            const entiere = ecritPourQuestion(question, image);
+            if (!seule || entiere.outil !== "t3-pile") return [entiere];
+            // (Le dessin fini vient avec la correction : il a sa place à lui.)
+            if (!entiere.masque || entiere.fini) return [];
+            return AIDES.cachesDePile(entiere).map(c => AIDES.uneEtape(entiere, c, seule));
+          }).map(image => {
+          const dessin = AIDES.dessinerImage(pourEcran(image));
           const boite = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(dessin);
           sortes.add((/class="([\w-]+)/.exec(dessin) || [])[1]);
           return boite ? [Number(boite[1]), Number(boite[2])] : null;
         });
         // (Deux sortes de dessins — les tables, puis les flèches — : chacune a
         // sa largeur dans la feuille de style ; `dc-gabarit`, la même pour toutes.)
-        question.gabarit = {de: dessinEtapes, l: 0, h: 0, sortes: sortes.size};
+        question.gabarit = {de: question.dessinEtapes, seule, l: 0, h: 0, sortes: sortes.size};
         if (cotes.length && cotes.every(Boolean)) Object.assign(question.gabarit, {l: Math.max(...cotes.map(c => c[0])), h: Math.max(...cotes.map(c => c[1]))});
         return question.gabarit;
       }
