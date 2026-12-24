@@ -110,18 +110,6 @@ function baseLunaire(lit,ouvre){
 const solLunaire=`<path d="M-2 95 C2 86 20 84 50 84 C80 84 98 86 102 95 C94 102 74 103 50 103 C26 103 6 102 -2 95Z" fill="#8d88a3" stroke="#2a2640" stroke-width="2.600" stroke-linejoin="round"/>
   <path d="M0 96.500 C10 101.500 30 102 50 102 C70 102 90 101.500 100 96.500 C84 99 66 99 50 99 C34 99 16 99 0 96.500Z" fill="#625d7a"/>
   <g fill="#6d6885"><ellipse cx="14" cy="98" rx="6" ry="1.900"/><ellipse cx="60" cy="99" rx="5" ry="1.600"/><ellipse cx="88" cy="97.500" rx="4.500" ry="1.500"/></g>`;
-const cristal=hit=>{
-  /* trois aiguilles de cristal, chacune à trois facettes, sur leur bout de roche */
-  const aiguille=(x,y,rot,l,w)=>`<g transform="translate(${x},${y}) rotate(${rot})">
-    <path d="M0 ${-l} L${w} ${-l*.7} L${w*.8} 0 H${-w*.8} L${-w} ${-l*.7}Z" fill="#e23fae"/>
-    <path d="M0 ${-l} L${-w} ${-l*.7} L${-w*.8} 0 H${-w*.25} L${-w*.3} ${-l*.66}Z" fill="#ffb4ea"/>
-    <path d="M0 ${-l} L${w} ${-l*.7} L${w*.8} 0 H${w*.35} L${w*.4} ${-l*.66}Z" fill="#a01f7e"/>
-    <path d="M0 ${-l} L${w} ${-l*.7} L${w*.8} 0 H${-w*.8} L${-w} ${-l*.7}Z" fill="none" stroke="#3a0f38" stroke-width="2.800" stroke-linejoin="round"/></g>`;
-  return `${hit?cueilli(38):''}${aiguille(-8,22,-32,34,7)}${aiguille(9,22,30,38,7.5)}${aiguille(0,24,-2,60,10)}
-    <path d="M-23 29 C-22 19 -13 17 -5 19 C2 15 14 16 19 21 C25 23 25 28 23 30 C10 34 -14 34 -23 29Z" fill="#6d6380" stroke="#221a30" stroke-width="2.800" stroke-linejoin="round"/>
-    ${ligne('M-15 24 Q-9 21 -4 23 M8 21 Q13 20 17 24','#a99dba',2.4)}
-    <path d="M22 -26 Q23.200 -21.200 28 -20 Q23.200 -18.800 22 -14 Q20.800 -18.800 16 -20 Q20.800 -21.200 22 -26Z" fill="#fff"/>`;
-};
 /* une étoile en feu : des langues de flamme inégales, pas des rayons */
 function flammes(r){
   const langues=(n,r0,r1,tour,creux)=>{let d='';
@@ -267,17 +255,6 @@ function donjon(lit,ouvre){
     <path d="M22 93 c2 -7 5 -7 6 -3 c2 -5 6 -4 5 3Z M74 93 c0 -6 4 -7 5 -3 c2 -4 5 -3 5 3Z" fill="${v2}"/>`;
 }
 const solHerbe=(c,t,b)=>`<path d="M-2 95 C2 88 20 86 50 86 C80 86 98 88 102 95 C94 102 74 103 50 103 C26 103 6 102 -2 95Z" fill="${c}" stroke="${t}" stroke-width="2.600" stroke-linejoin="round"/><path d="M4 95 q2 -5 4 0 q2 -5 4 0 M88 95 q2 -5 4 0 q2 -5 4 0" fill="none" stroke="${b}" stroke-width="1.800" stroke-linecap="round"/>`;
-/* LE FRUIT DU DRAGON : la pitaya, qui pousse aussi à La Réunion. Entière derrière, coupée devant. */
-const pitaya=hit=>{
-  const ecaille=(x,y,a,l)=>`<path transform="translate(${x},${y}) rotate(${a})" d="M-4 2 C-4 ${-l*.5} -1 ${-l*.8} 1 ${-l} C4 ${-l*.6} 4 ${-l*.3} 4 2Z" fill="#7cc04a" stroke="#1f4d22" stroke-width="1.800" stroke-linejoin="round"/>`;
-  let graines='';const h=sema(3);for(let k=0;k<26;k++){const a=h()*6.283,r=Math.sqrt(h())*.86;graines+=`<circle cx="${(10+Math.cos(a)*r*12.5).toFixed(1)}" cy="${(12+Math.sin(a)*r*14.5).toFixed(1)}" r="1.150"/>`;}
-  return `${hit?cueilli(39):''}${ecaille(-14,-24,-24,14)}${ecaille(-6,-28,0,13)}${ecaille(2,-25,24,14)}
-    <path d="M-7 -28 C8 -28 14 -14 14 0 C14 16 5 27 -7 27 C-20 27 -28 15 -28 0 C-28 -14 -20 -28 -7 -28Z" fill="#e8347e" stroke="${CONTOUR}" stroke-width="3"/>
-    <path d="M-24 8 C-22 18 -15 24 -7 24.500 C-14 18 -20 12 -24 8Z" fill="#a81a56"/>
-    ${ecaille(-21,-6,-38,13)}${ecaille(-12,-10,-14,13)}${ecaille(-20,12,-46,12)}${ecaille(-10,8,-18,12)}
-    <path d="M-23 -10 Q-20 -19 -13 -22" fill="none" stroke="#ffc1da" stroke-width="2.800" stroke-linecap="round"/>
-    <ellipse cx="10" cy="12" rx="18.500" ry="20.500" fill="#e8347e" stroke="${CONTOUR}" stroke-width="3"/><ellipse cx="10" cy="12" rx="14.500" ry="16.500" fill="#fffaf6"/><g fill="#2a1a2c">${graines}</g>`;
-};
 /* un soleil à petites cornes, dans sa roue de feu */
 function roueDeFeu(r){
   let s='';
@@ -455,7 +432,7 @@ function fondPyramides(W,H,anim){
   return `<rect width="${W}" height="${H}" fill="#191b33"/><rect y="${H*.42}" width="${W}" height="${H*.32}" fill="#3a2a3a" opacity=".5"/>
     <g fill="#ffe9c4" opacity=".42">${e}</g>
     <path d="M${W*.86} ${H*.1} a${H*.05} ${H*.05} 0 1 0 ${H*.05} ${H*.066} a${H*.04} ${H*.04} 0 1 1 ${-H*.05} ${-H*.066}Z" fill="#fff0c4" opacity=".38"/>
-    ${pyr(W*.88,s,W*.16,H*.24)}${pyr(W*.31,s+H*.02,W*.33,H*.5)}${pyr(W*.68,s+H*.03,W*.21,H*.33)}
+    ${pyr(W*.88,s+H*.03,W*.17,H*.27)}${pyr(W*.31,s+H*.06,W*.35,H*.54)}${pyr(W*.68,s+H*.06,W*.22,H*.36)}
     <path d="M0 ${s} Q${W*.25} ${s-H*.04} ${W*.5} ${s+H*.02} T${W} ${s} V${H} H0Z" fill="#40301e"/>
     ${traverse(W,.56,0,70,anim,`<g transform="translate(0,${(H*.83).toFixed(0)}) scale(.8)">${chameau}<g transform="translate(-78,2)">${chameau}</g><g transform="translate(-150,3) scale(.72)">${chameau}</g><path d="M-26 -30 Q-32 -34 -48 -44" stroke="#1c1410" stroke-width="2" fill="none"/></g>`)}
     <path d="M0 ${H*.86} Q${W*.3} ${H*.78} ${W*.62} ${H*.87} T${W} ${H*.84} V${H} H0Z" fill="#33261a"/>
@@ -541,14 +518,14 @@ function fondDinos(W,H,anim){
   const vx=W*.7, vb=H*.66;
   const longcou=`<path d="M-64 4 C-50 -8 -44 -26 -20 -30 C2 -34 18 -32 26 -46 C32 -62 32 -84 46 -92 C54 -96 64 -92 68 -86 C66 -82 56 -82 52 -78 C46 -66 48 -44 38 -30 C36 -24 34 -20 32 -16 L34 14 H24 L20 -8 C10 -4 -4 -4 -12 -8 L-14 14 H-24 L-26 -10 C-38 -2 -50 6 -64 4Z" fill="#3f4426"/>`;
   const ptero=`<path d="M0 0 C-10 -14 -30 -22 -52 -16 C-38 -12 -34 -6 -30 2 C-22 -2 -14 2 -8 8 L-2 16 L4 8 C10 0 20 -4 28 -2 C32 -10 38 -14 50 -16 C30 -24 14 -14 8 -2 L18 -10 L10 -4Z" fill="#4e4a2c"/>`;
-  return `<rect width="${W}" height="${H}" fill="#2a2618"/><rect y="0" width="${W}" height="${H*.4}" fill="#3a2a1c" opacity=".55"/>
+  return `<rect width="${W}" height="${H}" fill="#3a2418"/><rect y="0" width="${W}" height="${H*.4}" fill="#3a2a1c" opacity=".55"/>
     <circle cx="${W*.2}" cy="${H*.32}" r="${H*.13}" fill="#e8a04a" opacity=".12"/><circle cx="${W*.2}" cy="${H*.32}" r="${H*.18}" fill="#e8a04a" opacity=".06"/>
     <g fill="#8a7a5a" opacity=".18"><g${animAttr(anim,'a-taches',1,16)}><ellipse cx="${vx+6}" cy="${H*.2}" rx="34" ry="16"/><ellipse cx="${vx+34}" cy="${H*.14}" rx="42" ry="19"/><ellipse cx="${vx+78}" cy="${H*.09}" rx="54" ry="20"/></g></g>
     <path d="M${vx-W*.3} ${vb} C${vx-W*.14} ${vb-H*.1} ${vx-W*.08} ${vb-H*.34} ${vx-W*.045} ${H*.27} L${vx-W*.02} ${H*.285} L${vx+W*.01} ${H*.27} L${vx+W*.045} ${H*.28} C${vx+W*.09} ${vb-H*.32} ${vx+W*.16} ${vb-H*.1} ${vx+W*.34} ${vb}Z" fill="#453524"/>
     <path d="M${vx-W*.02} ${H*.285} L${vx-W*.03} ${H*.36} L${vx-W*.01} ${H*.42} L${vx-W*.035} ${H*.5} M${vx+W*.012} ${H*.275} L${vx+W*.03} ${H*.38} L${vx+W*.015} ${H*.44}" fill="none" stroke="#c75a2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
-    <path d="M0 ${H*.62} Q${W*.2} ${H*.52} ${W*.42} ${H*.64} T${W} ${H*.6} V${H} H0Z" fill="#33361f"/>
+    <path d="M0 ${H*.62} Q${W*.2} ${H*.52} ${W*.42} ${H*.64} T${W} ${H*.6} V${H} H0Z" fill="#2f3b1e"/>
     ${traverse(W,.4,0,80,anim,`<g transform="translate(0,${(H*.74).toFixed(0)})">${longcou}<g transform="translate(-120,4) scale(.55)">${longcou}</g></g>`)}
-    <path d="M0 ${H*.78} Q${W*.3} ${H*.7} ${W*.6} ${H*.79} T${W} ${H*.76} V${H} H0Z" fill="#262b18"/>
+    <path d="M0 ${H*.78} Q${W*.3} ${H*.7} ${W*.6} ${H*.79} T${W} ${H*.76} V${H} H0Z" fill="#222e17"/>
     ${traverse(W,.62,2,38,anim,`<g transform="translate(0,${(H*.17).toFixed(0)})">${ptero}</g>`)}
     ${fougere(W*.04,H*.99,H*.24,'#3a4424',0)}${fougere(W*.97,H*1.01,H*.27,'#3a4424',1)}${fougere(W*.56,H*1.03,H*.17,'#343d20')}`;
 }
@@ -566,25 +543,271 @@ function nid(lit,ouvre){
     ${branches('M3 80 L26 88 M97 80 L74 88',cl('#8a5f32','#b07c44'))}${branches('M1 88 L30 95 M99 88 L70 95 M12 78 L18 96 M88 78 L82 96',cl('#a8743c','#cf9650'))}${branches('M6 95 L34 90 M94 95 L66 90',cl('#8a5f32','#b07c44'))}
     ${ouvre?`<path d="M4 82 C-2 78 -2 72 1 69 C6 72 8 77 7 82Z M96 82 C102 78 102 72 99 69 C94 72 92 77 93 82Z" fill="${cl('#4f8a45','#6fb85c')}" stroke="#1d3a17" stroke-width="1.800" stroke-linejoin="round"/>`:''}`;
 }
-const ammonite=hit=>{let c='';for(let k=0;k<15;k++){const a=-.5+k*.36,R=25-k*.55,r=R-9;c+=`M${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)} L${(Math.cos(a+.14)*R).toFixed(1)} ${(Math.sin(a+.14)*R).toFixed(1)} `;}
-  let sp='';for(let k=0;k<=70;k++){const a=-.6+k*.235,R=26*Math.exp(-k*.0245);sp+=(k?'L':'M')+(Math.cos(a)*R).toFixed(1)+' '+(Math.sin(a)*R).toFixed(1);}
-  return `${hit?cueilli(38):''}<path d="M20 -16 C32 -14 36 -2 33 8 C28 6 24 4 21 4Z" fill="#c98a4a" stroke="${CONTOUR}" stroke-width="3" stroke-linejoin="round"/>
-    <circle r="27" fill="#e9b565" stroke="${CONTOUR}" stroke-width="3.200"/><path d="M19 17 A25.500 25.500 0 0 1 -19 17 C-8 24 8 24 19 17Z" fill="#b8772f" opacity=".7"/><path d="${c}" stroke="#b8772f" stroke-width="3" stroke-linecap="round"/><path d="${sp}" fill="none" stroke="${CONTOUR}" stroke-width="2.600" stroke-linecap="round"/>
-    <path d="M-19 -12 Q-14 -20 -5 -22.500" fill="none" stroke="#fff3cf" stroke-width="3.200" stroke-linecap="round"/>`;};
 /* des plaques de stégosaure à la place des rayons */
 function plaques(r){let s='';for(let k=0;k<10;k++){const g=k%2;s+=`<path transform="rotate(${k*36+18})" d="M${r-3} -7 L${r+7} -${g?8:7} L${r+(g?17:13)} 0 L${r+7} ${g?8:7} L${r-3} 7Z" fill="${g?'#ff8a3c':'#ffc94d'}" stroke="#c7651f" stroke-width="1.800" stroke-linejoin="round"/>`;}return s;}
 const ecailles=r=>`<g fill="#ff8a2a" opacity=".45"><circle cx="${r*.1}" cy="${-r*.68}" r="${r*.1}"/><circle cx="${r*.38}" cy="${-r*.58}" r="${r*.08}"/><circle cx="${-r*.18}" cy="${-r*.56}" r="${r*.07}"/><circle cx="${-r*.66}" cy="${r*.34}" r="${r*.08}"/></g>`;
 
+/* ===================== LA BANQUISE ===================== */
+const GLACONS=[
+  /* un manchot, son écharpe, sa plaque de glace */
+  (a,k)=>{const T='#101b30';return `${forme('M12 90 C14 82 30 80 50 80 C70 80 86 82 88 90 C84 97 16 97 12 90Z','#cfeefc','#2d5a7c',2.8)}
+    ${forme('M34 90 C28 86 22 88 22 92 C26 95 38 95 42 92Z M66 90 C72 86 78 88 78 92 C74 95 62 95 58 92Z','#ff9d3c','#6a3508',2.4)}
+    <g${animAttr(a,'a-respire',k,4)}>${pivotSVG(50,88,70)}${forme('M26 50 C14 56 10 68 14 76 C20 74 26 70 30 64Z M74 50 C86 56 90 68 86 76 C80 74 74 70 70 64Z','#2c3c5c',T,3)}
+    ${forme('M50 6 C68 6 74 20 74 34 C78 46 80 58 78 70 C76 86 66 91 50 91 C34 91 24 86 22 70 C20 58 22 46 26 34 C26 20 32 6 50 6Z','#2c3c5c',T,3.4)}
+    ${forme('M50 50 C64 48 70 58 69 70 C68 83 60 88 50 88 C40 88 32 83 31 70 C30 58 36 48 50 50Z','#f6fbff')}
+    ${forme('M50 22 C56 14 68 18 68 30 C68 42 58 48 50 48 C42 48 32 42 32 30 C32 18 44 14 50 22Z','#f6fbff')}
+    ${oeil(41,29,5,'#5a3a22')}${oeil(59,29,5,'#5a3a22')}${forme('M43 36 Q50 32 57 36 L50 43Z','#ff9d3c','#6a3508',2)}<ellipse cx="36" cy="37" rx="3.200" ry="2.200" fill="#ff9fb0" opacity=".8"/><ellipse cx="64" cy="37" rx="3.200" ry="2.200" fill="#ff9fb0" opacity=".8"/>
+    ${forme('M60 52 L72 50 L74 72 L62 74Z','#d8475a','#4d0f1c',2.4)}${forme('M27 45 C38 54 62 54 73 45 L74 53 C62 62 38 62 26 53Z','#ef5d6e','#4d0f1c',2.6)}${ligne('M36 51 L35 58 M46 53 V60 M56 53 V60 M63 67 L73 65 M62 60 L72 58','#ffe3e6',2.6)}${ligne('M64 74 v4 M68 74 v4 M72 73 v4','#4d0f1c',2.2)}</g>`;},
+  /* un ours blanc assis */
+  (a,k)=>{const T='#2a4058',C='#f7fbff',O='#cfdfee';return `
+    ${forme('M50 40 C70 40 84 58 84 76 C84 92 70 95 50 95 C30 95 16 92 16 76 C16 58 30 40 50 40Z',C,T,3.4)}${forme('M84 76 C84 92 70 95 50 95 C38 95 28 94 22 89 C46 90 72 84 78 58 C82 64 84 70 84 76Z',O)}
+    ${forme('M50 56 C62 56 68 66 68 76 C68 86 60 90 50 90 C40 90 32 86 32 76 C32 66 38 56 50 56Z','#ffffff')}
+    ${forme('M16 95 C8 92 8 78 20 77 C31 76 37 84 34 92 C33 95 28 96 24 96Z',C,T,3)}${forme('M84 95 C92 92 92 78 80 77 C69 76 63 84 66 92 C67 95 72 96 76 96Z',C,T,3)}
+    <g fill="#5b7088"><ellipse cx="21" cy="88" rx="5.500" ry="4.500"/><circle cx="14.500" cy="83" r="1.900"/><circle cx="19.500" cy="80.500" r="1.900"/><circle cx="25.500" cy="81" r="1.900"/><ellipse cx="79" cy="88" rx="5.500" ry="4.500"/><circle cx="85.500" cy="83" r="1.900"/><circle cx="80.500" cy="80.500" r="1.900"/><circle cx="74.500" cy="81" r="1.900"/></g>
+    <g${animAttr(a,'a-respire',k,5)}>${pivotSVG(50,50,48)}${forme('M22 22 C14 18 14 6 24 5 C32 4 36 10 36 14Z M78 22 C86 18 86 6 76 5 C68 4 64 10 64 14Z',C,T,3)}<circle cx="25" cy="13" r="4.500" fill="#ffb9c4"/><circle cx="75" cy="13" r="4.500" fill="#ffb9c4"/>
+    ${forme('M50 8 C72 8 80 22 80 34 C80 50 66 56 50 56 C34 56 20 50 20 34 C20 22 28 8 50 8Z',C,T,3.4)}${forme('M50 32 C62 32 66 38 65 44 C64 51 58 54 50 54 C42 54 36 51 35 44 C34 38 38 32 50 32Z',O)}
+    ${oeil(37,28,5.200,'#3f7fae')}${oeil(63,28,5.200,'#3f7fae')}${forme('M43.500 36 Q50 32.500 56.500 36 Q56 41.500 50 42 Q44 41.500 43.500 36Z','#22303f')}<ellipse cx="48" cy="36.500" rx="2" ry="1.200" fill="#fff" opacity=".7"/>${ligne('M50 42 V45 M43 46 Q47 50 50 45.500 Q53 50 57 46','#22303f',2.2)}<ellipse cx="29" cy="38" rx="3.800" ry="2.400" fill="#ffb0bd" opacity=".8"/><ellipse cx="71" cy="38" rx="3.800" ry="2.400" fill="#ffb0bd" opacity=".8"/></g>
+    ${ligne('M34 62 Q32 74 42 76 M66 62 Q68 74 58 76',T,2.6)}`;},
+  /* un bloc de glace, avec un poisson pris dedans */
+  ()=>{const T='#1f4a6e';return `${forme('M10 30 L44 16 L90 26 L92 80 L56 95 L12 86Z','#8fcff0',T,3.4)}${forme('M10 30 L44 16 L90 26 L56 40Z','#dff5ff')}${forme('M56 40 L90 26 L92 80 L56 95Z','#5fa8d6')}
+    <g opacity=".55"><path d="M20 62 C26 50 40 50 46 60 L53 53 V71 L46 64 C40 74 26 74 20 62Z" fill="#ff9a4a" stroke="${T}" stroke-width="2.200" stroke-linejoin="round"/><circle cx="28" cy="60" r="2" fill="${T}"/></g>
+    ${ligne('M17 42 L17 58 M23 41 L23 48 M18 78 L30 81','#ffffff',4,' opacity=".85"')}${ligne('M64 48 L72 44 M84 40 L82 58 M64 84 L74 80','#bfe6fa',3.2,' opacity=".8"')}${ligne('M34 26 L48 22 M58 30 L74 27','#ffffff',3.2)}<path d="M10 30 L56 40 L90 26 M56 40 V95" fill="none" stroke="${T}" stroke-width="2.600" stroke-linejoin="round"/>
+    ${forme('M9 32 C14 20 28 26 34 19 C40 11 52 14 56 20 C64 15 78 18 82 24 C88 23 93 26 91 32 C84 36 82 30 76 34 C70 38 68 44 62 41 C54 38 52 46 44 41 C36 36 34 42 26 37 C20 34 14 40 9 32Z','#ffffff','#5c89ab',2.4)}`;},
+  /* un phoque sur le dos d'une vaguelette de neige */
+  (a,k)=>{const T='#26344c',C='#9fb2c9',V='#e7eef6';return `
+    ${forme('M78 74 C84 60 92 52 99 52 C98 60 96 64 92 68 C97 70 99 76 98 80 C92 82 84 82 80 80Z','#7f95b0',T,3)}
+    ${forme('M12 46 C10 26 24 14 38 14 C54 14 62 26 62 40 C74 46 88 62 86 78 C84 90 64 93 46 93 C24 93 12 80 14 62Z',C,T,3.4)}${forme('M22 58 C24 50 44 46 56 54 C58 72 52 90 40 91 C24 88 18 72 22 58Z',V)}
+    <g fill="#7f95b0"><circle cx="66" cy="58" r="3.400"/><circle cx="74" cy="66" r="2.800"/><circle cx="65" cy="70" r="2.600"/><circle cx="76" cy="77" r="3"/><circle cx="46" cy="20" r="2.600"/><circle cx="53" cy="25" r="2"/></g>
+    ${forme('M54 76 C66 74 76 84 74 93 C64 97 52 94 48 86Z','#7f95b0',T,2.8)}${ligne('M62 86 L64 92 M56 87 L57 92',T,1.8)}${forme('M16 76 C8 78 3 86 6 92 C14 96 22 93 26 87Z','#7f95b0',T,2.8)}
+    ${oeil(26,34,6,'#3a2a3a')}${oeil(48,34,6,'#3a2a3a')}${forme('M37 38 C46 38 50 43 48 48 C46 53 40 52 37 50 C34 52 28 53 26 48 C24 43 28 38 37 38Z',V,T,2)}${forme('M33 39.500 Q37 37 41 39.500 Q40 43.500 37 43.500 Q34 43.500 33 39.500Z',T)}${ligne('M37 43.500 V49',T,1.8)}
+    ${ligne('M26 45 L13 42 M26 48 L14 50 M48 45 L61 42 M48 48 L60 50',T,1.4)}<ellipse cx="19" cy="42" rx="3" ry="2" fill="#ff9fb0" opacity=".7"/><ellipse cx="55" cy="42" rx="3" ry="2" fill="#ff9fb0" opacity=".7"/>
+    ${forme('M2 95 C6 86 16 90 22 90 C34 86 44 92 54 91 C66 88 76 92 84 90 C94 88 99 92 98 95 C80 98 18 98 2 95Z','#ffffff','#5c89ab',2.4)}`;},
+  /* un bonhomme de neige */
+  (a,k)=>{const T='#3b5a78';return `<path d="M22 60 L6 46 M10 50 L5 53 M12 52 L11 43 M78 60 L94 46 M90 50 L95 53 M88 52 L89 43" stroke="#2a1a10" stroke-width="6" stroke-linecap="round"/><path d="M22 60 L6 46 M10 50 L5 53 M12 52 L11 43 M78 60 L94 46 M90 50 L95 53 M88 52 L89 43" stroke="#8a5a34" stroke-width="2.800" stroke-linecap="round"/>
+    <circle cx="50" cy="70" r="26" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M75 64 C78 84 62 96 46 95.500 C36 95 30 90 27 84 C48 90 68 84 75 64Z" fill="#c9e2f2"/>
+    <circle cx="50" cy="34" r="20" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M69 32 C70 44 60 53 50 52.500 C42 52 36 48 33 44 C48 48 62 44 69 32Z" fill="#c9e2f2"/>
+    ${forme('M29 20 C40 14 60 14 71 20 C73 23 72 25 69 25 C58 20 42 20 31 25 C28 25 27 23 29 20Z','#2f7f97','#0f3346',2.6)}${forme('M35 18 L37 0 C44 -3 56 -3 63 0 L65 18 C56 15 44 15 35 18Z','#3f9fb8','#0f3346',2.6)}${forme('M36 11 C44 8 56 8 64 11 L65 17 C56 14 44 14 35 17Z','#ffc94d')}
+    <circle cx="42" cy="31" r="3.400" fill="#1d2738"/><circle cx="58" cy="31" r="3.400" fill="#1d2738"/><circle cx="41" cy="30" r="1.100" fill="#fff"/><circle cx="57" cy="30" r="1.100" fill="#fff"/>${forme('M48 35 L68 40 L49 41.500 C46 40 46 36 48 35Z','#ff8a2a','#7a3508',2)}
+    <g fill="#1d2738"><circle cx="40" cy="42" r="1.500"/><circle cx="44" cy="45" r="1.500"/><circle cx="49" cy="46.500" r="1.500"/><circle cx="54" cy="45.500" r="1.500"/><circle cx="50" cy="66" r="2.600"/><circle cx="50" cy="75" r="2.600"/><circle cx="50" cy="84" r="2.600"/></g>
+    ${forme('M58 54 L72 58 L70 76 L60 75Z','#7fb84a','#24410f',2.4)}${forme('M31 47 C42 56 58 56 69 47 L70 55 C58 63 42 63 30 55Z','#95cf5a','#24410f',2.6)}${ligne('M62 69 L71 71 M61 63 L71 66','#f4ffd8',2.600)}`;},
+  /* un petit iceberg */
+  ()=>{const T='#1f4a6e';return `${forme('M4 80 L16 46 L30 38 L42 12 L58 6 L70 34 L84 44 L96 80 C80 92 20 92 4 80Z','#a9dcf5',T,3.400)}${forme('M58 6 L70 34 L84 44 L96 80 C88 86 78 89 66 90 L62 62 L50 40Z','#6cb2dc')}${forme('M16 46 L30 38 L42 12 L58 6 L50 40 L36 52 L28 72Z','#e6f7ff')}${forme('M70 34 L84 44 L78 58 L66 52Z','#8fcaea')}
+    ${ligne('M36 52 L46 66 L42 84 M62 62 L72 72 M28 72 L22 82','#4f94c0',2.800)}<path d="M4 80 L16 46 L30 38 L42 12 L58 6 L70 34 L84 44 L96 80" fill="none" stroke="${T}" stroke-width="3.400" stroke-linejoin="round"/>
+    ${forme('M1 80 Q9 74 17 80 T33 80 T49 80 T65 80 T81 80 T98 80 C99 92 88 97 50 97 C12 97 0 92 1 80Z','#2f7fae','#123a58',2.600)}${ligne('M10 89 q6 -4 12 0 t12 0 M56 90 q6 -4 12 0 t12 0','#9fdcf6',2.600)}`;}];
+const glaconSVG=(x,y,i,o={})=>place(x,y,`<ellipse cx="50" cy="95.500" rx="43" ry="4.500" fill="#00060f" opacity=".35"/>${GLACONS[i%6](o.anim,i)}`);
+function fondBanquise(W,H,anim){
+  const h=sema(12);let e='',fl='';
+  for(let k=0;k<Math.round(W*H/11000);k++)e+=`<circle cx="${(h()*W).toFixed(0)}" cy="${(h()*H*.55).toFixed(0)}" r="${(1+h()*1.300).toFixed(1)}"/>`;
+  for(let k=0;k<Math.round(W*H/15000);k++)fl+=`<circle cx="${(h()*W).toFixed(0)}" cy="${(h()*H).toFixed(0)}" r="${(1.800+h()*2).toFixed(1)}"/>`;
+  /* un rideau d'aurore : des lames verticales qui suivent une vague */
+  const rideau=(y0,ht,c,phi,op,k)=>{let s='';const n=26;
+    for(let j=0;j<n;j++){const x=W*j/n,w=W/n+1,y=y0+Math.sin(j*.42+phi)*H*.06+Math.sin(j*.17+phi)*H*.05,l=ht*(.65+.35*Math.sin(j*.9+phi*2));
+      s+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)} h${w.toFixed(0)} l${(-w*.3).toFixed(0)} ${(-l).toFixed(0)} h${(-w*.5).toFixed(0)}Z" opacity="${(op*(.55+.45*Math.abs(Math.sin(j*.55+phi)))).toFixed(3)}"/><rect x="${x.toFixed(0)}" y="${(y-l*.3).toFixed(0)}" width="${w.toFixed(0)}" height="${(l*.3).toFixed(0)}" opacity="${(op*.6).toFixed(3)}"/>`;}
+    return `<g${animAttr(anim,'a-lueur',k,7)}><g fill="${c}">${s}</g></g>`;};
+  const mont=(pts,c,n)=>`<path d="M0 ${H} ${pts.map(([a,b])=>`L${(a*W).toFixed(0)} ${(b*H).toFixed(0)}`).join(' ')} L${W} ${H}Z" fill="${c}"/>${n?`<path d="${n.map(([a,b,l])=>`M${(a*W).toFixed(0)} ${(b*H).toFixed(0)} l${(-l*W*.5).toFixed(0)} ${(l*H*.75).toFixed(0)} l${(l*W*.24).toFixed(0)} ${(-l*H*.16).toFixed(0)} l${(l*W*.2).toFixed(0)} ${(l*H*.2).toFixed(0)} l${(l*W*.26).toFixed(0)} ${(-l*H*.12).toFixed(0)}Z`).join(' ')}" fill="#4a7a9c"/>`:''}`;
+  const queue=`<path d="M0 34 C-3 16 -6 6 -14 0 C-26 2 -38 -4 -44 -16 C-30 -18 -10 -16 0 -4 C10 -16 30 -18 44 -16 C38 -4 26 2 14 0 C6 6 3 16 4 34Z" fill="#1d4c6e"/>`;
+  return `<rect width="${W}" height="${H}" fill="#0a1f38"/><g fill="#dff2ff" opacity=".4">${e}</g>
+    ${rideau(H*.42,H*.34,'#4fe0a8',0.4,.2,0)}${rideau(H*.3,H*.24,'#9a7cf0',2.1,.16,3)}
+    ${mont([[0,.56],[.1,.45],[.2,.56],[.32,.4],[.46,.58],[.6,.48],[.72,.58],[.86,.42],[1,.55]],'#16395a',[[.1,.45,.1],[.32,.4,.13],[.6,.48,.09],[.86,.42,.12]]).replace(/#4a7a9c/g,'#2f5f82')}
+    <rect y="${H*.6}" width="${W}" height="${H*.4}" fill="#12405f"/><path d="M0 ${H*.6} H${W}" stroke="#2f6b8f" stroke-width="3"/>
+    <g fill="none" stroke="#2f6b8f" stroke-width="3" stroke-linecap="round"><path d="M${W*.06} ${H*.65} h60 M${W*.4} ${H*.635} h90 M${W*.72} ${H*.66} h70 M${W*.24} ${H*.69} h50"/></g>
+    ${traverse(W,.6,1,90,anim,`<g transform="translate(0,${(H*.66).toFixed(0)})">${queue}<path d="M-30 36 h60 M-16 42 h38" stroke="#3f82a8" stroke-width="3" stroke-linecap="round"/></g>`)}
+    <path d="M0 ${H*.76} Q${W*.22} ${H*.7} ${W*.46} ${H*.77} T${W} ${H*.74} V${H} H0Z" fill="#275777"/><path d="M0 ${H*.88} Q${W*.3} ${H*.82} ${W*.58} ${H*.89} T${W} ${H*.86} V${H} H0Z" fill="#1f4a68"/>
+    <g fill="none" stroke="#3a7196" stroke-width="3" stroke-linecap="round"><path d="M${W*.1} ${H*.8} q22 -7 44 0 M${W*.62} ${H*.82} q26 -8 52 0 M${W*.34} ${H*.94} q22 -7 44 0 M${W*.8} ${H*.94} q18 -6 36 0"/></g>
+    <g${animAttr(anim,'a-taches',2,12)}><g fill="#ffffff" opacity=".28">${fl}</g></g>`;
+}
+/* l'igloo : au bon rayon, le feu s'allume dedans et la glace devient dorée */
+function igloo(lit,ouvre){
+  const cl=(a,b)=>lit?b:a, T='#234a68', G=cl('#c3dcec','#fff1cf'), G2=cl('#9cc0d8','#f2cf93'), F=cl('#1d3450','#ffb13c');
+  let j='M16 64 H84 M20 46 H80 M31 29 H69 ';
+  j+='M50 11 V29 M38 29 L36 46 M62 29 L64 46 M50 29 V46 M28 46 L26 64 M72 46 L74 64 M18 64 V93 M82 64 V93 ';
+  return `<path d="M70 26 V6 H79 V34" fill="${cl('#8fa3b5','#a9bccb')}" stroke="${T}" stroke-width="2.200" stroke-linejoin="round"/><path d="M68 7 H81 V2 H68Z" fill="#6c8296" stroke="${T}" stroke-width="1.800" stroke-linejoin="round"/>
+    ${lit?`<g fill="#fff" opacity=".55"><circle cx="77" cy="-5" r="3.600"/><circle cx="82" cy="-11" r="2.600"/></g>`:''}
+    <path d="M5 93 C4 40 24 10 50 10 C76 10 96 40 95 93Z" fill="${G}" stroke="${T}" stroke-width="2.800" stroke-linejoin="round"/>
+    <path d="M70 18 C86 32 95 58 95 93 H78 C84 62 82 38 70 18Z" fill="${G2}"/>
+    <path d="${j}" fill="none" stroke="${cl('#6f9ab8','#cf9a50')}" stroke-width="2"/>
+    ${ligne('M17 52 C21 36 28 26 36 20','#fff',4.600,' opacity=".9"')}
+    <path d="M42 20 h16 v-5 a8 6 0 0 0 -16 0Z" fill="#fff" stroke="${T}" stroke-width="0"/><path d="M24 26 C30 14 40 9 50 9 C60 9 70 14 76 26 C71 30 68 24 63 28 C58 32 55 26 50 29 C45 32 42 26 37 29 C32 31 29 25 24 26Z" fill="#fff" stroke="${T}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="50" cy="39" r="5.400" fill="${F}" stroke="${T}" stroke-width="2"/><path d="M50 34 V44 M45 39 H55" stroke="${T}" stroke-width="1.500"/>
+    ${ouvre?`<path d="M9 93 V76 a8.500 8.500 0 0 1 17 0 V93Z" fill="${G2}" stroke="${T}" stroke-width="2.200"/><path d="M12.500 93 V77 a5 5 0 0 1 10 0 V93Z" fill="${F}" stroke="${T}" stroke-width="1.600"/>${lit?`<path d="M17.500 81 C21 85 21 90 17.500 92 C14 90 14 85 17.500 81Z" fill="#ff6a2a"/><path d="M17.500 85.500 C19 88 19 90.500 17.500 91.500 C16 90.500 16 88 17.500 85.500Z" fill="#fff0a8"/>`:''}
+      <path d="M78 62 L84 93 M89 62 L83 93" stroke="${T}" stroke-width="4"/><path d="M78 62 L84 93 M89 62 L83 93" stroke="#c98a4a" stroke-width="2"/><path d="M75.500 63 a3 3 0 0 1 5 -1.500 M86.500 61.500 a3 3 0 0 1 5 1.500" fill="none" stroke="#e2553f" stroke-width="2.600" stroke-linecap="round"/>`:''}`;
+}
+const solNeige=`<path d="M-3 96 C2 86 16 88 24 87 C40 84 60 84 76 87 C84 88 98 86 103 96 C94 103 74 103.500 50 103.500 C26 103.500 6 103 -3 96Z" fill="#f4fbff" stroke="#3f6f92" stroke-width="2.400" stroke-linejoin="round"/><path d="M4 98 Q24 101 50 101 Q76 101 96 98" fill="none" stroke="#b9d9ec" stroke-width="2.600" stroke-linecap="round"/>`;
+const poisson=hit=>`${hit?cueilli(39):''}
+    <path d="M14 0 L34 -17 C31 -6 31 6 34 17Z" fill="#ff8a3c" stroke="${CONTOUR}" stroke-width="3" stroke-linejoin="round"/>${ligne('M22 -3 L30 -9 M22 0 H29 M22 3 L30 9','#b8501c',2.200)}
+    <path d="M-10 -16 C-4 -30 8 -30 14 -20 L8 -12Z M-2 17 C0 26 8 28 13 24 L9 13Z" fill="#ff8a3c" stroke="${CONTOUR}" stroke-width="2.800" stroke-linejoin="round"/>
+    <path d="M-34 2 C-24 -20 2 -22 18 0 C2 24 -24 22 -34 2Z" fill="#ffb347" stroke="${CONTOUR}" stroke-width="3.200" stroke-linejoin="round"/><path d="M-30 6 C-18 14 0 12 16 2 C2 23 -21 21 -30 6Z" fill="#fff0c9"/>
+    ${ligne('M-14 -12 C-8 -4 -8 6 -14 13','#b8501c',2.600)}${ligne('M-3 -6 q4 3 0 6 M4 -4 q4 3 0 6 M-3 3 q4 3 0 6','#d9762a',2.200)}${ligne('M-4 2 L4 8 L-2 9','#d9762a',0)}
+    <circle cx="-22" cy="-3" r="5" fill="#fff" stroke="${CONTOUR}" stroke-width="2"/><circle cx="-22.500" cy="-2.500" r="2.400" fill="${CONTOUR}"/>${ligne('M-32 5 Q-28 8 -25 6',CONTOUR,2)}${ligne('M-6 -13 Q0 -14 6 -9','#fff3cf',2.800)}`;
+/* le soleil a froid : un bonnet de laine à pompon, et les joues rouges */
+const bonnet=r=>`<path d="M${-r*.86} ${-r*.42} C${-r*.9} ${-r*1.22} ${-r*.4} ${-r*1.42} 0 ${-r*1.42} C${r*.4} ${-r*1.42} ${r*.9} ${-r*1.22} ${r*.86} ${-r*.42}Z" fill="#e2475c" stroke="#5a1220" stroke-width="2.400" stroke-linejoin="round"/>
+    <path d="M${-r*.62} ${-r*.9} L${-r*.38} ${-r*1.12} L${-r*.12} ${-r*.9} L${r*.12} ${-r*1.12} L${r*.38} ${-r*.9} L${r*.62} ${-r*1.08}" fill="none" stroke="#fff" stroke-width="${r*.1}" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="${-r*.98}" y="${-r*.66}" width="${r*1.96}" height="${r*.34}" rx="${r*.17}" fill="#fff" stroke="#5a1220" stroke-width="2.200"/>${ligne(`M${-r*.6} ${-r*.62} v${r*.24} M${-r*.2} ${-r*.62} v${r*.24} M${r*.2} ${-r*.62} v${r*.24} M${r*.6} ${-r*.62} v${r*.24}`,'#c9d6e2',1.800)}
+    <circle cy="${-r*1.5}" r="${r*.26}" fill="#fff" stroke="#5a1220" stroke-width="2.200"/><ellipse cx="${-r*.6}" cy="${r*.16}" rx="${r*.17}" ry="${r*.11}" fill="#ff6a4a" opacity=".7"/><ellipse cx="${r*.6}" cy="${r*.16}" rx="${r*.17}" ry="${r*.11}" fill="#ff6a4a" opacity=".7"/>`;
+
+/* ===================== L'ÎLE AUX PIRATES ===================== */
+const ECUEILS=[
+  /* deux tonneaux et un dessus */
+  ()=>{const T='#2e1708',t=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s})"><path d="M-20 -22 H20 C28 -10 28 14 20 26 H-20 C-28 14 -28 -10 -20 -22Z" fill="#b8783c" stroke="${T}" stroke-width="3.400" stroke-linejoin="round"/><path d="M8 -21 H19 C27 -10 27 14 19 25 H8 C14 12 14 -8 8 -21Z" fill="#8f5a2a"/><path d="M-9 -21 C-13 -8 -13 12 -9 25 M3 -21 C5 -8 5 12 3 25" fill="none" stroke="#7a4a20" stroke-width="2.200"/><path d="M-23 -13 Q0 -9 23 -13 L25 -5 Q0 -1 -25 -5Z M-25 10 Q0 14 25 10 L23 18 Q0 22 -23 18Z" fill="#6f7a88" stroke="${T}" stroke-width="2" stroke-linejoin="round"/><path d="M-14 -9.500 h.01 M14 -9.500 h.01 M-14 14.500 h.01 M14 14.500 h.01" stroke="#d3dbe4" stroke-width="3" stroke-linecap="round"/><path d="M-18 -4 C-20 2 -20 6 -18 9" fill="none" stroke="#e0a766" stroke-width="3" stroke-linecap="round"/></g>`;
+    return t(27,69,.98)+t(73,69,.98)+t(50,28,.98);},
+  /* le coffre au trésor, qui déborde */
+  ()=>{const T='#2e1708';return `${forme('M14 44 C14 24 24 12 36 12 H76 C88 12 92 26 90 42 L86 50 H16Z','#6b3f1c',T,3.400)}${forme('M22 42 C22 28 30 20 40 20 H72 C80 20 84 28 83 40Z','#3a1f0c')}
+    <g stroke="#7a4a0c" stroke-width="2">${[[28,48],[38,42],[50,40],[62,42],[73,46],[33,52],[45,48],[57,48],[68,52]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="6.500" fill="#ffc93c"/>`).join('')}</g><g fill="#fff3b0">${[[26,46],[36,40],[48,38],[60,40],[71,44]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.600" ry="1.500"/>`).join('')}</g>
+    ${forme('M38 34 L44 27 H52 L58 34 L48 45Z','#e2475c','#4d0f1c',2.200)}${ligne('M38 34 H58 M44 27 L48 45 L52 27','#ff9aa8',1.600)}<circle cx="70" cy="36" r="5" fill="#5fd6c4" stroke="#0f4a44" stroke-width="2"/><circle cx="68.500" cy="34.500" r="1.400" fill="#fff"/>
+    ${forme('M10 54 H90 V92 Q90 95 87 95 H13 Q10 95 10 92Z','#a8693a',T,3.400)}<path d="M12 67 H88 M12 81 H88" stroke="#7a4a22" stroke-width="2.600"/>
+    ${forme('M17 54 H27 V95 H17Z M73 54 H83 V95 H73Z','#d9a23c',T,2.400)}<rect x="10" y="52" width="80" height="6.500" rx="2" fill="#d9a23c" stroke="${T}" stroke-width="2.600"/><g fill="#6b4310"><circle cx="22" cy="68" r="1.900"/><circle cx="22" cy="83" r="1.900"/><circle cx="78" cy="68" r="1.900"/><circle cx="78" cy="83" r="1.900"/></g>
+    ${forme('M41 56 H59 V70 Q59 78 50 79 Q41 78 41 70Z','#ffd04a',T,2.600)}<circle cx="50" cy="65" r="3.200" fill="${T}"/><path d="M50 66 V73" stroke="${T}" stroke-width="3" stroke-linecap="round"/>`;},
+  /* le perroquet sur sa caisse */
+  (a,k)=>{const T='#2a120c';return `${forme('M14 60 H86 V93 Q86 95 84 95 H16 Q14 95 14 93Z','#a8743c',T,3.200)}<path d="M15 72 H85 M15 84 H85 M27 61 V94 M73 61 V94" stroke="#74491f" stroke-width="3"/>
+    <g transform="translate(50,78)" fill="none" stroke="#f0dcb0" stroke-width="2.800" stroke-linecap="round"><path d="M-9 -8 L9 8 M9 -8 L-9 8"/><circle r="3.200" fill="#a8743c"/></g>
+    <g${animAttr(a,'a-respire',k,3.800)}>${pivotSVG(50,60,62)}${forme('M60 52 C70 62 80 74 88 86 C78 86 66 78 56 64Z','#2f7fd6',T,2.800)}${ligne('M66 64 L80 80','#8fc4ff',2.600)}
+    ${forme('M30 24 C28 10 40 3 51 4 C64 5 70 16 69 30 C70 46 64 60 50 62 C36 62 30 50 30 38Z','#e8442f',T,3.200)}${forme('M54 26 C68 26 74 40 70 58 C62 58 52 48 52 36Z','#ffc93c',T,2.600)}${forme('M59 40 C68 42 72 50 70 58 C64 57 59 51 59 40Z','#2f9f5a',T,2)}
+    ${forme('M34 40 C42 44 46 52 46 61 C36 58 31 50 34 40Z','#ff7a5c')}${forme('M32 18 C40 14 50 18 50 26 C50 34 42 38 34 35Z','#fff6e6')}${ligne('M36 30 h6 M37 33 h6','#c9b9a0',1.500)}
+    ${forme('M35 18 C24 14 15 22 17 34 C19 39 23 39 24 34 C27 36 32 36 35 32Z','#4a4350',T,2.800)}${ligne('M22 24 Q24 21 28 21','#a9a1b4',2.200)}${oeil(43,23,5,'#ffe27a')}
+    ${ligne('M48 4 C46 -2 50 -4 54 -3 M54 5 C54 0 58 -1 61 1',T,5)}${ligne('M48 4 C46 -2 50 -4 54 -3 M54 5 C54 0 58 -1 61 1','#ffc93c',2.200)}</g>
+    ${ligne('M42 58 v5 M46 58 v5 M54 58 v5 M58 58 v5','#5a4a42',3.200)}`;},
+  /* un canon sur son affût */
+  ()=>{const T='#14181f';return `${forme('M22 70 L84 62 L90 78 L86 86 H22Z','#9a5f30','#2e1708',3.200)}<path d="M26 78 L86 72" stroke="#6b3f1c" stroke-width="2.600"/>
+    ${forme('M8 34 C6 28 10 24 16 24 L74 40 C88 44 92 56 86 64 C82 71 72 72 62 69 L14 54 C8 52 8 42 8 34Z','#4f5a6b',T,3.400)}${forme('M12 46 L64 62 C74 65 82 64 87 58 C86 68 76 73 62 69 L14 54 C11 53 10 50 12 46Z','#353d4b')}${ligne('M22 31 L68 44','#94a2b5',4)}
+    ${forme('M4 26 C4 21 12 19 17 22 C21 28 21 48 16 55 C10 58 3 54 3 49Z','#616d80',T,3)}<ellipse cx="9" cy="38.500" rx="4.600" ry="10" fill="#0d0f14"/>${ligne('M42 33 L37 60 M62 39 L57 66',T,6)}${ligne('M42 33 L37 60 M62 39 L57 66','#c99a3c',2.800)}<circle cx="89" cy="54" r="5.500" fill="#616d80" stroke="${T}" stroke-width="2.800"/>
+    ${ligne('M76 40 C78 32 84 32 86 26','#d9c08a',3)}${[[34,83],[74,83]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12.500" fill="#b8783c" stroke="#2e1708" stroke-width="3.200"/><path d="M${x-9} ${y} H${x+9} M${x} ${y-9} V${y+9}" stroke="#7a4a20" stroke-width="2.600"/><circle cx="${x}" cy="${y}" r="3.600" fill="#6f7a88" stroke="#2e1708" stroke-width="1.800"/>`).join('')}
+    <g fill="#343c49" stroke="${T}" stroke-width="2.600"><circle cx="54" cy="89" r="6"/></g><circle cx="52" cy="87" r="1.600" fill="#94a2b5"/>`;},
+  /* un cocotier sur son bout de sable, et un crabe */
+  (a,k)=>{const T='#2a1a0a',P=(d,c)=>forme(d,c,'#12351c',2.600);return `${forme('M4 93 C10 80 30 76 50 76 C72 76 92 82 96 93 C80 98 20 98 4 93Z','#f0d08a','#6b4a1c',3)}<path d="M18 89 q4 -2 8 0 M56 92 q4 -2 8 0 M30 84 h.01 M70 85 h.01" stroke="#c49a4c" stroke-width="2.200" stroke-linecap="round" fill="none"/>
+    ${forme('M40 84 C44 66 44 50 52 32 L61 35 C54 52 54 68 56 84Z','#a8743c',T,3)}${ligne('M43 76 L55 75 M45 66 L54 66 M46 56 L55 57 M49 46 L57 48','#6b4422',2.600)}
+    <g${animAttr(a,'a-ondule',k,4.600)}>${pivotSVG(56,34,46)}${P('M56 33 C44 14 22 14 8 30 C22 26 30 28 34 34 C40 30 48 30 56 33Z','#3f9a48')}${P('M56 33 C70 14 90 18 98 34 C86 30 78 31 74 37 C68 32 62 31 56 33Z','#3f9a48')}${P('M56 33 C40 32 24 42 18 58 C28 50 36 49 42 53 C44 44 50 37 56 33Z','#5cbd58')}${P('M56 33 C72 34 84 46 86 60 C78 52 70 50 66 54 C64 45 60 38 56 33Z','#5cbd58')}${P('M56 33 C48 18 54 6 68 1 C64 10 66 16 70 19 C64 22 59 27 56 33Z','#74d060')}
+    <g fill="#7a4a24" stroke="${T}" stroke-width="2.200"><circle cx="51" cy="38" r="5.200"/><circle cx="61" cy="39" r="5.200"/></g></g>
+    ${ligne('M70 89 L64 92 M72 91 L68 95 M86 89 L92 92 M84 91 L88 95 M69 84 L64 79 M87 84 L92 79','#5a120c',2.600)}${forme('M68 86 C68 79 88 79 88 86 C88 92 68 92 68 86Z','#f0563c','#5a120c',2.600)}<circle cx="64" cy="77" r="3.600" fill="#f0563c" stroke="#5a120c" stroke-width="2.200"/><circle cx="92" cy="77" r="3.600" fill="#f0563c" stroke="#5a120c" stroke-width="2.200"/><circle cx="74.500" cy="80.500" r="2.200" fill="#fff" stroke="#5a120c" stroke-width="1.200"/><circle cx="81.500" cy="80.500" r="2.200" fill="#fff" stroke="#5a120c" stroke-width="1.200"/>${ligne('M75 87 Q78 89 81 87','#5a120c',1.600)}`;},
+  /* une ancre plantée, son cordage autour */
+  ()=>{const T='#121c28';return `${ligne('M50 30 V86 M30 42 H70',T,16)}${ligne('M50 30 V86 M30 42 H70','#7d8ea3',9.500)}${forme('M10 58 L24 60 L20 68 C26 80 36 84 50 85 C64 84 74 80 80 68 L76 60 L90 58 L92 74 L88 72 C82 88 68 96 50 96 C32 96 18 88 12 72 L8 74Z','#7d8ea3',T,3.400)}${ligne('M22 78 C30 88 40 91 50 91 C60 91 70 88 78 78','#55647a',4)}
+    <circle cx="50" cy="17" r="10.500" fill="none" stroke="${T}" stroke-width="12"/><circle cx="50" cy="17" r="10.500" fill="none" stroke="#7d8ea3" stroke-width="5.600"/>${ligne('M47 32 V80 M33 40 H45','#c3d0df',2.800)}
+    ${ligne('M58 22 C74 24 78 36 64 46 C48 56 34 52 34 62 C34 72 52 70 66 64 C78 60 86 66 82 74','#3a2410',8.400)}${ligne('M58 22 C74 24 78 36 64 46 C48 56 34 52 34 62 C34 72 52 70 66 64 C78 60 86 66 82 74','#e0c083',4.600)}${ligne('M58 22 C74 24 78 36 64 46 C48 56 34 52 34 62 C34 72 52 70 66 64 C78 60 86 66 82 74','#a8834a',4.600,' stroke-dasharray="1.600 5" stroke-linecap="butt"')}`;}];
+const ecueilSVG=(x,y,i,o={})=>place(x,y,`<ellipse cx="50" cy="95.500" rx="44" ry="4.500" fill="#00060f" opacity=".4"/>${ECUEILS[i%6](o.anim,i)}`);
+function fondPirates(W,H,anim){
+  const h=sema(27);let e='',v='';for(let k=0;k<Math.round(W*H/12000);k++)e+=`<circle cx="${(h()*W).toFixed(0)}" cy="${(h()*H*.42).toFixed(0)}" r="${(1+h()*1.400).toFixed(1)}"/>`;
+  for(let j=0;j<6;j++){const y=H*(.54+j*.085);for(let x=-40+(j%2)*46;x<W+40;x+=120+j*14)v+=`M${x.toFixed(0)} ${y.toFixed(0)} q12 -8 24 0 t24 0 `;}
+  const lx=W*.36, ly=H*.2, R=Math.min(W,H)*.105;
+  const navire=`<g fill="#0d1626"><path d="M-70 -8 L-58 24 C-30 34 34 34 56 22 L74 -16 H46 L42 -4 H-40 L-44 -14 H-72Z"/><path d="M-32 -6 V-92 H-28 V-6Z M8 -6 V-108 H12 V-6Z M44 -8 V-74 H48 V-8Z M56 14 L96 -6 L97 -2 L58 20Z"/></g><g fill="#33405c"><path d="M-54 -20 C-46 -40 -46 -62 -52 -84 H-8 C-2 -62 -2 -40 -10 -20Z M-14 -24 C-6 -48 -6 -74 -14 -98 H34 C42 -74 42 -48 34 -24Z M30 -20 C36 -36 36 -52 30 -66 H62 C68 -52 68 -36 62 -20Z"/></g><path d="M12 -108 C22 -114 30 -102 42 -108 V-94 C30 -88 22 -100 12 -94Z" fill="#a83c4c"/><g fill="#ffd36a" opacity=".8"><circle cx="-46" cy="10" r="3"/><circle cx="-22" cy="14" r="3"/><circle cx="4" cy="15" r="3"/><circle cx="30" cy="12" r="3"/></g>`;
+  return `<rect width="${W}" height="${H}" fill="#141a38"/><rect y="${H*.26}" width="${W}" height="${H*.22}" fill="#3a2a4e" opacity=".5"/><g fill="#ffeec9" opacity=".42">${e}</g>
+    <circle cx="${lx}" cy="${ly}" r="${R*1.350}" fill="#ffe9b8" opacity=".06"/><circle cx="${lx}" cy="${ly}" r="${R}" fill="#6d6673"/><g fill="#5c5665"><circle cx="${lx-R*.3}" cy="${ly-R*.2}" r="${R*.2}"/><circle cx="${lx+R*.35}" cy="${ly+R*.3}" r="${R*.25}"/><circle cx="${lx+R*.25}" cy="${ly-R*.45}" r="${R*.12}"/></g>
+    <rect y="${H*.47}" width="${W}" height="${H*.53}" fill="#0e3446"/><path d="M${lx-R*.9} ${H*.47} H${lx+R*.9} L${lx+R*1.700} ${H} H${lx-R*1.700}Z" fill="#ffe9b8" opacity=".045"/><g stroke="#8a8478" stroke-width="4" stroke-linecap="round" opacity=".45"><path d="M${lx-R*.6} ${H*.5} h${R*1.200} M${lx-R*.3} ${H*.535} h${R*.9} M${lx-R*.7} ${H*.58} h${R*.8} M${lx-R*.1} ${H*.63} h${R*.9} M${lx-R*.5} ${H*.7} h${R*.7}"/></g>
+    <g transform="translate(${W*.83},${H*.47})"><path d="M-150 6 C-120 -30 -84 -34 -60 -58 C-36 -84 -8 -84 12 -58 C36 -40 84 -36 120 6Z" fill="#1b3a3e"/><path d="M-150 6 C-110 -8 60 -10 120 6 C90 16 -110 18 -150 6Z" fill="#6b5a3e"/>
+      <path d="M-92 -20 C-88 -44 -90 -62 -100 -78 M-100 -78 C-116 -90 -130 -84 -136 -72 M-100 -78 C-106 -96 -98 -108 -86 -108 M-100 -78 C-84 -92 -68 -86 -64 -74 M-100 -78 C-112 -76 -120 -66 -120 -56 M-100 -78 C-90 -76 -82 -68 -82 -58" fill="none" stroke="#1b3a3e" stroke-width="7" stroke-linecap="round"/>
+      <path d="M44 -34 L49 -96 H67 L72 -34Z" fill="#8b8494"/><path d="M46.500 -62 L48 -78 H68 L69.500 -62Z" fill="#8a3c46"/><path d="M45 -100 H71 V-94 H45Z" fill="#4a4558"/><rect x="50" y="-114" width="16" height="14" fill="#ffdf8a"/><path d="M46 -114 L58 -126 L70 -114Z" fill="#8a3c46"/></g>
+    <g${animAttr(anim,'a-lueur',0,5)}><path d="M${W*.83+52} ${H*.47-110} L${W*.3} ${H*.47-170} V${H*.47-70} L${W*.83+52} ${H*.47-104}Z" fill="#ffe9a8" opacity=".09"/></g>
+    ${traverse(W,.18,0,75,anim,`<g transform="translate(0,${(H*.565).toFixed(0)}) scale(${(Math.min(W,H)/640).toFixed(2)})">${navire}</g>`)}
+    <path d="${v}" fill="none" stroke="#2b6a80" stroke-width="3.400" stroke-linecap="round" opacity=".75"/>
+    <g${animAttr(anim,'a-flotte',3,6)}><g transform="translate(${W*.62},${H*.87}) rotate(18)" opacity=".7"><path d="M-7 -12 H7 C11 -8 11 14 8 18 H-8 C-11 14 -11 -8 -7 -12Z" fill="#4f8a8a"/><rect x="-4" y="-24" width="8" height="12" fill="#4f8a8a"/><rect x="-5" y="-29" width="10" height="6" rx="2" fill="#a8743c"/><rect x="-5" y="-4" width="10" height="16" rx="2" fill="#e8d3a0"/></g></g>`;
+}
+/* la cabane faite d'une épave : la coque retournée sert de toit */
+function cabanePirate(lit,ouvre){
+  const cl=(a,b)=>lit?b:a, T='#2e1a0c', B=cl('#a8743c','#cf9650'), B2=cl('#7a4a22','#9a6432'), F=cl('#24364e','#ffe27a');
+  return `<path d="M50 14 V-8" stroke="${T}" stroke-width="4.400" stroke-linecap="round"/><path d="M50 14 V-8" stroke="#a87440" stroke-width="1.800" stroke-linecap="round"/>
+    <path d="M51 -8 C60 -12 66 -2 77 -6 V10 C66 14 60 4 51 8Z" fill="#262433" stroke="#0c0b12" stroke-width="1.800" stroke-linejoin="round"/><circle cx="64" cy="0" r="4" fill="#f4efe2"/><circle cx="62.600" cy="0" r="1" fill="#262433"/><circle cx="65.400" cy="0" r="1" fill="#262433"/><path d="M62.500 2.300 q1.500 1.200 3 0" fill="none" stroke="#262433" stroke-width=".8"/><path d="M59 4.500 L69 8 M69 4.500 L59 8" stroke="#f4efe2" stroke-width="1.500" stroke-linecap="round"/>
+    <path d="M1 46 C6 26 24 12 50 12 C76 12 94 26 99 46 C84 42 16 42 1 46Z" fill="${B2}" stroke="${T}" stroke-width="2.800" stroke-linejoin="round"/><path d="M8 34 C22 26 78 26 92 34 M18 23 C32 18 68 18 82 23" fill="none" stroke="${T}" stroke-opacity=".55" stroke-width="2"/><path d="M50 12 V42 M28 17 L22 42 M72 17 L78 42" stroke="${cl('#5a3416','#7a4a22')}" stroke-width="3.400"/>
+    <path d="M30 13 C40 9 60 9 70 13" fill="none" stroke="${cl('#c98a4a','#e8ad66')}" stroke-width="3.400" stroke-linecap="round"/>
+    <rect x="8" y="44" width="84" height="49" fill="${B}" stroke="${T}" stroke-width="2.600"/><path d="M9 54 H91 M9 64 H91 M9 74 H91 M9 84 H91" stroke="${T}" stroke-opacity=".3" stroke-width="1.700"/><path d="M12 49 h.01 M88 49 h.01 M12 89 h.01 M88 89 h.01 M12 69 h.01 M88 69 h.01" stroke="${T}" stroke-width="2.600" stroke-linecap="round"/>
+    ${ouvre?`<path d="M11 93 V66 a8 8 0 0 1 15 0 V93Z" fill="${cl('#4a5f3a','#66854c')}" stroke="${T}" stroke-width="2.200"/><path d="M16 61.500 V93 M21 61.500 V93" stroke="${T}" stroke-width="1.200"/><circle cx="23" cy="79" r="1.300" fill="#ffc94d"/>
+      <circle cx="82" cy="62" r="8" fill="#c99a3c" stroke="${T}" stroke-width="2"/><circle cx="82" cy="62" r="5" fill="${F}" stroke="${T}" stroke-width="1.500"/><path d="M82 57 V67 M77 62 H87" stroke="${T}" stroke-width="1.200"/>
+      <path d="M75 93 V80 H90 V93Z" fill="${B2}" stroke="${T}" stroke-width="1.800"/><path d="M75 84 H90 M75 89 H90" stroke="#6f7a88" stroke-width="1.800"/>`:''}
+    <path d="M4 46 V52" stroke="${T}" stroke-width="1.800"/><rect x="0.500" y="52" width="7" height="9" rx="2" fill="${cl('#5a5040','#ffd36a')}" stroke="${T}" stroke-width="1.800"/>`;
+}
+const pieceOr=hit=>`${hit?cueilli(38):''}<circle cx="4" cy="3" r="27" fill="#a8640f" stroke="${CONTOUR}" stroke-width="3"/><circle cx="-1" cy="-1" r="27" fill="#ffc93c" stroke="${CONTOUR}" stroke-width="3.200"/><circle cx="-1" cy="-1" r="20.500" fill="#ffdf73" stroke="#c98a1c" stroke-width="2.600"/>
+    <path d="M-1 10 C-10 10 -13 5 -14 -1 M-1 10 C8 10 11 5 12 -1 M-1 -11 V10 M-7 -5 H5" fill="none" stroke="#a8640f" stroke-width="3.600" stroke-linecap="round"/><circle cx="-1" cy="-13" r="2.800" fill="none" stroke="#a8640f" stroke-width="2.800"/><path d="M-17 1 L-14 -4 L-10 0Z M15 1 L12 -4 L8 0Z" fill="#a8640f"/>
+    ${ligne('M-21 -10 Q-17 -19 -8 -22.500','#fff6c8',3.600)}<path d="M18 -26 Q19.200 -21.200 24 -20 Q19.200 -18.800 18 -14 Q16.800 -18.800 12 -20 Q16.800 -21.200 18 -26Z" fill="#fff"/>`;
+/* le capitaine Soleil : un foulard rouge à pois, un bandeau sur l'œil */
+const capitaine=r=>`<path d="M${r*.86} ${-r*.5} C${r*1.200} ${-r*.62} ${r*1.420} ${-r*.4} ${r*1.480} ${-r*.12} C${r*1.250} ${-r*.2} ${r*1.080} ${-r*.2} ${r*.9} ${-r*.34}Z M${r*.88} ${-r*.42} C${r*1.100} ${-r*.24} ${r*1.180} ${r*.02} ${r*1.100} ${r*.26} C${r*.98} ${r*.06} ${r*.9} ${-r*.12} ${r*.84} ${-r*.3}Z" fill="#c9303f" stroke="#4d0f1c" stroke-width="1.800" stroke-linejoin="round"/>
+    <path d="M${-r*.95} ${-r*.34} C${-r*.98} ${-r*.96} ${-r*.4} ${-r*1.140} 0 ${-r*1.140} C${r*.4} ${-r*1.140} ${r*.98} ${-r*.96} ${r*.95} ${-r*.34} C${r*.4} ${-r*.62} ${-r*.4} ${-r*.62} ${-r*.95} ${-r*.34}Z" fill="#e2475c" stroke="#4d0f1c" stroke-width="2.200" stroke-linejoin="round"/><g fill="#fff"><circle cx="${-r*.55}" cy="${-r*.72}" r="${r*.08}"/><circle cx="${-r*.14}" cy="${-r*.92}" r="${r*.08}"/><circle cx="${r*.22}" cy="${-r*.76}" r="${r*.08}"/><circle cx="${r*.6}" cy="${-r*.68}" r="${r*.08}"/></g>
+    <path d="M${-r*.96} ${-r*.26} L${r*.2} ${-r*.2} M${r*.42} ${-r*.3} L${r*.9} ${-r*.46}" stroke="#2a1a14" stroke-width="2.200"/><path d="M${r*.06} ${-r*.36} C${r*.2} ${-r*.42} ${r*.42} ${-r*.42} ${r*.54} ${-r*.36} C${r*.56} ${-r*.04} ${r*.42} ${r*.12} ${r*.3} ${r*.12} C${r*.18} ${r*.12} ${r*.04} ${-r*.04} ${r*.06} ${-r*.36}Z" fill="#2a1a14"/>`;
+
+/* ===================== LE JEU VIDÉO RÉTRO =====================
+   Tout en gros pixels : chaque dessin est une grille de lettres, une couleur par lettre. */
+const PIX={k:'#0d0a1f',w:'#ffffff',g:'#c3cbe0',G:'#7b86a8',D:'#414a6b',r:'#ff4a5e',R:'#b0213f',o:'#ff9a3c',y:'#ffe14a',Y:'#e0a81c',v:'#4ae08a',V:'#1f9a5e',t:'#1d5f4a',c:'#4ad9ff',C:'#1f8fd0',b:'#3a5be0',B:'#25348f',p:'#ff6ad0',P:'#b02f98',m:'#a066ff',M:'#6335c4',n:'#a8693a',N:'#6b3f1c',s:'#ffd9b0'};
+const grille=(lignes,u,x0=0,y0=0)=>{const par={};
+  lignes.forEach((l,j)=>{for(let i=0;i<l.length;){const c=l[i];let n=1;while(l[i+n]===c)n++;
+    if(PIX[c])par[c]=(par[c]||'')+`M${+(x0+i*u).toFixed(2)} ${+(y0+j*u).toFixed(2)}h${+(n*u).toFixed(2)}v${u}h${+(-n*u).toFixed(2)}z`;i+=n;}});
+  return `<g shape-rendering="crispEdges">${Object.keys(par).map(c=>`<path d="${par[c]}" fill="${PIX[c]}"/>`).join('')}</g>`;};
+const SPRITES=[
+ /* une borne d'arcade */
+ ['...kkkkkkkkkk...','..kppppppppppk..','..kpywpypwypPk..','..kppppppppppk..','..kkkkkkkkkkkk..','..kMkkkkkkkkMk..','..kMkCCCCyCkMk..','..kMkCvCCCCkMk..','..kMkCCCrCCkMk..','..kMkvvvvvvkMk..','..kMkkkkkkkkMk..','.kmmmmmmmmmmmmk.','.kmrmmmmymcmpmk.','.kkkkkkkkkkkkkk.','..kMMMkyykMMMk..','..kMMMkkkkMMMk..'],
+ /* un cactus au soleil couchant, en pot */
+ ['......kkkk......','.....kvvVVk.....','.....kvwVVk.kk..','.kk..kvvVVkkvVk.','kvVk.kvwVVkkvVk.','kvVk.kvvVVkkvVk.','kvVkkkvwVVkvvVk.','kvvvvvvvVVVVVk..','.kkvvvvwVVkkk...','...kkkvvVVk.....','.....kvwVVk.....','.....kvvVVk.....','...kkkkkkkkkk...','...koooooooRk...','....kooooRRk....','....kkkkkkkk....'],
+ /* un fantôme ? non : une petite méduse rigolote */
+ ['................','.....kkkkkk.....','...kkccccwckk...','..kcccccccwwck..','..kccccccccwck..','.kcccccccccccCk.','.kcwwkccccwwkCk.','.kcwkkccccwkkCk.','.kcckkccccckkCk.','.kcppcckkccppCk.','.kccccccccccCCk.','.kCCCCCCCCCCCCk.','..kckpkckpkckk..','..kck.kck.kck...','...kpk.kck.kpk..','...kk...k...kk..'],
+ /* une cartouche de jeu */
+ ['.kkkkkkkkkkkkkk.','.kGgggggggggGDk.','.kGkGkGkGkGkGDk.','.kGgggggggggGDk.','.kGkkkkkkkkkGDk.','.kGkyyyyyyykGDk.','.kGkyyrkryykGDk.','.kGkyyyyyyykGDk.','.kGkbbbvbbbkGDk.','.kGkbvvvvvbkGDk.','.kGkkkkkkkkkGDk.','.kGgggggggggGDk.','.kGGGGGGGGGGGDk.','.kkkDDDDDDDDkkk.','...kykykykykk...','...kkkkkkkkkk...'],
+ /* un arbre en pixels */
+ ['.....kkkkkk.....','...kkvvvvvvkk...','..kvvwvvvvvvVk..','.kvvwvvvrvvvVVk.','.kvvvvvvvvvvVVk.','kvvvrvvvvvvvvVVk','kvvvvvvvvrvvVVVk','kVvvvvvvvvvvVVVk','.kVVvvrvvvVVVVk.','.kVVVVVVVVVVrVk.','..kkVVVkkVVVkk..','....kkknNkkk....','......knNk......','......knNk......','.....knnNNk.....','....kkkkkkkk....'],
+ /* une manette */
+ ['................','................','..kkkk....kkkk..','.kmmmmkkkkmmmmk.','kmmmmmmmmmmmmmMk','kmmkmmmmmmmmvmMk','kmkkkmmmmmmrmbMk','kmmkmmkkkmmmymMk','kmmmmmmmmmmmmmMk','kmmmkkmmmmkkmmMk','kmmkGGkMMkGGkmMk','kmmkGGkkkkGGkmMk','kmmmkkk..kkkmmMk','kmmMk......kmMMk','.kMk........kMk.','..k..........k..']];
+const pixelSVG=(x,y,i,o={})=>place(x,y,`<rect x="12.500" y="93" width="75" height="6" fill="#000" opacity=".4"/><g${animAttr(o.anim,'a-flotte',i,4.400)}>${grille(SPRITES[i%6],6.25)}</g>`);
+function fondRetro(W,H,anim){
+  const h=sema(7),u=8;let e='',l='',t='';
+  for(let k=0;k<Math.round(W*H/9000);k++){const s=h()>.7?u:u/2;e+=`<rect x="${Math.floor(h()*W/u)*u}" y="${Math.floor(h()*H*.6/u)*u}" width="${s}" height="${s}"/>`;}
+  const hz=Math.round(H*.7/u)*u;
+  for(let k=0;k<9;k++){const y=hz+(H-hz)*Math.pow(k/8,1.800);l+=`M0 ${y.toFixed(0)}H${W}`;}
+  for(let k=-14;k<=14;k++)l+=`M${(W/2+k*W*.05).toFixed(0)} ${hz}L${(W/2+k*W*.2).toFixed(0)} ${H}`;
+  /* la ville, tout en blocs, quelques fenêtres allumées */
+  let x=0,ville='',f='';while(x<W){const w=u*(4+Math.floor(h()*6)),ht=u*(4+Math.floor(h()*13));ville+=`M${x} ${hz}V${hz-ht}H${x+w}V${hz}Z`;
+    for(let a=x+u;a<x+w-u;a+=u*2)for(let b=hz-ht+u;b<hz-u;b+=u*2)if(h()>.68)f+=`<rect x="${a}" y="${b}" width="${u}" height="${u}"/>`;x+=w;}
+  /* un grand soleil à rayures, posé sur l'horizon */
+  const R=Math.round(H*.25/u)*u,cx=Math.round(W*.52/u)*u;
+  for(let j=0;j<R/u;j++){if(j<R/u*.55&&j%4===3||j>=R/u*1)continue;const y=hz-(R/u-j)*u, dy=(R-j*u)/R, w=Math.round(Math.sqrt(Math.max(0,1-dy*dy))*R/u)*u;
+    if(j>R/u*.45&&j%3===0)continue;t+=`<rect x="${cx-w}" y="${y}" width="${2*w}" height="${u}"/>`;}
+  const nuage=`<path d="M0 0h16v-8h16v-8h40v8h24v8h16v8H0z" fill="#3a2f6e"/>`;
+  return `<g shape-rendering="crispEdges"><rect width="${W}" height="${H}" fill="#0e0b24"/><rect y="${hz-H*.2}" width="${W}" height="${H*.2}" fill="#2a1444" opacity=".6"/><g fill="#cfd2ff" opacity=".4">${e}</g>
+    <g fill="#ff5a8a" opacity=".2">${t}</g><path d="${ville}" fill="#1b1640"/><g fill="#4ad9ff" opacity=".28">${f}</g>
+    <rect y="${hz}" width="${W}" height="${H-hz}" fill="#150d30"/></g><path d="${l}" stroke="#c03fb0" stroke-width="2.600" opacity=".36" fill="none"/>
+    ${traverse(W,.2,0,60,anim,`<g shape-rendering="crispEdges" transform="translate(0,${Math.round(H*.17/u)*u})">${nuage}</g>`)}${traverse(W,.76,1,78,anim,`<g shape-rendering="crispEdges" transform="translate(0,${Math.round(H*.33/u)*u})">${nuage}</g>`)}`;
+}
+/* le petit robot : batterie vide, écran éteint ; rechargé, il sourit */
+function robot(lit,ouvre){
+  const u=100/24,L=lit?['v','y','c']:['D','R','B'];
+  const tete=['........................','.......r........r.......','.......G........G.......','....kkkkkkkkkkkkkkkk....','...kggggggggggggggggk...','..kggwwwwwwwwwwwwgggGk..','.kkgkkkkkkkkkkkkkkgGkk..','ykkgkBBBBBBBBBBBBkgGkky.','ykkgkBeeBBBBBBeeBkgGkky.','ykkgkBeeBBBBBBeeBkgGkky.','.kkgkBBBBsBBsBBBBkgGkk..','..kgkBBBBBssBBBBBkgGk...','..kgkkkkkkkkkkkkkkgGk...','...kGGGGGGGGGGGGGGGk....'].map(l=>l.replace(/e/g,L[2]).replace(/s/g,lit?'c':'B').replace(/r/g,lit?'r':'R').replace(/y/g,lit?'y':'G'));
+  const corps=ouvre?['kkkkkkkkkkkkkkkkkkkkkkkk','kggggggggggggggggggggGGk','kgkkkkkggggggggggkkkkgGk','kgk1111ggggggggggkrykgGk','kgk1111ggggggggggkcvkgGk','kgkkkkkggggggggggkkkkgGk','kgk2222gggggggggggggggGk','kgk2222gggggggggkGkGkgGk','kgkkkkkggggggggggggggggk','kGGGGGGGGGGGGGGGGGGGGGGk']
+    :['kkkkkkkkkkkkkkkkkkkkkkkk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kggggggggggggggggggggGGk','kGGGGGGGGGGGGGGGGGGGGGGk'];
+  const c2=corps.map(l=>l.replace(/1/g,L[0]).replace(/2/g,lit?L[0]:'R').replace(/kr/g,lit?'kr':'kR'));
+  const pied='kNNk'.replace(/N/g,'G');
+  return grille(tete,u,0,-8.300)+grille(c2,u,0,50)+grille([('..'+pied+'............'+pied+'..')],u,0,91.500);
+}
+const solRetro=`<g shape-rendering="crispEdges"><rect x="0" y="94" width="100" height="8" fill="#4ae08a"/><rect x="0" y="98" width="100" height="5" fill="#1f9a5e"/><path d="M8 94v-4h4v4zM88 94v-4h4v4zM80 94v-4h4v4z" fill="#4ae08a"/></g>`;
+const coeur=hit=>`${hit?cueilli(39):''}${grille(['..kkk...kkk..','.krrrk.krrrk.','krwwrrkrrrrRk','krwrrrrrrrrRk','krrrrrrrrrrRk','krrrrrrrrrRRk','.krrrrrrrRRk.','..krrrrrRRk..','...krrrRRk...','....krRRk....','.....kRk.....','......k......'],4.4,-28.6,-26)}`;
+/* le soleil en pixels : on redessine le disque et le visage en carrés */
+const SOLEIL_PIX=['.....kkkkkk.....','...kkyyyyyykk...','..kyyyyyyyyyyk..','.kyywwyyyyyyyok.','.kywwyyyyyyyyok.','kyywyyyyyyyyyook','kyyyyNyyyyNyyook','kyyyyNyyyyNyyook','kyyyyyyyyyyyyook','kyyyNyyyyyyNyook','kyyyyNNNNNNyyook','.kyyyyyyyyyyook.','.kyyyyyyyyyoook.','..koyyyyyooook..','...kkooooookk...','.....kkkkkk.....'];
+const rayonsPix=r=>{const c=r*.24;let s='';for(let k=0;k<8;k++){const a=k*Math.PI/4;[r+7,r+7+c*1.200].forEach((q,j)=>{const z=j?c*.7:c;s+=`<rect x="${(Math.cos(a)*q-z/2).toFixed(1)}" y="${(Math.sin(a)*q-z/2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}"/>`;});}return `<g fill="#ffe14a" shape-rendering="crispEdges">${s}</g>`;};
+const soleilPix=r=>grille(SOLEIL_PIX,+(r*2.120/16).toFixed(3),-r*1.060,-r*1.060);
+
+/* ---- ce qu'on ramasse dans l'espace, chez les dragons et chez les dinosaures ---- */
+const etoileFilante=hit=>{let d='',f='';const p=(k,r)=>{const a=-Math.PI/2+k*Math.PI/5+.16;return (Math.cos(a)*r+5).toFixed(1)+' '+(Math.sin(a)*r-3).toFixed(1);};
+  for(let k=0;k<10;k++)d+=(k?'L':'M')+p(k,k%2?12:25);d+='Z';for(let k=0;k<5;k++)f+=`M5 -3 L${p(k*2,25)} L${p(k*2+1,12)}Z `;
+  return `${hit?cueilli(39):''}<path d="M-6 0 C-18 6 -28 16 -35 32 C-24 28 -10 22 2 14Z" fill="#ff5fa8"/><path d="M-3 2 C-14 10 -21 18 -27 31 C-16 28 -4 22 6 14Z" fill="#ff9d3c"/><path d="M1 4 C-8 12 -13 20 -17 31 C-7 27 3 21 10 13Z" fill="#fff0a8"/>
+    <path d="${d}" fill="#ffd62e" stroke="${CONTOUR}" stroke-width="6.400" stroke-linejoin="round"/><path d="${d}" fill="#ffd62e" stroke="#ffd62e" stroke-width="1.600" stroke-linejoin="round"/><path d="${f}" fill="#f0a01c"/>
+    <path d="M-7 -8 Q-1 -9 1 -15" fill="none" stroke="#fffbe0" stroke-width="3.200" stroke-linecap="round"/><path d="M-27 -18 v8 M-31 -14 h8 M25 20 v7 M21.500 23.500 h7" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>`;};
+const oeufDragon=hit=>{let e='';const f=y=>Math.sqrt(Math.max(0,1-Math.pow((y-4)/(y<4?34:27),2)))*23;
+  [-20,-11,-2,7,16,25].forEach((y,j)=>{const l=f(y)-2;for(let x=-24+(j%2)*6;x<=24;x+=12)if(Math.abs(x)<l-3)e+=`M${x-5} ${y-3} Q${x} ${y+6} ${x+5} ${y-3} `;});
+  return `${hit?cueilli(39):''}<path d="M0 -30 C12 -30 23 -10 23 6 C23 22 13 31 0 31 C-13 31 -23 22 -23 6 C-23 -10 -12 -30 0 -30Z" fill="#8a5fe0" stroke="${CONTOUR}" stroke-width="3.200"/><path d="M8 -26 C17 -18 23 -5 23 6 C23 22 13 31 0 31 C-8 31 -14 28 -18 22 C6 26 20 4 8 -26Z" fill="#5c39ab"/>
+    <path d="${e}" fill="none" stroke="#3a2078" stroke-width="2.200" stroke-linecap="round"/><path d="M-14 -6 C-12 -14 -8 -20 -3 -23" fill="none" stroke="#e6d6ff" stroke-width="3.400" stroke-linecap="round"/>
+    <path d="M0 -8 C9 0 10 10 6 15 C4 19 -4 19 -6 15 C-10 10 -6 6 -5 1 C-3 4 -1 4 0 -8Z" fill="#ffb02e" stroke="${CONTOUR}" stroke-width="2.200" stroke-linejoin="round"/><path d="M0 5 C4 9 4 13 2 15.500 C0 17 -3 16 -3.500 13.500 C-4 11 -1 9 0 5Z" fill="#fff0a8"/>`;};
+const os=hit=>{const d='M-13 7 C-20 5 -28 9 -28 17 C-28 23 -23 26 -19 25 C-19 30 -14 34 -8 32 C-1 30 1 22 -2 16 L13 -5 C20 -3 28 -7 28 -15 C28 -21 23 -24 19 -23 C19 -28 14 -32 8 -30 C1 -28 -1 -20 2 -14Z';
+  return `${hit?cueilli(39):''}<path d="${d}" fill="#fff4da" stroke="${CONTOUR}" stroke-width="3.400" stroke-linejoin="round"/><path d="M-19 25 C-19 30 -14 34 -8 32 C-1 30 1 22 -2 16 L13 -5 C20 -3 28 -7 28 -15 C24 -9 16 -9 9 -10 L-7 13 C-4 22 -10 27 -19 25Z" fill="#dcc394"/><path d="${d}" fill="none" stroke="${CONTOUR}" stroke-width="3.400" stroke-linejoin="round"/>
+    ${ligne('M-4 -2 L4 -13 M-23 16 Q-22 11 -17 11','#ffffff',3)}${ligne('M-3 7 L1 5 M4 -3 L8 -4','#a8844c',2.200)}`;};
+
 return {
-  espace:{label:'L’espace', noms:{rock:'Météorite',fruit:'Cristal'}, trait:'#2b3350',
-    fond:fondEspace, obstacle:meteorite, maison:baseLunaire, socle:solLunaire, fruit:cristal, rayons:flammes, parure:taches},
-  dragons:{label:'Les dragons', noms:{rock:'Dragon',fruit:'Pitaya',f:true}, trait:'#3a3350',
-    fond:fondDragons, obstacle:dragonSVG, maison:donjon, socle:solHerbe('#3f6b45','#12301f','#7fb56a'), fruit:pitaya, rayons:roueDeFeu, parure:petitsCrocs},
+  espace:{label:'L’espace', noms:{rock:'Météorite',fruit:'Étoile',f:true}, trait:'#2b3350',
+    fond:fondEspace, obstacle:meteorite, maison:baseLunaire, socle:solLunaire, fruit:etoileFilante, rayons:flammes, parure:taches},
+  dragons:{label:'Les dragons', noms:{rock:'Dragon',fruit:'Œuf'}, trait:'#3a3350',
+    fond:fondDragons, obstacle:dragonSVG, maison:donjon, socle:solHerbe('#3f6b45','#12301f','#7fb56a'), fruit:oeufDragon, rayons:roueDeFeu, parure:petitsCrocs},
   chats:{label:'Les chats', noms:{rock:'Chat',fruit:'Pelote',f:true}, trait:'#4a2338',
     fond:fondChats, obstacle:chatSVG, maison:maisonChat, socle:solHerbe('#6b4a63','#2a1626','#a87f9c'), fruit:pelote, rayons:soleilChat, parure:moustaches},
   pyramides:{label:'Les pyramides', noms:{rock:'Pierre',fruit:'Scarabée'}, trait:'#3a2410',
     fond:fondPyramides, obstacle:pyramideSVG, maison:sphinx, socle:solHerbe('#8a6a3c','#33200e','#c9a262'), fruit:scarabee, rayons:soleilOr, parure:khol},
-  dinosaures:{label:'Les dinosaures', noms:{rock:'Dino',fruit:'Ammonite',f:true}, trait:'#4a3018',
-    fond:fondDinos, obstacle:dinoSVG, maison:nid, socle:solHerbe('#4f5a2c','#1e2410','#8fa352'), fruit:ammonite, rayons:plaques, parure:ecailles}
+  dinosaures:{label:'Les dinosaures', noms:{rock:'Dino',fruit:'Os'}, trait:'#4a3018',
+    fond:fondDinos, obstacle:dinoSVG, maison:nid, socle:solHerbe('#4f5a2c','#1e2410','#8fa352'), fruit:os, rayons:plaques, parure:ecailles},
+  banquise:{label:'La banquise', noms:{rock:'Glace',fruit:'Poisson'}, trait:'#234a68',
+    fond:fondBanquise, obstacle:glaconSVG, maison:igloo, socle:solNeige, fruit:poisson, rayons:r=>rayonsDroits(r,9,'#ffc94d',5,.25), parure:bonnet},
+  pirates:{label:'Les pirates', noms:{rock:'Obstacle',fruit:'Trésor'}, trait:'#2e1a0c',
+    fond:fondPirates, obstacle:ecueilSVG, maison:cabanePirate, socle:solHerbe('#e0bd78','#5a3c14','#5fa04a'), fruit:pieceOr, rayons:r=>rayonsDroits(r,8,'#ffc94d',r>30?8:6), parure:capitaine},
+  retro:{label:'Le jeu vidéo rétro', noms:{rock:'Bloc',fruit:'Cœur'}, trait:'#0d0a1f',
+    fond:fondRetro, obstacle:pixelSVG, maison:robot, socle:solRetro, fruit:coeur, rayons:rayonsPix, parure:soleilPix}
 };
 })();
