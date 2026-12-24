@@ -4181,8 +4181,8 @@
   // dans le carré à colorier, chaque toucher colorie la
   // bande suivante (un dixième), puis, les dixièmes faits, le petit carré
   // suivant (un centième). Le geste est forcé (on ne colorie pas une case à
-  // la fois au hasard) ; une fois tout colorié, un toucher de plus fait
-  // trembler la consigne. Au bout, l'appli écrit le calcul.
+  // la fois au hasard) ; une fois tout colorié, un toucher de plus ne
+  // change rien. Au bout, l'appli écrit le calcul.
   //   options : {unites, dixiemes, centiemes, consigne, traces, surFini}
   // Au clavier : Entrée ou Espace sur le grand carré.
   function carreManip(zone, options) {
@@ -4274,6 +4274,8 @@
       etat.refus = setTimeout(leverRefus, 1800);
     }
     function toucher() {
+      // (Tout est fait : un toucher de plus ne change rien, et ne demande rien.)
+      if (etat.fini) return;
       const apres = carreGeste(etat, {dixiemes, centiemes});
       if (!apres) { refuser(); return; }
       leverRefus();
@@ -4458,8 +4460,8 @@
   // Les carrés qui calculent, à toucher (On te montre, avec l'outil, et
   // l'entraînement après deux erreurs) : le premier nombre est déjà
   // colorié ; chaque toucher (n'importe où sur les carrés) fait le morceau
-  // suivant ; tout fait, un toucher de plus fait trembler la consigne. Au
-  // bout, l'appli écrit le calcul.
+  // suivant ; tout fait, un toucher de plus ne change rien. Au bout,
+  // l'appli écrit le calcul.
   //   options : {op, carres, bleu, autre, dixiemes, centiemes, consigne,
   //   traces, surFini, sansReponse}
   // Au clavier : Entrée ou Espace sur les carrés.
@@ -4533,6 +4535,8 @@
       etat.refus = setTimeout(leverRefus, 1800);
     }
     function toucher() {
+      // (Tout est fait : un toucher de plus ne change rien, et ne demande rien.)
+      if (etat.fini) return;
       const apres = carreOpGeste(etat.fait, {autre, dixiemes, centiemes}, op, bleu);
       if (apres === null) { refuser(); return; }
       leverRefus();
@@ -5772,8 +5776,8 @@
   // Les billes « façon Singapour » (F3, Je manipule) : les billes sont dans
   // la barre du haut (le tas) ; un toucher sur le tas = un tour de
   // distribution, une bille tombe dans chaque case. Le tas vide, la 1re
-  // case se colorie (la part cherchée) ; un toucher de plus fait trembler
-  // la consigne. La règle, sans page (testée par node --test). L'état :
+  // case se colorie (la part cherchée) ; un toucher de plus ne change
+  // rien. La règle, sans page (testée par node --test). L'état :
   // {tours, fini} ; un geste : {tas: true} ou {case: i}. Rend le nouvel
   // état, ou null pour un refus.
   function billesDepart() {
@@ -5928,6 +5932,8 @@
       etat.refus = setTimeout(leverRefus, 1800);
     }
     function jouer(geste) {
+      // (Tout est fait : un toucher de plus ne change rien, et ne demande rien.)
+      if (jeu.fini) return;
       const apres = billesGeste(jeu, geste, {n, d, prendre});
       bloc.dispatchEvent(new CustomEvent("bille", {bubbles: true, detail: Object.assign({accepte: Boolean(apres)}, geste)}));
       if (!apres) { refuser(); return; }
