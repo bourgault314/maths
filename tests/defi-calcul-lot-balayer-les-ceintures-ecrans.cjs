@@ -135,6 +135,7 @@ const servir = () => new Promise(ok => {
       });
       assert.ok(m.vide >= 0 && m.vide <= 16, `${w} px : ${m.vide} px de vide après les onglets`);
       assert.equal(m.large, w);
+      assert.ok(await o.evaluate(() => [...document.querySelectorAll("#dc-onglets button")].every(b => b.scrollWidth <= b.clientWidth + 1)), `${w} px : chaque nom tient dans son onglet`);
       if (SORTIE) await o.screenshot({path: path.join(SORTIE, `onglets-${w}.png`)});
       await o.context().close();
     }

@@ -2629,6 +2629,13 @@ body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-area: t; 
   body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
   body.avec-onglets:not(.ecran-interne):not(.en-tete-cadre) .fullscreen-toggle [data-fullscreen-label] { display: none; }
 }
+/* Au téléphone, « Mon parcours » sortait de sa pastille : chaque onglet part
+   de la place de son nom. Pas de plein écran : les onglets de l'élève à code
+   prennent aussi sa place. */
+@media (max-width: 620px) {
+  .dc-onglets button { flex-basis: auto; }
+  body.en-tete-cadre.avec-onglets:not(.ecran-interne) .dc-onglets { grid-column: 2 / -1; }
+}
 /* Au téléphone, les ceintures sur UN rang qui glisse (choix D, planche
    M-2) : celle qu'on regarde au milieu (centrerCeintures). */
 @media (max-width: 699px) {
