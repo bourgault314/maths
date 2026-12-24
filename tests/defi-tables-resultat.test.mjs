@@ -18,7 +18,7 @@ test("le verdict dit réussi, pas encore ou temps écoulé — et ce qui manquai
   assert.match(html, /const tempsEcoule = config\.duration !== null && remaining > 0;/);
   assert.match(html, /if \(principal && !principal\.reussi && tempsEcoule\) \{[\s\S]*?verdict\.classe = "is-temps";[\s\S]*?verdict\.titre = "Temps écoulé";/, "le temps écoulé est un verdict à part, en ambre");
   assert.match(html, /principal\.type === "entraine" \? "Entraînement réussi !"/);
-  assert.match(html, /`\$\{sur\(principal\.score, principal\.total\)\} · \$\{principal\.reussites\} entraînement/, "un entraînement réussi dit où on en est des trois");
+  assert.match(html, /`\$\{sur\(principal\.score, principal\.total\)\}\\u00a0; \$\{principal\.reussites\} entraînement/, "un entraînement réussi dit où on en est des trois");
 });
 
 test("J’apprends n’a ni score ni temps : on s’entraîne, on ne se chronomètre pas", () => {
@@ -108,7 +108,7 @@ test("la révision garde son bilan et ses boutons, sans verdict réussi / raté"
   assert.match(html, /\$\("result-title"\)\.textContent = "Révision terminée";/);
   // Relecture (Claude Code, 11/09) : le temps rejoint le score, comme sur les
   // autres verdicts — plus de « Série terminée en 13 s. » sous « Révision terminée ».
-  assert.match(html, /\$\("result-score"\)\.textContent = soude\(`\$\{score\} sur \$\{total\} au premier essai · \$\{formatElapsed\(elapsed\)\}`\);/);
+  assert.match(html, /\$\("result-score"\)\.textContent = soude\(`\$\{score\} sur \$\{total\} au premier essai, en \$\{formatElapsed\(elapsed\)\}`\);/);
   // « Série terminée ! » est devenu le titre de J’apprends (audit 1) : c'est
   // l'écran de la révision qui ne doit pas le dire.
   const debutRevision = html.indexOf("function finishRevision() {");

@@ -32,7 +32,11 @@
     try { return Boolean(window.sessionStorage.getItem(CLE)); } catch (_) { return false; }
   }
   // L'appli avait un code et n'en a plus : l'élève s'est déconnecté.
+  // (Une appli qui finit d'envoyer la dernière réponse lève
+  // mathsgoDepartEnCours, puis lance « mathsgo-depart » : prévenir avant
+  // fermerait le cadre, et l'envoi avec.)
   function verifier() {
+    if (window.mathsgoDepartEnCours) return;
     if (aUnCode()) { connecte = true; return; }
     if (!connecte) return;
     connecte = false;
@@ -45,7 +49,8 @@
     window.addEventListener(type, function () { verifier(); window.setTimeout(verifier, 0); }, true);
     window.addEventListener(type, verifier);
   });
-  window.addEventListener("pagehide", verifier);
+  window.addEventListener("mathsgo-depart", verifier);
+  window.addEventListener("pagehide", function () { window.mathsgoDepartEnCours = false; verifier(); });
   window.addEventListener("click", function (evenement) {
     var lien = evenement.target && evenement.target.closest ? evenement.target.closest("a[href]") : null;
     if (!lien || evenement.defaultPrevented || evenement.button !== 0 || lien.origin !== ESPACE || lien.pathname !== "/") return;

@@ -385,7 +385,7 @@ test("la page : les textes — la notice dit le passage avant le test, la fiche 
   assert.match(html, /<p>Mes tables passées, 20 questions en 1 min 30\. Une coupe avec 3, puis 6 tables\.<\/p>/, "la fiche");
   assert.doesNotMatch(html, /3, 6, puis 9|avec 3, 6 et 9 tables/);
   // L'étoile ne donne aucune coupe : son verdict n'en montre pas.
-  assert.match(source("verdictSerie"), /\} else if \(etoile\) \{\s*verdict\.icone = "🌟";\s*verdict\.titre = `\$\{PARCOURS\.symboleEtoile\(etoile\.etoile\)\} obtenue !`;\s*verdict\.score = `\$\{sur\(score, total\)\} · \$\{formatElapsed\(elapsed\)\}`;\s*\}/);
+  assert.match(source("verdictSerie"), /\} else if \(etoile\) \{\s*verdict\.icone = "🌟";\s*verdict\.titre = `\$\{PARCOURS\.symboleEtoile\(etoile\.etoile\)\} obtenue !`;\s*verdict\.score = `\$\{sur\(score, total\)\} en \$\{formatElapsed\(elapsed\)\}`;\s*\}/);
 });
 
 test("le moteur a changé : nouveau numéro de cache, copie serveur identique ; la fiche vierge et sa vignette refaites", () => {

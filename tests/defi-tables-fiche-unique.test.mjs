@@ -200,7 +200,7 @@ test("2. Toti : ses 9 tables passées le 8 oct. par le test direct, les 2 coupes
   });
   assert.equal(t.ligne("fiche-prof-melange"), "les coupes des 3 et 6 tables · dernier joué le 8 oct. : 19 sur 20.");
   assert.equal(t.ligne("fiche-prof-expert"), "la couronne, gagnée le 8 oct.", "un seul point après « oct. »");
-  assert.equal(t.ligne("fiche-prof-calculs"), "boîte 1 : 5 · boîte 2 : 31 · boîte 3 : 0 · boîte 4 : 0 · boîte 5 : 0 · pas encore vus : 0.");
+  assert.equal(t.ligne("fiche-prof-calculs"), "boîte 1 : 5 ; boîte 2 : 31 ; boîte 3 : 0 ; boîte 4 : 0 ; boîte 5 : 0 ; pas encore vus : 0.");
   assert.equal(t.ligne("fiche-prof-jours"), "8 oct. (1 séance).");
   // Le compteur « Séances » ne change pas : un test réussi n'est pas une séance.
   assert.equal(t.$("fiche-prof-rows").children[0].children[1].className, "zero");
@@ -231,14 +231,14 @@ test("2. Lina : « test direct » pour les tables passées sans rien, la date se
   const resume = P.etatAffichage(P.normaliserParcours(lina()), J).calculs;
   const vus = resume.boites.reduce((a, b) => a + b, 0);
   assert.ok(vus > 0 && vus < 36);
-  assert.equal(l.ligne("fiche-prof-calculs"), `${resume.boites.map((n, i) => `boîte ${i + 1} : ${n}`).join(" · ")} · pas encore vus : ${36 - vus}.`);
+  assert.equal(l.ligne("fiche-prof-calculs"), `${resume.boites.map((n, i) => `boîte ${i + 1} : ${n}`).join(" ; ")} ; pas encore vus : ${36 - vus}.`);
 });
 
 test("2. Maëlys : ses étoiles et le jour de sa dernière réussite ; un élève neuf : les 9 tables vides, rien d'autre", () => {
   const m = pageProf(maelys(), {prenom: "Maëlys", classe: "306"});
   assert.equal(m.ligne("fiche-prof-expert"), "★★ · dernière réussite le 7 oct.");
   assert.equal(m.ligne("fiche-prof-melange"), "les coupes des 3 et 6 tables · dernier joué le 5 oct. : 20 sur 20.");
-  assert.equal(m.ligne("fiche-prof-calculs"), "boîte 1 : 0 · boîte 2 : 0 · boîte 3 : 0 · boîte 4 : 36 · boîte 5 : 0 · pas encore vus : 0.");
+  assert.equal(m.ligne("fiche-prof-calculs"), "boîte 1 : 0 ; boîte 2 : 0 ; boîte 3 : 0 ; boîte 4 : 36 ; boîte 5 : 0 ; pas encore vus : 0.");
   const neuf = P.creerParcours();
   neuf.prenom = "Noé";
   const n = pageProf(neuf, {prenom: "Noé", classe: "306", date: ""});
@@ -247,7 +247,7 @@ test("2. Maëlys : ses étoiles et le jour de sa dernière réussite ; un élèv
   n.lignes.forEach(ligne => assert.deepEqual(ligne.slice(1), [...Array(8).fill("·"), ""]));
   assert.equal(n.ligne("fiche-prof-melange"), "aucune coupe · jamais joué.");
   assert.equal(n.ligne("fiche-prof-expert"), "aucune étoile pour l’instant.");
-  assert.equal(n.ligne("fiche-prof-calculs"), "boîte 1 : 0 · boîte 2 : 0 · boîte 3 : 0 · boîte 4 : 0 · boîte 5 : 0 · pas encore vus : 36.");
+  assert.equal(n.ligne("fiche-prof-calculs"), "boîte 1 : 0 ; boîte 2 : 0 ; boîte 3 : 0 ; boîte 4 : 0 ; boîte 5 : 0 ; pas encore vus : 36.");
   assert.equal(n.ligne("fiche-prof-jours"), "aucun.");
 });
 

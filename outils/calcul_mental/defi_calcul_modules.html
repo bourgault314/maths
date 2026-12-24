@@ -5469,7 +5469,7 @@
           const dit = elementEvaluation("p", "ev-texte ev-dernier");
           ETOILES_EVAL.filter(x => e.dernier.some(d => d.cle === x.cle)).forEach((x, i) => {
             const d = e.dernier.find(y => y.cle === x.cle);
-            if (i) dit.append(document.createTextNode(" · "));
+            if (i) dit.append(document.createTextNode("\u00a0; "));
             const nom = document.createElement("span");
             ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
             dit.append(nom, document.createTextNode(soude(` : ${d.justes} sur ${d.posees}`)));
