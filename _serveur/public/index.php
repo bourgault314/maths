@@ -390,7 +390,7 @@ try {
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied { background: none; border: 0; }
   /* La page du code : le bleu de l'accueil, jusqu'en haut par l'icône (Gwenaël, 25/12/2026). */
-  body.sur-code { --haut: #d3eaff; background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
+  body.sur-code { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   @media (max-width: 899px) { #ecran-code .logo-accueil { width: 216px; } }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
@@ -409,7 +409,7 @@ try {
 
   /* --- Le fond : presque blanc, une teinte légère en haut, qui change chaque
      lundi (poserTeinte). Aucun décor : « épuré » (Gwenaël, 23/12/2026). ---- */
-  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { --haut: #d3eaff; }
+  body:is(.sur-code, :has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))) { --haut: #d3eaff; }
   body:has(#ecran-espace:not([hidden])) { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   /* « Mes cours » prend le même haut que Mon espace (24/12/2026). */
   body:has(#ecran-cours:not([hidden])) { background: #f6f8fb linear-gradient(180deg, var(--haut) 0, #f6f8fb 260px) no-repeat; }
