@@ -8974,7 +8974,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // un « gagnée » d'après n'est pas une étoile de plus.)
     const gagneeLe = x => (lu.parEtoile.get(x.cle) || {}).gagneeLe || "";
     const doublon = g => g.quoi === "gagneeTente" && gagneeLe(parCle.get(g.etoile)) && g.jour > gagneeLe(parCle.get(g.etoile));
-    const gestes = (lu.gestes || []).filter(g => g && g.jour && g.jour <= aujourdhui && parCle.has(g.etoile) && !doublon(g));
+    const tousLesGestes = (lu.gestes || []).filter(g => g && g.jour && g.jour <= aujourdhui && parCle.has(g.etoile));
+    const gestes = tousLesGestes.filter(g => !doublon(g));
     const depuis = lu.journalDepuis || gestes.reduce((min, g) => (!min || g.jour < min ? g.jour : min), null);
     const bloque = blocagesConv(lu).map(o => o.etoile);
     const etatDe = x => (lu.parEtoile.get(x.cle) || {}).etat;
@@ -8985,7 +8986,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // gardent que 150. Pour un jour, le plus grand des deux.)
     const carnet = new Map((lu.carnet || []).filter(c => c && c.jour && c.jour <= aujourdhui).map(c => [c.jour, c]));
     // (Le jour d'un premier gain compte, même si sa séance n'est plus gardée.)
-    const tousLesJours = [...new Set([...seances.keys(), ...gestes.map(g => g.jour), ...rates.map(x => x.jour), ...carnet.keys(),
+    const tousLesJours = [...new Set([...seances.keys(), ...tousLesGestes.map(g => g.jour), ...rates.map(x => x.jour), ...carnet.keys(),
       ...plan.map(gagneeLe).filter(jour => jour && jour <= aujourdhui)])].sort().reverse();
     const jours = tousLesJours.map(jour => {
       const s = seances.get(jour) || {posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, minutes: null, seances: 0};
@@ -9007,7 +9008,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // dans les étoiles : sans son nom, on la compterait deux fois. De
         // même pour les étoiles parties. (Relecture Codex du 24/12.)
         const deja = Math.max(0, s.gagnees - o.premieres.length);
-        if (deja) enPlus.push(pluriel(deja, "gain sur une étoile déjà gagnée", "gains sur des étoiles déjà gagnées"));
+        o.sansNom = {gains: deja, parties: s.perdues};
+        if (deja) enPlus.push(gainsDejaConv(deja));
         if (s.perdues) enPlus.push(`${pluriel(s.perdues, "étoile partie", "étoiles parties")} au retour`);
         if (s.tentes > s.reussis) enPlus.push(`« Je tente » raté ${foisFiche(s.tentes - s.reussis)}`);
       } else {
@@ -9018,6 +9020,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           o.lignes.push({etoile: parCle.get(cle), sorte: liste.some(q => GAINS_GESTES.includes(q)) ? "gain" : liste.includes("partie") ? "perte" : "rate",
             mots: ORDRE_GESTES_FICHE.filter(n).map(quoi => MOTS_GESTES_FICHE[quoi] + (n(quoi) > 1 ? ` ${n(quoi)} fois` : "")).join(", puis ")});
         });
+        const doubles = tousLesGestes.filter(g => g.jour === jour && doublon(g)).length;
+        if (doubles) enPlus.push(gainsDejaConv(doubles));
         const rang = {perte: 0, rate: 1, gain: 2};
         o.lignes.sort((p, q) => rang[p.sorte] - rang[q.sorte]);
         o.faux = [...new Set(gestes.filter(g => g.jour === jour && g.quoi === "rateRetour").map(g => g.etoile))].filter(cle => !parEtoile.has(cle)).map(cle => parCle.get(cle));
@@ -9036,6 +9040,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return {bloque, regagner, jours, depuis, semaines};
   }
 
+  const gainsDejaConv = n => pluriel(n, "gain sur une étoile déjà gagnée", "gains sur des étoiles déjà gagnées");
+  // Ce que la période contient sans le nom de l'étoile (avant le journal) :
+  // jamais ajouté aux étoiles, mais dit, pour ne pas annoncer « aucune
+  // étoile » à la place d'une étoile regagnée (2e relecture Codex, 24/12).
+  function sansNomConv(f, debut) {
+    return f.jours.filter(j => j.jour >= debut && j.sansNom)
+      .reduce((t, j) => ({gains: t.gains + j.sansNom.gains, parties: t.parties + j.sansNom.parties}), {gains: 0, parties: 0});
+  }
+
   function ligneClasseConv(eleve, f, periode, lundis, debutDeSemaine) {
     if (!f) return {eleve, sorte: "rien", mots: "Pas encore commencé", jours: new Map(), travail: 0, gagnees: 0, total: null, dernier: "", bloque: 0};
     const lu = eleve.lu;
@@ -9044,7 +9057,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const noms = liste => liste.slice(0, CLASSE_SEMAINES.noms).map(nomEtoileConv).join("\u00a0; ") + (liste.length > CLASSE_SEMAINES.noms ? ` et ${liste.length - CLASSE_SEMAINES.noms} autre${liste.length > CLASSE_SEMAINES.noms + 1 ? "s" : ""}` : "");
     // (« Depuis le… » peut commencer en milieu de semaine : ses jours d'avant
     // ne comptent pas, comme dans le bilan. Relecture Codex du 24/12.)
-    const ligne = {eleve, jours: new Map(f.semaines.map(s => [s.lundi, s.jours.filter(j => j.jour >= periode.debut).length])), travail: bilan.jours, gagnees: bilan.gagnees, total: lu.tenues, dernier, bloque: f.bloque.length};
+    const ligne = {eleve, jours: new Map(f.semaines.map(s => [s.lundi, s.jours.filter(j => j.jour >= periode.debut).length])), travail: bilan.jours, gagnees: bilan.gagnees, incertain: sansNomConv(f, periode.debut).gains > 0, total: lu.tenues, dernier, bloque: f.bloque.length};
     const parti = !dernier || dernier < jourPlus(lundis[lundis.length - 1], -7 * CLASSE_SEMAINES.silence);
     if (f.bloque.length) {
       const pourquoi = raisonBloqueConv(lu.parEtoile.get(f.bloque[0].cle));
@@ -9574,11 +9587,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // La phrase du haut de la fiche, les mots de Défi calcul.
   function phraseFicheConv(f, periode, bilan) {
     const p = phraseFicheCalcul({jours: f.jours, bloque: [], regagner: f.regagner}, periode, bilan);
+    const {gains, parties} = sansNomConv(f, periode.debut);
+    const aucune = [...p.querySelectorAll("b")].find(b => b.textContent === "aucune étoile gagnée");
+    if (gains && aucune) aucune.textContent = "aucune nouvelle étoile";
     if (f.bloque.length) {
       p.lastChild.remove();
       p.append(el("b", "", `Bloque sur ${pluriel(f.bloque.length, "étoile")}`),
         document.createTextNode(` : commencer par « ${nomEtoileConv(f.bloque[0])} » (ceinture ${f.bloque[0].ceinture}).`));
     }
+    if (gains || parties) p.append(document.createTextNode(` À part, sans le nom de l’étoile (il n’était pas encore gardé) : ${[gains ? gainsDejaConv(gains) : "", parties ? `${pluriel(parties, "étoile partie", "étoiles parties")} au retour` : ""].filter(Boolean).join(", ")}.`));
     return p;
   }
 
@@ -9600,7 +9617,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const dernier = f.jours[0] || null;
     cellule.append(ficheChiffres([
       ["Ceinture", ceinture ? ceinture.nom : "—", ceinture ? `${ceinture.tenues} sur ${ceinture.total}` : ""],
-      ["Étoiles", `${lu.tenues} / ${lu.total}`, `+${bilan.gagnees} ${petit}`],
+      ["Étoiles", `${lu.tenues} / ${lu.total}`, bilan.gagnees || !sansNomConv(f, periode.debut).gains ? `+${bilan.gagnees} ${petit}` : ""],
       ["Bloque sur", f.bloque.length ? pluriel(f.bloque.length, "étoile") : "rien", f.regagner.length ? `${f.regagner.length} à regagner` : ""],
       ["Dernière fois", dernier ? jourCourtCalcul(dernier.jour) : (jourCourtCalcul(lu.dernier) || "—"), dernier && dernier.minutes ? dureeConv(dernier.minutes) : ""]
     ]));
@@ -10540,7 +10557,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       else {
         etoiles.append(document.createTextNode(String(l.total)));
         // (Sur toute l'année, « + gagnées » redirait le total.)
-        if (c.periode.debut) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
+        // (Défi conversions : pas de « +0 » quand un gain n'a pas son nom.)
+        if (c.periode.debut && (l.gagnees || !l.incertain)) etoiles.append(document.createTextNode(" "), el("b", l.gagnees ? "" : "zero", `+${l.gagnees}`));
       }
       // (Lot « les étoiles se touchent » : les mêmes mots que `l.mots`, les noms en liens.)
       const voir = el("td", `dcs-v ${l.sorte}`, l.aOuvrir ? "" : l.mots);

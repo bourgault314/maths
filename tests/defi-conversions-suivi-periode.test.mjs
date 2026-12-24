@@ -28,12 +28,12 @@ const R = new Function("CONV", "CONV_CARTE", `
   let periodeCalcul = {sorte: "4", depuis: ""};
   const aujourdhuiSuivi = () => "${AUJ}";
   const jourCourtCalcul = j => j;
-  ${["jourPlus", "lundiDuJour", "pluriel", "joursConv", "semaineCalcul", "bilanPeriodeCalcul", "periodeDeCalcul", "lundisClasseCalcul", "lireFicheConv", "ligneClasseConv", "erreursClasseConv"].map(fonction).join("\n")}
-  ${["  const jourValideCalcul", "  const GAINS_GESTES", "  const ORDRE_GESTES_FICHE", "  const foisFiche", "  const connuFiche", "  const SECONDES_JOUR_CONV", "  const nomEtoileConv", "  const CLASSE_SEMAINES", "  const RANGS_CLASSE"].map(ligne).join("")}
+  ${["jourPlus", "lundiDuJour", "pluriel", "joursConv", "semaineCalcul", "bilanPeriodeCalcul", "periodeDeCalcul", "lundisClasseCalcul", "lireFicheConv", "sansNomConv", "ligneClasseConv", "erreursClasseConv"].map(fonction).join("\n")}
+  ${["  const jourValideCalcul", "  const GAINS_GESTES", "  const ORDRE_GESTES_FICHE", "  const foisFiche", "  const connuFiche", "  const SECONDES_JOUR_CONV", "  const nomEtoileConv", "  const gainsDejaConv", "  const CLASSE_SEMAINES", "  const RANGS_CLASSE"].map(ligne).join("")}
   ${morceau("  const MOTS_GESTES_FICHE", "};")}};
   ${morceau("  const FICHE_CALCUL", "});")}});
   ${morceau("  const BLOQUE_CONV = Object.freeze(", "  // La ceinture en cours d'un élève lu")}
-  return {lireFicheConv, ligneClasseConv, erreursClasseConv, bilanPeriodeCalcul, lundisClasseCalcul, etoileConv, periode: p => { periodeCalcul = p; return periodeDeCalcul("${AUJ}"); }};`)(CONV, CONV_CARTE);
+  return {sansNomConv, lireFicheConv, ligneClasseConv, erreursClasseConv, bilanPeriodeCalcul, lundisClasseCalcul, etoileConv, periode: p => { periodeCalcul = p; return periodeDeCalcul("${AUJ}"); }};`)(CONV, CONV_CARTE);
 
 const s = (jour, x) => Object.assign({jour, posees: 0, justes: 0, tentes: 0, reussis: 0, lecons: 0, gagnees: 0, perdues: 0, secondes: 300}, x);
 const lu = (p, plus) => Object.assign({lisible: true, commence: true, tenues: 2, dernier: null, seances: [], rates: [], gestes: [], carnet: [], journalDepuis: null,
@@ -87,8 +87,27 @@ test("relecture Codex : la même étoile sur deux appareils, le vrai moteur, com
     const f = R.lireFicheConv(lu(p, plus), AUJ);
     assert.equal(R.bilanPeriodeCalcul(f, QUATRE.debut).gagnees, 1);
     assert.equal(R.bilanPeriodeCalcul(f, "2026-12-21").gagnees, 0, "gagnée avant la période");
+    assert.match(f.jours[0].enPlus.replace(/\u00a0/g, " "), /1 gain sur une étoile déjà gagnée/);
     assert.equal(f.semaines.reduce((t, x) => t + x.gagnees.length + x.autresGagnees, 0), 1);
   });
+});
+
+test("2e relecture Codex : le doublon d'un autre appareil reste un jour de travail", () => {
+  const p = CONV.gagner(CONV.creer(), "C1", "2026-12-14", {parTente: true}).parcours;
+  const f = R.lireFicheConv(lu(p, {journalDepuis: "2026-12-14", gestes: [g("2026-12-22", "C1", "gagneeTente"), g("2026-12-14", "C1", "gagneeTente")]}), AUJ);
+  const b = R.bilanPeriodeCalcul(f, QUATRE.debut);
+  assert.deepEqual([b.gagnees, b.jours], [1, 2]);
+});
+
+test("2e relecture Codex : regagnée sans journal, pas de « +0 » ni de « aucune étoile »", () => {
+  const p = CONV.gagner(CONV.creer(), "C1", "2026-12-14", {parTente: true}).parcours;
+  const l = lu(p, {seances: [s("2026-12-23", {tentes: 1, reussis: 1, gagnees: 1}), s("2026-12-22", {perdues: 1})]});
+  const f = R.lireFicheConv(l, AUJ);
+  assert.deepEqual(R.sansNomConv(f, "2026-12-22"), {gains: 1, parties: 1});
+  const ligne = R.ligneClasseConv({lu: l}, f, R.periode({sorte: "depuis", depuis: "2026-12-22"}), ["2026-12-21"], false);
+  assert.deepEqual([ligne.gagnees, ligne.incertain], [0, true]);
+  assert.match(fonction("phraseFicheConv"), /"aucune nouvelle étoile"/);
+  assert.match(page, /if \(c\.periode\.debut && \(l\.gagnees \|\| !l\.incertain\)\)/);
 });
 
 test("relecture Codex : un premier gain sans séance gardée compte ce jour-là", () => {
