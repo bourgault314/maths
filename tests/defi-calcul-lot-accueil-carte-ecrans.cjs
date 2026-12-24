@@ -239,7 +239,9 @@ async function cas(n, f) {
         const liste = [];
         for (let i = 0; i < n; i += 1) {
           await s.page.click(`#carte-etages .ck-onglet:nth-child(${i + 1})`);
-          await pause(s.page, 300);
+          // (La ceinture glisse un quart de seconde : on mesure une fois posée.)
+          await s.page.evaluate(() => Promise.all(document.getAnimations().map(x => x.finished.catch(() => null))));
+          await pause(s.page, 100);
           liste.push(await s.page.evaluate(() => {
             const r = id => document.getElementById(id).getBoundingClientRect();
             return {largeur: Math.round(document.querySelector(".shell").getBoundingClientRect().width * 10) / 10,
