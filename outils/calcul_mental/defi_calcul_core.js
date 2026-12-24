@@ -3714,6 +3714,10 @@
     {forme: "complement-gauche", liste},
     {forme: "complement-egal", liste}
   ];
+  // (24/12/2026, accord de Gwenaël : « Sommes qui font 6 et 7 », « 8 et 9 »
+  // posent aussi la somme, 5 + 3 = □, avant le nombre qui manque. Mêlée aux
+  // trous, elle ne se devine plus au titre. Les amis de 10 : des trous seuls.)
+  const A1_SOMMES_ET_TROUS = liste => [{forme: "somme", liste}, ...A1_TROUS_FAITS(liste)];
   // A1-2 : 10 + un chiffre (7 + 10, 10 + 7), et 10 + 10.
   const A1_DIX_PLUS = lesDeuxOrdres([...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => [10, x]), [10, 10]]);
   // A1-7 : les doubles de 6 à 9, les presque-doubles ; A1-8 : passer 10
@@ -4218,8 +4222,9 @@
         n: 4, titre: "les sommes qui font 6 et 7", nom: "Sommes qui font 6 et 7", palier: 1, type: "F",
         // Lot V2b (point 1, choix de Gwenaël du 30/11) : seulement des trous
         // — « 6 + 1 = □ » se devinait (6 ou 7, le titre le dit) : 5 + □ = 7,
-        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait.
-        composer: a1Faits(4, A1_TROUS_FAITS(A1_SIX_SEPT), [1, 1, 1]),
+        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait. (24/12/2026 : la somme
+        // aussi, voir A1_SOMMES_ET_TROUS.)
+        composer: a1Faits(4, A1_SOMMES_ET_TROUS(A1_SIX_SEPT), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 4, "complement", 4, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 5, 2), represente: lignePlus("A1", 0, "complement", 4, 3),
@@ -4230,9 +4235,8 @@
       },
       {
         n: 5, titre: "les sommes qui font 8 et 9", nom: "Sommes qui font 8 et 9", palier: 1, type: "F",
-        // (Lot V2b, point 1 : seulement des trous, comme « Sommes qui font 6
-        // et 7 ».)
-        composer: a1Faits(5, A1_TROUS_FAITS(A1_HUIT_NEUF), [1, 1, 1]),
+        // (Comme « Sommes qui font 6 et 7 » : la somme, puis les trous.)
+        composer: a1Faits(5, A1_SOMMES_ET_TROUS(A1_HUIT_NEUF), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 5, "complement", 6, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 7, 2), represente: lignePlus("A1", 0, "complement", 6, 3),
@@ -37747,7 +37751,8 @@
   // la case : « 5 + □ = 7 », ou bien « □ + 2 = 7 », « 7 = 5 + □ ».)
   const a1FaitTrou = c => {
     const {n, d} = c.donnees;
-    const direct = c.forme === "complement" && !String(c.texte).trim().startsWith(CASE);
+    // (La somme, 5 + 3 = □, compte dans le sens direct.)
+    const direct = c.forme === "somme" || (c.forme === "complement" && !String(c.texte).trim().startsWith(CASE));
     return [`${Math.min(n, d)} + ${Math.max(n, d)}`, direct ? "direct" : "inverse"];
   };
   const a1FaitDe = (parTrou = false) => c => {
@@ -38185,6 +38190,9 @@
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     // Lot « les mots et le choix de l'opération ».
     "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
+    // « Sommes qui font 6 et 7 », « 8 et 9 » : la somme et les trous, deux
+    // fois chaque sorte au moins (24/12/2026).
+    "A1-4": {max: [3, 3, 3]}, "A1-5": {fois: [3, 3, 2], max: [3, 4, 4]},
     // Lot « diviser avec les tables » (23/12/2026).
     "M4-10": {},
     // Lot « heures et durées » (« 1 h = □ s » une fois).
@@ -39086,6 +39094,7 @@
     "F12-1": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fx-quelconque" && !/−/.test(c.texte))}),
     "F13-3": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fd-frac" && !/−/.test(c.texte))})
   });
+  const SOMMES_ET_TROUS = new Set(["A1-4", "A1-5"]);
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || typeof trouve.niveau.composer !== "function") return [];
@@ -39093,7 +39102,14 @@
     const interdits = new Set(exclure);
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
     const enPlus = CAS_EN_PLUS_APPRENDRE[cleNiveau] || null;
-    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
+    // (« Sommes qui font 6 et 7 », « 8 et 9 » : deux types, la somme et le
+    // nombre qui manque ; chaque fait a son cas, sa carte, dans chacun.)
+    const deuxTypes = SOMMES_ET_TROUS.has(cleNiveau);
+    const axesDuFait = calcul => {
+      const fait = lireFait(calcul)[0];
+      return !deuxTypes ? [`fait ${fait}`] : calcul.forme === "somme" ? [`somme ${fait}`, "sorte 0"] : [`fait ${fait}`, "sorte 1"];
+    };
+    const axesDe = calcul => (lireFait ? axesDuFait(calcul) : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
     const signature = calcul => axesDe(calcul).slice().sort().join("|");
     const groupes = new Map();
     const textes = new Set();
@@ -39107,7 +39123,7 @@
       });
     }
     const cible = cibleTentative(cleNiveau);
-    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
+    const reste = new Set(lireFait ? (cible.faits || []).flatMap(fait => (deuxTypes ? [`somme ${fait}`, `fait ${fait}`] : [`fait ${fait}`])) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
     const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
     // (Lot « taper dans le dessin », 11/12/2026, étude des J'apprends —
     // choix de Gwenaël étoile par étoile, planches 8b, 8c, 8d : dans ces
