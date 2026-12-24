@@ -1096,6 +1096,18 @@
        conseillée cerclée de bleu, le mot « conseillée » dessous. */
     .decouverte-choix button.is-conseillee { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(7, 85, 184, .18); color: var(--ink); }
     .decouverte-choix button small { display: block; color: var(--blue); font-size: .62rem; font-weight: 800; line-height: 1.1; }
+    /* Lot « retouches visuelles » (24/12/2026, choix de Gwenaël sur images) :
+       au premier écran, plus de cadre dans le cadre ; les neuf tables en
+       trois rangées de gros boutons, et le bouton du bas sur toute la largeur. */
+    .acc.en-decouverte .matable { padding: 14px 8px 0; border: 0; box-shadow: none; }
+    .acc.en-decouverte .decouverte-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      width: 100%; max-width: 480px; box-sizing: border-box; margin: 12px auto 0; padding: 0; border: 0; background: none; }
+    .acc.en-decouverte .decouverte-choix button { min-height: clamp(56px, calc((100svh - 412px) / 3), 104px); border-color: #a9cbe6; border-radius: 18px;
+      background: linear-gradient(#fff, #eef6ff); box-shadow: 0 3px 0 #cfe2f1; color: #0b4f9e; font-size: 2.1rem; line-height: 1.05; }
+    .acc.en-decouverte .decouverte-choix button.is-acquise { border-color: #b8dfc8; background: var(--green-soft); box-shadow: none; color: var(--green); }
+    .acc.en-decouverte .decouverte-choix button.is-conseillee { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(7, 85, 184, .18); }
+    .acc.en-decouverte .decouverte-choix button small { font-size: .8rem; }
+    .acc.en-decouverte .decouverte-go { width: 100%; max-width: 480px; margin: 24px auto 4px; padding-left: 8px; padding-right: 8px; }
     /* « 100 » (la table de 10) tient dans sa case jusqu'à 320 px. */
     @media (max-width: 380px) {
       .rangee { gap: 2px; }

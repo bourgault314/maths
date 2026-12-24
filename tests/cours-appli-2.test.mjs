@@ -161,3 +161,17 @@ test("« Régler les cours » : « Tout ouvrir » et « Tout fermer » pour le n
   assert.doesNotMatch(regler.slice(regler.indexOf("Tout ouvrir"), regler.indexOf("corps.append(tous)")), /api\(|sans\.|avec\./,
     "aucun envoi, et les cases des fiches ne bougent pas");
 });
+
+test("retouches visuelles (24/12/2026) : un dessin pour chaque chapitre du livret, un livre pour un chapitre nouveau ; le bandeau du chapitre", () => {
+  const codes = [...new Set(catalogue.map(c => c.id.slice(3)))];
+  const debut = espace.indexOf("  const TRAIT_COURS = "), fin = espace.indexOf("  function dessinCours(chapitre)");
+  assert.ok(debut > 0 && fin > debut);
+  const {DESSINS_COURS, LIVRE_COURS} = new Function(`${espace.slice(debut, fin)} return {DESSINS_COURS, LIVRE_COURS};`)();
+  codes.forEach(code => assert.match(DESSINS_COURS[code] || "", /^<(?:path|text) /, `${code} : son dessin`));
+  assert.match(LIVRE_COURS, /^<path /);
+  assert.match(fonction(espace, "dessinCours"), /hasOwnProperty\.call\(DESSINS_COURS, code\) \? DESSINS_COURS\[code\] : LIVRE_COURS/);
+  const bandeau = fonction(espace, "bandeauCours");
+  assert.match(bandeau, /nom\.textContent = chapitre\.chapitre \|\| chapitre\.titre;/, "le nom court en grand");
+  assert.match(bandeau, /titre\.textContent = chapitre\.titre;/, "le titre long dessous");
+  assert.match(fonction(espace, "dessinerChapitre"), /corps\.append\(bandeauCours\(chapitre\), liste\);/);
+});

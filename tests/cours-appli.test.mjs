@@ -61,7 +61,7 @@ test("le catalogue du livret : des identifiants et des adresses de la bonne form
   assert.deepEqual(pagesDuDossier(), adressesDuCatalogue(), "le dossier cours/ et le catalogue disent la même chose");
 });
 
-test("une page du livret : autonome, pas d'index, pas de compteur, ni stockage, ni appel réseau ; la barre « ◀ Mes cours » et le chapitre d'où l'on vient", () => {
+test("une page du livret : autonome, pas d'index, pas de compteur, ni stockage, ni appel réseau ; la barre « Mes cours » et le chapitre d'où l'on vient", () => {
   for (const adresse of pagesDuDossier()) {
     const html = lire(adresse.slice(1));
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/, `${adresse} : noindex`);
@@ -72,7 +72,10 @@ test("une page du livret : autonome, pas d'index, pas de compteur, ni stockage, 
       `${adresse} : rien n'est retenu ni envoyé`);
     assert.match(html, /var SITE = \{"retour": "https:\/\/suivi\.mathsgo\.re\/#cours=", "chapitre": "[0-9]e-[A-Z]{2,8}"\};/,
       `${adresse} : le retour vers l'espace élève`);
-    assert.match(html, /function poserBarreCours\(\)/, `${adresse} : la barre`);
+    assert.match(html, /function poserBarreCours\(nom\)/, `${adresse} : la barre`);
+    // 24/12/2026 : flèche ronde, « Mes cours » lu par les lecteurs d'écran, le nom du chapitre au centre.
+    assert.match(html, /<span class="bc-lu">Mes cours<\/span><\/a><p>'\+\(nom \|\| 'Mes cours'\)\+'<\/p>/, `${adresse} : le nom du chapitre`);
+    assert.match(html, /poserBarreCours\(\(de4e\(\) && F\.chapitre4e\) \|\| F\.chapitre\);/, `${adresse} : le chapitre d'où l'on vient`);
     assert.match(html, /\/\^#ch=\(\[0-9\]e-\[A-Z\]\{2,8\}\)\$\//, `${adresse} : le chapitre lu dans l'adresse, vérifié`);
     assert.match(html, /\.barre-cours\{position:sticky;top:0/, `${adresse} : la barre reste collée en haut (choix du 08/11/2026)`);
     // Les liens d'une fiche vers une autre page du livret : des adresses du site.
@@ -121,7 +124,10 @@ test("le serveur : l'appli « cours » sans progression ; l'espace élève et Ma
   assert.ok(gabarits.length >= 2, "les gabarits des cartes");
   gabarits.forEach(g => assert.ok([...g.matchAll(/\$\{([^}]*)\}/g)].every(m => ["FLECHE", 'icone("cours")'].includes(m[1])),
     "rien du serveur n'entre en HTML : seuls les dessins de la page (flèche, livre) sont insérés"));
-  assert.doesNotMatch(blocEspace, /innerHTML = (?!`)/, "pas d'autre écriture en HTML");
+  // 24/12/2026 : le dessin du chapitre, choisi parmi ceux de la page ; le code du serveur n'est qu'une clé.
+  const autres = [...blocEspace.matchAll(/innerHTML = (?!`)[^;]*;/g)].map(m => m[0]);
+  assert.deepEqual(autres, [`innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
+      + (Object.prototype.hasOwnProperty.call(DESSINS_COURS, code) ? DESSINS_COURS[code] : LIVRE_COURS) + "</svg>";`], "pas d'autre écriture en HTML");
   const prof = lire("_serveur/public/prof/index.php");
   assert.match(prof, /<button type="button" data-appli="cours" aria-pressed="false">Cours<\/button>/);
   assert.match(prof, /\{cle: "cours", nom: "Cours", unite: \["fiche", "fiches"\], sansSuivi: true\}/);
