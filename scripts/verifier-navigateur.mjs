@@ -240,6 +240,9 @@ export const RECETTES = [
   // Lot « sans répétition » (24/12/2026) : deux « Je tente » de suite, la page rechargée, puis une classe qui part
   // du CM1 et ses calculs du jour du lendemain — d'autres nombres que la veille.
   { fichier: "tests/defi-calcul-lot-sans-repetition-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
+  // Lot « entraînement sans répétition » (24/12/2026) : « Je m'entraîne » évite les deux dernières séries — étoile
+  // gagnée, J'apprends, onglet « Séries ».
+  { fichier: "tests/defi-calcul-lot-entrainement-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"], garde: DEFI_CALCUL },
   // Lot « petits problèmes » (24/12/2026) : un élève connecté — l'énoncé jamais coupé à un trait d'union, l'étoile
   // gagnée, les retours, les erreurs relues, la fiche du professeur.
   { fichier: "tests/defi-calcul-lot-petits-problemes-ecrans.cjs", appli: "defi-calcul", besoin: ["playwright"],

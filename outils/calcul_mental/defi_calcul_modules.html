@@ -4895,7 +4895,9 @@
         const voulues = new Set(cles.filter(cle => permises.has(cle)));
         const etoiles = ETOILES_EVAL.filter(x => voulues.has(x.cle));
         if (state.running || !etoiles.length || !CALCULS_PROJECTION.includes(combien)) return;
-        const questions = tirerLaSerie(etoiles, nouvelleGraine(), combien).map(({cle, calcul}) => ({calcul, retour: false, cle}));
+        const vues = new Map();
+        const dejaEu = cle => vues.get(cle) || vues.set(cle, dansLesDernieres(cle)).get(cle);
+        const questions = tirerLaSerie(etoiles, nouvelleGraine(), combien, dejaEu).map(({cle, calcul}) => ({calcul, retour: false, cle}));
         if (questions.length) demarrerSerie({genre: "choix", module: null, niveau: null, cles: [...voulues], total: questions.length, questions}, "serie");
       }
       function renderBilanChoix(serie) {
@@ -4973,10 +4975,14 @@
       // Les calculs d'une série choisie : jamais deux fois le même texte tant
       // que l'étoile en a d'autres (60 essais, puis tant pis : une étoile peut
       // avoir moins de calculs que la série n'en demande).
-      function tirerLaSerie(etoiles, graine, combien) {
+      // (`dejaEu`, pour l'élève qui s'entraîne : pas une question de ses deux
+      // dernières séries de l'étoile, tant qu'elle en a d'autres. Au tableau
+      // et pour « Je fais le point » : le hasard seul.)
+      function tirerLaSerie(etoiles, graine, combien, dejaEu = null) {
         // (Une étoile à petit répertoire : quatre cents essais, puis elle se répète.)
         const pris = new Set();
         const epuisees = new Set();
+        const lassees = new Set();
         return EVAL.passageDe(etoiles, graine, combien, true).map(pose => {
           const tirer = essai => CORE.genererUn(pose.cle, EVAL.hacher(`nombres|${graine}|${pose.graine}${essai ? `|${essai}` : ""}`));
           let calcul = tirer(0);
@@ -4988,6 +4994,15 @@
           for (let essai = 1; situation(calcul) && pris.has(situation(calcul)) && essai <= 80; essai += 1) {
             const autre = tirer(1000 + essai);
             if (autre && !pris.has(autre.texte) && !pris.has(situation(autre))) calcul = autre;
+          }
+          const revue = c => Boolean(dejaEu && c && CORE.niveauDe(pose.cle).niveau.type !== "F" && !CORE.estProblemes(pose.cle) && dejaEu(pose.cle)(c));
+          if (!lassees.has(pose.cle) && revue(calcul)) {
+            let autre = null;
+            for (let essai = 1; essai <= 80 && !autre; essai += 1) {
+              const c = tirer(2000 + essai);
+              if (c && !pris.has(c.texte) && !(situation(c) && pris.has(situation(c))) && !revue(c)) autre = c;
+            }
+            if (autre) calcul = autre; else lassees.add(pose.cle);
           }
           if (situation(calcul)) pris.add(situation(calcul));
           if (!calcul || typeof calcul.texte !== "string") return null;
@@ -8950,7 +8965,7 @@
         const tas = TYPES.cartesDe(cle, Object.fromEntries([...reserve].sort((a, b) => casRates.has(b[0]) - casRates.has(a[0])).map(([c, t]) => [c, [...t.values()]])));
         const cas = Object.keys(tas);
         const serie = {genre: "apprends", module: id, niveau: n, lecon: CORE.niveauDe(cle).niveau.apprends, outil: "aucun", index: 0, reponses: [], questions: [],
-          type, aides, reserve: tas, dejaPoses: new Set(),
+          type, aides, reserve: tas, dejaPoses: new Set(), dejaEu: dansLesDernieres(cle),
           points: TYPES.commencer({aides: aides.length, cas, seul, parCoeur: cartes, cartes})};
         serie.casListe = [];
         serie.questions.push(nouveauCalcul(serie));
@@ -8973,6 +8988,10 @@
         const bons = enBande ? bonsDe(cas).filter(aConstruire) : bonsDe(cas);
         let restent = bons.filter(c => !serie.dejaPoses.has(c.texte));
         if (!restent.length) { bons.forEach(c => serie.dejaPoses.delete(c.texte)); restent = bons; }
+        // (24/12/2026 : ni une question de ses deux dernières séries de
+        // l'étoile, tant que ce cas en a d'autres.)
+        const neufs = serie.dejaEu ? restent.filter(c => !serie.dejaEu(c)) : [];
+        if (neufs.length) restent = neufs;
         // (La première de plusieurs aides se fait à la main, un geste par
         // jeton : les petits nombres d'abord.)
         if (!seul && etat.ici === 0 && etat.aides > 1) {
@@ -10324,7 +10343,7 @@
         // pareil avec le dessin, puis un pareil sans aide (avancerEncore).
         // Rien ne bouge dans les étoiles.
         if (genre === "rattrape") {
-          const calculs = CORE.genererTentative(`${id}-${n}`, {graine: nouvelleGraine(), essai: 0, base: nouvelleGraine() % 1000003});
+          const calculs = CORE.genererTentative(`${id}-${n}`, {graine: nouvelleGraine(), essai: 0, base: nouvelleGraine() % 1000003, deja: dernieresSeries(`${id}-${n}`)});
           if (!calculs.length) return;
           if (origine === "seance") marquerEtape(genre, id, n);
           demarrerSerie({genre, module: id, niveau: n, total: calculs.length, essais: calculs.length, manip: false, outil: "aucun",
@@ -10394,39 +10413,68 @@
       // du jour, avec leur jour. Rien n'est envoyé au serveur. Sur un autre
       // appareil, ou sans mémoire, le hasard seul, comme avant. Seules les
       // questions répondues comptent.)
+      // (24/12/2026, suite, Gwenaël : « Je m'entraîne » aussi — sur une étoile
+      // gagnée, dans « Séries », et dans J'apprends pour une étoile pas
+      // encore gagnée. `e` : les deux derniers entraînements d'aujourd'hui et
+      // les deux derniers d'avant, avec leur jour, tous joués après `t` — un
+      // « Je tente » de l'étoile les efface.)
       const CLE_VUES = "mathsgo-defi-calcul-vues";
-      const VUES = Object.freeze({etoiles: 30, eleves: 40, retours: 8});
+      const VUES = Object.freeze({etoiles: 30, eleves: 40, retours: 8, entrainement: 12});
       function vuesDe(cle) {
         const ici = MODE_PROF ? null : lireAppareil(CLE_VUES)[codeDuStockage()];
         const lu = ici && typeof ici === "object" ? ici[cle] : null;
         const liste = (champ, bon) => (lu && Array.isArray(lu[champ]) ? lu[champ].filter(bon) : []);
-        return {t: liste("t", Array.isArray).slice(0, CORE.DEJA_VUES.series), r: liste("r", x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string"))};
+        return {t: liste("t", Array.isArray).slice(0, CORE.DEJA_VUES.series), r: liste("r", x => Array.isArray(x) && x.length === 2 && x.every(y => typeof y === "string")),
+          e: liste("e", x => Array.isArray(x) && x.length === 2 && typeof x[0] === "string" && Array.isArray(x[1]))};
       }
       const questionsVues = cle => vuesDe(cle).t;
+      // Les deux dernières séries de l'étoile, entraînements compris.
+      const dernieresSeries = cle => {
+        const {t, e} = vuesDe(cle);
+        return [...e.map(([, serie]) => serie), ...t].slice(0, CORE.DEJA_VUES.series);
+      };
+      const dansLesDernieres = cle => {
+        const vues = new Set(dernieresSeries(cle).flat());
+        return calcul => vues.size > 0 && vues.has(CORE.empreinteDeQuestion(calcul));
+      };
       // Avant ce jour-là : ce qui est joué dans la journée ne change pas les
       // calculs de la journée (la page rechargée retrouve les mêmes).
       const vuesAvant = (cle, jour) => {
-        const {t, r} = vuesDe(cle);
-        return [r.filter(([j]) => j < jour).map(([, e]) => e), ...t];
+        const {t, r, e} = vuesDe(cle);
+        const duJour = r.filter(([j]) => j < jour).map(([, vue]) => vue);
+        return [[...duJour, ...e.filter(([j]) => j < jour).flatMap(([, serie]) => serie)], ...t];
       };
       // Dans l'étoile de ce calcul, une question que l'élève a déjà eue ?
       // (Par cœur : jamais comptée, un fait doit pouvoir revenir.)
       function questionDejaVue(calcul) {
-        const {t, r} = vuesDe(cleDe(calcul.module, calcul.niveau));
-        const vues = new Set([...t.flat(), ...r.map(([, e]) => e)]);
+        const {t, r, e} = vuesDe(cleDe(calcul.module, calcul.niveau));
+        const vues = new Set([...t.flat(), ...r.map(([, vue]) => vue), ...e.flatMap(([, serie]) => serie)]);
         return c => vues.size > 0 && vues.has(CORE.empreinteDeQuestion(c));
       }
       function noterQuestionVue(serie, calcul) {
-        const cle = serie.genre === "tente" ? cleDe(serie.module, serie.niveau) : cleDe(calcul.module, calcul.niveau);
+        const melangee = serie.genre === "jour" || serie.genre === "choix";
+        const cle = melangee ? cleDe(calcul.module, calcul.niveau) : cleDe(serie.module, serie.niveau);
         // (Par cœur, tous les faits tombent ; les problèmes ont leur paquet.)
-        if (MODE_PROF || serie.perimee || !["tente", "jour"].includes(serie.genre) || CORE.niveauDe(cle).niveau.type === "F" || CORE.estProblemes(cle)) return;
+        if (MODE_PROF || serie.perimee || !["tente", "jour", "rattrape", "choix", "apprends"].includes(serie.genre) || CORE.niveauDe(cle).niveau.type === "F" || CORE.estProblemes(cle)) return;
         const tout = lireAppareil(CLE_VUES);
         const code = codeDuStockage();
         const vues = vuesDe(cle);
-        if (serie.genre === "tente") vues.t = [serie.reponses.map(r => CORE.empreinteDeQuestion(r.calcul)), ...(serie.deja || [])].slice(0, CORE.DEJA_VUES.series);
-        else vues.r = [...vues.r, [jourCourant(), CORE.empreinteDeQuestion(calcul)]].slice(-VUES.retours);
+        if (serie.genre === "tente") {
+          vues.t = [serie.reponses.map(r => CORE.empreinteDeQuestion(r.calcul)), ...(serie.deja || [])].slice(0, CORE.DEJA_VUES.series);
+          vues.e = [];
+        } else if (serie.genre !== "jour") {
+          // (Les entraînements d'avant celui-ci, lus à sa première réponse.)
+          const avant = serie.entrainementsAvant || (serie.entrainementsAvant = {});
+          if (!avant[cle]) avant[cle] = vues.e;
+          const jour = jourCourant();
+          const siennes = serie.reponses.filter(r => !melangee || cleDe(r.calcul.module, r.calcul.niveau) === cle).map(r => CORE.empreinteDeQuestion(r.calcul));
+          const toutes = [[jour, [...new Set(siennes)].slice(-VUES.entrainement)], ...avant[cle]];
+          const deux = garder => toutes.filter(([j]) => garder(j)).slice(0, CORE.DEJA_VUES.series);
+          vues.e = [...deux(j => j >= jour), ...deux(j => j < jour)];
+        } else vues.r = [...vues.r, [jourCourant(), CORE.empreinteDeQuestion(calcul)]].slice(-VUES.retours);
         // (La plus récente à la fin : les plus anciennes partent d'abord.)
         const {[code]: brut, ...autres} = tout;
+        if (!vues.e.length) delete vues.e;
         const {[cle]: _avant, ...reste} = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
         ecrireAppareil(CLE_VUES, Object.fromEntries([...Object.entries(autres).slice(1 - VUES.eleves),
           [code, Object.fromEntries([...Object.entries(reste).slice(1 - VUES.etoiles), [cle, vues]])]]));
