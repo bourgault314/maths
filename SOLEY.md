@@ -2882,8 +2882,10 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   remarquables pareilles (« il faut pas qu'il y ait des choses de Matrix où il y a deux trucs pareils »), ni deux scènes en même
   temps à gauche et à droite. Classes `grand-ecran` (caché sous 641 px) et `petit-ecran` (l'inverse) : le téléphone, jugé parfait,
   garde ses scènes. Marché : `choisir` donne à chaque étal les produits vendus le plus loin, `pres` le toit le plus loin de son
-  semblable. Plage : `COINS`. Ciel : sur les côtés, les étoiles du nord seules, sans
-  traits ni noms (le bord de l'écran les coupait), sans le Cygne (c'est une croix) ; ne pas agrandir la voûte, elle coupait le Scorpion.
+  semblable. Plage : `COINS`. Ciel : deux dessins. Téléphone (jugé parfait) : la voûte autour du pôle. Grand
+  écran (« est-ce que les étoiles pouvaient pas être sur tout l'écran ? ») : la Voie lactée déroulée d'un bord à l'autre
+  (`deroule`, ui.js ; `CIEL_AUSTRAL.large`), vraies étoiles, constellations qui la bordent, un tour en 25 minutes ; ni Croix, ni Cygne,
+  ni Aigle (des croix).
   La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
   barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
   ressemblait à une main), écume calée sur le large, rive du bassin, pieds des arbres.
