@@ -361,8 +361,6 @@ function decorMontee(){
   const dessinCiel=()=>{
     const rnd=tirage(431);
     let c='';
-    /* sur grand écran, le haut du ciel se fond dans la page au lieu de s'arrêter net */
-    plusDefs+='<linearGradient id="mt-ciel-haut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241b4d"/><stop offset="1" stop-color="#241b4d" stop-opacity="0"/></linearGradient>';
     /* la vraie Voie lactée et 1 300 vraies étoiles (catalogues : voir ciel-austral.js), chaque
        niveau en un seul tracé : des aplats, aucun flou ; les étoiles sont des traits de longueur 0 */
     const Z=typeof CIEL_AUSTRAL==='undefined'?{voie:'',etoiles:[]}:CIEL_AUSTRAL;
@@ -405,16 +403,19 @@ function decorMontee(){
       figure([[20.6606,15.912,3.8],[20.6258,14.595,3.6],[20.7776,16.124,3.9],[20.724,15.074,4],[20.5535,11.303,4]],[[0,1],[0,2],[2,3],[3,1],[1,4]],'LE DAUPHIN',0,34)+
       figure([[18.6156,38.784,.03,BLEU],[18.746,37.605,4],[18.8347,33.363,3.5],[18.9824,32.69,3.25],[18.9084,36.899,4]],[[0,1],[1,2],[2,3],[3,4],[4,1]],'LA LYRE',0,44);
     /* les lueurs des étoiles vives ne clignotent pas : une opacité animée DANS un groupe qui bouge coûtait un tiers de la fluidité.
-       Le scintillement vient de petites étoiles posées à part, immobiles */
+       Le scintillement vient de petites étoiles posées à part, immobiles, en un seul groupe qui change par paliers (soley.css) */
     r+=TW.join('');TW.fill('');
-    {const q=tirage(97);for(let k=0;k<60;k++)TW[k%3]+=`<circle cx="${n(X0+q()*W)}" cy="${n(8-CIEL+q()*270)}" r="${n(.9+q()*.8)}" fill="#fff6dc"/>`;}
-    const fixes=scintille();
+    let fixes='';
+    {const q=tirage(97);for(let k=0;k<48;k++)fixes+=`<circle cx="${n(X0+q()*W)}" cy="${n(q()*560-420)}" r="${n(1+q()*.9)}" fill="#fff6dc"/>`;}
+    fixes=`<g${an('mt-scintille',5,0)}>${fixes}</g>`;
     r+=NOMS.map(([x,y,t])=>`<text transform="translate(${n(x)} ${n(y)}) rotate(${-PENTE})" text-anchor="middle" font-size="8" font-weight="800" letter-spacing="1.5" fill="#c9ceff" opacity=".85">${t}</text>`).join('');
     place=voute;
-    const vue=d=>`<svg x="${X0}" y="${-CIEL}" width="${W}" height="${CIEL+200}" viewBox="${X0} ${-CIEL} ${W} ${CIEL+200}" overflow="hidden">${d}</svg>`;
+    /* sur grand écran, le ciel monte jusqu'en haut de la page, derrière le soleil et le titre (Gwenael, 24/12/2026 : « ça fait une
+       grande bande violette là-haut ») : HAUT unités de plus, qui débordent du dessin (soley.css, `#wlist`) */
+    const HAUT=440,vue=(d,h=0)=>`<svg x="${X0}" y="${-CIEL-h}" width="${W}" height="${CIEL+200+h}" viewBox="${X0} ${-CIEL-h} ${W} ${CIEL+200+h}" overflow="hidden">${d}</svg>`;
     let s=`<rect x="${X0}" y="${-CIEL}" width="${W}" height="${760+CIEL}" fill="url(#mt-ciel)"/>`+
       `<g class="petit-ecran">${vue(`<g transform="translate(${AP})"><g${an('mt-voute',T,0)}>${c}</g></g>`)}</g>`+
-      `<g class="grand-ecran">${vue(`<g transform="translate(200 -20) rotate(${PENTE})"><g${an('mt-ruban',T2,0)}><g transform="translate(250)"><g id="mt-ciel-large">${r}</g><use href="#mt-ciel-large" x="${-TOUR}"/></g></g></g>${fixes}`)}<rect x="${X0}" y="${-CIEL-1}" width="${W}" height="26" fill="url(#mt-ciel-haut)"/></g>`;
+      `<g class="grand-ecran">${vue(`<g transform="translate(200 -62) rotate(${PENTE})"><g${an('mt-ruban',T2,0)}><g transform="translate(250)"><g id="mt-ciel-large">${r}</g><use href="#mt-ciel-large" x="${-TOUR}"/></g></g></g>${fixes}`,HAUT)}</g>`;
     /* une étoile filante passe de temps en temps */
     FIL=`<g${an('mt-filante',13,4)}><path d="M236 -128l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="-128" r="1.7" fill="#fff"/></g>`;
     FIL+=`<g${an('mt-filante',19,11,'',aile(-500,-440))}><path d="M-500 -96l30 -12" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/><circle cx="-500" cy="-96" r="1.7" fill="#fff"/></g>`;
