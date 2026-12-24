@@ -157,7 +157,7 @@ function monterEspace({memoire = {}, adresse = "/", referrer = "", navigation = 
   const DateFausse = {now: () => horloge.t};
   const etat = new Function("window", "document", "performance", "Date", "$", "stockage", "lireCode", "nettoyer",
     "lireCopie", "ouvrir", "seDeconnecter", "SORTIE_PAR_LE_SITE", "URL", "URLSearchParams",
-    `let ouverture = 0, directTour = 0, directMinuteur = 0;\nconst fermerFeuille = () => {};\n${source}\n` +
+    `let ouverture = 0, directTour = 0, directMinuteur = 0;\nconst fermerFeuille = () => {}, fermerInstaller = () => {};\n${source}\n` +
     "return {retourDepuisAppli, absenceTropLongue, verifierGarde, repondreGarde, noterGeste, lireGeste, noterActivite: e => noterActivite(e), get visible() { return gardeVisible; }};")(
     fenetre, doc, perf, DateFausse, $, stockage, () => stock.get("mathsgo-suivi-code") || "",
     brut => String(brut || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6),

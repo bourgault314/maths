@@ -630,7 +630,7 @@ verifier("la page Infos répond, sans une seule porte de sortie", function () {
     egal('nosniff', entete($r, 'X-Content-Type-Options'), 'nosniff');
     egal('DENY', entete($r, 'X-Frame-Options'), 'X-Frame-Options');
     egal('max-age=31536000', entete($r, 'Strict-Transport-Security'), 'HSTS');
-    vrai(str_contains($r['texte'], '← Retour à mon espace'), 'le bouton de retour');
+    vrai(str_contains($r['texte'], 'aria-label="Retour à mon espace"'), 'le bouton de retour');
     vrai(str_contains($r['texte'], 'OVH SAS'), 'l’hébergeur de CE sous-domaine, pas celui du site');
 
     // Aucun lien vers un autre domaine : les adresses du site sont écrites en
@@ -9604,7 +9604,6 @@ verifier("cours-ouvertures — l'espace élève note l'ouverture (fiches et brev
     vrai(!str_contains($prof, 'on ne sait pas qui a ouvert quoi'), 'l’ancienne phrase est partie');
     vrai(!preg_match('/\blue\b/u', substr($prof, strpos($prof, 'function tableauOuvertures'), 2500)), 'jamais « lue »');
     $infos = page('/infos.php')['texte'];
-    vrai(str_contains($infos, 'Dans « Mes cours », seulement le jour où tu as ouvert chaque fiche pour la dernière fois'), 'Infos : la phrase pour l’élève');
     vrai(str_contains($infos, 'Pour les cours, seul le jour de la dernière ouverture de chaque fiche est conservé'), 'Infos : la phrase pour les familles');
 });
 
@@ -13995,7 +13994,7 @@ verifier("soley-3 — la copie du moteur est servie, Mon espace et Ma classe la 
     vrai((bool)preg_match('#class="etat oui">✓</span>\s*Moteur Solèy servi localement#u', $v['texte']), 'verifier.php : la ligne est verte — ' . $ligne);
     $infos = page('/infos.php')['texte'];
     vrai(str_contains($infos, 'Ce que Solèy garde'), 'Infos : la page dit ce que Solèy garde');
-    vrai(str_contains($infos, 'Pas de nom de famille non plus'), 'Infos : pas de nom de famille');
+    vrai(str_contains($infos, 'Pas de nom de famille'), 'Infos : pas de nom de famille');
     if ($remise) @unlink($travail . '/verifier.php');
 });
 

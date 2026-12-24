@@ -314,7 +314,7 @@ try {
   @font-face { font-family: "Nunito"; font-style: normal; font-display: swap; font-weight: 200 1000;
     src: url(polices/nunito-latin-ext-wght-normal.woff2?v=<?= htmlspecialchars($versionNunitoExt, ENT_QUOTES) ?>) format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-  #ecran-espace, #ecran-cours { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  #ecran-espace, #ecran-cours, #feuille-installer { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --serif: var(--sans); font-family: var(--sans); }
   /* Lot E « Arriver » (21/11/2026, choix de Gwenaël, planche E-4) : l'écran
      du code passe en Nunito, comme Mon espace juste derrière — au téléphone
@@ -330,7 +330,7 @@ try {
      semaine » et le prochain contrôle ; puis un rond en 3D par activité,
      posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
-  #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
+  #ecran-espace, #feuille-installer { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
@@ -453,7 +453,9 @@ try {
   body:has(.feuille[open]) { overflow: hidden; }
   .feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
   .feuille-tete h2 { margin: 0; font: 800 23px/1.2 var(--sans); letter-spacing: -.012em; color: var(--encre); }
-  .feuille-tete h2:focus { outline: none; }
+  /* Le titre reçoit le focus pour les lecteurs d'écran ; il n'est pas un
+     bouton : ni contour, ni le halo de la charte (24/12/2026). */
+  .feuille-tete h2:focus, .feuille .inst-tete h2:focus { outline: none; box-shadow: none; }
   .feuille .feuille-fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%;
                     background: #eef3f9; box-shadow: none; color: var(--encre); cursor: pointer; }
   .feuille h3 { margin: 20px 0 2px; font: 800 17px/1.3 var(--sans); color: var(--encre); }
@@ -470,6 +472,18 @@ try {
   .feuille-textes .gagne { color: #0a6b43; font-weight: 700; }
   .feuille .revoir { flex: none; display: grid; place-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; background: var(--action); color: #fff; font: 800 15px/1.2 var(--sans); text-decoration: none; }
   .feuille .revoir:focus-visible, .feuille .feuille-fermer:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+  /* « Mettre maths&go sur ton écran d'accueil ? » et ses gestes (24/12/2026). */
+  .inst-tete { display: flex; align-items: center; gap: 16px; }
+  .inst-tete img { flex: none; width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 4px 10px rgba(8, 40, 90, .22); }
+  .inst-tete h2 { margin: 0; font: 800 22px/1.25 var(--sans); letter-spacing: -.012em; color: var(--encre); }
+  .feuille .inst-mot { margin: 12px 0 0; font: 600 16px/1.4 var(--sans); color: var(--doux); }
+  .inst-gestes { list-style: none; margin: 16px 0 0; padding: 0; }
+  .feuille .inst-gestes li { gap: 14px; padding: 6px 0; border: 0; font: 600 16.5px/1.35 var(--sans); color: var(--encre); }
+  .inst-gestes i { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: #eef3f9; color: var(--action); }
+  .inst-boutons { display: flex; gap: 12px; margin-top: 20px; }
+  .feuille .inst-boutons button { flex: 1; min-height: 52px; border: 0; border-radius: 99px; background: var(--action); color: #fff; font: 800 17px/1 var(--sans); }
+  .feuille .inst-boutons .non { background: #eef3f9; color: var(--encre); }
+  .feuille .inst-boutons button:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
   @media (min-width: 600px) { .feuille { margin: auto; padding: 26px 28px; border-radius: 28px; } }
   /* Téléphone couché : ce qui est fait à gauche, « À retravailler » à droite. */
   @media (min-width: 600px) and (max-height: 520px) {
@@ -722,6 +736,36 @@ try {
     </div>
     <div id="cours-corps"></div>
   </section>
+
+  <!-- Mettre maths&go sur l'écran d'accueil (24/12/2026, choix de Gwenaël) : la
+       question, une fois, puis les gestes ; hors des écrans, pour s'ouvrir
+       aussi depuis Infos (#installer) sur l'écran du code. -->
+  <dialog class="feuille" id="feuille-installer" aria-labelledby="installer-titre">
+    <div class="inst-tete"><img src="apple-touch-icon.png" width="68" height="68" alt=""><h2 id="installer-titre" tabindex="-1"></h2></div>
+    <div id="installer-question">
+      <p class="inst-mot">Tu touches l’icône, tu tapes ton code, et tu y es.</p>
+      <div class="inst-boutons"><button type="button" class="non" id="installer-non"></button><button type="button" id="installer-oui">Oui</button></div>
+    </div>
+    <div id="installer-gestes" hidden>
+        <ol class="inst-gestes" data-appareil="apple" hidden>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></i><span>Touche <b>Partager</b>. S’il n’est pas là, ouvre d’abord le menu à côté de l’adresse.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche <b>Sur l’écran d’accueil</b>. Si tu ne le vois pas, touche d’abord <b>En voir plus</b>.</span></li>
+          <li><i><svg width="36" height="22" viewBox="0 0 36 22" aria-hidden="true" focusable="false"><rect width="36" height="22" rx="11" fill="#b9c4d2"/><circle cx="11" cy="11" r="9" fill="#fff"/></svg></i><span>Si tu vois <b>Ouvrir comme app web</b>, éteins-le.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Ajouter</b>.</span></li>
+        </ol>
+        <ol class="inst-gestes" data-appareil="android" hidden>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></i><span>Touche les <b>trois points</b>, en haut à droite.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche <b>Ajouter à l’écran d’accueil</b>.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Créer un raccourci</b> si on te le demande, puis <b>Ajouter</b>.</span></li>
+        </ol>
+        <ol class="inst-gestes" data-appareil="samsung" hidden>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></i><span>Touche les <b>trois traits</b>, en bas à droite.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></i><span>Touche la ligne qui commence par <b>Ajouter</b>, puis <b>Écran d’accueil</b>.</span></li>
+          <li><i><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12l6 6L20 6"/></svg></i><span>Touche <b>Ajouter</b>.</span></li>
+        </ol>
+      <div class="inst-boutons"><button type="button" id="installer-fait">C’est fait</button></div>
+    </div>
+  </dialog>
 </main>
 
 <!-- 08/09/2026 : le pied ne propose plus qu'une seule chose, et elle reste
@@ -982,6 +1026,7 @@ try {
     poserInerte(true);
     // (La feuille d'un jour est au-dessus de tout : elle se ferme d'abord.)
     fermerFeuille();
+    fermerInstaller();
     const copie = lireCopie(nettoyer(lireCode()));
     const prenom = copie && typeof copie.prenom === "string" ? copie.prenom : "";
     $("garde-titre").textContent = prenom ? `C’est toujours toi, ${prenom} ?` : "C’est toujours toi ?";
@@ -1682,7 +1727,9 @@ try {
       // (23/12/2026 : le détail de ces jours-là, pour la feuille du jour.)
       details: resume.jours.filter(j => j && jourValide(j.jour) && j.jour >= lundi && j.jour <= aujourdhui)
         .map(j => ({jour: j.jour, lignes: Array.isArray(j.lignes) ? j.lignes.filter(l => l && typeof l === "object") : []})),
-      travail: Boolean(resume.dernier)
+      travail: Boolean(resume.dernier),
+      // (24/12/2026 : déjà venu travailler un autre jour ? Voir proposerInstaller.)
+      avant: resume.jours.some(j => j && jourValide(j.jour) && j.jour < aujourdhui) || (jourValide(resume.dernier) && resume.dernier < aujourdhui)
     };
   }
 
@@ -1853,6 +1900,7 @@ try {
       if (semaine) {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
         if (semaine.travail) espace.travail = true;
+        if (semaine.avant) espace.avant = true;
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
           try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
@@ -2847,18 +2895,108 @@ try {
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
       afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {});
-      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); return; }
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
       dessinees = avecNeuves(tardives);
       afficherEspace(donnees, code, dessinees);
       garderCopie(code, donnees, dessinees);
+      if (!silencieux) proposerInstaller(code, tardives);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");
       if (silencieux) { $("code").value = code; dessinerCases(); }
       afficherErreur("Pas de connexion. Réessaie dans un instant.");
     }
+  }
+
+  // ------------------------------------------- l'icône sur l'écran d'accueil (24/12/2026)
+  //
+  // Choix de Gwenaël : pas de bouton qui reste (« c'est moche »). La question
+  // est posée une fois, sur téléphone et tablette, quand l'élève tape son code
+  // et qu'il a déjà travaillé un AUTRE jour. « Plus tard » : elle revient deux
+  // semaines après, et là c'est Oui ou Non ; « Non » est définitif. Celui qui
+  // change d'avis la trouve en haut de la page Infos (./#installer).
+  // La réponse est gardée PAR APPAREIL (l'icône y est aussi), sans cookie : le
+  // seul rangement durable de cette page, un mot et un jour, rien de l'élève.
+  // Un iPhone peut l'oublier après une semaine sans visite : la question
+  // revient alors (dit à Gwenaël, qui garde « aucun cookie »).
+  // Le navigateur ne dit pas si l'icône est posée, et n'offre pas de la poser
+  // lui-même ici (manifeste en « browser », exprès) : on montre les gestes.
+  const CLE_INSTALLER = "mathsgo-suivi-installer";
+  const INSTALLER_JOURS = 14;
+  function lireInstaller() {
+    try {
+      const lu = JSON.parse(window.localStorage.getItem(CLE_INSTALLER) || "null");
+      return lu && typeof lu === "object" && ["oui", "non", "plus-tard"].includes(lu.reponse) && jourValide(lu.jour) ? lu : null;
+    } catch (_) { return null; }
+  }
+  // Vrai si la réponse est bien gardée (navigation privée, mémoire pleine : non).
+  function noterInstaller(reponse) {
+    try { window.localStorage.setItem(CLE_INSTALLER, JSON.stringify({reponse, jour: jourDeLAppareil()})); } catch (_) { return false; }
+    const lu = lireInstaller();
+    return Boolean(lu) && lu.reponse === reponse;
+  }
+  // « apple », « samsung », « android », ou rien (ordinateur, ou déjà en appli).
+  // L'iPad se présente comme un Mac : ses doigts le trahissent.
+  function appareilInstaller(nav) {
+    const ua = String(nav.userAgent || "");
+    if (nav.standalone === true) return "";
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)) return "apple";
+    if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? "samsung" : "android";
+    return "";
+  }
+  // La question se pose-t-elle ? Rien de répondu, ou « plus tard » il y a deux semaines.
+  function installerADemander(lu, aujourdhui) {
+    return !lu || (lu.reponse === "plus-tard" && jourDecale(lu.jour, INSTALLER_JOURS) <= aujourdhui);
+  }
+  function ouvrirInstaller(gestes) {
+    const boite = $("feuille-installer");
+    $("installer-titre").textContent = gestes ? "Mettre maths&go sur ton écran d’accueil" : "Mettre maths&go sur ton écran d’accueil\u00a0?";
+    $("installer-question").hidden = gestes;
+    $("installer-gestes").hidden = !gestes;
+    const appareil = appareilInstaller(window.navigator);
+    document.querySelectorAll("#installer-gestes ol").forEach(ol => { ol.hidden = ol.dataset.appareil !== appareil; });
+    if (!boite.open) boite.showModal();
+    boite.scrollTop = 0;
+    $("installer-titre").focus({preventScroll: true});
+  }
+  function fermerInstaller() {
+    if ($("feuille-installer").open) $("feuille-installer").close();
+  }
+  // Après l'entrée du code, l'espace une fois dessiné. Rien pendant une séance
+  // en direct ou une évaluation, ni par-dessus autre chose ; et rien si
+  // l'appareil ne peut pas retenir la réponse (la question reviendrait à
+  // chaque fois). « Plus tard » est noté dès que la question se montre : la
+  // fermer autrement (le voile, Échap, la page quittée) veut dire la même chose.
+  function proposerInstaller(code, jauges) {
+    const espace = jauges && jauges[CLE_ESPACE];
+    if (!espace || espace.avant !== true || !appareilInstaller(window.navigator)) return;
+    if (typeof $("feuille-installer").showModal !== "function") return;
+    if (codeAffiche !== code || gardeVisible || $("ecran-espace").hidden || document.visibilityState === "hidden") return;
+    if (!hautCourant || !$("direct-lien").hidden || !$("evaluation-lien").hidden || document.querySelector("dialog[open]")) return;
+    const lu = lireInstaller();
+    if (!installerADemander(lu, jourDeLAppareil()) || !noterInstaller("plus-tard")) return;
+    const deuxieme = Boolean(lu);
+    $("installer-non").textContent = deuxieme ? "Non" : "Plus tard";
+    $("installer-non").dataset.reponse = deuxieme ? "non" : "plus-tard";
+    ouvrirInstaller(false);
+  }
+  $("installer-non").addEventListener("click", () => { noterInstaller($("installer-non").dataset.reponse || "plus-tard"); fermerInstaller(); });
+  $("installer-oui").addEventListener("click", () => { noterInstaller("oui"); ouvrirInstaller(true); });
+  $("installer-fait").addEventListener("click", () => { noterInstaller("oui"); fermerInstaller(); });
+  $("feuille-installer").addEventListener("click", event => {
+    // Le voile : un clic hors du cadre (un clic au clavier n'a pas de place).
+    if (event.target !== $("feuille-installer")) return;
+    const cadre = $("feuille-installer").getBoundingClientRect();
+    if (event.clientY < cadre.top || event.clientY > cadre.bottom || event.clientX < cadre.left || event.clientX > cadre.right) fermerInstaller();
+  });
+  // Depuis la page Infos : les gestes tout de suite. L'adresse est nettoyée
+  // d'abord : c'est elle que le téléphone garde dans l'icône.
+  function installerDemande() {
+    if (window.location.hash !== "#installer") return;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch (_) {}
+    if (!gardeVisible && appareilInstaller(window.navigator) && typeof $("feuille-installer").showModal === "function") ouvrirInstaller(true);
   }
 
   // La saisie elle-même (lettres, ⌫, collage, flèches, curseur de l'iPhone)
@@ -2978,6 +3116,7 @@ try {
       ouvrir(memorise, true);
     } else document.documentElement.classList.remove("retour");
   }
+  installerDemande();
 })();
 </script>
 </body>

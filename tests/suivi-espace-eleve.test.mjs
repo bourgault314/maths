@@ -119,8 +119,8 @@ test("le pied de l'espace ne propose qu'une chose, et elle reste dans l'espace",
 test("la page Infos ne fait sortir personne", () => {
   assert.doesNotMatch(infos, /href="https?:\/\//,
     "aucun lien vers un autre domaine : les adresses du site sont écrites en texte");
-  assert.match(infos, /href="\.\/"[^>]*>← Retour à mon espace/,
-    "le seul bouton ramène à l'espace");
+  assert.match(infos, /<a class="retour" href="\.\/" aria-label="Retour à mon espace">/,
+    "la flèche ramène à l'espace");
   assert.match(infos, /href="mailto:gwenael@mathsgo\.re/,
     "l'adresse de l'éditeur (obligation légale) ouvre la messagerie de l'appareil, sans quitter la page");
   assert.match(infos, /entetes_page\(\);/,
@@ -140,7 +140,7 @@ test("la page Infos dit « espace », jamais « compte »", () => {
   assert.equal(occurrences.length, 1, `« compte » apparaît ${occurrences.length} fois au lieu d'une`);
   assert.match(corps, /Ce n’est pas un compte : il n’y a pas d’identifiant/,
     "la seule occurrence est celle qui dit que ce n'en est pas un");
-  assert.ok(corps.includes("ton espace"), "le mot employé partout ailleurs est « espace »");
+  assert.ok(corps.includes("Ton espace, en clair"), "le mot employé partout ailleurs est « espace »");
 });
 
 // Le « précédent » du navigateur après une déconnexion. Chrome ressort une

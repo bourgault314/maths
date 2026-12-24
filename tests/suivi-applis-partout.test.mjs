@@ -57,9 +57,10 @@ test("Mon espace : la ligne de la tuile et le détail d'un jour pour chaque appl
 test("« Ton espace, en clair » : une appli qui garde les erreurs (« rates ») le dit aux élèves et aux parents", () => {
   const gardent = suivies.filter(e => /'cles' => \[[^\]]*'rates'/.test(e.corps));
   assert.deepEqual(gardent.map(e => e.cle), ["defi-calcul", "defi-conversions"]);
-  const parents = infos.slice(infos.indexOf("<h2>Pour les parents</h2>"));
+  // (24/12/2026 : l'élève le lit en deux mots, « tes erreurs » ; le détail est dit une fois, aux parents.)
+  assert.match(infos, /<strong>Ce qu’on garde<\/strong><small>[^<]*tes erreurs/, "aux élèves");
+  const parents = infos.slice(infos.indexOf('id="parents"'));
   for (const {nom} of gardent) {
-    assert.match(infos, new RegExp(`<p>Dans ${nom}, on garde jusqu’à 100 de tes derni(?:ers calculs ratés|ères réponses fausses)`), `${nom} : aux élèves`);
     assert.match(parents, new RegExp(`<p>Pour [^<]*${nom}[^<]*les 100 dernières erreurs`), `${nom} : aux parents`);
   }
 });

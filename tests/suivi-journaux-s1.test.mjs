@@ -787,8 +787,9 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));
   const infos = await lire("../_serveur/public/infos.php");
-  assert.match(infos, /<p>Dans chaque activité, ta progression, ce sont aussi les jours où tu travailles et le nombre de tes réussites\.<\/p>/);
-  assert.equal((infos.match(/jours où tu/g) || []).length, 1, "une phrase, pas deux");
+  // (24/12/2026 : Défi calcul et Défi conversions gardent aussi les minutes, et c'est dit.)
+  assert.match(infos, /<p>Dans chaque activité : les jours de travail et le nombre de réussites\. Dans Défi calcul et Défi conversions, le temps de travail de chaque jour aussi\.<\/p>/);
+  assert.equal((infos.match(/les jours de travail/g) || []).length, 1, "une phrase, pas deux");
   // Les cinq moteurs copiés à l'identique pour Ma classe et Mon espace.
   for (const [site, prof] of [["../outils/calcul_mental/defi_tables_mon_parcours.js", "defi_tables_mon_parcours.js"],
     ["../assets/js/splat-parcours.js", "splat-parcours.js"], ["../assets/js/coffres-parcours.js", "coffres-parcours.js"],
