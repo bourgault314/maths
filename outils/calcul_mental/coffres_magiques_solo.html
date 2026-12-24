@@ -1853,6 +1853,19 @@
     .chemin-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     html.suivi-eleve body.ec-dans-carte #chemin .dialog-card.haut-teinte { position: relative;
       box-shadow: inset 0 var(--haut-teinte) 0 0 #fff, inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0, 0 16px 45px rgba(28, 69, 101, .12); }
+    /* Son écran d'accueil prend la couleur de son icône (violet), très claire, de
+       l'heure du téléphone jusque sous le titre, puis fondue vers le blanc
+       (Gwenaël, 25/12/2026). --haut-menu est lue par mon-espace-fenetre.js, qui
+       la donne à Mon espace pour la bande de l'heure. Les autres écrans restent
+       blancs. Retour en arrière : enlever ce bloc. */
+    @media (max-width: 700px) {
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) { --haut-menu: #e4daff; }
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) body { background: none; }
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--haut-menu) 68px, #fff); pointer-events: none; }
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) body.ec-dans-carte :is(.solo-page, :is(#chemin, #mode-dialog, #lesson) .dialog-card) { background: none; border-color: transparent; box-shadow: none; }
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) .ec-titre .eyebrow { color: #0a5a52; }
+      html.dans-mon-espace.suivi-eleve:has(body.ec-dans-carte) .suivi-repere:not(.hors-ligne, .detache) { color: #3a4e5a; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -1943,7 +1956,7 @@
     }
   </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261225-1"></script>
 </head>
 <body>
   <header class="topbar">

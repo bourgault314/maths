@@ -1781,6 +1781,19 @@ body.en-tete-cadre.ecran-interne .topbar { grid-template-areas: "g l d"; margin-
   html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell > .panel { box-sizing: border-box; min-height: calc(100vh - 10px); min-height: calc(100svh - 10px); padding-bottom: 0; }
   html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing, .ecran-interne) .topbar { margin-bottom: 18px; }
 }
+/* Son écran d'accueil prend la couleur de son icône (orange), très claire, de
+   l'heure du téléphone jusque sous le titre, puis fondue vers le blanc
+   (Gwenaël, 25/12/2026). --haut-menu est lue par mon-espace-fenetre.js, qui
+   la donne à Mon espace pour la bande de l'heure. Les autres écrans restent
+   blancs. Retour en arrière : enlever ce bloc. */
+@media (max-width: 700px) {
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) { --haut-menu: #ffe3c7; }
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) body { background: none; }
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 auto; height: 200px; background: linear-gradient(var(--haut-menu) 68px, #fff); pointer-events: none; }
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) body.en-tete-cadre .shell > .panel { background: none; border-color: transparent; box-shadow: none; }
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) .ec-titre .eyebrow { color: #0a5a52; }
+  html.dans-mon-espace:has(body.en-tete-cadre.sur-carte:not(.accueil-en-attente, .ecran-interne, .challenge-playing)) .suivi-repere:not(.hors-ligne, .detache) { color: #3a4e5a; }
+}
 body.en-tete-cadre #lien-retour { grid-area: g; justify-self: start; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
 body.en-tete-cadre #lien-retour .catalogue-link-label { display: none; }
 body.en-tete-cadre .fullscreen-toggle { grid-area: d; justify-self: end; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
