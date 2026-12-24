@@ -2087,6 +2087,9 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // A1 : « 9 − 4 » (niveau 3) et « 4 + 5 » (niveau 1) ne se recoupent pas ; les trous de A1-3 passent 10.
     // (Lot « les étoiles qui manquent » : « Enlever 1 ou 2 », 45 − 1, à côté de 40 − 6 — voulu, planche validée.)
     if (id === "A11" && a === 1 && b === 2) { assert.ok(communs.every(x => /-[12]$/.test(x)), communs.join(" ")); return; }
+    // (24/12/2026, demande de Gwenaël : « Sommes jusqu'à 7 » reprend celles qui font 5, « jusqu'à 9 » celles qui font 6 et 7.)
+    const repris = id !== "A1" ? [] : a === 1 && b === 4 ? [5] : a === 4 && b === 5 ? [6, 7] : [];
+    if (repris.length) { assert.ok(communs.every(x => /^\d+\+\d+$/.test(x) && repris.includes(x.split("+").reduce((t, n) => t + Number(n), 0))), communs.join(" ")); return; }
     assert.deepEqual(communs, [], `${id}-${a} et ${id}-${b} : ${communs.slice(0, 5).join(" ")}`);
   })));
 });

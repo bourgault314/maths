@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot defi-calcul-lot-sommes-directes-cp
+lot defi-calcul-lot-etoiles-manquantes
 genere_le 2026-12-24
 fichiers 135
 manifeste f7cb938ef55727b20347383eb2f35decd4cd629c58f528bc23153f4c23a0d222
