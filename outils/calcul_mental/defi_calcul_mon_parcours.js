@@ -3460,6 +3460,10 @@
       if (etoile.etage > reglage || !ligne || !tenue(ligne, etoile.index) || !ligne.e[etoile.index]) return;
       if (!prochain || ligne.e[etoile.index] < prochain) prochain = ligne.e[etoile.index];
     });
+    // (Lot « finir la séance », 24/12/2026 : tout est gagné, mais un 2e calcul
+    // attend depuis hier — le paquet ne le comptait pas, il ne coûte rien.)
+    if (visibles > 0 && aGagner === 0 && !sansPaquet && !aujourdhuiFinie(parcours, aujourdhui)
+      && secondEnAttente(parcours, plan, aujourdhui, reglage)) return {type: "paquet", calculs: 1, raison: "encours"};
     return {type: "rien", toutGagne: visibles > 0 && aGagner === 0, tempsFini: jouables > 0, prochainRetour: prochain ? Math.max(0, ecartJours(aujourdhui, prochain)) : null};
   }
 
@@ -3476,7 +3480,12 @@
   // la même sélection, continuerSur.)
   function resteAFaire(parcours, plan, aujourdhui, reglage) {
     if (resteDuPaquet(parcours, plan, aujourdhui, reglage)) return true;
-    if (continuerSur(parcours, plan, aujourdhui, reglage).type !== "rien") return true;
+    const suite = continuerSur(parcours, plan, aujourdhui, reglage);
+    if (suite.type !== "rien") return true;
+    // (Lot « finir la séance » : tout est gagné et le paquet du jour est fait.
+    // Les calculs « encore » restent au choix de l'élève ; avant, ils
+    // gardaient la séance ouverte, sans bouton pour la finir.)
+    if (suite.toutGagne && parcours.seance.etape > 0) return false;
     if (!tientDansLeTemps(parcours, "tente", aujourdhui)) return false;
     return Boolean(compterDues(parcours, plan, aujourdhui, reglage).points) && !tempsPasse(parcours, aujourdhui);
   }
@@ -3510,6 +3519,8 @@
       minutes: ouverte ? minutesDeSeance(p.seance.p[PLAN.minutes]) : minutesDeSeance(minutes),
       secondes: secondesDeSeance(p, aujourdhui),
       etape: ouverte ? p.seance.etape : 0,
+      // Ouverte, mais rien n'y est fait (un écran ouvert puis quitté).
+      vide: ouverte && !seanceAFaitQuelqueChose(p.seance),
       obligatoire,
       paquet,
       // (Lot « les retours » : en points — ce qui se joue encore aujourd'hui
@@ -3572,7 +3583,11 @@
     poser("seulsJustes", fait[EN_COURS.seulsJustes]);
     poser("tests", fait[EN_COURS.tests]);
     poser("testsRates", fait[EN_COURS.testsRates]);
+    // (Lot « finir la séance » : la vraie séance prend la place de la journée
+    // blanche du même jour — compterJourSansRien, validerJour.)
     const dejaFinies = pairesDe(copie);
+    const blanche = dejaFinies.findIndex(paire => paire.jour === jour && estBlanche(paire.entree));
+    if (blanche >= 0) dejaFinies.splice(blanche, 1);
     const propre = entreePropre(entree);
     propre[I_NUMERO] = numeroNeuf(dejaFinies, jour, propre, identite);
     const rangees = rangerSeances([...dejaFinies, {jour, entree: propre}]);
@@ -3637,6 +3652,56 @@
     if (resteDuPaquet(copie, plan, aujourdhui, reglage)) return copie;
     copie.seance.p[PLAN.paquet] = Math.min(SEUILS.jour.paquet, compterDues(copie, plan, aujourdhui, reglage).paquet);
     copie.seance.p[PLAN.obligatoire] = 0;
+    marquerSeance(copie);
+    return copie;
+  }
+
+  // Lot « finir la séance » (24/12/2026, choix de Gwenaël : on laisse
+  // tranquille l'élève qui a tout gagné et n'a rien à revoir). Le jour où il
+  // ouvre l'appli compte quand même, une fois : une séance « blanche » (rien
+  // n'est connu d'elle : ni calculs ni minutes inventés pour le professeur),
+  // que la réunion de deux appareils ne double pas. Rend le parcours, et
+  // `compte` : vrai quand le jour vient d'être compté.
+  function compterJourSansRien(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    // (Une séance ouverte où rien n'est fait ne compte pas : elle se referme.)
+    const ouverte = seanceOuverte(copie, aujourdhui);
+    if ((ouverte && seanceAFaitQuelqueChose(copie.seance)) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
+    const plan = planDeCarte(carte);
+    const reglage = palierDeSeance(palier);
+    const suite = continuerSur(copie, plan, aujourdhui, reglage);
+    if (suite.type !== "rien" || !suite.toutGagne || compterDues(copie, plan, aujourdhui, reglage).points) return {parcours: copie, compte: false};
+    // (Une séance laissée ouverte un autre jour : elle compte pour son jour.)
+    if (!ouverte && copie.seance.p[PLAN.ouverte] === 1 && seanceAFaitQuelqueChose(copie.seance)) fermer(copie, copie.seance.jour);
+    if (ouverte) {
+      copie.seance.p = planVide();
+      marquerSeance(copie);
+    }
+    ajouterJourBlanc(copie, aujourdhui);
+    return {parcours: copie, compte: true};
+  }
+  function ajouterJourBlanc(copie, jour) {
+    const rangees = rangerSeances([...pairesDe(copie), {jour, entree: entreeBlanche()}]);
+    copie.seances = rangees.seances;
+    copie.journal = rangees.journal;
+  }
+  // Ses minutes sont faites et la page se cache ou se ferme : le jour compte
+  // dès maintenant, et la séance RESTE ouverte — l'élève qui revient la
+  // continue, tout ce qu'il fait y est noté, et elle prend la place de cette
+  // journée blanche en se fermant. (Règle de Gwenaël du 24/12 ; relecture
+  // Codex 2.)
+  function validerJour(parcours, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    if (!tempsPasse(copie, aujourdhui) || aujourdhuiFinie(copie, aujourdhui)) return {parcours: copie, compte: false};
+    ajouterJourBlanc(copie, aujourdhui);
+    return {parcours: copie, compte: true};
+  }
+  // La dernière réponse d'un paquet est donnée : l'étape est faite, même si la
+  // page se ferme avant le bilan. (Relecture Codex du 24/12.)
+  function noterPaquetFini(parcours, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    if (!seanceOuverte(copie, aujourdhui) || copie.seance.etape) return copie;
+    copie.seance.etape = 1;
     marquerSeance(copie);
     return copie;
   }
@@ -7099,6 +7164,9 @@
     estPremierRetour,
     deuxiemeEnAttente,
     commencerPaquet,
+    compterJourSansRien,
+    validerJour,
+    noterPaquetFini,
     terminerCalculsDuJour,
     // La séance.
     ouvrirSeance,

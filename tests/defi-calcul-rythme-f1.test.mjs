@@ -44,7 +44,8 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /codeSuivi = code;[\s\S]{0,200}reglagesDeLEleve = PARCOURS\.chargerReglagesOnglet\(stockageSession\(\), code\);/, "un autre code : ses réglages");
   // Relecture de Codex (lot F1) : le réglage reçu vaut même si l'onglet ne
   // peut pas le ranger ; une séance NEUVE relit le réglage (2 s au plus).
-  assert.match(page, /reglagesDeLEleve = PARCOURS\.reglagesDeSeance\(reglages\);\s*PARCOURS\.sauverReglagesOnglet\(stockageSession\(\), code, reglages\);/,
+  // (Lot « finir la séance » : le jour de cette lecture est noté entre les deux.)
+  assert.match(page, /reglagesDeLEleve = PARCOURS\.reglagesDeSeance\(reglages\);\s*(?:reglagesLus = [^;\n]*;\s*)?PARCOURS\.sauverReglagesOnglet\(stockageSession\(\), code, reglages\);/,
     "en mémoire d'abord, rangé ensuite");
   assert.match(page, /async function lancerSeance\(\) \{\s*if \(ouvertureEnCours\) return;\s*if \(!PARCOURS\.seanceOuverte\(parcours, jourCourant\(\)\) && suiviActif\(\) && !suiviHorsLigne\) \{/);
   assert.match(page, /await Promise\.race\(\[rafraichirReglages\(\), new Promise\(fini => window\.setTimeout\(fini, 2000\)\)\]\);/);
@@ -54,7 +55,7 @@ test("page élève : chaque lecture de la séance passe les réglages au moteur"
   assert.match(page, /\$\("notice-minutes"\)\.textContent = `\$\{reglagesSeance\(\)\.minutes\}\\u00a0minutes`;/);
   // Plus rien du lot F1.
   ["nouveautesReglees", "nouveautesDeLaClasse", "notice-nouveautes", "DETAIL_NOUVEAU_RANG", "chose nouvelle"].forEach(mot => assert.ok(!page.includes(mot), mot));
-  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261224-1/, "le moteur change d'adresse");
+  assert.match(page, /defi_calcul_mon_parcours\.js\?v=20261224-2/, "le moteur change d'adresse");
 });
 
 test("page élève : la carte n'a d'étage ouvert que jusqu'au réglage du professeur (lot K1)", async () => {

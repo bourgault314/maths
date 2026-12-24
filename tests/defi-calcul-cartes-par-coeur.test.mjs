@@ -85,7 +85,9 @@ test("les étoiles par cœur ont une carte par fait, de 5 à 12", () => {
   const cles = CORE.carte().ordre.filter(cle => CORE.niveauDe(cle).niveau.type === "F");
   assert.equal(cles.length, 41) /* (version 35 : M1-14, H1-1 et H1-8 ; 38 avant) */;
   cles.forEach(cle => {
-    const n = Object.keys(TYPES.cartesDe(cle, reserveDe(cle, 3))).length;
+    // (« Sommes jusqu'à 7 », « jusqu'à 9 » : une pile par type, la somme puis les trous.)
+    const pile = ["A1-4", "A1-5"].includes(cle) ? TYPES.typesDe(cle).length : 1;
+    const n = Object.keys(TYPES.cartesDe(cle, reserveDe(cle, 3))).length / pile;
     assert.ok(n >= (cle === "M1-14" ? 4 : 5) && n <= 12, `${cle} : ${n}`);
   });
 });

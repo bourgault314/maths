@@ -58,10 +58,12 @@ test("J'écris : un dessin par étape, de la même taille, vide de vert au débu
     // (Lot « la seconde complète » : G1 aussi ; une phrase d'en-tête peut porter un exposant — « 𝑥² = 18 : … » de E2-5 —,
     // tous ses morceaux en vert : chaque morceau compte.)
     const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9|E4)-/.test(cle) /* (lot « la première » : S1, Q1 ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+    // (T1 : « π, c'est 180° ; π/4, c'est ? °. », la ligne d'en-tête garde son « ? » jusqu'à la première étape.)
+    const enTeteAngle = /^T1-/.test(cle) ? (svgs[0].match(/<text [^>]*>(?:<tspan[^>]*>[^<]*<\/tspan>)+<\/text>/g) || []).filter(t => /180°/.test(t) && />\?</.test(t)).reduce((n, t) => n + vertsDe(t), 0) : 0;
     const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
     // (Lot « soustraction en ligne », planche N12 : « 80, c’est 70 + 10. », la consigne du calcul en ligne, en vert.)
     const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
-    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} : rien n'est trouvé avant la première étape`);
+    assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - enTeteAngle - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} : rien n'est trouvé avant la première étape`);
     // (Lot « la seconde » : l'intervalle de « Intervalle autour d’un centre » est vert sur la droite — l'outil, pas une réponse.)
     const solution = sansFleches(AIDES.dessinerImage(ecris.solution.image));
     // (Lot « petits textes » : une phrase d'en-tête trop longue se coupe en
@@ -106,7 +108,9 @@ test("J'écris : chaque égalité juste fait apparaître son morceau, jamais un 
       return;
     }
     const svgs = ecris.dessins.map(AIDES.dessinerImage);
-    const reponses = ecris.etapes.map(etape => Number(etape.reponse));
+    // (Une réponse à choisir : l'aide de « Où va la virgule ? » montre les choix, sans dire le bon.)
+    const choisies = new Set(ecris.etapes.flatMap(etape => etape.choix || []));
+    const reponses = ecris.etapes.map(etape => (choisies.has(Number(etape.reponse)) ? NaN : Number(etape.reponse)));
     svgs.forEach((svg, k) => {
       // Les réponses des étapes pas encore faites (236 + 4 = 240 : le 240
       // avant la 1re étape), sauf celles qu'une étape faite a déjà écrites.

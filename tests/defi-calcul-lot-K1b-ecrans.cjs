@@ -237,7 +237,7 @@ async function cas(nom, f) {
         }
       }
       const s = await ouvrir(nav, base, {largeur: 390, hauteur: 844, parcours: p, reglages: {"defi-calcul": {etage}}});
-      assert.match(await texte(s.page, "#ecran-carte"), /Tout est gagné/, "la carte (l'accueil) le dit");
+      assert.match(await texte(s.page, "#ecran-carte"), /toutes tes étoiles sont gagnées/, "la carte (l'accueil) le dit");
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 300);
       const o = await onglets(s.page);

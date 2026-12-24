@@ -114,7 +114,7 @@ function phpPresent() {
     page.on("pageerror", e => erreurs.push(String(e)));
     await page.goto(s.url + "/prof/index.php");
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 28, null, {timeout: 30000});
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 28 && !document.getElementById("dc-ouest").hidden, null, {timeout: 30000});
     await page.waitForTimeout(800);
     const boite = id => page.evaluate(i => { const e = document.getElementById(i); if (!e || e.hidden) return null; const b = e.getBoundingClientRect(); return {x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height}; }, id);

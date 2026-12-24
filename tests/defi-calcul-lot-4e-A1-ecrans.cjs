@@ -186,7 +186,7 @@ async function pageProf(nav, s, largeur, hauteur) {
   page.on("pageerror", e => erreurs.push(String(e)));
   await page.goto(s.url + "/prof/index.php");
   await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 1, null, {timeout: 30000});
-  await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+  await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
   await page.waitForTimeout(1500);
   return {ctx, page, erreurs};
 }
@@ -295,7 +295,19 @@ async function pageProf(nav, s, largeur, hauteur) {
         // (Lot « aides guidées », 23/12 : le produit se joue en étapes — toucher
         // les négatifs, les compter, puis le nombre après le signe déjà écrit.
         // Le signe ne peut plus s'oublier : on tape un mauvais compte.)
-        if (CORE.dessinAEtapesDe(c) && c.donnees.facteurs) {
+        // (Le facteur manquant et le quotient aussi, 24/12 : les nombres négatifs
+        // du dessin se touchent tous, dans un sens ou dans l'autre.)
+        const sens = () => s.p.evaluate(() => /Touche les nombres négatifs/.test(document.getElementById("aide").innerText));
+        if (!c.donnees.facteurs && await sens()) {
+          for (let k = 0; k < 4 && await sens(); k += 1) {
+            const reste = await s.p.evaluate(() => { const g = [...document.querySelectorAll("#aide [data-geste]")].find(x => /−/.test(x.textContent) && !x.querySelector("rect[stroke='#c62828']")); if (g) g.dispatchEvent(new MouseEvent("click", {bubbles: true})); return Boolean(g); });
+            await pause(s.p, reste ? 1300 : 300);
+          }
+          assert.equal(await sens(), false, "les nombres négatifs touchés, l'aide avance");
+          const compte = await s.p.evaluate(() => /Combien de nombres négatifs/.test(document.getElementById("aide").innerText));
+          assert.equal(await s.p.evaluate(() => document.querySelector('#play [data-key="−"]').hidden), true, "la touche « − » n'y est pas : le signe s'écrit tout seul");
+          await taper(s.p, compte ? "3" : CORE.formaterNombre(Math.abs(c.reponse) + 1));
+        } else if (CORE.dessinAEtapesDe(c) && c.donnees.facteurs) {
           const negatifs = c.donnees.facteurs.filter(x => x < 0).length;
           for (let k = 0; k < negatifs; k += 1) {
             await s.p.evaluate(() => { const g = [...document.querySelectorAll("#aide [data-geste]")].find(x => !x.querySelector("rect[stroke='#c62828']")); g.dispatchEvent(new MouseEvent("click", {bubbles: true})); });
