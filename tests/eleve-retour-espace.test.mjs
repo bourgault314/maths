@@ -309,7 +309,7 @@ test("« Se déconnecter » de Mon espace fait son ménage puis mène à https:/
   assert.ok(debut > 0);
   const bloc = espace.slice(debut, espace.indexOf("\n  }", debut));
   const menage = bloc.indexOf("revenirAuCode();");
-  const depart = bloc.indexOf("window.location.replace(SORTIE_PAR_LE_SITE)");
+  const depart = bloc.indexOf("(window.MATHSGO_FENETRE || window.location).replace(SORTIE_PAR_LE_SITE)");
   assert.ok(menage >= 0, "le ménage de la page reste fait sur place, d'abord (même si le site ne répond pas)");
   assert.ok(depart > menage, "puis l'onglet part vider la mémoire du site, sans entrée d'historique (replace)");
   // La politique de contenu de la page ne bride pas la navigation (pas de

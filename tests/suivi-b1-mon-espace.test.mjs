@@ -65,7 +65,7 @@ test("Nunito est servie par le suivi : copie exacte du site, préchargée, et ri
 test("la question « C'est toujours toi ? » ne change pas de police ; l'écran du code est en Nunito depuis le lot E", () => {
   const regles = style.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]*\{[^{}]*Nunito[^{}]*\}/g).map(r => r.trim());
   const selecteurs = regles.filter(r => !r.startsWith("@font-face")).map(r => r.slice(0, r.indexOf("{")));
-  assert.deepEqual(selecteurs.map(s => s.trim()), ["#ecran-espace, #ecran-cours", "#ecran-code"]);
+  assert.deepEqual(selecteurs.map(s => s.trim()), ["#ecran-espace, #ecran-cours, #feuille-installer", "#ecran-code"]);
   assert.doesNotMatch(style, /\.garde[^{]*\{[^}]*Nunito/);
   // L'écran du code garde son HTML (logo, titre, phrase, six cases).
   const code = page.slice(page.indexOf('<section id="ecran-code">'), page.indexOf('<section id="ecran-espace"'));

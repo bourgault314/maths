@@ -43,7 +43,7 @@ test("Codex 10 — la page dit au moteur à quel calcul l'élève répond, et re
   // l'élève et le compteur de l'étoile d'avant le faux ; celui d'avant le
   // lot — le jour, le code, le rang — est écarté aussi.)
   assert.match(jour, /autreQue: \[premierCalcul\(tire, tire\.premierLe \|\| aujourdhui, compteur - 1\), premierAvantV2c\(tire, tire\.premierLe \|\| aujourdhui\)\]\.filter\(Boolean\)/, "le 2e calcul reposé exclut le premier, retrouvé par son jour");
-  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/, "le premier calcul d'une étoile se retrouve : le jour, l'élève, le compteur");
+  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0, sauf: problemesPoses\}\)/, "le premier calcul d'une étoile se retrouve : le jour, l'élève, le compteur");
   assert.match(jour, /CORE\.graineDe\(`\$\{jour\}:\$\{codeSuivi\}`\) \+ rang \* 977/, "… et celui d'avant le lot V2c");
 });
 
@@ -167,12 +167,12 @@ test("Codex 15 — Mon espace, joué : la lecture de Défi calcul annonce la ver
   const lireParcours = new Function("window", "fetch", `${jaugesEspace()}\n${fonctionEspace("lireParcours")}\nreturn lireParcours;`)({MATHSGO_DEFI_CALCUL_CORE: CORE}, fetchFaux);
   // (Lot K1b : le moteur est en version 13 — la page annonce toujours celle de SON moteur.
   // Lot P1 : en version 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16.)
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
-  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 35}); // (lot « la première ») (lot « les manques du collège »)
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */; // (lot « deux appareils » : 16 ; lot V2 : 17 ; lot V3 : 18)
+  assert.deepEqual(await lireParcours("7K3M9P", "defi-calcul"), {version: 36}); // (lot « la première ») (lot « les manques du collège »)
   await lireParcours("7K3M9P", "defi-tables");
   await lireParcours("7K3M9P", "splat");
   assert.deepEqual(envois, [
-    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 35}], // (lot « la première ») (lot « les manques du collège »)
+    ["api/parcours.php", {code: "7K3M9P", appli: "defi-calcul", lire: true, version: 36}], // (lot « la première ») (lot « les manques du collège »)
     ["api/parcours.php", {code: "7K3M9P", appli: "defi-tables", lire: true}],
     ["api/parcours.php", {code: "7K3M9P", appli: "splat", lire: true}]
   ]);

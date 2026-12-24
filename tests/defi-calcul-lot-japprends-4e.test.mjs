@@ -20,7 +20,7 @@ const sansFait = cle => !CORE.niveauDe(cle).niveau.apprends.calculs.montre || /^
 
 test("la liste du lot = toutes les étoiles de la ceinture de 4e", () => {
   const carte = CORE.carte();
-  const quatrieme = carte.lignes.filter(l => l.etage === 8).flatMap(l => l.cles).sort();
+  const quatrieme = carte.lignes.filter(l => l.etage === 8).flatMap(l => l.cles).filter(c => !CORE.NEUVES_PB.includes(c)).sort();
   assert.deepEqual(quatrieme, QUATRIEME.slice().sort());
 });
 
@@ -66,5 +66,5 @@ test("Je tente ne change pas (seul J'apprends gagne un cas)", () => {
 
 test("copie du prof, cache et VERSION du lot", () => {
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261224-3/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_core\.js\?v=20261224-5/);
 });

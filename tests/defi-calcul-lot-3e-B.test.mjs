@@ -67,10 +67,10 @@ const nombres = texte => (espaces(texte).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+
 
 test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la version ne bouge pas", () => {
   assert.deepEqual(CORE.LIGNES[9].map(([nom]) => espaces(nom)),
-    ["Fractions et diviseurs", "Puissances", "Notation scientifique", "Racines et équations", "Calcul littéral", "Pourcentages et ratios"]);
+    ["Fractions et diviseurs", "Puissances", "Notation scientifique", "Racines et équations", "Calcul littéral", "Pourcentages et ratios", "Mots et problèmes"]);
   assert.deepEqual(CORE.LIGNES[9].map(([, cles]) => [...cles]), [["M14-1", "F7-2", "F15-3"], ["X5-1", "X7-3", "X5-2", "C2-5"], ["X6-1", "X6-2"],
-    ["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"], ["P4-4", "P5-1", "P8-1"]]); // (ajouts de la 3e : une étoile neuve dans chacune des trois dernières lignes ; « produit nul » avant « 𝑥² = a »)
-  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)).slice(-63, -47) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */.filter(c => ETOILES.includes(c)), ["F15-3", "C2-5", "E1-4", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1"]);
+    ["E1-4", "E3-1", "E4-3", "E1-6", "E1-5"], ["L1-4", "L2-9", "L2-7", "L4-1", "C5-2", "L2-8", "L2-10"], ["P4-4", "P5-1", "P8-1"], ["O9-1"]]); // (ajouts de la 3e : une étoile neuve dans chacune des trois dernières lignes ; « produit nul » avant « 𝑥² = a »)
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-63, -47) /* (lot « la première », C : sept de plus au bout) */ /* (lot « la première » : neuf de plus au bout) */ /* (lot « la seconde complète » : sept de plus au bout) */.filter(c => ETOILES.includes(c)), ["F15-3", "C2-5", "E1-4", "E1-6", "E1-5", "L1-4", "L2-9", "L2-7", "C5-2", "L2-8", "L2-10", "P4-4", "P5-1"]);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -81,7 +81,7 @@ test("« La 3e » : six lignes, vingt étoiles, palier 9 ; P5 construit ; la ver
   // ratio » est le module P5, son code déjà gardé à la version 20.)
   ["F15", "C2", "E1", "L1", "L2", "C5", "P4", "P5"].forEach(id => assert.equal(fiche(id).enReserve || 0, 0, id));
   assert.ok(P.CODES.includes("P5"));
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « journal des étoiles » : 25) */ /* (lot « les manques du collège » : 24) */ /* (lot « la seconde » : 23) */;
 });
 
 test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six lignes", () => {
@@ -90,19 +90,19 @@ test("cachée sans réglage ; réglée à 9, « La 3e » a vingt étoiles en six
   assert.deepEqual(sans.etages.map(e => e.etage), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); // (lot « ajouts de la 3e » : la 3e sans réglage) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   const neuf = P.carteEleve(P.creerParcours(), carte, {aujourdhui: "2026-12-09", palier: 9});
   const noire = neuf.etages.find(e => e.etage === 9);
-  assert.equal(noire.total, 24); // (ajouts de la 3e : trois de plus)
-  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 5, 7, 3]);
+  assert.equal(noire.total, 25); // (ajouts de la 3e : trois de plus)
+  assert.deepEqual(noire.lignes.map(l => l.etoiles.length), [3, 4, 2, 5, 7, 3, 1]);
   assert.equal(P.SEUILS.seance.paliers, 11); // (lot « ajouts de la 3e » : la 3e ouverte, 9 par défaut) (lot « un seul ? dans les flèches » : la seconde ouverte, 10 par défaut)
   assert.equal(P.SEUILS.seance.etagesMax, 11) /* (lot « la première ») */ /* (lot « la seconde » : 10) */;
 });
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques ; VERSION", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261224-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261224-3/);
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261224-5`)));
+  assert.match(page, /defi_calcul\.css\?v=20261224-5/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
-  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(lire("_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-ma-classe-lot-a$/m);
 });
 
 test("le tour des retours : figé pour les treize étoiles", () => {

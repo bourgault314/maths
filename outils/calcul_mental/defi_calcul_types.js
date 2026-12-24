@@ -546,6 +546,10 @@
       {n: 4, nom: "Deux évolutions", axes: ["sorte 3"], exemple: "+80 % puis +10 % ; taux global : □ %", graine: 1}
     ]
   };
+  // Les étoiles « Problèmes » : leurs types sont écrits avec leurs histoires
+  // (defi_calcul_enonces.js) ; une étoile de plus n'a rien à écrire ici.
+  const PROBLEMES = typeof module === "object" && module.exports ? require("./defi_calcul_problemes.js") : racine.MATHSGO_DEFI_CALCUL_PROBLEMES;
+  if (PROBLEMES) PROBLEMES.cles.forEach(cle => { TABLE[cle] = PROBLEMES.typesDe(cle).map((type, i) => ({n: i + 1, nom: type, axes: [`sorte ${i}`]})); });
   Object.values(TABLE).forEach(types => { types.forEach(t => { Object.freeze(t.axes); Object.freeze(t); }); Object.freeze(types); });
   const TYPES = Object.freeze(TABLE);
   const UNE_REGLE = Object.freeze([Object.freeze({n: 1, nom: "", axes: null})]);

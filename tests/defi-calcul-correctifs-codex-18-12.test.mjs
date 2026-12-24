@@ -162,6 +162,6 @@ test("5. Les calculs du jour : rien ne revient, rien n'est préparé — le tour
   const src = lire("outils/calcul_mental/defi_calcul_core.js");
   const bloc = src.slice(src.indexOf("const TOURS_RETOUR = Object.freeze({"), src.indexOf("});", src.indexOf("const TOURS_RETOUR = Object.freeze({")));
   const figes = new Set([...bloc.matchAll(/"([A-Z]\d+-\d+)"/g)].map(m => m[1]));
-  CORE.MODULES.filter(m => m.construit).forEach(m => m.niveaux.forEach(n => assert.ok(figes.has(`${m.id}-${n.n}`), `${m.id}-${n.n} n'est pas dans TOURS_RETOUR`)));
+  CORE.MODULES.filter(m => m.construit).forEach(m => m.niveaux.forEach(n => assert.ok(figes.has(`${m.id}-${n.n}`) || CORE.estProblemes(`${m.id}-${n.n}`) /* (lot « petits problèmes » : un tour = ses types, lus sans tirer de série) */, `${m.id}-${n.n} n'est pas dans TOURS_RETOUR`)));
   assert.equal(CORE.tourDeRetour("D14-3"), CORE.tourDeRetourCalcule("D14-3"));
 });

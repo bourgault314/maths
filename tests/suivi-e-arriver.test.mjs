@@ -29,7 +29,10 @@ function taillePng(chemin) {
 test("Mon espace annonce l'icône : nom « maths&go » pour l'iPhone, manifeste pour Android, et rien qui recolore le navigateur", () => {
   const h = tete(lire("_serveur/public/index.php"));
   assert.match(h, /<meta name="apple-mobile-web-app-title" content="maths&amp;go">/);
-  assert.match(h, /<link rel="manifest" href="app\.webmanifest">/);
+  // 24/12/2026 : Android a le sien (« Installer » en une touche) ; les autres gardent « browser ».
+  assert.match(h, /<link rel="manifest" href="<\?= str_contains\([^\n]*'Android'\) \? 'app-android\.webmanifest' : 'app\.webmanifest' \?>">/);
+  const [autres, android] = ["app", "app-android"].map(nom => JSON.parse(lire(`_serveur/public/${nom}.webmanifest`)));
+  assert.deepEqual(android, {...autres, display: "standalone"}, "les deux manifestes ne diffèrent que par « display »");
   assert.match(h, /<link rel="apple-touch-icon" href="apple-touch-icon\.png">/);
   // Une barre de navigateur recolorée serait un changement visible non demandé.
   assert.doesNotMatch(h, /name="theme-color"/);

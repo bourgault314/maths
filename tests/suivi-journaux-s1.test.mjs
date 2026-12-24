@@ -373,13 +373,13 @@ test("Défi tables et Défi calcul, fusion : trois appareils qui jouent chacun d
 // (Lot K1b « les bases en trois classes » : la version 13 ; une version 12 se relit, les versions d'avant repartent de zéro.
 // Lot P1 « tout ouvert » : la version 14 ; une version 13 se relit telle quelle.)
 test("Défi calcul, version 14 (lot P1 ; 13 au lot K1b « les bases en trois classes ») : chaque séance a son numéro ; un journal d'une version d'avant repart de zéro ; une copie sans journal n'efface rien", () => {
-  assert.equal(D.VERSION, 35, "lot « la proportionnalité au CM1 et au CM2 » : 28 ; lot « la première » : 27 ; lot « la seconde complète » : 26 ; lot « la seconde » : 23 ; lot 6 « programmes 2 » : 9 ; lot F4 : 10 ; lot C2 : 11 ; lot K1 « la carte » : 12 ; lot K1b « les bases en trois classes » : 13 ; lot P1 « tout ouvert » : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 « les étoiles coupées » : 18 ; lot 5e-A « la carte du collège » : 19 ; lot CP « Jusqu’à 20 » : 20");
+  assert.equal(D.VERSION, 36, "lot « la proportionnalité au CM1 et au CM2 » : 28 ; lot « la première » : 27 ; lot « la seconde complète » : 26 ; lot « la seconde » : 23 ; lot 6 « programmes 2 » : 9 ; lot F4 : 10 ; lot C2 : 11 ; lot K1 « la carte » : 12 ; lot K1b « les bases en trois classes » : 13 ; lot P1 « tout ouvert » : 14 ; lot « la 6e complète » : 15 ; lot « deux appareils » : 16 ; lot V2 « les étoiles coupées » : 18 ; lot 5e-A « la carte du collège » : 19 ; lot CP « Jusqu’à 20 » : 20");
   assert.deepEqual(D.JOURNAL, ["calculs", "justes", "nouveautes", "prouvees", "rouges", "minutes", "numero", "seuls", "seulsJustes", "tests", "testsRates"]);
   // Un journal d'une version d'avant (ici 5, lot G1) : la carte repart de zéro, lui avec.
   const v5 = {version: 5, seances: ["2026-11-02", MERCREDI, MERCREDI],
     journal: {calculs: [-1, 10, 6], justes: [-1, 9, 6], nouveautes: [-1, 1, 0], prouvees: [-1, 0, 2], rouges: [-1, 0, 1], minutes: [-1, 6, 4]}};
   const p = D.normaliserParcours(v5);
-  assert.equal(p.version, 35); // (lot V2 : 18 ; lot 5e-A : 19)
+  assert.equal(p.version, 36); // (lot V2 : 18 ; lot 5e-A : 19)
   assert.deepEqual([p.seances, p.journal.calculs], [[], []], "rien d'une version d'avant n'est relu");
   assert.deepEqual(D.normaliserParcours(v5), p, "le même à chaque relecture, sur chaque appareil");
   // Deux séances jouées le même jour : rang 1, puis rang 2.
@@ -787,8 +787,9 @@ test("serveur : version_min 5 (Défi tables), 6 (Défi calcul), 2 (SPLAT!) et 4 
   ["jours", "journal", "depuis", ...S.JOURNAL].forEach(cle => assert.ok(S.CLES_SERVEUR.includes(cle), `SPLAT! : ${cle}`));
   ["jours", "journal", "depuis", ...C.JOURNAL].forEach(cle => assert.ok(C.CLES_SERVEUR.includes(cle), `Coffres : ${cle}`));
   const infos = await lire("../_serveur/public/infos.php");
-  assert.match(infos, /<p>Dans chaque activité, ta progression, ce sont aussi les jours où tu travailles et le nombre de tes réussites\.<\/p>/);
-  assert.equal((infos.match(/jours où tu/g) || []).length, 1, "une phrase, pas deux");
+  // (24/12/2026 : Défi calcul et Défi conversions gardent aussi les minutes, et c'est dit.)
+  assert.match(infos, /<p>Dans chaque activité : les jours de travail et le nombre de réussites\. Dans Défi calcul et Défi conversions, le temps de travail de chaque jour aussi\.<\/p>/);
+  assert.equal((infos.match(/les jours de travail/g) || []).length, 1, "une phrase, pas deux");
   // Les cinq moteurs copiés à l'identique pour Ma classe et Mon espace.
   for (const [site, prof] of [["../outils/calcul_mental/defi_tables_mon_parcours.js", "defi_tables_mon_parcours.js"],
     ["../assets/js/splat-parcours.js", "splat-parcours.js"], ["../assets/js/coffres-parcours.js", "coffres-parcours.js"],
@@ -804,7 +805,7 @@ test("les moteurs changent d'adresse dans toutes les pages qui les chargent", as
   assert.match(await lire("../outils/calcul_mental/coffres_magiques_solo.html"), /coffres-parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/defi_tables.html"), /defi_tables_mon_parcours\.js\?v=20261111-3"/);
   assert.match(await lire("../outils/calcul_mental/flash_anzan.html"), /flash_anzan_parcours\.js\?v=20261129-1"/);
-  assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261224-3"/);
+  assert.match(await lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261224-5"/);
 });
 
 // ============================================================ la page Défi tables

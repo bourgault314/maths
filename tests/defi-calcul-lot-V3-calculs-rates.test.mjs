@@ -69,6 +69,8 @@ test("tous les calculs que l'appli pose aujourd'hui s'écrivent (« Je tente »,
   const pasEcrits = new Set();
   const ok = calcul => {
     if (!calcul || !calcul.texte) return;
+    // (Lot « petits problèmes » : un problème se garde par son code, « P101;1;3 » — tests/defi-calcul-lot-petits-problemes.)
+    if (CORE.problemeLu(calcul.texte)) return;
     vus += 1;
     const p = noter(P.creerParcours(), {module: calcul.module, niveau: calcul.niveau, texte: calcul.texte, ecrit: /^O/.test(calcul.module) && calcul.choix ? "3" : "7", // (un choix parmi quatre : 1 à 4)
       attendue: CORE.ecrireReponse(calcul, calcul.reponse), activite: A.tente});
@@ -173,7 +175,7 @@ test("30 au plus (100 depuis le lot « journal des étoiles »), les plus récen
 
 test("une progression de version 17 se relit sans rien perdre (`rates` vide) ; la version 18 garde ses calculs ratés", () => {
   assert.equal(V17.version, 17);
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
   const relue = P.normaliserParcours(V17, {aujourdhui: "2026-12-01"});
   const commeV18 = P.normaliserParcours(Object.assign({}, V17, {version: 18, rates: []}), {aujourdhui: "2026-12-01"});
   assert.deepEqual(relue, commeV18);
@@ -247,7 +249,7 @@ test("Et un pirate ? une rangée abîmée est écartée entière, les autres res
 
 test("la place : le pire cas (trente calculs ratés, chaque nombre à sa plus grande largeur) tient sous les 3 000 clés et 60 000 octets ; le serveur garde 690 nombres (lot « journal des étoiles » : cent calculs ratés, 100 000 octets, 2 300 nombres)", () => {
   const pire = P.mesurer(parcoursComplet({pire: true, causes: P.SEUILS.causes}));
-  assert.deepEqual(pire, {cles: 3058, octets: 93319} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
+  assert.deepEqual(pire, {cles: 3261, octets: 96287} /* (lot « Je fais le point » : 2 814 et 83 112 avant ; ordres à la borne gardés, relecture Codex) */ /* (lot Â« le carnet de lâannÃ©e Â» : 2 813 et 77 401 avant) */ /* (lot « la première » : 2 624 et 74 009 avant) */) /* (lot « la seconde complète » : 2 597 et 73 317 avant) */ /* (lot « journal des étoiles » : 2 596 et 49 806 avant) */ /* (lot « les manques du collège » : 2 488 et 48 261 avant) */;
   assert.ok(pire.cles < 4000 && pire.octets < 120000); // (lot « journal des étoiles » : 60 000 avant)
   const applis = lire("../_serveur/public/lib/applis.php");
   assert.match(applis, /'longueurs' => \['rates' => 2300,/);
@@ -270,7 +272,7 @@ test("la page : un premier calcul faux (« Je ne sais pas » compris) est noté,
   // J'écris et On te montre (repondreTemps) ne notent rien.
   const temps = PAGE.slice(PAGE.indexOf("function repondreTemps()"), PAGE.indexOf("function repondreTemps()") + 4000);
   assert.ok(!temps.includes("noterCalculRate"));
-  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261224-3"><\/script>/);
+  assert.match(PAGE, /<script src="\.\/defi_calcul_mon_parcours\.js\?v=20261224-5"><\/script>/);
 });
 
 test("la page du professeur : la fiche, la fiche imprimée, la carte de la classe — posées par createElement et textContent ; les copies du moteur sont celles du site", () => {
@@ -444,8 +446,8 @@ test("G5 — la carte de la classe ne prend que les 7 derniers jours, jusqu'à a
 
 test("G6 — la page « Infos et confidentialité » dit ce qui est gardé des calculs ratés", () => {
   const infos = lire("../_serveur/public/infos.php");
-  const phrase = "<p>Dans Défi calcul, on garde jusqu’à 100 de tes derniers calculs ratés : ton professeur peut voir le calcul, ta réponse et la bonne réponse, quand l’appli sait les écrire. On garde aussi le journal de tes étoiles, pour t’aider à progresser : le jour où tu gagnes, perds ou regagnes une étoile, où tu rates un « Je tente » ou un retour, et où tu arrêtes « J’apprends ». Quand le journal est plein, les jours les plus anciens partent.</p>"; // (lot « journal des étoiles » : 30 avant)
-  assert.ok(infos.includes(phrase));
-  assert.ok(infos.indexOf(phrase) > infos.indexOf("<p>Dans chaque activité, ta progression"), "juste après « Dans chaque activité… »");
-  assert.ok(infos.indexOf(phrase) < infos.indexOf("<p>Dans « Mes cours »"));
+  // (24/12/2026 : dit une seule fois, dans le détail pour les parents.)
+  const erreurs = "<p>Pour Défi calcul et Défi conversions, sont conservées au plus les 100 dernières erreurs de chaque appli, avec la réponse de l’élève et la bonne réponse, afin que le professeur voie ce qu’il faut retravailler.</p>";
+  assert.ok(infos.indexOf(erreurs) > infos.indexOf("<p>Dans chaque activité : les jours de travail"), "juste après « Dans chaque activité… »");
+  assert.ok(infos.indexOf(erreurs) < infos.indexOf("<p>Pour les cours, seul le jour"));
 });

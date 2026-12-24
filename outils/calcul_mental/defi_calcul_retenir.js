@@ -138,7 +138,7 @@
     "M15-1": {phrase: "C’est le premier nombre écrit dans les deux listes de multiples.", lignes: [petit("Ce n’est pas toujours le produit : 6 × 8 = 48.")]},
     "D14-3": {phrase: "Je regarde d’abord l’opération.", lignes: ["4,8 + 2,7 = 7,5", "0,6 × 9 = 54 dixièmes = 5,4", "3,25 × 10 = 32,5"]},
     "F11-4": {phrase: "Je cherche ce que vaut une part, puis le tout.", lignes: ["2/5 de □ = 12 ; □ = 30", petit("12, c’est la partie. 25 %, c’est 1/4 : le tout, c’est 4 fois la part.")]},
-    "N2-2": {phrase: "Au dixième, je garde un chiffre après la virgule : le nombre le plus proche.", lignes: ["12,96 ≈ 13,0", petit("Pile au milieu, je prends le nombre du dessus."), petit("Au centième, je garde deux chiffres."), "2/3 = 0,666… ≈ 0,67"]},
+    "N2-2": {phrase: "Au dixième, je garde un chiffre après la virgule : le nombre le plus proche.", lignes: ["12,96 ≈ 13,0", petit("Pile au milieu, je prends le nombre du dessus."), petit("Au centième, je garde deux chiffres."), "0,876 ≈ 0,88"]},
 
     // (Planche 24 : le mur des fractions, l'addition et la soustraction.)
     "F10-1": {
@@ -187,6 +187,22 @@
     "H1-9": {phrase: "Les heures d’un côté, les minutes de l’autre.", lignes: ["4 × 1 h 20 min = 4 h + 80 min", "80 min = 1 h 20 min", "En tout : 5 h 20 min"]},
     "O1-3": {phrase: "La dernière opération donne son nom au calcul.", lignes: ["7 + 3 × 5 est une somme", "(7 + 3) × 5 est un produit"]},
     "O2-3": {phrase: "Avec des décimaux, je choisis comme avec des nombres entiers.", image: PRIX_DE_1, lignes: [petit("1 kg coûte 6 €."), "0,5 kg coûte 6 × 0,5 = 3 €", petit("0,5 kg coûte 3 €."), "1 kg coûte 3 ÷ 0,5 = 6 €"]},
+    // (Lot « les petits problèmes » : une étoile « Problèmes » absente d'ici
+    // a la phrase de toutes, defi_calcul_problemes.js.)
+    "O3-1": {phrase: "Je me raconte l’histoire, puis je dessine.", lignes: [petit("Je cherche le tout : j’ajoute."), petit("Je cherche une partie, ou un écart : j’enlève."), petit("« De plus » ne veut pas toujours dire +.")]},
+    "O3-2": {phrase: "Des parts égales : je multiplie ou je divise.", lignes: [petit("Je cherche le tout : ×."), petit("Je cherche une part, ou combien de parts : ÷."), petit("« 3 fois plus » se dessine avec 3 cases.")]},
+    "O3-3": {phrase: "Deux questions à la suite : je trouve d’abord ce qui manque.", lignes: [petit("3 paquets de 6 et 4 à part :"), "3 × 6 = 18", "18 + 4 = 22"]},
+    "O4-1": {phrase: "Deux fois plus d’objets, deux fois plus cher.", lignes: [petit("4 cahiers coûtent 6 €."), "8 cahiers : 2 × 6 = 12 €", petit("3 tee-shirts et 2 shorts :"), "3 × 2 = 6 tenues"]},
+    "O4-2": {phrase: "J’écris tout dans la même unité.", lignes: ["1 kg = 1 000 g", "1 m = 100 cm", "1 h = 60 min", petit("Une durée : je passe par l’heure pile.")]},
+    "O5-1": {phrase: "Je dessine le plus petit, puis l’autre à partir de lui.", lignes: [petit("À deux 30, l’un a 6 de plus :"), "30 − 6 = 24", "24 ÷ 2 = 12", petit("À deux 30, l’un a 4 fois plus : 5 parts."), "30 ÷ 5 = 6"]},
+    "O5-2": {phrase: "Je cherche le prix d’un seul, ou un passage facile.", lignes: [petit("3 kg coûtent 12 €."), "1 kg : 12 ÷ 3 = 4 €", "5 kg : 5 × 4 = 20 €"]},
+    "O6-1": {phrase: "Je vérifie d’abord : le double coûte-t-il le double ?", lignes: [petit("Oui : je multiplie. Non : je ne peux pas."), petit("L’âge et la taille ne vont pas ensemble."), petit("Un pourcentage :"), "10 % de 60 = 60 ÷ 10 = 6"]},
+    "O6-2": {phrase: "Un nom, une barre : le schéma montre l’ordre des calculs.", lignes: [petit("Je dépense 1/4 de 20 €, il reste 3/4 :"), "20 ÷ 4 = 5", "3 × 5 = 15 €"]},
+    "O7-1": {phrase: "Je place le départ, puis j’avance ou je recule.", lignes: [petit("Il fait −3 °C, puis 5 °C de plus."), "−3 + 5 = 2", petit("Un écart : je passe par zéro."), "De −3 à 4 : 3 + 4 = 7"]},
+    "O7-2": {phrase: "Le nombre qu’on cherche s’appelle 𝑥.", lignes: [petit("Je pense à un nombre, je double, j’ajoute 5 : 17."), "2𝑥 + 5 = 17", "2𝑥 = 12", "𝑥 = 6"]},
+    "O8-1": {phrase: "Je nomme 𝑥, j’écris l’égalité, je la résous.", lignes: [petit("8 € l’entrée, puis 3 € le tour, 20 € en tout :"), "3𝑥 + 8 = 20", "3𝑥 = 12", "𝑥 = 4 tours"]},
+    "O8-2": {phrase: "La vitesse, c’est la distance en une heure.", lignes: ["60 km/h pendant 30 min : 30 km", petit("La moitié du tiers :"), "1/2 × 1/3 = 1/6", petit("Une baisse de 20 % : il reste 80 %.")]},
+    "O9-1": {phrase: "Je cherche ce que vaut une part, ou 10 %.", lignes: [petit("20 % d’un prix font 8 € :"), "10 % : 4 €", "100 % : 40 €", petit("Partager 50 en 2 : 3, c’est 5 parts :"), "50 ÷ 5 = 10"]},
     "O1-4": {phrase: "J’écris le calcul avec des signes, et des parenthèses s’il en faut.", lignes: [petit("le produit de 9 par la somme de 2 et de 3"), "9 × (2 + 3) = 45", petit("la somme de 9 et du produit de 2 par 3"), "9 + 2 × 3 = 15"]},
     "X1-1": {phrase: "Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes: ["6² = 6 × 6 = 36"]},
     "X1-2": {phrase: "Pour 11² et 12², je coupe après 10 colonnes.", lignes: ["9² = 9 × 9 = 81", "12² = 12 × 10 + 12 × 2 = 120 + 24 = 144"]},

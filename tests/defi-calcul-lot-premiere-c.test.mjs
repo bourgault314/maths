@@ -65,7 +65,7 @@ const auJournal = t => [t, serre(t), serre(t).replace(/[   ]/g, "")].find(x =
 test("« La première » : sept lignes, vingt-quatre étoiles ; les sept dernières dans leurs places ; plus aucune place réservée ; la version 28 (celle de la proportionnalité)", () => {
   assert.deepEqual(CORE.LIGNES[11].map(([nom]) => espaces(nom)), ["Suites", "Second degré", "Dérivation", "Exponentielle", "Trigonométrie", "Produit scalaire et cercles", "Évolutions"]);
   assert.deepEqual(CORE.LIGNES[11].slice(4).map(([, cles]) => [...cles]), [["T1-1", "T1-2", "T1-3"], ["W1-1", "W1-2", "W1-3"], ["P9-1"]]);
-  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c)).slice(-7), ETOILES);
+  assert.deepEqual(CORE.ORDRE.filter(c => !CORE.NEUVES_EM.includes(c) && !CORE.NEUVES_MO.includes(c) && !CORE.NEUVES_PB.includes(c)).slice(-7), ETOILES);
   ETOILES.forEach((cle, i) => {
     const {module, niveau} = CORE.niveauDe(cle);
     assert.equal(module.construit, true, cle);
@@ -75,8 +75,8 @@ test("« La première » : sept lignes, vingt-quatre étoiles ; les sept derniè
   // (Les places du lot A : rien ne bouge dans la progression.)
   assert.deepEqual([P.NIVEAUX.T1, P.NIVEAUX.W1, P.NIVEAUX.P9], [3, 3, 1]);
   assert.ok(CORE.MODULES.every(m => !m.reserve || !["T1", "W1", "P9"].includes(m.id)));
-  assert.equal(P.VERSION, 35);
-  assert.equal(CORE.VERSION_CARTE, 35);
+  assert.equal(P.VERSION, 36);
+  assert.equal(CORE.VERSION_CARTE, 36);
   // (Fable P21 : « Avec l'angle » attend « Cosinus et sinus remarquables ».)
   assert.equal(CORE.carte().dabord["W1-2"], "T1-2");
 });
@@ -93,8 +93,8 @@ test("ouverte sans réglage (lot « ouvrir la première ») ; réglée à 11, «
 
 test("la page : l'adresse de cache montée ; les copies du professeur identiques", () => {
   const page = lire("outils/calcul_mental/defi_calcul_modules.html");
-  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261224-3`)));
-  assert.match(page, /defi_calcul\.css\?v=20261224-3/);
+  ["core", "mon_parcours", "aides", "retenir"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261224-5`)));
+  assert.match(page, /defi_calcul\.css\?v=20261224-5/);
   ["defi_calcul_core.js", "defi_calcul_mon_parcours.js"].forEach(f =>
     assert.equal(lire(`_serveur/public/prof/${f}`), lire(`outils/calcul_mental/${f}`), f));
 });

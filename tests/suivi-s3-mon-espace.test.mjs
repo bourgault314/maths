@@ -102,7 +102,7 @@ async function lireLaSemaine(parActivite, maintenant, applis = Object.keys(parAc
       }, 0);
     }}};
   const lecture = new Function("$", "window", "document", "fetch", "CSS", "Date",
-    `${BLOC}\n  return {lireJauges, CLE_ESPACE};`)(() => null, fenetre, doc, fetch, {escape: x => x}, horloge(maintenant));
+    `const boulier = () => "", imagePrete = () => null;\n${BLOC}\n  return {lireJauges, CLE_ESPACE};`)(() => null, fenetre, doc, fetch, {escape: x => x}, horloge(maintenant));
   const donnees = {applis: applis.map(cle => ({cle, disponible: true, url: "https://mathsgo.re/x.html", ancre: null}))};
   const jauges = await lecture.lireJauges(donnees, "ABC234");
   return {jauges, espace: jauges[lecture.CLE_ESPACE], appels};

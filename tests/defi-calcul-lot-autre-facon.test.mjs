@@ -79,7 +79,7 @@ test("la page : plus de pastille ; un dessin raté donne l'autre aide ; « Aide 
   // La correction dans le dessin montré.
   // (Relecture Codex : l'autre aide montrée passe avant le dessin du diagnostic.)
   assert.match(page, /const faconRevelee = question\.faconMontree \? CORE\.imageDeFacon\(question\.calcul, question\.faconMontree\) : null;/);
-  assert.match(page, /const image = aChoisir \? null : faconRevelee \|\| \(cause \?/);
+  assert.match(page, /const image = aChoisir && !CORE\.problemeLu\(question\.calcul\.texte\) \? null : faconRevelee \|\| \(cause \?/);
   // (Relecture Codex : on compare au dessin vraiment montré, et seulement
   // pour les calculs qui ont une autre façon ; pas 3 × 5 juste après 5 × 3.)
   assert.match(page, /function outilRendu\(calcul\)/);

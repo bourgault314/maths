@@ -44,7 +44,9 @@ function nombres(calcul) {
 const memeReponse = (a, b) => JSON.stringify(a.reponse) === JSON.stringify(b.reponse);
 
 const ETOILES = CARTE.modules.filter(m => m.construit).flatMap(m => Array.from({length: m.niveaux}, (_, i) => `${m.id}-${i + 1}`))
-  .filter(cle => CORE.genererUn(cle, 1));
+  .filter(cle => CORE.genererUn(cle, 1))
+  // (Un petit problème de plus : une autre histoire, vérifiée par le test de son lot.)
+  .filter(cle => !CORE.estProblemes(cle));
 const PAR_COEUR = ETOILES.filter(cle => CORE.parFaits(cle));
 const ESSAIS = 30;
 
@@ -148,7 +150,7 @@ test("la page tire le 2e calcul avec l'option « autre fait », aux deux endroit
   assert.doesNotMatch(PAGE, /memeFait/);
   assert.equal(PAGE.split("memeSorte: true, autreFait: true").length - 1, 2);
   // (Lot « petites réparations » : le premier passe par secondPasPose, jamais un calcul déjà posé.)
-  assert.ok(PAGE.includes("{autreQue: calcul, memeSorte: true, autreFait: true}"));
+  assert.ok(PAGE.includes("{autreQue: calcul, memeSorte: true, autreFait: true, sauf: [...dejaPoses]}"));
   assert.ok(PAGE.includes("secondPasPose(question.calcul, serie.questions)"));
   assert.ok(PAGE.includes("sorteAttendue: CORE.numeroDeRetour(question.calcul)"));
   assert.ok(PAGE.includes("sorte: attendue || CORE.numeroDeRetour(calcul)"));

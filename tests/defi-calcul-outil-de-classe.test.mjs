@@ -98,7 +98,7 @@ test("ce qui s'écrit au tableau est une égalité juste : signes, fractions, ra
     for (const k of t.calculsProjection([x.cle], 12, 4242)) {
       for (const avec of [false, true]) {
         const ligne = t.ecrit(k, avec);
-        assert.doesNotMatch(ligne, /\//, `${x.cle} : une barre oblique dans « ${ligne} »`);
+        assert.doesNotMatch(ligne.replace(/km\/h/g, "") /* (lot « petits problèmes » : l'unité de vitesse) */, /\//, `${x.cle} : une barre oblique dans « ${ligne} »`);
         assert.doesNotMatch(ligne, /□|undefined|NaN/, `${x.cle} : « ${ligne} »`);
         if (avec) assert.match(ligne, /‹|⇒/, `${x.cle} : la réponse est écrite dans « ${ligne} »`);
         else assert.match(ligne, /\[ \]/, `${x.cle} : une case dans « ${ligne} »`);

@@ -173,7 +173,7 @@ test("une archive, une copie de sécurité ou un fichier d'éditeur oublié n'es
   }
   // Et rien de ce que le site sert vraiment ne doit tomber dedans.
   const servis = [
-    "index.php", "suivi.css", "code-en-cases.js", "app.webmanifest", "favicon.ico", "favicon.svg",
+    "index.php", "suivi.css", "code-en-cases.js", "app.webmanifest", "app-android.webmanifest", "favicon.ico", "favicon.svg",
     "mathsgo-logo.png", "katex.min.js", "KaTeX_Main-Regular.woff2", "SplatLettres-LICENCE-OFL.txt",
     "defi_calcul_core.js", "verifier.php", "infos.php", "direct.php",
   ];

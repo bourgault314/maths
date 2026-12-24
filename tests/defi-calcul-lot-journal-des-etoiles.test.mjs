@@ -46,16 +46,16 @@ const retour = (p, jour, plus) => P.appliquerRetour(p, {module: "A1", niveau: 1,
   {aujourdhui: jour, carte: CARTE});
 
 test("la version 25, sa case de l'appareil ; le noyau annonce la même ; le serveur accepte encore la version 24 (il est déposé avant la page)", () => {
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */;
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */;
   assert.equal(P.VERSION_24, 24);
-  assert.equal(CORE.VERSION_CARTE, 35);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-35");
-  assert.equal(P.creerParcours().version, 35);
+  assert.equal(CORE.VERSION_CARTE, 36);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-36");
+  assert.equal(P.creerParcours().version, 36);
   assert.deepEqual(P.creerParcours().gestes, []);
   const applis = lire("../_serveur/public/lib/applis.php");
   // (Lot « la seconde complète », version 26 : le serveur accepte encore la 25.)
   assert.match(applis, /'version_min' => 29,/, "reste 25 : le serveur est déposé AVANT la page (relecture de Codex du 14/12, point 2)");
-  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261224-3/);
+  assert.match(lire("../outils/calcul_mental/defi_calcul_modules.html"), /defi_calcul_mon_parcours\.js\?v=20261224-5/);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"), "la copie du professeur");
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"), "la copie du professeur");
 });
@@ -141,7 +141,7 @@ test("la version 24 se relit sans rien perdre : `gestes` vide, les 30 calculs ra
   for (let i = 0; i < 30; i += 1) p = P.noterRate(p, {module: "A1", niveau: 1, texte: `${i} + 1 = □`, ecrit: "0", attendue: String(i + 1), activite: 1}, {aujourdhui: "2026-12-01", minute: i});
   const v24 = JSON.parse(JSON.stringify({...p, version: 24, gestes: [900000, 13]}));
   const relu = P.normaliserParcours(v24, {aujourdhui: J});
-  assert.equal(relu.version, 35);
+  assert.equal(relu.version, 36);
   assert.deepEqual(relu.gestes, [], "pas de journal dans une version 24");
   assert.equal(relu.rates.length, 30 * P.RATES.taille);
   assert.deepEqual(relu.modules.A1.b, p.modules.A1.b);
@@ -186,7 +186,7 @@ test("le serveur : les longueurs déclarées, la borne des listes, le plafond d'
   assert.match(applis, /'cycle', 2300, 'entiere'\]/);
   assert.match(progression, /const PROGRESSION_LONGUEUR_MAX = 2500;/);
   assert.doesNotMatch(progression, /min\(1000,/);
-  assert.match(lire("../_serveur/public/infos.php"), /on garde jusqu’à 100 de tes derniers calculs ratés[^<]*le journal de tes étoiles[^<]*gagnes, perds ou regagnes une étoile, où tu rates un « Je tente » ou un retour, et où tu arrêtes « J’apprends »[^<]*les jours les plus anciens partent/);
+  assert.match(lire("../_serveur/public/infos.php"), /<p>Pour Défi calcul, on garde aussi le journal des étoiles : le jour où l’élève gagne, perd ou regagne une étoile, rate un essai ou arrête une leçon\.[^<]*les jours les plus anciens partent/);
   assert.ok(P.GESTES.jour + 7810 <= 907810 && (99999 * 100 + 99) * 0 + (100 * 999 + 99 + 1) * 8 - 1 < P.GESTES.jour, "un geste et un jour ne se confondent pas");
 });
 
@@ -221,7 +221,7 @@ test("Codex 3 — deux onglets : chacun gagne une étoile et range sa case ; les
   assert.deepEqual([Object.keys(b.modules), b.gestes], [[], []], "l'époque la plus haute gagne en bloc");
   // Une case écrite par une page plus récente : rien n'est écrit.
   const recente = caseVide();
-  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 36, epoque: 0, modules: {}}) /* (lot « la première ») */);
+  recente.setItem(P.CLE_STOCKAGE, JSON.stringify({version: 37, epoque: 0, modules: {}}) /* (lot « la première ») */);
   assert.equal(P.sauverReuni(recente, a, null, options), null);
   // La page range sa case par sauverReuni, et garde le parcours réuni.
   const page = lire("../outils/calcul_mental/defi_calcul_modules.html");

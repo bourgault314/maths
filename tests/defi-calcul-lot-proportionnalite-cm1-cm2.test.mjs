@@ -66,14 +66,14 @@ test("deux étoiles, leurs noms, leurs paliers ; au bout de « Je multiplie » (
   assert.equal(espaces(ligneDe("P7-4").nom), "Je divise");
   assert.deepEqual(ligneDe("P7-4").cles.slice(-2), ["P7-4", "M15-2"]); // (lot « les étoiles qui manquent »)
   // (Le CM1 et le CM2 gagnent une étoile chacun ; aucune autre n'a bougé.)
-  assert.deepEqual([4, 5].map(e => etage(e).length), [42, 47]);
+  assert.deepEqual([4, 5].map(e => etage(e).length), [44, 49]);
   [4, 5].forEach(e => {
     assert.deepEqual(etage(e).filter(c => !ETOILES.includes(c) && !/^(?:O|H1-)/.test(c) && !["N1-7", "N2-1", "N2-3", "M15-1", "M15-2"].includes(c)), V27.etages[e].filter(c => c !== "N2-1"), `étage ${e}`); // (lot « les étoiles qui manquent »)
     assert.deepEqual([...P.ETAGES_27[e]].sort(), [...V27.etages[e]].sort(), `ETAGES_27, étage ${e}`);
   });
-  assert.equal(P.VERSION, 35);
-  assert.equal(CORE.VERSION_CARTE, 35);
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-35");
+  assert.equal(P.VERSION, 36);
+  assert.equal(CORE.VERSION_CARTE, 36);
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-calcul-progression-36");
   assert.equal(P.CLE_STOCKAGE_27, V27.cleStockage, "la case de la version 27 garde sa clé");
   assert.equal(P.NIVEAUX.P7, 4);
   assert.equal(P.NIVEAUX_27.P7, 2);
@@ -107,7 +107,7 @@ Object.entries(V27.temoins).forEach(([nom, t]) => {
     const avant = copie(t.parcours);
     assert.equal(avant.version, 27);
     const p = P.normaliserParcours(copie(avant), {aujourdhui: JOUR});
-    assert.equal(p.version, 35);
+    assert.equal(p.version, 36);
     t.etoiles.forEach(cle => assert.ok(tenue(p, cle), `${cle} reste gagnée`));
     ETOILES.forEach(cle => assert.ok(!tenue(p, cle), `${cle} : à gagner`));
     Object.entries(avant.modules).forEach(([id, ligne]) => {

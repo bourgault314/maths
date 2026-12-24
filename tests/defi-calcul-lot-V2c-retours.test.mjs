@@ -63,7 +63,7 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
   assert.match(PAGE, /if \(MODE_PROF\) return tiree;/, "le mode professeur n'écrit rien sur l'appareil");
   const jour = corps("lancerCalculsDuJour");
   assert.match(jour, /const empreinte = empreinteDesRetours\(\);\s*const graine = CORE\.graineDe\(`\$\{aujourdhui\}:\$\{empreinte\}`\);/, "l'ordre du paquet : le jour et l'empreinte");
-  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0\}\)/);
+  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0, sauf: problemesPoses\}\)/);
   assert.match(jour, /const compteur = compteurDEtoile\(tire\.module, tire\.niveau\);/);
   assert.match(corps("compteurDEtoile"), /ligne\.g\[niveau - 1\]/, "le compteur de l'étoile, celui de la progression (rien de neuf n'est gardé)");
 });
@@ -235,7 +235,8 @@ test("« Je tente » d'une procédure : les exemples de la leçon n'y reviennent
   const revus = [];
   part(CARTE.ordre).forEach(cle => {
     const est = CORE.exempleDeLecon(cle);
-    if (!est || PETITS.has(cle)) return;
+    // (Lot « petits problèmes » : l'exemple montré est une carte déjà passée du paquet de l'élève — defi-calcul-lot-petits-problemes.)
+    if (!est || PETITS.has(cle) || CORE.estProblemes(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
       const vu = CORE.genererTentative(cle, {graine: graine(g)}).find(est);
       if (vu) { revus.push(`${cle} : ${vu.texte}`); break; }
@@ -257,7 +258,8 @@ test("« Je tente » d'une procédure : jamais le même calcul à l'envers (choi
   const PETITS = new Set(["A2-2"]);
   const envers = [];
   part(CARTE.ordre).forEach(cle => {
-    if (PAR_COEUR.includes(cle) || PETITS.has(cle)) return;
+    // (Lot « petits problèmes » : deux histoires différentes peuvent tomber sur les mêmes nombres.)
+    if (PAR_COEUR.includes(cle) || PETITS.has(cle) || CORE.estProblemes(cle)) return;
     for (let g = 1; g <= 60; g += 1) {
       const t = CORE.genererTentative(cle, {graine: graine(g)});
       const vus = new Map();
@@ -288,12 +290,12 @@ test("« Je tente » : tout tombe encore — chaque cas de chaque étoile dans c
 // ============================================================ 5. les données ne changent pas
 
 test("aucune donnée d'élève ne change : progression 18, carte 18, la copie prof octet pour octet, l'adresse de cache montée, VERSION", () => {
-  assert.equal(P.VERSION, 35) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
-  assert.equal(CORE.VERSION_CARTE, 35);
+  assert.equal(P.VERSION, 36) /* (lot « la seconde complète » : 26) */ /* (lot « la seconde » : 23 ; lot « les manques du collège » : 24) */;
+  assert.equal(CORE.VERSION_CARTE, 36);
   assert.equal(lire("../_serveur/public/prof/defi_calcul_core.js"), lire("../outils/calcul_mental/defi_calcul_core.js"));
   assert.equal(lire("../_serveur/public/prof/defi_calcul_mon_parcours.js"), lire("../outils/calcul_mental/defi_calcul_mon_parcours.js"));
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-3/);
-  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261224-5/);
+  assert.match(lire("../_serveur/public/VERSION"), /^lot defi-calcul-lot-(?:petits-problemes|corrections-relecture|aides-concretes|reunion-apres-japprends|aides-concretes-suite|etoiles-manquantes|mots-et-operations|types-de-japprends|faisable-de-tete|aides-du-programme|imprimer-ma-classe|derniers-defauts-ecran|series-gardees|petit-lot-aides|aides-ensemble|petites-reparations|ouvrir-la-premiere|onglet-series|mots-du-programme|hasard-des-tirages|choisir-son-aide-et-v9|lent-carres-cases|je-fais-le-point|series-et-evaluations|correction-sur-le-clavier|fraction-simplifiee|t1-cp-aides|petits-defauts-ecran|outil-de-classe|accolade-et-schema|outil-unique|soustraction-en-ligne|calculs-lourds|evaluation-tableau|aides-recherche|calcul-en-ligne|aide-suivante|evaluation-ecrans|correctifs-codex|securite-serveur|evaluation-relecture|evaluation-serveur|lecon-reprend|fleche-et-dixiemes|seance-pas-trop-tot|evaluation-apercu|decimaux-un-peu-de-tout|gestes-et-questions|continuer-reste-la|plus-facile-tablette|japprends-toutes|carnet-de-l-annee|japprends-4e|mots-des-programmes|premiere-c|proportionnalite-cm1-cm2|premiere-b|premiere|seconde-complete|V2c-retours|decomposition|5e-A|5e-A2|5e-B1|5e-B2|5e-C1|5e-C2a|retours-03-12|5e-C2b|5e-D|CE1-6e|jour-valide|4e-A1|4e-A1-correctif|variete-tirages|4e-A2|4e-B1|parcours-etoile|correctif-impasse-perles|4e-B2|ouvrir-4e|reparations-audit|completer-cycle4|retours|plages-de-tete|japprends-tables|cp-jusqua-20|3e-A|3e-B|pour-verifier|bande-a-trous|ce1-deux-cases|correctifs-3e-B|ajouts-3e|seconde|retouches|manques-college|fleches-un-seul-point|taper-dans-le-dessin|bande-et-fractions|dessin-qui-se-construit|c-est-vrai-mais|fractions-une-case|ouverture-rapide|journal-des-etoiles|A-distributivite|dernieres-aides|pourcentages-une-barre|etoile-qui-a-tenu|autrement-par-eleve|fiche-eleve|classe-semaines|aides-validees|ce-qui-resiste|etoiles-cliquables|racines-de-tete|ecris-bloques)$|^lot defi-conversions-lot-5-serveur$|^lot defi-conversions-ma-classe-lot-a$/m);
   // (Les tirages ne gardent rien : ni la page, ni le moteur n'écrivent de champ neuf.)
   assert.ok(!/EMPREINTE_VISITE[^\n]*(localStorage|sessionStorage|storage\(\))/.test(PAGE), "l'empreinte d'un visiteur reste en mémoire");
 });
