@@ -3349,69 +3349,311 @@
         const ici = rang.querySelector(".ck-onglet.ici") || rang.firstElementChild;
         if (ici) rang.scrollLeft = ici.offsetLeft - rang.offsetLeft - (rang.clientWidth - ici.offsetWidth) / 2;
       }
-      // (Synchro, demande de Gwenaël, 24/12/2026 : le rang des ceintures glisse
-      // et le cadre bleu passe à la voisine PENDANT que la carte arrive — les
-      // mêmes images, la même durée, au doigt comme sur un onglet touché.)
+      // Lot « la page suit le doigt » (demande de Gwenaël, 24/12/2026 :
+      // « comme un vrai scrolling ») : deux ceintures voisines sont comme deux
+      // pages côte à côte. La page (la ligne de la ceinture et les étoiles)
+      // suit le doigt, la voisine entre collée derrière. Au lâcher, la page
+      // finit sa course ou revient ; le rang des ceintures et son cadre bleu
+      // ne changent qu'une fois arrivé, d'un glissement court (sa préférence).
+      // Un onglet touché, les flèches du clavier : la même course, toute seule.
+      const GLISSE = {duree: 280, dureeMin: 130, rang: 200, part: .25, course: 140, vitesse: .25, frein: .25};
+      let glisse = null;
+      const zonesDeLaPage = () => [$("carte-porteur"), $("carte-lignes")];
+      const mouvementReduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // (Un navigateur d'avant 2022 ne sait pas couper au bord du cadre sans
+      // décoller « Commencer » : la ceinture y change d'un coup.)
+      const pagesPossibles = () => Boolean(window.CSS && CSS.supports && CSS.supports("overflow", "clip") && $("carte-lignes").animate);
+      const versX = x => `translateX(${x}px)`;
+      const styleDeLOnglet = o => { const {borderColor, boxShadow, backgroundColor, color} = getComputedStyle(o); return {borderColor, boxShadow, backgroundColor, color}; };
+      // Le rang des ceintures glisse de son ancienne place à la nouvelle, et le
+      // cadre bleu passe d'un onglet à l'autre (Synchro, 24/12/2026).
+      function glisserLeRang(ancien, quittee, duree) {
+        const rang = $("carte-etages"), onglets = [...rang.children];
+        const arrivee = onglets.findIndex(o => o.classList.contains("ici"));
+        if (quittee < 0 || arrivee < 0 || arrivee === quittee || mouvementReduit()) return;
+        const reglage = {duration: duree, easing: "ease-out"}, ecart = rang.scrollLeft - ancien;
+        if (ecart) onglets.forEach(o => o.animate([{transform: versX(ecart)}, {transform: "none"}], reglage));
+        const allume = styleDeLOnglet(onglets[arrivee]), eteint = styleDeLOnglet(onglets[quittee]);
+        onglets[arrivee].animate([eteint, allume], reglage);
+        onglets[quittee].animate([allume, eteint], reglage);
+      }
+      const ongletIci = () => [...$("carte-etages").children].findIndex(o => o.classList.contains("ici"));
+      // Une page à côté de la vraie : les mêmes zones, posées au même endroit.
+      function poserACote(contenus) {
+        const ecran = $("ecran-carte"), zoom = zoomDe(ecran), cadre = ecran.getBoundingClientRect();
+        return zonesDeLaPage().map((zone, i) => {
+          const r = zone.getBoundingClientRect(), page = document.createElement("div");
+          page.className = `${zone.className} ck-a-cote`;
+          page.inert = true;
+          page.setAttribute("aria-hidden", "true");
+          page.style.cssText = `left:${(r.left - cadre.left) / zoom}px;top:${(r.top - cadre.top) / zoom}px;width:${r.width / zoom}px`;
+          page.append(...contenus[i]);
+          page.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+          return page;
+        });
+      }
+      function ouvrirGlisse() {
+        const cadre = $("ecran-carte").closest(".panel");
+        const g = {cadre, zones: zonesDeLaPage(), largeur: cadre.clientWidth, zoom: zoomDe(cadre), x: 0, voisines: new Map(), animations: [], valide: null};
+        cadre.classList.add("ck-glisse");
+        return g;
+      }
+      function fermerGlisse() {
+        const g = glisse;
+        glisse = null;
+        if (!g) return;
+        g.animations.forEach(a => { a.onfinish = null; a.cancel(); });
+        g.voisines.forEach(v => { if (v) v.pages.forEach(p => p.remove()); });
+        [...g.zones, $("ecran-carte").querySelector(".ck-bas")].forEach(z => { z.style.transform = ""; });
+        g.cadre.classList.remove("ck-glisse");
+      }
+      // La ceinture d'à côté (pas : 1, la suivante ; -1, celle d'avant),
+      // dessinée quand le doigt part vers elle ; null : il n'y en a pas.
+      function voisineDe(g, pas) {
+        if (g.voisines.has(pas)) return g.voisines.get(pas);
+        const {carte, etage, lignesDe} = lignesPosees;
+        const rang = carte.etages.findIndex(e => e.etage === etage.etage);
+        const e = carte.etages[rang + pas];
+        if (!e) { g.voisines.set(pas, null); return null; }
+        const pages = poserACote([[...dessinDuPorteur(e), $("acc-notice-bouton").cloneNode(true)], lignesDe(e)]);
+        $("ecran-carte").append(...pages);
+        // La hauteur change avec la ceinture (au téléphone) : où sera « Commencer »,
+        // et de combien l'écran remontera si la voisine est plus courte.
+        const bas = $("ecran-carte").querySelector(".ck-bas"), lignes = g.zones[1], z = g.zoom;
+        const h1 = lignes.getBoundingClientRect().height, h2 = Math.max(pages[1].getBoundingClientRect().height, (parseFloat(lignes.style.minHeight) || 0) * z);
+        let monte = 0, basBouge = 0;
+        if (Math.abs(h2 - h1) > .5) {
+          const reste = Math.max(0, document.documentElement.scrollHeight - window.innerHeight + h2 - h1);
+          monte = Math.max(0, window.scrollY - reste);
+          const r = bas.getBoundingClientRect();
+          const arrive = lignes.getBoundingClientRect().top + monte + h2;
+          basBouge = (getComputedStyle(bas).position === "sticky" ? Math.min(arrive, window.innerHeight - r.height) : arrive) - r.top;
+        }
+        if (monte) pages.forEach(p => { p.style.top = `${parseFloat(p.style.top) + monte / z}px`; });
+        const v = {etage: e.etage, pages, bas: basBouge / z};
+        g.voisines.set(pas, v);
+        return v;
+      }
+      const pasDe = x => (x < 0 ? BALAYAGE.versLaGauche : -BALAYAGE.versLaGauche);
+      // La page à x pixels de sa place (moins : vers la gauche).
+      function placerGlisse(g, x) {
+        const v = x ? voisineDe(g, pasDe(x)) : null;
+        // La première et la dernière ceinture : la page résiste, et revient.
+        g.x = v ? Math.max(-g.largeur, Math.min(g.largeur, x)) : x * GLISSE.frein;
+        const part = Math.abs(g.x) / g.largeur;
+        g.zones.forEach(z => { z.style.transform = versX(g.x); });
+        g.voisines.forEach(autre => {
+          if (!autre) return;
+          const la = autre === v;
+          autre.pages.forEach(p => { p.style.visibility = la ? "" : "hidden"; if (la) p.style.transform = versX(g.x + (g.x < 0 ? g.largeur : -g.largeur)); });
+        });
+        $("ecran-carte").querySelector(".ck-bas").style.transform = v && v.bas ? `translateY(${v.bas * part}px)` : "";
+      }
+      function lacherGlisse(g, valide) {
+        const v = g.x ? voisineDe(g, pasDe(g.x)) : null;
+        g.valide = valide && v ? v.etage : null;
+        const but = g.valide === null ? 0 : Math.sign(g.x) * g.largeur;
+        const reste = Math.abs(but - g.x) / g.largeur;
+        if (!reste || mouvementReduit()) { conclureGlisse(); return; }
+        const duree = Math.max(GLISSE.dureeMin, GLISSE.duree * Math.min(1, reste * 1.3));
+        const reglage = {duration: duree, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "forwards"};
+        const jouer = (el, de, a) => { const x = el.animate([{transform: de}, {transform: a}], reglage); g.animations.push(x); return x; };
+        const premiere = jouer(g.zones[0], versX(g.x), versX(but));
+        jouer(g.zones[1], versX(g.x), versX(but));
+        if (v) {
+          const cote = g.x < 0 ? g.largeur : -g.largeur;
+          v.pages.forEach(p => jouer(p, versX(g.x + cote), versX(but + cote)));
+          if (v.bas) jouer($("ecran-carte").querySelector(".ck-bas"), `translateY(${v.bas * Math.abs(g.x) / g.largeur}px)`, `translateY(${g.valide === null ? 0 : v.bas}px)`);
+        }
+        premiere.onfinish = conclureGlisse;
+      }
+      // La course finie : la voisine devient la vraie page, au même endroit.
+      function conclureGlisse() {
+        const arrivee = glisse ? glisse.valide : null;
+        const ancien = $("carte-etages").scrollLeft, quittee = ongletIci();
+        fermerGlisse();
+        if (arrivee === null) return;
+        state.etage = arrivee;
+        state.etageVu = arrivee;
+        renderCarte();
+        ajusterEchelle();
+        glisserLeRang(ancien, quittee, GLISSE.rang);
+      }
+      // Un onglet touché, une flèche du clavier : la nouvelle page est dessinée
+      // tout de suite ; l'ancienne sort d'un côté pendant qu'elle entre de l'autre.
       function choisirCeinture(etage) {
         state.etage = etage;
         state.etageVu = etage;
-        const rang = $("carte-etages");
-        const avant = rang.scrollLeft;
-        const quittee = [...rang.children].findIndex(o => o.classList.contains("ici"));
+        fermerGlisse();
+        const rang = $("carte-etages"), bas = $("ecran-carte").querySelector(".ck-bas");
+        const quittee = ongletIci();
+        const visible = pagesPossibles() && !mouvementReduit() && $("carte-lignes").offsetParent !== null;
+        const avant = {rang: rang.scrollLeft, bas: bas.getBoundingClientRect().top, haut: $("carte-porteur").getBoundingClientRect().top};
+        let pages = [];
+        if (visible) {
+          const aide = $("acc-notice-bouton").cloneNode(true);
+          pages = poserACote(zonesDeLaPage().map(z => [...z.childNodes].filter(n => n.id !== "acc-notice-bouton")));
+          pages[0].append(aide);
+          aide.removeAttribute("id");
+        }
         renderCarte();
         ajusterEchelle();
-        const onglets = [...rang.children];
-        const arrivee = onglets.findIndex(o => o.classList.contains("ici"));
-        if (quittee < 0 || arrivee === quittee || !rang.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const duree = {duration: 260, easing: "ease-out"};
-        const glisse = rang.scrollLeft - avant;
-        if (glisse) onglets.forEach(o => o.animate([{transform: `translateX(${glisse}px)`}, {transform: "none"}], duree));
-        const cadre = o => { const {borderColor, boxShadow, backgroundColor} = getComputedStyle(o); return {borderColor, boxShadow, backgroundColor}; };
-        const allume = cadre(onglets[arrivee]), eteint = cadre(onglets[quittee]);
-        onglets[arrivee].animate([eteint, allume], duree);
-        onglets[quittee].animate([allume, eteint], duree);
-        [$("carte-porteur"), $("carte-lignes")].forEach(zone => zone.animate(
-          [{opacity: 0, transform: `translateX(${arrivee > quittee ? 12 : -12}px)`}, {opacity: 1, transform: "none"}], duree));
+        const arrivee = ongletIci();
+        if (!visible || quittee < 0 || arrivee === quittee) return;
+        const g = glisse = ouvrirGlisse();
+        $("ecran-carte").append(...pages);
+        g.voisines.set(0, {pages});
+        const decale = (avant.haut - pages[0].getBoundingClientRect().top) / g.zoom;
+        if (decale) pages.forEach(p => { p.style.top = `${parseFloat(p.style.top) + decale}px`; });
+        const cote = (arrivee > quittee ? 1 : -1) * BALAYAGE.versLaGauche * g.largeur;
+        const reglage = {duration: GLISSE.duree, easing: "cubic-bezier(.2, .7, .3, 1)"};
+        const jouer = (el, etapes) => { const a = el.animate(etapes, Object.assign({fill: "both"}, reglage)); g.animations.push(a); return a; };
+        g.zones.forEach(z => jouer(z, [{transform: versX(cote)}, {transform: versX(0)}]));
+        pages.forEach(p => jouer(p, [{transform: versX(0)}, {transform: versX(-cote)}]));
+        const basBouge = (avant.bas - bas.getBoundingClientRect().top) / g.zoom;
+        if (Math.abs(basBouge) > .5) jouer(bas, [{transform: `translateY(${basBouge}px)`}, {transform: "translateY(0)"}]);
+        glisserLeRang(avant.rang, quittee, GLISSE.duree);
+        g.animations[0].onfinish = conclureGlisse;
       }
 
-      // Lot « balayer les ceintures » (demande de Gwenaël, 23/12/2026) : sur
-      // la carte, un doigt qui balaie de côté passe à la ceinture voisine, en
-      // plus des onglets. Des « touch » passifs : le défilement et les
-      // touchers sur une étoile restent au navigateur. Ne comptent pas :
-      // un geste parti du bord (le « retour » du téléphone), à deux doigts,
-      // plutôt vertical, trop lent, sur le rang des ceintures (il glisse déjà).
-      const BALAYAGE = {bord: 30, course: 50, pente: 1.7, duree: 800, versLaGauche: 1};
+      // Lot « balayer les ceintures » (demande de Gwenaël, 23/12/2026) : le
+      // doigt, ou la souris bouton tenu. Le défilement de haut en bas reste au
+      // navigateur (touch-action: pan-y) : le sens se décide aux premiers
+      // pixels, et ne change plus. Ne comptent pas : un geste parti du bord (le
+      // « retour » du téléphone), à deux doigts, plutôt vertical, sur le rang
+      // des ceintures (il glisse déjà).
+      const BALAYAGE = {bord: 30, depart: 8, pente: 1.2, versLaGauche: 1};
       let balayage = null;
+      let finDuGeste = -1000;
       function carteSeBalaie() {
         const ecran = $("ecran-carte");
         return Boolean(lignesPosees) && !ecran.hidden && $("carte-panneau").hidden && $("carte-lignes").offsetParent !== null
+          && !gardeVisible && !document.querySelector("dialog[open]")
           && !(window.visualViewport && window.visualViewport.scale > 1.05);
       }
-      function debutBalayage(event) {
+      function debutBalayage(x, y, t, cible, souris) {
         balayage = null;
-        if (event.touches.length !== 1 || !carteSeBalaie() || event.target.closest("#carte-etages")) return;
-        const {clientX: x, clientY: y} = event.touches[0];
-        if (x < BALAYAGE.bord || x > window.innerWidth - BALAYAGE.bord) return;
-        balayage = {x, y, t: event.timeStamp, haut: window.scrollY};
+        if (!pagesPossibles() || !carteSeBalaie() || cible.closest("#carte-etages")) return false;
+        if (!souris && (x < BALAYAGE.bord || x > window.innerWidth - BALAYAGE.bord)) return false;
+        balayage = {x, y, parti: false, traces: [{x, t}]};
+        return true;
       }
-      function finBalayage(event) {
-        const debut = balayage;
+      function suiteBalayage(x, y, t) {
+        const b = balayage;
+        if (!b) return;
+        if (!b.parti) {
+          const dx = Math.abs(x - b.x), dy = Math.abs(y - b.y);
+          if (Math.max(dx, dy) < BALAYAGE.depart) return;
+          if (dx < BALAYAGE.pente * dy) { balayage = null; return; }
+          conclureGlisse();
+          if (!carteSeBalaie()) { balayage = null; return; }
+          b.parti = true;
+          b.x += Math.sign(x - b.x) * BALAYAGE.depart;
+          glisse = ouvrirGlisse();
+          b.glisse = glisse;
+        }
+        if (b.glisse !== glisse) { balayage = null; return; }
+        b.traces = b.traces.filter(p => t - p.t < 100).concat({x, t});
+        placerGlisse(glisse, (x - b.x) / glisse.zoom);
+      }
+      function finBalayage(t, annule) {
+        const b = balayage;
         balayage = null;
-        if (!debut || event.touches.length || !carteSeBalaie()) return;
-        const doigt = event.changedTouches[0];
-        const dx = doigt.clientX - debut.x, dy = doigt.clientY - debut.y;
-        if (Math.abs(dx) < BALAYAGE.course || Math.abs(dx) < BALAYAGE.pente * Math.abs(dy)) return;
-        if (event.timeStamp - debut.t > BALAYAGE.duree || Math.abs(window.scrollY - debut.haut) > 10) return;
+        if (!b || !b.parti || b.glisse !== glisse) return;
+        finDuGeste = performance.now();
+        const g = glisse, premier = b.traces.find(p => t - p.t < 100), dernier = b.traces.at(-1);
+        const vitesse = premier && dernier.t > premier.t ? (dernier.x - premier.x) / (dernier.t - premier.t) : 0;
+        const lance = Math.abs(vitesse) > GLISSE.vitesse;
+        const assez = lance ? Math.sign(vitesse) === Math.sign(g.x) : Math.abs(g.x) * g.zoom > Math.min(GLISSE.course, g.largeur * g.zoom * GLISSE.part);
+        lacherGlisse(g, !annule && assez);
+      }
+      // (Les gestes se suivent sur l'élément touché : la page peut être
+      // redessinée sous le doigt quand la course d'avant se termine.)
+      function doigtPose(event) {
+        const cible = event.target;
+        if (event.touches.length !== 1) { finBalayage(event.timeStamp, true); return; }
+        const {clientX, clientY} = event.touches[0];
+        if (!debutBalayage(clientX, clientY, event.timeStamp, cible, false)) return;
+        const bouge = e => {
+          if (e.touches.length !== 1) { finBalayage(e.timeStamp, true); return; }
+          suiteBalayage(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp);
+          if (balayage && balayage.parti && e.cancelable) e.preventDefault();
+        };
+        const leve = e => {
+          cible.removeEventListener("touchmove", bouge);
+          cible.removeEventListener("touchend", leve);
+          cible.removeEventListener("touchcancel", leve);
+          finBalayage(e.timeStamp, e.type === "touchcancel");
+        };
+        cible.addEventListener("touchmove", bouge, {passive: false});
+        cible.addEventListener("touchend", leve);
+        cible.addEventListener("touchcancel", leve);
+      }
+      function sourisPosee(event) {
+        if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest(".ck-bas, .ev-carte")) return;
+        if (!debutBalayage(event.clientX, event.clientY, event.timeStamp, event.target, true)) return;
+        const bouge = e => {
+          const avant = Boolean(balayage && balayage.parti);
+          suiteBalayage(e.clientX, e.clientY, e.timeStamp);
+          if (!avant && balayage && balayage.parti) window.getSelection().removeAllRanges();
+        };
+        const leve = e => {
+          document.removeEventListener("pointermove", bouge);
+          document.removeEventListener("pointerup", leve);
+          document.removeEventListener("pointercancel", leve);
+          finBalayage(e.timeStamp, e.type === "pointercancel");
+        };
+        document.addEventListener("pointermove", bouge);
+        document.addEventListener("pointerup", leve);
+        document.addEventListener("pointercancel", leve);
+      }
+      $("ecran-carte").addEventListener("touchstart", doigtPose, {passive: true});
+      // (Safari : seul un écouteur posé d'avance peut retenir le défilement.)
+      $("ecran-carte").addEventListener("touchmove", event => { if (balayage && balayage.parti && event.cancelable) event.preventDefault(); }, {passive: false});
+      $("ecran-carte").addEventListener("pointerdown", sourisPosee);
+      // La page glissée à la souris depuis une étoile n'ouvre pas l'étoile.
+      $("ecran-carte").addEventListener("click", event => {
+        if (performance.now() - finDuGeste < 60) { event.preventDefault(); event.stopPropagation(); }
+      }, true);
+      window.addEventListener("resize", () => { if (glisse) { balayage = null; conclureGlisse(); } });
+      document.addEventListener("keydown", event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || balayage) return;
+        if (event.target.closest && event.target.closest("input, textarea, select, [contenteditable]")) return;
+        if (!carteSeBalaie()) return;
+        conclureGlisse();
         const {carte, etage} = lignesPosees;
-        const pas = dx < 0 ? BALAYAGE.versLaGauche : -BALAYAGE.versLaGauche;
-        const voisine = carte.etages[carte.etages.findIndex(e => e.etage === etage.etage) + pas];
+        const voisine = carte.etages[carte.etages.findIndex(e => e.etage === etage.etage) + (event.key === "ArrowRight" ? 1 : -1)];
         if (!voisine) return;
+        event.preventDefault();
         choisirCeinture(voisine.etage);
-        if (window.scrollY > 0) window.scrollTo(0, 0);
+      });
+
+      // La ligne de la ceinture : son dessin, son nom, son compte.
+      function dessinDuPorteur(etage) {
+        // Lot « Mon année » : le nom de la ceinture et son compte sont un
+        // bouton (« › ») qui ouvre l'écran ; pas en mode professeur, où
+        // rien n'est enregistré.
+        const texte = document.createElement(MODE_PROF ? "span" : "button");
+        texte.className = MODE_PROF ? "txt" : "txt ck-annee";
+        if (!MODE_PROF) {
+          texte.type = "button";
+          texte.id = "carte-annee";
+          texte.title = "Mon année";
+          texte.addEventListener("click", ouvrirAnnee);
+        }
+        const nom = document.createElement("b");
+        // Lot 5e-A (question de Gwenaël du 02/12 : « une indication de ce
+        // qu'ils sont en train de faire ») : la classe, sous le nom de la
+        // ceinture, avant le compte — « La 6e · 17 étoiles sur 24 », pour
+        // tous (le mode professeur l'avait dans le nom).
+        nom.textContent = soude(nomCeinture(etage.etage));
+        const compte = document.createElement("span");
+        compte.textContent = soude(`${CORE.PALIERS[etage.etage - 1].nom} · ${texteCompte(etage)}`);
+        texte.append(nom, compte);
+        if (!MODE_PROF) texte.setAttribute("aria-label", `${nom.textContent}, ${compte.textContent}. Ouvrir Mon année`);
+        return [ceintureDeLEtage(etage, 76), texte];
       }
-      $("ecran-carte").addEventListener("touchstart", debutBalayage, {passive: true});
-      $("ecran-carte").addEventListener("touchend", finBalayage, {passive: true});
-      $("ecran-carte").addEventListener("touchcancel", () => { balayage = null; }, {passive: true});
 
       function renderCarte() {
         // Tant que le serveur n'a pas dit qui est l'élève, la carte attend
@@ -3471,29 +3713,8 @@
         // La ceinture de l'étage affiché, et son compte. Le professeur lit
         // aussi la classe (« Ceinture jaune · CP · CE1 · CE2 »).
         const porteur = $("carte-porteur");
-        // Lot « Mon année » : le nom de la ceinture et son compte sont un
-        // bouton (« › ») qui ouvre l'écran ; pas en mode professeur, où
-        // rien n'est enregistré.
-        const texte = document.createElement(MODE_PROF ? "span" : "button");
-        texte.className = MODE_PROF ? "txt" : "txt ck-annee";
-        if (!MODE_PROF) {
-          texte.type = "button";
-          texte.id = "carte-annee";
-          texte.title = "Mon année";
-          texte.addEventListener("click", ouvrirAnnee);
-        }
-        const nom = document.createElement("b");
-        // Lot 5e-A (question de Gwenaël du 02/12 : « une indication de ce
-        // qu'ils sont en train de faire ») : la classe, sous le nom de la
-        // ceinture, avant le compte — « La 6e · 17 étoiles sur 24 », pour
-        // tous (le mode professeur l'avait dans le nom).
-        nom.textContent = soude(nomCeinture(etage.etage));
-        const compte = document.createElement("span");
-        compte.textContent = soude(`${CORE.PALIERS[etage.etage - 1].nom} · ${texteCompte(etage)}`);
-        texte.append(nom, compte);
-        if (!MODE_PROF) texte.setAttribute("aria-label", `${nom.textContent}, ${compte.textContent}. Ouvrir Mon année`);
         porteur.classList.toggle("prof", MODE_PROF);
-        porteur.replaceChildren(ceintureDeLEtage(etage, 76), texte, $("acc-notice-bouton"));
+        porteur.replaceChildren(...dessinDuPorteur(etage), $("acc-notice-bouton"));
         // Les lignes : une étoile par compétence, dans l'ordre de la carte.
         // Lot P1 (DECISIONS § 8) : hors téléphone, la place des lignes est
         // celle de l'étage le plus haut — le cadre a la même taille sur tous
