@@ -4919,7 +4919,7 @@
             const nom = noeud("span", "ev-exemple");
             ecrireAvecFractions(nom, nomCompetence(r.calcul.module, r.calcul.niveau));
             const pose = noeud("b", "");
-            AIDES.ecrireTexte(pose, r.calcul.texte);
+            ecrireEnonce(pose, r.calcul.texte);
             const dit = noeud("span", "ev-exemple ev-corrige");
             const bon = noeud("b", "ev-bon");
             AIDES.ecrireTexte(bon, attenduEvaluation(r.calcul));
@@ -5460,7 +5460,7 @@
             const nom = document.createElement("b");
             ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
             const petit = elementEvaluation("span", "ev-exemple");
-            AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
+            ecrireEnonce(petit, exempleDErreur(calcul.texte), estHistoire(calcul.texte));
             texte.append(nom, petit);
             ligne.append(dessinEtoile("gagnee", 22), texte, elementEvaluation("span", "ev-lien", "Je m’entraîne"));
             ligne.addEventListener("click", () => { state.bilanEvaluation = null; ouvrirEtoileDeLaListe(x); });
@@ -5544,7 +5544,7 @@
           const nom = document.createElement("b");
           ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
           const pose = elementEvaluation("span", "ev-exemple");
-          AIDES.ecrireTexte(pose, r.texte);
+          ecrireEnonce(pose, r.texte);
           const dit = elementEvaluation("span", "ev-exemple ev-corrige");
           const tape = elementEvaluation("span", "ev-faux");
           if (r.reponse) AIDES.ecrireTexte(tape, r.reponse);
@@ -6107,7 +6107,7 @@
               const nom = document.createElement("b");
               ecrireAvecFractions(nom, nomCompetence(x.module, x.niveau));
               const petit = elementEvaluation("span", "ev-exemple");
-              AIDES.ecrireTexte(petit, exempleDErreur(calcul.texte));
+              ecrireEnonce(petit, exempleDErreur(calcul.texte), estHistoire(calcul.texte));
               texte.append(nom, petit);
               ligne.append(dessinEtoile(tenue ? "gagnee" : "aGagner", 22), texte, elementEvaluation("span", "ev-lien", tenue ? "Je m’entraîne" : "Je la gagne"));
               ligne.addEventListener("click", () => ouvrirEtoileDeLaListe(x));
@@ -6211,7 +6211,7 @@
         if (exemple) {
           const boite = document.createElement("div");
           boite.className = "ck-exemple";
-          AIDES.ecrireTexte(boite, exemple);
+          ecrireEnonce(boite, exemple);
           corps.push(boite);
         }
         const s = etatDuJour();
@@ -6982,6 +6982,12 @@
       // (« La somme de 14 et du quotient de 36 par 9 = 18 », dans une liste.)
       const estUnePhrase = texte => estHistoire(texte) || /^L[ae] (somme|différence|produit|quotient) (de|entre) /u.test(String(texte).replace(/\u00a0/g, " ")) && String(texte).length > 30;
       // Un problème cité dans une liste : la question, sans la case d'après.
+      // Un énoncé montré ailleurs qu'en jeu (le panneau d'une étoile, une liste
+      // d'erreurs) : un problème ne se coupe ni à un trait d'union
+      // (« après-midi »), ni entre un nombre ou la case et ce qui le suit.
+      const ecrireEnonce = (element, texte, histoire = estHistoire(texte)) => histoire
+        ? AIDES.ecrireTexte(element, String(texte).replace(/□ /g, "□\u00a0"), {insecable: insecablePhrase})
+        : AIDES.ecrireTexte(element, texte);
       const exempleDErreur = texte => CORE.problemeLu(texte) ? phrasesDeLEnonce(texte).join(" ") : CORE.moLire(texte) ? String(texte).replace(/\s*□$/, "") : texte;
       function noeudsChoix(texte) {
         const t = String(texte);
