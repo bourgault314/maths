@@ -590,27 +590,29 @@ try {
     .jour-haut { grid-column: 1 / -1; align-self: start; }
     .jour-bouton { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
   }
-  /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom et
-     « Se déconnecter » sur une ligne, la bande dessous, et les ronds prennent la hauteur VISIBLE qui reste
-     (100svh : barres du navigateur affichées). Trois par rangée dès cinq
+  /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom,
+     puis la classe et « Se déconnecter », la bande dessous, et les ronds
+     prennent la hauteur VISIBLE qui reste (100svh : barres du navigateur affichées). Trois par rangée dès cinq
      activités, comme l'écran d'accueil d'un téléphone, deux en dessous ; la
      dernière rangée est centrée. Les ronds gardent une taille minimale : sur
      un tout petit téléphone, la page défile un peu plutôt que de devenir
      illisible. ---------------------------------------------------------- */
   @media (max-width: 599px) {
     main.etroit:has(#ecran-espace:not([hidden])) { padding-top: 10px; }
-    /* Un prénom trop long : la classe et « Se déconnecter » vont à la ligne. */
-    .entete-espace { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; padding-left: 4px; }
-    #ecran-espace h1 { font-size: 25px; line-height: 32px; text-align: left; }
-    .identite { flex-wrap: nowrap; gap: 0 4px; margin: -4px 0 -4px auto; }
-    .identite .classe, .identite #changer { font-size: 13px; }
+    /* Tout au centre, comme sur tablette et ordinateur, aligné sur les ronds
+       (24/12/2026, choix de Gwenaël). Un prénom trop long passe à la ligne ;
+       une classe trop longue finit par « … », « Se déconnecter » reste entier. */
+    #ecran-espace h1 { font-size: 28px; line-height: 34px; overflow-wrap: anywhere; }
+    .identite { flex-wrap: nowrap; gap: 0 4px; margin: -6px 0 -2px; }
+    .identite .classe, .identite #changer { font-size: 14.5px; }
+    #classe { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .identite #changer { gap: 5px; padding: 0 2px; white-space: nowrap; }
     .identite #changer svg { width: 16px; height: 16px; }
     .bande { gap: 8px 12px; margin: 6px 0 0; padding: 11px 14px 12px; border-radius: 24px; }
     .jour-zone { margin: 8px 0 12px; }
     #ecran-espace .semaine-ligne { gap: 0; width: 100%; }
     #ecran-espace .semaine { align-items: stretch; gap: 9px; }
-    #ecran-espace .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
+    #ecran-espace .semaine h2 { font-size: 16px; line-height: 20px; }
     #ecran-espace .semaine-compte { display: none; }
     #ecran-espace .semaine-jours { --rond: min(34px, calc((100vw - 64px - 6 * var(--entre)) / 7)); width: 100%; justify-content: space-between; }
     /* À côté de la semaine, le calendrier et « Contrôle » ; le jour et les
