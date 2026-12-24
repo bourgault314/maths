@@ -2802,7 +2802,8 @@
   // morceau coupé en 8 parts (traits fins), et sous chaque morceau son
   // calcul (« 80 ÷ 8 = ? »). Un seul morceau (240 ÷ 6) : sa barre coupée en
   // 6, et « 240 ÷ 6 = ? » dessous. Pas tout à fait à l'échelle : un petit
-  // morceau doit pouvoir porter son calcul.
+  // morceau doit pouvoir porter son calcul. Quand l'écart est grand (240 et
+  // 3), le grand morceau porte une coupure, et une ligne le dit.
   //   o : {n, d, morceaux, masque, trouves (J'écris : les morceaux déjà
   //        partagés), fini}
   function barrePartagee(o) {
@@ -2816,9 +2817,12 @@
     const unSeul = morceaux.length === 1;
     const vu = i => !cache || (ecrit && (o.trouves.includes(i) || (unSeul && Boolean(o.fini))));
     const largeurs = unSeul ? [L] : largeursDe(morceaux, L, 150);
+    const grand = morceaux.indexOf(Math.max(...morceaux));
+    const petit = morceaux.indexOf(Math.min(...morceaux));
+    const coupee = !unSeul && morceaux[grand] / morceaux[petit] > 4 * largeurs[grand] / largeurs[petit];
     const y1 = unSeul ? 12 : BARRES.haut;
     // Deux morceaux : le quotient entier s'écrit dessous (« 96 ÷ 8 = ? »).
-    const H = y1 + R + (unSeul ? 64 : 104);
+    const H = y1 + R + (unSeul ? 64 : 104) + (coupee ? 22 : 0);
     const finiVu = !cache || (ecrit && Boolean(o.fini));
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireBarrePartagee(o)}">`;
     if (!unSeul) s += accoladeHaut(gauche + 2, droite - 2, y1 - 3, nombre(o.n));
@@ -2852,6 +2856,15 @@
       s += accolade(x + 3, x + w - 3, y1 + R + 4, calcul, cache && !vu(i), ecrit && vu(i));
       x += w;
     });
+    if (coupee) {
+      // La coupure : deux traits en dents de scie, du blanc entre les deux.
+      const xc = gauche + largeurs.slice(0, grand).reduce((t, w) => t + w, 0) + largeurs[grand] * 0.8;
+      const dents = Array.from({length: 7}, (_, i) => `${i % 2 ? 6 : -6}`);
+      const bord = dx => dents.map((e, i) => `${(xc + dx + Number(e)).toFixed(1)} ${(y1 - 3 + i * (R + 6) / 6).toFixed(1)}`);
+      s += `<path d="M${bord(-6).join(" L")} L${bord(6).reverse().join(" L")} Z" fill="#fff"/>`
+        + `<path d="M${bord(-6).join(" L")}" fill="none" stroke="#143451" stroke-width="2"/><path d="M${bord(6).join(" L")}" fill="none" stroke="#143451" stroke-width="2"/>`
+        + `<text x="${gauche + L / 2}" y="${H - 5}" text-anchor="middle" font-size="16" font-weight="700" fill="#5b7286">Barre coupée : ${nombre(morceaux[grand])} est bien plus long que ${nombre(morceaux[petit])}.</text>`;
+    }
     if (!unSeul) {
       s += `<line x1="${gauche + largeurs[0]}" y1="${y1 - 6}" x2="${gauche + largeurs[0]}" y2="${y1 + R + 6}" stroke="#143451" stroke-width="5"/>`;
       if (o.question) return s + egaliteQuestion(gauche + L / 2, y1 + R + 86, repete(o, `${nombre(o.n)} ÷ ${d}`) ? "" : `${nombre(o.n)} ÷ ${d}`, o.n / d, etatQuestion(o, "tout").etat, 21) + "</svg>";
@@ -6253,11 +6266,13 @@
     const pw = L / u.n;
     let s = `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="${FQ.clair}"/>`;
     for (let k = 1; k < u.n; k += 1) s += `<line x1="${(g + k * pw).toFixed(1)}" y1="${y0}" x2="${(g + k * pw).toFixed(1)}" y2="${y0 + h}" stroke="${FQ.encre}" stroke-width="1.6"/>`;
-    if (pw >= 26) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11});
+    // (`part` : l'inverse d'un entier — la part, 1/6, est ce qu'on cherche.)
+    const partCachee = u.part !== undefined && chaineEtat(o, u.part) === "cherche";
+    if (pw >= 26 && !partCachee) for (let k = 0; k < u.n; k += 1) s += fractionSvg(g + (k + .5) * pw, y0 + 19, 1, u.n, {taille: pw >= 40 ? 14 : 11});
     s += `<rect x="${g}" y="${y0}" width="${L}" height="${h}" fill="none" stroke="${FQ.encre}" stroke-width="2.6"/>`;
     s += `<text x="${g}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">0</text><text x="${g + L}" y="${y0 + h + 19}" text-anchor="middle" font-size="15" font-weight="700" fill="${FQ.encre}">1</text>`;
     const etat = chaineEtat(o, u.cache);
-    s += chaineTexteSvg(g + L / 2, y + 24, `${etat === "cherche" ? "?" : u.n} parts de 1/${u.n} font 1`, {encre: chaineCouleur(etat)});
+    s += chaineTexteSvg(g + L / 2, y + 24, partCachee ? `${u.n} parts égales font 1` : `${etat === "cherche" ? "?" : u.n} parts de 1/${u.n} font 1`, {encre: chaineCouleur(etat)});
     return {s, largeur: L + 2 * g, hauteur: h + 66};
   }
   // La barre coupée : « combien de 1/d dans … ? ». Les unités (traits
@@ -6783,16 +6798,18 @@
   // ------------------------------------------- le rectangle dont on retire une bande (M9)
 
   // 45 × 9 = 45 × 10 − 45 : le rectangle de 45 sur 10 (accolade « 10 »
-  // au-dessus) ; à droite, la bande de 1 qu'on retire, hachurée (lisible en
+  // au-dessus) ; à droite, la bande de 1 qu'on retire, en gris (lisible en
   // noir et blanc) ; dans le grand rectangle, « 45 × 10 » et son produit ;
   // dans la bande, « 45 × 1 » ; sous ce qui reste, l'accolade « 45 × 9 ».
-  // Pas à l'échelle : la bande garde la place de son calcul.
+  // À l'échelle (relecture du 23/12/2026) : la bande vaut 1 ou 2 parts sur
+  // 10, 20 ou 100, son calcul est écrit à côté ; jusqu'à 20, les parts se voient.
   //   o : {a (le nombre), b (9, 19, 99, 98), rond (10, 20, 100), enleve (1
   //        ou 2), masque, etape (J'écris : 1, le grand produit ; × 98 : 2,
   //        la bande), etapes}
-  const RETIRE = Object.freeze({largeur: 560, gauche: 70, droite: 548, haut: 52, hauteur: 116, bande: 120});
+  const RETIRE = Object.freeze({largeur: 560, gauche: 70, droite: 430, haut: 52, hauteur: 116, cote: 500});
   function rectangleRetire(o) {
-    const {largeur: W, gauche, droite, haut, hauteur, bande} = RETIRE;
+    const {largeur: W, gauche, droite, haut, hauteur, cote} = RETIRE;
+    const bande = (droite - gauche) * o.enleve / o.rond;
     const cache = Boolean(o.masque);
     const etapes = o.etapes || (o.enleve === 2 ? 3 : 2);
     const etape = cache ? (o.etape || 0) : etapes;
@@ -6801,16 +6818,21 @@
     const finiVu = etape >= etapes;
     const x1 = droite - bande;
     const H = haut + hauteur + 72;
-    let s = `<svg class="dc-retire" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireRetire(o)}">`
-      + `<defs><pattern id="dc-hachures" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#5b7286" stroke-width="2.4"/></pattern></defs>`;
+    let s = `<svg class="dc-retire" viewBox="0 0 ${W} ${H}" role="img" aria-label="${decrireRetire(o)}">`;
     // La hauteur, à gauche : le nombre.
     s += `<line x1="${gauche - 16}" y1="${haut}" x2="${gauche - 16}" y2="${haut + hauteur}" stroke="#143451" stroke-width="2"/>`
       + `<line x1="${gauche - 22}" y1="${haut}" x2="${gauche - 10}" y2="${haut}" stroke="#143451" stroke-width="2"/>`
       + `<line x1="${gauche - 22}" y1="${haut + hauteur}" x2="${gauche - 10}" y2="${haut + hauteur}" stroke="#143451" stroke-width="2"/>`
       + `<text x="${gauche - 26}" y="${haut + hauteur / 2 + 7}" text-anchor="end" font-size="19" font-weight="700" fill="#143451">${nombre(o.a)}</text>`;
-    // Le grand rectangle, puis la bande hachurée.
+    // Le grand rectangle, puis la bande retirée.
     s += `<rect x="${gauche}" y="${haut}" width="${droite - gauche}" height="${hauteur}" fill="${cache && grandVu ? "#e5f7eb" : "#fff"}" stroke="#143451" stroke-width="3"/>`;
-    s += `<rect x="${x1}" y="${haut}" width="${bande}" height="${hauteur}" fill="url(#dc-hachures)" stroke="#143451" stroke-width="3" stroke-dasharray="9 5"/>`;
+    if (o.rond <= 20) for (let k = 1; k < o.rond - o.enleve; k += 1) {
+      const x = (gauche + (droite - gauche) * k / o.rond).toFixed(1);
+      s += `<line x1="${x}" y1="${haut + 2}" x2="${x}" y2="${haut + hauteur - 2}" stroke="#c9d6e0" stroke-width="1.4"/>`;
+    }
+    s += `<rect x="${x1.toFixed(1)}" y="${haut}" width="${bande.toFixed(1)}" height="${hauteur}" fill="#9fb0bf" stroke="#143451" stroke-width="${bande < 15 ? 1 : 3}"${bande < 15 ? "" : ' stroke-dasharray="9 5"'}/>`;
+    // Le trait qui relie la bande à son calcul.
+    s += `<path d="M${droite + 3} ${haut + hauteur / 2} H${cote - 43}" fill="none" stroke="#5b7286" stroke-width="2"/>`;
     s += accoladeHaut(gauche + 3, droite - 3, haut - 3, nombre(o.rond));
     const etiquette = (cx, cy, calcul, valeur, etat) => {
       const lw = Math.max(calcul.length * 11 + 14, 50);
@@ -6827,11 +6849,11 @@
     // vides.
     const attend = rang => cache && o.unSeul && etape < rang;
     s += etiquette((gauche + x1) / 2, cy, `${nombre(o.a)} × ${nombre(o.rond)}`, grandVu || !cache ? nombre(o.a * o.rond) : "?", !cache ? "" : grandVu ? "trouve" : "cherche");
-    s += etiquette(x1 + bande / 2, cy, `${nombre(o.a)} × ${o.enleve}`, petitVu ? `− ${nombre(o.a * o.enleve)}` : attend(1) ? "" : "?", !cache || o.enleve === 1 ? "" : petitVu ? "trouve" : attend(1) ? "" : "cherche");
+    s += etiquette(cote, cy, `${nombre(o.a)} × ${o.enleve}`, petitVu ? `− ${nombre(o.a * o.enleve)}` : attend(1) ? "" : "?", !cache || o.enleve === 1 ? "" : petitVu ? "trouve" : attend(1) ? "" : "cherche");
     // Sous ce qui reste : le produit cherché.
     const finAttend = attend(etapes - 1);
     s += accolade(gauche + 2, x1 - 2, haut + hauteur + 4, `${nombre(o.a)} × ${nombre(o.b)}${finAttend ? "" : ` = ${finiVu || !cache ? nombre(o.a * o.b) : "?"}`}`, cache && !finiVu && !finAttend, cache && finiVu);
-    s += `<text x="${x1 + bande / 2}" y="${haut + hauteur + 30}" text-anchor="middle" font-size="17" font-weight="700" fill="#5b7286">on retire</text>`;
+    s += `<text x="${cote}" y="${cy - 42}" text-anchor="middle" font-size="17" font-weight="700" fill="#5b7286">on retire</text>`;
     return s + "</svg>";
   }
   function decrireRetire(o) {
@@ -7015,7 +7037,7 @@
       const retour = b < a;
       const x2 = retour ? xb + 5 : xb - 5;
       return `<path d="M${xa} ${y - 10} Q${m} ${y - 10 - 2 * h} ${x2} ${y - 10}" fill="none" stroke="${REL.bleu}" stroke-width="3"${retour ? ' stroke-dasharray="7 4"' : ""} marker-end="url(#${id}-b)"/>`
-        + pastille(m, y - 10 - h - 4, texte, etat, 17);
+        + (texte === null ? "" : pastille(m, y - 10 - h - 4, texte, etat, 17));
     };
     if (o.oppose) {
       // L'opposé : deux arcs depuis 0, de même longueur, de chaque côté.
@@ -7055,6 +7077,8 @@
     // Une somme : le départ, (0), l'arrivée.
     sauts.forEach(([a, b], k) => {
       const vu = !cache || k === 0 || etape >= 1;
+      // (`dernierSaut: "cache"` : de 0 à l'arrivée, le saut est la réponse.)
+      if (o.dernierSaut === "cache" && cache && !fini && k > 0) { s += arc(a, b, null); return; }
       s += arc(a, b, vu ? sautTexte(b - a) : `${b > a ? "+" : "−"} ?`, cache && !o.aide && k > 0 && etape >= 1 ? "trouve" : "");
     });
     s += point(o.depart) + point(o.arrivee, {cherche: chercheCache, trouve: cache && !chercheCache});
@@ -7063,7 +7087,7 @@
   function decrireDroiteRelatifs(o) {
     const cache = Boolean(o.masque);
     if (o.oppose) return `Droite graduée, zéro au milieu : ${relatif(o.n)} et ${cache ? "un nombre à trouver" : relatif(-o.n)}, à ${nombre(Math.abs(o.n))} pas de 0, de chaque côté.`;
-    const morceaux = (o.sauts || []).map(([a, b]) => `${sautTexte(b - a)}`).join(", puis ");
+    const morceaux = (o.sauts || []).map(([a, b], k) => (k > 0 && o.dernierSaut === "cache" && cache && !o.fini ? "encore un saut" : `${sautTexte(b - a)}`)).join(", puis ");
     if (o.trouDepart) return `Droite graduée, zéro au milieu : on part d’un nombre ${cache ? "à trouver" : relatif(o.depart)}, ${morceaux}, et on arrive à ${relatif(o.arrivee)}.`;
     if (o.trouSaut && o.retire) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ? Retirer le nombre cherché, c’est avancer d’autant." : ` : ${morceaux} ; retirer ${relatif(o.total)}, c’est avancer de ${nombre(Math.abs(o.total))}`}.`;
     if (o.trouSaut) return `Droite graduée, zéro au milieu : de ${relatif(o.depart)} à ${relatif(o.arrivee)}${cache ? " : de combien on avance ?" : ` : ${morceaux}`}.`;
@@ -7378,9 +7402,15 @@
     });
     let bas = y + h + 30;
     if (guide === null) {
-      const n = [o.produit, connu].filter(v => v < 0).length;
-      s += `<text x="${W / 2}" y="${bas + 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${n} ${n > 1 ? "nombres négatifs" : "nombre négatif"} : ${n % 2 ? "impair" : "pair"}, le ${o.quotient ? "quotient" : "facteur"} est ${n % 2 ? "négatif" : "positif"}</text>`;
-      bas += 32;
+      // (Seuls les deux nombres connus se comptent : la réponse, déjà écrite
+      // dans sa case, n'en fait pas partie — relecture du 23/12/2026.)
+      const connus = o.quotient ? [o.produit, connu] : [connu, o.produit];
+      const n = connus.filter(v => v < 0).length;
+      [`Les deux nombres connus : ${relatif(connus[0])} et ${relatif(connus[1])}.`,
+        `${n ? n : "Aucun"} négatif${n > 1 ? "s" : ""} : le ${o.quotient ? "quotient" : "facteur"} est ${n % 2 ? "négatif" : "positif"}.`].forEach((ligne, i) => {
+        s += `<text x="${W / 2}" y="${bas + 24 + i * 24}" text-anchor="middle" font-size="17" font-weight="800" fill="${REL.gris}">${ligne}</text>`;
+      });
+      bas += 56;
     }
     if (guide === null || guide >= 2) {
       const calcul = moins ? `<tspan fill="${REL.rouge}">−</tspan>(${o.distance})` : o.distance;
@@ -8149,7 +8179,8 @@
   // ------------------------------- lot 4e-B1 (05/12/2026) : la droite des carrés
   //
   // « □ < √17 < □ » (X3-2, choix de Gwenaël du 05/12) : les carrés
-  // parfaits sur une droite, à intervalles égaux ; le nombre placé d'une
+  // parfaits sur une droite, à leur vraie place (relecture du 23/12/2026 :
+  // de 16 à 25, 9 ; de 25 à 36, 11) ; le nombre placé d'une
   // croix (comme les trois droites de P1-2), entre ses deux carrés voisins,
   // écrits en orange. Sous ces deux carrés, leurs racines : « ? » dans
   // l'aide — l'élève doit savoir que 16 = 4² —, puis écrites en vert. Sous
@@ -8158,15 +8189,15 @@
   //        racine d'avant trouvée ; 2, les deux), fini}
   function droiteCarres(o) {
     const {n, k} = o;
-    const de = Math.max(0, Math.min(k - 3, 6));
-    const a = Math.min(12, Math.max(k + 4, de + 6));
-    const pas = 62;
+    const a = Math.min(12, k + 3);
+    const de = Math.max(1, Math.min(k - 2, a - 5));
     const g = 34;
-    const W = g * 2 + (a - de) * pas;
-    const X = r => g + (r - de) * pas;
+    const W = 440;
+    const place = v => g + (v - de * de) / (a * a - de * de) * (W - g * 2);
+    const X = r => place(r * r);
     const y = 78;
     const vu = i => !o.masque || o.fini || (Number.isInteger(o.trouves) && o.trouves > i);
-    const xn = X(k) + (n - k * k) / (2 * k + 1) * pas;
+    const xn = place(n);
     let s = `<line x1="${g - 18}" y1="${y}" x2="${W - g + 18}" y2="${y}" stroke="#143451" stroke-width="2.4"/>`
       + `<path d="M${W - g + 18} ${y - 5} L${W - g + 27} ${y} L${W - g + 18} ${y + 5} Z" fill="#143451"/>`;
     for (let r = de; r <= a; r += 1) {
@@ -8456,7 +8487,7 @@
     const k = tout ? 1 : Number(o.pas) || 0;
     const haut = [{t: o.pasDe.gauche}];
     if (k >= 1) haut.push({t: ` = ${o.pasDe.droite}`, vert: !o.donne && !tout});
-    const regle = ["Devant × 10 : un seul chiffre avant la virgule,", "puis les autres chiffres."];
+    const regle = ["Devant × 10 : un seul chiffre avant la virgule,", "de 1 à 9, puis les autres chiffres."];
     const W = Math.max(340, total + 40, chaineLargeur(`${o.pasDe.gauche} = ${o.pasDe.droite}`, 25) + 30, chaineLargeur(regle[0], 17) + 24);
     let s = "";
     let x = (W - total) / 2;
@@ -9810,6 +9841,9 @@
   // la leçon) ; sans `masque`, tout est trouvé (la correction, en vert) ;
   // `donne` : la réponse montrée (« Je ne sais pas »), à l'encre.
   // (Le vert des tuiles n'est pas le vert « trouvé », règle 26.)
+  // (24/12, choix de Gwenaël : la même tuile 𝑥 partout, celle de son site,
+  // 3,2 fois la tuile 1 — jamais 2 fois juste, 𝑥 aurait l'air de valoir 2.)
+  const TUILE_X = 3.2;
   const LITTERAL = Object.freeze({largeur: 380, tuileV: "#6cc070", tuileVB: "#2e7d32", tuileR: "#e8483e", tuileRB: "#a61b13", texteTuile: "#10261a"});
   const litTrouve = (o, id) => !o.masque || Boolean(o.donne) || (o.trouves || []).includes(id);
   // Une ligne : du texte et des {id, v} — « ? » tant que pas trouvé.
@@ -9942,7 +9976,7 @@
     const {bleu, orange} = EQUATION;
     const pas = 30;
     const tl = 26;
-    const hx = 74;
+    const hx = tl * TUILE_X;
     const tuiles = [];
     o.termes.forEach((t, i) => { for (let k = 0; k < t.nombre; k += 1) tuiles.push({x: t.x, neg: t.neg, terme: i, rang: tuiles.length}); });
     // (« On te montre », la 1re étape : les termes dans l'ordre du calcul,
@@ -10015,9 +10049,9 @@
   // cherche le bord du haut.
   function litRectangle(o) {
     const {encre, bleu} = EQUATION;
-    const ux = 56;
-    const u1 = 29;
-    const h = 29;
+    const u1 = 20;
+    const ux = u1 * TUILE_X;
+    const h = u1;
     const neg = o.b < 0;
     const nb = Math.abs(o.b);
     const L = o.a * ux + nb * u1;
@@ -10054,6 +10088,43 @@
     const yl = y0 + nk * h + 40;
     return litAvecLigne(o, s, W, yl, bleu);
   }
+  // Développer deux parenthèses (L2-7) : le même rectangle, avec 𝑥 et des 1
+  // sur les deux bords. Dedans : les 𝑥², les 𝑥 debout, les 𝑥 couchées, les 1.
+  // Une tuile est rouge quand ses deux bords n'ont pas la même couleur.
+  //   o : {outil: "litteral", sorte: "produit", haut: [a, b], gauche: [c, d]} pour
+  //   (c𝑥 + d)(a𝑥 + b) ; `vues` : 0, les bords ; 1, les 𝑥² ; 2, les 𝑥 ; 3, tout.
+  function litProduit(o) {
+    const {encre} = EQUATION;
+    const u = 20;
+    const ux = u * TUILE_X;
+    const vues = o.vues === undefined ? 3 : o.vues;
+    const bord = ([a, b]) => Array.from({length: a + Math.abs(b)}, (_, i) => ({x: i < a, neg: i >= a && b < 0, debut: i < a ? i * ux : a * ux + (i - a) * u, cote: i < a ? ux : u}));
+    const haut = bord(o.haut);
+    const gauche = bord(o.gauche);
+    const long = tuiles => tuiles.reduce((somme, t) => somme + t.cote, 0);
+    const L = long(haut);
+    const H = long(gauche);
+    // (Au moins 250 de large : un petit rectangle ne devient pas géant à l'ordinateur.)
+    const W = Math.max(250, L + u + 30);
+    const x0 = (W - L - u - 30) / 2 + u + 18;
+    const y0 = u + 12;
+    const nom = (lettre, neg) => (neg ? "−" : "") + lettre;
+    const fs = lettre => (lettre === "1" ? 12 : 16);
+    let s = "";
+    haut.forEach((t, i) => { const l = t.x ? LETTRE_X : "1"; s += litPiece(`h${i}`, litTuile(x0 + t.debut, y0 - u - 6, t.cote, u, nom(l, t.neg), t.neg, fs(l))); });
+    gauche.forEach((t, j) => { const l = t.x ? LETTRE_X : "1"; s += litPiece(`g${j}`, litTuile(x0 - u - 6, y0 + t.debut, u, t.cote, nom(l, t.neg), t.neg, fs(l))); });
+    gauche.forEach((g, j) => haut.forEach((h, i) => {
+      const [x, y] = [x0 + h.debut, y0 + g.debut];
+      const rang = h.x && g.x ? 1 : h.x || g.x ? 2 : 3;
+      if (rang > vues) { s += litVide(x, y, h.cote, g.cote); return; }
+      const neg = h.neg !== g.neg;
+      const l = rang === 2 ? LETTRE_X : "1";
+      s += litPiece(`c${j}-${i}`, rang === 1 ? litTuileCarre(x, y, h.cote, g.cote, `${LETTRE_X}²`) : litTuile(x, y, h.cote, g.cote, nom(l, neg), neg, fs(l)), rang === 2 && g.x ? `h${i}` : rang === 2 ? `g${j}` : `h${i}`);
+    }));
+    s += `<line x1="${x0 - u - 10}" y1="${y0 - 3}" x2="${x0 + L + 4}" y2="${y0 - 3}" stroke="${encre}" stroke-width="2"/>`
+      + `<line x1="${x0 - 3}" y1="${y0 - u - 10}" x2="${x0 - 3}" y2="${y0 + H + 4}" stroke="${encre}" stroke-width="2"/>`;
+    return `<svg class="dc-equation dc-litteral" viewBox="0 0 ${W} ${y0 + H + 8}" role="img" aria-label="${decrireLitteral(o)}">${s}</svg>`;
+  }
   // Les mêmes tuiles avant d'être rangées : les 𝑥, puis les 1, en tas, dans
   // la place du rectangle.
   function litVrac(o, {W, H, ux, u1, h, nb, nk, neg}) {
@@ -10083,6 +10154,7 @@
     if (o.sorte === "tuiles") return litRangee(o);
     if (o.sorte === "rectangle") return litRectangle(o);
     if (o.sorte === "aire") return litAire(o);
+    if (o.sorte === "produit") return litProduit(o);
     return litFamilles(o);
   }
   function decrireLitteral(o) {
@@ -10097,6 +10169,13 @@
       return `Le tableau : sur le bord du haut, ${o.haut.map((t, i) => cellule(t, `h${i}`)).join(" et ")} ; sur le bord de gauche, ${cellule(o.k, "k")} ; dans les cases, ${o.cases.map((t, i) => cellule(t, `c${i}`)).join(" et ")}. ${ligne(o.ligne)}.`;
     }
     if (o.sorte === "tuiles") return `Les tuiles : les 𝑥 ensemble, les 1 ensemble, ${o.pairesX ? "une tuile 𝑥 et une tuile −𝑥 font 0, " : ""}une tuile 1 et une tuile −1 font 0. ${ligne(o.ligne)}.`;
+    if (o.sorte === "produit") {
+      const bord = ([a, b]) => `${a > 1 ? a : ""}𝑥 ${b < 0 ? "−" : "+"} ${Math.abs(b)}`;
+      const [a, b] = o.haut;
+      const [c, d] = o.gauche;
+      const sorte = (n, nom) => `${Math.abs(n)} tuiles ${n < 0 ? "−" : ""}${nom}`;
+      return `Le rectangle de tuiles : en haut, ${bord(o.haut)} ; à gauche, ${bord(o.gauche)}. Dedans : ${sorte(a * c, "𝑥²")}, ${sorte(b * c, "𝑥")} et ${sorte(a * d, "𝑥")}, ${sorte(b * d, "1")}.`;
+    }
     // (Relecture Codex du 06/12 : k négatif, « 3 rangées retournées », pas « −3 rangées ».)
     return `Le rectangle de tuiles : ${Math.abs(o.k)} rangées${o.k < 0 ? " retournées" : ""} de ${o.xNeg ? "−" : ""}${o.a}𝑥 ${o.b < 0 ? "−" : "+"} ${Math.abs(o.b)}. ${ligne(o.ligne)}.`;
   }
@@ -10696,7 +10775,7 @@
   function litAire(o) {
     const {encre} = EQUATION;
     const ux = 52;
-    const u1 = 26;
+    const u1 = ux / TUILE_X;
     const gw = o.gaucheX ? ux : u1;
     const L = o.b * ux;
     const H = o.a * gw;
@@ -10705,8 +10784,8 @@
     const y0 = u1 + 12;
     const rempli = !o.masque || Boolean(o.donne) || (o.trouves || []).includes("c0");
     let s = "";
-    for (let i = 0; i < o.b; i += 1) s += litTuile(x0 + i * ux, y0 - u1 - 6, ux, u1, LETTRE_X, false, 16);
-    for (let j = 0; j < o.a; j += 1) s += o.gaucheX ? litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, LETTRE_X, false, 16) : litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, "1", false, 12);
+    for (let i = 0; i < o.b; i += 1) s += litTuile(x0 + i * ux, y0 - u1 - 6, ux, u1, LETTRE_X, false, 15);
+    for (let j = 0; j < o.a; j += 1) s += o.gaucheX ? litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, LETTRE_X, false, 15) : litTuile(x0 - u1 - 6, y0 + j * gw, u1, gw, "1", false, 12);
     for (let j = 0; j < o.a; j += 1) {
       for (let i = 0; i < o.b; i += 1) {
         const x = x0 + i * ux;
