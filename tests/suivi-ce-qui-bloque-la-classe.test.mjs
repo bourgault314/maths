@@ -1,4 +1,4 @@
-// « Ma classe », La classe : la carte « Pour le prochain cours » (24/12/2026).
+// « Ma classe », La classe : la carte « Ce qui bloque la classe » (24/12/2026).
 //
 // Ce qui bloque PLUSIEURS élèves en ce moment, toutes applis ensemble. Le
 // test exécute pointsDuCours(), telle qu'elle est écrite dans la page, avec
@@ -74,4 +74,10 @@ test("la carte se vide avec la vue, et n'écrit aucun prénom d'elle-même", () 
   assert.match(page.match(/const ZONES_LA_CLASSE = \[[^\]]*\]/)[0], /"lc-cours-liste"/);
   assert.match(bloc("function viderZonesClasse("), /"lc-cours"/);
   assert.doesNotMatch(bloc("function dessinerPourLeCours("), /nomAffiche|lienFiche|innerHTML/);
+});
+
+// Gwenaël avait cru, devant « Pour le prochain cours », devoir la remplir.
+test("le titre dit ce que la carte montre, et qu'elle se remplit toute seule", () => {
+  assert.match(page, /<h2>Ce qui bloque la classe <small>calculé d’après le travail des élèves/);
+  assert.doesNotMatch(page, /Pour le prochain cours/);
 });

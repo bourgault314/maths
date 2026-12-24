@@ -93,6 +93,7 @@ let ecriture = 0;             /* 0 : fraction, 1 : « 0,5 », 2 : « 50 % » (ma
 let autre = false;            /* les deux listes d'une fraction rare sont ouvertes */
 let piece = null;             /* la pièce à sceller que l'on tient (outil « fixe ») */
 let sceller = null;           /* elle vient de la boîte : { i, avant } ; elle en sort à la pose */
+let famille = 'b';            /* la pièce dont tous les sens sont montrés dans le volet Pièces */
 let volet = 'decor';          /* l'onglet d'outils ouvert : 'decor' | 'boite' | 'plateau' */
 let choisi = null;            /* la case de l'objet dont la fiche est ouverte, [x, y] */
 let main = null;              /* ce qu'on tenait avant d'ouvrir la fiche : rendu à la fermeture */
@@ -210,7 +211,7 @@ function change(){
     mesure = null; mesureCle = null;
     oublierLien();
   }
-  alerte([]);   /* une alerte d'avant (« la boîte est vide »…) ne vaut plus (revue Codex, D4) */
+  alerte([]);   /* une alerte d'avant (« aucune pièce »…) ne vaut plus (revue Codex, D4) */
   enregistrer();
   dessinerTout();
 }
@@ -447,6 +448,18 @@ function formeEtTour(d){
   }
   return { f: 0, r: 0 };
 }
+/* Tous les sens d'une pièce, montrés d'un coup (24/12/2026, demande de Gwenael) : 8 miroirs,
+   8 prismes ÷3, 12 des autres ; ceux où le rayon arrive du même côté se suivent. */
+const SENS = {};
+PIECES.forEach(function(t){
+  SENS[t] = [0, 1, 2, 3].reduce(function(l, r){
+    return l.concat(FORMES[t].map(function(d){ for (let k = 0; k < r; k++) d = tourner(d); return d; }));
+  }, []);
+});
+function direSens(d){   /* pour un lecteur d'écran */
+  const mot = function(l){ return l.map(function(k){ return ['le haut', 'la droite', 'le bas', 'la gauche'][k]; }).join(' et '); };
+  return PNAME[d.t] + ' : arrive vers ' + mot(d.ins || [d['in']]) + ', repart vers ' + mot(d.outs || [d.out]);
+}
 function changerForme(d){
   const ft = formeEtTour(d), fs = FORMES[d.t];
   let c = fs[(ft.f + 1) % fs.length];
@@ -485,14 +498,6 @@ function dessinPlateau(sim){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
       D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
   });
-  if (!D.suns.length || !D.targets.length){
-    const fs = Math.min(44, W / 15);
-    s += '<g pointer-events="none" text-anchor="middle">' +
-      '<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="' + fs + '" font-weight="800" fill="#8095bb">' +
-      (D.suns.length ? 'Pose une maison' : 'Pose un soleil') + '</text>' +
-      '<text x="' + (W / 2) + '" y="' + (H / 2 + fs * 1.2) + '" font-size="' + (fs * .66) + '" font-weight="600" fill="#63769c">' +
-      'choisis-le en dessous, puis touche une case</text></g>';
-  }
   if (choisi && !(glisse && glisse.actif)) s += contour(choisi, 'elchoisi');
   if (glisse && glisse.cible) s += contour(glisse.cible, 'elcible');
   if (glisse && glisse.refus) s += contour(glisse.refus, 'elcible non');
@@ -525,7 +530,12 @@ function dessinerPlateau(){
 
   /* Ce que les maisons reçoivent, plateau nu : l'image que verra le joueur. */
   const e = $('eletat');
-  if (!D.suns.length || !D.targets.length || !sim){ e.innerHTML = ''; return; }
+  /* l'aide se lit SOUS le plateau : dessus, elle passait sur le soleil et son rayon */
+  if (!D.suns.length || !D.targets.length){
+    e.innerHTML = '<span class="aposer">' + (D.suns.length ? 'Pose une maison : choisis-la' : 'Pose un soleil : choisis-le') + ' dans Décor</span>';
+    return;
+  }
+  if (!sim){ e.innerHTML = ''; return; }
   if (sim.win){
     e.innerHTML = '<span class="bad">Les maisons sont déjà servies sans aucune pièce : barre le chemin du rayon.</span>';
     return;
@@ -606,15 +616,18 @@ function ecrituresHtml(quoi){
   });
   return l.length > 1 ? titreReglage(quoi) + choix('ecrit', l) : '';
 }
+/* flèches dessinées : ↻ ⇄ ↔ ↕ deviennent minces, ou des emojis, sur iPhone */
+const FLECHES = { tourner: 'M20 5v5h-5 M19.4 10a8 8 0 1 0 .3 5', forme: 'M4 8h15l-4-4 M20 16H5l4 4', h: 'M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4', v: 'M12 3v18 M8 7l4-4 4 4 M8 17l4 4 4-4' };
+const fleche = function(nom){ return '<svg class="elfl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + FLECHES[nom] + '"/></svg>'; };
 const titreReglage = function(t){ return '<p class="elaide">' + t + '</p>'; };
 function reglagesHtml(){
   if (outil === 'target') return titreReglage('La part que la maison demande :') + valeurs('frac', FRACTIONS, fraction) + ecrituresHtml('Écrit sur la maison :') +
     (COTES.length ? titreReglage('Le rayon peut entrer par :') + choix('porte', COTES.map(function(c){
       return [c[0] === null ? '' : c[0], c[1], c[0] === porte]; }), 'cotes') : '');
   if (outil === 'gate') return titreReglage('La passe laisse passer les rayons jusqu’à :') + valeurs('frac', FRACTIONS, fraction) + ecrituresHtml('Écrit sur la passe :') +
-    titreReglage('Le rayon la traverse :') + choix('sens', [['h', '↔ de gauche à droite', sensPasse === 'h'], ['v', '↕ de haut en bas', sensPasse === 'v']], 'cotes');
+    titreReglage('Le rayon la traverse :') + choix('sens', [['h', fleche('h') + 'de gauche à droite', sensPasse === 'h'], ['v', fleche('v') + 'de haut en bas', sensPasse === 'v']], 'cotes');
   if (outil === 'fixe') return (choisi ? '' : titreReglage('<b>Touche une case vide</b> pour sceller cette pièce : le joueur ne pourra pas la bouger.')) +
-    choix('piece', [['tourner', '↻ Tourner']].concat(FORMES[piece.t].length > 1 ? [['forme', '⇄ Changer la forme']] : []), 'cotes');
+    choix('piece', [['tourner', fleche('tourner') + 'Tourner']].concat(FORMES[piece.t].length > 1 ? [['forme', fleche('forme') + 'Changer la forme']] : []), 'cotes');
   if (outil === 'sun') return (choisi ? titreReglage('Son rayon part vers :') + choix('dir', [['0', '↑', sens === 0, 'le haut'],
       ['1', '→', sens === 1, 'la droite'], ['2', '↓', sens === 2, 'le bas'], ['3', '←', sens === 3, 'la gauche']], 'cotes') : '') +
     (VALEURS_SOLEIL.length > 1 || !memeValeur(valeurSoleil, [1,1]) ? titreReglage('Son rayon vaut :') + valeurs('soleil', VALEURS_SOLEIL, valeurSoleil) : '');
@@ -644,19 +657,21 @@ function dessinerPaletteBrut(){
 }
 
 function dessinerBoite(){
-  $('elboiteaide').textContent = D.tools.length >= B.pieces ? 'La boîte est pleine : ' + B.pieces + ' pièces au plus.' : 'Ajoute les pièces que le joueur pourra poser :';
+  $('elboiteaide').textContent = D.tools.length >= B.pieces ? B.pieces + ' pièces au plus.' : 'Ajoute les pièces que le joueur pourra poser :';
   $('elajout').innerHTML = PIECES.map(function(t){
-    return '<button type="button" data-piece="' + t + '"' + (D.tools.length >= B.pieces ? ' disabled' : '') + '>' +
+    return '<button type="button" data-famille="' + t + '" aria-pressed="' + (t === famille) + '">' +
       ico(pieceStatic(FORMES[t][0])) + '<span>' + PNAME[t] + '</span></button>';
+  }).join('');
+  $('elsens').className = SENS[famille].length > 8 ? 'six' : '';
+  $('elsens').innerHTML = SENS[famille].map(function(d, i){
+    return '<button type="button" data-piece="' + i + '"' + (D.tools.length >= B.pieces ? ' disabled' : '') + ' aria-label="' + direSens(d) + '">' + ico(pieceStatic(d)) + '</button>';
   }).join('');
   $('elboite').innerHTML = D.tools.length ? D.tools.map(function(d, i){
     return '<div class="elpiece"><svg viewBox="0 0 100 100" aria-hidden="true">' + pieceStatic(d) + '</svg>' +
       '<span>' + PNAME[d.t] + '</span><div class="elpiecebtn">' +
-      '<button type="button" data-tourner="' + i + '" aria-label="Tourner ' + PNAME[d.t] + '">↻</button>' +
-      (FORMES[d.t].length > 1 ? '<button type="button" data-forme="' + i + '" aria-label="Changer la forme">⇄</button>' : '') +
       (P.marche ? '<button type="button" data-sceller="' + i + '" aria-label="Sceller sur le plateau" title="Sceller sur le plateau">🔒</button>' : '') +
-      '<button type="button" data-retirer="' + i + '" aria-label="Retirer de la boîte">✕</button></div></div>';
-  }).join('') : '<p class="elaide">La boîte est vide. Ajoute les pièces que le joueur pourra poser.</p>';
+      '<button type="button" data-retirer="' + i + '" aria-label="Retirer la pièce">✕</button></div></div>';
+  }).join('') : '<p class="elaide">Aucune pièce.</p>';
   $('elprochain').textContent = PROCHAIN ? 'Bientôt : ' + PROCHAIN + '.' : '';
 }
 
@@ -678,7 +693,7 @@ function dessinerVolets(){
     $('elvolet' + v).setAttribute('aria-pressed', String(v === volet));
     $('elpan' + v).hidden = v !== volet;
   });
-  $('elvoletboite').textContent = 'Boîte (' + D.tools.length + ')';
+  $('elvoletboite').textContent = 'Pièces (' + D.tools.length + ')';
 }
 
 /* Le focus survit aux redessins (revue Codex des ateliers, G13) : un plateau ou
@@ -779,7 +794,7 @@ function jouable(){
   const pb = [];
   if (!D.suns.length) pb.push('Il faut au moins un soleil.');
   if (!D.targets.length) pb.push('Il faut au moins une maison.');
-  if (!D.tools.length) pb.push('La boîte est vide : ajoute au moins une pièce.');
+  if (!D.tools.length) pb.push('Aucune pièce : ajoute-en au moins une.');
   if (!pb.length){
     const sim = simuler(D, []);
     if (sim && sim.win) pb.push('Ton niveau est gagné sans poser aucune pièce : mets un obstacle sur le chemin du rayon.');
@@ -1307,17 +1322,19 @@ $('elreglage').addEventListener('change', function(ev){
   regler();
 });
 $('elajout').addEventListener('click', function(ev){
+  const bt = ev.target.closest('button[data-famille]');
+  if (bt){ famille = bt.dataset.famille; dessinerTout(); }
+});
+$('elsens').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-piece]');
   if (!bt || D.tools.length >= B.pieces) return;
-  D.tools.push(JSON.parse(JSON.stringify(FORMES[bt.dataset.piece][0])));
+  D.tools.push(JSON.parse(JSON.stringify(SENS[famille][+bt.dataset.piece])));
   change();
 });
 $('elboite').addEventListener('click', function(ev){
   const bt = ev.target.closest('button');
   if (!bt) return;
-  if (bt.dataset.tourner !== undefined){ const i = +bt.dataset.tourner; D.tools[i] = tourner(D.tools[i]); }
-  else if (bt.dataset.forme !== undefined){ const i = +bt.dataset.forme; D.tools[i] = changerForme(D.tools[i]); }
-  else if (bt.dataset.sceller !== undefined){
+  if (bt.dataset.sceller !== undefined){
     const i = +bt.dataset.sceller;
     fermerFiche(); lacherPiece();
     sceller = { i: i, avant: reglages() };
@@ -1540,7 +1557,7 @@ demarrer();
 
 /* ===================== API de test ===================== */
 window.ATELIER_ELEVE = {
-  SLOT: SLOT, OUVERT: OUVERT, PIECES: PIECES, FRACTIONS: FRACTIONS, passe: P,
+  SLOT: SLOT, OUVERT: OUVERT, PIECES: PIECES, SENS: SENS, FRACTIONS: FRACTIONS, passe: P,
   niveau: function(){ return D; },
   charger: function(n){ fermerFiche(); lacherPiece(); D = n; D.name = '§ mon niveau'; LV[SLOT] = D; change(); },
   toucher: toucherCase,

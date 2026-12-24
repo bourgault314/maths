@@ -26,6 +26,11 @@ function majApresAutreOnglet(){
   window.scrollTo(0,y);ecran.scrollTop=t;
   if(cle){const b=[...ecran.querySelectorAll('button,a[href]')].find(x=>signe(x)===cle);if(b)b.focus({preventScroll:true});}
 }
+/* la coche des compteurs, DESSINÉE dans la couleur du texte : le caractère ✔ sort sur iPhone en
+   emoji gris foncé, invisible sur la nuit (Gwenael, 24/12/2026) */
+function cocheIco(t){
+  return `<svg class="coche" width="${t}" height="${t}" viewBox="0 0 20 20" aria-hidden="true" style="vertical-align:-2px"><path d="M3.5 11 8 15.5 16.5 5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
@@ -1935,7 +1940,7 @@ function renderHome(){
     const tard=document.getElementById('creerplustard');if(tard)tard.hidden=!creer.hidden;}
   if(typeof NiveauxEleves==='object')NiveauxEleves.maj(SUIVI,mondesReussis());
   document.getElementById('hometot').innerHTML=
-    `<span><b class="nb">✔ ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
+    `<span><b class="nb">${cocheIco(15)} ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
     /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
     (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`+
@@ -1992,7 +1997,7 @@ function renderHome(){
         <span class="plaque">
           <span class="wname">${w.label}</span>
           ${ouvert
-            ?`<span class="wmeta"><span class="wcount">✔ ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
+            ?`<span class="wmeta"><span class="wcount">${cocheIco(13)} ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
             :`<span class="wcond">${cadenas} <span>${condTexte.replace(' — ou ',' <span class="ou">ou</span> ')}</span></span>`}
         </span>
       </button>
@@ -2191,6 +2196,7 @@ function openLevel(i){
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   commencerTravail(i);
+  document.getElementById('boardbox').classList.remove('shake');   /* niveau quitté en pleine secousse */
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -2387,6 +2393,12 @@ function refuser(){
   const bb=document.getElementById('boardbox');
   bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');
 }
+/* La secousse finie, la classe s'en va : sinon le navigateur la rejouait à chaque fois que
+   l'écran de jeu réapparaissait, et le plateau tremblait à l'ouverture de tous les niveaux
+   suivants (Gwenael, 24/12/2026). Les confettis passent aussi par ici : seul le cadre compte. */
+document.getElementById('boardbox').addEventListener('animationend',ev=>{
+  if(ev.target===ev.currentTarget)ev.currentTarget.classList.remove('shake');
+});
 function poserPiece(x,y,ti){
   if(caseOccupee(x,y)){refuser();return false;}
   /* une pièce ne se pose qu'une fois (audit Codex G12 : au clavier, Tab puis Entrée

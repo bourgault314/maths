@@ -2256,7 +2256,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <!-- Lot S2 : la vue « La classe » (planches 1 et 3, choix de Gwenaël du
          07/11/2026). En haut « À aider » et « À féliciter » (6 lignes au
          plus, ceux qui bloquent d'abord), repliées sur une ligne depuis le
-         23/12/2026 ; « Pour le prochain cours » (24/12/2026) : ce qui
+         23/12/2026 ; « Ce qui bloque la classe » (24/12/2026) : ce qui
          bloque plusieurs élèves ; puis une ligne par élève : la dernière fois qu'il est
          venu, ses 7 jours de la semaine (✓ un jour de travail), et où il en
          est dans les applis que le professeur choisit en touchant le titre
@@ -2280,8 +2280,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           <p class="lc-plus" id="lc-feliciter-plus" hidden></p>
         </details>
       </div>
-      <section class="carte lc-cours" id="lc-cours" aria-label="Pour le prochain cours" hidden>
-        <h2>Pour le prochain cours <small>ce qui bloque plusieurs élèves en ce moment</small></h2>
+      <section class="carte lc-cours" id="lc-cours" aria-label="Ce qui bloque la classe" hidden>
+        <h2>Ce qui bloque la classe <small>calculé d’après le travail des élèves</small></h2>
         <ul id="lc-cours-liste"></ul>
       </section>
       <div class="tableau-enveloppe">
@@ -13232,7 +13232,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return puce;
   }
 
-  // « Pour le prochain cours » (24/12/2026, demande de Gwenaël) : ce qui
+  // « Ce qui bloque la classe » (24/12/2026, demande de Gwenaël) : ce qui
   // bloque PLUSIEURS élèves en ce moment, toutes applis ensemble, pour savoir
   // quoi reprendre au tableau. Les règles sont celles des onglets
   // (etoilesBloquees, blocagesConv, bloqueSur, SEUIL_FRAGILES) : rien de plus
