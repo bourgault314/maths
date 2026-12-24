@@ -16158,12 +16158,14 @@
     ];
     // (Les dessins : les arrondis s'écrivent un à un, en vert.)
     const vu = montre => Object.freeze(Object.assign({}, d16Aide(calcul), {montre}));
+    // (La réponse donnée garde la taille du dessin, trois réponses comprises.)
+    const entier = Object.freeze(Object.assign({}, d16Image(calcul), {gardePlace: true}));
     const arrondir = calcul.donnees.a < 1 ? "J’arrondis chaque nombre : à l’unité, ou au dixième sous 1." : "J’arrondis chaque nombre à l’unité.";
     return ecrisAvecDessins({
       consigne: fr(virgule ? `${calcul.texte.split(", donc")[0]}. ${arrondir}` : arrondir),
       etapes: Object.freeze(etapes), reponse: calcul.reponse,
-      solution: Object.freeze({image: d16Image(calcul), phrase: d16Phrase(calcul)})
-    }, {dessins: Object.freeze([vu(0), vu(1), vu(2), vu(3), vu(3)]), revele: d16Image(calcul)});
+      solution: Object.freeze({image: entier, phrase: d16Phrase(calcul)})
+    }, {dessins: Object.freeze([vu(0), vu(1), vu(2), vu(3), vu(3)]), revele: entier});
   }
   function d16Apprends({represente, ecris, consigne, bilan, autre = null}) {
     return Object.freeze({

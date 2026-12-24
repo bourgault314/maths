@@ -7225,7 +7225,7 @@
         s += texte(x + 33, 156, ecrit(v), 17, 800, encre);
       });
     }
-    return `<svg class="dc-arrondis" viewBox="0 0 ${W} ${aVenir ? 172 : 104}" role="img" aria-label="${decrireArrondis(o)}">${s}</svg>`;
+    return `<svg class="dc-arrondis" viewBox="0 0 ${W} ${aVenir || o.gardePlace ? 172 : 104}" role="img" aria-label="${decrireArrondis(o)}">${s}</svg>`;
   }
   function decrireArrondis(o) {
     const vu = rang => !Number.isInteger(o.montre) || o.montre >= rang;
