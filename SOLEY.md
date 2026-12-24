@@ -2885,7 +2885,8 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   semblable. Plage : `COINS`. Ciel : deux dessins. Téléphone (jugé parfait) : la voûte autour du pôle. Grand
   écran (« est-ce que les étoiles pouvaient pas être sur tout l'écran ? ») : la Voie lactée déroulée d'un bord à l'autre
   (`deroule`, ui.js ; `CIEL_AUSTRAL.large`), vraies étoiles, constellations qui la bordent, un tour en 25 minutes ; ni Croix, ni Cygne,
-  ni Aigle (des croix).
+  ni Aigle (des croix). Il monte jusqu'en haut de la page, derrière le soleil et le titre (`HAUT`). Fluidité : jamais d'opacité
+  animée en continu au-dessus d'un grand dessin qui bouge.
   La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
   barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
   ressemblait à une main), écume calée sur le large, rive du bassin, pieds des arbres.
