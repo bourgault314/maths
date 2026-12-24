@@ -134,6 +134,16 @@
           <button id="suivi-garde-non" class="cec-garde-non" type="button">Non, ce n’est pas moi</button>
         </div>
       </div>
+      <!-- « Se déconnecter » alors que des réponses de l'évaluation ne sont
+           pas encore chez le professeur (24/12/2026). -->
+      <div id="sortie-attente" class="suivi-garde" role="alertdialog" aria-modal="true" aria-labelledby="sortie-attente-titre" aria-describedby="sortie-attente-texte" hidden>
+        <div class="suivi-garde-carte cec-garde">
+          <p id="sortie-attente-titre" class="cec-garde-titre" tabindex="-1"></p>
+          <p id="sortie-attente-texte" class="sortie-attente-texte" aria-live="polite"></p>
+          <button id="sortie-attente-rester" class="cec-garde-entrer" type="button">Je reste</button>
+          <button id="sortie-attente-partir" class="cec-garde-non" type="button" hidden>Me déconnecter quand même</button>
+        </div>
+      </div>
     </header>
 
     <section class="panel">
@@ -1355,7 +1365,7 @@
         sortie.type = "button";
         sortie.className = "sortie";
         sortie.textContent = "Se déconnecter";
-        sortie.addEventListener("click", quitterSuivi);
+        sortie.addEventListener("click", demanderSortie);
         // Le séparateur voyage AVEC le bouton : sur téléphone, le bandeau passe
         // à la ligne, et un « · » resté seul en fin de ligne se lit « 405· ».
         const bloc = document.createElement("span");
@@ -1445,6 +1455,63 @@
         return true;
       }
 
+      // « Se déconnecter » pendant que des réponses de l'évaluation attendent
+      // encore (réseau coupé, wifi lent) : on ne part pas tout de suite. La
+      // page renvoie, et part seule dès que tout est arrivé ; au bout de
+      // SORTIE_ATTENTE_MS, elle le dit, et l'élève choisit. S'il part quand
+      // même, ses réponses restent dans l'onglet (voir oublierFileEvaluation).
+      const SORTIE_ATTENTE_MS = 8000;
+      let sortieAttente = null;
+      function reponsesEnAttente() {
+        const serie = serieQuiEnvoie;
+        if (!serie || serie.remplacee || !codeSuivi || serie.code !== codeSuivi) return 0;
+        return serie.file.filter(x => x && x.numero).length;
+      }
+      function demanderSortie() {
+        if (sortieAttente) return;
+        if (!reponsesEnAttente()) { quitterSuivi(); return; }
+        sortieAttente = {depuis: Date.now(), relance: 0, minuteur: window.setInterval(suivreSortie, 500)};
+        suivreSortie();
+        const titre = document.getElementById("sortie-attente-titre");
+        try { titre.focus({preventScroll: true}); } catch (_) {}
+      }
+      function suivreSortie() {
+        if (!sortieAttente) return;
+        // (« C'est toujours toi ? » passe devant : rien ne part pendant la question.)
+        if (envoisRetenus()) { fermerSortie(); return; }
+        if (!reponsesEnAttente()) { quitterSuivi(); return; }
+        const maintenant = Date.now();
+        const coince = maintenant - sortieAttente.depuis >= SORTIE_ATTENTE_MS;
+        if (maintenant - sortieAttente.relance >= (coince ? 5000 : 2000)) {
+          sortieAttente.relance = maintenant;
+          serieQuiEnvoie.essais = 0;
+          pomperEvaluation(serieQuiEnvoie);
+        }
+        renderSortie(coince);
+      }
+      function renderSortie(coince = false) {
+        const boite = document.getElementById("sortie-attente");
+        if (!boite) return;
+        boite.hidden = !sortieAttente;
+        if (!sortieAttente) return;
+        const n = reponsesEnAttente();
+        const dire = (id, texte) => { const el = document.getElementById(id); if (el.textContent !== texte) el.textContent = texte; };
+        const quoi = serieQuiEnvoie.sorte === "officielle" ? "ton évaluation" : "ton entraînement";
+        dire("sortie-attente-titre", coince ? (n > 1 ? `${n}\u00a0réponses ne sont pas parties` : "Une réponse n’est pas partie") : "Attends un instant");
+        dire("sortie-attente-texte", coince
+          ? `Ton professeur n’a pas encore ${n > 1 ? "ces réponses" : "cette réponse"} de ${quoi}. Attends un peu, ou préviens-le avant de partir.`
+          : (n > 1 ? `${n}\u00a0réponses de ${quoi} partent encore…` : `Une réponse de ${quoi} part encore…`));
+        document.getElementById("sortie-attente-partir").hidden = !coince;
+      }
+      function fermerSortie() {
+        if (!sortieAttente) return;
+        window.clearInterval(sortieAttente.minuteur);
+        sortieAttente = null;
+        renderSortie();
+      }
+      document.getElementById("sortie-attente-rester")?.addEventListener("click", fermerSortie);
+      document.getElementById("sortie-attente-partir")?.addEventListener("click", () => quitterSuivi());
+
       // « Se déconnecter » : on envoie ce qui restait à envoyer, on oublie le
       // code, on revient à la case « sans code » — la case de l'élève reste sur
       // l'appareil, on n'efface le travail de personne — puis on renvoie à
@@ -1452,6 +1519,7 @@
       // code dans cet onglet : un seul geste vide les deux domaines et laisse
       // l'appareil prêt pour le camarade suivant.
       function quitterSuivi() {
+        fermerSortie();
         envoyerAvantDeFermer();
         // (L'activité s'arrête avec son élève : une minuterie en route ne finit
         // plus sa série dans la case du suivant — relecture de Codex, 23/12.)
@@ -2722,7 +2790,7 @@
         }
         if (surEntreeInterne() || ecranCourant === ACCUEIL) return;
         // « C'est toujours toi ? » ouvert : on y reste, rien ne part.
-        if (gardeVisible) { suivreHistorique(ecranCourant); return; }
+        if (gardeVisible || sortieAttente) { suivreHistorique(ecranCourant); return; }
         if (ecranCourant === "play" || ecranCourant === "result") quitterSerie();
         else versAccueil();
       }
@@ -5200,7 +5268,8 @@
       // (relecture Codex du lot 3) : une coupure de réseau puis un
       // rechargement ne les perd plus — « Je reprends » les renvoie d'abord.
       // Rangées avec le numéro du passage (propre à cet élève et à cette
-      // évaluation) ; effacées à la déconnexion et dès que tout est parti.
+      // évaluation) ; effacées dès que tout est parti. À la déconnexion, elles
+      // restent (24/12/2026) : voir oublierFileEvaluation.
       // (Troisième relecture Codex, B7 : UNE file rangée PAR passage — la
       // réponse tardive d'un passage clos ne peut plus effacer ce qui attend
       // pour le suivant ; une série remplacée ne range plus rien.)
@@ -5208,12 +5277,27 @@
       const cleFileEvaluation = passage => `${CLE_FILE_EVALUATION}:${passage}`;
       function rangerFileEvaluation(serie) {
         const s = stockageSession();
-        if (!s || serie.remplacee) return;
+        if (!s || serie.remplacee || !codeSuivi || serie.code !== codeSuivi) return;
         try {
           if (serie.file.length) s.setItem(cleFileEvaluation(serie.passage), JSON.stringify({code: serie.code, passage: serie.passage, file: serie.file}));
           else s.removeItem(cleFileEvaluation(serie.passage));
         } catch (_) {}
       }
+      // L'élève part (déconnexion, « Non, ce n'est pas moi », un autre code) :
+      // ce qui n'est pas arrivé reste dans l'onglet, pour qu'il le retrouve en
+      // revenant. Son code, lui, s'en va : il reste le numéro du passage (que
+      // le serveur ne donne qu'à cet élève) et une empreinte de 16 bits, trop
+      // courte pour retrouver le code. L'élève suivant n'en voit rien et n'en
+      // envoie rien. Au bout d'un jour, c'est effacé.
+      const GARDE_FILE_MS = 24 * 60 * 60 * 1000;
+      function empreinteDuCode(code) {
+        let h = 5381;
+        for (const c of String(code)) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0;
+        return (h ^ (h >>> 16)) & 0xffff;
+      }
+      const fileGardeeFraiche = lu => Boolean(lu) && lu.code === undefined && Number.isInteger(lu.empreinte)
+        && Number.isFinite(lu.depuis) && Math.abs(Date.now() - lu.depuis) < GARDE_FILE_MS;
+      const fileGardeeAMoi = lu => Boolean(codeSuivi) && fileGardeeFraiche(lu) && lu.empreinte === empreinteDuCode(codeSuivi);
       function oublierFileEvaluation(garder = null) {
         const s = stockageSession();
         try {
@@ -5229,6 +5313,13 @@
             // est à cet élève, « Je reprends » la retrouve ; sinon son numéro
             // de passage ne sera jamais le sien, et elle part à la déconnexion.)
             if (garder && lu && lu.code === undefined && cle === CLE_FILE_EVALUATION) return;
+            if (cle !== CLE_FILE_EVALUATION) {
+              if (fileGardeeFraiche(lu)) return;
+              if (lu && lu.code && Array.isArray(lu.file) && lu.file.length) {
+                s.setItem(cle, JSON.stringify({empreinte: empreinteDuCode(lu.code), depuis: Date.now(), passage: lu.passage, file: lu.file}));
+                return;
+              }
+            }
             s.removeItem(cle);
           });
         } catch (_) {}
@@ -5238,6 +5329,11 @@
         const s = stockageSession();
         let garde = null;
         try { garde = s ? JSON.parse(s.getItem(cleFileEvaluation(passage)) || "null") : null; } catch (_) { garde = null; }
+        // L'élève est revenu : sa file reprend son code.
+        if (fileGardeeAMoi(garde) && garde.passage === passage) {
+          garde = {code: codeSuivi, passage, file: garde.file};
+          try { s.setItem(cleFileEvaluation(passage), JSON.stringify(garde)); } catch (_) {}
+        }
         // (Quatrième relecture Codex : une file rangée par la page d'AVANT —
         // une seule clé, sans le code : elle était effacée à chaque changement
         // d'élève, elle est donc à celui-ci — est reprise sous la clé de son
@@ -5279,7 +5375,7 @@
             let lu = null;
             try { lu = JSON.parse(s.getItem(cle) || "null"); } catch (_) { lu = null; }
             // (La clé commune de la page d'avant, sans code, est rangée de la même façon.)
-            if (lu && (lu.code === codeSuivi || (lu.code === undefined && cle === CLE_FILE_EVALUATION)) && lu.passage !== enCours && Array.isArray(lu.file) && lu.file.every(x => x && x.finir === true)) s.removeItem(cle);
+            if (lu && (lu.code === codeSuivi || fileGardeeAMoi(lu) || (lu.code === undefined && cle === CLE_FILE_EVALUATION)) && lu.passage !== enCours && Array.isArray(lu.file) && lu.file.every(x => x && x.finir === true)) s.removeItem(cle);
           });
         } catch (_) {}
         if (messageEvaluation === MESSAGE_CLOTURE_EVALUATION && !(enCours !== null && clotureEnRoute(enCours))) {
@@ -5292,10 +5388,19 @@
       function rejouerClotureEvaluation() {
         const e = evaluation;
         const p = e && e.enCours ? e.enCours : null;
-        if (!p || state.running || clotureEnRoute(p.id) || envoisRetenus() || !clotureEnAttenteEvaluation(p.id)) return;
-        if (serieDeCloture && serieDeCloture.passage === p.id) serieDeCloture.remplacee = true;
+        if (!p || state.running || clotureEnRoute(p.id) || envoisRetenus() || !fileRangeeEvaluation(p.id)) return;
+        // (24/12/2026 : l'élève revenu après s'être déconnecté sur l'écran de
+        // fin. Ses dernières réponses finissent le passage : elles partent
+        // sans qu'il touche « Je reprends ». La série encore vivante les
+        // envoie elle-même.)
+        const vivante = serieQuiEnvoie && serieQuiEnvoie.passage === p.id && serieQuiEnvoie.code === codeSuivi && !serieQuiEnvoie.remplacee && serieQuiEnvoie.file.length > 0;
+        const demandee = clotureEnAttenteEvaluation(p.id);
+        if (!demandee && vivante) return;
         const questions = calculsEvaluation(e, p);
-        const attente = fileEvaluationGardee(p.id, Math.min(p.reponses.length, questions.length), questions);
+        const recues = Math.min(p.reponses.length, questions.length);
+        const attente = fileEvaluationGardee(p.id, recues, questions);
+        if (!demandee && (!attente.length || recues + attente.length < questions.length)) return;
+        if (serieDeCloture && serieDeCloture.passage === p.id) serieDeCloture.remplacee = true;
         const serie = {genre: "evaluation", sorte: p.sorte, passage: p.id, evaluation: e.id, code: codeSuivi, total: questions.length, questions, reponses: [],
           file: attente.concat([{passage: p.id, finir: true}]), envoi: false, essais: 0, fermee: false, close: true};
         serieDeCloture = serie;
@@ -5404,11 +5509,16 @@
       // prend que le calcul suivant). Sans réponse du serveur, le même envoi
       // repart un peu plus tard ; refusé pour de bon, il est laissé.
       const ESSAIS_EVALUATION = 30;
+      // (La série qui envoie : « Se déconnecter » regarde ce qui lui reste.)
+      let serieQuiEnvoie = null;
       function pomperEvaluation(serie) {
         if (serie.envoi || serie.remplacee || !serie.file.length) return;
+        serieQuiEnvoie = serie;
+        // (Un seul essai prévu à la fois, même relancé avant l'heure.)
+        if (serie.prochain) { window.clearTimeout(serie.prochain); serie.prochain = null; }
         // (Déconnecté, ou un autre élève dans l'onglet : plus rien ne part.)
         if (!codeSuivi || serie.code !== codeSuivi) { serie.file.length = 0; return; }
-        if (envoisRetenus()) { window.setTimeout(() => pomperEvaluation(serie), 2000); return; }
+        if (envoisRetenus()) { serie.prochain = window.setTimeout(() => pomperEvaluation(serie), 2000); return; }
         serie.envoi = true;
         // (Quatrième relecture Codex : une série qui renvoie n'est plus
         // « arrêtée » — rien n'est rejoué à côté d'elle, pas de double envoi.)
@@ -5452,7 +5562,7 @@
               if (state.bilanEvaluation === serie && !$("result").hidden) renderBilanEvaluation(serie);
               return;
             }
-            window.setTimeout(() => pomperEvaluation(serie), Math.min(15, reponse.reessai || 2 + serie.essais) * 1000);
+            serie.prochain = window.setTimeout(() => pomperEvaluation(serie), Math.min(15, reponse.reessai || 2 + serie.essais) * 1000);
             return;
           }
           if (serie.file.length) pomperEvaluation(serie);
@@ -12836,7 +12946,7 @@
       document.addEventListener("keydown", event => {
         if (!state.running) return;
         // « C'est toujours toi ? » : les touches vont à SON champ de code.
-        if (gardeVisible) return;
+        if (gardeVisible || sortieAttente) return;
         const cible = event.target;
         if (cible && typeof cible.closest === "function" && cible.closest("#suivi-garde")) return;
         // Le rekenrek et le glisse-nombres ont leurs touches à eux (flèches,

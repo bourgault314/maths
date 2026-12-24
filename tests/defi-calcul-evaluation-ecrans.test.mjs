@@ -151,7 +151,8 @@ test("Codex lot 3, 3 — les réponses pas encore parties restent dans l'onglet 
   assert.match(PAGE, /const CLE_FILE_EVALUATION = "mathsgo-defi-calcul-evaluation-file";/);
   const ranger = PAGE.slice(PAGE.indexOf("function rangerFileEvaluation"), PAGE.indexOf("function oublierFileEvaluation"));
   assert.match(ranger, /stockageSession\(\)/, "dans l'onglet (sessionStorage), jamais dans l'appareil");
-  assert.ok(!/localStorage|codeSuivi/.test(ranger), "ni l'appareil ni le code");
+  assert.ok(!/localStorage/.test(ranger), "jamais dans l'appareil");
+  assert.match(ranger, /!codeSuivi \|\| serie\.code !== codeSuivi\) return;/, "la série d'un élève parti ne range plus rien");
   // Une réponse refusée pour de bon n'est plus retirée en silence.
   assert.match(pompe, /if \(serie\.file\[0\]\.numero\) serie\.perdue = true;\s*serie\.file\.shift\(\);/);
   // Sans réponse du serveur, la file n'est plus vidée.
@@ -310,7 +311,7 @@ test("lot « l'évaluation dans la séance » (choix de Gwenaël du 18/12) — u
   // Codex B7 (3e relecture) : une seule clôture à la fois pour un passage ; « Je m'entraîne » n'en lance pas une deuxième.
   assert.doesNotMatch(PAGE, /clotureRejouee/);
   assert.match(PAGE, /if \(clotureEnRoute\(evaluation\.enCours\.id\)\) \{ messageEvaluation = MESSAGE_CLOTURE_EVALUATION; renderParcours\(\); return; \}/);
-  assert.match(PAGE, /if \(!p \|\| state\.running \|\| clotureEnRoute\(p\.id\) \|\| envoisRetenus\(\) \|\| !clotureEnAttenteEvaluation\(p\.id\)\) return;/);
+  assert.match(PAGE, /if \(!p \|\| state\.running \|\| clotureEnRoute\(p\.id\) \|\| envoisRetenus\(\) \|\| !fileRangeeEvaluation\(p\.id\)\) return;/);
   // Codex N5 : une clôture arrêtée après trop d'essais est remplacée, et la série remplacée n'envoie ni ne range plus rien.
   assert.match(PAGE, /&& !serieDeCloture\.remplacee && !serieDeCloture\.attend && serieDeCloture\.file\.length\);/);
   assert.match(PAGE, /if \(serie\.envoi \|\| serie\.remplacee \|\| !serie\.file\.length\) return;/);
@@ -361,13 +362,12 @@ test("la file d'un passage clos n'efface pas celle du passage suivant", () => {
   // Une série remplacée ne range plus rien.
   f.rangerFileEvaluation({code: "AAAA", passage: 7, file: [], remplacee: true});
   assert.equal(f.fileRangeeEvaluation(7).file.length, 2);
-  // Le même élève qui revient garde tout ; un autre efface tout ; un autre code ne lit rien.
+  // Le même élève qui revient garde tout ; un autre code ne lit rien (la suite : le test d'après).
   f.oublierFileEvaluation("AAAA");
   assert.equal(boite.size, 1);
   f.changer("BBBB");
   assert.equal(f.fileRangeeEvaluation(7), null);
-  f.oublierFileEvaluation("BBBB");
-  assert.equal(boite.size, 0);
+  boite.clear();
   // Quatrième relecture Codex : une file rangée par la page d'avant (une seule clé, sans le code) est reprise sous la clé de son passage.
   f.changer("AAAA");
   boite.set("mathsgo-defi-calcul-evaluation-file", JSON.stringify({passage: 9, file: [{passage: 9, numero: 2, cle: "x"}, {passage: 9, numero: 3, cle: "y"}]}));
@@ -376,15 +376,79 @@ test("la file d'un passage clos n'efface pas celle du passage suivant", () => {
   assert.equal(f.fileRangeeEvaluation(9).file.length, 2, "les deux réponses gardées avant la mise à jour sont retrouvées");
   assert.deepEqual([...boite.keys()], ["mathsgo-defi-calcul-evaluation-file:9"]);
   assert.equal(JSON.parse(boite.get("mathsgo-defi-calcul-evaluation-file:9")).code, "AAAA");
-  f.oublierFileEvaluation();
+  boite.clear();
   // Cinquième relecture Codex : le même élève revient par Mon espace (billet) AVANT la reprise — l'ancienne file reste, et se retrouve.
   boite.set("mathsgo-defi-calcul-evaluation-file", JSON.stringify({passage: 9, file: [{passage: 9, numero: 2, cle: "x"}, {passage: 9, numero: 3, cle: "y"}]}));
   f.oublierFileEvaluation("AAAA");
   assert.equal(f.fileRangeeEvaluation(9).file.length, 2, "billet de Mon espace puis reprise : les deux réponses sont là");
-  f.oublierFileEvaluation();
-  assert.equal(boite.size, 0);
+  boite.clear();
   // Une ancienne file (rangée sans numéro de passage dans son nom) part aussi.
   boite.set("mathsgo-defi-calcul-evaluation-file", "{}");
   f.oublierFileEvaluation();
   assert.equal(boite.size, 0);
+});
+
+// 24/12/2026 : « Se déconnecter » (ou « Non, ce n'est pas moi », ou un autre
+// code) ne perd plus les réponses pas encore parties, et l'élève suivant n'en
+// voit ni n'en envoie aucune.
+test("déconnexion : la file reste sans le code, pour son élève seulement, un jour au plus", () => {
+  const debut = PAGE.indexOf("const CLE_FILE_EVALUATION =");
+  const fin = PAGE.indexOf("function rejouerClotureEvaluation", debut);
+  assert.ok(debut > 0 && fin > debut);
+  const boite = new Map();
+  const stockage = {
+    get length() { return boite.size; },
+    key: k => [...boite.keys()][k] ?? null,
+    getItem: cle => (boite.has(cle) ? boite.get(cle) : null),
+    setItem: (cle, valeur) => { boite.set(cle, String(valeur)); },
+    removeItem: cle => { boite.delete(cle); }
+  };
+  const horloge = {t: 1e12, now() { return this.t; }};
+  const f = new Function("stockageSession", "Date", `let codeSuivi = "AB2CD3"; let evaluation = null; let messageEvaluation = ""; const state = {running: true}; ${PAGE.slice(debut, fin)}
+    return {rangerFileEvaluation, oublierFileEvaluation, fileRangeeEvaluation, rangerCloturesArrivees, changer: code => { codeSuivi = code; }};`)(() => stockage, horloge);
+  const cle = "mathsgo-defi-calcul-evaluation-file:7";
+  const serie = {code: "AB2CD3", passage: 7, file: [{passage: 7, numero: 6, cle: "x"}, {passage: 7, numero: 7, cle: "y"}]};
+  f.rangerFileEvaluation(serie);
+  // Il part : plus de code, ni de quoi le retrouver.
+  f.changer("");
+  f.oublierFileEvaluation();
+  const garde = JSON.parse(boite.get(cle));
+  assert.deepEqual(Object.keys(garde).sort(), ["depuis", "empreinte", "file", "passage"]);
+  assert.ok(!boite.get(cle).includes("AB2CD3"));
+  assert.ok(garde.empreinte >= 0 && garde.empreinte < 65536, "16 bits : des milliers de codes ont la même");
+  assert.equal(f.fileRangeeEvaluation(7), null, "sans code, rien ne se lit");
+  // La série encore en mémoire ne range plus rien.
+  f.rangerFileEvaluation({code: "AB2CD3", passage: 7, file: []});
+  assert.ok(boite.has(cle));
+  // L'élève suivant : rien, même avec ce numéro de passage ; et sa sortie laisse la file au premier.
+  f.changer("ZZ9YY8");
+  f.oublierFileEvaluation("ZZ9YY8");
+  assert.equal(f.fileRangeeEvaluation(7), null);
+  f.rangerCloturesArrivees();
+  f.changer("");
+  f.oublierFileEvaluation();
+  assert.equal(JSON.parse(boite.get(cle)).file.length, 2);
+  // Le premier revient : ses deux réponses, à ce passage seulement.
+  f.changer("AB2CD3");
+  f.oublierFileEvaluation("AB2CD3");
+  assert.equal(f.fileRangeeEvaluation(8), null);
+  assert.deepEqual(f.fileRangeeEvaluation(7).file.map(x => x.numero), [6, 7]);
+  assert.equal(JSON.parse(boite.get(cle)).code, "AB2CD3");
+  // Un autre code entre SANS déconnexion (un billet) : pareil.
+  f.changer("ZZ9YY8");
+  f.oublierFileEvaluation("ZZ9YY8");
+  assert.equal(JSON.parse(boite.get(cle)).code, undefined);
+  // Un jour plus tard : plus rien.
+  horloge.t += 25 * 3600 * 1000;
+  f.changer("AB2CD3");
+  assert.equal(f.fileRangeeEvaluation(7), null);
+  f.oublierFileEvaluation("AB2CD3");
+  assert.equal(boite.size, 0);
+});
+
+test("« Se déconnecter » passe par la question tant que des réponses attendent ; toute autre sortie ferme la question", () => {
+  assert.match(PAGE, /sortie\.addEventListener\("click", demanderSortie\);/);
+  assert.match(PAGE, /function demanderSortie\(\) \{\s*if \(sortieAttente\) return;\s*if \(!reponsesEnAttente\(\)\) \{ quitterSuivi\(\); return; \}/, "rien en attente : comme avant, un seul geste");
+  assert.match(PAGE, /function quitterSuivi\(\) \{\s*fermerSortie\(\);/);
+  assert.match(PAGE, /if \(gardeVisible \|\| sortieAttente\) return;/, "le clavier ne répond pas au calcul derrière la question");
 });
