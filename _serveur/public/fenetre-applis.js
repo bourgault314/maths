@@ -45,6 +45,26 @@
   let parIcone = window.navigator.standalone === true;
   try { parIcone = parIcone || window.matchMedia("(display-mode: standalone)").matches; } catch (_) {}
   if (!parIcone) return;
+  // (iPhone et iPad seulement : index.php y descend le titre sous le flou.)
+  if (window.navigator.standalone === true) document.documentElement.classList.add("par-icone-iphone");
+
+  // La teinte pâle du haut de chaque appli : sur iPhone, la bande de l'heure
+  // prend la couleur unie de la boîte (.fenetre-appli). Elle reste claire pour
+  // Solèy, dont le ciel est sombre : l'heure y est écrite en noir.
+  const TEINTES = {"defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
+  // (Au téléphone, ces trois-là sont blanches jusqu'en haut : voir
+  // « dans-mon-espace » dans leur style.)
+  const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan"];
+  const teinteDe = cle => (BLANCHES.includes(cle) && window.matchMedia("(max-width: 700px)").matches ? "#fff" : TEINTES[cle]);
+  // Un seul écran d'attente (Gwenaël, 24/12/2026). Ces deux applis ont le leur,
+  // écrit dans leur page : on le découvre dès qu'il arrive. Pour les autres,
+  // l'image de leur porte, jusqu'à ce qu'elles soient prêtes. (Celle de Défi
+  // calcul est la même que dans sa page, au même endroit : on ne voit pas le
+  // passage de l'une à l'autre.)
+  const ONT_LEUR_ATTENTE = ["defi-calcul", "soley"];
+  const IMAGES = ["cours", "defi-calcul", "defi-tables", "coffres", "defi-conversions", "splat"];
+  // « ← Mon espace » n'apparaît que si l'attente dure vraiment.
+  const LONGUE_ATTENTE_MS = 6000;
 
   const MARQUE = "mathsgoFenetre";
   // (L'heure, pas zéro : après un rechargement, l'historique garde les anciens.)
@@ -78,18 +98,30 @@
     return cadre;
   }
 
-  async function assign(adresse) {
+  // « cle » : l'appli ouverte (« soley »…), ou « cours » ; pour l'attente.
+  async function assign(adresse, cle) {
     if (ouverte) return;
     // Seulement nos applis ; le reste part comme d'habitude.
     if (!String(adresse).startsWith(SITE)) { window.location.assign(adresse); return; }
     const boite = document.createElement("div");
     boite.className = "fenetre-appli";
-    boite.innerHTML = '<div class="fenetre-attente"><img src="icone-192.png" alt="" width="84" height="84">'
-      + '<p role="status"></p><button type="button" class="secondaire">← Mon espace</button></div>';
+    boite.dataset.cle = cle || "";
+    if (teinteDe(cle)) boite.style.backgroundColor = teinteDe(cle);
+    // La même image que la porte touchée, déjà chargée.
+    const porte = IMAGES.includes(cle) ? document.querySelector(`#applis img[src*="/${cle}.webp"]`) : null;
+    boite.innerHTML = '<div class="fenetre-attente"><p role="status"></p>'
+      + '<button type="button" class="secondaire">← Mon espace</button></div>';
+    if (porte) {
+      const image = porte.cloneNode();
+      image.className = "";
+      image.width = image.height = 132;
+      boite.firstChild.prepend(image);
+    }
     boite.querySelector("button").addEventListener("click", () => refermer(""));
     const moi = ouverte = {boite, cadre: null, numero: ++numero};
     annoncer("mathsgo-fenetre-ouverte");
     document.body.append(boite);
+    window.setTimeout(() => boite.classList.add("longue"), LONGUE_ATTENTE_MS);
     // Une étape « précédent » neuve à chaque appli : la sienne, et elle seule.
     try { window.history.pushState({[MARQUE]: moi.numero}, ""); } catch (_) {}
     // Une déconnexion encore en route : elle vide la mémoire des applis, et ne
@@ -99,6 +131,12 @@
     if (sortie) await sortie.fini;
     if (ouverte !== moi) return;
     const cadre = moi.cadre = cadreVers(adresse);
+    // Appelée quand l'appli dit « je suis là » : sa page est bien arrivée.
+    moi.arrivee = () => {
+      if (moi.vue || ouverte !== moi || !ONT_LEUR_ATTENTE.includes(cle)) return;
+      moi.vue = true;
+      boite.classList.add("prete");
+    };
     cadre.title = "Activité";
     // Un cadre en panne ne le dit pas : on demande aussi à la page si elle
     // répond. Elle ne se montre que chargée ET sûre ; sinon l'élève garde le
@@ -107,6 +145,7 @@
     const enPanne = () => {
       if (ouverte !== moi) return;
       boite.classList.remove("prete");
+      boite.classList.add("panne");
       boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
       cadre.remove();
       moi.cadre = null;
@@ -123,7 +162,7 @@
       }, 400);
     });
     boite.append(cadre);
-    if (!(await premiere)) { enPanne(); return; }
+    if (!(await premiere) && !moi.vue) { enPanne(); return; }
     await chargee;
     if (ouverte !== moi || !cadre.isConnected) return;
     boite.classList.add("prete");
@@ -148,6 +187,7 @@
     const moi = ouverte, duCadre = Boolean(moi && moi.cadre && event.source === moi.cadre.contentWindow);
     if (type === TYPE_LA && event.origin === new URL(SITE).origin && duCadre) {
       moi.la = true;
+      if (moi.arrivee) moi.arrivee();
       moi.canal = new MessageChannel();
       moi.canal.port1.onmessage = message => { if (ouverte === moi) refermer(String(message.data || "")); };
       event.source.postMessage({type: TYPE_CANAL}, event.origin, [moi.canal.port2]);
@@ -167,7 +207,7 @@
     if (!lien || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (lien.target || !lien.href.startsWith(SITE)) return;
     event.preventDefault();
-    assign(lien.href);
+    assign(lien.href, "cours");
   });
 
   window.MATHSGO_FENETRE = {assign, replace, ouverte: () => ouverte !== null};

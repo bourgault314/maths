@@ -343,19 +343,28 @@ try {
      ====================================================================== */
   #ecran-espace, #feuille-installer { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
-  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
-     haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
-     (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
-  .haut-net { display: none; }
-  /* L'appli dans la même fenêtre (fenetre-applis.js). */
-  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background: #edf5fb; }
-  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; background: #edf5fb; opacity: 0; pointer-events: none; }
+  /* L'appli dans la même fenêtre (fenetre-applis.js). La couleur UNIE de la
+     boîte est celle que l'iPhone donne à la bande de l'heure : ne pas en mettre
+     une autre sur ce qu'elle contient (d'où les dégradés de l'attente). */
+  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background-color: #f6f8fb; }
+  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; opacity: 0; pointer-events: none; }
   .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
+  /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
   .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
-  .fenetre-attente img { border-radius: 20px; }
+  .fenetre-appli:is([data-cle^="defi-"], [data-cle="flash-anzan"], [data-cle="coffres"]) .fenetre-attente { background-image: radial-gradient(circle at 8% 5%, rgba(8, 168, 159, .14), transparent 26rem), radial-gradient(circle at 92% 7%, rgba(250, 204, 21, .18), transparent 24rem), linear-gradient(#fbfdff, #edf5fb); }
+  @media (max-width: 700px) { .fenetre-appli:is([data-cle="defi-calcul"], [data-cle="defi-tables"], [data-cle="flash-anzan"]) .fenetre-attente { background-image: none; } }
+  .fenetre-appli[data-cle="soley"]:not(.panne) .fenetre-attente { background-image: linear-gradient(180deg, #241b4d 0%, #4a2560 40%, #a34a66 74%, #e0785a 100%); }
+  .fenetre-attente img { width: 132px; height: 132px; opacity: 0; animation: attente-parait .25s ease-out .3s forwards; }
   .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }
-  .fenetre-attente p:empty { display: none; }
-  @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: var(--haut, var(--page)); } .barre { margin-top: 12px; } }
+  .fenetre-attente p:empty, .fenetre-appli:not(.longue, .panne) .fenetre-attente button { display: none; }
+  /* (Au pixel près la place de l'image dans Défi calcul, au-dessus de son nom.) */
+  .fenetre-appli[data-cle="defi-calcul"]:not(.longue, .panne) .fenetre-attente img { margin-bottom: 42.4px; }
+  @keyframes attente-parait { to { opacity: 1; } }
+  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
+     haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
+     (24/12/2026) : le titre descend juste assez pour rester net. */
+  html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { padding-top: 38px; }
+  @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied img { display: none; }
@@ -690,7 +699,6 @@ try {
 </style>
 </head>
 <body class="sur-code">
-<div class="haut-net" aria-hidden="true"></div>
 <div class="barre"></div>
 <main class="etroit">
   <section id="ecran-code">
@@ -1377,7 +1385,7 @@ try {
       ouvrir(code, true);
       return;
     }
-    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree));
+    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree), appli.cle);
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
 
@@ -2774,7 +2782,7 @@ try {
     document.body.classList.remove("sur-code");
     // Sur téléphone, les ronds prennent la hauteur qui reste (feuille de style,
     // --reste) : ce qu'il y a au-dessus, lu quand l'écran est montré.
-    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, 0)}px`);
+    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, document.documentElement.classList.contains("par-icone-iphone") ? 28 : 0)}px`);
 
     if (!dejaSuivi) surveillerDirect(code);
     // Les tuiles du haut : la dernière lecture de api/direct.php si elle est

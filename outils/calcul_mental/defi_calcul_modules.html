@@ -59,6 +59,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, la feuille blanche va jusqu'en bas.
+      try { if (window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // Lot « écran de chargement » (24/12/2026, demande de Gwenaël) : le temps
       // que les scripts arrivent, on voyait l'en-tête du site et un grand cadre
       // blanc vide. « js-attente » les cache et montre l'icône de l'appli
@@ -91,8 +94,8 @@
       } catch (e) {}
     })(window);
   </script>
-  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-5">
-  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-5">
+  <link rel="stylesheet" href="./defi_calcul.css?v=20261224-6">
+  <link rel="stylesheet" href="./defi_calcul_fiche.css?v=20261224-6">
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
 <script src="/assets/js/mon-espace-fenetre.js?v=20261224-1"></script>
 </head>
@@ -422,18 +425,18 @@
   <dialog id="dcp-tableau" class="dcp-tableau" aria-label="Série de calculs, à projeter"><div id="dcp-plein" class="dcp-plein"></div></dialog>
 
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
-  <script src="./defi_calcul_enonces.js?v=20261224-5"></script>
-  <script src="./defi_calcul_problemes.js?v=20261224-5"></script>
-  <script src="./defi_calcul_core.js?v=20261224-5"></script>
-  <script src="./defi_calcul_mon_parcours.js?v=20261224-5"></script>
-  <script src="./defi_calcul_evaluation.js?v=20261224-5"></script>
-  <script src="./defi_calcul_aides.js?v=20261224-5"></script>
-  <script src="./defi_calcul_retenir.js?v=20261224-5"></script>
-  <script src="./defi_calcul_rappels.js?v=20261224-5"></script>
-  <script src="./defi_calcul_fiche.js?v=20261224-5"></script>
-  <script src="./defi_calcul_types.js?v=20261224-5"></script>
-  <script src="./defi_calcul_animations.js?v=20261224-5"></script>
-  <script src="./defi_calcul_tuiles.js?v=20261224-5"></script>
+  <script src="./defi_calcul_enonces.js?v=20261224-6"></script>
+  <script src="./defi_calcul_problemes.js?v=20261224-6"></script>
+  <script src="./defi_calcul_core.js?v=20261224-6"></script>
+  <script src="./defi_calcul_mon_parcours.js?v=20261224-6"></script>
+  <script src="./defi_calcul_evaluation.js?v=20261224-6"></script>
+  <script src="./defi_calcul_aides.js?v=20261224-6"></script>
+  <script src="./defi_calcul_retenir.js?v=20261224-6"></script>
+  <script src="./defi_calcul_rappels.js?v=20261224-6"></script>
+  <script src="./defi_calcul_fiche.js?v=20261224-6"></script>
+  <script src="./defi_calcul_types.js?v=20261224-6"></script>
+  <script src="./defi_calcul_animations.js?v=20261224-6"></script>
+  <script src="./defi_calcul_tuiles.js?v=20261224-6"></script>
   <script>
     (() => {
       "use strict";

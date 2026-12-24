@@ -96,6 +96,49 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
       await p.context().close();
     });
+    // Un seul écran d'attente, aux couleurs de l'appli ouverte (24/12/2026) ; plus de bande bleue ; le titre sous le flou de l'iPhone.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      const accueil = await p.evaluate(() => ({titre: document.querySelector("#ecran-espace h1").getBoundingClientRect().top, bande: document.querySelector(".haut-net"), defile: document.documentElement.scrollHeight - innerHeight}));
+      ok(accueil.titre >= 36 && !accueil.bande, "accueil : pas de bande, le titre plus bas");
+      ok(accueil.defile <= 1, `accueil : tient toujours sur un écran (${accueil.defile})`);
+      await p.route("**/outils/**/*.html", async route => { await new Promise(r => setTimeout(r, 900)); return route.fallback(); });
+      for (const [cle, image] of [["defi-calcul", true], ["soley", false], ["coffres", true], ["flash-anzan", false]]) {
+        await p.click(`.porte[data-cle='${cle}']`);
+        await p.waitForTimeout(500);
+        const vu = await p.evaluate(() => ({cle: document.querySelector(".fenetre-appli").dataset.cle, bouton: getComputedStyle(document.querySelector(".fenetre-appli .fenetre-attente button")).display, image: (document.querySelector(".fenetre-appli img") || {src: ""}).src}));
+        ok(vu.cle === cle && vu.bouton === "none", `${cle} : pas de bouton pendant l’attente ${JSON.stringify(vu)}`);
+        ok(image ? vu.image.includes(`/${cle}.webp`) : vu.image === "", `${cle} : son image, jamais le M`);
+        const cadre = await appliDe(p);
+        await cadre.waitForLoadState("load");
+        await p.goBack();
+        await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      }
+      await p.route("**/outils/calcul_mental/coffres*", () => {});
+      await p.click(".porte[data-cle='coffres']");
+      await p.click(".fenetre-appli .fenetre-attente button", {timeout: 9000});
+      ok(!(await p.$(".fenetre-appli:not([hidden])")), "attente trop longue : « ← Mon espace » apparaît et ramène");
+      await p.context().close();
+    });
+    // Défi calcul et Défi tables par l'icône : la feuille va jusqu'en bas, rien ne touche l'en-tête, « Commencer » reste au-dessus de la barre de geste.
+    for (const cle of ["defi-calcul", "defi-tables"]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(`.porte[data-cle='${cle}']`);
+      const cadre = await appliDe(p);
+      await cadre.waitForSelector(cle === "defi-calcul" ? ".ck-etages .ck-onglet" : ".haut-teinte", {timeout: 25000});
+      await p.waitForTimeout(800);
+      const m = await cadre.evaluate(() => {
+        const feuille = document.querySelector(".panel"), r = feuille.getBoundingClientRect(), trait = r.top + parseFloat(getComputedStyle(feuille).getPropertyValue("--haut-teinte"));
+        const hauts = [...feuille.querySelectorAll("*")].filter(e => parseFloat(getComputedStyle(e).borderTopWidth) >= 1).map(e => e.getBoundingClientRect()).filter(q => q.width > 40 && q.top > trait - 6).map(q => q.top), bas = document.querySelector(".ck-bas .ck-principal, .ck-bas button:last-of-type");
+        return {bas: r.bottom, h: innerHeight, air: Math.min(...hauts) - trait, sous: bas ? innerHeight - bas.getBoundingClientRect().bottom : null};
+      });
+      ok(m.bas >= m.h - 1, `${cle} : la feuille va jusqu'en bas (${JSON.stringify(m)})`);
+      ok(m.air >= 8, `${cle} : rien ne touche le trait de l'en-tête (${JSON.stringify(m)})`);
+      ok(m.sous === null || m.sous >= 26, `${cle} : « Commencer » au-dessus de la barre de geste (${JSON.stringify(m)})`);
+      await p.context().close();
+    });
     // Plus de dix minutes dans l'appli : la flèche ne redemande pas le code. Le geste « précédent » referme aussi.
     cas.push(async () => {
       const p = await ouvrirPage(nav);
