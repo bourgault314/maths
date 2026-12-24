@@ -1,8 +1,10 @@
 // Recette des écrans du lot « sans répétition » : dans la vraie page, « × 25
-// seul » deux fois de suite, puis la page rechargée.
+// seul » deux fois de suite, puis la page rechargée ; puis une classe qui part
+// du CM1 (lot « ceinture de départ ») : « Commencer », l'étoile gagnée, et ses
+// calculs du jour, avec d'autres nombres.
 //
 //   node tests/defi-calcul-lot-sans-repetition-ecrans.cjs
-//   SORTIE=captures/ … : les captures.
+//   SORTIE=captures/ … : les captures ; NAVIGATEUR=webkit : Safari.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -32,7 +34,8 @@ const attendre = async p => { for (let i = 0; i < 30; i += 1) await pause(p, 100
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
-  const nav = await playwright.chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
+  const webkit = process.env.NAVIGATEUR === "webkit";
+  const nav = await playwright[webkit ? "webkit" : "chromium"].launch(!webkit && process.env.CHROMIUM_EXECUTABLE_PATH ? {executablePath: process.env.CHROMIUM_EXECUTABLE_PATH} : {});
   let echecs = 0;
   const cas = async (nom, f) => { try { await f(); console.log(`  ✓ ${nom}`); } catch (e) { echecs += 1; console.log(`  ✗ ${nom}\n      ${e && e.stack || e}`); } };
   for (const [largeur, hauteur] of [[390, 664], [1366, 657]]) {
@@ -89,6 +92,62 @@ const attendre = async p => { for (let i = 0; i < 30; i += 1) await pause(p, 100
     await cas(`${f} : une mémoire abîmée n'empêche rien`, async () => {
       await p.evaluate(() => localStorage.setItem("mathsgo-defi-calcul-vues", "{abîmé"));
       assert.equal((await jouer("M10", 3)).length, 6);
+    });
+    await cas(`${f} : la classe part du CM1, puis les calculs du jour avec d'autres nombres`, async () => {
+      let parcours = P.creerParcours();
+      const ouvrir = async jour => {
+        const autre = await nav.newContext({viewport: {width: largeur, height: hauteur}, timezoneId: "Indian/Reunion", locale: "fr-FR", storageState: garde});
+        const q = await autre.newPage();
+        q.on("pageerror", e => erreurs.push(e.message));
+        await q.clock.install({time: new Date(`${jour}T09:00:00+04:00`)});
+        await q.addInitScript(() => { sessionStorage.setItem("mathsgo-suivi-code", "7K3M9P"); window.open = () => null; });
+        await q.route("https://suivi.mathsgo.re/**", async r => {
+          const c = JSON.parse(r.request().postData() || "{}");
+          const ok = d => r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(d)});
+          if (r.request().url().endsWith("/api/eleve.php")) return ok({ok: true, prenom: "Léa", classe: "605", applis: [], reglages: {"defi-calcul": {depart: 4}}});
+          return ok(c.lire ? {ok: true, existe: true, parcours, revision: 1} : {ok: true, revision: 2});
+        });
+        await q.goto(base + PAGE);
+        await attendre(q);
+        await q.evaluate(() => [...document.querySelectorAll("button")].find(b => b.offsetParent && /^Commencer/.test(b.textContent.trim())).click());
+        for (let i = 0; i < 10; i += 1) await pause(q, 200);
+        return {autre, q};
+      };
+      const repondreJuste = async (q, genre) => {
+        const vues = [];
+        for (let i = 0; i < 12 && await appel(q, "genre") === genre; i += 1) {
+          const c = await appel(q, "calcul");
+          if (!c) break;
+          vues.push({cle: `${c.module}-${c.niveau}`, e: CORE.empreinteDeQuestion(c), texte: c.texte});
+          await q.keyboard.type(CORE.ecrireReponse(c, c.reponse).replace(/[\s\u00a0\u202f]/g, ""));
+          await pause(q, 80);
+          await q.keyboard.press("Enter");
+          await pause(q, 3000);
+        }
+        return vues;
+      };
+      let garde = {cookies: [], origins: []};
+      const un = await ouvrir("2027-01-11");
+      assert.equal(await appel(un.q, "genre"), "tente");
+      const {module, niveau} = await appel(un.q, "etape");
+      const cle = `${module}-${niveau}`;
+      const etage = P.carteEleve(null, CORE.carte()).etages.find(x => x.lignes.some(l => l.etoiles.some(y => y.module === module && y.niveau === niveau))).etage;
+      assert.equal(etage, 4, `« Commencer » pose le CM1 : ${cle}`);
+      assert.notEqual(CORE.niveauDe(cle).niveau.type, "F", `${cle} : pas du par cœur`);
+      const serie = await repondreJuste(un.q, "tente");
+      assert.equal(serie.length, CORE.tailleTentative ? CORE.tailleTentative(cle) : serie.length);
+      parcours = await appel(un.q, "parcours");
+      const ligne = parcours.modules[module];
+      assert.ok(ligne.b[niveau - 1] > 0, `${cle} : l'étoile du CM1 est gagnée`);
+      garde = await un.autre.storageState();
+      await un.autre.close();
+      const deux = await ouvrir(ligne.e[niveau - 1]);
+      assert.equal(await appel(deux.q, "genre"), "jour");
+      const retours = await repondreJuste(deux.q, "jour");
+      if (process.env.VOIR) console.log(cle, serie.map(x => x.texte), retours.map(x => x.texte));
+      assert.ok(retours.length >= 2 && retours.every(x => x.cle === cle), `${cle} : ses calculs du jour`);
+      assert.deepEqual(retours.filter(x => serie.some(y => y.e === x.e)).map(x => x.texte), [], "d'autres nombres que dans « Je tente »");
+      await deux.autre.close();
     });
     await cas(`${f} : aucune erreur dans la page`, async () => assert.deepEqual(erreurs, []));
     await ctx.close();
