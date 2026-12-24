@@ -75,6 +75,8 @@ const FORMES = {
 };
 const PIECES = ['b','s2','s3'].concat(P.lentille ? ['m'] : []).concat(P.loupes ? ['x2','x3'] : []);
 const MONDES_OUVERTS = WORLDS.filter(function(w){ return ELEVE ? !portesDeMonde(w.id).length || portesDeMonde(w.id).some(passe) : mondeDeverrouille(w.id); }).map(function(w){ return w.id; });
+/* les univers inventés (univers.js) n'enseignent rien : ouverts dès que l'atelier l'est */
+const UNIVERS_OUVERTS = Object.keys(UNIVERS);
 const PROCHAIN = !P.passe ? 'réussis les pitons : la passe étroite'
   : !P.lentille ? 'réussis la forêt : la lentille +'
   : !P.loupes ? 'réussis le volcan : les loupes ×2 et ×3'
@@ -173,7 +175,9 @@ function objetEn(x, y){
 const TAB = { sun: 'suns', target: 'targets', rock: 'rocks', fruit: 'fruits', gate: 'gates', fixe: 'fixed' };
 const NOMS = { sun: 'Soleil', target: 'Maison', fruit: 'Fruit', gate: 'Passe', gomme: 'Gomme', fixe: 'Pièce scellée' };
 const NOMOBST = { lagon: 'Corail', canne: 'Cannes', foret: 'Fougère' };
-const nomObjet = function(t){ return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
+const nomObjet = function(t){ const u = univers(D.w); if (u && u.noms[t]) return u.noms[t]; return t === 'rock' ? (NOMOBST[D.w] || 'Roche') : NOMS[t]; };
+
+const feminin = function(){ const u = univers(D.w); return Boolean(u && u.noms.f); };   /* « une perle » */
 
 /* ===================== Annuler, refaire (23/12/2026) =====================
    `fige` est le dernier état enregistré, victoire comprise : annuler une retouche
@@ -486,10 +490,10 @@ function contour(c, classe){
 }
 function dessinPlateau(sim){
   const W = D.cols * CS, H = D.rows * CS;
-  let s = '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
+  let s = univers(D.w) ? fondSVG(D.w, W, H, false) : '<rect width="' + W + '" height="' + H + '" fill="#16223f"/>';
   for (let i = 1; i < D.cols; i++) s += '<line class="gridline" x1="' + (i * CS) + '" y1="0" x2="' + (i * CS) + '" y2="' + H + '"/>';
   for (let j = 1; j < D.rows; j++) s += '<line class="gridline" x1="0" y1="' + (j * CS) + '" x2="' + W + '" y2="' + (j * CS) + '"/>';
-  const ftype = FRW[D.w] || 'letchi';
+  const ftype = fruitDuMonde(D.w);
   D.fruits.forEach(function(f){ s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1]))); });
   D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i); });
   D.gates.forEach(function(g){ s += gateSVG(g); });
@@ -506,7 +510,7 @@ function dessinPlateau(sim){
     const fl = sim && sim.flows[f[1] + ',' + f[2]];
     s += '<g transform="translate(' + f[1] * CS + ',' + f[2] * CS + ')">' + (fl ? pieceFlow(f[0], fl) : pieceStatic(f[0])) + fixedFrame() + '</g>';
   });
-  D.suns.forEach(function(su){ s += sunSVG(su); });
+  D.suns.forEach(function(su){ s += sunSVG(su, D.w); });
   D.targets.forEach(function(t, i){
     s += targetSVG(t, sim ? sim.stats.find(function(st){ return st.i === i; }) : null,
       D.targets.length > 1 ? LETTRES_CASES[i] : '', i, D.w);
@@ -571,10 +575,10 @@ function dessinerPalette(){
 const dispTenu = function(){ return ecriture && PN.aDecimale(fraction) ? PN.ecrire(fraction, ecriture) : undefined; };
 /* l'objet qu'on poserait avec l'outil t, en petit */
 function icone(t){
-  if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: sens === null ? 1 : sens, val: valeurSoleil }));
+  if (t === 'sun') return ico(sunSVG({ x: 0, y: 0, dir: sens === null ? 1 : sens, val: valeurSoleil }, D.w));
   if (t === 'target') return ico(targetSVG({ x: 0, y: 0, need: fraction, disp: dispTenu(), porte: porte === null ? undefined : porte }, null, '', 0, D.w));
   if (t === 'rock') return ico(obstacleSVG(D.w)(0, 0, 0));
-  if (t === 'fruit') return ico(fruitSVG(FRW[D.w] || 'letchi', 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
+  if (t === 'fruit') return ico(fruitSVG(fruitDuMonde(D.w), 0, 0, false) + fruitValSVG(0, 0, valeurFruit));
   if (t === 'fixe') return ico(pieceStatic(piece) + fixedFrame());
   if (t === 'gate') return ico(gateSVG({ x: 0, y: 0, max: fraction, disp: dispTenu(), sens: sensPasse }));
   return ico('<g fill="none" stroke="#ffb3a8" stroke-width="8" stroke-linecap="round"><path d="M30 30 L70 70 M70 30 L30 70"/></g>');
@@ -634,7 +638,7 @@ function reglagesHtml(){
   if (outil === 'sun') return (choisi ? titreReglage('Son rayon part vers :') + choix('dir', [['0', '↑', sens === 0, 'le haut'],
       ['1', '→', sens === 1, 'la droite'], ['2', '↓', sens === 2, 'le bas'], ['3', '←', sens === 3, 'la gauche']], 'cotes') : '') +
     (VALEURS_SOLEIL.length > 1 || !memeValeur(valeurSoleil, [1,1]) ? titreReglage('Son rayon vaut :') + valeurs('soleil', VALEURS_SOLEIL, valeurSoleil) : '');
-  if (outil === 'fruit' && (VALEURS_FRUIT.length > 1 || valeurFruit)) return titreReglage('Fruit simple : tout rayon le cueille. Fruit marqué : seulement un rayon de cette valeur.') +
+  if (outil === 'fruit' && (VALEURS_FRUIT.length > 1 || valeurFruit)) return titreReglage(nomObjet('fruit') + ' simple : tout rayon ' + (feminin() ? 'la' : 'le') + ' cueille. ' + nomObjet('fruit') + ' marqué' + (feminin() ? 'e' : '') + ' : seulement un rayon de cette valeur.') +
     valeurs('fruit', VALEURS_FRUIT, valeurFruit);
   return '';
 }
@@ -644,7 +648,7 @@ function dessinerPaletteBrut(){
   $('elfiche').hidden = !choisi;
   $('elpalette').innerHTML = obj.map(function(t){
     return '<button type="button" data-outil="' + t + '" aria-pressed="' + (outil === t) + '">' + icone(t) +
-      '<span>' + nomObjet(t) + '</span></button>';
+      '<span' + (nomObjet(t).length > 8 ? ' class="long"' : '') + '>' + nomObjet(t) + '</span></button>';
   }).join('');
   if (choisi){
     const o = objetEn(choisi[0], choisi[1]);
@@ -687,7 +691,9 @@ function dessinerReglages(){
     const W = WORLDS.find(function(x){ return x.id === w; });
     return '<button type="button" data-monde="' + w + '" aria-pressed="' + (D.w === w) + '">' + W.label + '</button>';
   }).join('');
-  $('elmondesbloc').hidden = MONDES_OUVERTS.length < 2;
+  $('elunivers').innerHTML = UNIVERS_OUVERTS.map(function(w){
+    return '<button type="button" data-monde="' + w + '" aria-pressed="' + (D.w === w) + '">' + UNIVERS[w].label + '</button>';
+  }).join('');
   $('elannuler').disabled = !avantPas.length;
   $('elrefaire').disabled = !apresPas.length;
 }
@@ -1375,7 +1381,7 @@ $('eldecaler').addEventListener('click', function(ev){
   l.forEach(function(c){ mettre(c[0], c[1], c[2]); });
   change();
 });
-$('elmondes').addEventListener('click', function(ev){
+$('elmondesbloc').addEventListener('click', function(ev){
   const bt = ev.target.closest('button[data-monde]');
   if (bt){ D.w = bt.dataset.monde; change(); }
 });

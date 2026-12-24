@@ -198,7 +198,13 @@ const pivotSVG=(cx,cy,r)=>`<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="
 const FONDS={
   lagon:'#0c3243', canne:'#2a2215', pitons:'#212536', foret:'#13281b', volcan:'#1f1213',
   soleils:'#1c1b38', marche:'#251b18', tunnels:'#131118', mafate:'#16241f'};
+/* LES UNIVERS INVENTÉS (univers.js, 24/12/2026) : hors de La Réunion, seulement dans « Crée
+   ton niveau ». Chacun apporte son fond, son obstacle, sa maison, son fruit et son soleil.
+   (garde : les tests node évaluent ce fichier seul) */
+const univers=w=>typeof UNIVERS!=='undefined'&&Object.prototype.hasOwnProperty.call(UNIVERS,w)?UNIVERS[w]:null;
+const fruitDuMonde=w=>FRW[w]||(univers(w)?w:'letchi');
 function fondSVG(w,W,H,anim){
+  if(univers(w))return `<svg class="fond-decor" width="${W}" height="${H}" overflow="hidden">${univers(w).fond(W,H,anim)}</svg>`;
   /* le décor du fond déborde exprès (reflets, nuages qui entrent et sortent) : il
      vit dans un <svg> imbriqué, qui le coupe net au bord du plateau — sinon il
      se verrait dans les marges du plateau en paysage, et autour de celui de l'atelier */
@@ -512,7 +518,7 @@ function fougereSVG(x,y,i,o={}){
    basalte `rockSVG` ne reste qu'en repli pour un monde inconnu. */
 const PEAUX={lagon:corailSVG, canne:canneSVG, pitons:pitonSVG, foret:fougereSVG, volcan:basalteSVG,
   soleils:nuageSVG, marche:marcheSVG, tunnels:tunnelSVG, mafate:rempartSVG};
-const obstacleSVG=w=>PEAUX[w]||rockSVG;
+const obstacleSVG=w=>PEAUX[w]||(univers(w)?univers(w).obstacle:rockSVG);
 /* La passe étroite : deux roches, et le rayon passe ENTRE elles. Sans `sens`, elle se
    traverse de gauche à droite (roches en haut et en bas) ; `sens:'v'`, de haut en bas
    (roches à gauche et à droite). La fraction s'y écrit alors empilée : elle ne tient pas
@@ -661,9 +667,9 @@ function fruitSVG(type,x,y,hit,k){
      le fruit se balance de ±4° depuis sa queue. Il vit dans la couche jeu, refaite
      à chaque coup : le retard négatif calé sur l'horloge reprend le balancement là
      où il en était, au lieu de le relancer à zéro à chaque pièce posée. */
-  if(k===undefined)return `<g transform="translate(${x*CS+50},${y*CS+50})">${(FRUITS[type]||FRUITS.letchi)(hit)}</g>`;
+  if(k===undefined)return `<g transform="translate(${x*CS+50},${y*CS+50})">${(FRUITS[type]||(univers(type)||{}).fruit||FRUITS.letchi)(hit)}</g>`;
   const dur=3.6+(k%3)*0.4, r=-(((performance.now()/1000)+k*1.3)%dur);
-  return `<g transform="translate(${x*CS+50},${y*CS+50})"><g class="anim a-fruit" style="animation-duration:${dur}s;animation-delay:${r.toFixed(2)}s">${pivotSVG(0,-34,72)}${(FRUITS[type]||FRUITS.letchi)(hit)}</g></g>`;
+  return `<g transform="translate(${x*CS+50},${y*CS+50})"><g class="anim a-fruit" style="animation-duration:${dur}s;animation-delay:${r.toFixed(2)}s">${pivotSVG(0,-34,72)}${(FRUITS[type]||(univers(type)||{}).fruit||FRUITS.letchi)(hit)}</g></g>`;
 }
 /* Badge du fruit à valeur (monde de la canne) : la fraction étagée qui dit quel
    rayon le cueille — seul un rayon de CETTE valeur le prend (même patron que le
@@ -868,6 +874,8 @@ function caseMonde(monde,lit,ouvre){
       `<rect x="8" y="40" width="84" height="53" fill="${M}" stroke="${T}" stroke-width="2.4"/>`+planches(T,.25)+
       (ouvre?porte(12,58,14,35,'#fff6dc','#7a6a4a')+vitre(75,58,12,15,'#fff6dc'):'')+
       sol('#6b5a45')+plaque(T);
+  }else if(univers(monde)){
+    s=univers(monde).maison(lit,ouvre)+plaque(univers(monde).trait);
   }else return '';
   return `<g class="casemonde cm-${monde}">${s}</g>`;
 }
@@ -982,7 +990,7 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
      (retour de Gwenael, 17/12/2026 : « les maisons sur l'eau, ça fait bizarre »). */
   const sable=monde==='lagon'?`<path d="M-3 98 C-3 74 20 66 50 66 C80 66 103 74 103 98 C90 103 70 104 50 104 C30 104 10 103 -3 98Z" fill="#d8f6f1" opacity=".5"/>`+
     `<path d="M1 96 C2 77 22 70 50 70 C78 70 98 77 99 96 C88 100 70 101 50 101 C30 101 12 100 1 96Z" fill="#f2d99a" stroke="#c49a55" stroke-width="2.4" stroke-linejoin="round"/>`+
-    `<path d="M4 90 q3 -2 6 0 M90 88 q3 -2 6 0 M6 81 q2 -1.5 4 0" fill="none" stroke="#c9a15c" stroke-width="1.6" stroke-linecap="round"/>`:'';
+    `<path d="M4 90 q3 -2 6 0 M90 88 q3 -2 6 0 M6 81 q2 -1.5 4 0" fill="none" stroke="#c9a15c" stroke-width="1.6" stroke-linecap="round"/>`:univers(monde)?univers(monde).socle:'';
   const m=txt.match(/^(\d+)\/(\d+)$/); let corps;
   if(m){const large=m[1].length>1||m[2].length>1, fs=large?24:27, demi=large?19:13;
     corps=`<g class="tneed"><text x="50" y="${large?69:70}" font-size="${fs}">${m[1]}</text>`+
@@ -994,7 +1002,7 @@ function targetSVG(t,stat,label='',index='',monde='',signe=null){
     ${cercle}${sable}${porteSVG(t)}<g class="maison${bouge?' non':''}"${bouge?retard:''}>${habit}${corps}</g>${badge}
   </g>`;
 }
-function sunSVG(sun){
+function sunSVG(sun,monde=''){
   const px=sun.x*CS+50,py=sun.y*CS+50;
   const v=sun.val||[1,1];
   const big=v[0]/v[1]>1, small=v[0]/v[1]<1;
@@ -1002,6 +1010,7 @@ function sunSVG(sun){
   let rays='';
   for(let a=0;a<8;a++){const th=a*Math.PI/4;
     rays+=`<line x1="${Math.cos(th)*r1}" y1="${Math.sin(th)*r1}" x2="${Math.cos(th)*r2}" y2="${Math.sin(th)*r2}" stroke="#ffc94d" stroke-width="${big?8:(small?5:6)}" stroke-linecap="round"/>`;}
+  if(univers(monde))rays=univers(monde).rayons(r);
   const badge=(v[0]!==1||v[1]!==1)?
     (v[1]===1
       ?`<g transform="translate(${r*0.85+4},${-r*0.85-2})"><circle r="20" fill="#fff3c4" stroke="#d99a2b" stroke-width="3"/>
@@ -1015,7 +1024,7 @@ function sunSVG(sun){
   return `<g transform="translate(${px},${py})">${rays}<circle r="${r}" fill="#ffc94d"/><circle r="${r}" fill="url(#sungrad)"/>
     <circle cx="${-r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/><circle cx="${r*0.3}" cy="${-r*0.15}" r="3.2" fill="#7a4a12"/>
     <path d="M ${-r*0.33} ${r*0.3} Q 0 ${r*0.6} ${r*0.33} ${r*0.3}" fill="none" stroke="#7a4a12" stroke-width="3.5" stroke-linecap="round"/>
-    ${badge}</g>`;
+    ${univers(monde)&&univers(monde).parure?univers(monde).parure(r):''}${badge}</g>`;
 }
 
 function redraw(){
@@ -1070,7 +1079,7 @@ function redraw(){
     while(decor.nextSibling)decor.nextSibling.remove();
   }
   let s='';
-  const ftype=FRW[L.w]||'letchi';
+  const ftype=fruitDuMonde(L.w);
   L.fruits.forEach((f,k)=>{s+=fruitSVG(ftype,f[0],f[1],sim.fruits.has(f[0]+','+f[1]),k);});
   sim.segs.forEach(sg=>{
     const x1=(sg.x1+0.5)*CS,y1=(sg.y1+0.5)*CS,x2=(sg.x2+0.5)*CS,y2=(sg.y2+0.5)*CS;
@@ -1112,7 +1121,7 @@ function redraw(){
     for(let d=90;d<=len-20&&avale(lx,ly);d+=30)[lx,ly]=pose(d);
     s+=beamLblSVG(sg.id,lx,ly,sg.val);
   });
-  L.suns.forEach(sun=>{s+=sunSVG(sun);});
+  L.suns.forEach(sun=>{s+=sunSVG(sun,L.w);});
   const signes=signesCases(sim);
   L.targets.forEach((t,i)=>{s+=targetSVG(t,sim.stats[i],L.targets.length>1?LETTRES_CASES[i]:'',i,L.w,signes[i]);});
   bd.insertAdjacentHTML('beforeend',s);

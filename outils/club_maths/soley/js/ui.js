@@ -2438,7 +2438,7 @@ function openLevel(i){
   document.getElementById('coursov').classList.remove('show');
   /* un défi se joue sans aide (décision du 14/08) */
   document.getElementById('hintbtn').style.display=(!LV[i].defi&&(LV[i].hint||CALC[LV[i].name]))?'':'none';
-  const w=WORLDS.find(x=>x.id===LV[i].w);
+  const w=WORLDS.find(x=>x.id===LV[i].w)||univers(LV[i].w);
   const local=numeroDansMonde(i);
   document.getElementById('play').style.setProperty('--board-ratio',`${LV[i].cols} / ${LV[i].rows}`);
   document.getElementById('pname').innerHTML=`${LV[i].name}<small>${w.label} · niveau ${local}</small>`;

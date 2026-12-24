@@ -160,6 +160,7 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
 .elpal button svg{width:40px; height:40px;}
 #elpalette, #elajout{grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;}
 #elpalette button, #elajout button{padding:4px 0;} #elpalette button{touch-action:none;}
+#elpalette .long{font-size:10.5px; letter-spacing:-.03em;}
 .elpal button[aria-pressed="true"]{border-color:var(--el-or); background:#4a3c12; box-shadow:0 0 0 2px var(--el-or) inset;}
 .elpal button[disabled]{opacity:.4;}
 #elreglage{margin-top:8px;}
@@ -198,10 +199,10 @@ body.entirage #elplateau .elcase{cursor:grabbing; fill:transparent;}
   color:var(--el-encre); font:900 22px/1 var(--el-police); cursor:pointer;}
 .elnb button[disabled]{opacity:.4;}
 .elnb output{min-width:110px; text-align:center; color:var(--el-encre); font:800 16px/1.2 var(--el-police);}
-#elmondes{display:flex; flex-wrap:wrap; gap:6px;}
-#elmondes button{min-height:44px; padding:0 12px; border-radius:999px; border:2px solid var(--el-bord);
+#elmondes, #elunivers{display:flex; flex-wrap:wrap; gap:6px;}
+#elmondes button, #elunivers button{min-height:44px; padding:0 12px; border-radius:999px; border:2px solid var(--el-bord);
   background:#2a2159; color:var(--el-encre); font:700 14px/1 var(--el-police); cursor:pointer;}
-#elmondes button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
+#elmondes button[aria-pressed="true"], #elunivers button[aria-pressed="true"]{background:var(--el-or); color:#3a2a05; border-color:var(--el-or);}
 
 /* Vérifier & partager */
 #elverif progress{width:100%; height:16px; accent-color:var(--el-or);}
@@ -374,7 +375,7 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
           <span class="elaide" style="margin:0">Décaler tout&nbsp;:</span>
           <button type="button" data-vers="3" aria-label="vers la gauche">←</button><button type="button" data-vers="0" aria-label="vers le haut">↑</button><button type="button" data-vers="2" aria-label="vers le bas">↓</button><button type="button" data-vers="1" aria-label="vers la droite">→</button>
         </div>
-        <div id="elmondesbloc"><p class="elaide" style="margin-top:6px">Le paysage :</p><div id="elmondes"></div></div>
+        <div id="elmondesbloc"><p class="elaide" style="margin-top:6px">Le paysage :</p><div id="elmondes"></div><p class="elaide" style="margin-top:10px">Loin de La Réunion :</p><div id="elunivers"></div></div>
         <button type="button" class="elbtn danger" id="elnouveau" style="margin-top:10px">Tout effacer</button>
       </div>
     </div>
@@ -520,6 +521,7 @@ body.el-jouer #winstars, body.el-jouer #winmsg{display:none !important;}
 
 <script src="soley/js/levels.js"></script>
 <script src="soley/js/engine.js"></script>
+<script src="soley/js/univers.js"></script>
 <script src="soley/js/render.js"></script>
 <script src="soley/js/ui.js"></script>
 <script src="soley/js/partage-niveau.js"></script>
