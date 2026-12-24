@@ -183,7 +183,7 @@ test("une étoile neuve ne ferme jamais une étoile d'avant de sa ligne", () => 
   assert.equal(par.get("M4-1").etat, "aGagner");
   assert.equal(par.get("M4-3").etat, "aGagner");
   assert.equal(par.get("M4-4").etat, "fermee", "Table de 5 attend Table de 2");
-  // « Sommes jusqu'à 5 » gagnée : « Sommes qui font 6 et 7 » et « 10 + un chiffre » s'ouvrent ensemble.
+  // « Sommes jusqu'à 5 » gagnée : « Sommes jusqu'à 7 » et « 10 + un chiffre » s'ouvrent ensemble.
   const p = tenter(P.creerParcours(), "A1-1").parcours;
   const c2 = P.carteEleve(p, CARTE, {aujourdhui: JOUR});
   const par2 = new Map(c2.etages.flatMap(e => e.lignes.flatMap(l => l.etoiles)).map(e => [e.cle, e]));

@@ -130,7 +130,7 @@ test("la page : le calcul du bas en petit, la case du dessin recopie la frappe (
   assert.match(page, /if \(question\.dessinEtapes\.tape\) \{ renderTapeQuestion\(question, \{revelees\}\); return; \}/);
   assert.match(page, /function majCaseTape\(status\)/);
   assert.match(page, /majCaseTape\(status\);\s*ajusterCalcul\(\);/);
-  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-34`)));
+  ["core", "mon_parcours", "aides"].forEach(f => assert.match(page, new RegExp(`defi_calcul_${f}\\.js\\?v=20261223-35`)));
   const css = lire("../outils/calcul_mental/defi_calcul.css");
   assert.match(css, /\.dc-case-tape\.a-texte \.dc-case-curseur \{ display: none; \}/);
   assert.equal(lire("../outils/calcul_mental/defi_calcul_core.js"), lire("../_serveur/public/prof/defi_calcul_core.js"), "la copie du professeur");

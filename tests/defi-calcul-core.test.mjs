@@ -1272,7 +1272,7 @@ test("le nom court d'une compétence se lit seul ; le test en escalier tire 3 ca
   });
   // (Lot 3e-A : plus aucun module réservé — le contrôle « un module pas construit n’a pas de test » est retiré.)
   // (Lot V2 « les étoiles coupées » : A1 en huit étoiles.)
-  assert.deepEqual(noms("A1"), ["Sommes jusqu’à 5", "10 + un chiffre", "Différences et trous jusqu’à 20", "Sommes qui font 6 et 7", "Sommes qui font 8 et 9", "Les amis de 10", "Doubles et presque-doubles", "Passer 10 avec 9 et 8", "Passer 10 avec 7 et 6"]); // (lot CP « Jusqu'à 20 » : A1-9)
+  assert.deepEqual(noms("A1"), ["Sommes jusqu’à 5", "10 + un chiffre", "Différences et trous jusqu’à 20", "Sommes jusqu’à 7", "Sommes jusqu’à 9", "Les amis de 10", "Doubles et presque-doubles", "Passer 10 avec 9 et 8", "Passer 10 avec 7 et 6"]); // (lot CP « Jusqu'à 20 » : A1-9)
   // (Lot C2 : le double, puis la moitié ; le nom dit ce que le niveau demande.)
   // (Lot K1b : au CP jusqu'à 10, jusqu'à 20 ; les moitiés du haut à la fin du module.)
   // (Lot V2 : les dizaines, les centaines, 150… 2 500 et 120… 180 ont leur étoile.)
@@ -2021,8 +2021,8 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // presque-doubles, passer 10 avec 9 et 8.)
     "A1-1": c => ["somme", "complement"].includes(c.forme) && c.donnees.m <= 5 && (c.forme === "somme" || c.donnees.n > 0),
     // (Lot V2b, retouche A et point 1 : seulement des trous.)
-    "A1-4": c => ["complement", "complement-egal"].includes(c.forme) && [6, 7].includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
-    "A1-5": c => ["complement", "complement-egal"].includes(c.forme) && [8, 9].includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
+    "A1-4": c => ["somme", "complement", "complement-egal"].includes(c.forme) && (c.forme === "somme" ? [5, 6, 7] /* (24/12/2026 : la somme aussi, plus variée) */ : [6, 7]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
+    "A1-5": c => ["somme", "complement", "complement-egal"].includes(c.forme) && (c.forme === "somme" ? [6, 7, 8, 9] : [8, 9]).includes(c.donnees.m) && c.donnees.n > 0 && c.donnees.d > 0,
     "A1-6": c => ["complement", "complement-egal"].includes(c.forme) && c.donnees.m === 10 && c.donnees.n > 0 && c.donnees.d > 0,
     "A1-2": c => ["somme", "complement"].includes(c.forme) && (c.donnees.n === 10 || c.donnees.d === 10) && c.donnees.m >= 11 && (c.forme === "somme" || c.donnees.n === 10),
     "A1-7": c => c.forme === "somme" && (Math.abs(c.donnees.n - c.donnees.d) <= 1 || [4, 5].includes(Math.min(c.donnees.n, c.donnees.d)) && Math.max(c.donnees.n, c.donnees.d) === 7) && c.donnees.m >= 11 && c.donnees.m <= 18,
@@ -2087,6 +2087,9 @@ test("modules lot 1 : chaque niveau tient sa règle, et ses calculs ne sont pas 
     // A1 : « 9 − 4 » (niveau 3) et « 4 + 5 » (niveau 1) ne se recoupent pas ; les trous de A1-3 passent 10.
     // (Lot « les étoiles qui manquent » : « Enlever 1 ou 2 », 45 − 1, à côté de 40 − 6 — voulu, planche validée.)
     if (id === "A11" && a === 1 && b === 2) { assert.ok(communs.every(x => /-[12]$/.test(x)), communs.join(" ")); return; }
+    // (24/12/2026, demande de Gwenaël : « Sommes jusqu'à 7 » reprend celles qui font 5, « jusqu'à 9 » celles qui font 6 et 7.)
+    const repris = id !== "A1" ? [] : a === 1 && b === 4 ? [5] : a === 4 && b === 5 ? [6, 7] : [];
+    if (repris.length) { assert.ok(communs.every(x => /^\d+\+\d+$/.test(x) && repris.includes(x.split("+").reduce((t, n) => t + Number(n), 0))), communs.join(" ")); return; }
     assert.deepEqual(communs, [], `${id}-${a} et ${id}-${b} : ${communs.slice(0, 5).join(" ")}`);
   })));
 });

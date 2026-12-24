@@ -243,7 +243,12 @@ test("lot V2b : aucune réponse à recopier dans les étoiles du lot (hors faits
   assert.deepEqual([...new Set(recopies)].slice(0, 15), []);
 });
 
-test("lot V2b (A et point 1) : les amis de 10, les sommes qui font 6 et 7, 8 et 9 — seulement des trous, la case à trois places, un calcul par fait", () => {
+// (24/12/2026, demande de Gwenaël : « Sommes jusqu'à 7 » et « jusqu'à 9 » posent
+// aussi la somme — tests/defi-calcul-lot-sommes-directes-cp.test.mjs ; la leçon
+// et les amis de 10 gardent leurs trous seuls.)
+test("lot V2b (A et point 1) : les amis de 10, les sommes jusqu'à 7, jusqu'à 9 — des trous, la case à trois places, un calcul par fait", () => {
+  const avecSommes = cle => cle !== "A1-6";
+  const trouOuSomme = (cle, c) => (avecSommes(cle) && c.forme === "somme") || (c.texte.includes("□") && !c.texte.endsWith("= □"));
   ["A1-4", "A1-5", "A1-6"].forEach(cle => {
     const faits = CORE.cibleTentative(cle).faits;
     assert.equal(CORE.tailleTentative(cle), Math.max(5, faits.length), cle);
@@ -251,21 +256,21 @@ test("lot V2b (A et point 1) : les amis de 10, les sommes qui font 6 et 7, 8 et 
     for (let g = 1; g <= 40; g += 1) {
       const serie = CORE.genererTentative(cle, {graine: graine(g), essai: g % 2, base: g});
       serie.forEach(c => {
-        assert.ok(c.texte.includes("□") && !c.texte.endsWith("= □"), `${cle} : ${c.texte}`);
-        places.add(CORE.placeDeCase(c.texte));
+        assert.ok(trouOuSomme(cle, c), `${cle} : ${c.texte}`);
+        if (c.forme !== "somme") places.add(CORE.placeDeCase(c.texte));
       });
       assert.equal(new Set(serie.map(c => CORE.faitDeTentative(cle, c)[0])).size, serie.length, cle);
     }
     assert.ok(places.size === 3, `${cle} : ${[...places].join(", ")}`);
     // J'apprends sans aide et les retours : des trous aussi.
-    CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 30}).forEach(c => assert.ok(!c.texte.endsWith("= □"), `${cle} J'apprends : ${c.texte}`));
-    for (let tour = 0; tour < 12; tour += 1) assert.ok(!CORE.genererUn(cle, 99 + tour, {tour}).texte.endsWith("= □"), cle);
-    // La leçon des sommes qui font 6 et 7, 8 et 9 : des trous, comme celle des amis de 10.
+    CORE.genererSerie(cle, {graine: 3, genre: "entraine", total: 30}).forEach(c => assert.ok(trouOuSomme(cle, c), `${cle} J'apprends : ${c.texte}`));
+    for (let tour = 0; tour < 12; tour += 1) assert.ok(trouOuSomme(cle, CORE.genererUn(cle, 99 + tour, {tour})), cle);
+    // La leçon des sommes jusqu'à 7, jusqu'à 9 : des trous, comme celle des amis de 10.
     const lecon = CORE.niveauDe(cle).niveau.apprends;
     lecon.textes.forEach(t => assert.ok(!t.endsWith("= □"), `${cle} leçon : ${t}`));
   });
   // Une sorte « somme » gardée d'un retour raté retombe sur un trou.
-  ["A1-4", "A1-5", "A1-6"].forEach(cle => {
+  ["A1-6"].forEach(cle => {
     const un = CORE.genererUn(cle, 1234, {tour: 5, sorte: 1});
     assert.ok(un && !un.texte.endsWith("= □"), `${cle} : ${un && un.texte}`);
   });
@@ -506,7 +511,7 @@ test("lot V2b : les numéros de sortes gardés dans les progressions ne bougent 
 });
 
 test("lot V2b : l'adresse de cache du noyau, des aides et du moteur de progression a monté", () => {
-  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-34/);
-  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-34/);
-  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-34/);
+  assert.match(PAGE, /defi_calcul_core\.js\?v=20261223-35/);
+  assert.match(PAGE, /defi_calcul_mon_parcours\.js\?v=20261223-35/);
+  assert.match(PAGE, /defi_calcul_aides\.js\?v=20261223-35/);
 });

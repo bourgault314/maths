@@ -3714,6 +3714,13 @@
     {forme: "complement-gauche", liste},
     {forme: "complement-egal", liste}
   ];
+  // (24/12/2026, demande de Gwenaël : ces deux étoiles posent aussi la somme,
+  // 5 + 3 = □, avant le nombre qui manque, et s'appellent « Sommes jusqu'à
+  // 7 » et « Sommes jusqu'à 9 ». Leurs sommes font 5, 6 ou 7, puis 6, 7, 8 ou
+  // 9 : la réponse ne se devine pas au titre. Les trous restent sur 6 et 7,
+  // 8 et 9 ; les amis de 10, des trous seuls.)
+  const A1_PETITES_SOMMES = Object.freeze({4: lesDeuxOrdres([[4, 1], [3, 2]]), 5: A1_SIX_SEPT});
+  const A1_SOMMES_ET_TROUS = (niveau, liste) => [{forme: "somme", liste: [...A1_PETITES_SOMMES[niveau], ...liste]}, ...A1_TROUS_FAITS(liste)];
   // A1-2 : 10 + un chiffre (7 + 10, 10 + 7), et 10 + 10.
   const A1_DIX_PLUS = lesDeuxOrdres([...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => [10, x]), [10, 10]]);
   // A1-7 : les doubles de 6 à 9, les presque-doubles ; A1-8 : passer 10
@@ -3926,7 +3933,7 @@
     return null;
   }
   // Lot « aides de la recherche » V2 (planche du 18/12/2026, validée par
-  // Gwenaël) : jusqu'à 10 (« Sommes jusqu'à 5 », « qui font 6 et 7 », « 8 et
+  // Gwenaël) : jusqu'à 10 (« Sommes jusqu'à 5 », « jusqu'à 7 », « jusqu'à
   // 9 », « Les amis de 10 »), la barre n'a plus des nombres seuls — une perle
   // par unité, aux couleurs du boulier (5 rouges, puis blanches), des ronds
   // vides pour ce qui manque, les nombres sous la barre. Dans l'aide et dans
@@ -4215,11 +4222,11 @@
       {
         // Lot V2 : les niveaux neufs, à la fin du module (les identifiants
         // ne bougent pas) — sur la carte, juste après « Sommes jusqu'à 5 ».
-        n: 4, titre: "les sommes qui font 6 et 7", nom: "Sommes qui font 6 et 7", palier: 1, type: "F",
-        // Lot V2b (point 1, choix de Gwenaël du 30/11) : seulement des trous
-        // — « 6 + 1 = □ » se devinait (6 ou 7, le titre le dit) : 5 + □ = 7,
-        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait.
-        composer: a1Faits(4, A1_TROUS_FAITS(A1_SIX_SEPT), [1, 1, 1]),
+        n: 4, titre: "les sommes jusqu’à 7", nom: "Sommes jusqu’à 7", palier: 1, type: "F",
+        // Lot V2b (point 1, choix de Gwenaël du 30/11) : des trous — 5 + □ = 7,
+        // □ + 3 = 6, 7 = 4 + □. Un calcul par fait. (24/12/2026 : la somme
+        // aussi, sous un titre qui ne la donne plus, voir A1_SOMMES_ET_TROUS.)
+        composer: a1Faits(4, A1_SOMMES_ET_TROUS(4, A1_SIX_SEPT), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 4, "complement", 4, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 5, 2), represente: lignePlus("A1", 0, "complement", 4, 3),
@@ -4229,10 +4236,9 @@
         })
       },
       {
-        n: 5, titre: "les sommes qui font 8 et 9", nom: "Sommes qui font 8 et 9", palier: 1, type: "F",
-        // (Lot V2b, point 1 : seulement des trous, comme « Sommes qui font 6
-        // et 7 ».)
-        composer: a1Faits(5, A1_TROUS_FAITS(A1_HUIT_NEUF), [1, 1, 1]),
+        n: 5, titre: "les sommes jusqu’à 9", nom: "Sommes jusqu’à 9", palier: 1, type: "F",
+        // (Comme « Sommes jusqu'à 7 » : la somme, puis les trous.)
+        composer: a1Faits(5, A1_SOMMES_ET_TROUS(5, A1_HUIT_NEUF), [1, 1, 1, 1]),
         imposes: [lignePlus("A1", 5, "complement", 6, 3)],
         apprends: a1TrousApprends({
           manipule: lignePlus("A1", 0, "complement", 7, 2), represente: lignePlus("A1", 0, "complement", 6, 3),
@@ -36637,8 +36643,8 @@
     // seulement ses faits.)
     "A1-1": {titre: "Les sommes jusqu’à 5", blocs: coeurDe([
       {table: tablePlus(rangee(1, 4), rangee(1, 4)).map((l, i) => l.map((v, j) => (!i || !j ? v : v > 5 ? "" : v)))}])},
-    "A1-4": {titre: "Les sommes qui font 6 et 7", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
-    "A1-5": {titre: "Les sommes qui font 8 et 9", blocs: coeurDe([{liste: ["8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
+    "A1-4": {titre: "Les sommes jusqu’à 7", blocs: coeurDe([{liste: ["5 = 4 + 1 = 3 + 2", "6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3"], colonnes: 1}])},
+    "A1-5": {titre: "Les sommes jusqu’à 9", blocs: coeurDe([{liste: ["6 = 5 + 1 = 4 + 2 = 3 + 3", "7 = 6 + 1 = 5 + 2 = 4 + 3", "8 = 7 + 1 = 6 + 2 = 5 + 3 = 4 + 4", "9 = 8 + 1 = 7 + 2 = 6 + 3 = 5 + 4"], colonnes: 1}])},
     "A1-6": {titre: "Les amis de 10", blocs: coeurDe([{liste: paires10(true), colonnes: 2}])},
     "A1-2": {titre: "10 + un chiffre", blocs: coeurDe([{liste: rangee(1, 10).map(n => `10 + ${n} = ${10 + n}`), colonnes: 2}])},
     // (Lot « Jusqu'à 20 » : 7 + 4 et 7 + 5, « à retrouver par 6 + 6 », sont
@@ -37747,8 +37753,17 @@
   // la case : « 5 + □ = 7 », ou bien « □ + 2 = 7 », « 7 = 5 + □ ».)
   const a1FaitTrou = c => {
     const {n, d} = c.donnees;
-    const direct = c.forme === "complement" && !String(c.texte).trim().startsWith(CASE);
+    // (La somme, 5 + 3 = □, compte dans le sens direct.)
+    const direct = c.forme === "somme" || (c.forme === "complement" && !String(c.texte).trim().startsWith(CASE));
     return [`${Math.min(n, d)} + ${Math.max(n, d)}`, direct ? "direct" : "inverse"];
+  };
+  // (« Sommes jusqu'à 7 », « jusqu'à 9 » : les sommes plus petites que leurs
+  // trous — 3 + 2, puis 4 + 3 — comptent pour UN fait : une par « Je tente »,
+  // et tous les faits de l'étoile tombent encore.)
+  const PETITE_SOMME = "petite somme";
+  const a1FaitJusqua = de => c => {
+    const {n, d} = c.donnees;
+    return c.forme === "somme" && n + d < de ? [PETITE_SOMME, n >= d ? "direct" : "inverse"] : a1FaitTrou(c);
   };
   const a1FaitDe = (parTrou = false) => c => {
     const {n, d} = c.donnees;
@@ -37790,7 +37805,7 @@
     return Math.max(...[a, b, c.reponse].filter(n => typeof n === "number"));
   };
   const FAITS_TENTATIVE = Object.freeze({
-    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitTrou, "A1-5": a1FaitTrou, "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(), "A1-9": a1FaitOrdonne,
+    "A1-1": a1FaitDe(true), "A1-2": a1FaitDe(true), "A1-4": a1FaitJusqua(6), "A1-5": a1FaitJusqua(8), "A1-6": a1FaitTrou, "A1-7": a1FaitDe(), "A1-8": a1FaitDe(), "A1-9": a1FaitOrdonne,
     "M1-1": m1DoubleDe, "M1-5": m1DoubleDe, "M1-11": m1DoubleDe, "M1-12": m1DoubleDe,
     "M1-2": m1MoitieDe, "M1-6": m1MoitieDe, "M1-13": m1MoitieDe, "M1-10": m1DixDe,
     "M4-3": m4FaitBase, "M4-4": m4FaitBase, "M4-5": m4FaitBase, "M4-6": m4FaitBase, "M4-7": m4FaitBase, "M4-8": m4FaitBase,
@@ -38185,6 +38200,9 @@
     "T1-1": {rares: [3]}, "T1-2": {}, "T1-3": {}, "W1-1": {}, "W1-2": {}, "W1-3": {}, "P9-1": {},
     // Lot « les mots et le choix de l'opération ».
     "O1-1": {}, "O1-2": {}, "O1-3": {}, "O1-4": {}, "O2-1": {}, "O2-2": {}, "O2-3": {},
+    // « Sommes jusqu'à 7 », « jusqu'à 9 » : la somme (dont une petite) et
+    // les trous, un calcul par fait (24/12/2026).
+    "A1-4": {fois: [3, 2, 2], max: [3, 3, 3]}, "A1-5": {fois: [3, 4, 2], max: [3, 4, 4]},
     // Lot « diviser avec les tables » (23/12/2026).
     "M4-10": {},
     // Lot « heures et durées » (« 1 h = □ s » une fois).
@@ -38728,7 +38746,9 @@
     };
     // (Lot V2c : un tirage de plus quand des exemples sont mis à part — le
     // vivier garde sa variété.)
-    for (let tour = 0; tour < 60 && (tour < (misAPart.length ? 3 : 2) || manque()); tour += 1) {
+    // (Six pour « Sommes jusqu'à 7 », « jusqu'à 9 » : chaque fait a sa somme
+    // et ses trous sous la main, aucun ne manque à la fin.)
+    for (let tour = 0; tour < 60 && (tour < (SOMMES_ET_TROUS.has(cleNiveau) ? 6 : misAPart.length ? 3 : 2) || manque()); tour += 1) {
       trouve.niveau.composer(rng, 40, []).forEach(calcul => {
         if (textes.has(calcul.texte)) return;
         textes.add(calcul.texte);
@@ -38879,6 +38899,9 @@
           if (pris.filter(p => signeTentative(p.calcul) === s).length < SIGNES_TENTATIVE[cleNiveau]) points += 5000;
         }
         c.axes.forEach(a => { if (!couverts.has(a) && cible.axes.includes(a)) { points += 1000; ressemble(-600 * plusRare / presences.get(a)); } });
+        // (La petite somme de « Sommes jusqu'à 7 », « jusqu'à 9 » d'abord :
+        // elle n'a pas de trou, sa place est parmi les sommes.)
+        if (c.fait && c.fait[0] === PETITE_SOMME) points += 3000;
         if (c.fait) points += c.fait[1] === sensVoulu.get(c.fait[0]) ? 400 : 0;
         const siens = new Set(nombresChangeants(c));
         pris.forEach(p => {
@@ -38899,7 +38922,9 @@
             if ([...siens].some(a => a >= 10 && leurs.some(b => b >= 10 && (b === a * 10 || a === b * 10)))) points -= 400;
           }
           if (!lireFait) nombresChangeants(p).forEach(n => { if (siens.has(n)) doux -= 25; });
-          p.operandes.forEach(op => { if (c.operandes.includes(op)) ressemble(60); });
+          // (« Sommes jusqu'à 7 », « jusqu'à 9 » : de si petits nombres se
+          // répètent toujours ; les écarter faisait tomber 3 + 3 une fois sur deux.)
+          if (!SOMMES_ET_TROUS.has(cleNiveau)) p.operandes.forEach(op => { if (c.operandes.includes(op)) ressemble(60); });
           if (c.tourne !== null && c.tourne === p.tourne) points -= 300;
           // (Lot V2b : une procédure ne donne pas deux fois la même réponse
           // dans un « Je tente » quand le vivier le permet.)
@@ -39086,6 +39111,7 @@
     "F12-1": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fx-quelconque" && !/−/.test(c.texte))}),
     "F13-3": Object.freeze({axe: "cas sans signe moins", de: c => (c.forme === "fd-frac" && !/−/.test(c.texte))})
   });
+  const SOMMES_ET_TROUS = new Set(["A1-4", "A1-5"]);
   function casDApprendre(cleNiveau, {graine = 1, exclure = [], rates = []} = {}) {
     const trouve = niveauDe(cleNiveau);
     if (!trouve || typeof trouve.niveau.composer !== "function") return [];
@@ -39093,7 +39119,17 @@
     const interdits = new Set(exclure);
     const lireFait = FAITS_TENTATIVE[cleNiveau] || null;
     const enPlus = CAS_EN_PLUS_APPRENDRE[cleNiveau] || null;
-    const axesDe = calcul => (lireFait ? [`fait ${lireFait(calcul)[0]}`] : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
+    // (« Sommes jusqu'à 7 », « jusqu'à 9 » : deux types, la somme et le
+    // nombre qui manque ; chaque fait a son cas, sa carte, dans chacun — et
+    // une carte par petit total : une somme qui fait 6, une qui fait 7.)
+    const petiteSomme = total => `qui fait ${total}`;
+    const deuxTypes = SOMMES_ET_TROUS.has(cleNiveau);
+    const axesDuFait = calcul => {
+      const lu = lireFait(calcul)[0];
+      const fait = lu === PETITE_SOMME ? petiteSomme(calcul.donnees.n + calcul.donnees.d) : lu;
+      return !deuxTypes ? [`fait ${fait}`] : calcul.forme === "somme" ? [`somme ${fait}`, "sorte 0"] : [`fait ${fait}`, "sorte 1"];
+    };
+    const axesDe = calcul => (lireFait ? axesDuFait(calcul) : [...axesTentative(cleNiveau, calcul), ...(enPlus && enPlus.de(calcul) ? [enPlus.axe] : [])]);
     const signature = calcul => axesDe(calcul).slice().sort().join("|");
     const groupes = new Map();
     const textes = new Set();
@@ -39107,7 +39143,8 @@
       });
     }
     const cible = cibleTentative(cleNiveau);
-    const reste = new Set(lireFait ? (cible.faits || []).map(fait => `fait ${fait}`) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
+    const reste = new Set(lireFait ? (cible.faits || []).filter(fait => fait !== PETITE_SOMME).flatMap(fait => (deuxTypes ? [`somme ${fait}`, `fait ${fait}`] : [`fait ${fait}`]))
+      .concat(deuxTypes ? [...new Set(A1_PETITES_SOMMES[trouve.niveau.n].map(([n, d]) => `somme ${petiteSomme(n + d)}`))] : []) : [...cible.axes, ...(enPlus ? [enPlus.axe] : [])]);
     const lecon = trouve.niveau.apprends && trouve.niveau.apprends.calculs ? trouve.niveau.apprends.calculs.montre : null;
     // (Lot « taper dans le dessin », 11/12/2026, étude des J'apprends —
     // choix de Gwenaël étoile par étoile, planches 8b, 8c, 8d : dans ces
@@ -39545,7 +39582,7 @@
   // (Lot « plages de tête », 07/12 : « Dénominateurs plus grands » passe
   // de 4 à 8 — chaque sorte avec et sans le dénominateur donné.)
   const TOURS_RETOUR = Object.freeze({
-    "A1-1": 6, "A1-4": 6, "A1-5": 8, "A1-6": 5, "A1-2": 10, "A1-7": 8, "A1-8": 10, "A1-9": 8, "A1-3": 4,
+    "A1-1": 6, "A1-4": 7, "A1-5": 9, "A1-6": 5, "A1-2": 10, "A1-7": 8, "A1-8": 10, "A1-9": 8, "A1-3": 4,
     "A10-1": 9, "M1-1": 10, "A2-1": 2, "A10-2": 2, "A11-2": 3, "M1-2": 10, "M1-10": 8, "A3-1": 2,
     "A4-1": 2, "A4-2": 2, "A5-1": 2, "M1-4": 2, "A10-4": 2, "A11-1": 9, "A2-6": 2, "A10-5": 2,
     "A11-4": 3, "A3-5": 4, "M4-3": 11, "M4-4": 9, "M4-5": 8, "M4-6": 7, "M4-1": 4, "A2-2": 3,
