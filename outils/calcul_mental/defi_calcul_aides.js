@@ -9169,8 +9169,9 @@
       // `ensuite`, est une case vide à bord gris, comme dans l'escalier.)
       // (Le sens d'une inéquation, au milieu : une case plus étroite, et la
       // case du nombre un peu plus loin, pour qu'elles ne se touchent pas.)
+      // (La classe : sansCaseAutourDuPoint laisse cette case après « 𝑥 = ».)
       const caseVide = (morceaux, xc, yy, w = 38) => (!o.sansVide && morceaux.length === 1 && chaineEtat(o, morceaux[0].cache) === "cherche" && t3Ensuite(o, morceaux[0])
-        ? `<rect x="${(xc - w / 2).toFixed(1)}" y="${(yy - T3F.taille + 1).toFixed(1)}" width="${w}" height="${T3F.taille + 8}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : "");
+        ? `<rect class="dc-vide-ensuite" x="${(xc - w / 2).toFixed(1)}" y="${(yy - T3F.taille + 1).toFixed(1)}" width="${w}" height="${T3F.taille + 8}" rx="7" fill="#fff" stroke="#9fb6c6" stroke-width="2"/>` : "");
       // (Taper dans l'équation, planche 12 validée par Gwenaël le 11/12 : le
       // nombre cherché maintenant est la case où l'on écrit ; un nombre
       // trouvé reste dans sa case, en vert ; donné, sans vert.)

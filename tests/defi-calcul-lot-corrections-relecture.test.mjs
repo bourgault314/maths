@@ -61,11 +61,12 @@ test("E2-1 : une solution en fraction, le numérateur reste à trouver", () => {
   assert.ok(l.length);
   l.forEach(c => {
     // (Lot « les phrases de méthode » : le nombre d'abord, en « ? » ; la division,
-    // « 7 ÷ 6 », qui est la réponse, garde sa place vide.)
+    // « 7 ÷ 6 », qui est la réponse, garde sa petite case vide.)
     const svg = AIDES.dessinerImage(aide(c));
     const t = lus(svg);
     assert.ok(t.includes("?"), `${c.texte} : ${t}`);
     assert.ok(!t.some(x => /\d\)? ÷ \d/.test(x)), `${c.texte} : la division n'est pas écrite (${t})`);
+    if (c.px.b !== 0 && c.px.d !== 0) assert.match(svg, /stroke="#9fb6c6"/, `${c.texte} : la case de la division`);
   });
 });
 
