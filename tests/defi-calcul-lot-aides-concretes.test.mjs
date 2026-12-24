@@ -153,3 +153,20 @@ test("les aides en double sont enlevées, jamais la seule qui dessine", () => {
   assert.ok(dans("A5-1", "Jetons").length && dans("A5-1", "Jetons").every(([, noms]) => !noms.includes("Perles")));
   assert.ok(dans("A4-2", "Jetons").some(([, noms]) => noms.includes("Perles")));
 });
+
+// Le 24/12/2026, revenir sur « Jetons » dans D4-1 à D4-3 ne faisait rien : la
+// phrase des jetons ne connaissait pas les dixièmes et levait une erreur.
+test("la phrase de chaque onglet, dans toutes les étoiles, sans erreur", () => {
+  const phrases = {};
+  for (const cle of CORE.carte().ordre) for (const calcul of [1, 2, 3].flatMap(graine => CORE.casDApprendre(cle, {graine})).flatMap(c => c.calculs)) {
+    const outils = [...CORE.manipulationsDe(calcul).map(m => m.outil), CORE.outilDe(CORE.aideDe(calcul)), ...CORE.autresFaconsDe(calcul).map(CORE.outilDe), null];
+    for (const outil of outils) {
+      const dit = [CORE.rappelDe(calcul, outil), CORE.phraseCPDe(calcul, outil)];
+      dit.filter(Boolean).forEach(phrase => assert.doesNotMatch(phrase, /undefined|NaN|\{|\}/, `${cle} ${calcul.texte} ${outil}`));
+      if (outil === "jetons") phrases[calcul.texte.replace(/\s/g, "")] = dit[0];
+    }
+  }
+  const dedans = morceau => Object.values(phrases).some(p => p && p.replace(/\s/g, " ").includes(morceau));
+  assert.ok(dedans("J’échange dix centièmes contre un dixième."));
+  assert.ok(dedans("J’échange dix unités contre une dizaine."));
+});
