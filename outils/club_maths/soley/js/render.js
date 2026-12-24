@@ -1123,7 +1123,7 @@ function redraw(){
   } else fc.style.display='none';
 
   const st=document.getElementById('status');
-  if(sim.win){st.innerHTML=`<span class="ok">Toutes les cases sont bien servies !</span>`;}
+  if(sim.win){st.innerHTML=`<span class="ok">${L.targets.length>1?'Toutes les cases sont bien servies !':'La case est bien servie !'}</span>`;}
   else{
     const names=LETTRES_CASES;
     /* Les cases encore sans rayon tiennent sur UNE ligne (revue Codex 18/12 : quatre
