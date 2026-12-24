@@ -5902,8 +5902,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // .paliers à 8 dans defi_calcul_mon_parcours.js.
   const PALIER_CALCUL_HAUT = PALIERS_CALCUL.length;
   const PALIER_CALCUL_DEFAUT = Math.max(...PALIERS_CALCUL.filter(ligne => !ligne[3]).map(([n]) => n));
-  const departValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : 1);
   const palierValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : PALIER_CALCUL_DEFAUT);
+  const departValable = n => (Number.isInteger(n) && n >= 1 && n <= PALIER_CALCUL_HAUT ? n : 1);
 
   // Ce que la classe a (classe.reglages), et ce que chaque élève a de
   // différent (eleve.reglages, rangé à part par le serveur) : deux tables
