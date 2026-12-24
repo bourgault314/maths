@@ -413,7 +413,7 @@ function ecarts(a, b) {
 
 // ------------------------------------------------------------ jouer
 async function ouvrir(navigateur, base, taille, {prof = false, parcours = null} = {}) {
-  const contexte = await navigateur.newContext(Object.assign({viewport: {width: taille.largeur, height: taille.hauteur}, deviceScaleFactor: 1},
+  const contexte = await navigateur.newContext(Object.assign({viewport: {width: taille.largeur, height: taille.hauteur}, deviceScaleFactor: 1, reducedMotion: "reduce"},
     taille.tactile ? {hasTouch: true, isMobile: true} : {}));
   const page = await contexte.newPage();
   page.tactile = Boolean(taille.tactile);
@@ -787,8 +787,10 @@ async function toucherEtoile(page, code) {
 async function retourCarte(page) {
   const b = page.locator("#cadre").getByText("La carte", {exact: true});
   if (await b.count()) await appuyer(page, b.first());
-  else await appuyer(page, page.locator(".bseance .rond").first());
+  else await appuyer(page, page.locator(".bseance .rond, .bseance .jarrete").first());
   await attendre(page, 50);
+  // (« J'arrête » après une réponse montre d'abord la correction.)
+  if (await b.count()) { await appuyer(page, b.first()); await attendre(page, 50); }
 }
 async function jouerAToi(page, carnet, nom) {
   const reference = await places(page);
