@@ -330,3 +330,26 @@ test("une durée de moins d'une heure se tape en minutes seules, jamais « 0 h �
   });
   assert.ok(vues >= 20, String(vues));
 });
+
+// Gwenaël (24/12) : dans « On te montre » et quand l'élève s'est trompé, toutes
+// les étapes d'un partage ; jamais pendant qu'il cherche.
+test("un partage se déroule : je compare, je regroupe, je calcule, et la réponse ne s'écrit qu'à la fin", () => {
+  let films = 0;
+  TOUS.forEach(({e}) => {
+    const calcul = CORE.calculDuProbleme(e.court);
+    const {film} = calcul.px.image;
+    assert.equal(Boolean(film), e.schemas.some(s => s.regroupe), e.court);
+    if (!film) return;
+    films += 1;
+    assert.equal(film.length, 3, e.court);
+    assert.match(film[0].phrase, /^Je compare/);
+    assert.match(film[1].phrase, /^Je regroupe tout : [2-9]\d? parts pareilles|^Je regroupe tout : 1\d parts pareilles/, e.court);
+    assert.equal(film[2].phrase, CORE.phraseDe(calcul), e.court);
+    assert.deepEqual(film.map(etape => Boolean(etape.image.masque)), [true, true, false], e.court);
+    assert.deepEqual(film.map(etape => etape.vus > 0), [false, false, true], e.court);
+  });
+  assert.ok(films > 500);
+  const page = lire("outils/calcul_mental/defi_calcul_modules.html");
+  assert.match(page, /if \(etapesDeCorrection\(image\)\) deroulerCorrection\(/);
+  assert.match(page, /if \(state\.correctionEnEtapes\) \{ state\.correctionEnEtapes\(\); return; \}/);
+});

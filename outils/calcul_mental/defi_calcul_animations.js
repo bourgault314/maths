@@ -280,7 +280,9 @@
     }));
     const forme = e => e.outerHTML;
 
-    function aller(vers, {bouge = true} = {}) {
+    // (`net` : un schéma prend la place de l'autre d'un coup, sans se mêler.)
+    function aller(vers, {bouge: demande = true} = {}) {
+      const bouge = demande && !etapes[vers].net;
       arreter();
       const ancien = scene.querySelector("g");
       const neuf = poser(vues[vers]);

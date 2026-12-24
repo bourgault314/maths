@@ -972,8 +972,8 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
    l'autre dans la même place. */
 .dc-partage .dc-vue-regroupe, .dc-partage.est-regroupe .dc-vue-compare { display: none; }
 .dc-partage.est-regroupe .dc-vue-regroupe { display: inline; }
-/* (Deux classes : l'aide est une colonne qui se serre au téléphone.) */
-.dc-aide > .dc-regrouper { display: block; flex: 0 0 auto; align-self: center; min-height: 36px; margin: 2px auto 0; padding: 4px 16px; border: 2px solid var(--teal); border-radius: 999px; background: #fff; color: var(--teal); font: inherit; font-size: 1rem; font-weight: 900; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
+/* (Deux classes : l’aide est une colonne qui se serre au téléphone.) */
+.dc-aide > .dc-regrouper, .erreur-revue > .dc-regrouper { display: block; flex: 0 0 auto; align-self: center; min-height: 36px; margin: 2px auto 0; padding: 4px 16px; border: 2px solid var(--teal); border-radius: 999px; background: #fff; color: var(--teal); font: inherit; font-size: 1rem; font-weight: 900; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 620px) {
   .challenge-playing .question.aide-image .dc-aide { order: -1; margin-top: auto; }
   .challenge-playing .question.aide-image .expression { margin-top: 6px; }

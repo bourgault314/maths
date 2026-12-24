@@ -32493,11 +32493,11 @@
   // (Un partage inégal, comme dans Splat : je compare, je regroupe, je calcule.)
   function pbPartage(partage, compare, regroupe, phrase, vus) {
     const cache = image => Object.freeze(Object.assign({}, image, {masque: true, trouves: 0}));
-    const suite = partage.moins ? `, si j’ajoute ce qui manque` : partage.plus ? ", et ce qui est en orange" : "";
+    const suite = `${partage.plus ? ", et ce qui est en orange" : ""}${partage.moins ? ", si j’ajoute ce qui manque" : ""}`;
     return Object.freeze([
-      {image: cache(compare), phrase: "Je compare : les parts bleues sont pareilles.", vus: 0},
-      {image: cache(regroupe), phrase: `Je regroupe tout : ${partage.parts} parts pareilles${suite}.`, vus: 0},
-      {image: regroupe, phrase, vus}
+      {image: cache(compare), phrase: "Je compare : les parts bleues sont pareilles.", vus: 0, net: true},
+      {image: cache(regroupe), phrase: `Je regroupe tout : ${partage.parts} parts pareilles${suite}.`, vus: 0, net: true},
+      {image: regroupe, phrase, vus, net: true}
     ]);
   }
   function pbCalcul(e) {

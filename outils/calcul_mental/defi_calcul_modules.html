@@ -500,6 +500,7 @@
         effacerAuProchain: false,
         waitingForContinue: false,
         correctionAfficheeA: 0,
+        correctionEnEtapes: null,
         autoAdvanceTimer: null,
         // L'aide qu'on touche dans « J'apprends » (rekenrek, glisse-nombres).
         manip: null,
@@ -6948,6 +6949,7 @@
 
       function clearAnswerFeedback() {
         state.waitingForContinue = false;
+        state.correctionEnEtapes = null;
         $("answer-feedback").textContent = "";
         $("answer-feedback").className = "dc-bulle";
         retirerCorrectionSurPave();
@@ -7203,7 +7205,7 @@
         const trait = t.textContent.trim() && t.getScreenCTM && t.getScreenCTM();
         return trait && parseFloat(getComputedStyle(t).fontSize) * trait.a / echelleCourante() < 8.5;
       });
-      function montrerImage(image, consigne = "") {
+      function montrerImage(image, consigne = "", etape = null) {
         const aide = $("aide");
         const morceaux = [];
         if (consigne) {
@@ -7223,15 +7225,16 @@
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(court));
           aide.lastChild.replaceWith(dessin.firstChild);
         }
-        avecRegrouper(image);
+        avecRegrouper(image, etape);
       }
 
       // Un partage inégal, comme dans Splat (Gwenaël, 24/12/2026) : le schéma
       // qui compare, puis une flèche vers le schéma regroupé, et retour. Les
       // deux tiennent dans la même place : rien ne saute, et le « ? » se
       // remplit dans les deux à la fois.
-      let regroupeVu = {partage: null, oui: false};
-      function avecRegrouper(image) {
+      let regroupeVu = {partage: null, oui: false, fini: false};
+      // (`etape` : la correction déroulée. Pas de flèche avant la fin.)
+      function avecRegrouper(image, etape = null) {
         const blocs = (image && Array.isArray(image.blocs) && image.blocs) || [];
         const bloc = blocs.find(b => b.schema && b.schema.regroupe);
         if (!bloc) return;
@@ -7239,7 +7242,7 @@
         const fini = !image.masque;
         // (Le même calcul redessiné garde le schéma que l'élève regardait ; la
         // correction montre le schéma regroupé.)
-        if (regroupeVu.partage !== bloc.schema || fini) regroupeVu = {partage: bloc.schema, oui: fini};
+        if (regroupeVu.partage !== bloc.schema || fini || regroupeVu.fini || etape !== null) regroupeVu = {partage: bloc.schema, oui: fini || etape > 0, fini: fini || etape !== null};
         const boite = document.createElement("div");
         boite.innerHTML = AIDES.dessinerImage(pourEcran({...image, blocs: blocs.map(b => (b === bloc ? {schema: b.schema.regroupe} : b))}));
         const place = aide.lastChild, dessins = [place, boite.firstChild];
@@ -7270,7 +7273,30 @@
           bouton.blur();
         });
         montrer();
+        if (!fini && etape !== null) bouton.style.visibility = "hidden";
         aide.append(bouton);
+      }
+
+      // Il s'est trompé dans un partage inégal : toutes les étapes, avec les
+      // nombres de son problème (Gwenaël, 24/12/2026). « Suivant » : je
+      // compare, je regroupe, je calcule ; la bonne réponse s'écrit à la fin.
+      function etapesDeCorrection(image) {
+        return image && image.film && Array.isArray(image.blocs) && image.blocs.some(b => b.schema && b.schema.regroupe) ? image.film : null;
+      }
+      function deroulerCorrection(question, image, {tapee, ecrite, attendue, passe}) {
+        const film = etapesDeCorrection(image), fin = film.length - 1;
+        $("methode").hidden = true;
+        const poser = rang => {
+          state.correctionEnEtapes = rang < fin ? () => poser(rang + 1) : null;
+          state.correctionAfficheeA = Date.now();
+          state.answer = rang < fin ? ecrite : attendue;
+          renderInlineAnswer(rang < fin ? (passe ? "" : "is-wrong") : "is-corrected");
+          // (Deux dessins pareils par étape, l'un ou l'autre visible.)
+          montrerImage(pourQuestion(question, rang < fin ? Object.assign({}, image, {masque: true, trouves: 0}) : image), "", rang);
+          AIDES.ecrireTexte($("answer-feedback"), `${rang || passe ? "" : `Ta réponse\u00a0: ${tapee}. `}${rang < fin ? "" : "Je calcule\u00a0: "}${film[rang].phrase}`);
+          poserCorrectionSurPave();
+        };
+        poser(0);
       }
 
       // « J'écris » (lot « relier », 31/10/2026) : le dessin au-dessus des
@@ -11588,6 +11614,7 @@
         state.waitingForContinue = true;
         retirerTuiles();
         state.correctionAfficheeA = juste || auTest ? 0 : Date.now();
+        state.correctionEnEtapes = null;
         const feedback = $("answer-feedback");
         feedback.className = `dc-bulle ${juste ? "is-correct" : "is-wrong"}`;
         // (Relecture Codex du lot T1 : « Pas encore. Cherche avec le schéma. »
@@ -11620,6 +11647,7 @@
           // (Lot « décomposition » : les cases fausses, gardées pour la
           // correction case par case.)
           state.casesJustes = passe ? null : CORE.casesJustes(question.calcul, state.answer);
+          const ecrite = passe ? "" : state.answer;
           state.answer = attendue;
           // Lot 7-0 : le dessin à étapes écrit ses réponses, ligne par ligne.
           if (question.dessinEtapes) renderEtapesQuestion(question, {revelees: true});
@@ -11660,7 +11688,8 @@
           if (image) {
             if (state.manip) { state.manip.detruire(); state.manip = null; }
             $("question-card").classList.remove("aide-perles", "aide-glisse", "manip-entraine", "est-finie");
-            montrerImage(pourQuestion(question, image));
+            if (etapesDeCorrection(image)) deroulerCorrection(question, image, {tapee, ecrite, attendue, passe});
+            else montrerImage(pourQuestion(question, image));
             // La touche « , » ne sert plus (la réponse est écrite) : la place
             // va à l'image.
             $("touches").hidden = true;
@@ -11801,6 +11830,7 @@
         const serie = state.serie;
         if (state.waitingForContinue) {
           if (state.correctionAfficheeA && Date.now() - state.correctionAfficheeA < DELAI_LECTURE_CORRECTION_MS) return;
+          if (state.correctionEnEtapes) { state.correctionEnEtapes(); return; }
           avancerSerie();
           return;
         }
@@ -12967,7 +12997,24 @@
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(image));
           boite.append(dessin);
         }
-        if (texte) {
+        // (Un partage inégal : ses étapes, une par une.)
+        const film = ANIMATIONS && etapesDeCorrection(image);
+        if (film) {
+          const phrases = document.createElement("div");
+          phrases.className = "jap-phrases erreur-phrases";
+          phrases.setAttribute("aria-live", "polite");
+          const suite = document.createElement("button");
+          suite.type = "button";
+          suite.className = "dc-regrouper";
+          boite.append(phrases, suite);
+          const joue = ANIMATIONS.monter({
+            lieu: boite.querySelector(".dc-aide"), phrases, etapes: film,
+            dessiner: i => AIDES.dessinerImage(pourEcran(i)),
+            ecrire: (element, t) => AIDES.ecrireTexte(element, t),
+            surEtape: ({fini}) => { suite.textContent = fini ? "Revoir" : "Étape suivante\u00a0→"; }
+          });
+          suite.addEventListener("click", () => (joue.rang() === film.length - 1 ? joue.revoir() : joue.suivant()));
+        } else if (texte) {
           const p = document.createElement("p");
           p.className = "erreur-phrase";
           AIDES.ecrireTexte(p, texte);
