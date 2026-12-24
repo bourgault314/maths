@@ -28879,7 +28879,9 @@
     const ecrite = frac ? `${reste < 0 ? "−" : ""}${Math.abs(reste)}/${k}` : "";
     const phrase = fr(`Regarde : il y a plus de ${X} ${gauche ? "à gauche" : "à droite"}. ${opX} des deux côtés : ${gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`}. ${nb !== 0 ? `${opN} des deux côtés : ${gauche ? `${kx} = ${f(reste)}` : `${f(reste)} = ${kx}`}. ` : ""}${k === 1 && nb !== 0 ? "" : frac ? `÷ ${k} : ${X} = ${divise}, qui ne tombe pas juste : ${X} = ${ecrite}.` : `÷ ${k} : ${X} = ${f(sol)}.`}`.trim());
     const etapes = nb !== 0 ? [[`${f(autre)} ${nb > 0 ? "−" : "+"} ${f(Math.abs(nb))} = ?`, reste]] : [];
-    return s2Calcul("E2", 1, forme, texte, sol, {a, b, c, d, k, reste, image: t3bPile(blocs), phrase, etapes, consigne: gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`},
+    return s2Calcul("E2", 1, forme, texte, sol, {a, b, c, d, k, reste, image: t3bPile(blocs), phrase, etapes, consigne: gauche ? `${s2Membre(k, b)} = ${f(d)}` : `${f(b)} = ${s2Membre(k, d)}`,
+      // (Le reste trouvé s'écrit dans les flèches avant la fraction.)
+      ...(frac && etapes.length ? {ecrisCaches: Object.freeze([0, 1])} : {})},
       frac ? {modele, oubliSigne: -sol, partage: reste, renverse: exact(k / reste), rare: 0}
         : {modele, oubliSigne: -sol, partage: reste !== sol ? reste : -999, rare: Number.isInteger(sol) ? 0 : 1}, null, ecrite);
   }
@@ -35354,10 +35356,12 @@
     const code = trCode(valeur);
     const lu = trigoLu(code);
     const axe = fn === "cos" ? "horizontal" : "vertical";
-    const blocs = [degres || !d ? null : bL([`${angle}, c’est ${f(d)}°.`], "vert"),
+    // (Les degrés sont la première case de l'élève : l'aide part de π.)
+    const enDegres = !degres && Boolean(d);
+    const blocs = [enDegres ? bL([mT(d === 180 ? `${PI}, c’est ` : `${PI}, c’est 180° ; ${angle}, c’est `), mC(f(d), 0), mT("°.")], "vert") : null,
       trCercle([{a: trRad(d), ton: "orange", nom: d || degres ? angle : "", projection: fn, rayon: true}]),
       bL([`Le ${fn === "cos" ? "cosinus" : "sinus"} : jusqu’où va l’ombre sur l’axe ${axe}.`], "gris"),
-      bF([mT(`${fn}(${angle}) = `), scK(lu, 0)], "bleu")];
+      bF([mT(`${fn}(${angle}) = `), enDegres ? Object.freeze(Object.assign({}, scK(lu, 1), {ensuite: true})) : scK(lu, 0)], "bleu")];
     const phrase = fr(`Regarde : ${degres || !d ? "" : `${angle}, c’est ${f(d)}°. `}Sur le cercle, l’ombre du point sur l’axe ${axe} : ${fn}(${angle}) = ${lu}.`);
     const etapes = degres || !d ? [] : [[`${angle} = ?°`, d]];
     return trCalcul("T1", niveau, forme, texte, code, {d, fn, angle, image: t3bPile(blocs), phrase, etapes, consigne: degres || !d ? `${fn}(${angle})` : `${angle} = ?°`},

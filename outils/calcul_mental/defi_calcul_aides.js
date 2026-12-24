@@ -10284,6 +10284,13 @@
       if (lignes[lignes.length - 1].length && t3pLargeur(essai, ton.taille) + 16 > largeurMax) lignes.push([...mot]);
       else lignes[lignes.length - 1] = essai;
     });
+    // (Une étape seule : la question se coupe après son « : », « ordonnée : »
+    // puis « (4 + (−2)) ÷ 2 = ? », quand les deux bouts tiennent.)
+    if (o.une && lignes.length > 1 && l.ligne.some(m => m.cache !== undefined)) {
+      const k = mots.findIndex(mot => /: *$/.test(mot.map(m => m.t).join("")));
+      const deux = k >= 0 && k < mots.length - 1 ? [mots.slice(0, k + 1).flat(), mots.slice(k + 1).flat()] : [];
+      if (deux.length && deux.every(x => t3pLargeur(x, ton.taille) + 16 <= largeurMax * 1.2)) lignes.splice(0, lignes.length, ...deux);
+    }
     if (lignes.length < 2) return entieres ? t3pCouper(o, l, largeurMax, false) : null;
     // (La loupe 🔎 n'est écrite qu'une fois, en tête.)
     // (Les mots d'un même morceau se recollent : un texte par morceau,
