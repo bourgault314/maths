@@ -3136,7 +3136,6 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-relier button { min-height: 52px; }
   .jap-relier button.fraction { font-size: 1.5rem; }
 }
-body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden; }
 @media (min-width: 900px) and (min-height: 600px) {
   .jap-type { min-height: 60px; font-size: 1.45rem; }
   .jap-calcul .correction-expression { font-size: 2.6rem; }
