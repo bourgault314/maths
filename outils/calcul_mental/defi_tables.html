@@ -11271,9 +11271,7 @@
       function renderChoixPremiereTable(etapes, etat) {
         const conseillee = PARCOURS.tableDeSeance(parcours);
         $("acc-table-titre").textContent = "Par quelle table veux-tu commencer ?";
-        const texte = document.createElement("p");
-        texte.className = "decouverte-texte";
-        texte.textContent = conseillee === null ? "" : `La table de ${conseillee} est conseillée.`;
+        // 24/12/2026 (Gwenaël) : « conseillée » est écrit une seule fois, sur la table elle-même.
         const choix = document.createElement("div");
         choix.className = "matable-choix decouverte-choix";
         choix.setAttribute("role", "group");
@@ -11302,7 +11300,7 @@
           });
           choix.append(bouton);
         });
-        etapes.append(texte, choix);
+        etapes.append(choix);
       }
 
       // Le résultat d'une validation lancée depuis la découverte : le verdict
