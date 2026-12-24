@@ -103,10 +103,10 @@ test("3. la moitié de la séance : 300 s sur 10 min, 450 s sur 15", () => {
   assert.equal(P.moitieDeSeancePassee(p, {aujourdhui: jour}), true);
 });
 
-test("4. la carte : elle brille (une semaine), elle brille en orange (un mois) ; le panneau : « Elle a tenu : … »", () => {
+test("4. la carte : la case se remplit, le fond (une semaine), le fond et la bordure (un mois) ; le panneau : « Elle a tenu : … »", () => {
   const carte = corps("renderCarte");
-  assert.ok(carte.includes('bouton.append(tenu ? etoileTenue(30, e.aTenu) : dessinEtoile(dessinDe(e)));'));
-  assert.ok(carte.includes('if (tenu === "mois") bouton.classList.add("mois");'));
+  assert.ok(carte.includes('bouton.append(dessinEtoile(dessinDe(e)));'));
+  assert.ok(carte.includes('if (tenu) bouton.classList.add(...classesTenue(e.aTenu));'));
   assert.ok(carte.includes('`gagnée${tenu === "mois" ? ", a tenu un mois" : tenu ? ", a tenu une semaine" : ""}${revient ? ", dans tes calculs du jour" : ""}`'));
   // La flèche : toute étoile qui a au moins un calcul aujourd'hui ; la ligne
   // « 28 calculs du jour, sur 7 étoiles ».
@@ -115,11 +115,17 @@ test("4. la carte : elle brille (une semaine), elle brille en orange (un mois) ;
   assert.ok(corps("calculsDuJourParEtoile").includes("calculs += q.premier ? PARCOURS.SEUILS.retour.premierCalculs : 1;"));
   assert.ok(carte.includes('$("carte-reviennent").textContent = reviennent ? texteDuJour(duJour.calculs, reviennent) : "";'));
   assert.ok(!PAGE.includes("cocheTenue"), "plus de coche (planche T-3)");
-  const brille = corps("etoileTenue");
-  assert.ok(brille.includes("for (let i = 0; i < 8; i += 1)"), "huit rayons");
-  assert.ok(brille.includes('["fill", mois ? "#ff9d1c" : "#f9bf3b"]'), "orange au bout d'un mois, dorée avant");
+  // (24/12/2026, dessin C : plus de rayons ni d'étoile orange.)
+  assert.ok(!PAGE.includes("etoileTenue") && !PAGE.includes("#ff9d1c"), "plus de rayons");
+  assert.ok(PAGE.includes('const classesTenue = jours => ({mois: ["a-tenu", "mois"], semaine: ["a-tenu"]})[niveauTenu(jours)] || [];'));
+  assert.ok(corps("etoileEnCase").includes('petite.append(dessinEtoile("gagnee", taille));'), "la même étoile dorée partout");
+  assert.ok(corps("ouvrirPanneau").includes("etoileEnCase(30, e.aTenu)"));
   assert.match(PAGE, /const niveauTenu = jours => \(jours >= 30 \? "mois" : jours >= 7 \? "semaine" : ""\);/);
-  assert.match(CSS, /\.ck-case\.gagnee\.mois \{ border-color: #c98a00; background: #ffefc2; \}/);
+  assert.ok(CSS.includes("--case-gagnee: #e6e2d6; --case-semaine: #ffedb0; --case-mois: #ffdf85; --case-mois-bord: #b87f00;"), "les couleurs, au même endroit");
+  for (const c of [".ck-case.gagnee", ".ck-petite-case"]) {
+    assert.ok(CSS.includes(`${c}.a-tenu { border-color: var(--case-semaine); background: var(--case-semaine); }`), `${c} : le fond`);
+    assert.ok(CSS.includes(`${c}.a-tenu.mois { border-color: var(--case-mois-bord); background: var(--case-mois); }`), `${c} : le fond et la bordure`);
+  }
   assert.ok(PAGE.includes('corps.unshift(phrasePanneau(fort, ` tu l’as retrouvée ${dureeTenue(e.aTenu, true)} après.`));'));
 });
 
@@ -127,7 +133,7 @@ test("4 bis. le bilan et « Séance terminée »", () => {
   const bloc = corps("blocEtoilesDuJour");
   assert.ok(bloc.includes('soude(`${tenues} ${tenues > 1 ? "ont" : "a"} tenu une semaine ou plus\\u00a0!`)'));
   assert.ok(bloc.includes("duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;"));
-  assert.ok(bloc.includes("ligne.append(etoileTenue(26, e.tenu), nom, quand);"));
+  assert.ok(bloc.includes("ligne.append(etoileEnCase(22, e.tenu), nom, quand);"));
   const fin = corps("renderFinDeSeance");
   assert.ok(fin.includes('tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu"'));
   assert.ok(fin.indexOf('"Mes calculs du jour"') < fin.indexOf("étoiles ont tenu"), "juste après Mes calculs du jour");

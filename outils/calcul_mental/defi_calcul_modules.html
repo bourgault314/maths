@@ -3773,13 +3773,13 @@
             const partie = dessinDe(e) === "perdue";
             bouton.className = `ck-case ${e.etat}${partie ? " partie" : ""}${e.cle === vise ? " suivante" : ""}`;
             bouton.dataset.cle = e.cle;
-            // Lot « l'étoile qui a tenu » (planche T-3, choix de Gwenaël du
-            // 15/12) : retrouvée une semaine après ou plus, elle brille ; un
-            // mois après ou plus, elle brille en orange (la flèche du retour
-            // reste en haut à droite).
+            // Lot « l'étoile, le fond, la bordure » (choix de Gwenaël du
+            // 24/12/2026, à la place des rayons) : l'étoile ne change pas, sa
+            // case se remplit — le fond au bout d'une semaine, la bordure au
+            // bout d'un mois (la flèche du retour reste en haut à droite).
             const tenu = e.etat === "gagnee" ? niveauTenu(e.aTenu) : "";
-            bouton.append(tenu ? etoileTenue(30, e.aTenu) : dessinEtoile(dessinDe(e)));
-            if (tenu === "mois") bouton.classList.add("mois");
+            bouton.append(dessinEtoile(dessinDe(e)));
+            if (tenu) bouton.classList.add(...classesTenue(e.aTenu));
             // Lot « les retours » (planche R-1, choix de Gwenaël du 07/12) :
             // une petite flèche bleue sur l'étoile qui revient aujourd'hui (ou
             // en retard) ; elle part dès que son calcul est fait.
@@ -6222,7 +6222,7 @@
         // (Lot V2b : la ceinture où l'élève était — celle de l'étoile ouverte.)
         if (e && e.etage) state.etageVu = e.etage;
         const titre = $("panneau-titre");
-        titre.replaceChildren(dessinEtoile(MODE_PROF ? e.etat : dessinDe(e), 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
+        titre.replaceChildren(!MODE_PROF && e.etat === "gagnee" && niveauTenu(e.aTenu) ? etoileEnCase(30, e.aTenu) : dessinEtoile(MODE_PROF ? e.etat : dessinDe(e), 38), ecrireAvecFractions(document.createElement("span"), nomCompetence(id, n)));
         const corps = [];
         const exemple = exempleDe(id, n);
         if (exemple) {
@@ -6333,36 +6333,21 @@
         return {etoiles, calculs};
       }
       // La flèche du retour (planche R-1) : un rond bleu, une flèche qui tourne.
-      // Lot « l'étoile qui a tenu » (15/12/2026, planche T-3, B « trois
-      // niveaux » choisi par Gwenaël, à la place de la coche) : retrouvée une
-      // semaine après ou plus, l'étoile BRILLE (huit petits rayons dorés) ;
-      // un mois après ou plus, elle brille ET devient orange (sa case plus
-      // dorée : .ck-case.mois). `jours` : PARCOURS.dureeTenue (7, 14, 30, 60).
+      // Lot « l'étoile, le fond, la bordure » (24/12/2026, dessin C choisi par
+      // Gwenaël, à la place des rayons du 15/12) : l'étoile reste dorée, c'est
+      // sa CASE qui se remplit. Gagnée : une case blanche ; retrouvée une
+      // semaine après ou plus : le fond (.a-tenu) ; un mois après ou plus : le
+      // fond et la bordure (.a-tenu.mois). `jours` : PARCOURS.dureeTenue
+      // (7, 14, 30, 60).
       const niveauTenu = jours => (jours >= 30 ? "mois" : jours >= 7 ? "semaine" : "");
-      function etoileTenue(taille, jours = 7) {
-        const mois = niveauTenu(jours) === "mois";
-        const svg = document.createElementNS(SVG, "svg");
-        svg.setAttribute("viewBox", "-8 -8 46 42");
-        svg.setAttribute("width", String(Math.round(taille * 44 / 30)));
-        svg.setAttribute("height", String(Math.round(taille * 40 / 30)));
-        svg.setAttribute("aria-hidden", "true");
-        svg.setAttribute("focusable", "false");
-        svg.setAttribute("class", `ck-etoile ck-etoile-tenue${mois ? " mois" : ""}`);
-        for (let i = 0; i < 8; i += 1) {
-          const angle = (i * 45 - 90) * Math.PI / 180;
-          const r1 = 14.2;
-          const r2 = i % 2 ? 17.6 : 19.4;
-          const rayon = document.createElementNS(SVG, "line");
-          const point = (r, axe) => (axe === "x" ? 15 + r * Math.cos(angle) : 13.3 + r * Math.sin(angle)).toFixed(2);
-          [["x1", point(r1, "x")], ["y1", point(r1, "y")], ["x2", point(r2, "x")], ["y2", point(r2, "y")],
-            ["stroke", "#e09a00"], ["stroke-width", "2.2"], ["stroke-linecap", "round"]].forEach(([k, v]) => rayon.setAttribute(k, v));
-          svg.append(rayon);
-        }
-        const etoile = document.createElementNS(SVG, "path");
-        [["d", FORME_ETOILE], ["fill", mois ? "#ff9d1c" : "#f9bf3b"], ["stroke", mois ? "#7a3d00" : "#143451"], ["stroke-width", "1.9"], ["stroke-linejoin", "round"]]
-          .forEach(([k, v]) => etoile.setAttribute(k, v));
-        svg.append(etoile);
-        return svg;
+      const classesTenue = jours => ({mois: ["a-tenu", "mois"], semaine: ["a-tenu"]})[niveauTenu(jours)] || [];
+      // Hors de la carte (le bilan, « Séance terminée », le panneau), l'étoile
+      // gagnée dans une petite case, la même que sur la carte.
+      function etoileEnCase(taille, jours = 0) {
+        const petite = document.createElement("span");
+        petite.classList.add("ck-petite-case", ...classesTenue(jours));
+        petite.append(dessinEtoile("gagnee", taille));
+        return petite;
       }
       // « 1 semaine », « 2 semaines », « 1 mois », « 2 mois » ; avec
       // `enLettres` : « une semaine », « deux semaines », « un mois »…
@@ -13228,7 +13213,7 @@
         bloc.append(tete);
         // Lot « l'étoile qui a tenu » (planche T-1) : « 7 ont tenu une
         // semaine ou plus ! », puis « a tenu 1 semaine / revient dans
-        // 2 semaines » sur leur ligne, la coche sur l'étoile.
+        // 2 semaines » sur leur ligne, l'étoile dans sa case.
         const tenues = gardees.filter(e => e.tenu > 0 && !e.rate).length;
         if (tenues) {
           const joie = document.createElement("p");
@@ -13253,13 +13238,15 @@
             const duree = document.createElement("b");
             duree.textContent = `a tenu ${dureeTenue(e.tenu)}`;
             quand.append(duree, soude(`revient ${dansCombien(e.jours)}`));
-            ligne.append(etoileTenue(26, e.tenu), nom, quand);
+            ligne.append(etoileEnCase(22, e.tenu), nom, quand);
             bloc.append(ligne);
             return;
           }
           const debut = e.rate ? "un calcul raté" : tient(e) ? "tient" : "juste, mais lent";
           quand.append(soude(`${debut} :`), document.createElement("br"), soude(e.rate ? "il revient demain" : `revient ${tient(e) ? dansCombien(e.jours) : "demain"}`));
-          ligne.append(dessinEtoile("gagnee", 26), nom, quand);
+          // (Revenue par une autre sorte, elle garde la case qu'elle a sur la carte.)
+          const placee = e.rate ? null : etatEtoile(e.module, e.niveau);
+          ligne.append(etoileEnCase(22, placee ? placee.aTenu : 0), nom, quand);
           bloc.append(ligne);
         });
         return [bloc];
@@ -13448,7 +13435,7 @@
           morceaux.push(ligneDeFin(coche, "Mes calculs du jour", `${retrouves.justes} ${retrouves.justes > 1 ? "retrouvés" : "retrouvé"} sur ${retrouves.total}`, large));
           // Lot « l'étoile qui a tenu » (planche T-1) : juste après.
           const tenues = retrouves.tenues || 0;
-          if (tenues > 0) morceaux.push(ligneDeFin(etoileTenue(30), tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu",
+          if (tenues > 0) morceaux.push(ligneDeFin(etoileEnCase(22, 7), tenues > 1 ? `${tenues} étoiles ont tenu` : "1 étoile a tenu",
             tenues > 1 ? "Tu les as retrouvées une semaine après, ou plus." : "Tu l’as retrouvée une semaine après, ou plus.", large));
         }
         const ceintures = state.seance && Array.isArray(state.seance.ceintures) ? state.seance.ceintures : [];
