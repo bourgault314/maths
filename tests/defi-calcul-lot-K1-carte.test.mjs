@@ -537,7 +537,7 @@ test("« Continuer » : le J'apprends commencé, puis l'étoile à regagner, pui
   // Tout est gagné, rien n'est dû.
   const tout = tenir(CARTE.ordre, {b: 5, e: plus(3)});
   // (Correctif K1 : `tempsFini` dit quand il reste des étoiles mais que plus rien ne tient dans la séance.)
-  assert.deepEqual(P.continuer(tout, CARTE, {aujourdhui: J}), {type: "revision", calculs: 10, toutGagne: true, prochainRetour: 3}, "« Tout est gagné. Tes étoiles reviennent dans 3 jours. »");
+  assert.deepEqual(P.continuer(tout, CARTE, {aujourdhui: J}), {type: "revision", calculs: 15, toutGagne: true, prochainRetour: 3}, "« Tout est gagné. Tes étoiles reviennent dans 3 jours. »");
 });
 
 test("G6 — rien de ce que la séance propose n'est lu dans un plan : un plan trafiqué ne désigne aucune étoile", () => {

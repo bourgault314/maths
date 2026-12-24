@@ -1161,9 +1161,11 @@
       // avec la minute de tolérance. Il s'arrête entre deux cas et reprend le
       // lendemain à son étape, lot « la leçon reprend ».)
       durees: Object.freeze({tente: 60, apprends: 60, encore: 150}), paliers: 11, etagesMax: 11,
-      // Lot « finir la séance » (24/12/2026) : la révision d'un jour où tout
-      // est gagné et où rien ne revient, en calculs.
-      revision: 10}),
+      // Lot « finir la séance » (24/12/2026, choix de Gwenaël) : la révision
+      // d'un jour où tout est gagné et où rien ne revient — longue comme un
+      // paquet du jour (`jour.paquet` points), dans les étoiles gagnées des
+      // `revision` dernières classes.
+      revision: 3}),
     // Les étoiles gagnées dans une séance, au journal : un compte.
     nouveautes: Object.freeze({maximum: 99}),
     // Le journal d'une séance (lot G1) : des comptes bornés, la durée en
@@ -3477,7 +3479,7 @@
       // (Un 2e calcul attend depuis hier : lui d'abord ; il ne coûte rien,
       // le paquet ne le comptait pas.)
       if (secondEnAttente(parcours, plan, aujourdhui, reglage)) return {type: "paquet", calculs: 1, raison: "encours"};
-      return {type: "revision", calculs: SEUILS.seance.revision, toutGagne, prochainRetour};
+      return {type: "revision", calculs: listeDeRevision(parcours, plan, aujourdhui, reglage).length, toutGagne, prochainRetour};
     }
     return {type: "rien", toutGagne, tempsFini: jouables > 0, prochainRetour};
   }
@@ -3666,32 +3668,57 @@
     return copie;
   }
 
-  // Lot « finir la séance » : les étoiles de la révision — `calculs` étoiles
-  // gagnées, au hasard (`graine`), une seule fois chacune tant qu'il y en a
-  // assez. Rien n'est lu des échéances : une révision ne fait ni monter, ni
+  // Lot « finir la séance » : les étoiles de la révision — des étoiles
+  // gagnées des trois dernières classes, mélangées, un paquet du jour en
+  // points. L'ordre ne dépend que du jour : une révision laissée en route
+  // (`p[PLAN.paquet]` : les points qui restent) reprend où elle en était.
+  // Rien n'est lu des échéances : une révision ne fait ni monter, ni
   // descendre, ni partir une étoile.
-  function tirerRevision(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers, graine = 1} = {}) {
-    const p = normaliserParcours(parcours, {aujourdhui});
-    const reglage = palierDeSeance(palier);
-    const gagnees = planDeCarte(carte).ordre.filter(e => e.etage <= reglage && p.modules[e.module] && tenue(p.modules[e.module], e.index));
-    let etat = entier(graine, 1, 2147483646, 1);
+  function listeDeRevision(parcours, plan, aujourdhui, reglage) {
+    const gagnees = plan.ordre.filter(e => e.etage <= reglage && parcours.modules[e.module] && tenue(parcours.modules[e.module], e.index));
+    const classes = [...new Set(gagnees.map(e => e.etage))].sort((a, b) => b - a).slice(0, SEUILS.seance.revision);
+    const etoiles = gagnees.filter(e => classes.includes(e.etage));
+    let etat = indexDuJour(aujourdhui) % 2147483646 + 1;
     const hasard = () => { etat = etat * 48271 % 2147483647; return etat / 2147483647; };
     hasard();
-    for (let i = gagnees.length - 1; i > 0; i -= 1) {
+    hasard();
+    for (let i = etoiles.length - 1; i > 0; i -= 1) {
       const j = Math.floor(hasard() * (i + 1));
-      [gagnees[i], gagnees[j]] = [gagnees[j], gagnees[i]];
+      [etoiles[i], etoiles[j]] = [etoiles[j], etoiles[i]];
     }
-    return Array.from({length: gagnees.length ? SEUILS.seance.revision : 0}, (_, i) => gagnees[i % gagnees.length])
-      .map(e => ({module: e.module, niveau: e.niveau}));
+    // (Moins d'étoiles que de calculs : on refait un tour.)
+    const liste = [];
+    let budget = SEUILS.jour.paquet;
+    for (let pris = true; pris && budget > 0;) {
+      pris = false;
+      etoiles.forEach(e => {
+        const points = pointsDe(e);
+        if (points > budget) return;
+        budget -= points;
+        pris = true;
+        liste.push({module: e.module, niveau: e.niveau, points});
+      });
+    }
+    const reste = seanceOuverte(parcours, aujourdhui) ? parcours.seance.p[PLAN.paquet] : 0;
+    let faits = reste ? SEUILS.jour.paquet - reste : 0;
+    while (faits > 0 && liste.length > 1) faits -= liste.shift().points;
+    return liste;
+  }
+  function tirerRevision(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
+    return listeDeRevision(normaliserParcours(parcours, {aujourdhui}), planDeCarte(carte), aujourdhui, palierDeSeance(palier));
   }
   // Un calcul de la révision : il compte dans la séance (ses calculs, ses
-  // justes), jamais dans l'étoile.
-  function noterRevision(parcours, {juste = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
+  // justes), jamais dans l'étoile. Le dernier : l'étape est faite, même si
+  // la page se ferme avant le bilan.
+  function noterRevision(parcours, {juste = false, points = 1, dernier = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     if (!seanceOuverte(copie, aujourdhui)) return copie;
     noterJour(copie, aujourdhui);
     compterEnCours(copie, EN_COURS.calculs, 1, source);
     if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
+    const p = copie.seance.p;
+    p[PLAN.paquet] = dernier ? 0 : Math.max(1, (p[PLAN.paquet] || SEUILS.jour.paquet) - entier(points, 1, SEUILS.jour.dur, 1));
+    if (dernier && !copie.seance.etape) copie.seance.etape = 1;
     marquerSeance(copie);
     return copie;
   }

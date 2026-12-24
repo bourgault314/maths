@@ -34,24 +34,32 @@ test("tout gagné, rien ne revient : la révision, une fois par jour", () => {
   const avant = etat(GAGNE, LENDEMAIN);
   assert.equal(avant.continuer.type, "revision");
   assert.equal(avant.continuer.toutGagne, true);
-  assert.equal(avant.continuer.calculs, P.SEUILS.seance.revision);
+  assert.equal(avant.continuer.calculs, 30, "au CP, aussi long qu'un paquet du jour");
   assert.equal(avant.but.type, "rien", "pas d'étoile du jour à annoncer");
   assert.equal(etat(GAGNE, J1).continuer.type, "rien", "la séance du jour est déjà faite");
 
   let p = P.ouvrirSeance(GAGNE, CARTE, opts(LENDEMAIN, {alea: .5}));
   assert.equal(etat(p, LENDEMAIN).aFermer, false, "ouverte et quittée aussitôt : pas finie");
   assert.equal(P.fermerSeance(p, CARTE, opts(LENDEMAIN)).fermee, false);
-  const liste = P.tirerRevision(p, CARTE, opts(LENDEMAIN, {graine: 42}));
-  assert.equal(liste.length, P.SEUILS.seance.revision);
-  assert.equal(new Set(liste.map(e => `${e.module}-${e.niveau}`)).size, liste.length, "dix étoiles différentes");
+  const liste = P.tirerRevision(p, CARTE, opts(LENDEMAIN));
+  assert.equal(liste.length, 30);
+  assert.equal(new Set(liste.slice(0, 21).map(e => `${e.module}-${e.niveau}`)).size, 21, "toutes les étoiles avant d'en refaire une");
   const memoire = etoiles(p);
-  liste.forEach((_, i) => { p = P.noterRevision(p, {juste: i !== 3}, opts(LENDEMAIN)); });
+  liste.forEach((e, i) => {
+    p = P.noterRevision(p, {juste: i !== 3, points: e.points, dernier: i === 29}, opts(LENDEMAIN));
+    // Laissée en route : elle reprend où elle en était, la même liste.
+    if (i === 11) {
+      assert.equal(etat(p, LENDEMAIN).continuer.calculs, 18);
+      assert.deepEqual(P.tirerRevision(p, CARTE, opts(LENDEMAIN)), liste.slice(12));
+    }
+  });
+  assert.equal(etat(p, LENDEMAIN).continuer.type, "rien", "la page fermée avant le bilan : pas de 2e révision");
   const fin = P.terminerCalculsDuJour(p, opts(LENDEMAIN));
   assert.equal(fin.finie, true);
   assert.equal(faites(fin.parcours, LENDEMAIN), 1);
   assert.equal(etoiles(fin.parcours), memoire, "une erreur ne change aucune étoile");
-  assert.equal(fin.parcours.journal.calculs.at(-1), 10);
-  assert.equal(fin.parcours.journal.justes.at(-1), 9);
+  assert.equal(fin.parcours.journal.calculs.at(-1), 30);
+  assert.equal(fin.parcours.journal.justes.at(-1), 29);
   assert.equal(etat(fin.parcours, LENDEMAIN).continuer.type, "rien");
 });
 
@@ -82,4 +90,23 @@ test("un 2e calcul attend depuis la veille : lui d'abord", () => {
 test("une étoile reste à gagner : rien ne change", () => {
   assert.equal(etat(GAGNE, LENDEMAIN, {palier: 2}).continuer.type, "etoile");
   assert.equal(etat(P.creerParcours(), J1).continuer.type, "etoile");
+});
+
+test("la révision prend les trois dernières classes, en points comme un paquet du jour", () => {
+  const plan = P.normaliserParcours(GAGNE, {aujourdhui: LENDEMAIN});
+  // Toutes les étoiles jusqu'à la 5e (étage 7), gagnées et qui ne reviennent pas.
+  const etage = new Map();
+  CARTE.modules.forEach(m => m.paliers.forEach((n, i) => etage.set(`${m.id}-${i + 1}`, n)));
+  let p = plan;
+  for (;;) {
+    const s = P.continuer(p, CARTE, opts(J1, {sansPaquet: true, palier: 7}));
+    if (s.type !== "etoile") break;
+    const reponses = Array.from({length: CORE.tailleTentative(`${s.module}-${s.niveau}`)}, () => ({juste: true, ms: 2000}));
+    p = P.appliquerTentative(p, {module: s.module, niveau: s.niveau, reponses}, opts(J1, {palier: 7})).parcours;
+  }
+  const liste = P.tirerRevision(p, CARTE, opts(LENDEMAIN, {palier: 7}));
+  const classes = [...new Set(liste.map(e => etage.get(`${e.module}-${e.niveau}`)))].sort();
+  assert.deepEqual(classes, [5, 6, 7], "CM2, 6e et 5e");
+  assert.equal(liste.reduce((n, e) => n + e.points, 0), 30);
+  assert.ok(liste.length >= 15 && liste.length < 30);
 });
