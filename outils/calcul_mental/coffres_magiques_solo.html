@@ -44,7 +44,7 @@
       window.MATHSGO_ENTREE = entree;
       // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
       // écran n'a pas de barres, le blanc va d'un bord à l'autre.
-      try { if (window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // L'élève qui arrive de son espace (un billet, ou son code déjà dans
       // l'onglet) a l'en-tête du modèle commun dès le premier affichage (la
       // flèche, le bloc de suivi) : posé ici, pour que le bandeau du site ne

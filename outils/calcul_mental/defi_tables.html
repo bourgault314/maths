@@ -59,7 +59,7 @@
       window.MATHSGO_ENTREE = entree;
       // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
       // écran n'a pas de barres, la feuille blanche va jusqu'en bas.
-      try { if (window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // Lot « retours de classe » (06/10/2026, retour de Gwenaël : « une
       // latence, un écran derrière, comme si quelque chose chargeait ») : au
       // premier chargement d'un téléphone, le navigateur peignait l'accueil
