@@ -1295,6 +1295,64 @@ async function scenarioJArreteAilleurs(navigateur, base, taille) {
   await contexte.close();
 }
 
+// La reprise, deux défauts relus par Codex (24/12/2026) : une étoile à
+// plusieurs questions (C2) reprend à la question où il en était, deuxième
+// chance comprise ; deux élèves sur la même tablette gardent chacun la leur.
+async function scenarioRepriseATablette(navigateur, base, taille) {
+  const ou = `${taille.nom} reprise`;
+  const gagnees = codes => codes.reduce((q, c, i) => P.gagner(q, c, P.ajouterJours(JOUR, i ? -1 : -2), {parTente: true}).parcours, P.creer());
+  const contexte = await navigateur.newContext({viewport: {width: taille.largeur, height: taille.hauteur}, reducedMotion: "reduce"});
+  const erreurs = [];
+  // L'appli fermée puis rouverte : un nouvel onglet, le parcours de l'élève.
+  const rouvrir = async (parcours, hasard) => {
+    const page = await contexte.newPage();
+    page.on("pageerror", e => erreurs.push(String(e)));
+    await page.clock.setFixedTime(new Date(`${JOUR}T10:00:00`));
+    await page.addInitScript(([cle, v, h]) => { Math.random = () => h; if (v) localStorage.setItem(cle, v); }, [CLE, JSON.stringify(parcours), hasard]);
+    await page.goto(`${base}${PAGE}`);
+    await page.locator("#carte-continuer").click();
+    await page.waitForTimeout(60);
+    return page;
+  };
+  const chip = async page => (await page.locator(".bseance .chip").textContent()).replace(/\s/g, "");
+  const texte = async page => JSON.stringify(await ici(page));
+  const fermer = async page => { const p = await stocke(page); await page.close(); return p; };
+  let page = await rouvrir(gagnees(["C2", "C1", "E1"]), 0.5);
+  assert.equal((await ici(page)).code, CARTE.etoile("C2").etape, ou);
+  const premiere = await texte(page);
+  await repondre(page);
+  const deuxieme = await texte(page);
+  assert.notEqual(deuxieme, premiere, `${ou} : C2 a plusieurs questions`);
+  let lea = await fermer(page);
+  page = await rouvrir(lea, 0.6);
+  assert.equal(await texte(page), deuxieme, `${ou} : C2 reprend à sa deuxième question`);
+  // Une erreur : la deuxième chance attend, l'appli fermée aussi.
+  await repondre(page, false);
+  lea = await fermer(page);
+  page = await rouvrir(lea, 0.7);
+  assert.equal(await page.getByText("Deuxième chance").count(), 1, `${ou} : la deuxième chance attend`);
+  assert.notEqual(await texte(page), premiere, `${ou} : pas la première question`);
+  for (let k = 0; k < 6 && (await chip(page)) === "1sur3"; k += 1) { await repondre(page); await page.waitForTimeout(60); }
+  assert.equal(await chip(page), "2sur3", ou);
+  lea = await fermer(page);
+  // Tom, sur la même tablette : il commence à 1, avance, et n'efface rien.
+  page = await rouvrir(gagnees(["C1", "E1", "D1"]), 0.2);
+  assert.equal(await chip(page), "1sur3", `${ou} : Tom ne reprend pas la séance de Léa`);
+  for (let k = 0; k < 9 && (await chip(page)) !== "3sur3"; k += 1) { await repondre(page); await page.waitForTimeout(60); }
+  const tom = await fermer(page);
+  page = await rouvrir(lea, 0.8);
+  assert.equal(await chip(page), "2sur3", `${ou} : Léa retrouve la sienne`);
+  await fermer(page);
+  page = await rouvrir(tom, 0.9);
+  assert.equal(await chip(page), "3sur3", `${ou} : et Tom la sienne`);
+  for (let k = 0; k < 6 && !(await page.locator(".titre-fin").count()); k += 1) { await repondre(page); await page.waitForTimeout(60); }
+  // (Tom a fini : la sienne s'en va, celle de Léa reste.)
+  const restent = await page.evaluate(() => JSON.parse(localStorage.getItem("mathsgo-defi-conversions-reprise-jour")).liste.length);
+  assert.equal(restent, 1, `${ou} : il reste celle de Léa`);
+  assert.deepEqual(erreurs, [], `${ou} : aucune erreur de page`);
+  await contexte.close();
+}
+
 (async () => {
   const serveur = await servir();
   const base = `http://127.0.0.1:${serveur.address().port}`;
@@ -1318,6 +1376,7 @@ async function scenarioJArreteAilleurs(navigateur, base, taille) {
       await scenarioCarteBalayee(navigateur, base, taille);
       await scenarioJArrete(navigateur, base, taille);
       await scenarioJArreteAilleurs(navigateur, base, taille);
+      await scenarioRepriseATablette(navigateur, base, taille);
       console.log(`✓ ${taille.nom}`);
     }
   } catch (e) {

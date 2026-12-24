@@ -988,12 +988,13 @@
         el("div", "petit", "Tes étoiles, tes ceintures et ton carnet seront effacés sur cet appareil. On ne peut pas revenir en arrière."));
       boite.lastChild.style.fontSize = rem(15);
       const oui = bouton("Oui, tout effacer", "rouge", () => {
+        // (Avant d'effacer : ses reprises se reconnaissent à son parcours.)
+        oublierReprise("jour");
+        oublierReprise("entraine");
         etat.parcours = P.effacer(stockage());
         etat.seance = null;
         etat.etage = null;
         etat.paquetFait = null;
-        oublierReprise("jour");
-        oublierReprise("entraine");
         accueil();
       });
       const non = bouton("Non, je garde tout", "cl", () => { voile.hidden = true; voile.textContent = ""; });
@@ -3303,26 +3304,49 @@
     // il ne sert que si le parcours ouvert contient cette séance (un autre
     // élève sur le même appareil ne l'a pas). Aucun code n'y est écrit.
     const CLE_REPRISE = "mathsgo-defi-conversions-reprise-"; // + « jour » ou « entraine »
+    // (Relecture Codex du 24/12/2026 : une tablette sert à plusieurs élèves
+    // dans la journée. Chacun a son enregistrement, celui de l'un n'efface
+    // pas celui de l'autre ; ceux de la veille s'en vont.)
+    const REPRISES_MAX = 40;
+    function reprises(sorte) {
+      const g = JSON.parse(stockage().getItem(CLE_REPRISE + sorte) || "null");
+      return g && g.v === 2 && g.jour === etat.jour && Array.isArray(g.liste) ? g.liste.filter(x => x && typeof x === "object") : [];
+    }
+    function estASoi(x) {
+      return P.listes(etat.parcours).some(l => l[P.I.id] === x.seance && l[P.I.jour] === etat.jour);
+    }
+    function poserReprises(sorte, liste) {
+      if (liste.length) stockage().setItem(CLE_REPRISE + sorte, JSON.stringify({v: 2, jour: etat.jour, liste: liste.slice(-REPRISES_MAX)}));
+      else stockage().removeItem(CLE_REPRISE + sorte);
+    }
     function lireReprise(sorte) {
       if (PROF) return null;
       try {
-        const g = JSON.parse(stockage().getItem(CLE_REPRISE + sorte) || "null");
-        if (!g || g.v !== 1 || g.jour !== etat.jour) return null;
-        if (!P.listes(etat.parcours).some(l => l[P.I.id] === g.seance && l[P.I.jour] === etat.jour)) return null;
-        return Array.isArray(g.resultats) && g.resultats.length < 200 && g.resultats.every(x => typeof x === "boolean") ? g : null;
+        const g = reprises(sorte).filter(estASoi).pop();
+        return g && Array.isArray(g.resultats) && g.resultats.length < 200 && g.resultats.every(x => typeof x === "boolean") ? g : null;
       } catch (e) { return null; }
     }
     function garderReprise(sorte, contenu) {
       if (PROF || !etat.seance) return;
-      try { stockage().setItem(CLE_REPRISE + sorte, JSON.stringify(Object.assign({v: 1, jour: etat.jour, seance: etat.seance.id}, contenu))); } catch (e) { /* rien */ }
+      try { poserReprises(sorte, reprises(sorte).filter(x => !estASoi(x)).concat([Object.assign({seance: etat.seance.id}, contenu)])); } catch (e) { /* rien */ }
     }
     function oublierReprise(sorte) {
-      try { if (!PROF) stockage().removeItem(CLE_REPRISE + sorte); } catch (e) { /* rien */ }
+      try { if (!PROF) poserReprises(sorte, reprises(sorte).filter(x => !estASoi(x))); } catch (e) { /* rien */ }
     }
     function paquetCommence() {
       const g = lireReprise("jour");
-      const juste = g && Number.isInteger(g.points) && g.points > 0 && Array.isArray(g.bilan) && g.bilan.length === g.resultats.length && g.bilan.every(b => b && CARTE.etoile(b.code));
-      return juste ? g : {points: 0, resultats: [], bilan: []};
+      const juste = g && Number.isInteger(g.points) && g.points >= 0 && Array.isArray(g.bilan) && g.bilan.length === g.resultats.length && g.bilan.every(b => b && CARTE.etoile(b.code));
+      return juste ? g : {points: 0, resultats: [], bilan: [], enCours: null};
+    }
+    // L'étoile laissée au milieu, si elle attend toujours dans le même état
+    // (revue ailleurs entre-temps, elle repart de sa première question).
+    function etoileEnCours(x, paquet) {
+      const it = x && paquet.find(p => p.code === x.code);
+      const questions = l => Array.isArray(l) && l.length > 0 && l.length < 12;
+      if (!it || it.faits || !questions(x.qs) || !questions(x.secondes) || x.qs.length !== x.secondes.length || !x.qs.every(q => q && q.forme && q.code)) return null;
+      if (!Number.isInteger(x.j) || !x.qs[x.j]) return null;
+      if (x.deuxieme && !x.attendait && !(x.secondes[x.j] && x.secondes[x.j].forme)) return null;
+      return Boolean(it.attente) === Boolean(x.deuxieme || x.retrouvee || x.attendait) ? x : null;
     }
     function entraineCommence(code) {
       const g = lireReprise("entraine");
@@ -3399,6 +3423,14 @@
         const secondes = qs.map(q => { const d = deuxiemeQuestion(it.code, it.numero, q, prises); if (d) prises.push(d.cle, cleDe(d)); return d; });
         return {code: it.code, qs, secondes, deuxieme: it.attente};
       }).flat().filter(it => it.qs.length);
+      // (Une étoile à plusieurs questions, quittée au milieu : elle passe la
+      // première, avec ses questions, et reprend à celle où il en était.)
+      const suite = etoileEnCours(commence.enCours, du.paquet);
+      if (suite) {
+        const place = items.findIndex(it => it.code === suite.code);
+        if (place >= 0) items.splice(place, 1);
+        items.unshift({code: suite.code, qs: suite.qs, secondes: suite.secondes, deuxieme: suite.attendait, retrouvee: suite.retrouvee});
+      }
       // (Au plus `questions` questions par paquet : les étoiles en trop
       // attendent le paquet suivant, la plus anciennement due passe d'abord.)
       // (06/12/2026 : le paquet dure quelques minutes. Une question de fait
@@ -3430,7 +3462,9 @@
       const aller = k => poser(k, 0, k < items.length && items[k].deuxieme);
       // « J'arrête » (24/12/2026) : ce que deviennent les étoiles déjà revues
       // (chaque réponse est gardée aussitôt) ; « Je reprends » continue.
-      const garder = () => garderReprise("jour", {points: items.slice(0, resultats.length - deja).reduce((n, it) => n + points(it), commence.points), resultats, bilan});
+      const garder = (enCours = null) => garderReprise("jour", {points: items.slice(0, resultats.length - deja).reduce((n, it) => n + points(it), commence.points), resultats, bilan, enCours});
+      // Au milieu d'une étoile : sa question suivante, ou sa deuxième chance.
+      const garderAuMilieu = (it, j, deuxieme) => garder({code: it.code, qs: it.qs, secondes: it.secondes, attendait: Boolean(it.deuxieme), retrouvee: Boolean(it.retrouvee), j, deuxieme});
       let arrete = false;
       const arreter = () => {
         arrete = true;
@@ -3475,7 +3509,7 @@
         const finir = (issue, v) => {
           const rang = Math.max(1, sortesEtoile(it.code).indexOf(qn.sorteEtoile) + 1);
           changer(p => P.noterRetour(p, it.code, issue, etat.jour, rang));
-          if (issue === "attend") { noterSeance(); return; }
+          if (issue === "attend") { noterSeance(); garderAuMilieu(it, j, true); return; }
           const gardee = issue !== "perdue";
           resultats.push(gardee);
           bilan.push({code: it.code, issue, juste: gardee, texte: T(issue === "juste" ? nomEtoile(it.code) : issue === "retrouve" ? `${nomEtoile(it.code)} : elle revient demain` : `${nomEtoile(it.code)} : l'étoile est partie`)});
@@ -3488,12 +3522,13 @@
             noterErreur(it.code, "retour", qn, v);
             if (v.juste) {
               // (Une étoile tout en choix : ses deux questions justes.)
-              if (!deuxieme && j + 1 < it.qs.length) { noterSeance(); apresDelai(() => poser(k, j + 1, false)); return; }
+              if (!deuxieme && j + 1 < it.qs.length) { noterSeance(); garderAuMilieu(it, j + 1, false); apresDelai(() => poser(k, j + 1, false)); return; }
               // (Le retour complet : après une 2e chance réussie, les autres
               // sortes passent encore ; l'étoile reviendra demain.)
               if (deuxieme && !it.deuxieme && j + 1 < it.qs.length) {
                 it.retrouvee = true;
                 noterSeance();
+                garderAuMilieu(it, j + 1, false);
                 tete(ui.zone, it.code, true, "Juste. On continue.");
                 apresDelai(() => poser(k, j + 1, false), 900);
                 return;
@@ -3515,7 +3550,8 @@
           }}
         });
       };
-      aller(0);
+      if (suite) poser(0, suite.j, suite.deuxieme);
+      else aller(0);
     }
     // `restent` : arrêté au milieu, le nombre de questions pas faites.
     function finConversions(lignes, restent = 0, total = 0) {
