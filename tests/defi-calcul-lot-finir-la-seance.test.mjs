@@ -2,6 +2,7 @@
 // ceinture permise peut toujours faire sa séance du jour — ses calculs du
 // jour s'il en a, sinon une petite révision, sans risque pour ses étoiles.
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import test from "node:test";
 
@@ -45,8 +46,8 @@ test("tout gagné, rien ne revient : la révision, une fois par jour", () => {
   assert.equal(liste.length, 30);
   assert.equal(new Set(liste.slice(0, 21).map(e => `${e.module}-${e.niveau}`)).size, 21, "toutes les étoiles avant d'en refaire une");
   const memoire = etoiles(p);
-  liste.forEach((e, i) => {
-    p = P.noterRevision(p, {juste: i !== 3, points: e.points, dernier: i === 29}, opts(LENDEMAIN));
+  liste.forEach((_, i) => {
+    p = P.noterRevision(p, {juste: i !== 3, dernier: i === 29}, opts(LENDEMAIN));
     // Laissée en route : elle reprend où elle en était, la même liste.
     if (i === 11) {
       assert.equal(etat(p, LENDEMAIN).continuer.calculs, 18);
@@ -70,6 +71,12 @@ test("tout gagné, plus de 30 points : le paquet du jour finit la séance", () =
     const appliquer = q.role === "autre" ? P.appliquerAutre : P.appliquerRetour;
     p = appliquer(p, {module: q.module, niveau: q.niveau, juste: true, ms: 2000, type: "P", sorte: 1, carte: q.carte}, opts(SEMAINE)).parcours;
   });
+  // La page fermée juste après la dernière réponse, avant le bilan : pas de
+  // révision en plus, la séance se ferme à l'ouverture suivante.
+  const recharge = P.noterPaquetFini(p, {aujourdhui: SEMAINE});
+  assert.equal(etat(recharge, SEMAINE).continuer.type, "rien");
+  assert.equal(etat(recharge, SEMAINE).aFermer, true);
+  assert.equal(faites(P.fermerSeance(recharge, CARTE, opts(SEMAINE)).parcours, SEMAINE), 1);
   const fin = P.terminerCalculsDuJour(p, opts(SEMAINE));
   assert.ok(fin.encore > 0, "il en reste, au choix de l'élève");
   assert.equal(fin.finie, true);
@@ -109,4 +116,38 @@ test("la révision prend les trois dernières classes, en points comme un paquet
   assert.deepEqual(classes, [5, 6, 7], "CM2, 6e et 5e");
   assert.equal(liste.reduce((n, e) => n + e.points, 0), 30);
   assert.ok(liste.length >= 15 && liste.length < 30);
+});
+
+test("ses minutes faites, la séance compte, même sans étoile gagnée et sans calcul du jour", () => {
+  let p = P.ouvrirSeance(P.creerParcours(), CARTE, opts(J1, {alea: .5}));
+  p = P.noterTemps(p, 599);
+  assert.equal(etat(p, J1).tempsEcoule, false, "9 minutes 59 : pas encore");
+  p = P.noterTemps(p, 1);
+  assert.equal(etat(p, J1).tempsEcoule, true);
+  const fin = P.fermerSeance(p, CARTE, opts(J1, {force: true}));
+  assert.equal(fin.fermee, true);
+  assert.equal(faites(fin.parcours, J1), 1);
+  assert.equal(etat(fin.parcours, J1).continuer.type, "etoile", "l'étoile reste à gagner");
+  // La page le demande en revenant à la carte et en se fermant (joué dans la
+  // vraie page, Chrome et Safari : leçon, « Je tente » ratés, paquet entamé).
+  const page = readFileSync(new URL("../outils/calcul_mental/defi_calcul_modules.html", import.meta.url), "utf8");
+  assert.match(page, /if \(!s\.aFermer && !s\.tempsEcoule\) return;\s+parcours = PARCOURS\.fermerSeance\(/);
+  assert.match(page, /if \(enSeance\(\)\) fermerSeanceEchueApresPassage\(\);\s+envoyerAvantDeFermer\(\);/);
+});
+
+test("la ceinture permise monte pendant une révision : le vrai paquet garde ses points", () => {
+  // Une étoile du CE1 gagnée le même jour, cachée par le réglage « CP ».
+  let p = GAGNE;
+  const o2 = opts(J1, {palier: 2});
+  const s = P.continuer(p, CARTE, {...o2, sansPaquet: true});
+  const reponses = Array.from({length: CORE.tailleTentative(`${s.module}-${s.niveau}`)}, () => ({juste: true, ms: 2000}));
+  p = P.appliquerTentative(p, {module: s.module, niveau: s.niveau, reponses}, o2).parcours;
+  p = P.fermerSeance(p, CARTE, {...o2, force: true}).parcours;
+  p.modules[s.module].e[s.niveau - 1] = LENDEMAIN;
+  p = P.ouvrirSeance(p, CARTE, opts(LENDEMAIN, {alea: .5}));
+  for (let i = 0; i < 29; i += 1) p = P.noterRevision(p, {juste: true}, opts(LENDEMAIN));
+  assert.equal(etat(p, LENDEMAIN).continuer.calculs, 1);
+  const o = opts(LENDEMAIN, {palier: 2});
+  p = P.commencerPaquet(p, CARTE, o);
+  assert.ok(P.tirerCalculsDuJour(p, CARTE, o).some(q => q.module === s.module && q.niveau === s.niveau), "l'étoile qui revient est jouée");
 });

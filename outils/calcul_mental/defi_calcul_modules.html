@@ -3138,9 +3138,15 @@
 
       // Une séance ouverte qui n'a plus rien à jouer se ferme et compte, à
       // l'accueil (jamais en mode professeur, jamais en page ancienne).
+      // (Lot « finir la séance », règle de Gwenaël du 24/12 : l'élève qui a
+      // fait ses 10 minutes a fait sa séance, même sans étoile gagnée et avec
+      // une leçon ou des calculs du jour laissés en route — ils se reprennent
+      // comme avant.)
       function fermerSeanceFinie() {
-        if (MODE_PROF || suiviAttendu || pageAncienne || !etatDuJour().aFermer) return;
-        parcours = PARCOURS.fermerSeance(parcours, CARTE, optionsSeance()).parcours;
+        if (MODE_PROF || suiviAttendu || pageAncienne) return;
+        const s = etatDuJour();
+        if (!s.aFermer && !s.tempsEcoule) return;
+        parcours = PARCOURS.fermerSeance(parcours, CARTE, Object.assign(optionsSeance(), {force: true})).parcours;
         sauverParcours();
       }
 
@@ -9349,7 +9355,10 @@
         return bouton;
       }
       function suiteDeSeance() {
-        if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return [];
+        // (Lot « finir la séance » : la séance s'est fermée pendant la série
+        // — l'onglet caché après ses minutes, un autre appareil — : le bilan
+        // garde une sortie, « Séance terminée ».)
+        if (!PARCOURS.seanceOuverte(parcours, jourCourant())) return !MODE_PROF && enSeance() ? [boutonsDeSuite(["Continuer", "primary", () => renderFinDeSeance()])] : [];
         return [boutonContinuer(), lienDiscret("← Revenir à la carte", quitterSeance)];
       }
 
@@ -9857,11 +9866,12 @@
           let calcul = null;
           for (let k = 0; k < 6 && (!calcul || poses.has(calcul.texte)); k += 1) calcul = CORE.genererUn(cleDe(etoile.module, etoile.niveau), (graine + i * 7919 + k * 104729) >>> 0);
           if (calcul) poses.add(calcul.texte);
-          return calcul ? {calcul, retour: false, points: etoile.points} : null;
+          return calcul ? {calcul, retour: false} : null;
         }).filter(Boolean);
         if (!questions.length) { quitterSeance(); return; }
         marquerEtape("revision");
-        demarrerSerie({genre: "jour", revision: true, total: questions.length, questions, perdues: [], encore: 0}, "seance");
+        // (`jour` : après minuit, la révision continue dans la même séance.)
+        demarrerSerie({genre: "jour", revision: true, jour: jourCourant(), total: questions.length, questions, perdues: [], encore: 0}, "seance");
       }
 
       // Lot 2 : J'apprends en une étape. Ses temps (« on te montre », puis
@@ -11713,7 +11723,7 @@
           if (serie.genre === "evaluation") noterReponseEvaluation(serie, question, juste, passe, ms);
           if (serie.revision) {
             // (La révision : le calcul compte dans la séance, pas dans l'étoile.)
-            if (!serie.perimee) { parcours = PARCOURS.noterRevision(parcours, {juste, points: question.points, dernier: serie.reponses.length >= serie.total}, {aujourdhui: jourCourant(), source: SOURCE}); sauverParcours(); }
+            if (!serie.perimee) { parcours = PARCOURS.noterRevision(parcours, {juste, dernier: serie.reponses.length >= serie.total}, {aujourdhui: serie.jour, source: SOURCE}); sauverParcours(); }
           } else if (serie.genre === "jour" && !serie.perimee && question.premier) {
             // Lot « parcours d'une étoile » : un des 3 calculs du premier
             // retour — noté ensemble, au dernier ou au 2e faux (les calculs
@@ -11754,6 +11764,12 @@
                 sorteAttendue: CORE.numeroDeRetour(question.calcul)});
             }
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
+          }
+          // (Lot « finir la séance » : la dernière réponse du paquet, le 2e
+          // calcul après un faux compris.)
+          if (serie.genre === "jour" && !serie.revision && !serie.perimee && !MODE_PROF && serie.index + 1 >= serie.questions.length) {
+            parcours = PARCOURS.noterPaquetFini(parcours, {aujourdhui: jourCourant()});
+            sauverParcours();
           }
           if (serie.genre === "tente") renderPoints();
         }
@@ -12206,9 +12222,12 @@
       // doit pas croire qu'il a toujours des calculs).
       function renderBilanRevision(serie, fin) {
         const justes = serie.reponses.filter(r => r.juste).length;
+        // (Une étoile à gagner est apparue pendant la révision — la ceinture
+        // permise a changé — : la séance continue, rien ne dit « fini ».)
+        const fini = Boolean(fin) || !PARCOURS.seanceOuverte(parcours, jourCourant());
         poserVerdict({classe: "is-fete", icone: "", titre: "Révision terminée", score: `${justes} juste${justes > 1 ? "s" : ""} sur ${serie.reponses.length}`});
-        $("result-suite").replaceChildren(phrase(soude("Bravo, c’est fini pour aujourd’hui. Toutes tes étoiles sont gardées.")),
-          ...(fin ? [boutonsDeSuite(["À demain", "primary", () => { state.seance = null; versAccueil(); }])] : basDeBilan(fin)));
+        $("result-suite").replaceChildren(phrase(soude(`${fini ? "Bravo, c’est fini pour aujourd’hui. " : ""}Toutes tes étoiles sont gardées.`)),
+          ...(fini ? [boutonsDeSuite(["À demain", "primary", () => { state.seance = null; versAccueil(); }])] : basDeBilan(null)));
       }
       function renderBilanDuJour(serie, suivi, sur, fin) {
         const reste = suivi.encore || 0;
@@ -13042,6 +13061,10 @@
       // fermé ne compte pas deux fois : le compteur est déjà à zéro.
       function fermerLaPage() {
         if (verserTempsActif()) sauverParcours();
+        // (Lot « finir la séance » : ses minutes faites, la séance compte
+        // aujourd'hui, même s'il ferme la page sans repasser par la carte. S'il
+        // revient, il continue où il était, dans la séance suivante.)
+        if (enSeance()) fermerSeanceEchueApresPassage();
         envoyerAvantDeFermer();
       }
       window.addEventListener("pagehide", fermerLaPage);

@@ -3671,7 +3671,7 @@
   // Lot « finir la séance » : les étoiles de la révision — des étoiles
   // gagnées des trois dernières classes, mélangées, un paquet du jour en
   // points. L'ordre ne dépend que du jour : une révision laissée en route
-  // (`p[PLAN.paquet]` : les points qui restent) reprend où elle en était.
+  // reprend où elle en était.
   // Rien n'est lu des échéances : une révision ne fait ni monter, ni
   // descendre, ni partir une étoile.
   function listeDeRevision(parcours, plan, aujourdhui, reglage) {
@@ -3699,10 +3699,10 @@
         liste.push({module: e.module, niveau: e.niveau, points});
       });
     }
-    const reste = seanceOuverte(parcours, aujourdhui) ? parcours.seance.p[PLAN.paquet] : 0;
-    let faits = reste ? SEUILS.jour.paquet - reste : 0;
-    while (faits > 0 && liste.length > 1) faits -= liste.shift().points;
-    return liste;
+    // Les calculs déjà faits dans la séance ne se refont pas ; il en reste au
+    // moins un, dont la réponse finit l'étape.
+    const faits = seanceOuverte(parcours, aujourdhui) ? parcours.seance.j[EN_COURS.calculs] : 0;
+    return liste.slice(Math.min(faits, liste.length - 1));
   }
   function tirerRevision(parcours, carte, {aujourdhui = jourLocal(), palier = SEUILS.seance.paliers} = {}) {
     return listeDeRevision(normaliserParcours(parcours, {aujourdhui}), planDeCarte(carte), aujourdhui, palierDeSeance(palier));
@@ -3710,15 +3710,23 @@
   // Un calcul de la révision : il compte dans la séance (ses calculs, ses
   // justes), jamais dans l'étoile. Le dernier : l'étape est faite, même si
   // la page se ferme avant le bilan.
-  function noterRevision(parcours, {juste = false, points = 1, dernier = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
+  function noterRevision(parcours, {juste = false, dernier = false} = {}, {aujourdhui = jourLocal(), source = 0} = {}) {
     const copie = normaliserParcours(parcours, {aujourdhui});
     if (!seanceOuverte(copie, aujourdhui)) return copie;
     noterJour(copie, aujourdhui);
     compterEnCours(copie, EN_COURS.calculs, 1, source);
     if (juste) compterEnCours(copie, EN_COURS.justes, 1, source);
-    const p = copie.seance.p;
-    p[PLAN.paquet] = dernier ? 0 : Math.max(1, (p[PLAN.paquet] || SEUILS.jour.paquet) - entier(points, 1, SEUILS.jour.dur, 1));
-    if (dernier && !copie.seance.etape) copie.seance.etape = 1;
+    marquerSeance(copie);
+    return dernier ? noterPaquetFini(copie, {aujourdhui}) : copie;
+  }
+  // La dernière réponse d'un paquet (ou de la révision) est donnée : l'étape
+  // est faite, même si la page se ferme avant le bilan — l'élève qui a tout
+  // gagné ne se voit pas proposer une série de plus. (Relecture Codex du
+  // 24/12.)
+  function noterPaquetFini(parcours, {aujourdhui = jourLocal()} = {}) {
+    const copie = normaliserParcours(parcours, {aujourdhui});
+    if (!seanceOuverte(copie, aujourdhui) || copie.seance.etape) return copie;
+    copie.seance.etape = 1;
     marquerSeance(copie);
     return copie;
   }
@@ -7183,6 +7191,7 @@
     commencerPaquet,
     tirerRevision,
     noterRevision,
+    noterPaquetFini,
     terminerCalculsDuJour,
     // La séance.
     ouvrirSeance,

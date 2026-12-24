@@ -174,7 +174,9 @@ test("4. le temps est versé avant chaque étape appliquée ; le professeur n'en
   // (Correctif K1 : la règle a son nom, fermerSeanceFinie, appelée par l'accueil —
   // la carte, depuis le lot « l'accueil, c'est la carte ».)
   assert.match(corps("renderCarte"), /fermerSeanceFinie\(\);/);
-  assert.match(corps("fermerSeanceFinie"), /if \(MODE_PROF \|\| suiviAttendu \|\| pageAncienne \|\| !etatDuJour\(\)\.aFermer\) return;/);
+  assert.match(corps("fermerSeanceFinie"), /if \(MODE_PROF \|\| suiviAttendu \|\| pageAncienne\) return;/);
+  // (Lot « finir la séance », 24/12/2026 : ses minutes faites, elle compte aussi.)
+  assert.match(corps("fermerSeanceFinie"), /if \(!s\.aFermer && !s\.tempsEcoule\) return;/);
 });
 
 // ------------------------------------------------------------------ 5.
