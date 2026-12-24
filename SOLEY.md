@@ -1276,8 +1276,8 @@ magiques (`coffres-parcours.js`, `coffres-suivi.js`), appli `"soley"`.
 - **L'accueil de l'élève** : exception écrite au modèle commun (AGENTS.md, « Applis
   suivies — modèle commun ») : la ligne `#suivi-repere` en seconde ligne de `#hometot`,
   la flèche ronde à gauche (`?retour=1` sous un code actif). Pas de pied du tout, aucun
-  lien vers le site. Dans l'écran de jeu, la pastille « ● Léa » dans `#topbar` (en
-  téléphone couché, la barre garde ses deux lignes).
+  lien vers le site. Dans l'écran de jeu, un point vert devant le sous-titre (24/12/2026,
+  voir le journal) ; la barre et le plateau gardent la taille du visiteur.
 - **Les deux ateliers** ne chargent jamais le suivi ; leur rideau bloque aussi en
   écriture les clés `mathsgo-soley-*` et les clés communes d'identité
   (`mathsgo-suivi-code`, `-identite`, `-dernier-geste`) — `getItem` passe.
@@ -2840,4 +2840,14 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   son éperon, champs de lentilles à trois saisons. Plage : serviettes, nageurs, paddle. Scènes drôles rares (`HASARD`, une à
   la fois). UN objet caché par monde (commentaires « à trouver » dans ui.js) ; l'endormi ne bouge pas de sa canne.
   Le ciel n'est pas touché. Avant d'ajouter un détail péi : vérifier une source.
+- **24/12 : le plateau tremblait à l'ouverture des niveaux.** Vidéo de Gwenael (iPhone) : la secousse de refus
+  (`refuser`, classe `shake` sur `#boardbox`) n'était jamais retirée ; une animation CSS se REJOUE quand son élément
+  repasse de `display:none` à visible, donc à chaque niveau ouvert après une pose refusée. La classe part maintenant à
+  `animationend` et dans `openLevel`. RÈGLE : une classe qui lance une animation d'un coup se retire quand elle finit.
+- **24/12 : le prénom de l'élève, jamais coupé** (Gwenael : « c'est coupé et tout… comme ça, il sert à rien »). Écran de
+  jeu : `.suivi-pastille` est un bouton transparent posé sur le titre (`.suivi-titre` enveloppe `#pname`), avec un point
+  vert ; au toucher, `.suivi-bulle` dit prénom, classe et état. Panne : phrase courte orange à la place du sous-titre
+  (`ALERTES`, suivi.js) ; ce qui ne tient pas disparaît en entier. Carte, sur téléphone : « ● Léa · 405 · Se déconnecter »,
+  sans « Suivi », la classe entière ou absente (`ajusterClasse`). La coche des compteurs est DESSINÉE (`cocheIco`) : le
+  caractère ✔ sort en emoji gris foncé sur iPhone. RÈGLE : pas de ✔ (U+2714) dans un texte affiché.
 - (à compléter à chaque session)
