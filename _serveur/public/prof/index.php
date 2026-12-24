@@ -2716,14 +2716,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <p class="sous note-regler">Les applis de la classe se règlent dans leur onglet : « Régler Défi tables », « Régler SPLAT! »…</p>
 
       <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël) : les séances
-           à finir chaque jour (une pastille orange dans l'espace des élèves
-           jusque-là) et quand Solèy s'ouvre. Rien n'est envoyé avant
+           à finir chaque jour (la carte « À faire » de l’espace des élèves)
+           et quand Solèy s’ouvre. Rien n'est envoyé avant
            « Enregistrer » ; propriétaire seulement, comme le reste des
            Réglages. Dessinée par poserJourClasse (textContent). -->
       <div id="bloc-jour">
         <h2>Le travail du jour</h2>
         <div class="carte carte-jour">
-          <p class="jour-intro">Coche les séances que tes élèves doivent finir chaque jour. Un point orange reste sur l’appli jusque-là.</p>
+          <p class="jour-intro">Coche les séances que tes élèves doivent finir chaque jour. Ils les voient dans leur espace, sous Ma semaine.</p>
           <ul class="jour-choix" id="jour-choix"></ul>
           <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
           <p class="jour-apercu" id="jour-apercu"></p>
@@ -4672,7 +4672,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Ce qui vaut en ce moment, quand la carte propose déjà la nouvelle règle.
     const ancienne = travailSoley(b.departSoley);
     $("jour-apercu").textContent = ancienne && parLaClasse("soley") ? `Pour l’instant, Solèy ${ancienne.ligne}. Enregistre pour passer à ce réglage.`
-      : b.liste.length ? "" : b.soley === SOLEY_APRES_JOUR && parLaClasse("soley") ? "Rien de coché : pas de point orange, et Solèy est ouvert." : "Rien de coché : pas de point orange.";
+      : b.liste.length ? "" : b.soley === SOLEY_APRES_JOUR && parLaClasse("soley") ? "Rien de coché : rien à faire, et Solèy est ouvert." : "Rien de coché : tes élèves ne voient rien de plus.";
     $("jour-enregistrer").disabled = reglageEnCours;
   }
 

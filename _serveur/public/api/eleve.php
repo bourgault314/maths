@@ -202,13 +202,14 @@ try {
         isset($eleve['reglages_eleve']) ? (string)$eleve['reglages_eleve'] : null);
     // « Le travail du jour » (24/12/2026) : les séances cochées par le
     // professeur pour la classe, réduites aux applis de CET élève (« jour » ;
-    // « Aucun », ["@aucun"], passe tel quel), et celles qu'il n'a pas encore
-    // finies aujourd'hui (« aFaire », avec le jour : la copie d'hier gardée
-    // par l'appareil n'allume rien ce matin).
+    // « Aucun », ["@aucun"], passe tel quel). « aFaire » : ces séances, et dans
+    // « cles » celles qui ne sont pas encore finies aujourd'hui (avec le jour :
+    // la copie d'hier gardée par l'appareil ne dit rien ce matin).
     $aujourdhui = jour_local();
     $reponse['jour'] = jour_de_l_eleve($eleve, $acces);
-    $reponse['aFaire'] = ['jour' => $aujourdhui,
-        'cles' => seances_qui_restent($pdo, (int)$eleve['id'], seances_du_jour_de_l_eleve($eleve, $acces), $aujourdhui)];
+    $seances = seances_du_jour_de_l_eleve($eleve, $acces);
+    $reponse['aFaire'] = ['jour' => $aujourdhui, 'seances' => $seances,
+        'cles' => seances_qui_restent($pdo, (int)$eleve['id'], $seances, $aujourdhui)];
     // Solèy (étape 3, 18/12/2026) : fermé à cet élève maintenant (le réglage
     // « ouverture » de sa classe), sa tuile le dit — « ferme », la phrase
     // que l'élève lit (« Solèy s'ouvre après ta séance de Défi calcul. ») —
