@@ -1114,7 +1114,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* « À retenir » : l'escalier rapetisse avec la phrase (--retenir-z). */
 .dc-retenir .dc-aide svg.dc-escalier { max-height: calc(26dvh * var(--retenir-z, 1)); }
-.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1) * var(--retenir-g, 1)); }
 .dc-trace { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; min-height: 42px; margin: 8px 0 0; }
 .dc-trace b { padding: 6px 14px; border-radius: 12px; font-size: 1.15rem; font-weight: 950; line-height: 1.2; }
 .dc-trace b.ok { background: var(--green-soft); color: var(--green); }
@@ -1294,7 +1294,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
      naturelle : les bandes se comptent. */
   .dc-aide svg.dc-carre { width: min(100%, 320px); }
 }
-.dc-retenir .dc-aide svg.dc-numeration { max-height: calc(28dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-numeration { max-height: calc(28dvh * var(--retenir-z, 1) * var(--retenir-g, 1)); }
 /* D1 : le carré de 100 à colorier. Les unités, en petit, à gauche ; le
    grand carré, qu'on touche, à droite. */
 .dc-carre-manip { width: 100%; }
@@ -1518,6 +1518,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-retenir .dc-retenir-lignes .dc-retenir-calcul.a-fraction { font-size: 1.25em; }
 .dc-retenir .dc-retenir-petit { display: block; margin-top: .55em; color: #5b7286; font-size: max(.68em, 11px); font-weight: 800; line-height: 1.3; } /* (11 px au moins : lot « petits défauts d'écran ».) */
 .dc-retenir .cahier { margin: 8px 0 0; color: #5b7286; font-size: .9rem; font-weight: 800; }
+/* À l'ordinateur, un dessin trop petit sous la phrase passe à côté des
+   calculs (agrandirDessinRetenir, 24/12/2026). */
+.dc-retenir.a-cote { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; column-gap: 14px; max-width: 760px; }
+.dc-retenir.a-cote[hidden] { display: none; }
+.dc-retenir.a-cote > * { grid-column: 1 / -1; }
+.dc-retenir.a-cote > .dc-aide { grid-column: 1; width: 100%; max-width: none; }
+.dc-retenir.a-cote > .dc-retenir-lignes { grid-column: 2; }
+/* (Les marges du cadre vont au dessin.) */
+html.retenir-ouvert #result:has(> .a-cote) { margin-top: 0; margin-bottom: 0; }
+html.retenir-ouvert .shell > .panel:has(.dc-retenir.a-cote) { padding-top: 24px; padding-bottom: 20px; }
 /* Lot 2 « J'apprends en une étape » (12/11/2026, planche 3) : J'apprends
    réussi, une ligne au-dessus d'« À retenir » (un seul écran). */
 .dc-reussi { max-width: 560px; margin: 0 auto 8px; color: #3d4a5a; font-size: 1rem; font-weight: 800; line-height: 1.3; text-align: center; }
