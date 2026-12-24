@@ -164,7 +164,7 @@
 
     // ------------------------------------------------------------- la 5e
     "R1-1": {phrase: "Je passe par 0.", lignes: ["4 − 9 = −5", "−3 + 8 = 5"]},
-    "R2-1": {phrase: "Un + et un − font 0 : il reste la différence, du signe de celui qui est le plus loin de 0.", lignes: ["5 + (−8) = −3", petit("Deux négatifs : je les ajoute."), "−5 + (−3) = −8"]},
+    "R2-1": {phrase: "Un + et un − font 0 : il reste la différence, du signe du plus loin de 0.", lignes: ["5 + (−8) = −3", petit("Deux négatifs : je les ajoute."), "−5 + (−3) = −8"]},
     "N1-2": {phrase: "Sur la droite graduée, le plus à droite est le plus grand.", lignes: ["2 > −7", "−3 > −5, même si 5 > 3"]},
     "R3-1": {phrase: "Soustraire un nombre, c’est ajouter son opposé.", lignes: ["3 − (−4) = 3 + 4 = 7", "−2 − (+6) = −2 + (−6) = −8"]},
     "R2-2": {phrase: "Comme avec les entiers : je passe par 0.", lignes: ["−2,5 + 4 = 1,5", "−1,5 + (−2,3) = −3,8"]},
