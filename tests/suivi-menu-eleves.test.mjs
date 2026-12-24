@@ -37,7 +37,7 @@ test("chaque image du menu existe, et le dossier n'a rien de trop", () => {
   const attendues = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"].map(cle => {
     assert.deepEqual(noms(icone(cle)), [cle]);
     return cle;
-  }).concat("boulier", "direct", "jour-fait", "jour-vide", ceintures.map(c => `ceinture-${c}`),
+  }).concat("boulier", "calendrier-bleu", "calendrier-rouge", "direct", "jour-fait", "jour-vide", ceintures.map(c => `ceinture-${c}`),
     [..."cdu"].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `boulier-${t}${n}`)));
   assert.deepEqual(readdirSync(new URL(DOSSIER, import.meta.url)).sort(), attendues.map(n => `${n}.webp`).sort());
   const taille = n => statSync(new URL(`${DOSSIER}${n}.webp`, import.meta.url)).size;

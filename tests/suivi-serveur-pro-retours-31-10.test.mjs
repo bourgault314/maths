@@ -101,8 +101,8 @@ test("b) la copie : prénom, classe, tuiles dans l'ordre, jauges — ni billet, 
   assert.ok(brut, "la copie est gardée dans le sessionStorage de l'onglet");
   assert.ok(!brut.includes("bbbbbbbb") && !/"billet"|"reglages"|"mondes"/.test(brut), "ni le billet (usage unique), ni les réglages");
   const copie = JSON.parse(brut);
-  // Lot B2 : et la liste du jour de la classe (des clés d'applis, rien de l'élève).
-  assert.deepEqual(Object.keys(copie), ["code", "prenom", "classe", "applis", "jauges", "haut", "jour"]);
+  // Et le travail du jour (« À faire ») : des clés d'applis et un jour, rien de l'élève.
+  assert.deepEqual(Object.keys(copie), ["code", "prenom", "classe", "applis", "jauges", "haut", "aFaire"]);
   assert.deepEqual(copie.applis.map(a => a.cle), ["defi-tables", "splat"], "les tuiles ouvertes seulement, dans l'ordre du serveur");
   assert.equal(r.lireCopie("ABC234").prenom, "Rania");
   assert.equal(r.lireCopie("XYZ789"), null, "la copie d'un autre code ne sert pas");
@@ -158,6 +158,10 @@ test("b) les tuiles du haut (séance en direct, évaluation) sont notées à cha
 
 // ------------------------------------------------------------ ouvrir : la copie, puis le serveur
 
+// La comparaison des séances du jour (ouvrir l'appelle), telle qu'elle est écrite.
+const SEANCES = [fonction("jourDeLAppareil"), fonction("seancesDuJour"), /\n  (const seancesEnMots = [^\n]*)/.exec(page)[1]].join("\n");
+const jourLocal = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+
 // ouvrir() jouée avec un faux serveur et de faux dessins : on lit ce que la
 // page a dessiné, et dans quel ordre. ATTENTE_JAUGES ramenée à 40 ms.
 function jouerOuvrir({copie = null, copieCassee = false, reponse, jauges = Promise.resolve({"defi-tables": {compte: "4"}}), silencieux = true, code = "ABC234"}) {
@@ -165,7 +169,7 @@ function jouerOuvrir({copie = null, copieCassee = false, reponse, jauges = Promi
   const zones = {code: {value: ""}, erreur: {}};
   const html = classes();
   let codeGarde = code;
-  const source = `${constante("ATTENTE_JAUGES").replace("1000", "40")}\nlet ouverture = 0;\n${fonction("attendre")}\n${fonction("jourPourLaCopie")}\n${fonction("ouvrir")}\nreturn ouvrir;`;
+  const source = `${constante("ATTENTE_JAUGES").replace("1000", "40")}\nlet ouverture = 0;\n${fonction("attendre")}\n${SEANCES}\n${fonction("ouvrir")}\nreturn ouvrir;`;
   const ouvrir = new Function("window", "document", "fetch", "$", "lireCopie", "afficherEspace", "garderCopie", "ecrireCode", "lireCode",
     "lireJauges", "surveillerDirect", "revenirAuCode", "afficherErreur", "dessinerCases", "oublierCopie",
     // Lot « code en cases » : l'élève est actif (pas de question), et le code tapé note un geste.
@@ -201,20 +205,22 @@ test("ouvrir — retour avec copie : la copie est dessinée AVANT toute réponse
   assert.deepEqual(r.journal.slice(1), [["code", "ABC234"], ["dessin", "Rania", "defi-tables", "-"], ["copie", "defi-tables"]]);
 });
 
-// Lot B3, correctif après la relecture Codex (point 10) : une réponse qui CHANGE la liste du jour de la
-// copie (« Aucun » reçu) s'applique et se garde tout de suite, avant les jauges ; sinon, un seul dessin.
-test("ouvrir — retour avec copie, « Aucun » reçu : dessiné et gardé dès la réponse, sans attendre une jauge lente (lot B3, correctif Codex 10)", async () => {
+// Une réponse qui CHANGE « À faire » (la séance vient d'être finie) s'applique et se garde tout de
+// suite, avant les jauges ; sinon, un seul dessin.
+test("ouvrir — retour avec copie, une séance finie : cochée et gardée dès la réponse, sans attendre une jauge lente", async () => {
   let rendre;
-  const copie = {...COPIE, jour: []};
-  const r = jouerOuvrir({copie, reponse: {status: 200, corps: {ok: true, prenom: "Rania", applis: [], jour: ["@aucun"]}}, jauges: new Promise(ok => { rendre = ok; })});
+  const jour = jourLocal(new Date());
+  const applis = [{cle: "splat", nom: "SPLAT!", url: "https://mathsgo.re/x.html", disponible: true}];
+  const copie = {...COPIE, applis, aFaire: {jour, seances: ["splat"], cles: ["splat"]}};
+  const r = jouerOuvrir({copie, reponse: {status: 200, corps: {ok: true, prenom: "Rania", applis, aFaire: {jour, seances: ["splat"], cles: []}}}, jauges: new Promise(ok => { rendre = ok; })});
   await new Promise(ok => setTimeout(ok, 80));
   assert.deepEqual(r.journal.slice(1), [["code", "ABC234"], ["dessin", "Rania", "defi-tables", "-"], ["copie", "defi-tables"]],
     "la réponse dessinée et gardée avec les jauges de la copie, alors que les jauges fraîches ne sont pas arrivées");
   rendre({"splat": {compte: "2"}});
   await r.fini;
   assert.deepEqual(r.journal.slice(4), [["dessin", "Rania", "splat", "-"], ["copie", "splat"]], "puis complétée par les jauges fraîches");
-  // La même liste : un seul dessin, comme avant.
-  const meme = jouerOuvrir({copie: {...COPIE, jour: ["@aucun"]}, reponse: {status: 200, corps: {ok: true, prenom: "Rania", applis: [], jour: ["@aucun"]}}});
+  // Rien de changé : un seul dessin, comme avant.
+  const meme = jouerOuvrir({copie, reponse: {status: 200, corps: {ok: true, prenom: "Rania", applis, aFaire: copie.aFaire}}});
   await meme.fini;
   assert.deepEqual(meme.journal.slice(1), [["code", "ABC234"], ["dessin", "Rania", "defi-tables", "-"], ["copie", "defi-tables"]]);
 });
@@ -276,7 +282,7 @@ for (const moment of ["api/eleve.php", "lireJauges"]) test(`ouvrir — « Se dé
   let codeGarde = "ABC234";
   let repondre;
   let rendreJauges;
-  const source = `${constante("ATTENTE_JAUGES")}\nlet ouverture = 0;\n${fonction("attendre")}\n${fonction("ouvrir")}\n${fonction("revenirAuCode")}\nreturn {ouvrir, revenirAuCode};`.replace("let ouverture", "const poserControle = () => {};\nlet ouverture");
+  const source = `${constante("ATTENTE_JAUGES")}\nlet ouverture = 0;\n${fonction("attendre")}\n${fonction("ouvrir")}\n${fonction("revenirAuCode")}\nreturn {ouvrir, revenirAuCode};`.replace("let ouverture", `const poserControle = () => {}, poserSeances = () => {};\n${SEANCES}\nlet ouverture`);
   const {ouvrir, revenirAuCode} = new Function("window", "document", "fetch", "$", "lireCopie", "afficherEspace", "garderCopie", "ecrireCode", "lireCode",
     "lireJauges", "surveillerDirect", "afficherErreur", "dessinerCases", "arreterDirect", "oublierCopie", "poserSemaine",
     "verifierGarde", "noterGeste", source)(

@@ -4506,9 +4506,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // --------------------------------- « Aujourd'hui, dans Mon espace » (lot B2, 21/11/2026)
   //
   // « Le travail du jour » (24/12/2026, choix de Gwenaël ; à la place de la
-  // liste ordonnée du lot B2) : il coche, parmi les trois applis qui ont une
-  // vraie séance, celles que ses élèves doivent finir chaque jour, et dit
-  // quand Solèy s'ouvre. La fin d'une séance, la pastille et l'ouverture : une
+  // liste ordonnée du lot B2) : il coche, parmi cinq applis
+  // (SPLAT! et Solèy : au choix), celles que ses élèves doivent finir chaque
+  // jour, et dit quand Solèy s'ouvre. La fin d'une séance, sa coche et l'ouverture : une
   // seule règle, au serveur (lib/applis.php, seance_finie). Rien n'est envoyé
   // avant « Enregistrer » : la carte travaille sur un brouillon. À
   // l'enregistrement, un seul classes.modifier avec la liste, l'ouverture et

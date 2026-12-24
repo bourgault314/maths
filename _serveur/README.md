@@ -394,11 +394,20 @@ billet pour Solèy et refuse d'en échanger un (403, `motif` « ferme ») ;
 
 Relecture Codex n°2 (18/12/2026) : `ouverture` est un réglage de la CLASSE
 seulement (`'reglages_de_classe' => ['ouverture']` dans le catalogue :
-`choix_individuels` le refuse pour un élève et l'ignore en base) ; Solèy n'est
-jamais une étape de la liste « Aujourd'hui » (`'dans_le_jour' => false`,
-`appli_du_jour` : refusé à l'écriture, sauté à la lecture), c'est une
-récompense ; les longueurs des listes du moteur sont déclarées (`longueurs`).
+`choix_individuels` le refuse pour un élève et l'ignore en base) ; les
+longueurs des listes du moteur sont déclarées (`longueurs`).
 Pour toute autre appli, ces deux clés absentes ne changent rien.
+
+**Le travail du jour** (24/12/2026) : dans Ma classe › Réglages, le professeur
+coche ce que ses élèves doivent finir chaque jour, parmi les applis marquées
+`'seance_du_jour' => true` au catalogue (Défi tables, Défi calcul, Défi
+conversions, SPLAT!, Solèy), et dit quand Solèy s'ouvre (`ouverture` 7 : quand
+les séances cochées sont finies ; Solèy ne s'attend jamais lui-même). Une seule
+règle dit ce qui est fini, `seance_finie` dans `lib/applis.php` : la séance
+entière pour les trois premières, une série pour SPLAT!, un niveau gagné pour
+Solèy. `api/eleve.php` la joint à sa réponse (`aFaire` : le jour, les séances,
+celles qui restent) et Mon espace la montre dans la carte « À faire », avec le
+prochain contrôle. Rangé dans `classes.reglages`, clé `jour` : pas de migration.
 
 ### Chacun ses classes
 

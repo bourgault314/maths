@@ -65,7 +65,7 @@ test("les deux pages : du texte, jamais du HTML ; la feuille se ferme avec la qu
   assert.match(fonction(eleve, "montrerGarde"), /fermerFeuille\(\);/);
   assert.match(fonction(eleve, "revenirAuCode"), /poserControle\(null, null\);/);
   assert.match(fonction(eleve, "garderCopie"), /copie\.controle = donnees\.controle;/);
-  assert.match(eleve, /<button type="button" class="controle" id="controle" aria-haspopup="dialog" hidden>/);
+  assert.match(eleve, /<button type="button" class="attend-ligne" id="controle" aria-haspopup="dialog" hidden>/);
 });
 
 test("Ma classe : la carte part avec la classe, « avant » accompagne l'envoi, un refus 409 pose l'état vrai", () => {

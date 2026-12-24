@@ -7,12 +7,10 @@
 //  - Nunito servie PAR LE SERVEUR (politique de contenu : font-src 'self'),
 //    copie exacte de assets/vendor/polices/, et seulement côté Mon espace et
 //    Mes cours : l'écran du code ne change pas ;
-//  - le bloc « Aujourd'hui », JOUÉ : à faire, ensuite, c'est fait ; Mes cours
-//    jamais « faite » ; une activité finie pour de bon sautée ; la séance en
-//    direct et l'évaluation devant tout ; la même hauteur dans tous les états ;
+//    (Le bloc « Aujourd'hui » a laissé sa place à la carte « À faire » le
+//    24/12/2026 : tests/suivi-travail-du-jour.test.mjs.)
 //  - les portes, JOUÉES (menu refait le 23/12/2026) : un ordre fixe (rien ne
-//    remonte), UNE information sous le nom, la flèche d'un progrès de la
-//    semaine, rien sous une porte jamais ouverte ;
+//    remonte), UNE information sous le nom, rien sous une porte jamais ouverte ;
 //  - rien de ce qui vient du serveur ou de la copie de l'onglet ne devient du
 //    HTML.
 
@@ -96,10 +94,9 @@ class Noeud {
 }
 const documentFaux = {createElement: nom => new Noeud(nom), createElementNS: (_e, nom) => new Noeud(nom), createTextNode: t => t};
 
-// La section des portes et celle du bloc, jouées telles qu'elles sont écrites.
+// La section des portes, jouée telle qu'elle est écrite.
 const debutPortes = page.indexOf("  // ======================================================== lot B1 : les portes");
-const debutJour = page.indexOf("  // ===================================================== lot B1 : « Aujourd'hui »");
-const finJour = page.indexOf("  // ------------------------------------------------------- la séance en direct");
+const finPortes = page.indexOf("  // ------------------------------------------------------- la séance en direct");
 const morceau = (de, a) => page.slice(page.indexOf(de), page.indexOf(a, page.indexOf(de)));
 const DESSINS = morceau("  const ETATS_MONDE = {", "  // ------------------------------------------- lot S3")
   .replace(/\n {2}function (?!elementSvg|pastilleMonde)\w+\([\s\S]*?\n {2}}\n/g, "\n");
@@ -110,73 +107,12 @@ function jouer(elements = {}, window = {}) {
     return elements[id];
   };
   return new Function("document", "window", "$", "icone", "boulier", "VERSION_IMAGES", "noeudImage", "adresseAppli", "ouvrirAppli", "CSS",
-    `${DESSINS}\n${page.slice(debutPortes, finJour)}\nreturn {porteDe, ligneDe, poserJour, etapesDuJour};`)(
+    `${DESSINS}\n${page.slice(debutPortes, finPortes)}\nreturn {porteDe, ligneDe};`)(
     documentFaux, window, $, cle => `<svg data-icone="${cle}"></svg>`, jours => `<svg data-jours="${jours}"></svg>`, "abc", nom => Object.assign(new Noeud("img"), {src: nom}), appli => `${appli.url}#b=billet`, () => {}, {escape: x => x});
 }
 
 const APPLI = cle => ({cle, nom: {"defi-tables": "Défi tables", "splat": "SPLAT!", "cours": "Mes cours", "coffres": "Coffres magiques",
   "flash-anzan": "Anzan", "defi-calcul": "Défi calcul"}[cle] || cle, url: `https://mathsgo.re/${cle}.html`, ancre: null, disponible: true});
-
-// ------------------------------------------------------------ le bloc « Aujourd'hui »
-
-function leBloc({applis, jauges = {}, faits = [], nCours = 3}) {
-  const el = {};
-  const {poserJour} = jouer(el);
-  poserJour(applis.map(APPLI), jauges, {faits}, {billet: "b"}, "ABC234", nCours);
-  const $ = id => el[id] || new Noeud(id);
-  return {
-    cache: el.jour.hidden, fini: el.jour.classList.contains("fini"),
-    nom: $("jour-nom").textContent, sous: $("jour-sous").textContent,
-    bouton: $("jour-bouton").hidden ? null : $("jour-bouton").textContent, href: $("jour-bouton").href,
-    ensuite: $("jour-ensuite").textContent, faits: $("jour-faits").hidden ? null : $("jour-faits").enfants.map(e => e.textContent)
-  };
-}
-const TABLES_DU_JOUR = {"defi-tables": {aujourdhui: {faite: false, texte: "🔔 …", quoi: "10 calculs, puis ton record"}}};
-
-test("« Aujourd'hui », à faire : Défi tables d'abord (sa séance du jour), Mes cours ensuite", () => {
-  const bloc = leBloc({applis: ["defi-tables", "coffres", "splat", "cours"], jauges: TABLES_DU_JOUR});
-  assert.deepEqual([bloc.nom, bloc.sous, bloc.bouton, bloc.ensuite, bloc.fini],
-    ["Défi tables", "10 calculs, puis ton record", "Commencer", "Ensuite : Mes cours", false]);
-  assert.equal(bloc.href, "https://mathsgo.re/defi-tables.html#b=billet", "le bouton mène à l'appli avec le billet, jamais le code");
-  assert.equal(leBloc({applis: ["defi-tables", "cours"]}).sous, "Ta première séance", "jamais ouverte : rien du moteur");
-});
-
-test("« Aujourd'hui », ensuite : Défi tables fait (son jour vert) → Mes cours, qui reste pour la journée", () => {
-  const bloc = leBloc({applis: ["defi-tables", "splat", "cours"], jauges: TABLES_DU_JOUR, faits: ["defi-tables", "splat"]});
-  assert.deepEqual([bloc.nom, bloc.sous, bloc.bouton, bloc.href, bloc.ensuite],
-    ["Mes cours", "3 chapitres", "Ouvrir mes cours", "#cours", "✓ Défi tables"]);
-  assert.equal(bloc.fini, false, "Mes cours n'est jamais « faite » : on ne sait pas si la leçon a été lue");
-  const memeSiLaCopieLeDit = leBloc({applis: ["defi-tables", "cours"], faits: ["defi-tables", "cours"]});
-  assert.deepEqual([memeSiLaCopieLeDit.nom, memeSiLaCopieLeDit.fini], ["Mes cours", false], "même si une copie trafiquée la dit faite");
-});
-
-test("« Aujourd'hui », c'est fait : « C'est fait ! », plus de bouton, ce qui a été fait", () => {
-  const bloc = leBloc({applis: ["defi-tables", "coffres"], faits: ["defi-tables"], nCours: 0});
-  assert.deepEqual([bloc.fini, bloc.nom, bloc.sous, bloc.bouton, bloc.faits, bloc.ensuite],
-    [true, "C’est fait !", "Pour aujourd’hui, à toi de choisir.", null, ["✓ Défi tables"], ""]);
-  // Le même bloc redessiné le lendemain repart à « à faire ».
-  const lendemain = leBloc({applis: ["defi-tables", "coffres"], nCours: 0});
-  assert.deepEqual([lendemain.fini, lendemain.bouton, lendemain.faits], [false, "Commencer", null]);
-});
-
-test("« Aujourd'hui » sans Défi tables : la première activité de la classe ; finie pour de bon, elle est sautée", () => {
-  assert.equal(leBloc({applis: ["splat", "coffres", "cours"]}).nom, "SPLAT!");
-  const splatFini = {splat: {fait: 40, total: 40}};
-  const bloc = leBloc({applis: ["splat", "coffres", "cours"], jauges: splatFini});
-  assert.deepEqual([bloc.nom, bloc.ensuite], ["Mes cours", ""], "SPLAT! fini pour de bon : on passe à la suite, sans « ✓ » de la journée");
-  assert.equal(leBloc({applis: ["cours"]}).nom, "Mes cours", "une classe qui n'a que Mes cours");
-  assert.equal(leBloc({applis: [], nCours: 0}).cache, true, "rien d'ouvert à la classe : pas de bloc");
-});
-
-test("« Aujourd'hui » : la séance en direct et l'évaluation passent devant ; même hauteur dans tous les états", () => {
-  assert.match(style, /\.jour-zone > a:not\(\[hidden\]\) ~ \.jour-carte \{ display: none; \}/);
-  const zone = page.slice(page.indexOf('<div class="jour-zone" id="jour-zone">'), page.indexOf('<section class="semaine"'));
-  const ordre = ['id="direct-lien"', 'id="evaluation-lien"', 'id="jour"'].map(x => zone.indexOf(x));
-  assert.ok(ordre[0] > 0 && ordre[1] > ordre[0] && ordre[2] > ordre[1], "les deux cartes-liens AVANT la carte de la journée");
-  assert.match(style, /\n {2}\.jour-carte \{[^}]*min-height: 204px;[\s\S]*?@media \(max-width: 359px\) \{[^@]*\.jour-carte \{ min-height: 226px; \}/,
-    "plus haut que le plus haut de ses états : rien ne bouge quand il change");
-  assert.doesNotMatch(fonction("poserJour"), /\.style\.|scroll/, "le bloc ne change pas de taille par le script");
-});
 
 // ------------------------------------------------------------ les portes
 
@@ -188,14 +124,13 @@ function laPorte(cle, jauge, window = {}) {
   const ligne = noeuds.find(n => n.className.startsWith("porte-ligne"));
   // Ce que l'œil lit (les mots « a-lire-seul » sont pour le lecteur d'écran), et tout ce qui est dit.
   const vu = ligne.enfants.filter(n => n.className !== "a-lire-seul").map(n => n.textContent).join("");
-  return {li, porte, ligne, progres: noeuds.find(n => n.className === "progres") || null, vu, dit: ligne.textContent,
+  return {li, porte, ligne, vu, dit: ligne.textContent,
     dessins: ligne.enfants.filter(n => !["span"].includes(n.nom) || /medaille/.test(n.className)).length};
 }
 
 test("une porte jamais ouverte : son dessin et son nom, rien dessous (sauf Solèy, un jeu, qui dit ce qu'on y fait)", () => {
   for (const cle of ["defi-tables", "coffres", "flash-anzan", "defi-calcul", "splat"]) {
-    const {progres, dit, porte} = laPorte(cle, null);
-    assert.equal(progres, null, cle);
+    const {dit, porte} = laPorte(cle, null);
     assert.equal(dit, "", `${cle} : choix de Gwenaël du 21/11, rien sous le nom`);
     assert.equal(porte.dataset.cle, cle);
   }
@@ -243,13 +178,6 @@ test("UNE information par porte, avec sa petite image ; ce qui n'est pas gagné 
   assert.equal(laPorte("soley", {monde: {id: "lagon", nom: "Le lagon"}, soleils: 0}).vu, "Le lagon");
 });
 
-test("un progrès cette semaine : une petite flèche, son sens dit et écrit au survol ; l'information reste", () => {
-  const tables = laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: "↑ table de 4 passée cette semaine"});
-  assert.equal(tables.vu, "Argent", "la ligne ne change pas");
-  assert.deepEqual([tables.progres.attributs["aria-label"], tables.progres.attributs.title], ["table de 4 passée cette semaine", "table de 4 passée cette semaine"]);
-  assert.equal(laPorte("defi-tables", {rang: {niveau: 2, cle: "argent", nom: "Argent"}, gain: ""}).progres, null);
-});
-
 test("SPLAT! et Mes cours : des portes comme les autres ; SPLAT! garde ses six mondes", () => {
   const splat = laPorte("splat", {fait: 13, total: 40, bonus: "✨ 1 bonus", mondes: [1, 2, 3, 4, 5, 6].map(n => ({numero: n, etat: n < 3 ? "fini" : "vide"}))});
   assert.ok(!splat.li.className, "un rond comme les autres (23/12/2026)");
@@ -259,10 +187,10 @@ test("SPLAT! et Mes cours : des portes comme les autres ; SPLAT! garde ses six m
 });
 
 test("rien du serveur ni de la copie ne devient du HTML ; les textes se lisent sur le blanc", () => {
-  const code = page.slice(debutPortes, finJour);
-  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);", "innerHTML = CHECK_BLANC;", "innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);"],
-    "seulement les dessins écrits dans la page");
-  const piege = laPorte("defi-tables", {rang: {niveau: 1, cle: "or", nom: "<img src=x onerror=alert(1)>"}, gain: ""});
+  const code = page.slice(debutPortes, finPortes);
+  assert.deepEqual(code.match(/innerHTML[^;]*;/g), ["innerHTML = dessinDePorte(appli.cle, jauge);"],
+    "seulement le dessin écrit dans la page");
+  const piege = laPorte("defi-tables", {rang: {niveau: 1, cle: "or", nom: "<img src=x onerror=alert(1)>"}});
   assert.equal(piege.vu, "<img src=x onerror=alert(1)>", "écrit comme du texte");
   // Les portes sont blanches : le nom et la ligne, aux couleurs de la charte, se lisent (4,5 au moins, WCAG AA).
   assert.match(style, /--encre: var\(--blue-dark\); --doux: var\(--muted\); --action: var\(--blue\);/);
@@ -287,19 +215,7 @@ test("l'ordre des portes est fixe : Mes cours, la classe, SPLAT! ; la dernière 
   // trois par rangée dès cinq activités, et des ronds réglés sur la hauteur visible, jamais sous 80 px.
   const telephone = style.slice(style.lastIndexOf("@media (max-width: 599px)"));
   assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \{ --colonnes: 3;/);
-  assert.match(telephone, /\.porte \.icone \{ width: min\(100% - 4px, 122px, max\(80px, calc\(\(100svh - var\(--reste\)\) \/ var\(--rangees\)\)\)\); \}/);
-});
-
-test("la copie de l'onglet : « faits » ne vaut que le jour de la lecture, et seulement pour des applis connues", () => {
-  const source = ["jourDeLAppareil", "jourValide", "espaceLu"].map(fonction).join("\n");
-  const Vraie = Date;
-  const horloge = class extends Vraie { constructor(...a) { if (a.length) super(...a); else super(2026, 10, 20, 16, 30); } };
-  const espaceLu = new Function("Date", "JAUGES", `const CLE_ESPACE = "@espace";\nconst JOUR_VALIDE = /^\\d{4}-\\d{2}-\\d{2}$/;\n${source}\nreturn espaceLu;`)(
-    horloge, {"defi-tables": {}, "splat": {}});
-  const lu = jour => espaceLu({"@espace": {aujourdhui: jour, faits: ["defi-tables", "<img>", "__proto__", "splat"], jours: [], travail: true}}).faits;
-  assert.deepEqual(lu("2026-11-20"), ["defi-tables", "splat"]);
-  assert.deepEqual(lu("2026-11-19"), [], "une copie de la veille : rien n'est « fait » aujourd'hui");
-  assert.match(fonction("lireJauges"), /if \(semaine\.jours\.includes\(aujourdhui\)\) espace\.faits\.push\(cle\);/, "faite = le jour vert de l'appli");
+  assert.match(telephone, /#applis:has\(> li:nth-child\(5\)\) \.porte \{ --icone: min\(100% - 4px, 122px, max\(80px, calc\(\(100svh - var\(--reste\)\) \/ var\(--rangees\)\)\)\); \}/);
 });
 
 // Menu du 23/12/2026 : sept coupelles, sans trait entre elles ni anneau autour

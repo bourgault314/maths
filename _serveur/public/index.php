@@ -326,8 +326,8 @@ try {
 
   /* ======================================================================
      Le menu des élèves (« version 3 », 23/12/2026), épuré : un fond presque
-     blanc à la teinte légère, qui change chaque lundi ; le prénom ; la carte
-     « Aujourd'hui » et « Ma semaine » ; puis un rond en 3D par activité,
+     blanc à la teinte légère, qui change chaque lundi ; le prénom ; « Ma
+     semaine » et « À faire » ; puis un rond en 3D par activité,
      posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
   #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
@@ -389,8 +389,8 @@ try {
      coche, elle est gardée aux séances finies (24/12/2026, choix de
      Gwenaël). Aujourd'hui : un petit point bleu
      (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
-     la même coupelle, passés comme à venir. La même carte avec ou sans le
-     bloc « Aujourd'hui ». ------------------------------------------------ */
+     la même coupelle, passés comme à venir. La même carte avec ou sans
+     « À faire ». ------------------------------------------------ */
   #ecran-espace > .semaine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
     margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff; border: 0; border-radius: 28px; box-shadow: var(--ombre); }
   #ecran-espace > .semaine[hidden] { display: none; }

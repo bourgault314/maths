@@ -1124,7 +1124,7 @@ function soley_fermeture_pour(int $ouverture, array $attendues, array $restent):
 // ------------------------------------------------- « Le travail du jour »
 //
 // La séance du jour de cette appli est-elle finie ? (24/12/2026, choix de
-// Gwenaël.) UNE règle, pour la pastille orange de Mon espace, la feuille du
+// Gwenaël.) UNE règle, pour la carte « À faire » de Mon espace, la feuille du
 // jour et l'ouverture de Solèy. $parcours : la progression décodée en objets,
 // lue seulement ; $jour : aujourd'hui à La Réunion (jour_local).
 //  - Défi tables et Défi calcul : `seances`, les jours des séances finies (un
@@ -1745,6 +1745,16 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 }
 
 // ------------------------------------------- la liste du jour (lot B2, 21/11/2026)
+//
+// DEPUIS LE 24/12/2026 (choix de Gwenaël) : « Le travail du jour ». La liste
+// n'a plus d'ordre ni de porte Mes cours : ce sont les applis qu'il COCHE dans
+// Ma classe › Réglages, parmi celles que le catalogue marque « seance_du_jour »
+// (cinq). L'élève les voit dans la carte « À faire », cochées quand elles sont
+// finies (seance_finie, plus haut), et Solèy peut attendre qu'elles le soient
+// (ouverture 7). Liste vide, ou « @aucun » d'une classe réglée avant : pas de
+// carte ; il n'y a plus de mode automatique. Ce qui suit raconte le bloc
+// d'avant ; restent vrais : où c'est rangé, le PIÈGE, « @aucun », les portes
+// possibles, et l'absence de réécriture croisée.
 //
 // Choix de Gwenaël (planches B2, questions à choix du 21/11) : dans « Ma
 // classe › Réglages », il choisit par classe ce que le grand bouton de Mon
