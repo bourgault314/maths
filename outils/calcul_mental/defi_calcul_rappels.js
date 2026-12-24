@@ -2813,6 +2813,11 @@ const AJUSTER = {
   "A7-2": (t, p) => { const [n, d] = lireNombres(t); return n - d < d ? p : n - d === d - d % 10 ? "J’enlève les dizaines, puis les unités." : `J’enlève ${d - d % 10}, puis ${d % 10}.`; },
   "M4-8": t => `${t.replace(/ = □$/, "")}, c’est ${H.pl(Math.min(...lireNombres(t)), "dizaine", "dizaines")}.`,
   "M1-8": moitieEnMorceaux, "M1-9": moitieEnMorceaux,
+  // (5 000 : 4 000 + 1 000, comme les barres.)
+  "M1-13": (t, p) => { const n = Number((t.replace(/[\s\u00a0\u202f]/g, "").match(/^moitiéde([1-9]000)=/) || t.replace(/[\s\u00a0\u202f]/g, "").match(/^([1-9]000)÷2=/) || [])[1]);
+    return n > 1000 ? ((n / 1000) % 2 ? `${fmt(n)}, c’est ${fmt(n - 1000)} + ${fmt(1000)} : la moitié de chaque morceau.` : `${fmt(n)}, c’est ${n / 1000} milliers : la moitié de ${n / 1000}.`) : p; },
+  // (−2 + □ = 4 : j'avance ; 3 + □ = −5 : je recule.)
+  "R4-2": (t, p) => { const m = t.replace(/[\s\u00a0\u202f]/g, "").match(/^(−?\d+)\+□=(−?\d+)$/), v = z => Number(z.replace("−", "-")); return m && v(m[2]) < v(m[1]) ? p.replace(/avance/g, "e recule").replace(/[jJ]’e recule/g, z => (z[0] === "J" ? "Je recule" : "je recule")) : p; },
   "M5-1": (t, p) => { const m = t.match(/^(\d+) = (\d+) × □$/) || t.match(/^(\d+) ÷ (\d+) = □$/), f = t.match(/^(\d+) × □ = (\d+)$/) || t.match(/^□ × (\d+) = (\d+)$/), [n, d] = m ? [m[1], m[2]] : f ? [f[2], f[1]] : []; return n && (n / 10) % d ? `Je partage ${n} en ${d} : combien dans une part ?` : n ? `${n}, c’est ${n / 10} dizaines.` : p; },
   "F1-4": auTableau,
   // (27² − 23² : l'identité, pas « le nombre près d'une dizaine ».)

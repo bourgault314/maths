@@ -232,14 +232,15 @@ test("la pastille : le même chiffre centré que l'espace élève, et « Monde 3
   assert.deepEqual(titres, ["Monde 1 · Petit SPLAT! : 6 / 6", "Monde 2 · SPLAT! Classique : 3 / 3",
     "Monde 3 · SPLAT! Enquête : 4 / 15", "Monde 4 · SPLAT! Système : 0 / 4", "Monde 5 · SPLAT! Équations : 0 / 3",
     "Monde 6 · SPLAT! Relatifs : 0 / 9"]);
-  // Le même rond et le même chiffre centré que la porte de l'espace élève ;
-  // ici aux couleurs des mondes, là-bas en blanc sur la porte (23/12/2026).
+  // Le même chiffre centré et les mêmes couleurs que la porte de l'espace
+  // élève, où le rond est devenu une petite boule en relief (23/12/2026).
   const dessinEspace = blocDepuis(espace, espace.indexOf("function pastilleMonde("));
   const dessinPage = fonction("pastilleMonde");
-  [/\{cx: "12", cy: "12", r: "11"/, /\{d: "M12 1A11 11 0 0 0 12 23Z"/, /\{x: "12", y: "16\.375", "text-anchor": "middle", "font-size": "12\.5"/].forEach(motif => {
+  [/\{x: "12", y: "16\.375", "text-anchor": "middle", "font-size": "12\.5"/].forEach(motif => {
     assert.match(dessinEspace, motif, "repère dans l'espace élève");
     assert.match(dessinPage, motif, "le même dessin dans Ma classe");
   });
+  assert.deepEqual(JSON.parse(/const COULEURS_MONDES = (\[[^\]]*\]);/.exec(espace)[1]), [1, 2, 3, 4, 5, 6].map(COULEUR), "les couleurs des mondes du jeu");
   const moitie = pastilles(lignes[0])[2];
   const chiffre = moitie.premier(n => n.tag === "text");
   assert.equal(chiffre.attributs.fill, "#fff", "sur la moitié, le chiffre est blanc…");

@@ -93,8 +93,11 @@ test("Lot T1 (relecture Codex) : un trou à trois sauts — un seul « + ? » à
   const e = CORE.dessinAEtapesDe(calcul);
   const svg = AIDES.droiteSauts(e.dessins[1]);
   // (Lot « des cases, plus de ? », 19/12 : « + □ », une case vide.)
-  assert.equal((svg.match(/>[−+]<\/text><rect/g) || []).length, 1);
+  // (24/12 : ce qu'on cherche, 841, c'est tout le saut : « + ? » est dessous,
+  // les petits sauts qui restent attendent, étiquette vide.)
+  assert.equal((svg.match(/>\+ <tspan[^>]*>\?<\/tspan>/g) || []).length, 1);
   assert.match(svg, />\+ 1</);
+  assert.doesNotMatch(svg, /841/);
 });
 
 test("Lot T1 (relecture Codex) : la page — le dernier calcul permis garde son dessin, l'annonce s'en va après la réponse, le cache change", () => {

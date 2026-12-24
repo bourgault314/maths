@@ -8123,7 +8123,7 @@
         // (Deux outils pour un même calcul, les pièces et les carrés : un onglet
         // chacun ; sinon un seul onglet, son nom suit l'outil.)
         const deuxOutils = listes.some(l => l.filter(a => a.manip).length > 1);
-        const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, de: a => a.manip && (!deuxOutils || a.nom === nom)})).slice(0, deuxOutils ? 2 : 1);
+        const manips = [...new Set(listes.flat().filter(a => a.manip).map(a => a.nom))].map(nom => ({manip: true, nom, suit: !deuxOutils, de: a => a.manip && (!deuxOutils || a.nom === nom)})).slice(0, deuxOutils ? 2 : 1);
         const noms = [...new Set(listes.flat().filter(a => !a.manip).map(a => a.nom))];
         const plusieurs = listes.some(l => l.filter(a => !a.manip).length > 1);
         noms.sort((a, b) => TYPES.rangDeLAide(a, cle) - TYPES.rangDeLAide(b, cle));
@@ -8314,7 +8314,7 @@
       // `erreur` : "sans aide" (« Pas encore. »), "avec l'aide", ou rien.
       function phraseDAide(calcul, erreur = null, aide = null) {
         // (L'outil nommé seulement si c'est une autre façon de dessiner.)
-        const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : aide && aide.etape && aide.etape.manipulation && aide.etape.manipulation.pieces ? "pieces" : null;
+        const outil = aide && aide.etape && aide.etape.type === "facon" ? aide.outil : aide && aide.etape && aide.etape.manipulation ? (aide.etape.manipulation.pieces ? "pieces" : aide.etape.manipulation.outil === "jetons" ? "jetons" : null) : null;
         const phrase = CORE.rappelDe(calcul, outil) || (erreur && (CORE.phraseCPDe(calcul, outil) || "").replace(/ ([+−]) /g, "\u00a0$1\u00a0")) || "";
         // (« 18, c'est le produit. La somme est le résultat… » : le mot confondu.)
         const confondu = erreur ? CORE.motConfondu(calcul, state.answer ? CORE.lireReponseDe(calcul, state.answer) : NaN) : "";

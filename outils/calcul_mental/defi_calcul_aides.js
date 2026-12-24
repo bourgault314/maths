@@ -853,7 +853,7 @@
       if (saut.cache) return;
       // (Lot « la flèche en cours » : un saut d'après n'est pas encore là.)
       if (suivi && !o.directEnCours && index + 1 > Math.max(0, ...enCours)) return;
-      const etat = !suivi ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
+      const etat = !suivi || o.directMasque ? "" : enCours.includes(index + 1) ? "trace" : index + 1 < premierEnCours || o.directEnCours ? "pale" : "";
       const retour = saut.val < 0;
       const xa = plan.x[index];
       const xb = plan.x[index + 1];
@@ -940,8 +940,10 @@
       const x2 = plan.x[plan.x.length - 1];
       const yy = y + 52;
       const mx = (x1 + x2) / 2;
-      const texte = etiquetteSaut({val: o.direct});
-      const lw = texte.length * 11 + 16;
+      const lw = etiquetteSaut({val: o.direct}).length * 11 + 16;
+      // (Un trou, « 71 + □ = 100 » : ce qu'on cherche, c'est tout le saut.)
+      const miroir = remplir === "d" ? ' class="dc-miroir" data-case="seul" data-vide="?"' : "";
+      const texte = o.directMasque ? `${o.direct < 0 ? "−" : "+"} <tspan${miroir}>?</tspan>` : etiquetteSaut({val: o.direct});
       const arc = `d="M${x1} ${yy} Q${mx} ${yy + 44} ${x2} ${yy}" fill="none"`;
       s += (o.directEnCours
         ? `<path class="dc-fl-trace dc-fl-vite" pathLength="1" ${arc} stroke="#143451" stroke-width="5.5"/><path class="dc-fl-bout dc-fl-vite" ${arc} stroke="none" marker-end="url(#${id}-n)"/><g class="dc-fl-bout dc-fl-vite">`
@@ -1638,7 +1640,7 @@
         const inconnues = [...(Array.isArray(x.inconnues) ? x.inconnues : []), ...(Number.isInteger(x.inconnue) ? [x.inconnue] : [])];
         const point = inconnues.filter(i => meme(valeurs[i])).sort((a, b) => a - b)[0];
         const saut = x.sauts.findIndex(sa => sa.masque && !sa.vide && !sa.cache && meme(Math.abs(sa.val)));
-        const remplir = point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
+        const remplir = x.directMasque && x.direct && meme(Math.abs(x.direct)) ? "d" : point !== undefined ? `p${point}` : saut >= 0 ? `s${saut}` : "";
         return Object.assign({}, x, {remplir});
       }
       if (x.outil === "barres" && x.masque) {
@@ -1715,6 +1717,8 @@
         const cherchees = [...(x.lignes || []), x.res].reduce((n, l) => n + (l && l.cells ? l.cells.filter(c => c && c.t === "?").length : 0), 0);
         return Object.assign({}, x, {remplir: cherchees === 1});
       }
+      if (x.outil === "sauts-comptes" && x.masque && !x.fini) return meme(Math.round(x.fin / x.pas)) ? Object.assign({}, x, {remplir: true}) : x;
+      if (x.outil === "jetons-relatifs" && x.masque && !x.fini && !x.regroupe) return meme(x.reste) ? Object.assign({}, x, {remplir: true}) : x;
       if (x.outil === "droite-relatifs" && x.masque && !x.fini) {
         const cherche = x.oppose ? -x.n : x.trouDepart ? x.depart : x.trouSaut ? null : x.arrivee;
         return cherche !== null && meme(cherche) ? Object.assign({}, x, {remplir: true}) : x;
@@ -1751,7 +1755,9 @@
   // Une chaîne d'égalités à deux « ? » différents (« = 1 ÷ 2^? = 2^? ») : à
   // chaque étape le sien ; ceux d'avant sont écrits, ceux d'après attendent.
   // Une pile de lignes : un nombre déjà trouvé à l'étape d'avant est écrit.
-  function unPointALaFois(dessin, reponse, avant) {
+  // (« □/□ » : le dernier nombre trouvé fait partie de la fraction à écrire,
+  // il redevient « ? ».)
+  function unPointALaFois(dessin, reponse, avant, fraction = false) {
     const vaut = (vu, r) => Number(String(vu).replace("−", "-").replace(",", ".").replace(/[𝑥²³]+$/u, "")) === Number(r);
     if (dessin && dessin.outil === "t3-pile" && dessin.masque && !dessin.fini && Number.isInteger(dessin.trouves)) {
       const cherches = [];
@@ -1769,6 +1775,7 @@
         const rang = reste.findIndex(r => vaut(vu, r));
         const encore = cherches.some(m => m.cache > cache && vaut(m.vu, reponse));
         if (rang < 0 || (vaut(vu, reponse) && !encore)) break;
+        if (fraction && !cherches.some(m => m.cache > cache)) break;
         reste.splice(rang, 1);
         trouves = cache + 1;
       }
@@ -1789,20 +1796,22 @@
   }
   const SE_REMPLIT = /class="(?:dc-miroir|dc-tf-a-remplir)/;
   function dessinQuiSeRemplit(dessin, apres, etape, parLeSuivant, avant = null) {
-    const unSeul = avant ? unPointALaFois(dessin, etape && etape.reponse, avant) : dessin;
+    const unSeul = avant ? unPointALaFois(dessin, etape && etape.reponse, avant, Boolean(etape) && /□\/□/.test(String(etape.texte))) : dessin;
     if (unSeul !== dessin) {
       dessin = unSeul;
       apres = Object.assign({}, unSeul, {trouves: unSeul.trouves + 1});
     }
     if (!dessin || !etape) return dessin;
     const seul = d => Object.assign({}, d, {seulPoint: true});
-    if (SE_REMPLIT.test(dessinerImage(dessin))) return seul(dessin);
+    const ailleurs = d => Boolean(apres) && d.outil !== "t3-pile" && !(d.outil === "barre-droite" && d.bas && Math.abs(d.bas.a - d.bas.de) === Math.abs(etape.reponse)) && remplitAilleurs(dessinerImage(d), dessinerCases(apres), etape);
+    if (SE_REMPLIT.test(dessinerImage(dessin)) && !ailleurs(dessin)) return seul(dessin);
     const essais = [() => avecCasesARemplir(dessin, etape.reponse, etape.texte), () => (apres ? parLeSuivant(dessin, apres, etape) : dessin)];
     for (const essai of essais) {
       const autre = essai();
-      if (autre !== dessin && SE_REMPLIT.test(dessinerImage(autre))) return seul(autre);
+      if (autre !== dessin && SE_REMPLIT.test(dessinerImage(autre)) && !ailleurs(autre)) return seul(autre);
     }
-    return dessin;
+    // (Rien à remplir ici : le « ? » du calcul entier attend sa question.)
+    return ailleurs(dessin) ? Object.assign({}, dessin, {sansRemplir: true}) : dessin;
   }
 
   // Le même tableau, en mots, pour un lecteur d'écran (sans la réponse
@@ -2680,7 +2689,7 @@
   // « 18 + 82 = ? » : le résultat à part, pour qu'il se remplisse tout seul.
   const resultatSeul = svg => svg.replace(/= \?<\/text>/, "= <tspan>?</tspan></text>");
   function pastille(x, y, texte, etat = "", taille = 19) {
-    const w = Math.max(40, texte.length * (taille * 0.6) + 18);
+    const w = Math.max(40, texte.replace(/<[^>]*>/g, "").length * (taille * 0.6) + 18);
     const [fond, bord, encre, epais] = etat === "cherche" ? ["#fff", "#0755b8", "#0755b8", 3]
       : etat === "trouve" ? ["#e5f7eb", "#147447", "#147447", 3] : ["#fff", "#143451", "#143451", 2];
     return `<rect x="${x - w / 2}" y="${y - 16}" width="${w}" height="32" rx="8" fill="${fond}" stroke="${bord}" stroke-width="${epais}"/>`
@@ -7525,7 +7534,7 @@
     const reste = o.reste;
     const tous = !o.soustraire && Math.sign(o.a) === Math.sign(o.b);
     const mot = tous ? "en tout" : "il reste";
-    const texte = fini ? (reste ? `${mot} ${nombre(Math.abs(reste))} ${Math.abs(reste) > 1 ? "jetons" : "jeton"} ${reste > 0 ? "+" : "−"} : ${relatif(reste)}` : "il ne reste rien : 0") : `${mot} : ?`;
+    const texte = fini ? (reste ? `${mot} ${nombre(Math.abs(reste))} ${Math.abs(reste) > 1 ? "jetons" : "jeton"} ${reste > 0 ? "+" : "−"} : ${relatif(reste)}` : "il ne reste rien : 0") : `${mot} : ${o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"}`;
     s += pastille(W / 2, 156, texte, !cache ? "" : fini ? "trouve" : "cherche", 19);
     return s + "</svg>";
   }
@@ -7565,13 +7574,17 @@
     };
     s += boite(20, "les positifs", o.plus, o.sp, vuPlus, true) + boite(W / 2 + 10, "les négatifs", o.moins, o.sm, vuMoins, false);
     const fin = `${vuPlus ? relatif(o.sp) : "?"} − ${vuMoins ? nombre(Math.abs(o.sm)) : "?"} = ${fini ? relatif(exact(o.sp + o.sm)) : "?"}`;
-    s += pastille(W / 2, yb + 104, fin, !cache ? "" : fini ? "trouve" : "cherche", 20);
+    // (Tant qu'une boîte est à calculer, la ligne du bas attend : « 9 − ? = ? »
+    // mettait trois « ? » de deux nombres différents.)
+    if (vuPlus && vuMoins) s += pastille(W / 2, yb + 104, fin, !cache ? "" : fini ? "trouve" : "cherche", 20);
     return s + "</svg>";
   }
   const exact = x => Math.round(x * 1e6) / 1e6;
   function decrireRanges(o) {
     const cache = Boolean(o.masque);
-    return `${o.texte}${o.ecrit ? `, c’est ${o.ecrit}` : ""}. Les positifs : ${relatif(o.sp)}. Les négatifs : ${relatif(o.sm)}. ${cache ? "Le résultat est à trouver." : `Le résultat : ${relatif(exact(o.sp + o.sm))}.`}`;
+    const vu = !cache || Boolean(o.fini) || (o.etape || 0) >= 1;
+    const [plus, moins] = [vu || o.plus.length < 2 ? relatif(o.sp) : "à trouver", vu || o.plus.length > 1 ? relatif(o.sm) : "à trouver"];
+    return `${o.texte}${o.ecrit ? `, c’est ${o.ecrit}` : ""}. Les positifs : ${plus}. Les négatifs : ${moins}. ${cache ? "Le résultat est à trouver." : `Le résultat : ${relatif(exact(o.sp + o.sm))}.`}`;
   }
 
   // ------------------------------------- lot 4e-A1 : les relatifs × et ÷
@@ -7865,13 +7878,20 @@
     const etat = vu => (!cache ? "" : vu ? "trouve" : "cherche");
     const dx = E * fuite * Math.cos(Math.PI / 4);
     const dy = E * fuite * Math.sin(Math.PI / 4);
-    const x0 = gauche;
+    // (La ligne la plus longue, « 5 × 5 × 5 = 25 × 5 = », tient à gauche, et
+    // le cube ne bouge pas d'une question à l'autre.)
+    const longue = o.deuxTemps ? `${n} × ${n} × ${n} = ${n * n} × ${n} =`.length * 10.4 : 0;
+    const x0 = Math.max(gauche, Math.round(longue - 14 - (E + dx) / 2));
     const y0 = haut + dy;
     const mx = x0 + (E + dx) / 2;
     const etapes = Number.isInteger(o.trouves) ? o.trouves : 0;
-    const milieu = !o.cote && cache && etapes >= 1 && !finiVu ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
+    // (Relecture du 24/12/2026 : on cherche d'abord 5 × 5 ; ce nombre s'écrit
+    // dans « 5 × 5 × 5 = ? × 5 », pas à la place du résultat.)
+    const dabord = !o.cote && cache && !finiVu && etapes === 0 && Boolean(o.deuxTemps);
+    const milieu = !o.cote && cache && !finiVu && (etapes >= 1 || dabord) ? ` = ${nombre(n * n)} × ${nombre(n)}` : "";
     const ligne = o.cote ? "" : `${nombre(n)} × ${nombre(n)} × ${nombre(n)}${milieu} =`;
-    const W = Math.max(x0 + E + dx + 24, mx + ligne.length * 5.6 + 80);
+    const ligneVue = dabord ? `${nombre(n)} × ${nombre(n)} × ${nombre(n)} = <tspan fill="#0755b8">?</tspan> × ${nombre(n)}` : ligne;
+    const W = Math.max(x0 + E + dx + 24, mx + Math.max(ligne.length, longue / 10.4) * 5.6 + 80);
     const H = y0 + E + 64;
     const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
     let s = `<svg class="dc-cube" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${decrireCube(o)}">`;
@@ -7896,10 +7916,10 @@
       + `<text x="${x0 - 22}" y="${y0 + E / 2 + 7}" text-anchor="end" font-size="19" font-weight="700" fill="${encre}">${cote}</text>`;
     const y = y0 + E + 36;
     if (o.cote) {
-      s += `<text x="${mx}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${encre}">${cote} × ${cote} × ${cote} = ${nombre(n ** 3)}</text>`;
+      s += `<text x="${mx}" y="${y + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="${encre}">${[0, 1, 2].map(() => (cote === "?" ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : cote)).join(" × ")} = ${nombre(n ** 3)}</text>`;
     } else {
-      s += `<text x="${mx + 20}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${CUBE.bord}">${ligne}</text>`
-        + pastille(mx + 64, y, finiVu ? nombre(n ** 3) : "?", etat(finiVu), 20);
+      s += `<text x="${mx + 20}" y="${y + 7}" text-anchor="end" font-size="20" font-weight="700" fill="${CUBE.bord}">${ligneVue}</text>`
+        + (dabord ? "" : pastille(mx + 64, y, finiVu ? nombre(n ** 3) : "?", etat(finiVu), 20));
     }
     return s + "</svg>";
   }
@@ -8155,7 +8175,7 @@
       // 12… », ou de 5 en 5.)
       if (fini && k + 1 !== o.cacheNumero && (pas >= 18 || (k + 1) % enTout === 0)) s += `<text x="${(x1 + x2) / 2}" y="${y - haut - 10}" text-anchor="middle" font-size="${pas < 26 ? 14 : 18}" font-weight="800" fill="${vert}">${k + 1}</text>`;
     }
-    s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : "?"} sauts de ${nombre(o.pas)}</text>`;
+    s += `<text x="${W / 2}" y="${y + 74}" text-anchor="middle" font-size="24" font-weight="800" fill="${fini ? vert : "#0755b8"}">${fini ? nombre(n) : o.remplir ? '<tspan class="dc-miroir" data-case="seul" data-vide="?">?</tspan>' : "?"} sauts de ${nombre(o.pas)}</text>`;
     return s + "</svg>";
   }
   function decrireSautsComptes(o) {
@@ -8471,7 +8491,7 @@
   function decrireTroisDroites(o) {
     const ecrit = {fraction: `${nombre(o.n)} sur ${nombre(o.d)}`, decimal: nombre(o.v), pourcent: `${nombre(Math.round(o.v * 100))} %`};
     const vu = !o.masque || Boolean(o.fini);
-    return `Trois droites de 0 à 2, le même 0 et le même 1 : fractions, décimaux, pourcentages. ${ecrit[o.donnee]} est placé ; sur la même verticale, ${vu ? ecrit[o.cherchee] : "un nombre à trouver"}.`;
+    return `Trois droites de 0 à ${o.max || 2}, le même 0 et le même 1 : fractions, décimaux, pourcentages. ${ecrit[o.donnee]} est placé ; sur la même verticale, ${vu ? ecrit[o.cherchee] : "un nombre à trouver"}.`;
   }
 
   // ------------------------------- lot 4e-B1 (05/12/2026) : la droite des carrés
@@ -9870,6 +9890,14 @@
       return sch.formes.map(z => {
         if (z.r) return `<rect x="${(x0 + z.r[0]).toFixed(1)}" y="${(y0 + z.r[1]).toFixed(1)}" width="${z.r[2].toFixed(1)}" height="${z.r[3].toFixed(1)}" fill="${T3S_FONDS[z.fond]}" stroke="${T3D.encre}" stroke-width="2.4"${z.fond === "tirets" ? ' stroke-dasharray="6 4"' : ""}/>`;
         // (Lot « aides concrètes » : `fl`, une flèche d'une case à l'autre.)
+        // (`coupe`, une barre coupée : elle est bien plus longue que ça.)
+        if (z.coupe) {
+          const [x, y, h] = [x0 + z.coupe[0], y0 + z.coupe[1], z.coupe[2]];
+          const dents = [0, 1, 2, 3, 4].map(i => [i % 2 ? 5 : -5, i * (h + 6) / 4]);
+          const bord = (dx, sens) => (sens ? dents.slice().reverse() : dents).map(([ex, ey]) => `${(x + dx + ex).toFixed(1)} ${(y - 3 + ey).toFixed(1)}`);
+          return `<path d="M${bord(-4).join(" L")} L${bord(4, true).join(" L")} Z" fill="#fff" stroke="none"/>`
+            + [-4, 4].map(dx => `<path d="M${bord(dx).join(" L")}" fill="none" stroke="${T3D.encre}" stroke-width="2"/>`).join("");
+        }
         if (z.fl) return `<path d="M${(x0 + z.fl[0]).toFixed(1)} ${(y0 + z.fl[2]).toFixed(1)} H${(x0 + z.fl[1]).toFixed(1)} m-7 -5 l7 5 l-7 5" fill="none" stroke="${T3D.orange}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
         if (z.l) return `<line x1="${(x0 + z.l[0]).toFixed(1)}" y1="${(y0 + z.l[1]).toFixed(1)}" x2="${(x0 + z.l[2]).toFixed(1)}" y2="${(y0 + z.l[3]).toFixed(1)}" stroke="${z.fort ? T3D.encre : "#9fb6c6"}" stroke-width="${z.fort ? 2.4 : 1.2}"/>`;
         // (`o`, un rond : une bille.)
@@ -11788,7 +11816,7 @@
     const points = sansCaseAutourDuPoint(pointsDansLeDessin(dessinerCases(image)), image.outil);
     const svg = image.seulPoint ? seulPointQuiSeRemplit(points) : points;
     if (image.pointEnCours && image.masque !== false) return svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-point-en-cours=\"\">");
-    return (UN_POINT_SUR.has(image.outil) || image.unSeul || image.unPoint) && image.masque !== false ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
+    return (UN_POINT_SUR.has(image.outil) || image.unSeul || image.unPoint) && image.masque !== false && !image.sansRemplir ? svg.replace(/^<svg\b([^>]*)>/, "<svg$1 data-un-point=\"1\">") : svg;
   }
   // V9 (19/12, « ce qu'on tape s'écrit aussi dans le schéma, partout ») :
   // `miroirsDe` (le cœur : le « ? » qui vaut chaque case) — le dessin se
@@ -11852,6 +11880,49 @@
     bloc(n, m);
     return paires;
   }
+  // (Relecture du 24/12/2026 : ce qui est tapé s'écrivait parfois dans le
+  // « ? » du calcul entier.) Les textes d'un dessin, avec leur place : le
+  // même texte, au même endroit du dessin d'après, dit ce que devient un « ? ».
+  // (Un groupe décalé, `translate`, compte aussi.)
+  const GROUPE_OU_TEXTE = /<g\b([^>]*)>|<\/g>|<text\b([^>]*)>((?:(?!<\/text>).)*)<\/text>/g;
+  function textesPlaces(svg) {
+    const pile = [[0, 0]];
+    const textes = [];
+    for (const m of svg.matchAll(GROUPE_OU_TEXTE)) {
+      const [dx, dy] = pile[pile.length - 1];
+      if (m[0] === "</g>") pile.pop();
+      else if (m[1] !== undefined) {
+        const t = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(m[1]);
+        pile.push([dx + (t ? Number(t[1]) : 0), dy + (t ? Number(t[2]) : 0)]);
+      } else textes.push({index: m.index, fin: m.index + m[0].length, x: dx + mesureSvg(m[2], "x"), y: dy + mesureSvg(m[2], "y"),
+        attributs: m[2], t: m[3].replace(/<[^>]*>/g, "").replace(/\u00a0/g, " ").trim()});
+    }
+    return textes;
+  }
+  const auMemeEndroit = (textes, e) => textes.filter(z => Math.abs(z.x - e.x) <= 6 && Math.abs(z.y - e.y) <= 2)
+    .sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
+  const encoreCherche = t => t === "" || t === "?" || t === "□";
+  const vautNombre = (t, v) => { const lu = nombreDe(t); return Boolean(lu) && lu.suite.trim() === "" && Math.abs(Math.abs(lu.n) - Math.abs(v)) < 1e-9; };
+  // « ? points en tout » devenu « 36 points en tout » : ce qui a pris la
+  // place du « ? », ou null.
+  function devenuDans(avant, apres) {
+    const bouts = avant.split("?");
+    if (bouts.length !== 2 || !apres || !apres.startsWith(bouts[0]) || !apres.endsWith(bouts[1]) || apres.length <= bouts[0].length + bouts[1].length) return null;
+    return apres.slice(bouts[0].length, apres.length - bouts[1].length).trim();
+  }
+  // Tout ce qui se remplit est-il à une place où le dessin d'après attend
+  // encore, ou montre un autre nombre ?
+  function remplitAilleurs(svg, svgApres, etape) {
+    const parts = /^−?\d+\/\d+$/.test(String(etape.ecrite || "")) ? etape.ecrite.replace("−", "").split("/").map(Number) : [];
+    const {reponse} = etape;
+    const places = textesPlaces(svg).filter(e => /dc-miroir/.test(svg.slice(e.index, e.fin)) || (/data-un-point/.test(svg) && e.t === "?"));
+    if (!places.length || !Number.isFinite(reponse)) return false;
+    const apres = textesPlaces(svgApres);
+    return places.every(e => {
+      const ici = auMemeEndroit(apres, e);
+      return Boolean(ici) && (encoreCherche(ici.t) || (/^[+−]?\s?\d[\d\s,]*$/.test(ici.t) && ![reponse, ...parts].some(v => vautNombre(ici.t, v))));
+    });
+  }
   function marquerMiroirs(image) {
     const sans = Object.assign({}, image, {miroirsDe: undefined, miroirsVu: undefined});
     // (Un dessin qui a déjà ses cases miroirs les garde.)
@@ -11866,15 +11937,40 @@
     // (Lot « les derniers ? », 23/12 : un « □ » tient aussi la place d'un « ? ».)
     const textes = feuilles.map((f, i) => (caseVide[i] ? "?" : f[3].trim() === "□" ? f[3].replace("□", "?") : f[3]));
     const marques = new Map();
+    const places = textesPlaces(svg);
+    const enPlus = [];
     image.miroirsDe.forEach(m => {
       // (Un « ? » connu par son numéro, `cache` ; sinon, le dessin tout
       // montré, `masque: false`.)
       const montre = Number.isInteger(m.cache) ? Object.assign({}, sans, {connus: [...(image.connus || []), m.cache]},
         // (Une ligne qui n'apparaît qu'ensuite ne compte pas dans la comparaison.)
         Array.isArray(image.blocs) && image.blocs.some(b => b.apparait === m.cache) ? {blocs: image.blocs.map(b => (b.apparait === m.cache ? Object.assign({}, b, {vide: true}) : b))} : {}) : image.miroirsVu || Object.assign({}, sans, {masque: false});
-      const autre = [...dessinerImageSeul(montre).matchAll(FEUILLE)].map(f => f[3]);
+      const svgMontre = dessinerImageSeul(montre);
+      const autre = [...svgMontre.matchAll(FEUILLE)].map(f => f[3]);
       const vus = [];
-      const paires = pointsDevenus(textes, autre);
+      const placesMontre = textesPlaces(svgMontre);
+      const parPlace = image.outil !== "t3-pile";
+      const jumeau = i => {
+        const e = places.find(z => z.index <= feuilles[i].index && feuilles[i].index < z.fin);
+        return e && parPlace ? auMemeEndroit(placesMontre, e) : null;
+      };
+      // (Un texte centré se décale un peu quand le nombre s'écrit.)
+      const phrase = (i, t) => { const e = places.find(z => z.index <= feuilles[i].index && feuilles[i].index < z.fin);
+        return e && parPlace ? placesMontre.filter(z => Math.abs(z.y - e.y) <= 2 && Math.abs(z.x - e.x) <= 24).map(z => devenuDans(t === undefined ? e.t : t, z.t)).find(vu => vu !== null) : undefined; };
+      const seule = i => places.some(z => z.index <= feuilles[i].index && feuilles[i].index < z.fin && encoreCherche(z.t));
+      // (Un « ? » que le dessin d'après cherche encore n'est pas celui de
+      // cette question ; s'il est devenu un nombre, c'est celui-là.)
+      const paires = pointsDevenus(textes, autre).filter(([i]) => !(jumeau(i) && seule(i))).concat(
+        feuilles.map((f, i) => [i, textes[i].trim() === "?" && seule(i) && jumeau(i) ? jumeau(i).t : ""]).filter(([, vu]) => !encoreCherche(vu)),
+        // (« 5 × 2 = ? », le « ? » dans son propre morceau de ligne.)
+        feuilles.map((f, i) => [i, textes[i].trim() === "?" && !seule(i) ? phrase(i) : undefined]).filter(([, vu]) => vu !== undefined));
+      const dedans = parPlace ? feuilles.map((f, i) => [i, /\?/.test(f[3]) && f[3].trim() !== "?" ? phrase(i, f[3].replace(/\u00a0/g, " ").trim()) : undefined])
+        .filter(([i, vu]) => vu !== undefined && !marques.has(i) && vautNombre(vu, m.valeur)) : [];
+      dedans.forEach(([i]) => marques.set(i, {case: m.case, dedans: true}));
+      // (Les places vides du dessin, que le dessin d'après remplit avec ce
+      // nombre : les deux moitiés d'une barre.)
+      if (image.outil === "barres-fois" && m.cache === null) placesMontre.filter(z => vautNombre(z.t, m.valeur) && !auMemeEndroit(places, z))
+        .forEach(z => enPlus.push(`<text class="dc-miroir" data-case="${m.case}" data-vide="${enPlus.length ? "" : "?"}"${z.attributs.replace("#147447", "#0755b8")}>${enPlus.length ? "" : "?"}</text>`));
       // (Le tableau de numération : un « ? » par chiffre — les chiffres
       // tapés s'y écrivent un à un, comme au tableau à flèches.)
       if (m.texte !== undefined) {
@@ -11898,12 +11994,17 @@
       const justes = vus.some(v => v.exact) ? vus.filter(v => v.exact) : vus;
       justes.forEach(v => marques.set(v.i, {case: m.case, suite: v.suite, avant: v.avant}));
     });
-    if (!marques.size) return svg;
+    if (!marques.size && !enPlus.length) return svg;
     let fin = "";
     let depuis = 0;
     feuilles.forEach((f, i) => {
       const mq = marques.get(i);
       if (!mq) return;
+      if (mq.dedans) {
+        fin += svg.slice(depuis, f.index) + f[0].replace(/\?(?=[^<>]*<\/(?:text|tspan)>$)/, `<tspan class="dc-miroir" data-case="${mq.case}" data-vide="?">?</tspan>`);
+        depuis = f.index + f[0].length;
+        return;
+      }
       if (mq.chiffre !== undefined) {
         fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-tf-a-remplir" data-ordre="${mq.chiffre}"${f[2].replace(/\sclass="[^"]*"/, "")}>${caseVide[i] ? "" : f[3].trim() === "□" ? "□" : "?"}</${f[1]}>`;
         depuis = f.index + f[0].length;
@@ -11916,7 +12017,8 @@
       fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="${vide}"${avant}${suite}${attrs}>${vide}</${f[1]}>`;
       depuis = f.index + f[0].length;
     });
-    return fin + svg.slice(depuis);
+    fin += svg.slice(depuis);
+    return enPlus.length ? fin.replace(/<\/svg>$/, `${enPlus.join("")}</svg>`) : fin;
   }
 
   // Les pièces de monnaie (Gwenaël, 23/12/2026), dessinées comme dans Défi
