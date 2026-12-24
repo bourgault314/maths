@@ -802,6 +802,12 @@ try {
       <p class="feuille-quand" id="feuille-controle-quand"></p>
       <ul id="feuille-controle-chapitres"></ul>
     </dialog>
+    <!-- Une porte touchée quand le serveur ne donne pas de billet d'entrée. -->
+    <dialog class="feuille" id="feuille-panne" aria-labelledby="feuille-panne-titre" aria-describedby="feuille-panne-mot">
+      <div class="feuille-tete"><h2 id="feuille-panne-titre">L’activité ne s’ouvre pas</h2></div>
+      <p class="inst-mot" id="feuille-panne-mot">Réessaie dans un moment.</p>
+      <div class="inst-boutons"><button type="button" id="feuille-panne-fermer">D’accord</button></div>
+    </dialog>
   </section>
 
   <!-- L'appli Cours : la liste des chapitres (#cours) et le sommaire d'un
@@ -1371,7 +1377,10 @@ try {
   // partagé l'historique garderait tous les codes de la classe. Le billet est
   // délivré par le serveur, vaut deux minutes et ne sert qu'une fois ; l'appli
   // l'échange contre le code et nettoie l'adresse.
+  // Sans billet, pas d'adresse : l'appli s'ouvrirait avec le code que l'onglet
+  // garde d'avant, peut-être celui d'un autre élève.
   function adresseAppli(appli, billet) {
+    if (!billet) return "#";
     return `${appli.url}#b=${encodeURIComponent(billet)}`
       + (appli.ancre ? `&ouvrir=${encodeURIComponent(appli.ancre)}` : "");
   }
@@ -1411,14 +1420,29 @@ try {
     }
     // Une autre porte touchée depuis : seule la dernière s'ouvre.
     if (derniereDemande !== lien) { delete lien.dataset.enCours; return; }
+    // Aucun billet, ni neuf ni d'entrée (serveur en panne) : on ne part pas.
+    if (!billet && !billetEntree) { delete lien.dataset.enCours; direPanne(); return; }
     (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree), appli.cle);
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
 
+  // « L'activité ne s'ouvre pas. Réessaie dans un moment. » Fermée aussi par la
+  // question « C'est toujours toi ? » et au départ de l'élève (fermerFeuille).
+  function direPanne() {
+    const boite = $("feuille-panne");
+    if (typeof boite.showModal !== "function") boite.setAttribute("open", "");
+    else if (!boite.open) boite.showModal();
+  }
+  function fermerPanne() {
+    const boite = $("feuille-panne");
+    if (boite.open && typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");
+  }
+  $("feuille-panne-fermer").addEventListener("click", fermerPanne);
+
   // Un billet neuf au moment du clic : celui reçu à l'entrée peut avoir
   // expiré si l'élève a pris son temps. Si le serveur ne répond pas, on part
-  // avec le billet de l'entrée — il vaut peut-être encore. null : le serveur
-  // dit que ce code n'existe plus (404) — seul cas où l'on ne part pas.
+  // avec le billet de l'entrée — il vaut peut-être encore ; sans lui, on ne
+  // part pas. null : le serveur dit que ce code n'existe plus (404).
   // Lot B2, correctif (Codex, point 11) : la réponse dit aussi les portes
   // ouvertes à l'élève MAINTENANT ; si celle du clic n'y est plus, ou plus à la
   // même adresse, false : on ne part pas.
@@ -2626,6 +2650,7 @@ try {
   // ou le départ de l'élève : rien de lui n'y reste.
   function fermerFeuille() {
     fermerControle();
+    fermerPanne();
     if (!jourOuvertFeuille) return;
     const boite = $("feuille-jour");
     if (typeof boite.close === "function") boite.close(); else boite.removeAttribute("open");

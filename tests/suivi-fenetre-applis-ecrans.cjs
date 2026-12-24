@@ -32,7 +32,7 @@ async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
       const rendre = o => route.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": SITE}, body: JSON.stringify(o)});
       if (u.pathname.includes("eleve.php")) {
         const code = corps.code || Object.keys(BILLETS).find(k => BILLETS[k] === corps.billet);
-        if (corps.code) billet = BILLETS[corps.code];
+        if (corps.code) billet = reseau.mode === "sans-billet" ? "" : BILLETS[corps.code];
         return rendre({ok: true, type: corps.code ? "espace" : "entree", code, prenom: ELEVES[code] || "?", classe: "5e B", reglages: {}, billet, applis: APPLIS.concat({cle: "cours", nom: "Mes cours", description: "", url: `${SITE}/cours/`, ancre: null, disponible: true}), cours: COURS});
       }
       if (u.pathname.includes("direct.php")) return rendre({ok: true, direct: false, evaluation: null, rythme: 60000});
@@ -469,6 +469,35 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.evaluate(() => history.back());
       await p.waitForSelector(".fenetre-appli", {state: "detached", timeout: 3000});
       ok(await p.isVisible("#ecran-espace"), "D6 : un seul « précédent » suffit");
+      await p.context().close();
+    });
+    // Le serveur ne donne aucun billet : l'appli s'ouvrirait avec le code gardé d'avant.
+    for (const icone of [true, false]) cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone});
+      p.reseau.mode = "sans-billet";
+      await entrer(p);
+      const porte = p.locator(".porte[data-cle='flash-anzan']"), message = p.locator("#feuille-panne");
+      ok(await porte.getAttribute("href") === "#", "sans billet : la porte ne porte pas d'adresse");
+      for (const fois of [1, 2]) {
+        await porte.click();
+        await message.waitFor({state: "visible"});
+        ok(p.url() === ESPACE && !(await p.locator("iframe").count()), `sans billet, fois ${fois} : on reste sur l'accueil`);
+        if (images && fois === 1) { await p.waitForTimeout(400); await p.screenshot({path: path.join(images, `sans-billet-${icone ? "icone" : "navigateur"}.png`)}); }
+        await p.click("#feuille-panne-fermer");
+        await message.waitFor({state: "hidden"});
+      }
+      // Partir sans fermer le message : il ne reste pas sur l'écran du code.
+      await porte.click();
+      await message.waitFor({state: "visible"});
+      await p.evaluate(() => document.querySelector("#changer").click());
+      await p.waitForSelector("#ecran-code:not([hidden])");
+      ok(!(await message.isVisible()), "sans billet : le message part avec l'élève");
+      ok(!p.erreurs.length, `sans billet : ${p.erreurs.join()}`);
+      await entrer(p, "DEF567");
+      p.reseau.mode = "";
+      await p.click(".porte[data-cle='flash-anzan']");
+      if (icone) ok(await codeDe(await appliDe(p)) === "DEF567", "le billet revenu : au nom de l'élève présent");
+      else { await p.waitForURL(/flash_anzan/); await p.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "DEF567"); ok(true, "le billet revenu"); }
       await p.context().close();
     });
     // Dans un navigateur ordinaire : rien ne change.
