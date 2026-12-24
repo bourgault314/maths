@@ -717,6 +717,9 @@
         return reglagesDeLEleve;
       }
       const palierRegle = () => reglagesSeance().palier;
+      // Lot « ceinture de départ » : d'où partent « Commencer » et
+      // « Continuer » (le professeur le règle ; sans réglage, le CP).
+      const departRegle = () => reglagesSeance().depart || 1;
       // Le code et le jour de la dernière lecture des réglages au serveur (lot
       // « finir la séance »).
       let reglagesLus = "";
@@ -3144,7 +3147,7 @@
       // Le nom d'un étage pour le professeur (« Les bases · CP · CE1 · CE2 »).
       const nomPalier = n => (CORE.PALIERS.find(p => p.n === n) || {nom: `Palier ${n}`}).nom;
       const nomCeinture = n => CORE.CEINTURES[n].nom;
-      const optionsCarte = () => ({aujourdhui: jourCourant(), palier: palierRegle(), prof: MODE_PROF, ouvertes: clesEvaluation()});
+      const optionsCarte = () => ({aujourdhui: jourCourant(), palier: palierRegle(), depart: departRegle(), prof: MODE_PROF, ouvertes: clesEvaluation()});
       // L'évaluation ne concerne que l'élève connecté par son code.
       const evaluationPossible = () => !MODE_PROF && !essaiActif && suiviActif() && !sync.detache && !pageAncienne;
       // Les étoiles que l'évaluation ouvre : celles de la liste de l'élève,
@@ -6579,7 +6582,7 @@
       function tentativeManquee(serie) {
         return serie.reponses.filter(reponse => !reponse.juste).length > PARCOURS.compteDeTentative(serie.total).fauxPermis;
       }
-      const optionsDeBilan = () => ({aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), source: SOURCE, ouvertes: clesEvaluation()});
+      const optionsDeBilan = () => ({aujourdhui: jourCourant(), carte: CARTE, seance: enSeance() && !MODE_PROF, palier: palierRegle(), depart: departRegle(), source: SOURCE, ouvertes: clesEvaluation()});
       function compterTentative(serie) {
         reunirLecon(serie.module, serie.niveau);
         return PARCOURS.appliquerTentative(parcours, {module: serie.module, niveau: serie.niveau,
@@ -10566,7 +10569,7 @@
         if (!questions.length) {
           // (Correctif K1 : le temps d'abord, puis l'étape — rangés ensemble.)
           verserTempsActif();
-          const fin = PARCOURS.terminerCalculsDuJour(parcours, {aujourdhui, carte: CARTE, palier: palierRegle()});
+          const fin = PARCOURS.terminerCalculsDuJour(parcours, {aujourdhui, carte: CARTE, palier: palierRegle(), depart: departRegle()});
           parcours = fin.parcours;
           sauverParcours();
           continuerSeance();

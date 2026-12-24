@@ -448,7 +448,11 @@ const CATALOGUE_APPLIS = [
         // Gwenaël : ses élèves restent sur leur carte tant qu'il ne l'a pas
         // ouvert) : « point », 0 fermé (le défaut, rien d'écrit) ou 1 ouvert —
         // un réglage de la CLASSE seulement (reglages_de_classe).
-        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'point' => ['choix' => [0, 1]]],
+        // Lot « ceinture de départ » (24/12/2026, demande de Gwenaël) :
+        // « depart », l'étage d'où partent « Commencer » et « Continuer »,
+        // de 1 (le CP, le défaut : rien d'écrit) à 11 — pour la classe, et
+        // autrement pour un élève. Il ne ferme ni n'ouvre rien.
+        'reglages' => ['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'depart' => ['choix' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], 'point' => ['choix' => [0, 1]]],
         'reglages_de_classe' => ['point'],
         // (Lot « le jour validé » : l'ancien « 4 », tout, se relit 7 — tout,
         // c'est désormais jusqu'à la 5e ; une page de version 12 reçoit « 4 »

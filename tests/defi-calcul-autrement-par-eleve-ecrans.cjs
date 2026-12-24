@@ -14,7 +14,7 @@
 //     « Rania · jusqu’à la 6e · Changer… », rien d'autre que
 //     « + Régler un élève autrement… » ;
 //   - toucher Dylan dans « + Régler un élève autrement… » ouvre SA ligne,
-//     le focus sur sa ceinture ; les onze ceintures, celle de la classe
+//     le focus sur sa ceinture de départ (lot du 24/12/2026) ; les onze ceintures, celle de la classe
 //     marquée « (la classe) » ; jusqu'à la 4e puis 15 minutes : le résumé
 //     le dit ; rien ne sort de la fenêtre ;
 //   - Enregistrer, relire : Dylan et Rania sont là ; la ligne de l'onglet dit
@@ -124,15 +124,15 @@ function phpPresent() {
       await dylan.waitFor();
       assert.equal(await dylan.evaluate(d => d.open), true, `${format} : la ligne de Dylan s'ouvre`);
       assert.equal((await dylan.locator(".qui").textContent()).trim(), "comme la classe");
-      assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.tagName), "SELECT", `${format} : le focus sur sa ceinture`);
-      const options = await dylan.locator("select option").allTextContents();
+      assert.match(await page.evaluate(() => (document.activeElement && document.activeElement.dataset.focus) || ""), /^depart-/, `${format} : le focus sur sa ceinture de départ`);
+      const options = await dylan.locator('select[data-focus^="palier-"] option').allTextContents();
       assert.equal(options.length, 11, `${format} : les onze ceintures`);
       assert.deepEqual(options.filter(o => o.endsWith(" (la classe)")), ["noire, 2e dan · première spé (la classe)"], `${format} : la ceinture de la classe marquée`);
-      await dylan.locator("select").selectOption("8");
+      await dylan.locator('select[data-focus^="palier-"]').selectOption("8");
       await page.waitForFunction(() => /jusqu’à la 4e/.test(document.getElementById("regler-corps").innerText));
       assert.equal((await ligneDe("Dylan").locator(".qui").textContent()).trim(), "jusqu’à la 4e");
       await ligneDe("Dylan").locator('input[type="radio"][value="15"]').check();
-      await page.waitForFunction(() => /jusqu’à la 4e · 15 minutes/.test(document.getElementById("regler-corps").innerText));
+      await page.waitForFunction(() => /jusqu’à la 4e, 15 minutes/.test(document.getElementById("regler-corps").innerText));
       assert.deepEqual(await sortent(), [], `${format} : rien ne sort de la fenêtre`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, `${format} : rien ne sort sur le côté`);
       await ligneDe("Dylan").scrollIntoViewIfNeeded();
@@ -142,7 +142,7 @@ function phpPresent() {
       await enregistrer();
       assert.match(await page.evaluate(() => document.getElementById("qui-voit-etat").textContent), /autrement pour 2 élèves/, `${format} : la ligne de l’onglet`);
       await ouvrirRegler();
-      await attendreTexte(/Dylan jusqu’à la 4e · 15 minutes Changer… Rania jusqu’à la 6e Changer… \+ Régler un élève autrement…$/, `${format} : relu`);
+      await attendreTexte(/Dylan jusqu’à la 4e, 15 minutes Changer… Rania jusqu’à la 6e Changer… \+ Régler un élève autrement…$/, `${format} : relu`);
       assert.equal(await ligneDe("Dylan").evaluate(d => d.open), false, `${format} : relue, la ligne est fermée`);
       await capture("4-relu");
 

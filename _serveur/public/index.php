@@ -1592,8 +1592,9 @@ try {
         const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
         if (!brut || !CORE || typeof P.carteEleve !== "function") return null;
         // (Lot K1b : six étages ; le défaut est celui du moteur.)
-        const jusqua = typeof P.reglagesDeSeance === "function" ? P.reglagesDeSeance(reglages).palier : P.SEUILS.seance.paliers;
-        const carte = P.carteEleve(brut, CORE.carte(), {palier: jusqua});
+        // (Lot « ceinture de départ » : la ceinture en cours est celle d'où il part.)
+        const regles = typeof P.reglagesDeSeance === "function" ? P.reglagesDeSeance(reglages) : {palier: P.SEUILS.seance.paliers};
+        const carte = P.carteEleve(brut, CORE.carte(), {palier: regles.palier, depart: regles.depart || 1});
         // Rien tant qu'aucune étoile n'est gagnée — sauf une ceinture déjà
         // acquise (elle ne se reprend jamais : correctif K1, elle
         // disparaissait de la tuile quand plus aucune étoile n'était tenue).
