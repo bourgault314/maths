@@ -169,7 +169,7 @@ function jouerOuvrir({copie = null, copieCassee = false, reponse, jauges = Promi
   const zones = {code: {value: ""}, erreur: {}};
   const html = classes();
   let codeGarde = code;
-  const source = `${constante("ATTENTE_JAUGES").replace("1000", "40")}\nlet ouverture = 0;\nconst proposerInstaller = () => {};\n${fonction("attendre")}\n${SEANCES}\n${fonction("ouvrir")}\nreturn ouvrir;`;
+  const source = `${constante("ATTENTE_JAUGES").replace("1000", "40")}\nlet ouverture = 0;\nconst proposerInstaller = () => {};\nconst preparerAppli = () => {};\n${fonction("attendre")}\n${SEANCES}\n${fonction("ouvrir")}\nreturn ouvrir;`;
   const ouvrir = new Function("window", "document", "fetch", "$", "lireCopie", "afficherEspace", "garderCopie", "ecrireCode", "lireCode",
     "lireJauges", "surveillerDirect", "revenirAuCode", "afficherErreur", "dessinerCases", "oublierCopie",
     // Lot « code en cases » : l'élève est actif (pas de question), et le code tapé note un geste.

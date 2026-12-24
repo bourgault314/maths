@@ -13,17 +13,23 @@ const REFERENCES = {"defi-tables": "", coffres: "-coffres", "flash-anzan": "-anz
 const lire = cle => JSON.parse(fs.readFileSync(path.join(T, `parcours-reference${REFERENCES[cle]}.json`), "utf8"));
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
-async function ouvrirPage(nav, {l, h, attente = 0, cas = "plein"}) {
+// La page de Défi calcul, simulée : deux scripts à elle, un d'ailleurs (jamais pris).
+const APPLI = '<script src="noyau.js?v=7"></script><script src="/assets/aide.js?v=2"></script><script src="' + "https:" + '//ailleurs.example/z.js"></script>';
+
+async function ouvrirPage(nav, {l, h, attente = 0, cas = "plein", ferme = false, econome = false}) {
   const c = await nav.newContext({viewport: {width: l, height: h}, deviceScaleFactor: 2, hasTouch: l < 1000, isMobile: l < 1000, locale: "fr-FR"});
   const p = await c.newPage();
   p.erreurs = []; p.demandes = [];
   p.on("pageerror", e => p.erreurs.push(String(e)));
   p.on("request", q => p.demandes.push(q.url()));
   p.attente = attente;
+  if (econome) await p.addInitScript(() => Object.defineProperty(navigator, "connection", {value: {saveData: true}}));
+  await p.route(/^https:/, (r, q) => r.fulfill({status: 200, headers: {"access-control-allow-origin": "*"},
+    contentType: q.url().includes("defi-calcul.html") ? "text/html" : "application/javascript", body: q.url().includes("defi-calcul.html") ? APPLI : "window.APPLI_LANCEE = 1;"}));
   await p.route("**/api/**", async (r, q) => {
     const rendre = (corps, status = 200) => r.fulfill({status, contentType: "application/json", body: JSON.stringify(corps)}).catch(() => {});
     if (q.url().includes("eleve.php")) return rendre({ok: true, prenom: "Lina", classe: "5e B", billet: "", reglages: {},
-      applis: Object.keys(REFERENCES).map(cle => ({cle, nom: cle, description: "", url: "https://mathsgo.re/x.html", ancre: null, disponible: true}))});
+      applis: Object.keys(REFERENCES).map(cle => ({cle, nom: cle, description: "", url: `https://mathsgo.re/outils/${cle}.html`, ancre: null, disponible: !(ferme && cle === "defi-calcul")}))});
     if (q.url().includes("direct.php")) return rendre({ok: true, direct: false, evaluation: null, rythme: 60000});
     await pause(p.attente);
     if (cas === "panne") return rendre({}, 503);
@@ -81,6 +87,29 @@ async function recette(nom, nav) {
   ok(copie.attend === 0 && copie.lignes.every(Boolean) && await p.evaluate(() => !window.MATHSGO_DEFI_CALCUL_CORE), "retour : complet avant la réponse du serveur");
   ok(!p.erreurs.length, p.erreurs.join());
   await p.context().close();
+  // Défi calcul se télécharge en silence une fois l'accueil complet, jamais avant.
+  const dehors = page => page.demandes.filter(u => u.startsWith("https://"));
+  const a = await ouvrirPage(nav, {l: 390, h: 844, attente: 1500});
+  a.on("console", m => { if (/Content Security Policy/i.test(m.text())) a.erreurs.push(m.text()); });
+  await entrer(a);
+  ok((await etat(a)).attend === 7 && !dehors(a).length, "préchargement : rien tant que l'accueil n'est pas complet");
+  await a.waitForFunction(() => !document.querySelector(".attend"));
+  await a.waitForTimeout(1200);
+  ok(dehors(a).sort().join(" ") === "https://mathsgo.re/assets/aide.js?v=2 https://mathsgo.re/outils/defi-calcul.html https://mathsgo.re/outils/noyau.js?v=7", `préchargement : Défi calcul seul, ses fichiers du jour (${dehors(a).join(" ")})`);
+  ok(await a.evaluate(() => !window.APPLI_LANCEE), "préchargement : téléchargé, pas lancé");
+  a.demandes.length = 0;
+  await a.reload();
+  await a.waitForTimeout(3000);
+  ok(!dehors(a).length, "retour à l'accueil : rien de retéléchargé");
+  ok(!a.erreurs.length, a.erreurs.join());
+  await a.context().close();
+  for (const [quoi, options] of [["porte fermée", {ferme: true}], ["économie de données", {econome: true}]]) {
+    const b = await ouvrirPage(nav, {l: 390, h: 844, ...options});
+    await entrer(b);
+    await b.waitForTimeout(1200);
+    ok(!dehors(b).length, `${quoi} : rien de préchargé`);
+    await b.context().close();
+  }
   console.log(`${nom} : ${n} vérifications justes`);
 }
 (async () => {

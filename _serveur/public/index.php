@@ -1256,6 +1256,40 @@ try {
       });
     });
   }
+  // Une fois l'accueil complet : les scripts de Défi calcul (1,2 Mo), la seule
+  // appli longue à ouvrir la première fois, arrivent en silence pendant que
+  // l'élève regarde ses portes (demande de Gwenaël, 24/12/2026). La page de
+  // l'appli est lue pour connaître ses fichiers et leurs ?v= du jour : rien à
+  // tenir à jour ici. Téléchargés, jamais lancés. Il faut `link rel=preload` :
+  // le moteur de Safari ne réutilise pas ce qu'un fetch() a rapporté. Le nonce
+  // passe la règle script-src sans l'ouvrir à un autre site. Un échec ne se
+  // voit pas : l'appli se chargera au clic, comme avant.
+  const APPLI_LOURDE = "defi-calcul";
+  let appliPreparee = false;
+  function preparerAppli(donnees) {
+    const appli = (donnees.applis || []).find(a => a.cle === APPLI_LOURDE && a.disponible && a.url);
+    if (appliPreparee || !appli || (navigator.connection && navigator.connection.saveData)) return;
+    appliPreparee = true;
+    window.setTimeout(async () => {
+      try {
+        const reponse = await fetch(appli.url, {credentials: "omit"});
+        if (!reponse.ok) return;
+        const nonce = document.querySelector("script[nonce]").nonce;
+        const page = new DOMParser().parseFromString(await reponse.text(), "text/html");
+        page.querySelectorAll("script[src]").forEach(script => {
+          const url = new URL(script.getAttribute("src"), appli.url);
+          if (url.origin !== new URL(appli.url).origin) return;
+          const lien = document.createElement("link");
+          lien.rel = "preload";
+          lien.as = "script";
+          lien.nonce = nonce;
+          lien.fetchPriority = "low";
+          lien.href = url.href;
+          document.head.append(lien);
+        });
+      } catch (_) {}
+    }, 300);
+  }
   const ICONES = {
     "automatismes":
       '<svg class="icone" width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><path d="m18 53 6-43h16l6 4'
@@ -3058,13 +3092,14 @@ try {
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
       afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {}, undefined, !jauges);
-      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); return; }
+      if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); if (!silencieux) preparerAppli(donnees); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
       dessinees = avecNeuves(tardives);
       afficherEspace(donnees, code, dessinees);
       garderCopie(code, donnees, dessinees);
       if (!silencieux) proposerInstaller(code, tardives);
+      if (!silencieux) preparerAppli(donnees);
     } catch (_) {
       if (moi !== ouverture || copie) return;
       document.documentElement.classList.remove("retour");
