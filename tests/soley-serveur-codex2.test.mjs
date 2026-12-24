@@ -1,7 +1,7 @@
 // Solèy, étape 3 : la relecture Codex n°2 (18/12/2026), côté PAGES du
 // serveur — Mon espace (_serveur/public/index.php) et Ma classe
 // (_serveur/public/prof/index.php), leur vrai code JOUÉ (comme
-// tests/suivi-b3-aujourdhui.test.mjs et tests/suivi-s2-correctif-codex.test.mjs).
+// tests/suivi-travail-du-jour.test.mjs et tests/suivi-s2-correctif-codex.test.mjs).
 //   B1 — la copie de Mon espace garde la tuile Solèy FERMÉE (et redessine
 //        quand une porte s'ouvre ou se ferme) ;
 //   B2 — Solèy, une récompense, n'est jamais une étape « Aujourd'hui »
@@ -92,35 +92,11 @@ test("B1 — la copie de Mon espace garde la tuile Solèy FERMÉE : au retour (o
   assert.equal(fermesDe(donnees.applis), fermesDe(lireCopie("ABC234").applis.map(a => (a.cle === "soley" ? {...a, ferme: FERME} : a))));
   // La porte dessinée depuis la copie : porteDe la rend sans lien (phraseFermee la lit).
   assert.match(fonctionDe(espace, "porteDe"), /const porte = document\.createElement\(fermee \? "div" : "a"\);/);
-  assert.match(ouvrir, /else if \(copie && fermes\(donnees\.applis\) !== fermes\(copie\.applis\)\) \{[\s\S]{0,300}afficherEspace\(donnees, code, copie\.jauges\);\s*garderCopie\(code, donnees, copie\.jauges\);/, "une porte qui s'ouvre ou se ferme : redessinée tout de suite");
+  assert.match(ouvrir, /if \(copie && \(seancesAFaire[^\n]* \|\| fermes\(donnees\.applis\) !== fermes\(copie\.applis\)\)\) \{[\s\S]{0,300}afficherEspace\(donnees, code, copie\.jauges\);\s*garderCopie\(code, donnees, copie\.jauges\);/, "une porte qui s'ouvre ou se ferme : redessinée tout de suite");
 });
 
-// ------------------------------------------------------------ B2 : Aujourd'hui
-
-const debutJour = espace.indexOf("  // ===================================================== lot B1 : « Aujourd'hui »");
-const finJour = espace.indexOf("  // ------------------------------------------------------- la séance en direct");
-const SECTION_JOUR = espace.slice(debutJour, finJour);
-const {etapesDuJour} = new Function("document", "$", "icone", "adresseAppli", "ouvrirAppli",
-  `${SECTION_JOUR}\nreturn {etapesDuJour};`)({}, () => ({}), () => "", () => "", () => {});
-
-test("B2 — Mon espace : Solèy n'est jamais l'étape du jour, ni dans la liste (même rangée avant) ni en automatique", () => {
-  const cles = liste => liste.map(a => a.cle);
-  assert.deepEqual(cles(etapesDuJour([APPLI("soley")], [])), [], "seul Solèy : pas d'étape du jour");
-  assert.deepEqual(cles(etapesDuJour([APPLI("soley")], ["soley"])), [], "une liste qui nomme Solèy : sauté");
-  assert.deepEqual(cles(etapesDuJour([APPLI("defi-calcul"), APPLI("soley")], ["soley", "defi-calcul"])), ["defi-calcul"]);
-  assert.deepEqual(cles(etapesDuJour([APPLI("soley"), APPLI("splat"), APPLI("cours")], [])), ["splat", "cours"], "automatique : la première activité qui n'est pas Solèy");
-  // Rien ne change pour les autres applis.
-  assert.deepEqual(cles(etapesDuJour([APPLI("defi-tables"), APPLI("splat"), APPLI("cours")], [])), ["defi-tables", "cours"]);
-  assert.deepEqual(cles(etapesDuJour([APPLI("defi-tables"), APPLI("splat"), APPLI("cours")], ["splat", "defi-tables", "cours"])), ["splat", "defi-tables", "cours"]);
-  assert.deepEqual(cles(etapesDuJour([APPLI("coffres"), APPLI("flash-anzan")], [])), ["coffres"]);
-});
-
-test("B2 — Ma classe : Solèy n'est jamais proposé dans « Ma liste » ; les autres portes, comme avant", () => {
-  const code = [constante(scriptProf, "HORS_DU_JOUR"), constante(scriptProf, "APPLIS"), fonctionDe(scriptProf, "clesLues"), fonctionDe(scriptProf, "portesDuJour")].join("\n");
-  const portesDuJour = classe => new Function("classe", `${code}\nreturn portesDuJour();`)(classe);
-  assert.deepEqual(portesDuJour({portes: ["defi-tables", "splat", "cours", "soley"]}), ["defi-tables", "splat", "cours"], "une réponse ancienne qui nommerait Solèy : pas proposé");
-  assert.deepEqual(portesDuJour({portes: ["defi-calcul", "coffres", "flash-anzan", "defi-conversions"]}), ["coffres", "flash-anzan", "defi-calcul", "defi-conversions"], "les autres : dans l'ordre du catalogue, comme avant");
-});
+// (B2, « Aujourd'hui » : devenu « Le travail du jour » le 24/12/2026, où Solèy se
+// coche : tests/suivi-travail-du-jour.test.mjs.)
 
 // ------------------------------------------------------------ B3 : le bilan de Ma classe
 

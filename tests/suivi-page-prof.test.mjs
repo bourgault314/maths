@@ -435,7 +435,7 @@ test("viderZones() vide toutes les zones annoncées, referme les boîtes", () =>
     noeud.close = () => { noeud.open = false; };
   });
   let impressionsQuittees = 0;
-  // (Lot B3, correctif Codex point 13 : la carte « Aujourd'hui » a son ménage à elle, viderCarteJour, joué par tests/suivi-b3-aujourdhui.)
+  // (Lot B3, correctif Codex point 13 : la carte « Aujourd'hui » a son ménage à elle, viderCarteJour, joué par tests/suivi-travail-du-jour.)
   let carteJourRangee = 0;
   new Function("$", "ZONES_TEXTE", "ZONES_MESSAGE", "CHAMPS_A_VIDER", "BLOCS_A_CACHER", "quitterImpressions", "viderCarteJour",
     `${fonction("viderZones")}\nviderZones();`)(faux.$, ZONES_TEXTE, ZONES_MESSAGE, CHAMPS_A_VIDER, BLOCS_A_CACHER, () => { impressionsQuittees += 1; }, () => { carteJourRangee += 1; });

@@ -1436,7 +1436,9 @@ client), `tests/soley-serveur-codex2.test.mjs` (Mon espace et Ma classe exécut�
   jamais une étape de « Aujourd'hui » : pas proposé dans « Ma liste » de Ma classe, refusé à
   l'écriture du professeur (« Activité pas ouverte à la classe. »), sauté s'il est déjà dans
   une liste rangée, absent de l'ordre automatique (`dans_le_jour` : false, `appli_du_jour`,
-  `HORS_DU_JOUR` des deux pages). Les autres applis : rien ne change.
+  `HORS_DU_JOUR` des deux pages). Les autres applis : rien ne change. **Remplacé le 24/12/2026**
+  par « Le travail du jour » (Gwenaël) : Solèy se coche au choix (un niveau gagné), et peut
+  attendre que les séances cochées soient finies (`ouverture` 7) ; voir `_serveur/README.md`.
 - **Ma classe** (B3, C6) : une victoire Solèy du jour compte dans le dernier jour d'activité du
   bilan général (`derniereVictoire` de `resumeProf`) ; toujours pas de colonne de semaine. La
   fiche dit les points de cours par leur titre (`INTITULES_COURS` du moteur : « Le sixième »).
