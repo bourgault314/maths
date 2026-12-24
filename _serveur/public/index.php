@@ -512,7 +512,8 @@ try {
            padding: 0 0 4px; border-radius: 28px; text-decoration: none; background: none; color: var(--encre); transition: transform .18s ease; }
   @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { .porte { transition: none; } a.porte:hover { transform: none; } }
-  .porte .icone { width: min(100%, 166px); height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); }
+  .porte { --icone: min(100%, 166px); }
+  .porte .icone { width: var(--icone); height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); }
   .porte svg.icone { padding: 22px; box-sizing: border-box; border-radius: 50%; background: #fff; }
   .boulier { position: relative; }
   .boulier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -529,10 +530,12 @@ try {
   .porte-ligne .medaille.platine { background: #a9dbe8; }
   .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 4px; }
   .porte-ligne .monde-p { width: clamp(20px, 6.4vw, 25px); height: clamp(20px, 6.4vw, 25px); }
-  /* Un progrès cette semaine (lot S3) : une petite flèche, en haut à droite. */
-  .progres { position: absolute; top: 2px; right: calc(50% - min(50%, 83px)); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-             background: #e3f4ea; color: #147447; }
-  .progres svg { display: block; }
+  /* Un travail du jour attend (24/12/2026) : une pastille sur le bord du rond,
+     en haut à droite, à la même place à toutes les tailles (la marge du haut
+     se compte sur la largeur, comme --icone). */
+  .a-faire { --p: clamp(17px, calc(var(--icone) * .17), 26px); position: absolute; top: 0; box-sizing: border-box; width: var(--p); height: var(--p);
+             right: calc(50% - var(--icone) * .354 - var(--p) / 2); margin-top: calc(var(--icone) * .146 - var(--p) / 2);
+             border: 2.5px solid #fff; border-radius: 50%; background: #f26a1b; box-shadow: 0 2px 5px rgba(8, 40, 90, .28); }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
@@ -566,8 +569,8 @@ try {
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
     #applis, #applis:has(> li:nth-child(5)) { --colonnes: var(--portes, 4); --ecart: 22px; row-gap: 34px; margin-top: 38px; }
-    .porte .icone { width: min(100%, 222px); filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
-    .porte .progres { top: 6px; right: calc(50% - min(50%, 105px)); }
+    .porte { --icone: min(100%, 222px); }
+    .porte .icone { filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
     .porte-ligne { font-size: 16px; min-height: 28px; }
@@ -622,18 +625,17 @@ try {
     #ecran-espace .semaine-jours li { gap: 5px; }
     #applis { --rangees: 2; --reste: 364px; row-gap: 16px; margin-top: 18px; }
     #applis > li.aide { margin-top: 4px; }
-    .porte .icone { width: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    .porte { --icone: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
     .porte-textes { margin-top: 6px; }
     #applis:has(> li:nth-child(5)) { --colonnes: 3; --ecart: 4px; --reste: 326px; row-gap: 13px; margin-inline: -8px; }
     #applis:has(> li:nth-child(7)) { --rangees: 3; --reste: 398px; }
-    #applis:has(> li:nth-child(5)) .porte .icone { width: min(100% - 4px, 122px, max(80px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    #applis:has(> li:nth-child(5)) .porte { --icone: min(100% - 4px, 122px, max(80px, calc((100svh - var(--reste)) / var(--rangees)))); }
     #applis:has(> li:nth-child(5)) .porte-textes { margin-top: 5px; }
     #applis:has(> li:nth-child(5)) .porte-nom { font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: -.02em; }
     #applis:has(> li:nth-child(5)) .porte-ligne { min-height: 20px; column-gap: 4px; font-size: clamp(11.5px, 3.2vw, 13px); }
     #applis:has(> li:nth-child(5)) .ceinture-3d { width: 32px; margin-top: 1px; }
     #applis:has(> li:nth-child(5)) .mondes { gap: 1.5px; margin-top: 2px; }
     #applis:has(> li:nth-child(5)) .monde-p { width: clamp(14px, 4.3vw, 18px); height: clamp(14px, 4.3vw, 18px); }
-    #applis:has(> li:nth-child(5)) .progres { top: 0; right: 4px; width: 22px; height: 22px; }
   }
 </style>
 </head>
@@ -1837,6 +1839,25 @@ try {
     return "";
   }
 
+  // Reste-t-il le travail du jour ? Trois applis en ont un, et c'est leur
+  // moteur qui le dit : « Mes calculs du jour » (Défi tables, Défi calcul) et
+  // « Mes conversions du jour ». Le premier paquet seulement : le reste, que
+  // l'appli laisse au choix, n'allume rien.
+  function resteDuJour(cle, P, brut, reglages, aujourdhui) {
+    if (cle === "defi-tables") return P.mesCalculsAFaire(P.normaliserParcours(brut), aujourdhui);
+    if (cle === "defi-calcul") {
+      const palier = P.reglagesDeSeance(reglages).palier;
+      return P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, palier}).obligatoire > 0;
+    }
+    if (cle === "defi-conversions") {
+      if (!P.paquetDuJour(brut, aujourdhui).total) return false;
+      // (Un paquet : dix étoiles, donc dix questions au moins.)
+      const jour = P.resumeSuivi(brut, {aujourdhui}).jours.find(j => j.jour === aujourdhui);
+      return (jour ? jour.lignes : []).reduce((n, l) => n + l.retours, 0) < P.SEUILS.paquet;
+    }
+    return false;
+  }
+
   // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
   function gainDe(cle, P, brut, semaine, aujourdhui) {
     const f = semaine ? semaine.feliciter : [];
@@ -1944,6 +1965,9 @@ try {
       let gain = "";
       try { gain = gainDe(cle, P, parcours[i], semaine, aujourdhui); } catch (_) { gain = ""; }
       if (gain) jauge = Object.assign({}, jauge || {}, {gain});
+      let aFaire = false;
+      try { aFaire = resteDuJour(cle, P, parcours[i], donnees.reglages || {}, aujourdhui); } catch (_) { aFaire = false; }
+      if (aFaire) jauge = Object.assign({}, jauge || {}, {aFaire: aujourdhui});
       if (jauge) jauges[cle] = jauge;
     });
     espace.jours.sort();
@@ -2092,21 +2116,16 @@ try {
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 
-  // Un progrès cette semaine (lot S3 : une table passée, un monde fini, un
-  // grade, des étoiles) : une petite flèche en haut à droite ; le lecteur
-  // d'écran et la souris disent lequel.
-  function progresDe(jauge) {
-    const gain = jauge && typeof jauge === "object" && typeof jauge.gain === "string" ? texteCourt(jauge.gain.replace(/^↑\s*/, "")) : "";
-    if (!gain) return null;
-    const badge = document.createElement("span");
-    badge.className = "progres";
-    badge.setAttribute("role", "img");
-    badge.setAttribute("aria-label", gain);
-    badge.setAttribute("title", gain);
-    const svg = elementSvg("svg", {width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: "M7 12V2.6M2.8 6.6L7 2.4L11.2 6.6", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round"}));
-    badge.append(svg);
-    return badge;
+  // Le travail du jour attend encore (24/12/2026, demande de Gwenaël) : une
+  // pastille sur le rond, sans un mot de plus. `aFaire` est le jour de la
+  // lecture : une copie de la veille n'allume rien.
+  function pastilleDe(jauge) {
+    if (!jauge || typeof jauge !== "object" || jauge.aFaire !== jourDeLAppareil()) return null;
+    const pastille = document.createElement("span");
+    pastille.className = "a-faire";
+    pastille.setAttribute("role", "img");
+    pastille.setAttribute("aria-label", "à faire aujourd’hui");
+    return pastille;
   }
 
   // Solèy (étape 3, 18/12/2026) : une porte que le serveur dit FERMÉE
@@ -2150,8 +2169,8 @@ try {
     } else ligne = ligneDe(appli.cle, jauge, nCours);
     textes.append(nom, ligne);
     porte.append(textes);
-    const progres = fermee ? null : progresDe(jauge);
-    if (progres) porte.append(progres);
+    const pastille = fermee ? null : pastilleDe(jauge);
+    if (pastille) porte.append(pastille);
     li.append(porte);
     return li;
   }
