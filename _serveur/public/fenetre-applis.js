@@ -88,6 +88,7 @@
     const {boite, cadre, depart} = ouverte;
     ouverte = null;
     if (depart) adresse = "?oublier=1";
+    document.body.style.backgroundColor = "";
     // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
     // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
     boite.hidden = true;
@@ -128,6 +129,9 @@
     const moi = ouverte = {boite, cadre: null, numero: ++numero};
     annoncer("mathsgo-fenetre-ouverte");
     document.body.append(boite);
+    // Le fond de la page dessous, pareil : c'est l'autre couleur que l'iPhone
+    // peut donner à la bande de l'heure.
+    document.body.style.backgroundColor = getComputedStyle(boite).backgroundColor;
     window.setTimeout(() => boite.classList.add("longue"), LONGUE_ATTENTE_MS);
     // Une étape « précédent » neuve à chaque appli : la sienne, et elle seule.
     try { window.history.pushState({[MARQUE]: moi.numero}, ""); } catch (_) {}

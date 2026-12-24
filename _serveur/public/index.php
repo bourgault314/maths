@@ -408,6 +408,11 @@ try {
   body:has(#ecran-espace:not([hidden])) { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
   /* « Mes cours » prend le même haut que Mon espace (24/12/2026). */
   body:has(#ecran-cours:not([hidden])) { background: #f6f8fb linear-gradient(180deg, var(--haut) 0, #f6f8fb 260px) no-repeat; }
+  /* Par l'icône, l'iPhone peint l'heure avec la couleur de FOND de la page (pas
+     son dégradé), et floute la limite : la couleur du haut, donc, pour que rien
+     ne se voie (photos de Gwenaël, 24/12/2026). Couché, elle déborderait sur
+     les côtés. Pour revenir en arrière : enlever cette règle. */
+  @media (orientation: portrait) { html.par-icone-iphone body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { background-color: var(--haut); } }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
   body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }

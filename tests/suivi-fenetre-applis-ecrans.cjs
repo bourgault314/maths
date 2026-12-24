@@ -89,8 +89,10 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
       // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre) : le haut clair de l'accueil.
+      const fond = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
       ok(appli.cle === "soley" ? boite === await p.evaluate(() => { const e = document.body.appendChild(document.createElement("i")); e.style.color = "var(--haut)"; const c = getComputedStyle(e).color; e.remove(); return c; }) && boite !== haut : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      ok(await fond() === boite, `${appli.cle} : le fond de la page dessous, pareil`);
       if (appli.cle === "coffres") {
         const bas = await cadre.evaluate(() => { const b = [...document.querySelectorAll("#chemin .chemin-actions button")].filter(e => e.offsetParent).pop().getBoundingClientRect(); return {reste: innerHeight - b.bottom, defile: document.documentElement.scrollHeight - innerHeight}; });
         ok(bas.reste >= 0 && bas.reste < 60 && bas.defile <= 0, `coffres : l'accueil remplit l'écran (${JSON.stringify(bas)})`);
@@ -99,6 +101,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
       ok(await p.isVisible("#ecran-espace") && !(await p.isVisible("#garde")), `${appli.cle} : l'accueil revient, sans code redemandé`);
+      ok(await fond() === "rgb(211, 234, 255)", `${appli.cle} : l'accueil reprend sa couleur derrière l'heure`);
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
