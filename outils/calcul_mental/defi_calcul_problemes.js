@@ -625,7 +625,7 @@
     };
     // Le nom d'une barre ou d'une ligne ne passe jamais sous le dessin : trop
     // long, il s'écrit sur deux lignes.
-    const NOM = 15;
+    const NOM = 17;
     const lignesDuNom = (texte, place) => {
       const bouts = String(texte).split(/ |(?<=-)/);
       if (largeurDe(texte, NOM) <= place || bouts.length < 2) return [texte];
@@ -634,10 +634,10 @@
     };
     const nom = (texte, y, place = 84) => {
       const lignes = lignesDuNom(texte, place);
-      return lignes.map((t, i) => T(4, lignes.length > 1 ? y - 8 + 16 * i : y, mots(t), {place, taille: NOM, ancre: "start"}));
+      return lignes.map((t, i) => T(4, lignes.length > 1 ? y - 9 + 18 * i : y, mots(t), {place, taille: NOM, ancre: "start"}));
     };
     // La place à laisser pour des noms, entre `bas` et `haut`.
-    const placeDesNoms = (noms, bas, haut) => borner(Math.max(...noms.map(t => Math.max(...lignesDuNom(t, bas - 8).map(l => largeurDe(l, NOM))))) + 14, bas, haut);
+    const placeDesNoms = (noms, bas, haut) => borner(Math.max(...noms.map(t => Math.max(...lignesDuNom(t, bas - 8).map(l => largeurDe(l, NOM))))) + 18, bas, haut);
     const borner = (x, bas, haut) => Math.max(bas, Math.min(haut, x));
     // Des largeurs en proportion, avec un minimum, pour remplir `total`.
     const largeurs = (valeurs, total, mini) => {
@@ -835,7 +835,7 @@
           formes.push(T((de + a) / 2, haut - 8, changement(s, pas), {taille: 18, place: ponts.length > 1 ? Math.abs(a - de) + 2 : 0}));
         });
         // (`noms` : qui est au premier point, qui est au dernier.)
-        if (aide.noms) [etats[0], etats[etats.length - 1]].forEach((x, i) => formes.push(T(borner(place.get(x), 40, 320), axe + 50, mots(aide.noms[i]), {taille: 16, place: 2 * Math.min(borner(place.get(x), 40, 320), 360 - borner(place.get(x), 40, 320)) - 2})));
+        if (aide.noms) [etats[0], etats[etats.length - 1]].forEach((x, i) => formes.push(T(borner(place.get(x), 50, 310), axe + 50, mots(aide.noms[i]), {taille: 16, place: 2 * Math.min(borner(place.get(x), 50, 310), 360 - borner(place.get(x), 50, 310)) - 2})));
         h = axe + (aide.noms ? 58 : 36);
         lu = "Une droite graduée, et un pont par changement.";
         break;
@@ -1099,7 +1099,7 @@
         const bord = 356 - (aide.tout !== undefined ? 84 : 0);
         // Une même échelle pour toutes : la part, ce qui s'ajoute, ce qui
         // s'enlève. (Un bout trop petit s'élargit juste assez pour se lire.)
-        const BOUT = 5 + Math.max(17, ...v.barres.flatMap(b => [b.parts ? [b.plus, b.brut.plus] : 0, [b.moins, b.brut.moins]]).filter(z => z && z[0]).map(([x, ecrit]) => largeurDe(`+ ${aCalculer(String(ecrit)) ? calculEcrit(ecrit, commune) : dire(x, commune, "")}`, 12)));
+        const BOUT = 5 + Math.max(17, ...v.barres.flatMap(b => [b.parts ? [b.plus, b.brut.plus] : 0, [b.moins, b.brut.moins]]).filter(z => z && z[0]).map(([x, ecrit]) => largeurDe(`+ ${aCalculer(String(ecrit)) ? calculEcrit(ecrit, commune) : dire(x, commune, "")}`, 14)));
         const valeurDe = b => b.parts * v.part + b.plus;
         const echelle = Math.min(...v.barres.map((b, i) => (bord - x0 - aCote(valeurs[i]) - (b.plus && b.parts ? BOUT : 0)) / valeurDe(b)), 110 / v.part);
         // (Une part cherchée garde la place de son « ? ».)
@@ -1197,10 +1197,10 @@
         });
         // (Deux noms qui se toucheraient : un sur deux descend d'une ligne.)
         const serres = noms.some((c, i) => i && c.x - noms[i - 1].x < (c.w + noms[i - 1].w) / 2 + 8);
-        noms.forEach((c, i) => { c.y = bas + 76 + (serres && i % 2 ? 16 * Math.max(...noms.map(z => z.lignes.length)) : 0); });
-        const fond = Math.max(...noms.map(c => c.y + 16 * (c.lignes.length - 1)));
+        noms.forEach((c, i) => { c.y = bas + 76 + (serres && i % 2 ? 18 * Math.max(...noms.map(z => z.lignes.length)) : 0); });
+        const fond = Math.max(...noms.map(c => c.y + 18 * (c.lignes.length - 1)));
         noms.forEach((c, i) => {
-          c.lignes.forEach((t, k) => formes.push(T(c.x, c.y + 16 * k, mots(t), {place: 2 * Math.min(c.x, 360 - c.x) - 2, taille: NOM})));
+          c.lignes.forEach((t, k) => formes.push(T(c.x, c.y + 18 * k, mots(t), {place: 2 * Math.min(c.x, 360 - c.x) - 2, taille: NOM})));
           if (c.cherche) formes.push(T(c.x, fond + 22, morceau("?", v.longueurs[v.barres.indexOf(barres[i])]), {taille: 19}));
         });
         dehors.forEach(b => formes.push(T(b.x + b.w / 2, bas + 27, b.m, {place: b.w + 6, taille: 13})));
@@ -1286,7 +1286,7 @@
     }
     // (Ce que veut dire la lettre, à chaque fois : la première aussi.)
     // (Deux schémas qui la portent : une seule ligne, sous le second.)
-    if (nommee && !sansLegende) { formes.push(T(180, h + 13, [{t: lettre, bleu: true}, mots(`${NB}: ${vue && vue.dit ? vue.dit : nommee}`)], {taille: 15})); h += 20; }
+    if (nommee && !sansLegende) { formes.push(T(180, h + 15, [{t: lettre, bleu: true}, mots(`${NB}: ${vue && vue.dit ? vue.dit : nommee}`)], {taille: 19, place: 352})); h += 22; }
     return {schema: figer({w: 360, h, formes, lu, nom: "Schéma", serres, longs: longs.filter(z => z.v !== undefined && Number.isFinite(z.v)), choix: Boolean(version.ouiNon || deLaReponse || version.unite === "fraction")}), nommee, valeur: trouve(aide, v)};
   }
   // ------------------------------------------------- la correction déroulée
