@@ -321,6 +321,37 @@ test("ouvrir l'appli range tout de suite ce qui vient des cases d'avant (relectu
   assert.deepEqual(gardees(JSON.parse(neuf.getItem(P.cleStockage("ABCDEF", neuf)))), ["Q9f"]);
 });
 
+test("2e relecture Codex : une écriture refusée ne fait pas perdre le travail d'un onglet plus ancien ; une case illisible ne cache pas les autres", async () => {
+  const cle4 = "mathsgo-defi-conversions-parcours-4";
+  const enV4 = p => v4({etoiles: p.etoiles, rates: p.rates});
+  const st = memoire();
+  P.selAppareil(st);
+  const case4 = P.cleStockage("ABCDEF", st, cle4);
+  st.setItem(case4, enV4(gagner(P.creer(), "R2")));
+  let plein = false;
+  const quota = Object.assign({}, st, {getItem: k => st.getItem(k), removeItem: k => st.removeItem(k), setItem: (k, v) => {
+    if (plein) throw new Error("QuotaExceededError");
+    st.setItem(k, v);
+  }});
+  const session = memoire();
+  session.setItem("mathsgo-suivi-code", "ABCDEF");
+  const c = P.creerClient({stockage: () => quota, stockageSession: () => session, fetch: () => Promise.reject(new Error("hors ligne")), horloge: {now: () => Date.now()}});
+  // L'onglet de version 4 gagne C1 ; l'appareil est plein, puis se libère.
+  st.setItem(case4, enV4(gagner(gagner(P.creer(), "R2"), "C1")));
+  plein = true;
+  c.sauverParcours(gagner(c.parcours, "D1"));
+  plein = false;
+  c.sauverParcours(gagner(c.parcours, "D2"));
+  assert.deepEqual(gardees(P.charger(st, "ABCDEF")).sort(), ["C1", "D1", "D2", "R2"], "C1 est toujours là");
+  // Une case de version 5 abîmée.
+  for (const code of ["", "ABCDEF"]) {
+    st.setItem(P.cleStockage(code, st), "{");
+    st.setItem(P.cleStockage(code, st, cle4), enV4(gagner(P.creer(), "C1")));
+    assert.deepEqual(gardees(P.ouvrir(st, code)), ["C1"]);
+    assert.deepEqual(gardees(JSON.parse(st.getItem(P.cleStockage(code, st)))), ["C1"], "et la case est réparée");
+  }
+});
+
 test("effacer et purger : le journal, le carnet et les trois cases partent", () => {
   const st = memoire();
   st.setItem("mathsgo-defi-conversions-parcours-4", v4({etoiles: gagner(P.creer(), "R2").etoiles}));

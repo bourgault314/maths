@@ -1977,16 +1977,27 @@
     }).filter(Boolean);
   }
 
+  // La case d'aujourd'hui, ou null : vide, ou illisible (elle ne cache alors
+  // pas les cases d'avant, qui se relisent).
+  function lireCase(stockage, code) {
+    const brut = stockage.getItem(cleStockage(code, stockage));
+    if (!brut) return null;
+    try { return normaliser(JSON.parse(brut)); } catch (_) { return null; }
+  }
+
   // Lire n'écrit RIEN — pas même le sel de l'appareil : sans sel, aucune case
   // à code ne peut exister.
-  function charger(stockage, code) {
+  // `noter: false` : regarder seulement. Une case d'avant n'est notée « relue »
+  // (et donc vidée à la prochaine écriture) que si la page GARDE ce qui a été
+  // lu (2e relecture Codex du 24/12/2026 : lue puis écartée, elle était vidée
+  // quand même, et le travail d'un onglet plus ancien se perdait).
+  function charger(stockage, code, {noter = true} = {}) {
     try {
       if (!stockage) return creer();
       if (codeValide(normaliserCode(code || "")) && !selPresent(stockage)) return creer();
-      const brut = stockage.getItem(cleStockage(code, stockage));
-      const ici = brut ? normaliser(JSON.parse(brut)) : null;
+      const ici = lireCase(stockage, code);
       const lues = casesAnciennes(stockage, code);
-      lues.forEach(a => anciennesRelues.set(a.cle, a.brut));
+      if (noter) lues.forEach(a => anciennesRelues.set(a.cle, a.brut));
       const tous = (ici ? [ici] : []).concat(lues.map(a => a.parcours));
       return tous.length ? tous.reduce((x, y) => fusionner(x, y)) : creer();
     } catch (e) {
@@ -2003,10 +2014,10 @@
     const parcours = charger(stockage, code);
     try {
       if (!stockage || (codeValide(normaliserCode(code || "")) && !selPresent(stockage))) return parcours;
-      const brut = stockage.getItem(cleStockage(code, stockage));
+      const ici = lireCase(stockage, code);
       // (Une case d'avant déjà vide, à l'époque juste, n'apporte rien ; à une
       // époque plus haute que la nôtre, elle a été effacée depuis.)
-      const depassee = Boolean(brut) && normaliser(JSON.parse(brut)).epoque < parcours.epoque;
+      const depassee = Boolean(ici) && ici.epoque < parcours.epoque;
       if (depassee || casesAnciennes(stockage, code).some(a => a.brut !== caseTenue(a.version, parcours.epoque))) ecrire(stockage, parcours, code);
     } catch (_) { /* la case d'avant reste, elle sera relue */ }
     return parcours;
@@ -2325,9 +2336,8 @@
     // des cas rares, 08/12/2026).
     function sauverCase() {
       if (ecrire(stockage(), parcours, codeSuivi)) return true;
-      const rangee = charger(stockage(), codeSuivi);
-      if (rangee.epoque <= parcours.epoque) return true;
-      parcours = rangee;
+      if (charger(stockage(), codeSuivi, {noter: false}).epoque <= parcours.epoque) return true;
+      parcours = charger(stockage(), codeSuivi);
       sync = chargerSync(stockage(), codeSuivi);
       rendre.parcours();
       return false;
