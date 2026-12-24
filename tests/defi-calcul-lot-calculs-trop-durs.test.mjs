@@ -133,3 +133,12 @@ test("une erreur gardée sur un ancien calcul se relit telle quelle, J'apprends 
     CORE.sortesDe(cle).forEach(({n}) => assert.ok(CORE.calculDeRetour(cle, {jour: "2026-12-25", empreinte: 2, compteur: 3, sorte: n}).texte, cle));
   });
 });
+
+test("« Le plus petit multiple commun » : huit calculs, « avec 10 » dans les deux ordres, même aux tirages qui en manquaient", () => {
+  [1072, 1797, 2161, 2807, 3448, 4012, 5263, 5563, 5947].forEach(graine => {
+    const serie = CORE.genererTentative("M15-1", {graine});
+    assert.equal(serie.length, 8, `#${graine}`);
+    const dix = serie.filter(c => c.forme === "mc-dix");
+    assert.deepEqual(dix.map(c => c.px.a < c.px.b).sort(), [false, true], `#${graine} : ${dix.map(c => c.texte).join(" ; ")}`);
+  });
+});

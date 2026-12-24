@@ -38064,7 +38064,7 @@
   // tente » sur trois.)
   const MC_PAIRES_DIX = Object.freeze({25: "10 et 25", 6: "10 et 25", 8: "8 et 10", 15: "8 et 10", 12: "10 et 12", 3: "10 et 12"});
   const m15Paires = c => (c.forme === "mc-dix" ? MC_PAIRES_DIX[c.px.a === 10 ? c.px.b : c.px.a] || null : null);
-  const CAS_TOURNANTS = Object.freeze({"M15-1": Object.freeze({valeurs: Object.freeze(["10 et 25", "8 et 10", "10 et 12"]), de: m15Paires, axes: () => []}),
+  const CAS_TOURNANTS = Object.freeze({"M15-1": Object.freeze({valeurs: Object.freeze(["10 et 25", "8 et 10", "10 et 12"]), de: m15Paires, axes: () => [], auMoins: 4}),
     "R5-2": Object.freeze({valeurs: Object.freeze(["dividende négatif", "diviseur négatif", "deux négatifs"]), de: r52SigneDecimal,
     axes: c => { const v = r52SigneDecimal(c); return v && v !== "deux négatifs" ? [`cas ${v}`] : []; }}),
     "W1-2": Object.freeze({valeurs: Object.freeze(["π/3", "2π/3"]), de: w12Angle, axes: () => []})});
@@ -39030,7 +39030,9 @@
     const r32Court = () => Boolean(r32Liste) && r32Liste.some(g => vivier.filter(c => g.sortes.includes(sorteBrute(cleNiveau, c.calcul))).length < (g.rare ? 1 : (REGLE_32[cleNiveau].max || [])[g.n] || Math.max((REGLE_32[cleNiveau].fois || [])[g.n] || 0, compteRegle32(cleNiveau).plafond)));
     const manque = () => cible.axes.some(a => !presents.has(a) && !aPart.has(a)) || (cible.faits && cible.faits.some(f => !faitsVus.has(f)))
       || (regle && !vivier.some(c => c.fait && c.fait[0] === regle.fait && regle.de(c.calcul) === voulue))
-      || (tournant && !vivier.some(c => tournant.de(c.calcul) === signeVoulu)) || r32Court();
+      // (24/12/2026, `auMoins` : les deux paires du tour, dans les deux
+      // ordres — sinon une série sur mille n'avait qu'un ordre « avec 10 ».)
+      || (tournant && vivier.filter(c => tournant.de(c.calcul) === signeVoulu).length < (tournant.auMoins || 1)) || r32Court();
     // (Des tirages de 40 : un niveau tire ses cas rares en nombre fixe par
     // tirage — 0,05 × 10, deux par tirage.)
     const presences = new Map();
