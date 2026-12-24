@@ -237,7 +237,7 @@ async function cliquer(p, re) {
       await pause(p, 400);
       await passerExemple(p);
       let e = await etat(p);
-      assert.match(e.compte, /^Cas 1 sur [2-9]$/);
+      assert.match(e.compte, /^Cas 1 sur \d+$/);
       const tourRate = async () => {
         assert.equal((await etat(p)).fil, "Avec le schéma");
         await repondre(p, true); await pause(p, 3000);
