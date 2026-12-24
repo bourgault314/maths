@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot incoherences-applis
+lot defi-calcul-lot-incoherences-applis
 genere_le 2026-12-24
 fichiers 140
 manifeste 557beb6056446271959df080a2219b26ed9dc0a490c7fbc067945d8c65b6370d
