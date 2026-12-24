@@ -102,14 +102,14 @@ là-haut, on perd de la place »). Ne pas la « corriger » vers la règle commu
 - la flèche de retour vers Calcul mental et le bouton plein écran sont DANS le
   cadre blanc, aux places des boutons de la séance ; il n'y a pas de logo (plus
   de pied depuis le 24/10/2026, voir « Pas de pied de page dans les applis ») ;
-- le titre « Soroban / Flash Anzan » est centré dans le cadre ; quand le plein
+- le titre « Soroban / Anzan » est centré dans le cadre ; quand le plein
   écran est caché (téléphone), une place vide de 44 px à droite équilibre la
   flèche ;
 - `tests/flash-anzan.test.mjs` garde ces trois points. Étendre cette
   disposition aux autres applis est une idée de Gwenaël, pas une décision.
 - Depuis le 30/10/2026 (planches validées, maquette « élève connecté » en
   bleu), ces boutons et le titre vivent dans un BANDEAU turquoise pâle
-  (`#dff4f2`) en haut du cadre blanc : « Soroban / Flash Anzan » et les onglets
+  (`#dff4f2`) en haut du cadre blanc : « Soroban / Anzan » et les onglets
   Flash / Colonne en intercalaires (trait orange `#f58220` sous l'actif, le
   seul orange de la page) sur les réglages, « Calcul 1 / 5 » en séance. Les
   ronds sont à la même place sur tous les écrans (même rangée, mêmes marges).
@@ -187,7 +187,7 @@ Défi tables est la référence.
   au-dessus du cadre du 14/10/2026) : PLUS DE BARRE AU-DESSUS DU CADRE. Sur
   l'ACCUEIL de l'appli, dans le cadre blanc, en haut : la flèche ronde à gauche
   (vers Mon espace), le titre centré (petit sur-titre + grand titre : « Calcul
-  mental / Défi tables », « Soroban / Flash Anzan »), le plein écran rond à
+  mental / Défi tables », « Soroban / Anzan »), le plein écran rond à
   droite (pas au téléphone). Sous le titre, UNE petite ligne centrée :
   « ● Suivi · Rania · 405 · Se déconnecter » — puce verte #147447, prénom en
   gras couleur encre #143451, le reste gris #506b7d, « Se déconnecter »

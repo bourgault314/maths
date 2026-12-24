@@ -572,7 +572,7 @@ const MON_PARCOURS = requerir(import.meta.url)(MOTEUR_PROF);
 // -------------------------------------------------------------------------
 // Lot 2b de « Ma séance du jour » (03/10/2026) : le tableau de la classe.
 // Colonnes : Élève · Code · Tables acquises · En cours · Cette semaine · En
-// retard · Dernière activité. « À travailler », « Mélange », « Expert » et la
+// retard · Dernière fois. « À travailler », « Mélange », « Expert » et la
 // pastille du rang ont quitté le tableau : le mélange et les étoiles se lisent
 // dans « En cours », une LIGNE COURTE (décision de Gwenaël) calculée par le
 // moteur (resumeProf). Deux alertes, sans compteur de plus : la table qui dure
@@ -681,7 +681,7 @@ test("le tableau : six colonnes et la flèche, la liste des tables écrite, la l
   const entete = page.slice(debutEntete, page.indexOf("</tr>", debutEntete));
   assert.deepEqual([...entete.matchAll(/<th(?: class="(\w+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
     // Lot S4b (08/11/2026, choix A de Gwenaël) : « Séances · 4 semaines » (avant : « 4 dernières semaines »).
-    ["Élève:prenom", "Tables passées:acquises", "En cours:encours (large)", "Séances · 4 semaines:semaine (large)", "En retard:retard (large)", "Dernière activité:date", "", " (fin)"]);
+    ["Élève:prenom", "Tables passées:acquises", "En cours:encours (large)", "Séances · 4 semaines:semaine (large)", "En retard:retard (large)", "Dernière fois:date", "", " (fin)"]);
   // Lot « un seul système » (05/10/2026) : « Tables passées » partout (la clé de tri reste « acquises »).
   assert.doesNotMatch(page, /Tables acquises|"Acquises"/);
   assert.doesNotMatch(page, /À travailler|cMelange|cExpert|caseExpert|badgeRang|calculsATravailler\(/, "les trois colonnes d'avant sont retirées, et leur code avec");

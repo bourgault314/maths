@@ -248,11 +248,14 @@ table.sl th{background:var(--gris);font-size:13px;white-space:nowrap}
   .couv h1{font-size:20pt;margin-top:20mm}.couv-l li{font-size:12pt;margin-bottom:3mm}
 }
 @media print{ .chapitre .pq{break-inside:auto} .chapitre .pq h4{break-after:avoid} .chapitre .pq li,.chapitre .figs2{break-inside:avoid} }
-/* ---------- mode « site » : la barre « ◀ Mes cours », collée en haut (appli Cours, 08/11/2026) ---------- */
+/* ---------- mode « site » : la barre « Mes cours », collée en haut (appli Cours, 08/11/2026) ;
+   depuis le 24/12/2026 : flèche ronde et nom du chapitre au centre, comme dans les applis ---------- */
 .barre-cours{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e3ebf0}
-.barre-cours>div{max-width:520px;margin:0 auto;padding:7px 16px}
-.barre-cours a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid #d9e2ec;border-radius:10px;
-  background:#fff;color:#063f86;font-weight:bold;font-size:16px;text-decoration:none}
+.barre-cours>div{position:relative;display:flex;align-items:center;max-width:520px;min-height:44px;margin:0 auto;padding:7px 16px}
+.barre-cours a{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1.5px solid #d9e2ec;border-radius:50%;
+  background:#fff;color:#0B67B2;text-decoration:none}
+.barre-cours p{position:absolute;left:68px;right:68px;margin:0;text-align:center;color:#143451;font-weight:bold;font-size:19px;line-height:1.15}
+.barre-cours .bc-lu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .barre-cours a:focus-visible{outline:3px solid rgba(11,103,178,.35);outline-offset:2px}
 @media print{.barre-cours{display:none!important}}
 
@@ -766,9 +769,12 @@ function adresseChapitre(ch){
   if(enSite()) return SITE.retour + ch;
   return ch ? '../'+ch.slice(0, 2)+'/'+encodeURI(ch+' - Sommaire du chapitre.html') : '';
 }
-function poserBarreCours(){
+// (24/12/2026, choix de Gwenaël sur images) la même tête que dans les applis : une flèche ronde, et le nom du chapitre au centre
+function poserBarreCours(nom){
   if(!enSite() || document.querySelector('.barre-cours')) return;
-  document.body.insertAdjacentHTML('afterbegin', '<nav class="barre-cours ecran" aria-label="Retour"><div><a href="'+adresseChapitre()+'">◀ Mes cours</a></div></nav>');
+  // le chapitre d'où vient l'élève, là où ramène la flèche (une fiche sert à plusieurs chapitres)
+  nom = (SITE.noms || {})[chapitreDOu()] || nom;
+  document.body.insertAdjacentHTML('afterbegin', '<nav class="barre-cours ecran" aria-label="Retour"><div><a href="'+adresseChapitre()+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="bc-lu">Mes cours</span></a><p>'+(nom || 'Mes cours')+'</p></div></nav>');
 }
 // un lien vers une autre page du livret garde le chapitre d'où l'on vient (#ch=…)
 function lienSite(href){
@@ -894,7 +900,7 @@ function nomSuivant(X){
 function rendreFiche(F, racine){
   SURLIGNAGE = F.surlignage || 'gris';
   (F.exemples || []).forEach(function(X){ X.surl = SURLIGNAGE; });
-  poserBarreCours();
+  poserBarreCours((de4e() && F.chapitre4e) || F.chapitre);
   if(de4e()){ F = versionDe4e(sans3e(F)); racine.classList.add('de4e'); }
   // le nom du chapitre en haut de la fiche, vu depuis un chapitre de 4e (11/11 : « Cosinus », pas « Trigonométrie »)
   // (12/11, lot T1) : AVANT, « if(de4e() && F.chapitre4e) … else F = sans4e(F) » retirait aussi les parties de 4e DEPUIS UN
@@ -1199,7 +1205,7 @@ function rendreSommaire(S, racine){
 /* ================== Version imprimable d'un chapitre : la liste, puis chaque fiche sur une nouvelle page ================== */
 function rendreChapitre(S, fiches, racine){
   CH_FORCE = S.id;                       // un chapitre de 4e : les parties de 3e sont cachées
-  poserBarreCours();
+  poserBarreCours(S.chapitre);
   var h = '<section class="couv"><div class="haut"><div class="chap">'+S.chapitre+'</div><h1>'+S.titre+'</h1></div>'+
           '<p class="som-aide">Version imprimable du chapitre : chaque fiche commence sur une nouvelle page.</p><ol class="couv-l">'+
           S.fiches.map(function(f){ /* (lot 2) m() : « 25 % », « 1 000 » insécables */ return '<li>'+m(h1DuNiveau(f.h1, S.niveau))+'</li>'; }).join('')+'</ol></section>';
@@ -2333,7 +2339,7 @@ function cRatio(o, st){
 
 
 var LIVRET = [];
-var SITE = {"retour": "https://suivi.mathsgo.re/#cours=", "chapitre": "4e-PUI"};
+var SITE = {"retour": "https://suivi.mathsgo.re/#cours=", "chapitre": "4e-PUI", "noms": {"4e-INE": "Inégalité triangulaire", "4e-PCT": "Pourcentages", "4e-CAL": "Calcul", "4e-REL": "Nombres relatifs", "4e-RAC": "Racine carrée", "4e-TRI": "Le triangle rectangle", "4e-FRA": "Fractions", "4e-PUI": "Puissances", "4e-ARI": "Arithmétique", "4e-PRP": "Proportionnalité", "4e-LIT": "Calcul littéral", "4e-EQU": "Équations", "4e-THA": "Agrandissement et Thalès", "4e-COS": "Cosinus", "4e-FON": "Fonctions", "3e-ARI": "Arithmétique", "3e-PYT": "Le triangle rectangle", "3e-RAC": "Racine carrée", "3e-FRA": "Fractions", "3e-THA": "Théorème de Thalès", "3e-LIT": "Calcul littéral", "3e-EQU": "Équations", "3e-TRG": "Trigonométrie", "3e-FON": "Fonctions", "3e-PCT": "Pourcentages", "3e-ANG": "Angles", "3e-REP": "Repérage", "3e-PUI": "Puissances", "3e-PRP": "Proportionnalité", "3e-CAL": "Calcul", "3e-SEC": "Pour la seconde"}};
 (function(){
 SURLIGNAGE = 'gris';
 /* ==================================================================================================

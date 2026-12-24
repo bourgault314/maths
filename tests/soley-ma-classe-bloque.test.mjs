@@ -173,7 +173,7 @@ function tableau(liste) {
 test("l'onglet : « Bloque sur » dans sa colonne (avec le lien) et sous le prénom au téléphone ; rien pour qui ne bloque pas ou n'a jamais joué", () => {
   const [lea, noe, camille] = tableau(ELEVES());
   const nom = SOLEY.nomDuNiveau(COINCE);
-  // Colonnes : Élève, Niveaux réussis, Soleils, Bloque sur, Dernier jour, ⋯, ›.
+  // Colonnes : Élève, Niveaux réussis, Soleils, Bloque sur, Dernière fois, ⋯, ›.
   const bloque = lea.enfants[3];
   assert.equal(bloque.className, "soley-bloque large");
   assert.ok(bloque.textContent.startsWith(`Le lagon ${nom.place} · ${nom.nom}3 jours d’essai`), bloque.textContent);

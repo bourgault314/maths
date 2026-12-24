@@ -341,7 +341,8 @@ test("les textes qui comptent les mondes suivent l'ajout", () => {
   const total = MONDES.reduce((n, m) => n + m.etapes.length, 0);
   assert.equal(total, 40); // l'échauffement du monde 6 (lot 3, 14/10/2026) : + 3, dans le total ; lot R2 : monde 6 à six fiches ; lot « six mondes » : + 5 (3e partie de l'Enquête) ; lot M4-4 : le Système à 4 fiches (le Bonus est hors du total)
   assert.match(univers, new RegExp(`id="totalTxt">0 / ${total} étoiles<`));
-  assert.match(univers, /Traverse les six mondes/);
+  // 24/12/2026 (Gwenaël, sur images) : une seule phrase courte sous le titre, sans compter les mondes.
+  assert.match(univers, /<p class="sub">Trouve les jetons cachés sous les taches !<\/p>/);
   /* le pied de la carte (relecture du monde 1, 25/09/2026) : les crédits de la page des
      livrets, plus la liste des mondes ni le lien « vue professeur » en double */
   assert.doesNotMatch(univers, /progression cycle 3 en quatre séquences/);

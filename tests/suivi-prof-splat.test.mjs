@@ -193,7 +193,7 @@ test("l'onglet SPLAT! : six pastilles, les étapes sur 40, ✨ pour les Bonus ; 
   const {lignes} = ongletSplat(classe8());
   assert.equal(lignes.length, 4);
   // Lot « Ma classe : élèves » (18/10/2026) : plus de colonne Code, le prénom en texte.
-  lignes.forEach(tr => assert.equal(cellules(tr).length, 6, "Élève · Mondes · Étapes réussies · Dernière activité · « ⋯ » (lot 8) · flèche"));
+  lignes.forEach(tr => assert.equal(cellules(tr).length, 6, "Élève · Mondes · Étapes réussies · Dernière fois · « ⋯ » (lot 8) · flèche"));
   lignes.forEach(tr => {
     assert.deepEqual(cellules(tr)[0].children.map(n => `${n.tag}.${n.className}`), ["button.lien-eleve"], "le prénom est un bouton, pas un champ");
     assert.ok(!cellules(tr).some(c => aClasse(c, "code")), "aucune cellule de code");
@@ -252,7 +252,7 @@ test("la fenêtre de l'élève (lot 5c, l'ancien Détail) : ses chiffres, une ra
   const r = ongletSplat(classe8());
   const detail = r.detail(0);
   const chiffres = detail.premier(n => n.tag === "dl").children.map(div => div.children.map(x => x.textContent));
-  assert.deepEqual(chiffres, [["Étapes réussies", "13 / 40"], ["Bonus", "✨ 1"], ["Dernière activité", chiffres[2][1]]]);
+  assert.deepEqual(chiffres, [["Étapes réussies", "13 / 40"], ["Bonus", "✨ 1"], ["Dernière fois", chiffres[2][1]]]);
   assert.match(chiffres[2][1], /^\S+\. \d\d\/\d\d$|^\d/, "le jour de la dernière activité");
   assert.equal(r.detail(3).textContent, "Rien reçu pour l’instant.", "Yanis : rien reçu");
   const rangees = detail.tous(n => aClasse(n, "detail-monde"));
@@ -404,7 +404,7 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
     "« Élèves » : caché tant que le droit n'est pas connu");
   const entete = page.slice(page.indexOf('<tr id="entete-splat" hidden>'), page.indexOf("</tr>", page.indexOf('<tr id="entete-splat"')));
   assert.deepEqual([...entete.matchAll(/<th(?: class="(\w+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
-    ["Élève:prenom", "Mondes (large)", "Étapes réussies:etapes", "Dernière activité:date", "", " (fin)"], "lot 5c : les mondes se cachent au téléphone ; lot 8 : le « ⋯ » puis la flèche");
+    ["Élève:prenom", "Mondes (large)", "Étapes réussies:etapes", "Dernière fois:date", "", " (fin)"], "lot 5c : les mondes se cachent au téléphone ; lot 8 : le « ⋯ » puis la flèche");
 });
 
 function choixAppli() {
@@ -461,7 +461,7 @@ test("la colonne (24/12/2026) : les applis que la classe a ; les fermées sont c
   assert.equal(deux.$("fragiles").hidden, true, "« Les calculs qui coincent » caché");
   assert.deepEqual(deux.tri, {colonne: "prenom", sens: 1}, "un tri qui n'existe pas dans l'onglet revient au prénom");
   assert.equal(poserAppliRejoue(["defi-tables", "splat"], "splat", "proprietaire", {colonne: "date", sens: -1}).tri.colonne, "date",
-    "« Dernière activité » existe des deux côtés : il reste");
+    "« Dernière fois » existe des deux côtés : il reste");
   // Hors Réglages : la vue de l'activité, ses cartes lues, la ligne « qui voit ».
   assert.equal(deux.$("vue-appli").hidden, false);
   assert.equal(deux.$("vue-reglages").hidden, true);

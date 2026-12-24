@@ -721,15 +721,15 @@ window.MATHSGO_CATALOGUE = {
       "primaryGroup": "entrainer",
       "collections": [],
       "tags": ["calcul-mental", "additions", "soustractions", "complements", "doubles", "decimaux", "fractions"],
-      "thumbnail": "assets/img/thumbnails/calcul-mental/defi-calcul-modules.svg?v=1",
-      "cardDescription": "Le calcul mental, module par module : compléments, doubles, passages à la dizaine… D’autres modules arrivent."
+      "thumbnail": "assets/img/thumbnails/calcul-mental/defi-calcul-modules.svg?v=2",
+      "cardDescription": "Le calcul mental, étoile par étoile : additions, tables, fractions, décimaux, équations, du CP à la première."
     },
     "outils/calcul_mental/flash_anzan.html": {
       "primaryNotion": "calcul-mental",
       "primaryGroup": "entrainer",
       "collections": ["soroban"],
       "tags": ["calcul-mental", "soroban", "anzan", "additions", "soustractions", "entrainement"],
-      "thumbnail": "assets/img/thumbnails/calcul-mental/flash-anzan.svg?v=1",
+      "thumbnail": "assets/img/thumbnails/calcul-mental/flash-anzan.svg?v=2",
       "cardDescription": "Additionner de tête une suite de nombres, affichés un par un (Flash) ou écrits en colonne."
     },
     "outils/automatismes/CM_Livret_A5.html": {
@@ -7642,7 +7642,7 @@ window.MATHSGO_CATALOGUE = {
     {
       "id": "outils-calcul-mental-defi-calcul-modules-html",
       "title": "Défi calcul",
-      "description": "Apprendre et s’entraîner au calcul mental, module par module : compléments, doubles et moitiés, passages à la dizaine, décimaux, fractions. D’autres modules arrivent.",
+      "description": "Apprendre et s’entraîner au calcul mental, étoile par étoile : additions, tables, fractions, décimaux, nombres relatifs, équations et problèmes, du CP à la première.",
       "path": "outils/calcul_mental/defi_calcul_modules.html",
       "domains": [
         "nombres-calculs"
@@ -7662,7 +7662,7 @@ window.MATHSGO_CATALOGUE = {
         "additions et soustractions",
         "compléments",
         "doubles et moitiés",
-        "module par module"
+        "étoile par étoile"
       ],
       "kind": "tool",
       "status": "published",
@@ -7671,7 +7671,7 @@ window.MATHSGO_CATALOGUE = {
     },
     {
       "id": "outils-calcul-mental-flash-anzan-html",
-      "title": "Flash Anzan",
+      "title": "Anzan",
       "description": "Des nombres qui apparaissent un par un, ou écrits en colonne, à additionner de tête : l’entraînement au calcul mental du soroban.",
       "path": "outils/calcul_mental/flash_anzan.html",
       "domains": [

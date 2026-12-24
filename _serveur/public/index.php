@@ -76,6 +76,8 @@ $versionNunitoExt = is_file($nunitoExt) ? substr(md5_file($nunitoExt), 0, 10) : 
 // Le menu des élèves (23/12/2026) : les images des portes, servies d'ici
 // (images/menu), avec UNE empreinte pour tout le dossier — gardées un an.
 $versionImages = substr(md5(implode('', array_map('md5_file', glob(__DIR__ . '/images/menu/*.webp') ?: []))), 0, 10);
+// L'image avec le M au lancement par l'icône (iPhone, iPad).
+require_once __DIR__ . '/lib/lancement.php';
 ?>
 <!doctype html>
 <html lang="fr">
@@ -116,7 +118,7 @@ try {
      un iPhone ouvrirait les applis à part, sans la mémoire de l'onglet. -->
 <meta name="apple-mobile-web-app-title" content="maths&amp;go">
 <link rel="manifest" href="<?= str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'Android') ? 'app-android.webmanifest' : 'app.webmanifest' ?>">
-<title>Mon espace | maths&amp;go</title>
+<?= images_lancement((string)($_SERVER['HTTP_USER_AGENT'] ?? '')) ?><title>Mon espace | maths&amp;go</title>
 <link rel="stylesheet" href="suivi.css?v=<?= htmlspecialchars($versionCharte, ENT_QUOTES) ?>">
 <link rel="preload" href="polices/nunito-latin-wght-normal.woff2?v=<?= htmlspecialchars($versionNunito, ENT_QUOTES) ?>" as="font" type="font/woff2" crossorigin>
 <script src="code-en-cases.js?v=<?= htmlspecialchars($versionCases, ENT_QUOTES) ?>"></script>
@@ -259,8 +261,6 @@ try {
                       background: var(--paper); border: 1.5px solid var(--line); color: var(--blue); }
   @media (hover: hover) { .cours-tete .rond:hover { background: var(--survol); } }
   .cours-tete h1 { position: absolute; left: 54px; right: 54px; margin: 0; text-align: center; font-size: 24px; }
-  .cours-sur { display: block; margin: 0 0 3px; color: var(--teal-texte); font-size: 13px; font-weight: 700;
-               letter-spacing: .05em; text-transform: uppercase; }
   #cours-corps ul { grid-template-columns: 1fr; margin-top: 0; gap: 10px; }
   #cours-corps .appli { height: auto; }
   /* Lot « cours-appli-2 » (13/11/2026, choix de Gwenaël sur planches, version 1) :
@@ -274,19 +274,29 @@ try {
                   font: 400 22px/1.2 var(--serif); color: var(--blue-dark); }
   .cours-niveau:first-child { margin-top: 4px; }
   .cours-niveau::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--line); }
-  #cours-corps .cours-chap { border-left: 6px solid var(--domaine, var(--teal)); padding: 13px 14px 13px 15px; }
-  @media (hover: hover) { #cours-corps .cours-chap:hover { border-left-color: var(--domaine, var(--blue)); } }
+  /* Lot « retouches visuelles » (24/12/2026, choix de Gwenaël sur images) : la
+     bande de gauche devient une tuile à la couleur du domaine, avec un dessin
+     par chapitre (DESSINS_COURS) ; plus de bord, une ombre légère. */
+  #cours-corps .cours-chap { gap: 13px; padding: 9px 12px 9px 9px; border: 0; border-radius: 18px;
+                             box-shadow: 0 3px 12px rgba(20, 60, 100, .09); }
+  .cours-dessin { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px;
+                  background: linear-gradient(150deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0)) var(--domaine, #4f5fb3); }
+  .cours-dessin svg { display: block; width: 44px; height: 44px; }
+  .cours-bandeau { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 14px; border-radius: 20px; color: #fff;
+                   background: linear-gradient(120deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 45%) var(--domaine, #4f5fb3); }
+  .cours-bandeau .cours-dessin { background: rgba(255, 255, 255, .2); }
+  .cours-bandeau h2 { margin: 0; color: #fff; font: 900 21px/1.2 var(--sans); }
+  .cours-bandeau p { margin: 3px 0 0; color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
   .cours-chap .cours-domaine { display: block; margin: 0 0 2px; color: var(--domaine-texte); font-size: 12.5px; font-weight: 800;
                                letter-spacing: .05em; text-transform: uppercase; }
   .cours-chap .cours-domaine:empty { display: none; }
   .cours-chap strong { font-size: 19px; line-height: 1.25; }
-  .cours-titre { margin: 2px 0 14px; font: 400 26px/1.25 var(--serif); color: var(--blue-dark); }
   .som-liste { display: grid; gap: 10px; }
   .som-carte { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: var(--paper);
-               border: 1px solid var(--line); border-radius: 14px; color: inherit; text-decoration: none; }
+               border-radius: 16px; box-shadow: 0 3px 12px rgba(20, 60, 100, .09); color: inherit; text-decoration: none; }
   @media (hover: hover) { .som-carte:hover, .som-autre:hover { border-color: var(--blue); background: var(--survol); } }
   .som-carte .n { flex: 0 0 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-                  background: var(--ink); color: #fff; font-weight: 800; }
+                  background: var(--domaine, #4f5fb3); color: #fff; font-weight: 800; }
   .som-carte .t { flex: 1 1 auto; min-width: 0; }
   .som-carte .t b { display: block; color: var(--blue-dark); line-height: 1.3; }
   .som-carte .t small { display: block; margin-top: 5px; color: var(--muted); font-size: var(--texte-secondaire); }
@@ -343,19 +353,35 @@ try {
      ====================================================================== */
   #ecran-espace, #feuille-installer { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
     --ombre: 0 1px 1px rgba(5, 47, 103, .03), 0 2px 6px rgba(5, 47, 103, .03), 0 14px 34px rgba(5, 47, 103, .07); }
-  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
-     haut de l'écran quand rien d'opaque n'y est posé, et « Bonjour » avec
-     (Gwenaël, 24/12/2026). Une bande fixe, de la couleur du fond, l'enlève. */
-  .haut-net { display: none; }
-  /* L'appli dans la même fenêtre (fenetre-applis.js). */
-  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background: #edf5fb; }
-  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; background: #edf5fb; opacity: 0; pointer-events: none; }
+  /* L'appli dans la même fenêtre (fenetre-applis.js). La couleur UNIE de la
+     boîte est celle que l'iPhone donne à la bande de l'heure : ne pas en mettre
+     une autre sur ce qu'elle contient (d'où les dégradés de l'attente). */
+  .fenetre-appli { position: fixed; inset: 0; z-index: 200; padding-bottom: env(safe-area-inset-bottom); background-color: #f6f8fb; }
+  .fenetre-appli iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; opacity: 0; pointer-events: none; }
   .fenetre-appli.prete iframe { opacity: 1; pointer-events: auto; }
+  /* L'attente : le fond de l'appli ouverte, et l'image de sa porte. */
   .fenetre-attente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100%; }
-  .fenetre-attente img { border-radius: 20px; }
+  .fenetre-appli:is([data-cle^="defi-"], [data-cle="flash-anzan"], [data-cle="coffres"]) .fenetre-attente { background-image: radial-gradient(circle at 8% 5%, rgba(8, 168, 159, .14), transparent 26rem), radial-gradient(circle at 92% 7%, rgba(250, 204, 21, .18), transparent 24rem), linear-gradient(#fbfdff, #edf5fb); }
+  @media (max-width: 700px) { .fenetre-appli:not([data-cle="soley"]) .fenetre-attente { background-image: none; } }
+  .fenetre-appli[data-cle="soley"]:not(.panne) .fenetre-attente { background-image: linear-gradient(180deg, #241b4d 0%, #4a2560 40%, #a34a66 74%, #e0785a 100%); }
+  .fenetre-attente img { width: 132px; height: 132px; opacity: 0; animation: attente-parait .25s ease-out .3s forwards; }
   .fenetre-attente p { margin: 0; padding: 0 24px; text-align: center; font: 700 18px/1.4 var(--sans); }
-  .fenetre-attente p:empty { display: none; }
-  @media (hover: none) and (pointer: coarse) { .haut-net { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 3; height: 12px; background: var(--haut, var(--page)); } .barre { margin-top: 12px; } }
+  .fenetre-attente p:empty, .fenetre-appli:not(.longue, .panne) .fenetre-attente button { display: none; }
+  /* Réseau lent : l'appli est montrée mais n'a pas fini d'arriver. La sortie
+     passe au-dessus d'elle, à la place de sa flèche (relecture Codex, 24/12). */
+  .fenetre-appli.prete.longue:not(.finie) .fenetre-attente button { position: absolute; z-index: 1; top: 12px; left: 12px; }
+  /* (Au pixel près la place de l'image dans Défi calcul, au-dessus de son nom.) */
+  .fenetre-appli[data-cle="defi-calcul"]:not(.longue, .panne) .fenetre-attente img { margin-bottom: 42.4px; }
+  @keyframes attente-parait { to { opacity: 1; } }
+  @media (hover: none) and (pointer: coarse) { .barre { margin-top: 12px; } }
+  /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
+     haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
+     (24/12/2026) : le titre descend juste assez pour rester net. */
+  /* Et la page ne bouge plus sous le doigt quand tout tient à l'écran ; plus
+     haute que l'écran, elle défile comme avant. */
+  html.par-icone-iphone { overscroll-behavior: none; }
+  html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { padding-top: 30px; }
+  @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied img { display: none; }
@@ -375,10 +401,13 @@ try {
 
   /* --- Le fond : presque blanc, une teinte légère en haut, qui change chaque
      lundi (poserTeinte). Aucun décor : « épuré » (Gwenaël, 23/12/2026). ---- */
-  body:has(#ecran-espace:not([hidden])) { --haut: #d3eaff; background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
-  body:has(#ecran-espace:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
-  body:has(#ecran-espace:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
-  body:has(#ecran-espace:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }
+  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { --haut: #d3eaff; }
+  body:has(#ecran-espace:not([hidden])) { background: #fbfcfe linear-gradient(180deg, var(--haut) 0, #fbfcfe 560px) no-repeat; }
+  /* « Mes cours » prend le même haut que Mon espace (24/12/2026). */
+  body:has(#ecran-cours:not([hidden])) { background: #f6f8fb linear-gradient(180deg, var(--haut) 0, #f6f8fb 260px) no-repeat; }
+  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="menthe"] { --haut: #cdf3e4; }
+  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
+  body:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }
 
   /* --- En haut, quand il y en a une : la séance en direct ou l'évaluation
      (deux cartes à la même place, une seule se voit). -------------------- */
@@ -690,7 +719,6 @@ try {
 </style>
 </head>
 <body class="sur-code">
-<div class="haut-net" aria-hidden="true"></div>
 <div class="barre"></div>
 <main class="etroit">
   <section id="ecran-code">
@@ -1351,11 +1379,15 @@ try {
   // Un clic ordinaire sur une tuile : un billet frais, puis l'appli. Le clic
   // du milieu ou « ouvrir dans un nouvel onglet » prennent l'adresse de la
   // tuile, avec le billet de l'entrée.
+  // La dernière porte touchée : elle seule s'ouvre.
+  let derniereDemande = null;
   async function ouvrirAppli(event, lien, appli, code, billetEntree) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     // Défense en profondeur : le geste a déjà été retenu plus haut.
     if (verifierGarde()) return;
+    // (Notée avant : Anzan, Coffres, puis Anzan qui attend encore, c'est Anzan.)
+    derniereDemande = lien;
     if (lien.dataset.enCours) return;
     lien.dataset.enCours = "1";
     const billet = await billetFrais(code, appli);
@@ -1377,7 +1409,9 @@ try {
       ouvrir(code, true);
       return;
     }
-    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree));
+    // Une autre porte touchée depuis : seule la dernière s'ouvre.
+    if (derniereDemande !== lien) { delete lien.dataset.enCours; return; }
+    (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree), appli.cle);
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
 
@@ -2775,7 +2809,7 @@ try {
     document.body.classList.remove("sur-code");
     // Sur téléphone, les ronds prennent la hauteur qui reste (feuille de style,
     // --reste) : ce qu'il y a au-dessus, lu quand l'écran est montré.
-    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, 0)}px`);
+    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, document.documentElement.classList.contains("par-icone-iphone") ? 20 : 0)}px`);
 
     if (!dejaSuivi) surveillerDirect(code);
     // Les tuiles du haut : la dernière lecture de api/direct.php si elle est
@@ -2811,15 +2845,57 @@ try {
   // catalogue du site (outils/index.html : mêmes couleurs), sous leurs noms
   // courts. `texte` : la couleur du nom écrit, assez foncée pour se lire
   // (l'orange du catalogue est trop clair en petit : celui des textes orange
-  // de cette page). Le serveur ne donne que la clé (lib/cours.php).
+  // de cette page). `tuile` : la couleur des dessins, quand celle du catalogue
+  // est trop claire sous un dessin blanc. Le serveur ne donne que la clé (lib/cours.php).
   const DOMAINES_COURS = {
     nombres: {nom: "Nombres et calculs", couleur: "#0b67b2", texte: "#0b67b2"},
     algebre: {nom: "Algèbre", couleur: "#7b42b4", texte: "#7b42b4"},
-    proportionnalite: {nom: "Proportionnalité et fonctions", couleur: "#d86b16", texte: "#a15c11"},
+    proportionnalite: {nom: "Proportionnalité et fonctions", couleur: "#d86b16", texte: "#a15c11", tuile: "#b8560c"},
     geometrie: {nom: "Espace et géométrie", couleur: "#087f78", texte: "#087f78"},
     donnees: {nom: "Données et probabilités", couleur: "#be3e68", texte: "#be3e68"},
     informatique: {nom: "Pensée informatique", couleur: "#4f5fb3", texte: "#4f5fb3"}
   };
+  // Lot « retouches visuelles » (24/12/2026, choix de Gwenaël sur images) : un
+  // dessin blanc par chapitre, sur la tuile à la couleur du domaine. Rangé,
+  // comme les domaines, par le code du chapitre (« 3e-PYT » → « PYT ») ; un
+  // chapitre sans dessin garde un livre ouvert.
+  const TRAIT_COURS = 'fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+  const traitCours = d => `<path ${TRAIT_COURS} d="${d}"/>`;
+  const texteCours = (texte, taille, x = 24, y = 24 + taille * .35) =>
+    `<text x="${x}" y="${y}" text-anchor="middle" font-weight="900" font-size="${taille}" fill="#fff">${texte}</text>`;
+  const DESSINS_COURS = {
+    PYT: traitCours("M11 37V11L38 37ZM11 30h7v7"),
+    TRI: traitCours("M11 37V11L38 37ZM11 30h7v7"),
+    INE: traitCours("M8 37H40L27 16ZM19 12a20 20 0 0 1 14 9M34 10a22 22 0 0 0-12 12"),
+    THA: traitCours("M24 8L8 40H40ZM16 24H32"),
+    TRG: traitCours("M39 11L9 37H39M20 37a11 11 0 0 0-3-8"),
+    COS: texteCours("cos", 21),
+    ANG: traitCours("M35 10L9 36H41M24 36a15 15 0 0 0-5-10"),
+    REP: traitCours("M12 7V40M8 36H41") + '<circle cx="28" cy="19" r="4" fill="#fff"/>'
+      + `<path ${TRAIT_COURS} stroke-dasharray="1 5" d="M28 25V34M22 19H14"/>`,
+    FON: traitCours("M10 8V38H41M14 32C20 32 21 14 27 14S33 24 39 12"),
+    PCT: texteCours("%", 30),
+    PRP: traitCours("M10 12H38V36H10ZM10 24H38M24 12V36"),
+    RAC: traitCours("M9 26l5-3 6 14 7-25H40"),
+    FRA: traitCours("M13 24H35") + texteCours("3", 17, 24, 19) + texteCours("4", 17, 24, 41),
+    REL: traitCours("M8 24H20M28 24H40M34 18V30"),
+    PUI: texteCours("10", 22, 21, 33) + texteCours("3", 14, 38, 21),
+    ARI: texteCours("2×3", 18),
+    CAL: traitCours("M9 16H21M15 10V22M29 16H40M11 30l8 8M19 30l-8 8M29 34H40M34.500 28.500v.1M34.500 39.500v.1"),
+    // Le 𝑥 rond et le 2 des fiches (KaTeX), en tracés : la page n'a pas leur police.
+    LIT: '<path fill="#fff" d="M7.2 23.4Q7 23.2 7 23Q7.1 22 8.2 20.4Q9.9 17.7 12.6 17.3Q13.2 17.2 13.4 17.2Q14.8 17.2 15.9 17.9Q17 18.6 17.5 19.6Q18 19 18.1 18.8Q19.5 17.2 21.3 17.2Q22.9 17.2 23.9 18.1Q24.8 19 24.8 20.3Q24.8 21.5 24.2 22.3Q23.5 23.1 22.4 23.1Q21.7 23.1 21.2 22.6Q20.8 22.2 20.8 21.5Q20.8 19.8 22.7 19.1Q22.7 19.1 22.3 18.9Q21.9 18.6 21.1 18.6Q20.7 18.6 20.4 18.7Q19 19.3 18.3 21.2Q18.2 21.5 17.2 25.5Q16.2 29.4 16.1 29.9Q16 30.5 16 31Q16 31.9 16.6 32.5Q17.1 33 18 33Q19.6 33 20.8 31.7Q22.1 30.3 22.6 28.7Q22.7 28.3 22.8 28.2Q22.9 28.2 23.4 28.2Q24.2 28.2 24.2 28.5Q24.2 28.5 24.1 28.9Q23.4 31.3 21.4 33Q19.6 34.4 17.7 34.4Q15 34.4 13.6 32Q12.5 33.7 10.8 34.3Q10.5 34.4 9.8 34.4Q7.6 34.4 6.7 32.8Q6.3 32.2 6.3 31.3Q6.3 30.2 7 29.4Q7.7 28.6 8.8 28.6Q10.4 28.6 10.4 30.2Q10.4 31.6 9.1 32.2Q9 32.3 8.9 32.3Q8.8 32.4 8.7 32.4Q8.6 32.4 8.6 32.4L8.5 32.5Q8.5 32.6 9 32.8Q9.5 33 10 33Q11.4 33 12.4 31.3Q12.8 30.6 13.9 26.4Q14.1 25.5 14.3 24.4Q14.6 23.4 14.7 22.8Q14.9 22.2 14.9 22.1Q15.1 21.1 15.1 20.6Q15.1 19.7 14.6 19.2Q14.1 18.6 13.2 18.6Q11.5 18.6 10.3 20Q9 21.3 8.5 23Q8.5 23.3 8.4 23.4Q8.3 23.4 7.7 23.4ZM33.1 11.3Q33.1 12 32.7 12.4Q32.3 12.8 31.6 12.8Q30.7 12.8 30.3 12.1Q30.1 11.8 30.1 11.3Q30.1 10.6 30.4 10.2Q30.8 9.5 31.8 9Q32.7 8.6 33.9 8.6Q35.3 8.6 36.3 8.9Q37.4 9.4 38 10.1Q38.8 11 38.8 12.3Q38.8 13.6 37.7 14.6Q37.2 15.1 36 16Q35.5 16.4 34 17.5L33 18.3H34.2Q36.9 18.3 37.2 18.2Q37.3 18.2 37.5 17.4L37.6 16.5H38.8L38.2 21H30.1V20.5Q30.1 19.9 31.1 19Q32 18 33.1 16.9Q34.2 15.8 34.5 15.5Q35.4 14.4 35.7 13.4Q35.9 12.9 35.9 12.3Q35.9 11.2 35.2 10.5Q34.5 9.8 33.4 9.8Q32.3 9.9 32.3 10Q32.4 10 32.5 10.1Q33.1 10.5 33.1 11.3Z"/>',
+    EQU: traitCours("M24 9V38M15 39H33M9 15H39M9 15L5 26H13ZM39 15L35 26H43Z"),
+    SEC: texteCours("2de", 18)
+  };
+  const LIVRE_COURS = traitCours("M24 14C19 10 13 10 8 11V36C13 35 19 35 24 39C29 35 35 35 40 36V11C35 10 29 10 24 14ZM24 14V38");
+  function dessinCours(chapitre) {
+    const code = chapitre.id.slice(3);
+    const dessin = document.createElement("span");
+    dessin.className = "cours-dessin";
+    dessin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
+      + (Object.prototype.hasOwnProperty.call(DESSINS_COURS, code) ? DESSINS_COURS[code] : LIVRE_COURS) + "</svg>";
+    return dessin;
+  }
   // L'ordre des niveaux sous lesquels la liste se range (« 4e » puis « 3e »).
   const ORDRE_NIVEAUX = ["CM2", "6e", "5e", "4e", "3e", "2de"];
   function chapitresParNiveau(chapitres) {
@@ -2854,13 +2930,23 @@ try {
       .filter(c => c.fiches.length || c.brevet);
   }
 
-  // « LE TRIANGLE RECTANGLE », au-dessus d'un titre de chapitre. Pas d'étiquette
+  // En haut d'un chapitre : le bandeau à la couleur du domaine, le dessin, le
+  // nom court, et dessous le titre long (24/12/2026). Pas d'étiquette
   // « 3e / 4e » (choix de Gwenaël, 09/11/2026 : l'élève est dans SON chapitre).
-  function surTitre(chapitre) {
-    const sur = document.createElement("small");
-    sur.className = "cours-sur";
-    sur.textContent = chapitre.chapitre;
-    return sur;
+  function bandeauCours(chapitre) {
+    const bandeau = document.createElement("div");
+    bandeau.className = "cours-bandeau";
+    const texte = document.createElement("div");
+    const nom = document.createElement("h2");
+    nom.textContent = chapitre.chapitre || chapitre.titre;
+    texte.append(nom);
+    if (chapitre.titre && chapitre.titre !== nom.textContent) {
+      const titre = document.createElement("p");
+      titre.textContent = chapitre.titre;
+      texte.append(titre);
+    }
+    bandeau.append(dessinCours(chapitre), texte);
+    return bandeau;
   }
   // En 4e, pas de brevet : la page des sujets s'appelle « Exercices type » (09/11/2026).
   function nomBrevet(chapitre) {
@@ -2918,6 +3004,7 @@ try {
     $("cours-retour").setAttribute("aria-label", "Mon espace");
     const corps = $("cours-corps");
     corps.textContent = "";
+    corps.style.removeProperty("--domaine");
     const groupes = chapitresParNiveau(coursOuverts);
     groupes.forEach(groupe => {
       if (groupes.length > 1) {
@@ -2935,10 +3022,11 @@ try {
         lien.innerHTML = `<div class="texte"><small class="cours-domaine"></small><strong></strong><span></span></div>${FLECHE}`;
         const domaine = DOMAINES_COURS[chapitre.domaine];
         if (domaine) {
-          lien.style.setProperty("--domaine", domaine.couleur);
+          lien.style.setProperty("--domaine", domaine.tuile || domaine.couleur);
           lien.style.setProperty("--domaine-texte", domaine.texte);
           lien.querySelector(".cours-domaine").textContent = domaine.nom;
         }
+        lien.prepend(dessinCours(chapitre));
         lien.querySelector("strong").textContent = chapitre.chapitre || chapitre.titre;
         const n = chapitre.fiches.length;
         lien.querySelector(".texte span").textContent =
@@ -2958,9 +3046,9 @@ try {
     $("cours-retour").setAttribute("aria-label", "Mes cours");
     const corps = $("cours-corps");
     corps.textContent = "";
-    const titre = document.createElement("h2");
-    titre.className = "cours-titre";
-    titre.textContent = chapitre.titre;
+    const domaine = DOMAINES_COURS[chapitre.domaine];
+    if (domaine) corps.style.setProperty("--domaine", domaine.tuile || domaine.couleur);
+    else corps.style.removeProperty("--domaine");
     const liste = document.createElement("div");
     liste.className = "som-liste";
     chapitre.fiches.forEach(fiche => {
@@ -2974,7 +3062,7 @@ try {
       if (fiche.type) petit.append(fiche.type);
       liste.append(suivreOuverture(lien));
     });
-    corps.append(surTitre(chapitre), titre, liste);
+    corps.append(bandeauCours(chapitre), liste);
     if (chapitre.brevet) corps.append(suivreOuverture(chapitre.niveau === "4e"
       ? lienAutre(chapitre.brevet, "🎯 Exercices type", "De vrais problèmes, corrigés pas à pas.")
       : lienAutre(chapitre.brevet, "🎯 Entraînement brevet", "De vrais sujets du brevet, corrigés pas à pas.")));
@@ -3358,6 +3446,7 @@ try {
   // compte comme un geste, ?oublier=1 déconnecte, #cours=… rend le chapitre —
   // puis l'espace est relu (étoiles, « Ma semaine »).
   document.addEventListener("mathsgo-fenetre-ouverte", () => {
+    derniereDemande = null;
     fermerFeuille();
     fermerInstaller();
     arreterDirect();

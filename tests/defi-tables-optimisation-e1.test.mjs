@@ -31,7 +31,9 @@ test("décision 4 : « Non, je commence à apprendre » ouvre le choix de la tab
   const choix = corps("renderChoixPremiereTable");
   assert.match(choix, /const conseillee = PARCOURS\.tableDeSeance\(parcours\);/, "la conseillée est celle du moteur (la 2 pour un élève neuf)");
   assert.match(choix, /\$\("acc-table-titre"\)\.textContent = "Par quelle table veux-tu commencer \?";/);
-  assert.match(choix, /`La table de \$\{conseillee\} est conseillée\.`/);
+  // 24/12/2026 (Gwenaël) : « conseillée » une seule fois, sur la table elle-même.
+  assert.doesNotMatch(choix, /est conseillée/);
+  assert.match(choix, /petit\.textContent = "conseillée";/);
   assert.match(choix, /PARCOURS_TABLES\.forEach\(candidate => \{/, "les neuf tables");
   assert.match(choix, /bouton\.className = acquise \? "is-acquise" : conseil \? "is-conseillee" : "";/);
   assert.match(choix, /petit\.textContent = "conseillée";/);

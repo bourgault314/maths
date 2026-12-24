@@ -67,5 +67,5 @@ test("une pile sans phrase longue ne change pas", () => {
 });
 
 test("« À retenir » : la pile garde une hauteur raisonnable", () => {
-  assert.match(css, /\.dc-retenir \.dc-aide svg\.dc-t3-pile \{ max-height: calc\(30dvh \* var\(--retenir-z, 1\)\); \}/);
+  assert.match(css, /\.dc-retenir \.dc-aide svg\.dc-t3-pile \{ max-height: calc\(30dvh \* var\(--retenir-z, 1\) \* var\(--retenir-g, 1\)\); \}/);
 });

@@ -423,10 +423,10 @@ test("se déconnecter pendant un envoi qui ne répond pas : deux secondes au plu
 test("dans Mon espace (par l'icône) : le cadre n'est prévenu qu'une fois l'envoi fini, et toujours prévenu", async () => {
   const {readFileSync} = await import("node:fs");
   const source = readFileSync(new URL("../assets/js/mon-espace-fenetre.js", import.meta.url), "utf8");
-  const ecoute = {}, recus = [];
+  const ecoute = {}, recus = [], dits = [];
   let code = B;
   const window = {
-    parent: {postMessage() {}}, setTimeout() {}, sessionStorage: {getItem: () => code || null},
+    parent: {postMessage: m => dits.push(m.type)}, setTimeout() {}, sessionStorage: {getItem: () => code || null},
     addEventListener(type, fn) { (ecoute[type] = ecoute[type] || []).push(fn); }
   };
   new Function("window", source)(window);
@@ -437,6 +437,7 @@ test("dans Mon espace (par l'icône) : le cadre n'est prévenu qu'une fois l'env
   window.mathsgoDepartEnCours = true;
   lancer("click");
   assert.deepEqual(recus, [], "l'envoi n'est pas fini");
+  assert.ok(dits.includes("mathsgo-fenetre-depart"), "mais Mon espace sait que l'élève s'en va");
   window.mathsgoDepartEnCours = false;
   lancer("mathsgo-depart");
   assert.deepEqual(recus, ["?oublier=1"]);

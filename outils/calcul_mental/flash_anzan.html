@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Flash Anzan | maths&amp;go</title>
+  <title>Anzan | maths&amp;go</title>
   <meta name="description" content="Des nombres qui apparaissent un par un, ou écrits en colonne, à additionner de tête : l’entraînement au calcul mental du soroban.">
   <link rel="canonical" href="https://mathsgo.re/outils/calcul_mental/flash_anzan.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
@@ -43,6 +43,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, la feuille blanche va d'un bord à l'autre.
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // L'élève qui arrive de son espace (un billet, ou son code déjà dans
       // l'onglet) a l'en-tête du modèle commun dès le premier affichage (le
       // bloc de suivi au-dessus du cadre) : posé ici, pour que rien ne
@@ -746,6 +749,9 @@
       .panel { border-radius: 20px; border-left: 0; border-right: 0; --rayon: 19px; --bandeau-haut: 12px; --bandeau-cote: 14px; --rangee-h: 48px; --corps-cote: 14px; }
       body.en-seance .shell { padding-bottom: 0; }
       body.en-seance .panel { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+      /* Dans Mon espace, par l'icône : tout blanc jusqu'à l'heure du téléphone, qui prend cette couleur (fenetre-applis.js). */
+      html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
+      html.dans-mon-espace .shell .panel { border-color: transparent; border-radius: 0; box-shadow: none; }
       body.en-seance .seance-corps { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
       h1 { font-size: 1.75rem; }
       /* Deux colonnes au téléphone (planche validée le 30/10/2026). */
@@ -951,7 +957,7 @@
     }
   </style>
 <script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
-<script src="/assets/js/mon-espace-fenetre.js?v=20261224-1"></script>
+<script src="/assets/js/mon-espace-fenetre.js?v=20261224-4"></script>
 </head>
 <body>
   <main class="shell">
@@ -968,7 +974,7 @@
             <a class="rond" id="lien-retour" href="../index.html?domain=nombres-calculs&amp;notion=calcul-mental" aria-label="Retour au calcul mental" title="Calcul mental"><svg viewBox="0 0 24 24" fill="none" stroke="#143451" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
             <div class="titre-bloc">
               <p class="eyebrow">Soroban</p>
-              <h1 id="titre" tabindex="-1">Flash Anzan</h1>
+              <h1 id="titre" tabindex="-1">Anzan</h1>
             </div>
             <button type="button" class="rond plein-ecran" data-fullscreen-toggle aria-pressed="false" aria-label="Passer en plein écran" title="Plein écran"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path class="fullscreen-expand" d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><path class="fullscreen-collapse" d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg></button>
           </div>

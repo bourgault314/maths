@@ -185,11 +185,11 @@ test("onglet Anzan, appli donnée à Rania seule : sa ligne seulement — « 106
   const jours = new Set(RANIA_SEANCES.map(s => s[0])).size;
   // Lot S4c : par mode — Flash, Colonne, puis les jours et le jour de la dernière séance.
   assert.equal(prenomDe(cellules(rania)[0]), "Rania");
-  assert.deepEqual(cellules(rania).slice(1, 5).map(td => td.textContent), [`${flash} calculs`, `${colonne} calculs`, `${jours} jours`, "23 oct. 2026"]);
+  assert.deepEqual(cellules(rania).slice(1, 5).map(td => td.textContent), [`${flash} calculs`, `${colonne} calculs`, `${jours} jours`, "ven. 23/10"]);
   assert.equal(flash + colonne, RANIA_SEANCES.reduce((t, x) => t + x[8], 0), "les deux modes font tous ses calculs");
   assert.equal(cellules(rania)[1].premier(n => n.tag === "b").textContent, `${flash} calculs`, "le compte en gras");
   assert.deepEqual(cellules(rania).map(td => td.className), ["nom", "", "", "large", "large", "geste", "va"], "au téléphone, les jours et le jour se cachent ; le « ⋯ » (lot 8), la flèche au bout");
-  assert.equal(cellules(rania)[0].premier(n => n.tag === "span" && /indice-tel/.test(n.className)).textContent, "23 oct.", "au téléphone, le jour sous le prénom");
+  assert.equal(cellules(rania)[0].premier(n => n.tag === "span" && /indice-tel/.test(n.className)).textContent, "ven. 23/10", "au téléphone, le jour sous le prénom");
   assert.equal(cellules(rania)[0].premier(n => n.tag === "button").className, "lien-eleve", "le prénom est un bouton (le clavier y arrive)");
   assert.equal(rania.className, "cliquable");
   assert.equal(rania.premier(n => n.tag === "button" && n.textContent === "Parcours"), null, "plus de « Parcours » sur la ligne");
@@ -208,7 +208,7 @@ test("onglet Anzan, appli ouverte à toute la classe : tout le monde, « — » 
   const {lignes, zones} = ongletAnzan(liste, {classe: {id: 7, libelle: "405", applis: ["defi-tables", "flash-anzan", "splat"], reglages: {}}});
   assert.equal(lignes.length, 3);
   assert.deepEqual(cellules(lignes[0]).slice(0, 5).map(td => [td.textContent, td.className]), [["Alice", "nom"], ["—", "sans"], ["—", "sans"], ["—", "sans large"], ["—", "sans large"]]);
-  assert.deepEqual(cellules(lignes[1]).slice(1, 5).map(td => td.textContent), ["—", "5 calculs", "1 jour", "22 oct. 2026"], "Lucas : une séance en Colonne");
+  assert.deepEqual(cellules(lignes[1]).slice(1, 5).map(td => td.textContent), ["—", "5 calculs", "1 jour", "jeu. 22/10"], "Lucas : une séance en Colonne");
   assert.equal(zones.get("resume-classe").textContent, "3 élèves · aucun calcul reçu pour 1");
 });
 
@@ -423,7 +423,7 @@ test("« Imprimer » : la feuille seule (classe imprime-anzan), les mêmes séan
 
 // ------------------------------------------------------------ le tri
 
-test("le tri « Calculs » : les calculs faits, puis les jours ; « Dernière séance » trie sur le jour de la dernière séance", () => {
+test("le tri « Calculs » : les calculs faits, puis les jours ; « Dernière fois » trie sur le jour de la dernière séance", () => {
   const trier = new Function("eleves", "tri", "appliAffichee", "ordreDeLaFeuille", `${fonction("trierEleves")}\ntrierEleves();\nreturn eleves.map(e => e.prenom);`);
   const lus = [
     {prenom: "Rien", code: "A", parcours: null},
@@ -448,7 +448,7 @@ test("APPLIS, l'onglet, l'en-tête, le moteur chargé d'ICI à la première ouve
   assert.match(page, /<button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan<\/button>/);
   const entete = page.slice(page.indexOf('<tr id="entete-anzan" hidden>'), page.indexOf("</tr>", page.indexOf('<tr id="entete-anzan"')));
   assert.deepEqual([...entete.matchAll(/<th(?: class="(\w+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
-    ["Élève:prenom", "Flash:flash", "Colonne:colonne", "Jours:jours (large)", "Dernière séance:date (large)", "", " (fin)"]);
+    ["Élève:prenom", "Flash:flash", "Colonne:colonne", "Jours:jours (large)", "Dernière fois:date (large)", "", " (fin)"]);
   assert.match(page, /\$moteurAnzan = __DIR__ \. '\/flash_anzan_parcours\.js';\s*\$versionAnzan = is_file\(\$moteurAnzan\) \? substr\(md5_file\(\$moteurAnzan\), 0, 10\) : '0';/);
   assert.match(script, /const MOTEUR_ANZAN = "flash_anzan_parcours\.js\?v=<\?= htmlspecialchars\(\$versionAnzan, ENT_QUOTES\) \?>";/,
     "le moteur servi par le suivi (une adresse relative : jamais d'un autre domaine)");

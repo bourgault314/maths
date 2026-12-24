@@ -933,6 +933,8 @@ body.accueil-en-attente .shell { visibility: hidden; }
 #ouverture { display: none; }
 html.js-attente .shell { visibility: hidden; }
 html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; opacity: 0; animation: ouverture-parait .25s ease-out .3s forwards; }
+/* (Dans Mon espace, par l'icône : la même image y est déjà, au même endroit.) */
+html.dans-mon-espace.js-attente #ouverture, html.dans-mon-espace body.accueil-en-attente #ouverture { opacity: 1; animation: none; }
 #ouverture img { display: block; width: 132px; height: 132px; animation: ouverture-respire 1.8s ease-in-out .55s infinite; }
 #ouverture p { margin: 0; font-size: 1.5rem; line-height: 1.1; font-weight: 900; }
 @keyframes ouverture-parait { to { opacity: 1; } }
@@ -1114,7 +1116,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 }
 /* « À retenir » : l'escalier rapetisse avec la phrase (--retenir-z). */
 .dc-retenir .dc-aide svg.dc-escalier { max-height: calc(26dvh * var(--retenir-z, 1)); }
-.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-t3-pile { max-height: calc(30dvh * var(--retenir-z, 1) * var(--retenir-g, 1)); }
 .dc-trace { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; min-height: 42px; margin: 8px 0 0; }
 .dc-trace b { padding: 6px 14px; border-radius: 12px; font-size: 1.15rem; font-weight: 950; line-height: 1.2; }
 .dc-trace b.ok { background: var(--green-soft); color: var(--green); }
@@ -1294,7 +1296,7 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
      naturelle : les bandes se comptent. */
   .dc-aide svg.dc-carre { width: min(100%, 320px); }
 }
-.dc-retenir .dc-aide svg.dc-numeration { max-height: calc(28dvh * var(--retenir-z, 1)); }
+.dc-retenir .dc-aide svg.dc-numeration { max-height: calc(28dvh * var(--retenir-z, 1) * var(--retenir-g, 1)); }
 /* D1 : le carré de 100 à colorier. Les unités, en petit, à gauche ; le
    grand carré, qu'on touche, à droite. */
 .dc-carre-manip { width: 100%; }
@@ -1518,6 +1520,16 @@ svg.dc-points { max-width: 210px; margin-left: auto; margin-right: auto; }
 .dc-retenir .dc-retenir-lignes .dc-retenir-calcul.a-fraction { font-size: 1.25em; }
 .dc-retenir .dc-retenir-petit { display: block; margin-top: .55em; color: #5b7286; font-size: max(.68em, 11px); font-weight: 800; line-height: 1.3; } /* (11 px au moins : lot « petits défauts d'écran ».) */
 .dc-retenir .cahier { margin: 8px 0 0; color: #5b7286; font-size: .9rem; font-weight: 800; }
+/* À l'ordinateur, un dessin trop petit sous la phrase passe à côté des
+   calculs (agrandirDessinRetenir, 24/12/2026). */
+.dc-retenir.a-cote { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; column-gap: 14px; max-width: 760px; }
+.dc-retenir.a-cote[hidden] { display: none; }
+.dc-retenir.a-cote > * { grid-column: 1 / -1; }
+.dc-retenir.a-cote > .dc-aide { grid-column: 1; width: 100%; max-width: none; }
+.dc-retenir.a-cote > .dc-retenir-lignes { grid-column: 2; }
+/* (Les marges du cadre vont au dessin.) */
+html.retenir-ouvert #result:has(> .a-cote) { margin-top: 0; margin-bottom: 0; }
+html.retenir-ouvert .shell > .panel:has(.dc-retenir.a-cote) { padding-top: 24px; padding-bottom: 20px; }
 /* Lot 2 « J'apprends en une étape » (12/11/2026, planche 3) : J'apprends
    réussi, une ligne au-dessus d'« À retenir » (un seul écran). */
 .dc-reussi { max-width: 560px; margin: 0 auto 8px; color: #3d4a5a; font-size: 1rem; font-weight: 800; line-height: 1.3; text-align: center; }
@@ -1750,6 +1762,19 @@ body.en-tete-cadre .shell { padding-top: 10px; }
 body.en-tete-cadre .shell > .panel.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff,
   inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0, 0 18px 55px rgba(26, 66, 100, .12); }
 body.en-tete-cadre.ecran-interne .topbar { grid-template-areas: "g l d"; margin-bottom: 10px; }
+/* Dans Mon espace, par l'icône (24/12/2026), au téléphone : la feuille va
+   jusqu'en bas de l'écran, rien ne touche le trait de l'en-tête, et
+   « Commencer » reste au-dessus de la barre de geste (le cadre ne la connaît
+   pas : env() y vaut 0). */
+@media (max-width: 700px) {
+  /* (Tout blanc jusqu'à l'heure du téléphone, qui prend cette couleur : fenetre-applis.js.) */
+  html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
+  html.dans-mon-espace .shell > .panel { border-color: transparent; border-radius: 0; box-shadow: none; }
+  html.dans-mon-espace body.en-tete-cadre .shell > .panel.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff, inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0; }
+  html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell { padding-bottom: 0; }
+  html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell > .panel { box-sizing: border-box; min-height: calc(100vh - 10px); min-height: calc(100svh - 10px); padding-bottom: 0; }
+  html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing, .ecran-interne) .topbar { margin-bottom: 18px; }
+}
 body.en-tete-cadre #lien-retour { grid-area: g; justify-self: start; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
 body.en-tete-cadre #lien-retour .catalogue-link-label { display: none; }
 body.en-tete-cadre .fullscreen-toggle { grid-area: d; justify-self: end; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
@@ -1788,6 +1813,15 @@ body.en-tete-cadre.challenge-playing .topbar { min-height: 0; padding: 0; margin
    navigateur le faisait défiler en donnant le focus à la case réponse :
    la ligne de suivi était rognée en haut. */
 body.en-tete-cadre.challenge-playing .panel { display: flex; flex-direction: column; }
+/* Pendant les calculs, la ligne ne garde que « ● Rania », comme dans Anzan
+   et SPLAT! : « Se déconnecter » est à une flèche, sur l'accueil de l'appli
+   (et sur les bilans). Un message (travail pas envoyé, code qui ne marche
+   plus) garde la ligne entière : la classe « avec-prenom » n'y est pas. */
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-texte { font-size: 0; }
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .86rem; line-height: 0; }
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-suivi,
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-classe,
+body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .sortie-bloc { display: none; }
 body.en-tete-cadre.challenge-playing .panel > .topbar { flex: 0 0 auto; }
 body.en-tete-cadre.challenge-playing #play { flex: 1 1 auto; min-height: 0; height: auto; }
 /* Le titre de l'écran d'abord, la ligne dessous (31/10/2026) : la barre
@@ -1834,6 +1868,7 @@ body.en-tete-cadre.ligne-sous-titre.challenge-playing #game-menu { position: abs
   body.en-tete-cadre .suivi-repere { font-size: .8rem; }
   body.en-tete-cadre.challenge-playing .topbar { padding: 0; margin-bottom: 2px; }
   body.en-tete-cadre.challenge-playing .suivi-repere { margin: 0; padding: 0; font-size: .74rem; border-radius: 0; }
+  body.en-tete-cadre.challenge-playing .suivi-repere.avec-prenom .repere-prenom { font-size: .8rem; }
 }
 
 /* ------------------------------------------------- téléphone : tout tient (audit du 31/10)
@@ -2102,7 +2137,8 @@ svg .dc-montre { stroke: #f58220; animation: dc-montre-svg 1.1s ease-in-out infi
 .ck-a-tenu { color: #147447; }
 .ck-case.suivante { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--blue); }
 .ck-case:focus-visible { outline: 3px solid #f58220; outline-offset: 3px; }
-.ck-bas { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin: 0 -2px; padding: 10px 2px 12px; border-top: 1px solid var(--line); background: #fff; }
+.ck-bas { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin: 0 -2px; padding: 10px 2px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+@media (max-width: 700px) { html.dans-mon-espace .ck-bas { padding-bottom: 30px; } }
 .ck-jour { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-weight: 850; font-size: .95rem; cursor: pointer; }
 .ck-jour[hidden] { display: none; }
 .ck-jour em { color: var(--blue); font-style: normal; font-weight: 900; white-space: nowrap; }
@@ -3100,7 +3136,6 @@ body.jap-jeu[data-pile="4"] #expression { box-shadow: 0 6px 0 -2px #fff, 0 7px 0
   .jap-relier button { min-height: 52px; }
   .jap-relier button.fraction { font-size: 1.5rem; }
 }
-body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden; }
 @media (min-width: 900px) and (min-height: 600px) {
   .jap-type { min-height: 60px; font-size: 1.45rem; }
   .jap-calcul .correction-expression { font-size: 2.6rem; }

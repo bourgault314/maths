@@ -237,7 +237,7 @@ test("au catalogue (22/10) : dans Calcul mental « S'entraîner » et dans la co
   assert.match(classement[1], /"primaryNotion": "calcul-mental"/);
   assert.match(classement[1], /"primaryGroup": "entrainer"/);
   assert.match(classement[1], /"collections": \["soroban"\]/);
-  assert.match(classement[1], /"thumbnail": "assets\/img\/thumbnails\/calcul-mental\/flash-anzan\.svg\?v=1"/);
+  assert.match(classement[1], /"thumbnail": "assets\/img\/thumbnails\/calcul-mental\/flash-anzan\.svg\?v=2"/);
   assert.doesNotMatch(PAGE, /noindex/);
   const hubSoroban = readFileSync(new URL("../outils/bouliers/soroban/index.html", import.meta.url), "utf8");
   assert.match(hubSoroban, /url=\/outils\/\?domain=nombres-calculs&amp;collection=soroban"/, "l’ancienne page Soroban renvoie vers la collection, qui contient la fiche");
@@ -248,7 +248,7 @@ test("AGENTS.md garde l'exception du haut de page de Flash Anzan, pour qu'on ne 
   assert.match(agents, /### Exception voulue : le haut de page de Flash Anzan/);
 });
 
-test("le titre « Soroban / Flash Anzan » est centré, et la place du plein écran absent l'équilibre (choix de Gwenaël, 22/10)", () => {
+test("le titre « Soroban / Anzan » est centré, et la place du plein écran absent l'équilibre (choix de Gwenaël, 22/10)", () => {
   const style = PAGE.slice(PAGE.indexOf("<style>"), PAGE.indexOf("</style>"));
   assert.match(style, /\.cadre-haut \.titre-bloc \{[^}]*text-align: center;/);
   const regle = /@media \(max-width: 620px\), \(max-width: 899px\) and \(max-height: 500px\) and \(pointer: coarse\) \{\s*\.cadre-haut::after \{ content: ""; flex: 0 0 44px; \}/.exec(style);
