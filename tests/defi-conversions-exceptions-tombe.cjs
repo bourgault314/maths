@@ -26,8 +26,7 @@ const EXCEPTIONS = Object.freeze( {
   D6: {"min-h:d6/tiers": "le tiers d'heure à choix : « 20 min = … h » s'écrit dans la sorte"},
   Q6: {"covoit:q6/tot": "une des quatre lectures du tableau des trajets, les trois autres tombent"},
   Q9: {"vitesse:q9-piege": "le piège « 24 km en 1 h 20 min » : à choix ; la vitesse moyenne s'écrit"},
-  Q9b: {"masse:q9-dense": "comparer deux masses volumiques : à choix ; la masse volumique s'écrit",
-    "prix:q9-cher": "comparer deux prix : à choix ; le prix s'écrit"},
+  Q9b: {"masse:q9-dense": "comparer deux masses volumiques : à choix ; la masse volumique s'écrit"},
   // Une situation parmi dix, tirée au hasard : elle peut manquer.
   C8: {"calcul:calc/situation-*": "une situation parmi dix"}
 });

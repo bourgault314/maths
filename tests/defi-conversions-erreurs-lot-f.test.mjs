@@ -346,7 +346,7 @@ test("2e relecture Codex : effacer et purger retirent aussi les copies mises de 
   assert.equal(st.getItem(P.cleStockage(code, st)), null);
 });
 
-test("2e relecture Codex : Ma classe lit les 63 étoiles en une fois", () => {
+test("2e relecture Codex : Ma classe lit les 64 étoiles en une fois", () => {
   assert.match(prof, /const lues = typeof CONV\.etoilesDe === "function" \? CONV\.etoilesDe\(parcours\) : null;/);
   const p = jouer(P.creer(), 100, 5);
   const toutes = P.etoilesDe(p);
@@ -440,7 +440,7 @@ test("lot F : la page note chaque réponse fausse de « Je tente », J'apprends,
   assert.equal(html.match(/noterErreur\(it\.code, "retour", qn, v\);/g).length, 2, "les retours et les faits par cœur");
   // Les exemples (une réponse posée par l'appli) ne passent jamais par là.
   assert.doesNotMatch(html.slice(html.indexOf("interroger(ui, qn, {exemple: true"), html.indexOf("interroger(ui, qn, {exemple: true") + 300), /noterErreur/);
-  assert.match(html, /defi_conversions_parcours\.js\?v=20261218-codex/);
+  assert.match(html, /defi_conversions_parcours\.js\?v=20261224-contenu/);
 });
 
 test("lot F : le serveur accepte `rates` et la version 4 seulement", () => {

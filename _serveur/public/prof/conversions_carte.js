@@ -877,7 +877,7 @@
           aide: {type: "carre-a1", cote: "10 cm", petite: "cm²", grande: "dm²"},
           apres: ["100 carreaux de 1 cm²", "= 1 dm²"]}
       ],
-      retenir: "Un carré de 1 dm de côté se découpe en 10 rangées de 10 carreaux de 1 cm² : 1 dm² = 10 cm × 10 cm = 100 cm².\nDe même, 1 m² = 10 dm × 10 dm = 100 dm².",
+      retenir: "Dans un carré de 1 dm de côté, 10 rangées de 10 carreaux de 1 cm² : 1 dm² = 10 cm × 10 cm = 100 cm².\nDe même, 1 m² = 10 dm × 10 dm = 100 dm².\nUn rectangle de 7 cm sur 4 cm : 7 cm × 4 cm = 28 cm².",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 m² = 100 dm²", "1 dm² = 100 cm²", "1 m = 10 dm", "1 dm = 10 cm"],
       reperes: []
@@ -1778,7 +1778,7 @@
             apres: {instants: [{t: 463}, {t: 557, vert: true, sous: "1re gare"}, {t: 609, vert: true, sous: "2e gare"}], arcs: [{de: 0, a: 1, texte: "1 h 34 min"}, {de: 1, a: 2, texte: "52 min"}]}},
           apres: ["7 h 43 + 1 h 34 min = 9 h 17", "9 h 17 + 52 min = 10 h 09"]}
       ],
-      retenir: "Je dessine l'axe du temps et je passe par l'heure pile : de 7 h 47 à 8 h 16, c'est 13 min + 16 min = 29 min.\nAvec deux étapes, je trouve d'abord l'heure du milieu.",
+      retenir: "Je dessine l'axe du temps et je passe par l'heure pile : de 7 h 47 à 8 h 16, c'est 13 min + 16 min = 29 min.\nAvec deux étapes, je trouve d'abord l'heure du milieu.\nHorloge : un petit trait, 1 min.",
       cahier: "Je recopie cela dans mon cahier.",
       reperes: []
     },
@@ -2031,6 +2031,8 @@
   //   trois : les sortes qui n'ont que des questions à choix (trois ou
   //     quatre réponses proposées) : posées TROIS fois dans « Je tente »,
   //     pour qu'on ne la gagne pas en répondant au hasard à cette sorte ;
+  //   doubles : les cas rares posés DEUX fois (24/12/2026, A2 : un seul saut
+  //     de m² à cm² par « Je tente », l'autre sens deux fois) ;
   //   choix : une étoile qui n'a que des questions à choix ; « Je tente » en
   //     pose 8, un retour en pose 2 (justes toutes les deux) ;
   //   nom, court : le nom de l'étoile quand ce n'est pas celui de l'étape ;
@@ -2065,8 +2067,8 @@
     ["R7", 23, "R7", {sortes: ["calcul", "reporte", "fois"], choix: true}],
     ["R8", 24, "R8", {sortes: ["repere", "ranger"], hors: ["comparer"], coeur: 6}],
     ["R9", 25, "R9", {sortes: ["grandeur", "perim-aire", "piege"], choix: true}],
-    ["A1", 26, "A1", {sortes: ["rangees", "grand", "petit"]}],
-    ["A2", 27, "A2", {sortes: ["zero", "petit"], rares: ["A1.grand"]}],
+    ["A1", 26, "A1", {sortes: ["rangees", "rect", "grand", "petit"]}],
+    ["A2", 27, "A2", {sortes: ["zero", "petit"], rares: ["A1.grand"], doubles: ["A1.grand"]}],
     ["D3", 28, "D3", {sortes: ["min-s", "s-min", "lire"]}],
     ["Q3", 29, "Q3", {sortes: ["deux", "planches", "diviser", "multiplier"]}],
     ["Q4", 30, "Q4", {sortes: ["decimal", "fraction"]}],
@@ -2097,7 +2099,7 @@
     // Les étapes ajoutées (carte v3 et v4)
     ["E1", 49, "E1", {sortes: ["pieces", "etiquette", "c-euro", "euro-c"]}],
     ["D7", 50, "D7", {sortes: ["depart", "arrivee", "duree"]}],
-    ["Q10", 51, "Q10", {sortes: ["tableau", "depart", "arrivee", "duree"]}],
+    ["Q10", 51, "Q10", {sortes: ["tableau", "depart", "arrivee", "duree"], rares: ["lire"]}],
     ["A5", 52, "A5", {sortes: ["encadrer", "comparer", "compter"], trois: ["comparer"]}],
     ["C9", 53, "C9", {sortes: ["grand", "petit", "arrondi", "entiere"]}],
     // (06/12/2026 : l'étoile coupée en deux. Le programme de 6e demande de
@@ -2112,7 +2114,7 @@
     ["C9b", 56, "C9", {montre: [], retenir: "Avec des millièmes, une mesure s'écrit aussi de plusieurs façons :\n2,007 kg = 2 kg 7 g = 2 007 g.\nAttention aux zéros : 2 kg 7 g = 2,007 kg, pas 2,7 kg.", sortes: ["somme", "deux", "intrus"], trois: ["intrus"], ex: "2,007 kg = 2 kg 7 g", nom: "Plusieurs écritures, au millième", court: "Écritures au millième"}],
     ["D3b", 57, "D3", {montre: [2], sortes: ["duree", "depart"], rares: ["jours"], ex: "de 9 h 51 min 35 s à 10 h 3 min 31 s", nom: "Durées avec des secondes"}],
     ["P6b", 58, "P6", {montre: [2], sortes: ["mantisse", "grand"], rares: ["volume"], ex: "45 000 g = 4,5 × 10⁴ g", nom: "Un nombre fois une puissance de 10", court: "Nombre × puissance de 10"}],
-    ["Q9b", 59, "Q9", {montre: [], retenir: "Je range les deux grandeurs dans un tableau, dans les mêmes unités.\n1 m³ de béton pèse 2,4 t : 0,5 m³ pèse 1,2 t = 1 200 kg.\n4 € le litre : 25 cL = 0,25 L coûtent 1 €.\n1 pouce = 2,54 cm : 50 pouces = 127 cm = 1,27 m.", sortes: ["masse", "prix"], rares: ["pouce"], nom: "Problèmes : masses volumiques, prix, pouces", court: "Masses volumiques, prix, pouces"}],
+    ["Q9b", 59, "Q9", {montre: [], retenir: "Je range les deux grandeurs dans un tableau, dans les mêmes unités.\n1 m³ de béton pèse 2,4 t : 0,5 m³ pèse 1,2 t = 1 200 kg.\n5 L pour 100 km : pour 300 km, 5 L × 3 = 15 L.\n1 pouce = 2,54 cm : 50 pouces = 127 cm = 1,27 m.", sortes: ["masse", "conso"], rares: ["pouce"], nom: "Problèmes : masses volumiques, consommations, pouces", court: "Masses volumiques, consommations"}],
     // Les trois étoiles de 3e (06/12/2026) : « comme au brevet », la
     // conversion cachée dans un problème en deux étapes. Sur l'étape Q9 (le
     // même tableau de proportionnalité), sans « On te montre » : chaque
@@ -2124,7 +2126,12 @@
     // L'étoile de 6e de « Plans et cartes » (06/12/2026) : sur l'étape Q11,
     // mais dans la ceinture bleue (`palier` : la ceinture de l'étoile quand
     // ce n'est pas celle de l'étape).
-    ["Q11b", 63, "Q11", {palier: 4, classe: "6e", montre: [0], retenir: "« 1 cm représente 5 km » : 10 cm sur la carte, c'est 10 × 5 km = 50 km.\nSur un plan, 1 cm représente 2 m : 3,5 cm, c'est 3,5 × 2 m = 7 m.\nJe donne la réponse dans l'unité demandée : 7 × 500 m = 3 500 m = 3,5 km.", sortes: ["carte", "plan"], ex: "1 cm représente 5 km", nom: "Problèmes : lire un plan, une carte", court: "Lire un plan, une carte"}]
+    ["Q11b", 63, "Q11", {palier: 4, classe: "6e", montre: [0], retenir: "« 1 cm représente 5 km » : 10 cm sur la carte, c'est 10 × 5 km = 50 km.\nSur un plan, 1 cm représente 2 m : 3,5 cm, c'est 3,5 × 2 m = 7 m.\nJe donne la réponse dans l'unité demandée : 7 × 500 m = 3 500 m = 3,5 km.", sortes: ["carte", "plan"], ex: "1 cm représente 5 km", nom: "Problèmes : lire un plan, une carte", court: "Lire un plan, une carte"}],
+    // L'étoile de 6e de la proportionnalité (24/12/2026, accord de Gwenaël :
+    // « je veux bien une étoile de plus sur les problèmes ») : le prix au
+    // kilo, au litre, au mètre, sorti de Q9b (4e), avec les recettes. Une
+    // conversion de longueur, de masse ou de contenance dans chaque problème.
+    ["Q9f", 64, "Q9", {palier: 4, classe: "6e", montre: [], retenir: "Je mets les quantités dans la même unité.\n6 € le kilo, c'est 6 € les 1 000 g : 500 g coûtent 3 €.\nPour comparer deux prix, je cherche le prix d'un kilo, d'un litre ou d'un mètre.\nDeux fois plus de personnes : deux fois plus de chaque ingrédient.", sortes: ["prix", "k-recette", "cher"], trois: ["cher"], rares: ["k-budget"], ex: "6 € le kilo", nom: "Problèmes : prix et quantités", court: "Prix et quantités"}]
   ];
   const ETOILES_T = ETOILES_BRUTES.map(([code, rang, codeEtape, o]) => {
     const e = PAR_CODE[codeEtape];
@@ -2136,13 +2143,13 @@
     // en choix, 8.
     const questions = coeur ? Math.max(TENTE.minimum, Math.min(TENTE.coeurMaximum, coeur))
       : o.choix ? TENTE.toutChoix
-        : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length));
+        : Math.max(TENTE.minimum, Math.min(TENTE.maximum, 2 * sortes.length + (o.trois || []).length + rares.length + (o.doubles || []).length));
     return {code, rang, etape: codeEtape, palier: o.palier || e.palier, famille: e.famille, classe: o.classe || e.classe,
       // (Lot 3 : l'exemple écrit dans le panneau de l'étoile ; celui de l'étape,
       // sauf pour une étoile coupée.)
       exemple: typo(o.ex || (o.nom ? "" : e.exemple) || ""),
       nom: o.nom ? typo(o.nom) : e.nom, nomCourt: o.court ? typo(o.court) : o.nom ? typo(o.nom) : e.nomCourt,
-      sortes, rares, hors: (o.hors || []).slice(), trois: (o.trois || []).slice(), parCoeur: coeur, toutChoix: Boolean(o.choix),
+      sortes, rares, hors: (o.hors || []).slice(), trois: (o.trois || []).slice(), doubles: (o.doubles || []).slice(), parCoeur: coeur, toutChoix: Boolean(o.choix),
       // (Gwenaël, 05/12 : aucune erreur permise dans une étoile tout en choix.)
       // (05/12, la leçon d'une étoile coupée : `montre`, les temps de « On te
       // montre » de l'étape qui sont à elle — aucun : la leçon commence par

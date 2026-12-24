@@ -105,7 +105,7 @@ const PALIERS_ETOILES = {};
 const E = P.E;
 const gagner = (p, code, jour, parTente = false) => P.gagner(p, code, jour, {parTente}).parcours;
 
-test("version 3 : les 63 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
+test("version 3 : les 64 étoiles, la même liste que la carte ; mêmes données → même JSON", () => {
   assert.equal(P.VERSION, 4);
   assert.deepEqual([...P.CODES].sort(), CARTE.ETOILES.map(e => e.code).sort(), "le moteur et la carte ont les mêmes étoiles");
   CARTE.ETOILES.forEach(e => { assert.match(e.code, P.MOTIF_ETOILE); assert.equal(P.RANG[e.code], e.rang, e.code); });
@@ -288,7 +288,7 @@ test("les ceintures : toutes les étoiles tenues en même temps ; gagnée, elle 
   const jour = P.ajouterJours(J, 7);
   p = P.noterRetour(P.noterRetour(p, "R1", "attend", jour, 1), "R1", "perdue", jour);
   assert.deepEqual(P.ceintures(p, PALIERS_ETOILES)[0], {n: 1, total: 10, tenues: 9, gagnee: true, jour: J});
-  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 7, 8, 10], "63 étoiles");
+  assert.deepEqual(P.ceintures(p, PALIERS_ETOILES).map(c => c.total), [10, 17, 11, 8, 8, 10], "64 étoiles");
 });
 
 test("« Je tente » : on va au bout ; une erreur permise, aucune pour une étoile tout en choix", () => {
@@ -428,7 +428,7 @@ test("le pire cas tient dans les bornes du serveur (2 000 clés, 40 000 octets)"
   P.CODES.forEach(c => { p.etoiles[c] = [7, "2026-12-31", "2026-12-01", 9, 9, 2, 9, 999, 60, 1, "2026-12-31"]; });
   for (let k = 1; k <= 150; k += 1) p.seances[String(k)] = ["2026-12-31", 999, 999, 99, 99, 99, 99, 99, 7200, 999000 + k, 999000 + k];
   const n = P.normaliser(p);
-  assert.equal(Object.keys(n.etoiles).length, 63);
+  assert.equal(Object.keys(n.etoiles).length, 64);
   assert.equal(n.etoiles.R1.join(), p.etoiles.R1.join(), "le pire cas est bien gardé tel quel");
   const m = P.mesurer(p);
   assert.ok(m.cles <= 300, `${m.cles} clés (le serveur en accepte 2 000)`);
@@ -521,9 +521,11 @@ const graineCoh = (i, d) => 1 + ((i * 7919 + d) % 99999);
 const PRETES = CARTE.ORDRE.filter(c => CARTE.etape(c).pret);
 
 test("lot cohérence : chaque question a sa sorte, chaque sorte est tirée", () => {
+  // (24/12/2026 : Q9 en a huit, réparties sur six étoiles ; « comparer deux
+  // prix » est à part.)
   PRETES.forEach(code => {
     const sortes = GEN.sortes(code);
-    assert.ok(sortes.length >= 2 && sortes.length <= 7, `${code} : ${sortes.length} sortes`);
+    assert.ok(sortes.length >= 2 && sortes.length <= 8, `${code} : ${sortes.length} sortes`);
     assert.equal(new Set(sortes.map(s => s.id)).size, sortes.length, `${code} : deux sortes de même nom`);
     const vues = new Set();
     for (let i = 0; i < 150; i += 1) {
@@ -663,12 +665,12 @@ test("lot la multiplication : la ligne « donc » sous la relation de l'outil", 
   assert.match(html, /requestAnimationFrame\(\(\) => ajusterZone\(cadre\.querySelector\("\.zone"\)\)\);/);
   // (Lot 3 de la reprise, 05/12 : la feuille et les scripts touchés ont un
   // cachet plus récent ; les générateurs gardent celui du lot 2.)
-  ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261208-retouches`), `${f} rechargé`));
+  ["conversions_carte.js", "defi_conversions_aides.js"].forEach(f => assert.ok(html.includes(`${f}?v=20261224-contenu`), `${f} rechargé`));
   // (Lot C, 12/12/2026 : juste et faux plus clairs, la feuille seule.)
   // (14/12/2026 : le fait dessiné se réduit au petit iPhone, même sans « donc… ».)
-  assert.ok(html.includes("defi_conversions.css?v=20261214-sens"), "defi_conversions.css rechargé");
+  assert.ok(html.includes("defi_conversions.css?v=20261224-contenu"), "defi_conversions.css rechargé");
   // (Lot F, 12/12/2026 : le moteur en version 4, son propre cachet.)
-  assert.ok(html.includes("defi_conversions_parcours.js?v=20261218-codex"), "defi_conversions_parcours.js rechargé (lot F)");
+  assert.ok(html.includes("defi_conversions_parcours.js?v=20261224-contenu"), "defi_conversions_parcours.js rechargé (64 étoiles)");
   // (14/12/2026 : l'autre sens une fois dans « Les relations des bases ».)
-  assert.ok(html.includes("conversions_generateurs.js?v=20261214-sens"), "conversions_generateurs.js rechargé (sens des relations)");
+  assert.ok(html.includes("conversions_generateurs.js?v=20261224-contenu"), "conversions_generateurs.js rechargé (contenu et prix)");
 });

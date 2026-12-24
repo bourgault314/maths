@@ -995,7 +995,11 @@
         .filter(([c], k) => (k < 2 || v % (k === 2 ? 10n : 100n) === 0n) && c >= MILLE && c <= 10000n * MILLE && c % MILLE === 0n);
       const grands = propres.filter(([, s]) => s > 0).map(([c]) => c);
       const petits = propres.filter(([, s]) => s < 0).map(([c]) => c);
-      const deux = grands.length && petits.length ? [choisir(rng, grands), choisir(rng, petits)] : melanger(rng, grands.concat(petits)).slice(0, 2);
+      // (24/12/2026 : la bonne réponse n'était jamais la plus grande des
+      // trois ; quand le nombre le permet, elle est au milieu, la plus
+      // petite ou la plus grande.)
+      const facons = [grands.length && petits.length ? [choisir(rng, grands), choisir(rng, petits)] : null, grands.length === 2 ? grands : null, petits.length === 2 ? petits : null].filter(Boolean);
+      const deux = facons.length ? choisir(rng, facons) : [];
       if (deux.length < 2) return null;
       choix = melanger(rng, [v, ...deux]).map(ecrire);
       bon = choix.indexOf(ecrire(v));
@@ -1062,19 +1066,21 @@
   // --------------------------------------------- P1 · Les relations des bases
   const RELATIONS_BASES = [["m", "dm"], ["m", "cm"], ["m", "mm"], ["dm", "cm"], ["cm", "mm"], ["km", "m"], ["kg", "g"], ["t", "kg"],
     ["L", "dL"], ["L", "cL"]];
-  // Ce que dit le nom de l'unité (l'image de « À toi »).
+  // L'image de « À toi » : des paquets de 10 sur les repères de l'élève.
+  // (24/12/2026, audit : l'étoile est de CE1-CE2 ; « le millième de 1 m »
+  // vient au CM1, et « 1 kilomètre = mille mètres » donnait la réponse.)
   function sensDuPrefixe(grande, petite) {
     const dit = {
-      "m-dm": "déci veut dire dixième : 1 dm est le dixième de 1 m.",
-      "m-cm": "centi veut dire centième : 1 cm est le centième de 1 m.",
-      "m-mm": "milli veut dire millième : 1 mm est le millième de 1 m.",
-      "dm-cm": "1 dm est le dixième de 1 m ; 1 cm en est le centième.",
-      "cm-mm": "Sur la règle, 1 cm est partagé en petits traits de 1 mm.",
-      "km-m": "kilo veut dire mille : 1 kilomètre = mille mètres.",
-      "kg-g": "kilo veut dire mille : 1 kilogramme = mille grammes.",
-      "t-kg": "Une tonne, c'est la masse d'une voiture : mille kilogrammes.",
-      "L-dL": "déci veut dire dixième : 1 dL est le dixième de 1 L.",
-      "L-cL": "centi veut dire centième : 1 cL est le centième de 1 L."
+      "m-dm": "Combien de mains (1 dm) le long de la règle de 1 m ?",
+      "m-cm": "Dans 1 m, il y a 10 dm. Dans chaque dm, il y a 10 cm.",
+      "m-mm": "Dans 1 m, il y a 100 cm. Dans chaque cm, il y a 10 mm.",
+      "dm-cm": "Combien de petits doigts (1 cm) dans la largeur de ma main (1 dm) ?",
+      "cm-mm": "Sur la règle, je compte les petits espaces entre 0 et 1.",
+      "km-m": "1 km, c'est 10 terrains de foot de 100 m, bout à bout.",
+      "kg-g": "1 kg, c'est 10 poids de 100 g.",
+      "t-kg": "1 t, c'est 10 sacs de 100 kg.",
+      "L-dL": "Combien de petits gobelets (1 dL) dans la brique de lait (1 L) ?",
+      "L-cL": "Dans 1 L, il y a 10 petits gobelets. Dans chacun, 10 cL."
     };
     return CARTE.typo(dit[`${grande}-${petite}`]);
   }
@@ -1131,18 +1137,17 @@
       const bonnes = trois.map((x, k) => ordre.indexOf(k));
       const consigne = "Relie chaque unité à sa valeur.";
       const lignes = trois.map(([g, p]) => relationTexte(g, p));
-      // L'image : ce que veulent dire les préfixes de la question (le sens
-      // du mot, comme l'image des autres questions de l'étape).
-      const SENS = {k: "kilo : mille", d: "déci : un dixième", c: "centi : un centième", m: "milli : un millième"};
-      const prefixes = [...new Set(trois.flatMap(([g, p]) => [g, p]).filter(u => u.length === 2 && SENS[u[0]]).map(u => u[0]))];
+      // L'image : par où commencer, et l'aide de cette relation-là (le plus
+      // petit facteur ; les deux autres se relient ensuite).
+      const debut = trois.slice().sort(([a, b], [c, d]) => Number(facteur(a, b) - facteur(c, d)))[0];
       return q({
         code: "P1", degre, forme: "associer", texte: `${consigne} ${gauches.join(" ; ")} — ${mesures.join(" ; ")}`,
         morceaux: {phrase: consigne}, objets: gauches.map(t => ({texte: t})), mesures, bonnes,
         reponse: bonnes.join(","), reponseTexte: lignes.join(" ; "), resume: lignes.join(" ; "),
-        // (Pas de glisse-unité : trois relations à la fois ; l'outil est le
-        // sens des préfixes, et la correction tient en trois lignes.)
+        // (Pas de glisse-unité : trois relations à la fois ; l'outil dit par
+        // où commencer, et la correction tient en trois lignes.)
         relation: lignes.join(" ; "), outil: null, outilSansRelation: true, relationCle: "relier",
-        image: [CARTE.typo(prefixes.map(x => SENS[x]).join(" ; "))],
+        image: [CARTE.typo(`Je commence par 1 ${debut[0]}.`), sensDuPrefixe(debut[0], debut[1])],
         correction: lignes, grandeur: grandeurs.size === 1 ? [...grandeurs][0] : null,
         donnees: {type: "associer-rel", paires: trois.map(x => x.slice()), mesures: mesures.slice()},
         cle: `P1:a:${trois.map(([g, p]) => `${g}-${p}`).sort().join("+")}`
@@ -1980,6 +1985,13 @@
       avant: "Il reste", objetBorne: "ruban", partBorne: "coupeRuban"};
   }
 
+  // L'image d'un problème : la relation, puis la conversion à trou (« 1 kg =
+  // 1 000 g », « 2 kg = … g ») ; pour 1 kg, la relation suffit.
+  function imageConversion(m, u, vers) {
+    const [g, p] = exposant(u) > exposant(vers) ? [u, vers] : [vers, u];
+    const trou = `${mes(m, u)} = ${CASE}${NB}${vers}`;
+    return m === MILLE && u === g ? [relationTexte(g, p)] : [relationTexte(g, p), trou];
+  }
   function questionProbleme(code, degre, rng, vraisemblable) {
     const m = modeleProbleme(rng, degre);
     const A = milli(m.a);
@@ -1989,9 +2001,13 @@
     const lignes = [`${mes(A, m.ua)} = ${mes(Ac, m.vers)}`, `${mes(Ac, m.vers)} ${m.op === "+" ? "+" : "−"} ${mes(B, m.ub)} = ${mes(rep, m.vers)}`];
     const base = {
       code, degre, unite: m.vers, relation: relationTexte(m.ua, m.vers), outil: "schema",
-      schema: m.op === "-" ? {tout: `${mes(A, m.ua)} = ${mes(Ac, m.vers)}`, parts: [mes(B, m.ub), `?${NB}${m.vers}`], cherchee: 1}
-        : {tout: `?${NB}${m.vers}`, parts: [`${mes(A, m.ua)} = ${mes(Ac, m.vers)}`, mes(B, m.ub)], cherchee: -1},
-      image: [`Je mets tout dans la même unité : ${mes(A, m.ua)} = ${mes(Ac, m.vers)}.`, `${mes(Ac, m.vers)} ${m.op === "+" ? "+" : "−"} ${mes(B, m.ub)} = ${CASE}`],
+      // (24/12/2026, audit : le schéma porte les mesures de l'ÉNONCÉ, la
+      // conversion est à faire ; l'image donne la relation et la conversion
+      // à trou. Avant, l'aide convertissait et posait le calcul.)
+      schema: m.op === "-" ? {tout: mes(A, m.ua), parts: [mes(B, m.ub), `?${NB}${m.vers}`], cherchee: 1}
+        : {tout: `?${NB}${m.vers}`, parts: [mes(A, m.ua), mes(B, m.ub)], cherchee: -1},
+      noteOutil: `Je mets tout en ${m.vers}.`,
+      image: imageConversion(A, m.ua, m.vers),
       correction: lignes, grandeur: grandeurDe(m.ua),
       donnees: {type: "pb", op: m.op, a: String(m.a), ua: m.ua, b: String(m.b), ub: m.ub, vers: m.vers, objet: m.objetBorne, part: m.partBorne},
       cle: `${code}:${m.modele}:${m.a}${m.ua}${m.op}${m.b}${m.ub}`
@@ -2916,6 +2932,14 @@
     ["Le Piton de la Fournaise s'élève à environ", ["2 600", "m"], [["2 600", "km"], ["2 600", "cm"], ["26", "m"]], "d'altitude", 3, true],
     ["De Paris à New York, il y a environ", ["5 800", "km"], [["800", "km"], ["5 800", "m"], ["58", "km"]], "", 3],
     ["Une feuille de bananier mesure environ", ["2", "m"], [["2", "cm"], ["2", "km"], ["2", "mm"]], "de long", 3, true],
+    // (24/12/2026 : seize situations de plus ; il n'y en avait que vingt-six
+    // au choix, elles revenaient trop vite.)
+    ["Une règle d'écolier mesure", ["30", "cm"], [["3", "cm"], ["30", "m"], ["3", "m"]], "de long", 1],
+    ["Un stade de football mesure environ", ["100", "m"], [["100", "cm"], ["100", "km"], ["10", "km"]], "de long", 1],
+    ["Une brosse à dents mesure environ", ["18", "cm"], [["18", "mm"], ["18", "m"], ["1,8", "m"]], "de long", 2],
+    ["Une girafe mesure environ", ["5", "m"], [["5", "cm"], ["50", "cm"], ["50", "m"]], "de haut", 2],
+    ["Une baleine à bosse mesure environ", ["14", "m"], [["14", "cm"], ["14", "km"], ["140", "m"]], "de long", 3, true],
+    ["La Réunion mesure environ", ["70", "km"], [["70", "m"], ["700", "km"], ["7", "km"]], "de long", 3, true],
     ["Un cahier a une épaisseur d'environ", ["8", "mm"], [["8", "cm"], ["8", "m"], ["80", "cm"]], "", 3],
     // Masses
     ["Un chat pèse", ["4", "kg"], [["4", "g"], ["4", "t"], ["40", "kg"]], "", 1],
@@ -2929,6 +2953,11 @@
     ["Un bigorneau pèse environ", ["15", "g"], [["16,8", "kg"], ["15", "kg"], ["15", "t"]], "", 3, true],
     ["Un régime de bananes pèse environ", ["20", "kg"], [["20", "g"], ["20", "t"], ["2", "t"]], "", 3, true],
     ["Une baleine à bosse pèse environ", ["30", "t"], [["30", "kg"], ["30", "g"], ["300", "kg"]], "", 3, true],
+    ["Une voiture pèse environ", ["1", "t"], [["1", "kg"], ["10", "kg"], ["100", "t"]], "", 1],
+    ["Un cahier pèse environ", ["200", "g"], [["200", "kg"], ["2", "g"], ["20", "kg"]], "", 1],
+    ["Un ananas pèse environ", ["1,5", "kg"], [["1,5", "g"], ["15", "kg"], ["1,5", "t"]], "", 2, true],
+    ["Un vélo d'enfant pèse environ", ["10", "kg"], [["10", "g"], ["10", "t"], ["100", "kg"]], "", 2],
+    ["Un téléphone pèse environ", ["180", "g"], [["180", "kg"], ["18", "kg"], ["18", "mg"]], "", 3],
     ["Une plaquette de beurre pèse", ["250", "g"], [["250", "kg"], ["250", "mg"], ["25", "kg"]], "", 3],
     // Contenances
     ["Un verre contient environ", ["20", "cL"], [["20", "L"], ["20", "mL"], ["2", "L"]], "", 1],
@@ -2936,6 +2965,11 @@
     ["Une canette de jus contient", ["33", "cL"], [["33", "L"], ["33", "mL"], ["3,3", "L"]], "", 1],
     ["Une baignoire contient environ", ["150", "L"], [["150", "cL"], ["150", "mL"], ["15", "cL"]], "", 2],
     ["Une marmite de cari contient environ", ["5", "L"], [["5", "mL"], ["5", "cL"], ["500", "L"]], "", 2, true],
+    ["Un arrosoir contient environ", ["10", "L"], [["10", "mL"], ["10", "cL"], ["100", "L"]], "", 1],
+    ["Un bol contient environ", ["40", "cL"], [["40", "mL"], ["40", "L"], ["4", "L"]], "", 2],
+    ["Un biberon contient environ", ["25", "cL"], [["25", "L"], ["25", "mL"], ["2,5", "L"]], "", 2],
+    ["Un aquarium d'enfant contient environ", ["40", "L"], [["40", "cL"], ["40", "mL"], ["400", "L"]], "", 3],
+    ["Un flacon de gouttes pour les yeux contient", ["10", "mL"], [["10", "cL"], ["10", "L"], ["1", "L"]], "", 3],
     ["Une cuillère à soupe contient", ["15", "mL"], [["15", "L"], ["15", "cL"], ["1,5", "L"]], "", 3],
     ["Le réservoir d'une voiture contient environ", ["50", "L"], [["50", "cL"], ["50", "mL"], ["500", "L"]], "", 3],
     ["Un pot de yaourt contient environ", ["12", "cL"], [["12", "L"], ["12", "mL"], ["1,2", "L"]], "", 3]
@@ -3076,7 +3110,21 @@
     ["Le préau de l'école mesure environ…", "Le préau", "l11", "1 m", 10, 40, "10 m", ["1 m", "10 m", "100 m"], "10 grands pas : environ 10 m", 2],
     ["Le pont sur la ravine mesure environ…", "Le pont", "l4", "4 m", 5, 20, "20 m", ["2 m", "20 m", "200 m"], "5 voitures : environ 20 m", 2],
     ["La fenêtre de la classe mesure environ…", "La fenêtre", "l12", "15 cm", 8, 32, "120 cm", ["12 cm", "120 cm", "12 m"], "8 empans : environ 120 cm", 3],
-    ["Le sentier jusqu'à la cascade mesure environ…", "Le sentier", "l14", "100 m", 8, 32, "800 m", ["80 m", "800 m", "8 km"], "8 terrains de foot : environ 800 m", 3]
+    ["Le sentier jusqu'à la cascade mesure environ…", "Le sentier", "l14", "100 m", 8, 32, "800 m", ["80 m", "800 m", "8 km"], "8 terrains de foot : environ 800 m", 3],
+    // (24/12/2026 : douze de plus ; seize situations revenaient 84 fois en
+    // 200 « Je tente ».)
+    ["Une ardoise mesure environ…", "L'ardoise", "l12", "15 cm", 2, 8, "30 cm", ["3 cm", "30 cm", "3 m"], "2 empans : environ 30 cm", 1],
+    ["Un tapis de gymnastique mesure environ…", "Le tapis", "l11", "1 m", 2, 8, "2 m", ["20 cm", "2 m", "20 m"], "2 grands pas : environ 2 m", 1],
+    ["Une assiette mesure environ…", "L'assiette", "l15", "10 cm", 2, 8, "20 cm", ["2 cm", "20 cm", "2 m"], "2 mains : environ 20 cm", 1],
+    ["Un voilier mesure environ…", "Le voilier", "l4", "4 m", 4, 16, "16 m", ["1,6 m", "16 m", "160 m"], "4 voitures : environ 16 m", 1],
+    ["Le bureau du maître mesure environ…", "Le bureau", "l15", "10 cm", 12, 48, "120 cm", ["12 cm", "120 cm", "12 m"], "12 mains : environ 120 cm", 2],
+    ["La porte du garage mesure environ…", "La porte", "l11", "1 m", 5, 20, "5 m", ["50 cm", "5 m", "50 m"], "5 grands pas : environ 5 m", 2],
+    ["Le gymnase mesure environ…", "Le gymnase", "l4", "4 m", 10, 40, "40 m", ["4 m", "40 m", "400 m"], "10 voitures : environ 40 m", 2],
+    ["La plage mesure environ…", "La plage", "l14", "100 m", 3, 12, "300 m", ["30 m", "300 m", "3 km"], "3 terrains de foot : environ 300 m", 2],
+    ["Une étagère mesure environ…", "L'étagère", "l12", "15 cm", 6, 24, "90 cm", ["9 cm", "90 cm", "9 m"], "6 empans : environ 90 cm", 3],
+    ["Le lit mesure environ…", "Le lit", "l12", "15 cm", 12, 48, "180 cm", ["18 cm", "180 cm", "18 m"], "12 empans : environ 180 cm", 3],
+    ["La rue de l'école mesure environ…", "La rue", "l14", "100 m", 6, 24, "600 m", ["60 m", "600 m", "6 km"], "6 terrains de foot : environ 600 m", 3],
+    ["Le parking mesure environ…", "Le parking", "l4", "4 m", 9, 36, "36 m", ["3,6 m", "36 m", "360 m"], "9 voitures : environ 36 m", 3]
   ];
   const NOMS_REPORTE = {l4: ["voiture", "voitures", "Une voiture : environ 4 m."], l11: ["grand pas", "grands pas", "Un très grand pas : environ 1 m."],
     l12: ["empan", "empans", "Mon empan : environ 15 cm."], l15: ["main", "mains", "La largeur de ma main : environ 10 cm."],
@@ -3103,7 +3151,18 @@
     ["Un jerrican se remplit avec 4 bouteilles d'eau. Le jerrican contient environ…", "c7", 4, "6 L", ["60 cL", "6 L", "60 L"], "4 × 1,5 L = 6 L", 2],
     ["Le terrain de pétanque mesure 12 grands pas. Le terrain mesure environ…", "l11", 12, "12 m", ["1,2 m", "12 m", "120 m"], "12 × 1 m = 12 m", 2],
     ["Au cross, je fais 6 tours de piste. Je cours environ…", "l5", 6, "2 400 m", ["240 m", "2 400 m", "24 km"], "6 × 400 m = 2 400 m", 3],
-    ["Un jacquier pèse autant que 4 ramettes de papier. Le jacquier pèse environ…", "m9", 4, "10 kg", ["1 kg", "10 kg", "100 kg"], "4 × 2,5 kg = 10 kg", 3]
+    ["Un jacquier pèse autant que 4 ramettes de papier. Le jacquier pèse environ…", "m9", 4, "10 kg", ["1 kg", "10 kg", "100 kg"], "4 × 2,5 kg = 10 kg", 3],
+    // (24/12/2026 : dix de plus.)
+    ["Une valise pèse autant que 9 paquets de riz. La valise pèse environ…", "m4", 9, "9 kg", ["900 g", "9 kg", "90 kg"], "9 × 1 kg = 9 kg", 1],
+    ["Un pichet se remplit avec 6 verres. Le pichet contient environ…", "c5", 6, "120 cL", ["12 cL", "120 cL", "12 L"], "6 × 20 cL = 120 cL", 1],
+    ["La varangue mesure 7 grands pas. La varangue mesure environ…", "l11", 7, "7 m", ["70 cm", "7 m", "70 m"], "7 × 1 m = 7 m", 1],
+    ["Un bateau porte 3 petites voitures. Les voitures pèsent environ…", "m6", 3, "3 t", ["300 kg", "3 t", "30 t"], "3 × 1 t = 3 t", 1],
+    ["Un saladier se remplit avec 9 verres. Le saladier contient environ…", "c5", 9, "180 cL", ["18 cL", "180 cL", "18 L"], "9 × 20 cL = 180 cL", 2],
+    ["Un train fait 25 voitures de long. Le train mesure environ…", "l4", 25, "100 m", ["10 m", "100 m", "1 km"], "25 × 4 m = 100 m", 2],
+    ["Une glacière se remplit avec 8 bouteilles d'eau. La glacière contient environ…", "c7", 8, "12 L", ["120 cL", "12 L", "120 L"], "8 × 1,5 L = 12 L", 2],
+    ["Un élève fait 10 tours de piste dans la semaine. L'élève court environ…", "l5", 10, "4 km", ["400 m", "4 km", "40 km"], "10 × 400 m = 4 000 m = 4 km", 3],
+    ["Un colis pèse autant que 8 ramettes de papier. Le colis pèse environ…", "m9", 8, "20 kg", ["2 kg", "20 kg", "200 kg"], "8 × 2,5 kg = 20 kg", 3],
+    ["Un bac se remplit avec 20 bouteilles d'eau. Le bac contient environ…", "c7", 20, "30 L", ["3 L", "30 L", "300 L"], "20 × 1,5 L = 30 L", 3]
   ];
   // La taille d'une mesure écrite (« 1 200 m », « 80 cL ») dans la plus
   // petite unité de sa grandeur.
@@ -3127,8 +3186,30 @@
     });
     return p;
   }
+  // (24/12/2026 : la bonne réponse était TOUJOURS celle du milieu — 10 fois
+  // moins, la bonne, 10 fois plus. Comme pour les calculs, elle est
+  // maintenant la plus petite, celle du milieu ou la plus grande ; l'exemple
+  // de On te montre, degré 0, garde les trois choix écrits.)
+  const ECHELLES_R7 = {longueur: [["km", 1000000n], ["m", 1000n], ["cm", 10n], ["mm", 1n]], masse: [["t", 1000000n], ["kg", 1000n], ["g", 1n]], contenance: [["L", 1000n], ["cL", 10n], ["mL", 1n]]};
+  function ecrireR7(v, g) {
+    // (Dans la plus grande unité où la mesure est entière.)
+    const [u, f] = ECHELLES_R7[g].find(([, k]) => v >= k && v % k === 0n) || ECHELLES_R7[g][ECHELLES_R7[g].length - 1];
+    return `${ecrire((v / f) * MILLE)} ${u}`;
+  }
+  const PETITE_R7 = {longueur: "mm", masse: "g", contenance: "mL"};
+  function choixR7(degre, rng, reponse, trois) {
+    if (degre === 0) return trois;
+    const [, n, u] = reponse.replace(/[\u00a0\u202f]/g, " ").match(/^([\d ]+) (\S+)$/);
+    const g = grandeurDe(u);
+    const v = convertir(milli(n.replace(/ /g, "")), u, PETITE_R7[g]) / MILLE;
+    const place = Math.floor(rng() * 3);
+    if (place === 1) return trois;
+    if (place === 0) return [reponse, trois[2], ecrireR7(v * 100n, g)];
+    return v % 100n === 0n ? [ecrireR7(v / 100n, g), trois[0], reponse] : trois;
+  }
   function questionReporte(degre, rng, i) {
-    const [phrase, nom, rep, mesure, n, quarts, reponse, trois, ligne] = REPORTES[i];
+    const [phrase, nom, rep, mesure, n, quarts, reponse, troisEcrits, ligne] = REPORTES[i];
+    const trois = choixR7(degre, rng, reponse, troisEcrits);
     const choix = melanger(rng, trois).map(c => CARTE.typo(c));
     const bon = choix.indexOf(CARTE.typo(reponse));
     const [un, plusieurs, note] = NOMS_REPORTE[rep];
@@ -3146,7 +3227,8 @@
     });
   }
   function questionFoisR7(degre, rng, i) {
-    const [phrase, rep, n, reponse, trois, ligne] = FOIS_R7[i];
+    const [phrase, rep, n, reponse, troisEcrits, ligne] = FOIS_R7[i];
+    const trois = choixR7(degre, rng, reponse, troisEcrits);
     const choix = melanger(rng, trois).map(c => CARTE.typo(c));
     const bon = choix.indexOf(CARTE.typo(reponse));
     const r = rep ? CARTE.repere(rep) : null;
@@ -3308,7 +3390,47 @@
   // en cm², de 20 à 90 ; en dm², de 2 à 40 ; en m², de 2 à 90 (moins de
   // 1 dm², moins de 1 m² : jamais d'ambiguïté).
   const BORNES_R8 = {"cm²": [20, 90], "dm²": [2, 40], "m²": [2, 90]};
+  // (24/12/2026 : les unités seules donnaient l'ordre. Une fois sur deux, à
+  // partir du degré 2, une aire en cm² dépasse une aire en dm² : « 350 cm² »
+  // et « 2 dm² ». Je m'appuie sur 1 dm² = 100 cm².)
+  function rangerCroiseR8(degre, rng) {
+    for (let essai = 0; essai < 60; essai += 1) {
+      const d = entre(rng, 1, 7);
+      const grand = 100 * (d + entre(rng, 0, 2)) + 50;
+      const autre = rng() < 0.5 ? [entre(rng, 2, 9), "m²"] : [5 * entre(rng, 4, 18), "cm²"];
+      const quatre = rng() < 0.5 ? [d + entre(rng, 4, 9), "dm²"] : [entre(rng, 2, 9), "m²"];
+      const liste = melanger(rng, [[d, "dm²"], [grand, "cm²"], autre, quatre]);
+      const x = finirRangerR8(degre, liste, [d, grand]);
+      if (x) return x;
+    }
+    return null;
+  }
+  function finirRangerR8(degre, liste, croise = null) {
+    const val = ([n, u]) => n * {"cm²": 1, "dm²": 100, "m²": 10000}[u];
+    const vals = liste.map(val);
+    if (new Set(vals).size !== 4) return null;
+    // Le piège : un plus grand nombre devant une plus petite aire.
+    const piege = liste.some((a, i) => liste.some((b, j) => a[1] !== b[1] && a[0] > b[0] && vals[i] < vals[j]));
+    if (!piege) return null;
+    const ordre = [0, 1, 2, 3].sort((x, y) => vals[x] - vals[y]);
+    if (ordre.every((x, k) => x === k)) return null;
+    const mesures = liste.map(([n, u]) => CARTE.typo(`${n} ${u}`));
+    const rangees = ordre.map(k => mesures[k]);
+    const consigne = "Range ces aires de la plus petite à la plus grande.";
+    const regle = croise ? `1 dm² = 100 cm², donc ${croise[0]} dm² = ${croise[0] * 100} cm² : moins que ${croise[1]} cm².` : "D'abord l'unité : cm² < dm² < m² ; puis le nombre.";
+    return q({
+      code: "R8", degre, forme: "ranger", texte: `${consigne} ${mesures.join(" ; ")}`,
+      morceaux: {phrase: consigne, consigne: "Touche-les dans l'ordre : 1, 2, 3, 4."},
+      mesures, ordre, reponse: ordre.join(","), reponseTexte: rangees.join(" < "), unite: null,
+      resume: rangees.join(" < "), outil: "reperes-unites", grandeur: "aire", unites: ["cm²", "dm²", "m²"], reperes: [],
+      image: [CARTE.typo(croise ? "1 dm² = 100 cm²" : "cm² < dm² < m²")],
+      correction: [rangees.join(" < "), CARTE.typo(regle)], uniteCommune: null,
+      donnees: {type: "ranger-aires", mesures: liste.map(([n, u]) => [String(n), u])},
+      cle: `R8:ranger:${rangees.join("<").replace(/[\s\u00a0\u202f]/g, "")}`
+    });
+  }
   function questionRangerR8(degre, rng) {
+    if (degre >= 2 && rng() < 0.5) return rangerCroiseR8(degre, rng);
     for (let essai = 0; essai < 60; essai += 1) {
       const us = melanger(rng, ["cm²", "dm²", "m²", choisir(rng, ["cm²", "dm²", "m²"])]);
       const liste = us.map(u => {
@@ -3316,27 +3438,8 @@
         const n = u === "cm²" ? 5 * entre(rng, a / 5, b / 5) : entre(rng, a, b);
         return [n, u];
       });
-      const val = ([n, u]) => n * {"cm²": 1, "dm²": 100, "m²": 10000}[u];
-      const vals = liste.map(val);
-      if (new Set(vals).size !== 4) continue;
-      // Le piège : un plus grand nombre devant une plus petite aire.
-      const piege = liste.some((a, i) => liste.some((b, j) => a[1] !== b[1] && a[0] > b[0] && vals[i] < vals[j]));
-      if (!piege) continue;
-      const ordre = [0, 1, 2, 3].sort((x, y) => vals[x] - vals[y]);
-      if (ordre.every((x, k) => x === k)) continue;
-      const mesures = liste.map(([n, u]) => CARTE.typo(`${n} ${u}`));
-      const rangees = ordre.map(k => mesures[k]);
-      const consigne = "Range ces aires de la plus petite à la plus grande.";
-      return q({
-        code: "R8", degre, forme: "ranger", texte: `${consigne} ${mesures.join(" ; ")}`,
-        morceaux: {phrase: consigne, consigne: "Touche-les dans l'ordre : 1, 2, 3, 4."},
-        mesures, ordre, reponse: ordre.join(","), reponseTexte: rangees.join(" < "), unite: null,
-        resume: rangees.join(" < "), outil: "reperes-unites", grandeur: "aire", unites: ["cm²", "dm²", "m²"], reperes: [],
-        image: ["cm² < dm² < m²"],
-        correction: [rangees.join(" < "), CARTE.typo("D'abord l'unité : cm² < dm² < m² ; puis le nombre.")], uniteCommune: null,
-        donnees: {type: "ranger-aires", mesures: liste.map(([n, u]) => [String(n), u])},
-        cle: `R8:ranger:${rangees.join("<").replace(/[\s\u00a0\u202f]/g, "")}`
-      });
+      const x = finirRangerR8(degre, liste);
+      if (x) return x;
     }
     return null;
   }
@@ -3464,11 +3567,30 @@
     ["Un sac de pop-corn est plus gros qu'un paquet de sucre.", "Lequel est le plus lourd ?", ["le sac de pop-corn", "le paquet de sucre"], 1,
       ["Le paquet de sucre : 1 kg.", "Le sac de pop-corn : environ 100 g."], "masse", 2],
     ["Un vase est plus haut qu'un saladier.", "Lequel contient le plus ?", ["le vase", "le saladier"], 1,
-      ["Le saladier : environ 3 L.", "Le vase : environ 1 L."], "contenance", 2]
+      ["Le saladier : environ 3 L.", "Le vase : environ 1 L."], "contenance", 2],
+    // (24/12/2026 : la bonne réponse était TOUJOURS le moins gros, le moins
+    // haut ; il suffisait de répondre à l'envers. Des cas où le plus gros
+    // est bien le plus lourd, le plus haut celui qui contient le plus.)
+    ["Une pastèque est plus grosse qu'une mangue.", "Laquelle est la plus lourde ?", ["la pastèque", "la mangue"], 0,
+      ["La pastèque : environ 5 kg.", "La mangue : environ 400 g."], "masse", 2],
+    ["Un pack d'eau est plus gros qu'un paquet de riz.", "Lequel est le plus lourd ?", ["le pack d'eau", "le paquet de riz"], 0,
+      ["Le pack d'eau : environ 9 kg.", "Le paquet de riz : 1 kg."], "masse", 2],
+    ["Un sac de ciment est plus gros qu'un dictionnaire.", "Lequel est le plus lourd ?", ["le sac de ciment", "le dictionnaire"], 0,
+      ["Le sac de ciment : environ 25 kg.", "Le dictionnaire : environ 2 kg."], "masse", 3],
+    ["Une bouteille de 1,5 L est plus haute qu'une brique de lait.", "Laquelle contient le plus ?", ["la bouteille", "la brique de lait"], 0,
+      ["La bouteille : 1,5 L.", "La brique de lait : 1 L."], "contenance", 2],
+    ["Un seau est plus haut qu'une casserole.", "Lequel contient le plus ?", ["le seau", "la casserole"], 0,
+      ["Le seau : environ 10 L.", "La casserole : environ 2 L."], "contenance", 2],
+    ["Une bouteille d'eau de 1,5 L est plus haute qu'une canette.", "Laquelle contient le plus ?", ["la bouteille d'eau", "la canette"], 0,
+      ["La bouteille d'eau : 1,5 L.", "La canette : 33 cL."], "contenance", 3]
   ];
   const PIEGE_RAISON = {masse: "Plus gros ne veut pas dire plus lourd.", contenance: "Plus haut ne veut pas dire contenir plus."};
   // (Lot B3-1c : le pourquoi sur une ligne ; la règle reste dans l'outil.)
   const PIEGE_POURQUOI = {masse: "Plus gros, mais plus léger.", contenance: "Plus haut, mais plus étroit."};
+  // (Quand le plus gros est bien le plus lourd ; l'outil ne penche d'aucun
+  // côté.)
+  const PIEGE_POURQUOI_0 = {masse: "Celui-ci est plus léger.", contenance: "Celui-ci contient moins."};
+  const PIEGE_OUTIL = {masse: "Je cherche la masse de chacun, pas sa taille.", contenance: "Je cherche la contenance, pas la hauteur."};
   function questionPiegeR9(degre, rng, i) {
     const [phrase, question, objets, b, lignesC, g] = PIEGES_R9[i];
     const ordre = melanger(rng, [0, 1]);
@@ -3478,9 +3600,9 @@
     return q({
       code: "R9", degre, forme: "qcm", texte: CARTE.typo(`${phrase} ${question}`),
       morceaux: {enonce, phrase: CARTE.typo(question), sorte: "mots"},
-      choix, bon, reponse: choix[bon], reponseTexte: choix[bon], pourquoi: {[1 - bon]: PIEGE_POURQUOI[g]},
+      choix, bon, reponse: choix[bon], reponseTexte: choix[bon], pourquoi: {[1 - bon]: (b === 1 ? PIEGE_POURQUOI : PIEGE_POURQUOI_0)[g]},
       unite: null, resume: CARTE.typo(`${question.replace(/ \?$/, "")} : ${choix[bon]}.`), outil: "reperes-unites", grandeur: g,
-      unites: g === "masse" ? ["g", "kg"] : ["cL", "L"], noteOutil: PIEGE_RAISON[g],
+      unites: g === "masse" ? ["g", "kg"] : ["cL", "L"], noteOutil: PIEGE_OUTIL[g],
       image: [PIEGE_RAISON[g]],
       correction: lignesC.map(t => CARTE.typo(t)),
       donnees: {type: "piege", situation: i, grandeur: g},
@@ -3571,6 +3693,11 @@
     const note = k === 1 ? "Deux unités voisines : 10 fois." : `De ${g} à ${p} : ${k} unités plus loin, ${Array(k).fill("10").join(" × ")}.`;
     return {grandeur: grandeurDe(g), marque: [g, p], note};
   }
+  // (24/12/2026 : l'image, une aide de moins que l'outil : le geste à faire
+  // pour CETTE question, sans le nombre de pas.)
+  function noteEchelle(g, p) {
+    return `10 fois à chaque pas : je compte les pas de ${g} à ${p}.`;
+  }
   // Une relation posée au pavé (« 1 hm = … m ») ou en phrase (« 1 hectomètre,
   // c'est combien de mètres ? » : les noms entiers, pour lire le préfixe).
   function questionRel(code, degre, ecrit, valeur, de, vers, extra = {}) {
@@ -3598,7 +3725,7 @@
       // L'outil ne recopie pas la relation au-dessus du glisse-unité : elle
       // EST la réponse (comme à P1).
       relation, outil: "echelle", echelleOutil: echelleOutil(g, p), glisse: glisse(valeur, de, vers, {cm1: true}), outilSansRelation: true,
-      echelle: {grandeur, marque: [de, vers]}, image: lignesEchelle(grandeur),
+      echelle: {grandeur, marque: [de, vers], note: noteEchelle(g, p)}, image: lignesEchelle(grandeur),
       correction: resume === relation ? [relation] : [relation, `donc ${resume}`],
       grandeur, relationCle: `${g}-${p}`,
       donnees: {type: "conv", valeur: brut(valeur), de, vers},
@@ -3673,7 +3800,9 @@
     if (u) return `${ecrire(F * MILLE)} ${u} font 1 ${g}.`;
     return F > facteur(g, p) ? "C'est beaucoup trop de fois." : "C'est trop peu de fois.";
   }
-  function questionFoisCM1(code, degre, g, p) {
+  // (24/12/2026 : `voisine`, deux unités voisines dans P4 — 10 n'y était
+  // jamais la bonne réponse. Une révision de P3, pas un fait de P4.)
+  function questionFoisCM1(code, degre, g, p, voisine = false) {
     const f = facteur(g, p);
     const choix = FOIS.map(n => `${ecrire(n * MILLE)} fois`);
     const bon = FOIS.indexOf(f);
@@ -3686,10 +3815,10 @@
       choix, bon, pourquoi, reponse: choix[bon], reponseTexte: CARTE.typo(`${choix[bon]} 1 ${p}`), unite: null,
       resume: CARTE.typo(`1 ${g} = ${choix[bon]} 1 ${p}`),
       relation: relationTexte(g, p), outil: "echelle", echelleOutil: echelleOutil(g, p), glisse: glisse(MILLE, g, p, {cm1: true}), outilSansRelation: true,
-      echelle: {grandeur, marque: [g, p]}, image: lignesEchelle(grandeur),
+      echelle: {grandeur, marque: [g, p], note: noteEchelle(g, p)}, image: lignesEchelle(grandeur),
       correction: [relationTexte(g, p), CARTE.typo(`Il faut ${choix[bon]} 1 ${p} pour faire 1 ${g}.`)],
       grandeur, relationCle: `${g}-${p}`,
-      donnees: {type: "fois", grande: g, petite: p},
+      donnees: voisine ? {type: "fois", sorte: "voisine", de: null, voisine: [g, p]} : {type: "fois", grande: g, petite: p},
       cle: `${code}:${g}-${p}:f`
     });
   }
@@ -3723,8 +3852,9 @@
         morceaux: {phrase: consigne}, objets: gauches.map(t => ({texte: t})), mesures, bonnes,
         reponse: bonnes.join(","), reponseTexte: lignes.join(" ; "), resume: lignes.join(" ; "),
         relation: lignes.join(" ; "), outil: null, outilSansRelation: true, relationCle: "relier",
-        // (L'échelle sans unité marquée : trois relations en marqueraient six.)
-        echelle: grandeur ? {grandeur, marque: []} : {grandeurs: [...grandeurs], marque: []},
+        // (24/12/2026 : une seule échelle, celle de la première relation ;
+        // les trois ensemble ne se lisaient pas au téléphone.)
+        echelle: {grandeur: grandeurDe(trois[0][0]), marque: [trois[0][0]], note: `Je commence par 1 ${trois[0][0]}. 10 fois à chaque pas.`},
         image: grandeur ? lignesEchelle(grandeur) : [REGLE_ECHELLE],
         correction: lignes, grandeur,
         donnees: {type: "associer-rel", paires: trois.map(x => x.slice()), mesures: mesures.slice()},
@@ -3778,7 +3908,7 @@
       choix, bon, pourquoi, reponse: p.sens, reponseTexte: p.sens, unite: null,
       resume: CARTE.typo(`Dans ${MOT[u]}, ${p.nom} veut dire ${p.sens}`),
       relation: relationTexte(g, pe), outil: null, outilSansRelation: true,
-      echelle: {grandeur, marque: [u, BASES[grandeur]]}, image: lignesEchelle(grandeur),
+      echelle: {grandeur, marque: [u, BASES[grandeur]]}, prefixesP2: {cache: p.nom}, image: lignesEchelle(grandeur),
       correction: [CARTE.typo(`${p.nom} veut dire ${p.sens}.`), relationTexte(g, pe)],
       grandeur, relationCle: `${g}-${pe}`,
       donnees: {type: "prefixe-sens", prefixe: p.nom, unite: u},
@@ -3802,7 +3932,7 @@
       choix, bon, pourquoi, reponse: p.nom, reponseTexte: p.nom, unite: null,
       resume: CARTE.typo(`Le préfixe qui veut dire ${p.sens} : ${p.nom}`),
       relation: relationTexte(g, pe), outil: null, outilSansRelation: true,
-      echelle: {grandeur, marque: [BASES[grandeur]]}, image: lignesEchelle(grandeur),
+      echelle: {grandeur, marque: [BASES[grandeur]]}, prefixesP2: {cache: p.nom, sens: true}, image: lignesEchelle(grandeur),
       correction: [CARTE.typo(`${p.nom} veut dire ${p.sens} : ${relationTexte(g, pe)}`)],
       grandeur, relationCle: `${g}-${pe}`,
       donnees: {type: "prefixe-nom", prefixe: p.nom},
@@ -3831,7 +3961,7 @@
       morceaux: {phrase: consigne, mots: true}, objets: trois.map(x => ({texte: x.nom})), mesures, bonnes,
       reponse: bonnes.join(","), reponseTexte: lignes.join(" ; "), resume: lignes.join(" ; "),
       relation: lignes.join(" ; "), outil: null, outilSansRelation: true, relationCle: "relier",
-      echelle: {grandeur: "longueur", marque: ["m"]}, image: lignesEchelle("longueur"),
+      echelle: {grandeur: "longueur", marque: ["m"]}, prefixesP2: {cache: trois.map(x => x.nom)}, image: lignesEchelle("longueur"),
       correction: lignes, grandeur: null,
       donnees: {type: "associer-pref", prefixes: trois.map(x => x.nom), mesures: mesures.slice()},
       cle: `${code}:a:${trois.map(x => x.nom).sort().join("+")}`
@@ -3962,6 +4092,7 @@
       if (b > a && (b - a === 2 || b - a === 3)) RELATIONS_P4.push([g, p]);
     }));
   });
+  const VOISINES_P4 = [["hm", "dam"], ["km", "hm"], ["dam", "m"], ["m", "dm"], ["kg", "hg"], ["hg", "dag"], ["g", "dg"], ["hL", "daL"], ["daL", "L"], ["L", "dL"], ["cL", "mL"]];
   const RELATIONS_P4_NEUVES = RELATIONS_P4.filter(([g, p]) => NOUVELLES_CM1.includes(g) || NOUVELLES_CM1.includes(p));
 
   // Comparer deux mesures (degré 3) : la grande unité avec une virgule (au
@@ -4037,7 +4168,10 @@
       }
       const [g, p] = choisir(rng, vivier);
       const f = facteur(g, p);
-      if (sorte === "fois") return questionFoisCM1("P4", degre, g, p);
+      if (sorte === "fois") {
+        if (rng() < 0.3) { const [a, b] = choisir(rng, VOISINES_P4); return questionFoisCM1("P4", degre, a, b, true); }
+        return questionFoisCM1("P4", degre, g, p);
+      }
       if (sorte === "haut") return questionRel("P4", degre, ecrit, f * MILLE, p, g);
       const x = questionRel("P4", degre, sorte === "choix" ? "nombre" : ecrit, MILLE, g, p);
       // Au choix : « 1 hm = … m » — 10 (unités voisines supposées), 1 000
@@ -4163,6 +4297,12 @@
       correction: [relation, `donc ${mes(v, de)} = ${pas} = ${mes(rep, vers)}`],
       grandeur, relationCle: `${g}-${p}`
     };
+    // (24/12/2026, C5 vers la grande unité : la mesure en deux morceaux,
+    // comme les exemples de CM1, « 215 cm = 200 cm + 15 cm ».)
+    if (code === "C5" && !bas && v % MILLE === 0n && v > f * MILLE && v % (f * MILLE) !== 0n) {
+      const reste = v % (f * MILLE);
+      extra.image = [relation, `${mes(v, de)} = ${mes(v - reste, de)} + ${mes(reste, de)}`];
+    }
     if (code === "C4") Object.assign(extra, {echelle: {grandeur, marque: [de, vers]}, image: lignesEchelle(grandeur)});
     return questionConversion(code, degre, "nombre", v, de, vers, extra);
   }
@@ -4594,10 +4734,11 @@
       const relation = relationTexte(g, p);
       const extra = haut
         ? {glisse: glisse(B, p, g, {cm1: true, decimaux: true}), plus: mes(A, g),
-          image: [relation, `donc ${gauche} = ${mes(A, g)} + ${ecrire(B)} ÷ ${ecrire(f * MILLE)}${NB}${g}`],
+          // (24/12/2026 : le calcul n'est plus posé, la conversion est à trou.)
+          image: [relation, `${mes(B, p)} = ${CASE}${NB}${g}`, `Puis j'ajoute ${mes(A, g)}.`],
           correction: [`${mes(B, p)} = ${mes(convertir(B, p, g), g)}`, `${gauche} = ${mes(A, g)} + ${mes(convertir(B, p, g), g)} = ${mes(rep, g)}`]}
         : {glisse: glisse(A, g, p, {cm1: true, decimaux: true}), plus: mes(B, p),
-          image: [relation, `donc ${gauche} = ${mes(A * f, p)} + ${mes(B, p)}`],
+          image: [relation, `${mes(A, g)} = ${CASE}${NB}${p}`, `Puis j'ajoute ${mes(B, p)}.`],
           correction: [`${mes(A, g)} = ${mes(A * f, p)}`, `${gauche} = ${mes(A * f, p)} + ${mes(B, p)} = ${mes(rep, p)}`]};
       return q(Object.assign({
         code, degre, forme: "phrase", texte: `${gauche} = ${CASE}${NB}${vers}`,
@@ -6348,18 +6489,30 @@
     const rep = valeurQ2(termes, n, vers);
     if (rep === null || !mesuresQ2(termes, vers)) return null;
     const r = mes(rep, vers);
-    const schema = spec.schema(r);
+    const schemaConverti = spec.schema(r);
+    // (24/12/2026, audit : l'aide convertissait et posait le calcul. Le
+    // schéma de l'outil porte les mesures de l'énoncé ; l'image donne la
+    // relation et la conversion à trou, puis le geste de la question. Le
+    // schéma converti reste pour la correction.)
+    const enonces = t => (/^[^=]+ = /.test(t.replace(/\s/g, " ")) ? t.split(/\s=\s/)[0] : t);
+    const schema = schemaConverti.deux ? {deux: Object.assign({}, schemaConverti.deux, {bas: [schemaConverti.deux.bas[0], enonces(schemaConverti.deux.bas[1])], haut: [schemaConverti.deux.haut[0], enonces(schemaConverti.deux.haut[1])]})}
+      : Object.assign({}, schemaConverti, {tout: enonces(schemaConverti.tout), parts: (schemaConverti.enonce || schemaConverti.parts).map(enonces)});
+    delete schemaConverti.enonce;
+    delete schema.enonce;
+    const aConvertir = termes.find(([, u]) => u !== vers);
+    const image = (aConvertir ? imageConversion(aConvertir[0], aConvertir[1], vers) : []).concat(spec.image.filter(t => !t.includes("=")));
+    const note = spec.note && !spec.note.includes("=") ? spec.note : `Je mets tout en ${vers}.`;
     // (L'aide n'écrit jamais la réponse : ni l'outil, ni l'image.)
     const outilTextes = schema.deux ? [schema.deux.haut[1], schema.deux.bas[1], schema.deux.ecart, schema.deux.total || ""] : [schema.tout, ...schema.parts];
     const echappe = r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const reRep = new RegExp(`(^|[^\\d,${FINE}])${echappe}($|[^\\wÀ-ÿ²³])`);
-    if ([...outilTextes, ...spec.image, spec.note || ""].some(t => reRep.test(t))) return null;
+    if ([...outilTextes, ...image, note].some(t => reRep.test(t))) return null;
     const cleBase = cleQ2(modele, termes, n);
     const cle = `${cleBase}>${vers}`;
-    const schemaCorr = corrigerSchemaQ2(schema, r);
+    const schemaCorr = corrigerSchemaQ2(schemaConverti, r);
     const base = {
-      code: "Q2", degre, unite: vers, outil: "schema", schema, schemaCorr, repTexteQ2: r, noteOutil: spec.note || "Je mets tout dans la même unité.",
-      image: spec.image, correction: spec.correction(r), grandeur: grandeurDe(vers), sorteQ2: sorte, modeleQ2: modele,
+      code: "Q2", degre, unite: vers, outil: "schema", schema, schemaCorr, repTexteQ2: r, noteOutil: note,
+      image, correction: spec.correction(r), grandeur: grandeurDe(vers), sorteQ2: sorte, modeleQ2: modele,
       donnees: Object.assign({type: "q2", sorte, termes: termes.map(([m, u, k]) => [brut(m), u, k]), n, vers}, spec.sens ? {sens: spec.sens} : {}),
       cle, cleBase
     };
@@ -6418,7 +6571,7 @@
     const conv = ua === vers ? `${mes(B, ub)} = ${mes(Bv, vers)}` : `${mes(A, ua)} = ${mes(Av, vers)}`;
     return {sorte: "reunir", modele, degre, enonce, avant, vers, trouve, termes: [[A, ua, 1], [B, ub, 1]],
       schema: () => ({tout: `?${NB}${vers}`, parts: [ecritQ2(A, ua, vers), ecritQ2(B, ub, vers)], poids: [Number(Av), Number(Bv)]}),
-      image: [conv, `${mes(Av, vers)} + ${mes(Bv, vers)} = ${CASE}`],
+      image: [],
       correction: r => [conv, `${mes(Av, vers)} + ${mes(Bv, vers)} = ${r}`]};
   }
   function partieQ2(degre, rng, k = null) {
@@ -6433,7 +6586,7 @@
     const conv = ua === vers ? `${mes(B, ub)} = ${mes(Bv, vers)}` : `${mes(A, ua)} = ${mes(Av, vers)}`;
     return {sorte: "partie", modele, degre, enonce, avant, vers, trouve, termes: [[A, ua, 1], [B, ub, -1]],
       schema: () => ({tout: ecritQ2(A, ua, vers), parts: [ecritQ2(B, ub, vers), `?${NB}${vers}`], poids: [Number(Bv), Number(Av - Bv)]}),
-      image: [conv, `${mes(Av, vers)} − ${mes(Bv, vers)} = ${CASE}`],
+      image: [],
       correction: r => [conv, `${mes(Av, vers)} − ${mes(Bv, vers)} = ${r}`]};
   }
   function comparerQ2(degre, rng, {k = null, sens = null, A0 = null, B0 = null} = {}) {
@@ -6467,13 +6620,64 @@
     const deux = s === "moins" ? {haut: [P, ecritQ2(A, ua, vers)], bas: [Q, `?${NB}${vers}`], ecart: mes(B, ub)}
       : s === "plus" ? {haut: [Q, `?${NB}${vers}`], bas: [P, ecritQ2(A, ua, vers)], ecart: mes(B, ub)}
         : {haut: [P, ecritQ2(A, ua, vers)], bas: [Q, mes(C, ub)], ecart: `?${NB}${vers}`};
-    const note = s !== "ecart" && ub !== vers ? `J'écris tout en ${vers} : ${mes(B, ub)} = ${mes(Bv, vers)}.` : null;
-    return {sorte: "comparer", sens: s, modele: `${modele}-${s}`, degre, enonce, avant, vers, trouve, termes, note,
+    return {sorte: "comparer", sens: s, modele: `${modele}-${s}`, degre, enonce, avant, vers, trouve, termes,
       schema: () => ({deux}),
-      image: [conv, `${mes(x, vers)} ${op} ${mes(y, vers)} = ${CASE}`],
+      image: [],
       correction: r => [conv, `${mes(x, vers)} ${op} ${mes(y, vers)} = ${r}`]};
   }
+  // (24/12/2026, S002 : « le périmètre d'un polygone » et le problème
+  // inverse, le périmètre donné et un côté à trouver : il n'y avait que des
+  // rectangles.) Un triangle ou un quadrilatère, un ou deux côtés en mètres.
+  function polygoneQ2(degre, rng, n) {
+    const vers = degre >= 3 ? "m" : "cm";
+    const cotes = Array.from({length: n}, (_, i) => tireQ2(rng, i === 0 || (n === 4 && i === 2) ? ["m", 1, 1.6, 0.1] : ["cm", 65, 95, 5]));
+    const cm = cotes.map(([m, u]) => Number(convertir(m, u, "cm")));
+    // (Un triangle qui se dessine : chaque côté bien plus court que les deux autres.)
+    if (n === 3 && cm.some((c, i) => c > (cm[(i + 1) % 3] + cm[(i + 2) % 3]) * 0.92)) return null;
+    if (new Set(cm).size < n) return null;
+    const v = cotes.map(([m, u]) => mes(convertir(m, u, vers), vers));
+    const convs = cotes.filter(([, u]) => u !== vers).map(([m, u]) => ecritQ2(m, u, vers));
+    return {sorte: "perimetre", sens: "polygone", modele: n === 3 ? "triangle" : "quadrilatere", degre, enonce: `Quel est le périmètre de ce ${n === 3 ? "triangle" : "quadrilatère"} ?`, avant: "", vers, trouve: "",
+      termes: cotes.map(([m, u]) => [m, u, 1]), figure: {type: "polygone", cotes: cotes.map(([m, u]) => mes(m, u))},
+      note: "Je fais le tour, dans une seule unité.",
+      schema: () => ({tout: `?${NB}${vers}`, parts: v, enonce: cotes.map(([m, u]) => mes(m, u)), poids: cotes.map(([m, u]) => Number(convertir(m, u, vers)))}),
+      image: ["Puis je fais le tour."],
+      correction: r => [convs.join(" ; "), `${v.join(" + ")} = ${r}`]};
+  }
+  function coteQ2(degre, rng) {
+    const rect = rng() < 0.5;
+    const [P, uP] = tireQ2(rng, rect ? ["m", 1, 3, 0.5] : ["m", 1.8, 2.8, 0.1]);
+    const Pc = convertir(P, uP, "cm");
+    const vers = "cm";
+    if (rect) {
+      const [L, uL] = tireQ2(rng, ["cm", 30, 95, 5]);
+      const reste = Pc - 2n * L;
+      if (reste < 20n * MILLE || reste >= 2n * L) return null;
+      return {sorte: "perimetre", sens: "largeur", modele: "largeur", degre, enonce: `Ce rectangle a un périmètre de ${mes(P, uP)}. Quelle est sa largeur ?`, avant: "", vers, trouve: "",
+        termes: [[P, uP, 1], [L, uL, -2]], n: 2, figure: {type: "rectangle", longueur: mes(L, uL), largeur: "?"},
+        note: "Deux longueurs et deux largeurs font le tour.",
+        schema: () => ({tout: ecritQ2(P, uP, vers), parts: [mes(L, uL), "?", mes(L, uL), "?"], poids: [3, 2, 3, 2]}),
+        image: [ecritQ2(P, uP, vers), "J'enlève les deux longueurs, puis je partage en 2."],
+        correction: r => [ecritQ2(P, uP, vers), `${mes(Pc, vers)} − 2 × ${mes(L, uL)} = ${mes(reste, vers)}`, `${mes(reste, vers)} ÷ 2 = ${r}`]};
+    }
+    const [A, uA] = tireQ2(rng, ["cm", 60, 95, 5]);
+    const [B, uB] = tireQ2(rng, ["cm", 60, 95, 5]);
+    const C = Pc - A - B;
+    if (A === B || C < 40n * MILLE || C * 100n > (A + B) * 92n) return null;
+    return {sorte: "perimetre", sens: "cote", modele: "cote", degre, enonce: `Ce triangle a un périmètre de ${mes(P, uP)}. Combien mesure le 3e côté ?`, avant: "", vers, trouve: "",
+      termes: [[P, uP, 1], [A, uA, -1], [B, uB, -1]], figure: {type: "polygone", cotes: ["?", mes(A, uA), mes(B, uB)]},
+      note: "Les trois côtés font le tour.",
+      schema: () => ({tout: ecritQ2(P, uP, vers), parts: [mes(A, uA), mes(B, uB), `?${NB}${vers}`], poids: [Number(A), Number(B), Number(C)]}),
+      image: [ecritQ2(P, uP, vers), "J'enlève les deux côtés connus."],
+      correction: r => [ecritQ2(P, uP, vers), `${mes(Pc, vers)} − ${mes(A, uA)} − ${mes(B, uB)} = ${r}`]};
+  }
   function perimetreQ2(degre, rng) {
+    const quoi = rng();
+    if (quoi > 0.4) {
+      if (quoi < 0.6 || (degre === 1 && quoi < 0.75)) return polygoneQ2(degre, rng, 3);
+      if (quoi < 0.75) return polygoneQ2(degre, rng, 4);
+      if (degre >= 2) return coteQ2(degre, rng);
+    }
     const [L, uL] = tireQ2(rng, ["m", 1, 4, 0.1]);
     const [l, ul] = tireQ2(rng, ["cm", 30, 95, 5]);
     // (Le côté en m a au plus une décimale, « 2,5 m » ; pas « 2,0 m ».)
@@ -6483,9 +6687,9 @@
     const conv = vers === "cm" ? `${mes(L, uL)} = ${mes(Lv, vers)}` : `${mes(l, ul)} = ${mes(lv, vers)}`;
     return {sorte: "perimetre", modele: "rectangle", degre, enonce: "Quel est le périmètre de ce rectangle ?", avant: "", vers, trouve: "",
       termes: [[L, uL, 2], [l, ul, 2]], figure: {type: "rectangle", longueur: mes(L, uL), largeur: mes(l, ul)},
-      note: `Je fais le tour : ${conv}.`,
-      schema: () => ({tout: `?${NB}${vers}`, parts: [mes(Lv, vers), mes(lv, vers), mes(Lv, vers), mes(lv, vers)], poids: [Number(Lv), Number(lv), Number(Lv), Number(lv)]}),
-      image: [conv, `${mes(Lv, vers)} + ${mes(lv, vers)} + ${mes(Lv, vers)} + ${mes(lv, vers)} = ${CASE}`],
+      note: `Je fais le tour, tout en ${vers}.`,
+      schema: () => ({tout: `?${NB}${vers}`, parts: [mes(Lv, vers), mes(lv, vers), mes(Lv, vers), mes(lv, vers)], enonce: [mes(L, uL), mes(l, ul), mes(L, uL), mes(l, ul)], poids: [Number(Lv), Number(lv), Number(Lv), Number(lv)]}),
+      image: ["Puis je fais le tour : quatre côtés."],
       correction: r => [conv, `2 × ${mes(Lv, vers)} + 2 × ${mes(lv, vers)} = ${r}`]};
   }
   function izmirQ2(degre, rng, {k = null, a0 = null, b0 = null, n10 = null, n20 = null} = {}) {
@@ -6512,7 +6716,7 @@
     if (bDabord) { [l1, l2] = [l2, l1]; parts = parts.reverse(); poids = poids.reverse(); calc = `${mes(p2v, vers)} + ${mes(p1v, vers)}`; }
     return {sorte: "izmir", modele, degre, enonce, avant, vers, trouve: "{M} en tout", termes: [[a, ua, n1], [b, ub, n2]],
       schema: () => ({tout: `?${NB}${vers}`, parts, poids}),
-      image: [l1, l2],
+      image: [`Je compte ${n1} fois, puis ${n2} fois.`],
       correction: r => [l1, l2, `${calc} = ${r}`]};
   }
   const TOTAUX_BALANCE = [1, 1, 1.5, 2];
@@ -6534,7 +6738,7 @@
       termes, n, figure: {type: "balance", n, poids: p ? mes(p, "g") : "", total: mes(Tkg, "kg")},
       note: p ? `D'abord, j'enlève les ${mes(p, "g")}.` : `Je partage en ${n}.`,
       schema: () => ({tout: conv, parts: [...Array(n).fill("?"), ...(p ? [mes(p, "g")] : [])], poids: [...Array(n).fill(Number(boite)), ...(p ? [Number(p)] : [])]}),
-      image: [...lignes, `${mes(reste, "g")} ÷ ${n} = ${CASE}`],
+      image: [p ? "Puis j'enlève le poids, et je partage." : `Puis je partage en ${n}.`],
       correction: r => [...lignes, `${mes(reste, "g")} ÷ ${n} = ${r}`]};
   }
   function ensembleQ2(degre, rng) {
@@ -6551,9 +6755,9 @@
     const conv = ua === vers ? `${mes(B, ub)} = ${mes(Bv, vers)}` : `${mes(A, ua)} = ${mes(Av, vers)}`;
     const l1 = `${Q} : ${mes(Av, vers)} + ${mes(Bv, vers)} = ${mes(Qv, vers)}`;
     return {sorte: "deux", modele, degre, enonce, avant, vers, trouve: "{M} pour les deux", termes: [[A, ua, 2], [B, ub, 1]],
-      note: ub !== vers ? `J'écris tout en ${vers} : ${mes(B, ub)} = ${mes(Bv, vers)}.` : "Puis j'ajoute les deux barres.",
+      note: `Je mets tout en ${vers}, puis j'ajoute les deux barres.`,
       schema: () => ({deux: {haut: [Q, ""], bas: [P, ecritQ2(A, ua, vers)], ecart: mes(B, ub), total: `Ensemble : ?${NB}${vers}`, provisoire: mes(Qv, vers)}}),
-      image: [conv, l1, `${mes(Av, vers)} + ${mes(Qv, vers)} = ${CASE}`],
+      image: ["Puis j'ajoute les deux barres."],
       correction: r => [conv, l1, `${mes(Av, vers)} + ${mes(Qv, vers)} = ${r}`]};
   }
   function resteQ2(degre, rng) {
@@ -6569,8 +6773,8 @@
     const enonce = remplirQ2(texte, {P, A: mes(A, ua), B: mes(B, ub), C: mes(C, uc)});
     const convs = [[A, ua], [B, ub], [C, uc]].filter(([, u]) => u !== vers).map(([m, u]) => `${mes(m, u)} = ${mes(convertir(m, u, vers), vers)}`);
     return {sorte: "deux", modele, degre, enonce, avant, vers, trouve: "qu'il reste {M}", termes: [[A, ua, 1], [B, ub, -1], [C, uc, -1]],
-      schema: () => ({tout: ecritQ2(A, ua, vers), parts: [mes(Bv, vers), mes(Cv, vers), `?${NB}${vers}`], poids: [Number(Bv), Number(Cv), Number(Av - Bv - Cv)]}),
-      image: [convs.join(" ; "), `${mes(Av, vers)} − ${mes(Bv, vers)} − ${mes(Cv, vers)} = ${CASE}`],
+      schema: () => ({tout: ecritQ2(A, ua, vers), parts: [mes(Bv, vers), mes(Cv, vers), `?${NB}${vers}`], enonce: [mes(B, ub), mes(C, uc), `?${NB}${vers}`], poids: [Number(Bv), Number(Cv), Number(Av - Bv - Cv)]}),
+      image: ["Puis j'enlève les deux longueurs."],
       correction: r => [convs.join(" ; "), `${mes(Av, vers)} − ${mes(Bv, vers)} − ${mes(Cv, vers)} = ${r}`]};
   }
 
@@ -6590,7 +6794,12 @@
     const brutSomme = termes.reduce((s, [m, , k]) => s + BigInt(k) * m, 0n);
     if (termes.some(([, u]) => u !== d.vers) && (lu === brutSomme / n || lu * n === brutSomme)) return {erreur: 5, retour: `J'écris d'abord tout en ${d.vers}.`};
     const s = d.sorte;
-    if (s === "perimetre" && lu === somme(() => 1)) return {erreur: 10, retour: "Le tour a quatre côtés."};
+    if (s === "perimetre" && !d.sens && lu === somme(() => 1)) return {erreur: 10, retour: "Le tour a quatre côtés."};
+    if (d.sens === "largeur") {
+      if (lu === rep * 2n) return {erreur: 10, retour: "Il y a deux largeurs."};
+      if (lu === somme(k => (k < 0 ? -1 : k)) || lu * 2n === somme(k => (k < 0 ? -1 : k))) return {erreur: 10, retour: "Il y a deux longueurs."};
+    }
+    if (d.sens === "cote" && lu === -somme(k => (k < 0 ? k : 0))) return {erreur: 10, retour: "J'enlève cela du périmètre."};
     if (s === "izmir" && lu === somme(() => 1)) return {erreur: 10, retour: "Je compte chaque objet."};
     if (s === "balance") {
       const T = convertir(termes[0][0], termes[0][1], d.vers);
@@ -6993,11 +7202,41 @@
     });
   }
 
+  // (24/12/2026, S002 p. 17 : « lire l'heure » à la minute, en CM1 ; au
+  // palier d'avant, elle se lisait au quart d'heure.) L'horloge du bus de
+  // Q6 ; le matin, pour qu'il n'y ait qu'une réponse. Degré 1 : jusqu'à la
+  // demie ; ensuite, plutôt après (la petite aiguille est près de l'heure
+  // suivante). Jamais un multiple de 5, jamais les deux aiguilles ensemble.
+  function lireQ10(degre, rng) {
+    const h = entre(rng, 1, 11);
+    const m = degre === 1 ? entre(rng, 6, 29) : entre(rng, 31, 58);
+    if (m % 5 === 0 || Math.abs((h % 12) * 5 + m / 12 - m) < 4) return null;
+    const R = heureTexte(h * 60 + m);
+    const phrase = `Quelle heure est-il ce matin${NB}?`;
+    return q({
+      code: "Q10", degre, forme: "deux-cases", texte: `${phrase} ${CASE}${NB}h ${CASE}`, morceaux: {phrase, horlogeQ6: {h, m}, cases: ["h", ""]},
+      reponse: [String(h), String(m)], reponseTexte: R, unite: "h", grandeur: "duree", resume: `Il est ${R}`,
+      outil: "cadran-q10", noteOutil: `Un petit trait : 1${NB}min.`, relation: null,
+      image: ["La petite aiguille : les heures.", "La grande aiguille : les minutes."],
+      correction: [R], lignesB33: [["", R, ""]], corrB33: {type: "horloge", h, m},
+      sorteQ10: "lire", modeleQ10: `lire:${h}`, donnees: {type: "heure-minute", h, m}, cle: `Q10:l:${h}:${m}`
+    });
+  }
+  // Lire : le nombre écrit au bout de la grande aiguille (« 7 » pour 37),
+  // l'heure d'après, les deux aiguilles échangées.
+  function erreursLireQ10({h, m}, [x, y]) {
+    if (x === h && y !== m) return y === Math.floor(m / 5) || y === Math.round(m / 5) ? {erreur: 6, retour: `Sur le ${y}, c'est ${y * 5}${NB}min.`} : Math.abs(y - m) < 5 ? {erreur: 7, retour: "Compte les petits traits."} : null;
+    if (x === (h % 12) + 1 && y === m) return {erreur: 2, retour: `Pas encore ${h + 1}${NB}h.`};
+    if (y === h || y === h * 5 || x === Math.round(m / 5)) return {erreur: 8, retour: "La petite aiguille : les heures."};
+    return null;
+  }
+
   // Les erreurs de Q10 au pavé (une ligne au petit téléphone, 31 caractères
   // au plus) : la base 100 (« 69 min », « 8 h 77 »), une heure de trop ou
   // de moins, l'autre sens (ajouter au lieu de reculer), une seule étape.
   function erreursQ10(question, lu, lus) {
     const d = question.donnees;
+    if (d && d.type === "heure-minute" && lus) return erreursLireQ10(d, lus.map(x => Number(x / MILLE)));
     if (!d || d.type !== "q10") return null;
     const v = lus ? lus.map(x => Number(x / MILLE)) : [Number(lu / MILLE)];
     const t = v.length === 2 ? v[0] * 60 + v[1] : v[0];
@@ -7034,9 +7273,9 @@
   // les marées ensuite ; les deux étapes et le piège au choix à la fin.
   const PLACES_Q10 = {
     valide: ["duree", "arrivee", "depart", "car", "depart", "maree", "duree", "deux", "choix", "arrivee"],
-    entraine: ["duree", "arrivee", "duree", "depart", "arrivee", "duree",
-      "duree", "car", "arrivee", "depart", "maree", "duree", "car", "depart", "arrivee",
-      "deux", "car", "maree", "choix", "deux", "depart", "maree", "deux", "choix", "duree"],
+    entraine: ["duree", "arrivee", "lire", "depart", "arrivee", "duree",
+      "duree", "car", "arrivee", "depart", "maree", "lire", "car", "depart", "arrivee",
+      "deux", "car", "maree", "choix", "deux", "depart", "lire", "deux", "choix", "duree"],
     test: ["car|maree", "deux", "choix|depart", "duree"],
     aide: ["duree", "arrivee", "depart"],
     retour: ["duree|depart|arrivee", "car|maree"],
@@ -7046,7 +7285,8 @@
     const sorte = forme || choisir(rng, ["duree", "arrivee", "depart"]);
     for (let essai = 0; essai < 60; essai += 1) {
       let x = null;
-      if (sorte === "car") x = carQ10(degre, rng);
+      if (sorte === "lire") x = lireQ10(degre, rng);
+      else if (sorte === "car") x = carQ10(degre, rng);
       else if (sorte === "maree") x = mareeQ10(degre, rng);
       else if (sorte === "deux") x = deuxEtapesQ10(degre, rng);
       else if (sorte === "choix") x = choixQ10(rng() < 0.5 ? deuxEtapesQ10(degre, rng) : uneEtapeQ10(Math.max(degre, 2), rng, "arrivee"), rng);
@@ -7169,7 +7409,10 @@
       // vert) ; l'image : le calcul posé, sans le résultat.
       const ligne = h && cases ? `${gauche} = ${h}${NB}${H} + ${decH(d, H)} = ${reponseTexte}`
         : `${ecrire(BigInt(x) * 10n)} × 60${NB}${P} = ${reponseTexte}`;
-      const image = h && cases ? [`${gauche} = ${h}${NB}${H} + ${decH(d, H)}`, `${decH(d, H)} = ${ecrire(BigInt(d) * 10n)} × 60${NB}${P}`]
+      // (24/12/2026 : les dixièmes se comptent, « 0,6 h = 6 × 0,1 h ».)
+      const dixiemes = d % 10 === 0 && d > 10 ? [`${decH(d, H)} = ${d / 10} × ${decH(10, H)}`, `${decH(10, H)} = 6${NB}${P}`] : null;
+      const image = h && cases ? [`${gauche} = ${h}${NB}${H} + ${decH(d, H)}`, ...(dixiemes || [`${decH(d, H)} = ${ecrire(BigInt(d) * 10n)} × 60${NB}${P}`])]
+        : dixiemes && !h ? dixiemes
         : [`1${NB}${H} = 60${NB}${P}`, `${gauche} = ${ecrire(BigInt(x) * 10n)} × 60${NB}${P}`];
       const note = h ? (cases ? "Je lis la partie décimale sur la droite." : `${h}${NB}${H} = ${h * 60}${NB}${P}, puis la droite.`) : `Je cherche ${gauche} sur la droite.`;
       return q(Object.assign(base, {
@@ -7502,6 +7745,15 @@
   // La question finie. spec : {sorte, degre, s2, depuis, vers (les
   // colonnes : 0 en 1 h, 1 en 1 min, 2 en 1 s), de, a (les unités : km/h,
   // m/min, m/s), forme, enonce, modele}.
+  // L'image : ce qu'on parcourt dans la durée connue, puis le lien entre les
+  // deux durées. Vers la plus courte : « 1 h = 3 600 s » ; vers la plus
+  // longue : « En 1 h, 3 600 fois plus. »
+  function imageG1(m, depuis, vers) {
+    const f = Math.abs(vers - depuis) === 2 ? `3${FINE}600` : "60";
+    const durees = ["h", "min", "s"];
+    return [`${COL_G1[depuis]} : ${vit(m[depuis], "m")}`,
+      vers > depuis ? `1${NB}${durees[depuis]} = ${f}${NB}${durees[vers]}` : `${COL_G1[vers]}, ${f} fois plus.`];
+  }
   const VALEUR_U = {"km/h": kmhDe, "m/s": msDe, "m/min": s2 => BigInt(s2) * 30000n};
   const COL_U = {"km/h": 0, "m/min": 1, "m/s": 2};
   function finirG1(spec) {
@@ -7533,16 +7785,10 @@
     const reponseFinale = sorte === "par" ? vit(rep, "m") : reponseTexte;
     // L'outil : la relation au-dessus (« 72 km = 72 000 m », « 1 km =
     // 1 000 m »), les trois cases dessous ; l'image : le calcul posé, sans
-    // le résultat (au degré 3, le raccourci « ÷ 3,6 »).
+    // le résultat. (24/12/2026 : plus de raccourci « ÷ 3,6 » dans l'aide :
+    // les étapes, comme le document de cycle 4 ; 3,6 reste dans À retenir.)
     const relation = de === "km/h" ? `${ecrire(kmhDe(s2))}${NB}km = ${vit(m[0], "m")}` : `1${NB}km = 1${FINE}000${NB}m`;
-    let image;
-    if (degre === 3 && de === "km/h" && a === "m/s") image = ["De km/h à m/s : ÷ 3,6", `${ecrire(kmhDe(s2))} ÷ 3,6`];
-    else if (degre === 3 && de === "m/s" && a === "km/h") image = ["De m/s à km/h : × 3,6", `${ecrire(msDe(s2))} × 3,6`];
-    else {
-      const sens = vers > depuis ? "÷" : "×";
-      const f = Math.abs(vers - depuis) === 2 ? `3${FINE}600` : "60";
-      image = [`${COL_G1[depuis]} : ${vit(m[depuis], "m")}`, `${COL_G1[vers]} : ${vit(m[depuis], "m")} ${sens} ${f}`];
-    }
+    const image = imageG1(m, depuis, vers);
     const ligne = sorte === "par" ? `${COL_G1[vers]} : ${reponseFinale}` : `${gauche} = ${reponseTexte}`;
     // (Vers les km/h : la ligne d'avant, les mètres en kilomètres.)
     const avantLigne = a === "km/h" ? `${vit(m[0], "m")} = ${ecrire(kmhDe(s2))}${NB}km` : null;
@@ -7601,7 +7847,7 @@
       code: "G1", degre, forme: "qcm", texte: `${enonce} ${consigne}`, morceaux: {enonce, consigne, serre: true, sorte: "comparer"}, choix, bon, pourquoi,
       reponse: gagnant, reponseTexte: gagnant, unite: null, resume: kA === kB ? `${ligne} : même vitesse` : `Le plus rapide : ${gagnant}`,
       grandeur: "vitesse", outil: "etapes-v", relation: `1${NB}km = 1${FINE}000${NB}m`, etapesV: etapesG1(s2, 2, 0, true),
-      noteOutil: "Je compare en km/h.", image: [`En 1${NB}s : ${vit(m[2], "m")}`, `En 1${NB}h : ${vit(m[2], "m")} × 3${FINE}600`],
+      noteOutil: "Je compare en km/h.", image: imageG1(m, 2, 0),
       correction: [`${vit(m[0], "m")} = ${ecrire(kA)}${NB}km`, ligne], ligneG1: ligne,
       vertG1: vit(kA, "km/h"), sorteG1: "comparer", modeleG1: `cmp:${na}`,
       donnees: {type: "g1", sorte: "comparer", s2, kmhB: brut(kB)}, cle: `G1:cmp:${s2}:${brut(kB)}`
@@ -8244,8 +8490,10 @@
       code: "P6", degre, forme: "exposant", texte: `${enonce ? `${enonce} ` : ""}${avant} 10^${CASE} ${u}`,
       morceaux: Object.assign({avant, apres: u, exposant: true}, enonce ? {enonce, serre: true} : {}),
       reponse: moins(e), reponseTexte: `${m}${NB}×${NB}${puiss(e)}${NB}${u}`, unite: u, resume,
-      outil: "lignes", outilLignes: ["10² = 100 ; 10³ = 1 000", "10⁶ = 1 000 000"].map(CARTE.typo), noteOutil: "Je compte les rangs de la virgule.",
-      image: ["Je compte les rangs de la virgule."],
+      outil: "lignes", outilLignes: ["10² = 100 ; 10³ = 1 000", "10⁶ = 1 000 000"].map(CARTE.typo), noteOutil: "Je cherche le bon « 1 suivi de zéros ».",
+      // (24/12/2026 : la virgule ne bouge pas ; on cherche par quel nombre
+      // on multiplie, comme l'automatisme « 1 200 = 1,2 × … ».)
+      image: [`${ecrire(milli(v))} = ${m} × …`, "Un 1 suivi de zéros : lequel ?"],
       correction: lignes, ligneP6: resume, vertP6: `${m}${NB}×${NB}${puiss(e)}${NB}${u}`, lignesAvantP6: [lignes[0]],
       grandeur: null, sorteP6: "grand", modeleP6: enonce ? `g:${v}` : null, zerosP6: zeros,
       donnees: {type: "exposant", sorte: "grand", v, m, e}, cle: `P6:g:${v}${u}`
@@ -8433,7 +8681,9 @@
     s: [1n, 1n, "duree"], min: [60n, 1n, "duree"], h: [3600n, 1n, "duree"], j: [86400n, 1n, "duree"],
     mL: [1n, 1n, "volume"], cL: [10n, 1n, "volume"], L: [1000n, 1n, "volume"], "cm³": [1n, 1n, "volume"], "dm³": [1000n, 1n, "volume"],
     "m³": [1000000n, 1n, "volume"],
-    balles: [1n, 1n, "nombre"],
+    // (« Prix et quantités » : une recette pour des personnes, du fil pour
+    // des colliers.)
+    balles: [1n, 1n, "nombre"], pers: [1n, 1n, "nombre"], colliers: [1n, 1n, "nombre"],
     g: [1n, 1n, "masse"], kg: [1000n, 1n, "masse"], t: [1000000n, 1n, "masse"],
     mm: [1n, 1n, "longueur"], cm: [10n, 1n, "longueur"], m: [1000n, 1n, "longueur"], km: [1000000n, 1n, "longueur"],
     pouce: [254n, 10n, "longueur"], mille: [1852000n, 1n, "longueur"],
@@ -8443,7 +8693,8 @@
     kg: "kilogrammes", t: "tonnes", cm: "centimètres", km: "kilomètres", m: "mètres", "€": "euros"};
   const NOMS_LIGNE_Q9 = {duree: "Durée", volume: "Volume", masse: "Masse", longueur: "Distance", prix: "Prix", nombre: "Nombre"};
   // L'unité écrite (« 1 pouce », « 50 pouces »).
-  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u === "balles" ? (m > MILLE ? "balles" : "balle") : u);
+  const symQ9 = (u, m) => (u === "pouce" ? (m > MILLE ? "pouces" : "pouce") : u === "mille" ? (m > MILLE ? "milles" : "mille") : u === "balles" ? (m > MILLE ? "balles" : "balle")
+    : u === "colliers" ? (m > MILLE ? "colliers" : "collier") : u === "pers" ? "pers." : u);
   const mesQ9 = (m, u) => `${ecrire(m)}${NB}${symQ9(u, m)}`;
   // m (en u) vers v : exact, ou null.
   function convQ9(m, u, v) {
@@ -8662,29 +8913,58 @@
         a => ({taux: [[800, "kg"], [1, "m³"]], x: [a, "m³"], cherche: "t"})],
       ["medaille", [3], "Une médaille d'argent : {a} cm³. L'argent : 10,5 g/cm³.", "Masse :", "g", [[2, 1], [4, 1], [6, 1]],
         a => ({taux: [["10,5", "g"], [1, "cm³"]], x: [a, "cm³"], cherche: "g"})],
+      ["huile", [1, 2], "1 L d'huile pèse 920 g. Combien de kilogrammes pour {a} L ?", "", "kg", [[5, 1], [10, 1], [2, 1], [50, 1]],
+        a => ({taux: [[920, "g"], [1, "L"]], x: [a, "L"], cherche: "kg"})],
+      ["liege", [1, 2], "1 dm³ de liège pèse 240 g. Combien de kilogrammes pour {a} dm³ ?", "", "kg", [[5, 1], [10, 1], [20, 1], [50, 1]],
+        a => ({taux: [[240, "g"], [1, "dm³"]], x: [a, "dm³"], cherche: "kg"})],
+      ["mer", [2, 3], "1 m³ d'eau de mer pèse 1 025 kg. Combien de tonnes pour {a} m³ ?", "", "t", [[2, 1], [4, 1], [10, 1], [20, 1]],
+        a => ({taux: [[1025, "kg"], [1, "m³"]], x: [a, "m³"], cherche: "t"})],
       ["granules", [3], "Des granulés de bois : 750 kg/m³. Combien de tonnes pour {a} m³ ?", "", "t", [[4, 1], [8, 1], [2, 1]],
         a => ({taux: [[750, "kg"], [1, "m³"]], x: [a, "m³"], cherche: "t"})]
     ],
     prix: [
       ["letchis", [1, 2], "Les letchis coûtent {a} € le kilo. Combien pour {b} g ?", "", "€", [[6, 500], [8, 500], [4, 250], [10, 500]],
         (a, b) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      ["fromage", [1, 2], "Un fromage coûte {a} € le kilo. Combien pour {b} g ?", "", "€", [[16, 250], [20, 250], [18, 500], [15, 200], [20, 100]],
+        (a, b) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      // (L'autre sens : le prix du kilo, du litre, du mètre.)
+      ["kilo", [1, 2], "{b} g de café coûtent {a} €. Quel est le prix du kilo ?", "", "€", [[3, 250], [4, 200], [7, 500], ["2,5", 250], [2, 100]],
+        (a, b) => ({taux: [[a, "€"], [b, "g"]], x: [1, "kg"], cherche: "€"})],
+      ["litre", [1, 2], "{b} cL de sirop coûtent {a} €. Quel est le prix du litre ?", "", "€", [[3, 50], [2, 25], [4, 50], ["1,5", 25], [1, 20]],
+        (a, b) => ({taux: [[a, "€"], [b, "cL"]], x: [1, "L"], cherche: "€"})],
+      ["metre", [1, 2], "{b} cm de ruban coûtent {a} €. Quel est le prix du mètre ?", "", "€", [[1, 20], [2, 50], ["1,5", 25], [2, 25]],
+        (a, b) => ({taux: [[a, "€"], [b, "cm"]], x: [1, "m"], cherche: "€"})],
       ["tissu", [1, 2], "Le tissu coûte {a} € le mètre. Combien pour {b} cm ?", "", "€", [[8, 50], [12, 50], [6, 25], [10, 20]],
         (a, b) => ({taux: [[a, "€"], [1, "m"]], x: [b, "cm"], cherche: "€"})],
       ["jus", [1, 2], "Le jus de goyave coûte {a} € le litre. Combien pour {b} cL ?", "", "€", [[2, 50], [4, 25], [3, 50], [2, 25]],
         (a, b) => ({taux: [[a, "€"], [1, "L"]], x: [b, "cL"], cherche: "€"})],
       ["mangues", [3], "Les mangues coûtent {a} € le kilo. Combien pour {b} g ?", "", "€", [[6, 750], [4, 750], [8, 750], [10, 600]],
-        (a, b) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})]
+        (a, b) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      // (Les 300 g et les 350 g de la vie courante : on passe par 100 g ou
+      // par 50 g.)
+      ["tomates", [3], "Les tomates coûtent {a} € le kilo. Combien pour {b} g ?", "", "€", [[3, 700], [4, 300], [5, 300], [2, 350], [6, 400]],
+        (a, b) => ({taux: [[a, "€"], [1, "kg"]], x: [b, "g"], cherche: "€"})],
+      ["corde", [3], "La corde coûte {a} € le mètre. Combien pour {b} cm ?", "", "€", [[2, 60], [3, 70], [4, 75], [5, 80]],
+        (a, b) => ({taux: [[a, "€"], [1, "m"]], x: [b, "cm"], cherche: "€"})],
+      ["lait", [3], "Le lait coûte {a} € le litre. Combien pour {b} cL ?", "", "€", [[2, 75], ["1,2", 75], [1, 30], [2, 30]],
+        (a, b) => ({taux: [[a, "€"], [1, "L"]], x: [b, "cL"], cherche: "€"})]
     ],
     conso: [
       ["conso", [1, 2], "Une voiture consomme {a} L aux 100 km. Combien de litres pour {b} km ?", "", "L", [[5, 300], [6, 200], [5, 50], [7, 200], [4, 50]],
         (a, b) => ({taux: [[a, "L"], [100, "km"]], x: [b, "km"], cherche: "L"})],
+      ["camion", [1, 2], "Un camion consomme {a} L aux 100 km. Combien de litres pour {b} km ?", "", "L", [[30, 200], [25, 400], [32, 50], [28, 25]],
+        (a, b) => ({taux: [[a, "L"], [100, "km"]], x: [b, "km"], cherche: "L"})],
+      ["scooter", [2, 3], "Un scooter consomme {a} L aux 100 km. Combien de centilitres pour {b} km ?", "", "cL", [[3, 20], [2, 10], [4, 5], [3, 50], [2, 25]],
+        (a, b) => ({taux: [[a, "L"], [100, "km"]], x: [b, "km"], cherche: "cL"})],
+      ["reste", [2, 3], "Il reste {b} L d'essence. La voiture consomme {a} L aux 100 km. Combien de kilomètres ?", "", "km", [[5, 10], [6, 30], [8, 4], [7, 35], [5, 20]],
+        (a, b) => ({taux: [[a, "L"], [100, "km"]], x: [b, "L"], cherche: "km"})],
       ["conso1", [3], "Une voiture consomme {a} L aux 100 km. Combien de centilitres pour 1 km ?", "", "cL", [[5, 1], [6, 1], [8, 1], [4, 1]],
         a => ({taux: [[a, "L"], [100, "km"]], x: [1, "km"], cherche: "cL"})]
     ],
     pouce: [
-      ["ecran", [1, 2], "Un écran de {a} pouces. 1 pouce = 2,54 cm. Sa diagonale en cm ?", "", "cm", [[50, 1], [10, 1], [20, 1], [100, 1]],
+      ["ecran", [1, 2], "Un écran de {a} pouces. 1 pouce = 2,54 cm. Sa diagonale en cm ?", "", "cm", [[50, 1], [10, 1], [20, 1], [100, 1], [30, 1]],
         a => ({taux: [["2,54", "cm"], [1, "pouce"]], x: [a, "pouce"], cherche: "cm", nus: true, noms: ["Pouces", "cm"], relation: null})],
-      ["ecran-m", [3], "Un écran de {a} pouces. 1 pouce = 2,54 cm. Sa diagonale en mètres ?", "", "m", [[50, 1], [40, 1], [60, 1]],
+      ["ecran-m", [3], "Un écran de {a} pouces. 1 pouce = 2,54 cm. Sa diagonale en mètres ?", "", "m", [[50, 1], [40, 1], [60, 1], [100, 1]],
         a => ({taux: [["2,54", "cm"], [1, "pouce"]], x: [a, "pouce"], cherche: "m", nus: true, noms: ["Pouces", "cm"]})],
       ["mille", [3], "Un bateau parcourt {a} milles marins. 1 mille = 1,852 km. Combien de km ?", "", "km", [[10, 1], [5, 1], [20, 1]],
         a => ({taux: [["1,852", "km"], [1, "mille"]], x: [a, "mille"], cherche: "km", nus: true, noms: ["Milles", "km"], relation: null})]
@@ -8697,7 +8977,7 @@
   function remplirQ9(t, v) {
     return t.replace("de {P}", deQ9(v.P || "")).replace("{P}", v.P || "").replace("{a}", v.a).replace("{b}", v.b)
       .replace(/1 pouce = 2,54 cm/, `1${NB}pouce${NB}=${NB}2,54${NB}cm`).replace(/1 mille = 1,852 km/, `1${NB}mille${NB}=${NB}1,852${NB}km`)
-      .replace(/(\d) (?=(?:L|mL|cL|km|m|cm|kg|g|t|h|min|s|€|m³|cm³|pouces|milles)(?![\wÀ-ÿ²³]))/g, `$1${NB}`)
+      .replace(/(\d) (?=(?:L|mL|cL|km|m|cm|kg|g|t|h|min|s|€|m³|cm³|dm³|pouces|milles|pers)(?![\wÀ-ÿ²³]))/g, `$1${NB}`)
       .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${FINE}`).replace(/ \?$/, `${NB}?`).replace(/ :$/, `${NB}:`);
   }
   function situationQ9(degre, rng, sorte) {
@@ -8797,7 +9077,13 @@
       [["Durée", "Distance"], ["90 min", "60 min"], ["150 km", null]]],
     ["essence", "Une voiture consomme 6,5 L aux 100 km.", "Quel calcul pour 340 km ?",
       "6,5 × 3,4", "6,5 × 340", "340 km, c'est 3,4 fois 100 km.", "340 ÷ 6,5", "On cherche des litres.",
-      [["Distance", "Essence"], ["100 km", "340 km"], ["6,5 L", null]]]
+      [["Distance", "Essence"], ["100 km", "340 km"], ["6,5 L", null]]],
+    ["robinet", "Un robinet donne 9 L par minute.", "Quel calcul pour 2 h 15 min, en litres ?",
+      "9 × 135", "9 × 2,15", "2 h 15 min, c'est 135 min.", "135 ÷ 9", "Le nombre doit grandir.",
+      [["Durée", "Volume"], ["1 min", "135 min"], ["9 L", null]]],
+    ["train", "Un train roule à 240 km/h.", "Quel calcul pour 25 min, en km ?",
+      "240 ÷ 60 × 25", "240 × 25", "25 min, ce n'est pas 25 h.", "240 ÷ 25", "D'abord en 1 min : ÷ 60.",
+      [["Durée", "Distance"], ["60 min", "25 min"], ["240 km", null]]]
   ];
   // (Une ligne de calcul ne se coupe pas : « 112 ÷ 4 ».)
   const tyQ9 = s => remplirQ9(s, {a: "", b: ""}).replace(/ ([×÷]) /g, `${NB}$1${NB}`).replace(/(\d) h (?=\d)/, `$1${NB}h${NB}`);
@@ -8830,16 +9116,39 @@
     cher: [
       ["fruits", "Les letchis", ["3", "€"], ["500", "g"], "Les mangues", ["5", "€"], ["1", "kg"]],
       ["riz", "Le riz blanc", ["2", "€"], ["1", "kg"], "Le riz rouge", ["1,5", "€"], ["500", "g"]],
-      ["epices", "Le curcuma", ["4", "€"], ["250", "g"], "Le massalé", ["15", "€"], ["1", "kg"]]
+      ["epices", "Le curcuma", ["4", "€"], ["250", "g"], "Le massalé", ["15", "€"], ["1", "kg"]],
+      ["fromages", "Le chèvre", ["4", "€"], ["200", "g"], "Le comté", ["22", "€"], ["1", "kg"]],
+      ["legumes", "Les carottes", ["1", "€"], ["500", "g"], "Les tomates", ["3", "€"], ["1", "kg"]],
+      ["cafes", "Le café moulu", ["3", "€"], ["250", "g"], "Le café en grains", ["12", "€"], ["1", "kg"]],
+      ["jus", "Le jus d'ananas", ["2", "€"], ["50", "cL"], "Le jus d'orange", ["3", "€"], ["1", "L"]],
+      ["sirops", "Le sirop de menthe", ["1,5", "€"], ["25", "cL"], "Le sirop de citron", ["7", "€"], ["1", "L"]],
+      ["savons", "Le savon bleu", ["2", "€"], ["50", "cL"], "Le savon vert", ["4", "€"], ["1", "L"]],
+      ["rubans", "Le ruban rouge", ["1", "€"], ["20", "cm"], "Le ruban bleu", ["4", "€"], ["1", "m"]],
+      ["cordes", "La corde fine", ["1", "€"], ["50", "cm"], "La corde épaisse", ["3", "€"], ["1", "m"]],
+      ["tissus", "Le tissu uni", ["3", "€"], ["25", "cm"], "Le tissu fleuri", ["12", "€"], ["1", "m"]],
+      ["miels", "Le miel de letchi", ["5", "€"], ["250", "g"], "Le miel de forêt", ["18", "€"], ["1", "kg"]],
+      ["noix", "Les noix", ["3", "€"], ["200", "g"], "Les amandes", ["16", "€"], ["1", "kg"]],
+      ["farines", "La farine de blé", ["0,5", "€"], ["500", "g"], "La farine de maïs", ["1", "€"], ["1", "kg"]],
+      ["poissons", "Le thon", ["6", "€"], ["500", "g"], "La dorade", ["14", "€"], ["1", "kg"]],
+      ["laits", "Le lait de coco", ["1", "€"], ["25", "cL"], "Le lait d'amande", ["3", "€"], ["1", "L"]],
+      ["huiles", "L'huile de tournesol", ["2", "€"], ["50", "cL"], "L'huile de colza", ["5", "€"], ["1", "L"]],
+      ["colles", "La colle blanche", ["3", "€"], ["20", "cL"], "La colle bleue", ["12", "€"], ["1", "L"]],
+      ["fils", "Le fil rouge", ["1", "€"], ["25", "cm"], "Le fil vert", ["4", "€"], ["1", "m"]],
+      ["chaines", "La chaîne dorée", ["4", "€"], ["50", "cm"], "La chaîne argentée", ["9", "€"], ["1", "m"]],
+      ["bois", "La baguette ronde", ["2", "€"], ["20", "cm"], "La baguette plate", ["8", "€"], ["1", "m"]]
     ]
   };
   // Une mesure dans l'unité de base de sa grandeur (en millièmes).
   const baseQ9 = (m, u) => (milli(m) * U9[u][0]) / U9[u][1];
-  function comparerQ9(degre, rng, sorte) {
+  function comparerQ9(niveau, rng, sorte) {
+    // (24/12 : un prix comparé est toujours de degré 2. Tiré au hasard, le
+    // degré écartait la moitié des situations de « Je tente ».)
+    const degre = sorte === "cher" ? 2 : niveau;
     const [modele, A, [ma, uma], [va, uva], B, [mb, umb], [vb, uvb]] = choisir(rng, COMPARER_Q9[sorte]);
     const dense = sorte === "dense";
-    // Pour 1 dm³ (en grammes) ou pour 1 kg (en euros).
-    const ref = dense ? baseQ9(1, "dm³") : baseQ9(1, "kg");
+    // Pour 1 dm³ (en grammes), ou le prix de 1 kg, de 1 L, de 1 m.
+    const [uRef, unC, nomRef] = dense ? ["dm³", "dm³", ""] : {masse: ["kg", "g", "kilo"], volume: ["L", "cL", "litre"], longueur: ["m", "cm", "mètre"]}[U9[uva][2]];
+    const ref = baseQ9(1, uRef);
     const par = (m, um, v, uv) => (baseQ9(m, um) * ref) / baseQ9(v, uv);
     const pa = par(ma, uma, va, uva);
     const pb = par(mb, umb, vb, uvb);
@@ -8848,27 +9157,26 @@
     const choix = rng() < 0.5 ? [A, B, egal] : [B, A, egal];
     const bon = choix.indexOf(gagnant);
     const m = (v, u) => `${ecrire(milli(v))}${NB}${u}`;
-    const pour = (v, u) => (dense ? `pour ${m(v, u)}` : milli(v) === MILLE && u === "kg" ? "le kilo" : `les ${m(v, u)}`);
+    const pour = (v, u) => (dense ? `pour ${m(v, u)}` : milli(v) === MILLE && u === uRef ? `le ${nomRef}` : `les ${m(v, u)}`);
     const enonce = `${A}${NB}: ${m(ma, uma)} ${pour(va, uva)}. ${B}${NB}: ${m(mb, umb)} ${pour(vb, uvb)}.`;
-    const consigne = dense ? `Le plus dense${NB}?` : `Le moins cher au kilo${NB}?`;
+    const consigne = dense ? `Le plus dense${NB}?` : `Le moins cher au ${nomRef}${NB}?`;
     const val = p => (dense ? mesQ9(p, "g") : mesQ9(p, "€"));
-    const court = t => t.replace(/^(Le|Les) /, "");
-    const ligne = dense ? `Pour 1${NB}dm³${NB}: A ${val(pa)}, B ${val(pb)}` : `Le kilo${NB}: ${court(A)} ${val(pa)}, ${court(B)} ${val(pb)}`;
+    const court = t => t.replace(/^(Le |La |Les |L')/, "");
+    const ligne = dense ? `Pour 1${NB}dm³${NB}: A ${val(pa)}, B ${val(pb)}` : `Le ${nomRef}${NB}: ${court(A)} ${val(pa)}, ${court(B)} ${val(pb)}`;
     const pourquoi = {};
-    choix.forEach((c, k) => { if (k !== bon) pourquoi[k] = dense ? `Compare pour 1${NB}dm³.` : `Compare le prix de 1${NB}kg.`; });
+    choix.forEach((c, k) => { if (k !== bon) pourquoi[k] = dense ? `Compare pour 1${NB}dm³.` : `Compare le prix de 1${NB}${uRef}.`; });
     // L'outil : le premier produit qui n'est pas déjà pour 1 dm³ ou 1 kg,
     // ramené à 1 dm³ ou 1 kg.
     const [m0, um0, v0, uv0] = baseQ9(va, uva) === ref ? [mb, umb, vb, uvb] : [ma, uma, va, uva];
-    const unC = dense ? "dm³" : "g";
     const vc = convQ9(milli(v0), uv0, unC);
-    const refC = convQ9(MILLE, dense ? "dm³" : "kg", unC);
+    const refC = convQ9(MILLE, uRef, unC);
     if (vc === null || (vc > refC ? vc % refC : refC % vc) !== 0n) return null;
     const fl = vc > refC ? `÷${NB}${ecrire((vc / refC) * MILLE)}` : `×${NB}${ecrire((refC / vc) * MILLE)}`;
-    const tabl = {noms: [dense ? "Volume" : "Masse", dense ? "Masse" : "Prix"], lignes: [[mesQ9(vc, unC), mesQ9(refC, unC)], [m(m0, um0), null]], fleches: [fl], rep: null};
+    const tabl = {noms: [NOMS_LIGNE_Q9[U9[uva][2]] === "Distance" ? "Longueur" : NOMS_LIGNE_Q9[U9[uva][2]], dense ? "Masse" : "Prix"], lignes: [[mesQ9(vc, unC), mesQ9(refC, unC)], [m(m0, um0), null]], fleches: [fl], rep: null};
     return q({
       code: "Q9", degre, forme: "qcm", texte: `${enonce} ${consigne}`, morceaux: {enonce, consigne, serre: true, sorte},
       choix, bon, pourquoi, reponse: gagnant, reponseTexte: gagnant, unite: null, resume: ligne, resumeVert: ligne, grandeur: null,
-      outil: "tableau-p", tableauP: tabl, relation: dense ? `1${NB}m³ = 1${FINE}000${NB}dm³` : `1${NB}kg = 1${FINE}000${NB}g`,
+      outil: "tableau-p", tableauP: tabl, relation: dense ? `1${NB}m³ = 1${FINE}000${NB}dm³` : relQ9(uRef, unC),
       image: [], correction: [ligne], ligneQ9: ligne, vertQ9: null,
       sorteQ9: sorte, modeleQ9: `${sorte}:${modele}`, donnees: {type: `q9-${sorte}`, a: [ma, uma, va, uva], b: [mb, umb, vb, uvb]}, cle: `Q9:${sorte}:${modele}`
     });
@@ -8913,15 +9221,15 @@
         ([a, b]) => ({taux: [[a, "km"], [1, "h"]], x: [b, "m"], cherche: "min"})]
     ],
     "b-vitesse": [
-      ["b-cycliste", ([a, b]) => `Un cycliste fait ${eB(a)} m en ${eB(b)} min. Sa vitesse en km/h ?`, "", "km/h", [[3000, 10], [4000, 12], [2500, 10], [6000, 15], [3500, 6], [1800, 12]],
+      ["b-cycliste", ([a, b]) => `Un cycliste fait ${eB(a)} m en ${eB(b)} min. Sa vitesse en km/h ?`, "", "km/h", [[3000, 10], [4000, 12], [2500, 10], [6000, 15], [3500, 6], [1800, 12], [2000, 6], [4500, 15], [7000, 20]],
         ([a, b]) => ({taux: [[a, "m"], [b, "min"]], x: [1, "h"], cherche: "km", suffixe: `en 1${NB}h`})],
-      ["b-coureur", ([a, b], P) => `${P} court ${eB(a)} km en ${eB(b)} min. Sa vitesse ?`, "", "km/h", [[9, 45], [6, 40], [14, 40], [12, 45], [15, 50]],
+      ["b-coureur", ([a, b], P) => `${P} court ${eB(a)} km en ${eB(b)} min. Sa vitesse ?`, "", "km/h", [[9, 45], [6, 40], [14, 40], [12, 45], [15, 50], [10, 40], [3, 20], [5, 25]],
         ([a, b]) => ({taux: [[a, "km"], [b, "min"]], x: [1, "h"], cherche: "km", suffixe: `en 1${NB}h`})]
     ],
     "b-kmmin": [
-      ["b-comete", ([a]) => `Une comète file à ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[2400], [1200], [600], [1800], [300]],
+      ["b-comete", ([a]) => `Une comète file à ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[2400], [1200], [600], [1800], [300], [900], [3000]],
         ([a]) => ({taux: [[a, "km"], [1, "min"]], x: [1, "s"], cherche: "m", suffixe: `en 1${NB}s`})],
-      ["b-avion", ([a]) => `Un avion parcourt ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[15], [12], [18], [9]],
+      ["b-avion", ([a]) => `Un avion parcourt ${eB(a)} km par minute. Sa vitesse en m/s ?`, "", "m/s", [[15], [12], [18], [9], [6], [3]],
         ([a]) => ({taux: [[a, "km"], [1, "min"]], x: [1, "s"], cherche: "m", suffixe: `en 1${NB}s`})]
     ],
     "b-meme": [
@@ -8936,32 +9244,32 @@
       ["b-aquarium", ([a, b, c]) => `Un aquarium : ${eB(a)} cm, ${eB(b)} cm, ${eB(c)} cm.`, "Contenance :", "L", [[50, 30, 40], [40, 35, 20], [60, 50, 30], [100, 40, 30], [150, 30, 30], [80, 50, 50], [20, 20, 25]],
         ([a, b, c]) => ({taux: [[1, "L"], [1000, "cm³"]], x: [a * b * c, "cm³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}L = 1${FINE}000${NB}cm³`,
           fautes: [[a * b * c, `1${NB}L, c'est 1${FINE}000${NB}cm³.`]]})],
-      ["b-bac", ([a, b]) => `Un bac : un fond de ${eB(a)} cm², ${eB(b)} cm de haut.`, "Contenance :", "L", [[1200, 50], [600, 25], [2000, 40], [800, 25], [1500, 30]],
+      ["b-bac", ([a, b]) => `Un bac : un fond de ${eB(a)} cm², ${eB(b)} cm de haut.`, "Contenance :", "L", [[1200, 50], [600, 25], [2000, 40], [800, 25], [1500, 30], [2500, 20], [900, 40]],
         ([a, b]) => ({taux: [[1, "L"], [1000, "cm³"]], x: [a * b, "cm³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}L = 1${FINE}000${NB}cm³`,
           fautes: [[a * b, `1${NB}L, c'est 1${FINE}000${NB}cm³.`]]})]
     ],
     "b-m3": [
-      ["b-piscine", ([a, b, c]) => `Une piscine : ${eB(a)} m, ${eB(b)} m, ${eB(c)} m.`, "Contenance :", "L", [[6, 5, "1,5", 45], [8, 4, "1,5", 48], [5, 4, 1, 20], [10, 5, 2, 100], [4, 3, "1,5", 18], [5, 2, "1,2", 12]],
+      ["b-piscine", ([a, b, c]) => `Une piscine : ${eB(a)} m, ${eB(b)} m, ${eB(c)} m.`, "Contenance :", "L", [[6, 5, "1,5", 45], [8, 4, "1,5", 48], [5, 4, 1, 20], [10, 5, 2, 100], [4, 3, "1,5", 18], [5, 2, "1,2", 12], [7, 4, "1,5", 42], [9, 4, 2, 72], [6, 3, "1,2", "21,6"]],
         ([, , , v]) => ({taux: [[1000, "L"], [1, "m³"]], x: [v, "m³"], cherche: "L", noms: ["Volume", "Contenance"], relation: `1${NB}m³ = 1${FINE}000${NB}L`,
           fautes: [[v, "La réponse est en litres."]]})],
       ["b-bassin", ([a, b, c, , p]) => `Un bassin : ${eB(a)} m, ${eB(b)} m, ${eB(c)} m. L'eau coûte ${eB(p)} € les 1 000 L.`, "Coût :", "€",
-        [[25, 10, 2, 500, 4], [10, 5, 2, 100, 3], [8, 5, "1,5", 60, 4], [10, 4, "1,5", 60, 3], [20, 5, 2, 200, 3]],
+        [[25, 10, 2, 500, 4], [10, 5, 2, 100, 3], [8, 5, "1,5", 60, 4], [10, 4, "1,5", 60, 3], [20, 5, 2, 200, 3], [6, 5, 1, 30, 4], [10, 8, "1,5", 120, 3]],
         ([, , , v, p]) => ({taux: [[p, "€"], [1000, "L"]], x: [v, "m³"], cherche: "€", noms: ["Volume", "Prix"]})]
     ],
     "b-objets": [
-      ["b-balles", ([a, b]) => `Un bac de ${eB(a)} L. Une balle occupe ${eB(b)} cm³.`, "Au plus :", "balles", [[10, 40], [5, 25], [20, 50], [3, 20], [12, 40]],
+      ["b-balles", ([a, b]) => `Un bac de ${eB(a)} L. Une balle occupe ${eB(b)} cm³.`, "Au plus :", "balles", [[10, 40], [5, 25], [20, 50], [3, 20], [12, 40], [6, 30], [8, 20], [15, 50]],
         ([a, b]) => ({taux: [[1, "balles"], [b, "cm³"]], x: [a, "L"], cherche: "balles", noms: ["Volume", "Nombre"]})]
     ],
     "b-conso": [
-      ["b-retour", ([a, b]) => `Un trajet de ${eB(b)} km, aller et retour. ${eB(a)} L aux 100 km.`, "Carburant :", "L", [[6, 200], [5, 150], [8, 125], [7, 150], [4, 350], [6, 250]],
+      ["b-retour", ([a, b]) => `Un trajet de ${eB(b)} km à l'aller, autant au retour. ${eB(a)} L aux 100 km.`, "Carburant :", "L", [[6, 200], [5, 150], [8, 125], [7, 150], [4, 350], [6, 250], [5, 300], [7, 100], [8, 50]],
         ([a, b]) => ({taux: [[a, "L"], [100, "km"]], x: [2 * b, "km"], cherche: "L", noms: ["Distance", "Carburant"], fautes: [[milli(a) * BigInt(b) / 100n, "Aller puis retour : deux fois."]]})],
-      ["b-plein", ([a, b, p]) => `Une voiture : ${eB(a)} L aux 100 km, ${eB(p)} € le litre. Elle fait ${eB(b)} km.`, "Coût :", "€", [[6, 250, 2, 12], [5, 400, 2, 10], [8, 150, 2, 16], [7, 200, 2, 14], [6, 200, "1,5", 9], [4, 450, 2, 8]],
+      ["b-plein", ([a, b, p]) => `Une voiture : ${eB(a)} L aux 100 km, ${eB(p)} € le litre. Elle fait ${eB(b)} km.`, "Coût :", "€", [[6, 250, 2, 12], [5, 400, 2, 10], [8, 150, 2, 16], [7, 200, 2, 14], [6, 200, "1,5", 9], [4, 450, 2, 8], [5, 300, 2, 10], [8, 250, "1,5", 12], [6, 350, 2, 12]],
         ([, b, , e]) => ({taux: [[e, "€"], [100, "km"]], x: [b, "km"], cherche: "€", noms: ["Distance", "Prix"]})]
     ],
     "b-mvvol": [
-      ["b-seau", ([a]) => `Un seau : ${eB(a)} L de béton. Le béton pèse 2 400 kg par m³.`, "Masse :", "kg", [[10], [5], [20], [50], [250]],
+      ["b-seau", ([a]) => `Un seau : ${eB(a)} L de béton. Le béton pèse 2 400 kg par m³.`, "Masse :", "kg", [[10], [5], [20], [50], [250], [15]],
         ([a]) => ({taux: [[2400, "kg"], [1, "m³"]], x: [a, "L"], cherche: "kg"})],
-      ["b-poutre", ([a]) => `Une poutre en chêne : ${eB(a)} dm³. Le chêne pèse 800 kg par m³.`, "Masse :", "kg", [[50], [25], [200], [100]],
+      ["b-poutre", ([a]) => `Une poutre en chêne : ${eB(a)} dm³. Le chêne pèse 800 kg par m³.`, "Masse :", "kg", [[50], [25], [200], [100], [30], [75]],
         ([a]) => ({taux: [[800, "kg"], [1, "m³"]], x: [a, "dm³"], cherche: "kg"})],
       ["b-sable", ([a]) => `Un sac : ${eB(a)} L de sable. Le sable pèse 1 600 kg par m³.`, "Masse :", "kg", [[10], [20], [5], [500]],
         ([a]) => ({taux: [[1600, "kg"], [1, "m³"]], x: [a, "L"], cherche: "kg"})]
@@ -8976,15 +9284,38 @@
       ["b-alu", ([a]) => `Une pièce en aluminium : ${eB(a)} cm³, à 2,7 g par cm³.`, "Masse :", "kg", [[4000], [2000], [3000], [500]],
         ([a]) => ({taux: [["2,7", "g"], [1, "cm³"]], x: [a, "cm³"], cherche: "kg"})]
     ],
+    // (24/12/2026, demande de Gwenaël : une étoile de plus sur les problèmes,
+    // « Problèmes : prix et quantités », en 6e. Une quantité pour un nombre de
+    // personnes, puis la conversion ; et « j'ai 3 €, combien de grammes ? ».)
+    "k-recette": [
+      ["k-riz", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} g de riz. Combien de kilogrammes pour ${c} personnes ?`, "", "kg",
+        [[4, 500, 8], [4, 400, 12], [6, 600, 15], [4, 300, 20], [2, 150, 10], [5, 600, 20]], ([a, b, c]) => ({taux: [[b, "g"], [a, "pers"]], x: [c, "pers"], cherche: "kg", noms: ["Personnes", "Riz"]})],
+      ["k-coco", ([a, b, c]) => `Pour ${a} personnes, il faut ${eB(b)} cL de lait de coco. Combien de litres pour ${c} personnes ?`, "", "L",
+        [[4, 50, 12], [6, 75, 12], [4, 25, 20], [6, 50, 9], [4, 60, 10]], ([a, b, c]) => ({taux: [[b, "cL"], [a, "pers"]], x: [c, "pers"], cherche: "L", noms: ["Personnes", "Lait de coco"]})],
+      ["k-patate", ([a, b, c]) => `Un gâteau patate pour ${a} personnes : ${eB(b)} kg de patates douces. Combien de grammes pour ${c} personnes ?`, "", "g",
+        [[8, "1,2", 4], [6, "1,5", 2], [10, 2, 4], [8, 1, 6], [12, "1,8", 4]], ([a, b, c]) => ({taux: [[b, "kg"], [a, "pers"]], x: [c, "pers"], cherche: "g", noms: ["Personnes", "Patates"]})],
+      ["k-jus", ([a, b, c]) => `Il faut ${eB(b)} L de jus pour ${a} personnes. Combien de centilitres pour ${c} personnes ?`, "", "cL",
+        [[6, "1,5", 2], [8, 2, 2], [10, "1,5", 2], [4, 1, 3], [10, 3, 5]], ([a, b, c]) => ({taux: [[b, "L"], [a, "pers"]], x: [c, "pers"], cherche: "cL", noms: ["Personnes", "Jus"]})],
+      ["k-fil", ([a, b, c]) => `Il faut ${eB(b)} m de fil pour ${a} colliers. Combien de centimètres pour ${c === 1 ? "1 collier" : `${c} colliers`} ?`, "", "cm",
+        [[3, "1,5", 1], [4, 2, 5], [5, 2, 3], [6, 3, 2], [2, "1,2", 5]], ([a, b, c]) => ({taux: [[b, "m"], [a, "colliers"]], x: [c, "colliers"], cherche: "cm", noms: ["Colliers", "Fil"]})]
+    ],
+    "k-budget": [
+      ["k-fruits", ([a, b], P) => `Les mangues coûtent ${eB(a)} € le kilo. ${P} a ${eB(b)} €. Combien de grammes ?`, "", "g", [[4, 3], [5, 2], [6, 3], [4, 1], [5, 4]],
+        ([a, b]) => ({taux: [[1, "kg"], [a, "€"]], x: [b, "€"], cherche: "g"})],
+      ["k-tissu", ([a, b], P) => `Le tissu coûte ${eB(a)} € le mètre. ${P} a ${eB(b)} €. Combien de centimètres ?`, "", "cm", [[8, 6], [10, 7], [12, 6], [5, 3]],
+        ([a, b]) => ({taux: [[1, "m"], [a, "€"]], x: [b, "€"], cherche: "cm", noms: ["Prix", "Tissu"]})],
+      ["k-sirop", ([a, b], P) => `Le sirop coûte ${eB(a)} € le litre. ${P} a ${eB(b)} €. Combien de centilitres ?`, "", "cL", [[4, 3], [5, 2], [8, 2], [10, 4]],
+        ([a, b]) => ({taux: [[1, "L"], [a, "€"]], x: [b, "€"], cherche: "cL"})]
+    ],
     "b-fuite": [
       ["b-gouttes", ([g, d, u]) => `Un robinet : ${g === 1 ? "1 goutte" : `${g} gouttes`} par seconde. 20 gouttes font 1 mL. En ${eB(d)} ${u} ?`, "Perte :", "mL",
-        [[1, 1, "h"], [2, 1, "h"], [1, 3, "h"], [1, 30, "min"], [2, 2, "h"]],
+        [[1, 1, "h"], [2, 1, "h"], [1, 3, "h"], [1, 30, "min"], [2, 2, "h"], [2, 20, "min"], [4, 1, "h"], [1, 40, "min"]],
         ([g, d, u]) => ({taux: [[1, "mL"], [20 / g, "s"]], x: [d, u], cherche: "mL"})]
     ]
   };
   // (Un nombre et son unité ne se coupent pas, « 24 m² » et « 50 dm³ »
   // non plus.)
-  const tyB = s => remplirQ9(s, {a: "", b: ""}).replace(/(\d) (?=m²|cm²|dm³|km\/h|balles)/g, `$1${NB}`);
+  const tyB = s => remplirQ9(s, {a: "", b: ""}).replace(/(\d) (?=m²|cm²|dm³|km\/h|balles|personnes|colliers?)/g, `$1${NB}`);
   function brevetQ9(degre, rng, sorte) {
     if (degre < 3) return null;
     const [modele, enonceDe, avant, apres, valeurs, faire] = choisir(rng, BREVET_Q9[sorte]);
@@ -8999,7 +9330,10 @@
     ["jade", "Une nageuse fait", 100, 50, "Un poisson", 5], ["cabine", "Un téléphérique fait", 450, 90, "Un vélo", 20],
     ["sprint", "Un sprinteur court", 100, 10, "Un scooter", 45], ["chien", "Un chien court", 200, 20, "Un cycliste", 30],
     ["tram", "Un tram fait", 300, 30, "Un bus", 36], ["tortue", "Une tortue nage", 50, 100, "Un marcheur", 4],
-    ["surf", "Un surfeur glisse sur", 150, 30, "Un kayak", 9], ["drone", "Un drone vole", 600, 40, "Une voiture", 54]
+    ["surf", "Un surfeur glisse sur", 150, 30, "Un kayak", 9], ["drone", "Un drone vole", 600, 40, "Une voiture", 54],
+    ["dauphin", "Un dauphin nage", 200, 20, "Un bateau", 40], ["trottinette", "Une trottinette roule", 100, 20, "Un coureur", 15],
+    ["pirogue", "Une pirogue fait", 60, 30, "Un nageur", 6], ["cheval", "Un cheval court", 300, 20, "Un cyclomoteur", 45],
+    ["tapis", "Un tapis roulant fait", 30, 30, "Un piéton", 5], ["chat", "Un chat court", 50, 5, "Un vélo", 36]
   ];
   function rapideQ9(degre, rng) {
     if (degre < 3) return null;
@@ -9076,9 +9410,11 @@
       return tirerQ9(rng, degre, forme);
     },
     // (06/12 : une question d'une sorte « b- », pour le vivier des étoiles
-    // de 3e ; null pour les autres sortes, qui viennent des séries.)
+    // de 3e, ou « k- », pour « Prix et quantités » ; 24/12 :
+    // « cher », que les séries tirent trop rarement ; null pour les autres
+    // sortes, qui viennent des séries.)
     tirerSorte(rng, id) {
-      return BREVET_Q9[id] || id === "b-rapide" ? tirerQ9(rng, 3, id) : null;
+      return BREVET_Q9[id] || id === "b-rapide" || id === "cher" ? tirerQ9(rng, 3, id) : null;
     },
     formes(usage, rng) {
       const p = PLACES_Q9[usage];
@@ -9230,7 +9566,7 @@
         morceaux: {phrase: `${gauche} =`, apres: g},
         reponse: brut(rep), reponseTexte: mes(rep, g), unite: g, resume: `${gauche} = ${mes(rep, g)}`,
         relation, outil: "glisse-unite", glisse: glisse(B, p, g, {cm1: true, decimaux: true}), plus: mes(A, g),
-        image: [relation, `donc ${gauche} = ${mes(A, g)} + ${ecrire(B)} ÷ ${ecrire(f * MILLE)}${NB}${g}`],
+        image: [relation, `${mes(B, p)} = ${CASE}${NB}${g}`, `Puis j'ajoute ${mes(A, g)}.`],
         correction: [`${mes(B, p)} = ${mes(Bg, g)}`, `${gauche} = ${mes(A, g)} + ${mes(Bg, g)} = ${mes(rep, g)}`],
         grandeur: grandeurDe(g), relationCle: `${g}-${p}`, somme: true, sorteC9: "deux-unites",
         donnees: {type: "somme", a: String(a), ua: g, b: String(b), ub: p, vers: g},
@@ -9663,6 +9999,31 @@
       cle: `A1:r:${n}${g}`
     }, outilCarreA1(g)));
   }
+  // (24/12/2026, S003 p. 17 : « calculer l'aire d'un rectangle », en CM2 ;
+  // l'appli n'en demandait qu'à partir de la 6e.) Des rangées de carreaux de
+  // 1 cm², puis un côté en dm (30 cm sur 6 cm) ; des côtés entiers.
+  function rectangleA1(degre, rng) {
+    const dm = degre >= 2;
+    const L = dm ? entre(rng, 2, 6) : entre(rng, 5, 12);
+    const l = dm ? choisir(rng, [3, 4, 5, 6, 7, 8]) : entre(rng, 2, 6);
+    if (!dm && l >= L) return null;
+    const Lc = dm ? L * 10 : L;
+    const u = n => `${n}${NB}cm`;
+    const longueur = dm ? `${L}${NB}dm` : u(L);
+    const R = mes(BigInt(Lc * l) * MILLE, "cm²");
+    const enonce = `Quelle est l'aire de ce rectangle${NB}?`;
+    const ligne = [`${u(Lc)} × ${u(l)} = `, R, ""];
+    return q({
+      code: "A1", degre, forme: "nombre", texte: `${enonce} ${CASE}${NB}cm²`, morceaux: {enonce, avant: "", apres: "cm²", figure: {type: "rectangle", longueur, largeur: u(l)}, serre: true},
+      reponse: String(Lc * l), reponseTexte: R, unite: "cm²", grandeur: "aire", resume: ligne.join(""),
+      outil: "rect-q5", rectQ5: {longueur: dm ? `${longueur} = …${NB}cm` : longueur, largeur: u(l)}, noteOutil: `Combien de carreaux de 1${NB}cm² dans une rangée${NB}?`,
+      relation: dm ? `1${NB}dm = 10${NB}cm` : null,
+      image: dm ? [`1${NB}dm = 10${NB}cm`, `${l} rangées de carreaux de 1${NB}cm²`] : [`Une rangée : ${L}${NB}carreaux de 1${NB}cm².`, `Il y a ${l} rangées.`],
+      correction: [ligne.join("")], lignesB33: dm ? [`${longueur} = ${u(Lc)}`, ligne] : [ligne],
+      corrB33: {type: "rect-q5", longueur: u(Lc), largeur: u(l)},
+      sorteA1: "rectangle", donnees: {type: "aire-rect", L, l, dm}, cle: `A1:rect:${L}${dm ? "dm" : "cm"}x${l}`
+    });
+  }
   // Les multiples : « 4 dm² = … cm² », « 400 cm² = … dm² » (d2) ;
   // « 30 dm² = 3 000 cm² », « 2 000 cm² = 20 dm² » (d3).
   function multipleA1(degre, rng, inverse) {
@@ -9712,6 +10073,13 @@
   function erreursAire(question, lu) {
     const d = question.donnees;
     if (typeof lu !== "bigint") return null;
+    if (d.type === "aire-rect") {
+      const n = Number(lu / MILLE);
+      const Lc = d.dm ? d.L * 10 : d.L;
+      if (d.dm && n === d.L * d.l) return {erreur: 5, retour: `${d.L}${NB}dm, c'est ${Lc}${NB}cm.`};
+      if (n === 2 * (Lc + d.l) || n === Lc + d.l) return {erreur: 4, retour: "Ça, c'est le tour, pas l'aire."};
+      return null;
+    }
     if (d.type === "rangees") return lu === BigInt(d.n) * MILLE ? {erreur: 4, retour: `Une rangée : 10${NB}carreaux.`} : null;
     if (d.type !== "conv") return null;
     const v = milli(d.valeur);
@@ -9741,9 +10109,9 @@
   }
   const PLACES_A1 = {
     valide: ["fait", "rangees", "choix", "inverse", "multiple", "multiple-phrase", "multiple-inverse", "metre-cm", "multiple", "multiple-inverse"],
-    entraine: ["fait", "rangees", "choix", "rangees", "fait-phrase", "rangees",
-      "inverse", "multiple", "multiple-inverse", "multiple-phrase", "inverse", "multiple", "choix", "multiple-inverse", "multiple",
-      "metre-cm", "multiple", "multiple-inverse", "multiple-phrase", "multiple", "metre-cm", "multiple-inverse", "multiple", "choix", "multiple-phrase"],
+    entraine: ["fait", "rangees", "choix", "rectangle", "fait-phrase", "rangees",
+      "inverse", "multiple", "multiple-inverse", "rectangle", "inverse", "multiple", "choix", "multiple-inverse", "multiple",
+      "metre-cm", "multiple", "multiple-inverse", "rectangle", "multiple", "metre-cm", "multiple-inverse", "multiple", "choix", "multiple-phrase"],
     test: ["multiple", "metre-cm", "multiple-inverse", "inverse"],
     aide: ["fait", "multiple", "multiple-inverse"],
     retour: ["multiple", "multiple-inverse"],
@@ -9767,6 +10135,7 @@
       if (sorte === "fait-phrase") return enPhrase(faitA1(degre, g, null));
       if (sorte === "choix") return degre === 3 ? metreCmA1(degre, rng, false, true) : faitA1(degre, g, rng);
       if (sorte === "inverse") return faitA1(degre, g, null, true);
+      if (sorte === "rectangle") return rectangleA1(degre, rng);
       if (sorte === "rangees") return rangeesA1(degre, rng);
       if (sorte === "metre-cm") return metreCmA1(degre, rng, rng() < 0.3);
       const x = multipleA1(degre, rng, sorte === "multiple-inverse");
@@ -10155,11 +10524,12 @@
     return sorte === "min-s" ? minSecD3(degre, rng, t, phrase) : secMinD3(degre, rng, t, phrase);
   }
 
-  // h → jours (S433 : « Dans 2 000 heures, combien de jours ? »). d2 : 72 h
-  // = 3 jours ; d3 : avec un reste, 2 000 h = 83 jours 8 h.
+  // h → jours : des jours entiers, 72 h = 3 jours ; d3 : 8 à 12 jours.
+  // (24/12/2026 : « 1 600 h = 66 jours 16 h », une division par 24 posée en
+  // CM2 à chaque « Je tente », est retirée ; les restes sont en 6e, dans D4,
+  // « 77 h = 3 jours 5 h ».)
   function joursDeD3(degre, rng) {
-    const H = degre <= 2 ? entre(rng, 2, 7) * 24 : choisir(rng, [entre(rng, 2, 9) * 50, entre(rng, 5, 20) * 100]);
-    if (degre === 3 && H % 24 === 0) return null;
+    const H = (degre <= 2 ? entre(rng, 2, 7) : entre(rng, 8, 12)) * 24;
     const j = Math.floor(H / 24);
     const r = H % 24;
     const G = `${ecrire(BigInt(H) * MILLE)}${NB}h`;
@@ -10378,7 +10748,7 @@
       resume: `${avant} ${R}`, outil: "schema-d3",
       schemaD3: {tout: dureeD3(total), parts: [dureeD3(nage), dureeD3(velo), "?"], poids: [nage, velo, course]},
       noteOutil: "Les kilomètres ne servent pas ici.",
-      image: [`Nage et vélo : ${dureeD3(nage)} + ${dureeD3(velo)}`],
+      image: ["D'abord, nage et vélo ensemble :", `${dureeD3(nage)} + ${dureeD3(velo)} = ${CASE}`],
       correction: lignes.map(l => (Array.isArray(l) ? l.join("") : l)), lignesB33: lignes,
       corrB33: null,
       d3: {sorte: "triathlon", qte: course, base: "s", unites: ["min", "s"]}, donnees: {total, nage, velo},
@@ -10817,10 +11187,10 @@
     const enonce = `${P} a ${n} planches de ${mes(Lm, uL)}. Une étagère fait ${mes(em, ue)}. Combien d'étagères${NB}?`;
     const morceaux = Array.from({length: Number(per)}, () => mes(em, ue));
     return {sorte: "planches", modele: `planches-${L}${e}`, degre, enonce, avant: "", apres: "étagères", compte: true, vers: ue, reponse: BigInt(n) * per * MILLE,
-      barre: {tout: `Une planche : ${uL === ue ? mes(Lm, uL) : `${mes(Lm, uL)} = ${mes(Lv, ue)}`}`, parts: [mes(em, ue), "…"], dessous: ""},
+      barre: {tout: `Une planche : ${mes(Lm, uL)}`, parts: [mes(em, ue), "…"], dessous: ""},
       barreCorr: {tout: `Une planche : ${mes(Lm, uL)}`, parts: morceaux, perdu: mes(reste, ue), dessous: ""},
       note: "Une étagère : un seul morceau.",
-      image: [`Une planche : combien d'étagères${NB}?`, `Puis pour ${n} planches.`],
+      image: [...(uL === ue ? [] : [relationTexte(uL, ue)]), `Une planche : combien d'étagères${NB}?`, `Puis pour ${n} planches.`],
       lignes: v => [`Une planche : ${per} étagère${per > 1n ? "s" : ""}.`, [`${n} × ${per} = `, v, `${NB}étagères`]],
       donnees: {n, L: brut(Lm), uL, e: brut(em), ue}, cle: `Q3:e:${n}x${brut(Lm)}${uL}/${brut(em)}${ue}`};
   }
@@ -10955,13 +11325,13 @@
     ["farine", "Une recette demande {F} d'un paquet de farine de {Q}.", "Masse :", "g", [500, 1000], null],
     ["argent", "{P} a {Q} d'argent de poche et en dépense {F}.", "Dépense :", "€", [12, 20, 24, 30, 40], null],
     ["piste", "La piste mesure {Q}. {P} en court {F}.", "Distance :", "m", [100, 200, 400], null],
-    ["lait", "On verse {F} d'un bidon de {Q} de lait dans la marmite.", "Volume :", "L", [1, 2, 3, 4], "cL"],
-    ["goyave", "{P} sert {F} d'une bouteille de {Q} de jus de goyave.", "Volume :", "L", [1, 2], "cL"],
+    ["lait", "On verse {F} d'un bidon de {Q} de lait dans la marmite.", "Quantité :", "L", [1, 2, 3, 4], "cL"],
+    ["goyave", "{P} sert {F} d'une bouteille de {Q} de jus de goyave.", "Quantité :", "L", [1, 2], "cL"],
     ["riz", "Pour la fête, on cuit {F} d'un sac de riz de {Q}.", "Masse :", "kg", [2, 5, 10], "g"],
     // (Correctif B3-3 : quatre contextes de plus, avec une unité plus
     // petite — Je valide ne reprend jamais un contexte.)
     ["canne", "Un camion apporte {Q} de canne à l'usine. On en broie {F}.", "Masse :", "t", [2, 4, 5, 10], "kg"],
-    ["eau", "{P} boit {F} d'une bouteille d'eau de {Q}.", "Volume :", "L", [1, 2], "cL"],
+    ["eau", "{P} boit {F} d'une bouteille d'eau de {Q}.", "Quantité :", "L", [1, 2], "cL"],
     ["tissu", "{P} utilise {F} d'un coupon de tissu de {Q}.", "Longueur :", "m", [2, 3, 4, 5, 6], "cm"],
     ["letchis", "{P} mange {F} d'un sac de letchis de {Q}.", "Masse :", "kg", [1, 2, 3], "g"]
   ];
@@ -11048,7 +11418,7 @@
     const [kl, n] = choisir(rng, [[2, 5], [1, 5], [3, 10], [1, 4], [2, 3]]);
     const reste = rng() < 0.5;
     // (Correctif B3-3 : plus court, deux lignes avec une police large.)
-    const enonce = `Cocktail de ${V}${NB}mL : ${fracQ4(kl, n)} de letchi, le reste d'orange. Volume ${reste ? "d'orange" : "de letchi"}${NB}?`;
+    const enonce = `Cocktail de ${V}${NB}mL : ${fracQ4(kl, n)} de letchi, le reste d'orange. Quantité ${reste ? "d'orange" : "de letchi"}${NB}?`;
     const k = reste ? n - kl : kl;
     return finirQ4({sorte: "cocktail", modele: "cocktail", degre: 3, k, n, Q: BigInt(V) * MILLE, u: "mL", vers: "mL", enonce, avant: reste ? "Orange :" : "Letchi :",
       debut: reste ? kl : 0, etiquette: reste ? "le reste" : null, hachees: reste ? Array.from({length: kl}, (_, i) => i) : [],
@@ -11305,18 +11675,25 @@
   }
   // Les faits (Je valide) : « 1 cm² est le centième de 1 dm² » (S004 p. 11) ;
   // 1 mm² et 1 km², des carrés de 1 mm, de 1 km de côté (pas de conversion).
+  // (24/12/2026 : « le centième » était toujours la bonne réponse. Deux fois
+  // sur quatre, une longueur ou une masse : « 1 dm est le dixième de 1 m »,
+  // mais « 1 dm² est le centième de 1 m² ».)
   function centiemeA3(rng) {
-    const [p, g] = choisir(rng, PAIRES_A3);
+    const [p, g] = choisir(rng, PAIRES_A3.concat([["dm", "m"], choisir(rng, [["g", "kg"], ["mm", "m"]])]));
+    const nb = {"dm": ["le dixième", "10"], "g": ["le millième", `1${FINE}000`], "mm": ["le millième", `1${FINE}000`]}[p] || ["le centième", "100"];
+    const aire = p.endsWith("²");
+    const juste = nb[0];
     const trois = melanger(rng, ["le dixième", "le centième", "le millième"]);
-    const bon = trois.indexOf("le centième");
+    const bon = trois.indexOf(juste);
     const pourquoi = {};
-    trois.forEach((t, k) => { if (k !== bon) pourquoi[k] = `1${NB}${g} = 100${NB}${p}, pas ${t === "le dixième" ? "10" : `1${FINE}000`}.`; });
+    trois.forEach((t, k) => { if (k !== bon) pourquoi[k] = `1${NB}${g} = ${nb[1]}${NB}${p}, pas ${{"le dixième": "10", "le centième": "100", "le millième": `1${FINE}000`}[t]}.`; });
+    const font = aire ? `100${NB}carreaux de 1${NB}${p} font 1${NB}${g}.` : `${nb[1]} fois 1${NB}${p} font 1${NB}${g}.`;
     const phrase = `1${NB}${p} est ${CASE} de 1${NB}${g}.`;
     return q({code: "A3", degre: 2, forme: "qcm", texte: phrase, morceaux: {phrase}, choix: trois, bon, pourquoi,
-      reponse: "le centième", reponseTexte: "le centième", resume: `1${NB}${p} est le centième de 1${NB}${g}.`, grandeur: "aire",
-      outil: "calcul-a3", calculA3: null, noteOutil: `100${NB}carreaux de 1${NB}${p} font 1${NB}${g}.`, regroupeA3: null,
-      image: [`100${NB}carreaux de 1${NB}${p} font 1${NB}${g}.`], lignesB33: [[`1${NB}${p} est `, "le centième", ` de 1${NB}${g}.`]], relation: relationTexte(g, p),
-      correction: [`1${NB}${p} est le centième de 1${NB}${g}.`], sorteA3: "centieme", relationCle: `${g}-${p}`,
+      reponse: juste, reponseTexte: juste, resume: `1${NB}${p} est ${juste} de 1${NB}${g}.`, grandeur: grandeurDe(p),
+      outil: "calcul-a3", calculA3: null, noteOutil: font, regroupeA3: null,
+      image: [font], lignesB33: [[`1${NB}${p} est `, juste, ` de 1${NB}${g}.`]], relation: relationTexte(g, p),
+      correction: [`1${NB}${p} est ${juste} de 1${NB}${g}.`], sorteA3: "centieme", relationCle: `${g}-${p}`,
       donnees: {type: "fait-a3", sorte: "centieme", petite: p, grande: g}, cle: `A3:c:${p}`});
   }
   function carreA3(rng) {
@@ -11496,7 +11873,38 @@
       donnees: {type: "v1", sorte: "comparer", A, B}, cle: `V1:c:${cleV1(A)}/${cleV1(B)}`});
   }
   // Le fait (Je valide) : 1 cm³, le volume d'un cube de 1 cm de côté.
+  // (24/12/2026 : c'était toujours la même question. Aussi le carré de 1 cm
+  // de côté — 1 cm², pas 1 cm³ — et les cubes de 2 cm et de 3 cm.)
   function faitV1(rng) {
+    const n = choisir(rng, [1, 0, 2, 3]);
+    if (n === 0) {
+      const t0 = melanger(rng, [`1${NB}cm²`, `1${NB}cm³`, `4${NB}cm²`]);
+      const b0 = t0.indexOf(`1${NB}cm²`);
+      const p0 = {};
+      t0.forEach((t, k) => { if (k !== b0) p0[k] = t.endsWith("³") ? "Le cm³, c'est pour un volume." : "1 × 1 = 1."; });
+      const ph = `Un carré de 1${NB}cm de côté a une aire de${NB}:`;
+      return q({code: "V1", degre: 2, forme: "qcm", texte: ph, morceaux: {phrase: ph}, choix: t0, bon: b0, pourquoi: p0,
+        reponse: `1${NB}cm²`, reponseTexte: `1${NB}cm²`, resume: `Un carré de 1${NB}cm de côté : 1${NB}cm².`, grandeur: "aire",
+        outil: "cubes-v1", cubesV1: {forme: "pave", nx: 1, ny: 1, nz: 1, cote: true}, noteOutil: "Le carré, c'est une seule face du cube.", imageV1: null,
+        image: [`Un cube de 1${NB}cm de côté : 1${NB}cm³.`, `Un carré de 1${NB}cm de côté${NB}?`],
+        lignesB33: [[`Un carré de 1${NB}cm de côté : `, `1${NB}cm²`, ""]], corrB33: null, sorteV1: "fait",
+        donnees: {type: "v1", sorte: "fait", n: 0}, cle: "V1:fait:carre"});
+    }
+    if (n > 1) {
+      const R = `${n ** 3}${NB}cm³`;
+      const tn = melanger(rng, [R, `${n}${NB}cm³`, `${n * n}${NB}cm³`]);
+      const bn = tn.indexOf(R);
+      const pn = {};
+      tn.forEach((t, k) => { if (k !== bn) pn[k] = t === `${n}${NB}cm³` ? `${n}${NB}cm, c'est une arête.` : `C'est une seule couche.`; });
+      const ph = `Un cube de ${n}${NB}cm de côté a un volume de${NB}:`;
+      const a = {forme: "pave", nx: n, ny: n, nz: n};
+      return q({code: "V1", degre: 2, forme: "qcm", texte: ph, morceaux: {phrase: ph}, choix: tn, bon: bn, pourquoi: pn,
+        reponse: R, reponseTexte: R, resume: `Un cube de ${n}${NB}cm de côté : ${R}.`, grandeur: "volume",
+        outil: "cubes-v1", cubesV1: a, noteOutil: "Touche : une couche se soulève.", imageV1: a,
+        image: ["Je compte une couche, puis les couches."],
+        lignesB33: [[`${n} × ${n} × ${n} cubes de 1${NB}cm³ : `, R, ""]], corrB33: null, sorteV1: "fait",
+        donnees: {type: "v1", sorte: "fait", n}, cle: `V1:fait:${n}`});
+    }
     const trois = melanger(rng, [`1${NB}cm³`, `1${NB}cm²`, `3${NB}cm³`]);
     const bon = trois.indexOf(`1${NB}cm³`);
     const pourquoi = {};
@@ -13173,7 +13581,7 @@
     const R = mes(milli(x.reponse), d.vers);
     const note = bas ? `En ${p}, un nombre 100 fois plus grand.` : `En ${g}, un nombre 100 fois plus petit.`;
     return Object.assign(x, {outil: "calcul-a3", calculA3: {gauche: X, nombre: ecrire(v), op: bas ? "×" : "÷", facteur: "100", unite: bas ? p : g},
-      noteOutil: note, image: [x.relation, note], sorteA4: bas ? "voisin" : "voisin-haut",
+      noteOutil: note, image: [x.relation, bas || v < 100n * MILLE ? note : `Combien de paquets de 100 dans ${ecrire(v)}${NB}?`], sorteA4: bas ? "voisin" : "voisin-haut",
       lignesB33: bas ? [`${X} = ${ecrire(v)} × 100${NB}${p}`, ["= ", R, ""]] : [`${X} = (${ecrire(v)} ÷ 100)${NB}${g}`, ["= ", R, ""]]});
   }
   function voisinA4(degre, rng) {
@@ -13203,6 +13611,17 @@
     ["mm²", "dm²", ["20000"], ["4500", "12000"], ["600", "750"]],
     ["m²", "a", ["800", "1200"], ["450", "2500"], ["75", "1050"]]
   ];
+  // D'où vient la relation, quand on saute des unités (24/12/2026 : « Deux
+  // cases par unité. » seul était une recette) : le côté du carré.
+  function origineA4(de, vers) {
+    const [g, p] = [de, vers].sort((x, y) => (convertir(MILLE, y, "mm²") > convertir(MILLE, x, "mm²") ? 1 : -1));
+    const agraire = {ha: "1 ha : un carré de 100 m de côté.", a: "1 a : un carré de 10 m de côté."};
+    if (agraire[p]) return [agraire[p], g === "km²" ? "1 km = 10 × 100 m" : `1${NB}${g} : un carré de 100 m de côté.`];
+    if (agraire[g]) return [agraire[g]];
+    const [G, P] = [g.slice(0, -1), p.slice(0, -1)];
+    const f = ecrire(facteur(G, P) * MILLE);
+    return [relationTexte(G, P), `1${NB}${g} = ${f} × ${f}${NB}${p}`];
+  }
   function sautA4(degre, rng, choisi = null) {
     for (let essai = 0; essai < 30; essai += 1) {
       const s = choisi || choisir(rng, SAUTS_A4);
@@ -13218,7 +13637,7 @@
       const sous = [de, vers].some(u => u === "ha" || u === "a") ? {"hm²": "ha", "dam²": "a"} : null;
       Object.assign(x, {
         outil: "glisse-unite", glisse: {valeur: brut(v), de: colA4(de), vers: colA4(vers), grandeur: "aire", pale: false, colonnes, aires: true, sous},
-        sorteA4: "saut", image: [x.relation, "Deux cases par unité."]
+        sorteA4: "saut", image: origineA4(de, vers).map(CARTE.typo)
       });
       x.lignesB33 = null;
       return x;
@@ -13344,7 +13763,7 @@
         mesures, ordre, reponse: ordre.join(","), reponseTexte: ordre.map(k => mesures[k]).join(" < "), unite: null,
         resume: ordre.map(k => mesures[k]).join(" < "), grandeur: "aire",
         outil: "lignes", outilLignes: ["mm² < cm² < dm² < m²", "D'une unité à la suivante : × 100."], outilPetit: true,
-        noteOutil: "J'écris tout en cm².", image: ["mm² < cm² < dm² < m²"],
+        noteOutil: "J'écris tout en cm².", image: ["m²", "dm²", "mm²"].filter(u => liste.some(l => l[1] === u)).map(u => (u === "mm²" ? "1 cm² = 100 mm²" : u === "dm²" ? "1 dm² = 100 cm²" : "1 m² = 10 000 cm²")).map(CARTE.typo),
         correction: [ordre.map(k => mesures[k]).join(" < "), `En cm² : ${enCm.join(" < ")}`], uniteCommune: "cm²",
         sorteA4: "ranger", donnees: {type: "ranger-a4", mesures: liste},
         cle: `A4:ranger:${liste.map(l => l.join("")).join("|")}`
@@ -13675,6 +14094,18 @@
     ["L", "m³", ["2000", "5000"], ["1500", "500", "200"], ["50", "2500"]],
     ["cm³", "cL", ["330", "500"], ["250", "750"], ["75", "15"]]
   ];
+  // L'image d'une conversion : seulement ce qui sert à CETTE question, le
+  // pont, puis la relation d'à côté (24/12/2026 : c'étaient les trois ponts,
+  // comme dans l'outil). Le chemin de la correction.
+  function etapesV3(de, vers) {
+    if (de === "L" && vers === "cm³") return ["1 L = 1 dm³", "1 dm³ = 1 000 cm³"];
+    const v = [de, vers].find(u => /³$/.test(u));
+    const c = [de, vers].find(u => !/³$/.test(u));
+    const [pont, pc] = {"cm³": ["1 cm³ = 1 mL", "mL"], "dm³": ["1 dm³ = 1 L", "L"], "m³": ["1 m³ = 1 000 L", "L"]}[v];
+    if (c === pc) return [pont];
+    const autre = exposant(c) > exposant(pc) ? relationTexte(c, pc) : relationTexte(pc, c);
+    return de === v ? [pont, autre] : [autre, pont];
+  }
   function convV3(degre, rng, choisi = null, n = null) {
     for (let essai = 0; essai < 30; essai += 1) {
       const s = choisi || choisir(rng, CONV_V3);
@@ -13696,7 +14127,7 @@
       else lignes = [[`${X} = `, R, ""]];
       return q({code: "V3", degre, forme: "nombre", texte: `${X} = ${CASE}${NB}${vers}`, morceaux: {avant: `${X} =`, apres: vers},
         reponse: brut(rep), reponseTexte: R, unite: vers, grandeur: "volume", resume: `${X} = ${R}`,
-        outil: "ponts-v3", pontsV3: {marque: [de, vers]}, noteOutil: null, image: ["1 L = 1 dm³ ; 1 mL = 1 cm³ ; 1 m³ = 1 000 L"].map(CARTE.typo),
+        outil: "ponts-v3", pontsV3: {marque: [de, vers]}, noteOutil: null, image: etapesV3(de, vers).map(CARTE.typo),
         lignesB33: lignes, corrB33: {type: "ponts-v3", marque: [de, vers]}, sorteV3: "conv",
         donnees: {type: "conv-v3", valeur: brut(v), de, vers}, cle: `V3:${brut(v)}${de}>${vers}`});
     }
@@ -13731,36 +14162,45 @@
   }
   // Les ponts au choix : « 1 L = 1 … » (dm³ · cm³ · m³), « 1 mL = 1 … »,
   // « 1 m³ = … L » (10 · 100 · 1 000).
+  // (24/12/2026 : la brique versée dans le cube de 1 dm servait aussi pour
+  // 1 cm³ et 1 m³ ; chacun a maintenant son objet.)
+  const AIDE_CM3 = {outil: "repere-v3", repereV3: "v1", noteOutil: "Un cube de 1 cm de côté.", image: ["1 000 petits cubes remplissent 1 dm³,", "et 1 dm³ = 1 L."]};
+  const AIDE_DM3 = {outil: "remplir-v3", noteOutil: "Touche la brique : je la verse.", image: ["1 dm³ : un cube de 1 dm de côté.", "La brique de 1 L le remplit."]};
+  const PONT_AIDE_V3 = {L: AIDE_DM3, dm3: AIDE_DM3, mL: AIDE_CM3, cm3: AIDE_CM3,
+    m3: {outil: "repere-v3", repereV3: "v3", noteOutil: "Un cube de 1 m de côté.", image: ["1 m³ = 1 000 dm³,", "et 1 dm³ = 1 L."]}};
   function pontV3(degre, rng) {
     const sorte = choisir(rng, ["L", "mL", "m3", "dm3", "cm3"]);
+    // (24/12/2026 : pas toujours 1 — cinq questions en tout, elles tombaient
+    // plus d'une fois sur deux. « 5 L = 5 … », « 3 m³ = … L ».)
+    const n = rng() < 0.4 ? 1 : entre(rng, 2, 9);
     let phrase, choix, bon, pourquoi = {}, reponse, ligne;
     if (sorte === "m3") {
-      const trois = melanger(rng, ["10", "100", `1${FINE}000`]);
-      phrase = `1${NB}m³ = ${CASE}${NB}L`;
-      choix = trois; bon = trois.indexOf(`1${FINE}000`); reponse = `1${FINE}000${NB}L`;
+      const trois = melanger(rng, [`${n}0`, `${n}00`, `${n}${FINE}000`]);
+      phrase = `${n}${NB}m³ = ${CASE}${NB}L`;
+      choix = trois; bon = trois.indexOf(`${n}${FINE}000`); reponse = `${n}${FINE}000${NB}L`;
       trois.forEach((t, i) => { if (i !== bon) pourquoi[i] = `1${NB}m³ = 1${FINE}000${NB}dm³.`; });
-      ligne = [`1${NB}m³ = 1${FINE}000${NB}dm³ = `, `1${FINE}000${NB}L`, ""];
+      ligne = [`${n}${NB}m³ = ${n}${FINE}000${NB}dm³ = `, `${n}${FINE}000${NB}L`, ""];
     } else if (sorte === "dm3" || sorte === "cm3") {
       // (« 1 dm³ = 1 … » : L · mL · cL ; « 1 cm³ = 1 … » : mL · L · cL.)
       const [u, bonne] = sorte === "dm3" ? ["dm³", "L"] : ["cm³", "mL"];
       const trois = melanger(rng, ["L", "cL", "mL"]);
-      phrase = `1${NB}${u} = 1${NB}${CASE}`;
-      choix = trois; bon = trois.indexOf(bonne); reponse = `1${NB}${bonne}`;
+      phrase = `${n}${NB}${u} = ${n}${NB}${CASE}`;
+      choix = trois; bon = trois.indexOf(bonne); reponse = `${n}${NB}${bonne}`;
       trois.forEach((t, i) => { if (i !== bon) pourquoi[i] = sorte === "dm3" ? "Le cube de 1 dm de côté : 1 L." : "Le cube de 1 cm de côté : 1 mL."; });
-      ligne = [`1${NB}${u} = `, `1${NB}${bonne}`, ""];
+      ligne = [`${n}${NB}${u} = `, `${n}${NB}${bonne}`, ""];
     } else {
       const [u, bonne] = sorte === "L" ? ["L", "dm³"] : ["mL", "cm³"];
       const trois = melanger(rng, ["cm³", "dm³", "m³"]);
-      phrase = `1${NB}${u} = 1${NB}${CASE}`;
-      choix = trois; bon = trois.indexOf(bonne); reponse = `1${NB}${bonne}`;
+      phrase = `${n}${NB}${u} = ${n}${NB}${CASE}`;
+      choix = trois; bon = trois.indexOf(bonne); reponse = `${n}${NB}${bonne}`;
       trois.forEach((t, i) => { if (i !== bon) pourquoi[i] = t === "m³" ? `1${NB}m³ = 1${FINE}000${NB}L.` : sorte === "L" ? "Le cube de 1 dm de côté." : "Le cube de 1 cm de côté."; });
-      ligne = [`1${NB}${u} = `, `1${NB}${bonne}`, ""];
+      ligne = [`${n}${NB}${u} = `, `${n}${NB}${bonne}`, ""];
     }
     return q({code: "V3", degre, forme: "qcm", texte: phrase, morceaux: {phrase, apres: sorte === "m3" ? "L" : "", sorte: sorte === "m3" ? "valeur" : "unite"},
       choix: choix.map(CARTE.typo), bon, pourquoi, reponse: choix[bon], reponseTexte: reponse, grandeur: "volume",
-      resume: ligne.join(""), outil: "remplir-v3", noteOutil: "Touche la brique : je la verse.", image: ["La brique de 1 L remplit le cube de 1 dm de côté."],
+      resume: ligne.join(""), ...PONT_AIDE_V3[sorte],
       lignesB33: [ligne], corrB33: {type: "ponts-v3", marque: []}, sorteV3: "pont",
-      donnees: {type: "pont-v3", sorte}, cle: `V3:p:${sorte}`});
+      donnees: {type: "pont-v3", sorte, n}, cle: `V3:p:${sorte}${n > 1 ? `:${n}` : ""}`});
   }
   // L'eau : 1 mL pèse 1 g, 1 L pèse 1 kg, 1 m³ pèse 1 t.
   // [le début, la ligne de la correction, le nombre, l'unité, le degré]
@@ -13820,7 +14260,7 @@
     return q({code: "V3", degre, forme: "qcm", texte: phrase, morceaux: {phrase, sorte: "vraifaux"},
       choix: ["Vrai", "Faux"], bon: vrai ? 0 : 1, reponse: vrai ? "Vrai" : "Faux", reponseTexte: vrai ? "Vrai" : "Faux",
       pourquoi: {[vrai ? 1 : 0]: raison}, resume: `${phrase0} ${vrai ? "Vrai." : "Faux."}`, grandeur: "volume",
-      outil: "ponts-v3", pontsV3: {marque: []}, image: ["1 L = 1 dm³ ; 1 mL = 1 cm³ ; 1 m³ = 1 000 L"].map(CARTE.typo),
+      outil: "ponts-v3", pontsV3: {marque: []}, image: ["1 L = 1 dm³", "1 mL = 1 cm³", "1 m³ = 1 000 L"].map(CARTE.typo),
       lignesB33: [[`${vrai ? "Vrai" : "Faux"} : `, raison.replace(/^(Un|Une|Le|La|Par) /, m => m.toLowerCase()), ""]], sorteV3: "vraifaux",
       donnees: {type: "vraifaux-v3", k}, cle: `V3:vf:${k}`});
   }
@@ -13964,7 +14404,7 @@
       const calc = bas ? `${ecrire(v)} × 1${FINE}000${NB}${apresU}` : `(${ecrire(v)} ÷ 1${FINE}000)${NB}${apresU}`;
       return Object.assign(x, {
         outil: "calcul-a3", calculA3: {gauche: X, nombre: ecrire(v), op: bas ? "×" : "÷", facteur: `1${FINE}000`, unite: vers},
-        relation: CARTE.typo(rel), noteOutil: note, image: [CARTE.typo(rel), note], sorteV4: "pont", relationCle: `${de}-${vers}`,
+        relation: CARTE.typo(rel), noteOutil: note, image: [CARTE.typo([de, vers].includes("cm³") && [de, vers].includes("L") ? "1 L = 1 dm³ = 1 000 cm³" : [de, vers].includes("mL") && [de, vers].includes("dm³") ? "1 dm³ = 1 L = 1 000 mL" : rel), note], sorteV4: "pont", relationCle: `${de}-${vers}`,
         lignesB33: [`${debut}${calc}`, apresU !== vers ? [`= ${mes(milli(x.reponse), apresU)} = `, R, ""] : ["= ", R, ""]]
       });
     }
@@ -13983,6 +14423,13 @@
     ["m³", "cL", ["1"], ["0,02", "0,5"], ["0,045", "0,006"]],
     ["hL", "dm³", ["2", "4"], ["1,5", "0,8"], ["0,35", "2,25"]]
   ];
+  function cheminV4(de, vers) {
+    const v = [de, vers].find(u => /³$/.test(u));
+    const c = [de, vers].find(u => /L$/.test(u));
+    if (!c) return ["1 m³ = 1 000 dm³", "1 dm³ = 1 000 cm³"];
+    const [pont, pc] = v === "cm³" ? ["1 mL = 1 cm³", "mL"] : v === "m³" ? ["1 000 L = 1 m³", "L"] : ["1 L = 1 dm³", "L"];
+    return [exposant(c) > exposant(pc) ? relationTexte(c, pc) : relationTexte(pc, c), pont];
+  }
   function sautV4(degre, rng, choisi = null, n = null) {
     for (let essai = 0; essai < 30; essai += 1) {
       const s = choisi || choisir(rng, SAUTS_V4);
@@ -13994,8 +14441,11 @@
       const litre = u => /L$/.test(u);
       return Object.assign(x, {
         outil: "glisse-unite", glisse: {valeur: brut(v), de, vers, grandeur: "volume", pale: false, colonnes: COLONNES_V4.slice(), cases: 3, litres: true},
-        relation: CARTE.typo(litre(de) || litre(vers) ? "1 L = 1 dm³" : "1 m³ = 1 000 dm³"), sorteV4: "saut",
-        image: [CARTE.typo(litre(de) || litre(vers) ? "1 L = 1 dm³ ; 1 mL = 1 cm³" : "1 m³ = 1 000 dm³ ; 1 dm³ = 1 000 cm³"), "Trois cases par unité."],
+        // (24/12/2026 : la relation qui sert, « 1 m³ = 1 000 L » pour des hL
+        // en m³ ; l'image, le chemin par le litre au lieu de « Trois cases
+        // par unité. »)
+        relation: CARTE.typo(!litre(de) && !litre(vers) ? "1 m³ = 1 000 dm³" : [de, vers].includes("m³") ? "1 m³ = 1 000 L" : [de, vers].includes("cm³") ? "1 mL = 1 cm³" : "1 L = 1 dm³"), sorteV4: "saut",
+        image: cheminV4(de, vers).map(CARTE.typo),
         lignesB33: null
       });
     }
@@ -14099,7 +14549,7 @@
         mesures, ordre, reponse: ordre.join(","), reponseTexte: ordre.map(k => mesures[k]).join(" < "), unite: null,
         resume: ordre.map(k => mesures[k]).join(" < "), grandeur: "volume",
         outil: "lignes", outilLignes: ["1 L = 1 dm³ = 1 000 mL", "1 mL = 1 cm³ ; 1 cL = 10 mL"], outilPetit: true,
-        noteOutil: "J'écris tout en mL.", image: ["1 L = 1 dm³ = 1 000 mL ; 1 mL = 1 cm³"],
+        noteOutil: "J'écris tout en mL.", image: ["1 L = 1 dm³ = 1 000 mL", "1 mL = 1 cm³"],
         correction: [ordre.map(k => mesures[k]).join(" < "), `En mL : ${enML.join(" < ")}`], uniteCommune: "mL",
         sorteV4: "ranger", donnees: {type: "ranger-v4", mesures: liste},
         cle: `V4:ranger:${liste.map(l => l.join("")).join("|")}`
@@ -14193,6 +14643,12 @@
     ["potager", "Un potager en triangle", "tri", ["40", "m"], ["25", "m"], "m", "a", 2],
     ["foret", "Une parcelle de forêt en parallélogramme", "para", ["1,2", "km"], ["500", "m"], "m", "ha", 3],
     ["prairie", "Une prairie en triangle", "tri", ["0,8", "km"], ["300", "m"], "m", "ha", 3],
+    ["rizi", "Un champ de vanille en parallélogramme", "para", ["200", "m"], ["70", "m"], "m", "ha", 2],
+    ["pelouse", "Une pelouse en triangle", "tri", ["50", "m"], ["40", "m"], "m", "a", 2],
+    ["affiche", "Une affiche en parallélogramme", "para", ["50", "cm"], ["3", "dm"], "cm", "cm²", 1],
+    ["equerre", "Une équerre, un triangle", "tri", ["20", "cm"], ["1,2", "dm"], "cm", "cm²", 1],
+    ["plage", "Une plage en parallélogramme", "para", ["0,5", "km"], ["60", "m"], "m", "ha", 3],
+    ["bois", "Un bois en triangle", "tri", ["0,6", "km"], ["500", "m"], "m", "ha", 3],
     ["miroir", "Un miroir en parallélogramme", "para", ["70", "cm"], ["0,4", "m"], "cm", "dm²", 3]
   ];
   // Le pignon d'une case : [le modèle, base, mur, toit (la hauteur du
@@ -14206,7 +14662,20 @@
     ["abri", ["5", "m"], ["2", "m"], ["80", "cm"], "m", 2],
     ["garage", ["4", "m"], ["2,5", "m"], ["150", "cm"], "m", 2],
     ["boutique", ["6", "m"], ["300", "cm"], ["1,5", "m"], "m", 3],
-    ["gite", ["5", "m"], ["250", "cm"], ["1,6", "m"], "m", 3]
+    ["gite", ["5", "m"], ["250", "cm"], ["1,6", "m"], "m", 3],
+    // (24/12/2026 : douze de plus, d'autres mesures.)
+    ["case", ["8", "m"], ["2,5", "m"], ["200", "cm"], "m", 2],
+    ["case", ["4", "m"], ["3", "m"], ["100", "cm"], "m", 2],
+    ["kiosque", ["6", "m"], ["2", "m"], ["100", "cm"], "m", 2],
+    ["cabane", ["2", "m"], ["150", "cm"], ["1", "m"], "m", 2],
+    ["abri", ["4", "m"], ["200", "cm"], ["1", "m"], "m", 2],
+    ["garage", ["6", "m"], ["2", "m"], ["150", "cm"], "m", 2],
+    ["boutique", ["8", "m"], ["300", "cm"], ["1", "m"], "m", 2],
+    ["gite", ["10", "m"], ["3", "m"], ["200", "cm"], "m", 2],
+    ["varangue", ["5", "m"], ["3", "m"], ["120", "cm"], "m", 3],
+    ["garage", ["3", "m"], ["250", "cm"], ["0,8", "m"], "m", 3],
+    ["kiosque", ["3", "m"], ["220", "cm"], ["1", "m"], "m", 3],
+    ["abri", ["2", "m"], ["180", "cm"], ["0,6", "m"], "m", 3]
   ];
   // Le carré d'une aire en ha ou en a : son côté, son périmètre.
   const CARRES_Q7 = [["1", "ha", "100"], ["4", "ha", "200"], ["9", "a", "30"], ["1", "a", "10"], ["0,25", "ha", "50"], ["16", "a", "40"],
@@ -14282,7 +14751,7 @@
       // (Les cotes converties sont sur la figure verte.)
       lignes: R => [`${mes(B, cu)} × ${mes(M, cu)} + ${mes(B, cu)} × ${mes(T, cu)} ÷ 2`, [`= ${mes(rect, ua)} + ${mes(tri, ua)} = `, R, ""]],
       controle: `${mes(rect, ua)} + ${mes(tri, ua)} = ${mes(rep, ua)}.`,
-      donnees: {b, ub, m, um, t, ut, cu, rect: brut(rect), tri: brut(tri)}, cle: `Q7:p:${modele}`};
+      donnees: {b, ub, m, um, t, ut, cu, rect: brut(rect), tri: brut(tri)}, cle: `Q7:p:${modele}:${b}:${m}:${t}`};
   }
   function carreQ7(degre, rng) {
     const [n, u, cote] = choisir(rng, CARRES_Q7.filter((c, k) => (degre === 3 ? true : k < 4)));
@@ -14395,7 +14864,13 @@
     ["reservoir", "Un réservoir", [["1,5", "m"], ["1", "m"], ["60", "cm"]], "dm", "L", 2],
     ["recup", "Un bac de récupération d'eau", [["2", "m"], ["60", "cm"], ["50", "cm"]], "m", "L", 3],
     ["carton", "Une caisse de rangement", [["40", "cm"], ["25", "cm"], ["20", "cm"]], "cm", "L", 3],
-    ["piscine3", "Une piscine", [["10", "m"], ["5", "m"], ["1,2", "m"]], "m", "m³", 3]
+    ["piscine3", "Une piscine", [["10", "m"], ["5", "m"], ["1,2", "m"]], "m", "m³", 3],
+    ["lavabo", "Un lavabo", [["40", "cm"], ["30", "cm"], ["10", "cm"]], "dm", "L", 1],
+    ["cuvette", "Un bac à fleurs", [["70", "cm"], ["20", "cm"], ["20", "cm"]], "dm", "L", 1],
+    ["cuve2", "Une cuve", [["1,5", "m"], ["80", "cm"], ["1", "m"]], "dm", "L", 2],
+    ["silo", "Un bac à compost", [["1", "m"], ["1", "m"], ["70", "cm"]], "m", "m³", 2],
+    ["tiroir", "Un tiroir", [["50", "cm"], ["30", "cm"], ["12", "cm"]], "cm", "L", 3],
+    ["piscine4", "Une piscine", [["8", "m"], ["4", "m"], ["150", "cm"]], "m", "m³", 3]
   ];
   const VOL_B52 = {cm: "cm³", dm: "dm³", m: "m³"};
   function paveQ8Spec(degre, rng, vrai = null) {
@@ -14440,7 +14915,18 @@
     ["{P} partage 1,2 L de sirop de canne en flacons de 150 cm³.", ["1,2", "L"], ["150", "cm³"], "flacons", 2],
     ["{P} verse 2,4 L de soupe dans des bols de 300 cm³.", ["2,4", "L"], ["300", "cm³"], "bols", 2],
     ["{P} remplit une baignoire de 0,15 m³ avec un seau de 10 L.", ["0,15", "m³"], ["10", "L"], "seaux", 3],
-    ["{P} vide une cuve de 0,9 m³ avec des bidons de 30 L.", ["0,9", "m³"], ["30", "L"], "bidons", 3]
+    ["{P} vide une cuve de 0,9 m³ avec des bidons de 30 L.", ["0,9", "m³"], ["30", "L"], "bidons", 3],
+    // (24/12/2026 : dix de plus.)
+    ["{P} remplit une cuve de 2 m³ avec des bidons de 50 L.", ["2", "m³"], ["50", "L"], "bidons", 1],
+    ["{P} verse 5 L de soupe dans des bols de 250 cm³.", ["5", "L"], ["250", "cm³"], "bols", 1],
+    ["{P} remplit un bac de 80 dm³ avec un seau de 10 L.", ["80", "dm³"], ["10", "L"], "seaux", 1],
+    ["{P} remplit un bassin de 0,2 m³ avec un arrosoir de 8 L.", ["0,2", "m³"], ["8", "L"], "arrosoirs", 2],
+    ["{P} verse 1,8 L de jus de letchi dans des verres de 200 cm³.", ["1,8", "L"], ["200", "cm³"], "verres", 2],
+    ["{P} met 3,6 L de confiture de goyavier dans des pots de 400 cm³.", ["3,6", "L"], ["400", "cm³"], "pots", 2],
+    ["{P} vide une citerne de 1,5 m³ avec des bidons de 25 L.", ["1,5", "m³"], ["25", "L"], "bidons", 2],
+    ["{P} partage 0,6 L de parfum en flacons de 50 cm³.", ["0,6", "L"], ["50", "cm³"], "flacons", 3],
+    ["{P} remplit une piscine de 0,45 m³ avec un seau de 15 L.", ["0,45", "m³"], ["15", "L"], "seaux", 3],
+    ["{P} verse 0,9 L de sauce dans des pots de 150 cm³.", ["0,9", "L"], ["150", "cm³"], "pots", 3]
   ];
   function seauxQ8(degre, rng) {
     const vivier = SEAUX_Q8.filter(s => s[4] <= degre);
@@ -14471,7 +14957,11 @@
     // (Lot 2 de la reprise : trois de plus.)
     ["Un bac plein d'eau", [["80", "cm"], ["50", "cm"], ["50", "cm"]], "dm", "kg", 2],
     ["Un abreuvoir plein d'eau", [["1", "m"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
-    ["Un bassin plein d'eau", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "t", 3]
+    ["Un bassin plein d'eau", [["3", "m"], ["2", "m"], ["50", "cm"]], "m", "t", 3],
+    ["Une jardinière pleine d'eau", [["60", "cm"], ["20", "cm"], ["20", "cm"]], "dm", "kg", 2],
+    ["Une caisse pleine d'eau", [["50", "cm"], ["40", "cm"], ["30", "cm"]], "dm", "kg", 2],
+    ["Une citerne pleine d'eau", [["2", "m"], ["1", "m"], ["80", "cm"]], "m", "t", 3],
+    ["Une piscine pleine d'eau", [["5", "m"], ["4", "m"], ["120", "cm"]], "m", "t", 3]
   ];
   function eauQ8(degre, rng) {
     const [nom, dims, cu, vers] = choisir(rng, EAUX_Q8.filter(e => e[4] <= Math.max(2, degre)));
@@ -14618,7 +15108,11 @@
     [1000, "du quartier", "6", "La rue mesure"], [200, "de l'appartement", "2,5", "Le salon mesure"],
     // (06/12/2026 : cinq de plus, l'étoile de 5e pose deux « 1/200 » à chaque « Je tente ».)
     [100, "du salon", "4,5", "Le salon mesure"], [500, "du stade", "9", "La piste mesure"], [1000, "du village", "3,5", "Le chemin mesure"],
-    [200, "du gymnase", "7", "Le terrain mesure"], [100, "de la classe", "8", "La classe mesure"]];
+    [200, "du gymnase", "7", "Le terrain mesure"], [100, "de la classe", "8", "La classe mesure"],
+    // (24/12/2026 : dix de plus.)
+    [200, "de l'école", "6", "Le préau mesure"], [200, "du marché", "4,5", "L'allée mesure"], [500, "du parc", "5", "L'allée mesure"], [500, "de l'hôpital", "7", "Le couloir mesure"],
+    [1000, "de la ville", "9", "L'avenue mesure"], [1000, "du port", "5", "Le quai mesure"], [100, "du garage", "6", "Le garage mesure"], [100, "de la cuisine", "3", "La cuisine mesure"],
+    [500, "du camping", "3", "La piscine mesure"], [200, "de la médiathèque", "9", "La salle mesure"]];
   function finirQ11(spec, rng = null, vrai = null) {
     const {sorte, degre, enonce, vers} = spec;
     const rep = spec.reponse;
@@ -14717,7 +15211,11 @@
     ["Sur une carte, un carreau représente 100 m sur 100 m. Le champ de cannes couvre 7 carreaux.", ["100", "m"], 7, "ha", 2],
     ["Sur une carte, un carreau représente 10 km sur 10 km. La Réunion couvre environ 25 carreaux.", ["10", "km"], 25, "km²", 3],
     ["Sur une carte, un carreau représente 1 km sur 1 km. Le cirque de Cilaos couvre environ 85 carreaux.", ["1", "km"], 85, "km²", 3],
-    ["Sur un plan, un carreau représente 50 m sur 50 m. Le parc couvre 8 carreaux.", ["50", "m"], 8, "ha", 3]
+    ["Sur un plan, un carreau représente 50 m sur 50 m. Le parc couvre 8 carreaux.", ["50", "m"], 8, "ha", 3],
+    ["Sur un plan, un carreau représente 5 m sur 5 m. La cour couvre 20 carreaux.", ["5", "m"], 20, "m²", 2],
+    ["Sur un plan, un carreau représente 2 m sur 2 m. La salle couvre 15 carreaux.", ["2", "m"], 15, "m²", 2],
+    ["Sur une carte, un carreau représente 200 m sur 200 m. La forêt couvre 6 carreaux.", ["200", "m"], 6, "ha", 3],
+    ["Sur une carte, un carreau représente 100 m sur 100 m. Le verger couvre 13 carreaux.", ["100", "m"], 13, "ha", 2]
   ].map(([t, ...r]) => [CARTE.typo(t), ...r]);
   function aireQ11(degre, rng) {
     const vivier = CARREAUX_Q11.map((c, k) => [c, k]).filter(([c]) => c[4] <= degre);
@@ -14975,7 +15473,7 @@
     R7: [R("calcul", "estimer un calcul", true, /\|estimer-calcul\|/), R("reporte", "reporter un repère", true, /\|estimer\|reporte\|/), R("fois", "plusieurs fois un repère", true, /\|estimer\|fois\|/)],
     R8: [REPERE, REPERE_COMPARER, R("ranger", "ranger des aires", false, /\|ranger-aires\|/)],
     R9: [R("grandeur", "dire ce qu'on mesure", "acquis:R2", /\|grandeur5\|/), R("perim-aire", "périmètre ou aire ?", true, /\|perim-aire\|/), R("piege", "plus gros, plus lourd ?", true, /\|piege\|/)],
-    A1: [R("rangees", "des rangées coloriées", false, /\|rangees\|/), R("grand", "vers l'unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers l'unité plus petite", true, /\|conv\|/)],
+    A1: [R("rect", "l'aire d'un rectangle", false, /\|aire-rect\|/), R("rangees", "des rangées coloriées", false, /\|rangees\|/), R("grand", "vers l'unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers l'unité plus petite", true, /\|conv\|/)],
     A2: [R("zero", "un zéro juste après la virgule", false, /\|conv\|.*\|zero\|/), R("petit", "convertir une aire vers plus petit", true, /\|conv\|/)],
     D3: [R("s-min", "des secondes aux minutes", false, /\|d3\|(s-min|choix)\|/), R("depart", "trouver l'heure de départ", false, /\|d3\|depart\|/), R("lire", "lire les trois aiguilles", false, /\|d3\|lire\|/), R("jours", "des heures aux jours", false, /\|d3\|jours\|/),
       R("duree", "une durée avec des secondes", true, /\|d3\|(duree|triathlon)\|/), R("min-s", "des minutes aux secondes", true, /\|d3\|(min-s|fait)\|/)],
@@ -15012,11 +15510,13 @@
     Q9: [R("b-kmmin", "des km par minute aux m/s", false, /\|q9\|b-kmmin\|/), R("b-rapide", "comparer deux vitesses", false, /\|q9-rapide\|/), R("b-vitesse", "une vitesse en km/h", false, /\|q9\|b-vitesse\|/), R("b-duree", "une durée en minutes", false, /\|q9\|b-duree\|/),
       R("b-objets", "combien d'objets", false, /\|q9\|b-objets\|/), R("b-m3", "des m³ aux litres, aux euros", false, /\|q9\|b-m3\|/), R("b-cm3", "des cm³ aux litres", false, /\|q9\|b-cm3\|/), R("b-meme", "les longueurs dans la même unité", false, /\|q9\|b-meme\|/),
       R("b-fuite", "une fuite goutte à goutte", false, /\|q9\|b-fuite\|/), R("b-mvmasse", "masse volumique : la masse à convertir", false, /\|q9\|b-mvmasse\|/), R("b-mvvol", "masse volumique : le volume à convertir", false, /\|q9\|b-mvvol\|/), R("b-conso", "une consommation", false, /\|q9\|b-conso\|/),
-      R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), R("prix", "un prix proportionnel", false, /\|(q9-cher\||q9\|prix\|)/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
+      R("calcul", "choisir le calcul", false, /\|q9-calcul\|/), R("masse", "la masse volumique", false, /\|(q9-dense\||q9\|mv\|)/), 
+      R("k-budget", "combien avec cet argent", false, /\|q9\|k-budget\|/), R("cher", "le moins cher", false, /\|q9-cher\|/), R("k-recette", "une recette pour plus ou moins de personnes", false, /\|q9\|k-recette\|/), R("prix", "un prix proportionnel", false, /\|q9\|prix\|/),
+      R("conso", "une consommation d'essence", false, /\|q9\|conso\|/), R("pouce", "les pouces d'un écran", false, /\|q9\|pouce\|/),
       R("vitesse", "une vitesse", true, /\|(q9-piege\||q9\|(vitesse|vmoy|temps)\|)/), R("debit", "un débit", true, /\|q9\|/)],
     E1: [R("pieces", "compter les pièces", false, /\|argent\|pieces\|/), R("etiquette", "lire une étiquette", true, /\|argent\|prix\|/), R("c-euro", "des centimes aux euros", true, /\|argent\|(versE|versEdec|deux|plus)\|/), R("euro-c", "des euros aux centimes", true, /\|argent\|/)],
     D7: [R("depart", "trouver l'heure de départ", false, /\|entre\|\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|entre\|\|arrivee\|/), R("duree", "trouver la durée", true, /\|entre\|/)],
-    Q10: [R("tableau", "lire un tableau d'horaires", false, /\|q10\|(maree|car)\|/), R("depart", "trouver l'heure de départ", true, /\|q10\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|q10\|(arrivee|deux)\|/), R("duree", "trouver la durée", true, /\|q10\|duree\|/)],
+    Q10: [R("lire", "lire l'heure à la minute", false, /\|heure-minute\|/), R("tableau", "lire un tableau d'horaires", false, /\|q10\|(maree|car)\|/), R("depart", "trouver l'heure de départ", true, /\|q10\|depart\|/), R("arrivee", "trouver l'heure d'arrivée", true, /\|q10\|(arrivee|deux)\|/), R("duree", "trouver la durée", true, /\|q10\|duree\|/)],
     A5: [R("encadrer", "encadrer une aire", false, /\|aire\|encadrer\|/), R("comparer", "comparer deux aires", true, /\|aire\|(comparer|meme)\|/), R("compter", "compter les carreaux", true, /\|aire\|compter\|/)],
     C9: [R("arrondi", "arrondir à l'unité", true, /\|arrondi\|/), R("entiere", "le nombre d'unités entières", false, /\|entiere\|/), R("somme", "deux unités vers une seule", "acquis:C5", /\|somme\|/), R("deux", "une mesure en deux unités", "acquis:C5", /\|deux\|/), R("intrus", "trouver l'intrus", "acquis:C5", /\|intrus\|/),
       R("grand", "vers une unité plus grande", true, /\|conv\|.*\|<\|/), R("petit", "vers une unité plus petite", true, /\|conv\|/)],
@@ -15033,7 +15533,8 @@
   // Les sortes d'une étape. (06/12 : les sortes « b- » de Q9, les
   // « Problèmes de brevet », ne sont jamais dans une série de l'étape :
   // elles ne sont données qu'avec `toutes`, pour les étoiles.)
-  const horsSerie = id => /^b-/.test(id);
+  // (« k- » : de même, les recettes et les budgets de « Prix et quantités ».)
+  const horsSerie = id => /^[bk]-/.test(id);
   function sortes(code, {toutes = false} = {}) {
     return (SORTES[code] || []).filter(r => toutes || !horsSerie(r.id)).map(({id, nom, montree, fait}) => ({id, nom, montree, fait}));
   }
@@ -15280,10 +15781,12 @@
       if (k + 1 >= VIVIER.depart && (plein || sansNeuf >= VIVIER.patience)) break;
     }
     // (06/12 : les sortes que les séries de l'étape ne tirent jamais, les
-    // « Problèmes de brevet » de Q9, sont demandées une à une.)
+    // « Problèmes de brevet » de Q9, sont demandées une à une. 24/12 : celles
+    // que les séries tirent trop rarement sont complétées de la même façon ;
+    // sinon les mêmes comparaisons de prix revenaient sans cesse.)
     const directe = ETAPES[codeEtape] && ETAPES[codeEtape].tirerSorte;
     if (directe) {
-      ids.filter(id => !par[id].length).forEach(id => {
+      ids.filter(id => par[id].length < cible * 3).forEach(id => {
         const rng = mulberry32(graineDe(`vivier:${codeEtape}:${variante}:${id}`));
         for (let essai = 0; essai < 120 && par[id].length < cible * 3; essai += 1) {
           const x = directe(rng, id);
@@ -15547,6 +16050,29 @@
     rares.forEach(p => ajouter(p));
     return prises;
   }
+  // Les questions lourdes (24/12/2026, audit du contenu) : au plus UNE par
+  // « Je tente » (et une par retour). A2 : le saut de m² à cm², deux
+  // unités d'un coup, tombait presque une fois sur deux ; D4 : « 609 h = …
+  // semaines … jours … h » et « 34 990 s = … h … min … s », deux divisions ;
+  // D3b : les courses de plus d'une heure (marathon, étape), trois nombres.
+  const LOURDES = {
+    A2: x => regleDe(x) === "×10^4" || (x.donnees.de === "m²" && x.donnees.vers === "cm²"),
+    D4: x => ["sjh", "hms"].includes((x.donnees || {}).chaine),
+    D3b: x => /(^|[-:])(marathon|semi|mega|velo|triathlon)$/.test(x.modeleD3 || "")
+  };
+  // (24/12/2026, mesuré sur 300 tirages : « 5 m³ d'eau pèse … t », le plan au
+  // 1/100. La réponse est un nombre déjà écrit dans l'énoncé : UNE au plus
+  // par « Je tente » ; l'égalité 1 m³ = 1 t reste vue.)
+  const RECOPIEE = ["V3", "Q8", "Q11"];
+  const recopiee = x => {
+    const ecrits = String(x.texte || "").replace(/(\d)\s(?=\d{3})/g, "$1").match(/\d+(?:,\d+)?/g) || [];
+    return [].concat(x.reponse == null ? [] : x.reponse).some(r => ecrits.includes(String(r).replace(/\s/g, "").replace(".", ",")));
+  };
+  const sansLourde = (code, liste, prises) => [LOURDES[code], RECOPIEE.includes(code) ? recopiee : null].reduce((reste, trop) => {
+    if (!trop || !prises.some(trop)) return reste;
+    const autres = reste.filter(x => !trop(x));
+    return autres.length ? autres : reste;
+  }, liste);
   function tente(code, {graine = 1} = {}) {
     const etoile = CARTE.etoile(code);
     if (!etoile || !ETAPES[etoile.etape]) return [];
@@ -15579,6 +16105,8 @@
       const trois = normales.filter(p => etoile.trois.includes(nom(p)));
       trois.forEach(p => plan.push({p, tour: 2}));
       rares.forEach(p => plan.push({p, tour: 0}));
+      // (24/12/2026 : `doubles`, un cas rare posé deux fois, A2.)
+      rares.filter(p => etoile.doubles.includes(nom(p))).forEach(p => plan.push({p, tour: 1}));
       const reste = trois.concat(normales.filter(p => !trois.includes(p)));
       for (let i = 0; plan.length < n; i += 1) plan.push({p: reste[i % reste.length], tour: 3 + Math.floor(i / reste.length), enPlus: true});
       // (Plus de 9 : les rares en trop s'en vont, jamais une sorte.)
@@ -15605,6 +16133,7 @@
         // (La règle de lecture : jamais plus de la moitié des questions.)
         let candidates = p.parId[(k + o) % p.parId.length].filter(x => libre(x) && sousPlafond(x) && (!neuf || faitNeuf(x)));
         if (!candidates.length) continue;
+        candidates = sansLourde(code, candidates, prises);
         // (07/12/2026 : la première question d'une sorte, d'une façon
         // choisie par l'étoile, `premier` : D5 et D6.)
         const voulues = tour === 0 && etoile.premier && etoile.premier[p.ids[(k + o) % p.ids.length]];
@@ -15757,6 +16286,7 @@
       for (let o = 0; o < p.parId.length; o += 1) {
         let candidates = p.parId[(k + o) % p.parId.length].filter(x => !interdites.has(x.cle) && !interdites.has(baseDe(x))
           && !prises.some(y => baseDe(y) === baseDe(x)));
+        candidates = sansLourde(code, candidates, prises);
         // (Une autre réponse que la question ratée, quand la sorte en a
         // une autre : « 10 mm = … cm », « 10 dm = … m » ont toutes 1.)
         if (reponseRatee !== null) candidates = preferer(candidates, x => reponseDe(x) !== String(reponseRatee), 1);
@@ -15888,11 +16418,14 @@
     // une de chaque à tour de rôle.)
     const directes = [...ids].filter(horsSerie);
     if (directes.length) {
+      // (24/12 : jamais plus que leur part, pour laisser la place aux autres
+      // sortes de l'étoile : les prix de Q9f viennent des séries.)
+      const place = Math.ceil((nombre * directes.length) / ids.size);
       const v = vivier(etoile.etape, graine, directes);
       const rng = mulberry32((graineDe(`apprends:${code}`) ^ graine) >>> 0);
       const files = directes.map(id => melanger(rng, v[id]));
-      for (let tour = 0; prises.length < nombre && files.some(f => f.length > tour); tour += 1) {
-        files.forEach(f => { if (f[tour] && prises.length < nombre && !vues.has(baseDe(f[tour]))) { vues.add(baseDe(f[tour])); prises.push(copieDe(f[tour])); } });
+      for (let tour = 0; prises.length < place && files.some(f => f.length > tour); tour += 1) {
+        files.forEach(f => { if (f[tour] && prises.length < place && !vues.has(baseDe(f[tour]))) { vues.add(baseDe(f[tour])); prises.push(copieDe(f[tour])); } });
       }
     }
     for (let k = 0; k < 30 && prises.length < nombre; k += 1) {
@@ -16058,6 +16591,49 @@
     return {juste: false, erreur: e ? e.erreur : null, retour: e ? CARTE.typo(e.retour) : null};
   }
 
+  // « C'est vrai, mais… » (24/12/2026, règle 55 de Défi calcul) : dans deux
+  // cases, « 137 min = 1 h 77 min », « 380 c = 2 € 180 c » ou « 4,6 kg =
+  // 4,6 kg 0 g » est une égalité vraie, pas une erreur. La phrase dit ce qui
+  // manque et l'élève retape : rien n'est compté. null : la réponse est juste,
+  // ou vraiment fausse. Une heure lue ou calculée n'en a pas : « 8 h 77 »
+  // n'est pas une heure.
+  // La taille de chaque unité de durée, dans la plus petite de sa famille.
+  const TAILLES_DUREE = [
+    {h: 3600, min: 60, s: 1},
+    {semaine: 168, semaines: 168, jour: 24, jours: 24, h: 1},
+    {"millénaire": 12000, "millénaires": 12000, "siècle": 1200, "siècles": 1200, an: 12, ans: 12, mois: 1},
+    {"€": 100, c: 1}
+  ];
+  function taillesDesCases(unites) {
+    const famille = TAILLES_DUREE.find(f => unites.every(u => f[u]));
+    if (famille) return unites.map(u => BigInt(famille[u]));
+    const grandeurs = unites.map(grandeurDe);
+    if (!grandeurs[0] || grandeurs.some(g => g !== grandeurs[0])) return null;
+    const petite = unites[unites.length - 1];
+    return unites.every(u => exposant(u) >= exposant(petite)) ? unites.map(u => facteur(u, petite)) : null;
+  }
+  function vraiMais(question, saisie) {
+    if (!question || question.forme !== "deux-cases") return null;
+    if ((question.donnees && question.donnees.type === "heure-mots") || ["lire", "depart", "arrivee"].includes(question.sorteD3)) return null;
+    const lu = String(question.texte).match(/…\s*([^\s….]+)\s*…\s*([^\s….]+)(?:\s*…\s*([^\s….]+))?\s*\.?$/);
+    const unites = lu ? lu.slice(1).filter(Boolean) : [];
+    const cases = (Array.isArray(saisie) ? saisie : []).map(lireMilli);
+    if (!unites.length || unites.length !== question.reponse.length || cases.length !== unites.length || cases.some(c => typeof c !== "bigint")) return null;
+    const tailles = taillesDesCases(unites);
+    if (!tailles) return null;
+    const total = l => l.reduce((s, x, k) => s + x * tailles[k], 0n);
+    const attendus = question.reponse.map(milli);
+    if (cases.every((c, k) => c === attendus[k]) || total(cases) !== total(attendus)) return null;
+    const virgule = cases.findIndex(c => c % 1000n !== 0n);
+    if (virgule >= 0) return {place: virgule, phrase: CARTE.typo("C'est vrai, mais sans virgule.")};
+    // La première case trop pleine : 60 min ou plus, 100 c ou plus.
+    for (let k = 1; k < cases.length; k += 1) {
+      const plein = tailles[k - 1] / tailles[k];
+      if (cases[k] >= plein * 1000n) return {place: k, phrase: CARTE.typo(`C'est vrai, mais il faut moins de ${plein === 1000n ? "1 000" : plein} ${unites[k]}.`)};
+    }
+    return null;
+  }
+
   // « Je prévois » (lot 3b-2, choix de Gwenaël du 14/11 : « grandir ou
   // rapetisser ? » seulement après une erreur de sens). Les erreurs de sens :
   // diviser au lieu de multiplier, ou l'inverse — l'erreur 1 de C1 et de C2,
@@ -16149,6 +16725,7 @@
     partiePaires,
     vontEnsemble,
     verifier,
+    vraiMais,
     erreurDeSens,
     sensDe,
     fauxDeSens,
