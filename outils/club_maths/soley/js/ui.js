@@ -26,6 +26,11 @@ function majApresAutreOnglet(){
   window.scrollTo(0,y);ecran.scrollTop=t;
   if(cle){const b=[...ecran.querySelectorAll('button,a[href]')].find(x=>signe(x)===cle);if(b)b.focus({preventScroll:true});}
 }
+/* la coche des compteurs, DESSINÉE dans la couleur du texte : le caractère ✔ sort sur iPhone en
+   emoji gris foncé, invisible sur la nuit (Gwenael, 24/12/2026) */
+function cocheIco(t){
+  return `<svg class="coche" width="${t}" height="${t}" viewBox="0 0 20 20" aria-hidden="true" style="vertical-align:-2px"><path d="M3.5 11 8 15.5 16.5 5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 function fruitMini(type){
   return `<svg width="15" height="15" viewBox="14 14 72 72" style="vertical-align:-2px"><g transform="translate(50,50) scale(.85)">${(FRUITS[type]||FRUITS.letchi)(false)}</g></svg>`;
 }
@@ -1935,7 +1940,7 @@ function renderHome(){
     const tard=document.getElementById('creerplustard');if(tard)tard.hidden=!creer.hidden;}
   if(typeof NiveauxEleves==='object')NiveauxEleves.maj(SUIVI,mondesReussis());
   document.getElementById('hometot').innerHTML=
-    `<span><b class="nb">✔ ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
+    `<span><b class="nb">${cocheIco(15)} ${nd}/${LV.length}</b> <i class="mot mot-n">niveaux</i></span><span><b class="nb">${soleilIco(true,15)} ${totE}/${LV.length*3}</b> <i class="mot">petits soleils</i></span><span><b class="nb">${fruitMini('letchi')} ${gotF}/${totF}</b> <i class="mot">fruits péi</i></span>`+
     /* Gwenael (23/12/2026) : de n'importe où sur la carte, droit au monde sous-marin */
     /* (les ateliers chargent ui.js sans le monde sous-marin) */
     (typeof SousMarin==='object'?`<button id="hometotsub" type="button" aria-label="Les niveaux des élèves, sous l’eau" title="Les niveaux des élèves">${SousMarin.petit}</button>`+
@@ -1978,7 +1983,9 @@ function renderHome(){
     const condTexte=ouvert?'':portesDeMonde(w.id).map(porte).join(' — ou ');
     /* anneau de progression autour du médaillon (fraction des niveaux réussis) */
     const R=41, C=2*Math.PI*R, f=idxs.length?nd2/idxs.length:0;
-    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="${R}" fill="none" stroke="#00000055" stroke-width="5"/>${ouvert&&f>0?`<circle cx="46" cy="46" r="${R}" fill="none" stroke="#ffc94d" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"/>`:''}</svg>`;
+    /* monde ouvert : ce qui reste à réussir est gris CLAIR, cerné de brun (Gwenael, 24/12/2026 : l'ancien doré foncé passait pour une ombre) */
+    const cercle=(t,l,plus='')=>`<circle cx="46" cy="46" r="${R}" fill="none" stroke="${t}" stroke-width="${l}"${plus}/>`;
+    const anneau=`<svg class="manneau" viewBox="0 0 92 92" aria-hidden="true">${ouvert?cercle('#7a4a1a',7)+cercle('#e3e6ec',5):cercle('#00000055',5)}${ouvert&&f>0?cercle('#ffb61f',5,`${f<1?' stroke-linecap="round"':''} stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 46 46)"`):''}</svg>`;
     const cote=wi%2?'cote-d':'cote-g';
     const etat=[cote,w.id==='volcan'?'sous':'',ouvert?'ouvert':'ferme',wi===enCours?'encours':'',nd2===idxs.length?'fini':''].join(' ');
     const label=ouvert
@@ -1990,7 +1997,7 @@ function renderHome(){
         <span class="plaque">
           <span class="wname">${w.label}</span>
           ${ouvert
-            ?`<span class="wmeta"><span class="wcount">✔ ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
+            ?`<span class="wmeta"><span class="wcount">${cocheIco(13)} ${nd2}/${idxs.length}</span><span class="wsol">${soleilIco(true,13)} ${e2}/${idxs.length*3}</span><span class="pal">${w.pal}</span></span>`
             :`<span class="wcond">${cadenas} <span>${condTexte.replace(' — ou ',' <span class="ou">ou</span> ')}</span></span>`}
         </span>
       </button>
@@ -2002,7 +2009,7 @@ function renderHome(){
     const haut=wi===WORLDS.length-1?0:yMonde(wi)-140, bas=wi===0?CARTE.H:yMonde(wi)+140;
     return `<i class="vigie" data-z="${w.id}" style="top:${pc(haut/CARTE.H)};height:${pc((bas-haut)/CARTE.H)}"></i>`;
   }).join('');
-  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
+  const joueur=`<div class="joueur" style="top:${pc(yMonde(enCours)/CARTE.H)};left:${pc(xMonde(enCours)/CARTE.L)}" aria-hidden="true"><svg class="anim mt-saut" width="42" height="42" viewBox="0 0 100 100"><g stroke="#ffc94d" stroke-width="8" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="17"/><line x1="4" y1="52" x2="17" y2="52"/><line x1="83" y1="52" x2="96" y2="52"/><line x1="18" y1="20" x2="27" y2="29"/><line x1="82" y1="20" x2="73" y2="29"/><line x1="50" y1="91" x2="50" y2="104"/><line x1="18" y1="86" x2="27" y2="77"/><line x1="82" y1="86" x2="73" y2="77"/></g><circle cx="50" cy="54" r="28" fill="#ffc94d" stroke="#c9771f" stroke-width="3.5"/><circle cx="41" cy="50" r="4.2" fill="#7a4a12"/><circle cx="59" cy="50" r="4.2" fill="#7a4a12"/><path d="M40 62 Q50 71 60 62" fill="none" stroke="#7a4a12" stroke-width="4.5" stroke-linecap="round"/></svg></div>`;
   document.getElementById('wlist').innerHTML=
     (modeClasse?'<div class="classebadge">Mode classe : tous les mondes sont ouverts.</div>':'')+
     `<div class="montee" style="--carte-h:${CARTE.H}">
@@ -2189,6 +2196,7 @@ function openLevel(i){
   cur=i;state.placed={};state.sel=null;overlayShown=false;hintShown=false;signesVus=null;
   suiviNoter('ouverture',lvId(i));
   commencerTravail(i);
+  document.getElementById('boardbox').classList.remove('shake');   /* niveau quitté en pleine secousse */
   document.getElementById('winov').classList.remove('show');
   document.getElementById('hintov').classList.remove('show');
   document.getElementById('coursov').classList.remove('show');
@@ -2385,6 +2393,12 @@ function refuser(){
   const bb=document.getElementById('boardbox');
   bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');
 }
+/* La secousse finie, la classe s'en va : sinon le navigateur la rejouait à chaque fois que
+   l'écran de jeu réapparaissait, et le plateau tremblait à l'ouverture de tous les niveaux
+   suivants (Gwenael, 24/12/2026). Les confettis passent aussi par ici : seul le cadre compte. */
+document.getElementById('boardbox').addEventListener('animationend',ev=>{
+  if(ev.target===ev.currentTarget)ev.currentTarget.classList.remove('shake');
+});
 function poserPiece(x,y,ti){
   if(caseOccupee(x,y)){refuser();return false;}
   /* une pièce ne se pose qu'une fois (audit Codex G12 : au clavier, Tab puis Entrée
