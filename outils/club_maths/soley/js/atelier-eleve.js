@@ -109,7 +109,8 @@ function metaLien(difficulte, estimation){
 /* Sous un code, le lien ne dit ni le pseudo ni le titre écrits par l'élève (le prof ne les a
    pas lus) : il porte un titre tout fait, d'après le décor. */
 function titreAuto(){
-  return PN.titreDe({ canne: 3, pitons: 2, foret: 12, volcan: 1, soleils: 5, marche: 6, tunnels: 14, mafate: 7 }[D.w] || 0, 4);
+  return PN.titreDe({ canne: 3, pitons: 2, foret: 12, volcan: 1, soleils: 5, marche: 6, tunnels: 14, mafate: 7,
+    espace: 3, pyramides: 3, retro: 3, dinosaures: 12, dragons: 14, chats: 5, banquise: 8, pirates: 9 }[D.w] || 0, 4);
 }
 /* Les petits dessins du titre : douze images du jeu (niveaux-eleves.js les partage avec l'accueil). */
 function dessinIco(i){ return NiveauxEleves.dessin(i); }
@@ -650,7 +651,7 @@ function dessinerPaletteBrut(){
   $('elfiche').hidden = !choisi;
   $('elpalette').innerHTML = obj.map(function(t){
     return '<button type="button" data-outil="' + t + '" aria-pressed="' + (outil === t) + '">' + icone(t) +
-      '<span' + (nomObjet(t).length > 8 ? ' class="long"' : '') + '>' + nomObjet(t) + '</span></button>';
+      '<span' + (nomObjet(t).length > 7 ? ' class="long"' : '') + '>' + nomObjet(t) + '</span></button>';
   }).join('');
   if (choisi){
     const o = objetEn(choisi[0], choisi[1]);
@@ -1010,8 +1011,9 @@ function dessinerPartager(){
   }
   /* le serveur d'avant n'accepte que l'ancien format : on le dit, au lieu d'un refus */
   const tropGrand = peutProposer && !NiveauxEleves.accepteGrand() && !PN.ancienFormat(PN.versObjet(D, metaLien(0, 0)));
-  $('elproposeraide').textContent = tropGrand ? AIDE_GRAND : AIDE_PROPOSER;
-  $('elproposer').disabled = tropGrand || envoiEnCours || !mesure || meta.estimation === null || !signe;
+  const tropLoin = peutProposer && !NiveauxEleves.accepteUnivers() && PN.UNIVERS_LIEN.indexOf(D.w) >= 0;
+  $('elproposeraide').textContent = tropLoin ? AIDE_LOIN : tropGrand ? AIDE_GRAND : AIDE_PROPOSER;
+  $('elproposer').disabled = tropGrand || tropLoin || envoiEnCours || !mesure || meta.estimation === null || !signe;
   if (peutProposer === null){
     peutProposer = false;
     NiveauxEleves.peutProposer().then(function(oui){ peutProposer = oui; $('elproposer').hidden = $('elproposeraide').hidden = !oui; $('ellibre').hidden = !oui || !ELEVE; if (oui && ELEVE) dessinerPartagerSansChamps(); });
@@ -1060,6 +1062,7 @@ function choisirTitre(){
 const AIDE_PROPOSER = ELEVE ? 'Ton prof lit ton pseudo et ton titre, et il y joue. S’il accepte, les autres y joueront aussi. Le lien pour un camarade part sans ton pseudo ni ton titre.'
   : 'Un prof de maths&go y joue. S’il l’accepte, tout le monde pourra y jouer. Ton prénom n’est pas envoyé.';
 const AIDE_GRAND = 'Ce niveau ne peut pas encore être envoyé : il est trop grand, ou il a une écriture ou une pièce nouvelle. Partage-le avec un lien.';
+const AIDE_LOIN = 'Un niveau de cet univers ne peut pas encore être envoyé. Partage-le avec un lien.';
 $('elproposer').textContent = ELEVE ? 'Proposer à mon prof' : 'Proposer à maths&go';
 $('elproposeraide').textContent = AIDE_PROPOSER;
 $('elpseudobloc').hidden = $('elanonyme').hidden = $('eltitrelistes').hidden = Boolean(ELEVE);

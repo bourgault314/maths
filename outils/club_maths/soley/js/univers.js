@@ -79,7 +79,7 @@ const soucoupe=()=>{const T='#1a2340';
     <path d="M24 52 C24 26 36 13 50 13 C64 13 76 26 76 52Z" fill="#a9e6f7" fill-opacity=".45" stroke="${T}" stroke-width="3"/>
     ${ligne('M42 26 L38 19 M58 26 L62 19',T,4.400)}${ligne('M42 26 L38 19 M58 26 L62 19','#8bd45e',1.900)}<circle cx="37.500" cy="18.500" r="2.800" fill="#8bd45e" stroke="${T}" stroke-width="1.500"/><circle cx="62.500" cy="18.500" r="2.800" fill="#8bd45e" stroke="${T}" stroke-width="1.500"/>
     ${forme('M50 23 C62 23 67 31 66 39 C65 48 59 54 50 54 C41 54 35 48 34 39 C33 31 38 23 50 23Z','#8bd45e',T,2.800)}${forme('M60 27 C68 34 66 50 54 53.500 C62 46 63 36 60 27Z','#5fae3e')}
-    ${oeil(43,37,5,'#ffffff')}${oeil(57,37,5,'#ffffff')}<path d="M45 46 Q50 50 55 46" fill="none" stroke="${T}" stroke-width="2.200" stroke-linecap="round"/><ellipse cx="37.500" cy="44" rx="2.600" ry="1.700" fill="#ff9f9f" opacity=".8"/><ellipse cx="62.500" cy="44" rx="2.600" ry="1.700" fill="#ff9f9f" opacity=".8"/>
+    ${oeil(43,34,5,'#ffffff')}${oeil(57,34,5,'#ffffff')}<path d="M45 42 Q50 46.500 55 42" fill="none" stroke="${T}" stroke-width="2.200" stroke-linecap="round"/><ellipse cx="38.500" cy="41.500" rx="2.600" ry="1.700" fill="#ff9f9f" opacity=".8"/><ellipse cx="61.500" cy="41.500" rx="2.600" ry="1.700" fill="#ff9f9f" opacity=".8"/>
     <path d="M30 40 Q33 26 42 20" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" opacity=".85"/>
     ${forme('M3 62 C6 52 26 48 50 48 C74 48 94 52 97 62 C94 74 74 80 50 80 C26 80 6 74 3 62Z','#a98be0',T,3.400)}${forme('M4 64 C16 72 84 72 96 64 C92 74 74 78.500 50 78.500 C26 78.500 8 74 4 64Z','#7a5bbd')}${forme('M22 53 C30 57 70 57 78 53 C74 50 62 48.500 50 48.500 C38 48.500 26 50 22 53Z','#d9c8ff')}
     ${[[15,63],[32,67.500],[50,69],[68,67.500],[85,63]].map(([a,b],j)=>`<circle cx="${a}" cy="${b}" r="4.200" fill="${j%2?'#5fe6d0':'#ffd75a'}" stroke="${T}" stroke-width="2"/><circle cx="${a-1.200}" cy="${b-1.300}" r="1.200" fill="#fff"/>`).join('')}`;};
@@ -91,7 +91,7 @@ const cosmonaute=()=>{const T='#232b45',C='#f3f6fc',O='#c3cce0';
     ${forme('M31 58 C31 48 38 44 50 44 C62 44 69 48 69 58 L67 78 C64 84 36 84 33 78Z',C,T,3.200)}${forme('M60 45 C66 47 69 51 69 58 L67 78 C65 82 58 83 52 83 C62 76 64 60 60 45Z',O)}
     <rect x="41" y="60" width="18" height="12" rx="2.500" fill="#5b6a8c" stroke="${T}" stroke-width="2"/><circle cx="46" cy="64.500" r="1.900" fill="#ff5a5a"/><circle cx="51.500" cy="64.500" r="1.900" fill="#3ddc84"/><path d="M44 69 h12" stroke="#cfe0ff" stroke-width="1.700" stroke-linecap="round"/>
     ${ligne('M32 54 C22 60 22 72 33 75 M68 54 C78 60 78 72 67 75',T,13)}${ligne('M32 54 C22 60 22 72 33 75 M68 54 C78 60 78 72 67 75',C,7.400)}<circle cx="35" cy="75" r="4.800" fill="#ff8a3c" stroke="${T}" stroke-width="2.400"/><circle cx="65" cy="75" r="4.800" fill="#ff8a3c" stroke="${T}" stroke-width="2.400"/>
-    <circle cx="50" cy="27" r="22" fill="${C}" stroke="${T}" stroke-width="3.200"/><path d="M66 13 A21 21 0 0 1 50 48 C62 42 70 28 66 13Z" fill="${O}"/><rect x="25" y="21" width="6" height="13" rx="3" fill="#ff8a3c" stroke="${T}" stroke-width="2"/><rect x="69" y="21" width="6" height="13" rx="3" fill="#ff8a3c" stroke="${T}" stroke-width="2"/>
+    <circle cx="50" cy="27" r="22" fill="${C}" stroke="${T}" stroke-width="3.200"/><path d="M64 13 A20.400 20.400 0 0 1 50 47.400 C62 42 68 28 64 13Z" fill="${O}"/><rect x="25" y="21" width="6" height="13" rx="3" fill="#ff8a3c" stroke="${T}" stroke-width="2"/><rect x="69" y="21" width="6" height="13" rx="3" fill="#ff8a3c" stroke="${T}" stroke-width="2"/>
     ${forme('M34 27 C34 17 41 13 50 13 C59 13 66 17 66 27 C66 36 59 40 50 40 C41 40 34 36 34 27Z','#2b3f7a',T,2.800)}${forme('M36 31 C44 36 58 34 65 22 C67 34 60 39 50 39 C43 39 38 36 36 31Z','#4a6ac0')}<path d="M39 24 Q41 18 47 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M57 29 L58.200 32 L61 33 L58.200 34 L57 37 L55.800 34 L53 33 L55.800 32Z" fill="#ffe58a"/>`;};
 const ESPACE=[()=>unMeteore(0),satellite,()=>unMeteore(1),soucoupe,()=>unMeteore(2),cosmonaute];
 const meteorite=(x,y,i,o={})=>place(x,y,`<g${animAttr(o.anim,'a-flotte',i,6.4)}>${ESPACE[i%6]()}</g>`);
@@ -525,7 +525,7 @@ function soleilOr(r){let p='';for(let k=0;k<12;k++){const a=(k+.5)*Math.PI/6;p+=
 const khol=r=>ligne(`M${-r*.42} ${-r*.12} Q${-r*.56} ${-r*.06} ${-r*.68} ${-r*.2} M${r*.42} ${-r*.12} Q${r*.56} ${-r*.06} ${r*.68} ${-r*.2} M${-r*.5} ${-r*.42} Q${-r*.3} ${-r*.56} ${-r*.12} ${-r*.4} M${r*.5} ${-r*.42} Q${r*.3} ${-r*.56} ${r*.12} ${-r*.4}`,'#7a4a12',2);
 
 /* ===================== LES DINOSAURES ===================== */
-const jambe=(x,l,h,c,t)=>`<path d="M${x} ${94-h} V91 Q${x} 95 ${x+4} 95 H${x+l-2} Q${x+l+1} 95 ${x+l} 91 V${94-h}" fill="${c}" stroke="${t}" stroke-width="2.800" stroke-linejoin="round"/><path d="M${x+3} 95 v-3 M${x+l*.5} 95 v-3 M${x+l-2.500} 95 v-3" stroke="${t}" stroke-width="1.700"/>`;
+const jambe=(x,l,h,c,t)=>`<path d="M${x} ${94-h} V91 Q${x} 95 ${x+4} 95 H${x+l-2} Q${x+l+1} 95 ${x+l} 91 V${94-h}" fill="${c}" stroke="${t}" stroke-width="2.800" stroke-linejoin="round" stroke-linecap="round"/><path d="M${x+3} 95 v-3 M${x+l*.5} 95 v-3 M${x+l-2.500} 95 v-3" stroke="${t}" stroke-width="1.700"/>`;
 const DINOS=[
   /* tricératops */
   {t:'#4a2410',s:(a,k)=>{const T='#4a2410',C='#e58a45',V='#ffd9a0',F='#b9602a';return `
@@ -655,8 +655,8 @@ const GLACONS=[
     ${forme('M2 95 C6 86 16 90 22 90 C34 86 44 92 54 91 C66 88 76 92 84 90 C94 88 99 92 98 95 C80 98 18 98 2 95Z','#ffffff','#5c89ab',2.4)}`;},
   /* un bonhomme de neige */
   (a,k)=>{const T='#3b5a78';return `${ligne('M28 60 C16 64 10 72 9 82 M11 76 L4 80 M9.500 80 L14 87 M72 60 C84 64 90 72 91 82 M89 76 L96 80 M90.500 80 L86 87','#2a1a10',6.400)}${ligne('M28 60 C16 64 10 72 9 82 M11 76 L4 80 M9.500 80 L14 87 M72 60 C84 64 90 72 91 82 M89 76 L96 80 M90.500 80 L86 87','#a06a3e',3)}
-    <circle cx="50" cy="70" r="26" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M75 64 C78 84 62 96 46 95.500 C36 95 30 90 27 84 C48 90 68 84 75 64Z" fill="#c9e2f2"/>
-    <circle cx="50" cy="34" r="20" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M69 32 C70 44 60 53 50 52.500 C42 52 36 48 33 44 C48 48 62 44 69 32Z" fill="#c9e2f2"/>
+    <circle cx="50" cy="70" r="26" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M75 64 C78 84 62 96 46 95.500 C36 95 30 90 27 84 C48 90 68 84 75 64Z" fill="#c9e2f2"/><circle cx="50" cy="70" r="26" fill="none" stroke="${T}" stroke-width="3.400"/>
+    <circle cx="50" cy="34" r="20" fill="#fbfeff" stroke="${T}" stroke-width="3.400"/><path d="M69 32 C70 44 60 53 50 52.500 C42 52 36 48 33 44 C48 48 62 44 69 32Z" fill="#c9e2f2"/><circle cx="50" cy="34" r="20" fill="none" stroke="${T}" stroke-width="3.400"/>
     ${forme('M29 20 C40 14 60 14 71 20 C73 23 72 25 69 25 C58 20 42 20 31 25 C28 25 27 23 29 20Z','#2f7f97','#0f3346',2.6)}${forme('M35 18 L37 0 C44 -3 56 -3 63 0 L65 18 C56 15 44 15 35 18Z','#3f9fb8','#0f3346',2.6)}${forme('M36 11 C44 8 56 8 64 11 L65 17 C56 14 44 14 35 17Z','#ffc94d')}
     <circle cx="42" cy="31" r="3.400" fill="#1d2738"/><circle cx="58" cy="31" r="3.400" fill="#1d2738"/><circle cx="41" cy="30" r="1.100" fill="#fff"/><circle cx="57" cy="30" r="1.100" fill="#fff"/>${forme('M48 35 L68 40 L49 41.500 C46 40 46 36 48 35Z','#ff8a2a','#7a3508',2)}
     <g fill="#1d2738"><circle cx="40" cy="42" r="1.500"/><circle cx="44" cy="45" r="1.500"/><circle cx="49" cy="46.500" r="1.500"/><circle cx="54" cy="45.500" r="1.500"/><circle cx="50" cy="66" r="2.600"/><circle cx="50" cy="75" r="2.600"/><circle cx="50" cy="84" r="2.600"/></g>
@@ -903,11 +903,11 @@ return {
     fond:fondPyramides, obstacle:pyramideSVG, maison:sphinx, socle:solHerbe('#8a6a3c','#33200e','#c9a262'), fruit:scarabee, rayons:soleilOr, parure:khol},
   dinosaures:{label:'Les dinosaures', noms:{rock:'Dino',fruit:'Os'}, trait:'#4a3018',
     fond:fondDinos, obstacle:dinoSVG, maison:nid, socle:solHerbe('#4f5a2c','#1e2410','#8fa352'), fruit:os, rayons:plaques, parure:ecailles},
-  banquise:{label:'La banquise', noms:{rock:'Glace',fruit:'Poisson'}, trait:'#234a68',
+  banquise:{label:'La banquise', noms:{rock:'Obstacle',fruit:'Poisson'}, trait:'#234a68',
     fond:fondBanquise, obstacle:glaconSVG, maison:igloo, socle:solNeige, fruit:poisson, rayons:r=>rayonsDroits(r,9,'#ffc94d',5,.25), parure:bonnet},
   pirates:{label:'Les pirates', noms:{rock:'Obstacle',fruit:'Trésor'}, trait:'#2e1a0c',
     fond:fondPirates, obstacle:ecueilSVG, maison:cabanePirate, socle:solHerbe('#e0bd78','#5a3c14','#5fa04a'), fruit:pieceOr, rayons:r=>rayonsDroits(r,8,'#ffc94d',r>30?8:6), parure:capitaine},
-  retro:{label:'Le jeu vidéo rétro', noms:{rock:'Bloc',fruit:'Cœur'}, trait:'#0d0a1f',
+  retro:{label:'Le jeu vidéo rétro', noms:{rock:'Obstacle',fruit:'Cœur'}, trait:'#0d0a1f',
     fond:fondRetro, obstacle:pixelSVG, maison:robot, socle:solRetro, fruit:coeur, rayons:rayonsPix, parure:soleilPix}
 };
 })();

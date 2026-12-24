@@ -345,6 +345,47 @@ test("budget et délai bornent la recherche", () => {
   assert.equal(t.temps, true);
 });
 
+// --------------------------------------------------- Les univers inventés (24/12/2026)
+const contexteDessin = () => {
+  const c = vm.createContext({ localStorage: { getItem() { return null; }, setItem() {} }, document: { documentElement: { classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } } }, addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } }, window: {} });
+  for (const f of ["levels.js", "engine.js", "univers.js", "render.js"]) vm.runInContext(lire(JS + f), c);
+  return (e) => vm.runInContext(e, c);
+};
+test("univers inventés : huit, les mêmes dans le lien et dans le dessin, jamais un monde du jeu", () => {
+  const D = contexteDessin();
+  const dessines = plat(D("Object.keys(UNIVERS)")).sort();
+  assert.equal(dessines.length, 8);
+  assert.deepEqual(plat(P("PartageNiveau.UNIVERS_LIEN")).sort(), dessines);
+  assert.equal(plat(D("WORLDS.map(w => w.id)")).some((w) => dessines.includes(w)), false);
+  for (const w of dessines) {
+    const v = plat(P(`PartageNiveau.decoder(${JSON.stringify(encoder({ ...NIVEAU, w }))})`));
+    assert.equal(v.ok, true, w);
+    assert.equal(v.niveau.w, w);
+  }
+  assert.equal(decoderObjet({ ...objetValide(), w: "ailleurs" }).ok, false);
+});
+test("univers inventés : dessins sains à toutes les tailles, sans identifiant ni dégradé, avec un budget d'animation", () => {
+  const D = contexteDessin();
+  const sain = (s, ou) => {
+    assert.doesNotMatch(s, /NaN|undefined|Infinity|\[object/, ou);
+    assert.doesNotMatch(s, /\sid=|url\(|<image|Gradient/, ou);
+  };
+  for (const w of plat(D("Object.keys(UNIVERS)"))) {
+    for (const [c, r] of [[5, 4], [7, 6], [10, 4], [5, 9], [10, 9]]) {
+      const f = D(`UNIVERS.${w}.fond(${c * 100}, ${r * 100}, true)`);
+      sain(f, w + " fond");
+      const animes = (f.match(/class="anim a-/g) || []).length;
+      assert.ok(animes >= 2 && animes <= 8, `${w} : ${animes} morceaux animés dans le fond`);
+      assert.ok(f.length < 90000, `${w} ${c}×${r} : fond de ${f.length} caractères`);
+    }
+    const objets = [];
+    for (let i = 0; i < 6; i++) { objets.push(D(`UNIVERS.${w}.obstacle(2, 3, ${i}, {anim:true})`)); sain(objets[i], w + " obstacle " + i); }
+    assert.equal(new Set(objets.map((o) => o.replace(/animation[^;"]*/g, ""))).size, 6, w + " : six obstacles différents");
+    for (const lit of [true, false]) for (const o of [true, false]) sain(D(`UNIVERS.${w}.maison(${lit}, ${o})`), w + " maison");
+    sain(D(`UNIVERS.${w}.socle + UNIVERS.${w}.fruit(true) + UNIVERS.${w}.fruit(false) + UNIVERS.${w}.rayons(26) + UNIVERS.${w}.parure(32)`), w);
+  }
+});
+
 // ----------------------------------------------------------- La page
 const page = lire("outils/club_maths/soley-atelier-eleve.html");
 test("la page est cachée (noindex), hors plan du site et catalogue, sans pied, sans mention, sans compteur", () => {
@@ -359,7 +400,7 @@ test("le rideau de la sauvegarde est posé AVANT les modules du jeu : lecture pe
   const premier = page.indexOf('<script src="soley/js/levels.js">');
   assert.ok(rideau > 0 && premier > rideau);
   const ordre = [...page.matchAll(/<script src="soley\/js\/([\w-]+)\.js"><\/script>/g)].map((m) => m[1]);
-  assert.deepEqual(ordre, ["levels", "engine", "render", "ui", "partage-niveau", "niveaux-eleves", "solveur", "qr", "garde-focus", "atelier-eleve"]);
+  assert.deepEqual(ordre, ["levels", "engine", "univers", "render", "ui", "partage-niveau", "niveaux-eleves", "solveur", "qr", "garde-focus", "atelier-eleve"]);
   // Le rideau joué pour de vrai sur un faux Storage
   const bloc = page.slice(page.indexOf("<script>") + 8, page.indexOf("</script>"));
   const memoire = new Map([["soley-save-v5", "{\"done\":{}}"]]);

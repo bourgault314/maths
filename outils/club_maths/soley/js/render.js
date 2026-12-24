@@ -1130,7 +1130,7 @@ function redraw(){
   const fc=document.getElementById('fruitctr');
   if(L.fruits.length){
     fc.style.display='flex';
-    fc.innerHTML=`<svg width="22" height="22" viewBox="14 14 72 72"><g transform="translate(50,50) scale(.9)">${(FRUITS[ftype]||FRUITS.letchi)(false)}</g></svg> ${sim.fruits.size}/${L.fruits.length}`;
+    fc.innerHTML=`<svg width="22" height="22" viewBox="14 14 72 72"><g transform="translate(50,50) scale(.9)">${(FRUITS[ftype]||(univers(ftype)||{}).fruit||FRUITS.letchi)(false)}</g></svg> ${sim.fruits.size}/${L.fruits.length}`;
   } else fc.style.display='none';
 
   const st=document.getElementById('status');
