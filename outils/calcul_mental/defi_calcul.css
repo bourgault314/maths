@@ -3101,3 +3101,20 @@ body.jap-jeu #play:has(.jap-liste:not([hidden])) #game-menu { visibility: hidden
    boulier reste lisible au-dessus du pavé. */
 body.jap-jeu .question.manip-entraine.est-finie .perles-consigne { display: none; }
 @media (min-width: 621px) and (min-height: 501px) { body.jap-jeu .question.manip-entraine.est-finie .perles-droite svg { max-height: 78px; } }
+
+/* Petit portable, fenêtre pas en plein écran (1366 × 657) : trois écrans
+   dépassaient un peu en bas. Ils se rangent mieux en largeur ; les textes
+   gardent leur taille, et rien ne change dans une fenêtre plus haute. */
+@media (min-width: 1024px) and (max-height: 700px) {
+  /* La carte du professeur : son bandeau sur une seule ligne. */
+  #prof-pilule { max-width: max-content; }
+  /* « Comment ça marche ? » : des lignes plus longues, donc moins de lignes. */
+  #notice { max-width: 760px; }
+  /* « Séance terminée » bien remplie : ses deux premières lignes côte à côte,
+     le but du jour sur toute la largeur. */
+  #result-suite:has(> .ck-liste.large) { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
+  #result-suite:has(> .ck-liste.large) > * { grid-column: 1 / -1; }
+  #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne:has(+ .ck-fin-ligne) { grid-column: 1; }
+  #result-suite:has(> .ck-liste.large) > .ck-fin-resume + .ck-fin-ligne + .ck-fin-ligne { grid-column: 2; }
+  #result-suite:has(> .ck-liste.large) > .ck-but { max-width: 660px; }
+}
