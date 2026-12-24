@@ -37,17 +37,26 @@ const part = (cle, memoire) => {
 test("« 8 et 10 » et « 10 et 8 » sont la même question, « 8 et 12 » non", () => {
   const e = (texte, reponse) => CORE.empreinteDeQuestion({texte, reponse});
   assert.equal(e("Le plus petit multiple commun de 8 et 10 : □", 40), e("Le plus petit multiple commun de 10 et 8 : □", 40));
+  assert.equal(e("□/6 = 2/3", 4), e("2/3 = □/6", 4), "la même égalité, écrite à l'envers");
+  assert.notEqual(e("□/6 = 2/3", 4), e("□/9 = 2/3", 6));
   assert.notEqual(e("Le plus petit multiple commun de 8 et 10 : □", 40), e("Le plus petit multiple commun de 8 et 12 : □", 24));
   assert.notEqual(e("8 − 3 = □", 5), e("3 + 8 = □", 11));
 });
 
 test("les étoiles qui se répétaient le plus : presque rien de la série d'avant", () => {
-  [["M10-3", 2], ["A2-2", 12], ["M8-1", 8], ["F6-1", 8], ["M4-9", 5], ["X4-1", 5], ["M15-1", 10]].forEach(([cle, plafond]) => {
+  [["M10-3", 2], ["A2-2", 12], ["M8-1", 8], ["F6-1", 25], ["M4-9", 5], ["X4-1", 5], ["M15-1", 10]].forEach(([cle, plafond]) => {
     const avant = part(cle, false);
     const apres = part(cle, true);
     assert.ok(avant >= 15, `${cle} sans mémoire : ${avant.toFixed(1)} %`);
     assert.ok(apres <= plafond, `${cle} avec mémoire : ${apres.toFixed(1)} %`);
   });
+});
+
+test("« Fractions égales : multiplier », douze questions : jamais une des deux dernières séries telle quelle", () => {
+  for (let no = 1; no <= 25; no += 1) {
+    const s = eleve("F6-1", no, 8).map(x => x.map(CORE.empreinteDeQuestion).sort().join());
+    s.forEach((x, k) => assert.ok(!s.slice(Math.max(0, k - 2), k).includes(x), `élève ${no}, série ${k + 1}`));
+  }
 });
 
 test("« × 25 seul », seize questions : elles reviennent, jamais la même série", () => {

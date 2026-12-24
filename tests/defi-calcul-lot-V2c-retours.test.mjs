@@ -63,7 +63,7 @@ test("retours : l'empreinte d'un élève est un hachage de son code — jamais l
   assert.match(PAGE, /if \(MODE_PROF\) return tiree;/, "le mode professeur n'écrit rien sur l'appareil");
   const jour = corps("lancerCalculsDuJour");
   assert.match(jour, /const empreinte = empreinteDesRetours\(\);\s*const graine = CORE\.graineDe\(`\$\{aujourdhui\}:\$\{empreinte\}`\);/, "l'ordre du paquet : le jour et l'empreinte");
-  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0, sauf: problemesPoses\}\)/);
+  assert.match(jour, /CORE\.calculDeRetour\(cleDe\(tire\.module, tire\.niveau\),\s*\{jour, empreinte, compteur, sorte: tire\.sorte \|\| 0, sauf: problemesPoses, deja: vuesAvant\(cleDe\(tire\.module, tire\.niveau\), jour\)\}\)/);
   assert.match(jour, /const compteur = compteurDEtoile\(tire\.module, tire\.niveau\);/);
   assert.match(corps("compteurDEtoile"), /ligne\.g\[niveau - 1\]/, "le compteur de l'étoile, celui de la progression (rien de neuf n'est gardé)");
 });
@@ -148,7 +148,7 @@ test("retours : un tour de cartes — chaque fait une fois par paquet, dans un o
 
 test("retours : le 2e calcul qui attendait (la page fermée entre les deux) écarte le premier — retrouvé un cran de compteur plus tôt — et celui d'avant le lot", () => {
   const jour = corps("lancerCalculsDuJour");
-  assert.match(jour, /autreQue: \[premierCalcul\(tire, tire\.premierLe \|\| aujourdhui, compteur - 1\), premierAvantV2c\(tire, tire\.premierLe \|\| aujourdhui\)\]\.filter\(Boolean\)/);
+  assert.match(jour, /const premier = premierCalcul\(tire, tire\.premierLe \|\| aujourdhui, compteur - 1\);\s*const autreQue = \[premier, premierAvantV2c\(tire, tire\.premierLe \|\| aujourdhui\)\]\.filter\(Boolean\);/);
   // Le moteur : un faux au premier calcul fait monter le compteur d'un cran.
   const p = P.creerParcours();
   p.modules.M3 = {b: [4], e: ["2026-12-01"], g: [5007]};

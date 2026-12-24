@@ -38980,11 +38980,13 @@
   // étoile de peu de questions reprend les plus anciennes. Par cœur : rien ne
   // change, tous les faits tombent.)
   const DEJA_VUES = Object.freeze({series: 2, cout: 700});
-  // L'empreinte d'une question : « 8 et 10 » et « 10 et 8 » ont la même.
+  // L'empreinte d'une question : « 8 et 10 » et « 10 et 8 » ont la même,
+  // « □/6 = 2/3 » et « 2/3 = □/6 » aussi.
   function empreinteDeQuestion(calcul) {
     const texte = String(calcul.texte).replace(/[\s\u00a0\u202f]/g, "");
     const nombres = (texte.match(/\d+(?:,\d+)?/g) || []).sort();
-    return graineDe(`${texte.replace(/\d+(?:,\d+)?/g, "n")}|${nombres.join()}|${JSON.stringify(calcul.reponse)}`).toString(36);
+    const forme = texte.replace(/\d+(?:,\d+)?/g, "n").split("=").sort().join("=");
+    return graineDe(`${forme}|${nombres.join()}|${JSON.stringify(calcul.reponse)}`).toString(36);
   }
   // Pour un calcul du jour : l'ensemble des questions vues, ou null (par cœur,
   // un fait doit pouvoir revenir ; un problème a son paquet).
@@ -38993,7 +38995,7 @@
     const vues = new Set(deja.flat().filter(e => typeof e === "string"));
     return vues.size ? vues : null;
   }
-  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null, deja = []} = {}) {
+  function genererTentative(cleNiveau, {graine = 1, essai = 0, base = null, deja = [], reprise = 0} = {}) {
     if (PB.estCle(cleNiveau)) return pbTentative(cleNiveau, graine);
     const trouve = niveauDe(cleNiveau);
     if (!trouve || !trouve.module.construit || typeof trouve.niveau.composer !== "function") return [];
@@ -39319,6 +39321,14 @@
       const croise = e => famille(e.forme) !== famille(choisis.find(c => c.texte === e.donnees.piege).forme);
       const echo = echos.find(e => croise(e) && libre(e)) || echos.find(libre) || echos[0];
       if (echo) choisis.push(echo);
+    }
+    // (24/12/2026 : une étoile d'une douzaine de questions — jamais une des
+    // deux dernières séries telle quelle, même dans un autre ordre.)
+    if (dejaVues.size && reprise < 12) {
+      const serie = choisis.map(empreinteDeQuestion);
+      if (deja.some(avant => Array.isArray(avant) && avant.length === serie.length && serie.every(e => avant.includes(e)))) {
+        return genererTentative(cleNiveau, {graine: (graine + 104729) >>> 0, essai, base, deja, reprise: reprise + 1});
+      }
     }
     // (Lot V2b : plus de rangement du plus simple au plus dur — un ordre
     // tiré, puis entrelacé.)
