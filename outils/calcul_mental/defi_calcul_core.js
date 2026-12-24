@@ -41496,7 +41496,7 @@
   // (« Sommes jusqu'à 10 » : l'addition est plus simple que la leçon, un
   // complément à 10.)
   // (Lot V2 : les amis de 10 sont « Les amis de 10 », A1-6.)
-  const SANS_EXEMPLE = Object.freeze(new Set(["A1-6|somme", "M1-14|fois-25"]));
+  const SANS_EXEMPLE = Object.freeze(new Set(["A1-4|somme", "A1-5|somme", "A1-6|somme", "M1-14|fois-25"]));
   const exC3 = nombre => f(Math.round(Number(nombre) * 1e6) / 1e6);
   // Le calcul écrit avec sa réponse (« 7/12 − 5/12 = 2/12 »).
   // (Lot « décomposition » : une paire remplit ses deux cases, dans l'ordre.)
