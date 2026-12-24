@@ -402,6 +402,7 @@
         const reste = arrondi(tout - pleins * de);
         return {tout, de, pleins, reste, paquets: reste ? pleins + 1 : pleins, manque: reste ? arrondi(de - reste) : 0};
       }
+      case "regroupe":
       case "barres": {
         const barres = aide.barres.map(b => ({nom: b.nom, parts: e(b.parts), plus: b.plus === undefined ? 0 : e(b.plus), moins: b.moins === undefined ? 0 : e(b.moins), vaut: e(b.vaut), brut: b}));
         const reste = b => b.plus - b.moins;
@@ -420,6 +421,20 @@
         return {};
     }
   }
+  // LES PARTAGES INÉGAUX, comme dans Splat (Gwenaël, 24/12/2026) : deux
+  // schémas à la suite. D'abord comparer, une barre par personne, faites avec
+  // la même part ; puis regrouper, le total en haut et toutes les parts bout à
+  // bout dessous. Rend le schéma de comparaison, ou null si ce n'en est pas un.
+  function partageDe(aide) {
+    if (aide.tout === undefined || aide.tout === "?") return null;
+    if (aide.t === "barres") return aide.egales ? null : aide;
+    if (!["comparer", "fois"].includes(aide.t) || aide.k === "?" || (aide.grand !== "?" && aide.petit !== "?")) return null;
+    const [grand, petit] = aide.noms.map(nom => ({nom, parts: 1}));
+    const cherche = aide.grand === "?";
+    if (aide.t === "fois") return Object.assign({t: "barres", part: cherche ? "_" : "?", barres: [petit, Object.assign(grand, {parts: aide.k})], tout: aide.tout}, cherche ? {cherche: grand.nom} : {});
+    return {t: "barres", part: "?", tout: aide.tout, barres: cherche ? [grand, Object.assign(petit, {moins: aide.ecart})] : [petit, Object.assign(grand, {plus: aide.ecart})]};
+  }
+
   // Ce que le schéma trouve à la place de son « ? ».
   function trouve(aide, v) {
     const parmi = (...cles) => { const k = cles.find(c => aide[c] === "?"); return k === undefined ? undefined : v[k]; };
@@ -760,8 +775,10 @@
         const pris = inconnu ? 0 : v.k;
         long(v.tout, aide.tout, X, W);
         if (!inconnu) { long(v.prise, aide.prise, X, pris * w); long(v.autre, aide.autre, X + pris * w, W - pris * w); }
+        // (Le nombre dans une barre en haut, les parts juste dessous : le même
+        // dessin que dans les étoiles « Fraction d'une quantité ».)
         for (let i = 0; i < n; i += 1) formes.push(R(X + i * w, 44, w, 42, i < pris ? "orange" : "bleu"));
-        formes.push(A(X + 2, X + W - 2, 40, true), T(borner(X + W / 2, 46, 314), 20, aide.tout === undefined ? mots("le tout") : morceau(aide.tout, v.tout)));
+        formes.push(R(X, 6, W, 38, "blanc"), T(X + W / 2, 32, aide.tout === undefined ? mots("le tout") : morceau(aide.tout, v.tout), {place: W - 8}));
         if (w > 34) formes.push(T(X + w / 2, 72, morceau(aide.une || "_", v.une, {u: ""}), {place: w - 4}));
         if (inconnu) formes.push(T(180, 112, morceau("?", v.k, {u: "", mesure: "", apres: `${NB}parts sur ${ecrire(n)}${aide.prise === undefined ? "" : `, ${dire(v.prise, commune, unite)}`}`})));
         else {
@@ -941,8 +958,10 @@
         const BOUT = 5 + Math.max(17, ...v.barres.flatMap(b => [b.parts ? b.plus : 0, b.moins]).filter(Boolean).map(x => largeurDe(`+ ${dire(x, commune, "")}`, 12)));
         const valeurDe = b => b.parts * v.part + b.plus;
         const echelle = Math.min(...v.barres.map((b, i) => (bord - x0 - aCote(valeurs[i]) - (b.plus && b.parts ? BOUT : 0)) / valeurDe(b)), 110 / v.part);
-        const w = long(v.part, aide.part, x0, Math.max(MINI, v.part * echelle));
-        const taille = x => (x < v.part ? Math.min(w, Math.max(BOUT, x * echelle)) : Math.max(w, x * echelle));
+        // (Une part cherchée garde la place de son « ? ».)
+        const w = long(v.part, aide.part, x0, Math.max(aide.part === "?" ? 28 : MINI, v.part * echelle));
+        const plus = Math.min(echelle, ...v.barres.map((b, i) => (b.plus > v.part ? (bord - x0 - aCote(valeurs[i]) - b.parts * w) / b.plus : Infinity)));
+        const taille = x => (x < v.part ? Math.min(w, Math.max(BOUT, x * echelle)) : Math.max(w, x * plus));
         const bout = (x, source) => long(x, source, x0, taille(x));
         // (Ce qui s'enlève peut dépasser une part : « 3 parts, 8 de moins ».)
         const ote = b => Math.min(b.parts * w - 6, taille(b.moins));
@@ -959,7 +978,7 @@
           for (let k = 0; k < b.parts; k += 1) {
             formes.push(R(x0 + k * w, y, w, H));
             const place = Math.min(w, b.parts * w - (b.moins ? ote(b) : 0) - k * w) - 4;
-            if (aide.part !== undefined && place > 16 && !(CHERCHE.has(aide.part) && (k || i !== dite))) formes.push(T(x0 + k * w + (place + 4) / 2, y + H / 2 + 7, morceau(aide.part, v.part, {u: w > 60 ? unite : ""}), {place, taille: 18}));
+            if (aide.part !== undefined && place > 16) formes.push(T(x0 + k * w + (place + 4) / 2, y + H / 2 + 7, morceau(aide.part, v.part, {u: w > 60 ? unite : ""}), {place, taille: 18}));
           }
           const x = x0 + b.parts * w;
           if (b.plus) {
@@ -977,6 +996,62 @@
         if (aide.tout !== undefined) formes.push(V(x0 + debord + 4, 8, bas - 2), T(x0 + debord + 22, (8 + bas) / 2 + 7, morceau(aide.tout, v.tout), {place: 64, ancre: "start"}));
         h = bas + 8;
         lu = `Des barres faites avec la même part : ${aide.barres.map(b => b.nom).join(", ")}.`;
+        break;
+      }
+      case "regroupe": {
+        // (Ce qui manque à une barre, « 6 de moins » : on le rajoute au total,
+        // et toutes les parts deviennent pareilles. Cette barre se met au bout.)
+        const barres = v.barres.filter(b => !b.moins).concat(v.barres.filter(b => b.moins));
+        const bouts = barres.flatMap((b, i) => [
+          ...Array.from({length: b.parts}, () => ({i, valeur: v.part, fond: "bleu", m: morceau(aide.part, v.part, {u: ""})})),
+          ...(b.plus ? [{i, valeur: b.plus, fond: "orange", m: morceau(b.brut.plus, b.plus, {u: ""})}] : [])]);
+        const manque = barres.filter(b => b.moins);
+        const w = largeurs(bouts.map(b => b.valeur), W, Math.min(26, W / bouts.length));
+        let x = X;
+        bouts.forEach((b, k) => { b.x = x; b.w = w[k]; x += w[k]; });
+        const echelle = W / bouts.reduce((s, b) => s + b.valeur, 0);
+        const ajout = manque.map(b => ({m: morceau(b.brut.moins, b.moins, {u: "", avant: "+ "}), w: Math.max(MINI, b.moins * echelle), x: 0}));
+        let fin = X + W;
+        ajout.slice().reverse().forEach(a => { a.x = fin - a.w; fin = a.x; });
+        const y = sorties(ajout).length ? 30 : 6;
+        formes.push(R(X, y, fin - X, 36, "blanc"), T((X + fin) / 2, y + 25, morceau(aide.tout, v.tout), {place: fin - X - 8}));
+        ajout.forEach(a => formes.push(R(a.x, y, a.w, 36, "tirets")));
+        rangee(ajout, y, 36, true, 18);
+        const bas = y + 36;
+        bouts.forEach(b => formes.push(R(b.x, bas, b.w, 42, b.fond)));
+        ajout.forEach(a => formes.push(R(a.x, bas, a.w, 42, "tirets")));
+        // (Ce qui dépasse une part ne se lit que sur les parts encore entières.)
+        const visibles = bouts.map(b => ({x: b.x, w: Math.min(b.x + b.w, Math.max(b.x, fin)) - b.x, m: b.m, fond: b.fond})).filter(b => b.w > 22);
+        const dehors = sorties(visibles.filter(b => b.fond === "orange"));
+        visibles.filter(b => !dehors.includes(b)).forEach(b => formes.push(T(b.x + b.w / 2, bas + 28, b.m, {place: b.w - 4, taille: 19})));
+        // Dessous, à qui sont ces parts. (Un bout trop étroit : son nombre
+        // s'écrit avec le nom.)
+        let suivant = X;
+        const noms = barres.map((b, i) => {
+          const siens = bouts.filter(z => z.i === i);
+          const d = siens[siens.length - 1];
+          const a = Math.min(d.x + d.w, b.moins ? ajout[manque.indexOf(b)].x : Infinity);
+          const c = {de: suivant, a, nom: b.nom, cherche: aide.cherche === b.nom};
+          suivant = d.x + d.w;
+          return c;
+        });
+        noms.forEach(c => {
+          if (c.a - c.de > 8) formes.push(A(c.de + 2, c.a - 2, bas + 46));
+          c.x = borner((c.de + c.a) / 2, 30, 330);
+          c.lignes = lignesDuNom(c.nom, c.a - c.de - 4);
+          c.w = Math.max(...c.lignes.map(t => largeurDe(t, NOM)));
+        });
+        // (Deux noms qui se toucheraient : un sur deux descend d'une ligne.)
+        const serres = noms.some((c, i) => i && c.x - noms[i - 1].x < (c.w + noms[i - 1].w) / 2 + 8);
+        noms.forEach((c, i) => { c.y = bas + 76 + (serres && i % 2 ? 16 * Math.max(...noms.map(z => z.lignes.length)) : 0); });
+        const fond = Math.max(...noms.map(c => c.y + 16 * (c.lignes.length - 1)));
+        noms.forEach((c, i) => {
+          c.lignes.forEach((t, k) => formes.push(T(c.x, c.y + 16 * k, mots(t), {place: 2 * Math.min(c.x, 360 - c.x) - 2, taille: NOM})));
+          if (c.cherche) formes.push(T(c.x, fond + 22, morceau("?", v.longueurs[v.barres.indexOf(barres[i])]), {taille: 19}));
+        });
+        dehors.forEach(b => formes.push(T(b.x + b.w / 2, bas + 27, b.m, {place: b.w + 6, taille: 13})));
+        h = fond + 6 + (aide.cherche ? 22 : 0);
+        lu = `Le total en haut. Dessous, ${bouts.length} morceaux bout à bout${manque.length ? ", après avoir ajouté ce qui manque" : ""}.`;
         break;
       }
       case "dit": {
@@ -1002,7 +1077,18 @@
   // Les schémas d'un énoncé, un ou deux (le premier donne « A », ou la case
   // « _ » du second), et l'équation au-dessus quand il y en a une.
   function schemasDe(version, nombres) {
-    const aides = [].concat(version.aide);
+    const aides = [].concat(version.aide).map(aide => partageDe(aide) || aide);
+    const suite = aides.length > 1 ? Object.assign({}, nombres, {A: dessiner(version, nombres, aides[0], 1, nombres).valeur}) : nombres;
+    // (Un partage inégal porte la suite : le même, regroupé.)
+    return schemasSimples(version, nombres, aides).map((schema, i) => {
+      const partage = partageDe(aides[i]);
+      if (!partage || (aides.length > 1 && !i)) return schema;
+      const parts = resoudre(partage, suite).barres;
+      const {schema: regroupe} = dessiner(version, nombres, Object.assign({}, partage, {t: "regroupe"}), 0, suite);
+      return figer(Object.assign({}, schema, {regroupe, parts: parts.reduce((s, b) => s + b.parts, 0), plus: parts.some(b => b.plus), moins: parts.some(b => b.moins)}));
+    });
+  }
+  function schemasSimples(version, nombres, aides) {
     if (aides.length === 1) return [dessiner(version, nombres, aides[0], 0, nombres).schema];
     const premier = dessiner(version, nombres, aides[0], 1, nombres);
     const suite = Object.assign({}, nombres, {A: premier.valeur});

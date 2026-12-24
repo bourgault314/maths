@@ -205,27 +205,58 @@ test("la place sur le serveur : le plus gros parcours possible garde une marge",
   assert.ok(cles <= plafond("cles_max") - 400, `${cles} clés pour ${plafond("cles_max")}`);
 });
 
-// Règle de Gwenaël (23/12) : dans un schéma, un seul « ? », et il se remplit
-// pendant que l'élève tape.
-test("le « ? » du schéma : un seul par énoncé, et il écrit ce que l'élève tape", () => {
+// Règle de Gwenaël (23/12) : dans un schéma, une seule valeur cherchée, et elle
+// se remplit pendant que l'élève tape. (24/12, comme dans Splat : dans un
+// partage, chaque part pareille porte le même « ? » ; dans le schéma regroupé
+// aussi.)
+test("le « ? » du schéma : une seule valeur par énoncé, et elle écrit ce que l'élève tape", () => {
   PB.cles.forEach(cle => PB.etoile(cle).types.forEach(t => t.histoires.forEach(h => h.versions.forEach((version, v) => version.tirages.forEach((_, j) => {
     const e = PB.enonce(h.n, v, j);
-    const cherches = e.schemas.flatMap(s => s.formes).flatMap(f => f.m || []).filter(m => m.cache === 0);
-    // (Une question qui met sur la voie, sans nombre : pas de « ? » à remplir.)
-    if ([].concat(version.aide).some(a => a.t === "dit")) { assert.equal(cherches.length, 0, e.court); return; }
-    assert.equal(cherches.length, 1, `${e.court} : ${cherches.length} « ? »`);
-    const [{frappe, avant = "", vu}] = cherches;
-    if (e.oui !== null) { assert.equal(frappe, undefined, e.court); return; }
-    if (e.cases || e.unite === "fraction") {
-      const net = x => x.replace(/[\s+]/g, "");
-      assert.ok(e.cases ? frappe.length === 2 : frappe === "fraction", e.court);
-      assert.equal(net(vu), net(e.lue), e.court);
-      return;
-    }
-    // Le nombre du schéma est la réponse, avec ce qui l'entoure.
-    const nombre = vu.slice(avant.length, vu.length - frappe[0].length).replace(/\s/g, "").replace("−", "-").replace(",", ".");
-    assert.ok(Math.abs(Number(nombre) - e.resultat) < 1e-9, `${e.court} : « ${vu} » pour ${e.resultat}`);
+    const partage = e.schemas.find(s => s.regroupe);
+    [e.schemas, ...(partage ? [e.schemas.map(s => s.regroupe || s)] : [])].forEach(schemas => {
+      const cherches = schemas.flatMap(s => s.formes).flatMap(f => f.m || []).filter(m => m.cache === 0);
+      // (Une question qui met sur la voie, sans nombre : pas de « ? » à remplir.)
+      if ([].concat(version.aide).some(a => a.t === "dit")) { assert.equal(cherches.length, 0, e.court); return; }
+      if (partage || [].concat(version.aide).some(a => a.t === "barres")) assert.ok(cherches.length > 0, `${e.court} : pas de « ? »`);
+      else assert.equal(cherches.length, 1, `${e.court} : ${cherches.length} « ? »`);
+      cherches.forEach(({frappe, avant = "", vu}) => {
+        if (e.oui !== null) { assert.equal(frappe, undefined, e.court); return; }
+        if (e.cases || e.unite === "fraction") {
+          const net = x => x.replace(/[\s+]/g, "");
+          assert.ok(e.cases ? frappe.length === 2 : frappe === "fraction", e.court);
+          assert.equal(net(vu), net(e.lue), e.court);
+          return;
+        }
+        // Le nombre du schéma est la réponse, avec ce qui l'entoure.
+        const nombre = vu.slice(avant.length, vu.length - frappe[0].length).replace(/\s/g, "").replace("−", "-").replace(",", ".");
+        assert.ok(Math.abs(Number(nombre) - e.resultat) < 1e-9, `${e.court} : « ${vu} » pour ${e.resultat}`);
+      });
+    });
   })))));
+});
+
+// Gwenaël (24/12) : « il faut me faire le schéma regroupé aussi, regarde Splat ».
+test("un partage inégal a son schéma regroupé : le total en haut, toutes les parts dessous, rien ne dépasse", () => {
+  let partages = 0;
+  TOUS.forEach(({h, v, e}) => {
+    const aides = [].concat(h.versions[v].aide), aide = aides[aides.length - 1];
+    const schema = e.schemas.find(s => s.regroupe);
+    const inegal = (["comparer", "fois"].includes(aide.t) && aide.k !== "?" && (aide.grand === "?" || aide.petit === "?")) || (aide.t === "barres" && !aide.egales);
+    assert.equal(Boolean(schema), inegal && aide.tout !== undefined && aide.tout !== "?", e.court);
+    if (!schema) return;
+    partages += 1;
+    const {formes} = schema.regroupe;
+    const cases = formes.filter(f => f.r);
+    cases.forEach(f => assert.ok(f.r[0] >= -.5 && f.r[0] + f.r[2] <= 360.5 && f.r[2] > 0, e.court));
+    // Le haut et le bas ont la même longueur ; les parts sont toutes pareilles.
+    const [haut, bas] = [...new Set(cases.map(f => f.r[1]))].sort((a, b) => a - b).map(y => cases.filter(f => f.r[1] === y));
+    const bout = liste => Math.max(...liste.map(f => f.r[0] + f.r[2]));
+    assert.ok(Math.abs(bout(haut) - bout(bas)) < .5, `${e.court} : ${bout(haut)} en haut, ${bout(bas)} en bas`);
+    const bleues = bas.filter(f => f.fond !== "orange" && f.fond !== "tirets").map(f => f.r[2]);
+    assert.equal(bleues.length, schema.parts, e.court);
+    assert.ok(Math.max(...bleues) - Math.min(...bleues) < .5, e.court);
+  });
+  assert.ok(partages > 500, `${partages} partages`);
 });
 
 // Relecture de Codex (23/12) : un schéma n'est pas toujours à l'échelle, mais

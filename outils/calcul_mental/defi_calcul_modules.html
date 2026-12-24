@@ -7223,6 +7223,54 @@
           dessin.innerHTML = AIDES.dessinerImage(pourEcran(court));
           aide.lastChild.replaceWith(dessin.firstChild);
         }
+        avecRegrouper(image);
+      }
+
+      // Un partage inégal, comme dans Splat (Gwenaël, 24/12/2026) : le schéma
+      // qui compare, puis une flèche vers le schéma regroupé, et retour. Les
+      // deux tiennent dans la même place : rien ne saute, et le « ? » se
+      // remplit dans les deux à la fois.
+      let regroupeVu = {partage: null, oui: false};
+      function avecRegrouper(image) {
+        const blocs = (image && Array.isArray(image.blocs) && image.blocs) || [];
+        const bloc = blocs.find(b => b.schema && b.schema.regroupe);
+        if (!bloc) return;
+        const aide = $("aide");
+        const fini = !image.masque;
+        // (Le même calcul redessiné garde le schéma que l'élève regardait ; la
+        // correction montre le schéma regroupé.)
+        if (regroupeVu.partage !== bloc.schema || fini) regroupeVu = {partage: bloc.schema, oui: fini};
+        const boite = document.createElement("div");
+        boite.innerHTML = AIDES.dessinerImage(pourEcran({...image, blocs: blocs.map(b => (b === bloc ? {schema: b.schema.regroupe} : b))}));
+        const place = aide.lastChild, dessins = [place, boite.firstChild];
+        const dits = dessins.map(svg => svg.getAttribute("aria-label") || "");
+        const cotes = dessins.map(svg => svg.getAttribute("viewBox").split(/\s+/).slice(2).map(Number));
+        const [large, haut] = [0, 1].map(i => Math.max(...cotes.map(c => c[i])));
+        dessins.forEach((svg, i) => {
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          g.setAttribute("class", i ? "dc-vue-regroupe" : "dc-vue-compare");
+          g.setAttribute("transform", `translate(${(large - cotes[i][0]) / 2} ${(haut - cotes[i][1]) / 2})`);
+          g.append(...svg.childNodes);
+          place.append(g);
+        });
+        place.setAttribute("viewBox", `0 0 ${large} ${haut}`);
+        place.classList.add("dc-partage");
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "dc-regrouper";
+        const montrer = () => {
+          place.classList.toggle("est-regroupe", regroupeVu.oui);
+          place.setAttribute("aria-label", dits[Number(regroupeVu.oui)]);
+          bouton.textContent = regroupeVu.oui ? "←\u00a0Comparer" : "Regrouper\u00a0→";
+        };
+        bouton.addEventListener("click", () => {
+          regroupeVu.oui = !regroupeVu.oui;
+          montrer();
+          // (« Entrée » reste à « Valider ».)
+          bouton.blur();
+        });
+        montrer();
+        aide.append(bouton);
       }
 
       // « J'écris » (lot « relier », 31/10/2026) : le dessin au-dessus des
