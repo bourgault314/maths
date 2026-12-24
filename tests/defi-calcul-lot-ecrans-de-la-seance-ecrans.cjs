@@ -8,7 +8,7 @@
 //   SORTIE=captures/ … : les captures.
 //   LENT=8 (Chromium) : le processeur ralenti 8 fois, comme une machine lente.
 //
-//   la carte     « CP » … « 2de » sous les ceintures ; le but du jour sans
+//   la carte     « CP » … « 1re spé » sous les ceintures ; le but du jour sans
 //                case : « Aujourd'hui : une étoile de la ligne Jusqu'à 20 » ;
 //   Je tente     ni « Calcul 1 sur 6 », ni pastille, ni barre ; les ronds et
 //                « 5 justes pour l'étoile » ; la flèche de retour reste ;
@@ -89,8 +89,8 @@ async function cas(nom, f) {
 let echecs = 0;
 const visible = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return false; const st = getComputedStyle(e); return st.display !== "none" && st.visibility !== "hidden"; }, sel);
 const texte = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText : ""; }, sel).then(espaces);
-// Un geste de l'élève, une minute moins une seconde après le précédent (le temps actif compte).
-const geste = async (p, f) => { await pause(p, 59000); await f(); await pause(p, 400); };
+// Un geste de l'élève, une demi-minute après le précédent (le temps actif compte).
+const geste = async (p, f) => { await pause(p, 30000); await f(); await pause(p, 400); };
 async function cliquerTexte(p, motif) {
   const ok = await p.evaluate(src => { const re = new RegExp(src); const b = [...document.querySelectorAll("button, a[href], [role=button]")].find(b => b.getClientRects().length && !b.disabled && re.test((b.innerText || "").replace(/[\s\u00a0\u202f]+/g, " ").trim())); if (b) b.click(); return Boolean(b); }, motif.source);
   assert.ok(ok, `bouton ${motif}`);
@@ -105,7 +105,7 @@ async function cliquerTexte(p, motif) {
     await cas("la carte : les classes sous les ceintures, le but du jour sans case", async () => {
       const {ctx, p, erreurs} = await ouvrir(nav, base, largeur, hauteur);
       const classes = await p.evaluate(() => [...document.querySelectorAll("#carte-etages .ck-onglet")].map(b => [b.querySelector(".ck-onglet-classe").textContent, b.querySelector(":scope > span").textContent]));
-      assert.deepEqual(classes.map(c => c[0]), ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de"]);
+      assert.deepEqual(classes.map(c => c[0]), ["CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2de", "1re spé"]);
       assert.equal(classes[0][1], "0/21", "le compte reste dessous");
       assert.equal(await p.evaluate(() => document.querySelectorAll("#acc-but .ck-coche").length), 0, "pas de case");
       assert.equal(await texte(p, "#acc-but"), "Aujourd’hui : une étoile de la ligne Jusqu’à 20");
@@ -125,22 +125,25 @@ async function cliquerTexte(p, motif) {
       assert.ok(haut.calcul - haut.ronds < 60, `le calcul est sous les ronds (${Math.round(haut.calcul - haut.ronds)} px)`);
       await tient(p, largeur, hauteur, "Je tente");
       await photo(p, `tente-${appareil}`);
-      // Deux « Je tente » ratés (deux faux chacun), un geste par minute : le temps de la séance passe.
+      // Des « Je tente » ratés (tout faux ; depuis le 23/12/2026, ils se jouent
+      // jusqu'au 6e calcul), deux gestes par minute : le temps de la séance passe.
       let calculs = 0;
       for (let essai = 0; essai < 6; essai += 1) {
-        for (let k = 0; k < 2; k += 1) {
+        for (let k = 0; k < 6; k += 1) {
+          assert.equal(await visible(p, "#play"), true, `le calcul ${k + 1} sur 6 se joue`);
           await geste(p, () => p.click('#play [data-key="9"]'));
           await geste(p, () => p.click("#validate")); calculs += 1;
           if (await visible(p, "#validate") && await p.evaluate(() => document.querySelector("#validate").textContent) !== "Valider") await geste(p, () => p.click("#validate"));
         }
         await pause(p, 1500);
-        assert.match(await texte(p, "#result"), /Pas encore/, "le bilan d'un « Je tente » raté");
+        assert.match(await texte(p, "#result"), /Pas encore validée\./, "le bilan d'un « Je tente » raté");
         // Le temps passé, le bilan propose « Continuer » (vers « Séance terminée »).
         const continuer = await p.evaluate(() => [...document.querySelectorAll("#result-suite button")].some(b => b.getClientRects().length && /^Continuer/.test(b.innerText.trim())));
         if (continuer) break;
         await geste(p, () => cliquerTexte(p, /^Je retente$/)); await pause(p, 1200);
       }
-      const essais = calculs / 2;
+      const essais = calculs / 6;
+      assert.ok(essais >= 2, "au moins deux essais");
       await cliquerTexte(p, /^Continuer/); await pause(p, 1200);
       const fin = await texte(p, "#result");
       assert.match(fin, /^Séance terminée/);

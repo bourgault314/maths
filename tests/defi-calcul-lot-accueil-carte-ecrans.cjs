@@ -25,9 +25,9 @@
 //               ceinture sur une ligne ; les onglets (390 px au lieu de 432)
 //               gardent chaque compte entier, sur une ligne ;
 //   ? et retour le « ? » ouvre « Comment ça marche ? » ; « ← La carte » ramène
-//               à la carte, sur l'étage de « Commencer » ;
-//   séance      « Commencer » lance la séance ; le retour dit « La carte » et y
-//               ramène ; le bouton dit alors « Continuer » (séance ouverte) ;
+//               à la carte, sur la ceinture qu'on regardait ;
+//   séance      « Commencer » lance la séance ; le retour dit « J'arrête » et,
+//               sans aucune réponse, ramène à la carte ; le bouton dit alors « Continuer » (séance ouverte) ;
 //               le retour du navigateur ramène aussi à la carte.
 
 const assert = require("node:assert/strict");
@@ -263,7 +263,7 @@ async function cas(n, f) {
       });
     }
 
-    await cas(`${f} : le « ? » ouvre « Comment ça marche ? » ; « ← La carte » ramène à la carte, sur l'étage de « Commencer »`, async () => {
+    await cas(`${f} : le « ? » ouvre « Comment ça marche ? » ; « ← La carte » ramène à la carte, sur la ceinture regardée`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, plein, parcours: EN_AVANCE});
       await s.page.click("#carte-etages .ck-onglet:nth-child(1)");
       await pause(s.page, 300);
@@ -277,18 +277,23 @@ async function cas(n, f) {
       await pause(s.page, 400);
       const a = await arrivee(s.page);
       assert.equal(a.carte, true);
-      assert.equal(a.onglet, COURANT_AVANCE, "revenu sur l'étage de « Commencer »");
+      // (Lot V2b, choix de Gwenaël du 30/11/2026 : on revient à la ceinture
+      // de l'onglet touché, plus à celle de « Commencer ».)
+      assert.notEqual(COURANT_AVANCE, 1);
+      assert.equal(a.onglet, 1, "revenu sur la ceinture qu'on regardait");
       assert.deepEqual(s.erreurs, []);
       await s.ctx.close();
     });
 
-    await cas(`${f} : la séance — « ← La carte » y ramène, le bouton dit « Continuer » ; le retour du navigateur aussi`, async () => {
+    await cas(`${f} : la séance — « J'arrête », sans réponse, ramène à la carte, le bouton dit « Continuer » ; le retour du navigateur aussi`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, plein});
       await s.page.click("#carte-continuer");
       await pause(s.page, 1500);
       assert.equal(await visible(s.page, "#play"), true, "la séance commence");
-      assert.equal(await s.page.evaluate(() => document.querySelector("#game-menu .game-menu-label").textContent), "La carte");
-      assert.equal(await s.page.getAttribute("#game-menu", "aria-label"), "Arrêter et revenir à la carte");
+      assert.equal(await s.page.evaluate(() => document.querySelector("#game-menu .game-menu-label").textContent), "J’arrête");
+      // (« Je tente » jusqu'au bout, validé par Gwenaël le 23/12/2026 : on
+      // s'arrête en voyant ses réponses ; sans aucune réponse, c'est la carte.)
+      assert.equal(await s.page.getAttribute("#game-menu", "aria-label"), "J’arrête et je vois mes réponses");
       await photo(s.page, `${f}-04-seance`);
       await s.page.click("#game-menu");
       await pause(s.page, 500);
