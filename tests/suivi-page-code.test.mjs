@@ -38,16 +38,16 @@ test("plus de phrase sous la carte, plus de conseil faux : les six cases disent 
     "le module commun tient la case, avec le nettoyage de la page");
 });
 
-test("premier écran : grand logo centré, pas d'en-tête ; l'espace de l'élève le retrouve", () => {
+test("premier écran : grand logo centré, rien d'autre en haut", () => {
   assert.match(page, /<body class="sur-code">/, "la page s'ouvre sur l'écran du code");
-  assert.match(page, /body\.sur-code \.entete \{ display: none; \}/);
+  assert.match(page, /body\.sur-code \.pied img \{ display: none; \}/, "un seul logo, le grand");
   assert.match(page, /<section id="ecran-code">\s*<img class="logo-accueil" src="mathsgo-logo\.png" alt="maths&amp;go" width="180" height="84">\s*<h1>Mon espace<\/h1>/);
   assert.match(page, /#ecran-code \{ text-align: center;/);
   assert.match(page, /\n  dessinerCases\(\);\n  const revenuDUneAppli = retourDepuisAppli\(\);\n  if \(oublierSiDemande\(\)\) \{/,
     "les cases sont dessinées dès l'ouverture : la 1re attend avant même qu'on touche");
   const espace = page.slice(page.indexOf("  function afficherEspace("), page.indexOf("\n  }\n", page.indexOf("  function afficherEspace(")));
   assert.match(espace, /\$\("ecran-espace"\)\.hidden = false;\s*document\.body\.classList\.remove\("sur-code"\);/,
-    "une fois entré, l'élève retrouve l'en-tête (sa classe, « Se déconnecter »)");
+    "une fois entré, l'élève trouve son prénom, sa classe, « Se déconnecter »");
 });
 
 test("« Entrer » : toute la largeur au téléphone, centré sur ordinateur", () => {
