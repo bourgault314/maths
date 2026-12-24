@@ -209,11 +209,11 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
                "codeAffiche", "jourAffiche", "appliEvaluation", "ouvrir",
                // Lot « code en cases » : « Se déconnecter » (seDeconnecter) referme
                // aussi la question « C'est toujours toi ? » si elle est posée.
-               "gardeVisible", "cacherGarde", source)(
+               "gardeVisible", "cacherGarde", "poserControle", source)(
     $, fenetre, code => codesEcrits.push(code), () => codeEnMemoire, nettoyer, () => {},
     () => { dessins.n += 1; }, documentFactice, () => { directs.arrets += 1; }, 0, espace => semaines.push(espace),
     codeAffiche, "2026-11-12", {cle: "defi-tables"}, (code, silencieux) => ouvertures.push([code, silencieux]),
-    false, () => {});
+    false, () => {}, controle => semaines.push(["contrôle", controle]));
   assert.ok(gestionnaire, "le gestionnaire de « pageshow » doit être posé");
   gestionnaire({persisted});
   return {$, elements, classesCorps, classesHtml, dessins, directs, semaines, codesEcrits, ouvertures};
@@ -225,7 +225,7 @@ function executerPageshow({persisted, codeEnMemoire, codeAffiche = "ABC123"}) {
 test("« Se déconnecter » fait le même ménage que le retour de cache", () => {
   const {$, classesCorps, classesHtml, dessins, directs, semaines} = executerPageshow({persisted: false, codeEnMemoire: "ABC123"});
   $("changer").ecouteurs.click();
-  assert.deepEqual(semaines, [null], "« Ma semaine » est vidée (lot S3)");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "« Ma semaine » est vidée (lot S3)");
   assert.ok(!classesHtml.has("retour"), "l'écran du code n'est plus caché par la classe du retour (lot 8)");
   assert.equal(directs.arrets, 1, "la surveillance de la séance en direct s'arrête, sa tuile part");
   assert.ok(classesCorps.has("sur-code"), "l'écran du code retrouve sa mise en page (sans en-tête)");
@@ -271,7 +271,7 @@ test("le retour d'un cache avec le code d'un AUTRE élève : l'écran de l'ancie
   assert.equal($("titre").textContent, "Mon espace", "le prénom de l'ancien est parti");
   assert.equal($("classe").textContent, "");
   assert.equal($("applis").textContent, "", "ses activités (et leurs liens) aussi");
-  assert.deepEqual(semaines, [null], "sa semaine aussi");
+  assert.deepEqual(semaines, [null, ["contrôle", null]], "sa semaine aussi");
   assert.equal(directs.arrets, 1, "sa surveillance de la séance en direct s'arrête");
   assert.equal($("evaluation-lien").href, "#", "la tuile de l'évaluation ne mène plus nulle part");
   assert.deepEqual(codesEcrits, [], "le code du nouvel élève n'est PAS effacé");

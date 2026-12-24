@@ -248,7 +248,7 @@ function laCarte({classe, eleves}, appels = []) {
   const etat = {classe, eleves, relues: 0, relire: null};
   const outils = new Function("document", "$", "messager", "etat", "appelBorne", "portesDuServeur",
     `let classe = etat.classe; let eleves = etat.eleves; let reglageEnCours = false; let droitClasse = "proprietaire"; let generation = 1; let jeton = "j"; let vue = "reglages"; let demandeAppli = 0;
-     const SANS_VERIFICATION = "…"; function surErreur() {} function poserQuiVoit() {}
+     const SANS_VERIFICATION = "…"; function viderControle() {} function surErreur() {} function poserQuiVoit() {}
      async function relireBornee() { etat.relues += 1; if (etat.relire) { const lu = etat.relire(); if (lu.classe.portes === undefined) Object.assign(lu.classe, portesDuServeur(lu.classe, lu.eleves)); classe = lu.classe; eleves = lu.eleves; return true; } return false; }
      ${APPLIS_PROF}
      function nomDeLAppli(cle) { return (APPLIS.find(appli => appli.cle === cle) || {nom: cle}).nom; }
