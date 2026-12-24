@@ -11749,13 +11749,13 @@
             }
             if (juste && question.deuxieme && !mouvement.perime) texteJuste = "Bravo ! Tu le savais.";
           }
-          // (Lot « finir la séance » : la dernière réponse du paquet, le 2e
-          // calcul après un faux compris.)
-          if (serie.genre === "jour" && !serie.perimee && !MODE_PROF && serie.index + 1 >= serie.questions.length) {
-            parcours = PARCOURS.noterPaquetFini(parcours, {aujourdhui: jourCourant()});
-            sauverParcours();
-          }
           if (serie.genre === "tente") renderPoints();
+        }
+        // (Lot « finir la séance » : la dernière réponse du paquet, le 2e
+        // calcul après un faux compris.)
+        if (!question.retour && serie.genre === "jour" && !serie.perimee && !MODE_PROF && serie.index + 1 >= serie.questions.length) {
+          parcours = PARCOURS.noterPaquetFini(parcours, {aujourdhui: jourCourant()});
+          sauverParcours();
         }
         // Lot T1 : un fait par cœur raté à l'essai — pas de correction, le
         // dessin tout de suite.

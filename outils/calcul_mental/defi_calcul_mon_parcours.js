@@ -3519,6 +3519,8 @@
       minutes: ouverte ? minutesDeSeance(p.seance.p[PLAN.minutes]) : minutesDeSeance(minutes),
       secondes: secondesDeSeance(p, aujourdhui),
       etape: ouverte ? p.seance.etape : 0,
+      // Ouverte, mais rien n'y est fait (un écran ouvert puis quitté).
+      vide: ouverte && !seanceAFaitQuelqueChose(p.seance),
       obligatoire,
       paquet,
       // (Lot « les retours » : en points — ce qui se joue encore aujourd'hui
@@ -3530,9 +3532,7 @@
       tempsPasse: ouverte && !tientDansLeTemps(p, "tente", aujourdhui),
       // Le temps prévu est passé : plus de paquet proposé en plus.
       tempsEcoule: tempsPasse(p, aujourdhui),
-      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage),
-      // Ouverte, mais rien n'y est fait (un écran ouvert puis quitté).
-      vide: ouverte && !seanceAFaitQuelqueChose(p.seance)
+      aFermer: ouverte && !resteAFaire(p, plan, aujourdhui, reglage)
     };
   }
 
