@@ -877,7 +877,7 @@
           aide: {type: "carre-a1", cote: "10 cm", petite: "cm²", grande: "dm²"},
           apres: ["100 carreaux de 1 cm²", "= 1 dm²"]}
       ],
-      retenir: "Dans un carré de 1 dm de côté, 10 rangées de 10 carreaux de 1 cm² : 1 dm² = 10 cm × 10 cm = 100 cm².\nDe même, 1 m² = 10 dm × 10 dm = 100 dm².\nUn rectangle de 7 cm sur 4 cm : 7 cm × 4 cm = 28 cm².",
+      retenir: "Un carré de 1 dm de côté se découpe en 10 rangées de 10 carreaux de 1 cm² : 1 dm² = 10 cm × 10 cm = 100 cm².\nDe même, 1 m² = 10 dm × 10 dm = 100 dm².",
       cahier: "Je recopie cela dans mon cahier.",
       relations: ["1 m² = 100 dm²", "1 dm² = 100 cm²", "1 m = 10 dm", "1 dm = 10 cm"],
       reperes: []
@@ -1778,7 +1778,7 @@
             apres: {instants: [{t: 463}, {t: 557, vert: true, sous: "1re gare"}, {t: 609, vert: true, sous: "2e gare"}], arcs: [{de: 0, a: 1, texte: "1 h 34 min"}, {de: 1, a: 2, texte: "52 min"}]}},
           apres: ["7 h 43 + 1 h 34 min = 9 h 17", "9 h 17 + 52 min = 10 h 09"]}
       ],
-      retenir: "Je dessine l'axe du temps et je passe par l'heure pile : de 7 h 47 à 8 h 16, c'est 13 min + 16 min = 29 min.\nAvec deux étapes, je trouve d'abord l'heure du milieu.\nHorloge : un petit trait, 1 min.",
+      retenir: "Je dessine l'axe du temps et je passe par l'heure pile : de 7 h 47 à 8 h 16, c'est 13 min + 16 min = 29 min.\nAvec deux étapes, je trouve d'abord l'heure du milieu.",
       cahier: "Je recopie cela dans mon cahier.",
       reperes: []
     },
