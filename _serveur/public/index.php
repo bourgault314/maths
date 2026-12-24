@@ -390,7 +390,7 @@ try {
      Gwenaël). Aujourd'hui : un petit point bleu
      (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
      la même coupelle, passés comme à venir. La même carte avec ou sans
-     « À faire ». ------------------------------------------------ */
+     travail à faire. ------------------------------------------------ */
   /* Une seule bande (24/12/2026, choix de Gwenaël) : la semaine et, quand il y
      en a un, le prochain contrôle ; sans contrôle, la semaine prend tout. */
   .bande { display: flex; align-items: center; gap: 14px 20px; box-sizing: border-box; margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff;
@@ -433,7 +433,6 @@ try {
     cursor: pointer; touch-action: manipulation; }
   .bande .controle[hidden] { display: none; }
   .bande .controle:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
-  .bande .semaine[hidden] + .controle { flex: 1; max-width: none; } /* l'élève n'a pas encore travaillé */
   @media (hover: hover) { .bande .controle:hover { background: #fbe0e4; color: #a3182c; transform: none; } }
   .calendrier { --l: 46px; position: relative; flex: none; width: var(--l); height: calc(var(--l) * 1.074); text-align: center; filter: drop-shadow(0 2px 2.5px rgba(8, 40, 90, .22)); }
   .calendrier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -514,11 +513,10 @@ try {
   .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 4px; }
   .porte-ligne .monde-p { width: clamp(20px, 6.4vw, 25px); height: clamp(20px, 6.4vw, 25px); }
   /* Une séance du jour pas encore finie (24/12/2026, choix de Gwenaël) : un
-     point orange posé sur le bord du rond, en haut à droite, et « À faire » à
-     la place de la ligne. */
+     point orange posé sur le bord du rond, en haut à droite. La ligne dit
+     toujours où l'élève en est ; le point seul dit « à faire ». */
   .point-a-faire { position: absolute; top: 14.6%; right: 14.6%; box-sizing: border-box; width: clamp(17px, 17%, 26px); aspect-ratio: 1; transform: translate(50%, -50%);
     border: 2.5px solid #fff; border-radius: 50%; background: #f26a1b; box-shadow: 0 2px 5px rgba(8, 40, 90, .28); }
-  .porte-ligne.a-faire { color: #b4470a; font-weight: 800; }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
@@ -656,7 +654,7 @@ try {
     <h1 id="titre">Mon espace</h1>
     <div class="identite">
       <span class="classe" id="classe" hidden></span>
-      <button type="button" class="secondaire" id="changer"><span>Se déconnecter</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg></button>
+      <button type="button" class="secondaire" id="changer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg><span>Se déconnecter</span></button>
     </div>
     </div>
     <!-- La séance en direct et l'évaluation : la première visible cache
@@ -1835,12 +1833,14 @@ try {
     const absents = new Set();
     const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
-    if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
-    // Lot S3 : la semaine, toutes applis ensemble.
+    // Lot S3 : la semaine, toutes applis ensemble. « connue » : du
+    // travail lu, ou aucune lecture en panne. Sinon la page ne dit pas « pas de
+    // travail » d'un jour qu'elle n'a pas pu lire.
     const aujourdhui = jourDeLAppareil();
-    const espace = {aujourdhui, jours: [], travail: false,
+    const lues = new Set(absents);
+    const espace = {aujourdhui, jours: [], connue: false,
       // (23/12/2026 : la feuille d'un jour, {jour: [{cle, fait, gagne}]}, et « À retravailler ».)
       details: {}, revoir: []};
     aLire.forEach((cle, i) => {
@@ -1852,7 +1852,8 @@ try {
       try { semaine = semaineDe(P, parcours[i], aujourdhui); } catch (_) { semaine = null; }
       if (semaine) {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
-        if (semaine.travail) espace.travail = true;
+        lues.add(cle);
+        if (semaine.travail) espace.connue = true;
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
           try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
@@ -1864,6 +1865,7 @@ try {
       if (revoir && espace.revoir.length < 3) espace.revoir.push({cle, quoi: revoir});
       if (jauge) jauges[cle] = jauge;
     });
+    if (aLire.every(cle => lues.has(cle))) espace.connue = true;
     espace.jours.sort();
     jauges[CLE_ESPACE] = espace;
     return jauges;
@@ -2050,15 +2052,20 @@ try {
       ligne = document.createElement("span");
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
-    } else if (aFaire) {
-      const point = document.createElement("span");
-      point.className = "point-a-faire";
-      point.setAttribute("aria-hidden", "true");
-      rond.append(point);
-      ligne = document.createElement("span");
-      ligne.className = "porte-ligne a-faire";
-      ligne.textContent = "À faire";
-    } else ligne = ligneDe(appli.cle, jauge, nCours);
+    } else {
+      ligne = ligneDe(appli.cle, jauge, nCours);
+      if (aFaire) {
+        const point = document.createElement("span");
+        point.className = "point-a-faire";
+        point.setAttribute("aria-hidden", "true");
+        rond.append(point);
+        // Le point ne se voit pas au lecteur d'écran : les mots, pour lui seul.
+        const mots = document.createElement("span");
+        mots.className = "a-lire-seul";
+        mots.textContent = " À faire aujourd’hui";
+        ligne.append(mots);
+      }
+    }
     textes.append(nom, ligne);
     porte.append(rond, textes);
     li.append(porte);
@@ -2202,7 +2209,7 @@ try {
       revoir: connues(brut.revoir).map(x => ({cle: x.cle, quoi: court(x.quoi)})).filter(x => x.quoi).slice(0, 3),
       aujourdhui: jourValide(brut.aujourdhui) ? brut.aujourdhui : "",
       jours: Array.isArray(brut.jours) ? brut.jours.filter(jourValide) : [],
-      travail: brut.travail === true
+      connue: brut.connue === true
     };
   }
 
@@ -2210,9 +2217,10 @@ try {
 
   // « Ma semaine » : sept cases du lundi au dimanche de la semaine EN COURS
   // (la date de l'appareil au moment du dessin : une copie de la veille se
-  // redessine juste), ✓ les jours de travail, toutes applis ensemble. Rien
-  // tant que l'élève n'a jamais travaillé. Tout est construit par
-  // createElement et textContent.
+  // redessine juste), ✓ les jours de travail, toutes applis ensemble. TOUJOURS
+  // là quand un élève est affiché (24/12/2026, choix de Gwenaël) : qu'il ait
+  // déjà travaillé ou non, et même avant que son travail soit lu — les jours
+  // sont alors sans ✓. Tout est construit par createElement et textContent.
   // `portes` : {applis, code, billet}, pour la feuille d'un jour (23/12/2026) :
   // un jour travaillé dont la page sait dire quelque chose devient un bouton.
   function poserSemaine(espace, portes) {
@@ -2221,13 +2229,15 @@ try {
     const cases = $("semaine-jours");
     cases.textContent = "";
     $("semaine-compte").textContent = "";
-    if (!espace || !espace.travail) { carte.hidden = true; fermerFeuille(); return; }
+    if (!portes) { carte.hidden = true; fermerFeuille(); return; }
+    const joursFaits = espace ? espace.jours : [];
+    const connue = !!espace && espace.connue;
     const aujourdhui = jourDeLAppareil();
     const lundi = lundiDeJour(aujourdhui);
     let compte = 0;
     JOURS_LETTRES.forEach(([lettre, nom], i) => {
       const jour = jourDecale(lundi, i);
-      const fait = jour <= aujourdhui && espace.jours.includes(jour);
+      const fait = jour <= aujourdhui && joursFaits.includes(jour);
       if (fait) compte += 1;
       const li = document.createElement("li");
       li.className = [fait ? "fait" : "", jour === aujourdhui ? "aujourdhui" : ""].filter(Boolean).join(" ");
@@ -2238,7 +2248,7 @@ try {
       const boite = document.createElement("span");
       boite.className = "case-jour";
       boite.append(noeudImage(fait ? "jour-fait" : "jour-vide", 160, 160));
-      const mots = `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""} : ${fait ? "travaillé" : jour > aujourdhui ? "à venir" : "pas de travail"}`;
+      const mots = `${nom}${jour === aujourdhui ? " (aujourd’hui)" : ""}${fait ? " : travaillé" : jour > aujourdhui ? " : à venir" : connue ? " : pas de travail" : ""}`;
       if (fait && feuille && lignesDuJour(jour).length) {
         const bouton = document.createElement("button");
         bouton.type = "button";
