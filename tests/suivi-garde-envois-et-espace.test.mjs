@@ -156,12 +156,12 @@ function monterEspace({memoire = {}, adresse = "/", referrer = "", navigation = 
   const perf = {getEntriesByType: () => (navigation ? [{type: navigation}] : [])};
   const DateFausse = {now: () => horloge.t};
   const etat = new Function("window", "document", "performance", "Date", "$", "stockage", "lireCode", "nettoyer",
-    "lireCopie", "ouvrir", "seDeconnecter", "SORTIE_PAR_LE_SITE", "URL", "URLSearchParams",
-    `let ouverture = 0, directTour = 0, directMinuteur = 0;\nconst fermerFeuille = () => {}, fermerInstaller = () => {};\n${source}\n` +
+    "lireCopie", "surveillerDirect", "ouvrir", "seDeconnecter", "SORTIE_PAR_LE_SITE", "URL", "URLSearchParams",
+    `let ouverture = 0, directTour = 0, directMinuteur = 0, directCode = lireCode();\nconst fermerFeuille = () => {}, fermerInstaller = () => {};\n${source}\n` +
     "return {retourDepuisAppli, absenceTropLongue, verifierGarde, repondreGarde, noterGeste, lireGeste, noterActivite: e => noterActivite(e), get visible() { return gardeVisible; }};")(
     fenetre, doc, perf, DateFausse, $, stockage, () => stock.get("mathsgo-suivi-code") || "",
     brut => String(brut || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6),
-    () => ({prenom: "Léa"}), (code, silencieux) => journal.push(["ouvrir", code, silencieux]),
+    () => ({prenom: "Léa"}), code => journal.push(["direct", code]), (code, silencieux) => journal.push(["ouvrir", code, silencieux]),
     () => { journal.push(["deconnexion"]); stock.delete("mathsgo-suivi-code"); },
     "https://mathsgo.re/?sortie=1", URL, URLSearchParams);
   const geste = (type, dansLaGarde = false) => {
@@ -214,7 +214,7 @@ test("Mon espace : le bon code rend l'écran (relu au serveur) ; trois erreurs o
   m.etat.repondreGarde(true);
   assert.equal(m.etat.visible, false);
   assert.ok(m.blocs.every(b => !b.inert));
-  assert.deepEqual(m.journal.at(-1), ["ouvrir", CODE, true]);
+  assert.deepEqual(m.journal, [["direct", CODE], ["ouvrir", CODE, true]], "la séance en direct est de nouveau lue");
   assert.equal(m.etat.absenceTropLongue(), false, "le compteur repart");
 
   const t = monterEspace({memoire: {"mathsgo-suivi-code": CODE}});

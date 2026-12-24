@@ -297,21 +297,28 @@ test("api/direct.php répond « code inconnu » (404) : tout part tout de suite 
 
 test("un clic d'activité quand le serveur ne connaît plus le code : pas de départ avec l'ancien billet, le ménage", async () => {
   const source = `let derniereDemande = null;\n${fonction("billetFrais")}\n${fonction("adresseAppli")}\n${fonction("ouvrirAppli")}\nreturn ouvrirAppli;`;
-  const essayer = async statut => {
+  let pannes = 0;
+  const essayer = async (statut, billets = {}) => {
     const departs = [];
     const menages = [];
     // Lot « code en cases » : ouvrirAppli consulte la question « C'est
     // toujours toi ? » (verifierGarde, gardeVisible) — ici, l'élève est actif.
-    const ouvrirAppli = new Function("fetch", "window", "lireCode", "revenirAuCode", "verifierGarde", "gardeVisible", source)(
-      () => Promise.resolve({ok: statut === 200, status: statut, json: () => Promise.resolve(statut === 200 ? {ok: true, billet: "neuf"} : {ok: false})}),
-      {location: {assign: a => departs.push(a)}, setTimeout: () => 0}, () => "ABC234", () => menages.push(1), () => false, false);
+    const ouvrirAppli = new Function("fetch", "window", "lireCode", "revenirAuCode", "verifierGarde", "gardeVisible", "direPanne", source)(
+      () => Promise.resolve({ok: statut === 200, status: statut, json: () => Promise.resolve(statut === 200 ? {ok: true, billet: billets.neuf ?? "neuf"} : {ok: false})}),
+      {location: {assign: a => departs.push(a)}, setTimeout: () => 0}, () => "ABC234", () => menages.push(1), () => false, false, () => { pannes += 1; });
     const lien = {dataset: {}};
-    await ouvrirAppli({button: 0, preventDefault() {}}, lien, {url: "https://mathsgo.re/x.html", ancre: null}, "ABC234", "ancien");
+    await ouvrirAppli({button: 0, preventDefault() {}}, lien, {url: "https://mathsgo.re/x.html", ancre: null}, "ABC234", billets.entree ?? "ancien");
     return {departs, menages: menages.length, enCours: "enCours" in lien.dataset};
   };
   assert.deepEqual(await essayer(404), {departs: [], menages: 1, enCours: false});
   assert.deepEqual(await essayer(200), {departs: ["https://mathsgo.re/x.html#b=neuf"], menages: 0, enCours: true});
   assert.deepEqual((await essayer(503)).departs, ["https://mathsgo.re/x.html#b=ancien"], "une panne : le billet de l'entrée sert de secours, comme avant");
+  assert.equal(pannes, 0);
+  // Sans aucun billet, l'appli s'ouvrirait avec le code gardé d'avant, peut-être celui d'un autre élève.
+  assert.deepEqual(await essayer(503, {entree: ""}), {departs: [], menages: 0, enCours: false}, "une panne et pas de billet d'entrée : on reste, la porte se retouche");
+  assert.deepEqual(await essayer(200, {neuf: "", entree: ""}), {departs: [], menages: 0, enCours: false}, "une réponse sans billet : pareil");
+  assert.equal(pannes, 2, "l'élève est prévenu à chaque fois");
+  assert.match(fonction("fermerFeuille"), /fermerPanne\(\);/, "la question « C'est toujours toi ? » et le départ ferment le message");
 });
 
 test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; « Se déconnecter » efface la semaine", () => {

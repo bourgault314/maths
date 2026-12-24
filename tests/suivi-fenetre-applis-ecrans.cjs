@@ -32,10 +32,11 @@ async function ouvrirPage(nav, {icone = true, panne = false} = {}) {
       const rendre = o => route.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": SITE}, body: JSON.stringify(o)});
       if (u.pathname.includes("eleve.php")) {
         const code = corps.code || Object.keys(BILLETS).find(k => BILLETS[k] === corps.billet);
-        if (corps.code) billet = BILLETS[corps.code];
+        if (corps.appli && reseau.retenir) { await reseau.retenir; return route.fulfill({status: 503, contentType: "application/json", body: "{}"}); }
+        if (corps.code) billet = reseau.mode === "sans-billet" ? "" : BILLETS[corps.code];
         return rendre({ok: true, type: corps.code ? "espace" : "entree", code, prenom: ELEVES[code] || "?", classe: "5e B", reglages: {}, billet, applis: APPLIS.concat({cle: "cours", nom: "Mes cours", description: "", url: `${SITE}/cours/`, ancre: null, disponible: true}), cours: COURS});
       }
-      if (u.pathname.includes("direct.php")) return rendre({ok: true, direct: false, evaluation: null, rythme: 60000});
+      if (u.pathname.includes("direct.php")) return rendre({ok: true, direct: Boolean(reseau.direct), evaluation: null, rythme: reseau.rythme || 60000});
       return rendre({ok: true, existe: false, version: 0, parcours: null, reglages: {}, prenom: ELEVES[corps.code] || "", classe: "5e B"});
     }
     if (u.hostname === "suivi.mathsgo.re") {
@@ -469,6 +470,88 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await p.evaluate(() => history.back());
       await p.waitForSelector(".fenetre-appli", {state: "detached", timeout: 3000});
       ok(await p.isVisible("#ecran-espace"), "D6 : un seul « précédent » suffit");
+      await p.context().close();
+    });
+    // Le serveur ne donne aucun billet : l'appli s'ouvrirait avec le code gardé d'avant.
+    for (const icone of [true, false]) cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone});
+      p.reseau.mode = "sans-billet";
+      await entrer(p);
+      const porte = p.locator(".porte[data-cle='flash-anzan']"), message = p.locator("#feuille-panne");
+      ok(await porte.getAttribute("href") === "#", "sans billet : la porte ne porte pas d'adresse");
+      for (const fois of [1, 2]) {
+        await porte.click();
+        await message.waitFor({state: "visible"});
+        ok(p.url() === ESPACE && !(await p.locator("iframe").count()), `sans billet, fois ${fois} : on reste sur l'accueil`);
+        if (images && fois === 1) { await p.waitForTimeout(400); await p.screenshot({path: path.join(images, `sans-billet-${icone ? "icone" : "navigateur"}.png`)}); }
+        await p.click("#feuille-panne-fermer");
+        await message.waitFor({state: "hidden"});
+      }
+      // Partir sans fermer le message : il ne reste pas sur l'écran du code.
+      await porte.click();
+      await message.waitFor({state: "visible"});
+      await p.evaluate(() => document.querySelector("#changer").click());
+      await p.waitForSelector("#ecran-code:not([hidden])");
+      ok(!(await message.isVisible()), "sans billet : le message part avec l'élève");
+      ok(!p.erreurs.length, `sans billet : ${p.erreurs.join()}`);
+      await entrer(p, "DEF567");
+      p.reseau.mode = "";
+      await p.click(".porte[data-cle='flash-anzan']");
+      if (icone) ok(await codeDe(await appliDe(p)) === "DEF567", "le billet revenu : au nom de l'élève présent");
+      else { await p.waitForURL(/flash_anzan/); await p.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "DEF567"); ok(true, "le billet revenu"); }
+      await p.context().close();
+    });
+    // Une porte en route, ou le message ouvert, puis « Mes cours » : rien d'invisible ne bloque l'écran.
+    for (const icone of [true, false]) cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone});
+      p.reseau.mode = "sans-billet";
+      await entrer(p);
+      let lacher;
+      p.reseau.retenir = new Promise(r => { lacher = r; });
+      const bloque = () => p.evaluate(() => Boolean(document.querySelector("dialog[open]")));
+      const reponse = p.waitForResponse(r => r.url().includes("eleve.php") && r.status() === 503);
+      await p.click(".porte[data-cle='defi-tables']");
+      await p.click("#cours-lien");
+      await p.waitForSelector("#ecran-cours:not([hidden])");
+      lacher();
+      await reponse;
+      await p.waitForTimeout(300);
+      ok(!(await bloque()), "vers les cours, porte en route : pas de message caché");
+      await p.click("#cours-corps a >> nth=0", {timeout: 3000});
+      ok(/#cours=/.test(p.url()), "vers les cours : la page se touche");
+      await p.evaluate(() => { location.hash = ""; });
+      await p.waitForSelector("#ecran-espace:not([hidden])");
+      await p.click(".porte[data-cle='defi-tables']");
+      await p.waitForSelector("#feuille-panne[open]");
+      await p.goBack();
+      await p.waitForSelector("#ecran-cours:not([hidden])");
+      ok(!(await bloque()), "message ouvert, puis « précédent » : fermé");
+      await p.context().close();
+    });
+    // Après « C'est toujours toi ? » : la séance en direct qui commence est annoncée.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav, {icone: false});
+      p.reseau.rythme = 2000;
+      await entrer(p);
+      await p.evaluate(() => sessionStorage.setItem("mathsgo-suivi-dernier-geste", String(Date.now() - 11 * 60000)));
+      await p.click("#titre");
+      await p.waitForSelector("#garde:not([hidden])");
+      const lues = () => p.appels.filter(([a]) => a.includes("direct.php")).length;
+      await p.waitForTimeout(500);
+      const pendant = lues();
+      await p.waitForTimeout(5000);
+      ok(lues() === pendant, "la question posée : plus aucune lecture");
+      await p.fill("#garde-code", "ABC234");
+      await p.evaluate(() => document.querySelector("#garde-form").requestSubmit());
+      await p.waitForSelector("#garde", {state: "hidden"});
+      await p.waitForTimeout(1000);
+      const apres = lues();
+      await p.waitForTimeout(8500);
+      const n8 = lues() - apres;
+      ok(n8 >= 1 && n8 <= 5, `le bon code : la lecture reprend, une seule à la fois (${n8} en 8 s)`);
+      p.reseau.direct = true;
+      await p.waitForSelector("#direct-lien:not([hidden])", {timeout: 12000});
+      ok(true, "la séance en direct s'annonce");
       await p.context().close();
     });
     // Dans un navigateur ordinaire : rien ne change.
