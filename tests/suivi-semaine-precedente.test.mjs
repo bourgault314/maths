@@ -223,7 +223,8 @@ test("les cartes, les applis, « Dernière fois » et le tri restent ceux d'aujo
   const dessin = fonction("dessinerLaClasse");
   assert.match(dessin, /dessinerCartesClasse\(liste, bilans, enLecture\);/, "les cartes lisent les bilans d'aujourd'hui");
   assert.match(dessin, /dessinerTableauClasse\(liste, bilans, applis, aujourdhui, enLecture, semaineDeLaVue\(liste, bilans, aujourdhui, enLecture\)\);/);
-  assert.match(dessin, /b\.semaines\[3\]\.jours > 0/, "« N au travail cette semaine » : la semaine en cours");
+  assert.match(dessin, /phraseDeLaClasse\(liste, bilans, aujourdhui, enLecture\)/);
+  assert.match(fonction("phraseDeLaClasse"), /b\.semaines\[3\]\.jours > 0/, "« N au travail cette semaine » : la semaine en cours");
   const tableau = fonction("dessinerTableauClasse");
   assert.match(tableau, /const b = bilans\.get\(eleve\.id\);/, "la ligne lit le bilan d'aujourd'hui");
   assert.match(tableau, /celluleSemaineClasse\(vue7\.bilans\.get\(eleve\.id\), aujourdhui, vue7\.lundi\)/, "seuls les 7 jours suivent la flèche");

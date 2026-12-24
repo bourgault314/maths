@@ -87,6 +87,8 @@ const DROIT_PAR_ACTION = [
     'eleves.recommencer' => 'ecriture',
     // Propriétaire : ce qui efface, et ce qui change la classe elle-même.
     'classes.modifier' => 'proprietaire',
+    // Le prochain contrôle (24/12/2026) : ce que voit toute la classe.
+    'classes.controle' => 'proprietaire',
     'classes.supprimer' => 'proprietaire',
     // Lot serveur A (06/09/2026) : la suppression des classes de l'année
     // écoulée, demandée par le professeur depuis le bandeau de « Ma classe ».
@@ -1189,7 +1191,9 @@ try {
                     // à chaque écriture de la colonne.
                     $pdo->prepare('UPDATE classes SET libelle = ?, applis = ?, reglages = ? WHERE id = ?')
                         ->execute([$libelleEcrit, $applisEcrites,
-                            reglages_pour_la_base($nouveaux ?? reglages_de_classe($ligne), $nouveauJour), $classeId]);
+                            reglages_pour_la_base($nouveaux ?? reglages_de_classe($ligne), $nouveauJour,
+                                // (Le prochain contrôle vit dans la même colonne.)
+                                controle_lu(isset($ligne['reglages']) ? (string)$ligne['reglages'] : null)), $classeId]);
                 }
                 transaction_valider($pdo);
                 return ['ecrit' => true, 'reglages' => $nouveaux, 'jour' => $nouveauJour,
@@ -1217,6 +1221,57 @@ try {
             // aussi — la carte tient l'état vrai même si sa relecture échoue.
             repondre(['ok' => true] + ($resultat['reglages'] === null ? [] : ['reglages' => reglages_json($resultat['reglages'])])
                 + ['jour' => $resultat['jour']] + $resultat['portes']);
+
+        case 'classes.controle':
+            // « Mon prochain contrôle » (24/12/2026, lib/applis.php) :
+            // {controle: {jour, chapitres} | null, avant: le même, tel que la
+            // page le connaît}. Changé ailleurs entre-temps : 409 avec l'état
+            // vrai, rien d'écrit. Le reste de la colonne est repris tel quel de
+            // la ligne relue sous le verrou.
+            $classe = acces_classe($pdo, $profId, $corps['classe_id'] ?? 0, droit_requis($action), $action);
+            if (!reglages_disponibles($pdo)) {
+                erreur("Le serveur doit être mis à niveau : ouvre migrer.php avec ton mot de passe d'installation.", 503);
+            }
+            if (!array_key_exists('controle', $corps) || !array_key_exists('avant', $corps)) erreur("Contrôle illisible.", 400);
+            $aujourdhui = jour_local();
+            try {
+                $controle = controle_recu($corps['controle'], $aujourdhui);
+            } catch (InvalidArgumentException $e) {
+                erreur($e->getMessage(), 400);
+            }
+            $avant = $corps['avant'];
+            $classeId = (int)$classe['id'];
+            ajouts_disponibles($pdo);
+            $resultat = avec_reprise($pdo, function () use ($pdo, $classeId, $controle, $avant, $aujourdhui): array {
+                transaction_ouvrir($pdo);
+                $requete = $pdo->prepare('SELECT * FROM classes WHERE id = ?' . pour_mise_a_jour($pdo));
+                $requete->execute([$classeId]);
+                $ligne = $requete->fetch();
+                $requete->closeCursor();
+                if ($ligne === false) {
+                    transaction_annuler($pdo);
+                    return ['disparue' => true];
+                }
+                $actuel = controle_de_classe($ligne, $aujourdhui);
+                // (Un contrôle dont le jour vient de passer ne fait pas conflit.)
+                $vu = is_array($avant) ? controle_de_classe(['reglages' => json_encode(['controle' => $avant])], $aujourdhui) : null;
+                if ($vu !== $actuel) {
+                    transaction_annuler($pdo);
+                    return ['conflit' => true, 'controle' => $actuel];
+                }
+                $ajoutsEleves = ajouts_de_la_classe($pdo, $classeId);
+                $pdo->prepare('UPDATE classes SET reglages = ? WHERE id = ?')->execute([
+                    reglages_pour_la_base(reglages_de_classe($ligne), jour_de_classe($ligne, $ajoutsEleves), $controle), $classeId]);
+                transaction_valider($pdo);
+                return ['controle' => $controle];
+            });
+            if (isset($resultat['disparue'])) erreur("Introuvable.", 404);
+            if (isset($resultat['conflit'])) {
+                repondre(['ok' => false, 'erreur' => "Le contrôle a été changé ailleurs : la carte montre l'état actuel, refais ton choix.",
+                    'controle' => $resultat['controle']], 409);
+            }
+            journaliser($pdo, $profId, 'classes.controle', 'classe', $classeId);
+            repondre(['ok' => true, 'controle' => $resultat['controle']]);
 
         case 'classes.supprimer':
             // Supprimer une classe efface des progressions : réservé au
@@ -1870,6 +1925,8 @@ try {
                     // Lot B3 : telle que la classe la voit, avec les portes
                     // que quelques élèves ont en plus (déjà lues plus haut).
                     'jour' => jour_de_classe($classe, $ajoutsEleves),
+                    // Le prochain contrôle (24/12/2026), ou null.
+                    'controle' => controle_de_classe($classe, jour_local()),
                     // Correctif B3 (Codex, points 1 et 4) : les portes de la
                     // liste du jour, calculées ici (la classe et quelques
                     // élèves ; la classe seule) — du même instantané.
