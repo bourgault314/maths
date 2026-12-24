@@ -2804,6 +2804,8 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   surface (rond) et onglets sur une seule ligne tout en haut. Forêt : pique-nique dans la clairière à droite du chemin, gecko
   deux fois plus petit que l'oiseau. Objets cachés : le chat était derrière le chemin et la bouteille sous l'étiquette du lagon ;
   les huit de la carte et le coffre sont vérifiés de 320 à 1920 px (ni chemin, ni étiquette, ni médaillon).
+- 24/12/2026 : anneau des médaillons = doré pour les niveaux réussis, gris clair pour le reste (choix de Gwenael entre
+  trois images ; « une part par niveau » non retenu). Le petit soleil de la carte a ses rayons tout autour.
 - **23/12/2026, 21 h 30, objets cachés et jambes** (relecture de Gwenael). Pitons : le solitaire est retiré, à la place un
   grimpeur chauve et barbu, minuscule (il faut zoomer). Forêt : gecko redessiné de profil, sans être plus gros ; un
   pique-nique créole (kiosque à six pans, foyer de lave, deux marmites). Volcan : la marmite laisse la place à un petit
