@@ -2674,6 +2674,10 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   lumière, pastilles ✓ ✕ (« pas joli »), case trop assombrie. À la cérémonie : aucun cercle,
   tout est sombre puis chaque case s'éclaircit à l'arrivée de son rayon. « Animations : non » :
   rien ne bouge. `eteindre`, `signesCases` (render.js) ; les ateliers en héritent en mode jeu.
+  **24/12/2026** (Gwenael : « laisse peut-être le truc vert clignoter autour de la maison, en
+  plus, parce que c'est peut-être pas assez visible ») : le cercle vert ne s'efface plus, il
+  clignote doucement (1,6 s) tant que la case est servie, toutes les cases ensemble ; un peu
+  plus franc, comme le rouge. « Animations : non » : il reste, fixe. Toujours rien à la cérémonie.
 - **23/12/2026 — deux grimpeurs au rempart de Mafate** (clin d'œil demandé par Gwenael). Une
   fois, ils arrivent des tunnels de lave et entrent dans la case de gauche ; puis en boucle
   (48 s) ils en sortent, marchent jusqu'au pied de la falaise, la montent en relais (l'un
