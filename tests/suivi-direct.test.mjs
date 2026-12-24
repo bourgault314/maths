@@ -275,7 +275,7 @@ test("la pastille : le mode de la séance, rien d'autre, et pas pour un collègu
   assert.match(maClasse, /const LIBELLES_DIRECT = \{eclair: "● En direct", evaluation: "📝 Évaluation"\};/);
   // Serveur pro, lot 5d : plus de tuiles — la pastille est un <em> dans la ligne de la classe, au menu « 405 ▾ ».
   assert.match(maClasse, /if \(enCours\) ligne\.appendChild\(el\("em", "en-direct", enCours\)\);/, "un <em> dans la ligne du menu");
-  assert.match(maClasse, /\$\("seance-direct"\)\.append\(point, "Reprendre la séance en direct"\);/, "dans la classe, « Reprendre »");
+  assert.match(maClasse, /const direct = \$\("seance-direct-mot"\);[\s\S]*?direct\.append\(point, "Reprendre la séance en direct"\);/, "dans la classe, « Reprendre »");
 });
 
 test("« Ma classe » ramène dans la classe ; pendant une séance, on demande avant de partir", () => {

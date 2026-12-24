@@ -149,9 +149,9 @@ test("l'en-tête : la classe de la charte, et le nom de l'écran ouvert (plus «
   assert.match(page, /<header class="entete">\s*<img src="\.\.\/mathsgo-logo\.png" alt="maths&go">\s*<span class="titre" id="titre-page">Suivi des élèves<\/span>/);
   assert.match(page, /<span class="qui" id="qui" hidden><\/span>\s*<button type="button" class="secondaire" id="mon-compte" hidden>Mon compte<\/button>\s*<button type="button" class="secondaire" id="deconnexion" hidden>Se déconnecter<\/button>/);
   const {$} = document();
-  const montrer = new Function("$", "arreterVeilleEvaluation", "fermerMenuClasses", "fermerMenuApplis", "mdpTemporaire",
+  const montrer = new Function("$", "arreterVeilleEvaluation", "fermerMenuClasses", "fermerColonne", "document", "mdpTemporaire",
     `const TITRES_ECRANS = {"ecran-connexion": "Suivi des élèves", "ecran-premiere-classe": "Ma classe", "ecran-classe": "Ma classe", "ecran-compte": "Mon compte"};
-     ${fonction("montrer")}\nreturn montrer;`)($, () => {}, () => {}, () => {}, false);
+     ${fonction("montrer")}\nreturn montrer;`)($, () => {}, () => {}, () => {}, {body: {classList: {toggle() {}}}}, false);
   for (const [ecran, titre] of [["ecran-connexion", "Suivi des élèves"], ["ecran-premiere-classe", "Ma classe"], ["ecran-classe", "Ma classe"], ["ecran-compte", "Mon compte"]]) {
     montrer(ecran);
     assert.equal($("titre-page").textContent, titre, ecran);
@@ -174,9 +174,9 @@ test("lot 5d : plus d'écran « Mes classes » ni de tuiles ; chargerClasses lit
 // ------------------------------------------------------------ le menu « 405 ▾ »
 
 test("le menu des classes : le HTML — le nom de la classe est le bouton, « + Nouvelle classe » au bout (lot 5d)", () => {
-  assert.match(page, /<h1><button type="button" id="bouton-classes" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes"><span id="titre-classe"><\/span><span class="rond" aria-hidden="true">/);
+  assert.match(page, /<div class="choix-classe"><button type="button" id="bouton-classes" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes"><span id="titre-classe"><\/span><span class="rond" aria-hidden="true">/);
   assert.match(page, /<div class="menu-classes" id="menu-classes" hidden>\s*<ul id="menu-classes-liste" aria-label="Mes classes"><\/ul>\s*<button type="button" id="nouvelle-classe"><svg [^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Nouvelle classe<\/button>\s*<\/div>/);
-  assert.match(page, /<\/div>\s*<button type="button" id="seance-direct">Séance en direct<\/button>\s*<\/div>\s*<p class="sous" id="resume-classe"><\/p>/, "« Séance en direct » sur la ligne du nom");
+  assert.match(page, /<button type="button" id="seance-direct" hidden>[\s\S]{0,400}?<span class="mot" id="seance-direct-mot">Séance en direct<\/span><\/button>/, "« Séance en direct » dans la colonne");
   assert.doesNotMatch(page, /class="ligne-retour"/, "plus de ligne de retour au-dessus du titre");
   // Se déconnecter : les noms des classes partent avec le reste, le menu se cache.
   assert.match(script, /const ZONES_TEXTE = \[[^\]]*"menu-classes-liste"/);
@@ -233,8 +233,8 @@ test("le menu des classes : rien sans classe ouverte ; Échap et un clic ailleur
   avec.f.fermerMenuClasses(true);
   assert.equal(avec.$("menu-classes").hidden, true);
   assert.equal(avec.$("bouton-classes").focalise, true, "Échap rend la main au nom de la classe");
-  assert.match(script, /if \(evenement\.key === "Escape" && !\$\("menu-classes"\)\.hidden\) \{ evenement\.preventDefault\(\); fermerMenuClasses\(true\); \}/);
-  assert.match(script, /if \(!evenement\.target\.closest \|\| !evenement\.target\.closest\("\.choix-classe, #bouton-classes-colle"\)\) fermerMenuClasses\(\);/);
+  assert.match(script, /if \(!\$\("menu-classes"\)\.hidden\) \{ evenement\.preventDefault\(\); fermerMenuClasses\(true\); \}/);
+  assert.match(script, /if \(!evenement\.target\.closest \|\| !evenement\.target\.closest\("\.choix-classe, #bouton-classes-colle, #menu-classes"\)\) fermerMenuClasses\(\);/);
   assert.match(fonction("montrer"), /fermerMenuClasses\(\);/, "changer d'écran ferme le menu");
 });
 
@@ -276,142 +276,12 @@ test("la dernière classe : seul son numéro est gardé, à chaque ouverture ré
   assert.doesNotThrow(() => refuse.oublierDerniereClasse());
 });
 
-// ------------------------------------------------------------ les onglets
-
-test("les onglets : une ligne — les applis (qui défilent) puis Élèves et Réglages, qui restent au bout", () => {
-  assert.match(page, /<div class="barre-onglets" id="onglets">\s*<button [^>]*id="bouton-classes-colle"[^>]*>[\s\S]*?<\/button>\s*<!--[\s\S]*?-->\s*<div class="onglets onglets-vue" role="group" aria-label="Toutes les applis">\s*<button type="button" id="onglet-classe" aria-pressed="false">[\s\S]*?<\/button>\s*<\/div>\s*<div class="choix-appli-menu" id="choix-appli-menu" hidden>[\s\S]*?<\/div>\s*<\/div>\s*<div class="onglets" id="choix-appli" role="group" aria-label="Activité affichée">/);
-  assert.match(page, /<div class="onglets onglets-classe" role="group" aria-label="La classe">\s*<button type="button" class="onglet-eleves" id="onglet-eleves"/);
-  assert.match(style, /\.barre-onglets > \.onglets-classe \{ flex: none; overflow: visible;/, "Élèves et Réglages ne défilent pas");
-  assert.match(style, /\.barre-onglets > \.onglets\.suite \{[^}]*mask-image: linear-gradient\(90deg, #000 80%, transparent\);/);
-  assert.match(fonction("poserOnglets"), /montrerOngletChoisi\(\);\s*return presentes;/);
-});
-
-test("les onglets : la rangée s'efface vers la droite seulement quand il reste des onglets à droite", () => {
-  const classes = new Set();
-  const rangee = {scrollLeft: 0, clientWidth: 240, scrollWidth: 420, classList: {toggle: (c, oui) => (oui ? classes.add(c) : classes.delete(c))}};
-  const marquer = new Function("$", `${fonction("marquerSuiteOnglets")}\nreturn marquerSuiteOnglets;`)(() => rangee);
-  marquer();
-  assert.ok(classes.has("suite"), "au début : une suite à droite");
-  rangee.scrollLeft = 180; marquer();
-  assert.ok(!classes.has("suite"), "au bout : plus d'effacement, le dernier onglet se lit en entier");
-  rangee.scrollLeft = 0; rangee.scrollWidth = 240; marquer();
-  assert.ok(!classes.has("suite"), "tout tient (ordinateur) : rien ne s'efface");
-});
-
-// ------------------------------------------------------------ la barre collée (téléphone)
-
-test("la barre collée : le HTML — un repère, puis la barre avec « 405 ▾ » en petit, caché tant qu'elle n'est pas collée", () => {
-  assert.match(page, /<div id="repere-onglets"><\/div>\s*<div class="barre-onglets" id="onglets">\s*<button type="button" class="classe-collee" id="bouton-classes-colle" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes" hidden><span id="titre-classe-colle"><\/span>/);
-  assert.match(style.slice(0, style.indexOf("@media")), /\.barre-onglets \{ position: sticky; top: 0; z-index: 5;[^}]*background: var\(--page\); \}/,
-    "collée en haut à toutes les largeurs (téléphone et ordinateur), sur le fond de la page");
-  assert.match(script, /const ZONES_TEXTE = \[[^\]]*"titre-classe-colle"/, "le nom de la classe part aussi à la déconnexion");
-  assert.match(fonction("ouvrirClasse"), /\$\("titre-classe-colle"\)\.textContent = classe\.libelle;/);
-});
-
-test("la barre collée : « 405 ▾ » n'apparaît que collée, dans une classe ; le menu ouvert depuis elle se ferme quand elle se décolle", () => {
-  const {$, el, doc} = document();
-  $("ecran-classe").hidden = false;
-  $("menu-classes").hidden = true;
-  $("menu-classes").appendChild($("menu-classes-liste"));
-  const etat = {classe: {id: 5}, suite: 0};
-  const f = new Function("$", "el", "document", "window", "classes", "etat", "montrerOngletChoisi",
-    `let menuOuvertPar = null;\nlet classe = etat.classe;\nconst eleves = [];\nconst LIBELLES_DIRECT = {};
-     ${["poserMenuClasses", "ouvrirMenuClasses", "fermerMenuClasses", "garderDansLEcran", "barreCollee", "marquerBarreCollee", "remonterALaBarre"].map(fonction).join("\n")}
-     return {ouvrirMenuClasses, marquerBarreCollee, remonterALaBarre, ouvertPar: () => menuOuvertPar};`)(
-    $, el, doc, {scrollY: 900, scrollTo: (x, y) => { etat.vers = y; }}, [{id: 5, libelle: "405", eleves: 10}], etat, () => { etat.suite += 1; });
-  $("repere-onglets").rect = {top: 120, bottom: 120, left: 0, right: 0};
-  f.marquerBarreCollee();
-  assert.equal($("onglets").classList.contains("collee"), false);
-  $("repere-onglets").rect = {top: -800, bottom: -800, left: 0, right: 0};
-  f.marquerBarreCollee();
-  assert.equal($("onglets").classList.contains("collee"), true, "on a descendu : la barre est collée");
-  assert.equal($("bouton-classes-colle").hidden, false, "« 405 ▾ » apparaît au début de la barre");
-  assert.ok(etat.suite >= 1, "les onglets refont leur effacement (la place a changé)");
-  $("bouton-classes-colle").rect = {top: 0, bottom: 48, left: 16, right: 80};
-  f.ouvrirMenuClasses($("bouton-classes-colle"));
-  assert.ok($("menu-classes").classList.contains("depuis-barre"));
-  assert.equal($("menu-classes").style.top, "54px", "le menu s'ouvre juste sous la barre");
-  f.remonterALaBarre();
-  assert.equal(etat.vers, 106, "changer d'appli depuis la barre : on arrive au début de l'appli (900 − 800, plus la marge), barre toujours collée");
-  $("repere-onglets").rect = {top: 50, bottom: 50, left: 0, right: 0};
-  f.marquerBarreCollee();
-  assert.equal($("bouton-classes-colle").hidden, true);
-  assert.equal($("menu-classes").hidden, true, "décollée : le menu ouvert depuis elle se ferme");
-  assert.equal($("menu-classes").style.top, "");
-  $("ecran-classe").hidden = true;
-  $("repere-onglets").rect = {top: -800, bottom: -800, left: 0, right: 0};
-  f.marquerBarreCollee();
-  assert.equal($("onglets").classList.contains("collee"), false, "hors de Ma classe, jamais collée");
-});
+// ------------------------------------------------------------ en haut de la page
 
 test("changer de classe ramène en haut de la page ; rouvrir la même classe (un élève ajouté) ne bouge pas", () => {
   const ouvrir = fonction("ouvrirClasse");
   assert.match(ouvrir, /if \(!memeClasse\) window\.scrollTo\(0, 0\);/);
   assert.ok(ouvrir.indexOf("window.scrollTo(0, 0)") > ouvrir.indexOf("if (numero !== demandeAppli || !jeton) return;"), "seulement quand la nouvelle classe est là");
-  assert.match(script, /\$\("choix-appli"\)\.addEventListener\("click", evenement => \{\s*if \(evenement\.target\.closest && evenement\.target\.closest\("button\[data-appli\]"\)\) remonterALaBarre\(\);/);
-  assert.match(script, /closest\("\.choix-classe, #bouton-classes-colle"\)\) fermerMenuClasses\(\);/, "toucher « 405 ▾ » de la barre ne referme pas le menu qu'il ouvre");
-});
-
-// ------------------------------------------------------------ onglets ou sélecteur d'appli
-
-test("onglets ou sélecteur : les onglets tant qu'ils tiennent sur la ligne, sinon « Défi tables ▾ » (la page mesure)", () => {
-  const {$} = document();
-  const etat = {appliAffichee: "coffres", vue: "appli", largeur: 600};
-  $("menu-applis").hidden = true;
-  Object.defineProperty($("choix-appli"), "scrollWidth", {get: () => etat.largeur});
-  $("choix-appli").clientWidth = 400;
-  const poser = new Function("$", "APPLIS", "etat",
-    `let appliAffichee = etat.appliAffichee; let vue = etat.vue;\n${["poserModeApplis", "fermerMenuApplis"].map(fonction).join("\n")}\nreturn poserModeApplis;`)(
-    $, [{cle: "defi-tables", nom: "Défi tables"}, {cle: "coffres", nom: "Coffres magiques"}], etat);
-  assert.equal(poser(), true, "600 px d'onglets dans 400 px : le sélecteur");
-  assert.equal($("choix-appli-menu").hidden, false);
-  assert.ok($("onglets").classList.contains("mode-selecteur"));
-  assert.equal($("nom-appli").textContent, "Coffres magiques", "il dit l'appli regardée");
-  assert.ok($("bouton-applis").classList.contains("actif"));
-  etat.largeur = 380;
-  assert.equal(poser(), false, "tout tient : les onglets");
-  assert.equal($("choix-appli-menu").hidden, true);
-  assert.ok(!$("onglets").classList.contains("mode-selecteur"));
-  assert.match(style, /\.barre-onglets\.mode-selecteur > #choix-appli \{ display: none; \}/);
-  assert.match(fonction("montrerOngletChoisi"), /if \(poserModeApplis\(\)\) return;/);
-});
-
-test("le sélecteur d'appli : la liste des onglets, l'appli regardée cochée, le gris recopié (lot 5b), plus de pastille (lot 8) ; choisir = toucher son onglet", () => {
-  const {$, el} = document();
-  // Lot 5b : chaque appli a toujours son onglet. Coffres est fermé à la
-  // classe (grisé), Anzan n'est ouvert qu'à un élève (lot 8 : sans pastille,
-  // le lecteur d'écran entend « ouvert à 1 élève »).
-  const onglets = ["defi-tables", "coffres", "flash-anzan", "splat"].map((cle, i) => {
-    const onglet = Object.assign(new Noeud("button"), {dataset: {appli: cle}, textContent: ["Défi tables", "Coffres magiques", "Anzan", "SPLAT!"][i],
-      touche: 0, click() { this.touche += 1; }});
-    if (cle === "coffres") { onglet.classList.add("eteint"); onglet.attributs["aria-label"] = "Coffres magiques, fermé à la classe"; }
-    if (cle === "flash-anzan") onglet.attributs["aria-label"] = "Anzan, ouvert à 1 élève";
-    onglet.hasAttribute = nom => nom in onglet.attributs;
-    onglet.getAttribute = nom => onglet.attributs[nom];
-    onglet.querySelector = sel => (sel === ".compte-plus" ? onglet.enfants.find(n => n.className === "compte-plus") || null : null);
-    return onglet;
-  });
-  const doc = {createElement: b => new Noeud(b), querySelectorAll: () => onglets, documentElement: {clientWidth: 1440}};
-  $("menu-applis").hidden = true;
-  $("menu-applis-liste").querySelector = function (sel) {
-    const tous = this.enfants.map(li => li.enfants[0]);
-    return sel.includes("aria-current") ? tous.find(b => b.attributs["aria-current"] === "true") || null : tous[0] || null;
-  };
-  const APPLIS = [{cle: "defi-tables", nom: "Défi tables"}, {cle: "coffres", nom: "Coffres magiques"}, {cle: "flash-anzan", nom: "Anzan"}, {cle: "splat", nom: "SPLAT!"}];
-  const f = new Function("$", "el", "document", "classe", "APPLIS", `let vue = "appli"; let appliAffichee = "splat";\n${["nomDeLAppli", "ouvrirMenuApplis", "fermerMenuApplis", "garderDansLEcran"].map(fonction).join("\n")}\nreturn {ouvrirMenuApplis};`)(
-    $, el, doc, {id: 5}, APPLIS);
-  f.ouvrirMenuApplis();
-  const boutons = $("menu-applis-liste").enfants.map(li => li.enfants[0]);
-  assert.deepEqual(boutons.map(b => b.textContent), ["Défi tables", "Coffres magiques", "Anzan", "SPLAT!"], "toutes les applis, comme leurs onglets");
-  assert.deepEqual(boutons.map(b => b.className), ["", "eteint", "", ""], "Coffres, fermé à la classe, est grisé comme son onglet");
-  assert.deepEqual(boutons[2].enfants, [], "Anzan : son nom seul, plus de pastille « 1 » (lot 8)");
-  assert.doesNotMatch(fonction("ouvrirMenuApplis"), /compte-plus|cloneNode/);
-  assert.equal(boutons[2].attributs["aria-label"], "Anzan, ouvert à 1 élève");
-  assert.equal(boutons[1].attributs["aria-label"], "Coffres magiques, fermé à la classe");
-  assert.deepEqual(boutons.map(b => b.attributs["aria-current"] || ""), ["", "", "", "true"]);
-  assert.equal(boutons[3].focalise, true);
-  boutons[1].ecouteurs.click();
-  assert.equal(onglets[1].touche, 1, "le même chemin que l'onglet : mêmes vérifications, même retour en haut de l'appli");
-  assert.equal($("menu-applis").hidden, true);
-  assert.match(script, /if \(evenement\.key === "Escape" && !\$\("menu-applis"\)\.hidden\) \{ evenement\.preventDefault\(\); fermerMenuApplis\(true\); \}/);
+  assert.match(script, /\$\("onglets"\)\.addEventListener\("click", evenement => \{[\s\S]*?fermerColonne\(\);\s*window\.scrollTo\(0, 0\);\s*\}, true\);/, "une ligne de la colonne ramène en haut, et la referme au téléphone");
+  assert.match(script, /closest\("\.choix-classe, #bouton-classes-colle, #menu-classes"\)\) fermerMenuClasses\(\);/, "toucher « 405 ▾ » de la barre ne referme pas le menu qu'il ouvre");
 });

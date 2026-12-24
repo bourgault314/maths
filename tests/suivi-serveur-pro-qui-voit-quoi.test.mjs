@@ -59,13 +59,13 @@ test("le HTML : la ligne « qui voit », la carte d'un onglet fermé, la fenêtr
     "changerReglageCoffres", "changerRecords", "celluleEnPlus", "pastillesEnPlus", "poserEnPlusPour", "enPlusDe", "reporterAcces(", "texteEnregistre"]) {
     assert.ok(!script.includes(partie), `parti : ${partie}`);
   }
-  assert.match(page, /<p class="sous note-regler">Les applis de la classe se règlent dans leur onglet : « Régler Défi tables », « Régler SPLAT! »…<\/p>/, "une note dans Réglages, à la place des cases");
+  assert.match(page, /<p class="sous note-regler">Pour ouvrir, fermer ou régler une appli : « Applis », dans le menu\.<\/p>/, "une note dans Réglages, à la place des cases");
 });
 
 test("les écouteurs : « Régler … » et « Choisir quelques élèves » ouvrent la fenêtre de l'onglet regardé ; Annuler, ✕ et Échap ne ferment pas pendant un enregistrement", () => {
   assert.match(script, /\$\("regler-appli"\)\.addEventListener\("click", \(\) => ouvrirRegler\(appliAffichee\)\);/);
   assert.match(script, /\$\("af-quelques"\)\.addEventListener\("click", \(\) => ouvrirRegler\(appliAffichee\)\);/);
-  assert.match(script, /\$\("af-toute"\)\.addEventListener\("click", ouvrirATouteLaClasse\);/);
+  assert.match(script, /\$\("af-toute"\)\.addEventListener\("click", \(\) => ouvrirATouteLaClasse\(\)\);/);
   assert.match(script, /\$\("regler-annuler"\)\.addEventListener\("click", \(\) => \{ if \(!reglageEnCours\) \$\("regler"\)\.close\(\); \}\);/);
   assert.match(script, /\$\("regler-croix"\)\.addEventListener\("click", \(\) => \{ if \(!reglageEnCours\) \$\("regler"\)\.close\(\); \}\);/);
   assert.match(script, /\$\("regler-enregistrer"\)\.addEventListener\("click", enregistrerRegler\);/);
@@ -92,7 +92,7 @@ test("aucun code d'élève, aucun HTML : la section « Régler … » écrit tou
   assert.ok(section.length > 8000, "la section du lot");
   assert.doesNotMatch(section, /\.code\b|celluleCode|innerHTML|insertAdjacentHTML|outerHTML/);
   assert.equal([...script.matchAll(/celluleCode\(/g)].length, 2, "celluleCode : sa définition et UN appel (l'onglet Élèves)");
-  for (const nom of ["poserOnglets", "ouvrirMenuApplis", "poserQuiVoit"]) assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML/, nom);
+  for (const nom of ["poserOnglets", "dessinerApplis", "poserQuiVoit"]) assert.doesNotMatch(fonction(nom), /innerHTML|insertAdjacentHTML/, nom);
 });
 
 test("un prénom piégé reste du texte : dans la ligne du haut, les cases et le message", async () => {
@@ -608,7 +608,7 @@ test("conflit de classe (point 1) — un autre onglet a changé la 405 : « avan
   await c.f.ouvrirATouteLaClasse();
   assert.deepEqual(c.serveur.appels.at(-1).corps, {classe_id: 7, applis: ["defi-tables", "splat", "coffres"], avant: {applis: ["defi-tables", "splat"]}});
   assert.deepEqual(c.serveur.etat.classe.applis, ["defi-tables", "flash-anzan", "splat"]);
-  assert.deepEqual(message(c, "message-appli"), ["La 405 a été changée ailleurs : l’onglet montre l’état actuel, réessaie.", "message erreur", false]);
+  assert.deepEqual(message(c, "message-appli"), ["La 405 a été changée ailleurs : la page montre l’état actuel, réessaie.", "message erreur", false]);
   assert.deepEqual(c.f.etat().classe.applis, ["defi-tables", "flash-anzan", "splat"], "la page a l'état vrai");
   // Le serveur : « avant » comparé sous le verrou de la ligne, 409 avec l'état actuel.
   const api = (await import("node:fs")).readFileSync(new URL("../_serveur/public/api/prof.php", import.meta.url), "utf8");

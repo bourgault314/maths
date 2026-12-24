@@ -119,28 +119,118 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   #message-premiere-classe { max-width: 520px; margin: 12px auto 0; }
   #premiere-classe svg, #nouvelle-classe svg { display: block; flex: none; }
   li.vide { color: var(--muted); }
-  /* La tête d'une classe (choix de Gwenaël, planche 1, 25/10/2026) : « 405 ▾ »
-     ouvre la liste de ses classes, « Toutes mes classes » au bout ; « Séance
-     en direct » à droite. Le menu se ferme par Échap, par un clic ailleurs ou
-     au choix d'une classe. */
-  .tete-classe { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .tete-classe h1 { margin: 0; }
-  .tete-classe #seance-direct { margin-left: auto; }
+  /* ------------------------------------------------------------------
+     La colonne (24/12/2026, « version 4 » choisie par Gwenaël) : tout le menu
+     de Ma classe à gauche, la classe en haut. Elle est dans l'écran d'une
+     classe : ailleurs (connexion, Mon compte), l'en-tête d'avant est là.
+     `en-classe` est posé sur <body> par montrer().
+     ------------------------------------------------------------------ */
+  body.en-classe > .barre, body.en-classe > .entete { display: none; }
+  .titre-vue { display: flex; align-items: center; gap: 12px; margin: 0; }
+  .titre-vue:empty { display: none; }
+  .titre-vue[data-appli]::before { content: ""; flex: none; width: 38px; height: 38px; background: var(--dessin) center / contain no-repeat; }
   #resume-classe { margin: 2px 0 16px; }
-  .choix-classe { position: relative; min-width: 0; }
-  .choix-classe h1 button {
-    min-height: var(--cible); max-width: 100%; padding: 0 8px 0 0; gap: 10px;
-    color: var(--blue-dark); background: none; border: 0; border-radius: var(--arrondi);
-    font: 400 var(--titre-page)/1.2 var(--serif); white-space: normal; text-align: left; }
-  .choix-classe h1 button:hover { color: var(--blue); background: none; border: 0; }
-  .choix-classe .rond { display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px;
-                        border-radius: 50%; background: var(--bleu-pale); color: var(--blue); }
+  .colonne { position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; flex-direction: column; width: 232px;
+             background: var(--paper); border-right: 1px solid var(--line); }
+  .colonne-haut { flex: none; padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
+  .colonne-logo { display: block; width: auto; height: 32px; margin: 0 0 8px 6px; }
+  .colonne-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 12px; }
+  .colonne-liste hr { margin: 7px 4px; border: 0; border-top: 1px solid var(--line); }
+  .colonne-bas { flex: none; padding: 6px 12px 8px; border-top: 1px solid var(--line); }
+  .colonne-liste button, .colonne-bas button {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 3px 10px;
+    color: var(--blue-dark); background: none; border: 0; border-radius: 9px; font-size: 15px; font-weight: 600; line-height: 1.25; text-align: left; white-space: normal; }
+  .colonne-liste button[hidden], .colonne-bas button[hidden] { display: none; }
+  .colonne button svg { display: block; flex: none; }
+  .colonne button .mot { flex: 1 1 auto; min-width: 0; }
+  .colonne button em { flex: none; color: var(--muted); font-size: 13px; font-style: normal; font-weight: 400; }
+  .colonne-liste button:hover, .colonne-bas button:hover { color: var(--blue-dark); background: var(--bleu-pale); border: 0; }
+  .colonne-liste button[aria-pressed="true"], .colonne-liste button[aria-pressed="true"]:hover { color: #fff; background: var(--blue-dark); }
+  /* Les applis ouvertes, décalées sous « Applis », avec leur dessin ; celle
+     qu'on regarde est remplie de sa couleur. */
+  .colonne-applis { padding-left: 14px; }
+  .colonne-applis button { min-height: 31px; font-weight: 400; }
+  .colonne-applis button::before { content: ""; flex: none; width: 23px; height: 23px; border-radius: 50%; background: var(--dessin) center / contain no-repeat; }
+  .colonne-applis button[aria-pressed="true"], .colonne-applis button[aria-pressed="true"]:hover {
+    color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); font-weight: 600; }
+  .colonne-applis button[aria-pressed="true"] em { color: inherit; }
+  .colonne-applis button[aria-pressed="true"]::before { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+  .colonne-bas button { min-height: 32px; color: var(--muted); font-size: 14px; font-weight: 400; }
+  .colonne-bas em { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  #seance-direct .point { color: #f58220; }
+  /* La classe : le nom ouvre la liste de ses classes. */
+  .choix-classe button { width: 100%; min-height: 48px; padding: 2px 8px 2px 12px; gap: 8px; justify-content: space-between;
+                         color: var(--blue-dark); background: var(--bleu-pale); border: 1px solid var(--line); border-radius: 10px;
+                         font: 400 25px/1.15 var(--serif); text-align: left; white-space: normal; }
+  .choix-classe button:hover { color: var(--blue); background: var(--survol); border-color: var(--blue); }
+  #titre-classe { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .choix-classe .rond { display: block; flex: none; color: var(--blue); }
   .choix-classe .rond svg { display: block; transition: transform .15s; }
-  .choix-classe h1 button[aria-expanded="true"] .rond svg { transform: rotate(180deg); }
-  .menu-classes { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 340px;
+  .choix-classe button[aria-expanded="true"] .rond svg { transform: rotate(180deg); }
+  /* En haut du téléphone et de la tablette : « 405 ▾ » et « Menu », toujours là. */
+  .haut-tel { position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+              min-height: 56px; margin: 0 -16px 14px; padding: 6px 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .haut-tel #bouton-menu { flex: none; min-height: var(--cible); padding: 0 14px; gap: 8px; }
+  .haut-tel svg { display: block; flex: none; }
+  .voile-menu { display: none; }
+  @media screen and (min-width: 1000px) {
+    body.en-classe { padding-left: 232px; }
+    body.en-classe main { max-width: 1180px; padding: 20px 24px 32px; }
+    .haut-tel { display: none; }
+  }
+  @media (max-width: 999px) {
+    body.en-classe main { padding-top: 0; }
+    .colonne { inset: 0 0 0 auto; z-index: 31; width: min(290px, calc(100vw - 48px)); border-right: 0; border-left: 1px solid var(--line); visibility: hidden; }
+    .colonne-liste button { min-height: 44px; font-size: 16px; }
+    .colonne-applis button { min-height: 42px; }
+    .colonne-bas button { min-height: 42px; }
+    body.menu-ouvert { overflow: hidden; }
+    body.menu-ouvert .colonne { visibility: visible; }
+    body.menu-ouvert .voile-menu { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(10, 30, 60, .45); }
+  }
+  /* La liste des classes : sous le nom touché (ouvrirMenuClasses la place). */
+  .menu-classes { position: fixed; z-index: 40; width: 340px;
                   max-height: min(70vh, 480px); overflow-y: auto; padding: 6px;
                   background: var(--paper); border: 1px solid var(--line); border-radius: var(--arrondi-carte);
                   box-shadow: var(--ombre-fenetre); }
+  /* La page « Applis » : une ligne par appli. */
+  .liste-applis { margin: 0; padding: 0; list-style: none; background: var(--paper); border: 1px solid var(--line);
+                  border-radius: var(--arrondi-carte); box-shadow: var(--ombre-carte); overflow: hidden; }
+  .liste-applis li { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 9px 18px; }
+  .liste-applis li + li { border-top: 1px solid var(--filet-doux); }
+  .liste-applis li::before { content: ""; flex: none; width: 40px; height: 40px; background: var(--dessin) center / contain no-repeat; }
+  .liste-applis .quoi { flex: 1 1 auto; min-width: 0; }
+  .liste-applis .quoi b { display: block; color: var(--blue-dark); line-height: 1.3; }
+  .liste-applis .quoi small { display: block; color: var(--muted); font-size: var(--texte-secondaire); line-height: 1.35; }
+  .liste-applis .etat { flex: 0 0 132px; display: flex; align-items: center; gap: 7px; color: var(--vert); font-size: var(--texte-secondaire); font-weight: 600; white-space: nowrap; }
+  .liste-applis .etat i { width: 10px; height: 10px; border-radius: 50%; background: var(--vert); }
+  .liste-applis .quelques .etat { color: var(--teal-texte); }
+  .liste-applis .quelques .etat i { background: #fff; border: 3px solid var(--teal); }
+  .liste-applis .fermee .etat { color: var(--muted); font-weight: 400; }
+  .liste-applis .fermee .etat i { background: #fff; border: 2px solid var(--indice); }
+  .liste-applis .fermee::before { filter: grayscale(1); opacity: .5; }
+  .liste-applis .fermee .quoi b { color: var(--muted); }
+  .liste-applis li > button { flex: none; min-height: 40px; padding: 0 14px; }
+  .liste-applis button.inter, .liste-applis button.inter:hover { position: relative; width: 50px; min-height: 44px; padding: 0; background: none; border: 0; }
+  .liste-applis .inter::before { content: ""; position: absolute; left: 2px; top: 9px; width: 46px; height: 26px; border-radius: 13px; background: #aab5c4; transition: background .15s; }
+  .liste-applis .inter::after { content: ""; position: absolute; left: 5px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .liste-applis .inter[aria-checked="true"]::before { background: var(--vert); }
+  .liste-applis .inter[aria-checked="true"]::after { transform: translateX(20px); }
+  .liste-applis .inter:disabled { opacity: .5; }
+  @media (max-width: 700px) {
+    .liste-applis li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 50px; gap: 6px 12px; padding: 12px 14px; }
+    .liste-applis .etat { display: none; }
+    .liste-applis .quelques .quoi small { color: var(--teal-texte); }
+    .liste-applis .inter { grid-column: 3; grid-row: 1; }
+    .liste-applis .regler { grid-column: 2; grid-row: 2; justify-self: start; min-height: var(--cible); }
+    .liste-applis .voir { grid-column: 2 / 4; grid-row: 2; justify-self: end; min-height: var(--cible); }
+    .liste-applis .fermee .voir { display: none; }
+  }
+  /* « Séries et évaluations » : sa page (rien d'autre de Défi calcul, sauf
+     « … est fermé » et les messages). */
+  #vue-appli:not(.vue-series) > #dc-eval, #vue-appli.vue-series > :not(#appli-fermee):not(#message-appli):not(#series-vide):not(#dc-eval) { display: none !important; }
+  .vue-series > details.dc-eval > summary { display: none; }
+  .vers-series { margin-bottom: 16px; }
   .menu-classes ul { margin: 0; padding: 0; list-style: none; }
   .menu-classes button { width: 100%; justify-content: flex-start; gap: 12px; padding: 0 12px;
                          color: var(--ink); background: none; border: 0; font-weight: 400; text-align: left; }
@@ -161,36 +251,14 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .menu-classes button[aria-current="true"]::after { content: "✓"; margin-left: auto; color: var(--blue); font-weight: 700; }
   .menu-classes #nouvelle-classe { margin-top: 6px; gap: 8px; color: var(--blue); font-weight: 700; border-top: 1px solid var(--filet-doux);
                                    border-radius: 0 0 var(--arrondi) var(--arrondi); }
-  /* Le « 405 ▾ » en petit, au début de la barre collée (téléphone). */
-  /* Correctif des lots 5 (point 6) : un nom long (« Troisième groupe de
-     remédiation ») ne pousse plus Élèves et Réglages hors de l'écran — il
-     rétrécit et finit par « … » — plus vite que le nom de l'appli à côté
-     (rétrécissement 4 contre 1), qui reste lisible. */
-  .classe-collee { flex: 0 4 auto; min-width: 0; max-width: 45%; align-self: center; margin-right: 4px; padding: 0 8px 0 0; gap: 4px;
-                   color: var(--blue-dark); background: none; border: 0; font: 400 var(--titre-carte)/1.2 var(--serif); }
+  /* Le « 405 ▾ » du haut (téléphone, tablette). Correctif des lots 5
+     (point 6) : un nom long (« Troisième groupe de remédiation ») ne pousse
+     pas « Menu » hors de l'écran — il finit par « … ». */
+  .classe-collee { flex: 0 1 auto; min-width: 0; padding: 0; gap: 6px; justify-content: flex-start;
+                   color: var(--blue-dark); background: none; border: 0; font: 400 26px/1.2 var(--serif); }
   .classe-collee span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .classe-collee:hover { color: var(--blue); background: none; border: 0; }
   .classe-collee svg { display: block; flex: none; color: var(--blue); }
-  /* Ouvert depuis la barre collée : le menu suit la barre, pas le haut de la page. */
-  .menu-classes.depuis-barre { position: fixed; }
-  /* La barre collée (choix de Gwenaël, 25/10/2026 : au téléphone, puis « à
-     l'ordinateur aussi ») : 46 px, toute la largeur de la page, sur le fond de
-     la page pour que rien ne se lise au travers. */
-  .barre-onglets { position: sticky; top: 0; z-index: 5; margin-left: -16px; margin-right: -16px;
-                   padding: 0 16px; background: var(--page); }
-  .barre-onglets.collee { box-shadow: 0 8px 12px -10px rgba(16, 41, 74, .45); }
-  /* Le sélecteur d'appli, quand les onglets ne tiennent plus : il a l'air de
-     l'onglet choisi (trait bleu), avec la flèche du menu. */
-  .barre-onglets.mode-selecteur > #choix-appli { display: none; }
-  .choix-appli-menu { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
-  .appli-selecteur { min-width: 0; max-width: 100%; margin-bottom: -2px; padding: 0 12px; gap: 6px; justify-content: flex-start;
-                     color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent;
-                     border-radius: var(--arrondi) var(--arrondi) 0 0; }
-  .appli-selecteur:hover { color: var(--blue-dark); background: var(--bleu-pale); border: 0; border-bottom: 3px solid transparent; }
-  .appli-selecteur.actif, .appli-selecteur.actif:hover { color: var(--blue-dark); border-bottom-color: var(--blue); }
-  .appli-selecteur span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .appli-selecteur svg { display: block; flex: none; color: var(--blue); }
-  .menu-applis { left: 0; width: 260px; }
   .tableau-enveloppe { margin-top: 12px; }
   th, td { white-space: nowrap; }
   /* Serveur pro, lot 5c « les tableaux et la fenêtre de l'élève » (choix de
@@ -326,7 +394,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .p-vert { background: #e6f6ea; color: var(--vert); }
   .p-orange { background: #fdf0e3; color: #a15c11; }
   .p-gris { background: #eef1f5; color: var(--muted); }
-  #seance-direct .point { color: #f9bf3b; }
   .profs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .profs li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px;
               background: #fbfcfe; border: 1px solid var(--line); border-radius: 10px; }
@@ -385,19 +452,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      droite (propriétaire seulement). Avant, le choix de l'activité n'existait
      qu'à partir de deux activités, et rien ne disait « Défi tables » à
      l'écran. */
-  /* Serveur pro, lot 5a (planches 1 et 6 du 25/10/2026) : UNE ligne
-     d'onglets. Les applis à gauche (charte : .onglets, elles défilent au
-     téléphone et s'effacent vers la droite quand il y a une suite) ; au bout,
-     « Élèves » et « Réglages », qui ne défilent jamais : toujours à portée de
-     doigt, en dessin seul au téléphone (choix du 18/10, gardé). */
-  .barre-onglets { display: flex; align-items: flex-end; margin: 4px 0 20px; border-bottom: 2px solid var(--line); }
-  #bandeau-droit + #repere-onglets + .barre-onglets { margin-top: 14px; }
-  .barre-onglets > .onglets { flex: 1 1 auto; min-width: 0; margin: 0; border-bottom: 0; }
-  .barre-onglets > .onglets-classe { flex: none; overflow: visible; margin-left: 8px; }
-  .onglets-classe > button { display: inline-flex; align-items: center; gap: 8px; }
-  .onglets-classe > button svg { display: block; flex: none; }
-  .barre-onglets > .onglets.suite { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent);
-                                    mask-image: linear-gradient(90deg, #000 80%, transparent); }
   /* La vue « Réglages » : une colonne de cartes — Partager, Nom de la
      classe, Supprimer la classe. Serveur pro, lot 5b : les activités l'ont
      quittée (chaque appli se règle dans son onglet). */
@@ -454,14 +508,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .qui-voit .point { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%;
                      background: var(--vert); vertical-align: 1px; }
   .qui-voit .point.quelques { background: var(--teal); }
-  /* Un onglet d'appli que personne ne voit : grisé (choix de Gwenaël,
-     planche 3) ; dedans, la carte « … est fermé à la 306 ». Lot 8 (retours
-     du 31/10/2026) : plus de pastille « 1 » sur l'onglet d'une appli ouverte
-     à quelques élèves — qui la voit est dit dans la ligne de l'onglet
-     (« ● Ouvert à quelques élèves · Rania »). */
-  #choix-appli > button.eteint { color: var(--indice); }
-  #choix-appli > button.eteint[aria-pressed="true"] { color: var(--muted); }
-  #menu-applis-liste button.eteint { color: var(--muted); }
+  /* Une appli que personne ne voit : sa page garde la carte « … est fermé à
+     la 306 » (choix de Gwenaël, planche 3). Lot 8 (retours du 31/10/2026) :
+     qui voit une appli ouverte à quelques élèves est dit dans la ligne de la
+     page (« ● Ouvert à quelques élèves · Rania »). */
   .appli-fermee { max-width: 640px; margin: 8px auto 24px; padding: 28px 24px; text-align: center; }
   .appli-fermee h2 { margin: 0 0 6px; }
   .appli-fermee p { margin: 0; color: var(--muted); font-size: var(--texte-secondaire); }
@@ -818,17 +868,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     .eval-plein { padding: 16px; }
   }
   @media (max-width: 700px) { .rec-deux { grid-template-columns: 1fr; } .rec-plein { padding: 16px; } }
-  /* Téléphone (choix de Gwenaël, 18/10/2026, gardé le 25/10) : Élèves et
-     Réglages n'y gardent que leur dessin, collés au bout de la ligne ; les
-     mots reviennent dès la largeur d'une tablette. La tête de la classe : le
-     nom et « Séance en direct » sur une ligne. */
   @media (max-width: 600px) {
-    .barre-onglets > .onglets-classe { margin-left: 0; }
-    .onglets-classe > button { padding: 0 12px; }
-    .onglets-classe .mot { display: none; }
-    .tete-classe #seance-direct { padding: 0 14px; }
     .menu-classes { width: min(340px, calc(100vw - 32px)); }
-    .menu-classes.menu-applis { width: min(300px, calc(100vw - 32px)); }
     /* Serveur pro, lot 5b : la ligne « qui voit » garde le point et le
        mot fort, « Régler … » n'est plus que son rouage. */
     .qui-voit { flex-wrap: nowrap; padding: 6px 6px 6px 14px; }
@@ -1092,6 +1133,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     #tableau .indice-tel { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .8rem; font-weight: 600; line-height: 1.25; }
     #tableau .indice-tel.fort { color: var(--rouge); }
     /* La liste de l'onglet Élèves reste un tableau : quatre colonnes courtes. */
+    #vue-eleves > .barre-outils button { max-width: 100%; white-space: normal; }
     #tableau-eleves th, #tableau-eleves td { padding: 6px 4px; }
     #tableau-eleves td input { width: 100%; min-width: 0; min-height: 44px; }
     #tableau-eleves td.numero { width: 2em; padding-right: 6px; }
@@ -1111,9 +1153,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
      deux cartes de Défi calcul. Couleurs de la charte, et celles des applis
      (COULEURS_APPLIS) pour leurs points et leurs barres.
      ------------------------------------------------------------------ */
-  .barre-onglets > .onglets-vue { flex: none; overflow: visible; margin: 0 4px 0 0; border-bottom: 0; }
-  .onglets-vue > button { display: inline-flex; align-items: center; gap: 8px; }
-  .onglets-vue > button svg { display: block; flex: none; }
   .lc-cartes { margin-bottom: 16px; }
   .lc-carte strong, .dc-tete strong { display: block; color: var(--blue-dark); font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
   .lc-carte p.sous { margin: 2px 0 8px; font-size: .88rem; }
@@ -1143,6 +1182,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .lc-cours ul { list-style: none; margin: 0; padding: 0; }
   .lc-cours li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 156px; align-items: center; gap: 2px 14px; min-height: 58px; padding: 6px 0; }
   .lc-cours li + li { border-top: 1px solid var(--filet-doux); }
+  /* Un calcul dans sa petite étiquette : jamais de point entre deux calculs. */
+  .calcul-seul { padding: 1px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bleu-pale);
+                 -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .lc-cours-quoi b .calcul-seul { display: inline-block; margin: 0 4px 3px 0; white-space: nowrap; }
   .lc-cours-quoi b { display: block; color: var(--ink); }
   .lc-cours-quoi small { display: block; color: var(--muted); font-size: .88rem; }
   .lc-cours-quoi .dc-rate-calcul, .lc-cours-quoi .dc-rate-bon { color: var(--ink); font-weight: 700; }
@@ -1188,6 +1231,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   #lc-tableau th button.lc-choix { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--cible); padding: 3px 10px 3px 5px; color: var(--blue-dark);
                                    background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; font-size: .93rem; font-weight: 700; line-height: 1.12; text-align: left; white-space: normal; }
   #lc-tableau th button.lc-choix:hover, #lc-tableau th button.lc-choix[aria-expanded="true"] { border-color: var(--blue); }
+  /* À côté de la colonne, « Défi conversions » tient sans toucher la flèche. */
+  @media (min-width: 1000px) and (max-width: 1460px) {
+    #lc-tableau th button.lc-choix { gap: 4px; padding: 3px 5px 3px 4px; font-size: .84rem; }
+    .lc-choix .lc-image { width: 24px; height: 24px; }
+  }
   .lc-choix span { flex: 1; min-width: 0; }
   .lc-choix::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 0; border: solid var(--blue); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
   .lc-image { flex: none; object-fit: contain; }
@@ -1300,19 +1348,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   [data-appli="splat"], [data-onglet="splat"] { --appli: #ffd23f; --sur-appli: #3a2a00; --dessin: url("../images/menu/splat.webp?v=<?= $versionImages ?>"); }
   [data-appli="cours"], [data-onglet="cours"] { --appli: #0b72b8; --dessin: url("../images/menu/cours.webp?v=<?= $versionImages ?>"); }
   [data-appli="soley"], [data-onglet="soley"] { --appli: #3d25a3; --dessin: url("../images/menu/soley.webp?v=<?= $versionImages ?>"); }
-  .barre-onglets > .onglets > button[aria-pressed="true"], .barre-onglets > .onglets > button[aria-pressed="true"]:hover,
-  .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover,
-  .appli-selecteur.actif, .appli-selecteur.actif:hover {
+  .fe-onglets > button[aria-selected="true"], .fe-onglets > button[aria-selected="true"]:hover {
     color: var(--sur-appli, #fff); background: var(--appli, var(--blue-dark)); border-bottom-color: var(--appli, var(--blue-dark));
     border-radius: 12px 12px 0 0; }
-  .appli-selecteur.actif svg { color: inherit; }
-  #choix-appli > button[aria-pressed="true"], .fe-onglets > button[data-onglet]:not([data-onglet="ensemble"])[aria-selected="true"] { display: inline-flex; align-items: center; gap: 7px; }
-  #choix-appli > button[hidden] { display: none; }
-  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button:not([data-onglet="ensemble"])[aria-selected="true"]::before,
-  .appli-selecteur.actif::before, #menu-applis-liste button::before {
-    content: ""; flex: none; width: 24px; height: 24px; background: var(--dessin) center / contain no-repeat; border-radius: 50%; }
-  #choix-appli > button[aria-pressed="true"]::before, .fe-onglets > button[aria-selected="true"]::before, .appli-selecteur.actif::before { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
-  #menu-applis-liste button { gap: 10px; }
+  .fe-onglets > button[data-onglet]:not([data-onglet="ensemble"])[aria-selected="true"] { display: inline-flex; align-items: center; gap: 7px; }
+  .fe-onglets > button:not([data-onglet="ensemble"])[aria-selected="true"]::before {
+    content: ""; flex: none; width: 24px; height: 24px; background: var(--dessin) center / contain no-repeat; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
   .fe-ensemble { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 36px; padding-top: 6px; }
   .fe-col > h3 { margin: 18px 0 8px; }
   .fe-col > h3:first-child { margin-top: 6px; }
@@ -1828,8 +1869,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   .pop-eleves .lc-lien { font-weight: 700; }
   .qui-voit a.bouton { display: inline-flex; align-items: center; gap: 8px; }
   @media (max-width: 700px) {
-    .barre-onglets > .onglets-vue .mot { display: none; }
-    .onglets-vue > button { padding: 0 12px; }
     .qui-voit a.bouton { width: var(--cible); padding: 0; justify-content: center; }
     .qui-voit a.bouton .mot { display: none; }
     .lc-ligne { grid-template-columns: auto 1fr; }
@@ -2164,24 +2203,59 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   <!-- Une classe -->
   <section id="ecran-classe" hidden>
-    <!-- Séance en direct (07/10/2026) : le bouton ouvre l'écran du tableau
-         (prof/direct.php) pour cette classe, dans le même onglet. Il est sur
-         la ligne du retour, à droite : la barre d'outils est déjà pleine. -->
-    <!-- Serveur pro, lot 5a (choix de Gwenaël, planche 1, 25/10/2026) : le nom
-         de la classe ouvre la liste de ses classes. Lot 5d : « + Nouvelle
-         classe » au bout de la liste (avant, « Toutes mes classes », qui
-         ramenait aux tuiles). Les classes sont celles de classes.liste, déjà
-         lue : le menu n'appelle pas le serveur. -->
-    <div class="tete-classe">
-      <div class="choix-classe">
-        <h1><button type="button" id="bouton-classes" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes"><span id="titre-classe"></span><span class="rond" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h1>
-        <div class="menu-classes" id="menu-classes" hidden>
-          <ul id="menu-classes-liste" aria-label="Mes classes"></ul>
-          <button type="button" id="nouvelle-classe"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle classe</button>
-        </div>
-      </div>
-      <button type="button" id="seance-direct">Séance en direct</button>
+    <!-- La colonne (24/12/2026, « version 4 » choisie par Gwenaël) : la classe
+         tout en haut (elle commande le reste), La classe, les applis OUVERTES,
+         la séance en direct, les séries et évaluations, les élèves, les
+         réglages, et le compte en bas. Elle remplace la ligne d'onglets et
+         l'en-tête de la page. Sous 1000 px, elle est rangée : « 405 ▾ » et
+         « Menu » restent en haut, et « Menu » la fait venir par-dessus la page
+         — les mêmes mots, dans le même ordre.
+         Les ids d'avant sont gardés : le chemin de chaque geste n'a pas changé. -->
+    <div class="haut-tel">
+      <button type="button" class="classe-collee" id="bouton-classes-colle" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes"><span id="titre-classe-colle"></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="secondaire" id="bouton-menu" aria-expanded="false" aria-controls="colonne"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
     </div>
+    <div class="voile-menu" id="voile-menu"></div>
+    <nav class="colonne" id="colonne" aria-label="Ma classe">
+      <div class="colonne-haut">
+        <img class="colonne-logo" src="../mathsgo-logo.png" alt="maths&amp;go">
+        <!-- Le nom de la classe ouvre la liste de ses classes, celles de
+             classes.liste, déjà lue : le menu n'appelle pas le serveur. -->
+        <div class="choix-classe"><button type="button" id="bouton-classes" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes"><span id="titre-classe"></span><span class="rond" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></div>
+      </div>
+      <div class="colonne-liste" id="onglets">
+        <button type="button" id="onglet-classe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="mot">La classe</span></button>
+        <button type="button" id="onglet-applis" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span class="mot">Applis</span></button>
+        <!-- Un bouton par appli ; celles que personne n'a dans la classe sont
+             cachées ici : on les ouvre dans la page « Applis ». -->
+        <div class="colonne-applis" id="choix-appli" role="group" aria-label="Les applis ouvertes">
+          <button type="button" data-appli="defi-tables" aria-pressed="true">Défi tables</button>
+          <button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>
+          <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>
+          <button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul</button>
+          <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
+          <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
+          <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
+          <button type="button" data-appli="soley" aria-pressed="false">Solèy</button>
+        </div>
+        <hr>
+        <!-- Séance en direct : l'écran du tableau (prof/direct.php), dans le même onglet. -->
+        <button type="button" id="seance-direct" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9z"/></svg><span class="mot" id="seance-direct-mot">Séance en direct</span></button>
+        <button type="button" id="onglet-series" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 12h8M8 16h8"/></svg><span class="mot">Séries et évaluations</span></button>
+        <hr class="avant-eleves">
+        <button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" title="Élèves : prénoms, codes, papiers" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="mot">Élèves</span></button>
+        <button type="button" class="onglet-reglages" id="onglet-reglages" aria-pressed="false" title="Réglages de la classe" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="mot">Réglages</span></button>
+      </div>
+      <div class="colonne-bas">
+        <button type="button" id="colonne-compte"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="mot">Mon compte</span><em id="colonne-qui"></em></button>
+        <button type="button" id="colonne-deconnexion"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span class="mot">Se déconnecter</span></button>
+      </div>
+    </nav>
+    <div class="menu-classes" id="menu-classes" hidden>
+      <ul id="menu-classes-liste" aria-label="Mes classes"></ul>
+      <button type="button" id="nouvelle-classe"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle classe</button>
+    </div>
+    <h1 class="titre-vue" id="titre-vue"></h1>
     <p class="sous" id="resume-classe"></p>
     <p class="message" id="bandeau-droit" hidden></p>
     <!-- Lot 5d : ce que disait l'écran « Mes classes », en haut de la classe
@@ -2200,56 +2274,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         <button type="button" class="secondaire" id="echues-plus-tard">Me le rappeler plus tard</button>
       </div>
     </div>
-    <!-- Lot « Ma classe : réglages » (17/10/2026) : les onglets, toujours là.
-         À gauche, les activités de la classe (un bouton caché pour celle
-         qu'elle n'a pas) : on voit toujours de quelle appli est le tableau.
-         Au bout à droite, « Réglages » : propriétaire seulement, il remplace
-         la vue de l'activité par celle des réglages de la classe. Le dernier
-         choix d'activité est retenu dans l'onglet du navigateur ; « Réglages »
-         ne l'est pas (une classe s'ouvre toujours sur son tableau). Le rouage
-         est le dessin « settings » de Feather Icons (licence MIT).
-         Lot « Ma classe : élèves » (18/10/2026) : « Élèves » avant
-         « Réglages » — les prénoms, les codes et les papiers de la classe,
-         pour le propriétaire et les collègues en écriture. Il ne se retient
-         pas non plus : ouvrir une classe devant les élèves ne montre jamais
-         les codes. Les deux silhouettes sont le dessin « users » de Feather
-         Icons (licence MIT). -->
-    <!-- Serveur pro, lot 5a (choix de Gwenaël, 25/10/2026) : au téléphone, la
-         ligne d'onglets reste collée en haut quand on descend, avec « 405 ▾ »
-         en petit au début (caché tant que la barre n'est pas collée : le grand
-         titre est alors à l'écran). Le repère dit où la barre se colle. -->
-    <div id="repere-onglets"></div>
-    <div class="barre-onglets" id="onglets">
-      <button type="button" class="classe-collee" id="bouton-classes-colle" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes" hidden><span id="titre-classe-colle"></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <!-- Le sélecteur d'appli (choix de Gwenaël, 25/10/2026) : quand les onglets
-           des applis ne tiennent plus sur la ligne (téléphone aujourd'hui, et
-           un jour l'ordinateur avec dix applis), « Défi tables ▾ » les remplace
-           et ouvre leur liste. Sinon, caché : les onglets. -->
-      <!-- Lot S2 « Suivre ses élèves » (choix de Gwenaël du 07/11/2026) : « La
-           classe », le premier onglet — toutes applis ensemble. Il ne défile
-           jamais avec les applis : il reste à gauche, même au téléphone (la
-           maison est le dessin « home » de Feather Icons, licence MIT). -->
-      <div class="onglets onglets-vue" role="group" aria-label="Toutes les applis">
-        <button type="button" id="onglet-classe" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="mot">La classe</span></button>
-      </div>
-      <div class="choix-appli-menu" id="choix-appli-menu" hidden>
-        <button type="button" class="appli-selecteur" id="bouton-applis" aria-haspopup="true" aria-expanded="false" aria-controls="menu-applis"><span id="nom-appli"></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div class="menu-classes menu-applis" id="menu-applis" hidden><ul id="menu-applis-liste" aria-label="Applis"></ul></div>
-      </div>
-      <div class="onglets" id="choix-appli" role="group" aria-label="Activité affichée">
-        <button type="button" data-appli="defi-tables" aria-pressed="true">Défi tables</button>
-        <button type="button" data-appli="coffres" aria-pressed="false">Coffres magiques</button>
-        <button type="button" data-appli="flash-anzan" aria-pressed="false">Anzan</button>
-        <button type="button" data-appli="defi-calcul" aria-pressed="false">Défi calcul</button>
-        <button type="button" data-appli="defi-conversions" aria-pressed="false">Défi conversions</button>
-        <button type="button" data-appli="splat" aria-pressed="false">SPLAT!</button>
-        <button type="button" data-appli="cours" aria-pressed="false">Cours</button>
-        <button type="button" data-appli="soley" aria-pressed="false">Solèy</button>
-      </div>
-      <div class="onglets onglets-classe" role="group" aria-label="La classe">
-      <button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" aria-label="Élèves" title="Élèves : prénoms, codes, papiers" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="mot">Élèves</span></button>
-      <button type="button" class="onglet-reglages" id="onglet-reglages" aria-pressed="false" aria-label="Réglages" title="Réglages de la classe" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="mot">Réglages</span></button>
-      </div>
+    <!-- La page « Applis » (24/12/2026) : ce que la classe a, ce qu'elle n'a pas,
+         et comment c'est réglé, d'un coup d'œil. L'interrupteur ouvre ou ferme
+         à TOUTE la classe (propriétaire) ; « Régler » ouvre la fenêtre de
+         réglage de toujours, avec ses choix élève par élève. -->
+    <div id="vue-applis" hidden>
+      <p class="message" id="message-applis" hidden></p>
+      <ul class="liste-applis" id="liste-applis"></ul>
     </div>
 
     <!-- Lot S2 : la vue « La classe » (planches 1 et 3, choix de Gwenaël du
@@ -2476,6 +2507,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
          ne part au serveur, rien n'est montré aux élèves ; les choix restent
          dans la page. La règle est dans prof/defi_calcul_evaluation.js.
          Fermée au départ, calculée à l'ouverture. AVEC les prénoms. -->
+    <!-- 24/12/2026 : elle a sa page, « Séries et évaluations » dans la colonne
+         (#vue-appli.vue-series ne montre qu'elle, ouverte). Dans l'onglet de
+         Défi calcul, à sa place d'avant, un bouton y mène. -->
+    <button type="button" class="secondaire vers-series" id="vers-series" hidden>Séries et évaluations ›</button>
+    <p class="message info" id="series-vide" hidden>Il n’y a pas encore d’élève : ajoute-les d’abord dans « Élèves ».</p>
     <details class="carte dc-eval" id="dc-eval" hidden>
       <summary class="dc-tete"><strong>📝 Séries et évaluations</strong><span class="sous">projeter au tableau, imprimer, donner à travailler, évaluer · avec les prénoms : à ne pas projeter</span></summary>
       <!-- Lot 3 « les écrans » (18/12/2026) : l'évaluation en cours ou la
@@ -2722,7 +2758,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     <div class="reglages" id="vue-reglages" hidden>
       <!-- Serveur pro, lot 5b : les activités ont quitté les Réglages — chaque
            appli se règle dans son onglet (« Régler … »). -->
-      <p class="sous note-regler">Les applis de la classe se règlent dans leur onglet : « Régler Défi tables », « Régler SPLAT! »…</p>
+      <p class="sous note-regler">Pour ouvrir, fermer ou régler une appli : « Applis », dans le menu.</p>
 
       <!-- « Le travail du jour » (24/12/2026, choix de Gwenaël) : les séances
            à finir chaque jour (le point « À faire » dans l’espace des élèves)
@@ -2751,7 +2787,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         <div class="carte">
           <ul class="legende-partage">
             <li><b>Voir seulement</b> : le tableau, sans les codes des élèves.</li>
-            <li><b>Voir et modifier</b> : aussi l’onglet Élèves, avec les codes — avec un code, on entre dans l’appli comme l’élève et on peut changer sa progression. Il gère les élèves (ajout, prénoms, nouveau code, version précédente) et lance séances et évaluations. Quand tu lui retires la classe, tu peux changer tous les codes.</li>
+            <li><b>Voir et modifier</b> : aussi « Élèves », avec les codes — avec un code, on entre dans l’appli comme l’élève et on peut changer sa progression. Il gère les élèves (ajout, prénoms, nouveau code, version précédente) et lance séances et évaluations. Quand tu lui retires la classe, tu peux changer tous les codes.</li>
             <li><b>Toi seul</b> : supprimer un élève, renommer ou supprimer la classe.</li>
           </ul>
           <ul class="profs" id="liste-partages"></ul>
@@ -3270,6 +3306,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // écriture) ou "reglages" (lot « Ma classe : réglages », 17/10/2026 :
   // propriétaire seulement).
   let vue = "appli";
+  // La page « Séries et évaluations » (24/12/2026) : l'onglet de Défi calcul
+  // (vue « appli »), dont on ne montre que cette carte.
+  let pageSeries = false;
+  const surSeries = () => pageSeries && vue === "appli" && appliAffichee === "defi-calcul";
   // Serveur pro, lot 5b : chaque envoi de « Régler … » a un délai, passé
   // lequel la fenêtre dit que le serveur n'a pas répondu (lot 3c).
   const DELAI_ACCES_MS = 15000;
@@ -3444,7 +3484,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     ["ecran-connexion", "ecran-premiere-classe", "ecran-classe", "ecran-compte"].forEach(id => { $(id).hidden = id !== ecran; });
     $("titre-page").textContent = TITRES_ECRANS[ecran] || "Suivi des élèves";
     fermerMenuClasses();
-    fermerMenuApplis();
+    fermerColonne();
+    // La colonne est dans l'écran d'une classe : l'en-tête de la page s'efface.
+    document.body.classList.toggle("en-classe", ecran === "ecran-classe");
     // Lot E1 : hors de la classe, plus de lecture en boucle de l'évaluation.
     if (ecran !== "ecran-classe") arreterVeilleEvaluation();
     const connecte = ecran !== "ecran-connexion";
@@ -3473,7 +3515,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "corps", "corps-eleves", "fiche-corps", "fiche-titre", "bandelettes-liste",
     "bandelettes-titre", "liste-profs", "liste-partages", "fragiles-liste",
     "fragiles-sous", "titre-classe", "resume-classe", "objectif-compte", "objectif-lignes",
-    "qui", "compte-qui", "boite-texte", "menu-classes-liste", "titre-classe-colle", "nom-appli", "menu-applis-liste",
+    "qui", "compte-qui", "boite-texte", "menu-classes-liste", "titre-classe-colle",
+    // 24/12/2026 : le compte dans la colonne, la page « Applis » (des prénoms).
+    "colonne-qui", "liste-applis", "titre-vue",
     "boite-champs", "secret-texte", "secret-valeur", "echues-texte", "supprimer-echues",
     // Lot E1 : la carte « Évaluations » et ses deux boîtes.
     "evaluations-zone", "em-titre", "em-tables", "em-types", "em-grille", "eo-titre", "eo-texte", "eo-durees",
@@ -3503,7 +3547,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "splat-mondes-liste", "splat-mondes-vues",
     // Lot S4b : la liste des prénoms (sous « 5 élèves »).
     "pop-eleves"];
-  const ZONES_MESSAGE = ["erreur-connexion", "message-classes", "message-premiere-classe", "message-classe", "message-appli",
+  const ZONES_MESSAGE = ["erreur-connexion", "message-classes", "message-premiere-classe", "message-classe", "message-appli", "message-applis",
     "message-profs", "message-partage", "message-compte", "bandeau-droit", "bandeau-annee",
     "message-records", "message-evaluations", "em-message", "message-nom", "message-supprimer",
     "regler-message", "fe-message", "lc-message", "message-soley-boite", "message-soley-mesures",
@@ -3515,7 +3559,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "bandeau-echues", "bloc-records", "bloc-evaluations", "vue-reglages", "onglet-reglages",
     "vue-eleves", "onglet-eleves", "menu-classes",
     // Lot S2 : la vue « La classe », les deux cartes de Défi calcul.
-    "vue-classe", "dc-ouest", "dc-semaines", "pop-eleves",
+    "vue-classe", "vue-applis", "dc-ouest", "dc-semaines", "pop-eleves",
     // Lot S4c : la carte « Par monde » de SPLAT!.
     "splat-mondes",
     // Lot V3 : « Les calculs ratés » de Défi calcul.
@@ -3558,9 +3602,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // dans le document. Ce qui n'est pas à la classe reste : Professeurs, son
   // identifiant, le bandeau des classes de l'an dernier, la petite fenêtre.
   const ZONES_HORS_CLASSE = ["liste-profs", "qui", "compte-qui", "boite-texte", "boite-champs", "secret-texte",
-    "secret-valeur", "echues-texte", "supprimer-echues"];
+    "secret-valeur", "echues-texte", "supprimer-echues", "colonne-qui"];
   const ZONES_DE_LA_CLASSE = ZONES_TEXTE.filter(id => !ZONES_HORS_CLASSE.includes(id));
-  const MESSAGES_DE_LA_CLASSE = ["message-classe", "message-appli", "message-partage", "bandeau-droit",
+  const MESSAGES_DE_LA_CLASSE = ["message-classe", "message-appli", "message-applis", "message-partage", "bandeau-droit",
     "message-records", "message-evaluations", "em-message", "message-nom", "message-supprimer",
     "regler-message", "fe-message", "lc-message", "message-jour"];
 
@@ -3606,6 +3650,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     tri = {colonne: "prenom", sens: 1};
     appliAffichee = "defi-tables";
     vue = "appli";
+    pageSeries = false;
     tableaux = {};
     recherche = "";
     fenetreEleveId = null;
@@ -4647,6 +4692,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function rafraichirApresVerrou() {
     if (!classe) return;
     if (vue === "appli") poserQuiVoit();
+    if (vue === "applis") dessinerApplis();
     if (vue === "reglages") dessinerJourClasse();
   }
 
@@ -4732,7 +4778,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const classeId = classe.id;
     const libelle = classe.libelle;
     const changeSoley = parLaClasse("soley") && b.soley !== b.departSoley && !(b.soley === SOLEY_TOUJOURS && b.departSoley === SOLEY_MANUEL_OUVERT);
-    if (memeListe(voulue, b.depart) && !changeSoley) { messager("message-jour", "Aucune modification dans cet onglet.", "info"); return; }
+    if (memeListe(voulue, b.depart) && !changeSoley) { messager("message-jour", "Aucune modification.", "info"); return; }
     const applisConnues = Array.isArray(classe.applis) ? classe.applis.slice() : [];
     const portesProposees = portesDuJour();
     const session = generation;
@@ -5813,7 +5859,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (cle === "defi-tables" || cle === "defi-calcul" || cle === "soley" || listes.length) corps.append(el("h3", "", "Pour la classe"));
     // Solèy : l'ouverture se règle avec « Le travail du jour ».
     if (cle === "soley") {
-      corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Pour changer : onglet Réglages, « Le travail du jour ».`));
+      corps.append(el("p", "aide", `Solèy ${texteOuvertureSoley(ouvertureDeLaClasse())}. Pour changer : « Réglages », « Le travail du jour ».`));
       return;
     }
     if (cle === "defi-tables") {
@@ -6666,7 +6712,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (!manques.length && relu) {
         occuperRegler(false);
         if ($("regler").open) $("regler").close();
-        messager("message-appli", `${nom} : réglages enregistrés (${fait.join(" et ")}).`, "ok");
+        messager(zoneAppli(), `${nom} : réglages enregistrés (${fait.join(" et ")}).`, "ok");
         return;
       }
       // Quelque chose n'est pas passé, ou n'a pas pu être vérifié : la
@@ -6704,9 +6750,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // verrou que la fenêtre (reglageEnCours — « Choisir quelques élèves » et
   // « Régler » attendent qu'il ait fini), il est borné, il envoie « avant »,
   // et une réponse d'une ancienne session ou d'une autre classe ne fait rien.
-  async function ouvrirATouteLaClasse() {
+  // (24/12/2026 : aussi l'interrupteur de la page « Applis », avec SON appli.)
+  async function ouvrirATouteLaClasse(cle = appliAffichee) {
     if (!classe || droitClasse !== "proprietaire" || reglageEnCours) return;
-    const cle = appliAffichee;
     const nom = nomDeLAppli(cle);
     const classeId = classe.id;
     const session = generation;
@@ -6714,6 +6760,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const memeClasse = () => Boolean(classe) && classe.id === classeId;
     reglageEnCours = true;
     ["af-toute", "af-quelques"].forEach(id => { $(id).disabled = true; });
+    if (vue === "applis") dessinerApplis();
     try {
       const applis = ((classe.applis) || []).filter(autre => autre !== cle).concat([cle]);
       let erreur = null;
@@ -6723,28 +6770,28 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         erreur = e;
       }
       if (!encoreLa()) return;
-      if (erreur && erreur.statut === 401) { surErreur(erreur, "message-appli"); return; }
+      if (erreur && erreur.statut === 401) { surErreur(erreur, zoneAppli()); return; }
       if (!memeClasse()) return;
       if (erreur && erreur.statut === 409) poserEtatDeClasse(erreur.donnees);
       const relu = await relireBornee(classeId);
       if (!encoreLa() || !memeClasse()) return;
       const ouverte = ((classe.applis) || []).includes(cle);
       if (relu && ouverte) {
-        messager("message-appli", cle === "cours"
+        messager(zoneAppli(), cle === "cours"
           ? `Cours ouvert à toute la ${classe.libelle} : coche maintenant les chapitres dans « Régler les cours ».`
           : `${nom} ouvert à toute la ${classe.libelle} : la tuile apparaît dans l’espace des élèves.`, "ok");
       } else if (erreur && erreur.statut === 409) {
-        messager("message-appli", relu
-          ? `La ${classe.libelle} a été changée ailleurs : l’onglet montre l’état actuel, réessaie.`
+        messager(zoneAppli(), relu
+          ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
           : `La ${classe.libelle} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
       } else if (erreur && erreur.statut) {
-        messager("message-appli", erreur.message, "erreur");
+        messager(zoneAppli(), erreur.message, "erreur");
       } else if (erreur) {
-        messager("message-appli", relu
+        messager(zoneAppli(), relu
           ? `${nom} : pas enregistré pour la ${classe.libelle}. ${raisonDe(erreur)}`
           : `${nom} : peut-être ouvert à la ${classe.libelle} (le serveur n’a pas répondu). ${SANS_VERIFICATION}`, "erreur");
       } else {
-        messager("message-appli", `${nom} ouvert à toute la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+        messager(zoneAppli(), `${nom} ouvert à toute la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
       }
     } finally {
       // Les boutons se libèrent toujours (poserQuiVoit les suit aussi) ; le
@@ -6752,6 +6799,139 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       ["af-toute", "af-quelques"].forEach(id => { $(id).disabled = false; });
       if (encoreLa()) { reglageEnCours = false; rafraichirApresVerrou(); }
     }
+  }
+
+  // Où se dit ce qu'on vient d'ouvrir, de fermer ou de régler : dans la page
+  // « Applis », ou dans la page de l'appli.
+  function zoneAppli() { return vue === "applis" ? "message-applis" : "message-appli"; }
+
+  // Fermer à toute la classe depuis la page « Applis » (24/12/2026) : la même
+  // question, le même envoi et le même verrou que la case décochée dans
+  // « Régler … » ; les réglages de l'appli et le travail des élèves restent,
+  // et les élèves qui l'ont « en plus » la gardent.
+  async function fermerATouteLaClasse(cle) {
+    if (!classe || droitClasse !== "proprietaire" || reglageEnCours) return;
+    const nom = nomDeLAppli(cle);
+    const classeId = classe.id;
+    const session = generation;
+    const encoreLa = () => generation === session && Boolean(jeton);
+    const memeClasse = () => Boolean(classe) && classe.id === classeId;
+    messager(zoneAppli(), "", "");
+    const reste = liste => (liste || []).filter(autre => autre !== cle);
+    if (!lesApplisConnues(reste(classe.applis)).length) {
+      messager(zoneAppli(), "Une classe garde au moins une appli : ouvre d’abord celle que tu veux à la place.", "erreur");
+      return;
+    }
+    const enPlus = (eleves || []).some(eleve => Boolean(ajoutDe(eleve, cle)));
+    if (!await demander(`Retirer ${nom} de la classe ${classe.libelle} ? La tuile disparaît de l’espace des élèves`
+      + `${enPlus ? " (sauf ceux qui l’ont en plus)" : ""}. ${cle === "cours" ? "" : "Leur travail reste enregistré : rien n’est effacé."}`,
+      null, {oui: "Retirer de la classe"})) return;
+    // La classe a pu changer pendant la question.
+    if (!encoreLa() || !memeClasse() || droitClasse !== "proprietaire" || reglageEnCours) return;
+    reglageEnCours = true;
+    if (vue === "applis") dessinerApplis();
+    try {
+      let erreur = null;
+      try {
+        const reponse = await appelBorne("classes.modifier", {classe_id: classeId, applis: reste(classe.applis), avant: {applis: (classe.applis || []).slice()}});
+        if (encoreLa() && memeClasse()) poserPortesDeClasse(reponse);
+      } catch (e) { erreur = e; }
+      if (!encoreLa()) return;
+      if (erreur && erreur.statut === 401) { surErreur(erreur, zoneAppli()); return; }
+      if (!memeClasse()) return;
+      if (erreur && erreur.statut === 409) poserEtatDeClasse(erreur.donnees);
+      const relu = await relireBornee(classeId);
+      if (!encoreLa() || !memeClasse()) return;
+      if (relu && !parLaClasse(cle)) {
+        const qui = applisAMontrer().includes(cle) ? " Les élèves qui l’ont en plus la gardent." : "";
+        messager(zoneAppli(), `${nom} retiré de la ${classe.libelle}.${qui}`, "ok");
+      } else if (erreur && erreur.statut === 409) {
+        messager(zoneAppli(), relu
+          ? `La ${classe.libelle} a été changée ailleurs : la page montre l’état actuel, réessaie.`
+          : `La ${classe.libelle} a été changée ailleurs : rien n’est enregistré. ${SANS_VERIFICATION}`, "erreur");
+      } else if (erreur && erreur.statut) {
+        messager(zoneAppli(), erreur.message, "erreur");
+      } else if (relu) {
+        messager(zoneAppli(), `${nom} : pas enregistré pour la ${classe.libelle}.${erreur ? ` ${raisonDe(erreur)}` : ""}`, "erreur");
+      } else {
+        messager(zoneAppli(), `${nom} : peut-être retiré de la ${classe.libelle}. ${SANS_VERIFICATION}`, "erreur");
+      }
+    } finally {
+      if (encoreLa()) { reglageEnCours = false; rafraichirApresVerrou(); }
+    }
+  }
+
+  // ----- la page « Applis » (24/12/2026)
+
+  // Ce que la classe a d'une appli : à toute la classe, à quelques élèves,
+  // ou à personne — et, en petit, comment c'est réglé (les mots de la ligne
+  // de l'appli, detailsDeLaClasse : un réglage de plus s'y lit tout seul).
+  function etatDAppli(cle) {
+    if (parLaClasse(cle)) return {sorte: "toute", mot: "Toute la classe", dit: detailsDeLaClasse(cle).join(" · ") || "tout est ouvert"};
+    const qui = ordreDeLaFeuille(eleves || []).filter(eleve => accesDe(eleve).applis.includes(cle));
+    if (qui.length) return {sorte: "quelques", mot: pluriel(qui.length, "élève"), dit: `seulement ${listeDePrenoms(qui)}`};
+    return {sorte: "fermee", mot: "Fermé", dit: ""};
+  }
+
+  function dessinerApplis() {
+    const liste = $("liste-applis");
+    // Hors de cette page, pas un prénom n'y reste.
+    if (!classe || vue !== "applis") { liste.textContent = ""; return; }
+    const avant = document.activeElement && liste.contains(document.activeElement) ? document.activeElement.id : "";
+    liste.textContent = "";
+    const proprietaire = droitClasse === "proprietaire";
+    APPLIS.forEach(({cle, nom}) => {
+      const e = etatDAppli(cle);
+      const li = el("li", e.sorte);
+      li.setAttribute("data-appli", cle);
+      const quoi = el("div", "quoi");
+      quoi.append(el("b", "", nom));
+      if (e.dit) quoi.append(el("small", "", e.dit));
+      const etat = el("span", "etat");
+      const point = el("i");
+      point.setAttribute("aria-hidden", "true");
+      etat.append(point, e.mot);
+      li.append(quoi, etat);
+      const bouton = (genre, mot, geste) => {
+        const b = el("button", genre, mot);
+        b.type = "button";
+        b.id = `applis-${genre.split(" ").pop()}-${cle}`;
+        b.disabled = reglageEnCours && !genre.includes("voir");
+        b.addEventListener("click", geste);
+        li.append(b);
+        return b;
+      };
+      if (proprietaire) {
+        const ouverte = e.sorte === "toute";
+        const inter = bouton("inter", "", () => { if (ouverte) fermerATouteLaClasse(cle); else ouvrirATouteLaClasse(cle); });
+        inter.setAttribute("role", "switch");
+        inter.setAttribute("aria-checked", String(ouverte));
+        inter.setAttribute("aria-label", `${nom}, pour toute la ${classe.libelle}`);
+        bouton("secondaire regler", "Régler", () => reglerDepuisApplis(cle)).setAttribute("aria-label", `Régler ${nom}`);
+      }
+      bouton("secondaire voir", "Résultats ›", () => allerAAppli(cle)).setAttribute("aria-label", `Résultats de ${nom}`);
+      liste.append(li);
+    });
+    const encore = avant && $(avant);
+    if (encore && !encore.disabled) encore.focus({preventScroll: true});
+  }
+
+  // « Régler » : la fenêtre de toujours. Le tableau et le moteur de CETTE
+  // appli sont lus d'abord, comme quand on la règle depuis sa page.
+  async function reglerDepuisApplis(cle) {
+    if (!classe || droitClasse !== "proprietaire" || reglageEnCours) return;
+    const classeId = classe.id;
+    messager("message-applis", "", "");
+    if (appliAffichee !== cle) await afficherAppli(cle);
+    if (vue !== "applis" || !classe || classe.id !== classeId || appliAffichee !== cle) return;
+    ouvrirRegler(cle);
+  }
+
+  function allerAAppli(cle) {
+    pageSeries = false;
+    vue = "appli";
+    afficherAppli(cle);
+    window.scrollTo(0, 0);
   }
 
   function dessinerTableau() {
@@ -6783,6 +6963,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // cartes de Défi calcul hors de son onglet.
       if (vue === "classe") dessinerLaClasse();
       else viderZonesClasse();
+      dessinerApplis();
       if (appliAffichee !== "defi-calcul") viderZonesCalcul();
       resumeHorsAppli();
       // Correctif après Codex (bloquant) : la grille et « Qui bloque » ne
@@ -6881,7 +7062,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         cRetard.innerHTML = '<span class="pastille p-gris">—</span>';
       } else {
         cRetard.innerHTML = `<span class="pastille ${retard ? "p-orange" : "p-vert"}">${retard}</span>`;
-        if (retard) cRetard.title = eleve.lu.retard.map(cle => PARCOURS.libelleFait(cle)).join(" · ");
+        if (retard) cRetard.title = eleve.lu.retard.map(cle => PARCOURS.libelleFait(cle)).join("\u00a0; ");
       }
 
       const cDate = celluleDate(eleve);
@@ -7488,7 +7669,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       nom.textContent = fragile.libelle;
       const qui = ordreDeLaFeuille(aTravailler.filter(a => a.cles.has(fragile.cle)).map(a => a.eleve));
       const combien = boutonNombre(`${fragile.eleves} élève${fragile.eleves > 1 ? "s" : ""}`, pop => {
-        pop.append(el("strong", "", `${fragile.libelle} · à travailler`));
+        pop.append(el("strong", "", `${fragile.libelle}\u00a0: à travailler`));
         pop.append(prenomsEnLiens(qui));
       });
       li.append(nom, combien);
@@ -9283,11 +9464,12 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function contenuRateConv(r) {
     const f = document.createDocumentFragment();
     const groupe = (...enfants) => { const m = el("span", "dc-rate-groupe"); m.append(...enfants); return m; };
-    f.append(el("span", "dc-rate-calcul", r.texte ? grouperConv(r.texte) : r.nonEcrite ? "une question à relier, ranger ou cocher" : "une question de l’étoile"), el("span", "dc-rate-mot", " · "));
+    f.append(r.texte ? el("span", "dc-rate-calcul calcul-seul", grouperConv(r.texte))
+      : el("span", "dc-rate-calcul", r.nonEcrite ? "une question à relier, ranger ou cocher" : "une question de l’étoile"), el("span", "dc-rate-mot", r.texte ? " " : " · "));
     if (r.jnsp) f.append(el("span", "dc-rate-faux dc-rate-groupe", "« Je ne sais pas »"));
     else if (r.donnee) f.append(groupe(el("span", "dc-rate-mot", "a répondu "), el("span", "dc-rate-faux", grouperConv(r.donnee))));
     else f.append(el("span", "dc-rate-faux dc-rate-groupe", "réponse fausse"));
-    if (r.attendue) f.append(el("span", "dc-rate-mot", " · "), groupe(el("span", "dc-rate-mot", "bonne réponse "), el("span", "dc-rate-bon", grouperConv(r.attendue))));
+    if (r.attendue) f.append(el("span", "dc-rate-mot", "\u00a0; "), groupe(el("span", "dc-rate-mot", "bonne réponse "), el("span", "dc-rate-bon", grouperConv(r.attendue))));
     return f;
   }
   function ligneRateConv(r, parCode) {
@@ -9337,7 +9519,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (resume.jnsp >= 2) constats.push(["« Je ne sais pas »", `${resume.jnsp} fois.`]);
     const etoiles = (resume.parEtoile || []).filter(x => x.n >= 2).slice(0, 3);
     if (etoiles.length) {
-      constats.push(["Étoiles", etoiles.map(x => `${parCode.get(x.cle) ? nomEtoileConv(parCode.get(x.cle)) : x.cle} (${x.n})`).join(" · ")]);
+      constats.push(["Étoiles", etoiles.map(x => `${parCode.get(x.cle) ? nomEtoileConv(parCode.get(x.cle)) : x.cle} (${x.n})`).join("\u00a0; ")]);
     }
     if (constats.length) {
       const ul = el("ul", "cv-fe-constats");
@@ -9811,10 +9993,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     lien.title = "Ouvrir cette étoile dans Défi calcul, en mode professeur (nouvel onglet)";
     return lien;
   }
-  // « Table de 2 · Table de 5 » : les noms, chacun son lien.
+  // « Table de 2 ; Table de 5 » : les noms, chacun son lien.
   function liensEtoilesCalcul(liste) {
     const f = document.createDocumentFragment();
-    liste.forEach((x, i) => { if (i) f.append(document.createTextNode(" · ")); f.append(lienEtoileCalcul(x)); });
+    liste.forEach((x, i) => { if (i) f.append(document.createTextNode("\u00a0; ")); f.append(lienEtoileCalcul(x)); });
     return f;
   }
 
@@ -9982,9 +10164,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return lundis;
   }
 
-  // « Passer 10 avec 7 et 6 · Les amis de 10 et 2 autres ».
+  // « Passer 10 avec 7 et 6 ; Les amis de 10 et 2 autres ».
   function nomsClasseCalcul(etoiles) {
-    const noms = etoiles.slice(0, CLASSE_SEMAINES.noms).map(x => nomCompetenceCalcul(x.module, x.niveau)).join(" · ");
+    const noms = etoiles.slice(0, CLASSE_SEMAINES.noms).map(x => nomCompetenceCalcul(x.module, x.niveau)).join("\u00a0; ");
     const reste = etoiles.length - CLASSE_SEMAINES.noms;
     return reste > 0 ? `${noms} et ${reste} autre${reste > 1 ? "s" : ""}` : noms;
   }
@@ -11104,7 +11286,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       p.append(el("b", "", "Pas encore réussies"), el("span", "", " · « Je tente » raté une fois ou J’apprends commencé : rien d’inquiétant, l’appli les repropose."), document.createElement("br"));
       f.unefois.forEach((x, i) => {
         const e = etoileDe(lu, x.cle);
-        if (i) p.append(document.createTextNode(" · "));
+        if (i) p.append(document.createTextNode("\u00a0; "));
         p.append(lienEtoileCalcul(x), document.createTextNode(" "), el("span", "", `(${e.tenteLe ? jourCourtCalcul(e.tenteLe) : "J’apprends"})`));
       });
       cellule.append(p);
@@ -11774,6 +11956,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // choisie la dernière fois si elle l'a, sinon sa première.
       const voulue = memeClasse && APPLIS.some(appli => appli.cle === appliAffichee)
         ? appliAffichee
+        // « Séries et évaluations » reste ouverte d'une classe à l'autre.
+        : surSeries() ? "defi-calcul"
         : appliAMontrer(lesApplisConnues(connue ? connue.applis : ["defi-tables"]), lireChoixAppli());
       const [donnees] = await Promise.all([api("tableau", {classe_id: id, appli: voulue}, {signal}), avecSignal(chargerMoteurDe(voulue), signal)]);
       if (numero !== demandeAppli || !jeton) return false;
@@ -11794,7 +11978,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
         // Lot 5c : une autre classe repart sans prénom cherché, fenêtre fermée.
         oublierRecherche();
         fermerFenetreEleve();
+        // 24/12/2026 : sur « Applis » ou « Séries et évaluations », on y reste.
+        const surApplis = vue === "applis";
+        pageSeries = surSeries();
         vue = (donnees.eleves || []).length === 0 && droitClasse !== "lecture" ? "eleves"
+          : surApplis ? "applis" : pageSeries ? "appli"
           // Lot S2 : sur « La classe », le premier onglet — sauf si l'on
           // regardait une appli la dernière fois (retenu le temps de l'onglet).
           : (["", "classe"].includes(lireChoixAppli()) ? "classe" : "appli");
@@ -11825,6 +12013,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       messager("message-classes", "", "");
       messager("message-classe", "", "");
       messager("message-appli", "", "");
+      messager("message-applis", "", "");
       messager("message-nom", "", "");
       messager("message-supprimer", "", "");
       montrer("ecran-classe");
@@ -11914,8 +12103,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     });
   }
 
-  // Le bouton qui a ouvert le menu : le grand titre, ou « 405 ▾ » de la barre
-  // collée (téléphone) — le menu s'ouvre alors sous la barre, en position fixe.
+  // Le bouton qui a ouvert le menu : le nom de la classe dans la colonne, ou
+  // « 405 ▾ » en haut du téléphone. Le menu se place dessous.
   let menuOuvertPar = null;
 
   function ouvrirMenuClasses(bouton) {
@@ -11926,12 +12115,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     menu.hidden = false;
     menuOuvertPar = depuis;
     depuis.setAttribute("aria-expanded", "true");
-    if (depuis !== $("bouton-classes")) {
-      const r = depuis.getBoundingClientRect();
-      menu.classList.add("depuis-barre");
-      menu.style.top = Math.round(r.bottom + 6) + "px";
-      menu.style.left = Math.round(Math.max(16, r.left)) + "px";
-    }
+    const r = depuis.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 6) + "px";
+    menu.style.left = Math.round(Math.max(12, r.left)) + "px";
     garderDansLEcran(menu);
     const choisie = menu.querySelector('[aria-current="true"]') || $("nouvelle-classe");
     choisie.focus();
@@ -11941,7 +12127,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const menu = $("menu-classes");
     if (!menu || menu.hidden) return;
     menu.hidden = true;
-    menu.classList.remove("depuis-barre");
     menu.style.top = "";
     menu.style.left = "";
     menu.style.marginLeft = "";
@@ -11951,35 +12136,24 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (rendreLaMain) depuis.focus();
   }
 
-  // --------------------------------------- la barre collée (serveur pro, lot 5a)
+  // --------------------------------------- la colonne au téléphone (24/12/2026)
   //
-  // Choix de Gwenaël (25/10/2026, au téléphone puis à l'ordinateur aussi) :
-  // la ligne d'onglets reste collée en haut quand on descend (CSS : position
-  // sticky). Collée, elle montre « 405 ▾ » en petit au début : changer de
-  // classe ou d'appli d'un geste, où qu'on soit dans la page.
-  function barreCollee() {
-    return Boolean(classe) && !$("ecran-classe").hidden
-      && $("repere-onglets").getBoundingClientRect().top < 0;
+  // Sous 1000 px, la colonne est rangée : « Menu » la fait venir par-dessus la
+  // page ; un choix, un clic à côté ou Échap la rangent. Au-dessus, elle est
+  // toujours là, et ces gestes ne changent rien.
+  const colonneOuverte = () => document.body.classList.contains("menu-ouvert");
+  function ouvrirColonne() {
+    if (!classe) return;
+    document.body.classList.add("menu-ouvert");
+    $("bouton-menu").setAttribute("aria-expanded", "true");
+    const ici = $("onglets").querySelector('button[aria-pressed="true"]') || $("onglet-classe");
+    ici.focus({preventScroll: true});
   }
-
-  function marquerBarreCollee() {
-    const collee = barreCollee();
-    const barre = $("onglets");
-    if (barre.classList.contains("collee") === collee) return;
-    barre.classList.toggle("collee", collee);
-    $("bouton-classes-colle").hidden = !collee;
-    // Le menu ouvert depuis la barre ne reste pas suspendu quand elle se décolle.
-    if (!collee && menuOuvertPar === $("bouton-classes-colle")) fermerMenuClasses();
-    // La place a changé (« 405 ▾ » est apparu ou parti) : onglets ou sélecteur ?
-    montrerOngletChoisi();
-  }
-
-  // Changer d'appli depuis la barre collée : on arrive au DÉBUT de l'appli,
-  // juste sous la barre — pas au milieu de son tableau. La barre reste collée
-  // (les 6 px passent sa marge du haut) : « 405 ▾ » ne disparaît pas.
-  function remonterALaBarre() {
-    if (!barreCollee()) return;
-    window.scrollTo(0, Math.max(0, $("repere-onglets").getBoundingClientRect().top + window.scrollY + 6));
+  function fermerColonne(rendreLaMain) {
+    if (!colonneOuverte()) return;
+    document.body.classList.remove("menu-ouvert");
+    $("bouton-menu").setAttribute("aria-expanded", "false");
+    if (rendreLaMain) $("bouton-menu").focus();
   }
 
   // ---------------------------------------- la dernière classe (serveur pro, lot 5a)
@@ -12204,6 +12378,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Défi calcul (lot 2b) : sa carte « À reprendre en classe » et son bouton
     // « Imprimer la grille » n'existent que dans son onglet.
     if (!calcul) {
+      $("vers-series").hidden = true;
       ["dc-reprendre", "dc-imprimer-grille", "dc-ouest", "dc-semaines", "dc-rates"].forEach(id => { $(id).hidden = true; });
       // (Évaluation personnalisée, lot 1 : son aperçu aussi.)
       $("dc-eval").hidden = true;
@@ -12212,6 +12387,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Correctif après Codex (bloquant) : hors de l'onglet (une autre appli,
     // « La classe », « Élèves », « Réglages »), leurs prénoms partent tout
     // de suite, sans attendre le dessin suivant.
+    if (calcul) $("vers-series").hidden = !applisAMontrer().includes("defi-calcul");
     if (!conv || vue !== "appli") {
       if (typeof viderZonesConv === "function") viderZonesConv();
       else ["cv-haut", "cv-grille-carte"].forEach(id => { const zone = $(id); if (zone) zone.hidden = true; });
@@ -12231,111 +12407,43 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     poserEvaluations();
   }
 
-  // Serveur pro, lot 5b (choix de Gwenaël, planche 3 de l'étape 4) : chaque
-  // appli a TOUJOURS son onglet. Ouverte à la classe, ou à quelques élèves
-  // seulement : son nom (lot 8, 31/10/2026 : plus de pastille « Anzan 1 »,
-  // la ligne de l'onglet dit qui la voit ; le lecteur d'écran l'entend
-  // toujours). Ouverte à personne : grisée — dedans, de quoi l'ouvrir. Celui
-  // qu'on regarde est souligné, aucun hors de la vue de l'activité. Rend la
-  // liste des applis ouvertes (à la classe ou à quelqu'un).
+  // Les applis dans la colonne (24/12/2026) : celles que quelqu'un a dans la
+  // classe, et celle qu'on regarde. Les autres sont cachées ici et se
+  // retrouvent dans la page « Applis », éteintes. Ouverte à quelques élèves
+  // seulement : « 2 élèves ». Celle qu'on regarde est remplie, aucune hors de
+  // la vue de l'activité. Rend la liste des applis ouvertes (à la classe ou à
+  // quelqu'un).
   function poserOnglets() {
     const presentes = applisAMontrer();
     document.querySelectorAll("#choix-appli button[data-appli]").forEach(bouton => {
       const cle = bouton.dataset.appli;
-      bouton.hidden = false;
-      bouton.textContent = nomDeLAppli(cle);
+      const ici = vue === "appli" && cle === appliAffichee && !surSeries();
+      bouton.hidden = !presentes.includes(cle) && !ici;
+      bouton.textContent = "";
+      bouton.append(el("span", "mot", nomDeLAppli(cle)));
       const quelques = parLaClasse(cle) ? 0 : (eleves || []).filter(eleve => accesDe(eleve).applis.includes(cle)).length;
-      bouton.classList.toggle("eteint", !presentes.includes(cle));
-      bouton.removeAttribute("title");
       if (quelques) {
-        bouton.setAttribute("aria-label", `${nomDeLAppli(cle)}, ouvert à ${quelques} élève${quelques > 1 ? "s" : ""}`);
+        bouton.append(el("em", "", pluriel(quelques, "élève")));
+        bouton.setAttribute("aria-label", `${nomDeLAppli(cle)}, ouvert à ${pluriel(quelques, "élève")}`);
       } else if (!presentes.includes(cle)) {
+        bouton.append(el("em", "", "fermé"));
         bouton.setAttribute("aria-label", `${nomDeLAppli(cle)}, fermé à la classe`);
       } else {
         bouton.removeAttribute("aria-label");
       }
-      bouton.setAttribute("aria-pressed", String(vue === "appli" && cle === appliAffichee));
+      bouton.setAttribute("aria-pressed", String(ici));
     });
-    montrerOngletChoisi();
     return presentes;
   }
 
-  // Serveur pro, lot 5a : au téléphone, la rangée des applis défile. L'onglet
-  // choisi y est toujours ramené en vue (sans faire bouger la page), et la
-  // rangée s'efface vers la droite tant qu'il reste des onglets à droite.
-  function marquerSuiteOnglets() {
-    const rangee = $("choix-appli");
-    rangee.classList.toggle("suite", rangee.scrollLeft + rangee.clientWidth < rangee.scrollWidth - 2);
-  }
-
-  // Onglets ou sélecteur (choix de Gwenaël, 25/10/2026) : les onglets tant
-  // qu'ils tiennent sur la ligne ; sinon « Défi tables ▾ ». La page mesure
-  // elle-même : rien à régler quand une appli s'ajoute.
-  function poserModeApplis() {
-    const barre = $("onglets");
-    const rangee = $("choix-appli");
-    barre.classList.remove("mode-selecteur");
-    const deborde = rangee.scrollWidth > rangee.clientWidth + 1;
-    barre.classList.toggle("mode-selecteur", deborde);
-    $("choix-appli-menu").hidden = !deborde;
-    if (deborde) {
-      const appli = APPLIS.find(une => une.cle === appliAffichee) || APPLIS[0];
-      $("nom-appli").textContent = appli.nom;
-      $("bouton-applis").setAttribute("data-appli", appli.cle);
-      $("bouton-applis").classList.toggle("actif", vue === "appli");
-    } else {
-      fermerMenuApplis();
-    }
-    return deborde;
-  }
-
-  // La liste du sélecteur : les onglets qui seraient visibles, dans leur
-  // ordre ; choisir une appli, c'est toucher son onglet (même chemin, mêmes
-  // vérifications). L'appli regardée est cochée.
-  function ouvrirMenuApplis() {
-    if (!classe) return;
-    const liste = $("menu-applis-liste");
-    liste.textContent = "";
-    document.querySelectorAll("#choix-appli button[data-appli]").forEach(onglet => {
-      if (onglet.hidden) return;
-      const li = document.createElement("li");
-      // Lot 5b : le nom et le gris, comme l'onglet (lot 8 : plus de pastille).
-      const bouton = el("button", onglet.classList.contains("eteint") ? "eteint" : "", nomDeLAppli(onglet.dataset.appli));
-      bouton.setAttribute("data-appli", onglet.dataset.appli);
-      if (onglet.hasAttribute("aria-label")) bouton.setAttribute("aria-label", onglet.getAttribute("aria-label"));
-      bouton.type = "button";
-      if (vue === "appli" && onglet.dataset.appli === appliAffichee) bouton.setAttribute("aria-current", "true");
-      bouton.addEventListener("click", () => { fermerMenuApplis(); onglet.click(); });
-      li.appendChild(bouton);
-      liste.appendChild(li);
-    });
-    $("menu-applis").hidden = false;
-    garderDansLEcran($("menu-applis"));
-    $("bouton-applis").setAttribute("aria-expanded", "true");
-    const choisie = liste.querySelector('[aria-current="true"]') || liste.querySelector("button");
-    if (choisie) choisie.focus();
-  }
-
-  function fermerMenuApplis(rendreLaMain) {
-    const menu = $("menu-applis");
-    if (!menu || menu.hidden) return;
-    menu.hidden = true;
-    menu.style.marginLeft = "";
-    $("bouton-applis").setAttribute("aria-expanded", "false");
-    if (rendreLaMain) $("bouton-applis").focus();
-  }
-
-  function montrerOngletChoisi() {
-    if (poserModeApplis()) return;
-    const rangee = $("choix-appli");
-    const actif = rangee.querySelector('button[aria-pressed="true"]:not([hidden])');
-    if (actif && rangee.scrollWidth > rangee.clientWidth) {
-      const r = rangee.getBoundingClientRect();
-      const a = actif.getBoundingClientRect();
-      if (a.right > r.right - 24) rangee.scrollLeft += a.right - r.right + 40;
-      else if (a.left < r.left) rangee.scrollLeft -= r.left - a.left + 8;
-    }
-    marquerSuiteOnglets();
+  // Le titre de la page, sous « 405 » : où l'on est, avec les mots du menu.
+  function poserTitreVue() {
+    const titre = $("titre-vue");
+    const appli = vue === "appli" && !surSeries();
+    titre.textContent = appli ? nomDeLAppli(appliAffichee)
+      : surSeries() ? "Séries et évaluations"
+      : {classe: "La classe", applis: "Applis", eleves: "Élèves", reglages: "Réglages"}[vue];
+    if (appli) titre.setAttribute("data-appli", appliAffichee); else titre.removeAttribute("data-appli");
   }
 
   // La vue sous les onglets : l'activité, les Élèves (lot « Ma classe :
@@ -12345,7 +12453,16 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function poserVue() {
     if (vue === "reglages" && droitClasse !== "proprietaire") vue = "appli";
     if (vue === "eleves" && droitClasse === "lecture") vue = "appli";
-    if (vue !== "eleves" && vue !== "reglages" && vue !== "classe") vue = "appli";
+    if (vue !== "eleves" && vue !== "reglages" && vue !== "classe" && vue !== "applis") vue = "appli";
+    $("vue-applis").hidden = vue !== "applis";
+    $("onglet-applis").setAttribute("aria-pressed", String(vue === "applis"));
+    dessinerApplis();
+    // « Séries et évaluations » : sa carte s'ouvre avec sa page et se referme
+    // en la quittant (refermée, elle est vidée : aucun prénom n'y reste).
+    $("vue-appli").classList.toggle("vue-series", surSeries());
+    $("onglet-series").setAttribute("aria-pressed", String(surSeries()));
+    if ($("dc-eval").open !== surSeries()) $("dc-eval").open = surSeries();
+    poserTitreVue();
     $("vue-appli").hidden = vue !== "appli";
     $("vue-classe").hidden = vue !== "classe";
     $("onglet-classe").setAttribute("aria-pressed", String(vue === "classe"));
@@ -12365,8 +12482,27 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     else relireEvalSiOublie();
   }
 
+  function ouvrirApplis() {
+    if (!classe) return;
+    vue = "applis";
+    pageSeries = false;
+    messager("message-applis", "", "");
+    poserAppli();
+    resumeHorsAppli();
+  }
+
+  // (Ses droits sont ceux d'avant : un collègue « voir seulement » y a
+  // l'aperçu, sans rien pouvoir ouvrir ni lancer.)
+  function ouvrirSeries() {
+    if (!classe) return;
+    vue = "appli";
+    pageSeries = true;
+    afficherAppli("defi-calcul");
+  }
+
   function ouvrirEleves() {
     if (!classe || droitClasse === "lecture") return;
+    pageSeries = false;
     vue = "eleves";
     poserAppli();
     resumeHorsAppli();
@@ -12374,6 +12510,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function ouvrirReglages() {
     if (!classe || droitClasse !== "proprietaire") return;
+    pageSeries = false;
     vue = "reglages";
     $("nom-classe").value = classe.libelle;
     messager("message-nom", "", "");
@@ -12439,7 +12576,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       poserAppli();
       redessin.demander();
     } catch (erreur) {
-      if (numero === demandeAppli) surErreur(erreur, "message-appli");
+      if (numero === demandeAppli) surErreur(erreur, zoneAppli());
     }
   }
 
@@ -13046,6 +13183,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function ouvrirLaClasse() {
     if (!classe) return;
+    pageSeries = false;
     vue = "classe";
     retenirChoixAppli("classe");
     semaineClasse = 0;
@@ -13088,7 +13226,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // classe (avant, celle de la dernière appli ouverte y restait). Tant que
   // toutes les applis ne sont pas lues, le nombre d'élèves seulement.
   function resumeHorsAppli() {
-    if (!classe || (vue !== "eleves" && vue !== "reglages")) return;
+    $("series-vide").hidden = !(classe && surSeries() && parLaClasse("defi-calcul") && !elevesDeLOnglet().length);
+    if (!classe) return;
+    if (surSeries()) { $("resume-classe").textContent = "Défi calcul : projeter au tableau, imprimer, donner à travailler, évaluer. Avec les prénoms : à ne pas projeter."; return; }
+    if (vue === "applis") { $("resume-classe").textContent = `Ce que les élèves de la ${classe.libelle} ont dans leur espace.`; return; }
+    if (vue !== "eleves" && vue !== "reglages") return;
     const liste = elevesDeLaVue();
     const aujourdhui = aujourdhuiSuivi();
     const enLecture = listesManquantes().length > 0;
@@ -13167,7 +13309,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const points = pointsDuCours(bilans).slice(0, POUR_LE_COURS.montres);
     carte.hidden = !points.length;
     points.forEach(p => {
-      const nom = p.faits ? p.faits.map(f => f.libelle).join(" · ")
+      const nom = p.faits ? p.faits.map(f => f.libelle).join("\u00a0; ")
         : p.niveau ? nomNiveauSoley(p.niveau)
           : p.appli === "defi-calcul" ? majuscule(nomCompetenceCalcul(p.etoile.module, p.etoile.niveau)) : nomEtoileConv(p.etoile);
       const quoi = el("div", "lc-cours-quoi");
@@ -13180,7 +13322,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           sous.append(...ligne.childNodes);
         } else sous.append(contenuRateConv(p.rate));
       }
-      quoi.append(el("b", "", nom), sous);
+      // Trois tables : chacune dans son étiquette. « 6 × 8 · 4 × 7 » se lisait
+      // comme une seule multiplication (remarque de Gwenaël, 24/12/2026).
+      const titre = el("b", "", p.faits ? "" : nom);
+      if (p.faits) p.faits.forEach((f, i) => { if (i) titre.append(" "); titre.append(el("span", "calcul-seul", f.libelle)); });
+      quoi.append(titre, sous);
       const lien = p.niveau ? lienVoirNiveauSoley(p.niveau)
         : p.appli === "defi-calcul" ? lienOuvrirEnClasse(p.etoile.module, p.etoile.niveau)
           : p.etoile ? lienProjeterConv(p.etoile) : null;
@@ -14351,7 +14497,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     return parent;
   }
 
-  // Une ligne : « 38 + ? = 100 · a répondu 72 · bonne réponse 62 », et
+  // Une ligne : « [38 + ? = 100] a répondu 72 ; bonne réponse 62 » (le calcul
+  // dans son étiquette : un point entre deux calculs se lit « fois »), et
   // dessous ce qu'on demande (le prénom, l'étoile, l'activité, le jour).
   function ligneRate(r, {eleve = null, etoile = true, jour = false, lien = false} = {}) {
     const li = el("li", "");
@@ -14360,10 +14507,11 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     else calcul.textContent = "un calcul de l’étoile";
     // (Chaque morceau d'un seul tenant : « bonne réponse 62 » ne se coupe pas au téléphone.)
     const morceau = (...enfants) => { const m = el("span", "dc-rate-groupe"); m.append(...enfants); return m; };
-    li.append(calcul, el("span", "dc-rate-mot", " · "));
+    if (r.texte) calcul.classList.add("calcul-seul");
+    li.append(calcul, el("span", "dc-rate-mot", r.texte ? " " : " · "));
     if (r.donnee) li.append(morceau(el("span", "dc-rate-mot", "a répondu "), ecrireCalculProf(el("span", "dc-rate-faux"), r.donnee)));
     else li.append(el("span", "dc-rate-faux dc-rate-groupe", "« Je ne sais pas »"));
-    if (r.attendue) li.append(el("span", "dc-rate-mot", " · "), morceau(el("span", "dc-rate-mot", "bonne réponse "), ecrireCalculProf(el("span", "dc-rate-bon"), r.attendue)));
+    if (r.attendue) li.append(el("span", "dc-rate-mot", "\u00a0; "), morceau(el("span", "dc-rate-mot", "bonne réponse "), ecrireCalculProf(el("span", "dc-rate-bon"), r.attendue)));
     const sous = el("small", "");
     const morceaux = [];
     // (Lot « les étoiles se touchent » : `lien` — le nom de l'étoile ouvre l'étoile.)
@@ -14519,7 +14667,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const p = el("p", "");
       p.append(el("b", "", `${CLASSES_ETAGES[etage] || etage} : `));
       parEtage.get(etage).forEach((x, i) => {
-        if (i) p.append(document.createTextNode(" · "));
+        if (i) p.append(document.createTextNode("\u00a0; "));
         p.append(el("span", x.gagnee ? "gagnee" : "pas", `${x.gagnee ? "★" : "☆"} ${majusculeEval(nomCompetenceCalcul(x.module, x.niveau))}`));
       });
       bloc.append(p);
@@ -14877,7 +15025,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     else {
       choisies.append(el("b", "", `${pluriel(n, "étoile cochée", "étoiles cochées")} : `));
       prevu.cles.forEach((cle, i) => {
-        if (i) choisies.append(document.createTextNode(" · "));
+        if (i) choisies.append(document.createTextNode("\u00a0; "));
         choisies.append(document.createTextNode(`${nomDe(cle)} (${nomEtage(connues.get(cle).etage)})`));
       });
       choisies.append(document.createTextNode(" "));
@@ -15402,7 +15550,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (r.choix === true && e.commune) {
       const dites = el("p", "dcv-quand");
       dites.id = "dcv-choisies";
-      e.commune.forEach((cle, i) => { if (i) dites.append(document.createTextNode(" · ")); dites.append(lienEtoileEval(cle)); });
+      e.commune.forEach((cle, i) => { if (i) dites.append(document.createTextNode("\u00a0; ")); dites.append(lienEtoileEval(cle)); });
       cours.append(dites);
     }
     const quand = [];
@@ -15445,7 +15593,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const officielle = e.etat !== "entrainement" && Boolean(e.officielle_le);
     const liste = el("ul", "dcv-eleves");
     const tetes = el("li", "dcv-rang dcv-tetes");
-    tetes.append(el("span", "", "Élève"), el("span", "", "Entraînements"), el("span", "", "Dernier · meilleur"), el("span", "", officielle ? "Évaluation" : "Sa liste"), el("span", "", ""));
+    tetes.append(el("span", "", "Élève"), el("span", "", "Entraînements"), el("span", "", "Dernier\u00a0; meilleur"), el("span", "", officielle ? "Évaluation" : "Sa liste"), el("span", "", ""));
     liste.append(tetes);
     // (Des étoiles choisies pour quelques élèves : seuls ceux-là sont montrés.)
     const groupeSeul = r.choix === true && !e.commune;
@@ -15457,7 +15605,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const dernier = eleve.dernier ? scoreEval(eleve.dernier) + (eleve.dernier.etat === "fini" ? "" : eleve.dernier.etat === "en-cours" ? " (en cours)" : " (arrêté)") : "";
       const meilleur = eleve.meilleur ? scoreEval(eleve.meilleur) : "";
       li.append(el("b", "nom", nom), el("span", "c-n", eleve.entrainements ? pluriel(eleve.entrainements, "entraînement") : "aucun entraînement"),
-        el("span", "c-score", dernier ? `${dernier}${meilleur ? ` · ${meilleur}` : ""}` : ""));
+        el("span", "c-score", dernier ? `${dernier}${meilleur ? `\u00a0; ${meilleur}` : ""}` : ""));
       const o = eleve.officielle;
       const quatre = el("span", "c-off");
       if (officielle) {
@@ -15498,7 +15646,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       bloc.append(el("b", "", "Les étoiles les plus ratées : "));
       ratees.forEach((x, i) => {
         const [module, niveau] = String(x.cle).split("-");
-        if (i) bloc.append(document.createTextNode(" · "));
+        if (i) bloc.append(document.createTextNode("\u00a0; "));
         // (Lot 4, demande de Gwenaël du 19/12 : le nom ouvre l'étoile, pour la revoir avec les élèves.)
         bloc.append(lienEtoileEval(x.cle), document.createTextNode(` (${x.ratees} sur ${x.posees})`));
       });
@@ -15803,7 +15951,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const deLaClasse = (r.lus || eleves).find(y => y.id === x.id);
       const ceinture = celluleCeinture(deLaClasse && deLaClasse.lu);
       ceinture.classList.add("g-ceinture");
-      tr.append(nom, ceinture, el("td", "", x.passage ? `${scoreEval(x.passage)} · ${pourcentDe(x)}${etatDe(x)}` : "pas faite"));
+      tr.append(nom, ceinture, el("td", "", x.passage ? `${scoreEval(x.passage)}${pourcentDe(x) ? ` (${pourcentDe(x)})` : ""}${etatDe(x)}` : "pas faite"));
       colonnes.forEach(c => {
         const v = x.parCle.get(c.cle);
         const td = !v ? el("td", "g-vide", "") : v.justes === v.posees ? el("td", "g-juste", "✓") : el("td", "g-faux", "✗");
@@ -15836,9 +15984,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
           ecrireCalculProf(li, k.texte);
           li.append(document.createTextNode(" — sa réponse : "));
           if (k.reponse === "") li.append(document.createTextNode("pas de réponse")); else ecrireCalculProf(li, k.reponse);
-          li.append(document.createTextNode(" · attendu : "));
+          li.append(document.createTextNode("\u00a0; attendu : "));
           ecrireCalculProf(li, k.attendu);
-          li.append(document.createTextNode(" · "), lienEtoileEval(k.cle));
+          li.append(document.createTextNode("\u00a0; "), lienEtoileEval(k.cle));
           ul.append(li);
         });
         bloc.append(ul);
@@ -16873,7 +17021,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       // Lot E3 (16/10/2026) : « 7 sur 10 », pas « 7 / 10 » — Excel en
       // français prenait « 7 / 10 » pour une date (le 7 octobre).
       const score = `${copie.score} sur ${copie.total}` + (copie.repondues < copie.total ? ` (${copie.repondues} répondue${copie.repondues > 1 ? "s" : ""})` : "");
-      const rates = copie.rates.map(rate => `${rate.prompt} → ${rate.donnee === null ? "—" : rate.donnee}`).join(" · ");
+      const rates = copie.rates.map(rate => `${rate.prompt} → ${rate.donnee === null ? "—" : rate.donnee}`).join(" ; ");
       lignes.push([nom, String(copie.note).replace(".", ","), score, tempsLisible(copie.dixiemes), heureLisible(eleve.debut), rates]);
     });
     return "﻿" + lignes.map(ligne => ligne.map(celluleCsv).join(";")).join("\r\n") + "\r\n";
@@ -17263,14 +17411,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // l'instant).
     $("seance-direct").hidden = !ecriture || !directPermis;
     // Une séance restée ouverte se reprend d'ici (17/10/2026).
-    $("seance-direct").textContent = "";
+    const direct = $("seance-direct-mot");
+    direct.textContent = "";
     if (classe && classe.direct === "eclair") {
       const point = document.createElement("span");
       point.className = "point";
       point.textContent = "● ";
-      $("seance-direct").append(point, "Reprendre la séance en direct");
+      direct.append(point, "Reprendre la séance en direct");
     } else {
-      $("seance-direct").textContent = "Séance en direct";
+      direct.textContent = "Séance en direct";
     }
     $("ajouter").hidden = !ecriture;
     $("coller-prenoms").hidden = !ecriture;
@@ -17290,7 +17439,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       const connue = classes.find(uneClasse => uneClasse.id === (classe && classe.id));
       const qui = (connue && connue.proprietaire) || "un collègue";
       messager("bandeau-droit", ecriture
-        ? `Classe ${deNom(qui)}, partagée avec toi (voir et modifier) : dans l’onglet Élèves, tu ajoutes des élèves, saisis les prénoms et donnes un nouveau code ; tu reviens aussi à une version précédente. Supprimer un élève ou la classe reste à ${qui}.`
+        ? `Classe ${deNom(qui)}, partagée avec toi (voir et modifier) : dans « Élèves », tu ajoutes des élèves, saisis les prénoms et donnes un nouveau code ; tu reviens aussi à une version précédente. Supprimer un élève ou la classe reste à ${qui}.`
         : `Classe ${deNom(qui)}, partagée avec toi (voir seulement) : tu vois la progression, sans les codes des élèves, et tu ne modifies rien.`, "info");
     }
   }
@@ -17394,8 +17543,8 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
 
   function messageCodesChanges(nombre) {
     return (nombre === 1
-      ? "Le code de l’élève a changé : l’ancien ne marche plus. Imprime sa nouvelle bandelette (onglet Élèves)."
-      : `Les ${nombre} codes ont changé : les anciens ne marchent plus. Imprime les nouvelles bandelettes (onglet Élèves).`)
+      ? "Le code de l’élève a changé : l’ancien ne marche plus. Imprime sa nouvelle bandelette (dans « Élèves »)."
+      : `Les ${nombre} codes ont changé : les anciens ne marchent plus. Imprime les nouvelles bandelettes (dans « Élèves »).`)
       // Comme pour un seul nouveau code : les élèves sans prénom (ou au même
       // prénom) sont rangés par code, leurs numéros ont pu changer.
       + " Si des élèves n’ont pas encore de prénom, ou ont le même prénom, réimprime aussi la feuille prénom ↔ code : les numéros ont pu changer.";
@@ -18299,27 +18448,26 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   $("bouton-classes-colle").addEventListener("click", () => {
     if ($("menu-classes").hidden) ouvrirMenuClasses($("bouton-classes-colle")); else fermerMenuClasses(true);
   });
-  window.addEventListener("scroll", () => {
-    if (menuOuvertPar === $("bouton-classes-colle")) fermerMenuClasses();
-    marquerBarreCollee();
-  }, {passive: true});
-  $("choix-appli").addEventListener("click", evenement => {
-    if (evenement.target.closest && evenement.target.closest("button[data-appli]")) remonterALaBarre();
-  });
-  document.querySelectorAll(".onglets-classe > button").forEach(bouton => bouton.addEventListener("click", remonterALaBarre));
+  // Un choix dans la colonne : elle se range (téléphone), et la page repart
+  // du haut. (À la descente du clic : le geste du bouton redessine la colonne,
+  // et ce qu'on a touché n'y est plus ensuite.)
+  $("onglets").addEventListener("click", evenement => {
+    if (!evenement.target.closest || !evenement.target.closest("button")) return;
+    fermerColonne();
+    window.scrollTo(0, 0);
+  }, true);
+  $("bouton-menu").addEventListener("click", () => { if (colonneOuverte()) fermerColonne(true); else ouvrirColonne(); });
+  $("voile-menu").addEventListener("click", () => fermerColonne());
+  $("colonne-compte").addEventListener("click", () => { fermerColonne(); ouvrirCompte(); });
+  $("colonne-deconnexion").addEventListener("click", () => deconnecter({recharger: true}));
   document.addEventListener("keydown", evenement => {
-    if (evenement.key === "Escape" && !$("menu-classes").hidden) { evenement.preventDefault(); fermerMenuClasses(true); }
-    if (evenement.key === "Escape" && !$("menu-applis").hidden) { evenement.preventDefault(); fermerMenuApplis(true); }
+    if (evenement.key !== "Escape" || document.querySelector("dialog[open]")) return;
+    if (!$("menu-classes").hidden) { evenement.preventDefault(); fermerMenuClasses(true); }
+    else if (colonneOuverte()) { evenement.preventDefault(); fermerColonne(true); }
   });
   document.addEventListener("click", evenement => {
-    if (!evenement.target.closest || !evenement.target.closest(".choix-classe, #bouton-classes-colle")) fermerMenuClasses();
-    if (!evenement.target.closest || !evenement.target.closest(".choix-appli-menu")) fermerMenuApplis();
+    if (!evenement.target.closest || !evenement.target.closest(".choix-classe, #bouton-classes-colle, #menu-classes")) fermerMenuClasses();
   });
-  $("bouton-applis").addEventListener("click", () => {
-    if ($("menu-applis").hidden) ouvrirMenuApplis(); else fermerMenuApplis(true);
-  });
-  $("choix-appli").addEventListener("scroll", marquerSuiteOnglets, {passive: true});
-  window.addEventListener("resize", () => { if (classe) { marquerBarreCollee(); montrerOngletChoisi(); } });
   // Lot S4b : la liste des prénoms est placée sous ce qu'on a touché ; une
   // autre largeur (la fenêtre, le téléphone tourné) la ferme. Au téléphone,
   // la barre d'adresse qui se cache change la hauteur seulement : elle reste.
@@ -18328,10 +18476,17 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (window.innerWidth === largeurPop) return;
     largeurPop = window.innerWidth;
     fermerPopEleves();
+    // Le menu des classes aussi est posé sous son bouton ; la colonne n'est un
+    // tiroir qu'en dessous de 1000 px.
+    fermerMenuClasses();
+    if (window.innerWidth >= 1000) fermerColonne();
   });
   $("onglet-eleves").addEventListener("click", ouvrirEleves);
   // Lot S2 : « La classe ».
-  $("onglet-classe").addEventListener("click", () => { remonterALaBarre(); ouvrirLaClasse(); });
+  $("onglet-classe").addEventListener("click", ouvrirLaClasse);
+  $("onglet-applis").addEventListener("click", ouvrirApplis);
+  $("onglet-series").addEventListener("click", ouvrirSeries);
+  $("vers-series").addEventListener("click", () => { ouvrirSeries(); window.scrollTo(0, 0); });
   // La liste des élèves d'une barre de « Où en est la classe » se ferme d'un
   // clic ailleurs, d'Échap, ou quand la page défile.
   // Lot S4b : un clic DANS la fiche ne la ferme pas (on revient à la liste
@@ -18379,13 +18534,13 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   });
   document.querySelectorAll("#choix-appli button[data-appli]").forEach(bouton => {
     // Un onglet d'activité sort des Réglages (lot « Ma classe : réglages »).
-    bouton.addEventListener("click", () => { vue = "appli"; afficherAppli(bouton.dataset.appli); });
+    bouton.addEventListener("click", () => allerAAppli(bouton.dataset.appli));
   });
   // Serveur pro, lot 5b : « Régler … » en haut de l'onglet, et les deux
   // boutons de la carte d'un onglet grisé.
   $("regler-appli").addEventListener("click", () => ouvrirRegler(appliAffichee));
   $("af-quelques").addEventListener("click", () => ouvrirRegler(appliAffichee));
-  $("af-toute").addEventListener("click", ouvrirATouteLaClasse);
+  $("af-toute").addEventListener("click", () => ouvrirATouteLaClasse());
   $("records-plein-ecran").addEventListener("click", ouvrirRecordsPleinEcran);
 
   // Lot S4c : Coffres, « Depuis le début » ou « Cette semaine ».
@@ -18581,6 +18736,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       if (depart !== generation) return undefined;
       identifiant = donnees.identifiant;
       $("qui").textContent = donnees.identifiant;
+      $("colonne-qui").textContent = donnees.identifiant;
       estAdmin = Boolean(donnees.admin);
       directPermis = donnees.direct === true;
       mdpTemporaire = Boolean(donnees.mdp_temporaire);

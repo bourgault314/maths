@@ -256,7 +256,7 @@ test("la ligne d'un jour de Solèy : niveaux réussis, niveaux refaits", () => {
 test("Élèves et Réglages : la phrase de La classe, jamais celle de la dernière appli ouverte", () => {
   const dire = (vue, manquantes) => {
     const zone = {textContent: "24 élèves · rien reçu pour 24"};
-    new Function("vue", "$", "manquantes", `const classe = {id: 1}; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
+    new Function("vue", "$", "manquantes", `const classe = {id: 1}, surSeries = () => false; ${fonction("pluriel")} ${fonction("phraseDeLaClasse")} ${fonction("resumeHorsAppli")}
       const elevesDeLaVue = () => [{id: 1}, {id: 2}, {id: 3}], aujourdhuiSuivi = () => "2026-11-12", lundiDuJour = () => "2026-11-09";
       const listesManquantes = () => manquantes, bilanEleve = id => ({semaines: [{}, {}, {}, {jours: id > 1 ? 2 : 0}]});
       resumeHorsAppli();`)(vue, () => zone, manquantes);
@@ -332,17 +332,15 @@ test("Où en est chacun (lot K2) : la grille remplace les barres par module — 
 
 // ------------------------------------------------------------ la page : ce qui se voit
 
-test("« La classe » : le premier onglet, à gauche, toujours visible ; sa vue ; une classe s'ouvre dessus", () => {
-  const barre = page.slice(page.indexOf('<div class="barre-onglets" id="onglets">'), page.indexOf('<div class="onglets" id="choix-appli"'));
-  assert.match(barre, /<div class="onglets onglets-vue" role="group" aria-label="Toutes les applis">\s*<button type="button" id="onglet-classe" aria-pressed="false">/);
-  assert.ok(barre.indexOf('id="onglet-classe"') < barre.indexOf('id="choix-appli-menu"'), "avant les applis et leur sélecteur");
+test("« La classe » : la première ligne de la colonne ; sa vue ; une classe s'ouvre dessus", () => {
+  assert.match(page, /<div class="colonne-liste" id="onglets">\s*<button type="button" id="onglet-classe" aria-pressed="false">/);
+  assert.ok(page.indexOf('id="onglet-classe"') < page.indexOf('id="onglet-applis"') && page.indexOf('id="onglet-applis"') < page.indexOf('id="choix-appli"'), "puis « Applis », puis les applis ouvertes");
   assert.match(page, /<div id="vue-classe" hidden>[\s\S]*id="lc-aider"[\s\S]*id="lc-feliciter"[\s\S]*<table id="lc-tableau">/);
   assert.ok(page.indexOf('id="vue-classe"') < page.indexOf('<div id="vue-appli">'));
   assert.match(fonction("poserVue"), /\$\("vue-classe"\)\.hidden = vue !== "classe";/);
   assert.match(fonction("ouvrirLaClasse"), /vue = "classe";\s*retenirChoixAppli\("classe"\);/);
   assert.match(fonction("ouvrirClasse"), /: \(\["", "classe"\]\.includes\(lireChoixAppli\(\)\) \? "classe" : "appli"\);/, "une classe s'ouvre sur « La classe » (ou l'appli regardée la dernière fois)");
-  assert.match(script, /\$\("onglet-classe"\)\.addEventListener\("click", \(\) => \{ remonterALaBarre\(\); ouvrirLaClasse\(\); \}\);/);
-  assert.match(style, /\.barre-onglets > \.onglets-vue \{ flex: none; overflow: visible;/, "il ne défile pas avec les applis");
+  assert.match(script, /\$\("onglet-classe"\)\.addEventListener\("click", ouvrirLaClasse\);/);
 });
 
 test("la fiche : la même taille pour tous ses onglets ; ses onglets ; elle s'ouvre sur l'appli d'où l'on vient", () => {
@@ -394,7 +392,7 @@ test("rien d'un élève ne devient du HTML : textContent partout ; les dessins d
     assert.ok(zones.includes(`"${id}"`), id);
   }
   // (Lot K2 : « À aider » porte des prénoms ; plus de liste de barre.)
-  assert.match(constante("BLOCS_A_CACHER"), /"vue-classe", "dc-ouest", "dc-semaines"/);
+  assert.match(constante("BLOCS_A_CACHER"), /"vue-classe", "vue-applis", "dc-ouest", "dc-semaines"/);
   // Rien de nouveau demandé au serveur : seulement « tableau ».
   assert.deepEqual([...new Set([...blocS2.matchAll(/api\("([\w.]+)"/g)].map(m => m[1]))], ["tableau"]);
 });

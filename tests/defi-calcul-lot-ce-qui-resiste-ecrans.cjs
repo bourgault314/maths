@@ -149,7 +149,7 @@ function phpPresent() {
     assert.equal(e.nom, nom(E3).charAt(0).toUpperCase() + nom(E3).slice(1));
     assert.match(propre(e.sous), /^CP · .+ · gagnée sans accroc : 1 sur 3$/, `${format} : ${e.sous}`);
     assert.equal(propre(e.bouton), "Essayée par 3 élèves");
-    assert.match(propre(e.rate), /· a répondu \S+ · bonne réponse \S+ « Je tente » 5 calculs ratés gardés sur cette étoile$/, `${format} : un vrai calcul raté (${e.rate})`);
+    assert.match(propre(e.rate), /a répondu \S+\s; bonne réponse \S+ « Je tente » 5 calculs ratés gardés sur cette étoile$/, `${format} : un vrai calcul raté (${e.rate})`);
     assert.match(e.lien, /defi_calcul_modules\.html\?prof=1/, `${format} : ouvrir en classe`);
     assert.deepEqual(c.boutons, ["Télécharger le tableau (sans aucun prénom)"], `${format} : rien de caché, un seul bouton`);
     for (const prenom of ["Dylan", "Léa", "Maya", "Théo", "Zoé"]) assert.ok(!c.texte.includes(prenom), `${format} : pas de ${prenom} dans la carte`);

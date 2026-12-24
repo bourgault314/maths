@@ -178,7 +178,7 @@ function phpPresent() {
     assert.match(m.reprendre.replace(/\u00a0|\u202f/g, " "), /compté sur 27 parcours reçus \(29 élèves dans la classe\)/, `${format} : sur les parcours reçus`);
     assert.match(m.reprendre, /Télécharger le tableau \(sans aucun prénom\)/, `${format} : le tableau à télécharger`);
     // « À aider »
-    assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5 · Compléments à la dizaine", `${format} : Noé bloque, les vrais noms des étoiles`);
+    assert.equal(m.aider["Noé"], "Bloque : Sommes jusqu’à 5\u00a0; Compléments à la dizaine", `${format} : Noé bloque, les vrais noms des étoiles`);
     assert.doesNotMatch(m.aider["Lou"], /Bloque|regagner/, `${format} : Lou, qui a tout le CP, ne bloque pas (${m.aider["Lou"]})`);
     assert.match(m.aider["Ilona"], /^Rien depuis lun\. 09\/11$/, `${format} : Ilona, rien dans la période`);
     // La fiche et la bulle

@@ -503,7 +503,8 @@ function classeRejouee() {
     eleves: [{id: 1, prenom: "Rania", acces: {applis: ["defi-tables", "flash-anzan", "splat"], reglages: {}}}]
   })));
   const f = new Function("api", "etat", "poses", "APPLIS", "ANZAN",
-    `let classe = null, droitClasse = "proprietaire", eleves = [], tableaux = {}, appliAffichee = "defi-tables", vue = "appli", demandeAppli = 0, voitEleve = null, parcoursAnzanEleve = null;
+    `let classe = null, droitClasse = "proprietaire", eleves = [], tableaux = {}, appliAffichee = "defi-tables", vue = "appli", demandeAppli = 0, voitEleve = null, parcoursAnzanEleve = null, pageSeries = false;
+     const surSeries = () => false;
      const classes = [{id: 7, applis: ["defi-tables", "splat"]}];
      function oublierRecherche() {} function fermerFenetreEleve() {} function zoneClasses() { return "message-classes"; }
      const $ = () => ({textContent: "", hidden: false});

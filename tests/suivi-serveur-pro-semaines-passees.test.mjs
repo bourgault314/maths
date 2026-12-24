@@ -155,7 +155,7 @@ test("Ma classe : « Séances · 4 semaines » (lot S4b : le mot « séances »)
   assert.match(style, /\.semaines \.sep-semaine \{ color: var\(--muted\); \}/, "le séparateur, en gris : du texte");
   assert.doesNotMatch(style, /^\s*\.point[ ,.{]/m, "aucune règle « .point » globale : elle repeindrait tout ce qui s'appelle « point »");
   assert.match(style, /\.qui-voit \.point \{ display: inline-block; width: 10px; height: 10px;/, "la pastille de « qui voit », dans sa ligne seulement");
-  assert.match(style, /#seance-direct \.point \{ color: #f9bf3b; \}/, "le « ● » jaune de « Reprendre la séance en direct » redevient un simple caractère");
+  assert.match(style, /#seance-direct \.point \{ color: #f58220; \}/, "le « ● » orange de « Reprendre la séance en direct » redevient un simple caractère");
   assert.deepEqual(nombres.map(e => e.tag), ["span", "span", "span", "b"], "la semaine en cours, et elle seule, en gras (sabotage g)");
   assert.equal(nombres[3].textContent, "3", "à droite : la semaine en cours");
   assert.equal(nombres[2].className, "zero", "une semaine sans séance en gris");

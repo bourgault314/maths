@@ -79,6 +79,7 @@ const sectionSplat = script.slice(script.indexOf("// ---------------------------
 class Noeud {
   constructor(tag) {
     this.tag = tag; this.enfants = []; this.attributs = {}; this.dataset = {}; this.style = {};
+    this.classList = {toggle() {}, add() {}, remove() {}, contains: () => false};
     this.className = ""; this.hidden = false; this._texte = ""; this.ecouteurs = {}; this.parent = null;
     this.value = ""; this.checked = false; this.disabled = false;
   }
@@ -395,11 +396,11 @@ test("APPLIS : ce que la page sait montrer est disponible au catalogue, proposé
   // choix n'apparaissait qu'avec deux activités, et rien ne disait de quelle
   // appli était le tableau).
   // Serveur pro, lot 5a : la rangée des applis est un .onglets de la charte (une ligne qui défile).
-  assert.match(page, /<div class="onglets" id="choix-appli" role="group" aria-label="Activité affichée">/,
+  assert.match(page, /<div class="colonne-applis" id="choix-appli" role="group" aria-label="Les applis ouvertes">/,
     "toujours là, même avec une seule activité");
-  assert.match(page, /<button type="button" class="onglet-reglages" id="onglet-reglages" aria-pressed="false" aria-label="Réglages" title="[^"]+" hidden>/,
+  assert.match(page, /<button type="button" class="onglet-reglages" id="onglet-reglages" aria-pressed="false" title="[^"]+" hidden>/,
     "« Réglages » : caché tant que le droit n'est pas connu");
-  assert.match(page, /<button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" aria-label="Élèves" title="[^"]+" hidden>/,
+  assert.match(page, /<button type="button" class="onglet-eleves" id="onglet-eleves" aria-pressed="false" title="[^"]+" hidden>/,
     "« Élèves » : caché tant que le droit n'est pas connu");
   const entete = page.slice(page.indexOf('<tr id="entete-splat" hidden>'), page.indexOf("</tr>", page.indexOf('<tr id="entete-splat"')));
   assert.deepEqual([...entete.matchAll(/<th(?: class="(\w+)")?>(?:<button type="button" data-tri="(\w+)">)?([^<]*)/g)].map(m => `${m[3]}${m[2] ? `:${m[2]}` : ""}${m[1] ? ` (${m[1]})` : ""}`),
@@ -417,7 +418,7 @@ test("l'activité montrée : le dernier choix si la classe l'a, sinon la premiè
   assert.equal(appliAMontrer(["splat"], ""), "splat");
   assert.equal(appliAMontrer(["defi-tables", "splat"], ""), "defi-tables", "sans choix : la première, dans l'ordre du catalogue");
   assert.match(fonction("ouvrirClasse"), /api\("tableau", \{classe_id: id, appli: voulue\}, \{signal\}\)/, "le tableau lu est celui de l'activité montrée (borné par le signal de l'appelant, correctif 5b)");
-  assert.match(fonction("ouvrirClasse"), /const voulue = memeClasse && APPLIS\.some\(appli => appli\.cle === appliAffichee\)\s*\? appliAffichee\s*: appliAMontrer\(lesApplisConnues\(connue \? connue\.applis : \["defi-tables"\]\), lireChoixAppli\(\)\);/,
+  assert.match(fonction("ouvrirClasse"), /const voulue = memeClasse && APPLIS\.some\(appli => appli\.cle === appliAffichee\)\s*\? appliAffichee\s*\/\/[^\n]*\n\s*: surSeries\(\) \? "defi-calcul"\s*: appliAMontrer\(lesApplisConnues\(connue \? connue\.applis : \["defi-tables"\]\), lireChoixAppli\(\)\);/,
     "rouvrir la même classe garde l'onglet, même s'il vient d'être grisé (lot 5b) ; une autre classe : le dernier choix si elle l'a");
   assert.match(fonction("ouvrirClasse"), /if \(!memeClasse && presentes\.length && !presentes\.includes\(voulue\)\) \{ poserAppli\(\); await afficherAppli\(presentes\[0\]\); return true; \}/,
     "une AUTRE classe s'ouvre sur une appli qu'elle a vraiment");
@@ -427,8 +428,8 @@ test("l'activité montrée : le dernier choix si la classe l'a, sinon la premiè
   assert.match(fonction("deconnecter"), /sessionStorage\.removeItem\(CLE_APPLI\)/);
 });
 
-// Serveur pro, lot 5b : chaque appli a TOUJOURS son onglet — en clair si la
-// classe ou un élève l'a, grisé sinon ; « Anzan 1 » quand un seul élève l'a.
+// 24/12/2026 : la colonne montre les applis que la classe ou un élève a
+// (« Anzan, 1 élève ») ; les autres s'ouvrent dans la page « Applis ».
 // (Lot S4b : poserVue ferme aussi la liste des prénoms — garderPopEleves, ici sans effet.)
 function poserAppliRejoue(applis, appliAffichee, droit = "proprietaire", triAvant = {colonne: "acquises", sens: -1}, reglages = {}, vueAvant = "appli", eleves = []) {
   const {$} = creerZones();
@@ -437,23 +438,23 @@ function poserAppliRejoue(applis, appliAffichee, droit = "proprietaire", triAvan
   const TRIS = {"defi-tables": ["prenom", "acquises", "date"], "splat": ["prenom", "etapes", "date"]};
   const lus = {records: 0, evaluations: 0, quiVoit: 0};
   const etat = new Function("document", "$", "classe", "appliAffichee", "droitClasse", "TRIS", "APPLIS", "triInitial", "vueInitiale", "lus", "eleves",
-    `let tri = triInitial;\nlet vue = vueInitiale;\nfunction oublierEvalCalcul() {}\nfunction relireEvalSiOublie() {}\nlet periodeCoffres = "debut";\n${["el", "nomDeLAppli", "parLaClasse", "accesDe", "lesApplisConnues", "applisDeLaClasse", "applisAMontrer", "poserOnglets", "poserAppli", "poserVue", "poserTris"].map(fonction).join("\n")}\nfunction montrerOngletChoisi() {}\nfunction garderPopEleves() {}\nfunction poserJourClasse() {}\nfunction chargerRecords() { lus.records += 1; }\nfunction poserEvaluations() { lus.evaluations += 1; }\nfunction poserQuiVoit() { lus.quiVoit += 1; }\nfunction poserCours() {}\nposerAppli();\nreturn {tri, vue};`)(
+    `let tri = triInitial;\nlet vue = vueInitiale;\nfunction oublierEvalCalcul() {}\nfunction relireEvalSiOublie() {}\nlet periodeCoffres = "debut";\n${["el", "nomDeLAppli", "parLaClasse", "accesDe", "lesApplisConnues", "applisDeLaClasse", "applisAMontrer", "poserOnglets", "poserAppli", "poserVue", "poserTris"].map(fonction).join("\n")}\nconst surSeries = () => false;\nfunction dessinerApplis() {}\nfunction poserTitreVue() {}\nfunction pluriel(n, mot) { return n + " " + mot + (n > 1 ? "s" : ""); }\nfunction garderPopEleves() {}\nfunction poserJourClasse() {}\nfunction chargerRecords() { lus.records += 1; }\nfunction poserEvaluations() { lus.evaluations += 1; }\nfunction poserQuiVoit() { lus.quiVoit += 1; }\nfunction poserCours() {}\nposerAppli();\nreturn {tri, vue};`)(
     doc, $, {applis, reglages}, appliAffichee, droit, TRIS, [{cle: "defi-tables", nom: "Défi tables"}, {cle: "coffres", nom: "Coffres magiques"}, {cle: "flash-anzan", nom: "Anzan"}, {cle: "splat", nom: "SPLAT!"}], triAvant, vueAvant === true ? "reglages" : vueAvant, lus, eleves);
-  const vus = boutons.map(b => [b.hidden, b.attributs["aria-pressed"], b.classList.contains("eteint") ? "gris" : "clair", (b.premier(n => n.classList.contains("compte-plus")) || {textContent: ""}).textContent]);
+  const vus = boutons.map(b => [b.hidden, b.attributs["aria-pressed"], b.hidden ? "caché" : b.premier(n => n.textContent === "fermé") ? "gris" : "clair", (b.premier(n => n.classList.contains("compte-plus")) || {textContent: ""}).textContent]);
   return {$, boutons, vus, tri: etat.tri, vue: etat.vue, vueReglages: etat.vue === "reglages", lus};
 }
 
-test("chaque appli a toujours son onglet (lot 5b) : en clair si la classe l'a, grisé sinon ; l'onglet SPLAT! change l'en-tête, les tris, et cache ce qui est à Défi tables", () => {
+test("la colonne (24/12/2026) : les applis que la classe a ; les fermées sont cachées, sauf celle qu'on regarde ; l'onglet SPLAT! change l'en-tête, les tris, et cache ce qui est à Défi tables", () => {
   const seule = poserAppliRejoue(["defi-tables"], "defi-tables");
-  assert.notEqual(seule.$("choix-appli").hidden, true, "une seule activité : les onglets sont là quand même");
-  assert.deepEqual(seule.vus, [[false, "true", "clair", ""], [false, "false", "gris", ""], [false, "false", "gris", ""], [false, "false", "gris", ""]],
-    "l'onglet Défi tables, souligné ; Coffres, Anzan et SPLAT! grisés (fermés à la classe)");
+  assert.notEqual(seule.$("choix-appli").hidden, true, "une seule activité : la liste est là quand même");
+  assert.deepEqual(seule.vus, [[false, "true", "clair", ""], [true, "false", "caché", ""], [true, "false", "caché", ""], [true, "false", "caché", ""]],
+    "l'onglet Défi tables, souligné ; Coffres, Anzan et SPLAT! cachés (fermés à la classe)");
   assert.deepEqual(seule.boutons.map(b => b.attributs["aria-label"] || ""), ["", "Coffres magiques, fermé à la classe", "Anzan, fermé à la classe", "SPLAT!, fermé à la classe"]);
   assert.equal(seule.$("entete-splat").hidden, true);
   assert.equal(seule.$("bloc-imprimer").hidden, false);
   const deux = poserAppliRejoue(["defi-tables", "splat"], "splat");
   assert.equal(deux.$("choix-appli").hidden, false);
-  assert.deepEqual(deux.vus, [[false, "false", "clair", ""], [false, "false", "gris", ""], [false, "false", "gris", ""], [false, "true", "clair", ""]]);
+  assert.deepEqual(deux.vus, [[false, "false", "clair", ""], [true, "false", "caché", ""], [true, "false", "caché", ""], [false, "true", "clair", ""]]);
   assert.equal(deux.$("entete-defi-tables").hidden, true);
   assert.equal(deux.$("entete-splat").hidden, false);
   assert.equal(deux.$("bloc-imprimer").hidden, true, "« À imprimer » (papiers de Défi tables) caché");
@@ -476,11 +477,11 @@ test("lot 4b, revu aux lots 5b et 8 : une appli qu'un élève a EN PLUS est en c
   const rania = {id: 1, prenom: "Rania", acces: {applis: ["defi-tables", "flash-anzan", "splat"], reglages: {}}};
   const lucas = {id: 2, prenom: "Lucas", acces: {applis: ["defi-tables", "splat"], reglages: {}}};
   const sans = poserAppliRejoue(["defi-tables", "splat"], "defi-tables", "proprietaire", undefined, {}, "appli", [lucas]);
-  assert.deepEqual(sans.vus.map(v => v[2]), ["clair", "gris", "gris", "clair"], "personne n'a Anzan : grisé");
+  assert.deepEqual(sans.vus.map(v => v[2]), ["clair", "caché", "caché", "clair"], "personne n'a Anzan : caché");
   const avec = poserAppliRejoue(["defi-tables", "splat"], "flash-anzan", "proprietaire", undefined, {}, "appli", [lucas, rania]);
   // Lot 8 (retours du 31/10/2026) : plus de pastille « 1 » — la ligne de
   // l'onglet dit qui voit l'appli (« ● Ouvert à quelques élèves · Rania »).
-  assert.deepEqual(avec.vus, [[false, "false", "clair", ""], [false, "false", "gris", ""], [false, "true", "clair", ""], [false, "false", "clair", ""]],
+  assert.deepEqual(avec.vus, [[false, "false", "clair", ""], [true, "false", "caché", ""], [false, "true", "clair", ""], [false, "false", "clair", ""]],
     "l'onglet Anzan, entre Coffres et SPLAT!, souligné, en clair, sans pastille");
   assert.equal(avec.boutons[2].attributs["aria-label"], "Anzan, ouvert à 1 élève");
   assert.equal(avec.boutons[2].premier(n => n.classList.contains("compte-plus")), null, "pas de pastille (lot 8)");
@@ -500,10 +501,10 @@ test("lot 4b, revu aux lots 5b et 8 : une appli qu'un élève a EN PLUS est en c
   // La classe l'a : pas de pastille, même si des élèves l'ont aussi.
   assert.equal(poserAppliRejoue(["defi-tables", "flash-anzan"], "defi-tables", "proprietaire", undefined, {}, "appli", [rania]).vus[2][3], "");
   // Sans « acces » (un serveur d'avant le lot 2 de Qui voit quoi) : la classe seule.
-  assert.deepEqual(poserAppliRejoue(["defi-tables"], "defi-tables", "proprietaire", undefined, {}, "appli", [{id: 3}]).vus.map(v => v[2]), ["clair", "gris", "gris", "gris"]);
+  assert.deepEqual(poserAppliRejoue(["defi-tables"], "defi-tables", "proprietaire", undefined, {}, "appli", [{id: 3}]).vus.map(v => v[2]), ["clair", "caché", "caché", "caché"]);
   // Une appli inconnue de la page (« defi-calcul ») ne fait pas d'onglet : il n'y a pas de bouton pour elle.
   assert.deepEqual(poserAppliRejoue(["defi-tables"], "defi-tables", "proprietaire", undefined, {}, "appli",
-    [{id: 4, acces: {applis: ["defi-tables", "defi-calcul"], reglages: {}}}]).vus.map(v => v[2]), ["clair", "gris", "gris", "gris"]);
+    [{id: 4, acces: {applis: ["defi-tables", "defi-calcul"], reglages: {}}}]).vus.map(v => v[2]), ["clair", "caché", "caché", "caché"]);
 });
 
 test("lot « Ma classe : réglages » : la vue Réglages remplace celle de l'activité, propriétaire seulement", () => {
@@ -522,11 +523,11 @@ test("lot « Ma classe : réglages » : la vue Réglages remplace celle de l'act
   }
   // Le droit, l'onglet, la sortie des Réglages et ce qu'on ne lit pas dedans.
   assert.match(fonction("appliquerDroits"), /\$\("onglet-reglages"\)\.hidden = !proprietaire;/);
-  assert.match(fonction("ouvrirReglages"), /if \(!classe \|\| droitClasse !== "proprietaire"\) return;\s*vue = "reglages";/);
-  assert.match(script, /bouton\.addEventListener\("click", \(\) => \{ vue = "appli"; afficherAppli\(bouton\.dataset\.appli\); \}\);/,
+  assert.match(fonction("ouvrirReglages"), /if \(!classe \|\| droitClasse !== "proprietaire"\) return;\s*pageSeries = false;\s*vue = "reglages";/);
+  assert.match(script, /bouton\.addEventListener\("click", \(\) => allerAAppli\(bouton\.dataset\.appli\)\);/,
     "un onglet d'activité sort des Réglages (et des Élèves)");
   assert.doesNotMatch(fonction("afficherAppli"), /\bvue\b/, "après un changement d'activités, on reste dans les Réglages");
-  assert.match(fonction("ouvrirClasse"), /if \(!memeClasse\) \{\s*\/\/[^\n]*\n\s*oublierRecherche\(\);\s*fermerFenetreEleve\(\);\s*vue = /, "une autre classe s'ouvre sur son tableau");
+  assert.match(fonction("ouvrirClasse"), /if \(!memeClasse\) \{\s*\/\/[^\n]*\n\s*oublierRecherche\(\);\s*fermerFenetreEleve\(\);[\s\S]{0,220}?vue = /, "une autre classe s'ouvre sur son tableau");
   assert.match(fonction("evalVisible"), /vue === "appli" && eleves\.length > 0 &&/, "ni veille d'évaluation hors de la vue de l'activité, ni carte sans élève");
   assert.match(fonction("chargerRecords"), /\|\| vue !== "appli"\) \{ dessinerRecords\(\); return; \}/);
 });
@@ -761,7 +762,7 @@ test("à la déconnexion, l'onglet, les Réglages et la fenêtre « Régler … 
     }
   }
   const oublier = fonction("oublierEtat");
-  assert.match(oublier, /appliAffichee = "defi-tables";\s*vue = "appli";\s*tableaux = \{\};\s*recherche = "";\s*fenetreEleveId = null;/);
+  assert.match(oublier, /appliAffichee = "defi-tables";\s*vue = "appli";\s*pageSeries = false;\s*tableaux = \{\};\s*recherche = "";\s*fenetreEleveId = null;/);
   assert.match(oublier, /reglage = null;\s*reglageEnCours = false;/);
   assert.doesNotMatch(page, /id="bloc-activites"|id="rec-reglage"|id="mondes-ouverts"|id="message-activites"/, "lot 5b : plus de carte « Activités »");
 });

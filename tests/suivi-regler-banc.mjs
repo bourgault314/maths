@@ -306,6 +306,8 @@ const FONCTIONS = ["el", "messager", "avecEtages", "raisonDe", "nomAffiche", "or
   "direQuiVoit", "changementsDeLaClasse", "avantDeLaClasse", "poserEtatDeClasse", "poserAccesDeLEleve", "ajoutsCanoniques",
   "memesAjouts", "classeConforme", "gestesDe", "occuperRegler", "appelBorne", "relireBornee", "enregistrerRegler",
   "ouvrirATouteLaClasse", "rafraichirApresVerrou",
+  // La page « Applis » (24/12/2026) : le message va dans la page qu'on regarde.
+  "zoneAppli", "fermerATouteLaClasse", "applisAMontrer", "applisDeLaClasse",
   // Lot B3, correctif Codex (point 6) : les réponses de classes.modifier et de
   // eleves.acces portent les portes du jour ; elles sont posées sur la page.
   "clesLues", "poserPortesDeClasse", "reporterAccesDeLaListe"];
@@ -343,7 +345,8 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     ${constante("PALIERS_CALCUL")}
     let reglage = null, reglageEnCours = false;
     let {classe, eleves} = lireServeur();
-    let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart;
+    let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart, pageSeries = false;
+    const surSeries = () => false, dessinerApplis = () => {}, resumeHorsAppli = () => {};
     let jeton = etat.jeton, generation = etat.generation;
     let demandeAppli = 0, tableaux = {};
     const codesARelire = new Map();
@@ -353,8 +356,6 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     ${fonction("api")}
     ${fonction("ouvrirClasse")}
     ${fonction("avecSignal")}
-    ${fonction("applisDeLaClasse")}
-    ${fonction("applisAMontrer")}
     ${fonction("appliAMontrer")}
     const chargerMoteurDe = () => serveur.moteur();
     const lireChoixAppli = () => "", retenirDerniereClasse = () => {}, montrer = () => {}, appliquerDroits = () => {};

@@ -214,7 +214,7 @@ function phpPresent() {
 
     // 1. Ouverte : le niveau de la classe au départ ; puis du CP au CM2.
     const avantOuverture = envois.length;
-    await page.click("#dc-eval > summary");
+    await page.evaluate(() => document.getElementById("onglet-series").click());
     await page.waitForFunction(() => document.querySelectorAll("#dc-eval .dce-eleve").length >= 6, null, {timeout: 30000});
     c = await lire();
     // Lot 3 (18/12) : « Même liste pour toute la classe » au départ — tirée dans le niveau, la même pour les six ;
@@ -347,12 +347,12 @@ function phpPresent() {
     assert.deepEqual(depuis.filter(e => /modifier|enregistrer|ouvrir|creer|supprimer|acces|reglage|evaluation/i.test(e)), [], `${format} : aucune écriture (${depuis.join(" ; ")})`);
 
     // 9. Refermée : plus un prénom ; un autre onglet : cachée.
-    await page.click("#dc-eval > summary");
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForTimeout(250 * attente);
     c = await lire();
     assert.equal(c.ouverte, false);
     assert.equal(c.corps, "", `${format} : refermée, plus un prénom`);
-    await page.click("#dc-eval > summary");
+    await page.evaluate(() => document.getElementById("onglet-series").click());
     await page.waitForFunction(() => document.querySelectorAll("#dc-eval .dce-eleve").length >= 6, null, {timeout: 30000});
     c = await lire();
     assert.equal(c.a.v, "5", `${format} : rouverte, les choix sont restés`);
