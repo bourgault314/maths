@@ -125,7 +125,7 @@
   }
   /* au clavier, garder toute la plaque descendue à l'écran */
   .wrow[data-w="soleils"]{scroll-margin-block-end:40px;}
-  .wrow .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;}
+  .wrow .wname{display:block;font-size:15.5px;font-weight:900;line-height:1.2;color:#fff7e6;white-space:nowrap;}
   .wmeta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;font-size:12px;font-weight:800;color:#ffdf8e;}
   .cote-d .wmeta{justify-content:flex-end;}
   .wmeta > span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
@@ -137,7 +137,7 @@
   .fini .plaque{border-color:#ffc94d;}
   .joueur{position:absolute;width:42px;height:42px;margin:-94px 0 0 -21px;pointer-events:none;z-index:2;
     filter:drop-shadow(0 4px 5px #0008);}
-  .joueur svg{display:block;}
+  .joueur svg{display:block;overflow:visible;}
   /* mondes fermés : médaillon d'argent terni, cadenas, condition lisible */
   .wrow.locked{cursor:pointer;}
   .wrow.locked:not(.montre) .wcond{display:none;}
