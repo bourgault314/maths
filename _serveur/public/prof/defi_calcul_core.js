@@ -697,11 +697,18 @@
   // 𝑥², 𝑥³ ; les codes 6 et plus, six par lettre (𝑥, 𝑎, 𝑦, 𝑛).
   const LETTRES_DE_CASE = Object.freeze({debut: 6, lettres: Object.freeze(["𝑥", "𝑎", "𝑦", "𝑛"])});
   const TRIGO_DE_CASE = Object.freeze(["", "0", "1/2", "√2/2", "√3/2", "1",
-    ...LETTRES_DE_CASE.lettres.flatMap(l => [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`])]);
+    ...LETTRES_DE_CASE.lettres.flatMap(l => [l, `2${l}`, `3${l}`, `4${l}`, `${l}²`, `${l}³`]), "+", "−"]);
+  // Lot « les phrases de méthode » (24/12/2026, validé par Gwenaël) : dans
+  // les produits et les quotients de fractions, le signe se demande d'abord,
+  // « Le signe du produit : □ », deux boutons, + ou − ; l'aide ne le donne
+  // plus. (Les deux derniers codes de la liste.)
+  const SIGNES_DU_RESULTAT = Object.freeze([TRIGO_DE_CASE.length - 2, TRIGO_DE_CASE.length - 1]);
+  const CASE_DU_SIGNE = /^Le signe du (?:produit|quotient) : [□?]$/;
+  const etapeDuSigne = (operation, negatif) => [`Le signe du ${operation === "×" ? "produit" : "quotient"} : ?`, SIGNES_DU_RESULTAT[negatif ? 1 : 0], null, {choix: SIGNES_DU_RESULTAT}];
   // (Une somme, une différence ou un produit d'une seule lettre, ou « Le
   // double de 𝑥 » ; aucun autre calcul de l'appli ne s'écrit comme ça.)
   const CASE_EN_LETTRES = /^(?=[^=]*[𝑥𝑎𝑦𝑛])(?:Le (?:double|carré) de [𝑥𝑎𝑦𝑛]|(?:\d?[𝑥𝑎𝑦𝑛]²?|\d)(?: [+−×] (?:\d?[𝑥𝑎𝑦𝑛]²?|\d))+) = [□?]$/u;
-  const caseTrigo = (texte, i) => i === 0 && (/^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte)) || CASE_EN_LETTRES.test(String(texte)));
+  const caseTrigo = (texte, i) => i === 0 && (/^(cos|sin)\([^()]*\) = [□?]$/u.test(String(texte)) || CASE_EN_LETTRES.test(String(texte)) || CASE_DU_SIGNE.test(String(texte).replace(/[\u00a0\u202f]/g, " ")));
   const trigoLu = code => {
     const n = Number(String(code == null ? "" : code).replace(/^[−-]/, "-"));
     if (!Number.isInteger(n) || !n || Math.abs(n) >= TRIGO_DE_CASE.length) return "";
@@ -16105,7 +16112,7 @@
   // planche 3, l'esquisse les dessinait à côté du produit — à l'écran, elles
   // auraient été deux fois). `revele` : le même dessin (rien n'y est caché).
   const d16Dessin = calcul => Object.freeze({outil: "arrondis", a: calcul.donnees.a, b: calcul.donnees.b, ra: calcul.donnees.ra, rb: calcul.donnees.rb,
-    e: calcul.donnees.e, sansChoix: true});
+    e: calcul.donnees.e, sansChoix: true, ...(calcul.choix ? {choix: calcul.choix} : {})});
   const d16Image = calcul => d16Dessin(calcul);
   const d16Aide = calcul => d16Dessin(calcul);
   function d16Phrase(calcul) {
@@ -21446,7 +21453,9 @@
     const haut = Math.abs(x[0] * y[0]);
     const bas = x[1] * y[1];
     const produit = entier ? fqF([fqJ(n), fqJ("×"), fqJ(fr0[0])], [fqJ(fr0[1])]) : fqF([fqJ(Math.abs(x[0])), fqJ("×"), fqJ(Math.abs(y[0]))], [fqJ(x[1]), fqJ("×"), fqJ(y[1])]);
-    const signeM = signe ? [fqT("−")] : [];
+    // (Avec un signe : la case 0 est le signe, les nombres viennent après.)
+    const s0 = signe ? 1 : 0;
+    const signeM = signe ? [fqT("−", {cache: 0})] : [];
     const debut = [...fqMembresDans(xs), fqX(), ...fqMembresDans(ys)];
     // (Lot « la fraction simplifiée dès la 4e », choix de Gwenaël du 19/12 :
     // un facteur commun en haut et en bas — j'écris une seule fraction, je
@@ -21456,13 +21465,13 @@
     const bx = fqBarres([Math.abs(x[0]), x[1]], [Math.abs(y[0]), y[1]]);
     const barre = bx.g1 * bx.g2 > 1;
     const lignes = barre
-      ? [[...debut, fqT("="), ...signeM, bx.membre, fqT("="), ...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([bx.haut, bx.bas], {caches: [0, 1]})]]
-      : [[...debut, fqT("="), ...signeM, produit, fqT("="), ...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([haut, bas], {caches: entier ? [0, 1] : [0, 1]}).map(m => m)]];
+      ? [[...debut, fqT("="), ...signeM, bx.membre, fqT("="), ...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([bx.haut, bx.bas], {caches: [s0, s0 + 1]})]]
+      : [[...debut, fqT("="), ...signeM, produit, fqT("="), ...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([haut, bas], {caches: [s0, s0 + 1]})]];
     const image = barre
-      ? {lignes, titre: signe ? "Un facteur négatif : le produit est négatif." : "Je simplifie, puis je multiplie."}
+      ? {lignes, titre: signe ? "Un facteur négatif : le produit est négatif." : "Je simplifie, puis je multiplie.", ...(signe ? {titreAvant: "Un seul facteur négatif."} : {})}
       : entier
       ? {paquets: Object.freeze({n, c: fr0[0], d: fr0[1]}), lignes}
-      : Object.assign({carre: Object.freeze({a: Math.abs(x[0]), b: x[1], c: Math.abs(y[0]), d: y[1]}), lignes}, signe ? {titre: "Un facteur négatif : le produit est négatif."} : {});
+      : Object.assign({carre: Object.freeze({a: Math.abs(x[0]), b: x[1], c: Math.abs(y[0]), d: y[1]}), lignes}, signe ? {titre: "Un facteur négatif : le produit est négatif.", titreAvant: "Un seul facteur négatif."} : {});
     // (Une fraction encore simplifiable : la phrase finit sur l'irréductible,
     // « 6/7 × 1/2 = 6/14 = 3/7 ».)
     const puis = Math.abs(r[0]) !== haut || r[1] !== bas ? ` = ${fqEcrit(r)}` : "";
@@ -21475,7 +21484,7 @@
         : fr(`Regarde : ${Math.abs(x[0])} bande${Math.abs(x[0]) > 1 ? "s" : ""} sur ${x[1]} et ${Math.abs(y[0])} rangée${Math.abs(y[0]) > 1 ? "s" : ""} sur ${y[1]} : ${haut} case${haut > 1 ? "s" : ""} sur ${bas}. ${fqEcrit(x)} × ${fqEcrit(y)} = ${haut}/${bas}${puis}.`);
     const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
     return fqCalcul("F12", 1, forme, texte, r, {x: xs, y: ys, n, haut: barre ? bx.haut : haut, bas: barre ? bx.bas : bas, signe, barre: barre ? Object.freeze({haut: bx.haut, bas: bx.bas}) : null, image: Object.freeze(image), phrase,
-      consigne: entier ? `${fqEcrit(x)} × ${fqEcrit(y)} = (${n} × ${fr0[0]})/${fr0[1]}` : `${texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${signe ? "−" : ""}(${Math.abs(x[0])} × ${Math.abs(y[0])})/(${x[1]} × ${y[1]})`},
+      consigne: entier ? `${fqEcrit(x)} × ${fqEcrit(y)} = (${n} × ${fr0[0]})/${fr0[1]}` : `${signe ? "Le signe d’abord, puis " : `${texte.replace(` = ${FRACTION_A_CASES}`, "")} = `}(${Math.abs(x[0])} × ${Math.abs(y[0])})/(${x[1]} × ${y[1]})`},
     {signe: signe ? 1 : 0, haut, bas, enHautEtEnBas: entier ? pas(fqVal(fr0)) : -1, additionnes: entier ? -1 : pas((Math.abs(x[0]) + Math.abs(y[0])) / (x[1] + y[1]))});
   }
   function fx1Vivier() {
@@ -21670,10 +21679,11 @@
     const texte = `${fqDans(xs)} ÷ ${fqDans(ys)} = ${r[1] === 1 && forme === "fd-entier" ? CASE : FRACTION_A_CASES}`;
     const inv = fqInv(y);
     const b = fqBarres(x, inv);
-    const signeM = signe ? [fqT("−")] : [];
-    const fin = forme === "fd-entier" ? [fqT(r[0], {cache: 0})] : [...(signe ? [fqT("−", {cache: 0})] : []), ...fqMembres([Math.abs(r[0]), r[1]], {caches: [0, 1]})];
+    const s0 = signe ? 1 : 0;
+    const signeM = signe ? [fqT("−", {cache: 0})] : [];
+    const fin = forme === "fd-entier" ? [fqT(r[0], {cache: s0})] : [...(signe ? [fqT("−", {cache: 0, apres: true})] : []), ...fqMembres([Math.abs(r[0]), r[1]], {caches: [s0, s0 + 1]})];
     const lignes = [[...fqMembresDans(xs), fqT("÷"), ...fqMembresDans(ys), fqT("="), ...signeM, ...fqMembres(x), fqX(), ...fqMembres(inv, {note: "l’inverse"})], [...signeM, b.membre, fqT("="), ...fin]];
-    const image = Object.assign({lignes}, signe ? {titre: "Un nombre négatif : le quotient est négatif."} : {});
+    const image = Object.assign({lignes}, signe ? {titre: "Un nombre négatif : le quotient est négatif.", titreAvant: "Un seul nombre négatif."} : {});
     const phrase = fr(`Regarde : diviser par ${fqEcrit(y)}, c’est multiplier par son inverse, ${fqEcrit(inv)}. ${signe ? "Un nombre négatif : le quotient est négatif. " : ""}${texte.replace(/ = □(\/□)?$/, "")} = ${fqEcrit(r)}.`);
     const pas = v => (v > 0 && !memeNombre(v, Math.abs(fqVal(r))) ? v : -1);
     return fqCalcul("F13", 3, forme, texte, r, {x: xs, y: ys, haut: b.haut, bas: b.bas, signe, image: Object.freeze(image), phrase,
@@ -21947,12 +21957,13 @@
     const i = ligne.findIndex(m => m.f && m.f[0].length > 1);
     const membre = ligne[i];
     const partie = js => (js.length > 1 ? `(${js.map(j => j.v).join(" ")})` : js.map(j => j.v).join(""));
-    return `${calcul.texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${calcul.fq.signe ? "−" : ""}${partie(membre.f[0])}/${partie(membre.f[1])}`;
+    return `${calcul.texte.replace(` = ${FRACTION_A_CASES}`, "")} = ${calcul.fq.signe ? "□ " : ""}${partie(membre.f[0])}/${partie(membre.f[1])}`;
   }
   function recetteFq(calcul) {
     if (!calcul || !calcul.fq || calcul.jumeau) return null;
     const q = calcul.fq;
     const x = q.x;
+    const signe = q.signe ? [etapeDuSigne(/^fd-/.test(calcul.forme) ? "÷" : "×", true)] : [];
     switch (calcul.forme) {
       case "fs-table": case "fs-grand": case "fs-dix":
         return fqRecette(calcul, `${q.a}/${q.b} = (□ × ${q.k})/(□ × ${q.k})`, [[`${q.a} = ? × ${q.k}`, q.p], [`${q.b} = ? × ${q.k}`, q.q]]);
@@ -21963,9 +21974,9 @@
         // qui reste en haut et en bas, fois les communs barrés.)
         return fqRecette(calcul, `${q.signe ? "−" : ""}${q.a}/${q.b} = ${q.signe ? "−" : ""}(${t3Premiers(q.a).join(" × ")})/(${t3Premiers(q.b).join(" × ")})`, [[`${q.a} = ? × ${q.a / q.p}`, q.p], [`${q.b} = ? × ${q.b / q.q}`, q.q]]);
       case "fx-unitaire": case "fx-quelconque": case "fx-entier":
-        if (q.barre) return fqRecette(calcul, fqBarreConsigne(calcul), [["Au numérateur, il reste : ?", q.barre.haut], ["Au dénominateur, il reste : ?", q.barre.bas]]);
-        if (calcul.forme === "fx-entier") return fqRecette(calcul, q.consigne, [[`${q.n} × ${x[1] === 1 ? q.y[0] : x[0]} = ?`, q.haut]]);
-        return fqRecette(calcul, q.consigne, [[`${Math.abs(x[0])} × ${Math.abs(q.y[0])} = ?`, q.haut], [`${x[1]} × ${q.y[1]} = ?`, q.bas]]);
+        if (q.barre) return fqRecette(calcul, fqBarreConsigne(calcul), [...signe, ["Au numérateur, il reste : ?", q.barre.haut], ["Au dénominateur, il reste : ?", q.barre.bas]]);
+        if (calcul.forme === "fx-entier") return fqRecette(calcul, q.consigne, [...signe, [`${q.n} × ${x[1] === 1 ? q.y[0] : x[0]} = ?`, q.haut]]);
+        return fqRecette(calcul, q.consigne, [...signe, [`${Math.abs(x[0])} × ${Math.abs(q.y[0])} = ?`, q.haut], [`${x[1]} × ${q.y[1]} = ?`, q.bas]]);
       case "fa-avant": case "fa-de":
         return fqRecette(calcul, q.consigne, [["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
       case "fa-un":
@@ -21985,9 +21996,9 @@
       case "fc-fraction":
         return fqRecette(calcul, `${fqEcrit(x)} = ?/${q.d}`, [[`${fqEcrit(x)} = ?/${q.d}`, calcul.reponse]]);
       case "fd-frac": case "fd-par-entier":
-        return fqRecette(calcul, q.consigne, [["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
+        return fqRecette(calcul, q.consigne, [...signe, ["Au numérateur, il reste : ?", q.haut], ["Au dénominateur, il reste : ?", q.bas]]);
       case "fd-entier":
-        return fqRecette(calcul, q.consigne, [[`${x[0]} ÷ ${q.y[0]} = ?`, x[0] / q.y[0]]]);
+        return fqRecette(calcul, q.consigne, [...signe, [`${x[0]} ÷ ${q.y[0]} = ?`, x[0] / q.y[0]]]);
       case "fo-prod": case "fo-par-fois": case "fo-quot": case "fo-par-quot": {
         const p = q.p;
         const premiere = Object.freeze(Object.assign({texte: q.etapes[0], reponse: (fqVal(p))}, p[1] === 1 ? {} : {ecrite: fqEcrit(p)}));
@@ -26818,17 +26829,18 @@
       const b = fqBarres(fsAbs(x), y2);
       const sansSigne = op === "÷" ? [...fqMembres(fsAbs(x)), fqT("÷"), ...fqMembres(fsAbs(y))] : [...fqMembres(fsAbs(x)), fqX(), ...fqMembres(fsAbs(y))];
       const l1 = op === "÷" ? [...fqMembres(fsAbs(x)), fqX(), ...fqMembres(y2, {note: "l’inverse"})] : null;
-      lignes = [sansSigne, ...(l1 ? [l1] : []), [b.membre], [fqF([fqJ(b.haut, {cache: 0})], [fqJ(b.bas, {cache: 1})])]];
-      blocs.push(bL([`${n === 2 ? "Deux nombres négatifs" : "Un nombre négatif"} : le signe ${op === "×" ? "du produit" : "du quotient"} ?`], "controle"));
+      lignes = [sansSigne, ...(l1 ? [l1] : []), [b.membre], [fqF([fqJ(b.haut, {cache: 1})], [fqJ(b.bas, {cache: 2})])]];
+      // (Le signe se demande en premier, deux boutons : l'aide compte les
+      // nombres négatifs, l'élève conclut.)
+      blocs.push(bL([mT(`${n === 2 ? "Deux négatifs" : "Un seul négatif"} : le ${op === "×" ? "produit" : "quotient"} est `), mC(neg ? "négatif" : "positif", 0), mT(".")], "bleu"));
       blocs.push(bL([`Sans les signes${op === "÷" ? ", × l’inverse" : ""} :`], "gris"));
       blocs.push(Object.freeze({image: Object.freeze({outil: "fractions-chaine", sansEgal: false, lignes: Object.freeze(lignes.map(l => Object.freeze(l)))})}));
-      blocs.push(bL([mT("Le signe du résultat : "), mC(neg ? "−" : "+", 2)], "bleu"));
       // (Des égalités sans mot : je divise en haut et en bas par ce qui est
       // barré — « (15 × 8) ÷ 4 = ? ».)
       const yy = fsAbs(y2);
       const [ha, ba, hc, bc] = [Math.abs(x[0]), x[1], yy[0], yy[1]];
       const ligneDe = (u, v, g) => (g > 1 ? `(${u} × ${v}) ÷ ${g} = ?` : `${u} × ${v} = ?`);
-      etapes = [[ligneDe(ha, hc, b.g1 * b.g2), b.haut], [ligneDe(ba, bc, b.g1 * b.g2), b.bas]];
+      etapes = [etapeDuSigne(op, neg), [ligneDe(ha, hc, b.g1 * b.g2), b.haut], [ligneDe(ba, bc, b.g1 * b.g2), b.bas]];
       phrase = fr(`Regarde : ${n === 2 ? "deux nombres négatifs, le résultat est positif" : "un nombre négatif, le résultat est négatif"}. ${op === "÷" ? `Diviser par ${fqEcrit(fsAbs(y))}, c’est multiplier par ${fqEcrit(y2)}. ` : ""}Je simplifie avant de multiplier : ${fqEcrit(x)} ${op} ${fqDans(y)} = ${fqEcrit(r)}.`);
       donnees.colles = -999;
       donnees.moinsMoins = -999;
@@ -26838,7 +26850,7 @@
     const pile = t3bPile(blocs);
     return fqCalcul("F15", 3, forme, texte, r, {x, y, op, pile, image: pile, phrase, etapes,
       consigne: op === "+" || op === "−" ? `${premier} ${op} ${fqDans(y)} = ?`
-        : `${premier} ${op} ${fqDans(y)} = ${fqVal(r) < 0 ? `−(${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})` : `${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))}`}`},
+        : `${premier} ${op} ${fqDans(y)} = ${fqVal(r) < 0 ? `□ (${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})` : `□ (${fqEcrit(fsAbs(x))} × ${fqEcrit(fsAbs(op === "÷" ? fqInv(fsAbs(y)) : y))})`}`},
     donnees, {t3f: true, cle: `F15-3-${FS_CODES[forme]}-${x[0] < 0 ? "m" : ""}${Math.abs(x[0])}_${x[1]}_${y[0] < 0 ? "m" : ""}${Math.abs(y[0])}_${y[1]}`});
   }
   const estT3f = calcul => Boolean(calcul && calcul.t3f);
@@ -26895,7 +26907,8 @@
   function recetteFs(calcul) {
     const q = calcul.fq;
     const lignes = [...etapesEcris(q.etapes), fqFin(calcul)];
-    const dessin = extra => Object.freeze(Object.assign({}, q.pile, extra));
+    // (× et ÷ : le signe d'abord, le numérateur ne vient qu'après.)
+    const dessin = extra => Object.freeze(Object.assign({}, q.pile, extra, extra.masque && !extra.trouves && CASE_DU_SIGNE.test(lignes[0].texte) ? {unSeulDedans: true} : {}));
     return ecrisAvecDessins({
       consigne: fr(q.consigne),
       etapes: Object.freeze(lignes), reponse: calcul.reponse, ...(calcul.ecrite ? {ecrite: calcul.ecrite} : {}),
@@ -31092,8 +31105,16 @@
     // le résultat est caché. Une ligne vient à son tour ; « 900 − 300 = » ne vient qu'une fois les nombres
     // ronds trouvés : avant, la ligne les disait.)
     const lignes = [...proches.map(([x, X], i) => bL([mT(`${f(x)} est proche de `), mcK(f(X), i), mT(".")], "orange")).map((l, i) => (i ? Object.freeze(Object.assign({}, l, {apparait: i - 1})) : l)), Object.freeze(Object.assign({}, blocs[blocs.length - 1], {apparait: proches.length - 1}))];
+    // (La droite graduée des arrondis, une par nombre, à son étape : l'élève
+    // voit entre quels nombres ronds il est, et lequel est le plus près.)
+    const droites = proches.map(([x], i) => {
+      const bas = Math.floor(x / pas) * pas;
+      return Object.freeze(Object.assign({}, mcDroite({de: 0, a: 10, croix: [{v: t3N((x - bas) * 10 / pas), ton: "bleu", nom: [mT(f(x))], haut: true}],
+        reperes: [{v: 0, nom: [mT(f(bas))], ton: "rouge"}, {v: 10, nom: [mT(f(bas + pas))], ton: "rouge"}],
+        pointilles: [{v: 5, nom: [mT(f(bas + pas / 2))]}]}), {tour: i}));
+    });
     const phrase = fr(`Regarde : ${proches.map(([x, X]) => `${f(x)} est proche de ${f(X)}`).join(", ")}. ${f(A)} ${signe} ${f(B)} = ${f(r)}.`);
-    return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile(lignes), phrase,
+    return mcCalcul("N2", 3, forme, texte, r, {a, b, exact: calc(a, b), rang: pas === 10 ? "dizaine" : "centaine", image: t3bPile([...droites, ...lignes]), phrase,
       etapes: proches.map(([x, X]) => [`${f(x)} ≈ ?`, X]), consigne: "J’arrondis d’abord, puis je calcule."}, {modele, rare: 0});
   }
   function mcEstimerVivier() {
@@ -31315,8 +31336,7 @@
     const sol = t3N(c / a);
     const sensFin = a < 0 ? s2Retourne(sens) : sens;
     const ax = t3bTerme(a, X);
-    const blocs = [mcFl([[ax, f(c), s2SensLu(sens)], [X, mcK(f(sol), 1), mC(s2SensLu(sensFin), 0)]], [`÷ ${t3bP(a)}`], s2SensLu(sens)),
-      a < 0 ? bL([`÷ ${t3bP(a)} : un négatif, le sens change.`], "orange") : bL([`÷ ${a} : un positif, le sens ne change pas.`], "vert")];
+    const blocs = [mcFl([[ax, f(c), s2SensLu(sens)], [X, mcK(f(sol), 1), mC(s2SensLu(sensFin), 0)]], [`÷ ${t3bP(a)}`], s2SensLu(sens))];
     const texte = `${ax} ${s2SensLu(sens)} ${f(c)} ; ${X} ${CASE} ${CASE}`;
     const phrase = fr(`Regarde : je divise par ${t3bP(a)}, un nombre ${a < 0 ? "négatif : le sens change" : "positif : le sens ne change pas"}. ${X} ${s2SensLu(sensFin)} ${f(sol)}.`);
     return mcCalcul("E4", 3, forme, texte, [sensFin, sol], {a, c, sens, sensCase: 0, casesCache: Object.freeze([0, 1]), ecrisCaches: Object.freeze([1]), image: t3bPile(blocs), phrase,
