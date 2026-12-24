@@ -16499,7 +16499,9 @@
     if (!etoile || !ETAPES[etoile.etape]) return {sortes: [], questions: []};
     const regles = SORTES[etoile.etape] || [];
     const ids = [...new Set([...etoile.sortes.flat(), ...etoile.rares.filter(r => !r.includes(".")), ...etoile.hors])]
-      .filter(id => regles.some(r => r.id === id && !r.fait));
+      // (24/12/2026 : les questions de cours aussi — « 1 cm² est … de 1 dm² »
+      // tombait à « Je tente » sans avoir été essayé — sauf par cœur.)
+      .filter(id => regles.some(r => r.id === id && (!r.fait || !etoile.parCoeur)));
     const par = {};
     ids.forEach(id => { par[id] = []; });
     const vues = new Set();

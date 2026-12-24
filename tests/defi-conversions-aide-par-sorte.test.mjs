@@ -17,7 +17,7 @@ const G = require("../outils/conversions/conversions_generateurs.js");
 const P = require("../outils/conversions/defi_conversions_parcours.js");
 
 const sortesApprises = e => [...new Set([...e.sortes.flat(), ...e.rares.filter(r => !r.includes(".")), ...e.hors])]
-  .filter(id => G.sortes(e.etape, {toutes: true}).some(s => s.id === id && !s.fait));
+  .filter(id => G.sortes(e.etape, {toutes: true}).some(s => s.id === id && (!s.fait || !e.parCoeur)));
 // Un élève qui répond tout juste : la suite des questions posées.
 function toutJuste(sortes) {
   const reponses = [];
