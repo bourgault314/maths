@@ -1,7 +1,7 @@
 # Manifeste du serveur de suivi maths&go — produit par outils/generer-version.php.
 # Ne pas modifier à la main : un test du dépôt refait ce calcul à chaque passage.
 # verifier.php relit ce fichier en ligne et compare chaque empreinte.
-lot aides concretes 2
+lot defi-calcul-lot-aides-concretes
 genere_le 2026-12-24
 fichiers 136
 manifeste 4a7f66cd6042645668707eb2a7381b1d389571d9b3bd073cfded0544dd663cc9

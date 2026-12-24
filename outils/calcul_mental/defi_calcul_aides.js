@@ -11532,7 +11532,7 @@
       // (Les places vides du dessin, que le dessin d'après remplit avec ce
       // nombre : les deux moitiés d'une barre.)
       if (image.outil === "barres-fois" && m.cache === null) placesMontre.filter(z => vautNombre(z.t, m.valeur) && !auMemeEndroit(places, z))
-        .forEach(z => enPlus.push(`<text class="dc-miroir" data-case="${m.case}" data-vide="${enPlus.length ? "" : "?"}"${z.attributs}>${enPlus.length ? "" : "?"}</text>`));
+        .forEach(z => enPlus.push(`<text class="dc-miroir" data-case="${m.case}" data-vide="${enPlus.length ? "" : "?"}"${z.attributs.replace("#147447", "#0755b8")}>${enPlus.length ? "" : "?"}</text>`));
       // (Le tableau de numération : un « ? » par chiffre — les chiffres
       // tapés s'y écrivent un à un, comme au tableau à flèches.)
       const chiffres = paires.filter(([i, vu]) => /^\d$/.test(String(vu).trim()) && !marques.has(i));
