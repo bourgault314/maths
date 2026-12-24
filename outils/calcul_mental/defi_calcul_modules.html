@@ -6393,7 +6393,9 @@
         boite.hidden = false;
         if (!state.answer && !status) state.choixTape = null;
         const textes = choix.liste.map(v => (choix.signes ? CORE.SENS_DE_CASE[v] : choix.trigo ? CORE.trigoLu(v) : choix.operation ? insecable(CORE.operationLue(choix.operation, v)) : insecable(CORE.formaterNombre(v))));
-        boite.classList.toggle("dc-choix-quatre", Boolean(choix.operation));
+        // (Deux boutons, + et − : la moitié chacun.)
+        boite.classList.toggle("dc-choix-quatre", Boolean(choix.operation) || textes.length === 2);
+        boite.classList.toggle("dc-choix-deux", textes.length === 2);
         boite.classList.toggle("dc-choix-longs", Boolean(choix.operation) && textes.some(t => t.length > 11));
         if (boite.dataset.cles !== textes.join("|")) {
           boite.replaceChildren(...choix.liste.map((v, i) => {

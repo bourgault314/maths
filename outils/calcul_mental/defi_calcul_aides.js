@@ -6412,7 +6412,8 @@
     // (`petit` : une phrase dans la chaîne, « 6 facteurs en tout ».)
     const taille = m.petit ? Math.round(tailleLigne * .72) : tailleLigne;
     const etat = chaineEtat(o, m.cache);
-    const texte = etat === "cherche" ? "?" : m.vu !== undefined ? String(m.vu) : String(m.t);
+    // (`apres` : le même signe écrit une 2e fois, il attend d'être trouvé.)
+    const texte = etat === "cherche" ? (m.apres ? "" : "?") : m.vu !== undefined ? String(m.vu) : String(m.t);
     const we = chaineExpLargeur(m, taille);
     const cx = x + (w - we) / 2;
     const y = yb + 9;
@@ -6673,6 +6674,8 @@
   }
   function fractionsChaine(o) {
     if (o.tapeFrac !== undefined) return fractionsChaineTape(o);
+    // (`titreAvant` : tant que le signe se cherche, le titre ne le dit pas.)
+    if (o.titreAvant && o.masque && !o.fini && !(o.trouves > 0)) o = Object.assign({}, o, {titre: o.titreAvant});
     const taille = o.taille || FQ.taille;
     const morceaux = [];
     // (Un titre long passe à la ligne : il rapetissait tout le dessin.)
@@ -7210,7 +7213,19 @@
     // (Sans les trois cases — J'écris, où l'élève choisit sous le dessin —,
     // le dessin s'arrête après le produit.)
     const W = o.sansChoix ? 256 : 268 + 3 * 74;
-    return `<svg class="dc-arrondis" viewBox="0 0 ${W} 104" role="img" aria-label="${decrireArrondis(o)}">${s}</svg>`;
+    // (J'écris : les trois réponses se lisent dès la première étape, sous le
+    // dessin — on sait pourquoi on arrondit ; à la dernière, ce sont les
+    // boutons.)
+    const aVenir = jecris && o.sansChoix && Array.isArray(o.choix);
+    if (aVenir && o.montre < 3) {
+      s += texte(W / 2, 124, "À la fin, je choisis :", 15, 700, REL.gris);
+      o.choix.forEach((v, i) => {
+        const x = 21 + i * 74;
+        s += `<rect x="${x}" y="134" width="66" height="32" rx="8" fill="#fff" stroke="#9fb0bf" stroke-width="1.6"/>`;
+        s += texte(x + 33, 156, ecrit(v), 17, 800, encre);
+      });
+    }
+    return `<svg class="dc-arrondis" viewBox="0 0 ${W} ${aVenir ? 172 : 104}" role="img" aria-label="${decrireArrondis(o)}">${s}</svg>`;
   }
   function decrireArrondis(o) {
     const vu = rang => !Number.isInteger(o.montre) || o.montre >= rang;
@@ -8593,8 +8608,15 @@
       largeur += chaineLargeur(texte, exposant ? petit : taille);
       spans += `<tspan${miroir}${dy ? ` dy="${dy}"` : ""}${exposant ? ` font-size="${petit}"` : ""} fill="${couleur}">${t3Vecteurs(String(texte).replace(/ /g, " "), exposant ? petit : taille)}</tspan>`;
     };
-    morceaux.forEach(m => {
+    morceaux.forEach((m, i) => {
       const etat = chaineEtat(o, m.cache);
+      // (24/12/2026 : le trou d'après garde sa petite case, grise, quand un
+      // mot, un nombre ou une racine le suit — sans elle, « 5√3 + 5√3 = √3 ».)
+      const suite = morceaux[i + 1];
+      if (etat === "cherche" && t3Ensuite(o, m) && !m.vide && !m.exp && suite && suite.cache === undefined && /^\s*[\p{L}\d√%÷²]/u.test(String(suite.t))) {
+        span("▢", "#9fb6c6", false);
+        return;
+      }
       // (Lot « les derniers ? », 23/12 : le nombre cherché, une case « □ » ;
       // en J'écris, celle qui vaut la réponse de la ligne — `o.remplir` —
       // écrit ce que l'élève tape.)
@@ -9766,7 +9788,7 @@
   // `cache`, il suit les étapes de la pile.
   const t3pEtatDe = (o, bloc) => (bloc.cache !== undefined
     ? {masque: chaineEtat(o, bloc.cache) === "cherche"}
-    : {masque: o.masque, trouves: o.trouves, fini: o.fini, connus: o.connus});
+    : {masque: o.masque, trouves: o.trouves, fini: o.fini, connus: o.connus, ...(o.unSeulDedans ? {unSeul: true} : {})});
   function t3pImage(o, bloc) {
     const dedans = dessinerImageSeul(Object.assign({}, bloc.image, t3pEtatDe(o, bloc), bloc.touches ? {geste: o.geste, touches: o.touches} : {}));
     const m = /^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(dedans);
@@ -10298,7 +10320,16 @@
     });
     return Object.assign({}, o, {blocs});
   }
+  // (`tour` : des dessins qui prennent la même place l'un après l'autre, un
+  // par étape ; le dernier reste ensuite. La correction n'en garde aucun.)
+  function t3pDesTours(o) {
+    const tours = (o.blocs || []).filter(b => b.tour !== undefined).map(b => b.tour);
+    if (!tours.length) return o;
+    const k = o.masque && !o.fini ? Math.min(o.trouves || 0, Math.max(...tours)) : -1;
+    return Object.assign({}, o, {blocs: o.blocs.filter(b => b.tour === undefined || b.tour === k)});
+  }
   function t3Pile(o) {
+    o = t3pDesTours(o);
     if (o.calculEnBas) return t3Pile(Object.assign(t3pSansCalcul(o), {calculEnBas: undefined}));
     const dessins = o.blocs.map(b => (b.ligne ? null : t3pBloc(o, b)));
     const largeurMax = Math.max(T3P_LARGEUR_PHRASE, ...dessins.filter(Boolean).map(b => b.w));
@@ -10314,6 +10345,7 @@
     return `<svg class="dc-t3-pile"${o.ligneEnCours ? ' data-ligne-en-cours=""' : ""} viewBox="0 0 ${W} ${Math.ceil(y + 6)}" role="img" aria-label="${decrireT3Pile(o)}">${s}</svg>`;
   }
   function decrireT3Pile(o) {
+    o = t3pDesTours(o);
     const lu = m => (chaineEtat(o, m.cache) === "cherche" ? " un nombre à trouver " : m.exp ? ` exposant ${m.vu !== undefined ? m.vu : m.t}` : m.vu !== undefined ? m.vu : m.t);
     const ligne = morceaux => morceaux.map(lu).join("");
     const bloc = b => {
@@ -11937,7 +11969,7 @@
     // que rien n'est tapé.)
     const caseVide = feuilles.map((f, i) => f[3] === "" && /<rect\b[^>]*\/>\s*$/.test(svg.slice(i ? feuilles[i - 1].index + feuilles[i - 1][0].length : 0, f.index)));
     // (Lot « les derniers ? », 23/12 : un « □ » tient aussi la place d'un « ? ».)
-    const textes = feuilles.map((f, i) => (caseVide[i] ? "?" : f[3].trim() === "□" ? f[3].replace("□", "?") : f[3]));
+    const textes = feuilles.map((f, i) => (caseVide[i] ? "?" : /^[□▢]$/.test(f[3].trim()) ? f[3].replace(/[□▢]/, "?") : f[3]));
     const marques = new Map();
     const places = textesPlaces(svg);
     const enPlus = [];
@@ -12015,7 +12047,7 @@
       const attrs = f[2].replace(/\sclass="[^"]*"/, "");
       const suite = mq.suite ? ` data-suite="${mq.suite.replace(/"/g, "&quot;")}"` : "";
       const avant = mq.avant ? ` data-avant="${mq.avant}"` : "";
-      const vide = caseVide[i] ? "" : f[3].trim() === "□" ? "□" : "?";
+      const vide = caseVide[i] ? "" : /^[□▢]$/.test(f[3].trim()) ? f[3].trim() : "?";
       fin += svg.slice(depuis, f.index) + `<${f[1]} class="dc-miroir" data-case="${mq.case}" data-vide="${vide}"${avant}${suite}${attrs}>${vide}</${f[1]}>`;
       depuis = f.index + f[0].length;
     });
