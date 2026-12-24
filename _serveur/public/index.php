@@ -386,6 +386,7 @@ try {
   @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
+  body.sur-code .pied { background: none; border: 0; }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
   #ecran-espace h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }

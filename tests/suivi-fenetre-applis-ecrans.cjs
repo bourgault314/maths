@@ -554,6 +554,17 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(true, "la séance en direct s'annonce");
       await p.context().close();
     });
+    // L'écran du code, au téléphone : rien de dessiné sous l'heure, l'iPhone le flouterait.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      const vu = await p.evaluate(() => {
+        const barre = getComputedStyle(document.querySelector(".barre"));
+        return {barre: barre.display === "none" || (barre.backgroundImage === "none" && barre.backgroundColor === "rgba(0, 0, 0, 0)"),
+          logo: document.querySelector(".logo-accueil").getBoundingClientRect().top, defile: document.documentElement.scrollHeight - innerHeight};
+      });
+      ok(vu.barre && vu.logo >= 40 && vu.defile <= 0, `l'écran du code : rien sous l'heure (${JSON.stringify(vu)})`);
+      await p.context().close();
+    });
     // Dans un navigateur ordinaire : rien ne change.
     cas.push(async () => {
       const p = await ouvrirPage(nav, {icone: false});
