@@ -319,12 +319,12 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
     const k = 'lagon:Zigzag dans le corail';
     const fruitManquant = etoiles(zi);
     save.fruits[k] = 1; const fruitsComplets = etoiles(zi);
-    save.pieces[k] = 3; const maitrise = etoiles(zi); /* sol de référence à 3 pièces depuis la refonte */
-    save.pieces[k] = 4; const tropDePieces = etoiles(zi);
+    save.pieces[k] = 3; const maitrise = etoiles(zi), ditFini = soleilSuivant(zi); /* sol de référence à 3 pièces depuis la refonte */
+    save.pieces[k] = 4; const tropDePieces = etoiles(zi), ditPieces = soleilSuivant(zi);
     const sansFruits = etoiles(0);
     return { seuils, parOk, avant, canneA5, canneSansDec, canneComplete,
       pitonsParEcole, foretFermee, foretParPitons, pitonsParChamp, volcanFerme, portes, ecoles,
-      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits };
+      fruitManquant, fruitsComplets, maitrise, tropDePieces, sansFruits, ditFini, ditPieces };
   })()`, context);
 
   /* lot pitons-2 : l'ordre des mondes devient lagon 11 · canne 9 · pitons 7 ·
@@ -353,6 +353,9 @@ test("la progression verrouillée et les étoiles se calculent juste", () => {
   assert.equal(r.fruitsComplets, 2);
   assert.equal(r.maitrise, 3);
   assert.equal(r.tropDePieces, 2);
+  /* 24/12/2026 : on dit ce qui manque, jamais « réussis » quand les trois soleils sont gagnés */
+  assert.equal(r.ditPieces, "3e soleil : 3 pièces au plus, avec ou sans le fruit.");
+  assert.equal(r.ditFini, "");
   assert.equal(r.sansFruits, 2);
   assert.match(js.engine, /save\.pieces\[lvId\(cur\)\]=Math\.min/);
   assert.match(js.ui, /classList\.contains\('locked'\)/);

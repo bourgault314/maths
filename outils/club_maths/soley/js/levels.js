@@ -61,12 +61,10 @@ const FRNAME={letchi:'Letchis',mangue:'Mangues',ananas:'Ananas',goyavier:'Goyavi
 const LV=[
  /* ---------- Le lagon (6e) ---------- */
  {w:'lagon',name:"Premier rayon",
-  /* Tutoriel de gestes (lot H) : le GLISSER passe devant le toucher-toucher — c'est
-     le geste que les enfants tentent spontanément depuis le lot G ; le toucher-toucher
-     devient le repli. Un seul vocabulaire dans tout le jeu : « touche » / « tire »,
-     jamais « clique » (la cible est le téléphone en portrait). La dernière phrase est
-     la seule du jeu qui dise qu'une pièce POSÉE se déplace (#407). */
-  sub:"Tire le miroir jusqu’à une case de la grille — ou touche-le, puis touche la case. Amène le rayon entier (1) jusqu’à la case créole. Les pièces ont déjà le bon sens ; touche une pièce posée pour la reprendre, tire-la pour la déplacer.",
+  /* Une seule phrase (Gwenael, 24/12/2026 : « c'est lourd, non ? ») : la petite main
+     (main-guide.js) montre déjà le geste. Reprendre ou déplacer une pièce POSÉE se dit au
+     niveau 2, où l'on peut se tromper. Vocabulaire : « touche » / « tire », jamais « clique ». */
+  sub:"Tire le miroir sur la grille pour amener le rayon jusqu’à la case créole.",
   cols:7,rows:5,suns:[{x:0,y:2,dir:1}],
   targets:[{x:4,y:0,need:[1,1]}],
   rocks:[[5,3],[1,4]],fruits:[],
@@ -78,7 +76,7 @@ const LV=[
     `monde:nom`, ce niveau perd donc ses petits soleils chez les joueurs actuels
     (2ᵉ du lagon, rejouable en une minute). Aucune ligne CALC — vérifié. */
  {w:'lagon',name:"Zigzag dans le corail",
-  sub:"Les patates de corail bloquent la lumière : par où passer ? Les fruits péi sont des bonus facultatifs — facultatifs, mais malins : le chemin qui gagne n'est pas forcément celui qui ramasse.",
+  sub:"Les patates de corail bloquent la lumière : par où passer ? Le fruit est un bonus : le chemin qui gagne n'est pas forcément celui qui le ramasse. Une pièce mal placée ? Tire-la ailleurs, ou touche-la pour la reprendre.",
   cols:8,rows:6,suns:[{x:0,y:5,dir:0}],
   targets:[{x:7,y:5,need:[1,1]}],
   rocks:[[4,0],[2,1],[2,2],[2,3],[4,4],[2,5]],fruits:[[3,2]],
@@ -86,7 +84,7 @@ const LV=[
   sol:[[0,0,0],[1,3,0],[2,3,5]],solMin:[[0,0,4],[1,3,4],[2,3,5]]},
 
  {w:'lagon',name:"Moitié-moitié",dec:'demi',
-  sub:"Deux maisons attendent chacune la même part… et la boîte ne contient qu'un prisme ÷2. Que va-t-il faire du rayon ? Observe l'épaisseur !",
+  sub:"Chaque maison attend 1/2, mais le soleil envoie un rayon entier. Que va en faire le prisme ÷2 ? Observe l'épaisseur !",
   cols:8,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:3,y:0,need:[1,2]},{x:3,y:5,need:[1,2]}],
   rocks:[[6,1],[6,4]],fruits:[],
@@ -123,7 +121,7 @@ const LV=[
   sol:[[2,0,0],[1,6,0],[4,6,2],[3,7,2]],solMin:[[2,0,0],[0,6,0],[4,6,2],[3,7,2]]},
 
  {w:'lagon',name:"Partage en tiers",dec:'tiers',
-  sub:"Trois maisons, un seul prisme ÷3. En combien de parts va-t-il couper le rayon ? Regarde la nouvelle couleur !",
+  sub:"Chaque maison attend 1/3, et le rayon est entier. En combien de parts le prisme ÷3 va-t-il le couper ? Regarde la nouvelle couleur !",
   cols:9,rows:6,suns:[{x:0,y:2,dir:1}],
   targets:[{x:4,y:0,need:[1,3]},{x:8,y:2,need:[1,3]},{x:4,y:5,need:[1,3]}],
   rocks:[[2,4],[6,1]],fruits:[],
@@ -235,7 +233,7 @@ const LV=[
     minimal (solMin le prouve), fruits à valeur [x,y,[n,d]], portes orientées
     {porte:côté 0N 1E 2S 3O}. Aucune notion nouvelle : on JOUE le partage. */
  {w:'canne',name:"Premier coup de sabre",
-  sub:"Le soleil tire vers la gauche, pour une fois ! Deux cases attendent la même part — et la boîte contient plus de pièces qu'il n'en faut. Lesquelles servent vraiment ?",
+  sub:"Le soleil tire vers la gauche, pour une fois ! Deux cases attendent chacune 1/2, et la boîte contient plus de pièces qu'il n'en faut. Lesquelles servent vraiment ?",
   /* La boîte tient DEUX prismes (÷2 et ÷3) : « une seule pièce coupe » était faux,
      et « les autres ne font que tourner » l'était tout autant. L'indice dit
      maintenant ce que le surplus a de piégeux — le ÷3 coupe, mais pas en moitiés. */
