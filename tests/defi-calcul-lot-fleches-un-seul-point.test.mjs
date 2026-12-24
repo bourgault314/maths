@@ -46,7 +46,8 @@ test("toutes les flèches à plusieurs nombres cherchés se jouent étape par é
   let vus = 0;
   // (−3𝑥 > 12 : rien avant le sens et le nombre, qui sont les deux cases —
   // voir le test des inéquations.)
-  ETOILES.forEach(cle => calculsDe(cle).filter(plusieurs).filter(c => !(cle === "E2-3" && c.px.b === 0)).forEach(c => {
+  // (Une solution en fraction, « 𝑥 = □/□ » : ses étapes sont dans J'écris.)
+  ETOILES.forEach(cle => calculsDe(cle).filter(plusieurs).filter(c => !/□\/□/.test(c.texte)).filter(c => !(cle === "E2-3" && c.px.b === 0)).forEach(c => {
     const f = flechesDe(CORE.aideDe(c));
     const caches = morceaux(f).map(m => m.cache);
     // Dans l'ordre de lecture : 0, 1, 2… ; tous sauf le premier, « ensuite ».

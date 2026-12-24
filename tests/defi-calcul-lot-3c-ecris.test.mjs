@@ -383,10 +383,12 @@ function verifierDessins(cle, calcul, ecris) {
   // en vert sur la droite, ses bornes en « ? ».)
   // (Lot « la seconde complète » : G1 aussi ; un en-tête avec un exposant, « 𝑥² = 18 : … » de E2-5, tous ses morceaux en vert.)
   const enTete = /^(X8|X9|R7|E2|L3|P6|G1|S1|Q1|V1|V2|T1|W1|P9|E4)-/.test(cle) /* (lot « la première » ; B : V1, V2 ; C : T1, W1, P9) */ ? (svgs[0].match(new RegExp(`<text [^>]*fill="${VERT}">(?:<tspan[^>]*fill="${VERT}">[^<]*</tspan>)+</text>`, "g")) || []).reduce((n, t) => n + vertsDe(t), 0) : 0;
+  // (T1 : « π, c'est 180° ; π/4, c'est ? °. », la ligne d'en-tête garde son « ? » jusqu'à la première étape.)
+  const enTeteAngle = /^T1-/.test(cle) ? (svgs[0].match(/<text [^>]*>(?:<tspan[^>]*>[^<]*<\/tspan>)+<\/text>/g) || []).filter(t => /180°/.test(t) && />\?</.test(t)).reduce((n, t) => n + vertsDe(t), 0) : 0;
   const intervalle = cle === "R7-2" ? (svgs[0].match(new RegExp(`<(line|path)[^>]*stroke="${VERT}"`, "g")) || []).length : 0;
   // (Lot « soustraction en ligne », planche N12 : « 80, c’est 70 + 10. », la consigne du calcul en ligne, en vert.)
   const consigneEnLigne = /class="dc-decimaux-en-ligne"/.test(svgs[0]) ? (svgs[0].match(/>[^<]*c’est [^<]*<\/text>/g) || []).length : 0;
-  assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
+  assert.equal(vertsDe(svgs[0]) - consignesVertes - enTete - enTeteAngle - intervalle - consigneEnLigne - (cle === "E4-3" ? 1 : 0) /* (le sens, donné avant l’étape : « 𝑥 ⩾ ? ») */, 0, `${cle} ${calcul.texte} : rien de vert avant la première étape`);
   assert.notEqual(svgs[svgs.length - 1], svgs[0], `${cle} ${calcul.texte} : le dessin se remplit`);
   svgs.forEach((svg, k) => {
     if (k > 0) assert.ok(vertsDe(svg) >= vertsDe(svgs[k - 1]), `${cle} ${calcul.texte} : le dessin ${k} perd un morceau trouvé`);
