@@ -418,6 +418,8 @@ export const RECETTES = [
   // Solèy sous un code d'élève (étape 2, 18/12/2026) : le visiteur inchangé (aucun appel, le bouton « Je suis
   // élève »), la question d'import (« Non » laisse soley-save-v5 à l'octet), la victoire, le cours et l'ouverture
   // envoyés à un faux serveur du suivi, « ?classe » ignoré, la pastille « ● Léa » sans casser la barre du jeu.
+  { fichier: "tests/suivi-accueil-d-un-coup-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
+    garde: ["_serveur/public/index.php", "_serveur/public/suivi.css"] },
   { fichier: "tests/suivi-installer-appli-ecrans.cjs", appli: "suivi", besoin: ["playwright"],
     garde: ["_serveur/public/index.php", "_serveur/public/infos.php", "_serveur/public/app.webmanifest", "_serveur/public/app-android.webmanifest"] },
   { fichier: "tests/suivi-fenetre-applis-ecrans.cjs", appli: "suivi", besoin: ["playwright"],

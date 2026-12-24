@@ -440,10 +440,10 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
   // Lot 8 : la lecture des jauges est dans lireJauges (la pose, à part).
   const bloc = page.slice(page.indexOf("  async function lireJauges"));
   const lecture = bloc.indexOf("lireParcours(code, cle");
-  const chargement = bloc.indexOf("chargerMoteur(cle)");
+  const chargement = bloc.indexOf("chargerMoteur(aLire[i])");
   assert.ok(lecture > 0 && chargement > lecture,
-    "70 ko de moteur ne se téléchargent qu'après avoir su qu'il y a quelque chose à afficher");
-  assert.match(bloc, /parcours\[i\] \? chargerMoteur\(cle\) : null/,
+    "un moteur ne se lance qu'après avoir su qu'il y a quelque chose à afficher");
+  assert.match(bloc, /lecture\.then\(lu => \(lu \? chargerMoteur\(aLire\[i\]\) : null\)\)/,
     "un moteur par activité, et seulement pour celle qui a un parcours");
   // Retouches du 08/12/2026 (relecture Codex de #1404) : l'élève neuf de Défi
   // conversions, seulement sur un VRAI « pas de parcours », et à part.
@@ -461,7 +461,7 @@ test("la grille se montre d'un coup, jauges posées ; elle ne les attend qu'un i
   const espace = page.slice(page.indexOf("  function afficherEspace("), page.indexOf("\n  }\n", page.indexOf("  function afficherEspace(")));
   // Lot B1 : chaque porte est construite avec sa jauge (porteDe) et son
   // point « À faire », AVANT que la grille se montre.
-  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));");
+  const pose = espace.indexOf("const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle), attend);");
   assert.ok(pose > 0 && pose < espace.indexOf('$("ecran-espace").hidden = false;'), "les jauges sont posées avant que la grille se montre");
   assert.doesNotMatch(espace, /await/, "afficherEspace n'attend rien : elle dessine ce qu'on lui donne");
   assert.match(page, /const ATTENTE_JAUGES = 1000;/);

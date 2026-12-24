@@ -547,6 +547,21 @@ try {
   .porte-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; min-height: 25px;
                  font-size: 14.5px; line-height: 1.25; font-weight: 600; color: var(--doux); }
   .porte-ligne svg { display: block; flex: none; }
+  /* L'accueil s'affiche d'un coup (24/12/2026) : une progression PAS ENCORE LUE
+     n'est pas « rien fait ». Sa place est gardée par un trait gris, et la
+     semaine est pâle ; quand tout est lu, rien ne bouge. */
+  .porte-ligne.attend::before { content: ""; width: min(58%, 74px); height: 10px; border-radius: 5px; background: #dfe7ef; }
+  .semaine.attend .semaine-jours { opacity: .4; }
+  #valider.en-cours { position: relative; }
+  @media (prefers-reduced-motion: no-preference) {
+    .semaine-jours { transition: opacity .2s; }
+    #applis.arrive .porte-ligne { animation: arrive .2s ease-out; }
+    @keyframes arrive { from { opacity: 0; } }
+  }
+  /* Entre « Entrer » et l'espace : trois points dans le bouton, après 0,3 s. */
+  #valider.en-cours::after { content: "● ● ●"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+    background: inherit; font-size: .7em; letter-spacing: .15em; opacity: 0; animation: patiente 0s .3s forwards; }
+  @keyframes patiente { to { opacity: 1; } }
   .porte-ligne .ceinture, .porte-ligne .ceinture-conv { overflow: visible; margin-top: 4px; }
   .porte-ligne .ceinture-3d { flex: none; width: 50px; height: auto; margin-top: 3px; }
   .porte-ligne .medaille { width: 14px; height: 14px; border-radius: 50%; background: #d9a300; box-shadow: inset 0 0 0 1.5px rgba(6, 63, 134, .18); }
@@ -568,6 +583,10 @@ try {
      quel que soit le nombre d'activités. */
   @media (min-width: 600px) {
     #applis:has(> li:nth-child(5)) { --colonnes: 3; }
+    .porte-ligne { min-height: 32px; } /* la hauteur d'une ceinture */
+    /* « 2 jours cette semaine » : sa ligne est gardée, vide ou pas encore lue,
+       pour que rien ne descende quand elle arrive (24/12/2026). */
+    #ecran-espace .semaine-compte:empty { display: block; min-height: 1.25em; }
   }
   @media (min-width: 740px) { #applis:has(> li:nth-child(7)) { --colonnes: 4; } }
   @media (min-width: 600px) and (max-width: 899px) { #applis:has(> li:nth-child(7)) .porte-nom { font-size: 17px; } #applis:has(> li:nth-child(7)) .monde-p { width: 23px; height: 23px; } }
@@ -604,7 +623,7 @@ try {
     .porte .icone { filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
-    .porte-ligne { font-size: 16px; min-height: 28px; }
+    .porte-ligne { font-size: 16px; min-height: 32px; }
     @media (max-width: 1023px) { #applis#applis[data-portes="5"] { --colonnes: 3; } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
     .jour-carte { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -1182,15 +1201,51 @@ try {
   // appli sans image garde un petit dessin.
   const IMAGES = ["cours", "defi-tables", "coffres", "defi-calcul", "defi-conversions", "splat", "soley"];
   const VERSION_IMAGES = <?= json_encode($versionImages) ?>;
-  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="async">`;
+  const image = (nom, classe) => `<img${classe ? ` class="${classe}"` : ""} src="images/menu/${nom}.webp?v=${VERSION_IMAGES}" width="480" height="480" alt="" decoding="sync">`;
   function noeudImage(nom, largeur, hauteur) {
     const img = document.createElement("img");
     img.src = `images/menu/${nom}.webp?v=${VERSION_IMAGES}`;
     img.width = largeur;
     img.height = hauteur;
     img.alt = "";
-    img.decoding = "async";
+    img.decoding = "sync";
     return img;
+  }
+  // L'accueil s'affiche d'un coup (24/12/2026). Un redessin reprend les images
+  // déjà à l'écran (même adresse) au lieu d'en refaire : une image neuve,
+  // même gardée par le téléphone, laisse un blanc le temps d'être décodée.
+  function reprendreImages(anciennes, boite) {
+    const reste = Array.from(anciennes);
+    boite.querySelectorAll("img").forEach(neuve => {
+      const i = reste.findIndex(img => img.getAttribute("src") === neuve.getAttribute("src"));
+      if (i < 0) return;
+      const [gardee] = reste.splice(i, 1);
+      gardee.className = neuve.className;
+      neuve.replaceWith(gardee);
+    });
+  }
+  // Pendant que l'élève tape son code : les images des portes, puis les
+  // moteurs (téléchargés, pas encore lancés : la saisie ne doit pas ramer).
+  // Rien de l'élève ici, les mêmes fichiers pour tous, gardés un an.
+  const imagesPretes = [];
+  function imagePrete(nom) {
+    const img = noeudImage(nom, 480, 480);
+    imagesPretes.push(img);
+    return typeof img.decode === "function" ? img.decode().catch(() => {}) : null;
+  }
+  function preparerEspace() {
+    if (imagesPretes.length) return;
+    const noms = [...IMAGES, "boulier", "jour-fait", "jour-vide", ...CEINTURES_3D.map(nom => `ceinture-${nom}`)];
+    Promise.all(noms.map(imagePrete)).then(() => {
+      Object.values(JAUGES).flatMap(jauge => [jauge.avant, jauge]).filter(Boolean).forEach(({url, global}) => {
+        if (window[global]) return;
+        const lien = document.createElement("link");
+        lien.rel = "preload";
+        lien.as = "script";
+        lien.href = url;
+        document.head.append(lien);
+      });
+    });
   }
   const ICONES = {
     "automatismes":
@@ -1502,11 +1557,15 @@ try {
         // (Un étage qui vient de s'ouvrir : on garde la ceinture
         // gagnée juste avant, pleine, plutôt qu'une ceinture vide.)
         const avant = !n && carte.etages.find(e => e.etage === etage.etage - 1 && e.ceinture);
+        const portee = carte.etages.reduce((haut, e) => (e.ceinture && e.etage > haut ? e.etage : haut), 0);
         return {
           fait: n, total: etage.total,
           // (23/12/2026 : la porte montre la ceinture PORTÉE, la plus haute
           // gagnée ; 0, la blanche du départ, comme au judo.)
-          portee: carte.etages.reduce((haut, e) => (e.ceinture && e.etage > haut ? e.etage : haut), 0),
+          portee,
+          // (24/12/2026 : son nom aussi, pour la dessiner au retour d'une
+          // appli, depuis la copie, avant que le noyau soit chargé.)
+          nomPortee: CORE.CEINTURES && CORE.CEINTURES[portee] ? CORE.CEINTURES[portee].court : "",
           compte: `${ceinture ? `${ceinture.nom} · ` : ""}${n} étoile${n > 1 ? "s" : ""} sur ${etage.total}`,
           ceinture: ceinture && typeof CORE.elementCeinture === "function" ? (avant ? {n: avant.etage, rempli: 1} : {n: etage.etage, rempli: etage.ceinture ? 1 : etage.quarts / 4}) : null,
           bonus: ""
@@ -1939,10 +1998,13 @@ try {
       .map(appli => appli.cle);
     if (!aLire.length) return jauges;
     const absents = new Set();
-    const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
+    // Un moteur par activité, et seulement pour celles qui ont un parcours ; il
+    // part dès que SON parcours est lu, sans attendre les autres.
+    const lectures = aLire.map(cle => lireParcours(code, cle, absents));
+    const enRoute = lectures.map((lecture, i) => lecture.then(lu => (lu ? chargerMoteur(aLire[i]) : null)));
+    const parcours = await Promise.all(lectures);
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
-    // Un moteur par activité, et seulement pour celles qui ont un parcours.
-    const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
+    const moteurs = await Promise.all(enRoute);
     // Lot S3 : la semaine, toutes applis ensemble. « connue » : du
     // travail lu, ou aucune lecture en panne. Sinon la page ne dit pas « pas de
     // travail » d'un jour qu'elle n'a pas pu lire.
@@ -1977,6 +2039,8 @@ try {
     if (aLire.every(cle => lues.has(cle))) espace.connue = true;
     espace.jours.sort();
     jauges[CLE_ESPACE] = espace;
+    // Les chiffres du boulier de CET élève, prêts avant le dessin.
+    if (jauges["flash-anzan"]) await Promise.all((boulier(jauges["flash-anzan"].jours).match(/boulier-[cdu][1-9]/g) || []).map(imagePrete));
     return jauges;
   }
 
@@ -2086,6 +2150,9 @@ try {
       const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
       const n = Number.isInteger(jauge.portee) ? jauge.portee : -1;
       if (n === 0) { ligne.append(imageCeinture("blanche")); return ecrire("Blanche", "Ceinture "); }
+      const nom = n > 0 ? texteCourt(jauge.nomPortee) : "";
+      const connue = imageCeinture(nom);
+      if (connue) { ligne.append(connue); return ecrire(majuscule(nom), "Ceinture "); }
       const ceinture = CORE && CORE.CEINTURES && CORE.CEINTURES[n];
       if (!ceinture || typeof CORE.elementCeinture !== "function") return ligne;
       ligne.append(imageCeinture(ceinture.court) || CORE.elementCeinture(document, n, {taille: TAILLE_CEINTURE}));
@@ -2128,7 +2195,7 @@ try {
     return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
   }
 
-  function porteDe(appli, jauge, donnees, code, nCours, aFaire) {
+  function porteDe(appli, jauge, donnees, code, nCours, aFaire, attend) {
     const li = document.createElement("li");
     const fermee = phraseFermee(appli);
     // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
@@ -2162,7 +2229,10 @@ try {
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
     } else {
-      ligne = ligneDe(appli.cle, jauge, nCours);
+      // Pas encore lue : une place gardée, jamais « rien fait ».
+      const pasLue = attend && !jauge && Object.prototype.hasOwnProperty.call(JAUGES, appli.cle);
+      ligne = pasLue ? document.createElement("span") : ligneDe(appli.cle, jauge, nCours);
+      if (pasLue) ligne.className = "porte-ligne attend";
       if (aFaire) {
         const point = document.createElement("span");
         point.className = "point-a-faire";
@@ -2332,10 +2402,12 @@ try {
   // sont alors sans ✓. Tout est construit par createElement et textContent.
   // `portes` : {applis, code, billet}, pour la feuille d'un jour (23/12/2026) :
   // un jour travaillé dont la page sait dire quelque chose devient un bouton.
-  function poserSemaine(espace, portes) {
+  function poserSemaine(espace, portes, attend) {
     feuille = espace && portes ? {espace, portes} : null;
     const carte = $("semaine");
     const cases = $("semaine-jours");
+    const anciennes = cases.querySelectorAll("img");
+    carte.classList.toggle("attend", Boolean(attend));
     cases.textContent = "";
     $("semaine-compte").textContent = "";
     if (!portes) { carte.hidden = true; fermerFeuille(); return; }
@@ -2373,6 +2445,7 @@ try {
       }
       cases.append(li);
     });
+    reprendreImages(anciennes, cases);
     if (compte) {
       const nombre = document.createElement("strong");
       nombre.textContent = `${compte} jour${compte > 1 ? "s" : ""}`;
@@ -2583,7 +2656,7 @@ try {
   // l'onglet (au retour), puis avec la réponse du serveur : quand rien n'a
   // changé, la seconde redessine la même chose — rien ne bouge à l'écran.
   // La surveillance de la séance en direct n'est lancée qu'une fois.
-  function afficherEspace(donnees, code, jauges, haut) {
+  function afficherEspace(donnees, code, jauges, haut, attend) {
     const dejaSuivi = directCode === code;
     // Correctif S3 (Codex, nº 1 et 3) : à qui est l'écran, et pour quel jour.
     codeAffiche = code;
@@ -2596,9 +2669,11 @@ try {
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
     document.body.dataset.teinte = teinteDuJour(jourAffiche);
-    poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""});
+    poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""}, attend);
 
     const liste = $("applis");
+    const anciennes = liste.querySelectorAll("img");
+    liste.classList.toggle("arrive", Boolean(liste.querySelector(".attend")));
     liste.textContent = "";
     const disponibles = (donnees.applis || []).filter(a => a.disponible && a.url);
     const cours = coursLus(donnees.cours);
@@ -2614,9 +2689,10 @@ try {
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
-      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));
+      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle), attend);
       liste.append(li);
     });
+    reprendreImages(anciennes, liste);
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
     // colonnes pour six (deux rangées pleines), quatre au-delà.
     const n = liste.children.length;
@@ -2965,7 +3041,7 @@ try {
         : Promise.all([lecture, surveillerDirect(code)]).then(([lues]) => lues);
       const jauges = copie ? await lecture : await Promise.race([pret, attendre(ATTENTE_JAUGES)]);
       if (moi !== ouverture || lireCode() !== code) return;
-      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {});
+      afficherEspace(donnees, code, jauges ? avecNeuves(jauges) : {}, undefined, !jauges);
       if (jauges) { dessinees = avecNeuves(jauges); garderCopie(code, donnees, dessinees); if (!silencieux) proposerInstaller(code, jauges); return; }
       const tardives = await lecture;
       if (moi !== ouverture || lireCode() !== code) return;
@@ -3122,7 +3198,9 @@ try {
     event.preventDefault();
     const code = nettoyer($("code").value);
     if (code.length !== 6) { afficherErreur("Le code compte exactement 6 caractères."); return; }
-    ouvrir(code, false);
+    const bouton = $("valider");
+    bouton.classList.add("en-cours");
+    ouvrir(code, false).finally(() => bouton.classList.remove("en-cours"));
   });
 
   // Le retour à l'écran du code. Le code est oublié, et RIEN du précédent
@@ -3255,6 +3333,7 @@ try {
     } else document.documentElement.classList.remove("retour");
   }
   installerDemande();
+  if (!lireCode()) preparerEspace();
 })();
 </script>
 </body>
