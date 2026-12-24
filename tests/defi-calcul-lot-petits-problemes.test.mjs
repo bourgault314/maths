@@ -252,7 +252,7 @@ test("un partage inégal a son schéma regroupé : le total en haut, toutes les 
     const [haut, bas] = [...new Set(cases.map(f => f.r[1]))].sort((a, b) => a - b).map(y => cases.filter(f => f.r[1] === y));
     const bout = liste => Math.max(...liste.map(f => f.r[0] + f.r[2]));
     assert.ok(Math.abs(bout(haut) - bout(bas)) < .5, `${e.court} : ${bout(haut)} en haut, ${bout(bas)} en bas`);
-    const bleues = bas.filter(f => f.fond !== "orange" && f.fond !== "tirets").map(f => f.r[2]);
+    const bleues = bas.filter(f => f.fond !== "orange" && !["tirets", "hache"].includes(f.fond)).map(f => f.r[2]);
     assert.equal(bleues.length, schema.parts, e.court);
     assert.ok(Math.max(...bleues) - Math.min(...bleues) < .5, e.court);
   });
@@ -569,6 +569,9 @@ test("tout nombre dessiné, à chaque étape, vient de l'histoire ou du schéma 
     nombres(e.correction).forEach(x => permis.push(x));
     (JSON.stringify(aides).match(/\d+/g) || []).map(Number).forEach(x => permis.push(x, 1 / x));
     // « a sur b » ; le tout sans son reste ; toutes les parts ensemble.
+    // (« les deux tiers », 2/3 : des chiffres de l'aide seulement.)
+    const chiffres = (JSON.stringify(aides).match(/\d+/g) || []).map(Number).filter(x => x > 1 && x < 13);
+    chiffres.forEach(x => chiffres.forEach(y => permis.push(x / y)));
     Object.values(lettres).forEach(x => Object.values(lettres).forEach(y => permis.push(x / y)));
     solutions.forEach(({v}, i) => { if (aides[i].t === "parts") permis.push(v.tout - v.reste); if (aides[i].t === "barres") permis.push(aides[i].barres.reduce((n, _, k) => n + v[`n${k}`], 0)); });
     const noms = aides.flatMap(a => [...(a.noms || []), ...(a.barres || []).map(b => b.nom)]).join(" ").split(/\s/);
@@ -604,4 +607,143 @@ test("tout nombre dessiné, à chaque étape, vient de l'histoire ou du schéma 
     })));
   });
   assert.ok(lus > 50000 && sauts > 1000, `${lus} nombres, ${sauts} bonds et flèches`);
+});
+
+// ------------------------------------------------------------------------
+// LA RELECTURE DES ÉTAPES (24/12/2026) : un contrôle par sorte d'erreur.
+const net = t => t.replace(/\s/g, " ");
+const ecrits = schema => schema.formes.filter(f => f.m).map(f => net(f.m.map(m => m.vu || m.t || "").join("")));
+const etapesDe = e => e.film || [{schemas: e.schemas, phrase: e.correction}];
+const valeurEcrite = t => Number(t.replace(/ /g, "").replace(",", "."));
+
+test("« % » ne suit qu'un pourcentage : celui de l'énoncé, ce qui manque pour 100, ou la réponse", () => {
+  let vus = 0;
+  TOUS.forEach(({h, v, e}) => {
+    const {unite} = h.versions[v];
+    const enonce = net(e.phrases.join(" "));
+    const donnes = [...enonce.matchAll(/(\d+(?:,\d+)?) %/g)].map(m => valeurEcrite(m[1]));
+    const permis = new Set([100, ...(unite === "%" ? [e.resultat] : []), ...donnes, ...donnes.flatMap(p => [100 - p, 100 + p]), 100 - donnes.reduce((a, b) => a + b, 0)]);
+    etapesDe(e).forEach(({phrase, schemas}) => [net(phrase), ...schemas.flatMap(ecrits)].forEach(t => {
+      for (const [, x] of t.matchAll(/(\d+(?: \d{3})*(?:,\d+)?) %/g)) { vus += 1; assert.ok([...permis].some(p => Math.abs(p - valeurEcrite(x)) < 1e-6), `${e.court} : ${t}`); }
+    }));
+  });
+  assert.ok(vus > 1000, String(vus));
+});
+
+test("la lettre n'est pas déjà prise par l'énoncé, sauf celle de l'équation", () => {
+  TOUS.forEach(({h, v, e}) => {
+    if (h.versions[v].equation) return;
+    const [lettre] = JSON.stringify(e.schemas).match(/𝑥|𝑦|𝑎|𝑛/u) || [];
+    if (lettre) assert.ok(!e.phrases.join(" ").includes(lettre), `${e.court} : ${lettre}`);
+  });
+});
+
+test("les noms d'un schéma ne citent que des nombres du tirage (ou « 1re, 2e »)", () => {
+  TOUS.forEach(({h, v, e}) => [].concat(h.versions[v].aide).forEach(aide => {
+    const enonce = net(e.phrases.join(" ")).match(/\d+/g) || [];
+    const noms = [...(aide.noms || []), ...(aide.barres || []).map(b => b.nom)].map(String);
+    const nombres = noms.map(t => (t.match(/\d+/g) || []).map(Number)).filter(l => l.length);
+    const rangs = nombres.every((l, i) => l.length === 1 && l[0] === i + 1);
+    if (!rangs) nombres.flat().forEach(x => assert.ok(enonce.includes(String(x)), `${e.court} : ${noms}`));
+  }));
+});
+
+test("l'inconnue reste écrite jusqu'à l'avant-dernière étape, puis disparaît", () => {
+  FILMS.forEach(({e}) => e.film.forEach(({schemas, phrase}, i) => {
+    const la = morceaux(schemas).some(m => m.bleu && /\?|𝑥|𝑦|𝑎|𝑛/u.test(m.t));
+    assert.equal(la, i < e.film.length - 1, `${e.court}, étape ${i + 1} : ${phrase}`);
+  }));
+});
+
+test("les étapes à l'échelle : rien ne se recouvre, rien ne sort, deux morceaux égaux ont la même longueur", () => {
+  let paires = 0;
+  TOUS.forEach(({h, v, e}) => etapesDe(e).forEach(({schemas}, i) => schemas.forEach(schema => {
+    const types = [].concat(h.versions[v].aide).map(a => a.t);
+    const cadres = schema.formes.filter(f => f.r);
+    cadres.forEach(({r: [x, , w]}) => assert.ok(x > -.5 && x + w < 360.5 && w > 4, `${e.court}, étape ${i + 1}, ${types}`));
+    // (Ce qui manque, en pointillés, et ce qu'on retire, hachuré, se posent
+    // exprès sur la barre.)
+    const pleins = cadres.filter(f => !["tirets", "hache"].includes(f.fond)).map(f => f.r);
+    pleins.forEach((a, k) => pleins.slice(k + 1).forEach(b => {
+      const large = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]);
+      const haut = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+      assert.ok(large < 1.5 || haut < 1.5, `${e.court}, étape ${i + 1}, ${types} : ${large.toFixed()} × ${haut.toFixed()}`);
+    }));
+    schema.longs.forEach((a, k) => schema.longs.slice(k + 1).forEach(b => {
+      paires += 1;
+      if (Math.abs(a.v - b.v) < 1e-9) assert.ok(Math.abs(a.w - b.w) <= .6, `${e.court}, étape ${i + 1} : deux longueurs pour ${a.v}`);
+      else assert.ok((a.v - b.v) * (a.w - b.w) >= 0 || Math.abs(a.w - b.w) <= .6, `${e.court}, étape ${i + 1} : ${a.v} et ${b.v}`);
+    }));
+    // Ce qu'on retire des deux côtés : le même texte, la même longueur.
+    if (types[0] === "egalite") {
+      const longueurs = {};
+      cadres.filter(f => f.fond === "hache").forEach(({r: [x, y, w, z]}) => {
+        const dedans = schema.formes.find(f => f.t && f.t[0] > x && f.t[0] < x + w && f.t[1] > y && f.t[1] < y + z);
+        const texte = ecrits({formes: [dedans]})[0];
+        if (longueurs[texte] !== undefined) assert.ok(Math.abs(longueurs[texte] - w) < .6, `${e.court}, étape ${i + 1} : « ${texte} »`);
+        longueurs[texte] = w;
+      });
+    }
+  })));
+  assert.ok(paires > 50000, String(paires));
+});
+
+test("une fraction du tout : la barre entière, c'est le tout", () => {
+  let vus = 0;
+  TOUS.forEach(({h, v, e}) => {
+    const [aide] = [].concat(h.versions[v].aide);
+    if (aide.t !== "parties" || h.versions[v].unite !== "fraction") return;
+    etapesDe(e).forEach(({schemas: [schema]}) => {
+      const barre = schema.formes.filter(f => f.r).reduce((n, f) => n + f.r[2], 0);
+      schema.longs.filter(z => z.v <= 1).forEach(z => { vus += 1; assert.ok(Math.abs(z.w / barre - z.v / Math.max(1, ...schema.longs.map(l => l.v))) < .01, `${e.court} : ${z.v} sur ${(z.w / barre).toFixed(3)}`); });
+    });
+  });
+  assert.ok(vus > 300, String(vus));
+});
+
+test("un arbre : toutes les branches sont dessinées, et leur produit fait la réponse", () => {
+  let vus = 0;
+  SOLUTIONS.forEach(({e, aides}) => aides.forEach((aide, k) => {
+    if (aide.t !== "arbre") return;
+    etapesDe(e).forEach(({schemas}) => {
+      const rangs = Object.values(Object.groupBy(schemas[k].formes.filter(f => f.r), f => f.r[1])).map(l => l.length);
+      const ligne = ecrits(schemas[k]).pop();
+      const branches = ligne.split(" = ")[0].split(" × ");
+      assert.equal(rangs.length, branches.length, e.court);
+      branches.forEach((b, i) => { if (/^\d+$/.test(b)) assert.equal(rangs[i], Number(b), `${e.court} : ${ligne}`); });
+      vus += 1;
+    });
+  }));
+  assert.ok(vus > 50, String(vus));
+});
+
+test("un petit calcul écrit dans le schéma est fait dans les étapes, avant d'être remplacé", () => {
+  let vus = 0;
+  SOLUTIONS.forEach(({e, version, aides, lettres}) => {
+    if (version.unite === "fraction") return;
+    const phrases = net(etapesDe(e).map(x => x.phrase).join(" "));
+    const calculs = aides.flatMap(({noms, barres, ...a}) => JSON.stringify([a, (barres || []).map(({nom, ...b}) => b)]).match(/"[^"]*"/g))
+      .map(x => x.slice(1, -1).replace(/^[-+*/](?=[(\w])/, "")).filter(x => /[a-z\d)][-+*/][a-z\d(]/.test(x) && !/[a-z]{2}|A|1440/.test(x));
+    calculs.forEach(c => {
+      const x = PB.evalue(c, lettres);
+      // (Une fraction du tout s'écrit 1/2 ; un partage compte ses parts.)
+      if (Math.abs(x) < 1 || e.schemas.some(s => s.regroupe)) return;
+      vus += 1;
+      assert.ok([x, -x].map(PB.ecrire).concat(PB.ecrireHeure(x)).map(net).some(t => phrases.includes(`= ${t}`) || phrases.includes(`soit ${t}`)), `${e.court} : ${c} = ${x} (${phrases})`);
+    });
+  });
+  assert.ok(vus > 1000, String(vus));
+});
+
+// Chaque texte tient dans sa case, à chaque étape : « 15 h 05 − 13 h 20 »
+// débordait de la sienne, « 19 h 50 » touchait « 20 h 05 » sur la droite.
+// (7 : la largeur est estimée large, et une case garde de 4 à 8 de marge ;
+// vérifié avec la vraie police, dans le navigateur.)
+test("aucun texte ne déborde de sa case, à aucune étape", () => {
+  let vus = 0;
+  TOUS.forEach(({e}) => etapesDe(e).forEach(({schemas}, i) => schemas.forEach(schema => {
+    vus += 1;
+    schema.serres.forEach(({t, trop}) => assert.ok(trop <= 7, `${e.court}, étape ${i + 1} : « ${t} » dépasse de ${trop}`));
+  })));
+  assert.ok(vus > 20000);
 });

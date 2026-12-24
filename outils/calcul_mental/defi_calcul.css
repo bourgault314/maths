@@ -966,7 +966,7 @@ body.accueil-en-attente .shell { visibility: hidden; }
 .dc-aide svg { display: block; width: 100%; height: auto; }
 /* Un petit problème sur un écran bas d'ordinateur : c'est le schéma, déjà
    agrandi, qui cède de la hauteur, pas l'énoncé (il passait sous 11 px). */
-@media (min-width: 621px) and (max-height: 900px) {
+@media (min-width: 621px) and (max-height: 900px), (min-width: 621px) and (orientation: portrait) {
   .challenge-playing .question:has(.dc-petit-probleme) .dc-aide svg { max-height: 236px; }
 }
 /* M4 (modules lot 3) : le rectangle de points est étroit ; il ne grandit

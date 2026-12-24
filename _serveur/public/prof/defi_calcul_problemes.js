@@ -146,7 +146,8 @@
     if (u === "s") return ecrireSecondes(r);
     if (u === "fraction") return ecrireFraction(r);
     if (u === "€") return `${prixEcrit(r)}${NB}€`;
-    return u ? `${ecrire(r)}${NB}${u}` : ecrire(r);
+    // (« 6e étage » : le « e » colle au nombre.)
+    return u ? `${ecrire(r)}${/^e /.test(u) ? "" : NB}${u}` : ecrire(r);
   }
 
   // ------------------------------------------------- la phrase de la correction
@@ -245,7 +246,13 @@
       const somme = a.op === "+" || a.op === "-";
       // (« 1 h, combien de fois 12 minutes ? » : 60 ÷ 12 = 5, pas une durée.)
       const enMinutes = a.op === "/" && g.mesure && !d.mesure && !duree;
-      if (enMinutes) { g.texte = ecrire(g.v); g.mesure = ""; }
+      if (enMinutes) {
+        // (17 h 20 − 16 h = 1 h 20, puis 80 ÷ 8 : 1 h 20, c'est 80 min.)
+        const avant = g.v >= 60 && lignes.find(l => l.v === g.v && l.mesure === "h" && !l.dite && l.texte.endsWith(` = ${ecrireHeure(g.v)}`));
+        if (avant) { avant.texte += `, soit ${ecrire(g.v)}${NB}min`; avant.dite = true; }
+        g.texte = ecrire(g.v);
+        g.mesure = "";
+      }
       const mesure = somme || a.op === "*" ? g.mesure || d.mesure || "" : a.op === "/" && !d.mesure ? g.mesure || "" : "";
       const bout = (x, droite) => {
         const converti = somme && mesure && !x.mesure;
@@ -273,10 +280,11 @@
       }
       return {v, mesure, texte: resultat};
     };
-    const fin = visite(brut || enFractions || duree || (Array.isArray(version.aide) && version.aide[0].t === "parts" && version.aide[1].t === "fleches") || (version.calcul.match(/\w\*1000?(?!\d)/g) || []).some(x => conversionDe(version, x)) || Object.values(mesures).some(Boolean) ? lire(version.calcul) : deTete(lire(version.calcul), nombres));
+    const fin = visite(brut || version.direct || (!Array.isArray(version.aide) && version.aide.t === "droite") || enFractions || duree || (Array.isArray(version.aide) && version.aide[0].t === "parts" && version.aide[1].t === "fleches") || (version.calcul.match(/\w\*1000?(?!\d)/g) || []).some(x => conversionDe(version, x)) || Object.values(mesures).some(Boolean) ? lire(version.calcul) : deTete(lire(version.calcul), nombres));
     return {lignes, fin, duree};
   }
-  const DIRE_COMPARAISON = (a, b) => (a > b ? "est plus grand que" : a < b ? "est plus petit que" : "est égal à");
+  // (« 63 chaises, c'est moins que 70 chaises » ; une heure est avant une autre.)
+  const DIRE_COMPARAISON = (a, b, heure) => (a > b ? (heure ? ", c’est après" : ", c’est plus que") : a < b ? (heure ? ", c’est avant" : ", c’est moins que") : ", c’est autant que");
   // « 16 sur 20 » : 16/20 = 80/100 = 80 %. (« 16 × 5 = 80 % » serait faux :
   // 16 × 5 vaut 80, pas 0,8.) Les autres calculs : « = 30, soit 30 % ».
   function pourcentage(version, nombres, r, oui, lignes, lue) {
@@ -297,7 +305,7 @@
     const o = Object.assign({}, nombres, {r});
     const [a, b] = [evalue(g, o), evalue(d, o)];
     const ecrit = v => reponseLue(version, v);
-    return `. ${ecrit(a)} ${DIRE_COMPARAISON(a, b)} ${ecrit(b)} : ${oui ? "oui" : "non"}`;
+    return `. ${ecrit(a)}${DIRE_COMPARAISON(a, b, version.unite === "heure")} ${ecrit(b)} : ${oui ? "oui" : "non"}`;
   }
   function correctionDe(version, nombres, r, oui) {
     if (version.raison) return version.raison;
@@ -463,7 +471,7 @@
     switch (aide.t) {
       case "parties": return aide.tout === "?" ? v.tout : v.parties[aide.parties.indexOf("?")];
       case "fleches":
-      case "droite": { const i = aide.suite.findIndex(s => s.includes("?")); return i < 0 ? undefined : i % 2 ? v.pas[i].v : v.etats[i]; }
+      case "droite": { const i = aide.suite.findIndex(s => s.includes("?")); if (aide.entier) return arrondi(v.etats[v.etats.length - 1] - v.etats[0]); return i < 0 ? undefined : i % 2 ? v.pas[i].v : v.etats[i]; }
       case "egalite": return v.k;
       case "parts": return /\+\?$/.test(aide.part || "") ? v.plus : parmi("k", "part", "reste", "tout");
       case "fraction": return aide.prises === "?" ? v.k : parmi("tout", "prise", "autre", "une");
@@ -495,7 +503,7 @@
   const cleDe = x => Math.round(x * 1e6);
   // (`vue` : une étape de la correction, voir filmDe. Ce qui est trouvé
   // s'écrit en vert ; le reste attend.)
-  function dessiner(version, nombres, aide, numero, nombresDuDessin, {x: X, w: W, vue = null} = PLEINE) {
+  function dessiner(version, nombres, aide, numero, nombresDuDessin, {x: X, w: W, vue = null, sansLegende = false} = PLEINE) {
     const mesures = mesuresDe(version);
     const o = nombresDuDessin;
     const v = resoudre(aide, o);
@@ -532,7 +540,7 @@
     const estLettre = valeur => deLettre !== undefined && Math.abs(deLettre - valeur) < 1e-9;
     // Un petit calcul de l'énoncé, « 24 + 12 » : l'aide l'écrit, sans le
     // faire. (Une fraction du tout : la fraction. « 3 m » : pas « 300 cm ».)
-    const aCalculer = brut => /[a-zA-Z\d)][-+*/][a-zA-Z\d(]/.test(brut) && !brut.includes("1440") && !(fractions && /^\w+\/\w+$/.test(brut));
+    const aCalculer = brut => /[a-zA-Z\d)][-+*/][a-zA-Z\d(]/.test(brut) && !brut.includes("1440+") && !(fractions && /^\w+\/\w+$/.test(brut));
     const calculEcrit = (brut, mesure, apresSigne = false) => {
       const nb = x => ecrire(evalue(x, o));
       const f = /^(\w)(?:\*(\w))?\/(\w+)$/.exec(brut);
@@ -542,7 +550,7 @@
       if (c) return `${nb(c.l)}${NB}${c.de}${c.reste ? `${NB}${nb(c.reste)}` : ""}`;
       const rang = {"+": 1, "-": 1, "*": 2, "/": 2, "~": 2, "%": 2, "^": 2};
       const ecrit = a => {
-        if (!a.op) { const x = valeurDe(a, o); return dire(x, a.l ? (mesure ? mesures[a.l] || "" : "") : "", ""); }
+        if (!a.op) { const x = valeurDe(a, o); if (a.v === 1440 && mesure === "h") return `24${NB}h`; return dire(x, a.l ? (mesure ? mesures[a.l] || "" : "") : "", ""); }
         const bout = (x, droite) => { const t = ecrit(x); return (droite && /^−/.test(t)) || x.op && (rang[x.op] < rang[a.op] || (droite && rang[x.op] === rang[a.op])) ? `(${t})` : t; };
         return `${bout(a.g)} ${SIGNES[a.op] || "÷"} ${bout(a.d, true)}`;
       };
@@ -560,7 +568,7 @@
       const attend = (brut === "?" && numero) || brut === "_" || (/A/.test(brut) && brut[0] !== "!");
       if (vue) {
         // (La correction : rien à taper, tout est écrit.)
-        if (brut[0] === "!" || vue.fin && (seul || attend || calcul) || (attend ? vue.connus : calcul ? vue.tous || vue.connus : new Set()).has(cleDe(valeur))) return {t: texte, vert: true};
+        if (brut[0] === "!" || vue.fin && (seul || attend || calcul) || (attend ? vue.connus : calcul ? vue.tous || vue.connus : new Set()).has(cleDe(valeur))) return {t: seul && mesure === "h" && version.unite === "minutes" ? (frappeDe(texte, valeur) || {}).vu || texte : texte, vert: true};
         if (seul) {
           const f = frappeDe(texte, valeur) || {};
           return {t: Array.isArray(f.frappe) && f.frappe.length === 1 ? `${f.avant || ""}${signeDe(valeur, vue.dit)}${f.frappe[0]}` : signeDe(valeur, vue.dit), bleu: true};
@@ -600,10 +608,14 @@
       const contraire = p.v < 0 && "+-".includes(p.op);
       return morceau(s.slice(1), contraire ? -p.v : p.v, Object.assign({u: ""}, extra, {avant: `${SIGNES[contraire ? (p.op === "+" ? "-" : "+") : p.op]}${NB}`}));
     };
+    // (`serres` : les textes plus larges que leur place, même rapetissés.)
+    const serres = [];
     // Un texte centré, rapetissé s'il ne tient pas dans `place`.
     const T = (x, y, m, {place = 0, taille = 20, ...plus} = {}) => {
       const large = [].concat(m).reduce((n, z) => n + largeDe(z, taille), 0);
-      return Object.assign({t: [x, y], m: [].concat(m), taille: place && large > place ? Math.max(12, Math.floor(taille * place / large)) : taille}, plus);
+      const finale = place && large > place ? Math.max(11, Math.floor(taille * place / large)) : taille;
+      if (place && large * finale / taille > place) serres.push({t: [].concat(m).map(z => z.vu || z.t).join(""), trop: Math.round(large * finale / taille - place)});
+      return Object.assign({t: [x, y], m: [].concat(m), taille: finale}, plus);
     };
     // Le nom d'une barre ou d'une ligne ne passe jamais sous le dessin : trop
     // long, il s'écrit sur deux lignes.
@@ -671,20 +683,24 @@
         if (fractions) {
           // La barre coupée en parts égales : le dénominateur commun.
           const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
-          const n = v.parties.map(p => enFraction(p)[1]).reduce((a, b) => a * b / pgcd(a, b), 1);
+          const n = [...v.parties, v.tout].map(p => enFraction(p)[1]).reduce((a, b) => a * b / pgcd(a, b), 1);
           // (Le total cherché, au-dessus de la barre.)
           const total = aide.tout === "?";
-          const y = total ? 54 : 6;
+          const y = total || v.tout < 1 - 1e-9 ? 54 : 6;
+          // (La barre, c'est le tout entier : 5/6 d'un réservoir en laisse 1/6
+          // vide, en pointillés, et le 5/6 s'écrit au-dessus.)
+          const U = W / Math.max(1, v.tout);
           let x = X;
-          if (total) formes.push(A(X + 2, X + W - 2, 50, true), T(X + W / 2, 24, morceau("?", v.tout)));
-          long(v.tout, aide.tout, X, W);
+          if (y > 6) formes.push(A(X + 2, X + U * v.tout - 2, 50, true), T(borner(X + U * v.tout / 2, 20, 340), 24, morceau(aide.tout, v.tout)));
+          long(v.tout, aide.tout, X, U * v.tout);
           v.parties.forEach((p, i) => {
-            const w = long(p, aide.parties[i], x, W * p / v.tout);
+            const w = long(p, aide.parties[i], x, U * p);
             formes.push(R(x, y, w, 46, aide.parties[i] === "?" ? "blanc" : TONS[i]));
-            for (let k = 1; k < Math.round(p * n); k += 1) formes.push(L(x + k * W / (n * v.tout), y, x + k * W / (n * v.tout), y + 46));
+            for (let k = 1; k < Math.round(p * n); k += 1) formes.push(L(x + k * U / n, y, x + k * U / n, y + 46));
             formes.push(A(x + 1, x + w - 1, y + 50), T(x + w / 2, y + 88, morceau(aide.parties[i], p), {place: Math.max(w, 34)}));
             x += w;
           });
+          if (v.tout < 1 - 1e-9) formes.push(R(x, y, X + W - x, 46, "tirets"));
           h = y + 98;
           lu = total ? "Des parts mises bout à bout, et leur total." : `Une barre entière coupée en ${n} parts égales.`;
           break;
@@ -783,32 +799,37 @@
         rangs.slice(1).forEach((x, i) => place.set(x, place.get(rangs[i]) + ecarts[i]));
         // (Les ponts qui se recouvrent s'étagent, le plus long en haut.)
         const ponts = aide.suite.map((s, i) => (i % 2 ? {s, i, de: place.get(v.etats[i - 1]), a: place.get(v.etats[i + 1])} : null)).filter(Boolean);
+        // (`entier` : le grand pont, que la correction découpe en petits.)
+        if (aide.entier) ponts.push({s: aide.entier, i: -1, de: place.get(v.etats[0]), a: place.get(v.etats[v.etats.length - 1]), pas: {op: "+", v: arrondi(v.etats[v.etats.length - 1] - v.etats[0])}});
         ponts.slice().sort((a, b) => Math.abs(a.a - a.de) - Math.abs(b.a - b.de)).forEach((p, k, tries) => {
           const [g, d] = [Math.min(p.de, p.a), Math.max(p.de, p.a)];
           const dessous = tries.slice(0, k).filter(q => Math.min(q.de, q.a) < d - 1 && Math.max(q.de, q.a) > g + 1).map(q => q.rang);
           p.rang = dessous.length ? Math.max(...dessous) + 1 : 0;
         });
+        // (Deux nombres voisins ne se touchent pas.)
+        const libre = Math.min(74, ...ecarts.map(e => e - 5));
         const axe = 66 + 36 * Math.max(...ponts.map(p => p.rang));
         formes.push({f: [6, axe, 354, axe]});
         rangs.forEach(x => {
           formes.push(L(place.get(x), axe - 7, place.get(x), axe + 7, true));
           const i = etats.indexOf(x);
-          if (i < 0 && nuit) { formes.push(T(place.get(x), axe + 28, mots("minuit"), {taille: 16, place: 74})); return; }
+          if (nuit && (i < 0 || x === 1440)) { formes.push(T(place.get(x), axe + 28, mots("minuit"), {taille: 16, place: libre})); return; }
           const s = i < 0 ? "0" : aide.suite.filter((_, j) => j % 2 === 0)[etats.findIndex((y, j) => y === x && CHERCHE.has(aide.suite[2 * j])) >= 0 ? etats.findIndex((y, j) => y === x && CHERCHE.has(aide.suite[2 * j])) : i];
-          formes.push(T(place.get(x), axe + 28, morceau(s, nuit && x > 1440 ? x - 1440 : x), {taille: 18, place: 74}));
+          formes.push(T(place.get(x), axe + 28, morceau(s, nuit && x > 1440 ? x - 1440 : x), {taille: 18, place: libre}));
         });
         ponts.forEach(({s, i, de, a, rang}) => {
           const haut = axe - 40 - 36 * rang;
           formes.push({p: [de, a, axe - 9, haut]});
         });
-        ponts.forEach(({s, i, de, a, rang}) => {
+        ponts.forEach(({s, i, de, a, rang, pas = v.pas[i]}) => {
           const haut = axe - 40 - 36 * rang;
-          const large = largeurDe(ecrire(v.pas[i].v), 18) / 2 + 20;
+          // (Le blanc derrière le nombre n'efface pas les pieds d'un pont voisin.)
+          const large = Math.min(largeurDe(ecrire(pas.v), 18) / 2 + 20, Math.max(14, Math.abs(a - de) / 2 - 2));
           if (ponts.length > 2) formes.push({e: [(de + a) / 2 - large, haut - 24, 2 * large, 21]});
-          formes.push(T((de + a) / 2, haut - 8, changement(s, v.pas[i]), {taille: 18, place: ponts.length > 1 ? Math.abs(a - de) + 2 : 0}));
+          formes.push(T((de + a) / 2, haut - 8, changement(s, pas), {taille: 18, place: ponts.length > 1 ? Math.abs(a - de) + 2 : 0}));
         });
         // (`noms` : qui est au premier point, qui est au dernier.)
-        if (aide.noms) [etats[0], etats[etats.length - 1]].forEach((x, i) => formes.push(T(borner(place.get(x), 40, 320), axe + 50, mots(aide.noms[i]), {taille: 16, place: 110})));
+        if (aide.noms) [etats[0], etats[etats.length - 1]].forEach((x, i) => formes.push(T(borner(place.get(x), 40, 320), axe + 50, mots(aide.noms[i]), {taille: 16, place: 2 * Math.min(borner(place.get(x), 40, 320), 360 - borner(place.get(x), 40, 320)) - 2})));
         h = axe + (aide.noms ? 58 : 36);
         lu = "Une droite graduée, et un pont par changement.";
         break;
@@ -833,13 +854,16 @@
           break;
         }
         const plus = v.base !== undefined;
-        const reste = aide.reste === undefined || !v.reste ? 0 : long(v.reste, aide.reste, X, Math.max(MINI, W * v.reste / v.tout));
+        const large = aide.reste === undefined || !v.reste ? 0 : Math.max(MINI, W * v.reste / v.tout);
         long(v.tout, aide.tout, X, W);
         // (Beaucoup de parts, ou on ne sait pas combien : les premières, « … »,
         // la dernière. Chacune garde sa vraie longueur.)
-        const w = long(v.part, aide.part, X, Math.max(MINI, (W - reste) / v.k));
+        const w = long(v.part, aide.part, X, Math.max(MINI, (W - large) / v.k));
         const coupee = (inconnu || serre) && v.k > 1;
         const [avant, apres] = !coupee ? [v.k, 0] : !Number.isInteger(v.k) || v.k < 3 ? [1, 0] : v.k < 4 ? [1, 1] : [2, 1];
+        // (De petites parts élargies : le reste leur laisse la place, il n'en
+        // recouvre aucune.)
+        const reste = large && long(v.reste, aide.reste, X, Math.min(large, W - (coupee ? (avant + apres) * w + 30 : v.k * w)));
         const fin = X + W - reste;
         const parts = Array.from({length: Math.ceil(avant - 1e-9)}, (_, i) => X + i * w).concat(apres ? [fin - w] : []);
         const cases = plus ? [] : parts.filter((_, i) => !i || aide.part !== "_").map(x => ({x, w, m: morceau(aide.part, v.part)}));
@@ -863,7 +887,7 @@
         formes.push(A(X + 2, bout - 2, y + 50), T(borner((X + bout) / 2, 46, 314), y + 88, morceau(aide.retire || aide.tout, aide.retire ? evalue(aide.retire, o) : v.tout)));
         if (inconnu || serre) formes.push(T(borner((X + fin) / 2, 60, 300), y + 114, morceau(String(aide.k), v.k, {u: "", mesure: "", apres: `${NB}parts`}), {taille: 18}));
         h = y + (inconnu || serre ? 122 : 96);
-        lu = `${inconnu ? "Des" : ecrire(v.k)} parts égales${aide.reste === undefined ? "" : ", et un reste"}. Dessous, le tout.`;
+        lu = `${inconnu ? "Des parts égales" : v.k === 1 ? "Une part" : `${ecrire(v.k)} parts égales`}${aide.reste === undefined ? "" : ", et un reste"}. Dessous, le tout.`;
         break;
       }
       case "fraction": {
@@ -946,7 +970,9 @@
           lu = `Deux droites graduées ensemble : ${aide.noms.join(" et ")}.`;
           break;
         }
-        const w = Math.min(86, (356 - x0) / n);
+        // (Un calcul écrit dans une case, « 15 h 05 − 13 h 20 », l'élargit.)
+        const ecrit = Math.max(0, ...aide.colonnes.flat().map(c => (aCalculer(String(c)) ? largeurDe(calculEcrit(c, mesureDe(c) || commune), 13) + 12 : 0)));
+        const w = Math.min(Math.max(86, ecrit), (356 - x0) / n);
         aide.noms.forEach((t, j) => {
           formes.push(...nom(t, 34 + D + j * 42, x0 - 10));
           v.colonnes.forEach((_, i) => formes.push(R(x0 + i * w, 6 + D + j * 42, w, 42, aide.colonnes[i][j] === "?" ? "blanc" : j ? "orange" : "bleu"), T(x0 + i * w + w / 2, 34 + D + j * 42, valeur(i, j), {place: w - 8})));
@@ -1067,7 +1093,7 @@
         const bord = 356 - (aide.tout !== undefined ? 84 : 0);
         // Une même échelle pour toutes : la part, ce qui s'ajoute, ce qui
         // s'enlève. (Un bout trop petit s'élargit juste assez pour se lire.)
-        const BOUT = 5 + Math.max(17, ...v.barres.flatMap(b => [b.parts ? [b.plus, b.brut.plus] : 0, [b.moins, b.brut.moins]]).filter(z => z && z[0]).map(([x, ecrit]) => largeurDe(`+ ${aCalculer(String(ecrit)) && !vue ? calculEcrit(ecrit, commune) : dire(x, commune, "")}`, 12)));
+        const BOUT = 5 + Math.max(17, ...v.barres.flatMap(b => [b.parts ? [b.plus, b.brut.plus] : 0, [b.moins, b.brut.moins]]).filter(z => z && z[0]).map(([x, ecrit]) => largeurDe(`+ ${aCalculer(String(ecrit)) ? calculEcrit(ecrit, commune) : dire(x, commune, "")}`, 12)));
         const valeurDe = b => b.parts * v.part + b.plus;
         const echelle = Math.min(...v.barres.map((b, i) => (bord - x0 - aCote(valeurs[i]) - (b.plus && b.parts ? BOUT : 0)) / valeurDe(b)), 110 / v.part);
         // (Une part cherchée garde la place de son « ? ».)
@@ -1094,7 +1120,10 @@
             const place = Math.min(w, b.parts * w - (b.moins ? ote(b) : 0) - k * w) - 4;
             const parti = k < (b.brut.ote || 0);
             if (parti) formes.push(R(x0 + k * w, y, w, H, "hache"));
-            if (aide.part !== undefined && place > (CHERCHE.has(aide.part) ? 7 : 16)) formes.push(T(x0 + k * w + (place + 4) / 2, y + H / 2 + 7, morceau(aide.part, v.part, {u: w > 60 && aide.part[0] !== "!" && !lettre ? unite : ""}), {place, taille: 18, ...(parti ? {halo: true} : {})}));
+            const m = morceau(aide.part, v.part, {u: w > 60 && aide.part[0] !== "!" && !lettre ? unite : ""});
+            // (Une part presque toute enlevée : son nombre n'y tient pas.)
+            const tientLa = place > w - 5 || largeurDe(m.vu || m.t, 12) <= place + 2;
+            if (aide.part !== undefined && tientLa && place > (CHERCHE.has(aide.part) ? 7 : 16)) formes.push(T(x0 + k * w + (place + 4) / 2, y + H / 2 + 7, m, {place, taille: 18, ...(parti ? {halo: true} : {})}));
           }
           const x = x0 + b.parts * w;
           if (b.plus) {
@@ -1180,23 +1209,30 @@
         const x0 = placeDesNoms(aide.noms, 60, 110);
         const total = Math.max(...v.pas.map((p, i) => p * v.k + Math.max(0, v.debuts[i])));
         const u = (350 - x0) / total;
-        const fois = p => (vue && vue.fin ? [{t: `${ecrire(v.k)} × ${ecrire(p)}`, vert: true}] : [morceau("?", v.k, {u: "", mesure: ""}), {t: ` × ${ecrire(p)}`}]);
+        const fois = p => (vue && (vue.fin || vue.connus.has(cleDe(v.k))) ? [{t: `${ecrire(v.k)} × ${ecrire(p)}`, vert: true}] : [morceau("?", v.k, {u: "", mesure: ""}), {t: ` × ${ecrire(p)}`}]);
+        // (La plus petite allure laisse voir la différence : ce qu'on retire a
+        // la même longueur des deux côtés.)
+        const larges = v.debuts.map(d => (d ? borner(Math.abs(d) * u, 46, 350 - x0 - 96) : 0));
+        const lent = v.pas[0] <= v.pas[1] ? 0 : 1;
+        const avance = i => (v.debuts[i] > 0 ? larges[i] : 0);
+        if (v.debuts[lent] > 0 && v.debuts[1 - lent] > 0) larges[1 - lent] = Math.min(larges[1 - lent], 350 - x0 - 96 - 60);
+        if (v.debuts[lent] > 0) larges[lent] = borner(larges[lent], Math.min(avance(1 - lent) + 60, 350 - x0 - 96), 350 - x0 - 96);
+        const commun = 350 - x0 - avance(lent);
         aide.noms.forEach((t, i) => {
           const y = 6 + i * 48;
           formes.push(...nom(t, y + 27, x0 - 8));
           const [p, d] = [v.pas[i], v.debuts[i]];
           const otes = [aide.otePas ? evalue(aide.otePas, o) : 0, aide.oteDebut ? evalue(aide.oteDebut, o) : 0];
-          const debut = Math.abs(d) * u;
-          const large = d ? borner(debut, 46, 350 - x0 - 96) : 0;
+          const large = larges[i];
           const pas = 350 - x0 - (d > 0 ? large : 0);
           const dessous = p === otes[0] ? 0 : p - otes[0];
-          const parti = otes[0] ? (dessous ? borner(pas * otes[0] / p, 92, pas - 78) : pas) : 0;
+          const parti = otes[0] ? Math.min(pas, commun) : 0;
           if (parti) formes.push(R(x0, y, parti, 42, "hache"), T(x0 + parti / 2, y + 28, fois(otes[0]), {place: parti - 6, taille: 19, halo: true}));
           if (parti < pas) formes.push(R(x0 + parti, y, pas - parti, 42), T(x0 + parti + (pas - parti - (d < 0 ? large : 0)) / 2, y + 28, fois(dessous || p), {place: pas - parti - (d < 0 ? large : 0) - 6, taille: 19}));
           if (d < 0) formes.push(R(350 - large, y, large, 42, "tirets"), T(350 - large / 2, y + 28, morceau(String(aide.debuts[i]).slice(1), -d, {u: "", avant: "− "}), {place: large - 4, taille: 18}));
           if (d > 0) {
             const reste = d - otes[1];
-            const m = otes[1] ? (reste ? large / 2 : large) : 0;
+            const m = otes[1] ? (reste ? avance(1 - i) : large) : 0;
             const g = 350 - large;
             if (reste) formes.push(R(g, y, large - m, 42, "orange"), T(g + (large - m) / 2, y + 28, otes[1] ? {t: ecrire(reste), vert: true} : morceau(aide.debuts[i], d, {u: ""}), {place: large - m - 4, taille: 18}));
             if (m) formes.push(R(350 - m, y, m, 42, "hache"), T(350 - m / 2, y + 28, mots(ecrire(otes[1])), {place: m - 4, taille: 18, halo: true}));
@@ -1243,8 +1279,9 @@
         throw new Error(`aide inconnue : ${aide.t}`);
     }
     // (Ce que veut dire la lettre, à chaque fois : la première aussi.)
-    if (nommee) { formes.push(T(180, h + 13, [{t: lettre, bleu: true}, mots(`${NB}: ${vue && vue.dit ? vue.dit : nommee}`)], {taille: 15})); h += 20; }
-    return {schema: figer({w: 360, h, formes, lu, nom: "Schéma", longs: longs.filter(z => z.v !== undefined && Number.isFinite(z.v)), choix: Boolean(version.ouiNon || deLaReponse || version.unite === "fraction")}), valeur: trouve(aide, v)};
+    // (Deux schémas qui la portent : une seule ligne, sous le second.)
+    if (nommee && !sansLegende) { formes.push(T(180, h + 13, [{t: lettre, bleu: true}, mots(`${NB}: ${vue && vue.dit ? vue.dit : nommee}`)], {taille: 15})); h += 20; }
+    return {schema: figer({w: 360, h, formes, lu, nom: "Schéma", serres, longs: longs.filter(z => z.v !== undefined && Number.isFinite(z.v)), choix: Boolean(version.ouiNon || deLaReponse || version.unite === "fraction")}), nommee, valeur: trouve(aide, v)};
   }
   // ------------------------------------------------- la correction déroulée
   // Il s'est trompé : les étapes une par une, avec les nombres de son problème
@@ -1263,6 +1300,8 @@
     const suite = version.ouiNon ? suiteOuiNon(version, nombres, r, oui) : "";
     const nb = v => (version.unite === "€" ? prixEcrit(v) : ecrire(v));
     const connus = new Set();
+    // (Un nombre retrouvé une deuxième fois redevient le dernier trouvé.)
+    const savoir = cle => { if (cle !== attendu) connus.delete(cle); connus.add(cle); };
     const etapes = [];
     // (Le second schéma attend le nombre trouvé au premier : un « 20 »
     // trouvé avant n'est pas encore le sien.)
@@ -1300,18 +1339,28 @@
     const parLignes = (dessins, {depuis = 0, enonce = true} = {}) => {
       const bouts = correctionDe(version, nombres, r, oui).replace(/\.$/, "").split(", puis ");
       // (Un pourcentage s'écrit autrement qu'il se calcule : 6/20 = 30/100.)
-      const lignes = version.unite === "%" ? bouts.map(texte => ({v: Number(texte.split(" = ")[1].replace(/\s/g, "").replace(",", ".").replace(/[^\d.].*$/, ""))})) : etapesDe(version, nombres).lignes;
+      const calculees = etapesDe(version, nombres).lignes;
+      const lignes = version.unite !== "%" ? calculees : bouts.map(texte => calculees.find(l => l.texte === texte || l.texte === `${texte.charAt(0).toLowerCase()}${texte.slice(1)}`) || {v: Number(texte.split(" = ")[1].replace(/\s/g, "").replace(",", ".").replace(/[^\d.].*$/, ""))});
       if (dessins.length > 1 && attendu === null && lignes.some(l => cleDe(l.v) === cleDe(premier))) attendu = cleDe(premier);
       if (enonce) poser(dessins, `${rappelDe(version)}`);
       const conversions = [...new Set(JSON.stringify(dessins).match(/(?<=")\w\*1000?(?=[+"])/g) || [])].map(x => [x, conversionDe(version, x)]).filter(([x, c]) => c && !lignes.some(l => Math.abs(l.v - evalue(x, nombres)) < 1e-9));
       if (bouts.length < 2 && dessins.length < 2 && !conversions.length) { etapes.length = 0; return; }
       if (conversions.length) {
-        conversions.forEach(([x]) => connus.add(cleDe(evalue(x, nombres))));
+        conversions.forEach(([x]) => savoir(cleDe(evalue(x, nombres))));
         poser(dessins, `Je convertis : ${conversions.map(([x, c]) => `${ecrire(nombres[c.l])}${NB}${c.de} = ${ecrire(evalue(x, nombres))}${NB}${c.en}`).join(", ")}.`);
       }
-      lignes.slice(0, depuis).forEach(l => connus.add(cleDe(l.v)));
+      // Un nombre que le schéma demande et que le calcul ne donne pas
+      // (« 6 ÷ 2 » en tête de colonne) se calcule aussi, avant le reste.
+      // (Un nombre entier et une seule fois : 1/3 du tout reste une fraction.)
+      const cellules = version.unite === "fraction" ? [] : (JSON.stringify(dessins).match(/"[^"]*"/g) || []).map(x => x.slice(1, -1).replace(/^[-+*\/]/, "")).filter(x => /^[\w()+*\/-]+$/.test(x) && !/[a-z]{2}|A|_|1440/.test(x) && /[-+*/]/.test(x) && !conversionDe(version, x));
+      const seuls = calculs(cellules.filter(x => Number.isInteger(evalue(x, nombres)) && !lignes.some(l => Math.abs(l.v - evalue(x, nombres)) < 1e-9)));
+      if (seuls.length) {
+        seuls.forEach(l => savoir(cleDe(l.v)));
+        poser(dessins, dabord(seuls));
+      }
+      lignes.slice(0, depuis).forEach(l => savoir(cleDe(l.v)));
       bouts.slice(depuis).forEach((t, i, reste) => {
-        if (lignes[depuis + i]) connus.add(cleDe(lignes[depuis + i].v));
+        if (lignes[depuis + i]) savoir(cleDe(lignes[depuis + i].v));
         const derniere = i === reste.length - 1;
         poser(dessins, `Je calcule : ${t}.`, derniere ? {fin: true} : {});
       });
@@ -1384,25 +1433,31 @@
     };
 
     // DEUX OFFRES : la même chose à chaque fois, et un départ différent.
-    const comparerDeux = aide => {
+    // (`suivant` : le second schéma, qui porte la vraie question ; il reste
+    // affiché, et « Je vérifie » attend la fin.)
+    const comparerDeux = (aide, suivant = null) => {
       const v = resoudre(aide, nombres);
       let debuts = v.debuts.slice();
       const dessin = plus => Object.assign({}, aide, {debuts: debuts.map(d => (d ? String(d) : null))}, plus);
-      poser([aide], "Je cherche quand les deux barres sont pareilles.");
+      const pose = (d, phrase, plus) => poser(suivant ? [d, suivant] : [d], phrase, plus);
+      pose(aide, "Je cherche quand les deux barres sont pareilles.");
       const manque = -Math.min(0, ...debuts);
       if (manque) {
         const [avant] = debuts.filter(d => d > 0);
         debuts = debuts.map(d => arrondi(d + manque));
-        poser([dessin({})], `J’ajoute ${nb(manque)} des deux côtés : ${nb(avant)} + ${nb(manque)} = ${nb(avant + manque)}.`);
+        pose(dessin({}), `J’ajoute ${nb(manque)} des deux côtés : ${nb(avant)} + ${nb(manque)} = ${nb(avant + manque)}.`);
       }
       const [petit, grand] = v.pas.slice().sort((x, y) => x - y);
-      poser([dessin({otePas: lit(petit)})], `Je retire ${version.inconnue.lettre || "?"} × ${nb(petit)} des deux côtés : ${nb(grand)} − ${nb(petit)} = ${nb(grand - petit)}.`);
+      pose(dessin({otePas: lit(petit)}), `Je retire ${version.inconnue.lettre || "?"} × ${nb(petit)} des deux côtés : ${nb(grand)} − ${nb(petit)} = ${nb(grand - petit)}.`);
       const q = Math.min(...debuts);
       const net = Math.max(...debuts) - q;
-      if (q) poser([dessin({otePas: lit(petit), oteDebut: lit(q)})], `Je retire aussi ${nb(q)} des deux côtés : ${nb(net + q)} − ${nb(q)} = ${nb(net)}.`);
+      if (q) pose(dessin({otePas: lit(petit), oteDebut: lit(q)}), `Je retire aussi ${nb(q)} des deux côtés : ${nb(net + q)} − ${nb(q)} = ${nb(net)}.`);
       const verif = v.pas.map((p, i) => `${nb(v.k)} × ${nb(p)}${v.debuts[i] ? ` ${v.debuts[i] > 0 ? "+" : "−"} ${nb(Math.abs(v.debuts[i]))}` : ""} = ${nb(v.k * p + v.debuts[i])}`).join(" et ");
-      poser([aide], `${nb(net)} ÷ ${nb(grand - petit)} = ${nb(v.k)}. ${aides.length > 1 ? "" : `Je réponds : ${lue}${suite}. `}Je vérifie : ${verif}.`, {fin: true});
-      return v.k;
+      savoir(cleDe(v.k));
+      const trouve1 = `${nb(net)} ÷ ${nb(grand - petit)} = ${nb(v.k)}.`;
+      if (suivant) pose(aide, trouve1, {});
+      else pose(aide, `${trouve1} Je réponds : ${lue}${suite}. Je vérifie : ${verif}.`, {fin: true});
+      return verif;
     };
 
     // DES PARTS ÉGALES ET UN RESTE : je retire le reste, puis je partage.
@@ -1451,6 +1506,22 @@
     const sauter = aide => {
       const v = resoudre(aide, nombres);
       const heures = Object.values(mesures).includes("h");
+      // UNE NUIT : on passe par minuit.
+      const [soir, , matin] = v.etats;
+      if (heures && aide.suite.length === 3 && soir < 1440 && matin > 1440) {
+        const [avant, apres] = [1440 - soir, matin - 1440];
+        const cherche = aide.suite[0] === "?";
+        poser([aide], rappelDe(version));
+        const tout = Object.assign({}, aide, {entier: aide.suite[1], suite: [aide.suite[0], `+${lit(avant)}`, "1440", `+${lit(apres)}`, String(matin)]});
+        if (cherche) {
+          poser([tout], `Je recule jusqu’à minuit : ${ecrireHeure(apres)}. Il reste ${ecrireHeure(matin - soir)} − ${ecrireHeure(apres)} = ${ecrireHeure(avant)}.`);
+          poser([tout], `Je recule encore : 24${NB}h − ${ecrireHeure(avant)} = ${lue}${suite}.`, {fin: true});
+        } else {
+          poser([tout], `Je passe par minuit : ${ecrireHeure(avant)} avant, ${ecrireHeure(apres)} après.`);
+          poser([tout], `J’ajoute : ${ecrireHeure(avant)} + ${ecrireHeure(apres)} = ${lue}${suite}.`, {fin: true});
+        }
+        return true;
+      }
       if (Object.values(mesures).includes("s") || v.etats.some((x, i) => i % 2 === 0 && (heures && (x < 0 || x > 1440))) || /1440/.test(JSON.stringify(aide.suite))) return false;
       const fois = aide.suite.some((s, i) => i % 2 && "*/".includes(s[0]));
       if (fois && heures) return false;
@@ -1475,7 +1546,7 @@
         const suiteDe = (cache, bonds = lit) => points.flatMap((x, i) => (i ? [`+${bonds(sauts[i - 1])}`, cache(x, i)] : [cache(x, 0)]));
         poser([aide], rappelDe(version));
         if (rang === 1) {
-          const tout = Object.assign({}, aide, {mesure: "h", suite: suiteDe((x, i) => (i && i < sauts.length ? lit(x) : String(x)))});
+          const tout = Object.assign({}, aide, {mesure: "h", entier: aide.suite[1], suite: suiteDe((x, i) => (i && i < sauts.length ? lit(x) : String(x)))});
           poser([tout], `Je passe par ${points.length > 3 ? "les heures piles" : "l’heure pile"} : ${sauts.map((s, i) => `${saut(s)} jusqu’à ${etat(points[i + 1])}`).join(", ")}.`);
           const parties = version.unite === "h" && m >= 60 ? sauts.map(saut) : sauts.map(ecrire);
           poser([tout], `J’ajoute : ${parties.join(" + ")} = ${lue}${suite}.`, {fin: true});
@@ -1524,8 +1595,8 @@
 
     // PROPORTIONNEL : la même flèche en haut et en bas, « × 3 ». Pas de nombre
     // entier d'un coup : par un nombre plus petit (souvent 1).
-    // (`ailleurs` : au premier de deux schémas, la réponse n'est pas ici.)
-    const proportionnel = (aide, ailleurs = null) => {
+    // (`suivant` : le second schéma, affiché dessous ; la réponse est là-bas.)
+    const proportionnel = (aide, suivant = null) => {
       if (aide.somme) return false;
       const v = resoudre(aide, nombres);
       const garde = aide.colonnes.map((c, i) => i).filter(i => !(aide.colonnes[i].includes("_") && aide.colonnes.length > 2));
@@ -1540,26 +1611,30 @@
       const x = connue[ligne];
       if (!Number.isInteger(a) || !Number.isInteger(b) || a <= 0 || b <= 0 || a === b) return false;
       const nets = colonnes.map((c, i) => c.map((s, j) => (s !== "?" && /[a-zA-Z\d)][-+*/][a-zA-Z\d(]/.test(s) ? lit([connue, cherchee][i][j]) : s)));
-      const garder = (liste, plus, trouvee = false) => Object.assign({}, aide, {colonnes: ailleurs ? liste.map(c => c.map(s => (s !== "?" ? s : trouvee ? ailleurs.seul : "_"))) : liste}, plus);
-      const [reponse, bout] = ailleurs ? [ailleurs.dit, {}] : [`${lue}${suite}`, {fin: true}];
+      const garder = (liste, plus) => Object.assign({}, aide, {colonnes: liste}, plus);
+      const pose = (d, phrase, plus) => poser(suivant ? [d, suivant] : [d], phrase, plus);
+      const repondre = (d, phrase) => {
+        if (suivant) savoir(cleDe(premier));
+        pose(d, `${phrase} = ${suivant ? nb(premier) : `${lue}${suite}`}.`, suivant ? {} : {fin: true});
+      };
       const g = pgcd(a, b);
       const [bas, haut] = [a / g, b / g];
       const milieu = x / bas;
       if (Math.abs(milieu * 100 - Math.round(milieu * 100)) > 1e-7) return false;
-      poser([garder(colonnes, {fleches: []})], "Les deux lignes changent ensemble : je cherche la flèche.");
-      if (lignes.length) poser([garder(nets, {fleches: []})], dabord(lignes));
+      pose(garder(colonnes, {fleches: []}), "Les deux lignes changent ensemble : je cherche la flèche.");
+      if (lignes.length) pose(garder(nets, {fleches: []}), dabord(lignes));
       if (bas === 1 || haut === 1) {
         const [signe, k] = bas === 1 ? ["×", haut] : ["÷", bas];
         const fleches = [{de: 0, a: 1, dit: `${signe} ${ecrire(k)}`}];
-        poser([garder(nets, {fleches})], Math.min(a, b) === 1 ? `De ${ecrire(a)} à ${ecrire(b)}, la flèche : ${signe} ${ecrire(k)}, en haut et en bas.` : `${ecrire(Math.max(a, b))} ÷ ${ecrire(Math.min(a, b))} = ${ecrire(k)}. La flèche : ${signe} ${ecrire(k)}, en haut et en bas.`);
-        poser([garder(nets, {fleches}, true)], `${nb(x)} ${signe} ${ecrire(k)} = ${reponse}.`, bout);
+        pose(garder(nets, {fleches}), Math.min(a, b) === 1 ? `De ${ecrire(a)} à ${ecrire(b)}, la flèche : ${signe} ${ecrire(k)}, en haut et en bas.` : `${ecrire(Math.max(a, b))} ÷ ${ecrire(Math.min(a, b))} = ${ecrire(k)}. La flèche : ${signe} ${ecrire(k)}, en haut et en bas.`);
+        repondre(garder(nets, {fleches}), `${nb(x)} ${signe} ${ecrire(k)}`);
         return true;
       }
       const passe = ligne ? [lit(g), lit(milieu)] : [lit(milieu), lit(g)];
       const trois = [nets[0], passe, nets[1]];
       const fleches = [{de: 0, a: 1, dit: `÷ ${ecrire(bas)}`}, {de: 1, a: 2, dit: `× ${ecrire(haut)}`}];
-      poser([garder(trois, {fleches: fleches.slice(0, 1)})], `Je passe par ${ecrire(g)} : ${ecrire(a)} ÷ ${ecrire(bas)} = ${ecrire(g)} et ${nb(x)} ÷ ${ecrire(bas)} = ${nb(milieu)}.`);
-      poser([garder(trois, {fleches: version.double ? fleches.slice(1) : fleches}, true)], `Puis × ${ecrire(haut)} : ${ecrire(g)} × ${ecrire(haut)} = ${ecrire(b)} et ${nb(milieu)} × ${ecrire(haut)} = ${reponse}.`, bout);
+      pose(garder(trois, {fleches: fleches.slice(0, 1)}), `Je passe par ${ecrire(g)} : ${ecrire(a)} ÷ ${ecrire(bas)} = ${ecrire(g)} et ${nb(x)} ÷ ${ecrire(bas)} = ${nb(milieu)}.`);
+      repondre(garder(trois, {fleches: version.double ? fleches.slice(1) : fleches}), `Puis × ${ecrire(haut)} : ${ecrire(g)} × ${ecrire(haut)} = ${ecrire(b)} et ${nb(milieu)} × ${ecrire(haut)}`);
       return true;
     };
 
@@ -1578,12 +1653,12 @@
     if (etapesDe(version, nombres).lignes.some(l => cleDe(l.v) === cleDe(premier))) attendu = cleDe(premier);
     const ensuite = Object.assign({}, nombres, {A: premier});
     if (une.t === "egalite") {
-      comparerDeux(une);
-      connus.add(cleDe(premier));
+      attendu = cleDe(premier);
+      const verif = comparerDeux(une, aides[1]);
       const {lignes} = etapesDe(version, nombres);
       const deja = lignes.findIndex(l => Math.abs(l.v - premier) < 1e-9 && l.texte.includes("÷")) + 1;
       const bouts = correctionDe(version, nombres, r, oui).replace(/\.$/, "").split(", puis ").slice(deja);
-      bouts.forEach((t, i) => { connus.add(cleDe(lignes[deja + i].v)); poser([Object.assign({}, aides[1], JSON.parse(JSON.stringify(aides[1]).replace(/"A"/g, `"${lit(premier)}"`)))], `Je calcule : ${t}.`, i === bouts.length - 1 ? {fin: true} : {}); });
+      bouts.forEach((t, i) => { const derniere = i === bouts.length - 1; savoir(cleDe(lignes[deja + i].v)); poser(aides, `Je calcule : ${t}.${derniere ? ` Je vérifie : ${verif}.` : ""}`, derniere ? {fin: true} : {}); });
       return fin();
     }
     const partage = partageDe(aides[1]);
@@ -1593,7 +1668,7 @@
       if (deja) {
         poser(aides.map(a => partageDe(a) || a), rappelDe(version));
         const seconde = JSON.parse(JSON.stringify(partage).replace(/"([A_])"/g, (tout, x) => (x === "A" ? `"${lit(premier)}"` : tout)));
-        lignes.slice(0, deja).forEach(l => { connus.add(cleDe(l.v)); poser(aides.map(a => partageDe(a) || a), `Je calcule : ${l.texte}.`); });
+        lignes.slice(0, deja).forEach(l => { savoir(cleDe(l.v)); poser(aides.map(a => partageDe(a) || a), `Je calcule : ${l.texte}.`); });
         partager(seconde, ensuite);
         return fin();
       }
@@ -1602,27 +1677,26 @@
     const {lignes} = etapesDe(version, nombres);
     // Ce qui reste d'un tout, que le calcul ne dit pas : 1/2 + 1/3 = 5/6, il
     // reste 1/6.
-    if (une.t === "parties" && une.parties.includes("?") && attendu === null) {
+    if (une.t === "parties" && une.parties.includes("?") && attendu === null && !correctionDe(version, nombres, r, oui).replace(/[\s.]+$/, "").split(", puis ").some(t => t.split(" = ")[1] === nb(premier))) {
       const v = resoudre(une, nombres);
       const autres = v.parties.filter((x, i) => une.parties[i] !== "?");
       const enParts = v.tout === 1;
       const dit = enParts ? ecrireFraction : nb;
       const pris = arrondi(autres.reduce((a, b) => a + b, 0));
       poser(dessins, rappelDe(version));
-      connus.add(cleDe(premier));
+      savoir(cleDe(premier));
       attendu = cleDe(premier);
-      poser(dessins, enParts ? `${autres.map(dit).join(" + ")} = ${dit(pris)}. Il reste ${dit(premier)}.` : `Je calcule : ${[v.tout, ...autres].map(dit).join(" − ")} = ${dit(premier)}. Il reste ${dit(premier)}${NB}%.`);
+      poser(dessins, enParts ? `${autres.map(dit).join(" + ")} = ${dit(pris)}. Il reste ${dit(premier)}.` : `Je calcule : ${[v.tout, ...autres].map(dit).join(" − ")} = ${dit(premier)}${v.tout === 100 && /%/.test(version.enonce.join(" ")) ? `. Il reste ${dit(premier)}${NB}%` : ""}.`);
       parLignes(dessins, {enonce: false});
       return fin();
     }
     // D'une heure à l'autre, par les heures piles ; puis la suite.
     const suivantes = (rang, seconds) => {
       const bouts = correctionDe(version, nombres, r, oui).replace(/\.$/, "").split(", puis ");
-      lignes.slice(0, rang).forEach(l => connus.add(cleDe(l.v)));
-      bouts.slice(rang).forEach((t, i, reste) => { connus.add(cleDe(lignes[rang + i].v)); poser(seconds, `Je calcule : ${t}.`, i === reste.length - 1 ? {fin: true} : {}, ensuite); });
+      lignes.slice(0, rang).forEach(l => savoir(cleDe(l.v)));
+      bouts.slice(rang).forEach((t, i, reste) => { savoir(cleDe(lignes[rang + i].v)); poser(seconds, `Je calcule : ${t}.`, i === reste.length - 1 ? {fin: true} : {}, ensuite); });
     };
     const rangDuPremier = lignes.findIndex(l => cleDe(l.v) === cleDe(premier)) + 1;
-    const avecA = [Object.assign({}, aides[1], JSON.parse(JSON.stringify(aides[1]).replace(/"([^"]*)"/g, (tout, x) => (x === "A" || (x === "_" && !/A/.test(JSON.stringify(aides[1]).replace(/"noms":\[[^\]]*\]/, ""))) ? `"${lit(premier)}"` : tout))))];
     if (une.t === "droite" && rangDuPremier === 1 && une.suite.length === 3 && une.suite[1] === "+?" && Object.values(mesures).includes("h")) {
       const [d, , f] = resoudre(une, nombres).etats;
       const [p, q] = [Math.ceil(d / 60) * 60, Math.floor(f / 60) * 60];
@@ -1630,22 +1704,36 @@
       if (sauts.length > 1) {
         const points = sauts.reduce((l, x) => [...l, l[l.length - 1] + x], [d]);
         const minutes = x => (x >= 60 ? ecrireHeure(x) : `${x}${NB}min`);
-        const droite = Object.assign({}, une, {mesure: "h", suite: points.flatMap((x, i) => (i ? [`+${lit(sauts[i - 1])}`, i < sauts.length ? lit(x) : String(x)] : [String(x)]))});
+        const droite = Object.assign({}, une, {mesure: "h", entier: une.suite[1], suite: points.flatMap((x, i) => (i ? [`+${lit(sauts[i - 1])}`, i < sauts.length ? lit(x) : String(x)] : [String(x)]))});
         poser(dessins, rappelDe(version));
         poser([droite, aides[1]], `Je passe par ${sauts.length > 2 ? "les heures piles" : "l’heure pile"} : ${sauts.map((x, i) => `${minutes(x)} jusqu’à ${ecrireHeure(points[i + 1])}`).join(", ")}.`, {}, ensuite);
-        const seconde = [droite, avecA[0]];
+        attendu = cleDe(premier);
+        savoir(attendu);
         // (Écrit comme le calcul suivant le reprend : 60 ÷ 3, ou 1 h 45 − 15 min.)
         const total = lignes[1].texte.startsWith(`${ecrire(premier)} `) && premier >= 60 ? `${ecrire(premier)}${NB}min` : lignes[0].texte.split(" = ").pop();
-        poser(seconde, `J’ajoute : ${sauts.map(/h/.test(total) ? minutes : ecrire).join(" + ")} = ${total}.`, {}, ensuite);
-        suivantes(1, seconde);
+        poser([droite, aides[1]], `J’ajoute : ${sauts.map(/h/.test(total) ? minutes : ecrire).join(" + ")} = ${total}.`, {}, ensuite);
+        suivantes(1, [droite, aides[1]]);
         return fin();
       }
     }
-    // Un tableau, puis un autre calcul : la flèche d'abord, seule ; puis le
-    // second schéma, avec le nombre trouvé.
+    // Un tableau, puis un autre calcul : la flèche d'abord ; puis le
+    // second schéma, avec le nombre trouvé. Les deux restent affichés.
     if (une.t === "tableau" && rangDuPremier && rangDuPremier < lignes.length && !/A/.test(JSON.stringify(une.colonnes))) {
-      poser(dessins, rappelDe(version));
-      if (proportionnel(une, {seul: lit(premier), dit: nb(premier)})) { suivantes(rangDuPremier, avecA); return fin(); }
+      attendu = cleDe(premier);
+      // (La place des flèches reste gardée : la taille ne saute pas.)
+      const places = [Object.assign({}, une, {fleches: []}), aides[1]];
+      if (proportionnel(une, aides[1])) {
+        // (Un calcul fait à part, que le second schéma reprend.)
+        const dites = etapes.map(e => e.phrase).join(" ");
+        const seconds = lignes.slice(rangDuPremier).map(l => ` ${l.texte} `).join("");
+        const oubliees = lignes.slice(0, rangDuPremier - 1).filter(l => !dites.includes(l.texte) && seconds.includes(` ${ecrire(l.v)} `));
+        if (oubliees.length) {
+          oubliees.forEach(l => savoir(cleDe(l.v)));
+          poser(places, `Je calcule aussi : ${oubliees.map(l => l.texte).join(", puis ")}.`);
+        }
+        suivantes(rangDuPremier, places);
+        return fin();
+      }
       etapes.length = 0;
     }
     parLignes(dessins);
@@ -1681,7 +1769,9 @@
       const echelle = [190 / Math.max(a.colonnes, b.colonnes), 78 / Math.max(a.lignes, b.lignes)];
       return aides.map((aide, i) => dessiner(version, nombres, Object.assign({}, aide, {echelle}), i ? 0 : 1, i ? suite : nombres, i ? seconde : place).schema);
     }
-    let [un, deux] = [premier, dessiner(version, nombres, aides[1], 0, suite, seconde)].map(d => d.schema);
+    const second = dessiner(version, nombres, aides[1], 0, suite, seconde);
+    const sansLegende = Boolean(premier.nommee) && premier.nommee === second.nommee;
+    let [un, deux] = [sansLegende ? dessiner(version, nombres, aides[0], 1, nombres, {...place, sansLegende}) : premier, second].map(d => d.schema);
     if (!aides.every(a => A_L_ECHELLE.has(a.t))) return [un, deux];
     // Le nombre trouvé au premier schéma garde sa longueur au second : la
     // plus grande des deux barres raccourcit. (Trois tours : les bouts trop
@@ -1695,7 +1785,7 @@
       [w1, w2] = [PLEINE.w * Math.max(PLUS_COURTE, Math.min(1, 1 / rapport)), PLEINE.w * Math.max(PLUS_COURTE, Math.min(1, rapport))];
       // (La barre qui détaille un bout de la première se range dessous.)
       x2 = la.w > .98 * deux.longs.reduce((m, z) => Math.max(m, z.w), 0) ? Math.min(ici.x, PLEINE.x + PLEINE.w - w2) : PLEINE.x;
-      un = dessiner(version, nombres, aides[0], 1, nombres, {x: PLEINE.x, w: w1, vue}).schema;
+      un = dessiner(version, nombres, aides[0], 1, nombres, {x: PLEINE.x, w: w1, vue, sansLegende}).schema;
       deux = dessiner(version, nombres, aides[1], 0, suite, {x: x2, w: w2, vue: seconde.vue}).schema;
     }
     return [un, deux];
@@ -1728,7 +1818,10 @@
   // l'équation, sinon elle change d'une histoire à l'autre.
   function inconnueDe(classe, n, version, nombres) {
     if (/^C/.test(classe)) return {};
-    return {lettre: LETTRES[version.equation ? version.lettre || "x" : "nxya"[n % 4]], valeur: version.equation ? solutionDe(version, nombres) : undefined};
+    // (Pas une lettre que l'énoncé emploie déjà : « le prix de 𝑥 tours ».)
+    const texte = version.enonce.join(" ");
+    const libres = [...new Set(["nxya"[n % 4], ..."nxya"])].filter(l => !texte.includes(LETTRES[l]));
+    return {lettre: LETTRES[version.equation ? version.lettre || "x" : libres[0]], valeur: version.equation ? solutionDe(version, nombres) : undefined};
   }
   function equationDe(version, nombres) {
     if (!version.equation) return "";
@@ -1741,7 +1834,7 @@
   const RAPPELS = Object.freeze({
     parties: a => (a.tout === "?" ? "Je connais les parties. Je cherche le total." : "Je connais le total. Je cherche la partie qui manque."),
     comparer: a => (a.ecart === "?" ? "Je cherche l’écart entre les deux." : a.tout === "?" ? "Je trouve d’abord l’autre barre, puis le total."
-      : a.tout !== undefined ? "J’enlève l’écart : il reste deux barres égales." : a.grand === "?" ? "Je cherche la barre la plus longue." : "Je cherche la barre la plus courte."),
+      : a.tout !== undefined ? (a.grand === "?" ? "J’ajoute l’écart : j’ai deux grandes barres égales." : "J’enlève l’écart : il reste deux barres égales.") : a.grand === "?" ? "Je cherche la barre la plus longue." : "Je cherche la barre la plus courte."),
     fois: a => (a.k === "?" ? "Je cherche combien de petites barres dans la grande." : a.tout === "?" ? "Je compte toutes les petites barres."
       : a.tout !== undefined || a.ecart !== undefined && a.ecart !== "?" ? "Je cherche d’abord ce que vaut une petite barre."
         : a.grand === "?" ? "La grande barre vaut plusieurs fois la petite." : a.ecart === "?" ? "L’écart, c’est les petites barres en plus." : "Je partage la grande barre en parts égales."),
@@ -1759,7 +1852,12 @@
     egalite: () => "Je retire la même chose des deux côtés.",
     dit: () => ""
   });
-  const rappelDe = version => { const a = [].concat(version.aide); return RAPPELS[a[a.length - 1].t](a[a.length - 1]); };
+  const rappelDe = version => {
+    const a = [].concat(version.aide);
+    // (Un ratio, une quantité connue : une part, puis les parts cherchées.)
+    if (a.length === 2 && a.every(x => x.t === "parts") && a[0].part === "?" && a[1].part === "A" && a[1].reste === undefined) return "Je cherche d’abord ce que vaut une part.";
+    return RAPPELS[a[a.length - 1].t](a[a.length - 1]);
+  };
 
   // ------------------------------------------------- un énoncé prêt
   const ETOILES = new Map();
