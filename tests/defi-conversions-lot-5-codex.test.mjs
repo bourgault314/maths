@@ -33,7 +33,7 @@ function onglet(st, repondre) {
     if (/eleve\.php$/.test(url)) return Promise.resolve({status: 200, json: () => Promise.resolve({ok: true, prenom: "Rania", classe: "405"}), headers: {get: () => null}});
     const corps = JSON.parse(options.body);
     // La lecture a eu lieu le matin (serveur à jour) ; ensuite, plus de réseau.
-    if (corps.lire) return Promise.resolve({status: 200, json: () => Promise.resolve({ok: true, existe: false, revision: 0, version_min: 4}), headers: {get: () => null}});
+    if (corps.lire) return Promise.resolve({status: 200, json: () => Promise.resolve({ok: true, existe: false, revision: 0, version_min: P.VERSION}), headers: {get: () => null}});
     envois.push(corps);
     if (repondre) { const r = repondre(corps, envois.length); return Promise.resolve({status: r.status, json: () => Promise.resolve(r.corps), headers: {get: () => null}}); }
     return Promise.reject(new Error("hors ligne"));
@@ -59,8 +59,8 @@ test("point 4 : une case d'une version plus récente n'est jamais écrasée ; un
   const st = memoire();
   P.sauver(st, P.creer(), "ABCDEF");
   const cle = P.cleStockage("ABCDEF", st);
-  // (Lot F, 12/12/2026 : le moteur est en version 4 ; « demain », c'est 5.)
-  const v4 = JSON.stringify({version: 5, epoque: 9, etoiles: {R1: "format de demain"}});
+  // (« Demain » : la version d'après celle du moteur.)
+  const v4 = JSON.stringify({version: P.VERSION + 1, epoque: 9, etoiles: {R1: "format de demain"}});
   st.setItem(cle, v4);
   assert.equal(P.sauver(st, gagner(P.creer(), "R2"), "ABCDEF"), false, "refusé");
   assert.equal(st.getItem(cle), v4, "la case de demain est intacte");
@@ -72,13 +72,13 @@ test("point 4 : une case d'une version plus récente n'est jamais écrasée ; un
   st.setItem(cle, v2);
   assert.equal(P.sauver(st, gagner(P.creer(), "R2"), "ABCDEF"), true);
   assert.equal(st.getItem(cle + ":v2"), v2, "l'ancienne case est mise de côté telle quelle");
-  assert.equal(JSON.parse(st.getItem(cle)).version, 4);
+  assert.equal(JSON.parse(st.getItem(cle)).version, P.VERSION);
   assert.equal(P.clesRevelentUnCode(st), false, "la clé de côté ne dit pas le code");
 });
 
 test("point 4 : une case v1 ou v2 à l'époque haute ne vide jamais un parcours v3 sain à la fusion", () => {
   const sain = gagner(gagner(P.creer(), "R1"), "R2");
-  for (const version of [1, 2, 5, 99]) {
+  for (const version of [1, 2, P.VERSION + 1, 99]) {
     const ancienne = {version, epoque: 50, etapes: {R1: [J, J, J, 2, 0, 0, 0, J, J, 5]}};
     assert.equal(P.normaliser(ancienne).epoque, 0, `v${version} : époque 0`);
     for (const fus of [P.fusionner(ancienne, sain), P.fusionner(sain, ancienne)]) {

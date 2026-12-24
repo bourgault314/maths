@@ -110,7 +110,7 @@
 
   <script src="./conversions_carte.js?v=20261224-prix"></script>
   <script src="./conversions_generateurs.js?v=20261224-prix"></script>
-  <script src="./defi_conversions_parcours.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
   <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
@@ -179,7 +179,7 @@
 
     const etat = {
       jour: ESSAI ? P.ajouterJours(P.jourLocal(), joursEssai()) : P.jourLocal(),
-      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.charger(stockage()),
+      parcours: PROF ? P.creer() : SUIVI && SUIVI.actif() ? P.normaliser(SUIVI.lire()) : P.ouvrir(stockage()),
       seance: null,
       // La carte : la ceinture regardée, l'étoile dont on suit la leçon, le
       // paquet du jour (fait une fois par jour), la série du mode professeur.

@@ -29,8 +29,8 @@ const R = P.RATES;
 
 const erreur = (code = "C3", plus = {}) => Object.assign({code, activite: "tente", texte: "4,7 L = … cL", donnee: "47 cL", attendue: "470 cL"}, plus);
 
-test("lot F : version 4, une liste `rates` ; une rangée de 21 nombres, aucun texte", () => {
-  assert.equal(P.VERSION, 4);
+test("lot F : une liste `rates` ; une rangée de 21 nombres, aucun texte", () => {
+  assert.ok(P.VERSION >= 4);
   const p = P.noterRate(P.creer(), erreur(), J, {tirage: 7});
   assert.deepEqual(Object.keys(p.rates), ["1"]);
   const r = p.rates["1"];
@@ -75,7 +75,7 @@ test("lot F : une version 3 se relit sans rien perdre ; la fusion d'une v3 et d'
   const v3 = {version: 3, epoque: 2, etoiles: {R1: [2, "2026-12-13", J, 0, 0, 2, 0, 0, 0, 0, J]}, faits: {}, ceintures: [null, null, null, null, null, null],
     seances: {1: [J, 3, 2, 1, 1, 1, 1, 0, 300, 12, 1]}};
   const lu = P.normaliser(v3);
-  assert.equal(lu.version, 4);
+  assert.equal(lu.version, P.VERSION);
   assert.equal(lu.epoque, 2);
   assert.deepEqual(lu.etoiles.R1, v3.etoiles.R1);
   assert.deepEqual(lu.seances, v3.seances);
@@ -269,7 +269,7 @@ function memoire() {
 }
 
 test("correctif Codex, bloquant 2 : la version 4 a sa case ; un onglet de version 3 ne perd plus son geste", () => {
-  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-conversions-parcours-4");
+  assert.equal(P.CLE_STOCKAGE, "mathsgo-defi-conversions-parcours-5", "(la version 5 depuis le 24/12/2026, la même règle)");
   assert.equal(P.CLE_STOCKAGE_3, "mathsgo-defi-conversions-parcours", "la case de la version 3 garde sa clé");
   const st = memoire();
   const caseV3 = plus => Object.assign({version: 3, epoque: 0, etoiles: {}, faits: {}, ceintures: [null, null, null, null, null, null], seances: {}}, plus);
@@ -391,7 +391,7 @@ test("lot F : le pire cas (100 réponses fausses, chaque nombre au plus large) t
   const pire = JSON.parse(lire("../_serveur/tests/parcours-pire-defi-conversions.json"));
   assert.equal(Object.keys(pire.rates).length, 100);
   const octets = JSON.stringify(pire).length;
-  assert.ok(octets < 40000, `${octets} octets`);
+  assert.ok(octets < 60000, `${octets} octets`);
 });
 
 // La question en court, comme la page l'écrit (recopiée d'ici : un test
@@ -440,13 +440,13 @@ test("lot F : la page note chaque réponse fausse de « Je tente », J'apprends,
   assert.equal(html.match(/noterErreur\(it\.code, "retour", qn, v\);/g).length, 2, "les retours et les faits par cœur");
   // Les exemples (une réponse posée par l'appli) ne passent jamais par là.
   assert.doesNotMatch(html.slice(html.indexOf("interroger(ui, qn, {exemple: true"), html.indexOf("interroger(ui, qn, {exemple: true") + 300), /noterErreur/);
-  assert.match(html, /defi_conversions_parcours\.js\?v=20261224-prix/);
+  assert.match(html, /defi_conversions_parcours\.js\?v=20261224-journal-prix/);
 });
 
-test("lot F : le serveur accepte `rates` et la version 4 seulement", () => {
+test("lot F : le serveur accepte `rates` et la version du moteur seulement", () => {
   const bloc = applis.slice(applis.indexOf("    'defi-conversions' => ["), applis.indexOf("    'splat' => ["));
-  assert.match(bloc, /'cles' => \['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates'\],/);
-  assert.match(bloc, /'version_min' => 4,\n\s+'version_sans_declaration' => 2,\n\s+'version_max' => 4,/);
+  assert.match(bloc, /'cles' => \['version', 'epoque', 'etoiles', 'faits', 'ceintures', 'seances', 'rates', 'gestes', 'carnet', 'types'\],/);
+  assert.match(bloc, /'version_min' => 5,\n\s+'version_sans_declaration' => 2,\n\s+'version_max' => 5,/);
   assert.match(bloc, /'\/\^\[1-9\]\\d\{0,2\}\\z\/'/, "les places 1 à 100 suivent le motif des séances");
   assert.equal(lire("../_serveur/public/prof/defi_conversions_parcours.js"), lire("../outils/conversions/defi_conversions_parcours.js"), "le moteur copié octet pour octet");
 });
