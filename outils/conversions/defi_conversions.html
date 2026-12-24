@@ -2283,20 +2283,19 @@
       // ses sortes dans les premières.
       // (05/12, « l'outil une fois par sorte » : les questions de l'étoile
       // rangées par sorte, G.lecon ; P.suivreLecon dit la sorte à poser.)
-      const lecon = garde ? null : etoile ? G.lecon(etoile, {graine: graine()}) : null;
+      const lecon = garde ? null : etoile ? G.lecon(etoile, {graine: graine(), exclure: [...etat.vues]}) : null;
       const enCours = garde || {code, etoile, jour: etat.jour, serie: lecon ? lecon.questions : serieSure(code, {usage: "entraine", graine: graine()}),
-        sortes: lecon ? lecon.sortes : null, posees: [], courante: null, reponses: [], i: 0};
-      const suivre = () => (enCours.sortes ? P.suivreLecon(enCours.reponses, enCours.sortes) : P.suivreEntrainement(enCours.reponses));
+        sortes: lecon ? lecon.sortes : null, tours: lecon ? lecon.tours : null, posees: [], courante: null, ratee: null, reponses: [], i: 0};
+      const suivre = () => (enCours.sortes ? P.suivreLecon(enCours.reponses, enCours.sortes, {tours: enCours.tours}) : P.suivreEntrainement(enCours.reponses));
       // La question à poser : la première pas encore posée de la sorte
       // voulue (toutes posées : elles resservent) ; gardée tant qu'on n'y a
       // pas répondu (un exemple, « Je prévois », un retour dans la leçon).
       const choisirQuestion = suivi => {
         if (!enCours.sortes) return enCours.i;
         if (enCours.courante !== null) return enCours.courante;
-        const deLaSorte = enCours.serie.map((q, k) => k).filter(k => enCours.serie[k].sorteLecon === suivi.sorte);
-        let libres = deLaSorte.filter(k => !enCours.posees.includes(k));
-        if (!libres.length) { enCours.posees = enCours.posees.filter(k => !deLaSorte.includes(k) || k === enCours.posees[enCours.posees.length - 1]); libres = deLaSorte.filter(k => !enCours.posees.includes(k)); }
-        enCours.courante = libres.length ? libres[0] : deLaSorte.length ? deLaSorte[0] : 0;
+        // (24/12/2026 : la plus facile avec l'outil, puis le niveau de « Je
+        // tente » ; après une erreur, le même cas, un cran plus facile.)
+        enCours.courante = G.choisirLecon(enCours.serie, suivi, enCours.posees, enCours.ratee);
         return enCours.courante;
       };
       // Lot « cohérence » (25/11) : une sorte de question que la leçon n'a pas
@@ -2355,7 +2354,7 @@
               reponses.push({juste: v.juste, outil: phase, jnsp: Boolean(v.jnsp), sorte: qn.sorteLecon || "",
                 reperes: qn.forme === "associer" ? qn.reperes : qn.repere ? [qn.repere] : []});
               enCours.i += 1;
-              if (enCours.sortes) { enCours.posees.push(i); enCours.courante = null; }
+              if (enCours.sortes) { enCours.posees.push(i); enCours.courante = null; enCours.ratee = v.juste ? null : i; }
               noterSeance();
             }
             if (v.juste) {

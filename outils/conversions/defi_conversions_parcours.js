@@ -837,16 +837,25 @@
   // Réussi : chaque sorte juste sans aide, et `objectif` justes (5, ou le
   // nombre de sortes s'il y en a plus) parmi les `objectif + 1` dernières
   // réponses sans aide. Rend aussi `sorte` : la sorte de la question à poser.
-  function suivreLecon(reponses, sortes) {
+  // (24/12/2026 : `tours` = {image, seul}, l'ordre des sortes que donne
+  // G.lecon : la sorte dont il reste un cas de « Je tente » à essayer. La
+  // leçon s'allonge seulement pour cela, 12 questions au plus. Les sortes à
+  // deux réponses au choix, que « Je tente » ne pose jamais, gardent leur
+  // outil et une question sans aide. Avant, elles faisaient la moitié de
+  // « À toi » dans R3 à R6.)
+  function suivreLecon(reponses, sortes, {tours = null} = {}) {
     const liste = Array.isArray(reponses) ? reponses.filter(Boolean) : [];
     const ids = Array.isArray(sortes) && sortes.length ? sortes.slice() : ["?"];
     const n = ids.length;
     const {avecOutil, sansOutil, erreurs, maximum} = SEUILS.entraine;
-    const objectif = Math.max(sansOutil, n);
-    const fenetre = objectif + 1;
+    const seul = tours && tours.seul && tours.seul.length ? tours.seul : ids;
+    const objectif = Math.max(sansOutil, n, tours ? seul.length : 0);
+    // (Une leçon plus longue permet une erreur de plus : 7 justes sur 9.)
+    const fenetre = objectif + (objectif >= 7 ? 2 : 1);
     const plan = ids.map(id => [id, "outil"]);
     while (plan.length < avecOutil) plan.push([ids[plan.length % n], "outil"]);
-    for (let k = 0; plan.length < 2 * avecOutil; k += 1) plan.push([ids[n - 1 - (k % n)], "image"]);
+    const image = tours && tours.image && tours.image.length ? tours.image : ids.slice().reverse();
+    for (let k = 0; plan.length < 2 * avecOutil; k += 1) plan.push([image[k % image.length], "image"]);
     let pas = 0;
     let retour = null;
     let erreursDeSuite = 0;
@@ -879,7 +888,7 @@
     let suite;
     if (pas < plan.length) suite = {sorte: plan[pas][0], outil: plan[pas][1]};
     else if (retour) suite = retour;
-    else suite = {sorte: ids.find(id => !couvertes.has(id)) || ids[tour % n], outil: "aucun"};
+    else suite = {sorte: ids.find(id => !couvertes.has(id)) || seul[tour % seul.length], outil: "aucun"};
     return {outil: suite.outil, sorte: suite.sorte, reussi, fini: reussi || liste.length >= maximum, total: liste.length, justes, objectif, fenetre};
   }
 

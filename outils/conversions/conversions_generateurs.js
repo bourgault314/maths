@@ -16464,13 +16464,37 @@
     return marquer(liste, etoile);
   }
 
+  // Le CAS d'une question (lot « J'apprends au niveau de Je tente »,
+  // 24/12/2026) : ce que l'élève doit savoir faire, plus fin que la sorte.
+  // Pour une conversion : le sens, l'écart entre les deux unités (1 rang, 2,
+  // 3 et plus) et la virgule ; sinon la façon de demander.
+  function casDe(question) {
+    const d = question.donnees || {};
+    const facon = `${sorte(question).id}|${d.type || ""}${typeof d.sorte === "string" ? `/${d.sorte}` : ""}|${question.forme === "phrase" || question.forme === "objet" ? "nombre" : question.forme}`;
+    if (d.type !== "conv" || typeof question.reponse !== "string") return facon;
+    const nombre = t => Number(String(t).replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    const [de, vers] = [nombre(d.valeur), nombre(question.reponse)];
+    if (!(de > 0) || !(vers > 0)) return facon;
+    const rang = Math.round(Math.log10(vers / de));
+    const virgule = !Number.isInteger(de) || !Number.isInteger(vers);
+    return `${facon}|${rang < 0 ? "÷" : "×"}${Math.min(3, Math.abs(rang))}${virgule ? "|virgule" : ""}`;
+  }
+
   // La leçon d'une étoile, rangée par sorte (05/12/2026, « l'outil une fois
   // par sorte ») : {sortes, questions}. `sortes` : les sortes de l'étoile
   // qu'on apprend (les deux choix et les cas rares aussi, pas les faits),
   // de la plus facile à la plus difficile ; `questions` : `parSorte`
   // questions au plus pour chacune, sans doublon, chacune avec `sorteLecon`.
   // La page pose la question de la sorte que demande P.suivreLecon.
-  function lecon(code, {graine = 1, parSorte = 6} = {}) {
+  // (24/12/2026 : `niveau`. « aide » : les questions du début, les plus
+  // faciles. « seul » : celles du niveau de « Je tente », tirées de
+  // plusieurs « Je tente » de l'étoile, un cas après l'autre, le plus
+  // courant d'abord. Avant, « À toi » posait toujours la plus facile : 39 %
+  // des conversions de « Je tente » étaient d'un cas jamais essayé.
+  // `choisirLecon` dit laquelle poser. `legeres` : les sortes que « Je
+  // tente » ne pose jamais, deux réponses au choix ; une fois sans aide, pas
+  // plus.)
+  function lecon(code, {graine = 1, parSorte = 6, seules = 36, exclure = []} = {}) {
     const etoile = CARTE.etoile(code);
     if (!etoile || !ETAPES[etoile.etape]) return {sortes: [], questions: []};
     const regles = SORTES[etoile.etape] || [];
@@ -16508,13 +16532,94 @@
     const rangRegle = id => regles.findIndex(r => r.id === id);
     pleines.sort((a, b) => par[a][0].degre - par[b][0].degre || rangRegle(b) - rangRegle(a));
     const questions = [];
-    pleines.forEach(id => par[id].forEach(x => {
+    const auNiveau = leconSeules(etoile, pleines, graine, vues, Math.max(4, Math.ceil(seules / (pleines.length || 1))));
+    pleines.forEach(id => par[id].concat(auNiveau.prises[id] || []).forEach(x => {
       delete x.place0;
+      x.niveau = x.niveau || "aide";
+      x.casLecon = casDe(x);
       x.sorteLecon = id;
       x.sorteEtoile = (etoile.sortes.find(grp => grp.includes(id)) || [id]).join("+");
       questions.push(x);
     }));
-    return {sortes: pleines, questions: marquer(questions, etoile)};
+    const legeres = pleines.filter(id => !(auNiveau.prises[id] || []).length);
+    return {sortes: pleines, legeres, tours: toursLecon(pleines, legeres, auNiveau.frequences), questions: marquer(questions, etoile)};
+  }
+
+  // Les questions « seul » d'une leçon : `nombre` au plus par sorte.
+  const TENTES_LECON = 16;
+  function leconSeules(etoile, ids, graine, vues, nombre) {
+    const parCas = {};
+    ids.forEach(id => { parCas[id] = new Map(); });
+    for (let k = 1; k <= TENTES_LECON; k += 1) {
+      tente(etoile.code, {graine: (graine ^ Math.imul(k, 0x9e3779b1)) >>> 0}).forEach(x => {
+        const id = sorte(x).id;
+        if (!parCas[id]) return;
+        const cas = casDe(x);
+        const c = parCas[id].get(cas) || {fois: 0, questions: []};
+        c.fois += 1;
+        if (!vues.has(baseDe(x))) { vues.add(baseDe(x)); c.questions.push(x); }
+        parCas[id].set(cas, c);
+      });
+    }
+    const prises = {};
+    const frequences = {};
+    ids.forEach(id => {
+      const rangees = [...parCas[id].values()].sort((a, b) => b.fois - a.fois);
+      const files = rangees.map(c => c.questions);
+      frequences[id] = rangees.map(c => c.fois);
+      const liste = [];
+      for (let tour = 0; liste.length < nombre && files.some(f => f.length > tour); tour += 1) {
+        files.forEach(f => { if (f[tour] && liste.length < nombre) liste.push(Object.assign(copieDe(f[tour]), {niveau: "seul"})); });
+      }
+      prises[id] = liste;
+    });
+    return {prises, frequences};
+  }
+  // L'ordre des sortes, sans l'outil : {image, seul}. Chaque sorte une fois
+  // sans aide, puis la sorte dont le cas pas encore essayé tombe le plus
+  // souvent à « Je tente », jusqu'à ce que 97 % de « Je tente » soit
+  // essayé. Cinq questions sans aide au moins ; 12 questions en tout au plus.
+  function toursLecon(ids, legeres, frequences) {
+    const lourdes = ids.filter(id => !legeres.includes(id));
+    if (!lourdes.length) return null;
+    const total = lourdes.reduce((t, id) => t + frequences[id].reduce((a, b) => a + b, 0), 0);
+    const prochain = {};
+    lourdes.forEach(id => { prochain[id] = 0; });
+    let essaye = 0;
+    const prendre = id => { essaye += frequences[id][prochain[id]] || 0; prochain[id] += 1; return id; };
+    const meilleure = () => lourdes.slice().sort((a, b) => (frequences[b][prochain[b]] || 0) - (frequences[a][prochain[a]] || 0) || prochain[a] - prochain[b])[0];
+    const outils = Math.max(2, ids.length);
+    const seul = ids.map(id => (legeres.includes(id) ? id : prendre(id)));
+    const image = [];
+    while (outils + image.length < 4) image.push(prendre(meilleure()));
+    while (seul.length < 5 || (essaye < 0.97 * total && outils + image.length + seul.length < 12)) seul.push(prendre(meilleure()));
+    return {image, seul};
+  }
+  // La place de la question à poser (24/12/2026). `suivi` : ce que rend
+  // P.suivreLecon ; `posees` : les places déjà posées, dans l'ordre ;
+  // `ratee` : la place de la dernière question ratée de cette sorte, s'il y
+  // en a une à reprendre.
+  //   - avec l'outil, au début : la plus facile de la sorte ;
+  //   - avec l'image, au début, et sans aide : un cas du niveau de « Je
+  //     tente » pas encore essayé ;
+  //   - après une erreur : le même cas, un cran plus facile s'il y en a une.
+  function choisirLecon(questions, suivi, posees = [], ratee = null) {
+    const places = questions.map((q, k) => k).filter(k => questions[k].sorteLecon === suivi.sorte);
+    const libres = places.filter(k => !posees.includes(k));
+    // (Toutes posées : la plus ancienne ressert.)
+    if (!libres.length) return places.length ? places.slice().sort((a, b) => posees.lastIndexOf(a) - posees.lastIndexOf(b))[0] : 0;
+    const leCas = k => questions[k].casLecon;
+    if (ratee !== null && suivi.outil !== "aucun") {
+      const pareilles = libres.filter(k => leCas(k) === leCas(ratee));
+      const faciles = (pareilles.length ? pareilles : libres).slice().sort((a, b) => questions[a].degre - questions[b].degre || a - b);
+      return faciles[0];
+    }
+    if (suivi.outil === "outil") return libres.find(k => questions[k].niveau === "aide") ?? libres[0];
+    const seules = libres.filter(k => questions[k].niveau === "seul");
+    // (Une sorte que « Je tente » ne pose pas : la plus difficile.)
+    if (!seules.length) return libres[libres.length - 1];
+    const essayes = new Set(posees.map(leCas));
+    return seules.find(k => !essayes.has(leCas(k))) ?? seules[0];
   }
 
   // Une conversion posée en phrase ou en nombre (la forme imposée).
@@ -16759,6 +16864,8 @@
     retour,
     apprends,
     lecon,
+    casDe,
+    choisirLecon,
     choixDe,
     regleDe,
     faitsDe,
