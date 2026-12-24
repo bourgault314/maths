@@ -101,7 +101,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       const p = await ouvrirPage(nav);
       await entrer(p);
       const accueil = await p.evaluate(() => ({titre: document.querySelector("#ecran-espace h1").getBoundingClientRect().top, bande: document.querySelector(".haut-net"), defile: document.documentElement.scrollHeight - innerHeight}));
-      ok(accueil.titre >= 36 && !accueil.bande, "accueil : pas de bande, le titre plus bas");
+      ok(accueil.titre >= 28 && !accueil.bande, "accueil : pas de bande, le titre plus bas");
       ok(accueil.defile <= 1, `accueil : tient toujours sur un écran (${accueil.defile})`);
       await p.route("**/outils/**/*.html", async route => { await new Promise(r => setTimeout(r, 900)); return route.fallback(); });
       for (const [cle, image] of [["defi-calcul", true], ["soley", false], ["coffres", true], ["flash-anzan", false]]) {

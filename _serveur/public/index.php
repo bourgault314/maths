@@ -363,7 +363,7 @@ try {
   /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
      haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
      (24/12/2026) : le titre descend juste assez pour rester net. */
-  html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { padding-top: 38px; }
+  html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { padding-top: 30px; }
   @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
@@ -2782,7 +2782,7 @@ try {
     document.body.classList.remove("sur-code");
     // Sur téléphone, les ronds prennent la hauteur qui reste (feuille de style,
     // --reste) : ce qu'il y a au-dessus, lu quand l'écran est montré.
-    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, document.documentElement.classList.contains("par-icone-iphone") ? 28 : 0)}px`);
+    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, document.documentElement.classList.contains("par-icone-iphone") ? 20 : 0)}px`);
 
     if (!dejaSuivi) surveillerDirect(code);
     // Les tuiles du haut : la dernière lecture de api/direct.php si elle est
