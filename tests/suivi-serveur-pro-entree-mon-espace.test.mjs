@@ -40,13 +40,15 @@ test("Mon espace : le <style> ne recopie plus ce que la charte fait", () => {
   assert.match(style, /\.appli span \{[^}]*font-size: var\(--texte-secondaire\);/);
 });
 
-test("Mon espace : les classes de la charte (en-tête, pastille, message, pied, colonne étroite)", () => {
-  assert.match(page, /<header class="entete">\s*<img src="mathsgo-logo\.png" alt="maths&go">\s*<div class="droite" id="entete-droite" hidden>\s*<button type="button" class="secondaire" id="changer">Se déconnecter<\/button>/);
-  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<p class="classe" id="classe" hidden><\/p>/, "la classe, sous « Bonjour » (menu du 23/12/2026)");
+test("Mon espace : les classes de la charte (prénom, classe et déconnexion, message, pied, colonne étroite)", () => {
+  // Menu épuré (Gwenaël, 23/12/2026) : plus d'en-tête ; la classe et « Se
+  // déconnecter » sous le prénom, le M de maths&go au pied.
+  assert.doesNotMatch(page, /<header|class="entete"/);
+  assert.match(page, /<h1 id="titre">Mon espace<\/h1>\s*<div class="identite">\s*<span class="classe" id="classe" hidden><\/span>\s*<button type="button" class="secondaire" id="changer"><span>Se déconnecter<\/span><svg .*<\/svg><\/button>\s*<\/div>/);
   assert.match(page, /<main class="etroit">/);
   assert.match(page, /<p class="message erreur" id="erreur" hidden><\/p>/);
-  assert.match(page, /<footer class="pied">\s*<a href="infos\.php">Infos et confidentialité<\/a>\s*<\/footer>/);
-  assert.match(style, /body\.sur-code \.entete \{ display: none; \}/, "le premier écran garde son grand logo, sans en-tête");
+  assert.match(page, /<footer class="pied">\s*<img src="favicon\.svg\?v=.*" width="26" height="26" alt="maths&amp;go">\s*<a href="infos\.php">Infos et confidentialité<\/a>\s*<\/footer>/);
+  assert.match(style, /body\.sur-code \.pied img \{ display: none; \}/, "le premier écran garde son grand logo, seul");
 });
 
 test("Mon espace : les titres de l'élève restent gras (seule exception à la charte)", () => {
@@ -58,7 +60,7 @@ test("Mon espace : un nom de classe long passe à la ligne, « Se déconnecter �
   // La pastille de la charte ne se coupe pas et .droite ne rétrécit pas : un
   // nom de 17 caractères débordait à 360 px, et 40 caractères sortaient le
   // bouton de l'écran à 390 px.
-  assert.match(style, /\.entete \.droite \{ flex: 0 1 auto; min-width: 0; \}/);
+  assert.match(style, /\.identite \{ display: flex;[^}]*flex-wrap: wrap;/);
   assert.match(style, /#classe \{ white-space: normal; overflow-wrap: anywhere; \}/);
   assert.match(style, /#changer \{ flex: none; \}/);
 });

@@ -128,7 +128,7 @@ test("Codex 15, 16, 17 — Mon espace annonce le format de son moteur ; une cein
   assert.match(lecture, /body: JSON\.stringify\(Object\.assign\(\{code, appli: cle, lire: true\}, format\)\)/);
   assert.ok(!/body: JSON\.stringify\(\{code, appli: cle, lire: true\}\)/.test(ESPACE), "plus de lecture sans format possible pour Défi calcul");
   // La ceinture acquise (détail 17).
-  assert.match(ESPACE, /if \(!carte\.etoiles && !carte\.etages\.some\(e => e\.ceinture\)\) return null;/);
+  assert.match(ESPACE, /if \(!carte\.etoiles && !carte\.etages\.some\(e => e\.ceinture\)\) return \{neuve: true, portee: 0\};/); // (23/12/2026 : la blanche du départ)
 });
 
 // ------------------------------------------------- Mon espace, joué (ses fonctions, extraites de la page)
@@ -188,7 +188,7 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   const abimee = {version: 12, modules: {A1: {vu: "2026-11-26", b: liste(0), e: liste(null), a: liste(0), x: liste(0), r: liste(0), q: liste(null), pe: liste(0),
     d: ["2026-11-26", null, null], s: liste(null), ar: liste(0), g: liste(0), c: {}}}};
   assert.equal(gainDe("defi-calcul", P, abimee, null, JOUR), "", "aucune étoile n'a été gagnée cette semaine");
-  assert.equal(JAUGES["defi-calcul"].lecteur(P, abimee), null, "et la tuile ne montre rien");
+  assert.deepEqual(JAUGES["defi-calcul"].lecteur(P, abimee), {neuve: true, portee: 0}, "et la tuile montre la ceinture blanche du départ (Gwenaël, 23/12/2026)");
   // Une étoile vraiment gagnée jeudi : « ↑ +1 étoile cette semaine » ; gagnée puis perdue, elle reste comptée dans la semaine.
   // (Lot V2 : autant de réponses justes que l'étoile a de calculs à « Je tente ».)
   const justesDe = (m, n) => Array.from({length: P.calculsDeTentative(carte, m, n)}, () => ({juste: true, ms: 2000}));
@@ -215,6 +215,6 @@ test("Codex 16, 17 — Mon espace, joué : pas de « +1 étoile » sur un jour d
   const tuile = JAUGES["defi-calcul"].lecteur(P, perdues);
   assert.ok(tuile, "la tuile ne disparaît pas : la ceinture est acquise");
   assert.deepEqual(tuile.ceinture, {n: 1, rempli: 1}, "la ceinture jaune, pleine");
-  // Un parcours neuf, lui, ne montre toujours rien.
-  assert.equal(JAUGES["defi-calcul"].lecteur(P, P.creerParcours()), null);
+  // Un parcours neuf : la blanche du départ, sans compte (Gwenaël, 23/12/2026).
+  assert.deepEqual(JAUGES["defi-calcul"].lecteur(P, P.creerParcours()), {neuve: true, portee: 0});
 });
