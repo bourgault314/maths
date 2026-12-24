@@ -1249,7 +1249,8 @@
   // `plus` : des minutes après les heures. Interactif si `touche`.
   // `total` : la ligne « 80 min en tout » (jamais dans l'outil de « À toi » :
   // ce serait la réponse).
-  function barreHeure(zone, {heures = 1, parts = 4, verte = false, compte = 0, plus = 0, touche = false, total: avecTotal = true}, fini) {
+  function barreHeure(zone, {heures = 1, parts = 4, verte = false, compte = 0, plus = 0, touche = false, total: avecTotal = true, cache = null}, fini) {
+    // (24/12/2026 : cache = "tout" ou "parts", le nombre demandé devient « … ».)
     const boite = el("div", "heure");
     zone.appendChild(boite);
     let coupee = !touche;
@@ -1261,10 +1262,10 @@
       for (let i = 0; i < heures; i += 1) {
         const b = el("div", "heure-bloc");
         b.style.flex = "60";
-        b.appendChild(el("div", "heure-tout", `1${NB}h = 60${NB}min`));
+        b.appendChild(el("div", "heure-tout", `1${NB}h = ${cache === "tout" ? "…" : "60"}${NB}min`));
         const bas = el("div", "heure-parts");
         if (i === 0 && coupee && parts > 1) {
-          for (let k = 0; k < parts; k += 1) bas.appendChild(el("div", `heure-part${verte && k === 0 ? " verte" : ""}`, `${60 / parts}${NB}min`));
+          for (let k = 0; k < parts; k += 1) bas.appendChild(el("div", `heure-part${verte && k === 0 ? " verte" : ""}`, `${cache === "parts" ? "…" : 60 / parts}${NB}min`));
         } else bas.appendChild(el("div", "heure-part", `60${NB}min`));
         b.appendChild(bas);
         ligne.appendChild(b);
@@ -2774,6 +2775,10 @@
     const fleches = aide.fleches || [];
     const etapes = fleches.length * 2;
     let vus = mode === "montre" ? 0 : etapes;
+    // (24/12/2026 : quand la ligne du bas part de 1 (« 1 min », « 1 L »),
+    // le nombre de la flèche est la réponse : l'aide écrit « × … ».)
+    const partDeUn = mode === "outil" && fleches.length === 1 && /^1\s/.test(aide.lignes[1][0] || "");
+    const texteFleche = f => carte().typo(partDeUn ? f.replace(/[\d\s,]+$/, " …") : f);
     const avecArcs = mode !== "image" && mode !== "correction" && fleches.length;
     let cellules = [];
     function dessiner() {
@@ -2807,8 +2812,8 @@
         [true, false].forEach(dessus => {
           const a = place(el("div", `tp-arc ${dessus ? "dessus" : "dessous"}${visible ? "" : " cache"}`), dessus ? 1 : L0 + 2, k + 2, k + 4);
           a.dataset.k = String(k);
-          a.dataset.texte = carte().typo(f);
-          a.setAttribute("aria-label", carte().typo(f));
+          a.dataset.texte = texteFleche(f);
+          a.setAttribute("aria-label", texteFleche(f));
           if (mode === "montre" && !visible && vus === 2 * k) a.classList.add("a-toucher");
         });
       });
@@ -6071,7 +6076,8 @@
     if (question.outil === "barre-heure" && question.heure) {
       const h = question.heure;
       if (h.quarts !== undefined || h.demis !== undefined) {
-        barreHeure(zone, {heures: 1, parts: 4, verte: true});
+        const duree = (question.donnees || {}).type === "duree-mots" ? `${h.h}-${h.demis}-${h.quarts}` : "";
+        barreHeure(zone, {heures: 1, parts: 4, verte: true, cache: duree === "1-0-0" ? "tout" : duree === "0-0-1" ? "parts" : null});
         zone.appendChild(el("div", "note", carte().typo("une demi-heure = 2 quarts d'heure")));
       } else if (h.versHeures) {
         // Des minutes vers les heures : la barre d'une heure, pour compter

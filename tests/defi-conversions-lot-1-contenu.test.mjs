@@ -57,6 +57,23 @@ test("Q1, Q2, Q2b : l'outil garde les mesures de l'énoncé, la conversion reste
   assert.ok(vues > 100, `${vues} schémas`);
 });
 
+test("les aides n'écrivent pas la réponse : durées en mots (D2), sens des préfixes (P5)", () => {
+  let vues = 0;
+  tirages("D2", 150).flat().forEach(q => {
+    const image = sp(q.image.join(" "));
+    if (q.donnees.type === "heure-lue") assert.ok(!/et quart|et demie|moins le quart/.test(image), image);
+    else assert.ok(!image.includes(`${sp(q.resume)}`), `${q.texte} : ${image}`);
+    vues += 1;
+  });
+  tirages("P5", 150).flat().filter(q => q.sorteP5 === "sens" || q.sorteP5 === "associer").forEach(q => {
+    const mots = q.outilLignes.join(" · ").split(" · ");
+    if (q.sorteP5 === "sens") assert.ok(!mots.includes(q.reponse.replace(/^un /, "")), `${q.texte} : ${mots}`);
+    else assert.equal(q.mesures.filter(m => mots.includes(m)).length, 1, `${q.texte} : ${mots}`);
+    vues += 1;
+  });
+  assert.ok(vues > 500, `${vues} questions`);
+});
+
 test("une réponse déjà écrite dans l'énoncé : une au plus par « Je tente » (V3, Q8, Q11)", () => {
   const nombres = t => sp(t).replace(/(\d) (?=\d{3})/g, "$1").match(/\d+(?:,\d+)?/g) || [];
   ["V3", "Q8", "Q11"].forEach(code => tirages(code, 60).forEach((s, i) => {

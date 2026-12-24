@@ -1744,7 +1744,8 @@
       // Lot 3b-2 : une horloge, dans l'outil et dans la correction (avant,
       // la barre des quarts d'heure).
       relation: `un quart d'heure = 15${NB}min`, outil: "horloge-quarts",
-      image: [lignes[0]], correction: lignes,
+      // (24/12/2026 : l'image ne donne plus les minutes à écrire.)
+      image: [m === 45 ? "moins le quart : un quart d'heure avant l'heure" : m === 30 ? "et demie : une demi-heure après l'heure" : "et quart : un quart d'heure après l'heure"], correction: lignes,
       donnees: {type: "heure-mots", h, m},
       cle: `D2:heure:${h}:${m}`
     });
@@ -1770,7 +1771,8 @@
       forme: "qcm", texte: phrase, morceaux: {phrase, apres: "", sorte: "horloge", horloge: {h, m}},
       choix, bon: choix.indexOf(bonne), reponse: bonne, reponseTexte: bonne, unite: null,
       resume: CARTE.typo(`Il est ${bonne}.`), relation: `un quart d'heure = 15${NB}min`, outil: "horloge-quarts",
-      image: [CARTE.typo(`Grande aiguille sur le ${grande[0]} : « ${grande[1]} ».`)],
+      // (24/12/2026 : comment lire, sans dire « et quart » ou « et demie ».)
+      image: ["La petite aiguille montre l'heure.", "La grande montre le quart ou la demie."],
       correction: [CARTE.typo(`Grande aiguille sur le ${grande[0]} : « ${grande[1]} ».`), CARTE.typo(petite)],
       donnees: {type: "heure-lue", h, m},
       cle: `D2:lire:${h}:${m}`
@@ -1792,7 +1794,8 @@
       choix, bon: choix.indexOf(bonne), reponse: bonne, reponseTexte: bonne, unite: null,
       resume: CARTE.typo(`Dans ${duree}, il y a ${n} quarts d'heure.`), relation: `un quart d'heure = 15${NB}min`,
       heure: {h: 0, demis: 0, quarts: n},
-      image: [`une heure = 4 quarts d'heure`],
+      // (24/12/2026 : l'image ne dit plus la réponse de la question posée.)
+      image: [n === 4 ? "une demi-heure = 2 quarts d'heure" : "une heure = 4 quarts d'heure"],
       correction: [CARTE.typo(`${duree} = ${n * 15}${NB}min`), CARTE.typo(`${n * 15}${NB}min = ${n} × 15${NB}min : ${n} quarts d'heure`)],
       donnees: {type: "quarts", n, duree: i},
       cle: `D2:quarts:${i}`
@@ -1856,7 +1859,7 @@
           forme: "deux-cases", texte: `${mots} = ${CASE}${NB}h${NB}${CASE}${NB}min`, morceaux: {avant: `${mots} =`, cases: ["h", "min"]},
           reponse: [String(H), String(M)], reponseTexte: hm(H, M), unite: "min", resume: `${mots} = ${H}${NB}h${NB}${M}${NB}min`,
           relation: `un quart d'heure = 15${NB}min`, heure: {h, demis, quarts},
-          image: [`une demi-heure = 30${NB}min ; un quart d'heure = 15${NB}min`, `${mots} = ${total}${NB}min`],
+          image: [`une demi-heure = 30${NB}min ; un quart d'heure = 15${NB}min`, `Je compte les minutes, puis je cherche 60${NB}min.`],
           correction: [`${mots} = ${total}${NB}min`, `${total}${NB}min = ${H}${NB}h${NB}${M}${NB}min`],
           donnees: {type: "duree-mots", h, demis, quarts, deux: true},
           cle: `D2:${h}-${demis}-${quarts}>hmin`
@@ -1873,7 +1876,10 @@
         forme: "nombre", texte: `${mots} = ${CASE}${NB}min`, morceaux: {avant: `${mots} =`, apres: "min", long: mots.length > 14},
         reponse: String(total), reponseTexte: `${total}${NB}min`, unite: "min", resume: `${mots} = ${total}${NB}min`,
         relation: `1${NB}h = 60${NB}min`, heure: {h, demis, quarts},
-        image: lignes.slice(0, 2),
+        // (24/12/2026 : une seule durée à dire, l'image la rattache à une
+        // autre au lieu d'écrire la réponse.)
+        image: lignes.length > 1 || h > 1 || demis > 1 || quarts > 1 ? lignes.slice(0, 2)
+          : [h ? "une heure = 2 demi-heures" : demis ? "une demi-heure : la moitié d'une heure" : "un quart d'heure : la moitié d'une demi-heure"],
         correction: lignes.length === 1 && lignes[0] === `${mots} = ${total}${NB}min` ? lignes : lignes.concat([`${mots} = ${total}${NB}min`]),
         donnees: {type: "duree-mots", h, demis, quarts, mots},
         cle: `D2:${h}-${demis}-${quarts}>min`
@@ -7998,6 +8004,10 @@
   const LIGNES_GRANDS_P5 = ["kilo · méga · giga", "mille · million · milliard"];
   const LIGNES_PETITS_P5 = ["milli · micro · nano", "millième · millionième · milliardième"];
   const lignesSensP5 = noms => (noms.some(n => PREFIXE_GN[n].e > 0) ? LIGNES_GRANDS_P5 : []).concat(noms.some(n => PREFIXE_GN[n].e < 0) ? LIGNES_PETITS_P5 : []);
+  // (24/12/2026 : les mots cherchés deviennent « … » ; les autres, dans
+  // l'ordre, aident à les retrouver.)
+  const sansUn = sens => sens.replace(/^un /, "");
+  const cacheP5 = (lignes, mots) => lignes.map(l => l.split(" · ").map(mot => (mots.includes(mot) ? "…" : mot)).join(" · "));
   const IMAGE_SENS_P5 = ["giga > méga > kilo", "milli > micro > nano"];
   function echelleP5(grandeur, marque) {
     return {grandeur, unites: UNITES_P5[grandeur], marque, note: NOTE_P5};
@@ -8075,7 +8085,7 @@
     return q({
       code: "P5", degre, forme: "qcm", texte: phrase, morceaux: {phrase, apres: "", sorte: "mots"}, choix, bon: choix.indexOf(bonne), pourquoi,
       reponse: bonne, reponseTexte: bonne, unite: null, resume: `${p.nom} veut dire ${p.sens}`,
-      outil: "lignes", outilLignes: lignesSensP5([p.nom]), outilPetit: true, image: IMAGE_SENS_P5,
+      outil: "lignes", outilLignes: cacheP5(lignesSensP5([p.nom]), [parNom ? sansUn(p.sens) : p.nom]), outilPetit: true, image: IMAGE_SENS_P5,
       correction: [`${p.nom} veut dire ${p.sens}.`, exemple], relationCle: `sens:${p.nom}`, sorteP5: "sens",
       donnees: {type: "sens-p5", prefixe: p.nom, par: parNom ? "nom" : "sens"}, cle: `P5:sens:${p.nom}:${parNom ? "n" : "s"}`
     });
@@ -8116,7 +8126,10 @@
     else trois = melanger(rng, PREFIXES_GN.filter(p => p.nom !== "kilo" && p.nom !== "milli")).slice(0, 3);
     let ordre = melanger(rng, [0, 1, 2]);
     while (ordre.every((k, j) => k === j)) ordre = melanger(rng, [0, 1, 2]);
-    const court = x => x.sens.replace(/^un /, "");
+    const court = x => sansUn(x.sens);
+    // (24/12/2026 : l'outil garde le sens d'un seul des trois, le plus proche
+    // de l'unité.)
+    const caches = trois.slice().sort((a, b) => Math.abs(a.e) - Math.abs(b.e)).slice(1).map(court);
     const mesures = ordre.map(k => court(trois[k]));
     const bonnes = trois.map((x, k) => ordre.indexOf(k));
     const consigne = "Relie chaque préfixe à son sens.";
@@ -8125,7 +8138,7 @@
       code: "P5", degre, forme: "associer", texte: `${consigne} ${trois.map(x => x.nom).join(" ; ")} — ${mesures.join(" ; ")}`,
       morceaux: {phrase: consigne, mots: true, longs: true}, objets: trois.map(x => ({texte: x.nom})), mesures, bonnes,
       reponse: bonnes.join(","), reponseTexte: lignes.join(" ; "), resume: lignes.join(" ; "),
-      relation: lignes.join(" ; "), outil: "lignes", outilLignes: lignesSensP5(trois.map(x => x.nom)), outilPetit: true, image: IMAGE_SENS_P5,
+      relation: lignes.join(" ; "), outil: "lignes", outilLignes: cacheP5(lignesSensP5(trois.map(x => x.nom)), caches), outilPetit: true, image: IMAGE_SENS_P5,
       correction: lignes, relationCle: "relier", sorteP5: "associer",
       donnees: {type: "associer-p5", prefixes: trois.map(x => x.nom), mesures: mesures.slice()},
       cle: `P5:a:${trois.map(x => x.nom).sort().join("+")}`
@@ -9378,7 +9391,7 @@
     3: ["debit", "duree", "cascade", "riviere", "vitesse", "vmoy", "temps", "mv", "prix", "conso", "pouce", "graphe", "piege", "dense", "calcul"]
   };
   const PLACES_Q9 = {
-    valide: ["debit", "vitesse", "mv", "duree", "prix|conso", "graphe|cascade", "vmoy|temps", "pouce|mv", "piege|dense|cher|calcul", "riviere|cascade|temps"],
+    valide: ["debit", "vitesse", "mv", "duree", "prix|conso", "graphe|cascade|cher", "vmoy|temps", "pouce|mv", "piege|dense|calcul", "riviere|cascade|temps"],
     entraine: ["debit", "vitesse", "mv", "prix", "vmoy", "duree",
       "cascade", "graphe", "temps", "conso", "dense", "pouce", "calcul", "fois", "cher",
       "riviere", "vmoy", "mv", "piege", "debit", "graphe", "temps", "calcul", "pouce", "duree"],
