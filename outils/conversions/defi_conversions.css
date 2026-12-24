@@ -2094,6 +2094,10 @@ html.js-attente #ouverture, body.accueil-en-attente #ouverture { position: fixed
    question, à la place du nom de la sorte ; l'élève recommence. */
 .etiq.pas-encore { background: #ffe6cc; color: #7a3f00; font-size: .875rem; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .raison-pas-encore { font-size: .9375rem; font-weight: 800; color: #7a3f00; text-align: center; }
+.zone > .raison-pas-encore.a-cote { position: absolute; top: .4375rem; font-size: .8125rem; line-height: 1.25rem; white-space: nowrap; }
+@media (max-width: 899px) { .zone > .raison-pas-encore.a-cote .frac { font-size: .625rem; line-height: 1; margin-block: -.25em; } .zone > .raison-pas-encore.a-cote:has(.frac) { top: .1875rem; } }
+@media (max-width: 899px) and (max-height: 600px) { .zone > .raison-pas-encore.a-cote { font-size: .75rem; } .zone > .raison-pas-encore.a-cote:has(.frac) { top: 0; } }
+@media (min-width: 900px) { .zone > .raison-pas-encore.a-cote { font-size: 1rem; top: .5rem; } }
 .sortes.dit .nom, .sortes.dit .pts { display: none; }
 .sortes .raison-pas-encore { height: 1.25rem; }
 .sortes .raison-pas-encore { flex: 1 1 auto; min-width: 0; font-size: .875rem; line-height: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

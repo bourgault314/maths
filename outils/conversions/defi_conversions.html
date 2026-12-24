@@ -1258,7 +1258,30 @@
         if (touche() && zone.querySelector(".tab-prop")) rel.classList.add("serree");
         if (touche()) { rel.classList.remove("serree"); rel.classList.add("libre"); }
       }
-      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in")
+      const raison = zone.querySelector(":scope > .raison-pas-encore.a-cote");
+      if (raison && etiq) {
+        const z = zone.getBoundingClientRect();
+        const e = etiq.getBoundingClientRect();
+        raison.style.left = `${e.right - z.left - zone.clientLeft + 6}px`;
+        const r = rel && rel.parentElement === zone && !rel.classList.contains("libre") && getComputedStyle(rel).position === "absolute" ? rel.getBoundingClientRect() : null;
+        const gene = (x = raison) => {
+          const b = x.getBoundingClientRect();
+          return b.right > z.right - 6 || Boolean(r && r.left < b.right + 4 && r.top < b.bottom && r.bottom > b.top);
+        };
+        // (La relation est à droite et la place manque : l'étiquette dit la
+        // raison elle-même ; sinon, la raison passe dans l'aide.)
+        if (gene() && etiq.classList.contains("pas-encore")) {
+          const avant = etiq.textContent;
+          etiq.textContent = "";
+          etiq.append(...[...raison.childNodes].map(n => n.cloneNode(true)));
+          // (Encore trop longue, elle perd sa fin : « Trop grand. »)
+          const deux = etiq.textContent.search(/\s:\s/);
+          if (gene(etiq) && deux > 8) etiq.textContent = `${etiq.textContent.slice(0, deux)}.`;
+          if (gene(etiq)) { etiq.textContent = avant; raison.classList.remove("a-cote"); raison.style.left = ""; }
+          else raison.remove();
+        }
+      }
+      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in") || n.classList.contains("a-cote")
         || (n === zone.querySelector(":scope > .rel.petite:not(.libre)") && getComputedStyle(n).position === "absolute"));
       let dedans = zone.querySelector(":scope > .zone-in");
       if (!dedans) { dedans = el("div", "zone-in"); zone.appendChild(dedans); }
@@ -1310,7 +1333,14 @@
       etiq.textContent = "Pas encore.";
       const plat = t => t.replace(/[\s\u00a0\u202f]/g, "").replace(/\.$/, "");
       if (plat(zone.textContent).includes(plat(raison))) return;
-      if (!ui.sortes) { etiq.after(el("div", "raison-pas-encore", raison)); return; }
+      if (!ui.sortes) {
+        // (À côté de « Pas encore », la raison ne prend pas de place à
+        // l'aide : ajusterZone la met dessous si elle touche autre chose.)
+        // (Après la relation : elle doit suivre l'étiquette pour rester en haut.)
+        const suit = etiq.nextElementSibling;
+        (suit && suit.matches(".rel.petite") ? suit : etiq).after(el("div", "raison-pas-encore a-cote", raison));
+        return;
+      }
       oublierRaison(ui);
       const r = el("span", "raison-pas-encore", raison);
       ui.sortes.classList.add("dit");
