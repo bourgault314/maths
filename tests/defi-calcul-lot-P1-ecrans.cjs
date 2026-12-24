@@ -25,7 +25,7 @@
 //               descend, la phrase et « (plus facile) » ;
 //   séance      une séance entière : un faux à Mes calculs du jour, son 2e
 //               calcul DE LA MÊME SORTE ; la ceinture blanche-jaune gagnée
-//               (« Tu as gagné les 14 étoiles. », sans « s'ouvre ») ;
+//               (« Tu as gagné les 21 étoiles. », sans « s'ouvre ») ;
 //               « Séance terminée » en lignes ;
 //   fini        la dernière ceinture : « Tu as fini Défi calcul ! » ;
 //   notice      « Comment ça marche ? » (planche P1-9 A).
@@ -69,16 +69,18 @@ function gagnerParContinuer(p, jour, combien, jusquA = null) {
 }
 // Neuf : rien.
 const NEUF = P.creerParcours();
+// Les étoiles du CP, comptées sur la carte (14 au lot P1, 21 depuis).
+const CP = P.carteEleve(NEUF, CARTE, {aujourdhui: JOUR}).etages[0].total;
 // En cours : le CP gagné du premier coup il y a 8 jours (dû depuis hier),
 // six étoiles du CE1 il y a 7 jours (dues aujourd'hui) — « Avant : tes 10
 // calculs du jour. ».
-const EN_COURS = gagnerParContinuer(gagnerParContinuer(P.creerParcours(), A(-8), 14), A(-7), 6);
-// Presque une ceinture : 13 étoiles du CP gagnées il y a 8 jours ; la 14e se
+const EN_COURS = gagnerParContinuer(gagnerParContinuer(P.creerParcours(), A(-8), CP), A(-7), 6);
+// Presque une ceinture : le CP gagné il y a 8 jours, sauf une étoile ; elle se
 // gagne à la séance, après Mes calculs du jour.
-const PRESQUE = gagnerParContinuer(P.creerParcours(), A(-8), 13);
+const PRESQUE = gagnerParContinuer(P.creerParcours(), A(-8), CP - 1);
 // Presque fini : toutes les étoiles du réglage « jusqu'au CP » gagnées hier
 // sauf la dernière (réglage du professeur : étage 1) ; rien n'est dû.
-const PRESQUE_FINI = gagnerParContinuer(P.creerParcours(), A(-1), 13);
+const PRESQUE_FINI = gagnerParContinuer(P.creerParcours(), A(-1), CP - 1);
 // « Plus facile » : la première étoile à gagner d'un étage au-dessus du CE2
 // qui, ratée, propose une étoile plus facile (élève neuf).
 function etoileAvecPlusFacile(p) {
@@ -162,6 +164,9 @@ async function tient(page, largeur, hauteur, quoi) {
     const cadre = document.querySelector(".panel").getBoundingClientRect();
     const sortent = [...document.querySelectorAll(".panel *")].filter(e => {
       if (!e.getClientRects().length || e.closest("[hidden]")) return false;
+      // (Lot « onglet Séries » : au téléphone, les ceintures sur un rang qui
+      // glisse ; celles du bout du rang sont dehors, c'est voulu.)
+      if (innerWidth <= 620 && e.closest("#carte-etages") && e.id !== "carte-etages") return false;
       const s = getComputedStyle(e);
       if (s.position === "fixed" || s.visibility === "hidden") return false;
       const b = e.getBoundingClientRect();
@@ -193,6 +198,9 @@ async function repondre(page, juste) {
   }
   return null;
 }
+// (Depuis le 24/12/2026, une ceinture touchée glisse un quart de seconde, à
+// l'horloge du navigateur : on mesure une fois la page posée.)
+const posee = page => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => null))));
 // La carte : la largeur du cadre et le haut de « Continuer », onglet par onglet.
 async function mesuresCarte(page) {
   const liste = [];
@@ -200,6 +208,8 @@ async function mesuresCarte(page) {
   for (let i = 0; i < n; i += 1) {
     await page.click(`#carte-etages .ck-onglet:nth-child(${i + 1})`);
     await pause(page, 300);
+    await posee(page);
+    await pause(page, 100);
     liste.push(await page.evaluate(() => {
       const cadre = document.querySelector(".shell").getBoundingClientRect();
       const bouton = document.getElementById("carte-continuer").getBoundingClientRect();
@@ -248,7 +258,7 @@ async function cas(n, f) {
       await s.ctx.close();
     });
 
-    await cas(`${f} : la carte — « gagnée » ou « 18/20 » sous chaque ceinture, pas de bandeau${ordi ? ", le même cadre sur les six onglets" : ""}`, async () => {
+    await cas(`${f} : la carte — « gagnée » ou « 18/20 » sous chaque ceinture, pas de bandeau${ordi ? ", le même cadre sur tous les onglets" : ""}`, async () => {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: EN_COURS});
       // (Lot « l'accueil, c'est la carte » : on arrive sur la carte.)
       await pause(s.page, 400);
@@ -368,6 +378,10 @@ async function cas(n, f) {
       const s = await ouvrir(nav, base, {largeur, hauteur, parcours: PRESQUE});
       const dues = P.etatSeance(PRESQUE, CARTE, {aujourdhui: JOUR}).obligatoire;
       assert.ok(dues >= 2, `${dues} calculs du jour`);
+      // (Lot « les retours » : une étoile qui revient a un calcul qui compte ;
+      // les autres calculs du paquet, d'autres genres, ne se comptent pas.)
+      const comptent = P.tirerCalculsDuJour(PRESQUE, CARTE, {aujourdhui: JOUR}).filter(x => x.role === "compte").length;
+      assert.equal(comptent, CP - 1, "un calcul qui compte par étoile gagnée");
       await s.page.click("#carte-continuer");
       await pause(s.page, 2000);
       // Mes calculs du jour : le premier faux, puis son 2e calcul faux aussi
@@ -382,7 +396,7 @@ async function cas(n, f) {
       await photo(s.page, `${f}-10-deuxieme-calcul`);
       await repondre(s.page, false);
       let tours = 0, ceinture = null;
-      while (tours < 80) {
+      while (tours < 200) {
         tours += 1;
         if (await enJeu(s.page)) { await repondre(s.page, true); continue; }
         if (await s.page.isVisible("#carte-panneau")) { await s.page.click("#panneau-corps button.primary"); await pause(s.page, 800); continue; }
@@ -402,16 +416,19 @@ async function cas(n, f) {
         await bouton.click(); await pause(s.page, 800);
       }
       assert.ok(ceinture, "l'écran de la ceinture");
-      assert.match(ceinture, /Ceinture blanche-jaune ! Tu as gagné les 14 étoiles\./);
+      assert.ok(ceinture.includes(`Ceinture blanche-jaune ! Tu as gagné les ${CP} étoiles.`), ceinture);
       assert.doesNotMatch(ceinture, /s’ouvre|fini/);
       const fin = await T(s.page, "finDeSeance");
-      assert.deepEqual(fin.retrouves, {justes: dues - 1, total: dues});
+      assert.deepEqual(fin.retrouves, {justes: comptent - 1, total: comptent, tenues: comptent - 1});
       assert.deepEqual(fin.ceintures, [1]);
       assert.equal(await texte(s.page, "#result-title"), "Séance terminée", await texte(s.page, "#result"));
       const lignes = await s.page.evaluate(() => [...document.querySelectorAll("#result-suite > .ck-fin-ligne, #result-suite > .ck-fin-titre")].map(e => e.innerText.replace(/\s+/g, " ").trim()));
-      assert.equal(lignes[0], `✓ Mes calculs du jour ${dues - 1} retrouvés sur ${dues}`);
-      assert.equal(lignes[1], "Ceinture blanche-jaune gagnée Les 14 étoiles.");
-      assert.match(lignes[2], /^\d+ étoiles? gagnées?$/);
+      // (Planches E1 et T-1 : ce qui a été fait d'abord ; les étoiles qui ont tenu.)
+      assert.match(espaces(lignes[0]), /^Aujourd’hui : \d+ calculs en \d+ minutes$/);
+      assert.equal(espaces(lignes[1]), `✓ Mes calculs du jour ${comptent - 1} retrouvés sur ${comptent}`);
+      assert.equal(espaces(lignes[2]), `${comptent - 1} étoiles ont tenu Tu les as retrouvées une semaine après, ou plus.`);
+      assert.equal(espaces(lignes[3]), `Ceinture blanche-jaune gagnée Les ${CP} étoiles.`);
+      assert.match(espaces(lignes[4]), /^\d+ étoiles? gagnées?$/);
       await photo(s.page, `${f}-12-fin-de-seance`);
       await tient(s.page, largeur, hauteur, "Séance terminée");
       assert.deepEqual(s.erreurs, []);
@@ -430,7 +447,7 @@ async function cas(n, f) {
       for (let i = 0; i < 6 && await enJeu(s.page); i += 1) await repondre(s.page, true);
       await pause(s.page, 800);
       const ecran = await texte(s.page, "#result-ceinture");
-      assert.match(ecran, /Tu as gagné les 14 étoiles\./);
+      assert.ok(ecran.includes(`Tu as gagné les ${CP} étoiles.`), ecran);
       assert.match(ecran, /Tu as fini tout ce que ton professeur a ouvert\./);
       await tient(s.page, largeur, hauteur, "dernière ceinture");
       await photo(s.page, `${f}-13-ceinture-derniere`);
@@ -447,7 +464,7 @@ async function cas(n, f) {
       assert.match(t, /Gagnée du premier coup : dans une semaine\. Sinon, demain : 3 calculs, un faux permis\. Ensuite, dans 3 jours, 7 jours…/ /* (lot « parcours d’une étoile ») */);
       assert.match(t, /Raté \? Je peux retenter, apprendre, ou revoir l’étoile qui prépare\./); // (lot correctif 28-11)
       assert.match(t, /Toutes les ceintures sont ouvertes\. Dans une ligne, les étoiles s’ouvrent l’une après l’autre\. Une ceinture est à moi quand j’ai toutes ses étoiles\./);
-      assert.doesNotMatch(t, /Tente toute|s’ouvre/);
+      assert.doesNotMatch(t, /Tente toute|s’ouvre(?!nt)/);
       await tient(s.page, largeur, hauteur, "Comment ça marche ?");
       await photo(s.page, `${f}-14-notice`);
       assert.deepEqual(s.erreurs, []);
