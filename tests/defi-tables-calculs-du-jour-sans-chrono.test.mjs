@@ -159,7 +159,7 @@ test("la page : plus de chrono sur Mes calculs du jour, le temps de chaque calcu
 test("les textes choisis : la phrase après la réponse, le score, la liste, l'écran de lancement, la notice", () => {
   assert.match(html, /feedback\.textContent = lente \? "⏱ Juste, mais un peu lent\\u00a0: il reviendra demain\."/);
   assert.match(html, /\.answer-feedback\.is-lent \{ color: #8a4b00; background: #fff1d6; \}/);
-  assert.match(html, /\$\("result-score"\)\.textContent = soude\(`\$\{score\} sur \$\{total\}\$\{lents \? ` · \$\{lents\} un peu lent\$\{lents > 1 \? "s" : ""\} ⏱` : ""\}`\);/);
+  assert.match(html, /\$\("result-score"\)\.textContent = soude\(`\$\{score\} sur \$\{total\}\$\{lents \? `\\u00a0; \$\{lents\} un peu lent\$\{lents > 1 \? "s" : ""\} ⏱` : ""\}`\);/);
   assert.match(html, /titre\.textContent = lents\.length > 1 \? `⏱ Mes \$\{lents\.length\} calculs un peu lents` : "⏱ Mon calcul un peu lent";/);
   assert.match(html, /puces\.className = "correction-chips lents";/);
   assert.match(html, /regle\.append\(document\.createTextNode\("Réponds vite\\u00a0: juste "\), vite, document\.createTextNode\(", un calcul revient plus tard\."\)\);/);

@@ -241,7 +241,7 @@ test("verrou 3 — launchFromParcours, start et startRevision sortent en premier
   // (quitterSuivi partait vers l'espace élève), « Recommencer à zéro », le
   // prénom — cachés, et inertes même par un clic forcé.
   assert.match(html, /function show\(name\) \{[\s\S]{0,900}?if \(VUE_PROF\) name = "parcours";[\s\S]{0,400}?\["intro", "launch", "play", "result", "parcours", "lire", "fiche"\]\.forEach/);
-  assert.match(SOURCE_SUIVI, /function quitterSuivi\(\) \{\s*\n(\s*\/\/[^\n]*\n)*\s*if \(VUE_PROF\) return;\s*\n\s*envoyerAvantDeFermer\(\);/);
+  assert.match(SOURCE_SUIVI, /function quitterSuivi\(\) \{\s*\n(\s*\/\/[^\n]*\n)*\s*if \(VUE_PROF\) return;\s*\n\s*const reste = resteApresLeVol\(\);\s*\n\s*envoyerAvantDeFermer\(\);/);
   assert.match(html, /\$\("parcours-confirm-yes"\)\.addEventListener\("click", \(\) => \{\s*\n(\s*\/\/[^\n]*\n)*\s*if \(VUE_PROF \|\| !peutEffacer\(\)\) return;\s*\n\s*parcours = PARCOURS\.remettreAZero\(parcours\);/);
   assert.doesNotMatch(html, /id="parcours-name"/, "plus de prénom demandé dans Mon parcours (06/11/2026)");
   assert.match(html, /\$\("fiche-prenom-form"\)\.addEventListener\("submit", event => \{\s*\n\s*event\.preventDefault\(\);\s*\n\s*if \(VUE_PROF\) return;/);

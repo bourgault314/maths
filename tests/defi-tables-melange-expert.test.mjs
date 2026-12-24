@@ -349,7 +349,7 @@ test("la page : la coupe gagnée sur l'écran « Mélange réussi » — les cou
   assert.match(html, /<h1 id="result-title" tabindex="-1">Résultat<\/h1>\s*<!--[^>]*-->\s*<p id="result-coupes" class="result-coupes" hidden><\/p>/);
   // Lot « Mon mélange aux paliers » : toutes les coupes gagnées par la série
   // (6 tables sans la coupe des 3 : les deux), pas seulement la plus grande.
-  assert.match(html, /verdict\.score = `\$\{sur\(score, total\)\} · \$\{formatElapsed\(elapsed\)\}`;\s*\/\/[^\n]*\n\s*verdict\.coupes = melange\.coupes \|\| \(melange\.trophee \? \[melange\.trophee\] : \[\]\);/);
+  assert.match(html, /verdict\.score = `\$\{sur\(score, total\)\} en \$\{formatElapsed\(elapsed\)\}`;\s*\/\/[^\n]*\n\s*verdict\.coupes = melange\.coupes \|\| \(melange\.trophee \? \[melange\.trophee\] : \[\]\);/);
   const rendu = source("renderVerdict");
   assert.match(rendu, /coupes\.hidden = !verdict\.coupes\.length;/, "un mélange réussi qui ne gagne rien : pas de coupes");
   assert.match(rendu, /const zone = tropheesDuMelange\(PARCOURS\.etatAffichage\(parcours\)\.melange\.trophees\);\s*verdict\.coupes\.forEach\(tables => zone\.querySelector\(`\[data-tables="\$\{tables\}"\]`\)\?\.classList\.add\("is-nouvelle"\)\);/);

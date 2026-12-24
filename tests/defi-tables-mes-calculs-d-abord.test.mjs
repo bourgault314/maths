@@ -222,5 +222,7 @@ test("rien d'autre ne change : le moteur, le serveur, la séance", () => {
 test("page 2 du professeur : le « · » colle au mot d'avant (il ne reste plus seul en fin de ligne)", () => {
   const rendu = source("renderFicheProf");
   assert.doesNotMatch(rendu, /join\(" · "\)|\$\{texteCoupes\} · |` · dernière/, "plus de « · » précédé d'une espace sécable");
-  assert.equal((rendu.match(/\\u00a0· /g) || []).length, 6);
+  // Les boîtes : un point-virgule, plus de « 5 · boîte 2 » (24/12/2026).
+  assert.equal((rendu.match(/\\u00a0· /g) || []).length, 4);
+  assert.equal((rendu.match(/\\u00a0; /g) || []).length, 2);
 });
