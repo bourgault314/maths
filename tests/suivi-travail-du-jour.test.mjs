@@ -3,8 +3,8 @@
 //  - Ma classe › Réglages : six cases (Défi tables, Défi calcul, Défi
 //    conversions, et au choix Anzan, SPLAT! et Solèy), sans ordre, et quand Solèy
 //    s'ouvre ; un seul envoi, rien avant « Enregistrer » ;
-//  - Mon espace : un point orange et « À faire » sur chaque appli dont la
-//    séance du jour n'est pas finie ; une seule bande au-dessus, la semaine et
+//  - Mon espace : un point orange sur chaque appli dont la séance du jour
+//    n'est pas finie, sa ligne (ceinture, kyu…) toujours dessous ; une seule bande au-dessus, la semaine et
 //    le prochain contrôle. Le SERVEUR dit ce qui reste (api/eleve.php, « aFaire »).
 //
 // Ce test JOUE le vrai code des deux pages. La règle (seance_finie, ce qui ouvre
@@ -88,15 +88,15 @@ test("ce qui reste à faire : dit par le serveur, relu ; une réponse d'hier, ab
   assert.deepEqual(lues({jour: AUJOURDHUI, cles: ["coffres", "<img>", "__proto__", "splat"]}), ["splat"], "seulement les applis de l'élève");
 });
 
-test("une appli à faire : un point sur son rond et « À faire » dessous ; finie, sa ligne revient ; Solèy fermé garde sa phrase", () => {
+test("une appli à faire : un point sur son rond, sa ligne reste dessous (« À faire » pour le lecteur d'écran seul) ; Solèy fermé garde sa phrase", () => {
   const dessin = (appli, aFaire) => {
     const [rond, textes] = porteDe(appli, null, {billet: "b"}, "ABC234", 0, aFaire).enfants[0].enfants;
-    return [rond.enfants.map(n => n.className), textes.enfants[1].className, textes.enfants[1].textContent];
+    return [rond.enfants.map(n => n.className), textes.enfants[1].className, textes.enfants[1]._texte, textes.enfants[1].enfants.map(n => [n.className, n.textContent])];
   };
-  assert.deepEqual(dessin(APPLI("defi-calcul"), true), [["point-a-faire"], "porte-ligne a-faire", "À faire"]);
-  assert.deepEqual(dessin(APPLI("defi-calcul"), false), [[], "porte-ligne", "Jaune"]);
+  assert.deepEqual(dessin(APPLI("defi-calcul"), true), [["point-a-faire"], "porte-ligne", "Jaune", [["a-lire-seul", " À faire aujourd’hui"]]]);
+  assert.deepEqual(dessin(APPLI("defi-calcul"), false), [[], "porte-ligne", "Jaune", []]);
   const phrase = "Solèy s’ouvre après ta séance de Défi tables.";
-  assert.deepEqual(dessin({...APPLI("soley"), ferme: phrase}, true), [[], "porte-ligne ferme", phrase]);
+  assert.deepEqual(dessin({...APPLI("soley"), ferme: phrase}, true), [[], "porte-ligne ferme", phrase, []]);
 });
 
 test("la comparaison de la copie et de la réponse voit une séance qui vient d'être finie", () => {

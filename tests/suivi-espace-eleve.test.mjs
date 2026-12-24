@@ -442,8 +442,6 @@ test("les moteurs sont servis d'ici et ne sont chargés que s'il y a un parcours
   const chargement = bloc.indexOf("chargerMoteur(cle)");
   assert.ok(lecture > 0 && chargement > lecture,
     "70 ko de moteur ne se téléchargent qu'après avoir su qu'il y a quelque chose à afficher");
-  assert.match(bloc, /if \(!parcours\.some\(Boolean\)\) return jauges;/,
-    "aucun parcours : on s'arrête avant le moteur");
   assert.match(bloc, /parcours\[i\] \? chargerMoteur\(cle\) : null/,
     "un moteur par activité, et seulement pour celle qui a un parcours");
   // Retouches du 08/12/2026 (relecture Codex de #1404) : l'élève neuf de Défi

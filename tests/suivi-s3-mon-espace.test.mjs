@@ -5,8 +5,8 @@
 //  - « Ma semaine » en haut de Mon espace : 7 cases, ✓ un jour de travail,
 //    TOUTES APPLIS ENSEMBLE ; « 3 jours cette semaine » — des jours, jamais
 //    des « soirs », jamais un temps passé ; une semaine sans travail (le
-//    lundi matin) : 7 cases vides, ni chiffre ni phrase ; rien du tout tant
-//    que l'élève n'a jamais travaillé ;
+//    lundi matin) : 7 cases vides, ni chiffre ni phrase ; l'élève qui n'a
+//    encore jamais travaillé voit aussi ses 7 cases vides (24/12/2026) ;
 //  - sous une tuile, en vert, ce qu'il a GAGNÉ cette semaine (une table
 //    passée, un monde fini, un grade, des compétences sues dès la première),
 //    seulement quand il y en a ; le lundi, les tuiles repartent à neuf ;
@@ -168,7 +168,7 @@ test("Ma semaine : les jours de travail de TOUTES les applis, chaque jour une fo
   const {espace} = await lireLaSemaine({"defi-tables": dt, "splat": splat, "coffres": coffres}, JEUDI);
   assert.deepEqual(espace.jours, ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12"],
     "lundi (SPLAT!), mardi (Défi tables), mercredi (Coffres), jeudi (deux applis, compté une fois) ; vendredi 6 n'est pas de cette semaine");
-  assert.equal(espace.travail, true);
+  assert.equal(espace.connue, true);
 });
 
 test("Ma semaine : un jour à venir (horloge d'un autre appareil en avance) ne compte pas", async () => {
@@ -182,20 +182,28 @@ test("le lundi matin : la semaine commence — aucun jour, mais l'élève a déj
     p => { p.tables[4].acquise = "2026-11-12"; });
   const {espace, jauges} = await lireLaSemaine({"defi-tables": dt}, LUNDI_SUIVANT);
   assert.deepEqual(espace.jours, []);
-  assert.equal(espace.travail, true, "la carte reste, vide (choix de Gwenaël, question 2)");
+  assert.equal(espace.connue, true, "la carte reste, vide (choix de Gwenaël, question 2)");
   assert.equal(jauges["defi-tables"].gain, undefined, "le gain de la semaine d'avant est parti (choix de Gwenaël, question 3)");
 });
 
-test("jamais rien fait : pas de « Ma semaine », aucune appli ouverte (les phrases restent)", async () => {
+test("jamais rien fait : « Ma semaine » se montre, vide (choix de Gwenaël, 24/12/2026) ; aucune jauge", async () => {
   const {espace, jauges} = await lireLaSemaine({"defi-tables": null, "splat": null}, JEUDI);
-  assert.equal(espace, undefined, "aucun parcours : la lecture s'arrête avant les moteurs, rien n'est rangé");
-  assert.deepEqual(jauges, {});
+  assert.deepEqual([espace.connue, espace.jours], [true, []]);
+  assert.deepEqual(Object.keys(jauges), ["@espace"]);
 });
 
 test("une appli ouverte sans rien finir : aucun jour de travail (une connexion seule ne compte pas)", async () => {
   const {espace} = await lireLaSemaine({"defi-tables": T.creerParcours(), "splat": null}, JEUDI);
   assert.deepEqual(espace.jours, []);
-  assert.equal(espace.travail, false, "jamais travaillé : pas de carte");
+  assert.equal(espace.connue, true, "la carte se montre, vide");
+});
+
+test("une lecture en panne et aucun travail lu : la semaine n'est pas dite « connue »", async () => {
+  for (const [parcours, sansMoteur] of [[{"defi-tables": null, "splat": "panne"}, []], [{"defi-tables": "panne", "splat": "panne"}, []],
+    [{"defi-tables": null, "splat": splatMonde1(["2026-11-11"])}, ["splat-parcours.js"]]]) {
+    const {espace} = await lireLaSemaine(parcours, JEUDI, undefined, sansMoteur);
+    assert.equal(espace.connue, false);
+  }
 });
 
 test("une appli en panne au serveur : le reste se lit, rien ne casse", async () => {
@@ -242,14 +250,14 @@ test("la copie de l'onglet : une semaine abîmée ou trafiquée ne passe pas (de
   const {espaceLu} = lesJours(JEUDI, ["espaceLu"]);
   assert.equal(espaceLu({}), null);
   assert.equal(espaceLu({"@espace": "texte"}), null);
-  assert.deepEqual(espaceLu({"@espace": {jours: ["2026-11-10", "<img src=x>", 3], travail: "oui", ouvertes: ["splat", {}]}}),
-    {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], travail: false});
+  assert.deepEqual(espaceLu({"@espace": {jours: ["2026-11-10", "<img src=x>", 3], connue: "oui", ouvertes: ["splat", {}]}}),
+    {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], connue: false});
   // Correctif S3 (Codex, nº 5) : la copie trafiquée du relecteur.
   assert.deepEqual(espaceLu({"@espace": {
-    aujourdhui: "2026-02-30", travail: true,
+    aujourdhui: "2026-02-30", connue: true,
     jours: ["2026-02-31", "2026-99-99", "<img src=x>", "2026-11-10"],
     ouvertes: ["splat", "<img src=x>", "inconnue", "__proto__", "constructor", "toString", {}]
-  }}), {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], travail: true},
+  }}), {details: {}, revoir: [], aujourdhui: "", jours: ["2026-11-10"], connue: true},
   "des dates du calendrier et les applis que la page connaît, rien d'autre");
   assert.equal(espaceLu({"@espace": {aujourdhui: "2026-11-12"}}).aujourdhui, "2026-11-12", "le jour de la lecture est gardé");
 });
@@ -312,7 +320,9 @@ test("une porte jamais ouverte n'a pas de ligne (lot B1, choix de Gwenaël) ; «
   assert.doesNotMatch(fonction("porteDe") + fonction("ligneDe"), /description/, "la phrase de présentation n'est plus sur la porte");
   assert.match(espace, /const espace = espaceLu\(jauges\);/);
   assert.match(fonction("revenirAuCode"), /poserSemaine\(null\);/);
-  assert.match(fonction("poserSemaine"), /if \(!espace \|\| !espace\.travail\) \{ carte\.hidden = true; fermerFeuille\(\); return; \}/);
+  assert.match(fonction("poserSemaine"), /if \(!portes\) \{ carte\.hidden = true; fermerFeuille\(\); return; \}/,
+    "un élève affiché voit toujours ses sept jours ; seul l'écran du code les cache");
+  assert.match(fonction("poserSemaine"), /connue \? " : pas de travail" : ""/, "un jour qu'on n'a pas pu lire n'est pas dit « pas de travail »");
 });
 
 test("la carte « Ma semaine » est entre les tuiles du haut et le prochain contrôle, puis les activités, cachée au départ", () => {

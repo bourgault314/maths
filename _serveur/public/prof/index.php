@@ -2724,7 +2724,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
       <div id="bloc-jour">
         <h2>Le travail du jour</h2>
         <div class="carte carte-jour">
-          <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Ils le voient dans leur espace, sous Ma semaine.</p>
+          <p class="jour-intro">Coche ce que tes élèves doivent finir chaque jour. Dans leur espace, un point orange le montre sur l’appli.</p>
           <ul class="jour-choix" id="jour-choix"></ul>
           <fieldset class="jour-soley" id="jour-soley" hidden></fieldset>
           <p class="jour-apercu" id="jour-apercu"></p>
