@@ -268,7 +268,7 @@ async function detourner(page, url, journal) {
       espace.on("pageerror", e => m.erreurs.push("espace : " + String(e)));
       await espace.goto(s.url + "/");
       try {
-        await espace.waitForFunction(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return p && p.querySelector(".ceinture-conv"); }, null, {timeout: 30000});
+        await espace.waitForFunction(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return p && p.querySelector(":is(.ceinture-conv, .ceinture-3d)"); }, null, {timeout: 30000});
       } catch (e) {
         console.error("Mon espace :", m.erreurs, await espace.evaluate(() => document.body.innerText.slice(0, 1500)));
         throw e;
@@ -287,8 +287,8 @@ async function detourner(page, url, journal) {
       await neuf.goto(s.url + "/");
       await neuf.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
       // (Relecture Codex de #1404 : on attend la ceinture, pas un délai fixe.)
-      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] .ceinture-conv').length === 1, null, {timeout: 30000}).catch(() => {});
-      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceinture-conv").length}; });
+      await neuf.waitForFunction(() => document.querySelectorAll('.porte[data-cle="defi-conversions"] :is(.ceinture-conv, .ceinture-3d)').length === 1, null, {timeout: 30000}).catch(() => {});
+      m.porteNeuf = await neuf.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(":is(.ceinture-conv, .ceinture-3d)").length}; });
       if (SORTIE) await neuf.screenshot({path: path.join(SORTIE, `${format}-mon-espace-neuf.png`), fullPage: true});
       await ctx2b.close();
 
@@ -302,7 +302,7 @@ async function detourner(page, url, journal) {
       await panne.goto(s.url + "/");
       await panne.waitForSelector('.porte[data-cle="defi-conversions"]', {timeout: 30000});
       await panne.waitForTimeout(2500);
-      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(".ceinture-conv").length}; });
+      m.portePanne = await panne.evaluate(() => { const p = document.querySelector('.porte[data-cle="defi-conversions"]'); return {texte: p.innerText, ceintures: p.querySelectorAll(":is(.ceinture-conv, .ceinture-3d)").length}; });
       await ctx2c.close();
 
       // 3. L'appli, par le billet de Mon espace.
