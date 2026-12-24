@@ -176,7 +176,7 @@ test("le fichier : une ligne par élève — note sur 20, score (« 8 sur 10 »,
   const noah = liste[1];
   const rate = noah.copie.rates;
   assert.equal(rate.length, 2);
-  assert.equal(lignes[2], `Noah;16;8 sur 10;0 min 25 s;${heure};${rate[0].prompt} → ${rate[0].donnee} · ${rate[1].prompt} → —`,
+  assert.equal(lignes[2], `Noah;16;8 sur 10;0 min 25 s;${heure};"${rate[0].prompt} → ${rate[0].donnee} ; ${rate[1].prompt} → —"`,
     "une réponse fausse montre ce qui a été tapé, une absence de réponse un tiret");
   assert.match(lignes[3], /^'=1\+1 X\.;8;4 sur 10 \(4 répondues\);0 min 09 s;/, "un prénom qui ressemble à une formule est neutralisé ; une copie inachevée le dit");
   assert.equal(lignes[4], "Zoé T.;;n’a pas fait l’évaluation;;;", "sans graine : il n'a pas fait l'évaluation");

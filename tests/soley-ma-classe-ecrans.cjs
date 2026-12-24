@@ -128,6 +128,8 @@ async function servirLeSite(ctx, journal) {
       await page.waitForTimeout(800);
       // 4. « La classe » : « À aider ».
       await page.evaluate(() => { document.getElementById("lc-aider").open = true; });
+      // Machine chargée : attendre la fin de « Lecture des applis… ».
+      await page.waitForFunction(() => !/Lecture des applis/.test(document.getElementById("lc-aider").innerText), null, {timeout: 20000});
       m.aider = await page.evaluate(() => document.getElementById("lc-aider").innerText.replace(/\u00a0/g, " "));
       if (SORTIE) await page.locator("#lc-aider").screenshot({path: path.join(SORTIE, `${prefixe}${format}-la-classe-a-aider.png`)});
       // 1. L'onglet Solèy.

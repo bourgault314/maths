@@ -36,7 +36,7 @@ async function ouvrirMaClasse(nav, s, site, vp) {
   const p = await ctx.newPage();
   await p.goto(s.url + "/prof/index.php");
   await p.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 2, null, {timeout: 60000});
-  await p.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
+  await p.evaluate(() => document.getElementById("onglet-series").click());
   await p.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
   await p.waitForTimeout(600);
   await p.evaluate(() => { document.getElementById("dc-eval").open = true; });

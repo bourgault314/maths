@@ -107,7 +107,7 @@ export class Noeud {
   premier(predicat) { return this.tous(predicat)[0] || null; }
   // Les seuls sélecteurs dont la page a besoin ici.
   querySelectorAll(sel) {
-    if (sel === "input, summary") return this.tous(n => n.tag === "input" || n.tag === "summary");
+    if (sel === "input, select, summary") return this.tous(n => n.tag === "input" || n.tag === "select" || n.tag === "summary");
     if (sel === "input") return this.tous(n => n.tag === "input");
     if (sel === ".compte-plus") return this.tous(n => n.classList.contains("compte-plus"));
     const m = /^input\[data-liste="(\w+)"\]\[data-numero="(\d+)"\]$/.exec(sel);
@@ -306,6 +306,8 @@ const FONCTIONS = ["el", "messager", "avecEtages", "raisonDe", "nomAffiche", "or
   "direQuiVoit", "changementsDeLaClasse", "avantDeLaClasse", "poserEtatDeClasse", "poserAccesDeLEleve", "ajoutsCanoniques",
   "memesAjouts", "classeConforme", "gestesDe", "occuperRegler", "appelBorne", "relireBornee", "enregistrerRegler",
   "ouvrirATouteLaClasse", "rafraichirApresVerrou",
+  // La page « Applis » (24/12/2026) : le message va dans la page qu'on regarde.
+  "zoneAppli", "relireLeReglage", "fermerATouteLaClasse", "applisAMontrer", "applisDeLaClasse",
   // Lot B3, correctif Codex (point 6) : les réponses de classes.modifier et de
   // eleves.acces portent les portes du jour ; elles sont posées sur la page.
   "clesLues", "poserPortesDeClasse", "reporterAccesDeLaListe"];
@@ -340,10 +342,12 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
   const sources = `${constante("APPLIS")}\n${constante("LISTES_PAR_ELEVE")}\n${constante("DERNIER_NUMERO")}\n${constante("COULEURS_MONDES")}
     const DELAI_ACCES_MS = ${delai};
     ${constante("SANS_VERIFICATION")}
+    ${constante("ZONES_PAR_VUE")}
     ${constante("PALIERS_CALCUL")}
     let reglage = null, reglageEnCours = false;
     let {classe, eleves} = lireServeur();
-    let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart;
+    let droitClasse = droitDepart, vue = "appli", appliAffichee = appliDepart, pageSeries = false;
+    const surSeries = () => false, dessinerApplis = () => {}, resumeHorsAppli = () => {};
     let jeton = etat.jeton, generation = etat.generation;
     let demandeAppli = 0, tableaux = {};
     const codesARelire = new Map();
@@ -353,8 +357,6 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     ${fonction("api")}
     ${fonction("ouvrirClasse")}
     ${fonction("avecSignal")}
-    ${fonction("applisDeLaClasse")}
-    ${fonction("applisAMontrer")}
     ${fonction("appliAMontrer")}
     const chargerMoteurDe = () => serveur.moteur();
     const lireChoixAppli = () => "", retenirDerniereClasse = () => {}, montrer = () => {}, appliquerDroits = () => {};
@@ -363,6 +365,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     const poserAppli = () => { journal.push("ouvrirClasse " + classe.id); poserQuiVoit(); };
     ` : `
     const api = serveur.api;
+    const poserAppli = () => {};
     // La relecture : vraie (l'état du faux serveur), ou — pour les tests du
     // correctif — en panne (faux) ou pendante (jusqu'à serveur.lacherRelecture()).
     async function ouvrirClasse(id, options) {
@@ -389,7 +392,7 @@ export function reglerRejoue({classe, eleves, droit = "proprietaire", appli = "d
     return {
       ${FONCTIONS.filter(n => !["el", "messager"].includes(n)).join(", ")}, deconnecter, reconnecter,${cours ? ` ${FONCTIONS_COURS.join(", ")}, COURS,` : ""}
       etat: () => ({classe, eleves, reglage, reglageEnCours, droitClasse, appliAffichee, jeton}),
-      poser: o => { if ("appli" in o) appliAffichee = o.appli; if ("droit" in o) droitClasse = o.droit; if ("vue" in o) vue = o.vue; if ("eleves" in o) eleves = o.eleves; if ("classe" in o) classe = o.classe; },
+      poser: o => { if ("appli" in o) appliAffichee = o.appli; if ("droit" in o) droitClasse = o.droit; if ("vue" in o) vue = o.vue; if ("eleves" in o) eleves = o.eleves; if ("classe" in o) classe = o.classe; if ("naviguer" in o) demandeAppli += 1; },
       // Annuler / ✕ / Échap, comme les écouteurs de la page.
       annuler: () => { if (!reglageEnCours) $("regler").close(); },
       echap: () => { const e = {defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }}; if (reglageEnCours) e.preventDefault(); if (!e.defaultPrevented) $("regler").close(); return e.defaultPrevented; }

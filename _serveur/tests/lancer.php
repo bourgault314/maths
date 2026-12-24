@@ -8770,9 +8770,9 @@ verifier("defi-calcul lot 1 — minutes et étage : une valeur fausse est refus�
     $r = appel('/api/prof.php', ['action' => 'eleves.acces', 'eleve_id' => $eleve['id'], 'avant' => new stdClass(),
         'ajouts' => ['defi-calcul' => ['minutes' => 15]]], ['jeton' => $jetonS1]);
     egal(400, $r['code'], 'un choix ne se donne pas « en plus »');
-    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'point' => ['choix' => [0, 1]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
+    egal(['minutes' => ['choix' => [10, 15]], 'etage' => ['choix' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 'depart' => ['choix' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], 'point' => ['choix' => [0, 1]]], CATALOGUE_APPLIS['defi-calcul']['reglages'], 'le catalogue');
     egal([], listes_declarees('defi-calcul'), 'aucune liste par élève');
-    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'point' => [0, 1]], choix_declares('defi-calcul'), 'trois choix (« point », 20/12, pour la classe seulement)');
+    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'depart' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'point' => [0, 1]], choix_declares('defi-calcul'), 'quatre choix (« depart », 24/12 ; « point », 20/12, pour la classe seulement)');
     egal(true, est_reglage_choix(['choix' => [10, 15]]));
     foreach ([['choix' => [10]], ['choix' => [10, 10]], ['choix' => ['10', 15]], ['choix' => [10, 15], 'x' => 1], [10, 15], true, ['de' => 1, 'a' => 3]] as $faux) {
         egal(false, est_reglage_choix($faux), json_encode($faux));
@@ -10887,7 +10887,7 @@ verifier("defi-calcul lot P1 — une progression de version 13 restée en base e
     vrai(!in_array('o', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'aucune clé de plus : la sorte ratée est rangée dans `x`');
     egal(['liste', ['entier', 0, 243]], CATALOGUE_APPLIS['defi-calcul']['emplacements']['modules.*.x'], '`x` va de 0 à 243');
     vrai(!in_array('classe', CATALOGUE_APPLIS['defi-calcul']['cles'], true), 'pas de classe de l’élève dans la progression');
-    egal(['minutes', 'etage', 'point'], array_keys(CATALOGUE_APPLIS['defi-calcul']['reglages']), 'aucun réglage neuf (« point » du 20/12 : réglage de classe, pas du parcours)');
+    egal(['minutes', 'etage', 'depart', 'point'], array_keys(CATALOGUE_APPLIS['defi-calcul']['reglages']), 'aucun réglage neuf (« point » du 20/12 et « depart » du 24/12 : des réglages, pas du parcours)');
     $v13Texte = (string)file_get_contents(__DIR__ . '/parcours-version-13-defi-calcul.json');
     $v13 = json_decode($v13Texte, true);
     egal(13, $v13['version'] ?? null, 'le témoin est en version 13');
@@ -14119,7 +14119,7 @@ verifier("soley-codex2 B4 — « ouverture » est un réglage de CLASSE : refus�
     vider_compteurs();
     $id = appel('/api/prof.php', ['action' => 'classes.creer', 'libelle' => 'soley-b4', 'applis' => ['defi-calcul', 'soley']], ['jeton' => $jetonS1])['json']['id'];
     [$lea, $noe] = appel('/api/prof.php', ['action' => 'eleves.ajouter', 'classe_id' => $id, 'nombre' => 2], ['jeton' => $jetonS1])['json']['eleves'];
-    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], choix_individuels('defi-calcul'), 'Défi calcul : tous ses choix se donnent à un élève, comme avant');
+    egal(['minutes' => [10, 15], 'etage' => [11, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'depart' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], choix_individuels('defi-calcul'), 'Défi calcul : tous ses choix se donnent à un élève, comme avant');
     egal([], choix_individuels('soley'), 'Solèy : aucun');
     $r = appel('/api/prof.php', ['action' => 'eleves.reglages', 'eleve_id' => $lea['id'], 'avant' => new stdClass(),
         'reglages' => ['soley' => ['ouverture' => 3]]], ['jeton' => $jetonS1]);

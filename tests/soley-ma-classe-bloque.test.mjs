@@ -214,7 +214,7 @@ test("le tri « Bloque sur » : au premier toucher, ceux qui bloquent d'abord (l
 
 // ------------------------------------------------------------ « À aider »
 const SOURCES_BILAN = ["jourPlus", "lundiDuJour", "joursEntre", "pluriel", "moteurSuivi", "suiviApp", "eleveDe",
-  "applisDuBilan", "bilanEleve", "coupureDe", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
+  "applisDuBilan", "bilanEleve", "coupureDe", "oublieAvant", "aiderDe", "feliciterDe", "nomDeLAppli", "nomCompetenceCalcul", "nomModuleCalcul",
   "dateLisible", "jourSoley", "nomNiveauSoley", "joursBloqueSoley"].map(fonctionDe).join("\n");
 const CONSTANTES_BILAN = ["APPLIS", "RANGS_AIDER", "JOURS_ABSENT", "memoSuivi"].map(constante).join("\n");
 const bilanRejoue = tableaux => new Function("PARCOURS", "CALCUL", "CALCUL_CORE", "SPLAT", "COFFRES", "ANZAN", "tableaux",
