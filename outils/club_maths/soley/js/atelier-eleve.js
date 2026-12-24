@@ -495,7 +495,9 @@ function dessinPlateau(sim){
   for (let j = 1; j < D.rows; j++) s += '<line class="gridline" x1="0" y1="' + (j * CS) + '" x2="' + W + '" y2="' + (j * CS) + '"/>';
   const ftype = fruitDuMonde(D.w);
   D.fruits.forEach(function(f){ s += fruitSVG(ftype, f[0], f[1], !!(sim && sim.fruits.has(f[0] + ',' + f[1]))); });
-  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i); });
+  /* les murs d'un univers se soudent dès la construction, comme dans le jeu */
+  const voisins = univers(D.w) ? { roc: new Set(D.rocks.map(function(r){ return r[0] + ',' + r[1]; })), cols: D.cols, rows: D.rows } : undefined;
+  D.rocks.forEach(function(r, i){ s += obstacleSVG(D.w)(r[0], r[1], i, voisins); });
   D.gates.forEach(function(g){ s += gateSVG(g); });
   if (sim) sim.segs.forEach(function(sg){
     const x1 = (sg.x1 + .5) * CS, y1 = (sg.y1 + .5) * CS, x2 = (sg.x2 + .5) * CS, y2 = (sg.y2 + .5) * CS;
