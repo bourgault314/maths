@@ -1612,12 +1612,12 @@
   function erreursDuree(question, lu, cases) {
     const d = question.donnees;
     if (d.type === "duree" && d.vers === "min" && lu === milli(d.h * 100 + d.m)) {
-      return {erreur: 1, retour: `1${NB}h, ce n'est pas 100${NB}min : 1${NB}h = 60${NB}min.`};
+      return {erreur: 1, retour: `1${NB}h = 60${NB}min, pas 100${NB}min.`};
     }
     if (d.type === "duree-deux" && cases) {
       const h = Math.floor(d.m / 100);
       if (cases[0] === milli(h) && cases[1] === milli(d.m % 100)) {
-        return {erreur: 2, retour: `1${NB}h = 60${NB}min, pas 100${NB}min : je compte les paquets de 60${NB}min.`};
+        return {erreur: 2, retour: `1${NB}h = 60${NB}min, pas 100${NB}min.`};
       }
     }
     return null;
@@ -2063,7 +2063,7 @@
       const B = milli(d.b);
       const Ac = convertir(A, d.ua, d.vers);
       const f = facteur(d.ua, d.vers);
-      if ((d.op === "-" && A > B && lu === A - B) || lu === A + B) return {erreur: 1, retour: `Avant de calculer, j'écris tout dans la même unité : ${mes(A, d.ua)} = ${mes(Ac, d.vers)}.`};
+      if ((d.op === "-" && A > B && lu === A - B) || lu === A + B) return {erreur: 1, retour: `D'abord la même unité partout : ${mes(A, d.ua)} = ${mes(Ac, d.vers)}.`};
       for (const g of [A * f * 10n, A * f / 10n]) {
         const faux = d.op === "+" ? g + B : g - B;
         if (faux > 0n && lu === faux) return {erreur: 2, retour: `${mes(A, d.ua)} = ${mes(Ac, d.vers)} (1${NB}${d.ua} = ${mes(f * MILLE, d.vers)}), pas ${mes(g, d.vers)}.`};
@@ -14305,15 +14305,15 @@
     if (d.sorte === "figure") {
       const brutA = foisB52(milli(d.b), milli(d.h));
       if (d.ub !== d.uh && (lu === brutA || lu === brutA / 2n)) return {erreur: 1, retour: "Tout dans la même unité."};
-      if (d.forme === "tri" && lu === rep * 2n) return {erreur: 3, retour: "Un triangle : ÷ 2."};
+      if (d.forme === "tri" && lu === rep * 2n) return {erreur: 3, retour: "Un triangle : base × hauteur ÷ 2."};
       if (d.forme === "para" && lu * 2n === rep) return {erreur: 3, retour: "Pas de ÷ 2 : base × hauteur."};
     }
     if (d.sorte === "pignon") {
       if (lu === milli(d.rect)) return {erreur: 3, retour: "J'ajoute le triangle."};
-      if (lu === milli(d.rect) + 2n * milli(d.tri)) return {erreur: 3, retour: "Un triangle : ÷ 2."};
+      if (lu === milli(d.rect) + 2n * milli(d.tri)) return {erreur: 3, retour: "Un triangle : base × hauteur ÷ 2."};
     }
     if (d.sorte === "carre") {
-      if (lu === milli(d.cote)) return {erreur: 3, retour: "Le côté ; puis le tour."};
+      if (lu === milli(d.cote)) return {erreur: 3, retour: "C'est le côté, pas le périmètre."};
       if (lu === 4n * convertir(milli(d.n), d.u, "m²")) return {erreur: 2, retour: "D'abord le côté du carré."};
     }
     if (lu === rep * 10n || lu * 10n === rep) return {erreur: 5, retour: lu > rep ? "Dix fois trop grand." : "Dix fois trop petit."};
@@ -15988,7 +15988,156 @@
   // saisie : un texte (nombre, phrase), deux textes (deux-cases), la place
   // du choix touché (qcm, vrai-faux), ou une liste de places (associer,
   // ranger, plusieurs).
+  // « Un zéro de trop. », « Dix fois trop grand. » : vrai, mais l'élève ne
+  // sait pas quoi en faire. La relation de la question suit (24/12/2026) :
+  // « Un zéro de trop : 1 m = 100 cm. » Et quand un des deux nombres a une
+  // virgule, on ne parle plus de zéro : 0,1 pour 0,01 a un zéro de MOINS
+  // et il est dix fois trop grand.
+  function avecRelation(question, saisie, v) {
+    let r = v.retour;
+    if (!r) return v;
+    const zero = r.match(/^(Un|Deux) zéros? de (trop|moins)\.$/);
+    if (zero && !question.choix && [question.reponse, saisie].some(x => /[.,]/.test(String(x)))) {
+      r = `${zero[1] === "Un" ? "Dix" : "Cent"} fois trop ${zero[2] === "trop" ? "grand" : "petit"}.`;
+    }
+    const rel = question.relation;
+    if (rel && rel !== question.resume && /^(Un|Deux) zéros? de (trop|moins)\.$|^(Dix|Cent|Mille) fois trop (grand|petit)\.$/.test(r)) {
+      const suite = ` : ${String(rel).replace(/\.$/, "")}.`;
+      // (Une ligne au petit téléphone : 31 signes.)
+      r = r.length + suite.length > 32 ? `Trop ${/trop\.$|grand\.$/.test(r) ? "grand" : "petit"}${suite}` : `${r.slice(0, -1)}${suite}`;
+    }
+    return r === v.retour ? v : Object.assign({}, v, {retour: CARTE.typo(r)});
+  }
+  // Les raisons communes (24/12/2026), quand l'étape n'a pas reconnu
+  // l'erreur. Chacune est vraie pour toute question où elle est dite, et ne
+  // donne pas la réponse. Rien si on ne sait pas : la correction suffit.
+  const SE_MESURE = {longueur: `Une longueur se mesure en m, en cm, en km.`, masse: `Une masse se mesure en g, en kg, en t.`,
+    contenance: `Une contenance se mesure en L, en cL, en mL.`, duree: `Une durée se mesure en h, en min, en s.`};
+  const DUREES = ["h", "min", "s"];
+  function tropGrand(grandeur, trop) {
+    return grandeur === "masse" ? (trop ? "trop lourd" : "trop léger") : trop ? "trop grand" : "trop petit";
+  }
+  function mesureLue(texte) {
+    const m = String(texte).match(/^(\d[\d\s  ]*(?:,\d+)?)[\s  ]*([a-zA-Zµ]+[²³]?)$/);
+    return m && grandeurDe(m[2]) ? {n: lireMilli(m[1]), u: m[2]} : null;
+  }
+  function comparer(a, b) {
+    if (!a || !b || typeof a.n !== "bigint" || typeof b.n !== "bigint") return null;
+    const g = grandeurDe(a.u);
+    if (g !== grandeurDe(b.u)) return null;
+    if (UNITES[g][a.u] >= UNITES[g][b.u]) { const x = convertir(a.n, a.u, b.u); return x > b.n ? 1 : x < b.n ? -1 : 0; }
+    return -comparer(b, a);
+  }
+  // Un choix qui est une mesure (« 30 g » pour une baleine).
+  function raisonMesure(question, texte) {
+    const sienne = mesureLue(texte);
+    const bonne = mesureLue(question.reponseTexte);
+    if (!sienne || !bonne) return null;
+    const g = grandeurDe(sienne.u);
+    if (g !== grandeurDe(bonne.u)) return SE_MESURE[grandeurDe(bonne.u)] || null;
+    const c = comparer(sienne, bonne);
+    return c ? `${mes(ecrire(sienne.n), sienne.u)}, c'est ${tropGrand(g, c > 0)}.` : null;
+  }
+  function raisonChoix(question, i) {
+    const d = question.donnees || {};
+    const choix = question.choix[i];
+    if (choix === undefined) return null;
+    if (d.type === "repere-quoi" && d.reperes && d.reperes.length === question.choix.length) {
+      const r = CARTE.repere(d.reperes[i]);
+      return r ? `${r.objet} : ${r.valeur}.` : null;
+    }
+    const nombre = String(question.reponseTexte || "").replace(/[\s  ]*[a-zA-Zµ]+[²³]?$/, "");
+    if (d.type === "unite" || (d.type === "repere" && d.sorte === "unite")) return raisonMesure(question, `${nombre} ${choix}`);
+    if (d.type === "nombre") return raisonMesure(question, `${choix} ${question.unite}`);
+    if (d.type === "vraisemblance" && d.sorte === "choix") return raisonMesure(question, choix);
+    if (d.type === "grandeur" || d.type === "grandeur-unite") {
+      const k = GRANDEURS_CHOIX.findIndex(g => String(choix).startsWith(g));
+      return k < 0 ? null : SE_MESURE[GRANDEURS_CLES[k]];
+    }
+    if (d.type === "regle") {
+      if (Number(choix) === d.fin && d.debut) return `Le bout est à ${d.fin} cm, mais le début n'est pas à 0.`;
+      return "Je compte les espaces entre les traits, pas les traits.";
+    }
+    if (d.type === "heure-lue") {
+      const fin = t => (String(t).match(/(et quart|et demie|moins le quart)$/) || [""])[0];
+      return fin(choix) === fin(question.reponse) ? "La petite aiguille donne l'heure." : "La grande aiguille donne les minutes.";
+    }
+    if (d.type === "fois" && d.grande && d.petite) {
+      const n = lireMilli(String(choix).replace(/[\s  ]*fois.*$/, ""));
+      const c = comparer({n, u: d.petite}, {n: milli(1), u: d.grande});
+      return c ? `${mes(ecrire(n), d.petite)}, c'est ${c > 0 ? "plus" : "moins"} que 1${NB}${d.grande}.` : null;
+    }
+    return null;
+  }
+  function raisonCommune(question, saisie) {
+    if (question.choix) return question.forme === "qcm" ? raisonChoix(question, Number(saisie)) : null;
+    const m = question.morceaux || {};
+    // 90 min écrites dans la case des minutes.
+    if (question.forme === "deux-cases" && Array.isArray(m.cases) && Array.isArray(saisie)) {
+      const plein = {min: ["h", 60n, `de 1${NB}h`], s: ["min", 60n, `de 1${NB}min`]};
+      for (let i = 1; i < m.cases.length; i += 1) {
+        const p = plein[m.cases[i]];
+        const lu = lireMilli(saisie[i]);
+        if (p && m.cases[i - 1] === p[0] && typeof lu === "bigint" && lu > p[1] * MILLE) return `${mes(ecrire(lu), m.cases[i])}, c'est plus ${p[2]}.`;
+      }
+      return null;
+    }
+    if (question.forme !== "nombre" && question.forme !== "phrase") return null;
+    const lu = lireMilli(saisie);
+    if (typeof lu !== "bigint" || !lu) return null;
+    const rep = milli(question.reponse);
+    const d = question.donnees || {};
+    if (d.type === "repere" && question.repere) return `${mes(ecrire(lu), question.unite)}, c'est ${tropGrand(question.grandeur, lu > rep)}.`;
+    // « 2 h 10 min = … min », « 4 min 15 s = … s ».
+    const h = question.heure;
+    if (question.relation === `1${NB}h = 60${NB}min` && h && h.h && question.unite === "min") {
+      const [x, y] = [BigInt(h.h), BigInt(h.m || 0)];
+      if (y && lu === x * 60n * MILLE) return `N'oublie pas les ${mes(y.toString(), "min")}.`;
+      if (x > 1n && lu === (60n + y) * MILLE) return `Dans ${mes(x.toString(), "h")}, il y a ${x} fois 60${NB}min.`;
+      if (lu === (x + y) * MILLE) return "Les heures en minutes d'abord.";
+    }
+    if (!/^Q/.test(question.code) || !m.enonce) return null;
+    // Les problèmes. Une mesure recopiée ; un calcul sur deux mesures d'unités
+    // différentes ; un résultat dans une autre unité.
+    const mesures = [...String(m.enonce).matchAll(/(\d[\d  ]*(?:,\d+)?)[\s  ]*([a-zA-Zµ]+[²³]?)?(?![a-zà-ÿ/])/g)]
+      .map(x => ({n: lireMilli(x[1]), u: x[2] && (grandeurDe(x[2]) || DUREES.includes(x[2])) ? x[2] : null})).filter(x => typeof x.n === "bigint" && x.n);
+    if (mesures.some(x => x.n === lu)) return `${ecrire(lu)} : déjà dans l'énoncé.`;
+    for (const a of mesures) for (const b of mesures) {
+      if (a === b || !a.u || !b.u || a.u === b.u || !grandeurDe(a.u) || grandeurDe(a.u) !== grandeurDe(b.u)) continue;
+      if (lu === a.n + b.n || (a.n > b.n && lu === a.n - b.n) || lu * MILLE === a.n * b.n || lu * b.n === a.n * MILLE) return "D'abord la même unité partout.";
+    }
+    const u = typeof m.apres === "string" ? m.apres : "";
+    if (grandeurDe(u) && [10n, 100n, 1000n, 10000n, 1000000n].some(f => lu === rep * f || lu * f === rep)) return `La réponse est en ${u}.`;
+    if (DUREES.includes(u) && [60n, 3600n].some(f => lu === rep * f || lu * f === rep)) return `La réponse est en ${u}.`;
+    return null;
+  }
+  // La phrase à dire AVANT une deuxième chance (« Pas encore. ») : la raison
+  // de l'erreur, si elle n'écrit pas la réponse ; sinon la relation ; sinon
+  // rien, et la correction vient tout de suite. (Un choix : pas de deuxième
+  // chance, il n'y aurait plus qu'à toucher l'autre.)
+  function aideSansReponse(question, retour) {
+    if (!question || question.choix || !["nombre", "phrase", "deux-cases", "exposant"].includes(question.forme)) return null;
+    const plat = t => String(t || "").replace(/[\s  ]/g, "");
+    const seul = t => (String(t).match(/\d[\d\s  ]*(?:,\d+)?/g) || []).map(plat);
+    const rep = [].concat(question.reponse).map(plat);
+    const dit = t => {
+      const p = plat(t);
+      const entiere = plat(question.reponseTexte);
+      const i = entiere ? p.indexOf(entiere) : -1;
+      return (i >= 0 && !/[\d,]/.test(p[i - 1] || "")) || (question.forme === "exposant" ? /10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t) : rep.length === 1 && seul(t).includes(rep[0]));
+    };
+    const relation = question.relation && !dit(question.relation) ? `${String(question.relation).replace(/\.$/, "")}.` : null;
+    if (retour && !dit(retour)) return retour;
+    return relation ? CARTE.typo(relation) : null;
+  }
   function verifier(question, saisie) {
+    const v = verifierSeul(question, saisie);
+    if (v.juste || !question) return v;
+    if (v.retour) return avecRelation(question, saisie, v);
+    const r = raisonCommune(question, saisie);
+    return r ? Object.assign({}, v, {retour: CARTE.typo(r)}) : v;
+  }
+  function verifierSeul(question, saisie) {
     if (!question) return {juste: false, erreur: null, retour: null};
     if (question.forme === "qcm" || question.forme === "vrai-faux") {
       // (Lot B1-2 : le pourquoi d'une mauvaise réponse au choix, quand la
@@ -16149,6 +16298,7 @@
     partiePaires,
     vontEnsemble,
     verifier,
+    aideSansReponse,
     erreurDeSens,
     sensDe,
     fauxDeSens,

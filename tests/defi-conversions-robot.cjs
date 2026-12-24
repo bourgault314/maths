@@ -815,6 +815,13 @@ async function jouerAToi(page, carnet, nom) {
     }
     if (i === 0) {
       await repondre(page, null, false);
+      // (24/12/2026 : la seconde chance. « Pas encore », la raison ; faux
+      // une deuxième fois, la correction.)
+      if (await page.locator(".zone .etiq.pas-encore").count()) {
+        await carnet.photo(page, `${nom} · pas encore`, ecarts(reference, await places(page)));
+        await repondre(page, null, false);
+        if (await page.locator(".zone .etiq.pas-encore").count()) bouge.push("une troisième chance");
+      }
       // La correction se joue (le glisse-unité glisse jusqu'à la réponse).
       await attendre(page, 3000);
       await carnet.photo(page, `${nom} · une erreur`, ecarts(reference, await places(page)));
@@ -862,7 +869,7 @@ async function jouerTente(page, carnet, nom) {
   }
   // (Lot 3b-3 bis, F06 : chaque ligne de « Mes erreurs, corrigées » est le
   // texte entier de la question ratée.)
-  const lignesFin = await page.evaluate(() => [...document.querySelectorAll(".corr > div > span:first-child")].map(e => e.textContent));
+  const lignesFin = await page.evaluate(() => [...document.querySelectorAll(".corr .err .tx > b")].map(e => e.textContent));
   const abimees = ratees.filter(r => r && !lignesFin.includes(r));
   const pasEncore = await page.getByText("Pas encore.").count();
   await carnet.photo(page, `${nom} · la fin`, bouge.concat(abimees.length ? [`une erreur mal recopiée dans la liste : « ${abimees[0].slice(0, 40)} »`] : [])
@@ -1144,6 +1151,7 @@ async function jouerCommun(navigateur, base, taille, carnet) {
     await attendre(page, 50);
     for (let i = 0; i < 25 && !(await page.getByText("On continue demain").count()); i += 1) {
       await repondre(page, null, false);
+      if (await page.locator(".zone .etiq.pas-encore").count()) await repondre(page, null, false);
       await suivant(page);
     }
     await carnet.photo(page, "À toi · sans réussir (25 questions)", (await page.getByText("On continue demain").count()) ? [] : ["« On continue demain » ne vient pas"]);
