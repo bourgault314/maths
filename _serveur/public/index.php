@@ -849,7 +849,7 @@ try {
     const copieSansBloc = Array.isArray(copie.jour) && copie.jour.length === 1 && copie.jour[0] === "@aucun";
     copie.jour = copieSansBloc ? ["@aucun"]
       : Array.isArray(copie.jour) ? copie.jour.filter(cle => typeof cle === "string"
-      && portesCopie.includes(cle)).slice(0, 3) : [];
+      && portesCopie.includes(cle)).slice(0, 12) : [];
     return copie;
   }
   function ecrireCopie(copie) {
@@ -863,7 +863,7 @@ try {
     const portes = (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => appli.cle);
     const jour = Array.isArray(donnees.jour) ? donnees.jour : [];
     if (jour.length === 1 && jour[0] === "@aucun") return ["@aucun"];
-    return jour.filter(cle => typeof cle === "string" && portes.includes(cle)).slice(0, 3);
+    return jour.filter(cle => typeof cle === "string" && portes.includes(cle)).slice(0, 12);
   }
   function garderCopie(code, donnees, jauges) {
     if (lireCode() !== code) return;
@@ -879,7 +879,7 @@ try {
       jauges: jauges || {},
       haut: hautCourant || (ancienne ? ancienne.haut : null),
       // Lot B2 : la liste du jour (relue par lireCopie).
-      jour: Array.isArray(donnees.jour) ? donnees.jour.filter(cle => typeof cle === "string").slice(0, 3) : []
+      jour: Array.isArray(donnees.jour) ? donnees.jour.filter(cle => typeof cle === "string").slice(0, 12) : []
     };
     // L'appli Cours (lot « cours-appli ») : ses chapitres, seulement si la
     // classe l'a — au retour d'une fiche, l'écran du chapitre se dessine tout
@@ -1839,23 +1839,28 @@ try {
     return "";
   }
 
-  // Reste-t-il le travail du jour ? Trois applis en ont un, et c'est leur
-  // moteur qui le dit : « Mes calculs du jour » (Défi tables, Défi calcul) et
-  // « Mes conversions du jour ». Le premier paquet seulement : le reste, que
-  // l'appli laisse au choix, n'allume rien.
-  function resteDuJour(cle, P, brut, reglages, aujourdhui) {
-    if (cle === "defi-tables") return P.mesCalculsAFaire(P.normaliserParcours(brut), aujourdhui);
+  // Le travail du jour d'une appli est-il fait ? (24/12/2026) Trois applis ont
+  // leur paquet du jour, et c'est leur moteur qui le dit : « Mes calculs du
+  // jour » (Défi tables, Défi calcul), « Mes conversions du jour » — le
+  // premier paquet seulement, le reste est au choix de l'élève. Rien à revoir
+  // ce jour-là, et pour les autres applis : le jour vert de « Ma semaine »
+  // (Solèy : un niveau gagné).
+  function faitDuJour(cle, P, brut, reglages, aujourdhui) {
+    const jour = P.resumeSuivi(brut, {aujourdhui}).jours.find(j => j.jour === aujourdhui);
+    if (cle === "defi-tables") {
+      const parcours = P.normaliserParcours(brut);
+      return parcours.calculsDuJour === aujourdhui || (Boolean(jour) && !P.mesCalculsAFaire(parcours, aujourdhui));
+    }
     if (cle === "defi-calcul") {
       const palier = P.reglagesDeSeance(reglages).palier;
-      return P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, palier}).obligatoire > 0;
+      return Boolean(jour) && !P.etatSeance(brut, window.MATHSGO_DEFI_CALCUL_CORE.carte(), {aujourdhui, palier}).obligatoire;
     }
     if (cle === "defi-conversions") {
-      if (!P.paquetDuJour(brut, aujourdhui).total) return false;
       // (Un paquet : dix étoiles, donc dix questions au moins.)
-      const jour = P.resumeSuivi(brut, {aujourdhui}).jours.find(j => j.jour === aujourdhui);
-      return (jour ? jour.lignes : []).reduce((n, l) => n + l.retours, 0) < P.SEUILS.paquet;
+      const posees = (jour ? jour.lignes : []).reduce((n, l) => n + l.retours, 0);
+      return Boolean(jour) && (!P.paquetDuJour(brut, aujourdhui).total || posees >= P.SEUILS.paquet);
     }
-    return false;
+    return Boolean(jour);
   }
 
   // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
@@ -1924,6 +1929,10 @@ try {
     }).catch(() => {});
   }
 
+  // Ce qui reste à faire aujourd'hui, rangé avec les jauges (une clé que nulle
+  // appli ne porte).
+  const CLE_A_FAIRE = "@a-faire";
+
   async function lireJauges(donnees, code, auNeuf) {
     const jauges = {};
     const aLire = (donnees.applis || [])
@@ -1933,6 +1942,9 @@ try {
     const absents = new Set();
     const parcours = await Promise.all(aLire.map(cle => lireParcours(code, cle, absents)));
     if (typeof auNeuf === "function") aLire.forEach(cle => { if (NEUVES.includes(cle) && absents.has(cle)) jaugeNeuve(cle, donnees, auNeuf); });
+    // Une appli jamais ouverte est à faire ; une lecture en panne n'allume rien.
+    const aFaire = aLire.filter(cle => absents.has(cle));
+    jauges[CLE_A_FAIRE] = {jour: jourDeLAppareil(), cles: aFaire};
     if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
@@ -1965,9 +1977,7 @@ try {
       let gain = "";
       try { gain = gainDe(cle, P, parcours[i], semaine, aujourdhui); } catch (_) { gain = ""; }
       if (gain) jauge = Object.assign({}, jauge || {}, {gain});
-      let aFaire = false;
-      try { aFaire = resteDuJour(cle, P, parcours[i], donnees.reglages || {}, aujourdhui); } catch (_) { aFaire = false; }
-      if (aFaire) jauge = Object.assign({}, jauge || {}, {aFaire: aujourdhui});
+      try { if (!faitDuJour(cle, P, parcours[i], donnees.reglages || {}, aujourdhui)) aFaire.push(cle); } catch (_) { /* pas su : pas de pastille */ }
       if (jauge) jauges[cle] = jauge;
     });
     espace.jours.sort();
@@ -2116,16 +2126,22 @@ try {
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 
-  // Le travail du jour attend encore (24/12/2026, demande de Gwenaël) : une
-  // pastille sur le rond, sans un mot de plus. `aFaire` est le jour de la
-  // lecture : une copie de la veille n'allume rien.
-  function pastilleDe(jauge) {
-    if (!jauge || typeof jauge !== "object" || jauge.aFaire !== jourDeLAppareil()) return null;
-    const pastille = document.createElement("span");
-    pastille.className = "a-faire";
-    pastille.setAttribute("role", "img");
-    pastille.setAttribute("aria-label", "à faire aujourd’hui");
-    return pastille;
+  // Le travail du jour attend encore (24/12/2026, choix de Gwenaël) : une
+  // pastille sur le rond des applis que le professeur a choisies (Ma classe ›
+  // Réglages), tant que leur travail du jour n'est pas fait. Elle remplace le
+  // grand bloc « Aujourd'hui ». Rien de choisi : aucune pastille. Une copie de
+  // la veille n'en allume aucune.
+  function resteAFaire(appli, jauges, jour) {
+    const lu = jauges && jauges[CLE_A_FAIRE];
+    return Array.isArray(jour) && jour.includes(appli.cle) && Boolean(lu) && lu.jour === jourDeLAppareil()
+      && Array.isArray(lu.cles) && lu.cles.includes(appli.cle) && !termineePourDeBon(appli, jauges[appli.cle] || null);
+  }
+  function pastille() {
+    const rond = document.createElement("span");
+    rond.className = "a-faire";
+    rond.setAttribute("role", "img");
+    rond.setAttribute("aria-label", "à faire aujourd’hui");
+    return rond;
   }
 
   // Solèy (étape 3, 18/12/2026) : une porte que le serveur dit FERMÉE
@@ -2135,7 +2151,7 @@ try {
     return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
   }
 
-  function porteDe(appli, jauge, donnees, code, nCours) {
+  function porteDe(appli, jauge, donnees, code, nCours, aFaire) {
     const li = document.createElement("li");
     const fermee = phraseFermee(appli);
     // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
@@ -2169,8 +2185,7 @@ try {
     } else ligne = ligneDe(appli.cle, jauge, nCours);
     textes.append(nom, ligne);
     porte.append(textes);
-    const pastille = fermee ? null : pastilleDe(jauge);
-    if (pastille) porte.append(pastille);
+    if (aFaire && !fermee) porte.append(pastille());
     li.append(porte);
     return li;
   }
@@ -2798,7 +2813,7 @@ try {
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
-      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);
+      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, resteAFaire(appli, jauges, donnees.jour));
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
@@ -2813,7 +2828,6 @@ try {
     tuileEvaluation.onclick = appliEvaluation
       ? event => ouvrirAppli(event, tuileEvaluation, appliEvaluation, code, donnees.billet || "")
       : event => event.preventDefault();
-    poserJour(visibles, jauges || {}, espace, donnees, code, nCours);
     if (!liste.children.length) {
       const li = document.createElement("li");
       li.className = "aide";

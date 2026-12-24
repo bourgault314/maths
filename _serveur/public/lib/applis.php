@@ -952,6 +952,9 @@ const CATALOGUE_APPLIS = [
     // coché. L'espace élève la montre à part, en haut (pas une activité).
     'cours' => [
         'nom' => 'Mes cours',
+        // (24/12/2026 : jamais « à faire aujourd'hui », rien ne dit qu'une
+        // leçon a été lue.)
+        'dans_le_jour' => false,
         'description' => '',
         'url' => 'https://mathsgo.re/cours/',
         'ancre' => null,
@@ -1029,12 +1032,6 @@ const CATALOGUE_APPLIS = [
         // (reglages_eleve_lus). La fenêtre « Régler Solèy » ne montre que
         // celui de la classe.
         'reglages_de_classe' => ['ouverture'],
-        // Relecture Codex n°2 (B2, décision du chef de chantier) : Solèy est une
-        // RÉCOMPENSE, pas une tâche du jour — jamais une étape de la liste
-        // « Aujourd'hui » (portes_du_jour, jour_canonique, jour_recu,
-        // portes_de_l_eleve : appli_du_jour) ; une liste déjà rangée qui le
-        // nomme le saute à la lecture.
-        'dans_le_jour' => false,
         'version_min' => 1,
         'listes' => [
             'jours' => ['date'], 'j' => ['date'],
@@ -1737,7 +1734,7 @@ function meme_etat_de_classe(array $avant, array $ligne, ?array $ajouts = null):
 //     classes.modifier range la liste telle qu'elle se voit à ce moment-là
 //     (correctif B2, point 2).
 
-const JOUR_MAX = 3;
+const JOUR_MAX = 12;
 const JOUR_AUCUN = '@aucun';
 
 function jour_sans_bloc(array $jour): bool
@@ -1943,7 +1940,7 @@ function jour_hors_d_une_page_b2(array $vue, array $portesClasse): bool
 function jour_recu(mixed $recu, ?array $portes): array
 {
     if (!is_array($recu) || !array_is_list($recu)) throw new InvalidArgumentException("Liste du jour illisible.");
-    if (count($recu) > JOUR_MAX) throw new InvalidArgumentException("Trois étapes au plus.");
+    if (count($recu) > JOUR_MAX) throw new InvalidArgumentException("Trop d’applis dans la liste du jour.");
     if (jour_sans_bloc($recu)) return [JOUR_AUCUN];
     $portes = $portes === null ? null : array_map('trim', $portes);
     $liste = [];
@@ -2127,7 +2124,7 @@ function appli_ouverte(string $cle): bool
 
 // Une appli ouverte qui peut être une ÉTAPE de la liste du jour : toutes,
 // sauf celles que le catalogue en tient à l'écart (« dans_le_jour » : false —
-// Solèy, une récompense, relecture Codex n°2, B2, 18/12/2026).
+// Mes cours, 24/12/2026).
 function appli_du_jour(string $cle): bool
 {
     return appli_ouverte($cle) && (CATALOGUE_APPLIS[$cle]['dans_le_jour'] ?? true) !== false;

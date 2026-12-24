@@ -413,18 +413,18 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   /* Lot B2 « Ta liste dans Ma classe » (planches B2-1 et B2-2, mots choisis
      par Gwenaël) : la carte « Aujourd'hui, dans Mon espace », en tête. */
   .carte-jour .jour-intro { margin: 0 0 10px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
-  .jour-modes > label { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 5px 0; font-size: .93rem; font-weight: 400; line-height: 1.4; cursor: pointer; }
-  .jour-modes input[type=radio] { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); }
-  .jour-modes b { color: var(--ink); font-weight: 700; }
-  .jour-modes span { color: var(--muted); }
-  .jour-etapes { display: grid; grid-template-columns: auto minmax(0, 260px); justify-content: start; align-items: center; gap: 8px 16px; margin: 6px 0 2px 18px; }
-  .jour-etapes[hidden] { display: none; }
-  .jour-etapes label { margin: 0; font-weight: 700; font-size: .9rem; color: var(--ink); }
-  .jour-etapes select { width: 100%; }
+  .jour-choix { margin: 0; padding: 0; list-style: none; }
+  .jour-choix li + li { border-top: 1px solid var(--line); }
+  .jour-choix label { display: flex; align-items: center; gap: 12px; min-height: 58px; margin: 0; padding: 6px 0; font-weight: 400; cursor: pointer; }
+  .jour-choix input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+  .jour-choix img { flex: none; display: block; width: 40px; height: 40px; }
+  .jour-choix b { display: block; color: var(--ink); font-size: 1rem; line-height: 1.3; }
+  .jour-choix small { display: block; color: var(--muted); font-size: .88rem; line-height: 1.35; }
+  .jour-choix .fermee { cursor: default; }
+  .jour-choix .fermee img { opacity: .4; filter: grayscale(1); }
+  .jour-choix .fermee b { color: var(--muted); }
   .jour-apercu { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bleu-pale); color: var(--ink); font-size: .9rem; line-height: 1.45; }
   .jour-apercu b { color: var(--blue-dark); }
-  /* Lot B3 : sous l'aperçu, les étapes que seuls quelques élèves ont. */
-  .jour-apercu .jour-saut { display: block; margin-top: 5px; }
   .carte.danger-zone p { margin: 0 0 12px; color: var(--ink); font-size: .92rem; }
   /* L'onglet « Élèves » (lot « Ma classe : élèves », 18/10/2026) : les
      boutons de la classe, puis la feuille prénom ↔ code à l'écran — mêmes
@@ -2720,23 +2720,10 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
            envoyé avant « Enregistrer » ; propriétaire seulement, comme le
            reste des Réglages. Dessinée par poserJourClasse (textContent). -->
       <div id="bloc-jour">
-        <h2>Aujourd’hui, dans Mon espace</h2>
+        <h2>À faire aujourd’hui</h2>
         <div class="carte carte-jour">
-          <p class="jour-intro">Le grand bouton en haut de l’espace des élèves. Il propose la première étape pas encore faite aujourd’hui, puis la suivante. Toutes les applis restent ouvertes.</p>
-          <div class="jour-modes" role="radiogroup" aria-label="Le grand bouton de Mon espace">
-            <label><input type="radio" name="jour-mode" id="jour-auto" value="auto"><span><b>Automatique :</b> <span id="jour-auto-texte"></span></span></label>
-            <label><input type="radio" name="jour-mode" id="jour-liste" value="liste"><b>Ma liste, dans l’ordre</b></label>
-            <div class="jour-etapes" id="jour-etapes" hidden>
-              <label for="jour-1">D’abord</label><select id="jour-1"></select>
-              <label for="jour-2">Puis</label><select id="jour-2"></select>
-              <label for="jour-3">Puis</label><select id="jour-3"></select>
-            </div>
-            <!-- Lot B3 (21/11/2026, choix de Gwenaël, planche B3-6) : « Aucun »
-                 — pas de bloc « Aujourd'hui » pour cette classe. Troisième
-                 choix du même groupe, sous la liste : ses étapes restent
-                 collées à « Ma liste ». -->
-            <label><input type="radio" name="jour-mode" id="jour-aucun" value="aucun"><span><b>Aucun :</b> pas de grand bouton, les élèves choisissent.</span></label>
-          </div>
+          <p class="jour-intro">Coche les applis que tes élèves doivent faire chaque jour. Une pastille orange reste sur l’appli, dans leur espace, tant que ce n’est pas fait.</p>
+          <ul class="jour-choix" id="jour-choix"></ul>
           <p class="jour-apercu" id="jour-apercu"></p>
           <div class="actions">
             <button type="button" id="jour-enregistrer">Enregistrer</button>
@@ -3471,7 +3458,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     "soley-boite-corps", "soley-boite-compte", "soley-mesures-corps",
     // Lot B2, correctif (Codex, point 5) : la carte du jour de Mon espace
     // (ses listes, son aperçu, son texte automatique).
-    "jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte",
+    "jour-choix", "jour-apercu",
     "corps", "corps-eleves", "fiche-corps", "fiche-titre", "bandelettes-liste",
     "bandelettes-titre", "liste-profs", "liste-partages", "fragiles-liste",
     "fragiles-sous", "titre-classe", "resume-classe", "objectif-compte", "objectif-lignes",
@@ -4527,7 +4514,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // rangée telle que la page la connaît : si un autre onglet l'a changée, 409
   // et la carte se remet sur l'état vrai). Même verrou que « Régler … ».
   // Tout est construit par createElement et textContent.
-  let jourBrouillon = null;   // {classeId, depart, mode: "auto" | "liste" | "aucun", liste}
+  let jourBrouillon = null;   // {classeId, depart, liste}
 
   function nomPourLEleve(cle) {
     return cle === "cours" ? "Mes cours" : nomDeLAppli(cle);
@@ -4582,13 +4569,9 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     // Un nombre et son nom ne se séparent pas en fin de ligne (espaces insécables).
     return `${part.avec} élève${part.avec > 1 ? "s" : ""} sur ${part.total}`;
   }
-  // (Relecture Codex n°2 de Solèy, B2, 18/12/2026 : Solèy est une
-  // récompense, jamais une étape — le serveur ne le propose plus, et la page
-  // ne le montre pas même si une réponse ancienne le nommait.)
-  const HORS_DU_JOUR = ["soley"];
   function portesDuJour() {
     const portes = classe ? clesLues(classe.portes) : [];
-    return APPLIS.filter(appli => portes.includes(appli.cle) && !HORS_DU_JOUR.includes(appli.cle)).map(appli => appli.cle);
+    return APPLIS.filter(appli => portes.includes(appli.cle) && appli.cle !== "cours").map(appli => appli.cle);
   }
   // Les portes d'une réponse du serveur (tableau, classes.modifier, le
   // « classe_portes » de eleves.acces), posées sur la classe de la page.
@@ -4597,42 +4580,25 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     if (Array.isArray(donnees.portes)) classe.portes = clesLues(donnees.portes);
     if (Array.isArray(donnees.portes_classe)) classe.portes_classe = clesLues(donnees.portes_classe);
   }
-  // Le mode automatique, comme Mon espace le calcule (etapesDuJour, lot B1).
-  function jourAutomatique(portes) {
-    // Lot B3 : l'activité est une porte de TOUTE la classe ; Mes cours suit
-    // pour les élèves qui l'ont.
-    const activites = portes.filter(cle => cle !== "cours" && porteDeLaClasse(cle));
-    const liste = [];
-    if (activites.includes("defi-tables")) liste.push("defi-tables");
-    else if (activites.length) liste.push(activites[0]);
-    if (portes.includes("cours")) liste.push("cours");
-    return liste;
-  }
   function jourDeLaClasse() {
     return classe && Array.isArray(classe.jour) ? classe.jour.filter(cle => typeof cle === "string") : [];
   }
   function memeListe(a, b) {
     return a.length === b.length && a.every((cle, i) => cle === b[i]);
   }
-  // Une liste possible : des portes de la classe, sans doublon, trois au
-  // plus ; rien après Mes cours.
-  function listeDuJourPropre(liste, portes) {
-    const propre = [];
-    for (const cle of liste) {
-      if (propre.length >= 3 || propre.includes("cours")) break;
-      if (portes.includes(cle) && !propre.includes(cle)) propre.push(cle);
-    }
-    return propre;
-  }
+  // Ce qu'il faut faire pour que la pastille s'éteigne.
+  const JOUR_FAIT = {
+    "defi-tables": "Ses calculs du jour", "defi-calcul": "Ses calculs du jour",
+    "defi-conversions": "Ses conversions du jour", "soley": "Un niveau gagné",
+    "splat": "Une série", "coffres": "Une clé gagnée", "flash-anzan": "Une séance"
+  };
 
   function poserJourClasse(force) {
     if (!classe) return;
     const depart = jourDeLaClasse();
     const meme = jourBrouillon && jourBrouillon.classeId === classe.id && memeListe(jourBrouillon.depart, depart);
     if (force || !meme) {
-      const aucun = jourSansBloc(depart);
-      jourBrouillon = {classeId: classe.id, depart: depart.slice(), mode: aucun ? "aucun" : depart.length ? "liste" : "auto",
-        liste: depart.length && !aucun ? depart.slice() : jourAutomatique(portesDuJour())};
+      jourBrouillon = {classeId: classe.id, depart: depart.slice(), liste: jourSansBloc(depart) ? [] : depart.slice()};
       messager("message-jour", "", "");
     }
     dessinerJourClasse();
@@ -4647,10 +4613,7 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   function viderCarteJour() {
     jourBrouillon = null;
     viderControle();
-    ["jour-1", "jour-2", "jour-3", "jour-apercu", "jour-auto-texte"].forEach(id => { $(id).textContent = ""; });
-    ["jour-1", "jour-2", "jour-3"].forEach(id => { $(id).value = ""; });
-    ["jour-auto", "jour-liste", "jour-aucun"].forEach(id => { $(id).checked = false; });
-    $("jour-etapes").hidden = true;
+    ["jour-choix", "jour-apercu"].forEach(id => { $(id).textContent = ""; });
     messager("message-jour", "", "");
   }
 
@@ -4667,105 +4630,43 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
     const b = jourBrouillon;
     if (!b || !classe || b.classeId !== classe.id) return;
     const portes = portesDuJour();
-    b.liste = listeDuJourPropre(b.liste, portes);
-    const occupe = reglageEnCours;
-    $("jour-auto").checked = b.mode === "auto";
-    $("jour-liste").checked = b.mode === "liste";
-    $("jour-aucun").checked = b.mode === "aucun";
-    const auto = jourAutomatique(portes);
-    const nomEtPart = cle => { const part = partDeLaPorte(cle); return part ? `${nomPourLEleve(cle)} (${texteDeLaPart(part)})` : nomPourLEleve(cle); };
-    $("jour-auto-texte").textContent = auto.length ? `${auto.map(nomEtPart).join(", puis ")}.` : "aucune activité.";
-    $("jour-etapes").hidden = b.mode !== "liste";
-    [1, 2, 3].forEach(n => {
-      const i = n - 1;
-      const liste = $(`jour-${n}`);
-      liste.textContent = "";
-      if (i > 0) {
-        const rien = document.createElement("option");
-        rien.value = "";
-        rien.textContent = "— rien —";
-        liste.append(rien);
-      }
-      portes.forEach(cle => {
-        const option = document.createElement("option");
-        option.value = cle;
-        const part = partDeLaPorte(cle);
-        option.textContent = part ? `${nomPourLEleve(cle)} · ${texteDeLaPart(part)}` : nomPourLEleve(cle);
-        option.disabled = b.liste.slice(0, i).includes(cle);
-        liste.append(option);
-      });
-      liste.value = b.liste[i] || "";
-      // Après « — rien — » ou après Mes cours : rien à choisir.
-      liste.disabled = occupe || (i > 0 && (b.liste.length < i || b.liste[i - 1] === "cours"));
+    b.liste = portes.filter(cle => b.liste.includes(cle));
+    const choix = $("jour-choix");
+    choix.textContent = "";
+    // Les applis de la classe, puis celles qui ne lui sont pas ouvertes, en gris.
+    const fermees = APPLIS.map(appli => appli.cle).filter(cle => JOUR_FAIT[cle] && !portes.includes(cle));
+    portes.concat(fermees).forEach(cle => {
+      const ouverte = portes.includes(cle);
+      const part = ouverte ? partDeLaPorte(cle) : null;
+      const ligne = el("li");
+      const label = el("label", ouverte ? "" : "fermee");
+      const coche = el("input");
+      coche.type = "checkbox";
+      coche.value = cle;
+      coche.checked = b.liste.includes(cle);
+      coche.disabled = reglageEnCours || !ouverte;
+      coche.addEventListener("change", () => choisirAppliDuJour(cle, coche.checked));
+      const image = el("img");
+      image.src = `../images/menu/${cle === "flash-anzan" ? "boulier" : cle}.webp`;
+      image.alt = "";
+      const textes = el("span");
+      textes.append(el("b", "", nomPourLEleve(cle)),
+        el("small", "", ouverte ? `${JOUR_FAIT[cle] || "Une séance"}${part ? ` · ouverte à ${texteDeLaPart(part)}` : ""}` : `Pas ouverte à la ${classe.libelle}`));
+      label.append(coche, image, textes);
+      ligne.append(label);
+      choix.append(ligne);
     });
-    // Ce que voient les élèves.
-    const voulue = b.mode === "liste" && b.liste.length ? b.liste : auto;
-    const apercu = $("jour-apercu");
-    apercu.textContent = "";
-    if (b.mode === "aucun") apercu.append("Ce que voient les élèves : pas de grand bouton. Leur espace commence par Ma semaine et leurs activités.");
-    else if (!voulue.length) apercu.append("Ce que voient les élèves : rien en haut de leur espace (aucune activité ouverte).");
-    else {
-      // Une liste vide : les élèves ont le choix automatique, et on le dit.
-      apercu.append(b.mode === "liste" && !b.liste.length ? "Liste vide, donc automatique : " : "Ce que voient les élèves : ");
-      voulue.forEach((cle, i) => {
-        if (i) apercu.append(" → ");
-        const nom = document.createElement("b");
-        nom.textContent = nomPourLEleve(cle);
-        apercu.append(nom);
-      });
-      apercu.append(voulue[voulue.length - 1] === "cours" ? " (Mes cours reste jusqu’au soir)." : ", puis « C’est fait ! ».");
-      // Lot B3 : dit honnêtement les étapes que seuls quelques élèves ont.
-      const partielles = voulue.map(cle => [cle, partDeLaPorte(cle)]).filter(([, part]) => part);
-      if (partielles.length) {
-        const saut = document.createElement("span");
-        saut.className = "jour-saut";
-        saut.textContent = `${partielles.map(([cle, part]) => `${nomPourLEleve(cle)} : pour ${texteDeLaPart(part)} seulement`).join(" ; ")}. `
-          + (partielles.length > 1 ? "Les autres sautent ces étapes." : "Les autres sautent cette étape.");
-        apercu.append(saut);
-        if (b.mode === "liste" && !classe.effectifsPerimes) {
-          const sans = (eleves || []).filter(eleve => !voulue.some(cle => eleveALaPorte(eleve, cle))).length;
-          if (sans) {
-            const reste = document.createElement("span");
-            reste.className = "jour-saut";
-            reste.textContent = `${sans} élève${sans > 1 ? "s n’ont" : " n’a"} aucune de ces étapes : le mode automatique à la place.`;
-            apercu.append(reste);
-          }
-        }
-        // Correctif (Codex, point 1) : les élèves n'ont pas pu être relus.
-        if (classe.effectifsPerimes) {
-          const relire = document.createElement("span");
-          relire.className = "jour-saut";
-          relire.textContent = "Le nombre d’élèves n’a pas pu être relu : recharge la page pour le voir.";
-          apercu.append(relire);
-        }
-      }
-    }
-    ["jour-auto", "jour-liste", "jour-aucun", "jour-enregistrer"].forEach(id => { $(id).disabled = occupe; });
+    $("jour-apercu").textContent = b.liste.length ? "Toutes les applis restent ouvertes, même sans pastille." : "Rien de coché : pas de pastille, les élèves choisissent.";
+    $("jour-enregistrer").disabled = reglageEnCours;
   }
 
-  // Une liste déroulante changée : la suite se recolle derrière (sans
-  // doublon) ; « — rien — » ou Mes cours ferment la liste à cet endroit.
-  function choisirEtapeDuJour(i, valeur) {
+  function choisirAppliDuJour(cle, cochee) {
     const b = jourBrouillon;
     if (!b || reglageEnCours) return;
-    const ancienne = b.liste.slice();
-    let liste = ancienne.slice(0, i);
-    if (valeur) {
-      liste.push(valeur);
-      if (valeur !== "cours") liste = liste.concat(ancienne.slice(i + 1).filter(cle => cle !== valeur));
-    }
-    b.liste = listeDuJourPropre(liste, portesDuJour());
+    b.liste = b.liste.filter(x => x !== cle).concat(cochee ? [cle] : []);
     messager("message-jour", "", "");
     dessinerJourClasse();
-  }
-
-  function choisirModeDuJour(mode) {
-    const b = jourBrouillon;
-    if (!b || reglageEnCours) return;
-    b.mode = mode;
-    if (mode === "liste" && !b.liste.length) b.liste = jourAutomatique(portesDuJour());
-    messager("message-jour", "", "");
-    dessinerJourClasse();
+    $("jour-choix").querySelector(`input[value="${cle}"]`)?.focus();
   }
 
   // Correctif après la relecture Codex (point 7) : la confirmation dit le
@@ -4773,16 +4674,15 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   // Noa seul) ; l'aperçu, juste au-dessus, dit qui voit quoi — relu après
   // l'envoi.
   function texteJourEnregistre(libelle, liste) {
-    if (jourSansBloc(liste)) return `Enregistré : pas de grand bouton pour les élèves de la ${libelle}.`;
-    if (!liste.length) return `Enregistré : la ${libelle} est en automatique.`;
-    return `Enregistré : la liste de la ${libelle}.`;
+    if (jourSansBloc(liste) || !liste.length) return `Enregistré : pas de pastille pour la ${libelle}.`;
+    return `Enregistré pour la ${libelle}.`;
   }
 
   async function enregistrerJour() {
     if (!classe || droitClasse !== "proprietaire" || !jourBrouillon || jourBrouillon.classeId !== classe.id) return;
     if (reglageEnCours) { messager("message-jour", "Un autre enregistrement est en route : réessaie dans un instant.", "info"); return; }
     const b = jourBrouillon;
-    const voulue = b.mode === "liste" ? b.liste.slice() : b.mode === "aucun" ? [JOUR_AUCUN] : [];
+    const voulue = b.liste.length ? b.liste.slice() : jourSansBloc(b.depart) ? [JOUR_AUCUN] : [];
     const classeId = classe.id;
     const libelle = classe.libelle;
     if (memeListe(voulue, b.depart)) { messager("message-jour", "Aucune modification dans cet onglet.", "info"); return; }
@@ -18455,10 +18355,6 @@ $coursCatalogue = json_encode(cours_pour_le_prof(), JSON_UNESCAPED_UNICODE | JSO
   });
   $("onglet-reglages").addEventListener("click", ouvrirReglages);
   // Lot B2 : la carte « Aujourd'hui, dans Mon espace ».
-  $("jour-auto").addEventListener("change", () => choisirModeDuJour("auto"));
-  $("jour-liste").addEventListener("change", () => choisirModeDuJour("liste"));
-  $("jour-aucun").addEventListener("change", () => choisirModeDuJour("aucun"));
-  [1, 2, 3].forEach(n => $(`jour-${n}`).addEventListener("change", evenement => choisirEtapeDuJour(n - 1, evenement.target.value)));
   $("jour-enregistrer").addEventListener("click", enregistrerJour);
   // Renommer la classe (lot « Ma classe : réglages ») : classes.modifier avec
   // le seul nom — les activités et leurs réglages ne bougent pas. Le serveur
