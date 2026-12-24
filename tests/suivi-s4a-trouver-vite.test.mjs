@@ -131,16 +131,16 @@ test("5 — libellés vides courts et justes ; des mots sans genre dans La class
 
 // ------------------------------------------------------------ 6. Coffres félicité
 
-function feliciter(jours, aujourdhui) {
+function feliciter(jours, aujourdhui, appli = "coffres") {
   const lundiDe = j => { const d = new Date(`${j}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
-  const f = new Function("AUJ", "LUNDI", "JOURS", `
+  const f = new Function("AUJ", "LUNDI", "JOURS", "APPLI", `
     ${constante("APPLIS")}
     const ANZAN = null;
     ${fonction("jourPlus")}
     function suiviApp() { return null; }
     ${fonction("feliciterDe")}
-    return feliciterDe({aujourdhui: AUJ, lundi: LUNDI, parApp: {coffres: {eleve: {id: 1}, suivi: {aujourdhui: AUJ, jours: JOURS, feliciter: []}}}});`);
-  return f(aujourdhui, lundiDe(aujourdhui), jours);
+    return feliciterDe({aujourdhui: AUJ, lundi: LUNDI, parApp: {[APPLI]: {eleve: {id: 1}, suivi: {aujourdhui: AUJ, jours: JOURS, feliciter: []}}}});`);
+  return f(aujourdhui, lundiDe(aujourdhui), jours, appli);
 }
 const jour = (j, tresors) => ({jour: j, lignes: [{tresors, parfaits: 0, aides: 0, solutions: 0}]});
 
@@ -156,4 +156,13 @@ test("6 — Coffres : « À féliciter » dès 2 trésors ouverts dans la semain
   assert.deepEqual(feliciter([jour("2026-11-04", 2)], LUNDI), [], "le lundi : pas deux semaines");
   // Rien ne change côté élève : ni le moteur ni Mon espace.
   assert.match(readFileSync(join(racine, "_serveur/public/prof/coffres-parcours.js"), "utf8"), /feliciter: \[\]/);
+});
+
+test("6 bis — Solèy (24/12/2026) : « À féliciter » dès 5 nouveaux niveaux dans la semaine ; les niveaux rejoués ne comptent pas", () => {
+  const JEUDI = "2026-11-12", LUNDI = "2026-11-16";
+  const soley = (j, nouveaux, victoires = nouveaux) => ({jour: j, lignes: [{victoires, nouveaux}]});
+  assert.deepEqual(feliciter([soley("2026-11-09", 2), soley("2026-11-11", 3)], JEUDI, "soley"), [{appli: "soley", texte: "5 nouveaux niveaux réussis cette semaine", rang: 4, nombre: 5}]);
+  assert.deepEqual(feliciter([soley("2026-11-10", 4, 12)], JEUDI, "soley"), [], "4 nouveaux et 8 rejoués : rien");
+  assert.deepEqual(feliciter([soley("2026-11-05", 9)], JEUDI, "soley"), [], "la semaine d'avant");
+  assert.equal(feliciter([soley("2026-11-13", 6)], LUNDI, "soley").length, 1, "le lundi, avec la semaine d'avant");
 });

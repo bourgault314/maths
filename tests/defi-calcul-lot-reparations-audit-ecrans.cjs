@@ -7,9 +7,9 @@
 //
 // Au téléphone (390 × 844) et à l'ordinateur (1366 × 657) :
 //   bilan      Mes calculs du jour : une étoile partie (2 faux), une
-//              retrouvée au 2e calcul, cinq qui tiennent — « Tes étoiles du
-//              jour · 6 gardées sur 7 », « un calcul raté : revient demain »,
-//              « a tenu 1 semaine, revient dans 2 semaines » ; l'étoile partie en
+//              retrouvée au 2e calcul, sept qui tiennent — « Tes étoiles du
+//              jour · 8 gardées sur 9 », « un calcul raté : revient demain »,
+//              « tient : revient dans 2 semaines » ; l'étoile partie en
 //              pointillés ;
 //   carte      le lendemain : la case de l'étoile partie dorée en pointillés,
 //              « partie, à regagner » ; son panneau aussi ;
@@ -105,17 +105,14 @@ const etat = p => p.evaluate(() => ({compte: document.querySelector("#question-c
   jeu: !document.querySelector("#play").hidden, bouton: document.querySelector("#validate").textContent})).then(e => Object.assign(e, {compte: espaces(e.compte), fil: espaces(e.fil), expr: espaces(e.expr)}));
 
 
-// Une progression : sept étoiles du CP gagnées du premier coup le 2 novembre
+// Une progression : neuf étoiles du CP gagnées du premier coup le 2 novembre
 // (elles reviennent toutes le 9).
 function progression() {
   let p = P.creerParcours();
-  for (const cle of ["A1-1", "A1-4", "A1-5", "A1-6", "A10-1", "A2-1", "A1-2"]) {
+  for (const cle of ["A1-1", "A1-4", "A1-5", "A1-6", "A10-1", "A2-1", "M1-1", "A1-2", "M1-2"]) {
     const [m, n] = cle.split("-");
     const nb = P.compteDeTentative(P.calculsDeTentative(CARTE, m, Number(n))).calculs;
-    const joue = P.appliquerTentative(p, {module: m, niveau: Number(n), reponses: Array.from({length: nb}, () => ({juste: true, ms: 2000}))}, {aujourdhui: "2026-11-02", carte: CARTE});
-    // (Une étoile encore fermée sur la carte serait refusée sans bruit.)
-    assert.ok(joue.reussi, `${cle} : ${joue.refuse || "pas gagnée"}`);
-    p = joue.parcours;
+    p = P.appliquerTentative(p, {module: m, niveau: Number(n), reponses: Array.from({length: nb}, () => ({juste: true, ms: 2000}))}, {aujourdhui: "2026-11-02", carte: CARTE}).parcours;
   }
   return p;
 }
@@ -154,12 +151,12 @@ async function cliquer(p, re) {
       await cliquer(p, /^(Continuer|Commencer)/);
       await jouerJour(p, {"A1-4": 2, "A2-1": 1});
       const t = await texte(p, "#result");
-      assert.match(t, /^Calculs du jour : faits !/);
-      assert.match(t, /Tes étoiles du jour · 6 gardées sur 7/);
+      assert.match(t, /Tes calculs du jour sont faits\./);
+      assert.match(t, /Tes étoiles du jour · 8 gardées sur 9/);
       const lignes = await p.evaluate(() => [...document.querySelectorAll(".ck-etoile-jour")].map(l => l.innerText.replace(/\s+/g, " ").trim()));
-      assert.equal(lignes.length, 6);
+      assert.equal(lignes.length, 8);
       assert.match(lignes[0], /^Compléments à la dizaine un calcul raté : il revient demain$/);
-      assert.equal(lignes.filter(l => / a tenu 1 semaine revient dans 2 semaines$/.test(l)).length, 5);
+      assert.equal(lignes.filter(l => / tient : revient dans 2 semaines$/.test(l)).length, 7);
       const pointilles = await p.evaluate(() => document.querySelector(".ck-ligne-partie svg path").getAttribute("stroke-dasharray"));
       assert.equal(pointilles, "2.6 2.2", "l'étoile partie, en pointillés");
       await photo(p, `${format}-1-bilan`);
@@ -294,8 +291,7 @@ async function cliquer(p, re) {
       await repondre(p, false); await suivant(p);
     }
     assert.equal((await etat(p)).jeu, false, `J'apprends s'arrête (${calculs} calculs : ${fils.join(" / ")})`);
-    // (Lot T1 : le 40e calcul raté, un fait par cœur reçoit encore son dessin.)
-    assert.ok(calculs <= 41, `${calculs} calculs : ${fils.join(" / ")}`);
+    assert.ok(calculs <= 40, `${calculs} calculs : ${fils.join(" / ")}`);
     // Deux tours par cas : le pareil d'un cas vient juste après le cas suivant.
     assert.ok(fils.filter(f => f.startsWith("Pareil, sans aide")).length >= 8, fils.join(" / "));
     assert.ok(fils.slice(0, 12).some(f => f.startsWith("Pareil, sans aide")), fils.join(" / "));

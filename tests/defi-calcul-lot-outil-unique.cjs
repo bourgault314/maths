@@ -40,7 +40,7 @@ const {CLASSE, CORE, SORTIE, WEBKIT, net, servirLeSite, demarrer, phpPresent, ou
     page.on("pageerror", e => erreurs.push(String(e)));
     await page.goto(s.url + "/prof/index.php");
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 4, null, {timeout: 60000});
-    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await page.waitForTimeout(800);
     const carte = async () => net(await page.evaluate(() => document.getElementById("dc-eval").innerText));

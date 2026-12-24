@@ -409,7 +409,7 @@ export function buildDirectoryHtml(catalogue) {
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <script src="../assets/js/eleve-retour-espace.js"></script>
+  <script src="../assets/js/eleve-retour-espace.js?v=20261224-1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Toutes les ressources de mathématiques | maths&amp;go</title>
   <meta name="description" content="La liste complète des outils interactifs, générateurs, exercices et documents à imprimer proposés par maths&amp;go.">

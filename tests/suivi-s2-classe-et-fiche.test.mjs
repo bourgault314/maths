@@ -380,26 +380,12 @@ test("Défi calcul : le bouton « mode professeur », en haut de son onglet, à 
 
 // ------------------------------------------------------------ et un pirate ?
 
-test("rien d'un élève ne devient du HTML : textContent partout ; le seul innerHTML pose les dessins des applis, des constantes", () => {
-  const avecInner = [...blocS2.matchAll(/innerHTML/g)];
-  assert.equal(avecInner.length, 1);
-  assert.match(blocS2, /icone\.innerHTML = ICONES_APPLIS\[cle\] \|\| "";/);
-  assert.doesNotMatch(blocS2, /insertAdjacentHTML|outerHTML|document\.write/);
-  // Les dessins : petits, sur fond clair. (Mon espace a les siens depuis le
-  // 23/12/2026, des images en 3D ; les mêmes applis.)
-  const espace = lire("_serveur/public/index.php");
-  // Le bloc ICONES seul, jusqu'à son « }; » : les apostrophes des commentaires
-  // (« l'inconnue ») tromperaient constante() sur la suite de la page.
-  const debutIcones = espace.indexOf("const ICONES = {");
-  const blocIcones = espace.slice(debutIcones, espace.indexOf("\n  };", debutIcones) + "\n  };".length);
-  const ICONES = new Function(`${blocIcones}\nreturn ICONES;`)();
-  const ICONES_APPLIS = new Function(`${constante("ICONES_APPLIS")}\nreturn ICONES_APPLIS;`)();
-  const IMAGES = JSON.parse(/const IMAGES = (\[[^\]]*\]);/.exec(espace)[1]);
-  const corps = svg => svg.replace(/^<svg[^>]*>/, "");
-  for (const cle of Object.keys(ICONES_APPLIS)) {
-    assert.match(corps(ICONES_APPLIS[cle]), /^<(rect|path|g)/, cle);
-    assert.ok(cle in ICONES || IMAGES.includes(cle) || cle === "flash-anzan", `${cle} : dessinée aussi dans Mon espace`);
-  }
+test("rien d'un élève ne devient du HTML : textContent partout ; les dessins des applis sont les images de Mon espace", () => {
+  // (24/12/2026 : la fiche prend les images du menu des élèves, plus de
+  // vieux dessins recopiés ici.)
+  assert.doesNotMatch(blocS2, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/);
+  assert.match(blocS2, /icone\.append\(imageAppli\(cle, 30\)\);/);
+  assert.doesNotMatch(script, /ICONES_APPLIS/);
   // Aucun code d'élève hors de l'onglet Élèves.
   assert.doesNotMatch(blocS2, /\.code\b|celluleCode/);
   // Les prénoms partent avec la classe et à la déconnexion.

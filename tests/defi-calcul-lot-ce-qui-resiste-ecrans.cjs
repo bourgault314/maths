@@ -125,7 +125,7 @@ function phpPresent() {
     page.on("pageerror", e => erreurs.push(String(e)));
     await page.goto(s.url + "/prof/index.php");
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 5, null, {timeout: 60000});
-    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 5, null, {timeout: 60000});
     await page.waitForTimeout(800 * attente);
     const sansDebord = async quoi => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), vp.width, `${format}, ${quoi} : rien ne sort sur le côté`);
@@ -181,9 +181,9 @@ function phpPresent() {
       const texte = fs.readFileSync(fichier, "utf8");
       fs.unlinkSync(fichier);
       const lignes = texte.replace(/^﻿/, "").trim().split("\r\n");
-      // Une ligne par étoile des ceintures de la classe (ici toutes, la première
-      // comprise : elle est ouverte).
-      const duPlan = P.carteEleve(P.creerParcours(), C, {aujourdhui: AUJ, palier: 11}).etages.reduce((s, e) => s + e.total, 0);
+      // Une ligne par étoile des ceintures de la classe (ici jusqu'à la
+      // seconde : les ceintures au-dessus ne sont pas dans le tableau).
+      const duPlan = P.carteEleve(P.creerParcours(), C, {aujourdhui: AUJ, palier: 10}).etages.reduce((s, e) => s + e.total, 0);
       assert.ok(duPlan > 280 && duPlan <= CORE.ORDRE.length, `${format} : ${duPlan} étoiles au plan`);
       assert.equal(lignes.length, duPlan + 1, `${format} : une ligne par étoile`);
       assert.match(lignes[0], /^Classe;Ligne;Étoile;Code;Essayée par;Gagnée par;Gagnée sans accroc;/);

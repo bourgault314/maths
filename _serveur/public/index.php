@@ -326,8 +326,8 @@ try {
 
   /* ======================================================================
      Le menu des élèves (« version 3 », 23/12/2026), épuré : un fond presque
-     blanc à la teinte légère, qui change chaque lundi ; le prénom ; la carte
-     « Aujourd'hui » et « Ma semaine » ; puis un rond en 3D par activité,
+     blanc à la teinte légère, qui change chaque lundi ; le prénom ; « Ma
+     semaine » et le prochain contrôle ; puis un rond en 3D par activité,
      posé sur le fond, sans tuile. Le bleu ne sert qu'à agir.
      ====================================================================== */
   #ecran-espace { --encre: var(--blue-dark); --doux: var(--muted); --action: var(--blue);
@@ -336,7 +336,7 @@ try {
   body:not(.sur-code) .pied { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 24px; background: none; border: 0; }
   body.sur-code .pied img { display: none; }
   main.etroit:has(#ecran-espace:not([hidden])) { max-width: 720px; padding-top: 22px; }
-  #ecran-espace > h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
+  #ecran-espace h1 { margin: 0; text-align: center; font-size: 34px; line-height: 1.12; font-weight: 800; letter-spacing: -.022em; color: var(--encre); }
 
   /* La classe et « Se déconnecter » sur une seule ligne, sous le prénom : plus
      rien de perdu dans un coin (retour de Gwenaël, 23/12/2026). */
@@ -356,17 +356,14 @@ try {
   body:has(#ecran-espace:not([hidden]))[data-teinte="lavande"] { --haut: #e2dcff; }
   body:has(#ecran-espace:not([hidden]))[data-teinte="peche"] { --haut: #ffe2cf; }
 
-  /* --- Le bloc « Aujourd'hui » : une seule chose à faire, en grand. Trois
-     cartes possibles à la même place (séance en direct, évaluation, la
-     journée) ; une seule se voit. Même hauteur dans tous ses états. ------ */
+  /* --- En haut, quand il y en a une : la séance en direct ou l'évaluation
+     (deux cartes à la même place, une seule se voit). -------------------- */
   .jour-zone { margin: 24px 0 14px; }
   .jour-carte { position: relative; display: flex; flex-direction: column; gap: 11px; min-height: 204px;
                 padding: 16px 18px 18px; border-radius: 30px; background: #fff; color: var(--encre);
                 text-decoration: none; box-shadow: var(--ombre); }
   .jour-zone > a:not([hidden]) ~ .jour-carte { display: none; }
-  /* Lot B3 (21/11/2026, choix de Gwenaël : « Aucun ») : quand aucune des trois
-     cartes ne se voit (la classe n'a pas de bloc « Aujourd'hui », ou aucune
-     activité), la zone ne prend aucune place — pas même sa marge. */
+  /* Aucune des deux : la zone ne prend aucune place, pas même sa marge. */
   .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
   .jour-haut { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 20px; }
   .jour-tete { display: block; flex: none; margin: 0; color: var(--orange-texte); font: 800 16px/20px var(--sans); white-space: nowrap; }
@@ -381,57 +378,45 @@ try {
                  padding: 0 16px; border-radius: 999px; background: var(--action); color: #fff;
                  box-shadow: 0 8px 18px -8px rgba(6, 63, 134, .55); font: 800 19px/1.2 var(--sans); text-decoration: none; }
   @media (hover: hover) { .jour-bouton:hover, a.jour-carte:hover .jour-bouton { background: var(--blue-dark); color: #fff; } }
-  .jour-ensuite { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; color: var(--doux);
-                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .jour-ensuite b { color: var(--encre); font-weight: 800; }
-  .jour-faits { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; min-height: 50px; margin: auto 0 0; }
-  .jour-faits span { padding: 5px 12px; border-radius: 999px; background: var(--bleu-pale);
-                     color: var(--encre); font-size: 14.5px; font-weight: 800; white-space: nowrap; }
-  /* Lot B2 : le chemin de la journée (« ✓ Défi tables → SPLAT! → Mes cours »),
-     écrit avec la ligne « Ensuite » ; seul l'ordinateur le montre (plus bas). */
-  .jour-chemin { display: none; }
-  /* Correctif (Codex, point 10) : trois étapes faites, en texte (deux lignes
-     au plus) ; au petit téléphone, le compte au lieu des noms cochés. */
-  .jour-faits.compact { gap: 2px 12px; }
-  .jour-faits.compact span { padding: 0; background: none; font-size: 14px; font-weight: 700; }
-  .jour-ensuite .compte { display: none; }
-  @media (max-width: 359px) {
-    .jour-ensuite .noms { display: none; }
-    .jour-ensuite .compte { display: inline; }
-    .jour-carte { min-height: 226px; }
-  }
+  @media (max-width: 359px) { .jour-carte { min-height: 226px; } }
   .jour-carte .jour-bouton:focus-visible, a.jour-carte:focus-visible, .porte:focus-visible {
     outline: 3px solid var(--action); outline-offset: 3px; }
-  .jour-carte.fini .jour-icone { flex-basis: 60px; width: 60px; height: 60px; margin: 8px; border-radius: 50%; background: #0a958c; }
-  .jour-carte.fini .jour-icone svg { width: 36px; height: 36px; }
   .jour-direct .jour-tete::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px;
                                     border-radius: 50%; background: var(--orange); vertical-align: 1px; }
 
-  /* --- Ma semaine : sept coupelles en porcelaine, une perle verte les jours
-     de travail. Aujourd'hui : la lettre en encre et un petit point bleu
+  /* --- Ma semaine : sept coupelles en porcelaine, la lettre du jour dedans.
+     Un jour de travail s'allume : une perle verte, lettre blanche ; pas de
+     coche, elle est gardée aux séances finies (24/12/2026, choix de
+     Gwenaël). Aujourd'hui : un petit point bleu
      (pas de cercle doré, choix de Gwenaël). Les jours sans travail ont TOUS
-     la même coupelle, passés comme à venir. La même carte avec ou sans le
-     bloc « Aujourd'hui ». ------------------------------------------------ */
-  #ecran-espace > .semaine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
-    margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff; border: 0; border-radius: 28px; box-shadow: var(--ombre); }
-  #ecran-espace > .semaine[hidden] { display: none; }
-  .jour-zone:has(> .jour-carte:not([hidden])) + .semaine:not([hidden]) { margin-top: 0; }
-  #ecran-espace > .semaine h2 { margin: 0; text-align: center; font: 800 17px/1.2 var(--sans); color: var(--encre); }
+     la même coupelle, passés comme à venir. La même carte avec ou sans
+     « À faire ». ------------------------------------------------ */
+  /* Une seule bande (24/12/2026, choix de Gwenaël) : la semaine et, quand il y
+     en a un, le prochain contrôle ; sans contrôle, la semaine prend tout. */
+  .bande { display: flex; align-items: center; gap: 14px 20px; box-sizing: border-box; margin: 18px 0 14px; padding: 17px 14px 16px; background: #fff;
+           border-radius: 28px; box-shadow: var(--ombre); }
+  .bande:not(:has(> :not([hidden]))) { display: none; }
+  .jour-zone:has(> .jour-carte:not([hidden])) + .bande { margin-top: 0; }
+  #ecran-espace .semaine { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
+    margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  #ecran-espace .semaine[hidden] { display: none; }
+  #ecran-espace .semaine h2 { margin: 0; text-align: center; font: 800 17px/1.2 var(--sans); color: var(--encre); }
   #ecran-espace .semaine-ligne { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 13px; }
   #ecran-espace .semaine-jours { --entre: clamp(3px, 1.8vw, 8px); --rond: min(42px, calc((100vw - 60px - 6 * var(--entre)) / 7));
     display: grid; flex: none; grid-template-columns: repeat(7, var(--rond)); gap: 0 var(--entre); margin: 0; padding: 0 0 6px; }
-  #ecran-espace .semaine-jours li { position: relative; display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; }
+  #ecran-espace .semaine-jours li { position: relative; }
   #ecran-espace .case-jour { position: relative; display: block; width: var(--rond); height: var(--rond); aspect-ratio: auto;
                              border: 0; border-radius: 50%; background: none; box-shadow: none; }
   /* La coupelle occupe 80 % de son image (le reste : son ombre). */
   .case-jour img { position: absolute; left: -12.5%; top: -12.5%; display: block; width: 125%; height: 125%; max-width: none; }
-  #ecran-espace .semaine-jours .lettre { color: var(--doux); font-size: 12.5px; font-weight: 800; line-height: 1; }
-  #ecran-espace .semaine-jours .aujourdhui .lettre { color: var(--encre); }
+  #ecran-espace .semaine-jours .lettre { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; color: #55667b;
+    font-size: calc(var(--rond) * .43); font-weight: 800; line-height: 1; }
+  #ecran-espace .semaine-jours .fait .lettre { color: #fff; text-shadow: 0 1px 1px rgba(0, 60, 50, .4); }
   .semaine-jours .aujourdhui::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px;
                                       margin-left: -2.5px; border-radius: 50%; background: var(--action); }
   /* Un jour travaillé se touche : il ouvre la feuille de ce jour. */
-  #ecran-espace .semaine-jours button { display: flex; flex-direction: inherit; align-items: center; gap: inherit; margin: 0; padding: 0; min-height: 0;
-    border: 0; border-radius: 22px; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease;
+  #ecran-espace .semaine-jours button { position: relative; display: block; margin: 0; padding: 0; min-height: 0;
+    border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; transition: transform .15s ease;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   #ecran-espace .semaine-jours button:active { transform: scale(.92); }
   #ecran-espace .semaine-jours button:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
@@ -440,28 +425,25 @@ try {
   #ecran-espace .semaine-compte { margin: 0; text-align: center; color: var(--doux); font-size: 15px; line-height: 1.25; font-weight: 600; }
   #ecran-espace .semaine-compte strong { color: var(--encre); font-weight: 800; }
 
-  /* --- « Mon prochain contrôle » (24/12/2026) : une ligne sous Ma semaine,
-     seulement quand un contrôle est prévu. ------------------------------- */
-  #ecran-espace > .controle { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 0; margin: 12px 0 0; padding: 12px 16px 12px 14px;
-    border: 0; border-radius: 24px; background: #fff; box-shadow: var(--ombre); color: var(--encre); font-family: var(--sans); text-align: left; cursor: pointer; touch-action: manipulation; }
-  #ecran-espace > .controle[hidden] { display: none; }
-  #ecran-espace > .semaine:not([hidden]):has(+ .controle:not([hidden])) { margin-bottom: 0; }
-  #ecran-espace > .controle:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
-  @media (hover: hover) { #ecran-espace > .controle:hover { background: #fff; color: var(--encre); transform: translateY(-1px); } }
-  .controle-date { flex: none; width: 52px; overflow: hidden; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #d5dfeb; text-align: center; }
-  .controle-date small { display: block; padding: 3px 0 2px; background: #cf3a26; color: #fff; font: 800 11.5px/1.2 var(--sans); }
-  .controle-date b { display: block; padding: 2px 0 4px; font: 800 24px/1.2 var(--sans); }
-  .controle-textes { flex: 1; min-width: 0; }
-  .controle-textes strong { display: block; font: 800 17px/1.25 var(--sans); }
-  .controle-textes { white-space: normal; overflow-wrap: break-word; } /* un bouton du site ne va pas à la ligne */
-  .controle-textes span { display: block; margin-top: 2px; font: 600 14.5px/1.3 var(--sans); color: var(--doux); }
-  .controle > svg { flex: none; color: var(--doux); }
+  /* --- Le prochain contrôle : un petit calendrier (une image 3D vierge, le
+     mois et le jour écrits dessus), toujours à la date du contrôle. Le toucher
+     montre ce qu'il faut revoir. ------------------------------------------ */
+  .bande .controle { display: flex; align-items: center; gap: 13px; flex: 0 1 auto; min-width: 0; min-height: 0; margin: 0; padding: 10px 16px 10px 12px;
+    border: 0; border-radius: 20px; background: #fdeef0; box-shadow: none; color: #a3182c; font-family: var(--sans); text-align: left; transform: none;
+    cursor: pointer; touch-action: manipulation; }
+  .bande .controle[hidden] { display: none; }
+  .bande .controle:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  .bande .semaine[hidden] + .controle { flex: 1; max-width: none; } /* l'élève n'a pas encore travaillé */
+  @media (hover: hover) { .bande .controle:hover { background: #fbe0e4; color: #a3182c; transform: none; } }
+  .calendrier { --l: 46px; position: relative; flex: none; width: var(--l); height: calc(var(--l) * 1.074); text-align: center; filter: drop-shadow(0 2px 2.5px rgba(8, 40, 90, .22)); }
+  .calendrier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .calendrier small, .calendrier b { position: absolute; left: 0; width: 100%; font-family: var(--sans); font-weight: 800; }
+  .calendrier small { top: calc(var(--l) * .185); color: #fff; font-size: calc(var(--l) * .207); line-height: 1.16; }
+  .calendrier b { top: calc(var(--l) * .49); color: var(--encre); font-size: calc(var(--l) * .413); line-height: 1.16; }
+  .controle-textes { min-width: 0; white-space: normal; overflow-wrap: break-word; } /* un bouton du site ne va pas à la ligne */
+  .controle-textes strong { display: block; font: 800 16px/1.2 var(--sans); }
+  #controle-chapitres { display: block; margin-top: 2px; font: 600 14px/1.25 var(--sans); color: var(--doux); }
   .feuille-quand { margin: -2px 0 6px; font: 600 16px/1.35 var(--sans); color: var(--doux); }
-  @media (min-width: 900px) {
-    #ecran-espace > .controle { grid-column: 1 / -1; margin: 16px 0 0; padding: 15px 22px; }
-    .controle-textes strong { font-size: 20px; }
-    .controle-textes span { font-size: 16px; }
-  }
 
   /* --- La feuille d'un jour (23/12/2026) : elle monte du bas au téléphone,
      elle se pose au milieu sur un grand écran. --------------------------- */
@@ -512,7 +494,9 @@ try {
            padding: 0 0 4px; border-radius: 28px; text-decoration: none; background: none; color: var(--encre); transition: transform .18s ease; }
   @media (hover: hover) { a.porte:hover { color: var(--encre); transform: translateY(-3px); } }
   @media (prefers-reduced-motion: reduce) { .porte { transition: none; } a.porte:hover { transform: none; } }
-  .porte .icone { width: min(100%, 166px); height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); }
+  .porte { --icone: min(100%, 166px); }
+  .rond-porte { position: relative; display: block; width: var(--icone); flex: none; }
+  .porte .icone { display: block; width: 100%; height: auto; aspect-ratio: 1; flex: none; filter: drop-shadow(0 10px 11px rgba(8, 40, 90, .2)); }
   .porte svg.icone { padding: 22px; box-sizing: border-box; border-radius: 50%; background: #fff; }
   .boulier { position: relative; }
   .boulier img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -529,10 +513,12 @@ try {
   .porte-ligne .medaille.platine { background: #a9dbe8; }
   .porte-ligne .mondes { display: flex; gap: 3px; margin-top: 4px; }
   .porte-ligne .monde-p { width: clamp(20px, 6.4vw, 25px); height: clamp(20px, 6.4vw, 25px); }
-  /* Un progrès cette semaine (lot S3) : une petite flèche, en haut à droite. */
-  .progres { position: absolute; top: 2px; right: calc(50% - min(50%, 83px)); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-             background: #e3f4ea; color: #147447; }
-  .progres svg { display: block; }
+  /* Une séance du jour pas encore finie (24/12/2026, choix de Gwenaël) : un
+     point orange posé sur le bord du rond, en haut à droite, et « À faire » à
+     la place de la ligne. */
+  .point-a-faire { position: absolute; top: 14.6%; right: 14.6%; box-sizing: border-box; width: clamp(17px, 17%, 26px); aspect-ratio: 1; transform: translate(50%, -50%);
+    border: 2.5px solid #fff; border-radius: 50%; background: #f26a1b; box-shadow: 0 2px 5px rgba(8, 40, 90, .28); }
+  .porte-ligne.a-faire { color: #b4470a; font-weight: 800; }
   /* Solèy fermé (étape 3, 18/12/2026) : la porte reste à sa place, éteinte,
      sans lien ; la phrase dit ce qui l'ouvre. */
   .porte.fermee { cursor: default; }
@@ -548,92 +534,92 @@ try {
   @media (min-width: 900px) {
     main.etroit:has(#ecran-espace:not([hidden])) { max-width: 1040px; padding-top: 30px; }
     #ecran-espace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); column-gap: 20px; align-items: stretch; }
-    #ecran-espace > h1, #ecran-espace > .identite, #ecran-espace > #applis { grid-column: 1 / -1; }
-    #ecran-espace > h1 { font-size: 50px; letter-spacing: -.028em; }
+    #ecran-espace > .entete-espace, #ecran-espace > #applis { grid-column: 1 / -1; }
+    #ecran-espace h1 { font-size: 50px; letter-spacing: -.028em; }
     .identite .classe, .identite #changer { font-size: 17px; }
     #ecran-espace > .jour-zone { grid-column: 1; margin: 26px 0 0; display: flex; }
     #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) { display: none; }
-    #ecran-espace > .semaine, #ecran-espace > .jour-zone + .semaine:not([hidden]) { grid-column: 2; margin: 26px 0 0; padding: 20px 18px; gap: 15px; }
-    #ecran-espace > .semaine .semaine-ligne { gap: 15px; }
-    #ecran-espace > .semaine h2 { font-size: 18px; }
-    #ecran-espace .semaine-jours { --rond: 40px; --entre: 6px; }
-    #ecran-espace .semaine-jours .lettre { font-size: 13px; }
-    #ecran-espace > .jour-zone:has(+ .semaine[hidden]) { grid-column: 1 / -1; }
-    /* Ma semaine seule (la classe n'a pas de bloc) : toute la largeur, en plus grand. */
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine:not([hidden]) { grid-column: 1 / -1; }
-    #ecran-espace > .jour-zone:not(:has(> .jour-carte:not([hidden]))) + .semaine .semaine-jours { --rond: 54px; --entre: 18px; }
+    /* La bande : toute la largeur ; à droite de la séance en direct ou de
+       l'évaluation quand il y en a une, le contrôle passe alors dessous. */
+    #ecran-espace > .bande { grid-column: 1 / -1; margin: 26px 0 0; padding: 20px 26px; }
+    #ecran-espace .semaine, #ecran-espace .semaine-ligne { gap: 15px; }
+    #ecran-espace .semaine h2 { font-size: 18px; }
+    #ecran-espace .semaine-jours { --rond: 54px; --entre: 18px; }
+    .bande .controle { padding: 14px 22px 14px 16px; gap: 16px; max-width: 380px; }
+    .calendrier { --l: 62px; }
+    .controle-textes strong { font-size: 19px; }
+    #controle-chapitres { font-size: 16.5px; }
+    #ecran-espace > .jour-zone:has(> .jour-carte:not([hidden])) + .bande { grid-column: 2; flex-direction: column; justify-content: center; padding: 18px; }
+    #ecran-espace > .jour-zone:has(> .jour-carte:not([hidden])) + .bande .semaine { flex: none; }
+    #ecran-espace > .jour-zone:has(> .jour-carte:not([hidden])) + .bande .semaine-jours { --rond: 40px; --entre: 6px; }
+    #ecran-espace > .jour-zone:has(> .jour-carte:not([hidden])) + .bande .controle { padding: 8px 14px; }
+    #ecran-espace > .jour-zone:has(> .jour-carte:not([hidden])) + .bande .calendrier { --l: 44px; }
+    #ecran-espace > .jour-zone:has(+ .bande:not(:has(> :not([hidden])))) { grid-column: 1 / -1; }
     /* Les portes : toutes de la même taille (retour de Gwenaël, 21/11). Le nombre
        de colonnes suit le nombre de portes (--portes, posé par la page) : une
        seule rangée jusqu'à cinq, trois colonnes pour six, quatre au-delà. */
     #applis, #applis:has(> li:nth-child(5)) { --colonnes: var(--portes, 4); --ecart: 22px; row-gap: 34px; margin-top: 38px; }
-    .porte .icone { width: min(100%, 222px); filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
-    .porte .progres { top: 6px; right: calc(50% - min(50%, 105px)); }
+    .porte { --icone: min(100%, 222px); }
+    .porte .icone { filter: drop-shadow(0 14px 14px rgba(8, 40, 90, .22)); }
     .porte-nom { font-size: 23px; }
     #applis[data-portes="5"] .porte-nom { font-size: 20px; }
     .porte-ligne { font-size: 16px; min-height: 28px; }
     @media (max-width: 1023px) { #applis#applis[data-portes="5"] { --colonnes: 3; } }
     /* Le bouton à droite de l'activité : la carte se lit d'un coup d'œil. */
-    .jour-carte, .jour-carte.fini { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    .jour-carte { flex: 1; min-width: 0; min-height: 164px; padding: 22px 28px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto;
                                     grid-template-rows: auto 1fr; align-items: center; gap: 4px 24px; }
     .jour-icone { flex-basis: 112px; width: 112px; height: 112px; margin: -6px 0 -6px -8px; }
     .jour-icone .icone { width: 112px; height: 112px; }
     .jour-icone svg.icone { width: 80px; height: 80px; }
-    .jour-carte.fini .jour-icone { margin: 8px 12px 8px 0; }
     .jour-textes strong { font-size: 28px; letter-spacing: -.02em; }
     .jour-textes span { font-size: 16.5px; }
-    .jour-ensuite { font-size: 16px; }
     .jour-haut { grid-column: 1 / -1; align-self: start; }
-    .jour-bouton, .jour-faits { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
-    .jour-faits { justify-content: center; }
-    /* Lot B2 (choix de Gwenaël, planche B2-7) : dès que la journée a deux
-       étapes, le chemin remplace « Ensuite ». Fait = coché ; en cours = gras,
-       encre ; à venir = gris. Une seule ligne : un nom trop long se coupe
-       d'une ellipse, « Aujourd'hui » jamais. */
-    .jour-carte.avec-chemin .jour-ensuite { display: none; }
-    .jour-carte.avec-chemin .jour-chemin:not([hidden]) { display: flex; }
-    .jour-chemin { align-items: baseline; gap: 7px; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap;
-                   font-size: 16px; line-height: 20px; color: var(--muted); }
-    .jour-chemin > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .jour-chemin > .fleche { flex: none; color: #a3abb8; }
-    .jour-chemin > .en-cours { flex-shrink: 0; color: var(--encre); font-weight: 800; }
-    /* Correctif (Codex, point 10) : les étapes faites ne prennent jamais la
-       place du titre — deux lignes au plus, à droite. */
-    .jour-faits { max-width: 300px; }
-    .jour-faits.compact { max-width: 260px; justify-content: flex-end; text-align: right; }
+    .jour-bouton { margin: 0; min-width: 210px; min-height: 54px; font-size: 20px; }
   }
-  /* --- Téléphone : tout sur un écran (Gwenaël, 23/12/2026). « Ma semaine »
-     tient en deux lignes et les ronds prennent la hauteur VISIBLE qui reste
+  /* --- Téléphone : tout sur un écran (Gwenaël, 23 et 24/12/2026). Le prénom et
+     « Se déconnecter » sur une ligne, la bande dessous, et les ronds prennent la hauteur VISIBLE qui reste
      (100svh : barres du navigateur affichées). Trois par rangée dès cinq
      activités, comme l'écran d'accueil d'un téléphone, deux en dessous ; la
      dernière rangée est centrée. Les ronds gardent une taille minimale : sur
      un tout petit téléphone, la page défile un peu plutôt que de devenir
      illisible. ---------------------------------------------------------- */
   @media (max-width: 599px) {
-    main.etroit:has(#ecran-espace:not([hidden])) { padding-top: 14px; }
-    #ecran-espace > h1 { font-size: 30px; }
-    .identite { margin-bottom: -2px; }
-    #ecran-espace > .semaine { gap: 9px; margin: 6px 0 0; padding: 11px 16px 12px; border-radius: 24px; }
+    main.etroit:has(#ecran-espace:not([hidden])) { padding-top: 10px; }
+    /* Un prénom trop long : la classe et « Se déconnecter » vont à la ligne. */
+    .entete-espace { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; padding-left: 4px; }
+    #ecran-espace h1 { font-size: 25px; line-height: 32px; text-align: left; }
+    .identite { flex-wrap: nowrap; gap: 0 4px; margin: -4px 0 -4px auto; }
+    .identite .classe, .identite #changer { font-size: 13px; }
+    .identite #changer { gap: 5px; padding: 0 2px; white-space: nowrap; }
+    .identite #changer svg { width: 16px; height: 16px; }
+    .bande { gap: 8px 12px; margin: 6px 0 0; padding: 11px 14px 12px; border-radius: 24px; }
     .jour-zone { margin: 8px 0 12px; }
     #ecran-espace .semaine-ligne { gap: 0; width: 100%; }
-    #ecran-espace > .semaine { position: relative; align-items: stretch; }
-    #ecran-espace > .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
-    #ecran-espace .semaine-compte { position: absolute; top: 11px; right: 16px; font-size: 14px; line-height: 20px; }
+    #ecran-espace .semaine { align-items: stretch; gap: 9px; }
+    #ecran-espace .semaine h2 { text-align: left; font-size: 16px; line-height: 20px; }
+    #ecran-espace .semaine-compte { display: none; }
     #ecran-espace .semaine-jours { --rond: min(34px, calc((100vw - 64px - 6 * var(--entre)) / 7)); width: 100%; justify-content: space-between; }
-    #ecran-espace .semaine-jours li { gap: 5px; }
-    #applis { --rangees: 2; --reste: 364px; row-gap: 16px; margin-top: 18px; }
+    /* À côté de la semaine, le calendrier et « Contrôle » ; le jour et les
+       chapitres restent dits au lecteur d'écran. */
+    .semaine:not([hidden]) + .controle { position: relative; flex: none; flex-direction: column; gap: 1px; margin: -5px -6px -6px 0; padding: 6px 9px 5px; border-radius: 16px; }
+    .semaine:not([hidden]) + .controle .calendrier { --l: 42px; }
+    .semaine:not([hidden]) + .controle .controle-textes strong { font-size: 12px; line-height: 15px; }
+    .semaine:not([hidden]) + .controle :is(#controle-suite, #controle-chapitres) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #ecran-espace .semaine:has(+ .controle:not([hidden])) .semaine-jours { --entre: 3px; --rond: min(32px, calc((100vw - 146px - 6 * var(--entre)) / 7)); }
+    /* --dessus : la hauteur de l'en-tête et de la bande, posée par la page. */
+    #applis { --rangees: 2; --reste: calc(219px + var(--dessus, 130px)); row-gap: 16px; margin-top: 18px; }
     #applis > li.aide { margin-top: 4px; }
-    .porte .icone { width: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    .porte { --icone: min(100%, 166px, max(112px, calc((100svh - var(--reste)) / var(--rangees)))); }
     .porte-textes { margin-top: 6px; }
-    #applis:has(> li:nth-child(5)) { --colonnes: 3; --ecart: 4px; --reste: 326px; row-gap: 13px; margin-inline: -8px; }
-    #applis:has(> li:nth-child(7)) { --rangees: 3; --reste: 398px; }
-    #applis:has(> li:nth-child(5)) .porte .icone { width: min(100% - 4px, 122px, max(80px, calc((100svh - var(--reste)) / var(--rangees)))); }
+    #applis:has(> li:nth-child(5)) { --colonnes: 3; --ecart: 4px; --reste: calc(150px + var(--dessus, 130px)); row-gap: 10px; margin: 14px -8px 0; }
+    #applis:has(> li:nth-child(7)) { --rangees: 3; --reste: calc(207px + var(--dessus, 130px)); }
+    #applis:has(> li:nth-child(5)) .porte { --icone: min(100% - 4px, 122px, max(64px, calc((100svh - var(--reste)) / var(--rangees)))); }
     #applis:has(> li:nth-child(5)) .porte-textes { margin-top: 5px; }
     #applis:has(> li:nth-child(5)) .porte-nom { font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: -.02em; }
     #applis:has(> li:nth-child(5)) .porte-ligne { min-height: 20px; column-gap: 4px; font-size: clamp(11.5px, 3.2vw, 13px); }
     #applis:has(> li:nth-child(5)) .ceinture-3d { width: 32px; margin-top: 1px; }
     #applis:has(> li:nth-child(5)) .mondes { gap: 1.5px; margin-top: 2px; }
     #applis:has(> li:nth-child(5)) .monde-p { width: clamp(14px, 4.3vw, 18px); height: clamp(14px, 4.3vw, 18px); }
-    #applis:has(> li:nth-child(5)) .progres { top: 0; right: 4px; width: 22px; height: 22px; }
   }
 </style>
 </head>
@@ -666,14 +652,15 @@ try {
   </section>
 
   <section id="ecran-espace" hidden>
+    <div class="entete-espace">
     <h1 id="titre">Mon espace</h1>
     <div class="identite">
       <span class="classe" id="classe" hidden></span>
       <button type="button" class="secondaire" id="changer"><span>Se déconnecter</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15.5 8l4 4-4 4M19 12H10"/></svg></button>
     </div>
-    <!-- Lot B1 : le bloc « Aujourd'hui ». Trois cartes à la même place ; la
-         séance en direct et l'évaluation passent devant tout (règle CSS :
-         une carte-lien visible cache la carte de la journée). -->
+    </div>
+    <!-- La séance en direct et l'évaluation : la première visible cache
+         l'autre (règle CSS). -->
     <div class="jour-zone" id="jour-zone">
       <a class="jour-carte jour-direct" id="direct-lien" href="direct.php" hidden>
         <span class="jour-haut"><span class="jour-tete">En direct</span></span>
@@ -685,25 +672,22 @@ try {
         <span class="jour-quoi"><span class="jour-icone"><img class="icone" src="images/menu/defi-tables.webp?v=<?= $versionImages ?>" width="480" height="480" alt="" decoding="async"></span><span class="jour-textes"><strong>Évaluation de tables</strong><span id="evaluation-lien-texte">Commencer l’évaluation.</span></span></span>
         <span class="jour-bouton">Commencer</span>
       </a>
-      <section class="jour-carte" id="jour" aria-labelledby="jour-tete" hidden>
-        <div class="jour-haut"><h2 class="jour-tete" id="jour-tete">Aujourd’hui</h2><p class="jour-ensuite" id="jour-ensuite"></p><p class="jour-chemin" id="jour-chemin" hidden></p></div>
-        <div class="jour-quoi"><span class="jour-icone" id="jour-icone"></span><span class="jour-textes"><strong id="jour-nom"></strong><span id="jour-sous"></span></span></div>
-        <a class="jour-bouton" id="jour-bouton" href="#">Commencer</a>
-        <p class="jour-faits" id="jour-faits" hidden></p>
-      </section>
     </div>
-    <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
-      <h2 id="semaine-titre">Ma semaine</h2>
-      <div class="semaine-ligne">
-        <ol class="semaine-jours" id="semaine-jours"></ol>
-        <p class="semaine-compte" id="semaine-compte"></p>
-      </div>
-    </section>
-    <button type="button" class="controle" id="controle" aria-haspopup="dialog" hidden>
-      <span class="controle-date" aria-hidden="true"><small id="controle-mois"></small><b id="controle-numero"></b></span>
-      <span class="controle-textes"><strong id="controle-titre"></strong><span id="controle-chapitres"></span></span>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>
-    </button>
+    <!-- La bande : ce que l'élève a fait cette semaine, et son prochain
+         contrôle. Le travail à faire se voit sur les ronds. -->
+    <div class="bande">
+      <section class="semaine" id="semaine" aria-labelledby="semaine-titre" hidden>
+        <h2 id="semaine-titre">Ma semaine</h2>
+        <div class="semaine-ligne">
+          <ol class="semaine-jours" id="semaine-jours"></ol>
+          <p class="semaine-compte" id="semaine-compte"></p>
+        </div>
+      </section>
+      <button type="button" class="controle" id="controle" aria-haspopup="dialog" hidden>
+        <span class="calendrier" aria-hidden="true"><img src="images/menu/calendrier-rouge.webp?v=<?= $versionImages ?>" width="176" height="189" alt="" decoding="async"><small id="controle-mois"></small><b id="controle-numero"></b></span>
+        <span class="controle-textes"><strong>Contrôle<span id="controle-suite"></span></strong><span id="controle-chapitres"></span></span>
+      </button>
+    </div>
     <h2 class="a-lire-seul" id="portes-titre">Mes activités</h2>
     <ul id="applis" aria-labelledby="portes-titre"></ul>
     <!-- Toucher un jour de « Ma semaine » (choix de Gwenaël, 23/12/2026) : ce
@@ -834,34 +818,21 @@ try {
     });
     if (!copie.jauges || typeof copie.jauges !== "object" || Array.isArray(copie.jauges)) copie.jauges = {};
     if (!copie.haut || typeof copie.haut !== "object") copie.haut = null;
-    // Lot B2 : la liste du jour de la classe, gardée avec le reste — sinon,
-    // au retour d'une appli, le bloc « Aujourd'hui » montrerait d'abord le
-    // mode automatique, puis sauterait à la liste à la réponse du serveur.
-    // Relue comme ce qui vient du serveur : trois clés au plus, parmi les
-    // portes de la copie elle-même (correctif Codex, point 13 : pas la liste
-    // des moteurs de jauge — une appli ouverte sans jauge reste dans la liste).
-    const portesCopie = copie.applis.map(appli => appli.cle);
-    // Lot B3 : « Aucun » (pas de bloc pour la classe : exactement ["@aucun"],
-    // la clé réservée de JOUR_AUCUN, plus bas) se garde tel quel — une copie
-    // qui le perdrait remontrerait le bloc au retour d'une appli.
-    const copieSansBloc = Array.isArray(copie.jour) && copie.jour.length === 1 && copie.jour[0] === "@aucun";
-    copie.jour = copieSansBloc ? ["@aucun"]
-      : Array.isArray(copie.jour) ? copie.jour.filter(cle => typeof cle === "string"
-      && portesCopie.includes(cle)).slice(0, 3) : [];
     return copie;
   }
   function ecrireCopie(copie) {
     try { stockage()?.setItem(CLE_COPIE, JSON.stringify(copie)); } catch (_) {}
   }
-  // Correctif B3 (relecture Codex, point 10) : la liste du jour d'une réponse
-  // du serveur telle que la copie la garderait (lireCopie la relit ainsi) —
-  // pour savoir, au retour dans l'onglet, si la réponse change ce que la copie
-  // vient de dessiner. « Aucun » se garde tel quel.
-  function jourPourLaCopie(donnees) {
-    const portes = (donnees.applis || []).filter(appli => appli.disponible && appli.url).map(appli => appli.cle);
-    const jour = Array.isArray(donnees.jour) ? donnees.jour : [];
-    if (jour.length === 1 && jour[0] === "@aucun") return ["@aucun"];
-    return jour.filter(cle => typeof cle === "string" && portes.includes(cle)).slice(0, 3);
+  // « Le travail du jour » (24/12/2026) : les séances cochées par le professeur
+  // que l'élève n'a pas encore finies aujourd'hui. Le SERVEUR le dit
+  // (api/eleve.php, « aFaire » : {jour, cles} ; lib/applis.php, seance_finie,
+  // la règle qui ouvre aussi Solèy). Relu ici, réponse ou copie de l'onglet :
+  // seulement des applis de l'élève, et seulement le jour même (une copie
+  // d'hier n'allume rien).
+  function seancesAFaire(donnees) {
+    const lu = donnees.aFaire;
+    if (!lu || typeof lu !== "object" || lu.jour !== jourDeLAppareil() || !Array.isArray(lu.cles)) return [];
+    return (donnees.applis || []).filter(appli => appli.disponible && appli.url && lu.cles.includes(appli.cle)).map(appli => appli.cle);
   }
   function garderCopie(code, donnees, jauges) {
     if (lireCode() !== code) return;
@@ -876,8 +847,8 @@ try {
         typeof appli.ferme === "string" && appli.ferme.trim() ? {ferme: appli.ferme.trim().slice(0, 120)} : {})),
       jauges: jauges || {},
       haut: hautCourant || (ancienne ? ancienne.haut : null),
-      // Lot B2 : la liste du jour (relue par lireCopie).
-      jour: Array.isArray(donnees.jour) ? donnees.jour.filter(cle => typeof cle === "string").slice(0, 3) : []
+      // (Relu par seancesAFaire à chaque dessin.)
+      aFaire: donnees.aFaire || null
     };
     // L'appli Cours (lot « cours-appli ») : ses chapitres, seulement si la
     // classe l'a — au retour d'une fiche, l'écran du chapitre se dessine tout
@@ -1699,7 +1670,7 @@ try {
   }
 
   // Ce qu'une appli dit de la semaine : ses jours de travail depuis lundi,
-  // s'il a déjà travaillé une fois, et ce qu'elle félicite. null : le moteur
+  // et s'il a déjà travaillé une fois. null : le moteur
   // ne sait pas le dire (une copie d'avant le lot S1).
   function semaineDe(P, brut, aujourdhui) {
     if (!P || typeof P.resumeSuivi !== "function") return null;
@@ -1711,8 +1682,7 @@ try {
       // (23/12/2026 : le détail de ces jours-là, pour la feuille du jour.)
       details: resume.jours.filter(j => j && jourValide(j.jour) && j.jour >= lundi && j.jour <= aujourdhui)
         .map(j => ({jour: j.jour, lignes: Array.isArray(j.lignes) ? j.lignes.filter(l => l && typeof l === "object") : []})),
-      travail: Boolean(resume.dernier),
-      feliciter: Array.isArray(resume.feliciter) ? resume.feliciter : []
+      travail: Boolean(resume.dernier)
     };
   }
 
@@ -1837,53 +1807,6 @@ try {
     return "";
   }
 
-  // Le gain d'une appli cette semaine, en mots (vide : rien de gagné).
-  function gainDe(cle, P, brut, semaine, aujourdhui) {
-    const f = semaine ? semaine.feliciter : [];
-    const nombres = (type, champ) => f.filter(x => x && x.type === type && Number.isInteger(x[champ]))
-      .map(x => x[champ]).sort((a, b) => a - b);
-    if (cle === "defi-tables") {
-      const tables = nombres("table", "table");
-      if (!tables.length) return "";
-      return tables.length > 1 ? `↑ tables de ${tables.slice(0, -1).join(", ")} et de ${tables[tables.length - 1]} passées cette semaine` : `↑ table de ${tables[0]} passée cette semaine`;
-    }
-    if (cle === "splat") {
-      const mondes = nombres("monde", "monde");
-      if (!mondes.length) return "";
-      return mondes.length > 1 ? `↑ mondes ${enListe(mondes)} finis cette semaine` : `↑ monde ${mondes[0]} fini cette semaine`;
-    }
-    if (cle === "flash-anzan") {
-      const grades = nombres("grade", "grade");
-      const nom = grades.length && typeof P.nomGrade === "function" ? P.nomGrade(grades[grades.length - 1]) : "";
-      return nom ? `↑ ${nom} réussi cette semaine` : "";
-    }
-    if (cle === "defi-calcul") {
-      // Lot K1 (choix de Gwenaël, 25/11, planche K1-4) : les ÉTOILES gagnées
-      // depuis lundi (resumeProf : le jour où chacune a été gagnée la
-      // première fois) — « ↑ +3 étoiles cette semaine ».
-      const CORE = window.MATHSGO_DEFI_CALCUL_CORE;
-      if (!CORE || typeof P.resumeProf !== "function") return "";
-      const lundi = lundiDeJour(aujourdhui);
-      const resume = P.resumeProf(brut, CORE.carte(), aujourdhui);
-      let n = 0;
-      (resume.modules || []).forEach(m => (m.entrees || []).forEach(jour => {
-        if (typeof jour === "string" && jour >= lundi && jour <= aujourdhui) n += 1;
-      }));
-      return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
-    }
-    if (cle === "defi-conversions") {
-      // Lot 5 (06/12/2026) : une ceinture gagnée depuis lundi, sinon les
-      // étoiles gagnées pour la première fois (resumeSuivi.feliciter).
-      const CARTE = window.MATHSGO_CONVERSIONS_CARTE;
-      const ceintures = nombres("ceinture", "ceinture");
-      const palier = ceintures.length && CARTE ? (CARTE.PALIERS || []).find(x => x.n === ceintures[ceintures.length - 1]) : null;
-      if (palier) return `↑ ceinture ${palier.ceinture} gagnée cette semaine`;
-      const n = f.filter(x => x && x.type === "etoiles" && Number.isInteger(x.etoiles)).reduce((t, x) => t + x.etoiles, 0);
-      return n ? `↑ +${n} étoile${n > 1 ? "s" : ""} cette semaine` : "";
-    }
-    return "";
-  }
-
   // Retouches du 08/12/2026 : Défi conversions montre ses six ceintures même
   // à un élève qui n'a encore rien fait — SEULEMENT quand le serveur a dit
   // « pas de parcours » (une lecture en panne ne montre pas « 0 étoile »), et
@@ -1915,9 +1838,9 @@ try {
     if (!parcours.some(Boolean)) return jauges;
     // Un moteur par activité, et seulement pour celles qui ont un parcours.
     const moteurs = await Promise.all(aLire.map((cle, i) => (parcours[i] ? chargerMoteur(cle) : null)));
-    // Lot S3 : la semaine, toutes applis ensemble, et les applis ouvertes.
+    // Lot S3 : la semaine, toutes applis ensemble.
     const aujourdhui = jourDeLAppareil();
-    const espace = {aujourdhui, jours: [], travail: false, faits: [], ouvertes: aLire.filter((cle, i) => Boolean(parcours[i])),
+    const espace = {aujourdhui, jours: [], travail: false,
       // (23/12/2026 : la feuille d'un jour, {jour: [{cle, fait, gagne}]}, et « À retravailler ».)
       details: {}, revoir: []};
     aLire.forEach((cle, i) => {
@@ -1930,8 +1853,6 @@ try {
       if (semaine) {
         semaine.jours.forEach(jour => { if (!espace.jours.includes(jour)) espace.jours.push(jour); });
         if (semaine.travail) espace.travail = true;
-        // Lot B1 : le jour vert d'aujourd'hui, pour le bloc « Aujourd'hui ».
-        if (semaine.jours.includes(aujourdhui)) espace.faits.push(cle);
         semaine.details.forEach(({jour, lignes}) => {
           let detail = {cle, fait: "", gagne: ""};
           try { detail = detailDuJour(cle, P, parcours[i], jour, lignes, aujourdhui); } catch (_) { /* le nom de l'appli reste */ }
@@ -1941,9 +1862,6 @@ try {
       let revoir = "";
       try { revoir = aRevoirDe(cle, P, parcours[i], donnees.reglages || {}, aujourdhui); } catch (_) { revoir = ""; }
       if (revoir && espace.revoir.length < 3) espace.revoir.push({cle, quoi: revoir});
-      let gain = "";
-      try { gain = gainDe(cle, P, parcours[i], semaine, aujourdhui); } catch (_) { gain = ""; }
-      if (gain) jauge = Object.assign({}, jauge || {}, {gain});
       if (jauge) jauges[cle] = jauge;
     });
     espace.jours.sort();
@@ -2092,23 +2010,6 @@ try {
     return typeof jauge.compte === "string" ? ecrire(texteCourt(jauge.compte)) : ligne;
   }
 
-  // Un progrès cette semaine (lot S3 : une table passée, un monde fini, un
-  // grade, des étoiles) : une petite flèche en haut à droite ; le lecteur
-  // d'écran et la souris disent lequel.
-  function progresDe(jauge) {
-    const gain = jauge && typeof jauge === "object" && typeof jauge.gain === "string" ? texteCourt(jauge.gain.replace(/^↑\s*/, "")) : "";
-    if (!gain) return null;
-    const badge = document.createElement("span");
-    badge.className = "progres";
-    badge.setAttribute("role", "img");
-    badge.setAttribute("aria-label", gain);
-    badge.setAttribute("title", gain);
-    const svg = elementSvg("svg", {width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true", focusable: "false"});
-    svg.append(elementSvg("path", {d: "M7 12V2.6M2.8 6.6L7 2.4L11.2 6.6", fill: "none", stroke: "currentColor", "stroke-width": "2.4", "stroke-linecap": "round", "stroke-linejoin": "round"}));
-    badge.append(svg);
-    return badge;
-  }
-
   // Solèy (étape 3, 18/12/2026) : une porte que le serveur dit FERMÉE
   // (« ferme » : la phrase, api/eleve.php) — le réglage d'ouverture de la
   // classe. Seulement une chaîne courte ; tout le reste vaut « ouverte ».
@@ -2116,7 +2017,7 @@ try {
     return appli && typeof appli.ferme === "string" && appli.ferme.trim() ? appli.ferme.trim().slice(0, 120) : "";
   }
 
-  function porteDe(appli, jauge, donnees, code, nCours) {
+  function porteDe(appli, jauge, donnees, code, nCours, aFaire) {
     const li = document.createElement("li");
     const fermee = phraseFermee(appli);
     // Une porte fermée n'est pas un lien : on ne peut pas l'ouvrir (le
@@ -2134,7 +2035,9 @@ try {
       porte.href = adresseAppli(appli, donnees.billet || "");
       porte.addEventListener("click", event => ouvrirAppli(event, porte, appli, code, donnees.billet || ""));
     }
-    porte.innerHTML = dessinDePorte(appli.cle, jauge);
+    const rond = document.createElement("span");
+    rond.className = "rond-porte";
+    rond.innerHTML = dessinDePorte(appli.cle, jauge);
     const textes = document.createElement("span");
     textes.className = "porte-textes";
     const nom = document.createElement("strong");
@@ -2147,179 +2050,19 @@ try {
       ligne = document.createElement("span");
       ligne.className = "porte-ligne ferme";
       ligne.textContent = fermee;
+    } else if (aFaire) {
+      const point = document.createElement("span");
+      point.className = "point-a-faire";
+      point.setAttribute("aria-hidden", "true");
+      rond.append(point);
+      ligne = document.createElement("span");
+      ligne.className = "porte-ligne a-faire";
+      ligne.textContent = "À faire";
     } else ligne = ligneDe(appli.cle, jauge, nCours);
     textes.append(nom, ligne);
-    porte.append(textes);
-    const progres = fermee ? null : progresDe(jauge);
-    if (progres) porte.append(progres);
+    porte.append(rond, textes);
     li.append(porte);
     return li;
-  }
-
-  // ===================================================== lot B1 : « Aujourd'hui »
-  //
-  // Une seule chose à faire, en grand. On montre la première étape pas encore
-  // faite AUJOURD'HUI — « faite » = le jour vert de l'appli (resumeSuivi de son
-  // moteur, la même règle que « Ma semaine ») ; une activité finie pour de bon
-  // est sautée ; Mes cours n'est jamais « faite » (on ne peut pas savoir si une
-  // leçon a été lue) : quand c'est son tour, elle reste pour la journée. Rien
-  // n'est verrouillé : toutes les portes restent ouvertes. La séance en direct
-  // et l'évaluation passent devant (règle CSS : leur carte, visible, cache
-  // celle-ci). Le bloc garde la même hauteur dans tous ses états.
-  //
-  // Les étapes : la LISTE choisie par le professeur pour la classe (lot B2,
-  // « Ma classe › Réglages » : d'abord, puis, puis — reçue avec les données de
-  // l'élève, « jour ») quand elle donne au moins une de ses portes ; sinon le
-  // mode AUTOMATIQUE du lot B1 : Défi tables quand la classe l'a, sinon la
-  // première activité de la classe, puis Mes cours (l'idée de Gwenaël).
-  //
-  // Lot B3 (21/11/2026, choix de Gwenaël) : « AUCUN » — le professeur peut
-  // choisir que sa classe n'ait pas de bloc. La liste est alors ["@aucun"]
-  // (lib/applis.php, JOUR_AUCUN : une clé réservée, qui n'est pas une appli) :
-  // aucune étape, la carte reste cachée, et la feuille de style fait de « Ma
-  // semaine » la tête de la page. Et une liste peut nommer une porte que seuls
-  // quelques élèves ont : le serveur n'envoie à chacun que SES portes, et la
-  // règle d'ici (ignorer ce qui n'est pas une de ses portes) fait le reste.
-  const CHECK_BLANC = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const JOUR_AUCUN = "@aucun";
-  function sansBloc(jour) {
-    return Array.isArray(jour) && jour.length === 1 && jour[0] === JOUR_AUCUN;
-  }
-  // Relecture Codex n°2 de Solèy (B2, décision du chef de chantier, 18/12/2026) :
-  // Solèy est une RÉCOMPENSE, pas une tâche du jour — jamais une étape, ni de
-  // la liste du professeur (le serveur ne l'y met plus ; une liste ancienne
-  // qui le nommerait est ignorée ici aussi), ni du mode automatique.
-  const HORS_DU_JOUR = ["soley"];
-  function etapesDuJour(visiblesTous, jour) {
-    if (sansBloc(jour)) return [];
-    const visibles = visiblesTous.filter(appli => !HORS_DU_JOUR.includes(appli.cle));
-    if (Array.isArray(jour) && jour.length) {
-      const choisies = [];
-      jour.forEach(cle => {
-        const appli = visibles.find(a => a.cle === cle);
-        if (appli && !choisies.includes(appli) && choisies.length < 3) choisies.push(appli);
-      });
-      // Mes cours seulement au bout (le serveur le garantit ; une copie
-      // trafiquée ne fait pas mieux).
-      const place = choisies.findIndex(a => a.cle === "cours");
-      if (place >= 0 && place !== choisies.length - 1) choisies.splice(place, 1);
-      if (choisies.length) return choisies;
-    }
-    const activites = visibles.filter(appli => appli.cle !== "cours");
-    const liste = [];
-    const tables = activites.find(appli => appli.cle === "defi-tables");
-    if (tables) liste.push(tables); else if (activites.length) liste.push(activites[0]);
-    const cours = visibles.find(appli => appli.cle === "cours");
-    if (cours) liste.push(cours);
-    return liste.slice(0, 3);
-  }
-  function termineePourDeBon(appli, jauge) {
-    return appli.cle === "splat" && Boolean(jauge) && jauge.total > 0 && jauge.fait >= jauge.total;
-  }
-  function sousTitre(appli, jauge, nCours) {
-    if (appli.cle === "cours") return nCours > 1 ? `${nCours} chapitres` : "1 chapitre";
-    if (!jauge || jauge.neuve) return "Ta première séance";
-    if (appli.cle === "defi-tables" && jauge.aujourdhui && typeof jauge.aujourdhui.quoi === "string" && jauge.aujourdhui.quoi) return jauge.aujourdhui.quoi;
-    return "Reprends où tu en es";
-  }
-  // Lot B2 : en haut à droite, deux lignes écrites ensemble, et la feuille de
-  // style choisit (rien ne saute quand la fenêtre change de taille) :
-  //  - au téléphone, « Ensuite : X » tant qu'il reste une étape après celle du
-  //    bouton ; sinon ce qui est fait aujourd'hui (« ✓ Défi tables ») ;
-  //  - sur ordinateur (900 px et plus), dès que la journée a deux étapes ou
-  //    plus, le CHEMIN de la journée : « ✓ Défi tables → SPLAT! → Mes cours »
-  //    (fait = coché, en cours = gras, à venir = gris). À « C'est fait ! »,
-  //    rien en haut à droite.
-  function poserChemin(chemin, liste, estFaite, enCours) {
-    chemin.textContent = "";
-    liste.forEach((appli, i) => {
-      if (i) {
-        const fleche = document.createElement("span");
-        fleche.className = "fleche";
-        fleche.setAttribute("aria-hidden", "true");
-        fleche.textContent = "→";
-        chemin.append(fleche);
-      }
-      const etape = document.createElement("span");
-      etape.className = estFaite(appli) ? "fait" : appli === enCours ? "en-cours" : "a-venir";
-      etape.textContent = estFaite(appli) ? `✓ ${appli.nom}` : appli.nom;
-      chemin.append(etape);
-    });
-  }
-  function poserJour(visibles, jauges, espace, donnees, code, nCours) {
-    const carte = $("jour");
-    const bouton = $("jour-bouton");
-    const ensuite = $("jour-ensuite");
-    const chemin = $("jour-chemin");
-    const faitsDuJour = $("jour-faits");
-    // (Solèy fermé, étape 3 : une porte fermée n'est jamais l'étape du jour.)
-    const liste = etapesDuJour(visibles.filter(appli => !(typeof appli.ferme === "string" && appli.ferme.trim())), donnees.jour);
-    if (!liste.length) { carte.hidden = true; return; }
-    const faits = espace ? espace.faits : [];
-    const estFaite = appli => appli.cle !== "cours"
-      && (faits.includes(appli.cle) || termineePourDeBon(appli, jauges[appli.cle] || null));
-    const reste = liste.filter(appli => !estFaite(appli));
-    const faites = liste.filter(appli => estFaite(appli) && faits.includes(appli.cle));
-    carte.hidden = false;
-    ensuite.textContent = "";
-    chemin.textContent = "";
-    faitsDuJour.textContent = "";
-    if (!reste.length) {
-      carte.classList.add("fini");
-      carte.classList.remove("avec-chemin");
-      chemin.hidden = true;
-      $("jour-icone").innerHTML = CHECK_BLANC;
-      $("jour-nom").textContent = "C’est fait !";
-      $("jour-sous").textContent = "Pour aujourd’hui, à toi de choisir.";
-      bouton.hidden = true;
-      // Correctif (Codex, point 10) : trois étapes faites — une ligne de texte
-      // qui peut passer sur deux lignes, au lieu de trois pastilles : le bloc
-      // garde sa hauteur.
-      if (faites.length >= 3) faitsDuJour.classList.add("compact"); else faitsDuJour.classList.remove("compact");
-      faites.forEach(appli => {
-        const fait = document.createElement("span");
-        fait.textContent = `✓ ${appli.nom}`;
-        faitsDuJour.append(fait);
-      });
-      faitsDuJour.hidden = false;
-      return;
-    }
-    carte.classList.remove("fini");
-    faitsDuJour.hidden = true;
-    bouton.hidden = false;
-    const appli = reste[0];
-    $("jour-icone").innerHTML = dessinDePorte(appli.cle, jauges[appli.cle] || null);
-    $("jour-nom").textContent = appli.nom;
-    $("jour-sous").textContent = sousTitre(appli, jauges[appli.cle] || null, nCours);
-    if (appli.cle === "cours") {
-      bouton.textContent = "Ouvrir mes cours";
-      bouton.href = "#cours";
-      bouton.onclick = null;
-    } else {
-      bouton.textContent = "Commencer";
-      bouton.href = adresseAppli(appli, donnees.billet || "");
-      bouton.onclick = event => ouvrirAppli(event, bouton, appli, code, donnees.billet || "");
-    }
-    if (reste[1]) {
-      const nom = document.createElement("b");
-      nom.textContent = reste[1].nom;
-      ensuite.append("Ensuite : ", nom);
-    } else if (faites.length > 1) {
-      // Correctif (Codex, point 10) : au petit téléphone, deux noms cochés ne
-      // tiennent pas à côté d'« Aujourd'hui » — le compte, la feuille de style
-      // choisit (moins de 360 px).
-      const noms = document.createElement("span");
-      noms.className = "noms";
-      noms.textContent = faites.map(fait => `✓ ${fait.nom}`).join("  ");
-      const compte = document.createElement("span");
-      compte.className = "compte";
-      compte.textContent = `✓ ${faites.length} étapes faites`;
-      ensuite.append(noms, compte);
-    } else if (faites.length) ensuite.textContent = `✓ ${faites[0].nom}`;
-    const avecChemin = liste.length >= 2;
-    chemin.hidden = !avecChemin;
-    if (avecChemin) poserChemin(chemin, liste, estFaite, appli);
-    if (avecChemin) carte.classList.add("avec-chemin"); else carte.classList.remove("avec-chemin");
   }
 
   // ------------------------------------------------------- la séance en direct
@@ -2459,34 +2202,8 @@ try {
       revoir: connues(brut.revoir).map(x => ({cle: x.cle, quoi: court(x.quoi)})).filter(x => x.quoi).slice(0, 3),
       aujourdhui: jourValide(brut.aujourdhui) ? brut.aujourdhui : "",
       jours: Array.isArray(brut.jours) ? brut.jours.filter(jourValide) : [],
-      travail: brut.travail === true,
-      // Lot B1 : les applis faites AUJOURD'HUI (leur jour vert), lues le jour même.
-      faits: Array.isArray(brut.faits) && jourValide(brut.aujourdhui) && brut.aujourdhui === jourDeLAppareil()
-        ? brut.faits.filter(c => typeof c === "string" && Object.prototype.hasOwnProperty.call(JAUGES, c)) : [],
-      ouvertes: Array.isArray(brut.ouvertes)
-        ? brut.ouvertes.filter(c => typeof c === "string" && Object.prototype.hasOwnProperty.call(JAUGES, c)) : []
+      travail: brut.travail === true
     };
-  }
-
-  // Correctif S3 (Codex, nº 2) : les gains sont ceux de la semaine de la
-  // LECTURE. Lus une autre semaine (une copie de dimanche relue lundi, une
-  // copie sans date), ils ne se montrent plus, même hors ligne : le lundi,
-  // les tuiles repartent à neuf dès le premier dessin. Une jauge qui n'était
-  // qu'un gain disparaît avec lui (la tuile ne remonte pas pour rien).
-  function sansGainsPerimes(jauges, espace) {
-    if (!jauges || typeof jauges !== "object") return {};
-    const aujourdhui = jourDeLAppareil();
-    const lu = espace ? espace.aujourdhui : "";
-    if (lu && lu <= aujourdhui && lundiDeJour(lu) === lundiDeJour(aujourdhui)) return jauges;
-    const propres = {};
-    Object.keys(jauges).forEach(cle => {
-      const jauge = jauges[cle];
-      if (!jauge || typeof jauge !== "object" || Array.isArray(jauge) || !("gain" in jauge)) { propres[cle] = jauge; return; }
-      const reste = Object.assign({}, jauge);
-      delete reste.gain;
-      if (Object.keys(reste).length) propres[cle] = reste;
-    });
-    return propres;
   }
 
   const JOURS_LETTRES = [["L", "lundi"], ["M", "mardi"], ["M", "mercredi"], ["J", "jeudi"], ["V", "vendredi"], ["S", "samedi"], ["D", "dimanche"]];
@@ -2654,14 +2371,14 @@ try {
   // ------------------------------------------- « Mon prochain contrôle » (24/12/2026)
   //
   // Une date et des chapitres choisis par le professeur (api/eleve.php,
-  // « controle »). L'élève voit une ligne sous Ma semaine, jusqu'au jour du
-  // contrôle compris ; la toucher montre les cours à revoir. Rien d'autre :
-  // ni rappel, ni compte de ce qu'il n'a pas ouvert.
+  // « controle »). L'élève voit un petit calendrier à cette date, jusqu'au
+  // jour du contrôle compris ; le toucher montre les cours à revoir. Rien
+  // d'autre : ni rappel, ni compte de ce qu'il n'a pas ouvert.
   let controleCourant = null;
   const MOIS_COURTS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 
   // Relu (réponse du serveur ou copie de l'onglet) : une vraie date, pas
-  // passée, et des chapitres que l'élève a. null : pas de ligne.
+  // passée, et des chapitres que l'élève a. null : pas de calendrier.
   function controleLu(brut, cours) {
     if (!brut || typeof brut !== "object" || !jourValide(brut.jour) || !Array.isArray(brut.chapitres)) return null;
     if (brut.jour < jourDeLAppareil()) return null;
@@ -2683,14 +2400,14 @@ try {
     const c = controleCourant;
     $("controle").hidden = !c;
     if (!c) {
-      ["controle-mois", "controle-numero", "controle-titre", "controle-chapitres"].forEach(id => { $(id).textContent = ""; });
+      ["controle-mois", "controle-numero", "controle-suite", "controle-chapitres"].forEach(id => { $(id).textContent = ""; });
       fermerControle();
       return;
     }
     const d = new Date(`${c.jour}T12:00:00`);
     $("controle-mois").textContent = MOIS_COURTS[d.getMonth()];
     $("controle-numero").textContent = String(d.getDate());
-    $("controle-titre").textContent = motsDuControle(c.jour).titre;
+    $("controle-suite").textContent = motsDuControle(c.jour).titre.replace(/^Contrôle/, "");
     $("controle-chapitres").textContent = c.chapitres.map(x => x.chapitre || x.titre).join(", ");
     if ($("feuille-controle").open) remplirControle();
   }
@@ -2756,19 +2473,18 @@ try {
     $("classe").textContent = donnees.classe || "";
     $("classe").hidden = !donnees.classe;
 
-    // Lot S3 : « Ma semaine » et les applis déjà ouvertes, lues avec les
+    // Lot S3 : « Ma semaine », lue avec les
     // jauges (rien quand elles ne sont pas encore là).
     const espace = espaceLu(jauges);
-    const ouvertes = espace ? espace.ouvertes : [];
     document.body.dataset.teinte = teinteDuJour(jourAffiche);
     poserSemaine(espace, {applis: (donnees.applis || []).filter(a => a.disponible && a.url), code, billet: donnees.billet || ""});
-    jauges = sansGainsPerimes(jauges, espace);
 
     const liste = $("applis");
     liste.textContent = "";
     const disponibles = (donnees.applis || []).filter(a => a.disponible && a.url);
     const cours = coursLus(donnees.cours);
     coursOuverts = cours;
+    const aFaire = seancesAFaire(donnees);
     poserControle(donnees.controle, cours);
     const nCours = cours ? cours.length : 0;
     const visibles = disponibles.filter(a => a.cle !== "cours" || nCours);
@@ -2779,7 +2495,7 @@ try {
     // La dernière rangée est centrée par la feuille de style, quel que soit
     // le nombre de portes.
     portes.forEach(appli => {
-      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours);
+      const li = porteDe(appli, (jauges || {})[appli.cle] || null, donnees, code, nCours, aFaire.includes(appli.cle));
       liste.append(li);
     });
     // Grand écran : les portes toutes égales, une rangée jusqu'à cinq, trois
@@ -2794,7 +2510,6 @@ try {
     tuileEvaluation.onclick = appliEvaluation
       ? event => ouvrirAppli(event, tuileEvaluation, appliEvaluation, code, donnees.billet || "")
       : event => event.preventDefault();
-    poserJour(visibles, jauges || {}, espace, donnees, code, nCours);
     if (!liste.children.length) {
       const li = document.createElement("li");
       li.className = "aide";
@@ -2809,6 +2524,9 @@ try {
     $("ecran-code").hidden = true;
     $("ecran-espace").hidden = false;
     document.body.classList.remove("sur-code");
+    // Sur téléphone, les ronds prennent la hauteur qui reste (feuille de style,
+    // --reste) : ce qu'il y a au-dessus, lu quand l'écran est montré.
+    liste.style.setProperty("--dessus", `${[".entete-espace", ".bande"].reduce((h, x) => h + document.querySelector(x).offsetHeight, 0)}px`);
 
     if (!dejaSuivi) surveillerDirect(code);
     // Les tuiles du haut : la dernière lecture de api/direct.php si elle est
@@ -3113,19 +2831,12 @@ try {
         garderCopie(code, donnees, dessinees);
       };
       const lecture = lireJauges(donnees, code, auNeuf).catch(() => ({}));
-      // Correctif B3 (relecture Codex, point 10) : au retour dans l'onglet, une
-      // réponse qui CHANGE la liste du jour de la copie (« Aucun » reçu, une
-      // autre liste) s'applique et se garde tout de suite, avec les jauges de
-      // la copie — avant, le bouton de la copie restait affiché tant qu'une
-      // jauge lente n'était pas lue. Les jauges fraîches complètent ensuite.
-      // Une réponse qui ne change pas la liste : un seul redessin, comme avant.
-      if (copie && JSON.stringify(jourPourLaCopie(donnees)) !== JSON.stringify(copie.jour || [])) {
-        afficherEspace(donnees, code, copie.jauges);
-        garderCopie(code, donnees, copie.jauges);
-      } else if (copie && fermes(donnees.applis) !== fermes(copie.applis)) {
-        // Relecture Codex n°2 de Solèy (B1) : de même quand une porte s'ouvre
-        // ou se ferme — la tuile fermée de la copie ne reste pas un lien, ni
-        // l'inverse.
+      // Au retour dans l'onglet, une réponse qui CHANGE ce que la copie vient de
+      // dessiner — une séance finie (cochée dans « À faire »), une porte qui
+      // s'ouvre ou se ferme (Solèy) — s'applique et se garde tout de suite,
+      // avec les jauges de la copie, sans attendre une jauge lente. Sinon : un
+      // seul redessin.
+      if (copie && (seancesAFaire(donnees).join() !== seancesAFaire(copie).join() || fermes(donnees.applis) !== fermes(copie.applis))) {
         afficherEspace(donnees, code, copie.jauges);
         garderCopie(code, donnees, copie.jauges);
       }

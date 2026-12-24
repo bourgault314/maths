@@ -162,6 +162,12 @@ body.ecran-interne #lien-retour { display: none; }
   .suivi-garde { align-items: flex-start; padding-top: max(16px, min(9vh, 80px)); overflow-y: auto; }
 }
 
+/* « Se déconnecter » alors que des réponses de l'évaluation attendent encore :
+   la même carte, une phrase et deux choix. */
+.cec-garde .cec-garde-titre { text-wrap: balance; }
+.sortie-attente-texte { margin: 0 0 18px; color: var(--ink); font-size: 1.05rem; line-height: 1.45; text-align: center; }
+.cec-garde-titre:focus { outline: none; }
+
 .brand img { display: block; width: 105px; height: auto; aspect-ratio: 1338 / 622; }
 .back-icon { display: grid; place-items: center; flex: 0 0 auto; }
 .back-icon svg { display: block; width: 20px; height: 20px; }
