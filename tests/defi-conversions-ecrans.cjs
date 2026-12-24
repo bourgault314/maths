@@ -43,7 +43,8 @@ const PAGE = "/outils/conversions/defi_conversions.html";
 const CAPTURES = process.env.DEFI_CONVERSIONS_CAPTURES || "";
 const GRAINE = 50000;
 const JOUR = "2026-11-11";
-const TAILLES = [{nom: "390x844", largeur: 390, hauteur: 844}, {nom: "375x667", largeur: 375, hauteur: 667}, {nom: "1440x900", largeur: 1440, hauteur: 900}];
+const TAILLES = [{nom: "390x844", largeur: 390, hauteur: 844}, {nom: "375x667", largeur: 375, hauteur: 667}, {nom: "1440x900", largeur: 1440, hauteur: 900}]
+  .filter(t => !process.env.DEFI_CONVERSIONS_TAILLES || process.env.DEFI_CONVERSIONS_TAILLES.split(",").includes(t.nom));
 const TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon"};
 
@@ -326,8 +327,8 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await jouerTente(page, ou, taille, {faux: [3], jnsp: [5], captures: true});
   assert.equal(await page.getByText("Pas encore.").count(), 1);
   assert.equal(await page.getByText("8 justes sur 10 · il en faut 9").count(), 1);
-  assert.equal(await page.locator(".corr div").count(), 2, "les deux erreurs corrigées à la fin");
-  assert.equal(await page.locator(".corr").getByText("je ne savais pas").count(), 1);
+  assert.equal(await page.locator(".corr .err").count(), 2, "les deux erreurs corrigées à la fin");
+  assert.equal(await page.locator(".corr").getByText("Tu ne savais pas.").count(), 1);
   await tientEntier(page, `${ou}, pas encore`);
   await capture(page, taille, "05-pas-encore");
   let s = await stocke(page);
@@ -361,6 +362,11 @@ async function scenarioPremierJour(navigateur, base, taille) {
   await tientEntier(page, `${ou}, à toi`);
   await capture(page, taille, "07-a-toi-outil");
   await repondre(page, false);
+  // (24/12/2026 : la seconde chance, puis la correction.)
+  if (await page.locator(".zone .etiq.pas-encore").count()) {
+    memesPlaces(avant, await places(page), `${ou}, « Pas encore »`);
+    await repondre(page, false);
+  }
   memesPlaces(avant, await places(page), `${ou}, après une erreur`);
   await capture(page, taille, "08-a-toi-erreur");
   // Lot C (12/12/2026) : après une erreur, UN seul cadre, vert (la bonne
@@ -829,6 +835,7 @@ async function scenarioAideParSorte(navigateur, base, taille) {
   await passerExemple(page);
   assert.equal(await phaseAToi(page), "aucun");
   const ratee = await repondre(page, false);
+  if (await page.locator(".zone .etiq.pas-encore").count()) await repondre(page, false);
   await bouton(page, "Suivant");
   await passerExemple(page);
   assert.equal(await phaseAToi(page), "image", `${ou} : après une erreur, l'image revient`);

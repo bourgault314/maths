@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-etoiles">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-erreurs">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -109,9 +109,10 @@
   </div>
 
   <script src="./conversions_carte.js?v=20261224-prix"></script>
-  <script src="./conversions_generateurs.js?v=20261224-prix"></script>
+  <script src="./conversions_generateurs.js?v=20261225-reunion"></script>
   <script src="./defi_conversions_parcours.js?v=20261224-journal-prix"></script>
   <script src="./defi_conversions_aides.js?v=20261224-prix"></script>
+  <script src="./defi_conversions_retenir.js?v=20261224-erreurs"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
        l'habillage du suivi. -->
   <script src="../../assets/js/code-en-cases.js?v=20261111-2"></script>
@@ -123,6 +124,7 @@
     const G = window.MATHSGO_CONVERSIONS;
     const P = window.MATHSGO_DEFI_CONVERSIONS_PARCOURS;
     const AIDES = window.MATHSGO_DEFI_CONVERSIONS_AIDES;
+    const RETENIR = window.MATHSGO_DEFI_CONVERSIONS_RETENIR;
     const NB = " ";
     const T = CARTE.typo;
 
@@ -1256,7 +1258,30 @@
         if (touche() && zone.querySelector(".tab-prop")) rel.classList.add("serree");
         if (touche()) { rel.classList.remove("serree"); rel.classList.add("libre"); }
       }
-      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in")
+      const raison = zone.querySelector(":scope > .raison-pas-encore.a-cote");
+      if (raison && etiq) {
+        const z = zone.getBoundingClientRect();
+        const e = etiq.getBoundingClientRect();
+        raison.style.left = `${e.right - z.left - zone.clientLeft + 6}px`;
+        const r = rel && rel.parentElement === zone && !rel.classList.contains("libre") && getComputedStyle(rel).position === "absolute" ? rel.getBoundingClientRect() : null;
+        const gene = (x = raison) => {
+          const b = x.getBoundingClientRect();
+          return b.right > z.right - 6 || Boolean(r && r.left < b.right + 4 && r.top < b.bottom && r.bottom > b.top);
+        };
+        // (La relation est à droite et la place manque : l'étiquette dit la
+        // raison elle-même ; sinon, la raison passe dans l'aide.)
+        if (gene() && etiq.classList.contains("pas-encore")) {
+          const avant = etiq.textContent;
+          etiq.textContent = "";
+          etiq.append(...[...raison.childNodes].map(n => n.cloneNode(true)));
+          // (Encore trop longue, elle perd sa fin : « Trop grand. »)
+          const deux = etiq.textContent.search(/\s:\s/);
+          if (gene(etiq) && deux > 8) etiq.textContent = `${etiq.textContent.slice(0, deux)}.`;
+          if (gene(etiq)) { etiq.textContent = avant; raison.classList.remove("a-cote"); raison.style.left = ""; }
+          else raison.remove();
+        }
+      }
+      const libre = n => n.nodeType === 1 && (n.classList.contains("etiq") || n.classList.contains("zone-in") || n.classList.contains("a-cote")
         || (n === zone.querySelector(":scope > .rel.petite:not(.libre)") && getComputedStyle(n).position === "absolute"));
       let dedans = zone.querySelector(":scope > .zone-in");
       if (!dedans) { dedans = el("div", "zone-in"); zone.appendChild(dedans); }
@@ -1297,6 +1322,37 @@
       if (etiquette) zone.appendChild(el("span", `etiq ${etiquette[0]}`, etiquette[1]));
     }
 
+    function remplirOutil(zone, qn) { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); }
+    // « Pas encore », à la place de l'étiquette, et la raison de l'erreur
+    // sur la ligne des sortes, juste au-dessus de la question : l'aide garde
+    // sa taille. La raison déjà écrite dans l'aide (« 1 cm = 10 mm. ») ne se
+    // redit pas ; trop longue, elle perd sa fin (« Trop grand : 1 m = … »).
+    function direPasEncore(ui, zone, raison) {
+      const etiq = zone.querySelector(".etiq");
+      etiq.className = "etiq pas-encore";
+      etiq.textContent = "Pas encore.";
+      const plat = t => t.replace(/[\s\u00a0\u202f]/g, "").replace(/\.$/, "");
+      if (plat(zone.textContent).includes(plat(raison))) return;
+      if (!ui.sortes) {
+        // (À côté de « Pas encore », la raison ne prend pas de place à
+        // l'aide : ajusterZone la met dessous si elle touche autre chose.)
+        // (Après la relation : elle doit suivre l'étiquette pour rester en haut.)
+        const suit = etiq.nextElementSibling;
+        (suit && suit.matches(".rel.petite") ? suit : etiq).after(el("div", "raison-pas-encore a-cote", raison));
+        return;
+      }
+      oublierRaison(ui);
+      const r = el("span", "raison-pas-encore", raison);
+      ui.sortes.classList.add("dit");
+      ui.sortes.prepend(r);
+      const deux = raison.search(/\s:\s/);
+      if (r.scrollWidth > r.clientWidth && deux > 8) r.textContent = `${raison.slice(0, deux)}.`;
+    }
+    function oublierRaison(ui) {
+      if (!ui.sortes) return;
+      ui.sortes.classList.remove("dit");
+      ui.sortes.querySelectorAll(".raison-pas-encore").forEach(x => x.remove());
+    }
     // Une ligne « avant = case unité » trop large pour l'écran (« 1 h 20 min
     // = … min », « une demi-heure = … min » au téléphone) : le début passe
     // sur sa propre ligne, la case et l'unité dessous, comme pour une
@@ -2544,11 +2600,20 @@
         // elle ne compte pas une deuxième fois (l'erreur est déjà comptée).
         const poser = deuxieme => interroger(ui, qn, {
           avant(zone) {
-            if (phase === "outil") { remplirZone(zone, "outil", ["outil", "L'outil"]); AIDES.outil(zone, qn); }
+            // (24/12/2026 : une deuxième chance. « Pas encore », la raison de
+            // l'erreur, sous la même question. Pas d'aide en plus : l'image
+            // ou l'outil déjà là reste ; tout seul, l'outil revient, comme
+            // dans Défi calcul.)
+            if (typeof deuxieme === "string") {
+              if (phase === "image") { remplirZone(zone, "image", ["image", "L'image"]); AIDES.image(zone, qn); }
+              else remplirOutil(zone, qn);
+              direPasEncore(ui, zone, deuxieme);
+            } else if (phase === "outil") remplirOutil(zone, qn);
             else if (phase === "image") { remplirZone(zone, "image", ["image", "L'image"]); AIDES.image(zone, qn); }
             else { remplirZone(zone, "vide", ["sans", "Tout seul"]); zone.append(cEstAToi(), suiteRonds(suivi.justes, suivi.objectif, true, true)); }
           },
           apres: {fait(v) {
+            oublierRaison(ui);
             if (!deuxieme) noterErreur(etoile || code, "apprends", qn, v);
             if (!deuxieme) {
               reponses.push({juste: v.juste, outil: phase, jnsp: Boolean(v.jnsp), sorte: qn.sorteLecon || "",
@@ -2566,12 +2631,14 @@
             // l'inverse) : « Je prévois », puis l'élève recommence. Une fois
             // par question.
             if (!deuxieme && !v.jnsp && G.erreurDeSens(qn, v.tape)) { jePrevois(ui, qn, () => poser(true)); return; }
+            const aide = !deuxieme && !v.jnsp ? G.aideSansReponse(qn, v.retour) : null;
+            if (aide) { poser(aide); return; }
             const apresErreur = suivre();
             // (Après « Je prévois », le pourquoi a déjà été dit.)
             // (Lot 3b-3 : la suite en peu de mots, « À la prochaine
             // question, » passait sur deux lignes et réduisait le panneau
             // au petit iPhone.)
-            remplirErreur(ui, qn, deuxieme ? null : v.retour, phase === "outil" ? "Tu gardes l'outil." : apresErreur.outil === "outil" ? "L'outil revient." : "L'image revient.",
+            remplirErreur(ui, qn, deuxieme === true ? null : v.retour, phase === "outil" ? "Tu gardes l'outil." : apresErreur.outil === "outil" ? "L'outil revient." : "L'image revient.",
               suiteRonds(apresErreur.justes, apresErreur.objectif), {neutre: v.jnsp, phrase: true});
             ui.action.style.visibility = "";
             ui.action.textContent = "Suivant →";
@@ -2834,7 +2901,7 @@
       const defile = el("div", "ecran-defile");
       // (05/12 : une étoile coupée a son « À retenir » quand celui de l'étape
       // ne parle pas d'elle.)
-      const aElle = etoile && CARTE.etoile(etoile) ? CARTE.etoile(etoile).retenir : null;
+      const aElle = etoile && CARTE.etoile(etoile) ? RETENIR[etoile] || CARTE.etoile(etoile).retenir : null;
       if (aElle || etape.retenir) defile.appendChild(blocRetenir(code, aElle));
       casesRetenir(code).forEach(c => defile.appendChild(c));
       const cahier = el("div", "cahier");
@@ -2942,18 +3009,109 @@
       if (k + v.length < r.length) parent.appendChild(texteNoeud(r.slice(k + v.length)));
       return parent;
     }
+    // « Mes erreurs, corrigées » (24/12/2026, Gwenaël : comme Défi calcul, la
+    // correction de ses erreurs à la fin de « Je tente »). Une ligne par
+    // erreur : la question et sa bonne réponse en vert, ce que l'élève a
+    // répondu, barré, et la raison en une phrase quand elle est reconnue
+    // (G.verifier). « Voir » ouvre la correction dessinée. Rien n'est noté.
+    function reponseLue(question, tape) {
+      if (question.forme === "exposant") return G.puissanceTexte(String(tape).replace("−", "-"));
+      const t = reponseDonnee(question, {tape}) || String(tape);
+      return question.choix ? t : t.replace(/(^|[^\d,])(\d{4,})/g, (_, avant, n) => avant + n.replace(/\B(?=(\d{3})+(?!\d))/g, " "));
+    }
+    const GESTES = ["associer", "ranger", "plusieurs"];
+    // La raison : l'erreur reconnue ; sinon la relation ou le premier pas de
+    // la correction, s'il ne répète pas la ligne du dessus.
+    function raisonDe({question, retour}) {
+      if (retour) return retour;
+      const pas = question.correction && question.correction[0];
+      return pas && pas !== question.resume && !GESTES.includes(question.forme) && !/ \?$/.test(pas) ? pas : null;
+    }
     function blocCorrection(erreurs) {
       const c = el("div", "corr erreurs");
-      erreurs.forEach(({question, tape, jnsp}) => {
-        const ligne = el("div");
-        const gauche = el("span");
-        if (question.forme === "qcm" || question.forme === "vrai-faux" || question.forme === "associer" || question.forme === "ranger" || question.forme === "plusieurs") gauche.textContent = question.resume;
-        else resumeEnVert(gauche, question);
-        const geste = question.forme === "associer" || question.forme === "ranger" || question.forme === "plusieurs";
-        ligne.append(gauche, el("small", "", jnsp ? "je ne savais pas" : geste ? "à revoir" : question.choix ? `tu as choisi ${tape}` : question.forme === "exposant" ? `tu as écrit ${G.puissanceTexte(String(tape).replace("−", "-"))}` : `tu as écrit ${String(tape).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`));
+      erreurs.forEach((erreur, i) => {
+        const {question, tape, jnsp} = erreur;
+        const ligne = el("button", "err");
+        ligne.type = "button";
+        const tx = el("span", "tx");
+        const haut = el("b");
+        if (question.choix || GESTES.includes(question.forme)) haut.appendChild(texteNoeud(question.resume));
+        else resumeEnVert(haut, question);
+        tx.appendChild(haut);
+        const sienne = el("small", "sienne");
+        if (jnsp) sienne.textContent = "Tu ne savais pas.";
+        else if (!GESTES.includes(question.forme)) sienne.append(document.createTextNode("Ta réponse : "), el("s", "", T(reponseLue(question, tape))));
+        if (sienne.childNodes.length) tx.appendChild(sienne);
+        const raison = raisonDe(erreur);
+        if (raison) { const r = el("span", "raison"); r.appendChild(texteNoeud(raison)); tx.appendChild(r); }
+        ligne.append(tx, el("span", "voir", "Voir"));
+        ligne.addEventListener("click", () => voirErreur(erreurs, i));
         c.appendChild(ligne);
       });
       return c;
+    }
+    // « Voir » : la question, ce que l'élève a répondu en rouge, et la même
+    // correction dessinée que dans « Mes conversions du jour ». L'écran de fin
+    // est gardé tel quel : « ← Mon résultat » le repose.
+    function voirErreur(erreurs, i, fin = null) {
+      const garde = fin || {enfants: [...cadre.childNodes], classe: cadre.className, forme: cadre.dataset.forme, defile: (cadre.querySelector(".ecran-defile") || {}).scrollTop || 0};
+      const revenir = () => {
+        ecran({forme: garde.forme});
+        cadre.className = garde.classe;
+        ajouter(...garde.enfants);
+        clavier = null;
+        const d = cadre.querySelector(".ecran-defile");
+        if (d) d.scrollTop = garde.defile;
+        const l = cadre.querySelectorAll(".corr.erreurs .err")[i];
+        if (l) l.focus({preventScroll: true});
+      };
+      const erreur = erreurs[i];
+      const {question: qn, tape, jnsp} = erreur;
+      const e = CARTE.etoile(qn.etoile);
+      const ui = ecranQuestion({petit: e ? e.nom : "", titre: erreurs.length > 1 ? `Erreur ${i + 1} sur ${erreurs.length}` : "Mon erreur", retour: revenir, zone: "info"});
+      ui.chip.style.visibility = "hidden";
+      cadre.classList.add("bas-court", "voir-erreur");
+      cadre.style.setProperty("--q-h", `${hauteurSerie(ui.q, [qn.code], [qn])}px`);
+      const cases = poserQuestion(ui.q, qn);
+      if (!jnsp && cases && cases.length) String(tape).split(" ; ").forEach((v, k) => {
+        if (!cases[k]) return;
+        cases[k].textContent = v.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        cases[k].classList.add("rouge");
+        dansLaCase(cases[k]);
+      });
+      const h = mesurerZone(ui.zone, [z => remplirErreurZone(z, qn, {phrase: true})]);
+      cadre.style.setProperty("--z-h", `${h}px`);
+      remplirErreurZone(ui.zone, qn, {animer: true, phrase: true});
+      // (Sans dessin, « 166 min = 60 min + 60 min + 46 min = 2 h 46 min » :
+      // le calcul entier, qui dit d'où vient la réponse.)
+      const rel = ui.zone.querySelector(".reponse-bonne > .rel.petite");
+      const calcul = qn.correction && qn.correction[1];
+      if (rel && calcul && calcul.split("=").length > 2) { rel.after(el("div", "calcul-voir", T(calcul.split("=").slice(0, -1).join("=").trim()))); cadre.style.setProperty("--z-h", `${h + 28}px`); }
+      ajusterZone(ui.zone);
+      // (La relation est déjà dans la correction : dessous, seulement la
+      // raison reconnue, et le choix qu'il avait touché.)
+      const choix = choisi(qn, {tape, jnsp});
+      if (erreur.retour || choix) {
+        const panneau = el("div", "zone ko panneau pourquoi");
+        if (erreur.retour) panneau.appendChild(el("div", "verd ko", erreur.retour));
+        if (choix) panneau.appendChild(el("div", "note", choix));
+        ui.bas.appendChild(panneau);
+      }
+      // (Au petit téléphone, la relation passe sous l'étiquette : la zone
+      // grandit de ce qui manque, tant que le bouton reste à l'écran.)
+      const dedans = ui.zone.querySelector(":scope > .zone-in");
+      if (dedans && Number(dedans.dataset.echelle || 1) < 1) {
+        const st = getComputedStyle(ui.zone);
+        const manque = dedans.scrollHeight - (ui.zone.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom));
+        const libre = window.innerHeight - cadre.getBoundingClientRect().bottom - 4;
+        const plus = Math.ceil(Math.min(manque + 1, libre));
+        if (plus > 0) { cadre.style.setProperty("--z-h", `${ui.zone.offsetHeight + plus}px`); ajusterZone(ui.zone); }
+      }
+      const encore = i + 1 < erreurs.length;
+      const suite = encore ? () => voirErreur(erreurs, i + 1, garde) : revenir;
+      ui.action.textContent = encore ? "Erreur suivante →" : "Mon résultat";
+      ui.action.onclick = suite;
+      clavier = ev => { if (ev.key === "Enter") { ev.preventDefault(); suite(); } };
     }
 
     // Les petites cases d'une série : juste, faux, la question en cours.
@@ -3051,7 +3209,7 @@
             noterErreur(code, "tente", qn, v);
             resultats.push(v.juste);
             noterSeance();
-            if (!v.juste) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp)});
+            if (!v.juste) erreurs.push({question: qn, tape: v.tape, jnsp: Boolean(v.jnsp), retour: v.retour || null});
             if (v.juste || !CORRIGER_TOUT_DE_SUITE) {
               consigne(ui.zone);
               ui.action.disabled = true;
@@ -3687,7 +3845,7 @@
     function retenirsDuCarnet() {
       return CARTE.ETOILES.slice().sort((a, b) => a.rang - b.rang)
         .filter(e => P.etoileDe(etat.parcours, e.code)[P.E.gagnee])
-        .map(e => ({etoile: e, texte: e.retenir || (CARTE.etape(e.etape) || {}).retenir || ""}))
+        .map(e => ({etoile: e, texte: RETENIR[e.code] || e.retenir || (CARTE.etape(e.etape) || {}).retenir || ""}))
         .filter(x => x.texte);
     }
     function monCarnet(page = "reperes") {
