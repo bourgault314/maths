@@ -415,7 +415,6 @@
   @keyframes mt-broute{0%,62%{transform:rotate(42deg)}66%,82%{transform:rotate(0)}86%,100%{transform:rotate(42deg)}}
   @keyframes mt-ramasse{0%,18%{transform:rotate(0)}22%,30%{transform:rotate(68deg)}34%,38%{transform:rotate(48deg)}42%,52%{transform:rotate(70deg)}57%,100%{transform:rotate(0)}}
   /* ce qui ne se voit que sur grand écran, et ce qui n'est fait que pour le téléphone (Gwenael, 24/12/2026 : « deux trucs pareils » sur ordinateur) */
-  @media (min-width:641px){ .voute-large{transform:scale(1.3);} }
   .grand-ecran{display:none;} @media (min-width:641px){ .grand-ecran{display:inline;} .petit-ecran{display:none;} }
   .anim.mt-lui-va{animation-name:mt-lui-va;animation-timing-function:linear;} .anim.mt-lui-tourne{animation-name:mt-lui-tourne;animation-timing-function:step-end;}
   @keyframes mt-lui-va{0%{transform:translateX(0)}50%{transform:translateX(-96px)}100%{transform:translateX(0)}}

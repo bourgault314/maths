@@ -2882,8 +2882,13 @@ trop facile », « Souvent laissé »), à partir de huit élèves. Rien n'est m
   remarquables pareilles (« il faut pas qu'il y ait des choses de Matrix où il y a deux trucs pareils »), ni deux scènes en même
   temps à gauche et à droite. Classes `grand-ecran` (caché sous 641 px) et `petit-ecran` (l'inverse) : le téléphone, jugé parfait,
   garde ses scènes. Marché : `choisir` donne à chaque étal les produits vendus le plus loin, `pres` le toit le plus loin de son
-  semblable. Plage : `COINS`. Ciel : `voute-large`, constellations du nord sur les côtés, sans le Cygne (c'est une croix).
+  semblable. Plage : `COINS`. Ciel : sur les côtés, les étoiles du nord seules, sans
+  traits ni noms (le bord de l'écran les coupait), sans le Cygne (c'est une croix) ; ne pas agrandir la voûte, elle coupait le Scorpion.
   La cascade est UNE seule longue chute. Gwenael est dans chaque monde (`data-lui`, `barbe`, `crane`) : tout petit, crâne rasé,
   barbe noire, sans visage ; jamais sous le sentier ni une étiquette. Deuxième passage dessin par dessin : coraux (l'ancien
-  ressemblait à une main), herbe qui suit le sentier des cannes, écume calée sur le large, rive du bassin, pieds des arbres.
+  ressemblait à une main), écume calée sur le large, rive du bassin, pieds des arbres.
+  RÈGLE : jamais de bras tendu en l'air chez un personnage arrêté (« on a l'impression qu'ils font tous des saluts nazis », au Pas
+  de Bellecombe) : bras le long du corps, ou occupés. Sa barbe : mâchoire et menton, sous le nez. Escalade : sur la paroi il est
+  de dos, casqué, sans barbe ; on ne le reconnaît que quand il marche en bas. ULM : il est dans la cabine, derrière la vitre.
+  Champs de canne : l'allée d'origine est préférée, ne pas la refaire. Cascade : l'eau bascule en courbe (`mt-bascule`, `mt-file`).
 - (à compléter à chaque session)
