@@ -32590,7 +32590,7 @@
     return hdCalcul(niveau, forme, `${hdDeux(r, u, v)} = ${CASE}\u00a0${v}`, r, {
       blocs: [hdPaquets(`1\u00a0${u}`, "60", n, m ? String(m) : null, [mcK(f(r), 0), `\u00a0${v}`])],
       rappel: `1 ${u}, c’est 60 ${v}, pas 100.`, phrase: `${n > 1 ? `${n} × 60 = ${60 * n}` : "60"}${m ? `, et encore ${m} : ${f(r)}` : ""}.`,
-      cent: 100 * n + m, code: [seconde ? 11 : 7, n, m], modele: m ? "avec un reste" : "pile"
+      cent: 100 * n + m, code: [seconde ? 11 : 7, n, m], modele: !seconde ? forme : n === 1 ? "une fois 60" : "plusieurs fois 60"
     });
   };
   const hdVersGros = (niveau, forme, t, seconde = false) => {
@@ -32601,7 +32601,7 @@
       rappel: `Je cherche combien de fois 60 ${v}.`, phrase: `${r[0]} × 60 = ${60 * r[0]}, et il reste ${r[1]}.`,
       etapes: [[`${f(t)} ${v} : ? fois 60 ${v}`, r[0]], [`${f(t)} − ${60 * r[0]} = ?`, r[1]]], noms: seconde ? HD_MINS : HD_HMIN,
       // (`trop`, « 130 min = 1 h 70 min » : l'exemple de cette erreur dans la vue prof.)
-      cent: [Math.floor(t / 100), t % 100], trop: r[0] > 1 ? [r[0] - 1, r[1] + 60] : null, code: [seconde ? 12 : 8, t], modele: r[0] === 1 ? "une fois 60" : "plusieurs fois 60"
+      cent: [Math.floor(t / 100), t % 100], trop: r[0] > 1 ? [r[0] - 1, r[1] + 60] : null, code: [seconde ? 12 : 8, t], modele: !seconde ? forme : r[0] === 1 ? "une fois 60" : "plusieurs fois 60"
     });
   };
   // Une heure et une durée : j'avance, ou je recule, par l'heure pile.
@@ -32635,7 +32635,8 @@
       cent: [Math.floor(faux / 100), faux % 100], code: [10, d, m], modele: h ? "je recule de plus d’une heure" : "je recule un peu"
     });
   };
-  const HD_SECONDES = Object.freeze([["1\u00a0h", 60], ["2\u00a0h", 120], ["une demi-heure", 30], ["un quart d’heure", 15], ["10\u00a0min", 10], ["20\u00a0min", 20]].map(x => Object.freeze(x)));
+  const HD_SECONDES = Object.freeze([["1\u00a0h", 60], ["2\u00a0h", 120], ["une demi-heure", 30], ["un quart d’heure", 15], ["10\u00a0min", 10], ["20\u00a0min", 20],
+    ["trois quarts d’heure", 45], ["40\u00a0min", 40], ["50\u00a0min", 50], ["3\u00a0h", 180], ["25\u00a0min", 25]].map(x => Object.freeze(x)));
   const hdEnSecondes = (niveau, n) => {
     const [quoi, min] = HD_SECONDES[n - 1];
     return hdCalcul(niveau, "ms-heure", `${quoi} = ${CASE}\u00a0s`, min * 60, {
@@ -32689,7 +32690,8 @@
     "H1-1": () => ({"fh-egal": HD_FAITS_CE1.map((_, i) => hdFait(1, i + 1, false)), "fh-dans": HD_FAITS_CE1.map((_, i) => hdFait(1, i + 1, true))}),
     "H1-8": () => ({"fh-egal": HD_FAITS_6E.map((_, i) => hdFait(8, i + 1, false)), "fh-dans": HD_FAITS_6E.map((x, i) => [x, i]).filter(([x]) => !/min$/.test(x[0])).map(([, i]) => hdFait(8, i + 1, true))}),
     "H1-2": () => mcVivier({
-      "qd-mots": [[15, 15], [15, 30], [30, 15], [30, 30], [45, 15], [15, 45], [45, 30], [30, 45], [60, 15], [60, 30], [60, 45], [60, 15, -1], [60, 30, -1], [60, 45, -1]].map(x => hdPlus(2, ...x)),
+      "qd-mots": [[15, 15], [15, 30], [30, 15], [30, 30], [45, 15], [15, 45], [45, 30], [30, 45], [45, 45], [60, 15], [60, 30], [60, 45], [60, 15, -1], [60, 30, -1], [60, 45, -1],
+        [45, 15, -1], [45, 30, -1], [30, 15, -1]].map(x => hdPlus(2, ...x)),
       "qd-meme": hdPropre(entre(7, 20).flatMap(h => [[15, 45], [30, 45]].map(([a, b]) => hdMinutes(2, "qd-meme", 60 * h + a, 60 * h + b, `${b - a} min`)))),
       "qd-pile": hdPropre(entre(7, 20).flatMap(h => [[15, 60], [45, 60], [30, 75], [45, 75], [30, 90]].map(([a, b]) => hdMinutes(2, "qd-pile", 60 * h + a, 60 * h + b, b === 60 ? "jusqu’à l’heure pile" : "après l’heure pile")))),
       "qd-heures": hdPropre([...entre(6, 10).map(a => [0, a]), ...entre(15, 22).map(a => [12, a]), ...entre(7, 10).map(d => [d, 12]), ...entre(8, 16).flatMap(d => entre(2, 9).map(n => [d, d + n]))].filter(([d, a]) => a <= 22 && (d === 0 || a !== 12 || d < 12)).map(([d, a]) => hdHeures(2, d, a)))
@@ -32724,7 +32726,7 @@
     "H1-9": () => mcVivier({
       "dc-ajoute": entre(8, 20).flatMap(h => hdCinq(5, 55).flatMap(a => [70, 75, 80, 90, 100, 105, 110, 130, 150].filter(m => a + m % 60 > 60 && 60 * h + a + m < 1440).map(m => hdArrivee(9, "dc-ajoute", 60 * h + a, m, {enMinutes: true})))),
       "dc-fois": entre(2, 5).flatMap(n => entre(1, 3).flatMap(h => [10, 15, 20, 25, 30, 40, 45, 50].filter(m => n * m > 60 && n * m <= 200 && n * m % 60).map(m => hdFois(9, n, h, m)))),
-      "dc-virgule": entre(1, 9).flatMap(h => [10, 25, 50, 75].map(d => hdVirgule(9, 100 * h + d))),
+      "dc-virgule": entre(1, 12).flatMap(h => (h > 9 ? [10] : [10, 25, 50, 75]).map(d => hdVirgule(9, 100 * h + d))),
       "dc-jours": entre(26, 95).filter(t => t % 24).map(t => hdJours(9, t))
     }, 100, 461, ["17h40+110min=□h□", "4×1h20min=□h□min", "2,25h=□h□min", "50h=□j□h"])
   });
@@ -38873,7 +38875,9 @@
           // sont deux faits, pas deux calculs presque pareils.)
           // (« 𝑥 + 𝑥 ou 𝑥 × 𝑥 » : des textes sans nombre — « 𝑥 + 𝑥 + 𝑥 » et « 𝑎 × 𝑎 »
           // n'ont rien de pareil ; une écriture n'y vient qu'une fois, `paire`.)
-          if (!lireFait && cleNiveau !== "L5-1" && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
+          // (« 1 h − une demi-heure » et « un quart d’heure + un quart d’heure » non plus.)
+          const enMots = c.calcul.forme === "qd-mots" && p.calcul.forme === "qd-mots";
+          if (!lireFait && cleNiveau !== "L5-1" && !enMots && presquePareils(c.calcul, p.calcul, cible)) points -= 600;
           // (Lot CE1-6e, règle 9 : « moitié de 52 », puis « moitié de 520 » —
           // le même calcul, dix fois plus grand ; les sortes deux fois le
           // rendaient plus fréquent.)
