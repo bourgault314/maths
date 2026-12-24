@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trois pyramides, un cube | maths&amp;go</title>
+<meta name="description" content="Déplacer et tourner trois pyramides identiques qui s’aimantent pour reformer un cube : le volume d’une pyramide est le tiers de celui du cube.">
+<link rel="canonical" href="https://mathsgo.re/outils/volumes/pyramides_cube.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<style>
+  :root{
+    --ink:#17324D; --muted:#5b6b78; --ligne:#dfe6ec; --fond:#f5f7f9;
+    --vert:#08A6A6; --vert-fonce:#067f7f; --vert-clair:#EAF8F7;
+    --orange:#F28C28; --orange-clair:#FDF0E2; --orange-fonce:#c76a10;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--fond);color:var(--ink);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+       display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;
+       -webkit-tap-highlight-color:transparent}
+  .bandeau{background:#fff;border-bottom:2.5px solid var(--vert);padding:6px 10px;
+           display:grid;grid-template-columns:48px 1fr 48px;align-items:center;flex:0 0 auto}
+  .bandeau h1{font-size:18px;margin:0;font-weight:700;text-align:center;grid-column:2}
+  #retour{grid-column:1;text-decoration:none}
+  .rond{width:44px;height:44px;border-radius:12px;border:1px solid #cfd8e0;background:#fff;
+        display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);padding:0}
+  .rond:hover{background:#f2f6f8}
+  .rond svg{width:22px;height:22px}
+  #btnEcran{grid-column:3;justify-self:end}
+
+  .corps{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+  .scene{position:relative;min-height:0;background:#fff;touch-action:none;cursor:grab;overflow:hidden}
+  .scene.attrape{cursor:grabbing}
+  .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .vues{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:6px;z-index:2}
+  .vues button{min-width:44px;white-space:nowrap}
+  .panneau{background:var(--fond);border-left:1px solid var(--ligne);overflow:auto;padding:10px;
+           display:flex;flex-direction:column;gap:10px}
+  .carte{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:10px 12px}
+  .carte h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+            margin:0 0 10px;font-weight:700}
+
+  button{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:10px;
+         border:1px solid #cfd8e0;background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#f2f6f8}
+  button.on{background:var(--vert);border-color:var(--vert);color:#fff;font-weight:600}
+  button.on:hover{background:var(--vert-fonce)}
+  button[disabled]{opacity:.38;cursor:default}
+  button[disabled]:hover{background:#fff}
+
+  .calcul{display:flex;flex-direction:column;position:relative}
+  .tete{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 4px}
+  .tete h2{margin:0}
+  .rond .ferme{display:none}
+  .rond[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .rond[aria-pressed="true"] .ouvert{display:none}
+  .rond[aria-pressed="true"] .ferme{display:block}
+  .contenu{display:flex;flex-direction:column;flex:1 1 auto}
+  .calcul.cache .contenu{visibility:hidden}
+  .voile{display:none;position:absolute;left:0;right:0;top:52px;bottom:0;align-items:center;justify-content:center;color:#c9d2d9}
+  .voile svg{width:64px;height:64px}
+  .calcul.cache .voile{display:flex}
+  .arete{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 74px;align-items:center;gap:6px}
+  .arete .valeur{text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  .arete button{padding:0;font-size:22px;font-weight:600}
+  .arete select{font:inherit;font-size:16px;min-height:44px;border:1px solid #cfd8e0;border-radius:10px;background:#fff;color:var(--ink);padding:0 6px}
+  .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .trois button{padding:0 4px}
+  .formule{font-size:21px;font-variant-numeric:tabular-nums;display:grid;gap:14px}
+  .formule h3{font-size:15px;margin:0 0 2px;color:var(--muted);font-weight:600}
+  .formule p{margin:0;min-height:30px;line-height:1.4}
+  .formule i{font-family:Georgia,"Times New Roman",serif}
+  .formule b{white-space:nowrap}
+  .formule p:not(#fCube){min-height:54px;display:flex;align-items:center;gap:.35em}
+  .formule .mots{font-size:18px}
+  .frac{display:inline-grid;text-align:center;line-height:1.25}
+  .frac span:first-child{border-bottom:2px solid currentColor;padding:0 5px 1px}
+  .formule .res{color:var(--orange-fonce)}
+  .cote{position:absolute;left:0;top:0;z-index:1;pointer-events:none;background:#fff;border:1.6px solid var(--ink);border-radius:99px;padding:1px 10px;font-weight:700;font-size:clamp(14px,1.5vw,20px);white-space:nowrap}
+  @media (max-width:860px){
+    body{height:auto;min-height:100%}
+    .corps{grid-template-columns:minmax(0,1fr);flex:0 0 auto}
+    .scene{height:58vh;min-height:320px}
+    .panneau{border-left:none;border-top:1px solid var(--ligne);overflow:visible}
+  }
+  @media (max-width:420px){ .bandeau h1{font-size:16px} .formule{font-size:19px} }
+  :fullscreen .bandeau h1{font-size:20px}
+</style>
+<script src="/assets/js/compteur.js?v=compteur-20261121-1" defer></script>
+</head>
+<body data-mathsgo-parent-href="/outils/index.html?domain=proportionnalite-mesures&amp;notion=volumes"
+      data-mathsgo-parent-label="Volumes" data-mathsgo-parent-link="#retour">
+
+<header class="bandeau">
+  <a class="rond" id="retour" href="../index.html?domain=proportionnalite-mesures&amp;notion=volumes" aria-label="Retour à Volumes" title="Retour à Volumes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  </a>
+  <h1 id="titre">Trois pyramides, un cube</h1>
+  <button type="button" class="rond" id="btnEcran" aria-label="Plein écran" title="Plein écran">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+</header>
+<main class="corps">
+  <div class="scene" id="scene">
+    <canvas id="toile" aria-label="Trois pyramides à assembler"></canvas>
+    <span class="cote" id="cote"></span>
+    <div class="vues">
+      <button type="button" id="mD" class="on" aria-pressed="true" title="Tirer une pyramide pour la déplacer">Déplacer</button>
+      <button type="button" id="mT" aria-pressed="false" title="Tirer une pyramide pour la tourner">Tourner</button>
+    </div>
+  </div>
+
+  <aside class="panneau">
+    <section class="carte">
+      <h2>L’arête du cube</h2>
+      <div class="arete">
+        <button type="button" id="moins" aria-label="Arête plus petite">−</button>
+        <span class="valeur" id="val" aria-live="polite"></span>
+        <button type="button" id="plus" aria-label="Arête plus grande">+</button>
+        <select id="unite" aria-label="Unité de longueur"><option>mm</option><option selected>cm</option><option>dm</option><option>m</option></select>
+      </div>
+    </section>
+    <section class="carte">
+      <h2>Les pyramides</h2>
+      <div class="trois">
+        <button type="button" id="sep">Séparer</button>
+        <button type="button" id="mel">Mélanger</button>
+        <button type="button" id="ass">Assembler</button>
+      </div>
+    </section>
+    <section class="carte calcul" id="calcul">
+      <div class="tete">
+        <h2>Le calcul</h2>
+        <button type="button" class="rond" id="btnOeil" aria-pressed="false" aria-label="Cacher le calcul" title="Cacher le calcul">
+          <svg class="ouvert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="ferme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+      <div class="contenu"><div class="formule">
+        <div><h3>Le cube</h3><p id="fCube"></p></div>
+        <div><h3>Une pyramide : le tiers du cube</h3><p id="fTiers"></p></div>
+        <div><h3>La formule de la pyramide</h3><p class="mots"><i>V</i> = <span class="frac"><span>aire de la base × hauteur</span><span>3</span></span></p><p id="fBase"></p></div>
+      </div></div>
+      <div class="voile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.8M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script defer src="../../assets/js/tool-parent-navigation.js"></script>
+<script src="../../assets/vendor/three-0.128.0/three.min.js"></script>
+<script src="./pyramides_cube_moteur.js?v=20261223-1"></script>
+<script>
+(function(){
+"use strict";
+const M=window.PyramidesCube, $=id=>document.getElementById(id), toile=$('toile'), scene=$('scene'), cote=$('cote');
+const V=a=>new THREE.Vector3(a[0],a[1],a[2]);
+let rendu;
+try{ rendu=new THREE.WebGLRenderer({canvas:toile,antialias:true,alpha:true}); }
+catch(e){ cote.style.cssText='left:16px;top:16px'; cote.textContent='Ce navigateur ne peut pas afficher la 3D.'; }
+const monde=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,1,300);
+monde.add(new THREE.AmbientLight(0xffffff,.64));
+const soleil=new THREE.DirectionalLight(0xffffff,.5); soleil.position.set(-3,6,4); cam.add(soleil); monde.add(cam);
+
+const forme=new THREE.BufferGeometry();
+forme.setAttribute('position',new THREE.Float32BufferAttribute(M.FACES.flat().flatMap(i=>M.SOMMETS[i]),3));
+forme.computeVertexNormals();
+const traits=new THREE.EdgesGeometry(forme,1);
+const pieces=['#0B67B2','#08A6A6','#F28C28'].map(c=>{
+  const m=new THREE.Mesh(forme,new THREE.MeshLambertMaterial({color:c,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  m.add(new THREE.LineSegments(traits,new THREE.LineBasicMaterial({color:0x17324D}))); monde.add(m); return m; });
+// la place où la pyramide tenue va s'aimanter
+const place=new THREE.Group();
+place.add(new THREE.Mesh(forme,new THREE.MeshBasicMaterial({color:0x08A6A6,transparent:true,opacity:.13,depthWrite:false})));
+place.add(new THREE.LineSegments(traits,new THREE.LineBasicMaterial({color:0x067f7f})));
+place.visible=false; monde.add(place);
+
+let poses=M.ecarter(M.cube(),1.4);
+const vue=[...poses.map(M.copie)];           // ce qui est affiché, qui rejoint « poses »
+let W=1,H=1,th=-.42,ph=1.08,zoom=1,sale=true,film=null,prise=null,mode='D',arete=6;
+const doigts=new Map(), rayon=new THREE.Raycaster();
+
+function cadrer(){
+  const f=W/H, r=(f>1.15?34:34*1.15/f)*zoom;
+  cam.position.setFromSphericalCoords(r,ph,th); cam.lookAt(0,0,0); cam.updateMatrixWorld(); sale=true; }
+const axe=i=>new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,i).toArray();
+new ResizeObserver(()=>{ W=scene.clientWidth||1; H=scene.clientHeight||1; if(!rendu)return;
+  rendu.setPixelRatio(Math.min(devicePixelRatio,2)); rendu.setSize(W,H,false); cam.aspect=W/H; cam.setViewOffset(W,H,0,26,W,H); // on remonte un peu : les boutons sont en bas
+  cam.updateProjectionMatrix(); cadrer(); }).observe(scene);
+
+/* L'aimant : la profondeur ne compte pas (on ne la voit pas à l'écran).
+   En « Déplacer », l'aimant tourne lui-même la pyramide dans le bon sens. */
+function candidat(o,i,portee,tour){
+  const f=axe(2); let mieux=null,score=portee;
+  for(const c of M.places(poses,i)){
+    const d=M.sub(M.centre(c),M.centre(o)), z=M.dot(d,f), e=M.norme(M.sub(d,M.mul(f,z))), a=M.angle(o.q,c.q);
+    if(Math.abs(z)<11&&a<tour&&e+a*.35<score){ score=e+a*.35; mieux=c; } }
+  return mieux; }
+
+function viser(e){ const r=toile.getBoundingClientRect();
+  rayon.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam); return rayon; }
+const touche=e=>viser(e).intersectObjects(pieces,false)[0];
+const ecartDoigts=()=>{ const [a,b]=[...doigts.values()]; return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1; };
+
+toile.addEventListener('contextmenu',e=>e.preventDefault());
+toile.addEventListener('pointerdown',e=>{
+  doigts.set(e.pointerId,e); try{ toile.setPointerCapture(e.pointerId); }catch(_){}
+  if(doigts.size===2){ lacher(); prise={t:'zoom',e:ecartDoigts()}; return; }
+  if(doigts.size>2) return;
+  film=null; const h=touche(e); prise={t:'vue',x:e.clientX,y:e.clientY};
+  if(h){ const i=pieces.indexOf(h.object), tourner=(mode==='T')!==(e.button===2);
+    Object.assign(prise,{t:tourner?'T':'D',i,g:M.groupe(poses,i),libre:M.copie(poses[i]),pt:h.point.clone(),
+      plan:new THREE.Plane().setFromNormalAndCoplanarPoint(V(axe(2)),h.point)});
+    prise.colle=prise.g.length>1; pieces[i].material.emissive.set(0x202020); }
+  scene.classList.add('attrape'); sale=true; });
+toile.addEventListener('pointermove',e=>{
+  if(!doigts.has(e.pointerId)) return;
+  doigts.set(e.pointerId,e); if(!prise) return;
+  if(prise.t==='zoom'){ if(doigts.size===2){ const d=ecartDoigts(); zoomer(prise.e/d); prise.e=d; } return; }
+  const dx=e.clientX-prise.x, dy=e.clientY-prise.y; prise.x=e.clientX; prise.y=e.clientY;
+  if(prise.t==='vue'){ th-=dx*.008; ph=Math.min(3.04,Math.max(.1,ph-dy*.008)); cadrer(); return; }
+  const i=prise.i, l=prise.libre;
+  if(prise.t==='D'){
+    const pt=viser(e).ray.intersectPlane(prise.plan,new THREE.Vector3()); if(!pt) return;
+    l.p=M.add(l.p,pt.clone().sub(prise.pt).toArray()); prise.pt=pt;
+    const c=candidat(l,i,prise.colle?4.2:3.4,9);
+    if(c){ poses[i]=M.copie(c); prise.colle=true; montrer(null); }
+    else { prise.colle=false; const o={p:poses[i].p,q:poses[i].q}; // l'aimant lâché rend à la pyramide le sens qu'elle avait
+      if(M.angle(o.q,l.q)>1e-6){ const m=M.centre(o); poses[i]={q:l.q.slice(),p:M.sub(m,M.tourne(l.q,M.CENTRE))}; M.repousser(poses,[i]); }
+      M.glisser(poses,[i],M.sub(M.centre(l),M.centre(poses[i]))); montrer(candidat(l,i,8,9)); }
+  } else {
+    const r=M.qmul(M.qaxe(axe(0),dy*.01),M.qaxe(axe(1),dx*.01)), g=prise.g;
+    const avant=poses.map(M.copie);
+    const c=g.length===3?M.milieu(poses[i]):M.mul(g.reduce((s,k)=>M.add(s,M.centre(poses[k])),[0,0,0]),1/g.length);
+    for(const k of g) poses[k]={p:M.add(c,M.tourne(r,M.sub(poses[k].p,c))),q:M.qnorm(M.qmul(r,poses[k].q))};
+    if(!M.repousser(poses,g)) poses=avant;
+    if(g.length===1){ prise.libre=M.copie(poses[i]); const p=candidat(poses[i],i,2.2,.5);
+      if(p){ poses[i]=M.copie(p); prise.g=M.groupe(poses,i); } }
+  }
+  sale=true; });
+function montrer(c){ place.visible=!!c; if(c){ place.position.set(...c.p); place.quaternion.set(...c.q); } }
+function lacher(){ if(prise&&prise.i!==undefined) pieces[prise.i].material.emissive.set(0); prise=null; montrer(null); scene.classList.remove('attrape'); sale=true; }
+for(const n of ['pointerup','pointercancel']) toile.addEventListener(n,e=>{ doigts.delete(e.pointerId); if(!doigts.size||(prise&&prise.t!=='zoom')) lacher(); });
+function zoomer(k){ zoom=Math.min(1.7,Math.max(.5,zoom*k)); cadrer(); }
+toile.addEventListener('wheel',e=>{ e.preventDefault(); zoomer(Math.exp(e.deltaY*.001)); },{passive:false});
+
+/* ---------- boutons ---------- */
+function aller(but,decalage){ film={t0:performance.now(),decalage,de:vue.map(M.copie)}; poses=but.map(M.copie); sale=true; }
+$('sep').onclick=()=>aller(M.ecarter(M.groupe(poses,0).length===3?poses:M.cube(),1.4),0);
+$('ass').onclick=()=>aller(M.cube(),650);
+$('mel').onclick=()=>{ const u=axe(W/H>1.15?0:1), d=[-7.8,0,7.8].map(k=>M.mul(u,k)); let l,n=0;
+  do l=M.melanger(d,Math.random); while(++n<60&&[[0,1],[1,2],[0,2]].some(([a,b])=>M.chevauchement(l[a],l[b]))); aller(l,0); };
+function choisir(m){ mode=m; for(const [id,v] of [['mD','D'],['mT','T']]){ $(id).classList.toggle('on',v===m); $(id).setAttribute('aria-pressed',v===m); } }
+$('mD').onclick=()=>choisir('D'); $('mT').onclick=()=>choisir('T');
+
+const sur3=x=>`<span class="frac"><span>${x}</span><span>3</span></span>`;
+function calcul(){
+  const u=$('unite').value, v=M.volumes(arete), n=x=>x.toLocaleString('fr-FR'), a=n(arete), e='\u00a0';
+  $('val').textContent=a+e+u; cote.textContent=a+e+u; $('moins').disabled=arete<=1; $('plus').disabled=arete>=20;
+  $('fCube').innerHTML=`${a} × ${a} × ${a} = <b>${n(v.cube)}${e}${u}³</b>`;
+  $('fTiers').innerHTML=`${sur3(n(v.cube))} ${v.signe} <b class="res">${n(v.pyramide)}${e}${u}³</b>`;
+  $('fBase').innerHTML=`<i>V</i> = ${sur3(n(v.base)+' × '+a)} ${v.signe} <b class="res">${n(v.pyramide)}${e}${u}³</b>`; sale=true; }
+$('moins').onclick=()=>{ arete--; calcul(); }; $('plus').onclick=()=>{ arete++; calcul(); }; $('unite').onchange=calcul;
+$('btnOeil').onclick=()=>{ const c=$('calcul').classList.toggle('cache'), b=$('btnOeil'), t=c?'Montrer le calcul':'Cacher le calcul';
+  b.setAttribute('aria-pressed',c); b.setAttribute('aria-label',t); b.title=t; };
+const ecran=$('btnEcran');
+if(!document.fullscreenEnabled) ecran.style.visibility='hidden';
+ecran.onclick=()=>{ const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(()=>{}); };
+
+/* ---------- dessin ---------- */
+const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const melange=(a,b,k)=>{ // le centre va tout droit, l'orientation tourne
+  const q=new THREE.Quaternion(...a.q).slerp(new THREE.Quaternion(...b.q),k).toArray();
+  const c=M.add(M.mul(M.centre(a),1-k),M.mul(M.centre(b),k)); return {q,p:M.sub(c,M.tourne(q,M.CENTRE))}; };
+function image(t){
+  requestAnimationFrame(image);
+  if(film){ let fini=true;
+    poses.forEach((o,i)=>{ let k=calme?1:Math.min(1,Math.max(0,(t-film.t0-i*film.decalage)/900)); if(k<1) fini=false; k=k*k*(3-2*k); vue[i]=k===1?M.copie(o):melange(film.de[i],o,k); });
+    if(fini) film=null; sale=true;
+  } else poses.forEach((o,i)=>{ const d=M.norme(M.sub(o.p,vue[i].p))+M.angle(o.q,vue[i].q);
+    if(d>1e-7){ const suit=calme||d<.01||(prise&&prise.t==='T'&&prise.g.length>1); vue[i]=suit?M.copie(o):melange(vue[i],o,.45); sale=true; } });
+  if(!sale) return; sale=false;
+  pieces.forEach((m,i)=>{ m.position.set(...vue[i].p); m.quaternion.set(...vue[i].q); });
+  poserCote(); rendu.render(monde,cam); }
+/* L'arête cotée : une arête de la base bleue, au bord de la figure pour que l'étiquette ne cache rien. */
+function poserCote(){
+  const ecranDe=a=>{ const v=V(a).project(cam); return [(v.x+1)/2*W,(1-v.y)/2*H]; };
+  const S=M.SOMMETS.map(s=>ecranDe(M.point(vue[0],s))), tous=M.groupe(poses,0).flatMap(k=>M.SOMMETS.map(s=>ecranDe(M.point(vue[k],s))));
+  let b=null,s0=0;
+  for(const pts of [tous,S]){ if(b) break;
+    for(const [i,j] of [[1,2],[2,3],[3,4],[4,1]]){ const p=S[i],q=S[j],l=Math.hypot(q[0]-p[0],q[1]-p[1]); if(l<=s0) continue;
+      let n=[(p[1]-q[1])/l,(q[0]-p[0])/l]; const d=pts.map(r=>(r[0]-p[0])*n[0]+(r[1]-p[1])*n[1]), haut=Math.max(...d), bas=Math.min(...d);
+      if(haut>1.5&&bas<-1.5) continue; if(haut>1.5) n=[-n[0],-n[1]];
+      s0=l; b=[(p[0]+q[0])/2+n[0]*34,(p[1]+q[1])/2+n[1]*24]; } }
+  cote.style.visibility=b?'visible':'hidden';
+  if(b) cote.style.transform=`translate(${Math.round(Math.min(W-40,Math.max(40,b[0])))}px,${Math.round(Math.min(H-80,Math.max(18,b[1])))}px) translate(-50%,-50%)`; }
+calcul(); if(rendu) requestAnimationFrame(image);
+})();
+</script>
+</body>
+</html>
