@@ -67,7 +67,7 @@ function eleveAvec(n) {
   assert.equal(gagnees.length, n, `${n} étoiles gagnées`);
   return {parcours, gagnees: new Set(gagnees)};
 }
-const CLASSE = {"Inès": eleveAvec(246), "Paul": eleveAvec(166), "Léa": eleveAvec(105), "Noah": eleveAvec(60), "Kévin": eleveAvec(21), "Zoé": {parcours: null, gagnees: new Set()}};
+const CLASSE = {"Inès": eleveAvec(246), "Paul": eleveAvec(187), "Léa": eleveAvec(105), "Noah": eleveAvec(60), "Kévin": eleveAvec(21), "Zoé": {parcours: null, gagnees: new Set()}};
 
 async function demarrer(etats) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), "suivi-classe-"));
@@ -118,7 +118,7 @@ function phpPresent() {
     page.on("request", r => { if (r.method() !== "GET") { let action = ""; try { action = JSON.parse(r.postData() || "{}").action || ""; } catch (_) { action = "?"; } envois.push(`${r.method()} ${new URL(r.url()).pathname} ${action}`); } });
     await page.goto(s.url + "/prof/index.php");
     await page.waitForFunction(() => document.querySelectorAll("#lc-tableau tbody tr").length >= 6, null, {timeout: 60000});
-    await page.evaluate(() => document.querySelector('[data-appli="defi-calcul"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-calcul"]').click());
     await page.waitForFunction(() => !document.getElementById("vue-appli").hidden && document.querySelectorAll("#tableau tbody tr").length >= 6, null, {timeout: 60000});
     await page.waitForFunction(() => !document.getElementById("dc-eval").hidden, null, {timeout: 60000});
     await page.waitForTimeout(800 * attente);
@@ -356,7 +356,7 @@ function phpPresent() {
     await page.waitForFunction(() => document.querySelectorAll("#dc-eval .dce-eleve").length >= 6, null, {timeout: 30000});
     c = await lire();
     assert.equal(c.a.v, "5", `${format} : rouverte, les choix sont restés`);
-    await page.evaluate(() => document.querySelector('[data-appli="defi-tables"]').click());
+    await page.evaluate(() => document.querySelector('#choix-appli [data-appli="defi-tables"]').click());
     await page.waitForTimeout(800 * attente);
     c = await lire();
     assert.equal(c.cache, true, `${format} : dans un autre onglet, la carte est cachée`);
