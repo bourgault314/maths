@@ -2038,3 +2038,11 @@ html.suivi-eleve .hautv > a:first-child { display: none; }
 .zone.panneau.pourquoi .note { font-size: .9375rem; }
 .souv-nom .eti { text-transform: none; letter-spacing: 0; font-size: .9375rem; }
 .btn.action.juste .coche { display: inline-block; height: 1em; line-height: 1; vertical-align: -.1em; overflow: visible; }
+
+/* Dans Mon espace, par l'icône (24/12/2026), au téléphone : tout blanc jusqu'à
+   l'heure du téléphone, qui prend cette couleur (fenetre-applis.js). */
+@media (max-width: 700px) {
+  html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
+  /* (En séance, la carte garde son bord : son haut est vert pâle.) */
+  html.dans-mon-espace .cadre:not([data-forme="seance"], [data-forme="fin"]) { border-color: transparent; border-radius: 0; }
+}

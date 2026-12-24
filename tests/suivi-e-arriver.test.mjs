@@ -37,6 +37,7 @@ test("Mon espace annonce l'icône : nom « maths&go » pour l'iPhone, manifeste 
   // Une barre de navigateur recolorée serait un changement visible non demandé.
   assert.doesNotMatch(h, /name="theme-color"/);
   // L'iPhone ne doit pas être poussé en « app » par la page elle-même.
+  // (24/12/2026 : la balise plein écran ne vient que de lib/lancement.php, à partir d'iOS 26 : suivi-images-lancement.test.mjs.)
   assert.doesNotMatch(h, /apple-mobile-web-app-capable|mobile-web-app-capable/);
   // La page prof n'a pas de manifeste : l'icône est celle des élèves.
   assert.doesNotMatch(tete(lire("_serveur/public/prof/index.php")), /rel="manifest"/);

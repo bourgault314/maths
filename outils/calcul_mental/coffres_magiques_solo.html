@@ -42,6 +42,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, le blanc va d'un bord à l'autre.
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // L'élève qui arrive de son espace (un billet, ou son code déjà dans
       // l'onglet) a l'en-tête du modèle commun dès le premier affichage (la
       // flèche, le bloc de suivi) : posé ici, pour que le bandeau du site ne
@@ -1739,6 +1742,20 @@
       html.suivi-eleve #lesson .dialog-card.learn-card { max-height: calc(100svh - 76px); overflow: hidden; }
     }
     /* le choix et le mémo sont des pages : le cadre du jeu disparaît sous eux */
+    /* Dans Mon espace, par l'icône, au téléphone : tout blanc jusqu'à l'heure du téléphone, qui prend cette couleur (fenetre-applis.js). */
+    @media (max-width: 700px) {
+      html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
+      html.dans-mon-espace.suivi-eleve :is(.solo-page, :is(#chemin, #mode-dialog, #lesson) .dialog-card) { border-color: transparent; border-radius: 0; box-shadow: none; }
+      html.dans-mon-espace.suivi-eleve body.ec-dans-carte :is(#chemin, #mode-dialog, #lesson) .dialog-card.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff, inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0; }
+      /* « Tes coffres » remplit l'écran (Gwenaël, 24/12/2026 : « ça fait une grosse page blanche ») :
+         les trois niveaux se partagent la hauteur, coffres plus grands, bouton en bas sous le pouce. */
+      html.dans-mon-espace.suivi-eleve #chemin { padding-bottom: 0; }
+      html.dans-mon-espace.suivi-eleve #chemin .chemin-card { display: flex; flex-direction: column; min-height: calc(100svh - 4px); }
+      html.dans-mon-espace #chemin .chemin-niveaux { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 100%; max-width: 420px; }
+      html.dans-mon-espace #chemin .chemin-ligne { flex: 1 1 auto; max-height: 150px; grid-template-columns: 92px repeat(3, 1fr); }
+      html.dans-mon-espace #chemin .chemin-c { padding: clamp(2px, calc(2px + (100svh - 640px) * .08), 16px) 0; }
+      html.dans-mon-espace #chemin .chemin-c svg { width: clamp(40px, calc(40px + (100svh - 640px) * .18), 68px); height: auto; }
+    }
     html.suivi-eleve body.sur-choix .solo-page,
     html.suivi-eleve.suivi-attente .solo-page,
     html.suivi-eleve.suivi-attente #mode-dialog,

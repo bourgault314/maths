@@ -57,6 +57,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, la feuille blanche va jusqu'en bas.
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // Lot « retours de classe » (06/10/2026, retour de Gwenaël : « une
       // latence, un écran derrière, comme si quelque chose chargeait ») : au
       // premier chargement d'un téléphone, le navigateur peignait l'accueil
@@ -2745,6 +2748,17 @@
     body.en-tete-cadre .shell > .panel.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff,
       inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0, 0 18px 55px rgba(26, 66, 100, .12); }
     body.en-tete-cadre.ecran-interne .topbar { grid-template-areas: "g l d"; margin-bottom: 10px; }
+    /* Dans Mon espace, par l'icône (24/12/2026), au téléphone : la feuille va
+       jusqu'en bas de l'écran, et rien ne touche le trait de l'en-tête. */
+    @media (max-width: 700px) {
+      /* (Tout blanc jusqu'à l'heure du téléphone, qui prend cette couleur : fenetre-applis.js.) */
+      html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
+      html.dans-mon-espace .shell > .panel { border-color: transparent; border-radius: 0; box-shadow: none; }
+      html.dans-mon-espace body.en-tete-cadre .shell > .panel.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff, inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0; }
+      html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell { padding-bottom: 0; }
+      html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing) .shell > .panel { box-sizing: border-box; min-height: calc(100vh - 10px); min-height: calc(100svh - 10px); padding-bottom: 34px; }
+      html.dans-mon-espace body.en-tete-cadre:not(.challenge-playing, .ecran-interne) .topbar { margin-bottom: 18px; }
+    }
     body.en-tete-cadre #lien-retour { grid-area: g; justify-self: start; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }
     body.en-tete-cadre #lien-retour .catalogue-link-label { display: none; }
     body.en-tete-cadre .fullscreen-toggle { grid-area: d; justify-self: end; width: 44px; min-width: 44px; padding: 0; border-radius: 50%; border-color: #d4e3ed; }

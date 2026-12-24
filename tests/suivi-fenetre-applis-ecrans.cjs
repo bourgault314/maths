@@ -87,13 +87,67 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       await cadre.waitForFunction(() => sessionStorage.getItem("mathsgo-suivi-code") === "ABC234", null, {timeout: 20000});
       ok(await cadre.evaluate(() => innerWidth === 393 && innerHeight === 793), `${appli.cle} : tout l'écran`);
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
+      // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre).
+      const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
+      ok(appli.cle === "soley" ? boite === "rgb(36, 27, 77)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      const couleurDite = () => p.evaluate(() => (document.querySelector('meta[name="theme-color"]') || {}).content || "");
+      ok(await couleurDite() === (appli.cle === "soley" ? "#241b4d" : ""), `${appli.cle} : la couleur dite au téléphone`);
+      if (appli.cle === "coffres") {
+        const bas = await cadre.evaluate(() => { const b = [...document.querySelectorAll("#chemin .chemin-actions button")].filter(e => e.offsetParent).pop().getBoundingClientRect(); return {reste: innerHeight - b.bottom, defile: document.documentElement.scrollHeight - innerHeight}; });
+        ok(bas.reste >= 0 && bas.reste < 60 && bas.defile <= 0, `coffres : l'accueil remplit l'écran (${JSON.stringify(bas)})`);
+      }
       const avant = p.appels.length;
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      ok(await couleurDite() === "", `${appli.cle} : refermée, plus de couleur dite`);
       ok(await p.isVisible("#ecran-espace") && !(await p.isVisible("#garde")), `${appli.cle} : l'accueil revient, sans code redemandé`);
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
       ok(!p.erreurs.length, `${appli.cle} : ${p.erreurs.join()}`);
+      await p.context().close();
+    });
+    // Un seul écran d'attente, aux couleurs de l'appli ouverte (24/12/2026) ; plus de bande bleue ; le titre sous le flou de l'iPhone.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      const accueil = await p.evaluate(() => ({titre: document.querySelector("#ecran-espace h1").getBoundingClientRect().top, bande: document.querySelector(".haut-net"), defile: document.documentElement.scrollHeight - innerHeight}));
+      ok(accueil.titre >= 28 && !accueil.bande, "accueil : pas de bande, le titre plus bas");
+      ok(accueil.defile <= 1, `accueil : tient toujours sur un écran (${accueil.defile})`);
+      ok(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY) === "none", "accueil : ne bouge pas sous le doigt quand tout tient");
+      await p.route("**/outils/**/*.html", async route => { await new Promise(r => setTimeout(r, 900)); return route.fallback(); });
+      for (const [cle, image] of [["defi-calcul", true], ["soley", false], ["coffres", true], ["flash-anzan", false]]) {
+        await p.click(`.porte[data-cle='${cle}']`);
+        await p.waitForTimeout(500);
+        const vu = await p.evaluate(() => ({cle: document.querySelector(".fenetre-appli").dataset.cle, bouton: getComputedStyle(document.querySelector(".fenetre-appli .fenetre-attente button")).display, image: (document.querySelector(".fenetre-appli img") || {src: ""}).src}));
+        ok(vu.cle === cle && vu.bouton === "none", `${cle} : pas de bouton pendant l’attente ${JSON.stringify(vu)}`);
+        ok(image ? vu.image.includes(`/${cle}.webp`) : vu.image === "", `${cle} : son image, jamais le M`);
+        const cadre = await appliDe(p);
+        await cadre.waitForLoadState("load");
+        await p.goBack();
+        await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      }
+      await p.route("**/outils/calcul_mental/coffres*", () => {});
+      await p.click(".porte[data-cle='coffres']");
+      await p.click(".fenetre-appli .fenetre-attente button", {timeout: 9000});
+      ok(!(await p.$(".fenetre-appli:not([hidden])")), "attente trop longue : « ← Mon espace » apparaît et ramène");
+      await p.context().close();
+    });
+    // Défi calcul et Défi tables par l'icône : la feuille va jusqu'en bas, rien ne touche l'en-tête, « Commencer » reste au-dessus de la barre de geste.
+    for (const cle of ["defi-calcul", "defi-tables"]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.click(`.porte[data-cle='${cle}']`);
+      const cadre = await appliDe(p);
+      await cadre.waitForSelector(cle === "defi-calcul" ? ".ck-etages .ck-onglet" : ".haut-teinte", {timeout: 25000});
+      await p.waitForTimeout(800);
+      const m = await cadre.evaluate(() => {
+        const feuille = document.querySelector(".panel"), r = feuille.getBoundingClientRect(), trait = r.top + parseFloat(getComputedStyle(feuille).getPropertyValue("--haut-teinte"));
+        const hauts = [...feuille.querySelectorAll("*")].filter(e => parseFloat(getComputedStyle(e).borderTopWidth) >= 1).map(e => e.getBoundingClientRect()).filter(q => q.width > 40 && q.top > trait - 6).map(q => q.top), bas = document.querySelector(".ck-bas .ck-principal, .ck-bas button:last-of-type");
+        return {bas: r.bottom, h: innerHeight, air: Math.min(...hauts) - trait, sous: bas ? innerHeight - bas.getBoundingClientRect().bottom : null};
+      });
+      ok(m.bas >= m.h - 1, `${cle} : la feuille va jusqu'en bas (${JSON.stringify(m)})`);
+      ok(m.air >= 8, `${cle} : rien ne touche le trait de l'en-tête (${JSON.stringify(m)})`);
+      ok(m.sous === null || m.sous >= 26, `${cle} : « Commencer » au-dessus de la barre de geste (${JSON.stringify(m)})`);
       await p.context().close();
     });
     // Plus de dix minutes dans l'appli : la flèche ne redemande pas le code. Le geste « précédent » referme aussi.

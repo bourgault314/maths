@@ -22,7 +22,7 @@
        déjà en Nunito. -->
   <link rel="preload" href="../../assets/vendor/polices/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/vendor/polices/polices.css">
-  <link rel="stylesheet" href="./defi_conversions.css?v=20261214-sens">
+  <link rel="stylesheet" href="./defi_conversions.css?v=20261224-icone">
   <script>
     // Suivi de classe (lot 5, 06/12/2026), le <head> d'Anzan recopié, en
     // JavaScript ancien : quoi qu'il arrive au reste, le billet sort de la
@@ -53,6 +53,9 @@
         }
       } catch (e) {}
       window.MATHSGO_ENTREE = entree;
+      // Ouverte dans Mon espace, par l'icône (24/12/2026) : le cadre plein
+      // écran n'a pas de barres, le blanc va d'un bord à l'autre.
+      try { if (window.parent && window.parent !== window) window.document.documentElement.className += " dans-mon-espace"; } catch (e) {}
       // L'élève qui arrive de son espace (un billet, ou son code déjà dans
       // l'onglet) a l'en-tête du modèle commun dès le premier affichage : ni
       // logo, ni lien vers le site. La page le confirme ensuite.
@@ -91,7 +94,7 @@
   </div>
 
   <script src="./conversions_carte.js?v=20261208-retouches"></script>
-  <script src="./conversions_generateurs.js?v=20261214-sens"></script>
+  <script src="./conversions_generateurs.js?v=20261224-icone"></script>
   <script src="./defi_conversions_parcours.js?v=20261218-codex"></script>
   <script src="./defi_conversions_aides.js?v=20261208-retouches"></script>
   <!-- Lot 5 : le code en six cases (module commun, avant l'habillage) et
