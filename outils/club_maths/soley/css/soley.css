@@ -184,6 +184,7 @@
   .mt-filante{opacity:0;animation-name:mt-filante;animation-timing-function:linear;}
   /* les zones du paysage : endormies tant que l'élève n'est pas arrivé à leur monde, en
      pause dès qu'elles sortent de l'écran (ui.js : eveillerZones) */
+  .dt{display:var(--dt,none);} html.de-pres{--dt:inline;}   /* détails du décor vus de près : vuDePres, ui.js */
   .mdecor .zone.endormi .anim{animation:none !important;}
   /* monde fermé : ceux qui se promènent sont rentrés (`dehors`), on les devine parfois chez eux (`chez-soi`) */
   .mdecor .zone.endormi .dehors,.mdecor .zone:not(.endormi) .chez-soi{visibility:hidden;}
@@ -409,6 +410,13 @@
   @keyframes mt-bain-eau{0%{opacity:1}43%{opacity:0}80%{opacity:1}100%{opacity:1}}
   @keyframes mt-bain-pas{0%{opacity:0}43%{opacity:1}46%{opacity:0}77%{opacity:1}80%{opacity:0}100%{opacity:0}}
   @keyframes mt-bain-couche{0%{opacity:0}46%{opacity:1}77%{opacity:0}100%{opacity:0}}
+  .anim.mt-dame{animation-name:mt-dame;animation-timing-function:linear;} .anim.mt-va-dame{animation-name:mt-va-dame;animation-timing-function:step-end;} .anim.mt-la-dame{animation-name:mt-la-dame;animation-timing-function:step-end;}
+  .anim.mt-broute{animation-name:mt-broute;transform-origin:4px -4.8px;} .anim.mt-ramasse{animation-name:mt-ramasse;transform-origin:0 -6px;}
+  @keyframes mt-broute{0%,62%{transform:rotate(42deg)}66%,82%{transform:rotate(0)}86%,100%{transform:rotate(42deg)}}
+  @keyframes mt-ramasse{0%,18%{transform:rotate(0)}22%,30%{transform:rotate(68deg)}34%,38%{transform:rotate(48deg)}42%,52%{transform:rotate(70deg)}57%,100%{transform:rotate(0)}}
+  @keyframes mt-dame{0%,28%{transform:translateX(-26px)}58%,64%{transform:translateX(42px)}94%,100%{transform:translateX(-26px)}}
+  @keyframes mt-va-dame{0%{opacity:0}28%{opacity:1}58%{opacity:0}64%{opacity:1}94%{opacity:0}100%{opacity:0}}
+  @keyframes mt-la-dame{0%{opacity:1}28%{opacity:0}58%{opacity:1}64%{opacity:0}94%{opacity:1}100%{opacity:1}}
   @keyframes mt-flane{0%{transform:translateX(0)}31.25%{transform:translateX(9px)}56.25%{transform:translateX(9px)}87.5%{transform:translateX(0)}100%{transform:translateX(0)}}
   @keyframes mt-saute{0%{transform:translate(0px,0px)}71.43%{transform:translate(0px,0px)}74.29%{transform:translate(0px,-3px)}77.14%{transform:translate(0px,0px)}80%{transform:translate(0px,-3px)}82.86%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
   @keyframes mt-flash{0%{opacity:0}66.67%{opacity:0}67.78%{opacity:1}71.11%{opacity:0}100%{opacity:0}}
