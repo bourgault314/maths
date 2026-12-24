@@ -113,7 +113,7 @@ test("Mon espace : une seule bande, la semaine et le contrôle, avant les ronds 
 });
 
 test("au clic, la porte est revalidée avec les accès frais : fermée ou déplacée, on ne part pas, l'espace est relu (correctif Codex, point 11)", async () => {
-  const source = "let derniereDemande = 0;\n" + ["billetFrais", "adresseAppli", "ouvrirAppli"].map(nom => fonctionDe(page, nom)).join("\n") + "\nreturn ouvrirAppli;";
+  const source = "let derniereDemande = null;\n" + ["billetFrais", "adresseAppli", "ouvrirAppli"].map(nom => fonctionDe(page, nom)).join("\n") + "\nreturn ouvrirAppli;";
   const essayer = async applis => {
     const departs = []; const relus = [];
     const ouvrirAppli = new Function("fetch", "window", "lireCode", "revenirAuCode", "verifierGarde", "gardeVisible", "ouvrir", source)(

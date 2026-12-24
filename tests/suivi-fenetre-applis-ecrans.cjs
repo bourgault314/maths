@@ -149,6 +149,34 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       ok(await p.evaluate(() => { const b = document.querySelector(".fenetre-appli .fenetre-attente button"), r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== b; }), `${cle} : appli arrivée, le bouton ne la couvre pas`);
       await p.context().close();
     });
+    // Un script qui ÉCHOUE : la page finit de se charger quand même. Le bouton reste, au-dessus de l'appli ; et rien si tout revient.
+    for (const [cle, script] of [["defi-tables", "**/defi_tables_mon_parcours.js*"], ["soley", "**/soley/js/ui.js*"], ["splat", "**/splat-parcours.js*"]]) cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.route(script, route => route.abort());
+      await p.click(`.porte[data-cle='${cle}']`);
+      await (await appliDe(p)).waitForLoadState("load");
+      await p.click(".fenetre-appli .fenetre-attente button", {timeout: 12000});
+      ok(!(await p.$(".fenetre-appli:not([hidden])")) && await p.locator("#ecran-espace").isVisible(), `${cle} : un script en échec n'enferme pas l'élève`);
+      await p.unroute(script);
+      await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      await p.click(`.porte[data-cle='${cle}']`);
+      await (await appliDe(p)).waitForLoadState("load");
+      await p.waitForTimeout(6600);
+      ok(await p.evaluate(() => document.querySelector(".fenetre-appli").classList.contains("finie")), `${cle} : tout arrivé, le bouton s'en va`);
+      await p.context().close();
+    });
+    // Trois touchers rapides, Anzan, Coffres, Anzan : Anzan s'ouvre.
+    cas.push(async () => {
+      const p = await ouvrirPage(nav);
+      await entrer(p);
+      await p.waitForTimeout(500);
+      await p.route("**/api/eleve.php*", async route => { await new Promise(r => setTimeout(r, 1200)); return route.fallback(); });
+      for (const cle of ["flash-anzan", "coffres", "flash-anzan"]) await p.click(`.porte[data-cle='${cle}']`);
+      await (await appliDe(p)).waitForLoadState("load");
+      ok(await p.evaluate(() => document.querySelector(".fenetre-appli").dataset.cle) === "flash-anzan", "trois touchers : la dernière porte touchée s'ouvre");
+      await p.context().close();
+    });
     // Deux portes touchées vite, la première réponse arrive en dernier : seule la dernière touchée s'ouvre.
     cas.push(async () => {
       const p = await ouvrirPage(nav);

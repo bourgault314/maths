@@ -1379,15 +1379,17 @@ try {
   // Un clic ordinaire sur une tuile : un billet frais, puis l'appli. Le clic
   // du milieu ou « ouvrir dans un nouvel onglet » prennent l'adresse de la
   // tuile, avec le billet de l'entrée.
-  let derniereDemande = 0;
+  // La dernière porte touchée : elle seule s'ouvre.
+  let derniereDemande = null;
   async function ouvrirAppli(event, lien, appli, code, billetEntree) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     // Défense en profondeur : le geste a déjà été retenu plus haut.
     if (verifierGarde()) return;
+    // (Notée avant : Anzan, Coffres, puis Anzan qui attend encore, c'est Anzan.)
+    derniereDemande = lien;
     if (lien.dataset.enCours) return;
     lien.dataset.enCours = "1";
-    const demande = ++derniereDemande;
     const billet = await billetFrais(code, appli);
     // La question a pu être posée, ou l'élève a pu partir, pendant l'attente :
     // on ne part pas.
@@ -1408,7 +1410,7 @@ try {
       return;
     }
     // Une autre porte touchée depuis : seule la dernière s'ouvre.
-    if (demande !== derniereDemande) { delete lien.dataset.enCours; return; }
+    if (derniereDemande !== lien) { delete lien.dataset.enCours; return; }
     (window.MATHSGO_FENETRE || window.location).assign(adresseAppli(appli, billet || billetEntree), appli.cle);
     window.setTimeout(() => { delete lien.dataset.enCours; }, 2000);
   }
@@ -3444,7 +3446,7 @@ try {
   // compte comme un geste, ?oublier=1 déconnecte, #cours=… rend le chapitre —
   // puis l'espace est relu (étoiles, « Ma semaine »).
   document.addEventListener("mathsgo-fenetre-ouverte", () => {
-    derniereDemande += 1;
+    derniereDemande = null;
     fermerFeuille();
     fermerInstaller();
     arreterDirect();

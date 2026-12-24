@@ -35,6 +35,8 @@
   // « Se déconnecter » touché, mais l'appli finit d'envoyer la dernière réponse
   // (deux secondes au plus) : quoi qu'il arrive au cadre d'ici là, l'élève part.
   const TYPE_DEPART = "mathsgo-fenetre-depart";
+  // Un script de l'appli n'est pas arrivé : elle se montre, mais ne marche pas.
+  const TYPE_INCOMPLETE = "mathsgo-fenetre-incomplete";
 
   // --- 2. Mon espace, revenu dans le cadre --------------------------------
   if (window.parent && window.parent !== window) {
@@ -186,7 +188,8 @@
     if (ouverte !== moi || !cadre.isConnected) return;
     // (« finie » : tout est arrivé. Avant, si l'attente dure, « ← Mon espace »
     // reste au-dessus de l'appli : elle peut s'être montrée sans être prête.)
-    boite.classList.add("prete", "finie");
+    boite.classList.add("prete");
+    if (!moi.incomplete) boite.classList.add("finie");
     try { cadre.focus(); } catch (_) {}
   }
 
@@ -215,6 +218,11 @@
       return;
     }
     if (type === TYPE_DEPART && event.origin === new URL(SITE).origin && duCadre) { moi.depart = true; return; }
+    if (type === TYPE_INCOMPLETE && event.origin === new URL(SITE).origin && duCadre) {
+      moi.incomplete = true;
+      moi.boite.classList.remove("finie");
+      return;
+    }
     if (type !== TYPE || event.origin !== window.location.origin) return;
     if (sortie && event.source === sortie.cadre.contentWindow) { sortie.finir(); return; }
     if (duCadre) refermer(String(event.data.adresse || ""));

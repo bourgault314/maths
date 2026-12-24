@@ -62,6 +62,7 @@ test("le catalogue du livret : des identifiants et des adresses de la bonne form
 });
 
 test("une page du livret : autonome, pas d'index, pas de compteur, ni stockage, ni appel réseau ; la barre « Mes cours » et le chapitre d'où l'on vient", () => {
+  const NOMS_DU_CATALOGUE = Object.fromEntries(JSON.parse(lire("_serveur/public/lib/cours.json")).chapitres.map(c => [c.id, c.chapitre]));
   for (const adresse of pagesDuDossier()) {
     const html = lire(adresse.slice(1));
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/, `${adresse} : noindex`);
@@ -70,9 +71,12 @@ test("une page du livret : autonome, pas d'index, pas de compteur, ni stockage, 
     assert.doesNotMatch(html, /compteur\.js|goatcounter/i, `${adresse} : le compteur de visites ne charge pas`);
     assert.doesNotMatch(html, /localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest|sendBeacon/,
       `${adresse} : rien n'est retenu ni envoyé`);
-    assert.match(html, /var SITE = \{"retour": "https:\/\/suivi\.mathsgo\.re\/#cours=", "chapitre": "[0-9]e-[A-Z]{2,8}"\};/,
+    assert.match(html, /var SITE = \{"retour": "https:\/\/suivi\.mathsgo\.re\/#cours=", "chapitre": "[0-9]e-[A-Z]{2,8}", "noms": \{"[^}]*\}\};/,
       `${adresse} : le retour vers l'espace élève`);
     assert.match(html, /function poserBarreCours\(nom\)/, `${adresse} : la barre`);
+    // Le nom du chapitre d'où vient l'élève : les mêmes noms que dans « Mes cours ».
+    assert.deepEqual(JSON.parse(/var SITE = (\{.*\});/.exec(html)[1]).noms, NOMS_DU_CATALOGUE, `${adresse} : les noms des chapitres`);
+    assert.match(html, /nom = \(SITE\.noms \|\| \{\}\)\[chapitreDOu\(\)\] \|\| nom;/, `${adresse} : le chapitre où ramène la flèche`);
     // 24/12/2026 : flèche ronde, « Mes cours » lu par les lecteurs d'écran, le nom du chapitre au centre.
     assert.match(html, /<span class="bc-lu">Mes cours<\/span><\/a><p>'\+\(nom \|\| 'Mes cours'\)\+'<\/p>/, `${adresse} : le nom du chapitre`);
     assert.match(html, /poserBarreCours\(\(de4e\(\) && F\.chapitre4e\) \|\| F\.chapitre\);/, `${adresse} : le chapitre d'où l'on vient`);
