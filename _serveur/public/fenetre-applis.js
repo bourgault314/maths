@@ -49,9 +49,11 @@
   if (window.navigator.standalone === true) document.documentElement.classList.add("par-icone-iphone");
 
   // La teinte pâle du haut de chaque appli : sur iPhone, la bande de l'heure
-  // prend la couleur unie de la boîte (.fenetre-appli). Elle reste claire pour
-  // Solèy, dont le ciel est sombre : l'heure y est écrite en noir.
-  const TEINTES = {"defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
+  // prend la couleur unie de la boîte (.fenetre-appli).
+  // Solèy : le violet de son ciel monte jusqu'en haut (Gwenaël, 24/12/2026,
+  // « comme Instagram »). À VOIR SUR L'IPHONE : l'heure doit y passer en blanc.
+  // Si elle reste noire, enlever « soley » de cette ligne : le haut redevient clair.
+  const TEINTES = {soley: "#241b4d", cours: "#fff", "defi-tables": "#e4eee0", "defi-calcul": "#e4eee0", "flash-anzan": "#e4eee0", "defi-conversions": "#e7f1e2", coffres: "#e6f1ec"};
   // (Au téléphone, ces cinq-là sont blanches jusqu'en haut : voir
   // « dans-mon-espace » dans leur style.)
   const BLANCHES = ["defi-tables", "defi-calcul", "flash-anzan", "coffres", "defi-conversions"];
@@ -73,6 +75,16 @@
   let sortie = null;  // {cadre, fini, finir}
   let aRefaire = "";  // le passage par le site qui n'a pas répondu
 
+  // La même couleur, dite aussi au téléphone (theme-color), tant qu'une appli
+  // au haut sombre est ouverte : Android y écrit alors l'heure en blanc.
+  const SOMBRES = ["soley"];
+  function direCouleur(couleur) {
+    let balise = document.querySelector('meta[name="theme-color"]');
+    if (!couleur) { if (balise) balise.remove(); return; }
+    if (!balise) { balise = document.createElement("meta"); balise.name = "theme-color"; document.head.append(balise); }
+    balise.content = couleur;
+  }
+
   function annoncer(nom, detail) { document.dispatchEvent(new CustomEvent(nom, {detail: detail || null})); }
 
   // « adresse » : celle où l'appli a voulu revenir ; "" pour le geste
@@ -84,6 +96,7 @@
     // Le cadre disparaît tout de suite, mais l'appli se ferme comme une page
     // qu'on quitte : elle envoie sa dernière réponse. Retiré deux secondes après.
     boite.hidden = true;
+    direCouleur("");
     boite.className = "";
     try { cadre.contentWindow.location.replace("about:blank"); } catch (_) {}
     window.setTimeout(() => boite.remove(), 2000);
@@ -107,6 +120,7 @@
     boite.className = "fenetre-appli";
     boite.dataset.cle = cle || "";
     if (teinteDe(cle)) boite.style.backgroundColor = teinteDe(cle);
+    if (SOMBRES.includes(cle)) direCouleur(teinteDe(cle));
     // La même image que la porte touchée, déjà chargée.
     const porte = IMAGES.includes(cle) ? document.querySelector(`#applis img[src*="/${cle}.webp"]`) : null;
     boite.innerHTML = '<div class="fenetre-attente"><p role="status"></p>'
@@ -146,6 +160,7 @@
       if (ouverte !== moi) return;
       boite.classList.remove("prete");
       boite.classList.add("panne");
+      if (SOMBRES.includes(cle)) { boite.style.backgroundColor = ""; direCouleur(""); }
       boite.querySelector("p").textContent = "L’activité ne s’ouvre pas. Réessaie dans un moment.";
       cadre.remove();
       moi.cadre = null;

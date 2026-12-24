@@ -1747,6 +1747,14 @@
       html.dans-mon-espace, html.dans-mon-espace body { background: #fff; }
       html.dans-mon-espace.suivi-eleve :is(.solo-page, :is(#chemin, #mode-dialog, #lesson) .dialog-card) { border-color: transparent; border-radius: 0; box-shadow: none; }
       html.dans-mon-espace.suivi-eleve body.ec-dans-carte :is(#chemin, #mode-dialog, #lesson) .dialog-card.haut-teinte { box-shadow: inset 0 var(--haut-teinte) 0 0 #fff, inset 0 calc(var(--haut-teinte) + 1px) 0 0 #e3ebf0; }
+      /* « Tes coffres » remplit l'écran (Gwenaël, 24/12/2026 : « ça fait une grosse page blanche ») :
+         les trois niveaux se partagent la hauteur, coffres plus grands, bouton en bas sous le pouce. */
+      html.dans-mon-espace.suivi-eleve #chemin { padding-bottom: 0; }
+      html.dans-mon-espace.suivi-eleve #chemin .chemin-card { display: flex; flex-direction: column; min-height: calc(100svh - 4px); }
+      html.dans-mon-espace #chemin .chemin-niveaux { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 100%; max-width: 420px; }
+      html.dans-mon-espace #chemin .chemin-ligne { flex: 1 1 auto; max-height: 150px; grid-template-columns: 92px repeat(3, 1fr); }
+      html.dans-mon-espace #chemin .chemin-c { padding: clamp(2px, calc(2px + (100svh - 640px) * .08), 16px) 0; }
+      html.dans-mon-espace #chemin .chemin-c svg { width: clamp(40px, calc(40px + (100svh - 640px) * .18), 68px); height: auto; }
     }
     html.suivi-eleve body.sur-choix .solo-page,
     html.suivi-eleve.suivi-attente .solo-page,

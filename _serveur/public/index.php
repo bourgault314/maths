@@ -365,6 +365,9 @@ try {
   /* iPhone (iOS 26 et 27), page ouverte par l'icône : le téléphone floute le
      haut de la page, sous l'heure. Gwenaël préfère ce flou à une bande unie
      (24/12/2026) : le titre descend juste assez pour rester net. */
+  /* Et la page ne bouge plus sous le doigt quand tout tient à l'écran ; plus
+     haute que l'écran, elle défile comme avant. */
+  html.par-icone-iphone { overscroll-behavior: none; }
   html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden]), #ecran-cours:not([hidden])) { padding-top: 30px; }
   @media (max-width: 599px) { html.par-icone-iphone main.etroit:has(#ecran-espace:not([hidden])) { padding-bottom: 6px; } html.par-icone-iphone body:not(.sur-code) .pied { padding: 4px 0 14px; } html.par-icone-iphone #ecran-espace #applis:has(> li:nth-child(7)) { row-gap: 7px; margin-top: 9px; } }
   body:not(.sur-code) .barre { display: none; }

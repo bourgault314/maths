@@ -89,10 +89,17 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       if (images) { await p.waitForTimeout(600); await p.screenshot({path: path.join(images, `fenetre-${appli.cle}.png`)}); }
       // L'heure du téléphone prend la couleur de la boîte : la même que le haut de l'appli, sauf Solèy (ciel sombre).
       const [boite, haut] = [await p.evaluate(() => getComputedStyle(document.querySelector(".fenetre-appli")).backgroundColor), await cadre.evaluate(() => getComputedStyle(document.body).backgroundColor)];
-      ok(appli.cle === "soley" ? boite === "rgb(246, 248, 251)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      ok(appli.cle === "soley" ? boite === "rgb(36, 27, 77)" : boite === haut, `${appli.cle} : d'un seul tenant avec l'heure (${boite}, ${haut})`);
+      const couleurDite = () => p.evaluate(() => (document.querySelector('meta[name="theme-color"]') || {}).content || "");
+      ok(await couleurDite() === (appli.cle === "soley" ? "#241b4d" : ""), `${appli.cle} : la couleur dite au téléphone`);
+      if (appli.cle === "coffres") {
+        const bas = await cadre.evaluate(() => { const b = [...document.querySelectorAll("#chemin .chemin-actions button")].filter(e => e.offsetParent).pop().getBoundingClientRect(); return {reste: innerHeight - b.bottom, defile: document.documentElement.scrollHeight - innerHeight}; });
+        ok(bas.reste >= 0 && bas.reste < 60 && bas.defile <= 0, `coffres : l'accueil remplit l'écran (${JSON.stringify(bas)})`);
+      }
       const avant = p.appels.length;
       await fleche.click();
       await p.waitForSelector(".fenetre-appli", {state: "detached"});
+      ok(await couleurDite() === "", `${appli.cle} : refermée, plus de couleur dite`);
       ok(await p.isVisible("#ecran-espace") && !(await p.isVisible("#garde")), `${appli.cle} : l'accueil revient, sans code redemandé`);
       await p.waitForTimeout(800);
       ok(p.appels.slice(avant).some(([a]) => a.includes("eleve.php")), `${appli.cle} : l'accueil est relu`);
@@ -106,6 +113,7 @@ const codeDe = cadre => cadre.evaluate(() => sessionStorage.getItem("mathsgo-sui
       const accueil = await p.evaluate(() => ({titre: document.querySelector("#ecran-espace h1").getBoundingClientRect().top, bande: document.querySelector(".haut-net"), defile: document.documentElement.scrollHeight - innerHeight}));
       ok(accueil.titre >= 28 && !accueil.bande, "accueil : pas de bande, le titre plus bas");
       ok(accueil.defile <= 1, `accueil : tient toujours sur un écran (${accueil.defile})`);
+      ok(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY) === "none", "accueil : ne bouge pas sous le doigt quand tout tient");
       await p.route("**/outils/**/*.html", async route => { await new Promise(r => setTimeout(r, 900)); return route.fallback(); });
       for (const [cle, image] of [["defi-calcul", true], ["soley", false], ["coffres", true], ["flash-anzan", false]]) {
         await p.click(`.porte[data-cle='${cle}']`);
