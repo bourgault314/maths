@@ -194,7 +194,7 @@ test("les textes : le journal des calculs ratés les écrit tous (13 nombres au 
 
 // ------------------------------------------------------------- le hasard
 
-const PAUVRES = {"N1-2": {"cr-signes": 20}, "N2-1": {"ar-milieu": 20, "ar-dizaine": 20}, "N2-2": {"ad-milieu": 20, "ad-fraction": 8}, "N1-4": {"cr-puissance": 20}, "M15-1": {"mc-petits": 10, "mc-dix": 10, "mc-commun": 20, "mc-premiers": 24}};
+const PAUVRES = {"N1-2": {"cr-signes": 20}, "N2-1": {"ar-milieu": 20, "ar-dizaine": 20}, "N2-2": {"ad-milieu": 20}, "N1-4": {"cr-puissance": 20}, "M15-1": {"mc-petits": 10, "mc-dix": 10, "mc-commun": 20, "mc-premiers": 24}};
 const FOIS = {"N2-1": {0: 2, 1: 2, 2: 2, 3: 1}, "N2-2": {0: 2, 1: 2, 2: 2, 3: 2, 4: 1}};
 test("2 000 « Je tente » par étoile : chaque sorte deux fois (le milieu une fois), rien de pareil, « = » deux fois au plus, chaque modèle", () => {
   part(ETOILES).forEach(cle => {
